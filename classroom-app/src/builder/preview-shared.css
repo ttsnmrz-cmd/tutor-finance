@@ -225,21 +225,21 @@ html:not([data-theme="dark"]) .mb-builder .mb-format-toolbar button.mb-format-co
 .mb-builder .mb-image-label-bank>button,.mb-builder .mb-image-label-placed{display:inline-flex!important;align-items:center!important;justify-content:center!important;text-align:center!important;}
 
 /* Free answer field authoring placeholder and toolbar control. */
-.mb-builder .mb-rich-input [data-answer-field]{display:inline-block;min-width:100px;width:12ch;max-width:100%;min-height:28px;box-sizing:border-box;border:1px solid var(--line,#9277b5);border-radius:6px;background:var(--card,#fff);color:transparent!important;vertical-align:middle;cursor:default;}
+.mb-builder :is(.mb-rich-input,.mb-gap-editable) [data-answer-field]{display:inline-block;min-width:100px;width:12ch;max-width:100%;min-height:28px;box-sizing:border-box;border:1px solid var(--line,#9277b5);border-radius:6px;background:var(--card,#fff);color:transparent!important;vertical-align:middle;cursor:default;}
 .mb-builder .mb-format-toolbar>button[aria-label="Insert answer field"]{border:1px solid var(--line,#ded6e8)!important;border-radius:12px!important;min-width:44px;min-height:44px;}
 
 .mb-builder input.mb-free-answer-field{background:#fff!important;color:#1F242D!important;caret-color:#1F242D!important;border-color:#b9afc9!important;}
 html[data-theme="dark"] .mb-builder input.mb-free-answer-field{background:#292431!important;color:#F0EDF5!important;caret-color:#F0EDF5!important;border-color:#51475F!important;}
 .mb-builder table[data-table-borders]{table-layout:fixed;}
 .mb-builder table[data-table-borders] :is(td,th){overflow-wrap:anywhere;}
-.mb-builder table[data-table-borders] :is([data-answer-field],input.mb-free-answer-field){width:100%!important;min-width:0!important;max-width:100%!important;}
+.mb-builder table[data-table-borders] :is([data-answer-field],.mb-free-answer-field){min-width:0!important;max-width:100%!important;}
 
 .mb-builder .mb-free-answer-field{display:inline-block;width:12ch;max-width:100%;min-width:0;box-sizing:border-box;font:inherit;padding:5px 8px;border:1px solid #b9afc9;border-radius:6px;vertical-align:middle;background:#fff!important;color:#1F242D!important;caret-color:#1F242D!important;}
 html[data-theme="dark"] .mb-builder .mb-free-answer-field{background:#292431!important;color:#F0EDF5!important;caret-color:#F0EDF5!important;border-color:#51475F!important;}
 .mb-builder :is(.mb-free-answer-field,[data-answer-field])[data-answer-size="long"],.mb-builder :is(.mb-free-answer-field,[data-answer-field])[data-answer-size="multiline"]{width:100%!important;min-width:0!important;}
 .mb-builder [data-answer-field][data-answer-size="multiline"]{min-height:84px;}
 .mb-builder textarea.mb-free-answer-field{resize:vertical;min-height:84px;field-sizing:content;}
-.mb-builder table[data-table-borders] .mb-free-answer-field{width:100%!important;}
+.mb-builder table :is([data-answer-field],.mb-free-answer-field)[data-answer-size="short"]{width:12ch!important;min-width:0!important;max-width:100%!important;}
 
 /* Inline answer fields need breathing room even without authored spaces. */
 .mb-builder :is(.mb-free-answer-field,[data-answer-field]):not([data-answer-size="long"]):not([data-answer-size="multiline"]){margin-inline:.3em;max-width:calc(100% - .6em);}
