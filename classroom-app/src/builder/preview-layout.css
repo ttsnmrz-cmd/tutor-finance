@@ -617,3 +617,14 @@ html[data-theme] .mb-builder.mb-student-preview .mb-preview-footer .mb-preview-p
 .mb-builder.mb-student-preview .mb-preview-workspace>.mb-student-card{display:flex!important;flex-direction:column!important}
 .mb-builder.mb-student-preview .mb-student-card>.mb-student-body{flex:1 0 auto!important}
 .mb-builder.mb-student-preview .mb-student-card>.mb-preview-footer:last-child{margin-top:auto!important;flex-shrink:0}
+
+/* Desktop Live Notes: follow the exercise scroll without stretching to its height.
+   Keep the existing mobile overlay and expanded notes behavior unchanged. */
+@media (min-width:701px){
+ .mb-builder.mb-student-preview:not([data-homework-mode="true"]):not([data-homework-review="true"]) .mb-preview-workspace>.mb-preview-notes:not(.expanded){
+  position:sticky!important;top:var(--mb-notes-sticky-top,8px)!important;align-self:flex-start!important;
+  height:var(--lesson-viewport-height,calc(100dvh - 260px))!important;
+  max-height:calc(100dvh - 24px)!important;min-height:0!important;overflow:hidden!important;
+ }
+ .mb-builder.mb-student-preview .mb-preview-notes:not(.expanded) .mb-rich-input{overscroll-behavior:contain;}
+}
