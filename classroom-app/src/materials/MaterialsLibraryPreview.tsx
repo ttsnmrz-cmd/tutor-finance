@@ -31,7 +31,7 @@ export function MaterialsLibraryPreview({user}:{user:string;onOld:()=>void}){
  useEffect(()=>{const leave=()=>{setLibraryTab('lessons');setEditor(null);setLegacyEditor(false);setFolder(null);setMenu(null);setAction(null);rememberLocation(null);};window.addEventListener('profiprofit:leave-materials',leave);return()=>window.removeEventListener('profiprofit:leave-materials',leave);},[user]);
  const locationKey='profiprofit:classroom:location:'+user;
  function rememberLocation(id:string|null,mode:'builder'|'studio'='builder'){try{if(id)sessionStorage.setItem(locationKey,JSON.stringify({id,mode}));else sessionStorage.removeItem(locationKey);}catch{}}
- function openEditor(row:LibraryPlan){setLivePreview(false);setEditor(row);setLegacyEditor(false);rememberLocation(row.id);}
+ async function openEditor(row:LibraryPlan){try{const data=await repo.library();const fresh=data.drafts.find(d=>d.id===row.id) as LibraryPlan|undefined;if(!fresh)throw Error('Material not found.');setDrafts(data.drafts as LibraryPlan[]);setLivePreview(false);setEditor(fresh);setLegacyEditor(false);rememberLocation(fresh.id);setError('');}catch(e){setError((e as Error).message);}}
 
  useEffect(()=>{if(editor||!container.current)return;const observer=new ResizeObserver(entries=>setNarrow(entries[0].contentRect.width<1040));observer.observe(container.current);return()=>observer.disconnect();},[editor]);
  
