@@ -642,3 +642,7 @@ html[data-theme] .mb-builder.mb-student-preview .mb-preview-footer .mb-preview-p
 .mb-builder.mb-student-preview .mb-preview-notes-heading .mb-notes-format-host{flex:0 0 auto!important;margin-inline-start:auto!important;}
 .mb-builder.mb-student-preview .mb-preview-notes-heading .mb-notes-format{display:flex!important;flex-wrap:nowrap!important;align-items:center!important;gap:2px!important;}
 .mb-builder.mb-student-preview .mb-preview-notes-heading .mb-notes-format button{min-width:24px!important;padding-inline:3px!important;}
+
+/* Exercise titles use the primary foreground on translucent lesson surfaces. */
+.mb-builder.mb-student-preview .mb-combined-element>h2.mb-preview-instruction{color:#1F242D!important;opacity:1!important;}
+html[data-theme="dark"] .mb-builder.mb-student-preview .mb-combined-element>h2.mb-preview-instruction{color:#F0EDF5!important;}
