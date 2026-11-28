@@ -18,7 +18,7 @@ export function matchingToGapText(block:Block):Block{
 }
 export function hasUnconvertedPairs(block:Block){return block.type==='gaps'&&!/_{2,}/.test(block.content)&&block.items.length>0&&block.items.every(i=>!/_{2,}/.test(i.prompt));}
 
-export function switchBlockType(block:Block,type:BuilderExerciseType):Block{
+function convertBlockType(block:Block,type:BuilderExerciseType):Block{
  if(type===builderType(block))return block;
  if(isVocabularyList(block))block={...block,choiceMode:undefined} as Block;
  if(isImageGap(block)||isImageLabeling(block))block={...block,choiceMode:undefined} as Block;
@@ -48,3 +48,16 @@ export function switchBlockType(block:Block,type:BuilderExerciseType):Block{
 function escapeText(text:string){const el=document.createElement('div');el.textContent=text;return el.innerHTML;}
 
 function carryImages(block:Block,content:string){const html=formatOf(block,'content',block.content);return html?.includes('data-mec-image')&&content.startsWith(block.content)?html+escapeText(content.slice(block.content.length)):escapeText(content);}
+
+export function switchBlockType(block:Block,type:BuilderExerciseType):Block{
+ if(type===builderType(block))return block;
+ const {typeConversionBackups=[],...source}=block as ArchivedBlock;
+ const converted=convertBlockType(block,type);
+ // Never expose flattened answer keys as student-facing content.
+ const next:ArchivedBlock={...converted,content:'',...formatPatch(converted,'content','',''),typeConversionBackups:[...typeConversionBackups,{at:new Date().toISOString(),block:structuredClone(source)}]};
+ if(type==='free_columns'&&builderType(block)!=='free_columns'&&block.items.length){next.items=block.items.filter(i=>i.prompt.trim()).map(i=>({...blankColumnWord(''),prompt:i.prompt}));}
+ return next;
+}
+export function recoveredVersions(block:Block){return (block as ArchivedBlock).typeConversionBackups||[];}
+export function restoreRecovered(block:Block,index:number):Block{const versions=recoveredVersions(block),entry=versions[index];if(!entry)return block;const {typeConversionBackups:ignored,...source}=block as ArchivedBlock;return {...structuredClone(entry.block),id:block.id,stage:block.stage,typeConversionBackups:[...versions,{at:new Date().toISOString(),block:structuredClone(source)}]} as ArchivedBlock;}
+export function removeRecovered(block:Block,index:number):Block{return {...block,typeConversionBackups:recoveredVersions(block).filter((_,i)=>i!==index)} as ArchivedBlock;}
