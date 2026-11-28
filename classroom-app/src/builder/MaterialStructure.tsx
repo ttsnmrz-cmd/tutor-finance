@@ -12,12 +12,12 @@ type Props={
  onSection:(id:string)=>void;onRename:(id:string)=>void;onEditPrompts:(id:string)=>void;onAddSection:()=>void;
  onAddExercise:(stage:string)=>void;onCopy:(id:string)=>void;onMove:(id:string)=>void;
  onDelete:(id:string)=>void;onToggleStudentVisibility:(id:string)=>void;onDrop:(drag:Drag,stage:string,before?:string)=>void;
- onAssignHomework:(stage:string)=>void;
+ onAssignHomework:(stage:string)=>void;onCollapseStructure?:()=>void;
 };
 
 function Grip(){return <svg aria-hidden="true" width="14" height="20" viewBox="0 0 14 20" fill="currentColor"><circle cx="4" cy="5" r="1.4"/><circle cx="10" cy="5" r="1.4"/><circle cx="4" cy="10" r="1.4"/><circle cx="10" cy="10" r="1.4"/><circle cx="4" cy="15" r="1.4"/><circle cx="10" cy="15" r="1.4"/></svg>;}
 
-export function MaterialStructure({plan,active,section,collapsed,menu,onMenu,onToggle,onSelect,onSection,onRename,onEditPrompts,onAddSection,onAddExercise,onCopy,onMove,onDelete,onToggleStudentVisibility,onDrop,onAssignHomework}:Props){
+export function MaterialStructure({plan,active,section,collapsed,menu,onMenu,onToggle,onSelect,onSection,onRename,onEditPrompts,onAddSection,onAddExercise,onCopy,onMove,onDelete,onToggleStudentVisibility,onDrop,onAssignHomework,onCollapseStructure}:Props){
  const drag=useRef<Drag|null>(null);
  const [dragging,setDragging]=useState<Drag|null>(null);
  const [dropTarget,setDropTarget]=useState<string|null>(null);
@@ -69,7 +69,7 @@ export function MaterialStructure({plan,active,section,collapsed,menu,onMenu,onT
   </div>;
  }
  return <aside className="mb-structure" aria-label={ui('Material structure')}>
-  <div className="mb-structure-heading"><h2>{ui('Material structure')}</h2><button type="button" className="mb-add-section" title={ui('Add section')} aria-label={ui('Add section')} onClick={onAddSection}>+</button></div>
+  <div className="mb-structure-heading"><h2>{ui('Material structure')}</h2><button type="button" className="mb-add-section" title={ui('Hide structure')} aria-label={ui('Hide structure')} onClick={onCollapseStructure}><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16m7-11-3 3 3 3"/></svg></button></div>
   <div className="mb-structure-list">
    {plan.stages.map(s=>{
     const target='section:'+s.id;
