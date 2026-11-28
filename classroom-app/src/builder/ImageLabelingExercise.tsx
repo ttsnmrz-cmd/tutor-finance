@@ -42,7 +42,8 @@ export function ImageLabelingEditor({block,onChange,scope}:{block:Block;onChange
 export function ImageLabelingPreview({block,scope,teacherHints=false}:{block:Block;scope:string;teacherHints?:boolean}){
  const review=useContext(LiveAnswerContext)?.review===true;
  const b=data(block),zones=b.labelZones||[],words=[...zones.map(z=>z.answer.trim()).filter(Boolean),...(b.labelDistractors||[]).map(s=>s.trim()).filter(Boolean)];
- const [order]=useState(()=>words.map((_,i)=>i).sort(()=>Math.random()-.5)),[placed,setPlaced]=useLiveAnswer<Record<number,{x:number;y:number;zone:string|null}>>(block.id+':placements',{}),[selected,setSelected]=useLiveAnswer<number|null>(block.id+':selected',null),[checked,setChecked]=useLiveAnswer(block.id+':checked',false),stage=useRef<HTMLDivElement>(null),dragged=useRef<number|null>(null);
+ const seed=useShuffleSeed(block.id);
+ const [order]=useState(()=>seededShuffle(words.map((_,i)=>i),seed)),[placed,setPlaced]=useLiveAnswer<Record<number,{x:number;y:number;zone:string|null}>>(block.id+':placements',{}),[selected,setSelected]=useLiveAnswer<number|null>(block.id+':selected',null),[checked,setChecked]=useLiveAnswer(block.id+':checked',false),stage=useRef<HTMLDivElement>(null),dragged=useRef<number|null>(null);
  function startDrag(e:React.DragEvent,index:number){dragged.current=index;e.dataTransfer.setData('application/x-image-label-word',String(index));e.dataTransfer.setData('text/plain',words[index]);e.dataTransfer.effectAllowed='move';}
  function drop(e:React.DragEvent){e.preventDefault();e.stopPropagation();const raw=e.dataTransfer.getData('application/x-image-label-word');const index=raw?Number(raw):dragged.current;dragged.current=null;if(index===null||!Number.isInteger(index)||index<0||index>=words.length)return;place(index,e.clientX,e.clientY);}
  function place(index:number,cx:number,cy:number){const rect=stage.current!.getBoundingClientRect(),x=clamp((cx-rect.left)/rect.width*100),y=clamp((cy-rect.top)/rect.height*100);const zone=zones.find(z=>{if(zoneShape(z)==='rectangle')return x>=z.x&&x<=z.x+z.w&&y>=z.y&&y<=z.y+z.h;const rx=z.w/2,ry=z.h/2;if(!rx||!ry)return false;return ((x-z.x-rx)/rx)**2+((y-z.y-ry)/ry)**2<=1;});setPlaced(old=>{const next={...old};if(zone)for(const k of Object.keys(next))if(next[+k].zone===zone.id)delete next[+k];next[index]={x,y,zone:zone?.id||null};return next;});setChecked(false);setSelected(null);}
@@ -56,7 +57,8 @@ export function ImageLabelingPreview({block,scope,teacherHints=false}:{block:Blo
 export function ImageGapPreview({block,scope,teacherHints=false}:{block:Block;scope:string;teacherHints?:boolean}){
  const b=data(block),zones=b.labelZones||[],drag=b.imageGapMode==='drag';
  const words=[...zones.map(z=>z.answer.split('|')[0].trim()),...(b.labelDistractors||[]).map(x=>x.trim())].filter(Boolean);
- const [order]=useState(()=>words.map((_,i)=>i).sort(()=>Math.random()-.5));
+ const seed=useShuffleSeed(block.id);
+ const [order]=useState(()=>seededShuffle(words.map((_,i)=>i),seed));
  const [answers,setAnswers]=useLiveAnswer<Record<string,string>>(block.id+':imageGapAnswers',{});
  const [placed,setPlaced]=useLiveAnswer<Record<string,number>>(block.id+':imageGapPlaced',{});
  const [checked,setChecked]=useLiveAnswer(block.id+':imageGapChecked',false);
