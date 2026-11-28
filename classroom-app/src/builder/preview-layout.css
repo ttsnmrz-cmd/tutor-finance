@@ -646,3 +646,7 @@ html[data-theme] .mb-builder.mb-student-preview .mb-preview-footer .mb-preview-p
 /* Exercise titles use the primary foreground on translucent lesson surfaces. */
 .mb-builder.mb-student-preview .mb-combined-element>h2.mb-preview-instruction{color:#1F242D!important;opacity:1!important;}
 html[data-theme="dark"] .mb-builder.mb-student-preview .mb-combined-element>h2.mb-preview-instruction{color:#F0EDF5!important;}
+
+/* Focus mode hides the outer shared header; the toolbar already contains the brand. */
+html #teacher-app:has(.mb-builder[data-focus-mode="true"]) #teacher-header.app-header{display:none!important;}
+html body [id="student-live-material"]:has(.mb-builder[data-focus-mode="true"]) .pp-student-live-header.app-header{display:none!important;}
