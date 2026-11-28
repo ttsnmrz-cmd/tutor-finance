@@ -36,6 +36,16 @@ export function previewWordBank(block:Block):string[]{
 }
 /** Temporary interaction in local preview only; no session or persisted answers. */
 export function ExercisePresentation({block,assetScope='',teacherHints=true}:{block:Block;assetScope?:string;teacherHints?:boolean}){
+ useEffect(()=>{
+  if(!teacherHints)return;
+  let source:HTMLElement|null=null,popup:HTMLElement|null=null;
+  const close=()=>{popup?.remove();source?.removeAttribute('data-hint-portaled');popup=null;source=null;};
+  const locate=()=>{if(!source||!popup)return;if(!source.isConnected){close();return;}const r=source.getBoundingClientRect();if(r.bottom<0||r.top>innerHeight){close();return;}const w=popup.offsetWidth,h=popup.offsetHeight;popup.style.left=Math.max(8,Math.min(innerWidth-w-8,r.left+(r.width-w)/2))+'px';popup.style.top=Math.max(8,Math.min(innerHeight-h-8,r.top-h-8>=8?r.top-h-8:r.bottom+8))+'px';};
+  const show=(e:Event)=>{const a=e.target instanceof Element?e.target.closest<HTMLElement>('.mb-teacher-hint-anchor'):null;if(!a||a===source)return;const hint=a.querySelector<HTMLElement>(':scope > .mb-teacher-answer-hint');if(!hint)return;close();source=a;popup=hint.cloneNode(true) as HTMLElement;popup.className='mb-floating-teacher-hint';popup.setAttribute('aria-hidden','true');a.setAttribute('data-hint-portaled','true');document.body.append(popup);locate();};
+  const leave=(e:Event)=>{if(source&&e.target instanceof Node&&source.contains(e.target)&&!source.contains((e as MouseEvent).relatedTarget as Node|null))close();};
+  document.addEventListener('pointerover',show);document.addEventListener('pointerout',leave);document.addEventListener('focusin',show);document.addEventListener('focusout',leave);window.addEventListener('scroll',locate,true);window.addEventListener('resize',locate);
+  return()=>{close();document.removeEventListener('pointerover',show);document.removeEventListener('pointerout',leave);document.removeEventListener('focusin',show);document.removeEventListener('focusout',leave);window.removeEventListener('scroll',locate,true);window.removeEventListener('resize',locate);};
+ },[teacherHints,block.id]);
  const mode=exerciseLabel(block),words=previewWordBank(block);
  const [placements,setPlacements]=useLiveAnswer<Record<number,number>>(block.id+':placements',{}),[selectedWord,setSelectedWord]=useLiveAnswer<number|null>(block.id+':selected',null),[checked,setChecked]=useLiveAnswer(block.id+':checked',false);
  const nonce=useRef(crypto.randomUUID()),touch=useRef<number|null>(null);
