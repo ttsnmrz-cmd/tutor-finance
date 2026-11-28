@@ -1,4 +1,4 @@
-import {useLiveAnswer} from './liveAnswers';
+import {useLiveAnswer,seededShuffle,useShuffleSeed} from './liveAnswers';
 import {TextImageTools} from './inlineImages';
 import {useEffect,useLayoutEffect,useRef,useState,Fragment} from 'react';
 import type {Block,Item} from '../planning/model';
@@ -42,25 +42,18 @@ export function InlineChoiceEditor({block,onChange}:{block:Block;onChange:(b:Blo
  </div>;
 }
 /** Shuffle only the displayed order. Stored options and answer indices stay unchanged. */
-function shuffledIndices(count:number):number[]{
- const indices=Array.from({length:count},(_,i)=>i);
- for(let i=indices.length-1;i>0;i--){
-  const j=Math.floor(Math.random()*(i+1));
-  [indices[i],indices[j]]=[indices[j],indices[i]];
- }
- return indices;
-}
+
 export function InlineChoicePreview({block,teacherHints=false}:{block:Block;teacherHints?:boolean}){
  const [answers,setAnswers]=useLiveAnswer<Record<string,number>>(block.id+':answers',{}),[checked,setChecked]=useLiveAnswer(block.id+':checked',false);
  const items=entries(block);
- // Stable while the student interacts; a new preview mount produces a new shuffle.
+ const seed=useShuffleSeed(block.id);
  const order=useRef(new Map<string,{signature:string;indices:number[]}>());
  const displayed=(item:InlineItem)=>{
   const options=item.options||[];
-  const signature=JSON.stringify(options);
+  const signature=JSON.stringify([seed,options]);
   const cached=order.current.get(item.inlineChoiceId);
   if(cached?.signature===signature)return cached.indices;
-  const indices=shuffledIndices(options.length);
+  const indices=seededShuffle(options.map((_,i)=>i),seed+':'+item.inlineChoiceId);
   order.current.set(item.inlineChoiceId,{signature,indices});
   return indices;
  };
