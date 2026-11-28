@@ -27,6 +27,7 @@ function MaterialBuilderInner({row,repository,folderTitle,onBack,onLegacy,startI
  const [assignStage,setAssignStage]=useState<string|null>(null);
  const [transfer,setTransfer]=useState<{id:string;move:boolean}|null>(null);
  const {controller,state}=useDraftAutosave(row,repository),plan=state.body;
+ useEffect(()=>{if(!liveSessionId)return;const prefix='profiprofit:builder:recovery:';if(!repository.recoveryKey.startsWith(prefix))return;const key='profiprofit:classroom:location:'+repository.recoveryKey.slice(prefix.length);const checkpoint=()=>{try{sessionStorage.setItem(key,JSON.stringify({id:row.id,mode:'live',sessionId:liveSessionId}));}catch{}};checkpoint();window.addEventListener('pagehide',checkpoint);return()=>window.removeEventListener('pagehide',checkpoint);},[row.id,repository.recoveryKey,liveSessionId]);
  const resumeKey='profiprofit:classroom:exercise:'+repository.recoveryKey+':'+row.id;
  const resume=(()=>{try{return JSON.parse(sessionStorage.getItem(resumeKey)||'null') as {selected?:string;preview?:boolean;structure?:boolean}|null;}catch{return null;}})();
  const [promptStage,setPromptStage]=useState<string|null>(null);
