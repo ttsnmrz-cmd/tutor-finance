@@ -453,3 +453,6 @@ dialog.mb-image-upload .mb-image-upload-tab{margin:0 0 12px}
 .mb-builder :is(.mb-inline-editable,.mb-inline-paragraph,.mb-rich-input,.mb-gap-editable,.mb-typed-gap-text,.mb-student-content) ol{list-style:decimal outside!important;padding-inline-start:1.8em!important}
 .mb-builder :is(.mb-inline-editable,.mb-inline-paragraph,.mb-rich-input,.mb-gap-editable,.mb-typed-gap-text,.mb-student-content) ul{list-style:disc outside!important;padding-inline-start:1.8em!important}
 .mb-builder :is(.mb-inline-editable,.mb-inline-paragraph,.mb-rich-input,.mb-gap-editable,.mb-typed-gap-text,.mb-student-content) li{display:list-item!important;list-style:inherit!important}
+
+/* Shared spacing for editor mode switchers, not True/False answer controls. */
+.mb-builder .mb-tf-buttons[role="group"]{margin-bottom:12px;}
