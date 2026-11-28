@@ -634,3 +634,11 @@ html[data-theme] .mb-builder.mb-student-preview .mb-preview-footer .mb-preview-p
 .mb-builder.mb-student-preview .mb-preview-notes-heading .mb-notes-format-host{margin-left:auto;flex:0 0 auto;}
 .mb-builder.mb-student-preview .mb-preview-notes-heading h2{margin:0!important;}
 .mb-builder.mb-student-preview .mb-preview-notes-heading>button{flex:0 0 auto;}
+
+/* Keep the notebook icon, title and formatting controls on one baseline. */
+.mb-builder.mb-student-preview .mb-preview-notes .mb-preview-notes-heading{flex-wrap:nowrap!important;align-items:center!important;gap:4px!important;}
+.mb-builder.mb-student-preview .mb-preview-notes .mb-preview-notes-heading h2{display:flex!important;flex-direction:row!important;align-items:center!important;gap:5px!important;flex:0 0 auto!important;white-space:nowrap!important;}
+.mb-builder.mb-student-preview .mb-preview-notes-heading h2>svg{display:block!important;flex:0 0 16px!important;width:16px!important;height:16px!important;margin:0!important;}
+.mb-builder.mb-student-preview .mb-preview-notes-heading .mb-notes-format-host{flex:0 0 auto!important;margin-inline-start:auto!important;}
+.mb-builder.mb-student-preview .mb-preview-notes-heading .mb-notes-format{display:flex!important;flex-wrap:nowrap!important;align-items:center!important;gap:2px!important;}
+.mb-builder.mb-student-preview .mb-preview-notes-heading .mb-notes-format button{min-width:24px!important;padding-inline:3px!important;}
