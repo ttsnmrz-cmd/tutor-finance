@@ -521,7 +521,7 @@ html[data-theme="dark"] .mb-builder.mb-student-preview :is(.mb-fillers header h2
 
 /* Compact notes heading and bounded editor, shared by both lesson roles. */
 .mb-builder.mb-student-preview .mb-preview-notes .mb-preview-notes-heading{position:static!important;display:flex!important;flex-wrap:wrap!important;gap:4px!important;padding:8px 10px!important;margin:-16px -16px 0!important;flex-shrink:0!important}
-.mb-builder.mb-student-preview .mb-preview-notes .mb-preview-notes-heading h2{font-size:14px!important;line-height:1.25!important;letter-spacing:0!important;flex:1 1 100%!important;white-space:normal!important;color:var(--ink)!important}
+.mb-builder.mb-student-preview .mb-preview-notes .mb-preview-notes-heading h2{font-size:14px!important;line-height:1.25!important;letter-spacing:0!important;flex:0 1 auto!important;white-space:nowrap!important;color:var(--ink)!important}
 .mb-builder.mb-student-preview .mb-preview-notes:not(.expanded) .mb-rich-field{flex:1 1 0!important;margin:8px 0!important;min-height:0!important}
 .mb-builder.mb-student-preview .mb-preview-notes:not(.expanded) .mb-rich-input{flex:1 1 0!important;min-height:0!important;max-height:100%!important;box-sizing:border-box!important;overflow:auto!important}
 
@@ -628,3 +628,9 @@ html[data-theme] .mb-builder.mb-student-preview .mb-preview-footer .mb-preview-p
  }
  .mb-builder.mb-student-preview .mb-preview-notes:not(.expanded) .mb-rich-input{overscroll-behavior:contain;}
 }
+
+/* Compact shared Live Notes header: title and actions on the same row when space permits. */
+.mb-builder.mb-student-preview .mb-preview-notes .mb-preview-notes-heading{align-items:center!important;gap:4px!important;}
+.mb-builder.mb-student-preview .mb-preview-notes-heading .mb-notes-format-host{margin-left:auto;flex:0 0 auto;}
+.mb-builder.mb-student-preview .mb-preview-notes-heading h2{margin:0!important;}
+.mb-builder.mb-student-preview .mb-preview-notes-heading>button{flex:0 0 auto;}
