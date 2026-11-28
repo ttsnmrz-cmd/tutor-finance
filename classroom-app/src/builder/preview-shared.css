@@ -233,3 +233,10 @@ html[data-theme="dark"] .mb-builder input.mb-free-answer-field{background:#29243
 .mb-builder table[data-table-borders]{table-layout:fixed;}
 .mb-builder table[data-table-borders] :is(td,th){overflow-wrap:anywhere;}
 .mb-builder table[data-table-borders] :is([data-answer-field],input.mb-free-answer-field){width:100%!important;min-width:0!important;max-width:100%!important;}
+
+.mb-builder .mb-free-answer-field{display:inline-block;width:12ch;max-width:100%;min-width:0;box-sizing:border-box;font:inherit;padding:5px 8px;border:1px solid #b9afc9;border-radius:6px;vertical-align:middle;background:#fff!important;color:#1F242D!important;caret-color:#1F242D!important;}
+html[data-theme="dark"] .mb-builder .mb-free-answer-field{background:#292431!important;color:#F0EDF5!important;caret-color:#F0EDF5!important;border-color:#51475F!important;}
+.mb-builder :is(.mb-free-answer-field,[data-answer-field])[data-answer-size="long"],.mb-builder :is(.mb-free-answer-field,[data-answer-field])[data-answer-size="multiline"]{width:100%!important;min-width:0!important;}
+.mb-builder [data-answer-field][data-answer-size="multiline"]{min-height:84px;}
+.mb-builder textarea.mb-free-answer-field{resize:vertical;min-height:84px;field-sizing:content;}
+.mb-builder table[data-table-borders] .mb-free-answer-field{width:100%!important;}
