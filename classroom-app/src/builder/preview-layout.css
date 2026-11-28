@@ -650,3 +650,7 @@ html[data-theme="dark"] .mb-builder.mb-student-preview .mb-combined-element>h2.m
 /* Focus mode hides the outer shared header; the toolbar already contains the brand. */
 html #teacher-app:has(.mb-builder[data-focus-mode="true"]) #teacher-header.app-header{display:none!important;}
 html body [id="student-live-material"]:has(.mb-builder[data-focus-mode="true"]) .pp-student-live-header.app-header{display:none!important;}
+
+/* Progress distinguishes passed steps from the current step. */
+.mb-builder .mb-preview-progress button.passed{background:#479D69!important;border-color:#479D69!important;}
+.mb-builder .mb-preview-progress button.current{background:#9262CE!important;border-color:#9262CE!important;}
