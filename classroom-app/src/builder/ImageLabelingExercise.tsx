@@ -1,4 +1,4 @@
-import {LiveAnswerContext,useLiveAnswer} from './liveAnswers';
+import {LiveAnswerContext,useLiveAnswer,seededShuffle,useShuffleSeed} from './liveAnswers';
 import {ui} from '../i18n';
 import {useContext,useEffect,useRef,useState} from 'react';
 import type {Block} from '../planning/model';
