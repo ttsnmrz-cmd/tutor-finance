@@ -3,7 +3,7 @@ import {useEffect,useLayoutEffect,useRef,useState} from 'react';
 import type {Block,Item} from '../planning/model';
 import {ui} from '../i18n';
 import {FormattingToolbar} from './RichTextField';
-import {editableText,formatOf,formatPatch,sanitizeHtml,storedHtml} from './textFormatting';
+import {editableText,formatOf,formatPatch,sanitizeHtml,storedHtml,validCallout} from './textFormatting';
 import {isTypedGap} from './choiceData';
 import {SelectionPopup} from './SelectionPopup';
 
@@ -41,7 +41,7 @@ export function GapTextEditor({block,onChange,hideFormatting=false}:{block:Block
   if(!el?.contains(r.startContainer)||!el.contains(r.endContainer)||!r.toString().trim()||Array.from(el.querySelectorAll('[data-gap],[data-mec-image]')).some(g=>r.intersectsNode(g))){setSelection(false);return;}
   range.current=r.cloneRange();setActive(null);setSelection(true);
  }
- function format(command:string,value?:string){const el=root.current;if(!el)return;el.focus();const sel=getSelection();if(range.current&&el.contains(range.current.commonAncestorContainer)){sel?.removeAllRanges();sel?.addRange(range.current);}document.execCommand(command,false,value);commit();capture();}
+ function format(command:string,value?:string){const el=root.current;if(!el)return;el.focus();const sel=getSelection();const saved=range.current?.cloneRange();if(saved&&el.contains(saved.commonAncestorContainer)){sel?.removeAllRanges();sel?.addRange(saved);}if(command==="callout"){const selection=getSelection();if(!selection?.rangeCount)return;const selected=saved&&el.contains(saved.commonAncestorContainer)?saved:selection.getRangeAt(0).cloneRange();if(!el.contains(selected.commonAncestorContainer))return;if(value==="remove"){const node=selected.startContainer;const start=node instanceof Element?node:node.parentElement;const enclosing=start?.closest<HTMLElement>("[data-callout]");const boxes=Array.from(el.querySelectorAll<HTMLElement>("[data-callout]")).filter(box=>selected.collapsed?box===enclosing:selected.intersectsNode(box));for(const box of boxes)box.removeAttribute("data-callout");commit();return;}const node=selected.startContainer;const existing=(node instanceof Element?node:node.parentElement)?.closest<HTMLElement>("[data-callout]");if(existing&&existing.contains(selected.endContainer)){if(validCallout(value)){existing.dataset.callout=value;}commit();return;}if(!validCallout(value)||selected.collapsed)return;const fragment=selected.extractContents();fragment.querySelectorAll("[data-callout]").forEach(n=>n.removeAttribute("data-callout"));const box=document.createElement("div");box.dataset.callout=value;box.append(fragment);selected.insertNode(box);const restored=document.createRange();restored.selectNodeContents(box);selection.removeAllRanges();selection.addRange(restored);commit();return;}document.execCommand(command,false,value);commit();capture();}
  useEffect(()=>{const changed=()=>capture();document.addEventListener('selectionchange',changed);return()=>document.removeEventListener('selectionchange',changed);},[]);
  function makeGap(){const r=range.current;if(!r||!root.current?.contains(r.commonAncestorContainer))return;const raw=r.toString(),word=raw.trim();if(!word)return;
   const answer=/^_{2,}$/.test(word)?'':word;
