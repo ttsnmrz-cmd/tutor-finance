@@ -1,3 +1,4 @@
+import {seededShuffle} from './liveAnswers';
 import type {Item} from '../planning/model';
 export type SentenceTile={id:string;parts:string[]};
 export type SentenceItem=Item&{sentenceId:string;sentenceTiles:SentenceTile[]};
@@ -10,4 +11,4 @@ export function rebuildSentence(text:string,old:SentenceTile[]=[]):SentenceTile[
 }
 export function updateSentence(item:SentenceItem,tiles:SentenceTile[]):SentenceItem{const prompt=tiles.map(tileText).join(' ');return {...item,prompt,expected:prompt,options:tiles.map(tileText),sentenceTiles:tiles};}
 export function blankSentence(text=''):SentenceItem{return updateSentence({sentenceId:crypto.randomUUID(),sentenceTiles:[],prompt:''},rebuildSentence(text));}
-export function shuffledTiles(tiles:SentenceTile[]){const out=[...tiles];for(let i=out.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[out[i],out[j]]=[out[j],out[i]];}if(out.length>1&&out.every((t,i)=>tileText(t)===tileText(tiles[i]))){const different=out.findIndex(t=>tileText(t)!==tileText(out[0]));if(different>0)[out[0],out[different]]=[out[different],out[0]];}return out.map(t=>t.id);}
+export function shuffledTiles(tiles:SentenceTile[],seed='sentence'){const out=seededShuffle(tiles,seed);if(out.length>1&&out.every((t,i)=>tileText(t)===tileText(tiles[i]))){const different=out.findIndex(t=>tileText(t)!==tileText(out[0]));if(different>0)[out[0],out[different]]=[out[different],out[0]];}return out.map(t=>t.id);}
