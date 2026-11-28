@@ -207,3 +207,7 @@ html[data-theme="dark"] .mb-builder :is(.mb-rich-input,.mb-gap-editable,.mb-stud
 .mb-builder .mb-format-toolbar .mb-paragraph-menu button[aria-pressed=true]{background:var(--soft);color:var(--purple);font-weight:700}
 .mb-builder :is(.mb-rich-input,.mb-gap-editable,.mb-student-content) h2{font-size:24px;font-weight:700}
 .mb-builder :is(.mb-rich-input,.mb-gap-editable,.mb-student-content) h3{font-size:20px;font-weight:650}
+
+/* Theme-aware authored violet; preserve the stored brand color and marker contrast. */
+html[data-theme="dark"] .mb-builder :is(.mb-rich-input,.mb-gap-editable,.mb-student-content,.mb-student-instruction,.mb-student-items,.mb-preview-text,.mb-combined-element) :is([style*="color: rgb(78, 42, 132)"],[style*="color:#4e2a84" i],[style*="color: #4e2a84" i],font[color="#4e2a84" i]):not([style*="background-color"]){color:#C5A6F0!important;}
+html[data-theme="dark"] .mb-builder .mb-format-toolbar button.mb-format-color:not(.highlight){color:#C5A6F0!important;}
