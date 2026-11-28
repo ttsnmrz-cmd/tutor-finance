@@ -240,3 +240,7 @@ html[data-theme="dark"] .mb-builder .mb-free-answer-field{background:#292431!imp
 .mb-builder [data-answer-field][data-answer-size="multiline"]{min-height:84px;}
 .mb-builder textarea.mb-free-answer-field{resize:vertical;min-height:84px;field-sizing:content;}
 .mb-builder table[data-table-borders] .mb-free-answer-field{width:100%!important;}
+
+/* Inline answer fields need breathing room even without authored spaces. */
+.mb-builder :is(.mb-free-answer-field,[data-answer-field]):not([data-answer-size="long"]):not([data-answer-size="multiline"]){margin-inline:.3em;max-width:calc(100% - .6em);}
+.mb-builder table :is(.mb-free-answer-field,[data-answer-field]){margin-inline:0;}
