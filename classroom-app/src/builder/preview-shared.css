@@ -244,3 +244,7 @@ html[data-theme="dark"] .mb-builder .mb-free-answer-field{background:#292431!imp
 /* Inline answer fields need breathing room even without authored spaces. */
 .mb-builder :is(.mb-free-answer-field,[data-answer-field]):not([data-answer-size="long"]):not([data-answer-size="multiline"]){margin-inline:.3em;max-width:calc(100% - .6em);}
 .mb-builder table :is(.mb-free-answer-field,[data-answer-field]){margin-inline:0;}
+
+/* Author-only table operation previews. */
+.mb-builder :is(.mb-rich-input,.mb-gap-editable) [data-table-highlight="active"]{outline:2px solid #9277b5;outline-offset:-2px;}
+.mb-builder :is(.mb-rich-input,.mb-gap-editable) [data-table-highlight="remove"]{background:rgba(198,90,96,.18)!important;outline:1px solid #c65a60;outline-offset:-1px;}
