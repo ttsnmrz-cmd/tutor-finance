@@ -1,4 +1,4 @@
-import {useLiveAnswer} from './liveAnswers';
+import {useLiveAnswer,seededShuffle,useShuffleSeed} from './liveAnswers';
 import {useLayoutEffect,useRef,useState} from 'react';
 import type {Block} from '../planning/model';
 import {ui} from '../i18n';
@@ -21,7 +21,8 @@ export function MatchingEditor({block,onChange}:{block:Block;onChange:(next:Bloc
 function shuffled(ids:number[]){const next=[...ids];for(let i=next.length-1;i>0;i--){const values=new Uint32Array(1);crypto.getRandomValues(values);const j=values[0]%(i+1);[next[i],next[j]]=[next[j],next[i]];}return next;}
 export function MatchingPreview({block,teacherHints=false}:{block:Block;teacherHints?:boolean}){
  const valid=block.items.map((item,id)=>({item,id})).filter(({item})=>item.prompt.trim()&&item.expected?.trim());
- const [order]=useState(()=>{const ids=valid.map(p=>p.id),left=shuffled(ids);let right=shuffled(ids);if(right.length>1&&right.every((id,i)=>id===left[i]))right=[...right.slice(1),right[0]];return {left,right};});
+ const seed=useShuffleSeed(block.id);
+ const [order]=useState(()=>{const ids=valid.map(p=>p.id),left=seededShuffle(ids,seed+':left');let right=seededShuffle(ids,seed+':right');if(right.length>1&&right.every((id,i)=>id===left[i]))right=[...right.slice(1),right[0]];return {left,right};});
  const [selected,setSelected]=useLiveAnswer<number|null>(block.id+':selected',null),[matches,setMatches]=useLiveAnswer<Record<number,number>>(block.id+':answers',{}),[checked,setChecked]=useLiveAnswer(block.id+':checked',false);
  const norm=(text:string)=>text.normalize('NFKC').trim().replace(/\s+/g,' ').toLocaleLowerCase();
  const correct=(id:number)=>matches[id]!==undefined&&norm(block.items[matches[id]]?.expected||'')===norm(block.items[id].expected||'');
