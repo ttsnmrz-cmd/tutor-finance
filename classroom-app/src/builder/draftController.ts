@@ -3,6 +3,9 @@ import type {Plan} from '../planning/model';
 import type {PlanRow} from '../planning/api';
 import type {StudioRepository} from '../materials/repository';
 
+// JSONB may reorder object keys; compare content rather than serialization order.
+function canonical(value:unknown):unknown{if(Array.isArray(value))return value.map(canonical);if(value&&typeof value==='object')return Object.fromEntries(Object.entries(value).sort(([a],[b])=>a.localeCompare(b)).map(([k,v])=>[k,canonical(v)]));return value;}
+function sameBody(a:Plan,b:Plan){return JSON.stringify(canonical(a))===JSON.stringify(canonical(b));}
 export type DraftState={body:Plan;revision:number;status:'saved'|'pending'|'saving'|'error';error:string;savedAt:string;recovered:boolean;conflict:boolean};
 type Recovery={schema:1;id:string;baseRevision:number;body:Plan;at:string};
 /** One writer queue per open draft; no network dependency. */
@@ -16,10 +19,10 @@ export class DraftController{
   this.recoveryKey=repository.recoveryKey+':builder:'+row.id;
   this.state={body:structuredClone(row.body),revision:row.revision,status:'saved',error:'',savedAt:row.updated_at,recovered:false,conflict:false};
   try{const raw=this.storage.getItem(this.recoveryKey);if(raw){const r=JSON.parse(raw) as Recovery;if(r.schema!==1||r.id!==row.id||!isPlan(r.body))throw Error('Invalid recovery copy.');
-   if(JSON.stringify(r.body)!==JSON.stringify(row.body)){this.state.body=r.body;this.state.revision=r.baseRevision;this.sequence=1;this.state.recovered=true;
+   if(!sameBody(r.body,row.body)){this.state.body=r.body;this.state.revision=r.baseRevision;this.sequence=1;this.state.recovered=true;
     if(r.baseRevision!==row.revision){this.state.status='error';this.state.conflict=true;this.state.error='The saved revision has changed. Your recovery copy is kept.';}
     else this.state.status='pending';
-   }
+   }else{this.storage.removeItem(this.recoveryKey);}
   }}catch{this.state.status='error';this.state.error='Recovery could not be read. The saved draft is unchanged.';}
  }
  snapshot=()=>this.state;
@@ -45,7 +48,9 @@ export class DraftController{
     if(!this.state.body.title.trim())throw Error('Enter a material title before saving.');
     const sequence=this.sequence,body=structuredClone(this.state.body),revision=this.state.revision;
     this.notify({status:'saving',error:''});
-    const saved=await this.repository.savePlan(this.row.id,body,revision);
+    let saved:PlanRow;
+    try{saved=await this.repository.savePlan(this.row.id,body,revision);}
+    catch(error){const current=(await this.repository.library()).drafts.find(r=>r.id===this.row.id);if(!current||current.revision<=revision||!sameBody(current.body,body))throw error;saved=current;}
     this.savedSequence=sequence;this.notify({revision:saved.revision,savedAt:saved.updated_at});
     // New typing during a save is rebased to the returned revision, never overwritten.
     if(this.dirty)this.recover();
@@ -57,8 +62,10 @@ export class DraftController{
   }
  }
  async refreshExternal(){
+  if(this.flight)return;
   try{const data=await this.repository.library(),r=data.drafts.find(r=>r.id===this.row.id);if(!r)throw Error('The saved draft is no longer available.');
-   if(r.revision!==this.state.revision){if(this.dirty){this.recover();this.notify({status:'error',error:'The saved revision has changed. Your recovery copy is kept.',conflict:true});}
+   if(this.flight)return;
+   if(r.revision!==this.state.revision){if(sameBody(r.body,this.state.body)){this.savedSequence=this.sequence;try{this.storage.removeItem(this.recoveryKey);}catch{}this.notify({revision:r.revision,savedAt:r.updated_at,status:'saved',error:'',conflict:false,recovered:false});return;}if(this.dirty){this.recover();this.notify({status:'error',error:'The saved revision has changed. Your recovery copy is kept.',conflict:true});}
     else this.notify({body:structuredClone(r.body),revision:r.revision,savedAt:r.updated_at,status:'saved'});}
   }catch(e){this.notify({status:'error',error:(e as Error).message});}
  }
