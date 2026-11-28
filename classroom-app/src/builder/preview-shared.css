@@ -248,3 +248,10 @@ html[data-theme="dark"] .mb-builder .mb-free-answer-field{background:#292431!imp
 /* Author-only table operation previews. */
 .mb-builder :is(.mb-rich-input,.mb-gap-editable) [data-table-highlight="active"]{outline:2px solid #9277b5;outline-offset:-2px;}
 .mb-builder :is(.mb-rich-input,.mb-gap-editable) [data-table-highlight="remove"]{background:rgba(198,90,96,.18)!important;outline:1px solid #c65a60;outline-offset:-1px;}
+
+/* Matching columns must not inherit generic adjacent-div spacing. */
+.mb-builder .mb-matching-preview .mb-matching-columns > div {margin:0!important;padding:0!important;align-self:start;}
+.mb-builder .mb-matching-preview .mb-match-hint-anchor {margin:0!important;padding:0!important;}
+.mb-builder .mb-matching-preview .mb-match-card {margin:0!important;}
+.mb-builder .mb-matching-preview .mb-matching-columns {align-items:start;}
+.mb-builder .mb-matching-preview .mb-matching-paired-grid {align-items:stretch;}
