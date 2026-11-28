@@ -52,6 +52,35 @@ supabaseClient.auth.onAuthStateChange((event,session)=>{
   }
 });
 
+// Teacher language is a non-security account preference in Supabase Auth.
+let ppTeacherLanguageUser=null, ppTeacherLanguageRestoring=false;
+let ppTeacherLanguageQueue=Promise.resolve();
+async function ppRestoreTeacherLanguage(user){
+  if(!user?.id || new URLSearchParams(location.search).has('student'))return;
+  ppTeacherLanguageUser=user.id;
+  ppTeacherLanguageRestoring=true;
+  try{
+    const saved=user.user_metadata?.interface_language;
+    const cached=localStorage.getItem('pp-teacher-language:'+user.id);
+    const lang=saved==='en'||saved==='ru'?saved:cached==='en'||cached==='ru'?cached:window.getLanguage?.()==='en'?'en':'ru';
+    window.setLanguage?.(lang);
+    localStorage.setItem('pp-teacher-language:'+user.id,lang);
+  }catch(error){console.warn('Teacher language restore unavailable',error);}
+  finally{ppTeacherLanguageRestoring=false;}
+}
+window.addEventListener('profiprofit:language',event=>{
+  const lang=event.detail?.language,id=ppTeacherLanguageUser;
+  if(!id||ppTeacherLanguageRestoring||new URLSearchParams(location.search).has('student')||(lang!=='en'&&lang!=='ru'))return;
+  try{localStorage.setItem('pp-teacher-language:'+id,lang);}catch{}
+  ppTeacherLanguageQueue=ppTeacherLanguageQueue.catch(()=>{}).then(async()=>{
+    const {data:{session}}=await supabaseClient.auth.getSession();
+    if(session?.user?.id!==id)return;
+    if(session.user.user_metadata?.interface_language===lang)return;
+    const {error}=await supabaseClient.auth.updateUser({data:{interface_language:lang}});
+    if(error)throw error;
+  }).catch(error=>console.warn('Teacher language sync unavailable',error));
+});
+
 let headers = {
   apikey: SUPABASE_KEY,
   'Content-Type': 'application/json'
@@ -2688,6 +2717,7 @@ async function openStudentCabinet(){
         'application/json'
     };
 
+    await ppRestoreTeacherLanguage(session.user);
     await loadTeacherTimezone(session.user?.id);
 
     // Supabase may still be finishing session restoration immediately
