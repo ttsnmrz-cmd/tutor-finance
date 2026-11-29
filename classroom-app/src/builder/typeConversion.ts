@@ -54,6 +54,14 @@ export function switchBlockType(block:Block,type:BuilderExerciseType):Block{
  const {typeConversionBackups=[],...source}=block as ArchivedBlock;
  const from=builderType(block);
  if(from==='text'&&!block.items.length&&(type==='typed_gap'||type==='gaps'||type==='inline_choice'))return {...block,type:type==='inline_choice'?'text':'gaps',choiceMode:type==='typed_gap'?'typed':type==='inline_choice'?'inline':undefined} as Block;
+ if(from==='typed_gap'||from==='gaps'){
+ if(type==='typed_gap'||type==='gaps')return {...block,type:'gaps',choiceMode:type==='typed_gap'?'typed':undefined} as Block;
+ if(['text','inline_choice'].includes(type)){
+ const fill=(value:string,html=false)=>{let index=0;return value.replace(/_{2,}/g,marker=>{const answer=block.items[index++]?.expected;return answer?html?escapeText(answer):answer:marker;});};
+ const content=fill(block.content),html=fill(formatOf(block,'content',block.content)||escapeText(block.content),true);
+ return {...block,...formatPatch(block,'content',content,html),type:'text',choiceMode:type==='inline_choice'?'inline':undefined,content,items:[],typeConversionBackups:block.items.length?[...typeConversionBackups,{at:new Date().toISOString(),block:structuredClone(source)}]:typeConversionBackups} as ArchivedBlock;
+ }
+ }
  const converted=convertBlockType(block,type);
  // Never expose flattened answer keys as student-facing content.
  const next:ArchivedBlock={...converted,content:'',...formatPatch(converted,'content','',''),typeConversionBackups:[...typeConversionBackups,{at:new Date().toISOString(),block:structuredClone(source)}]};
