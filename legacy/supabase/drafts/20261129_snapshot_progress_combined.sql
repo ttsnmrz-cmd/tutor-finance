@@ -8,6 +8,7 @@ CREATE TABLE public.live_material_snapshots (
  teacher_id uuid NOT NULL,
  source_plan_id uuid NOT NULL,
  source_revision integer NOT NULL,
+ source_version_id uuid,
  body jsonb NOT NULL CHECK (jsonb_typeof(body)='object'),
  created_at timestamptz NOT NULL DEFAULT now(),
  UNIQUE(session_id,id)
@@ -17,26 +18,28 @@ REVOKE ALL ON public.live_material_snapshots FROM PUBLIC,anon,authenticated;
 ALTER TABLE public.live_sessions ADD COLUMN material_snapshot_id uuid;
 ALTER TABLE public.live_sessions ADD CONSTRAINT live_sessions_snapshot_fk
  FOREIGN KEY(id,material_snapshot_id) REFERENCES public.live_material_snapshots(session_id,id);
-CREATE FUNCTION public.capture_live_material_snapshot(p_session_id uuid,p_plan_id uuid)
+CREATE FUNCTION public.capture_live_material_snapshot(p_session_id uuid,p_plan_id uuid,p_version_id uuid)
 RETURNS uuid LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$
 DECLARE s public.live_sessions%ROWTYPE; v_id uuid;
 BEGIN
  SELECT * INTO s FROM public.live_sessions WHERE id=p_session_id AND teacher_id=auth.uid() AND status IN ('ready','active') FOR UPDATE;
  IF NOT FOUND THEN RAISE EXCEPTION 'Session unavailable' USING ERRCODE='42501'; END IF;
- IF s.material_snapshot_id IS NOT NULL AND EXISTS (SELECT 1 FROM public.live_material_snapshots WHERE id=s.material_snapshot_id AND source_plan_id=p_plan_id) THEN
+ IF s.material_snapshot_id IS NOT NULL AND EXISTS (SELECT 1 FROM public.live_material_snapshots WHERE id=s.material_snapshot_id AND source_plan_id=p_plan_id AND source_version_id IS NOT DISTINCT FROM p_version_id) THEN
  RETURN s.material_snapshot_id;
  END IF;
- SELECT id INTO v_id FROM public.live_material_snapshots WHERE session_id=s.id AND teacher_id=s.teacher_id AND source_plan_id=p_plan_id ORDER BY created_at DESC LIMIT 1;
+ SELECT id INTO v_id FROM public.live_material_snapshots WHERE session_id=s.id AND teacher_id=s.teacher_id AND source_plan_id=p_plan_id AND source_version_id IS NOT DISTINCT FROM p_version_id ORDER BY created_at DESC LIMIT 1;
  IF v_id IS NULL THEN
- INSERT INTO public.live_material_snapshots(session_id,teacher_id,source_plan_id,source_revision,body)
- SELECT s.id,p.teacher_id,p.id,p.revision,p.body FROM public.teaching_lesson_plans p WHERE p.id=p_plan_id AND p.teacher_id=s.teacher_id RETURNING id INTO v_id;
+ INSERT INTO public.live_material_snapshots(session_id,teacher_id,source_plan_id,source_revision,source_version_id,body)
+ SELECT s.id,p.teacher_id,p.id,p.revision,p_version_id,CASE WHEN p_version_id IS NULL THEN p.body ELSE v.body END
+ FROM public.teaching_lesson_plans p LEFT JOIN public.teaching_lesson_versions v ON v.id=p_version_id AND v.plan_id=p.id AND v.teacher_id=p.teacher_id
+ WHERE p.id=p_plan_id AND p.teacher_id=s.teacher_id AND (p_version_id IS NULL OR v.id IS NOT NULL) RETURNING id INTO v_id;
  END IF;
  IF v_id IS NULL THEN RAISE EXCEPTION 'Material unavailable' USING ERRCODE='42501'; END IF;
  UPDATE public.live_sessions SET material_snapshot_id=v_id WHERE id=s.id;
  RETURN v_id;
 END;
 $$;
-REVOKE ALL ON FUNCTION public.capture_live_material_snapshot(uuid,uuid) FROM PUBLIC,anon,authenticated;
+REVOKE ALL ON FUNCTION public.capture_live_material_snapshot(uuid,uuid,uuid) FROM PUBLIC,anon,authenticated;
 -- Internal only until atomic start/change RPC integration is reviewed.
 CREATE FUNCTION public.get_teacher_live_snapshot(p_session_id uuid)
 RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path='' AS $$
@@ -60,7 +63,7 @@ BEGIN
  SELECT * INTO s FROM public.live_sessions WHERE id=p_session_id AND teacher_id=auth.uid() AND status IN ('ready','active') FOR UPDATE;
  IF NOT FOUND THEN RAISE EXCEPTION 'Session not found, unauthorized, or completed'; END IF;
  IF s.material_snapshot_id IS NULL AND s.material_plan_id IS NOT NULL THEN
- PERFORM public.capture_live_material_snapshot(s.id,s.material_plan_id);
+ PERFORM public.capture_live_material_snapshot(s.id,s.material_plan_id,s.material_version_id);
  END IF;
  UPDATE public.live_sessions SET status='active',started_at=coalesce(started_at,now()),updated_at=now() WHERE id=s.id;
 END;
@@ -74,7 +77,7 @@ BEGIN
  IF p_material_plan_id IS NOT NULL AND NOT EXISTS(SELECT 1 FROM public.teaching_lesson_plans WHERE id=p_material_plan_id AND teacher_id=auth.uid()) THEN RAISE EXCEPTION 'Material not found'; END IF;
  IF p_material_version_id IS NOT NULL AND NOT EXISTS(SELECT 1 FROM public.teaching_lesson_versions WHERE id=p_material_version_id AND plan_id=p_material_plan_id AND teacher_id=auth.uid()) THEN RAISE EXCEPTION 'Version not found'; END IF;
  IF p_material_plan_id IS NOT NULL THEN
- PERFORM public.capture_live_material_snapshot(s.id,p_material_plan_id);
+ PERFORM public.capture_live_material_snapshot(s.id,p_material_plan_id,p_material_version_id);
  ELSE
  UPDATE public.live_sessions SET material_snapshot_id=NULL WHERE id=s.id;
  END IF;
@@ -107,7 +110,7 @@ REVOKE ALL ON FUNCTION public.start_calendar_live_session(uuid),public.change_ca
 GRANT EXECUTE ON FUNCTION public.start_calendar_live_session(uuid),public.change_calendar_live_material(uuid,uuid,uuid) TO authenticated;
 -- Existing student reader grants deliberately unchanged during legacy link transition.
 
--- Draft limitations: snapshots capture current draft rather than selected published version.
+-- Snapshots retain the selected version body, or the draft body when no version is selected.
 -- Do not apply until frontend reads snapshots and existing session behavior is tested.
 -- Existing active sessions without snapshots are not historically reconstructible.
 -- Asset retention and snapshot-scoped progress are separate prerequisites.
