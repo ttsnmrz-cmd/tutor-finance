@@ -63,6 +63,21 @@ try{
  mount(React.createElement(ExercisePreview,{key:'review',plan:plan(saved),selected:saved.id,scopeKey:'homework:review:fixture',studentMode:true,homework:{answers:{'ordering:order':[2,0,1]},readOnly:true,onChange:()=>{throw Error('review wrote answers')}},onBack:()=>{}}));
  await waitFor(()=>rows().length===3&&order()==='2,0,1','review does not restore actual order');
  check(rows()[0].closest('[inert]')&&!button('Check answers'),'review remains readonly and ungraded');
- document.querySelector('#result').textContent='PASS P1: free ordering edit, copy, shared order, reset, normal grading, image teacher labels, homework active and review';
+ const typed={...base,id:'typed',type:'gaps',choiceMode:'typed',content:'I __ every day.',items:[{prompt:'',expected:'work'}],teacherNote:'Private teacher instructions'};
+ let resetWrites=[];
+ mount(React.createElement(ExercisePreview,{key:'teacher-actions',plan:plan(typed),selected:typed.id,scopeKey:'teacher-actions',homework:{answers:{'typed:answers':{0:'work'}},readOnly:false,onChange:next=>resetWrites.push(next)},onBack:()=>{}}));
+ const reset=await waitFor(()=>holder.querySelector('.mb-exercise-reset-button'),'reset missing for answered exercise');
+ const checkButton=button('Check answers');
+ check(reset.parentElement===checkButton.parentElement,'reset not in check row');
+ check(Math.abs(reset.getBoundingClientRect().height-checkButton.getBoundingClientRect().height)<1,'reset and check heights differ');
+ check(Math.abs(reset.getBoundingClientRect().top-checkButton.getBoundingClientRect().top)<1,'reset and check not on same axis');
+ const note=holder.querySelector('.mb-preview-teacher-note');
+ check(note?.querySelector('svg')&&note.textContent==='Private teacher instructions','teacher note is not icon and text');
+ reset.click();await waitFor(()=>resetWrites.length>0&&!holder.querySelector('.mb-exercise-reset-button'),'reset did not clear answers');
+ const plain={...base,id:'plain',type:'text',content:'Read this text.',items:[],teacherNote:'Private teacher instructions'};
+ mount(React.createElement(ExercisePreview,{key:'plain',plan:plan(plain),selected:plain.id,scopeKey:'plain',studentMode:true,homework:{answers:{'plain:checked':true},readOnly:false,onChange:()=>{}},onBack:()=>{}}));
+ await waitFor(()=>holder.querySelector('[data-preview-element="plain"]'),'plain text');
+ check(!holder.querySelector('.mb-exercise-reset-button,.mb-exercise-reset,.mb-preview-teacher-note'),'plain text reset or private note visible to student');
+ document.querySelector('#result').textContent='PASS P1: free ordering edit, copy, shared order, reset, normal grading, image teacher labels, homework active and review, aligned reset, text without reset, private note icon';
 }catch(e){document.querySelector('#result').textContent='FAIL '+e.message}
 </script></html>
