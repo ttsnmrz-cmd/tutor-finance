@@ -479,3 +479,15 @@ dialog.mb-image-upload .mb-image-upload-tab{margin:0 0 12px}
 .mb-inline-bulk textarea{display:block;width:100%;box-sizing:border-box;margin-top:12px;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:10px}
 .mb-inline-bulk .mb-dialog-actions{flex-wrap:wrap}
 .mb-inline-bulk-preview{margin-top:16px;padding-top:12px;border-top:1px solid var(--line)}
+
+.mb-student-notebook{--ink:var(--text-color);--card:var(--card-bg);--line:var(--border-color);--soft:var(--accent-soft)}
+.mb-student-notebook .mb-notebook-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.mb-notebook-row :is(h2,time){flex:1 1 auto;margin:0}
+.mb-student-notebook article{margin-block:16px;padding-top:10px;border-top:1px solid var(--line)}
+.mb-student-notebook input[type=search]{width:100%;margin-block:10px;box-sizing:border-box}
+.mb-student-notebook .mb-notes-format{flex-wrap:wrap}
+.mb-notebook-entry{white-space:pre-wrap;overflow-wrap:anywhere}
+.mb-notebook-entry :is(ol,ul){padding-inline-start:1.8em}
+.mb-notebook-entry ol{list-style:decimal}
+.mb-notebook-entry ul{list-style:disc}
+.mb-notebook-conflict{padding:10px;border:1px solid var(--line);border-radius:8px}

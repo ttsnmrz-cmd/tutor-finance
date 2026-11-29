@@ -1,19 +1,138 @@
-import {useEffect,useRef,useState} from 'react';
-import {supabase} from '../supabase';
+import {useEffect,useReducer,useRef,useState} from 'react';
+import type {SupabaseClient} from '@supabase/supabase-js';
 import {RichTextField} from './RichTextField';
-import {sanitizeHtml} from './textFormatting';
-import {ui} from '../i18n';
-type Entry={entry_date:string;content_html:string;revision:number};
-function plain(html:string){const el=document.createElement('div');el.innerHTML=sanitizeHtml(html);return el.textContent||'';}
-export function StudentNotebook({studentId,today,onClose}:{studentId:string;today:string;onClose:()=>void}){
- const [search,setSearch]=useState('');
- const [entries,setEntries]=useState<Entry[]>([]),[loaded,setLoaded]=useState(false),[status,setStatus]=useState('Loading…'),[editing,setEditing]=useState<string|null>(today);
- const latest=useRef<Entry[]>([]),dirty=useRef(new Set<string>()),busy=useRef(false),timer=useRef<ReturnType<typeof setTimeout>|null>(null);
- useEffect(()=>{let active=true;void supabase.rpc('get_student_notebook',{p_student_id:studentId}).then(({data,error})=>{if(!active)return;if(error){setStatus('Could not load');return;}latest.current=(Array.isArray(data)?data:[]).map((e:Entry)=>({...e,content_html:sanitizeHtml(e.content_html)}));setEntries(latest.current);setLoaded(true);setStatus('Saved');});return()=>{active=false;if(timer.current)clearTimeout(timer.current);};},[studentId]);
- async function flush(){if(busy.current)return false;busy.current=true;setStatus('Saving…');try{while(dirty.current.size){const date=Array.from(dirty.current)[0];const entry=latest.current.find(e=>e.entry_date===date);if(!entry)break;dirty.current.delete(date);let result;try{result=await supabase.rpc('save_student_notebook_entry',{p_student_id:studentId,p_entry_date:date,p_content_html:entry.content_html,p_expected_revision:entry.revision});}catch(e){dirty.current.add(date);throw e;}const {data,error}=result;if(error){dirty.current.add(date);setStatus('Could not save — retry');return false;}latest.current=latest.current.map(e=>e.entry_date===date?{...e,revision:Number(data)}:e);setEntries(latest.current);}setStatus('Saved');return true;}catch{setStatus('Could not save — retry');return false;}finally{busy.current=false;}}
- function change(date:string,html:string){const old=latest.current.find(e=>e.entry_date===date);const next={entry_date:date,content_html:sanitizeHtml(html),revision:old?.revision||0};latest.current=[next,...latest.current.filter(e=>e.entry_date!==date)].sort((a,b)=>b.entry_date.localeCompare(a.entry_date));setEntries(latest.current);dirty.current.add(date);setStatus('Unsaved');if(timer.current)clearTimeout(timer.current);timer.current=setTimeout(()=>void flush(),700);}
- async function close(){if(timer.current)clearTimeout(timer.current);if(busy.current)return;if(!dirty.current.size||await flush())onClose();}
- useEffect(()=>{const warn=(e:BeforeUnloadEvent)=>{if(dirty.current.size||busy.current){e.preventDefault();e.returnValue='';}};window.addEventListener('beforeunload',warn);return()=>window.removeEventListener('beforeunload',warn);},[]);
- const rows=entries.some(e=>e.entry_date===today)?entries:[{entry_date:today,content_html:'',revision:0},...entries];
- return <section className="mb-student-notebook" aria-label={ui('My Notebook')}><header style={{display:'flex',alignItems:'center',gap:12}}><h2 style={{flex:1}}>{ui('My Notebook')}</h2><button type="button" onClick={()=>void close()}>{ui('Close')}</button></header><div role="status">{ui(status)} {status.startsWith('Could not save')&&<button onClick={()=>void flush()}>{ui('Retry')}</button>}</div>{loaded&&<input type="search" aria-label={ui('Search')} placeholder={ui('Search')} value={search} onChange={e=>setSearch(e.target.value)}/>}{loaded&&rows.filter(entry=>entry.entry_date===editing||!search.trim()||plain(entry.content_html).toLowerCase().includes(search.trim().toLowerCase())||entry.entry_date.includes(search.trim())).map(entry=><article key={entry.entry_date} style={{marginBlock:16}}><div style={{display:'flex',alignItems:'center',gap:8}}><small style={{flex:1}}>{entry.entry_date===today?ui('Today')+' · ':''}{entry.entry_date}</small><button type="button" onClick={()=>setEditing(entry.entry_date)} aria-label={ui('Edit')}>✎</button><button type="button" onClick={async()=>{try{await navigator.clipboard.write([new ClipboardItem({'text/html':new Blob([sanitizeHtml(entry.content_html)],{type:'text/html'}),'text/plain':new Blob([plain(entry.content_html)],{type:'text/plain'})})]);}catch{await navigator.clipboard.writeText(plain(entry.content_html));}}}>{ui('Copy')}</button></div>{editing===entry.entry_date?<RichTextField label={ui('My Notebook')} hideLabel value={plain(entry.content_html)} html={entry.content_html} onChange={(_,html)=>change(entry.entry_date,html)} toolbarRender={format=><div className="mb-notes-format" onMouseDown={e=>e.preventDefault()}>{[['bold','B'],['italic','I'],['underline','U'],['hiliteColor','▰'],['insertUnorderedList','•'],['insertOrderedList','1.'],['insertIpa','[ ]']].map(([cmd,label])=><button type="button" key={cmd} onClick={()=>format(cmd,cmd==='hiliteColor'?'#F3DFAB':undefined)}>{label}</button>)}</div>}/>:<div dangerouslySetInnerHTML={{__html:sanitizeHtml(entry.content_html)}}/>}</article>)}</section>;
+import {editableText,sanitizeHtml} from './textFormatting';
+import {getLanguage,ui} from '../i18n';
+import {createNotebookQueue,type NotebookData} from './notebookQueue';
+
+function plain(html:string){
+ const el=document.createElement('div');
+ el.innerHTML=sanitizeHtml(html);
+ return editableText(el);
+}
+
+export function StudentNotebook({client,accessToken,onClose}:{client:SupabaseClient;accessToken:string;onClose:()=>void}){
+ const ru=getLanguage()==='ru';
+ const tr=(en:string,translated:string)=>ru?translated:en;
+ const [search,setSearch]=useState(''),[today,setToday]=useState('');
+ const [loading,setLoading]=useState(true),[loadingError,setLoadingError]=useState(false);
+ const [notice,setNotice]=useState(''),[closing,setClosing]=useState(false);
+ const [editing,setEditing]=useState<string|null>(null);
+ const [,render]=useReducer(value=>value+1,0);
+ const [queue]=useState(()=>createNotebookQueue({
+  async read(){
+   const {data,error}=await client.rpc('get_secure_student_notebook',{p_access_token:accessToken});
+   if(error)throw error;
+   const value=data as NotebookData;
+   if(typeof value?.today!=='string'||!Array.isArray(value.entries))throw Error('Invalid notebook response');
+   return {...value,entries:value.entries.map(entry=>({...entry,content_html:entry.content_html===null?null:sanitizeHtml(entry.content_html)}))};
+  },
+  async write(entry){
+   const {data,error}=await client.rpc('save_secure_student_notebook_entry',{
+    p_access_token:accessToken,p_entry_date:entry.entry_date,
+    p_content_html:entry.content_html,p_expected_revision:entry.revision,
+   });
+   if(error)throw error;
+   const revision=Number(data);
+   if(!Number.isSafeInteger(revision)||revision<=0)throw Error('Invalid notebook revision');
+   return revision;
+  },
+ },render));
+ const timer=useRef<ReturnType<typeof setTimeout>|null>(null);
+ const mounted=useRef(false);
+ const closingRef=useRef(false);
+ async function load(){
+  setLoading(true);setLoadingError(false);
+  try{
+   const day=await queue.load();
+   if(mounted.current){setToday(day);setEditing(day);}
+  }catch{if(mounted.current)setLoadingError(true);}
+  finally{if(mounted.current)setLoading(false);}
+ }
+ useEffect(()=>{
+  mounted.current=true;void load();
+  const warn=(event:BeforeUnloadEvent)=>{if(queue.hasUnsaved()){event.preventDefault();event.returnValue='';}};
+  window.addEventListener('beforeunload',warn);
+  return()=>{mounted.current=false;if(timer.current)clearTimeout(timer.current);window.removeEventListener('beforeunload',warn);};
+ },[queue]);
+ function change(date:string,html:string|null){
+  queue.change(date,html===null?null:sanitizeHtml(html));
+  if(timer.current)clearTimeout(timer.current);
+  timer.current=setTimeout(()=>void queue.flush(),650);
+ }
+ async function close(){
+  if(closingRef.current)return;
+  closingRef.current=true;setClosing(true);
+  if(timer.current)clearTimeout(timer.current);
+  if(!queue.hasUnsaved()||await queue.flush()&&!queue.hasUnsaved()){onClose();return;}
+  closingRef.current=false;setClosing(false);
+ }
+ async function copy(html:string){
+  try{
+   try{await navigator.clipboard.write([new ClipboardItem({
+    'text/html':new Blob([html],{type:'text/html'}),'text/plain':new Blob([plain(html)],{type:'text/plain'}),
+   })]);}catch{await navigator.clipboard.writeText(plain(html));}
+   setNotice(tr('Copied.','Скопировано.'));
+  }catch{setNotice(tr('Copy unavailable. Select the text to copy it.','Копирование недоступно. Выделите и скопируйте текст вручную.'));}
+ }
+ const {status,entries,conflict}=queue.snapshot();
+ const visible=entries.filter(entry=>entry.content_html!==null);
+ const rows=visible.some(entry=>entry.entry_date===today)?visible:[{entry_date:today,content_html:'',revision:0},...visible];
+ const query=search.trim().toLocaleLowerCase();
+ const dateLabel=(date:string)=>new Intl.DateTimeFormat(ru?'ru-RU':'en-GB',{dateStyle:'medium',timeZone:'UTC'}).format(new Date(date+'T00:00:00Z'));
+ const results=today?rows.filter(entry=>entry.entry_date===editing||!query||
+  plain(entry.content_html||'').toLocaleLowerCase().includes(query)||
+  entry.entry_date.includes(query)||dateLabel(entry.entry_date).toLocaleLowerCase().includes(query)):[];
+ const labels={
+  saved:tr('Saved','Сохранено'),unsaved:tr('Unsaved changes','Есть несохранённые изменения'),
+  saving:tr('Saving…','Сохранение…'),error:tr('Could not save. Your changes are still here.','Не удалось сохранить. Ваши изменения сохранены в открытом блокноте.'),
+  conflict:tr('This entry changed on another device.','Эта запись изменилась на другом устройстве.'),
+ };
+ const tools=[
+  ['bold','B','Bold','Полужирный'],['italic','I','Italic','Курсив'],['underline','U','Underline','Подчёркивание'],
+  ['hiliteColor','▰','Highlight','Маркер'],['insertUnorderedList','•','Bulleted list','Маркированный список'],
+  ['insertOrderedList','1.','Numbered list','Нумерованный список'],
+  ['pronounce','🔊','Read selection aloud','Озвучить выделенное'],['insertBritishIpa','[ ]','Insert British IPA','Вставить британскую транскрипцию'],
+ ];
+ return <section className="mb-builder mb-student-notebook" aria-label={ui('My Notebook')}>
+  <header className="mb-notebook-row"><h2>{ui('My Notebook')}</h2><button data-notebook-close type="button" disabled={closing} onClick={()=>void close()}>{ui('Close')}</button></header>
+  <div role="status" aria-live="polite">
+   {loading?tr('Loading…','Загрузка…'):loadingError?tr('Could not load the notebook.','Не удалось загрузить блокнот.'):labels[status]}
+   {loadingError&&<button type="button" onClick={()=>void load()}>{ui('Retry')}</button>}
+   {status==='error'&&<button type="button" onClick={()=>void queue.flush()}>{ui('Retry')}</button>}
+  </div>
+  {conflict&&<div role="alert" className="mb-notebook-conflict">
+   <strong>{dateLabel(conflict.date)}</strong>
+   <p>{tr('Your changes are still here. Copy them before using the saved version if you want to keep both.','Ваши изменения здесь. Скопируйте их перед загрузкой сохранённой версии, если хотите оставить оба варианта.')}</p>
+   <details><summary>{tr('View saved version','Посмотреть сохранённую версию')}</summary>
+    <div className="mb-notebook-entry">{conflict.remote.content_html===null?tr('The saved entry was deleted.','Сохранённая запись удалена.'):plain(conflict.remote.content_html)}</div>
+   </details>
+   <div className="mb-notebook-row">
+    <button type="button" onClick={()=>{if(confirm(tr('Replace the saved entry with your changes?','Заменить сохранённую запись вашими изменениями?'))){queue.resolve(true);void queue.flush();}}}>{tr('Save my changes','Сохранить мои изменения')}</button>
+    <button type="button" onClick={()=>{if(confirm(tr('Use the saved version and discard your changes to this entry?','Загрузить сохранённую версию и отменить ваши изменения в этой записи?'))){queue.resolve(false);void queue.flush();}}}>{tr('Use saved version','Загрузить сохранённую версию')}</button>
+   </div>
+  </div>}
+  {notice&&<p role="status">{notice}</p>}
+  {!!today&&<div inert={closing||undefined}>
+   <input type="search" aria-label={tr('Search text or date','Поиск по тексту или дате')} placeholder={tr('Search text or date','Поиск по тексту или дате')} value={search} onChange={e=>setSearch(e.target.value)}/>
+   {!results.length&&<p>{tr('No matching entries.','Записи не найдены.')}</p>}
+   {results.map(entry=>{
+    const {entry_date:date}=entry,html=entry.content_html||'';
+    const open=editing===date;
+    return <article key={date}>
+     <div className="mb-notebook-row">
+      <time dateTime={date}>{date===today?ui('Today')+' · ':''}{dateLabel(date)}</time>
+      <button type="button" aria-pressed={open} onClick={()=>setEditing(open?null:date)}>{ui('Edit')}</button>
+      {!!html&&<button type="button" onClick={()=>void copy(html)}>{ui('Copy')}</button>}
+      {(!!html||entry.revision>0)&&<button type="button" onClick={()=>{if(confirm(tr('Delete this notebook entry?','Удалить эту запись блокнота?'))){change(date,null);setEditing(null);}}}>{tr('Delete','Удалить')}</button>}
+     </div>
+     {open?<RichTextField label={ui('My Notebook')} hideLabel value={plain(html)} html={html}
+      onChange={(_,next)=>{if(html||plain(next).trim())change(date,next);}}
+      toolbarRender={format=><div className="mb-notes-format" onMouseDown={e=>e.preventDefault()}>
+       {tools.map(([cmd,label,en,translated])=><button key={cmd} type="button" title={tr(en,translated)} aria-label={tr(en,translated)} onClick={()=>format(cmd,cmd==='hiliteColor'?'#F3DFAB':undefined)}>{label}</button>)}
+      </div>}/>:<div className="mb-notebook-entry" dangerouslySetInnerHTML={{__html:html}}/>}
+    </article>;
+   })}
+  </div>}
+ </section>;
 }

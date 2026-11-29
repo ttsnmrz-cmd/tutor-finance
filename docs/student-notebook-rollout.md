@@ -1,0 +1,15 @@
+# My Notebook release checklist (PR #58)
+
+The existing UI flag in `legacy/js/app.js` stays off. The cabinet, Live Lesson and Homework use the same notebook dialog. It is available only on the token-based student path when enabled. The server derives the student from the current portal access record, including the teacher association and archive status. The URL's student UUID grants no notebook access. Direct table access and the original UUID-based RPCs remain revoked.
+
+## Verify on isolated staging
+
+1. Compare the deployed notebook table, RLS, original RPC signatures and grants, and the portal access schema with the assumptions in `legacy/supabase/drafts/20261129_secure_student_notebook.sql`. Confirm tokens are unique random capabilities and rotation or revocation changes the access row. Review whether anyone has elevated grants outside the usual API roles. Use synthetic students and media.
+2. Apply only the phase 1 SQL in staging. It installs locked wrappers and a deletion timestamp. Confirm anon and authenticated cannot call the new wrappers yet, old RPCs or the internal resolver, or read/write the table. Do not replay the original notebook database migration.
+3. Apply phase 2, `legacy/supabase/drafts/20261129_enable_secure_student_notebook.sql`, in staging. With real PostgREST calls, verify two independent students, invalid/missing/rotated tokens, archive state, UUID-only links, and simultaneous calls from two devices. Verify that deleting and recreating the same day cannot make an old revision valid. Deletion clears entry HTML and retains a date and revision for conflict protection.
+4. Enable the flag only in the staging frontend. Open from the cabinet, Live Lesson and Homework with a token and verify both languages/themes on touch devices. Check search, copying, formatting, highlight contrast, speech, British IPA, closing during save, network recovery, and explicit conflict resolution. Before enabling production, verify the app script and compiled bundle are served together with fresh cache versions.
+5. After acceptance and explicit approval, apply production phase 1, recheck effective privileges, apply phase 2, then publish the flag change and smoke-test with dedicated test accounts. To roll back, switch the flag off and revoke EXECUTE on the two secure wrappers from anon and authenticated; keep the table and its revisions.
+
+Unsaved text is held in the open notebook during network errors and protected by the browser's navigation warning. The browser may still close if the user accepts that warning, the process is killed or a mobile OS terminates it. The notebook does not write text or tokens to browser storage. Speech depends on installed browser voices. IPA uses the existing dictionary lookup for a selected word and inserts only a UK-labelled transcription when available.
+
+Run local checks with `node --test classroom-app/tests/student-notebook.test.mjs` and the Classroom TypeScript and Vite build. The SQL test uses PGlite with a synthetic schema and does not replace checks against the deployed Supabase access gateway.
