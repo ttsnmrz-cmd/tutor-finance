@@ -1,3 +1,4 @@
+import {ExerciseResetButton} from './ExerciseResetButton';
 import {useLiveAnswer,seededShuffle,useShuffleSeed} from './liveAnswers';
 import {useLayoutEffect,useRef,useState} from 'react';
 import type {Block} from '../planning/model';
@@ -38,6 +39,6 @@ export function MatchingPreview({block,teacherHints=false}:{block:Block;teacherH
  <div className="mb-matching-columns mb-matching-paired-grid" style={{display:'grid',gridTemplateColumns:'repeat(2,minmax(0,1fr))',alignItems:'stretch',gap:10,marginBottom:order.left.some(id=>matches[id]!==undefined)?10:0}}>{order.left.filter(id=>matches[id]!==undefined&&order.right.includes(matches[id])).map(id=><div key={'pair:'+id} style={{display:'contents'}}>{card(id,'left')}{card(matches[id],'right')}</div>)}</div>
  <div className="mb-matching-columns mb-matching-paired-grid" style={{display:"grid",gridTemplateColumns:"repeat(2,minmax(0,1fr))",alignItems:"stretch",gap:10}}>{order.left.filter(id=>matches[id]===undefined||!order.right.includes(matches[id])).map((id,i)=>{const right=order.right.filter(r=>!order.left.some(left=>matches[left]===r))[i];return <div key={"free:"+id} style={{display:"contents"}}>{card(id,"left")}{right!==undefined?card(right,"right"):<span/>}</div>;})}</div>
  {valid.length<block.items.length&&<p className="mb-help">{ui('Some pairs are incomplete. Finish them in the Builder.')}</p>}
- <div className="mb-check-actions"><button type="button" disabled={!valid.length} onClick={()=>setChecked(true)}>{ui('Check')}</button><span role="status">{checked?score+' / '+valid.length+' '+ui('correct'):''}</span></div>
+ <div className="mb-check-actions"><ExerciseResetButton available={!!valid.length}/><button type="button" disabled={!valid.length} onClick={()=>setChecked(true)}>{ui('Check')}</button><span role="status">{checked?score+' / '+valid.length+' '+ui('correct'):''}</span></div>
  </section>;
 }
