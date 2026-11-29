@@ -110,18 +110,18 @@ function ExercisePreviewSession({plan,selected,onBack,scopeKey,assetScope='',stu
  useEffect(()=>{if(progressKey)try{sessionStorage.setItem(progressKey+':answers',JSON.stringify(remoteAnswers));}catch{}},[progressKey,remoteAnswers]);
  const token=studentMode?new URLSearchParams(location.search).get('token'):null;
  const scopeParts=scopeKey.split(':');
- const snapshotId=studentMode&&scopeParts[0]==='student'&&scopeParts[2]!=='legacy'?scopeParts[2]:null;
- const studentId=scopeParts[3];
- const serverEnabled=!!(liveSessionId&&snapshotId&&studentId&&studentId!=='unknown'&&token&&!homework);
+ const snapshotId=studentMode?(scopeParts[0]==='student'&&scopeParts[2]!=='legacy'?scopeParts[2]:null):(scopeParts[0]==='live-snapshot'?scopeParts[1]:null);
+ const studentId=studentMode?scopeParts[3]:scopeParts[2];
+ const serverEnabled=!!(liveSessionId&&snapshotId&&studentId&&studentId!=='unknown'&&(!studentMode||token)&&!homework);
  const [progressStatus,setProgressStatus]=useState('loading');
  const [hydrated,setHydrated]=useState(false);
  const [retryLoad,setRetryLoad]=useState(0);
  const transport=useRef<ReturnType<typeof createSnapshotProgress>|null>(null);
  const lastState=useRef('');
  useEffect(()=>{
-  if(!serverEnabled||!liveSessionId||!snapshotId||!token)return;
+  if(!serverEnabled||!liveSessionId||!snapshotId)return;
   let alive=true;setHydrated(false);setProgressStatus('loading');
-  const client=createSnapshotProgress({sessionId:liveSessionId,snapshotId,studentId,accessToken:token},status=>{if(alive)setProgressStatus(status);});
+  const client=createSnapshotProgress({sessionId:liveSessionId,snapshotId,studentId,accessToken:token??undefined},status=>{if(alive)setProgressStatus(status);});
   transport.current=client;
   void client.load().then(state=>{if(!alive)return;const found=steps.findIndex(group=>group.some(b=>b.id===state.position));const next=found>=0?found:0;setRemoteAnswers(state.answers);setPassedSteps(state.passed);setIndex(next);lastState.current=JSON.stringify({answers:state.answers,position:steps[next]?.[0]?.id??null,passed:state.passed});setHydrated(true);setProgressStatus('saved');}).catch(()=>{if(alive)setProgressStatus('load-error');});
   return()=>{alive=false;transport.current=null;};
