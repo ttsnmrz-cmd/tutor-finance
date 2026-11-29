@@ -52,6 +52,8 @@ function carryImages(block:Block,content:string){const html=formatOf(block,'cont
 export function switchBlockType(block:Block,type:BuilderExerciseType):Block{
  if(type===builderType(block))return block;
  const {typeConversionBackups=[],...source}=block as ArchivedBlock;
+ const from=builderType(block);
+ if(from==='text'&&!block.items.length&&(type==='typed_gap'||type==='gaps'||type==='inline_choice'))return {...block,type:type==='inline_choice'?'text':'gaps',choiceMode:type==='typed_gap'?'typed':type==='inline_choice'?'inline':undefined} as Block;
  const converted=convertBlockType(block,type);
  // Never expose flattened answer keys as student-facing content.
  const next:ArchivedBlock={...converted,content:'',...formatPatch(converted,'content','',''),typeConversionBackups:[...typeConversionBackups,{at:new Date().toISOString(),block:structuredClone(source)}]};
@@ -59,5 +61,10 @@ export function switchBlockType(block:Block,type:BuilderExerciseType):Block{
  return next;
 }
 export function recoveredVersions(block:Block){return (block as ArchivedBlock).typeConversionBackups||[];}
-export function restoreRecovered(block:Block,index:number):Block{const versions=recoveredVersions(block),entry=versions[index];if(!entry)return block;const {typeConversionBackups:ignored,...source}=block as ArchivedBlock;return {...structuredClone(entry.block),id:block.id,stage:block.stage,typeConversionBackups:[...versions,{at:new Date().toISOString(),block:structuredClone(source)}]} as ArchivedBlock;}
+export function restoreRecovered(block:Block,index:number):Block{const versions=recoveredVersions(block),entry=versions[index];if(!entry)return block;const source=entry.block;const current=builderType(block);const original=builderType(source);
+ if(original==='text'&&!source.items.length&&['text','typed_gap','gaps','inline_choice'].includes(current)){
+ if(block.content.trim()||block.items.length){if(!confirm('Replace current text with recovered text?'))return block;}
+ return {...block,...formatPatch(block,'content',source.content,formatOf(source,'content',source.content)||escapeText(source.content)),content:source.content,items:[],typeConversionBackups:versions.filter((_,i)=>i!==index)} as ArchivedBlock;
+ }
+ return block;}
 export function removeRecovered(block:Block,index:number):Block{return {...block,typeConversionBackups:recoveredVersions(block).filter((_,i)=>i!==index)} as ArchivedBlock;}
