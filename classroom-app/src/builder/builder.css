@@ -457,6 +457,24 @@ dialog.mb-image-upload .mb-image-upload-tab{margin:0 0 12px}
 /* Shared spacing for editor mode switchers, not True/False answer controls. */
 .mb-builder .mb-tf-buttons[role="group"]{margin-bottom:12px;}
 
+/* Keep the existing Mustard Gold marker readable in either theme. */
+.mb-builder :is([style*="background-color: rgb(243, 223, 171)"],[style*="background-color: #f3dfab" i],[style*="background-color:#f3dfab" i]) {
+  color: #1F242D !important;
+}
+
+/* Answer fields must remain visible over classroom wallpapers. */
+.mb-builder :is(input,textarea).mb-free-answer-field,
+.mb-builder .mb-typed-answer:not([data-result="correct"]):not([data-result="incorrect"]) :is(input,textarea) {
+  background: #F4F5F7 !important;
+  color: #1F242D !important;
+  border: 1px solid #85808F !important;
+}
+.mb-builder :is(input,textarea).mb-free-answer-field:focus-visible,
+.mb-builder .mb-typed-answer :is(input,textarea):focus-visible {
+  outline: 2px solid #D99B26;
+  outline-offset: 2px;
+}
+
 .mb-dialog.mb-inline-bulk{width:min(720px,calc(100vw - 26px));box-sizing:border-box;max-width:calc(100vw - 26px)}
 .mb-inline-bulk textarea{display:block;width:100%;box-sizing:border-box;margin-top:12px;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:10px}
 .mb-inline-bulk .mb-dialog-actions{flex-wrap:wrap}
