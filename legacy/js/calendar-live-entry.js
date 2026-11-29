@@ -41,6 +41,7 @@ window.openCalendarLivePicker=async function(sessionId=null){
   for(const folder of sections)if(!seen.has(folder.id))visit(folder,[]);
   append(select,all.filter(p=>!added.has(p.id)));
   select.value=existing?.material_plan_id||'';
+  if(select.selectedIndex<0)select.value='';
   select.disabled=false;
   renderMaterialDropdown(select,sections,all);
 
@@ -67,7 +68,7 @@ function renderMaterialDropdown(select,sections,plans){
  function openAncestors(id){const seen=new Set();let parent=String(plans.find(p=>String(p.id)===id)?.section_id??'');while(folders.has(parent)&&!seen.has(parent)){seen.add(parent);expanded.add(parent);parent=String(folders.get(parent).parent_id??'');}}
  openAncestors(select.value);
  const titleOf=p=>p.body?.title||tr('Untitled','Без названия');
- function choose(id){select.value=id;select.dispatchEvent(new Event('change',{bubbles:true}));updateSelection();}
+ function choose(id){if(!options.has(id))return;select.value=id;openAncestors(id);select.dispatchEvent(new Event('change',{bubbles:true}));updateSelection();}
  function updateSelection(){for(const b of tree.querySelectorAll('[data-plan-id]'))b.setAttribute('aria-pressed',String(b.dataset.planId===select.value));current.textContent=tr('Selected: ','Выбрано: ')+(select.value?(options.get(select.value)?.text||''):tr('No material','Без материала'));}
  function material(parent,p){
   const id=p?String(p.id):'',b=document.createElement('button');b.type='button';b.className='pp-material-tree-option';b.dataset.planId=id;
@@ -86,7 +87,7 @@ function renderMaterialDropdown(select,sections,plans){
    const group=document.createElement('div');group.className='pp-material-tree-folder';
    const toggle=document.createElement('button');toggle.type='button';toggle.className='pp-material-tree-toggle';toggle.setAttribute('aria-expanded',String(!!q||expanded.has(id)));
    const arrow=document.createElement('span');arrow.setAttribute('aria-hidden','true');arrow.textContent=!!q||expanded.has(id)?'⌄':'›';
-   const folderIcon=document.createElement('span');folderIcon.className='pp-material-folder-icon';folderIcon.setAttribute('aria-hidden','true');folderIcon.textContent='▱';
+   const folderIcon=document.createElement('span');folderIcon.className='pp-material-folder-icon';folderIcon.setAttribute('aria-hidden','true');folderIcon.innerHTML='<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>';
    const label=document.createElement('span');label.textContent=f.title;toggle.append(arrow,folderIcon,label);group.append(toggle);
    const content=document.createElement('div');content.className='pp-material-tree-children';content.hidden=!(q||expanded.has(id));
    for(const sub of children.get(id)||[])visit(content,sub);
