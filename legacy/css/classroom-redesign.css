@@ -1295,3 +1295,42 @@ html[data-theme="dark"] #teacher-app .mb-builder.mb-student-preview .mb-preview-
 html[data-theme] dialog.pp-student-lesson-dialog[open],html dialog.pp-student-lesson-dialog[open]{width:min(50vw,760px)!important;max-width:calc(100vw - 32px)!important;min-width:0!important;height:auto!important;max-height:85dvh!important;overflow-y:auto!important;overflow-x:hidden!important;margin:auto!important;inset:0!important;box-sizing:border-box!important;}
 @media(max-width:900px){html[data-theme] dialog.pp-student-lesson-dialog[open],html dialog.pp-student-lesson-dialog[open]{width:min(680px,calc(100vw - 32px))!important;}}
 
+
+/* Match the opaque Live Notes writing surface in lesson content. */
+html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .mb-builder.mb-student-preview .mb-student-body {
+  background: var(--pp-raised) !important;
+}
+html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .mb-builder .mb-typed-gap-text {
+  line-height: 1.55 !important;
+}
+html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .mb-builder .mb-typed-gap-text p {
+  line-height: inherit !important;
+}
+
+/* Inset the lesson writing surface like Live Notes; only the input owns its border. */
+html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .mb-builder.mb-student-preview .mb-student-body {
+  margin: 10px 16px 16px;
+  border: 1px solid var(--pp-shell-border) !important;
+  border-radius: 8px !important;
+  background-clip: padding-box !important;
+  min-width: 0;
+}
+html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .mb-builder .mb-typed-gap-text :is(.mb-teacher-hint-anchor,.mb-typed-answer) {
+  border: 0 !important;
+  box-shadow: none !important;
+  background: transparent !important;
+  padding: 0 !important;
+}
+html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .mb-builder .mb-typed-gap-text .mb-typed-answer :is(input,textarea) {
+  margin-inline: 0 !important;
+  box-shadow: none !important;
+  border-radius: 8px !important;
+}
+
+/* Shared UI polish: native login dialog, aligned matching rows, consistent radii. */
+dialog#lp-auth-dialog[open] {position:fixed!important;inset:0!important;margin:auto!important;max-width:calc(100vw - 32px);max-height:85dvh;overflow:auto;box-sizing:border-box;border-radius:var(--pp-panel-radius,12px)!important;}
+html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .mb-builder .mb-matching-columns {grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:start;}
+html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .mb-builder .mb-matching-columns>div {display:flex;flex-direction:column;gap:8px;min-width:0;}
+html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .mb-builder .mb-match-card {box-sizing:border-box;display:flex;align-items:center;justify-content:flex-start;text-align:left;width:100%;min-height:64px;border-radius:var(--pp-control-radius,8px)!important;}
+html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .mb-builder.mb-student-preview .mb-student-body {margin:10px 16px 16px;border-radius:var(--pp-control-radius,8px)!important;}
+@media(max-width:700px){html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .mb-builder.mb-student-preview .mb-student-body{margin:8px 10px 10px;}}
