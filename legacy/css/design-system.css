@@ -728,3 +728,47 @@ html[data-theme] #landing-page #lp-auth-dialog :is(#turnstile-login-container,#t
  #teacher-app #classroom-materials-root .mb-preview-notes>[role=status]{flex:none}
 }
 }
+
+/* Dialogs use solid surfaces, not the wallpaper glass used by workspace cards. */
+:root{--pp-modal-surface:#F4F5F7}
+html[data-theme="dark"]{--pp-modal-surface:#292435}
+html[data-theme] :is(#teacher-app,#student-public-view,#student-live-material) .modal-bg>.app-card,
+html[data-theme] :is(#lesson-modal,#calendar-live-picker,#student-payment-modal,#student-modal,#group-choice-modal,#add-modal,#help-modal)>.app-card,
+html[data-theme] :is(#teacher-app,#student-public-view,#student-live-material) [role="dialog"].app-card,
+html[data-theme] body dialog[open]{
+ background:var(--pp-modal-surface)!important;background-image:none!important;
+ opacity:1!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+ color:var(--text-color)!important;border-color:var(--pp-shell-border)!important;
+}
+html[data-theme][data-pp-teacher-wallpaper] #teacher-app .modal-bg>.app-card,
+html[data-theme][data-pp-student-background] #student-public-view .modal-bg>.app-card{
+ background:var(--pp-modal-surface)!important;background-color:var(--pp-modal-surface)!important;
+}
+/* Teacher hint starts inside the zone but its text is not constrained by zone width. */
+html[data-theme] .mb-builder .mb-image-label-teacher-zone{overflow:visible!important}
+html[data-theme] .mb-builder .mb-image-label-answer{
+ left:0;top:0;transform:translateY(-30%);width:max-content;max-width:none;
+ white-space:nowrap;overflow-wrap:normal;word-break:normal;
+}
+/* One scroll viewport for the complete student homework page, not the exercise. */
+html[data-theme] #student-live-material#student-live-material[data-mode="homework"]{
+ overflow-y:auto!important;overflow-x:hidden!important;overscroll-behavior:contain;
+}
+html[data-theme] #student-live-material[data-mode="homework"] .pp-student-live-main{
+ flex:1 0 auto!important;min-height:0!important;height:auto!important;max-height:none!important;overflow:visible!important;
+}
+html[data-theme] #student-live-material[data-mode="homework"] .pp-homework-content{
+ flex:1 0 auto!important;min-height:0!important;height:auto!important;max-height:none!important;overflow:visible!important;
+}
+html[data-theme] #student-live-material[data-mode="homework"] .pp-homework-content :is(.mb-builder,.mb-preview-workspace,.mb-student-card,.mb-student-body,.mb-student-content,.profiprofit-student-lesson){
+ height:auto!important;max-height:none!important;min-height:0!important;overflow:visible!important;
+}
+html[data-theme] #student-live-material[data-mode="homework"] .mb-student-card>.mb-preview-footer:first-child{
+ position:static!important;top:auto!important;background:var(--pp-modal-surface)!important;
+}
+html[data-theme] #student-live-material[data-mode="homework"] .pp-homework-toolbar{
+ position:sticky;bottom:0;z-index:20;background:var(--pp-modal-surface)!important;backdrop-filter:none!important;
+}
+html[data-theme] #student-live-material[data-mode="homework"] .pp-homework-feedback{
+ max-height:none!important;overflow:visible!important;
+}
