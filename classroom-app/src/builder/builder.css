@@ -456,3 +456,8 @@ dialog.mb-image-upload .mb-image-upload-tab{margin:0 0 12px}
 
 /* Shared spacing for editor mode switchers, not True/False answer controls. */
 .mb-builder .mb-tf-buttons[role="group"]{margin-bottom:12px;}
+
+/* Keep the existing Mustard Gold marker readable in either theme. */
+.mb-builder :is([style*="background-color: rgb(243, 223, 171)"],[style*="background-color: #f3dfab" i],[style*="background-color:#f3dfab" i]) {
+  color: #1F242D !important;
+}
