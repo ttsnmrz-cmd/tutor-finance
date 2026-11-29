@@ -11,7 +11,7 @@ function applyTheme(theme){
   if(label)label.textContent=dark?(lang==='en'?'Light theme':'Светлая тема'):(lang==='en'?'Dark theme':'Тёмная тема');
   if(icon)icon.innerHTML=dark?'<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/>':'<path d="M20.9 13A9 9 0 0 1 11 3.1 9 9 0 1 0 20.9 13Z"/>';
 }
-function toggleDarkMode(){applyTheme(document.documentElement.dataset.theme==='dark'?'light':'dark')}
+function toggleDarkMode(){const theme=document.documentElement.dataset.theme==='dark'?'light':'dark';applyTheme(theme);ppApplyTeacherWallpaper();ppApplyStudentBackground();ppSaveTeacherAppearance({theme});}
 function toggleProfileMenu(){
   const menu=document.getElementById('profile-menu');
   const button=document.getElementById('profile-menu-button');
@@ -47,39 +47,112 @@ const supabaseClient = createClient(
 );
 
 supabaseClient.auth.onAuthStateChange((event,session)=>{
+  if(event==='SIGNED_OUT')ppTeacherAppearance=null;
   if(session?.access_token){
     setRestAuthToken(session).catch(()=>{});
   }
 });
 
-// Teacher language is a non-security account preference in Supabase Auth.
-let ppTeacherLanguageUser=null, ppTeacherLanguageRestoring=false;
-let ppTeacherLanguageQueue=Promise.resolve();
-async function ppRestoreTeacherLanguage(user){
-  if(!user?.id || new URLSearchParams(location.search).has('student'))return;
-  ppTeacherLanguageUser=user.id;
-  ppTeacherLanguageRestoring=true;
+// Teacher appearance uses the authenticated account row. The legacy keys are a first-run seed.
+let ppTeacherAppearance=null,ppTeacherAppearanceApplying=false;
+const ppTeacherAppearanceColumns='theme,wallpaper,language,sidebar_collapsed';
+function ppTeacherCacheKey(id){return 'pp-teacher-appearance:'+id;}
+function ppReadTeacherCache(id){
+ try{return JSON.parse(localStorage.getItem(ppTeacherCacheKey(id))||'null');}catch{return null;}
+}
+function ppCacheTeacherAppearance(entry){
+ try{localStorage.setItem(ppTeacherCacheKey(entry.id),JSON.stringify({value:entry.value,pending:entry.pending}));}catch{}
+}
+function ppLegacyTeacherAppearance(user){
+ let useLegacy=true;
+ try{
+  const key='pp-teacher-appearance-cache-owner',owner=localStorage.getItem(key);
+  useLegacy=!owner||owner===user.id;
+  if(!owner)localStorage.setItem(key,user.id);
+ }catch{}
+ const metadata=user.user_metadata?.interface_language;
+ const language=metadata==='en'||metadata==='ru'?metadata:(useLegacy?window.getLanguage?.():'ru')==='en'?'en':'ru';
+ try{return {
+  theme:useLegacy&&localStorage.getItem(THEME_STORAGE_KEY)==='dark'?'dark':'light',
+  wallpaper:useLegacy?ppTeacherWallpaperChoice():'automatic',
+  language,
+  sidebar_collapsed:useLegacy&&localStorage.getItem('pp-sidebar-collapsed')==='1',
+ };}catch{return {theme:'light',wallpaper:'automatic',language,sidebar_collapsed:false};}
+}
+function ppApplyTeacherAppearance(entry){
+ if(ppTeacherAppearance!==entry)return;
+ ppTeacherAppearanceApplying=true;
+ try{
+  applyTheme(entry.value.theme);
+  ppApplyTeacherWallpaper();
+  if(window.getLanguage?.()!==entry.value.language)window.setLanguage?.(entry.value.language);
+  document.querySelector('#teacher-app .native-layout')?.classList.toggle('sidebar-collapsed',entry.value.sidebar_collapsed);
+ }finally{ppTeacherAppearanceApplying=false;}
+}
+function ppTeacherAppearanceStatus(failed){
+ const header=document.getElementById('teacher-header');if(!header)return;
+ let notice=header.querySelector('[data-appearance-sync]');
+ if(!notice&&failed){notice=document.createElement('small');notice.dataset.appearanceSync='';notice.setAttribute('role','status');header.append(notice);}
+ if(notice){notice.hidden=!failed;if(failed)notice.textContent=window.getLanguage?.()==='en'?'Appearance saved on this device. Sync will retry when online.':'Оформление сохранено на этом устройстве. Синхронизация продолжится при подключении.';}
+}
+async function ppLoadTeacherAppearance(entry){
+ if(entry.loading)return entry.loading;
+ entry.loading=(async()=>{
   try{
-    const saved=user.user_metadata?.interface_language;
-    const cached=localStorage.getItem('pp-teacher-language:'+user.id);
-    const lang=saved==='en'||saved==='ru'?saved:cached==='en'||cached==='ru'?cached:window.getLanguage?.()==='en'?'en':'ru';
-    window.setLanguage?.(lang);
-    localStorage.setItem('pp-teacher-language:'+user.id,lang);
-  }catch(error){console.warn('Teacher language restore unavailable',error);}
-  finally{ppTeacherLanguageRestoring=false;}
+   const read=()=>supabaseClient.from('teacher_appearance').select(ppTeacherAppearanceColumns).eq('teacher_id',entry.id).maybeSingle();
+   let {data,error}=await read();if(error)throw error;
+   if(!data){
+    const {error:insertError}=await supabaseClient.from('teacher_appearance').upsert(
+     {teacher_id:entry.id,...entry.value},{onConflict:'teacher_id',ignoreDuplicates:true});
+    if(insertError)throw insertError;
+    ({data,error}=await read());if(error||!data)throw error||Error('Appearance unavailable');
+   }
+   if(ppTeacherAppearance!==entry)return;
+   entry.value={...data,...entry.pending};entry.ready=true;
+   ppCacheTeacherAppearance(entry);ppApplyTeacherAppearance(entry);ppTeacherAppearanceStatus(false);
+  }catch{if(ppTeacherAppearance===entry&&Object.keys(entry.pending).length)ppTeacherAppearanceStatus(true);}
+ })().finally(()=>{entry.loading=null;});
+ return entry.loading;
+}
+async function ppRestoreTeacherAppearance(user){
+ const params=new URLSearchParams(location.search);
+ if(!user?.id||params.has('student')||params.has('token'))return;
+ const cached=ppReadTeacherCache(user.id);
+ const entry={id:user.id,value:cached?.value||ppLegacyTeacherAppearance(user),pending:cached?.pending||{},ready:false,loading:null,saving:false};
+ ppTeacherAppearance=entry;
+ ppTeacherAppearanceStatus(false);ppApplyTeacherAppearance(entry);
+ await ppLoadTeacherAppearance(entry);
+ if(entry.ready&&Object.keys(entry.pending).length)void ppFlushTeacherAppearance(entry);
+}
+async function ppFlushTeacherAppearance(entry){
+ if(entry.saving||ppTeacherAppearance!==entry)return;
+ entry.saving=true;
+ try{
+  if(!entry.ready)await ppLoadTeacherAppearance(entry);
+  if(!entry.ready)throw Error('Appearance unavailable');
+  while(ppTeacherAppearance===entry&&Object.keys(entry.pending).length){
+   const changes={...entry.pending};
+   const {data,error}=await supabaseClient.from('teacher_appearance').update(changes).eq('teacher_id',entry.id).select('teacher_id').maybeSingle();
+   if(error||!data){entry.ready=false;throw error||Error('Appearance row unavailable');}
+   for(const key of Object.keys(changes))if(entry.pending[key]===changes[key])delete entry.pending[key];
+   ppCacheTeacherAppearance(entry);
+  }
+  if(ppTeacherAppearance===entry)ppTeacherAppearanceStatus(false);
+ }catch{if(ppTeacherAppearance===entry)ppTeacherAppearanceStatus(true);}
+ finally{entry.saving=false;}
+}
+function ppSaveTeacherAppearance(changes){
+ const entry=ppTeacherAppearance;
+ if(!entry||ppTeacherAppearanceApplying)return;
+ Object.assign(entry.value,changes);Object.assign(entry.pending,changes);ppCacheTeacherAppearance(entry);
+ void ppFlushTeacherAppearance(entry);
 }
 window.addEventListener('profiprofit:language',event=>{
-  const lang=event.detail?.language,id=ppTeacherLanguageUser;
-  if(!id||ppTeacherLanguageRestoring||new URLSearchParams(location.search).has('student')||(lang!=='en'&&lang!=='ru'))return;
-  try{localStorage.setItem('pp-teacher-language:'+id,lang);}catch{}
-  ppTeacherLanguageQueue=ppTeacherLanguageQueue.catch(()=>{}).then(async()=>{
-    const {data:{session}}=await supabaseClient.auth.getSession();
-    if(session?.user?.id!==id)return;
-    if(session.user.user_metadata?.interface_language===lang)return;
-    const {error}=await supabaseClient.auth.updateUser({data:{interface_language:lang}});
-    if(error)throw error;
-  }).catch(error=>console.warn('Teacher language sync unavailable',error));
+ const language=event.detail?.language;
+ if(language==='en'||language==='ru')ppSaveTeacherAppearance({language});
 });
+window.addEventListener('online',()=>{if(ppTeacherAppearance)void ppFlushTeacherAppearance(ppTeacherAppearance);});
+
 
 let headers = {
   apikey: SUPABASE_KEY,
@@ -1831,7 +1904,8 @@ async function loginTeacher(){
       'Content-Type':
         'application/json'
     };
-document.getElementById('landing-page')?.classList.add('hidden');
+    await ppRestoreTeacherAppearance(data.session.user);
+    document.getElementById('landing-page')?.classList.add('hidden');
     document.getElementById('teacher-app')?.classList.remove('hidden');
     document.getElementById('teacher-header')?.classList.remove('hidden');
     document.getElementById('teacher-main')?.classList.remove('hidden');
@@ -1930,8 +2004,13 @@ function setPublicQuickActionsLoading(loading){
 }
 const publicStudentNotebookEnabled=true;
 function ppCanOpenNotebook(){return publicStudentNotebookEnabled&&new URLSearchParams(location.search).has('token');}
+function ppNotebookButtonLabel(button){
+ const label=homeworkText('My Notebook','Мой блокнот');
+ button.innerHTML='<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 3h14v18H5zM3 7h4m-4 5h4m-4 5h4m3-9h6m-6 4h6"/></svg>';
+ button.append(document.createTextNode(label));
+}
 function ppNotebookButton(){
- const button=document.createElement('button');button.type='button';button.className='pp-student-return pp-notebook-button';button.textContent=homeworkText('My Notebook','Мой блокнот');button.onclick=ppOpenNotebook;return button;
+ const button=document.createElement('button');button.type='button';button.className='pp-student-join pp-notebook-button';ppNotebookButtonLabel(button);button.onclick=ppOpenNotebook;return button;
 }
 function ppOpenNotebook(){
  const token=new URLSearchParams(location.search).get('token');
@@ -1953,14 +2032,14 @@ function ensureStudentQuickActions(){
  let url;try{url=new URL(publicStudent?.google_meet_url||'');}catch{}
  meet.hidden=!(url?.protocol==='https:'&&url.hostname==='meet.google.com');
  if(!meet.hidden)meet.href=url.href;else meet.removeAttribute('href');
- if(ppCanOpenNotebook()){let notebook=bar.querySelector('.pp-notebook-button');if(!notebook){notebook=ppNotebookButton();notebook.style.marginInlineStart='auto';bar.append(notebook);}notebook.textContent=homeworkText('My Notebook','Мой блокнот');}
+ if(ppCanOpenNotebook()){let notebook=bar.querySelector('.pp-notebook-button');if(!notebook){notebook=ppNotebookButton();notebook.style.marginInlineStart='auto';bar.append(notebook);}ppNotebookButtonLabel(notebook);}
  if(publicQuickActionsLoading)setPublicQuickActionsLoading(true);
  return bar;
 }
 function updatePublicJoinButton(){
  const header=ensureStudentQuickActions();
  if(!header)return;
- let button=header.querySelector('.pp-student-join:not(.pp-student-homework):not(.pp-student-meet)');
+ let button=header.querySelector('.pp-student-join:not(.pp-student-homework):not(.pp-student-meet):not(.pp-notebook-button)');
  if(!button){button=document.createElement('button');button.type='button';button.className='pp-student-join';header.prepend(button);}
  const candidates=publicStudentCalendarLessons.filter(l=>!['cancelled_free','cancelled_charge','rescheduled'].includes(l.status)&&publicStudentLiveStatuses.get(String(l.id))?.has_material);
  const lesson=candidates.find(l=>publicCalendarTimeStatus(l)==='in_progress')||candidates.find(l=>publicCalendarTimeStatus(l)==='scheduled')||candidates[candidates.length-1];
@@ -2051,34 +2130,61 @@ const ppStudentBackgrounds={
 const ppWallpaperKeys=['cars','space','animals','gaming'];
 const ppWallpaperFiles={cars:'Neon Rainy Night Sports Cars-1.png',space:'Cinematic Multiplanet Nebula Panorama-2.png',animals:'Majestic Wildlife at Sunset-3.png',gaming:'Neon Sci-Fi Gaming Battlestation-4.png'};
 for(const key of ppWallpaperKeys){ppStudentBackgrounds['wallpaper-'+key]={...ppStudentBackgrounds[key],wallpaper:ppWallpaperFiles[key]};}
-const ppExtraWallpaperKeys=['wallpaper-city-light','wallpaper-luxury-light','wallpaper-gaming-light','wallpaper-blue-dark','wallpaper-blue-light'];
+const ppSharedWallpaperKeys=['wallpaper-lavender-ribbons','wallpaper-misty-lavender','wallpaper-blue-light','wallpaper-blue-dark'];
+const ppExtraWallpaperKeys=['wallpaper-city-light','wallpaper-luxury-light','wallpaper-gaming-light'];
 Object.assign(ppStudentBackgrounds,{
+ 'wallpaper-lavender-ribbons':{ru:'Лавандовые ленты',en:'Lavender Ribbons',wallpaper:'Soft Lavender Wave Ribbons.png'},
+ 'wallpaper-misty-lavender':{ru:'Лавандовый туман',en:'Misty Lavender',wallpaper:'Soft Lavender Waves in Misty Light-2.png'},
  'wallpaper-blue-dark':{ru:'Синие волны — тёмные',en:'Blue Waves — Dark',wallpaper:'Electric Blue Geometric Waves-2.png'},
  'wallpaper-blue-light':{ru:'Синие волны — светлые',en:'Blue Waves — Light',wallpaper:'Abstract Blue Wave Gradient Wallpaper-1.png'},
  'wallpaper-city-light':{ru:'Город будущего',en:'Futuristic City',wallpaper:'Futuristic City Workspace and Sports Car-2.png'},
  'wallpaper-luxury-light':{ru:'Студия мечты',en:'Luxury Tech Studio',wallpaper:'Luxury Tech Studio with Supercar.png'},
  'wallpaper-gaming-light':{ru:'Комната мечты айтишника',en:'Dream Gaming Room',wallpaper:'Modern Gaming Workspace with Sunset Views-1.png'}
 });
-let ppAppearanceReady=false,ppAppearanceQueue=Promise.resolve();
+let ppAppearanceReady=false,ppAppearanceQueue=Promise.resolve(),ppWallpaperChange=0;
 function ppAppearanceSnapshot(){return {theme:document.documentElement.dataset.theme==='dark'?'dark':'light',wallpaper:ppStudentBackgroundChoice(),language:window.getLanguage?.()==='en'?'en':'ru'};}
+function ppPendingWallpaper(key){
+ try{return localStorage.getItem(key+':pending');}catch{return null;}
+}
+function ppClearPendingWallpaper(key,wallpaper,revision){
+ try{if(ppWallpaperChange===revision&&ppPendingWallpaper(key)===wallpaper)localStorage.removeItem(key+':pending');}catch{}
+}
 function ppSaveAppearance(initialize=false){
  const id=new URLSearchParams(location.search).get('student');if(!id)return Promise.resolve();
- const p=ppAppearanceSnapshot();
- ppAppearanceQueue=ppAppearanceQueue.catch(()=>{}).then(async()=>{const {error}=await ppStudentRpc('save_student_appearance',{p_student_id:id,p_theme:p.theme,p_wallpaper:p.wallpaper,p_language:p.language,p_initialize:initialize});if(error)throw error;});
+ const p=ppAppearanceSnapshot(),key=ppStudentBackgroundKey(),revision=ppWallpaperChange;
+ ppAppearanceQueue=ppAppearanceQueue.catch(()=>{}).then(async()=>{
+  const {error}=await ppStudentRpc('save_student_appearance',{p_student_id:id,p_theme:p.theme,p_wallpaper:p.wallpaper,p_language:p.language,p_initialize:initialize});
+  if(error)throw error;
+  if(!initialize)ppClearPendingWallpaper(key,p.wallpaper,revision);
+ });
  return ppAppearanceQueue.catch(e=>{console.warn('Appearance sync unavailable',e);if(!initialize)alert(p.language==='en'?'Settings saved on this device only. Sync failed.':'Настройки сохранены только на этом устройстве. Синхронизация не удалась.');});
 }
 async function ppLoadAppearance(id){
- try{let {data,error}=await ppStudentRpc('get_student_appearance',{p_student_id:id});if(error)throw error;
- if(!data){await ppSaveAppearance(true);const result=await ppStudentRpc('get_student_appearance',{p_student_id:id});if(result.error)throw result.error;data=result.data;}
- if(data){applyTheme(data.theme);try{localStorage.setItem(ppStudentBackgroundKey(),data.wallpaper);}catch{}window.setLanguage?.(data.language);ppApplyStudentBackground();ppAppearanceReady=true;}
+ try{
+  let {data,error}=await ppStudentRpc('get_student_appearance',{p_student_id:id});if(error)throw error;
+  if(!data){
+   await ppSaveAppearance(true);
+   const result=await ppStudentRpc('get_student_appearance',{p_student_id:id});if(result.error)throw result.error;data=result.data;
+  }
+  if(!data)return;
+  const key=ppStudentBackgroundKey(),pending=ppPendingWallpaper(key);
+  applyTheme(data.theme);ppApplyTeacherWallpaper();
+  try{localStorage.setItem(key,pending||data.wallpaper);}catch{}
+  window.setLanguage?.(data.language);ppApplyStudentBackground();ppAppearanceReady=true;
+  if(pending===data.wallpaper)ppClearPendingWallpaper(key,pending,ppWallpaperChange);
+  else if(pending)void ppSaveAppearance();
  }catch(e){console.warn('Appearance load unavailable',e);}
 }
+window.addEventListener('online',()=>{
+ if(ppAppearanceReady&&ppPendingWallpaper(ppStudentBackgroundKey()))void ppSaveAppearance();
+});
 function ppStudentBackgroundKey(){return 'pp-student-background:'+new URLSearchParams(location.search).get('student');}
-function ppStudentBackgroundChoice(){try{return localStorage.getItem(ppStudentBackgroundKey())||'default';}catch{return 'default';}}
-function ppStudentBackgroundImage(key){const item=ppStudentBackgrounds[key];if(item?.wallpaper){const url=supabaseClient.storage.from('classroom-backgrounds').getPublicUrl(item.wallpaper).data.publicUrl;return 'url("'+url+'?v=20261126-3")';}return item?'url("data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="320" height="240" viewBox="0 0 320 240"><rect width="320" height="240" fill="'+item.color+'"/>'+item.art+'</svg>')+'")':'none';}
+function ppStudentBackgroundChoice(){try{return localStorage.getItem(ppStudentBackgroundKey())||'automatic';}catch{return 'automatic';}}
+function ppResolveWallpaper(key){return key==='automatic'?(document.documentElement.dataset.theme==='dark'?'wallpaper-blue-dark':'wallpaper-lavender-ribbons'):key;}
+function ppStudentBackgroundImage(key){const item=ppStudentBackgrounds[ppResolveWallpaper(key)];if(item?.wallpaper){const url=supabaseClient.storage.from('classroom-backgrounds').getPublicUrl(item.wallpaper).data.publicUrl;return 'url("'+url+'?v=20261126-3")';}return item?'url("data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="320" height="240" viewBox="0 0 320 240"><rect width="320" height="240" fill="'+item.color+'"/>'+item.art+'</svg>')+'")':'none';}
 function ppApplyStudentBackground(){
  if(!new URLSearchParams(location.search).get('student'))return;
- const key=ppStudentBackgroundChoice(),item=ppStudentBackgrounds[key];
+ const key=ppStudentBackgroundChoice(),item=ppStudentBackgrounds[ppResolveWallpaper(key)];
  document.documentElement.style.setProperty('--pp-personal-bg',ppStudentBackgroundImage(key));
  document.documentElement.toggleAttribute('data-pp-student-background',!!item);
  document.documentElement.toggleAttribute('data-pp-wallpaper',!!item?.wallpaper);
@@ -2088,12 +2194,48 @@ function ppApplyStudentBackground(){
  for(const id of ['student-public-view','student-live-material']){const el=document.getElementById(id);if(!el)continue;const props={'background-size':'cover,cover','background-repeat':'no-repeat,no-repeat','background-position':'center,center','background-attachment':'fixed,fixed'};for(const [prop,value] of Object.entries(props)){if(item?.wallpaper)el.style.setProperty(prop,value,'important');else el.style.removeProperty(prop);}}
  if(!document.getElementById('pp-personal-background-css')){const style=document.createElement('style');style.id='pp-personal-background-css';style.textContent='html[data-pp-student-background] #student-public-view,html[data-pp-student-background] #student-live-material{background-image:linear-gradient(#ffffff55,#ffffff55),var(--pp-personal-bg)!important;background-size:auto,320px 240px!important;background-repeat:repeat!important}html[data-theme="dark"][data-pp-student-background] #student-public-view,html[data-theme="dark"][data-pp-student-background] #student-live-material{background-image:linear-gradient(#16132088,#16132088),var(--pp-personal-bg)!important}html[data-pp-student-background] #student-live-material .pp-student-live-main{background:transparent!important}html[data-pp-wallpaper] #student-public-view,html[data-pp-wallpaper] #student-live-material{background-size:cover,cover!important;background-position:center,center!important;background-repeat:no-repeat,no-repeat!important;background-attachment:fixed,fixed!important}html[data-pp-student-background] #student-public-view :is(.app-card,section,div):has(> #public-week-calendar),html[data-pp-student-background] #student-public-view :is(.app-card,section,div):has(> #public-lessons-history){background:color-mix(in srgb,var(--card-bg,#fff) 20%,transparent)!important;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}html[data-pp-student-background] #student-public-view #public-week-calendar{background:transparent!important;border-radius:inherit}html[data-pp-student-background] #student-public-view :is(div,section):has(> #public-week-calendar){background:transparent!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;border-radius:inherit!important}html[data-pp-student-background] #student-public-view .student-portal-panel:has(#public-week-calendar){background:color-mix(in srgb,var(--card-bg,#fff) 20%,transparent)!important;backdrop-filter:blur(8px)!important;border-radius:24px!important;overflow:hidden}html:not([data-theme="dark"])[data-pp-student-background] #student-public-view .student-portal-panel:has(:is(#public-week-calendar,#public-lessons-history)){background:rgba(255,255,255,.2)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}';document.head.append(style);}
 }
+function ppOpenWallpaperGallery({title,keys,selected,image,apply}){
+ const en=window.getLanguage?.()==='en',d=document.createElement('dialog');
+ d.className='pp-teacher-wallpaper-dialog';
+ d.setAttribute('aria-label',title);
+ const h=document.createElement('h2');h.textContent=title;
+ const grid=document.createElement('div');grid.className='pp-teacher-wallpaper-grid';
+ for(const key of keys){
+  if(key.endsWith('-heading')){
+   const heading=document.createElement('h3');
+   heading.textContent=key==='wallpapers-heading'?(en?'Wallpapers':'Обои'):(en?'Illustrations':'Иллюстрации');
+   grid.append(heading);continue;
+  }
+  const item=ppStudentBackgrounds[key],button=document.createElement('button');button.type='button';
+  const label=key==='dark'?(en?'Indigo waves':'Волны индиго'):key==='automatic'?(en?'Automatic':'Автоматически'):key==='default'?(en?'No wallpaper':'Без обоев'):en?item.en:item.ru;
+  button.setAttribute('aria-pressed',String(key===selected));
+  const preview=document.createElement('span');preview.className='pp-teacher-wallpaper-preview';preview.style.backgroundImage=image(key);
+  const caption=document.createElement('span');caption.textContent=label;
+  if(key===selected){const check=document.createElement('span');check.textContent=' ✓';check.setAttribute('aria-hidden','true');caption.append(check);}
+  button.append(preview,caption);
+  button.onclick=()=>{if(apply(key))d.close();};
+  grid.append(button);
+ }
+ d.addEventListener('click',e=>{
+  if(e.target!==d)return;
+  const rect=d.getBoundingClientRect();
+  if(e.clientX<rect.left||e.clientX>rect.right||e.clientY<rect.top||e.clientY>rect.bottom)d.close();
+ });
+ d.addEventListener('close',()=>d.remove(),{once:true});
+ d.append(h,grid);document.body.append(d);d.showModal();
+}
 function ppOpenStudentBackgrounds(){
- const en=window.getLanguage?.()==='en';const d=document.createElement('dialog');d.style.cssText='margin:auto;width:min(480px,92vw);max-height:85vh;overflow:auto;padding:20px;border:1px solid #827a9066;border-radius:16px;background:'+(document.documentElement.dataset.theme==='dark'?'#292536;color:#eeeaf5':'#fff;color:#1f242d');
- const h=document.createElement('h2');h.textContent=en?'Personalize your classroom':'Оформление кабинета';h.style.cssText='font-size:20px;font-weight:700;margin:0 0 16px';d.append(h);
- const grid=document.createElement('div');grid.style.cssText='display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px';
- for(const key of ['default','wallpapers-heading',...ppWallpaperKeys.map(k=>'wallpaper-'+k),...ppExtraWallpaperKeys,'illustrations-heading',...ppWallpaperKeys]){if(key.endsWith('-heading')){const heading=document.createElement('h3');heading.style.cssText='grid-column:1/-1;font-size:14px;font-weight:700;margin:8px 0 0';heading.textContent=key==='wallpapers-heading'?(en?'Wallpapers':'Обои'):(en?'Illustrations':'Иллюстрации');grid.append(heading);continue;}const item=ppStudentBackgrounds[key],b=document.createElement('button');b.type='button';b.style.cssText='border:1px solid #827a9066;border-radius:10px;padding:8px;color:inherit;text-align:left';const preview=document.createElement('div');preview.style.cssText='height:90px;border-radius:6px;margin-bottom:6px;background-color:#827a9022;background-size:cover;background-position:center';preview.style.backgroundImage=ppStudentBackgroundImage(key);const label=document.createElement('span');label.textContent=(item?(en?item.en:item.ru):(en?'Default':'Стандартный'))+(ppStudentBackgroundChoice()===key?' ✓':'');b.append(preview,label);b.onclick=()=>{try{localStorage.setItem(ppStudentBackgroundKey(),key);}catch{alert(en?'Unable to save background':'Не удалось сохранить фон');return;}ppApplyStudentBackground();void ppSaveAppearance();d.close();};grid.append(b);}
- d.append(grid);const close=document.createElement('button');close.type='button';close.textContent=en?'Close':'Закрыть';close.style.cssText='margin-top:16px;padding:8px 14px;border:1px solid #827a9066;border-radius:8px';close.onclick=()=>d.close();d.append(close);d.addEventListener('close',()=>d.remove(),{once:true});document.body.append(d);d.showModal();
+ const en=window.getLanguage?.()==='en';
+ ppOpenWallpaperGallery({
+  title:en?'Personalize your classroom':'Оформление кабинета',
+  keys:['automatic','default','wallpapers-heading',...ppSharedWallpaperKeys,...ppWallpaperKeys.map(key=>'wallpaper-'+key),...ppExtraWallpaperKeys,'illustrations-heading',...ppWallpaperKeys],
+  selected:ppStudentBackgroundChoice(),image:ppStudentBackgroundImage,
+  apply(key){
+   try{const storageKey=ppStudentBackgroundKey();localStorage.setItem(storageKey,key);localStorage.setItem(storageKey+':pending',key);ppWallpaperChange++;}
+   catch{alert(en?'Unable to save background':'Не удалось сохранить фон');return false;}
+   ppApplyStudentBackground();void ppSaveAppearance();return true;
+  }
+ });
 }
 function installStudentProfileMenu(actions){
  ppApplyStudentBackground();
@@ -2345,7 +2487,7 @@ function ppNotesCopyButton(body){
 }
 function renderSharedLessonNotes(richNotes,value){
    const html=String(value?.html||'');
-   if(!html){richNotes.textContent=value?.plain||'No teacher notes yet.';return;}
+   if(!html){richNotes.textContent=value?.plain||homeworkText('No teacher notes yet.','Заметок преподавателя пока нет.');return;}
    const doc=new DOMParser().parseFromString(html,'text/html');
    const allowed=new Set(['B','STRONG','U','I','EM','UL','OL','LI','P','DIV','BR','SPAN','S','STRIKE']);
    function copy(node,parent){
@@ -2380,14 +2522,22 @@ async function renderPublicLessonsHistory(rows){
  const el=document.getElementById('public-lessons-history');if(!el)return;
  const past=Array.from(new Map(rows.filter(l=>['conducted','completed'].includes(l.status)).map(l=>[String(l.id),l])).values()).sort((a,b)=>(b.date+' '+b.time).localeCompare(a.date+' '+a.time));
  const studentId=new URLSearchParams(location.search).get('student');
+ const tr=(en,ru)=>window.getLanguage?.()==='en'?en:ru;
+ const title=document.querySelector('#student-portal-lessons > h2');
+ if(title)title.textContent=tr('Lessons & Notes','История занятий и заметки');
  const layout=document.createElement('div');layout.className='pp-history-split';
- const makeColumn=title=>{const col=document.createElement('section'),heading=document.createElement('h3'),list=document.createElement('div');heading.textContent=title;list.className='pp-history-list';col.append(heading,list);layout.append(col);return list;};
- const lessons=makeColumn('Lessons'),notes=makeColumn('Notes');el.replaceChildren(layout);
+ const makeColumn=(title)=>{
+  const section=document.createElement('section'),header=document.createElement('header'),heading=document.createElement('h3'),list=document.createElement('div');
+  header.className='pp-history-column-heading';heading.textContent=title;header.append(heading);
+  list.className='pp-history-list';section.append(header,list);layout.append(section);
+  return {header,list};
+ };
+ const lessonColumn=makeColumn(tr('Lessons','Занятия')),lessons=lessonColumn.list;
+ const notes=makeColumn(tr('Teacher notes','Заметки преподавателя')).list;el.replaceChildren(layout);
  const cards=new Map(),withNotes=new Set();
- const filterLabel=document.createElement('label');filterLabel.style.cssText='display:flex;align-items:center;gap:8px;margin:8px 0 12px;font-size:13px;cursor:pointer';
- const filter=document.createElement('input');filter.type='checkbox';filter.style.cssText='width:16px!important;height:16px!important;min-height:0!important;flex:none;accent-color:#70509e';filter.disabled=true;
- const tr=(en,ru)=>document.documentElement.lang==='ru'?ru:en;
- filterLabel.append(filter,document.createTextNode(tr('Only lessons with notes','Только занятия с заметками')));lessons.before(filterLabel);
+ const filterLabel=document.createElement('label');
+ const filter=document.createElement('input');filter.type='checkbox';filter.disabled=true;
+ filterLabel.append(filter,document.createTextNode(tr('Only with notes','Только с заметками')));lessonColumn.header.append(filterLabel);
  const empty=document.createElement('p');empty.textContent=tr('No lessons with notes','Нет занятий с заметками');empty.style.display='none';lessons.append(empty);
  function applyNotesFilter(){for(const [id,button] of cards)button.style.display=filter.checked&&!withNotes.has(String(id))?'none':'';empty.style.display=filter.checked&&!withNotes.size?'':'none';}
  filter.onchange=applyNotesFilter;
@@ -2395,10 +2545,12 @@ async function renderPublicLessonsHistory(rows){
  function open(l,value){const dialog=document.getElementById('pp-student-lesson-dialog');if(!dialog)return;const heading=dialog.querySelector('[data-lesson-heading]');heading.textContent=historyMaterialTitle(value?.title)|| (window.getLanguage?.()==='en'?'Lesson notes':'Заметки урока');const date=document.createElement('span');date.className='pp-lesson-note-date';date.textContent=label(l);heading.append(date);const body=dialog.querySelector('[data-lesson-notes]');renderSharedLessonNotes(body,value);dialog.querySelector('[data-pp-notes-copy]')?.remove();const copy=ppNotesCopyButton(body);copy.dataset.ppNotesCopy='1';copy.style.cssText+=';position:absolute;top:24px;right:72px;gap:7px;padding:0 12px;width:auto';const copyLabel=document.createElement('span');copyLabel.textContent=window.getLanguage?.()==='en'?'Copy':'Копировать';copy.append(copyLabel);heading.style.paddingInlineEnd='155px';dialog.append(copy);if(!dialog.open)dialog.showModal();}
  function card(l){const button=document.createElement('button');button.type='button';button.className='pp-student-lesson-row';button.textContent=label(l);return button;}
  for(const l of past){const button=card(l);cards.set(l.id,button);lessons.append(button);button.onclick=async()=>{const {data,error}=await ppStudentRpc('get_public_calendar_notes',{p_student_id:studentId,p_calendar_lesson_id:Number(l.id)});if(!error)open(l,data);};}
- if(!past.length){lessons.textContent='No completed lessons yet.';notes.textContent='No notes yet.';return;}
- notes.textContent='Loading notes…';let found=0,failed=false;
+ if(!past.length){lessons.textContent=tr('No completed lessons yet.','Завершённых занятий пока нет.');notes.textContent=tr('No notes yet.','Пока нет заметок.');return;}
+ notes.textContent=tr('Loading notes…','Загрузка заметок…');let found=0,failed=false;
  for(let i=0;i<past.length;i+=8){const batch=await Promise.all(past.slice(i,i+8).map(async l=>{try{const {data,error}=await ppStudentRpc('get_public_calendar_notes',{p_student_id:studentId,p_calendar_lesson_id:Number(l.id)});return {l,data,error};}catch(error){return {l,error};}}));if(!layout.isConnected)return;
- for(const {l,data,error} of batch){if(error){failed=true;continue;}const plain=String(data?.plain||'').trim();if(!plain)continue;withNotes.add(String(l.id));if(!found++)notes.replaceChildren();const mark=document.createElement('span');mark.textContent=' ▤';mark.title='Has notes';cards.get(l.id)?.append(mark);const button=card(l);if(historyMaterialTitle(data?.title)){const heading=document.createElement('strong');heading.className='pp-note-title';heading.textContent=historyMaterialTitle(data.title);button.prepend(heading);}const excerpt=document.createElement('small');excerpt.textContent=plain.slice(0,140)+(plain.length>140?'…':'');button.append(excerpt);button.onclick=()=>open(l,data);notes.append(button);}
+ for(const {l,data,error} of batch){if(error){failed=true;continue;}const plain=String(data?.plain||'').trim();if(!plain)continue;withNotes.add(String(l.id));if(!found++)notes.replaceChildren();const mark=document.createElement('span');mark.textContent=' ▤';mark.title=tr('Has notes','Есть заметки');const lesson=cards.get(l.id);const button=card(l);const title=historyMaterialTitle(data?.title);
+ if(title){for(const row of [lesson,button]){if(!row)continue;const heading=document.createElement('strong');heading.className='pp-note-title';heading.textContent=title;const date=document.createElement('small');date.textContent=label(l);row.replaceChildren(heading,date);}}
+ lesson?.append(mark);const excerpt=document.createElement('small');excerpt.textContent=plain.slice(0,140)+(plain.length>140?'…':'');button.append(excerpt);button.onclick=()=>open(l,data);notes.append(button);}
  }
  filter.disabled=failed;applyNotesFilter();
  if(!found)notes.textContent=failed?tr('Could not load all notes.','Не удалось загрузить все заметки.'):tr('No notes yet.','Пока нет заметок.');
@@ -2719,6 +2871,7 @@ async function openStudentCabinet(){
     }
 
     window.currentUser=session.user;
+    await ppRestoreTeacherAppearance(session.user);
 
     document.getElementById('landing-page')?.classList.add('hidden');
     document.getElementById('teacher-app')?.classList.remove('hidden');
@@ -2733,7 +2886,6 @@ async function openStudentCabinet(){
         'application/json'
     };
 
-    await ppRestoreTeacherLanguage(session.user);
     await loadTeacherTimezone(session.user?.id);
 
     // Supabase may still be finishing session restoration immediately
@@ -3218,31 +3370,35 @@ function showPublicHomeworkMaterial(assignment,studentId){
 }
 
 /* Teacher wallpaper picker. */
-function ppTeacherWallpaperChoice(){try{const key=localStorage.getItem('pp-teacher-wallpaper');return ['default','lavender','dark'].includes(key)?key:'default';}catch{return 'default';}}
+function ppTeacherWallpaperChoice(){
+ try{const key=localStorage.getItem('pp-teacher-wallpaper');return ['default','lavender','dark',...ppSharedWallpaperKeys].includes(key)?key:'automatic';}
+ catch{return 'automatic';}
+}
 function ppTeacherWallpaperImage(key){
- if(key==='default')return 'none';
- const url=supabaseClient.storage.from('classroom-backgrounds').getPublicUrl(({dark:'Luminous Indigo Wave Ribbons.png',lavender:'Soft Lavender Wave Ribbons.png',city:'Futuristic City Workspace and Sports Car-2.png',luxury:'Luxury Tech Studio with Supercar.png',gaming:'Modern Gaming Workspace with Sunset Views-1.png'})[key]||'Soft Lavender Wave Ribbons.png').data.publicUrl;
- return 'url("'+url+'")';
+ if(key==='lavender')return ppStudentBackgroundImage('wallpaper-lavender-ribbons');
+ if(key==='dark')return 'url("'+supabaseClient.storage.from('classroom-backgrounds').getPublicUrl('Luminous Indigo Wave Ribbons.png').data.publicUrl+'")';
+ return ppStudentBackgroundImage(key);
 }
 function ppApplyTeacherWallpaper(){
  const key=ppTeacherWallpaperChoice(),root=document.documentElement;
  root.toggleAttribute('data-pp-teacher-wallpaper',key!=='default');
- root.dataset.ppTeacherWallpaperStyle=key;
+ root.dataset.ppTeacherWallpaperStyle=ppResolveWallpaper(key)==='wallpaper-blue-dark'?'dark':key;
  root.style.setProperty('--pp-teacher-wallpaper',ppTeacherWallpaperImage(key));
 }
 function ppOpenTeacherWallpaper(){
- const en=window.getLanguage?.()==='en',d=document.createElement('dialog');
- d.className='pp-teacher-wallpaper-dialog';
- const title=document.createElement('h2');title.textContent=en?'Personalize your workspace':'Оформление рабочего пространства';
- const grid=document.createElement('div');grid.className='pp-teacher-wallpaper-grid';
- for(const [key,ru,label] of [['default','Стандартный','Default'],['lavender','Светлые волны','Light waves'],['dark','Тёмные волны','Dark waves']]){
- const b=document.createElement('button');b.type='button';
- const p=document.createElement('div');p.className='pp-teacher-wallpaper-preview';p.style.backgroundImage=ppTeacherWallpaperImage(key);
- const t=document.createElement('span');t.textContent=(en?label:ru)+(ppTeacherWallpaperChoice()===key?' ✓':'');b.append(p,t);
- b.onclick=()=>{try{localStorage.setItem('pp-teacher-wallpaper',key);}catch{return;}ppApplyTeacherWallpaper();d.close();};grid.append(b);
- }
- const close=document.createElement('button');close.type='button';close.textContent=en?'Close':'Закрыть';close.onclick=()=>d.close();
- d.append(title,grid,close);document.body.append(d);d.addEventListener('close',()=>d.remove(),{once:true});d.showModal();
+ const en=window.getLanguage?.()==='en';
+ const selected=ppTeacherWallpaperChoice();
+ ppOpenWallpaperGallery({
+  title:en?'Personalize your workspace':'Оформление рабочего пространства',
+  keys:['automatic','default',...ppSharedWallpaperKeys,...(selected==='dark'?['dark']:[])],
+  selected:selected==='lavender'?'wallpaper-lavender-ribbons':selected,image:ppTeacherWallpaperImage,
+  apply(key){
+   if(ppTeacherAppearance){ppSaveTeacherAppearance({wallpaper:key});ppApplyTeacherWallpaper();return true;}
+   try{localStorage.setItem('pp-teacher-wallpaper',key);}
+   catch{alert(en?'Unable to save background':'Не удалось сохранить фон');return false;}
+   ppApplyTeacherWallpaper();return true;
+  }
+ });
 }
 function ppInstallTeacherWallpaperMenu(menu){
  let entry=menu.querySelector('[data-teacher-wallpaper]');

@@ -45,13 +45,35 @@ export function ImageLabelingPreview({block,scope,teacherHints=false}:{block:Blo
  const b=data(block),zones=b.labelZones||[],words=[...zones.map(z=>z.answer.trim()).filter(Boolean),...(b.labelDistractors||[]).map(s=>s.trim()).filter(Boolean)];
  const seed=useShuffleSeed(block.id);
  const [order]=useState(()=>seededShuffle(words.map((_,i)=>i),seed)),[placed,setPlaced]=useLiveAnswer<Record<number,{x:number;y:number;zone:string|null}>>(block.id+':placements',{}),[selected,setSelected]=useLiveAnswer<number|null>(block.id+':selected',null),[checked,setChecked]=useLiveAnswer(block.id+':checked',false),stage=useRef<HTMLDivElement>(null),dragged=useRef<number|null>(null);
+ const touch=useRef<{index:number;pointer:number;x:number;y:number}|null>(null),skipClick=useRef(false);
+ function touchHandlers(index:number){
+  return {
+   onPointerDown(e:React.PointerEvent<HTMLButtonElement>){
+    if(review||e.pointerType==='mouse'||!e.isPrimary)return;
+    skipClick.current=false;
+    touch.current={index,pointer:e.pointerId,x:e.clientX,y:e.clientY};
+    e.currentTarget.setPointerCapture(e.pointerId);
+   },
+   onPointerUp(e:React.PointerEvent<HTMLButtonElement>){
+    const active=touch.current;
+    if(!active||active.pointer!==e.pointerId)return;
+    touch.current=null;
+    if(Math.hypot(e.clientX-active.x,e.clientY-active.y)<8)return;
+    skipClick.current=true;
+    const rect=stage.current?.getBoundingClientRect();
+    if(rect&&e.clientX>=rect.left&&e.clientX<=rect.right&&e.clientY>=rect.top&&e.clientY<=rect.bottom)place(active.index,e.clientX,e.clientY);
+   },
+   onPointerCancel(){touch.current=null;},
+  };
+ }
+ function tap(callback:()=>void){if(skipClick.current){skipClick.current=false;return;}callback();}
  function startDrag(e:React.DragEvent,index:number){dragged.current=index;e.dataTransfer.setData('application/x-image-label-word',String(index));e.dataTransfer.setData('text/plain',words[index]);e.dataTransfer.effectAllowed='move';}
  function drop(e:React.DragEvent){e.preventDefault();e.stopPropagation();const raw=e.dataTransfer.getData('application/x-image-label-word');const index=raw?Number(raw):dragged.current;dragged.current=null;if(index===null||!Number.isInteger(index)||index<0||index>=words.length)return;place(index,e.clientX,e.clientY);}
  function place(index:number,cx:number,cy:number){const rect=stage.current!.getBoundingClientRect(),x=clamp((cx-rect.left)/rect.width*100),y=clamp((cy-rect.top)/rect.height*100);const zone=zones.find(z=>{if(zoneShape(z)==='rectangle')return x>=z.x&&x<=z.x+z.w&&y>=z.y&&y<=z.y+z.h;const rx=z.w/2,ry=z.h/2;if(!rx||!ry)return false;return ((x-z.x-rx)/rx)**2+((y-z.y-ry)/ry)**2<=1;});setPlaced(old=>{const next={...old};if(zone)for(const k of Object.keys(next))if(next[+k].zone===zone.id)delete next[+k];next[index]={x,y,zone:zone?.id||null};return next;});setChecked(false);setSelected(null);}
  function returnToBank(index:number){setPlaced(old=>{const next={...old};delete next[index];return next;});setChecked(false);setSelected(null);}
  function correct(i:number){const z=zones.find(z=>z.id===placed[i]?.zone);return !!z&&typeof words[i]==='string'&&z.answer.trim().toLocaleLowerCase()===words[i].toLocaleLowerCase();}
- return <div className="mb-image-label-preview"><div ref={stage} className="mb-image-label-stage" style={{width:`${imageWidth(b)}%`,marginInline:"auto"}} onDragOver={e=>{e.preventDefault();e.stopPropagation();e.dataTransfer.dropEffect='move';}} onDrop={drop} onClick={e=>{if(selected!==null)place(selected,e.clientX,e.clientY);}}><Picture scope={scope} image={b.labelImage}/>{teacherHints&&zones.map(z=><div key={z.id} className="mb-image-label-teacher-zone" data-shape={zoneShape(z)} style={{left:z.x+'%',top:z.y+'%',width:z.w+'%',height:z.h+'%'}}>{zones.findIndex(q=>q.id===z.id)+1}</div>)}{Object.entries(placed).filter(([key])=>!!words[Number(key)]).map(([key,pos])=><button type="button" key={key} draggable aria-label={'Return '+words[Number(key)]+' to word bank'} title="Click to return to word bank, or drag to another zone" onDragStart={e=>startDrag(e,Number(key))} onDragEnd={()=>{dragged.current=null;}} onClick={e=>{e.stopPropagation();returnToBank(Number(key));}} className="mb-image-label-placed" data-result={(checked||review)?(correct(Number(key))?'correct':'incorrect'):undefined} style={{left:pos.x+'%',top:pos.y+'%'}}>{words[Number(key)]}</button>)}</div>
- <div className="mb-image-label-bank">{order.filter(i=>words[i]&&!placed[i]).map(i=><button key={i} type="button" draggable onDragStart={e=>startDrag(e,i)} onDragEnd={()=>{dragged.current=null;}} onClick={()=>setSelected(selected===i?null:i)} aria-pressed={selected===i}>{words[i]}</button>)}</div>
+ return <div className="mb-image-label-preview"><div ref={stage} className="mb-image-label-stage" style={{width:`${imageWidth(b)}%`,marginInline:"auto"}} onDragOver={e=>{e.preventDefault();e.stopPropagation();e.dataTransfer.dropEffect='move';}} onDrop={drop} onClick={e=>{if(selected!==null)place(selected,e.clientX,e.clientY);}}><Picture scope={scope} image={b.labelImage}/>{teacherHints&&zones.map(z=><div key={z.id} className="mb-image-label-teacher-zone" data-shape={zoneShape(z)} style={{left:z.x+'%',top:z.y+'%',width:z.w+'%',height:z.h+'%'}}>{zones.findIndex(q=>q.id===z.id)+1}</div>)}{Object.entries(placed).filter(([key])=>!!words[Number(key)]).map(([key,pos])=><button type="button" key={key} draggable {...touchHandlers(Number(key))} aria-label={'Return '+words[Number(key)]+' to word bank'} title="Click to return to word bank, or drag to another zone" onDragStart={e=>startDrag(e,Number(key))} onDragEnd={()=>{dragged.current=null;}} onClick={e=>{e.stopPropagation();tap(()=>returnToBank(Number(key)));}} className="mb-image-label-placed" data-result={(checked||review)?(correct(Number(key))?'correct':'incorrect'):undefined} style={{left:pos.x+'%',top:pos.y+'%'}}>{words[Number(key)]}</button>)}</div>
+ <div className="mb-image-label-bank">{order.filter(i=>words[i]&&!placed[i]).map(i=><button key={i} type="button" draggable {...touchHandlers(i)} onDragStart={e=>startDrag(e,i)} onDragEnd={()=>{dragged.current=null;}} onClick={()=>tap(()=>setSelected(selected===i?null:i))} aria-pressed={selected===i}>{words[i]}</button>)}</div>
  <div className="mb-image-label-actions" style={{display:"flex",alignItems:"center",justifyContent:"space-between",width:"100%",gap:12,marginTop:24}}><button type="button" className="mb-image-label-reset" style={{marginRight:"auto",backgroundColor:"#CDA13E",color:"#1F242D",borderColor:"#CDA13E"}} onClick={()=>{setPlaced({});setChecked(false);setSelected(null);}}>{ui("Reset")}</button><span className="mb-image-label-score" style={{flex:"1 1 auto",textAlign:"center"}} role="status">{(checked||review)?new Set(Object.keys(placed).filter(k=>correct(Number(k))).map(k=>placed[Number(k)].zone)).size+" / "+zones.length+" "+ui("correct"):""}</span><button type="button" className="mb-image-label-check" style={{marginLeft:"auto"}} onClick={()=>setChecked(true)}>{ui("Check")}</button></div></div>;
 }
 

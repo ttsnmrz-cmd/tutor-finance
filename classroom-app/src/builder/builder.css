@@ -483,11 +483,25 @@ dialog.mb-image-upload .mb-image-upload-tab{margin:0 0 12px}
 .mb-student-notebook{--ink:var(--text-color);--card:var(--card-bg);--line:var(--border-color);--soft:var(--accent-soft)}
 .mb-student-notebook .mb-notebook-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .mb-notebook-row :is(h2,time){flex:1 1 auto;margin:0}
-.mb-student-notebook article{margin-block:16px;padding-top:10px;border-top:1px solid var(--line)}
-.mb-student-notebook input[type=search]{width:100%;margin-block:10px;box-sizing:border-box}
+.mb-student-notebook article{margin-block:10px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--card)}
+.mb-student-notebook input[type=search]{flex:1;min-width:0;margin-block:6px;box-sizing:border-box}
+.mb-notebook-header h2{display:flex;align-items:center;gap:8px;font-size:1.1rem}
+.mb-student-notebook .mb-notebook-row button{display:grid;place-items:center;min-height:36px;min-width:36px;padding:5px}
+.mb-notebook-row time{flex:0 1 auto}
+.mb-notebook-row :is(.mb-notebook-saved,.mb-notebook-saving){margin-inline-end:auto}
+.mb-notebook-row time:has(+button){margin-inline-end:auto}
+.mb-notebook-saved{color:var(--ink);display:grid;place-items:center}
+.mb-notebook-saving{width:13px;height:13px;border:2px solid var(--line);border-top-color:var(--ink);border-radius:50%;animation:mb-notebook-spin .7s linear infinite}
+@keyframes mb-notebook-spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.mb-notebook-saving{animation:none}}
+.mb-notebook-tools{display:flex;flex-wrap:wrap}
+.mb-notebook-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.mb-student-notebook article .mb-rich-input{margin-top:4px}
 .mb-student-notebook .mb-notes-format{flex-wrap:wrap}
 .mb-notebook-entry{white-space:pre-wrap;overflow-wrap:anywhere}
 .mb-notebook-entry :is(ol,ul){padding-inline-start:1.8em}
 .mb-notebook-entry ol{list-style:decimal}
 .mb-notebook-entry ul{list-style:disc}
 .mb-notebook-conflict{padding:10px;border:1px solid var(--line);border-radius:8px}
+
+.mb-image-label-preview :is(.mb-image-label-placed,.mb-image-label-bank button){touch-action:none}
