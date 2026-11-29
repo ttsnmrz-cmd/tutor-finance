@@ -88,14 +88,6 @@ function ExercisePreviewSession({plan,selected,onBack,scopeKey,assetScope='',stu
  const homeworkPreview=!studentMode&&!liveSessionId&&plan.stages.some(s=>s.homework&&plan.blocks.some(b=>b.id===selected&&b.stage===s.id));
  const ordered=[...plan.stages.filter(s=>homeworkPreview? s.homework:!s.homework).flatMap(s=>plan.blocks.filter(b=>b.stage===s.id&&!b.hiddenFromStudent)),...plan.blocks.filter(b=>!homeworkPreview&&!b.hiddenFromStudent&&b.scope!=='homework'&&!plan.stages.some(s=>s.id===b.stage))];
  const steps:Block[][]=[];ordered.forEach(b=>{const last=steps[steps.length-1];if((b as Block&{joinPrevious?:boolean}).joinPrevious&&last?.[last.length-1].stage===b.stage)last.push(b);else steps.push([b]);});
- const workspaceRef=useRef<HTMLDivElement>(null);
- useEffect(()=>{
-  if(homework)return;
-  const el=workspaceRef.current;if(!el)return;
-  const resize=()=>{const top=el.getBoundingClientRect().top+window.scrollY;el.style.setProperty('--mb-workspace-min',Math.max(0,window.innerHeight-top-16)+'px');};
-  resize();const observer=new ResizeObserver(resize);if(el.parentElement)observer.observe(el.parentElement);window.addEventListener('resize',resize);
-  return()=>{observer.disconnect();window.removeEventListener('resize',resize);el.style.removeProperty('--mb-workspace-min');};
- },[!!homework]);
  const focusKey='pp-preview-focus:'+ (studentMode?'student':'teacher')+':'+(homework?'homework':'lesson');
  const [focusMode,setFocusMode]=useState(()=>{try{const saved=localStorage.getItem(focusKey);if(saved!==null)return saved==='true';}catch{}return !!liveSessionId&&!homework;});
  useEffect(()=>{try{localStorage.setItem(focusKey,String(focusMode));}catch{}},[focusKey,focusMode]);
@@ -170,7 +162,15 @@ function ExercisePreviewSession({plan,selected,onBack,scopeKey,assetScope='',stu
   const el=viewportRef.current;if(!el||scopeKey.startsWith("homework:review:"))return;
   const resize=()=>{const top=el.getBoundingClientRect().top+window.scrollY;el.style.setProperty('min-height',Math.max(320,window.innerHeight-top-16)+'px','important');};
   resize();window.addEventListener('resize',resize);const observer=new ResizeObserver(resize);if(el.parentElement)observer.observe(el.parentElement);return()=>{window.removeEventListener('resize',resize);observer.disconnect();};
- },[]);
+ },[hydrated]);
+ const workspaceRef=useRef<HTMLDivElement>(null);
+ useEffect(()=>{
+  if(homework)return;
+  const el=workspaceRef.current;if(!el)return;
+  const resize=()=>{const top=el.getBoundingClientRect().top+window.scrollY;el.style.setProperty('--mb-workspace-min',Math.max(0,window.innerHeight-top-16)+'px');};
+  resize();const observer=new ResizeObserver(resize);if(el.parentElement)observer.observe(el.parentElement);window.addEventListener('resize',resize);
+  return()=>{observer.disconnect();window.removeEventListener('resize',resize);el.style.removeProperty('--mb-workspace-min');};
+ },[!!homework,hydrated]);
  const studentAway=!studentMode&&!!studentExercise&&studentExercise!==block?.id;
  if(serverEnabled&&!hydrated)return <div role="status">{progressStatus==='load-error'?<button onClick={()=>setRetryLoad(x=>x+1)}>{document.documentElement.lang==='ru'?'Не удалось загрузить прогресс. Повторить':'Could not load progress. Retry'}</button>:document.documentElement.lang==='ru'?'Загрузка прогресса…':'Loading progress…'}</div>;
  return <TextImageScope.Provider value={assetScope}><LiveAnswerContext.Provider value={{student:studentMode,shuffleSeed:liveSessionId||scopeKey,review:scopeKey.startsWith('homework:review:'),enabled:true,values:remoteAnswers,send:sendAnswer}}><section ref={viewportRef} style={{display:"flex",flexDirection:"column"}} className="mb-builder mb-student-preview" data-focus-mode={focusMode?"true":undefined} data-homework-mode={homework?"true":undefined} data-homework-review={scopeKey.startsWith("homework:review:")?"true":undefined} aria-label={ui('Student preview')}>{serverEnabled&&<div role="status">{progressStatus==='conflict'?<button onClick={async()=>{if(!window.confirm(document.documentElement.lang==='ru'?'Загрузить сохранённую версию? Несохранённые изменения будут потеряны.':'Load saved version? Unsaved changes will be lost.'))return;try{const client=transport.current;const state=await client?.recoverRemote();if(!state||client!==transport.current)return;lastState.current=JSON.stringify({answers:state.answers,position:block?.id??null,passed:state.passed});setRemoteAnswers(state.answers);setPassedSteps(state.passed);}catch{setProgressStatus('conflict');}}}>{document.documentElement.lang==='ru'?'Конфликт сохранения — загрузить сохранённую версию':'Save conflict — load saved version'}</button>:progressStatus==='error'?<button onClick={()=>void transport.current?.retry()}>{document.documentElement.lang==='ru'?'Не сохранено. Повторить':'Not saved. Retry'}</button>:progressStatus==='saving'?(document.documentElement.lang==='ru'?'Сохранение…':'Saving…'):(document.documentElement.lang==='ru'?'Сохранено':'Saved')}</div>}
