@@ -1,0 +1,9 @@
+# Private classroom transport — design gate
+
+Not applied. Existing public channels remain operational.
+
+Use per-participant, random, revocable receive-only channel capabilities, separate from portal tokens and session IDs. Store capabilities in a server-only table with RLS and no client grants. Issue them only through RPC validating active session, student token, participant and tenant. Teacher access requires auth.uid() ownership. Anonymous clients must not receive INSERT policy on these topics. Student sends use a token-validated SECURITY DEFINER RPC, allowlisted event types and bounded payloads; server derives sender identity and destination, then calls realtime.send(..., true). Teacher commands must not be accepted from student RPC. Never put portal token in topic. Separate participant streams; group sharing requires explicit design.
+
+Before implementing: verify Supabase private broadcast authorization for anon, topic handling, server send delivery, cached authorization and revocation behavior. Rotation must stop publication to old topics; do not rely on immediate RLS re-evaluation for existing subscriptions. Rate-limit sends; do not route high-frequency pointer events through unbounded database writes. Audit all existing channels and event payloads, and define reset and answer persistence semantics. Test unauthorized subscribe/send, archived student, ended session, token rotation, cross-tenant access, reconnect, and tablet latency. No public-channel shutdown until all clients and links migrated. Existing teacher-only classroom-private policies are not a complete transport.
+
+Alternative if capability subscription or latency tests fail: dedicated authenticated relay or token-validated polling for durable state, with explicit latency tradeoffs. No legacy JWT signing key or new student Auth accounts required for this candidate.
