@@ -711,17 +711,20 @@ html[data-theme] #landing-page #lp-auth-dialog :is(#teacher-login-error,#teacher
 html[data-theme] #landing-page #lp-auth-dialog :is(#turnstile-login-container,#turnstile-register-container){min-width:0;max-width:100%;display:flex;justify-content:center}
 @media(max-width:380px){html[data-theme] #landing-page dialog#lp-auth-dialog[open]{padding:16px!important}}
 /* The notes panel shares the exercise grid's height on side-by-side layouts. */
+@media(min-width:701px){
 @container builder (min-width:621px){
- #teacher-app #classroom-materials-root .mb-builder.mb-student-preview .mb-preview-workspace>.mb-preview-notes{
+ #teacher-app #classroom-materials-root .mb-builder.mb-student-preview .mb-preview-workspace>.mb-student-card{align-self:stretch!important}
+ #teacher-app #classroom-materials-root .mb-builder.mb-student-preview .mb-preview-workspace>.mb-preview-notes:not(.expanded){
   position:relative!important;top:auto!important;align-self:stretch!important;
   display:flex!important;flex-direction:column;max-height:none!important;height:auto!important;min-height:0!important;
   border-radius:var(--pp-panel-radius,12px)!important;border-color:var(--pp-shell-border)!important;
  }
  #teacher-app #classroom-materials-root .mb-preview-notes>.mb-rich-field{
-  display:flex;flex-direction:column;flex:1 1 auto;min-height:0;
+  display:flex;flex-direction:column;flex:1 1 0!important;min-height:0!important;
  }
  #teacher-app #classroom-materials-root .mb-preview-notes .mb-rich-input{
-  flex:1 1 auto;min-height:160px;overflow:auto;box-sizing:border-box;
+  flex:1 1 0!important;min-height:160px!important;overflow:auto;box-sizing:border-box;
  }
  #teacher-app #classroom-materials-root .mb-preview-notes>[role=status]{flex:none}
+}
 }
