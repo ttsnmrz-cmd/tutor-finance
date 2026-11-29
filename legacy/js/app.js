@@ -2080,7 +2080,7 @@ function ppSaveAppearance(initialize=false){
 async function ppLoadAppearance(id){
  try{let {data,error}=await ppStudentRpc('get_student_appearance',{p_student_id:id});if(error)throw error;
  if(!data){await ppSaveAppearance(true);const result=await ppStudentRpc('get_student_appearance',{p_student_id:id});if(result.error)throw result.error;data=result.data;}
- if(data){applyTheme(data.theme);try{const key=ppStudentBackgroundKey();localStorage.setItem(key,localStorage.getItem(key+':pending')||data.wallpaper);}catch{}window.setLanguage?.(data.language);ppApplyStudentBackground();ppAppearanceReady=true;}
+ if(data){applyTheme(data.theme);ppApplyTeacherWallpaper();try{const key=ppStudentBackgroundKey();localStorage.setItem(key,localStorage.getItem(key+':pending')||data.wallpaper);}catch{}window.setLanguage?.(data.language);ppApplyStudentBackground();ppAppearanceReady=true;}
  }catch(e){console.warn('Appearance load unavailable',e);}
 }
 function ppStudentBackgroundKey(){return 'pp-student-background:'+new URLSearchParams(location.search).get('student');}
