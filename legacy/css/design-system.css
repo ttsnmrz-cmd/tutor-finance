@@ -747,7 +747,7 @@ html[data-theme][data-pp-student-background] #student-public-view .modal-bg>.app
 /* Teacher hint starts inside the zone but its text is not constrained by zone width. */
 html[data-theme] .mb-builder .mb-image-label-teacher-zone{overflow:visible!important}
 html[data-theme] .mb-builder .mb-image-label-answer{
- left:0;top:0;transform:translateY(-30%);width:max-content;max-width:none;
+ left:0;top:0;transform:none;width:max-content;max-width:none;
  white-space:nowrap;overflow-wrap:normal;word-break:normal;
 }
 /* One scroll viewport for the complete student homework page, not the exercise. */
