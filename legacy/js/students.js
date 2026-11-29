@@ -997,17 +997,12 @@ function renderGroups(){
           '</div>';
 
       return '<div class="group-card relative border rounded-2xl overflow-visible">'+
-        '<div class="p-3 flex flex-wrap gap-2 justify-between items-center hover:bg-slate-50">'+
+        '<div class="pp-group-card-heading">'+
         '<button onclick="toggleGroup(\''+
         esc(g.id)+
-        '\')" class="min-w-0 flex-1 text-left font-semibold">'+
+        '\')" class="pp-group-card-name">'+
         esc(g.name)+
         '</button>'+
-        '<div class="flex items-center gap-2">'+
-        '<span class="text-sm font-bold px-2 py-1 rounded-lg bg-emerald-50 text-emerald-700">'+
-        '<span class="block text-[10px] font-medium text-emerald-600 leading-tight">Ожидаемый платёж за занятие</span>'+
-        '<span>'+money(total)+'</span>'+
-        '</span>'+
         '<div class="group-menu-wrap relative">'+
         '<button onclick="event.stopPropagation();toggleGroupMenu(\''+esc(g.id)+'\')" class="w-9 h-9 rounded-xl bg-slate-100 text-xl" title="Действия с группой" aria-label="Действия с группой">⋮</button>'+
         '<div id="group-menu-'+esc(g.id)+'" class="hidden absolute right-0 top-10 z-30 bg-white border rounded-2xl shadow-xl p-2 w-48">'+
@@ -1016,6 +1011,11 @@ function renderGroups(){
         '</div>'+
         '</div>'+
         '</div>'+
+        '<div class="pp-group-card-summary">'+
+        '<span class="text-sm font-bold px-2 py-1 rounded-lg bg-emerald-50 text-emerald-700">'+
+        '<span class="block text-[10px] font-medium text-emerald-600 leading-tight">Ожидаемый платёж за занятие</span>'+
+        '<span>'+money(total)+'</span>'+
+        '</span>'+
         '</div>'+
         '<div id="group-'+
         esc(g.id)+
