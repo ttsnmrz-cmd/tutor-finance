@@ -1337,6 +1337,28 @@ html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .m
   border-radius: 8px !important;
 }
 
+/* Checked typed gaps: the input owns the feedback surface, not the transparent wrapper. */
+html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .mb-builder .mb-typed-gap-text .mb-typed-answer[data-result="correct"] > :is(input,textarea) {
+  border: 1px solid #26965B !important;
+  background: #E6F7EC !important;
+  color: #17653A !important;
+}
+html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .mb-builder .mb-typed-gap-text .mb-typed-answer[data-result="incorrect"] > :is(input,textarea) {
+  border: 1px solid #D45656 !important;
+  background: #FDECEC !important;
+  color: #9A2929 !important;
+}
+html[data-theme="dark"] :is(#teacher-app,#student-live-material,.pp-homework-review) .mb-builder .mb-typed-gap-text .mb-typed-answer[data-result="correct"] > :is(input,textarea) {
+  border-color: #69BD87 !important;
+  background: #203F2B !important;
+  color: #A2E8B6 !important;
+}
+html[data-theme="dark"] :is(#teacher-app,#student-live-material,.pp-homework-review) .mb-builder .mb-typed-gap-text .mb-typed-answer[data-result="incorrect"] > :is(input,textarea) {
+  border-color: #D87980 !important;
+  background: #4C292E !important;
+  color: #FFB6B6 !important;
+}
+
 /* Shared UI polish: native login dialog, aligned matching rows, consistent radii. */
 dialog#lp-auth-dialog[open] {position:fixed!important;inset:0!important;margin:auto!important;max-width:calc(100vw - 32px);max-height:85dvh;overflow:auto;box-sizing:border-box;border-radius:var(--pp-panel-radius,12px)!important;}
 html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .mb-builder .mb-matching-columns {grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:start;}
