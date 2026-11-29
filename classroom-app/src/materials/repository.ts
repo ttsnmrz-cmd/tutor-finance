@@ -2,7 +2,7 @@ import type {Plan} from '../planning/model';
 import type {PlanRow,VersionRow} from '../planning/api';
 
 export type MaterialSection={id:string;teacher_id:string;parent_id:string|null;title:string;position:number;updated_at:string};
-export type LibraryPlan=PlanRow&{section_id:string|null};
+export type LibraryPlan=PlanRow&{section_id:string|null;library_number?:number};
 export interface StudioRepository {
  recoveryKey:string;
  storageKey?:string;
