@@ -15,15 +15,18 @@ Deno.serve(async req=>{
  if(req.method==='OPTIONS')return new Response('ok',{headers:cors});
  if(req.method!=='POST')return json({error:'Method not allowed'},405);
  try{
- const {studentId,lessonId,assignmentId,path}=await req.json();
+ const {studentId,accessToken,lessonId,assignmentId,path,bucket='classroom-images'}=await req.json();
  const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
- if(typeof studentId!=='string'||!uuid.test(studentId)||typeof path!=='string'||!/^([0-9a-f-]{36})\/([0-9a-f-]{36})\.(png|jpg|webp|gif|avif)$/i.test(path))return json({error:'Invalid request'},400);
+ const allowedPath=bucket==='classroom-images'?/^([0-9a-f-]{36})\/([0-9a-f-]{36})\.(png|jpg|webp|gif|avif)$/i:bucket==='classroom-media'?/^([0-9a-f-]{36})\/([0-9a-f-]{36})\.(mp3|wav|ogg|webm|m4a|aac|flac|mp4|ogv)$/i:null;
+ const secure=accessToken!==undefined;
+ if((secure?(typeof accessToken!=='string'||!uuid.test(accessToken)):(typeof studentId!=='string'||!uuid.test(studentId)))||typeof path!=='string'||!allowedPath?.test(path))return json({error:'Invalid request'},400);
  const client=createClient(Deno.env.get('SUPABASE_URL')!,Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,{auth:{persistSession:false}});
  const homework=typeof assignmentId==='string'&&uuid.test(assignmentId);
  if(!homework&&(!Number.isSafeInteger(lessonId)||lessonId<=0))return json({error:'Invalid lesson'},400);
- const {data,error}=homework?await client.rpc('get_public_student_homework_material',{p_student_id:studentId,p_assignment_id:assignmentId}):await client.rpc('get_public_student_lesson_material',{p_student_id:studentId,p_calendar_lesson_id:lessonId});
+ const identity=secure?{p_access_token:accessToken}:{p_student_id:studentId};
+ const {data,error}=homework?await client.rpc(secure?'get_secure_student_homework_material':'get_public_student_homework_material',{...identity,p_assignment_id:assignmentId}):await client.rpc(secure?'get_secure_student_lesson_material':'get_public_student_lesson_material',{...identity,p_calendar_lesson_id:lessonId});
  if(error||!data?.plan||!containsPath(data.plan.blocks,path))return json({error:'Image unavailable'},403);
- const signed=await client.storage.from('classroom-images').createSignedUrl(path,3600);
+ const signed=await client.storage.from(bucket).createSignedUrl(path,3600);
  if(signed.error||!signed.data?.signedUrl)return json({error:'Image unavailable'},404);
  return json({signedUrl:signed.data.signedUrl});
  }catch{return json({error:'Unable to open image'},500);}
