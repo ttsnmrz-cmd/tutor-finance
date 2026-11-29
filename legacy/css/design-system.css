@@ -676,7 +676,7 @@ html[data-theme] #teacher-app :is(.native-students-panel,.native-student-detail,
 html[data-theme] #landing-page dialog#lp-auth-dialog[open]{
  width:min(440px,calc(100vw - 24px))!important;max-width:calc(100vw - 24px)!important;
  padding:24px!important;border:1px solid var(--pp-shell-border)!important;
- background:var(--pp-raised)!important;color:var(--lp-ink,var(--text-color))!important;
+ background:var(--pp-modal-surface)!important;color:var(--lp-ink,var(--text-color))!important;
  box-shadow:0 20px 60px #0004!important;backdrop-filter:none!important;
  border-radius:var(--pp-panel-radius,12px)!important;
 }
