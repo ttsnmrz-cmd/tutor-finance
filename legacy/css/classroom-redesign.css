@@ -365,7 +365,7 @@ html:not([data-theme="dark"]) #teacher-app .native-sidebar button.is-active{back
 @media(min-width:701px){
  #teacher-app > .native-layout > #teacher-main,#teacher-app #tab-dashboard,#teacher-app #dashboard-calendar{width:100%!important;max-width:100%!important;min-width:0!important;box-sizing:border-box!important}
  #teacher-app #tab-dashboard{margin:0!important}
- #teacher-app #dashboard-calendar .native-calendar-scroll{max-width:100%!important;overflow-x:hidden!important;overflow-y:auto!important}
+ #teacher-app #dashboard-calendar .native-calendar-scroll{max-width:100%!important;overflow-x:auto!important;overflow-y:auto!important}
  #teacher-app #dashboard-calendar .native-calendar-grid{min-width:0!important;width:100%!important;max-width:100%!important}
 }
 
@@ -1378,3 +1378,9 @@ html[data-theme="dark"] #calendar-live-picker>.app-card{background:#211D2D!impor
 /* Public landing owns its background and viewport; dashboard padding and wallpaper do not apply. */
 #teacher-app:has(#landing-page:not(.hidden))>.native-workspace{width:100%!important;max-width:none!important;margin:0!important;padding:0!important;background:transparent!important}
 #teacher-app:has(#landing-page:not(.hidden)){background-image:none!important;min-height:100dvh!important}
+
+/* Calendar overflow stays inside its own viewport, not the dashboard. */
+#teacher-app #dashboard-calendar .native-calendar-scroll{width:100%;min-width:0;max-width:100%;box-sizing:border-box;overflow-x:auto!important;overflow-y:auto!important;overscroll-behavior-x:contain;touch-action:pan-x pan-y}
+/* Single-line answers follow the sentence height; multiline answers retain their own sizing. */
+html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .mb-builder :is(.mb-typed-answer input,input.mb-free-answer-field){box-sizing:border-box!important;display:inline-block;height:1.75em!important;min-height:0!important;max-height:none!important;padding:2px 6px!important;font:inherit;line-height:1.2!important;vertical-align:baseline;margin-block:0!important}
+html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .mb-builder .mb-typed-answer{vertical-align:baseline}
