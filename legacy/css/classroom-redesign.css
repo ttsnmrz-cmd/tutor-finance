@@ -1334,3 +1334,9 @@ html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .m
 html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .mb-builder .mb-match-card {box-sizing:border-box;display:flex;align-items:center;justify-content:flex-start;text-align:left;width:100%;min-height:64px;border-radius:var(--pp-control-radius,8px)!important;}
 html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .mb-builder.mb-student-preview .mb-student-body {margin:10px 16px 16px;border-radius:var(--pp-control-radius,8px)!important;}
 @media(max-width:700px){html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .mb-builder.mb-student-preview .mb-student-body{margin:8px 10px 10px;}}
+
+/* High-contrast contextual selection actions in both themes. */
+.mb-selection-popup {background:var(--pp-raised,#fff)!important;border:1px solid #D99B26!important;box-shadow:0 6px 24px #0005!important;}
+.mb-selection-popup:not(:has(.mb-inline-form,.mb-text-image-menu)) button {background:#D99B26!important;color:#1F242D!important;font-weight:650!important;border:1px solid #A97819!important;}
+.mb-selection-popup:not(:has(.mb-inline-form,.mb-text-image-menu)) button:hover {background:#E7B54D!important;}
+.mb-selection-popup button:focus-visible {outline:2px solid #D99B26;outline-offset:2px;}
