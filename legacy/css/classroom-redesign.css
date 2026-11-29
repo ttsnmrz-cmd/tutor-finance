@@ -365,7 +365,7 @@ html:not([data-theme="dark"]) #teacher-app .native-sidebar button.is-active{back
 @media(min-width:701px){
  #teacher-app > .native-layout > #teacher-main,#teacher-app #tab-dashboard,#teacher-app #dashboard-calendar{width:100%!important;max-width:100%!important;min-width:0!important;box-sizing:border-box!important}
  #teacher-app #tab-dashboard{margin:0!important}
- #teacher-app #dashboard-calendar .native-calendar-scroll{max-width:100%!important;overflow-x:hidden!important;overflow-y:auto!important}
+ #teacher-app #dashboard-calendar .native-calendar-scroll{max-width:100%!important;overflow-x:auto!important;overflow-y:auto!important}
  #teacher-app #dashboard-calendar .native-calendar-grid{min-width:0!important;width:100%!important;max-width:100%!important}
 }
 
@@ -1011,28 +1011,28 @@ html:not([data-theme="dark"])[data-pp-student-background] #student-public-view.p
 html:not([data-theme="dark"])[data-pp-student-background] #student-public-view .student-brand-header.student-brand-header[data-app-header-role="student"],html:not([data-theme="dark"])[data-pp-student-background] #student-public-view .app-header.app-header[data-app-header-role="student"]{background:var(--pp-glass-surface)!important;background-color:var(--pp-glass-surface)!important;background-image:none!important;backdrop-filter:var(--pp-glass-blur)!important;-webkit-backdrop-filter:var(--pp-glass-blur)!important}
 
 /* Optional light teacher wallpaper; never changes learner or dark surfaces. */
-html[data-pp-teacher-wallpaper]:not([data-theme="dark"]) #teacher-app{
+html[data-pp-teacher-wallpaper]:not([data-theme="dark"]) #teacher-app:where(:not(:has(#landing-page:not(.hidden)))){
  background-image:var(--pp-teacher-wallpaper)!important;
  background-size:100% auto!important;
  background-repeat:repeat-y!important;
  background-position:center top!important;
  min-height:100vh;
 }
-html[data-pp-teacher-wallpaper]:not([data-theme="dark"]) #teacher-app :is(.native-workspace,.native-layout){background:transparent!important}
-html[data-pp-teacher-wallpaper]:not([data-theme="dark"]) #teacher-app :is(#teacher-header,.native-workspace>header,.native-sidebar,.app-card){background-color:var(--pp-glass-surface)!important}
+html[data-pp-teacher-wallpaper]:not([data-theme="dark"]) #teacher-app:where(:not(:has(#landing-page:not(.hidden)))) :is(.native-workspace,.native-layout){background:transparent!important}
+html[data-pp-teacher-wallpaper]:not([data-theme="dark"]) #teacher-app:where(:not(:has(#landing-page:not(.hidden)))) :is(#teacher-header,.native-workspace>header,.native-sidebar,.app-card){background-color:var(--pp-glass-surface)!important}
 
 /* Wallpaper surfaces are not modal surfaces. */
-html[data-pp-teacher-wallpaper] #teacher-app #tab-materials,
-html[data-pp-teacher-wallpaper] #teacher-app #tab-materials>.app-card,
-html[data-pp-teacher-wallpaper] #teacher-app #classroom-materials-root,
-html[data-pp-teacher-wallpaper] #teacher-app #classroom-materials-root .ml-layout{background:transparent!important}
-html[data-pp-teacher-wallpaper] #teacher-app :is(dialog,.modal-card,.modal-content).app-card,
-html[data-pp-teacher-wallpaper] #teacher-app [role="dialog"].app-card{background:#fff!important}
+html[data-pp-teacher-wallpaper] #teacher-app:where(:not(:has(#landing-page:not(.hidden)))) #tab-materials,
+html[data-pp-teacher-wallpaper] #teacher-app:where(:not(:has(#landing-page:not(.hidden)))) #tab-materials>.app-card,
+html[data-pp-teacher-wallpaper] #teacher-app:where(:not(:has(#landing-page:not(.hidden)))) #classroom-materials-root,
+html[data-pp-teacher-wallpaper] #teacher-app:where(:not(:has(#landing-page:not(.hidden)))) #classroom-materials-root .ml-layout{background:transparent!important}
+html[data-pp-teacher-wallpaper] #teacher-app:where(:not(:has(#landing-page:not(.hidden)))) :is(dialog,.modal-card,.modal-content).app-card,
+html[data-pp-teacher-wallpaper] #teacher-app:where(:not(:has(#landing-page:not(.hidden)))) [role="dialog"].app-card{background:#fff!important}
 html[data-theme="dark"] #teacher-app :is(dialog,.modal-card,.modal-content).app-card,
 html[data-theme="dark"] #teacher-app [role="dialog"].app-card{background:#30283b!important}
-html[data-pp-teacher-wallpaper] #teacher-app{background-image:var(--pp-teacher-wallpaper)!important;background-size:cover!important;background-repeat:no-repeat!important;background-position:center!important;background-attachment:fixed!important;min-height:100vh}
-html[data-pp-teacher-wallpaper-style="dark"] #teacher-app{background-image:var(--pp-teacher-wallpaper)!important}
-html[data-theme="dark"][data-pp-teacher-wallpaper] #teacher-app :is(.native-workspace,.native-layout){background:transparent!important}
+html[data-pp-teacher-wallpaper] #teacher-app:where(:not(:has(#landing-page:not(.hidden)))){background-image:var(--pp-teacher-wallpaper)!important;background-size:cover!important;background-repeat:no-repeat!important;background-position:center!important;background-attachment:fixed!important;min-height:100vh}
+html[data-pp-teacher-wallpaper-style="dark"] #teacher-app:where(:not(:has(#landing-page:not(.hidden)))){background-image:var(--pp-teacher-wallpaper)!important}
+html[data-theme="dark"][data-pp-teacher-wallpaper] #teacher-app:where(:not(:has(#landing-page:not(.hidden)))) :is(.native-workspace,.native-layout){background:transparent!important}
 #teacher-header{position:relative!important;z-index:1000!important;overflow:visible!important}
 #teacher-header .profile-menu-wrap{position:relative;z-index:1001!important;overflow:visible!important}
 #teacher-header #profile-menu{z-index:1002!important}
@@ -1056,9 +1056,9 @@ html[data-theme="dark"] .pp-teacher-wallpaper-dialog{background:#292435;color:#f
 #groups-list .group-card>.pp-group-card-summary{display:flex;justify-content:flex-start;padding:0 12px 12px}
 
 /* Library shell must expose wallpaper; keep actual workspace opaque. */
-html[data-pp-teacher-wallpaper] #teacher-app #classroom-materials-root section.ml-preview.local-materials-preview:not(.ml-builder-host),
-html[data-pp-teacher-wallpaper] #teacher-app #classroom-materials-root section.ml-preview.local-materials-preview > nav.ml-actions,
-html[data-pp-teacher-wallpaper] #teacher-app #classroom-materials-root section.ml-preview.local-materials-preview > .ml-layout {background:transparent!important;box-shadow:none!important;border-color:transparent!important;}
+html[data-pp-teacher-wallpaper] #teacher-app:where(:not(:has(#landing-page:not(.hidden)))) #classroom-materials-root section.ml-preview.local-materials-preview:not(.ml-builder-host),
+html[data-pp-teacher-wallpaper] #teacher-app:where(:not(:has(#landing-page:not(.hidden)))) #classroom-materials-root section.ml-preview.local-materials-preview > nav.ml-actions,
+html[data-pp-teacher-wallpaper] #teacher-app:where(:not(:has(#landing-page:not(.hidden)))) #classroom-materials-root section.ml-preview.local-materials-preview > .ml-layout {background:transparent!important;box-shadow:none!important;border-color:transparent!important;}
 
 /* Shared shell borders: keep semantic exercise and active-state borders intact. */
 
@@ -1186,8 +1186,8 @@ html:is([data-pp-teacher-wallpaper],[data-pp-student-background]) :is(#teacher-a
 }
 
 /* Match the breadcrumb to the preview's actual horizontal inset. */
-html[data-pp-teacher-wallpaper] #teacher-app #classroom-materials-root:has(.mb-student-preview) .mb-breadcrumb{margin-inline:0!important;width:100%;max-width:100%;background:var(--pp-classroom-surface)!important;backdrop-filter:var(--pp-classroom-blur)!important}
-html[data-pp-teacher-wallpaper] #teacher-app #classroom-materials-root .mb-builder.mb-student-preview :is(.mb-preview-top,.mb-preview-workspace>.mb-student-card,.mb-preview-workspace>.mb-preview-notes){background:var(--pp-classroom-surface)!important;backdrop-filter:var(--pp-classroom-blur)!important;-webkit-backdrop-filter:var(--pp-classroom-blur)!important}
+html[data-pp-teacher-wallpaper] #teacher-app:where(:not(:has(#landing-page:not(.hidden)))) #classroom-materials-root:has(.mb-student-preview) .mb-breadcrumb{margin-inline:0!important;width:100%;max-width:100%;background:var(--pp-classroom-surface)!important;backdrop-filter:var(--pp-classroom-blur)!important}
+html[data-pp-teacher-wallpaper] #teacher-app:where(:not(:has(#landing-page:not(.hidden)))) #classroom-materials-root .mb-builder.mb-student-preview :is(.mb-preview-top,.mb-preview-workspace>.mb-student-card,.mb-preview-workspace>.mb-preview-notes){background:var(--pp-classroom-surface)!important;backdrop-filter:var(--pp-classroom-blur)!important;-webkit-backdrop-filter:var(--pp-classroom-blur)!important}
 
 /* Keep exercise content opaque; glass is reserved for surrounding chrome. */
 html:not([data-theme="dark"]) :is(#teacher-app,#student-live-material,.pp-homework-review) .mb-builder.mb-student-preview .mb-student-body{background:transparent!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
@@ -1227,7 +1227,7 @@ html[data-theme="dark"] dialog.pp-student-lesson-dialog{background:#292435!impor
 dialog.pp-student-lesson-dialog :is(h2,[data-lesson-notes],.pp-student-dialog-heading button){color:inherit!important}
 dialog.pp-student-lesson-dialog .pp-student-dialog-heading{align-items:flex-start!important}
 .pp-lesson-note-date{display:block;font-size:13px;font-weight:400;opacity:.75;margin-top:4px}
-html[data-pp-teacher-wallpaper] #teacher-app #teacher-header.app-header{background:var(--pp-classroom-surface)!important;background-image:none!important;backdrop-filter:var(--pp-classroom-blur)!important;-webkit-backdrop-filter:var(--pp-classroom-blur)!important}
+html[data-pp-teacher-wallpaper] #teacher-app:where(:not(:has(#landing-page:not(.hidden)))) #teacher-header.app-header{background:var(--pp-classroom-surface)!important;background-image:none!important;backdrop-filter:var(--pp-classroom-blur)!important;-webkit-backdrop-filter:var(--pp-classroom-blur)!important}
 
 /* Shared preview surface ownership: only outer panels paint. */
 :is(#teacher-app,#student-live-material,.pp-homework-review) .mb-builder.mb-student-preview{--card:var(--pp-surface);--page:var(--pp-raised);--soft:var(--pp-raised);--line:var(--pp-shell-border)}
@@ -1276,8 +1276,8 @@ html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .m
 
 
 /* Keep the teacher lesson shell and wallpaper at least viewport-sized. */
-html[data-pp-teacher-wallpaper]:has(#teacher-app .mb-student-preview){background-image:var(--pp-teacher-wallpaper)!important;background-size:cover!important;background-position:center!important;background-attachment:fixed!important}
-html[data-pp-teacher-wallpaper] #teacher-app:has(.mb-student-preview){min-height:100dvh!important;background-size:cover!important;background-repeat:no-repeat!important;background-attachment:fixed!important}
+html[data-pp-teacher-wallpaper]:has(#teacher-app:not(.hidden) .mb-student-preview):not(:has(#teacher-app #landing-page:not(.hidden))){background-image:var(--pp-teacher-wallpaper)!important;background-size:cover!important;background-position:center!important;background-attachment:fixed!important}
+html[data-pp-teacher-wallpaper] #teacher-app:where(:not(:has(#landing-page:not(.hidden)))):has(.mb-student-preview){min-height:100dvh!important;background-size:cover!important;background-repeat:no-repeat!important;background-attachment:fixed!important}
 #teacher-app:has(.mb-student-preview) :is(.native-layout,.native-workspace,#tab-materials,#classroom-materials-root,.mb-builder.mb-student-preview,.mb-preview-workspace){min-width:0!important;max-width:100%!important;box-sizing:border-box!important}
 #teacher-app #classroom-materials-root .mb-builder.mb-student-preview .mb-preview-workspace{min-height:var(--mb-workspace-min,0px)!important;align-items:stretch!important}
 
@@ -1374,3 +1374,13 @@ html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .m
 html[data-theme="dark"] #calendar-live-picker>.app-card{background:#211D2D!important}
 #calendar-live-picker .pp-material-tree-toggle>span:last-child{min-width:0;overflow-wrap:anywhere}
 #calendar-live-picker .pp-material-tree-toggle>span:not(:last-child){flex:none}
+
+/* Public landing owns its background and viewport; dashboard padding and wallpaper do not apply. */
+#teacher-app:has(#landing-page:not(.hidden))>.native-workspace{width:100%!important;max-width:none!important;margin:0!important;padding:0!important;background:transparent!important}
+#teacher-app:has(#landing-page:not(.hidden)){background-image:none!important;min-height:100dvh!important}
+
+/* Calendar overflow stays inside its own viewport, not the dashboard. */
+#teacher-app #dashboard-calendar .native-calendar-scroll{width:100%;min-width:0;max-width:100%;box-sizing:border-box;overflow-x:auto!important;overflow-y:auto!important;overscroll-behavior-x:contain;touch-action:pan-x pan-y}
+/* Single-line answers follow the sentence height; multiline answers retain their own sizing. */
+html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .mb-builder :is(.mb-typed-answer input,input.mb-free-answer-field){box-sizing:border-box!important;display:inline-block;height:1.75em!important;min-height:0!important;max-height:none!important;padding:2px 6px!important;font:inherit;line-height:1.2!important;vertical-align:baseline;margin-block:0!important}
+html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .mb-builder .mb-typed-answer{vertical-align:baseline}

@@ -47,7 +47,7 @@ const supabaseClient = createClient(
 );
 
 supabaseClient.auth.onAuthStateChange((event,session)=>{
-  if(event==='SIGNED_OUT'){ppTeacherAppearance=null;window.currentUser=null;resetIntegratedMaterials();}
+  if(event==='SIGNED_OUT'){ppTeacherAppearance=null;window.currentUser=null;resetIntegratedMaterials();showTeacherLanding();}
   if(session?.access_token){
     setRestAuthToken(session).catch(()=>{});
   }
@@ -1912,13 +1912,18 @@ async function loginTeacher(){
     };
     window.currentUser=data.session.user;
     await ppRestoreTeacherAppearance(data.session.user);
+    if(window.currentUser?.id!==data.session.user.id)return;
+    resetTeacherLoginRoute(data.session.user.id);
     document.getElementById('landing-page')?.classList.add('hidden');
     document.getElementById('teacher-app')?.classList.remove('hidden');
     document.getElementById('teacher-header')?.classList.remove('hidden');
     document.getElementById('teacher-main')?.classList.remove('hidden');
 
+    switchTab('dashboard',{history:false});
     await loadData();
+    if(window.currentUser?.id!==data.session.user.id)return;
     await initializePlatformMonitoring();
+    if(window.currentUser?.id!==data.session.user.id)return;
 
     // Populate the dashboard immediately after login instead of leaving
     // its empty placeholders visible until the user changes tabs.
@@ -1926,7 +1931,6 @@ async function loginTeacher(){
     renderWeek();
     renderDay();
     renderStudents();
-    switchTab(getTabFromPath(),{replace:true});
 
   }catch(e){
 
@@ -2836,7 +2840,25 @@ async function openStudentCabinet(){
 
 }
 
-  async function initApp(){
+  // A fresh sign-in starts at the dashboard. Keep draft recovery untouched.
+function resetTeacherLoginRoute(userId){
+ try{
+  sessionStorage.removeItem('profiprofit:classroom:location:'+userId);
+  sessionStorage.removeItem('profiprofit:pending-live-material');
+ }catch{}
+ resetIntegratedMaterials();
+ history.replaceState({tab:'dashboard'},'',TAB_PATHS.dashboard);
+}
+function showTeacherLanding(){
+ const params=new URLSearchParams(location.search);
+ if(params.has('student')||params.has('token'))return;
+ document.getElementById('teacher-app')?.classList.remove('hidden');
+ document.getElementById('landing-page')?.classList.remove('hidden');
+ document.getElementById('teacher-header')?.classList.add('hidden');
+ document.getElementById('teacher-main')?.classList.add('hidden');
+}
+
+async function initApp(){
 
   if(await initPublicStudent())return;
   const loader=showAppLoadingOverlay();
@@ -2846,24 +2868,10 @@ async function openStudentCabinet(){
     const yearEl=document.getElementById('current-year');
     if(yearEl)yearEl.textContent=String(new Date().getFullYear());
 
-    // On a full page refresh, prefer a freshly refreshed Auth session.
-    // This avoids reusing a restored access token that PostgREST may reject
-    // with PGRST303 ("JWT issued at future").
-    let {
-      data: { session },
-      error
-    } = await supabaseClient.auth.getSession();
-
-    if(!error && session){
-      try{
-        const refreshed=await supabaseClient.auth.refreshSession();
-        if(!refreshed.error && refreshed.data?.session){
-          session=refreshed.data.session;
-        }
-      }catch(refreshError){
-        console.warn('Could not refresh session on page load:',refreshError);
-      }
-    }
+    // getSession restores the persisted session and refreshes it when necessary.
+    // Do not rotate a valid refresh token on every reload. REST requests retain
+    // their targeted retry for PGRST303 / JWT issued at future.
+    const {data:{session},error}=await supabaseClient.auth.getSession();
 
     if(error){
       throw error;
@@ -2872,15 +2880,13 @@ async function openStudentCabinet(){
     if(!session){
       window.currentUser=null;
       resetIntegratedMaterials();
-      document.getElementById('teacher-app')?.classList.remove('hidden');
-      document.getElementById('landing-page')?.classList.remove('hidden');
-      document.getElementById('teacher-header')?.classList.add('hidden');
-      document.getElementById('teacher-main')?.classList.add('hidden');
+      showTeacherLanding();
       return;
     }
 
     window.currentUser=session.user;
     await ppRestoreTeacherAppearance(session.user);
+    if(window.currentUser?.id!==session.user.id)return;
 
     document.getElementById('landing-page')?.classList.add('hidden');
     document.getElementById('teacher-app')?.classList.remove('hidden');
@@ -2895,6 +2901,11 @@ async function openStudentCabinet(){
         'application/json'
     };
 
+    // Materials has its own authenticated repository. Restore this route even
+    // when an unrelated dashboard request fails, without dispatching a
+    // "return to library" action that would close the restored editor.
+    const initialTab=getTabFromPath();
+    if(initialTab==='materials')switchTab('materials',{history:false});
     await loadTeacherTimezone(session.user?.id);
 
     // Supabase may still be finishing session restoration immediately
@@ -2915,7 +2926,9 @@ async function openStudentCabinet(){
     }
 
     if(!loaded)throw lastError;
+    if(window.currentUser?.id!==session.user.id)return;
     await initializePlatformMonitoring();
+    if(window.currentUser?.id!==session.user.id)return;
 
     // A page refresh with an existing session goes through initApp(),
     // not loginTeacher(). Render the dashboard on this path too.
@@ -2923,7 +2936,7 @@ async function openStudentCabinet(){
     renderWeek();
     renderDay();
     renderStudents();
-    switchTab(getTabFromPath(),{replace:true});
+    if(initialTab!=='materials')switchTab(getTabFromPath(),{replace:true});
 
   }catch(e){
 

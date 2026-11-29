@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en" data-theme="light" data-pp-teacher-wallpaper style="--pp-teacher-wallpaper:linear-gradient(red,blue)">
+<meta charset="utf-8"><title>Landing appearance isolation</title>
+<link rel="stylesheet" href="../legacy/css/style.css">
+<link rel="stylesheet" href="../legacy/css/classroom-redesign.css">
+<link rel="stylesheet" href="../legacy/css/design-system.css">
+<link rel="stylesheet" href="../legacy/css/landing-approved.css">
+<style>body{margin:0}.hidden{display:none!important}</style>
+<div id="teacher-app"><div class="native-workspace max-w-5xl"><section id="landing-page"><div class="lp-wrap"><h1>Landing</h1></div></section></div><div class="native-layout"><main id="teacher-main"><div class="mb-student-preview">Preview</div></main></div></div>
+<output id="result">PENDING</output>
+<script>
+try{
+ const root=document.documentElement,shell=document.querySelector('#teacher-app'),landing=document.querySelector('#landing-page'),wrap=document.querySelector('.native-workspace');
+ const assert=(condition,message)=>{if(!condition)throw Error(message)};
+ for(const theme of ['light','dark']){
+  root.dataset.theme=theme;
+  root.dataset.ppTeacherWallpaperStyle='dark';
+  landing.classList.remove('hidden');
+  assert(getComputedStyle(shell).backgroundImage==='none',theme+' landing leaked teacher wallpaper');
+  assert(getComputedStyle(root).backgroundImage==='none',theme+' landing leaked preview wallpaper on root');
+  const r=landing.getBoundingClientRect();
+  assert(r.left===0&&r.top===0&&Math.abs(r.width-root.clientWidth)<2,theme+' landing not full width');
+  assert(getComputedStyle(wrap).paddingTop==='0px',theme+' workspace top gutter');
+  landing.classList.add('hidden');
+  assert(getComputedStyle(shell).backgroundImage.includes('linear-gradient'),theme+' teacher wallpaper removed');
+  assert(getComputedStyle(root).backgroundImage.includes('linear-gradient'),theme+' preview wallpaper removed');
+  root.removeAttribute('data-pp-teacher-wallpaper');root.removeAttribute('data-pp-teacher-wallpaper-style');
+  assert(getComputedStyle(shell).backgroundImage==='none',theme+' no-wallpaper setting ignored');
+  root.setAttribute('data-pp-teacher-wallpaper','');
+ }
+ document.querySelector('#result').textContent='PASS landing isolation: light and dark, edge-to-edge, teacher preview and no wallpaper';
+}catch(e){document.querySelector('#result').textContent='FAIL '+e.message}
+</script></html>

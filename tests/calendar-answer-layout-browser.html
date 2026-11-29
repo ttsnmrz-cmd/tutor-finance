@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en" data-theme="light"><meta charset="utf-8"><title>Responsive calendar and answer fields</title>
+<link rel="stylesheet" href="../legacy/css/style.css">
+<link rel="stylesheet" href="../legacy/css/classroom-redesign.css">
+<link rel="stylesheet" href="../legacy/css/design-system.css">
+<link rel="stylesheet" href="../legacy/classroom-assets/classroom.css">
+<style>body{margin:0}.test-width{width:var(--test-width);max-width:100%;margin:0}.native-day-track{height:1100px}.mb-typed-gap-text{font-size:18px}</style>
+<div id="teacher-app"><main id="teacher-main"><section id="tab-dashboard"><div id="dashboard-calendar"><div class="test-width"><div class="native-calendar-scroll"><div class="native-week-calendar" id="week-calendar"><div class="native-week-head-spacer"></div></div></div></div></div></section><section id="tab-materials"><div id="classroom-materials-root"><section class="mb-builder mb-student-preview"><div class="mb-student-body"><div class="mb-typed-gap-text">I <span class="mb-teacher-hint-anchor"><span class="mb-typed-answer"><input value="work" aria-label="short answer" style="width:8ch"></span></span> every day.<span class="mb-typed-answer"><input value="work at home" aria-label="long answer" style="width:100%"></span><span class="mb-typed-answer"><textarea aria-label="multiline answer" style="min-height:80px">sentence</textarea></span></div><input class="mb-free-answer-field" value="answer" aria-label="free answer"></div></section></div></section></main></div>
+<output id="result">PENDING</output>
+<script>
+try{
+ const grid=document.querySelector('.native-week-calendar'),scroll=document.querySelector('.native-calendar-scroll'),root=document.documentElement;
+ const assert=(v,m)=>{if(!v)throw Error(m)};
+ for(let i=0;i<7;i++){const day=document.createElement('div');day.className='native-day';day.innerHTML='<button class="calendar-day-heading">Day '+(i+1)+'</button><div class="native-day-track"></div>';grid.append(day);}
+ for(const theme of ['light','dark']){
+  root.dataset.theme=theme;
+  for(const width of [390,700,1100]){
+   document.querySelector('.test-width').style.setProperty('--test-width',width+'px');
+   assert(getComputedStyle(scroll).overflowX==='auto',theme+' horizontal overflow disabled');
+   assert(getComputedStyle(scroll).overflowY==='auto',theme+' vertical overflow disabled');
+   if(width<980){assert(scroll.scrollWidth>scroll.clientWidth,theme+' grid does not overflow at '+width);scroll.scrollLeft=scroll.scrollWidth;assert(scroll.scrollLeft>0,theme+' scroll cannot move');const last=grid.lastElementChild.getBoundingClientRect();assert(last.right<=scroll.getBoundingClientRect().right+2,theme+' final day inaccessible');}
+   const first=grid.children[1].getBoundingClientRect(),last=grid.lastElementChild.getBoundingClientRect();
+   assert(Math.abs(first.top-last.top)<2&&first.width>=125,theme+' weekdays compressed or wrapped');
+  }
+  for(const input of document.querySelectorAll('.mb-typed-answer input,input.mb-free-answer-field')){
+   const font=parseFloat(getComputedStyle(input).fontSize),height=input.getBoundingClientRect().height;
+   assert(height>=font&&height<=font*1.9,theme+' answer height '+height+' for font '+font);
+  }
+  assert(document.querySelector('textarea').getBoundingClientRect().height>=80,theme+' multiline compressed');
+ }
+ document.querySelector('#result').textContent='PASS calendar horizontal and vertical scroll, seven weekdays, compact inputs and multiline sizing in both themes';
+}catch(e){document.querySelector('#result').textContent='FAIL '+e.message}
+</script></html>
