@@ -66,8 +66,8 @@ export function ExercisePresentation({block,assetScope='',teacherHints=true}:{bl
  if(isImageLabeling(block))return <ImageLabelingPreview key={block.id} block={block} scope={assetScope} teacherHints={teacherHints}/>;
  if(isGallery(block))return <GalleryPreview key={block.id} block={block} scope={assetScope}/>;
  if(isTypedGap(block))return <TypedGapPreview key={block.id} block={block} teacherHints={teacherHints}/>;
- if(isLetters(block))return <LettersPreview key={block.id} block={block}/>;
- if(isSentence(block))return <SentencePreview key={block.id} block={block}/>;
+ if(isLetters(block))return <LettersPreview key={block.id} block={block} teacherHints={teacherHints}/>;
+ if(isSentence(block))return <SentencePreview key={block.id} block={block} teacherHints={teacherHints}/>;
  if(isColumns(block))return <ColumnsPreview key={block.id} block={block} teacherHints={teacherHints}/>;
  if(isInlineChoice(block))return <InlineChoicePreview key={block.id} block={block} teacherHints={teacherHints}/>;
  if(block.type==='true_false')return <TrueFalsePreview key={block.id} block={block} teacherHints={teacherHints}/>;
