@@ -1912,13 +1912,16 @@ async function loginTeacher(){
     };
     window.currentUser=data.session.user;
     await ppRestoreTeacherAppearance(data.session.user);
+    if(window.currentUser?.id!==data.session.user.id)return;
     document.getElementById('landing-page')?.classList.add('hidden');
     document.getElementById('teacher-app')?.classList.remove('hidden');
     document.getElementById('teacher-header')?.classList.remove('hidden');
     document.getElementById('teacher-main')?.classList.remove('hidden');
 
     await loadData();
+    if(window.currentUser?.id!==data.session.user.id)return;
     await initializePlatformMonitoring();
+    if(window.currentUser?.id!==data.session.user.id)return;
 
     // Populate the dashboard immediately after login instead of leaving
     // its empty placeholders visible until the user changes tabs.
@@ -2873,6 +2876,7 @@ async function initApp(){
 
     window.currentUser=session.user;
     await ppRestoreTeacherAppearance(session.user);
+    if(window.currentUser?.id!==session.user.id)return;
 
     document.getElementById('landing-page')?.classList.add('hidden');
     document.getElementById('teacher-app')?.classList.remove('hidden');
@@ -2912,7 +2916,9 @@ async function initApp(){
     }
 
     if(!loaded)throw lastError;
+    if(window.currentUser?.id!==session.user.id)return;
     await initializePlatformMonitoring();
+    if(window.currentUser?.id!==session.user.id)return;
 
     // A page refresh with an existing session goes through initApp(),
     // not loginTeacher(). Render the dashboard on this path too.
