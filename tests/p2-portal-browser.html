@@ -19,7 +19,7 @@ try{
   check(getComputedStyle(document.querySelector('#auth-login-form')).borderTopWidth==='0px',theme+' extra form border');
   check(getComputedStyle(email).borderTopWidth==='1px'&&getComputedStyle(password).borderTopWidth==='1px',theme+' input border missing');
   dialog.close();landing.classList.add('hidden');
-  if(theme==='dark')check(getComputedStyle(dashboard).borderTopColor==='rgb(81, 71, 95)','white dashboard border');
+  check(getComputedStyle(dashboard).borderTopWidth==='0px',theme+' redundant dashboard border');
   check(Math.abs(notes.getBoundingClientRect().bottom-card.getBoundingClientRect().bottom)<2,theme+' notes not stretched: '+notes.getBoundingClientRect().height+' vs '+card.getBoundingClientRect().height);
   check(editor.getBoundingClientRect().height>400,theme+' notes editor not stretched');
   root.setAttribute('data-pp-teacher-wallpaper','');

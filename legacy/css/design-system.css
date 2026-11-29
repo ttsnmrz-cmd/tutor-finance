@@ -663,7 +663,7 @@ html #calendar-live-picker > .app-card{background:var(--pp-raised,#fff)!importan
 
 /* Canonical portal frame and controls: semantic state borders remain independent. */
 html[data-theme] #teacher-app #tab-dashboard{
- border-color:var(--pp-shell-border)!important;
+ border:0!important;box-shadow:none!important;
  border-radius:var(--pp-panel-radius,12px)!important;
 }
 html[data-theme] #teacher-app :is(.native-students-panel,.native-student-detail,#dashboard-calendar,.native-history-row,.native-student-row,.group-card){

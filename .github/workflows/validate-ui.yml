@@ -68,3 +68,6 @@ jobs:
           "$chrome" --headless=new --no-sandbox --disable-dev-shm-usage --virtual-time-budget=20000 --dump-dom http://127.0.0.1:8769/tests/staging/p1-exercises.fixture.html > /tmp/p1-exercises.html
           grep -oE '<output id="result">[^<]*</output>' /tmp/p1-exercises.html
           grep -q '<output id="result">PASS' /tmp/p1-exercises.html
+          "$chrome" --headless=new --no-sandbox --disable-dev-shm-usage --virtual-time-budget=20000 --dump-dom http://127.0.0.1:8769/tests/staging/material-order.fixture.html > /tmp/material-order.html
+          grep -oE '<output id="result">[^<]*</output>' /tmp/material-order.html
+          grep -q '<output id="result">PASS' /tmp/material-order.html
