@@ -5,7 +5,7 @@
 <link rel="stylesheet" href="../legacy/css/design-system.css">
 <link rel="stylesheet" href="../legacy/classroom-assets/classroom.css">
 <style>body{margin:0}.test-width{width:var(--test-width);max-width:100%;margin:0}.native-day-track{height:1100px}.mb-typed-gap-text{font-size:18px}</style>
-<div id="teacher-app"><main id="teacher-main"><section id="tab-dashboard"><div id="dashboard-calendar"><div class="test-width"><div class="native-calendar-scroll"><div class="native-week-calendar" id="week-calendar"><div class="native-week-head-spacer"></div></div></div></div></div></section><section id="tab-materials"><div id="classroom-materials-root"><section class="mb-builder mb-student-preview"><div class="mb-student-body"><div class="mb-typed-gap-text">I <span class="mb-teacher-hint-anchor"><span class="mb-typed-answer"><input value="work" aria-label="short answer" style="width:8ch"></span></span> every day.<span class="mb-typed-answer"><input value="work at home" aria-label="long answer" style="width:100%"></span><span class="mb-typed-answer"><textarea aria-label="multiline answer" style="min-height:80px">sentence</textarea></span></div><input class="mb-free-answer-field" value="answer" aria-label="free answer"></div></section></div></section></main></div>
+<div id="teacher-app"><main id="teacher-main"><section id="tab-dashboard"><div id="dashboard-calendar"><div class="test-width"><div class="native-calendar-scroll"><div class="native-week-calendar" id="week-calendar"><div class="native-week-head-spacer"></div></div></div></div></div></section><section id="tab-materials"><div id="classroom-materials-root"><section class="mb-builder mb-student-preview"><div class="mb-student-body"><div class="mb-typed-gap-text">I <button class="mb-preview-gap" type="button">word</button><span class="mb-teacher-hint-anchor"><span class="mb-typed-answer"><input value="work" aria-label="short answer" style="width:8ch"></span></span> every day.<span class="mb-typed-answer"><input value="work at home" aria-label="long answer" style="width:100%"></span><span class="mb-typed-answer"><textarea aria-label="multiline answer" style="min-height:80px">sentence</textarea></span></div><input class="mb-free-answer-field" value="answer" aria-label="free answer"></div></section></div></section></main></div>
 <output id="result">PENDING</output>
 <script>
 try{
@@ -27,6 +27,8 @@ try{
    assert(height>=font&&height<=font*1.9,theme+' answer height '+height+' for font '+font);
   }
   assert(document.querySelector('textarea').getBoundingClientRect().height>=80,theme+' multiline compressed');
+  const gap=document.querySelector('.mb-preview-gap'),typed=document.querySelector('.mb-typed-answer input');
+  assert(Math.abs(gap.getBoundingClientRect().height-typed.getBoundingClientRect().height)<=1,theme+' gap and typed field height mismatch');
  }
  document.querySelector('#result').textContent='PASS calendar horizontal and vertical scroll, seven weekdays, compact inputs and multiline sizing in both themes';
 }catch(e){document.querySelector('#result').textContent='FAIL '+e.message}
