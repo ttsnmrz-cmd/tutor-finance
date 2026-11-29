@@ -8,12 +8,13 @@ import {setProfiProfitSupabase} from '../../src/supabase.ts';
 import {setLanguage} from '../../src/i18n.ts';
 import {blankPlan} from '../../src/planning/model.ts';
 import {reconcileMaterialOrder} from '../../src/materials/materialOrder.ts';
-const user='material-order-fixture',key='profiprofit:material-order:'+user,sortKey='profiprofit:material-sort:v2:'+user;
+const user='material-order-fixture',key='profiprofit:material-order:'+user,sortKey='profiprofit:material-sort:v3:'+user;
 localStorage.removeItem(key);localStorage.removeItem(sortKey);localStorage.setItem('profiprofit:material-sort:'+user,'updated');sessionStorage.removeItem('profiprofit:classroom:location:'+user);setLanguage('en');
 const plan=(id,title,date,folder=null)=>({id,teacher_id:user,section_id:folder,body:{...blankPlan(),title},revision:1,updated_at:date});
-let drafts=[plan('a','First','2026-11-29'),plan('b','Second','2026-11-28'),plan('c','Third','2026-11-27'),plan('f1','Folder lesson','2026-11-29','folder')];
+let drafts=[plan('a','First','2026-11-27'),plan('b','Second','2026-11-28'),plan('c','Third','2026-11-29'),plan('f1','Folder lesson','2026-11-29','folder')];
+ const assigned={a:1,b:2,c:3,f1:1,d:4};
 const sections=[{id:'folder',teacher_id:user,parent_id:null,title:'Folder',position:0,updated_at:'2026-11-29'}];
-setProfiProfitSupabase({auth:{getUser:async()=>({data:{user:{id:user}},error:null})},from(name){return {select(){return this},eq(){return this},order(){return this},then(resolve){resolve({error:null,data:name==='teaching_lesson_plans'?[...drafts].sort((a,b)=>b.updated_at.localeCompare(a.updated_at)):name==='material_sections'?sections:[]})}}}});
+setProfiProfitSupabase({auth:{getUser:async()=>({data:{user:{id:user}},error:null})},from(name){return {select(){return this},eq(){return this},order(){return this},then(resolve){resolve({error:null,data:name==='teaching_lesson_plans'?[...drafts].sort((a,b)=>b.updated_at.localeCompare(a.updated_at)):name==='material_sections'?sections:name==='teacher_material_numbers'?drafts.map(d=>({material_id:d.id,number:assigned[d.id]})):[]})}}}});
 const host=document.querySelector('#target');let root=createRoot(host);
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 async function waitFor(fn,msg){for(let i=0;i<200;i++){if(fn())return;await sleep(20)}throw Error(msg)}
@@ -23,23 +24,24 @@ const numbers=()=>[...host.querySelectorAll('.ml-material-number')].map(e=>e.tex
 const mount=()=>flushSync(()=>root.render(React.createElement(MaterialsLibraryPreview,{user,onOld:()=>{}})));
 const reopen=()=>{flushSync(()=>root.unmount());root=createRoot(host);mount()};
 try{
- mount();await waitFor(()=>names()==='First,Second,Third','initial library order');
- check(numbers()==='1.,2.,3.','sequential numbers');
- await waitFor(()=>JSON.parse(localStorage.getItem(key)||'{}').root?.length===3,'initial order persisted');
- check(host.querySelector('select[aria-label="Sort materials"]').value==='manual','default manual mode');
- drafts=drafts.map(d=>d.id==='c'?{...d,updated_at:'2026-11-30',revision:2}:d);
+ mount();await waitFor(()=>names()==='Third,Second,First','initial newest number first');
+ check(numbers()==='3.,2.,1.','permanent numbers');
+ const sort=()=>host.querySelector('select[aria-label="Sort materials"]');
+ check(sort().value==='number-desc','default descending');
+ const changeSort=value=>{sort().value=value;sort().dispatchEvent(new Event('change',{bubbles:true}));};
+ changeSort('number-asc');await waitFor(()=>names()==='First,Second,Third','ascending number sort');
+ check(numbers()==='1.,2.,3.','numbers remain associated with materials');
+ drafts=drafts.map(d=>d.id==='a'?{...d,updated_at:'2026-11-30',revision:2}:d);
  reopen();await waitFor(()=>names()==='First,Second,Third','autosave reshuffled library');
  drafts.push(plan('d','Fourth','2026-12-01'));
  reopen();await waitFor(()=>names()==='First,Second,Third,Fourth','new lesson not appended');
- const grip=host.querySelectorAll('.ml-material-grip')[3],target=host.querySelectorAll('.ml-item:has(.ml-material-number)')[0];
- const dt=new DataTransfer();grip.dispatchEvent(new DragEvent('dragstart',{bubbles:true,dataTransfer:dt}));const rect=target.getBoundingClientRect();
- flushSync(()=>target.dispatchEvent(new DragEvent('dragover',{bubbles:true,dataTransfer:dt,clientY:rect.top+1})));
- target.dispatchEvent(new DragEvent('drop',{bubbles:true,dataTransfer:dt}));
- await waitFor(()=>names()==='Fourth,First,Second,Third','manual reorder failed');
- reopen();await waitFor(()=>names()==='Fourth,First,Second,Third','manual reorder not restored');
- check(numbers()==='1.,2.,3.,4.','numbers after reorder');
+ changeSort('number-desc');await waitFor(()=>names()==='Fourth,Third,Second,First','descending new lesson');
+ check(numbers()==='4.,3.,2.,1.','permanent numbers after descending sort');
+ const search=host.querySelector('input[aria-label="Search materials"]');
+ Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(search,'Second');search.dispatchEvent(new InputEvent('input',{bubbles:true}));
+ await waitFor(()=>names()==='Second','filter material');check(numbers()==='2.','search renumbered material');
+ reopen();await waitFor(()=>names()==='Fourth,Third,Second,First','reopen retains sort');
  host.querySelector('.ml-item-open[title="Folder"]').click();await waitFor(()=>names()==='Folder lesson','folder navigation');check(numbers()==='1.','folder numbering');
- const order=reconcileMaterialOrder({root:['c','a','a','deleted']},drafts);check(order.root.join(',')==='c,a,d,b','existing custom order not preserved or new arrivals not appended');
- document.querySelector('#result').textContent='PASS material library: stable order after edits and reload, new materials appended, drag reorder and numbering per folder';
+ document.querySelector('#result').textContent='PASS permanent material numbers: ascending, descending, edit, reload, search and folder isolation';
 }catch(e){document.querySelector('#result').textContent='FAIL '+e.message}
 </script></html>
