@@ -1382,13 +1382,13 @@ html[data-theme="dark"] #calendar-live-picker>.app-card{background:#211D2D!impor
 /* Calendar overflow stays inside its own viewport, not the dashboard. */
 #teacher-app #dashboard-calendar .native-calendar-scroll{width:100%;min-width:0;max-width:100%;box-sizing:border-box;overflow-x:auto!important;overflow-y:auto!important;overscroll-behavior-x:contain;touch-action:pan-x pan-y}
 /* Single-line answers follow the sentence height; multiline answers retain their own sizing. */
-html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .mb-builder :is(.mb-typed-answer input,input.mb-free-answer-field){box-sizing:border-box!important;display:inline-block;height:1.75em!important;min-height:0!important;max-height:none!important;padding:2px 6px!important;font:inherit;line-height:1.2!important;vertical-align:baseline;margin-block:0!important}
+html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .mb-builder :is(.mb-typed-answer input,input.mb-free-answer-field){box-sizing:border-box!important;display:inline-block;height:1.875rem!important;min-height:0!important;max-height:none!important;padding:2px 6px!important;font:inherit;line-height:1.2!important;vertical-align:baseline;margin-block:0!important}
 html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .mb-builder .mb-typed-answer{vertical-align:baseline}
 
 /* Keep drag-and-drop gaps the same inline height as typed answers. */
 html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .mb-builder .mb-preview-gap{
  box-sizing:border-box!important;display:inline-flex!important;align-items:center;justify-content:center;
- height:1.75em!important;min-height:0!important;max-height:none!important;
+ height:1.875rem!important;min-height:0!important;max-height:none!important;
  padding:2px 6px!important;font:inherit;line-height:1.2!important;vertical-align:baseline;
  margin-block:0!important;
 }
