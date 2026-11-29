@@ -1904,7 +1904,7 @@ async function openPublicCalendarLesson(index){
 
  const studentId=new URLSearchParams(location.search).get('student');
  try{
-  const {data,error}=await supabaseClient.rpc('get_public_student_lesson_material',{p_student_id:studentId,p_calendar_lesson_id:Number(l.id)});
+  const {data,error}=await ppStudentRpc('get_public_student_lesson_material',{p_student_id:studentId,p_calendar_lesson_id:Number(l.id)});
   if(error)throw error;
   if(!data?.plan)throw Error('Lesson material is not available.');
   sessionStorage.setItem('pp-student-live-lesson',JSON.stringify({studentId,lessonId:Number(l.id)}));
@@ -1972,7 +1972,7 @@ let publicJoinPolling=false;
 function startPublicJoinPolling(studentId){
  if(publicJoinPolling)return;publicJoinPolling=true;
  async function refresh(){
-  try{const {data,error}=await supabaseClient.rpc('get_public_student_live_status',{p_student_id:studentId});
+  try{const {data,error}=await ppStudentRpc('get_public_student_live_status',{p_student_id:studentId});
    if(!error&&Array.isArray(data)){const next=new Map(data.map(x=>[String(x.calendar_lesson_id),x]));const changed=JSON.stringify([...next])!==JSON.stringify([...publicStudentLiveStatuses]);publicStudentLiveStatuses=next;renderPublicStudentCalendar();updatePublicJoinButton();}
   }catch(e){console.warn('Live lesson status refresh failed',e);}
   finally{setTimeout(refresh,3000);}
@@ -2063,12 +2063,12 @@ function ppAppearanceSnapshot(){return {theme:document.documentElement.dataset.t
 function ppSaveAppearance(initialize=false){
  const id=new URLSearchParams(location.search).get('student');if(!id)return Promise.resolve();
  const p=ppAppearanceSnapshot();
- ppAppearanceQueue=ppAppearanceQueue.catch(()=>{}).then(async()=>{const {error}=await supabaseClient.rpc('save_student_appearance',{p_student_id:id,p_theme:p.theme,p_wallpaper:p.wallpaper,p_language:p.language,p_initialize:initialize});if(error)throw error;});
+ ppAppearanceQueue=ppAppearanceQueue.catch(()=>{}).then(async()=>{const {error}=await ppStudentRpc('save_student_appearance',{p_student_id:id,p_theme:p.theme,p_wallpaper:p.wallpaper,p_language:p.language,p_initialize:initialize});if(error)throw error;});
  return ppAppearanceQueue.catch(e=>{console.warn('Appearance sync unavailable',e);if(!initialize)alert(p.language==='en'?'Settings saved on this device only. Sync failed.':'Настройки сохранены только на этом устройстве. Синхронизация не удалась.');});
 }
 async function ppLoadAppearance(id){
- try{let {data,error}=await supabaseClient.rpc('get_student_appearance',{p_student_id:id});if(error)throw error;
- if(!data){await ppSaveAppearance(true);const result=await supabaseClient.rpc('get_student_appearance',{p_student_id:id});if(result.error)throw result.error;data=result.data;}
+ try{let {data,error}=await ppStudentRpc('get_student_appearance',{p_student_id:id});if(error)throw error;
+ if(!data){await ppSaveAppearance(true);const result=await ppStudentRpc('get_student_appearance',{p_student_id:id});if(result.error)throw result.error;data=result.data;}
  if(data){applyTheme(data.theme);try{localStorage.setItem(ppStudentBackgroundKey(),data.wallpaper);}catch{}window.setLanguage?.(data.language);ppApplyStudentBackground();ppAppearanceReady=true;}
  }catch(e){console.warn('Appearance load unavailable',e);}
 }
@@ -2295,7 +2295,7 @@ function showPublicLessonMaterial(data,studentId,lessonId){
  async function refreshNotes(){
    if(!richNotes.isConnected)return;
    try{
-     const response=await supabaseClient.rpc('get_public_calendar_notes',{p_student_id:studentId,p_calendar_lesson_id:lessonId});
+     const response=await ppStudentRpc('get_public_calendar_notes',{p_student_id:studentId,p_calendar_lesson_id:lessonId});
      if(!richNotes.isConnected)return;
      if(response.error){if(previousNotes===null)richNotes.textContent='Could not load teacher notes. Retrying…';}
      else{const next=JSON.stringify(response.data);if(next!==previousNotes){previousNotes=next;renderSharedLessonNotes(richNotes,response.data);}}
@@ -2314,7 +2314,7 @@ function showPublicLessonMaterial(data,studentId,lessonId){
  async function refreshMaterial(){
    if(!host.isConnected)return;
    try{
-     const {data:next,error}=await supabaseClient.rpc('get_public_student_lesson_material',{p_student_id:studentId,p_calendar_lesson_id:lessonId});
+     const {data:next,error}=await ppStudentRpc('get_public_student_lesson_material',{p_student_id:studentId,p_calendar_lesson_id:lessonId});
      if(!host.isConnected||error||!next?.plan||typeof window.mountProfiProfitStudentLesson!=='function')return;
      const signature=JSON.stringify([next.session_id,next.plan]);
      if(signature!==materialSignature){
@@ -2393,10 +2393,10 @@ async function renderPublicLessonsHistory(rows){
  function label(l){return historyDateLabel(l.date);}
  function open(l,value){const dialog=document.getElementById('pp-student-lesson-dialog');if(!dialog)return;const heading=dialog.querySelector('[data-lesson-heading]');heading.textContent=historyMaterialTitle(value?.title)|| (window.getLanguage?.()==='en'?'Lesson notes':'Заметки урока');const date=document.createElement('span');date.className='pp-lesson-note-date';date.textContent=label(l);heading.append(date);const body=dialog.querySelector('[data-lesson-notes]');renderSharedLessonNotes(body,value);dialog.querySelector('[data-pp-notes-copy]')?.remove();const copy=ppNotesCopyButton(body);copy.dataset.ppNotesCopy='1';copy.style.cssText+=';position:absolute;top:24px;right:72px;gap:7px;padding:0 12px;width:auto';const copyLabel=document.createElement('span');copyLabel.textContent=window.getLanguage?.()==='en'?'Copy':'Копировать';copy.append(copyLabel);heading.style.paddingInlineEnd='155px';dialog.append(copy);if(!dialog.open)dialog.showModal();}
  function card(l){const button=document.createElement('button');button.type='button';button.className='pp-student-lesson-row';button.textContent=label(l);return button;}
- for(const l of past){const button=card(l);cards.set(l.id,button);lessons.append(button);button.onclick=async()=>{const {data,error}=await supabaseClient.rpc('get_public_calendar_notes',{p_student_id:studentId,p_calendar_lesson_id:Number(l.id)});if(!error)open(l,data);};}
+ for(const l of past){const button=card(l);cards.set(l.id,button);lessons.append(button);button.onclick=async()=>{const {data,error}=await ppStudentRpc('get_public_calendar_notes',{p_student_id:studentId,p_calendar_lesson_id:Number(l.id)});if(!error)open(l,data);};}
  if(!past.length){lessons.textContent='No completed lessons yet.';notes.textContent='No notes yet.';return;}
  notes.textContent='Loading notes…';let found=0,failed=false;
- for(let i=0;i<past.length;i+=8){const batch=await Promise.all(past.slice(i,i+8).map(async l=>{try{const {data,error}=await supabaseClient.rpc('get_public_calendar_notes',{p_student_id:studentId,p_calendar_lesson_id:Number(l.id)});return {l,data,error};}catch(error){return {l,error};}}));if(!layout.isConnected)return;
+ for(let i=0;i<past.length;i+=8){const batch=await Promise.all(past.slice(i,i+8).map(async l=>{try{const {data,error}=await ppStudentRpc('get_public_calendar_notes',{p_student_id:studentId,p_calendar_lesson_id:Number(l.id)});return {l,data,error};}catch(error){return {l,error};}}));if(!layout.isConnected)return;
  for(const {l,data,error} of batch){if(error){failed=true;continue;}const plain=String(data?.plain||'').trim();if(!plain)continue;withNotes.add(String(l.id));if(!found++)notes.replaceChildren();const mark=document.createElement('span');mark.textContent=' ▤';mark.title='Has notes';cards.get(l.id)?.append(mark);const button=card(l);if(historyMaterialTitle(data?.title)){const heading=document.createElement('strong');heading.className='pp-note-title';heading.textContent=historyMaterialTitle(data.title);button.prepend(heading);}const excerpt=document.createElement('small');excerpt.textContent=plain.slice(0,140)+(plain.length>140?'…':'');button.append(excerpt);button.onclick=()=>open(l,data);notes.append(button);}
  }
  filter.disabled=failed;applyNotesFilter();
@@ -2474,10 +2474,20 @@ function showAppLoadingOverlay(){
   return loader;
 }
 
+const ppSecureStudentRpcNames={"get_public_student_cabinet":"get_secure_student_cabinet","get_public_calendar_notes":"get_secure_calendar_notes","get_public_student_homework":"get_secure_student_homework","get_public_student_homework_material":"get_secure_student_homework_material","get_public_student_lesson_material":"get_secure_student_lesson_material","get_public_student_live_status":"get_secure_student_live_status","get_student_appearance":"get_secure_student_appearance","save_public_student_homework":"save_secure_student_homework","save_student_appearance":"save_secure_student_appearance"};
+function ppStudentRpc(name,args){
+ const params=new URLSearchParams(location.search);
+ if(!params.has('token'))return supabaseClient.rpc(name,args);
+ const secureName=ppSecureStudentRpcNames[name];
+ if(!secureName)throw new Error('Unsupported student operation');
+ const {p_student_id,...rest}=args;
+ return supabaseClient.rpc(secureName,{...rest,p_access_token:params.get('token')});
+}
 async function initPublicStudent(){
-  const id=new URLSearchParams(location.search).get('student');
-
-  if(!id)return false;
+  const params=new URLSearchParams(location.search);
+  let id=params.get('student');
+  const secure=params.has('token');
+  if(!id&&!secure)return false;
 
   const view=document.getElementById('student-public-view');
   const login=document.getElementById('student-public-login');
@@ -2494,8 +2504,7 @@ async function initPublicStudent(){
   try{
     // Use the Supabase client directly. This avoids relying on the mutable
     // REST headers used by the teacher session.
-    const {data,error}=await supabaseClient.rpc(
-      'get_public_student_cabinet',
+    const {data,error}=await ppStudentRpc('get_public_student_cabinet',
       {p_student_id:id}
     );
 
@@ -2518,9 +2527,15 @@ async function initPublicStudent(){
       return true;
     }
 
+    if(secure){
+      id=publicStudent.id;
+      const url=new URL(location.href);
+      url.searchParams.set('student',id);
+      history.replaceState(history.state,'',url);
+    }
     await ppLoadAppearance(id);
     nameEl.textContent='Ученик: '+publicStudent.name;
-    const live=await supabaseClient.rpc('get_public_student_live_status',{p_student_id:id});
+    const live=await ppStudentRpc('get_public_student_live_status',{p_student_id:id});
     if(!live.error&&Array.isArray(live.data))publicStudentLiveStatuses=new Map(live.data.map(x=>[String(x.calendar_lesson_id),x]));
     else if(live.error)console.warn('Live status unavailable:',live.error.message);
     await openStudentCabinet();
@@ -2535,7 +2550,7 @@ async function initPublicStudent(){
       if(saved?.studentId===id&&Number.isSafeInteger(saved.lessonId)){
         const liveRow=publicStudentLiveStatuses.get(String(saved.lessonId));
         if(liveRow?.has_material){
-          const resumed=await supabaseClient.rpc('get_public_student_lesson_material',{p_student_id:id,p_calendar_lesson_id:saved.lessonId});
+          const resumed=await ppStudentRpc('get_public_student_lesson_material',{p_student_id:id,p_calendar_lesson_id:saved.lessonId});
           if(!resumed.error&&resumed.data?.plan)showPublicLessonMaterial(resumed.data,id,saved.lessonId);
           else sessionStorage.removeItem('pp-student-live-lesson');
         }else sessionStorage.removeItem('pp-student-live-lesson');
@@ -3125,7 +3140,7 @@ async function refreshPublicHomework(studentId){
  button.textContent=homeworkText('Homework','Домашняя работа');
  button.onclick=()=>openPublicHomeworkList(studentId);
  try{
-  const {data,error}=await supabaseClient.rpc('get_public_student_homework',{p_student_id:studentId});
+  const {data,error}=await ppStudentRpc('get_public_student_homework',{p_student_id:studentId});
   if(error)throw error;
   publicHomeworkRows=Array.isArray(data)?data:[];
   const count=publicHomeworkRows.filter(r=>['assigned','in_progress','returned'].includes(r.status)).length;
@@ -3139,7 +3154,7 @@ async function openPublicHomeworkList(studentId){
  const list=document.createElement('div');list.textContent=homeworkText('Loading…','Загрузка…');
  const headingRow=document.createElement('div');headingRow.className='pp-student-dialog-heading';headingRow.style.cssText='display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px';title.style.margin='0';close.style.fontSize='14px';headingRow.append(title,close);dialog.append(headingRow,list);document.body.append(dialog);dialog.addEventListener('close',()=>dialog.remove(),{once:true});dialog.showModal();
  try{
-  const {data,error}=await supabaseClient.rpc('get_public_student_homework',{p_student_id:studentId});if(error)throw error;
+  const {data,error}=await ppStudentRpc('get_public_student_homework',{p_student_id:studentId});if(error)throw error;
   if(!dialog.isConnected)return;
   list.replaceChildren();
   const labels={assigned:homeworkText('Assigned','Назначено'),in_progress:homeworkText('In progress','В процессе'),submitted:homeworkText('Submitted','Сдано'),reviewed:homeworkText('Reviewed','Проверено'),returned:homeworkText('Returned','На исправлении')};
@@ -3149,7 +3164,7 @@ async function openPublicHomeworkList(studentId){
    const meta=document.createElement('p');meta.textContent=(labels[row.status]||row.status)+(row.due_date?' · '+homeworkText('Due: ','До: ')+row.due_date:'');
    const note=document.createElement('p');note.textContent=row.instructions||'';
    const open=document.createElement('button');open.type='button';open.className='pp-student-join';open.textContent=homeworkText('Open homework','Открыть задание');
-   open.onclick=async()=>{open.disabled=true;try{const {data:assignment,error}=await supabaseClient.rpc('get_public_student_homework_material',{p_student_id:studentId,p_assignment_id:row.id});if(error)throw error;if(!assignment?.plan)throw Error(homeworkText('Homework unavailable','Задание недоступно'));if(!dialog.isConnected)return;dialog.close();showPublicHomeworkMaterial(assignment,studentId);}catch(e){alert(e.message||e);}finally{open.disabled=false;}};
+   open.onclick=async()=>{open.disabled=true;try{const {data:assignment,error}=await ppStudentRpc('get_public_student_homework_material',{p_student_id:studentId,p_assignment_id:row.id});if(error)throw error;if(!assignment?.plan)throw Error(homeworkText('Homework unavailable','Задание недоступно'));if(!dialog.isConnected)return;dialog.close();showPublicHomeworkMaterial(assignment,studentId);}catch(e){alert(e.message||e);}finally{open.disabled=false;}};
    card.append(heading);if(row.status!=='assigned')card.append(meta);if(row.instructions)card.append(note);card.append(open);list.append(card);
   }
   if(!list.children.length)list.textContent=homeworkText('No homework assigned','Нет домашних заданий');
@@ -3160,7 +3175,7 @@ async function restorePublicHomework(studentId){
  if(document.getElementById('student-live-material'))return;
  let id;try{id=sessionStorage.getItem('pp-open-homework:'+studentId);}catch{return;}
  if(!id)return;
- try{const {data,error}=await supabaseClient.rpc('get_public_student_homework_material',{p_student_id:studentId,p_assignment_id:id});if(error)throw error;if(data?.plan&&!document.getElementById('student-live-material'))showPublicHomeworkMaterial(data,studentId);else if(!data?.plan)sessionStorage.removeItem('pp-open-homework:'+studentId);}catch(e){console.warn('Homework restore failed',e);}
+ try{const {data,error}=await ppStudentRpc('get_public_student_homework_material',{p_student_id:studentId,p_assignment_id:id});if(error)throw error;if(data?.plan&&!document.getElementById('student-live-material'))showPublicHomeworkMaterial(data,studentId);else if(!data?.plan)sessionStorage.removeItem('pp-open-homework:'+studentId);}catch(e){console.warn('Homework restore failed',e);}
 }
 function showPublicHomeworkMaterial(assignment,studentId){
  const resumeKey='pp-open-homework:'+studentId;
@@ -3179,7 +3194,7 @@ function showPublicHomeworkMaterial(assignment,studentId){
   const snapshot=JSON.parse(JSON.stringify(answers));
   const task=queue.catch(()=>{}).then(async()=>{
    status.textContent=homeworkText('Saving…','Сохранение…');
-   const {error}=await supabaseClient.rpc('save_public_student_homework',{p_student_id:studentId,p_assignment_id:assignment.id,p_answers:snapshot,p_submit:final});
+   const {error}=await ppStudentRpc('save_public_student_homework',{p_student_id:studentId,p_assignment_id:assignment.id,p_answers:snapshot,p_submit:final});
    if(error)throw error;
    if(JSON.stringify(snapshot)===JSON.stringify(answers))dirty=false;
    status.textContent=final?homeworkText('Submitted','Сдано'):homeworkText('Saved','Сохранено');
