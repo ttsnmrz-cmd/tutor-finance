@@ -1,0 +1,43 @@
+const assert=require('node:assert/strict');
+const {readFileSync}=require('node:fs');
+const {test}=require('node:test');
+const vm=require('node:vm');
+const source=readFileSync(require('node:path').join(__dirname,'../legacy/js/app.js'),'utf8');
+const section=source.slice(source.indexOf('function showTeacherLanding(){'),source.indexOf('function lessonGroupContext(){'));
+function fixture({session={user:{id:'teacher'},access_token:'token'},failure=false,signOutDuringAppearance=false,search=''}={}){
+ const element=hidden=>({classList:{hidden,add(){this.hidden=true},remove(){this.hidden=false}},textContent:''});
+ const elements={'teacher-app':element(true),'teacher-main':element(true),'teacher-header':element(true),'landing-page':element(false)};
+ const calls=[];const errors=[];
+ const ctx={URLSearchParams,location:{search},window:{},document:{getElementById:id=>elements[id]},supabaseClient:{auth:{getSession:async()=>({data:{session},error:null}),refreshSession:async()=>{calls.push('refresh');throw Error('Unexpected refresh')}}},SUPABASE_KEY:'test',headers:{},console:{error(){}},initPublicStudent:async()=>!!search,showAppLoadingOverlay:()=>({remove(){calls.push('loader removed')}}),resetIntegratedMaterials:()=>calls.push('reset'),ppRestoreTeacherAppearance:async()=>{if(signOutDuringAppearance){ctx.window.currentUser=null;ctx.showTeacherLanding()}},loadTeacherTimezone:async()=>{},loadData:async()=>{if(failure)throw Error('Dashboard unavailable')},initializePlatformMonitoring:async()=>{},renderDashboard(){},renderWeek(){},renderDay(){},renderStudents(){},getTabFromPath:()=> 'materials',switchTab:(tab,options)=>calls.push([tab,options.history]),showError:e=>errors.push(e.message),setTimeout:fn=>fn()};
+ vm.createContext(ctx);vm.runInContext(section,ctx);
+ return {ctx,calls,errors,elements};
+}
+test('reload restores authenticated Materials without rotating token or closing restored editor',async()=>{
+ const f=fixture();await f.ctx.initApp();
+ assert.equal(f.ctx.window.currentUser.id,'teacher');
+ assert.deepEqual(f.calls,[['materials',false],'loader removed']);
+ assert.equal(f.elements['teacher-main'].classList.hidden,false);
+ assert.equal(f.elements['landing-page'].classList.hidden,true);
+});
+test('Materials still opens when dashboard requests fail',async()=>{
+ const f=fixture({failure:true});await f.ctx.initApp();
+ assert.deepEqual(f.calls,[['materials',false],'loader removed']);
+ assert.deepEqual(f.errors,['Dashboard unavailable']);
+});
+test('missing session shows public landing, not empty private shell',async()=>{
+ const f=fixture({session:null});await f.ctx.initApp();
+ assert.equal(f.elements['teacher-main'].classList.hidden,true);
+ assert.equal(f.elements['landing-page'].classList.hidden,false);
+ assert.deepEqual(f.calls,['reset','loader removed']);
+});
+test('sign out during appearance loading cannot reopen the private shell',async()=>{
+ const f=fixture({signOutDuringAppearance:true});await f.ctx.initApp();
+ assert.equal(f.elements['teacher-main'].classList.hidden,true);
+ assert.equal(f.elements['landing-page'].classList.hidden,false);
+ assert.deepEqual(f.calls,['loader removed']);
+});
+test('student links never switch to teacher landing',async()=>{
+ const f=fixture({search:'?token=student'});await f.ctx.initApp();f.ctx.showTeacherLanding();
+ assert.equal(f.elements['teacher-app'].classList.hidden,true);
+ assert.deepEqual(f.calls,[]);
+});
