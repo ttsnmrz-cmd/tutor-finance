@@ -1367,3 +1367,10 @@ html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .m
 #calendar-live-picker .pp-material-folder-icon{color:#D99B26}
 #calendar-live-picker .pp-material-tree-option{margin-block:3px}
 #calendar-live-picker .pp-material-current{font-size:13px;overflow-wrap:anywhere}
+
+/* Keep the start-lesson picker contained even on short screens or over wallpaper. */
+#calendar-live-picker:not(.hidden){display:flex;align-items:center;justify-content:center;overflow:auto}
+#calendar-live-picker>.app-card{margin:0!important;max-width: min(660px,100%);max-height:calc(100dvh - 32px);overflow-y:auto;box-sizing:border-box;background:#F4F5F7!important}
+html[data-theme="dark"] #calendar-live-picker>.app-card{background:#211D2D!important}
+#calendar-live-picker .pp-material-tree-toggle>span:last-child{min-width:0;overflow-wrap:anywhere}
+#calendar-live-picker .pp-material-tree-toggle>span:not(:last-child){flex:none}
