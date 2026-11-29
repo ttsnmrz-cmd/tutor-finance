@@ -11,6 +11,7 @@ on:
       - 'tests/landing-appearance-browser.html'
       - 'tests/calendar-answer-layout-browser.html'
       - 'tests/classroom-mount.test.cjs'
+      - 'tests/teacher-refresh.test.cjs'
       - 'tests/teacher-appearance.test.cjs'
       - 'tests/material-picker-browser.html'
       - '.github/workflows/validate-ui.yml'
@@ -34,7 +35,7 @@ jobs:
           set -euo pipefail
           node --check legacy/js/calendar-live-entry.js
           node --check legacy/js/app.js
-          node --test tests/classroom-mount.test.cjs tests/teacher-appearance.test.cjs
+          node --test tests/classroom-mount.test.cjs tests/teacher-appearance.test.cjs tests/teacher-refresh.test.cjs
           chrome=$(command -v google-chrome || command -v chromium)
           "$chrome" --headless=new --no-sandbox --disable-dev-shm-usage --virtual-time-budget=10000 --dump-dom "file://$PWD/tests/material-picker-browser.html" > /tmp/material-picker.html
           grep -oE '<output id="result">[^<]*</output>' /tmp/material-picker.html
