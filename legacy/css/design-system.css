@@ -657,3 +657,6 @@ html[data-pp-teacher-wallpaper] #teacher-app #tab-dashboard :is(#dashboard-cards
 /* Canonical surface tokens shared by portal and classroom. */
 :root{--pp-surface:#F4F5F7;--pp-raised:#FFFFFF;--pp-panel-radius:12px;--pp-control-radius:8px;--app-header-surface:var(--pp-surface);--pp-glass-raised:var(--pp-raised)}
 html[data-theme="dark"]{--pp-surface:var(--pp-dark-surface);--pp-raised:var(--pp-dark-surface-raised);--app-header-surface:var(--pp-surface)}
+
+/* Calendar live picker must remain opaque over dashboard cards. */
+html #calendar-live-picker > .app-card{background:var(--pp-raised,#fff)!important;opacity:1!important;backdrop-filter:none!important;}
