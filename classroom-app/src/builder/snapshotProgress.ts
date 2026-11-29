@@ -4,6 +4,7 @@ export type ProgressState={answers:Record<string,unknown>;position:string|null;p
 type Scope={sessionId:string;snapshotId:string;studentId:string;accessToken?:string};
 export function createSnapshotProgress(scope:Scope,onStatus:(status:'saving'|'saved'|'error'|'conflict')=>void){
  const args={p_session_id:scope.sessionId,p_snapshot_id:scope.snapshotId,p_student_id:scope.studentId,p_access_token:scope.accessToken??null};
+ let baseline:ProgressState|null=null;
  let revision:number|null=null, pending:ProgressState|null=null, running:Promise<void>|null=null, blocked=false;
  async function load(){
   if(!supabase)throw Error('Supabase unavailable');
@@ -11,7 +12,8 @@ export function createSnapshotProgress(scope:Scope,onStatus:(status:'saving'|'sa
   if(error)throw error;
   if(!data||!Number.isSafeInteger(data.revision)||!data.state)throw Error('Invalid progress response');
   revision=data.revision;
-  return data.state as ProgressState;
+  baseline=data.state as ProgressState;
+  return baseline;
  }
  async function drain(){
   if(!supabase||revision===null||blocked)return;
@@ -21,7 +23,7 @@ export function createSnapshotProgress(scope:Scope,onStatus:(status:'saving'|'sa
     const {data,error}:{data:unknown;error:unknown}=await supabase.rpc('save_snapshot_progress',{...args,p_revision:revision,p_state:next});
     if(error)throw error;
     if(typeof data!=='number'||!Number.isSafeInteger(data))throw Error('Invalid revision');
-    revision=data;
+    revision=data;baseline=next;
    }catch(e){
     pending=pending??next;
     if((e as {code?:string}).code==='PT409'){blocked=true;onStatus('conflict');}
@@ -46,7 +48,7 @@ export function createSnapshotProgress(scope:Scope,onStatus:(status:'saving'|'sa
   revision=data.revision;
   return data.state as ProgressState;
  }
- return {load,refresh,enqueue(state:ProgressState){if(revision===null)throw Error('Load progress before saving');pending=structuredClone(state);return flush();},retry:flush,hasPending:()=>pending!==null||running!==null};
+ return {load,refresh,enqueue(state:ProgressState){if(revision===null)throw Error('Load progress before saving');pending=structuredClone(state);return flush();},retry:flush,async recoverRemote(){if(running)await running;const state=await load();pending=null;blocked=false;onStatus('saved');return state;},hasPending:()=>pending!==null||running!==null};
 }
 // Caller must gate rendering on load, debounce edits, expose retry and conflict recovery,
 // retain unsent changes on navigation, and never persist public broadcast data.
