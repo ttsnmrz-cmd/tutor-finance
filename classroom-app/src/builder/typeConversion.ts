@@ -16,7 +16,7 @@ export function matchingToGapText(block:Block):Block{
  const next:ArchivedBlock={...block,...formatPatch(block,'content',content,carryImages(block,content)),type:'gaps',content,items:[],typeConversionBackups:[...typeConversionBackups,{at:new Date().toISOString(),block:structuredClone(source)}]};
  return next;
 }
-export function hasUnconvertedPairs(block:Block){return block.type==='gaps'&&!/_{2,}/.test(block.content)&&block.items.length>0&&block.items.every(i=>!/_{2,}/.test(i.prompt));}
+export function hasUnconvertedPairs(block:Block){return block.type==='gaps'&&!isTypedGap(block)&&!/_{2,}/.test(block.content)&&block.items.length>0&&block.items.every(i=>!/_{2,}/.test(i.prompt));}
 
 function convertBlockType(block:Block,type:BuilderExerciseType):Block{
  if(type===builderType(block))return block;
