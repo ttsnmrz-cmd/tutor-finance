@@ -122,6 +122,7 @@ function ExercisePreviewSession({plan,selected,onBack,onNavigate,scopeKey,assetS
  const [studentNavOpen,setStudentNavOpen]=useState(false),[followEnabled,setFollowEnabled]=useState(false),[studentExercise,setStudentExercise]=useState<string|null>(null),[fillerOpen,setFillerOpen]=useState(false),[fillerState,setFillerState]=useState<FillerState>(initialFillerState);
  const progressKey=liveSessionId&&!homework?`pp-live-progress:${liveSessionId}:${studentMode?'student':'teacher'}`:null;
  const [index,setIndex]=useState(()=>{if(progressKey||studentMode){try{const saved=progressKey?sessionStorage.getItem(progressKey+':exercise'):sessionStorage.getItem(scopeKey+':exercise');const found=steps.findIndex(group=>group.some(b=>b.id===saved));if(found>=0)return found;}catch{}}return Math.max(0,steps.findIndex(group=>group.some(b=>b.id===selected)));});
+ useEffect(()=>{if(!onNavigate)return;const next=steps.findIndex(group=>group.some(b=>b.id===selected));if(next>=0)setIndex(next);},[selected]);
  function goIndex(next:number){const id=steps[next]?.[0]?.id;if(id&&next!==index){onNavigate?.(id);setIndex(next);}}
  const safeIndex=Math.min(index,Math.max(0,steps.length-1)),block=steps[safeIndex]?.[0],stage=block?plan.stages.find(s=>s.id===block.stage):undefined;
  const [passedSteps,setPassedSteps]=useState<string[]>(()=>{if(progressKey)try{const v=JSON.parse(sessionStorage.getItem(progressKey+':passed')||'[]');if(Array.isArray(v))return v.filter(x=>typeof x==='string');}catch{}return [];});
