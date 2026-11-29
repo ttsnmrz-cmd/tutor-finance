@@ -1931,7 +1931,6 @@ async function loginTeacher(){
     renderWeek();
     renderDay();
     renderStudents();
-    switchTab('dashboard',{history:false});
 
   }catch(e){
 
