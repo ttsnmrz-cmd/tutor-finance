@@ -1928,7 +1928,7 @@ function setPublicQuickActionsLoading(loading){
  if(!loading)indicator?.remove();
  for(const child of bar.querySelectorAll('.pp-student-join')){if(loading)child.style.setProperty('display','none','important');else child.style.removeProperty('display');}
 }
-const publicStudentNotebookEnabled=false;
+const publicStudentNotebookEnabled=true;
 function ppCanOpenNotebook(){return publicStudentNotebookEnabled&&new URLSearchParams(location.search).has('token');}
 function ppNotebookButton(){
  const button=document.createElement('button');button.type='button';button.className='pp-student-return pp-notebook-button';button.textContent=homeworkText('My Notebook','Мой блокнот');button.onclick=ppOpenNotebook;return button;
