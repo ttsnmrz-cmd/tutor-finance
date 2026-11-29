@@ -6,10 +6,11 @@ import {resolve,join,extname} from 'node:path';
 import {fileURLToPath} from 'node:url';
 
 const root=fileURLToPath(new URL('../../../',import.meta.url));
-const [bundleArg,tailwindArg,chromeArg]=process.argv.slice(2);
+const [bundleArg,tailwindArg,chromeArg,suite]=process.argv.slice(2);
+const appearance=suite==='appearance';
 assert(bundleArg&&tailwindArg&&chromeArg,'Usage: node ...mjs <bundle directory> <local Tailwind browser script> <Chrome executable>');
 const bundle=resolve(bundleArg),tailwind=resolve(tailwindArg),chrome=resolve(chromeArg);
-const source=fileURLToPath(new URL('student-notebook-browser.fixture.js',import.meta.url));
+const source=fileURLToPath(new URL(appearance?'student-appearance-browser.fixture.js':'student-notebook-browser.fixture.js',import.meta.url));
 const supabase=join(root,'classroom-app/node_modules/@supabase/supabase-js/dist/umd/supabase.js');
 const contentTypes={'.html':'text/html','.js':'text/javascript','.css':'text/css','.svg':'image/svg+xml'};
 const rest='http://127.0.0.1:55483';
@@ -23,7 +24,7 @@ const server=createServer(async(req,res)=>{
    assert.equal(req.method,'POST');mode=url.searchParams.get('value');res.end('ok');return;
   }
   if(pathname.startsWith('/rest/v1/')){
-   const write=pathname.endsWith('/save_secure_student_notebook_entry');
+   const write=appearance?/\/save_(?:secure_)?student_appearance$/.test(pathname):pathname.endsWith('/save_secure_student_notebook_entry');
    if(write&&mode==='offline'){req.socket.destroy();return;}
    if(write&&mode==='slow')await new Promise(r=>setTimeout(r,900));
    const body=[];for await(const chunk of req)body.push(chunk);
@@ -79,14 +80,16 @@ async function run(url,width){
   socket=new WebSocket(target.webSocketDebuggerUrl);
   await new Promise((done,fail)=>{socket.onopen=done;socket.onerror=fail;});
   let id=0;
-  const evaluate=expression=>new Promise(done=>{
+  const call=(method,params)=>new Promise(done=>{
    const request=++id;
-   socket.onmessage=event=>{const response=JSON.parse(event.data);if(response.id===request)done(response.result.result.value);};
-   socket.send(JSON.stringify({id:request,method:'Runtime.evaluate',params:{expression,returnByValue:true}}));
+   socket.onmessage=event=>{const response=JSON.parse(event.data);if(response.id===request)done(response.result);};
+   socket.send(JSON.stringify({id:request,method,params}));
   });
+  const evaluate=async expression=>(await call('Runtime.evaluate',{expression,returnByValue:true})).result.value;
   let result;
   for(let i=0;i<300;i++){
    result=await evaluate("document.getElementById('stage-result')?.textContent");
+   if(result==='ESCAPE'){await call('Input.dispatchKeyEvent',{type:'keyDown',key:'Escape',code:'Escape',windowsVirtualKeyCode:27});continue;}
    if(result&&result!=='PENDING')break;
    await sleep(100);
   }
@@ -97,6 +100,12 @@ async function run(url,width){
 try{
  await new Promise(r=>server.listen(0,'127.0.0.1',r));
  const url='http://127.0.0.1:'+server.address().port;
- await run(url+'/?token='+id(4)+'&stage=A',1050);
- await run(url+'/?token='+id(5)+'&stage=B',390);
+ if(appearance){
+  await run(url+'/?token='+id(4)+'&stage=wallpaper-token',1050);
+  await run(url+'/?student='+id(2)+'&stage=wallpaper-uuid',390);
+  await run(url+'/?token='+id(4)+'&stage=wallpaper-device',820);
+ }else{
+  await run(url+'/?token='+id(4)+'&stage=A',1050);
+  await run(url+'/?token='+id(5)+'&stage=B',390);
+ }
 }finally{server.close();}

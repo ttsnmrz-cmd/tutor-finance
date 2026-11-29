@@ -286,7 +286,7 @@ html[data-theme="dark"] #lesson-modal .soft-input{border-color:#746b84!important
 <script src="/legacy/js/native-live-notes.js?v=2"></script>
 <script src="/legacy/js/payment-creation.js?v=20261127-payment-idempotency-v3"></script>
 <script src="/legacy/js/students.js?v=20261129-ui-polish"></script>
-<script src="/legacy/js/app.js?v=20261129-ui-polish"></script>
+<script src="/legacy/js/app.js?v=20261129-ui-acceptance"></script>
 <link rel="stylesheet" href="/legacy/classroom-assets/classroom.css?v=aa2be4edd1a1"><script defer src="/legacy/classroom-assets/classroom.js?v=aa2be4edd1a1" onload="if(typeof loadIntegratedMaterials==='function' && (location.pathname==='/materials' || !document.getElementById('tab-materials')?.classList.contains('hidden')))loadIntegratedMaterials()"></script>
 <script src="/legacy/js/native-materials.js?v=1"></script>
 <script src="/legacy/js/lessons.js?v=20261124-slot"></script>
@@ -294,7 +294,7 @@ html[data-theme="dark"] #lesson-modal .soft-input{border-color:#746b84!important
 <script src="/legacy/js/calendar-live-entry.js?v=20261123-live2"></script>
 <script src="/legacy/js/i18n.js?v=20261129-support"></script>
 <!-- pages-trigger: routed-app-fix-20261122 -->
-<script>function toggleNativeSidebar(){const layout=document.querySelector('.native-layout');if(!layout)return;layout.classList.toggle('sidebar-collapsed');try{localStorage.setItem('pp-sidebar-collapsed',layout.classList.contains('sidebar-collapsed')?'1':'0')}catch(e){}}try{if(localStorage.getItem('pp-sidebar-collapsed')==='1')document.querySelector('.native-layout')?.classList.add('sidebar-collapsed')}catch(e){}</script><script>
+<script>function toggleNativeSidebar(){const layout=document.querySelector('.native-layout');if(!layout)return;layout.classList.toggle('sidebar-collapsed');try{localStorage.setItem('pp-sidebar-collapsed',layout.classList.contains('sidebar-collapsed')?'1':'0');if(typeof ppSaveTeacherAppearance==='function')ppSaveTeacherAppearance({sidebar_collapsed:layout.classList.contains('sidebar-collapsed')})}catch(e){}}try{if(localStorage.getItem('pp-sidebar-collapsed')==='1')document.querySelector('.native-layout')?.classList.add('sidebar-collapsed')}catch(e){}</script><script>
 function ppMobileMenu(force){const layout=document.querySelector('#teacher-app .native-layout'),button=document.getElementById('pp-mobile-menu');if(!layout||!button)return;const open=typeof force==='boolean'?force:!layout.classList.contains('pp-mobile-open');layout.classList.toggle('pp-mobile-open',open);if(open){document.getElementById('teacher-header')?.classList.remove('pp-mobile-profile');document.getElementById('profile-menu')?.classList.add('hidden');}button.setAttribute('aria-expanded',String(open));}
 document.addEventListener('click',e=>{if(!(e.target instanceof Element))return;if(e.target.closest('#teacher-app .native-sidebar [data-native-tab]')||!e.target.closest('#pp-mobile-menu,#teacher-app .native-sidebar'))ppMobileMenu(false);});
 document.addEventListener('click',e=>{if(e.target instanceof Element&&!e.target.closest('.profile-menu-wrap,.pp-mobile-profile-entry')){document.getElementById('teacher-header')?.classList.remove('pp-mobile-profile');}});document.addEventListener('keydown',e=>{if(e.key==='Escape'){ppMobileMenu(false);document.getElementById('teacher-header')?.classList.remove('pp-mobile-profile');}});
