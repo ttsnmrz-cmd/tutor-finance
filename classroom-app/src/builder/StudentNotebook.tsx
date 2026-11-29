@@ -50,7 +50,7 @@ export function StudentNotebook({client,accessToken,onClose}:{client:SupabaseCli
   setLoading(true);setLoadingError(false);
   try{
    const day=await queue.load();
-   if(mounted.current){setToday(day);setEditing(day);}
+   if(mounted.current){setToday(day);setEditing(null);}
   }catch{if(mounted.current)setLoadingError(true);}
   finally{if(mounted.current)setLoading(false);}
  }
@@ -84,7 +84,7 @@ export function StudentNotebook({client,accessToken,onClose}:{client:SupabaseCli
  }
  const {status,entries,conflict}=queue.snapshot();
  const visible=entries.filter(entry=>entry.content_html!==null);
- const rows=visible.some(entry=>entry.entry_date===today)?visible:[{entry_date:today,content_html:'',revision:0},...visible];
+ const rows=editing===today&&!visible.some(entry=>entry.entry_date===today)?[{entry_date:today,content_html:'',revision:0},...visible]:visible;
  const query=search.trim().toLocaleLowerCase();
  const dateLabel=(date:string)=>new Intl.DateTimeFormat(ru?'ru-RU':'en-GB',{dateStyle:'medium',timeZone:'UTC'}).format(new Date(date+'T00:00:00Z'));
  const results=today?rows.filter(entry=>entry.entry_date===editing||!query||
@@ -127,14 +127,14 @@ export function StudentNotebook({client,accessToken,onClose}:{client:SupabaseCli
    {searchOpen&&<div className="mb-notebook-row mb-notebook-search"><input ref={searchRef} type="search" aria-label={tr('Search text or date','Поиск по тексту или дате')} placeholder={tr('Search text or date','Поиск по тексту или дате')} value={search} onKeyDown={event=>{if(event.key==='Escape'){event.stopPropagation();event.preventDefault();setSearch('');setSearchOpen(false);}}} onChange={event=>setSearch(event.target.value)}/>
     {!!search&&<button type="button" title={tr('Clear search','Очистить поиск')} aria-label={tr('Clear search','Очистить поиск')} onClick={()=>{setSearch('');searchRef.current?.focus();}}><ToolIcon name="close"/></button>}
    </div>}
-   {!results.length&&<p>{tr('No matching entries.','Записи не найдены.')}</p>}
+   {!results.length&&<p>{query?tr('No matching entries.','Записи не найдены.'):tr('No entries yet.','Пока нет записей.')}</p>}
    {results.map(entry=>{
     const {entry_date:date}=entry,html=entry.content_html||'';
     const open=editing===date;
     return <article key={date}>
      <div className="mb-notebook-row">
       <time dateTime={date}>{date===today?tr('Today','Сегодня')+' · ':''}{dateLabel(date)}</time>
-      <button type="button" aria-pressed={open} title={tr('Edit','Редактировать')} aria-label={tr('Edit','Редактировать')} onClick={()=>setEditing(open?null:date)}><ToolIcon name="edit"/></button>
+      <button type="button" aria-pressed={open} title={open?tr('Done','Готово'):tr('Edit','Редактировать')} aria-label={open?tr('Done','Готово'):tr('Edit','Редактировать')} onClick={()=>setEditing(open?null:date)}><ToolIcon name={open?'check':'edit'}/></button>
       {!!html&&<button type="button" title={copiedDate===date?tr('Copied','Скопировано'):tr('Copy','Копировать')} aria-label={copiedDate===date?tr('Copied','Скопировано'):tr('Copy','Копировать')} onClick={()=>void copy(html,date)}><ToolIcon name={copiedDate===date?'check':'copy'}/></button>}
       {(!!html||entry.revision>0)&&<button type="button" title={tr('Delete','Удалить')} aria-label={tr('Delete','Удалить')} onClick={()=>{if(confirm(tr('Delete this notebook entry?','Удалить эту запись блокнота?'))){change(date,null);setEditing(null);}}} ><ToolIcon name="delete"/></button>}
      </div>
@@ -142,9 +142,10 @@ export function StudentNotebook({client,accessToken,onClose}:{client:SupabaseCli
       onChange={(_,next)=>{if(html||plain(next).trim())change(date,next);}}
       toolbarRender={format=><div className="mb-format-toolbar mb-notebook-tools" onMouseDown={e=>e.preventDefault()}>
        {tools.map(([cmd,label,en,translated])=><button key={cmd} type="button" title={tr(en,translated)} aria-label={tr(en,translated)} onClick={()=>format(cmd,cmd==='hiliteColor'?'#F3DFAB':undefined)}>{label.length===1||label==='U'?label:<ToolIcon name={label}/>}</button>)}
-      </div>}/>:<div className="mb-notebook-entry" dangerouslySetInnerHTML={{__html:html}}/>}
+      </div>}/>:<div className="mb-notebook-entry mb-notebook-summary">{plain(html)}</div>}
     </article>;
    })}
+   <button type="button" className="primary mb-notebook-new" disabled={editing===today||loading||loadingError} onClick={()=>{setSearch('');setEditing(today);}}>{visible.some(entry=>entry.entry_date===today)?tr('+ Today’s entry','+ Запись за сегодня'):tr('+ New entry','+ Новая запись')}</button>
   </div>}
  </section>;
 }
