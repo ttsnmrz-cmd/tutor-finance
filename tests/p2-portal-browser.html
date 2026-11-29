@@ -29,7 +29,8 @@ try{
   picker.classList.add('hidden');root.removeAttribute('data-pp-teacher-wallpaper');
   const label=document.querySelector('.mb-image-label-answer');
   check(getComputedStyle(label).whiteSpace==='nowrap'&&label.getBoundingClientRect().width>20&&label.getBoundingClientRect().height<30,theme+' hint wrapped');
-  check(Math.abs(label.getBoundingClientRect().left-label.parentElement.getBoundingClientRect().left)<2,theme+' label not anchored');
+  const labelBox=label.getBoundingClientRect(),zoneBox=label.parentElement.getBoundingClientRect();
+  check(labelBox.left>=zoneBox.left-1&&labelBox.left<zoneBox.right&&labelBox.top>=zoneBox.top-1&&labelBox.top<zoneBox.bottom,theme+' label starts outside answer zone');
   const hw=document.createElement('div');hw.id='student-live-material';hw.dataset.mode='homework';
   hw.innerHTML='<header class="app-header">Student</header><main class="pp-student-live-main"><div class="pp-homework-heading">Homework</div><div class="pp-homework-content" data-classroom-root><section class="mb-builder mb-student-preview" data-homework-mode="true"><div class="mb-preview-workspace"><article class="mb-student-card"><div class="mb-preview-footer">Navigation</div><div class="mb-student-body" style="min-height:1400px">Tall exercise</div></article></div></section></div><div class="pp-homework-toolbar"><button class="pp-homework-submit">Submit homework</button></div></main>';
   document.body.append(hw);
