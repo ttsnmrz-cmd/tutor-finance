@@ -703,7 +703,7 @@ html[data-theme] #landing-page #lp-auth-dialog :is(#teacher-email-input,#teacher
  border-radius:var(--pp-control-radius,8px)!important;border:1px solid var(--pp-shell-border)!important;
 }
 html[data-theme] #landing-page #lp-auth-dialog :is(#teacher-email-input,#teacher-password-input,.pp-auth-google){
- background:var(--pp-surface)!important;color:inherit!important;
+ background:var(--pp-modal-input)!important;color:inherit!important;
 }
 html[data-theme] #landing-page #lp-auth-dialog #teacher-password-input{padding-inline-end:42px!important}
 html[data-theme] #landing-page #lp-auth-dialog .primary-btn{background:var(--primary-color,#4E2A84)!important;color:white!important}
@@ -730,8 +730,8 @@ html[data-theme] #landing-page #lp-auth-dialog :is(#turnstile-login-container,#t
 }
 
 /* Dialogs use solid surfaces, not the wallpaper glass used by workspace cards. */
-:root{--pp-modal-surface:#F4F5F7}
-html[data-theme="dark"]{--pp-modal-surface:#292435}
+:root{--pp-modal-surface:#F4F5F7;--pp-modal-input:#FFFFFF}
+html[data-theme="dark"]{--pp-modal-surface:#292435;--pp-modal-input:#393245}
 html[data-theme] :is(#teacher-app,#student-public-view,#student-live-material) .modal-bg>.app-card,
 html[data-theme] :is(#lesson-modal,#calendar-live-picker,#student-payment-modal,#student-modal,#group-choice-modal,#add-modal,#help-modal)>.app-card,
 html[data-theme] :is(#teacher-app,#student-public-view,#student-live-material) [role="dialog"].app-card,
