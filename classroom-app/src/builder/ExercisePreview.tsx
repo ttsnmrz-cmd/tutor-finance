@@ -132,6 +132,27 @@ function ExercisePreviewSession({plan,selected,onBack,scopeKey,assetScope='',stu
   const serialized=JSON.stringify(state);if(serialized===lastState.current)return;
   lastState.current=serialized;void transport.current?.enqueue(state);
  },[serverEnabled,hydrated,remoteAnswers,block?.id,passedSteps]);
+ const currentProgress=useRef<ProgressState>({answers:remoteAnswers,position:block?.id??null,passed:passedSteps});
+ currentProgress.current={answers:remoteAnswers,position:block?.id??null,passed:passedSteps};
+ useEffect(()=>{
+  if(!serverEnabled||!hydrated)return;
+  let alive=true;let timer:ReturnType<typeof setTimeout>;
+  const poll=async()=>{
+   try{
+    const client=transport.current;
+    const before=JSON.stringify(currentProgress.current);
+    const next=await client?.refresh();
+    if(!alive||!next||client!==transport.current)return;
+    if(before!==JSON.stringify(currentProgress.current)||client?.hasPending())return;
+    const state={answers:next.answers,position:currentProgress.current.position,passed:next.passed};
+    lastState.current=JSON.stringify(state);
+    setRemoteAnswers(state.answers);setPassedSteps(state.passed);
+   }catch{/* Local save status remains authoritative; retry polling. */}
+   finally{if(alive)timer=setTimeout(poll,1500);}
+  };
+  timer=setTimeout(poll,1500);
+  return()=>{alive=false;clearTimeout(timer);};
+ },[serverEnabled,hydrated]);
  useEffect(()=>{if(!serverEnabled)return;const warn=(e:BeforeUnloadEvent)=>{if(transport.current?.hasPending()){e.preventDefault();e.returnValue='';}};window.addEventListener('beforeunload',warn);return()=>window.removeEventListener('beforeunload',warn);},[serverEnabled]);
  const homeworkAnswers=useRef(remoteAnswers);
  const resetExercise=(id:string)=>{if(homework?.readOnly)return;const epoch=crypto.randomUUID();const clear=(old:Record<string,unknown>)=>({...Object.fromEntries(Object.entries(old).filter(([k])=>!k.startsWith(id+':'))),[id+':reset-epoch']:epoch});if(homework){const next=clear(homeworkAnswers.current);homeworkAnswers.current=next;setRemoteAnswers(next);homework.onChange(next);}else{setRemoteAnswers(clear);void navChannel.current?.send({type:'broadcast',event:'lesson-navigation',payload:{type:'reset-exercise',id,epoch}});}};
