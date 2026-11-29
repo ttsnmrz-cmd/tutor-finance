@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><title>Notebook list regression</title>
+<div id="target"></div><output id="result">PENDING</output>
+<script type="module">
+import React from 'react';
+import {createRoot} from 'react-dom/client';
+import {StudentNotebook} from '../../src/builder/StudentNotebook.tsx';
+import {setLanguage} from '../../src/i18n.ts';
+import '../../src/builder/builder.css';
+setLanguage('en');
+const today='2026-11-29';
+let writes=0,closed=false;
+let entries=Array.from({length:20},(_,i)=>({entry_date:'2026-11-'+String(i+1).padStart(2,'0'),content_html:'<b>Note '+(i+1)+'</b>',revision:1}));
+const client={async rpc(name,p){
+ if(name==='get_secure_student_notebook')return {data:{today,entries:structuredClone(entries)}};
+ if(name!=='save_secure_student_notebook_entry')throw Error('Unexpected RPC');
+ const old=entries.find(x=>x.entry_date===p.p_entry_date);
+ if((old?.revision||0)!==p.p_expected_revision)return {error:{code:'PT409'}};
+ const entry={entry_date:p.p_entry_date,content_html:p.p_content_html,revision:(old?.revision||0)+1};
+ entries=entries.filter(x=>x.entry_date!==entry.entry_date).concat(entry);writes++;
+ return {data:entry.revision};
+}};
+const host=document.querySelector('#target');
+let root;
+const mount=()=>{closed=false;root=createRoot(host);root.render(React.createElement(StudentNotebook,{client,accessToken:'synthetic',onClose:()=>{closed=true;root.unmount()}}))};
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+async function waitFor(fn,message){for(let i=0;i<200;i++){const value=fn();if(value)return value;await sleep(20)}throw Error(message)}
+const check=(v,m)=>{if(!v)throw Error(m)};
+const editor=()=>host.querySelector('.mb-rich-input');
+const add=()=>host.querySelector('.mb-notebook-new');
+const cards=()=>[...host.querySelectorAll('article')];
+const btn=label=>host.querySelector('[aria-label="'+label+'"]');
+try{
+ mount();await waitFor(add,'load notebook');
+ check(cards().length===20&&!editor(),'20 existing entries, all closed');
+ check(cards()[0].querySelector('time').dateTime==='2026-11-20','newest first');
+ check(cards().at(-1).nextElementSibling===add(),'new entry below list');
+ add().click();await waitFor(editor,'new editor');
+ check(cards()[0].querySelector('time').dateTime===today,'today first');
+ editor().innerHTML='<b>Saved new note</b>';editor().dispatchEvent(new InputEvent('input',{bubbles:true}));
+ await waitFor(()=>writes===1,'autosave');
+ btn('Done').click();await waitFor(()=>!editor(),'done collapses editor');
+ check(cards()[0].querySelector('.mb-notebook-summary').textContent==='Saved new note','compact summary');
+ host.querySelector('[data-notebook-close]').click();await waitFor(()=>closed,'close');
+ mount();await waitFor(add,'reopen');
+ check(cards().length===21&&!editor(),'saved list reopened');
+ add().click();await waitFor(editor,'edit existing today');
+ check(cards().length===21&&editor().querySelector('b')?.textContent==='Saved new note','no duplicate and rich formatting restored');
+ btn('Done').click();await waitFor(()=>!editor(),'done existing');
+ btn('Search').click();const search=await waitFor(()=>host.querySelector('input[type=search]'),'search');
+ Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(search,'Saved new note');
+ search.dispatchEvent(new InputEvent('input',{bubbles:true}));
+ await waitFor(()=>cards().length===1,'search filter');
+ host.querySelector('[data-notebook-close]').click();await waitFor(()=>closed,'close again');
+ entries=[];mount();await waitFor(add,'empty notebook');
+ check(cards().length===0&&!editor(),'empty notebook no placeholder');
+ document.querySelector('#result').textContent='PASS notebook list: twenty entries, bottom action, save/reopen, edit and search';
+}catch(e){document.querySelector('#result').textContent='FAIL '+e.message}
+</script></html>
