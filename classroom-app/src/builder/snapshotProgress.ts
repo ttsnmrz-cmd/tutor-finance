@@ -46,7 +46,8 @@ export function createSnapshotProgress(scope:Scope,onStatus:(status:'saving'|'sa
   if(!data||!Number.isSafeInteger(data.revision)||!data.state)throw Error('Invalid progress response');
   if(data.revision<=before)return null;
   revision=data.revision;
-  return data.state as ProgressState;
+  baseline=data.state as ProgressState;
+  return baseline;
  }
  return {load,refresh,enqueue(state:ProgressState){if(revision===null)throw Error('Load progress before saving');pending=structuredClone(state);return flush();},retry:flush,async recoverRemote(){if(running)await running;const state=await load();pending=null;blocked=false;onStatus('saved');return state;},hasPending:()=>pending!==null||running!==null};
 }
