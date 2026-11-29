@@ -1,0 +1,181 @@
+-- REVIEW CANDIDATE ONLY: frontend and security integration pending.
+BEGIN;
+-- Draft, not applied. Requires coordinated teacher/student loading before activation.
+
+CREATE TABLE public.live_material_snapshots (
+ id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+ session_id uuid NOT NULL REFERENCES public.live_sessions(id) ON DELETE CASCADE,
+ teacher_id uuid NOT NULL,
+ source_plan_id uuid NOT NULL,
+ source_revision integer NOT NULL,
+ body jsonb NOT NULL CHECK (jsonb_typeof(body)='object'),
+ created_at timestamptz NOT NULL DEFAULT now(),
+ UNIQUE(session_id,id)
+);
+ALTER TABLE public.live_material_snapshots ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON public.live_material_snapshots FROM PUBLIC,anon,authenticated;
+ALTER TABLE public.live_sessions ADD COLUMN material_snapshot_id uuid;
+ALTER TABLE public.live_sessions ADD CONSTRAINT live_sessions_snapshot_fk
+ FOREIGN KEY(id,material_snapshot_id) REFERENCES public.live_material_snapshots(session_id,id);
+CREATE FUNCTION public.capture_live_material_snapshot(p_session_id uuid,p_plan_id uuid)
+RETURNS uuid LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$
+DECLARE s public.live_sessions%ROWTYPE; v_id uuid;
+BEGIN
+ SELECT * INTO s FROM public.live_sessions WHERE id=p_session_id AND teacher_id=auth.uid() AND status IN ('ready','active') FOR UPDATE;
+ IF NOT FOUND THEN RAISE EXCEPTION 'Session unavailable' USING ERRCODE='42501'; END IF;
+ IF s.material_snapshot_id IS NOT NULL AND EXISTS (SELECT 1 FROM public.live_material_snapshots WHERE id=s.material_snapshot_id AND source_plan_id=p_plan_id) THEN
+ RETURN s.material_snapshot_id;
+ END IF;
+ SELECT id INTO v_id FROM public.live_material_snapshots WHERE session_id=s.id AND teacher_id=s.teacher_id AND source_plan_id=p_plan_id ORDER BY created_at DESC LIMIT 1;
+ IF v_id IS NULL THEN
+ INSERT INTO public.live_material_snapshots(session_id,teacher_id,source_plan_id,source_revision,body)
+ SELECT s.id,p.teacher_id,p.id,p.revision,p.body FROM public.teaching_lesson_plans p WHERE p.id=p_plan_id AND p.teacher_id=s.teacher_id RETURNING id INTO v_id;
+ END IF;
+ IF v_id IS NULL THEN RAISE EXCEPTION 'Material unavailable' USING ERRCODE='42501'; END IF;
+ UPDATE public.live_sessions SET material_snapshot_id=v_id WHERE id=s.id;
+ RETURN v_id;
+END;
+$$;
+REVOKE ALL ON FUNCTION public.capture_live_material_snapshot(uuid,uuid) FROM PUBLIC,anon,authenticated;
+-- Internal only until atomic start/change RPC integration is reviewed.
+CREATE FUNCTION public.get_teacher_live_snapshot(p_session_id uuid)
+RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path='' AS $$
+ SELECT jsonb_build_object('id',m.id,'source_plan_id',m.source_plan_id,'body',m.body)
+ FROM public.live_sessions s JOIN public.live_material_snapshots m ON m.session_id=s.id AND m.id=s.material_snapshot_id AND m.teacher_id=s.teacher_id
+ WHERE s.id=p_session_id AND s.teacher_id=auth.uid();
+$$;
+REVOKE ALL ON FUNCTION public.get_teacher_live_snapshot(uuid) FROM PUBLIC,anon,authenticated;
+GRANT EXECUTE ON FUNCTION public.get_teacher_live_snapshot(uuid) TO authenticated;
+
+-- Pending: atomic start/change integration, student sanitized reader, snapshot-scoped progress,
+-- deletion lifecycle tests, asset retention, existing session compatibility and frontend rollout.
+
+
+-- Apply only after independent snapshot foundation and coordinated frontend rollout.
+
+CREATE OR REPLACE FUNCTION public.start_calendar_live_session(p_session_id uuid)
+RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$
+DECLARE s public.live_sessions%ROWTYPE;
+BEGIN
+ SELECT * INTO s FROM public.live_sessions WHERE id=p_session_id AND teacher_id=auth.uid() AND status IN ('ready','active') FOR UPDATE;
+ IF NOT FOUND THEN RAISE EXCEPTION 'Session not found, unauthorized, or completed'; END IF;
+ IF s.material_snapshot_id IS NULL AND s.material_plan_id IS NOT NULL THEN
+ PERFORM public.capture_live_material_snapshot(s.id,s.material_plan_id);
+ END IF;
+ UPDATE public.live_sessions SET status='active',started_at=coalesce(started_at,now()),updated_at=now() WHERE id=s.id;
+END;
+$$;
+CREATE OR REPLACE FUNCTION public.change_calendar_live_material(p_session_id uuid,p_material_plan_id uuid,p_material_version_id uuid)
+RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$
+DECLARE s public.live_sessions%ROWTYPE;
+BEGIN
+ SELECT * INTO s FROM public.live_sessions WHERE id=p_session_id AND teacher_id=auth.uid() AND status IN ('ready','active') FOR UPDATE;
+ IF NOT FOUND THEN RAISE EXCEPTION 'Session not found or closed'; END IF;
+ IF p_material_plan_id IS NOT NULL AND NOT EXISTS(SELECT 1 FROM public.teaching_lesson_plans WHERE id=p_material_plan_id AND teacher_id=auth.uid()) THEN RAISE EXCEPTION 'Material not found'; END IF;
+ IF p_material_version_id IS NOT NULL AND NOT EXISTS(SELECT 1 FROM public.teaching_lesson_versions WHERE id=p_material_version_id AND plan_id=p_material_plan_id AND teacher_id=auth.uid()) THEN RAISE EXCEPTION 'Version not found'; END IF;
+ IF p_material_plan_id IS NOT NULL THEN
+ PERFORM public.capture_live_material_snapshot(s.id,p_material_plan_id);
+ ELSE
+ UPDATE public.live_sessions SET material_snapshot_id=NULL WHERE id=s.id;
+ END IF;
+ UPDATE public.live_sessions SET material_plan_id=p_material_plan_id,material_version_id=p_material_version_id,updated_at=now() WHERE id=s.id;
+END;
+$$;
+CREATE OR REPLACE FUNCTION public.get_public_student_lesson_material(p_student_id uuid,p_calendar_lesson_id bigint)
+RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path='' AS $$
+ SELECT jsonb_build_object('session_id',s.id,'status',s.status,'snapshot_id',m.id,
+ 'title',src.body->>'title',
+ 'plan',jsonb_set(src.body-'teacherNote'-'privateNotes','{blocks}',coalesce((
+ SELECT jsonb_agg((b-'teacherNote'-'privateNotes') || jsonb_build_object('items',coalesce((
+ SELECT jsonb_agg(i-'privateNotes') FROM jsonb_array_elements(coalesce(b->'items','[]'::jsonb)) i
+ ),'[]'::jsonb)))
+ FROM jsonb_array_elements(coalesce(src.body->'blocks','[]'::jsonb)) b
+ WHERE coalesce((b->>'hiddenFromStudent')::boolean,false)=false
+ ),'[]'::jsonb)))
+ FROM public.live_sessions s
+ JOIN public.lessons l ON l.id=s.calendar_lesson_id AND l.teacher_id=s.teacher_id
+ JOIN public.live_session_participants lp ON lp.session_id=s.id
+ JOIN public.students st ON st.id=lp.student_id AND st.teacher_id=s.teacher_id
+ LEFT JOIN public.live_material_snapshots m ON m.id=s.material_snapshot_id AND m.session_id=s.id AND m.teacher_id=s.teacher_id
+ LEFT JOIN public.teaching_lesson_plans p ON p.id=s.material_plan_id AND p.teacher_id=s.teacher_id
+ LEFT JOIN public.teaching_lesson_versions v ON v.id=s.material_version_id AND v.plan_id=p.id AND v.teacher_id=s.teacher_id
+ CROSS JOIN LATERAL (SELECT CASE WHEN s.material_snapshot_id IS NOT NULL THEN m.body ELSE coalesce(v.body,p.body) END AS body) src
+ WHERE st.id=p_student_id AND NOT st.archived AND l.id=p_calendar_lesson_id AND s.status='active' AND src.body IS NOT NULL
+ AND (l.student_id=st.id OR EXISTS(SELECT 1 FROM public.lesson_members lm WHERE lm.lesson_id=l.id AND lm.student_id=st.id AND lm.teacher_id=s.teacher_id));
+$$;
+REVOKE ALL ON FUNCTION public.start_calendar_live_session(uuid),public.change_calendar_live_material(uuid,uuid,uuid) FROM PUBLIC,anon;
+GRANT EXECUTE ON FUNCTION public.start_calendar_live_session(uuid),public.change_calendar_live_material(uuid,uuid,uuid) TO authenticated;
+-- Existing student reader grants deliberately unchanged during legacy link transition.
+
+-- Draft limitations: snapshots capture current draft rather than selected published version.
+-- Do not apply until frontend reads snapshots and existing session behavior is tested.
+-- Existing active sessions without snapshots are not historically reconstructible.
+-- Asset retention and snapshot-scoped progress are separate prerequisites.
+
+
+-- Draft: requires independent snapshot foundation. No legacy progress changes.
+
+CREATE TABLE public.live_snapshot_progress (
+ session_id uuid NOT NULL,
+ snapshot_id uuid NOT NULL,
+ student_id uuid NOT NULL,
+ state jsonb NOT NULL DEFAULT '{"answers":{},"position":null,"passed":[]}'::jsonb,
+ revision bigint NOT NULL DEFAULT 0,
+ updated_at timestamptz NOT NULL DEFAULT now(),
+ PRIMARY KEY(session_id,snapshot_id,student_id),
+ FOREIGN KEY(session_id,snapshot_id) REFERENCES public.live_material_snapshots(session_id,id) ON DELETE CASCADE,
+ FOREIGN KEY(session_id,student_id) REFERENCES public.live_session_participants(session_id,student_id) ON DELETE CASCADE,
+ CHECK(jsonb_typeof(state)='object' AND octet_length(state::text)<=2000000)
+);
+ALTER TABLE public.live_snapshot_progress ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON public.live_snapshot_progress FROM PUBLIC,anon,authenticated;
+CREATE FUNCTION public.access_snapshot_progress(p_session_id uuid,p_snapshot_id uuid,p_student_id uuid,p_access_token uuid,p_write boolean)
+RETURNS boolean LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$
+BEGIN
+ PERFORM 1 FROM public.live_sessions s
+ JOIN public.live_material_snapshots m ON m.session_id=s.id AND m.id=p_snapshot_id AND m.teacher_id=s.teacher_id
+ JOIN public.live_session_participants lp ON lp.session_id=s.id AND lp.student_id=p_student_id
+ JOIN public.students st ON st.id=lp.student_id AND st.teacher_id=s.teacher_id
+ WHERE s.id=p_session_id AND NOT st.archived
+ AND (NOT p_write OR (s.status='active' AND s.material_snapshot_id=m.id))
+ FOR SHARE OF s,m,lp,st;
+ IF NOT FOUND THEN RETURN false; END IF;
+ IF p_access_token IS NULL THEN
+ RETURN EXISTS(SELECT 1 FROM public.live_sessions WHERE id=p_session_id AND teacher_id=auth.uid());
+ END IF;
+ PERFORM 1 FROM public.student_portal_access a JOIN public.students st ON st.id=a.student_id AND st.teacher_id=a.teacher_id
+ WHERE a.student_id=p_student_id AND a.access_token=p_access_token AND NOT st.archived FOR SHARE OF a;
+ RETURN FOUND;
+END;
+$$;
+REVOKE ALL ON FUNCTION public.access_snapshot_progress(uuid,uuid,uuid,uuid,boolean) FROM PUBLIC,anon,authenticated;
+CREATE FUNCTION public.get_snapshot_progress(p_session_id uuid,p_snapshot_id uuid,p_student_id uuid,p_access_token uuid DEFAULT NULL)
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$
+DECLARE v jsonb;
+BEGIN
+ IF NOT public.access_snapshot_progress(p_session_id,p_snapshot_id,p_student_id,p_access_token,false) THEN RAISE EXCEPTION 'Progress unavailable' USING ERRCODE='42501'; END IF;
+ SELECT jsonb_build_object('state',state,'revision',revision) INTO v FROM public.live_snapshot_progress WHERE session_id=p_session_id AND snapshot_id=p_snapshot_id AND student_id=p_student_id;
+ RETURN coalesce(v,'{"state":{"answers":{},"position":null,"passed":[]},"revision":0}'::jsonb);
+END;
+$$;
+CREATE FUNCTION public.save_snapshot_progress(p_session_id uuid,p_snapshot_id uuid,p_student_id uuid,p_revision bigint,p_state jsonb,p_access_token uuid DEFAULT NULL)
+RETURNS bigint LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$
+DECLARE v bigint;
+BEGIN
+ IF NOT public.access_snapshot_progress(p_session_id,p_snapshot_id,p_student_id,p_access_token,true) THEN RAISE EXCEPTION 'Progress unavailable' USING ERRCODE='42501'; END IF;
+ IF p_state IS NULL OR jsonb_typeof(p_state) IS DISTINCT FROM 'object' OR jsonb_typeof(p_state->'answers') IS DISTINCT FROM 'object' OR jsonb_typeof(p_state->'passed') IS DISTINCT FROM 'array' OR NOT (p_state ? 'position') OR jsonb_typeof(p_state->'position') NOT IN ('null','string') OR octet_length(p_state::text)>2000000 OR p_revision IS NULL OR p_revision<0 THEN RAISE EXCEPTION 'Invalid progress' USING ERRCODE='22023'; END IF;
+ INSERT INTO public.live_snapshot_progress(session_id,snapshot_id,student_id) VALUES(p_session_id,p_snapshot_id,p_student_id) ON CONFLICT DO NOTHING;
+ UPDATE public.live_snapshot_progress SET state=p_state,revision=revision+1,updated_at=now()
+ WHERE session_id=p_session_id AND snapshot_id=p_snapshot_id AND student_id=p_student_id AND revision=p_revision RETURNING revision INTO v;
+ IF v IS NULL THEN RAISE EXCEPTION 'Progress revision conflict' USING ERRCODE='PT409'; END IF;
+ RETURN v;
+END;
+$$;
+REVOKE ALL ON FUNCTION public.get_snapshot_progress(uuid,uuid,uuid,uuid),public.save_snapshot_progress(uuid,uuid,uuid,bigint,jsonb,uuid) FROM PUBLIC,anon,authenticated;
+GRANT EXECUTE ON FUNCTION public.get_snapshot_progress(uuid,uuid,uuid,uuid),public.save_snapshot_progress(uuid,uuid,uuid,bigint,jsonb,uuid) TO anon,authenticated;
+
+-- Pending: validate exercise keys against snapshot, role-specific position semantics,
+-- atomic reset RPC, frontend conflict reconciliation, lock-order tests and private transport.
+-- No cross-session continuation yet. Do not apply before integration review.
+
+COMMIT;
