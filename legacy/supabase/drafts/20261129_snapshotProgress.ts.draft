@@ -1,0 +1,42 @@
+// Integration draft; not imported by production.
+import {supabase} from '../supabase';
+export type ProgressState={answers:Record<string,unknown>;position:string|null;passed:string[]};
+type Scope={sessionId:string;snapshotId:string;studentId:string;accessToken?:string};
+export function createSnapshotProgress(scope:Scope,onStatus:(status:'saving'|'saved'|'error'|'conflict')=>void){
+ const args={p_session_id:scope.sessionId,p_snapshot_id:scope.snapshotId,p_student_id:scope.studentId,p_access_token:scope.accessToken??null};
+ let revision:number|null=null, pending:ProgressState|null=null, running:Promise<void>|null=null, blocked=false;
+ async function load(){
+  if(!supabase)throw Error('Supabase unavailable');
+  const {data,error}=await supabase.rpc('get_snapshot_progress',args);
+  if(error)throw error;
+  if(!data||!Number.isSafeInteger(data.revision)||!data.state)throw Error('Invalid progress response');
+  revision=data.revision;
+  return data.state as ProgressState;
+ }
+ async function drain(){
+  if(!supabase||revision===null||blocked)return;
+  while(pending){
+   const next=pending;pending=null;onStatus('saving');
+   try{
+    const {data,error}=await supabase.rpc('save_snapshot_progress',{...args,p_revision:revision,p_state:next});
+    if(error)throw error;
+    if(!Number.isSafeInteger(data))throw Error('Invalid revision');
+    revision=data;
+   }catch(e){
+    pending=pending??next;
+    if((e as {code?:string}).code==='PT409'){blocked=true;onStatus('conflict');}
+    else onStatus('error');
+    return;
+   }
+  }
+  onStatus('saved');
+ }
+ function flush(){
+  if(!running)running=drain().finally(()=>{running=null;});
+  return running;
+ }
+ return {load,enqueue(state:ProgressState){if(revision===null)throw Error('Load progress before saving');pending=structuredClone(state);return flush();},retry:flush,hasPending:()=>pending!==null||running!==null};
+}
+// Caller must gate rendering on load, debounce edits, expose retry and conflict recovery,
+// retain unsent changes on navigation, and never persist public broadcast data.
+// No token is written to browser storage. Reset is not yet a separate RPC.
