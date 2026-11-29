@@ -16,6 +16,10 @@ const stageEdit=html=>{const el=stageEditor();el.innerHTML=html;el.dispatchEvent
 const stageClose=async()=>{stageDialog().querySelector('[data-notebook-close]').click();await stageUntil(()=>!stageDialog(),'close notebook');};
 async function stageOpen(node){
  (await node).click();
+ const add=await stageUntil(()=>stageDialog()?.querySelector('.mb-notebook-new'),'notebook list did not load');
+ stageCheck(!stageEditor(),'notebook opened in edit mode instead of list mode');
+ stageCheck(add===stageDialog().querySelector('article:last-of-type')?.nextElementSibling||!stageDialog().querySelector('article'),'new entry action should follow the list');
+ add.click();
  await stageUntil(stageEditor,'open notebook editor');
  stageCheck(stageDialog().getBoundingClientRect().width<=innerWidth,'notebook too wide');
 }
@@ -94,7 +98,7 @@ window.confirm=()=>true;
  stageCheck(document.activeElement===search,'search did not receive focus');
  const searchText=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set;
  searchText.call(search,'9999-01-01');search.dispatchEvent(new InputEvent('input',{bubbles:true}));
- stageText('Edit').click();
+ stageText('Done','Готово').click();
  await stageUntil(()=>stageDialog().textContent.includes('No matching entries.'),'search filter');
  searchText.call(search,'offline student');search.dispatchEvent(new InputEvent('input',{bubbles:true}));
  await stageUntil(()=>stageDialog().querySelector('.mb-notebook-entry')?.textContent==='offline student text','search by content');

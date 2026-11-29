@@ -16,7 +16,7 @@ window.openCalendarLivePicker=async function(sessionId=null){
  if((!id&&!changingSession)||pending)return;
  const picker=modal(),select=document.getElementById('calendar-live-material'),status=document.getElementById('calendar-live-status');
  if(!picker||!select||!status)return;
- picker.classList.remove('hidden');status.textContent='Загружаем материалы…';select.replaceChildren();
+ picker.classList.remove('hidden');status.textContent='Загружаем материалы…';select.replaceChildren();select.parentElement.querySelector('.pp-material-dropdown')?.remove();document.getElementById('calendar-live-confirm').disabled=true;
  try{
   const {data:{user},error:authError}=await supabaseClient.auth.getUser();
   if(authError||!user)throw Error('Войдите в аккаунт преподавателя.');
@@ -41,8 +41,9 @@ window.openCalendarLivePicker=async function(sessionId=null){
   for(const folder of sections)if(!seen.has(folder.id))visit(folder,[]);
   append(select,all.filter(p=>!added.has(p.id)));
   select.value=existing?.material_plan_id||'';
+  if(select.selectedIndex<0)select.value='';
   select.disabled=false;
-  renderMaterialDropdown(select);
+  renderMaterialDropdown(select,sections,all);
 
   picker.dataset.sessionId=existing?.id||'';
   document.getElementById('calendar-live-confirm').disabled=false;
@@ -50,18 +51,57 @@ window.openCalendarLivePicker=async function(sessionId=null){
   picker.dataset.versions=JSON.stringify(Object.fromEntries(latest));
  }catch(e){status.textContent='Ошибка: '+(e.message||e);document.getElementById('calendar-live-confirm').disabled=true;}
 };
-function renderMaterialDropdown(select){
+function renderMaterialDropdown(select,sections,plans){
  select.parentElement.querySelector('.pp-material-dropdown')?.remove();
- const root=document.createElement('div');root.className='pp-material-dropdown';root.style.cssText='position:relative;width:100%;';
- const trigger=document.createElement('button');trigger.type='button';trigger.style.cssText='width:100%;text-align:left;padding:10px 12px;border:1px solid #827a9066;border-radius:12px;background:transparent;color:inherit;display:flex;align-items:center;justify-content:space-between;gap:8px';trigger.setAttribute('aria-expanded','false');
- const menu=document.createElement('div');menu.hidden=true;menu.style.cssText='position:absolute;top:calc(100% + 4px);left:0;right:0;z-index:100;max-height: min(45vh,380px);overflow:auto;border:1px solid #827a9066;border-radius:12px;padding:6px;box-shadow:0 8px 24px #0003;';
- const dark=document.documentElement.dataset.theme==='dark';menu.style.background=dark?'#292536':'#fff';menu.style.color=dark?'#eeeaf5':'#1f242d';
- function fill(el,opt){el.replaceChildren();const parts=opt.text.match(/^(.*) · (Ready|Draft|Готово|Черновик)$/);const title=document.createElement('span');title.textContent=parts?parts[1]:opt.text;title.style.cssText='flex:1;min-width:0;overflow-wrap:anywhere;text-align:left';el.append(title);if(parts){const badge=document.createElement('span');badge.textContent=parts[2];const ready=/Ready|Готово/.test(parts[2]);badge.style.cssText='flex:none;font-size:11px;font-weight:600;padding:2px 7px;border:1px solid currentColor;border-radius:6px;color:'+(ready?(dark?'#a6dfb4':'#267343'):(dark?'#c5bdce':'#72677f'));el.append(badge);}}
- function close(){menu.hidden=true;trigger.setAttribute('aria-expanded','false');}
- function refresh(){const opt=select.selectedOptions[0];if(opt)fill(trigger,opt);const arrow=document.createElement('span');arrow.textContent='⌄';trigger.append(arrow);}
- function option(opt,group){const b=document.createElement('button');b.type='button';b.style.cssText='display:flex;align-items:center;gap:8px;width:100%;padding:8px '+(group?'12':'8')+'px;border:0;border-radius:6px;background:transparent;color:inherit;text-align:left;';fill(b,opt);b.addEventListener('mouseenter',()=>b.style.background='#7953b022');b.addEventListener('mouseleave',()=>b.style.background='transparent');b.onclick=()=>{select.value=opt.value;select.dispatchEvent(new Event('change',{bubbles:true}));refresh();close();trigger.focus();};menu.append(b);}
- for(const child of select.children){if(child.tagName==='OPTGROUP'){const h=document.createElement('div');h.textContent=child.label;h.style.cssText='font-size:12px;font-weight:700;padding:9px 8px 4px;opacity:.8';menu.append(h);for(const opt of child.children)option(opt,true);}else option(child,false);}
- trigger.onclick=()=>{menu.hidden=!menu.hidden;trigger.setAttribute('aria-expanded',String(!menu.hidden));};root.addEventListener('keydown',e=>{if(e.key==='Escape'&&!menu.hidden){e.stopPropagation();close();trigger.focus();}});root.addEventListener('focusout',e=>{if(!root.contains(e.relatedTarget))close();});root.append(trigger,menu);select.hidden=true;select.style.display='none';select.after(root);refresh();
+ const en=document.documentElement.lang!=='ru',tr=(enText,ruText)=>en?enText:ruText;
+ const root=document.createElement('div');root.className='pp-material-dropdown';
+ const search=document.createElement('input');search.type='search';search.placeholder=tr('Search materials…','Поиск материала…');search.setAttribute('aria-label',search.placeholder);
+ const tree=document.createElement('div');tree.className='pp-material-tree';tree.setAttribute('role','group');tree.setAttribute('aria-label',tr('Material library','Библиотека материалов'));
+ const current=document.createElement('div');current.className='pp-material-current';current.setAttribute('role','status');
+ const expanded=new Set(),folders=new Map(sections.map(f=>[String(f.id),f]));
+ const options=new Map([...select.options].map(o=>[String(o.value),o]));
+ const planByFolder=new Map();
+ for(const p of plans){const id=String(p.section_id??'');const key=folders.has(id)?id:'';if(!planByFolder.has(key))planByFolder.set(key,[]);planByFolder.get(key).push(p);}
+ for(const rows of planByFolder.values())rows.sort((a,b)=>(a.body?.title||'').localeCompare(b.body?.title||'',undefined,{numeric:true}));
+ const children=new Map();
+ for(const f of sections){const parent=String(f.parent_id??'');const key=folders.has(parent)&&parent!==String(f.id)?parent:'';if(!children.has(key))children.set(key,[]);children.get(key).push(f);}
+ function openAncestors(id){const seen=new Set();let parent=String(plans.find(p=>String(p.id)===id)?.section_id??'');while(folders.has(parent)&&!seen.has(parent)){seen.add(parent);expanded.add(parent);parent=String(folders.get(parent).parent_id??'');}}
+ openAncestors(select.value);
+ const titleOf=p=>p.body?.title||tr('Untitled','Без названия');
+ function choose(id){if(!options.has(id))return;select.value=id;openAncestors(id);select.dispatchEvent(new Event('change',{bubbles:true}));updateSelection();}
+ function updateSelection(){for(const b of tree.querySelectorAll('[data-plan-id]'))b.setAttribute('aria-pressed',String(b.dataset.planId===select.value));current.textContent=tr('Selected: ','Выбрано: ')+(select.value?(options.get(select.value)?.text||''):tr('No material','Без материала'));}
+ function material(parent,p){
+  const id=p?String(p.id):'',b=document.createElement('button');b.type='button';b.className='pp-material-tree-option';b.dataset.planId=id;
+  const icon=document.createElement('span');icon.className='pp-material-tree-icon';icon.setAttribute('aria-hidden','true');icon.textContent=p?'▤':'○';
+  const label=document.createElement('span');label.className='pp-material-tree-title';label.textContent=p?titleOf(p):tr('No material (choose later)','Без материала (выбрать позже)');b.append(icon,label);
+  if(p){const badge=document.createElement('span');badge.className='pp-material-tree-badge';badge.textContent=p.body?.readiness==='ready'?tr('Ready','Готово'):tr('Draft','Черновик');b.append(badge);}
+  b.onclick=()=>choose(id);parent.append(b);
+ }
+ function render(){
+  const q=search.value.trim().toLocaleLowerCase(),matches=p=>!q||titleOf(p).toLocaleLowerCase().includes(q);
+  const matchingFolders=new Set();if(q)for(const p of plans.filter(matches)){let id=String(p.section_id??'');const seen=new Set();while(folders.has(id)&&!seen.has(id)){seen.add(id);matchingFolders.add(id);id=String(folders.get(id).parent_id??'');}}
+  tree.replaceChildren();material(tree,null);
+  const visited=new Set();
+  function visit(parent,f){
+   const id=String(f.id);if(visited.has(id)||(q&&!matchingFolders.has(id)))return;visited.add(id);
+   const group=document.createElement('div');group.className='pp-material-tree-folder';
+   const toggle=document.createElement('button');toggle.type='button';toggle.className='pp-material-tree-toggle';toggle.setAttribute('aria-expanded',String(!!q||expanded.has(id)));
+   const arrow=document.createElement('span');arrow.setAttribute('aria-hidden','true');arrow.textContent=!!q||expanded.has(id)?'⌄':'›';
+   const folderIcon=document.createElement('span');folderIcon.className='pp-material-folder-icon';folderIcon.setAttribute('aria-hidden','true');folderIcon.innerHTML='<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>';
+   const label=document.createElement('span');label.textContent=f.title;toggle.append(arrow,folderIcon,label);group.append(toggle);
+   const content=document.createElement('div');content.className='pp-material-tree-children';content.hidden=!(q||expanded.has(id));
+   for(const sub of children.get(id)||[])visit(content,sub);
+   for(const p of planByFolder.get(id)||[])if(matches(p))material(content,p);
+   toggle.onclick=()=>{if(q)return;const open=!expanded.has(id);if(open)expanded.add(id);else expanded.delete(id);content.hidden=!open;toggle.setAttribute('aria-expanded',String(open));arrow.textContent=open?'⌄':'›';};
+   group.append(content);parent.append(group);
+  }
+  for(const f of children.get('')||[])visit(tree,f);
+  for(const f of sections)if(!visited.has(String(f.id)))visit(tree,f);
+  for(const p of planByFolder.get('')||[])if(matches(p))material(tree,p);
+  if(q&&!plans.some(matches)){const msg=document.createElement('p');msg.textContent=tr('No matching materials.','Материалы не найдены.');tree.append(msg);}
+  updateSelection();
+ }
+ search.addEventListener('input',render);root.append(search,tree,current);select.hidden=true;select.style.display='none';select.after(root);render();
 }
 window.confirmCalendarLiveSession=async function(){
  if(pending)return;
