@@ -1306,3 +1306,23 @@ html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .m
 html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .mb-builder .mb-typed-gap-text p {
   line-height: inherit !important;
 }
+
+/* Inset the lesson writing surface like Live Notes; only the input owns its border. */
+html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .mb-builder.mb-student-preview .mb-student-body {
+  margin: 10px 16px 16px;
+  border: 1px solid var(--pp-shell-border) !important;
+  border-radius: 8px !important;
+  background-clip: padding-box !important;
+  min-width: 0;
+}
+html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .mb-builder .mb-typed-gap-text :is(.mb-teacher-hint-anchor,.mb-typed-answer) {
+  border: 0 !important;
+  box-shadow: none !important;
+  background: transparent !important;
+  padding: 0 !important;
+}
+html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .mb-builder .mb-typed-gap-text .mb-typed-answer :is(input,textarea) {
+  margin-inline: 0 !important;
+  box-shadow: none !important;
+  border-radius: 8px !important;
+}
