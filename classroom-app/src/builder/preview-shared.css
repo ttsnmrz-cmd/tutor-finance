@@ -284,3 +284,8 @@ html[data-theme="dark"] .mb-builder .mb-free-answer-field{background:#292431!imp
 .mb-builder .mb-student-body .mb-typed-answer[data-result="incorrect"] :is(input,textarea){background:#FDECEC!important;color:#9A2929!important;border-color:#D45656!important;}
 
 .mb-builder .mb-student-body .mb-inline-answer-option[aria-pressed="true"]:not([data-result]){background:#EEE6F8!important;color:#4E2A84!important;border:2px solid #9262CE!important;font-weight:600;}
+
+/* Checked typed gaps use a single rounded answer outline. */
+.mb-builder .mb-student-body .mb-typed-answer[data-result]{border-radius:12px!important;}
+.mb-builder .mb-student-body .mb-typed-answer[data-result] :is(input,textarea){border:0!important;box-shadow:none!important;outline:none!important;background:transparent!important;}
+.mb-builder .mb-student-body .mb-typed-answer[data-result] :is(input,textarea):focus-visible{outline:2px solid currentColor!important;outline-offset:-3px;}
