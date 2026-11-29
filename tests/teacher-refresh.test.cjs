@@ -3,7 +3,7 @@ const {readFileSync}=require('node:fs');
 const {test}=require('node:test');
 const vm=require('node:vm');
 const source=readFileSync(require('node:path').join(__dirname,'../legacy/js/app.js'),'utf8');
-const section=source.slice(source.indexOf('function showTeacherLanding(){'),source.indexOf('function lessonGroupContext(){'));
+const section=source.slice(source.indexOf('function resetTeacherLoginRoute(userId){'),source.indexOf('function lessonGroupContext(){'));
 function fixture({session={user:{id:'teacher'},access_token:'token'},failure=false,signOutDuringAppearance=false,search=''}={}){
  const element=hidden=>({classList:{hidden,add(){this.hidden=true},remove(){this.hidden=false}},textContent:''});
  const elements={'teacher-app':element(true),'teacher-main':element(true),'teacher-header':element(true),'landing-page':element(false)};
@@ -40,4 +40,37 @@ test('student links never switch to teacher landing',async()=>{
  const f=fixture({search:'?token=student'});await f.ctx.initApp();f.ctx.showTeacherLanding();
  assert.equal(f.elements['teacher-app'].classList.hidden,true);
  assert.deepEqual(f.calls,[]);
+});
+
+test('fresh login clears stale exercise navigation, not unsaved draft recovery',()=>{
+ const f=fixture(),storage=new Map([
+  ['profiprofit:classroom:location:teacher','old exercise'],
+  ['profiprofit:pending-live-material','old session'],
+  ['profiprofit:builder:recovery:teacher','unsaved draft'],
+  ['profiprofit:classroom:location:other','other account']
+ ]);
+ f.ctx.sessionStorage={removeItem:key=>storage.delete(key)};
+ f.ctx.TAB_PATHS={dashboard:'/dashboard'};
+ f.ctx.history={replaceState:(state,title,path)=>f.calls.push(path)};
+ f.ctx.resetTeacherLoginRoute('teacher');
+ assert.equal(storage.has('profiprofit:classroom:location:teacher'),false);
+ assert.equal(storage.has('profiprofit:pending-live-material'),false);
+ assert.equal(storage.get('profiprofit:builder:recovery:teacher'),'unsaved draft');
+ assert.equal(storage.get('profiprofit:classroom:location:other'),'other account');
+ assert.deepEqual(f.calls,['reset','/dashboard']);
+});
+test('password login opens dashboard rather than previous route',async()=>{
+ const f=fixture();
+ const login=source.slice(source.indexOf('async function loginTeacher(){'),source.indexOf('async function loginWithGoogle(){'));
+ const user={id:'teacher'};
+ const original=f.ctx.document.getElementById;
+ f.ctx.document.getElementById=id=>id==='teacher-email-input'||id==='teacher-password-input'?{value:'test'}:id==='teacher-login-error'?{textContent:''}:original(id);
+ f.ctx.turnstileRegisterToken='test';
+ f.ctx.resetTurnstileWidget=()=>{};
+ f.ctx.supabaseClient.auth.signInWithPassword=async()=>({data:{session:{user,access_token:'test'}},error:null});
+ f.ctx.resetTeacherLoginRoute=id=>f.calls.push('fresh:'+id);
+ vm.runInContext(login,f.ctx);
+ await f.ctx.loginTeacher();
+ assert.deepEqual(f.calls,['fresh:teacher',['dashboard',false],['dashboard',false]]);
+ assert.equal(f.elements['landing-page'].classList.hidden,true);
 });
