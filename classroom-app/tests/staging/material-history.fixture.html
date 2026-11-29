@@ -1,0 +1,50 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Materials history regression</title><div id="target"></div><output id="result">PENDING</output>
+<script type="module">
+import React from 'react';
+import {createRoot} from 'react-dom/client';
+import {MaterialsLibraryPreview} from '../../src/materials/MaterialsLibraryPreview.tsx';
+import {setProfiProfitSupabase} from '../../src/supabase.ts';
+import {setLanguage} from '../../src/i18n.ts';
+import {blankPlan} from '../../src/planning/model.ts';
+import {readMaterialLocation} from '../../src/materials/materialHistory.ts';
+const user='history-fixture';setLanguage('en');sessionStorage.clear();history.replaceState({tab:'materials'},'',location.href);
+const body=blankPlan();body.title='Airport';const stage=body.stages[0].id;
+body.blocks=['First task','Second task','Third task'].map((title,i)=>({id:'ex'+i,stage,type:'text',title,content:'Read '+title,instructions:'',items:[],objectives:[],role:'practice',scope:'lesson',minutes:1}));
+const drafts=[{id:'p1',teacher_id:user,section_id:'transport',body,revision:1,updated_at:'2026-11-29'}];
+const sections=[{id:'adults',teacher_id:user,parent_id:null,title:'Adults',position:0,updated_at:'2026-11-29'},{id:'transport',teacher_id:user,parent_id:'adults',title:'Transport',position:0,updated_at:'2026-11-29'}];
+setProfiProfitSupabase({auth:{getUser:async()=>({data:{user:{id:user}},error:null})},from(name){return {select(){return this},eq(){return this},order(){return this},then(resolve){resolve({error:null,data:name==='teaching_lesson_plans'?drafts:name==='material_sections'?sections:[]})}}}});
+const host=document.querySelector('#target'),root=createRoot(host);root.render(React.createElement(MaterialsLibraryPreview,{user,onOld:()=>{}}));
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+async function waitFor(fn,msg){for(let i=0;i<200;i++){const value=fn();if(value)return value;await sleep(20)}throw Error(msg)}
+const check=(v,m)=>{if(!v)throw Error(m)};
+const item=title=>host.querySelector('.ml-item-open[title="'+title+'"]');
+const row=()=>host.querySelector('.mb-structure-exercise.active');
+const nav=()=>readMaterialLocation(user);
+const back=async()=>{const event=new Promise(resolve=>window.addEventListener('popstate',resolve,{once:true}));history.back();await event;};
+const forward=async()=>{const event=new Promise(resolve=>window.addEventListener('popstate',resolve,{once:true}));history.forward();await event;};
+try{
+ (await waitFor(()=>item('Adults'),'root folder')).click();
+ (await waitFor(()=>item('Transport'),'nested folder')).click();
+ (await waitFor(()=>item('Airport'),'material')).click();
+ await waitFor(()=>row()?.dataset.mbBlock==='ex0'&&nav()?.exercise==='ex0','initial exercise recorded');
+ host.querySelector('[data-mb-block="ex1"] .mb-select-exercise').click();
+ await waitFor(()=>row()?.dataset.mbBlock==='ex1','second exercise');
+ host.querySelector('.mb-mode-switch').click();
+ await waitFor(()=>host.querySelector('.mb-student-preview'),'preview');
+ host.querySelector('.mb-preview-footer button.primary').click();
+ await waitFor(()=>nav()?.exercise==='ex2'&&host.querySelector('[data-preview-element="ex2"]'),'preview next recorded');
+ await back();await waitFor(()=>host.querySelector('[data-preview-element="ex1"]'),'Back restores preview exercise');
+ await back();await waitFor(()=>row()?.dataset.mbBlock==='ex1','Back restores builder');
+ await back();await waitFor(()=>row()?.dataset.mbBlock==='ex0','Back restores previous exercise');
+ await back();await waitFor(()=>item('Airport'),'Back restores Transport folder');
+ await back();await waitFor(()=>item('Transport'),'Back restores Adults folder');
+ await back();await waitFor(()=>item('Adults'),'Back restores root library');
+ await forward();await waitFor(()=>item('Transport'),'Forward restores Adults folder');
+ await forward();await waitFor(()=>item('Airport'),'Forward restores Transport folder');
+ await forward();await waitFor(()=>row()?.dataset.mbBlock==='ex0','Forward restores material');
+ await forward();await waitFor(()=>row()?.dataset.mbBlock==='ex1','Forward restores exercise');
+ await forward();await waitFor(()=>host.querySelector('[data-preview-element="ex1"]'),'Forward restores preview');
+ check(readMaterialLocation('other')===null,'history exposed across accounts');
+ document.querySelector('#result').textContent='PASS browser history: root, folders, material, exercise, preview, Back and Forward';
+}catch(e){document.querySelector('#result').textContent='FAIL '+e.message}
+</script></html>
