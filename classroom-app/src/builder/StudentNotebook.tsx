@@ -1,8 +1,8 @@
 import {useEffect,useReducer,useRef,useState} from 'react';
 import type {SupabaseClient} from '@supabase/supabase-js';
-import {RichTextField} from './RichTextField';
+import {RichTextField,ToolIcon} from './RichTextField';
 import {editableText,sanitizeHtml} from './textFormatting';
-import {getLanguage,ui} from '../i18n';
+import {getLanguage} from '../i18n';
 import {createNotebookQueue,type NotebookData} from './notebookQueue';
 
 function plain(html:string){
@@ -14,8 +14,13 @@ function plain(html:string){
 export function StudentNotebook({client,accessToken,onClose}:{client:SupabaseClient;accessToken:string;onClose:()=>void}){
  const ru=getLanguage()==='ru';
  const tr=(en:string,translated:string)=>ru?translated:en;
+ const [searchOpen,setSearchOpen]=useState(false);
+ const searchRef=useRef<HTMLInputElement>(null);
+ useEffect(()=>{if(searchOpen)searchRef.current?.focus();},[searchOpen]);
  const [search,setSearch]=useState(''),[today,setToday]=useState('');
  const [loading,setLoading]=useState(true),[loadingError,setLoadingError]=useState(false);
+ const [copiedDate,setCopiedDate]=useState('');
+ const copyTimer=useRef<ReturnType<typeof setTimeout>|null>(null);
  const [notice,setNotice]=useState(''),[closing,setClosing]=useState(false);
  const [editing,setEditing]=useState<string|null>(null);
  const [,render]=useReducer(value=>value+1,0);
@@ -53,7 +58,7 @@ export function StudentNotebook({client,accessToken,onClose}:{client:SupabaseCli
   mounted.current=true;void load();
   const warn=(event:BeforeUnloadEvent)=>{if(queue.hasUnsaved()){event.preventDefault();event.returnValue='';}};
   window.addEventListener('beforeunload',warn);
-  return()=>{mounted.current=false;if(timer.current)clearTimeout(timer.current);window.removeEventListener('beforeunload',warn);};
+  return()=>{mounted.current=false;if(timer.current)clearTimeout(timer.current);if(copyTimer.current)clearTimeout(copyTimer.current);window.removeEventListener('beforeunload',warn);};
  },[queue]);
  function change(date:string,html:string|null){
   queue.change(date,html===null?null:sanitizeHtml(html));
@@ -67,12 +72,14 @@ export function StudentNotebook({client,accessToken,onClose}:{client:SupabaseCli
   if(!queue.hasUnsaved()||await queue.flush()&&!queue.hasUnsaved()){onClose();return;}
   closingRef.current=false;setClosing(false);
  }
- async function copy(html:string){
+ async function copy(html:string,date:string){
   try{
    try{await navigator.clipboard.write([new ClipboardItem({
     'text/html':new Blob([html],{type:'text/html'}),'text/plain':new Blob([plain(html)],{type:'text/plain'}),
    })]);}catch{await navigator.clipboard.writeText(plain(html));}
-   setNotice(tr('Copied.','Скопировано.'));
+   setNotice('');setCopiedDate(date);
+   if(copyTimer.current)clearTimeout(copyTimer.current);
+   copyTimer.current=setTimeout(()=>setCopiedDate(''),1500);
   }catch{setNotice(tr('Copy unavailable. Select the text to copy it.','Копирование недоступно. Выделите и скопируйте текст вручную.'));}
  }
  const {status,entries,conflict}=queue.snapshot();
@@ -90,16 +97,19 @@ export function StudentNotebook({client,accessToken,onClose}:{client:SupabaseCli
  };
  const tools=[
   ['bold','B','Bold','Полужирный'],['italic','I','Italic','Курсив'],['underline','U','Underline','Подчёркивание'],
-  ['hiliteColor','▰','Highlight','Маркер'],['insertUnorderedList','•','Bulleted list','Маркированный список'],
-  ['insertOrderedList','1.','Numbered list','Нумерованный список'],
-  ['pronounce','🔊','Read selection aloud','Озвучить выделенное'],['insertBritishIpa','[ ]','Insert British IPA','Вставить британскую транскрипцию'],
+  ['hiliteColor','highlight','Highlight','Маркер'],['insertUnorderedList','bullets','Bulleted list','Маркированный список'],
+  ['insertOrderedList','numbers','Numbered list','Нумерованный список'],
+  ['pronounce','speak','Read selection aloud','Озвучить выделенное'],['insertBritishIpa','ipa','Insert British IPA','Вставить британскую транскрипцию'],
  ];
- return <section className="mb-builder mb-student-notebook" aria-label={ui('My Notebook')}>
-  <header className="mb-notebook-row"><h2>{ui('My Notebook')}</h2><button data-notebook-close type="button" disabled={closing} onClick={()=>void close()}>{ui('Close')}</button></header>
-  <div role="status" aria-live="polite">
+ return <section className="mb-builder mb-student-notebook" aria-label={tr('My Notebook','Мой блокнот')}>
+  <header className="mb-notebook-row mb-notebook-header"><h2><ToolIcon name="notebook"/>{tr('My Notebook','Мой блокнот')}</h2>
+   <button type="button" aria-expanded={searchOpen} title={tr('Search','Поиск')} aria-label={tr('Search','Поиск')} onClick={()=>{if(searchOpen)setSearch('');setSearchOpen(!searchOpen);}}><ToolIcon name="search"/></button>
+   <button data-notebook-close type="button" disabled={closing} title={tr('Close','Закрыть')} aria-label={tr('Close','Закрыть')} onClick={()=>void close()}><ToolIcon name="close"/></button>
+  </header>
+  <div role="status" aria-live="polite" className={!loading&&!loadingError&&status!=='error'&&status!=='conflict'?'mb-notebook-sr':undefined}>
    {loading?tr('Loading…','Загрузка…'):loadingError?tr('Could not load the notebook.','Не удалось загрузить блокнот.'):labels[status]}
-   {loadingError&&<button type="button" onClick={()=>void load()}>{ui('Retry')}</button>}
-   {status==='error'&&<button type="button" onClick={()=>void queue.flush()}>{ui('Retry')}</button>}
+   {loadingError&&<button type="button" onClick={()=>void load()}>{tr('Retry','Повторить')}</button>}
+   {status==='error'&&<button type="button" onClick={()=>void queue.flush()}>{tr('Retry','Повторить')}</button>}
   </div>
   {conflict&&<div role="alert" className="mb-notebook-conflict">
    <strong>{dateLabel(conflict.date)}</strong>
@@ -114,22 +124,24 @@ export function StudentNotebook({client,accessToken,onClose}:{client:SupabaseCli
   </div>}
   {notice&&<p role="status">{notice}</p>}
   {!!today&&<div inert={closing||undefined}>
-   <input type="search" aria-label={tr('Search text or date','Поиск по тексту или дате')} placeholder={tr('Search text or date','Поиск по тексту или дате')} value={search} onChange={e=>setSearch(e.target.value)}/>
+   {searchOpen&&<div className="mb-notebook-row mb-notebook-search"><input ref={searchRef} type="search" aria-label={tr('Search text or date','Поиск по тексту или дате')} placeholder={tr('Search text or date','Поиск по тексту или дате')} value={search} onKeyDown={event=>{if(event.key==='Escape'){event.stopPropagation();event.preventDefault();setSearch('');setSearchOpen(false);}}} onChange={event=>setSearch(event.target.value)}/>
+    {!!search&&<button type="button" title={tr('Clear search','Очистить поиск')} aria-label={tr('Clear search','Очистить поиск')} onClick={()=>{setSearch('');searchRef.current?.focus();}}><ToolIcon name="close"/></button>}
+   </div>}
    {!results.length&&<p>{tr('No matching entries.','Записи не найдены.')}</p>}
    {results.map(entry=>{
     const {entry_date:date}=entry,html=entry.content_html||'';
     const open=editing===date;
     return <article key={date}>
      <div className="mb-notebook-row">
-      <time dateTime={date}>{date===today?ui('Today')+' · ':''}{dateLabel(date)}</time>
-      <button type="button" aria-pressed={open} onClick={()=>setEditing(open?null:date)}>{ui('Edit')}</button>
-      {!!html&&<button type="button" onClick={()=>void copy(html)}>{ui('Copy')}</button>}
-      {(!!html||entry.revision>0)&&<button type="button" onClick={()=>{if(confirm(tr('Delete this notebook entry?','Удалить эту запись блокнота?'))){change(date,null);setEditing(null);}}}>{tr('Delete','Удалить')}</button>}
+      <time dateTime={date}>{date===today?tr('Today','Сегодня')+' · ':''}{dateLabel(date)}</time>
+      <button type="button" aria-pressed={open} title={tr('Edit','Редактировать')} aria-label={tr('Edit','Редактировать')} onClick={()=>setEditing(open?null:date)}><ToolIcon name="edit"/></button>
+      {!!html&&<button type="button" title={copiedDate===date?tr('Copied','Скопировано'):tr('Copy','Копировать')} aria-label={copiedDate===date?tr('Copied','Скопировано'):tr('Copy','Копировать')} onClick={()=>void copy(html,date)}><ToolIcon name={copiedDate===date?'check':'copy'}/></button>}
+      {(!!html||entry.revision>0)&&<button type="button" title={tr('Delete','Удалить')} aria-label={tr('Delete','Удалить')} onClick={()=>{if(confirm(tr('Delete this notebook entry?','Удалить эту запись блокнота?'))){change(date,null);setEditing(null);}}} ><ToolIcon name="delete"/></button>}
      </div>
-     {open?<RichTextField label={ui('My Notebook')} hideLabel value={plain(html)} html={html}
+     {open?<RichTextField label={tr('My Notebook','Мой блокнот')} hideLabel value={plain(html)} html={html}
       onChange={(_,next)=>{if(html||plain(next).trim())change(date,next);}}
-      toolbarRender={format=><div className="mb-notes-format" onMouseDown={e=>e.preventDefault()}>
-       {tools.map(([cmd,label,en,translated])=><button key={cmd} type="button" title={tr(en,translated)} aria-label={tr(en,translated)} onClick={()=>format(cmd,cmd==='hiliteColor'?'#F3DFAB':undefined)}>{label}</button>)}
+      toolbarRender={format=><div className="mb-format-toolbar mb-notebook-tools" onMouseDown={e=>e.preventDefault()}>
+       {tools.map(([cmd,label,en,translated])=><button key={cmd} type="button" title={tr(en,translated)} aria-label={tr(en,translated)} onClick={()=>format(cmd,cmd==='hiliteColor'?'#F3DFAB':undefined)}>{label.length===1||label==='U'?label:<ToolIcon name={label}/>}</button>)}
       </div>}/>:<div className="mb-notebook-entry" dangerouslySetInnerHTML={{__html:html}}/>}
     </article>;
    })}
