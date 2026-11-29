@@ -22,4 +22,4 @@ export function LettersEditor({block,onChange}:{block:Block;onChange:(b:Block)=>
  {items.some(i=>/\s/.test((i.expected||'').trim()))&&<p role="alert">{ui('Enter one word per row, without spaces.')}</p>}
  </div>;
 }
-export function LettersPreview({block}:{block:Block}){const items=block.items as LetterItem[];return <SentencePreview block={{...block,items:items.map(letterSentence)}} variant="letters"/>;}
+export function LettersPreview({block,teacherHints=false}:{block:Block;teacherHints?:boolean}){const items=block.items as LetterItem[];return <SentencePreview block={{...block,items:items.map(letterSentence)}} variant="letters" teacherHints={teacherHints}/>;}
