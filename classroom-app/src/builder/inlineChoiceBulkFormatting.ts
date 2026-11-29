@@ -1,0 +1,72 @@
+import {editableText,formatOf,formatPatch} from './textFormatting';
+import type {Block} from '../planning/model';
+
+const atomPattern=/⟦choice:[a-f0-9-]+⟧|[\p{L}\p{M}\p{N}]+|[^]/gu;
+type Segment={node:Node;text:string;virtual:boolean};
+
+// Keep the original DOM and change only the text spans touched by the bulk edit.
+export function preserveInlineFormatting(before:Block,after:Block):Block|null {
+ const html=formatOf(before,'content',before.content);
+ if(!html||before.content===after.content)return after;
+ const root=document.createElement('div');root.innerHTML=html;
+ const segments:Segment[]=[];
+ function scan(node:Node){
+  if(node instanceof Text){segments.push({node,text:node.data,virtual:false});return;}
+  if(!(node instanceof HTMLElement)||node.dataset.mecImage)return;
+  if(node.tagName==='BR'||node.dataset.answerField){
+   segments.push({node,text:node.tagName==='BR'?'\n':'□',virtual:true});return;
+  }
+  if(node!==root&&['DIV','P','LI','H2','H3','TR','TD','TH'].includes(node.tagName)){
+   segments.push({node,text:'\n',virtual:true});
+  }
+  node.childNodes.forEach(scan);
+ }
+ scan(root);
+ if(segments.map(s=>s.text).join('')!==before.content)return null;
+ const old=before.content.match(atomPattern)||[],next=after.content.match(atomPattern)||[];
+ let prefix=0,suffix=0;
+ while(prefix<old.length&&old[prefix]===next[prefix])prefix++;
+ while(suffix<old.length-prefix&&suffix<next.length-prefix&&old[old.length-1-suffix]===next[next.length-1-suffix])suffix++;
+ const a=old.slice(prefix,old.length-suffix),b=next.slice(prefix,next.length-suffix);
+ // Bound the work for unusually large edits of rich text.
+ if((a.length+1)*(b.length+1)>2_000_000)return null;
+ const width=b.length+1, lengths=new Uint32Array((a.length+1)*width);
+ for(let i=a.length-1;i>=0;i--)for(let j=b.length-1;j>=0;j--){
+  const at=i*width+j;
+  lengths[at]=a[i]===b[j]?1+lengths[at+width+1]:Math.max(lengths[at+width],lengths[at+1]);
+ }
+ let i=0,j=0,offset=old.slice(0,prefix).join('').length;
+ const edits:{start:number;end:number;text:string}[]=[];
+ while(i<a.length||j<b.length){
+  if(i<a.length&&j<b.length&&a[i]===b[j]){offset+=a[i++].length;j++;continue;}
+  const start=offset;let text='';
+  while(i<a.length||j<b.length){
+   if(i<a.length&&j<b.length&&a[i]===b[j])break;
+   if(i<a.length&&(j===b.length||lengths[(i+1)*width+j]>=lengths[i*width+j+1]))offset+=a[i++].length;
+   else text+=b[j++];
+  }
+  edits.push({start,end:offset,text});
+ }
+ const indexed=segments.map((segment,i)=>({...segment,start:0,end:0,index:i}));
+ let at=0;
+ for(const segment of indexed){segment.start=at;at+=segment.text.length;segment.end=at;}
+ for(const edit of edits.reverse()){
+  const touched=indexed.filter(s=>s.start<edit.end&&edit.start<s.end);
+  if(touched.some(s=>s.virtual&&(!(s.node instanceof HTMLElement)||s.node.tagName!=='BR')))return null;
+  const start=touched[0]||indexed.find(s=>s.start<=edit.start&&edit.start<s.end)||indexed.at(-1);
+  if(start&&!start.virtual){
+   const node=start.node as Text;
+   node.replaceData(edit.start-start.start,Math.min(edit.end,start.end)-edit.start,edit.text);
+  }else if(start){
+   const element=start.node as HTMLElement;
+   if(edit.start===start.start)element.before(document.createTextNode(edit.text));
+   else element.after(document.createTextNode(edit.text));
+  }else root.append(document.createTextNode(edit.text));
+  for(const s of touched){
+   if(s.virtual)(s.node as HTMLElement).remove();
+   else if(s!==start)(s.node as Text).deleteData(0,Math.min(edit.end,s.end)-s.start);
+  }
+ }
+ if(editableText(root)!==after.content)return null;
+ return {...after,...formatPatch(before,'content',after.content,root.innerHTML)};
+}

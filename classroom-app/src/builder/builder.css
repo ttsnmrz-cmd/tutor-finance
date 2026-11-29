@@ -474,3 +474,8 @@ dialog.mb-image-upload .mb-image-upload-tab{margin:0 0 12px}
   outline: 2px solid #D99B26;
   outline-offset: 2px;
 }
+
+.mb-dialog.mb-inline-bulk{width:min(720px,calc(100vw - 26px));box-sizing:border-box;max-width:calc(100vw - 26px)}
+.mb-inline-bulk textarea{display:block;width:100%;box-sizing:border-box;margin-top:12px;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:10px}
+.mb-inline-bulk .mb-dialog-actions{flex-wrap:wrap}
+.mb-inline-bulk-preview{margin-top:16px;padding-top:12px;border-top:1px solid var(--line)}
