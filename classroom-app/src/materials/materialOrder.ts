@@ -17,7 +17,13 @@ export function reconcileMaterialOrder(previous:MaterialOrder,drafts:readonly Ro
 }
 export function materialRank(order:MaterialOrder,folder:string|null,id:string){const i=(order[folder||'root']||[]).indexOf(id);return i<0?Number.MAX_SAFE_INTEGER:i;}
 export function readMaterialSort(storage:Pick<Storage,'getItem'>,user:string){
- const value=storage.getItem('profiprofit:material-sort:v2:'+user);
- if(value==='name'||value==='updated'||value==='manual')return value;
- return storage.getItem('profiprofit:material-sort:'+user)==='name'?'name':'manual';
+ const value=storage.getItem('profiprofit:material-sort:v3:'+user);
+ if(value==='name'||value==='updated'||value==='manual'||value==='number-asc'||value==='number-desc')return value;
+ return 'number-desc';
+}
+
+export function compareMaterialNumbers(a:{id:string;library_number?:number},b:{id:string;library_number?:number},descending:boolean){
+ const an=a.library_number,bn=b.library_number;
+ if(an===undefined||bn===undefined)return Number(an===undefined)-Number(bn===undefined)||a.id.localeCompare(b.id);
+ return (descending?bn-an:an-bn)||a.id.localeCompare(b.id);
 }
