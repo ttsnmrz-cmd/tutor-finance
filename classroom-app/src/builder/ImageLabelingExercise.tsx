@@ -10,10 +10,11 @@ const data=(block:Block)=>block as LabelBlock;
 const zoneShape=(z:LabelZone)=>z.shape||'oval';
 const clamp=(v:number)=>Math.max(0,Math.min(100,v));
 function imageWidth(b:LabelBlock){return Math.max(30,Math.min(100,Number(b.labelImageWidth)||70));}
-function Picture({scope,image}:{scope:string;image?:GalleryImage}){
- const [src,setSrc]=useState(''),[error,setError]=useState('');
- useEffect(()=>{let url='',active=true,revoke:(()=>void)|undefined;setSrc('');setError('');if(image)void classroomImageUrl(image,scope).then(result=>{if(!active){result.revoke?.();return;}url=result.src;revoke=result.revoke;setSrc(url);}).catch(e=>{if(active)setError(image?.storagePath?'This image requires student access to the teacher’s image storage. The lesson is connected, but image access is not yet configured.':(e as Error).message);});return()=>{active=false;revoke?.();};},[scope,image?.id]);
- return error?<p role="alert">{error}</p>:src?<img src={src} alt={image?.caption||'Labeling exercise'} draggable={false}/>:<div className="mb-image-label-empty">{image?'Loading image…':'Click here and paste an image (Ctrl+V), or upload a file'}</div>;
+function Picture(props:{scope:string;image?:GalleryImage}){return <PictureLoad key={props.scope+':'+(props.image?.id||'empty')} {...props}/>;}
+function PictureLoad({scope,image}:{scope:string;image?:GalleryImage}){
+ const [src,setSrc]=useState(''),[error,setError]=useState(''),[loaded,setLoaded]=useState(false);
+ useEffect(()=>{let url='',active=true,revoke:(()=>void)|undefined;setSrc('');setError('');setLoaded(false);if(image)void classroomImageUrl(image,scope).then(result=>{if(!active){result.revoke?.();return;}url=result.src;revoke=result.revoke;setSrc(url);}).catch(e=>{if(active)setError(image?.storagePath?'This image requires student access to the teacher’s image storage. The lesson is connected, but image access is not yet configured.':(e as Error).message);});return()=>{active=false;revoke?.();};},[scope,image?.id]);
+ return error?<p role="alert">{error}</p>:!image?<div className="mb-image-label-empty">Click here and paste an image (Ctrl+V), or upload a file</div>:<>{!loaded&&<div className="mb-image-label-empty mb-image-skeleton" role="status" aria-label={document.documentElement.lang==='ru'?'Загрузка изображения':'Loading image'} style={{aspectRatio:'3 / 2',width:'100%',background:'linear-gradient(110deg,var(--soft) 20%,var(--card) 50%,var(--soft) 80%)',borderRadius:12}}/>}{src&&<img src={src} alt={image.caption||'Labeling exercise'} draggable={false} onLoad={()=>setLoaded(true)} onError={()=>setError(document.documentElement.lang==='ru'?'Не удалось загрузить изображение':'Unable to load image')} style={!loaded?{position:'absolute',visibility:'hidden',pointerEvents:'none'}:undefined}/>}</>;
 }
 export function ImageLabelingEditor({block,onChange,scope}:{block:Block;onChange:(b:Block)=>void;scope:string}){
  const b=data(block),zones=b.labelZones||[],input=useRef<HTMLInputElement>(null),stage=useRef<HTMLDivElement>(null),start=useRef<{x:number;y:number}|null>(null),[draft,setDraft]=useState<LabelZone|null>(null),[error,setError]=useState(''),[busy,setBusy]=useState(false);
