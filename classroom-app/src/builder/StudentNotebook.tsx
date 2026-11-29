@@ -23,6 +23,8 @@ export function StudentNotebook({client,accessToken,onClose}:{client:SupabaseCli
  const copyTimer=useRef<ReturnType<typeof setTimeout>|null>(null);
  const [notice,setNotice]=useState(''),[closing,setClosing]=useState(false);
  const [editing,setEditing]=useState<string|null>(null);
+ const activeEntry=useRef<HTMLElement>(null);
+ useEffect(()=>{if(editing)activeEntry.current?.scrollIntoView({block:'nearest'});},[editing]);
  const [,render]=useReducer(value=>value+1,0);
  const [queue]=useState(()=>createNotebookQueue({
   async read(){
@@ -131,7 +133,7 @@ export function StudentNotebook({client,accessToken,onClose}:{client:SupabaseCli
    {results.map(entry=>{
     const {entry_date:date}=entry,html=entry.content_html||'';
     const open=editing===date;
-    return <article key={date}>
+    return <article key={date} ref={open?activeEntry:undefined}>
      <div className="mb-notebook-row">
       <time dateTime={date}>{date===today?tr('Today','Сегодня')+' · ':''}{dateLabel(date)}</time>
       <button type="button" aria-pressed={open} title={open?tr('Done','Готово'):tr('Edit','Редактировать')} aria-label={open?tr('Done','Готово'):tr('Edit','Редактировать')} onClick={()=>setEditing(open?null:date)}><ToolIcon name={open?'check':'edit'}/></button>
