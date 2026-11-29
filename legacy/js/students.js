@@ -836,29 +836,45 @@ async function copyTelegramStudentLink(id){
   }
 }
 
-async function copyStudentLink(id,button){
-  const url=new URL('/',location.origin);
-  url.searchParams.set('student',id);
-  const value=url.toString();
-  const ru=document.documentElement.lang==='ru';
-  function fallback(){
-    const field=document.createElement('textarea');
-    field.value=value;
-    field.style.cssText='position:fixed;left:0;top:0;opacity:0;pointer-events:none';
-    document.body.append(field);
-    try{field.focus();field.select();return document.execCommand('copy');}
-    catch(e){return false;}
-    finally{field.remove();button?.focus();}
+async function ensureStudentPortalToken(id){
+  const {data,error}=await supabaseClient.rpc('issue_student_portal_token',{p_student_id:id,p_rotate:false});
+  if(error||typeof data!=='string'||!/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(data)){
+    throw new Error(document.documentElement.lang==='ru'?'Не удалось получить защищённую ссылку ученика. Повторите попытку.':'Could not get the secure student link. Try again.');
   }
+  return data;
+}
+
+async function copyStudentLink(id,button){
+  if(button?.disabled)return;
+  const ru=document.documentElement.lang==='ru';
+  const old=button?.innerHTML;
   let copied=false;
-  try{if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(value);copied=true;}}catch(e){}
-  if(!copied)copied=fallback();
-  if(!copied){prompt(ru?'Скопируйте ссылку:':'Copy student link:',value);return;}
-  if(button){
-    const old=button.innerHTML;
-    button.disabled=true;
-    button.textContent=ru?'✓ Скопировано':'✓ Copied';
-    setTimeout(()=>{button.innerHTML=old;button.disabled=false;},1800);
+  if(button)button.disabled=true;
+  try{
+    const token=await ensureStudentPortalToken(id);
+    const url=new URL('/',location.origin);
+    url.searchParams.set('token',token);
+    const value=url.toString();
+    try{if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(value);copied=true;}}catch{}
+    if(!copied){
+      const field=document.createElement('textarea');
+      field.value=value;
+      field.style.cssText='position:fixed;left:0;top:0;opacity:0;pointer-events:none';
+      document.body.append(field);
+      try{field.focus();field.select();copied=document.execCommand('copy');}
+      catch{}finally{field.remove();button?.focus();}
+    }
+    if(!copied){prompt(ru?'Скопируйте защищённую ссылку:':'Copy the secure student link:',value);return;}
+    if(button)button.textContent=ru?'✓ Скопировано':'✓ Copied';
+    else alert(ru?'Ссылка для ученика скопирована.':'Student link copied.');
+  }catch{
+    showError(new Error(ru?'Не удалось получить защищённую ссылку ученика. Повторите попытку.':'Could not get the secure student link. Try again.'));
+  }finally{
+    if(button){
+      const reset=()=>{button.innerHTML=old;button.disabled=false;};
+      if(copied)setTimeout(reset,1800);
+      else reset();
+    }
   }
 }
 window.copyStudentLink=copyStudentLink;
@@ -1260,6 +1276,7 @@ async function addStudent(){
       );
     }
 
+    const studentId=crypto.randomUUID();
     await db(
       '/students',
       {
@@ -1269,6 +1286,7 @@ async function addStudent(){
           Prefer:'return=minimal'
         },
         body:JSON.stringify({
+          id:studentId,
           name,
           price:40,
           group_id:gid||null,
@@ -1281,6 +1299,13 @@ async function addStudent(){
     );
 
     closeModal('add-modal');
+
+    try{await ensureStudentPortalToken(studentId);}
+    catch{
+      showError(new Error(document.documentElement.lang==='ru'
+        ?'Ученик создан. Нажмите Student link в карточке ученика, чтобы повторить выдачу ссылки.'
+        :'Student created. Use Student link in the student card to retry issuing the link.'));
+    }
 
     await loadData();
     renderStudents();
