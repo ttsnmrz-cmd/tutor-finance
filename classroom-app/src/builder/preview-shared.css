@@ -289,3 +289,8 @@ html[data-theme="dark"] .mb-builder .mb-free-answer-field{background:#292431!imp
 .mb-builder .mb-student-body .mb-typed-answer[data-result]{border-radius:12px!important;}
 .mb-builder .mb-student-body .mb-typed-answer[data-result] :is(input,textarea){border:0!important;box-shadow:none!important;outline:none!important;background:transparent!important;}
 .mb-builder .mb-student-body .mb-typed-answer[data-result] :is(input,textarea):focus-visible{outline:2px solid currentColor!important;outline-offset:-3px;}
+
+/* Stable check action: feedback precedes the right-aligned button. */
+.mb-builder :is(.mb-inline-check,.mb-check-actions){display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:12px;}
+.mb-builder :is(.mb-inline-check,.mb-check-actions)>button{order:1;flex-shrink:0;}
+.mb-builder :is(.mb-inline-check,.mb-check-actions)>[role="status"]{order:0;text-align:right;}
