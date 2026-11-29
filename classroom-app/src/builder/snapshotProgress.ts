@@ -35,7 +35,18 @@ export function createSnapshotProgress(scope:Scope,onStatus:(status:'saving'|'sa
   if(!running)running=drain().finally(()=>{running=null;});
   return running;
  }
- return {load,enqueue(state:ProgressState){if(revision===null)throw Error('Load progress before saving');pending=structuredClone(state);return flush();},retry:flush,hasPending:()=>pending!==null||running!==null};
+ async function refresh():Promise<ProgressState|null>{
+  if(!supabase||revision===null||blocked||pending||running)return null;
+  const before=revision;
+  const {data,error}=await supabase.rpc('get_snapshot_progress',args);
+  if(error)throw error;
+  if(blocked||pending||running||revision!==before)return null;
+  if(!data||!Number.isSafeInteger(data.revision)||!data.state)throw Error('Invalid progress response');
+  if(data.revision<=before)return null;
+  revision=data.revision;
+  return data.state as ProgressState;
+ }
+ return {load,refresh,enqueue(state:ProgressState){if(revision===null)throw Error('Load progress before saving');pending=structuredClone(state);return flush();},retry:flush,hasPending:()=>pending!==null||running!==null};
 }
 // Caller must gate rendering on load, debounce edits, expose retry and conflict recovery,
 // retain unsent changes on navigation, and never persist public broadcast data.
