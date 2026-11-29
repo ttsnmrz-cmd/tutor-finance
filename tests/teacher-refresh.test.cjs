@@ -71,6 +71,6 @@ test('password login opens dashboard rather than previous route',async()=>{
  f.ctx.resetTeacherLoginRoute=id=>f.calls.push('fresh:'+id);
  vm.runInContext(login,f.ctx);
  await f.ctx.loginTeacher();
- assert.deepEqual(f.calls,['fresh:teacher',['dashboard',false],['dashboard',false]]);
+ assert.deepEqual(f.calls,['fresh:teacher',['dashboard',false]]);
  assert.equal(f.elements['landing-page'].classList.hidden,true);
 });
