@@ -1326,3 +1326,11 @@ html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .m
   box-shadow: none !important;
   border-radius: 8px !important;
 }
+
+/* Shared UI polish: native login dialog, aligned matching rows, consistent radii. */
+dialog#lp-auth-dialog[open] {position:fixed!important;inset:0!important;margin:auto!important;max-width:calc(100vw - 32px);max-height:85dvh;overflow:auto;box-sizing:border-box;border-radius:var(--pp-panel-radius,12px)!important;}
+html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .mb-builder .mb-matching-columns {grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:start;}
+html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .mb-builder .mb-matching-columns>div {display:flex;flex-direction:column;gap:8px;min-width:0;}
+html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .mb-builder .mb-match-card {box-sizing:border-box;display:flex;align-items:center;justify-content:flex-start;text-align:left;width:100%;min-height:64px;border-radius:var(--pp-control-radius,8px)!important;}
+html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .mb-builder.mb-student-preview .mb-student-body {margin:10px 16px 16px;border-radius:var(--pp-control-radius,8px)!important;}
+@media(max-width:700px){html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .mb-builder.mb-student-preview .mb-student-body{margin:8px 10px 10px;}}
