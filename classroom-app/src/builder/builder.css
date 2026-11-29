@@ -461,3 +461,16 @@ dialog.mb-image-upload .mb-image-upload-tab{margin:0 0 12px}
 .mb-builder :is([style*="background-color: rgb(243, 223, 171)"],[style*="background-color: #f3dfab" i],[style*="background-color:#f3dfab" i]) {
   color: #1F242D !important;
 }
+
+/* Answer fields must remain visible over classroom wallpapers. */
+.mb-builder :is(input,textarea).mb-free-answer-field,
+.mb-builder .mb-typed-answer:not([data-result="correct"]):not([data-result="incorrect"]) :is(input,textarea) {
+  background: #F4F5F7 !important;
+  color: #1F242D !important;
+  border: 1px solid #85808F !important;
+}
+.mb-builder :is(input,textarea).mb-free-answer-field:focus-visible,
+.mb-builder .mb-typed-answer :is(input,textarea):focus-visible {
+  outline: 2px solid #D99B26;
+  outline-offset: 2px;
+}
