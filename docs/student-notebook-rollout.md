@@ -13,3 +13,41 @@ The existing UI flag in `legacy/js/app.js` stays off. The cabinet, Live Lesson a
 Unsaved text is held in the open notebook during network errors and protected by the browser's navigation warning. The browser may still close if the user accepts that warning, the process is killed or a mobile OS terminates it. The notebook does not write text or tokens to browser storage. Speech depends on installed browser voices. IPA uses the existing dictionary lookup for a selected word and inserts only a UK-labelled transcription when available.
 
 Run local checks with `node --test classroom-app/tests/student-notebook.test.mjs` and the Classroom TypeScript and Vite build. The SQL test uses PGlite with a synthetic schema and does not replace checks against the deployed Supabase access gateway.
+
+## 2026-11-29 local acceptance and reproduction
+
+- Docker uses existing Supabase PostgreSQL 17.12 and PostgREST 16.6 images. The database container is `pp-mvp-stage-db`, has no published port, and is attached only to the internal `pp-mvp-stage-net`. Cron is disabled. The gateway `pp-mvp-stage-rest` is published only on `127.0.0.1:55483`. Both containers have the label `profiprofit.synthetic=true`. No cloud resources were created.
+- The encrypted production archive dated 26 November supplied the `public` schema only. All 30 public tables were restored without rows. Explicit object ACLs were restored, while default privileges bound to source roles were omitted. The notebook baseline was added locally with raw RPCs locked, because the archive predates the notebook table. The supplied notebook SQL phases were then applied verbatim. No production data, Auth identities, stored files or production keys were restored.
+- The archive predates the current secure screen endpoints. The fixture adapters in `classroom-app/tests/staging/student-notebook-fixtures.sql` connect the actual cabinet, Live Lesson and Homework UI to archived application functions. The notebook uses the release SQL and real PostgREST. The adapters are staging-only, and this rehearsal does not certify the current production versions of the surrounding adapters, Auth, Realtime or Storage.
+- Run the unit tests and the real gateway test below. The gateway test seeds today's notebook text through HTTP and rotates and restores only a synthetic token. Run the browser test after it. Pass the path to a local Tailwind browser bundle, the compiled Classroom directory and an installed Chrome executable. The browser server serves the actual app with the flag enabled only in memory and proxies requests to the local gateway. It blocks remote resource loads.
+
+```text
+node --test classroom-app/tests/student-notebook.test.mjs
+node --test classroom-app/tests/staging/student-notebook-postgrest.test.mjs
+node classroom-app/tests/staging/student-notebook-browser.mjs <classroom-build> <local-tailwind-js> <chrome-exe>
+```
+
+- The gateway test passed parallel same-revision writes, independent token scopes, denial of raw RPC/table access, delete and recreate, stale revision rejection, and token rotation. The browser test passed the three entry points, formatting persistence, waiting during save and close, network error, explicit conflict recovery, deletion, and a separate Russian dark-theme student session. The SQL rollback was rehearsed over PostgREST: status changed to 401, notebook rows and revisions stayed unchanged, and reactivation returned 200.
+- For PR #53, restore the same schema-only source into a separate local database or container and seed its own synthetic live sessions. Do not apply Snapshot Progress to this notebook database or include its SQL in the notebook release. The current container can be stopped and restarted without recreating it.
+
+## Approval and production checks
+
+Run the read-only catalog check below in Supabase SQL Editor before applying phase 1. Every boolean should be true. Confirm the token column type, the teacher and student ID joins, and live availability of the application's existing token adapters. The archived schema does not prove current production parity.
+
+```sql
+SELECT c.relrowsecurity AS notebook_rls
+FROM pg_catalog.pg_class c
+WHERE c.oid = 'public.student_notebook_entries'::regclass;
+
+SELECT to_regprocedure('public.get_student_notebook(uuid)') IS NOT NULL AS original_read_exists,
+       to_regprocedure('public.save_student_notebook_entry(uuid,date,text,bigint)') IS NOT NULL AS original_write_exists,
+       to_regprocedure('public.get_secure_student_cabinet(uuid)') IS NOT NULL AS cabinet_adapter_exists,
+       to_regprocedure('public.get_secure_student_lesson_material(uuid,bigint)') IS NOT NULL AS lesson_adapter_exists,
+       to_regprocedure('public.get_secure_student_homework_material(uuid,uuid)') IS NOT NULL AS homework_adapter_exists;
+
+SELECT data_type = 'uuid' AS access_token_is_uuid
+FROM information_schema.columns
+WHERE table_schema = 'public' AND table_name = 'student_portal_access' AND column_name = 'access_token';
+```
+
+Phase 2 now refuses to grant access if RLS is off or either client role has effective table, column, raw RPC or resolver access. After approval, apply phase 1 and confirm the wrappers are still closed. Apply phase 2, run a synthetic-token smoke test through the API, and only then publish the flag change. To roll back, turn off the flag and run `legacy/supabase/drafts/20261129_disable_secure_student_notebook.sql`. This leaves existing entries in place.
