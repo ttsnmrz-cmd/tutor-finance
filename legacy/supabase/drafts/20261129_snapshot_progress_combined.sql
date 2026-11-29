@@ -165,7 +165,9 @@ BEGIN
  IF NOT public.access_snapshot_progress(p_session_id,p_snapshot_id,p_student_id,p_access_token,true) THEN RAISE EXCEPTION 'Progress unavailable' USING ERRCODE='42501'; END IF;
  IF p_state IS NULL OR jsonb_typeof(p_state) IS DISTINCT FROM 'object' OR jsonb_typeof(p_state->'answers') IS DISTINCT FROM 'object' OR jsonb_typeof(p_state->'passed') IS DISTINCT FROM 'array' OR NOT (p_state ? 'position') OR jsonb_typeof(p_state->'position') NOT IN ('null','string') OR octet_length(p_state::text)>2000000 OR p_revision IS NULL OR p_revision<0 THEN RAISE EXCEPTION 'Invalid progress' USING ERRCODE='22023'; END IF;
  INSERT INTO public.live_snapshot_progress(session_id,snapshot_id,student_id) VALUES(p_session_id,p_snapshot_id,p_student_id) ON CONFLICT DO NOTHING;
- UPDATE public.live_snapshot_progress SET state=p_state,revision=revision+1,updated_at=now()
+ UPDATE public.live_snapshot_progress SET state=CASE WHEN p_access_token IS NULL
+ THEN jsonb_set(p_state,'{position}',coalesce(state->'position','null'::jsonb))
+ ELSE p_state END,revision=revision+1,updated_at=now()
  WHERE session_id=p_session_id AND snapshot_id=p_snapshot_id AND student_id=p_student_id AND revision=p_revision RETURNING revision INTO v;
  IF v IS NULL THEN RAISE EXCEPTION 'Progress revision conflict' USING ERRCODE='PT409'; END IF;
  RETURN v;
