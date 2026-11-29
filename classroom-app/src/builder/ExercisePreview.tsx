@@ -52,7 +52,7 @@ export function ExercisePresentation({block,assetScope='',teacherHints=true}:{bl
  const nonce=useRef(crypto.randomUUID()),touch=useRef<number|null>(null);
  const gaps=block.content.split(/_{2,}/g);
  const total=gaps.length>1?gaps.length-1:block.items.reduce((n,i)=>n+Math.max(1,(i.prompt.match(/_{2,}/g)||[]).length),0);
- const canCheck=words.length>0&&total===block.items.length&&block.items.every(i=>!!i.expected?.trim());
+ const canCheck=block.type==='gaps'&&words.length>0&&total===block.items.length&&block.items.every(i=>!!i.expected?.trim());
  const normalized=(value:string)=>value.normalize('NFKC').trim().replace(/\s+/g,' ').toLocaleLowerCase();
  const correct=(index:number)=>placements[index]!==undefined&&normalized(words[placements[index]])===normalized(block.items[index]?.expected||'');
  const score=block.items.reduce((n,_,i)=>n+(correct(i)?1:0),0);

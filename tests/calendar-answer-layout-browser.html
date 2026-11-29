@@ -27,6 +27,19 @@ try{
    assert(height>=font&&height<=font*1.9,theme+' answer height '+height+' for font '+font);
   }
   assert(document.querySelector('textarea').getBoundingClientRect().height>=80,theme+' multiline compressed');
+  for(const field of document.querySelectorAll('.mb-typed-answer :is(input,textarea)')){
+   const wrapper=field.closest('.mb-typed-answer');
+   for(const result of ['correct','incorrect']){
+    wrapper.dataset.result=result;
+    const style=getComputedStyle(field), outer=getComputedStyle(wrapper);
+    const expected=theme==='dark'?(result==='correct'?'rgb(32, 63, 43)':'rgb(76, 41, 46)'):(result==='correct'?'rgb(230, 247, 236)':'rgb(253, 236, 236)');
+    const border=theme==='dark'?(result==='correct'?'rgb(105, 189, 135)':'rgb(216, 121, 128)'):(result==='correct'?'rgb(38, 150, 91)':'rgb(212, 86, 86)');
+    assert(style.backgroundColor===expected,theme+' '+result+' missing answer fill: '+style.backgroundColor);
+    assert(style.borderTopStyle==='solid'&&parseFloat(style.borderTopWidth)>=1&&style.borderTopColor===border,theme+' '+result+' missing answer outline');
+    assert(parseFloat(outer.borderTopWidth)===0,theme+' double answer border');
+   }
+   delete wrapper.dataset.result;
+  }
   const gap=document.querySelector('.mb-preview-gap'),typed=document.querySelector('.mb-typed-answer input');
   assert(Math.abs(gap.getBoundingClientRect().height-typed.getBoundingClientRect().height)<=1,theme+' gap and typed field height mismatch');
  }
