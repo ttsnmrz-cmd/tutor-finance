@@ -26,3 +26,18 @@ test('both routed entry points keep registration hidden and use a single visible
   assert.match(dialog,/id="teacher-password-input"/);assert.match(dialog,/turnstile-login-container/);
  }
 });
+
+test('fresh sign-in preserves only teacher material deep links and clears prior session navigation',()=>{
+ const code=source.slice(source.indexOf('function resetTeacherLoginRoute('),source.indexOf('function showTeacherLanding('));
+ for(const [url,expected] of [
+  ['https://profiprofit.com/materials?lesson=p1&exercise=ex2&preview=1','https://profiprofit.com/materials?lesson=p1&exercise=ex2&preview=1'],
+  ['https://profiprofit.com/materials','/dashboard'],
+  ['https://profiprofit.com/materials?lesson=p1&token=secret','/dashboard'],
+  ['https://profiprofit.com/dashboard?lesson=p1','/dashboard']
+ ]){
+  const removed=[];let route;
+  const context={URLSearchParams,location:new URL(url),TAB_PATHS:{dashboard:'/dashboard',materials:'/materials'},sessionStorage:{removeItem:key=>removed.push(key)},resetIntegratedMaterials(){},history:{replaceState:(state,title,path)=>route=path}};
+  vm.createContext(context);vm.runInContext(code,context);context.resetTeacherLoginRoute('teacher');
+  assert.equal(route,expected);assert.deepEqual(removed,['profiprofit:classroom:location:teacher','profiprofit:pending-live-material']);
+ }
+});
