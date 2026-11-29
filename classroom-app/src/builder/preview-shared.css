@@ -128,7 +128,7 @@ html[data-theme="dark"] .mb-builder.mb-student-preview .mb-preview-pointer:has(#
 .mb-builder .mb-tf-preview .mb-tf-number{font:inherit!important;font-size:inherit!important;font-weight:400!important;color:#6b7280!important;line-height:inherit!important}
 .mb-builder .mb-tf-preview .mb-tf-buttons button.mb-teacher-tf-correct{
  background:var(--card)!important;color:var(--ink)!important;
- border:2px dashed #26965b!important;box-shadow:none!important;
+ border:2px solid #26965b!important;outline:none!important;box-shadow:none!important;
 }
 .mb-builder .mb-tf-preview .mb-tf-buttons button[data-result="correct"]{
  background:#e6f7ec!important;border-color:#26965b!important;color:#17653a!important;
