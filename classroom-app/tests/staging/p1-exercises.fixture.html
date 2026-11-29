@@ -4,6 +4,7 @@
 <script type="module">
 import React,{useState} from 'react';
 import {createRoot} from 'react-dom/client';
+import {flushSync} from 'react-dom';
 import {setLanguage} from '../../src/i18n.ts';
 import {ExerciseEditor} from '../../src/builder/ExerciseEditor.tsx';
 import {ExercisePreview} from '../../src/builder/ExercisePreview.tsx';
@@ -19,7 +20,7 @@ const plan=block=>({schemaVersion:1,title:'Fixture',cefr:'B1',age:'Adults',durat
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 async function waitFor(fn,message){for(let i=0;i<200;i++){const value=fn();if(value)return value;await sleep(20)}throw Error(message)}
 const check=(v,m)=>{if(!v)throw Error(m)};
-const mount=element=>root.render(React.createElement('section',{className:'mb-builder'},element));
+const mount=element=>flushSync(()=>root.render(React.createElement('section',{className:'mb-builder'},element)));
 const rows=()=>[...holder.querySelectorAll('.mb-order-row')];
 const order=()=>rows().map(x=>Number(x.dataset.orderItem)).join(',');
 const button=text=>[...holder.querySelectorAll('button')].find(x=>x.textContent.trim()===text);
