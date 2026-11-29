@@ -95,8 +95,9 @@ function ExercisePreviewSession({plan,selected,onBack,scopeKey,assetScope='',stu
   resize();const observer=new ResizeObserver(resize);if(el.parentElement)observer.observe(el.parentElement);window.addEventListener('resize',resize);
   return()=>{observer.disconnect();window.removeEventListener('resize',resize);el.style.removeProperty('--mb-workspace-min');};
  },[!!homework]);
- const [focusMode,setFocusMode]=useState(!!liveSessionId&&!homework);
- useEffect(()=>{setFocusMode(!!liveSessionId&&!homework);},[liveSessionId,!!homework]);
+ const focusKey='pp-preview-focus:'+ (studentMode?'student':'teacher')+':'+(homework?'homework':'lesson');
+ const [focusMode,setFocusMode]=useState(()=>{try{const saved=localStorage.getItem(focusKey);if(saved!==null)return saved==='true';}catch{}return !!liveSessionId&&!homework;});
+ useEffect(()=>{try{localStorage.setItem(focusKey,String(focusMode));}catch{}},[focusKey,focusMode]);
  const [notesOpen,setNotesOpen]=useState(false),[teacherHints,setTeacherHints]=useState(!studentMode);
  const [studentNavOpen,setStudentNavOpen]=useState(false),[followEnabled,setFollowEnabled]=useState(false),[studentExercise,setStudentExercise]=useState<string|null>(null),[fillerOpen,setFillerOpen]=useState(false),[fillerState,setFillerState]=useState<FillerState>(initialFillerState);
  const progressKey=liveSessionId&&!homework?`pp-live-progress:${liveSessionId}:${studentMode?'student':'teacher'}`:null;
