@@ -1,0 +1,12 @@
+# Coordinated release patch specification (not a production patch).
+# legacy/js/app.js: showPublicLessonMaterial
+- let materialSignature=JSON.stringify([data.session_id,data.plan]);
++ let materialSignature=JSON.stringify([data.session_id,data.snapshot_id,data.plan]);
+- overlay._classroomCleanup=window.mountProfiProfitStudentLesson(host,next.plan,supabaseClient,next.session_id,Number(lessonId));
++ overlay._classroomCleanup=window.mountProfiProfitStudentLesson(host,next.plan,supabaseClient,next.session_id,Number(lessonId),next.snapshot_id,studentId);
+# classroom-app/src/embed.tsx: extend mount signature with snapshotId?:string,studentId?:string
+# pass snapshot identity to ExercisePreview only after secure progress integration.
+# Do not pass access tokens through scopeKey or persist them.
+# All refresh signatures must include snapshot identity.
+# Legacy ID-only links cannot write token-protected progress.
+# Do not activate persistence of public broadcast events.
