@@ -10,6 +10,7 @@ function applyTheme(theme){
   const lang=typeof getLanguage==='function'?getLanguage():'ru';
   if(label)label.textContent=dark?(lang==='en'?'Light theme':'Светлая тема'):(lang==='en'?'Dark theme':'Тёмная тема');
   if(icon)icon.innerHTML=dark?'<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/>':'<path d="M20.9 13A9 9 0 0 1 11 3.1 9 9 0 1 0 20.9 13Z"/>';
+  if(document.getElementById('lp-auth-dialog')?.open)renderTurnstileWidget();
 }
 function toggleDarkMode(){const theme=document.documentElement.dataset.theme==='dark'?'light':'dark';applyTheme(theme);ppApplyTeacherWallpaper();ppApplyStudentBackground();ppSaveTeacherAppearance({theme});}
 function toggleProfileMenu(){
@@ -1679,33 +1680,42 @@ function closeModal(id){
 
 const TURNSTILE_SITE_KEY='0x4AAAAAAFWyPC9oBP3FKPXq';
 let turnstileWidgetId=null;
-let turnstileWidgetContainerId='';
+let turnstileWidgetContainerId='',turnstileWidgetAppearance='',turnstileGeneration=0;
 let turnstileRegisterToken='';
 function onTurnstileLoad(){
   renderTurnstileWidget();
 }
 function renderTurnstileWidget(){
   if(!window.turnstile)return;
+  const dialog=document.getElementById('lp-auth-dialog');
+  if(dialog&&!dialog.open)return;
   const loginForm=document.getElementById('auth-login-form');
   const registerForm=document.getElementById('auth-register-form');
   const isRegister=registerForm&&!registerForm.classList.contains('hidden');
   const containerId=isRegister?'turnstile-register-container':'turnstile-login-container';
   const container=document.getElementById(containerId);
   if(!container||(!isRegister&&(!loginForm||loginForm.classList.contains('hidden'))))return;
-  if(turnstileWidgetId!==null&&turnstileWidgetContainerId===containerId)return;
+  const theme=document.documentElement.dataset.theme==='dark'?'dark':'light';
+  const language=window.getLanguage?.()==='en'?'en':'ru';
+  const size=container.clientWidth<300?'compact':'normal';
+  const appearance=[theme,language,size].join(':');
+  if(turnstileWidgetId!==null&&turnstileWidgetContainerId===containerId&&turnstileWidgetAppearance===appearance)return;
+  const generation=++turnstileGeneration;
   if(turnstileWidgetId!==null){
     try{window.turnstile.remove(turnstileWidgetId)}catch(e){}
     turnstileWidgetId=null;
     turnstileRegisterToken='';
   }
   turnstileWidgetContainerId=containerId;
+  turnstileWidgetAppearance=appearance;
   turnstileWidgetId=window.turnstile.render(container,{
-    sitekey:TURNSTILE_SITE_KEY,
-    callback:token=>{turnstileRegisterToken=token;},
-    'expired-callback':()=>{turnstileRegisterToken='';},
-    'error-callback':()=>{turnstileRegisterToken='';}
+    sitekey:TURNSTILE_SITE_KEY,theme,language,size,
+    callback:token=>{if(generation===turnstileGeneration)turnstileRegisterToken=token;},
+    'expired-callback':()=>{if(generation===turnstileGeneration)turnstileRegisterToken='';},
+    'error-callback':()=>{if(generation===turnstileGeneration)turnstileRegisterToken='';}
   });
 }
+window.addEventListener('resize',()=>{if(document.getElementById('lp-auth-dialog')?.open)renderTurnstileWidget();});
 function resetTurnstileWidget(){
   turnstileRegisterToken='';
   if(window.turnstile&&turnstileWidgetId!==null){
