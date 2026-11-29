@@ -772,3 +772,33 @@ html[data-theme] #student-live-material[data-mode="homework"] .pp-homework-toolb
 html[data-theme] #student-live-material[data-mode="homework"] .pp-homework-feedback{
  max-height:none!important;overflow:visible!important;
 }
+
+/* Remove remaining form-shell decoration; only the dialog and its controls have borders. */
+html[data-theme] #landing-page #lp-auth-dialog :is(#auth-login-form,#auth-register-form,.password-field){
+ background:transparent!important;border:0!important;box-shadow:none!important;
+ border-radius:0!important;padding:0!important;min-width:0!important;
+}
+:root{--pp-auth-field-border:#A5A0B1}
+html[data-theme="dark"]{--pp-auth-field-border:#82768F}
+html[data-theme] #landing-page #lp-auth-dialog :is(#teacher-email-input,#teacher-password-input,.pp-auth-google){
+ border:1px solid var(--pp-auth-field-border)!important;
+}
+html[data-theme] #landing-page #lp-auth-dialog :is(#teacher-email-input,#teacher-password-input):focus{
+ border-color:#A58ACB!important;outline:2px solid #A58ACB55!important;outline-offset:1px;
+}
+/* Short assignments fill the available viewport; long assignments grow naturally. */
+html[data-theme] #student-live-material#student-live-material[data-mode="homework"]{
+ min-height:100dvh!important;box-sizing:border-box;
+}
+html[data-theme] #student-live-material[data-mode="homework"] .pp-homework-content{
+ display:flex!important;flex-direction:column;flex:1 0 auto!important;
+}
+html[data-theme] #student-live-material[data-mode="homework"] .pp-homework-content .mb-builder.mb-student-preview{
+ flex:1 0 auto!important;display:flex!important;flex-direction:column;
+}
+html[data-theme] #student-live-material[data-mode="homework"] .pp-homework-content .mb-preview-workspace{
+ flex:1 0 auto!important;align-items:stretch!important;
+}
+html[data-theme] #student-live-material[data-mode="homework"] .pp-homework-content .mb-student-card{
+ flex:1 0 auto!important;align-self:stretch!important;min-width:0!important;
+}
