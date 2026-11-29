@@ -2072,7 +2072,9 @@ function ppAppearanceSnapshot(){return {theme:document.documentElement.dataset.t
 function ppSaveAppearance(initialize=false){
  const id=new URLSearchParams(location.search).get('student');if(!id)return Promise.resolve();
  const p=ppAppearanceSnapshot();
- ppAppearanceQueue=ppAppearanceQueue.catch(()=>{}).then(async()=>{const {error}=await ppStudentRpc('save_student_appearance',{p_student_id:id,p_theme:p.theme,p_wallpaper:p.wallpaper,p_language:p.language,p_initialize:initialize});if(error)throw error;});
+ ppAppearanceQueue=ppAppearanceQueue.catch(()=>{}).then(async()=>{const {error}=await ppStudentRpc('save_student_appearance',{p_student_id:id,p_theme:p.theme,p_wallpaper:p.wallpaper,p_language:p.language,p_initialize:initialize});if(error)throw error;
+  try{const key=ppStudentBackgroundKey();if(localStorage.getItem(key+':pending')===p.wallpaper)localStorage.removeItem(key+':pending');}catch{}
+ });
  return ppAppearanceQueue.catch(e=>{console.warn('Appearance sync unavailable',e);if(!initialize)alert(p.language==='en'?'Settings saved on this device only. Sync failed.':'Настройки сохранены только на этом устройстве. Синхронизация не удалась.');});
 }
 async function ppLoadAppearance(id){
