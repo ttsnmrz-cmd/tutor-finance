@@ -13,6 +13,8 @@ import {OrderingPreview} from '../../src/builder/OrderingExercise.tsx';
 import {LiveAnswerContext} from '../../src/builder/liveAnswers.tsx';
 import {copyExercise} from '../../src/builder/commands.ts';
 import '../../src/builder/builder.css';
+import '../../src/builder/preview-shared.css';
+import '../../src/builder/preview-layout.css';
 setLanguage('en');
 const holder=document.querySelector('#target'),root=createRoot(holder);
 const base={id:'ordering',stage:'s',type:'ranking',title:'Preferences',instructions:'',content:'',items:[{prompt:'SUVs'},{prompt:'Sedans'},{prompt:'Sports cars'}],objectives:[],role:'practice',scope:'lesson',minutes:5};
@@ -71,13 +73,29 @@ try{
  check(reset.parentElement===checkButton.parentElement,'reset not in check row');
  check(Math.abs(reset.getBoundingClientRect().height-checkButton.getBoundingClientRect().height)<1,'reset and check heights differ');
  check(Math.abs(reset.getBoundingClientRect().top-checkButton.getBoundingClientRect().top)<1,'reset and check not on same axis');
+ for(const theme of ['light','dark']){
+  document.documentElement.dataset.theme=theme;
+  check(getComputedStyle(reset).backgroundColor==='rgb(205, 161, 62)',theme+' reset not mustard');
+  check(getComputedStyle(checkButton).backgroundColor==='rgb(78, 42, 132)',theme+' check not violet');
+  const bar=reset.parentElement.getBoundingClientRect(),rr=reset.getBoundingClientRect(),cr=checkButton.getBoundingClientRect();
+  check(Math.abs(rr.left-bar.left)<2&&Math.abs(cr.right-bar.right)<2,theme+' actions not at stable edges');
+ }
+ document.documentElement.dataset.theme='light';
+ checkButton.click();
+ const score=await waitFor(()=>reset.parentElement.querySelector('[role="status"]'),'checked score missing');
+ const bar=reset.parentElement.getBoundingClientRect(),sr=score.getBoundingClientRect();
+ check(Math.abs((sr.left+sr.right)/2-(bar.left+bar.right)/2)<2,'score not centered');
  const note=holder.querySelector('.mb-preview-teacher-note');
  check(note?.querySelector('svg')&&note.textContent==='Private teacher instructions','teacher note is not icon and text');
  reset.click();await waitFor(()=>resetWrites.length>0&&!holder.querySelector('.mb-exercise-reset-button'),'reset did not clear answers');
  const plain={...base,id:'plain',type:'text',content:'Read this text.',items:[],teacherNote:'Private teacher instructions'};
  mount(React.createElement(ExercisePreview,{key:'plain',plan:plan(plain),selected:plain.id,scopeKey:'plain',studentMode:true,homework:{answers:{'plain:checked':true},readOnly:false,onChange:()=>{}},onBack:()=>{}}));
  await waitFor(()=>holder.querySelector('[data-preview-element="plain"]'),'plain text');
- check(!holder.querySelector('.mb-exercise-reset-button,.mb-exercise-reset,.mb-preview-teacher-note'),'plain text reset or private note visible to student');
+ check(!holder.querySelector('.mb-exercise-reset-button,.mb-exercise-reset,.mb-preview-teacher-note,.mb-check-actions,.mb-inline-check,.mb-image-label-actions'),'plain text exercise actions or private note visible to student');
+ const legacyPlain={...plain,id:'plain-legacy',items:[{prompt:'Old item',expected:'old answer'}]};
+ mount(React.createElement(ExercisePreview,{key:'plain-legacy',plan:plan(legacyPlain),selected:legacyPlain.id,scopeKey:'plain-legacy',onBack:()=>{}}));
+ await waitFor(()=>holder.querySelector('[data-preview-element="plain-legacy"]'),'legacy plain text');
+ check(!button('Check answers')&&!button('Check')&&!button('Reset'),'legacy Text must not show exercise actions');
  document.querySelector('#result').textContent='PASS P1: free ordering edit, copy, shared order, reset, normal grading, image teacher labels, homework active and review, aligned reset, text without reset, private note icon';
 }catch(e){document.querySelector('#result').textContent='FAIL '+e.message}
 </script></html>
