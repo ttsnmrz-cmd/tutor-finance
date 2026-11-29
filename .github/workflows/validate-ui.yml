@@ -4,6 +4,7 @@ on:
     branches: [refactor-modules]
     paths:
       - 'classroom-app/**'
+      - 'legacy/supabase/migrations/20261129_teacher_material_numbers.sql'
       - 'legacy/js/calendar-live-entry.js'
       - 'legacy/js/app.js'
       - 'legacy/css/classroom-redesign.css'
@@ -55,6 +56,7 @@ jobs:
           grep -oE '<output id="result">[^<]*</output>' /tmp/p2-portal.html
           grep -q '<output id="result">PASS' /tmp/p2-portal.html
           cd classroom-app
+          node tests/material-numbers.test.mjs
           pnpm exec vite --host 127.0.0.1 --port 8769 --strictPort >/tmp/notebook-vite.log 2>&1 &
           server=$!
           trap 'kill "$server" 2>/dev/null || true' EXIT
