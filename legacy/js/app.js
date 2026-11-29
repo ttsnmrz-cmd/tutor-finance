@@ -3371,7 +3371,7 @@ function showPublicHomeworkMaterial(assignment,studentId){
 
 /* Teacher wallpaper picker. */
 function ppTeacherWallpaperChoice(){
- try{const key=localStorage.getItem('pp-teacher-wallpaper');return ['default','lavender','dark',...ppSharedWallpaperKeys].includes(key)?key:'automatic';}
+ try{const key=ppTeacherAppearance?.value?.wallpaper??localStorage.getItem('pp-teacher-wallpaper');return ['default','automatic','lavender','dark',...ppSharedWallpaperKeys].includes(key)?key:'automatic';}
  catch{return 'automatic';}
 }
 function ppTeacherWallpaperImage(key){
@@ -3390,7 +3390,7 @@ function ppOpenTeacherWallpaper(){
  const selected=ppTeacherWallpaperChoice();
  ppOpenWallpaperGallery({
   title:en?'Personalize your workspace':'Оформление рабочего пространства',
-  keys:['automatic','default',...ppSharedWallpaperKeys,...(selected==='dark'?['dark']:[])],
+  keys:['automatic','default',...ppSharedWallpaperKeys,'dark'],
   selected:selected==='lavender'?'wallpaper-lavender-ribbons':selected,image:ppTeacherWallpaperImage,
   apply(key){
    if(ppTeacherAppearance){ppSaveTeacherAppearance({wallpaper:key});ppApplyTeacherWallpaper();return true;}
