@@ -18,7 +18,7 @@ Run local checks with `node --test classroom-app/tests/student-notebook.test.mjs
 
 - Docker uses existing Supabase PostgreSQL 17.12 and PostgREST 16.6 images. The database container is `pp-mvp-stage-db`, has no published port, and is attached only to the internal `pp-mvp-stage-net`. Cron is disabled. The gateway `pp-mvp-stage-rest` is published only on `127.0.0.1:55483`. Both containers have the label `profiprofit.synthetic=true`. No cloud resources were created.
 - The encrypted production archive dated 26 November supplied the `public` schema only. All 30 public tables were restored without rows. Explicit object ACLs were restored, while default privileges bound to source roles were omitted. The notebook baseline was added locally with raw RPCs locked, because the archive predates the notebook table. The supplied notebook SQL phases were then applied verbatim. No production data, Auth identities, stored files or production keys were restored.
-- The archive predates the current secure screen endpoints. The fixture adapters in `classroom-app/tests/staging/student-notebook-fixtures.sql` connect the actual cabinet, Live Lesson and Homework UI to archived application functions. The notebook uses the release SQL and real PostgREST. The adapters are staging-only, and this rehearsal does not certify the current production versions of the surrounding adapters, Auth, Realtime or Storage.
+- The archive predates the current secure screen endpoints. The staging-only fixture adapters in `classroom-app/tests/staging/student-notebook-fixtures.sql` provide a reproducible first pass. For final acceptance they were replaced with 15 exact definitions and effective client EXECUTE grants read from the current production catalog, including the token resolver and the cabinet, Live Lesson and Homework reader chains. The browser suite then passed again. The notebook used the release SQL and real PostgREST throughout. Full Auth, Realtime, Storage and unrelated schema changes after the archive date were outside this rehearsal.
 - Run the unit tests and the real gateway test below. The gateway test seeds today's notebook text through HTTP and rotates and restores only a synthetic token. Run the browser test after it. Pass the path to a local Tailwind browser bundle, the compiled Classroom directory and an installed Chrome executable. The browser server serves the actual app with the flag enabled only in memory and proxies requests to the local gateway. It blocks remote resource loads.
 
 ```text
@@ -32,7 +32,7 @@ node classroom-app/tests/staging/student-notebook-browser.mjs <classroom-build> 
 
 ## Approval and production checks
 
-Run the read-only catalog check below in Supabase SQL Editor before applying phase 1. Every boolean should be true. Confirm the token column type, the teacher and student ID joins, and live availability of the application's existing token adapters. The archived schema does not prove current production parity.
+Run the read-only catalog check below in Supabase SQL Editor before applying phase 1. Every boolean should be true. Confirm the token column type, the teacher and student ID joins, and live availability of the application's existing token adapters. The read-only production catalog check passed on 29 November 2026, including confirmation that direct client access and the original notebook RPCs remained locked. Repeat it before the release in case the schema or grants have changed.
 
 ```sql
 SELECT c.relrowsecurity AS notebook_rls
