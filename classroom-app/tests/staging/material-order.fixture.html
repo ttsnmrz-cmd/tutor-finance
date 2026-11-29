@@ -41,7 +41,16 @@ try{
  Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(search,'Second');search.dispatchEvent(new InputEvent('input',{bubbles:true}));
  await waitFor(()=>names()==='Second','filter material');check(numbers()==='2.','search renumbered material');
  reopen();await waitFor(()=>names()==='Fourth,Third,Second,First','reopen retains sort');
+ const grip=host.querySelector('[data-material-row="a"] .ml-material-grip'),target=host.querySelector('[data-material-row="d"]');
+ const dt=new DataTransfer();grip.dispatchEvent(new DragEvent('dragstart',{bubbles:true,dataTransfer:dt}));const rect=target.getBoundingClientRect();
+ flushSync(()=>target.dispatchEvent(new DragEvent('dragover',{bubbles:true,dataTransfer:dt,clientY:rect.top+1})));
+ target.dispatchEvent(new DragEvent('drop',{bubbles:true,dataTransfer:dt}));
+ await waitFor(()=>names()==='First,Fourth,Third,Second','manual drag reorder');
+ check(numbers()==='1.,4.,3.,2.'&&sort().value==='manual','drag changed permanent numbers or did not enter manual mode');
+ reopen();await waitFor(()=>names()==='First,Fourth,Third,Second','manual drag order not restored');
+ changeSort('number-desc');await waitFor(()=>names()==='Fourth,Third,Second,First','return to number sort');
+
  host.querySelector('.ml-item-open[title="Folder"]').click();await waitFor(()=>names()==='Folder lesson','folder navigation');check(numbers()==='1.','folder numbering');
- document.querySelector('#result').textContent='PASS permanent material numbers: ascending, descending, edit, reload, search and folder isolation';
+ document.querySelector('#result').textContent='PASS permanent material numbers: ascending, descending, edit, reload, search, manual drag, and folder isolation';
 }catch(e){document.querySelector('#result').textContent='FAIL '+e.message}
 </script></html>
