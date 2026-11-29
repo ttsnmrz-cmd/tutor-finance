@@ -123,7 +123,7 @@ function ExercisePreviewSession({plan,selected,onBack,scopeKey,assetScope='',stu
   let alive=true;setHydrated(false);setProgressStatus('loading');
   const client=createSnapshotProgress({sessionId:liveSessionId,snapshotId,studentId,accessToken:token??undefined},status=>{if(alive)setProgressStatus(status);});
   transport.current=client;
-  void client.load().then(state=>{if(!alive)return;const found=steps.findIndex(group=>group.some(b=>b.id===state.position));const next=found>=0?found:0;setRemoteAnswers(state.answers);setPassedSteps(state.passed);setIndex(next);lastState.current=JSON.stringify({answers:state.answers,position:steps[next]?.[0]?.id??null,passed:state.passed});setHydrated(true);setProgressStatus('saved');}).catch(()=>{if(alive)setProgressStatus('load-error');});
+  void client.load().then(state=>{if(!alive)return;const found=steps.findIndex(group=>group.some(b=>b.id===state.position));const next=studentMode?(found>=0?found:0):index;setRemoteAnswers(state.answers);setPassedSteps(state.passed);setIndex(next);lastState.current=JSON.stringify({answers:state.answers,position:steps[next]?.[0]?.id??null,passed:state.passed});setHydrated(true);setProgressStatus('saved');}).catch(()=>{if(alive)setProgressStatus('load-error');});
   return()=>{alive=false;transport.current=null;};
  },[serverEnabled,liveSessionId,snapshotId,studentId,token,retryLoad]);
  useEffect(()=>{
