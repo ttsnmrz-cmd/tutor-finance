@@ -8,7 +8,7 @@ function fixture({session={user:{id:'teacher'},access_token:'token'},failure=fal
  const element=hidden=>({classList:{hidden,add(){this.hidden=true},remove(){this.hidden=false}},textContent:''});
  const elements={'teacher-app':element(true),'teacher-main':element(true),'teacher-header':element(true),'landing-page':element(false)};
  const calls=[];const errors=[];
- const ctx={URLSearchParams,location:{search},window:{},document:{getElementById:id=>elements[id]},supabaseClient:{auth:{getSession:async()=>({data:{session},error:null}),refreshSession:async()=>{calls.push('refresh');throw Error('Unexpected refresh')}}},SUPABASE_KEY:'test',headers:{},console:{error(){}},initPublicStudent:async()=>!!search,showAppLoadingOverlay:()=>({remove(){calls.push('loader removed')}}),resetIntegratedMaterials:()=>calls.push('reset'),ppRestoreTeacherAppearance:async()=>{if(signOutDuringAppearance){ctx.window.currentUser=null;ctx.showTeacherLanding()}},loadTeacherTimezone:async()=>{},loadData:async()=>{if(failure)throw Error('Dashboard unavailable')},initializePlatformMonitoring:async()=>{},renderDashboard(){},renderWeek(){},renderDay(){},renderStudents(){},getTabFromPath:()=> 'materials',switchTab:(tab,options)=>calls.push([tab,options.history]),showError:e=>errors.push(e.message),setTimeout:fn=>fn()};
+ const ctx={URLSearchParams,location:{search,pathname:'/dashboard',href:'https://profiprofit.com/dashboard'+search},window:{},document:{getElementById:id=>elements[id]},supabaseClient:{auth:{getSession:async()=>({data:{session},error:null}),refreshSession:async()=>{calls.push('refresh');throw Error('Unexpected refresh')}}},SUPABASE_KEY:'test',headers:{},console:{error(){}},initPublicStudent:async()=>!!search,showAppLoadingOverlay:()=>({remove(){calls.push('loader removed')}}),resetIntegratedMaterials:()=>calls.push('reset'),ppRestoreTeacherAppearance:async()=>{if(signOutDuringAppearance){ctx.window.currentUser=null;ctx.showTeacherLanding()}},loadTeacherTimezone:async()=>{},loadData:async()=>{if(failure)throw Error('Dashboard unavailable')},initializePlatformMonitoring:async()=>{},renderDashboard(){},renderWeek(){},renderDay(){},renderStudents(){},getTabFromPath:()=> 'materials',switchTab:(tab,options)=>calls.push([tab,options.history]),showError:e=>errors.push(e.message),setTimeout:fn=>fn()};
  vm.createContext(ctx);vm.runInContext(section,ctx);
  return {ctx,calls,errors,elements};
 }
@@ -68,9 +68,10 @@ test('password login opens dashboard rather than previous route',async()=>{
  f.ctx.turnstileRegisterToken='test';
  f.ctx.resetTurnstileWidget=()=>{};
  f.ctx.supabaseClient.auth.signInWithPassword=async()=>({data:{session:{user,access_token:'test'}},error:null});
- f.ctx.resetTeacherLoginRoute=id=>f.calls.push('fresh:'+id);
+ f.ctx.resetTeacherLoginRoute=id=>{f.calls.push('fresh:'+id);return 'dashboard';};
  vm.runInContext(login,f.ctx);
  await f.ctx.loginTeacher();
  assert.deepEqual(f.calls,['fresh:teacher',['dashboard',false]]);
+ f.calls.length=0;f.ctx.resetTeacherLoginRoute=id=>{f.calls.push('fresh:'+id);return 'materials';};await f.ctx.loginTeacher();assert.deepEqual(f.calls,['fresh:teacher',['materials',false]]);
  assert.equal(f.elements['landing-page'].classList.hidden,true);
 });

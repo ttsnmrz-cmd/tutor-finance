@@ -1926,13 +1926,13 @@ async function loginTeacher(){
     window.currentUser=data.session.user;
     await ppRestoreTeacherAppearance(data.session.user);
     if(window.currentUser?.id!==data.session.user.id)return;
-    resetTeacherLoginRoute(data.session.user.id);
+    const loginTab=resetTeacherLoginRoute(data.session.user.id);
     document.getElementById('landing-page')?.classList.add('hidden');
     document.getElementById('teacher-app')?.classList.remove('hidden');
     document.getElementById('teacher-header')?.classList.remove('hidden');
     document.getElementById('teacher-main')?.classList.remove('hidden');
 
-    switchTab(getTabFromPath(),{history:false});
+    switchTab(loginTab,{history:false});
     await loadData();
     if(window.currentUser?.id!==data.session.user.id)return;
     await initializePlatformMonitoring();
@@ -2862,9 +2862,9 @@ function resetTeacherLoginRoute(userId){
  resetIntegratedMaterials();
  const params=new URLSearchParams(location.search);
  if(location.pathname.replace(/\/+$/,'')===TAB_PATHS.materials&&params.get('lesson')?.trim()&&!params.has('student')&&!params.has('token')){
-  history.replaceState({tab:'materials'},'',location.href);return;
+  history.replaceState({tab:'materials'},'',location.href);return 'materials';
  }
- history.replaceState({tab:'dashboard'},'',TAB_PATHS.dashboard);
+ history.replaceState({tab:'dashboard'},'',TAB_PATHS.dashboard);return 'dashboard';
 }
 function showTeacherLanding(){
  const params=new URLSearchParams(location.search);
