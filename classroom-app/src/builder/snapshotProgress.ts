@@ -18,9 +18,9 @@ export function createSnapshotProgress(scope:Scope,onStatus:(status:'saving'|'sa
   while(pending){
    const next=pending;pending=null;onStatus('saving');
    try{
-    const {data,error}=await supabase.rpc('save_snapshot_progress',{...args,p_revision:revision,p_state:next});
+    const {data,error}:{data:unknown;error:unknown}=await supabase.rpc('save_snapshot_progress',{...args,p_revision:revision,p_state:next});
     if(error)throw error;
-    if(!Number.isSafeInteger(data))throw Error('Invalid revision');
+    if(typeof data!=='number'||!Number.isSafeInteger(data))throw Error('Invalid revision');
     revision=data;
    }catch(e){
     pending=pending??next;
