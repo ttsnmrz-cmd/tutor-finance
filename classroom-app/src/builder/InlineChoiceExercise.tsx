@@ -1,19 +1,19 @@
 import {useLiveAnswer,seededShuffle,useShuffleSeed} from './liveAnswers';
 import {TextImageTools} from './inlineImages';
 import {useEffect,useLayoutEffect,useRef,useState,Fragment} from 'react';
-import type {Block,Item} from '../planning/model';
-import {ui} from '../i18n';
+import type {Block} from '../planning/model';
+import {ui,getLanguage} from '../i18n';
 import {FormattingToolbar} from './RichTextField';
 import {editableText,formatOf,formatPatch,sanitizeHtml,FormattedText} from './textFormatting';
 import {SelectionPopup} from './SelectionPopup';
-import {answerIndex,type ChoiceItem} from './choiceData';
+import {answerIndex} from './choiceData';
+import {entries,token,type InlineItem} from './inlineChoiceBulk';
+import {InlineChoiceBulkDialog} from './InlineChoiceBulkDialog';
 
-type InlineItem=ChoiceItem&{inlineChoiceId:string;originalHtml?:string};
-const token=(id:string)=>'⟦choice:'+id+'⟧';
-const entries=(b:Block)=>b.items as InlineItem[];
 export function InlineChoiceEditor({block,onChange}:{block:Block;onChange:(b:Block)=>void}){
  const root=useRef<HTMLDivElement>(null),range=useRef<Range|null>(null),signature=useRef(''),editing=useRef(false);
  const [selected,setSelected]=useState(false),[active,setActive]=useState<string|null>(null),[form,setForm]=useState<{id?:string;options:string[];correct:number;anchor:Range|HTMLElement}|null>(null),[error,setError]=useState('');
+ const [bulk,setBulk]=useState(false);
  const latestBlock=useRef(block);latestBlock.current=block;
  const html=formatOf(block,'content',block.content),key=JSON.stringify([block.content,block.items,html]);
  const dismiss=()=>{setSelected(false);setActive(null);setForm(null);editing.current=false;setError('');};
@@ -33,7 +33,9 @@ export function InlineChoiceEditor({block,onChange}:{block:Block;onChange:(b:Blo
  const item:InlineItem={...old,inlineChoiceId:id,prompt,options,expected:options[form.correct],choiceAnswerIndex:form.correct,originalHtml};commit([...entries(latestBlock.current).filter(i=>i.inlineChoiceId!==id),item]);getSelection()?.removeAllRanges();range.current=null;dismiss();}
  function remove(id:string){const el=root.current?.querySelector('[data-choice="'+id+'"]'),item=entries(block).find(i=>i.inlineChoiceId===id);if(!el||!item)return;const t=document.createElement('template');t.innerHTML=item.originalHtml?sanitizeHtml(item.originalHtml):'';if(item.originalHtml)el.replaceWith(t.content);else el.replaceWith(document.createTextNode(item.prompt));commit();dismiss();}
  const activeEl=active?root.current?.querySelector<HTMLElement>('[data-choice="'+active+'"]'):null;
- return <div className="mb-inline-author"><FormattingToolbar onFormat={format} answerFields><TextImageTools root={root} rangeRef={range} onChange={()=>commit()}/></FormattingToolbar>
+ return <div className="mb-inline-author"><button type="button" onClick={()=>{dismiss();setBulk(true);}}>{getLanguage()==='ru'?'Массовое редактирование':'Bulk Edit'}</button>
+ {bulk&&<InlineChoiceBulkDialog block={block} onClose={()=>setBulk(false)} onApply={next=>{onChange(next);setBulk(false);}} renderPreview={next=><InlineChoicePreview block={next} teacherHints/>}/>}
+ <FormattingToolbar onFormat={format} answerFields><TextImageTools root={root} rangeRef={range} onChange={()=>commit()}/></FormattingToolbar>
  <div ref={root} className="mb-gap-editable mb-inline-editable" contentEditable suppressContentEditableWarning role="textbox" aria-label={ui('Exercise text')} aria-multiline="true" onInput={()=>{commit();dismiss();}} onMouseUp={capture} onKeyUp={capture} onClick={e=>{const el=(e.target as Element).closest<HTMLElement>('[data-choice]');if(el){setActive(el.dataset.choice!);setSelected(false);}}} onKeyDown={e=>{if(e.key==='Backspace'||e.key==='Delete'){const sel=getSelection();if(sel?.rangeCount&&sel.isCollapsed){const original=sel.getRangeAt(0).cloneRange();sel.modify('extend',e.key==='Backspace'?'backward':'forward','character');const candidate=sel.rangeCount?sel.getRangeAt(0):null;const touches=candidate&&Array.from(root.current?.querySelectorAll('[data-choice],[data-mec-image]')||[]).some(n=>candidate.intersectsNode(n));sel.removeAllRanges();sel.addRange(original);if(touches)e.preventDefault();}}const el=e.target as HTMLElement;if(e.key==='Enter'&&el.dataset.choice){e.preventDefault();edit(el.dataset.choice);}}} onPaste={e=>{e.preventDefault();document.execCommand('insertText',false,e.clipboardData.getData('text/plain'));commit();}}/>
  <p className="mb-gap-hint">{ui('Select a word or phrase and click Add choices.')}</p>
  {!form&&selected&&range.current&&<SelectionPopup anchor={range.current} onDismiss={dismiss}><button onClick={openForm}>{ui('Add choices')}</button></SelectionPopup>}
