@@ -1384,3 +1384,11 @@ html[data-theme="dark"] #calendar-live-picker>.app-card{background:#211D2D!impor
 /* Single-line answers follow the sentence height; multiline answers retain their own sizing. */
 html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .mb-builder :is(.mb-typed-answer input,input.mb-free-answer-field){box-sizing:border-box!important;display:inline-block;height:1.75em!important;min-height:0!important;max-height:none!important;padding:2px 6px!important;font:inherit;line-height:1.2!important;vertical-align:baseline;margin-block:0!important}
 html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .mb-builder .mb-typed-answer{vertical-align:baseline}
+
+/* Keep drag-and-drop gaps the same inline height as typed answers. */
+html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .mb-builder .mb-preview-gap{
+ box-sizing:border-box!important;display:inline-flex!important;align-items:center;justify-content:center;
+ height:1.75em!important;min-height:0!important;max-height:none!important;
+ padding:2px 6px!important;font:inherit;line-height:1.2!important;vertical-align:baseline;
+ margin-block:0!important;
+}
