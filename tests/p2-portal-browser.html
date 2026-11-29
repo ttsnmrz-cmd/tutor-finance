@@ -1,0 +1,26 @@
+<!doctype html><html lang="en" data-theme="dark"><meta charset="utf-8"><title>Portal P2 layout regression</title>
+<link rel="stylesheet" href="../legacy/css/style.css"><link rel="stylesheet" href="../legacy/css/classroom-redesign.css"><link rel="stylesheet" href="../legacy/css/design-system.css"><link rel="stylesheet" href="../legacy/css/landing-approved.css"><link rel="stylesheet" href="../legacy/classroom-assets/classroom.css">
+<style>body{margin:0}.hidden{display:none!important}.mb-builder{width:100%;box-sizing:border-box}.mb-student-card{min-height:780px!important}</style>
+<div id="teacher-app"><div class="native-workspace"><section id="landing-page"><dialog id="lp-auth-dialog" aria-labelledby="lp-auth-title"><button class="lp-button lp-auth-close">×</button><div id="auth" class="pp-auth-content"><div hidden style="display:none!important"><button id="auth-tab-login">Log in</button></div><div id="auth-login-form"><h2 id="lp-auth-title">Log in to your account</h2><div id="turnstile-login-container"></div><input id="teacher-email-input" placeholder="Email"><div class="password-field"><input id="teacher-password-input" type="password"><button class="password-toggle">eye</button></div><button class="primary-btn">Log in</button><button class="pp-auth-google">Continue with Google</button><p id="teacher-login-error"></p></div></div></dialog></section></div>
+<div class="native-layout"><main id="teacher-main"><section id="tab-dashboard"><div id="dashboard-cards"><div class="app-card">Metric</div></div></section><section id="tab-materials"><div id="classroom-materials-root"><section class="mb-builder mb-student-preview"><div class="mb-preview-workspace"><article class="mb-student-card">Exercise</article><aside class="mb-preview-notes"><div class="mb-preview-notes-heading"><h2>Live Notes</h2></div><div class="mb-rich-field"><div class="mb-rich-input" contenteditable="true">Test</div></div><span role="status">Saved locally</span></aside></div></section></div></section></main></div></div>
+<output id="result">PENDING</output>
+<script>
+try{
+ const root=document.documentElement,landing=document.querySelector('#landing-page'),dialog=document.querySelector('dialog'),dashboard=document.querySelector('#tab-dashboard'),notes=document.querySelector('.mb-preview-notes'),card=document.querySelector('.mb-student-card'),editor=document.querySelector('.mb-rich-input');
+ const check=(v,m)=>{if(!v)throw Error(m)};
+ for(const theme of ['light','dark']){
+  root.dataset.theme=theme;landing.classList.remove('hidden');dialog.showModal();
+  check(getComputedStyle(dialog).backgroundColor!=='rgba(0, 0, 0, 0)',theme+' dialog transparent');
+  check(getComputedStyle(document.querySelector('#auth')).borderTopWidth==='0px',theme+' nested card border');
+  check(document.querySelector('.lp-auth-close').getBoundingClientRect().width<=34,theme+' close too large');
+  const email=document.querySelector('#teacher-email-input'),password=document.querySelector('#teacher-password-input'),google=document.querySelector('.pp-auth-google');
+  check(Math.abs(email.getBoundingClientRect().width-password.getBoundingClientRect().width)<2,theme+' fields misaligned');
+  check(Math.abs(email.getBoundingClientRect().width-google.getBoundingClientRect().width)<2,theme+' button misaligned');
+  dialog.close();landing.classList.add('hidden');
+  if(theme==='dark')check(getComputedStyle(dashboard).borderTopColor==='rgb(81, 71, 95)','white dashboard border');
+  check(Math.abs(notes.getBoundingClientRect().bottom-card.getBoundingClientRect().bottom)<2,theme+' notes not stretched: '+notes.getBoundingClientRect().height+' vs '+card.getBoundingClientRect().height);
+  check(editor.getBoundingClientRect().height>400,theme+' notes editor not stretched');
+ }
+ document.querySelector('#result').textContent='PASS P2 portal: opaque login, uniform fields, compact close, shared border and stretched notes';
+}catch(e){document.querySelector('#result').textContent='FAIL '+e.message}
+</script></html>
