@@ -15,3 +15,12 @@ This release adds durable progress for an active calendar lesson, scoped to its 
 Stop the rollout if staging fails. After explicit authorization, schedule a window without active lessons. Coordinate application of the combined SQL and publication of the compiled Classroom bundle and HTML. Keep the earlier bundle and SQL definitions available. Run the two-browser smoke test before starting normal lessons. Never apply the separate draft SQL files alongside the combined transaction.
 
 For rollback, restore the previous application bundle and the previous definitions and grants of the session start, change-material and public lesson material functions. Keep snapshot and progress tables and their rows. Rehearse rollback before rollout, including reopening a lesson which already had a snapshot. Existing active lessons are not backfilled. Old links without a token do not write durable snapshot progress. Closing a browser after accepting a warning can discard unsaved edits. The snapshot stores references to media, so staging must confirm the referenced uploads remain accessible through the existing media endpoint.
+
+## Точка продолжения PR #53
+
+Локальный изолированный DR Lab ProfiProfit ранее был развёрнут и затем остановлен. Его отчёт о паузе подтверждает, что восстановленные данные остались в томах. Docker Desktop недоступен при текущей проверке. Действующий стенд только с синтетическими данными для PR #53 не подтверждён. Старый DR Lab и его тома оставить остановленными.
+
+1. Взять из имеющейся резервной копии только определение схемы: таблицы, функции, триггеры, права и политики доступа. Убедиться, что экспорт не содержит строк таблиц, Auth-пользователей, объектов Storage, токенов или секретов.
+2. На том же компьютере создать отдельный локальный Supabase с новыми томами и ключами. Использовать имеющиеся Docker-образы, если они доступны и совместимы. Оставить доступ только через localhost, держать Cron и внешние интеграции выключенными. Облачный проект не требуется.
+3. Заполнить стенд вымышленными данными: преподаватель, два ученика, индивидуальный и групповой уроки, две версии материала, старое домашнее задание и тестовый медиафайл.
+4. Перед применением SQL сверить сигнатуры и права функций со схемой, особенно защищённое чтение материала. Затем продолжить со staging-проверок выше. Эта проверка наличия стенда не запускала контейнеры, тесты и миграции.
