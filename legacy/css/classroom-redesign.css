@@ -1311,10 +1311,14 @@ html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .m
   background: var(--pp-raised) !important;
 }
 html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .mb-builder .mb-typed-gap-text {
-  line-height: 1.55 !important;
+  line-height: max(1.9em, 2.25rem) !important;
 }
-html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .mb-builder .mb-typed-gap-text p {
+html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .mb-builder .mb-typed-gap-text :is(p,li) {
   line-height: inherit !important;
+}
+/* Keep a small gap between consecutive inline answer fields, including hard line breaks. */
+html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .mb-builder .mb-typed-gap-text .mb-teacher-hint-anchor {
+  margin-block: 3px !important;
 }
 
 /* Inset the lesson writing surface like Live Notes; only the input owns its border. */

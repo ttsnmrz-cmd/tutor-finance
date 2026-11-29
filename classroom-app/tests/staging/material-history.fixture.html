@@ -6,7 +6,7 @@ import {MaterialsLibraryPreview} from '../../src/materials/MaterialsLibraryPrevi
 import {setProfiProfitSupabase} from '../../src/supabase.ts';
 import {setLanguage} from '../../src/i18n.ts';
 import {blankPlan} from '../../src/planning/model.ts';
-import {readMaterialLocation} from '../../src/materials/materialHistory.ts';
+import {readMaterialLocation,materialLink} from '../../src/materials/materialHistory.ts';
 const user='history-fixture';setLanguage('en');sessionStorage.clear();history.replaceState({tab:'materials'},'',location.href);
 const body=blankPlan();body.title='Airport';const stage=body.stages[0].id;
 body.blocks=['First task','Second task','Third task'].map((title,i)=>({id:'ex'+i,stage,type:'text',title,content:'Read '+title,instructions:'',items:[],objectives:[],role:'practice',scope:'lesson',minutes:1}));
@@ -45,6 +45,18 @@ try{
  await forward();await waitFor(()=>row()?.dataset.mbBlock==='ex1','Forward restores exercise');
  await forward();await waitFor(()=>host.querySelector('[data-preview-element="ex1"]'),'Forward restores preview');
  check(readMaterialLocation('other')===null,'history exposed across accounts');
+ check(location.pathname==='/materials'&&new URLSearchParams(location.search).get('lesson')==='p1'&&new URLSearchParams(location.search).get('exercise')==='ex1'&&new URLSearchParams(location.search).get('preview')==='1','preview URL missing');
+ const shared=materialLink('p1','ex2',true);
+ check(shared===location.origin+'/materials?lesson=p1&exercise=ex2&preview=1','copy link format');
+ check(materialLink('p1')===location.origin+'/materials?lesson=p1','lesson link format');
+ root.unmount();sessionStorage.clear();history.replaceState(null,'',shared);
+ const reopened=createRoot(host);reopened.render(React.createElement(MaterialsLibraryPreview,{user,onOld:()=>{}}));
+ await waitFor(()=>host.querySelector('[data-preview-element="ex2"]'),'fresh link without history or storage');
+ check(readMaterialLocation(user)?.folder==='transport','folder must be resolved from repository');
+ reopened.unmount();sessionStorage.clear();history.replaceState(null,'',materialLink('missing'));
+ const denied=createRoot(host);denied.render(React.createElement(MaterialsLibraryPreview,{user,onOld:()=>{}}));
+ await waitFor(()=>host.querySelector('[role="alert"]')?.textContent.includes('access denied'),'unavailable material must report error');
+ check(!host.querySelector('.mb-builder'),'unavailable material opened an editor');
  document.querySelector('#result').textContent='PASS browser history: root, folders, material, exercise, preview, Back and Forward';
 }catch(e){document.querySelector('#result').textContent='FAIL '+e.message}
 </script></html>

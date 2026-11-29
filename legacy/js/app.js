@@ -629,7 +629,10 @@ function switchTab(t,options={}){
   const nextPath=TAB_PATHS[t];
   if(options.history!==false&&location.pathname!==nextPath){
     const method=options.replace?'replaceState':'pushState';
-    history[method]({tab:t},'',nextPath+location.search+location.hash);
+    const params=new URLSearchParams(location.search);
+    for(const key of ['lesson','exercise','preview'])params.delete(key);
+    const query=params.toString();
+    history[method]({tab:t},'',nextPath+(query?'?'+query:'')+location.hash);
   }
   if(t==='admin')loadPlatformAdminDashboard();
   if(t==='materials')loadIntegratedMaterials();
@@ -1923,13 +1926,13 @@ async function loginTeacher(){
     window.currentUser=data.session.user;
     await ppRestoreTeacherAppearance(data.session.user);
     if(window.currentUser?.id!==data.session.user.id)return;
-    resetTeacherLoginRoute(data.session.user.id);
+    const loginTab=resetTeacherLoginRoute(data.session.user.id);
     document.getElementById('landing-page')?.classList.add('hidden');
     document.getElementById('teacher-app')?.classList.remove('hidden');
     document.getElementById('teacher-header')?.classList.remove('hidden');
     document.getElementById('teacher-main')?.classList.remove('hidden');
 
-    switchTab('dashboard',{history:false});
+    switchTab(loginTab,{history:false});
     await loadData();
     if(window.currentUser?.id!==data.session.user.id)return;
     await initializePlatformMonitoring();
@@ -2850,14 +2853,18 @@ async function openStudentCabinet(){
 
 }
 
-  // A fresh sign-in starts at the dashboard. Keep draft recovery untouched.
+  // A fresh sign-in starts at the dashboard unless the user opened a private material link.
 function resetTeacherLoginRoute(userId){
  try{
   sessionStorage.removeItem('profiprofit:classroom:location:'+userId);
   sessionStorage.removeItem('profiprofit:pending-live-material');
  }catch{}
  resetIntegratedMaterials();
- history.replaceState({tab:'dashboard'},'',TAB_PATHS.dashboard);
+ const params=new URLSearchParams(location.search);
+ if(location.pathname.replace(/\/+$/,'')===TAB_PATHS.materials&&params.get('lesson')?.trim()&&!params.has('student')&&!params.has('token')){
+  history.replaceState({tab:'materials'},'',location.href);return 'materials';
+ }
+ history.replaceState({tab:'dashboard'},'',TAB_PATHS.dashboard);return 'dashboard';
 }
 function showTeacherLanding(){
  const params=new URLSearchParams(location.search);
