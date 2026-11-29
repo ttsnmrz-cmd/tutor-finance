@@ -1913,11 +1913,13 @@ async function loginTeacher(){
     window.currentUser=data.session.user;
     await ppRestoreTeacherAppearance(data.session.user);
     if(window.currentUser?.id!==data.session.user.id)return;
+    resetTeacherLoginRoute(data.session.user.id);
     document.getElementById('landing-page')?.classList.add('hidden');
     document.getElementById('teacher-app')?.classList.remove('hidden');
     document.getElementById('teacher-header')?.classList.remove('hidden');
     document.getElementById('teacher-main')?.classList.remove('hidden');
 
+    switchTab('dashboard',{history:false});
     await loadData();
     if(window.currentUser?.id!==data.session.user.id)return;
     await initializePlatformMonitoring();
@@ -1929,7 +1931,7 @@ async function loginTeacher(){
     renderWeek();
     renderDay();
     renderStudents();
-    switchTab(getTabFromPath(),{replace:true});
+    switchTab('dashboard',{history:false});
 
   }catch(e){
 
@@ -2839,7 +2841,16 @@ async function openStudentCabinet(){
 
 }
 
-  function showTeacherLanding(){
+  // A fresh sign-in starts at the dashboard. Keep draft recovery untouched.
+function resetTeacherLoginRoute(userId){
+ try{
+  sessionStorage.removeItem('profiprofit:classroom:location:'+userId);
+  sessionStorage.removeItem('profiprofit:pending-live-material');
+ }catch{}
+ resetIntegratedMaterials();
+ history.replaceState({tab:'dashboard'},'',TAB_PATHS.dashboard);
+}
+function showTeacherLanding(){
  const params=new URLSearchParams(location.search);
  if(params.has('student')||params.has('token'))return;
  document.getElementById('teacher-app')?.classList.remove('hidden');
