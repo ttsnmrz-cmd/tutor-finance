@@ -505,3 +505,6 @@ dialog.mb-image-upload .mb-image-upload-tab{margin:0 0 12px}
 .mb-notebook-conflict{padding:10px;border:1px solid var(--line);border-radius:8px}
 
 .mb-image-label-preview :is(.mb-image-label-placed,.mb-image-label-bank button){touch-action:none}
+
+.mb-student-notebook .mb-notebook-summary{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:.92em;white-space:pre-wrap}
+.mb-student-notebook .mb-notebook-new{display:block;width:100%;margin-top:12px;min-height:40px}
