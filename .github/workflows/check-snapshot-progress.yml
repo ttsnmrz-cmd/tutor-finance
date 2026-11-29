@@ -1,7 +1,13 @@
 name: Check snapshot progress
 on:
   push:
-    branches: [feature/snapshot-progress]
+    branches: [feature/snapshot-progress, fix/snapshot-progress-mvp]
+  pull_request:
+    branches: [refactor-modules]
+    paths:
+      - classroom-app/**
+      - legacy/supabase/drafts/20261129_snapshot_progress_combined.sql
+      - .github/workflows/check-snapshot-progress.yml
 permissions:
   contents: read
 jobs:
@@ -16,4 +22,6 @@ jobs:
       - run: pnpm install --frozen-lockfile
         working-directory: classroom-app
       - run: pnpm build
+        working-directory: classroom-app
+      - run: node --test tests/snapshot-progress.test.mjs
         working-directory: classroom-app

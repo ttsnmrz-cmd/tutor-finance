@@ -1,6 +1,5 @@
--- REVIEW CANDIDATE ONLY: frontend and security integration pending.
+-- Apply only after the staging checks in docs/snapshot-progress-rollout.md.
 BEGIN;
--- Draft, not applied. Requires coordinated teacher/student loading before activation.
 
 CREATE TABLE public.live_material_snapshots (
  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -40,22 +39,19 @@ BEGIN
 END;
 $$;
 REVOKE ALL ON FUNCTION public.capture_live_material_snapshot(uuid,uuid,uuid) FROM PUBLIC,anon,authenticated;
--- Internal only until atomic start/change RPC integration is reviewed.
 CREATE FUNCTION public.get_teacher_live_snapshot(p_session_id uuid)
 RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path='' AS $$
- SELECT jsonb_build_object('id',m.id,'source_plan_id',m.source_plan_id,'body',m.body)
+ SELECT jsonb_build_object('id',m.id,'source_plan_id',m.source_plan_id,'body',m.body,
+ 'participants',(SELECT coalesce(jsonb_agg(st.id ORDER BY st.id),'[]'::jsonb)
+ FROM public.live_session_participants lp JOIN public.students st ON st.id=lp.student_id AND st.teacher_id=s.teacher_id
+ WHERE lp.session_id=s.id AND NOT st.archived))
  FROM public.live_sessions s JOIN public.live_material_snapshots m ON m.session_id=s.id AND m.id=s.material_snapshot_id AND m.teacher_id=s.teacher_id
  WHERE s.id=p_session_id AND s.teacher_id=auth.uid();
 $$;
 REVOKE ALL ON FUNCTION public.get_teacher_live_snapshot(uuid) FROM PUBLIC,anon,authenticated;
 GRANT EXECUTE ON FUNCTION public.get_teacher_live_snapshot(uuid) TO authenticated;
 
--- Pending: atomic start/change integration, student sanitized reader, snapshot-scoped progress,
--- deletion lifecycle tests, asset retention, existing session compatibility and frontend rollout.
-
-
--- Apply only after independent snapshot foundation and coordinated frontend rollout.
-
+-- Snapshot capture and session activation share one transaction.
 CREATE OR REPLACE FUNCTION public.start_calendar_live_session(p_session_id uuid)
 RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$
 DECLARE s public.live_sessions%ROWTYPE;
@@ -87,24 +83,24 @@ $$;
 CREATE OR REPLACE FUNCTION public.get_public_student_lesson_material(p_student_id uuid,p_calendar_lesson_id bigint)
 RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path='' AS $$
  SELECT jsonb_build_object('session_id',s.id,'status',s.status,'snapshot_id',m.id,
- 'title',src.body->>'title',
+ 'title',coalesce(src.body->>'title','Lesson'),
  'plan',jsonb_set(src.body-'teacherNote'-'privateNotes','{blocks}',coalesce((
- SELECT jsonb_agg((b-'teacherNote'-'privateNotes') || jsonb_build_object('items',coalesce((
- SELECT jsonb_agg(i-'privateNotes') FROM jsonb_array_elements(coalesce(b->'items','[]'::jsonb)) i
- ),'[]'::jsonb)))
- FROM jsonb_array_elements(coalesce(src.body->'blocks','[]'::jsonb)) b
+ SELECT jsonb_agg((b-'teacherNote'-'privateNotes'-'expected'-'answer'-'correctAnswer') || jsonb_build_object('items',coalesce((
+ SELECT jsonb_agg(i-'privateNotes'-'expected'-'answer'-'correctAnswer' ORDER BY item_order) FROM jsonb_array_elements(coalesce(b->'items','[]'::jsonb)) WITH ORDINALITY AS item(i,item_order)
+ ),'[]'::jsonb)) ORDER BY block_order)
+ FROM jsonb_array_elements(coalesce(src.body->'blocks','[]'::jsonb)) WITH ORDINALITY AS block(b,block_order)
  WHERE coalesce((b->>'hiddenFromStudent')::boolean,false)=false
  ),'[]'::jsonb)))
  FROM public.live_sessions s
  JOIN public.lessons l ON l.id=s.calendar_lesson_id AND l.teacher_id=s.teacher_id
- JOIN public.live_session_participants lp ON lp.session_id=s.id
- JOIN public.students st ON st.id=lp.student_id AND st.teacher_id=s.teacher_id
+ JOIN public.students st ON st.id=p_student_id AND st.teacher_id=s.teacher_id
  LEFT JOIN public.live_material_snapshots m ON m.id=s.material_snapshot_id AND m.session_id=s.id AND m.teacher_id=s.teacher_id
  LEFT JOIN public.teaching_lesson_plans p ON p.id=s.material_plan_id AND p.teacher_id=s.teacher_id
  LEFT JOIN public.teaching_lesson_versions v ON v.id=s.material_version_id AND v.plan_id=p.id AND v.teacher_id=s.teacher_id
  CROSS JOIN LATERAL (SELECT CASE WHEN s.material_snapshot_id IS NOT NULL THEN m.body ELSE coalesce(v.body,p.body) END AS body) src
  WHERE st.id=p_student_id AND NOT st.archived AND l.id=p_calendar_lesson_id AND s.status='active' AND src.body IS NOT NULL
- AND (l.student_id=st.id OR EXISTS(SELECT 1 FROM public.lesson_members lm WHERE lm.lesson_id=l.id AND lm.student_id=st.id AND lm.teacher_id=s.teacher_id));
+ AND (m.id IS NULL OR EXISTS(SELECT 1 FROM public.live_session_participants lp WHERE lp.session_id=s.id AND lp.student_id=st.id))
+ AND (l.student_id=st.id OR EXISTS(SELECT 1 FROM public.lesson_members lm WHERE lm.lesson_id=l.id AND lm.student_id=st.id));
 $$;
 REVOKE ALL ON FUNCTION public.start_calendar_live_session(uuid),public.change_calendar_live_material(uuid,uuid,uuid) FROM PUBLIC,anon;
 GRANT EXECUTE ON FUNCTION public.start_calendar_live_session(uuid),public.change_calendar_live_material(uuid,uuid,uuid) TO authenticated;
@@ -141,6 +137,8 @@ BEGIN
  JOIN public.students st ON st.id=lp.student_id AND st.teacher_id=s.teacher_id
  WHERE s.id=p_session_id AND NOT st.archived
  AND (NOT p_write OR (s.status='active' AND s.material_snapshot_id=m.id))
+ AND EXISTS(SELECT 1 FROM public.lessons l WHERE l.id=s.calendar_lesson_id AND l.teacher_id=s.teacher_id
+   AND (l.student_id=st.id OR EXISTS(SELECT 1 FROM public.lesson_members lm WHERE lm.lesson_id=l.id AND lm.student_id=st.id)))
  FOR SHARE OF s,m,lp,st;
  IF NOT FOUND THEN RETURN false; END IF;
  IF p_access_token IS NULL THEN
@@ -179,8 +177,6 @@ $$;
 REVOKE ALL ON FUNCTION public.get_snapshot_progress(uuid,uuid,uuid,uuid),public.save_snapshot_progress(uuid,uuid,uuid,bigint,jsonb,uuid) FROM PUBLIC,anon,authenticated;
 GRANT EXECUTE ON FUNCTION public.get_snapshot_progress(uuid,uuid,uuid,uuid),public.save_snapshot_progress(uuid,uuid,uuid,bigint,jsonb,uuid) TO anon,authenticated;
 
--- Pending: validate exercise keys against snapshot, role-specific position semantics,
--- atomic reset RPC, frontend conflict reconciliation, lock-order tests and private transport.
--- No cross-session continuation yet. Do not apply before integration review.
-
+-- Reset uses the same revision-checked save as other answer edits.
+NOTIFY pgrst, 'reload schema';
 COMMIT;

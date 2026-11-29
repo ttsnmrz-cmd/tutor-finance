@@ -530,7 +530,7 @@ function switchTab(t,options={}){
     if(!window.dispatchEvent(new Event('profiprofit:return-material-library',{cancelable:true})))return;
   }
   if(t!=='materials' && !document.getElementById('tab-materials')?.classList.contains('hidden')){
-    window.dispatchEvent(new Event('profiprofit:leave-materials'));
+    if(!window.dispatchEvent(new Event('profiprofit:leave-materials',{cancelable:true})))return;
   }
   const allowed=['dashboard','calendar','students','materials','admin','settings'];
   if(!allowed.includes(t))t='dashboard';
@@ -2268,7 +2268,7 @@ function showPublicLessonMaterial(data,studentId,lessonId){
    const back=document.createElement('button');
    back.type='button';back.className='pp-student-return';
    back.textContent='← Back to dashboard';
-   back.addEventListener('click',()=>{sessionStorage.removeItem('pp-student-live-lesson');overlay._classroomCleanup?.();overlay.remove();});
+   back.addEventListener('click',()=>{if(overlay.querySelector('[data-snapshot-unsaved]')&&!confirm(homeworkText('Progress has not been saved. Leave and discard unsaved changes?','Прогресс ещё не сохранён. Выйти и потерять несохранённые изменения?')))return;sessionStorage.removeItem('pp-student-live-lesson');overlay._classroomCleanup?.();overlay.remove();});
    const actions=header.querySelector('.pp-student-header-actions');
    if(actions){
      installStudentProfileMenu(actions);
@@ -2317,7 +2317,7 @@ function showPublicLessonMaterial(data,studentId,lessonId){
      const {data:next,error}=await ppStudentRpc('get_public_student_lesson_material',{p_student_id:studentId,p_calendar_lesson_id:lessonId});
      if(!host.isConnected||error||!next?.plan||typeof window.mountProfiProfitStudentLesson!=='function')return;
      const signature=JSON.stringify([next.session_id,next.snapshot_id,next.plan]);
-     if(signature!==materialSignature){
+     if(signature!==materialSignature&&!host.querySelector('[data-snapshot-unsaved]')){
        sessionStorage.removeItem('student:'+next.session_id+':exercise');
        mountMaterial(next);
        materialSignature=signature;
