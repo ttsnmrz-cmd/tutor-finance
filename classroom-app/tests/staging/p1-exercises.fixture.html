@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><title>P1 exercise regression</title>
+<div id="target"></div><output id="result">PENDING</output>
+<script type="module">
+import React,{useState} from 'react';
+import {createRoot} from 'react-dom/client';
+import {flushSync} from 'react-dom';
+import {setLanguage} from '../../src/i18n.ts';
+import {ExerciseEditor} from '../../src/builder/ExerciseEditor.tsx';
+import {ExercisePreview} from '../../src/builder/ExercisePreview.tsx';
+import {ImageLabelingPreview} from '../../src/builder/ImageLabelingExercise.tsx';
+import {OrderingPreview} from '../../src/builder/OrderingExercise.tsx';
+import {LiveAnswerContext} from '../../src/builder/liveAnswers.tsx';
+import {copyExercise} from '../../src/builder/commands.ts';
+import '../../src/builder/builder.css';
+setLanguage('en');
+const holder=document.querySelector('#target'),root=createRoot(holder);
+const base={id:'ordering',stage:'s',type:'ranking',title:'Preferences',instructions:'',content:'',items:[{prompt:'SUVs'},{prompt:'Sedans'},{prompt:'Sports cars'}],objectives:[],role:'practice',scope:'lesson',minutes:5};
+const plan=block=>({schemaVersion:1,title:'Fixture',cefr:'B1',age:'Adults',duration:60,framework:'PPP',vocabulary:'',grammar:'',outcomes:'',objectives:[],stages:[{id:'s',name:'Practice',purpose:'',minutes:5,notes:'',reflection:false,homework:false}],blocks:[block]});
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+async function waitFor(fn,message){for(let i=0;i<200;i++){const value=fn();if(value)return value;await sleep(20)}throw Error(message)}
+const check=(v,m)=>{if(!v)throw Error(m)};
+const mount=element=>flushSync(()=>root.render(React.createElement('section',{className:'mb-builder'},element)));
+const rows=()=>[...holder.querySelectorAll('.mb-order-row')];
+const order=()=>rows().map(x=>Number(x.dataset.orderItem)).join(',');
+const button=text=>[...holder.querySelectorAll('button')].find(x=>x.textContent.trim()===text);
+let saved=base;
+function Editor(){const [block,setBlock]=useState(base);return React.createElement(ExerciseEditor,{block,onChange:next=>{saved=next;setBlock(next)},onSave:()=>{},saveStatus:'saved'});}
+function reorder(){const list=rows(),source=list[0].querySelector('.mb-order-preview-grip'),target=list.at(-1),dt=new DataTransfer();source.dispatchEvent(new DragEvent('dragstart',{bubbles:true,dataTransfer:dt}));const r=target.getBoundingClientRect();target.dispatchEvent(new DragEvent('dragover',{bubbles:true,clientY:r.bottom-1,dataTransfer:dt}));target.dispatchEvent(new DragEvent('drop',{bubbles:true,clientY:r.bottom-1,dataTransfer:dt}));}
+let remoteWrites=[],remote={};
+function Shared({student=false}){const [values,setValues]=useState(remote);return React.createElement(LiveAnswerContext.Provider,{value:{student,enabled:true,shuffleSeed:'fixture',values,send:(key,value)=>{remote={...remote,[key]:value};remoteWrites.push([key,value]);setValues(remote)}}},React.createElement(OrderingPreview,{block:saved,teacherHints:!student}));}
+try{
+ mount(React.createElement(Editor));
+ const toggle=await waitFor(()=>holder.querySelector('.mb-free-order-setting input'),'free ordering toggle');
+ check(!toggle.checked,'ordinary ordering must remain default');
+ toggle.click();await waitFor(()=>saved.freeOrdering===true,'setting was not saved');
+ check(copyExercise(plan(saved),saved.id,'Copy').block.freeOrdering===true,'copy lost mode');
+ mount(React.createElement(Shared,{key:'teacher'}));
+ await waitFor(()=>rows().length===3,'ordering rows');
+ check(order()==='0,1,2'&&!button('Check answers')&&!holder.querySelector('.mb-order-correct-index'),'free mode should not shuffle or grade');
+ reorder();await waitFor(()=>order()!=='0,1,2','free reorder did not change');
+ const changed=order();
+ check(remoteWrites.some(([k,v])=>k==='ordering:order'&&v.join(',')===changed),'reorder not sent');
+ mount(React.createElement(Shared,{key:'student',student:true}));
+ await waitFor(()=>rows().length===3&&order()===changed,'student did not receive order');
+ check(!holder.querySelector('[data-result]'),'free mode graded student');
+ button('Reset').click();await waitFor(()=>order()==='0,1,2','reset initial sequence');
+ mount(React.createElement(OrderingPreview,{key:'normal',block:base,teacherHints:true}));
+ await waitFor(()=>holder.querySelector('.mb-order-correct-index'),'normal teacher hints');
+ check(order()!=='0,1,2'&&button('Check answers'),'normal mode unchanged');
+ const image={...base,id:'image',type:'text',choiceMode:'image_labeling',labelZones:[{id:'z1',answer:'lion',x:0,y:0,w:40,h:40},{id:'z2',answer:'wolf',x:40,y:20,w:40,h:40}]};
+ mount(React.createElement(ImageLabelingPreview,{key:'teacher-image',block:image,scope:'',teacherHints:true}));
+ await waitFor(()=>holder.querySelectorAll('.mb-image-label-answer').length===2,'teacher answer labels');
+ check([...holder.querySelectorAll('.mb-image-label-answer')].map(e=>e.textContent).join(',')==='lion,wolf','wrong teacher labels');
+ mount(React.createElement(ImageLabelingPreview,{key:'student-image',block:image,scope:'',teacherHints:false}));
+ await waitFor(()=>holder.querySelector('.mb-image-label-bank'),'student image');
+ check(!holder.querySelector('.mb-image-label-answer'),'teacher answer leaked to student');
+ let homeworkWrites=0;
+ mount(React.createElement(ExercisePreview,{key:'active-homework',plan:plan(saved),selected:saved.id,scopeKey:'homework:active',studentMode:true,homework:{answers:{},readOnly:false,onChange:()=>homeworkWrites++},onBack:()=>{}}));
+ await waitFor(()=>rows().length===3,'active homework ordering');
+ check(!rows()[0].closest('[inert]'),'active homework is inert');
+ reorder();await waitFor(()=>homeworkWrites>0,'active homework did not write answers');
+ mount(React.createElement(ExercisePreview,{key:'review',plan:plan(saved),selected:saved.id,scopeKey:'homework:review:fixture',studentMode:true,homework:{answers:{'ordering:order':[2,0,1]},readOnly:true,onChange:()=>{throw Error('review wrote answers')}},onBack:()=>{}}));
+ await waitFor(()=>rows().length===3&&order()==='2,0,1','review does not restore actual order');
+ check(rows()[0].closest('[inert]')&&!button('Check answers'),'review remains readonly and ungraded');
+ document.querySelector('#result').textContent='PASS P1: free ordering edit, copy, shared order, reset, normal grading, image teacher labels, homework active and review';
+}catch(e){document.querySelector('#result').textContent='FAIL '+e.message}
+</script></html>

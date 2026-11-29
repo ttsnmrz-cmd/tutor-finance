@@ -1,10 +1,13 @@
-name: Validate notebook and material picker
+name: Validate Classroom UI
 on:
   pull_request:
     branches: [refactor-modules]
     paths:
       - 'classroom-app/**'
       - 'legacy/js/calendar-live-entry.js'
+      - 'legacy/js/app.js'
+      - 'tests/classroom-mount.test.cjs'
+      - 'tests/teacher-appearance.test.cjs'
       - 'tests/material-picker-browser.html'
       - '.github/workflows/validate-ui.yml'
 permissions:
@@ -26,6 +29,8 @@ jobs:
         run: |
           set -euo pipefail
           node --check legacy/js/calendar-live-entry.js
+          node --check legacy/js/app.js
+          node --test tests/classroom-mount.test.cjs tests/teacher-appearance.test.cjs
           chrome=$(command -v google-chrome || command -v chromium)
           "$chrome" --headless=new --no-sandbox --disable-dev-shm-usage --virtual-time-budget=10000 --dump-dom "file://$PWD/tests/material-picker-browser.html" > /tmp/material-picker.html
           grep -oE '<output id="result">[^<]*</output>' /tmp/material-picker.html
@@ -41,3 +46,6 @@ jobs:
           "$chrome" --headless=new --no-sandbox --disable-dev-shm-usage --virtual-time-budget=20000 --dump-dom http://127.0.0.1:8769/tests/staging/notebook-list.fixture.html > /tmp/notebook-list.html
           grep -oE '<output id="result">[^<]*</output>' /tmp/notebook-list.html
           grep -q '<output id="result">PASS' /tmp/notebook-list.html
+          "$chrome" --headless=new --no-sandbox --disable-dev-shm-usage --virtual-time-budget=20000 --dump-dom http://127.0.0.1:8769/tests/staging/p1-exercises.fixture.html > /tmp/p1-exercises.html
+          grep -oE '<output id="result">[^<]*</output>' /tmp/p1-exercises.html
+          grep -q '<output id="result">PASS' /tmp/p1-exercises.html

@@ -47,7 +47,7 @@ const supabaseClient = createClient(
 );
 
 supabaseClient.auth.onAuthStateChange((event,session)=>{
-  if(event==='SIGNED_OUT')ppTeacherAppearance=null;
+  if(event==='SIGNED_OUT'){ppTeacherAppearance=null;window.currentUser=null;resetIntegratedMaterials();}
   if(session?.access_token){
     setRestAuthToken(session).catch(()=>{});
   }
@@ -74,7 +74,7 @@ function ppLegacyTeacherAppearance(user){
  const language=metadata==='en'||metadata==='ru'?metadata:(useLegacy?window.getLanguage?.():'ru')==='en'?'en':'ru';
  try{return {
   theme:useLegacy&&localStorage.getItem(THEME_STORAGE_KEY)==='dark'?'dark':'light',
-  wallpaper:useLegacy?ppTeacherWallpaperChoice():'automatic',
+  wallpaper:useLegacy?ppLegacyTeacherWallpaperChoice():'automatic',
   language,
   sidebar_collapsed:useLegacy&&localStorage.getItem('pp-sidebar-collapsed')==='1',
  };}catch{return {theme:'light',wallpaper:'automatic',language,sidebar_collapsed:false};}
@@ -110,7 +110,7 @@ async function ppLoadTeacherAppearance(entry){
    if(ppTeacherAppearance!==entry)return;
    entry.value={...data,...entry.pending};entry.ready=true;
    ppCacheTeacherAppearance(entry);ppApplyTeacherAppearance(entry);ppTeacherAppearanceStatus(false);
-  }catch{if(ppTeacherAppearance===entry&&Object.keys(entry.pending).length)ppTeacherAppearanceStatus(true);}
+  }catch{if(ppTeacherAppearance===entry)ppTeacherAppearanceStatus(true);}
  })().finally(()=>{entry.loading=null;});
  return entry.loading;
 }
@@ -151,7 +151,13 @@ window.addEventListener('profiprofit:language',event=>{
  const language=event.detail?.language;
  if(language==='en'||language==='ru')ppSaveTeacherAppearance({language});
 });
-window.addEventListener('online',()=>{if(ppTeacherAppearance)void ppFlushTeacherAppearance(ppTeacherAppearance);});
+function ppRefreshTeacherAppearance(){
+ const entry=ppTeacherAppearance;if(!entry||entry.saving||entry.loading)return;
+ if(Object.keys(entry.pending).length||!entry.ready)void ppFlushTeacherAppearance(entry);
+ else void ppLoadTeacherAppearance(entry).then(()=>{if(ppTeacherAppearance===entry&&Object.keys(entry.pending).length)void ppFlushTeacherAppearance(entry);});
+}
+window.addEventListener('online',ppRefreshTeacherAppearance);
+window.addEventListener('focus',ppRefreshTeacherAppearance);
 
 
 let headers = {
@@ -1904,6 +1910,7 @@ async function loginTeacher(){
       'Content-Type':
         'application/json'
     };
+    window.currentUser=data.session.user;
     await ppRestoreTeacherAppearance(data.session.user);
     document.getElementById('landing-page')?.classList.add('hidden');
     document.getElementById('teacher-app')?.classList.remove('hidden');
@@ -2863,6 +2870,8 @@ async function openStudentCabinet(){
     }
 
     if(!session){
+      window.currentUser=null;
+      resetIntegratedMaterials();
       document.getElementById('teacher-app')?.classList.remove('hidden');
       document.getElementById('landing-page')?.classList.remove('hidden');
       document.getElementById('teacher-header')?.classList.add('hidden');
@@ -3256,29 +3265,48 @@ async function loadNativeMaterials(){
  }catch(error){status.textContent=error?.message||'Не удалось загрузить библиотеку.';}
 }
 
-// React Classroom mounts only in Materials and reuses this app's authenticated client.
-let classroomMountCleanup=null;
+// Mount Classroom only after teacher authorization and only in the Materials tab.
+let classroomMountCleanup=null,classroomMountedUser=null,classroomFallbackRequest=null,classroomAssetFailed=false;
+function resetIntegratedMaterials(){
+ const cleanup=classroomMountCleanup;classroomMountCleanup=null;classroomMountedUser=null;classroomFallbackRequest=null;
+ try{cleanup?.();}catch(e){console.warn('Classroom cleanup failed',e);}
+ document.getElementById('classroom-materials-root')?.replaceChildren();
+ document.getElementById('native-materials-fallback')?.classList.add('hidden');
+}
+function classroomMaterialsActive(){
+ const params=new URLSearchParams(location.search);
+ return !params.has('student')&&!params.has('token')&&!!window.currentUser?.id&&
+  document.getElementById('teacher-main')?.classList.contains('hidden')===false&&
+  document.getElementById('tab-materials')?.classList.contains('hidden')===false;
+}
+function classroomAssetsFailed(){classroomAssetFailed=true;void loadIntegratedMaterials();}
 async function loadIntegratedMaterials(){
- const host=document.getElementById('classroom-materials-root');
- if(!host)return loadNativeMaterials();
- if(classroomMountCleanup)return;
- if(typeof window.mountProfiProfitMaterials!=='function'){
-  host.textContent='Classroom builder is unavailable; showing existing materials.';
-  document.getElementById('native-materials-fallback')?.classList.remove('hidden');
-  return loadNativeMaterials();
+ if(!classroomMaterialsActive())return;
+ const host=document.getElementById('classroom-materials-root'),fallback=document.getElementById('native-materials-fallback');
+ const userId=window.currentUser.id;
+ if(classroomMountCleanup&&classroomMountedUser===userId){fallback?.classList.add('hidden');return;}
+ if(classroomMountCleanup)resetIntegratedMaterials();
+ if(host&&typeof window.mountProfiProfitMaterials==='function'){
+  fallback?.classList.add('hidden');host.replaceChildren();
+  try{
+   classroomMountCleanup=window.mountProfiProfitMaterials(host,userId,supabaseClient);classroomMountedUser=userId;
+   return;
+  }catch(error){
+   console.error('Classroom mount failed',error);resetIntegratedMaterials();classroomAssetFailed=true;
+  }
  }
- try{
-  const {data,error}=await supabaseClient.auth.getUser();
-  if(error||!data.user)throw Error('Please sign in again.');
-  classroomMountCleanup=window.mountProfiProfitMaterials(host,data.user.id,supabaseClient);
- }catch(error){
-  host.textContent='Cannot open Classroom: '+error.message;
-  document.getElementById('native-materials-fallback')?.classList.remove('hidden');
-  await loadNativeMaterials();
- }
+ if(host&&!classroomAssetFailed){host.textContent=homeworkText('Loading materials…','Загружаем материалы…');return;}
+ if(classroomFallbackRequest)return classroomFallbackRequest;
+ if(!fallback)return;
+ if(host)host.textContent=homeworkText('Classroom unavailable. Showing the reserve library.','Classroom недоступен. Открыта резервная библиотека.');
+ fallback.classList.remove('hidden');
+ classroomFallbackRequest=Promise.resolve().then(()=>loadNativeMaterials()).finally(()=>{
+  classroomFallbackRequest=null;
+  if(classroomMountCleanup||!classroomMaterialsActive())fallback.classList.add('hidden');
+ });
+ return classroomFallbackRequest;
 }
 
- 
 // Homework uses the existing public cabinet credential and shared exercise renderer.
 let publicHomeworkRows=[];
 function homeworkText(en,ru){return window.getLanguage?.()==='en'?en:ru;}
@@ -3370,10 +3398,9 @@ function showPublicHomeworkMaterial(assignment,studentId){
 }
 
 /* Teacher wallpaper picker. */
-function ppTeacherWallpaperChoice(){
- try{const key=ppTeacherAppearance?.value?.wallpaper??localStorage.getItem('pp-teacher-wallpaper');return ['default','automatic','lavender','dark',...ppSharedWallpaperKeys].includes(key)?key:'automatic';}
- catch{return 'automatic';}
-}
+function ppValidTeacherWallpaper(key){return ['default','automatic','lavender','dark',...ppSharedWallpaperKeys].includes(key)?key:'automatic';}
+function ppLegacyTeacherWallpaperChoice(){try{return ppValidTeacherWallpaper(localStorage.getItem('pp-teacher-wallpaper'));}catch{return 'automatic';}}
+function ppTeacherWallpaperChoice(){return ppTeacherAppearance?ppValidTeacherWallpaper(ppTeacherAppearance.value.wallpaper):ppLegacyTeacherWallpaperChoice();}
 function ppTeacherWallpaperImage(key){
  if(key==='lavender')return ppStudentBackgroundImage('wallpaper-lavender-ribbons');
  if(key==='dark')return 'url("'+supabaseClient.storage.from('classroom-backgrounds').getPublicUrl('Luminous Indigo Wave Ribbons.png').data.publicUrl+'")';

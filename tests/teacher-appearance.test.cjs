@@ -19,7 +19,7 @@ function browser(server,legacy={}){
   },
   document:{getElementById:()=>null,querySelector:()=>({classList:{toggle:(_,value)=>{collapsed=value;}}})},
   applyTheme:value=>{theme=value;storage.set('profiprofit-theme',value);},
-  ppTeacherWallpaperChoice:()=>storage.get('pp-teacher-wallpaper')||'automatic',
+  ppLegacyTeacherWallpaperChoice:()=>storage.get('pp-teacher-wallpaper')||'automatic',
   ppApplyTeacherWallpaper:()=>{wallpaper=vm.runInContext('ppTeacherAppearance.value.wallpaper',context);},
   supabaseClient:{from:()=>({
    select:()=>({eq:(_,id)=>({maybeSingle:async()=>({data:server.rows.get(id)||null,error:server.offline?'offline':null})})}),
@@ -69,4 +69,19 @@ test('offline teacher changes remain scoped, retry online, and persist after fre
  const another=browser(server);
  await another.context.ppRestoreTeacherAppearance({id:'A'});
  assert.equal(another.values().wallpaper,'wallpaper-misty-lavender');
+});
+
+test('focus refreshes appearance from server without overwriting existing account preferences',async()=>{
+ const server={rows:new Map()};
+ const first=browser(server,{'profiprofit-theme':'dark','pp-teacher-wallpaper':'lavender'});
+ await first.context.ppRestoreTeacherAppearance({id:'A'});
+ const other=browser(server);
+ await other.context.ppRestoreTeacherAppearance({id:'A'});
+ other.context.ppSaveTeacherAppearance({theme:'light',wallpaper:'wallpaper-blue-light'});
+ await new Promise(resolve=>setImmediate(resolve));
+ first.listeners.focus();
+ await new Promise(resolve=>setImmediate(resolve));
+ assert.equal(first.values().theme,'light');
+ assert.equal(first.values().wallpaper,'wallpaper-blue-light');
+ assert.equal(server.rows.get('A').wallpaper,'wallpaper-blue-light');
 });
