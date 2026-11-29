@@ -37,7 +37,7 @@ export function SentenceEditor({block,onChange}:{block:Block;onChange:(b:Block)=
  <p className="mb-help">{ui('Paste or type one sentence per card. Spaces create word tiles. Press Enter or Add sentence to create another card. Join words to move a phrase as one tile.')}</p>
  </>}</div>;
 }
-export function SentencePreview({block,variant='sentence'}:{block:Block;variant?:'sentence'|'letters'}){
+export function SentencePreview({block,variant='sentence',teacherHints=false}:{block:Block;variant?:'sentence'|'letters';teacherHints?:boolean}){
  const seed=useShuffleSeed(block.id);
  const items=block.items as SentenceItem[],nonce=useRef(crypto.randomUUID()),[shuffled]=useState(()=>Object.fromEntries(items.map(i=>[i.sentenceId,shuffledTiles(i.sentenceTiles,seed+':'+i.sentenceId)]))),[answers,setAnswers]=useLiveAnswer<Record<string,(string|null)[]>>(block.id+':answers',{}),[selected,setSelected]=useState<{sentence:string;tile:string}|null>(null),[checked,setChecked]=useLiveAnswer(block.id+':checked',false);
  function slots(item:SentenceItem){return answers[item.sentenceId]||item.sentenceTiles.map(()=>null);}
@@ -57,7 +57,7 @@ export function SentencePreview({block,variant='sentence'}:{block:Block;variant?
  {(shuffled[item.sentenceId]||[]).filter(id=>!slots(item).includes(id)).map(id=><button className="mb-sentence-token" key={id} data-sentence-token={id} draggable onDragStart={e=>start(e,item,id)} aria-pressed={selected?.tile===id&&selected.sentence===item.sentenceId} onClick={()=>setSelected(selected?.tile===id?null:{sentence:item.sentenceId,tile:id})}><span aria-hidden="true">⠿</span>{text(item,id)}</button>)}
  {slots(item).every(Boolean)&&<span className="mb-help">{ui('All tiles placed')}</span>}
  </div>
- <div className="mb-sentence-slots">{slots(item).map((id,index)=><button key={index} className="mb-sentence-slot" data-sentence-slot={index} aria-label={ui(variant==='letters'?'Word':'Sentence')+' '+(si+1)+', '+ui('Position')+' '+(index+1)} draggable={!!id} onDragStart={e=>{if(id)start(e,item,id);}} onDragOver={e=>e.preventDefault()} onDrop={e=>drop(e,item,index)} onClick={()=>{if(selected){if(selected.sentence===item.sentenceId)place(item,selected.tile,index);}else if(id)place(item,id);}}>{id?text(item,id):'\u00a0'}</button>)}</div>
+ <div className="mb-sentence-slots">{slots(item).map((id,index)=><span key={index} className="mb-teacher-hint-anchor"><button className="mb-sentence-slot" data-sentence-slot={index} aria-label={ui(variant==='letters'?'Word':'Sentence')+' '+(si+1)+', '+ui('Position')+' '+(index+1)} draggable={!!id} onDragStart={e=>{if(id)start(e,item,id);}} onDragOver={e=>e.preventDefault()} onDrop={e=>drop(e,item,index)} onClick={()=>{if(selected){if(selected.sentence===item.sentenceId)place(item,selected.tile,index);}else if(id)place(item,id);}}>{id?text(item,id):'\u00a0'}</button>{teacherHints&&<span className="mb-teacher-answer-hint" role="tooltip"><strong>{tileText(item.sentenceTiles[index])}</strong></span>}</span>)}</div>
  </section>)}
  <div className="mb-inline-check"><button className="primary" disabled={!ready} onClick={()=>setChecked(true)}>{ui('Check answers')}</button>{checked&&<span role="status">{items.filter(correct).length} / {items.length} {ui('correct')}</span>}</div>
  </div>;
