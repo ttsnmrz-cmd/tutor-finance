@@ -1552,3 +1552,15 @@ html[data-theme] .mb-selection-popup .mb-student-selection-actions button svg{wi
 #pp-vocabulary-dialog .pp-vocabulary-selection label{display:flex;align-items:center;gap:8px;}
 #pp-vocabulary-dialog .pp-vocabulary-table .mb-vocab-fields{grid-template-columns:24px minmax(0,1fr) minmax(0,.8fr) minmax(0,1.3fr) auto;}
 #pp-vocabulary-dialog :is(.pp-vocabulary-selection,.pp-vocabulary-table) input[type=checkbox]{appearance:auto!important;width:18px!important;height:18px!important;min-width:18px!important;min-height:18px!important;padding:0!important;accent-color:#4e2a84;}
+
+/* The student toolbar lives in the legacy shell; match all three controls. */
+#student-live-material .mb-preview-controls :is(button.mb-preview-vocabulary-button,button.mb-preview-notebook-button,#pointerToggle){
+ background:#fff!important;color:#1f242d!important;border:1px solid #d9dce3!important;box-shadow:0 3px 10px #20113013!important;
+ min-height:40px!important;height:40px!important;border-radius:12px!important;font-family:inherit!important;font-size:14px!important;font-weight:600!important;line-height:1.2!important;
+}
+:root[data-theme="dark"] #student-live-material .mb-preview-controls :is(button.mb-preview-vocabulary-button,button.mb-preview-notebook-button,#pointerToggle){background:#302a3b!important;color:#f0edf5!important;border-color:#51475f!important;box-shadow:0 3px 10px #0003!important;}
+#student-live-material .mb-preview-controls #pointerToggle[aria-pressed=true]{border-color:#7953a6!important;outline:2px solid #7953a6!important;}
+#student-live-material .mb-preview-controls :is(button.mb-preview-vocabulary-button,button.mb-preview-notebook-button,#pointerToggle):hover:not(:disabled){border-color:#9262ce!important;}
+#pp-vocabulary-dialog .pp-vocabulary-missing{margin:0;font-size:13px;color:var(--text-color);padding:8px 10px;background:var(--accent-soft,#eee8f7);border-radius:8px;}
+#pp-notebook-dialog .mb-notebook-new{display:inline-flex!important;align-items:center!important;justify-content:center!important;background:#4e2a84!important;color:#fff!important;border:1px solid #4e2a84!important;border-radius:10px!important;min-height:40px!important;padding:9px 16px!important;font-size:14px!important;font-weight:650!important;}
+#pp-notebook-dialog .mb-notebook-new:disabled{opacity:.55!important;}

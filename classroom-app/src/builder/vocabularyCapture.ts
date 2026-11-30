@@ -11,7 +11,7 @@ export async function captureVocabularyWord(client:SupabaseClient,token:string,s
  let timer:ReturnType<typeof setTimeout>|undefined;
  let ipa='';
  try{
-  ipa=formatIpa(await Promise.race([lookup(word,true,controller.signal),new Promise<string>(resolve=>{timer=setTimeout(()=>{controller.abort();resolve('');},3500);})]));
+  ipa=formatIpa(await Promise.race([lookup(word,true,controller.signal),new Promise<string>(resolve=>{timer=setTimeout(()=>{controller.abort();resolve('');},7500);})]));
  }catch{}finally{clearTimeout(timer);controller.abort();}
  async function addOnly(){
   const {error}=await client.rpc('add_secure_student_vocabulary_word',{p_access_token:token,p_word:word});
