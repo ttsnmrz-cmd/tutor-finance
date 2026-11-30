@@ -85,8 +85,8 @@ RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path='' AS $$
  SELECT jsonb_build_object('session_id',s.id,'status',s.status,'snapshot_id',m.id,
  'title',coalesce(src.body->>'title','Lesson'),
  'plan',jsonb_set(src.body-'teacherNote'-'privateNotes','{blocks}',coalesce((
- SELECT jsonb_agg((b-'teacherNote'-'privateNotes'-'expected'-'answer'-'correctAnswer') || jsonb_build_object('items',coalesce((
- SELECT jsonb_agg(i-'privateNotes'-'expected'-'answer'-'correctAnswer' ORDER BY item_order) FROM jsonb_array_elements(coalesce(b->'items','[]'::jsonb)) WITH ORDINALITY AS item(i,item_order)
+ SELECT jsonb_agg((b-'teacherNote'-'privateNotes') || jsonb_build_object('items',coalesce((
+ SELECT jsonb_agg(i-'privateNotes'-'teacherNote' ORDER BY item_order) FROM jsonb_array_elements(coalesce(b->'items','[]'::jsonb)) WITH ORDINALITY AS item(i,item_order)
  ),'[]'::jsonb)) ORDER BY block_order)
  FROM jsonb_array_elements(coalesce(src.body->'blocks','[]'::jsonb)) WITH ORDINALITY AS block(b,block_order)
  WHERE coalesce((b->>'hiddenFromStudent')::boolean,false)=false
@@ -104,7 +104,8 @@ RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path='' AS $$
 $$;
 REVOKE ALL ON FUNCTION public.start_calendar_live_session(uuid),public.change_calendar_live_material(uuid,uuid,uuid) FROM PUBLIC,anon;
 GRANT EXECUTE ON FUNCTION public.start_calendar_live_session(uuid),public.change_calendar_live_material(uuid,uuid,uuid) TO authenticated;
--- Existing student reader grants deliberately unchanged during legacy link transition.
+-- Preserve production client-side grading fields (expected, answer, correctAnswer).
+-- Teacher-only notes and hidden blocks remain excluded. Existing reader grants unchanged.
 
 -- Snapshots retain the selected version body, or the draft body when no version is selected.
 -- Do not apply until frontend reads snapshots and existing session behavior is tested.
