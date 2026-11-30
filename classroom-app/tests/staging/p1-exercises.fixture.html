@@ -144,6 +144,17 @@ try{
  mount(React.createElement(ExercisePreview,{key:'live-student-hints',plan:livePlan,selected:m2.id,scopeKey:'live-student-hint-fixture',liveSessionId:'hint-fixture-student',studentMode:true,onBack:()=>{}}));
  const studentCard=await waitFor(()=>holder.querySelector('[data-preview-element="match2"] [data-match-side="left"]'),'student matching');
  hover(studentCard);check(!floating()&&!holder.querySelector('.mb-teacher-answer-hint,.mb-teacher-hints-toggle'),'teacher hint leaked to student');
+ // Typed gaps accept case, optional final periods and whitespace, but not changed words or internal punctuation.
+ const normalized={...typed,id:'normalized-typed',content:'__ / __ / __ / __ / __ / __ / __ / __',items:['Have been.','have left','works','can\'t','U.S. airport','work','Be ready.','what?'].map(expected=>({prompt:'',expected}))};
+ const normalizedAnswers={0:'  HAVE   BEEN  ',1:' Have Left.  ',2:'work',3:'cant',4:'US airport',5:'   ',6:'be ready .',7:'what'};
+ mount(React.createElement(ExercisePreview,{key:'normalize-typed',plan:plan(normalized),selected:normalized.id,scopeKey:'normalize-typed',homework:{answers:{'normalized-typed:answers':normalizedAnswers},readOnly:false,onChange:()=>{}},onBack:()=>{}}));
+ const typedFields=()=>[...holder.querySelectorAll('[data-preview-element="normalized-typed"] .mb-typed-answer')];
+ await waitFor(()=>typedFields().length===8,'normalization fields');
+ button('Check answers').click();
+ await waitFor(()=>typedFields().every(e=>e.dataset.result),'normalization result');
+ check(typedFields().map(e=>e.dataset.result).join(',')==='correct,correct,incorrect,incorrect,incorrect,empty,correct,incorrect','typed normalization or punctuation regression');
+ check(typedFields()[0].querySelector('input').value===normalizedAnswers[0],'normalization must preserve entered text');
+ check(holder.querySelector('.mb-inline-check [role="status"]').textContent.includes('3 / 8'),'normalized score mismatch');
  document.querySelector('#result').textContent='PASS P1: free ordering edit, copy, shared order, reset, normal grading, image teacher labels, homework active and review, aligned reset, text without reset, private note icon';
 }catch(e){document.querySelector('#result').textContent='FAIL '+e.message}
 </script></html>
