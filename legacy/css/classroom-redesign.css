@@ -1434,3 +1434,7 @@ html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .m
  padding:2px 6px!important;font:inherit;line-height:1.2!important;vertical-align:baseline;
  margin-block:0!important;
 }
+
+/* The teacher lesson shell must not clip the sticky notes ancestor. */
+#teacher-app #tab-materials:has(.mb-student-preview),#teacher-app #classroom-materials-root:has(.mb-student-preview),#teacher-app #classroom-materials-root .ml-builder-host:has(.mb-student-preview),#teacher-app #classroom-materials-root .mb-builder.mb-student-preview,#teacher-app #classroom-materials-root .mb-builder.mb-student-preview .mb-preview-workspace{overflow:visible!important;}
+#teacher-app #classroom-materials-root .mb-builder.mb-student-preview .mb-preview-notes{overflow:hidden!important;}

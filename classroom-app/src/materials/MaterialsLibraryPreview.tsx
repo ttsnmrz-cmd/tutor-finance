@@ -43,7 +43,7 @@ export function MaterialsLibraryPreview({user}:{user:string;onOld:()=>void}){
    consume();if(!detail.materialId||!detail.sessionId)return;
    if(!window.dispatchEvent(new Event('profiprofit:checkpoint-material-navigation',{cancelable:true})))return;
    const epoch=++navigationEpoch.current;liveLaunchEpoch.current=epoch;
-   try{const data=await repo.library();if(!active||epoch!==navigationEpoch.current)return;const found=data.drafts.find(row=>row.id===detail.materialId);if(!found)throw Error('Материал занятия не найден в вашей библиотеке.');
+   try{const data=await repo.library();if(!active||epoch!==navigationEpoch.current)return;const found=data.drafts.find(row=>row.id===detail.materialId) as LibraryPlan|undefined;if(!found)throw Error('Материал занятия не найден в вашей библиотеке.');
     setDrafts(data.drafts as LibraryPlan[]);setFolder(found.section_id);setNavigation(null);setLiveSessionId(detail.sessionId);setLivePreview(true);setEditor(found as LibraryPlan);setLegacyEditor(false);rememberLocation(found.id,'live',detail.sessionId);setError('');
    }catch(e){if(active&&epoch===navigationEpoch.current)setError((e as Error).message);}finally{if(liveLaunchEpoch.current===epoch)liveLaunchEpoch.current=null;}
   };
