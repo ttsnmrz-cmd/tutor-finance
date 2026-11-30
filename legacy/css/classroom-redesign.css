@@ -1606,3 +1606,7 @@ html[data-theme] .mb-selection-popup .mb-student-selection-actions button svg{wi
 #pp-vocabulary-dialog .mb-vocab-trainer-toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
 #pp-vocabulary-dialog .mb-vocab-trainer-toolbar .mb-vocab-trainer-settings label{flex-direction:row!important;align-items:center;}
 #pp-vocabulary-dialog .mb-vocab-trainer-toolbar .mb-vocab-trainer-settings select{width:55px;min-width:55px;min-height:34px;}
+
+#pp-vocabulary-dialog .mb-vocab-card-grid .mb-vocab-flashcard-audio .mb-vocab-listen{height:44px!important;min-height:44px!important;padding:8px 12px!important;font-size:14px!important;}
+#pp-vocabulary-dialog .mb-vocab-card-actions .mb-vocab-trainer-actions>button{font-size:14px!important;padding:4px 6px!important;}
+@container(max-width:165px){#pp-vocabulary-dialog .mb-vocab-card-grid .mb-vocab-flashcard-audio .mb-vocab-listen{padding:5px 8px!important;font-size:12px!important;}#pp-vocabulary-dialog .mb-vocab-card-actions .mb-vocab-trainer-actions>button{font-size:12px!important;padding:3px!important;}}
