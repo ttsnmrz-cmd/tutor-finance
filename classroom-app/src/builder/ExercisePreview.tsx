@@ -113,7 +113,11 @@ function ExercisePreviewSession({plan,selected,onBack,onNavigate,scopeKey,assetS
   };
   resize();const observer=new ResizeObserver(resize);if(el.parentElement)observer.observe(el.parentElement);if(el.previousElementSibling)observer.observe(el.previousElementSibling);
   window.addEventListener('resize',resize);if(!studentMode)window.addEventListener('scroll',resize,{passive:true,capture:true});
-  return()=>{observer.disconnect();window.removeEventListener('resize',resize);window.removeEventListener('scroll',resize,true);el.style.removeProperty('--mb-workspace-min');el.style.removeProperty('--mb-notes-height');};
+  // Scroll events can be coalesced or delayed after a programmatic jump.
+  // Reconcile geometry while visible, including header changes that move the workspace
+  // without changing its size. Identical measurements never write to layout.
+  const reconcile=studentMode?undefined:window.setInterval(()=>{if(!document.hidden&&el.isConnected)resize();},120);
+  return()=>{observer.disconnect();window.removeEventListener('resize',resize);window.removeEventListener('scroll',resize,true);if(reconcile!==undefined)window.clearInterval(reconcile);el.style.removeProperty('--mb-workspace-min');el.style.removeProperty('--mb-notes-height');};
  },[!!homework,studentMode]);
  const focusKey='pp-preview-focus:'+ (studentMode?'student':'teacher')+':'+(homework?'homework':'lesson');
  const [focusMode,setFocusMode]=useState(()=>{try{const saved=localStorage.getItem(focusKey);if(saved!==null)return saved==='true';}catch{}return !!liveSessionId&&!homework;});
