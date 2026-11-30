@@ -202,8 +202,7 @@ try{
  const notes=await waitFor(()=>holder.querySelector('.mb-preview-notes'),'notes missing');
  const notesText=notes.querySelector('.mb-rich-input'),notesHeading=notes.querySelector('.mb-preview-notes-heading');
  notesText.textContent=Array.from({length:100},(_,i)=>'Note '+i).join('\n');
- await new Promise(resolve=>requestAnimationFrame(resolve));
- check(getComputedStyle(notesText).overflowY==='auto'&&notesText.scrollHeight>notesText.clientHeight,'notes text not independently scrollable');
+ await waitFor(()=>getComputedStyle(notesText).overflowY==='auto'&&notesText.scrollHeight>notesText.clientHeight,'notes text not independently scrollable');
  const before=notesHeading.getBoundingClientRect().top;notesText.scrollTop=100;
  check(notesText.scrollTop>0&&Math.abs(notesHeading.getBoundingClientRect().top-before)<1,'notes heading moved while scrolling');
  // The actual preview component must fill the viewport initially and after scrolling.
