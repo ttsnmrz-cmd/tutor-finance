@@ -806,3 +806,11 @@ html[data-theme] #student-live-material[data-mode="homework"] .pp-homework-conte
 /* Keep only the outer calendar panel frame, not nested card/scroll frames. */
 html[data-theme] #teacher-app #dashboard-calendar>.app-card{border:0!important;box-shadow:none!important;background:transparent!important;}
 html[data-theme] #teacher-app #dashboard-calendar .native-calendar-scroll{border:0!important;box-shadow:none!important;}
+
+/* Student day cards: paint a continuous rounded outline inside the scroll area.
+   The outline is independent of frosted wallpaper backgrounds and child surfaces. */
+html[data-theme] #student-public-view #public-week-calendar{padding:2px!important;box-sizing:border-box;scroll-padding-inline:2px;}
+html[data-theme] #student-public-view #public-week-calendar>.calendar-day-column{position:relative;isolation:isolate;box-sizing:border-box;border:1px solid transparent!important;border-radius:var(--pp-panel-radius,12px)!important;background-clip:padding-box!important;}
+html[data-theme] #student-public-view #public-week-calendar>.calendar-day-column::after{content:"";position:absolute;inset:-1px;border:1px solid var(--pp-shell-border,var(--border-color,#dfe3e8));border-radius:inherit;pointer-events:none;z-index:2;}
+html[data-theme] #student-public-view #public-week-calendar>.calendar-day-column.is-today::after{border-color:var(--primary-color,#4E2A84);}
+html[data-theme="dark"] #student-public-view #public-week-calendar>.calendar-day-column.is-today::after{border-color:#B59ADD;}

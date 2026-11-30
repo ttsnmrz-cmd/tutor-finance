@@ -55,6 +55,17 @@ try{
   const gap=document.querySelector('.mb-preview-gap'),typed=document.querySelector('.mb-typed-answer input');
   assert(Math.abs(gap.getBoundingClientRect().height-typed.getBoundingClientRect().height)<=1,theme+' gap and typed field height mismatch');
  }
+ const student=document.createElement('div');student.id='student-public-view';student.className='pp-student-one-page';student.style.width='min(390px,100%)';student.innerHTML='<div id="public-week-calendar" class="calendar-week-grid public-calendar-week-grid student-calendar-compact"><section class="calendar-day-column is-today">Today</section>'+Array.from({length:6},()=>'<section class="calendar-day-column">Day</section>').join('')+'</div>';document.body.append(student);
+ const studentGrid=student.firstElementChild,day=studentGrid.firstElementChild;
+ for(const theme of ['light','dark'])for(const wallpaper of [false,true]){
+  root.dataset.theme=theme;root.toggleAttribute('data-pp-student-background',wallpaper);
+  const outline=getComputedStyle(day,'::after'),normal=getComputedStyle(day.nextElementSibling,'::after'),box=day.getBoundingClientRect(),scrollBox=studentGrid.getBoundingClientRect();
+  assert(outline.content!=='none'&&outline.borderTopWidth==='1px'&&outline.borderLeftStyle==='solid'&&outline.borderTopColor!==normal.borderTopColor,theme+' current day outline missing');
+  assert(outline.borderTopLeftRadius===getComputedStyle(day).borderTopLeftRadius&&outline.borderBottomLeftRadius===getComputedStyle(day).borderBottomLeftRadius,theme+' mismatched day corners');
+  assert(box.left>=scrollBox.left+1&&box.top>=scrollBox.top+1,theme+' first day touches scroll clipping edge');
+  assert(getComputedStyle(studentGrid).overflowX==='auto',theme+' student horizontal scrolling disabled');
+ }
+ student.remove();root.removeAttribute('data-pp-student-background');
  document.querySelector('#result').textContent='PASS calendar horizontal and vertical scroll, seven weekdays, compact inputs and multiline sizing in both themes';
 }catch(e){document.querySelector('#result').textContent='FAIL '+e.message}
 </script></html>
