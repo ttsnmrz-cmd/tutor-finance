@@ -726,3 +726,12 @@ html[data-theme] .mb-builder.mb-student-preview .mb-preview-workspace>.mb-previe
 .mb-notebook-quick-error{font-size:12px;color:var(--ink);max-width:250px;overflow-wrap:anywhere;}
 .mb-notebook-quick-unsaved{display:block;user-select:text;}
 @media(prefers-reduced-motion:reduce){.mb-preview-notebook-button[data-quick-save="saved"]{animation:none;outline:2px solid #439b68;outline-offset:2px;}}
+
+/* One type scale for classroom navigation and grading actions. */
+.mb-builder.mb-student-preview:not([data-homework-review="true"]) :is(.mb-preview-footer>button,.mb-student-body :is(.mb-check-actions,.mb-inline-check,.mb-image-label-actions)>button){font-size:16px!important;font-weight:700!important;line-height:1.2!important;}
+.mb-builder.mb-student-preview:not([data-homework-review="true"]) .mb-student-body :is(.mb-check-actions,.mb-inline-check,.mb-image-label-actions)>:is(.mb-exercise-reset-button,.mb-image-label-reset),
+.mb-builder.mb-student-preview .mb-preview-footer>button.mb-student-next,
+.mb-builder.mb-student-preview button.mb-filler-next{background:#946414!important;color:#fff!important;border-color:#80550f!important;}
+.mb-builder.mb-student-preview:not([data-homework-review="true"]) .mb-student-body :is(.mb-check-actions,.mb-inline-check,.mb-image-label-actions)>:is(.mb-exercise-reset-button,.mb-image-label-reset):hover:not(:disabled),
+.mb-builder.mb-student-preview .mb-preview-footer>button.mb-student-next:hover:not(:disabled),
+.mb-builder.mb-student-preview button.mb-filler-next:hover:not(:disabled){background:#80550f!important;border-color:#80550f!important;color:#fff!important;}

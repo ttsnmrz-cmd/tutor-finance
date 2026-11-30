@@ -2518,14 +2518,27 @@ function showPublicLessonMaterial(data,studentId,lessonId){
  richNotes.textContent=noteArea.placeholder;
  noteArea.replaceWith(richNotes);
  notesTitle.style.cssText+=';display:flex;align-items:center;justify-content:space-between';notesTitle.append(ppNotesCopyButton(richNotes));
- let previousNotes=null;
+ let previousNotes=null,notesPulseTimer;
  async function refreshNotes(){
    if(!richNotes.isConnected)return;
    try{
      const response=await ppStudentRpc('get_public_calendar_notes',{p_student_id:studentId,p_calendar_lesson_id:lessonId});
      if(!richNotes.isConnected)return;
      if(response.error){if(previousNotes===null)richNotes.textContent='Could not load teacher notes. Retrying…';}
-     else{const next=JSON.stringify(response.data);if(next!==previousNotes){previousNotes=next;renderSharedLessonNotes(richNotes,response.data);}}
+     else{
+       const next=JSON.stringify([String(response.data?.html||''),String(response.data?.plain||'')]);
+       if(next!==previousNotes){
+         const changed=previousNotes!==null;
+         previousNotes=next;
+         const scroll=richNotes.scrollTop;
+         renderSharedLessonNotes(richNotes,response.data);
+         richNotes.scrollTop=scroll;
+         if(changed){
+           clearTimeout(notesPulseTimer);delete notes.dataset.notesUpdated;void notes.offsetWidth;notes.dataset.notesUpdated='true';
+           notesPulseTimer=setTimeout(()=>delete notes.dataset.notesUpdated,2000);
+         }
+       }
+     }
    }catch{if(previousNotes===null&&richNotes.isConnected)richNotes.textContent='Could not load teacher notes. Retrying…';}
    finally{if(richNotes.isConnected)setTimeout(refreshNotes,1500);}
  }

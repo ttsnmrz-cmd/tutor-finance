@@ -71,3 +71,8 @@
 .mb-selection-popup .mb-preview-selection-actions button.mb-add-to-notebook{background:#946414!important;color:#fff!important;border:1px solid #80550f!important;}
 .mb-selection-popup .mb-preview-selection-actions button.mb-add-to-notebook:hover{background:#80550f!important;color:#fff!important;}
 .mb-selection-popup .mb-preview-selection-actions button.mb-add-to-notebook:disabled{opacity:.55;cursor:not-allowed;}
+
+.mb-selection-popup .mb-preview-selection-actions button{background:#946414!important;color:#fff!important;border:1px solid #80550f!important;}
+.mb-selection-popup .mb-preview-selection-actions button:hover:not(:disabled){background:#80550f!important;color:#fff!important;}
+.mb-selection-popup .mb-student-selection-actions button{width:40px!important;height:38px!important;min-width:40px!important;padding:6px!important;}
+.mb-selection-popup .mb-student-selection-actions button svg{width:21px;height:21px;stroke:currentColor;}

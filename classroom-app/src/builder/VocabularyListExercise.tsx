@@ -59,7 +59,7 @@ export function VocabularyTrainer({words}:{words:Word[]}){
    <button type="button" aria-pressed={direction==='ru'} onClick={()=>{if(direction!=='ru')start(words.map((_,i)=>i),'ru');}}>{tr('Translation','Перевод')} → EN</button>
   </div>
   <div className="mb-vocab-trainer-settings"><label>{tr('Cards per batch','Карточек за раз')} <select aria-label={tr('Cards per batch','Карточек за раз')} value={count} onChange={e=>{const n=Number(e.target.value) as CardCount;if(cardCounts.includes(n))changeCount(n);}}>{cardCounts.map(n=><option key={n} value={n}>{n}</option>)}</select></label></div>
-  <div className="mb-vocab-trainer-progress"><progress value={graded} max={deck.length}/><span role="status">{graded} / {deck.length}</span></div>
+  <div className="mb-vocab-trainer-progress"><div className="mb-vocab-progress-track" role="progressbar" aria-valuenow={graded} aria-valuemax={deck.length} aria-valuemin={0}><span style={{width:(graded/deck.length*100)+"%"}}/></div><span role="status">{graded} / {deck.length}</span></div>
   {finished?<div className="mb-vocab-trainer-result">
    <h3>{tr('Round complete','Раунд завершён')}</h3>
    <p>{tr('Known','Знаю')}: <strong>{known}</strong> · {tr('Repeat','Повторить')}: <strong>{missed.length}</strong></p>
@@ -69,7 +69,7 @@ export function VocabularyTrainer({words}:{words:Word[]}){
    <div className="mb-vocab-card-grid" style={{'--mb-vocab-count':count} as React.CSSProperties}>
     {batch.map(id=>{const current=words[id],open=!!revealed[id],done=Object.prototype.hasOwnProperty.call(grades,id);return <article key={id} className="mb-vocab-flashcard" data-grade={done?(grades[id]?'known':'repeat'):undefined}>
      <button type="button" className="mb-vocab-flashcard-prompt" aria-expanded={open} onClick={()=>setRevealed(old=>({...old,[id]:!old[id]}))}>{direction==='en'?current.word:current.translation}</button>
-     {(direction==='en'||open)&&<button type="button" className="mb-vocab-listen" aria-label={tr('Listen','Прослушать')+': '+current.word} onClick={()=>speak(current.word)}>♪ {tr('Listen','Прослушать')}</button>}
+     {(direction==='en'||open)&&<button type="button" className="mb-vocab-listen" aria-label={tr('Listen','Прослушать')+': '+current.word} onClick={()=>speak(current.word)}><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M11 5 6 9H3v6h3l5 4zM15 9a4 4 0 0 1 0 6M18 6a8 8 0 0 1 0 12"/></svg> {tr('Listen','Прослушать')}</button>}
      {open&&<div className="mb-vocab-flashcard-answer"><strong>{direction==='en'?current.translation:current.word}</strong>{current.ipa&&<span>{formatIpa(current.ipa)}</span>}</div>}
      <div className="mb-vocab-card-actions">{done?<span className="mb-vocab-card-status">{grades[id]?tr('✓ Known','✓ Знаю'):tr('↻ Repeat','↻ Повторить')}</span>:!open?<button type="button" className="primary mb-vocab-reveal" onClick={()=>setRevealed(old=>({...old,[id]:true}))}>{tr('Show answer','Показать ответ')}</button>:<div className="mb-vocab-trainer-actions"><button type="button" onClick={()=>grade(id,false)}>{tr('Repeat','Повторить')}</button><button type="button" className="primary" onClick={()=>grade(id,true)}>{tr('I know it','Знаю')}</button></div>}</div>
     </article>;})}
