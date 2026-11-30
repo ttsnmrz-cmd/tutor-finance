@@ -1,0 +1,31 @@
+name: Check semantic pointer
+on:
+  pull_request:
+    paths:
+      - 'classroom-app/src/blocks/pointer-*.js'
+      - 'classroom-app/tests/staging/pointer-anchor.fixture.html'
+      - '.github/workflows/check-pointer-anchor.yml'
+jobs:
+  pointer:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: |
+          cd classroom-app
+          pnpm install --frozen-lockfile
+          pnpm build
+          pnpm exec vite --host 127.0.0.1 --port 8769 --strictPort > /tmp/pointer-vite.log 2>&1 &
+          for i in {1..60}; do
+            if curl -fsS http://127.0.0.1:8769/tests/staging/pointer-anchor.fixture.html >/dev/null; then break; fi
+            sleep 1
+          done
+          chrome=$(command -v google-chrome || command -v chromium || command -v chromium-browser)
+          "$chrome" --headless=new --no-sandbox --disable-dev-shm-usage --enable-logging=stderr --virtual-time-budget=20000 --dump-dom http://127.0.0.1:8769/tests/staging/pointer-anchor.fixture.html > /tmp/pointer-anchor.html
+          grep -oE '<output id="result">[^<]*</output>' /tmp/pointer-anchor.html
+          grep -q '<output id="result">PASS' /tmp/pointer-anchor.html
