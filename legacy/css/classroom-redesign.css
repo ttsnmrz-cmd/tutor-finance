@@ -1352,7 +1352,7 @@ html[data-theme="dark"] :is(#teacher-app,#student-live-material,.pp-homework-rev
   background: #302A3B !important;
   color: #F0EDF5 !important;
 }
-html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .mb-builder .mb-typed-gap-text .mb-typed-answer[data-result="empty"] > :is(input,textarea) {border-style:dashed!important;}
+html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .mb-builder .mb-typed-gap-text .mb-typed-answer[data-result="empty"]:not([data-result="correct"]):not([data-result="incorrect"]) > :is(input,textarea) {border-style:dashed!important;}
 html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .mb-builder .mb-typed-gap-text .mb-typed-answer:not([data-result="correct"]):not([data-result="incorrect"]) > :is(input,textarea):focus-visible {
   outline:2px solid #D99B26!important;outline-offset:1px!important;
 }
