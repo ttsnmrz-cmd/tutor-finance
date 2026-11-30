@@ -2414,12 +2414,31 @@ if(document.readyState==='loading'){
  watchPublicStudentShell();
 }
 
+// Match the teacher's sticky notes height using the actual visible student viewport.
+function bindStudentLiveNotesViewport(overlay,columns){
+ let frame=0,stopped=false;
+ const update=()=>{
+  if(stopped||!overlay.isConnected)return;
+  const box=overlay.getBoundingClientRect(),top=Math.max(box.top+12,columns.getBoundingClientRect().top);
+  const height=Math.max(0,Math.floor(Math.min(box.bottom,innerHeight)-top-12));
+  overlay.style.setProperty('--pp-live-notes-height',height+'px');
+ };
+ const schedule=()=>{cancelAnimationFrame(frame);frame=requestAnimationFrame(update);};
+ const observer=new ResizeObserver(schedule);
+ observer.observe(overlay);
+ const header=overlay.querySelector('.pp-student-live-header');if(header)observer.observe(header);
+ overlay.addEventListener('scroll',schedule,{passive:true});
+ window.addEventListener('resize',schedule,{passive:true});
+ update();schedule();
+ return ()=>{stopped=true;cancelAnimationFrame(frame);observer.disconnect();overlay.removeEventListener('scroll',schedule);window.removeEventListener('resize',schedule);overlay.style.removeProperty('--pp-live-notes-height');};
+}
 function showPublicLessonMaterial(data,studentId,lessonId){
  ensureStudentPortalLayout();
  let overlay=document.getElementById('student-live-material');
  if(!overlay){overlay=document.createElement('div');overlay.id='student-live-material';overlay.style.cssText='position:fixed;inset:0;z-index:99999;background:#f4f5f7;overflow:auto';document.body.append(overlay);}
  overlay._classroomCleanup?.();
  overlay._classroomCleanup=null;
+ overlay._notesViewportCleanup?.();overlay._notesViewportCleanup=null;
  overlay.replaceChildren();
  // Reuse the SAME student dashboard header, including balance and theme toggle.
  const sourceHeader=document.querySelector('#student-public-view .app-header[data-shared-header="1"]');
@@ -2437,7 +2456,7 @@ function showPublicLessonMaterial(data,studentId,lessonId){
    const back=document.createElement('button');
    back.type='button';back.className='pp-student-return';
    back.textContent='← Back to dashboard';
-   back.addEventListener('click',()=>{if(overlay.querySelector('[data-snapshot-unsaved]')&&!confirm(homeworkText('Progress has not been saved. Leave and discard unsaved changes?','Прогресс ещё не сохранён. Выйти и потерять несохранённые изменения?')))return;sessionStorage.removeItem('pp-student-live-lesson');overlay._classroomCleanup?.();overlay.remove();});
+   back.addEventListener('click',()=>{if(overlay.querySelector('[data-snapshot-unsaved]')&&!confirm(homeworkText('Progress has not been saved. Leave and discard unsaved changes?','Прогресс ещё не сохранён. Выйти и потерять несохранённые изменения?')))return;sessionStorage.removeItem('pp-student-live-lesson');overlay._classroomCleanup?.();overlay._notesViewportCleanup?.();overlay.remove();});
    const actions=header.querySelector('.pp-student-header-actions');
    if(actions){
      installStudentProfileMenu(actions);
@@ -2454,9 +2473,11 @@ function showPublicLessonMaterial(data,studentId,lessonId){
  const notes=document.createElement('aside');notes.className='pp-student-live-notes';const notesTitle=document.createElement('h3');notesTitle.append(ppLessonNotesIcon(),document.createTextNode(' '+homeworkText('Live Notes','Заметки урока')));notesTitle.style.cssText='font-weight:700;margin-bottom:12px';
  const noteArea=document.createElement('textarea');noteArea.placeholder='Teacher notes will appear here when live sharing is enabled.';noteArea.readOnly=true;notes.append(notesTitle,noteArea);
  columns.append(drawWrap,notes);main.append(columns);layout.append(main);overlay.append(layout);
+ overlay._notesViewportCleanup=bindStudentLiveNotesViewport(overlay,columns);
  const richNotes=document.createElement('div');
  richNotes.className='pp-student-notes-content';
- richNotes.style.cssText='flex:1;min-height:340px;background:var(--accent-soft);color:var(--text-color);border-radius:10px;padding:12px;overflow:auto;overflow-wrap:anywhere;white-space:pre-wrap';
+ richNotes.style.cssText='background:var(--accent-soft);color:var(--text-color);border-radius:10px;padding:12px';
+ richNotes.tabIndex=0;richNotes.setAttribute('role','region');richNotes.setAttribute('aria-label',homeworkText('Live Notes content','Содержание заметок урока'));
  richNotes.textContent=noteArea.placeholder;
  noteArea.replaceWith(richNotes);
  notesTitle.style.cssText+=';display:flex;align-items:center;justify-content:space-between';notesTitle.append(ppNotesCopyButton(richNotes));
