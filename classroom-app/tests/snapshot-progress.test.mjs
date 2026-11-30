@@ -8,6 +8,57 @@ const state = (answer, position = 'first') => ({
   answers: {'first:text': answer}, position, passed: [],
 });
 
+test('pending exercise answers survive reopening and never overwrite a newer revision', async () => {
+  const storage = new Map();
+  const journal = {getItem: key => storage.get(key), setItem: (key, value) => storage.set(key,value),
+    removeItem: key => storage.delete(key)};
+  const scope = {sessionId:'lesson', snapshotId:'snapshot', studentId:'learner', accessToken:'private-token'};
+  let revision = 3, calls = 0, offline = true, saved = state('baseline');
+  const api = {async rpc(name, args) {
+    if(name === 'get_snapshot_progress') return {data:{revision,state:saved}};
+    calls++;
+    if(offline) return {error:{code:'offline'}};
+    assert.equal(args.p_revision, revision);
+    saved = args.p_state;
+    return {data:++revision};
+  }};
+  const statuses = [];
+  const open = () => createSnapshotProgress(api, scope, s => statuses.push(s), journal);
+  const first = open();
+  await first.load();
+  const pending = {answers:{
+    'text:writing':'paragraph', 'gap:answers':{x:'missing'}, 'match:pairs':['a','b'],
+    'quiz:options':['second'], 'tf:selection':false, 'inline:choice':'option',
+    'columns:placements':{word:'column'}, 'sentence:order':['tile-b','tile-a'],
+    'word:letters':['a','a','b'], 'ordering:order':['z','x'], 'media:answer':'response',
+    'image-labeling:labels':{pin:'label'}
+  },position:'ordering',passed:['text','gap']};
+  await first.enqueue(pending);
+  assert.equal(storage.size,1);
+  assert.ok(!JSON.stringify([...storage]).includes('private-token'));
+  const reload = open();
+  await reload.load();
+  offline = false;
+  assert.deepEqual(reload.resume(),pending);
+  await reload.retry();
+  assert.deepEqual(saved,pending);
+  assert.equal(storage.size,0);
+  offline = true;
+  await reload.enqueue(state('unsent'));
+  revision++;
+  saved = state('fresh');
+  const competingTab = open();
+  assert.deepEqual(await competingTab.load(),state('fresh'));
+  const before = calls;
+  assert.equal(competingTab.resume(),null);
+  assert.equal(statuses.at(-1),'conflict');
+  await competingTab.retry();
+  assert.equal(calls,before);
+  assert.equal(storage.size,1);
+  await competingTab.recoverRemote();
+  assert.equal(storage.size,0);
+});
+
 test('transport hydrates before writes, retains conflicts and rejects stale refreshes', async () => {
   let stored = state('initial');
   let revision = 0;
@@ -170,4 +221,21 @@ test('SQL snapshots, legacy reads, authorization, conflicts, and material versio
   await auth('anon');
   await assert.rejects(() => load(original.id),{code:'42501'});
   assert.equal((await load(original.id,student,replacement)).revision,2);
+  const nextSession = uuid(10), nextSnapshot = uuid(11), editedSnapshot = uuid(12);
+  await db.exec('RESET ROLE');
+  await db.query("UPDATE live_sessions SET status='completed',started_at='2026-11-29' WHERE id=$1",[session]);
+  await db.query('INSERT INTO lessons VALUES (2,$1,$2)',[teacher,student]);
+  await db.query("INSERT INTO live_sessions(id,calendar_lesson_id,teacher_id,status,started_at) VALUES($1,2,$2,'active','2026-11-30')",[nextSession,teacher]);
+  await db.query('INSERT INTO live_session_participants VALUES($1,$2)',[nextSession,student]);
+  await db.query('INSERT INTO live_material_snapshots(id,session_id,teacher_id,source_plan_id,source_revision,source_version_id,body) VALUES($1,$2,$3,$4,1,$5,$6),($7,$2,$3,$4,2,$5,$8)',[nextSnapshot,nextSession,teacher,plan,version,versionBody,editedSnapshot,{...versionBody,title:'Edited'}]);
+  await db.query('UPDATE live_sessions SET material_snapshot_id=$1 WHERE id=$2',[nextSnapshot,nextSession]);
+  const nextRead = (id=nextSnapshot) => value('SELECT get_snapshot_progress($1,$2,$3,$4) AS value',[nextSession,id,student,replacement]);
+  await auth('anon');
+  assert.deepEqual(await nextRead(),{state:state('teacher','third'),revision:0});
+  assert.deepEqual((await nextRead(editedSnapshot)).state,{answers:{},position:null,passed:[]});
+  await assert.rejects(() => value('SELECT previous_snapshot_state($1,$2,$3) AS value',[nextSession,nextSnapshot,student]),{code:'42501'});
+  await auth('authenticated',teacher);
+  assert.equal(Number(await value('SELECT save_snapshot_progress($1,$2,$3,0,$4,null) AS value',[nextSession,nextSnapshot,student,state('new','first')])),1);
+  assert.equal((await nextRead()).state.position,'third');
+  await assert.rejects(() => value('SELECT save_snapshot_progress($1,$2,$3,0,$4,null) AS value',[nextSession,nextSnapshot,student,state('stale')]),{code:'PT409'});
 });

@@ -345,6 +345,8 @@ body.local-materials-preview:has(.mb-student-preview) .card.account{overflow:cli
 
 /* Media authoring: one compact add surface instead of three disconnected controls. */
 .mb-media-editor{margin-top:10px}
+.mb-media-instructions-editor,.mb-media-preview>.mb-media-instructions{margin-top:20px;min-width:0}
+.mb-media-instructions-editor .mb-rich-input{min-height:120px}
 .mb-media-add{display:block;border:1px solid var(--line);border-radius:14px;background:var(--page);padding:14px}
 .mb-media-add-heading{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:11px}
 .mb-media-add-heading strong{font-size:14px}
@@ -456,3 +458,59 @@ dialog.mb-image-upload .mb-image-upload-tab{margin:0 0 12px}
 
 /* Shared spacing for editor mode switchers, not True/False answer controls. */
 .mb-builder .mb-tf-buttons[role="group"]{margin-bottom:12px;}
+
+/* Keep the existing Mustard Gold marker readable in either theme. */
+.mb-builder :is([style*="background-color: rgb(243, 223, 171)"],[style*="background-color: #f3dfab" i],[style*="background-color:#f3dfab" i]) {
+  color: #1F242D !important;
+}
+
+/* Answer fields must remain visible over classroom wallpapers. */
+.mb-builder :is(input,textarea).mb-free-answer-field,
+.mb-builder .mb-typed-answer:not([data-result="correct"]):not([data-result="incorrect"]) :is(input,textarea) {
+  background: #F4F5F7 !important;
+  color: #1F242D !important;
+  border: 1px solid #85808F !important;
+}
+.mb-builder :is(input,textarea).mb-free-answer-field:focus-visible,
+.mb-builder .mb-typed-answer :is(input,textarea):focus-visible {
+  outline: 2px solid #D99B26;
+  outline-offset: 2px;
+}
+
+.mb-dialog.mb-inline-bulk{width:min(720px,calc(100vw - 26px));box-sizing:border-box;max-width:calc(100vw - 26px)}
+.mb-inline-bulk textarea{display:block;width:100%;box-sizing:border-box;margin-top:12px;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:10px}
+.mb-inline-bulk .mb-dialog-actions{flex-wrap:wrap}
+.mb-inline-bulk-preview{margin-top:16px;padding-top:12px;border-top:1px solid var(--line)}
+
+.mb-student-notebook{--ink:var(--text-color);--card:var(--card-bg);--line:var(--border-color);--soft:var(--accent-soft)}
+.mb-student-notebook .mb-notebook-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.mb-notebook-row :is(h2,time){flex:1 1 auto;margin:0}
+.mb-student-notebook article{margin-block:10px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--card)}
+.mb-student-notebook input[type=search]{flex:1;min-width:0;margin-block:6px;box-sizing:border-box}
+.mb-notebook-header h2{display:flex;align-items:center;gap:8px;font-size:1.1rem}
+.mb-student-notebook .mb-notebook-row button{display:grid;place-items:center;min-height:36px;min-width:36px;padding:5px}
+.mb-notebook-row time{flex:0 1 auto}
+.mb-notebook-row :is(.mb-notebook-saved,.mb-notebook-saving){margin-inline-end:auto}
+.mb-notebook-row time:has(+button){margin-inline-end:auto}
+.mb-notebook-saved{color:var(--ink);display:grid;place-items:center}
+.mb-notebook-saving{width:13px;height:13px;border:2px solid var(--line);border-top-color:var(--ink);border-radius:50%;animation:mb-notebook-spin .7s linear infinite}
+@keyframes mb-notebook-spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.mb-notebook-saving{animation:none}}
+.mb-notebook-tools{display:flex;flex-wrap:wrap}
+.mb-notebook-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.mb-student-notebook article .mb-rich-input{margin-top:4px}
+.mb-student-notebook .mb-notes-format{flex-wrap:wrap}
+.mb-notebook-entry{white-space:pre-wrap;overflow-wrap:anywhere}
+.mb-notebook-entry :is(ol,ul){padding-inline-start:1.8em}
+.mb-notebook-entry ol{list-style:decimal}
+.mb-notebook-entry ul{list-style:disc}
+.mb-notebook-conflict{padding:10px;border:1px solid var(--line);border-radius:8px}
+
+.mb-image-label-preview :is(.mb-image-label-placed,.mb-image-label-bank button){touch-action:none}
+
+.mb-student-notebook .mb-notebook-summary{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:.92em;white-space:pre-wrap}
+.mb-student-notebook .mb-notebook-new{display:block;width:100%;margin-top:12px;min-height:40px}
+
+/* Teacher-only correct labels remain visible above learner placements. */
+.mb-image-label-teacher-zone{z-index:3;pointer-events:none}
+.mb-image-label-answer{position:absolute;top:0;left:50%;transform:translate(-50%,-30%);max-width:180px;padding:3px 7px;border:1px solid #26965B;border-radius:6px;background:#E6F7EC;color:#17653A;font-size:12px;line-height:1.2;font-weight:650;white-space:normal;overflow-wrap:anywhere;text-align:center;text-shadow:none;pointer-events:none}

@@ -14,8 +14,9 @@
 .mb-teacher-hint-anchor:hover>.mb-teacher-answer-hint,.mb-teacher-hint-anchor:focus-within>.mb-teacher-answer-hint{display:block}
 
 /* Teacher hints: compact green answer cards without redundant captions. */
-.mb-builder .mb-teacher-answer-hint{background:#E7F7ED;border-color:#91D4A9;color:#17653A;min-width:0;width:max-content;max-width:min(360px,80vw);overflow-wrap:anywhere}
-.mb-builder .mb-teacher-answer-hint strong{color:#17653A}
+.mb-builder .mb-teacher-answer-hint{background:#F4F5F7;border-color:#C9CDD4;color:#1F242D;min-width:0;width:max-content;max-width:min(360px,80vw);overflow-wrap:anywhere}
+.mb-builder .mb-teacher-answer-hint strong{color:inherit}
+:root[data-theme=dark] .mb-builder .mb-teacher-answer-hint{background:#302A3B;border-color:#51475F;color:#F0EDF5}
 .mb-builder .mb-teacher-correct-option{outline:2px solid #26965B;outline-offset:1px;border-radius:9px}
 .mb-builder .mb-match-hint-anchor{display:block;width:100%}
 .mb-builder .mb-match-hint-anchor>.mb-match-card{width:100%}
@@ -307,3 +308,17 @@ html[data-theme="dark"] .mb-builder .mb-free-answer-field{background:#292431!imp
 .mb-builder .mb-inline-group .mb-inline-answer-option[data-result="correct"]{color:#17653A!important;border-color:#26965B!important;background:#E6F7EC!important;}
 .mb-builder .mb-inline-group .mb-inline-answer-option[data-result="incorrect"]{color:#9A2929!important;border-color:#D45656!important;background:#FDECEC!important;}
 .mb-builder .mb-exercise-reset{display:flex;justify-content:flex-start;margin-top:8px;}
+
+/* Shared exercise action bar: reset on the left, check on the right, score between. */
+.mb-builder :is(.mb-inline-check,.mb-check-actions):has(>.mb-exercise-reset-button){justify-content:space-between}
+.mb-builder :is(.mb-inline-check,.mb-check-actions)>.mb-exercise-reset-button{order:-1;margin-inline-end:auto}
+.mb-builder :is(.mb-inline-check,.mb-check-actions,.mb-image-label-actions)>button{
+ box-sizing:border-box!important;min-height:44px!important;height:44px!important;min-width:132px;padding:0 16px!important;
+ display:inline-flex;align-items:center;justify-content:center;line-height:1.2!important;
+}
+.mb-builder .mb-preview-teacher-note{display:flex;align-items:flex-start;gap:12px}
+.mb-builder.mb-student-preview .mb-preview-teacher-note{background:#F4F5F7!important;border-color:#C9CDD4!important;color:#1F242D!important}
+html[data-theme="dark"] .mb-builder.mb-student-preview .mb-preview-teacher-note{background:#302A3B!important;border-color:#51475F!important;color:#F0EDF5!important}
+.mb-builder .mb-preview-teacher-note>.mb-teacher-note-icon{display:inline-flex;flex:0 0 21px;color:var(--muted);margin-top:1px}
+.mb-builder .mb-preview-teacher-note>p{margin:0;min-width:0;overflow-wrap:anywhere;flex:1}
+@container builder (max-width:380px){.mb-builder :is(.mb-inline-check,.mb-check-actions,.mb-image-label-actions)>button{min-width:0;padding:0 10px!important}}

@@ -654,3 +654,36 @@ html body [id="student-live-material"]:has(.mb-builder[data-focus-mode="true"]) 
 /* Progress distinguishes passed steps from the current step. */
 html[data-theme] .mb-builder.mb-student-preview .mb-preview-footer .mb-preview-progress>button.passed{background:#479D69!important;border-color:#479D69!important;}
 html[data-theme] .mb-builder.mb-student-preview .mb-preview-footer .mb-preview-progress>button.current{background:#9262CE!important;border-color:#9262CE!important;}
+
+/* Shared exercise actions: explicit roles, stable columns, no last-child positioning. */
+.mb-builder.mb-student-preview:not([data-homework-review="true"]) .mb-student-body :is(.mb-check-actions,.mb-inline-check,.mb-image-label-actions){
+ display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr)!important;
+ align-items:center!important;gap:8px!important;width:100%!important;box-sizing:border-box!important;
+ margin:24px 0 4px!important;
+}
+.mb-builder.mb-student-preview:not([data-homework-review="true"]) .mb-student-body :is(.mb-check-actions,.mb-inline-check,.mb-image-label-actions)>button{
+ grid-row:1!important;box-sizing:border-box!important;min-width:0!important;width:144px!important;max-width:100%!important;
+ min-height:48px!important;height:48px!important;padding:0 10px!important;margin:0!important;
+ border-radius:14px!important;font-weight:700!important;line-height:1.2!important;
+}
+.mb-builder.mb-student-preview:not([data-homework-review="true"]) .mb-student-body :is(.mb-check-actions,.mb-inline-check,.mb-image-label-actions)>:is(.mb-exercise-reset-button,.mb-image-label-reset){
+ grid-column:1!important;justify-self:start!important;background:#CDA13E!important;border:1px solid #CDA13E!important;color:#1F242D!important;
+}
+.mb-builder.mb-student-preview:not([data-homework-review="true"]) .mb-student-body :is(.mb-check-actions,.mb-inline-check,.mb-image-label-actions)>:is(.mb-exercise-reset-button,.mb-image-label-reset):hover:not(:disabled){background:#DDB354!important;border-color:#DDB354!important;}
+.mb-builder.mb-student-preview:not([data-homework-review="true"]) .mb-student-body :is(.mb-check-actions,.mb-inline-check,.mb-image-label-actions)>button:not(.mb-exercise-reset-button):not(.mb-image-label-reset){
+ grid-column:3!important;justify-self:end!important;background:#4E2A84!important;border:1px solid #4E2A84!important;color:#F4F5F7!important;
+}
+.mb-builder.mb-student-preview:not([data-homework-review="true"]) .mb-student-body :is(.mb-check-actions,.mb-inline-check,.mb-image-label-actions)>button:not(.mb-exercise-reset-button):not(.mb-image-label-reset):hover:not(:disabled){background:#3D2169!important;border-color:#3D2169!important;}
+.mb-builder.mb-student-preview:not([data-homework-review="true"]) .mb-student-body :is(.mb-check-actions,.mb-inline-check,.mb-image-label-actions)>[role="status"]{
+ grid-row:1!important;grid-column:2!important;justify-self:center!important;min-width:0!important;max-width:100%!important;
+ margin:0!important;text-align:center!important;overflow-wrap:anywhere;white-space:normal!important;
+}
+
+/* Notes scroll within the text field; the header and status never enter that scroll area. */
+.mb-builder.mb-student-preview .mb-preview-notes:not(.expanded){display:flex!important;flex-direction:column!important;box-sizing:border-box!important;overflow:hidden!important;min-height:0!important;}
+.mb-builder.mb-student-preview .mb-preview-notes:not(.expanded)>.mb-preview-notes-heading{flex:0 0 auto!important;position:relative!important;top:auto!important;}
+.mb-builder.mb-student-preview .mb-preview-notes:not(.expanded)>.mb-rich-field{display:flex!important;flex-direction:column!important;flex:1 1 0!important;height:0!important;min-height:0!important;overflow:hidden!important;}
+.mb-builder.mb-student-preview .mb-preview-notes:not(.expanded) .mb-rich-input{flex:1 1 0!important;height:0!important;min-height:0!important;max-height:100%!important;overflow-y:auto!important;overscroll-behavior:contain;}
+.mb-builder.mb-student-preview .mb-preview-notes:not(.expanded)>[role="status"]{flex:0 0 auto!important;}
+@media(min-width:701px){.mb-builder.mb-student-preview:not([data-homework-mode="true"]):not([data-homework-review="true"]) .mb-preview-workspace>.mb-preview-notes:not(.expanded){position:sticky!important;top:8px!important;align-self:start!important;height:min(var(--lesson-viewport-height,calc(100dvh - 260px)),calc(100dvh - 24px))!important;max-height:calc(100dvh - 24px)!important;}}
+@media(max-width:700px){.mb-builder.mb-student-preview .mb-preview-workspace>.mb-preview-notes[data-open=true]:not(.expanded){height:calc(100dvh - 125px)!important;max-height:calc(100dvh - 125px)!important;}.mb-builder.mb-student-preview .mb-preview-workspace>.mb-preview-notes:not([data-open=true]):not(.expanded){display:none!important;}}

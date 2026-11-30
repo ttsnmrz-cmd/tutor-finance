@@ -150,22 +150,52 @@ BEGIN
 END;
 $$;
 REVOKE ALL ON FUNCTION public.access_snapshot_progress(uuid,uuid,uuid,uuid,boolean) FROM PUBLIC,anon,authenticated;
+-- Only carry progress across finished calendar lessons with identical material.
+CREATE FUNCTION public.previous_snapshot_state(p_session_id uuid,p_snapshot_id uuid,p_student_id uuid)
+RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path='' AS $$
+ SELECT progress.state
+ FROM public.live_sessions current_session
+ JOIN public.live_material_snapshots current_material
+   ON current_material.session_id=current_session.id AND current_material.id=p_snapshot_id
+ JOIN public.live_material_snapshots previous_material
+   ON previous_material.teacher_id=current_session.teacher_id
+   AND previous_material.source_plan_id=current_material.source_plan_id
+   AND previous_material.source_version_id IS NOT DISTINCT FROM current_material.source_version_id
+   AND previous_material.body=current_material.body
+ JOIN public.live_sessions previous_session ON previous_session.id=previous_material.session_id
+ JOIN public.live_snapshot_progress progress
+   ON progress.session_id=previous_session.id AND progress.snapshot_id=previous_material.id
+   AND progress.student_id=p_student_id AND progress.revision>0
+ WHERE current_session.id=p_session_id
+   AND previous_session.teacher_id=current_session.teacher_id
+   AND previous_session.calendar_lesson_id<>current_session.calendar_lesson_id
+   AND previous_session.status='completed'
+   AND previous_session.started_at<current_session.started_at
+ ORDER BY previous_session.started_at DESC,progress.updated_at DESC,previous_material.id
+ LIMIT 1
+$$;
+REVOKE ALL ON FUNCTION public.previous_snapshot_state(uuid,uuid,uuid) FROM PUBLIC,anon,authenticated;
 CREATE FUNCTION public.get_snapshot_progress(p_session_id uuid,p_snapshot_id uuid,p_student_id uuid,p_access_token uuid DEFAULT NULL)
 RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$
 DECLARE v jsonb;
 BEGIN
  IF NOT public.access_snapshot_progress(p_session_id,p_snapshot_id,p_student_id,p_access_token,false) THEN RAISE EXCEPTION 'Progress unavailable' USING ERRCODE='42501'; END IF;
  SELECT jsonb_build_object('state',state,'revision',revision) INTO v FROM public.live_snapshot_progress WHERE session_id=p_session_id AND snapshot_id=p_snapshot_id AND student_id=p_student_id;
- RETURN coalesce(v,'{"state":{"answers":{},"position":null,"passed":[]},"revision":0}'::jsonb);
+ RETURN coalesce(v,jsonb_build_object('state',coalesce(public.previous_snapshot_state(p_session_id,p_snapshot_id,p_student_id),
+   '{"answers":{},"position":null,"passed":[]}'::jsonb),'revision',0));
 END;
 $$;
 CREATE FUNCTION public.save_snapshot_progress(p_session_id uuid,p_snapshot_id uuid,p_student_id uuid,p_revision bigint,p_state jsonb,p_access_token uuid DEFAULT NULL)
 RETURNS bigint LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$
 DECLARE v bigint;
 BEGIN
+ PERFORM 1 FROM public.live_sessions WHERE id=p_session_id FOR SHARE;
  IF NOT public.access_snapshot_progress(p_session_id,p_snapshot_id,p_student_id,p_access_token,true) THEN RAISE EXCEPTION 'Progress unavailable' USING ERRCODE='42501'; END IF;
  IF p_state IS NULL OR jsonb_typeof(p_state) IS DISTINCT FROM 'object' OR jsonb_typeof(p_state->'answers') IS DISTINCT FROM 'object' OR jsonb_typeof(p_state->'passed') IS DISTINCT FROM 'array' OR NOT (p_state ? 'position') OR jsonb_typeof(p_state->'position') NOT IN ('null','string') OR octet_length(p_state::text)>2000000 OR p_revision IS NULL OR p_revision<0 THEN RAISE EXCEPTION 'Invalid progress' USING ERRCODE='22023'; END IF;
- INSERT INTO public.live_snapshot_progress(session_id,snapshot_id,student_id) VALUES(p_session_id,p_snapshot_id,p_student_id) ON CONFLICT DO NOTHING;
+ INSERT INTO public.live_snapshot_progress(session_id,snapshot_id,student_id,state)
+ VALUES(p_session_id,p_snapshot_id,p_student_id,coalesce(public.previous_snapshot_state(p_session_id,p_snapshot_id,p_student_id),
+  '{"answers":{},"position":null,"passed":[]}'::jsonb))
+ ON CONFLICT DO NOTHING;
  UPDATE public.live_snapshot_progress SET state=CASE WHEN p_access_token IS NULL
  THEN jsonb_set(p_state,'{position}',coalesce(state->'position','null'::jsonb))
  ELSE p_state END,revision=revision+1,updated_at=now()

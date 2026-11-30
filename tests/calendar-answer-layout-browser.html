@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en" data-theme="light"><meta charset="utf-8"><title>Responsive calendar and answer fields</title>
+<link rel="stylesheet" href="../legacy/css/style.css">
+<link rel="stylesheet" href="../legacy/css/classroom-redesign.css">
+<link rel="stylesheet" href="../legacy/css/design-system.css">
+<link rel="stylesheet" href="../legacy/classroom-assets/classroom.css">
+<style>body{margin:0}.test-width{width:var(--test-width);max-width:100%;margin:0}.native-day-track{height:1100px}.mb-typed-gap-text{font-size:18px}</style>
+<div id="teacher-app"><main id="teacher-main"><section id="tab-dashboard"><div id="dashboard-calendar"><div class="test-width"><div class="native-calendar-scroll"><div class="native-week-calendar" id="week-calendar"><div class="native-week-head-spacer"></div></div></div></div></div></section><section id="tab-materials"><div id="classroom-materials-root"><section class="mb-builder mb-student-preview"><div class="mb-student-body"><div class="mb-typed-gap-text">I <button class="mb-preview-gap" type="button">word</button><span class="mb-teacher-hint-anchor"><span class="mb-typed-answer"><input value="work" aria-label="short answer" style="width:8ch"></span></span> every day.<span class="mb-typed-answer"><input value="work at home" aria-label="long answer" style="width:100%"></span><span class="mb-typed-answer"><textarea aria-label="multiline answer" style="min-height:80px">sentence</textarea></span></div><div class="mb-typed-gap-text" id="consecutive-typed"><span class="mb-teacher-hint-anchor"><span class="mb-typed-answer"><input value="first" style="width:8ch"></span></span> sentence one.<br><span class="mb-teacher-hint-anchor"><span class="mb-typed-answer"><input value="second" style="width:8ch"></span></span> sentence two.<p><span class="mb-teacher-hint-anchor"><span class="mb-typed-answer"><input value="third" style="width:8ch"></span></span> sentence three.</p></div><input class="mb-free-answer-field" value="answer" aria-label="free answer"></div></section></div></section></main></div>
+<output id="result">PENDING</output>
+<script>
+try{
+ const grid=document.querySelector('.native-week-calendar'),scroll=document.querySelector('.native-calendar-scroll'),root=document.documentElement;
+ const assert=(v,m)=>{if(!v)throw Error(m)};
+ for(let i=0;i<7;i++){const day=document.createElement('div');day.className='native-day';day.innerHTML='<button class="calendar-day-heading">Day '+(i+1)+'</button><div class="native-day-track"></div>';grid.append(day);}
+ for(const theme of ['light','dark']){
+  root.dataset.theme=theme;
+  for(const width of [390,700,1100]){
+   document.querySelector('.test-width').style.setProperty('--test-width',width+'px');
+   assert(getComputedStyle(scroll).overflowX==='auto',theme+' horizontal overflow disabled');
+   assert(getComputedStyle(scroll).overflowY==='auto',theme+' vertical overflow disabled');
+   if(width<980){assert(scroll.scrollWidth>scroll.clientWidth,theme+' grid does not overflow at '+width);scroll.scrollLeft=scroll.scrollWidth;assert(scroll.scrollLeft>0,theme+' scroll cannot move');const last=grid.lastElementChild.getBoundingClientRect();assert(last.right<=scroll.getBoundingClientRect().right+2,theme+' final day inaccessible');}
+   const first=grid.children[1].getBoundingClientRect(),last=grid.lastElementChild.getBoundingClientRect();
+   assert(Math.abs(first.top-last.top)<2&&first.width>=125,theme+' weekdays compressed or wrapped');
+  }
+  for(const input of document.querySelectorAll('.mb-typed-answer input,input.mb-free-answer-field')){
+   const font=parseFloat(getComputedStyle(input).fontSize),height=input.getBoundingClientRect().height;
+   assert(height>=font&&height<=font*1.9,theme+' answer height '+height+' for font '+font);
+  }
+  assert(document.querySelector('textarea').getBoundingClientRect().height>=80,theme+' multiline compressed');
+  for(const field of document.querySelectorAll('.mb-typed-answer :is(input,textarea)')){
+   const wrapper=field.closest('.mb-typed-answer');
+   for(const result of ['correct','incorrect']){
+    wrapper.dataset.result=result;
+    const style=getComputedStyle(field), outer=getComputedStyle(wrapper);
+    const expected=theme==='dark'?(result==='correct'?'rgb(32, 63, 43)':'rgb(76, 41, 46)'):(result==='correct'?'rgb(230, 247, 236)':'rgb(253, 236, 236)');
+    const border=theme==='dark'?(result==='correct'?'rgb(105, 189, 135)':'rgb(216, 121, 128)'):(result==='correct'?'rgb(38, 150, 91)':'rgb(212, 86, 86)');
+    assert(style.backgroundColor===expected,theme+' '+result+' missing answer fill: '+style.backgroundColor);
+    assert(style.borderTopStyle==='solid'&&parseFloat(style.borderTopWidth)>=1&&style.borderTopColor===border,theme+' '+result+' missing answer outline');
+    assert(parseFloat(outer.borderTopWidth)===0,theme+' double answer border');
+   }
+   const original=field.value;field.value='';
+   for(const state of ['empty',undefined]){
+    if(state)wrapper.dataset.result=state;else delete wrapper.dataset.result;
+    const style=getComputedStyle(field);
+    assert(style.backgroundColor===(theme==='dark'?'rgb(48, 42, 59)':'rgb(244, 245, 247)'),theme+' '+state+' unanswered gap fill missing');
+    assert(style.borderTopStyle===(state==='empty'?'dashed':'solid')&&parseFloat(style.borderTopWidth)>=1,theme+' '+state+' unanswered gap border missing');
+   }
+   field.value=original;delete wrapper.dataset.result;
+  }
+  const consecutive=[...document.querySelectorAll('#consecutive-typed input')];
+  for(let i=1;i<consecutive.length;i++){
+   const previous=consecutive[i-1].getBoundingClientRect(),current=consecutive[i].getBoundingClientRect();
+   assert(current.top-previous.bottom>=4,theme+' consecutive answer fields touch: '+(current.top-previous.bottom));
+  }
+  const gap=document.querySelector('.mb-preview-gap'),typed=document.querySelector('.mb-typed-answer input');
+  assert(Math.abs(gap.getBoundingClientRect().height-typed.getBoundingClientRect().height)<=1,theme+' gap and typed field height mismatch');
+ }
+ const student=document.createElement('div');student.id='student-public-view';student.className='pp-student-one-page';student.style.width='min(390px,100%)';student.innerHTML='<div id="public-week-calendar" class="calendar-week-grid public-calendar-week-grid student-calendar-compact"><section class="calendar-day-column is-today">Today</section>'+Array.from({length:6},()=>'<section class="calendar-day-column">Day</section>').join('')+'</div>';document.body.append(student);
+ const studentGrid=student.firstElementChild,day=studentGrid.firstElementChild;
+ for(const theme of ['light','dark'])for(const wallpaper of [false,true]){
+  root.dataset.theme=theme;root.toggleAttribute('data-pp-student-background',wallpaper);
+  const outline=getComputedStyle(day,'::after'),normal=getComputedStyle(day.nextElementSibling,'::after'),box=day.getBoundingClientRect(),scrollBox=studentGrid.getBoundingClientRect();
+  assert(outline.content!=='none'&&outline.borderTopWidth==='1px'&&outline.borderLeftStyle==='solid'&&outline.borderTopColor!==normal.borderTopColor,theme+' current day outline missing');
+  assert(outline.borderTopLeftRadius===getComputedStyle(day).borderTopLeftRadius&&outline.borderBottomLeftRadius===getComputedStyle(day).borderBottomLeftRadius,theme+' mismatched day corners');
+  assert(box.left>=scrollBox.left+1&&box.top>=scrollBox.top+1,theme+' first day touches scroll clipping edge');
+  assert(getComputedStyle(studentGrid).overflowX==='auto',theme+' student horizontal scrolling disabled');
+ }
+ student.remove();root.removeAttribute('data-pp-student-background');
+ document.querySelector('#result').textContent='PASS calendar horizontal and vertical scroll, seven weekdays, compact inputs and multiline sizing in both themes';
+}catch(e){document.querySelector('#result').textContent='FAIL '+e.message}
+</script></html>

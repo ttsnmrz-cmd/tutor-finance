@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><title>P1 exercise regression</title>
+<div id="target"></div><output id="result">PENDING</output>
+<script type="module">
+import React,{useState} from 'react';
+import {createRoot} from 'react-dom/client';
+import {flushSync} from 'react-dom';
+import {setLanguage} from '../../src/i18n.ts';
+import {setProfiProfitSupabase} from '../../src/supabase.ts';
+import {MediaEditor,MediaPreview} from '../../src/builder/MediaExercise.tsx';
+import {ExerciseEditor} from '../../src/builder/ExerciseEditor.tsx';
+import {ExercisePreview} from '../../src/builder/ExercisePreview.tsx';
+import {ImageLabelingPreview} from '../../src/builder/ImageLabelingExercise.tsx';
+import {OrderingPreview} from '../../src/builder/OrderingExercise.tsx';
+import {LiveAnswerContext} from '../../src/builder/liveAnswers.tsx';
+import {copyExercise} from '../../src/builder/commands.ts';
+import '../../src/builder/builder.css';
+import '../../src/builder/preview-shared.css';
+import '../../src/builder/preview-layout.css';
+setLanguage('en');
+const holder=document.querySelector('#target'),root=createRoot(holder);
+const base={id:'ordering',stage:'s',type:'ranking',title:'Preferences',instructions:'',content:'',items:[{prompt:'SUVs'},{prompt:'Sedans'},{prompt:'Sports cars'}],objectives:[],role:'practice',scope:'lesson',minutes:5};
+const plan=block=>({schemaVersion:1,title:'Fixture',cefr:'B1',age:'Adults',duration:60,framework:'PPP',vocabulary:'',grammar:'',outcomes:'',objectives:[],stages:[{id:'s',name:'Practice',purpose:'',minutes:5,notes:'',reflection:false,homework:false}],blocks:[block]});
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+async function waitFor(fn,message){for(let i=0;i<200;i++){const value=fn();if(value)return value;await sleep(20)}throw Error(message)}
+const check=(v,m)=>{if(!v)throw Error(m)};
+const mount=element=>flushSync(()=>root.render(React.createElement('section',{className:'mb-builder'},element)));
+const rows=()=>[...holder.querySelectorAll('.mb-order-row')];
+const order=()=>rows().map(x=>Number(x.dataset.orderItem)).join(',');
+const button=text=>[...holder.querySelectorAll('button')].find(x=>x.textContent.trim()===text);
+let saved=base;
+function Editor(){const [block,setBlock]=useState(base);return React.createElement(ExerciseEditor,{block,onChange:next=>{saved=next;setBlock(next)},onSave:()=>{},saveStatus:'saved'});}
+function reorder(){const list=rows(),source=list[0].querySelector('.mb-order-preview-grip'),target=list.at(-1),dt=new DataTransfer();source.dispatchEvent(new DragEvent('dragstart',{bubbles:true,dataTransfer:dt}));const r=target.getBoundingClientRect();target.dispatchEvent(new DragEvent('dragover',{bubbles:true,clientY:r.bottom-1,dataTransfer:dt}));target.dispatchEvent(new DragEvent('drop',{bubbles:true,clientY:r.bottom-1,dataTransfer:dt}));}
+let remoteWrites=[],remote={};
+function Shared({student=false}){const [values,setValues]=useState(remote);return React.createElement(LiveAnswerContext.Provider,{value:{student,enabled:true,shuffleSeed:'fixture',values,send:(key,value)=>{remote={...remote,[key]:value};remoteWrites.push([key,value]);setValues(remote)}}},React.createElement(OrderingPreview,{block:saved,teacherHints:!student}));}
+try{
+ mount(React.createElement(Editor));
+ const toggle=await waitFor(()=>holder.querySelector('.mb-free-order-setting input'),'free ordering toggle');
+ check(!toggle.checked,'ordinary ordering must remain default');
+ toggle.click();await waitFor(()=>saved.freeOrdering===true,'setting was not saved');
+ check(copyExercise(plan(saved),saved.id,'Copy').block.freeOrdering===true,'copy lost mode');
+ mount(React.createElement(Shared,{key:'teacher'}));
+ await waitFor(()=>rows().length===3,'ordering rows');
+ check(order()==='0,1,2'&&!button('Check answers')&&!holder.querySelector('.mb-order-correct-index'),'free mode should not shuffle or grade');
+ reorder();await waitFor(()=>order()!=='0,1,2','free reorder did not change');
+ const changed=order();
+ check(remoteWrites.some(([k,v])=>k==='ordering:order'&&v.join(',')===changed),'reorder not sent');
+ mount(React.createElement(Shared,{key:'student',student:true}));
+ await waitFor(()=>rows().length===3&&order()===changed,'student did not receive order');
+ check(!holder.querySelector('[data-result]'),'free mode graded student');
+ button('Reset').click();await waitFor(()=>order()==='0,1,2','reset initial sequence');
+ mount(React.createElement(OrderingPreview,{key:'normal',block:base,teacherHints:true}));
+ await waitFor(()=>holder.querySelector('.mb-order-correct-index'),'normal teacher hints');
+ check(order()!=='0,1,2'&&button('Check answers'),'normal mode unchanged');
+ const image={...base,id:'image',type:'text',choiceMode:'image_labeling',labelZones:[{id:'z1',answer:'lion',x:0,y:0,w:40,h:40},{id:'z2',answer:'wolf',x:40,y:20,w:40,h:40}]};
+ mount(React.createElement(ImageLabelingPreview,{key:'teacher-image',block:image,scope:'',teacherHints:true}));
+ await waitFor(()=>holder.querySelectorAll('.mb-image-label-answer').length===2,'teacher answer labels');
+ check([...holder.querySelectorAll('.mb-image-label-answer')].map(e=>e.textContent).join(',')==='lion,wolf','wrong teacher labels');
+ mount(React.createElement(ImageLabelingPreview,{key:'student-image',block:image,scope:'',teacherHints:false}));
+ await waitFor(()=>holder.querySelector('.mb-image-label-bank'),'student image');
+ check(!holder.querySelector('.mb-image-label-answer'),'teacher answer leaked to student');
+ let homeworkWrites=0;
+ mount(React.createElement(ExercisePreview,{key:'active-homework',plan:plan(saved),selected:saved.id,scopeKey:'homework:active',studentMode:true,homework:{answers:{},readOnly:false,onChange:()=>homeworkWrites++},onBack:()=>{}}));
+ await waitFor(()=>rows().length===3,'active homework ordering');
+ check(!rows()[0].closest('[inert]'),'active homework is inert');
+ reorder();await waitFor(()=>homeworkWrites>0,'active homework did not write answers');
+ mount(React.createElement(ExercisePreview,{key:'review',plan:plan(saved),selected:saved.id,scopeKey:'homework:review:fixture',studentMode:true,homework:{answers:{'ordering:order':[2,0,1]},readOnly:true,onChange:()=>{throw Error('review wrote answers')}},onBack:()=>{}}));
+ await waitFor(()=>rows().length===3&&order()==='2,0,1','review does not restore actual order');
+ check(rows()[0].closest('[inert]')&&!button('Check answers'),'review remains readonly and ungraded');
+ const typed={...base,id:'typed',type:'gaps',choiceMode:'typed',content:'I __ every day.',items:[{prompt:'',expected:'work'}],teacherNote:'Private teacher instructions'};
+ let resetWrites=[];
+ mount(React.createElement(ExercisePreview,{key:'teacher-actions',plan:plan(typed),selected:typed.id,scopeKey:'teacher-actions',homework:{answers:{'typed:answers':{0:'work'}},readOnly:false,onChange:next=>resetWrites.push(next)},onBack:()=>{}}));
+ const reset=await waitFor(()=>holder.querySelector('.mb-exercise-reset-button'),'reset missing for answered exercise');
+ const checkButton=button('Check answers');
+ check(reset.parentElement===checkButton.parentElement,'reset not in check row');
+ check(Math.abs(reset.getBoundingClientRect().height-checkButton.getBoundingClientRect().height)<1,'reset and check heights differ');
+ check(Math.abs(reset.getBoundingClientRect().top-checkButton.getBoundingClientRect().top)<1,'reset and check not on same axis');
+ for(const theme of ['light','dark']){
+  document.documentElement.dataset.theme=theme;
+  check(getComputedStyle(reset).backgroundColor==='rgb(205, 161, 62)',theme+' reset not mustard');
+  check(getComputedStyle(checkButton).backgroundColor==='rgb(78, 42, 132)',theme+' check not violet');
+  const bar=reset.parentElement.getBoundingClientRect(),rr=reset.getBoundingClientRect(),cr=checkButton.getBoundingClientRect();
+  check(Math.abs(rr.left-bar.left)<2&&Math.abs(cr.right-bar.right)<2,theme+' actions not at stable edges');
+ }
+ document.documentElement.dataset.theme='light';
+ checkButton.click();
+ const score=await waitFor(()=>reset.parentElement.querySelector('[role="status"]'),'checked score missing');
+ const bar=reset.parentElement.getBoundingClientRect(),sr=score.getBoundingClientRect();
+ check(Math.abs((sr.left+sr.right)/2-(bar.left+bar.right)/2)<2,'score not centered');
+ const note=holder.querySelector('.mb-preview-teacher-note');
+ check(note?.querySelector('svg')&&note.textContent==='Private teacher instructions','teacher note is not icon and text');
+ const priorNoteTheme=document.documentElement.getAttribute('data-theme');
+ for(const [theme,fill] of [['light','rgb(244, 245, 247)'],['dark','rgb(48, 42, 59)']]){
+  document.documentElement.dataset.theme=theme;
+  check(getComputedStyle(note).backgroundColor===fill,theme+' teacher note background missing');
+ }
+ if(priorNoteTheme===null)document.documentElement.removeAttribute('data-theme');else document.documentElement.dataset.theme=priorNoteTheme;
+ reset.click();await waitFor(()=>resetWrites.length>0&&!holder.querySelector('.mb-exercise-reset-button'),'reset did not clear answers');
+ const plain={...base,id:'plain',type:'text',content:'Read this text.',items:[],teacherNote:'Private teacher instructions'};
+ mount(React.createElement(ExercisePreview,{key:'plain',plan:plan(plain),selected:plain.id,scopeKey:'plain',studentMode:true,homework:{answers:{'plain:checked':true},readOnly:false,onChange:()=>{}},onBack:()=>{}}));
+ await waitFor(()=>holder.querySelector('[data-preview-element="plain"]'),'plain text');
+ check(!holder.querySelector('.mb-exercise-reset-button,.mb-exercise-reset,.mb-preview-teacher-note,.mb-check-actions,.mb-inline-check,.mb-image-label-actions'),'plain text exercise actions or private note visible to student');
+ const legacyPlain={...plain,id:'plain-legacy',items:[{prompt:'Old item',expected:'old answer'}]};
+ mount(React.createElement(ExercisePreview,{key:'plain-legacy',plan:plan(legacyPlain),selected:legacyPlain.id,scopeKey:'plain-legacy',onBack:()=>{}}));
+ await waitFor(()=>holder.querySelector('[data-preview-element="plain-legacy"]'),'legacy plain text');
+ check(!button('Check answers')&&!button('Check')&&!button('Reset'),'legacy Text must not show exercise actions');
+ // Real live-preview path with two matching exercises and one typed exercise.
+ const channels=[];
+ setProfiProfitSupabase({channel(name){const channel={name,handlers:{},on(type,filter,fn){this.handlers[filter.event]=fn;return this;},subscribe(fn){fn?.('SUBSCRIBED');return this;},send(){return Promise.resolve('ok');}};channels.push(channel);return channel;},removeChannel(){return Promise.resolve('ok');},rpc(){return Promise.resolve({data:{plain:'',html:''},error:null});}});
+ const m1={...base,id:'match1',type:'matching',title:'Match first',items:[{prompt:'Deny',expected:'Boarding'},{prompt:'Miss',expected:'A connection'}]};
+ const m2={...base,id:'match2',type:'matching',title:'Match second',items:[{prompt:'Fall victim to',expected:'Theft'},{prompt:'Experience',expected:'Jet lag'}]};
+ const typedLive={...typed,id:'typed-live',content:'I __ every day. She __ at home.',items:[{prompt:'',expected:'work'},{prompt:'',expected:'works'}]};
+ const livePlan={...plan(m1),blocks:[m1,m2,typedLive]};
+ sessionStorage.removeItem('pp-live-progress:hint-fixture:teacher:exercise');sessionStorage.removeItem('pp-live-progress:hint-fixture:teacher:answers');
+ const floating=()=>document.querySelector('.mb-floating-teacher-hint');
+ const hover=el=>{el.scrollIntoView({block:'center'});el.dispatchEvent(new PointerEvent('pointerover',{bubbles:true,pointerType:'mouse'}));};
+ const next=()=>holder.querySelector('.mb-preview-footer>button.primary').click();
+ mount(React.createElement(ExercisePreview,{key:'live-hints',plan:livePlan,selected:m1.id,scopeKey:'live-hint-fixture',liveSessionId:'hint-fixture',onBack:()=>{}}));
+ const first=await waitFor(()=>holder.querySelector('[data-preview-element="match1"] [data-match-side="left"][data-match-id="0"]'),'first live matching');
+ hover(first);await waitFor(()=>floating()?.textContent==='Boarding','first matching hint missing');
+ check(document.querySelectorAll('.mb-floating-teacher-hint').length===1,'duplicate hint');
+ // Match in reverse of the initial shuffled left-column order.
+ const initial=[...holder.querySelectorAll('[data-preview-element="match1"] [data-match-side="left"]')].map(e=>Number(e.dataset.matchId));
+ const pairIds=()=>[...(holder.querySelector('[data-preview-element="match1"] .mb-matching-paired-grid')?.querySelectorAll('[data-match-side="left"].paired')||[])].map(e=>Number(e.dataset.matchId));
+ const matchCard=(side,id)=>holder.querySelector('[data-preview-element="match1"] [data-match-side="'+side+'"][data-match-id="'+id+'"]');
+ const connect=async(id)=>{matchCard('left',id).click();await waitFor(()=>matchCard('left',id).getAttribute('aria-pressed')==='true','left selected');matchCard('right',id).click();await waitFor(()=>matchCard('left',id).classList.contains('paired'),'pair connected');};
+ const sequence=[...initial].reverse();
+ for(const id of sequence)await connect(id);
+ await waitFor(()=>pairIds().join(',')===sequence.join(','),'pairs must append in matching order');
+ matchCard('right',sequence[0]).click();await waitFor(()=>pairIds().join(',')===String(sequence[1]),'unlink must preserve other pair');
+ await connect(sequence[0]);await waitFor(()=>pairIds().join(',')===initial.join(','),'reconnected pair must append');
+ const savedMatching=JSON.parse(sessionStorage.getItem('pp-live-progress:hint-fixture:teacher:answers'));
+ check(savedMatching['match1:match-order'].join(',')===initial.join(','),'pair order must be persisted');
+ next();
+ const second=await waitFor(()=>holder.querySelector('[data-preview-element="match2"] [data-match-side="left"][data-match-id="0"]'),'second live matching');
+ check(!floating(),'old hint survived exercise navigation');
+ hover(second);await waitFor(()=>floating()?.textContent==='Theft','second matching hint missing');
+ const hintToggle=holder.querySelector('.mb-teacher-hints-toggle input');hintToggle.click();
+ await waitFor(()=>!floating()&&!holder.querySelector('.mb-teacher-answer-hint'),'turning hints off failed');
+ hintToggle.click();await waitFor(()=>holder.querySelector('.mb-teacher-answer-hint'),'turning hints on failed');
+ // Draw overlay is the actual event target; the hint must resolve the underlying card.
+ second.scrollIntoView({block:'center'});const rect=second.getBoundingClientRect();
+ const layer=document.querySelector('#annotationLayer');layer.classList.add('drawing');
+ layer.dispatchEvent(new PointerEvent('pointermove',{bubbles:true,pointerType:'mouse',clientX:rect.left+rect.width/2,clientY:rect.top+rect.height/2}));
+ await waitFor(()=>floating()?.textContent==='Theft','drawing overlay prevented teacher hint');
+ layer.classList.remove('drawing');
+ next();const field=await waitFor(()=>holder.querySelector('[data-preview-element="typed-live"] input'),'typed live field');
+ hover(field);await waitFor(()=>floating()?.textContent==='work','typed live hint missing');
+ button('Check answers').click();await waitFor(()=>field.closest('.mb-typed-answer')?.dataset.result==='empty','empty typed field status missing');
+ hover(field);await waitFor(()=>floating()?.textContent==='work','checked empty hint missing');
+ mount(React.createElement(ExercisePreview,{key:'live-student-hints',plan:livePlan,selected:m2.id,scopeKey:'live-student-hint-fixture',liveSessionId:'hint-fixture-student',studentMode:true,onBack:()=>{}}));
+ const studentCard=await waitFor(()=>holder.querySelector('[data-preview-element="match2"] [data-match-side="left"]'),'student matching');
+ hover(studentCard);check(!floating()&&!holder.querySelector('.mb-teacher-answer-hint,.mb-teacher-hints-toggle'),'teacher hint leaked to student');
+ // Typed gaps accept case, optional final periods and whitespace, but not changed words or internal punctuation.
+ const normalized={...typed,id:'normalized-typed',content:'__ / __ / __ / __ / __ / __ / __ / __',items:['Have been.','have left','works','can\'t','U.S. airport','work','Be ready.','what?'].map(expected=>({prompt:'',expected}))};
+ const normalizedAnswers={0:'  HAVE   BEEN  ',1:' Have Left.  ',2:'work',3:'cant',4:'US airport',5:'   ',6:'be ready .',7:'what'};
+ mount(React.createElement(ExercisePreview,{key:'normalize-typed',plan:plan(normalized),selected:normalized.id,scopeKey:'normalize-typed',homework:{answers:{'normalized-typed:answers':normalizedAnswers},readOnly:false,onChange:()=>{}},onBack:()=>{}}));
+ const typedFields=()=>[...holder.querySelectorAll('[data-preview-element="normalized-typed"] .mb-typed-answer')];
+ await waitFor(()=>typedFields().length===8,'normalization fields');
+ button('Check answers').click();
+ await waitFor(()=>typedFields().every(e=>e.dataset.result),'normalization result');
+ check(typedFields().map(e=>e.dataset.result).join(',')==='correct,correct,incorrect,incorrect,incorrect,empty,correct,incorrect','typed normalization or punctuation regression');
+ check(typedFields()[0].querySelector('input').value===normalizedAnswers[0],'normalization must preserve entered text');
+ check(holder.querySelector('.mb-inline-check [role="status"]').textContent.includes('3 / 8'),'normalized score mismatch');
+ // Media text uses the same rich editor and preserves old URL-based lessons.
+ const legacyMedia={...base,id:'media-test',type:'video',content:'https://www.youtube.com/watch?v=dQw4w9WgXcQ',items:[],legacyMediaCaption:'Old caption'};
+ let editedMedia=legacyMedia;
+ function MediaEditorFixture(){const [block,setBlock]=useState(legacyMedia);return React.createElement(MediaEditor,{block,scope:'',onChange:next=>{editedMedia=next;setBlock(next);}});}
+ mount(React.createElement(MediaEditorFixture));
+ const instructionEditor=await waitFor(()=>holder.querySelector('.mb-media-instructions-editor .mb-rich-input'),'media text editor missing');
+ check(instructionEditor.textContent===''&&holder.querySelector('.mb-youtube'),'legacy video must not be editable as instruction');
+ const fieldId='12345678-1234-4123-8123-123456789012';
+ instructionEditor.innerHTML='<strong>Listen and write.</strong><p>Answer: <span data-answer-field="'+fieldId+'" data-answer-size="multiline">□</span></p>';
+ instructionEditor.dispatchEvent(new Event('input',{bubbles:true}));
+ await waitFor(()=>editedMedia.mediaLinks?.[0]?.videoId==='dQw4w9WgXcQ','legacy media not preserved');
+ check(editedMedia.mediaLinks[0].caption==='Old caption'&&editedMedia.content.includes('Listen and write.'),'legacy caption or instructions lost');
+ const mediaPlan=plan(editedMedia);
+ mount(React.createElement(ExercisePreview,{key:'media-student',plan:mediaPlan,selected:editedMedia.id,scopeKey:'media-student',studentMode:true,homework:{answers:{},readOnly:false,onChange:()=>{}},onBack:()=>{}}));
+ const mediaAnswer=await waitFor(()=>holder.querySelector('.mb-media-instructions textarea'),'media answer field missing');
+ check(holder.querySelector('.mb-media-instructions strong')?.textContent==='Listen and write.','media rich formatting missing');
+ check(holder.querySelector('.mb-media-preview').lastElementChild.classList.contains('mb-media-instructions'),'instructions must follow media');
+ check(!mediaAnswer.readOnly,'active media answer must be editable');
+ mount(React.createElement(ExercisePreview,{key:'media-review',plan:mediaPlan,selected:editedMedia.id,scopeKey:'homework:review:media',studentMode:true,homework:{answers:{['media-test:free-field:'+fieldId]:'Recorded answer'},readOnly:true,onChange:()=>{throw Error('readonly media wrote answer')}},onBack:()=>{}}));
+ const reviewAnswer=await waitFor(()=>holder.querySelector('.mb-media-instructions textarea'),'media review answer missing');
+ check(reviewAnswer.readOnly&&reviewAnswer.value==='Recorded answer','media review must restore readonly answer');
+ check(holder.querySelector('.mb-youtube button')&&!holder.querySelector('.mb-youtube button').closest('[inert]'),'review media playback must remain available');
+ // New Gap Fill text can contain unanswered underscores while editing.
+ let gapDraft={...base,id:'gap-draft',type:'gaps',content:'A cheap flight costs ____ euros. Find a bargain.',items:[]};
+ function GapDraftFixture(){const [block,setBlock]=useState(gapDraft);return React.createElement(ExerciseEditor,{block,onChange:next=>{gapDraft=next;setBlock(next);},onSave:()=>{throw Error('Make gap must not require Save')},saveStatus:'dirty'});}
+ mount(React.createElement(GapDraftFixture));
+ const gapEditor=await waitFor(()=>holder.querySelector('.mb-gap-editable'),'Gap Fill switched to plain text because of missing answer');
+ const node=[...gapEditor.childNodes].find(n=>n.nodeType===3&&n.textContent.includes('bargain'));
+ const selection=getSelection(),range=document.createRange(),offset=node.textContent.indexOf('bargain');range.setStart(node,offset);range.setEnd(node,offset+7);selection.removeAllRanges();selection.addRange(range);
+ document.dispatchEvent(new Event('selectionchange'));
+ const make=await waitFor(()=>document.querySelector('.mb-make-gap'),'Make gap missing before Save');make.click();
+ await waitFor(()=>gapDraft.items.length===2,'new gap not saved with unanswered placeholder');
+ check(gapDraft.items[0].expected===''&&gapDraft.items[1].expected==='bargain','existing empty gap or new answer lost');
+ check(holder.querySelector('.mb-gap-editable')===gapEditor,'editor changed during gap creation');
+ // Long teacher notes must scroll independently of their heading.
+ mount(React.createElement(ExercisePreview,{key:'notes-scroll',plan:plan({...base,id:'notes-exercise',type:'text',content:'Reading text',items:[]}),selected:'notes-exercise',scopeKey:'notes-scroll',onBack:()=>{}}));
+ const notes=await waitFor(()=>holder.querySelector('.mb-preview-notes'),'notes missing');
+ const notesText=notes.querySelector('.mb-rich-input'),notesHeading=notes.querySelector('.mb-preview-notes-heading');
+ notesText.textContent=Array.from({length:100},(_,i)=>'Note '+i).join('\n');
+ await new Promise(resolve=>requestAnimationFrame(resolve));
+ check(getComputedStyle(notesText).overflowY==='auto'&&notesText.scrollHeight>notesText.clientHeight,'notes text not independently scrollable');
+ const before=notesHeading.getBoundingClientRect().top;notesText.scrollTop=100;
+ check(notesText.scrollTop>0&&Math.abs(notesHeading.getBoundingClientRect().top-before)<1,'notes heading moved while scrolling');
+ document.querySelector('#result').textContent='PASS P1: free ordering edit, copy, shared order, reset, normal grading, image teacher labels, homework active and review, aligned reset, text without reset, private note icon';
+}catch(e){document.querySelector('#result').textContent='FAIL '+e.message}
+</script></html>

@@ -71,6 +71,23 @@
     },
     ru: {}
   };
+  // Exact UI labels only: avoid substring replacements in lesson material and notes.
+  const uiLabels = {
+    'Обзор':'Overview','Последние занятия':'Recent lessons','Последние оплаты':'Recent payments',
+    'Индивидуальный ученик':'Individual student','Смотреть все':'View all','Все записи':'View all records',
+    'Ссылка ученика':'Student link','Копировать ссылку кабинета ученика':'Copy student cabinet link',
+    'Действия с учеником':'Student actions','Редактировать данные ученика':"Edit student's info",
+    'Настройки Telegram':'Edit Telegram settings','Все даты':'All dates','Прошедшие':'Past',
+    'Предстоящие':'Upcoming','Все статусы':'All statuses','Фильтр по датам занятий':'Filter lesson dates',
+    'Фильтр по статусу занятий':'Filter lesson status','Отменено · списано':'Cancelled · charged',
+    'Отменено · бесплатно':'Cancelled · free','Внести оплату':'Add payment',
+    'Низкие балансы учеников':'Low student balances','Загрузка…':'Loading…',
+    'Закрыть':'Close','Проверка домашней работы':'Homework review','Без материала (выбрать позже)':'No material (choose later)',
+    'Поиск материала…':'Search materials…','Библиотека материалов':'Material library',
+    'Черновик':'Draft','Готово':'Ready','Материалы не найдены.':'No matching materials.',
+    'Платежей нет':'No payments yet','Переключить тему':'Toggle theme'
+  };
+  const exactReverse=Object.fromEntries(Object.entries(uiLabels).map(([ru,en])=>[en,ru]));
   const reverse = {};
   Object.entries(dictionaries.en).forEach(([ru,en]) => reverse[en] = ru);
   dictionaries.ru = reverse;
@@ -80,6 +97,10 @@
     cancelled_charge:'Отменено — списать', cancelled_free:'Отменено — не списывать'
   };
   function translateText(value) {
+    if(typeof value!=='string')return value;
+    const exact=language==='ru'?exactReverse:uiLabels;
+    const trimmed=value.trim();
+    if(Object.hasOwn(exact,trimmed))return value.replace(trimmed,exact[trimmed]);
     let result = value;
     const map = dictionaries[language];
     Object.keys(map).sort((a,b)=>b.length-a.length).forEach(key => {
