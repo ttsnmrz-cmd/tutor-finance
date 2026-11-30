@@ -6,6 +6,7 @@ import React,{useState} from 'react';
 import {createRoot} from 'react-dom/client';
 import {flushSync} from 'react-dom';
 import {setLanguage} from '../../src/i18n.ts';
+import {setProfiProfitSupabase} from '../../src/supabase.ts';
 import {ExerciseEditor} from '../../src/builder/ExerciseEditor.tsx';
 import {ExercisePreview} from '../../src/builder/ExercisePreview.tsx';
 import {ImageLabelingPreview} from '../../src/builder/ImageLabelingExercise.tsx';
@@ -96,6 +97,64 @@ try{
  mount(React.createElement(ExercisePreview,{key:'plain-legacy',plan:plan(legacyPlain),selected:legacyPlain.id,scopeKey:'plain-legacy',onBack:()=>{}}));
  await waitFor(()=>holder.querySelector('[data-preview-element="plain-legacy"]'),'legacy plain text');
  check(!button('Check answers')&&!button('Check')&&!button('Reset'),'legacy Text must not show exercise actions');
+ // Real live-preview path with two matching exercises and one typed exercise.
+ const channels=[];
+ setProfiProfitSupabase({channel(name){const channel={name,handlers:{},on(type,filter,fn){this.handlers[filter.event]=fn;return this;},subscribe(fn){fn?.('SUBSCRIBED');return this;},send(){return Promise.resolve('ok');}};channels.push(channel);return channel;},removeChannel(){return Promise.resolve('ok');},rpc(){return Promise.resolve({data:{plain:'',html:''},error:null});}});
+ const m1={...base,id:'match1',type:'matching',title:'Match first',items:[{prompt:'Deny',expected:'Boarding'},{prompt:'Miss',expected:'A connection'}]};
+ const m2={...base,id:'match2',type:'matching',title:'Match second',items:[{prompt:'Fall victim to',expected:'Theft'},{prompt:'Experience',expected:'Jet lag'}]};
+ const typedLive={...typed,id:'typed-live',content:'I __ every day. She __ at home.',items:[{prompt:'',expected:'work'},{prompt:'',expected:'works'}]};
+ const livePlan={...plan(m1),blocks:[m1,m2,typedLive]};
+ sessionStorage.removeItem('pp-live-progress:hint-fixture:teacher:exercise');sessionStorage.removeItem('pp-live-progress:hint-fixture:teacher:answers');
+ const floating=()=>document.querySelector('.mb-floating-teacher-hint');
+ const hover=el=>{el.scrollIntoView({block:'center'});el.dispatchEvent(new PointerEvent('pointerover',{bubbles:true,pointerType:'mouse'}));};
+ const next=()=>holder.querySelector('.mb-preview-footer>button.primary').click();
+ mount(React.createElement(ExercisePreview,{key:'live-hints',plan:livePlan,selected:m1.id,scopeKey:'live-hint-fixture',liveSessionId:'hint-fixture',onBack:()=>{}}));
+ const first=await waitFor(()=>holder.querySelector('[data-preview-element="match1"] [data-match-side="left"][data-match-id="0"]'),'first live matching');
+ hover(first);await waitFor(()=>floating()?.textContent==='Boarding','first matching hint missing');
+ check(document.querySelectorAll('.mb-floating-teacher-hint').length===1,'duplicate hint');
+ // Match in reverse of the initial shuffled left-column order.
+ const initial=[...holder.querySelectorAll('[data-preview-element="match1"] [data-match-side="left"]')].map(e=>Number(e.dataset.matchId));
+ const pairIds=()=>[...(holder.querySelector('[data-preview-element="match1"] .mb-matching-paired-grid')?.querySelectorAll('[data-match-side="left"].paired')||[])].map(e=>Number(e.dataset.matchId));
+ const matchCard=(side,id)=>holder.querySelector('[data-preview-element="match1"] [data-match-side="'+side+'"][data-match-id="'+id+'"]');
+ const connect=async(id)=>{matchCard('left',id).click();await waitFor(()=>matchCard('left',id).getAttribute('aria-pressed')==='true','left selected');matchCard('right',id).click();await waitFor(()=>matchCard('left',id).classList.contains('paired'),'pair connected');};
+ const sequence=[...initial].reverse();
+ for(const id of sequence)await connect(id);
+ await waitFor(()=>pairIds().join(',')===sequence.join(','),'pairs must append in matching order');
+ matchCard('right',sequence[0]).click();await waitFor(()=>pairIds().join(',')===String(sequence[1]),'unlink must preserve other pair');
+ await connect(sequence[0]);await waitFor(()=>pairIds().join(',')===initial.join(','),'reconnected pair must append');
+ const savedMatching=JSON.parse(sessionStorage.getItem('pp-live-progress:hint-fixture:teacher:answers'));
+ check(savedMatching['match1:match-order'].join(',')===initial.join(','),'pair order must be persisted');
+ next();
+ const second=await waitFor(()=>holder.querySelector('[data-preview-element="match2"] [data-match-side="left"][data-match-id="0"]'),'second live matching');
+ check(!floating(),'old hint survived exercise navigation');
+ hover(second);await waitFor(()=>floating()?.textContent==='Theft','second matching hint missing');
+ const hintToggle=holder.querySelector('.mb-teacher-hints-toggle input');hintToggle.click();
+ await waitFor(()=>!floating()&&!holder.querySelector('.mb-teacher-answer-hint'),'turning hints off failed');
+ hintToggle.click();await waitFor(()=>holder.querySelector('.mb-teacher-answer-hint'),'turning hints on failed');
+ // Draw overlay is the actual event target; the hint must resolve the underlying card.
+ second.scrollIntoView({block:'center'});const rect=second.getBoundingClientRect();
+ const layer=document.querySelector('#annotationLayer');layer.classList.add('drawing');
+ layer.dispatchEvent(new PointerEvent('pointermove',{bubbles:true,pointerType:'mouse',clientX:rect.left+rect.width/2,clientY:rect.top+rect.height/2}));
+ await waitFor(()=>floating()?.textContent==='Theft','drawing overlay prevented teacher hint');
+ layer.classList.remove('drawing');
+ next();const field=await waitFor(()=>holder.querySelector('[data-preview-element="typed-live"] input'),'typed live field');
+ hover(field);await waitFor(()=>floating()?.textContent==='work','typed live hint missing');
+ button('Check answers').click();await waitFor(()=>field.closest('.mb-typed-answer')?.dataset.result==='empty','empty typed field status missing');
+ hover(field);await waitFor(()=>floating()?.textContent==='work','checked empty hint missing');
+ mount(React.createElement(ExercisePreview,{key:'live-student-hints',plan:livePlan,selected:m2.id,scopeKey:'live-student-hint-fixture',liveSessionId:'hint-fixture-student',studentMode:true,onBack:()=>{}}));
+ const studentCard=await waitFor(()=>holder.querySelector('[data-preview-element="match2"] [data-match-side="left"]'),'student matching');
+ hover(studentCard);check(!floating()&&!holder.querySelector('.mb-teacher-answer-hint,.mb-teacher-hints-toggle'),'teacher hint leaked to student');
+ // Typed gaps accept case, optional final periods and whitespace, but not changed words or internal punctuation.
+ const normalized={...typed,id:'normalized-typed',content:'__ / __ / __ / __ / __ / __ / __ / __',items:['Have been.','have left','works','can\'t','U.S. airport','work','Be ready.','what?'].map(expected=>({prompt:'',expected}))};
+ const normalizedAnswers={0:'  HAVE   BEEN  ',1:' Have Left.  ',2:'work',3:'cant',4:'US airport',5:'   ',6:'be ready .',7:'what'};
+ mount(React.createElement(ExercisePreview,{key:'normalize-typed',plan:plan(normalized),selected:normalized.id,scopeKey:'normalize-typed',homework:{answers:{'normalized-typed:answers':normalizedAnswers},readOnly:false,onChange:()=>{}},onBack:()=>{}}));
+ const typedFields=()=>[...holder.querySelectorAll('[data-preview-element="normalized-typed"] .mb-typed-answer')];
+ await waitFor(()=>typedFields().length===8,'normalization fields');
+ button('Check answers').click();
+ await waitFor(()=>typedFields().every(e=>e.dataset.result),'normalization result');
+ check(typedFields().map(e=>e.dataset.result).join(',')==='correct,correct,incorrect,incorrect,incorrect,empty,correct,incorrect','typed normalization or punctuation regression');
+ check(typedFields()[0].querySelector('input').value===normalizedAnswers[0],'normalization must preserve entered text');
+ check(holder.querySelector('.mb-inline-check [role="status"]').textContent.includes('3 / 8'),'normalized score mismatch');
  document.querySelector('#result').textContent='PASS P1: free ordering edit, copy, shared order, reset, normal grading, image teacher labels, homework active and review, aligned reset, text without reset, private note icon';
 }catch(e){document.querySelector('#result').textContent='FAIL '+e.message}
 </script></html>
