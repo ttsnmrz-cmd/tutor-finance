@@ -25,11 +25,35 @@ export function PreviewControls({activeId,scopeKey,onNotes,studentMode=false,liv
  const engine=useRef<(ReturnType<typeof mountPointer>&{destroy:()=>void})|null>(null),activity=useRef(activeId),drawings=useRef(new Map<string,unknown[]>());
  const timer=useRef({seconds:0,started:0}),[elapsed,setElapsed]=useState(0),[running,setRunning]=useState(false);
 
- useEffect(()=>{const api=mountPointer({clip:true}) as ReturnType<typeof mountPointer>&{destroy:()=>void};engine.current=api;api.setRole(studentMode?'student':'teacher');api.setActivity(activeId);const compact=compactAnnotationTools();const channel=liveSessionId?supabase.channel('classroom-pointer:'+liveSessionId,{config:{broadcast:{self:false}}}):null;
-  if(channel)channel.on('broadcast',{event:'pointer-sync'},({payload})=>{if(!studentMode||!payload||payload.activity!==activity.current)return;if(payload.type==='pointer')api.remotePointer(payload);else if(payload.type==='annotations'||payload.type==='annotations-preview'){const shapes=Array.isArray(payload.shapes)?payload.shapes:[];if(payload.type==='annotations')drawings.current.set(activity.current,shapes);api.setShapes(shapes);}}).subscribe();
-  const annotations=(e:Event)=>{const data=(e as CustomEvent).detail;if(!data?.payload||data.payload.activity!==activity.current)return;if(data.type==='annotations')drawings.current.set(activity.current,data.payload.shapes);if(!studentMode&&channel&&['pointer','annotations','annotations-preview'].includes(data.type))void channel.send({type:'broadcast',event:'pointer-sync',payload:{type:data.type,...data.payload}});};
-  window.addEventListener('classroom:annotation',annotations);return()=>{window.removeEventListener('classroom:annotation',annotations);if(channel)void supabase.removeChannel(channel);compact();api.destroy();engine.current=null;};},[liveSessionId,studentMode]);
- useEffect(()=>{activity.current=activeId;engine.current?.setActivity(activeId,drawings.current.get(activeId)||[]);},[activeId]);
+ const requestAnnotations=useRef<()=>void>(()=>{});
+ useEffect(()=>{
+  const api=mountPointer({clip:true,bidirectional:true}) as ReturnType<typeof mountPointer>&{destroy:()=>void};
+  engine.current=api;api.setRole(studentMode?'student':'teacher');api.setActivity(activity.current,drawings.current.get(activity.current)||[]);
+  const compact=compactAnnotationTools(),sender=crypto.randomUUID(),role=studentMode?'student':'teacher';
+  const parts=scopeKey.split(':'),snapshot=studentMode?(parts[0]==='student'&&parts[2]!=='legacy'?parts[2]:null):(parts[0]==='live-snapshot'?parts[1]:null),participant=studentMode?parts[3]:parts[2];
+  const channel=liveSessionId?supabase.channel('classroom-pointer:'+liveSessionId,{config:{broadcast:{self:false}}}):null;
+  let connected=false;
+  const publish=(type:string,data:Record<string,unknown>)=>{if(connected&&channel)void channel.send({type:'broadcast',event:'pointer-sync',payload:{...data,type,sender,role,snapshot,participant}});};
+  const request=()=>publish('request-annotations',{activity:activity.current});
+  requestAnnotations.current=request;
+  if(channel)channel.on('broadcast',{event:'pointer-sync'},({payload})=>{
+   if(!payload||payload.sender===sender||typeof payload.sender!=='string'||payload.activity!==activity.current)return;
+   if(snapshot&&payload.snapshot!==snapshot)return;
+   if(payload.role!==(studentMode?'teacher':'student'))return;
+   if(!studentMode&&snapshot&&payload.participant!==participant)return;
+   if(payload.type==='request-annotations'){publish('annotations',{activity:activity.current,shapes:drawings.current.get(activity.current)||[]});return;}
+   if(payload.type==='pointer')api.remotePointer(payload,payload.sender);
+   else if(payload.type==='annotations'||payload.type==='annotations-preview')api.setRemoteShapes(payload.sender,Array.isArray(payload.shapes)?payload.shapes:[]);
+  }).subscribe(status=>{connected=status==='SUBSCRIBED';if(connected){request();publish('annotations',{activity:activity.current,shapes:drawings.current.get(activity.current)||[]});}});
+  const annotations=(e:Event)=>{
+   const data=(e as CustomEvent).detail;if(!data?.payload||data.payload.activity!==activity.current)return;
+   if(data.type==='annotations')drawings.current.set(activity.current,data.payload.shapes);
+   if(['pointer','annotations','annotations-preview'].includes(data.type))publish(data.type,data.payload);
+  };
+  window.addEventListener('classroom:annotation',annotations);
+  return()=>{connected=false;requestAnnotations.current=()=>{};window.removeEventListener('classroom:annotation',annotations);if(channel)void supabase.removeChannel(channel);compact();api.destroy();engine.current=null;};
+ },[liveSessionId,studentMode,scopeKey]);
+ useEffect(()=>{activity.current=activeId;engine.current?.setActivity(activeId,drawings.current.get(activeId)||[]);requestAnnotations.current();},[activeId]);
  useEffect(()=>{if(studentMode)return;timer.current={seconds:0,started:0};try{const saved=JSON.parse(localStorage.getItem(scopeKey+':timer')||'null');if(saved&&Number.isFinite(saved.seconds)&&Number.isFinite(saved.started))timer.current=saved;}catch{}const tick=()=>{const t=timer.current;setElapsed(t.seconds+(t.started?Math.max(0,Math.floor((Date.now()-t.started)/1000)):0));setRunning(!!t.started);};tick();const id=setInterval(tick,500);return()=>clearInterval(id);},[scopeKey,studentMode]);
  function resetTimer(){timer.current={seconds:0,started:0};setElapsed(0);setRunning(false);try{localStorage.removeItem(scopeKey+':timer');}catch{}}
  function toggleTimer(){const t=timer.current;if(t.started){t.seconds+=Math.floor((Date.now()-t.started)/1000);t.started=0;}else t.started=Date.now();setElapsed(t.seconds);setRunning(!!t.started);try{localStorage.setItem(scopeKey+':timer',JSON.stringify(t));}catch{}}
