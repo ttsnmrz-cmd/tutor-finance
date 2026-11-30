@@ -16,7 +16,7 @@ if(role){
  createRoot(document.querySelector('#target')).render(React.createElement(ExercisePreview,{plan,selected:'first',onBack:()=>{},scopeKey:role==='student'?'student:session:snapshot:learner':'live-snapshot:snapshot:learner',studentMode:role==='student',liveSessionId:'session',onFinished:()=>{parent.fixtureFinished=true;}}));
 }else{
  const channels=new Map();
- let state={revision:0,state:{answers:{},position:null,passed:[]}},offline=true,status='active',ack=null,ackCalls=0,finishCalls=0;
+ let state={revision:0,state:{answers:{},position:null,passed:[]}},offline=true,status='active',ackCalls=0,finishCalls=0;
  window.fixtureChannel=topic=>{
   let callback,subscribed=false;const channel={on(_type,_filter,fn){callback=fn;return this;},subscribe(fn){subscribed=true;if(!channels.has(topic))channels.set(topic,new Set());channels.get(topic).add(this);queueMicrotask(()=>fn?.('SUBSCRIBED'));return this;},async send(message){for(const other of channels.get(topic)||[])if(other!==this)other.receive(message);return 'ok';},receive(message){if(subscribed)queueMicrotask(()=>callback?.({payload:structuredClone(message.payload)}));},close(){subscribed=false;channels.get(topic)?.delete(this);}};return channel;
  };
@@ -28,13 +28,11 @@ if(role){
    if(status!=='active'||p.p_revision!==state.revision)return {error:{code:'PT409'}};
    state={revision:state.revision+1,state:structuredClone(p.p_state)};return {data:state.revision};
   }
-  if(name==='acknowledge_snapshot_finish'){
-   ackCalls++;if(who!=='student'||p.p_revision!==state.revision)return {error:{code:'PT409'}};
-   ack=state.revision;return {data:null};
-  }
+  if(name==='acknowledge_snapshot_finish'){ackCalls++;throw Error('student acknowledgement must not be required');}
+  if(name==='get_snapshot_lifecycle')return {data:status};
   if(name==='get_snapshot_finish_state')return {data:{snapshot_id:'snapshot',status,revisions:{learner:state.revision}}};
-  if(name==='finish_calendar_live_session'){
-   finishCalls++;if(who!=='teacher'||ack!==state.revision||p.p_revisions.learner!==state.revision)return {error:{code:'PT412'}};
+  if(name==='finish_calendar_live_session_teacher'){
+   finishCalls++;if(who!=='teacher'||p.p_revisions.learner!==state.revision)return {error:{code:'PT409'}};
    status='completed';return {data:null};
   }
   throw Error('Unexpected RPC '+name);
@@ -49,17 +47,11 @@ if(role){
   Object.getOwnPropertyDescriptor(win.HTMLInputElement.prototype,'value').set.call(input,'drink');input.dispatchEvent(new win.InputEvent('input',{bubbles:true}));
   await until(()=>doc(student).querySelector('[data-snapshot-unsaved]'),'offline student draft missing');
   doc(teacher).querySelector('.mb-snapshot-finish-button').click();
-  await until(()=>doc(teacher).querySelector('.mb-snapshot-finish')?.textContent.includes('Could not verify every student'), 'offline completion did not fail safely',13000);
-  if(status!=='active'||finishCalls||ackCalls)throw Error('offline student was treated as saved');
-  offline=false;
-  await until(()=>!doc(student).querySelector('[inert]'),'student stayed locked after cancellation');
-  const retry=doc(student).querySelector('.mb-snapshot-save-state button');if(!retry)throw Error('no actionable save warning');retry.click();
-  await until(()=>state.revision>0&&!doc(student).querySelector('[data-snapshot-unsaved]'),'retry did not save answers');
-  if(state.state.answers['first:answers']?.[0]!=='drink')throw Error('answer was lost');
-  doc(teacher).querySelector('.mb-snapshot-finish-button').click();
-  await until(()=>status==='completed'&&window.fixtureFinished,'automatic finish did not complete',12000);
-  if(!ackCalls||finishCalls!==1)throw Error('missing automatic acknowledgement or duplicate finish');
-  result.textContent='PASS automatic finish: no manual student UI, offline blocked, retry saved, fresh acknowledgement, teacher completed';
+  await until(()=>status==='completed'&&window.fixtureFinished,'teacher could not finish independently',12000);
+  if(ackCalls||finishCalls!==1)throw Error('student acknowledgement was required or finish duplicated');
+  if(state.revision!==0)throw Error('offline draft silently overwrote saved state');
+  await until(()=>doc(student).querySelector('.mb-snapshot-save-state')?.textContent.includes('Download drafts'),'closed student draft is not recoverable',22000);
+  result.textContent='PASS teacher-owned finish: offline student no blocker, recorded revision preserved, local draft export available';
  }catch(error){result.textContent='FAIL '+error.message;}
 }
 </script>
