@@ -82,3 +82,16 @@ export function preserveInlineFormatting(before:Block,after:Block):Block|null {
  if(editableText(root)!==after.content)return null;
  return {...after,...formatPatch(before,'content',after.content,root.innerHTML)};
 }
+
+// Append fresh choice IDs without reconstructing the existing rich document.
+export function appendInlineFormatting(before:Block,fragment:Block):Block {
+ const root=document.createElement('div'),html=formatOf(before,'content',before.content);
+ if(html)root.innerHTML=html;else root.textContent=before.content;
+ const existing=!!before.content.trim()||!!root.querySelector('[data-mec-image],[data-answer-field],table');
+ if(!existing)root.replaceChildren();
+ const prefix=existing?editableText(root):'';
+ const separator=existing&&!prefix.endsWith('\n')&&!fragment.content.startsWith('\n')?'\n':'';
+ root.append(document.createTextNode(separator+fragment.content));
+ const content=editableText(root);
+ return {...before,content,items:[...before.items,...fragment.items],...formatPatch(before,'content',content,root.innerHTML)};
+}
