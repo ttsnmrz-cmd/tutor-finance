@@ -176,6 +176,7 @@ const draft = {
 };
 const versionBody = {...draft, title:'Published'};
 const migration = await readFile(new URL('../../legacy/supabase/drafts/20261129_snapshot_progress_combined.sql', import.meta.url), 'utf8');
+const autoFinishMigration = await readFile(new URL('../../legacy/supabase/drafts/20261130_auto_finish_live_sessions.sql', import.meta.url), 'utf8');
 const oldReader = await readFile(new URL('../../legacy/supabase/migrations/027_public_student_lesson_material.sql', import.meta.url), 'utf8');
 
 test('SQL snapshots, legacy reads, authorization, conflicts, and material version changes', async t => {
@@ -360,4 +361,31 @@ test('SQL snapshots, legacy reads, authorization, conflicts, and material versio
   assert.equal(historical.status,'completed');
   assert.equal((await load(original.id,student,replacement)).state.answers['first:text'],'teacher');
   await assert.rejects(()=>save(original.id,3,state('historical overwrite'),replacement),{code:'42501'});
+  await db.exec('RESET ROLE');
+  await db.exec("ALTER TABLE lessons ADD COLUMN status text DEFAULT 'conducted', ADD COLUMN date date DEFAULT CURRENT_DATE-1, ADD COLUMN time text DEFAULT '10:00', ADD COLUMN timezone text DEFAULT 'UTC', ADD COLUMN duration integer DEFAULT 60");
+  await db.exec(autoFinishMigration);
+  const lifecycle=(touch=false,key=replacement)=>value('SELECT get_snapshot_lifecycle($1,$2,$3,$4,$5) AS value',[nextSession,nextSnapshot,student,key,touch]);
+  const teacherFinish=(revisions)=>db.query('SELECT finish_calendar_live_session_teacher($1,$2,$3)',[nextSession,nextSnapshot,revisions]);
+  await auth('anon');assert.equal(await lifecycle(),'active');await assert.rejects(()=>lifecycle(true),{code:'42501'});await assert.rejects(()=>teacherFinish({[student]:1}),{code:'42501'});
+  await auth('authenticated',otherTeacher);await assert.rejects(()=>teacherFinish({[student]:1}),{code:'42501'});
+  await auth('authenticated',teacher);assert.equal(await lifecycle(true,null),'active');await assert.rejects(()=>teacherFinish({[student]:0}),{code:'PT409'});
+  await teacherFinish({[student]:1});await teacherFinish({[student]:1});assert.equal(await lifecycle(false,null),'completed');
+  await auth('anon');assert.equal(await lifecycle(),'completed');await assert.rejects(()=>value('SELECT auto_finish_snapshot_sessions() AS value'),{code:'42501'});
+  await db.exec('RESET ROLE');
+  const idle=uuid(21),recent=uuid(22),recentProgress=uuid(23),future=uuid(24),legacySession=uuid(25),idleSnapshot=uuid(31),recentSnapshot=uuid(32),progressSnapshot=uuid(33),futureSnapshot=uuid(34);
+  for(const [n,id,snapshot] of [[3,idle,idleSnapshot],[4,recent,recentSnapshot],[5,recentProgress,progressSnapshot],[6,future,futureSnapshot],[7,legacySession,null]]){
+   await db.query('INSERT INTO lessons(id,teacher_id,student_id) VALUES($1,$2,$3)',[n,teacher,student]);
+   await db.query("INSERT INTO live_sessions(id,calendar_lesson_id,teacher_id,status,started_at,updated_at) VALUES($1,$2,$3,'active',now()-interval '2 hours',now()-interval '1 hour')",[id,n,teacher]);
+   await db.query('INSERT INTO live_session_participants VALUES($1,$2)',[id,student]);
+   if(snapshot){await db.query('INSERT INTO live_material_snapshots(id,session_id,teacher_id,source_plan_id,source_revision,source_version_id,body) VALUES($1,$2,$3,$4,1,$5,$6)',[snapshot,id,teacher,plan,version,versionBody]);await db.query('UPDATE live_sessions SET material_snapshot_id=$1 WHERE id=$2',[snapshot,id]);}
+  }
+  await db.query('UPDATE live_sessions SET updated_at=now() WHERE id=$1',[recent]);
+  await db.query('INSERT INTO live_snapshot_progress(session_id,snapshot_id,student_id,state,revision) VALUES($1,$2,$3,$4,1)',[recentProgress,progressSnapshot,student,state('recent')]);
+  await db.query("UPDATE lessons SET date=CURRENT_DATE+1 WHERE id=6");
+  assert.equal(await value('SELECT auto_finish_snapshot_sessions() AS value'),1);
+  assert.equal(await value('SELECT status AS value FROM live_sessions WHERE id=$1',[idle]),'completed');
+  for(const id of [recent,recentProgress,future,legacySession])assert.equal(await value('SELECT status AS value FROM live_sessions WHERE id=$1',[id]),'active');
+  assert.equal(await value('SELECT auto_finish_snapshot_sessions() AS value'),0);
+  assert.equal(await value("SELECT count(*)::int AS value FROM lessons WHERE status='conducted'"),7);
+
 });

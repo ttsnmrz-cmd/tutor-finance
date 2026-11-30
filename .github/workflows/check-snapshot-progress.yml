@@ -7,6 +7,7 @@ on:
     paths:
       - classroom-app/**
       - legacy/supabase/drafts/20261129_snapshot_progress_combined.sql
+      - legacy/supabase/drafts/20261130_*auto_finish_live_sessions.sql
       - .github/workflows/check-snapshot-progress.yml
 permissions:
   contents: read
