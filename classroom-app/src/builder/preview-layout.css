@@ -735,3 +735,9 @@ html[data-theme] .mb-builder.mb-student-preview .mb-preview-workspace>.mb-previe
 .mb-builder.mb-student-preview:not([data-homework-review="true"]) .mb-student-body :is(.mb-check-actions,.mb-inline-check,.mb-image-label-actions)>:is(.mb-exercise-reset-button,.mb-image-label-reset):hover:not(:disabled),
 .mb-builder.mb-student-preview .mb-preview-footer>button.mb-student-next:hover:not(:disabled),
 .mb-builder.mb-student-preview button.mb-filler-next:hover:not(:disabled){background:#80550f!important;border-color:#80550f!important;color:#fff!important;}
+
+/* Consistent student classroom toolbar controls (light/dark). */
+.mb-builder.mb-student-preview .mb-preview-controls :is(button.mb-preview-vocabulary-button,button.mb-preview-notebook-button,#pointerToggle){
+ font-family:inherit!important;font-size:14px!important;font-weight:600!important;line-height:1.2!important;
+ min-height:40px!important;height:40px!important;border-radius:12px!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:7px!important;
+}
