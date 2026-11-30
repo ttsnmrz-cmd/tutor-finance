@@ -164,3 +164,12 @@
  #pp-vocabulary-dialog .pp-vocabulary-top-row .pp-vocabulary-filters>input{flex:1 1 auto;}
  #pp-vocabulary-dialog .pp-vocabulary-right-actions{flex:1 1 auto;}
 }
+
+/* Short search, all commands at top; per-word lookup instead of a bulk action. */
+#pp-vocabulary-dialog .pp-vocabulary-top-row .pp-vocabulary-filters>input{flex:0 1 124px!important;width:124px!important;min-width:80px!important;max-width:124px!important;}
+#pp-vocabulary-dialog .pp-vocabulary-top-row .pp-vocabulary-filters select{width:auto!important;max-width:145px!important;}
+#pp-vocabulary-dialog .pp-vocabulary-pronunciation{display:flex;align-items:center;min-width:0;gap:4px;}
+#pp-vocabulary-dialog .pp-vocabulary-pronunciation input{flex:1 1 0;min-width:0;width:0;}
+#pp-vocabulary-dialog .pp-vocabulary-pronunciation .pp-vocabulary-ipa-lookup{flex:0 0 30px;width:30px;min-width:30px;padding:0!important;height:34px!important;min-height:34px!important;}
+#pp-vocabulary-dialog .pp-vocabulary-lookup-popover{flex:none;display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:var(--card,#fff);border:1px solid var(--line,#ddd);border-radius:8px;padding:6px 8px;box-shadow:0 4px 12px #21162f18;font-size:13px;}
+#pp-vocabulary-dialog .pp-vocabulary-lookup-popover>button:last-child{margin-inline-start:auto;min-width:28px;padding:2px!important;}

@@ -1650,3 +1650,40 @@ html[data-theme] .mb-selection-popup .mb-student-selection-actions button svg{wi
 }
 #student-live-material .mb-builder.mb-student-preview .mb-preview-controls #pointerToggle{height:40px!important;min-height:40px!important;box-sizing:border-box!important;}
 #student-live-material .mb-builder.mb-student-preview .mb-preview-controls #pointerToggle[aria-pressed=true]{background:#4e3866!important;color:#fff!important;border-color:#7953a6!important;outline:none!important;}
+
+/* Short search, all commands at top; per-word lookup instead of a bulk action. */
+#pp-vocabulary-dialog .pp-vocabulary-top-row .pp-vocabulary-filters>input{flex:0 1 124px!important;width:124px!important;min-width:80px!important;max-width:124px!important;}
+#pp-vocabulary-dialog .pp-vocabulary-top-row .pp-vocabulary-filters select{width:auto!important;max-width:145px!important;}
+#pp-vocabulary-dialog .pp-vocabulary-pronunciation{display:flex;align-items:center;min-width:0;gap:4px;}
+#pp-vocabulary-dialog .pp-vocabulary-pronunciation input{flex:1 1 0;min-width:0;width:0;}
+#pp-vocabulary-dialog .pp-vocabulary-pronunciation .pp-vocabulary-ipa-lookup{flex:0 0 30px;width:30px;min-width:30px;padding:0!important;height:34px!important;min-height:34px!important;}
+#pp-vocabulary-dialog .pp-vocabulary-lookup-popover{flex:none;display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:var(--card,#fff);border:1px solid var(--line,#ddd);border-radius:8px;padding:6px 8px;box-shadow:0 4px 12px #21162f18;font-size:13px;}
+#pp-vocabulary-dialog .pp-vocabulary-lookup-popover>button:last-child{margin-inline-start:auto;min-width:28px;padding:2px!important;}
+
+/* Consistent classroom actions for teacher and learner; actual navigation class. */
+.mb-builder.mb-student-preview .mb-preview-footer>button.primary.mb-student-next{background:#946414!important;border-color:#80550f!important;color:#fff!important;font-size:16px!important;font-weight:700!important;}
+.mb-builder.mb-student-preview .mb-preview-footer>button.primary.mb-student-next:hover:not(:disabled){background:#80550f!important;color:#fff!important;}
+
+/* Paint only actual classroom cards; no gray base behind the glass. */
+html:not([data-theme="dark"]){--pp-classroom-surface:#fff;}
+html:not([data-theme="dark"]):is([data-pp-teacher-wallpaper],[data-pp-student-background]){--pp-classroom-surface:rgba(255,255,255,.82);--pp-classroom-blur:blur(1px);}
+html:not([data-theme="dark"]) :is(#teacher-app,#student-live-material) .mb-builder.mb-student-preview :is(.mb-preview-top,.mb-preview-workspace>.mb-student-card){background:var(--pp-classroom-surface)!important;backdrop-filter:var(--pp-classroom-blur)!important;-webkit-backdrop-filter:var(--pp-classroom-blur)!important;}
+html[data-theme] #student-live-material:not([data-mode="homework"]) .pp-student-live-one-page .pp-student-live-main{background:transparent!important;box-shadow:none!important;border:0!important;}
+#student-live-material .pp-student-live-header{position:relative!important;z-index:2000!important;overflow:visible!important;}
+#student-live-material .pp-student-live-header .pp-student-header-actions,#student-live-material .pp-student-live-header .pp-student-settings{overflow:visible!important;}
+#student-live-material .pp-student-live-layout{position:relative;z-index:0;}
+#student-live-material .pp-student-settings-menu{z-index:2001!important;}
+/* One light/dark control system for teacher and learner. */
+html[data-theme] :is(#teacher-app,#student-live-material) .mb-builder.mb-student-preview .mb-preview-controls>button:not(.mb-bring-here),
+html[data-theme] :is(#teacher-app,#student-live-material) .mb-builder.mb-student-preview .mb-preview-controls #pointerToggle,
+html[data-theme] :is(#teacher-app,#student-live-material) .mb-builder.mb-student-preview .mb-preview-controls>.mb-preview-timer{
+ background:#fff!important;color:#1f242d!important;border:1px solid #d9dce3!important;box-shadow:0 3px 10px #20113013!important;border-radius:12px!important;font-family:inherit!important;font-size:14px!important;font-weight:650!important;line-height:1.2!important;height:40px!important;min-height:40px!important;box-sizing:border-box!important;
+}
+html[data-theme="dark"] :is(#teacher-app,#student-live-material) .mb-builder.mb-student-preview .mb-preview-controls>button:not(.mb-bring-here),
+html[data-theme="dark"] :is(#teacher-app,#student-live-material) .mb-builder.mb-student-preview .mb-preview-controls #pointerToggle,
+html[data-theme="dark"] :is(#teacher-app,#student-live-material) .mb-builder.mb-student-preview .mb-preview-controls>.mb-preview-timer{background:#302a3b!important;color:#f0edf5!important;border-color:#51475f!important;box-shadow:0 3px 10px #0003!important;}
+html[data-theme] :is(#teacher-app,#student-live-material) .mb-builder.mb-student-preview .mb-preview-controls>#pointerToolbar{background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important;height:40px!important;min-height:40px!important;}
+html[data-theme] :is(#teacher-app,#student-live-material) .mb-builder.mb-student-preview .mb-preview-controls>button[aria-pressed=true]:not(.mb-bring-here){background:#4e3866!important;color:#fff!important;border-color:#7953a6!important;}
+html[data-theme] :is(#teacher-app,#student-live-material) .mb-builder.mb-student-preview .mb-preview-controls #pointerToggle[aria-pressed=true]{background:#4e3866!important;color:#fff!important;border-color:#7953a6!important;outline:none!important;}
+html[data-theme] :is(#teacher-app,#student-live-material) .mb-builder.mb-student-preview .mb-preview-controls>button.mb-notes-mobile-toggle{align-items:center;justify-content:center;white-space:nowrap!important;}
+#student-live-material .mb-preview-controls>.mb-notes-mobile-toggle{display:none!important;}

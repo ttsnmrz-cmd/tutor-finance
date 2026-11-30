@@ -741,3 +741,7 @@ html[data-theme] .mb-builder.mb-student-preview .mb-preview-workspace>.mb-previe
  font-family:inherit!important;font-size:14px!important;font-weight:600!important;line-height:1.2!important;
  min-height:40px!important;height:40px!important;border-radius:12px!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:7px!important;
 }
+
+/* Consistent classroom actions for teacher and learner; actual navigation class. */
+.mb-builder.mb-student-preview .mb-preview-footer>button.primary.mb-student-next{background:#946414!important;border-color:#80550f!important;color:#fff!important;font-size:16px!important;font-weight:700!important;}
+.mb-builder.mb-student-preview .mb-preview-footer>button.primary.mb-student-next:hover:not(:disabled){background:#80550f!important;color:#fff!important;}
