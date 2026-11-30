@@ -8,6 +8,7 @@ import {flushSync} from 'react-dom';
 import {setLanguage} from '../../src/i18n.ts';
 import {setProfiProfitSupabase} from '../../src/supabase.ts';
 import {MediaEditor,MediaPreview} from '../../src/builder/MediaExercise.tsx';
+import {clipboardNoteText} from '../../src/builder/clipboardImport.ts';
 import {RichTextField} from '../../src/builder/RichTextField.tsx';
 import {TextImageScope} from '../../src/builder/inlineImages.tsx';
 import {ExerciseEditor} from '../../src/builder/ExerciseEditor.tsx';
@@ -245,6 +246,23 @@ try{
  mount(React.createElement(ImageCaretFixture,{key:'image-reopen'}));
  await waitFor(()=>holder.querySelector('.mb-rich-input')?.textContent.includes('Text after image'),'image text not restored');
  check(holder.querySelector('.mb-rich-input [data-mec-image]'),'image lost after reopening');
+ // Rich clipboard paste preserves a whole grammar table and semantic list.
+ let clipboardText={value:'',html:''};
+ function ClipboardFixture(){const [data,setData]=useState(clipboardText);return React.createElement(RichTextField,{label:'Clipboard',...data,onChange:(value,html)=>{clipboardText={value,html};setData(clipboardText);}});}
+ mount(React.createElement(ClipboardFixture));
+ const pasteHost=await waitFor(()=>holder.querySelector('.mb-rich-input'),'clipboard editor missing');
+ pasteHost.focus();const pasteRange=document.createRange();pasteRange.selectNodeContents(pasteHost);pasteRange.collapse(false);getSelection().removeAllRanges();getSelection().addRange(pasteRange);
+ const clipboard=new DataTransfer();clipboard.setData('text/plain','Sentence structure\n\n\nPresent Simple\tPast Simple\nShe works.\tShe worked.\n\n\nShe works.\n\n\nDid she work?');
+ clipboard.setData('text/html','<h2>Sentence structure</h2>\n<table><thead><tr><th>Present Simple</th><th>Past Simple</th></tr></thead><tbody><tr><td>She <strong>works.</strong></td><td>She worked.</td></tr></tbody></table>\n<ol><li><p>She <b>works.</b></p></li>\n<li><p>Did she <span style="font-weight:700">work?</span></p></li></ol><script>window.clipboardUnsafe=true</script>');
+ pasteHost.dispatchEvent(new ClipboardEvent('paste',{bubbles:true,cancelable:true,clipboardData:clipboard}));
+ await waitFor(()=>clipboardText.html.includes('<table'),'rich paste lost table');
+ check(pasteHost.querySelectorAll('table tr').length===2&&pasteHost.querySelectorAll('ol li').length===2,'rich paste lost rows or list');
+ check(pasteHost.querySelector('td strong,td b')&&pasteHost.querySelector('li strong,li b'),'rich paste lost emphasis');
+ check(!pasteHost.querySelector('script')&&!window.clipboardUnsafe,'unsafe clipboard content retained');
+ const noteClipboard=new DataTransfer();noteClipboard.setData('text/plain','Yes, she is.\n\n\nNo, she is not.');noteClipboard.setData('text/html','<ol start="3"><li><p>Yes, she is.</p></li><li><p>No, she is not.</p></li></ol>');
+ check(clipboardNoteText(noteClipboard)==='3. Yes, she is.\n4. No, she is not.','note paste lost list numbers or added blank lines');
+ mount(React.createElement(ClipboardFixture,{key:'clipboard-reopen'}));
+ await waitFor(()=>holder.querySelector('.mb-rich-input table')&&holder.querySelector('.mb-rich-input ol'),'formatted paste not restored');
  document.querySelector('#result').textContent='PASS P1: free ordering edit, copy, shared order, reset, normal grading, image teacher labels, homework active and review, aligned reset, text without reset, private note icon';
 }catch(e){document.querySelector('#result').textContent='FAIL '+e.message}
 </script></html>
