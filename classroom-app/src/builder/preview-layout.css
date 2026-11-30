@@ -687,3 +687,8 @@ html[data-theme] .mb-builder.mb-student-preview .mb-preview-footer .mb-preview-p
 .mb-builder.mb-student-preview .mb-preview-notes:not(.expanded)>[role="status"]{flex:0 0 auto!important;}
 @media(min-width:701px){.mb-builder.mb-student-preview:not([data-homework-mode="true"]):not([data-homework-review="true"]) .mb-preview-workspace>.mb-preview-notes:not(.expanded){position:sticky!important;top:8px!important;align-self:start!important;height:min(var(--mb-notes-height,var(--lesson-viewport-height,calc(100dvh - 260px))),calc(100dvh - 24px))!important;max-height:calc(100dvh - 24px)!important;overflow-anchor:none;}}
 @media(max-width:700px){.mb-builder.mb-student-preview .mb-preview-workspace>.mb-preview-notes[data-open=true]:not(.expanded){height:calc(100dvh - 125px)!important;max-height:calc(100dvh - 125px)!important;}.mb-builder.mb-student-preview .mb-preview-workspace>.mb-preview-notes:not([data-open=true]):not(.expanded){display:none!important;}}
+
+/* Live Notes are a compact notebook, not exercise paragraphs. */
+.mb-builder.mb-student-preview .mb-preview-notes .mb-rich-input{line-height:1.5!important;}
+.mb-builder.mb-student-preview .mb-preview-notes .mb-rich-input :is(p,div:not([class]):not([data-callout])){line-height:inherit!important;margin-block:0!important;}
+.mb-builder.mb-student-preview .mb-preview-notes .mb-rich-input :is(p,div:not([class]):not([data-callout])) + :is(p,div:not([class]):not([data-callout])){margin-block-start:0!important;}
