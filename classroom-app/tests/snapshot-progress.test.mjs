@@ -263,4 +263,12 @@ test('SQL snapshots, legacy reads, authorization, conflicts, and material versio
   assert.equal(Number(await value('SELECT save_snapshot_progress($1,$2,$3,0,$4,null) AS value',[nextSession,nextSnapshot,student,state('new','first')])),1);
   assert.equal((await nextRead()).state.position,'third');
   await assert.rejects(() => value('SELECT save_snapshot_progress($1,$2,$3,0,$4,null) AS value',[nextSession,nextSnapshot,student,state('stale')]),{code:'PT409'});
+  await db.exec('RESET ROLE');
+  await db.query("UPDATE live_sessions SET status='completed' WHERE id=$1",[session]);
+  await auth('anon');
+  const historical=await read(replacement);
+  assert.equal(historical.snapshot_id,original.id);
+  assert.equal(historical.status,'completed');
+  assert.equal((await load(original.id,student,replacement)).state.answers['first:text'],'teacher');
+  await assert.rejects(()=>save(original.id,2,state('historical overwrite'),replacement),{code:'42501'});
 });

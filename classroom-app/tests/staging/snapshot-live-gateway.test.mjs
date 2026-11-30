@@ -105,6 +105,9 @@ test('GoTrue, PostgREST, PostgreSQL policies and concurrent snapshot progress',a
  assert.equal((await write(1,{...state,position:'first'},{...args,p_access_token:null},teacher.access_token)).status,200);
  assert.deepEqual((await rpc('get_snapshot_progress',args)).data.state,state);
  sql(`UPDATE live_sessions SET status='completed' WHERE id='${session}';`);
+ const historical=await rpc('get_secure_student_lesson_material',{p_access_token:token,p_calendar_lesson_id:lessonId});
+ assert.equal(historical.data.status,'completed');
+ assert.equal(historical.data.snapshot_id,snapshot);
  assert.equal((await write(2,state)).data.code,'42501');
  assert.equal((await rpc('start_calendar_live_session',{p_session_id:nextSession},teacher.access_token)).status,204);
  const next=await rpc('get_secure_student_lesson_material',{p_access_token:token,p_calendar_lesson_id:lessonId+1});

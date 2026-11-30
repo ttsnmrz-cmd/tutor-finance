@@ -42,7 +42,7 @@ REVOKE ALL ON FUNCTION public.capture_live_material_snapshot(uuid,uuid,uuid) FRO
 CREATE FUNCTION public.get_teacher_live_snapshot(p_session_id uuid)
 RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path='' AS $$
  SELECT jsonb_build_object('id',m.id,'source_plan_id',m.source_plan_id,'body',m.body,
- 'participants',(SELECT coalesce(jsonb_agg(st.id ORDER BY st.id),'[]'::jsonb)
+ 'status',s.status,'participants',(SELECT coalesce(jsonb_agg(st.id ORDER BY st.id),'[]'::jsonb)
  FROM public.live_session_participants lp JOIN public.students st ON st.id=lp.student_id AND st.teacher_id=s.teacher_id
  WHERE lp.session_id=s.id AND NOT st.archived))
  FROM public.live_sessions s JOIN public.live_material_snapshots m ON m.session_id=s.id AND m.id=s.material_snapshot_id AND m.teacher_id=s.teacher_id
@@ -98,7 +98,7 @@ RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path='' AS $$
  LEFT JOIN public.teaching_lesson_plans p ON p.id=s.material_plan_id AND p.teacher_id=s.teacher_id
  LEFT JOIN public.teaching_lesson_versions v ON v.id=s.material_version_id AND v.plan_id=p.id AND v.teacher_id=s.teacher_id
  CROSS JOIN LATERAL (SELECT CASE WHEN s.material_snapshot_id IS NOT NULL THEN m.body ELSE coalesce(v.body,p.body) END AS body) src
- WHERE st.id=p_student_id AND NOT st.archived AND l.id=p_calendar_lesson_id AND s.status='active' AND src.body IS NOT NULL
+ WHERE st.id=p_student_id AND NOT st.archived AND l.id=p_calendar_lesson_id AND (s.status='active' OR (m.id IS NOT NULL AND s.started_at IS NOT NULL)) AND src.body IS NOT NULL
  AND (m.id IS NULL OR EXISTS(SELECT 1 FROM public.live_session_participants lp WHERE lp.session_id=s.id AND lp.student_id=st.id))
  AND (l.student_id=st.id OR EXISTS(SELECT 1 FROM public.lesson_members lm WHERE lm.lesson_id=l.id AND lm.student_id=st.id));
 $$;
@@ -197,7 +197,7 @@ BEGIN
   '{"answers":{},"position":null,"passed":[]}'::jsonb))
  ON CONFLICT DO NOTHING;
  UPDATE public.live_snapshot_progress SET state=CASE WHEN p_access_token IS NULL
- THEN jsonb_set(p_state,'{position}',coalesce(state->'position','null'::jsonb))
+ THEN jsonb_set(jsonb_set(p_state,'{position}',coalesce(state->'position','null'::jsonb)),'{passed}',coalesce(state->'passed','[]'::jsonb))
  ELSE p_state END,revision=revision+1,updated_at=now()
  WHERE session_id=p_session_id AND snapshot_id=p_snapshot_id AND student_id=p_student_id AND revision=p_revision RETURNING revision INTO v;
  IF v IS NULL THEN RAISE EXCEPTION 'Progress revision conflict' USING ERRCODE='PT409'; END IF;

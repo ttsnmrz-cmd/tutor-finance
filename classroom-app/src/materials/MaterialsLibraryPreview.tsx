@@ -25,35 +25,9 @@ export function MaterialsLibraryPreview({user}:{user:string;onOld:()=>void}){
  const [sections,setSections]=useState<MaterialSection[]>([]),[drafts,setDrafts]=useState<LibraryPlan[]>([]),[versions,setVersions]=useState<VersionRow[]>([]),[folder,setFolder]=useState<string|null>(null),[open,setOpen]=useState(new Set<string>()),[treeChoice,setTreeChoice]=useState<boolean|null>(null),[narrow,setNarrow]=useState(false),[search,setSearch]=useState(''),[sort,setSort]=useState(()=>{try{return readMaterialSort(localStorage,user);}catch{return 'number-desc';}}),[grid,setGrid]=useState(false),[editor,setEditor]=useState<LibraryPlan|null>(null),[legacyEditor,setLegacyEditor]=useState(false),[action,setAction]=useState<LibraryAction|null>(null),[menu,setMenu]=useState<string|null>(null),[error,setError]=useState('');
  const [linkNotice,setLinkNotice]=useState('');
  const [livePreview,setLivePreview]=useState(false); const [liveSessionId,setLiveSessionId]=useState<string>();
- const [snapshot,setSnapshot]=useState<{id:string;source_plan_id:string;body:LibraryPlan['body']}|null>(null);
- const [snapshotLoading,setSnapshotLoading]=useState(false);
- const [participants,setParticipants]=useState<string[]>([]);
- const [progressStudent,setProgressStudent]=useState<string>('');
- const requestId=useRef(0);
- async function openSnapshot(sessionId:string,materialId?:string){
-  if(!allowSnapshotExit())return;
-  const request=++requestId.current;setSnapshotLoading(true);setError('');
-  try{
-   const {data,error}=await supabase.rpc('get_teacher_live_snapshot',{p_session_id:sessionId});
-   if(error&&error.code!=='PGRST202')throw error;
-   if(request!==requestId.current)return;
-   if(!data){
-    const library=await repo.library();
-    if(request!==requestId.current)return;
-    const row=library.drafts.find(p=>p.id===materialId);
-    if(!row)throw Error(ui('Material not found'));
-    setSnapshot(null);setEditor(row as LibraryPlan);setLiveSessionId(sessionId);setLivePreview(true);setLegacyEditor(false);
-    rememberLocation(row.id,'live',sessionId);
-    return;
-   }
-   if(!data.id||!data.body||!Array.isArray(data.participants))throw Error('Invalid lesson snapshot');
-   setParticipants(data.participants);setProgressStudent(data.participants.length===1?data.participants[0]:'');
-   setSnapshot(data);setEditor(null);setLiveSessionId(sessionId);setLivePreview(true);setLegacyEditor(false);
-   rememberLocation(data.source_plan_id,'live',sessionId);
-  }
-  catch(e){if(request===requestId.current)setError((e as Error).message);}
-  finally{if(request===requestId.current)setSnapshotLoading(false);}
- }
+ const [snapshot,setSnapshot]=useState<{id:string;source_plan_id:string;body:LibraryPlan['body'];participants:string[];status?:string}|null>(null);
+ const [snapshotLoading,setSnapshotLoading]=useState(false),[progressStudent,setProgressStudent]=useState('');
+ const snapshotRef=useRef(snapshot);snapshotRef.current=snapshot;
  const orderKey='profiprofit:material-order:'+user;
  const [manualOrders,setManualOrders]=useState<Record<string,string[]>>(()=>{try{return JSON.parse(localStorage.getItem(orderKey)||'{}')||{};}catch{return {};}});
  const effectiveOrders=useMemo(()=>reconcileMaterialOrder(manualOrders,drafts),[manualOrders,drafts]);
@@ -70,17 +44,17 @@ export function MaterialsLibraryPreview({user}:{user:string;onOld:()=>void}){
  useEffect(()=>{
   let active=true;
   const consume=()=>{try{sessionStorage.removeItem('profiprofit:pending-live-material');}catch{}};
-  const launch=(detail:{materialId?:string;sessionId?:string})=>{
-   consume();if(!detail.sessionId||!allowSnapshotExit())return;
-   if(!window.dispatchEvent(new Event('profiprofit:checkpoint-material-navigation',{cancelable:true})))return;
-   navigationEpoch.current++;setNavigation(null);
-   void openSnapshot(detail.sessionId,detail.materialId);
-  };
+  const launch=(detail:{materialId?:string;sessionId?:string})=>{consume();void launchLive(detail);};
   try{const raw=sessionStorage.getItem('profiprofit:pending-live-material');if(raw){consume();const route=readMaterialLocation(user);if(!route?.material)void launch(JSON.parse(raw));}}catch{}
   const open=(event:Event)=>{const detail=(event as CustomEvent<{materialId?:string;sessionId?:string}>).detail;if(detail)void launch(detail);};
   window.addEventListener('profiprofit:open-live-material',open);return()=>{active=false;window.removeEventListener('profiprofit:open-live-material',open);};
  },[repo]);
- useEffect(()=>{const leave=(event:Event)=>{if(!allowSnapshotExit(container.current||document)){event.preventDefault();return;}requestId.current++;navigationEpoch.current++;setNavigation(null);setSnapshotLoading(false);setSnapshot(null);setLivePreview(false);setLiveSessionId(undefined);setLibraryTab('lessons');setEditor(null);setLegacyEditor(false);setFolder(null);setMenu(null);setAction(null);rememberLocation(null);};window.addEventListener('profiprofit:leave-materials',leave);return()=>window.removeEventListener('profiprofit:leave-materials',leave);},[user]);
+ useEffect(()=>{const leave=(e:Event)=>{if(!allowSnapshotExit()){e.preventDefault();return;}navigationEpoch.current++;setSnapshotLoading(false);setSnapshot(null);setLivePreview(false);setLiveSessionId(undefined);setNavigation(null);setLibraryTab('lessons');setEditor(null);setLegacyEditor(false);setFolder(null);setMenu(null);setAction(null);rememberLocation(null);};window.addEventListener('profiprofit:leave-materials',leave);return()=>window.removeEventListener('profiprofit:leave-materials',leave);},[user]);
+ useEffect(()=>{
+  if(!snapshot)return;
+  const returnToLibrary=(e:Event)=>{e.preventDefault();if(allowSnapshotExit())closeSnapshot();};
+  window.addEventListener('profiprofit:return-material-library',returnToLibrary);return()=>window.removeEventListener('profiprofit:return-material-library',returnToLibrary);
+ },[snapshot]);
  const locationKey='profiprofit:classroom:location:'+user;
  const [navigation,setNavigation]=useState<MaterialLocation|null>(()=>readMaterialLocation(user));
  const navigationEpoch=useRef(0),liveLaunchEpoch=useRef<number|null>(null);
@@ -91,22 +65,42 @@ export function MaterialsLibraryPreview({user}:{user:string;onOld:()=>void}){
 
  useEffect(()=>{if(editor&&livePreview&&liveSessionId)rememberLocation(editor.id,'live',liveSessionId);},[editor?.id,livePreview,liveSessionId]);
  function rememberLocation(id:string|null,mode:'builder'|'studio'|'live'='builder',sessionId?:string){try{sessionStorage.removeItem('profiprofit:pending-live-material');if(mode==='live')clearMaterialLocation();if(id)sessionStorage.setItem(locationKey,JSON.stringify({id,mode,sessionId}));else sessionStorage.removeItem(locationKey);}catch{}}
- async function openEditor(row:LibraryPlan){const epoch=++navigationEpoch.current;try{const data=await repo.library();if(epoch!==navigationEpoch.current)return;const fresh=data.drafts.find(d=>d.id===row.id) as LibraryPlan|undefined;if(!fresh)throw Error('Material not found.');setDrafts(data.drafts as LibraryPlan[]);ensureHistory();const next={folder:fresh.section_id,material:fresh.id};record(next);setNavigation(next);setFolder(fresh.section_id);setLivePreview(false);setLiveSessionId(undefined);setEditor(fresh);setLegacyEditor(false);rememberLocation(fresh.id);setError('');}catch(e){setError((e as Error).message);}}
+ async function launchLive(detail:{materialId?:string;sessionId?:string}){
+  if(!detail.sessionId||!allowSnapshotExit())return;
+  if(!window.dispatchEvent(new Event('profiprofit:checkpoint-material-navigation',{cancelable:true})))return;
+  const epoch=++navigationEpoch.current;liveLaunchEpoch.current=epoch;setSnapshotLoading(true);
+  try{
+   const {data:material,error:rpcError}=await supabase.rpc('get_teacher_live_snapshot',{p_session_id:detail.sessionId});
+   if(epoch!==navigationEpoch.current)return;
+   if(rpcError&&rpcError.code!=='PGRST202')throw rpcError;
+   if(material){
+    if(!material.id||!material.source_plan_id||!material.body||!Array.isArray(material.participants))throw Error('Invalid lesson snapshot');
+    setSnapshot(material);setProgressStudent(material.participants.length===1?material.participants[0]:'');setEditor(null);setLegacyEditor(false);setNavigation(null);setLiveSessionId(detail.sessionId);setLivePreview(true);rememberLocation(material.source_plan_id,'live',detail.sessionId);setError('');return;
+   }
+   const data=await repo.library();if(epoch!==navigationEpoch.current)return;
+   const found=data.drafts.find(row=>row.id===detail.materialId) as LibraryPlan|undefined;
+   if(!found)throw Error('Материал занятия не найден в вашей библиотеке.');
+   setSnapshot(null);setDrafts(data.drafts as LibraryPlan[]);setFolder(found.section_id);setNavigation(null);setLiveSessionId(detail.sessionId);setLivePreview(true);setEditor(found);setLegacyEditor(false);rememberLocation(found.id,'live',detail.sessionId);setError('');
+  }catch(e){if(epoch===navigationEpoch.current)setError((e as Error).message);}
+  finally{if(liveLaunchEpoch.current===epoch){liveLaunchEpoch.current=null;setSnapshotLoading(false);}}
+ }
+ function closeSnapshot(){navigationEpoch.current++;setSnapshotLoading(false);setSnapshot(null);setLivePreview(false);setLiveSessionId(undefined);rememberLocation(null);void load();}
+ async function openEditor(row:LibraryPlan){if(!allowSnapshotExit())return;const epoch=++navigationEpoch.current;try{const data=await repo.library();if(epoch!==navigationEpoch.current)return;const fresh=data.drafts.find(d=>d.id===row.id) as LibraryPlan|undefined;if(!fresh)throw Error('Material not found.');setDrafts(data.drafts as LibraryPlan[]);ensureHistory();const next={folder:fresh.section_id,material:fresh.id};record(next);setNavigation(next);setFolder(fresh.section_id);setSnapshot(null);setSnapshotLoading(false);setLivePreview(false);setLiveSessionId(undefined);setEditor(fresh);setLegacyEditor(false);rememberLocation(fresh.id);setError('');}catch(e){setError((e as Error).message);}}
 
  useEffect(()=>{if(editor||!container.current)return;const observer=new ResizeObserver(entries=>setNarrow(entries[0].contentRect.width<1040));observer.observe(container.current);return()=>observer.disconnect();},[editor]);
  
  useEffect(()=>{const outside=(e:PointerEvent)=>{if(!(e.target as Element).closest('.ml-menu-wrap'))setMenu(null);};document.addEventListener('pointerdown',outside);return()=>document.removeEventListener('pointerdown',outside);},[]);
  useEffect(()=>{const close=(e:KeyboardEvent)=>{if(e.key==='Escape')setTreeChoice(false);};document.addEventListener('keydown',close);return()=>document.removeEventListener('keydown',close);},[]);
  async function restoreHistory(location:MaterialLocation){
-  if(!allowSnapshotExit()){clearMaterialLocation();return;}
-  const epoch=++navigationEpoch.current;requestId.current++;setSnapshot(null);setSnapshotLoading(false);
+  if(snapshotRef.current&&!allowSnapshotExit()){clearMaterialLocation();return;}
+  const epoch=++navigationEpoch.current;
   // A browser traversal cannot be cancelled; checkpoint a dirty editor before changing it.
   if(editorRef.current?.id!==location.material){
    if(!window.dispatchEvent(new Event('profiprofit:checkpoint-material-navigation',{cancelable:true}))){
     const previous=editorRef.current;record({folder:previous?.section_id??null,material:previous?.id??null});return;
    }
   }
-  setFolder(location.folder);setLibraryTab('lessons');setMenu(null);setAction(null);setNavigation(location);
+  setSnapshot(null);setSnapshotLoading(false);setFolder(location.folder);setLibraryTab('lessons');setMenu(null);setAction(null);setNavigation(location);
   if(!location.material){setEditor(null);setLegacyEditor(false);setLivePreview(false);setLiveSessionId(undefined);rememberLocation(null);return;}
   if(editorRef.current?.id===location.material&&!liveRef.current){rememberLocation(location.material);return;}
   try{const data=await repo.library();if(epoch!==navigationEpoch.current)return;setDrafts(data.drafts as LibraryPlan[]);const found=data.drafts.find(d=>d.id===location.material) as LibraryPlan|undefined;
@@ -118,7 +112,7 @@ export function MaterialsLibraryPreview({user}:{user:string;onOld:()=>void}){
  }
  async function load(){try{setError('');const epoch=navigationEpoch.current;const data=await repo.library();setDrafts(data.drafts as LibraryPlan[]);setVersions(data.versions);setSections(await repo.sections());if(epoch!==navigationEpoch.current||liveLaunchEpoch.current!==null)return;if(!editorRef.current&&!liveRef.current){try{
   const route=readMaterialLocation(user);if(route){await restoreHistory(route);}
-  else {const saved=JSON.parse(sessionStorage.getItem(locationKey)||'null') as {id?:string;mode?:string;sessionId?:string}|null;if(saved?.mode==='live'&&saved.sessionId){if(requestId.current===0)void openSnapshot(saved.sessionId,saved.id);}else if(saved?.id){const found=data.drafts.find(d=>d.id===saved.id) as LibraryPlan|undefined;if(found){setFolder(found.section_id);setLivePreview(saved.mode==='live'&&!!saved.sessionId);setLiveSessionId(saved.mode==='live'?saved.sessionId:undefined);setEditor(found);setLegacyEditor(saved.mode==='studio');if(saved.mode!=='live'){const next={folder:found.section_id,material:found.id};record(next,true);setNavigation(next);}}else rememberLocation(null);}else record({folder:null,material:null},true);}
+  else {const saved=JSON.parse(sessionStorage.getItem(locationKey)||'null') as {id?:string;mode?:string;sessionId?:string}|null;if(saved?.mode==='live'&&saved.sessionId){await launchLive({sessionId:saved.sessionId,materialId:saved.id});}else if(saved?.id){const found=data.drafts.find(d=>d.id===saved.id) as LibraryPlan|undefined;if(found){setFolder(found.section_id);setLivePreview(saved.mode==='live'&&!!saved.sessionId);setLiveSessionId(saved.mode==='live'?saved.sessionId:undefined);setEditor(found);setLegacyEditor(saved.mode==='studio');if(saved.mode!=='live'){const next={folder:found.section_id,material:found.id};record(next,true);setNavigation(next);}}else rememberLocation(null);}else record({folder:null,material:null},true);}
  }catch{}}}catch(e){setError((e as Error).message);}}
  useEffect(()=>{void load();const changed=(e:StorageEvent)=>{if(e.key?.startsWith('mec:materials:mock-preview:v1:'+encodeURIComponent(user)))void load();};const pop=(e:PopStateEvent)=>{const route=readMaterialLocation(user,e.state);if(route)void restoreHistory(route);else if(window.location.pathname.replace(/\/$/,'')==='/materials')void restoreHistory({folder:null,material:null});};window.addEventListener('popstate',pop);window.addEventListener('storage',changed);return()=>{window.removeEventListener('storage',changed);window.removeEventListener('popstate',pop);};},[repo]);
  useEffect(()=>{const close=(e:KeyboardEvent)=>{if(e.key==='Escape')setMenu(null);};window.addEventListener('keydown',close);return()=>window.removeEventListener('keydown',close);},[]);
@@ -135,7 +129,7 @@ export function MaterialsLibraryPreview({user}:{user:string;onOld:()=>void}){
  function branch(parent:string|null,ancestors=new Set<string>()):React.ReactNode{return sections.filter(f=>f.parent_id===parent).sort((a,b)=>a.position-b.position).filter(f=>!ancestors.has(f.id)).map(f=>{const kids=sections.some(x=>x.parent_id===f.id);return <div key={f.id} className="ml-branch"><div style={{marginLeft:Math.min(ancestors.size,7)*10}} className={'ml-tree-row'+(folder===f.id?' active':'')}><button className="ml-expander" aria-label={ui(open.has(f.id)?'Collapse folder':'Expand folder')+' '+f.title} disabled={!kids} aria-expanded={kids?open.has(f.id):undefined} onClick={()=>toggle(f.id)}>{kids&&<svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d={open.has(f.id)?'m4 6 4 4 4-4':'m6 4 4 4-4 4'}/></svg>}</button><button className="ml-tree-link" title={f.title} onClick={()=>go(f.id)} aria-current={folder===f.id?'page':undefined}><FolderIcon/><span>{f.title}</span></button></div>{kids&&open.has(f.id)&&<div className="ml-tree-children">{branch(f.id,new Set([...ancestors,f.id]))}</div>}</div>;});}
  async function submit(value:string,parent:string|null){if(!action)return;if(action.kind==='folder')await repo.createFolder(value,folder);if(action.kind==='rename')await repo.renameFolder(action.id!,value);if(action.kind==='move-folder')await repo.moveFolder(action.id!,parent);if(action.kind==='move-material')await repo.moveMaterial(action.id!,parent);if(action.kind==='draft'){const row=await repo.createDraft(value,folder);setAction(null);await openEditor(row);return;}setAction(null);await load();}
  if(snapshotLoading)return <p role="status">{getLanguage()==='en'?'Loading lesson…':'Загрузка занятия…'}</p>;
- if(snapshot&&liveSessionId){const leave=()=>{if(!allowSnapshotExit())return;requestId.current++;rememberLocation(null);setSnapshot(null);setLivePreview(false);setLiveSessionId(undefined);};return <section className="ml-preview local-materials-preview ml-builder-host">{error&&<p role="alert">{error}</p>}<div className="ml-preview-bar"><button onClick={()=>{const host=window as Window & {openCalendarLivePicker?:(id:string)=>void};if(allowSnapshotExit())host.openCalendarLivePicker?.(liveSessionId);}}>⇄ {ui('Change material')}</button><button onClick={leave}>← {ui('Leave lesson')}</button></div>{participants.length>1&&<select aria-label={getLanguage()==='en'?'Student progress':'Прогресс ученика'} value={progressStudent} onChange={e=>{if(allowSnapshotExit())setProgressStudent(e.target.value);}}><option value="">{getLanguage()==='en'?'Select student':'Выберите ученика'}</option>{participants.map((id,i)=><option key={id} value={id}>{getLanguage()==='en'?'Student':'Ученик'} {i+1}</option>)}</select>}<ExercisePreview key={snapshot.id+':'+progressStudent} plan={snapshot.body} selected={snapshot.body.blocks[0]?.id||''} liveSessionId={liveSessionId} scopeKey={'live-snapshot:'+snapshot.id+':'+progressStudent} assetScope={repo.recoveryKey} onBack={()=>{requestId.current++;rememberLocation(null);setSnapshot(null);setLivePreview(false);setLiveSessionId(undefined);}}/></section>;}
+ if(snapshot&&liveSessionId){const leave=()=>{if(allowSnapshotExit())closeSnapshot();};return <section className="ml-preview local-materials-preview ml-builder-host">{error&&<p role="alert">{error}</p>}<div className="ml-preview-bar"><button type="button" onClick={()=>{const host=window as Window & {openCalendarLivePicker?:(id:string)=>void};if(allowSnapshotExit())host.openCalendarLivePicker?.(liveSessionId);}}>⇄ {ui('Change material')}</button><button type="button" onClick={leave}>← {ui('Leave lesson')}</button></div>{snapshot.participants.length>1&&<select aria-label={getLanguage()==='en'?'Student progress':'Прогресс ученика'} value={progressStudent} onChange={event=>{if(allowSnapshotExit())setProgressStudent(event.target.value);}}><option value="">{getLanguage()==='en'?'Select student':'Выберите ученика'}</option>{snapshot.participants.map((id,i)=><option key={id} value={id}>{getLanguage()==='en'?'Student':'Ученик'} {i+1}</option>)}</select>}{progressStudent?<ExercisePreview key={snapshot.id+':'+progressStudent} plan={snapshot.body} selected={snapshot.body.blocks[0]?.id||''} liveSessionId={liveSessionId} scopeKey={'live-snapshot:'+snapshot.id+':'+progressStudent} assetScope={repo.recoveryKey} snapshotReadOnly={!!snapshot.status&&snapshot.status!=='active'} onBack={leave}/>:<p role="status">{getLanguage()==='en'?'Select a participant to load saved progress.':'Выберите ученика, чтобы загрузить прогресс.'}</p>}</section>;}
  if(editor){const back=()=>{if(!livePreview){const next={folder:editor.section_id,material:null};record(next);setNavigation(next);setFolder(editor.section_id);}rememberLocation(null);setLivePreview(false);setLiveSessionId(undefined);setEditor(null);setLegacyEditor(false);void load();};const refreshBuilder=async()=>{const data=await repo.library();const row=data.drafts.find(r=>r.id===editor.id);if(row)setEditor(row as LibraryPlan);setLegacyEditor(false);rememberLocation(editor.id,'builder');};return legacyEditor?<section className="ml-preview local-materials-preview"><div className="ml-preview-bar"><span className="ml-badge">{ui('Connected to ProfiProfit')}</span><button onClick={()=>void refreshBuilder()}>{ui('Back to Builder')}</button></div><LessonStudio key={editor.id} user={user} repository={repo} initialDraft={editor} onBack={()=>void refreshBuilder()}/></section>:<section className="ml-preview local-materials-preview ml-builder-host">{livePreview&&liveSessionId&&<div className="ml-preview-bar"><button onClick={()=>{const host=window as Window & {openCalendarLivePicker?:(id:string)=>void};host.openCalendarLivePicker?.(liveSessionId);}}>⇄ {ui('Change material')}</button><button type="button" onClick={back}>← {ui('Leave lesson')}</button></div>}<MaterialBuilder key={editor.id+(livePreview?':live':'')} startInPreview={livePreview} liveSessionId={livePreview?liveSessionId:undefined} row={editor} repository={repo} folderTitle={sections.find(f=>f.id===editor.section_id)?.title||ui('My Materials')} navigation={livePreview?undefined:navigation?.material===editor.id?navigation:undefined} onNavigate={livePreview?undefined:(exercise,preview,replace)=>{const next={folder:editor.section_id,material:editor.id,exercise,preview};record(next,replace);}} onBack={back} onLegacy={row=>{setEditor({...editor,...row});setLegacyEditor(true);rememberLocation(editor.id,'studio');}}/></section>;}
 
  const recent=[...drafts].sort((a,b)=>b.updated_at.localeCompare(a.updated_at)).slice(0,6);
