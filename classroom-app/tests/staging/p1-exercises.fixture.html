@@ -10,6 +10,7 @@ import {setProfiProfitSupabase} from '../../src/supabase.ts';
 import {MediaEditor,MediaPreview} from '../../src/builder/MediaExercise.tsx';
 import {ExerciseEditor} from '../../src/builder/ExerciseEditor.tsx';
 import {ExercisePreview} from '../../src/builder/ExercisePreview.tsx';
+import {PreviewControls} from '../../src/builder/PreviewWorkspaceTools.tsx';
 import {ImageLabelingPreview} from '../../src/builder/ImageLabelingExercise.tsx';
 import {OrderingPreview} from '../../src/builder/OrderingExercise.tsx';
 import {LiveAnswerContext} from '../../src/builder/liveAnswers.tsx';
@@ -228,6 +229,16 @@ try{
   try{await waitFor(()=>scrollY<=1&&reachesBottom(),'notes height not restored when scrolling back');}catch(error){throw Error(error.message+'; scroll='+scrollY+' workspaceTop='+workspace.getBoundingClientRect().top+' notesTop='+notes.getBoundingClientRect().top+' notesBottom='+notes.getBoundingClientRect().bottom+' viewport='+innerHeight+' measured='+workspace.style.getPropertyValue('--mb-notes-height'));}
  }
 
+ // Bring here is a visible viewport-centered alert, not an extra toolbar row.
+ let brings=0;
+ function BringFixture({studentMode=false,away=true}){const [isAway,setAway]=useState(away);return React.createElement(PreviewControls,{activeId:'fixture',scopeKey:'live-snapshot:fixture:student',studentMode,liveSessionId:'bring-fixture',studentAway:isAway,onNotes:()=>{},onBringHere:()=>{brings++;setAway(false);}});}
+ mount(React.createElement(BringFixture,{key:'teacher-away'}));
+ const bring=await waitFor(()=>document.querySelector('.mb-bring-here-floating'),'floating Bring here missing');
+ const br=bring.getBoundingClientRect(),bs=getComputedStyle(bring);
+ check(bring.parentElement===document.body&&bs.position==='fixed'&&Math.abs((br.left+br.right)/2-innerWidth/2)<2&&br.top<=2,'Bring here not centered at viewport top');
+ check(bs.backgroundColor==='rgb(200, 46, 69)'&&bs.color==='rgb(255, 255, 255)','Bring here contrast missing');
+ bring.click();await waitFor(()=>!document.querySelector('.mb-bring-here-floating'),'Bring here did not disappear after sync');check(brings===1,'Bring here did not invoke navigation');
+ mount(React.createElement(BringFixture,{key:'student-away',studentMode:true}));check(!document.querySelector('.mb-bring-here-floating'),'teacher alert leaked to student');
  document.querySelector('#result').textContent='PASS P1: free ordering edit, copy, shared order, reset, normal grading, image teacher labels, homework active and review, aligned reset, text without reset, private note icon';
 }catch(e){document.querySelector('#result').textContent='FAIL '+e.message}
 </script></html>
