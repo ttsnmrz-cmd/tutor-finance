@@ -42,7 +42,7 @@ export function VocabularyTrainer({words}:{words:Word[]}){
  const [index,setIndex]=useState(0),[revealed,setRevealed]=useState<Record<number,boolean>>({}),[grades,setGrades]=useState<Record<number,boolean>>({});
  const batch=deck.slice(index,index+count),finished=index>=deck.length;
  const missed=deck.filter(id=>grades[id]===false),known=deck.filter(id=>grades[id]===true).length;
- const graded=known+missed.length,batchDone=batch.every(id=>Object.prototype.hasOwnProperty.call(grades,id));
+ const graded=known+missed.length;
  function start(ids:number[],nextDirection=direction){
   setDirection(nextDirection);setDeck([...ids]);setIndex(0);setRevealed({});setGrades({});
  }
@@ -50,6 +50,10 @@ export function VocabularyTrainer({words}:{words:Word[]}){
   if(!revealed[id]||Object.prototype.hasOwnProperty.call(grades,id)||!batch.includes(id))return;
   setGrades(old=>Object.prototype.hasOwnProperty.call(old,id)?old:{...old,[id]:knownWord});
   if(count===1)setIndex(i=>i+1);
+ }
+ function advanceBatch(){
+  setGrades(old=>{const next={...old};for(const id of batch)if(!Object.prototype.hasOwnProperty.call(next,id))next[id]=false;return next;});
+  setIndex(i=>Math.min(deck.length,i+batch.length));
  }
  function changeCount(value:CardCount){setCount(value);try{localStorage.setItem(cardCountKey,String(value));}catch{}}
  if(!words.length)return null;
@@ -74,7 +78,7 @@ export function VocabularyTrainer({words}:{words:Word[]}){
      <div className="mb-vocab-card-actions">{done?<span className="mb-vocab-card-status">{grades[id]?tr('✓ Known','✓ Знаю'):tr('↻ Repeat','↻ Повторить')}</span>:<div className="mb-vocab-trainer-actions">{open?<button type="button" onClick={()=>grade(id,false)}>{tr('Repeat','Повторить')}</button>:<span aria-hidden="true"/>}<button type="button" className="primary mb-vocab-reveal" onClick={()=>{if(open)grade(id,true);else setRevealed(old=>({...old,[id]:true}));}}>{open?tr('I know it','Знаю'):tr('Show answer','Показать ответ')}</button></div>}</div>
     </article>;})}
    </div>
-   {(count>1||batchDone)&&<div className="mb-vocab-batch-nav"><span>{index+1}–{Math.min(index+count,deck.length)} / {deck.length}</span><button type="button" className="primary" disabled={!batchDone} onClick={()=>setIndex(i=>Math.min(deck.length,i+batch.length))}>{index+batch.length>=deck.length?tr('Finish round','Завершить раунд'):tr('Next batch','Следующая партия')}</button></div>}
+   {count>1&&<div className="mb-vocab-batch-nav"><span>{index+1}–{Math.min(index+count,deck.length)} / {deck.length}</span><button type="button" className="primary" onClick={advanceBatch}>{index+batch.length>=deck.length?tr('Finish round','Завершить раунд'):tr('Next batch','Следующая партия')}</button></div>}
   </>}
  </section>;
 }

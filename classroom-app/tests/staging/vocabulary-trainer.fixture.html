@@ -27,13 +27,13 @@ try{
  flushSync(()=>root.render(React.createElement(VocabularyListPreview,{key:'batch',block:longBlock})));click('Practise words');
  const select=document.querySelector('select[aria-label="Cards per batch"]');flushSync(()=>{select.value='5';select.dispatchEvent(new Event('change',{bubbles:true}));});
  const cards=()=>[...document.querySelectorAll('.mb-vocab-flashcard')];
- check(cards().length===5,'five-card batch missing');check(button('Next batch').disabled,'ungraded batch can advance');
+ check(cards().length===5,'five-card batch missing');check(!button('Next batch').disabled,'ungraded batch cannot advance');
  const first=cards()[0];flushSync(()=>first.querySelector('.mb-vocab-flashcard-prompt').click());check(first.querySelector('.mb-vocab-flashcard-answer')&&!cards()[1].querySelector('.mb-vocab-flashcard-answer'),'card reveals not independent');
  const cardClick=(card,label)=>{const b=[...card.querySelectorAll('button')].find(x=>x.textContent.trim()===label);check(b,'missing card action '+label);flushSync(()=>b.click());};
- cardClick(first,'Repeat');for(const card of cards().slice(1)){cardClick(card,'Show answer');cardClick(card,'I know it');}
+ cardClick(first,'Repeat');cardClick(cards()[1],'Show answer');cardClick(cards()[1],'I know it');
  check(cards().length===5&&!button('Next batch').disabled,'graded cards moved prematurely');click('Next batch');check(cards().length===2&&prompt()==='word 6','last batch wrong');
- for(const card of cards()){cardClick(card,'Show answer');cardClick(card,'I know it');}
- click('Finish round');check(document.querySelector('.mb-vocab-trainer-result').textContent.includes('Known: 6'),'batch score wrong');click('Practise missed words');check(cards().length===1&&prompt()==='word 1','batch retry incorrect');check(localStorage.getItem('pp-vocab-trainer-card-count')==='5','batch preference not saved');
+ check(!button('Finish round').disabled,'ungraded final batch blocked');cardClick(cards()[0],'Show answer');cardClick(cards()[0],'I know it');
+ click('Finish round');const result=document.querySelector('.mb-vocab-trainer-result').textContent;check(result.includes('Known: 2')&&result.includes('Repeat: 5'),'skipped words not counted as repeats');click('Practise missed words');check(cards().length===5&&prompt()==='word 1'&&cards().map(c=>c.querySelector('.mb-vocab-flashcard-prompt').textContent).join(',')==='word 1,word 3,word 4,word 5,word 7','batch retry incorrect');check(localStorage.getItem('pp-vocab-trainer-card-count')==='5','batch preference not saved');
  document.querySelector('#result').textContent='PASS vocabulary trainer: single and batch cards, independent reveal, grading, missed-only round, reverse direction, preference';
 }catch(e){document.querySelector('#result').textContent='FAIL '+e.message;}
 </script>
