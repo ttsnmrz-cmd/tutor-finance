@@ -1543,3 +1543,12 @@ html[data-theme] .mb-selection-popup .mb-student-selection-actions button svg{wi
 #student-live-material .pp-student-live-notes[data-notes-updated=true]{animation:pp-notes-attention 1s ease-in-out 2;}
 @keyframes pp-notes-attention{50%{outline:3px solid #439b68;outline-offset:2px;box-shadow:0 0 12px #439b6840;}}
 @media(prefers-reduced-motion:reduce){#student-live-material .pp-student-live-notes[data-notes-updated=true]{animation:none;outline:2px solid #439b68;outline-offset:2px;}}
+
+#pp-vocabulary-dialog .pp-vocabulary-filters{display:flex;align-items:center;gap:12px;flex-wrap:wrap;}
+#pp-vocabulary-dialog .pp-vocabulary-filters>input{flex:1;min-width:120px;}
+#pp-vocabulary-dialog .pp-vocabulary-filters label{display:flex;align-items:center;gap:6px;}
+#pp-vocabulary-dialog .pp-vocabulary-filters select{width:auto;min-width:100px;}
+#pp-vocabulary-dialog .pp-vocabulary-selection{justify-content:space-between;font-size:13px;}
+#pp-vocabulary-dialog .pp-vocabulary-selection label{display:flex;align-items:center;gap:8px;}
+#pp-vocabulary-dialog .pp-vocabulary-table .mb-vocab-fields{grid-template-columns:24px minmax(0,1fr) minmax(0,.8fr) minmax(0,1.3fr) auto;}
+#pp-vocabulary-dialog :is(.pp-vocabulary-selection,.pp-vocabulary-table) input[type=checkbox]{appearance:auto!important;width:18px!important;height:18px!important;min-width:18px!important;min-height:18px!important;padding:0!important;accent-color:#4e2a84;}
