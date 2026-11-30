@@ -66,3 +66,8 @@
 .mb-floating-teacher-hint strong,.mb-floating-teacher-hint small{display:block;color:inherit;}
 :root[data-theme="dark"] .mb-floating-teacher-hint{background:#302A3B;color:#F0EDF5;border-color:#51475F;}
 .mb-teacher-hint-anchor[data-hint-portaled]>.mb-teacher-answer-hint{display:none!important;}
+
+/* White text needs a darker mustard surface for readable contrast. */
+.mb-selection-popup .mb-preview-selection-actions button.mb-add-to-notebook{background:#946414!important;color:#fff!important;border:1px solid #80550f!important;}
+.mb-selection-popup .mb-preview-selection-actions button.mb-add-to-notebook:hover{background:#80550f!important;color:#fff!important;}
+.mb-selection-popup .mb-preview-selection-actions button.mb-add-to-notebook:disabled{opacity:.55;cursor:not-allowed;}
