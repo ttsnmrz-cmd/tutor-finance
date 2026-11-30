@@ -317,6 +317,8 @@ html[data-theme="dark"] .mb-builder .mb-free-answer-field{background:#292431!imp
  display:inline-flex;align-items:center;justify-content:center;line-height:1.2!important;
 }
 .mb-builder .mb-preview-teacher-note{display:flex;align-items:flex-start;gap:12px}
+.mb-builder.mb-student-preview .mb-preview-teacher-note{background:#F4F5F7!important;border-color:#C9CDD4!important;color:#1F242D!important}
+html[data-theme="dark"] .mb-builder.mb-student-preview .mb-preview-teacher-note{background:#302A3B!important;border-color:#51475F!important;color:#F0EDF5!important}
 .mb-builder .mb-preview-teacher-note>.mb-teacher-note-icon{display:inline-flex;flex:0 0 21px;color:var(--muted);margin-top:1px}
 .mb-builder .mb-preview-teacher-note>p{margin:0;min-width:0;overflow-wrap:anywhere;flex:1}
 @container builder (max-width:380px){.mb-builder :is(.mb-inline-check,.mb-check-actions,.mb-image-label-actions)>button{min-width:0;padding:0 10px!important}}

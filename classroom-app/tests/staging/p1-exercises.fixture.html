@@ -89,6 +89,12 @@ try{
  check(Math.abs((sr.left+sr.right)/2-(bar.left+bar.right)/2)<2,'score not centered');
  const note=holder.querySelector('.mb-preview-teacher-note');
  check(note?.querySelector('svg')&&note.textContent==='Private teacher instructions','teacher note is not icon and text');
+ const priorNoteTheme=document.documentElement.getAttribute('data-theme');
+ for(const [theme,fill] of [['light','rgb(244, 245, 247)'],['dark','rgb(48, 42, 59)']]){
+  document.documentElement.dataset.theme=theme;
+  check(getComputedStyle(note).backgroundColor===fill,theme+' teacher note background missing');
+ }
+ if(priorNoteTheme===null)document.documentElement.removeAttribute('data-theme');else document.documentElement.dataset.theme=priorNoteTheme;
  reset.click();await waitFor(()=>resetWrites.length>0&&!holder.querySelector('.mb-exercise-reset-button'),'reset did not clear answers');
  const plain={...base,id:'plain',type:'text',content:'Read this text.',items:[],teacherNote:'Private teacher instructions'};
  mount(React.createElement(ExercisePreview,{key:'plain',plan:plan(plain),selected:plain.id,scopeKey:'plain',studentMode:true,homework:{answers:{'plain:checked':true},readOnly:false,onChange:()=>{}},onBack:()=>{}}));
