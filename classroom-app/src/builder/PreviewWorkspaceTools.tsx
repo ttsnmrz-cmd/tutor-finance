@@ -41,6 +41,7 @@ export function PreviewControls({activeId,scopeKey,onNotes,studentMode=false,liv
    if(snapshot&&payload.snapshot!==snapshot)return;
    if(payload.role!==(studentMode?'teacher':'student'))return;
    if(!studentMode&&snapshot&&payload.participant!==participant)return;
+   if(payload.type==='clear-all'){if(studentMode&&(!snapshot||payload.participant===participant))api.clearAllFromTeacher();return;}
    if(payload.type==='request-annotations'){publish('annotations',{activity:activity.current,shapes:drawings.current.get(activity.current)||[]});return;}
    if(payload.type==='pointer')api.remotePointer(payload,payload.sender);
    else if(payload.type==='annotations'||payload.type==='annotations-preview')api.setRemoteShapes(payload.sender,Array.isArray(payload.shapes)?payload.shapes:[]);
@@ -48,7 +49,7 @@ export function PreviewControls({activeId,scopeKey,onNotes,studentMode=false,liv
   const annotations=(e:Event)=>{
    const data=(e as CustomEvent).detail;if(!data?.payload||data.payload.activity!==activity.current)return;
    if(data.type==='annotations')drawings.current.set(activity.current,data.payload.shapes);
-   if(['pointer','annotations','annotations-preview'].includes(data.type))publish(data.type,data.payload);
+   if(['pointer','annotations','annotations-preview','clear-all'].includes(data.type))publish(data.type,data.payload);
   };
   window.addEventListener('classroom:annotation',annotations);
   return()=>{connected=false;requestAnnotations.current=()=>{};window.removeEventListener('classroom:annotation',annotations);if(channel)void supabase.removeChannel(channel);compact();api.destroy();engine.current=null;};

@@ -10,7 +10,7 @@ const pictures=(block:Block)=>(block as GalleryBlock).galleryImages||[];
 function LocalPicture({scope,image,index}:{scope:string;image:GalleryImage;index:number}){
  const [src,setSrc]=useState(''),[error,setError]=useState('');
  useEffect(()=>{let disposed=false,url='',revoke:(()=>void)|undefined;setSrc('');setError('');void classroomImageUrl(image,scope).then(result=>{if(disposed){result.revoke?.();return;}url=result.src;revoke=result.revoke;setSrc(url);}).catch(e=>{if(!disposed)setError((e as Error).message);});return()=>{disposed=true;revoke?.();};},[scope,image.id]);
- return error?<p role="alert">{ui(error)}</p>:src?<img className="mb-gallery-image" src={src} alt={image.caption||ui('Image')+' '+(index+1)}/>:<span role="status">{ui('Loading image…')}</span>;
+ return error?<p role="alert">{ui(error)}</p>:src?<img className="mb-gallery-image" data-gallery-image-id={image.id} src={src} alt={image.caption||ui('Image')+' '+(index+1)}/>:<span role="status">{ui('Loading image…')}</span>;
 }
 function GalleryView({scope,images,index,setIndex,expandable=false}:{scope:string;images:GalleryImage[];index:number;setIndex:(n:number)=>void;expandable?:boolean}){
  const current=Math.min(index,Math.max(0,images.length-1)),image=images[current],[expanded,setExpanded]=useState(false);
@@ -25,6 +25,7 @@ export function GalleryEditor({block,onChange,scope}:{block:Block;onChange:(b:Bl
  const images=pictures(block),current=Math.min(index,Math.max(0,images.length-1)),image=images[current];
  async function add(files:File[]){if(inFlight.current||!files.length)return;setError('');if(pictures(latest.current).length+files.length>30){setError(ui('A gallery can contain up to 30 images.'));return;}inFlight.current=true;setBusy(true);try{const entries=await Promise.all(files.map(uploadClassroomImage));if(!alive.current)return;const before=pictures(latest.current);onChange({...latest.current,galleryImages:[...before,...entries]} as Block);setIndex(before.length);setUpload(false);}catch(e){if(alive.current)setError(ui((e as Error).message));}finally{inFlight.current=false;if(alive.current)setBusy(false);}}
  return <div className="mb-gallery-editor">
+ <label className="mb-field mb-gallery-layout-setting">{ui('Gallery layout')}<select aria-label={ui('Gallery layout')} value={block.galleryLayout||'carousel'} onChange={e=>onChange({...block,galleryLayout:e.target.value==='vertical'?'vertical':'carousel'})}><option value="carousel">{ui('Carousel')}</option><option value="vertical">{ui('Vertical')}</option></select></label>
  {block.content&&<div className="mb-columns-existing"><FormattedText text={block.content} html={formatOf(block,'content',block.content)}/></div>}
  {images.length?<GalleryView scope={scope} images={images} index={current} setIndex={setIndex}/>:<div className="mb-gallery-stage mb-gallery-empty"><button className="primary" onClick={()=>setUpload(true)}>{ui('Upload images')}</button></div>}
  {image&&<label className="mb-field">{ui('Image description (optional)')}<textarea rows={2} aria-label={ui('Image description (optional)')} value={image.caption} onChange={e=>onChange({...block,galleryImages:images.map(i=>i.id===image.id?{...i,caption:e.target.value}:i)} as Block)}/></label>}
@@ -47,5 +48,5 @@ export function ImageUpload({busy,error,onFiles,onClose}:{busy:boolean;error:str
 }
 export function GalleryPreview({block,scope}:{block:Block;scope:string}){
  const [index,setIndex]=useState(0),images=pictures(block),current=Math.min(index,Math.max(0,images.length-1));
- return <div className="mb-gallery-preview">{block.content&&<div className="mb-columns-existing"><FormattedText text={block.content} html={formatOf(block,'content',block.content)}/></div>}<GalleryView scope={scope} images={images} index={current} setIndex={setIndex} expandable/>{images[current]?.caption&&<p className="mb-gallery-caption">{images[current].caption}</p>}</div>;
+ return <div className="mb-gallery-preview">{block.content&&<div className="mb-columns-existing"><FormattedText text={block.content} html={formatOf(block,'content',block.content)}/></div>}{block.galleryLayout==='vertical'?<div className="mb-gallery-vertical">{images.length?images.map((image,index)=><figure key={image.id} className="mb-gallery-vertical-item"><div className="mb-gallery-stage"><LocalPicture scope={scope} image={image} index={index}/></div>{image.caption&&<figcaption className="mb-gallery-caption">{image.caption}</figcaption>}</figure>):<p>{ui('Add your first image')}</p>}</div>:<><GalleryView scope={scope} images={images} index={current} setIndex={setIndex} expandable/>{images[current]?.caption&&<p className="mb-gallery-caption">{images[current].caption}</p>}</>}</div>;
 }
