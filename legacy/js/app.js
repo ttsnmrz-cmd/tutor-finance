@@ -675,7 +675,7 @@ function lessonMembersForStudent(studentId){
 
 function renderTeacherHeaderGreeting(){
  const actions=document.querySelector('#teacher-header .teacher-header-actions');if(!actions)return;
- let el=actions.querySelector('.pp-teacher-greeting');if(!el){el=document.createElement('span');el.className='pp-teacher-greeting';actions.prepend(el);}
+ let el=actions.querySelector('.pp-teacher-greeting');if(!el){el=document.createElement('span');el.className='pp-teacher-greeting app-header-greeting';actions.prepend(el);}
  const name=String(window.currentTeacherName||window.teacherProfile?.name||window.currentUser?.user_metadata?.full_name||window.currentUser?.user_metadata?.name||'').trim();
  el.textContent=(window.getLanguage?.()==='en'?'Hello':'Привет')+(name?', '+name:'')+'!';
 }
@@ -2163,6 +2163,7 @@ function prepareAppHeader(header,role){
  if(brand)brand.classList.add('app-header-brand');
  const actions=header.querySelector(':scope > .teacher-header-actions, :scope > .pp-student-header-actions');
  if(actions)actions.classList.add('app-header-actions');
+ header.querySelectorAll('.pp-teacher-greeting, .pp-student-header-greeting > h2').forEach(el=>el.classList.add('app-header-greeting'));
  return header;
 }
 /* Initialize the teacher's shared header even when no student portal is opened. */
@@ -2309,8 +2310,11 @@ function installStudentProfileMenu(actions){
  const menu=document.createElement('div');menu.className='pp-student-settings-menu';menu.hidden=true;
  const close=()=>{menu.hidden=true;trigger.setAttribute('aria-expanded','false');};
  function refresh(){const en=window.getLanguage?.()==='en',dark=document.documentElement.dataset.theme==='dark';menu.replaceChildren();
- for(const [lang,label] of [['ru','Русский'],['en','English']]){const b=document.createElement('button');b.type='button';b.textContent=label+(lang===(en?'en':'ru')?' ✓':'');b.onclick=async()=>{window.setLanguage?.(lang);close();await ppSaveAppearance();location.reload();};menu.append(b);}
- const theme=document.createElement('button');theme.type='button';theme.textContent=dark?(en?'☀ Light theme':'☀ Светлая тема'):(en?'☾ Dark theme':'☾ Тёмная тема');theme.onclick=()=>{if(typeof toggleDarkMode==='function')toggleDarkMode();void ppSaveAppearance();refresh();close();};menu.append(theme);const background=document.createElement('button');background.type='button';background.textContent=en?'🎨 Background':'🎨 Фон кабинета';background.onclick=()=>{close();ppOpenStudentBackgrounds();};menu.append(background);}
+ const item=(label,icon,action)=>{const b=document.createElement('button');b.type='button';b.className='pp-student-settings-item';const symbol=document.createElement('span');symbol.className='pp-student-settings-icon';symbol.setAttribute('aria-hidden','true');symbol.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+icon+'</svg>';const text=document.createElement('span');text.textContent=label;b.append(symbol,text);b.onclick=action;menu.append(b);return b;};
+ const language=item(en?'RU':'ENG','<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a15 15 0 0 1 0 18M12 3a15 15 0 0 0 0 18"/>',async()=>{window.setLanguage?.(en?'ru':'en');close();await ppSaveAppearance();location.reload();});language.setAttribute('aria-label',en?'Switch to Russian':'Переключить на английский');
+ item(dark?(en?'Light theme':'Светлая тема'):(en?'Dark theme':'Тёмная тема'),dark?'<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/>':'<path d="M20.9 13A9 9 0 0 1 11 3.1 9 9 0 1 0 20.9 13Z"/>',()=>{if(typeof toggleDarkMode==='function')toggleDarkMode();void ppSaveAppearance();refresh();close();});
+ item(en?'Background':'Фон кабинета','<rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8" cy="8" r="1.5"/><path d="m3 17 6-6 4 4 3-3 5 5"/>',()=>{close();ppOpenStudentBackgrounds();});}
+
  trigger.onclick=()=>{if(!menu.hidden){close();return;}refresh();menu.hidden=false;trigger.setAttribute('aria-expanded','true');};
  wrap.addEventListener('focusout',e=>{if(!wrap.contains(e.relatedTarget))close();});wrap.addEventListener('keydown',e=>{if(e.key==='Escape'){close();trigger.focus();}});
  wrap.append(trigger,menu);actions.append(wrap);
@@ -2338,6 +2342,7 @@ function syncStudentPortalHeader(){
    // Move the existing student name node (not a duplicate) to the far right.
    // The dashboard renderer can continue updating #public-student-title.
    const studentTitle=document.getElementById('public-student-title');
+   studentTitle?.classList.add('app-header-greeting');
    const greeting=studentTitle?.parentElement;
    if(greeting){
      greeting.classList.add('pp-student-header-greeting');

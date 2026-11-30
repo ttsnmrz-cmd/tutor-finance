@@ -150,8 +150,7 @@ html[data-theme="dark"] #student-live-material .app-header.pp-student-live-heade
  }
  #student-public-view .app-header .pp-student-header-balance .text-xs,
  #student-live-material .app-header .pp-student-header-balance .text-xs{display:none!important}
- #student-public-view .app-header .pp-student-header-greeting #public-student-title,
- #student-live-material .app-header .pp-student-header-greeting #public-student-title{
+ .app-header[data-app-header-role='student'] .app-header-greeting{
   font-size:13px!important;max-width:74px!important;overflow:hidden!important;
   text-overflow:ellipsis!important;
  }
