@@ -57,6 +57,8 @@ try{
  const folderFirst=()=>host.querySelector('.ml-item-open')?.title==='Second folder';
  await waitFor(folderFirst,'folder reorder');
  reopen();await waitFor(folderFirst,'folder order after reload');
+ changeSort('name');await waitFor(()=>sort().value==='name','name sort selected');check(folderFirst(),'manual folder order lost in name sort');
+ check(getComputedStyle(host.querySelector('[data-material-row="folder2"] .ml-material-grip')).opacity!=='0','folder drag handle hidden');
  host.querySelector('.ml-item-open[title="Folder"]').click();await waitFor(()=>names()==='Folder lesson','folder navigation');check(numbers()==='1.','folder numbering');
  document.querySelector('#result').textContent='PASS permanent material numbers: ascending, descending, edit, reload, search, manual drag, and folder isolation';
 }catch(e){document.querySelector('#result').textContent='FAIL '+e.message}

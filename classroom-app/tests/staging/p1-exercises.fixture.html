@@ -178,6 +178,27 @@ try{
  const reviewAnswer=await waitFor(()=>holder.querySelector('.mb-media-instructions textarea'),'media review answer missing');
  check(reviewAnswer.readOnly&&reviewAnswer.value==='Recorded answer','media review must restore readonly answer');
  check(holder.querySelector('.mb-youtube button')&&!holder.querySelector('.mb-youtube button').closest('[inert]'),'review media playback must remain available');
+ // New Gap Fill text can contain unanswered underscores while editing.
+ let gapDraft={...base,id:'gap-draft',type:'gaps',content:'A cheap flight costs ____ euros. Find a bargain.',items:[]};
+ function GapDraftFixture(){const [block,setBlock]=useState(gapDraft);return React.createElement(ExerciseEditor,{block,onChange:next=>{gapDraft=next;setBlock(next);},onSave:()=>{throw Error('Make gap must not require Save')},saveStatus:'dirty'});}
+ mount(React.createElement(GapDraftFixture));
+ const gapEditor=await waitFor(()=>holder.querySelector('.mb-gap-editable'),'Gap Fill switched to plain text because of missing answer');
+ const node=[...gapEditor.childNodes].find(n=>n.nodeType===3&&n.textContent.includes('bargain'));
+ const selection=getSelection(),range=document.createRange(),offset=node.textContent.indexOf('bargain');range.setStart(node,offset);range.setEnd(node,offset+7);selection.removeAllRanges();selection.addRange(range);
+ document.dispatchEvent(new Event('selectionchange'));
+ const make=await waitFor(()=>document.querySelector('.mb-make-gap'),'Make gap missing before Save');make.click();
+ await waitFor(()=>gapDraft.items.length===2,'new gap not saved with unanswered placeholder');
+ check(gapDraft.items[0].expected===''&&gapDraft.items[1].expected==='bargain','existing empty gap or new answer lost');
+ check(holder.querySelector('.mb-gap-editable')===gapEditor,'editor changed during gap creation');
+ // Long teacher notes must scroll independently of their heading.
+ mount(React.createElement(ExercisePreview,{key:'notes-scroll',plan:plan({...base,id:'notes-exercise',type:'text',content:'Reading text',items:[]}),selected:'notes-exercise',scopeKey:'notes-scroll',onBack:()=>{}}));
+ const notes=await waitFor(()=>holder.querySelector('.mb-preview-notes'),'notes missing');
+ const notesText=notes.querySelector('.mb-rich-input'),notesHeading=notes.querySelector('.mb-preview-notes-heading');
+ notesText.textContent=Array.from({length:100},(_,i)=>'Note '+i).join('\n');
+ await new Promise(resolve=>requestAnimationFrame(resolve));
+ check(getComputedStyle(notesText).overflowY==='auto'&&notesText.scrollHeight>notesText.clientHeight,'notes text not independently scrollable');
+ const before=notesHeading.getBoundingClientRect().top;notesText.scrollTop=100;
+ check(notesText.scrollTop>0&&Math.abs(notesHeading.getBoundingClientRect().top-before)<1,'notes heading moved while scrolling');
  document.querySelector('#result').textContent='PASS P1: free ordering edit, copy, shared order, reset, normal grading, image teacher labels, homework active and review, aligned reset, text without reset, private note icon';
 }catch(e){document.querySelector('#result').textContent='FAIL '+e.message}
 </script></html>

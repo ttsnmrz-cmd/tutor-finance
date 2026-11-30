@@ -2561,10 +2561,12 @@ async function renderPublicLessonsHistory(rows){
  const cards=new Map(),withNotes=new Set();
  const filterLabel=document.createElement('label');
  const filter=document.createElement('input');filter.type='checkbox';filter.disabled=true;
+ const filterKey='pp:student:only-notes:'+studentId;
+ try{filter.checked=localStorage.getItem(filterKey)==='true';}catch{}
  filterLabel.append(filter,document.createTextNode(tr('Only with notes','Только с заметками')));lessonColumn.header.append(filterLabel);
  const empty=document.createElement('p');empty.textContent=tr('No lessons with notes','Нет занятий с заметками');empty.style.display='none';lessons.append(empty);
  function applyNotesFilter(){for(const [id,button] of cards)button.style.display=filter.checked&&!withNotes.has(String(id))?'none':'';empty.style.display=filter.checked&&!withNotes.size?'':'none';}
- filter.onchange=applyNotesFilter;
+ filter.onchange=()=>{try{localStorage.setItem(filterKey,String(filter.checked));}catch{}applyNotesFilter();};
  function label(l){return historyDateLabel(l.date);}
  function open(l,value){const dialog=document.getElementById('pp-student-lesson-dialog');if(!dialog)return;const heading=dialog.querySelector('[data-lesson-heading]');heading.textContent=historyMaterialTitle(value?.title)|| (window.getLanguage?.()==='en'?'Lesson notes':'Заметки урока');const date=document.createElement('span');date.className='pp-lesson-note-date';date.textContent=label(l);heading.append(date);const body=dialog.querySelector('[data-lesson-notes]');renderSharedLessonNotes(body,value);dialog.querySelector('[data-pp-notes-copy]')?.remove();const copy=ppNotesCopyButton(body);copy.dataset.ppNotesCopy='1';copy.style.cssText+=';position:absolute;top:24px;right:72px;gap:7px;padding:0 12px;width:auto';const copyLabel=document.createElement('span');copyLabel.textContent=window.getLanguage?.()==='en'?'Copy':'Копировать';copy.append(copyLabel);heading.style.paddingInlineEnd='155px';dialog.append(copy);if(!dialog.open)dialog.showModal();}
  function card(l){const button=document.createElement('button');button.type='button';button.className='pp-student-lesson-row';button.textContent=label(l);return button;}
