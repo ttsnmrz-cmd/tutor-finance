@@ -12,3 +12,25 @@
 .mb-vocab-flashcard-answer span{font-size:15px;color:var(--muted)}
 .mb-vocab-trainer-result{text-align:center;display:flex;flex-direction:column;gap:8px;padding:20px;border:1px solid var(--line);border-radius:16px}
 .mb-vocab-trainer button{min-height:40px}
+
+/* Multi-card batches share a row on wide screens and wrap naturally on narrow ones. */
+.mb-vocab-trainer{width:100%;max-width:1400px;container-type:inline-size}
+.mb-vocab-trainer[data-card-count="1"]{max-width:560px}
+.mb-vocab-trainer-settings{display:flex;justify-content:flex-end}
+.mb-vocab-trainer-settings label{display:flex;align-items:center;gap:8px;font-size:13px}
+.mb-vocab-trainer-settings select{width:auto;min-width:64px}
+.mb-vocab-card-grid{display:grid;grid-template-columns:repeat(var(--mb-vocab-count,5),minmax(0,1fr));gap:10px}
+.mb-vocab-card-grid .mb-vocab-flashcard{min-width:0;padding:16px 8px;min-height:220px;justify-content:flex-start;gap:8px}
+.mb-vocab-card-grid .mb-vocab-flashcard-prompt{width:100%;min-height:56px;font-size:clamp(16px,2vw,24px);overflow-wrap:anywhere;white-space:normal;background:transparent!important;color:var(--ink)!important;border:0!important;box-shadow:none!important}
+.mb-vocab-card-grid .mb-vocab-flashcard-answer{font-size:16px}
+.mb-vocab-card-actions{margin-top:auto;width:100%;min-width:0}
+.mb-vocab-card-actions .mb-vocab-reveal{width:100%;white-space:normal}
+.mb-vocab-card-actions .mb-vocab-trainer-actions{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,72px),1fr));gap:4px}
+.mb-vocab-card-actions .mb-vocab-trainer-actions>button{padding:6px!important;font-size:12px;min-width:0;white-space:normal}
+.mb-vocab-card-status{display:block;font-size:13px}
+.mb-vocab-flashcard[data-grade=known]{border-color:#479d69}
+.mb-vocab-flashcard[data-grade=repeat]{border-color:#d99b26}
+.mb-vocab-batch-nav{display:flex;justify-content:space-between;align-items:center;gap:8px}
+@container(max-width:1000px){.mb-vocab-card-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,148px),1fr))}}
+@container(max-width:360px){.mb-vocab-card-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,125px),1fr))}}
+.mb-vocab-trainer[data-card-count="1"] .mb-vocab-card-grid{grid-template-columns:1fr}
