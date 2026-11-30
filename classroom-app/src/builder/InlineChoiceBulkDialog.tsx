@@ -2,7 +2,7 @@ import {useId,useLayoutEffect,useMemo,useRef,useState} from 'react';
 import type {Block} from '../planning/model';
 import {getLanguage} from '../i18n';
 import {materializeInlineChoices,parseInlineChoices,serializeInlineChoices} from './inlineChoiceBulk';
-import {preserveInlineFormatting} from './inlineChoiceBulkFormatting';
+import {preserveInlineFormatting,replaceInlineFormatting} from './inlineChoiceBulkFormatting';
 
 const syntax='[Option 1 | *Correct option | Option 3]';
 const example='We [go | *went | have gone] to the cinema yesterday.';
@@ -12,11 +12,15 @@ export function InlineChoiceBulkDialog({block,onApply,onClose,renderPreview}:{bl
  const title=useId(),hint=useId();
  const [draft,setDraft]=useState(()=>serializeInlineChoices(block));
  const [preview,setPreview]=useState(false);
+ const [replaceFormatting,setReplaceFormatting]=useState(false);
  const [copyStatus,setCopyStatus]=useState('');
  const ru=getLanguage()==='ru';
  const tr=(en:string,ruText:string)=>ru?ruText:en;
  const parsed=useMemo(()=>parseInlineChoices(draft),[draft]);
- const next=useMemo(()=>parsed.ok?preserveInlineFormatting(block,materializeInlineChoices(block,parsed.parts)):null,[block,parsed]);
+ const materialized=useMemo(()=>parsed.ok?materializeInlineChoices(block,parsed.parts):null,[block,parsed]);
+ const preserved=useMemo(()=>materialized?preserveInlineFormatting(block,materialized):null,[block,materialized]);
+ const needsReplacement=!!materialized&&!preserved;
+ const next=preserved||(replaceFormatting&&materialized?replaceInlineFormatting(block,materialized):null);
  useLayoutEffect(()=>{
   const opener=document.activeElement as HTMLElement|null;
   const el=dialog.current;
@@ -32,7 +36,7 @@ export function InlineChoiceBulkDialog({block,onApply,onClose,renderPreview}:{bl
   multiple:tr('Mark only one correct option.','Отметьте только один правильный вариант.'),
  };
  const error=!parsed.ok?tr('Line','Строка')+' '+parsed.line+', '+tr('item','элемент')+' '+parsed.item+'. '+errors[parsed.code]:
-  !next?tr('This edit would change the rich-text structure. Edit its layout in the manual editor first.','Эта правка затрагивает структуру форматированного текста. Сначала измените структуру в ручном редакторе.'):'';
+  '';
  async function copyExample(){
   try{await navigator.clipboard.writeText(example);setCopyStatus(tr('Copied.','Пример скопирован.'));}
   catch{setCopyStatus(tr('Select the example and copy it manually.','Выделите пример и скопируйте вручную.'));}
@@ -48,6 +52,7 @@ export function InlineChoiceBulkDialog({block,onApply,onClose,renderPreview}:{bl
   <textarea autoFocus rows={8} aria-label={tr('Exercise text','Текст упражнения')} aria-describedby={hint} aria-invalid={!!error} value={draft} onChange={e=>{setDraft(e.target.value);setPreview(false);}}/>
   <p role="status">{tr('Choices found','Распознано элементов')}: {parsed.count}</p>
   {error&&<p role="alert">{error}</p>}
+  {needsReplacement&&<label className="mb-inline-bulk-replace"><input type="checkbox" checked={replaceFormatting} onChange={e=>{setReplaceFormatting(e.target.checked);setPreview(false);}}/>{tr('Replace exercise text and remove its previous formatting and embedded content.','Заменить текст упражнения и удалить прежнее форматирование и встроенные элементы.')}</label>}
   <div className="mb-dialog-actions">
    <button type="button" disabled={!next} onClick={()=>setPreview(open=>!open)} aria-expanded={preview}>{tr('Preview','Предпросмотр')}</button>
    <button type="button" onClick={onClose}>{tr('Cancel','Отмена')}</button>

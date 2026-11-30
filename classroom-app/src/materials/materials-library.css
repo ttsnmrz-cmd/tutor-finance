@@ -409,3 +409,10 @@ dialog.ml-dialog .ml-dialog-actions .primary{background:#4E2A84!important;color:
 
 .ml-preview .ml-grid .ml-item[data-material-drop="before"]{box-shadow:inset 2px 0 #7655a5;}
 .ml-preview .ml-grid .ml-item[data-material-drop="after"]{box-shadow:inset -2px 0 #7655a5;}
+
+/* Loading is not an empty folder. Keep the list panel stable during its first request. */
+.ml-loading-skeleton{padding:8px 16px;display:grid;gap:4px;}
+.ml-skeleton-row{display:flex;align-items:center;gap:14px;min-height:64px;border-bottom:1px solid var(--line);}
+.ml-skeleton-row :is(i,span,b){display:block;border-radius:8px;background:color-mix(in srgb,var(--muted) 15%,var(--card));animation:ml-skeleton-pulse 1.4s ease-in-out infinite;}
+.ml-skeleton-row i{width:30px;height:26px;flex:none;}.ml-skeleton-row span{width:46%;height:13px;}.ml-skeleton-row b{margin-inline-start:auto;width:64px;height:11px;}
+@keyframes ml-skeleton-pulse{50%{opacity:.42;}}@media(prefers-reduced-motion:reduce){.ml-skeleton-row :is(i,span,b){animation:none;}}

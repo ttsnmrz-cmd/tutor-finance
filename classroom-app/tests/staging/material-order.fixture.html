@@ -24,7 +24,7 @@ const numbers=()=>[...host.querySelectorAll('.ml-material-number')].map(e=>e.tex
 const mount=()=>flushSync(()=>root.render(React.createElement(MaterialsLibraryPreview,{user,onOld:()=>{}})));
 const reopen=()=>{flushSync(()=>root.unmount());root=createRoot(host);mount()};
 try{
- mount();await waitFor(()=>names()==='Third,Second,First','initial newest number first');
+ mount();check(host.querySelector('.ml-loading-skeleton')&&!host.querySelector('.ml-empty'),'initial loading showed empty folder');await waitFor(()=>names()==='Third,Second,First','initial newest number first');check(!host.querySelector('.ml-loading-skeleton'),'loading skeleton did not disappear');
  check(numbers()==='3.,2.,1.','permanent numbers');
  const sort=()=>host.querySelector('select[aria-label="Sort materials"]');
  check(sort().value==='number-desc','default descending');
