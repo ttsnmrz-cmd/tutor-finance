@@ -1341,6 +1341,22 @@ html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .m
   border-radius: 8px !important;
 }
 
+/* Unanswered gaps retain a visible neutral field before and after checking. */
+html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .mb-builder .mb-typed-gap-text .mb-typed-answer:not([data-result="correct"]):not([data-result="incorrect"]) > :is(input,textarea) {
+  border: 1px solid #85808F !important;
+  background: #F4F5F7 !important;
+  color: #1F242D !important;
+}
+html[data-theme="dark"] :is(#teacher-app,#student-live-material,.pp-homework-review) .mb-builder .mb-typed-gap-text .mb-typed-answer:not([data-result="correct"]):not([data-result="incorrect"]) > :is(input,textarea) {
+  border-color: #A49AB4 !important;
+  background: #302A3B !important;
+  color: #F0EDF5 !important;
+}
+html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .mb-builder .mb-typed-gap-text .mb-typed-answer[data-result="empty"] > :is(input,textarea) {border-style:dashed!important;}
+html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .mb-builder .mb-typed-gap-text .mb-typed-answer:not([data-result="correct"]):not([data-result="incorrect"]) > :is(input,textarea):focus-visible {
+  outline:2px solid #D99B26!important;outline-offset:1px!important;
+}
+
 /* Checked typed gaps: the input owns the feedback surface, not the transparent wrapper. */
 html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .mb-builder .mb-typed-gap-text .mb-typed-answer[data-result="correct"] > :is(input,textarea) {
   border: 1px solid #26965B !important;

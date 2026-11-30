@@ -38,7 +38,14 @@ try{
     assert(style.borderTopStyle==='solid'&&parseFloat(style.borderTopWidth)>=1&&style.borderTopColor===border,theme+' '+result+' missing answer outline');
     assert(parseFloat(outer.borderTopWidth)===0,theme+' double answer border');
    }
-   delete wrapper.dataset.result;
+   const original=field.value;field.value='';
+   for(const state of ['empty',undefined]){
+    if(state)wrapper.dataset.result=state;else delete wrapper.dataset.result;
+    const style=getComputedStyle(field);
+    assert(style.backgroundColor===(theme==='dark'?'rgb(48, 42, 59)':'rgb(244, 245, 247)'),theme+' '+state+' unanswered gap fill missing');
+    assert(style.borderTopStyle===(state==='empty'?'dashed':'solid')&&parseFloat(style.borderTopWidth)>=1,theme+' '+state+' unanswered gap border missing');
+   }
+   field.value=original;delete wrapper.dataset.result;
   }
   const consecutive=[...document.querySelectorAll('#consecutive-typed input')];
   for(let i=1;i<consecutive.length;i++){
