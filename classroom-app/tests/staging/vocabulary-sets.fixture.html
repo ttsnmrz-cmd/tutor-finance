@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><title>Vocabulary set persistence</title>
+<div id="target"></div><output id="result">PENDING</output>
+<script type="module">
+import React from 'react';
+import {createRoot} from 'react-dom/client';
+import {flushSync} from 'react-dom';
+import {setProfiProfitSupabase} from '../../src/supabase.ts';
+import {VocabularySets} from '../../src/builder/VocabularySets.tsx';
+const holder=document.querySelector('#target'),root=createRoot(holder);
+const key='pp-vocabulary-draft:fixture-teacher:pairs';
+const rows=new Map();let writes=0,fail=true,played=null;
+localStorage.removeItem(key);
+setProfiProfitSupabase({
+ auth:{getSession:async()=>({data:{session:{user:{id:'fixture-teacher'}}},error:null})},
+ from(table){
+  if(table!=='vocabulary_sets')throw Error('wrong table');
+  let action='select',payload,id;
+  const query={
+   select(){return query},order(){return Promise.resolve({data:[...rows.values()],error:null})},
+   eq(_column,value){id=value;return query},
+   update(value){action='update';payload=value;return query},
+   upsert(value){action='insert';payload=value;return query},
+   async maybeSingle(){
+    writes++;
+    if(fail)return {data:null,error:{message:'simulated database rejection'}};
+    if(action==='insert'&&rows.has(payload.id))return {data:null,error:null};
+    const saved={...payload,id:payload.id||id};rows.set(saved.id,saved);return {data:saved,error:null};
+   },
+   async single(){return {data:rows.get(id),error:null}}
+  };return query;
+ }
+});
+const check=(v,m)=>{if(!v)throw Error(m)};
+const wait=async(fn,msg)=>{for(let i=0;i<200;i++){const v=fn();if(v)return v;await new Promise(r=>setTimeout(r,20))}throw Error(msg)};
+const btn=text=>[...holder.querySelectorAll('button')].find(x=>x.textContent.trim()===text);
+const field=label=>holder.querySelector('input[aria-label="'+label+'"]');
+const input=(label,value)=>{const el=field(label);check(el,'missing '+label);flushSync(()=>{Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(el,value);el.dispatchEvent(new Event('input',{bubbles:true}));})};
+const click=el=>{check(el,'missing button');flushSync(()=>el.click())};
+const mount=key=>flushSync(()=>root.render(React.createElement(VocabularySets,{key,onPlay:set=>played=set})));
+try{
+ mount('first');
+ await wait(()=>btn('+ Create set')&&!btn('+ Create set').disabled,'form never ready');
+ click(btn('+ Create set'));
+ input('Set name','Fixture animals');input('Word 1','dog');input('Word 2','cat');
+ const pair=i=>holder.querySelectorAll('.vocab-pair')[i];
+ const choose=(i)=>click(pair(i).querySelector('button[aria-pressed]'));
+ choose(0);
+ check(pair(1).querySelector('[data-picture-missing]'),'missing picture looks selected');
+ click(btn('Save set'));
+ await wait(()=>holder.querySelector('.vocab-save-error')?.textContent.includes('missing picture for cat'),'missing validation message');
+ check(writes===0,'invalid set reached database');
+ choose(1);
+ click(btn('Save set'));
+ await wait(()=>holder.querySelector('.vocab-save-error')?.textContent.includes('simulated database rejection'),'database error hidden');
+ check(JSON.parse(localStorage.getItem(key)).pairs[1][1],'picture draft lost');
+ const insertId=JSON.parse(localStorage.getItem(key)).insertId;
+ mount('reopened');
+ await wait(()=>field('Set name')?.value==='Fixture animals','draft not restored');
+ check(field('Word 2').value==='cat','word missing after remount');
+ check(!pair(1).querySelector('[data-picture-missing]'),'picture missing after remount');
+ fail=false;
+ click(btn('Save & Play'));
+ await wait(()=>played?.id===insertId,'successful save did not play');
+ check(rows.size===1,'wrong row count');
+ check(!localStorage.getItem(key),'saved draft was not cleared');
+ check(played.pairs.length===2,'blank rows incorrectly saved');
+ check(btn('Fixture animals · 2'),'saved set missing in list');
+ document.querySelector('#result').textContent='PASS vocabulary sets: validation, failed save, remount recovery and successful save';
+}catch(e){document.querySelector('#result').textContent='FAIL '+e.message}
+</script></html>

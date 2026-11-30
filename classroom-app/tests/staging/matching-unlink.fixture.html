@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><title>Matching unlink regression</title>
+<div id="target"></div><output id="result">PENDING</output>
+<script type="module">
+import React,{useState} from 'react';
+import {createRoot} from 'react-dom/client';
+import {flushSync} from 'react-dom';
+import {MatchingPreview} from '../../src/builder/MatchingExercise.tsx';
+import {LiveAnswerContext} from '../../src/builder/liveAnswers.tsx';
+import {setLanguage} from '../../src/i18n.ts';
+import '../../src/builder/builder.css';
+import '../../src/builder/preview-shared.css';
+setLanguage('en');
+const holder=document.querySelector('#target'),root=createRoot(holder);
+const block={id:'match',type:'matching',items:[{prompt:'One',expected:'First'},{prompt:'Two',expected:'Second'},{prompt:'Three',expected:'Third'}],content:''};
+const check=(v,m)=>{if(!v)throw Error(m)};
+const card=(side,id)=>holder.querySelector('[data-match-side="'+side+'"][data-match-id="'+id+'"]');
+const unlink=id=>holder.querySelector('[data-unlink-id="'+id+'"]');
+const click=el=>{check(el,'missing button');flushSync(()=>el.click())};
+const initial={'match:answers':{0:1,1:0,2:2},'match:match-order':[1,0,2],'match:checked':true,'match:selected':1};
+let values;
+function Shared({student,readOnly}){const [state,setState]=useState(initial);values=state;return React.createElement(LiveAnswerContext.Provider,{value:{student,readOnly,enabled:true,shuffleSeed:'fixture',values:state,send:(key,value)=>setState(old=>({...old,[key]:value}))}},React.createElement(MatchingPreview,{block}));}
+const mount=(student,readOnly=false)=>flushSync(()=>root.render(React.createElement('div',{className:'mb-builder'},React.createElement(Shared,{key:String(student)+String(readOnly),student,readOnly}))));
+try{
+ for(const student of [false,true]){
+  mount(student);
+  check(holder.querySelectorAll('.mb-match-unlink').length===3,'expected icon for each pair');
+  check(card('left',2).dataset.result==='correct','correct pair missing');
+  check(card('left',0).dataset.result==='incorrect','incorrect pair missing');
+  const box=unlink(0).getBoundingClientRect(),left=card('left',0).getBoundingClientRect(),right=card('right',1).getBoundingClientRect();
+  check(box.left>=left.right-1&&box.right<=right.left+1,'icon not between cards');
+  click(unlink(0));
+  check(values['match:answers'][0]===undefined,'incorrect pair not removed');
+  check(values['match:answers'][1]===0&&values['match:answers'][2]===2,'other pairs changed');
+  check(JSON.stringify(values['match:match-order'])==='[1,2]','pair order changed');
+  check(values['match:selected']===null,'selection remained');
+  check(!unlink(0)&&unlink(1)&&unlink(2),'wrong unlink buttons');
+  check(card('left',2).dataset.result==='correct','previous correct marking lost');
+  check(!card('left',0).dataset.result&&!card('right',1).dataset.result,'unmatched cards still checked');
+  click(card('left',0));click(card('right',1));
+  check(values['match:answers'][0]===1,'cannot re-pair');
+  check(unlink(0),'new pair has no icon');
+ }
+ mount(true,true);
+ check(!holder.querySelector('.mb-match-unlink'),'read-only history exposes unlink');
+ click(card('right',1));check(values['match:answers'][0]===1,'read-only pair changed');
+ document.querySelector('#result').textContent='PASS matching unlink teacher, student, checked state, order and history';
+}catch(e){document.querySelector('#result').textContent='FAIL '+e.message}
+</script></html>
