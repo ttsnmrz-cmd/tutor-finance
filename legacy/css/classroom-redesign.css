@@ -1449,6 +1449,23 @@ html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .m
 .pp-history-list .pp-note-title .pp-lesson-notes-icon{margin-inline-start:6px;}
 .pp-student-live-notes h3 .pp-lesson-notes-icon{margin-inline-end:4px;}
 
+/* Use the same theme surfaces for the learner's read-only notes and teacher's editor. */
+html[data-theme] #student-live-material:not([data-mode="homework"]) .pp-student-live-notes{
+ background:var(--pp-classroom-surface)!important;
+ border:1px solid var(--pp-shell-border)!important;
+ border-radius:var(--pp-panel-radius,12px)!important;
+ backdrop-filter:var(--pp-classroom-blur)!important;
+ -webkit-backdrop-filter:var(--pp-classroom-blur)!important;
+ background-clip:padding-box!important;
+}
+html[data-theme] #student-live-material:not([data-mode="homework"]) .pp-student-live-notes>.pp-student-notes-content{
+ background:var(--pp-raised)!important;
+ color:var(--text-color)!important;
+ border:1px solid var(--pp-shell-border)!important;
+ border-radius:var(--pp-control-radius,8px)!important;
+ background-clip:padding-box!important;
+}
+
 /* Student live notes use a separate shell from the teacher editor.
    Keep the title and copy action outside the independently scrollable body. */
 #student-live-material:not([data-mode="homework"]) .pp-student-live-notes{
