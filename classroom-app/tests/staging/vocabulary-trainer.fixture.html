@@ -14,13 +14,14 @@ const prompt=()=>document.querySelector('.mb-vocab-flashcard-prompt')?.textConte
 try{
  flushSync(()=>root.render(React.createElement(VocabularyListPreview,{block})));
  click('Practise words');check(prompt()==='airport','first card wrong');check(!document.querySelector('.mb-vocab-flashcard-answer'),'answer visible before reveal');
- click('Show answer');check(document.querySelector('.mb-vocab-flashcard-answer').textContent.includes('аэропорт'),'translation not shown');
+ const before=button('Show answer').getBoundingClientRect();const height=document.querySelector('.mb-vocab-flashcard').getBoundingClientRect().height;
+ click('Show answer');check(prompt()==='аэропорт'&&document.querySelector('.mb-vocab-flashcard-answer').textContent.includes('airport'),'answer not primary');const after=button('I know it').getBoundingClientRect();check(Math.abs(before.x-after.x)<2&&Math.abs(before.y-after.y)<2&&Math.abs(before.width-after.width)<2&&Math.abs(height-document.querySelector('.mb-vocab-flashcard').getBoundingClientRect().height)<2,'reveal moved action buttons');
  click('Repeat');check(prompt()==='seat','next card wrong');
  click('Show answer');click('I know it');check(document.querySelector('.mb-vocab-trainer-result').textContent.includes('Known: 1'),'round score wrong');
  click('Practise missed words');check(prompt()==='airport','missed-only round incorrect');
  click('Show answer');click('I know it');check(!button('Practise missed words'),'known card retained in missed deck');
  click('Translation → EN');check(prompt()==='аэропорт','reverse direction incorrect');check(!document.querySelector('.mb-vocab-listen'),'reverse mode leaks spoken answer');
- click('Show answer');check(document.querySelector('.mb-vocab-flashcard-answer').textContent.includes('airport'),'reverse answer incorrect');
+ const revBefore=button('Show answer').getBoundingClientRect();click('Show answer');check(prompt()==='airport'&&document.querySelector('.mb-vocab-flashcard-answer').textContent.includes('аэропорт'),'reverse answer incorrect');const revAfter=button('I know it').getBoundingClientRect();check(Math.abs(revBefore.y-revAfter.y)<2&&Math.abs(revBefore.x-revAfter.x)<2,'reverse action moved');
  click('Back to word list');check(document.querySelectorAll('.mb-vocab-word').length===3&&!document.querySelector('.mb-vocab-trainer'),'return to list failed');
  const longBlock={...block,id:'batch',vocabularyWords:Array.from({length:7},(_,i)=>({word:'word '+(i+1),translation:'translation '+(i+1),ipa:''}))};
  flushSync(()=>root.render(React.createElement(VocabularyListPreview,{key:'batch',block:longBlock})));click('Practise words');
