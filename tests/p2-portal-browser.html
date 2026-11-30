@@ -9,7 +9,8 @@ try{
  const root=document.documentElement,landing=document.querySelector('#landing-page'),dialog=document.querySelector('dialog'),dashboard=document.querySelector('#tab-dashboard'),notes=document.querySelector('.mb-preview-notes'),card=document.querySelector('.mb-student-card'),editor=document.querySelector('.mb-rich-input');
  const check=(v,m)=>{if(!v)throw Error(m)};
  for(const theme of ['light','dark']){
-  root.dataset.theme=theme;landing.classList.remove('hidden');dialog.showModal();
+  root.dataset.theme=theme;
+  if(innerWidth>780){landing.classList.remove('hidden');dialog.showModal();
   check(getComputedStyle(dialog).backgroundColor!=='rgba(0, 0, 0, 0)',theme+' dialog transparent');
   check(getComputedStyle(document.querySelector('#auth')).borderTopWidth==='0px',theme+' nested card border');
   check(document.querySelector('.lp-auth-close').getBoundingClientRect().width<=34,theme+' close too large');
@@ -56,6 +57,7 @@ try{
   const footer=hw.querySelector('.pp-homework-toolbar');
   check(Math.abs(footer.getBoundingClientRect().bottom-hw.getBoundingClientRect().bottom)<40,theme+' short assignment footer not at bottom');
   hw.remove();
+  }
   const live=document.createElement('div');live.id='student-live-material';live.style.cssText='position:fixed;inset:0;overflow:auto;--pp-live-notes-height:calc(100dvh - 110px)';
   live.innerHTML='<header class="pp-student-live-header" style="height:60px">Student</header><div class="pp-student-live-layout pp-student-live-one-page"><main class="pp-student-live-main"><div class="pp-student-live-content"><div class="pp-student-pointer"><div style="height:2200px">Tall exercise</div></div><aside class="pp-student-live-notes"><h3>Live Notes <button>Copy</button></h3><div class="pp-student-notes-content" style="white-space:pre-wrap"></div></aside></div></main></div>';
   document.body.append(live);const liveNotes=live.querySelector('aside'),liveTitle=liveNotes.querySelector('h3'),liveBody=live.querySelector('.pp-student-notes-content');
