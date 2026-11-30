@@ -7,6 +7,7 @@ import {createRoot} from 'react-dom/client';
 import {flushSync} from 'react-dom';
 import {setLanguage} from '../../src/i18n.ts';
 import {setProfiProfitSupabase} from '../../src/supabase.ts';
+import {MediaEditor,MediaPreview} from '../../src/builder/MediaExercise.tsx';
 import {ExerciseEditor} from '../../src/builder/ExerciseEditor.tsx';
 import {ExercisePreview} from '../../src/builder/ExercisePreview.tsx';
 import {ImageLabelingPreview} from '../../src/builder/ImageLabelingExercise.tsx';
@@ -155,6 +156,28 @@ try{
  check(typedFields().map(e=>e.dataset.result).join(',')==='correct,correct,incorrect,incorrect,incorrect,empty,correct,incorrect','typed normalization or punctuation regression');
  check(typedFields()[0].querySelector('input').value===normalizedAnswers[0],'normalization must preserve entered text');
  check(holder.querySelector('.mb-inline-check [role="status"]').textContent.includes('3 / 8'),'normalized score mismatch');
+ // Media text uses the same rich editor and preserves old URL-based lessons.
+ const legacyMedia={...base,id:'media-test',type:'video',content:'https://www.youtube.com/watch?v=dQw4w9WgXcQ',items:[],legacyMediaCaption:'Old caption'};
+ let editedMedia=legacyMedia;
+ function MediaEditorFixture(){const [block,setBlock]=useState(legacyMedia);return React.createElement(MediaEditor,{block,scope:'',onChange:next=>{editedMedia=next;setBlock(next);}});}
+ mount(React.createElement(MediaEditorFixture));
+ const instructionEditor=await waitFor(()=>holder.querySelector('.mb-media-instructions-editor .mb-rich-input'),'media text editor missing');
+ check(instructionEditor.textContent===''&&holder.querySelector('.mb-youtube'),'legacy video must not be editable as instruction');
+ const fieldId='12345678-1234-4123-8123-123456789012';
+ instructionEditor.innerHTML='<strong>Listen and write.</strong><p>Answer: <span data-answer-field="'+fieldId+'" data-answer-size="multiline">□</span></p>';
+ instructionEditor.dispatchEvent(new Event('input',{bubbles:true}));
+ await waitFor(()=>editedMedia.mediaLinks?.[0]?.videoId==='dQw4w9WgXcQ','legacy media not preserved');
+ check(editedMedia.mediaLinks[0].caption==='Old caption'&&editedMedia.content.includes('Listen and write.'),'legacy caption or instructions lost');
+ const mediaPlan=plan(editedMedia);
+ mount(React.createElement(ExercisePreview,{key:'media-student',plan:mediaPlan,selected:editedMedia.id,scopeKey:'media-student',studentMode:true,homework:{answers:{},readOnly:false,onChange:()=>{}},onBack:()=>{}}));
+ const mediaAnswer=await waitFor(()=>holder.querySelector('.mb-media-instructions textarea'),'media answer field missing');
+ check(holder.querySelector('.mb-media-instructions strong')?.textContent==='Listen and write.','media rich formatting missing');
+ check(holder.querySelector('.mb-media-preview').lastElementChild.classList.contains('mb-media-instructions'),'instructions must follow media');
+ check(!mediaAnswer.readOnly,'active media answer must be editable');
+ mount(React.createElement(ExercisePreview,{key:'media-review',plan:mediaPlan,selected:editedMedia.id,scopeKey:'homework:review:media',studentMode:true,homework:{answers:{['media-test:free-field:'+fieldId]:'Recorded answer'},readOnly:true,onChange:()=>{throw Error('readonly media wrote answer')}},onBack:()=>{}}));
+ const reviewAnswer=await waitFor(()=>holder.querySelector('.mb-media-instructions textarea'),'media review answer missing');
+ check(reviewAnswer.readOnly&&reviewAnswer.value==='Recorded answer','media review must restore readonly answer');
+ check(holder.querySelector('.mb-youtube button')&&!holder.querySelector('.mb-youtube button').closest('[inert]'),'review media playback must remain available');
  document.querySelector('#result').textContent='PASS P1: free ordering edit, copy, shared order, reset, normal grading, image teacher labels, homework active and review, aligned reset, text without reset, private note icon';
 }catch(e){document.querySelector('#result').textContent='FAIL '+e.message}
 </script></html>
