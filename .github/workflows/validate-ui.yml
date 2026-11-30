@@ -61,6 +61,7 @@ jobs:
           cd classroom-app
           node tests/material-numbers.test.mjs
           node --test tests/inline-choice-bulk.test.mjs
+          node --test tests/student-vocabulary.test.mjs
           pnpm exec vite --host 127.0.0.1 --port 8769 --strictPort >/tmp/notebook-vite.log 2>&1 &
           server=$!
           trap 'kill "$server" 2>/dev/null || true' EXIT

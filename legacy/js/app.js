@@ -2051,23 +2051,27 @@ function ppVocabularyLabel(b){b.title=homeworkText('My Vocabulary','Мой сл�
 function ppVocabularyButton(){
  const b=document.createElement('button');b.type='button';b.className='pp-student-join pp-vocabulary-button';b.innerHTML='<svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 9 5-9 5-9-5 9-5ZM3 12l9 5 9-5M3 16l9 5 9-5"/></svg>';b.onclick=ppOpenVocabulary;ppVocabularyLabel(b);return b;
 }
-let ppVocabularySaving=false,ppVocabularyPulseTimer;
+let ppVocabularySaving=0,ppVocabularyPulseTimer,ppVocabularyQueue=Promise.resolve();
 async function ppAddVocabulary(word){
  const token=new URLSearchParams(location.search).get('token');
- if(!token||ppVocabularySaving||document.getElementById('pp-vocabulary-dialog'))return false;
- ppVocabularySaving=true;clearTimeout(ppVocabularyPulseTimer);
+ if(!token||document.getElementById('pp-vocabulary-dialog'))return false;
+ ppVocabularySaving++;clearTimeout(ppVocabularyPulseTimer);
+ const previous=ppVocabularyQueue;let release;
+ ppVocabularyQueue=new Promise(resolve=>{release=resolve;});
  const buttons=()=>document.querySelectorAll('.pp-vocabulary-button,.mb-preview-vocabulary-button');
  const warn=e=>{e.preventDefault();e.returnValue='';};
  window.addEventListener('beforeunload',warn);
  try{
+  await previous;
+  if(new URLSearchParams(location.search).get('token')!==token)return false;
   const {error}=await supabaseClient.rpc('add_secure_student_vocabulary_word',{p_access_token:token,p_word:word});
   if(error)throw error;
   if(new URLSearchParams(location.search).get('token')!==token)return false;
-  buttons().forEach(b=>b.dataset.vocabularySaved='true');
+  clearTimeout(ppVocabularyPulseTimer);buttons().forEach(b=>{delete b.dataset.vocabularySaved;void b.offsetWidth;b.dataset.vocabularySaved='true';});
   ppVocabularyPulseTimer=setTimeout(()=>buttons().forEach(b=>delete b.dataset.vocabularySaved),2000);
   return true;
- }catch{alert(homeworkText('Could not confirm saving. Open My Vocabulary to check and add the word if needed.','Не удалось подтвердить сохранение. Проверьте словарь и при необходимости добавьте слово.'));return false;}
- finally{ppVocabularySaving=false;window.removeEventListener('beforeunload',warn);}
+ }catch{alert(homeworkText('Could not confirm saving. Open My Vocabulary to check and add the word if needed.','Не удалось подтвердить сохранение. Проверьте словарь и при необходимости добавьте слово.')+'\n'+word);return false;}
+ finally{ppVocabularySaving--;release();window.removeEventListener('beforeunload',warn);}
 }
 window.ppAddStudentVocabulary=ppAddVocabulary;
 function ppOpenVocabulary(){
