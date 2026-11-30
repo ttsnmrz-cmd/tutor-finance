@@ -121,7 +121,7 @@ html[data-theme=dark] .native-page-heading h1{color:#f3eaf9}
 .native-student-stats span{font-size:11px;color:#86758f}
 .native-student-stats strong{font-size:17px;color:#32273e}
 .native-detail-tabs{display:flex;gap:5px;border-bottom:1px solid #eae3ef;margin-bottom:16px}
-.native-detail-tabs button{padding:10px 16px;font-weight:650;font-size:13px;color:#84738d;border-bottom:2px solid transparent}
+.native-detail-tabs button{padding:10px 16px;font-weight:650;font-size:13px;color:var(--text-color);border-bottom:2px solid transparent}
 .native-detail-tabs button.is-active{color:#684b8a;border-bottom-color:#684b8a}
 .native-detail-tab-content{min-width:0}
 .native-detail-tab-content.hidden{display:none!important}
@@ -145,7 +145,7 @@ html[data-theme=dark] .native-page-heading h1{color:#f3eaf9}
 #tab-students .native-student-detail{grid-column:2!important;grid-row:1!important}
 #tab-students .native-groups-panel{margin-top:10px}
 #tab-students .native-student-list-tabs{display:flex;gap:5px;border-bottom:1px solid #e9e1ee;margin-bottom:14px}
-#tab-students .native-student-list-tabs button{flex:1;text-align:center;padding:11px 8px;color:#84738d;font-size:13px;font-weight:700;border-bottom:2px solid transparent}
+#tab-students .native-student-list-tabs button{flex:1;text-align:center;padding:11px 8px;color:var(--text-color);font-size:13px;font-weight:700;border-bottom:2px solid transparent}
 #tab-students .native-student-list-tabs button.is-active{color:#674a88;border-bottom-color:#674a88}
 #tab-students .native-students-panel.native-show-groups #students-list{display:none!important}
 #tab-students .native-students-panel.native-show-groups .native-groups-panel{display:block!important}
@@ -365,7 +365,7 @@ html:not([data-theme="dark"]) #teacher-app .native-sidebar button.is-active{back
 @media(min-width:701px){
  #teacher-app > .native-layout > #teacher-main,#teacher-app #tab-dashboard,#teacher-app #dashboard-calendar{width:100%!important;max-width:100%!important;min-width:0!important;box-sizing:border-box!important}
  #teacher-app #tab-dashboard{margin:0!important}
- #teacher-app #dashboard-calendar .native-calendar-scroll{max-width:100%!important;overflow-x:hidden!important;overflow-y:auto!important}
+ #teacher-app #dashboard-calendar .native-calendar-scroll{max-width:100%!important;overflow-x:auto!important;overflow-y:auto!important}
  #teacher-app #dashboard-calendar .native-calendar-grid{min-width:0!important;width:100%!important;max-width:100%!important}
 }
 
@@ -720,13 +720,13 @@ html[data-theme="dark"] #student-live-material :is(.pp-student-header-balance,.p
 #tab-students .native-student-stats strong,
 #tab-students .native-history-row strong{color:var(--text-color)!important}
 #tab-students .native-student-stats span,
-#tab-students .native-detail-tabs button{color:var(--text-secondary)!important}
+#tab-students .native-detail-tabs button{color:var(--text-color)!important}
 #tab-students .native-detail-tabs button.is-active,
-#tab-students .native-section-heading button{color:var(--primary-color)!important}
+#tab-students .native-section-heading button:not(.native-add-button){color:var(--primary-color)!important}
 html[data-theme="dark"] #tab-students .native-detail-tabs button,
 html[data-theme="dark"] #tab-students .native-student-stats span{color:#c6bbd5!important}
 html[data-theme="dark"] #tab-students .native-detail-tabs button.is-active,
-html[data-theme="dark"] #tab-students .native-section-heading button{color:#d2b8ff!important}
+html[data-theme="dark"] #tab-students .native-section-heading button:not(.native-add-button){color:#d2b8ff!important}
 dialog.app-card[open]{position:fixed!important;inset:0!important;margin:auto!important;max-width:calc(100vw - 32px)!important;max-height:85dvh!important;height:fit-content!important;padding:24px!important;border:1px solid var(--border-color)!important;border-radius:18px!important;background:var(--card-bg)!important;color:var(--text-color)!important;overflow:auto!important;box-shadow:0 24px 80px #21163155!important}
 dialog.app-card::backdrop{background:rgba(25,20,40,.52)}
 dialog.app-card h2,dialog.app-card h3{font-weight:700;margin-bottom:8px}
@@ -1011,28 +1011,28 @@ html:not([data-theme="dark"])[data-pp-student-background] #student-public-view.p
 html:not([data-theme="dark"])[data-pp-student-background] #student-public-view .student-brand-header.student-brand-header[data-app-header-role="student"],html:not([data-theme="dark"])[data-pp-student-background] #student-public-view .app-header.app-header[data-app-header-role="student"]{background:var(--pp-glass-surface)!important;background-color:var(--pp-glass-surface)!important;background-image:none!important;backdrop-filter:var(--pp-glass-blur)!important;-webkit-backdrop-filter:var(--pp-glass-blur)!important}
 
 /* Optional light teacher wallpaper; never changes learner or dark surfaces. */
-html[data-pp-teacher-wallpaper]:not([data-theme="dark"]) #teacher-app{
+html[data-pp-teacher-wallpaper]:not([data-theme="dark"]) #teacher-app:where(:not(:has(#landing-page:not(.hidden)))){
  background-image:var(--pp-teacher-wallpaper)!important;
  background-size:100% auto!important;
  background-repeat:repeat-y!important;
  background-position:center top!important;
  min-height:100vh;
 }
-html[data-pp-teacher-wallpaper]:not([data-theme="dark"]) #teacher-app :is(.native-workspace,.native-layout){background:transparent!important}
-html[data-pp-teacher-wallpaper]:not([data-theme="dark"]) #teacher-app :is(#teacher-header,.native-workspace>header,.native-sidebar,.app-card){background-color:var(--pp-glass-surface)!important}
+html[data-pp-teacher-wallpaper]:not([data-theme="dark"]) #teacher-app:where(:not(:has(#landing-page:not(.hidden)))) :is(.native-workspace,.native-layout){background:transparent!important}
+html[data-pp-teacher-wallpaper]:not([data-theme="dark"]) #teacher-app:where(:not(:has(#landing-page:not(.hidden)))) :is(#teacher-header,.native-workspace>header,.native-sidebar,.app-card):where(:not(.modal-bg *):not(dialog):not(dialog *):not([role="dialog"]):not([role="dialog"] *)){background-color:var(--pp-glass-surface)!important}
 
 /* Wallpaper surfaces are not modal surfaces. */
-html[data-pp-teacher-wallpaper] #teacher-app #tab-materials,
-html[data-pp-teacher-wallpaper] #teacher-app #tab-materials>.app-card,
-html[data-pp-teacher-wallpaper] #teacher-app #classroom-materials-root,
-html[data-pp-teacher-wallpaper] #teacher-app #classroom-materials-root .ml-layout{background:transparent!important}
-html[data-pp-teacher-wallpaper] #teacher-app :is(dialog,.modal-card,.modal-content).app-card,
-html[data-pp-teacher-wallpaper] #teacher-app [role="dialog"].app-card{background:#fff!important}
+html[data-pp-teacher-wallpaper] #teacher-app:where(:not(:has(#landing-page:not(.hidden)))) #tab-materials,
+html[data-pp-teacher-wallpaper] #teacher-app:where(:not(:has(#landing-page:not(.hidden)))) #tab-materials>.app-card,
+html[data-pp-teacher-wallpaper] #teacher-app:where(:not(:has(#landing-page:not(.hidden)))) #classroom-materials-root,
+html[data-pp-teacher-wallpaper] #teacher-app:where(:not(:has(#landing-page:not(.hidden)))) #classroom-materials-root .ml-layout{background:transparent!important}
+html[data-pp-teacher-wallpaper] #teacher-app:where(:not(:has(#landing-page:not(.hidden)))) :is(dialog,.modal-card,.modal-content).app-card,
+html[data-pp-teacher-wallpaper] #teacher-app:where(:not(:has(#landing-page:not(.hidden)))) [role="dialog"].app-card{background:#fff!important}
 html[data-theme="dark"] #teacher-app :is(dialog,.modal-card,.modal-content).app-card,
 html[data-theme="dark"] #teacher-app [role="dialog"].app-card{background:#30283b!important}
-html[data-pp-teacher-wallpaper] #teacher-app{background-image:var(--pp-teacher-wallpaper)!important;background-size:cover!important;background-repeat:no-repeat!important;background-position:center!important;background-attachment:fixed!important;min-height:100vh}
-html[data-pp-teacher-wallpaper-style="dark"] #teacher-app{background-image:var(--pp-teacher-wallpaper)!important}
-html[data-theme="dark"][data-pp-teacher-wallpaper] #teacher-app :is(.native-workspace,.native-layout){background:transparent!important}
+html[data-pp-teacher-wallpaper] #teacher-app:where(:not(:has(#landing-page:not(.hidden)))){background-image:var(--pp-teacher-wallpaper)!important;background-size:cover!important;background-repeat:no-repeat!important;background-position:center!important;background-attachment:fixed!important;min-height:100vh}
+html[data-pp-teacher-wallpaper-style="dark"] #teacher-app:where(:not(:has(#landing-page:not(.hidden)))){background-image:var(--pp-teacher-wallpaper)!important}
+html[data-theme="dark"][data-pp-teacher-wallpaper] #teacher-app:where(:not(:has(#landing-page:not(.hidden)))) :is(.native-workspace,.native-layout){background:transparent!important}
 #teacher-header{position:relative!important;z-index:1000!important;overflow:visible!important}
 #teacher-header .profile-menu-wrap{position:relative;z-index:1001!important;overflow:visible!important}
 #teacher-header #profile-menu{z-index:1002!important}
@@ -1040,15 +1040,25 @@ html[data-theme="dark"][data-pp-teacher-wallpaper] #teacher-app :is(.native-work
 html[data-theme="dark"] .pp-teacher-wallpaper-dialog{background:#292435;color:#f1eafa}
 .pp-teacher-wallpaper-dialog::backdrop{background:#17112588}
 .pp-teacher-wallpaper-dialog h2{font-size:20px;font-weight:700;margin:0 0 16px}
-.pp-teacher-wallpaper-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:16px}
+.pp-teacher-wallpaper-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .pp-teacher-wallpaper-grid button{padding:8px;border:1px solid #827a9066;border-radius:12px;text-align:left;color:inherit}
-.pp-teacher-wallpaper-preview{height:100px;border-radius:8px;background-color:#827a9022;background-size:cover;background-position:center;margin-bottom:8px}
-.pp-teacher-wallpaper-dialog>button{padding:8px 14px;border:1px solid #827a9066;border-radius:9px}
+.pp-teacher-wallpaper-preview{display:block;height:clamp(68px,16vw,110px);border-radius:8px;background-color:#827a9022;background-size:cover;background-position:center;margin-bottom:8px}
+.pp-teacher-wallpaper-grid h3{grid-column:1/-1;margin:4px 0 0;color:var(--text-color);font-weight:700}
+.pp-teacher-wallpaper-grid button[aria-pressed=true]{border-color:var(--primary-color);box-shadow:inset 0 0 0 1px var(--primary-color)}
+.pp-notebook-button{display:inline-flex!important;gap:8px;align-items:center;justify-content:center}
+.pp-history-split>section{padding:10px;border:1px solid var(--border-color);border-radius:12px;background:var(--card-bg)}
+.pp-history-column-heading{min-height:34px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.pp-history-column-heading h3{margin:0}
+.pp-history-column-heading label{display:inline-flex;align-items:center;gap:6px;font-size:.8rem}
+.pp-history-column-heading input[type=checkbox]{inline-size:16px!important;block-size:16px!important;min-height:0!important;accent-color:var(--primary-color)}
+#groups-list .group-card>.pp-group-card-heading{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;padding:12px}
+.pp-group-card-name{min-width:0;text-align:start;white-space:normal;overflow-wrap:anywhere;font-weight:700}
+#groups-list .group-card>.pp-group-card-summary{display:flex;justify-content:flex-start;padding:0 12px 12px}
 
 /* Library shell must expose wallpaper; keep actual workspace opaque. */
-html[data-pp-teacher-wallpaper] #teacher-app #classroom-materials-root section.ml-preview.local-materials-preview:not(.ml-builder-host),
-html[data-pp-teacher-wallpaper] #teacher-app #classroom-materials-root section.ml-preview.local-materials-preview > nav.ml-actions,
-html[data-pp-teacher-wallpaper] #teacher-app #classroom-materials-root section.ml-preview.local-materials-preview > .ml-layout {background:transparent!important;box-shadow:none!important;border-color:transparent!important;}
+html[data-pp-teacher-wallpaper] #teacher-app:where(:not(:has(#landing-page:not(.hidden)))) #classroom-materials-root section.ml-preview.local-materials-preview:not(.ml-builder-host),
+html[data-pp-teacher-wallpaper] #teacher-app:where(:not(:has(#landing-page:not(.hidden)))) #classroom-materials-root section.ml-preview.local-materials-preview > nav.ml-actions,
+html[data-pp-teacher-wallpaper] #teacher-app:where(:not(:has(#landing-page:not(.hidden)))) #classroom-materials-root section.ml-preview.local-materials-preview > .ml-layout {background:transparent!important;box-shadow:none!important;border-color:transparent!important;}
 
 /* Shared shell borders: keep semantic exercise and active-state borders intact. */
 
@@ -1176,8 +1186,8 @@ html:is([data-pp-teacher-wallpaper],[data-pp-student-background]) :is(#teacher-a
 }
 
 /* Match the breadcrumb to the preview's actual horizontal inset. */
-html[data-pp-teacher-wallpaper] #teacher-app #classroom-materials-root:has(.mb-student-preview) .mb-breadcrumb{margin-inline:0!important;width:100%;max-width:100%;background:var(--pp-classroom-surface)!important;backdrop-filter:var(--pp-classroom-blur)!important}
-html[data-pp-teacher-wallpaper] #teacher-app #classroom-materials-root .mb-builder.mb-student-preview :is(.mb-preview-top,.mb-preview-workspace>.mb-student-card,.mb-preview-workspace>.mb-preview-notes){background:var(--pp-classroom-surface)!important;backdrop-filter:var(--pp-classroom-blur)!important;-webkit-backdrop-filter:var(--pp-classroom-blur)!important}
+html[data-pp-teacher-wallpaper] #teacher-app:where(:not(:has(#landing-page:not(.hidden)))) #classroom-materials-root:has(.mb-student-preview) .mb-breadcrumb{margin-inline:0!important;width:100%;max-width:100%;background:var(--pp-classroom-surface)!important;backdrop-filter:var(--pp-classroom-blur)!important}
+html[data-pp-teacher-wallpaper] #teacher-app:where(:not(:has(#landing-page:not(.hidden)))) #classroom-materials-root .mb-builder.mb-student-preview :is(.mb-preview-top,.mb-preview-workspace>.mb-student-card,.mb-preview-workspace>.mb-preview-notes){background:var(--pp-classroom-surface)!important;backdrop-filter:var(--pp-classroom-blur)!important;-webkit-backdrop-filter:var(--pp-classroom-blur)!important}
 
 /* Keep exercise content opaque; glass is reserved for surrounding chrome. */
 html:not([data-theme="dark"]) :is(#teacher-app,#student-live-material,.pp-homework-review) .mb-builder.mb-student-preview .mb-student-body{background:transparent!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
@@ -1217,7 +1227,7 @@ html[data-theme="dark"] dialog.pp-student-lesson-dialog{background:#292435!impor
 dialog.pp-student-lesson-dialog :is(h2,[data-lesson-notes],.pp-student-dialog-heading button){color:inherit!important}
 dialog.pp-student-lesson-dialog .pp-student-dialog-heading{align-items:flex-start!important}
 .pp-lesson-note-date{display:block;font-size:13px;font-weight:400;opacity:.75;margin-top:4px}
-html[data-pp-teacher-wallpaper] #teacher-app #teacher-header.app-header{background:var(--pp-classroom-surface)!important;background-image:none!important;backdrop-filter:var(--pp-classroom-blur)!important;-webkit-backdrop-filter:var(--pp-classroom-blur)!important}
+html[data-pp-teacher-wallpaper] #teacher-app:where(:not(:has(#landing-page:not(.hidden)))) #teacher-header.app-header{background:var(--pp-classroom-surface)!important;background-image:none!important;backdrop-filter:var(--pp-classroom-blur)!important;-webkit-backdrop-filter:var(--pp-classroom-blur)!important}
 
 /* Shared preview surface ownership: only outer panels paint. */
 :is(#teacher-app,#student-live-material,.pp-homework-review) .mb-builder.mb-student-preview{--card:var(--pp-surface);--page:var(--pp-raised);--soft:var(--pp-raised);--line:var(--pp-shell-border)}
@@ -1266,8 +1276,8 @@ html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .m
 
 
 /* Keep the teacher lesson shell and wallpaper at least viewport-sized. */
-html[data-pp-teacher-wallpaper]:has(#teacher-app .mb-student-preview){background-image:var(--pp-teacher-wallpaper)!important;background-size:cover!important;background-position:center!important;background-attachment:fixed!important}
-html[data-pp-teacher-wallpaper] #teacher-app:has(.mb-student-preview){min-height:100dvh!important;background-size:cover!important;background-repeat:no-repeat!important;background-attachment:fixed!important}
+html[data-pp-teacher-wallpaper]:has(#teacher-app:not(.hidden) .mb-student-preview):not(:has(#teacher-app #landing-page:not(.hidden))){background-image:var(--pp-teacher-wallpaper)!important;background-size:cover!important;background-position:center!important;background-attachment:fixed!important}
+html[data-pp-teacher-wallpaper] #teacher-app:where(:not(:has(#landing-page:not(.hidden)))):has(.mb-student-preview){min-height:100dvh!important;background-size:cover!important;background-repeat:no-repeat!important;background-attachment:fixed!important}
 #teacher-app:has(.mb-student-preview) :is(.native-layout,.native-workspace,#tab-materials,#classroom-materials-root,.mb-builder.mb-student-preview,.mb-preview-workspace){min-width:0!important;max-width:100%!important;box-sizing:border-box!important}
 #teacher-app #classroom-materials-root .mb-builder.mb-student-preview .mb-preview-workspace{min-height:var(--mb-workspace-min,0px)!important;align-items:stretch!important}
 
@@ -1295,3 +1305,136 @@ html[data-theme="dark"] #teacher-app .mb-builder.mb-student-preview .mb-preview-
 html[data-theme] dialog.pp-student-lesson-dialog[open],html dialog.pp-student-lesson-dialog[open]{width:min(50vw,760px)!important;max-width:calc(100vw - 32px)!important;min-width:0!important;height:auto!important;max-height:85dvh!important;overflow-y:auto!important;overflow-x:hidden!important;margin:auto!important;inset:0!important;box-sizing:border-box!important;}
 @media(max-width:900px){html[data-theme] dialog.pp-student-lesson-dialog[open],html dialog.pp-student-lesson-dialog[open]{width:min(680px,calc(100vw - 32px))!important;}}
 
+
+/* Match the opaque Live Notes writing surface in lesson content. */
+html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .mb-builder.mb-student-preview .mb-student-body {
+  background: var(--pp-raised) !important;
+}
+html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .mb-builder .mb-typed-gap-text {
+  line-height: max(1.9em, 2.25rem) !important;
+}
+html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .mb-builder .mb-typed-gap-text :is(p,li) {
+  line-height: inherit !important;
+}
+/* Keep a small gap between consecutive inline answer fields, including hard line breaks. */
+html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .mb-builder .mb-typed-gap-text .mb-teacher-hint-anchor {
+  margin-block: 3px !important;
+}
+
+/* Inset the lesson writing surface like Live Notes; only the input owns its border. */
+html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .mb-builder.mb-student-preview .mb-student-body {
+  margin: 10px 16px 16px;
+  border: 1px solid var(--pp-shell-border) !important;
+  border-radius: 8px !important;
+  background-clip: padding-box !important;
+  min-width: 0;
+}
+html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .mb-builder .mb-typed-gap-text :is(.mb-teacher-hint-anchor,.mb-typed-answer) {
+  border: 0 !important;
+  box-shadow: none !important;
+  background: transparent !important;
+  padding: 0 !important;
+}
+html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .mb-builder .mb-typed-gap-text .mb-typed-answer :is(input,textarea) {
+  margin-inline: 0 !important;
+  box-shadow: none !important;
+  border-radius: 8px !important;
+}
+
+/* Unanswered gaps retain a visible neutral field before and after checking. */
+html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .mb-builder .mb-typed-gap-text .mb-typed-answer:not([data-result="correct"]):not([data-result="incorrect"]) > :is(input,textarea) {
+  border: 1px solid #85808F !important;
+  background: #F4F5F7 !important;
+  color: #1F242D !important;
+}
+html[data-theme="dark"] :is(#teacher-app,#student-live-material,.pp-homework-review) .mb-builder .mb-typed-gap-text .mb-typed-answer:not([data-result="correct"]):not([data-result="incorrect"]) > :is(input,textarea) {
+  border-color: #A49AB4 !important;
+  background: #302A3B !important;
+  color: #F0EDF5 !important;
+}
+html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .mb-builder .mb-typed-gap-text .mb-typed-answer[data-result="empty"]:not([data-result="correct"]):not([data-result="incorrect"]) > :is(input,textarea) {border-style:dashed!important;}
+html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .mb-builder .mb-typed-gap-text .mb-typed-answer:not([data-result="correct"]):not([data-result="incorrect"]) > :is(input,textarea):focus-visible {
+  outline:2px solid #D99B26!important;outline-offset:1px!important;
+}
+
+/* Checked typed gaps: the input owns the feedback surface, not the transparent wrapper. */
+html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .mb-builder .mb-typed-gap-text .mb-typed-answer[data-result="correct"] > :is(input,textarea) {
+  border: 1px solid #26965B !important;
+  background: #E6F7EC !important;
+  color: #17653A !important;
+}
+html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .mb-builder .mb-typed-gap-text .mb-typed-answer[data-result="incorrect"] > :is(input,textarea) {
+  border: 1px solid #D45656 !important;
+  background: #FDECEC !important;
+  color: #9A2929 !important;
+}
+html[data-theme="dark"] :is(#teacher-app,#student-live-material,.pp-homework-review) .mb-builder .mb-typed-gap-text .mb-typed-answer[data-result="correct"] > :is(input,textarea) {
+  border-color: #69BD87 !important;
+  background: #203F2B !important;
+  color: #A2E8B6 !important;
+}
+html[data-theme="dark"] :is(#teacher-app,#student-live-material,.pp-homework-review) .mb-builder .mb-typed-gap-text .mb-typed-answer[data-result="incorrect"] > :is(input,textarea) {
+  border-color: #D87980 !important;
+  background: #4C292E !important;
+  color: #FFB6B6 !important;
+}
+
+/* Shared UI polish: native login dialog, aligned matching rows, consistent radii. */
+dialog#lp-auth-dialog[open] {position:fixed!important;inset:0!important;margin:auto!important;max-width:calc(100vw - 32px);max-height:85dvh;overflow:auto;box-sizing:border-box;border-radius:var(--pp-panel-radius,12px)!important;}
+html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .mb-builder .mb-matching-columns {grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:start;}
+html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .mb-builder .mb-matching-columns>div {display:flex;flex-direction:column;gap:8px;min-width:0;}
+html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .mb-builder .mb-match-card {box-sizing:border-box;display:flex;align-items:center;justify-content:flex-start;text-align:left;width:100%;min-height:64px;border-radius:var(--pp-control-radius,8px)!important;}
+html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .mb-builder.mb-student-preview .mb-student-body {margin:10px 16px 16px;border-radius:var(--pp-control-radius,8px)!important;}
+@media(max-width:700px){html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .mb-builder.mb-student-preview .mb-student-body{margin:8px 10px 10px;}}
+
+/* High-contrast contextual selection actions in both themes. */
+.mb-selection-popup {background:var(--pp-raised,#fff)!important;border:1px solid #D99B26!important;box-shadow:0 6px 24px #0005!important;}
+.mb-selection-popup:not(:has(.mb-inline-form,.mb-text-image-menu)) button {background:#D99B26!important;color:#1F242D!important;font-weight:650!important;border:1px solid #A97819!important;}
+.mb-selection-popup:not(:has(.mb-inline-form,.mb-text-image-menu)) button:hover {background:#E7B54D!important;}
+.mb-selection-popup button:focus-visible {outline:2px solid #D99B26;outline-offset:2px;}
+
+/* Searchable material selection inside the start-lesson dialog. */
+#calendar-live-picker .pp-material-dropdown{display:grid;gap:10px;width:100%;min-width:0}
+#calendar-live-picker .pp-material-dropdown input[type=search]{box-sizing:border-box;width:100%;min-height:42px;padding:8px 12px;border:1px solid var(--border-color,#827a9066);border-radius:10px;background:var(--card-bg,#fff);color:var(--text-color,#1f242d)}
+#calendar-live-picker .pp-material-tree{max-height:min(46dvh,410px);overflow:auto;overscroll-behavior:contain;border:1px solid var(--border-color,#827a9066);border-radius:10px;padding:8px;min-width:0}
+#calendar-live-picker .pp-material-tree button{display:flex;align-items:center;gap:8px;width:100%;min-width:0;min-height:36px;padding:7px 8px;text-align:start;border:1px solid transparent;border-radius:7px;color:var(--text-color,#1f242d);background:transparent;font-size:14px}
+#calendar-live-picker .pp-material-tree button:hover{background:#7953b022}
+#calendar-live-picker .pp-material-tree button:focus-visible{outline:2px solid #D99B26;outline-offset:-2px}
+#calendar-live-picker .pp-material-tree button[aria-pressed=true]{border-color:#9575c4;background:#7953b033}
+#calendar-live-picker .pp-material-tree-toggle{font-weight:600}
+#calendar-live-picker .pp-material-tree-children{padding-inline-start:14px;border-inline-start:1px solid var(--border-color,#827a9066);margin-inline-start:8px}
+#calendar-live-picker .pp-material-tree-children[hidden]{display:none!important}
+#calendar-live-picker .pp-material-tree-title{flex:1;min-width:0;overflow-wrap:anywhere}
+#calendar-live-picker .pp-material-tree-badge{flex:none;font-size:11px;padding:2px 6px;border:1px solid var(--border-color,#827a9066);border-radius:6px}
+#calendar-live-picker .pp-material-folder-icon{color:#D99B26}
+#calendar-live-picker .pp-material-tree-option{margin-block:3px}
+#calendar-live-picker .pp-material-current{font-size:13px;overflow-wrap:anywhere}
+
+/* Keep the start-lesson picker contained even on short screens or over wallpaper. */
+#calendar-live-picker:not(.hidden){display:flex;align-items:center;justify-content:center;overflow:auto}
+#calendar-live-picker>.app-card{margin:0!important;max-width: min(660px,100%);max-height:calc(100dvh - 32px);overflow-y:auto;box-sizing:border-box;background:#F4F5F7!important}
+html[data-theme="dark"] #calendar-live-picker>.app-card{background:#211D2D!important}
+#calendar-live-picker .pp-material-tree-toggle>span:last-child{min-width:0;overflow-wrap:anywhere}
+#calendar-live-picker .pp-material-tree-toggle>span:not(:last-child){flex:none}
+
+/* Public landing owns its background and viewport; dashboard padding and wallpaper do not apply. */
+#teacher-app:has(#landing-page:not(.hidden))>.native-workspace{width:100%!important;max-width:none!important;margin:0!important;padding:0!important;background:transparent!important}
+#teacher-app:has(#landing-page:not(.hidden)){background-image:none!important;min-height:100dvh!important}
+
+/* Calendar overflow stays inside its own viewport, not the dashboard. */
+#teacher-app #dashboard-calendar .native-calendar-scroll{width:100%;min-width:0;max-width:100%;box-sizing:border-box;overflow-x:auto!important;overflow-y:auto!important;overscroll-behavior-x:contain;touch-action:pan-x pan-y}
+/* Single-line answers follow the sentence height; multiline answers retain their own sizing. */
+html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .mb-builder :is(.mb-typed-answer input,input.mb-free-answer-field){box-sizing:border-box!important;display:inline-block;height:1.875rem!important;min-height:0!important;max-height:none!important;padding:2px 6px!important;font:inherit;line-height:1.2!important;vertical-align:baseline;margin-block:0!important}
+html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .mb-builder .mb-typed-answer{vertical-align:baseline}
+
+/* Keep drag-and-drop gaps the same inline height as typed answers. */
+html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .mb-builder .mb-preview-gap{
+ box-sizing:border-box!important;display:inline-flex!important;align-items:center;justify-content:center;
+ height:1.875rem!important;min-height:0!important;max-height:none!important;
+ padding:2px 6px!important;font:inherit;line-height:1.2!important;vertical-align:baseline;
+ margin-block:0!important;
+}
+
+/* The teacher lesson shell must not clip the sticky notes ancestor. */
+#teacher-app #tab-materials:has(.mb-student-preview),#teacher-app #classroom-materials-root:has(.mb-student-preview),#teacher-app #classroom-materials-root .ml-builder-host:has(.mb-student-preview),#teacher-app #classroom-materials-root .mb-builder.mb-student-preview,#teacher-app #classroom-materials-root .mb-builder.mb-student-preview .mb-preview-workspace{overflow:visible!important;}
+#teacher-app #classroom-materials-root .mb-builder.mb-student-preview .mb-preview-notes{overflow:hidden!important;}

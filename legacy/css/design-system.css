@@ -660,3 +660,152 @@ html[data-theme="dark"]{--pp-surface:var(--pp-dark-surface);--pp-raised:var(--pp
 
 /* Calendar live picker must remain opaque over dashboard cards. */
 html #calendar-live-picker > .app-card{background:var(--pp-raised,#fff)!important;opacity:1!important;backdrop-filter:none!important;}
+
+/* Canonical portal frame and controls: semantic state borders remain independent. */
+html[data-theme] #teacher-app #tab-dashboard{
+ border:0!important;box-shadow:none!important;
+ border-radius:var(--pp-panel-radius,12px)!important;
+}
+html[data-theme] #teacher-app :is(.native-students-panel,.native-student-detail,#dashboard-calendar,.native-history-row,.native-student-row,.group-card){
+ border-radius:var(--pp-panel-radius,12px)!important;
+}
+html[data-theme] #teacher-app :is(.native-students-panel,.native-student-detail,#dashboard-calendar,.native-history-row,.native-student-row:not(.is-selected),.group-card:not(.is-selected)){
+ border-color:var(--pp-shell-border)!important;
+}
+/* One opaque authentication surface, using shared palette instead of nested cards. */
+html[data-theme] #landing-page dialog#lp-auth-dialog[open]{
+ width:min(440px,calc(100vw - 24px))!important;max-width:calc(100vw - 24px)!important;
+ padding:24px!important;border:1px solid var(--pp-shell-border)!important;
+ background:var(--pp-modal-surface)!important;color:var(--lp-ink,var(--text-color))!important;
+ box-shadow:0 20px 60px #0004!important;backdrop-filter:none!important;
+ border-radius:var(--pp-panel-radius,12px)!important;
+}
+html[data-theme] #landing-page #lp-auth-dialog::backdrop{background:#12102299;backdrop-filter:blur(4px)}
+html[data-theme] #landing-page #lp-auth-dialog #auth{
+ margin:0!important;padding:0!important;min-width:0!important;width:100%!important;
+ max-width:none!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;
+}
+html[data-theme] #landing-page #lp-auth-dialog .lp-auth-close{
+ position:absolute!important;top:10px!important;right:10px!important;
+ width:32px!important;height:32px!important;min-height:0!important;min-width:0!important;
+ display:grid!important;place-items:center;padding:0!important;margin:0!important;
+ border:0!important;border-radius:var(--pp-control-radius,8px)!important;
+ background:transparent!important;color:inherit!important;font-size:22px!important;line-height:1!important;
+}
+html[data-theme] #landing-page #lp-auth-dialog #lp-auth-title{
+ font-size:23px!important;line-height:1.25!important;font-weight:700!important;
+ margin:0 30px 18px 0!important;letter-spacing:-.02em;color:inherit!important;
+}
+html[data-theme] #landing-page #lp-auth-dialog :is(#auth-login-form,#auth-register-form):not(.hidden){display:grid;gap:12px}
+html[data-theme] #landing-page #lp-auth-dialog :is(#auth-login-form,#auth-register-form)>*{margin:0!important}
+html[data-theme] #landing-page #lp-auth-dialog :is(#teacher-email-input,#teacher-password-input,.pp-auth-google,.primary-btn){
+ box-sizing:border-box!important;width:100%!important;min-height:42px!important;
+ border-radius:var(--pp-control-radius,8px)!important;border:1px solid var(--pp-shell-border)!important;
+}
+html[data-theme] #landing-page #lp-auth-dialog :is(#teacher-email-input,#teacher-password-input,.pp-auth-google){
+ background:var(--pp-modal-input)!important;color:inherit!important;
+}
+html[data-theme] #landing-page #lp-auth-dialog #teacher-password-input{padding-inline-end:42px!important}
+html[data-theme] #landing-page #lp-auth-dialog .primary-btn{background:var(--primary-color,#4E2A84)!important;color:white!important}
+html[data-theme] #landing-page #lp-auth-dialog :is(#teacher-login-error,#teacher-register-error):empty{display:none!important}
+html[data-theme] #landing-page #lp-auth-dialog :is(#turnstile-login-container,#turnstile-register-container){min-width:0;max-width:100%;display:flex;justify-content:center}
+@media(max-width:380px){html[data-theme] #landing-page dialog#lp-auth-dialog[open]{padding:16px!important}}
+/* Teacher lesson notes: let shared preview layout own sticky positioning and height.
+   Do not stretch notes with the exercise or override their inner scroll. */
+@media(min-width:701px){
+ @container builder (min-width:621px){
+  #teacher-app #classroom-materials-root .mb-builder.mb-student-preview .mb-preview-workspace>.mb-preview-notes:not(.expanded){
+   border-radius:var(--pp-panel-radius,12px)!important;border-color:var(--pp-shell-border)!important;
+  }
+ }
+}
+/* Dialogs use solid surfaces, not the wallpaper glass used by workspace cards. */
+:root{--pp-modal-surface:#F4F5F7;--pp-modal-input:#FFFFFF}
+html[data-theme="dark"]{--pp-modal-surface:#292435;--pp-modal-input:#393245}
+html[data-theme] :is(#teacher-app,#student-public-view,#student-live-material) .modal-bg>.app-card,
+html[data-theme] :is(#lesson-modal,#calendar-live-picker,#student-payment-modal,#student-modal,#group-choice-modal,#add-modal,#help-modal)>.app-card,
+html[data-theme] :is(#teacher-app,#student-public-view,#student-live-material) [role="dialog"].app-card,
+html[data-theme] body dialog[open]{
+ background:var(--pp-modal-surface)!important;background-image:none!important;
+ opacity:1!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+ color:var(--text-color)!important;border-color:var(--pp-shell-border)!important;
+}
+html[data-theme][data-pp-teacher-wallpaper] #teacher-app .modal-bg>.app-card,
+html[data-theme][data-pp-student-background] #student-public-view .modal-bg>.app-card{
+ background:var(--pp-modal-surface)!important;background-color:var(--pp-modal-surface)!important;
+}
+/* Teacher hint starts inside the zone but its text is not constrained by zone width. */
+html[data-theme] .mb-builder .mb-image-label-teacher-zone{overflow:visible!important}
+html[data-theme] .mb-builder .mb-image-label-answer{
+ left:0;top:0;transform:none;width:max-content;max-width:none;
+ white-space:nowrap;overflow-wrap:normal;word-break:normal;
+}
+/* One scroll viewport for the complete student homework page, not the exercise. */
+html[data-theme] #student-live-material#student-live-material[data-mode="homework"]{
+ overflow-y:auto!important;overflow-x:hidden!important;overscroll-behavior:contain;
+}
+html[data-theme] #student-live-material[data-mode="homework"] .pp-student-live-main{
+ flex:1 0 auto!important;min-height:0!important;height:auto!important;max-height:none!important;overflow:visible!important;
+}
+html[data-theme] #student-live-material[data-mode="homework"] .pp-homework-content{
+ flex:1 0 auto!important;min-height:0!important;height:auto!important;max-height:none!important;overflow:visible!important;
+}
+html[data-theme] #student-live-material[data-mode="homework"] .pp-homework-content :is(.mb-builder,.mb-preview-workspace,.mb-student-card,.mb-student-body,.mb-student-content,.profiprofit-student-lesson){
+ height:auto!important;max-height:none!important;min-height:0!important;overflow:visible!important;
+}
+html[data-theme] #student-live-material[data-mode="homework"] .mb-student-card>.mb-preview-footer:first-child{
+ position:static!important;top:auto!important;background:var(--pp-modal-surface)!important;
+}
+html[data-theme] #student-live-material[data-mode="homework"] .pp-homework-toolbar{
+ position:sticky;bottom:0;z-index:20;background:var(--pp-modal-surface)!important;backdrop-filter:none!important;
+}
+html[data-theme] #student-live-material[data-mode="homework"] .pp-homework-feedback{
+ max-height:none!important;overflow:visible!important;
+}
+
+/* Remove remaining form-shell decoration; only the dialog and its controls have borders. */
+html[data-theme] #landing-page #lp-auth-dialog :is(#auth-login-form,#auth-register-form,.password-field){
+ background:transparent!important;border:0!important;box-shadow:none!important;
+ border-radius:0!important;padding:0!important;min-width:0!important;
+}
+:root{--pp-auth-field-border:#A5A0B1}
+html[data-theme="dark"]{--pp-auth-field-border:#82768F}
+html[data-theme] #landing-page #lp-auth-dialog :is(#teacher-email-input,#teacher-password-input,.pp-auth-google){
+ border:1px solid var(--pp-auth-field-border)!important;
+}
+html[data-theme] #landing-page #lp-auth-dialog :is(#teacher-email-input,#teacher-password-input):focus{
+ border-color:#A58ACB!important;outline:2px solid #A58ACB55!important;outline-offset:1px;
+}
+/* Short assignments fill the available viewport; long assignments grow naturally. */
+html[data-theme] #student-live-material#student-live-material[data-mode="homework"]{
+ min-height:100dvh!important;box-sizing:border-box;
+}
+html[data-theme] #student-live-material[data-mode="homework"] .pp-homework-content{
+ display:flex!important;flex-direction:column;flex:1 0 auto!important;
+}
+html[data-theme] #student-live-material[data-mode="homework"] .pp-homework-content .mb-builder.mb-student-preview{
+ flex:1 0 auto!important;display:flex!important;flex-direction:column;
+}
+html[data-theme] #student-live-material[data-mode="homework"] .pp-homework-content .mb-preview-workspace{
+ flex:1 0 auto!important;align-items:stretch!important;
+}
+html[data-theme] #student-live-material[data-mode="homework"] .pp-homework-content .mb-student-card{
+ flex:1 0 auto!important;align-self:stretch!important;min-width:0!important;
+}
+
+/* Keep only the outer calendar panel frame, not nested card/scroll frames. */
+html[data-theme] #teacher-app #dashboard-calendar>.app-card{border:0!important;box-shadow:none!important;background:transparent!important;}
+html[data-theme] #teacher-app #dashboard-calendar .native-calendar-scroll{border:0!important;box-shadow:none!important;}
+
+/* Student day cards: paint a continuous rounded outline inside the scroll area.
+   The outline is independent of frosted wallpaper backgrounds and child surfaces. */
+html[data-theme] #student-public-view #public-week-calendar{padding:2px!important;box-sizing:border-box;scroll-padding-inline:2px;}
+html[data-theme] #student-public-view #public-week-calendar>.calendar-day-column{position:relative;isolation:isolate;box-sizing:border-box;border:1px solid transparent!important;border-radius:var(--pp-panel-radius,12px)!important;background-clip:padding-box!important;}
+html[data-theme] #student-public-view #public-week-calendar>.calendar-day-column::after{content:"";position:absolute;inset:-1px;border:1px solid var(--pp-shell-border,var(--border-color,#dfe3e8));border-radius:inherit;pointer-events:none;z-index:2;}
+html[data-theme] #student-public-view #public-week-calendar>.calendar-day-column.is-today::after{border-color:var(--primary-color,#4E2A84);}
+html[data-theme="dark"] #student-public-view #public-week-calendar>.calendar-day-column.is-today::after{border-color:#B59ADD;}
+
+/* Sticky notes must share the document scroll, not a clipped intermediate shell. */
+@media(min-width:701px){
+ #teacher-app:has(.mb-student-preview) :is(.native-layout,.native-workspace,#teacher-main,#tab-materials,#tab-materials>.app-card,#classroom-materials-root,.ml-builder-host,.mb-builder.mb-student-preview,.mb-preview-workspace){overflow:visible!important;}
+}

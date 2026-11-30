@@ -64,7 +64,7 @@ export function switchBlockType(block:Block,type:BuilderExerciseType):Block{
  }
  const converted=convertBlockType(block,type);
  // Never expose flattened answer keys as student-facing content.
- const next:ArchivedBlock={...converted,content:'',...formatPatch(converted,'content','',''),typeConversionBackups:[...typeConversionBackups,{at:new Date().toISOString(),block:structuredClone(source)}]};
+ const next:ArchivedBlock={...converted,freeOrdering:undefined,content:'',...formatPatch(converted,'content','',''),typeConversionBackups:[...typeConversionBackups,{at:new Date().toISOString(),block:structuredClone(source)}]};
  if(type==='free_columns'&&builderType(block)!=='free_columns'&&block.items.length){next.items=block.items.filter(i=>i.prompt.trim()).map(i=>({...blankColumnWord(''),prompt:i.prompt}));}
  return next;
 }

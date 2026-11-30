@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><title>Material picker regression</title>
+<div id="calendar-live-picker" class="hidden"><select id="calendar-live-material"></select><p id="calendar-live-status"></p><button id="calendar-live-confirm"></button></div>
+<input id="edit-id" value="42"><button id="calendar-live-open"></button><output id="result">PENDING</output>
+<script>
+const folders=[{id:'a',title:'Adults',parent_id:null},{id:'b',title:'Transport',parent_id:'a'},{id:'c',title:'Air travel',parent_id:'b'},{id:'d',title:'Children',parent_id:null},{id:'e',title:'Empty',parent_id:null}];
+const plans=[{id:'p1',section_id:'c',body:{title:'Airport Nightmares',readiness:'ready'}},{id:'p2',section_id:'d',body:{title:'Animals'}},{id:'p3',section_id:null,body:{title:'Unfiled'}},{id:'p4',section_id:'missing',body:{title:'Orphan'}}];
+const tables={live_sessions:{data:{id:'session',material_plan_id:'p1'}},teaching_lesson_plans:{data:plans},teaching_lesson_versions:{data:[]},material_sections:{data:folders}};
+const calls=[];
+const supabaseClient={auth:{getUser:async()=>({data:{user:{id:'teacher'}}})},from(name){const result={...tables[name],error:null};return {select(){return this},eq(){return this},order(){return this},maybeSingle(){return Promise.resolve(result)},single(){return Promise.resolve(result)},then(resolve){resolve(result)}}},rpc:async(name,args)=>{calls.push({name,args});return {data:'session',error:null}}};
+</script>
+<script src="../legacy/js/calendar-live-entry.js"></script>
+<script>
+(async()=>{
+ const check=(v,m)=>{if(!v)throw Error(m)};
+ const select=document.querySelector('#calendar-live-material');
+ const search=()=>document.querySelector('.pp-material-dropdown input');
+ const buttons=()=>[...document.querySelectorAll('.pp-material-tree button')];
+ const plan=id=>buttons().find(b=>b.dataset.planId===id);
+ const folder=name=>buttons().find(b=>b.classList.contains('pp-material-tree-toggle')&&b.lastChild.textContent===name);
+ const visible=b=>!!b&&b.getClientRects().length>0;
+ const find=q=>{search().value=q;search().dispatchEvent(new Event('input',{bubbles:true}))};
+ await openCalendarLivePicker();
+ check(select.value==='p1'&&visible(plan('p1')),'existing selection and ancestor expansion');
+ check(plan('p1').getAttribute('aria-pressed')==='true','selection state');
+ folder('Adults').click();check(!visible(plan('p1')),'collapse subtree');
+ folder('Adults').click();check(visible(plan('p1')),'expand subtree');
+ find('animals');check(visible(plan('p2'))&&!plan('p1')&&visible(folder('Children')),'filtered tree');
+ plan('p2').click();check(select.value==='p2','select correct id');
+ find('');check(visible(plan('p2')),'selected branch stays open after clearing search');
+ find('impossible');check(!plan('p2')&&document.querySelector('.pp-material-tree').textContent.includes('No matching'),'empty result');
+ find('');check(visible(plan('p3'))&&visible(plan('p4')),'unfiled and missing folder material');
+ plan('').click();check(select.value===''&&plan('').getAttribute('aria-pressed')==='true','no material selection');
+ await openCalendarLivePicker();check(document.querySelectorAll('.pp-material-dropdown').length===1,'reopen avoids duplicate tree');
+ await confirmCalendarLiveSession();check(calls.some(c=>c.name==='change_calendar_live_material'&&c.args.p_material_plan_id==='p1'),'selected plan passed to existing session RPC');
+ document.getElementById('result').textContent='PASS material tree: nested folders, search, selection, reopening and RPC argument';
+})().catch(e=>{document.getElementById('result').textContent='FAIL '+e.message});
+</script></html>

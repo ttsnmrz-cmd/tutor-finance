@@ -170,4 +170,12 @@ test('SQL snapshots, legacy reads, authorization, conflicts, and material versio
   await auth('anon');
   await assert.rejects(() => load(original.id),{code:'42501'});
   assert.equal((await load(original.id,student,replacement)).revision,2);
+  await db.exec('RESET ROLE');
+  await db.query("UPDATE live_sessions SET status='completed' WHERE id=$1",[session]);
+  await auth('anon');
+  const historical=await read(replacement);
+  assert.equal(historical.snapshot_id,original.id);
+  assert.equal(historical.status,'completed');
+  assert.equal((await load(original.id,student,replacement)).state.answers['first:text'],'teacher');
+  await assert.rejects(()=>save(original.id,2,state('historical overwrite'),replacement),{code:'42501'});
 });

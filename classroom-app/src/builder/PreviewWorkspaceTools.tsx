@@ -1,3 +1,4 @@
+import {pronounceBritish} from './pronounceBritish';
 import {formatIpa,lookupIpa} from './lookupIpa';
 import {supabase} from '../supabase';
 import {useEffect,useRef,useState} from 'react';
@@ -14,7 +15,7 @@ export function PreviewSelectionActions({studentMode=false}:{studentMode?:boolea
  useEffect(()=>{let frame=0;const update=()=>{const s=getSelection();if(!s?.rangeCount||s.isCollapsed){setSelection(null);return;}const range=s.getRangeAt(0);const root=(range.commonAncestorContainer instanceof Element?range.commonAncestorContainer:range.commonAncestorContainer.parentElement)?.closest('.mb-student-body,#activity,.mb-student-card');const text=s.toString().replace(/\s+/g,' ').trim();if(!root||!text||text.length>300){setSelection(null);return;}setSelection({range:range.cloneRange(),text});};const schedule=()=>{cancelAnimationFrame(frame);frame=requestAnimationFrame(update);};const events=['mouseup','touchend','keyup','selectionchange','pointerup'];events.forEach(event=>document.addEventListener(event,schedule,true));return()=>{cancelAnimationFrame(frame);events.forEach(event=>document.removeEventListener(event,schedule,true));};},[studentMode]);
  if(!selection)return null;
  const selectedWord=()=>selection.text.replace(/\s*\[[^\]]*\]\s*/g,' ').trim().split(/\s+/)[0]?.replace(/^[^\p{L}'’-]+|[^\p{L}'’-]+$/gu,'')||selection.text;
- const speak=()=>{const word=studentMode?selection.text:selectedWord();if(!word||!('speechSynthesis'in window))return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(word);u.lang='en-GB';speechSynthesis.speak(u);setSelection(null);};
+ const speak=()=>{const word=studentMode?selection.text:selectedWord();if(pronounceBritish(word))setSelection(null);};
  const notes=async()=>{let text=selection.text;const existing=text.match(/(?:\/\s*\[|\[|\/)([^\n\[\]/]+)(?:\]\s*\/|\]|\/)/);if(existing){text=text.replace(existing[0],formatIpa(existing[1]));}else{const word=selectedWord();if(word){const ipa=await lookupIpa(word);if(ipa)text=word+' '+ipa;}}window.dispatchEvent(new CustomEvent('classroom:append-live-note',{detail:{text}}));setSelection(null);};
  return <SelectionPopup anchor={selection.range} onDismiss={()=>setSelection(null)}><div className="mb-preview-selection-actions"><button type="button" aria-label={ui('Pronounce')} title={ui('Pronounce')} onClick={speak}>🔊</button>{!studentMode&&<button type="button" aria-label={ui('Send to Live Notes')} title={ui('Send to Live Notes')} onClick={notes}>→ Notes</button>}</div></SelectionPopup>;
 }

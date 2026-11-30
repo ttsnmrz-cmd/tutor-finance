@@ -20,12 +20,12 @@ window.mountProfiProfitMaterials=(target,userId,client)=>{
 
 // Reuse the same interactive exercise renderer for the public student cabinet.
 // Student data is provided by the scoped public RPC, never by teacher repository access.
-(window as Window & {mountProfiProfitStudentLesson?:(target:HTMLElement,plan:Plan,client:SupabaseClient,liveSessionId?:string,lessonId?:number,snapshotId?:string,studentId?:string)=>()=>void}).mountProfiProfitStudentLesson=(target,plan,client,liveSessionId,lessonId,snapshotId,studentId)=>{
+(window as Window & {mountProfiProfitStudentLesson?:(target:HTMLElement,plan:Plan,client:SupabaseClient,liveSessionId?:string,lessonId?:number,snapshotId?:string,studentId?:string,readOnly?:boolean)=>()=>void}).mountProfiProfitStudentLesson=(target,plan,client,liveSessionId,lessonId,snapshotId,studentId,readOnly)=>{
  setProfiProfitSupabase(client);
  target.setAttribute('data-classroom-root','');
  target.classList.add('profiprofit-student-lesson');
  const root=createRoot(target);
- root.render(<React.StrictMode><ExercisePreview plan={plan} selected={plan.blocks?.[0]?.id||''} onBack={()=>{}} scopeKey={'student:'+(liveSessionId||crypto.randomUUID())+':'+(snapshotId||'legacy')+':'+(studentId||'unknown')} studentMode assetScope={'public-image:'+JSON.stringify({studentId:new URLSearchParams(location.search).get('student'),lessonId})} liveSessionId={liveSessionId}/></React.StrictMode>);
+ root.render(<React.StrictMode><ExercisePreview plan={plan} selected={plan.blocks?.[0]?.id||''} onBack={()=>{}} scopeKey={'student:'+(liveSessionId||crypto.randomUUID())+':'+(snapshotId||'legacy')+':'+(studentId||'unknown')} snapshotReadOnly={!!readOnly} studentMode assetScope={'public-image:'+JSON.stringify({studentId:new URLSearchParams(location.search).get('student'),lessonId})} liveSessionId={liveSessionId}/></React.StrictMode>);
  return ()=>root.unmount();
 };
 
@@ -41,11 +41,11 @@ type HomeworkOptions={id:string;answers:Record<string,unknown>;readOnly:boolean;
 };
 
 import {StudentNotebook} from './builder/StudentNotebook';
-(window as Window & {mountProfiProfitNotebook?:(target:HTMLElement,studentId:string,today:string,client:SupabaseClient,onClose:()=>void)=>()=>void}).mountProfiProfitNotebook=(target,studentId,today,client,onClose)=>{
+(window as Window & {mountProfiProfitNotebook?:(target:HTMLElement,accessToken:string,client:SupabaseClient,onClose:()=>void)=>()=>void}).mountProfiProfitNotebook=(target,accessToken,client,onClose)=>{
  setProfiProfitSupabase(client);
  setLanguage(localStorage.getItem('profiprofit-language')==='en'?'en':'ru');
  target.setAttribute('data-classroom-root','');
  const root=createRoot(target);
- root.render(<StudentNotebook studentId={studentId} today={today} onClose={onClose}/>);
+ root.render(<StudentNotebook client={client} accessToken={accessToken} onClose={onClose}/>);
  return ()=>root.unmount();
 };

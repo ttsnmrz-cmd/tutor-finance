@@ -395,3 +395,17 @@ dialog.ml-dialog .ml-dialog-actions .primary{background:#4E2A84!important;color:
 .ml-preview .ml-topline .ml-breadcrumbs{display:flex!important;visibility:visible!important;min-height:34px!important;align-items:center;flex-wrap:wrap}
 .ml-preview.ml-tree-collapsed .ml-topline{padding-left:0!important;min-height:36px!important}
 .ml-preview.ml-tree-collapsed .ml-topline .ml-panel-toggle{position:static!important;display:inline-flex!important;align-items:center;justify-content:center;flex-shrink:0;margin-right:8px;color:var(--purple);background:var(--soft);cursor:pointer}
+
+.ml-preview .ml-item-open>.ml-material-number{flex:0 0 2.4ch;min-width:2.4ch;text-align:end;font-variant-numeric:tabular-nums;font-weight:600;opacity:.8}
+
+.ml-preview .ml-material-grip{touch-action:none;user-select:none}
+@media (hover:none){.ml-preview .ml-item .ml-material-grip{opacity:1}}
+
+/* Always expose folder drag handles, including grid view. */
+.ml-preview .ml-item{position:relative;}
+.ml-preview .ml-item .ml-material-grip{opacity:.7;z-index:3;cursor:grab;}
+.ml-preview .ml-item:hover .ml-material-grip,.ml-preview .ml-material-grip:focus-visible{opacity:1;}
+.ml-preview .ml-grid .ml-item:has(.ml-material-grip) .ml-item-open{min-width:0;}
+
+.ml-preview .ml-grid .ml-item[data-material-drop="before"]{box-shadow:inset 2px 0 #7655a5;}
+.ml-preview .ml-grid .ml-item[data-material-drop="after"]{box-shadow:inset -2px 0 #7655a5;}
