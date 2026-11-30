@@ -32,7 +32,9 @@ try{
  api.setShapes([{...shape,semantic:imageStroke}]);check(layer.children.length===1,'image stroke missing');
  img.dataset.galleryImageId='picture-two';check(!resolvePointerAnchor(root,imageAnchor)&&!resolveStrokeRect(root,imageStroke),'different picture accepted');
  await new Promise(resolve=>setTimeout(resolve,0));check(!layer.children.length,'marks leaked onto second image');
- img.dataset.galleryImageId='picture-one';await new Promise(resolve=>setTimeout(resolve,0));check(layer.children.length===1,'marks not restored on original image');api.destroy();
+ img.dataset.galleryImageId='picture-one';await new Promise(resolve=>setTimeout(resolve,0));check(layer.children.length===1,'marks not restored on original image');
+ const imshape={...shape,semantic:imageStroke};api.setRemoteShapes('teacher',[imshape]);api.setRole('student');api.clearAllFromTeacher();check(layer.children.length===0,'teacher command did not clear student layers');
+ api.setShapes([imshape]);api.setRemoteShapes('student',[imshape]);api.setRole('teacher');let clearSent=false;window.addEventListener('classroom:annotation',event=>{if(event.detail.type==='clear-all')clearSent=true;});document.querySelector('#clearMarks').click();check(layer.children.length===0&&clearSent,'teacher clear did not remove both layers and notify student');api.destroy();
  document.querySelector('#result').textContent='PASS semantic pointer and separate participant drawings, clear, cursors and exercise isolation';
 }catch(e){document.querySelector('#result').textContent='FAIL '+e.message}
 </script></html>
