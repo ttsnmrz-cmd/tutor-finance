@@ -32,7 +32,7 @@ export function mountPointer(options={}) {
   lastPointerEmit=performance.now();const {x,y}=localPointer,root=document.getElementById('activity');if(!root)return hidePointer(true);
   const r=root.getBoundingClientRect();
   if(options.clip&&(x<r.left||x>r.right||y<r.top||y>r.bottom))return hidePointer(true);
-  const anchor=options.clip?capturePointerAnchor(root,x,y):null;
+  const previous=layer.style.pointerEvents;layer.style.pointerEvents='none';let anchor=null;try{anchor=options.clip?capturePointerAnchor(root,x,y):null;}finally{layer.style.pointerEvents=previous;}
   if(options.clip&&!anchor){if(pointerVisible)emit('pointer',{visible:false});pointerVisible=false;return;}
   pointerVisible=true;emit('pointer',{point:point({clientX:x,clientY:y},r),anchor,visible:true});
  }
@@ -63,7 +63,7 @@ export function mountPointer(options={}) {
   if(p.anchor?.v===2){anchor=p.anchor;target=resolvePointerAnchor(root,anchor);if(!target){hidePeer(sender);return;}}
   else {if(!Array.isArray(p.point)||p.point.length!==2||!p.point.every(n=>Number.isFinite(n)&&n>=0&&n<=1)){hidePeer(sender);return;}const r=root.getBoundingClientRect();target=[r.left+p.point[0]*r.width,r.top+p.point[1]*r.height];}
   let peer=peers.get(sender);
-  if(!peer){const marker=bidirectional?dot.cloneNode(false):dot;if(bidirectional){marker.removeAttribute('id');marker.classList.add('mb-remote-pointer-dot');marker.style.backgroundColor='#2986ed';marker.hidden=true;dot.after(marker);}peer={dot:marker,frame:0,timer:undefined,anchor:null,target:null,drawn:null,time:performance.now()};peers.set(sender,peer);}
+  if(!peer){const marker=bidirectional?document.createElement('div'):dot;if(bidirectional){marker.className='mb-preview-pointer-dot mb-remote-pointer-dot';Object.assign(marker.style,{position:'fixed',width:'16px',height:'16px',border:'2px solid #fff',borderRadius:'50%',backgroundColor:'#2986ed',boxShadow:'0 0 0 2px #2986ed',transform:'translate(-50%,-50%)',zIndex:'2147483000',pointerEvents:'none'});marker.hidden=true;document.body.append(marker);}peer={dot:marker,frame:0,timer:undefined,anchor:null,target:null,drawn:null,time:performance.now()};peers.set(sender,peer);}
   peer.anchor=anchor;peer.target=target;clearTimeout(peer.timer);peer.timer=setTimeout(()=>hidePeer(sender),1600);if(!peer.frame){peer.time=performance.now();peer.frame=requestAnimationFrame(t=>animatePeer(sender,t));}
  }
  function move(e){const root=document.getElementById('activity');if(!root||!active||e.target.closest?.('#pointerToolbar')){if(active)hidePointer(true);return;}const r=root.getBoundingClientRect();if(options.clip&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom||!r.width||!r.height)){hidePointer(true);return;}dot.hidden=false;dot.style.left=e.clientX+'px';dot.style.top=e.clientY+'px';dot.classList.toggle('pen',drawing);if(canSend())schedulePointer(e.clientX,e.clientY);if(e.pointerType==='touch'){clearTimeout(hideTimer);hideTimer=setTimeout(()=>hidePointer(canSend()),1500);}}
@@ -78,7 +78,7 @@ export function mountPointer(options={}) {
  listen(document,'keydown',e=>{const editing=e.target.closest?.('input,textarea,select,[contenteditable="true"]');if(e.key==='Escape'){enable(false);emit('pointer',{visible:false});}else if(e.key.toLowerCase()==='p'&&!editing&&!e.ctrlKey&&!e.metaKey&&!e.altKey){e.preventDefault();enable(!active);}});
  listen(window,'scroll',()=>{render(shape);if(canSend())hidePointer(true);refreshPeers();},true);listen(window,'resize',()=>{render(shape);if(canSend())hidePointer(true);refreshPeers();});
  const api={setRole(value){role=value;document.getElementById('pointerToolbar').hidden=false;},setActivity(id,items=[]){hidePointer(canSend());hideRemote();remoteShapes.clear();activity=id;shapes=items.filter(valid);stopStroke();render();},setShapes(items){shapes=Array.isArray(items)?items.filter(valid).slice(0,300):[];render();},setRemoteShapes(sender,items){if(!bidirectional)return;remoteShapes.set(sender,Array.isArray(items)?items.filter(s=>valid(s)&&s.semantic).slice(0,300):[]);render(shape);},remotePointer(p,sender='remote'){receivePointer(p,sender);},isDrawing(){return drawing;}};
- api.destroy=()=>{controller.abort();hidePointer(false);hideRemote();clearTimeout(hideTimer);dot.hidden=true;layer.classList.remove('drawing');layer.replaceChildren();if(window.ClassroomPointer===api)delete window.ClassroomPointer;};window.ClassroomPointer=api;return api;
+ api.destroy=()=>{controller.abort();hidePointer(false);hideRemote();clearTimeout(hideTimer);dot.hidden=true;layer.classList.remove('drawing');layer.replaceChildren();undo.remove();choice.remove();size.remove();toggle.onclick=null;drawButton.onclick=null;clear.onclick=null;done.onclick=null;drawButton.hidden=false;tools.hidden=true;toggle.setAttribute('aria-pressed','false');drawButton.setAttribute('aria-pressed','false');if(window.ClassroomPointer===api)delete window.ClassroomPointer;};window.ClassroomPointer=api;return api;
 }
 
 
