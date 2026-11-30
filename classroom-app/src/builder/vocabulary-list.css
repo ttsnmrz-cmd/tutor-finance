@@ -45,16 +45,21 @@
 .mb-vocab-progress-track>span{display:block;height:100%;border-radius:inherit;background:#419663;transition:width .2s ease;}
 .mb-vocab-listen{display:inline-flex;align-items:center;justify-content:center;gap:5px;}
 
-/* Fixed slots prevent any movement of the action buttons on reveal. */
-.mb-vocab-card-grid .mb-vocab-flashcard{display:grid;grid-template-rows:68px 76px 54px 44px;align-items:center;justify-items:stretch;align-content:stretch;min-height:284px;gap:6px;padding:12px 8px;}
-.mb-vocab-card-grid .mb-vocab-flashcard-prompt{font-weight:600;height:68px;min-height:0;overflow:auto;align-content:center;}
-.mb-vocab-flashcard-audio{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;height:76px;min-height:0;overflow:auto;}
-.mb-vocab-card-ipa{font-size:14px;color:var(--muted);}
-.mb-vocab-flashcard-context{height:54px;min-height:0;overflow:auto;display:flex;align-items:center;justify-content:center;width:100%;}
-.mb-vocab-card-grid .mb-vocab-flashcard-answer{border-top:1px solid var(--line);padding:8px 0 0;font-size:15px;color:var(--muted);width:100%;}
+
+/* Fixed rows and identical primary button geometry before/after reveal. */
+.mb-vocab-card-grid .mb-vocab-flashcard{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:36px 88px 64px 44px;align-items:stretch;justify-items:stretch;align-content:stretch;justify-content:stretch;min-height:278px;gap:6px;padding:12px 8px;container-type:inline-size;}
+.mb-vocab-card-grid .mb-vocab-primary-word{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:3px;min-width:0;min-height:0;overflow:auto;}
+.mb-vocab-card-grid .mb-vocab-flashcard-prompt{display:block;width:100%;font-weight:600;min-height:0!important;height:auto!important;padding:0!important;line-height:1.2;overflow-wrap:anywhere;white-space:normal;}
+.mb-vocab-flashcard-audio{display:flex;align-items:flex-start;justify-content:flex-start;min-width:0;min-height:0;}
+.mb-vocab-flashcard-audio .mb-vocab-listen{height:34px!important;min-height:34px!important;width:auto!important;max-width:100%;padding:5px 8px!important;white-space:nowrap;box-sizing:border-box;}
+.mb-vocab-flashcard-audio .mb-vocab-listen svg{flex:none;width:18px;height:18px;}
+@container(max-width:165px){.mb-vocab-flashcard-audio .mb-vocab-listen span{display:none;}}
+.mb-vocab-card-ipa{display:block;font-size:14px;color:var(--muted);line-height:1.25;overflow-wrap:anywhere;}
+.mb-vocab-flashcard-context{min-height:0;min-width:0;overflow:auto;display:flex;align-items:center;justify-content:center;width:100%;}
+.mb-vocab-card-grid .mb-vocab-flashcard-answer{border-top:1px solid var(--line);padding:8px 0 0;font-size:15px;color:var(--muted);width:100%;gap:3px;}
 .mb-vocab-card-grid .mb-vocab-flashcard-answer strong{font-weight:500;}
-.mb-vocab-card-grid .mb-vocab-card-actions{align-self:end;margin:0!important;height:44px;display:flex;align-items:center;}
-.mb-vocab-card-actions .mb-vocab-trainer-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;width:100%;height:44px;}
-.mb-vocab-card-actions .mb-vocab-trainer-actions>button{height:44px;min-height:44px;max-width:100%;box-sizing:border-box;font-size:12px;line-height:1.15;padding:4px!important;white-space:normal;}
-.mb-vocab-reveal-actions .mb-vocab-reveal{grid-column:2;}
+.mb-vocab-card-grid .mb-vocab-card-actions{align-self:stretch;margin:0!important;height:44px;width:100%;min-width:0;display:block;}
+.mb-vocab-card-actions .mb-vocab-trainer-actions{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;gap:4px;width:100%;height:44px;align-items:stretch;justify-items:stretch;box-sizing:border-box;}
+.mb-vocab-card-actions .mb-vocab-trainer-actions>button{height:44px!important;min-height:44px!important;min-width:0!important;width:100%!important;max-width:100%!important;margin:0!important;box-sizing:border-box;font-size:12px;line-height:1.15;padding:4px!important;white-space:normal;}
+.mb-vocab-card-actions .mb-vocab-reveal{grid-column:2;}
 .mb-vocab-card-status{width:100%;text-align:center;}

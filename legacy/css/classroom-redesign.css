@@ -1565,6 +1565,8 @@ html[data-theme] .mb-selection-popup .mb-student-selection-actions button svg{wi
 #pp-notebook-dialog .mb-notebook-new{display:inline-flex!important;align-items:center!important;justify-content:center!important;background:#4e2a84!important;color:#fff!important;border:1px solid #4e2a84!important;border-radius:10px!important;min-height:40px!important;padding:9px 16px!important;font-size:14px!important;font-weight:650!important;}
 #pp-notebook-dialog .mb-notebook-new:disabled{opacity:.55!important;}
 
-#pp-vocabulary-dialog .mb-vocab-card-grid .mb-vocab-flashcard{display:grid;justify-content:stretch;align-content:stretch;min-height:284px;}
+#pp-vocabulary-dialog .mb-vocab-card-grid .mb-vocab-flashcard{display:grid;justify-content:stretch;align-content:stretch;min-height:278px;}
 #pp-vocabulary-dialog .mb-vocab-card-grid .mb-vocab-card-actions{margin-top:0!important;}
 #pp-vocabulary-dialog .mb-vocab-card-actions .mb-vocab-trainer-actions>button{height:44px!important;min-height:44px!important;font-size:12px!important;padding:4px!important;}
+
+#pp-vocabulary-dialog .mb-vocab-flashcard-audio .mb-vocab-listen{height:34px!important;min-height:34px!important;padding:5px 8px!important;}
