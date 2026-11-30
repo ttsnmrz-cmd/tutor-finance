@@ -1727,3 +1727,14 @@ html[data-theme] :is(#teacher-app,#student-live-material) .mb-builder.mb-student
  #pp-vocabulary-dialog .pp-vocabulary-right-actions .pp-vocabulary-filters>input{min-width:65px!important;width:100px!important;max-width:100px!important;}
  #pp-vocabulary-dialog .pp-vocabulary-top-row .pp-vocabulary-save-state{font-size:11px;}
 }
+
+
+/* Shared AppHeader greeting typography, including the reparented live student header. */
+html[data-theme] :is(#teacher-header .pp-teacher-greeting,#student-public-view .app-header #public-student-title,#student-live-material .app-header #public-student-title){
+ font-family:inherit!important;font-size:17px!important;font-weight:600!important;
+ line-height:1.2!important;color:inherit!important;letter-spacing:normal!important;
+ margin-block:0!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;
+}
+@media(max-width:768px){
+ html[data-theme] :is(#teacher-header .pp-teacher-greeting,#student-public-view .app-header #public-student-title,#student-live-material .app-header #public-student-title){font-size:13px!important;}
+}
