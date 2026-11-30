@@ -211,7 +211,7 @@ GRANT EXECUTE ON FUNCTION public.get_snapshot_progress(uuid,uuid,uuid,uuid),publ
 -- Finish is independent of calendar/finance. Both RPCs are teacher-only.
 -- Revision checks protect confirmed writes, not offline browser drafts.
 CREATE FUNCTION public.get_snapshot_finish_state(p_session_id uuid)
-RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$
 DECLARE s public.live_sessions%ROWTYPE; v_revisions jsonb;
 BEGIN
  SELECT * INTO s FROM public.live_sessions WHERE id=p_session_id AND teacher_id=auth.uid() AND material_snapshot_id IS NOT NULL AND status IN ('active','completed') FOR SHARE;
@@ -223,12 +223,12 @@ BEGIN
  WHERE lp.session_id=s.id;
  RETURN jsonb_build_object('snapshot_id',s.material_snapshot_id,'status',s.status,'revisions',v_revisions);
 END;
-$;
+$$;
 REVOKE ALL ON FUNCTION public.get_snapshot_finish_state(uuid) FROM PUBLIC,anon,authenticated;
 GRANT EXECUTE ON FUNCTION public.get_snapshot_finish_state(uuid) TO authenticated;
 
 CREATE FUNCTION public.finish_calendar_live_session(p_session_id uuid,p_snapshot_id uuid,p_revisions jsonb)
-RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $
+RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$
 DECLARE s public.live_sessions%ROWTYPE; v_revisions jsonb;
 BEGIN
  -- save_snapshot_progress acquires a SHARE lock on this same row.
@@ -247,7 +247,7 @@ BEGIN
  IF v_revisions IS DISTINCT FROM p_revisions THEN RAISE EXCEPTION 'Progress changed; review before finishing' USING ERRCODE='PT409'; END IF;
  UPDATE public.live_sessions SET status='completed',ended_at=coalesce(ended_at,now()),updated_at=now() WHERE id=s.id;
 END;
-$;
+$$;
 REVOKE ALL ON FUNCTION public.finish_calendar_live_session(uuid,uuid,jsonb) FROM PUBLIC,anon,authenticated;
 GRANT EXECUTE ON FUNCTION public.finish_calendar_live_session(uuid,uuid,jsonb) TO authenticated;
 
