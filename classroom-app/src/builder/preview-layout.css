@@ -698,7 +698,7 @@ html[data-theme] .mb-builder.mb-student-preview .mb-preview-footer .mb-preview-p
 .mb-builder.mb-student-preview .mb-snapshot-toolbar .mb-snapshot-finish-button{border-color:var(--purple)!important;color:var(--purple)!important;}
 .mb-builder.mb-student-preview:has(.mb-snapshot-toolbar) .mb-preview-top{gap:4px!important;}
 /* Avoid filtered compositing artifacts on the moving sticky notes panel. */
-html[data-theme] :is(#teacher-app,#student-live-material) .mb-builder.mb-student-preview .mb-preview-workspace>.mb-preview-notes:not(.expanded){backdrop-filter:none!important;-webkit-backdrop-filter:none!important;background:var(--card,#fff)!important;isolation:isolate;}
+html[data-theme] .mb-builder.mb-student-preview .mb-preview-workspace>.mb-preview-notes:not(.expanded){backdrop-filter:none!important;-webkit-backdrop-filter:none!important;background:var(--card,#fff)!important;isolation:isolate;}
 .mb-builder.mb-student-preview .mb-preview-notes .mb-rich-input{line-height:1.5!important;}
 .mb-builder.mb-student-preview .mb-preview-notes .mb-rich-input :is(p,div:not([class]):not([data-callout])){line-height:inherit!important;margin-block:0!important;}
 .mb-builder.mb-student-preview .mb-preview-notes .mb-rich-input :is(p,div:not([class]):not([data-callout])) + :is(p,div:not([class]):not([data-callout])){margin-block-start:0!important;}
