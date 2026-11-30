@@ -1,0 +1,29 @@
+import assert from 'node:assert/strict';
+import {test} from 'node:test';
+import {captureVocabularyWord} from '../src/builder/vocabularyCapture.ts';
+function mock(initial=[]){
+ let words=structuredClone(initial),revision=0,conflict=false,lost=false;
+ const client={async rpc(name,p){
+  assert.equal(p.p_access_token,'token');
+  if(name==='get_secure_student_vocabulary')return {data:{revision,words:structuredClone(words)}};
+  if(name==='add_secure_student_vocabulary_word'){
+   if(!words.some(w=>w.word.toLowerCase()===p.p_word.toLowerCase())){words.push({word:p.p_word,ipa:'',translation:''});revision++;}
+   return {data:revision};
+  }
+  if(name==='save_secure_student_vocabulary'){
+   if(conflict){conflict=false;words.push({word:'other',ipa:'[ʌðə]',translation:'другой'});revision++;}
+   if(p.p_expected_revision!==revision)return {error:{code:'PT409'}};
+   words=structuredClone(p.p_words);revision++;
+   if(lost){lost=false;throw Error('lost response');}
+   return {data:revision};
+  }
+  throw Error('unexpected RPC '+name);
+ }};
+ return {client,get words(){return words;},conflict(){conflict=true;},lost(){lost=true;}};
+}
+const ipa=async(word,british)=>{assert.equal(british,true);return '[siːt]';};
+test('capture includes British IPA in the saved word',async()=>{const m=mock();await captureVocabularyWord(m.client,'token','seat',ipa);assert.deepEqual(m.words,[{word:'seat',ipa:'[siːt]',translation:''}]);});
+test('existing translation is preserved and empty IPA filled without duplicates',async()=>{const m=mock([{word:'Seat',ipa:'',translation:'сиденье'}]);await captureVocabularyWord(m.client,'token','seat',ipa);await captureVocabularyWord(m.client,'token','SEAT',async()=> '[other]');assert.deepEqual(m.words,[{word:'Seat',ipa:'[siːt]',translation:'сиденье'}]);});
+test('lookup failure still saves the word',async()=>{const m=mock();await captureVocabularyWord(m.client,'token','seat',async()=>{throw Error('offline');});assert.deepEqual(m.words,[{word:'seat',ipa:'',translation:''}]);});
+test('revision conflict preserves another device edit',async()=>{const m=mock();m.conflict();await captureVocabularyWord(m.client,'token','seat',ipa);assert.equal(m.words.length,2);assert.equal(m.words[0].word,'other');assert.equal(m.words[1].ipa,'[siːt]');});
+test('lost committed response does not duplicate',async()=>{const m=mock();m.lost();await captureVocabularyWord(m.client,'token','seat',ipa);assert.equal(m.words.length,1);assert.equal(m.words[0].ipa,'[siːt]');});
