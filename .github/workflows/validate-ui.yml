@@ -68,6 +68,9 @@ jobs:
             if curl -fsS http://127.0.0.1:8769/tests/staging/notebook-list.fixture.html >/dev/null; then break; fi
             sleep 1
           done
+          "$chrome" --headless=new --no-sandbox --disable-dev-shm-usage --virtual-time-budget=20000 --dump-dom http://127.0.0.1:8769/tests/staging/notebook-quick-save.fixture.html > /tmp/notebook-quick-save.html
+          grep -oE '<output id="result">[^<]*</output>' /tmp/notebook-quick-save.html
+          grep -q '<output id="result">PASS' /tmp/notebook-quick-save.html
           "$chrome" --headless=new --no-sandbox --disable-dev-shm-usage --virtual-time-budget=20000 --dump-dom http://127.0.0.1:8769/tests/staging/notebook-list.fixture.html > /tmp/notebook-list.html
           grep -oE '<output id="result">[^<]*</output>' /tmp/notebook-list.html
           grep -q '<output id="result">PASS' /tmp/notebook-list.html

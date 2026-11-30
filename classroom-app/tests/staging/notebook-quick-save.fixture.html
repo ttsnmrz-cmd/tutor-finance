@@ -1,0 +1,44 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Quick notebook save</title><div id="target"></div><output id="result">PENDING</output><script type="module">
+import React from 'react';import {createRoot} from 'react-dom/client';import {flushSync} from 'react-dom';
+import {QuickNotebookButton,quickAddToNotebook} from '../../src/builder/PreviewWorkspaceTools.tsx';
+import {setProfiProfitSupabase} from '../../src/supabase.ts';
+import '../../src/builder/builder.css';
+history.replaceState(null,'','?token=test-token');
+let entry={entry_date:'2026-11-30',content_html:'<b>Old note</b>',revision:1},mode='ok',opened=0,attempts=0;
+window.ppOpenStudentNotebook=()=>{opened++;return true;};
+setProfiProfitSupabase({async rpc(name,p){
+ if(p.p_access_token!=='test-token')throw Error('wrong token');
+ if(name==='get_secure_student_notebook')return {data:{today:'2026-11-30',entries:[{...entry}]}};
+ if(name!=='save_secure_student_notebook_entry')throw Error('unexpected RPC');
+ attempts++;
+ if(mode==='conflict'){mode='ok';entry={...entry,content_html:entry.content_html+'<div>Other device</div>',revision:entry.revision+1};return {error:{code:'PT409'}};}
+ if(mode==='error')return {error:{code:'offline'}};
+ if(p.p_expected_revision!==entry.revision)return {error:{code:'PT409'}};
+ entry={...entry,content_html:p.p_content_html,revision:entry.revision+1};
+ return mode==='lost'?{error:{code:'offline'}}:{data:entry.revision};
+}});
+const root=createRoot(document.querySelector('#target')),check=(v,m)=>{if(!v)throw Error(m)};
+const button=()=>document.querySelector('.mb-preview-notebook-button');
+async function waitFor(fn,m){for(let i=0;i<200;i++){if(fn())return;await new Promise(r=>setTimeout(r,20));}throw Error(m);}
+try{
+ flushSync(()=>root.render(React.createElement(QuickNotebookButton)));
+ check(quickAddToNotebook('widespread <tag>'),'save not accepted');
+ check(!quickAddToNotebook('duplicate while saving'),'concurrent click accepted');
+ await waitFor(()=>button().dataset.quickSave==='saved','no confirmed pulse');
+ check(entry.content_html.includes('<b>Old note</b>')&&entry.content_html.includes('widespread &lt;tag&gt;'),'old note lost or unsafe text');
+ check(!opened&&!document.querySelector('dialog'),'notebook opened automatically');
+ check(getComputedStyle(button()).animationIterationCount==='2'&&getComputedStyle(button()).animationDuration==='1s','pulse duration wrong');
+ await waitFor(()=>button().dataset.quickSave==='idle','pulse never stopped');
+ mode='conflict';check(quickAddToNotebook('second phrase'),'second save refused');await waitFor(()=>button().dataset.quickSave==='saved','conflict retry failed');
+ check(entry.content_html.includes('Other device')&&entry.content_html.includes('second phrase'),'concurrent note lost');
+ mode='lost';const before=attempts;check(quickAddToNotebook('third phrase'),'third save refused');await waitFor(()=>button().dataset.quickSave==='saved','lost response not reconciled');
+ check(attempts===before+1,'ambiguous write retried');
+ mode='error';check(quickAddToNotebook('unsaved phrase'),'failed save not accepted');await waitFor(()=>button().dataset.quickSave==='error','false success on failed save');
+ check(document.querySelector('.mb-notebook-quick-unsaved').textContent==='unsaved phrase'&&!opened,'failed text not available');
+ check(!quickAddToNotebook('another'),'unresolved draft overwritten');
+ const pop=document.createElement('div');pop.className='mb-selection-popup';pop.innerHTML='<div class="mb-preview-selection-actions"><button class="mb-add-to-notebook">To Notebook</button></div>';document.body.append(pop);
+ check(getComputedStyle(pop.querySelector('button')).color==='rgb(255, 255, 255)','notebook popup text not white');
+ document.documentElement.dataset.theme='dark';check(getComputedStyle(pop.querySelector('button')).color==='rgb(255, 255, 255)','dark popup text not white');
+ document.querySelector('#result').textContent='PASS quick notebook save, two-second feedback, revision conflicts, error recovery and white popup text';
+}catch(e){document.querySelector('#result').textContent='FAIL '+e.message;}
+</script>
