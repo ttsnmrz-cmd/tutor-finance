@@ -710,25 +710,15 @@ html[data-theme] #landing-page #lp-auth-dialog .primary-btn{background:var(--pri
 html[data-theme] #landing-page #lp-auth-dialog :is(#teacher-login-error,#teacher-register-error):empty{display:none!important}
 html[data-theme] #landing-page #lp-auth-dialog :is(#turnstile-login-container,#turnstile-register-container){min-width:0;max-width:100%;display:flex;justify-content:center}
 @media(max-width:380px){html[data-theme] #landing-page dialog#lp-auth-dialog[open]{padding:16px!important}}
-/* The notes panel shares the exercise grid's height on side-by-side layouts. */
+/* Teacher lesson notes: let shared preview layout own sticky positioning and height.
+   Do not stretch notes with the exercise or override their inner scroll. */
 @media(min-width:701px){
-@container builder (min-width:621px){
- #teacher-app #classroom-materials-root .mb-builder.mb-student-preview .mb-preview-workspace>.mb-student-card{align-self:stretch!important}
- #teacher-app #classroom-materials-root .mb-builder.mb-student-preview .mb-preview-workspace>.mb-preview-notes:not(.expanded){
-  position:relative!important;top:auto!important;align-self:stretch!important;
-  display:flex!important;flex-direction:column;max-height:none!important;height:auto!important;min-height:0!important;
-  border-radius:var(--pp-panel-radius,12px)!important;border-color:var(--pp-shell-border)!important;
+ @container builder (min-width:621px){
+  #teacher-app #classroom-materials-root .mb-builder.mb-student-preview .mb-preview-workspace>.mb-preview-notes:not(.expanded){
+   border-radius:var(--pp-panel-radius,12px)!important;border-color:var(--pp-shell-border)!important;
+  }
  }
- #teacher-app #classroom-materials-root .mb-preview-notes>.mb-rich-field{
-  display:flex;flex-direction:column;flex:1 1 0!important;min-height:0!important;
- }
- #teacher-app #classroom-materials-root .mb-preview-notes .mb-rich-input{
-  flex:1 1 0!important;min-height:160px!important;overflow:auto;box-sizing:border-box;
- }
- #teacher-app #classroom-materials-root .mb-preview-notes>[role=status]{flex:none}
 }
-}
-
 /* Dialogs use solid surfaces, not the wallpaper glass used by workspace cards. */
 :root{--pp-modal-surface:#F4F5F7;--pp-modal-input:#FFFFFF}
 html[data-theme="dark"]{--pp-modal-surface:#292435;--pp-modal-input:#393245}
@@ -814,3 +804,8 @@ html[data-theme] #student-public-view #public-week-calendar>.calendar-day-column
 html[data-theme] #student-public-view #public-week-calendar>.calendar-day-column::after{content:"";position:absolute;inset:-1px;border:1px solid var(--pp-shell-border,var(--border-color,#dfe3e8));border-radius:inherit;pointer-events:none;z-index:2;}
 html[data-theme] #student-public-view #public-week-calendar>.calendar-day-column.is-today::after{border-color:var(--primary-color,#4E2A84);}
 html[data-theme="dark"] #student-public-view #public-week-calendar>.calendar-day-column.is-today::after{border-color:#B59ADD;}
+
+/* Sticky notes must share the document scroll, not a clipped intermediate shell. */
+@media(min-width:701px){
+ #teacher-app:has(.mb-student-preview) :is(.native-layout,.native-workspace,#teacher-main,#tab-materials,#tab-materials>.app-card,#classroom-materials-root,.ml-builder-host,.mb-builder.mb-student-preview,.mb-preview-workspace){overflow:visible!important;}
+}
