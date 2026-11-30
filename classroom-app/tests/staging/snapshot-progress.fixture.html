@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><title>Snapshot progress browser fixture</title>
+<div id="target"></div><output id="result">PENDING</output>
+<script type="module">
+import React from 'react';
+import {createRoot} from 'react-dom/client';
+import {ExercisePreview} from '../../src/builder/ExercisePreview.tsx';
+import {setProfiProfitSupabase} from '../../src/supabase.ts';
+import {setLanguage} from '../../src/i18n.ts';
+
+setLanguage('en');
+const root = createRoot(document.querySelector('#target'));
+const result = document.querySelector('#result');
+const query=new URLSearchParams(location.search);
+const gateway=JSON.parse(query.get('gateway')||'null');
+const closeTest=query.has('closeTest');
+const fixtureStorage=closeTest?localStorage:sessionStorage;
+const reopened = fixtureStorage.getItem('snapshot-fixture-reload') === 'yes';
+const value = JSON.parse(fixtureStorage.getItem('snapshot-fixture-server') ||
+  '{"revision":0,"state":{"answers":{},"position":null,"passed":[]}}');
+let rpcWrites = 0;
+const channel = {on(){return this;},subscribe(){return this;}, send(){return Promise.resolve();}};
+setProfiProfitSupabase({
+  channel: () => channel,
+  removeChannel: async () => {},
+  async rpc(name, payload){
+    if(name === 'save_snapshot_progress'){
+      rpcWrites++;
+      if(!reopened) return {error:{code:'offline'}};
+    }else if(name !== 'get_snapshot_progress')throw Error('unexpected RPC');
+    if(gateway){
+      const response=await fetch('http://127.0.0.1:55492/rpc/'+name,{method:'POST',
+        headers:{'Content-Type':'application/json',Authorization:'Bearer '+gateway.key},
+        body:JSON.stringify(payload)});
+      const data=await response.json();
+      if(!response.ok)return {error:data};
+      if(name==='save_snapshot_progress'){value.state=payload.p_state;value.revision=data;}
+      return {data};
+    }
+    if(name === 'get_snapshot_progress') return {data: structuredClone(value)};
+    if(payload.p_revision !== value.revision) return {error:{code:'PT409'}};
+    value.state=payload.p_state;
+    value.revision++;
+    fixtureStorage.setItem('snapshot-fixture-server',JSON.stringify(value));
+    return {data:value.revision};
+  }
+});
+const first = {id:'first',stage:'s',type:'gaps',choiceMode:'typed',title:'First gap',
+  instructions:'',content:'I __ tea.',items:[{prompt:'',expected:'drink'}],objectives:[],role:'practice',scope:'lesson',minutes:5};
+const plan = {schemaVersion:1,title:'Fixture',stages:[{id:'s',name:'Practice',homework:false}],
+  blocks:[first,{...first,id:'second',title:'Second gap'}]};
+const mount = () => root.render(React.createElement(ExercisePreview,{
+  plan,selected:'first',onBack:()=>{},scopeKey:'student:'+(gateway?.session||'session')+':'+(gateway?.snapshot||'snapshot')+':'+(gateway?.student||'learner'),studentMode:true,liveSessionId:gateway?.session||'session'
+}));
+const sleep = ms => new Promise(resolve => setTimeout(resolve,ms));
+async function until(predicate,message){
+  for(let i=0;i<100;i++){if(predicate())return;await sleep(40);}
+  throw Error(message);
+}
+const input=()=>document.querySelector('.mb-typed-gap-preview input');
+const active=id=>document.querySelector('[data-preview-element="'+id+'"]');
+try {
+  mount();
+  await until(input,'Typed gap did not hydrate');
+  if(!reopened){
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(input(),'drink');
+    input().dispatchEvent(new InputEvent('input',{bubbles:true}));
+    await until(()=>document.querySelector('[data-snapshot-unsaved]'),'Offline answer did not enter pending state');
+    document.querySelector('.mb-preview-footer .primary').click();
+    await until(()=>active('second')&&rpcWrites>0&&Object.keys(localStorage).some(key=>
+      key.startsWith('pp-snapshot-pending:')&&JSON.parse(localStorage.getItem(key)).state.position==='second'
+    ),'Next exercise did not enter pending state');
+    fixtureStorage.setItem('snapshot-fixture-reload','yes');
+    if(closeTest)result.textContent='PASS pending draft ready for browser shutdown';
+    else location.reload();
+  }else{
+    await until(()=>active('second')&&value.state.position==='second'&&value.state.passed.includes('first'),'Position and progress were not restored');
+    if(value.state.answers['first:answers']?.[0]!=='drink')throw Error('Pending answer was not saved after reload');
+    document.querySelector('.mb-student-previous').click();
+    await until(()=>active('first')&&input()?.value==='drink','Saved answer did not render on return');
+    result.textContent='PASS snapshot answer, current exercise, passed step, '+(closeTest?'browser restart':'reload')+' and reconnect';
+  }
+}catch(error){result.textContent='FAIL '+error.message;}
+</script>

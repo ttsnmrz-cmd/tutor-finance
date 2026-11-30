@@ -322,3 +322,9 @@ html[data-theme="dark"] .mb-builder.mb-student-preview .mb-preview-teacher-note{
 .mb-builder .mb-preview-teacher-note>.mb-teacher-note-icon{display:inline-flex;flex:0 0 21px;color:var(--muted);margin-top:1px}
 .mb-builder .mb-preview-teacher-note>p{margin:0;min-width:0;overflow-wrap:anywhere;flex:1}
 @container builder (max-width:380px){.mb-builder :is(.mb-inline-check,.mb-check-actions,.mb-image-label-actions)>button{min-width:0;padding:0 10px!important}}
+
+/* A dedicated control is independent of the currently selected matching card. */
+.mb-builder .mb-matching-preview button.mb-match-unlink{box-sizing:border-box!important;display:grid!important;place-items:center!important;align-self:center;justify-self:center;width:30px!important;min-width:0!important;height:30px!important;min-height:0!important;padding:0!important;margin:0!important;border:1px solid var(--line,#d9d0e5)!important;border-radius:50%!important;background:var(--card,#fff)!important;color:var(--purple,#4e2a84)!important;cursor:pointer;}
+.mb-builder .mb-matching-preview button.mb-match-unlink:hover{background:var(--soft,#eee8f6)!important;border-color:var(--purple,#4e2a84)!important;}
+.mb-builder .mb-matching-preview button.mb-match-unlink:focus-visible{outline:2px solid var(--purple,#4e2a84);outline-offset:2px;}
+.mb-builder .mb-matching-preview button.mb-match-unlink svg{pointer-events:none;display:block;}

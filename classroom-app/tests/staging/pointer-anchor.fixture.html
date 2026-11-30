@@ -1,0 +1,32 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><style>body{margin:0}#activity{width:360px;padding:20px;font:20px Arial}button{width:120px;height:40px}p{line-height:1.5}#activity.student{width:200px}#activity.student button{width:150px}</style>
+<div id="activity"><section data-preview-element="a"><aside class="mb-preview-teacher-note">Teacher only</aside><p>We need to discuss the airport connection tomorrow.</p><button data-match-side="left" data-match-id="1">Miss</button><button data-match-side="right" data-match-id="0">a flight</button></section></div><div id="pointerToolbar"><button id="pointerToggle">Pointer</button><div id="pointerTools" hidden><button id="drawToggle">Draw</button><button id="clearMarks">Clear</button><button id="pointerDone">Done</button></div></div><svg id="annotationLayer" style="position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none"></svg><div id="teacherPointer" style="position:fixed;width:8px;height:8px;pointer-events:none" hidden></div><output id="result">PENDING</output>
+<script type="module">
+import {mountPointer} from '../../src/blocks/pointer-engine.js';
+import {capturePointerAnchor,resolvePointerAnchor,captureStrokeAnchor,resolveStrokeRect} from '../../src/blocks/pointer-anchor.js';
+const root=document.querySelector('#activity'),block=root.querySelector('section'),check=(v,m)=>{if(!v)throw Error(m)};
+const center=el=>{const r=el.getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2]};
+try{
+ const button=block.querySelector('[data-match-side="right"]'),a=capturePointerAnchor(root,...center(button));check(a?.kind==='control','button anchor missing');
+ const node=block.querySelector('p').firstChild,range=document.createRange();range.setStart(node,24);range.setEnd(node,25);const rect=range.getBoundingClientRect();
+ const text=capturePointerAnchor(root,rect.left+rect.width/2,rect.top+rect.height/2);check(text?.kind==='text','text anchor missing');
+ root.classList.add('student');block.querySelector('aside').remove();block.prepend(button);const r=resolvePointerAnchor(root,a),expected=center(button);
+ check(r&&Math.hypot(r[0]-expected[0],r[1]-expected[1])<1,'reordered button position wrong');
+ const p=resolvePointerAnchor(root,text),r2=range.getBoundingClientRect();check(p&&Math.hypot(p[0]-(r2.left+r2.width/2),p[1]-(r2.top+r2.height/2))<12,'wrapped text position wrong');
+ button.remove();check(resolvePointerAnchor(root,a)===null,'missing target was guessed');
+ block.dataset.previewElement='different';check(resolvePointerAnchor(root,text)===null,'different exercise accepted');
+ block.dataset.previewElement='a';block.prepend(button);const stroke=captureStrokeAnchor(root,...center(button));check(stroke?.kind==='control','stroke anchor missing');
+ const sr=resolveStrokeRect(root,stroke);check(sr&&Math.abs(sr.width-button.getBoundingClientRect().width)<1,'stroke geometry wrong');
+ const api=mountPointer({clip:true,bidirectional:true});api.setRole('student');api.setActivity('exercise-a');
+ const shape={id:'local',tool:'pen',width:2,anchor:[],semantic:stroke,points:[[.1,.2],[.8,.7]]};
+ const layer=document.querySelector('#annotationLayer');api.setShapes([shape]);api.setRemoteShapes('teacher',[{...shape,id:'teacher'}]);api.setRemoteShapes('peer',[{...shape,id:'peer'}]);
+ check(layer.children.length===3,'local and remote drawings must coexist');
+ document.querySelector('#clearMarks').click();check(layer.children.length===2,'clear removed remote drawings');
+ api.setRemoteShapes('teacher',[]);check(layer.children.length===1,'remote clear removed another peer');
+ api.setRole('teacher');api.remotePointer({visible:true,anchor:a},'student');
+ check(document.querySelectorAll('.mb-remote-pointer-dot').length===1,'teacher ignored student cursor');
+ api.setRole('student');document.querySelector('#pointerToggle').click();api.remotePointer({visible:true,anchor:a},'teacher');
+ check(document.querySelectorAll('.mb-remote-pointer-dot').length===2,'active local pointer suppressed remote cursor');
+ api.setActivity('exercise-b');check(layer.children.length===0&&!document.querySelector('.mb-remote-pointer-dot'),'marks or cursors leaked across exercises');api.destroy();
+ document.querySelector('#result').textContent='PASS semantic pointer and separate participant drawings, clear, cursors and exercise isolation';
+}catch(e){document.querySelector('#result').textContent='FAIL '+e.message}
+</script></html>

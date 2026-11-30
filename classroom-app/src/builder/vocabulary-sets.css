@@ -14,3 +14,7 @@
 .vocab-sets .vocab-emoji button[aria-pressed=true]{border:2px solid #4e2a84!important;background:#e9e0f5!important}
 .vocab-sets .vocab-emoji button[aria-expanded]{background:#eee8f6!important;color:#1f242d!important}
 @media(max-width:520px){.vocab-sets{padding:10px}.vocab-sets .vocab-pair{grid-template-columns:minmax(0,1fr) auto}.vocab-sets .vocab-emoji{grid-column:1/-1;grid-row:2}.vocab-sets .vocab-remove{grid-column:2;grid-row:1}}
+
+.vocab-sets .vocab-draft-fields{display:grid;gap:12px;border:0;margin:0;padding:0;min-width:0}.vocab-sets .vocab-footer{position:sticky;bottom:0;z-index:5;background:var(--card,#fff);padding:10px 0}.vocab-sets .vocab-save-error{flex-basis:100%;margin:0;color:#b42318;overflow-wrap:anywhere}html[data-theme="dark"] .vocab-sets .vocab-save-error{color:#ffb4ad}
+
+.vocab-sets .vocab-emoji button[data-picture-missing]{font-size:14px!important;font-weight:600;min-height:44px;background:var(--card,#fff)!important;color:var(--ink,#1f242d)!important}.vocab-sets .vocab-pair[data-incomplete] [data-picture-missing]{border-color:#b7791f!important}.vocab-sets .vocab-pair[data-incomplete] input[aria-label^="Word "]:placeholder-shown{border-color:#b7791f!important}

@@ -1,0 +1,110 @@
+// Semantic anchors are scoped to a shared exercise, not the responsive page.
+// Never guess a position on a different element when a semantic anchor is missing.
+const excluded='.mb-preview-teacher-note,.mb-teacher-hint,.mb-teacher-hint-tooltip,[aria-hidden="true"],[hidden],script,style';
+const controls='[data-match-side][data-match-id],button,input,textarea,select,img,video,canvas';
+const bounded=n=>Number.isFinite(n)&&n>=-0.1&&n<=1.1;
+const visible=el=>!!el?.getClientRects().length&&!el.closest(excluded);
+const norm=s=>String(s??'').replace(/\s+/g,' ').trim();
+const list=(root,sel)=>[...root.querySelectorAll(sel)].filter(visible);
+function controlKey(el){
+ if(el.hasAttribute('data-match-id'))return ['matching',el.getAttribute('data-match-side'),el.getAttribute('data-match-id')].join(':');
+ if(/^(IMG|VIDEO|CANVAS)$/.test(el.tagName))return el.tagName+':'+norm(el.getAttribute('alt')||el.getAttribute('aria-label'));
+ return el.tagName+':'+norm(el.getAttribute('aria-label')||el.getAttribute('name')||el.getAttribute('placeholder')||el.textContent).slice(0,250);
+}
+function textNodes(root){
+ const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode(n){return n.nodeValue&&visible(n.parentElement)&&!n.parentElement.closest(controls)?NodeFilter.FILTER_ACCEPT:NodeFilter.FILTER_REJECT;}});
+ const result=[];let node;while(node=walker.nextNode())result.push(node);return result;
+}
+function relative(x,y,r){return [(x-r.left)/Math.max(r.width,1),(y-r.top)/Math.max(r.height,1)];}
+function charRect(node,offset){
+ if(!node||node.nodeType!==3||!node.length)return null;
+ const n=Math.max(0,Math.min(node.length-1,offset));const range=document.createRange();range.setStart(node,n);range.setEnd(node,n+1);
+ const r=range.getBoundingClientRect();return r.width&&r.height?r:null;
+}
+function charAt(x,y){
+ if(document.caretPositionFromPoint){const caret=document.caretPositionFromPoint(x,y);if(caret)return [caret.offsetNode,caret.offset];}
+ if(document.caretRangeFromPoint){const range=document.caretRangeFromPoint(x,y);if(range)return [range.startContainer,range.startOffset];}
+ return [];
+}
+export function capturePointerAnchor(root,x,y){
+ const target=document.elementFromPoint(x,y);if(!root||!target||!root.contains(target)||target.closest(excluded))return null;
+ const block=target.closest('[data-preview-element]');if(!block||!root.contains(block))return null;
+ const blockId=block.getAttribute('data-preview-element');
+ const control=target.closest(controls);
+ if(control&&block.contains(control)){
+  const key=controlKey(control),matches=list(block,controls).filter(el=>controlKey(el)===key),index=matches.indexOf(control);
+  if(index>=0)return {v:2,blockId,kind:'control',key,index,count:matches.length,uv:relative(x,y,control.getBoundingClientRect())};
+ }
+ const [node,offset]=charAt(x,y);
+ if(node?.nodeType===3&&block.contains(node)&&!node.parentElement.closest(excluded)){
+  const nodes=textNodes(block),index=nodes.indexOf(node);
+  if(index>=0){
+   const text=nodes.map(n=>n.nodeValue).join(''),absolute=nodes.slice(0,index).reduce((sum,n)=>sum+n.length,0)+Math.min(node.length-1,offset);
+   const from=Math.max(0,absolute-24),quote=text.slice(from,absolute+25),within=absolute-from;
+   const r=charRect(node,offset);
+   if(r&&quote.trim()&&x>=r.left-10&&x<=r.right+10&&y>=r.top-8&&y<=r.bottom+8){
+    const occurrence=text.indexOf(quote);
+    if(occurrence===from&&text.indexOf(quote,from+1)===-1)return {v:2,blockId,kind:'text',quote,within,uv:relative(x,y,r).map(n=>Math.max(0,Math.min(1,n)))};
+   }
+  }
+ }
+ // Structural elements with identical text and occurrence are safe across wrapping.
+ const el=target.closest('p,li,h1,h2,h3,h4,td,th,label,blockquote');
+ if(el&&block.contains(el)){
+  const key=norm(el.textContent).slice(0,500);if(key){
+   const matches=list(block,el.tagName.toLowerCase()).filter(n=>norm(n.textContent).slice(0,500)===key);
+   if(matches.length===1)return {v:2,blockId,kind:'element',tag:el.tagName.toLowerCase(),key,index:0,count:1,uv:relative(x,y,el.getBoundingClientRect())};
+  }
+ }
+ return null;
+}
+export function resolvePointerAnchor(root,a){
+ if(!root||a?.v!==2||typeof a.blockId!=='string'||!Array.isArray(a.uv)||a.uv.length!==2||!a.uv.every(bounded))return null;
+ const block=[...root.querySelectorAll('[data-preview-element]')].find(el=>el.getAttribute('data-preview-element')===a.blockId);if(!block)return null;
+ let r;
+ if(a.kind==='control'||a.kind==='element'){
+  const selector=a.kind==='control'?controls:a.tag;
+  if(a.kind==='element'&&!['p','li','h1','h2','h3','h4','td','th','label','blockquote'].includes(selector))return null;
+  if(typeof a.key!=='string'||!Number.isInteger(a.index)||a.index<0)return null;
+  const matches=list(block,selector).filter(el=>a.kind==='control'?controlKey(el)===a.key:norm(el.textContent).slice(0,500)===a.key);
+  if(matches.length!==a.count||!matches[a.index])return null;r=matches[a.index].getBoundingClientRect();
+ }else if(a.kind==='text'){
+  if(typeof a.quote!=='string'||!a.quote.trim()||a.quote.length>49||!Number.isInteger(a.within)||a.within<0||a.within>=a.quote.length)return null;
+  const nodes=textNodes(block),text=nodes.map(n=>n.nodeValue).join(''),start=text.indexOf(a.quote);
+  if(start<0||text.indexOf(a.quote,start+1)!==-1)return null;
+  let index=start+a.within;for(const n of nodes){if(index<n.length){r=charRect(n,index);break;}index-=n.length;}
+ }
+ if(!r?.width||!r.height)return null;
+ const x=r.left+a.uv[0]*r.width,y=r.top+a.uv[1]*r.height,outer=root.getBoundingClientRect();
+ if(x<Math.max(0,outer.left)||x>Math.min(innerWidth,outer.right)||y<Math.max(0,outer.top)||y>Math.min(innerHeight,outer.bottom))return null;
+ return [x,y];
+}
+
+// A stroke keeps a stable shared element rectangle, rather than a teacher/student DOM child path.
+export function captureStrokeAnchor(root,x,y){
+ const target=document.elementFromPoint(x,y);
+ if(!root||!target||!root.contains(target)||target.closest(excluded))return null;
+ const block=target.closest('[data-preview-element]');if(!block||!root.contains(block))return null;
+ const blockId=block.getAttribute('data-preview-element');
+ const control=target.closest(controls);
+ if(control&&block.contains(control)){
+  const key=controlKey(control),matches=list(block,controls).filter(el=>controlKey(el)===key),index=matches.indexOf(control);
+  if(index>=0)return {blockId,kind:'control',key,index,count:matches.length};
+ }
+ const el=target.closest('p,li,h1,h2,h3,h4,td,th,label,blockquote');
+ if(el&&block.contains(el)){
+  const tag=el.tagName.toLowerCase(),key=norm(el.textContent).slice(0,500);
+  if(key&&list(block,tag).filter(n=>norm(n.textContent).slice(0,500)===key).length===1)return {blockId,kind:'element',tag,key,index:0,count:1};
+ }
+ return {blockId,kind:'block'};
+}
+export function resolveStrokeRect(root,a){
+ if(!root||typeof a?.blockId!=='string')return null;
+ const block=[...root.querySelectorAll('[data-preview-element]')].find(el=>el.getAttribute('data-preview-element')===a.blockId);if(!block)return null;
+ if(a.kind==='block')return block.getBoundingClientRect();
+ const selector=a.kind==='control'?controls:a.kind==='element'&&['p','li','h1','h2','h3','h4','td','th','label','blockquote'].includes(a.tag)?a.tag:null;
+ if(!selector||typeof a.key!=='string'||!Number.isInteger(a.index)||a.index<0)return null;
+ const matches=list(block,selector).filter(el=>a.kind==='control'?controlKey(el)===a.key:norm(el.textContent).slice(0,500)===a.key);
+ if(matches.length!==a.count||!matches[a.index])return null;
+ const rect=matches[a.index].getBoundingClientRect();return rect.width&&rect.height?rect:null;
+}

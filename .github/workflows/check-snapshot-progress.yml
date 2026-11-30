@@ -1,0 +1,38 @@
+name: Check snapshot progress
+on:
+  push:
+    branches: [feature/snapshot-progress, fix/snapshot-progress-mvp]
+  pull_request:
+    branches: [refactor-modules]
+    paths:
+      - classroom-app/**
+      - legacy/supabase/drafts/20261129_snapshot_progress_combined.sql
+      - .github/workflows/check-snapshot-progress.yml
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: corepack enable && corepack prepare pnpm@10.29.3 --activate
+      - run: pnpm install --frozen-lockfile
+        working-directory: classroom-app
+      - run: pnpm build
+        working-directory: classroom-app
+      - run: node --test tests/snapshot-progress.test.mjs
+        working-directory: classroom-app
+      - run: |
+          pnpm exec vite --host 127.0.0.1 --port 8769 --strictPort > /tmp/finish-vite.log 2>&1 &
+          for i in {1..60}; do
+            if curl -fsS http://127.0.0.1:8769/tests/staging/snapshot-finish.fixture.html >/dev/null; then break; fi
+            sleep 1
+          done
+          chrome=$(command -v google-chrome || command -v chromium || command -v chromium-browser)
+          "$chrome" --headless=new --no-sandbox --disable-dev-shm-usage --virtual-time-budget=45000 --dump-dom http://127.0.0.1:8769/tests/staging/snapshot-finish.fixture.html > /tmp/snapshot-finish.html
+          grep -oE '<output id="result">[^<]*</output>' /tmp/snapshot-finish.html
+          grep -q '<output id="result">PASS' /tmp/snapshot-finish.html
+        working-directory: classroom-app

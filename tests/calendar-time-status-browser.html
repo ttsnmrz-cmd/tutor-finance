@@ -1,0 +1,18 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><span data-calendar-status-id="1"></span><output id="result">PENDING</output><script>
+const statusLabels={pending:'Scheduled',conducted:'Completed',cancelled_free:'Cancelled'},statusClass={pending:'scheduled',conducted:'completed',cancelled_free:'cancelled'};
+const lessons=[{id:1,status:'pending',date:'2026-11-30',time:'20:00',timezone:'Europe/Minsk',duration:10}];
+window.getLanguage=()=> 'en';
+function lessonTimestamp(l){return Date.parse(l.date+'T'+l.time+':00+03:00')}
+</script><script src="../legacy/js/calendar.js"></script><script>
+try{
+ const l=lessons[0],start=lessonTimestamp(l),assert=(v,m)=>{if(!v)throw Error(m)};
+ assert(teacherCalendarTimeStatus(l,start-1)==='pending','early start');
+ assert(teacherCalendarTimeStatus(l,start)==='in_progress','start');
+ assert(teacherCalendarTimeStatus(l,start+599999)==='in_progress','during');
+ assert(teacherCalendarTimeStatus(l,start+600000)==='conducted','end');
+ assert(l.status==='pending','display changed persisted status');
+ assert(teacherCalendarTimeStatus({...l,status:'cancelled_free'},start+999999)==='cancelled_free','cancelled overridden');
+ const clock=Date.now;Date.now=()=>start+1000;ppRefreshCalendarTimeBadges();assert(document.querySelector('[data-calendar-status-id]').textContent==='● In progress','badge not updated');Date.now=()=>start+600000;ppRefreshCalendarTimeBadges();assert(document.querySelector('[data-calendar-status-id]').textContent==='Completed','badge not completed');Date.now=clock;
+ document.querySelector('#result').textContent='PASS calendar time status and display-only refresh';
+}catch(e){document.querySelector('#result').textContent='FAIL '+e.message}
+</script></html>
