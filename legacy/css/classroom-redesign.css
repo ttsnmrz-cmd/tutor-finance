@@ -1438,3 +1438,13 @@ html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .m
 /* The teacher lesson shell must not clip the sticky notes ancestor. */
 #teacher-app #tab-materials:has(.mb-student-preview),#teacher-app #classroom-materials-root:has(.mb-student-preview),#teacher-app #classroom-materials-root .ml-builder-host:has(.mb-student-preview),#teacher-app #classroom-materials-root .mb-builder.mb-student-preview,#teacher-app #classroom-materials-root .mb-builder.mb-student-preview .mb-preview-workspace{overflow:visible!important;}
 #teacher-app #classroom-materials-root .mb-builder.mb-student-preview .mb-preview-notes{overflow:hidden!important;}
+
+/* Student history: one section heading per column and two compact text rows. */
+#student-portal-lessons>h2[hidden]{display:none!important}
+.pp-history-column-heading h3.text-xl{font-size:1.25rem;font-weight:700;line-height:1.75rem;display:flex;align-items:center;gap:8px;}
+.pp-lesson-notes-icon{flex:none;vertical-align:middle;display:inline-block;}
+.pp-history-list .pp-note-title{display:flex;align-items:center;gap:6px;min-width:0;margin:0;line-height:1.4;overflow:hidden;}
+.pp-history-list .pp-history-date,.pp-history-list .pp-history-excerpt{margin-top:3px;line-height:1.4;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.pp-history-list .pp-note-title{display:block;white-space:nowrap;text-overflow:ellipsis;}
+.pp-history-list .pp-note-title .pp-lesson-notes-icon{margin-inline-start:6px;}
+.pp-student-live-notes h3 .pp-lesson-notes-icon{margin-inline-end:4px;}
