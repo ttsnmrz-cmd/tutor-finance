@@ -40,3 +40,7 @@
 .pp-vocabulary-heading{justify-content:space-between}.pp-vocabulary-heading h2{margin:0;font-size:20px;}.pp-vocabulary-heading button{font-size:24px;}
 .pp-vocabulary-table{max-height:48dvh;overflow:auto;overscroll-behavior:contain}.pp-vocabulary-table input{min-width:0;padding:6px;}.pp-vocabulary-table .mb-vocab-fields{grid-template-columns:minmax(0,1fr) minmax(0,.8fr) minmax(0,1.3fr) auto;}
 .pp-vocabulary-host textarea{width:100%;box-sizing:border-box;}
+
+.mb-vocab-progress-track{height:8px;flex:1;min-width:0;border-radius:99px;background:var(--line,#ddd);overflow:hidden;}
+.mb-vocab-progress-track>span{display:block;height:100%;border-radius:inherit;background:#419663;transition:width .2s ease;}
+.mb-vocab-listen{display:inline-flex;align-items:center;justify-content:center;gap:5px;}
