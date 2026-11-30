@@ -2036,16 +2036,17 @@ function ppNotebookButtonLabel(button){
 function ppNotebookButton(){
  const button=document.createElement('button');button.type='button';button.className='pp-student-join pp-notebook-button';ppNotebookButtonLabel(button);button.onclick=ppOpenNotebook;return button;
 }
-function ppOpenNotebook(){
+function ppOpenNotebook(initialText){
  const token=new URLSearchParams(location.search).get('token');
- if(!ppCanOpenNotebook()||!token||document.getElementById('pp-notebook-dialog'))return;
- if(typeof window.mountProfiProfitNotebook!=='function'){alert(homeworkText('Notebook unavailable. Refresh the page.','Блокнот недоступен. Обновите страницу.'));return;}
+ if(!ppCanOpenNotebook()||!token||document.getElementById('pp-notebook-dialog'))return false;
+ if(typeof window.mountProfiProfitNotebook!=='function'){alert(homeworkText('Notebook unavailable. Refresh the page.','Блокнот недоступен. Обновите страницу.'));return false;}
  const dialog=document.createElement('dialog');dialog.id='pp-notebook-dialog';dialog.className='app-card';dialog.style.cssText='width:min(760px,94vw);max-height:88dvh;overflow:auto;box-sizing:border-box;margin:auto;padding:20px;background:var(--card-bg);color:var(--text-color)';
  const host=document.createElement('div');dialog.append(host);document.body.append(dialog);
  dialog.addEventListener('cancel',e=>{e.preventDefault();host.querySelector('[data-notebook-close]')?.click();});
- const cleanup=window.mountProfiProfitNotebook(host,token,supabaseClient,()=>dialog.close());
- dialog.addEventListener('close',()=>{cleanup();dialog.remove();},{once:true});dialog.showModal();
+ const cleanup=window.mountProfiProfitNotebook(host,token,supabaseClient,()=>dialog.close(),typeof initialText==='string'?initialText.trim().slice(0,300):undefined);
+ dialog.addEventListener('close',()=>{cleanup();dialog.remove();},{once:true});dialog.showModal();return true;
 }
+window.ppOpenStudentNotebook=ppOpenNotebook;
 function ensureStudentQuickActions(){
  const header=document.querySelector('#student-public-view .student-brand-header[data-shared-header="1"]');
  if(!header)return null;
@@ -2441,8 +2442,8 @@ function showPublicLessonMaterial(data,studentId,lessonId){
    if(actions){
      installStudentProfileMenu(actions);
      actions.prepend(back);
-     if(ppCanOpenNotebook())actions.prepend(ppNotebookButton());
-   }else{if(ppCanOpenNotebook())header.append(ppNotebookButton());header.append(back);}
+     if(ppCanOpenNotebook()&&!window.ppNotebookInClassroomToolbar)actions.prepend(ppNotebookButton());
+   }else{if(ppCanOpenNotebook()&&!window.ppNotebookInClassroomToolbar)header.append(ppNotebookButton());header.append(back);}
    overlay.append(header);
  }
  const layout=document.createElement('div');layout.className='pp-student-live-layout pp-student-live-one-page';
@@ -2450,7 +2451,7 @@ function showPublicLessonMaterial(data,studentId,lessonId){
  const columns=document.createElement('div');columns.className='pp-student-live-content';
  const drawWrap=document.createElement('div');drawWrap.className='pp-student-pointer';
  const host=document.createElement('div');drawWrap.append(host);
- const notes=document.createElement('aside');notes.className='pp-student-live-notes';const notesTitle=document.createElement('h3');notesTitle.textContent='▤ Live Notes';notesTitle.style.cssText='font-weight:700;margin-bottom:12px';
+ const notes=document.createElement('aside');notes.className='pp-student-live-notes';const notesTitle=document.createElement('h3');notesTitle.append(ppLessonNotesIcon(),document.createTextNode(' '+homeworkText('Live Notes','Заметки урока')));notesTitle.style.cssText='font-weight:700;margin-bottom:12px';
  const noteArea=document.createElement('textarea');noteArea.placeholder='Teacher notes will appear here when live sharing is enabled.';noteArea.readOnly=true;notes.append(notesTitle,noteArea);
  columns.append(drawWrap,notes);main.append(columns);layout.append(main);overlay.append(layout);
  const richNotes=document.createElement('div');
@@ -2543,22 +2544,29 @@ function historyDateLabel(date){
  return d.toLocaleDateString(window.getLanguage?.()==='en'?'en-GB':'ru-RU',{day:'numeric',month:'long',year:'numeric'}).replace(/ г\.$/,' года');
 }
 function historyMaterialTitle(title){const t=String(title||'').trim();return t==='Live Notes'||/\d{4}-\d{2}-\d{2}$/.test(t)?'':t;}
+function ppLessonNotesIcon(){
+ const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');
+ for(const [key,value] of Object.entries({width:'18',height:'18',viewBox:'0 0 24 24',fill:'none',stroke:'currentColor','stroke-width':'1.7','stroke-linecap':'round','stroke-linejoin':'round','aria-hidden':'true'}))svg.setAttribute(key,value);
+ svg.classList.add('pp-lesson-notes-icon');
+ const rect=document.createElementNS(ns,'rect');for(const [key,value] of Object.entries({x:'5',y:'3',width:'15',height:'18',rx:'2'}))rect.setAttribute(key,value);
+ const path=document.createElementNS(ns,'path');path.setAttribute('d','M9 3v18M3 7h4M3 12h4M3 17h4M12 8h5M12 12h5M12 16h3');svg.append(rect,path);return svg;
+}
 async function renderPublicLessonsHistory(rows){
  const el=document.getElementById('public-lessons-history');if(!el)return;
  const past=Array.from(new Map(rows.filter(l=>['conducted','completed'].includes(l.status)).map(l=>[String(l.id),l])).values()).sort((a,b)=>(b.date+' '+b.time).localeCompare(a.date+' '+a.time));
  const studentId=new URLSearchParams(location.search).get('student');
  const tr=(en,ru)=>window.getLanguage?.()==='en'?en:ru;
  const title=document.querySelector('#student-portal-lessons > h2');
- if(title)title.textContent=tr('Lessons & Notes','История занятий и заметки');
+ if(title)title.hidden=true;
  const layout=document.createElement('div');layout.className='pp-history-split';
- const makeColumn=(title)=>{
+ const makeColumn=(title,kind)=>{
   const section=document.createElement('section'),header=document.createElement('header'),heading=document.createElement('h3'),list=document.createElement('div');
-  header.className='pp-history-column-heading';heading.textContent=title;header.append(heading);
+  section.dataset.historyColumn=kind;header.className='pp-history-column-heading';heading.className='text-xl font-bold';if(kind==='notes')heading.append(ppLessonNotesIcon());heading.append(document.createTextNode(title));header.append(heading);
   list.className='pp-history-list';section.append(header,list);layout.append(section);
   return {header,list};
  };
- const lessonColumn=makeColumn(tr('Lessons','Занятия')),lessons=lessonColumn.list;
- const notes=makeColumn(tr('Teacher notes','Заметки преподавателя')).list;el.replaceChildren(layout);
+ const lessonColumn=makeColumn(tr('Lessons','Занятия'),'lessons'),lessons=lessonColumn.list;
+ const notes=makeColumn(tr('Teacher Notes','Заметки преподавателя'),'notes').list;el.replaceChildren(layout);
  const cards=new Map(),withNotes=new Set();
  const filterLabel=document.createElement('label');
  const filter=document.createElement('input');filter.type='checkbox';filter.disabled=true;
@@ -2570,14 +2578,16 @@ async function renderPublicLessonsHistory(rows){
  filter.onchange=()=>{try{localStorage.setItem(filterKey,String(filter.checked));}catch{}applyNotesFilter();};
  function label(l){return historyDateLabel(l.date);}
  function open(l,value){const dialog=document.getElementById('pp-student-lesson-dialog');if(!dialog)return;const heading=dialog.querySelector('[data-lesson-heading]');heading.textContent=historyMaterialTitle(value?.title)|| (window.getLanguage?.()==='en'?'Lesson notes':'Заметки урока');const date=document.createElement('span');date.className='pp-lesson-note-date';date.textContent=label(l);heading.append(date);const body=dialog.querySelector('[data-lesson-notes]');renderSharedLessonNotes(body,value);dialog.querySelector('[data-pp-notes-copy]')?.remove();const copy=ppNotesCopyButton(body);copy.dataset.ppNotesCopy='1';copy.style.cssText+=';position:absolute;top:24px;right:72px;gap:7px;padding:0 12px;width:auto';const copyLabel=document.createElement('span');copyLabel.textContent=window.getLanguage?.()==='en'?'Copy':'Копировать';copy.append(copyLabel);heading.style.paddingInlineEnd='155px';dialog.append(copy);if(!dialog.open)dialog.showModal();}
- function card(l){const button=document.createElement('button');button.type='button';button.className='pp-student-lesson-row';button.textContent=label(l);return button;}
+ function card(l){const button=document.createElement('button');button.type='button';button.className='pp-student-lesson-row';const text=document.createElement('strong');text.className='pp-note-title';text.textContent=tr('Lesson','Занятие');const date=document.createElement('small');date.className='pp-history-date';date.textContent=label(l);button.append(text,date);return button;}
  for(const l of past){const button=card(l);cards.set(l.id,button);lessons.append(button);button.onclick=async()=>{const {data,error}=await ppStudentRpc('get_public_calendar_notes',{p_student_id:studentId,p_calendar_lesson_id:Number(l.id)});if(!error)open(l,data);};}
  if(!past.length){lessons.textContent=tr('No completed lessons yet.','Завершённых занятий пока нет.');notes.textContent=tr('No notes yet.','Пока нет заметок.');return;}
  notes.textContent=tr('Loading notes…','Загрузка заметок…');let found=0,failed=false;
  for(let i=0;i<past.length;i+=8){const batch=await Promise.all(past.slice(i,i+8).map(async l=>{try{const {data,error}=await ppStudentRpc('get_public_calendar_notes',{p_student_id:studentId,p_calendar_lesson_id:Number(l.id)});return {l,data,error};}catch(error){return {l,error};}}));if(!layout.isConnected)return;
- for(const {l,data,error} of batch){if(error){failed=true;continue;}const plain=String(data?.plain||'').trim();if(!plain)continue;withNotes.add(String(l.id));if(!found++)notes.replaceChildren();const mark=document.createElement('span');mark.textContent=' ▤';mark.title=tr('Has notes','Есть заметки');const lesson=cards.get(l.id);const button=card(l);const title=historyMaterialTitle(data?.title);
- if(title){for(const row of [lesson,button]){if(!row)continue;const heading=document.createElement('strong');heading.className='pp-note-title';heading.textContent=title;const date=document.createElement('small');date.textContent=label(l);row.replaceChildren(heading,date);}}
- lesson?.append(mark);const excerpt=document.createElement('small');excerpt.textContent=plain.slice(0,140)+(plain.length>140?'…':'');button.append(excerpt);button.onclick=()=>open(l,data);notes.append(button);}
+ for(const {l,data,error} of batch){if(error){failed=true;continue;}const plain=String(data?.plain||'').trim();if(!plain)continue;withNotes.add(String(l.id));if(!found++)notes.replaceChildren();const lesson=cards.get(l.id),button=card(l),title=historyMaterialTitle(data?.title);
+ const lessonTitle=lesson?.querySelector('.pp-note-title');if(title&&lessonTitle)lessonTitle.textContent=title;
+ if(lessonTitle){const mark=ppLessonNotesIcon();mark.setAttribute('aria-label',tr('Has notes','Есть заметки'));mark.setAttribute('aria-hidden','false');mark.setAttribute('role','img');lessonTitle.append(mark);}
+ const heading=button.querySelector('.pp-note-title');heading.textContent=title||tr('Lesson notes','Заметки урока');button.querySelector('.pp-history-date')?.remove();
+ const excerpt=document.createElement('small');excerpt.className='pp-history-excerpt';excerpt.textContent=plain.replace(/\s+/g,' ').slice(0,140)+(plain.length>140?'…':'');button.append(excerpt);button.onclick=()=>open(l,data);notes.append(button);}
  }
  filter.disabled=failed;applyNotesFilter();
  if(!found)notes.textContent=failed?tr('Could not load all notes.','Не удалось загрузить все заметки.'):tr('No notes yet.','Пока нет заметок.');

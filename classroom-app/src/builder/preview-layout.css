@@ -710,6 +710,11 @@ html[data-theme] .mb-builder.mb-student-preview .mb-preview-workspace>.mb-previe
 .mb-builder.mb-student-preview .mb-preview-heading-row:has(.mb-snapshot-student-toolbar)>h1{flex:1 1 180px!important;}
 .mb-builder.mb-student-preview .mb-preview-heading-row:has(.mb-snapshot-student-toolbar)>.mb-preview-controls{flex:0 0 auto!important;}
 
+/* Match the adjacent Pointer control; no special student container selector. */
+.mb-builder.mb-student-preview .mb-preview-controls>button.mb-preview-notebook-button{display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:7px!important;flex:0 0 auto!important;width:max-content!important;max-width:100%!important;padding:10px 18px!important;min-height:40px!important;border:1px solid var(--line)!important;border-radius:12px!important;background:var(--card)!important;color:var(--ink)!important;white-space:nowrap!important;cursor:pointer!important;}
+.mb-preview-notebook-button svg,.mb-preview-selection-actions button svg{flex:none;vertical-align:middle}
+.mb-preview-notebook-button:focus-visible{outline:2px solid var(--purple);outline-offset:2px}
+
 /* One viewport-height rule for live/preview cards. The old content-sized card
    overrode the parent's stretch alignment, leaving blank space underneath. */
 .mb-builder.mb-student-preview:not([data-homework-mode="true"]):not([data-homework-review="true"]) .mb-preview-workspace>.mb-student-card{align-self:stretch!important;box-sizing:border-box!important;min-height:var(--mb-workspace-min,0px)!important;}

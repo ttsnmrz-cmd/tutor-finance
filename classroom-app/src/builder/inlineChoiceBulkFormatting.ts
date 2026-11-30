@@ -4,11 +4,22 @@ import type {Block} from '../planning/model';
 const atomPattern=/⟦choice:[a-f0-9-]+⟧|[\p{L}\p{M}\p{N}]+|[^]/gu;
 type Segment={node:Node;text:string;virtual:boolean};
 
+// Bulk import is a complete text edit. Plain editor wrappers are not rich formatting.
+export function replaceInlineFormatting(before:Block,after:Block):Block {
+ const root=document.createElement('div');
+ root.textContent=after.content;
+ return {...after,...formatPatch(before,'content',after.content,root.innerHTML)};
+}
+function hasRichContent(root:HTMLElement){
+ return Array.from(root.querySelectorAll('*')).some(el=>!['DIV','P','BR','SPAN'].includes(el.tagName)||el.attributes.length>0);
+}
+
 // Keep the original DOM and change only the text spans touched by the bulk edit.
 export function preserveInlineFormatting(before:Block,after:Block):Block|null {
  const html=formatOf(before,'content',before.content);
  if(!html||before.content===after.content)return after;
  const root=document.createElement('div');root.innerHTML=html;
+ if(!hasRichContent(root))return replaceInlineFormatting(before,after);
  const segments:Segment[]=[];
  function scan(node:Node){
   if(node instanceof Text){segments.push({node,text:node.data,virtual:false});return;}
@@ -56,7 +67,8 @@ export function preserveInlineFormatting(before:Block,after:Block):Block|null {
   const start=touched[0]||indexed.find(s=>s.start<=edit.start&&edit.start<s.end)||indexed.at(-1);
   if(start&&!start.virtual){
    const node=start.node as Text;
-   node.replaceData(edit.start-start.start,Math.min(edit.end,start.end)-edit.start,edit.text);
+   const from=Math.min(node.length,Math.max(0,edit.start-start.start));
+   node.replaceData(from,Math.max(0,Math.min(edit.end,start.end)-edit.start),edit.text);
   }else if(start){
    const element=start.node as HTMLElement;
    if(edit.start===start.start)element.before(document.createTextNode(edit.text));
@@ -69,4 +81,17 @@ export function preserveInlineFormatting(before:Block,after:Block):Block|null {
  }
  if(editableText(root)!==after.content)return null;
  return {...after,...formatPatch(before,'content',after.content,root.innerHTML)};
+}
+
+// Append fresh choice IDs without reconstructing the existing rich document.
+export function appendInlineFormatting(before:Block,fragment:Block):Block {
+ const root=document.createElement('div'),html=formatOf(before,'content',before.content);
+ if(html)root.innerHTML=html;else root.textContent=before.content;
+ const existing=!!before.content.trim()||!!root.querySelector('[data-mec-image],[data-answer-field],table');
+ if(!existing)root.replaceChildren();
+ const prefix=existing?editableText(root):'';
+ const separator=existing&&!prefix.endsWith('\n')&&!fragment.content.startsWith('\n')?'\n':'';
+ root.append(document.createTextNode(separator+fragment.content));
+ const content=editableText(root);
+ return {...before,content,items:[...before.items,...fragment.items],...formatPatch(before,'content',content,root.innerHTML)};
 }

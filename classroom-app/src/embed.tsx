@@ -41,11 +41,14 @@ type HomeworkOptions={id:string;answers:Record<string,unknown>;readOnly:boolean;
 };
 
 import {StudentNotebook} from './builder/StudentNotebook';
-(window as Window & {mountProfiProfitNotebook?:(target:HTMLElement,accessToken:string,client:SupabaseClient,onClose:()=>void)=>()=>void}).mountProfiProfitNotebook=(target,accessToken,client,onClose)=>{
+(window as Window & {mountProfiProfitNotebook?:(target:HTMLElement,accessToken:string,client:SupabaseClient,onClose:()=>void,initialText?:string)=>()=>void}).mountProfiProfitNotebook=(target,accessToken,client,onClose,initialText)=>{
  setProfiProfitSupabase(client);
  setLanguage(localStorage.getItem('profiprofit-language')==='en'?'en':'ru');
  target.setAttribute('data-classroom-root','');
  const root=createRoot(target);
- root.render(<StudentNotebook client={client} accessToken={accessToken} onClose={onClose}/>);
+ root.render(<StudentNotebook client={client} accessToken={accessToken} onClose={onClose} initialText={initialText}/>);
  return ()=>root.unmount();
 };
+
+// Shell may keep the old header action until the matching Classroom bundle is loaded.
+(window as Window&{ppNotebookInClassroomToolbar?:boolean}).ppNotebookInClassroomToolbar=true;
