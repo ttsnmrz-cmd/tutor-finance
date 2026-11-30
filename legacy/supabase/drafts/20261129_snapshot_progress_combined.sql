@@ -208,6 +208,34 @@ $$;
 REVOKE ALL ON FUNCTION public.get_snapshot_progress(uuid,uuid,uuid,uuid),public.save_snapshot_progress(uuid,uuid,uuid,bigint,jsonb,uuid) FROM PUBLIC,anon,authenticated;
 GRANT EXECUTE ON FUNCTION public.get_snapshot_progress(uuid,uuid,uuid,uuid),public.save_snapshot_progress(uuid,uuid,uuid,bigint,jsonb,uuid) TO anon,authenticated;
 
+CREATE TABLE public.live_snapshot_finish_ack (
+ session_id uuid NOT NULL,
+ snapshot_id uuid NOT NULL,
+ student_id uuid NOT NULL,
+ revision bigint NOT NULL CHECK (revision>=0),
+ PRIMARY KEY(session_id,snapshot_id,student_id),
+ FOREIGN KEY(session_id,snapshot_id) REFERENCES public.live_material_snapshots(session_id,id) ON DELETE CASCADE,
+ FOREIGN KEY(session_id,student_id) REFERENCES public.live_session_participants(session_id,student_id) ON DELETE CASCADE
+);
+ALTER TABLE public.live_snapshot_finish_ack ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON public.live_snapshot_finish_ack FROM PUBLIC,anon,authenticated;
+
+CREATE FUNCTION public.acknowledge_snapshot_finish(p_session_id uuid,p_snapshot_id uuid,p_student_id uuid,p_revision bigint,p_access_token uuid)
+RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$
+DECLARE v_revision bigint;
+BEGIN
+ PERFORM 1 FROM public.live_sessions WHERE id=p_session_id FOR UPDATE;
+ IF p_access_token IS NULL OR NOT public.access_snapshot_progress(p_session_id,p_snapshot_id,p_student_id,p_access_token,true) THEN
+  RAISE EXCEPTION 'Progress unavailable' USING ERRCODE='42501';
+ END IF;
+ SELECT revision INTO v_revision FROM public.live_snapshot_progress WHERE session_id=p_session_id AND snapshot_id=p_snapshot_id AND student_id=p_student_id;
+ IF coalesce(v_revision,0) IS DISTINCT FROM p_revision THEN RAISE EXCEPTION 'Progress revision conflict' USING ERRCODE='PT409'; END IF;
+ INSERT INTO public.live_snapshot_finish_ack VALUES(p_session_id,p_snapshot_id,p_student_id,p_revision)
+ ON CONFLICT(session_id,snapshot_id,student_id) DO UPDATE SET revision=excluded.revision;
+END;
+$$;
+REVOKE ALL ON FUNCTION public.acknowledge_snapshot_finish(uuid,uuid,uuid,bigint,uuid) FROM PUBLIC,anon,authenticated;
+GRANT EXECUTE ON FUNCTION public.acknowledge_snapshot_finish(uuid,uuid,uuid,bigint,uuid) TO anon,authenticated;
 -- Finish is independent of calendar/finance. Both RPCs are teacher-only.
 -- Revision checks protect confirmed writes, not offline browser drafts.
 CREATE FUNCTION public.get_snapshot_finish_state(p_session_id uuid)
@@ -245,6 +273,11 @@ BEGIN
  LEFT JOIN public.live_snapshot_progress p ON p.session_id=s.id AND p.snapshot_id=s.material_snapshot_id AND p.student_id=lp.student_id
  WHERE lp.session_id=s.id;
  IF v_revisions IS DISTINCT FROM p_revisions THEN RAISE EXCEPTION 'Progress changed; review before finishing' USING ERRCODE='PT409'; END IF;
+ IF v_revisions='{}'::jsonb OR EXISTS (
+  SELECT 1 FROM jsonb_each_text(v_revisions) r
+  WHERE NOT EXISTS (SELECT 1 FROM public.live_snapshot_finish_ack a
+   WHERE a.session_id=s.id AND a.snapshot_id=s.material_snapshot_id AND a.student_id=r.key::uuid AND a.revision=r.value::bigint)
+ ) THEN RAISE EXCEPTION 'Student confirmation required' USING ERRCODE='PT412'; END IF;
  UPDATE public.live_sessions SET status='completed',ended_at=coalesce(ended_at,now()),updated_at=now() WHERE id=s.id;
 END;
 $$;

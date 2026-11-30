@@ -101,7 +101,7 @@ export function allowSnapshotExit(root:ParentNode|null=document){
  return !pending||window.confirm(document.documentElement.lang==='ru'?'Прогресс ещё не сохранён. Выйти и потерять несохранённые изменения?':'Progress has not been saved. Leave and discard unsaved changes?');
 }
 export function ExercisePreview(props:Parameters<typeof ExercisePreviewSession>[0]){return <ExercisePreviewSession key={props.liveSessionId?`live:${props.liveSessionId}:${!!props.studentMode}:${props.scopeKey}`:props.scopeKey} {...props}/>;}
-function ExercisePreviewSession({plan,selected,onBack,onNavigate,scopeKey,assetScope='',studentMode=false,liveSessionId,homework,snapshotReadOnly=false}:{snapshotReadOnly?:boolean;homework?:{answers:Record<string,unknown>;onChange:(answers:Record<string,unknown>)=>void;readOnly:boolean};liveSessionId?:string;assetScope?:string;plan:Plan;selected:string;onBack:(exerciseId?:string)=>void;onNavigate?:(exerciseId:string)=>void;scopeKey:string;studentMode?:boolean}){
+function ExercisePreviewSession({plan,selected,onBack,onNavigate,onFinished,scopeKey,assetScope='',studentMode=false,liveSessionId,homework,snapshotReadOnly:historical=false}:{snapshotReadOnly?:boolean;onFinished?:()=>void;homework?:{answers:Record<string,unknown>;onChange:(answers:Record<string,unknown>)=>void;readOnly:boolean};liveSessionId?:string;assetScope?:string;plan:Plan;selected:string;onBack:(exerciseId?:string)=>void;onNavigate?:(exerciseId:string)=>void;scopeKey:string;studentMode?:boolean}){
  const homeworkPreview=!studentMode&&!liveSessionId&&plan.stages.some(s=>s.homework&&plan.blocks.some(b=>b.id===selected&&b.stage===s.id));
  const ordered=[...plan.stages.filter(s=>homeworkPreview? s.homework:!s.homework).flatMap(s=>plan.blocks.filter(b=>b.stage===s.id&&!b.hiddenFromStudent)),...plan.blocks.filter(b=>!homeworkPreview&&!b.hiddenFromStudent&&b.scope!=='homework'&&!plan.stages.some(s=>s.id===b.stage))];
  const steps:Block[][]=[];ordered.forEach(b=>{const last=steps[steps.length-1];if((b as Block&{joinPrevious?:boolean}).joinPrevious&&last?.[last.length-1].stage===b.stage)last.push(b);else steps.push([b]);});
@@ -126,11 +126,61 @@ function ExercisePreviewSession({plan,selected,onBack,onNavigate,scopeKey,assetS
  const token=studentMode?new URLSearchParams(location.search).get('token'):null;
  const serverEnabled=!!(liveSessionId&&snapshotId&&studentId&&studentId!=='unknown'&&(!studentMode||token)&&!homework);
  const [progressStatus,setProgressStatus]=useState('loading');
+ const [finished,setFinished]=useState(false);
+ const snapshotReadOnly=historical||finished;
+ const [finishMessage,setFinishMessage]=useState('');
+ const [finishBusy,setFinishBusy]=useState(false);
+ const finishLock=useRef(false);
  const [hydrated,setHydrated]=useState(false);
  const [localDraftAvailable,setLocalDraftAvailable]=useState(false);
  const [retryLoad,setRetryLoad]=useState(0);
  const transport=useRef<ReturnType<typeof createSnapshotProgress>|null>(null);
  const lastState=useRef('');
+ const ru=document.documentElement.lang==='ru';
+ async function finishLesson(){
+  if(finishLock.current||!serverEnabled||snapshotReadOnly)return;
+  const progress=transport.current;
+  if(!progress)return;
+  finishLock.current=true;
+  setFinishBusy(true);
+  setFinishMessage('');
+  try{
+   if(progress.hasPending())await progress.retry();
+   const revision=progress.confirmedRevision();
+   if(revision===null||progress.exportPending().length){
+    setFinishMessage(ru?'Сначала сохраните ответы или скачайте черновики.':'Save your answers or download your drafts first.');
+    return;
+   }
+   if(studentMode){
+    const {error}=await supabase.rpc('acknowledge_snapshot_finish',{p_session_id:liveSessionId,p_snapshot_id:snapshotId,p_student_id:studentId,p_revision:revision,p_access_token:token});
+    if(error)throw error;
+    if(progress.confirmedRevision()!==revision||progress.exportPending().length){
+     setFinishMessage(ru?'Ответы изменились. Подтвердите сохранение ещё раз.':'Answers changed. Confirm saving again.');
+     return;
+    }
+    setFinishMessage(ru?'Сохранение подтверждено. Если добавите ответы, подтвердите ещё раз.':'Saving confirmed. Confirm again if you add answers.');
+    return;
+   }
+   const {data:review,error:reviewError}=await supabase.rpc('get_snapshot_finish_state',{p_session_id:liveSessionId});
+   if(reviewError)throw reviewError;
+   if(review?.snapshot_id!==snapshotId)throw {code:'PT409'};
+   if(review.status!=='completed'){
+    if(!window.confirm(ru?'Завершить урок после подтверждения сохранения всеми учениками?':'Finish the lesson after all students confirm saving?'))return;
+    if(progress.confirmedRevision()!==revision||progress.exportPending().length)throw {code:'PT409'};
+    const {error}=await supabase.rpc('finish_calendar_live_session',{p_session_id:liveSessionId,p_snapshot_id:snapshotId,p_revisions:review.revisions});
+    if(error)throw error;
+   }
+   setFinished(true);
+   onFinished?.();
+  }catch(error){
+   const code=(error as {code?:string}).code;
+   setFinishMessage(code==='PT412'
+    ?(ru?'Попросите всех учеников подтвердить сохранение и повторите.':'Ask all students to confirm saving, then retry.')
+    :code==='PT409'
+    ?(ru?'Прогресс или материал изменился. Проверьте данные и повторите.':'Progress or material changed. Review it and retry.')
+    :(ru?'Не удалось подтвердить состояние урока. Проверьте соединение и повторите.':'Could not confirm the lesson status. Check the connection and retry.'));
+  }finally{finishLock.current=false;setFinishBusy(false);}
+ }
  useEffect(()=>{
   if(!serverEnabled||!liveSessionId||!snapshotId)return;
   let alive=true;setHydrated(false);setLocalDraftAvailable(false);setProgressStatus('loading');
@@ -220,6 +270,10 @@ function ExercisePreviewSession({plan,selected,onBack,onNavigate,scopeKey,assetS
  if(snapshotMode&&!serverEnabled)return <p role="alert">{document.documentElement.lang==='ru'?'Для сохранения прогресса нужна актуальная персональная ссылка ученика.':'A current personal student link is required for saved progress.'}</p>;
  if(serverEnabled&&!hydrated)return <div role="status">{progressStatus==='load-error'?<button onClick={()=>setRetryLoad(x=>x+1)}>{document.documentElement.lang==='ru'?'Не удалось загрузить прогресс. Повторить':'Could not load progress. Retry'}</button>:document.documentElement.lang==='ru'?'Загрузка прогресса…':'Loading progress…'}</div>;
  return <TextImageScope.Provider value={assetScope}><LiveAnswerContext.Provider value={{student:studentMode,shuffleSeed:liveSessionId||scopeKey,review:scopeKey.startsWith('homework:review:'),readOnly:!!homework?.readOnly||snapshotReadOnly,enabled:true,values:remoteAnswers,send:sendAnswer,reset:homework?.readOnly||snapshotReadOnly?undefined:resetExercise}}><section ref={viewportRef} style={{display:"flex",flexDirection:"column"}} className="mb-builder mb-student-preview" data-snapshot-unsaved={serverEnabled&&['saving','error','conflict'].includes(progressStatus)?'true':undefined} data-focus-mode={focusMode?"true":undefined} data-homework-mode={homework?"true":undefined} data-homework-review={scopeKey.startsWith("homework:review:")?"true":undefined} aria-label={ui('Student preview')}>{serverEnabled&&<div role="status">{snapshotReadOnly?<>{document.documentElement.lang==='ru'?'Сохранённое занятие · Только просмотр':'Saved lesson · Read only'}{localDraftAvailable&&<div role="alert">{document.documentElement.lang==='ru'?'В этом браузере остались несохранённые ответы. Они не изменяют историю занятия.':'This browser has unsaved answers. They do not modify the recorded lesson.'} <button type="button" onClick={downloadSnapshotDrafts}>{document.documentElement.lang==='ru'?'Скачать черновики':'Download drafts'}</button></div>}</>:progressStatus==='conflict'?<><button onClick={async()=>{if(!window.confirm(document.documentElement.lang==='ru'?'Загрузить сохранённую версию? Несохранённые изменения будут потеряны.':'Load saved version? Unsaved changes will be lost.'))return;try{const client=transport.current;const state=await client?.recoverRemote();if(!state||client!==transport.current)return;const found=steps.findIndex(group=>group.some(b=>b.id===state.position));const next=studentMode&&found>=0?found:safeIndex;lastState.current=JSON.stringify({answers:state.answers,position:studentMode?(steps[next]?.[0]?.id??null):null,passed:state.passed});setRemoteAnswers(state.answers);setPassedSteps(state.passed);setIndex(next);}catch{setProgressStatus('conflict');}}}>{document.documentElement.lang==='ru'?'Конфликт сохранения — загрузить сохранённую версию':'Save conflict — load saved version'}</button><button type="button" onClick={downloadSnapshotDrafts}>{document.documentElement.lang==='ru'?'Скачать черновики':'Download drafts'}</button></>:progressStatus==='error'?<><button onClick={()=>void transport.current?.retry()}>{document.documentElement.lang==='ru'?'Не сохранено. Повторить':'Not saved. Retry'}</button><button type="button" onClick={downloadSnapshotDrafts}>{document.documentElement.lang==='ru'?'Скачать черновики':'Download drafts'}</button></>:progressStatus==='saving'?(document.documentElement.lang==='ru'?'Сохранение…':'Saving…'):(document.documentElement.lang==='ru'?'Сохранено':'Saved')}</div>}
+  {serverEnabled&&hydrated&&!snapshotReadOnly&&<div className="mb-preview-controls">
+   <button type="button" disabled={finishBusy} onClick={()=>void finishLesson()}>{studentMode?(ru?'Подтвердить сохранение':'Confirm saved answers'):(ru?'Завершить урок':'Finish lesson')}</button>
+   {finishMessage&&<span role="status">{finishMessage}</span>}
+  </div>}
   <PreviewSelectionActions key={block?.id||'empty'} studentMode={studentMode}/>
   {!scopeKey.startsWith("homework:review:")&&<div className="mb-preview-top">
    <div className="mb-preview-heading-row">

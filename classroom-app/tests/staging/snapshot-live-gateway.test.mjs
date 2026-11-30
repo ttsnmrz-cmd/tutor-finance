@@ -110,6 +110,12 @@ test('GoTrue, PostgREST, PostgreSQL policies and concurrent snapshot progress',a
  const finishArgs={p_session_id:session,p_snapshot_id:snapshot,p_revisions:review.data.revisions};
  assert.equal((await rpc('finish_calendar_live_session',finishArgs)).data.code,'42501');
  assert.equal((await rpc('finish_calendar_live_session',{...finishArgs,p_revisions:{}},teacher.access_token)).status,409);
+ assert.equal((await rpc('finish_calendar_live_session',finishArgs,teacher.access_token)).status,412);
+ const acknowledge=(p_student_id,p_revision,p_access_token)=>rpc('acknowledge_snapshot_finish',{p_session_id:session,p_snapshot_id:snapshot,p_student_id,p_revision,p_access_token});
+ assert.equal((await acknowledge(student,2,peerToken)).data.code,'42501');
+ assert.equal((await acknowledge(student,1,token)).status,409);
+ assert.equal((await acknowledge(student,2,token)).status,204);
+ assert.equal((await acknowledge(peer,0,peerToken)).status,204);
  assert.equal((await rpc('finish_calendar_live_session',finishArgs,teacher.access_token)).status,204);
  assert.equal((await rpc('finish_calendar_live_session',finishArgs,teacher.access_token)).status,204);
  const historical=await rpc('get_secure_student_lesson_material',{p_access_token:token,p_calendar_lesson_id:lessonId});
