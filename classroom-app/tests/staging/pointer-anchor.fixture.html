@@ -31,8 +31,8 @@ try{
  const imageAnchor=capturePointerAnchor(root,...center(img)),imageStroke=captureStrokeAnchor(root,...center(img));check(imageAnchor?.kind==='gallery-image'&&imageStroke?.kind==='gallery-image','gallery identity missing');
  api.setShapes([{...shape,semantic:imageStroke}]);check(layer.children.length===1,'image stroke missing');
  img.dataset.galleryImageId='picture-two';check(!resolvePointerAnchor(root,imageAnchor)&&!resolveStrokeRect(root,imageStroke),'different picture accepted');
- await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));check(!layer.children.length,'marks leaked onto second image');
- img.dataset.galleryImageId='picture-one';await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));check(layer.children.length===1,'marks not restored on original image');api.destroy();
+ await new Promise(resolve=>setTimeout(resolve,0));check(!layer.children.length,'marks leaked onto second image');
+ img.dataset.galleryImageId='picture-one';await new Promise(resolve=>setTimeout(resolve,0));check(layer.children.length===1,'marks not restored on original image');api.destroy();
  document.querySelector('#result').textContent='PASS semantic pointer and separate participant drawings, clear, cursors and exercise isolation';
 }catch(e){document.querySelector('#result').textContent='FAIL '+e.message}
 </script></html>
