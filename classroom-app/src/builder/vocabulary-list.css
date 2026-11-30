@@ -194,7 +194,7 @@
 }
 
 /* One height for the entire command group; lookup feedback stays with its row. */
-#pp-vocabulary-dialog .pp-vocabulary-right-actions :is(button,input,select){box-sizing:border-box!important;height:34px!important;min-height:34px!important;max-height:34px!important;}
+#pp-vocabulary-dialog .pp-vocabulary-right-actions :is(button,input,select){box-sizing:border-box!important;height:38px!important;min-height:38px!important;max-height:38px!important;}
 #pp-vocabulary-dialog .pp-vocabulary-pronunciation{flex-wrap:wrap;}
 #pp-vocabulary-dialog .pp-vocabulary-pronunciation .pp-vocabulary-ipa-lookup{display:grid!important;place-items:center!important;flex:0 0 34px;width:34px;min-width:34px;}
 #pp-vocabulary-dialog .pp-vocabulary-ipa-lookup svg{width:21px!important;height:21px!important;min-width:21px;min-height:21px;flex-shrink:0;}
