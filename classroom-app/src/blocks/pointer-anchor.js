@@ -30,6 +30,9 @@ export function capturePointerAnchor(root,x,y){
  const target=document.elementFromPoint(x,y);if(!root||!target||!root.contains(target)||target.closest(excluded))return null;
  const block=target.closest('[data-preview-element]');if(!block||!root.contains(block))return null;
  const blockId=block.getAttribute('data-preview-element');
+ const image=target.closest('[data-gallery-image-id]');
+ if(image&&block.contains(image))return {v:2,blockId,kind:'gallery-image',imageId:image.getAttribute('data-gallery-image-id'),uv:relative(x,y,image.getBoundingClientRect())};
+ if(target.closest('.mb-gallery-stage'))return null;
  const control=target.closest(controls);
  if(control&&block.contains(control)){
   const key=controlKey(control),matches=list(block,controls).filter(el=>controlKey(el)===key),index=matches.indexOf(control);
@@ -62,7 +65,9 @@ export function resolvePointerAnchor(root,a){
  if(!root||a?.v!==2||typeof a.blockId!=='string'||!Array.isArray(a.uv)||a.uv.length!==2||!a.uv.every(bounded))return null;
  const block=[...root.querySelectorAll('[data-preview-element]')].find(el=>el.getAttribute('data-preview-element')===a.blockId);if(!block)return null;
  let r;
- if(a.kind==='control'||a.kind==='element'){
+ if(a.kind==='gallery-image'){
+  const image=galleryImage(block,a.imageId);r=image?.getBoundingClientRect();
+ }else if(a.kind==='control'||a.kind==='element'){
   const selector=a.kind==='control'?controls:a.tag;
   if(a.kind==='element'&&!['p','li','h1','h2','h3','h4','td','th','label','blockquote'].includes(selector))return null;
   if(typeof a.key!=='string'||!Number.isInteger(a.index)||a.index<0)return null;
@@ -80,12 +85,17 @@ export function resolvePointerAnchor(root,a){
  return [x,y];
 }
 
+function galleryImage(block,id){if(typeof id!=='string')return null;const matches=list(block,'[data-gallery-image-id]').filter(el=>el.getAttribute('data-gallery-image-id')===id);return matches.length===1?matches[0]:null;}
+
 // A stroke keeps a stable shared element rectangle, rather than a teacher/student DOM child path.
 export function captureStrokeAnchor(root,x,y){
  const target=document.elementFromPoint(x,y);
  if(!root||!target||!root.contains(target)||target.closest(excluded))return null;
  const block=target.closest('[data-preview-element]');if(!block||!root.contains(block))return null;
  const blockId=block.getAttribute('data-preview-element');
+ const image=target.closest('[data-gallery-image-id]');
+ if(image&&block.contains(image))return {blockId,kind:'gallery-image',imageId:image.getAttribute('data-gallery-image-id')};
+ if(target.closest('.mb-gallery-stage'))return null;
  const control=target.closest(controls);
  if(control&&block.contains(control)){
   const key=controlKey(control),matches=list(block,controls).filter(el=>controlKey(el)===key),index=matches.indexOf(control);
@@ -101,6 +111,7 @@ export function captureStrokeAnchor(root,x,y){
 export function resolveStrokeRect(root,a){
  if(!root||typeof a?.blockId!=='string')return null;
  const block=[...root.querySelectorAll('[data-preview-element]')].find(el=>el.getAttribute('data-preview-element')===a.blockId);if(!block)return null;
+ if(a.kind==='gallery-image'){const r=galleryImage(block,a.imageId)?.getBoundingClientRect();return r?.width&&r.height?r:null;}
  if(a.kind==='block')return block.getBoundingClientRect();
  const selector=a.kind==='control'?controls:a.kind==='element'&&['p','li','h1','h2','h3','h4','td','th','label','blockquote'].includes(a.tag)?a.tag:null;
  if(!selector||typeof a.key!=='string'||!Number.isInteger(a.index)||a.index<0)return null;

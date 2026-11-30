@@ -26,7 +26,13 @@ try{
  check(document.querySelectorAll('.mb-remote-pointer-dot').length===1,'teacher ignored student cursor');
  api.setRole('student');document.querySelector('#pointerToggle').click();api.remotePointer({visible:true,anchor:a},'teacher');
  check(document.querySelectorAll('.mb-remote-pointer-dot').length===2,'active local pointer suppressed remote cursor');
- api.setActivity('exercise-b');check(layer.children.length===0&&!document.querySelector('.mb-remote-pointer-dot'),'marks or cursors leaked across exercises');api.destroy();
+ api.setActivity('exercise-b');check(layer.children.length===0&&!document.querySelector('.mb-remote-pointer-dot'),'marks or cursors leaked across exercises');
+ const gallery=document.createElement('div');gallery.className='mb-gallery-stage';const img=document.createElement('div');img.dataset.galleryImageId='picture-one';img.style.cssText='width:120px;height:60px;background:#ddd';gallery.append(img);block.prepend(gallery);
+ const imageAnchor=capturePointerAnchor(root,...center(img)),imageStroke=captureStrokeAnchor(root,...center(img));check(imageAnchor?.kind==='gallery-image'&&imageStroke?.kind==='gallery-image','gallery identity missing');
+ api.setShapes([{...shape,semantic:imageStroke}]);check(layer.children.length===1,'image stroke missing');
+ img.dataset.galleryImageId='picture-two';check(!resolvePointerAnchor(root,imageAnchor)&&!resolveStrokeRect(root,imageStroke),'different picture accepted');
+ await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));check(!layer.children.length,'marks leaked onto second image');
+ img.dataset.galleryImageId='picture-one';await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));check(layer.children.length===1,'marks not restored on original image');api.destroy();
  document.querySelector('#result').textContent='PASS semantic pointer and separate participant drawings, clear, cursors and exercise isolation';
 }catch(e){document.querySelector('#result').textContent='FAIL '+e.message}
 </script></html>

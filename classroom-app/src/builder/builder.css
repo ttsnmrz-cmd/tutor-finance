@@ -514,3 +514,9 @@ dialog.mb-image-upload .mb-image-upload-tab{margin:0 0 12px}
 /* Teacher-only correct labels remain visible above learner placements. */
 .mb-image-label-teacher-zone{z-index:3;pointer-events:none}
 .mb-image-label-answer{position:absolute;top:0;left:50%;transform:translate(-50%,-30%);max-width:180px;padding:3px 7px;border:1px solid #26965B;border-radius:6px;background:#E6F7EC;color:#17653A;font-size:12px;line-height:1.2;font-weight:650;white-space:normal;overflow-wrap:anywhere;text-align:center;text-shadow:none;pointer-events:none}
+
+.mb-gallery-layout-setting select{width:auto;min-width:160px;max-width:100%;}
+.mb-gallery-vertical{display:flex;flex-direction:column;gap:16px;}
+.mb-gallery-vertical-item{margin:0;min-width:0;}
+.mb-gallery-vertical .mb-gallery-stage{height:auto;min-height:0;padding:12px;}
+.mb-gallery-vertical .mb-gallery-image{max-height:72dvh;max-width:100%;width:auto;height:auto;}
