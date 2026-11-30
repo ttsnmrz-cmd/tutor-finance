@@ -1,0 +1,65 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Automatic live finish fixture</title><div id="target"></div><output id="result">PENDING</output>
+<script type="module">
+import React from 'react';
+import {createRoot} from 'react-dom/client';
+import {ExercisePreview} from '../../src/builder/ExercisePreview.tsx';
+import {setProfiProfitSupabase} from '../../src/supabase.ts';
+import {setLanguage} from '../../src/i18n.ts';
+const role=new URLSearchParams(location.search).get('role'),result=document.querySelector('#result');
+const first={id:'first',stage:'s',type:'gaps',choiceMode:'typed',title:'First gap',instructions:'',content:'I __ tea.',items:[{prompt:'',expected:'drink'}],objectives:[],role:'practice',scope:'lesson',minutes:5};
+const plan={schemaVersion:1,title:'Fixture',stages:[{id:'s',name:'Practice',homework:false}],blocks:[first]};
+const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+async function until(predicate,message,timeout=5000){const end=Date.now()+timeout;while(Date.now()<end){if(predicate())return;await sleep(40);}throw Error(message);}
+if(role){
+ setLanguage('en');window.confirm=()=>{throw Error('Unexpected manual confirmation');};
+ setProfiProfitSupabase({channel:topic=>parent.fixtureChannel(topic),removeChannel:async channel=>channel.close(),rpc:(name,payload)=>parent.fixtureRpc(role,name,payload)});
+ createRoot(document.querySelector('#target')).render(React.createElement(ExercisePreview,{plan,selected:'first',onBack:()=>{},scopeKey:role==='student'?'student:session:snapshot:learner':'live-snapshot:snapshot:learner',studentMode:role==='student',liveSessionId:'session',onFinished:()=>{parent.fixtureFinished=true;}}));
+}else{
+ const channels=new Map();
+ let state={revision:0,state:{answers:{},position:null,passed:[]}},offline=true,status='active',ack=null,ackCalls=0,finishCalls=0;
+ window.fixtureChannel=topic=>{
+  let callback,subscribed=false;const channel={on(_type,_filter,fn){callback=fn;return this;},subscribe(fn){subscribed=true;if(!channels.has(topic))channels.set(topic,new Set());channels.get(topic).add(this);queueMicrotask(()=>fn?.('SUBSCRIBED'));return this;},async send(message){for(const other of channels.get(topic)||[])if(other!==this)other.receive(message);return 'ok';},receive(message){if(subscribed)queueMicrotask(()=>callback?.({payload:structuredClone(message.payload)}));},close(){subscribed=false;channels.get(topic)?.delete(this);}};return channel;
+ };
+ window.fixtureRpc=async (who,name,p)=>{
+  if(name==='get_teacher_calendar_session_notes')return {data:{plain:'',html:''}};
+  if(name==='get_snapshot_progress')return {data:structuredClone(state)};
+  if(name==='save_snapshot_progress'){
+   if(offline&&who==='student')return {error:{code:'offline'}};
+   if(status!=='active'||p.p_revision!==state.revision)return {error:{code:'PT409'}};
+   state={revision:state.revision+1,state:structuredClone(p.p_state)};return {data:state.revision};
+  }
+  if(name==='acknowledge_snapshot_finish'){
+   ackCalls++;if(who!=='student'||p.p_revision!==state.revision)return {error:{code:'PT409'}};
+   ack=state.revision;return {data:null};
+  }
+  if(name==='get_snapshot_finish_state')return {data:{snapshot_id:'snapshot',status,revisions:{learner:state.revision}}};
+  if(name==='finish_calendar_live_session'){
+   finishCalls++;if(who!=='teacher'||ack!==state.revision||p.p_revisions.learner!==state.revision)return {error:{code:'PT412'}};
+   status='completed';return {data:null};
+  }
+  throw Error('Unexpected RPC '+name);
+ };
+ const frame=who=>{const el=document.createElement('iframe');el.width='800';el.height='500';el.src=location.pathname+'?role='+who+(who==='student'?'&token=test-token':'');document.body.append(el);return el;};
+ const teacher=frame('teacher'),student=frame('student'),doc=f=>f.contentDocument;
+ try{
+  await until(()=>doc(teacher)?.querySelector('.mb-snapshot-finish-button')&&doc(student)?.querySelector('.mb-typed-gap-preview input'),'both roles did not hydrate');
+  if(doc(student).querySelector('.mb-snapshot-toolbar'))throw Error('ordinary student save toolbar was rendered');
+  if(doc(teacher).querySelector('.mb-snapshot-save-state'))throw Error('ordinary teacher save status was rendered');
+  const input=doc(student).querySelector('.mb-typed-gap-preview input'),win=student.contentWindow;
+  Object.getOwnPropertyDescriptor(win.HTMLInputElement.prototype,'value').set.call(input,'drink');input.dispatchEvent(new win.InputEvent('input',{bubbles:true}));
+  await until(()=>doc(student).querySelector('[data-snapshot-unsaved]'),'offline student draft missing');
+  doc(teacher).querySelector('.mb-snapshot-finish-button').click();
+  await until(()=>doc(teacher).querySelector('.mb-snapshot-finish')?.textContent.includes('Could not verify every student'), 'offline completion did not fail safely',13000);
+  if(status!=='active'||finishCalls||ackCalls)throw Error('offline student was treated as saved');
+  offline=false;
+  await until(()=>!doc(student).querySelector('[inert]'),'student stayed locked after cancellation');
+  const retry=doc(student).querySelector('.mb-snapshot-save-state button');if(!retry)throw Error('no actionable save warning');retry.click();
+  await until(()=>state.revision>0&&!doc(student).querySelector('[data-snapshot-unsaved]'),'retry did not save answers');
+  if(state.state.answers['first:answers']?.[0]!=='drink')throw Error('answer was lost');
+  doc(teacher).querySelector('.mb-snapshot-finish-button').click();
+  await until(()=>status==='completed'&&window.fixtureFinished,'automatic finish did not complete',12000);
+  if(!ackCalls||finishCalls!==1)throw Error('missing automatic acknowledgement or duplicate finish');
+  result.textContent='PASS automatic finish: no manual student UI, offline blocked, retry saved, fresh acknowledgement, teacher completed';
+ }catch(error){result.textContent='FAIL '+error.message;}
+}
+</script>
