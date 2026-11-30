@@ -1,3 +1,4 @@
+import {readPreviewProgress,writePreviewProgress} from './previewProgress';
 import {ExerciseResetButton} from './ExerciseResetButton';
 import {mountTeacherHints} from './teacherHints';
 import {TeacherPrompts} from './TeacherPrompts';
@@ -94,8 +95,8 @@ function ReviewExercise({readOnly,children}:{readOnly:boolean;children:React.Rea
   if(readOnly&&!(event.target instanceof Element&&event.target.closest('[data-review-spoiler]'))){event.preventDefault();event.stopPropagation();}
  }}>{children}</div>;
 }
-export function ExercisePreview(props:Parameters<typeof ExercisePreviewSession>[0]){return <ExercisePreviewSession key={props.liveSessionId?`live:${props.liveSessionId}:${!!props.studentMode}`:props.scopeKey} {...props}/>;}
-function ExercisePreviewSession({plan,selected,onBack,onNavigate,scopeKey,assetScope='',studentMode=false,liveSessionId,homework}:{homework?:{answers:Record<string,unknown>;onChange:(answers:Record<string,unknown>)=>void;readOnly:boolean};liveSessionId?:string;assetScope?:string;plan:Plan;selected:string;onBack:(exerciseId?:string)=>void;onNavigate?:(exerciseId:string)=>void;scopeKey:string;studentMode?:boolean}){
+export function ExercisePreview(props:Parameters<typeof ExercisePreviewSession>[0]){return <ExercisePreviewSession key={props.liveSessionId?`live:${props.liveSessionId}:${!!props.studentMode}`:props.scopeKey+':'+(props.previewPersistenceKey||'')} {...props}/>;}
+function ExercisePreviewSession({plan,selected,onBack,onNavigate,scopeKey,assetScope='',studentMode=false,liveSessionId,homework,previewPersistenceKey}:{previewPersistenceKey?:string;homework?:{answers:Record<string,unknown>;onChange:(answers:Record<string,unknown>)=>void;readOnly:boolean};liveSessionId?:string;assetScope?:string;plan:Plan;selected:string;onBack:(exerciseId?:string)=>void;onNavigate?:(exerciseId:string)=>void;scopeKey:string;studentMode?:boolean}){
  const homeworkPreview=!studentMode&&!liveSessionId&&plan.stages.some(s=>s.homework&&plan.blocks.some(b=>b.id===selected&&b.stage===s.id));
  const ordered=[...plan.stages.filter(s=>homeworkPreview? s.homework:!s.homework).flatMap(s=>plan.blocks.filter(b=>b.stage===s.id&&!b.hiddenFromStudent)),...plan.blocks.filter(b=>!homeworkPreview&&!b.hiddenFromStudent&&b.scope!=='homework'&&!plan.stages.some(s=>s.id===b.stage))];
  const steps:Block[][]=[];ordered.forEach(b=>{const last=steps[steps.length-1];if((b as Block&{joinPrevious?:boolean}).joinPrevious&&last?.[last.length-1].stage===b.stage)last.push(b);else steps.push([b]);});
@@ -124,17 +125,26 @@ function ExercisePreviewSession({plan,selected,onBack,onNavigate,scopeKey,assetS
  useEffect(()=>{try{localStorage.setItem(focusKey,String(focusMode));}catch{}},[focusKey,focusMode]);
  const [notesOpen,setNotesOpen]=useState(false),[teacherHints,setTeacherHints]=useState(!studentMode);
  const [studentNavOpen,setStudentNavOpen]=useState(false),[followEnabled,setFollowEnabled]=useState(false),[studentExercise,setStudentExercise]=useState<string|null>(null),[fillerOpen,setFillerOpen]=useState(false),[fillerState,setFillerState]=useState<FillerState>(initialFillerState);
+ // Only the explicit teacher Builder Preview may use this namespace.
+ // Live sessions, student views and assigned homework never read or write it.
+ const localPreviewKey=!liveSessionId&&!studentMode&&!homework?previewPersistenceKey:undefined;
+ const [previewResume]=useState(()=>localPreviewKey?readPreviewProgress(localPreviewKey,ordered):null);
+ const [previewStorageError,setPreviewStorageError]=useState(false);
  const progressKey=liveSessionId&&!homework?`pp-live-progress:${liveSessionId}:${studentMode?'student':'teacher'}`:null;
  const [index,setIndex]=useState(()=>{if(progressKey||studentMode){try{const saved=progressKey?sessionStorage.getItem(progressKey+':exercise'):sessionStorage.getItem(scopeKey+':exercise');const found=steps.findIndex(group=>group.some(b=>b.id===saved));if(found>=0)return found;}catch{}}return Math.max(0,steps.findIndex(group=>group.some(b=>b.id===selected)));});
  useEffect(()=>{if(!onNavigate)return;const next=steps.findIndex(group=>group.some(b=>b.id===selected));if(next>=0)setIndex(next);},[selected]);
  function goIndex(next:number){const id=steps[next]?.[0]?.id;if(id&&next!==index){onNavigate?.(id);setIndex(next);}}
  const safeIndex=Math.min(index,Math.max(0,steps.length-1)),block=steps[safeIndex]?.[0],stage=block?plan.stages.find(s=>s.id===block.stage):undefined;
- const [passedSteps,setPassedSteps]=useState<string[]>(()=>{if(progressKey)try{const v=JSON.parse(sessionStorage.getItem(progressKey+':passed')||'[]');if(Array.isArray(v))return v.filter(x=>typeof x==='string');}catch{}return [];});
+ const [passedSteps,setPassedSteps]=useState<string[]>(()=>{if(previewResume)return previewResume.passed;if(progressKey)try{const v=JSON.parse(sessionStorage.getItem(progressKey+':passed')||'[]');if(Array.isArray(v))return v.filter(x=>typeof x==='string');}catch{}return [];});
  useEffect(()=>{if(progressKey)try{sessionStorage.setItem(progressKey+':passed',JSON.stringify(passedSteps));}catch{}},[progressKey,passedSteps]);
- const [remoteAnswers,setRemoteAnswers]=useState<Record<string,unknown>>(()=>{if(homework)return homework.answers||{};if(progressKey)try{const saved=JSON.parse(sessionStorage.getItem(progressKey+':answers')||'{}');if(saved&&typeof saved==='object'&&!Array.isArray(saved))return saved;}catch{}return {};});
+ const [remoteAnswers,setRemoteAnswers]=useState<Record<string,unknown>>(()=>{if(homework)return homework.answers||{};if(previewResume)return previewResume.answers;if(progressKey)try{const saved=JSON.parse(sessionStorage.getItem(progressKey+':answers')||'{}');if(saved&&typeof saved==='object'&&!Array.isArray(saved))return saved;}catch{}return {};});
  useEffect(()=>{if(progressKey)try{sessionStorage.setItem(progressKey+':answers',JSON.stringify(remoteAnswers));}catch{}},[progressKey,remoteAnswers]);
+ // Layout effect commits the completed React update before navigation or paint.
+ useLayoutEffect(()=>{
+  if(localPreviewKey)setPreviewStorageError(!writePreviewProgress(localPreviewKey,ordered,{answers:remoteAnswers,passed:passedSteps}));
+ },[localPreviewKey,remoteAnswers,passedSteps,plan.blocks]);
  const homeworkAnswers=useRef(remoteAnswers);
- const resetExercise=(id:string)=>{if(homework?.readOnly)return;const epoch=crypto.randomUUID();const clear=(old:Record<string,unknown>)=>({...Object.fromEntries(Object.entries(old).filter(([k])=>!k.startsWith(id+':'))),[id+':reset-epoch']:epoch});if(homework){const next=clear(homeworkAnswers.current);homeworkAnswers.current=next;setRemoteAnswers(next);homework.onChange(next);}else{setRemoteAnswers(clear);void navChannel.current?.send({type:'broadcast',event:'lesson-navigation',payload:{type:'reset-exercise',id,epoch}});}};
+ const resetExercise=(id:string)=>{if(homework?.readOnly)return;const epoch=crypto.randomUUID();const clear=(old:Record<string,unknown>)=>({...Object.fromEntries(Object.entries(old).filter(([k])=>!k.startsWith(id+':'))),[id+':reset-epoch']:epoch});if(homework){const next=clear(homeworkAnswers.current);homeworkAnswers.current=next;setRemoteAnswers(next);homework.onChange(next);}else{setRemoteAnswers(clear);if(localPreviewKey){const step=steps.find(group=>group.some(b=>b.id===id))?.[0]?.id;setPassedSteps(old=>old.filter(value=>value!==id&&value!==step));}void navChannel.current?.send({type:'broadcast',event:'lesson-navigation',payload:{type:'reset-exercise',id,epoch}});}};
  const navChannel=useRef<ReturnType<typeof supabase.channel>|null>(null),followRef=useRef(false);
  const sendAnswer=useCallback((key:string,value:unknown)=>{if(homework){if(homework.readOnly)return;const next={...homeworkAnswers.current,[key]:value};homeworkAnswers.current=next;setRemoteAnswers(next);homework.onChange(next);return;}setRemoteAnswers(old=>({...old,[key]:value}));if(navChannel.current)void navChannel.current.send({type:'broadcast',event:'lesson-navigation',payload:{type:'live-answer',key,value}});},[homework]);
  useEffect(()=>{followRef.current=followEnabled;},[followEnabled]);
@@ -153,6 +163,7 @@ function ExercisePreviewSession({plan,selected,onBack,onNavigate,scopeKey,assetS
  },[]);
  const studentAway=!studentMode&&!!studentExercise&&studentExercise!==block?.id;
  return <TextImageScope.Provider value={assetScope}><LiveAnswerContext.Provider value={{student:studentMode,shuffleSeed:liveSessionId||scopeKey,review:scopeKey.startsWith('homework:review:'),readOnly:!!homework?.readOnly,enabled:true,values:remoteAnswers,send:sendAnswer,reset:homework?.readOnly?undefined:resetExercise}}><section ref={viewportRef} style={{display:"flex",flexDirection:"column"}} className="mb-builder mb-student-preview" data-focus-mode={focusMode?"true":undefined} data-homework-mode={homework?"true":undefined} data-homework-review={scopeKey.startsWith("homework:review:")?"true":undefined} aria-label={ui('Student preview')}>
+  {localPreviewKey&&previewStorageError&&<p role="alert">{document.documentElement.lang==='ru'?'Не удалось сохранить тестовые ответы в браузере.':'Could not save preview answers in this browser.'}</p>}
   <PreviewSelectionActions key={block?.id||'empty'} studentMode={studentMode}/>
   {!scopeKey.startsWith("homework:review:")&&<div className="mb-preview-top">
    <div className="mb-preview-heading-row">

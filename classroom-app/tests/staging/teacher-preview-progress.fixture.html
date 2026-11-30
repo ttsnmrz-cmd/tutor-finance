@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><title>Teacher preview progress</title>
+<div id="target"></div><output id="result">PENDING</output>
+<script type="module">
+import React from 'react';
+import {createRoot} from 'react-dom/client';
+import {flushSync} from 'react-dom';
+import {ExercisePreview} from '../../src/builder/ExercisePreview.tsx';
+import {previewProgressKey,readPreviewProgress} from '../../src/builder/previewProgress.ts';
+import {setLanguage} from '../../src/i18n.ts';
+import {setProfiProfitSupabase} from '../../src/supabase.ts';
+import '../../src/builder/builder.css';
+import '../../src/builder/preview-shared.css';
+import '../../src/builder/preview-layout.css';
+setLanguage('en');
+const holder=document.querySelector('#target'),root=createRoot(holder);
+const key=previewProgressKey('fixture-teacher:material-a',false),other=previewProgressKey('fixture-teacher:material-b',false);
+const differentTeacher=previewProgressKey('other-teacher:material-a',false),homeworkKey=previewProgressKey('fixture-teacher:material-a',true);
+for(const k of [key,other,differentTeacher,homeworkKey])localStorage.removeItem(k);
+let network=0;
+setProfiProfitSupabase({channel(){network++;const channel={on:()=>channel,subscribe:()=>channel,send:()=>Promise.resolve()};return channel},removeChannel:()=>Promise.resolve(),from(){throw Error('preview must not access DB')}});
+const base={stage:'s',type:'matching',instructions:'',content:'',objectives:[],role:'practice',scope:'lesson',minutes:5};
+const first={...base,id:'a',title:'Match A',items:[{prompt:'One',expected:'First'},{prompt:'Two',expected:'Second'}]};
+const second={...base,id:'b',title:'Match B',items:[{prompt:'Dog',expected:'Animal'},{prompt:'Tree',expected:'Plant'}]};
+const plan={schemaVersion:1,title:'Fixture',cefr:'B1',age:'Adults',duration:60,framework:'PPP',vocabulary:'',grammar:'',outcomes:'',objectives:[],stages:[{id:'s',name:'Practice',purpose:'',minutes:5,notes:'',reflection:false,homework:false}],blocks:[first,second]};
+const check=(v,m)=>{if(!v)throw Error(m)};
+const card=(side,id)=>holder.querySelector('[data-match-side="'+side+'"][data-match-id="'+id+'"]');
+const click=el=>{check(el,'missing control');flushSync(()=>el.click())};
+const pair=(l,r)=>{click(card('left',l));click(card('right',r));};
+const mount=(instance,selected='a',storage=key,body=plan,extra={})=>flushSync(()=>root.render(React.createElement(ExercisePreview,{key:instance,plan:body,selected,scopeKey:'fixture:material',previewPersistenceKey:storage,onBack:()=>{},...extra})));
+const next=()=>click(holder.querySelector('.mb-preview-footer button.primary'));
+const back=()=>click(holder.querySelector('.mb-student-previous'));
+try{
+ mount('first');pair(0,0);click([...holder.querySelectorAll('button')].find(x=>x.textContent.trim()==='Check'));
+ next();pair(1,1);
+ back();check(card('left',0).classList.contains('paired'),'navigation lost first answer');
+ check(card('left',0).dataset.result==='correct','check state lost');
+ mount('reopened','b');check(card('left',1).classList.contains('paired'),'reopening lost second answer');
+ click(holder.querySelector('.mb-exercise-reset-button'));
+ check(!card('left',1).classList.contains('paired'),'reset did not clear second answer');
+ back();check(card('left',0).classList.contains('paired'),'reset cleared unrelated answer');
+ mount('reopened-again','a');check(card('left',0).dataset.result==='correct','persistent checked state lost');
+ for(const [i,k] of [other,differentTeacher,homeworkKey].entries()){
+  mount('isolated-'+i,'a',k);check(!card('left',0).classList.contains('paired'),'preview leaked to another scope');
+ }
+ check(network===0,'teacher preview opened live channel');
+ const changed={...plan,blocks:[{...first,items:[{prompt:'One',expected:'Changed'},first.items[1]]},second]};
+ check(!readPreviewProgress(key,changed.blocks).answers['a:answers'],'edited exercise retained stale answers');
+ mount('student','a',key,plan,{studentMode:true});check(!card('left',0).classList.contains('paired'),'preview leaked into student mode');
+ mount('homework','a',key,plan,{homework:{answers:{},readOnly:false,onChange:()=>{}}});check(!card('left',0).classList.contains('paired'),'preview leaked into homework');
+ mount('live','a',key,plan,{liveSessionId:'fixture-preview-isolation'});check(!card('left',0).classList.contains('paired'),'preview leaked into live');
+ mount('last','a');check(card('left',0).classList.contains('paired'),'other modes erased test answers');
+ document.querySelector('#result').textContent='PASS teacher preview progress, reset, material/teacher/mode isolation';
+}catch(e){document.querySelector('#result').textContent='FAIL '+e.message}
+</script></html>
