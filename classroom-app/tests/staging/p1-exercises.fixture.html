@@ -212,6 +212,9 @@ try{
  if(innerWidth>700){
   window.scrollTo(0,0);
   await waitFor(reachesBottom,'short lesson notes do not reach viewport bottom');
+  const exerciseCard=workspace.querySelector('.mb-student-card');
+  await waitFor(()=>Math.abs(exerciseCard.getBoundingClientRect().bottom-notes.getBoundingClientRect().bottom)<=3,'short exercise and Live Notes do not share viewport bottom');
+  check(getComputedStyle(exerciseCard).alignSelf==='stretch','card reverted to content-only alignment');
   exerciseBody.style.minHeight='2200px';
   await waitFor(()=>exerciseBody.getBoundingClientRect().height>=2200,'long lesson body missing');
   await waitFor(reachesBottom,'long lesson notes leave an empty bottom gap');

@@ -709,3 +709,7 @@ html[data-theme] .mb-builder.mb-student-preview .mb-preview-workspace>.mb-previe
 .mb-builder.mb-student-preview .mb-snapshot-student-toolbar .mb-snapshot-finish{margin-inline-start:0!important;}
 .mb-builder.mb-student-preview .mb-preview-heading-row:has(.mb-snapshot-student-toolbar)>h1{flex:1 1 180px!important;}
 .mb-builder.mb-student-preview .mb-preview-heading-row:has(.mb-snapshot-student-toolbar)>.mb-preview-controls{flex:0 0 auto!important;}
+
+/* One viewport-height rule for live/preview cards. The old content-sized card
+   overrode the parent's stretch alignment, leaving blank space underneath. */
+.mb-builder.mb-student-preview:not([data-homework-mode="true"]):not([data-homework-review="true"]) .mb-preview-workspace>.mb-student-card{align-self:stretch!important;box-sizing:border-box!important;min-height:var(--mb-workspace-min,0px)!important;}
