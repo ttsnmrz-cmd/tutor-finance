@@ -1449,6 +1449,23 @@ html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .m
 .pp-history-list .pp-note-title .pp-lesson-notes-icon{margin-inline-start:6px;}
 .pp-student-live-notes h3 .pp-lesson-notes-icon{margin-inline-end:4px;}
 
+/* Use the same theme surfaces for the learner's read-only notes and teacher's editor. */
+html[data-theme] #student-live-material:not([data-mode="homework"]) .pp-student-live-notes{
+ background:var(--pp-classroom-surface)!important;
+ border:1px solid var(--pp-shell-border)!important;
+ border-radius:var(--pp-panel-radius,12px)!important;
+ backdrop-filter:var(--pp-classroom-blur)!important;
+ -webkit-backdrop-filter:var(--pp-classroom-blur)!important;
+ background-clip:padding-box!important;
+}
+html[data-theme] #student-live-material:not([data-mode="homework"]) .pp-student-live-notes>.pp-student-notes-content{
+ background:var(--pp-raised)!important;
+ color:var(--text-color)!important;
+ border:1px solid var(--pp-shell-border)!important;
+ border-radius:var(--pp-control-radius,8px)!important;
+ background-clip:padding-box!important;
+}
+
 /* Student live notes use a separate shell from the teacher editor.
    Keep the title and copy action outside the independently scrollable body. */
 #student-live-material:not([data-mode="homework"]) .pp-student-live-notes{
@@ -1691,3 +1708,33 @@ html[data-theme] :is(#teacher-app,#student-live-material) .mb-builder.mb-student
 #pp-vocabulary-dialog .pp-vocabulary-host{position:relative!important;}
 #pp-vocabulary-dialog .pp-vocabulary-lookup-popover{position:absolute!important;z-index:10;box-sizing:border-box;width:min(340px,100%);max-width:100%;margin:0!important;align-content:center;}
 #pp-vocabulary-dialog .pp-vocabulary-lookup-popover>span{flex:1 1 130px;overflow-wrap:anywhere;}
+
+/* Compact header: title + status + close, commands + filters + save. */
+#pp-vocabulary-dialog .pp-vocabulary-top-row{flex-wrap:nowrap;justify-content:flex-start;}
+#pp-vocabulary-dialog .pp-vocabulary-top-row h2{flex:0 1 auto;min-width:0;}
+#pp-vocabulary-dialog .pp-vocabulary-top-row .pp-vocabulary-save-state{margin:0!important;white-space:nowrap;flex:none;}
+#pp-vocabulary-dialog .pp-vocabulary-command-row .pp-vocabulary-right-actions{justify-content:flex-end;align-items:center;gap:6px;flex-wrap:wrap;}
+#pp-vocabulary-dialog .pp-vocabulary-right-actions .pp-vocabulary-filters{display:flex;flex:0 1 auto;flex-wrap:nowrap!important;align-items:center;gap:6px;min-width:0;}
+#pp-vocabulary-dialog .pp-vocabulary-right-actions .pp-vocabulary-filters>input{width:124px!important;max-width:124px!important;min-width:80px!important;flex:0 1 124px!important;}
+#pp-vocabulary-dialog .pp-vocabulary-right-actions .pp-vocabulary-filters select{width:auto!important;min-width:0!important;max-width:145px!important;}
+#pp-vocabulary-dialog .pp-vocabulary-word-select{display:flex;align-items:center;justify-content:center;min-width:0;min-height:30px;}
+#pp-vocabulary-dialog .pp-vocabulary-word-select input:disabled{pointer-events:none;}
+#pp-vocabulary-dialog .pp-vocabulary-column-head .pp-vocabulary-select-all{justify-self:center;cursor:pointer;}
+#pp-vocabulary-dialog .pp-vocabulary-word-select:focus-visible{outline:2px solid #7953a6;border-radius:4px;}
+@media(max-width:600px){
+ #pp-vocabulary-dialog .pp-vocabulary-command-row .pp-vocabulary-right-actions{flex:1 1 100%;justify-content:flex-end;}
+ #pp-vocabulary-dialog .pp-vocabulary-right-actions .pp-vocabulary-filters{flex:1 1 auto;}
+ #pp-vocabulary-dialog .pp-vocabulary-right-actions .pp-vocabulary-filters>input{min-width:65px!important;width:100px!important;max-width:100px!important;}
+ #pp-vocabulary-dialog .pp-vocabulary-top-row .pp-vocabulary-save-state{font-size:11px;}
+}
+
+
+/* Shared AppHeader greeting typography, including the reparented live student header. */
+html[data-theme] :is(#teacher-header .pp-teacher-greeting,#student-public-view .app-header #public-student-title,#student-live-material .app-header #public-student-title){
+ font-family:inherit!important;font-size:17px!important;font-weight:600!important;
+ line-height:1.2!important;color:inherit!important;letter-spacing:normal!important;
+ margin-block:0!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;
+}
+@media(max-width:768px){
+ html[data-theme] :is(#teacher-header .pp-teacher-greeting,#student-public-view .app-header #public-student-title,#student-live-material .app-header #public-student-title){font-size:13px!important;}
+}
