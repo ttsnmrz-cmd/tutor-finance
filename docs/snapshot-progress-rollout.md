@@ -10,6 +10,18 @@ This release adds durable progress for an active calendar lesson, scoped to its 
 4. Test overlapping writes, reconnect, revision conflict, retry, reload, student token rotation, logout, leaving with unsaved answers, and replacing material while a student has pending edits. Verify that legacy live sessions still open, old UUID links retain their existing access, and a pre-existing homework can be resumed, submitted and reviewed. Navigation and fillers still use the existing Realtime path. Snapshot answers use only scoped RPCs. Verify the existing Realtime controls separately before broad rollout.
 5. Repeat staging acceptance with the actual compiled assets, the SQL gateway, and both roles. Confirm cache-busted HTML for `index.html` and `404.html` and verify student cabinet scrolling and the calendar from PR #52.
 
+## Durable local drafts
+
+The browser stores unacknowledged progress per view in its local storage, indexed by the server-issued live session (teacher scope), immutable snapshot (material and version), participant and role. The cabinet token is excluded. A draft is read only after the server authorizes the corresponding scope. This survives a complete Chrome exit in the same browser profile and origin. Private browsing, site-data deletion, and storage restrictions can prevent recovery. Confirmed server progress remains available on other devices.
+
+Auto-retry requires a matching server revision. The server still applies compare-and-set under concurrent writes. If the browser finds different pending drafts or a newer revision, it stops auto-saving. Download drafts before explicitly choosing the server version if you want to keep the local copies. Acknowledging one write never removes a different draft changed by another open view.
+
+## Local synthetic Supabase
+
+From `classroom-app`, use Windows PowerShell 7 and an installed Docker engine. Run `tests/staging/start-snapshot-stage.ps1 -EnvironmentFile <absolute-path-outside-repository>`. It uses an isolated Compose project, synthetic keys and loopback ports 55491–55494. Cron is disabled. It uses cached images only and never starts the existing DR project.
+
+After services become ready, run `node --env-file <same-path> --test --test-concurrency=1 tests/staging/snapshot-live-gateway.test.mjs`. Optionally set SNAPSHOT_TEST_BROWSER_FILE to a new path outside the repository to obtain only synthetic browser fixture IDs. For the browser fixture use those IDs, the synthetic anon JWT, and the local Vite server. Keep the same test Chrome profile across both full browser exits. Stop only this Compose project when finished. A repeat run creates fresh synthetic lessons and accounts.
+
 ## Coordinated rollout and rollback
 
 Stop the rollout if staging fails. After explicit authorization, schedule a window without active lessons. Coordinate application of the combined SQL and publication of the compiled Classroom bundle and HTML. Keep the earlier bundle and SQL definitions available. Run the two-browser smoke test before starting normal lessons. Never apply the separate draft SQL files alongside the combined transaction.
@@ -22,7 +34,9 @@ For rollback, restore the previous application bundle and the previous definitio
 
 На следующем уроке переносится последняя подтверждённая запись того же ученика и преподавателя для того же плана, версии и тела материала. SQL-тест подтвердил перенос, отказ после изменения материала и отклонение устаревшей записи. По зашифрованному снимку от 29 ноября сверены сигнатуры четырёх функций, их права и делегирование защищённого чтения к общему.
 
-Несохранённые изменения можно повторно отправить после обновления в той же вкладке, пока ревизия совпадает. Хранилище вкладки не гарантирует восстановление после её закрытия браузером. Полная приёмка с настоящим шлюзом Supabase, Realtime и подписанными медиа остаётся условием выпуска.
+Следующий этап проверен в отдельном Compose-проекте без production-данных. Настоящие GoTrue и PostgREST подтвердили вход, права, два одновременных сохранения (один успех и один HTTP 409), изоляцию учеников и продолжение материала. Проверены смена материала и запрет поздней записи в прежний снимок. Storage выдал рабочую подписанную ссылку на закрытый файл, а Realtime доставил навигацию между двумя клиентами. Два последовательных процесса Chrome с одним профилем подтвердили закрытие браузера с несохранённым ответом и его последующую отправку в PostgREST вместе с позицией и пройденным шагом.
+
+Локальная проверка использует синтетическую схему необходимых таблиц. До выпуска остаётся совместная проверка полного кабинета преподавателя и ученика с каждым типом упражнения, имеющим интерактивный интерфейс, и существующей Edge Function подписывания медиа. Тест форматов ответов через RPC и тест подписей Storage покрывают отдельные уровни этой проверки.
 
 Локальный изолированный DR Lab ProfiProfit ранее был развёрнут и затем остановлен. Его отчёт о паузе подтверждает, что восстановленные данные остались в томах. Docker Desktop недоступен при текущей проверке. Действующий стенд только с синтетическими данными для PR #53 не подтверждён. Старый DR Lab и его тома оставить остановленными.
 

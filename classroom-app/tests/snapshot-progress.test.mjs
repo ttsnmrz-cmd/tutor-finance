@@ -3,9 +3,34 @@ import {readFile} from 'node:fs/promises';
 import {test} from 'node:test';
 import {PGlite} from '@electric-sql/pglite';
 import {createSnapshotProgress} from '../src/builder/snapshotProgress.ts';
+import {createDurableProgressJournal} from '../src/builder/durableProgressJournal.ts';
 
 const state = (answer, position = 'first') => ({
   answers: {'first:text': answer}, position, passed: [],
+});
+
+test('durable records reopen in another window without overwriting or erasing a different draft', () => {
+  const data=new Map();
+  const storage={
+    get length(){return data.size;},key:index=>[...data.keys()][index]??null,
+    getItem:key=>data.get(key)??null,setItem:(key,value)=>data.set(key,value),removeItem:key=>data.delete(key)
+  };
+  const tab1=createDurableProgressJournal(storage,'tab1');
+  const tab2=createDurableProgressJournal(storage,'tab2');
+  const scope='lesson:immutable-version:student:teacher-view';
+  const other='lesson:immutable-version:other-student:teacher-view';
+  tab1.setItem(scope,'first');
+  assert.equal(tab2.getItem(scope),'first');
+  assert.equal(tab2.getItem(other),null);
+  tab1.setItem(scope,'newer in first window');
+  tab2.setItem(scope,'second window');
+  tab2.removeItem(scope);
+  assert.equal(createDurableProgressJournal(storage,'reopened').getItem(scope),'newer in first window');
+  tab2.setItem(scope,'another draft');
+  const reopened=createDurableProgressJournal(storage,'conflict');
+  assert.equal(JSON.parse(reopened.getItem(scope)).revision,-1);
+  reopened.removeItem(scope);
+  assert.equal(data.size,0);
 });
 
 test('pending exercise answers survive reopening and never overwrite a newer revision', async () => {

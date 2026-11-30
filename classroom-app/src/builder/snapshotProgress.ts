@@ -1,8 +1,9 @@
 // Snapshot progress transport. Requires explicit hydration before writes.
 import type {SupabaseClient} from '@supabase/supabase-js';
+import type {ProgressJournal} from './durableProgressJournal';
 export type ProgressState={answers:Record<string,unknown>;position:string|null;passed:string[]};
 type Scope={sessionId:string;snapshotId:string;studentId:string;accessToken?:string};
-export function createSnapshotProgress(supabase:Pick<SupabaseClient,'rpc'>,scope:Scope,onStatus:(status:'saving'|'saved'|'error'|'conflict')=>void,storage?:Storage){
+export function createSnapshotProgress(supabase:Pick<SupabaseClient,'rpc'>,scope:Scope,onStatus:(status:'saving'|'saved'|'error'|'conflict')=>void,storage?:ProgressJournal){
  const args={p_session_id:scope.sessionId,p_snapshot_id:scope.snapshotId,p_student_id:scope.studentId,p_access_token:scope.accessToken??null};
  const key='pp-snapshot-pending:'+JSON.stringify([scope.sessionId,scope.snapshotId,scope.studentId,!!scope.accessToken]);
  let baseline:ProgressState|null=null;
@@ -53,13 +54,17 @@ export function createSnapshotProgress(supabase:Pick<SupabaseClient,'rpc'>,scope
   baseline=data.state as ProgressState;
   return baseline;
  }
- return {load,refresh,resume(){
+ return {load,refresh,exportPending(){
+  if(revision===null)return [];
+  try{return storage?.getDrafts?.(key).map(value=>JSON.parse(value))??(pending?[{revision,state:pending}]:[]);}
+  catch{return pending?[{revision,state:pending}]:[];}
+ },resume(){
   let saved:{revision:number;state:ProgressState}|null=null;
   try{saved=JSON.parse(storage?.getItem(key)||'null');}catch{}
   if(!saved?.state||revision===null)return null;
   if(saved.revision!==revision){blocked=true;onStatus('conflict');return null;}
   pending=saved.state;void flush();return saved.state;
- },enqueue(state:ProgressState){if(revision===null)throw Error('Load progress before saving');pending=structuredClone(state);journal(pending);return flush();},retry:flush,async recoverRemote(){if(running)await running;const state=await load();pending=null;blocked=false;journal(null);onStatus('saved');return state;},hasPending:()=>blocked||pending!==null||running!==null};
+ },enqueue(state:ProgressState){if(revision===null)throw Error('Load progress before saving');if(blocked)return flush();pending=structuredClone(state);journal(pending);return flush();},retry:flush,async recoverRemote(){if(running)await running;const state=await load();pending=null;blocked=false;journal(null);onStatus('saved');return state;},hasConflict:()=>blocked,hasPending:()=>blocked||pending!==null||running!==null};
 }
 // Caller must gate rendering on load, debounce edits, expose retry and conflict recovery,
 // retain unsent changes on navigation, and never persist public broadcast data.
