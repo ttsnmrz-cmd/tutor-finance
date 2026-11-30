@@ -3,6 +3,9 @@ import React from 'react';import {createRoot} from 'react-dom/client';import {fl
 import {QuickNotebookButton,quickAddToNotebook} from '../../src/builder/PreviewWorkspaceTools.tsx';
 import {setProfiProfitSupabase} from '../../src/supabase.ts';
 import '../../src/builder/builder.css';
+import '../../src/builder/preview-shared.css';
+import '../../src/builder/editor-and-role.css';
+import '../../src/builder/preview-layout.css';
 history.replaceState(null,'','?token=test-token');
 let entry={entry_date:'2026-11-30',content_html:'<b>Old note</b>',revision:1},mode='ok',opened=0,attempts=0;
 window.ppOpenStudentNotebook=()=>{opened++;return true;};
