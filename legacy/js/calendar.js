@@ -43,10 +43,35 @@ function displayTime(v){
     '.'+
     String(a[1]||'00').padStart(2,'0');
 }
+// Display-only status; never modify the persisted status or financial balances.
+function teacherCalendarTimeStatus(lesson, now=Date.now()){
+ if(!['pending','scheduled'].includes(lesson.status))return lesson.status;
+ const start=lessonTimestamp(lesson);
+ if(!Number.isFinite(start))return lesson.status;
+ if(now>=start+Math.max(1,Number(lesson.duration)||60)*60000)return 'conducted';
+ if(now>=start)return 'in_progress';
+ return lesson.status;
+}
+function teacherCalendarStatusLabel(status){
+ return status==='in_progress'?(window.getLanguage?.()==='en'?'● In progress':'● Идёт занятие'):(statusLabels[status]||status);
+}
+function teacherCalendarStatusClass(status){
+ return status==='in_progress'?'bg-green-100 text-green-800':(statusClass[status]||'bg-slate-100');
+}
+function ppRefreshCalendarTimeBadges(){
+ const byId=new Map(lessons.map(l=>[String(l.id),l]));
+ for(const badge of document.querySelectorAll('[data-calendar-status-id]')){
+  const lesson=byId.get(badge.dataset.calendarStatusId);if(!lesson)continue;
+  const state=teacherCalendarTimeStatus(lesson);
+  badge.className='status '+teacherCalendarStatusClass(state);
+  badge.textContent=teacherCalendarStatusLabel(state);
+ }
+}
 let ppCurrentHourTimer;
 function ppHighlightCurrentHour(){
  const c=document.getElementById('week-calendar'),scroller=document.getElementById('native-calendar-scroll');
  if(!c||!scroller)return;
+ ppRefreshCalendarTimeBadges();
  const today=todayISOInTimezone(getTeacherTimezone());
  const hour=Number(new Intl.DateTimeFormat('en-GB',{timeZone:getTeacherTimezone(),hour:'2-digit',hourCycle:'h23'}).format(new Date()));
  const active=hour>=7&&hour<23&&Array.from(c.querySelectorAll('.native-day-track')).some(t=>t.dataset.date===today);
@@ -75,7 +100,7 @@ function renderWeek(){
   const range=document.getElementById('week-range');
   if(range)range.textContent=days[0].toLocaleDateString(lang,{day:'numeric',month:'short'})+' – '+days[6].toLocaleDateString(lang,{day:'numeric',month:'short',year:'numeric'});
   const hourStart=7,hourEnd=23,pxPerHour=72;
-  const dateLessons=lessons.map(l=>({...l,...lessonDateTimeInTimezone(l,getTeacherTimezone())}));
+  const dateLessons=lessons.map(l=>({...l,...lessonDateTimeInTimezone(l,getTeacherTimezone()),displayStatus:teacherCalendarTimeStatus(l)}));
   const weekKeys=new Set(days.map(d=>localISO(d)));
   const weekStartMinutes=dateLessons.filter(l=>weekKeys.has(l.date)).map(l=>{
     const m=String(l.time||'').replace('.',':').match(/^([0-9]{1,2}):([0-9]{2})/);
@@ -96,7 +121,7 @@ function renderWeek(){
       const height=Math.max(48,Math.min(180,Number(l.duration||60)*pxPerHour/60-4));
       const comment=String(l.comment||'').trim();
       const cancelled=['rescheduled','cancelled_charge','cancelled_free'].includes(l.status);
-      return '<button type="button" style="top:'+top+'px;height:'+height+'px" onclick="openCalendarLessonSummary(\''+esc(l.id)+'\')" class="calendar-event-card native-timed-event '+(cancelled?'is-cancelled':'')+'"><span class="native-event-row"><strong class="calendar-event-time">'+esc(displayTime(l.time))+'</strong><strong class="calendar-event-title">'+esc(lessonTitle(l))+'</strong></span><span class="native-event-row"><span class="calendar-event-meta">'+money(['cancelled_free','rescheduled'].includes(l.status)?0:lessonPriceTotal(l))+'</span><span class="status '+(statusClass[l.status]||'bg-slate-100')+'">'+(statusLabels[l.status]||l.status)+'</span></span>'+(comment?'<span class="native-event-comment" title="'+esc(comment)+'">'+esc(comment)+'</span>':'')+'</button>';
+      return '<button type="button" style="top:'+top+'px;height:'+height+'px" onclick="openCalendarLessonSummary(\''+esc(l.id)+'\')" class="calendar-event-card native-timed-event '+(cancelled?'is-cancelled':'')+'"><span class="native-event-row"><strong class="calendar-event-time">'+esc(displayTime(l.time))+'</strong><strong class="calendar-event-title">'+esc(lessonTitle(l))+'</strong></span><span class="native-event-row"><span class="calendar-event-meta">'+money(['cancelled_free','rescheduled'].includes(l.status)?0:lessonPriceTotal(l))+'</span><span data-calendar-status-id="'+esc(l.id)+'" class="status '+teacherCalendarStatusClass(l.displayStatus)+'">'+teacherCalendarStatusLabel(l.displayStatus)+'</span></span>'+(comment?'<span class="native-event-comment" title="'+esc(comment)+'">'+esc(comment)+'</span>':'')+'</button>';
     }).join('');
     return '<div class="native-day"><button type="button" class="calendar-day-heading '+(isToday?'is-today':'')+'" onclick="selectDay(\''+key+'\')"><span class="calendar-weekday">'+d.toLocaleDateString(lang,{weekday:'short'}).replace('.','')+'</span><span class="calendar-day-number">'+d.getDate()+'</span></button><div class="native-day-track" data-date="'+key+'" onclick="createLessonFromCalendarSlot(event,this)" style="height:'+((hourEnd-hourStart)*pxPerHour)+'px">'+cards+'</div></div>';
   }).join('');
@@ -137,7 +162,7 @@ function renderWeek(){
   if(oldAxis)oldAxis.remove();
   scroller.insertAdjacentHTML('afterbegin',axis);
   ppHighlightCurrentHour();
-  if(!ppCurrentHourTimer)ppCurrentHourTimer=setInterval(ppHighlightCurrentHour,15000);
+  if(!ppCurrentHourTimer){ppCurrentHourTimer=setInterval(ppHighlightCurrentHour,3000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)ppHighlightCurrentHour();});}
   const weekId=days[0].toISOString().slice(0,10);
   if(scroller.dataset.week!==weekId){
     scroller.dataset.week=weekId;
@@ -171,7 +196,7 @@ function renderDay(){
     });
 
   const ls=lessons
-    .map(l=>({...l,...lessonDateTimeInTimezone(l,getTeacherTimezone())}))
+    .map(l=>({...l,...lessonDateTimeInTimezone(l,getTeacherTimezone()),displayStatus:teacherCalendarTimeStatus(l)}))
     .filter(l=>l.date===selectedDate)
     .sort((a,b)=>String(a.time||'').localeCompare(String(b.time||'')));
 
@@ -201,8 +226,8 @@ function renderDay(){
             }
           </div>
 
-          <span class="status ${statusClass[l.status]||'bg-slate-100'}">
-            ${statusLabels[l.status]||l.status}
+          <span data-calendar-status-id="${esc(l.id)}" class="status ${teacherCalendarStatusClass(l.displayStatus)}">
+            ${teacherCalendarStatusLabel(l.displayStatus)}
           </span>
         </button>`
       ).join('')
@@ -234,7 +259,7 @@ function openCalendarLessonSummary(id){
  const title=document.createElement('h2');title.style.cssText='font-size:22px;font-weight:700;margin:0';title.textContent=lessonTitle(l);
  const close=document.createElement('button');close.type='button';close.textContent='×';close.setAttribute('aria-label',tr('Close','Закрыть'));close.style.cssText='font-size:24px;padding:4px 8px';close.onclick=()=>d.close();header.append(title,close);d.append(header);
  const meta=document.createElement('div');meta.style.cssText='display:flex;justify-content:space-between;align-items:center;margin:12px 0;padding-bottom:12px;border-bottom:1px solid #827a9044';
- const status=document.createElement('span');status.className='status '+(statusClass[l.status]||'');status.textContent=statusLabels[l.status]||l.status;
+ const status=document.createElement('span');status.dataset.calendarStatusId=String(l.id);status.className='status '+teacherCalendarStatusClass(teacherCalendarTimeStatus(l));status.textContent=teacherCalendarStatusLabel(teacherCalendarTimeStatus(l));
  const price=document.createElement('strong');price.textContent=money(['cancelled_free','rescheduled'].includes(l.status)?0:lessonPriceTotal(l));meta.append(status,price);d.append(meta);
  const details=document.createElement('div');details.style.cssText='display:grid;gap:10px;margin-bottom:20px';
  function line(value){const p=document.createElement('div');p.textContent=value;details.append(p);}
