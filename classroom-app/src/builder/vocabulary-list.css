@@ -173,3 +173,7 @@
 #pp-vocabulary-dialog .pp-vocabulary-pronunciation .pp-vocabulary-ipa-lookup{flex:0 0 30px;width:30px;min-width:30px;padding:0!important;height:34px!important;min-height:34px!important;}
 #pp-vocabulary-dialog .pp-vocabulary-lookup-popover{flex:none;display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:var(--card,#fff);border:1px solid var(--line,#ddd);border-radius:8px;padding:6px 8px;box-shadow:0 4px 12px #21162f18;font-size:13px;}
 #pp-vocabulary-dialog .pp-vocabulary-lookup-popover>button:last-child{margin-inline-start:auto;min-width:28px;padding:2px!important;}
+
+#pp-vocabulary-dialog .pp-vocabulary-host{position:relative!important;}
+#pp-vocabulary-dialog .pp-vocabulary-lookup-popover{position:absolute!important;z-index:10;box-sizing:border-box;width:min(340px,100%);max-width:100%;margin:0!important;align-content:center;}
+#pp-vocabulary-dialog .pp-vocabulary-lookup-popover>span{flex:1 1 130px;overflow-wrap:anywhere;}
