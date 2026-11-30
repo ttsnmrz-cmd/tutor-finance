@@ -8,6 +8,8 @@ import {flushSync} from 'react-dom';
 import {setLanguage} from '../../src/i18n.ts';
 import {setProfiProfitSupabase} from '../../src/supabase.ts';
 import {MediaEditor,MediaPreview} from '../../src/builder/MediaExercise.tsx';
+import {RichTextField} from '../../src/builder/RichTextField.tsx';
+import {TextImageScope} from '../../src/builder/inlineImages.tsx';
 import {ExerciseEditor} from '../../src/builder/ExerciseEditor.tsx';
 import {ExercisePreview} from '../../src/builder/ExercisePreview.tsx';
 import {ImageLabelingPreview} from '../../src/builder/ImageLabelingExercise.tsx';
@@ -228,6 +230,21 @@ try{
   try{await waitFor(()=>scrollY<=1&&reachesBottom(),'notes height not restored when scrolling back');}catch(error){throw Error(error.message+'; scroll='+scrollY+' workspaceTop='+workspace.getBoundingClientRect().top+' notesTop='+notes.getBoundingClientRect().top+' notesBottom='+notes.getBoundingClientRect().bottom+' viewport='+innerHeight+' measured='+workspace.style.getPropertyValue('--mb-notes-height'));}
  }
 
+ // Previously saved image-only content must remain editable without deleting the image.
+ const imageMarker='<span data-mec-image="12345678-1234-4123-8123-123456789012" data-wrap="left" data-width="40"></span>';
+ let imageText={value:'',html:imageMarker};
+ function ImageCaretFixture(){const [data,setData]=useState(imageText);return React.createElement(TextImageScope.Provider,{value:'fixture-image-caret'},React.createElement(RichTextField,{label:'Image text',...data,onChange:(value,html)=>{imageText={value,html};setData(imageText);}}));}
+ mount(React.createElement(ImageCaretFixture,{key:'image-only'}));
+ const imageEditor=await waitFor(()=>holder.querySelector('.mb-rich-input'),'image editor missing');
+ await waitFor(()=>imageEditor.querySelector('[data-mec-image]+p br'),'image-only editor missing editable line');
+ imageEditor.click();
+ check(getSelection()?.anchorNode===imageEditor.querySelector('[data-mec-image]+p'),'blank editor click did not position caret');
+ check(document.execCommand('insertText',false,'Text after image'),'typing after image failed');
+ await waitFor(()=>imageText.value.includes('Text after image'),'typed text not saved');
+ check(imageText.html.includes('data-mec-image')&&imageEditor.querySelectorAll('[data-mec-image]').length===1,'typing removed or duplicated image');
+ mount(React.createElement(ImageCaretFixture,{key:'image-reopen'}));
+ await waitFor(()=>holder.querySelector('.mb-rich-input')?.textContent.includes('Text after image'),'image text not restored');
+ check(holder.querySelector('.mb-rich-input [data-mec-image]'),'image lost after reopening');
  document.querySelector('#result').textContent='PASS P1: free ordering edit, copy, shared order, reset, normal grading, image teacher labels, homework active and review, aligned reset, text without reset, private note icon';
 }catch(e){document.querySelector('#result').textContent='FAIL '+e.message}
 </script></html>
