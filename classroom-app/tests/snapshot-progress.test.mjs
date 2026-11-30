@@ -84,6 +84,40 @@ test('pending exercise answers survive reopening and never overwrite a newer rev
   assert.equal(storage.size,0);
 });
 
+test('unacknowledged writes can be exported during flight and after reopening a closed lesson',async()=>{
+ const records=new Map();
+ const journal={getItem:key=>records.get(key)??null,setItem:(key,value)=>records.set(key,value),removeItem:key=>records.delete(key)};
+ const scope={sessionId:'session',snapshotId:'material',studentId:'student',accessToken:'secret-token'};
+ let resolveWrite;
+ const request=new Promise(resolve=>{resolveWrite=resolve});
+ let writeCalls=0;
+ const api={async rpc(name,args){
+  if(name==='get_snapshot_progress')return {data:{revision:7,state:state('confirmed')}};
+  writeCalls++;return request;
+ }};
+ const first=createSnapshotProgress(api,scope,()=>{},journal);
+ await first.load();
+ assert.equal(first.confirmedRevision(),7);
+ const pending=first.enqueue(state('last unsaved answer'));
+ assert.equal(first.confirmedRevision(),null);
+ assert.deepEqual(first.exportPending(),[{revision:7,state:state('last unsaved answer')}]);
+ resolveWrite({error:{code:'42501'}});
+ await pending;
+ assert.equal(first.hasPending(),true);
+ assert.equal(first.confirmedRevision(),null);
+ const historical=createSnapshotProgress(api,scope,()=>{},journal);
+ assert.deepEqual(await historical.load(),state('confirmed'));
+ // Historical preview deliberately never calls resume(), retry() or enqueue().
+ assert.deepEqual(historical.exportPending(),[{revision:7,state:state('last unsaved answer')}]);
+ assert.equal(writeCalls,1);
+ assert.equal(records.size,1);
+ assert.ok(!JSON.stringify(historical.exportPending()).includes('secret-token'));
+ const memoryOnly=createSnapshotProgress(api,scope,()=>{});
+ await memoryOnly.load();
+ await memoryOnly.enqueue(state('memory-only'));
+ assert.deepEqual(memoryOnly.exportPending(),[{revision:7,state:state('memory-only')}]);
+});
+
 test('transport hydrates before writes, retains conflicts and rejects stale refreshes', async () => {
   let stored = state('initial');
   let revision = 0;
