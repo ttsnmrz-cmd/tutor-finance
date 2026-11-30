@@ -79,3 +79,32 @@ export function resolvePointerAnchor(root,a){
  if(x<Math.max(0,outer.left)||x>Math.min(innerWidth,outer.right)||y<Math.max(0,outer.top)||y>Math.min(innerHeight,outer.bottom))return null;
  return [x,y];
 }
+
+// A stroke keeps a stable shared element rectangle, rather than a teacher/student DOM child path.
+export function captureStrokeAnchor(root,x,y){
+ const target=document.elementFromPoint(x,y);
+ if(!root||!target||!root.contains(target)||target.closest(excluded))return null;
+ const block=target.closest('[data-preview-element]');if(!block||!root.contains(block))return null;
+ const blockId=block.getAttribute('data-preview-element');
+ const control=target.closest(controls);
+ if(control&&block.contains(control)){
+  const key=controlKey(control),matches=list(block,controls).filter(el=>controlKey(el)===key),index=matches.indexOf(control);
+  if(index>=0)return {blockId,kind:'control',key,index,count:matches.length};
+ }
+ const el=target.closest('p,li,h1,h2,h3,h4,td,th,label,blockquote');
+ if(el&&block.contains(el)){
+  const tag=el.tagName.toLowerCase(),key=norm(el.textContent).slice(0,500);
+  if(key&&list(block,tag).filter(n=>norm(n.textContent).slice(0,500)===key).length===1)return {blockId,kind:'element',tag,key,index:0,count:1};
+ }
+ return {blockId,kind:'block'};
+}
+export function resolveStrokeRect(root,a){
+ if(!root||typeof a?.blockId!=='string')return null;
+ const block=[...root.querySelectorAll('[data-preview-element]')].find(el=>el.getAttribute('data-preview-element')===a.blockId);if(!block)return null;
+ if(a.kind==='block')return block.getBoundingClientRect();
+ const selector=a.kind==='control'?controls:a.kind==='element'&&['p','li','h1','h2','h3','h4','td','th','label','blockquote'].includes(a.tag)?a.tag:null;
+ if(!selector||typeof a.key!=='string'||!Number.isInteger(a.index)||a.index<0)return null;
+ const matches=list(block,selector).filter(el=>a.kind==='control'?controlKey(el)===a.key:norm(el.textContent).slice(0,500)===a.key);
+ if(matches.length!==a.count||!matches[a.index])return null;
+ const rect=matches[a.index].getBoundingClientRect();return rect.width&&rect.height?rect:null;
+}
