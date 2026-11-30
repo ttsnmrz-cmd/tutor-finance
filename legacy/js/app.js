@@ -675,7 +675,7 @@ function lessonMembersForStudent(studentId){
 
 function renderTeacherHeaderGreeting(){
  const actions=document.querySelector('#teacher-header .teacher-header-actions');if(!actions)return;
- let el=actions.querySelector('.pp-teacher-greeting');if(!el){el=document.createElement('span');el.className='pp-teacher-greeting';actions.prepend(el);}
+ let el=actions.querySelector('.pp-teacher-greeting');if(!el){el=document.createElement('span');el.className='pp-teacher-greeting app-header-greeting';actions.prepend(el);}
  const name=String(window.currentTeacherName||window.teacherProfile?.name||window.currentUser?.user_metadata?.full_name||window.currentUser?.user_metadata?.name||'').trim();
  el.textContent=(window.getLanguage?.()==='en'?'Hello':'Привет')+(name?', '+name:'')+'!';
 }
@@ -2163,6 +2163,7 @@ function prepareAppHeader(header,role){
  if(brand)brand.classList.add('app-header-brand');
  const actions=header.querySelector(':scope > .teacher-header-actions, :scope > .pp-student-header-actions');
  if(actions)actions.classList.add('app-header-actions');
+ header.querySelectorAll('.pp-teacher-greeting, .pp-student-header-greeting > h2').forEach(el=>el.classList.add('app-header-greeting'));
  return header;
 }
 /* Initialize the teacher's shared header even when no student portal is opened. */
@@ -2338,6 +2339,7 @@ function syncStudentPortalHeader(){
    // Move the existing student name node (not a duplicate) to the far right.
    // The dashboard renderer can continue updating #public-student-title.
    const studentTitle=document.getElementById('public-student-title');
+   studentTitle?.classList.add('app-header-greeting');
    const greeting=studentTitle?.parentElement;
    if(greeting){
      greeting.classList.add('pp-student-header-greeting');
