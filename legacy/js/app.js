@@ -1997,7 +1997,7 @@ async function openPublicCalendarLesson(index){
  const l=publicStudentCalendarLessons[index];
  if(!l||['cancelled_free','cancelled_charge','rescheduled'].includes(l.status))return;
  const live=publicStudentLiveStatuses.get(String(l.id));
- if(!live?.has_material){window.alert('Please wait until your teacher assigns a material to this lesson.');return;}
+ if(!live?.has_material||!['active','completed'].includes(live.status)){window.alert('Please wait until your teacher opens this lesson.');return;}
 
 
  const studentId=new URLSearchParams(location.search).get('student');
@@ -2066,7 +2066,8 @@ function updatePublicJoinButton(){
  let button=header.querySelector('.pp-student-join:not(.pp-student-homework):not(.pp-student-meet):not(.pp-notebook-button)');
  if(!button){button=document.createElement('button');button.type='button';button.className='pp-student-join';header.prepend(button);}
  const candidates=publicStudentCalendarLessons.filter(l=>!['cancelled_free','cancelled_charge','rescheduled'].includes(l.status)&&publicStudentLiveStatuses.get(String(l.id))?.has_material);
- const lesson=candidates.find(l=>publicCalendarTimeStatus(l)==='in_progress')||candidates.find(l=>publicCalendarTimeStatus(l)==='scheduled')||candidates[candidates.length-1];
+ const active=candidates.filter(l=>publicStudentLiveStatuses.get(String(l.id)).status==='active');
+ const lesson=active.find(l=>publicCalendarTimeStatus(l)==='in_progress')||active.find(l=>publicCalendarTimeStatus(l)==='scheduled')||active.at(-1)||candidates.filter(l=>publicStudentLiveStatuses.get(String(l.id)).status==='completed').at(-1);
  button.hidden=!lesson;
  if(publicQuickActionsLoading)setPublicQuickActionsLoading(true);
  button.textContent=window.getLanguage?.()==='en'?'Join lesson →':'Перейти на занятие →';
@@ -2628,15 +2629,28 @@ function renderPublicStudentCalendar(lessonRows){
     const dayLessons=calendarLessons.filter(l=>l.date===key).sort((a,b)=>String(a.time||'').localeCompare(String(b.time||'')));
     return `<section class="calendar-day-column ${key===today?'is-today':''}">
       <div class="calendar-day-heading"><span class="calendar-weekday">${d.toLocaleDateString(lang,{weekday:'short'}).replace('.','')}</span><span class="calendar-day-number">${d.getDate()}</span></div>
-      <div class="calendar-day-events">${dayLessons.length?dayLessons.map(l=>`<div class="calendar-event-card">
+      <div class="calendar-day-events">${dayLessons.length?dayLessons.map(l=>{
+        const live=publicStudentLiveStatuses.get(String(l.id));
+        const canOpen=live?.has_material&&['active','completed'].includes(live.status)&&!['cancelled_free','cancelled_charge','rescheduled'].includes(l.status);
+        const tag=canOpen?'button':'div';
+        const action=canOpen?' type="button" data-open-public-lesson="'+calendarLessons.indexOf(l)+'"':'';
+        return `<${tag} class="calendar-event-card"${action}>
         <span class="calendar-event-time">${esc(displayTime(l.time))}</span>
         <span class="calendar-event-title ${['rescheduled','cancelled_charge','cancelled_free'].includes(l.status)?'is-cancelled':''}">${esc(l.student||'Занятие')}</span>
         <span class="calendar-event-meta">${l.duration||60} мин</span>
         <span class="calendar-event-meta">${esc(money(l.price??publicStudent?.price??0))}</span>
         <span class="status ${publicCalendarTimeStatus(l)==='in_progress'?'bg-green-100 text-green-800':statusClass[publicCalendarTimeStatus(l)]||'bg-slate-100 text-slate-700'}">${publicCalendarTimeStatus(l)==='in_progress'?'● In progress':statusLabels[publicCalendarTimeStatus(l)]||publicCalendarTimeStatus(l)}</span>
-      </div>`).join(''):'<p class="calendar-empty-day">Нет занятий</p>'}</div>
+      </${tag}>`;}).join(''):'<p class="calendar-empty-day">Нет занятий</p>'}</div>
     </section>`;
   }).join('');
+  for(const card of grid.querySelectorAll('[data-open-public-lesson]')){
+    card.onclick=async()=>{
+      if(card.disabled)return;
+      card.disabled=true;
+      try{await openPublicCalendarLesson(Number(card.dataset.openPublicLesson));}
+      finally{card.disabled=false;}
+    };
+  }
 }
 
 
