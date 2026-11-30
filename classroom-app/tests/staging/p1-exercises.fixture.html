@@ -197,6 +197,7 @@ try{
  check(gapDraft.items[0].expected===''&&gapDraft.items[1].expected==='bargain','existing empty gap or new answer lost');
  check(holder.querySelector('.mb-gap-editable')===gapEditor,'editor changed during gap creation');
  // Long teacher notes must scroll independently of their heading.
+ window.scrollTo(0,0);
  mount(React.createElement(ExercisePreview,{key:'notes-scroll',plan:plan({...base,id:'notes-exercise',type:'text',content:'Reading text',items:[]}),selected:'notes-exercise',scopeKey:'notes-scroll',onBack:()=>{}}));
  const notes=await waitFor(()=>holder.querySelector('.mb-preview-notes'),'notes missing');
  const notesText=notes.querySelector('.mb-rich-input'),notesHeading=notes.querySelector('.mb-preview-notes-heading');
@@ -205,6 +206,28 @@ try{
  check(getComputedStyle(notesText).overflowY==='auto'&&notesText.scrollHeight>notesText.clientHeight,'notes text not independently scrollable');
  const before=notesHeading.getBoundingClientRect().top;notesText.scrollTop=100;
  check(notesText.scrollTop>0&&Math.abs(notesHeading.getBoundingClientRect().top-before)<1,'notes heading moved while scrolling');
+ // The actual preview component must fill the viewport initially and after scrolling.
+ const workspace=notes.parentElement,exerciseBody=workspace.querySelector('.mb-student-body');
+ const reachesBottom=()=>Math.abs(innerHeight-notes.getBoundingClientRect().bottom-16)<=3;
+ if(innerWidth>700){
+  window.scrollTo(0,0);
+  await waitFor(reachesBottom,'short lesson notes do not reach viewport bottom');
+  exerciseBody.style.minHeight='2200px';
+  await waitFor(()=>exerciseBody.getBoundingClientRect().height>=2200,'long lesson body missing');
+  await waitFor(reachesBottom,'long lesson notes leave an empty bottom gap');
+  const top=workspace.getBoundingClientRect().top+scrollY;
+  window.scrollTo(0,top+220);
+  await waitFor(()=>Math.abs(notes.getBoundingClientRect().top-8)<=2&&reachesBottom(),'scrolled notes are not sticky and viewport-filling');
+  const pinned=notesHeading.getBoundingClientRect().top;
+  window.scrollTo(0,top+420);
+  await waitFor(()=>scrollY>=top+400&&reachesBottom(),'notes lost bottom alignment during document scroll');
+  check(Math.abs(notesHeading.getBoundingClientRect().top-pinned)<=2,'notes toolbar no longer pinned');
+  const toolbarTop=notesHeading.getBoundingClientRect().top;notesText.scrollTop=200;
+  check(notesText.scrollTop>0&&Math.abs(notesHeading.getBoundingClientRect().top-toolbarTop)<1,'notes internal scroll regressed');
+  window.scrollTo(0,0);
+  await waitFor(reachesBottom,'notes height not restored when scrolling back');
+ }
+
  document.querySelector('#result').textContent='PASS P1: free ordering edit, copy, shared order, reset, normal grading, image teacher labels, homework active and review, aligned reset, text without reset, private note icon';
 }catch(e){document.querySelector('#result').textContent='FAIL '+e.message}
 </script></html>

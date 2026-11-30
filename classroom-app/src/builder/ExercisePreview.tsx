@@ -100,13 +100,21 @@ function ExercisePreviewSession({plan,selected,onBack,onNavigate,scopeKey,assetS
  const ordered=[...plan.stages.filter(s=>homeworkPreview? s.homework:!s.homework).flatMap(s=>plan.blocks.filter(b=>b.stage===s.id&&!b.hiddenFromStudent)),...plan.blocks.filter(b=>!homeworkPreview&&!b.hiddenFromStudent&&b.scope!=='homework'&&!plan.stages.some(s=>s.id===b.stage))];
  const steps:Block[][]=[];ordered.forEach(b=>{const last=steps[steps.length-1];if((b as Block&{joinPrevious?:boolean}).joinPrevious&&last?.[last.length-1].stage===b.stage)last.push(b);else steps.push([b]);});
  const workspaceRef=useRef<HTMLDivElement>(null);
- useEffect(()=>{
+ useLayoutEffect(()=>{
   if(homework)return;
   const el=workspaceRef.current;if(!el)return;
-  const resize=()=>{const top=el.getBoundingClientRect().top+window.scrollY;el.style.setProperty('--mb-workspace-min',Math.max(0,window.innerHeight-top-16)+'px');};
-  resize();const observer=new ResizeObserver(resize);if(el.parentElement)observer.observe(el.parentElement);window.addEventListener('resize',resize);
-  return()=>{observer.disconnect();window.removeEventListener('resize',resize);el.style.removeProperty('--mb-workspace-min');};
- },[!!homework]);
+  // Measure the actual available viewport, not a fixed header-height estimate.
+  // Sticky notes grow as the lesson header scrolls out of view.
+  const resize=()=>{
+   const top=el.getBoundingClientRect().top,viewport=window.innerHeight;
+   const update=(name:string,value:number)=>{const next=Math.round(value)+'px';if(el.style.getPropertyValue(name)!==next)el.style.setProperty(name,next);};
+   update('--mb-workspace-min',Math.max(0,viewport-top-window.scrollY-16));
+   if(!studentMode)update('--mb-notes-height',Math.max(160,viewport-Math.max(8,top)-16));
+  };
+  resize();const observer=new ResizeObserver(resize);if(el.parentElement)observer.observe(el.parentElement);if(el.previousElementSibling)observer.observe(el.previousElementSibling);
+  window.addEventListener('resize',resize);if(!studentMode)window.addEventListener('scroll',resize,{passive:true});
+  return()=>{observer.disconnect();window.removeEventListener('resize',resize);window.removeEventListener('scroll',resize);el.style.removeProperty('--mb-workspace-min');el.style.removeProperty('--mb-notes-height');};
+ },[!!homework,studentMode]);
  const focusKey='pp-preview-focus:'+ (studentMode?'student':'teacher')+':'+(homework?'homework':'lesson');
  const [focusMode,setFocusMode]=useState(()=>{try{const saved=localStorage.getItem(focusKey);if(saved!==null)return saved==='true';}catch{}return !!liveSessionId&&!homework;});
  useEffect(()=>{try{localStorage.setItem(focusKey,String(focusMode));}catch{}},[focusKey,focusMode]);
