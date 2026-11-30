@@ -11,7 +11,7 @@ function plain(html:string){
  return editableText(el);
 }
 
-export function StudentNotebook({client,accessToken,onClose}:{client:SupabaseClient;accessToken:string;onClose:()=>void}){
+export function StudentNotebook({client,accessToken,onClose,initialText}:{client:SupabaseClient;accessToken:string;onClose:()=>void;initialText?:string}){
  const ru=getLanguage()==='ru';
  const tr=(en:string,translated:string)=>ru?translated:en;
  const [searchOpen,setSearchOpen]=useState(false);
@@ -48,17 +48,20 @@ export function StudentNotebook({client,accessToken,onClose}:{client:SupabaseCli
  const timer=useRef<ReturnType<typeof setTimeout>|null>(null);
  const mounted=useRef(false);
  const closingRef=useRef(false);
+ const pendingSelection=useRef(typeof initialText==='string'?initialText.trim().slice(0,300):'');
  async function load(){
   setLoading(true);setLoadingError(false);
   try{
    const day=await queue.load();
-   if(mounted.current){setToday(day);setEditing(null);}
+   if(mounted.current){setToday(day);setEditing(null);
+    if(pendingSelection.current){const paragraph=document.createElement('div');paragraph.textContent=pendingSelection.current;const previous=queue.snapshot().entries.find(entry=>entry.entry_date===day)?.content_html||'';change(day,previous+paragraph.outerHTML);pendingSelection.current='';setEditing(day);setSearch('');}
+   }
   }catch{if(mounted.current)setLoadingError(true);}
   finally{if(mounted.current)setLoading(false);}
  }
  useEffect(()=>{
   mounted.current=true;void load();
-  const warn=(event:BeforeUnloadEvent)=>{if(queue.hasUnsaved()){event.preventDefault();event.returnValue='';}};
+  const warn=(event:BeforeUnloadEvent)=>{if(queue.hasUnsaved()||pendingSelection.current){event.preventDefault();event.returnValue='';}};
   window.addEventListener('beforeunload',warn);
   return()=>{mounted.current=false;if(timer.current)clearTimeout(timer.current);if(copyTimer.current)clearTimeout(copyTimer.current);window.removeEventListener('beforeunload',warn);};
  },[queue]);
@@ -69,6 +72,7 @@ export function StudentNotebook({client,accessToken,onClose}:{client:SupabaseCli
  }
  async function close(){
   if(closingRef.current)return;
+  if(pendingSelection.current&&!confirm(tr('Close without adding the selected text?','Закрыть, не добавив выделенный текст?')))return;
   closingRef.current=true;setClosing(true);
   if(timer.current)clearTimeout(timer.current);
   if(!queue.hasUnsaved()||await queue.flush()&&!queue.hasUnsaved()){onClose();return;}
@@ -124,6 +128,7 @@ export function StudentNotebook({client,accessToken,onClose}:{client:SupabaseCli
     <button type="button" onClick={()=>{if(confirm(tr('Use the saved version and discard your changes to this entry?','Загрузить сохранённую версию и отменить ваши изменения в этой записи?'))){queue.resolve(false);void queue.flush();}}}>{tr('Use saved version','Загрузить сохранённую версию')}</button>
    </div>
   </div>}
+  {loadingError&&pendingSelection.current&&<p>{pendingSelection.current}</p>}
   {notice&&<p role="status">{notice}</p>}
   {!!today&&<div inert={closing||undefined}>
    {searchOpen&&<div className="mb-notebook-row mb-notebook-search"><input ref={searchRef} type="search" aria-label={tr('Search text or date','Поиск по тексту или дате')} placeholder={tr('Search text or date','Поиск по тексту или дате')} value={search} onKeyDown={event=>{if(event.key==='Escape'){event.stopPropagation();event.preventDefault();setSearch('');setSearchOpen(false);}}} onChange={event=>setSearch(event.target.value)}/>

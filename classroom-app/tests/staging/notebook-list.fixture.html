@@ -22,7 +22,7 @@ const client={async rpc(name,p){
 }};
 const host=document.querySelector('#target');
 let root;
-const mount=()=>{closed=false;root=createRoot(host);root.render(React.createElement(StudentNotebook,{client,accessToken:'synthetic',onClose:()=>{closed=true;root.unmount()}}))};
+const mount=(initialText)=>{closed=false;root=createRoot(host);root.render(React.createElement(StudentNotebook,{client,accessToken:'synthetic',initialText,onClose:()=>{closed=true;root.unmount()}}))};
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 async function waitFor(fn,message){for(let i=0;i<200;i++){const value=fn();if(value)return value;await sleep(20)}throw Error(message)}
 const check=(v,m)=>{if(!v)throw Error(m)};
@@ -52,6 +52,16 @@ try{
  search.dispatchEvent(new InputEvent('input',{bubbles:true}));
  await waitFor(()=>cards().length===1,'search filter');
  host.querySelector('[data-notebook-close]').click();await waitFor(()=>closed,'close again');
+ mount('widespread <example> & text');await waitFor(editor,'selected text opens today');
+ await waitFor(()=>writes===2,'selected text autosave');
+ const selected=entries.find(x=>x.entry_date===today);
+ check(selected.content_html.includes('<b>Saved new note</b>')&&selected.content_html.includes('widespread &lt;example&gt; &amp; text'),'selected text did not safely append to existing note');
+ check(editor().textContent.includes('widespread <example> & text')&&!editor().querySelector('example'),'selected markup not escaped');
+ host.querySelector('[data-notebook-close]').click();await waitFor(()=>closed,'close selection entry');
+ mount();await waitFor(add,'selection reopened');check(cards()[0].textContent.includes('widespread <example> & text'),'selection not persisted');
+ host.querySelector('[data-notebook-close]').click();await waitFor(()=>closed,'close after selection');
+ entries=[];mount('first selected phrase');await waitFor(editor,'selected phrase creates new daily entry');await waitFor(()=>writes===3,'new selection save');check(entries.length===1&&entries[0].entry_date===today&&entries[0].content_html.includes('first selected phrase'),'new daily entry missing');
+ host.querySelector('[data-notebook-close]').click();await waitFor(()=>closed,'close first selection');
  entries=[];mount();await waitFor(add,'empty notebook');
  check(cards().length===0&&!editor(),'empty notebook no placeholder');
  document.querySelector('#result').textContent='PASS notebook list: twenty entries, bottom action, save/reopen, edit and search';
