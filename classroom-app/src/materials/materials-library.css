@@ -406,3 +406,6 @@ dialog.ml-dialog .ml-dialog-actions .primary{background:#4E2A84!important;color:
 .ml-preview .ml-item .ml-material-grip{opacity:.7;z-index:3;cursor:grab;}
 .ml-preview .ml-item:hover .ml-material-grip,.ml-preview .ml-material-grip:focus-visible{opacity:1;}
 .ml-preview .ml-grid .ml-item:has(.ml-material-grip) .ml-item-open{min-width:0;}
+
+.ml-preview .ml-grid .ml-item[data-material-drop="before"]{box-shadow:inset 2px 0 #7655a5;}
+.ml-preview .ml-grid .ml-item[data-material-drop="after"]{box-shadow:inset -2px 0 #7655a5;}

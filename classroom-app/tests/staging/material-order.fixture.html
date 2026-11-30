@@ -41,24 +41,25 @@ try{
  Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(search,'Second');search.dispatchEvent(new InputEvent('input',{bubbles:true}));
  await waitFor(()=>names()==='Second','filter material');check(numbers()==='2.','search renumbered material');
  reopen();await waitFor(()=>names()==='Fourth,Third,Second,First','reopen retains sort');
+ const pointerDrag=async(grip,target,type='mouse',after=false)=>{check(grip.draggable===false,'native browser dragging still enabled');target.scrollIntoView({block:'center'});grip.setPointerCapture=()=>{};const start=grip.getBoundingClientRect(),end=target.getBoundingClientRect();const grid=target.parentElement.classList.contains('ml-grid');const x=grid?(after?end.right-8:end.left+8):end.left+end.width/2,y=grid?end.top+end.height/2:(after?end.bottom-4:end.top+4);const event=(name,clientX,clientY,buttons)=>new PointerEvent(name,{bubbles:true,cancelable:true,isPrimary:true,pointerType:type,pointerId:1,button:0,buttons,clientX,clientY});flushSync(()=>grip.dispatchEvent(event('pointerdown',start.left+start.width/2,start.top+start.height/2,1)));flushSync(()=>grip.dispatchEvent(event('pointermove',x,y,1)));await waitFor(()=>target.dataset.materialDrop===(after?'after':'before'),'missing insertion indicator '+type+' on '+target.dataset.materialRow+'; hit '+(document.elementFromPoint(x,y)?.closest('[data-material-row]')?.dataset.materialRow||'none'));grip.dispatchEvent(event('pointerup',x,y,0));};
  const grip=host.querySelector('[data-material-row="a"] .ml-material-grip'),target=host.querySelector('[data-material-row="d"]');
- const dt=new DataTransfer();grip.dispatchEvent(new DragEvent('dragstart',{bubbles:true,dataTransfer:dt}));const rect=target.getBoundingClientRect();
- flushSync(()=>target.dispatchEvent(new DragEvent('dragover',{bubbles:true,dataTransfer:dt,clientY:rect.top+1})));
- target.dispatchEvent(new DragEvent('drop',{bubbles:true,dataTransfer:dt}));
+ await pointerDrag(grip,target);
  await waitFor(()=>names()==='First,Fourth,Third,Second','manual drag reorder');
  check(numbers()==='1.,4.,3.,2.'&&sort().value==='manual','drag changed permanent numbers or did not enter manual mode');
  reopen();await waitFor(()=>names()==='First,Fourth,Third,Second','manual drag order not restored');
  changeSort('number-desc');await waitFor(()=>names()==='Fourth,Third,Second,First','return to number sort');
 
  const folderGrip=host.querySelector('[data-material-row="folder2"] .ml-material-grip'),folderTarget=host.querySelector('[data-material-row="folder"]');
- const folderDt=new DataTransfer();folderGrip.dispatchEvent(new DragEvent('dragstart',{bubbles:true,dataTransfer:folderDt}));const fr=folderTarget.getBoundingClientRect();
- flushSync(()=>folderTarget.dispatchEvent(new DragEvent('dragover',{bubbles:true,dataTransfer:folderDt,clientY:fr.top+1})));
- folderTarget.dispatchEvent(new DragEvent('drop',{bubbles:true,dataTransfer:folderDt}));
+ await pointerDrag(folderGrip,folderTarget);
  const folderFirst=()=>host.querySelector('.ml-item-open')?.title==='Second folder';
  await waitFor(folderFirst,'folder reorder');
  reopen();await waitFor(folderFirst,'folder order after reload');
  changeSort('name');await waitFor(()=>sort().value==='name','name sort selected');check(folderFirst(),'manual folder order lost in name sort');
  check(getComputedStyle(host.querySelector('[data-material-row="folder2"] .ml-material-grip')).opacity!=='0','folder drag handle hidden');
+ await pointerDrag(host.querySelector('[data-material-row="folder2"] .ml-material-grip'),host.querySelector('[data-material-row="folder"]'),'touch',true);
+ await waitFor(()=>!folderFirst(),'touch folder reorder');
+ await pointerDrag(host.querySelector('[data-material-row="folder2"] .ml-material-grip'),host.querySelector('[data-material-row="folder"]'),'mouse');
+ await waitFor(folderFirst,'mouse folder reorder again');
  host.querySelector('.ml-item-open[title="Folder"]').click();await waitFor(()=>names()==='Folder lesson','folder navigation');check(numbers()==='1.','folder numbering');
  document.querySelector('#result').textContent='PASS permanent material numbers: ascending, descending, edit, reload, search, manual drag, and folder isolation';
 }catch(e){document.querySelector('#result').textContent='FAIL '+e.message}
