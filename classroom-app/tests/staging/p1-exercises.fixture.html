@@ -8,6 +8,7 @@ import {flushSync} from 'react-dom';
 import {setLanguage} from '../../src/i18n.ts';
 import {setProfiProfitSupabase} from '../../src/supabase.ts';
 import {MediaEditor,MediaPreview} from '../../src/builder/MediaExercise.tsx';
+import {sanitizeHtml} from '../../src/builder/textFormatting.tsx';
 import {clipboardNoteText} from '../../src/builder/clipboardImport.ts';
 import {RichTextField} from '../../src/builder/RichTextField.tsx';
 import {TextImageScope} from '../../src/builder/inlineImages.tsx';
@@ -263,6 +264,14 @@ try{
  check(clipboardNoteText(noteClipboard)==='3. Yes, she is.\n4. No, she is not.','note paste lost list numbers or added blank lines');
  mount(React.createElement(ClipboardFixture,{key:'clipboard-reopen'}));
  await waitFor(()=>holder.querySelector('.mb-rich-input table')&&holder.querySelector('.mb-rich-input ol'),'formatted paste not restored');
+ // A bare first line followed by browser-generated paragraphs must have equal gaps.
+ const equalParagraphs=document.createElement('div');equalParagraphs.className='mb-inline-paragraph';equalParagraphs.innerHTML=sanitizeHtml('First <b>sentence</b><div>Second sentence</div><div>Third sentence</div>');holder.append(equalParagraphs);
+ const paragraphs=Array.from(equalParagraphs.children);check(paragraphs.length===3&&paragraphs[0].tagName==='P','first paragraph was not normalized');
+ const paragraphTops=paragraphs.map(p=>p.getBoundingClientRect().top);
+ check(Math.abs((paragraphTops[1]-paragraphTops[0])-(paragraphTops[2]-paragraphTops[1]))<2,'first paragraph interval differs');
+ check(equalParagraphs.querySelector('b'),'normalization lost emphasis');
+ equalParagraphs.remove();
+ check(sanitizeHtml('First<br>Second<br>Third')==='First<br>Second<br>Third','soft breaks changed');
  document.querySelector('#result').textContent='PASS P1: free ordering edit, copy, shared order, reset, normal grading, image teacher labels, homework active and review, aligned reset, text without reset, private note icon';
 }catch(e){document.querySelector('#result').textContent='FAIL '+e.message}
 </script></html>

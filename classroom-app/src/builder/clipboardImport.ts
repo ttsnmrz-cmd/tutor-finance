@@ -1,4 +1,4 @@
-import {sanitizeHtml} from './textFormatting';
+import {sanitizeHtml,normalizeLeadingParagraph} from './textFormatting';
 
 export function normalizeClipboardText(text:string,compact=false){
  const normalized=text.replace(/\r\n?/g,'\n').replace(/\u00a0/g,' ').replace(/[ \t]+(?=\n)/g,'');
@@ -70,8 +70,8 @@ export function insertClipboard(root:HTMLElement|null,data:DataTransfer){
   const cell=(selection.anchorNode instanceof Element?selection.anchorNode:selection.anchorNode?.parentElement)?.closest('td,th');
   if((!cell||!t.content.querySelector('table'))&&t.content.querySelector('table,ol,ul,p,h2,h3,b,strong,i,em,u,s,strike,a,br')){
    const clean=sanitizeHtml(t.innerHTML);
-   if(clean.trim()&&document.execCommand('insertHTML',false,clean))return true;
+   if(clean.trim()&&document.execCommand('insertHTML',false,clean)){normalizeLeadingParagraph(root);return true;}
   }
  }
- return document.execCommand('insertText',false,plain);
+ const inserted=document.execCommand('insertText',false,plain);if(inserted)normalizeLeadingParagraph(root);return inserted;
 }
