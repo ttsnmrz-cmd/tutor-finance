@@ -14,8 +14,9 @@
 .mb-teacher-hint-anchor:hover>.mb-teacher-answer-hint,.mb-teacher-hint-anchor:focus-within>.mb-teacher-answer-hint{display:block}
 
 /* Teacher hints: compact green answer cards without redundant captions. */
-.mb-builder .mb-teacher-answer-hint{background:#E7F7ED;border-color:#91D4A9;color:#17653A;min-width:0;width:max-content;max-width:min(360px,80vw);overflow-wrap:anywhere}
-.mb-builder .mb-teacher-answer-hint strong{color:#17653A}
+.mb-builder .mb-teacher-answer-hint{background:#F4F5F7;border-color:#C9CDD4;color:#1F242D;min-width:0;width:max-content;max-width:min(360px,80vw);overflow-wrap:anywhere}
+.mb-builder .mb-teacher-answer-hint strong{color:inherit}
+:root[data-theme=dark] .mb-builder .mb-teacher-answer-hint{background:#302A3B;border-color:#51475F;color:#F0EDF5}
 .mb-builder .mb-teacher-correct-option{outline:2px solid #26965B;outline-offset:1px;border-radius:9px}
 .mb-builder .mb-match-hint-anchor{display:block;width:100%}
 .mb-builder .mb-match-hint-anchor>.mb-match-card{width:100%}

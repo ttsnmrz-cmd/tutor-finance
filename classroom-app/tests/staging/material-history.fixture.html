@@ -49,10 +49,14 @@ try{
  const shared=materialLink('p1','ex2',true);
  check(shared===location.origin+'/materials?lesson=p1&exercise=ex2&preview=1','copy link format');
  check(materialLink('p1')===location.origin+'/materials?lesson=p1','lesson link format');
- root.unmount();sessionStorage.clear();history.replaceState(null,'',shared);
+ root.unmount();sessionStorage.clear();sessionStorage.setItem('profiprofit:pending-live-material',JSON.stringify({materialId:'old-live-material',sessionId:'old-session'}));history.replaceState(null,'',shared);
  const reopened=createRoot(host);reopened.render(React.createElement(MaterialsLibraryPreview,{user,onOld:()=>{}}));
  await waitFor(()=>host.querySelector('[data-preview-element="ex2"]'),'fresh link without history or storage');
  check(readMaterialLocation(user)?.folder==='transport','folder must be resolved from repository');
+ check(!sessionStorage.getItem('profiprofit:pending-live-material'),'stale live launch was not consumed');
+ check(!host.querySelector('.ml-preview-bar'),'explicit material link restored live mode');
+ check(![...host.querySelectorAll('button')].some(b=>['Lesson link','Exercise link'].includes(b.textContent.trim())),'link buttons still clutter preview');
+
  reopened.unmount();sessionStorage.clear();history.replaceState(null,'',materialLink('missing'));
  const denied=createRoot(host);denied.render(React.createElement(MaterialsLibraryPreview,{user,onOld:()=>{}}));
  await waitFor(()=>host.querySelector('[role="alert"]')?.textContent.includes('access denied'),'unavailable material must report error');
