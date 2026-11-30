@@ -59,3 +59,6 @@ import {StudentVocabulary} from './builder/StudentVocabulary';
  target.setAttribute('data-classroom-root','');const root=createRoot(target);
  root.render(<StudentVocabulary client={client} token={token} onClose={onClose}/>);return ()=>root.unmount();
 };
+
+import {captureVocabularyWord} from './builder/vocabularyCapture';
+(window as Window&{ppCaptureVocabularyWord?:typeof captureVocabularyWord}).ppCaptureVocabularyWord=captureVocabularyWord;

@@ -2064,8 +2064,8 @@ async function ppAddVocabulary(word){
  try{
   await previous;
   if(new URLSearchParams(location.search).get('token')!==token)return false;
-  const {error}=await supabaseClient.rpc('add_secure_student_vocabulary_word',{p_access_token:token,p_word:word});
-  if(error)throw error;
+  if(typeof window.ppCaptureVocabularyWord==='function')await window.ppCaptureVocabularyWord(supabaseClient,token,word);
+  else{const {error}=await supabaseClient.rpc('add_secure_student_vocabulary_word',{p_access_token:token,p_word:word});if(error)throw error;}
   if(new URLSearchParams(location.search).get('token')!==token)return false;
   clearTimeout(ppVocabularyPulseTimer);buttons().forEach(b=>{delete b.dataset.vocabularySaved;void b.offsetWidth;b.dataset.vocabularySaved='true';});
   ppVocabularyPulseTimer=setTimeout(()=>buttons().forEach(b=>delete b.dataset.vocabularySaved),2000);
