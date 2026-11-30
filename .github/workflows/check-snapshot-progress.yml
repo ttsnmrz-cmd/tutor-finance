@@ -25,3 +25,14 @@ jobs:
         working-directory: classroom-app
       - run: node --test tests/snapshot-progress.test.mjs
         working-directory: classroom-app
+      - run: |
+          pnpm exec vite --host 127.0.0.1 --port 8769 --strictPort > /tmp/finish-vite.log 2>&1 &
+          for i in {1..60}; do
+            if curl -fsS http://127.0.0.1:8769/tests/staging/snapshot-finish.fixture.html >/dev/null; then break; fi
+            sleep 1
+          done
+          chrome=$(command -v google-chrome || command -v chromium || command -v chromium-browser)
+          "$chrome" --headless=new --no-sandbox --disable-dev-shm-usage --virtual-time-budget=45000 --dump-dom http://127.0.0.1:8769/tests/staging/snapshot-finish.fixture.html > /tmp/snapshot-finish.html
+          grep -oE '<output id="result">[^<]*</output>' /tmp/snapshot-finish.html
+          grep -q '<output id="result">PASS' /tmp/snapshot-finish.html
+        working-directory: classroom-app
