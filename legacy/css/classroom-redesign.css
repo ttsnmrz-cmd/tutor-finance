@@ -1742,3 +1742,8 @@ html[data-theme] .app-header .app-header-greeting.app-header-greeting{
 html[data-theme=dark] #pp-vocabulary-dialog .pp-vocabulary-host button.pp-vocabulary-ipa-lookup[data-missing=true]:not(:disabled){background:#542d37!important;color:#ffd2d2!important;border-color:#945565!important;}
 #pp-vocabulary-dialog .pp-vocabulary-pronunciation .pp-vocabulary-ipa-lookup svg{width:21px!important;height:21px!important;min-width:21px!important;min-height:21px!important;}
 html[data-theme] :is(.mb-preview-notes-heading h2,.pp-student-live-notes h3) :is(.mb-notebook-icon,.pp-lesson-notes-icon){width:18px!important;height:18px!important;flex:0 0 18px!important;}
+
+/* Consistent student profile menu across dashboard, live and homework. */
+.pp-student-settings-menu>button.pp-student-settings-item{display:grid!important;grid-template-columns:20px minmax(0,1fr);align-items:center;gap:10px!important;box-sizing:border-box;width:100%;min-height:40px;padding:8px 12px!important;margin:0!important;text-align:start!important;font:inherit;}
+.pp-student-settings-item .pp-student-settings-icon{display:grid;place-items:center;width:20px;height:20px;}
+.pp-student-settings-item .pp-student-settings-icon svg{display:block;width:18px;height:18px;}
