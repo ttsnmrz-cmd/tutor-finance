@@ -251,7 +251,9 @@ function ExercisePreviewSession({plan,selected,onBack,onNavigate,onFinished,scop
    if(!studentMode){const pending=finishReplies.current;if(payload.type==='ready'&&pending&&pending.id===payload.id&&typeof payload.studentId==='string'&&Number.isSafeInteger(payload.revision))pending.ready.set(payload.studentId,payload.revision);return;}
    if(payload.type==='cancel'||payload.type==='completed'){
     if(studentFinishRequest.current!==payload.id)return;
-    release();if(payload.type==='completed')setFinished(true);return;
+    // Only the authenticated material refresh in the student cabinet may switch to historical mode.
+    // A broadcast is a hint, not proof that the database closed this lesson.
+    if(payload.type==='cancel')release();return;
    }
    if(payload.type!=='prepare')return;
    if(studentFinishRequest.current&&studentFinishRequest.current!==payload.id)return;
