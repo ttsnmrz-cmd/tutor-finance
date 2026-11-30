@@ -1448,3 +1448,9 @@ html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .m
 .pp-history-list .pp-note-title{display:block;white-space:nowrap;text-overflow:ellipsis;}
 .pp-history-list .pp-note-title .pp-lesson-notes-icon{margin-inline-start:6px;}
 .pp-student-live-notes h3 .pp-lesson-notes-icon{margin-inline-end:4px;}
+
+#student-public-view .pp-student-quick-actions .pp-vocabulary-button,#student-live-material .mb-preview-controls>button.mb-preview-vocabulary-button{display:inline-flex!important;align-items:center!important;justify-content:center!important;flex:0 0 auto!important;width:44px!important;min-width:44px!important;max-width:44px!important;min-height:40px!important;padding:8px!important;border:1px solid var(--pp-shell-border,var(--border-color))!important;border-radius:var(--pp-control-radius,10px)!important;background:var(--pp-raised,var(--card-bg))!important;color:var(--text-color)!important;}
+#pp-vocabulary-dialog{width:min(1200px,96vw)!important;max-width:96vw!important;max-height:90dvh!important;overflow:auto!important;margin:auto!important;inset:0!important;box-sizing:border-box!important;background:var(--card-bg)!important;color:var(--text-color)!important;padding:16px!important;}
+:is(.pp-vocabulary-button,.mb-preview-vocabulary-button)[data-vocabulary-saved="true"]{animation:pp-vocabulary-confirm 1s ease-in-out 2;}
+@keyframes pp-vocabulary-confirm{50%{outline:4px solid #439b68;outline-offset:2px;}}
+@media(prefers-reduced-motion:reduce){:is(.pp-vocabulary-button,.mb-preview-vocabulary-button)[data-vocabulary-saved="true"]{animation:none;outline:2px solid #439b68;}}

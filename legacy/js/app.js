@@ -2047,6 +2047,39 @@ function ppOpenNotebook(initialText){
  dialog.addEventListener('close',()=>{cleanup();dialog.remove();},{once:true});dialog.showModal();return true;
 }
 window.ppOpenStudentNotebook=ppOpenNotebook;
+function ppVocabularyLabel(b){b.title=homeworkText('My Vocabulary','Мой словарь');b.setAttribute('aria-label',b.title);}
+function ppVocabularyButton(){
+ const b=document.createElement('button');b.type='button';b.className='pp-student-join pp-vocabulary-button';b.innerHTML='<svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 9 5-9 5-9-5 9-5ZM3 12l9 5 9-5M3 16l9 5 9-5"/></svg>';b.onclick=ppOpenVocabulary;ppVocabularyLabel(b);return b;
+}
+let ppVocabularySaving=false,ppVocabularyPulseTimer;
+async function ppAddVocabulary(word){
+ const token=new URLSearchParams(location.search).get('token');
+ if(!token||ppVocabularySaving||document.getElementById('pp-vocabulary-dialog'))return false;
+ ppVocabularySaving=true;clearTimeout(ppVocabularyPulseTimer);
+ const buttons=()=>document.querySelectorAll('.pp-vocabulary-button,.mb-preview-vocabulary-button');
+ const warn=e=>{e.preventDefault();e.returnValue='';};
+ window.addEventListener('beforeunload',warn);
+ try{
+  const {error}=await supabaseClient.rpc('add_secure_student_vocabulary_word',{p_access_token:token,p_word:word});
+  if(error)throw error;
+  if(new URLSearchParams(location.search).get('token')!==token)return false;
+  buttons().forEach(b=>b.dataset.vocabularySaved='true');
+  ppVocabularyPulseTimer=setTimeout(()=>buttons().forEach(b=>delete b.dataset.vocabularySaved),2000);
+  return true;
+ }catch{alert(homeworkText('Could not confirm saving. Open My Vocabulary to check and add the word if needed.','Не удалось подтвердить сохранение. Проверьте словарь и при необходимости добавьте слово.'));return false;}
+ finally{ppVocabularySaving=false;window.removeEventListener('beforeunload',warn);}
+}
+window.ppAddStudentVocabulary=ppAddVocabulary;
+function ppOpenVocabulary(){
+ const token=new URLSearchParams(location.search).get('token');
+ if(!token||ppVocabularySaving||document.getElementById('pp-vocabulary-dialog'))return false;
+ if(typeof window.mountProfiProfitVocabulary!=='function'){alert(homeworkText('Vocabulary unavailable. Refresh the page.','Словарь недоступен. Обновите страницу.'));return false;}
+ const dialog=document.createElement('dialog');dialog.id='pp-vocabulary-dialog';dialog.className='app-card';const host=document.createElement('div');dialog.append(host);document.body.append(dialog);
+ let cleanup;dialog.addEventListener('cancel',e=>{e.preventDefault();host.querySelector('[data-vocabulary-close]')?.click();});
+ dialog.addEventListener('close',()=>{cleanup?.();dialog.remove();},{once:true});
+ cleanup=window.mountProfiProfitVocabulary(host,token,supabaseClient,()=>dialog.close());dialog.showModal();return true;
+}
+window.ppOpenStudentVocabulary=ppOpenVocabulary;
 function ensureStudentQuickActions(){
  const header=document.querySelector('#student-public-view .student-brand-header[data-shared-header="1"]');
  if(!header)return null;
@@ -2057,14 +2090,14 @@ function ensureStudentQuickActions(){
  let url;try{url=new URL(publicStudent?.google_meet_url||'');}catch{}
  meet.hidden=!(url?.protocol==='https:'&&url.hostname==='meet.google.com');
  if(!meet.hidden)meet.href=url.href;else meet.removeAttribute('href');
- if(ppCanOpenNotebook()){let notebook=bar.querySelector('.pp-notebook-button');if(!notebook){notebook=ppNotebookButton();notebook.style.marginInlineStart='auto';bar.append(notebook);}ppNotebookButtonLabel(notebook);}
+ if(ppCanOpenNotebook()){let notebook=bar.querySelector('.pp-notebook-button');if(!notebook){notebook=ppNotebookButton();notebook.style.marginInlineStart='auto';bar.append(notebook);}ppNotebookButtonLabel(notebook);let vocabulary=bar.querySelector('.pp-vocabulary-button');if(!vocabulary){vocabulary=ppVocabularyButton();bar.insertBefore(vocabulary,notebook);notebook.style.marginInlineStart='0';vocabulary.style.marginInlineStart='auto';}ppVocabularyLabel(vocabulary);}
  if(publicQuickActionsLoading)setPublicQuickActionsLoading(true);
  return bar;
 }
 function updatePublicJoinButton(){
  const header=ensureStudentQuickActions();
  if(!header)return;
- let button=header.querySelector('.pp-student-join:not(.pp-student-homework):not(.pp-student-meet):not(.pp-notebook-button)');
+ let button=header.querySelector('.pp-student-join:not(.pp-student-homework):not(.pp-student-meet):not(.pp-notebook-button):not(.pp-vocabulary-button)');
  if(!button){button=document.createElement('button');button.type='button';button.className='pp-student-join';header.prepend(button);}
  const candidates=publicStudentCalendarLessons.filter(l=>!['cancelled_free','cancelled_charge','rescheduled'].includes(l.status)&&publicStudentLiveStatuses.get(String(l.id))?.has_material);
  const active=candidates.filter(l=>publicStudentLiveStatuses.get(String(l.id)).status==='active');

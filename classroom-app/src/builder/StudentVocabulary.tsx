@@ -1,0 +1,61 @@
+import {useEffect,useRef,useState} from 'react';
+import type {SupabaseClient} from '@supabase/supabase-js';
+import {VocabularyTrainer} from './VocabularyListExercise';
+import {lookupIpa,formatIpa} from './lookupIpa';
+import './vocabulary-list.css';
+
+export type PersonalWord={word:string;ipa:string;translation:string};
+type Dictionary={revision:number;words:PersonalWord[]};
+const blank=():PersonalWord=>({word:'',ipa:'',translation:''});
+const key=(word:string)=>word.trim().toLocaleLowerCase();
+export function parseVocabularyBulk(text:string):PersonalWord[]{
+ return text.split(/\r?\n/).filter(s=>s.trim()).map(line=>{
+  const parts=line.split('|').map(s=>s.trim());
+  if(parts.length>3||!parts[0]||parts[0].length>300||parts.some(s=>s.length>500))throw Error('Invalid vocabulary line');
+  return {word:parts[0],ipa:parts.length===3?formatIpa(parts[1]):'',translation:parts.length===3?parts[2]:parts[1]||''};
+ });
+}
+export function mergeVocabulary(existing:PersonalWord[],incoming:PersonalWord[]){
+ const map=new Map(existing.filter(w=>w.word.trim()).map(w=>[key(w.word),w]));
+ for(const w of incoming){const k=key(w.word);if(!k)continue;const old=map.get(k);map.set(k,old?{word:old.word,ipa:old.ipa||w.ipa,translation:old.translation||w.translation}:w);}
+ return [...map.values()];
+}
+export function StudentVocabulary({client,token,onClose}:{client:SupabaseClient;token:string;onClose:()=>void}){
+ const ru=document.documentElement.lang==='ru',tr=(en:string,rus:string)=>ru?rus:en;
+ const [saved,setSaved]=useState<Dictionary|null>(null),[rows,setRows]=useState<PersonalWord[]>([]),[busy,setBusy]=useState(false),[error,setError]=useState(''),[mode,setMode]=useState<'manual'|'bulk'|'train'>('manual'),[bulk,setBulk]=useState(''),[search,setSearch]=useState('');
+ const alive=useRef(true);
+ const dirty=!!saved&&JSON.stringify(rows)!==JSON.stringify(saved.words);
+ async function load(){setBusy(true);setError('');try{const {data,error}=await client.rpc('get_secure_student_vocabulary',{p_access_token:token});if(error)throw error;if(!Number.isSafeInteger(Number(data?.revision))||!Array.isArray(data?.words))throw Error('Invalid response');if(alive.current){const d={revision:Number(data.revision),words:data.words as PersonalWord[]};setSaved(d);setRows(d.words);}}catch{if(alive.current)setError(tr('Could not load vocabulary.','Не удалось загрузить словарь.'));}finally{if(alive.current)setBusy(false);}}
+ useEffect(()=>{alive.current=true;void load();return()=>{alive.current=false;};},[token]);
+ useEffect(()=>{if(!dirty&&!busy&&!bulk.trim())return;const warn=(e:BeforeUnloadEvent)=>{e.preventDefault();e.returnValue='';};window.addEventListener('beforeunload',warn);return()=>window.removeEventListener('beforeunload',warn);},[dirty,busy,bulk]);
+ async function save(){
+  if(!saved||busy)return;
+  const words=rows.filter(w=>w.word.trim()).map(w=>({word:w.word.trim(),ipa:formatIpa(w.ipa),translation:w.translation.trim()}));
+  if(new Set(words.map(w=>key(w.word))).size!==words.length){setError(tr('Duplicate words. Edit or remove duplicates.','Есть повторяющиеся слова. Исправьте или удалите их.'));return;}
+  setBusy(true);setError('');
+  try{const {data,error}=await client.rpc('save_secure_student_vocabulary',{p_access_token:token,p_words:words,p_expected_revision:saved.revision});if(error)throw error;const revision=Number(data);if(!Number.isSafeInteger(revision)||revision<=saved.revision)throw Error('Invalid revision');if(alive.current){setSaved({revision,words});setRows(words);}}
+  catch{if(alive.current)setError(tr('Save not confirmed. Your edits are still here. Copy them before reloading if another device changed the dictionary.','Сохранение не подтверждено. Изменения остались здесь. Скопируйте их перед перезагрузкой, если словарь изменён на другом устройстве.'));}
+  finally{if(alive.current)setBusy(false);}
+ }
+ function close(){if(busy)return;if((dirty||bulk.trim())&&!confirm(tr('Close without saving changes?','Закрыть без сохранения изменений?')))return;onClose();}
+ function patch(i:number,k:keyof PersonalWord,value:string){setRows(old=>old.map((w,j)=>i===j?{...w,[k]:value}:w));}
+ async function fillIpa(){setBusy(true);try{const next=await Promise.all(rows.map(async w=>w.word.trim()&&!w.ipa?{...w,ipa:await lookupIpa(w.word,true)}:w));if(alive.current)setRows(next);}finally{if(alive.current)setBusy(false);}}
+ function applyBulk(){try{setRows(old=>mergeVocabulary(old,parseVocabularyBulk(bulk)));setBulk('');setError('');setMode('manual');}catch{setError(tr('Use word | [IPA] | translation, one word or phrase per line.','Формат: слово | [IPA] | перевод, одна запись на строку.'));}}
+ const ready=rows.filter(w=>w.word.trim()&&w.translation.trim());
+ const exportText=rows.filter(w=>w.word.trim()).map(w=>[w.word,w.ipa,w.translation].join(' | ')).join('\n');
+ async function copy(text:string){try{await navigator.clipboard.writeText(text);}catch{setError(tr('Clipboard unavailable.','Не удалось скопировать.'));}}
+ return <section className="mb-builder pp-vocabulary-host">
+ <header className="pp-vocabulary-heading"><h2>{tr('My Vocabulary','Мой словарь')}</h2><button data-vocabulary-close type="button" disabled={busy} onClick={close} aria-label={tr('Close','Закрыть')}>×</button></header>
+ {error&&<p role="alert">{error}</p>}
+ {!saved?<>{busy?<p role="status">{tr('Loading…','Загрузка…')}</p>:<button type="button" onClick={()=>void load()}>{tr('Retry','Повторить')}</button>}</>:<>
+ <div className="pp-vocabulary-actions mb-tf-buttons"><button type="button" aria-pressed={mode==='manual'} onClick={()=>setMode('manual')}>{tr('Manual Input','Ручной ввод')}</button><button type="button" aria-pressed={mode==='bulk'} onClick={()=>setMode('bulk')}>{tr('Bulk Edit','Массовый ввод')}</button><button type="button" aria-pressed={mode==='train'} disabled={!ready.length||dirty} onClick={()=>setMode('train')}>{tr('Practise words','Тренировать слова')} ({ready.length})</button></div>
+ {mode==='manual'&&<><input aria-label={tr('Search','Поиск')} placeholder={tr('Search words','Поиск слов')} value={search} onChange={e=>setSearch(e.target.value)}/><div className="pp-vocabulary-table">
+ <div className="mb-vocab-fields"><strong>{tr('Word','Слово')}</strong><strong>IPA</strong><strong>{tr('Translation','Перевод')}</strong><span/></div>
+ {rows.map((w,i)=>!search||Object.values(w).join(' ').toLowerCase().includes(search.toLowerCase())?<div className="mb-vocab-fields" key={i}>{(['word','ipa','translation'] as const).map(k=><input key={k} aria-label={k+' '+(i+1)} value={w[k]} maxLength={k==='word'?300:500} disabled={busy} onChange={e=>patch(i,k,e.target.value)}/>)}<button type="button" disabled={busy} aria-label={tr('Delete word','Удалить слово')} onClick={()=>setRows(old=>old.filter((_,j)=>i!==j))}>×</button></div>:null)}
+ </div><div className="pp-vocabulary-actions"><button type="button" disabled={busy} onClick={()=>{setSearch('');setRows(old=>[...old,blank()]);}}>+ {tr('Add word','Добавить слово')}</button><button type="button" disabled={busy} onClick={()=>void fillIpa()}>{tr('Fill missing IPA','Заполнить IPA')}</button></div></>}
+ {mode==='bulk'&&<><p>{tr('One word or phrase per line. Format: word | [IPA] | translation. Words without translations can be saved and completed later.','Одна запись на строку. Формат: слово | [IPA] | перевод. Можно сохранить слова без перевода и заполнить позже.')}</p><textarea rows={7} value={bulk} disabled={busy} onChange={e=>setBulk(e.target.value)} placeholder={'supplier | [səˈplaɪə] | поставщик\nretailer | розничный продавец\ncommute'}/><div className="pp-vocabulary-actions"><button type="button" disabled={!bulk.trim()||busy} onClick={applyBulk}>{tr('Add words','Добавить слова')}</button><button type="button" onClick={()=>void copy('Add British IPA in square brackets and Russian translations to these English words and phrases. Return only one line per entry: word | [IPA] | translation.\n'+(bulk.trim()||exportText))}>{tr('Copy prompt for ChatGPT','Копировать запрос для ChatGPT')}</button></div></>}
+ {mode==='train'&&<VocabularyTrainer key={JSON.stringify(ready)} words={ready}/>}
+ <div className="pp-vocabulary-actions"><button type="button" onClick={()=>void copy(exportText)}>{tr('Copy word list','Копировать список')}</button><button type="button" className="primary" disabled={!dirty||busy} onClick={()=>void save()}>{busy?tr('Working…','Подождите…'):tr('Save','Сохранить')}</button><span role="status">{dirty?tr('Unsaved changes','Есть несохранённые изменения'):tr('Saved','Сохранено')}</span></div>
+ </>}
+ </section>;
+}

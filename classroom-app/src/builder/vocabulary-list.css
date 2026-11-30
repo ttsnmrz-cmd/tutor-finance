@@ -34,3 +34,9 @@
 @container(max-width:1000px){.mb-vocab-card-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,148px),1fr))}}
 @container(max-width:360px){.mb-vocab-card-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,125px),1fr))}}
 .mb-vocab-trainer[data-card-count="1"] .mb-vocab-card-grid{grid-template-columns:1fr}
+
+.pp-vocabulary-host{min-width:0;width:100%;box-sizing:border-box;--ink:var(--text-color,#1f242d);--card:var(--card-bg,#fff);--line:var(--border-color,#d9dce3);--muted:var(--text-secondary,#6b7280);--purple:var(--primary-color,#4e2a84);--soft:var(--accent-soft,#eee8f7);}
+.pp-vocabulary-heading,.pp-vocabulary-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:8px 0;}
+.pp-vocabulary-heading{justify-content:space-between}.pp-vocabulary-heading h2{margin:0;font-size:20px;}.pp-vocabulary-heading button{font-size:24px;}
+.pp-vocabulary-table{max-height:48dvh;overflow:auto;overscroll-behavior:contain}.pp-vocabulary-table input{min-width:0;padding:6px;}.pp-vocabulary-table .mb-vocab-fields{grid-template-columns:minmax(0,1fr) minmax(0,.8fr) minmax(0,1.3fr) auto;}
+.pp-vocabulary-host textarea{width:100%;box-sizing:border-box;}
