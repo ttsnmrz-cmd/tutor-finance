@@ -42,10 +42,10 @@ export function MaterialsLibraryPreview({user}:{user:string;onOld:()=>void}){
   const launch=async(detail:{materialId?:string;sessionId?:string})=>{
    consume();if(!detail.materialId||!detail.sessionId)return;
    if(!window.dispatchEvent(new Event('profiprofit:checkpoint-material-navigation',{cancelable:true})))return;
-   const epoch=++navigationEpoch.current;
+   const epoch=++navigationEpoch.current;liveLaunchEpoch.current=epoch;
    try{const data=await repo.library();if(!active||epoch!==navigationEpoch.current)return;const found=data.drafts.find(row=>row.id===detail.materialId);if(!found)throw Error('Материал занятия не найден в вашей библиотеке.');
     setDrafts(data.drafts as LibraryPlan[]);setFolder(found.section_id);setNavigation(null);setLiveSessionId(detail.sessionId);setLivePreview(true);setEditor(found as LibraryPlan);setLegacyEditor(false);rememberLocation(found.id,'live',detail.sessionId);setError('');
-   }catch(e){if(active&&epoch===navigationEpoch.current)setError((e as Error).message);}
+   }catch(e){if(active&&epoch===navigationEpoch.current)setError((e as Error).message);}finally{if(liveLaunchEpoch.current===epoch)liveLaunchEpoch.current=null;}
   };
   try{const raw=sessionStorage.getItem('profiprofit:pending-live-material');if(raw){consume();const route=readMaterialLocation(user);if(!route?.material)void launch(JSON.parse(raw));}}catch{}
   const open=(event:Event)=>{const detail=(event as CustomEvent<{materialId?:string;sessionId?:string}>).detail;if(detail)void launch(detail);};
@@ -54,7 +54,7 @@ export function MaterialsLibraryPreview({user}:{user:string;onOld:()=>void}){
  useEffect(()=>{const leave=()=>{navigationEpoch.current++;setNavigation(null);setLibraryTab('lessons');setEditor(null);setLegacyEditor(false);setFolder(null);setMenu(null);setAction(null);rememberLocation(null);};window.addEventListener('profiprofit:leave-materials',leave);return()=>window.removeEventListener('profiprofit:leave-materials',leave);},[user]);
  const locationKey='profiprofit:classroom:location:'+user;
  const [navigation,setNavigation]=useState<MaterialLocation|null>(()=>readMaterialLocation(user));
- const navigationEpoch=useRef(0);
+ const navigationEpoch=useRef(0),liveLaunchEpoch=useRef<number|null>(null);
  const editorRef=useRef(editor);editorRef.current=editor;
  const liveRef=useRef(livePreview);liveRef.current=livePreview;
  function record(location:MaterialLocation,replace=false){writeMaterialLocation(user,location,replace);}
@@ -86,7 +86,7 @@ export function MaterialsLibraryPreview({user}:{user:string;onOld:()=>void}){
    record(next,true);setNavigation(next);setFolder(found.section_id);setLivePreview(false);setLiveSessionId(undefined);setLegacyEditor(false);setEditor(found);rememberLocation(found.id);setError('');
   }catch(e){if(epoch!==navigationEpoch.current)return;setEditor(null);setError((e as Error).message);rememberLocation(null);const next={folder:location.folder,material:null};record(next,true);setNavigation(next);}
  }
- async function load(){try{setError('');const epoch=navigationEpoch.current;const data=await repo.library();setDrafts(data.drafts as LibraryPlan[]);setVersions(data.versions);setSections(await repo.sections());if(epoch!==navigationEpoch.current)return;if(!editorRef.current){try{
+ async function load(){try{setError('');const epoch=navigationEpoch.current;const data=await repo.library();setDrafts(data.drafts as LibraryPlan[]);setVersions(data.versions);setSections(await repo.sections());if(epoch!==navigationEpoch.current||liveLaunchEpoch.current!==null)return;if(!editorRef.current&&!liveRef.current){try{
   const route=readMaterialLocation(user);if(route){await restoreHistory(route);}
   else {const saved=JSON.parse(sessionStorage.getItem(locationKey)||'null') as {id?:string;mode?:string;sessionId?:string}|null;if(saved?.id){const found=data.drafts.find(d=>d.id===saved.id) as LibraryPlan|undefined;if(found){setFolder(found.section_id);setLivePreview(saved.mode==='live'&&!!saved.sessionId);setLiveSessionId(saved.mode==='live'?saved.sessionId:undefined);setEditor(found);setLegacyEditor(saved.mode==='studio');if(saved.mode!=='live'){const next={folder:found.section_id,material:found.id};record(next,true);setNavigation(next);}}else rememberLocation(null);}else record({folder:null,material:null},true);}
  }catch{}}}catch(e){setError((e as Error).message);}}
@@ -98,7 +98,7 @@ export function MaterialsLibraryPreview({user}:{user:string;onOld:()=>void}){
  function folderSummary(id:string|null){const visited=new Set<string>();const queue=[id];while(queue.length){const parent=queue.pop();for(const f of sections){if(f.parent_id===parent&&!visited.has(f.id)&&f.id!==id){visited.add(f.id);queue.push(f.id);}}}const total=drafts.filter(d=>d.section_id===id||(d.section_id!==null&&visited.has(d.section_id))).length;return countText(total,'material')+' · '+countText(visited.size,'folder');}
  const children=sections.filter(f=>f.parent_id===folder),materials=drafts.filter(d=>d.section_id===folder);
  function manualRank(id:string){return materialRank(effectiveOrders,folder,id);}
- const rows=[...children.map(f=>({id:f.id,title:f.title,updated:f.updated_at,folder:f,material:null as LibraryPlan|null})),...materials.map(m=>({id:m.id,title:m.body.title,updated:m.updated_at,folder:null as MaterialSection|null,material:m}))].filter(r=>r.title.toLocaleLowerCase().includes(search.toLocaleLowerCase())).sort((a,b)=>Number(!!b.folder)-Number(!!a.folder)||(a.folder&&b.folder?(folderRank(a.id)-folderRank(b.id)||a.folder.position-b.folder.position||a.title.localeCompare(b.title)):sort==='manual'?manualRank(a.id)-manualRank(b.id)||b.updated.localeCompare(a.updated):sort==='name'?a.title.localeCompare(b.title):sort==='updated'?b.updated.localeCompare(a.updated):a.material&&b.material?compareMaterialNumbers(a.material,b.material,sort==='number-desc'):a.title.localeCompare(b.title)));
+ const rows=[...children.map(f=>({id:f.id,title:f.title,updated:f.updated_at,folder:f,material:null as LibraryPlan|null})),...materials.map(m=>({id:m.id,title:m.body.title,updated:m.updated_at,folder:null as MaterialSection|null,material:m}))].filter(r=>r.title.toLocaleLowerCase().includes(search.toLocaleLowerCase())).sort((a,b)=>Number(!!b.folder)-Number(!!a.folder)||(a.folder&&b.folder?(folderRank(a.id)-folderRank(b.id)||(sort==='name'?a.title.localeCompare(b.title):a.folder.position-b.folder.position||a.title.localeCompare(b.title))):sort==='manual'?manualRank(a.id)-manualRank(b.id)||b.updated.localeCompare(a.updated):sort==='name'?a.title.localeCompare(b.title):sort==='updated'?b.updated.localeCompare(a.updated):a.material&&b.material?compareMaterialNumbers(a.material,b.material,sort==='number-desc'):a.title.localeCompare(b.title)));
  function reorderMaterial(target:string,after:boolean){const source=dragMaterial.current;dragMaterial.current=null;setDropTarget(null);if(!source||source===target||search.trim())return;const from=rows.find(r=>r.id===source),to=rows.find(r=>r.id===target);if(!from||!to||!!from.folder!==!!to.folder)return;const ids=rows.filter(r=>!!r.folder===!!from.folder).map(r=>r.id).filter(id=>id!==source);const at=ids.indexOf(target);if(at<0)return;ids.splice(at+(after?1:0),0,source);if(from.folder){const next={...folderOrders,[folder||'root']:ids};setFolderOrders(next);try{localStorage.setItem(folderOrderKey,JSON.stringify(next));}catch{}}else{const next={...effectiveOrders,[folder||'root']:ids};setManualOrders(next);try{localStorage.setItem(orderKey,JSON.stringify(next));}catch{}}setSort('manual');}
 
  function toggle(id:string){setOpen(old=>{const next=new Set(old);next.has(id)?next.delete(id):next.add(id);return next;});}
