@@ -224,8 +224,8 @@ try{
   check(Math.abs(notesHeading.getBoundingClientRect().top-pinned)<=2,'notes toolbar no longer pinned');
   const toolbarTop=notesHeading.getBoundingClientRect().top;notesText.scrollTop=200;
   check(notesText.scrollTop>0&&Math.abs(notesHeading.getBoundingClientRect().top-toolbarTop)<1,'notes internal scroll regressed');
-  window.scrollTo(0,0);
-  await waitFor(reachesBottom,'notes height not restored when scrolling back');
+  window.scrollTo({top:0,behavior:'instant'});
+  try{await waitFor(()=>scrollY<=1&&reachesBottom(),'notes height not restored when scrolling back');}catch(error){throw Error(error.message+'; scroll='+scrollY+' workspaceTop='+workspace.getBoundingClientRect().top+' notesTop='+notes.getBoundingClientRect().top+' notesBottom='+notes.getBoundingClientRect().bottom+' viewport='+innerHeight+' measured='+workspace.style.getPropertyValue('--mb-notes-height'));}
  }
 
  document.querySelector('#result').textContent='PASS P1: free ordering edit, copy, shared order, reset, normal grading, image teacher labels, homework active and review, aligned reset, text without reset, private note icon';

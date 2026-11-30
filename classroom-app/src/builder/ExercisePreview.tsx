@@ -112,8 +112,8 @@ function ExercisePreviewSession({plan,selected,onBack,onNavigate,scopeKey,assetS
    if(!studentMode)update('--mb-notes-height',Math.max(160,viewport-Math.max(8,top)-16));
   };
   resize();const observer=new ResizeObserver(resize);if(el.parentElement)observer.observe(el.parentElement);if(el.previousElementSibling)observer.observe(el.previousElementSibling);
-  window.addEventListener('resize',resize);if(!studentMode)window.addEventListener('scroll',resize,{passive:true});
-  return()=>{observer.disconnect();window.removeEventListener('resize',resize);window.removeEventListener('scroll',resize);el.style.removeProperty('--mb-workspace-min');el.style.removeProperty('--mb-notes-height');};
+  window.addEventListener('resize',resize);if(!studentMode)window.addEventListener('scroll',resize,{passive:true,capture:true});
+  return()=>{observer.disconnect();window.removeEventListener('resize',resize);window.removeEventListener('scroll',resize,true);el.style.removeProperty('--mb-workspace-min');el.style.removeProperty('--mb-notes-height');};
  },[!!homework,studentMode]);
  const focusKey='pp-preview-focus:'+ (studentMode?'student':'teacher')+':'+(homework?'homework':'lesson');
  const [focusMode,setFocusMode]=useState(()=>{try{const saved=localStorage.getItem(focusKey);if(saved!==null)return saved==='true';}catch{}return !!liveSessionId&&!homework;});
