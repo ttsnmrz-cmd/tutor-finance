@@ -2036,16 +2036,17 @@ function ppNotebookButtonLabel(button){
 function ppNotebookButton(){
  const button=document.createElement('button');button.type='button';button.className='pp-student-join pp-notebook-button';ppNotebookButtonLabel(button);button.onclick=ppOpenNotebook;return button;
 }
-function ppOpenNotebook(){
+function ppOpenNotebook(initialText){
  const token=new URLSearchParams(location.search).get('token');
- if(!ppCanOpenNotebook()||!token||document.getElementById('pp-notebook-dialog'))return;
- if(typeof window.mountProfiProfitNotebook!=='function'){alert(homeworkText('Notebook unavailable. Refresh the page.','Блокнот недоступен. Обновите страницу.'));return;}
+ if(!ppCanOpenNotebook()||!token||document.getElementById('pp-notebook-dialog'))return false;
+ if(typeof window.mountProfiProfitNotebook!=='function'){alert(homeworkText('Notebook unavailable. Refresh the page.','Блокнот недоступен. Обновите страницу.'));return false;}
  const dialog=document.createElement('dialog');dialog.id='pp-notebook-dialog';dialog.className='app-card';dialog.style.cssText='width:min(760px,94vw);max-height:88dvh;overflow:auto;box-sizing:border-box;margin:auto;padding:20px;background:var(--card-bg);color:var(--text-color)';
  const host=document.createElement('div');dialog.append(host);document.body.append(dialog);
  dialog.addEventListener('cancel',e=>{e.preventDefault();host.querySelector('[data-notebook-close]')?.click();});
- const cleanup=window.mountProfiProfitNotebook(host,token,supabaseClient,()=>dialog.close());
- dialog.addEventListener('close',()=>{cleanup();dialog.remove();},{once:true});dialog.showModal();
+ const cleanup=window.mountProfiProfitNotebook(host,token,supabaseClient,()=>dialog.close(),typeof initialText==='string'?initialText.trim().slice(0,300):undefined);
+ dialog.addEventListener('close',()=>{cleanup();dialog.remove();},{once:true});dialog.showModal();return true;
 }
+window.ppOpenStudentNotebook=ppOpenNotebook;
 function ensureStudentQuickActions(){
  const header=document.querySelector('#student-public-view .student-brand-header[data-shared-header="1"]');
  if(!header)return null;
@@ -2441,8 +2442,8 @@ function showPublicLessonMaterial(data,studentId,lessonId){
    if(actions){
      installStudentProfileMenu(actions);
      actions.prepend(back);
-     if(ppCanOpenNotebook())actions.prepend(ppNotebookButton());
-   }else{if(ppCanOpenNotebook())header.append(ppNotebookButton());header.append(back);}
+     if(ppCanOpenNotebook()&&!window.ppNotebookInClassroomToolbar)actions.prepend(ppNotebookButton());
+   }else{if(ppCanOpenNotebook()&&!window.ppNotebookInClassroomToolbar)header.append(ppNotebookButton());header.append(back);}
    overlay.append(header);
  }
  const layout=document.createElement('div');layout.className='pp-student-live-layout pp-student-live-one-page';
