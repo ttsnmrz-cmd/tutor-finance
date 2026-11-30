@@ -21,13 +21,14 @@ window.openCalendarLivePicker=async function(sessionId=null){
   const {data:{user},error:authError}=await supabaseClient.auth.getUser();
   if(authError||!user)throw Error('Войдите в аккаунт преподавателя.');
   const [session,plans,versions,folders]=await Promise.all([
-   supabaseClient.from('live_sessions').select('id,material_plan_id,material_version_id').eq(changingSession?'id':'calendar_lesson_id',changingSession||id).maybeSingle(),
+   supabaseClient.from('live_sessions').select('id,material_plan_id,material_version_id,status').eq(changingSession?'id':'calendar_lesson_id',changingSession||id).maybeSingle(),
    supabaseClient.from('teaching_lesson_plans').select('id,body,section_id').eq('teacher_id',user.id),
    supabaseClient.from('teaching_lesson_versions').select('id,plan_id,published_at').eq('teacher_id',user.id).order('published_at',{ascending:false}),
    supabaseClient.from('material_sections').select('id,title,parent_id,position').eq('teacher_id',user.id).order('position')
   ]);
   for(const r of [session,plans,versions,folders])if(r.error)throw r.error;
   const existing=session.data;
+  picker.dataset.completedMaterial=existing?.status==='completed'?existing.material_plan_id||'':'';
   select.append(new Option('Без материала (выбрать позже)',''));
   const latest=new Map();
   for(const v of versions.data||[])if(!latest.has(v.plan_id))latest.set(v.plan_id,v.id);
@@ -42,12 +43,12 @@ window.openCalendarLivePicker=async function(sessionId=null){
   append(select,all.filter(p=>!added.has(p.id)));
   select.value=existing?.material_plan_id||'';
   if(select.selectedIndex<0)select.value='';
-  select.disabled=false;
-  renderMaterialDropdown(select,sections,all);
+  select.disabled=!!picker.dataset.completedMaterial;
+  if(!select.disabled)renderMaterialDropdown(select,sections,all);
 
   picker.dataset.sessionId=existing?.id||'';
   document.getElementById('calendar-live-confirm').disabled=false;
-  status.textContent=existing?'Продолжите с выбранным материалом или выберите другой.':'Выберите материал для занятия. Можно продолжить без материала.';
+  status.textContent=picker.dataset.completedMaterial?'Откройте сохранённый урок в режиме просмотра.':existing?'Продолжите с выбранным материалом или выберите другой.':'Выберите материал для занятия. Можно продолжить без материала.';
   picker.dataset.versions=JSON.stringify(Object.fromEntries(latest));
  }catch(e){status.textContent='Ошибка: '+(e.message||e);document.getElementById('calendar-live-confirm').disabled=true;}
 };
@@ -111,15 +112,16 @@ window.confirmCalendarLiveSession=async function(){
  pending=true;confirm.disabled=true;status.textContent='Создаём или открываем сессию…';
  try{
   const plan=select.value||null,versions=JSON.parse(picker.dataset.versions||'{}');
-  const existing=picker.dataset.sessionId;const {data,error}=existing?{data:existing,error:null}:await supabaseClient.rpc('open_calendar_live_session',{p_calendar_lesson_id:Number(id),p_material_plan_id:plan,p_material_version_id:plan?(versions[plan]||null):null});
+  const existing=picker.dataset.sessionId,completedMaterial=picker.dataset.completedMaterial;
+  const {data,error}=existing?{data:existing,error:null}:await supabaseClient.rpc('open_calendar_live_session',{p_calendar_lesson_id:Number(id),p_material_plan_id:plan,p_material_version_id:plan?(versions[plan]||null):null});
   if(error)throw error;
-  if(existing){const changed=await supabaseClient.rpc('change_calendar_live_material',{p_session_id:data,p_material_plan_id:plan,p_material_version_id:plan?(versions[plan]||null):null});if(changed.error)throw changed.error;}
-  const started=await supabaseClient.rpc('start_calendar_live_session',{p_session_id:data});
+  if(existing&&!completedMaterial){const changed=await supabaseClient.rpc('change_calendar_live_material',{p_session_id:data,p_material_plan_id:plan,p_material_version_id:plan?(versions[plan]||null):null});if(changed.error)throw changed.error;}
+  const started=completedMaterial?{}:await supabaseClient.rpc('start_calendar_live_session',{p_session_id:data});
   if(started.error)throw started.error;
   picker.classList.add('hidden');
   const {data:session,error:sessionError}=await supabaseClient.from('live_sessions').select('material_plan_id').eq('id',data).single();
   if(sessionError)throw sessionError;
-  const materialId=session?.material_plan_id||plan;
+  const materialId=completedMaterial||session?.material_plan_id||plan;
   if(materialId){
    sessionStorage.setItem('profiprofit:pending-live-material',JSON.stringify({sessionId:data,materialId}));
    if(typeof closeLessonModal==='function')closeLessonModal();

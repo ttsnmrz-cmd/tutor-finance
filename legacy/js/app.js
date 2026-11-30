@@ -610,7 +610,7 @@ function switchTab(t,options={}){
     if(!window.dispatchEvent(new Event('profiprofit:return-material-library',{cancelable:true})))return;
   }
   if(t!=='materials' && !document.getElementById('tab-materials')?.classList.contains('hidden')){
-    window.dispatchEvent(new Event('profiprofit:leave-materials'));
+    if(!window.dispatchEvent(new Event('profiprofit:leave-materials',{cancelable:true})))return;
   }
   const allowed=['dashboard','calendar','students','materials','admin','settings'];
   if(!allowed.includes(t))t='dashboard';
@@ -1997,7 +1997,7 @@ async function openPublicCalendarLesson(index){
  const l=publicStudentCalendarLessons[index];
  if(!l||['cancelled_free','cancelled_charge','rescheduled'].includes(l.status))return;
  const live=publicStudentLiveStatuses.get(String(l.id));
- if(!live?.has_material){window.alert('Please wait until your teacher assigns a material to this lesson.');return;}
+ if(!live?.has_material||!['active','completed'].includes(live.status)){window.alert('Please wait until your teacher opens this lesson.');return;}
 
 
  const studentId=new URLSearchParams(location.search).get('student');
@@ -2066,7 +2066,8 @@ function updatePublicJoinButton(){
  let button=header.querySelector('.pp-student-join:not(.pp-student-homework):not(.pp-student-meet):not(.pp-notebook-button)');
  if(!button){button=document.createElement('button');button.type='button';button.className='pp-student-join';header.prepend(button);}
  const candidates=publicStudentCalendarLessons.filter(l=>!['cancelled_free','cancelled_charge','rescheduled'].includes(l.status)&&publicStudentLiveStatuses.get(String(l.id))?.has_material);
- const lesson=candidates.find(l=>publicCalendarTimeStatus(l)==='in_progress')||candidates.find(l=>publicCalendarTimeStatus(l)==='scheduled')||candidates[candidates.length-1];
+ const active=candidates.filter(l=>publicStudentLiveStatuses.get(String(l.id)).status==='active');
+ const lesson=active.find(l=>publicCalendarTimeStatus(l)==='in_progress')||active.find(l=>publicCalendarTimeStatus(l)==='scheduled')||active.at(-1)||candidates.filter(l=>publicStudentLiveStatuses.get(String(l.id)).status==='completed').at(-1);
  button.hidden=!lesson;
  if(publicQuickActionsLoading)setPublicQuickActionsLoading(true);
  button.textContent=window.getLanguage?.()==='en'?'Join lesson →':'Перейти на занятие →';
@@ -2435,7 +2436,7 @@ function showPublicLessonMaterial(data,studentId,lessonId){
    const back=document.createElement('button');
    back.type='button';back.className='pp-student-return';
    back.textContent='← Back to dashboard';
-   back.addEventListener('click',()=>{sessionStorage.removeItem('pp-student-live-lesson');overlay._classroomCleanup?.();overlay.remove();});
+   back.addEventListener('click',()=>{if(overlay.querySelector('[data-snapshot-unsaved]')&&!confirm(homeworkText('Progress has not been saved. Leave and discard unsaved changes?','Прогресс ещё не сохранён. Выйти и потерять несохранённые изменения?')))return;sessionStorage.removeItem('pp-student-live-lesson');overlay._classroomCleanup?.();overlay.remove();});
    const actions=header.querySelector('.pp-student-header-actions');
    if(actions){
      installStudentProfileMenu(actions);
@@ -2471,10 +2472,10 @@ function showPublicLessonMaterial(data,studentId,lessonId){
  }
  void refreshNotes();
 
- let materialSignature=JSON.stringify([data.session_id,data.plan]);
+ let materialSignature=JSON.stringify([data.session_id,data.snapshot_id,data.snapshot_id?data.status:null,data.plan]);
  function mountMaterial(next){
    overlay._classroomCleanup?.();
-   overlay._classroomCleanup=window.mountProfiProfitStudentLesson(host,next.plan,supabaseClient,next.session_id,Number(lessonId));
+   overlay._classroomCleanup=window.mountProfiProfitStudentLesson(host,next.plan,supabaseClient,next.session_id,Number(lessonId),next.snapshot_id,studentId,!!next.snapshot_id&&next.status!=='active');
  }
  if(typeof window.mountProfiProfitStudentLesson==='function')mountMaterial(data);
  else{host.textContent='Loading Classroom…';let count=0;const wait=setInterval(()=>{if(!host.isConnected){clearInterval(wait);return;}if(typeof window.mountProfiProfitStudentLesson==='function'){clearInterval(wait);mountMaterial(data);}else if(++count>30){clearInterval(wait);host.textContent='Classroom is unavailable. Please refresh the page.';}},300);}
@@ -2483,8 +2484,8 @@ function showPublicLessonMaterial(data,studentId,lessonId){
    try{
      const {data:next,error}=await ppStudentRpc('get_public_student_lesson_material',{p_student_id:studentId,p_calendar_lesson_id:lessonId});
      if(!host.isConnected||error||!next?.plan||typeof window.mountProfiProfitStudentLesson!=='function')return;
-     const signature=JSON.stringify([next.session_id,next.plan]);
-     if(signature!==materialSignature){
+     const signature=JSON.stringify([next.session_id,next.snapshot_id,next.snapshot_id?next.status:null,next.plan]);
+     if(signature!==materialSignature&&!host.querySelector('[data-snapshot-unsaved]')){
        sessionStorage.removeItem('student:'+next.session_id+':exercise');
        mountMaterial(next);
        materialSignature=signature;
@@ -2628,15 +2629,28 @@ function renderPublicStudentCalendar(lessonRows){
     const dayLessons=calendarLessons.filter(l=>l.date===key).sort((a,b)=>String(a.time||'').localeCompare(String(b.time||'')));
     return `<section class="calendar-day-column ${key===today?'is-today':''}">
       <div class="calendar-day-heading"><span class="calendar-weekday">${d.toLocaleDateString(lang,{weekday:'short'}).replace('.','')}</span><span class="calendar-day-number">${d.getDate()}</span></div>
-      <div class="calendar-day-events">${dayLessons.length?dayLessons.map(l=>`<div class="calendar-event-card">
+      <div class="calendar-day-events">${dayLessons.length?dayLessons.map(l=>{
+        const live=publicStudentLiveStatuses.get(String(l.id));
+        const canOpen=live?.has_material&&['active','completed'].includes(live.status)&&!['cancelled_free','cancelled_charge','rescheduled'].includes(l.status);
+        const tag=canOpen?'button':'div';
+        const action=canOpen?' type="button" data-open-public-lesson="'+calendarLessons.indexOf(l)+'"':'';
+        return `<${tag} class="calendar-event-card"${action}>
         <span class="calendar-event-time">${esc(displayTime(l.time))}</span>
         <span class="calendar-event-title ${['rescheduled','cancelled_charge','cancelled_free'].includes(l.status)?'is-cancelled':''}">${esc(l.student||'Занятие')}</span>
         <span class="calendar-event-meta">${l.duration||60} мин</span>
         <span class="calendar-event-meta">${esc(money(l.price??publicStudent?.price??0))}</span>
         <span class="status ${publicCalendarTimeStatus(l)==='in_progress'?'bg-green-100 text-green-800':statusClass[publicCalendarTimeStatus(l)]||'bg-slate-100 text-slate-700'}">${publicCalendarTimeStatus(l)==='in_progress'?'● In progress':statusLabels[publicCalendarTimeStatus(l)]||publicCalendarTimeStatus(l)}</span>
-      </div>`).join(''):'<p class="calendar-empty-day">Нет занятий</p>'}</div>
+      </${tag}>`;}).join(''):'<p class="calendar-empty-day">Нет занятий</p>'}</div>
     </section>`;
   }).join('');
+  for(const card of grid.querySelectorAll('[data-open-public-lesson]')){
+    card.onclick=async()=>{
+      if(card.disabled)return;
+      card.disabled=true;
+      try{await openPublicCalendarLesson(Number(card.dataset.openPublicLesson));}
+      finally{card.disabled=false;}
+    };
+  }
 }
 
 
