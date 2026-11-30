@@ -1,1 +1,14 @@
 .mb-vocab-columns{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,180px),1fr));gap:12px;align-items:start}.mb-vocab-column{min-width:0;max-width:100%;box-sizing:border-box;border:1px solid #d9dce3;border-radius:12px;padding:8px 12px}.mb-vocab-word{padding:7px 0;border-bottom:1px solid #d9dce3;overflow-wrap:anywhere}.mb-vocab-word:last-child{border:0}.mb-vocab-word>div{display:flex;align-items:center;gap:6px}.mb-vocab-word span{display:block;font-size:.9em}.mb-vocab-ipa{opacity:.7}.mb-vocab-word button{background:transparent!important;border:0!important;color:inherit;cursor:pointer;padding:3px!important;display:inline-flex}.mb-vocab-fields{display:grid;grid-template-columns:1fr 1fr 1fr auto;gap:8px;margin:8px 0;align-items:center}.mb-vocab-fields input{min-width:0;width:100%}.mb-vocab-editor>label input{width:75px}.mb-vocab-editor textarea{display:block;width:100%;margin:8px 0}.mb-vocab-editor details{margin-top:12px}@media(max-width:480px){.mb-vocab-columns{grid-template-columns:1fr}.mb-vocab-fields{gap:4px}}
+.mb-vocab-trainer-launch{display:flex;justify-content:flex-end;margin-bottom:12px}
+.mb-vocab-trainer{width:min(100%,560px);margin:12px auto;display:flex;flex-direction:column;gap:14px;color:var(--ink);box-sizing:border-box}
+.mb-vocab-trainer-modes,.mb-vocab-trainer-actions{display:flex;gap:8px;flex-wrap:wrap}
+.mb-vocab-trainer-modes>button,.mb-vocab-trainer-actions>button{flex:1}
+.mb-vocab-trainer-modes>button[aria-pressed=true]{border-color:var(--purple)!important;color:var(--purple)!important;background:var(--soft)!important}
+.mb-vocab-trainer-progress{display:flex;align-items:center;gap:12px;font-size:14px}
+.mb-vocab-trainer-progress progress{flex:1;width:100%;accent-color:var(--purple);height:8px}
+.mb-vocab-flashcard{min-height:180px;padding:24px 16px;box-sizing:border-box;background:var(--card);border:1px solid var(--line);border-radius:16px;display:flex;flex-direction:column;gap:12px;align-items:center;justify-content:center;text-align:center;overflow-wrap:anywhere}
+.mb-vocab-flashcard-prompt{font-size:clamp(22px,4vw,32px);max-width:100%}
+.mb-vocab-flashcard-answer{border-top:1px solid var(--line);padding-top:12px;width:100%;display:flex;flex-direction:column;gap:4px;font-size:22px}
+.mb-vocab-flashcard-answer span{font-size:15px;color:var(--muted)}
+.mb-vocab-trainer-result{text-align:center;display:flex;flex-direction:column;gap:8px;padding:20px;border:1px solid var(--line);border-radius:16px}
+.mb-vocab-trainer button{min-height:40px}

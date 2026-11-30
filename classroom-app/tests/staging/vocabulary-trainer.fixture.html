@@ -1,0 +1,26 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Vocabulary trainer regression</title><div id="target"></div><output id="result">PENDING</output>
+<script type="module">
+import React from 'react';
+import {createRoot} from 'react-dom/client';
+import {flushSync} from 'react-dom';
+import {VocabularyListPreview} from '../../src/builder/VocabularyListExercise.tsx';
+import '../../src/builder/builder.css';
+const root=createRoot(document.querySelector('#target')),check=(x,m)=>{if(!x)throw Error(m)};
+const block={id:'vocab',type:'text',vocabularyWords:[{word:'airport',ipa:'[eəpɔːt]',translation:'аэропорт'},{word:'seat',ipa:'[siːt]',translation:'сиденье'},{word:'no translation',ipa:'',translation:''}]};
+const button=text=>[...document.querySelectorAll('button')].find(e=>e.textContent.trim()===text);
+const click=text=>{const b=button(text);check(b,'missing '+text);flushSync(()=>b.click());};
+const prompt=()=>document.querySelector('.mb-vocab-flashcard-prompt')?.textContent;
+try{
+ flushSync(()=>root.render(React.createElement(VocabularyListPreview,{block})));
+ click('Practise words');check(prompt()==='airport','first card wrong');check(!document.querySelector('.mb-vocab-flashcard-answer'),'answer visible before reveal');
+ click('Show answer');check(document.querySelector('.mb-vocab-flashcard-answer').textContent.includes('аэропорт'),'translation not shown');
+ click('Repeat');check(prompt()==='seat','next card wrong');
+ click('Show answer');click('I know it');check(document.querySelector('.mb-vocab-trainer-result').textContent.includes('Known: 1'),'round score wrong');
+ click('Practise missed words');check(prompt()==='airport','missed-only round incorrect');
+ click('Show answer');click('I know it');check(!button('Practise missed words'),'known card retained in missed deck');
+ click('Translation → EN');check(prompt()==='аэропорт','reverse direction incorrect');check(!document.querySelector('.mb-vocab-listen'),'reverse mode leaks spoken answer');
+ click('Show answer');check(document.querySelector('.mb-vocab-flashcard-answer').textContent.includes('airport'),'reverse answer incorrect');
+ click('Back to word list');check(document.querySelectorAll('.mb-vocab-word').length===3&&!document.querySelector('.mb-vocab-trainer'),'return to list failed');
+ document.querySelector('#result').textContent='PASS vocabulary trainer: reveal, grading, missed-only round, reverse direction, return';
+}catch(e){document.querySelector('#result').textContent='FAIL '+e.message;}
+</script>

@@ -23,5 +23,48 @@ export function VocabularyListEditor({block,onChange}:{block:Block;onChange:(b:B
 }
 export function VocabularyListPreview({block}:{block:Block}){
  const b=block as VocabularyBlock,words=(b.vocabularyWords||[]).filter(w=>w.word.trim()),n=Math.max(1,Math.min(50,Math.floor(b.wordsPerColumn||5))),columns=Array.from({length:Math.ceil(words.length/n)},(_,i)=>words.slice(i*n,(i+1)*n));
- return <div className="mb-vocab-columns">{columns.map((col,i)=><div className="mb-vocab-column" key={i}>{col.map((w,j)=><div className="mb-vocab-word" key={j}><div><strong>{w.word}</strong> <button type="button" aria-label={'Listen: '+w.word} title={'Listen: '+w.word} onClick={()=>speak(w.word)}><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M11 5 6 9H3v6h3l5 4zM15 9a4 4 0 0 1 0 6M18 6a8 8 0 0 1 0 12"/></svg></button></div>{w.ipa&&<span className="mb-vocab-ipa">{formatIpa(w.ipa)}</span>}{w.translation&&<span>{w.translation}</span>}</div>)}</div>)}</div>;
+ const [training,setTraining]=useState(false);
+ const learnable=words.filter(w=>w.translation.trim());
+ const ru=document.documentElement.lang==='ru';
+ return <>{learnable.length>0&&<div className="mb-vocab-trainer-launch"><button type="button" className="primary" onClick={()=>setTraining(v=>!v)}>{training?(ru?'К списку слов':'Back to word list'):(ru?'Тренировать слова':'Practise words')}</button></div>}{training&&learnable.length?<VocabularyTrainer key={JSON.stringify(learnable)} words={learnable}/>:<div className="mb-vocab-columns">{columns.map((col,i)=><div className="mb-vocab-column" key={i}>{col.map((w,j)=><div className="mb-vocab-word" key={j}><div><strong>{w.word}</strong> <button type="button" aria-label={'Listen: '+w.word} title={'Listen: '+w.word} onClick={()=>speak(w.word)}><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M11 5 6 9H3v6h3l5 4zM15 9a4 4 0 0 1 0 6M18 6a8 8 0 0 1 0 12"/></svg></button></div>{w.ipa&&<span className="mb-vocab-ipa">{formatIpa(w.ipa)}</span>}{w.translation&&<span>{w.translation}</span>}</div>)}</div>)}</div>}</>;
+}
+
+/** A private self-study round: it never changes the live answers or homework grade. */
+export function VocabularyTrainer({words}:{words:Word[]}){
+ const ru=document.documentElement.lang==='ru',tr=(en:string,rus:string)=>ru?rus:en;
+ const [direction,setDirection]=useState<'en'|'ru'>('en');
+ const [deck,setDeck]=useState(()=>words.map((_,i)=>i));
+ const [index,setIndex]=useState(0),[revealed,setRevealed]=useState(false),[missed,setMissed]=useState<number[]>([]);
+ const [locked,setLocked]=useState(false);
+ const finished=index>=deck.length,current=words[deck[index]];
+ function start(ids:number[],nextDirection=direction){
+  setDirection(nextDirection);setDeck([...ids]);setIndex(0);setRevealed(false);setMissed([]);setLocked(false);
+ }
+ function grade(known:boolean){
+  if(!revealed||finished||locked)return;
+  setLocked(true);if(!known)setMissed(old=>[...old,deck[index]]);
+  setIndex(i=>i+1);setRevealed(false);
+ }
+ useEffect(()=>{setLocked(false);},[index,deck]);
+ if(!words.length)return null;
+ return <section className="mb-vocab-trainer" aria-label={tr('Vocabulary trainer','Тренажёр слов')}>
+  <div className="mb-vocab-trainer-modes" role="group" aria-label={tr('Practice direction','Направление тренировки')}>
+   <button type="button" aria-pressed={direction==='en'} onClick={()=>start(words.map((_,i)=>i),'en')}>EN → {tr('Translation','Перевод')}</button>
+   <button type="button" aria-pressed={direction==='ru'} onClick={()=>start(words.map((_,i)=>i),'ru')}>{tr('Translation','Перевод')} → EN</button>
+  </div>
+  <div className="mb-vocab-trainer-progress"><progress value={Math.min(index,deck.length)} max={deck.length}/><span role="status">{Math.min(index,deck.length)} / {deck.length}</span></div>
+  {finished?<div className="mb-vocab-trainer-result">
+   <h3>{tr('Round complete','Раунд завершён')}</h3>
+   <p>{tr('Known','Знаю')}: <strong>{deck.length-missed.length}</strong> · {tr('Repeat','Повторить')}: <strong>{missed.length}</strong></p>
+   {missed.length>0&&<button type="button" className="primary" onClick={()=>start(missed)}>{tr('Practise missed words','Повторить незнакомые слова')}</button>}
+   <button type="button" onClick={()=>start(words.map((_,i)=>i))}>{tr('Start again','Начать заново')}</button>
+  </div>:<>
+   <div className="mb-vocab-flashcard">
+    <strong className="mb-vocab-flashcard-prompt">{direction==='en'?current.word:current.translation}</strong>
+    {(direction==='en'||revealed)&&<button type="button" className="mb-vocab-listen" aria-label={tr('Listen','Прослушать')+': '+current.word} onClick={()=>speak(current.word)}>♪ {tr('Listen','Прослушать')}</button>}
+    {revealed&&<div className="mb-vocab-flashcard-answer"><strong>{direction==='en'?current.translation:current.word}</strong>{current.ipa&&<span>{formatIpa(current.ipa)}</span>}</div>}
+   </div>
+   {!revealed?<button type="button" className="primary mb-vocab-reveal" onClick={()=>setRevealed(true)}>{tr('Show answer','Показать ответ')}</button>:<div className="mb-vocab-trainer-actions"><button type="button" disabled={locked} onClick={()=>grade(false)}>{tr('Repeat','Повторить')}</button><button type="button" className="primary" disabled={locked} onClick={()=>grade(true)}>{tr('I know it','Знаю')}</button></div>}
+  </>}
+ </section>;
 }
