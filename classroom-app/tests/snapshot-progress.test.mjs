@@ -135,7 +135,7 @@ const draft = {
   title: 'Draft',
   teacherNote: 'private',
   blocks: [
-    {id:'first', correctAnswer:'private', items:[{id:'one', expected:'private'},{id:'two'}]},
+    {id:'first', correctAnswer:'work', teacherNote:'private block note', privateNotes:'private block data', items:[{id:'one', expected:'work', answer:'works', privateNotes:'private item data', teacherNote:'private item note'},{id:'two'}]},
     {id:'second', hiddenFromStudent:true},
     {id:'third'},
   ],
@@ -172,7 +172,8 @@ test('SQL snapshots, legacy reads, authorization, conflicts, and material versio
   `);
   await db.query('INSERT INTO teaching_lesson_plans VALUES ($1,$2,1,$3)', [plan,teacher,draft]);
   await db.query('INSERT INTO teaching_lesson_versions VALUES ($1,$2,$3,$4)', [version,teacher,plan,versionBody]);
-  await db.exec(oldReader);
+  // Production retains grading data for client-side checking.
+  await db.exec(oldReader.replace("(b - 'teacherNote' - 'expected' - 'answer' - 'correctAnswer')","(b - 'teacherNote' - 'privateNotes')").replace("i - 'expected' - 'answer' - 'correctAnswer'","i - 'privateNotes'"));
   await db.exec(`
     CREATE FUNCTION public.get_secure_student_lesson_material(p_access_token uuid,p_calendar_lesson_id bigint)
     RETURNS jsonb LANGUAGE sql SECURITY DEFINER SET search_path='' AS $$
@@ -197,8 +198,12 @@ test('SQL snapshots, legacy reads, authorization, conflicts, and material versio
   const legacy = await read();
   assert.equal(legacy.snapshot_id,null);
   assert.equal(legacy.title,'Published');
-  assert.equal(legacy.plan.blocks[0].correctAnswer,undefined);
-  assert.equal(legacy.plan.blocks[0].items[0].expected,undefined);
+  assert.equal(legacy.plan.blocks[0].correctAnswer,'work');
+  assert.equal(legacy.plan.blocks[0].items[0].expected,'work');
+  assert.equal(legacy.plan.blocks[0].items[0].answer,'works');
+  assert.equal(legacy.plan.blocks[0].teacherNote,undefined);
+  assert.equal(legacy.plan.blocks[0].privateNotes,undefined);
+  assert.equal(legacy.plan.blocks[0].items[0].privateNotes,undefined);
   await assert.rejects(teacherRead,{code:'42501'});
   await assert.rejects(() => db.query('SELECT * FROM live_snapshot_progress'),{code:'42501'});
 
@@ -219,6 +224,13 @@ test('SQL snapshots, legacy reads, authorization, conflicts, and material versio
   assert.equal(published.title,'Published');
   assert.deepEqual(published.plan.blocks.map(b=>b.id),['first','third']);
   assert.equal(published.plan.teacherNote,undefined);
+  assert.equal(published.plan.blocks[0].teacherNote,undefined);
+  assert.equal(published.plan.blocks[0].privateNotes,undefined);
+  assert.equal(published.plan.blocks[0].items[0].teacherNote,undefined);
+  assert.equal(published.plan.blocks[0].items[0].privateNotes,undefined);
+  assert.equal(published.plan.blocks[0].correctAnswer,'work');
+  assert.equal(published.plan.blocks[0].items[0].expected,'work');
+  assert.equal(published.plan.blocks[0].items[0].answer,'works');
   assert.equal(await read(replacement),null);
   assert.deepEqual(await load(original.id),{state:{answers:{},position:null,passed:[]},revision:0});
   assert.equal(Number(await save(original.id,0,state('student','third'))),1);
