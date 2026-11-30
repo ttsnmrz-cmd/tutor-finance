@@ -1601,3 +1601,8 @@ html[data-theme] .mb-selection-popup .mb-student-selection-actions button svg{wi
  #pp-vocabulary-dialog .pp-vocabulary-table .mb-vocab-fields{grid-template-columns:20px minmax(0,1fr) minmax(0,.85fr) minmax(0,1fr) 30px;gap:4px;}
  #pp-vocabulary-dialog .pp-vocabulary-table .mb-vocab-fields>button{padding:0!important;width:30px;min-width:0;}
 }
+
+#pp-vocabulary-dialog .mb-vocab-trainer .mb-vocab-card-grid .mb-vocab-flashcard{height:280px!important;min-height:280px!important;max-height:280px!important;overflow:hidden!important;}
+#pp-vocabulary-dialog .mb-vocab-trainer-toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+#pp-vocabulary-dialog .mb-vocab-trainer-toolbar .mb-vocab-trainer-settings label{flex-direction:row!important;align-items:center;}
+#pp-vocabulary-dialog .mb-vocab-trainer-toolbar .mb-vocab-trainer-settings select{width:55px;min-width:55px;min-height:34px;}

@@ -94,3 +94,25 @@
  #pp-vocabulary-dialog .pp-vocabulary-table .mb-vocab-fields{grid-template-columns:20px minmax(0,1fr) minmax(0,.85fr) minmax(0,1fr) 30px;gap:4px;}
  #pp-vocabulary-dialog .pp-vocabulary-table .mb-vocab-fields>button{padding:0!important;width:30px;min-width:0;}
 }
+
+/* Exact card dimensions, including unrevealed and graded states. */
+.mb-vocab-trainer .mb-vocab-card-grid .mb-vocab-flashcard{
+ box-sizing:border-box!important;height:280px!important;min-height:280px!important;max-height:280px!important;
+ grid-template-rows:36px minmax(0,1fr) 64px 44px!important;align-content:stretch!important;
+ overflow:hidden!important;
+}
+.mb-vocab-card-grid .mb-vocab-primary-word,.mb-vocab-card-grid .mb-vocab-flashcard-context{min-height:0;max-height:100%;overflow:auto;overscroll-behavior:contain;justify-content:safe center;}
+.mb-vocab-card-grid .mb-vocab-primary-word>*{flex-shrink:0;}
+.mb-vocab-card-grid .mb-vocab-flashcard-answer{overflow-wrap:anywhere;min-width:0;}
+.mb-vocab-card-grid .mb-vocab-card-actions{align-self:end!important;margin:0!important;}
+.mb-vocab-card-grid .mb-vocab-card-status{height:44px;display:grid;place-items:center;}
+.mb-vocab-trainer-toolbar{display:flex;align-items:center;gap:8px;min-width:0;flex-wrap:wrap;}
+.mb-vocab-trainer-toolbar .mb-vocab-trainer-modes{flex:1 1 240px;min-width:0;flex-wrap:nowrap;}
+.mb-vocab-trainer-toolbar .mb-vocab-trainer-modes>button{min-width:0;white-space:normal;}
+.mb-vocab-trainer-toolbar .mb-vocab-trainer-settings{margin-inline-start:auto;flex:0 0 auto;}
+.mb-vocab-trainer-toolbar .mb-vocab-trainer-settings label{display:flex;flex-direction:row;align-items:center;gap:6px;white-space:nowrap;font-size:12px;}
+.mb-vocab-trainer-toolbar .mb-vocab-trainer-settings select{min-width:55px;width:55px;min-height:34px;padding:4px;}
+/* A one-card deck stays centered, but its toolbar spans the available space. */
+.mb-vocab-trainer[data-card-count="1"]{max-width:none!important;}
+.mb-vocab-trainer[data-card-count="1"] .mb-vocab-card-grid{width:min(100%,480px);align-self:center;}
+@container(max-width:440px){.mb-vocab-trainer-toolbar{gap:5px;}.mb-vocab-trainer-toolbar .mb-vocab-trainer-modes{flex-basis:190px;gap:4px;}.mb-vocab-trainer-toolbar .mb-vocab-trainer-modes>button{font-size:11px!important;padding:4px!important;}.mb-vocab-trainer-toolbar .mb-vocab-trainer-settings label{font-size:11px;}}

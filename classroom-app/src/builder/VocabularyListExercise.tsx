@@ -58,11 +58,11 @@ export function VocabularyTrainer({words}:{words:Word[]}){
  function changeCount(value:CardCount){setCount(value);try{localStorage.setItem(cardCountKey,String(value));}catch{}}
  if(!words.length)return null;
  return <section className="mb-vocab-trainer" data-card-count={count} aria-label={tr('Vocabulary trainer','Тренажёр слов')}>
-  <div className="mb-vocab-trainer-modes" role="group" aria-label={tr('Practice direction','Направление тренировки')}>
+  <div className="mb-vocab-trainer-toolbar"><div className="mb-vocab-trainer-modes" role="group" aria-label={tr('Practice direction','Направление тренировки')}>
    <button type="button" aria-pressed={direction==='en'} onClick={()=>{if(direction!=='en')start(words.map((_,i)=>i),'en');}}>EN → {tr('Translation','Перевод')}</button>
    <button type="button" aria-pressed={direction==='ru'} onClick={()=>{if(direction!=='ru')start(words.map((_,i)=>i),'ru');}}>{tr('Translation','Перевод')} → EN</button>
   </div>
-  <div className="mb-vocab-trainer-settings"><label>{tr('Cards per batch','Карточек за раз')} <select aria-label={tr('Cards per batch','Карточек за раз')} value={count} onChange={e=>{const n=Number(e.target.value) as CardCount;if(cardCounts.includes(n))changeCount(n);}}>{cardCounts.map(n=><option key={n} value={n}>{n}</option>)}</select></label></div>
+  <div className="mb-vocab-trainer-settings"><label>{tr('Cards per batch','Карточек за раз')} <select aria-label={tr('Cards per batch','Карточек за раз')} value={count} onChange={e=>{const n=Number(e.target.value) as CardCount;if(cardCounts.includes(n))changeCount(n);}}>{cardCounts.map(n=><option key={n} value={n}>{n}</option>)}</select></label></div></div>
   <div className="mb-vocab-trainer-progress"><div className="mb-vocab-progress-track" role="progressbar" aria-valuenow={graded} aria-valuemax={deck.length} aria-valuemin={0}><span style={{width:(graded/deck.length*100)+"%"}}/></div><span role="status">{graded} / {deck.length}</span></div>
   {finished?<div className="mb-vocab-trainer-result">
    <h3>{tr('Round complete','Раунд завершён')}</h3>
