@@ -58,9 +58,13 @@ jobs:
           "$chrome" --headless=new --no-sandbox --disable-dev-shm-usage --virtual-time-budget=10000 --window-size=1280,900 --dump-dom "file://$PWD/tests/p2-portal-browser.html" > /tmp/p2-portal.html
           grep -oE '<output id="result">[^<]*</output>' /tmp/p2-portal.html
           grep -q '<output id="result">PASS' /tmp/p2-portal.html
+          "$chrome" --headless=new --no-sandbox --disable-dev-shm-usage --virtual-time-budget=10000 --window-size=600,900 --dump-dom "file://$PWD/tests/p2-portal-browser.html" > /tmp/p2-portal-narrow.html
+          grep -oE '<output id="result">[^<]*</output>' /tmp/p2-portal-narrow.html
+          grep -q '<output id="result">PASS' /tmp/p2-portal-narrow.html
           cd classroom-app
           node tests/material-numbers.test.mjs
           node --test tests/inline-choice-bulk.test.mjs
+          node --test tests/student-vocabulary.test.mjs
           pnpm exec vite --host 127.0.0.1 --port 8769 --strictPort >/tmp/notebook-vite.log 2>&1 &
           server=$!
           trap 'kill "$server" 2>/dev/null || true' EXIT
@@ -68,12 +72,18 @@ jobs:
             if curl -fsS http://127.0.0.1:8769/tests/staging/notebook-list.fixture.html >/dev/null; then break; fi
             sleep 1
           done
+          "$chrome" --headless=new --no-sandbox --disable-dev-shm-usage --virtual-time-budget=20000 --dump-dom http://127.0.0.1:8769/tests/staging/notebook-quick-save.fixture.html > /tmp/notebook-quick-save.html
+          grep -oE '<output id="result">[^<]*</output>' /tmp/notebook-quick-save.html
+          grep -q '<output id="result">PASS' /tmp/notebook-quick-save.html
           "$chrome" --headless=new --no-sandbox --disable-dev-shm-usage --virtual-time-budget=20000 --dump-dom http://127.0.0.1:8769/tests/staging/notebook-list.fixture.html > /tmp/notebook-list.html
           grep -oE '<output id="result">[^<]*</output>' /tmp/notebook-list.html
           grep -q '<output id="result">PASS' /tmp/notebook-list.html
           "$chrome" --headless=new --no-sandbox --disable-dev-shm-usage --virtual-time-budget=20000 --dump-dom http://127.0.0.1:8769/tests/staging/p1-exercises.fixture.html > /tmp/p1-exercises.html
           grep -oE '<output id="result">[^<]*</output>' /tmp/p1-exercises.html
           grep -q '<output id="result">PASS' /tmp/p1-exercises.html
+          "$chrome" --headless=new --no-sandbox --disable-dev-shm-usage --virtual-time-budget=20000 --dump-dom http://127.0.0.1:8769/tests/staging/student-vocabulary.fixture.html > /tmp/student-vocabulary.html
+          grep -oE '<output id="result">[^<]*</output>' /tmp/student-vocabulary.html
+          grep -q '<output id="result">PASS' /tmp/student-vocabulary.html
           "$chrome" --headless=new --no-sandbox --disable-dev-shm-usage --virtual-time-budget=20000 --dump-dom http://127.0.0.1:8769/tests/staging/vocabulary-trainer.fixture.html > /tmp/vocabulary-trainer.html
           grep -oE '<output id="result">[^<]*</output>' /tmp/vocabulary-trainer.html
           grep -q '<output id="result">PASS' /tmp/vocabulary-trainer.html

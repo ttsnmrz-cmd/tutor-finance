@@ -2047,6 +2047,43 @@ function ppOpenNotebook(initialText){
  dialog.addEventListener('close',()=>{cleanup();dialog.remove();},{once:true});dialog.showModal();return true;
 }
 window.ppOpenStudentNotebook=ppOpenNotebook;
+function ppVocabularyLabel(b){b.title=homeworkText('My Vocabulary','Мой словарь');b.setAttribute('aria-label',b.title);}
+function ppVocabularyButton(){
+ const b=document.createElement('button');b.type='button';b.className='pp-student-join pp-vocabulary-button';b.innerHTML='<svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 9 5-9 5-9-5 9-5ZM3 12l9 5 9-5M3 16l9 5 9-5"/></svg>';b.onclick=ppOpenVocabulary;ppVocabularyLabel(b);return b;
+}
+let ppVocabularySaving=0,ppVocabularyPulseTimer,ppVocabularyQueue=Promise.resolve();
+async function ppAddVocabulary(word){
+ const token=new URLSearchParams(location.search).get('token');
+ if(!token||document.getElementById('pp-vocabulary-dialog'))return false;
+ ppVocabularySaving++;clearTimeout(ppVocabularyPulseTimer);
+ const previous=ppVocabularyQueue;let release;
+ ppVocabularyQueue=new Promise(resolve=>{release=resolve;});
+ const buttons=()=>document.querySelectorAll('.pp-vocabulary-button,.mb-preview-vocabulary-button');
+ const warn=e=>{e.preventDefault();e.returnValue='';};
+ window.addEventListener('beforeunload',warn);
+ try{
+  await previous;
+  if(new URLSearchParams(location.search).get('token')!==token)return false;
+  const {error}=await supabaseClient.rpc('add_secure_student_vocabulary_word',{p_access_token:token,p_word:word});
+  if(error)throw error;
+  if(new URLSearchParams(location.search).get('token')!==token)return false;
+  clearTimeout(ppVocabularyPulseTimer);buttons().forEach(b=>{delete b.dataset.vocabularySaved;void b.offsetWidth;b.dataset.vocabularySaved='true';});
+  ppVocabularyPulseTimer=setTimeout(()=>buttons().forEach(b=>delete b.dataset.vocabularySaved),2000);
+  return true;
+ }catch{alert(homeworkText('Could not confirm saving. Open My Vocabulary to check and add the word if needed.','Не удалось подтвердить сохранение. Проверьте словарь и при необходимости добавьте слово.')+'\n'+word);return false;}
+ finally{ppVocabularySaving--;release();window.removeEventListener('beforeunload',warn);}
+}
+window.ppAddStudentVocabulary=ppAddVocabulary;
+function ppOpenVocabulary(){
+ const token=new URLSearchParams(location.search).get('token');
+ if(!token||ppVocabularySaving||document.getElementById('pp-vocabulary-dialog'))return false;
+ if(typeof window.mountProfiProfitVocabulary!=='function'){alert(homeworkText('Vocabulary unavailable. Refresh the page.','Словарь недоступен. Обновите страницу.'));return false;}
+ const dialog=document.createElement('dialog');dialog.id='pp-vocabulary-dialog';dialog.className='app-card';const host=document.createElement('div');dialog.append(host);document.body.append(dialog);
+ let cleanup;dialog.addEventListener('cancel',e=>{e.preventDefault();host.querySelector('[data-vocabulary-close]')?.click();});
+ dialog.addEventListener('close',()=>{cleanup?.();dialog.remove();},{once:true});
+ cleanup=window.mountProfiProfitVocabulary(host,token,supabaseClient,()=>dialog.close());dialog.showModal();return true;
+}
+window.ppOpenStudentVocabulary=ppOpenVocabulary;
 function ensureStudentQuickActions(){
  const header=document.querySelector('#student-public-view .student-brand-header[data-shared-header="1"]');
  if(!header)return null;
@@ -2057,14 +2094,14 @@ function ensureStudentQuickActions(){
  let url;try{url=new URL(publicStudent?.google_meet_url||'');}catch{}
  meet.hidden=!(url?.protocol==='https:'&&url.hostname==='meet.google.com');
  if(!meet.hidden)meet.href=url.href;else meet.removeAttribute('href');
- if(ppCanOpenNotebook()){let notebook=bar.querySelector('.pp-notebook-button');if(!notebook){notebook=ppNotebookButton();notebook.style.marginInlineStart='auto';bar.append(notebook);}ppNotebookButtonLabel(notebook);}
+ if(ppCanOpenNotebook()){let notebook=bar.querySelector('.pp-notebook-button');if(!notebook){notebook=ppNotebookButton();notebook.style.marginInlineStart='auto';bar.append(notebook);}ppNotebookButtonLabel(notebook);let vocabulary=bar.querySelector('.pp-vocabulary-button');if(!vocabulary){vocabulary=ppVocabularyButton();bar.insertBefore(vocabulary,notebook);notebook.style.marginInlineStart='0';vocabulary.style.marginInlineStart='auto';}ppVocabularyLabel(vocabulary);}
  if(publicQuickActionsLoading)setPublicQuickActionsLoading(true);
  return bar;
 }
 function updatePublicJoinButton(){
  const header=ensureStudentQuickActions();
  if(!header)return;
- let button=header.querySelector('.pp-student-join:not(.pp-student-homework):not(.pp-student-meet):not(.pp-notebook-button)');
+ let button=header.querySelector('.pp-student-join:not(.pp-student-homework):not(.pp-student-meet):not(.pp-notebook-button):not(.pp-vocabulary-button)');
  if(!button){button=document.createElement('button');button.type='button';button.className='pp-student-join';header.prepend(button);}
  const candidates=publicStudentCalendarLessons.filter(l=>!['cancelled_free','cancelled_charge','rescheduled'].includes(l.status)&&publicStudentLiveStatuses.get(String(l.id))?.has_material);
  const active=candidates.filter(l=>publicStudentLiveStatuses.get(String(l.id)).status==='active');
@@ -2414,12 +2451,31 @@ if(document.readyState==='loading'){
  watchPublicStudentShell();
 }
 
+// Match the teacher's sticky notes height using the actual visible student viewport.
+function bindStudentLiveNotesViewport(overlay,columns){
+ let frame=0,stopped=false;
+ const update=()=>{
+  if(stopped||!overlay.isConnected)return;
+  const box=overlay.getBoundingClientRect(),top=Math.max(box.top+12,columns.getBoundingClientRect().top);
+  const height=Math.max(0,Math.floor(Math.min(box.bottom,innerHeight)-top-12));
+  overlay.style.setProperty('--pp-live-notes-height',height+'px');
+ };
+ const schedule=()=>{cancelAnimationFrame(frame);frame=requestAnimationFrame(update);};
+ const observer=new ResizeObserver(schedule);
+ observer.observe(overlay);
+ const header=overlay.querySelector('.pp-student-live-header');if(header)observer.observe(header);
+ overlay.addEventListener('scroll',schedule,{passive:true});
+ window.addEventListener('resize',schedule,{passive:true});
+ update();schedule();
+ return ()=>{stopped=true;cancelAnimationFrame(frame);observer.disconnect();overlay.removeEventListener('scroll',schedule);window.removeEventListener('resize',schedule);overlay.style.removeProperty('--pp-live-notes-height');};
+}
 function showPublicLessonMaterial(data,studentId,lessonId){
  ensureStudentPortalLayout();
  let overlay=document.getElementById('student-live-material');
  if(!overlay){overlay=document.createElement('div');overlay.id='student-live-material';overlay.style.cssText='position:fixed;inset:0;z-index:99999;background:#f4f5f7;overflow:auto';document.body.append(overlay);}
  overlay._classroomCleanup?.();
  overlay._classroomCleanup=null;
+ overlay._notesViewportCleanup?.();overlay._notesViewportCleanup=null;
  overlay.replaceChildren();
  // Reuse the SAME student dashboard header, including balance and theme toggle.
  const sourceHeader=document.querySelector('#student-public-view .app-header[data-shared-header="1"]');
@@ -2437,7 +2493,7 @@ function showPublicLessonMaterial(data,studentId,lessonId){
    const back=document.createElement('button');
    back.type='button';back.className='pp-student-return';
    back.textContent='← Back to dashboard';
-   back.addEventListener('click',()=>{if(overlay.querySelector('[data-snapshot-unsaved]')&&!confirm(homeworkText('Progress has not been saved. Leave and discard unsaved changes?','Прогресс ещё не сохранён. Выйти и потерять несохранённые изменения?')))return;sessionStorage.removeItem('pp-student-live-lesson');overlay._classroomCleanup?.();overlay.remove();});
+   back.addEventListener('click',()=>{if(overlay.querySelector('[data-snapshot-unsaved]')&&!confirm(homeworkText('Progress has not been saved. Leave and discard unsaved changes?','Прогресс ещё не сохранён. Выйти и потерять несохранённые изменения?')))return;sessionStorage.removeItem('pp-student-live-lesson');overlay._classroomCleanup?.();overlay._notesViewportCleanup?.();overlay.remove();});
    const actions=header.querySelector('.pp-student-header-actions');
    if(actions){
      installStudentProfileMenu(actions);
@@ -2454,9 +2510,11 @@ function showPublicLessonMaterial(data,studentId,lessonId){
  const notes=document.createElement('aside');notes.className='pp-student-live-notes';const notesTitle=document.createElement('h3');notesTitle.append(ppLessonNotesIcon(),document.createTextNode(' '+homeworkText('Live Notes','Заметки урока')));notesTitle.style.cssText='font-weight:700;margin-bottom:12px';
  const noteArea=document.createElement('textarea');noteArea.placeholder='Teacher notes will appear here when live sharing is enabled.';noteArea.readOnly=true;notes.append(notesTitle,noteArea);
  columns.append(drawWrap,notes);main.append(columns);layout.append(main);overlay.append(layout);
+ overlay._notesViewportCleanup=bindStudentLiveNotesViewport(overlay,columns);
  const richNotes=document.createElement('div');
  richNotes.className='pp-student-notes-content';
- richNotes.style.cssText='flex:1;min-height:340px;background:var(--accent-soft);color:var(--text-color);border-radius:10px;padding:12px;overflow:auto;overflow-wrap:anywhere;white-space:pre-wrap';
+ richNotes.style.cssText='background:var(--accent-soft);color:var(--text-color);border-radius:10px;padding:12px';
+ richNotes.tabIndex=0;richNotes.setAttribute('role','region');richNotes.setAttribute('aria-label',homeworkText('Live Notes content','Содержание заметок урока'));
  richNotes.textContent=noteArea.placeholder;
  noteArea.replaceWith(richNotes);
  notesTitle.style.cssText+=';display:flex;align-items:center;justify-content:space-between';notesTitle.append(ppNotesCopyButton(richNotes));

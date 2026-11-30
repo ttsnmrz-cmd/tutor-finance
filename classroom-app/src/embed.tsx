@@ -52,3 +52,10 @@ import {StudentNotebook} from './builder/StudentNotebook';
 
 // Shell may keep the old header action until the matching Classroom bundle is loaded.
 (window as Window&{ppNotebookInClassroomToolbar?:boolean}).ppNotebookInClassroomToolbar=true;
+
+import {StudentVocabulary} from './builder/StudentVocabulary';
+(window as Window&{mountProfiProfitVocabulary?:(target:HTMLElement,token:string,client:SupabaseClient,onClose:()=>void)=>()=>void}).mountProfiProfitVocabulary=(target,token,client,onClose)=>{
+ setLanguage(localStorage.getItem('profiprofit-language')==='en'?'en':'ru');
+ target.setAttribute('data-classroom-root','');const root=createRoot(target);
+ root.render(<StudentVocabulary client={client} token={token} onClose={onClose}/>);return ()=>root.unmount();
+};

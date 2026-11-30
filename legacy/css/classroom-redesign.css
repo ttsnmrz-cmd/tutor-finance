@@ -1448,3 +1448,61 @@ html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .m
 .pp-history-list .pp-note-title{display:block;white-space:nowrap;text-overflow:ellipsis;}
 .pp-history-list .pp-note-title .pp-lesson-notes-icon{margin-inline-start:6px;}
 .pp-student-live-notes h3 .pp-lesson-notes-icon{margin-inline-end:4px;}
+
+/* Student live notes use a separate shell from the teacher editor.
+   Keep the title and copy action outside the independently scrollable body. */
+#student-live-material:not([data-mode="homework"]) .pp-student-live-notes{
+ position:sticky!important;top:12px!important;align-self:start!important;
+ display:flex!important;flex-direction:column!important;box-sizing:border-box!important;
+ height:var(--pp-live-notes-height,calc(100dvh - 150px))!important;
+ max-height:calc(100dvh - 24px)!important;min-height:0!important;
+ overflow:hidden!important;min-width:0!important;gap:0!important;
+}
+#student-live-material:not([data-mode="homework"]) .pp-student-live-notes>h3{
+ flex:0 0 auto!important;margin:0 0 12px!important;display:flex!important;
+ align-items:center!important;justify-content:space-between!important;gap:8px;
+}
+#student-live-material:not([data-mode="homework"]) .pp-student-live-notes>.pp-student-notes-content{
+ flex:1 1 0!important;min-height:0!important;height:0!important;max-height:100%!important;
+ overflow-y:auto!important;overflow-x:hidden!important;overscroll-behavior:contain;
+ box-sizing:border-box!important;overflow-wrap:anywhere;white-space:pre-wrap;
+}
+@media(min-width:781px){
+ #student-live-material:not([data-mode="homework"]) .pp-student-live-content{
+  display:grid!important;grid-template-columns:minmax(0,1fr) minmax(220px,27%)!important;
+  align-items:start!important;min-height:var(--pp-live-notes-height,calc(100dvh - 150px))!important;
+ }
+}
+/* In portrait/narrow view, keep notes visible below the independently
+   scrolling exercise instead of placing them beyond the exercise. */
+@media(max-width:780px){
+ #student-live-material:not([data-mode="homework"]):has(.pp-student-live-notes){
+  display:flex!important;flex-direction:column!important;height:100dvh!important;overflow:hidden!important;
+ }
+ #student-live-material:not([data-mode="homework"])>.pp-student-live-header{flex:0 0 auto!important;}
+ #student-live-material:not([data-mode="homework"]) .pp-student-live-layout.pp-student-live-one-page{
+  flex:1 1 0!important;display:flex!important;flex-direction:column!important;min-height:0!important;overflow:hidden!important;
+ }
+ #student-live-material:not([data-mode="homework"]) .pp-student-live-one-page .pp-student-live-main{
+  flex:1 1 0!important;display:flex!important;flex-direction:column!important;min-height:0!important;overflow:hidden!important;padding:8px!important;
+ }
+ #student-live-material:not([data-mode="homework"]) .pp-student-live-content{
+  display:grid!important;grid-template-columns:minmax(0,1fr)!important;grid-template-rows:minmax(0,1fr) minmax(100px,32%)!important;
+  flex:1 1 0!important;min-height:0!important;gap:8px!important;overflow:hidden!important;
+ }
+ #student-live-material:not([data-mode="homework"]) .pp-student-pointer{
+  min-height:0!important;overflow-y:auto!important;overscroll-behavior:contain;
+ }
+ #student-live-material:not([data-mode="homework"]) .pp-student-pointer>div{flex:0 0 auto!important;}
+ #student-live-material:not([data-mode="homework"]) .pp-student-live-notes{
+  position:relative!important;top:auto!important;align-self:stretch!important;
+  height:auto!important;max-height:none!important;padding:8px!important;
+ }
+ #student-live-material:not([data-mode="homework"]) .pp-student-live-notes>h3{margin-bottom:6px!important;}
+}
+
+#student-public-view .pp-student-quick-actions .pp-vocabulary-button,#student-live-material .mb-preview-controls>button.mb-preview-vocabulary-button{display:inline-flex!important;align-items:center!important;justify-content:center!important;flex:0 0 auto!important;width:44px!important;min-width:44px!important;max-width:44px!important;min-height:40px!important;padding:8px!important;border:1px solid var(--pp-shell-border,var(--border-color))!important;border-radius:var(--pp-control-radius,10px)!important;background:var(--pp-raised,var(--card-bg))!important;color:var(--text-color)!important;}
+#pp-vocabulary-dialog{width:min(1200px,96vw)!important;max-width:96vw!important;max-height:90dvh!important;overflow:auto!important;margin:auto!important;inset:0!important;box-sizing:border-box!important;background:var(--card-bg)!important;color:var(--text-color)!important;padding:16px!important;}
+:is(.pp-vocabulary-button,.mb-preview-vocabulary-button)[data-vocabulary-saved="true"]{animation:pp-vocabulary-confirm 1s ease-in-out 2;}
+@keyframes pp-vocabulary-confirm{50%{outline:4px solid #439b68;outline-offset:2px;}}
+@media(prefers-reduced-motion:reduce){:is(.pp-vocabulary-button,.mb-preview-vocabulary-button)[data-vocabulary-saved="true"]{animation:none;outline:2px solid #439b68;}}

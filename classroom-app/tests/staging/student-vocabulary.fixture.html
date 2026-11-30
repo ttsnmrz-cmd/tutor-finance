@@ -1,0 +1,22 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Personal vocabulary</title><div id="target"></div><output id="result">PENDING</output><script type="module">
+import React from 'react';import {createRoot} from 'react-dom/client';import {flushSync} from 'react-dom';
+import {StudentVocabulary,parseVocabularyBulk,mergeVocabulary} from '../../src/builder/StudentVocabulary.tsx';
+import {StudentVocabularyButton} from '../../src/builder/PreviewWorkspaceTools.tsx';
+const check=(v,m)=>{if(!v)throw Error(m)},root=createRoot(document.querySelector('#target'));
+let clicks=0,revision=1,words=[{word:'seat',ipa:'',translation:'сиденье'}];window.ppOpenStudentVocabulary=()=>{clicks++;return true;};
+const client={async rpc(name,p){if(p.p_access_token!=='test')throw Error('wrong token');if(name==='get_secure_student_vocabulary')return {data:{revision,words}};if(name==='save_secure_student_vocabulary'){if(p.p_expected_revision!==revision)return {error:{code:'PT409'}};words=p.p_words;return {data:++revision};}throw Error('unexpected RPC');}};
+const button=t=>[...document.querySelectorAll('button')].find(x=>x.textContent.trim()===t);
+const click=t=>{check(button(t),'missing '+t);flushSync(()=>button(t).click());};
+async function waitFor(fn){for(let i=0;i<100;i++){if(fn())return;await new Promise(r=>setTimeout(r,20));}throw Error('UI timeout');}
+try{
+ const parsed=parseVocabularyBulk('seat | [siːt] | сиденье\nrunway | полоса\nboarding');check(parsed.length===3&&parsed[0].ipa==='[siːt]'&&!parsed[2].translation,'bulk parse');
+ check(mergeVocabulary(words,parsed).length===3&&mergeVocabulary(words,parsed)[0].ipa==='[siːt]','dedupe');
+ flushSync(()=>root.render(React.createElement(StudentVocabularyButton)));const icon=document.querySelector('button');check(icon.getAttribute('aria-label')==='My Vocabulary','accessible icon');flushSync(()=>icon.click());check(clicks===1,'icon not connected');
+ localStorage.setItem('pp-vocab-trainer-card-count','5');
+ flushSync(()=>root.render(React.createElement(StudentVocabulary,{client,token:'test',onClose:()=>{}})));await waitFor(()=>button('Bulk Edit'));
+ click('Bulk Edit');const input=document.querySelector('textarea');flushSync(()=>{Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set.call(input,'runway | полоса\nboarding');input.dispatchEvent(new Event('input',{bubbles:true}));});
+ click('Add words');click('Save');await waitFor(()=>revision===2&&button('Save')?.disabled);check(words.length===3,'bulk not persisted');
+ click('Practise words (2)');check(document.querySelectorAll('.mb-vocab-flashcard').length===2,'trainer includes incomplete word');
+ document.querySelector('#result').textContent='PASS personal vocabulary icon, bulk input, dedupe, saved words and trainer';
+}catch(e){document.querySelector('#result').textContent='FAIL '+e.message;}
+</script>
