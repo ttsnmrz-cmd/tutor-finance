@@ -1,1 +1,36 @@
 .mb-vocab-columns{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,180px),1fr));gap:12px;align-items:start}.mb-vocab-column{min-width:0;max-width:100%;box-sizing:border-box;border:1px solid #d9dce3;border-radius:12px;padding:8px 12px}.mb-vocab-word{padding:7px 0;border-bottom:1px solid #d9dce3;overflow-wrap:anywhere}.mb-vocab-word:last-child{border:0}.mb-vocab-word>div{display:flex;align-items:center;gap:6px}.mb-vocab-word span{display:block;font-size:.9em}.mb-vocab-ipa{opacity:.7}.mb-vocab-word button{background:transparent!important;border:0!important;color:inherit;cursor:pointer;padding:3px!important;display:inline-flex}.mb-vocab-fields{display:grid;grid-template-columns:1fr 1fr 1fr auto;gap:8px;margin:8px 0;align-items:center}.mb-vocab-fields input{min-width:0;width:100%}.mb-vocab-editor>label input{width:75px}.mb-vocab-editor textarea{display:block;width:100%;margin:8px 0}.mb-vocab-editor details{margin-top:12px}@media(max-width:480px){.mb-vocab-columns{grid-template-columns:1fr}.mb-vocab-fields{gap:4px}}
+.mb-vocab-trainer-launch{display:flex;justify-content:flex-end;margin-bottom:12px}
+.mb-vocab-trainer{width:min(100%,560px);margin:12px auto;display:flex;flex-direction:column;gap:14px;color:var(--ink);box-sizing:border-box}
+.mb-vocab-trainer-modes,.mb-vocab-trainer-actions{display:flex;gap:8px;flex-wrap:wrap}
+.mb-vocab-trainer-modes>button,.mb-vocab-trainer-actions>button{flex:1}
+.mb-vocab-trainer-modes>button[aria-pressed=true]{border-color:var(--purple)!important;color:var(--purple)!important;background:var(--soft)!important}
+.mb-vocab-trainer-progress{display:flex;align-items:center;gap:12px;font-size:14px}
+.mb-vocab-trainer-progress progress{flex:1;width:100%;accent-color:var(--purple);height:8px}
+.mb-vocab-flashcard{min-height:180px;padding:24px 16px;box-sizing:border-box;background:var(--card);border:1px solid var(--line);border-radius:16px;display:flex;flex-direction:column;gap:12px;align-items:center;justify-content:center;text-align:center;overflow-wrap:anywhere}
+.mb-vocab-flashcard-prompt{font-size:clamp(22px,4vw,32px);max-width:100%}
+.mb-vocab-flashcard-answer{border-top:1px solid var(--line);padding-top:12px;width:100%;display:flex;flex-direction:column;gap:4px;font-size:22px}
+.mb-vocab-flashcard-answer span{font-size:15px;color:var(--muted)}
+.mb-vocab-trainer-result{text-align:center;display:flex;flex-direction:column;gap:8px;padding:20px;border:1px solid var(--line);border-radius:16px}
+.mb-vocab-trainer button{min-height:40px}
+
+/* Multi-card batches share a row on wide screens and wrap naturally on narrow ones. */
+.mb-vocab-trainer{width:100%;max-width:1400px;container-type:inline-size}
+.mb-vocab-trainer[data-card-count="1"]{max-width:560px}
+.mb-vocab-trainer-settings{display:flex;justify-content:flex-end}
+.mb-vocab-trainer-settings label{display:flex;align-items:center;gap:8px;font-size:13px}
+.mb-vocab-trainer-settings select{width:auto;min-width:64px}
+.mb-vocab-card-grid{display:grid;grid-template-columns:repeat(var(--mb-vocab-count,5),minmax(0,1fr));gap:10px}
+.mb-vocab-card-grid .mb-vocab-flashcard{min-width:0;padding:16px 8px;min-height:220px;justify-content:flex-start;gap:8px}
+.mb-vocab-card-grid .mb-vocab-flashcard-prompt{width:100%;min-height:56px;font-size:clamp(16px,2vw,24px);overflow-wrap:anywhere;white-space:normal;background:transparent!important;color:var(--ink)!important;border:0!important;box-shadow:none!important}
+.mb-vocab-card-grid .mb-vocab-flashcard-answer{font-size:16px}
+.mb-vocab-card-actions{margin-top:auto;width:100%;min-width:0}
+.mb-vocab-card-actions .mb-vocab-reveal{width:100%;white-space:normal}
+.mb-vocab-card-actions .mb-vocab-trainer-actions{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,72px),1fr));gap:4px}
+.mb-vocab-card-actions .mb-vocab-trainer-actions>button{padding:6px!important;font-size:12px;min-width:0;white-space:normal}
+.mb-vocab-card-status{display:block;font-size:13px}
+.mb-vocab-flashcard[data-grade=known]{border-color:#479d69}
+.mb-vocab-flashcard[data-grade=repeat]{border-color:#d99b26}
+.mb-vocab-batch-nav{display:flex;justify-content:space-between;align-items:center;gap:8px}
+@container(max-width:1000px){.mb-vocab-card-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,148px),1fr))}}
+@container(max-width:360px){.mb-vocab-card-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,125px),1fr))}}
+.mb-vocab-trainer[data-card-count="1"] .mb-vocab-card-grid{grid-template-columns:1fr}

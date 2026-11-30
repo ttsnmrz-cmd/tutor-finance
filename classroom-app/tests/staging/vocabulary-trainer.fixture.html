@@ -1,0 +1,38 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Vocabulary trainer regression</title><div id="target"></div><output id="result">PENDING</output>
+<script type="module">
+import React from 'react';
+import {createRoot} from 'react-dom/client';
+import {flushSync} from 'react-dom';
+import {VocabularyListPreview} from '../../src/builder/VocabularyListExercise.tsx';
+import '../../src/builder/builder.css';
+localStorage.setItem('pp-vocab-trainer-card-count','1');
+const root=createRoot(document.querySelector('#target')),check=(x,m)=>{if(!x)throw Error(m)};
+const block={id:'vocab',type:'text',vocabularyWords:[{word:'airport',ipa:'[eəpɔːt]',translation:'аэропорт'},{word:'seat',ipa:'[siːt]',translation:'сиденье'},{word:'no translation',ipa:'',translation:''}]};
+const button=text=>[...document.querySelectorAll('button')].find(e=>e.textContent.trim()===text);
+const click=text=>{const b=button(text);check(b,'missing '+text);flushSync(()=>b.click());};
+const prompt=()=>document.querySelector('.mb-vocab-flashcard-prompt')?.textContent;
+try{
+ flushSync(()=>root.render(React.createElement(VocabularyListPreview,{block})));
+ click('Practise words');check(prompt()==='airport','first card wrong');check(!document.querySelector('.mb-vocab-flashcard-answer'),'answer visible before reveal');
+ click('Show answer');check(document.querySelector('.mb-vocab-flashcard-answer').textContent.includes('аэропорт'),'translation not shown');
+ click('Repeat');check(prompt()==='seat','next card wrong');
+ click('Show answer');click('I know it');check(document.querySelector('.mb-vocab-trainer-result').textContent.includes('Known: 1'),'round score wrong');
+ click('Practise missed words');check(prompt()==='airport','missed-only round incorrect');
+ click('Show answer');click('I know it');check(!button('Practise missed words'),'known card retained in missed deck');
+ click('Translation → EN');check(prompt()==='аэропорт','reverse direction incorrect');check(!document.querySelector('.mb-vocab-listen'),'reverse mode leaks spoken answer');
+ click('Show answer');check(document.querySelector('.mb-vocab-flashcard-answer').textContent.includes('airport'),'reverse answer incorrect');
+ click('Back to word list');check(document.querySelectorAll('.mb-vocab-word').length===3&&!document.querySelector('.mb-vocab-trainer'),'return to list failed');
+ const longBlock={...block,id:'batch',vocabularyWords:Array.from({length:7},(_,i)=>({word:'word '+(i+1),translation:'translation '+(i+1),ipa:''}))};
+ flushSync(()=>root.render(React.createElement(VocabularyListPreview,{key:'batch',block:longBlock})));click('Practise words');
+ const select=document.querySelector('select[aria-label="Cards per batch"]');flushSync(()=>{select.value='5';select.dispatchEvent(new Event('change',{bubbles:true}));});
+ const cards=()=>[...document.querySelectorAll('.mb-vocab-flashcard')];
+ check(cards().length===5,'five-card batch missing');check(button('Next batch').disabled,'ungraded batch can advance');
+ const first=cards()[0];flushSync(()=>first.querySelector('.mb-vocab-flashcard-prompt').click());check(first.querySelector('.mb-vocab-flashcard-answer')&&!cards()[1].querySelector('.mb-vocab-flashcard-answer'),'card reveals not independent');
+ const cardClick=(card,label)=>{const b=[...card.querySelectorAll('button')].find(x=>x.textContent.trim()===label);check(b,'missing card action '+label);flushSync(()=>b.click());};
+ cardClick(first,'Repeat');for(const card of cards().slice(1)){cardClick(card,'Show answer');cardClick(card,'I know it');}
+ check(cards().length===5&&!button('Next batch').disabled,'graded cards moved prematurely');click('Next batch');check(cards().length===2&&prompt()==='word 6','last batch wrong');
+ for(const card of cards()){cardClick(card,'Show answer');cardClick(card,'I know it');}
+ click('Finish round');check(document.querySelector('.mb-vocab-trainer-result').textContent.includes('Known: 6'),'batch score wrong');click('Practise missed words');check(cards().length===1&&prompt()==='word 1','batch retry incorrect');check(localStorage.getItem('pp-vocab-trainer-card-count')==='5','batch preference not saved');
+ document.querySelector('#result').textContent='PASS vocabulary trainer: single and batch cards, independent reveal, grading, missed-only round, reverse direction, preference';
+}catch(e){document.querySelector('#result').textContent='FAIL '+e.message;}
+</script>
