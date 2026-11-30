@@ -46,7 +46,7 @@ test('GoTrue, PostgREST, PostgreSQL policies and concurrent snapshot progress',a
  CREATE TABLE IF NOT EXISTS public.lessons(id bigint PRIMARY KEY,teacher_id uuid,student_id uuid);
  CREATE TABLE IF NOT EXISTS public.lesson_members(lesson_id bigint,student_id uuid);
  CREATE TABLE IF NOT EXISTS public.live_sessions(id uuid PRIMARY KEY,calendar_lesson_id bigint,teacher_id uuid,status text,
- material_plan_id uuid,material_version_id uuid,started_at timestamptz,updated_at timestamptz);
+ material_plan_id uuid,material_version_id uuid,started_at timestamptz,ended_at timestamptz,updated_at timestamptz);
  CREATE TABLE IF NOT EXISTS public.live_session_participants(session_id uuid,student_id uuid,PRIMARY KEY(session_id,student_id));
  CREATE TABLE IF NOT EXISTS public.student_portal_access(student_id uuid,teacher_id uuid,access_token uuid);
  CREATE TABLE IF NOT EXISTS public.teaching_lesson_plans(id uuid PRIMARY KEY,teacher_id uuid,revision integer,body jsonb);
@@ -104,7 +104,14 @@ test('GoTrue, PostgREST, PostgreSQL policies and concurrent snapshot progress',a
  assert.equal(peerState.data.revision,0);
  assert.equal((await write(1,{...state,position:'first'},{...args,p_access_token:null},teacher.access_token)).status,200);
  assert.deepEqual((await rpc('get_snapshot_progress',args)).data.state,state);
- sql(`UPDATE live_sessions SET status='completed' WHERE id='${session}';`);
+ const review=await rpc('get_snapshot_finish_state',{p_session_id:session},teacher.access_token);
+ assert.equal(review.status,200);
+ assert.deepEqual(review.data.revisions,{[student]:2,[peer]:0});
+ const finishArgs={p_session_id:session,p_snapshot_id:snapshot,p_revisions:review.data.revisions};
+ assert.equal((await rpc('finish_calendar_live_session',finishArgs)).data.code,'42501');
+ assert.equal((await rpc('finish_calendar_live_session',{...finishArgs,p_revisions:{}},teacher.access_token)).status,409);
+ assert.equal((await rpc('finish_calendar_live_session',finishArgs,teacher.access_token)).status,204);
+ assert.equal((await rpc('finish_calendar_live_session',finishArgs,teacher.access_token)).status,204);
  const historical=await rpc('get_secure_student_lesson_material',{p_access_token:token,p_calendar_lesson_id:lessonId});
  assert.equal(historical.data.status,'completed');
  assert.equal(historical.data.snapshot_id,snapshot);
