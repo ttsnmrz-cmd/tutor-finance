@@ -43,7 +43,7 @@ try{
  check(copyExercise(plan(saved),saved.id,'Copy').block.freeOrdering===true,'copy lost mode');
  mount(React.createElement(Shared,{key:'teacher'}));
  await waitFor(()=>rows().length===3,'ordering rows');
- check(order()==='0,1,2'&&!button('Check answers')&&!holder.querySelector('.mb-order-correct-index'),'free mode should not shuffle or grade');
+ check(order()==='0,1,2'&&!button('Check')&&!holder.querySelector('.mb-order-correct-index'),'free mode should not shuffle or grade');
  reorder();await waitFor(()=>order()!=='0,1,2','free reorder did not change');
  const changed=order();
  check(remoteWrites.some(([k,v])=>k==='ordering:order'&&v.join(',')===changed),'reorder not sent');
@@ -53,7 +53,7 @@ try{
  button('Reset').click();await waitFor(()=>order()==='0,1,2','reset initial sequence');
  mount(React.createElement(OrderingPreview,{key:'normal',block:base,teacherHints:true}));
  await waitFor(()=>holder.querySelector('.mb-order-correct-index'),'normal teacher hints');
- check(order()!=='0,1,2'&&button('Check answers'),'normal mode unchanged');
+ check(order()!=='0,1,2'&&button('Check'),'normal mode unchanged');
  const image={...base,id:'image',type:'text',choiceMode:'image_labeling',labelZones:[{id:'z1',answer:'lion',x:0,y:0,w:40,h:40},{id:'z2',answer:'wolf',x:40,y:20,w:40,h:40}]};
  function DistractorsFixture({gap=false}){const [current,setCurrent]=useState({...image,choiceMode:gap?'image_gap':'image_labeling',imageGapMode:'drag',labelDistractors:[]});return React.createElement(ImageLabelingEditor,{block:current,onChange:setCurrent,scope:''});}
  for(const gap of [false,true]){
@@ -80,12 +80,12 @@ try{
  reorder();await waitFor(()=>homeworkWrites>0,'active homework did not write answers');
  mount(React.createElement(ExercisePreview,{key:'review',plan:plan(saved),selected:saved.id,scopeKey:'homework:review:fixture',studentMode:true,homework:{answers:{'ordering:order':[2,0,1]},readOnly:true,onChange:()=>{throw Error('review wrote answers')}},onBack:()=>{}}));
  await waitFor(()=>rows().length===3&&order()==='2,0,1','review does not restore actual order');
- check(rows()[0].closest('[inert]')&&!button('Check answers'),'review remains readonly and ungraded');
+ check(rows()[0].closest('[inert]')&&!button('Check'),'review remains readonly and ungraded');
  const typed={...base,id:'typed',type:'gaps',choiceMode:'typed',content:'I __ every day.',items:[{prompt:'',expected:'work'}],teacherNote:'Private teacher instructions'};
  let resetWrites=[];
  mount(React.createElement(ExercisePreview,{key:'teacher-actions',plan:plan(typed),selected:typed.id,scopeKey:'teacher-actions',homework:{answers:{'typed:answers':{0:'work'}},readOnly:false,onChange:next=>resetWrites.push(next)},onBack:()=>{}}));
  const reset=await waitFor(()=>holder.querySelector('.mb-exercise-reset-button'),'reset missing for answered exercise');
- const checkButton=button('Check answers');
+ const checkButton=button('Check');
  check(reset.parentElement===checkButton.parentElement,'reset not in check row');
  check(Math.abs(reset.getBoundingClientRect().height-checkButton.getBoundingClientRect().height)<1,'reset and check heights differ');
  check(Math.abs(reset.getBoundingClientRect().top-checkButton.getBoundingClientRect().top)<1,'reset and check not on same axis');
@@ -117,7 +117,7 @@ try{
  const legacyPlain={...plain,id:'plain-legacy',items:[{prompt:'Old item',expected:'old answer'}]};
  mount(React.createElement(ExercisePreview,{key:'plain-legacy',plan:plan(legacyPlain),selected:legacyPlain.id,scopeKey:'plain-legacy',onBack:()=>{}}));
  await waitFor(()=>holder.querySelector('[data-preview-element="plain-legacy"]'),'legacy plain text');
- check(!button('Check answers')&&!button('Check')&&!button('Reset'),'legacy Text must not show exercise actions');
+ check(!button('Check')&&!button('Reset'),'legacy Text must not show exercise actions');
  // Real live-preview path with two matching exercises and one typed exercise.
  const channels=[];
  setProfiProfitSupabase({channel(name){const channel={name,handlers:{},on(type,filter,fn){this.handlers[filter.event]=fn;return this;},subscribe(fn){fn?.('SUBSCRIBED');return this;},send(){return Promise.resolve('ok');}};channels.push(channel);return channel;},removeChannel(){return Promise.resolve('ok');},rpc(){return Promise.resolve({data:{plain:'',html:''},error:null});}});
@@ -160,7 +160,7 @@ try{
  layer.classList.remove('drawing');
  next();const field=await waitFor(()=>holder.querySelector('[data-preview-element="typed-live"] input'),'typed live field');
  hover(field);await waitFor(()=>floating()?.textContent==='work','typed live hint missing');
- button('Check answers').click();await waitFor(()=>field.closest('.mb-typed-answer')?.dataset.result==='empty','empty typed field status missing');
+ button('Check').click();await waitFor(()=>field.closest('.mb-typed-answer')?.dataset.result==='empty','empty typed field status missing');
  hover(field);await waitFor(()=>floating()?.textContent==='work','checked empty hint missing');
  mount(React.createElement(ExercisePreview,{key:'live-student-hints',plan:livePlan,selected:m2.id,scopeKey:'live-student-hint-fixture',liveSessionId:'hint-fixture-student',studentMode:true,onBack:()=>{}}));
  const studentCard=await waitFor(()=>holder.querySelector('[data-preview-element="match2"] [data-match-side="left"]'),'student matching');
@@ -171,7 +171,7 @@ try{
  mount(React.createElement(ExercisePreview,{key:'normalize-typed',plan:plan(normalized),selected:normalized.id,scopeKey:'normalize-typed',homework:{answers:{'normalized-typed:answers':normalizedAnswers},readOnly:false,onChange:()=>{}},onBack:()=>{}}));
  const typedFields=()=>[...holder.querySelectorAll('[data-preview-element="normalized-typed"] .mb-typed-answer')];
  await waitFor(()=>typedFields().length===8,'normalization fields');
- button('Check answers').click();
+ button('Check').click();
  await waitFor(()=>typedFields().every(e=>e.dataset.result),'normalization result');
  check(typedFields().map(e=>e.dataset.result).join(',')==='correct,correct,incorrect,incorrect,incorrect,empty,correct,incorrect','typed normalization or punctuation regression');
  check(typedFields()[0].querySelector('input').value===normalizedAnswers[0],'normalization must preserve entered text');
@@ -205,8 +205,8 @@ try{
  // Typed homework uses the same authored prompt fallback as text gaps.
  const typedHomework={...typed,id:'typed-homework',content:'She __. They __.',items:[{prompt:'works'},{prompt:'work'}]};
  mount(React.createElement(ExercisePreview,{key:'typed-homework',plan:plan(typedHomework),selected:typedHomework.id,scopeKey:'homework:typed-homework',studentMode:true,homework:{answers:{'typed-homework:answers':{0:'WORKS.',1:'wrong'}},readOnly:false,onChange:()=>{}},onBack:()=>{}}));
- await waitFor(()=>button('Check answers')&&!button('Check answers').disabled,'typed homework check disabled after stripping expected');
- button('Check answers').click();
+ await waitFor(()=>button('Check')&&!button('Check').disabled,'typed homework check disabled after stripping expected');
+ button('Check').click();
  await waitFor(()=>holder.querySelectorAll('.mb-typed-answer[data-result]').length===2,'typed homework feedback missing');
  check([...holder.querySelectorAll('.mb-typed-answer')].map(e=>e.dataset.result).join(',')==='correct,incorrect','typed homework grading incorrect');
  // Secure homework grading: no expected values in the student payload.
@@ -219,8 +219,8 @@ try{
  setProfiProfitSupabase({rpc:async(name,args)=>{gradeRequests.push({name,args});return {data:args.p_block_id==='server-columns'?{w1:'correct',w2:'incorrect'}:{0:'correct',1:'incorrect'},error:null};}});
  function SecureGradingFixture({block,component,initial}){const [values,setValues]=useState(initial);return React.createElement(LiveAnswerContext.Provider,{value:{student:true,enabled:true,homeworkAssignmentId:assignmentId,values,send:(key,value)=>setValues(old=>({...old,[key]:value}))}},React.createElement(component,{block}));}
  mount(React.createElement(SecureGradingFixture,{key:'columns',block:columnHomework,component:ColumnsPreview,initial:{'server-columns:answers':{w1:'a',w2:'a'}}}));
- await waitFor(()=>button('Check answers')&&!button('Check answers').disabled,'secure column check disabled');
- button('Check answers').click();
+ await waitFor(()=>button('Check')&&!button('Check').disabled,'secure column check disabled');
+ button('Check').click();
  await waitFor(()=>holder.querySelector('[data-word-id="w1"][data-result="correct"]'),'secure column grading missing');
  check(holder.querySelector('[data-word-id="w2"][data-result="incorrect"]')&&gradeRequests[0].name==='check_secure_student_homework'&&gradeRequests[0].args.p_assignment_id===assignmentId,'column grading result or RPC scope wrong');
  mount(React.createElement(SecureGradingFixture,{key:'tf',block:trueFalseHomework,component:TrueFalsePreview,initial:{'server-tf:answers':{0:'True',1:'False'}}}));
