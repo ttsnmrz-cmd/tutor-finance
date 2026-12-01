@@ -30,6 +30,18 @@ function touch(source,target){
  source.dispatchEvent(event('pointerup',point(target)));
 }
 (async()=>{
+ // All eighteen current editor types expose help, including both legacy sorting modes.
+ const modes=[['text',undefined],['questions',undefined],['writing',undefined],['matching',undefined],['true_false',undefined],['gaps',undefined],['gaps','typed'],['ranking',undefined],['ranking','sentence'],['ranking','letters'],['questions','single'],['text','inline'],['text','columns'],['text','free_columns'],['text','gallery'],['text','image_labeling'],['text','image_gap'],['video',undefined],['text','vocabulary_list']];
+ for(const [type,choiceMode] of modes){
+  const block={...base,id:'help-'+type+'-'+choiceMode,type,choiceMode,content:'',items:[],columns:[{id:'a',title:'A'},{id:'b',title:'B'}]};
+  mount(<ExerciseEditor key={block.id} block={block as any} onChange={()=>{}} onSave={()=>{}} saveStatus="saved"/>);
+  const icon=await until(()=>holder.querySelector('.mb-author-help-button,.mb-inline-help-button'),'editor help missing '+type+'/'+choiceMode);
+  check(!!icon.closest('.mb-editor'),'help escaped exercise editor');
+  const helpText=[...holder.querySelectorAll('.mb-author-help-description')].map(e=>e.textContent).join(' ');
+  if(choiceMode==='vocabulary_list')check(helpText.includes('word | [IPA] | translation')&&helpText.includes('1–50'),'vocabulary syntax/limit missing');
+  if(choiceMode==='gallery')check(helpText.includes('10 MB')&&helpText.includes('30 images')&&helpText.includes('AVIF'),'gallery limits missing');
+  if(type==='video')check(helpText.includes('25 MB')&&helpText.includes('100 MB')&&helpText.includes('20 uploaded')&&helpText.includes('HTTPS'),'media limits missing');
+ }
  mount(<Editor key="start" value={base}/>);
  const editor=await until(()=>holder.querySelector('.mb-gap-editable'),'gap editor');
  editor.focus();chooser(editor).collapse(true);

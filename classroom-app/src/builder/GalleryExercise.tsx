@@ -1,3 +1,5 @@
+import {galleryHelp} from './authoringHelpText';
+import {AuthorHelp} from './AuthorHelp';
 import {createPortal} from 'react-dom';
 import {useEffect,useLayoutEffect,useRef,useState} from 'react';
 import type {Block} from '../planning/model';
@@ -25,12 +27,12 @@ export function GalleryEditor({block,onChange,scope}:{block:Block;onChange:(b:Bl
  const latest=useRef(block),alive=useRef(true),inFlight=useRef(false);latest.current=block;useEffect(()=>{alive.current=true;return()=>{alive.current=false;};},[]);
  const images=pictures(block),current=Math.min(index,Math.max(0,images.length-1)),image=images[current];
  async function add(files:File[]){if(inFlight.current||!files.length)return;setError('');if(pictures(latest.current).length+files.length>30){setError(ui('A gallery can contain up to 30 images.'));return;}inFlight.current=true;setBusy(true);try{const entries=await Promise.all(files.map(uploadClassroomImage));if(!alive.current)return;const before=pictures(latest.current);onChange({...latest.current,galleryImages:[...before,...entries]} as Block);setIndex(before.length);setUpload(false);}catch(e){if(alive.current)setError(ui((e as Error).message));}finally{inFlight.current=false;if(alive.current)setBusy(false);}}
- return <div className="mb-gallery-editor"><label className="mb-field">{document.documentElement.lang==='ru'?'Отображение галереи':'Gallery layout'}<select value={verticalLayout(block)?'vertical':'carousel'} onChange={e=>onChange({...block,galleryLayout:e.target.value} as Block)}><option value="carousel">{document.documentElement.lang==='ru'?'Карусель':'Carousel'}</option><option value="vertical">{document.documentElement.lang==='ru'?'Вертикально':'Vertical'}</option></select></label>
+ return <div className="mb-gallery-editor"><div className="mb-author-help-row"><label className="mb-field">{document.documentElement.lang==='ru'?'Отображение галереи':'Gallery layout'}<select value={verticalLayout(block)?'vertical':'carousel'} onChange={e=>onChange({...block,galleryLayout:e.target.value} as Block)}><option value="carousel">{document.documentElement.lang==='ru'?'Карусель':'Carousel'}</option><option value="vertical">{document.documentElement.lang==='ru'?'Вертикально':'Vertical'}</option></select></label><AuthorHelp text={galleryHelp()}/></div>
  
  {images.length?<GalleryView scope={scope} images={images} index={current} setIndex={setIndex}/>:<div className="mb-gallery-stage mb-gallery-empty"><button className="primary" onClick={()=>setUpload(true)}>{ui('Upload images')}</button></div>}
  {image&&<label className="mb-field">{ui('Image description (optional)')}<textarea rows={2} aria-label={ui('Image description (optional)')} value={image.caption} onChange={e=>onChange({...block,galleryImages:images.map(i=>i.id===image.id?{...i,caption:e.target.value}:i)} as Block)}/></label>}
  <div className="mb-gallery-editor-actions"><button onClick={()=>{setError('');setUpload(true);}}>+ {ui('Add images')}</button>{image&&<button onClick={()=>{if(confirm(ui('Remove this image from the gallery?'))){onChange({...block,galleryImages:images.filter(i=>i.id!==image.id)} as Block);setIndex(Math.max(0,current-1));}}}>{ui('Remove image')}</button>}</div>
- <p className="mb-help">{ui('Images are stored securely in Supabase. Previously uploaded local images still require migration.')}</p>
+ {images.some(i=>!i.storagePath)&&<p className="mb-help">{ui('Images are stored securely in Supabase. Previously uploaded local images still require migration.')}</p>}
  {upload&&<ImageUpload busy={busy} error={error} onFiles={files=>void add(files)} onClose={()=>{if(!busy)setUpload(false);}}/>}
  </div>;
 }
