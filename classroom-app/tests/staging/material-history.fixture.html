@@ -33,7 +33,9 @@ try{
  await waitFor(()=>row()?.dataset.mbBlock==='ex1','second exercise');
  const builder=host.querySelector('.mb-authoring');
  const toggle=builder.querySelector('.mb-builder-focus-toggle');
- const structureToggle=builder.querySelector('.mb-builder-toolbar .mb-structure-toggle');
+ const structureToggle=builder.querySelector('.mb-editor-heading .mb-structure-toggle');
+ check(structureToggle?.nextElementSibling?.tagName==='H2','structure toggle must sit before the exercise title');
+ check(builder.querySelector('.mb-exercise-type-picker').nextElementSibling?.classList.contains('mb-editor-material-controls'),'material controls must follow the exercise type');
  check(structureToggle?.getAttribute('aria-expanded')==='true','structure toggle missing from stable toolbar position');
  structureToggle.click();await waitFor(()=>!builder.querySelector('.mb-structure'),'structure did not close');
  check(builder.querySelector('.mb-structure-toggle')===structureToggle&&structureToggle.getAttribute('aria-expanded')==='false','structure toggle moved on collapse');
@@ -41,16 +43,17 @@ try{
  check(builder.querySelector('.mb-structure-toggle')===structureToggle,'structure toggle moved on expansion');
  const settings=builder.querySelector('.mb-builder-settings-toggle');
  check(settings?.querySelector('svg')&&settings.textContent.trim()===''&&settings.getAttribute('aria-label'),'settings must be an accessible icon-only button');
- settings.click();await waitFor(()=>settings.getAttribute('aria-pressed')==='true','settings did not open');
- settings.click();await waitFor(()=>settings.getAttribute('aria-pressed')==='false'&&builder.querySelector('.mb-editor'),'settings did not return to editor');
+ settings.click();await waitFor(()=>builder.querySelector('.mb-builder-settings-toggle')?.getAttribute('aria-pressed')==='true','settings did not open');
+ builder.querySelector('.mb-builder-settings-toggle').click();await waitFor(()=>builder.querySelector('.mb-builder-settings-toggle')?.getAttribute('aria-pressed')==='false'&&builder.querySelector('.mb-editor:not(.mb-settings)'),'settings did not return to editor');
 
  const previewButton=builder.querySelector('.mb-mode-switch');
  check(previewButton.previousElementSibling.classList.contains('mb-manual-save'),'Preview must follow Save');
  if(builder.dataset.focusMode==='true')toggle.click();
  await waitFor(()=>!builder.dataset.focusMode,'Builder header must expand');
  const meta=builder.querySelector('.mb-builder-material-meta');
- check(meta?.previousElementSibling?.classList.contains('mb-readiness-control'),'lesson metadata must follow Draft in the toolbar');
+ check(!!meta,'expanded Builder metadata missing');
  check(meta.closest('.mb-builder-toolbar'),'lesson metadata created a separate header row');
+ check(!builder.querySelector('.mb-builder-toolbar :is(.mb-structure-toggle,.mb-builder-settings-toggle,.mb-readiness-control)'),'material controls duplicated in top toolbar');
 
  toggle.click();await waitFor(()=>builder.dataset.focusMode==='true','Builder header must collapse');
  check(!builder.querySelector('.mb-breadcrumb'),'collapsed breadcrumbs visible');
