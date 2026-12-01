@@ -56,7 +56,7 @@
 .mb-selection-popup .mb-preview-selection-actions button:first-child{font-size:16px!important}
 
 .mb-selection-popup button.mb-make-gap{background:var(--pp-action-mustard,#A66B00)!important;color:var(--pp-action-mustard-ink,#fff)!important;border:1px solid var(--pp-action-mustard,#A66B00)!important;font-weight:700!important;}
-.mb-selection-popup button.mb-make-gap:hover{background:var(--pp-action-mustard-hover,#8C5900)!important;;color:var(--pp-action-mustard-ink,#fff)!important;}
+.mb-selection-popup button.mb-make-gap:hover{background:var(--pp-action-mustard-hover,#8C5900)!important;color:var(--pp-action-mustard-ink,#fff)!important;}
 
 /* Shared floating surface geometry, independent of exercise overflow. */
 .mb-selection-popup,.mb-floating-teacher-hint{box-sizing:border-box;border-radius:12px;box-shadow:0 8px 24px #20113036;max-width:calc(100vw - 16px);max-height:calc(100dvh - 16px);}
