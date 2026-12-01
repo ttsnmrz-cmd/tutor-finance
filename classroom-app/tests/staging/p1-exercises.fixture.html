@@ -118,6 +118,15 @@ try{
  mount(React.createElement(ExercisePreview,{key:'plain-legacy',plan:plan(legacyPlain),selected:legacyPlain.id,scopeKey:'plain-legacy',onBack:()=>{}}));
  await waitFor(()=>holder.querySelector('[data-preview-element="plain-legacy"]'),'legacy plain text');
  check(!button('Check')&&!button('Reset'),'legacy Text must not show exercise actions');
+ // Both navigation bars and the grading action use the selected UI language.
+ setLanguage('ru');
+ const ruPlan={...plan(plain),blocks:[plain,{...base,id:'ru-order',stage:'s'}]};
+ mount(React.createElement(ExercisePreview,{key:'ru-navigation',plan:ruPlan,selected:'ru-order',scopeKey:'ru-navigation',studentMode:true,onBack:()=>{}}));
+ await waitFor(()=>holder.querySelector('[data-preview-element="ru-order"]'),'Russian navigation fixture');
+ check([...holder.querySelectorAll('.mb-student-previous')].length===2&&[...holder.querySelectorAll('.mb-student-previous')].every(b=>b.textContent.includes('Назад')),'both Previous buttons must be localized');
+ check([...holder.querySelectorAll('.mb-student-next')].length===2&&[...holder.querySelectorAll('.mb-student-next')].every(b=>b.textContent.includes('Далее')),'both Next buttons must be localized');
+ check(button('Проверить')&&!button('Проверить ответы'),'consistent short Russian Check action');
+ setLanguage('en');
  // Real live-preview path with two matching exercises and one typed exercise.
  const channels=[];
  setProfiProfitSupabase({channel(name){const channel={name,handlers:{},on(type,filter,fn){this.handlers[filter.event]=fn;return this;},subscribe(fn){fn?.('SUBSCRIBED');return this;},send(){return Promise.resolve('ok');}};channels.push(channel);return channel;},removeChannel(){return Promise.resolve('ok');},rpc(){return Promise.resolve({data:{plain:'',html:''},error:null});}});
