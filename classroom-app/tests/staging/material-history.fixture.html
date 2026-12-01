@@ -38,13 +38,13 @@ try{
  if(builder.dataset.focusMode==='true')toggle.click();
  await waitFor(()=>!builder.dataset.focusMode,'Builder header must expand');
  toggle.click();await waitFor(()=>builder.dataset.focusMode==='true','Builder header must collapse');
- check(getComputedStyle(builder.querySelector('.mb-breadcrumb')).display==='none','collapsed breadcrumbs visible');
- check(getComputedStyle(builder.querySelector('.mb-builder-material-meta')).display==='none','collapsed metadata visible');
+ check(!builder.querySelector('.mb-breadcrumb'),'collapsed breadcrumbs visible');
+ check(!builder.querySelector('.mb-builder-material-meta'),'collapsed metadata visible');
  check(!!builder.querySelector('.mb-editor'),'focus mode removed exercise editor');
  host.querySelector('.mb-mode-switch').click();
  await waitFor(()=>host.querySelector('.mb-student-preview'),'preview');
  check(host.querySelector('.mb-student-preview').dataset.focusMode==='true','Preview must inherit collapsed Builder state');
- check(!!host.querySelector('.mb-preview-breadcrumb .mb-preview-material-crumb')?.textContent.trim(),'material title missing from preview breadcrumbs');
+ check(!host.querySelector('.mb-preview-breadcrumb'),'collapsed preview breadcrumbs visible');
  check(!host.querySelector('.mb-preview-heading-row,.mb-preview-section-crumb'),'duplicate preview heading row remains');
  check(host.querySelector('.mb-preview-timer')?.nextElementSibling?.classList.contains('mb-preview-back'),'Builder must follow the timer');
  host.querySelector('.mb-preview-footer button.primary').click();
@@ -53,7 +53,7 @@ try{
  await back();await waitFor(()=>row()?.dataset.mbBlock==='ex1','Back restores builder');
  check(host.querySelector('.mb-authoring').dataset.focusMode==='true','Back must retain collapsed header');
  host.querySelector('.mb-builder-focus-toggle').click();
- await waitFor(()=>!host.querySelector('.mb-authoring').dataset.focusMode,'Builder header must reopen');
+ await waitFor(()=>!host.querySelector('.mb-authoring').dataset.focusMode&&host.querySelector('.mb-crumb-material-title')?.value==='Airport','Builder header must reopen with material title');
 
  await back();await waitFor(()=>row()?.dataset.mbBlock==='ex0','Back restores previous exercise');
  await back();await waitFor(()=>item('Airport'),'Back restores Transport folder');
@@ -64,6 +64,7 @@ try{
  await forward();await waitFor(()=>row()?.dataset.mbBlock==='ex0','Forward restores material');
  await forward();await waitFor(()=>row()?.dataset.mbBlock==='ex1','Forward restores exercise');
  await forward();await waitFor(()=>host.querySelector('[data-preview-element="ex1"]'),'Forward restores preview');
+ check(host.querySelector('.mb-preview-breadcrumb .mb-preview-material-crumb')?.textContent.trim()==='Airport','expanded preview material title missing');
  check(readMaterialLocation('other')===null,'history exposed across accounts');
  check(location.pathname==='/materials'&&new URLSearchParams(location.search).get('lesson')==='p1'&&new URLSearchParams(location.search).get('exercise')==='ex1'&&new URLSearchParams(location.search).get('preview')==='1','preview URL missing');
  const shared=materialLink('p1','ex2',true);
