@@ -16,6 +16,17 @@ try{
  block.dataset.previewElement='different';check(resolvePointerAnchor(root,text)===null,'different exercise accepted');
  block.dataset.previewElement='a';block.prepend(button);const stroke=captureStrokeAnchor(root,...center(button));check(stroke?.kind==='control','stroke anchor missing');
  const sr=resolveStrokeRect(root,stroke);check(sr&&Math.abs(sr.width-button.getBoundingClientRect().width)<1,'stroke geometry wrong');
+ // The teacher's answer overlay must not change the image coordinate system.
+ const stage=document.createElement('div');stage.className='mb-image-label-stage';stage.style.cssText='position:relative;width:180px;height:80px';
+ const image=document.createElement('img');image.alt='Shared picture';image.style.cssText='display:block;width:100%;height:100%';image.src='data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="180" height="80"%3E%3Crect width="180" height="80" fill="gold"/%3E%3C/svg%3E';
+ const hint=document.createElement('span');hint.className='mb-image-label-teacher-zone';hint.textContent='Teacher label';hint.style.cssText='position:absolute;inset:10px 20px;background:white';
+ stage.append(image,hint);block.append(stage);
+ const ir=image.getBoundingClientRect(),imageAnchor=capturePointerAnchor(root,ir.left+ir.width*.4,ir.top+ir.height*.5);
+ check(imageAnchor?.kind==='control'&&imageAnchor.key==='IMG:Shared picture','teacher image overlay intercepted pointer');
+ hint.remove();stage.style.width='140px';stage.style.height='100px';
+ const studentImage=image.getBoundingClientRect(),ip=resolvePointerAnchor(root,imageAnchor);
+ check(ip&&Math.hypot(ip[0]-studentImage.left-studentImage.width*.4,ip[1]-studentImage.top-studentImage.height*.5)<1,'resized image anchor drifted');
+ stage.remove();
  const api=mountPointer({clip:true,bidirectional:true});api.setRole('student');api.setActivity('exercise-a');
  const shape={id:'local',tool:'pen',width:2,anchor:[],semantic:stroke,points:[[.1,.2],[.8,.7]]};
  const layer=document.querySelector('#annotationLayer');api.setShapes([shape]);api.setRemoteShapes('teacher',[{...shape,id:'teacher'}]);api.setRemoteShapes('peer',[{...shape,id:'peer'}]);
@@ -26,6 +37,14 @@ try{
  check(document.querySelectorAll('.mb-remote-pointer-dot').length===1,'teacher ignored student cursor');
  api.setRole('student');document.querySelector('#pointerToggle').click();api.remotePointer({visible:true,anchor:a},'teacher');
  check(document.querySelectorAll('.mb-remote-pointer-dot').length===2,'active local pointer suppressed remote cursor');
+ // Exercise hit tests must work while the pen overlay receives events.
+ const emitted=[];const capture=e=>{if(e.detail.type==='pointer')emitted.push(e.detail.payload);};window.addEventListener('classroom:annotation',capture);
+ layer.style.pointerEvents='auto';
+ const [bx,by]=center(button);button.dispatchEvent(new PointerEvent('pointermove',{bubbles:true,clientX:bx,clientY:by,pointerType:'mouse'}));
+ await new Promise(resolve=>setTimeout(resolve,100));
+ check(emitted.some(p=>p.visible&&p.anchor?.key===a.key),'drawing overlay swallowed the outgoing semantic cursor');
+ check(layer.style.pointerEvents==='auto','hit testing did not restore overlay');
+ window.removeEventListener('classroom:annotation',capture);layer.style.pointerEvents='none';
  api.setActivity('exercise-b');check(layer.children.length===0&&!document.querySelector('.mb-remote-pointer-dot'),'marks or cursors leaked across exercises');api.destroy();
  document.querySelector('#result').textContent='PASS semantic pointer and separate participant drawings, clear, cursors and exercise isolation';
 }catch(e){document.querySelector('#result').textContent='FAIL '+e.message}
