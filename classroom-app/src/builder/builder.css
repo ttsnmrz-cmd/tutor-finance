@@ -550,3 +550,8 @@ html[data-theme="dark"] .mb-text-image-menu .mb-image-menu-actions>.mb-image-rem
 .mb-builder .mb-foldable-note .mb-teacher-note-toggle>span{margin:0;color:var(--purple);}
 .mb-builder .mb-foldable-note .mb-teacher-note-toggle>strong{flex:none;}
 .mb-builder .mb-foldable-note .mb-teacher-note-toggle>.mb-teacher-note-summary{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted);font-size:12px;font-weight:400;}
+
+/* Compact exercise options; expanded rich text remains full width. */
+.mb-builder .mb-exercise-options-row{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:2px 0 6px;min-width:0;}
+.mb-builder .mb-exercise-options-row .mb-join-previous{margin:0 0 0 auto;min-width:0;justify-content:flex-end;}
+.mb-builder .mb-exercise-options-row .mb-join-previous input{flex:none;}
