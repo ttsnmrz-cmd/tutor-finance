@@ -41,6 +41,15 @@ try{
  mount(React.createElement(Editor));
  const toggle=await waitFor(()=>holder.querySelector('.mb-free-order-setting input'),'free ordering toggle');
  check(!toggle.checked,'ordinary ordering must remain default');
+ check(toggle.closest('label').textContent.trim()==='Accept any order','ordering label not renamed');
+ const help=toggle.closest('.mb-free-mode-controls').querySelector('.mb-author-help-button');
+ check(help&&help.closest('.mb-free-mode-toolbar'),'ordering help is missing from toolbar');
+ flushSync(()=>help.click());
+ check(document.querySelector('.mb-author-help-popup')?.textContent.includes('Answers are not graded'),'help popup not opened');
+ check(!saved.freeOrdering,'help changed ordering mode');
+ flushSync(()=>document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true})));
+ check(!document.querySelector('.mb-author-help-popup'),'Escape did not dismiss help');
+
  check(toggle.closest('.mb-free-mode-toolbar')?.querySelector('.mb-tf-buttons'),'ordering checkbox must share input mode toolbar');
  check(!holder.querySelector('.mb-free-order-setting + .mb-help'),'ordering help should not occupy a row');
  toggle.click();await waitFor(()=>saved.freeOrdering===true,'setting was not saved');
@@ -64,6 +73,9 @@ try{
  mount(React.createElement(ColumnsFixture));
  const freeSort=await waitFor(()=>holder.querySelector('.mb-free-sort-setting input'),'free sorting checkbox');
  check(freeSort.checked,'legacy free columns should open checked');
+ check(freeSort.closest('label').textContent.trim()==='Accept any grouping','sorting label not renamed');
+ check(freeSort.closest('.mb-free-mode-controls').querySelector('.mb-author-help-button'),'sorting help missing');
+
  const selectType=holder.querySelector('.mb-exercise-type-select');
  check(selectType.value==='columns'&&![...selectType.options].some(o=>o.value==='free_columns'),'separate type still exposed');
  check(exerciseLabel(columnsBlock)==='Sort into Columns','legacy display label');
@@ -89,6 +101,8 @@ try{
  function DistractorsFixture({gap=false}){const [current,setCurrent]=useState({...image,choiceMode:gap?'image_gap':'image_labeling',imageGapMode:'drag',labelDistractors:[]});return React.createElement(ImageLabelingEditor,{block:current,onChange:setCurrent,scope:''});}
  for(const gap of [false,true]){
   mount(React.createElement(DistractorsFixture,{key:'distractors:'+gap,gap}));
+  check(holder.querySelector('.mb-image-label-toolbar .mb-author-help-button'),'image zone help missing');
+  check(!holder.querySelector('.mb-image-label-toolbar [style*="flex-basis: 100%"]'),'image help still occupies a row');
   const toggle=holder.querySelector('.mb-image-distractors button');
   check(toggle&&toggle.getAttribute('aria-expanded')==='false'&&!holder.querySelector('.mb-image-distractors textarea'),'distractors must start collapsed');
   flushSync(()=>toggle.click());
