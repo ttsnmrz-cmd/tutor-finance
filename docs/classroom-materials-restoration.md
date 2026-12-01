@@ -16,9 +16,11 @@ Source reviewed: `ttsnmrz-cmd/classroom-web` deployed bundle `assets/index-Cf2gz
 - Lesson Builder supports exercise types, stages, editing and preview.
 - Student preview includes Pointer and Follow Me teacher/student navigation. These require session and real-time coordination, not only UI buttons.
 
-## Current ProfiProfit
-- `#tab-materials` only lists folders/material titles through `loadNativeMaterials()`.
-- No native editor, preview, publishing or pointer/follow-me flow is mounted.
+## Architecture and publication
+
+- Root `index.html` and `404.html` load Classroom JS and CSS from `/legacy/classroom-assets/`. The Vite library entry is `classroom-app/src/embed.tsx`. The host mounts the React Materials library in `#tab-materials` with its existing authenticated session. If the bundle fails to load or mount, the host can show the reserve library through `loadNativeMaterials()`.
+- [Stage compiled Classroom assets](../.github/workflows/stage-classroom-assets.yml) builds from `classroom-app/`, verifies the embed, and commits the JS, CSS and matching asset versions in both root HTML files. GitHub Pages publishes the resulting `refactor-modules` commit to `profiprofit.com`.
+- The historical `publish-unified-site.yml` workflow imported a prebuilt archive and replaced the site tree. Its configuration was retired after the repository-based release path was verified. The rollout steps below document the original restoration.
 
 ## Acceptance criteria
 1. Material library and folders open inside current ProfiProfit shell.
