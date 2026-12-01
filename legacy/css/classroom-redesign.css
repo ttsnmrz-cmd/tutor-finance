@@ -1862,3 +1862,14 @@ html[data-theme] #teacher-app .mb-authoring>.mb-builder-toolbar>.mb-builder-focu
  border:1px solid var(--pp-shell-border)!important;opacity:1!important;backdrop-filter:none!important;
 }
 html[data-theme="dark"] #teacher-app .mb-authoring>.mb-builder-toolbar>.mb-builder-focus-toggle{background:#302A3B!important;}
+
+/* Keep the glass on the actual teacher panels, never on a second wrapper.
+   Light uses the existing 82% classroom surface; dark uses the existing
+   90% glass surface. Both keep the agreed 1px wallpaper blur. */
+html[data-theme][data-pp-teacher-wallpaper] #teacher-app #classroom-materials-root .mb-builder.mb-student-preview :is(.mb-preview-top,.mb-preview-workspace>.mb-student-card,.mb-preview-workspace>.mb-preview-notes:not(.expanded)){
+ background:var(--pp-classroom-surface)!important;
+ backdrop-filter:var(--pp-classroom-blur)!important;-webkit-backdrop-filter:var(--pp-classroom-blur)!important;
+}
+html[data-theme][data-pp-teacher-wallpaper] #teacher-app #classroom-materials-root .mb-builder.mb-student-preview :is(.mb-preview-tools-row,.mb-preview-workspace){
+ background:transparent!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+}
