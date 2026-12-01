@@ -10,6 +10,7 @@ import {setProfiProfitSupabase} from '../../src/supabase.ts';
 import {MediaEditor,MediaPreview} from '../../src/builder/MediaExercise.tsx';
 import {ExerciseEditor} from '../../src/builder/ExerciseEditor.tsx';
 import {ExercisePreview} from '../../src/builder/ExercisePreview.tsx';
+import {previewHelp} from '../../src/builder/previewHelp.ts';
 import {ImageLabelingPreview,ImageLabelingEditor} from '../../src/builder/ImageLabelingExercise.tsx';
 import {ColumnsPreview,reconcileFreeWords} from '../../src/builder/ColumnsExercise.tsx';
 import {exerciseLabel} from '../../src/builder/commands.ts';
@@ -122,6 +123,16 @@ try{
  mount(React.createElement(ExercisePreview,{key:'active-homework',plan:plan(saved),selected:saved.id,scopeKey:'homework:active',studentMode:true,homework:{answers:{},readOnly:false,onChange:()=>homeworkWrites++},onBack:()=>{}}));
  await waitFor(()=>rows().length===3,'active homework ordering');
  check(!rows()[0].closest('[inert]'),'active homework is inert');
+ const corner=holder.querySelector('.mb-preview-corner-help');
+ check(corner&&getComputedStyle(corner).position==='absolute','preview help must not take a row');
+ check(!holder.querySelector('.mb-order-preview>.mb-help'),'ordering still has inline instructions');
+ const priorWrites=homeworkWrites;
+ flushSync(()=>corner.querySelector('button').click());
+ check(document.querySelector('.mb-author-help-popup')?.textContent.includes('preferred order'),'preview tooltip content missing');
+ check(homeworkWrites===priorWrites,'opening help changed homework answers');
+ flushSync(()=>document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true})));
+ check(!document.querySelector('.mb-author-help-popup'),'preview help did not close');
+
  reorder();await waitFor(()=>homeworkWrites>0,'active homework did not write answers');
  mount(React.createElement(ExercisePreview,{key:'review',plan:plan(saved),selected:saved.id,scopeKey:'homework:review:fixture',studentMode:true,homework:{answers:{'ordering:order':[2,0,1]},readOnly:true,onChange:()=>{throw Error('review wrote answers')}},onBack:()=>{}}));
  await waitFor(()=>rows().length===3&&order()==='2,0,1','review does not restore actual order');
@@ -163,6 +174,16 @@ try{
  mount(React.createElement(ExercisePreview,{key:'plain-legacy',plan:plan(legacyPlain),selected:legacyPlain.id,scopeKey:'plain-legacy',onBack:()=>{}}));
  await waitFor(()=>holder.querySelector('[data-preview-element="plain-legacy"]'),'legacy plain text');
  check(!button('Check')&&!button('Reset'),'legacy Text must not show exercise actions');
+ check(!holder.querySelector('.mb-preview-corner-help'),'plain text has unnecessary interaction help');
+ for(const [type,mode] of [['ranking',undefined],['ranking','sentence'],['ranking','letters'],['text','columns'],['text','free_columns'],['matching',undefined],['gaps','typed'],['gaps',undefined],['text','inline'],['questions','single'],['true_false',undefined],['text','image_labeling'],['text','image_gap']]){
+  check(!!previewHelp({...base,type,choiceMode:mode}),'missing interaction help '+type+'/'+mode);
+ }
+ const joined={...base,id:'joined-order',joinPrevious:true,title:'Keep this teacher title'};
+ const combinedPlan={...plan(base),blocks:[base,joined]};
+ mount(React.createElement(ExercisePreview,{key:'combined-help',plan:combinedPlan,selected:base.id,scopeKey:'combined-help',studentMode:true,onBack:()=>{}}));
+ await waitFor(()=>holder.querySelectorAll('.mb-preview-corner-help').length===2,'joined exercises need separate help');
+ check(holder.querySelector('[data-preview-element="joined-order"] h2')?.textContent==='Keep this teacher title','authored title changed');
+
  // Both navigation bars and the grading action use the selected UI language.
  setLanguage('ru');
  const ruPlan={...plan(plain),blocks:[plain,{...base,id:'ru-order',stage:'s'}]};
