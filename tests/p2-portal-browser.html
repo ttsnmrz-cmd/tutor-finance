@@ -100,7 +100,9 @@ try{
    check(getComputedStyle(panel).backdropFilter==='blur(1px)',theme+' glass blur lost: '+panel.className);
   }
   check(getComputedStyle(brand).backgroundColor===getComputedStyle(styleFixture.querySelector('.mb-breadcrumb')).backgroundColor,theme+' brand header is more transparent than breadcrumb');
-  check(getComputedStyle(buildTools.querySelector('.mb-manual-save')).height===previewButton.height,theme+' Save button height differs');
+  const saveStyle=getComputedStyle(buildTools.querySelector('.mb-manual-save'));
+  for(const key of ['height','borderRadius','fontSize','fontWeight','boxShadow','borderTopWidth','borderTopStyle'])check(saveStyle[key]===previewButton[key],theme+' Save button differs: '+key);
+  check(saveStyle.color==='rgb(255, 255, 255)'&&saveStyle.backgroundColor==='rgb(166, 107, 0)',theme+' Save primary contrast differs');
   // Geometry must be tested with only one active mode, as in production.
   const lesson=materials.querySelector(':scope>.mb-student-preview');
   const previewSample=styleFixture.querySelector('.mb-student-preview');
