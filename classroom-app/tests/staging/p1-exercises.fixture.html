@@ -11,7 +11,9 @@ import {MediaEditor,MediaPreview} from '../../src/builder/MediaExercise.tsx';
 import {ExerciseEditor} from '../../src/builder/ExerciseEditor.tsx';
 import {ExercisePreview} from '../../src/builder/ExercisePreview.tsx';
 import {ImageLabelingPreview,ImageLabelingEditor} from '../../src/builder/ImageLabelingExercise.tsx';
-import {ColumnsPreview} from '../../src/builder/ColumnsExercise.tsx';
+import {ColumnsPreview,reconcileFreeWords} from '../../src/builder/ColumnsExercise.tsx';
+import {exerciseLabel} from '../../src/builder/commands.ts';
+import {switchBlockType} from '../../src/builder/typeConversion.ts';
 import {TrueFalsePreview} from '../../src/builder/TrueFalseExercise.tsx';
 import {OrderingPreview} from '../../src/builder/OrderingExercise.tsx';
 import {LiveAnswerContext} from '../../src/builder/liveAnswers.tsx';
@@ -39,6 +41,8 @@ try{
  mount(React.createElement(Editor));
  const toggle=await waitFor(()=>holder.querySelector('.mb-free-order-setting input'),'free ordering toggle');
  check(!toggle.checked,'ordinary ordering must remain default');
+ check(toggle.closest('.mb-free-mode-toolbar')?.querySelector('.mb-tf-buttons'),'ordering checkbox must share input mode toolbar');
+ check(!holder.querySelector('.mb-free-order-setting + .mb-help'),'ordering help should not occupy a row');
  toggle.click();await waitFor(()=>saved.freeOrdering===true,'setting was not saved');
  check(copyExercise(plan(saved),saved.id,'Copy').block.freeOrdering===true,'copy lost mode');
  mount(React.createElement(Shared,{key:'teacher'}));
@@ -54,6 +58,33 @@ try{
  mount(React.createElement(OrderingPreview,{key:'normal',block:base,teacherHints:true}));
  await waitFor(()=>holder.querySelector('.mb-order-correct-index'),'normal teacher hints');
  check(order()!=='0,1,2'&&button('Check'),'normal mode unchanged');
+ const columnsBlock={...base,id:'free-columns',type:'text',choiceMode:'free_columns',columns:[{id:'a',title:'Advantages'},{id:'b',title:'Disadvantages'}],items:[{columnWordId:'w1',prompt:'Comfort',expected:'a',editorFormatting:{prompt:{plain:'Comfort',html:'<strong>Comfort</strong>'}}},{columnWordId:'w2',prompt:'Cost'}]};
+ let columnsSaved=structuredClone(columnsBlock);
+ function ColumnsFixture(){const [block,setBlock]=useState(columnsBlock);return React.createElement(ExerciseEditor,{block,onChange:next=>{columnsSaved=next;setBlock(next)},onSave:()=>{},saveStatus:'saved',canJoinPrevious:true});}
+ mount(React.createElement(ColumnsFixture));
+ const freeSort=await waitFor(()=>holder.querySelector('.mb-free-sort-setting input'),'free sorting checkbox');
+ check(freeSort.checked,'legacy free columns should open checked');
+ const selectType=holder.querySelector('.mb-exercise-type-select');
+ check(selectType.value==='columns'&&![...selectType.options].some(o=>o.value==='free_columns'),'separate type still exposed');
+ check(exerciseLabel(columnsBlock)==='Sort into Columns','legacy display label');
+ check(freeSort.closest('.mb-free-mode-toolbar')?.querySelector('.mb-tf-buttons'),'sorting checkbox not in compact toolbar');
+ check(JSON.stringify(columnsSaved)===JSON.stringify(columnsBlock),'opening legacy exercise mutated data');
+ flushSync(()=>freeSort.click());
+ check(columnsSaved.choiceMode==='columns'&&JSON.stringify(columnsSaved.items)===JSON.stringify(columnsBlock.items),'toggle lost item identity or keys');
+ check(holder.querySelector('.mb-unassigned-column-row select'),'unassigned word hidden after enabling grading');
+ const assign=holder.querySelector('.mb-unassigned-column-row select');
+ flushSync(()=>{assign.value='b';assign.dispatchEvent(new Event('change',{bubbles:true}));});
+ check(columnsSaved.items[1].expected==='b'&&columnsSaved.items[1].columnWordId==='w2','manual assignment lost word ID');
+ flushSync(()=>freeSort.click());
+ check(columnsSaved.choiceMode==='free_columns'&&columnsSaved.items[1].expected==='b','free mode lost prior key');
+ flushSync(()=>button('Bulk Edit').click());
+ check(holder.querySelector('.mb-free-column-items textarea').value==='Comfort\nCost','free bulk not populated');
+ const reconciled=reconcileFreeWords(columnsSaved.items,'Cost\nComfort\nNew');
+ check(reconciled[0].columnWordId==='w2'&&reconciled[1].columnWordId==='w1'&&reconciled[1].editorFormatting&&reconciled[2].expected==='','bulk must preserve existing IDs, formatting and keys');
+ check(switchBlockType(columnsBlock,'columns').items===columnsBlock.items,'type conversion must preserve column items');
+ mount(React.createElement(ColumnsPreview,{key:'old-free-preview',block:columnsSaved,teacherHints:true}));
+ await waitFor(()=>holder.querySelector('.mb-column-token'),'free columns preview');
+ check(!button('Check')&&!holder.querySelector('.mb-teacher-answer-hint,[data-result]'),'free sorting must not grade or show hints');
  const image={...base,id:'image',type:'text',choiceMode:'image_labeling',labelZones:[{id:'z1',answer:'lion',x:0,y:0,w:40,h:40},{id:'z2',answer:'wolf',x:40,y:20,w:40,h:40}]};
  function DistractorsFixture({gap=false}){const [current,setCurrent]=useState({...image,choiceMode:gap?'image_gap':'image_labeling',imageGapMode:'drag',labelDistractors:[]});return React.createElement(ImageLabelingEditor,{block:current,onChange:setCurrent,scope:''});}
  for(const gap of [false,true]){

@@ -2,7 +2,7 @@ import {blankLetterWord} from './letterData';
 import {blankSentence} from './sentenceData';
 import {blankColumns,blankColumnWord} from './ColumnsExercise';
 import {blankStatement} from './TrueFalseExercise';
-import {builderType,isImageGap,isVocabularyList,isMultipleChoice,isInlineChoice,isColumns,isSentence,isTypedGap,isLetters,isGallery,isImageLabeling,blankChoiceQuestion,type BuilderExerciseType} from './choiceData';
+import {isImageGap,isVocabularyList,isMultipleChoice,isInlineChoice,isColumns,isSentence,isTypedGap,isLetters,isGallery,isImageLabeling,blankChoiceQuestion,type BuilderExerciseType} from './choiceData';
 import type {Block,Plan,Stage} from '../planning/model';
 
 export function addSection(plan:Plan,name:string):{plan:Plan;section:Stage}{
@@ -52,7 +52,7 @@ export function exerciseLabel(b:Block):string{
  if(isTypedGap(b))return 'Type the Missing Word';
  if(isLetters(b))return 'Build a Word';
  if(isSentence(b))return 'Build a Sentence';
- if(isColumns(b))return builderType(b)==='free_columns'?'Free Sorting':'Sort into Columns';
+ if(isColumns(b))return 'Sort into Columns';
  if(isInlineChoice(b))return 'Inline Choice';
  if(isMultipleChoice(b))return 'Multiple Choice';
  if(b.type==='gaps'){

@@ -28,3 +28,11 @@ export function isVocabularyList(block:Block){return block.type==='text'&&(block
 export function isFreeColumns(block:Block){return block.type==='text'&&(block as Block&{choiceMode?:string}).choiceMode==='free_columns';}
 
 export function isImageGap(block:Block){return block.type==='text'&&(block as Block&{choiceMode?:string}).choiceMode==='image_gap';}
+
+// The two persisted column modes share one editor type. Keep the existing wire
+// discriminators: homework grading and historical snapshots already use them.
+export function editorExerciseType(block:Block):BuilderExerciseType{return isColumns(block)?'columns':builderType(block);}
+export function setFreeColumnMode(block:Block,free:boolean):Block{
+ if(!isColumns(block))return block;
+ return {...block,choiceMode:free?'free_columns':'columns'} as Block;
+}

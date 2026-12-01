@@ -603,3 +603,23 @@ html[data-theme="dark"] .mb-text-image-menu .mb-image-menu-actions>.mb-image-rem
  .mb-builder .mb-editor-heading h2{flex-basis:100%;}
  .mb-builder .mb-editor-heading>select.mb-exercise-type-select{flex:1 1 100%;width:100%;max-width:100%;}
 }
+
+/* Match the existing exercise meta checkbox; one compact, wrapping mode row. */
+.mb-builder .mb-editor-has-free-mode{--mb-mode-label-width:178px;}
+:root[lang="ru"] .mb-builder .mb-editor-has-free-mode{--mb-mode-label-width:192px;}
+.mb-builder .mb-editor-has-free-mode .mb-exercise-meta-row>.mb-join-previous,
+.mb-builder .mb-editor-has-free-mode .mb-free-mode-setting{
+ flex:0 1 var(--mb-mode-label-width);width:var(--mb-mode-label-width);max-width:100%;
+ box-sizing:border-box;justify-content:flex-start;min-width:0;gap:6px;
+}
+.mb-builder .mb-free-mode-toolbar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px 12px;min-width:0;margin:0 0 8px;}
+.mb-builder .mb-free-mode-toolbar>.mb-tf-buttons{margin:0!important;min-width:0;flex:0 1 auto;flex-wrap:wrap;}
+.mb-builder .mb-free-mode-toolbar>.mb-free-mode-setting{position:relative;margin:0 0 0 auto;min-height:28px;cursor:pointer;}
+.mb-builder .mb-free-mode-setting input{flex:none;cursor:pointer;accent-color:var(--purple);}
+.mb-builder .mb-free-mode-setting::after{content:attr(data-help);display:none;position:absolute;z-index:25;right:0;top:calc(100% + 4px);width:max-content;max-width:min(260px,75vw);padding:7px 10px;box-sizing:border-box;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:8px;box-shadow:0 4px 14px #0002;white-space:normal;pointer-events:none;}
+.mb-builder .mb-free-mode-setting:hover::after,.mb-builder .mb-free-mode-setting:focus-within::after{display:block;}
+.mb-builder .mb-editor-has-free-mode>.mb-items{margin-top:4px;padding-top:4px;border-top:0;}
+.mb-builder .mb-free-column-items,.mb-builder .mb-unassigned-column-items{margin-top:8px;min-width:0;}
+.mb-builder .mb-unassigned-column-row{grid-template-columns:minmax(0,1fr) minmax(0,150px) 28px;}
+.mb-builder .mb-unassigned-column-row select{min-width:0;width:100%;}
+@media(pointer:coarse){.mb-builder .mb-free-mode-toolbar>.mb-free-mode-setting{min-height:36px;}}
