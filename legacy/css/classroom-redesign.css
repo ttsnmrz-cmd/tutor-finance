@@ -1879,7 +1879,7 @@ html[data-theme][data-pp-teacher-wallpaper] #teacher-app #classroom-materials-ro
 }
 
 html[data-theme] #teacher-app .mb-authoring .mb-builder-toolbar .mb-manual-save:hover:not(:disabled){background:#8C5900!important;border-color:#8C5900!important;color:#fff!important;}
-html[data-theme="dark"] #teacher-app .mb-authoring .mb-builder-toolbar .mb-manual-save{box-shadow:0 3px 10px #0003!important;}
+html[data-theme="dark"] #teacher-app .mb-authoring .mb-builder-toolbar .mb-builder-actions .mb-manual-save{box-shadow:0 3px 10px #0003!important;}
 html[data-theme] #teacher-app .mb-authoring .mb-material-control-heading :is(.mb-structure-toggle,.mb-builder-settings-toggle){
  display:inline-flex!important;align-items:center;justify-content:center;flex:0 0 40px!important;width:40px!important;min-width:40px!important;padding:8px!important;
 }
