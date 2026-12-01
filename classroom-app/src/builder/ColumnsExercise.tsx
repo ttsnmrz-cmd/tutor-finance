@@ -61,7 +61,7 @@ export function ColumnsPreview({block,teacherHints=false}:{block:Block;teacherHi
  <button className="mb-column-target-heading" aria-label={ui('Place in column')+' '+(index+1)+': '+column.title} onClick={()=>{if(selected)place(selected,column.id);}}>{column.title||ui('Column')+' '+(index+1)}</button>
  <div className="mb-column-placed">{order.map(id=>words.find(w=>w.columnWordId===id)!).filter(w=>w&&answers[w.columnWordId]===column.id).map(chip)}</div>
  </section>)}</div>
- <div className="mb-inline-check">{free?<button type="button" className="mb-exercise-reset-button" onClick={()=>{setAnswers({});setSelected(null);setChecked(false);}}>{ui('Reset')}</button>:<><ExerciseResetButton available={ready}/><button className="primary" disabled={!ready||grade.busy} onClick={()=>void checkAnswers()}>{ui('Check answers')}</button>{showChecked&&<span role="status">{words.filter(w=>resultFor(w)==='correct').length} / {words.length} {ui('correct')}</span>}</>}</div>
+ <div className="mb-inline-check">{free?<button type="button" className="mb-exercise-reset-button" onClick={()=>{setAnswers({});setSelected(null);setChecked(false);}}>{ui('Reset')}</button>:<><ExerciseResetButton available={ready}/><button className="primary" disabled={!ready||grade.busy} onClick={()=>void checkAnswers()}>{ui('Check')}</button>{showChecked&&<span role="status">{words.filter(w=>resultFor(w)==='correct').length} / {words.length} {ui('correct')}</span>}</>}</div>
  {grade.error&&<p role="alert" className="mb-help">{grade.error}</p>}
  </div>;
 }
