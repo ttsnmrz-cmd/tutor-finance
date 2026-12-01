@@ -20,13 +20,37 @@ export function clipboardMarkup(html:string){
  });
  return sanitizeHtml(t.innerHTML);
 }
+
+/** Recognize explicit Markdown tables and rectangular tab-separated clipboard data. */
+export function plainTableMarkup(text:string):string{
+ const lines=text.replace(/\r\n?/g,'\n').trim().split('\n');
+ if(lines.length<2||lines.length>500)return '';
+ const splitPipe=(line:string)=>{let value=line.trim();if(value.startsWith('|'))value=value.slice(1);if(value.endsWith('|')&&!value.endsWith('\\|'))value=value.slice(0,-1);return value.split(/(?<!\\)\|/).map(s=>s.trim().replace(/\\\|/g,'|'));};
+ let rows:string[][],markdown=false;
+ const header=splitPipe(lines[0]),separator=splitPipe(lines[1]);
+ if(header.length>=2&&separator.length===header.length&&separator.every(s=>/^:?-{3,}:?$/.test(s))){
+  markdown=true;rows=[header,...lines.slice(2).map(splitPipe)];
+ }else if(lines.every(l=>l.includes('\t'))){rows=lines.map(l=>l.split('\t').map(s=>s.trim()));}
+ else return '';
+ const width=rows[0].length;
+ if(width<2||width>50||rows.some(row=>row.length!==width))return '';
+ const table=document.createElement('table');table.dataset.tableWidth='85';
+ const body=table.createTBody();
+ rows.forEach((row,i)=>{
+  const tr=markdown&&i===0?table.createTHead().insertRow():body.insertRow();
+  row.forEach(value=>{const cell=document.createElement(markdown&&i===0?'th':'td');cell.textContent=value;tr.append(cell);});
+ });
+ return sanitizeHtml(table.outerHTML);
+}
+
 export function insertRichClipboard(root:HTMLElement|null,data:DataTransfer){
  const selection=window.getSelection();
  if(!root||!selection?.rangeCount||!root.contains(selection.getRangeAt(0).commonAncestorContainer))return false;
  const range=selection.getRangeAt(0);
  const cell=(n:Node)=>(n instanceof Element?n:n.parentElement)?.closest('td,th');
- const html=clipboardMarkup(data.getData('text/html'));
  const text=data.getData('text/plain');
+ const rich=clipboardMarkup(data.getData('text/html'));
+ const html=/<table[\s>]/i.test(rich)?rich:plainTableMarkup(text)||rich;
  // Prevent nested tables and cross-cell deletion; use the plain representation in a cell.
  if(cell(range.startContainer)!==cell(range.endContainer))return false;
  if(html&&(!cell(range.startContainer)||!/<table[\s>]/i.test(html))){
