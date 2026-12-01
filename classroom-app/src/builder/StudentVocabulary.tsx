@@ -28,17 +28,19 @@ export function StudentVocabulary({client,token,onClose}:{client:SupabaseClient;
  const lookupRef=useRef(false);
  useEffect(()=>{if(!lookupError)return;const timer=window.setTimeout(()=>setLookupError(null),2500);return()=>window.clearTimeout(timer);},[lookupError]);
  const alive=useRef(true);
- const dirty=!!saved&&JSON.stringify(rows)!==JSON.stringify(saved.words);
+ const dirty=!!saved&&(!!bulk.trim()||JSON.stringify(rows)!==JSON.stringify(saved.words));
  async function load(){setBusy(true);setError('');try{const {data,error}=await client.rpc('get_secure_student_vocabulary',{p_access_token:token});if(error)throw error;if(!Number.isSafeInteger(Number(data?.revision))||!Array.isArray(data?.words))throw Error('Invalid response');if(alive.current){const d={revision:Number(data.revision),words:data.words as PersonalWord[]};setSaved(d);setRows(d.words);}}catch{if(alive.current)setError(tr('Could not load vocabulary.','Не удалось загрузить словарь.'));}finally{if(alive.current)setBusy(false);}}
  useEffect(()=>{alive.current=true;void load();return()=>{alive.current=false;};},[token]);
  useEffect(()=>{if(!dirty&&!busy&&!bulk.trim())return;const warn=(e:BeforeUnloadEvent)=>{e.preventDefault();e.returnValue='';};window.addEventListener('beforeunload',warn);return()=>window.removeEventListener('beforeunload',warn);},[dirty,busy,bulk]);
  async function save():Promise<boolean>{
   if(!saved||busy)return false;
   if(!dirty)return true;
-  const words=rows.filter(w=>w.word.trim()).map(w=>({word:w.word.trim(),ipa:formatIpa(w.ipa),translation:w.translation.trim()}));
+  let source=rows;
+  try{if(bulk.trim())source=mergeVocabulary(rows,parseVocabularyBulk(bulk));}catch{setError(tr('Use word | [pronunciation] | translation, one word or phrase per line.','Формат: слово | [транскрипция] | перевод, одна запись на строку.'));return false;}
+  const words=source.filter(w=>w.word.trim()).map(w=>({word:w.word.trim(),ipa:formatIpa(w.ipa),translation:w.translation.trim()}));
   if(new Set(words.map(w=>key(w.word))).size!==words.length){setError(tr('Duplicate words. Edit or remove duplicates.','Есть повторяющиеся слова. Исправьте или удалите их.'));return false;}
   setBusy(true);setError('');
-  try{const {data,error}=await client.rpc('save_secure_student_vocabulary',{p_access_token:token,p_words:words,p_expected_revision:saved.revision});if(error)throw error;const revision=Number(data);if(!Number.isSafeInteger(revision)||revision<=saved.revision)throw Error('Invalid revision');if(alive.current){setSaved({revision,words});setRows(current=>words.map(w=>{const latest=current.find(x=>key(x.word)===key(w.word));return !w.ipa&&latest?.ipa?{...w,ipa:formatIpa(latest.ipa)}:w;}));return true;}return false;}
+  try{const {data,error}=await client.rpc('save_secure_student_vocabulary',{p_access_token:token,p_words:words,p_expected_revision:saved.revision});if(error)throw error;const revision=Number(data);if(!Number.isSafeInteger(revision)||revision<=saved.revision)throw Error('Invalid revision');if(alive.current){setSaved({revision,words});if(bulk.trim()){setBulk('');setMode('manual');}setRows(current=>words.map(w=>{const latest=current.find(x=>key(x.word)===key(w.word));return !w.ipa&&latest?.ipa?{...w,ipa:formatIpa(latest.ipa)}:w;}));return true;}return false;}
   catch{if(alive.current)setError(tr('Save not confirmed. Your edits are still here. Keep this window open; saving may require resolving a conflict from another device.','Сохранение не подтверждено. Изменения остались здесь. Не закрывайте окно: возможно, нужно разрешить конфликт изменений с другого устройства.'));return false;}
   finally{if(alive.current)setBusy(false);}
  }
@@ -53,7 +55,6 @@ export function StudentVocabulary({client,token,onClose}:{client:SupabaseClient;
   catch{if(alive.current)setLookupError({word,message:tr('Not found','Не найдено')});}
   finally{lookupRef.current=false;if(alive.current)setLookupWord(null);}
  }
- function applyBulk(){try{setRows(old=>mergeVocabulary(old,parseVocabularyBulk(bulk)));setBulk('');setError('');setMode('manual');}catch{setError(tr('Use word | [IPA] | translation, one word or phrase per line.','Формат: слово | [IPA] | перевод, одна запись на строку.'));}}
  const visible=rows.map((w,i)=>({w,i})).filter(({w})=>!search||Object.values(w).join(' ').toLowerCase().includes(search.toLowerCase())).sort((a,b)=>sort==='alphabetical'?a.w.word.localeCompare(b.w.word,'en'):sort==='newest'?b.i-a.i:a.i-b.i);
  const learnable=rows.filter(w=>w.word.trim()&&w.translation.trim());
  const ready=learnable.filter(w=>!excluded.has(key(w.word)));
@@ -70,7 +71,6 @@ export function StudentVocabulary({client,token,onClose}:{client:SupabaseClient;
  {mode!=='train'&&<div className="pp-vocabulary-right-actions">
 
  {mode==='manual'&&<button type="button" className="pp-vocabulary-add" title={tr('Add word','Добавить слово')} aria-label={tr('Add word','Добавить слово')} disabled={busy} onClick={addWord}>+</button>}
- {mode==='bulk'&&<button type="button" disabled={!bulk.trim()||busy} onClick={applyBulk}>{tr('Add words','Добавить слова')}</button>}
  <button type="button" className="primary pp-vocabulary-save" disabled={!dirty||busy} onClick={()=>void save()}>{tr('Save','Сохранить')}</button>
 {mode==='manual'&&<div className="pp-vocabulary-filters"><input aria-label={tr('Search','Поиск')} placeholder={tr('Search','Поиск')} value={search} onChange={e=>{setSearch(e.target.value);}}/><label><select aria-label={tr('Sort words','Сортировка слов')} value={sort} onChange={e=>{setSort(e.target.value as typeof sort);}}><option value="newest">{tr('Newest first','Сначала новые')}</option><option value="oldest">{tr('Oldest first','Сначала старые')}</option><option value="alphabetical">A–Z</option></select></label></div>}
  </div>}
