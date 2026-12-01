@@ -165,9 +165,13 @@ try{
  // Media text uses the same rich editor and preserves old URL-based lessons.
  const legacyMedia={...base,id:'media-test',type:'video',content:'https://www.youtube.com/watch?v=dQw4w9WgXcQ',items:[],legacyMediaCaption:'Old caption'};
  let editedMedia=legacyMedia;
- function MediaEditorFixture(){const [block,setBlock]=useState(legacyMedia);return React.createElement(MediaEditor,{block,scope:'',onChange:next=>{editedMedia=next;setBlock(next);}});}
+ function MediaEditorFixture(){const [block,setBlock]=useState(legacyMedia);return React.createElement(ExerciseEditor,{block,assetScope:'',canJoinPrevious:true,onSave:()=>{},saveStatus:'saved',onChange:next=>{editedMedia=next;setBlock(next);}});}
  mount(React.createElement(MediaEditorFixture));
- const instructionEditor=await waitFor(()=>holder.querySelector('.mb-media-instructions-editor .mb-rich-input'),'media text editor missing');
+ const mediaOptions=await waitFor(()=>holder.querySelector('.mb-optional-exercise-content .mb-exercise-options-row'),'media options missing');
+ check(mediaOptions.querySelector('.mb-join-previous')&&mediaOptions.querySelector('button[aria-expanded="false"]'),'media options must share a row and start collapsed');
+ check(!holder.querySelector('.mb-optional-exercise-content .mb-rich-input'),'media editor should start collapsed');
+ mediaOptions.querySelector('button[aria-expanded="false"]').click();
+ const instructionEditor=await waitFor(()=>holder.querySelector('.mb-optional-exercise-content .mb-rich-input'),'media text editor missing');
  check(instructionEditor.textContent===''&&holder.querySelector('.mb-youtube'),'legacy video must not be editable as instruction');
  const fieldId='12345678-1234-4123-8123-123456789012';
  instructionEditor.innerHTML='<strong>Listen and write.</strong><p>Answer: <span data-answer-field="'+fieldId+'" data-answer-size="multiline">□</span></p>';
