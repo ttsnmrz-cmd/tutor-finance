@@ -9,19 +9,21 @@ const example='We [go | *went | have gone] to the cinema yesterday.';
 
 export function InlineChoiceBulkDialog({block,onApply,onClose,renderPreview}:{block:Block;onApply:(block:Block)=>void;onClose:()=>void;renderPreview:(block:Block)=>React.ReactNode}){
  const hint=useId();
- const [mode,setMode]=useState<'append'|'edit'>('append');
- const [draft,setDraft]=useState('');
+ const [mode,setMode]=useState<'append'|'edit'>('edit');
+ const [draft,setDraft]=useState(()=>serializeInlineChoices(block));
+ const [helpOpen,setHelpOpen]=useState(false);
+ const hasExisting=!!(block.content.trim()||block.items.length);
  const [preview,setPreview]=useState(false);
  const [copyStatus,setCopyStatus]=useState('');
  const ru=getLanguage()==='ru';
  const tr=(en:string,ruText:string)=>ru?ruText:en;
  const parsed=useMemo(()=>parseInlineChoices(draft),[draft]);
- const materialized=useMemo(()=>parsed.ok&&(mode==='edit'||draft.trim())?materializeInlineChoices(mode==='append'?{...block,content:'',items:[]}:block,parsed.parts):null,[block,parsed,mode,draft]);
+ const materialized=useMemo(()=>parsed.ok&&(draft.trim()||mode==='edit'&&hasExisting)?materializeInlineChoices(mode==='append'?{...block,content:'',items:[]}:block,parsed.parts):null,[block,parsed,mode,draft,hasExisting]);
  const next=useMemo(()=>materialized?(mode==='append'?appendInlineFormatting(block,materialized):preserveInlineFormatting(block,materialized)):null,[block,materialized,mode]);
  const needsReplacement=mode==='edit'&&!!materialized&&!next;
  function switchMode(value:'append'|'edit'){
   if(value===mode)return;
-  if(draft.trim()&&!window.confirm(tr('Discard the current bulk input?','Отменить текущий массовый ввод?')))return;
+  if(draft!==(mode==='edit'?serializeInlineChoices(block):'')&&draft.trim()&&!window.confirm(tr('Discard the current bulk input?','Отменить текущий массовый ввод?')))return;
   setMode(value);setDraft(value==='edit'?serializeInlineChoices(block):'');setPreview(false);
  }
  function replaceEntire(){
@@ -43,18 +45,22 @@ export function InlineChoiceBulkDialog({block,onApply,onClose,renderPreview}:{bl
   catch{setCopyStatus(tr('Select the example and copy it manually.','Выделите пример и скопируйте вручную.'));}
  }
  return <section className="mb-inline-bulk" aria-label={tr('Bulk Edit','Массовое редактирование')}>
-  <div className="mb-inline-bulk-mode mb-tf-buttons" role="group" aria-label={tr('Bulk edit mode','Режим массового ввода')}><button type="button" aria-pressed={mode==='append'} onClick={()=>switchMode('append')}>{tr('Add text','Добавить текст')}</button><button type="button" aria-pressed={mode==='edit'} onClick={()=>switchMode('edit')}>{tr('Edit entire exercise','Редактировать всё упражнение')}</button></div>
-  <p className="mb-help">{mode==='append'?tr('Paste new text. It will be added to the existing exercise.','Вставьте новый текст. Он будет добавлен к существующему упражнению.'):tr('Edit the full exercise text.','Редактируйте полный текст упражнения.')}</p>
-  <div id={hint}>
-   <p>{tr('Put each choice in brackets, separate options with |, and mark the correct one with *.','Заключайте каждый элемент в квадратные скобки, разделяйте варианты знаком | и отмечайте правильный звёздочкой *.')}</p>
-   <p><code>{syntax}</code></p>
-   <p><code>{example}</code></p>
-   <button type="button" onClick={()=>void copyExample()}>{tr('Copy Example','Копировать пример')}</button> <span role="status">{copyStatus}</span>
+  <div className="mb-inline-bulk-top">
+   {hasExisting&&<label className="mb-inline-append-toggle"><input type="checkbox" checked={mode==='append'} onChange={e=>switchMode(e.target.checked?'append':'edit')}/>{tr('Append to existing text','Добавить в конец текста')}</label>}
+   <div className="mb-inline-syntax-help" onKeyDown={e=>{if(e.key==='Escape'){setHelpOpen(false);e.currentTarget.querySelector('button')?.focus();}}}>
+    <button type="button" className="mb-inline-help-button" aria-label={tr('Bulk input format','Формат массового ввода')} aria-expanded={helpOpen} aria-controls={hint} onClick={()=>setHelpOpen(v=>!v)}>ⓘ</button>
+    <div id={hint} className="mb-inline-syntax-popup" hidden={!helpOpen}>
+     <p>{tr('Put each choice in brackets, separate options with |, and mark the correct one with *.','Заключайте каждый элемент в квадратные скобки, разделяйте варианты знаком | и отмечайте правильный звёздочкой *.')}</p>
+     <p><code>{syntax}</code></p>
+     <p><code>{example}</code></p>
+     <button type="button" onClick={()=>void copyExample()}>{tr('Copy Example','Копировать пример')}</button> <span role="status">{copyStatus}</span>
+    </div>
+   </div>
   </div>
-  <textarea autoFocus rows={8} aria-label={tr('Exercise text','Текст упражнения')} aria-describedby={hint} aria-invalid={!!error} value={draft} onChange={e=>{setDraft(e.target.value);setPreview(false);}}/>
+  <textarea autoFocus rows={8} aria-label={tr('Exercise text','Текст упражнения')} aria-describedby={helpOpen?hint:undefined} aria-invalid={!!error} value={draft} onChange={e=>{setDraft(e.target.value);setPreview(false);}}/>
   <p role="status">{tr('Choices found','Распознано элементов')}: {parsed.count}</p>
   {error&&<p role="alert">{error}</p>}
-  {needsReplacement&&<p className="mb-help">{tr('This full-text edit cannot preserve the original formatting. You can use Add text instead, or explicitly replace the entire exercise.','При редактировании всего текста не удаётся сохранить исходное форматирование. Можно добавить новый текст или явно заменить всё упражнение.')}</p>}
+  {needsReplacement&&<p className="mb-help">{tr('This full-text edit cannot preserve the original formatting. You can append to the existing text instead, or explicitly replace the entire exercise.','При редактировании всего текста не удаётся сохранить исходное форматирование. Можно добавить новый текст или явно заменить всё упражнение.')}</p>}
   <div className="mb-dialog-actions">
    <button type="button" disabled={!next} onClick={()=>setPreview(open=>!open)} aria-expanded={preview}>{tr('Preview','Предпросмотр')}</button>
    <button type="button" onClick={onClose}>{tr('Cancel','Отмена')}</button>
