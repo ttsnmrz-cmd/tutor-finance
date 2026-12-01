@@ -11,6 +11,8 @@ import {MediaEditor,MediaPreview} from '../../src/builder/MediaExercise.tsx';
 import {ExerciseEditor} from '../../src/builder/ExerciseEditor.tsx';
 import {ExercisePreview} from '../../src/builder/ExercisePreview.tsx';
 import {ImageLabelingPreview} from '../../src/builder/ImageLabelingExercise.tsx';
+import {ColumnsPreview} from '../../src/builder/ColumnsExercise.tsx';
+import {TrueFalsePreview} from '../../src/builder/TrueFalseExercise.tsx';
 import {OrderingPreview} from '../../src/builder/OrderingExercise.tsx';
 import {LiveAnswerContext} from '../../src/builder/liveAnswers.tsx';
 import {copyExercise} from '../../src/builder/commands.ts';
@@ -195,6 +197,26 @@ try{
  button('Check answers').click();
  await waitFor(()=>holder.querySelectorAll('.mb-typed-answer[data-result]').length===2,'typed homework feedback missing');
  check([...holder.querySelectorAll('.mb-typed-answer')].map(e=>e.dataset.result).join(',')==='correct,incorrect','typed homework grading incorrect');
+ // Secure homework grading: no expected values in the student payload.
+ const originalUrl=location.href;
+ history.replaceState(null,'',location.pathname+'?token=00000000-0000-4000-8000-000000000001');
+ const assignmentId='00000000-0000-4000-8000-000000000002';
+ const columnHomework={...base,id:'server-columns',type:'text',choiceMode:'columns',columns:[{id:'a',title:'B2B'},{id:'b',title:'B2C'}],items:[{columnWordId:'w1',prompt:'A company buys goods'},{columnWordId:'w2',prompt:'A tourist books a tour'}]};
+ const trueFalseHomework={...base,id:'server-tf',type:'true_false',items:[{prompt:'One'},{prompt:'Two'}]};
+ let gradeRequests=[];
+ setProfiProfitSupabase({rpc:async(name,args)=>{gradeRequests.push({name,args});return {data:args.p_block_id==='server-columns'?{w1:'correct',w2:'incorrect'}:{0:'correct',1:'incorrect'},error:null};}});
+ function SecureGradingFixture({block,component,initial}){const [values,setValues]=useState(initial);return React.createElement(LiveAnswerContext.Provider,{value:{student:true,enabled:true,homeworkAssignmentId:assignmentId,values,send:(key,value)=>setValues(old=>({...old,[key]:value}))}},React.createElement(component,{block}));}
+ mount(React.createElement(SecureGradingFixture,{key:'columns',block:columnHomework,component:ColumnsPreview,initial:{'server-columns:answers':{w1:'a',w2:'a'}}}));
+ await waitFor(()=>button('Check answers')&&!button('Check answers').disabled,'secure column check disabled');
+ button('Check answers').click();
+ await waitFor(()=>holder.querySelector('[data-word-id="w1"][data-result="correct"]'),'secure column grading missing');
+ check(holder.querySelector('[data-word-id="w2"][data-result="incorrect"]')&&gradeRequests[0].name==='check_secure_student_homework'&&gradeRequests[0].args.p_assignment_id===assignmentId,'column grading result or RPC scope wrong');
+ mount(React.createElement(SecureGradingFixture,{key:'tf',block:trueFalseHomework,component:TrueFalsePreview,initial:{'server-tf:answers':{0:'True',1:'False'}}}));
+ await waitFor(()=>button('Check')&&!button('Check').disabled,'secure true false check disabled');
+ button('Check').click();
+ await waitFor(()=>holder.querySelector('[data-statement="0"][data-result="correct"]'),'secure true false grading missing');
+ check(holder.querySelector('[data-statement="1"][data-result="incorrect"]'),'secure true false incorrect result missing');
+ history.replaceState(null,'',originalUrl);
  // Homework RPC removes expected, but authored gap prompts retain the word.
  const publicGap={...base,id:'public-gap',type:'gaps',content:'We __ home. They __ here.',items:[{prompt:'went'},{prompt:'stayed'}]};
  let gapSaved={};
