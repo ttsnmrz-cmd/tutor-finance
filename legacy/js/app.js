@@ -2030,7 +2030,7 @@ const publicStudentNotebookEnabled=true;
 function ppCanOpenNotebook(){return publicStudentNotebookEnabled&&new URLSearchParams(location.search).has('token');}
 function ppNotebookButtonLabel(button){
  const label=homeworkText('My Notebook','Мой блокнот');
- button.innerHTML='<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 3h14v18H5zM3 7h4m-4 5h4m-4 5h4m3-9h6m-6 4h6"/></svg>';
+ button.innerHTML='<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="15" height="18" rx="2"/><path d="M9 3v18M3 7h4M3 12h4M3 17h4M12 8h5M12 12h5M12 16h3"/></svg>';
  button.append(document.createTextNode(label));
 }
 function ppNotebookButton(){
