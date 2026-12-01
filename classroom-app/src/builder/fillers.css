@@ -69,3 +69,21 @@ html[data-theme="dark"] .mb-fillers{--filler-surface:#302a3d;--filler-soft:#3932
 .mb-fillers .mb-bingo-draw{padding:8px!important;gap:6px!important;}
 @container(max-width:520px){.mb-fillers .mb-filler-toolbar-actions{margin-left:0;}.mb-fillers .mb-filler-picker{flex:1 1 150px;}.mb-fillers .mb-code-controls .mb-code-actions,.mb-fillers .mb-code-controls .mb-code-next{margin-inline:auto;}}
 @media(max-height:820px){.mb-fillers .mb-code-game{gap:8px;}.mb-fillers .mb-code-key{padding-block:3px;}}
+
+/* Bingo: one compact draw row; history never pushes the board down. */
+.mb-fillers .mb-bingo-draw{border:1px solid var(--filler-border);border-radius:10px;display:grid;gap:4px;}
+.mb-fillers .mb-bingo-draw-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr) minmax(0,1fr);align-items:center;gap:8px;}
+.mb-fillers .mb-bingo-draw-button{justify-self:start;white-space:nowrap;}
+.mb-fillers .mb-bingo-current{grid-column:2;display:flex;align-items:center;justify-content:center;gap:8px;min-width:0;}
+.mb-fillers .mb-bingo-current strong{font-size:clamp(18px,2.1vw,24px);text-align:center;overflow-wrap:anywhere;min-width:0;}
+.mb-fillers .mb-bingo-current button{flex:none;}
+.mb-fillers .mb-bingo-progress{grid-column:3;justify-self:end;text-align:right;display:flex;flex-direction:column;gap:2px;color:var(--filler-muted);font-size:12px;line-height:1.35;}
+.mb-fillers .mb-bingo-count{font-size:14px;font-weight:650;color:var(--filler-ink);font-variant-numeric:tabular-nums;}
+.mb-fillers .mb-bingo-listen{display:inline-flex;align-items:center;gap:6px;min-height:36px;font-size:13px;}
+.mb-fillers .mb-bingo-listen input{width:16px!important;min-width:16px!important;height:16px!important;min-height:16px!important;accent-color:var(--purple,#4e2a84);}
+.mb-fillers .mb-bingo-history{font-size:13px;color:var(--filler-muted);}
+.mb-fillers .mb-bingo-history summary{width:fit-content;padding:4px 0;}
+.mb-fillers .mb-bingo-history-words{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px;}
+.mb-fillers .mb-bingo-history-words span{border:1px solid var(--filler-border);border-radius:6px;padding:3px 8px;color:var(--filler-ink);background:var(--filler-surface);}
+.mb-fillers .mb-bingo-complete{font-size:12px;text-align:right;color:var(--filler-muted);}
+@container(max-width:520px){.mb-fillers .mb-bingo-draw-row{grid-template-columns:minmax(0,1fr) minmax(0,1fr);}.mb-fillers .mb-bingo-progress{grid-column:2;grid-row:1;}.mb-fillers .mb-bingo-current{grid-column:1/-1;grid-row:2;}.mb-fillers .mb-bingo-draw-row:not(:has(.mb-bingo-draw-button)) .mb-bingo-current{grid-column:1;grid-row:1;}}
