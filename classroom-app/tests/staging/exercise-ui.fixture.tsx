@@ -131,6 +131,14 @@ function touch(source,target){
   check(!config()||config().hidden&&getComputedStyle(config()).display==='none','setup unexpectedly visible: '+game);
  }
  check(codeState.code.index===1,'switching games must preserve the code round');
+ const restart=holder.querySelector('.mb-filler-restart');
+ check(restart&&restart.nextElementSibling===settings()&&getComputedStyle(restart).display!=='none','New game must be visible immediately before Settings');
+ const previousCode=codeState.code;
+ restart.click();
+ await until(()=>codeState.code.index===0&&codeState.code.answer===''&&!codeState.code.checked&&!codeState.code.hint,'New game must restart the code round');
+ check(codeState.code.theme===previousCode.theme&&codeState.code.hard===previousCode.hard&&JSON.stringify(codeState.code.words)===JSON.stringify(previousCode.words),'New game must preserve code settings');
+ check(config().hidden,'New game must not open settings');
+
  mount(<FillersPanel studentMode state={codeState}/>);
  await until(()=>holder.querySelector('.mb-code-answer'),'student game missing');
  check(!holder.querySelector('.mb-filler-toolbar,.mb-filler-config'),'teacher setup leaked to student');
