@@ -37,6 +37,10 @@ try{
  check(previewButton.previousElementSibling.classList.contains('mb-manual-save'),'Preview must follow Save');
  if(builder.dataset.focusMode==='true')toggle.click();
  await waitFor(()=>!builder.dataset.focusMode,'Builder header must expand');
+ const meta=builder.querySelector('.mb-builder-material-meta');
+ check(meta?.previousElementSibling?.classList.contains('mb-readiness-control'),'lesson metadata must follow Draft in the toolbar');
+ check(meta.closest('.mb-builder-toolbar'),'lesson metadata created a separate header row');
+
  toggle.click();await waitFor(()=>builder.dataset.focusMode==='true','Builder header must collapse');
  check(!builder.querySelector('.mb-breadcrumb'),'collapsed breadcrumbs visible');
  check(!builder.querySelector('.mb-builder-material-meta'),'collapsed metadata visible');
