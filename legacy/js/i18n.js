@@ -114,6 +114,9 @@
   const settingsLabels = {...uiLabels,...{
   "Настройки": "Settings",
   "Основные настройки": "General settings",
+  "Таймер урока": "Lesson timer",
+  "Автоматически запускать таймер с началом урока": "Automatically start the timer when a lesson begins",
+  "Настройка действует в этом браузере только для новых интерактивных занятий.": "This preference applies to new live lessons in this browser.",
   "Эти параметры влияют на отображение расписания и сумм.": "These settings affect how schedules and amounts are displayed.",
   "Имя преподавателя": "Teacher name",
   "Например, Татьяна": "e.g. Tatiana",
