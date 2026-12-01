@@ -799,7 +799,7 @@ html[data-theme] .mb-builder.mb-student-preview.mb-builder .mb-preview-controls>
  overflow:visible!important;flex-shrink:0;
 }
 html[data-theme] .mb-builder.mb-student-preview[data-sticky-lesson-tools="true"]>.mb-preview-top{
- background:var(--card,#fff)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+ background:var(--pp-classroom-surface,var(--card,#fff))!important;backdrop-filter:var(--pp-classroom-blur,none)!important;-webkit-backdrop-filter:var(--pp-classroom-blur,none)!important;
 }
 @media(min-width:701px){
  .mb-builder.mb-student-preview[data-sticky-lesson-tools="true"]:not([data-homework-mode="true"]):not([data-homework-review="true"]) .mb-preview-workspace>.mb-preview-notes:not(.expanded){
