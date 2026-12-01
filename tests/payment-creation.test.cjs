@@ -121,11 +121,13 @@ test('RU pending label and invalid input release the form without POST',async()=
   const t=setup({language:'ru'});t.el('student-payment-amount').value='Infinity';await t.ctx.saveStudentPayment();
   assert.equal(t.requests.length,0);assert.equal(t.el('student-save').disabled,false);assert.match(t.errors[0],/сумму/);
 });
-test('all HTML entry points load helper before students/app, with updated cache URLs',()=>{
-  for(const name of ['index.html','404.html','legacy/index.html','legacy/404.html','legacy/classroom.html']){
+test('remaining HTML entry points load versioned payment helper before students and app',()=>{
+  for(const name of ['index.html','404.html','legacy/index.html','legacy/404.html']){
     const html=fs.readFileSync(path.join(root,name),'utf8');
-    assert.ok(html.indexOf('js/payment-creation.js?')<html.indexOf('js/students.js?'));
-    assert.match(html,/js\/app\.js\?v=20261127-payment-idempotency-v3/);
+    const helper=html.indexOf('js/payment-creation.js?v=');
+    const students=html.indexOf('js/students.js?v=');
+    const app=html.indexOf('js/app.js?v=');
+    assert.ok(helper>=0&&helper<students&&students<app, name);
   }
   assert.ok(!studentSource.includes("const createdPayments=await db("));
 });
