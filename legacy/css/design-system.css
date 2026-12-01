@@ -808,3 +808,9 @@ html[data-theme="dark"] #student-public-view #public-week-calendar>.calendar-day
 @media(min-width:701px){
  #teacher-app:has(.mb-student-preview) :is(.native-layout,.native-workspace,#teacher-main,#tab-materials,#tab-materials>.app-card,#classroom-materials-root,.ml-builder-host,.mb-builder.mb-student-preview,.mb-preview-workspace){overflow:visible!important;}
 }
+
+/* Native application modals must cover the raised shared header and profile menu. */
+#teacher-app .modal-bg:not(.hidden),body>.modal-bg:not(.hidden){z-index:1100!important;}
+#teacher-app #calendar-live-picker:not(.hidden),body>#calendar-live-picker:not(.hidden){z-index:1110!important;}
+#lesson-modal:not(.hidden){padding:16px!important;align-items:center!important;}
+#lesson-modal>.app-card{max-height:calc(100dvh - 32px)!important;overflow-y:auto!important;overscroll-behavior:contain;}
