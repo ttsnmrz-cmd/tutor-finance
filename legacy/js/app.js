@@ -2760,7 +2760,9 @@ function ppStudentRpc(name,args){
  const secureName=ppSecureStudentRpcNames[name];
  if(!secureName)throw new Error('Unsupported student operation');
  const {p_student_id,...rest}=args;
- return supabaseClient.rpc(secureName,{...rest,p_access_token:params.get('token')});
+ const secureArgs={...rest,p_access_token:params.get('token')};
+ if(name==='get_public_student_homework_material')return (async()=>{const result=await supabaseClient.rpc('get_secure_student_homework_practice_material',secureArgs);if(result.error?.code==='PGRST202'||result.error?.code==='42883')return supabaseClient.rpc(secureName,secureArgs);return result;})();
+ return supabaseClient.rpc(secureName,secureArgs);
 }
 async function initPublicStudent(){
   const params=new URLSearchParams(location.search);

@@ -1,3 +1,4 @@
+import {useHomeworkGrade} from './homeworkGrading';
 import {ExerciseResetButton} from './ExerciseResetButton';
 import {isFreeColumns} from './choiceData';
 import {useLiveAnswer,seededShuffle,useShuffleSeed} from './liveAnswers';
@@ -37,7 +38,12 @@ export function ColumnsPreview({block,teacherHints=false}:{block:Block;teacherHi
  const seed=useShuffleSeed(block.id);
  const [order]=useState(()=>seededShuffle(words.map(w=>w.columnWordId),seed));
  const [answers,setAnswers]=useLiveAnswer<Record<string,string>>(block.id+':answers',{}),[selected,setSelected]=useLiveAnswer<string|null>(block.id+':selected',null),[checked,setChecked]=useLiveAnswer(block.id+':checked',false),nonce=useRef(crypto.randomUUID());
- const ready=columns.length>=2&&columns.every(c=>!!c.title.trim())&&words.length>0&&words.every(w=>!!w.prompt.trim()&&columns.some(c=>c.id===w.expected));
+ const localKeys=words.every(w=>columns.some(c=>c.id===w.expected));
+ const grade=useHomeworkGrade(block.id,answers,!free&&!localKeys);
+ const ready=columns.length>=2&&columns.every(c=>!!c.title.trim())&&words.length>0&&(localKeys||grade.enabled);
+ const resultFor=(word:Word)=>grade.enabled?grade.results?.[word.columnWordId]:answers[word.columnWordId]===undefined?'empty':answers[word.columnWordId]===word.expected?'correct':'incorrect';
+ const showChecked=checked&&(localKeys||!!grade.results);
+ async function checkAnswers(){if(!ready)return;if(!grade.enabled||await grade.check())setChecked(true);}
  function place(id:string,column?:string){if(!words.some(w=>w.columnWordId===id)||column&&!columns.some(c=>c.id===column))return;setAnswers(old=>{const next={...old};if(column)next[id]=column;else delete next[id];return next;});setChecked(false);setSelected(null);}
  function start(e:React.DragEvent,id:string){e.dataTransfer.setData('application/x-mec-column-word',JSON.stringify({nonce:nonce.current,id}));e.dataTransfer.effectAllowed='move';}
  function drop(e:React.DragEvent,column?:string){e.preventDefault();e.stopPropagation();try{const data=JSON.parse(e.dataTransfer.getData('application/x-mec-column-word'));if(data.nonce===nonce.current)place(data.id,column);}catch{}}
@@ -45,8 +51,8 @@ export function ColumnsPreview({block,teacherHints=false}:{block:Block;teacherHi
  function touchMove(e:React.PointerEvent<HTMLButtonElement>){const t=touch.current;if(!t)return;if(Math.hypot(e.clientX-t.x,e.clientY-t.y)>8)t.moving=true;if(t.moving){const target=document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-column-drop]');setOverTarget(target?.getAttribute('data-column-drop')??null);}}
  const [overTarget,setOverTarget]=useState<string|null>(null);
  function touchEnd(e:React.PointerEvent<HTMLButtonElement>){const t=touch.current;touch.current=null;setOverTarget(null);if(!t?.moving)return;const target=document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-column-drop]');if(target){const col=target.getAttribute('data-column-drop');place(t.id,col==='bank'?undefined:col||undefined);} }
- function chip(word:Word){const id=word.columnWordId,placed=answers[id],result=!free&&checked?(placed===undefined?'empty':placed===word.expected?'correct':'incorrect'):undefined;
- return <button key={id} className="mb-column-token mb-teacher-hint-anchor" data-word-id={id} data-result={result} aria-pressed={selected===id} draggable style={{touchAction:"none"}} onPointerDown={e=>{if(e.pointerType==="mouse")return;touch.current={id,x:e.clientX,y:e.clientY,moving:false};e.currentTarget.setPointerCapture(e.pointerId);}} onPointerMove={touchMove} onPointerUp={touchEnd} onPointerCancel={()=>{touch.current=null;setOverTarget(null);}} onDragStart={e=>start(e,id)} onClick={()=>setSelected(selected===id?null:id)}><span className="mb-column-grip" aria-hidden="true">⠿</span>{word.prompt}{!free&&teacherHints&&<span className="mb-teacher-answer-hint" role="tooltip"><strong>{columns.find(column=>column.id===word.expected)?.title||'?'}</strong></span>}{!free&&checked&&placed&&<span aria-hidden="true">{result==='correct'?' ✓':' ×'}</span>}</button>;}
+ function chip(word:Word){const id=word.columnWordId,placed=answers[id],result=!free&&showChecked?resultFor(word):undefined;
+ return <button key={id} className="mb-column-token mb-teacher-hint-anchor" data-word-id={id} data-result={result} aria-pressed={selected===id} draggable style={{touchAction:"none"}} onPointerDown={e=>{if(e.pointerType==="mouse")return;touch.current={id,x:e.clientX,y:e.clientY,moving:false};e.currentTarget.setPointerCapture(e.pointerId);}} onPointerMove={touchMove} onPointerUp={touchEnd} onPointerCancel={()=>{touch.current=null;setOverTarget(null);}} onDragStart={e=>start(e,id)} onClick={()=>setSelected(selected===id?null:id)}><span className="mb-column-grip" aria-hidden="true">⠿</span>{word.prompt}{!free&&teacherHints&&<span className="mb-teacher-answer-hint" role="tooltip"><strong>{columns.find(column=>column.id===word.expected)?.title||'?'}</strong></span>}{!free&&showChecked&&placed&&result&&<span aria-hidden="true">{result==='correct'?' ✓':' ×'}</span>}</button>;}
  return <div className="mb-columns-preview" style={{gap:12,marginTop:0,paddingTop:0}}>
  {(block.content.trim()||/data-mec-image/.test(formatOf(block,'content',block.content)||''))&&<div className="mb-columns-existing" style={{margin:0,padding:0,minHeight:0}}><FormattedText text={block.content} html={formatOf(block,'content',block.content)}/></div>}
  <p className="mb-help" style={{margin:"0 0 4px",padding:0}}>{ui('Drag words into columns, or select a word and then a column. Select a placed word to move it again.')}</p>
@@ -55,6 +61,7 @@ export function ColumnsPreview({block,teacherHints=false}:{block:Block;teacherHi
  <button className="mb-column-target-heading" aria-label={ui('Place in column')+' '+(index+1)+': '+column.title} onClick={()=>{if(selected)place(selected,column.id);}}>{column.title||ui('Column')+' '+(index+1)}</button>
  <div className="mb-column-placed">{order.map(id=>words.find(w=>w.columnWordId===id)!).filter(w=>w&&answers[w.columnWordId]===column.id).map(chip)}</div>
  </section>)}</div>
- <div className="mb-inline-check">{free?<button type="button" className="mb-exercise-reset-button" onClick={()=>{setAnswers({});setSelected(null);setChecked(false);}}>{ui('Reset')}</button>:<><ExerciseResetButton available={ready}/><button className="primary" disabled={!ready} onClick={()=>setChecked(true)}>{ui('Check answers')}</button>{checked&&<span role="status">{words.filter(w=>answers[w.columnWordId]===w.expected).length} / {words.length} {ui('correct')}</span>}</>}</div>
+ <div className="mb-inline-check">{free?<button type="button" className="mb-exercise-reset-button" onClick={()=>{setAnswers({});setSelected(null);setChecked(false);}}>{ui('Reset')}</button>:<><ExerciseResetButton available={ready}/><button className="primary" disabled={!ready||grade.busy} onClick={()=>void checkAnswers()}>{ui('Check answers')}</button>{showChecked&&<span role="status">{words.filter(w=>resultFor(w)==='correct').length} / {words.length} {ui('correct')}</span>}</>}</div>
+ {grade.error&&<p role="alert" className="mb-help">{grade.error}</p>}
  </div>;
 }
