@@ -1786,3 +1786,20 @@ html[data-theme] .mb-builder.mb-student-preview .mb-preview-footer>button:is(.mb
  .mb-builder :is(.mb-student-body,.mb-rich-input,.mb-gap-editable) [data-callout]:is(ul,ol){padding-inline-start:54px!important;}
  .mb-builder :is(.mb-student-body,.mb-rich-input,.mb-gap-editable) [data-callout]::before{left:10px!important;}
 }
+
+/* Reserve an independent icon gutter and a marker gutter for callout lists.
+   Cover both a callout wrapping a list and a list styled as a callout. */
+.mb-builder :is(.mb-student-body,.mb-rich-input,.mb-gap-editable) [data-callout] :is(ul,ol){
+ padding-inline-start:1.75em!important;
+ margin-inline:0!important;
+ list-style-position:outside!important;
+}
+.mb-builder :is(.mb-student-body,.mb-rich-input,.mb-gap-editable) [data-callout]:is(ul,ol){
+ padding-inline-start:calc(42px + 1.75em)!important;
+ list-style-position:outside!important;
+}
+@media(max-width:700px){
+ .mb-builder :is(.mb-student-body,.mb-rich-input,.mb-gap-editable) [data-callout]:is(ul,ol){
+  padding-inline-start:calc(38px + 1.75em)!important;
+ }
+}
