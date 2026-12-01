@@ -131,6 +131,13 @@ try{
    layout.classList.remove('pp-mobile-open');
    const breadcrumb=author.querySelector('.mb-breadcrumb');breadcrumb.remove();author.dataset.focusMode='true';
    check(Math.abs(buildTools.getBoundingClientRect().left-brandBox.left)<=2&&Math.abs(buildTools.getBoundingClientRect().right-brandBox.right)<=2,theme+' collapsed Builder must fill page width');
+   const compactBuilder=buildTools.getBoundingClientRect();
+   previewSample.dataset.focusMode='true';
+   author.replaceWith(previewSample);
+   const compactPreview=previewTools.getBoundingClientRect();
+   for(const key of ['top','left','right','height'])check(Math.abs(compactBuilder[key]-compactPreview[key])<=2,theme+' toolbar jumps on mode switch: '+key+' '+compactBuilder[key]+' / '+compactPreview[key]);
+   previewSample.replaceWith(author);
+   delete previewSample.dataset.focusMode;
    delete author.dataset.focusMode;author.prepend(breadcrumb);
   }
   layout.classList.remove('sidebar-collapsed');sidebar.remove();materials.prepend(lesson);
