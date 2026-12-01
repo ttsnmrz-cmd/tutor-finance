@@ -521,3 +521,8 @@ dialog.mb-image-upload .mb-image-upload-tab{margin:0 0 12px}
 .mb-inline-bulk .mb-dialog-actions{display:flex;justify-content:flex-end;gap:8px}
 .mb-builder-toolbar .mb-readiness-control{flex:0 0 auto;min-height:30px;max-width:100%;margin:0 0 0 4px;box-sizing:border-box}
 .mb-title-line>input{max-width:100%}
+
+/* Active exercise stays recognizable in both themes. */
+.mb-builder .mb-structure .mb-structure-exercise.active{background:#F3DFAB!important;color:#49340E!important;box-shadow:inset 3px 0 #D99B26;border-radius:8px;}
+.mb-builder .mb-structure .mb-structure-exercise.active :is(.mb-select-exercise,.mb-more,.mb-drag){color:inherit!important;}
+html[data-theme="dark"] .mb-builder .mb-structure .mb-structure-exercise.active{background:#59451F!important;color:#FFE7B0!important;box-shadow:inset 3px 0 #D99B26;}
