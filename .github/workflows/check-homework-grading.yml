@@ -1,0 +1,28 @@
+name: Check homework grading SQL
+on:
+  pull_request:
+    paths:
+      - 'legacy/supabase/drafts/20261201_homework_grading.sql'
+      - 'tests/sql/homework-grading.sql'
+      - '.github/workflows/check-homework-grading.yml'
+jobs:
+  homework-sql:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: test-only
+          POSTGRES_DB: homework_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: psql -h 127.0.0.1 -U postgres -d homework_test -f tests/sql/homework-grading.sql
+        env:
+          PGPASSWORD: test-only
