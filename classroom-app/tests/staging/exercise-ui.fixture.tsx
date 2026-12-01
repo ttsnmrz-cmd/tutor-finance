@@ -5,6 +5,7 @@ import {ExercisePreview} from '../../src/builder/ExercisePreview';
 import {GapTextEditor} from '../../src/builder/GapTextEditor';
 import {ImageLabelingPreview} from '../../src/builder/ImageLabelingExercise';
 import {OrderingPreview} from '../../src/builder/OrderingExercise';
+import {TeacherPrompts} from '../../src/builder/TeacherPrompts';
 import {FillersPanel,initialFillerState} from '../../src/builder/FillersPanel';
 import '../../src/builder/builder.css';
 
@@ -101,5 +102,12 @@ function touch(source,target){
  await until(()=>codeState.code.index===0&&codeState.code.answer===''&&!codeState.code.checked&&!codeState.code.hint&&letters.every(e=>e.value===''),'reset must clear current word only');
  [...holder.querySelectorAll('button')].find(b=>b.textContent.includes('Next word')).click();
  await until(()=>codeState.code.index===1&&codeState.code.answer===''&&letters.every(e=>e.value===''),'next word must reset all cells');
+ for(const theme of [{card:'rgb(255, 255, 255)',ink:'rgb(31, 36, 45)'},{card:'rgb(45, 38, 55)',ink:'rgb(240, 237, 245)'}]){
+  mount(<div key={theme.card} style={{'--card':theme.card,'--ink':theme.ink,'--line':'rgb(100, 100, 100)'} as React.CSSProperties}><TeacherPrompts scope="fixture:prompts" section="warm-up"/></div>);
+  const button=await until(()=>holder.querySelector('button')?.textContent==="Teacher's prompts"&&holder.querySelector('button'),'teacher prompts button missing');
+  button.click();
+  const popover=await until(()=>holder.querySelector('.mb-teacher-prompts-popover'),'teacher prompts popover missing');
+  check(getComputedStyle(popover).backgroundColor===theme.card&&getComputedStyle(popover).color===theme.ink,'teacher prompts must use matched theme colors');
+ }
  document.getElementById('result').textContent='PASS tables, gaps, review, navigation and pointer touch';
 })().catch(e=>{document.getElementById('result').textContent='FAIL '+e.message;});
