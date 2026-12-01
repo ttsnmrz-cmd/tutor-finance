@@ -5,6 +5,7 @@ import {ui} from '../i18n';
 import {FormattedText,formatOf} from './textFormatting';
 import {classroomImageUrl,uploadClassroomImage,type GalleryImage} from './galleryStorage';
 type GalleryBlock=Block&{galleryImages?:GalleryImage[]};
+const verticalLayout=(block:Block)=>(block as Block&{galleryLayout?:string}).galleryLayout==='vertical';
 const pictures=(block:Block)=>(block as GalleryBlock).galleryImages||[];
 
 function LocalPicture({scope,image,index}:{scope:string;image:GalleryImage;index:number}){
@@ -24,7 +25,7 @@ export function GalleryEditor({block,onChange,scope}:{block:Block;onChange:(b:Bl
  const latest=useRef(block),alive=useRef(true),inFlight=useRef(false);latest.current=block;useEffect(()=>{alive.current=true;return()=>{alive.current=false;};},[]);
  const images=pictures(block),current=Math.min(index,Math.max(0,images.length-1)),image=images[current];
  async function add(files:File[]){if(inFlight.current||!files.length)return;setError('');if(pictures(latest.current).length+files.length>30){setError(ui('A gallery can contain up to 30 images.'));return;}inFlight.current=true;setBusy(true);try{const entries=await Promise.all(files.map(uploadClassroomImage));if(!alive.current)return;const before=pictures(latest.current);onChange({...latest.current,galleryImages:[...before,...entries]} as Block);setIndex(before.length);setUpload(false);}catch(e){if(alive.current)setError(ui((e as Error).message));}finally{inFlight.current=false;if(alive.current)setBusy(false);}}
- return <div className="mb-gallery-editor">
+ return <div className="mb-gallery-editor"><label className="mb-field">{document.documentElement.lang==='ru'?'Отображение галереи':'Gallery layout'}<select value={verticalLayout(block)?'vertical':'carousel'} onChange={e=>onChange({...block,galleryLayout:e.target.value} as Block)}><option value="carousel">{document.documentElement.lang==='ru'?'Карусель':'Carousel'}</option><option value="vertical">{document.documentElement.lang==='ru'?'Вертикально':'Vertical'}</option></select></label>
  {block.content&&<div className="mb-columns-existing"><FormattedText text={block.content} html={formatOf(block,'content',block.content)}/></div>}
  {images.length?<GalleryView scope={scope} images={images} index={current} setIndex={setIndex}/>:<div className="mb-gallery-stage mb-gallery-empty"><button className="primary" onClick={()=>setUpload(true)}>{ui('Upload images')}</button></div>}
  {image&&<label className="mb-field">{ui('Image description (optional)')}<textarea rows={2} aria-label={ui('Image description (optional)')} value={image.caption} onChange={e=>onChange({...block,galleryImages:images.map(i=>i.id===image.id?{...i,caption:e.target.value}:i)} as Block)}/></label>}
@@ -47,5 +48,5 @@ export function ImageUpload({busy,error,onFiles,onClose}:{busy:boolean;error:str
 }
 export function GalleryPreview({block,scope}:{block:Block;scope:string}){
  const [index,setIndex]=useState(0),images=pictures(block),current=Math.min(index,Math.max(0,images.length-1));
- return <div className="mb-gallery-preview">{block.content&&<div className="mb-columns-existing"><FormattedText text={block.content} html={formatOf(block,'content',block.content)}/></div>}<GalleryView scope={scope} images={images} index={current} setIndex={setIndex} expandable/>{images[current]?.caption&&<p className="mb-gallery-caption">{images[current].caption}</p>}</div>;
+ return <div className="mb-gallery-preview">{block.content&&<div className="mb-columns-existing"><FormattedText text={block.content} html={formatOf(block,'content',block.content)}/></div>}{verticalLayout(block)?<div className="mb-gallery-vertical">{images.map((image,i)=><figure key={image.id} className="mb-gallery-vertical-item"><div className="mb-gallery-stage"><LocalPicture scope={scope} image={image} index={i}/></div>{image.caption&&<figcaption className="mb-gallery-caption">{image.caption}</figcaption>}</figure>)}</div>:<><GalleryView scope={scope} images={images} index={current} setIndex={setIndex} expandable/>{images[current]?.caption&&<p className="mb-gallery-caption">{images[current].caption}</p>}</>}</div>;
 }
