@@ -95,6 +95,10 @@ function touch(source,target){
  await until(()=>codeState.code.answer==='CAT'&&document.activeElement===letters[2],'complete word must preserve positions');
  key(letters[2],'Enter');
  await until(()=>codeState.code.checked&&holder.textContent.includes('You cracked the code!'),'Enter must check the word');
+ const reset=holder.querySelector('button[aria-label="Reset current word"]');
+ check(reset&&[...reset.parentElement.querySelectorAll('button')].map(b=>b.textContent.trim()).join('|')==='↻|Hint|Check','code action order must be reset, hint, check');
+ reset.click();
+ await until(()=>codeState.code.index===0&&codeState.code.answer===''&&!codeState.code.checked&&!codeState.code.hint&&letters.every(e=>e.value===''),'reset must clear current word only');
  [...holder.querySelectorAll('button')].find(b=>b.textContent.includes('Next word')).click();
  await until(()=>codeState.code.index===1&&codeState.code.answer===''&&letters.every(e=>e.value===''),'next word must reset all cells');
  document.getElementById('result').textContent='PASS tables, gaps, review, navigation and pointer touch';
