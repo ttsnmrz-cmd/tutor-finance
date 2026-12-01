@@ -217,6 +217,12 @@ try{
  await waitFor(()=>holder.querySelector('[data-statement="0"][data-result="correct"]'),'secure true false grading missing');
  check(holder.querySelector('[data-statement="1"][data-result="incorrect"]'),'secure true false incorrect result missing');
  history.replaceState(null,'',originalUrl);
+ // Inline Choice uses the same spacing for soft breaks and separate paragraphs.
+ mount(React.createElement('div',{className:'mb-builder mb-student-preview'},React.createElement('div',{className:'mb-combined-element mb-student-body'},React.createElement('div',{className:'mb-inline-preview'},React.createElement('div',{className:'mb-inline-paragraph',style:{fontSize:20}},React.createElement('p',null,'First',React.createElement('br'),'Second'),React.createElement('p',null,'Third'),React.createElement('p',null,React.createElement('br')),React.createElement('p',null,'Fourth'))))));
+ const inlineRoot=holder.querySelector('.mb-inline-paragraph'),inlineRows=[...inlineRoot.querySelectorAll('p')];
+ const rhythm=parseFloat(getComputedStyle(inlineRoot).lineHeight);
+ check(inlineRows.every(row=>Math.abs(parseFloat(getComputedStyle(row).lineHeight)-rhythm)<1&&parseFloat(getComputedStyle(row).marginTop)===0&&parseFloat(getComputedStyle(row).marginBottom)===0),'inline choice paragraph rhythm differs from soft line break: '+JSON.stringify({rhythm,rows:inlineRows.map(row=>{const style=getComputedStyle(row);return [style.lineHeight,style.marginTop,style.marginBottom,style.fontSize]})}));
+ check(inlineRows[2].getBoundingClientRect().height>=rhythm-1,'intentional empty line collapsed');
  // Homework RPC removes expected, but authored gap prompts retain the word.
  const publicGap={...base,id:'public-gap',type:'gaps',content:'We __ home. They __ here.',items:[{prompt:'went'},{prompt:'stayed'}]};
  let gapSaved={};

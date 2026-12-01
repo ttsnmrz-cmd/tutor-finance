@@ -749,3 +749,20 @@ html[data-theme] .mb-builder.mb-student-preview .mb-preview-workspace>.mb-previe
 /* Keep both navigation rows; reserve equal button space and prevent clipped labels. */
 html[data-theme] .mb-builder.mb-student-preview .mb-preview-footer>button:is(.mb-student-previous,.mb-student-next){box-sizing:border-box!important;flex:0 0 auto!important;width:auto!important;min-width:106px!important;max-width:none!important;height:40px!important;min-height:40px!important;padding:0 12px!important;font-size:14px!important;line-height:1.2!important;white-space:nowrap!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;}
 @media(max-width:480px){html[data-theme] .mb-builder.mb-student-preview .mb-preview-footer>button:is(.mb-student-previous,.mb-student-next){min-width:0!important;padding:0 9px!important;font-size:13px!important;}}
+
+/* Inline choices: normalize paragraph and soft-break rhythm. The combined
+   exercise selector outranks the generic rich-text paragraph spacing. */
+.mb-builder.mb-student-preview .mb-combined-element .mb-inline-preview .mb-inline-paragraph{
+ line-height:2.35!important;
+}
+.mb-builder.mb-student-preview .mb-combined-element .mb-inline-preview .mb-inline-paragraph :is(p,div:not([class]):not([data-callout]),li){
+ font-size:inherit!important;
+ line-height:inherit!important;
+}
+.mb-builder.mb-student-preview .mb-combined-element .mb-inline-preview .mb-inline-paragraph :is(p,div:not([class]):not([data-callout])){
+ margin-block-start:0!important;
+ margin-block-end:0!important;
+}
+.mb-builder.mb-student-preview .mb-combined-element .mb-inline-preview .mb-inline-paragraph :is(p,div:not([class]):not([data-callout])):empty{
+ min-height:2.35em;
+}
