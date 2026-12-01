@@ -75,3 +75,27 @@ test('password login opens dashboard rather than previous route',async()=>{
  f.calls.length=0;f.ctx.resetTeacherLoginRoute=id=>{f.calls.push('fresh:'+id);return 'materials';};await f.ctx.loginTeacher();assert.deepEqual(f.calls,['fresh:teacher',['materials',false]]);
  assert.equal(f.elements['landing-page'].classList.hidden,true);
 });
+
+test('refresh waits for the restored classroom instead of releasing the original loader early',async()=>{
+ const f=fixture();
+ f.ctx.location.pathname='/materials';f.ctx.location.search='?lesson=p1&exercise=ex2&preview=1';
+ f.ctx.initPublicStudent=async()=>false;
+ let ready=false,changed,deadline,stopped=false,started=false;
+ const host={querySelector(selector){assert.equal(selector,'.ml-preview:not([aria-busy="true"])');return ready?{}:null;}};
+ const hidden={classList:{contains:()=>true}};
+ const visible={classList:{contains:()=>false}};
+ const original=f.ctx.document.getElementById;
+ f.ctx.document.getElementById=id=>id==='classroom-materials-root'?host:id==='native-materials-fallback'?hidden:id==='tab-materials'?visible:original(id);
+ f.elements['teacher-main'].classList.contains=()=>f.elements['teacher-main'].classList.hidden;
+ f.ctx.MutationObserver=class{constructor(fn){changed=fn}observe(){}disconnect(){stopped=true}};
+ f.ctx.setTimeout=fn=>{deadline=fn;return 1};f.ctx.clearTimeout=()=>{};
+ f.ctx.initializePlatformMonitoring=async()=>{started=true;};
+ const boot=f.ctx.initApp();
+ for(let i=0;i<30&&!started;i++)await Promise.resolve();
+ assert.equal(started,true);
+ assert.deepEqual(f.calls,[['materials',false]]);
+ assert.equal(typeof deadline,'function');
+ ready=true;changed();await boot;
+ assert.equal(stopped,true);
+ assert.deepEqual(f.calls,[['materials',false],'loader removed']);
+});
