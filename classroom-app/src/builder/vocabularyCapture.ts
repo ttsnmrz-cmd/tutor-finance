@@ -1,9 +1,16 @@
 import type {SupabaseClient} from '@supabase/supabase-js';
 import {formatIpa,lookupIpa} from './lookupIpa.ts';
-type Word={word:string;ipa:string;translation:string};
+export type VocabularyLesson={id:string;title:string};
+export type VocabularyWord={word:string;ipa:string;translation:string;lessons?:VocabularyLesson[]};
+type Word=VocabularyWord;
+export function mergeVocabularyLessons(a:VocabularyLesson[]=[],b:VocabularyLesson[]=[]):VocabularyLesson[]{return [...new Map([...a,...b].map(lesson=>[lesson.id,lesson])).values()];}
+export function vocabularyLesson(liveSessionId:string|undefined,scopeKey:string,title:string):VocabularyLesson|undefined{
+ const id=liveSessionId?'lesson:'+liveSessionId:scopeKey.startsWith('homework:')&&!scopeKey.startsWith('homework:review:')?'homework:'+scopeKey.slice(9):'';
+ return id&&id.length<=200?{id,title:(title.trim()||'Lesson').slice(0,300)}:undefined;
+}
 // Store the selected word even when the external dictionary has no British IPA.
 // Only fill an empty transcription; never overwrite another device's edits.
-export async function captureVocabularyWord(client:SupabaseClient,token:string,selection:string,lookup=lookupIpa){
+export async function captureVocabularyWord(client:SupabaseClient,token:string,selection:string,lookup=lookupIpa,lesson?:VocabularyLesson){
  const word=selection.trim().replace(/\s+/g,' ');
  if(!token||!word||word.length>300)throw Error('Invalid vocabulary selection');
  const key=(value:string)=>value.trim().toLowerCase();
@@ -13,6 +20,7 @@ export async function captureVocabularyWord(client:SupabaseClient,token:string,s
  try{
   ipa=formatIpa(await Promise.race([lookup(word,true,controller.signal),new Promise<string>(resolve=>{timer=setTimeout(()=>{controller.abort();resolve('');},7500);})]));
  }catch{}finally{clearTimeout(timer);controller.abort();}
+ if(lesson){await importVocabularyWords(client,token,[{word,ipa:ipa.length<=500?ipa:'',translation:''}],lesson);return;}
  async function addOnly(){
   const {error}=await client.rpc('add_secure_student_vocabulary_word',{p_access_token:token,p_word:word});
   if(error)throw error;
@@ -45,7 +53,7 @@ export async function captureVocabularyWord(client:SupabaseClient,token:string,s
 }
 
 /** Import a list into the student's private dictionary; existing nonempty fields win. */
-export async function importVocabularyWords(client:SupabaseClient,token:string,incoming:Word[]):Promise<number>{
+export async function importVocabularyWords(client:SupabaseClient,token:string,incoming:Word[],lesson?:VocabularyLesson):Promise<number>{
  if(!token)throw Error('Missing student access token');
  const key=(value:string)=>value.trim().toLowerCase();
  const additions=incoming.filter(w=>w.word.trim()).map(w=>({word:w.word.trim(),ipa:formatIpa(w.ipa||''),translation:(w.translation||'').trim()}));
@@ -55,7 +63,7 @@ export async function importVocabularyWords(client:SupabaseClient,token:string,i
   if(error)throw error;
   if(!Array.isArray(data?.words)||!Number.isSafeInteger(Number(data.revision)))throw Error('Invalid vocabulary response');
   const before=data.words as Word[],next=new Map(before.map(w=>[key(w.word),w]));
-  for(const w of additions){const k=key(w.word),old=next.get(k);next.set(k,old?{...old,ipa:old.ipa||w.ipa,translation:old.translation||w.translation}:w);}
+  for(const w of additions){const k=key(w.word),old=next.get(k);const merged:Word=old?{...old,ipa:old.ipa||w.ipa,translation:old.translation||w.translation}:w;if(lesson&&data.supportsLessonGroups===true)merged.lessons=mergeVocabularyLessons(old?.lessons,[lesson]);next.set(k,merged);}
   const words=[...next.values()];
   if(words.length>1000)throw Error('Vocabulary limit');
   if(JSON.stringify(words)===JSON.stringify(before))return additions.length;

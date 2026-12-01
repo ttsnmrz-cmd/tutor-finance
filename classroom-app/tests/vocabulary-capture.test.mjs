@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {captureVocabularyWord,importVocabularyWords} from '../src/builder/vocabularyCapture.ts';
-function mock(initial=[]){
+function mock(initial=[],groups=false){
  let words=structuredClone(initial),revision=0,conflict=false,lost=false;
  const client={async rpc(name,p){
   assert.equal(p.p_access_token,'token');
-  if(name==='get_secure_student_vocabulary')return {data:{revision,words:structuredClone(words)}};
+  if(name==='get_secure_student_vocabulary')return {data:{revision,words:structuredClone(words),...(groups?{supportsLessonGroups:true}:{})}};
   if(name==='add_secure_student_vocabulary_word'){
    if(!words.some(w=>w.word.toLowerCase()===p.p_word.toLowerCase())){words.push({word:p.p_word,ipa:'',translation:''});revision++;}
    return {data:revision};
@@ -29,3 +29,6 @@ test('revision conflict preserves another device edit',async()=>{const m=mock();
 test('lost committed response does not duplicate',async()=>{const m=mock();m.lost();await captureVocabularyWord(m.client,'token','seat',ipa);assert.equal(m.words.length,1);assert.equal(m.words[0].ipa,'[siːt]');});
 
 test('bulk import keeps personal edits, fills missing fields, and retries conflicts',async()=>{const m=mock([{word:'Seat',ipa:'',translation:'my translation'}]);m.conflict();const incoming=[{word:'seat',ipa:'[siːt]',translation:'new translation'},{word:'gate',ipa:'[ɡeɪt]',translation:'выход'}];await importVocabularyWords(m.client,'token',incoming);await importVocabularyWords(m.client,'token',incoming);assert.equal(m.words.length,3);assert.deepEqual(m.words[0],{word:'Seat',ipa:'[siːt]',translation:'my translation'});assert.equal(m.words[1].word,'other');assert.equal(m.words[2].word,'gate');});
+
+test('lesson groups attach without duplicating words and keep earlier sources',async()=>{const m=mock([],true),words=[{word:'seat',ipa:'[siːt]',translation:'сиденье'}];await importVocabularyWords(m.client,'token',words,{id:'lesson:1',title:'Air travel'});await importVocabularyWords(m.client,'token',words,{id:'lesson:2',title:'Airport'});await importVocabularyWords(m.client,'token',words,{id:'lesson:2',title:'Airport'});assert.equal(m.words.length,1);assert.deepEqual(m.words[0].lessons,[{id:'lesson:1',title:'Air travel'},{id:'lesson:2',title:'Airport'}]);});
+test('old server still supports importing words without lesson metadata',async()=>{const m=mock();await importVocabularyWords(m.client,'token',[{word:'seat',ipa:'',translation:'сиденье'}],{id:'lesson:1',title:'Air travel'});assert.deepEqual(m.words,[{word:'seat',ipa:'',translation:'сиденье'}]);});

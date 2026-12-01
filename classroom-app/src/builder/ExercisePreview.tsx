@@ -3,6 +3,7 @@ import {ExerciseResetButton} from './ExerciseResetButton';
 import {mountTeacherHints} from './teacherHints';
 import {TeacherPrompts} from './TeacherPrompts';
 import {TextImageScope} from './inlineImages';
+import {vocabularyLesson} from './vocabularyCapture';
 import {VocabularyListPreview} from './VocabularyListExercise';
 import {MediaPreview} from './MediaExercise';
 import {OrderingPreview} from './OrderingExercise';
@@ -332,7 +333,7 @@ function ExercisePreviewSession({plan,selected,onBack,onNavigate,onFinished,scop
    <button type="button" className="mb-snapshot-finish-button" disabled={finishBusy} onClick={()=>void finishLesson()}>{finishBusy?(ru?'Завершение…':'Finishing…'):(ru?'Завершить урок':'Finish lesson')}</button>
    {finishMessage&&<span role="status">{finishMessage}</span>}
   </div>}</div>;
- return <TextImageScope.Provider value={assetScope}><LiveAnswerContext.Provider value={{student:studentMode,shuffleSeed:liveSessionId||scopeKey,review:scopeKey.startsWith('homework:review:'),readOnly:!!homework?.readOnly||snapshotReadOnly,enabled:true,values:remoteAnswers,send:sendAnswer,reset:homework?.readOnly||snapshotReadOnly?undefined:resetExercise}}><section ref={viewportRef} style={{display:"flex",flexDirection:"column"}} className="mb-builder mb-student-preview" data-snapshot-unsaved={serverEnabled&&['saving','error','conflict'].includes(progressStatus)?'true':undefined} data-focus-mode={focusMode?"true":undefined} data-homework-mode={homework?"true":undefined} data-homework-review={scopeKey.startsWith("homework:review:")?"true":undefined} aria-label={ui('Student preview')}>  <PreviewSelectionActions key={block?.id||'empty'} studentMode={studentMode}/>
+ return <TextImageScope.Provider value={assetScope}><LiveAnswerContext.Provider value={{student:studentMode,vocabularyLesson:studentMode?vocabularyLesson(liveSessionId,scopeKey,plan.title):undefined,shuffleSeed:liveSessionId||scopeKey,review:scopeKey.startsWith('homework:review:'),readOnly:!!homework?.readOnly||snapshotReadOnly,enabled:true,values:remoteAnswers,send:sendAnswer,reset:homework?.readOnly||snapshotReadOnly?undefined:resetExercise}}><section ref={viewportRef} style={{display:"flex",flexDirection:"column"}} className="mb-builder mb-student-preview" data-snapshot-unsaved={serverEnabled&&['saving','error','conflict'].includes(progressStatus)?'true':undefined} data-focus-mode={focusMode?"true":undefined} data-homework-mode={homework?"true":undefined} data-homework-review={scopeKey.startsWith("homework:review:")?"true":undefined} aria-label={ui('Student preview')}>  <PreviewSelectionActions key={block?.id||'empty'} studentMode={studentMode}/>
   {!scopeKey.startsWith("homework:review:")&&<div className="mb-preview-top">
    {!studentMode&&snapshotToolbar}
    <div className="mb-preview-heading-row">
