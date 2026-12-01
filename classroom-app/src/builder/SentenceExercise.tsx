@@ -60,6 +60,6 @@ export function SentencePreview({block,variant='sentence',teacherHints=false}:{b
  </div>
  <div className="mb-sentence-slots">{slots(item).map((id,index)=><span key={index} className="mb-teacher-hint-anchor"><button className="mb-sentence-slot" data-sentence-slot={index} data-result={checked&&id?(text(item,id)===tileText(item.sentenceTiles[index])?'correct':'incorrect'):undefined} aria-label={ui(variant==='letters'?'Word':'Sentence')+' '+(si+1)+', '+ui('Position')+' '+(index+1)} draggable={!!id} onDragStart={e=>{if(id)start(e,item,id);}} onDragOver={e=>e.preventDefault()} onDrop={e=>drop(e,item,index)} onClick={()=>{if(selected){if(selected.sentence===item.sentenceId)place(item,selected.tile,index);}else if(id)place(item,id);}}>{id?text(item,id):'\u00a0'}</button>{teacherHints&&<span className="mb-teacher-answer-hint" role="tooltip"><strong>{tileText(item.sentenceTiles[index])}</strong></span>}</span>)}</div>
  </section>)}
- <div className="mb-inline-check"><ExerciseResetButton available={ready}/><button className="primary" disabled={!ready} onClick={()=>setChecked(true)}>{ui('Check answers')}</button>{checked&&<span role="status">{items.filter(correct).length} / {items.length} {ui('correct')}</span>}</div>
+ <div className="mb-inline-check"><ExerciseResetButton available={ready}/><button className="primary" disabled={!ready} onClick={()=>setChecked(true)}>{ui('Check')}</button>{checked&&<span role="status">{items.filter(correct).length} / {items.length} {ui('correct')}</span>}</div>
  </div>;
 }
