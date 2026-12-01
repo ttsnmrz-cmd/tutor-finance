@@ -203,3 +203,16 @@ html[data-theme=dark] #pp-vocabulary-dialog .pp-vocabulary-ipa-lookup[data-missi
 #pp-vocabulary-dialog .pp-vocabulary-ipa-lookup[data-loading=true]{opacity:.65;}
 #pp-vocabulary-dialog .pp-vocabulary-ipa-error{position:absolute;inset-inline-end:39px;top:50%;transform:translateY(-50%);z-index:3;white-space:nowrap;pointer-events:none;background:var(--card-bg,#fff);border:1px solid var(--line,#ddd);border-radius:5px;padding:3px 6px;font-size:12px;line-height:1.2;color:#ad777c;}
 html[data-theme=dark] #pp-vocabulary-dialog .pp-vocabulary-ipa-error{color:#ffb4ab;}
+
+.mb-builder .mb-vocab-trainer-launch{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px;}
+.mb-builder .mb-vocab-trainer-launch>.mb-preview-instruction{margin:0;min-width:0;flex:1 1 auto;}
+.mb-builder .mb-vocab-trainer-launch>button.primary{margin-inline-start:auto;min-height:40px;padding:8px 16px!important;border-radius:10px!important;background:#4e2a84!important;color:#fff!important;border:1px solid #4e2a84!important;font-weight:650;cursor:pointer;}
+
+/* Explicit control surfaces in the lesson/homework trainer; word prompts remain text. */
+.mb-builder .mb-vocab-trainer :is(.mb-vocab-trainer-modes>button,.mb-vocab-trainer-actions>button,.mb-vocab-trainer-result>button,.mb-vocab-batch-nav>button,.mb-vocab-listen){border:1px solid var(--line,#d9dce3)!important;border-radius:10px!important;background:var(--card,#fff)!important;color:var(--ink,#1f242d)!important;font-weight:600;cursor:pointer;}
+.mb-builder .mb-vocab-trainer :is(.mb-vocab-trainer-actions>button.primary,.mb-vocab-trainer-result>button.primary,.mb-vocab-batch-nav>button.primary){background:#4e2a84!important;color:#fff!important;border-color:#4e2a84!important;}
+.mb-builder .mb-vocab-trainer .mb-vocab-trainer-modes>button[aria-pressed=true]{background:var(--soft,#eee8f7)!important;border-color:#9262ce!important;color:var(--ink,#1f242d)!important;}
+html[data-theme="dark"] .mb-builder .mb-vocab-trainer :is(.mb-vocab-trainer-modes>button,.mb-vocab-trainer-actions>button,.mb-vocab-trainer-result>button,.mb-vocab-batch-nav>button,.mb-vocab-listen){background:#302a3b!important;border-color:#685a7a!important;color:#f0edf5!important;}
+html[data-theme="dark"] .mb-builder :is(.mb-vocab-trainer-launch>button.primary,.mb-vocab-trainer .mb-vocab-trainer-actions>button.primary,.mb-vocab-trainer .mb-vocab-trainer-result>button.primary,.mb-vocab-trainer .mb-vocab-batch-nav>button.primary){background:#69449d!important;color:#fff!important;border:1px solid #a68aca!important;}
+html[data-theme="dark"] .mb-builder .mb-vocab-trainer .mb-vocab-trainer-modes>button[aria-pressed=true]{background:#4e376a!important;border-color:#b59add!important;color:#fff!important;}
+.mb-builder .mb-vocab-trainer :is(button,select):focus-visible,.mb-builder .mb-vocab-trainer-launch>button:focus-visible{outline:2px solid #b59add;outline-offset:2px;}
