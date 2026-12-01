@@ -126,6 +126,12 @@ try{
  check([...holder.querySelectorAll('.mb-student-previous')].length===2&&[...holder.querySelectorAll('.mb-student-previous')].every(b=>b.textContent.includes('Назад')),'both Previous buttons must be localized');
  check([...holder.querySelectorAll('.mb-student-next')].length===2&&[...holder.querySelectorAll('.mb-student-next')].every(b=>b.textContent.includes('Далее')),'both Next buttons must be localized');
  check(button('Проверить')&&!button('Проверить ответы'),'consistent short Russian Check action');
+ const inlineId='0c0a3f1e-9f2d-4c80-a314-123456789abc';
+ const inline={...base,id:'ru-inline',type:'text',choiceMode:'inline_choice',content:'⟦choice:'+inlineId+'⟧',items:[{inlineChoiceId:inlineId,prompt:'cat',options:['cat','dog'],expected:'cat',choiceAnswerIndex:0}]};
+ mount(React.createElement(ExercisePreview,{key:'ru-inline',plan:plan(inline),selected:inline.id,scopeKey:'ru-inline',studentMode:true,onBack:()=>{}}));
+ await waitFor(()=>holder.querySelector('.mb-inline-answer-option'),'Russian inline choice fixture');
+ check(button('Проверить')&&!button('Проверить ответы'),'Inline Choice must use the same short Russian Check label');
+
  setLanguage('en');
  // Real live-preview path with two matching exercises and one typed exercise.
  const channels=[];
