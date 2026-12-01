@@ -555,3 +555,9 @@ html[data-theme="dark"] .mb-text-image-menu .mb-image-menu-actions>.mb-image-rem
 .mb-builder .mb-exercise-options-row{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:2px 0 6px;min-width:0;}
 .mb-builder .mb-exercise-options-row .mb-join-previous{margin:0 0 0 auto;min-width:0;justify-content:flex-end;}
 .mb-builder .mb-exercise-options-row .mb-join-previous input{flex:none;}
+
+/* Homework assignment confirmation: the same action row as the form. */
+.pp-homework-assign-dialog .pp-homework-assigned-result{display:grid;gap:14px;margin-top:12px;}
+.pp-homework-assign-dialog .pp-homework-assigned-result>p{margin:0;line-height:1.5;}
+.pp-homework-assign-dialog .pp-homework-assigned-result>.mb-dialog-actions{margin-top:0!important;justify-content:flex-end;}
+.pp-homework-assign-dialog .pp-homework-assigned-result button.primary{background:var(--pp-action-mustard,#A66B00)!important;color:var(--pp-action-mustard-ink,#fff)!important;border-color:var(--pp-action-mustard,#A66B00)!important;}
