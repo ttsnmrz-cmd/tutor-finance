@@ -103,13 +103,15 @@ export function allowSnapshotExit(root:ParentNode|null=document){
  return !pending||window.confirm(document.documentElement.lang==='ru'?'Прогресс ещё не сохранён. Выйти и потерять несохранённые изменения?':'Progress has not been saved. Leave and discard unsaved changes?');
 }
 export function ExercisePreview(props:Parameters<typeof ExercisePreviewSession>[0]){return <ExercisePreviewSession key={props.liveSessionId?`live:${props.liveSessionId}:${!!props.studentMode}:${props.scopeKey}`:props.scopeKey} {...props}/>;}
-function ExercisePreviewSession({plan,selected,onBack,onNavigate,onFinished,scopeKey,assetScope='',studentMode=false,liveSessionId,homework,lessonActions,titleInBreadcrumb=false,snapshotReadOnly:historical=false}:{titleInBreadcrumb?:boolean;lessonActions?:ReactNode;snapshotReadOnly?:boolean;onFinished?:()=>void;homework?:{answers:Record<string,unknown>;onChange:(answers:Record<string,unknown>)=>void;readOnly:boolean};liveSessionId?:string;assetScope?:string;plan:Plan;selected:string;onBack:(exerciseId?:string)=>void;onNavigate?:(exerciseId:string)=>void;scopeKey:string;studentMode?:boolean}){
+function ExercisePreviewSession({plan,selected,onBack,onNavigate,onFinished,scopeKey,assetScope='',studentMode=false,liveSessionId,homework,lessonActions,titleInBreadcrumb=false,focusOverride,onFocusChange,snapshotReadOnly:historical=false}:{focusOverride?:boolean;onFocusChange?:(value:boolean)=>void;titleInBreadcrumb?:boolean;lessonActions?:ReactNode;snapshotReadOnly?:boolean;onFinished?:()=>void;homework?:{answers:Record<string,unknown>;onChange:(answers:Record<string,unknown>)=>void;readOnly:boolean};liveSessionId?:string;assetScope?:string;plan:Plan;selected:string;onBack:(exerciseId?:string)=>void;onNavigate?:(exerciseId:string)=>void;scopeKey:string;studentMode?:boolean}){
  const homeworkPreview=!studentMode&&!liveSessionId&&plan.stages.some(s=>s.homework&&plan.blocks.some(b=>b.id===selected&&b.stage===s.id));
  const ordered=[...plan.stages.filter(s=>homeworkPreview? s.homework:!s.homework).flatMap(s=>plan.blocks.filter(b=>b.stage===s.id&&!b.hiddenFromStudent)),...plan.blocks.filter(b=>!homeworkPreview&&!b.hiddenFromStudent&&b.scope!=='homework'&&!plan.stages.some(s=>s.id===b.stage))];
  const steps:Block[][]=[];ordered.forEach(b=>{const last=steps[steps.length-1];if((b as Block&{joinPrevious?:boolean}).joinPrevious&&last?.[last.length-1].stage===b.stage)last.push(b);else steps.push([b]);});
  const focusKey='pp-preview-focus:'+ (studentMode?'student':'teacher')+':'+(homework?'homework':'lesson');
- const [focusMode,setFocusMode]=useState(()=>{try{const saved=localStorage.getItem(focusKey);if(saved!==null)return saved==='true';}catch{}return !!liveSessionId&&!homework;});
- useEffect(()=>{try{localStorage.setItem(focusKey,String(focusMode));}catch{}},[focusKey,focusMode]);
+ const [localFocus,setLocalFocus]=useState(()=>{try{const saved=localStorage.getItem(focusKey);if(saved!==null)return saved==='true';}catch{}return !!liveSessionId&&!homework;});
+ const focusMode=focusOverride??localFocus;
+ function setFocusMode(update:(value:boolean)=>boolean){const next=update(focusMode);if(onFocusChange)onFocusChange(next);else setLocalFocus(next);}
+ useEffect(()=>{if(focusOverride!==undefined)return;try{localStorage.setItem(focusKey,String(focusMode));}catch{}},[focusKey,focusMode,focusOverride]);
  const [notesOpen,setNotesOpen]=useState(false),[teacherHints,setTeacherHints]=useState(!studentMode);
  const [studentNavOpen,setStudentNavOpen]=useState(false),[followEnabled,setFollowEnabled]=useState(false),[studentExercise,setStudentExercise]=useState<string|null>(null),[fillerOpen,setFillerOpen]=useState(false),[fillerState,setFillerState]=useState<FillerState>(initialFillerState);
  const latestStudentPosition=useRef(0);
@@ -290,10 +292,18 @@ function ExercisePreviewSession({plan,selected,onBack,onNavigate,onFinished,scop
    const update=(name:string,value:number)=>{const next=Math.round(value)+'px';if(el.style.getPropertyValue(name)!==next)el.style.setProperty(name,next);};
    const workspaceMin=Math.max(0,viewport-top-window.scrollY-16);
    update('--mb-workspace-min',workspaceMin);
-   // A short filler must not acquire scrollable height from its sticky notes.
-   // Keep the notes at their initial available height; larger games/settings
-   // may still increase the card's natural height and scroll normally.
-   if(!studentMode)update('--mb-notes-height',Math.max(160,fillerOpen?workspaceMin:viewport-Math.max(8,top)-16));
+   if(!studentMode){
+    const header=el.parentElement?.querySelector<HTMLElement>('.mb-preview-top');
+    // Keep sticky notes and word banks below the actual tools row, including
+    // wrapping Pointer controls and the focus toggle on its lower edge.
+    const headerHeight=header?.getBoundingClientRect().height||0;
+    const stickyTop=headerHeight?Math.ceil(headerHeight+18):8;
+    update('--mb-notes-sticky-top',stickyTop);
+    update('--mb-word-bank-top',stickyTop);
+    // Filler height must stay stable even while scrolling the outer shell.
+    // Longer lesson content may scroll naturally behind the pinned toolbar.
+    update('--mb-notes-height',Math.max(0,fillerOpen?workspaceMin:viewport-Math.max(stickyTop,top)-16));
+   }
   };
   resize();const observer=new ResizeObserver(resize);if(el.parentElement)observer.observe(el.parentElement);if(el.previousElementSibling)observer.observe(el.previousElementSibling);
   window.addEventListener('resize',resize);if(!studentMode)window.addEventListener('scroll',resize,{passive:true,capture:true});
@@ -301,7 +311,7 @@ function ExercisePreviewSession({plan,selected,onBack,onNavigate,onFinished,scop
   // Reconcile geometry while visible, including header changes that move the workspace
   // without changing its size. Identical measurements never write to layout.
   const reconcile=studentMode?undefined:window.setInterval(()=>{if(!document.hidden&&el.isConnected)resize();},120);
-  return()=>{observer.disconnect();window.removeEventListener('resize',resize);window.removeEventListener('scroll',resize,true);if(reconcile!==undefined)window.clearInterval(reconcile);el.style.removeProperty('--mb-workspace-min');el.style.removeProperty('--mb-notes-height');};
+  return()=>{observer.disconnect();window.removeEventListener('resize',resize);window.removeEventListener('scroll',resize,true);if(reconcile!==undefined)window.clearInterval(reconcile);el.style.removeProperty('--mb-workspace-min');el.style.removeProperty('--mb-notes-height');el.style.removeProperty('--mb-notes-sticky-top');el.style.removeProperty('--mb-word-bank-top');};
  },[!!homework,studentMode,hydrated,fillerOpen]);
  const homeworkAnswers=useRef(remoteAnswers);
  const resetExercise=(id:string)=>{if(studentFinishRequest.current||homework?.readOnly||snapshotReadOnly||transport.current?.hasConflict())return;const epoch=crypto.randomUUID();const clear=(old:Record<string,unknown>)=>({...Object.fromEntries(Object.entries(old).filter(([k])=>!k.startsWith(id+':'))),[id+':reset-epoch']:epoch});if(homework){const next=clear(homeworkAnswers.current);homeworkAnswers.current=next;setRemoteAnswers(next);homework.onChange(next);}else{setRemoteAnswers(clear);if(!snapshotMode)void navChannel.current?.send({type:'broadcast',event:'lesson-navigation',payload:{type:'reset-exercise',id,epoch}});}};
@@ -336,7 +346,7 @@ function ExercisePreviewSession({plan,selected,onBack,onNavigate,onFinished,scop
    <button type="button" className="mb-snapshot-finish-button" disabled={finishBusy} onClick={()=>void finishLesson()}>{finishBusy?(ru?'Завершение…':'Finishing…'):(ru?'Завершить урок':'Finish lesson')}</button>
    {finishMessage&&<span role="status">{finishMessage}</span>}
   </div>}</div>;
- return <TextImageScope.Provider value={assetScope}><LiveAnswerContext.Provider value={{student:studentMode,homeworkAssignmentId:studentMode&&homework&&/^homework:[0-9a-f-]{36}$/i.test(scopeKey)?scopeKey.slice(9):undefined,shuffleSeed:liveSessionId||scopeKey,review:scopeKey.startsWith('homework:review:'),readOnly:!!homework?.readOnly||snapshotReadOnly,enabled:true,values:remoteAnswers,send:sendAnswer,reset:homework?.readOnly||snapshotReadOnly?undefined:resetExercise}}><section ref={viewportRef} style={{display:"flex",flexDirection:"column"}} className="mb-builder mb-student-preview" data-snapshot-unsaved={serverEnabled&&['saving','error','conflict'].includes(progressStatus)?'true':undefined} data-focus-mode={focusMode?"true":undefined} data-homework-mode={homework?"true":undefined} data-homework-review={scopeKey.startsWith("homework:review:")?"true":undefined} aria-label={ui('Student preview')}>  <PreviewSelectionActions key={block?.id||'empty'} studentMode={studentMode}/>
+ return <TextImageScope.Provider value={assetScope}><LiveAnswerContext.Provider value={{student:studentMode,homeworkAssignmentId:studentMode&&homework&&/^homework:[0-9a-f-]{36}$/i.test(scopeKey)?scopeKey.slice(9):undefined,shuffleSeed:liveSessionId||scopeKey,review:scopeKey.startsWith('homework:review:'),readOnly:!!homework?.readOnly||snapshotReadOnly,enabled:true,values:remoteAnswers,send:sendAnswer,reset:homework?.readOnly||snapshotReadOnly?undefined:resetExercise}}><section ref={viewportRef} style={{display:"flex",flexDirection:"column"}} className="mb-builder mb-student-preview" data-sticky-lesson-tools={!studentMode&&!homework&&!scopeKey.startsWith("homework:review:")?"true":undefined} data-snapshot-unsaved={serverEnabled&&['saving','error','conflict'].includes(progressStatus)?'true':undefined} data-focus-mode={focusMode?"true":undefined} data-homework-mode={homework?"true":undefined} data-homework-review={scopeKey.startsWith("homework:review:")?"true":undefined} aria-label={ui('Student preview')}>  <PreviewSelectionActions key={block?.id||'empty'} studentMode={studentMode}/>
   {!scopeKey.startsWith("homework:review:")&&<div className="mb-preview-top">
    {!studentMode&&snapshotToolbar}
    {(studentMode||!titleInBreadcrumb)&&<div className="mb-preview-heading-row">
@@ -349,7 +359,7 @@ function ExercisePreviewSession({plan,selected,onBack,onNavigate,onFinished,scop
    {!studentMode&&<div className="mb-preview-tools-row">
     {focusMode&&!homework&&<img className="mb-focus-brand" src="/legacy/ProfoProfit_logo%20svg.svg" alt="ProfiProfit" title="ProfiProfit" width={28} height={28} style={{width:28,height:28,flex:'0 0 28px',objectFit:'contain',order:-100}}/>}
     {!homework&&<button type="button" className="mb-focus-toggle" aria-pressed={focusMode} aria-label={ui(focusMode?"Show header":"Hide header")} title={ui(focusMode?"Show header":"Hide header")} onClick={()=>setFocusMode(v=>!v)}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M3 9h18"/><path d={focusMode?"m9 13 3 3 3-3":"m9 16 3-3 3 3"}/></svg></button>}
-    {!studentMode&&<label className="mb-teacher-hints-toggle"><input type="checkbox" checked={teacherHints} onChange={e=>setTeacherHints(e.target.checked)}/> {ui('Teacher Hints')}</label>}
+    {!studentMode&&<label className="mb-teacher-hints-toggle"><input type="checkbox" checked={teacherHints} onChange={e=>setTeacherHints(e.target.checked)}/> {ru?'Подсказки':'Hints'}</label>}
     {!studentMode&&<TeacherPrompts key={stage?.name||''} scope={assetScope} section={stage?.name||''}/>}{!studentMode&&!homework&&<PreviewControls activeId={block?.id||'empty'} scopeKey={scopeKey} studentMode={studentMode} liveSessionId={liveSessionId} onNotes={()=>setNotesOpen(true)} followEnabled={followEnabled} studentAway={studentAway} studentPositionKnown={!!studentExercise} onToggleFollow={()=>{const next=!followEnabled;setFollowEnabled(next);if(next)bringStudentHere();}} onBringHere={()=>{setFollowEnabled(true);bringStudentHere();}} onFillers={toggleFiller} fillersOpen={fillerOpen} onBuilder={()=>{if(allowSnapshotExit(viewportRef.current))onBack(block?.id);}}/>}
     {homework&&<button type="button" className="mb-preview-back" onClick={()=>{if(allowSnapshotExit(viewportRef.current))onBack(block?.id);}}>✎ {ui('Builder')}</button>}
    </div>}

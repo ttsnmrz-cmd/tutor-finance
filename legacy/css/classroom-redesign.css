@@ -1692,11 +1692,15 @@ html[data-theme] #student-live-material:not([data-mode="homework"]) .pp-student-
 #student-live-material .pp-student-live-layout{position:relative;z-index:0;}
 #student-live-material .pp-student-settings-menu{z-index:2001!important;}
 /* One light/dark control system for teacher and learner. */
+html[data-theme] #teacher-app .mb-builder.mb-student-preview .mb-preview-tools-row .mb-teacher-prompts-button,
+html[data-theme] #teacher-app .mb-builder.mb-student-preview .mb-preview-tools-row>.mb-teacher-hints-toggle,
 html[data-theme] :is(#teacher-app,#student-live-material) .mb-builder.mb-student-preview .mb-preview-controls>button:not(.mb-bring-here),
 html[data-theme] :is(#teacher-app,#student-live-material) .mb-builder.mb-student-preview .mb-preview-controls #pointerToggle,
 html[data-theme] :is(#teacher-app,#student-live-material) .mb-builder.mb-student-preview .mb-preview-controls>.mb-preview-timer{
  background:#fff!important;color:#1f242d!important;border:1px solid #d9dce3!important;box-shadow:0 3px 10px #20113013!important;border-radius:12px!important;font-family:inherit!important;font-size:14px!important;font-weight:650!important;line-height:1.2!important;height:40px!important;min-height:40px!important;box-sizing:border-box!important;
 }
+html[data-theme="dark"] #teacher-app .mb-builder.mb-student-preview .mb-preview-tools-row .mb-teacher-prompts-button,
+html[data-theme="dark"] #teacher-app .mb-builder.mb-student-preview .mb-preview-tools-row>.mb-teacher-hints-toggle,
 html[data-theme="dark"] :is(#teacher-app,#student-live-material) .mb-builder.mb-student-preview .mb-preview-controls>button:not(.mb-bring-here),
 html[data-theme="dark"] :is(#teacher-app,#student-live-material) .mb-builder.mb-student-preview .mb-preview-controls #pointerToggle,
 html[data-theme="dark"] :is(#teacher-app,#student-live-material) .mb-builder.mb-student-preview .mb-preview-controls>.mb-preview-timer{background:#302a3b!important;color:#f0edf5!important;border-color:#51475f!important;box-shadow:0 3px 10px #0003!important;}
@@ -1820,3 +1824,8 @@ html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .m
 #student-live-material[data-mode="homework"] > .pp-student-live-main {
  position:relative;z-index:0;isolation:isolate;
 }
+
+/* Match the left-hand teaching controls to the shared lesson action buttons. */
+html[data-theme] #teacher-app .mb-builder.mb-student-preview .mb-preview-tools-row :is(.mb-teacher-prompts-button,.mb-teacher-hints-toggle){display:inline-flex!important;align-items:center;justify-content:center;gap:7px;white-space:nowrap;padding:8px 14px!important;cursor:pointer;}
+html[data-theme] #teacher-app .mb-builder.mb-student-preview .mb-preview-tools-row>.mb-teacher-hints-toggle input{width:18px!important;height:18px!important;min-width:18px!important;margin:0!important;accent-color:#7953a6;cursor:pointer;}
+html[data-theme] #teacher-app .mb-builder.mb-student-preview .mb-preview-tools-row :is(.mb-teacher-prompts-button,.mb-teacher-hints-toggle):focus-within{outline:2px solid #7953a6;outline-offset:2px;}

@@ -2,12 +2,61 @@
 <link rel="stylesheet" href="../legacy/css/style.css"><link rel="stylesheet" href="../legacy/css/classroom-redesign.css"><link rel="stylesheet" href="../legacy/css/design-system.css"><link rel="stylesheet" href="../legacy/css/landing-approved.css"><link rel="stylesheet" href="../legacy/classroom-assets/classroom.css">
 <style>body{margin:0}.hidden{display:none!important}.mb-builder{width:100%;box-sizing:border-box}</style>
 <div id="teacher-app"><div class="native-workspace"><section id="landing-page"><dialog id="lp-auth-dialog" aria-labelledby="lp-auth-title"><button class="lp-button lp-auth-close">×</button><div id="auth" class="pp-auth-content"><div hidden style="display:none!important"><button id="auth-tab-login">Log in</button></div><div id="auth-login-form"><h2 id="lp-auth-title">Log in to your account</h2><div id="turnstile-login-container"></div><input id="teacher-email-input" placeholder="Email"><div class="password-field"><input id="teacher-password-input" type="password"><button class="password-toggle">eye</button></div><button class="primary-btn">Log in</button><button class="pp-auth-google">Continue with Google</button><p id="teacher-login-error"></p></div></div></dialog></section></div>
-<div class="native-layout"><main id="teacher-main"><section id="tab-dashboard"><div id="dashboard-cards"><div class="app-card">Metric</div></div><div id="calendar-live-picker" class="modal-bg hidden"><div class="app-card">Start lesson</div></div></section><section id="tab-materials"><div id="classroom-materials-root"><section class="mb-builder mb-student-preview"><div class="mb-preview-workspace"><article class="mb-student-card"><div class="mb-student-body" style="min-height:2200px">Exercise<div class="mb-image-label-stage" style="position:relative;width:300px;height:120px"><div class="mb-image-label-teacher-zone" style="position:absolute;left:40%;top:20%;width:20px;height:30px"><span class="mb-image-label-answer">wolf</span></div></div></div></article><aside class="mb-preview-notes"><div class="mb-preview-notes-heading"><h2>Live Notes</h2></div><div class="mb-rich-field"><div class="mb-rich-input" contenteditable="true">Test</div></div><span role="status">Saved locally</span></aside></div></section></div></section></main></div></div>
+<div class="native-layout"><main id="teacher-main"><section id="tab-dashboard"><div id="dashboard-cards"><div class="app-card">Metric</div></div><div id="calendar-live-picker" class="modal-bg hidden"><div class="app-card">Start lesson</div></div></section><section id="tab-materials"><div id="classroom-materials-root"><section class="mb-builder mb-student-preview"><div class="mb-preview-workspace"><article class="mb-student-card"><div class="mb-student-body" style="min-height:2200px">Exercise<div class="mb-image-label-stage" style="position:relative;width:300px;height:120px"><div class="mb-image-label-teacher-zone" style="position:absolute;left:40%;top:20%;width:20px;height:30px"><span class="mb-image-label-answer">wolf</span></div></div></div></article><aside class="mb-preview-notes"><div class="mb-preview-notes-heading"><h2>Live Notes</h2></div><div class="mb-rich-field"><div class="mb-rich-input" contenteditable="true">Test</div></div><span role="status">Saved locally</span></aside></div></section></div></section><section id="tab-settings" class="space-y-5">
+  <div><h2 class="text-2xl font-bold">Настройки</h2><p class="text-sm text-slate-500 mt-1">Настройте ProfiProfit под свой часовой пояс и рабочий процесс.</p></div>
+  <section class="app-card rounded-3xl p-5 md:p-6 space-y-3"><h3 class="text-lg font-bold">Инструкция по работе с ProfiProfit</h3><p class="text-sm text-slate-500">Материалы, интерактивные занятия, домашние задания, кабинет ученика, календарь и платежи.</p><button type="button" onclick="openHelp()" class="rounded-xl border px-4 py-2 text-sm font-semibold">Открыть инструкцию</button></section>
+  <section class="app-card rounded-3xl p-5 md:p-6 space-y-4">
+    <div><h3 class="text-lg font-bold">Основные настройки</h3><p class="text-sm text-slate-500 mt-1">Эти параметры влияют на отображение расписания и сумм.</p></div>
+    <div class="grid md:grid-cols-2 gap-4">
+      <label class="text-sm font-semibold">Имя преподавателя<div class="flex gap-2 mt-1"><input id="teacher-display-name" type="text" maxlength="80" placeholder="Например, Татьяна" class="soft-input min-w-0 flex-1 rounded-xl px-3 py-2" autocomplete="name"><button type="button" onclick="saveTeacherDisplayName()" class="primary-btn rounded-xl px-4 py-2 font-semibold">Сохранить</button></div><span class="block text-xs text-slate-500 font-normal mt-1">Это имя будет отображаться в приветствии на главной странице.</span></label>
+      <label class="text-sm font-semibold">Часовой пояс преподавателя<select id="teacher-timezone-select" onchange="setTeacherTimezone(this.value)" class="soft-input mt-1 w-full rounded-xl px-3 py-2"><option value="Europe/Minsk">Минск</option><option value="Europe/Riga">Рига</option><option value="Europe/Warsaw">Варшава</option><option value="Europe/Vilnius">Вильнюс</option><option value="Europe/Berlin">Берлин</option><option value="Europe/London">Лондон</option><option value="America/New_York">Нью-Йорк</option><option value="America/Los_Angeles">Лос-Анджелес</option><option value="UTC">UTC</option></select></label>
+      <label class="text-sm font-semibold"><span id="currency-label">Валюта</span><select id="currency-select" onchange="setCurrency(this.value)" class="soft-input mt-1 w-full rounded-xl px-3 py-2"><option value="BYN">BYN</option><option value="RUB">RUB</option><option value="USD">USD</option><option value="EUR">EUR</option><option value="PLN">PLN</option></select><span class="block text-xs text-slate-500 font-normal mt-1">Меняется только обозначение валюты, конвертации сумм нет.</span></label>
+    </div>
+  </section>
+  <section class="app-card rounded-3xl p-5 md:p-6 space-y-3">
+    <div><h3 class="text-lg font-bold">Контакт для учеников</h3><p class="text-sm text-slate-500 mt-1">Укажите Telegram username, чтобы ученики могли связаться с вами. Контакт будет добавляться в подходящие уведомления бота. Поле необязательное.</p></div>
+    <label class="block text-sm font-semibold">Telegram username<div class="flex gap-2 mt-1"><input id="teacher-telegram-username" type="text" placeholder="@username" class="soft-input min-w-0 flex-1 rounded-xl px-3 py-2" autocomplete="off"><button type="button" onclick="saveTeacherTelegramUsername()" class="primary-btn rounded-xl px-4 py-2 font-semibold">Сохранить</button></div></label>
+  </section>
+  <section class="app-card rounded-3xl p-5 md:p-6 space-y-4">
+    <div><div class="flex items-center justify-between gap-3"><h3 class="text-lg font-bold">Telegram преподавателя</h3><span id="teacher-telegram-status" class="text-sm font-semibold text-amber-600">Проверяем…</span></div><p class="text-sm text-slate-500 mt-1">Подключите Telegram преподавателя для личных уведомлений ProfiProfit. Подключение бота и указание контактного username для учеников — разные настройки.</p></div>
+    <div class="space-y-2"><button id="teacher-telegram-connect" type="button" onclick="createTeacherTelegramLink()" class="primary-btn rounded-xl px-4 py-2 font-semibold">Создать ссылку подключения</button><div class="flex gap-2"><input id="teacher-telegram-link" readonly class="soft-input hidden min-w-0 flex-1 rounded-xl px-3 py-2 text-xs"><button type="button" onclick="copyTeacherTelegramLink()" class="rounded-xl border px-4 py-2 text-sm font-semibold">Скопировать ссылку</button></div><p class="text-xs text-slate-500">1. Создайте ссылку. 2. Откройте её в Telegram. 3. Нажмите Start. После этого проверьте статус подключения в настройках.</p></div>
+  </section>
+  <section class="app-card rounded-3xl p-5 md:p-6 space-y-3">
+    <h3 class="text-lg font-bold">Telegram учеников</h3>
+    <p class="text-sm text-slate-500">Откройте карточку ученика, затем настройки Telegram. Скопируйте персональную ссылку подключения и отправьте её ученику.</p><p class="text-sm text-slate-500">Для преподавателя и ученика используются разные персональные ссылки подключения. Обычная ссылка на бота не заменяет персональную ссылку.</p>
+    <ol class="list-decimal pl-5 text-sm space-y-1"><li>Ученик открывает персональную ссылку.</li><li>Переходит в Telegram-бот ProfiProfit и нажимает <b>Start</b>.</li><li>После подключения в карточке ученика появится статус Telegram. Там же можно выбрать, какие уведомления получать.</li></ol>
+    <a href="https://t.me/ProfiProfitMonitorBot" target="_blank" rel="noopener noreferrer" class="inline-flex rounded-xl border border-indigo-200 text-indigo-700 px-4 py-2 text-sm font-semibold">Открыть Telegram-бота ↗</a>
+  </section>
+</section></main></div></div>
 <output id="result">PENDING</output>
+<script src="../legacy/js/i18n.js"></script>
 <script>
 try{
  const root=document.documentElement,landing=document.querySelector('#landing-page'),dialog=document.querySelector('dialog'),dashboard=document.querySelector('#tab-dashboard'),notes=document.querySelector('.mb-preview-notes'),card=document.querySelector('.mb-student-card'),editor=document.querySelector('.mb-rich-input');
  const check=(v,m)=>{if(!v)throw Error(m)};
+ const settings=document.getElementById('tab-settings');
+ const initialLanguage=getLanguage();
+ const status=document.getElementById('teacher-telegram-status');
+ const telegramLink=settings.querySelector('a[href*="t.me"]');
+ const username=settings.querySelector('#teacher-telegram-username');
+ username.value='sample_user';
+ for(const lang of ['ru','en','ru','en','ru']){
+  setLanguage(lang);
+  const ru=lang==='ru';
+  check(settings.textContent.includes(ru?'Подключите Telegram преподавателя для личных уведомлений ProfiProfit.':'Connect your teacher Telegram account for personal ProfiProfit notifications.'),lang+' teacher instructions mixed language');
+  check(settings.textContent.includes(ru?'Ученик открывает персональную ссылку.':'The student opens their personal link.'),lang+' student instructions mixed language');
+  check(settings.textContent.includes(ru?'Откройте карточку ученика, затем настройки Telegram.':'Open the student card, then Telegram settings.'),lang+' student connection paragraph mixed language');
+  check(settings.querySelector('#currency-label').textContent===(ru?'Валюта':'Currency'),lang+' currency label wrong');
+  check(telegramLink.textContent===(ru?'Открыть Telegram-бота ↗':'Open Telegram bot ↗'),lang+' Telegram link mixed language');
+  check(username.value==='sample_user',lang+' translation changed user input');
+ }
+ root.dataset.theme='dark';
+ const fields=[...settings.querySelectorAll('input:not(.hidden),select')];
+ check(fields.every(el=>getComputedStyle(el).borderTopWidth==='1px'&&getComputedStyle(el).borderTopColor==='rgb(130, 115, 143)'),'dark Settings needs distinct input borders');
+ check(getComputedStyle(telegramLink).color==='rgb(229, 212, 255)','dark Telegram link lacks contrast');
+ setLanguage(initialLanguage);
+ settings.remove();
+
  for(const theme of ['light','dark']){
   root.dataset.theme=theme;
   if(innerWidth>780){landing.classList.remove('hidden');dialog.showModal();
