@@ -791,3 +791,20 @@ html[data-theme] .mb-builder.mb-student-preview.mb-builder .mb-preview-controls>
 @media(max-width:420px){
  .mb-builder.mb-student-preview .mb-preview-controls #pointerToolbar.compact-annotation-toolbar{width:100%!important;max-width:100%!important;}
 }
+
+/* Help occupies a corner gutter, not a row above the task. The small inset
+   protects wide text, images and drag targets; never overlay interactive content. */
+.mb-builder.mb-student-preview .mb-combined-element.mb-preview-has-help{
+ position:relative;padding-inline-end:30px!important;box-sizing:border-box;
+}
+.mb-builder.mb-student-preview .mb-preview-corner-help{
+ position:absolute;inset-block-start:4px;inset-inline-end:0;z-index:3;line-height:1;
+ display:flex;align-items:center;justify-content:center;
+}
+.mb-builder.mb-student-preview .mb-combined-element+.mb-combined-element>.mb-preview-corner-help{inset-block-start:14px;}
+.mb-builder.mb-student-preview .mb-preview-corner-help .mb-author-help-button{width:26px;min-width:26px;height:26px;min-height:26px;}
+.mb-builder.mb-student-preview .mb-choice-multi-label{display:inline;font-size:12px;font-weight:400;color:var(--muted);margin-inline-start:8px;}
+@media(pointer:coarse){
+ .mb-builder.mb-student-preview .mb-combined-element.mb-preview-has-help{padding-inline-end:38px!important;}
+ .mb-builder.mb-student-preview .mb-preview-corner-help .mb-author-help-button{width:36px;min-width:36px;height:36px;min-height:36px;}
+}
