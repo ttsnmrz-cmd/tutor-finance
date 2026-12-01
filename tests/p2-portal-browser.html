@@ -110,14 +110,26 @@ try{
   layout.prepend(sidebar);
   document.querySelector('#teacher-app>.native-workspace').append(brand);
   lesson.remove();previewSample.remove();
+  const structureLayout=document.createElement('div');structureLayout.className='mb-layout';structureLayout.innerHTML='<aside class="mb-structure">Material structure</aside><div class="mb-editor">Exercise</div>';author.append(structureLayout);
+  const structurePanel=structureLayout.querySelector('.mb-structure');
+  check(getComputedStyle(structurePanel).backgroundColor===expectedGlass&&getComputedStyle(structurePanel).backdropFilter==='blur(1px)',theme+' material structure glass differs from toolbar');
+
+  const menuToggle=document.createElement('button');menuToggle.className='mb-builder-nav-toggle';menuToggle.dataset.builderMenu='';menuToggle.textContent='Menu';buildTools.prepend(menuToggle);
   for(const collapsed of [false,true]){
    layout.classList.toggle('sidebar-collapsed',collapsed);
-   const edge=brand.getBoundingClientRect().right;
-   const nav=sidebar.getBoundingClientRect(),bar=buildTools.getBoundingClientRect(),crumb=author.querySelector('.mb-breadcrumb').getBoundingClientRect();
-   check(Math.abs(edge-bar.right)<=2&&Math.abs(edge-crumb.right)<=2,theme+' Builder right edge does not align with brand: '+edge+' / '+bar.right);
-   check(Math.abs(bar.left-nav.right-12)<=2,theme+' redundant sidebar gap: '+(bar.left-nav.right));
-   check(Math.abs(crumb.left-bar.left)<=2,theme+' Builder breadcrumb and toolbar not aligned');
-   check(getComputedStyle(sidebar).backgroundColor===expectedGlass&&getComputedStyle(sidebar).backdropFilter==='blur(1px)',theme+' sidebar glass differs from header');
+   const brandBox=brand.getBoundingClientRect(),bar=buildTools.getBoundingClientRect(),crumb=author.querySelector('.mb-breadcrumb').getBoundingClientRect();
+   check(Math.abs(brandBox.right-bar.right)<=2&&Math.abs(brandBox.right-crumb.right)<=2,theme+' Builder right edge does not align');
+   check(Math.abs(brandBox.left-bar.left)<=2&&Math.abs(crumb.left-bar.left)<=2,theme+' Builder does not fill page width');
+   check(getComputedStyle(sidebar).display==='none',theme+' Builder reserves permanent navigation rail');
+   check(menuToggle.getBoundingClientRect().width===40,theme+' menu trigger size differs');
+   layout.classList.add('pp-mobile-open');
+   check(getComputedStyle(sidebar).display==='flex'&&getComputedStyle(sidebar).position==='fixed',theme+' navigation overlay did not open');
+   check(Math.abs(buildTools.getBoundingClientRect().width-bar.width)<=2,theme+' opening navigation shrinks workspace');
+   check(getComputedStyle(sidebar).backgroundColor.startsWith('rgb('),theme+' navigation overlay must be opaque');
+   layout.classList.remove('pp-mobile-open');
+   const breadcrumb=author.querySelector('.mb-breadcrumb');breadcrumb.remove();author.dataset.focusMode='true';
+   check(Math.abs(buildTools.getBoundingClientRect().left-brandBox.left)<=2&&Math.abs(buildTools.getBoundingClientRect().right-brandBox.right)<=2,theme+' collapsed Builder must fill page width');
+   delete author.dataset.focusMode;author.prepend(breadcrumb);
   }
   layout.classList.remove('sidebar-collapsed');sidebar.remove();materials.prepend(lesson);
   brand.remove();styleFixture.remove();
