@@ -1808,3 +1808,15 @@ html[data-theme] .mb-builder.mb-student-preview .mb-preview-footer>button:is(.mb
    The host reset must not compress consecutive list items or soft line breaks. */
 html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .mb-builder.mb-student-preview .mb-student-content:has(.mb-preview-gap) :is(.mb-student-text,ol,ul,li,p){line-height:2.2!important;}
 html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .mb-builder.mb-student-preview .mb-student-content:has(.mb-preview-gap) li+li{margin-block-start:4px!important;}
+
+/* Homework clones the shared student header without the live-header class.
+   Keep the entire header above the exercise and sticky homework actions. */
+#student-live-material[data-mode="homework"] > .app-header {
+ position:relative!important;z-index:2000!important;overflow:visible!important;
+}
+#student-live-material[data-mode="homework"] > .app-header :is(.pp-student-header-actions,.pp-student-settings) {
+ overflow:visible!important;
+}
+#student-live-material[data-mode="homework"] > .pp-student-live-main {
+ position:relative;z-index:0;isolation:isolate;
+}
