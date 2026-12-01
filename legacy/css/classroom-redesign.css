@@ -1903,7 +1903,8 @@ html[data-theme] #teacher-app #classroom-materials-root .mb-authoring[data-focus
 
 /* The resting header is glass. When exercise content passes behind it,
    mask that content with a matching readable surface, without geometry changes. */
-html[data-theme] #teacher-app #classroom-materials-root .mb-builder.mb-student-preview[data-sticky-lesson-tools="true"]>.mb-preview-top[data-content-behind="true"]{
+html[data-theme] #teacher-app #classroom-materials-root .mb-builder.mb-student-preview[data-sticky-lesson-tools="true"]>.mb-preview-top[data-content-behind="true"],
+html[data-theme][data-pp-teacher-wallpaper] #teacher-app #classroom-materials-root .mb-builder.mb-student-preview[data-sticky-lesson-tools="true"]>.mb-preview-top[data-content-behind="true"]{
  background:var(--pp-surface,#fff)!important;
  backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
 }
