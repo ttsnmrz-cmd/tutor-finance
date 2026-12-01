@@ -99,6 +99,10 @@ try{
    check(getComputedStyle(panel).backgroundColor===expectedGlass,theme+' glass opacity lost: '+panel.className+' '+getComputedStyle(panel).backgroundColor);
    check(getComputedStyle(panel).backdropFilter==='blur(1px)',theme+' glass blur lost: '+panel.className);
   }
+  previewTools.dataset.contentBehind='true';
+  check(getComputedStyle(previewTools).backgroundColor.startsWith('rgb('),theme+' overlapping toolbar must mask exercise content');
+  delete previewTools.dataset.contentBehind;
+  check(getComputedStyle(previewTools).backgroundColor===expectedGlass,theme+' toolbar glass not restored');
   check(getComputedStyle(brand).backgroundColor===getComputedStyle(styleFixture.querySelector('.mb-breadcrumb')).backgroundColor,theme+' brand header is more transparent than breadcrumb');
   const saveStyle=getComputedStyle(buildTools.querySelector('.mb-manual-save'));
   for(const key of ['height','borderRadius','fontSize','fontWeight','boxShadow','borderTopWidth','borderTopStyle'])check(saveStyle[key]===previewButton[key],theme+' Save button differs: '+key);
