@@ -49,13 +49,15 @@ function CodeGame({code,studentMode,showSettings,onChange}:{code:CodeState;stude
  <div className="mb-code-alphabet">{alphabet.split('').map(letter=><div key={letter} className="mb-code-key"><strong>{letter}</strong><div style={{opacity:.8}}>{code.key.indexOf(letter)+1}</div></div>)}</div>
  <p className="mb-code-instruction">{document.documentElement.lang.startsWith('ru')?'Введи букву в каждую клетку под числом.':'Type one letter in each box below its number.'}</p>
  <div role="group" aria-label="Secret word" className="mb-code-answer" data-correct={correct} key={code.index+':'+word}>{word.split('').map((letter,i)=><div key={i} className="mb-code-letter"><strong>{code.key.indexOf(letter)+1}</strong><input className="mb-code-input" ref={el=>{letterInputs.current[i]=el;}} aria-label={'Letter '+(i+1)+' of '+word.length+', code '+(code.key.indexOf(letter)+1)} autoComplete="off" autoCapitalize="characters" spellCheck={false} value={(code.answer[i]||'').trim()} onFocus={e=>e.currentTarget.select()} onChange={e=>setLetters(i,e.currentTarget.value)} onPaste={e=>{e.preventDefault();const pasted=e.clipboardData.getData('text');if(pasted)setLetters(i,pasted);}} onKeyDown={e=>{if(e.nativeEvent.isComposing)return;if(e.key==='Enter'){e.preventDefault();onChange({...code,checked:true});}else if(e.key==='Backspace'){e.preventDefault();if((code.answer[i]||'').trim())setLetters(i,'');else if(i>0){setLetters(i-1,'');focusLetter(i-1);}}else if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();focusLetter(Math.max(0,Math.min(word.length-1,i+(e.key==='ArrowLeft'?-1:1))));}}} style={{boxSizing:'border-box',width:'100%',minWidth:0,minHeight:44,padding:4,textAlign:'center',fontSize:24,fontWeight:600,border:'2px solid var(--purple)',borderRadius:8,background:'var(--card)',color:'var(--ink)'}}/></div>)}</div>
+ <div className="mb-code-controls">
  <div className="mb-code-actions"><button type="button" aria-label="Reset current word" title="Reset current word" onClick={()=>onChange({...code,answer:'',checked:false,hint:false})}>↻</button><button type="button" onClick={()=>onChange({...code,hint:true})}>Hint</button><button type="button" className="mb-filler-primary" onClick={()=>onChange({...code,checked:true})}>Check</button></div>
+ {!studentMode&&<div className="mb-code-next"><button type="button" className={correct?'mb-filler-primary':''} disabled={code.index+1>=code.words.length} onClick={()=>onChange({...code,index:code.index+1,answer:'',checked:false,hint:false})}>Next word →</button></div>}
+ </div>
  <div className="mb-code-feedback">
   <FillerCelebration success={correct}/>
   {code.hint&&<div role="status">First letter: {word[0]}</div>}
   {code.checked&&<strong className={correct?'mb-filler-success':'mb-code-retry'} role="status">{correct?'🎉 Excellent! You cracked the code!':'Try again, detective!'}</strong>}
  </div>
- {!studentMode&&<div className="mb-code-next"><button type="button" className={correct?'mb-filler-primary':''} disabled={code.index+1>=code.words.length} onClick={()=>onChange({...code,index:code.index+1,answer:'',checked:false,hint:false})}>Next word →</button></div>}
  </div>;
 }
 export type FillerState={kind:FillerKind;question:string;would:string[];roll:number;diceChallenge?:string;memory?:MemoryState;missing?:MissingState;bingo?:BingoState;code?:CodeState};
