@@ -110,6 +110,10 @@ try{
   layout.prepend(sidebar);
   document.querySelector('#teacher-app>.native-workspace').append(brand);
   lesson.remove();previewSample.remove();
+  const structureLayout=document.createElement('div');structureLayout.className='mb-layout';structureLayout.innerHTML='<aside class="mb-structure">Material structure</aside><div class="mb-editor">Exercise</div>';author.append(structureLayout);
+  const structurePanel=structureLayout.querySelector('.mb-structure');
+  check(getComputedStyle(structurePanel).backgroundColor===expectedGlass&&getComputedStyle(structurePanel).backdropFilter==='blur(1px)',theme+' material structure glass differs from toolbar');
+
   for(const collapsed of [false,true]){
    layout.classList.toggle('sidebar-collapsed',collapsed);
    const edge=brand.getBoundingClientRect().right;
@@ -117,6 +121,12 @@ try{
    check(Math.abs(edge-bar.right)<=2&&Math.abs(edge-crumb.right)<=2,theme+' Builder right edge does not align with brand: '+edge+' / '+bar.right);
    check(Math.abs(bar.left-nav.right-12)<=2,theme+' redundant sidebar gap: '+(bar.left-nav.right));
    check(Math.abs(crumb.left-bar.left)<=2,theme+' Builder breadcrumb and toolbar not aligned');
+   check(Math.abs(crumb.top-nav.top)<=2,theme+' expanded Builder and sidebar top edges differ: '+(crumb.top-nav.top));
+   const breadcrumb=author.querySelector('.mb-breadcrumb');breadcrumb.remove();author.dataset.focusMode='true';
+   check(Math.abs(buildTools.getBoundingClientRect().top-sidebar.getBoundingClientRect().top)<=2,theme+' collapsed Builder and sidebar top edges differ');
+   check(getComputedStyle(sidebar).borderTopWidth===getComputedStyle(buildTools).borderTopWidth,theme+' sidebar border differs from toolbar');
+   delete author.dataset.focusMode;author.prepend(breadcrumb);
+
    check(getComputedStyle(sidebar).backgroundColor===expectedGlass&&getComputedStyle(sidebar).backdropFilter==='blur(1px)',theme+' sidebar glass differs from header');
   }
   layout.classList.remove('sidebar-collapsed');sidebar.remove();materials.prepend(lesson);
