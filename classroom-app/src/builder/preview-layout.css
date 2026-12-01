@@ -791,3 +791,22 @@ html[data-theme] .mb-builder.mb-student-preview.mb-builder .mb-preview-controls>
 @media(max-width:420px){
  .mb-builder.mb-student-preview .mb-preview-controls #pointerToolbar.compact-annotation-toolbar{width:100%!important;max-width:100%!important;}
 }
+
+/* Teacher lesson: the outer header can scroll away, tools stay accessible.
+   Use actual measured toolbar height for the independent notes pane. */
+.mb-builder.mb-student-preview[data-sticky-lesson-tools="true"]>.mb-preview-top{
+ position:sticky!important;top:8px!important;z-index:40!important;
+ overflow:visible!important;flex-shrink:0;
+}
+html[data-theme] .mb-builder.mb-student-preview[data-sticky-lesson-tools="true"]>.mb-preview-top{
+ background:var(--card,#fff)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+}
+@media(min-width:701px){
+ .mb-builder.mb-student-preview[data-sticky-lesson-tools="true"] .mb-preview-workspace>.mb-preview-notes:not(.expanded){
+  top:var(--mb-notes-sticky-top,8px)!important;
+  max-height:calc(100dvh - var(--mb-notes-sticky-top,8px) - 16px)!important;
+ }
+}
+.mb-builder.mb-student-preview[data-sticky-lesson-tools="true"] .mb-student-body :is(input,textarea,[contenteditable="true"],button,[data-preview-element]){
+ scroll-margin-top:var(--mb-notes-sticky-top,8px);
+}
