@@ -22,6 +22,14 @@ Source reviewed: `ttsnmrz-cmd/classroom-web` deployed bundle `assets/index-Cf2gz
 - [Stage compiled Classroom assets](../.github/workflows/stage-classroom-assets.yml) builds from `classroom-app/`, verifies the embed, and commits the JS, CSS and matching asset versions in both root HTML files. GitHub Pages publishes the resulting `refactor-modules` commit to `profiprofit.com`.
 - The historical `publish-unified-site.yml` workflow imported a prebuilt archive and replaced the site tree. Its configuration was retired after the repository-based release path was verified. The rollout steps below document the original restoration.
 
+## Standalone Classroom retirement
+
+- The former local entry `classroom-app/index.html` pointed to the missing `src/main.tsx`. Its disconnected sign-in, teacher shell, iframe panels and supporting styles can be removed as one group. The live Vite entry remains `classroom-app/src/embed.tsx`.
+- `classroom.profiprofit.com` is published separately from [`classroom-web`](https://github.com/ttsnmrz-cmd/classroom-web). Its sign-in page still responds. Its compiled bundles include an iframe integration with `profiprofit.com/classroom.html?widget=…`. That URL already returns the ProfiProfit route fallback with HTTP 404. Treat the widget URL and its message protocol as a legacy contract. A redirect to a page inside that iframe would leave the old parent expecting a widget response.
+- Keep `legacy/classroom.html`, `legacy/js/classroom-widget.js`, `legacy/js/classroom-lesson-entry.js` and `legacy/css/classroom-widget.css` together during the transition. The HTML still has a public URL and is listed by the payment entry-point test. Verify old links and revise that test's entry-point list when retiring the public page.
+- Before retiring the separate site, inventory links issued to teachers and students. Check sign-in return URLs and access-link formats using teacher and student test accounts. Route confirmed links to the equivalent ProfiProfit screen and offer a clear recovery path for links that require reissue. Preserve the old hostname as a transition entry point until those checks pass. Avoid forwarding unverified credentials across hosts. Remove the external app and the ProfiProfit widget files in follow-up changes after the transition is confirmed.
+- The active lesson-content iframe, media embeds, and the reserve materials library stay in the ProfiProfit runtime.
+
 ## Acceptance criteria
 1. Material library and folders open inside current ProfiProfit shell.
 2. Existing material body can be opened and edited without schema loss; new materials can be created and saved using correct revision.
