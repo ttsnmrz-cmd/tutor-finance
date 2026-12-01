@@ -1431,8 +1431,8 @@ html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .m
 html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .mb-builder .mb-preview-gap{
  box-sizing:border-box!important;display:inline-flex!important;align-items:center;justify-content:center;
  height:1.875rem!important;min-height:0!important;max-height:none!important;
- padding:2px 6px!important;font:inherit;line-height:1.2!important;vertical-align:baseline;
- margin-block:0!important;
+ padding:2px 6px!important;font:inherit;line-height:1.2!important;vertical-align:middle!important;
+ margin-block:.22em!important;
 }
 
 /* The teacher lesson shell must not clip the sticky notes ancestor. */
@@ -1803,3 +1803,8 @@ html[data-theme] .mb-builder.mb-student-preview .mb-preview-footer>button:is(.mb
   padding-inline-start:calc(38px + 1.75em)!important;
  }
 }
+
+/* Match gap-fill reading rhythm in teacher Preview, live, and student Homework.
+   The host reset must not compress consecutive list items or soft line breaks. */
+html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .mb-builder.mb-student-preview .mb-student-content:has(.mb-preview-gap) :is(.mb-student-text,ol,ul,li,p){line-height:2.2!important;}
+html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .mb-builder.mb-student-preview .mb-student-content:has(.mb-preview-gap) li+li{margin-block-start:4px!important;}
