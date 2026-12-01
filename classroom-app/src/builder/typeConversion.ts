@@ -2,7 +2,7 @@ import {blankLetterWord} from './letterData';
 import {blankSentence} from './sentenceData';
 import {blankColumns,blankColumnWord} from './ColumnsExercise';
 import {blankStatement} from './TrueFalseExercise';
-import {isImageGap,isVocabularyList,builderType,isInlineChoice,isColumns,isSentence,isTypedGap,isLetters,isGallery,isImageLabeling,blankChoiceQuestion,type BuilderExerciseType} from './choiceData';
+import {isImageGap,isVocabularyList,builderType,setFreeColumnMode,isInlineChoice,isColumns,isSentence,isTypedGap,isLetters,isGallery,isImageLabeling,blankChoiceQuestion,type BuilderExerciseType} from './choiceData';
 import type {Block} from '../planning/model';
 import {formatOf,formatPatch} from './textFormatting';
 type Backup={at:string;block:Block};
@@ -51,6 +51,7 @@ function carryImages(block:Block,content:string){const html=formatOf(block,'cont
 
 export function switchBlockType(block:Block,type:BuilderExerciseType):Block{
  if(type===builderType(block))return block;
+ if(isColumns(block)&&(type==='columns'||type==='free_columns'))return setFreeColumnMode(block,type==='free_columns');
  const {typeConversionBackups=[],...source}=block as ArchivedBlock;
  const from=builderType(block);
  if(from==='text'&&!block.items.length&&(type==='typed_gap'||type==='gaps'||type==='inline_choice'))return {...block,type:type==='inline_choice'?'text':'gaps',choiceMode:type==='typed_gap'?'typed':type==='inline_choice'?'inline':undefined} as Block;
