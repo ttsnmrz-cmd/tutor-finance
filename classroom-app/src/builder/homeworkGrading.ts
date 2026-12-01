@@ -1,0 +1,26 @@
+import {useContext,useRef,useState} from 'react';
+import {LiveAnswerContext,useLiveAnswer} from './liveAnswers';
+import {supabase} from '../supabase';
+type Result='correct'|'incorrect'|'empty';
+const signature=(answers:Record<string,string>)=>JSON.stringify(Object.entries(answers).sort(([a],[b])=>a.localeCompare(b)));
+export function useHomeworkGrade(blockId:string,answers:Record<string,string>,needed:boolean){
+ const context=useContext(LiveAnswerContext);
+ const assignment=context?.homeworkAssignmentId;
+ const token=new URLSearchParams(location.search).get('token');
+ const enabled=needed&&!!assignment&&!!token;
+ const [grade,setGrade]=useLiveAnswer<{signature:string;results:Record<string,Result>}|null>(blockId+':server-grade',null);
+ const [busy,setBusy]=useState(false),[error,setError]=useState('');
+ const current=signature(answers),latest=useRef(current),pending=useRef(false);latest.current=current;
+ async function check(){
+  if(!enabled||context?.readOnly||pending.current)return false;
+  pending.current=true;setBusy(true);setError('');
+  try{
+   const {data,error}=await supabase.rpc('check_secure_student_homework',{p_access_token:token,p_assignment_id:assignment,p_block_id:blockId,p_answers:answers});
+   if(error||!data||typeof data!=='object'||Array.isArray(data)||!Object.values(data).every(v=>v==='correct'||v==='incorrect'||v==='empty'))throw Error('Grade unavailable');
+   if(latest.current!==current)return false;
+   setGrade({signature:current,results:data as Record<string,Result>});return true;
+  }catch{setError(document.documentElement.lang==='ru'?'Не удалось проверить ответы. Попробуйте ещё раз.':'Could not check answers. Please try again.');return false;}
+  finally{pending.current=false;setBusy(false);}
+ }
+ return {enabled,busy,error,check,results:grade?.signature===current?grade.results:null};
+}
