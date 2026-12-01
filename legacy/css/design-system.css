@@ -937,3 +937,7 @@ html[data-theme] #teacher-app .mb-authoring .mb-builder-toolbar .mb-builder-acti
  background:var(--pp-raised,#fff)!important;color:var(--ink,#1f242d)!important;
 }
 html[data-theme="dark"] #teacher-app .mb-authoring .mb-builder-toolbar .mb-builder-actions>.mb-structure-toggle[aria-expanded=true]{background:#302a3b!important;color:#f0edf5!important;}
+
+/* Native checkbox, not the full-width text-input geometry used in Settings. */
+html[data-theme] #teacher-app #tab-settings .pp-timer-autostart-label{display:flex!important;align-items:center;gap:10px;font-weight:600;cursor:pointer;}
+html[data-theme] #teacher-app #tab-settings .pp-timer-autostart-label input[type="checkbox"]{appearance:auto!important;width:18px!important;min-width:18px!important;max-width:18px!important;height:18px!important;min-height:18px!important;flex:0 0 18px!important;padding:0!important;margin:0!important;accent-color:#7953a6;cursor:pointer;}
