@@ -170,7 +170,7 @@ try{
  function MediaEditorFixture(){const [block,setBlock]=useState(legacyMedia);return React.createElement(ExerciseEditor,{block,assetScope:'',canJoinPrevious:true,onSave:()=>{},saveStatus:'saved',onChange:next=>{editedMedia=next;setBlock(next);}});}
  mount(React.createElement(MediaEditorFixture));
  const mediaOptions=await waitFor(()=>holder.querySelector('.mb-optional-exercise-content .mb-exercise-options-row'),'media options missing');
- check(mediaOptions.querySelector('.mb-join-previous')&&mediaOptions.querySelector('button[aria-expanded="false"]'),'media options must share a row and start collapsed');
+ check(holder.querySelector('.mb-exercise-meta-row .mb-join-previous')&&holder.querySelector('.mb-exercise-meta-row .mb-teacher-note-editor')&&!mediaOptions.querySelector('.mb-join-previous')&&mediaOptions.querySelector('button[aria-expanded="false"]'),'join must share teacher note row and optional text starts collapsed');
  check(!holder.querySelector('.mb-optional-exercise-content .mb-rich-input'),'media editor should start collapsed');
  mediaOptions.querySelector('button[aria-expanded="false"]').click();
  const instructionEditor=await waitFor(()=>holder.querySelector('.mb-optional-exercise-content .mb-rich-input'),'media text editor missing');
