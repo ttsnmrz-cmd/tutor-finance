@@ -814,3 +814,19 @@ html[data-theme="dark"] #student-public-view #public-week-calendar>.calendar-day
 #teacher-app #calendar-live-picker:not(.hidden),body>#calendar-live-picker:not(.hidden){z-index:1110!important;}
 #lesson-modal:not(.hidden){padding:16px!important;align-items:center!important;}
 #lesson-modal>.app-card{max-height:calc(100dvh - 32px)!important;overflow-y:auto!important;overscroll-behavior:contain;}
+
+/* Settings form boundaries must remain visible against the dark cards. */
+html[data-theme="dark"] #teacher-app #tab-settings :is(input:not([type=checkbox]),select){
+ background:#393245!important;color:#F0EDF5!important;border:1px solid #82738F!important;
+ box-shadow:none!important;color-scheme:dark;
+}
+html[data-theme="dark"] #teacher-app #tab-settings input::placeholder{color:#C6BCD0!important;opacity:1;}
+html[data-theme="dark"] #teacher-app #tab-settings :is(input,select,button,a):focus-visible{
+ outline:2px solid #C2A5EC!important;outline-offset:2px;
+}
+html[data-theme="dark"] #teacher-app #tab-settings :is(button:not(.primary-btn),a[href]){
+ background:#393245!important;color:#E5D4FF!important;border:1px solid #82738F!important;
+}
+html[data-theme="dark"] #teacher-app #tab-settings :is(button:not(.primary-btn),a[href]):hover{
+ background:#51475F!important;color:#fff!important;
+}
