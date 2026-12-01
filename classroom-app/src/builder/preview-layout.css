@@ -795,7 +795,7 @@ html[data-theme] .mb-builder.mb-student-preview.mb-builder .mb-preview-controls>
 /* Teacher lesson: the outer header can scroll away, tools stay accessible.
    Use actual measured toolbar height for the independent notes pane. */
 .mb-builder.mb-student-preview[data-sticky-lesson-tools="true"]>.mb-preview-top{
- position:sticky!important;top:8px!important;z-index:40!important;
+ position:sticky!important;top:var(--mb-lesson-pin-top,8px)!important;z-index:40!important;
  overflow:visible!important;flex-shrink:0;
 }
 html[data-theme] .mb-builder.mb-student-preview[data-sticky-lesson-tools="true"]>.mb-preview-top{
@@ -810,3 +810,10 @@ html[data-theme] .mb-builder.mb-student-preview[data-sticky-lesson-tools="true"]
 .mb-builder.mb-student-preview[data-sticky-lesson-tools="true"] .mb-student-body :is(input,textarea,[contenteditable="true"],button,[data-preview-element]){
  scroll-margin-top:var(--mb-notes-sticky-top,8px);
 }
+
+/* Lesson timer: warn before the planned end and pulse only while running overtime. */
+.mb-builder.mb-student-preview .mb-preview-timer:is([data-timer-phase="warning"],[data-timer-phase="expired"])>output{color:#b42336!important;font-weight:750!important;}
+html[data-theme="dark"] .mb-builder.mb-student-preview .mb-preview-timer:is([data-timer-phase="warning"],[data-timer-phase="expired"])>output{color:#ff8795!important;}
+.mb-builder.mb-student-preview .mb-preview-timer[data-timer-phase="expired"][data-timer-running="true"]>output{animation:pp-lesson-timer-pulse 1.4s ease-in-out infinite;}
+@keyframes pp-lesson-timer-pulse{0%,100%{opacity:1}50%{opacity:.3}}
+@media(prefers-reduced-motion:reduce){.mb-builder.mb-student-preview .mb-preview-timer[data-timer-phase="expired"][data-timer-running="true"]>output{animation:none;}}

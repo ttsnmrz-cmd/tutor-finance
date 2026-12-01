@@ -99,8 +99,14 @@ try{
    check(getComputedStyle(panel).backgroundColor===expectedGlass,theme+' glass opacity lost: '+panel.className+' '+getComputedStyle(panel).backgroundColor);
    check(getComputedStyle(panel).backdropFilter==='blur(1px)',theme+' glass blur lost: '+panel.className);
   }
+  previewTools.dataset.contentBehind='true';
+  check(getComputedStyle(previewTools).backgroundColor.startsWith('rgb('),theme+' overlapping toolbar must mask exercise content');
+  delete previewTools.dataset.contentBehind;
+  check(getComputedStyle(previewTools).backgroundColor===expectedGlass,theme+' toolbar glass not restored');
   check(getComputedStyle(brand).backgroundColor===getComputedStyle(styleFixture.querySelector('.mb-breadcrumb')).backgroundColor,theme+' brand header is more transparent than breadcrumb');
-  check(getComputedStyle(buildTools.querySelector('.mb-manual-save')).height===previewButton.height,theme+' Save button height differs');
+  const saveStyle=getComputedStyle(buildTools.querySelector('.mb-manual-save'));
+  for(const key of ['height','borderRadius','fontSize','fontWeight','boxShadow','borderTopWidth','borderTopStyle'])check(saveStyle[key]===previewButton[key],theme+' Save button differs: '+key);
+  check(saveStyle.color==='rgb(255, 255, 255)'&&saveStyle.backgroundColor==='rgb(166, 107, 0)',theme+' Save primary contrast differs');
   // Geometry must be tested with only one active mode, as in production.
   const lesson=materials.querySelector(':scope>.mb-student-preview');
   const previewSample=styleFixture.querySelector('.mb-student-preview');
@@ -112,6 +118,12 @@ try{
   lesson.remove();previewSample.remove();
   const structureLayout=document.createElement('div');structureLayout.className='mb-layout';structureLayout.innerHTML='<aside class="mb-structure">Material structure</aside><div class="mb-editor">Exercise</div>';author.append(structureLayout);
   const structurePanel=structureLayout.querySelector('.mb-structure');
+  const panelRadius=getComputedStyle(buildTools).borderTopRightRadius;
+  for(const panel of [structurePanel,structureLayout.querySelector('.mb-editor')]){
+   for(const corner of ['borderTopLeftRadius','borderTopRightRadius','borderBottomLeftRadius','borderBottomRightRadius'])check(getComputedStyle(panel)[corner]===panelRadius,theme+' Builder panel radius differs: '+corner);
+  }
+  check(panelRadius==='12px',theme+' shared panel radius differs from Preview');
+
   check(getComputedStyle(structurePanel).backgroundColor===expectedGlass&&getComputedStyle(structurePanel).backdropFilter==='blur(1px)',theme+' material structure glass differs from toolbar');
 
   const menuToggle=document.createElement('button');menuToggle.className='mb-builder-nav-toggle';menuToggle.dataset.builderMenu='';menuToggle.textContent='Menu';buildTools.prepend(menuToggle);
@@ -129,6 +141,13 @@ try{
    layout.classList.remove('pp-mobile-open');
    const breadcrumb=author.querySelector('.mb-breadcrumb');breadcrumb.remove();author.dataset.focusMode='true';
    check(Math.abs(buildTools.getBoundingClientRect().left-brandBox.left)<=2&&Math.abs(buildTools.getBoundingClientRect().right-brandBox.right)<=2,theme+' collapsed Builder must fill page width');
+   const compactBuilder=buildTools.getBoundingClientRect();
+   previewSample.dataset.focusMode='true';
+   author.replaceWith(previewSample);
+   const compactPreview=previewTools.getBoundingClientRect();
+   for(const key of ['top','left','right','height'])check(Math.abs(compactBuilder[key]-compactPreview[key])<=2,theme+' toolbar jumps on mode switch: '+key+' '+compactBuilder[key]+' / '+compactPreview[key]);
+   previewSample.replaceWith(author);
+   delete previewSample.dataset.focusMode;
    delete author.dataset.focusMode;author.prepend(breadcrumb);
   }
   layout.classList.remove('sidebar-collapsed');sidebar.remove();materials.prepend(lesson);

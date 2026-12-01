@@ -8,7 +8,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <link rel="stylesheet" href="/legacy/css/style.css?v=20261124-header-clean">
-<style id="student-lesson-controls">.student-lessons-scroll{max-height:294px;overflow-y:auto;scroll-behavior:smooth;padding-right:4px}.student-lessons-scroll::-webkit-scrollbar{width:5px}.student-lessons-scroll::-webkit-scrollbar-thumb{background:#c9c2d2;border-radius:99px}.student-attendance-menu{min-width:250px}</style><link rel="stylesheet" href="/legacy/css/classroom-redesign.css?v=20261202-toolbar-parity">
+<style id="student-lesson-controls">.student-lessons-scroll{max-height:294px;overflow-y:auto;scroll-behavior:smooth;padding-right:4px}.student-lessons-scroll::-webkit-scrollbar{width:5px}.student-lessons-scroll::-webkit-scrollbar-thumb{background:#c9c2d2;border-radius:99px}.student-attendance-menu{min-width:250px}</style><link rel="stylesheet" href="/legacy/css/classroom-redesign.css?v=20261202-editor-controls">
 <style id="classroom-heading-cleanup">#tab-materials>.native-page-heading{display:none}#classroom-materials-root .ml-breadcrumbs:not(:has(span)){visibility:hidden}</style>
 <style id="classroom-modal-host-fix">dialog.ml-dialog[open]{position:fixed!important;inset:0!important;margin:auto!important;box-sizing:border-box!important;width:min(480px,calc(100vw - 32px))!important;max-width:calc(100vw - 32px)!important;max-height:85dvh!important;padding:24px!important;background:#fff!important;color:#302a40!important;border:1px solid #ded8e7!important;border-radius:18px!important;box-shadow:0 24px 80px #21163144!important;overflow:auto!important;z-index:2147483647!important;transform:none!important}dialog.ml-dialog::backdrop{background:rgba(25,20,40,.52)!important}dialog.ml-dialog form{display:grid!important;gap:12px!important;margin:16px 0 0!important}dialog.ml-dialog input{display:block!important;width:100%!important;min-height:42px!important;padding:9px 12px!important;border:1px solid #d9d2e3!important;border-radius:9px!important}dialog.ml-dialog .ml-dialog-actions{display:flex!important;justify-content:flex-end!important;gap:10px!important;margin-top:12px!important}dialog.ml-dialog .ml-dialog-actions button{padding:8px 16px!important;border-radius:9px!important}</style>
 <style>.student-portal-tabs{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 24px;padding:5px;background:#f0eef5;border-radius:14px}.student-portal-tabs button{flex:1;min-width:90px;border-radius:10px;padding:10px 14px;font-weight:650;color:#615878}.student-portal-tabs button.is-active{background:#fff;color:#4b287e;box-shadow:0 1px 6px #21163118}.student-calendar-compact .calendar-day-column{min-width:0;padding:8px}.student-calendar-compact .calendar-day-heading{padding:4px}.student-calendar-compact .calendar-event-card{padding:8px;cursor:pointer}.student-calendar-compact .calendar-event-meta{display:none}.student-calendar-compact .calendar-event-title{font-size:12px}.student-calendar-compact .calendar-day-events{min-height:68px}.student-portal-panel.hidden{display:none!important}@media(max-width:680px){.student-calendar-compact{overflow-x:auto;display:flex!important}.student-calendar-compact .calendar-day-column{min-width:116px}}</style><style>
@@ -30,7 +30,7 @@
 #student-public-view .pp-student-layout.sidebar-collapsed.native-layout{grid-template-columns:76px minmax(0,1fr)!important}
 #student-public-view .pp-student-layout>#student-public-content{min-width:0!important;width:100%!important}
 @media(max-width:780px){#student-public-view .pp-student-layout.native-layout{grid-template-columns:76px minmax(0,1fr)!important}}
-</style><link rel="stylesheet" href="/legacy/css/design-system.css?v=20261202-builder-menu">
+</style><link rel="stylesheet" href="/legacy/css/design-system.css?v=20261202-timer-settings">
 <style>
 #pp-mobile-menu,.pp-mobile-profile-entry{display:none}
 @media(max-width:768px){
@@ -260,6 +260,11 @@ html[data-theme="dark"] #lesson-modal .soft-input{border-color:#746b84!important
     </div>
   </section>
   <section class="app-card rounded-3xl p-5 md:p-6 space-y-3">
+    <h3 class="text-lg font-bold">Таймер урока</h3>
+    <label class="pp-timer-autostart-label"><input id="teacher-timer-autostart" type="checkbox" checked><span>Автоматически запускать таймер с началом урока</span></label>
+    <p class="text-sm text-slate-500">Настройка действует в этом браузере только для новых интерактивных занятий.</p>
+  </section>
+  <section class="app-card rounded-3xl p-5 md:p-6 space-y-3">
     <div><h3 class="text-lg font-bold">Контакт для учеников</h3><p class="text-sm text-slate-500 mt-1">Укажите Telegram username, чтобы ученики могли связаться с вами. Контакт будет добавляться в подходящие уведомления бота. Поле необязательное.</p></div>
     <label class="block text-sm font-semibold">Telegram username<div class="flex gap-2 mt-1"><input id="teacher-telegram-username" type="text" placeholder="@username" class="soft-input min-w-0 flex-1 rounded-xl px-3 py-2" autocomplete="off"><button type="button" onclick="saveTeacherTelegramUsername()" class="primary-btn rounded-xl px-4 py-2 font-semibold">Сохранить</button></div></label>
   </section>
@@ -296,7 +301,7 @@ html[data-theme="dark"] #lesson-modal .soft-input{border-color:#746b84!important
 <script src="/legacy/js/lessons.js?v=20261124-slot"></script>
 <script src="/legacy/js/calendar.js?v=20261124-slot"></script>
 <script src="/legacy/js/calendar-live-entry.js?v=20261130-snapshot-finish"></script>
-<script src="/legacy/js/i18n.js?v=20261201-settings-language"></script>
+<script src="/legacy/js/i18n.js?v=20261202-timer-settings"></script>
 <!-- pages-trigger: routed-app-fix-20261122 -->
 <script>function toggleNativeSidebar(){const layout=document.querySelector('.native-layout');if(!layout)return;layout.classList.toggle('sidebar-collapsed');try{localStorage.setItem('pp-sidebar-collapsed',layout.classList.contains('sidebar-collapsed')?'1':'0');if(typeof ppSaveTeacherAppearance==='function')ppSaveTeacherAppearance({sidebar_collapsed:layout.classList.contains('sidebar-collapsed')})}catch(e){}}try{if(localStorage.getItem('pp-sidebar-collapsed')==='1')document.querySelector('.native-layout')?.classList.add('sidebar-collapsed')}catch(e){}</script><script>
 function ppMobileMenu(force){const layout=document.querySelector('#teacher-app .native-layout'),button=document.getElementById('pp-mobile-menu');if(!layout||!button)return;const open=typeof force==='boolean'?force:!layout.classList.contains('pp-mobile-open');layout.classList.toggle('pp-mobile-open',open);if(open){document.getElementById('teacher-header')?.classList.remove('pp-mobile-profile');document.getElementById('profile-menu')?.classList.add('hidden');}button.setAttribute('aria-expanded',String(open));document.querySelectorAll('[data-builder-menu]').forEach(el=>el.setAttribute('aria-expanded',String(open)));}
@@ -326,5 +331,12 @@ document.addEventListener('pointerdown',function(e){
   document.getElementById('profile-menu-button')?.setAttribute('aria-expanded','false');
  }
 },true);
+</script><script>
+(function(){
+ const input=document.getElementById('teacher-timer-autostart');if(!input)return;
+ const key='pp-lesson-timer-autostart';
+ try{input.checked=localStorage.getItem(key)!=='0';}catch{}
+ input.addEventListener('change',()=>{try{localStorage.setItem(key,input.checked?'1':'0');}catch{input.checked=true;}});
+})();
 </script></body></html>
 
