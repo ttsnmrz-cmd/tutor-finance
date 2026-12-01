@@ -43,7 +43,11 @@ jobs:
               css = (builder / name).read_text()
               assert '#student-live-material' not in css, f'Student-only preview override in {name}'
               assert '.profiprofit-student-lesson' not in css, f'Student-only preview override in {name}'
-          assert layout.count('#student-live-material') == 1, 'Review new student-only preview rules'
+          # This exact pointer height selector targets both teacher and student.
+          # Keep rejecting any additional student-only selector in the layout.
+          shared_pointer_scope = 'html[data-theme] :is(#teacher-app,#student-live-material) .mb-builder.mb-student-preview .mb-preview-controls>#pointerToolbar.compact-annotation-toolbar{'
+          assert layout.count(shared_pointer_scope) <= 1, 'Duplicate shared pointer selector'
+          assert layout.replace(shared_pointer_scope, '', 1).count('#student-live-material') == 1, 'Review new student-only preview rules'
           print('Teacher and student share ExercisePreview and its CSS.')
           PY
       - name: Confirm embedded assets
