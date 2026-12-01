@@ -87,13 +87,18 @@ try{
   root.setAttribute('data-pp-teacher-wallpaper','');
   const materials=document.querySelector('#classroom-materials-root');
   const styleFixture=document.createElement('div');styleFixture.className='ml-builder-host';
-  styleFixture.innerHTML='<section class="mb-builder mb-authoring"><div class="mb-breadcrumb">Material</div><div class="mb-builder-toolbar"><div class="mb-builder-actions"><button>Settings</button><select><option>Draft</option></select><button class="primary mb-manual-save">Save</button><button class="mb-mode-switch">Preview</button></div><button class="mb-builder-focus-toggle">Header</button></div></section><section class="mb-builder mb-student-preview"><div class="mb-preview-top"><div class="mb-preview-tools-row"><div class="mb-preview-controls"><button>Fillers</button></div></div></div></section>';
+  styleFixture.innerHTML='<section class="mb-builder mb-authoring"><div class="mb-breadcrumb">Material</div><div class="mb-builder-toolbar"><div class="mb-builder-actions"><button>Settings</button><select><option>Draft</option></select><button class="primary mb-manual-save">Save</button><button class="mb-mode-switch">Preview</button></div><button class="mb-builder-focus-toggle">Header</button></div></section><section class="mb-builder mb-student-preview" data-sticky-lesson-tools="true"><div class="mb-preview-top"><div class="mb-preview-tools-row"><div class="mb-preview-controls"><button>Fillers</button></div></div></div></section>';
   materials.append(styleFixture);
   const brand=document.createElement('header');brand.id='teacher-header';brand.className='app-header';document.querySelector('#teacher-app').prepend(brand);
   const buildTools=styleFixture.querySelector('.mb-builder-toolbar'),previewTools=styleFixture.querySelector('.mb-preview-top');
   const buildButton=getComputedStyle(buildTools.querySelector('.mb-mode-switch')),previewButton=getComputedStyle(previewTools.querySelector('button'));
   for(const key of ['height','borderRadius','fontSize','fontWeight','boxShadow','backgroundColor','borderTopColor'])check(buildButton[key]===previewButton[key],theme+' builder toolbar button differs: '+key);
   check(getComputedStyle(buildTools).backgroundColor===getComputedStyle(previewTools).backgroundColor,theme+' toolbar surfaces differ');
+  const expectedGlass=theme==='dark'?'rgba(33, 28, 43, 0.9)':'rgba(255, 255, 255, 0.82)';
+  for(const panel of [brand,buildTools,previewTools,styleFixture.querySelector('.mb-breadcrumb')]){
+   check(getComputedStyle(panel).backgroundColor===expectedGlass,theme+' glass opacity lost: '+panel.className+' '+getComputedStyle(panel).backgroundColor);
+   check(getComputedStyle(panel).backdropFilter==='blur(1px)',theme+' glass blur lost: '+panel.className);
+  }
   check(getComputedStyle(brand).backgroundColor===getComputedStyle(styleFixture.querySelector('.mb-breadcrumb')).backgroundColor,theme+' brand header is more transparent than breadcrumb');
   check(getComputedStyle(buildTools.querySelector('.mb-manual-save')).height===previewButton.height,theme+' Save button height differs');
   brand.remove();styleFixture.remove();
