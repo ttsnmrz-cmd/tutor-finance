@@ -1,5 +1,6 @@
 import {useId,useMemo,useState} from 'react';
 import type {Block} from '../planning/model';
+import {formatOf} from './textFormatting';
 import {getLanguage} from '../i18n';
 import {materializeInlineChoices,parseInlineChoices,serializeInlineChoices} from './inlineChoiceBulk';
 import {appendInlineFormatting,preserveInlineFormatting,replaceInlineFormatting} from './inlineChoiceBulkFormatting';
@@ -12,7 +13,7 @@ export function InlineChoiceBulkDialog({block,onApply,onClose,renderPreview}:{bl
  const [mode,setMode]=useState<'append'|'edit'>('edit');
  const [draft,setDraft]=useState(()=>serializeInlineChoices(block));
  const [helpOpen,setHelpOpen]=useState(false);
- const hasExisting=!!(block.content.trim()||block.items.length);
+ const hasExisting=!!(block.content.trim()||block.items.length||/data-mec-image|data-answer-field|<table\b/i.test(formatOf(block,'content',block.content)||''));
  const [preview,setPreview]=useState(false);
  const [copyStatus,setCopyStatus]=useState('');
  const ru=getLanguage()==='ru';
