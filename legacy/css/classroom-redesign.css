@@ -1751,3 +1751,10 @@ html[data-theme] :is(.mb-preview-notes-heading h2,.pp-student-live-notes h3) :is
 /* Keep both navigation rows; reserve equal button space and prevent clipped labels. */
 html[data-theme] .mb-builder.mb-student-preview .mb-preview-footer>button:is(.mb-student-previous,.mb-student-next){box-sizing:border-box!important;flex:0 0 auto!important;width:auto!important;min-width:106px!important;max-width:none!important;height:40px!important;min-height:40px!important;padding:0 12px!important;font-size:14px!important;line-height:1.2!important;white-space:nowrap!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;}
 @media(max-width:480px){html[data-theme] .mb-builder.mb-student-preview .mb-preview-footer>button:is(.mb-student-previous,.mb-student-next){min-width:0!important;padding:0 9px!important;font-size:13px!important;}}
+
+/* Homework actions live in the header, never over the exercise content. */
+#student-live-material[data-mode="homework"] .pp-homework-heading-actions{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap;min-width:0}
+#student-live-material[data-mode="homework"] .pp-homework-heading-actions>button{box-sizing:border-box;min-height:40px!important;height:40px!important;white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto}
+#student-live-material[data-mode="homework"] .pp-homework-heading-group>.pp-homework-save-status{margin:0;font-size:12px;line-height:1.2;overflow-wrap:anywhere;white-space:normal}
+#student-live-material[data-mode="homework"] .pp-homework-save-status:empty{display:none}
+@media(max-width:600px){#student-live-material[data-mode="homework"] .pp-homework-heading{flex-wrap:wrap;gap:8px}#student-live-material[data-mode="homework"] .pp-homework-heading-actions{width:100%;justify-content:flex-end}#student-live-material[data-mode="homework"] .pp-homework-heading-actions>button{font-size:12px!important;padding-inline:8px!important}}
