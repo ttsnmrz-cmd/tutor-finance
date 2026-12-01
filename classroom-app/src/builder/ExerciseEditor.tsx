@@ -9,7 +9,7 @@ import {InlineChoiceEditor} from './InlineChoiceExercise';
 import {TrueFalseEditor} from './TrueFalseExercise';
 import {MultipleChoiceEditor} from './MultipleChoiceExercise';
 import {isImageGap,isVocabularyList,builderType,isMultipleChoice,isInlineChoice,isColumns,isSentence,isTypedGap,isLetters,isGallery,isImageLabeling,type BuilderExerciseType} from './choiceData';
-import {useEffect,useState,type ReactNode} from 'react';
+import {useEffect,useState} from 'react';
 import {matchingToGapText,hasUnconvertedPairs,switchBlockType,recoveredVersions,restoreRecovered,removeRecovered} from './typeConversion';
 import {MatchingEditor} from './MatchingExercise';
 import type {Block,Item} from '../planning/model';
