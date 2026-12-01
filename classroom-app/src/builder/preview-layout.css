@@ -766,3 +766,7 @@ html[data-theme] .mb-builder.mb-student-preview .mb-preview-footer>button:is(.mb
 .mb-builder.mb-student-preview .mb-combined-element .mb-inline-preview .mb-inline-paragraph :is(p,div:not([class]):not([data-callout])):empty{
  min-height:2.35em;
 }
+/* Match the Builder breadcrumb; keep the material name in the path. */
+.mb-preview-breadcrumb .mb-builder-crumb-path{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0;max-width:100%;}
+.mb-preview-breadcrumb .mb-preview-material-crumb{min-width:0;overflow-wrap:anywhere;font-weight:650;}
+.mb-builder.mb-student-preview .mb-preview-controls>.mb-preview-back{order:0!important;flex:0 0 auto!important;margin:0!important;white-space:nowrap;}
