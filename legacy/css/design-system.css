@@ -928,3 +928,12 @@ html[data-theme] #teacher-app #classroom-materials-root .mb-authoring>.mb-builde
 html[data-theme] #teacher-app #classroom-materials-root .mb-authoring>.mb-builder-toolbar:has(>.mb-builder-nav-toggle)>.mb-builder-actions{
  flex:1 1 0%!important;width:auto!important;min-width:0!important;
 }
+
+html[data-theme] #teacher-app .mb-authoring .mb-builder-toolbar .mb-builder-actions>:is(.mb-builder-settings-toggle,.mb-structure-toggle){
+ flex:0 0 40px!important;width:40px!important;min-width:40px!important;height:40px!important;min-height:40px!important;padding:8px!important;
+ display:inline-flex!important;align-items:center;justify-content:center;
+}
+html[data-theme] #teacher-app .mb-authoring .mb-builder-toolbar .mb-builder-actions>.mb-structure-toggle[aria-expanded=true]{
+ background:var(--pp-raised,#fff)!important;color:var(--ink,#1f242d)!important;
+}
+html[data-theme="dark"] #teacher-app .mb-authoring .mb-builder-toolbar .mb-builder-actions>.mb-structure-toggle[aria-expanded=true]{background:#302a3b!important;color:#f0edf5!important;}
