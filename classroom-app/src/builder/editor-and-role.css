@@ -49,3 +49,15 @@ html[data-theme="dark"] .mb-builder .mb-gap-editable [data-spoiler="true"]{
 html[data-theme="dark"] .mb-builder .mb-rich-input [data-spoiler="true"]::before,
 html[data-theme="dark"] .mb-builder .mb-gap-editable [data-spoiler="true"]::before{color:#d8b7fa}
 
+
+/* Compact builder header: breadcrumb, editable lesson title and preview share one row. */
+.mb-builder:not(.mb-student-preview)>.mb-builder-breadcrumb{display:flex!important;align-items:center!important;flex-wrap:nowrap!important;justify-content:space-between;gap:10px!important;}
+.mb-builder-crumb-path{display:flex;align-items:center;gap:8px;flex:1;min-width:0;}
+.mb-builder-crumb-path>button{flex:none;border:0!important;background:transparent!important;min-height:28px;padding:2px 0!important;font-size:12px!important;font-weight:650;}
+.mb-builder-crumb-path>span{flex:none;color:var(--muted);}
+.mb-builder .mb-builder-crumb-path>input.mb-crumb-material-title{flex:1;width:0;min-width:0;min-height:30px;font-size:16px!important;line-height:1.3!important;font-weight:700;letter-spacing:-.2px;color:var(--ink);border:1px solid transparent!important;background:transparent!important;padding:3px 5px!important;border-radius:6px;text-overflow:ellipsis;}
+.mb-builder .mb-builder-crumb-path>input.mb-crumb-material-title:is(:hover,:focus){border-color:var(--line)!important;background:var(--card)!important;}
+.mb-builder-breadcrumb>.mb-mode-switch{flex:none;margin-inline-start:auto;min-height:32px;padding:5px 12px!important;white-space:nowrap;}
+.mb-builder-material-meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 2px;padding:0 16px;color:var(--muted);font-size:12px;line-height:1.35;}
+.mb-builder-material-meta small{font-size:inherit;}
+@container builder (max-width:620px){.mb-builder-crumb-path{flex-wrap:wrap;gap:4px 6px;}.mb-builder-crumb-path>input.mb-crumb-material-title{flex:1 1 100%;width:100%;font-size:15px!important;}.mb-builder-breadcrumb>.mb-mode-switch{align-self:flex-start;}.mb-builder-material-meta{padding-inline:8px;}}
