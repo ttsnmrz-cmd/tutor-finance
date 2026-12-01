@@ -561,3 +561,27 @@ html[data-theme="dark"] .mb-text-image-menu .mb-image-menu-actions>.mb-image-rem
 .pp-homework-assign-dialog .pp-homework-assigned-result>p{margin:0;line-height:1.5;}
 .pp-homework-assign-dialog .pp-homework-assigned-result>.mb-dialog-actions{margin-top:0!important;justify-content:flex-end;}
 .pp-homework-assign-dialog .pp-homework-assigned-result button.primary{background:var(--pp-action-mustard,#A66B00)!important;color:var(--pp-action-mustard-ink,#fff)!important;border-color:var(--pp-action-mustard,#A66B00)!important;}
+
+/* Shared compact exercise controls: note on the left, join on the right. */
+.mb-builder .mb-editor>.mb-editor-heading{margin-bottom:4px!important;}
+.mb-builder .mb-editor>.mb-exercise-meta-row{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:0 0 4px;min-width:0;}
+.mb-builder .mb-exercise-meta-row>.mb-teacher-note-editor{flex:1 1 200px;min-width:0;margin:0!important;padding:0!important;}
+.mb-builder .mb-exercise-meta-row>.mb-join-previous{margin:0 0 0 auto!important;min-height:28px;align-items:center;}
+.mb-builder .mb-exercise-meta-row .mb-foldable-note:not(.is-open){margin:0!important;}
+.mb-builder .mb-exercise-meta-row .mb-foldable-note.is-open{margin:0 0 6px;}
+.mb-builder .mb-editor>.mb-optional-exercise-content{margin:0!important;padding:0!important;}
+.mb-builder .mb-editor .mb-exercise-options-row{margin:0 0 4px!important;min-height:28px;gap:6px;}
+.mb-builder .mb-editor .mb-teacher-note-add{min-height:28px!important;margin:0!important;}
+@media(pointer:coarse){.mb-builder .mb-editor .mb-teacher-note-add,.mb-builder .mb-exercise-meta-row>.mb-join-previous{min-height:36px!important;}}
+/* Keep bulk input modes and documentation out of the way of the actual text. */
+.mb-builder .mb-inline-author>.mb-tf-buttons{margin-bottom:6px!important;}
+.mb-builder .mb-inline-bulk{margin-top:0;gap:6px;}
+.mb-builder .mb-inline-bulk-top{display:flex;align-items:center;justify-content:flex-end;gap:8px;min-height:28px;}
+.mb-builder .mb-inline-append-toggle{display:flex;align-items:center;gap:6px;margin-right:auto;font-size:12px;color:var(--muted);}
+.mb-builder .mb-inline-append-toggle input{width:16px;height:16px;flex:none;}
+.mb-builder .mb-inline-syntax-help{position:relative;}
+.mb-builder .mb-inline-help-button{min-width:28px;min-height:28px;padding:2px 6px;font-size:16px;}
+.mb-builder .mb-inline-syntax-popup{position:absolute;z-index:30;right:0;top:calc(100% + 4px);width:min(360px,calc(100vw - 48px));box-sizing:border-box;padding:12px;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 24px #0002;}
+.mb-builder .mb-inline-syntax-popup[hidden]{display:none!important;}
+.mb-builder .mb-inline-syntax-popup p{margin:0 0 6px;overflow-wrap:anywhere;}
+.mb-builder .mb-inline-bulk textarea{margin-top:0;}
