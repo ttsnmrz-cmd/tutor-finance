@@ -555,3 +555,14 @@ html[data-theme="dark"] .mb-text-image-menu .mb-image-menu-actions>.mb-image-rem
 .mb-builder .mb-exercise-options-row{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:2px 0 6px;min-width:0;}
 .mb-builder .mb-exercise-options-row .mb-join-previous{margin:0 0 0 auto;min-width:0;justify-content:flex-end;}
 .mb-builder .mb-exercise-options-row .mb-join-previous input{flex:none;}
+
+/* Compact authoring header: reduce whitespace, not the controls' usable hit areas. */
+.mb-builder .mb-editor>.mb-editor-heading{margin-bottom:4px!important;}
+.mb-builder .mb-editor>.mb-teacher-note-editor{margin:0!important;padding:0!important;min-height:0;}
+.mb-builder .mb-editor>.mb-teacher-note-editor>.mb-teacher-note-add{margin:0!important;min-height:28px!important;display:inline-flex;align-items:center;}
+.mb-builder .mb-editor>.mb-teacher-note-editor>.mb-foldable-note:not(.is-open){margin:2px 0!important;}
+.mb-builder .mb-editor>.mb-teacher-note-editor>.mb-foldable-note.is-open{margin:4px 0 6px;}
+.mb-builder .mb-editor>.mb-optional-exercise-content{margin:0!important;padding:0!important;}
+.mb-builder .mb-editor .mb-exercise-options-row{margin:0 0 4px!important;min-height:28px;gap:6px;}
+.mb-builder .mb-editor .mb-exercise-options-row>.mb-teacher-note-add{margin:0!important;min-height:28px!important;}
+@media(pointer:coarse){.mb-builder .mb-editor>.mb-teacher-note-editor>.mb-teacher-note-add,.mb-builder .mb-editor .mb-exercise-options-row>.mb-teacher-note-add,.mb-builder .mb-editor .mb-exercise-options-row .mb-join-previous{min-height:36px!important;}}
