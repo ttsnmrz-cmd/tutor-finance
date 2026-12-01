@@ -7,6 +7,8 @@ export function mountPointer(options={}) {
  let active=false,drawing=false,shape=null,activePointer=null,hideTimer,role='teacher',tool='pen',width=2,activity='hello',shapes=[],lastEmit=0;
  let lastPointerEmit=0,pointerTimer,heartbeat,localPointer=null,pointerVisible=false;
  const bidirectional=!!options.bidirectional,remoteShapes=new Map(),peers=new Map();
+ let geometryFrame=0;
+ const geometryObserver=typeof ResizeObserver==='function'?new ResizeObserver(()=>refreshPeers()):null;
  const canSend=()=>bidirectional||role==='teacher';
  const emit=(type,payload)=>window.dispatchEvent(new CustomEvent('classroom:annotation',{detail:{type,payload:{...payload,activity}}}));
  const undo=document.createElement('button');undo.textContent='Undo';undo.type='button';undo.onclick=()=>{shapes.pop();render();publish();};tools.insertBefore(undo,clear);
@@ -32,21 +34,25 @@ export function mountPointer(options={}) {
   lastPointerEmit=performance.now();const {x,y}=localPointer,root=document.getElementById('activity');if(!root)return hidePointer(true);
   const r=root.getBoundingClientRect();
   if(options.clip&&(x<r.left||x>r.right||y<r.top||y>r.bottom))return hidePointer(true);
-  const anchor=options.clip?capturePointerAnchor(root,x,y):null;
+  // The drawing overlay is a sibling of the activity. Hit-test the actual
+  // content even when the overlay is intercepting pen events.
+  let anchor=null;
+  if(options.clip){const previous=layer.style.pointerEvents;try{layer.style.pointerEvents='none';anchor=capturePointerAnchor(root,x,y);}finally{layer.style.pointerEvents=previous;}}
   if(options.clip&&!anchor){if(pointerVisible)emit('pointer',{visible:false});pointerVisible=false;return;}
   pointerVisible=true;emit('pointer',{point:point({clientX:x,clientY:y},r),anchor,visible:true});
  }
  function schedulePointer(x,y){
   localPointer={x,y};const delay=Math.max(0,40-(performance.now()-lastPointerEmit));
   if(pointerTimer===undefined){if(delay===0)sendPointer();else pointerTimer=setTimeout(sendPointer,delay);}
-  if(heartbeat===undefined)heartbeat=setInterval(()=>{if(localPointer&&active)sendPointer();},650);
+  if(heartbeat===undefined)heartbeat=setInterval(()=>{if(localPointer&&active&&pointerTimer===undefined)sendPointer();},650);
  }
  function hidePeer(sender){const peer=peers.get(sender);if(!peer)return;cancelAnimationFrame(peer.frame);clearTimeout(peer.timer);if(bidirectional)peer.dot.remove();else peer.dot.hidden=true;peers.delete(sender);}
  function hideRemote(){for(const sender of [...peers.keys()])hidePeer(sender);}
  function animatePeer(sender,now){
   const peer=peers.get(sender);if(!peer)return;peer.frame=0;
-  if(peer.anchor){peer.target=resolvePointerAnchor(document.getElementById('activity'),peer.anchor);if(!peer.target){peer.dot.hidden=true;peer.drawn=null;return;}}
-  if(!peer.target)return;
+  // A packet already resolved its semantic anchor. Interpolate cached pixels,
+  // not a DOM traversal / text-range lookup on every animation frame.
+  if(!peer.target){peer.dot.hidden=true;peer.drawn=null;return;}
   const elapsed=Math.max(1,Math.min(50,now-peer.time));peer.time=now;
   const alpha=1-Math.exp(-elapsed/45);
   if(!peer.drawn)peer.drawn=[...peer.target];
@@ -55,16 +61,33 @@ export function mountPointer(options={}) {
   peer.dot.hidden=false;peer.dot.style.left=peer.drawn[0]+'px';peer.dot.style.top=peer.drawn[1]+'px';
   if(peer.drawn[0]!==peer.target[0]||peer.drawn[1]!==peer.target[1])peer.frame=requestAnimationFrame(t=>animatePeer(sender,t));
  }
- function refreshPeers(){for(const [sender,peer] of peers)if(!peer.frame)peer.frame=requestAnimationFrame(t=>animatePeer(sender,t));}
+ function peerTarget(peer){
+  const root=document.getElementById('activity');if(!root)return null;
+  if(peer.anchor)return resolvePointerAnchor(root,peer.anchor);
+  if(!peer.point)return null;const r=root.getBoundingClientRect();return [r.left+peer.point[0]*r.width,r.top+peer.point[1]*r.height];
+ }
+ function refreshPeers(){
+  if(geometryFrame||!peers.size)return;
+  geometryFrame=requestAnimationFrame(now=>{
+   geometryFrame=0;
+   for(const [sender,peer] of peers){
+    if(peer.frame)cancelAnimationFrame(peer.frame);
+    peer.frame=0;peer.target=peerTarget(peer);
+    // Geometry changes (scroll, resize) are not remote mouse movement.
+    // Move immediately with the local content instead of trailing it.
+    peer.drawn=peer.target?[...peer.target]:null;peer.time=now;animatePeer(sender,now);
+   }
+  });
+ }
  function receivePointer(p,sender){
   if(!bidirectional&&(role==='teacher'||active))return;
   const root=document.getElementById('activity');if(!root||!p.visible){hidePeer(sender);return;}
   let anchor=null,target=null;
-  if(p.anchor?.v===2){anchor=p.anchor;target=resolvePointerAnchor(root,anchor);if(!target){hidePeer(sender);return;}}
+  if(p.anchor?.v===2){anchor=p.anchor;target=resolvePointerAnchor(root,anchor);}
   else {if(!Array.isArray(p.point)||p.point.length!==2||!p.point.every(n=>Number.isFinite(n)&&n>=0&&n<=1)){hidePeer(sender);return;}const r=root.getBoundingClientRect();target=[r.left+p.point[0]*r.width,r.top+p.point[1]*r.height];}
   let peer=peers.get(sender);
-  if(!peer){const marker=bidirectional?dot.cloneNode(false):dot;if(bidirectional){marker.removeAttribute('id');marker.classList.add('mb-remote-pointer-dot');marker.style.backgroundColor='#2986ed';marker.hidden=true;dot.after(marker);}peer={dot:marker,frame:0,timer:undefined,anchor:null,target:null,drawn:null,time:performance.now()};peers.set(sender,peer);}
-  peer.anchor=anchor;peer.target=target;clearTimeout(peer.timer);peer.timer=setTimeout(()=>hidePeer(sender),1600);if(!peer.frame){peer.time=performance.now();peer.frame=requestAnimationFrame(t=>animatePeer(sender,t));}
+  if(!peer){const marker=bidirectional?dot.cloneNode(false):dot;if(bidirectional){marker.removeAttribute('id');marker.classList.remove('pen');marker.classList.add('mb-remote-pointer-dot');marker.style.backgroundColor='#2986ed';marker.hidden=true;dot.after(marker);}peer={dot:marker,frame:0,timer:undefined,anchor:null,point:null,target:null,drawn:null,time:performance.now()};peers.set(sender,peer);}
+  peer.anchor=anchor;peer.point=anchor?null:p.point;peer.target=target;clearTimeout(peer.timer);peer.timer=setTimeout(()=>hidePeer(sender),1600);if(!peer.frame){peer.time=performance.now();peer.frame=requestAnimationFrame(t=>animatePeer(sender,t));}
  }
  function move(e){const root=document.getElementById('activity');if(!root||!active||e.target.closest?.('#pointerToolbar')){if(active)hidePointer(true);return;}const r=root.getBoundingClientRect();if(options.clip&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom||!r.width||!r.height)){hidePointer(true);return;}dot.hidden=false;dot.style.left=e.clientX+'px';dot.style.top=e.clientY+'px';dot.classList.toggle('pen',drawing);if(canSend())schedulePointer(e.clientX,e.clientY);if(e.pointerType==='touch'){clearTimeout(hideTimer);hideTimer=setTimeout(()=>hidePointer(canSend()),1500);}}
  listen(document,'pointermove',move,{passive:true});
@@ -77,8 +100,8 @@ export function mountPointer(options={}) {
  toggle.onclick=()=>{enable(!active);if(!active)emit('pointer',{visible:false});};drawButton.onclick=()=>{if(!active)enable(true);setDrawing(!drawing);};clear.onclick=clearMarks;done.onclick=()=>{enable(false);emit('pointer',{visible:false});};
  listen(document,'keydown',e=>{const editing=e.target.closest?.('input,textarea,select,[contenteditable="true"]');if(e.key==='Escape'){enable(false);emit('pointer',{visible:false});}else if(e.key.toLowerCase()==='p'&&!editing&&!e.ctrlKey&&!e.metaKey&&!e.altKey){e.preventDefault();enable(!active);}});
  listen(window,'scroll',()=>{render(shape);if(canSend())hidePointer(true);refreshPeers();},true);listen(window,'resize',()=>{render(shape);if(canSend())hidePointer(true);refreshPeers();});
- const api={setRole(value){role=value;document.getElementById('pointerToolbar').hidden=false;},setActivity(id,items=[]){hidePointer(canSend());hideRemote();remoteShapes.clear();activity=id;shapes=items.filter(valid);stopStroke();render();},setShapes(items){shapes=Array.isArray(items)?items.filter(valid).slice(0,300):[];render();},setRemoteShapes(sender,items){if(!bidirectional)return;remoteShapes.set(sender,Array.isArray(items)?items.filter(s=>valid(s)&&s.semantic).slice(0,300):[]);render(shape);},remotePointer(p,sender='remote'){receivePointer(p,sender);},isDrawing(){return drawing;}};
- api.destroy=()=>{controller.abort();hidePointer(false);hideRemote();clearTimeout(hideTimer);dot.hidden=true;layer.classList.remove('drawing');layer.replaceChildren();if(window.ClassroomPointer===api)delete window.ClassroomPointer;};window.ClassroomPointer=api;return api;
+ const api={setRole(value){role=value;document.getElementById('pointerToolbar').hidden=false;},setActivity(id,items=[]){hidePointer(canSend());hideRemote();remoteShapes.clear();activity=id;geometryObserver?.disconnect();const root=document.getElementById('activity');if(root)geometryObserver?.observe(root);shapes=items.filter(valid);stopStroke();render();},setShapes(items){shapes=Array.isArray(items)?items.filter(valid).slice(0,300):[];render();},setRemoteShapes(sender,items){if(!bidirectional)return;remoteShapes.set(sender,Array.isArray(items)?items.filter(s=>valid(s)&&s.semantic).slice(0,300):[]);render(shape);},remotePointer(p,sender='remote'){receivePointer(p,sender);},isDrawing(){return drawing;}};
+ api.destroy=()=>{controller.abort();geometryObserver?.disconnect();if(geometryFrame)cancelAnimationFrame(geometryFrame);geometryFrame=0;hidePointer(false);hideRemote();clearTimeout(hideTimer);dot.hidden=true;layer.classList.remove('drawing');layer.replaceChildren();if(window.ClassroomPointer===api)delete window.ClassroomPointer;};window.ClassroomPointer=api;return api;
 }
 
 
