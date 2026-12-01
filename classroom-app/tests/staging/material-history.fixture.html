@@ -6,6 +6,8 @@ import {MaterialsLibraryPreview} from '../../src/materials/MaterialsLibraryPrevi
 import {setProfiProfitSupabase} from '../../src/supabase.ts';
 import {setLanguage} from '../../src/i18n.ts';
 import {blankPlan} from '../../src/planning/model.ts';
+import '../../src/builder/builder.css';
+import '../../src/builder/preview-layout.css';
 import {readMaterialLocation,materialLink} from '../../src/materials/materialHistory.ts';
 const user='history-fixture';setLanguage('en');sessionStorage.clear();history.replaceState({tab:'materials'},'',location.href);
 const body=blankPlan();body.title='Airport';const stage=body.stages[0].id;
