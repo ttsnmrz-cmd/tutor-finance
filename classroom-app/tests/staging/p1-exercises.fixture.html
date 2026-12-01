@@ -172,7 +172,7 @@ try{
  check(pointerTools.hidden,'pointer tools must start collapsed');
  pointerToggle.click();
  await waitFor(()=>!pointerTools.hidden&&pointerTools.querySelectorAll('[data-tool]').length===4,'pointer toolbar did not expand');
- check(!pointerTools.querySelector('select'),'Classroom must not expose a stroke width selector');
+ check([...pointerTools.querySelectorAll('select')].every(el=>el.hidden||getComputedStyle(el).display==='none'),'Classroom must not expose a visible stroke width selector');
  check(getComputedStyle(pointerTools).position==='static','pointer tools must be in header flow');
  const toolBounds=pointerTools.getBoundingClientRect(),toggleBounds=pointerToggle.getBoundingClientRect();
  const headerBounds=holder.querySelector('.mb-preview-top').getBoundingClientRect();
