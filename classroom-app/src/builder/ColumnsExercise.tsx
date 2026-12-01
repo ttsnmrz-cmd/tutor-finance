@@ -31,7 +31,6 @@ export function ColumnsEditor({block,onChange}:{block:Block;onChange:(b:Block)=>
  <button className="mb-add-column" onClick={()=>update([...columns,{id:crypto.randomUUID(),title:''}],words)}>+ {ui('Add column')}</button>
  {free?<label className="mb-field">{ui('Items (one per line)')}<textarea rows={8} value={words.map(w=>w.prompt).join('\n')} onChange={e=>{const lines=e.target.value.split('\n');update(columns,lines.map((prompt,i)=>({...blankColumnWord(''),columnWordId:words[i]?.columnWordId||crypto.randomUUID(),prompt})));}}/></label>:<p className="mb-help">{ui('Name the columns and enter each word in its correct column.')}</p>}
 
- {grade.error&&<p role="alert" className="mb-help">{grade.error}</p>}
  </div>;
 }
 export function ColumnsPreview({block,teacherHints=false}:{block:Block;teacherHints?:boolean}){
@@ -63,5 +62,6 @@ export function ColumnsPreview({block,teacherHints=false}:{block:Block;teacherHi
  <div className="mb-column-placed">{order.map(id=>words.find(w=>w.columnWordId===id)!).filter(w=>w&&answers[w.columnWordId]===column.id).map(chip)}</div>
  </section>)}</div>
  <div className="mb-inline-check">{free?<button type="button" className="mb-exercise-reset-button" onClick={()=>{setAnswers({});setSelected(null);setChecked(false);}}>{ui('Reset')}</button>:<><ExerciseResetButton available={ready}/><button className="primary" disabled={!ready||grade.busy} onClick={()=>void checkAnswers()}>{ui('Check answers')}</button>{showChecked&&<span role="status">{words.filter(w=>resultFor(w)==='correct').length} / {words.length} {ui('correct')}</span>}</>}</div>
+ {grade.error&&<p role="alert" className="mb-help">{grade.error}</p>}
  </div>;
 }
