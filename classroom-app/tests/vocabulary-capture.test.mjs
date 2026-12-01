@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {captureVocabularyWord} from '../src/builder/vocabularyCapture.ts';
+import {captureVocabularyWord,importVocabularyWords} from '../src/builder/vocabularyCapture.ts';
 function mock(initial=[]){
  let words=structuredClone(initial),revision=0,conflict=false,lost=false;
  const client={async rpc(name,p){
@@ -27,3 +27,5 @@ test('existing translation is preserved and empty IPA filled without duplicates'
 test('lookup failure still saves the word',async()=>{const m=mock();await captureVocabularyWord(m.client,'token','seat',async()=>{throw Error('offline');});assert.deepEqual(m.words,[{word:'seat',ipa:'',translation:''}]);});
 test('revision conflict preserves another device edit',async()=>{const m=mock();m.conflict();await captureVocabularyWord(m.client,'token','seat',ipa);assert.equal(m.words.length,2);assert.equal(m.words[0].word,'other');assert.equal(m.words[1].ipa,'[siːt]');});
 test('lost committed response does not duplicate',async()=>{const m=mock();m.lost();await captureVocabularyWord(m.client,'token','seat',ipa);assert.equal(m.words.length,1);assert.equal(m.words[0].ipa,'[siːt]');});
+
+test('bulk import keeps personal edits, fills missing fields, and retries conflicts',async()=>{const m=mock([{word:'Seat',ipa:'',translation:'my translation'}]);m.conflict();const incoming=[{word:'seat',ipa:'[siːt]',translation:'new translation'},{word:'gate',ipa:'[ɡeɪt]',translation:'выход'}];await importVocabularyWords(m.client,'token',incoming);await importVocabularyWords(m.client,'token',incoming);assert.equal(m.words.length,3);assert.deepEqual(m.words[0],{word:'Seat',ipa:'[siːt]',translation:'my translation'});assert.equal(m.words[1].word,'other');assert.equal(m.words[2].word,'gate');});
