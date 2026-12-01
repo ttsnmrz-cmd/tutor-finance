@@ -66,7 +66,7 @@ export function PreviewControls({activeId,scopeKey,onNotes,studentMode=false,liv
 
  const requestAnnotations=useRef<()=>void>(()=>{});
  useEffect(()=>{
-  const api=mountPointer({clip:true,bidirectional:true}) as ReturnType<typeof mountPointer>&{destroy:()=>void};
+  const api=mountPointer({clip:true,bidirectional:true,fixedWidth:true}) as ReturnType<typeof mountPointer>&{destroy:()=>void};
   engine.current=api;api.setRole(studentMode?'student':'teacher');api.setActivity(activity.current,drawings.current.get(activity.current)||[]);
   const compact=compactAnnotationTools(),sender=crypto.randomUUID(),role=studentMode?'student':'teacher';
   const parts=scopeKey.split(':'),snapshot=studentMode?(parts[0]==='student'&&parts[2]!=='legacy'?parts[2]:null):(parts[0]==='live-snapshot'?parts[1]:null),participant=studentMode?parts[3]:parts[2];

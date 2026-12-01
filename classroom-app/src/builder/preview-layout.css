@@ -770,3 +770,24 @@ html[data-theme] .mb-builder.mb-student-preview .mb-preview-footer>button:is(.mb
 .mb-preview-breadcrumb .mb-builder-crumb-path{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0;max-width:100%;}
 .mb-preview-breadcrumb .mb-preview-material-crumb{min-width:0;overflow-wrap:anywhere;font-weight:650;}
 .mb-builder.mb-student-preview .mb-preview-controls>.mb-preview-back{order:0!important;flex:0 0 auto!important;margin:0!important;white-space:nowrap;}
+
+/* Expand the drawing tools to the left of Pointer, in the header's flow.
+   Never float over the exercise. On smaller screens the group may wrap. */
+.mb-builder.mb-student-preview .mb-preview-controls #pointerToolbar.compact-annotation-toolbar{
+ display:inline-flex!important;flex-direction:row-reverse!important;align-items:center!important;justify-content:flex-start!important;flex-wrap:wrap!important;gap:6px!important;
+ width:max-content!important;max-width:100%!important;height:auto!important;min-height:40px!important;
+}
+.mb-builder.mb-student-preview .mb-preview-controls #pointerToolbar.compact-annotation-toolbar #pointerTools{
+ position:static!important;inset:auto!important;transform:none!important;display:flex;align-items:center!important;justify-content:flex-end!important;flex-wrap:wrap!important;gap:3px!important;
+ flex:0 1 auto!important;width:max-content!important;min-width:0!important;max-width:100%!important;padding:0!important;
+ background:transparent!important;backdrop-filter:none!important;box-shadow:none!important;border:0!important;margin:0!important;
+}
+.mb-builder.mb-student-preview .mb-preview-controls #pointerToolbar.compact-annotation-toolbar #pointerTools[hidden]{display:none!important;}
+.mb-builder.mb-student-preview .mb-preview-controls #pointerToolbar.compact-annotation-toolbar #pointerTools .annotation-tool-icons{gap:2px!important;min-width:0!important;}
+.mb-builder.mb-student-preview .mb-preview-controls #pointerToolbar.compact-annotation-toolbar #pointerTools button{
+ width:36px!important;min-width:36px!important;height:36px!important;min-height:36px!important;flex:0 0 36px!important;padding:5px!important;
+}
+html[data-theme] :is(#teacher-app,#student-live-material) .mb-builder.mb-student-preview .mb-preview-controls>#pointerToolbar.compact-annotation-toolbar{height:auto!important;min-height:40px!important;}
+@media(max-width:420px){
+ .mb-builder.mb-student-preview .mb-preview-controls #pointerToolbar.compact-annotation-toolbar{width:100%!important;max-width:100%!important;}
+}

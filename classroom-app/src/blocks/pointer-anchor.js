@@ -98,11 +98,29 @@ export function resolvePointerAnchor(root,a){
 }
 
 // A stroke keeps a stable shared element rectangle, rather than a teacher/student DOM child path.
-export function captureStrokeAnchor(root,x,y){
+export function captureStrokeAnchor(root,x,y,surface=false){
  const target=document.elementFromPoint(x,y);
- if(!root||!target||!root.contains(target)||target.closest(excluded))return null;
- const block=target.closest('[data-preview-element]');if(!block||!root.contains(block))return null;
+ if(!root||!target||!root.contains(target)||target.closest('.mb-preview-footer'))return null;
+ const body=target.closest('.mb-student-body');
+ const block=target.closest('[data-preview-element]');
+ const stage=target.closest('.mb-image-label-stage'),image=stage?.querySelector('img');
+ if(block&&root.contains(block)&&image&&visible(image)){
+  const r=image.getBoundingClientRect();
+  if(r.width&&r.height&&x>=r.left&&x<=r.right&&y>=r.top&&y<=r.bottom){
+   const key=controlKey(image),matches=list(block,controls).filter(el=>controlKey(el)===key),index=matches.indexOf(image);
+   if(index>=0)return {blockId:block.getAttribute('data-preview-element'),kind:'control',key,index,count:matches.length};
+  }
+ }
+ if(target.closest(excluded))return null;
+ // Freehand strokes use a stable drawing surface, rather than a tiny
+ // text/control rectangle. Blank space belongs to the same visible step.
+ if(body&&root.contains(body)&&(surface||!block)){
+  const blockIds=[...body.querySelectorAll('[data-preview-element]')].map(el=>el.getAttribute('data-preview-element'));
+  if(blockIds.length)return {blockId:blockIds[0],blockIds,kind:'body'};
+ }
+ if(!block||!root.contains(block))return null;
  const blockId=block.getAttribute('data-preview-element');
+ if(surface)return {blockId,kind:'block'};
  const control=target.closest(controls);
  if(control&&block.contains(control)){
   const key=controlKey(control),matches=list(block,controls).filter(el=>controlKey(el)===key),index=matches.indexOf(control);
@@ -118,6 +136,13 @@ export function captureStrokeAnchor(root,x,y){
 export function resolveStrokeRect(root,a){
  if(!root||typeof a?.blockId!=='string')return null;
  const block=[...root.querySelectorAll('[data-preview-element]')].find(el=>el.getAttribute('data-preview-element')===a.blockId);if(!block)return null;
+ if(a.kind==='body'){
+  const body=block.closest('.mb-student-body');
+  if(!body||!root.contains(body)||!Array.isArray(a.blockIds))return null;
+  const ids=[...body.querySelectorAll('[data-preview-element]')].map(el=>el.getAttribute('data-preview-element'));
+  if(ids.length!==a.blockIds.length||!ids.every((id,i)=>id===a.blockIds[i]))return null;
+  return body.getBoundingClientRect();
+ }
  if(a.kind==='block')return block.getBoundingClientRect();
  const selector=a.kind==='control'?controls:a.kind==='element'&&['p','li','h1','h2','h3','h4','td','th','label','blockquote'].includes(a.tag)?a.tag:null;
  if(!selector||typeof a.key!=='string'||!Number.isInteger(a.index)||a.index<0)return null;
