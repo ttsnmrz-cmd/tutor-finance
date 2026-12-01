@@ -2743,6 +2743,7 @@ function renderPublicStudentCalendar(lessonRows){
 function showAppLoadingOverlay(){
   const loader=document.createElement('div');
   loader.setAttribute('role','status');
+  loader.setAttribute('data-pp-app-loader','');
   loader.style.cssText='position:fixed;inset:0;z-index:2147483647;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:var(--card-bg,#f4f5f7);color:var(--text-color,#292d36)';
   const logo=document.createElement('img');
   logo.src='/legacy/ProfoProfit_logo%20svg.svg';logo.alt='ProfiProfit';
@@ -2979,10 +2980,38 @@ function showTeacherLanding(){
  document.getElementById('teacher-main')?.classList.add('hidden');
 }
 
+// Keep the original application loader visible until the restored Classroom view
+// has committed. The library must not become visible between these two phases.
+function waitForInitialMaterialRestore(userId){
+ if(location.pathname.replace(/\/+$/,'')!=='/materials')return null;
+ const params=new URLSearchParams(location.search);
+ if(params.has('student')||params.has('token'))return null;
+ let saved=null,entry=null;
+ try{saved=JSON.parse(sessionStorage.getItem('profiprofit:classroom:location:'+userId)||'null');entry=history.state?.ppMaterials;}catch{}
+ if(!params.get('lesson')?.trim()&&!saved?.id&&!(entry?.user===userId&&entry.location?.material))return null;
+ const host=document.getElementById('classroom-materials-root'),fallback=document.getElementById('native-materials-fallback'),tab=document.getElementById('tab-materials'),main=document.getElementById('teacher-main');
+ if(!host)return null;
+ return new Promise(resolve=>{
+  let timer,finished=false;
+  const observer=new MutationObserver(check);
+  function finish(){if(finished)return;finished=true;observer.disconnect();clearTimeout(timer);resolve();}
+  function check(){
+   if(window.currentUser?.id!==userId||tab?.classList.contains('hidden')||main?.classList.contains('hidden')||fallback?.classList.contains('hidden')===false||host.querySelector('.ml-preview:not([aria-busy="true"])'))finish();
+  }
+  observer.observe(host,{childList:true,subtree:true,attributes:true,attributeFilter:['aria-busy']});
+  for(const node of [fallback,tab,main])if(node)observer.observe(node,{attributes:true,attributeFilter:['class']});
+  // Safety bound for a stalled network/bundle; React retains the same branded
+  // loader, never the material hierarchy, while its initial restore is pending.
+  timer=setTimeout(finish,30000);
+  check();
+ });
+}
+
 async function initApp(){
 
   if(await initPublicStudent())return;
   const loader=showAppLoadingOverlay();
+  let materialRestore=null;
 
   try{
 
@@ -3026,7 +3055,7 @@ async function initApp(){
     // when an unrelated dashboard request fails, without dispatching a
     // "return to library" action that would close the restored editor.
     const initialTab=getTabFromPath();
-    if(initialTab==='materials')switchTab('materials',{history:false});
+    if(initialTab==='materials'){switchTab('materials',{history:false});materialRestore=waitForInitialMaterialRestore(session.user.id);}
     await loadTeacherTimezone(session.user?.id);
 
     // Supabase may still be finishing session restoration immediately
@@ -3068,6 +3097,7 @@ async function initApp(){
 
     showError(e);
   }finally{
+    if(materialRestore)await materialRestore;
     loader.remove();
   }
 }
