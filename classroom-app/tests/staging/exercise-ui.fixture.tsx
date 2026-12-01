@@ -161,7 +161,7 @@ function touch(source,target){
 
  for(const theme of [{card:'rgb(255, 255, 255)',ink:'rgb(31, 36, 45)'},{card:'rgb(45, 38, 55)',ink:'rgb(240, 237, 245)'}]){
   mount(<div key={theme.card} style={{'--card':theme.card,'--ink':theme.ink,'--line':'rgb(100, 100, 100)'} as React.CSSProperties}><TeacherPrompts scope="fixture:prompts" section="warm-up"/></div>);
-  const button=await until(()=>holder.querySelector('button')?.textContent==="Teacher's prompts"&&holder.querySelector('button'),'teacher prompts button missing');
+  const button=await until(()=>holder.querySelector('button')?.textContent==="Prompts"&&holder.querySelector('button'),'teacher prompts button missing');
   button.click();
   const popover=await until(()=>holder.querySelector('.mb-teacher-prompts-popover'),'teacher prompts popover missing');
   check(getComputedStyle(popover).backgroundColor===theme.card&&getComputedStyle(popover).color===theme.ink,'teacher prompts must use matched theme colors');
