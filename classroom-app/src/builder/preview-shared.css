@@ -339,8 +339,8 @@ html[data-theme="dark"] .mb-builder.mb-student-preview .mb-preview-teacher-note{
  vertical-align:middle!important;
 }
 .mb-builder .mb-student-body .mb-inline-group .mb-inline-answer-option:not([aria-pressed="true"]):not([data-result]){
- border-color:transparent!important;
- background:transparent!important;
+ border-color:var(--line,#d9dce3)!important;
+ background:var(--card,#fff)!important;
 }
 .mb-builder .mb-student-body :is(.mb-preview-gap,.mb-typed-answer,input.mb-free-answer-field){
  vertical-align:middle!important;
