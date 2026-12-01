@@ -111,6 +111,52 @@
   "Подключение позволяет получать доступные уведомления ProfiProfit. Набор уведомлений зависит от включённых функций и настроек. Контактный Telegram username можно указать отдельно.": "Connecting enables available ProfiProfit notifications. The types of notifications depend on enabled features and settings. The contact Telegram username can be entered separately.",
   "В меню профиля можно переключить язык и светлую/тёмную тему. В основных настройках укажите имя преподавателя, часовой пояс и валюту. Выбор валюты меняет только обозначение сумм — пересчёта по курсу нет.": "Use the profile menu to switch language and light/dark theme. In Settings, set your display name, time zone and currency. Changing currency only changes the displayed symbol; amounts are not converted."
 });
+  const settingsLabels = {...uiLabels,...{
+  "Настройки": "Settings",
+  "Основные настройки": "General settings",
+  "Эти параметры влияют на отображение расписания и сумм.": "These settings affect how schedules and amounts are displayed.",
+  "Имя преподавателя": "Teacher name",
+  "Например, Татьяна": "e.g. Tatiana",
+  "Сохранить": "Save",
+  "Это имя будет отображаться в приветствии на главной странице.": "This name appears in the greeting on the home page.",
+  "Часовой пояс преподавателя": "Teacher time zone",
+  "Минск": "Minsk",
+  "Рига": "Riga",
+  "Варшава": "Warsaw",
+  "Вильнюс": "Vilnius",
+  "Берлин": "Berlin",
+  "Лондон": "London",
+  "Нью-Йорк": "New York",
+  "Лос-Анджелес": "Los Angeles",
+  "Валюта": "Currency",
+  "Меняется только обозначение валюты, конвертации сумм нет.": "Only the currency symbol changes. Amounts are not converted.",
+  "Контакт для учеников": "Student contact",
+  "Укажите Telegram username, чтобы ученики могли связаться с вами. Контакт будет добавляться в подходящие уведомления бота. Поле необязательное.": "Enter your Telegram username so students can contact you. It will be included in relevant bot notifications. This field is optional.",
+  "Telegram username": "Telegram username",
+  "Telegram преподавателя": "Teacher Telegram",
+  "Проверяем…": "Checking…",
+  "Подключён ✓": "Connected ✓",
+  "Не подключён": "Not connected",
+  "Создать ссылку подключения": "Create connection link",
+  "Обновить ссылку подключения": "Refresh connection link",
+  "Скопировать ссылку": "Copy link",
+  "Telegram учеников": "Student Telegram",
+  "Ученик открывает персональную ссылку.": "The student opens their personal link.",
+  "Переходит в Telegram-бот ProfiProfit и нажимает": "Opens the ProfiProfit Telegram bot and presses",
+  "После подключения в карточке ученика появится статус Telegram. Там же можно выбрать, какие уведомления получать.": "After connecting, the Telegram status appears on the student card. Notification preferences can be selected there.",
+  "Открыть Telegram-бота ↗": "Open Telegram bot ↗"
+}};
+  const settingsReverse=Object.fromEntries(Object.entries(settingsLabels).map(([ru,en])=>[en,ru]));
+  // Settings labels are complete phrases. Never run substring replacements
+  // on them: a translated fragment would no longer match on the next toggle.
+  function translateSettingsText(value){
+    const trimmed=value.trim(), map=language==='ru'?settingsReverse:settingsLabels;
+    return Object.hasOwn(map,trimmed)?value.replace(trimmed,map[trimmed]):value;
+  }
+  function translateForNode(value,node){
+    const el=node?.nodeType===1?node:node?.parentElement;
+    return el?.closest('#tab-settings')?translateSettingsText(value):translateText(value);
+  }
   const exactReverse=Object.fromEntries(Object.entries(uiLabels).map(([ru,en])=>[en,ru]));
   const reverse = {};
   Object.entries(dictionaries.en).forEach(([ru,en]) => reverse[en] = ru);
@@ -140,13 +186,13 @@
     while (walker.nextNode()) textNodes.push(walker.currentNode);
     textNodes.forEach(t => {
       if (insideClassroom(t) || (t.parentElement && ['SCRIPT','STYLE'].includes(t.parentElement.tagName))) return;
-      const next = translateText(t.nodeValue);
+      const next = translateForNode(t.nodeValue,t);
       if (next !== t.nodeValue) t.nodeValue = next;
     });
     node.querySelectorAll('input[placeholder],textarea[placeholder],[title],[aria-label]').forEach(el => {
       if (insideClassroom(el)) return;
       ['placeholder','title','aria-label'].forEach(attr => {
-        if (el.hasAttribute(attr)) el.setAttribute(attr, translateText(el.getAttribute(attr)));
+        if (el.hasAttribute(attr)) el.setAttribute(attr, translateForNode(el.getAttribute(attr),el));
       });
     });
   }
@@ -188,17 +234,17 @@
     const observer = new MutationObserver(records => records.forEach(record => {
       if (record.type === 'childList') record.addedNodes.forEach(n => {
         if (n.nodeType === 1) translateNode(n);
-        else if (n.nodeType === 3 && !insideClassroom(n)) n.nodeValue = translateText(n.nodeValue);
+        else if (n.nodeType === 3 && !insideClassroom(n)) { const next=translateForNode(n.nodeValue,n); if(next!==n.nodeValue)n.nodeValue=next; }
       });
       if (record.type === 'characterData' && !insideClassroom(record.target)) {
-        const next = translateText(record.target.nodeValue);
+        const next = translateForNode(record.target.nodeValue,record.target);
         if (next !== record.target.nodeValue) record.target.nodeValue = next;
       }
       if (record.type === 'attributes' && record.target.nodeType === 1 && !insideClassroom(record.target)) {
         const el = record.target;
         ['placeholder','title','aria-label'].forEach(attr => {
           if (el.hasAttribute(attr)) {
-            const next = translateText(el.getAttribute(attr));
+            const next = translateForNode(el.getAttribute(attr),el);
             if (next !== el.getAttribute(attr)) el.setAttribute(attr,next);
           }
         });
