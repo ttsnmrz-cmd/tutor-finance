@@ -1,3 +1,4 @@
+import {ExerciseTypeSelect} from './ExerciseTypeSelect';
 import {materialRank,reconcileMaterialOrder,readMaterialSort,compareMaterialNumbers,type MaterialOrder} from '../materials/materialOrder';
 import {TeacherPromptsDialog} from './TeacherPrompts';
 import {supabase} from '../supabase';
@@ -87,7 +88,7 @@ function BuilderDialog({action,plan,stage,onClose,onSubmit}:{action:Action;plan:
   {action.kind==='section'&&<div className="mb-section-presets" role="group" aria-label={ui('Lesson stage')}>{lessonSectionPresets.map(name=><button type="button" key={name} className={title===name&&!customSection?'selected':''} onClick={()=>{setCustomSection(false);setTitle(name);}}>{ui(name)}</button>)}<button type="button" className={customSection?'selected':''} onClick={()=>{setCustomSection(true);setTitle('');}}>＋ {ui('Custom section')}</button></div>}
   {action.kind==='section'&&customSection&&<label className="mb-field">{ui('Section name')}<input autoFocus required maxLength={160} placeholder={ui('Enter section name')} value={title} onChange={e=>setTitle(e.target.value)}/></label>}
   {['exercise','rename-section'].includes(action.kind)&&<label className="mb-field">{action.kind==='exercise'?(document.documentElement.lang==='ru'?'Заголовок (необязательно)':'Title (optional)'):ui('Title')}<input autoFocus required={action.kind!=='exercise'} maxLength={160} value={title} onChange={e=>setTitle(e.target.value)}/></label>}
-  {action.kind==='exercise'&&<label className="mb-field">{ui('Exercise type')}<select value={type} onChange={e=>setType(e.target.value as BuilderExerciseType)}>{types.map(t=><option key={t.type} value={t.type}>{ui(t.label)}</option>)}</select></label>}
+  {action.kind==='exercise'&&<label className="mb-field">{ui('Exercise type')}<ExerciseTypeSelect value={type} onChange={setType} options={types}/></label>}
   {['exercise','move'].includes(action.kind)&&<label className="mb-field">{ui('Destination section')}<select value={target} onChange={e=>setTarget(e.target.value)}>{plan.stages.map(s=><option value={s.id} key={s.id}>{s.name}</option>)}</select></label>}
   {action.kind==='delete'&&<p>{ui('Delete this exercise from the draft? Published versions and student answers will not change.')}<strong> {plan.blocks.find(b=>b.id===action.id)?.title}</strong></p>}
   {error&&<p role="alert">{ui(error)}</p>}<div className="mb-dialog-actions"><button type="button" onClick={onClose}>{ui('Cancel')}</button><button className="primary" disabled={(['section','rename-section'].includes(action.kind)&&!title.trim())||(['exercise','move'].includes(action.kind)&&!target)}>{ui(action.kind==='delete'?'Delete':action.kind==='move'?'Move':action.kind==='rename-section'?'Save':'Create')}</button></div></form></dialog>;
