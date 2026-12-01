@@ -526,3 +526,9 @@ dialog.mb-image-upload .mb-image-upload-tab{margin:0 0 12px}
 .mb-builder .mb-structure .mb-structure-exercise.active{background:#F3DFAB!important;color:#49340E!important;box-shadow:inset 3px 0 #D99B26;border-radius:8px;}
 .mb-builder .mb-structure .mb-structure-exercise.active :is(.mb-select-exercise,.mb-more,.mb-drag){color:inherit!important;}
 html[data-theme="dark"] .mb-builder .mb-structure .mb-structure-exercise.active{background:#59451F!important;color:#FFE7B0!important;box-shadow:inset 3px 0 #D99B26;}
+
+.mb-builder .mb-gallery-vertical{display:flex;flex-direction:column;gap:16px;}
+.mb-builder .mb-gallery-vertical-item{margin:0;min-width:0;}
+.mb-builder .mb-gallery-vertical .mb-gallery-stage{height:auto;min-height:0;padding:8px;}
+.mb-builder .mb-gallery-vertical .mb-gallery-image{max-height:none;max-width:100%;width:auto;height:auto;}
+.mb-builder .mb-inline-image.mb-image-block{box-sizing:border-box;max-width:100%!important;}
