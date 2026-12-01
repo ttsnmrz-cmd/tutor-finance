@@ -339,6 +339,30 @@ try{
  check(holder.querySelector('.mb-gap-editable')===gapEditor,'editor changed during gap creation');
  // Long teacher notes must scroll independently of their heading.
  window.scrollTo(0,0);
+ // New live sessions auto-start by default; Pause and Reset survive remounts.
+ const prefKey='pp-lesson-timer-autostart',previousPref=localStorage.getItem(prefKey);
+ const liveTimerPlan=plan({...base,id:'auto-timer',type:'text',content:'Timer test',items:[]});
+ const timerSession='autostart-fixture',autoKey='pp-live-lesson-timer:'+timerSession;
+ const mountAuto=(key,session=timerSession)=>mount(React.createElement(ExercisePreview,{key,plan:liveTimerPlan,selected:'auto-timer',scopeKey:key,liveSessionId:session,onBack:()=>{}}));
+ localStorage.removeItem(prefKey);localStorage.removeItem(autoKey);
+ mountAuto('auto-timer-first');
+ let autoTimer=await waitFor(()=>{const el=holder.querySelector('.mb-preview-timer');return el?.dataset.timerRunning==='true'?el:null;},'new live lesson must auto-start');
+ autoTimer.querySelector('button').click();
+ await waitFor(()=>autoTimer.dataset.timerRunning==='false','manual Pause failed');
+ mountAuto('auto-timer-remount');
+ autoTimer=await waitFor(()=>holder.querySelector('.mb-preview-timer'),'remounted timer missing');
+ check(autoTimer.dataset.timerRunning==='false','paused timer restarted');
+ autoTimer.querySelectorAll('button')[1].click();
+ mountAuto('auto-timer-reset');
+ autoTimer=await waitFor(()=>holder.querySelector('.mb-preview-timer'),'reset timer missing');
+ check(autoTimer.dataset.timerRunning==='false'&&autoTimer.querySelector('output').textContent==='00:00','reset timer restarted');
+ localStorage.setItem(prefKey,'0');
+ localStorage.removeItem('pp-live-lesson-timer:autostart-disabled');
+ mountAuto('auto-timer-disabled','autostart-disabled');
+ autoTimer=await waitFor(()=>holder.querySelector('.mb-preview-timer'),'disabled auto timer missing');
+ check(autoTimer.dataset.timerRunning==='false','disabled auto-start ignored');
+ localStorage.removeItem(autoKey);localStorage.removeItem('pp-live-lesson-timer:autostart-disabled');
+ if(previousPref===null)localStorage.removeItem(prefKey);else localStorage.setItem(prefKey,previousPref);
  // Timer uses actual material duration and stops its overtime pulse on Pause.
  const timerPlan={...plan({...base,id:'timer-exercise',type:'text',content:'Timer test',items:[]}),duration:45};
  for(const [suffix,seconds,started,phase] of [['normal',39*60,0,'normal'],['warning',40*60,0,'warning'],['expired',45*60,Date.now(),'expired']]){
