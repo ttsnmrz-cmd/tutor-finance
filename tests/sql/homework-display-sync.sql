@@ -31,7 +31,7 @@ BEGIN
  original:=jsonb_set(original,'{blocks}',original->'blocks'||jsonb_build_array(odd,shared,protected));
  original:=jsonb_set(original,'{blocks,0,content}',to_jsonb('Company or tourist'::text));
  source:=jsonb_set(original,'{blocks,0,items,0,expected}',to_jsonb('b'::text));
- source:=jsonb_set(source,'{blocks,0,content}',to_jsonb(E'Company\nor tourist'));
+ source:=jsonb_set(source,'{blocks,0,content}',to_jsonb(E'Company\nor tourist'::text));
  source:=jsonb_set(source,'{blocks,4}',fresh);
  source:=jsonb_set(source,'{blocks,5,editorFormatting,content,html}',to_jsonb('<p><strong>Hello</strong> world</p>'::text));
  source:=jsonb_set(source,'{blocks,6,editorFormatting,content,html}',to_jsonb('<p>Hello world</p>'::text));
