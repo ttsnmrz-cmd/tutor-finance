@@ -1,4 +1,6 @@
 export const ru:Record<string,string>={
+ "Previous":"Назад",
+ "Next":"Далее",
  "Follow Me":"За учителем",
  "Follow Me is off. Navigation is independent.":"Синхронизация выключена. Можно переходить независимо.",
  "Teacher opened:":"Учитель открыл:",
@@ -864,6 +866,8 @@ export const ru:Record<string,string>={
   "Restore the student before linking.": "Сначала восстановите ученика из архива."
 };
 export const en:Record<string,string>={
+ "Назад":"Previous",
+ "Далее":"Next",
   "Личный кабинет": "Student Portal",
   "Ваши занятия и баланс": "Your lessons and balance",
   "Внесено": "Payments received",
