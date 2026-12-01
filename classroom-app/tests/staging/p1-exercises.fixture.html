@@ -184,6 +184,21 @@ try{
  const reviewAnswer=await waitFor(()=>holder.querySelector('.mb-media-instructions textarea'),'media review answer missing');
  check(reviewAnswer.readOnly&&reviewAnswer.value==='Recorded answer','media review must restore readonly answer');
  check(holder.querySelector('.mb-youtube button')&&!holder.querySelector('.mb-youtube button').closest('[inert]'),'review media playback must remain available');
+ // Homework RPC removes expected, but authored gap prompts retain the word.
+ const publicGap={...base,id:'public-gap',type:'gaps',content:'We __ home. They __ here.',items:[{prompt:'went'},{prompt:'stayed'}]};
+ let gapSaved={};
+ mount(React.createElement(ExercisePreview,{key:'public-gap',plan:plan(publicGap),selected:publicGap.id,scopeKey:'homework:public-gap',studentMode:true,homework:{answers:{},readOnly:false,onChange:next=>{gapSaved=next;}},onBack:()=>{}}));
+ const bank=await waitFor(()=>holder.querySelector('.mb-word-bank'),'public homework word bank missing');
+ check([...bank.querySelectorAll('button')].map(b=>b.textContent).sort().join(',')==='stayed,went','public bank words incorrect');
+ [...bank.querySelectorAll('button')].find(b=>b.textContent==='went').click();
+ await waitFor(()=>bank.querySelector('[aria-pressed=true]'),'public word not selected');
+ holder.querySelector('[data-preview-gap="0"]').click();
+ await waitFor(()=>holder.querySelector('[data-preview-gap="0"]')?.textContent==='went','public gap not filled');
+ check(gapSaved['public-gap:placements']?.[0]!==undefined,'public gap answer not saved');
+ button('Check').click();
+ await waitFor(()=>holder.querySelector('[data-preview-gap="0"]')?.dataset.result==='correct','public gap check failed');
+ mount(React.createElement(ExercisePreview,{key:'public-gap-review',plan:plan(publicGap),selected:publicGap.id,scopeKey:'homework:review:public-gap',studentMode:true,homework:{answers:gapSaved,readOnly:true,onChange:()=>{throw Error('review wrote gap answer')}},onBack:()=>{}}));
+ await waitFor(()=>holder.querySelector('[data-preview-gap="0"]')?.textContent.includes('went'),'saved gap not restored');
  // New Gap Fill text can contain unanswered underscores while editing.
  let gapDraft={...base,id:'gap-draft',type:'gaps',content:'A cheap flight costs ____ euros. Find a bargain.',items:[]};
  function GapDraftFixture(){const [block,setBlock]=useState(gapDraft);return React.createElement(ExerciseEditor,{block,onChange:next=>{gapDraft=next;setBlock(next);},onSave:()=>{throw Error('Make gap must not require Save')},saveStatus:'dirty'});}
