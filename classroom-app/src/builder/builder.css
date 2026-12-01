@@ -637,3 +637,9 @@ html[data-theme="dark"] .mb-text-image-menu .mb-image-menu-actions>.mb-image-rem
 .mb-builder .mb-tf-buttons:has(>.mb-author-help){flex-wrap:wrap;}
 .mb-builder .mb-image-label-toolbar>.mb-author-help{margin-inline-start:auto;}
 @media(pointer:coarse){.mb-builder .mb-author-help .mb-author-help-button{width:36px;min-width:36px;height:36px;min-height:36px;}.mb-builder .mb-free-mode-toolbar>.mb-free-mode-controls{min-height:36px;}}
+
+/* Additional editor help sits beside existing controls, never in a new row. */
+.mb-builder .mb-author-help-inline{display:flex;align-items:center;gap:6px;min-width:0;margin-inline-start:auto;}
+.mb-builder .mb-gallery-editor>.mb-author-help-row>.mb-field{flex:1;min-width:0;margin:0;}
+.mb-builder .mb-media-add-heading{align-items:center;}
+.mb-builder .mb-exercise-meta-row>.mb-author-help{margin-inline-start:0;align-self:center;}
