@@ -416,3 +416,8 @@ dialog.ml-dialog .ml-dialog-actions .primary{background:#4E2A84!important;color:
 .ml-skeleton-row :is(i,span,b){display:block;border-radius:8px;background:color-mix(in srgb,var(--muted) 15%,var(--card));animation:ml-skeleton-pulse 1.4s ease-in-out infinite;}
 .ml-skeleton-row i{width:30px;height:26px;flex:none;}.ml-skeleton-row span{width:46%;height:13px;}.ml-skeleton-row b{margin-inline-start:auto;width:64px;height:11px;}
 @keyframes ml-skeleton-pulse{50%{opacity:.42;}}@media(prefers-reduced-motion:reduce){.ml-skeleton-row :is(i,span,b){animation:none;}}
+
+.ml-restore-loading{min-height: min(45dvh,360px);display:flex;align-items:center;justify-content:center;gap:12px;color:var(--muted);}
+.ml-restore-spinner{width:24px;height:24px;box-sizing:border-box;border:2px solid var(--line);border-top-color:var(--purple,#4e2a84);border-radius:50%;animation:ml-restore-spin .8s linear infinite;}
+@keyframes ml-restore-spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.ml-restore-spinner{animation:none;}}
