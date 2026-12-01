@@ -339,6 +339,22 @@ try{
  check(holder.querySelector('.mb-gap-editable')===gapEditor,'editor changed during gap creation');
  // Long teacher notes must scroll independently of their heading.
  window.scrollTo(0,0);
+ // Timer uses actual material duration and stops its overtime pulse on Pause.
+ const timerPlan={...plan({...base,id:'timer-exercise',type:'text',content:'Timer test',items:[]}),duration:45};
+ for(const [suffix,seconds,started,phase] of [['normal',39*60,0,'normal'],['warning',40*60,0,'warning'],['expired',45*60,Date.now(),'expired']]){
+  const timerScope='lesson-timer-'+suffix;
+  localStorage.setItem(timerScope+':timer',JSON.stringify({seconds,started}));
+  mount(React.createElement(ExercisePreview,{key:timerScope,plan:timerPlan,selected:'timer-exercise',scopeKey:timerScope,onBack:()=>{}}));
+  const timerControl=await waitFor(()=>{const el=holder.querySelector('.mb-preview-timer');return el?.dataset.timerPhase===phase&&el.querySelector('output')?.textContent.startsWith(String(Math.floor(seconds/60)))?el:null;},'timer phase missing: '+phase);
+  if(phase==='expired'){
+   check(timerControl.dataset.timerRunning==='true','overtime timer must keep running');
+   timerControl.querySelector('button').click();
+   await waitFor(()=>timerControl.dataset.timerRunning==='false','Pause did not stop timer pulse');
+   timerControl.querySelectorAll('button')[1].click();
+   await waitFor(()=>timerControl.dataset.timerPhase==='normal'&&timerControl.querySelector('output').textContent==='00:00','Reset did not clear overtime');
+  }
+  localStorage.removeItem(timerScope+':timer');
+ }
  mount(React.createElement(ExercisePreview,{key:'notes-scroll',plan:plan({...base,id:'notes-exercise',type:'text',content:'Reading text',items:[]}),selected:'notes-exercise',scopeKey:'notes-scroll',onBack:()=>{}}));
  const notes=await waitFor(()=>holder.querySelector('.mb-preview-notes'),'notes missing');
  const notesText=notes.querySelector('.mb-rich-input'),notesHeading=notes.querySelector('.mb-preview-notes-heading');
