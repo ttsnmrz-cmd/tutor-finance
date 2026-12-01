@@ -45,6 +45,34 @@ try{
  check(emitted.some(p=>p.visible&&p.anchor?.key===a.key),'drawing overlay swallowed the outgoing semantic cursor');
  check(layer.style.pointerEvents==='auto','hit testing did not restore overlay');
  window.removeEventListener('classroom:annotation',capture);layer.style.pointerEvents='none';
+ // Reproduce the real portal overlap and blank space beneath a short exercise.
+ const body=document.createElement('div');body.className='mb-student-body';body.style.minHeight='370px';root.insertBefore(body,block);body.append(block);
+ const toolbar=document.querySelector('#pointerToolbar'),toolPanel=document.querySelector('#pointerTools');
+ toolbar.style.cssText='position:absolute;top:8px;left:40px;z-index:10';
+ toolPanel.style.cssText='position:absolute;top:40px;left:0;width:180px;background:white';
+ layer.style.zIndex='100011';
+ const blank=body.getBoundingClientRect(),bx2=blank.left+35,by2=blank.bottom-25;
+ const surface=captureStrokeAnchor(root,bx2,by2,true);
+ check(surface?.kind==='body'&&resolveStrokeRect(root,surface)?.height>=370,'blank space must have a shared drawing surface');
+ document.querySelector('#drawToggle').click();
+ layer.style.pointerEvents='auto';
+ const toolSelect=toolPanel.querySelector('select[aria-label="Drawing tool"]');
+ const tr=toolSelect.getBoundingClientRect();
+ const hit=document.elementFromPoint(tr.left+tr.width/2,tr.bottom-2);
+ check(hit===toolSelect||toolSelect.contains(hit),'bottom of tool selector intercepted by drawing layer');
+ // Real screen hit testing above; simulate pointer capture for synthetic events.
+ layer.setPointerCapture=()=>{};
+ const strokes=[];const record=e=>{if(e.detail.type==='annotations')strokes.push(e.detail.payload.shapes);};window.addEventListener('classroom:annotation',record);
+ const fire=(type,x,y)=>layer.dispatchEvent(new PointerEvent(type,{bubbles:true,cancelable:true,pointerId:77,pointerType:'mouse',button:0,clientX:x,clientY:y}));
+ for(const [dx,dy] of [[100,0],[0,-75],[-20,12],[0,20]]){
+  fire('pointerdown',bx2,by2);fire('pointermove',bx2+dx,by2+dy);fire('pointerup',bx2+dx,by2+dy);
+  const lastStroke=strokes.at(-1)?.at(-1);
+  check(lastStroke?.semantic?.kind==='body'&&lastStroke.points.length===2,'stroke missing for direction '+dx+','+dy);
+  const r=resolveStrokeRect(root,lastStroke.semantic);
+  check(Math.abs((lastStroke.points[1][0]-lastStroke.points[0][0])*r.width-dx)<1&&Math.abs((lastStroke.points[1][1]-lastStroke.points[0][1])*r.height-dy)<1,'stroke endpoint drifted');
+ }
+ check(strokes.at(-1)?.length===4,'all four strokes must be preserved');
+ window.removeEventListener('classroom:annotation',record);
  api.setActivity('exercise-b');check(layer.children.length===0&&!document.querySelector('.mb-remote-pointer-dot'),'marks or cursors leaked across exercises');api.destroy();
  document.querySelector('#result').textContent='PASS semantic pointer and separate participant drawings, clear, cursors and exercise isolation';
 }catch(e){document.querySelector('#result').textContent='FAIL '+e.message}
