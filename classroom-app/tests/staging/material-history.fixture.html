@@ -31,6 +31,9 @@ try{
  await waitFor(()=>row()?.dataset.mbBlock==='ex1','second exercise');
  host.querySelector('.mb-mode-switch').click();
  await waitFor(()=>host.querySelector('.mb-student-preview'),'preview');
+ check(!!host.querySelector('.mb-preview-breadcrumb .mb-preview-material-crumb')?.textContent.trim(),'material title missing from preview breadcrumbs');
+ check(!host.querySelector('.mb-preview-heading-row,.mb-preview-section-crumb'),'duplicate preview heading row remains');
+ check(host.querySelector('.mb-preview-timer')?.nextElementSibling?.classList.contains('mb-preview-back'),'Builder must follow the timer');
  host.querySelector('.mb-preview-footer button.primary').click();
  await waitFor(()=>nav()?.exercise==='ex2'&&host.querySelector('[data-preview-element="ex2"]'),'preview next recorded');
  await back();await waitFor(()=>host.querySelector('[data-preview-element="ex1"]'),'Back restores preview exercise');
