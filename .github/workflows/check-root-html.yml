@@ -1,0 +1,30 @@
+name: Check root HTML parity
+on:
+  pull_request:
+    branches: [refactor-modules]
+    paths:
+      - index.html
+      - 404.html
+      - .github/workflows/check-root-html.yml
+  push:
+    branches: [refactor-modules]
+    paths:
+      - index.html
+      - 404.html
+      - .github/workflows/check-root-html.yml
+
+permissions:
+  contents: read
+
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compare the main page and route fallback
+        shell: bash
+        run: |
+          if ! node -e "const fs = require('node:fs'); if (!fs.readFileSync('index.html').equals(fs.readFileSync('404.html'))) process.exit(1)"; then
+            echo "::error::Root index.html and 404.html must be byte-for-byte identical."
+            exit 1
+          fi
