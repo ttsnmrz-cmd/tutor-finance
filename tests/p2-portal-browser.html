@@ -114,6 +114,12 @@ try{
   lesson.remove();previewSample.remove();
   const structureLayout=document.createElement('div');structureLayout.className='mb-layout';structureLayout.innerHTML='<aside class="mb-structure">Material structure</aside><div class="mb-editor">Exercise</div>';author.append(structureLayout);
   const structurePanel=structureLayout.querySelector('.mb-structure');
+  const panelRadius=getComputedStyle(buildTools).borderTopRightRadius;
+  for(const panel of [structurePanel,structureLayout.querySelector('.mb-editor')]){
+   for(const corner of ['borderTopLeftRadius','borderTopRightRadius','borderBottomLeftRadius','borderBottomRightRadius'])check(getComputedStyle(panel)[corner]===panelRadius,theme+' Builder panel radius differs: '+corner);
+  }
+  check(panelRadius==='12px',theme+' shared panel radius differs from Preview');
+
   check(getComputedStyle(structurePanel).backgroundColor===expectedGlass&&getComputedStyle(structurePanel).backdropFilter==='blur(1px)',theme+' material structure glass differs from toolbar');
 
   const menuToggle=document.createElement('button');menuToggle.className='mb-builder-nav-toggle';menuToggle.dataset.builderMenu='';menuToggle.textContent='Menu';buildTools.prepend(menuToggle);
