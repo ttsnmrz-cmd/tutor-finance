@@ -68,6 +68,6 @@ export function deleteSection(plan:Plan,id:string,destination?:string,deleteCont
  const contents=plan.blocks.filter(b=>b.stage===id);
  if(contents.length&&!target&&!deleteContents)throw Error('Choose a destination or confirm deletion of exercises.');
  const remaining=plan.blocks.filter(b=>b.stage!==id);
- const moved=target?contents.map((b,i)=>({...b,stage:target.id,scope:(target.homework?'homework':'lesson') as Block['scope'],joinPrevious:i===0?false:b.joinPrevious})):[];
+ const moved=target?contents.map((b,i)=>({...b,stage:target.id,scope:(target.homework?'homework':'lesson') as Block['scope'],joinPrevious:i===0?false:(b as Block&{joinPrevious?:boolean}).joinPrevious})):[];
  return {...plan,stages:plan.stages.filter(s=>s.id!==id),blocks:[...remaining,...moved]};
 }
