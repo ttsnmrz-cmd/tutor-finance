@@ -35,7 +35,7 @@ export function previewWordBank(block:Block):string[]{
  const mode=exerciseLabel(block);
  if(mode.startsWith('Drag & Drop'))return [...new Set(block.items.flatMap(i=>i.options||[]))];
  if(mode!=='Gap Fill (Text)')return [];
- const answers=block.items.map(i=>(i.expected||'').trim()).filter(Boolean);
+ const answers=block.items.map(i=>(i.expected??i.prompt??'').trim()).filter(Boolean);
  const words=[...answers].sort((a,b)=>a.localeCompare(b));
  return words.length>1&&words.every((word,i)=>word===answers[i])?words.reverse():words;
 }
@@ -46,9 +46,10 @@ export function ExercisePresentation({block,assetScope='',teacherHints=true}:{bl
  const nonce=useRef(crypto.randomUUID()),touch=useRef<number|null>(null);
  const gaps=block.content.split(/_{2,}/g);
  const total=gaps.length>1?gaps.length-1:block.items.reduce((n,i)=>n+Math.max(1,(i.prompt.match(/_{2,}/g)||[]).length),0);
- const canCheck=block.type==='gaps'&&words.length>0&&total===block.items.length&&block.items.every(i=>!!i.expected?.trim());
+ const gapExpected=(index:number)=>block.items[index]?.expected??(mode==='Gap Fill (Text)'?block.items[index]?.prompt:undefined)??'';
+ const canCheck=block.type==='gaps'&&words.length>0&&total===block.items.length&&block.items.every((_,i)=>!!gapExpected(i).trim());
  const normalized=(value:string)=>value.normalize('NFKC').trim().replace(/\s+/g,' ').toLocaleLowerCase();
- const correct=(index:number)=>placements[index]!==undefined&&normalized(words[placements[index]])===normalized(block.items[index]?.expected||'');
+ const correct=(index:number)=>placements[index]!==undefined&&typeof words[placements[index]]==='string'&&normalized(words[placements[index]])===normalized(gapExpected(index));
  const score=block.items.reduce((n,_,i)=>n+(correct(i)?1:0),0);
  function place(token:number,index:number){if(!Number.isInteger(token)||token<0||token>=words.length)return;setChecked(false);setPlacements(old=>{const next={...old};Object.keys(next).forEach(k=>{if(next[+k]===token)delete next[+k];});next[index]=token;return next;});setSelectedWord(null);}
  function drag(e:React.DragEvent,token:number){e.dataTransfer.setData('application/x-mec-preview-word',JSON.stringify({nonce:nonce.current,token}));e.dataTransfer.effectAllowed='move';}
