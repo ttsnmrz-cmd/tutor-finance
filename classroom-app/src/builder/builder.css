@@ -585,3 +585,11 @@ html[data-theme="dark"] .mb-text-image-menu .mb-image-menu-actions>.mb-image-rem
 .mb-builder .mb-inline-syntax-popup[hidden]{display:none!important;}
 .mb-builder .mb-inline-syntax-popup p{margin:0 0 6px;overflow-wrap:anywhere;}
 .mb-builder .mb-inline-bulk textarea{margin-top:0;}
+
+/* Compact distractor disclosure and help next to its input mode. */
+.mb-builder .mb-image-distractors{display:grid;justify-items:start;gap:4px;min-width:0;}
+.mb-builder .mb-image-distractors textarea{width:100%;min-height:64px;box-sizing:border-box;}
+.mb-builder .mb-inline-author>.mb-tf-buttons{align-items:center;}
+.mb-builder .mb-inline-author>.mb-tf-buttons .mb-inline-help-button{min-width:28px;min-height:28px;padding:2px 6px;border:0;background:transparent;color:var(--purple);}
+.mb-builder .mb-inline-author>.mb-tf-buttons .mb-inline-syntax-popup{left:0;right:auto;}
+@media(max-width:700px){.mb-builder .mb-inline-author>.mb-tf-buttons .mb-inline-syntax-popup{left:auto;right:0;width:min(300px,calc(100vw - 48px));}}

@@ -8,14 +8,30 @@ import {appendInlineFormatting,preserveInlineFormatting,replaceInlineFormatting}
 const syntax='[Option 1 | *Correct option | Option 3]';
 const example='We [go | *went | have gone] to the cinema yesterday.';
 
-export function InlineChoiceBulkDialog({block,onApply,onClose,renderPreview}:{block:Block;onApply:(block:Block)=>void;onClose:()=>void;renderPreview:(block:Block)=>React.ReactNode}){
- const hint=useId();
+export function InlineChoiceSyntaxHelp(){
+ const hint=useId(),[helpOpen,setHelpOpen]=useState(false),[copyStatus,setCopyStatus]=useState('');
+ const tr=(en:string,ruText:string)=>getLanguage()==='ru'?ruText:en;
+ async function copyExample(){
+  try{await navigator.clipboard.writeText(example);setCopyStatus(tr('Copied.','Пример скопирован.'));}
+  catch{setCopyStatus(tr('Select the example and copy it manually.','Выделите пример и скопируйте вручную.'));}
+ }
+
+ return <div className="mb-inline-syntax-help" onKeyDown={e=>{if(e.key==='Escape'){setHelpOpen(false);e.currentTarget.querySelector('button')?.focus();}}}>
+    <button type="button" className="mb-inline-help-button" aria-label={tr('Bulk input format','Формат массового ввода')} aria-expanded={helpOpen} aria-controls={hint} onClick={()=>setHelpOpen(v=>!v)}>ⓘ</button>
+    <div id={hint} className="mb-inline-syntax-popup" hidden={!helpOpen}>
+     <p>{tr('Put each choice in brackets, separate options with |, and mark the correct one with *.','Заключайте каждый элемент в квадратные скобки, разделяйте варианты знаком | и отмечайте правильный звёздочкой *.')}</p>
+     <p><code>{syntax}</code></p>
+     <p><code>{example}</code></p>
+     <button type="button" onClick={()=>void copyExample()}>{tr('Copy Example','Копировать пример')}</button> <span role="status">{copyStatus}</span>
+    </div>
+   </div>;
+}
+
+export function InlineChoiceBulkDialog({block,onApply,onClose,renderPreview,externalHelp=false}:{externalHelp?:boolean;block:Block;onApply:(block:Block)=>void;onClose:()=>void;renderPreview:(block:Block)=>React.ReactNode}){
  const [mode,setMode]=useState<'append'|'edit'>('edit');
  const [draft,setDraft]=useState(()=>serializeInlineChoices(block));
- const [helpOpen,setHelpOpen]=useState(false);
  const hasExisting=!!(block.content.trim()||block.items.length||/data-mec-image|data-answer-field|<table\b/i.test(formatOf(block,'content',block.content)||''));
  const [preview,setPreview]=useState(false);
- const [copyStatus,setCopyStatus]=useState('');
  const ru=getLanguage()==='ru';
  const tr=(en:string,ruText:string)=>ru?ruText:en;
  const parsed=useMemo(()=>parseInlineChoices(draft),[draft]);
@@ -41,24 +57,13 @@ export function InlineChoiceBulkDialog({block,onApply,onClose,renderPreview}:{bl
  };
  const error=!parsed.ok?tr('Line','Строка')+' '+parsed.line+', '+tr('item','элемент')+' '+parsed.item+'. '+errors[parsed.code]:
   '';
- async function copyExample(){
-  try{await navigator.clipboard.writeText(example);setCopyStatus(tr('Copied.','Пример скопирован.'));}
-  catch{setCopyStatus(tr('Select the example and copy it manually.','Выделите пример и скопируйте вручную.'));}
- }
  return <section className="mb-inline-bulk" aria-label={tr('Bulk Edit','Массовое редактирование')}>
-  <div className="mb-inline-bulk-top">
+  {(hasExisting||!externalHelp)&&<div className="mb-inline-bulk-top">
    {hasExisting&&<label className="mb-inline-append-toggle"><input type="checkbox" checked={mode==='append'} onChange={e=>switchMode(e.target.checked?'append':'edit')}/>{tr('Append to existing text','Добавить в конец текста')}</label>}
-   <div className="mb-inline-syntax-help" onKeyDown={e=>{if(e.key==='Escape'){setHelpOpen(false);e.currentTarget.querySelector('button')?.focus();}}}>
-    <button type="button" className="mb-inline-help-button" aria-label={tr('Bulk input format','Формат массового ввода')} aria-expanded={helpOpen} aria-controls={hint} onClick={()=>setHelpOpen(v=>!v)}>ⓘ</button>
-    <div id={hint} className="mb-inline-syntax-popup" hidden={!helpOpen}>
-     <p>{tr('Put each choice in brackets, separate options with |, and mark the correct one with *.','Заключайте каждый элемент в квадратные скобки, разделяйте варианты знаком | и отмечайте правильный звёздочкой *.')}</p>
-     <p><code>{syntax}</code></p>
-     <p><code>{example}</code></p>
-     <button type="button" onClick={()=>void copyExample()}>{tr('Copy Example','Копировать пример')}</button> <span role="status">{copyStatus}</span>
-    </div>
-   </div>
-  </div>
-  <textarea autoFocus rows={8} aria-label={tr('Exercise text','Текст упражнения')} aria-describedby={helpOpen?hint:undefined} aria-invalid={!!error} value={draft} onChange={e=>{setDraft(e.target.value);setPreview(false);}}/>
+
+   {!externalHelp&&<InlineChoiceSyntaxHelp/>}
+  </div>}
+  <textarea autoFocus rows={8} aria-label={tr('Exercise text','Текст упражнения')} aria-invalid={!!error} value={draft} onChange={e=>{setDraft(e.target.value);setPreview(false);}}/>
   <p role="status">{tr('Choices found','Распознано элементов')}: {parsed.count}</p>
   {error&&<p role="alert">{error}</p>}
   {needsReplacement&&<p className="mb-help">{tr('This full-text edit cannot preserve the original formatting. You can append to the existing text instead, or explicitly replace the entire exercise.','При редактировании всего текста не удаётся сохранить исходное форматирование. Можно добавить новый текст или явно заменить всё упражнение.')}</p>}

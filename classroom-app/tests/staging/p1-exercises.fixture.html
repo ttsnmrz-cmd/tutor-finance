@@ -10,7 +10,7 @@ import {setProfiProfitSupabase} from '../../src/supabase.ts';
 import {MediaEditor,MediaPreview} from '../../src/builder/MediaExercise.tsx';
 import {ExerciseEditor} from '../../src/builder/ExerciseEditor.tsx';
 import {ExercisePreview} from '../../src/builder/ExercisePreview.tsx';
-import {ImageLabelingPreview} from '../../src/builder/ImageLabelingExercise.tsx';
+import {ImageLabelingPreview,ImageLabelingEditor} from '../../src/builder/ImageLabelingExercise.tsx';
 import {ColumnsPreview} from '../../src/builder/ColumnsExercise.tsx';
 import {TrueFalsePreview} from '../../src/builder/TrueFalseExercise.tsx';
 import {OrderingPreview} from '../../src/builder/OrderingExercise.tsx';
@@ -55,6 +55,18 @@ try{
  await waitFor(()=>holder.querySelector('.mb-order-correct-index'),'normal teacher hints');
  check(order()!=='0,1,2'&&button('Check answers'),'normal mode unchanged');
  const image={...base,id:'image',type:'text',choiceMode:'image_labeling',labelZones:[{id:'z1',answer:'lion',x:0,y:0,w:40,h:40},{id:'z2',answer:'wolf',x:40,y:20,w:40,h:40}]};
+ function DistractorsFixture({gap=false}){const [current,setCurrent]=useState({...image,choiceMode:gap?'image_gap':'image_labeling',imageGapMode:'drag',labelDistractors:[]});return React.createElement(ImageLabelingEditor,{block:current,onChange:setCurrent,scope:''});}
+ for(const gap of [false,true]){
+  mount(React.createElement(DistractorsFixture,{key:'distractors:'+gap,gap}));
+  const toggle=holder.querySelector('.mb-image-distractors button');
+  check(toggle&&toggle.getAttribute('aria-expanded')==='false'&&!holder.querySelector('.mb-image-distractors textarea'),'distractors must start collapsed');
+  flushSync(()=>toggle.click());
+  const field=holder.querySelector('.mb-image-distractors textarea');
+  check(field,'distractors field missing after expansion');
+  flushSync(()=>{Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set.call(field,'cat\ndog');field.dispatchEvent(new InputEvent('input',{bubbles:true}));});
+  flushSync(()=>toggle.click());check(toggle.textContent.includes('(2)')&&!holder.querySelector('.mb-image-distractors textarea'),'collapsed distractors count missing');
+  flushSync(()=>toggle.click());check(holder.querySelector('.mb-image-distractors textarea').value==='cat\ndog','distractors lost after reopening');
+ }
  mount(React.createElement(ImageLabelingPreview,{key:'teacher-image',block:image,scope:'',teacherHints:true}));
  await waitFor(()=>holder.querySelectorAll('.mb-image-label-answer').length===2,'teacher answer labels');
  check([...holder.querySelectorAll('.mb-image-label-answer')].map(e=>e.textContent).join(',')==='lion,wolf','wrong teacher labels');
