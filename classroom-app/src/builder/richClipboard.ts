@@ -1,3 +1,4 @@
+import {trimEditorTail} from './trimEditorTail';
 import {sanitizeHtml} from './textFormatting';
 
 // Only import editable content, not app UI, foreign image IDs or answer IDs.
@@ -18,7 +19,7 @@ export function clipboardMarkup(html:string){
   if(!['S','STRIKE'].includes(tag)&&decoration.includes('line-through'))wrappers.push('s');
   if(wrappers.length&&!['TABLE','THEAD','TBODY','TR','UL','OL'].includes(tag)){let node:HTMLElement=el;for(const name of wrappers){const wrap=document.createElement(name);wrap.append(...Array.from(node.childNodes));node.append(wrap);node=wrap;}}
  });
- return sanitizeHtml(t.innerHTML);
+ const cleaned=document.createElement('div');cleaned.innerHTML=sanitizeHtml(t.innerHTML);trimEditorTail(cleaned);return cleaned.innerHTML;
 }
 
 /** Recognize explicit Markdown tables and rectangular tab-separated clipboard data. */
@@ -48,7 +49,7 @@ export function insertRichClipboard(root:HTMLElement|null,data:DataTransfer){
  if(!root||!selection?.rangeCount||!root.contains(selection.getRangeAt(0).commonAncestorContainer))return false;
  const range=selection.getRangeAt(0);
  const cell=(n:Node)=>(n instanceof Element?n:n.parentElement)?.closest('td,th');
- const text=data.getData('text/plain');
+ const text=data.getData('text/plain').replace(/(?:[ \t\u00a0]*[\r\n])+[\s\u200B\uFEFF]*$/,'');
  const rich=clipboardMarkup(data.getData('text/html'));
  const html=/<table[\s>]/i.test(rich)?rich:plainTableMarkup(text)||rich;
  // Prevent nested tables and cross-cell deletion; use the plain representation in a cell.
