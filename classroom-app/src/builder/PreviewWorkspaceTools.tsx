@@ -78,7 +78,7 @@ export function PreviewControls({activeId,scopeKey,onNotes,studentMode=false,liv
   }
   void loadDuration();return()=>{active=false;};
  },[studentMode,liveSessionId]);
- const targetMinutes=calendarDuration?.session===liveSessionId?calendarDuration!.minutes:Number(durationMinutes)>0&&Number.isFinite(Number(durationMinutes))?Number(durationMinutes):60;
+ const targetMinutes=calendarDuration&&calendarDuration.session===liveSessionId?calendarDuration.minutes:Number(durationMinutes)>0&&Number.isFinite(Number(durationMinutes))?Number(durationMinutes):60;
  const remaining=targetMinutes*60-elapsed;
  const timerPhase=remaining<=0?'expired':remaining<=300?'warning':'normal';
 
