@@ -188,6 +188,13 @@ try{
  const reviewAnswer=await waitFor(()=>holder.querySelector('.mb-media-instructions textarea'),'media review answer missing');
  check(reviewAnswer.readOnly&&reviewAnswer.value==='Recorded answer','media review must restore readonly answer');
  check(holder.querySelector('.mb-youtube button')&&!holder.querySelector('.mb-youtube button').closest('[inert]'),'review media playback must remain available');
+ // Typed homework uses the same authored prompt fallback as text gaps.
+ const typedHomework={...typed,id:'typed-homework',content:'She __. They __.',items:[{prompt:'works'},{prompt:'work'}]};
+ mount(React.createElement(ExercisePreview,{key:'typed-homework',plan:plan(typedHomework),selected:typedHomework.id,scopeKey:'homework:typed-homework',studentMode:true,homework:{answers:{'typed-homework:answers':{0:'WORKS.',1:'wrong'}},readOnly:false,onChange:()=>{}},onBack:()=>{}}));
+ await waitFor(()=>button('Check answers')&&!button('Check answers').disabled,'typed homework check disabled after stripping expected');
+ button('Check answers').click();
+ await waitFor(()=>holder.querySelectorAll('.mb-typed-answer[data-result]').length===2,'typed homework feedback missing');
+ check([...holder.querySelectorAll('.mb-typed-answer')].map(e=>e.dataset.result).join(',')==='correct,incorrect','typed homework grading incorrect');
  // Homework RPC removes expected, but authored gap prompts retain the word.
  const publicGap={...base,id:'public-gap',type:'gaps',content:'We __ home. They __ here.',items:[{prompt:'went'},{prompt:'stayed'}]};
  let gapSaved={};
