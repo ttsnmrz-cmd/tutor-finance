@@ -87,6 +87,30 @@
     'Черновик':'Draft','Готово':'Ready','Материалы не найдены.':'No matching materials.',
     'Платежей нет':'No payments yet','Переключить тему':'Toggle theme'
   };
+  Object.assign(uiLabels, {
+  "Работа с учениками, материалами, занятиями, домашними заданиями, оплатами и Telegram": "Manage students, materials, live lessons, homework, payments and Telegram",
+  "6. Личный кабинет ученика": "6. Student portal",
+  "В меню «⋮» ученика выберите «Ссылка ученика» и отправьте персональную ссылку самому ученику. Не публикуйте её в общих чатах.": "Open the student’s actions menu, choose Student link and send the personal link directly to the student. Do not share it in public chats.",
+  "В кабинете ученик видит календарь, занятия и заметки, баланс и платежи. Здесь можно присоединиться к открытому преподавателем занятию, выполнить назначенную домашнюю работу, открыть свой блокнот и словарь.": "The student portal shows the calendar, lessons and notes, balance and payments. Students can join an active lesson, complete assigned homework and open their personal notebook and vocabulary.",
+  "12. Материалы и конструктор": "12. Materials and builder",
+  "Откройте раздел «Материалы», создайте урок и добавьте секции и упражнения. Используйте Manual Input или Bulk Edit, если выбранный тип упражнения поддерживает массовый ввод. Сохраните изменения и откройте Preview, чтобы проверить задания.": "Open Materials, create a lesson, and add sections and exercises. Use Manual Input or Bulk Edit where supported by the exercise type. Save your changes and open Preview to check the activities.",
+  "13. Интерактивное занятие": "13. Live lesson",
+  "Откройте занятие в календаре, запустите его и выберите материал. Ученик подключается через личный кабинет. Для голосовой и видеосвязи используйте Google Meet, если ссылка настроена.": "Open a lesson in the calendar, start it and choose a material. The student joins from their personal portal. Use Google Meet for audio and video if a link is configured.",
+  "Во время урока используйте Follow me, Bring student here, указку, Live Notes и Fillers. Проверьте ответы ученика и завершите занятие кнопкой Finish lesson.": "During a lesson, use Follow me, Bring student here, the pointer, Live Notes and Fillers. Review the student's answers and finish the lesson with Finish lesson.",
+  "14. Домашние задания, блокнот и словарь": "14. Homework, notebook and vocabulary",
+  "В конструкторе выделите секцию для домашней работы и назначьте её ученику. Ученик открывает Homework в личном кабинете, выполняет задания и отправляет их кнопкой Submit. Преподаватель открывает отправленную работу для проверки, оставляет комментарий и при необходимости возвращает её на доработку.": "Mark a section as homework in the builder and assign it to a student. The student opens Homework in the portal, completes it and presses Submit. The teacher opens the submission for review, leaves feedback and can return it for revision.",
+  "My Notebook предназначен для личных записей ученика. В My Vocabulary можно сохранять слова, произношение и перевод, а затем практиковать выбранные слова.": "My Notebook is for the student's personal notes. In My Vocabulary, students can save words, pronunciation and translations, then practise selected words.",
+  "Настройте ProfiProfit под свой часовой пояс и рабочий процесс.": "Set up ProfiProfit for your time zone and teaching workflow.",
+  "Инструкция по работе с ProfiProfit": "ProfiProfit user guide",
+  "Материалы, интерактивные занятия, домашние задания, кабинет ученика, календарь и платежи.": "Materials, live lessons, homework, student portal, calendar and payments.",
+  "Открыть инструкцию": "Open guide",
+  "Подключите Telegram преподавателя для личных уведомлений ProfiProfit. Подключение бота и указание контактного username для учеников — разные настройки.": "Connect your teacher Telegram account for personal ProfiProfit notifications. Connecting the bot and entering a contact username for students are separate settings.",
+  "1. Создайте ссылку. 2. Откройте её в Telegram. 3. Нажмите Start. После этого проверьте статус подключения в настройках.": "1. Create a connection link. 2. Open it in Telegram. 3. Press Start. Then check the connection status in Settings.",
+  "Для преподавателя и ученика используются разные персональные ссылки подключения. Обычная ссылка на бота не заменяет персональную ссылку.": "Teachers and students use different personal connection links. The general bot link does not replace a personal link.",
+  "Откройте карточку ученика, затем настройки Telegram. Скопируйте персональную ссылку подключения и отправьте её ученику.": "Open the student card, then Telegram settings. Copy the personal connection link and send it directly to the student.",
+  "Подключение позволяет получать доступные уведомления ProfiProfit. Набор уведомлений зависит от включённых функций и настроек. Контактный Telegram username можно указать отдельно.": "Connecting enables available ProfiProfit notifications. The types of notifications depend on enabled features and settings. The contact Telegram username can be entered separately.",
+  "В меню профиля можно переключить язык и светлую/тёмную тему. В основных настройках укажите имя преподавателя, часовой пояс и валюту. Выбор валюты меняет только обозначение сумм — пересчёта по курсу нет.": "Use the profile menu to switch language and light/dark theme. In Settings, set your display name, time zone and currency. Changing currency only changes the displayed symbol; amounts are not converted."
+});
   const exactReverse=Object.fromEntries(Object.entries(uiLabels).map(([ru,en])=>[en,ru]));
   const reverse = {};
   Object.entries(dictionaries.en).forEach(([ru,en]) => reverse[en] = ru);
