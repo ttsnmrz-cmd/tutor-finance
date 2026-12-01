@@ -19,7 +19,7 @@ function Grip(){return <svg aria-hidden="true" width="14" height="20" viewBox="0
 
 export function MaterialStructure({plan,active,section,collapsed,menu,onMenu,onToggle,onSelect,onSection,onRename,onDeleteSection,onEditPrompts,onAddSection,onAddExercise,onCopyLink,onCopy,onMove,onDelete,onToggleStudentVisibility,onDrop,onAssignHomework,onCollapseStructure}:Props){
  const listRef=useRef<HTMLDivElement>(null);
- useLayoutEffect(()=>{const list=listRef.current;if(!list||!active)return;const item=Array.from(list.querySelectorAll<HTMLElement>('[data-mb-block]')).find(el=>el.dataset.mbBlock===active);if(!item)return;list.scrollTop+=item.getBoundingClientRect().top-list.getBoundingClientRect().top-4;},[active]);
+ useLayoutEffect(()=>{const list=listRef.current;if(!list||!active)return;const rows=Array.from(list.querySelectorAll<HTMLElement>('.mb-section-row,.mb-structure-exercise')).filter(el=>el.getClientRects().length>0);const index=rows.findIndex(el=>el.dataset.mbBlock===active);if(index<0)return;const first=rows[Math.max(0,index-2)];list.scrollTop+=first.getBoundingClientRect().top-list.getBoundingClientRect().top-4;},[active]);
  const drag=useRef<Drag|null>(null);
  const [dragging,setDragging]=useState<Drag|null>(null);
  const [dropTarget,setDropTarget]=useState<string|null>(null);
