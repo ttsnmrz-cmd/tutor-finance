@@ -1,5 +1,5 @@
 import {exerciseLabel} from './commands';
-import {useRef,useState} from 'react';
+import {useLayoutEffect,useRef,useState} from 'react';
 import type {Block,Plan} from '../planning/model';
 import {ui} from '../i18n';
 import './materialStructureDnd.css';
@@ -18,6 +18,8 @@ type Props={
 function Grip(){return <svg aria-hidden="true" width="14" height="20" viewBox="0 0 14 20" fill="currentColor"><circle cx="4" cy="5" r="1.4"/><circle cx="10" cy="5" r="1.4"/><circle cx="4" cy="10" r="1.4"/><circle cx="10" cy="10" r="1.4"/><circle cx="4" cy="15" r="1.4"/><circle cx="10" cy="15" r="1.4"/></svg>;}
 
 export function MaterialStructure({plan,active,section,collapsed,menu,onMenu,onToggle,onSelect,onSection,onRename,onDeleteSection,onEditPrompts,onAddSection,onAddExercise,onCopyLink,onCopy,onMove,onDelete,onToggleStudentVisibility,onDrop,onAssignHomework,onCollapseStructure}:Props){
+ const listRef=useRef<HTMLDivElement>(null);
+ useLayoutEffect(()=>{const list=listRef.current;if(!list||!active)return;const item=Array.from(list.querySelectorAll<HTMLElement>('[data-mb-block]')).find(el=>el.dataset.mbBlock===active);if(!item)return;list.scrollTop+=item.getBoundingClientRect().top-list.getBoundingClientRect().top-4;},[active]);
  const drag=useRef<Drag|null>(null);
  const [dragging,setDragging]=useState<Drag|null>(null);
  const [dropTarget,setDropTarget]=useState<string|null>(null);
@@ -70,7 +72,7 @@ export function MaterialStructure({plan,active,section,collapsed,menu,onMenu,onT
  }
  return <aside className="mb-structure" aria-label={ui('Material structure')}>
   <div className="mb-structure-heading"><h2>{ui('Material structure')}</h2><button type="button" className="mb-add-section" title={ui('Hide structure')} aria-label={ui('Hide structure')} onClick={onCollapseStructure}><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16m7-11-3 3 3 3"/></svg></button></div>
-  <div className="mb-structure-list">
+  <div className="mb-structure-list" ref={listRef}>
    {plan.stages.map(s=>{
     const target='section:'+s.id;
     return <div className="mb-stage" key={s.id}>
