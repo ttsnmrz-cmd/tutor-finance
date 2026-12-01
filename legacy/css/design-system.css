@@ -837,3 +837,44 @@ html[data-theme] #teacher-app #teacher-header.app-header{
  background-image:none!important;
  backdrop-filter:var(--pp-classroom-blur)!important;-webkit-backdrop-filter:var(--pp-classroom-blur)!important;
 }
+
+/* Materials geometry: the outer grid owns the only horizontal page inset.
+   Authoring keeps its navigation rail; Preview uses the full grid width. */
+@media(min-width:769px){
+ #teacher-app:has(#classroom-materials-root :is(.mb-authoring,.mb-student-preview))>.native-workspace,
+ #teacher-app:has(#classroom-materials-root :is(.mb-authoring,.mb-student-preview))>.native-layout{
+  padding-inline:12px!important;box-sizing:border-box!important;width:100%!important;max-width:none!important;
+ }
+ #teacher-app:has(#classroom-materials-root .mb-authoring)>.native-layout{
+  column-gap:var(--pp-classroom-gap,12px)!important;
+ }
+ #teacher-app:has(#classroom-materials-root .mb-authoring)>.native-layout>.native-sidebar{
+  background:var(--pp-classroom-surface,var(--pp-surface))!important;
+  backdrop-filter:var(--pp-classroom-blur,none)!important;-webkit-backdrop-filter:var(--pp-classroom-blur,none)!important;
+ }
+}
+#teacher-app #teacher-main:has(#classroom-materials-root .mb-authoring),
+#teacher-app #tab-materials:has(.mb-authoring),
+#teacher-app #tab-materials:has(.mb-authoring)>.app-card,
+#teacher-app #classroom-materials-root:has(.mb-authoring),
+#teacher-app #classroom-materials-root .ml-builder-host:has(.mb-authoring),
+html[data-theme] #teacher-app #classroom-materials-root .ml-builder-host>.mb-builder.mb-authoring{
+ padding-inline:0!important;margin-inline:0!important;width:100%!important;max-width:none!important;
+ min-width:0!important;box-sizing:border-box!important;
+}
+html[data-theme] #teacher-app #classroom-materials-root .ml-builder-host>.mb-builder.mb-authoring{
+ padding-top:8px!important;border:0!important;
+}
+#teacher-app #classroom-materials-root .mb-authoring>.mb-builder-toolbar,
+#teacher-app #classroom-materials-root .mb-authoring>.mb-breadcrumb,
+#teacher-app #classroom-materials-root .mb-authoring>.mb-layout{
+ width:100%!important;max-width:none!important;margin-inline:0!important;box-sizing:border-box!important;
+}
+#teacher-app #classroom-materials-root .mb-authoring>.mb-layout{gap:var(--pp-classroom-gap,12px)!important;}
+#teacher-app #classroom-materials-root .mb-authoring .mb-builder-actions>.mb-builder-material-meta{
+ flex:0 1 auto;min-width:0;margin:0!important;padding:0 4px!important;
+ color:var(--muted);font-size:12px;line-height:1.35;
+}
+#teacher-app #classroom-materials-root .mb-authoring .mb-builder-actions>.mb-builder-material-meta small{
+ white-space:normal;overflow-wrap:anywhere;
+}
