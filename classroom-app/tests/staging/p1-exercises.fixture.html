@@ -77,7 +77,10 @@ try{
  check(freeSort.closest('.mb-free-mode-controls').querySelector('.mb-author-help-button'),'sorting help missing');
 
  const selectType=holder.querySelector('.mb-exercise-type-select');
- check(selectType.value==='columns'&&![...selectType.options].some(o=>o.value==='free_columns'),'separate type still exposed');
+ selectType.click();
+ const typeMenu=await waitFor(()=>holder.querySelector('.mb-exercise-type-menu:popover-open'),'sorting type menu missing');
+ check(typeMenu.querySelector('[aria-selected="true"]')?.dataset.type==='columns'&&!typeMenu.querySelector('[data-type="free_columns"]'),'separate type still exposed');
+ typeMenu.hidePopover();
  check(exerciseLabel(columnsBlock)==='Sort into Columns','legacy display label');
  check(freeSort.closest('.mb-free-mode-toolbar')?.querySelector('.mb-tf-buttons'),'sorting checkbox not in compact toolbar');
  check(JSON.stringify(columnsSaved)===JSON.stringify(columnsBlock),'opening legacy exercise mutated data');
