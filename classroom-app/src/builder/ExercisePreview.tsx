@@ -296,8 +296,18 @@ function ExercisePreviewSession({plan,selected,onBack,onNavigate,onFinished,scop
     const header=el.parentElement?.querySelector<HTMLElement>('.mb-preview-top');
     // Keep sticky notes and word banks below the actual tools row, including
     // wrapping Pointer controls and the focus toggle on its lower edge.
+    const root=el.parentElement;
+    // In compact mode pin at the same natural page inset, not a second
+    // smaller offset that makes the toolbar jump as scrolling starts.
+    const pinnedInset=focusMode&&root?Math.max(8,Math.min(32,Math.round(root.getBoundingClientRect().top+window.scrollY))):8;
+    if(header){
+     const inset=pinnedInset+'px';
+     if(header.style.getPropertyValue('--mb-lesson-pin-top')!==inset)header.style.setProperty('--mb-lesson-pin-top',inset);
+     const overlap=top<header.getBoundingClientRect().bottom-1;
+     if(overlap)header.dataset.contentBehind='true';else delete header.dataset.contentBehind;
+    }
     const headerHeight=header?.getBoundingClientRect().height||0;
-    const stickyTop=headerHeight?Math.ceil(headerHeight+18):8;
+    const stickyTop=headerHeight?Math.ceil(headerHeight+pinnedInset+10):pinnedInset;
     update('--mb-notes-sticky-top',stickyTop);
     update('--mb-word-bank-top',stickyTop);
     // Filler height must stay stable even while scrolling the outer shell.
@@ -312,7 +322,7 @@ function ExercisePreviewSession({plan,selected,onBack,onNavigate,onFinished,scop
   // without changing its size. Identical measurements never write to layout.
   const reconcile=studentMode?undefined:window.setInterval(()=>{if(!document.hidden&&el.isConnected)resize();},120);
   return()=>{observer.disconnect();window.removeEventListener('resize',resize);window.removeEventListener('scroll',resize,true);if(reconcile!==undefined)window.clearInterval(reconcile);el.style.removeProperty('--mb-workspace-min');el.style.removeProperty('--mb-notes-height');el.style.removeProperty('--mb-notes-sticky-top');el.style.removeProperty('--mb-word-bank-top');};
- },[!!homework,studentMode,hydrated,fillerOpen]);
+ },[!!homework,studentMode,hydrated,fillerOpen,focusMode]);
  const homeworkAnswers=useRef(remoteAnswers);
  const resetExercise=(id:string)=>{if(studentFinishRequest.current||homework?.readOnly||snapshotReadOnly||transport.current?.hasConflict())return;const epoch=crypto.randomUUID();const clear=(old:Record<string,unknown>)=>({...Object.fromEntries(Object.entries(old).filter(([k])=>!k.startsWith(id+':'))),[id+':reset-epoch']:epoch});if(homework){const next=clear(homeworkAnswers.current);homeworkAnswers.current=next;setRemoteAnswers(next);homework.onChange(next);}else{setRemoteAnswers(clear);if(!snapshotMode)void navChannel.current?.send({type:'broadcast',event:'lesson-navigation',payload:{type:'reset-exercise',id,epoch}});}};
  const navChannel=useRef<ReturnType<typeof supabase.channel>|null>(null),followRef=useRef(false);
