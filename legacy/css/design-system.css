@@ -918,3 +918,13 @@ html[data-theme="dark"] #teacher-app .mb-authoring>.mb-builder-toolbar>.mb-build
 html[data-theme] #teacher-app .mb-authoring>.mb-builder-toolbar>.mb-builder-nav-toggle:focus-visible{outline:2px solid #9262ce;outline-offset:2px;}
 
 html[data-theme="dark"] #teacher-app:has(#classroom-materials-root .mb-authoring)>.native-layout.pp-mobile-open>.native-sidebar{background:#30283b!important;color:#f0edf5!important;}
+
+/* One stable menu anchor in Builder, independent of global header visibility.
+   The mobile shell must not show a second hamburger in its brand header. */
+html[data-theme] #teacher-app:has(#classroom-materials-root .mb-authoring) #teacher-header #pp-mobile-menu{display:none!important;}
+html[data-theme] #teacher-app #classroom-materials-root .mb-authoring>.mb-builder-toolbar:has(>.mb-builder-nav-toggle){
+ flex-wrap:nowrap!important;align-items:center!important;
+}
+html[data-theme] #teacher-app #classroom-materials-root .mb-authoring>.mb-builder-toolbar:has(>.mb-builder-nav-toggle)>.mb-builder-actions{
+ flex:1 1 0%!important;width:auto!important;min-width:0!important;
+}
