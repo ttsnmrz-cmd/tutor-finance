@@ -26,7 +26,7 @@ export function MaterialsLibraryPreview({user}:{user:string;onOld:()=>void}){
  const [linkNotice,setLinkNotice]=useState('');
  const [libraryState,setLibraryState]=useState<'loading'|'ready'|'error'>('loading');
  const loadGeneration=useRef(0);
- const [initialRestore,setInitialRestore]=useState(true);
+ const [initialRestore,setInitialRestore]=useState(()=>{if(readMaterialLocation(user)?.material)return true;try{return !!JSON.parse(sessionStorage.getItem('profiprofit:classroom:location:'+user)||'null')?.id;}catch{return false;}});
  const [livePreview,setLivePreview]=useState(false); const [liveSessionId,setLiveSessionId]=useState<string>();
  const [snapshot,setSnapshot]=useState<{id:string;source_plan_id:string;body:LibraryPlan['body'];participants:string[];status?:string}|null>(null);
  const [snapshotLoading,setSnapshotLoading]=useState(false),[progressStudent,setProgressStudent]=useState('');
