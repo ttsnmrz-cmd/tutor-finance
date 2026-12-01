@@ -85,6 +85,19 @@ try{
   check(firstTop>=0&&firstTop<40&&Math.abs(heading.getBoundingClientRect().top-firstTop)<2,theme+' notes heading scrolls off page: '+firstTop+' / '+heading.getBoundingClientRect().top);
   window.scrollTo(0,0);
   root.setAttribute('data-pp-teacher-wallpaper','');
+  const materials=document.querySelector('#classroom-materials-root');
+  const styleFixture=document.createElement('div');styleFixture.className='ml-builder-host';
+  styleFixture.innerHTML='<section class="mb-builder mb-authoring"><div class="mb-breadcrumb">Material</div><div class="mb-builder-toolbar"><div class="mb-builder-actions"><button>Settings</button><select><option>Draft</option></select><button class="primary mb-manual-save">Save</button><button class="mb-mode-switch">Preview</button></div><button class="mb-builder-focus-toggle">Header</button></div></section><section class="mb-builder mb-student-preview"><div class="mb-preview-top"><div class="mb-preview-tools-row"><div class="mb-preview-controls"><button>Fillers</button></div></div></div></section>';
+  materials.append(styleFixture);
+  const brand=document.createElement('header');brand.id='teacher-header';brand.className='app-header';document.querySelector('#teacher-app').prepend(brand);
+  const buildTools=styleFixture.querySelector('.mb-builder-toolbar'),previewTools=styleFixture.querySelector('.mb-preview-top');
+  const buildButton=getComputedStyle(buildTools.querySelector('.mb-mode-switch')),previewButton=getComputedStyle(previewTools.querySelector('button'));
+  for(const key of ['height','borderRadius','fontSize','fontWeight','boxShadow','backgroundColor','borderTopColor'])check(buildButton[key]===previewButton[key],theme+' builder toolbar button differs: '+key);
+  check(getComputedStyle(buildTools).backgroundColor===getComputedStyle(previewTools).backgroundColor,theme+' toolbar surfaces differ');
+  check(getComputedStyle(brand).backgroundColor===getComputedStyle(styleFixture.querySelector('.mb-breadcrumb')).backgroundColor,theme+' brand header is more transparent than breadcrumb');
+  check(getComputedStyle(buildTools.querySelector('.mb-manual-save')).height===previewButton.height,theme+' Save button height differs');
+  brand.remove();styleFixture.remove();
+
   const picker=document.querySelector('#calendar-live-picker');picker.classList.remove('hidden');
   const color=getComputedStyle(picker.firstElementChild).backgroundColor;
   check(color===(theme==='dark'?'rgb(41, 36, 53)':'rgb(244, 245, 247)'),theme+' modal background '+color);
