@@ -292,10 +292,18 @@ function ExercisePreviewSession({plan,selected,onBack,onNavigate,onFinished,scop
    const update=(name:string,value:number)=>{const next=Math.round(value)+'px';if(el.style.getPropertyValue(name)!==next)el.style.setProperty(name,next);};
    const workspaceMin=Math.max(0,viewport-top-window.scrollY-16);
    update('--mb-workspace-min',workspaceMin);
-   // A short filler must not acquire scrollable height from its sticky notes.
-   // Keep the notes at their initial available height; larger games/settings
-   // may still increase the card's natural height and scroll normally.
-   if(!studentMode)update('--mb-notes-height',Math.max(160,fillerOpen?workspaceMin:viewport-Math.max(8,top)-16));
+   if(!studentMode){
+    const header=el.parentElement?.querySelector<HTMLElement>('.mb-preview-top');
+    // Keep sticky notes and word banks below the actual tools row, including
+    // wrapping Pointer controls and the focus toggle on its lower edge.
+    const headerHeight=header?.getBoundingClientRect().height||0;
+    const stickyTop=headerHeight?Math.ceil(headerHeight+18):8;
+    update('--mb-notes-sticky-top',stickyTop);
+    update('--mb-word-bank-top',stickyTop);
+    // Filler height must stay stable even while scrolling the outer shell.
+    // Longer lesson content may scroll naturally behind the pinned toolbar.
+    update('--mb-notes-height',Math.max(0,fillerOpen?workspaceMin:viewport-Math.max(stickyTop,top)-16));
+   }
   };
   resize();const observer=new ResizeObserver(resize);if(el.parentElement)observer.observe(el.parentElement);if(el.previousElementSibling)observer.observe(el.previousElementSibling);
   window.addEventListener('resize',resize);if(!studentMode)window.addEventListener('scroll',resize,{passive:true,capture:true});
@@ -303,7 +311,7 @@ function ExercisePreviewSession({plan,selected,onBack,onNavigate,onFinished,scop
   // Reconcile geometry while visible, including header changes that move the workspace
   // without changing its size. Identical measurements never write to layout.
   const reconcile=studentMode?undefined:window.setInterval(()=>{if(!document.hidden&&el.isConnected)resize();},120);
-  return()=>{observer.disconnect();window.removeEventListener('resize',resize);window.removeEventListener('scroll',resize,true);if(reconcile!==undefined)window.clearInterval(reconcile);el.style.removeProperty('--mb-workspace-min');el.style.removeProperty('--mb-notes-height');};
+  return()=>{observer.disconnect();window.removeEventListener('resize',resize);window.removeEventListener('scroll',resize,true);if(reconcile!==undefined)window.clearInterval(reconcile);el.style.removeProperty('--mb-workspace-min');el.style.removeProperty('--mb-notes-height');el.style.removeProperty('--mb-notes-sticky-top');el.style.removeProperty('--mb-word-bank-top');};
  },[!!homework,studentMode,hydrated,fillerOpen]);
  const homeworkAnswers=useRef(remoteAnswers);
  const resetExercise=(id:string)=>{if(studentFinishRequest.current||homework?.readOnly||snapshotReadOnly||transport.current?.hasConflict())return;const epoch=crypto.randomUUID();const clear=(old:Record<string,unknown>)=>({...Object.fromEntries(Object.entries(old).filter(([k])=>!k.startsWith(id+':'))),[id+':reset-epoch']:epoch});if(homework){const next=clear(homeworkAnswers.current);homeworkAnswers.current=next;setRemoteAnswers(next);homework.onChange(next);}else{setRemoteAnswers(clear);if(!snapshotMode)void navChannel.current?.send({type:'broadcast',event:'lesson-navigation',payload:{type:'reset-exercise',id,epoch}});}};
@@ -338,7 +346,7 @@ function ExercisePreviewSession({plan,selected,onBack,onNavigate,onFinished,scop
    <button type="button" className="mb-snapshot-finish-button" disabled={finishBusy} onClick={()=>void finishLesson()}>{finishBusy?(ru?'Завершение…':'Finishing…'):(ru?'Завершить урок':'Finish lesson')}</button>
    {finishMessage&&<span role="status">{finishMessage}</span>}
   </div>}</div>;
- return <TextImageScope.Provider value={assetScope}><LiveAnswerContext.Provider value={{student:studentMode,homeworkAssignmentId:studentMode&&homework&&/^homework:[0-9a-f-]{36}$/i.test(scopeKey)?scopeKey.slice(9):undefined,shuffleSeed:liveSessionId||scopeKey,review:scopeKey.startsWith('homework:review:'),readOnly:!!homework?.readOnly||snapshotReadOnly,enabled:true,values:remoteAnswers,send:sendAnswer,reset:homework?.readOnly||snapshotReadOnly?undefined:resetExercise}}><section ref={viewportRef} style={{display:"flex",flexDirection:"column"}} className="mb-builder mb-student-preview" data-snapshot-unsaved={serverEnabled&&['saving','error','conflict'].includes(progressStatus)?'true':undefined} data-focus-mode={focusMode?"true":undefined} data-homework-mode={homework?"true":undefined} data-homework-review={scopeKey.startsWith("homework:review:")?"true":undefined} aria-label={ui('Student preview')}>  <PreviewSelectionActions key={block?.id||'empty'} studentMode={studentMode}/>
+ return <TextImageScope.Provider value={assetScope}><LiveAnswerContext.Provider value={{student:studentMode,homeworkAssignmentId:studentMode&&homework&&/^homework:[0-9a-f-]{36}$/i.test(scopeKey)?scopeKey.slice(9):undefined,shuffleSeed:liveSessionId||scopeKey,review:scopeKey.startsWith('homework:review:'),readOnly:!!homework?.readOnly||snapshotReadOnly,enabled:true,values:remoteAnswers,send:sendAnswer,reset:homework?.readOnly||snapshotReadOnly?undefined:resetExercise}}><section ref={viewportRef} style={{display:"flex",flexDirection:"column"}} className="mb-builder mb-student-preview" data-sticky-lesson-tools={!studentMode&&!homework&&!scopeKey.startsWith("homework:review:")?"true":undefined} data-snapshot-unsaved={serverEnabled&&['saving','error','conflict'].includes(progressStatus)?'true':undefined} data-focus-mode={focusMode?"true":undefined} data-homework-mode={homework?"true":undefined} data-homework-review={scopeKey.startsWith("homework:review:")?"true":undefined} aria-label={ui('Student preview')}>  <PreviewSelectionActions key={block?.id||'empty'} studentMode={studentMode}/>
   {!scopeKey.startsWith("homework:review:")&&<div className="mb-preview-top">
    {!studentMode&&snapshotToolbar}
    {(studentMode||!titleInBreadcrumb)&&<div className="mb-preview-heading-row">
