@@ -1900,3 +1900,10 @@ html[data-theme] #teacher-app #classroom-materials-root :is(.mb-authoring>.mb-bu
  border:0!important;border-radius:var(--pp-panel-radius,12px)!important;
 }
 html[data-theme] #teacher-app #classroom-materials-root .mb-authoring[data-focus-mode="true"]>.mb-builder-toolbar{top:8px!important;}
+
+/* The resting header is glass. When exercise content passes behind it,
+   mask that content with a matching readable surface, without geometry changes. */
+html[data-theme] #teacher-app #classroom-materials-root .mb-builder.mb-student-preview[data-sticky-lesson-tools="true"]>.mb-preview-top[data-content-behind="true"]{
+ background:color-mix(in srgb,var(--pp-classroom-surface,#fff),var(--pp-surface,#fff) 100%)!important;
+ backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+}
