@@ -47,3 +47,12 @@ test('reuses unchanged items including metadata without duplicating IDs',()=>{
  assert.notEqual(edited.items[3].inlineChoiceId,block.items[2].inlineChoiceId);
  assert.equal(new Set(edited.items.map(i=>i.inlineChoiceId)).size,4);
 });
+
+test('accepts spaced legacy slashes while retaining literal slashes in pipe syntax',()=>{
+ const legacy=apply(blank,'[nuts / honey / cabbage / *panther ]\n[*jungle /hungry / happy / sad]');
+ assert.deepEqual(legacy.items.map(i=>i.expected),['panther','jungle']);
+ assert.deepEqual(legacy.items.map(i=>i.options.length),[4,4]);
+ assert.equal(serializeInlineChoices(legacy),'[nuts | honey | cabbage | *panther]\n[*jungle | hungry | happy | sad]');
+ const canonical=apply(blank,'[and/or | *input / output | https://example.com]');
+ assert.deepEqual(canonical.items[0].options,['and/or','input / output','https://example.com']);
+});
