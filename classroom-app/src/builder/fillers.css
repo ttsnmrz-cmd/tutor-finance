@@ -1,0 +1,53 @@
+/* Shared game controls, scoped to Fillers in the library and live lesson. */
+.mb-fillers{
+ --filler-surface:#fff;--filler-soft:#f4f5f7;--filler-border:#c9c1d5;--filler-ink:#1f242d;--filler-muted:#6b7280;--filler-focus:#7953a6;--filler-success:#17653a;--filler-success-bg:#e6f7ec;
+ padding:clamp(12px,2vw,20px);min-height:0;container-type:inline-size;
+}
+html[data-theme="dark"] .mb-fillers{--filler-surface:#302a3d;--filler-soft:#393245;--filler-border:#625571;--filler-ink:#f0edf5;--filler-muted:#c6bdd0;--filler-focus:#b39add;--filler-success:#a9edc3;--filler-success-bg:#203f32;}
+.mb-fillers>header{align-items:center;margin-bottom:12px!important;gap:8px;}
+.mb-fillers>header h2{font-size:clamp(18px,2vw,22px);margin:0!important;}
+.mb-fillers .mb-filler-subtitle{margin:4px 0 0;font-size:13px;color:var(--filler-muted);}
+.mb-fillers>nav{gap:6px;margin:0 0 8px!important;}
+.mb-fillers .mb-filler-help{margin:0 0 10px!important;font-size:13px;}
+.mb-fillers .mb-filler-help summary,.mb-fillers .mb-filler-custom summary{cursor:pointer;color:var(--filler-muted);padding:3px 0;}
+.mb-fillers .mb-filler-help p{margin:6px 0;}
+.mb-fillers .mb-filler-settings,.mb-fillers .mb-question-bank{padding:10px;border:1px solid var(--filler-border);border-radius:12px;background:var(--filler-soft);}
+.mb-fillers .mb-filler-custom{font-size:13px;}
+.mb-fillers .mb-filler-custom textarea{margin:6px 0;}
+/* Explicit surfaces for action buttons; preserve Memory and Bingo card states. */
+.mb-fillers.mb-fillers button:not(.mb-memory-cell):not(.mb-bingo-cell):not(.active):not(.mb-filler-primary):not(.mb-bingo-primary):not(.mb-question-save):not(.mb-filler-next):not(.primary){
+ box-sizing:border-box!important;min-height:36px!important;border:1px solid var(--filler-border)!important;border-radius:8px!important;background:var(--filler-surface)!important;color:var(--filler-ink)!important;padding:7px 12px!important;
+}
+.mb-fillers.mb-fillers button:not(.mb-memory-cell):not(.mb-bingo-cell):not(.active):not(.mb-filler-primary):not(.mb-bingo-primary):not(.mb-question-save):not(.mb-filler-next):not(.primary):hover:not(:disabled){background:var(--filler-soft)!important;border-color:var(--filler-focus)!important;}
+.mb-fillers.mb-fillers button.mb-filler-primary{min-height:36px!important;border:1px solid var(--pp-action-mustard,#D99B26)!important;border-radius:8px!important;background:var(--pp-action-mustard,#D99B26)!important;color:var(--pp-action-mustard-ink,#fff)!important;font-weight:650!important;padding:7px 16px!important;}
+.mb-fillers.mb-fillers button.mb-filler-primary:hover:not(:disabled){background:var(--pp-action-mustard-hover,#b98019)!important;border-color:var(--pp-action-mustard-hover,#b98019)!important;}
+.mb-fillers.mb-fillers button:disabled:not(.mb-memory-cell){opacity:.5!important;cursor:not-allowed!important;}
+.mb-fillers.mb-fillers button:focus-visible,.mb-fillers .mb-code-input:focus-visible{outline:2px solid var(--filler-focus)!important;outline-offset:2px!important;}
+.mb-fillers .mb-code-game{display:grid;gap:12px;min-width:0;}
+.mb-fillers .mb-code-heading{display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:16px;}
+.mb-fillers .mb-code-counter{font-size:13px;font-weight:600;color:var(--filler-muted);white-space:nowrap;}
+.mb-fillers .mb-code-alphabet{display:grid;grid-template-columns:repeat(13,minmax(0,1fr));gap:4px;}
+.mb-fillers .mb-code-key{border:1px solid var(--filler-border);border-radius:8px;background:var(--filler-surface);color:var(--filler-ink);text-align:center;padding:5px 2px;line-height:1.35;min-width:0;}
+.mb-fillers .mb-code-key>div{font-size:12px;}
+@container (min-width:1100px){.mb-fillers .mb-code-alphabet{grid-template-columns:repeat(26,minmax(0,1fr));}}
+@container (max-width:500px){.mb-fillers .mb-code-alphabet{grid-template-columns:repeat(7,minmax(0,1fr));}}
+.mb-fillers .mb-code-instruction{text-align:center;margin:0!important;color:var(--filler-muted);font-size:14px;}
+.mb-fillers .mb-code-answer{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;animation:mb-code-enter .24s ease-out;}
+.mb-fillers .mb-code-letter{display:grid;gap:5px;text-align:center;width:clamp(38px,6vw,48px);flex-shrink:0;}
+.mb-fillers .mb-code-letter>strong{padding:6px 2px;border:1px solid var(--filler-border);border-radius:8px;font-size:21px;background:var(--filler-soft);color:var(--filler-ink);}
+.mb-fillers.mb-fillers .mb-code-input{background:var(--filler-surface)!important;color:var(--filler-ink)!important;border:2px solid var(--filler-focus)!important;}
+.mb-fillers.mb-fillers .mb-code-input:focus{outline:2px solid var(--filler-focus)!important;outline-offset:2px;}
+.mb-fillers.mb-fillers .mb-code-answer[data-correct="true"] .mb-code-input{border-color:#26965b!important;background:var(--filler-success-bg)!important;color:var(--filler-success)!important;animation:mb-code-pop .35s ease-out;}
+.mb-fillers .mb-code-actions{display:flex;gap:8px;justify-content:center;align-items:center;flex-wrap:wrap;}
+.mb-fillers .mb-code-next{display:flex;justify-content:flex-end;}
+.mb-fillers .mb-code-feedback,.mb-fillers .mb-filler-feedback{position:relative;text-align:center;display:grid;gap:5px;min-width:0;}
+.mb-fillers .mb-code-feedback:empty,.mb-fillers .mb-filler-feedback:empty{display:none;}
+.mb-fillers .mb-filler-success{color:var(--filler-success);font-weight:750;animation:mb-code-pop .35s ease-out;}
+.mb-fillers .mb-code-retry{color:var(--filler-muted);}
+.mb-filler-confetti{position:absolute;inset:0;pointer-events:none;z-index:3;overflow:visible;}
+.mb-filler-confetti>i{position:absolute;left:50%;top:50%;width:7px;height:10px;border-radius:2px;opacity:0;animation:mb-filler-confetti 1050ms var(--confetti-delay) cubic-bezier(.15,.55,.3,1) both;}
+.mb-filler-confetti>i:nth-child(3n){border-radius:50%;width:8px;height:8px;}
+@keyframes mb-filler-confetti{0%{opacity:0;transform:translate(0,0) rotate(0)}12%{opacity:1}55%{opacity:1;transform:translate(var(--confetti-x),var(--confetti-y)) rotate(var(--confetti-turn))}100%{opacity:0;transform:translate(var(--confetti-x),45px) rotate(var(--confetti-turn))}}
+@keyframes mb-code-pop{0%,100%{transform:scale(1)}45%{transform:scale(1.055)}}
+@keyframes mb-code-enter{from{opacity:.55;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
+@media(prefers-reduced-motion:reduce){.mb-filler-confetti{display:none}.mb-fillers .mb-code-answer,.mb-fillers .mb-code-input,.mb-fillers .mb-filler-success{animation:none!important;}}
