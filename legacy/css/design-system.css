@@ -851,6 +851,8 @@ html[data-theme] #teacher-app #teacher-header.app-header{
  #teacher-app:has(#classroom-materials-root .mb-authoring)>.native-layout>.native-sidebar{
   background:var(--pp-classroom-surface,var(--pp-surface))!important;
   backdrop-filter:var(--pp-classroom-blur,none)!important;-webkit-backdrop-filter:var(--pp-classroom-blur,none)!important;
+  border:0!important;box-shadow:none!important;opacity:1!important;box-sizing:border-box!important;
+  border-radius:var(--pp-panel-radius,12px)!important;
  }
 }
 #teacher-app #teacher-main:has(#classroom-materials-root .mb-authoring),
@@ -863,7 +865,7 @@ html[data-theme] #teacher-app #classroom-materials-root .ml-builder-host>.mb-bui
  min-width:0!important;box-sizing:border-box!important;
 }
 html[data-theme] #teacher-app #classroom-materials-root .ml-builder-host>.mb-builder.mb-authoring{
- padding-top:8px!important;border:0!important;
+ padding-top:0!important;border:0!important;
 }
 #teacher-app #classroom-materials-root .mb-authoring>.mb-builder-toolbar,
 #teacher-app #classroom-materials-root .mb-authoring>.mb-breadcrumb,
@@ -877,4 +879,12 @@ html[data-theme] #teacher-app #classroom-materials-root .ml-builder-host>.mb-bui
 }
 #teacher-app #classroom-materials-root .mb-authoring .mb-builder-actions>.mb-builder-material-meta small{
  white-space:normal;overflow-wrap:anywhere;
+}
+
+/* Match the Builder navigation surfaces to the toolbar, while keeping
+   the actual exercise editor opaque and its inputs legible. */
+#teacher-app #classroom-materials-root .mb-authoring .mb-layout>.mb-structure{
+ background:var(--pp-classroom-surface,var(--pp-surface))!important;
+ backdrop-filter:var(--pp-classroom-blur,none)!important;-webkit-backdrop-filter:var(--pp-classroom-blur,none)!important;
+ background-image:none!important;opacity:1!important;
 }
