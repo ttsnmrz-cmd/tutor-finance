@@ -1,6 +1,6 @@
 // Semantic anchors are scoped to a shared exercise, not the responsive page.
 // Never guess a position on a different element when a semantic anchor is missing.
-const excluded='.mb-preview-teacher-note,.mb-teacher-hint,.mb-teacher-hint-tooltip,[aria-hidden="true"],[hidden],script,style';
+const excluded='.mb-preview-teacher-note,.mb-teacher-hint,.mb-teacher-hint-tooltip,.mb-teacher-answer-hint,.mb-image-label-teacher-zone,[aria-hidden="true"],[hidden],script,style';
 const controls='[data-match-side][data-match-id],button,input,textarea,select,img,video,canvas';
 const bounded=n=>Number.isFinite(n)&&n>=-0.1&&n<=1.1;
 const visible=el=>!!el?.getClientRects().length&&!el.closest(excluded);
@@ -27,9 +27,20 @@ function charAt(x,y){
  return [];
 }
 export function capturePointerAnchor(root,x,y){
- const target=document.elementFromPoint(x,y);if(!root||!target||!root.contains(target)||target.closest(excluded))return null;
+ const target=document.elementFromPoint(x,y);if(!root||!target||!root.contains(target))return null;
  const block=target.closest('[data-preview-element]');if(!block||!root.contains(block))return null;
  const blockId=block.getAttribute('data-preview-element');
+ // Image overlays differ between teacher and student. Use the shared image
+ // rectangle even when a teacher-only answer label covers the image.
+ const stage=target.closest('.mb-image-label-stage'),image=stage?.querySelector('img');
+ if(image&&visible(image)){
+  const r=image.getBoundingClientRect();
+  if(r.width&&r.height&&x>=r.left&&x<=r.right&&y>=r.top&&y<=r.bottom){
+   const key=controlKey(image),matches=list(block,controls).filter(el=>controlKey(el)===key),index=matches.indexOf(image);
+   if(index>=0)return {v:2,blockId,kind:'control',key,index,count:matches.length,uv:relative(x,y,r)};
+  }
+ }
+ if(target.closest(excluded))return null;
  const control=target.closest(controls);
  if(control&&block.contains(control)){
   const key=controlKey(control),matches=list(block,controls).filter(el=>controlKey(el)===key),index=matches.indexOf(control);
@@ -39,9 +50,15 @@ export function capturePointerAnchor(root,x,y){
  if(node?.nodeType===3&&block.contains(node)&&!node.parentElement.closest(excluded)){
   const nodes=textNodes(block),index=nodes.indexOf(node);
   if(index>=0){
-   const text=nodes.map(n=>n.nodeValue).join(''),absolute=nodes.slice(0,index).reduce((sum,n)=>sum+n.length,0)+Math.min(node.length-1,offset);
+   // A caret is an insertion boundary, not the glyph under the pointer.
+   // Choose the closest character rectangle on either side of that boundary.
+   const candidates=[offset-1,offset].filter(i=>i>=0&&i<node.length).map(i=>({i,r:charRect(node,i)})).filter(c=>c.r);
+   const distance=r=>Math.hypot(Math.max(r.left-x,0,x-r.right),Math.max(r.top-y,0,y-r.bottom));
+   candidates.sort((a,b)=>distance(a.r)-distance(b.r)||Math.abs(x-(a.r.left+a.r.right)/2)-Math.abs(x-(b.r.left+b.r.right)/2));
+   const glyph=candidates[0];
+   const text=nodes.map(n=>n.nodeValue).join(''),absolute=nodes.slice(0,index).reduce((sum,n)=>sum+n.length,0)+(glyph?.i??Math.min(node.length-1,offset));
    const from=Math.max(0,absolute-24),quote=text.slice(from,absolute+25),within=absolute-from;
-   const r=charRect(node,offset);
+   const r=glyph?.r;
    if(r&&quote.trim()&&x>=r.left-10&&x<=r.right+10&&y>=r.top-8&&y<=r.bottom+8){
     const occurrence=text.indexOf(quote);
     if(occurrence===from&&text.indexOf(quote,from+1)===-1)return {v:2,blockId,kind:'text',quote,within,uv:relative(x,y,r).map(n=>Math.max(0,Math.min(1,n)))};
