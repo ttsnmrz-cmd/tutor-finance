@@ -757,7 +757,7 @@ html[data-pp-student-background] #student-live-material[data-mode="homework"] .p
 
 #student-live-material[data-mode="homework"] .pp-homework-toolbar{display:flex;flex:0 0 auto;align-items:center;justify-content:flex-end;gap:10px;padding:10px 12px;flex-wrap:wrap;background:var(--card-bg);border:1px solid var(--pp-shell-border);border-radius:12px}
 #student-live-material[data-mode="homework"] .pp-homework-save-status{font-size:12px;color:var(--text-secondary)}
-#student-live-material[data-mode="homework"] .pp-homework-submit{background:#946414!important;color:#fff!important;border:1px solid #D99B26!important;border-radius:10px!important;padding:10px 18px!important;font-weight:650;cursor:pointer}
+#student-live-material[data-mode="homework"] .pp-homework-submit{background:#A66B00!important;color:#fff!important;border:1px solid #D99B26!important;border-radius:10px!important;padding:10px 18px!important;font-weight:650;cursor:pointer}
 #student-live-material[data-mode="homework"] .pp-homework-submit:hover{background:#e5ae40!important}
 #student-live-material[data-mode="homework"] .pp-homework-submit:disabled{opacity:.55;cursor:wait}
 #student-live-material[data-mode="homework"] .pp-homework-submit[hidden]{display:none!important}
@@ -795,7 +795,7 @@ html[data-theme="dark"] dialog.pp-homework-assign-dialog :is(select,textarea,inp
 #student-public-view .pp-student-header-actions{flex:1 1 auto!important;justify-content:flex-end!important;margin-left:auto!important}
 #student-public-view .pp-student-quick-actions{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:12px 0 16px;min-width:0}
 #student-public-view .pp-student-quick-actions .pp-student-join{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;font-size:14px!important;padding:9px 16px!important;min-height:44px;white-space:normal;text-decoration:none;text-align:center}
-#student-public-view .pp-student-quick-actions .pp-student-meet{background:#946414!important;color:#fff!important;border-color:#D99B26!important}
+#student-public-view .pp-student-quick-actions .pp-student-meet{background:#A66B00!important;color:#fff!important;border-color:#D99B26!important}
 @media(max-width:600px){
  #student-public-view .pp-student-header-actions{flex:1 1 100%!important;justify-content:space-between!important}
  #student-public-view .pp-student-quick-actions .pp-student-join{flex:1 1 140px}
@@ -1389,8 +1389,8 @@ html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .m
 
 /* High-contrast contextual selection actions in both themes. */
 .mb-selection-popup {background:var(--pp-raised,#fff)!important;border:1px solid #D99B26!important;box-shadow:0 6px 24px #0005!important;}
-.mb-selection-popup:not(:has(.mb-inline-form,.mb-text-image-menu)) button {background:#946414!important;color:#fff!important;font-weight:650!important;border:1px solid #A97819!important;}
-.mb-selection-popup:not(:has(.mb-inline-form,.mb-text-image-menu)) button:hover {background:#80550f!important;}
+.mb-selection-popup:not(:has(.mb-inline-form,.mb-text-image-menu)) button {background:#A66B00!important;color:#fff!important;font-weight:650!important;border:1px solid #A97819!important;}
+.mb-selection-popup:not(:has(.mb-inline-form,.mb-text-image-menu)) button:hover {background:#8C5900!important;}
 .mb-selection-popup button:focus-visible {outline:2px solid #D99B26;outline-offset:2px;}
 
 /* Searchable material selection inside the start-lesson dialog. */
@@ -1537,10 +1537,10 @@ html[data-theme] #student-live-material:not([data-mode="homework"]) .pp-student-
 #pp-vocabulary-dialog .pp-vocabulary-footer{margin-top:auto!important;padding-top:12px;border-top:1px solid var(--pp-shell-border,var(--border-color));}
 #pp-vocabulary-dialog .pp-vocabulary-footer[hidden]{display:none!important;}
 #pp-vocabulary-dialog .pp-vocabulary-save-state{margin-inline-start:auto;border-radius:8px;padding:6px 9px;font-size:13px;font-weight:650;background:#e5f4e9;color:#21613b;}
-#pp-vocabulary-dialog .pp-vocabulary-save-state[data-state=dirty]{background:#fff0d6;color:#80550f;}
+#pp-vocabulary-dialog .pp-vocabulary-save-state[data-state=dirty]{background:#fff0d6;color:#8C5900;}
 #pp-vocabulary-dialog .pp-vocabulary-save-state[data-state=busy]{background:var(--accent-soft);color:var(--text-color);}
 #pp-vocabulary-dialog .pp-vocabulary-empty{padding:18px 8px;color:var(--text-secondary);font-size:14px;}
-#pp-vocabulary-dialog .mb-vocab-listen{background:#946414!important;color:#fff!important;border-color:#946414!important;}
+#pp-vocabulary-dialog .mb-vocab-listen{background:#A66B00!important;color:#fff!important;border-color:#A66B00!important;}
 #pp-vocabulary-dialog .mb-vocab-listen svg{width:18px;height:18px;}
 #pp-vocabulary-dialog .mb-vocab-card-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));}
 #pp-vocabulary-dialog .mb-vocab-trainer[data-card-count="1"]{max-width:480px;}
@@ -1552,9 +1552,9 @@ html[data-theme] #student-live-material:not([data-mode="homework"]) .pp-student-
 html[data-theme] #student-live-material[data-mode="homework"] .pp-homework-submit,
 html[data-theme] #student-public-view .pp-student-quick-actions .pp-student-meet,
 html[data-theme] .mb-selection-popup .mb-preview-selection-actions button{
- background:#946414!important;color:#fff!important;border-color:#80550f!important;
+ background:#A66B00!important;color:#fff!important;border-color:#8C5900!important;
 }
-html[data-theme] .mb-selection-popup .mb-preview-selection-actions button:hover:not(:disabled){background:#80550f!important;}
+html[data-theme] .mb-selection-popup .mb-preview-selection-actions button:hover:not(:disabled){background:#8C5900!important;}
 html[data-theme] .mb-selection-popup .mb-student-selection-actions button{width:40px!important;height:38px!important;min-width:40px!important;min-height:38px!important;padding:6px!important;}
 html[data-theme] .mb-selection-popup .mb-student-selection-actions button svg{width:21px;height:21px;stroke:currentColor;}
 #student-live-material .pp-student-live-notes[data-notes-updated=true]{animation:pp-notes-attention 1s ease-in-out 2;}
@@ -1632,7 +1632,7 @@ html[data-theme] .mb-selection-popup .mb-student-selection-actions button svg{wi
 @container(max-width:165px){#pp-vocabulary-dialog .mb-vocab-card-grid .mb-vocab-flashcard-audio .mb-vocab-listen{padding:5px 8px!important;font-size:12px!important;}#pp-vocabulary-dialog .mb-vocab-card-actions .mb-vocab-trainer-actions>button{font-size:12px!important;padding:3px!important;}}
 
 /* Reveal only the reserved answer slot; never reposition the prompt or IPA. */
-.mb-vocab-card-grid .mb-vocab-flashcard-answer{border-top:0!important;padding:0!important;gap:3px;line-height:1.2;font-size:clamp(16px,2vw,24px);color:#946414!important;}
+.mb-vocab-card-grid .mb-vocab-flashcard-answer{border-top:0!important;padding:0!important;gap:3px;line-height:1.2;font-size:clamp(16px,2vw,24px);color:#A66B00!important;}
 .mb-vocab-card-grid .mb-vocab-flashcard-answer strong{font-weight:600!important;}
 :root[data-theme="dark"] .mb-vocab-card-grid .mb-vocab-flashcard-answer{color:#edbd62!important;}
 .mb-vocab-card-grid .mb-vocab-flashcard-audio .mb-vocab-listen{display:inline-flex!important;flex-direction:row!important;align-items:center!important;justify-content:center!important;white-space:nowrap!important;}
@@ -1679,8 +1679,8 @@ html[data-theme] .mb-selection-popup .mb-student-selection-actions button svg{wi
 #pp-vocabulary-dialog .pp-vocabulary-pronunciation .pp-vocabulary-ipa-lookup{flex:0 0 30px;width:30px;min-width:30px;padding:0!important;height:34px!important;min-height:34px!important;}
 
 /* Consistent classroom actions for teacher and learner; actual navigation class. */
-.mb-builder.mb-student-preview .mb-preview-footer>button.primary.mb-student-next{background:#946414!important;border-color:#80550f!important;color:#fff!important;font-size:16px!important;font-weight:700!important;}
-.mb-builder.mb-student-preview .mb-preview-footer>button.primary.mb-student-next:hover:not(:disabled){background:#80550f!important;color:#fff!important;}
+.mb-builder.mb-student-preview .mb-preview-footer>button.primary.mb-student-next{background:#A66B00!important;border-color:#8C5900!important;color:#fff!important;font-size:16px!important;font-weight:700!important;}
+.mb-builder.mb-student-preview .mb-preview-footer>button.primary.mb-student-next:hover:not(:disabled){background:#8C5900!important;color:#fff!important;}
 
 /* Paint only actual classroom cards; no gray base behind the glass. */
 html:not([data-theme="dark"]){--pp-classroom-surface:#fff;}
