@@ -110,5 +110,30 @@ function touch(source,target){
  [...holder.querySelectorAll('button')].find(b=>b.textContent.includes('Next word')).click();
  await until(()=>codeState.code.index===1&&codeState.code.answer===''&&[...holder.querySelectorAll('.mb-code-input')].every(e=>e.value===''),'next word must reset all cells');
  check(!holder.querySelector('.mb-filler-confetti'),'new word must not celebrate until solved');
+ const settings=()=>[...holder.querySelectorAll('.mb-filler-toolbar button')].find(b=>b.textContent.includes('Settings'));
+ const help=()=>[...holder.querySelectorAll('.mb-filler-toolbar button')].find(b=>b.textContent.includes('How to play'));
+ const config=()=>holder.querySelector('.mb-filler-config');
+ const picker=()=>holder.querySelector('.mb-filler-picker');
+ check(picker().options.length===8,'all eight games must be available in the picker');
+ check(config().hidden&&getComputedStyle(config()).display==='none','game setup must not occupy space by default');
+ check(!holder.querySelector('.mb-fillers>nav,.mb-fillers>header h2'),'old multi-row navigation or duplicate heading remains');
+ settings().click();await until(()=>!config().hidden&&getComputedStyle(config()).display!=='none','settings must expand on demand');
+ const custom=holder.querySelector('.mb-filler-custom');custom.open=true;
+ const customInput=custom.querySelector('textarea');Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set.call(customInput,'BIRD');customInput.dispatchEvent(new Event('input',{bubbles:true}));
+ settings().click();await until(()=>config().hidden,'settings must collapse');
+ settings().click();await until(()=>!config().hidden,'settings must reopen');
+ check(custom.open&&customInput.value==='BIRD','collapsing settings must preserve unfinished custom words');
+ help().click();await until(()=>config().hidden&&holder.querySelector('.mb-filler-help'),'help must not occupy space alongside settings');
+ help().click();await until(()=>!holder.querySelector('.mb-filler-help'),'help must collapse');
+ for(const game of ['memory','missing','bingo','roll','code']){
+  picker().value=game;picker().dispatchEvent(new Event('change',{bubbles:true}));
+  await until(()=>codeState.kind===game,'game selector failed: '+game);
+  check(!config()||config().hidden&&getComputedStyle(config()).display==='none','setup unexpectedly visible: '+game);
+ }
+ check(codeState.code.index===1,'switching games must preserve the code round');
+ mount(<FillersPanel studentMode state={codeState}/>);
+ await until(()=>holder.querySelector('.mb-code-answer'),'student game missing');
+ check(!holder.querySelector('.mb-filler-toolbar,.mb-filler-config'),'teacher setup leaked to student');
+
  document.getElementById('result').textContent='PASS tables, gaps, review, navigation and pointer touch';
 })().catch(e=>{document.getElementById('result').textContent='FAIL '+e.message;});
