@@ -669,7 +669,7 @@ html[data-theme] .mb-builder.mb-student-preview .mb-preview-footer .mb-preview-p
 .mb-builder.mb-student-preview:not([data-homework-review="true"]) .mb-student-body :is(.mb-check-actions,.mb-inline-check,.mb-image-label-actions)>:is(.mb-exercise-reset-button,.mb-image-label-reset){
  grid-column:1!important;justify-self:start!important;background:#CDA13E!important;border:1px solid #CDA13E!important;color:#1F242D!important;
 }
-.mb-builder.mb-student-preview:not([data-homework-review="true"]) .mb-student-body :is(.mb-check-actions,.mb-inline-check,.mb-image-label-actions)>:is(.mb-exercise-reset-button,.mb-image-label-reset):hover:not(:disabled){background:#DDB354!important;border-color:#DDB354!important;}
+.mb-builder.mb-student-preview:not([data-homework-review="true"]) .mb-student-body :is(.mb-check-actions,.mb-inline-check,.mb-image-label-actions)>:is(.mb-exercise-reset-button,.mb-image-label-reset):hover:not(:disabled){background:var(--pp-action-mustard-hover,#8C5900)!important;border-color:var(--pp-action-mustard-hover,#8C5900)!important;color:var(--pp-action-mustard-ink,#fff)!important;}
 .mb-builder.mb-student-preview:not([data-homework-review="true"]) .mb-student-body :is(.mb-check-actions,.mb-inline-check,.mb-image-label-actions)>button:not(.mb-exercise-reset-button):not(.mb-image-label-reset){
  grid-column:3!important;justify-self:end!important;background:#4E2A84!important;border:1px solid #4E2A84!important;color:#F4F5F7!important;
 }
