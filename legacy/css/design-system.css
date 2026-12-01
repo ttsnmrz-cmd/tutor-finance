@@ -830,3 +830,11 @@ html[data-theme="dark"] #teacher-app #tab-settings :is(button:not(.primary-btn),
 html[data-theme="dark"] #teacher-app #tab-settings :is(button:not(.primary-btn),a[href]):hover{
  background:#51475F!important;color:#fff!important;
 }
+
+/* The teacher brand header and breadcrumbs share the same readable surface.
+   Override the older, more transparent app-header glass token. */
+html[data-theme] #teacher-app #teacher-header.app-header{
+ background:var(--pp-classroom-surface,var(--pp-surface))!important;
+ background-image:none!important;
+ backdrop-filter:var(--pp-classroom-blur)!important;-webkit-backdrop-filter:var(--pp-classroom-blur)!important;
+}
