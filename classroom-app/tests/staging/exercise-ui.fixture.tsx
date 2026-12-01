@@ -134,6 +134,19 @@ function touch(source,target){
  mount(<FillersPanel studentMode state={codeState}/>);
  await until(()=>holder.querySelector('.mb-code-answer'),'student game missing');
  check(!holder.querySelector('.mb-filler-toolbar,.mb-filler-config'),'teacher setup leaked to student');
+ const bingoState={...codeState,kind:'bingo',bingo:{round:'fixture',pool:[['one','1'],['two','2']],size:3,mode:'words',goal:'line',teacher:[['one','1']],student:[['two','2']],teacherMarks:[],studentMarks:[],called:['one'],listenOnly:true}};
+ mount(<FillersPanel state={bingoState}/>);
+ const drawRow=await until(()=>holder.querySelector('.mb-bingo-draw-row'),'Bingo compact draw row missing');
+ check(drawRow.querySelector('.mb-bingo-current').textContent.includes('one'),'teacher current word missing');
+ check(drawRow.querySelector('.mb-bingo-count').textContent==='1 / 2','draw counter missing');
+ check(holder.querySelector('.mb-bingo-listen').closest('.mb-filler-config').hidden,'Listen only belongs in collapsed settings');
+ const history=holder.querySelector('.mb-bingo-history'),board=holder.querySelector('.mb-bingo-cell').parentElement;
+ check(!history.open&&!!(board.compareDocumentPosition(history)&Node.DOCUMENT_POSITION_FOLLOWING),'history must be collapsed below board');
+ history.open=true;check(history.querySelector('.mb-bingo-history-words').textContent==='one','history word missing');
+ mount(<FillersPanel key="student-bingo" studentMode state={bingoState}/>);
+ await until(()=>holder.querySelector('.mb-bingo-current')?.textContent.includes('Listen!'),'listen-only student prompt missing');
+ check(!holder.querySelector('.mb-bingo-history,.mb-bingo-listen,.mb-bingo-draw-button'),'listen-only student must not see word history or teacher controls');
+
 
  document.getElementById('result').textContent='PASS tables, gaps, review, navigation and pointer touch';
 })().catch(e=>{document.getElementById('result').textContent='FAIL '+e.message;});
