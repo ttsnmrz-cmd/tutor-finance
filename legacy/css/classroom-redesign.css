@@ -1390,7 +1390,7 @@ html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .m
 /* High-contrast contextual selection actions in both themes. */
 .mb-selection-popup {background:var(--pp-raised,#fff)!important;border:1px solid #D99B26!important;box-shadow:0 6px 24px #0005!important;}
 .mb-selection-popup:not(:has(.mb-inline-form,.mb-text-image-menu)) button {background:var(--pp-action-mustard,#A66B00)!important;color:var(--pp-action-mustard-ink,#fff)!important;font-weight:650!important;border:1px solid var(--pp-action-mustard,#A66B00)!important;}
-.mb-selection-popup:not(:has(.mb-inline-form,.mb-text-image-menu)) button:hover {background:var(--pp-action-mustard-hover,#8C5900)!important;;color:var(--pp-action-mustard-ink,#fff)!important;}
+.mb-selection-popup:not(:has(.mb-inline-form,.mb-text-image-menu)) button:hover {background:var(--pp-action-mustard-hover,#8C5900)!important;color:var(--pp-action-mustard-ink,#fff)!important;}
 .mb-selection-popup button:focus-visible {outline:2px solid #D99B26;outline-offset:2px;}
 
 /* Searchable material selection inside the start-lesson dialog. */
@@ -1554,7 +1554,7 @@ html[data-theme] #student-public-view .pp-student-quick-actions .pp-student-meet
 html[data-theme] .mb-selection-popup .mb-preview-selection-actions button{
  background:var(--pp-action-mustard,#A66B00)!important;color:var(--pp-action-mustard-ink,#fff)!important;border-color:var(--pp-action-mustard,#A66B00)!important;
 }
-html[data-theme] .mb-selection-popup .mb-preview-selection-actions button:hover:not(:disabled){background:var(--pp-action-mustard-hover,#8C5900)!important;;color:var(--pp-action-mustard-ink,#fff)!important;}
+html[data-theme] .mb-selection-popup .mb-preview-selection-actions button:hover:not(:disabled){background:var(--pp-action-mustard-hover,#8C5900)!important;color:var(--pp-action-mustard-ink,#fff)!important;}
 html[data-theme] .mb-selection-popup .mb-student-selection-actions button{width:40px!important;height:38px!important;min-width:40px!important;min-height:38px!important;padding:6px!important;}
 html[data-theme] .mb-selection-popup .mb-student-selection-actions button svg{width:21px;height:21px;stroke:currentColor;}
 #student-live-material .pp-student-live-notes[data-notes-updated=true]{animation:pp-notes-attention 1s ease-in-out 2;}
