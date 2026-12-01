@@ -305,6 +305,26 @@ try{
   try{await waitFor(()=>scrollY<=1&&reachesBottom(),'notes height not restored when scrolling back');}catch(error){throw Error(error.message+'; scroll='+scrollY+' workspaceTop='+workspace.getBoundingClientRect().top+' notesTop='+notes.getBoundingClientRect().top+' notesBottom='+notes.getBoundingClientRect().bottom+' viewport='+innerHeight+' measured='+workspace.style.getPropertyValue('--mb-notes-height'));}
  }
 
+ // Filler pages must not grow merely because sticky notes move on scroll.
+ if(innerWidth>700){
+  holder.style.paddingTop='220px';
+  const spacer=document.createElement('div');spacer.style.height='800px';document.body.append(spacer);
+  window.scrollTo(0,0);
+  holder.querySelector('.mb-fillers-toggle').click();
+  const picker=await waitFor(()=>holder.querySelector('.mb-filler-picker'),'filler game picker missing');
+  picker.value='roll';picker.dispatchEvent(new Event('change',{bubbles:true}));
+  await waitFor(()=>holder.querySelector('.mb-filler-stage')?.textContent.includes('Roll the dice'),'short filler missing');
+  const fillerWorkspace=holder.querySelector('.mb-preview-workspace'),fillerCard=holder.querySelector('.mb-filler-card'),fillerNotes=holder.querySelector('.mb-preview-notes');
+  await waitFor(()=>Math.abs(fillerCard.getBoundingClientRect().bottom-fillerNotes.getBoundingClientRect().bottom)<=3,'short filler and notes bottom alignment');
+  await sleep(250);
+  const height=fillerWorkspace.getBoundingClientRect().height,notesHeight=fillerNotes.getBoundingClientRect().height,docHeight=document.documentElement.scrollHeight;
+  window.scrollTo(0,180);await waitFor(()=>scrollY>=170,'filler test did not scroll');await sleep(300);
+  check(Math.abs(fillerWorkspace.getBoundingClientRect().height-height)<=2&&Math.abs(fillerNotes.getBoundingClientRect().height-notesHeight)<=2&&Math.abs(document.documentElement.scrollHeight-docHeight)<=2,'scroll inflated filler workspace or notes');
+  const game=holder.querySelector('.mb-fillers');game.style.minHeight='1500px';
+  await waitFor(()=>fillerCard.getBoundingClientRect().height>=1500,'long game content cannot expand naturally');
+  window.scrollTo(0,650);await waitFor(()=>scrollY>=640,'long game cannot scroll');
+  spacer.remove();holder.style.paddingTop='';window.scrollTo(0,0);
+ }
  document.querySelector('#result').textContent='PASS P1: free ordering edit, copy, shared order, reset, normal grading, image teacher labels, homework active and review, aligned reset, text without reset, private note icon';
 }catch(e){document.querySelector('#result').textContent='FAIL '+e.message}
 </script></html>

@@ -288,8 +288,12 @@ function ExercisePreviewSession({plan,selected,onBack,onNavigate,onFinished,scop
   const resize=()=>{
    const top=el.getBoundingClientRect().top,viewport=window.innerHeight;
    const update=(name:string,value:number)=>{const next=Math.round(value)+'px';if(el.style.getPropertyValue(name)!==next)el.style.setProperty(name,next);};
-   update('--mb-workspace-min',Math.max(0,viewport-top-window.scrollY-16));
-   if(!studentMode)update('--mb-notes-height',Math.max(160,viewport-Math.max(8,top)-16));
+   const workspaceMin=Math.max(0,viewport-top-window.scrollY-16);
+   update('--mb-workspace-min',workspaceMin);
+   // A short filler must not acquire scrollable height from its sticky notes.
+   // Keep the notes at their initial available height; larger games/settings
+   // may still increase the card's natural height and scroll normally.
+   if(!studentMode)update('--mb-notes-height',Math.max(160,fillerOpen?workspaceMin:viewport-Math.max(8,top)-16));
   };
   resize();const observer=new ResizeObserver(resize);if(el.parentElement)observer.observe(el.parentElement);if(el.previousElementSibling)observer.observe(el.previousElementSibling);
   window.addEventListener('resize',resize);if(!studentMode)window.addEventListener('scroll',resize,{passive:true,capture:true});
@@ -298,7 +302,7 @@ function ExercisePreviewSession({plan,selected,onBack,onNavigate,onFinished,scop
   // without changing its size. Identical measurements never write to layout.
   const reconcile=studentMode?undefined:window.setInterval(()=>{if(!document.hidden&&el.isConnected)resize();},120);
   return()=>{observer.disconnect();window.removeEventListener('resize',resize);window.removeEventListener('scroll',resize,true);if(reconcile!==undefined)window.clearInterval(reconcile);el.style.removeProperty('--mb-workspace-min');el.style.removeProperty('--mb-notes-height');};
- },[!!homework,studentMode,hydrated]);
+ },[!!homework,studentMode,hydrated,fillerOpen]);
  const homeworkAnswers=useRef(remoteAnswers);
  const resetExercise=(id:string)=>{if(studentFinishRequest.current||homework?.readOnly||snapshotReadOnly||transport.current?.hasConflict())return;const epoch=crypto.randomUUID();const clear=(old:Record<string,unknown>)=>({...Object.fromEntries(Object.entries(old).filter(([k])=>!k.startsWith(id+':'))),[id+':reset-epoch']:epoch});if(homework){const next=clear(homeworkAnswers.current);homeworkAnswers.current=next;setRemoteAnswers(next);homework.onChange(next);}else{setRemoteAnswers(clear);if(!snapshotMode)void navChannel.current?.send({type:'broadcast',event:'lesson-navigation',payload:{type:'reset-exercise',id,epoch}});}};
  const navChannel=useRef<ReturnType<typeof supabase.channel>|null>(null),followRef=useRef(false);
