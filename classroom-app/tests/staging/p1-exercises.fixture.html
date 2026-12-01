@@ -378,6 +378,7 @@ try{
   window.scrollTo(0,top+220);
   const lessonHeader=holder.querySelector('.mb-preview-top');
   await waitFor(()=>Math.abs(lessonHeader.getBoundingClientRect().top-8)<=2&&notes.getBoundingClientRect().top>=lessonHeader.getBoundingClientRect().bottom+7&&reachesBottom(),'scrolled lesson toolbar and notes are not pinned or viewport-filling');
+  await waitFor(()=>lessonHeader.dataset.contentBehind==='true','toolbar did not detect overlapping exercise content');
   const headerTop=lessonHeader.getBoundingClientRect().top;
   const pointer=lessonHeader.querySelector('#pointerToggle');
   const hit=()=>{const r=pointer.getBoundingClientRect();const target=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);return target===pointer||pointer.contains(target);};
@@ -396,6 +397,22 @@ try{
   try{await waitFor(()=>scrollY<=1&&reachesBottom(),'notes height not restored when scrolling back');}catch(error){throw Error(error.message+'; scroll='+scrollY+' workspaceTop='+workspace.getBoundingClientRect().top+' notesTop='+notes.getBoundingClientRect().top+' notesBottom='+notes.getBoundingClientRect().bottom+' viewport='+innerHeight+' measured='+workspace.style.getPropertyValue('--mb-notes-height'));}
  }
 
+ // Compact header must stay at the same viewport coordinate from the first scroll.
+ if(innerWidth>700){
+  holder.style.paddingTop='20px';
+  mount(React.createElement(ExercisePreview,{key:'compact-pin',plan:plan({...base,id:'compact-pin',type:'text',content:'Long reading',items:[]}),selected:'compact-pin',scopeKey:'compact-pin',focusOverride:true,onBack:()=>{}}));
+  const compact=await waitFor(()=>holder.querySelector('.mb-preview-top'),'compact toolbar missing');
+  holder.querySelector('.mb-student-body').style.minHeight='2200px';
+  window.scrollTo({top:0,behavior:'instant'});
+  await waitFor(()=>Math.abs(compact.getBoundingClientRect().top-parseFloat(getComputedStyle(compact).top))<=2,'compact resting and pinned insets differ');
+  const rest=compact.getBoundingClientRect().top;
+  window.scrollTo({top:200,behavior:'instant'});
+  await waitFor(()=>scrollY>=190&&compact.dataset.contentBehind==='true','compact toolbar did not detect overlap');
+  check(Math.abs(compact.getBoundingClientRect().top-rest)<=2,'compact toolbar moved when scrolling');
+  window.scrollTo({top:0,behavior:'instant'});
+  await waitFor(()=>!compact.dataset.contentBehind,'toolbar overlap not cleared on return');
+  holder.style.removeProperty('padding-top');
+ }
  // Filler pages must not grow merely because sticky notes move on scroll.
  if(innerWidth>700){
   holder.style.paddingTop='100px';
