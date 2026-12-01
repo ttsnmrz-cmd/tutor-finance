@@ -20,7 +20,7 @@ type Result={ok:true;parts:(string|Choice)[];count:number}|{ok:false;code:ErrorC
 export function parseInlineChoices(source:string):Result{
  const parts:(string|Choice)[]=[];
  let line=1,itemLine=1,count=0,options:string[]|null=null,correct:number[]=[];
- let buffer='',marked=false;
+ let buffer='',marked=false,slashMode=false;
  const error=(code:ErrorCode):Result=>({ok:false,code,line:options?itemLine:line,item:count+1,count});
  const option=()=>{if(marked)correct.push(options!.length);options!.push(buffer.trim());buffer='';marked=false;};
  source=source.replace(/\r\n?/g,'\n');
@@ -31,6 +31,14 @@ export function parseInlineChoices(source:string):Result{
   if(c==='['){
    if(options)return error('syntax');
    parts.push(buffer);buffer='';options=[];correct=[];itemLine=line;
+   // Legacy slash-separated choices are recognized only without an unescaped pipe.
+   // Require whitespace on at least one side of slash, so and/or and URLs stay literal.
+   let pipe=false;
+   for(let j=i+1;j<source.length&&source[j]!==']'&&source[j]!=='\n';j++){
+    if(source[j]==='\\'&&/[\\[\]|*]/.test(source[j+1]||'')){j++;continue;}
+    if(source[j]==='|'){pipe=true;break;}
+   }
+   slashMode=!pipe;
   }else if(c===']'){
    if(!options)return error('syntax');
    option();
@@ -39,7 +47,7 @@ export function parseInlineChoices(source:string):Result{
    if(!correct.length)return error('missing');
    if(correct.length>1)return error('multiple');
    parts.push({options,correct:correct[0]});count++;options=null;
-  }else if(c==='|'&&options)option();
+  }else if(options&&(c==='|'||slashMode&&c==='/'&&(/\s/.test(source[i-1]||'')||/\s/.test(source[i+1]||''))))option();
   else if(c==='*'&&options&&!buffer.trim()){
    if(marked)return error('syntax');
    marked=true;
