@@ -20,6 +20,15 @@ export function preserveInlineFormatting(before:Block,after:Block):Block|null {
  if(!html||before.content===after.content)return after;
  const root=document.createElement('div');root.innerHTML=html;
  if(!hasRichContent(root))return replaceInlineFormatting(before,after);
+ // A full-text draft can add rows at the end without a separate append mode.
+ // Keep the original rich DOM intact and only attach the new plain fragment
+ // when the unchanged prefix and existing choice identities match exactly.
+ if(after.content.startsWith(before.content+'\n')&&before.items.every((item,i)=>after.items[i]===item)){
+  const fragment={...after,content:after.content.slice(before.content.length+1),items:after.items.slice(before.items.length)};
+  const appended=appendInlineFormatting(before,fragment);
+  if(appended.content===after.content)return appended;
+ }
+
  const segments:Segment[]=[];
  function scan(node:Node){
   if(node instanceof Text){segments.push({node,text:node.data,virtual:false});return;}
