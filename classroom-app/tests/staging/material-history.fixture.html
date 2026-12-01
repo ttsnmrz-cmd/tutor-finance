@@ -29,8 +29,19 @@ try{
  await waitFor(()=>row()?.dataset.mbBlock==='ex0'&&nav()?.exercise==='ex0','initial exercise recorded');
  host.querySelector('[data-mb-block="ex1"] .mb-select-exercise').click();
  await waitFor(()=>row()?.dataset.mbBlock==='ex1','second exercise');
+ const builder=host.querySelector('.mb-authoring');
+ const toggle=builder.querySelector('.mb-builder-focus-toggle');
+ const previewButton=builder.querySelector('.mb-mode-switch');
+ check(previewButton.previousElementSibling.classList.contains('mb-manual-save'),'Preview must follow Save');
+ if(builder.dataset.focusMode==='true')toggle.click();
+ await waitFor(()=>!builder.dataset.focusMode,'Builder header must expand');
+ toggle.click();await waitFor(()=>builder.dataset.focusMode==='true','Builder header must collapse');
+ check(getComputedStyle(builder.querySelector('.mb-breadcrumb')).display==='none','collapsed breadcrumbs visible');
+ check(getComputedStyle(builder.querySelector('.mb-builder-material-meta')).display==='none','collapsed metadata visible');
+ check(!!builder.querySelector('.mb-editor'),'focus mode removed exercise editor');
  host.querySelector('.mb-mode-switch').click();
  await waitFor(()=>host.querySelector('.mb-student-preview'),'preview');
+ check(host.querySelector('.mb-student-preview').dataset.focusMode==='true','Preview must inherit collapsed Builder state');
  check(!!host.querySelector('.mb-preview-breadcrumb .mb-preview-material-crumb')?.textContent.trim(),'material title missing from preview breadcrumbs');
  check(!host.querySelector('.mb-preview-heading-row,.mb-preview-section-crumb'),'duplicate preview heading row remains');
  check(host.querySelector('.mb-preview-timer')?.nextElementSibling?.classList.contains('mb-preview-back'),'Builder must follow the timer');
@@ -38,6 +49,10 @@ try{
  await waitFor(()=>nav()?.exercise==='ex2'&&host.querySelector('[data-preview-element="ex2"]'),'preview next recorded');
  await back();await waitFor(()=>host.querySelector('[data-preview-element="ex1"]'),'Back restores preview exercise');
  await back();await waitFor(()=>row()?.dataset.mbBlock==='ex1','Back restores builder');
+ check(host.querySelector('.mb-authoring').dataset.focusMode==='true','Back must retain collapsed header');
+ host.querySelector('.mb-builder-focus-toggle').click();
+ await waitFor(()=>!host.querySelector('.mb-authoring').dataset.focusMode,'Builder header must reopen');
+
  await back();await waitFor(()=>row()?.dataset.mbBlock==='ex0','Back restores previous exercise');
  await back();await waitFor(()=>item('Airport'),'Back restores Transport folder');
  await back();await waitFor(()=>item('Transport'),'Back restores Adults folder');
