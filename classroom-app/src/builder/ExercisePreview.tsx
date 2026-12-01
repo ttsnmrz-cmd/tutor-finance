@@ -57,9 +57,9 @@ export function ExercisePresentation({block,assetScope='',teacherHints=true}:{bl
  let fallbackIndex=0;
  const sentence=(text:string)=>text.split(/_{2,}/g).map((part,i)=><span key={i}>{i>0&&slot(fallbackIndex++)}{part}</span>);
  if(block.type==='video')return <MediaPreview key={block.id} block={block} scope={assetScope}/>;
- if(isVocabularyList(block))return <VocabularyListPreview key={block.id} block={block}/>;
- if(isImageGap(block))return <ImageGapPreview key={block.id} block={block} scope={assetScope} teacherHints={teacherHints}/>;
- if(isImageLabeling(block))return <ImageLabelingPreview key={block.id} block={block} scope={assetScope} teacherHints={teacherHints}/>;
+ if(isVocabularyList(block))return <>{(block.content.trim()||formatOf(block,'content',block.content))&&<div className="mb-student-text"><FormattedText text={block.content} html={formatOf(block,'content',block.content)}/></div>}<VocabularyListPreview key={block.id} block={block}/></>;
+ if(isImageGap(block))return <>{(block.content.trim()||formatOf(block,'content',block.content))&&<div className="mb-student-text"><FormattedText text={block.content} html={formatOf(block,'content',block.content)}/></div>}<ImageGapPreview key={block.id} block={block} scope={assetScope} teacherHints={teacherHints}/></>;
+ if(isImageLabeling(block))return <>{(block.content.trim()||formatOf(block,'content',block.content))&&<div className="mb-student-text"><FormattedText text={block.content} html={formatOf(block,'content',block.content)}/></div>}<ImageLabelingPreview key={block.id} block={block} scope={assetScope} teacherHints={teacherHints}/></>;
  if(isGallery(block))return <GalleryPreview key={block.id} block={block} scope={assetScope}/>;
  if(isTypedGap(block))return <TypedGapPreview key={block.id} block={block} teacherHints={teacherHints}/>;
  if(isLetters(block))return <LettersPreview key={block.id} block={block} teacherHints={teacherHints}/>;
