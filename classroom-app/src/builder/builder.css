@@ -603,3 +603,21 @@ html[data-theme="dark"] .mb-text-image-menu .mb-image-menu-actions>.mb-image-rem
  .mb-builder .mb-editor-heading h2{flex-basis:100%;}
  .mb-builder .mb-editor-heading>select.mb-exercise-type-select{flex:1 1 100%;width:100%;max-width:100%;}
 }
+
+/* Builder focus uses the same shell visibility as Preview. Keep all authoring
+   actions in the toolbar, with an always accessible header toggle. */
+.mb-authoring[data-focus-mode="true"]>.mb-breadcrumb,
+.mb-authoring>.mb-builder-material-meta[hidden]{display:none!important;}
+.mb-authoring>.mb-builder-toolbar{position:relative;margin-bottom:20px!important;padding-bottom:10px;}
+.mb-authoring>.mb-builder-toolbar .mb-mode-switch{white-space:nowrap;flex:none;}
+.mb-authoring>.mb-builder-toolbar .mb-builder-focus-toggle{
+ position:absolute!important;left:50%;bottom:0;transform:translate(-50%,50%);
+ z-index:2;width:38px;min-height:28px;height:28px;padding:3px!important;
+ display:inline-flex;align-items:center;justify-content:center;
+ background:var(--pp-surface,var(--card))!important;border:1px solid var(--pp-shell-border,var(--line))!important;border-radius:8px;
+}
+.mb-authoring .mb-builder-focus-toggle svg{width:20px;height:20px;}
+.mb-authoring .mb-builder-focus-brand{order:-1;flex:0 0 26px;object-fit:contain;}
+.mb-authoring[data-focus-mode="true"]>.mb-builder-toolbar{position:sticky;top:0;z-index:30;background:var(--card);border-radius:8px;}
+.mb-authoring>.mb-builder-toolbar .mb-builder-actions>div:last-child{flex-wrap:wrap;justify-content:flex-end;min-width:0;}
+@container builder (max-width:620px){.mb-authoring>.mb-builder-toolbar{flex-wrap:wrap;gap:4px;}.mb-authoring>.mb-builder-toolbar .mb-builder-actions>div:last-child{margin-inline-start:auto;}}
