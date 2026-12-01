@@ -617,7 +617,7 @@ html[data-theme="dark"] .mb-text-image-menu .mb-image-menu-actions>.mb-image-rem
  background:var(--pp-surface,var(--card))!important;border:1px solid var(--pp-shell-border,var(--line))!important;border-radius:8px;
 }
 .mb-authoring .mb-builder-focus-toggle svg{width:20px;height:20px;}
-.mb-authoring .mb-builder-focus-brand{order:-1;flex:0 0 26px;object-fit:contain;}
+.mb-authoring .mb-builder-focus-brand{order:-1;flex:0 0 40px;width:40px;height:40px;object-fit:contain;}
 .mb-authoring[data-focus-mode="true"]>.mb-builder-toolbar{position:sticky;top:0;z-index:30;background:var(--card);border-radius:8px;}
 .mb-authoring>.mb-builder-toolbar .mb-builder-actions>div:last-child{flex-wrap:wrap;justify-content:flex-end;min-width:0;}
 @container builder (max-width:620px){.mb-authoring>.mb-builder-toolbar{flex-wrap:wrap;gap:4px;}.mb-authoring>.mb-builder-toolbar .mb-builder-actions>div:last-child{margin-inline-start:auto;}}
@@ -678,3 +678,16 @@ html[data-theme="dark"] .mb-exercise-type-picker{--pp-type-icon:#c8a9ee;}
 .mb-builder .mb-tf-buttons:has(>.mb-author-help){flex-wrap:wrap;}
 .mb-builder .mb-image-label-toolbar>.mb-author-help{margin-inline-start:auto;}
 @media(pointer:coarse){.mb-builder .mb-author-help .mb-author-help-button{width:36px;min-width:36px;height:36px;min-height:36px;}.mb-builder .mb-free-mode-toolbar>.mb-free-mode-controls{min-height:36px;}}
+
+/* Material actions occupy the same slots regardless of structure visibility. */
+.mb-builder .mb-editor-heading.mb-material-control-heading{display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+.mb-builder .mb-material-control-heading>h2{flex:1 1 120px;min-width:0;}
+.mb-builder .mb-material-control-heading>.mb-exercise-type-picker{flex:0 1 270px;min-width:150px;max-width:45%;}
+.mb-editor-material-controls{display:flex;align-items:center;gap:8px;flex:0 0 auto;}
+@container builder (max-width:620px){
+ .mb-builder .mb-material-control-heading>h2{flex:1 1 120px;}
+ .mb-builder .mb-material-control-heading>.mb-exercise-type-picker{flex:1 1 180px;max-width:100%;}
+}
+.mb-exercise-type-menu[popover] button[role="option"]{border:1px solid var(--line,#d9d4e4)!important;outline:none;}
+.mb-exercise-type-menu[popover] button[role="option"]:hover{border-color:var(--purple,#7953a6)!important;outline:none!important;}
+.mb-exercise-type-menu[popover] button[role="option"]:focus-visible{outline:2px solid #9262ce!important;outline-offset:-2px;}
