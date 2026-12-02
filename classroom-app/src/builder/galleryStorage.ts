@@ -45,8 +45,13 @@ export async function classroomImageUrl(image:GalleryImage,scope:string):Promise
  if(error||!data?.signedUrl)throw Error('Unable to open image. Check your access.');
  return {src:data.signedUrl};
  }
- if(image.storagePath){const {data,error}=await supabase.storage.from(BUCKET).createSignedUrl(image.storagePath,3600);if(error||!data?.signedUrl)throw Error('Unable to open image. Check your access.');return {src:data.signedUrl};}
+ if(image.storagePath)return {src:await teacherClassroomAssetUrl(BUCKET,image.storagePath)};
  const blob=await loadLocalImage(scope,image.id),src=URL.createObjectURL(blob);return {src,revoke:()=>URL.revokeObjectURL(src)};
+}
+export async function teacherClassroomAssetUrl(bucket:'classroom-images'|'classroom-media',path:string):Promise<string>{
+ const {data,error}=await supabase.functions.invoke('student-material-image',{body:{teacher:true,bucket,path}});
+ if(error||!data?.signedUrl)throw Error('Unable to open media. Check your access.');
+ return data.signedUrl;
 }
 
 const database='mec:local-preview-images:v1';

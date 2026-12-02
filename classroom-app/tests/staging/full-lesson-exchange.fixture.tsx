@@ -70,8 +70,8 @@ try{
  let failAt=-1;
  setProfiProfitSupabase({
   auth:{getUser:async()=>({data:{user:{id:'teacher-test'}},error:null})},
+  functions:{invoke:async()=>({data:{signedUrl:image},error:null})},
   storage:{from:(bucket:string)=>({
-   createSignedUrl:async()=>({data:{signedUrl:image},error:null}),
    upload:async(path:string)=>{uploaded.push(bucket+'/'+path);return {error:uploaded.length===failAt?{message:'Test upload failure'}:null};},
    exists:async()=>({data:false,error:null}),
    remove:async(paths:string[])=>{removed.push(...paths);return {error:null};}

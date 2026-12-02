@@ -1,3 +1,4 @@
+import {guardedClassroomChannel} from '../live/guardedChannel';
 import {confirmAction} from '../ui/appDialog';
 import {pronounceBritish} from './pronounceBritish';
 import {formatIpa,lookupIpa} from './lookupIpa';
@@ -90,7 +91,7 @@ export function PreviewControls({activeId,scopeKey,onNotes,studentMode=false,liv
   engine.current=api;api.setRole(studentMode?'student':'teacher');api.setActivity(activity.current,drawings.current.get(activity.current)||[]);
   const compact=compactAnnotationTools(),sender=crypto.randomUUID(),role=studentMode?'student':'teacher';
   const parts=scopeKey.split(':'),snapshot=studentMode?(parts[0]==='student'&&parts[2]!=='legacy'?parts[2]:null):(parts[0]==='live-snapshot'?parts[1]:null),participant=studentMode?parts[3]:parts[2];
-  const channel=liveSessionId?supabase.channel('classroom-pointer:'+liveSessionId,{config:{broadcast:{self:false}}}):null;
+  const channel=liveSessionId?guardedClassroomChannel(liveSessionId,'pointer-sync',studentMode):null;
   let connected=false;
   const publish=(type:string,data:Record<string,unknown>)=>{if(connected&&channel)void channel.send({type:'broadcast',event:'pointer-sync',payload:{...data,type,sender,role,snapshot,participant}});};
   const request=()=>publish('request-annotations',{activity:activity.current});
@@ -110,7 +111,7 @@ export function PreviewControls({activeId,scopeKey,onNotes,studentMode=false,liv
    if(['pointer','annotations','annotations-preview'].includes(data.type))publish(data.type,data.payload);
   };
   window.addEventListener('classroom:annotation',annotations);
-  return()=>{connected=false;requestAnnotations.current=()=>{};window.removeEventListener('classroom:annotation',annotations);if(channel)void supabase.removeChannel(channel);compact();api.destroy();engine.current=null;};
+  return()=>{connected=false;requestAnnotations.current=()=>{};window.removeEventListener('classroom:annotation',annotations);if(channel)channel.close();compact();api.destroy();engine.current=null;};
  },[liveSessionId,studentMode,scopeKey]);
  useEffect(()=>{activity.current=activeId;engine.current?.setActivity(activeId,drawings.current.get(activeId)||[]);requestAnnotations.current();},[activeId]);
  useEffect(()=>{

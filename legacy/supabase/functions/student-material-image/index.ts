@@ -1,5 +1,6 @@
 import {createClient} from 'https://esm.sh/@supabase/supabase-js@2';
 const cors={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'authorization, x-client-info, apikey, content-type','Access-Control-Allow-Methods':'POST, OPTIONS'};
+const SIGNED_URL_TTL_SECONDS=300;
 const json=(body:unknown,status=200)=>new Response(JSON.stringify(body),{status,headers:{...cors,'Content-Type':'application/json','Cache-Control':'no-store'}});
 function containsPath(value:unknown,path:string):boolean{
  if(Array.isArray(value))return value.some(v=>containsPath(v,path));
@@ -15,18 +16,34 @@ Deno.serve(async req=>{
  if(req.method==='OPTIONS')return new Response('ok',{headers:cors});
  if(req.method!=='POST')return json({error:'Method not allowed'},405);
  try{
- const {studentId,accessToken,lessonId,assignmentId,path,bucket='classroom-images'}=await req.json();
+ const {studentId,accessToken,lessonId,assignmentId,path,bucket='classroom-images',teacher=false}=await req.json();
  const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
  const allowedPath=bucket==='classroom-images'?/^([0-9a-f-]{36})\/([0-9a-f-]{36})\.(png|jpg|webp|gif|avif)$/i:bucket==='classroom-media'?/^([0-9a-f-]{36})\/([0-9a-f-]{36})\.(mp3|wav|ogg|webm|m4a|aac|flac|mp4|ogv)$/i:null;
+ if(typeof path!=='string'||!allowedPath?.test(path))return json({error:'Invalid request'},400);
+ const url=Deno.env.get('SUPABASE_URL')!;
+ const client=createClient(url,Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,{auth:{persistSession:false}});
+ if(teacher===true){
+  const authorization=req.headers.get('Authorization');
+  if(!authorization?.startsWith('Bearer '))return json({error:'Authentication required'},401);
+  const caller=createClient(url,Deno.env.get('SUPABASE_ANON_KEY')!,{global:{headers:{Authorization:authorization}},auth:{persistSession:false}});
+  const {data:{user},error:authError}=await caller.auth.getUser();
+  if(authError||!user)return json({error:'Authentication required'},401);
+  if(path.split('/')[0]!==user.id)return json({error:'Asset unavailable'},403);
+  const {data:access,error:accessError}=await caller.rpc('get_platform_access_state');
+  if(accessError||!['active','paused'].includes(access?.access_status))return json({error:'Asset unavailable'},403);
+  // Keep the original Storage SELECT policy authoritative as well as ownership.
+  const {data:exists,error:storageError}=await caller.storage.from(bucket).exists(path);
+  if(storageError||!exists)return json({error:'Asset unavailable'},404);
+ }else{
  const secure=accessToken!==undefined;
- if((secure?(typeof accessToken!=='string'||!uuid.test(accessToken)):(typeof studentId!=='string'||!uuid.test(studentId)))||typeof path!=='string'||!allowedPath?.test(path))return json({error:'Invalid request'},400);
- const client=createClient(Deno.env.get('SUPABASE_URL')!,Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,{auth:{persistSession:false}});
+ if(secure?(typeof accessToken!=='string'||!uuid.test(accessToken)):(typeof studentId!=='string'||!uuid.test(studentId)))return json({error:'Invalid request'},400);
  const homework=typeof assignmentId==='string'&&uuid.test(assignmentId);
  if(!homework&&(!Number.isSafeInteger(lessonId)||lessonId<=0))return json({error:'Invalid lesson'},400);
  const identity=secure?{p_access_token:accessToken}:{p_student_id:studentId};
  const {data,error}=homework?await client.rpc(secure?'get_secure_student_homework_material':'get_public_student_homework_material',{...identity,p_assignment_id:assignmentId}):await client.rpc(secure?'get_secure_student_lesson_material':'get_public_student_lesson_material',{...identity,p_calendar_lesson_id:lessonId});
  if(error||!data?.plan||!containsPath(data.plan.blocks,path))return json({error:'Image unavailable'},403);
- const signed=await client.storage.from(bucket).createSignedUrl(path,3600);
+ }
+ const signed=await client.storage.from(bucket).createSignedUrl(path,SIGNED_URL_TTL_SECONDS);
  if(signed.error||!signed.data?.signedUrl)return json({error:'Image unavailable'},404);
  return json({signedUrl:signed.data.signedUrl});
  }catch{return json({error:'Unable to open image'},500);}

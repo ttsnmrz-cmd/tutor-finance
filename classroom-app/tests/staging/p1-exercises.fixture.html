@@ -187,7 +187,7 @@ try{
  setLanguage('en');
  // Real live-preview path with two matching exercises and one typed exercise.
  const channels=[];
- const liveSupabaseMock={channel(name){const channel={name,handlers:{},on(type,filter,fn){this.handlers[filter.event]=fn;return this;},subscribe(fn){fn?.('SUBSCRIBED');return this;},send(){return Promise.resolve('ok');}};channels.push(channel);return channel;},removeChannel(){return Promise.resolve('ok');},rpc(){return Promise.resolve({data:{plain:'',html:''},error:null});}};
+ const liveSupabaseMock={channel(name){const channel={name,handlers:{},on(type,filter,fn){this.handlers[filter.event]=fn;return this;},subscribe(fn){fn?.('SUBSCRIBED');return this;},send(){return Promise.resolve('ok');}};channels.push(channel);return channel;},removeChannel(){return Promise.resolve('ok');},rpc(name){return Promise.resolve({data:name==='platform_live_topic'?'platform-v1:fixture':{plain:'',html:''},error:null});}};
  setProfiProfitSupabase(liveSupabaseMock);
  const m1={...base,id:'match1',type:'matching',title:'Match first',items:[{prompt:'Deny',expected:'Boarding'},{prompt:'Miss',expected:'A connection'}]};
  const m2={...base,id:'match2',type:'matching',title:'Match second',items:[{prompt:'Fall victim to',expected:'Theft'},{prompt:'Experience',expected:'Jet lag'}]};
@@ -499,7 +499,7 @@ try{
  const galleryImages=[{id:'width-a',name:'a.png',caption:'',storagePath:'fixture/a.png'},{id:'width-b',name:'b.png',caption:'',storagePath:'fixture/b.png',widthPercent:65}];
  const canvas=document.createElement('canvas');canvas.width=120;canvas.height=80;
  const signedUrl=canvas.toDataURL('image/png');
- setProfiProfitSupabase({...liveSupabaseMock,storage:{from:()=>({createSignedUrl:async()=>({data:{signedUrl},error:null})})}});
+ setProfiProfitSupabase({...liveSupabaseMock,functions:{invoke:async()=>({data:{signedUrl},error:null})}});
  let galleryState={...base,type:'text',choiceMode:'gallery',galleryLayout:'vertical',galleryImages,items:[]};
  function GalleryFixture(){const [block,setBlock]=useState(galleryState);return React.createElement(GalleryEditor,{block,scope:'gallery-width-fixture',onChange:next=>{galleryState=next;setBlock(next);}});}
  mount(React.createElement(GalleryFixture));
@@ -532,7 +532,7 @@ try{
   const shortCanvas=document.createElement('canvas');shortCanvas.width=800;shortCanvas.height=100;
   const tallCanvas=document.createElement('canvas');tallCanvas.width=100;tallCanvas.height=650;
   const shortUrl=shortCanvas.toDataURL(),tallUrl=tallCanvas.toDataURL();
-  setProfiProfitSupabase({...liveSupabaseMock,storage:{from:()=>({createSignedUrl:async path=>({data:{signedUrl:path.includes('tall')?tallUrl:shortUrl},error:null})})}});
+  setProfiProfitSupabase({...liveSupabaseMock,functions:{invoke:async(_name,{body})=>({data:{signedUrl:body.path.includes('tall')?tallUrl:shortUrl},error:null})}});
   for(const caption of ['', 'A short image description']){
    const gallery={...galleryState,id:'gallery-short',title:'Gallery',galleryLayout:'carousel',galleryImages:[{...galleryImages[0],caption,widthPercent:50}]};
    mount(React.createElement(ExercisePreview,{key:'gallery-short-'+caption,plan:plan(gallery),selected:gallery.id,scopeKey:'gallery-short-'+caption,onBack:()=>{}}));

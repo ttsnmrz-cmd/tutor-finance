@@ -15,12 +15,23 @@ if(role){
  setProfiProfitSupabase({channel:topic=>parent.fixtureChannel(topic),removeChannel:async channel=>channel.close(),rpc:(name,payload)=>parent.fixtureRpc(role,name,payload)});
  createRoot(document.querySelector('#target')).render(React.createElement(ExercisePreview,{plan,selected:'first',onBack:()=>{},scopeKey:role==='student'?'student:session:snapshot:learner':'live-snapshot:snapshot:learner',studentMode:role==='student',liveSessionId:'session',onFinished:()=>{parent.fixtureFinished=true;}}));
 }else{
- const channels=new Map();
+ const channels=new Map(),events=new Map();
  let state={revision:0,state:{answers:{},position:null,passed:[]}},offline=true,status='active',ack=null,ackCalls=0,finishCalls=0;
  window.fixtureChannel=topic=>{
   let callback,subscribed=false;const channel={on(_type,_filter,fn){callback=fn;return this;},subscribe(fn){subscribed=true;if(!channels.has(topic))channels.set(topic,new Set());channels.get(topic).add(this);queueMicrotask(()=>fn?.('SUBSCRIBED'));return this;},async send(message){for(const other of channels.get(topic)||[])if(other!==this)other.receive(message);return 'ok';},receive(message){if(subscribed)queueMicrotask(()=>callback?.({payload:structuredClone(message.payload)}));},close(){subscribed=false;channels.get(topic)?.delete(this);}};return channel;
  };
  window.fixtureRpc=async (who,name,p)=>{
+  if(name==='platform_live_topic')return {data:'platform-v1:'+who};
+  if(name==='platform_live_dispatch'){
+   const recipient=who==='teacher'?'student':'teacher',event_id=crypto.randomUUID();
+   events.set(event_id,{recipient,payload:structuredClone(p.p_payload)});
+   for(const channel of channels.get('platform-v1:'+recipient+':'+p.p_event)||[])channel.receive({payload:{event_id}});
+   return {data:null};
+  }
+  if(name==='platform_live_receive'){
+   const event=events.get(p.p_event_id);
+   return {data:event?.recipient===who?event.payload:null};
+  }
   if(name==='get_teacher_calendar_session_notes')return {data:{plain:'',html:''}};
   if(name==='get_snapshot_progress')return {data:structuredClone(state)};
   if(name==='save_snapshot_progress'){

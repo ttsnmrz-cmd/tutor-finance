@@ -42,7 +42,7 @@ function ppAdminRender(){
  const full=Number(data.version)>=2,rows=data.teachers;
  panel.replaceChildren();
  const heading=ppAdminEl('div','pp-admin-heading'),name=ppAdminEl('div');name.append(ppAdminEl('h2','',ppAdminTr('Platform administration','Администрирование ProfiProfit')),ppAdminEl('p','pp-admin-muted',ppAdminTr('Teachers, activity and resources','Преподаватели, активность и ресурсы')));
- const buttons=ppAdminEl('div','pp-admin-actions'),invite=ppAdminButton('+ '+ppAdminTr('Add teacher','Добавить преподавателя'),ppAdminInvite,'primary');invite.disabled=!full;invite.title=full?ppAdminTr('Invite by email','Приглашение по email'):ppAdminTr('Server migration required','Нужно обновить сервер');
+ const buttons=ppAdminEl('div','pp-admin-actions'),invite=ppAdminButton('+ '+ppAdminTr('Add teacher','Добавить преподавателя'),()=>ppAdminInvite(),'primary');invite.disabled=!full;invite.title=full?ppAdminTr('Invite by email','Приглашение по email'):ppAdminTr('Server migration required','Нужно обновить сервер');
  buttons.append(invite,ppAdminButton(ppAdminTr('Refresh','Обновить'),ppAdminLoad));heading.append(name,buttons);panel.append(heading);
  if(!full)panel.append(ppAdminEl('p','pp-admin-notice',ppAdminTr('Monitoring is available. Account management and invitations require the new server migration.','Мониторинг доступен. Для управления аккаунтами и приглашений нужна новая серверная миграция.')));
  if(ppAdminState.notice)panel.append(ppAdminEl('p','pp-admin-notice',ppAdminState.notice));
@@ -91,6 +91,7 @@ function ppAdminDetails(t,full){
  const explanation=ppAdminEl('p','pp-admin-muted',ppAdminTr('Pause: read-only. Block: no teacher access. Existing data and student portals are not deleted.','Пауза: только чтение. Блокировка: нет доступа преподавателя. Данные и кабинеты учеников не удаляются.'));form.append(explanation);
  const error=ppAdminEl('p','pp-admin-error');error.setAttribute('role','alert');form.append(error);const controls=ppAdminEl('div','pp-admin-actions'),save=ppAdminButton(ppAdminTr('Save changes','Сохранить изменения'),()=>{},'primary');save.type='submit';controls.append(ppAdminButton(ppAdminTr('Cancel','Отмена'),()=>{if(dlg.dataset.busy!=='true')dlg.close();}),save);form.append(controls);dlg.append(form);
  const journal=ppAdminEl('div','pp-admin-muted',ppAdminTr('Loading audit history…','Загрузка истории действий…'));dlg.append(journal);
+ if(t.email_confirmed===false&&t.email)dlg.append(ppAdminButton(ppAdminTr('Reissue expired invitation','Переоформить истёкшее приглашение'),()=>{if(dlg.dataset.busy!=='true')ppAdminInvite(t);}));
  const change=()=>{pause.disabled=access.value!=='paused';reason.required=access.value!==oldStatus||access.value!=='active';};access.addEventListener('change',change);change();
  form.addEventListener('submit',async e=>{e.preventDefault();if(!ppAdminAuthorized()||dlg.dataset.busy==='true')return;error.textContent='';if(access.value!==oldStatus&&!reason.value.trim()){error.textContent=ppAdminTr('Specify a reason for changing access.','Укажите причину изменения доступа.');return;}const until=access.value==='paused'&&pause.value?new Date(pause.value).toISOString():null;if(until&&Date.parse(until)<=Date.now()){error.textContent=ppAdminTr('Pause end must be in the future.','Дата окончания паузы должна быть в будущем.');return;}dlg.dataset.busy='true';save.disabled=true;try{
  const {error:err}=await supabaseClient.rpc('platform_admin_update_teacher',{p_teacher_id:t.id,p_access_status:access.value,p_pause_until:until,p_reason:reason.value.trim(),p_plan:plan.value,p_student_limit:Number(students.value),p_material_limit:materials.value===''?null:Number(materials.value),p_storage_alert_bytes:storage.value===''?null:Number(storage.value)*1048576,p_admin_note:notes.value});
@@ -103,20 +104,28 @@ function ppInviteErrorMessage(code){
  switch(code){
  case 'account_exists':return ppAdminTr('An account already exists for this email.','На этот адрес уже зарегистрирован аккаунт.');
  case 'reserved_or_sent':return ppAdminTr('An invitation is already pending or was sent.','Приглашение уже обрабатывается или было отправлено.');
+ case 'reissue_unavailable':return ppAdminTr('There is no eligible expired invitation for this recipient.','Для этого получателя нет истёкшего приглашения, которое можно переоформить.');
+ case 'reissue_disabled':return ppAdminTr('Invitation expiry has not been verified by the operator.','Оператор ещё не подтвердил срок действия приглашений.');
  case 'reservation_failed':return ppAdminTr('The request could not be recorded. Check the invitation status before trying again.','Не удалось подтвердить запись запроса. Проверьте статус приглашения перед повторной попыткой.');
  default:return ppAdminTr('Delivery or audit could not be confirmed. Check the invitation history before retrying.','Не удалось подтвердить доставку или запись в журнале. Проверьте историю перед повторной попыткой.');
  }
 }
-function ppAdminInvite(){
+function ppAdminInvite(recipient){
  if(!ppAdminAuthorized()||Number(ppAdminState.data?.version)<2)return;
- const dlg=ppAdminDialog(ppAdminTr('Add teacher','Добавить преподавателя')),form=ppAdminEl('form');dlg.append(ppAdminEl('p','pp-admin-muted',ppAdminTr('Public registration remains closed. The teacher receives an invitation to set their own password.','Публичная регистрация остаётся закрытой. Преподаватель получит письмо со ссылкой для установки пароля.')));
- const name=ppAdminField(form,ppAdminTr('Name','Имя'),ppAdminInput('text','',{required:true,maxLength:160,autocomplete:'name'})),email=ppAdminField(form,'Email',ppAdminInput('email','',{required:true,maxLength:254,autocomplete:'email'}));
+ const dlg=ppAdminDialog(recipient?ppAdminTr('Reissue expired invitation','Переоформить истёкшее приглашение'):ppAdminTr('Add teacher','Добавить преподавателя')),form=ppAdminEl('form');
+ dlg.append(ppAdminEl('p','pp-admin-muted',recipient?ppAdminTr('Confirm the original recipient by typing their email address.','Для подтверждения получателя введите исходный адрес электронной почты.'):ppAdminTr('The teacher receives a link to set their own password.','Преподаватель получит ссылку для установки пароля.')));
+ const name=ppAdminField(form,ppAdminTr('Name','Имя'),ppAdminInput('text',recipient?.name||'',{required:true,maxLength:160,autocomplete:'name'})),email=ppAdminField(form,'Email',ppAdminInput('email','',{required:true,maxLength:254,autocomplete:'email'}));
  const error=ppAdminEl('p','pp-admin-error');error.setAttribute('role','alert');form.append(error);const row=ppAdminEl('div','pp-admin-actions'),submit=ppAdminButton(ppAdminTr('Send invitation','Отправить приглашение'),()=>{},'primary');submit.type='submit';row.append(ppAdminButton(ppAdminTr('Cancel','Отмена'),()=>{if(dlg.dataset.busy!=='true')dlg.close();}),submit);form.append(row);dlg.append(form);
  form.addEventListener('submit',async e=>{
   e.preventDefault();if(!ppAdminAuthorized()||dlg.dataset.busy==='true')return;
   dlg.dataset.busy='true';submit.disabled=true;error.textContent='';
   try{
-   const {data,error:err}=await supabaseClient.functions.invoke('platform-admin-invite',{body:{name:name.value.trim(),email:email.value.trim().toLowerCase()}});
+   const address=email.value.trim().toLowerCase();
+   if(recipient&&recipient.email.toLowerCase()!==address){
+    error.textContent=ppAdminTr('Enter the original recipient’s email address.','Введите исходный адрес получателя.');
+    return;
+   }
+   const {data,error:err}=await supabaseClient.functions.invoke('platform-admin-invite',{body:{name:name.value.trim(),email:address,...(recipient?{reissueTeacherId:recipient.id}:{})}});
    if(err||!data?.ok){
     let failure=data;try{failure=await err?.context?.json()||failure;}catch{}
     error.textContent=ppInviteErrorMessage(failure?.code);

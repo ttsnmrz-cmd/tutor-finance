@@ -1,9 +1,13 @@
 name: Check platform administration draft
 on:
+  push:
+    branches: [feature/platform-administration-mvp]
   pull_request:
     branches: [refactor-modules]
     paths:
-      - 'legacy/supabase/drafts/20261202_platform_administration.sql'
+      - 'legacy/supabase/drafts/20261202_platform_*.sql'
+      - 'legacy/supabase/functions/platform-admin-invite/**'
+      - 'legacy/supabase/functions/student-material-image/**'
       - 'tests/sql/platform-administration*.sql'
       - '.github/workflows/check-platform-administration.yml'
   workflow_dispatch:
@@ -29,6 +33,6 @@ jobs:
         env:
           DB_CONTAINER: ${{ job.services.postgres.id }}
         run: |
-          for f in tests/sql/platform-administration-fixture.sql legacy/supabase/migrations/008_platform_monitoring.sql legacy/supabase/drafts/20261202_platform_administration.sql tests/sql/platform-administration.sql; do
+          for f in tests/sql/platform-administration-fixture.sql legacy/supabase/migrations/008_platform_monitoring.sql legacy/supabase/drafts/20261202_platform_administration.sql tests/sql/platform-administration.sql legacy/supabase/drafts/20261202_platform_live_dispatch.sql legacy/supabase/drafts/20261202_platform_storage_signing.sql tests/sql/platform-administration-live.sql; do
             docker exec -i "$DB_CONTAINER" psql -U postgres -d platform_test -v ON_ERROR_STOP=1 < "$f"
           done

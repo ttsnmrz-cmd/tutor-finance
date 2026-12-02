@@ -21,11 +21,21 @@ Deno.serve(async(req)=>{
  let body:Record<string,unknown>;try{body=await req.json();if(!body||typeof body!=="object"||Array.isArray(body))throw Error();}catch{return reply({error:"Invalid request"},400);}
  const name=typeof body.name==="string"?body.name.trim():"",email=typeof body.email==="string"?body.email.trim().toLowerCase():"";
  if(!name||name.length>160||email.length>254||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return reply({error:"Valid name and email required"},400);
+ const reissueId=body.reissueTeacherId;
  const db=createClient(url,key,{auth:{persistSession:false,autoRefreshToken:false}});
- const {data:reservation,error:reserveError}=await db.rpc("platform_reserve_teacher_invite",{p_actor_id:user.id,p_email:email});
+ const reservationArgs={p_actor_id:user.id,p_email:email};
+ let request;
+ if(reissueId!==undefined){
+  if(typeof reissueId!=="string"||!/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(reissueId))return reply({error:"Invalid recipient"},400);
+  const verifiedExpiry=Number(Deno.env.get("PLATFORM_ADMIN_VERIFIED_INVITE_EXPIRY_SECONDS"));
+  if(!Number.isSafeInteger(verifiedExpiry)||verifiedExpiry<1||verifiedExpiry>604800)return reply({code:"reissue_disabled",error:"Invitation expiry has not been verified"},503);
+  request=db.rpc("platform_reserve_teacher_reissue",{...reservationArgs,p_teacher_id:reissueId,p_minimum_age_seconds:Math.max(86400,verifiedExpiry)});
+ }else request=db.rpc("platform_reserve_teacher_invite",reservationArgs);
+ const {data:reservation,error:reserveError}=await request;
  if(reserveError||!reservation)return reply({code:"reservation_failed",error:"Could not record the invitation request. No email was sent."},503);
  if(reservation.status==="account_exists")return reply({code:"account_exists",error:"An account already exists for this email."},409);
  if(reservation.status==="reserved_or_sent")return reply({code:"reserved_or_sent",error:"An invitation is already pending or was sent. No second email was sent."},409);
+ if(reservation.status==="reissue_unavailable")return reply({code:"reissue_unavailable",error:"No eligible expired invitation for this recipient."},409);
  if(reservation.status!=="reserved"||!reservation.attempt_id)return reply({code:"reservation_failed",error:"Could not confirm an invitation reservation."},503);
  const uncertain=()=>reply({code:"delivery_unconfirmed",error:"Delivery or audit could not be confirmed. Check the invitation history before any manual retry."},503);
  const {data,error}=await db.auth.admin.inviteUserByEmail(email,{data:{full_name:name,name,platform_invited:true},redirectTo:site+"/?teacher-invite=1"});

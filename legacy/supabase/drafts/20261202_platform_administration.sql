@@ -36,6 +36,7 @@ CREATE TABLE IF NOT EXISTS public.platform_teacher_invites (
  email text PRIMARY KEY CHECK(email=lower(btrim(email))),
  attempt_id uuid NOT NULL UNIQUE,
  actor_id uuid NOT NULL,
+ teacher_id uuid,
  state text NOT NULL CHECK(state IN ('pending','sent')),
  updated_at timestamptz NOT NULL DEFAULT now()
 );
@@ -69,6 +70,35 @@ BEGIN
  RETURN jsonb_build_object('status','reserved','attempt_id',attempt);
 END $$;
 
+CREATE OR REPLACE FUNCTION public.platform_reserve_teacher_reissue(p_actor_id uuid,p_email text,p_teacher_id uuid,p_minimum_age_seconds integer)
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path=''
+AS $$
+DECLARE invite public.platform_teacher_invites%ROWTYPE; recipient auth.users%ROWTYPE; attempt uuid:=pg_catalog.gen_random_uuid();
+BEGIN
+ IF NOT EXISTS (SELECT 1 FROM public.platform_admins WHERE user_id=p_actor_id) THEN
+  RAISE EXCEPTION 'Not authorized' USING ERRCODE='42501';
+ END IF;
+ -- One day minimum, and only with a deployment-verified ceiling on Auth OTP expiry.
+ IF p_minimum_age_seconds IS NULL OR p_minimum_age_seconds NOT BETWEEN 86400 AND 604800 THEN
+  RAISE EXCEPTION 'Unverified invitation expiry' USING ERRCODE='22023';
+ END IF;
+ SELECT * INTO invite FROM public.platform_teacher_invites WHERE email=lower(btrim(p_email)) FOR UPDATE;
+ IF NOT FOUND OR invite.state<>'sent' OR invite.teacher_id IS DISTINCT FROM p_teacher_id THEN
+  RETURN jsonb_build_object('status','reissue_unavailable');
+ END IF;
+ SELECT * INTO recipient FROM auth.users WHERE id=p_teacher_id FOR SHARE;
+ IF NOT FOUND OR lower(btrim(recipient.email)) IS DISTINCT FROM invite.email OR recipient.invited_at IS NULL
+  OR recipient.email_confirmed_at IS NOT NULL OR recipient.last_sign_in_at IS NOT NULL
+  OR nullif(recipient.encrypted_password,'') IS NOT NULL OR recipient.confirmation_sent_at IS NULL
+  OR recipient.raw_user_meta_data->>'platform_invited' IS DISTINCT FROM 'true'
+  OR GREATEST(recipient.confirmation_sent_at,invite.updated_at)+make_interval(secs=>p_minimum_age_seconds)>now()
+ THEN RETURN jsonb_build_object('status','reissue_unavailable'); END IF;
+ INSERT INTO public.platform_admin_audit(actor_id,teacher_id,action,after_state)
+ VALUES(p_actor_id,p_teacher_id,'invite_reissue_requested',jsonb_build_object('attempt_id',attempt,'previous_attempt_id',invite.attempt_id));
+ UPDATE public.platform_teacher_invites SET actor_id=p_actor_id,attempt_id=attempt,state='pending',updated_at=now() WHERE email=invite.email;
+ RETURN jsonb_build_object('status','reserved','attempt_id',attempt);
+END $$;
+
 CREATE OR REPLACE FUNCTION public.platform_finish_teacher_invite(p_attempt_id uuid,p_teacher_id uuid,p_delivery_failed boolean)
 RETURNS text LANGUAGE plpgsql SECURITY DEFINER SET search_path=''
 AS $$
@@ -81,16 +111,17 @@ BEGIN
   VALUES(invite.actor_id,'invite_delivery_unconfirmed',jsonb_build_object('attempt_id',p_attempt_id));
   RETURN 'pending';
  END IF;
- IF NOT EXISTS(SELECT 1 FROM auth.users WHERE id=p_teacher_id AND lower(btrim(email))=invite.email) THEN
+ IF (invite.teacher_id IS NOT NULL AND invite.teacher_id IS DISTINCT FROM p_teacher_id)
+  OR NOT EXISTS(SELECT 1 FROM auth.users WHERE id=p_teacher_id AND lower(btrim(email))=invite.email) THEN
   RAISE EXCEPTION 'Invitation account unavailable' USING ERRCODE='22023';
  END IF;
  INSERT INTO public.platform_admin_audit(actor_id,teacher_id,action,reason,after_state)
- VALUES(invite.actor_id,p_teacher_id,'invite','Email invitation sent',jsonb_build_object('attempt_id',p_attempt_id));
- UPDATE public.platform_teacher_invites SET state='sent',updated_at=now() WHERE attempt_id=p_attempt_id;
+ VALUES(invite.actor_id,p_teacher_id,CASE WHEN invite.teacher_id IS NULL THEN 'invite' ELSE 'invite_reissued' END,'Email invitation sent',jsonb_build_object('attempt_id',p_attempt_id));
+ UPDATE public.platform_teacher_invites SET state='sent',teacher_id=p_teacher_id,updated_at=now() WHERE attempt_id=p_attempt_id;
  RETURN 'sent';
 END $$;
-REVOKE ALL ON FUNCTION public.platform_reserve_teacher_invite(uuid,text),public.platform_finish_teacher_invite(uuid,uuid,boolean) FROM PUBLIC,anon,authenticated;
-GRANT EXECUTE ON FUNCTION public.platform_reserve_teacher_invite(uuid,text),public.platform_finish_teacher_invite(uuid,uuid,boolean) TO service_role;
+REVOKE ALL ON FUNCTION public.platform_reserve_teacher_invite(uuid,text),public.platform_reserve_teacher_reissue(uuid,text,uuid,integer),public.platform_finish_teacher_invite(uuid,uuid,boolean) FROM PUBLIC,anon,authenticated;
+GRANT EXECUTE ON FUNCTION public.platform_reserve_teacher_invite(uuid,text),public.platform_reserve_teacher_reissue(uuid,text,uuid,integer),public.platform_finish_teacher_invite(uuid,uuid,boolean) TO service_role;
 
 CREATE OR REPLACE FUNCTION public.platform_admin_is_admin()
 RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path=''
