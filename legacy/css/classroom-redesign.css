@@ -1959,7 +1959,10 @@ html[data-theme] #student-live-material[data-compact-student-live] .mb-builder[d
  flex:1 1 0!important;min-height:0!important;height:auto!important;overflow:auto!important;overscroll-behavior:contain;
  display:block!important;margin:0!important;padding:0!important;
 }
-html[data-theme] #student-live-material[data-compact-student-live] .mb-builder[data-student-live-compact] .mb-student-card{
+/* The teacher card uses width:0 as a flex child beside Live Notes.
+   The learner uses a block scrollport, so that sizing must not carry over. */
+html[data-theme] #student-live-material[data-compact-student-live] .mb-builder[data-student-live-compact] .mb-preview-workspace>.mb-student-card{
+ width:100%!important;min-width:0!important;max-width:100%!important;
  min-height:100%!important;height:auto!important;box-sizing:border-box!important;overflow:clip!important;
 }
 #student-live-material[data-compact-student-live] .pp-student-live-notes{
@@ -2023,4 +2026,75 @@ html[data-theme] #student-live-material[data-compact-student-live] .mb-builder[d
 }
 html[data-theme] #student-live-material[data-compact-student-live] .mb-builder[data-student-live-compact] .mb-preview-footer>button.mb-navigation-arrow{
  width:36px!important;min-width:36px!important;max-width:36px!important;height:36px!important;min-height:36px!important;padding:0!important;
+}
+
+/* Keep the compact learner scrollport independent from the dashboard underneath. */
+html:has(#student-live-material[data-compact-student-live]),
+html:has(#student-live-material[data-compact-student-live]) body{overflow:hidden!important;}
+
+/* Shared authoring actions: match the existing 40px toolbar control system. */
+html[data-theme] #teacher-app .mb-authoring .mb-builder-bottom-actions>button,
+html[data-theme] dialog.mb-dialog .mb-dialog-actions>button{
+ display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:6px;
+ box-sizing:border-box!important;height:40px!important;min-height:40px!important;padding:8px 14px!important;
+ border-radius:12px!important;font-family:inherit!important;font-size:14px!important;font-weight:650!important;line-height:1.2!important;
+ background:#fff!important;color:#1f242d!important;border:1px solid #d9dce3!important;box-shadow:0 3px 10px #20113013!important;
+ white-space:nowrap;cursor:pointer;
+}
+html[data-theme="dark"] #teacher-app .mb-authoring .mb-builder-bottom-actions>button,
+html[data-theme="dark"] dialog.mb-dialog .mb-dialog-actions>button{
+ background:#302a3b!important;color:#f0edf5!important;border-color:#51475f!important;box-shadow:0 3px 10px #0003!important;
+}
+html[data-theme] #teacher-app .mb-authoring .mb-builder-bottom-actions>button.primary,
+html[data-theme] dialog.mb-dialog .mb-dialog-actions>button.primary{
+ background:#A66B00!important;color:#fff!important;border-color:#8C5900!important;
+}
+html[data-theme] #teacher-app .mb-authoring .mb-builder-bottom-actions>button.primary:hover:not(:disabled),
+html[data-theme] dialog.mb-dialog .mb-dialog-actions>button.primary:hover:not(:disabled){
+ background:#8C5900!important;color:#fff!important;border-color:#8C5900!important;
+}
+html[data-theme] #teacher-app .mb-authoring .mb-builder-bottom-actions>button:disabled,
+html[data-theme] dialog.mb-dialog .mb-dialog-actions>button:disabled{opacity:.5!important;cursor:not-allowed!important}
+html[data-theme] #teacher-app .mb-authoring .mb-builder-bottom-actions{gap:8px!important;flex-wrap:wrap!important}
+
+/* The learner pointer moved into the shared shell header via a portal.
+   Keep the same button geometry and expand to its right without resizing the header. */
+html[data-theme] #student-live-material[data-compact-student-live] .pp-student-live-header #pointerToolbar{
+ display:flex!important;position:relative!important;flex-wrap:nowrap!important;align-items:center!important;gap:0!important;
+ background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important;height:40px!important;min-height:40px!important;
+}
+html[data-theme] #student-live-material[data-compact-student-live] .pp-student-live-header :is(#pointerToggle,.pp-student-return,.mb-preview-vocabulary-button,.mb-preview-notebook-button){
+ height:40px!important;min-height:40px!important;width:auto!important;padding:8px 14px!important;
+ border-radius:12px!important;font-family:inherit!important;font-size:14px!important;font-weight:650!important;line-height:1.2!important;
+ background:#fff!important;color:#1f242d!important;border:1px solid #d9dce3!important;box-shadow:0 3px 10px #20113013!important;
+}
+html[data-theme="dark"] #student-live-material[data-compact-student-live] .pp-student-live-header :is(#pointerToggle,.pp-student-return,.mb-preview-vocabulary-button,.mb-preview-notebook-button){
+ background:#302a3b!important;color:#f0edf5!important;border-color:#51475f!important;box-shadow:0 3px 10px #0003!important;
+}
+html[data-theme] #student-live-material[data-compact-student-live] .pp-student-live-header #pointerToggle[aria-pressed=true]{
+ background:#4e3866!important;color:#fff!important;border-color:#7953a6!important;outline:none!important;
+}
+html[data-theme] #student-live-material[data-compact-student-live] .pp-student-live-header #pointerTools{
+ position:absolute!important;left:calc(100% + 6px)!important;right:auto!important;top:50%!important;bottom:auto!important;transform:translateY(-50%)!important;
+ display:flex!important;align-items:center!important;flex-wrap:nowrap!important;gap:4px!important;
+ width:max-content!important;max-width:calc(100vw - 32px)!important;padding:4px!important;box-sizing:border-box!important;
+ border:1px solid var(--pp-shell-border)!important;border-radius:12px!important;
+ background:var(--pp-raised,#fff)!important;box-shadow:0 3px 10px #20113020!important;backdrop-filter:none!important;
+}
+html[data-theme="dark"] #student-live-material[data-compact-student-live] .pp-student-live-header #pointerTools{background:#302a3b!important;box-shadow:0 3px 10px #0003!important;}
+html[data-theme] #student-live-material[data-compact-student-live] .pp-student-live-header #pointerTools button{
+ width:32px!important;min-width:32px!important;height:32px!important;min-height:32px!important;padding:4px!important;
+ border:0!important;border-radius:8px!important;background:transparent!important;color:var(--text-color)!important;box-shadow:none!important;
+}
+html[data-theme] #student-live-material[data-compact-student-live] .pp-student-live-header #pointerTools button[aria-pressed=true]{background:#6ea8fe24!important;color:#2986ed!important;}
+html[data-theme] #student-live-material[data-compact-student-live] .pp-student-live-header #pointerTools[hidden],
+html[data-theme] #student-live-material[data-compact-student-live] .pp-student-live-header #pointerTools [hidden]{display:none!important;}
+/* If the full strip cannot fit beside the logo, retain a horizontal popover below the anchor. */
+@media(max-width:1180px){
+ html[data-theme] #student-live-material[data-compact-student-live] .pp-student-live-header #pointerTools{
+  top:calc(100% + 6px)!important;left:0!important;transform:none!important;flex-wrap:wrap!important;max-width:min(370px,calc(100vw - 110px))!important;
+ }
+}
+@media(max-width:480px){
+ html[data-theme] #student-live-material[data-compact-student-live] .pp-student-live-header #pointerTools{left:-48px!important;max-width:calc(100vw - 32px)!important;}
 }
