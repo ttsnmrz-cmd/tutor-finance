@@ -538,7 +538,10 @@ try{
    mount(React.createElement(ExercisePreview,{key:'gallery-short-'+caption,plan:plan(gallery),selected:gallery.id,scopeKey:'gallery-short-'+caption,onBack:()=>{}}));
    const img=await waitFor(loadedGalleryImage,'short lesson gallery missing');
    const stage=img.parentElement,card=holder.querySelector('.mb-student-card'),body=card.querySelector('.mb-student-body'),section=body.querySelector('.mb-combined-element'),pager=card.querySelector('.mb-gallery-navigation');
-   await waitFor(()=>stage.clientHeight-img.clientHeight>40,'gallery frame did not fill free height');
+   // Headless Chromium defaults to a short viewport. Exercise the available-space
+   // case in a deterministic 520px workspace without changing production sizing.
+   card.parentElement.style.setProperty('height','520px','important');
+   await waitFor(()=>stage.clientHeight-img.clientHeight>40,'gallery frame did not fill free height: '+[stage.clientHeight,img.clientHeight,card.clientHeight,section.clientHeight].join('/'));
    const a=stage.getBoundingClientRect(),b=img.getBoundingClientRect();
    check(Math.abs((a.top+a.bottom)-(b.top+b.bottom))<=3,'gallery image not vertically centered');
    check(Math.abs((a.left+a.right)-(b.left+b.right))<=3,'gallery image not horizontally centered');
