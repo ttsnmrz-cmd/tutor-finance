@@ -993,7 +993,7 @@ html[data-theme] .mb-builder.mb-student-preview[data-lesson-inner-scroll="true"]
 @media(min-width:701px){
  .mb-builder.mb-student-preview[data-lesson-inner-scroll="true"]>.mb-preview-workspace[data-notes-resizable]>.mb-preview-notes:not(.expanded){
   --pp-effective-notes-width:clamp(220px,var(--pp-notes-width,clamp(220px,28%,340px)),max(220px,min(60%,calc(100% - 320px))));
-  width:var(--pp-effective-notes-width)!important;flex:0 0 var(--pp-effective-notes-width)!important;min-width:0!important;
+  width:var(--pp-effective-notes-width)!important;flex:0 0 var(--pp-effective-notes-width)!important;min-width:0!important;max-width:none!important;
  }
  .mb-builder.mb-student-preview>.mb-preview-workspace[data-notes-resizable]>.mb-student-card{min-width:0!important;flex:1 1 0!important;}
  .mb-builder .mb-notes-width-handle{display:block;flex:0 0 12px;align-self:stretch;width:12px;min-height:32px;margin-inline:-11px;position:relative;z-index:15;touch-action:none;cursor:col-resize;outline:none;border-radius:6px;user-select:none;}

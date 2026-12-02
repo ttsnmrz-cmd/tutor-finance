@@ -485,6 +485,29 @@ try{
   compactCard.scrollTop=0;
   holder.style.removeProperty('padding-top');
  }
+ // Verify actual measured Live Notes width in both directions, including old fixed maximum.
+ if(innerWidth>=1000){
+  const key='pp-teacher-live-notes-width',previous=localStorage.getItem(key);
+  localStorage.setItem(key,'240');
+  const block={...base,id:'resize-notes',type:'text',content:'Resize the notes',items:[]};
+  const render=key=>mount(React.createElement(ExercisePreview,{key,plan:plan(block),selected:block.id,scopeKey:key,onBack:()=>{}}));
+  render('resize-notes');
+  const handle=await waitFor(()=>holder.querySelector('[data-notes-resizable]>.mb-notes-width-handle'),'notes resize handle missing');
+  const workspace=handle.parentElement,notes=workspace.querySelector('.mb-preview-notes'),card=workspace.querySelector('.mb-student-card');
+  const width=()=>notes.getBoundingClientRect().width;
+  await waitFor(()=>Math.abs(width()-240)<=2,'saved notes width not restored');
+  const initialCard=card.getBoundingClientRect().width;
+  const keypress=(key,shiftKey=false)=>flushSync(()=>handle.dispatchEvent(new KeyboardEvent('keydown',{key,shiftKey,bubbles:true,cancelable:true})));
+  keypress('ArrowLeft',true);keypress('ArrowLeft',true);keypress('ArrowLeft',true);
+  await waitFor(()=>width()>=358,'notes cannot expand beyond old fixed max: '+width());
+  check(card.getBoundingClientRect().width<initialCard-100,'exercise did not shrink as notes expanded');
+  keypress('ArrowRight',true);
+  await waitFor(()=>Math.abs(width()-320)<=2,'notes cannot shrink: '+width());
+  const saved=Number(localStorage.getItem(key));check(Math.abs(saved-width())<=2,'adjusted width not persisted');
+  render('resize-notes-reopened');
+  await waitFor(()=>Math.abs(holder.querySelector('.mb-preview-notes').getBoundingClientRect().width-saved)<=2,'reopened notes lost width');
+  if(previous===null)localStorage.removeItem(key);else localStorage.setItem(key,previous);
+ }
  // Filler games must scroll in the same bounded card without changing notes height.
  if(innerWidth>700){
   holder.style.paddingTop='100px';

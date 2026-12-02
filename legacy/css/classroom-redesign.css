@@ -2437,4 +2437,4 @@ html[data-theme] #teacher-app #classroom-materials-root .ml-builder-host>.mb-bui
  padding-bottom:0!important;
 }
 
-@media(min-width:701px){html[data-theme] #teacher-app #classroom-materials-root .mb-builder[data-lesson-inner-scroll="true"]>.mb-preview-workspace[data-notes-resizable]>.mb-preview-notes:not(.expanded){width:var(--pp-effective-notes-width)!important;flex:0 0 var(--pp-effective-notes-width)!important;}}
+@media(min-width:701px){html[data-theme] #teacher-app #classroom-materials-root .mb-builder[data-lesson-inner-scroll="true"]>.mb-preview-workspace[data-notes-resizable]>.mb-preview-notes:not(.expanded){width:var(--pp-effective-notes-width)!important;flex:0 0 var(--pp-effective-notes-width)!important;min-width:0!important;max-width:none!important;}}
