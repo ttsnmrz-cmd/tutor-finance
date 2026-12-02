@@ -101,10 +101,18 @@ try{
  await waitFor(()=>shortLayout.style.getPropertyValue('--mb-editor-available'),'builder available height not measured');
  check(getComputedStyle(shortLayout).minHeight===shortLayout.style.getPropertyValue('--mb-editor-available'),'layout height does not follow available viewport');
  check(shortFooter.getBoundingClientRect().bottom<=innerHeight+2,'short editor footer outside viewport');
+ const structurePanel=shortLayout.querySelector('.mb-structure');
+ const equalEdges=()=>Math.abs(structurePanel.getBoundingClientRect().bottom-shortLayout.querySelector('.mb-editor').getBoundingClientRect().bottom)<=2;
+ const equalGaps=()=>Math.abs((shortFooter.getBoundingClientRect().top-shortLayout.getBoundingClientRect().bottom)-(shortLayout.getBoundingClientRect().top-builder.querySelector('.mb-builder-toolbar').getBoundingClientRect().bottom))<=2;
+ check(structurePanel&&equalEdges(),'short editor and structure panel must end at the same height');
+ check(equalGaps(),'top and bottom authoring panel gaps differ');
+
  const editor=builder.querySelector('.mb-editor');
  check(getComputedStyle(editor).minHeight==='0px','fixed minimum editor height remains');
  const tall=document.createElement('div');tall.style.cssText='height:1400px;flex-shrink:0';editor.append(tall);
  check(shortFooter.getBoundingClientRect().top>innerHeight,'long editor content must remain accessible below fold');
+ check(equalEdges(),'long editor and structure panel must end at the same height');
+ check(equalGaps(),'long editor footer gap differs from header gap');
  tall.remove();
 
  host.querySelector('.mb-mode-switch').click();
