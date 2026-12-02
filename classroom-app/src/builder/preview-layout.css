@@ -817,3 +817,23 @@ html[data-theme="dark"] .mb-builder.mb-student-preview .mb-preview-timer:is([dat
 .mb-builder.mb-student-preview .mb-preview-timer[data-timer-phase="expired"][data-timer-running="true"]>output{animation:pp-lesson-timer-pulse 1.4s ease-in-out infinite;}
 @keyframes pp-lesson-timer-pulse{0%,100%{opacity:1}50%{opacity:.3}}
 @media(prefers-reduced-motion:reduce){.mb-builder.mb-student-preview .mb-preview-timer[data-timer-phase="expired"][data-timer-running="true"]>output{animation:none;}}
+
+
+/* Navigation is secondary to the exercise actions: shared compact arrow buttons. */
+html[data-theme] .mb-builder.mb-student-preview .mb-student-card>.mb-preview-footer{
+ min-height:0!important;padding:5px 12px!important;gap:8px!important;
+}
+html[data-theme] .mb-builder.mb-student-preview .mb-preview-footer>button.mb-navigation-arrow{
+ display:inline-flex!important;align-items:center!important;justify-content:center!important;
+ box-sizing:border-box!important;flex:0 0 36px!important;width:36px!important;min-width:36px!important;max-width:36px!important;
+ height:36px!important;min-height:36px!important;padding:0!important;
+ border:1px solid var(--pp-shell-border,var(--line,#ddd))!important;border-radius:var(--pp-control-radius,8px)!important;
+ background:var(--pp-raised,var(--card,#fff))!important;color:var(--text-color,var(--ink,#1f242d))!important;
+ box-shadow:0 2px 6px #20113012!important;line-height:1!important;cursor:pointer!important;
+}
+html[data-theme] .mb-builder.mb-student-preview .mb-preview-footer>button.mb-navigation-arrow:hover:not(:disabled){
+ background:var(--pp-surface,var(--soft,#eee8f6))!important;color:var(--text-color,var(--ink,#1f242d))!important;
+}
+html[data-theme] .mb-builder.mb-student-preview .mb-preview-footer>button.mb-navigation-arrow:disabled{opacity:.42!important;cursor:not-allowed!important}
+html[data-theme] .mb-builder.mb-student-preview .mb-preview-footer>button.mb-navigation-arrow:focus-visible{outline:2px solid #7953a6!important;outline-offset:2px}
+html[data-theme] .mb-builder.mb-student-preview .mb-preview-footer>.mb-student-next{grid-column:3!important;grid-row:1!important;justify-self:end!important}
