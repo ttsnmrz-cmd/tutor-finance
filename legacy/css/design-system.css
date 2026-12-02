@@ -989,6 +989,25 @@ html[data-theme] #student-public-view:is(#student-public-view) .app-header.stude
  html[data-theme] #student-public-view:is(#student-public-view) .app-header.student-brand-header{padding:10px 12px!important;min-height:0!important;gap:8px!important;}
 }
 
+/* The teacher rail is the same painted surface as the header, not a second
+   translucent layer. Keep mobile overlays and focused lesson geometry intact. */
+html[data-theme] #teacher-app>.native-layout:not(.pp-mobile-open)>.native-sidebar,
+html[data-theme][data-pp-teacher-wallpaper] #teacher-app>.native-layout:not(.pp-mobile-open)>.native-sidebar{
+ background:var(--pp-classroom-surface,var(--pp-surface))!important;
+ background-image:none!important;
+ backdrop-filter:var(--pp-classroom-blur,none)!important;
+ -webkit-backdrop-filter:var(--pp-classroom-blur,none)!important;
+ border:var(--pp-shell-border-width,1px) solid var(--pp-shell-border)!important;
+ opacity:1!important;
+}
+html[data-theme] #teacher-app .native-sidebar :is(button[data-native-tab],.pp-mobile-profile-entry){
+ font-family:var(--pp-ui-font)!important;
+ font-size:14px!important;font-weight:600!important;line-height:1.35!important;letter-spacing:normal!important;
+}
+html[data-theme] #teacher-app .native-sidebar :is(button[data-native-tab],.pp-mobile-profile-entry)>.native-nav-text{
+ font-family:inherit!important;font-size:inherit!important;font-weight:inherit!important;line-height:inherit!important;letter-spacing:inherit!important;
+ text-align:start;
+}
 /* Platform administrator navigation is hidden unless the server confirms the role. */
 #teacher-app .native-sidebar [data-platform-admin-sidebar][hidden]{display:none!important}
 #teacher-app .native-sidebar:has(>[data-platform-admin-sidebar]:not([hidden])) [data-platform-admin-sidebar]{margin-top:auto!important;}
