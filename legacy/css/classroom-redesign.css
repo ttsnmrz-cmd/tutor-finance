@@ -2233,12 +2233,11 @@ html[data-theme] .mb-builder.mb-student-preview[data-lesson-inner-scroll="true"]
  border-bottom:0!important;
 }
 
-/* Clip the desktop scrollbar to the same outer curve as the exercise panel.
-   The viewport and its scroll position are not changed. */
-@media(min-width:1181px){
- html[data-theme] :is(#teacher-app,#student-live-material) .mb-builder.mb-student-preview[data-lesson-inner-scroll="true"]>.mb-preview-workspace>.mb-student-card{
-  clip-path:inset(0 round var(--pp-classroom-radius,12px));
- }
+/* A single native rounded border owns the exercise surface. A second clip-path
+   over that border can cut off antialiased pixels on desktop Chromium. */
+html[data-theme] :is(#teacher-app,#student-live-material) .mb-builder.mb-student-preview[data-lesson-inner-scroll="true"]>.mb-preview-workspace>.mb-student-card{
+ clip-path:none!important;isolation:isolate;border-radius:var(--pp-panel-radius,12px)!important;
+ background-clip:border-box!important;
 }
 
 
@@ -2336,3 +2335,29 @@ html[data-theme] dialog.mb-dialog.pp-export-dialog .pp-export-option>span{displa
 html[data-theme] dialog.mb-dialog.pp-export-dialog .pp-export-option small{font-size:11px;color:var(--muted,#6B7280);font-weight:400;}
 html[data-theme] dialog.mb-dialog.pp-export-dialog .pp-export-full{align-self:flex-start;}
 html[data-theme] dialog.mb-dialog.pp-export-dialog footer{flex:0 0 auto;margin:0!important;}
+
+/* Equal external spacing above and beside the lesson panels. */
+html[data-theme] #student-live-material:is(#student-live-material[data-compact-student-live]){
+ --pp-lesson-inset:14px;gap:var(--pp-lesson-inset)!important;padding:var(--pp-lesson-inset)!important;
+}
+html[data-theme] #student-live-material:is(#student-live-material[data-compact-student-live]) .pp-student-live-content{
+ gap:var(--pp-lesson-inset)!important;
+}
+html[data-theme] #student-live-material[data-compact-student-live] :is(.pp-student-pointer,.profiprofit-student-lesson,.mb-preview-workspace){
+ border:0!important;box-shadow:none!important;background:transparent!important;
+}
+html[data-theme] #teacher-app #classroom-materials-root .mb-builder[data-lesson-inner-scroll="true"]{
+ gap:12px!important;
+}
+html[data-theme] #teacher-app #classroom-materials-root .mb-builder[data-lesson-inner-scroll="true"]>.mb-preview-top{
+ margin-bottom:0!important;
+}
+html[data-theme] #teacher-app #classroom-materials-root .mb-builder[data-lesson-inner-scroll="true"]>.mb-preview-workspace{gap:12px!important;}
+@media(max-width:1180px){
+ html[data-theme] #student-live-material:is(#student-live-material[data-compact-student-live]){--pp-lesson-inset:10px;}
+ html[data-theme] #teacher-app #classroom-materials-root .mb-builder[data-lesson-inner-scroll="true"],
+ html[data-theme] #teacher-app #classroom-materials-root .mb-builder[data-lesson-inner-scroll="true"]>.mb-preview-workspace{gap:10px!important;}
+}
+@media(max-width:780px){
+ html[data-theme] #student-live-material:is(#student-live-material[data-compact-student-live]){--pp-lesson-inset:8px;}
+}
