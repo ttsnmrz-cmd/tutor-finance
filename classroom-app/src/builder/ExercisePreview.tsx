@@ -95,7 +95,7 @@ function ReviewExercise({readOnly,children}:{readOnly:boolean;children:React.Rea
   lock(el);
   return()=>blocked.forEach(child=>{child.inert=false;});
  },[readOnly,children]);
- return <div ref={root} onClickCapture={event=>{
+ return <div className="mb-exercise-presentation" ref={root} onClickCapture={event=>{
   if(readOnly&&!(event.target instanceof Element&&event.target.closest('[data-review-spoiler]'))){event.preventDefault();event.stopPropagation();}
  }}>{children}</div>;
 }
