@@ -75,4 +75,37 @@ UPDATE public.platform_teacher_controls SET access_status='paused',pause_until=n
 SET LOCAL ROLE authenticated;
 DO $$BEGIN IF public.platform_teacher_access_mode()<>'active' THEN RAISE EXCEPTION 'expired pause did not restore access';END IF;END$$;
 RESET ROLE;
+SET LOCAL ROLE service_role;
+DO $$
+DECLARE admin uuid:='00000000-0000-4000-8000-000000000001'; attempt uuid; next_attempt uuid;
+BEGIN
+ IF public.platform_reserve_teacher_invite(admin,' TEACHER@example.test ')->>'status'<>'account_exists' THEN
+  RAISE EXCEPTION 'Existing Auth account was not rejected';
+ END IF;
+ attempt:=(public.platform_reserve_teacher_invite(admin,' New@example.test ')->>'attempt_id')::uuid;
+ IF attempt IS NULL OR public.platform_reserve_teacher_invite(admin,'new@example.test')->>'status'<>'reserved_or_sent' THEN
+  RAISE EXCEPTION 'Equivalent emails did not share the pending reservation';
+ END IF;
+ IF public.platform_finish_teacher_invite(attempt,NULL,true)<>'retryable' THEN
+  RAISE EXCEPTION 'A confirmed SMTP failure did not allow retry';
+ END IF;
+ next_attempt:=(public.platform_reserve_teacher_invite(admin,'new@example.test')->>'attempt_id')::uuid;
+ IF next_attempt IS NULL OR next_attempt=attempt THEN
+  RAISE EXCEPTION 'Retry did not claim a new reservation';
+ END IF;
+ BEGIN
+  PERFORM public.platform_finish_teacher_invite(attempt,NULL,true);
+  RAISE EXCEPTION 'An old attempt overrode the new reservation';
+ EXCEPTION WHEN invalid_parameter_value THEN NULL;
+ END;
+END $$;
+RESET ROLE;
+SET LOCAL ROLE authenticated;
+DO $$ BEGIN
+ IF has_function_privilege(current_user,'public.platform_reserve_teacher_invite(uuid,text)','EXECUTE') OR
+    has_function_privilege(current_user,'public.platform_finish_teacher_invite(uuid,uuid,boolean)','EXECUTE') THEN
+   RAISE EXCEPTION 'An authenticated user can call a privileged invitation RPC';
+ END IF;
+END $$;
+RESET ROLE;
 ROLLBACK;

@@ -22,9 +22,22 @@ Deno.serve(async(req)=>{
  const name=typeof body.name==="string"?body.name.trim():"",email=typeof body.email==="string"?body.email.trim().toLowerCase():"";
  if(!name||name.length>160||email.length>254||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return reply({error:"Valid name and email required"},400);
  const db=createClient(url,key,{auth:{persistSession:false,autoRefreshToken:false}});
+ const {data:reservation,error:reserveError}=await db.rpc("platform_reserve_teacher_invite",{p_actor_id:user.id,p_email:email});
+ if(reserveError||!reservation)return reply({code:"reservation_failed",error:"Could not record the invitation request. No email was sent."},503);
+ if(reservation.status==="account_exists")return reply({code:"account_exists",error:"An account already exists for this email."},409);
+ if(reservation.status==="reserved_or_sent")return reply({code:"reserved_or_sent",error:"An invitation is already pending or was sent. No second email was sent."},409);
+ if(reservation.status!=="reserved"||!reservation.attempt_id)return reply({code:"reservation_failed",error:"Could not confirm an invitation reservation."},503);
+ const uncertain=()=>reply({code:"delivery_unconfirmed",error:"Delivery or audit could not be confirmed. Check the invitation history before any manual retry."},503);
  const {data,error}=await db.auth.admin.inviteUserByEmail(email,{data:{full_name:name,name,platform_invited:true},redirectTo:site+"/?teacher-invite=1"});
- if(error||!data.user){console.warn("Invitation failed",error?.code||"unknown");return reply({error:"Invitation failed. Account may already exist or email delivery may be unavailable."},409);}
- const {error:auditError}=await db.from("platform_admin_audit").insert({actor_id:user.id,teacher_id:data.user.id,action:"invite",reason:"Email invitation sent"});
- if(auditError)console.warn("Invitation audit recording failed",auditError.code);
- return reply({ok:true,teacher_id:data.user.id,audit_recorded:!auditError});
+ if(error||!data?.user){
+  // Only an explicit GoTrue mail failure permits a retry. Timeouts or an
+  // ambiguous response can occur after SMTP has already accepted the message.
+  if(error?.status!==500||error.message.toLowerCase()!=="error sending invite email")return uncertain();
+  const {data:status,error:finishError}=await db.rpc("platform_finish_teacher_invite",{p_attempt_id:reservation.attempt_id,p_teacher_id:null,p_delivery_failed:true});
+  return !finishError&&status==="retryable"
+   ?reply({code:"mail_failed",error:"The mail server could not send the invitation. You can try again."},502):uncertain();
+ }
+ const {data:status,error:finishError}=await db.rpc("platform_finish_teacher_invite",{p_attempt_id:reservation.attempt_id,p_teacher_id:data.user.id,p_delivery_failed:false});
+ if(finishError||status!=="sent")return uncertain();
+ return reply({ok:true,teacher_id:data.user.id});
 });

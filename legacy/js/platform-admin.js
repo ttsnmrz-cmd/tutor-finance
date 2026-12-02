@@ -99,12 +99,36 @@ function ppAdminDetails(t,full){
  dlg.showModal();void (async()=>{try{const {data,error}=await supabaseClient.rpc('platform_admin_teacher_history',{p_teacher_id:t.id});if(error)throw error;if(!dlg.isConnected||!ppAdminAuthorized())return;journal.replaceChildren(ppAdminEl('strong','',ppAdminTr('Audit history','История действий')));for(const item of Array.isArray(data)?data:[]){const row=ppAdminEl('p','',ppAdminDate(item.created_at)+' · '+String(item.action||'')+(item.reason?' · '+item.reason:''));journal.append(row);}if(!data?.length)journal.append(ppAdminEl('p','',ppAdminTr('No actions yet','Пока нет действий')));}catch{if(dlg.isConnected)journal.textContent=ppAdminTr('Audit history unavailable','История действий недоступна');}})();
 }
 function ppAdminLocalDate(value){const d=new Date(value);return Number.isNaN(d.getTime())?'':new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16);}
+function ppInviteErrorMessage(code){
+ switch(code){
+ case 'account_exists':return ppAdminTr('An account already exists for this email.','На этот адрес уже зарегистрирован аккаунт.');
+ case 'reserved_or_sent':return ppAdminTr('An invitation is already pending or was sent.','Приглашение уже обрабатывается или было отправлено.');
+ case 'reservation_failed':return ppAdminTr('The request could not be recorded. Check the invitation status before trying again.','Не удалось подтвердить запись запроса. Проверьте статус приглашения перед повторной попыткой.');
+ case 'mail_failed':return ppAdminTr('The mail server could not send the invitation. You can try again.','Почтовый сервер не отправил приглашение. Можно попробовать ещё раз.');
+ default:return ppAdminTr('Delivery or audit could not be confirmed. Check the invitation history before retrying.','Не удалось подтвердить доставку или запись в журнале. Проверьте историю перед повторной попыткой.');
+ }
+}
 function ppAdminInvite(){
  if(!ppAdminAuthorized()||Number(ppAdminState.data?.version)<2)return;
  const dlg=ppAdminDialog(ppAdminTr('Add teacher','Добавить преподавателя')),form=ppAdminEl('form');dlg.append(ppAdminEl('p','pp-admin-muted',ppAdminTr('Public registration remains closed. The teacher receives an invitation to set their own password.','Публичная регистрация остаётся закрытой. Преподаватель получит письмо со ссылкой для установки пароля.')));
  const name=ppAdminField(form,ppAdminTr('Name','Имя'),ppAdminInput('text','',{required:true,maxLength:160,autocomplete:'name'})),email=ppAdminField(form,'Email',ppAdminInput('email','',{required:true,maxLength:254,autocomplete:'email'}));
  const error=ppAdminEl('p','pp-admin-error');error.setAttribute('role','alert');form.append(error);const row=ppAdminEl('div','pp-admin-actions'),submit=ppAdminButton(ppAdminTr('Send invitation','Отправить приглашение'),()=>{},'primary');submit.type='submit';row.append(ppAdminButton(ppAdminTr('Cancel','Отмена'),()=>{if(dlg.dataset.busy!=='true')dlg.close();}),submit);form.append(row);dlg.append(form);
- form.addEventListener('submit',async e=>{e.preventDefault();if(!ppAdminAuthorized()||dlg.dataset.busy==='true')return;dlg.dataset.busy='true';submit.disabled=true;error.textContent='';try{const {data,error:err}=await supabaseClient.functions.invoke('platform-admin-invite',{body:{name:name.value.trim(),email:email.value.trim().toLowerCase()}});if(err||!data?.ok)throw err||Error('Invitation failed');ppAdminState.notice=data.audit_recorded===false?ppAdminTr('Invitation sent; audit recording needs attention.','Приглашение отправлено; запись истории требует проверки.'):ppAdminTr('Invitation sent to ','Приглашение отправлено на ')+email.value;dlg.close();await ppAdminLoad();}catch(err){error.textContent=ppAdminTr('Invitation could not be sent. Check whether the account already exists and email delivery is configured.','Не удалось отправить приглашение. Проверьте, нет ли уже такого аккаунта и настроена ли отправка почты.');console.warn('Invite failed',err?.name||'unknown');}finally{delete dlg.dataset.busy;submit.disabled=false;}});dlg.showModal();name.focus();
+ form.addEventListener('submit',async e=>{
+  e.preventDefault();if(!ppAdminAuthorized()||dlg.dataset.busy==='true')return;
+  dlg.dataset.busy='true';submit.disabled=true;error.textContent='';
+  try{
+   const {data,error:err}=await supabaseClient.functions.invoke('platform-admin-invite',{body:{name:name.value.trim(),email:email.value.trim().toLowerCase()}});
+   if(err||!data?.ok){
+    let failure=data;try{failure=await err?.context?.json()||failure;}catch{}
+    error.textContent=ppInviteErrorMessage(failure?.code);
+    return;
+   }
+   ppAdminState.notice=ppAdminTr('Invitation sent to ','Приглашение отправлено на ')+email.value;
+   dlg.close();await ppAdminLoad();
+  }catch{error.textContent=ppInviteErrorMessage();}
+  finally{delete dlg.dataset.busy;submit.disabled=false;}
+ });
+ dlg.showModal();name.focus();
 }
 // A server-side restriction is the authority. This check provides a readable
 // message on login and on return to the tab, instead of an empty workspace.
@@ -123,7 +147,7 @@ window.addEventListener('profiprofit:language',()=>{if(ppAdminState.data&&ppAdmi
  * session, not a query parameter or client-supplied identity, sets the password. */
 async function ppTeacherInviteSetup(session){
  if(new URLSearchParams(location.search).get('teacher-invite')!=='1')return false;
- let verified=false;try{const token=ppInviteArrival?.get('access_token');verified=!!session?.user?.id&&((!!token&&ppInviteArrival?.get('type')==='invite'&&token===session.access_token)||(!token&&sessionStorage.getItem(ppInviteSetupKey)===session.user.id));if(verified)sessionStorage.setItem(ppInviteSetupKey,session.user.id);}catch{}
+ let verified=false;try{const token=ppInviteArrival?.get('access_token');verified=!ppInviteArrival?.has('error')&&!ppInviteArrival?.has('error_code')&&!!session?.user?.id&&((!!token&&ppInviteArrival?.get('type')==='invite'&&token===session.access_token)||(!token&&sessionStorage.getItem(ppInviteSetupKey)===session.user.id));if(verified)sessionStorage.setItem(ppInviteSetupKey,session.user.id);}catch{}
  if(!verified||!session?.user?.user_metadata?.platform_invited){showTeacherLanding();void ppNotify(ppAdminTr('The invitation link is invalid or expired. Ask the administrator for a new invitation.','Ссылка приглашения недействительна или истекла. Обратитесь к администратору.'));return true;}
  const dlg=ppAdminDialog(ppAdminTr('Set your password','Установите пароль'));const form=ppAdminEl('form');dlg.append(ppAdminEl('p','pp-admin-muted',session.user.email||''));
  const pass=ppAdminField(form,ppAdminTr('New password','Новый пароль'),ppAdminInput('password','',{required:true,minLength:8,autocomplete:'new-password'}));

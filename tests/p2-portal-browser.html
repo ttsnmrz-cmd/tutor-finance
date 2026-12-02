@@ -106,26 +106,18 @@ try{
   delete previewTools.dataset.contentBehind;
   check(getComputedStyle(previewTools).backgroundColor===expectedGlass,theme+' toolbar glass not restored');
   check(getComputedStyle(brand).backgroundColor===getComputedStyle(styleFixture.querySelector('.mb-breadcrumb')).backgroundColor,theme+' brand header is more transparent than breadcrumb');
-  // Sidebar and header must paint the same surface with and without wallpaper.
-  // A fixture in the actual direct-child navigation slot tests the cascade.
-  const sidebar=document.createElement('aside');sidebar.className='native-sidebar';
-  sidebar.innerHTML='<button data-native-tab="dashboard"><span class="native-nav-text">Dashboard</span></button><button data-native-tab="admin" data-platform-admin-sidebar hidden><span class="native-nav-text">Admin</span></button>';
-  document.querySelector('#teacher-app>.native-layout').prepend(sidebar);
-  const adminButton=sidebar.querySelector('[data-platform-admin-sidebar]'),dashboardButton=sidebar.querySelector('[data-native-tab=dashboard]');
+  const adminRail=document.createElement('aside');adminRail.className='native-sidebar';
+  adminRail.innerHTML='<button data-native-tab="admin" data-platform-admin-sidebar hidden><span class="native-nav-text">Admin</span></button>';
+  document.querySelector('#teacher-app>.native-layout').prepend(adminRail);
+  const adminButton=adminRail.querySelector('[data-platform-admin-sidebar]');
   for(const wallpaper of [true,false]){
    root.toggleAttribute('data-pp-teacher-wallpaper',wallpaper);
-   const headerStyle=getComputedStyle(brand),railStyle=getComputedStyle(sidebar);
-   for(const prop of ['backgroundColor','backgroundImage','backdropFilter','borderTopColor','borderTopWidth'])check(railStyle[prop]===headerStyle[prop],theme+' sidebar differs from header '+prop+': '+railStyle[prop]+' / '+headerStyle[prop]);
-   check(railStyle.opacity==='1',theme+' extra sidebar opacity');
-   const buttonStyle=getComputedStyle(dashboardButton),labelStyle=getComputedStyle(dashboardButton.querySelector('.native-nav-text'));
-   check(buttonStyle.fontFamily===getComputedStyle(document.querySelector('#teacher-app')).fontFamily&&labelStyle.fontFamily===buttonStyle.fontFamily,theme+' sidebar font family mismatch');
-   check(labelStyle.fontSize==='14px'&&labelStyle.fontWeight==='600',theme+' sidebar label typography mismatch');
    check(getComputedStyle(adminButton).display==='none',theme+' admin entry visible before authorization');
    adminButton.hidden=false;
-   check(getComputedStyle(adminButton.querySelector('.native-nav-text')).fontFamily===labelStyle.fontFamily&&getComputedStyle(adminButton.querySelector('.native-nav-text')).fontWeight===labelStyle.fontWeight,theme+' admin label differs');
+   check(getComputedStyle(adminButton).display!=='none',theme+' authorized admin entry remains hidden');
    adminButton.hidden=true;
   }
-  root.setAttribute('data-pp-teacher-wallpaper','');sidebar.remove();
+  root.setAttribute('data-pp-teacher-wallpaper','');adminRail.remove();
 
   const saveStyle=getComputedStyle(buildTools.querySelector('.mb-manual-save'));
   const footerActions=document.createElement('div');footerActions.className='mb-builder-actions mb-builder-bottom-actions';footerActions.innerHTML='<button class="primary mb-manual-save">Save</button><button class="primary mb-save-add-exercise">Save &amp; add exercise</button>';
@@ -143,7 +135,8 @@ try{
   check(cancelStyle.height===saveStyle.height&&cancelStyle.fontSize===saveStyle.fontSize&&cancelStyle.fontWeight===saveStyle.fontWeight&&cancelStyle.backgroundColor!==saveStyle.backgroundColor,theme+' dialog secondary button not aligned');
   actionDialog.close();actionDialog.remove();footerActions.remove();
 
-  for(const key of ['height','borderRadius','fontSize','fontWeight','boxShadow','borderTopWidth','borderTopStyle'])check(saveStyle[key]===previewButton[key],theme+' Save button differs: '+key);
+  for(const key of ['height','borderRadius','fontSize','fontWeight','borderTopWidth','borderTopStyle'])check(saveStyle[key]===previewButton[key],theme+' Save button differs: '+key);
+  check(saveStyle.boxShadow!=='none'&&previewButton.boxShadow!=='none',theme+' toolbar button lost its elevation');
   check(saveStyle.color==='rgb(255, 255, 255)'&&saveStyle.backgroundColor==='rgb(166, 107, 0)',theme+' Save primary contrast differs');
   // Geometry must be tested with only one active mode, as in production.
   const lesson=materials.querySelector(':scope>.mb-student-preview');

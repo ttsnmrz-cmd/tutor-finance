@@ -30,7 +30,72 @@ CREATE INDEX IF NOT EXISTS platform_admin_audit_teacher_time_idx ON public.platf
 ALTER TABLE public.platform_teacher_controls ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.platform_admin_audit ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON public.platform_teacher_controls,public.platform_admin_audit FROM PUBLIC,anon,authenticated;
-GRANT INSERT ON public.platform_admin_audit TO service_role;
+REVOKE INSERT ON public.platform_admin_audit FROM service_role;
+
+CREATE TABLE IF NOT EXISTS public.platform_teacher_invites (
+ email text PRIMARY KEY CHECK(email=lower(btrim(email))),
+ attempt_id uuid NOT NULL UNIQUE,
+ actor_id uuid NOT NULL,
+ state text NOT NULL CHECK(state IN ('pending','sent','retryable')),
+ updated_at timestamptz NOT NULL DEFAULT now()
+);
+ALTER TABLE public.platform_teacher_invites ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON public.platform_teacher_invites FROM PUBLIC,anon,authenticated,service_role;
+
+CREATE OR REPLACE FUNCTION public.platform_reserve_teacher_invite(p_actor_id uuid,p_email text)
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path=''
+AS $$
+DECLARE normalized text:=lower(btrim(p_email)); attempt uuid:=pg_catalog.gen_random_uuid(); reserved uuid;
+BEGIN
+ IF NOT EXISTS (SELECT 1 FROM public.platform_admins WHERE user_id=p_actor_id) THEN
+  RAISE EXCEPTION 'Not authorized' USING ERRCODE='42501';
+ END IF;
+ IF normalized IS NULL OR length(normalized)>254 OR normalized !~ '^[^[:space:]@]+@[^[:space:]@]+[.][^[:space:]@]+$' THEN
+  RAISE EXCEPTION 'Invalid email' USING ERRCODE='22023';
+ END IF;
+ INSERT INTO public.platform_teacher_invites AS invites(email,attempt_id,actor_id,state)
+ VALUES(normalized,attempt,p_actor_id,'pending')
+ ON CONFLICT(email) DO UPDATE SET attempt_id=excluded.attempt_id,actor_id=excluded.actor_id,state='pending',updated_at=now()
+ WHERE invites.state='retryable'
+ RETURNING attempt_id INTO reserved;
+ IF reserved IS NULL THEN
+  RETURN jsonb_build_object('status','reserved_or_sent');
+ END IF;
+ IF EXISTS(SELECT 1 FROM auth.users WHERE lower(btrim(email))=normalized) THEN
+  DELETE FROM public.platform_teacher_invites WHERE attempt_id=attempt;
+  RETURN jsonb_build_object('status','account_exists');
+ END IF;
+ INSERT INTO public.platform_admin_audit(actor_id,action,after_state)
+ VALUES(p_actor_id,'invite_requested',jsonb_build_object('attempt_id',attempt));
+ RETURN jsonb_build_object('status','reserved','attempt_id',attempt);
+END $$;
+
+CREATE OR REPLACE FUNCTION public.platform_finish_teacher_invite(p_attempt_id uuid,p_teacher_id uuid,p_delivery_failed boolean)
+RETURNS text LANGUAGE plpgsql SECURITY DEFINER SET search_path=''
+AS $$
+DECLARE invite public.platform_teacher_invites%ROWTYPE;
+BEGIN
+ SELECT * INTO invite FROM public.platform_teacher_invites WHERE attempt_id=p_attempt_id AND state='pending' FOR UPDATE;
+ IF NOT FOUND THEN RAISE EXCEPTION 'Invitation reservation unavailable' USING ERRCODE='22023'; END IF;
+ IF p_delivery_failed THEN
+  IF EXISTS(SELECT 1 FROM auth.users WHERE lower(btrim(email))=invite.email) THEN
+   RETURN 'pending';
+  END IF;
+  INSERT INTO public.platform_admin_audit(actor_id,action,after_state)
+  VALUES(invite.actor_id,'invite_failed',jsonb_build_object('attempt_id',p_attempt_id));
+  UPDATE public.platform_teacher_invites SET state='retryable',updated_at=now() WHERE attempt_id=p_attempt_id;
+  RETURN 'retryable';
+ END IF;
+ IF NOT EXISTS(SELECT 1 FROM auth.users WHERE id=p_teacher_id AND lower(btrim(email))=invite.email) THEN
+  RAISE EXCEPTION 'Invitation account unavailable' USING ERRCODE='22023';
+ END IF;
+ INSERT INTO public.platform_admin_audit(actor_id,teacher_id,action,reason,after_state)
+ VALUES(invite.actor_id,p_teacher_id,'invite','Email invitation sent',jsonb_build_object('attempt_id',p_attempt_id));
+ UPDATE public.platform_teacher_invites SET state='sent',updated_at=now() WHERE attempt_id=p_attempt_id;
+ RETURN 'sent';
+END $$;
+REVOKE ALL ON FUNCTION public.platform_reserve_teacher_invite(uuid,text),public.platform_finish_teacher_invite(uuid,uuid,boolean) FROM PUBLIC,anon,authenticated;
+GRANT EXECUTE ON FUNCTION public.platform_reserve_teacher_invite(uuid,text),public.platform_finish_teacher_invite(uuid,uuid,boolean) TO service_role;
 
 CREATE OR REPLACE FUNCTION public.platform_admin_is_admin()
 RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path=''
@@ -248,7 +313,7 @@ BEGIN
  FOR r IN
   SELECT n.nspname schema_name,c.relname table_name FROM pg_catalog.pg_class c JOIN pg_catalog.pg_namespace n ON n.oid=c.relnamespace
   WHERE c.relkind IN ('r','p') AND c.relrowsecurity
-  AND ((n.nspname='public' AND c.relname NOT IN ('platform_admins','platform_teacher_controls','platform_admin_audit'))
+  AND ((n.nspname='public' AND c.relname NOT IN ('platform_admins','platform_teacher_controls','platform_admin_audit','platform_teacher_invites'))
        OR (n.nspname='storage' AND c.relname='objects')
        OR (n.nspname='realtime' AND c.relname='messages'))
  LOOP
