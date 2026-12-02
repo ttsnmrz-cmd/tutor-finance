@@ -7,6 +7,7 @@ export type MediaRequest = {
  kind:'image'|'audio'|'video';
  name:string;
  caption?:string;
+ widthPercent?:number;
  target:'gallery'|'label'|'media'|'inline';
  source?:{textbook:string;level?:string;edition?:string;unit?:string;lesson?:string;exercise?:string;page?:string;track?:string};
 };
@@ -109,6 +110,7 @@ function validateBlocks(rows:unknown[]){
     const media=requireFields(request,path+'.mediaRequests',['id','kind','name','target']);
     if(!(media.kind==='image'&&(media.target==='gallery'||media.target==='label'||media.target==='inline')||(media.kind==='audio'||media.kind==='video')&&media.target==='media'))throw Error(path+': invalid media request');
     if(media.target==='gallery'&&block.choiceMode!=='gallery'||media.target==='label'&&!['image_gap','image_labeling'].includes(String(block.choiceMode))||media.target==='media'&&block.type!=='video')throw Error(path+': media request does not match the exercise');
+    if(media.widthPercent!==undefined&&(media.target!=='gallery'||typeof media.widthPercent!=='number'||!Number.isFinite(media.widthPercent)||media.widthPercent<30||media.widthPercent>100))throw Error(path+': invalid gallery image width');
     if(media.target==='inline'&&!/^[a-f0-9-]{36}$/i.test(String(media.id)))throw Error(path+': invalid inline image ID');
     if(!String(media.name).trim())throw Error(path+': missing media name');
     if(media.source!==undefined){
@@ -284,7 +286,7 @@ export function reconcileMediaRequests(previous:ExchangeBlock,next:ExchangeBlock
  if(!next.mediaRequests?.length)return next;
  // An explicitly fulfilled request (e.g. an inline marker) is already reconciled.
  if(previous.mediaRequests?.some(request=>!next.mediaRequests?.some(remaining=>remaining.id===request.id)))return next;
- type Entry={id:string;kind?:string;name?:string;caption?:string;exchangeSource?:MediaRequest['source']};
+ type Entry={id:string;kind?:string;name?:string;caption?:string;widthPercent?:number;exchangeSource?:MediaRequest['source']};
  type AssetBlock=ExchangeBlock&{labelImage?:Entry;galleryImages?:Entry[];mediaFiles?:Entry[]};
  const before=previous as AssetBlock;
  const after={...next} as AssetBlock;
@@ -296,7 +298,7 @@ export function reconcileMediaRequests(previous:ExchangeBlock,next:ExchangeBlock
   const index=named>=0?named:remaining.findIndex(eligible);
   if(index<0)return entry;
   const [request]=remaining.splice(index,1);
-  return {...entry,caption:entry.caption||request.caption||'',exchangeSource:request.source};
+  return {...entry,caption:entry.caption||request.caption||'',exchangeSource:request.source,...(target==='gallery'&&request.widthPercent!==undefined?{widthPercent:request.widthPercent}:{})};
  }
  if(after.labelImage&&after.labelImage.id!==before.labelImage?.id)after.labelImage=added(after.labelImage,'label');
  if(after.galleryImages)after.galleryImages=after.galleryImages.map(entry=>before.galleryImages?.some(old=>old.id===entry.id)?entry:added(entry,'gallery'));

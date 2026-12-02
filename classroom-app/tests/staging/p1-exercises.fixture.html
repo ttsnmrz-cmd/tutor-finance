@@ -8,6 +8,11 @@ import {flushSync} from 'react-dom';
 import {setLanguage} from '../../src/i18n.ts';
 import {setProfiProfitSupabase} from '../../src/supabase.ts';
 import {MediaEditor,MediaPreview} from '../../src/builder/MediaExercise.tsx';
+import {GalleryEditor,GalleryPreview} from '../../src/builder/GalleryExercise.tsx';
+import {MaterialStructure} from '../../src/builder/MaterialStructure.tsx';
+import {saveLocalImages} from '../../src/builder/galleryStorage.ts';
+import {packageBlock} from '../../src/exchange/packageMedia.ts';
+import {assignImportMedia} from '../../src/exchange/importUploads.ts';
 import {ExerciseEditor} from '../../src/builder/ExerciseEditor.tsx';
 import {ExercisePreview} from '../../src/builder/ExercisePreview.tsx';
 import {ImageLabelingPreview,ImageLabelingEditor} from '../../src/builder/ImageLabelingExercise.tsx';
@@ -490,6 +495,45 @@ try{
   fillerCard.scrollTop=650;await waitFor(()=>fillerCard.scrollTop>=640,'long game cannot scroll inside card');
   check(Math.abs(fillerWorkspace.getBoundingClientRect().height-height)<=2&&Math.abs(fillerNotes.getBoundingClientRect().height-notesHeight)<=2,'scroll inflated filler workspace or notes');
   holder.style.paddingTop='';window.scrollTo(0,0);
+ }
+ // Width belongs to the selected image, not the gallery. The existing pager shares its row.
+ const galleryImages=[{id:'width-a',name:'a.png',caption:''},{id:'width-b',name:'b.png',caption:'',widthPercent:65}];
+ const canvas=document.createElement('canvas');canvas.width=120;canvas.height=80;
+ const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
+ await saveLocalImages('gallery-width-fixture',galleryImages.map(entry=>({entry,blob})));
+ let galleryState={...base,type:'text',choiceMode:'gallery',galleryLayout:'vertical',galleryImages,items:[]};
+ function GalleryFixture(){const [block,setBlock]=useState(galleryState);return React.createElement(GalleryEditor,{block,scope:'gallery-width-fixture',onChange:next=>{galleryState=next;setBlock(next);}});}
+ mount(React.createElement(GalleryFixture));
+ const widthControl=await waitFor(()=>holder.querySelector('.mb-gallery-width-control input'),'gallery width missing');
+ check(widthControl.value==='100'&&widthControl.closest('.mb-gallery-navigation')?.querySelector('.mb-gallery-pager'),'gallery width did not share existing navigation row');
+ Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(widthControl,'45');
+ flushSync(()=>widthControl.dispatchEvent(new Event('input',{bubbles:true})));
+ await waitFor(()=>galleryState.galleryImages[0].widthPercent===45,'gallery width was not saved');
+ check(galleryState.galleryImages[1].widthPercent===65,'gallery width affected other images');
+ flushSync(()=>holder.querySelector('.mb-gallery-pager button:last-child').click());
+ check(holder.querySelector('.mb-gallery-width-control input').value==='65','next image width not restored');
+ mount(React.createElement(GalleryPreview,{block:galleryState,scope:'gallery-width-fixture'}));
+ await waitFor(()=>holder.querySelectorAll('.mb-gallery-image').length===2,'vertical gallery images missing');
+ check([...holder.querySelectorAll('.mb-gallery-image')].map(img=>img.style.width).join(',')==='45%,65%','vertical gallery widths not applied');
+ const packaged=await packageBlock(galleryState,'gallery-width-fixture',{remaining:0,includeFiles:false});
+ check(packaged.mediaRequests.map(request=>request.widthPercent).join(',')==='45,65','export lost gallery widths');
+ assignImportMedia(packaged,packaged.mediaRequests[0],galleryImages[0]);
+ check(packaged.galleryImages[0].widthPercent===45,'import lost gallery width');
+ // A tall editor should give the structure list all of the stretched panel's space.
+ const structurePlan={...plan(base),blocks:Array.from({length:16},(_,i)=>({...base,id:'row'+i,title:'Exercise '+(i+1)}))};
+ const noop=()=>{};function StructureFixture(){const [active,setActive]=useState('row0');return React.createElement('div',{className:'mb-authoring'},React.createElement('div',{className:'mb-layout',style:{'--mb-editor-available':'320px'}},React.createElement(MaterialStructure,{plan:structurePlan,active,section:'s',collapsed:new Set(),menu:null,onSelect:b=>setActive(b.id),onMenu:noop,onToggle:noop,onSection:noop,onRename:noop,onEditPrompts:noop,onAddSection:noop,onAddExercise:noop,onCopy:noop,onMove:noop,onDelete:noop,onToggleStudentVisibility:noop,onDrop:noop,onAssignHomework:noop}),React.createElement('section',{className:'mb-editor',style:{minHeight:320}})));}
+ if(innerWidth>700){
+  mount(React.createElement(StructureFixture));
+  const structureList=await waitFor(()=>holder.querySelector('.mb-structure-list'),'structure list missing');
+  const structureRow=n=>structureList.querySelector('[data-mb-block="row'+n+'"]');
+  structureList.scrollTop=structureRow(3).offsetTop-structureList.offsetTop;
+  const chosen=structureRow(5),before=structureList.scrollTop;
+  flushSync(()=>chosen.querySelector('.mb-select-exercise').click());
+  check(Math.abs(structureList.scrollTop-before)<=2,'visible structure selection unexpectedly scrolled');
+  flushSync(()=>structureRow(12).querySelector('.mb-select-exercise').click());
+  check(structureList.scrollTop>before,'offscreen context was not brought into view');
+  holder.querySelector('.mb-editor').style.minHeight='900px';
+  await waitFor(()=>structureList.scrollHeight<=structureList.clientHeight+1,'structure list is capped despite taller panel');
  }
  document.querySelector('#result').textContent='PASS P1: free ordering edit, copy, shared order, reset, normal grading, image teacher labels, homework active and review, aligned reset, text without reset, private note icon';
 }catch(e){document.querySelector('#result').textContent='FAIL '+e.message}

@@ -1,7 +1,8 @@
 import {IMAGE_MIME_TYPES as allowed,MAX_IMAGE_BYTES} from '../planning/assetLimits';
 export {MAX_IMAGE_BYTES} from '../planning/assetLimits';
 import {supabase} from '../supabase';
-export type GalleryImage={id:string;caption:string;name:string;storagePath?:string};
+export type GalleryImage={id:string;caption:string;name:string;storagePath?:string;widthPercent?:number};
+export const galleryImageWidth=(image:GalleryImage)=>typeof image.widthPercent==='number'&&Number.isFinite(image.widthPercent)?Math.max(30,Math.min(100,image.widthPercent)):100;
 const BUCKET='classroom-images';
 const extension:Record<string,string>={'image/png':'png','image/jpeg':'jpg','image/webp':'webp','image/gif':'gif','image/avif':'avif'};
 // Preserve small print and transparency; never replace an original with a larger file.
