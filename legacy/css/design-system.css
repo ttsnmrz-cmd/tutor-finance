@@ -1014,9 +1014,9 @@ html[data-theme] #student-live-material[data-compact-student-live][data-mode="ho
 }
 /* Geometry and button shadows come from the shared lesson toolbar. */
 html[data-theme] #student-live-material[data-compact-student-live][data-mode="homework"]>.pp-student-live-header.app-header{
- box-shadow:0 4px 14px #2011301c!important;
+ box-shadow:0 3px 6px #20113016,0 7px 18px #20113024!important;
 }
 html[data-theme="dark"] #student-live-material[data-compact-student-live][data-mode="homework"]>.pp-student-live-header.app-header{
- box-shadow:0 4px 14px #0005!important;
+ box-shadow:0 3px 6px #0005,0 7px 18px #0006!important;
 }
 @media(max-width:600px){html[data-theme] #student-live-material[data-compact-student-live][data-mode="homework"] .pp-homework-heading-actions{flex:1 1 100%!important;justify-content:flex-start!important;margin:0!important;}}
