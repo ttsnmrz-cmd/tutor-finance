@@ -900,7 +900,7 @@ html[data-theme] .mb-builder.mb-student-preview .mb-preview-footer>.mb-student-n
  width:18px!important;height:18px!important;flex:0 0 18px!important;stroke-width:1.8!important;
 }
 @media(min-width:701px) and (max-width:1180px){
- .mb-builder.mb-student-preview[data-lesson-inner-scroll="true"] .mb-preview-notes-heading{flex-wrap:wrap!important;}
+ .mb-builder.mb-student-preview[data-lesson-inner-scroll="true"] .mb-preview-notes-heading{flex-wrap:nowrap!important;}
  .mb-builder.mb-student-preview[data-lesson-inner-scroll="true"] .mb-preview-workspace{gap:10px!important;}
  .mb-builder.mb-student-preview[data-lesson-inner-scroll="true"] .mb-preview-notes:not(.expanded){width:clamp(220px,28%,300px)!important;flex:0 0 clamp(220px,28%,300px)!important;}
  .mb-builder.mb-student-preview[data-lesson-inner-scroll="true"] .mb-student-body{padding:10px!important;}
