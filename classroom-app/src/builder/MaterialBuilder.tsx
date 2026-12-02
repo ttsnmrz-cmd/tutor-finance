@@ -60,9 +60,16 @@ function MaterialBuilderInner({row,repository,folderTitle,onBack,onLegacy,startI
   const measure=()=>{
    const top=layout.getBoundingClientRect().top+window.scrollY;
    const footerHeight=footer.getBoundingClientRect().height;
-   const footerGap=parseFloat(getComputedStyle(footer).marginTop)||0;
-   const bottomInset=(parseFloat(getComputedStyle(root).paddingBottom)||0)+footerGap;
-   const available=Math.max(0,Math.floor(window.innerHeight-top-footerHeight-bottomInset));
+   const px=(value:string)=>parseFloat(value)||0;
+   const footerStyle=getComputedStyle(footer);
+   // Reserve the entire host shell's trailing box spacing, not just Builder padding.
+   // Use document coordinates so scrolling a long exercise cannot shrink the gap.
+   let bottomInset=px(footerStyle.marginTop)+px(footerStyle.marginBottom);
+   for(let node:HTMLElement|null=root;node;node=node.parentElement){
+    const style=getComputedStyle(node);
+    bottomInset+=px(style.paddingBottom)+px(style.borderBottomWidth)+px(style.marginBottom);
+   }
+   const available=Math.max(0,Math.floor(document.documentElement.clientHeight-top-footerHeight-bottomInset));
    const value=available+'px';
    if(layout.style.getPropertyValue('--mb-editor-available')!==value)layout.style.setProperty('--mb-editor-available',value);
   };

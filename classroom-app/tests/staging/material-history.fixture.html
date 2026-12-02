@@ -101,6 +101,23 @@ try{
  await waitFor(()=>shortLayout.style.getPropertyValue('--mb-editor-available'),'builder available height not measured');
  check(getComputedStyle(shortLayout).minHeight===shortLayout.style.getPropertyValue('--mb-editor-available'),'layout height does not follow available viewport');
  check(shortFooter.getBoundingClientRect().bottom<=innerHeight+2,'short editor footer outside viewport');
+ // Reproduce the nested native shell's bottom padding; inspect document overflow,
+ // not just whether the footer itself is inside the viewport.
+ const resultOverlay=document.createElement('style');resultOverlay.textContent='#result{position:fixed}';document.head.append(resultOverlay);
+ host.style.paddingBottom='24px';
+ host.style.borderBottom='2px solid transparent';
+ window.dispatchEvent(new Event('resize'));
+ await sleep(50);
+ const viewportHeight=document.documentElement.clientHeight;
+ check(document.documentElement.scrollHeight<=viewportHeight+1,'short editor creates page scroll through trailing host spacing');
+ const beforeScrollGap=shortLayout.getBoundingClientRect().top-builder.querySelector('.mb-builder-toolbar').getBoundingClientRect().bottom;
+ window.scrollTo(0,100);
+ check(window.scrollY===0,'short editor page unexpectedly scrolls');
+ check(Math.abs(shortLayout.getBoundingClientRect().top-builder.querySelector('.mb-builder-toolbar').getBoundingClientRect().bottom-beforeScrollGap)<=1,'short editor header gap changed');
+ host.style.paddingBottom='';host.style.borderBottom='';
+ window.dispatchEvent(new Event('resize'));
+ await sleep(50);
+
  const structurePanel=shortLayout.querySelector('.mb-structure');
  const equalEdges=()=>Math.abs(structurePanel.getBoundingClientRect().bottom-shortLayout.querySelector('.mb-editor').getBoundingClientRect().bottom)<=2;
  const equalGaps=()=>Math.abs((shortFooter.getBoundingClientRect().top-shortLayout.getBoundingClientRect().bottom)-(shortLayout.getBoundingClientRect().top-builder.querySelector('.mb-builder-toolbar').getBoundingClientRect().bottom))<=2;
