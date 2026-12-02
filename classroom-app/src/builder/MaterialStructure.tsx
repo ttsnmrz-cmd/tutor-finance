@@ -1,3 +1,4 @@
+import {createPortal} from 'react-dom';
 import {blockWarnings} from "../exchange/model";
 import {exerciseLabel} from './commands';
 import {useLayoutEffect,useRef,useState} from 'react';
@@ -18,8 +19,14 @@ type Props={
 
 function Grip(){return <svg aria-hidden="true" width="14" height="20" viewBox="0 0 14 20" fill="currentColor"><circle cx="4" cy="5" r="1.4"/><circle cx="10" cy="5" r="1.4"/><circle cx="4" cy="10" r="1.4"/><circle cx="10" cy="10" r="1.4"/><circle cx="4" cy="15" r="1.4"/><circle cx="10" cy="15" r="1.4"/></svg>;}
 
+function ExerciseWarning({id,warnings}:{id:string;warnings:string[]}){
+ const [position,setPosition]=useState<{left:number;top:number}|null>(null);
+ const show=(el:HTMLElement)=>{const r=el.getBoundingClientRect();setPosition({left:Math.max(8,Math.min(r.right+8,window.innerWidth-288)),top:Math.max(8,Math.min(r.bottom+6,window.innerHeight-110))});};
+ const tooltipId='pp-exercise-warning-'+id;
+ return <><button type="button" className="pp-exchange-warning" aria-label={warnings.join('. ')} aria-describedby={position?tooltipId:undefined} onPointerEnter={e=>show(e.currentTarget)} onPointerLeave={()=>setPosition(null)} onFocus={e=>show(e.currentTarget)} onBlur={()=>setPosition(null)} onKeyDown={e=>{if(e.key==='Escape')setPosition(null);}}><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5m0 4h.01"/></svg></button>{position&&createPortal(<div id={tooltipId} role="tooltip" className="pp-exercise-warning-tooltip" style={position}>{warnings.map((message,i)=><div key={i}>{message}</div>)}</div>,document.body)}</>;
+}
+
 export function MaterialStructure({plan,active,section,collapsed,menu,onMenu,onToggle,onSelect,onSection,onRename,onDeleteSection,onEditPrompts,onAddSection,onAddExercise,onCopyLink,onCopy,onMove,onDelete,onToggleStudentVisibility,onDrop,onAssignHomework}:Props){
- const [warning,setWarning]=useState<string|null>(null);
  const listRef=useRef<HTMLDivElement>(null);
  useLayoutEffect(()=>{const list=listRef.current;if(!list||!active)return;const rows=Array.from(list.querySelectorAll<HTMLElement>('.mb-section-row,.mb-structure-exercise')).filter(el=>el.getClientRects().length>0);const index=rows.findIndex(el=>el.dataset.mbBlock===active);if(index<0)return;const first=rows[Math.max(0,index-2)];list.scrollTop+=first.getBoundingClientRect().top-list.getBoundingClientRect().top-4;},[active]);
  const drag=useRef<Drag|null>(null);
@@ -70,7 +77,7 @@ export function MaterialStructure({plan,active,section,collapsed,menu,onMenu,onT
   return <div className={'mb-structure-exercise'+(active===b.id?' active':'')+(b.hiddenFromStudent?' mb-hidden-exercise':'')} key={b.id} data-mb-stage={b.stage} data-mb-block={b.id} data-drop-target={dropTarget===target?'true':undefined} onDragOver={e=>allow(e,target,'exercise')} onDrop={e=>drop(e,b.stage,b.id,'exercise')}>
    <button type="button" className="mb-drag" {...touchHandlers({kind:'exercise',id:b.id})} title={'Drag exercise: '+b.title} aria-label={'Drag exercise: '+b.title}><Grip/></button>
    {b.hiddenFromStudent&&<span className="mb-hidden-eye" title={ui("Hidden from students")} aria-label={ui("Hidden from students")}>◉̸</span>}<button className="mb-select-exercise" aria-current={active===b.id?'step':undefined} title={b.title.trim()||ui(exerciseLabel(b))} onClick={()=>onSelect(b)}><span aria-hidden="true">{numbers.get(b.id)}.</span><span>{b.title.trim()||ui(exerciseLabel(b))}</span></button>
-   {warnings.length>0&&<button type="button" className="pp-exchange-warning" title={warnings.join("\n")} aria-label={warnings.join(". ")} onClick={()=>setWarning(warning===b.id?null:b.id)}>!</button>}{warning===b.id&&warnings.length>0&&<small role="status">{warnings.join(". ")}</small>}
+   {warnings.length>0&&<ExerciseWarning id={b.id} warnings={warnings}/>}
    <div className="mb-menu-wrap"><button className="mb-more" aria-label={ui('Exercise actions')+' '+b.title} aria-expanded={menu===b.id} onClick={()=>onMenu(menu===b.id?null:b.id)}>···</button>{menu===b.id&&<div className="mb-menu"><button onClick={()=>onToggleStudentVisibility(b.id)}>{b.hiddenFromStudent?'◉ '+ui('Show to students'):'◉̸ '+ui('Hide from students')}</button>{!b.hiddenFromStudent&&plan.stages.some(s=>s.id===b.stage&&s.homework)&&<button onClick={()=>onAssignHomework(b.stage)}>{ui('Assign homework section')}</button>}{onCopyLink&&<button type="button" onClick={()=>onCopyLink(b.id)}>{document.documentElement.lang==='ru'?'Копировать ссылку':'Copy link'}</button>}<button onClick={()=>onCopy(b.id)}>{ui('Copy to…')}</button><button onClick={()=>onMove(b.id)}>{ui('Move to…')}</button><button onClick={()=>onDelete(b.id)}>{ui('Delete')}</button></div>}</div>
   </div>;
  }
