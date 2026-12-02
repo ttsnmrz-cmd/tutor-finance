@@ -2482,7 +2482,9 @@ function showPublicLessonMaterial(data,studentId,lessonId){
  overlay._classroomCleanup=null;
  overlay._notesViewportCleanup?.();overlay._notesViewportCleanup=null;
  overlay.replaceChildren();
- // Reuse the SAME student dashboard header, including balance and theme toggle.
+ overlay.dataset.compactStudentLive='true';
+ delete overlay.dataset.mode;
+ // Keep the shared brand, but do not clone dashboard-only actions into a lesson.
  const sourceHeader=document.querySelector('#student-public-view .app-header[data-shared-header="1"]');
  const header=sourceHeader ? sourceHeader.cloneNode(true) : createAppHeader('student');
  prepareAppHeader(header,'student');
@@ -2499,12 +2501,12 @@ function showPublicLessonMaterial(data,studentId,lessonId){
    back.type='button';back.className='pp-student-return';
    back.textContent='← Back to dashboard';
    back.addEventListener('click',()=>{if(overlay.querySelector('[data-snapshot-unsaved]')&&!confirm(homeworkText('Progress has not been saved. Leave and discard unsaved changes?','Прогресс ещё не сохранён. Выйти и потерять несохранённые изменения?')))return;sessionStorage.removeItem('pp-student-live-lesson');overlay._classroomCleanup?.();overlay._notesViewportCleanup?.();overlay.remove();});
-   const actions=header.querySelector('.pp-student-header-actions');
-   if(actions){
-     installStudentProfileMenu(actions);
-     actions.prepend(back);
-     if(ppCanOpenNotebook()&&!window.ppNotebookInClassroomToolbar)actions.prepend(ppNotebookButton());
-   }else{if(ppCanOpenNotebook()&&!window.ppNotebookInClassroomToolbar)header.append(ppNotebookButton());header.append(back);}
+   let actions=header.querySelector('.pp-student-header-actions');
+   if(!actions){actions=document.createElement('div');actions.className='app-header-actions pp-student-header-actions';header.append(actions);}
+   actions.replaceChildren(back);
+   back.textContent=homeworkText('← Back to dashboard','← В кабинет');
+   const pointerSlot=document.createElement('div');pointerSlot.dataset.ppLivePointer='';header.insertBefore(pointerSlot,actions);
+   const actionsSlot=document.createElement('div');actionsSlot.dataset.ppLiveActions='';actions.append(actionsSlot);
    overlay.append(header);
  }
  const layout=document.createElement('div');layout.className='pp-student-live-layout pp-student-live-one-page';
@@ -3526,7 +3528,7 @@ function showPublicHomeworkMaterial(assignment,studentId){
  const resumeKey='pp-open-homework:'+studentId;
  try{sessionStorage.setItem(resumeKey,assignment.id);}catch{}
  const clearResume=()=>{try{sessionStorage.removeItem(resumeKey);}catch{}};
- const overlay=document.createElement('div');overlay.id='student-live-material';overlay.dataset.mode='homework';overlay.style.cssText='position:fixed;inset:0;z-index:99999;background:var(--card-bg);overflow:auto';
+ const overlay=document.createElement('div');overlay.id='student-live-material';delete overlay.dataset.compactStudentLive;overlay.dataset.mode='homework';overlay.style.cssText='position:fixed;inset:0;z-index:99999;background:var(--card-bg);overflow:auto';
  const source=document.querySelector('#student-public-view .app-header[data-shared-header="1"]');
  const header=source?source.cloneNode(true):createAppHeader('student');
  const back=document.createElement('button');back.type='button';back.className='pp-student-return';back.textContent=homeworkText('Close','Закрыть');back.classList.add('pp-homework-close');back.setAttribute('aria-label',homeworkText('Exit homework','Выйти из домашней работы'));back.title=back.getAttribute('aria-label');
