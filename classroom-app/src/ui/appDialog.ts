@@ -34,3 +34,6 @@ export function askDraftExit(){
 // Allows the host and the library to request a decision from the mounted Builder.
 export type DraftExitDetail={waitUntil:(decision:Promise<boolean>)=>void};
 export async function requestDraftExit(){let decision:Promise<boolean>|undefined;window.dispatchEvent(new CustomEvent<DraftExitDetail>('profiprofit:resolve-draft-exit',{detail:{waitUntil:p=>{decision=p;}}}));return decision?await decision:true;}
+
+// Shared implementation for the legacy lesson shell after the Classroom bundle loads.
+(window as Window & {ppAppDialog?:typeof appDialog}).ppAppDialog=appDialog;
