@@ -696,7 +696,8 @@ html[data-theme="dark"] .mb-exercise-type-picker{--pp-type-icon:#c8a9ee;}
 .mb-authoring>.mb-layout{min-height:var(--mb-editor-available,0px);align-items:stretch}
 .mb-authoring>.mb-layout>.mb-editor{min-height:0;align-self:stretch;box-sizing:border-box}
 .mb-authoring>.mb-layout>.mb-structure{min-height:0;max-height:none;align-self:stretch;position:relative;top:auto;box-sizing:border-box}
-.mb-authoring .mb-structure-list{min-height:0;max-height:max(120px,calc(var(--mb-editor-available,65dvh) - 72px));flex:1 1 0;overflow:auto}
+/* Use the actual stretched panel height; list content must not enlarge the grid row. */
+.mb-authoring .mb-structure-list{min-height:0;max-height:none;flex:1 1 0;overflow:auto;contain:size}
 .mb-authoring{--mb-authoring-panel-gap:20px}
 .mb-authoring>.mb-builder-toolbar{margin-bottom:var(--mb-authoring-panel-gap)!important}
 .mb-authoring>.mb-builder-bottom-actions{
@@ -707,7 +708,7 @@ html[data-theme="dark"] .mb-exercise-type-picker{--pp-type-icon:#c8a9ee;}
 @container builder (max-width:620px){
  .mb-authoring>.mb-layout{min-height:0}
  .mb-authoring>.mb-layout>.mb-structure{max-height:280px}
- .mb-authoring .mb-structure-list{max-height:220px;flex:1 1 auto}
+ .mb-authoring .mb-structure-list{max-height:220px;flex:1 1 auto;contain:none}
 }
 
 /* Compact image authoring: the empty state is an action, not an image-sized canvas. */
@@ -734,3 +735,13 @@ dialog.mb-image-upload.mb-image-picker .mb-image-dropzone:hover:not(:disabled),d
 dialog.mb-image-upload.mb-image-picker .mb-help{margin:10px 0 0;line-height:1.4;color:var(--muted,#6B7280)}
 html[data-theme="dark"] dialog.mb-image-upload.mb-image-picker .mb-image-dropzone{background:var(--page,#2D2637)!important;color:var(--ink,#F0EDF5)!important;border-color:var(--line,#51475F)!important}
 @container builder (max-width:420px){.mb-gallery-toolbar>.mb-gallery-layout-field{margin-left:0;flex-wrap:wrap}}
+
+/* The per-image width shares the existing carousel navigation row. */
+.mb-gallery-pager{display:flex;align-items:center;justify-content:center;gap:14px;min-width:0}
+.mb-gallery-pager>span{min-width:44px;text-align:center;font-size:14px;white-space:nowrap}
+.mb-gallery-navigation-edit{justify-content:space-between;gap:12px}
+.mb-gallery-width-control{display:flex;align-items:center;gap:6px;min-width:0;flex:0 1 250px;font-size:12px;color:var(--muted)}
+.mb-gallery-width-control>span,.mb-gallery-width-control>output{white-space:nowrap}
+.mb-gallery-width-control>input[type=range]{width:100%;min-width:32px;flex:1 1 auto;margin:0;padding:0;accent-color:var(--purple)}
+.mb-gallery-width-control>output{min-width:34px;text-align:end;font-variant-numeric:tabular-nums}
+@container builder (max-width:620px){.mb-gallery-navigation-edit{gap:8px}.mb-gallery-pager{gap:6px}.mb-gallery-width-control{gap:4px}.mb-gallery-width-control>span{display:none}}

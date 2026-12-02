@@ -28,7 +28,24 @@ function ExerciseWarning({id,warnings}:{id:string;warnings:string[]}){
 
 export function MaterialStructure({plan,active,section,collapsed,menu,onMenu,onToggle,onSelect,onSection,onRename,onDeleteSection,onEditPrompts,onAddSection,onAddExercise,onCopyLink,onCopy,onMove,onDelete,onToggleStudentVisibility,onDrop,onAssignHomework}:Props){
  const listRef=useRef<HTMLDivElement>(null);
- useLayoutEffect(()=>{const list=listRef.current;if(!list||!active)return;const rows=Array.from(list.querySelectorAll<HTMLElement>('.mb-section-row,.mb-structure-exercise')).filter(el=>el.getClientRects().length>0);const index=rows.findIndex(el=>el.dataset.mbBlock===active);if(index<0)return;const first=rows[Math.max(0,index-2)];list.scrollTop+=first.getBoundingClientRect().top-list.getBoundingClientRect().top-4;},[active]);
+ useLayoutEffect(()=>{
+  const list=listRef.current;if(!list||!active)return;
+  const keepContextVisible=()=>{
+   if(list.scrollHeight<=list.clientHeight+1)return;
+   const rows=Array.from(list.querySelectorAll<HTMLElement>('.mb-section-row,.mb-structure-exercise')).filter(el=>el.getClientRects().length>0);
+   const index=rows.findIndex(el=>el.dataset.mbBlock===active);if(index<0)return;
+   const first=rows[Math.max(0,index-2)].getBoundingClientRect(),last=rows[Math.min(rows.length-1,index+2)].getBoundingClientRect(),selected=rows[index].getBoundingClientRect();
+   const top=list.getBoundingClientRect().top+list.clientTop,bottom=top+list.clientHeight;
+   // Do not move a list which already shows the selected exercise and its neighbors.
+   if(first.top>=top-2&&last.bottom<=bottom+2)return;
+   // Otherwise place the selection third, clamping naturally near the end. On a
+   // very short viewport, prioritize keeping the selected row itself visible.
+   list.scrollTop+=Math.max(first.top-top-2,selected.bottom-bottom+2);
+  };
+  keepContextVisible();
+  const observer=new ResizeObserver(keepContextVisible);observer.observe(list);
+  return()=>observer.disconnect();
+ },[active,collapsed]);
  const drag=useRef<Drag|null>(null);
  const [dragging,setDragging]=useState<Drag|null>(null);
  const [dropTarget,setDropTarget]=useState<string|null>(null);
