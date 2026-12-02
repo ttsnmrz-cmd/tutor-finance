@@ -1,3 +1,4 @@
+import {ImageLoadingIndicator} from '../blocks/LoadingIndicator';
 import {RequiredMediaNotice} from '../exchange/RequiredMediaNotice';
 import {MAX_GALLERY_IMAGES} from '../planning/assetLimits';
 import {createPortal} from 'react-dom';
@@ -16,9 +17,9 @@ export function EmptyImagePicker({onClick,disabled=false,single=false}:{onClick:
  return <button type="button" className="mb-empty-image-picker" disabled={disabled} onClick={onClick}><ImagePlaceholderIcon/><strong>{ui(single?'Upload image':'Add images')}</strong><small>{ru?'Выберите файл или вставьте из буфера обмена':'Choose a file or paste from the clipboard'}</small></button>;
 }
 function LocalPicture({scope,image,index,expanded=false}:{scope:string;image:GalleryImage;index:number;expanded?:boolean}){
- const [src,setSrc]=useState(''),[error,setError]=useState('');
- useEffect(()=>{let disposed=false,url='',revoke:(()=>void)|undefined;setSrc('');setError('');void classroomImageUrl(image,scope).then(result=>{if(disposed){result.revoke?.();return;}url=result.src;revoke=result.revoke;setSrc(url);}).catch(e=>{if(!disposed)setError((e as Error).message);});return()=>{disposed=true;revoke?.();};},[scope,image.id]);
- return error?<p role="alert">{ui(error)}</p>:src?<img className="mb-gallery-image" src={src} alt={image.caption||ui('Image')+' '+(index+1)} style={{width:(expanded?100:galleryImageWidth(image))+'%'}}/>:<span role="status">{ui('Loading image…')}</span>;
+ const [src,setSrc]=useState(''),[error,setError]=useState(''),[loaded,setLoaded]=useState(false);
+ useEffect(()=>{let disposed=false,url='',revoke:(()=>void)|undefined;setSrc('');setError('');setLoaded(false);void classroomImageUrl(image,scope).then(result=>{if(disposed){result.revoke?.();return;}url=result.src;revoke=result.revoke;setSrc(url);}).catch(e=>{if(!disposed)setError((e as Error).message);});return()=>{disposed=true;revoke?.();};},[scope,image.id]);
+ return error?<p role="alert">{ui(error)}</p>:<>{!loaded&&<ImageLoadingIndicator/>}{src&&<img className="mb-gallery-image" src={src} alt={image.caption||ui('Image')+' '+(index+1)} onLoad={()=>setLoaded(true)} onError={()=>setError(document.documentElement.lang.startsWith('ru')?'Не удалось загрузить изображение':'Unable to load image')} style={{width:(expanded?100:galleryImageWidth(image))+'%',...(!loaded?{position:'absolute',visibility:'hidden',pointerEvents:'none'}:{})}}/>}</>;
 }
 function GalleryView({scope,images,index,setIndex,expandable=false,onWidthChange}:{scope:string;images:GalleryImage[];index:number;setIndex:(n:number)=>void;expandable?:boolean;onWidthChange?:(width:number)=>void}){
  const current=Math.min(index,Math.max(0,images.length-1)),image=images[current],[expanded,setExpanded]=useState(false);

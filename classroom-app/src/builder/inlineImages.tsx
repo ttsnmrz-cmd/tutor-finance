@@ -1,3 +1,4 @@
+import {ImageLoadingIndicator} from '../blocks/LoadingIndicator';
 import {createPortal} from 'react-dom';
 import {createContext,useContext,useEffect,useRef,useState,type RefObject} from 'react';
 import {supabase} from '../supabase';
@@ -21,9 +22,9 @@ export function useInlineImages(root:RefObject<HTMLDivElement|null>){
  const observer=new MutationObserver(scan);observer.observe(el,{subtree:true,childList:true,attributes:true,attributeFilter:['data-mec-image','data-storage-path','data-wrap','data-width','data-alt']});scan();return()=>{stopped=true;observer.disconnect();for(const r of records.values()){r.cancelled=true;r.revoke?.();}};},[scope,root]);
 }
 export function InlineImage({id,storagePath,wrap,width,alt,stickerUrl}:{id:string;stickerUrl?:string;storagePath?:string;wrap:string;width:number;alt:string}){
- const scope=useContext(TextImageScope),[src,setSrc]=useState(''),[error,setError]=useState(false);
- useEffect(()=>{let stopped=false,url='',revoke:(()=>void)|undefined;setSrc('');setError(false);if(validStickerUrl(stickerUrl)){setSrc(stickerUrl!);return;}void classroomImageUrl({id,name:'',caption:'',storagePath},scope).then(result=>{if(stopped){result.revoke?.();return;}url=result.src;revoke=result.revoke;setSrc(url);}).catch(()=>{if(!stopped)setError(true);});return()=>{stopped=true;revoke?.();};},[scope,id,storagePath,stickerUrl]);
- return <span className={'mb-inline-image mb-image-'+wrap} ref={node=>{node?.style.setProperty('width',width+'%','important');node?.style.setProperty('max-width','100%','important');node?.style.setProperty('margin-block','0','important');}}>{error?ui('This image is not available in this browser.'):src?<img src={src} alt={alt||ui('Image')}/>:ui('Loading image…')}</span>;
+ const scope=useContext(TextImageScope),[src,setSrc]=useState(''),[error,setError]=useState(false),[loaded,setLoaded]=useState(false);
+ useEffect(()=>{let stopped=false,url='',revoke:(()=>void)|undefined;setSrc('');setError(false);setLoaded(false);if(validStickerUrl(stickerUrl)){setSrc(stickerUrl!);return;}void classroomImageUrl({id,name:'',caption:'',storagePath},scope).then(result=>{if(stopped){result.revoke?.();return;}url=result.src;revoke=result.revoke;setSrc(url);}).catch(()=>{if(!stopped)setError(true);});return()=>{stopped=true;revoke?.();};},[scope,id,storagePath,stickerUrl]);
+ return <span className={'mb-inline-image mb-image-'+wrap} ref={node=>{node?.style.setProperty('width',width+'%','important');node?.style.setProperty('max-width','100%','important');node?.style.setProperty('margin-block','0','important');}}>{error?<span role="alert">{ui('This image is not available in this browser.')}</span>:<>{!loaded&&<ImageLoadingIndicator/>}{src&&<img src={src} alt={alt||ui('Image')} onLoad={()=>setLoaded(true)} onError={()=>setError(true)} style={!loaded?{display:'none'}:undefined}/>}</>}</span>;
 }
 export function TextImageTools({root,onChange,rangeRef,showButton=true}:{root:RefObject<HTMLDivElement|null>;onChange:()=>void;rangeRef?:RefObject<Range|null>;showButton?:boolean}){
  const scope=useContext(TextImageScope),[upload,setUpload]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState(''),[active,setActive]=useState<HTMLElement|null>(null),anchor=useRef<Range|null>(null),inFlight=useRef(false),alive=useRef(true),latest=useRef(onChange);latest.current=onChange;
