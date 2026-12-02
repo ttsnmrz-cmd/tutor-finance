@@ -25,6 +25,20 @@ const nav=()=>readMaterialLocation(user);
 const back=async()=>{const event=new Promise(resolve=>window.addEventListener('popstate',resolve,{once:true}));history.back();await event;};
 const forward=async()=>{const event=new Promise(resolve=>window.addEventListener('popstate',resolve,{once:true}));history.forward();await event;};
 try{
+ await waitFor(()=>item('Adults'),'root folder');
+ for(const label of ['New Folder','New Material']){
+  const trigger=[...host.querySelectorAll('.ml-actions button')].find(b=>b.textContent.includes(label));check(trigger,'missing '+label);trigger.click();
+  const dlg=await waitFor(()=>host.querySelector('dialog.ml-dialog[open]'),'creation dialog missing');
+  check(document.activeElement===dlg.querySelector('#ml-title'),'creation field is not focused: '+label);
+  dlg.querySelector('.ml-dialog-actions button[type="button"]').click();
+  await waitFor(()=>!host.querySelector('dialog[open]'),'creation dialog did not close');
+ }
+ const importTrigger=[...host.querySelectorAll('.ml-actions button')].find(b=>b.textContent.trim()==='Import');
+ importTrigger.click();
+ const importDialog=await waitFor(()=>host.querySelector('dialog.pp-exchange-dialog[open]'),'import dialog missing');
+ check(importDialog.classList.contains('mb-dialog')&&document.activeElement===importDialog.querySelector('textarea'),'import modal or paste autofocus missing');
+ importDialog.querySelector('footer button').click();
+ await waitFor(()=>!host.querySelector('dialog[open]'),'import dialog did not close');
  (await waitFor(()=>item('Adults'),'root folder')).click();
  (await waitFor(()=>item('Transport'),'nested folder')).click();
  (await waitFor(()=>item('Airport'),'material')).click();
@@ -41,6 +55,18 @@ try{
  check(builder.querySelector('.mb-structure-toggle')===structureToggle&&structureToggle.getAttribute('aria-expanded')==='false','structure toggle moved on collapse');
  structureToggle.click();await waitFor(()=>row()?.dataset.mbBlock==='ex1','structure did not reopen');
  check(builder.querySelector('.mb-structure-toggle')===structureToggle,'structure toggle moved on expansion');
+ structureToggle.click();await waitFor(()=>!builder.querySelector('.mb-structure'),'structure did not close for arrow test');
+ const editorNav=()=>builder.querySelector('.mb-builder-exercise-navigation');
+ check(editorNav()?.querySelectorAll('button').length===2&&!editorNav().querySelector('.mb-preview-progress'),'builder navigation must contain only two arrows');
+ editorNav().querySelector('.mb-student-next').click();
+ await waitFor(()=>nav()?.exercise==='ex2'&&editorNav().querySelector('.mb-student-next').disabled,'builder next exercise or boundary failed');
+ check(!builder.querySelector('.mb-structure'),'arrow opened structure');
+ editorNav().querySelector('.mb-student-previous').click();
+ await waitFor(()=>nav()?.exercise==='ex1','builder previous exercise failed');
+ await back();await waitFor(()=>nav()?.exercise==='ex2'&&editorNav().querySelector('.mb-student-next').disabled,'back from arrow previous failed');
+ await back();await waitFor(()=>nav()?.exercise==='ex1'&&!editorNav().querySelector('.mb-student-next').disabled,'back from arrow next failed');
+ builder.querySelector('.mb-structure-toggle').click();await waitFor(()=>row()?.dataset.mbBlock==='ex1','structure did not reopen after arrow test');
+
  const settings=builder.querySelector('.mb-builder-settings-toggle');
  check(settings?.querySelector('svg')&&settings.textContent.trim()===''&&settings.getAttribute('aria-label'),'settings must be an accessible icon-only button');
  settings.click();await waitFor(()=>builder.querySelector('.mb-builder-settings-toggle')?.getAttribute('aria-pressed')==='true','settings did not open');
@@ -51,6 +77,7 @@ try{
  saveAdd.click();
  const addDialog=await waitFor(()=>builder.querySelector('dialog[open]'),'save and add exercise did not open dialog');
  check(addDialog.querySelector('h2')?.textContent==='Add exercise','wrong dialog after save');
+ check(document.activeElement===addDialog.querySelector('input'),'exercise title must receive focus');
  check(addDialog.querySelector('select')?.value===stage,'add exercise must default to current section');
  addDialog.querySelector('.mb-dialog-actions button[type="button"]').click();
  await waitFor(()=>!builder.querySelector('dialog[open]'),'cancel add exercise');

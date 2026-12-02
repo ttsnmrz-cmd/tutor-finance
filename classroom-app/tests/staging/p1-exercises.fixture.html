@@ -392,6 +392,20 @@ try{
   }
   localStorage.removeItem(timerScope+':timer');
  }
+ // Required attachments use the existing editor upload controls, not a second file input.
+ const requiredCases=[
+  {type:'video',kind:'audio',target:'media',name:'Morning routine recording',control:'.mb-media-upload-button'},
+  {type:'text',choiceMode:'gallery',kind:'image',target:'gallery',name:'Morning routine photos',control:'.mb-gallery-editor'},
+  {type:'text',choiceMode:'image_labeling',kind:'image',target:'label',name:'Morning routine diagram',control:'.mb-image-label-toolbar'},
+  {type:'text',choiceMode:'image_gap',kind:'image',target:'label',name:'Morning routine image',control:'.mb-image-label-toolbar'}
+ ];
+ for(const item of requiredCases){
+  const block={...base,id:'required-'+item.target+item.choiceMode,type:item.type,choiceMode:item.choiceMode,content:'',items:[],mediaRequests:[{id:'request-'+item.target,kind:item.kind,target:item.target,name:item.name}]};
+  mount(React.createElement(ExerciseEditor,{key:block.id,block,onChange:()=>{},onSave:()=>{},saveStatus:'saved'}));
+  const notice=await waitFor(()=>holder.querySelector('.pp-required-media'),'required attachment name missing: '+item.name);
+  check(notice.querySelector('strong')?.textContent===item.name&&holder.querySelector(item.control),'filename or existing upload control missing');
+  check(!holder.querySelector('.pp-exchange-request input[type=file]'),'duplicate attachment input in editor');
+ }
  mount(React.createElement(ExercisePreview,{key:'notes-scroll',plan:plan({...base,id:'notes-exercise',type:'text',content:'Reading text',items:[]}),selected:'notes-exercise',scopeKey:'notes-scroll',onBack:()=>{}}));
  const notes=await waitFor(()=>holder.querySelector('.mb-preview-notes'),'notes missing');
  if(matchMedia('(max-width: 700px)').matches){
@@ -400,7 +414,10 @@ try{
  }
  const notesText=notes.querySelector('.mb-rich-input'),notesHeading=notes.querySelector('.mb-preview-notes-heading');
  const formatButtons=await waitFor(()=>{const controls=[...notesHeading.querySelectorAll('.mb-notes-format button')];return controls.length===4?controls:null;},'notes formatting controls missing');
- for(const control of formatButtons){const icon=control.querySelector('svg'),r=control.getBoundingClientRect();check(icon&&icon.getBoundingClientRect().width===18&&icon.getBoundingClientRect().height===18&&r.width===32&&r.height===32,'notes icons have inconsistent dimensions');}
+ check(['Notes','Заметки'].includes(notesHeading.querySelector('h2').textContent.trim()),'notes heading must be short');
+ const expectedWidth=innerWidth>=701&&innerWidth<=1180?28:32;
+ for(const control of formatButtons){const icon=control.querySelector('svg'),r=control.getBoundingClientRect();check(icon&&icon.getBoundingClientRect().width===18&&icon.getBoundingClientRect().height===18&&r.width===expectedWidth&&r.height===32,'notes icons have inconsistent dimensions');}
+ if(innerWidth>700){const h=notesHeading.querySelector('h2').getBoundingClientRect(),t=formatButtons[0].getBoundingClientRect();check(Math.abs((h.top+h.bottom-t.top-t.bottom)/2)<2,'notes title and tools must remain on one row');}
 
  notesText.textContent=Array.from({length:100},(_,i)=>'Note '+i).join('\n');
  await waitFor(()=>getComputedStyle(notesText).overflowY==='auto'&&notesText.scrollHeight>notesText.clientHeight,'notes text not independently scrollable');

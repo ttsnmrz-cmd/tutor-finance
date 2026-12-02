@@ -95,7 +95,7 @@ function ReviewExercise({readOnly,children}:{readOnly:boolean;children:React.Rea
   lock(el);
   return()=>blocked.forEach(child=>{child.inert=false;});
  },[readOnly,children]);
- return <div ref={root} onClickCapture={event=>{
+ return <div className="mb-exercise-presentation" ref={root} onClickCapture={event=>{
   if(readOnly&&!(event.target instanceof Element&&event.target.closest('[data-review-spoiler]'))){event.preventDefault();event.stopPropagation();}
  }}>{children}</div>;
 }
@@ -103,7 +103,7 @@ export async function allowSnapshotExit(root:ParentNode|null=document){
  const pending=root instanceof Element&&root.hasAttribute('data-snapshot-unsaved')||root?.querySelector('[data-snapshot-unsaved]');
  return !pending||await confirmAction(document.documentElement.lang==='ru'?'Прогресс ещё не сохранён. Выйти и потерять несохранённые изменения?':'Progress has not been saved. Leave and discard unsaved changes?');
 }
-function NavigationArrow({direction,disabled,onClick}:{direction:'previous'|'next';disabled:boolean;onClick:()=>void}){
+export function NavigationArrow({direction,disabled,onClick}:{direction:'previous'|'next';disabled:boolean;onClick:()=>void}){
  const label=ui(direction==='previous'?'Previous':'Next');
  return <button type="button" className={'mb-student-'+direction+' mb-navigation-arrow'} aria-label={label} title={label} disabled={disabled} onClick={onClick}><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d={direction==='previous'?'m15 18-6-6 6-6':'m9 18 6-6-6-6'}/></svg></button>;
 }

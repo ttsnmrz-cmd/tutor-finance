@@ -3,7 +3,7 @@ import {useEffect,useRef,useState} from 'react';
 import {getLanguage} from '../i18n';
 import type {Block,Plan} from '../planning/model';
 import {assignImportMedia,ImportUploads} from './importUploads';
-import {blockWarnings,parseExchange,type Exchange,type ExchangeBlock} from './model';
+import {blockWarnings,parseExchange,type Exchange,type ExchangeBlock,type MediaRequest} from './model';
 import {packageBlock,packagedFile,type PackagedBlock} from './packageMedia';
 import './exchange.css';
 
@@ -23,7 +23,7 @@ export function ImportDialog({kind,plan,initialStage,onClose,onImport}:Props){
  const [error,setError]=useState('');
  const [progress,setProgress]=useState('');
  const [report,setReport]=useState('');
- useEffect(()=>{dialog.current?.showModal();},[]);
+ useEffect(()=>{dialog.current?.showModal();dialog.current?.querySelector('textarea')?.focus({preventScroll:true});},[]);
  const blocks=(value?.kind==='lesson'?value.plan.blocks:value?.blocks||[]) as ExchangeBlock[];
  const requests=blocks.flatMap(block=>(block.mediaRequests||[]).map(request=>({block,request,key:JSON.stringify([block.id,request.id])})));
  const warningsFor=(block:ExchangeBlock)=>blockWarnings(block,getLanguage()==="ru");
@@ -80,7 +80,7 @@ export function ImportDialog({kind,plan,initialStage,onClose,onImport}:Props){
   try{await uploads.cancel();onClose();}catch(error){setError((error as Error).message);}
   finally{lock.current=false;setProgress('');}
  }
- return <dialog ref={dialog} className="pp-exchange-dialog" onCancel={event=>{event.preventDefault();void cancel();}}>
+ return <dialog ref={dialog} className="mb-dialog pp-exchange-dialog" onCancel={event=>{event.preventDefault();void cancel();}}>
   <h2>{kind==='lesson'?exchangeText('Import lesson','Импорт урока'):exchangeText('Import exercises','Импорт упражнений')}</h2>
   {!report&&<fieldset disabled={!!progress||!!prepared.current}>
    <label>{exchangeText('JSON file','Файл JSON')}<input type="file" accept=".json,application/json" onChange={async event=>{
@@ -103,7 +103,7 @@ export function ImportDialog({kind,plan,initialStage,onClose,onImport}:Props){
   {error&&<p role="alert">{error}</p>}
   {progress&&<p role="status">{progress}</p>}
   {report&&<p role="status">{report}</p>}
-  <footer>
+  <footer className="mb-dialog-actions">
    <button type="button" disabled={!!progress} onClick={()=>void cancel()}>{report?exchangeText('Close','Закрыть'):exchangeText('Cancel','Отмена')}</button>
    {!report&&<button type="button" className="primary" disabled={!value||!!progress||kind==='exercises'&&!stage} onClick={()=>void save()}>{exchangeText('Import','Импортировать')}</button>}
   </footer>
@@ -128,7 +128,7 @@ export function ExportDialog({plan,selected,scope,onClose,onExport}:{plan:Plan;s
   }catch(error){setError((error as Error).message);}
   finally{setBusy(false);}
  }
- return <dialog ref={dialog} className="pp-exchange-dialog" onCancel={event=>{event.preventDefault();if(!busy)onClose();}}>
+ return <dialog ref={dialog} className="mb-dialog pp-exchange-dialog" onCancel={event=>{event.preventDefault();if(!busy)onClose();}}>
   <h2>{exchangeText('Export material','Экспорт материала')}</h2>
   <label><input type="checkbox" checked={includeFiles} disabled={busy} onChange={event=>setIncludeFiles(event.target.checked)}/>{exchangeText('Include media files','Включить медиафайлы')}</label>
   <button type="button" disabled={busy} onClick={()=>void save(true)}>{exchangeText('Export full lesson','Экспорт всего урока')}</button>
@@ -138,12 +138,12 @@ export function ExportDialog({plan,selected,scope,onClose,onExport}:{plan:Plan;s
    </label>))}
   </fieldset>
   {error&&<p role="alert">{error}</p>}{busy&&<p role="status">{exchangeText("Preparing package…","Подготовка пакета…")}</p>}
-  <footer><button type="button" disabled={busy} onClick={onClose}>{exchangeText('Close','Закрыть')}</button><button type="button" className="primary" disabled={!ids.size||busy} onClick={()=>void save(false)}>{exchangeText('Export selected','Экспорт выбранного')}</button></footer>
+  <footer className="mb-dialog-actions"><button type="button" disabled={busy} onClick={onClose}>{exchangeText('Close','Закрыть')}</button><button type="button" className="primary" disabled={!ids.size||busy} onClick={()=>void save(false)}>{exchangeText('Export selected','Экспорт выбранного')}</button></footer>
  </dialog>;
 }
 
-export function MissingMedia({block,onChange}:{block:PackagedBlock;onChange:(block:Block)=>void}){
- const requests=block.mediaRequests||[];
+export function MissingMedia({block,onChange,include}:{block:PackagedBlock;onChange:(block:Block)=>void;include?:(request:MediaRequest)=>boolean}){
+ const requests=(block.mediaRequests||[]).filter(request=>!include||include(request));
  const pending=useRef(false);
  const mounted=useRef(false);
  useEffect(()=>{mounted.current=true;return()=>{mounted.current=false;};},[]);
