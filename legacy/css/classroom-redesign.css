@@ -1699,7 +1699,7 @@ html[data-theme] #teacher-app .mb-builder.mb-student-preview .mb-preview-tools-r
 html[data-theme] :is(#teacher-app,#student-live-material) .mb-builder.mb-student-preview .mb-preview-controls>button:not(.mb-bring-here),
 html[data-theme] :is(#teacher-app,#student-live-material) .mb-builder.mb-student-preview .mb-preview-controls #pointerToggle,
 html[data-theme] :is(#teacher-app,#student-live-material) .mb-builder.mb-student-preview .mb-preview-controls>.mb-preview-timer{
- background:#fff!important;color:#1f242d!important;border:1px solid #d9dce3!important;box-shadow:0 3px 10px #20113013!important;border-radius:12px!important;font-family:inherit!important;font-size:14px!important;font-weight:650!important;line-height:1.2!important;height:40px!important;min-height:40px!important;box-sizing:border-box!important;
+ background:#fff!important;color:#1f242d!important;border:1px solid #d9dce3!important;box-shadow:0 2px 4px #20113020,0 4px 10px #20113024!important;border-radius:12px!important;font-family:inherit!important;font-size:14px!important;font-weight:650!important;line-height:1.2!important;height:40px!important;min-height:40px!important;box-sizing:border-box!important;
 }
 html[data-theme="dark"] #teacher-app .mb-builder.mb-authoring .mb-material-control-heading :is(.mb-structure-toggle,.mb-builder-settings-toggle,.mb-readiness-control),
 html[data-theme="dark"] #teacher-app .mb-builder.mb-authoring .mb-builder-toolbar .mb-builder-actions :is(button:not(.mb-manual-save),select),
@@ -1707,7 +1707,7 @@ html[data-theme="dark"] #teacher-app .mb-builder.mb-student-preview .mb-preview-
 html[data-theme="dark"] #teacher-app .mb-builder.mb-student-preview .mb-preview-tools-row>.mb-teacher-hints-toggle,
 html[data-theme="dark"] :is(#teacher-app,#student-live-material) .mb-builder.mb-student-preview .mb-preview-controls>button:not(.mb-bring-here),
 html[data-theme="dark"] :is(#teacher-app,#student-live-material) .mb-builder.mb-student-preview .mb-preview-controls #pointerToggle,
-html[data-theme="dark"] :is(#teacher-app,#student-live-material) .mb-builder.mb-student-preview .mb-preview-controls>.mb-preview-timer{background:#302a3b!important;color:#f0edf5!important;border-color:#51475f!important;box-shadow:0 3px 10px #0003!important;}
+html[data-theme="dark"] :is(#teacher-app,#student-live-material) .mb-builder.mb-student-preview .mb-preview-controls>.mb-preview-timer{background:#302a3b!important;color:#f0edf5!important;border-color:#51475f!important;box-shadow:0 2px 4px #0005,0 4px 10px #0004!important;}
 html[data-theme] :is(#teacher-app,#student-live-material) .mb-builder.mb-student-preview .mb-preview-controls>#pointerToolbar{background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important;height:40px!important;min-height:40px!important;}
 html[data-theme] :is(#teacher-app,#student-live-material) .mb-builder.mb-student-preview .mb-preview-controls>button[aria-pressed=true]:not(.mb-bring-here){background:#4e3866!important;color:#fff!important;border-color:#7953a6!important;}
 html[data-theme] :is(#teacher-app,#student-live-material) .mb-builder.mb-student-preview .mb-preview-controls #pointerToggle[aria-pressed=true]{background:#4e3866!important;color:#fff!important;border-color:#7953a6!important;outline:none!important;}
@@ -1859,7 +1859,7 @@ html[data-theme] #teacher-app .mb-authoring .mb-builder-toolbar .mb-builder-acti
 }
 html[data-theme] #teacher-app .mb-authoring .mb-builder-toolbar .mb-builder-actions .mb-manual-save{
  height:40px!important;min-height:40px!important;border-radius:12px!important;font-size:14px!important;
- font-weight:650!important;line-height:1.2!important;box-shadow:0 3px 10px #20113013!important;
+ font-weight:650!important;line-height:1.2!important;box-shadow:0 2px 4px #20113020,0 4px 10px #20113024!important;
  background:#A66B00!important;color:#fff!important;border:1px solid #8C5900!important;
  box-sizing:border-box!important;
 }
@@ -1884,7 +1884,7 @@ html[data-theme][data-pp-teacher-wallpaper] #teacher-app #classroom-materials-ro
 }
 
 html[data-theme] #teacher-app .mb-authoring .mb-builder-toolbar .mb-manual-save:hover:not(:disabled){background:#8C5900!important;border-color:#8C5900!important;color:#fff!important;}
-html[data-theme="dark"] #teacher-app .mb-authoring .mb-builder-toolbar .mb-builder-actions .mb-manual-save{box-shadow:0 3px 10px #0003!important;}
+html[data-theme="dark"] #teacher-app .mb-authoring .mb-builder-toolbar .mb-builder-actions .mb-manual-save{box-shadow:0 2px 4px #0005,0 4px 10px #0004!important;}
 html[data-theme] #teacher-app .mb-authoring .mb-material-control-heading :is(.mb-structure-toggle,.mb-builder-settings-toggle){
  display:inline-flex!important;align-items:center;justify-content:center;flex:0 0 40px!important;width:40px!important;min-width:40px!important;padding:8px!important;
 }
@@ -2029,12 +2029,12 @@ html[data-theme] dialog.mb-dialog .mb-dialog-actions>button{
  display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:6px;
  box-sizing:border-box!important;height:40px!important;min-height:40px!important;padding:8px 14px!important;
  border-radius:12px!important;font-family:inherit!important;font-size:14px!important;font-weight:650!important;line-height:1.2!important;
- background:#fff!important;color:#1f242d!important;border:1px solid #d9dce3!important;box-shadow:0 3px 10px #20113013!important;
+ background:#fff!important;color:#1f242d!important;border:1px solid #d9dce3!important;box-shadow:0 2px 4px #20113020,0 4px 10px #20113024!important;
  white-space:nowrap;cursor:pointer;
 }
 html[data-theme="dark"] #teacher-app .mb-authoring .mb-builder-bottom-actions>button,
 html[data-theme="dark"] dialog.mb-dialog .mb-dialog-actions>button{
- background:#302a3b!important;color:#f0edf5!important;border-color:#51475f!important;box-shadow:0 3px 10px #0003!important;
+ background:#302a3b!important;color:#f0edf5!important;border-color:#51475f!important;box-shadow:0 2px 4px #0005,0 4px 10px #0004!important;
 }
 html[data-theme] #teacher-app .mb-authoring .mb-builder-bottom-actions>button.primary,
 html[data-theme] dialog.mb-dialog .mb-dialog-actions>button.primary{
@@ -2054,24 +2054,53 @@ html[data-theme] #student-live-material[data-compact-student-live] .pp-student-l
  display:flex!important;position:relative!important;flex-wrap:nowrap!important;align-items:center!important;gap:0!important;
  background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important;height:40px!important;min-height:40px!important;
 }
+/* Shared compact toolbar controls: all variants use the same interaction states. */
 html[data-theme] #student-live-material[data-compact-student-live] .pp-student-live-header :is(#pointerToggle,.pp-student-return,.mb-preview-vocabulary-button,.mb-preview-notebook-button,.pp-homework-submit){
+ --pp-toolbar-button-bg:#fff;--pp-toolbar-button-fg:#1f242d;--pp-toolbar-button-border:#d9dce3;
+ --pp-toolbar-button-hover:#f2ecfa;--pp-toolbar-button-hover-border:#a58acb;
+ --pp-toolbar-button-active:#e6daf5;--pp-toolbar-button-active-border:#7953a6;
+ --pp-toolbar-button-shadow:0 2px 4px #20113020,0 4px 10px #20113024;
+ --pp-toolbar-button-hover-shadow:0 3px 6px #20113025,0 5px 12px #20113030;
+ --pp-toolbar-button-active-shadow:inset 0 2px 4px #20113024;
  height:40px!important;min-height:40px!important;width:auto!important;padding:8px 14px!important;
  border-radius:12px!important;font-family:inherit!important;font-size:14px!important;font-weight:650!important;line-height:1.2!important;
- background:#fff!important;color:#1f242d!important;border:1px solid #d9dce3!important;box-shadow:0 3px 10px #20113013!important;
+ background:var(--pp-toolbar-button-bg)!important;color:var(--pp-toolbar-button-fg)!important;border:1px solid var(--pp-toolbar-button-border)!important;
+ box-shadow:var(--pp-toolbar-button-shadow)!important;cursor:pointer;transition:background-color .15s,border-color .15s,box-shadow .15s;
 }
 html[data-theme="dark"] #student-live-material[data-compact-student-live] .pp-student-live-header :is(#pointerToggle,.pp-student-return,.mb-preview-vocabulary-button,.mb-preview-notebook-button,.pp-homework-submit){
- background:#302a3b!important;color:#f0edf5!important;border-color:#51475f!important;box-shadow:0 3px 10px #0003!important;
+ --pp-toolbar-button-bg:#302a3b;--pp-toolbar-button-fg:#f0edf5;--pp-toolbar-button-border:#51475f;
+ --pp-toolbar-button-hover:#40364e;--pp-toolbar-button-hover-border:#a58acb;
+ --pp-toolbar-button-active:#51435f;--pp-toolbar-button-active-border:#b89add;
+ --pp-toolbar-button-shadow:0 2px 4px #0005,0 4px 10px #0004;
+ --pp-toolbar-button-hover-shadow:0 3px 6px #0006,0 5px 12px #0005;
+ --pp-toolbar-button-active-shadow:inset 0 2px 4px #0006;
 }
-/* Homework uses the same toolbar control; its only variant is the color. */
+/* Mustard is only a color variant; state geometry and shadows stay shared. */
 html[data-theme] #student-live-material[data-compact-student-live][data-mode="homework"] .pp-student-live-header :is(#pointerToggle,.pp-homework-submit).pp-homework-submit{
- background:#A66B00!important;color:#fff!important;border-color:#8C5900!important;
-}
-html[data-theme] #student-live-material[data-compact-student-live][data-mode="homework"] .pp-student-live-header :is(#pointerToggle,.pp-homework-submit).pp-homework-submit:hover:not(:disabled){
- background:#8C5900!important;
+ --pp-toolbar-button-bg:#A66B00;--pp-toolbar-button-fg:#fff;--pp-toolbar-button-border:#8C5900;
+ --pp-toolbar-button-hover:#8C5900;--pp-toolbar-button-hover-border:#754a00;
+ --pp-toolbar-button-active:#754a00;--pp-toolbar-button-active-border:#643f00;
 }
 html[data-theme] #student-live-material[data-compact-student-live] .pp-student-live-header #pointerToggle[aria-pressed=true]{
- background:#4e3866!important;color:#fff!important;border-color:#7953a6!important;outline:none!important;
+ --pp-toolbar-button-bg:#4e3866;--pp-toolbar-button-fg:#fff;--pp-toolbar-button-border:#7953a6;
+ --pp-toolbar-button-hover:#5c4378;--pp-toolbar-button-hover-border:#a58acb;
+ --pp-toolbar-button-active:#3d2c50;--pp-toolbar-button-active-border:#7953a6;
 }
+@media(hover:hover){
+ html[data-theme] #student-live-material[data-compact-student-live] .pp-student-live-header :is(#pointerToggle,.pp-student-return,.mb-preview-vocabulary-button,.mb-preview-notebook-button,.pp-homework-submit):hover:not(:disabled){
+  background:var(--pp-toolbar-button-hover)!important;border-color:var(--pp-toolbar-button-hover-border)!important;box-shadow:var(--pp-toolbar-button-hover-shadow)!important;
+ }
+}
+html[data-theme] #student-live-material[data-compact-student-live] .pp-student-live-header :is(#pointerToggle,.pp-student-return,.mb-preview-vocabulary-button,.mb-preview-notebook-button,.pp-homework-submit):active:not(:disabled){
+ background:var(--pp-toolbar-button-active)!important;border-color:var(--pp-toolbar-button-active-border)!important;box-shadow:var(--pp-toolbar-button-active-shadow)!important;
+}
+html[data-theme] #student-live-material[data-compact-student-live] .pp-student-live-header :is(#pointerToggle,.pp-student-return,.mb-preview-vocabulary-button,.mb-preview-notebook-button,.pp-homework-submit):focus-visible{
+ outline:2px solid #a58acb!important;outline-offset:3px!important;
+}
+html[data-theme] #student-live-material[data-compact-student-live] .pp-student-live-header :is(#pointerToggle,.pp-student-return,.mb-preview-vocabulary-button,.mb-preview-notebook-button,.pp-homework-submit):disabled{
+ opacity:.5!important;cursor:not-allowed!important;box-shadow:none!important;
+}
+@media(prefers-reduced-motion:reduce){html[data-theme] #student-live-material[data-compact-student-live] .pp-student-live-header :is(#pointerToggle,.pp-student-return,.mb-preview-vocabulary-button,.mb-preview-notebook-button,.pp-homework-submit){transition:none;}}
 html[data-theme] #student-live-material[data-compact-student-live] .pp-student-live-header #pointerTools{
  position:absolute!important;left:calc(100% + 6px)!important;right:auto!important;top:50%!important;bottom:auto!important;transform:translateY(-50%)!important;
  display:flex!important;align-items:center!important;flex-wrap:nowrap!important;gap:4px!important;
