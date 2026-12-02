@@ -32,3 +32,9 @@ test('multiword lookup uses a complete phrase first, then all constituent words,
  dictionary['fix a bug']='/fɪks ə ˈbʌɡ/';
  assert.equal(await lookupIpa('fix a bug',true),'[fɪks ə ˈbʌɡ]');
 });
+
+test('British alternative spelling uses the pronunciation of its equivalent spelling',async t=>{
+ const previous=globalThis.fetch;t.after(()=>{globalThis.fetch=previous;});
+ globalThis.fetch=async url=>({ok:true,json:async()=>String(url).endsWith('/specialize')?[{phonetics:[{text:'/ˈspeʃəlaɪz/',audio:'specialize-uk.mp3'}]}]:[]});
+ assert.equal(await lookupIpa('specialise',true),'[ˈspeʃəlaɪz]');
+});

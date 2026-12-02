@@ -60,7 +60,14 @@ async function lookupDictionaryExpression(normalized:string,britishOnly:boolean,
 export async function lookupIpa(word:string,britishOnly=false,signal?:AbortSignal):Promise<string>{
  const normalized=word.trim().toLowerCase().replace(/’/g,"'").replace(/\s+/g,' ');
  if(signal?.aborted||normalized.length>100||!/^[a-z][a-z'’-]*(?: [a-z][a-z'’-]*){0,7}$/i.test(normalized))return '';
- const whole=await lookupDictionaryExpression(normalized,britishOnly,signal);
+ const lookup=async (value:string)=>{
+  const direct=await lookupDictionaryExpression(value,britishOnly,signal);
+  if(direct||signal?.aborted)return direct;
+  // Common British spelling alternatives may have no independent pronunciation entry.
+  const alternatives:Record<string,string>={specialise:'specialize',specialised:'specialized',specialises:'specializes',specialising:'specializing',specialisation:'specialization'};
+  return Object.prototype.hasOwnProperty.call(alternatives,value)?lookupDictionaryExpression(alternatives[value],britishOnly,signal):'';
+ };
+ const whole=await lookup(normalized);
  if(whole||signal?.aborted||!normalized.includes(' '))return whole;
  // Dictionary phrases are preferred. Otherwise assemble citation-form IPA
  // only when every constituent is found; never invent missing pronunciations.
@@ -71,7 +78,7 @@ export async function lookupIpa(word:string,britishOnly=false,signal?:AbortSigna
  for(let i=0;i<unique.length;i+=3){
   if(signal?.aborted)return '';
   const chunk=unique.slice(i,i+3);
-  const found=await Promise.all(chunk.map(w=>lookupDictionaryExpression(w,britishOnly,signal)));
+  const found=await Promise.all(chunk.map(lookup));
   if(found.some(value=>!value))return '';
   chunk.forEach((w,index)=>values.set(w,found[index]));
  }
