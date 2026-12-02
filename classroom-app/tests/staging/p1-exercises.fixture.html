@@ -399,6 +399,9 @@ try{
   await waitFor(()=>notes.dataset.open==='true','mobile notes did not open');
  }
  const notesText=notes.querySelector('.mb-rich-input'),notesHeading=notes.querySelector('.mb-preview-notes-heading');
+ const formatButtons=await waitFor(()=>{const controls=[...notesHeading.querySelectorAll('.mb-notes-format button')];return controls.length===4?controls:null;},'notes formatting controls missing');
+ for(const control of formatButtons){const icon=control.querySelector('svg'),r=control.getBoundingClientRect();check(icon&&icon.getBoundingClientRect().width===18&&icon.getBoundingClientRect().height===18&&r.width===32&&r.height===32,'notes icons have inconsistent dimensions');}
+
  notesText.textContent=Array.from({length:100},(_,i)=>'Note '+i).join('\n');
  await waitFor(()=>getComputedStyle(notesText).overflowY==='auto'&&notesText.scrollHeight>notesText.clientHeight,'notes text not independently scrollable');
  const before=notesHeading.getBoundingClientRect().top;notesText.scrollTop=100;

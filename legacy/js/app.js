@@ -329,8 +329,8 @@ async function createTeacherTelegramLink(){
 async function copyTeacherTelegramLink(){
   const link=document.getElementById('teacher-telegram-link')?.value;
   if(!link)return;
-  try{await navigator.clipboard.writeText(link);alert('Ссылка скопирована. Открой её в Telegram и нажми Start.');}
-  catch(e){const input=document.getElementById('teacher-telegram-link');input?.select();alert('Ссылка выделена — скопируй её вручную.');}
+  try{await navigator.clipboard.writeText(link);ppNotify('Ссылка скопирована. Открой её в Telegram и нажми Start.');}
+  catch(e){const input=document.getElementById('teacher-telegram-link');input?.select();ppNotify('Ссылка выделена — скопируй её вручную.');}
 }
 
 async function saveTeacherDisplayName(){
@@ -349,7 +349,7 @@ async function saveTeacherDisplayName(){
     window.currentTeacherName=name;
     window.teacherProfile={...(window.teacherProfile||{}),name};
     if(typeof renderDashboard==='function')renderDashboard();
-    alert('Имя сохранено.');
+    ppNotify('Имя сохранено.');
   }catch(e){showError(e);}
 }
 
@@ -369,7 +369,7 @@ async function saveTeacherTelegramUsername(){
       body:JSON.stringify({id:user.id,telegram_username:username||null})
     });
     if(input)input.value=username?'@'+username:'';
-    alert('Контакт для учеников сохранён.');
+    ppNotify('Контакт для учеников сохранён.');
   }catch(e){showError(e);}
 }
 async function setTeacherTimezone(timezone){
@@ -392,7 +392,7 @@ async function setTeacherTimezone(timezone){
     if(select)select.value=timezone;
     if(typeof renderWeek==='function')renderWeek();
     if(typeof renderDay==='function')renderDay();
-    alert('Часовой пояс сохранён в профиле. Календарь обновлён.');
+    ppNotify('Часовой пояс сохранён в профиле. Календарь обновлён.');
   }catch(e){
     showError(e);
     const select=document.getElementById('teacher-timezone-select');
@@ -605,12 +605,32 @@ function getTabFromPath(){
   const entry=Object.entries(TAB_PATHS).find(([,route])=>route===path);
   return entry?.[0]==='calendar'?'dashboard':entry?.[0]||'dashboard';
 }
+// A shared app-styled dialog is available after Classroom initialization; the
+// small fallback also covers legacy pages before the deferred bundle loads.
+function ppAskDialog(title,message,choices,cancel='cancel'){
+ if(window.ppAppDialog)return window.ppAppDialog(title,message,choices,cancel);
+ if(document.querySelector('dialog.pp-app-dialog[open]'))return Promise.resolve(cancel);
+ return new Promise(resolve=>{
+  const d=document.createElement('dialog');d.className='pp-app-dialog mb-dialog';
+  const h=document.createElement('h2');h.textContent=title;d.setAttribute('aria-label',title);
+  const p=document.createElement('p');p.textContent=message;
+  const actions=document.createElement('div');actions.className='mb-dialog-actions';
+  const done=value=>{d.remove();resolve(value);};
+  for(const choice of choices){const b=document.createElement('button');b.type='button';b.textContent=choice.label;b.dataset.choice=choice.value;if(choice.primary)b.className='primary';b.onclick=()=>done(choice.value);actions.append(b);}
+  d.append(h,p,actions);document.body.append(d);
+  d.addEventListener('cancel',e=>{e.preventDefault();done(cancel);});
+  d.addEventListener('close',()=>done(cancel),{once:true});
+  try{d.showModal();actions.querySelector('[data-choice="'+cancel+'"]')?.focus();}catch{done(cancel);}
+ });
+}
+async function ppConfirmAction(message){return await ppAskDialog(homeworkText('Confirm action','Подтвердите действие'),String(message),[{value:'cancel',label:homeworkText('Cancel','Отмена')},{value:'ok',label:homeworkText('Confirm','Подтвердить'),primary:true}])==='ok';}
+function ppNotify(message){return ppAskDialog(homeworkText('Message','Сообщение'),String(message),[{value:'ok',label:'OK',primary:true}],'ok');}
 function switchTab(t,options={}){
   if(t==='materials' && options.history!==false && !document.getElementById('tab-materials')?.classList.contains('hidden')){
     if(!window.dispatchEvent(new Event('profiprofit:return-material-library',{cancelable:true})))return;
   }
-  if(t!=='materials' && !document.getElementById('tab-materials')?.classList.contains('hidden')){
-    if(!window.dispatchEvent(new Event('profiprofit:leave-materials',{cancelable:true})))return;
+  if(t!=='materials' && !options.materialExitApproved && !document.getElementById('tab-materials')?.classList.contains('hidden')){
+    if(!window.dispatchEvent(new CustomEvent('profiprofit:leave-materials',{cancelable:true,detail:{resume:()=>switchTab(t,{...options,materialExitApproved:true})}})))return;
   }
   const allowed=['dashboard','calendar','students','materials','admin','settings'];
   if(!allowed.includes(t))t='dashboard';
@@ -1496,14 +1516,14 @@ function showNotificationResult(data){
   if(failed||skipped||!sent){
     showError(new Error('Telegram: отправлено '+sent+', ошибки '+failed+', пропущено '+skipped+'. '+(details.join(' ')||'Проверьте подключение и настройки уведомлений.')));
   }else{
-    alert('Telegram-уведомления отправлены: '+sent);
+    ppNotify('Telegram-уведомления отправлены: '+sent);
   }
 }
 async function deleteLesson(id){
   if(lessonDeleteInProgress)return false;
-  if(!confirm('Удалить это занятие?'))return false;
+  if(!await ppConfirmAction('Удалить это занятие?'))return false;
   const lesson=lessons.find(x=>String(x.id)===String(id));
-  const notify=!!lesson&&confirm('Удалить занятие. Отправить ученику уведомление об удалении в Telegram?');
+  const notify=!!lesson&&await ppConfirmAction('Удалить занятие. Отправить ученику уведомление об удалении в Telegram?');
   lessonDeleteInProgress=true;
   showBlockingLoader('Удаляем занятие…');
   try{
@@ -1562,14 +1582,14 @@ async function deleteThisAndFollowingFromModal(){
     showError(new Error('Не удалось безопасно определить занятия этой серии. Ничего не удалено.'));
     return;
   }
-  if(!confirm(
+  if(!await ppConfirmAction(
     (legacy?'Старое расписание: ':'')+
     (isGroup
       ?'удалить это групповое занятие и все следующие занятия этой группы начиная с '+l.date+'?'
       :'удалить это занятие и все следующие у этого ученика начиная с '+l.date+'?')+
     (legacy?' Будут выбраны занятия того же ученика/группы, времени, длительности и часового пояса.':'')
   ))return;
-  const notify=targets.length>0&&confirm('Удалить занятия. Отправить ученикам уведомление об удалении расписания в Telegram?');
+  const notify=targets.length>0&&await ppConfirmAction('Удалить занятия. Отправить ученикам уведомление об удалении расписания в Telegram?');
 
   lessonDeleteInProgress=true;
   showBlockingLoader('Удаляем занятия…');
@@ -1997,7 +2017,7 @@ async function openPublicCalendarLesson(index){
  const l=publicStudentCalendarLessons[index];
  if(!l||['cancelled_free','cancelled_charge','rescheduled'].includes(l.status))return;
  const live=publicStudentLiveStatuses.get(String(l.id));
- if(!live?.has_material||!['active','completed'].includes(live.status)){window.alert('Please wait until your teacher opens this lesson.');return;}
+ if(!live?.has_material||!['active','completed'].includes(live.status)){ppNotify('Please wait until your teacher opens this lesson.');return;}
 
 
  const studentId=new URLSearchParams(location.search).get('student');
@@ -2007,7 +2027,7 @@ async function openPublicCalendarLesson(index){
   if(!data?.plan)throw Error('Lesson material is not available.');
   sessionStorage.setItem('pp-student-live-lesson',JSON.stringify({studentId,lessonId:Number(l.id)}));
  showPublicLessonMaterial(data,studentId,Number(l.id));
- }catch(e){window.alert('Unable to open lesson: '+(e.message||e));}
+ }catch(e){ppNotify('Unable to open lesson: '+(e.message||e));}
 }
 let publicQuickActionsLoading=false;
 function setPublicQuickActionsLoading(loading){
@@ -2039,7 +2059,7 @@ function ppNotebookButton(){
 function ppOpenNotebook(initialText){
  const token=new URLSearchParams(location.search).get('token');
  if(!ppCanOpenNotebook()||!token||document.getElementById('pp-notebook-dialog'))return false;
- if(typeof window.mountProfiProfitNotebook!=='function'){alert(homeworkText('Notebook unavailable. Refresh the page.','Блокнот недоступен. Обновите страницу.'));return false;}
+ if(typeof window.mountProfiProfitNotebook!=='function'){ppNotify(homeworkText('Notebook unavailable. Refresh the page.','Блокнот недоступен. Обновите страницу.'));return false;}
  const dialog=document.createElement('dialog');dialog.id='pp-notebook-dialog';dialog.className='app-card';dialog.style.cssText='width:min(760px,94vw);max-height:88dvh;overflow:auto;box-sizing:border-box;margin:auto;padding:20px;background:var(--card-bg);color:var(--text-color)';
  const host=document.createElement('div');dialog.append(host);document.body.append(dialog);
  dialog.addEventListener('cancel',e=>{e.preventDefault();host.querySelector('[data-notebook-close]')?.click();});
@@ -2070,14 +2090,14 @@ async function ppAddVocabulary(word){
   clearTimeout(ppVocabularyPulseTimer);buttons().forEach(b=>{delete b.dataset.vocabularySaved;void b.offsetWidth;b.dataset.vocabularySaved='true';});
   ppVocabularyPulseTimer=setTimeout(()=>buttons().forEach(b=>delete b.dataset.vocabularySaved),2000);
   return true;
- }catch{alert(homeworkText('Could not confirm saving. Open My Vocabulary to check and add the word if needed.','Не удалось подтвердить сохранение. Проверьте словарь и при необходимости добавьте слово.')+'\n'+word);return false;}
+ }catch{ppNotify(homeworkText('Could not confirm saving. Open My Vocabulary to check and add the word if needed.','Не удалось подтвердить сохранение. Проверьте словарь и при необходимости добавьте слово.')+'\n'+word);return false;}
  finally{ppVocabularySaving--;release();window.removeEventListener('beforeunload',warn);}
 }
 window.ppAddStudentVocabulary=ppAddVocabulary;
 function ppOpenVocabulary(){
  const token=new URLSearchParams(location.search).get('token');
  if(!token||ppVocabularySaving||document.getElementById('pp-vocabulary-dialog'))return false;
- if(typeof window.mountProfiProfitVocabulary!=='function'){alert(homeworkText('Vocabulary unavailable. Refresh the page.','Словарь недоступен. Обновите страницу.'));return false;}
+ if(typeof window.mountProfiProfitVocabulary!=='function'){ppNotify(homeworkText('Vocabulary unavailable. Refresh the page.','Словарь недоступен. Обновите страницу.'));return false;}
  const dialog=document.createElement('dialog');dialog.id='pp-vocabulary-dialog';dialog.className='app-card';const host=document.createElement('div');dialog.append(host);document.body.append(dialog);
  let cleanup;dialog.addEventListener('cancel',e=>{e.preventDefault();host.querySelector('[data-vocabulary-close]')?.click();});
  dialog.addEventListener('close',()=>{cleanup?.();dialog.remove();},{once:true});
@@ -2221,7 +2241,7 @@ function ppSaveAppearance(initialize=false){
   if(error)throw error;
   if(!initialize)ppClearPendingWallpaper(key,p.wallpaper,revision);
  });
- return ppAppearanceQueue.catch(e=>{console.warn('Appearance sync unavailable',e);if(!initialize)alert(p.language==='en'?'Settings saved on this device only. Sync failed.':'Настройки сохранены только на этом устройстве. Синхронизация не удалась.');});
+ return ppAppearanceQueue.catch(e=>{console.warn('Appearance sync unavailable',e);if(!initialize)ppNotify(p.language==='en'?'Settings saved on this device only. Sync failed.':'Настройки сохранены только на этом устройстве. Синхронизация не удалась.');});
 }
 async function ppLoadAppearance(id){
  try{
@@ -2296,7 +2316,7 @@ function ppOpenStudentBackgrounds(){
   selected:ppStudentBackgroundChoice(),image:ppStudentBackgroundImage,
   apply(key){
    try{const storageKey=ppStudentBackgroundKey();localStorage.setItem(storageKey,key);localStorage.setItem(storageKey+':pending',key);ppWallpaperChange++;}
-   catch{alert(en?'Unable to save background':'Не удалось сохранить фон');return false;}
+   catch{ppNotify(en?'Unable to save background':'Не удалось сохранить фон');return false;}
    ppApplyStudentBackground();void ppSaveAppearance();return true;
   }
  });
@@ -2500,7 +2520,7 @@ function showPublicLessonMaterial(data,studentId,lessonId){
    const back=document.createElement('button');
    back.type='button';back.className='pp-student-return';
    back.textContent='← Back to dashboard';
-   back.addEventListener('click',()=>{if(overlay.querySelector('[data-snapshot-unsaved]')&&!confirm(homeworkText('Progress has not been saved. Leave and discard unsaved changes?','Прогресс ещё не сохранён. Выйти и потерять несохранённые изменения?')))return;sessionStorage.removeItem('pp-student-live-lesson');overlay._classroomCleanup?.();overlay._notesViewportCleanup?.();overlay.remove();});
+   back.addEventListener('click',async()=>{if(overlay.querySelector('[data-snapshot-unsaved]')&&!await ppConfirmAction(homeworkText('Progress has not been saved. Leave and discard unsaved changes?','Прогресс ещё не сохранён. Выйти и потерять несохранённые изменения?')))return;sessionStorage.removeItem('pp-student-live-lesson');overlay._classroomCleanup?.();overlay._notesViewportCleanup?.();overlay.remove();});
    let actions=header.querySelector('.pp-student-header-actions');
    if(!actions){actions=document.createElement('div');actions.className='app-header-actions pp-student-header-actions';header.append(actions);}
    actions.replaceChildren(back);
@@ -2586,7 +2606,7 @@ function ppNotesCopyButton(body){
   if(navigator.clipboard?.write&&typeof ClipboardItem!=='undefined'){try{await navigator.clipboard.write([new ClipboardItem({'text/plain':new Blob([plain],{type:'text/plain'}),'text/html':new Blob([body.innerHTML],{type:'text/html'})})]);}catch{await navigator.clipboard.writeText(plain);}}
   else await navigator.clipboard.writeText(plain);
   button.textContent='✓';button.title=window.getLanguage?.()==='en'?'Copied!':'Скопировано!';setTimeout(()=>{button.innerHTML=icon;button.title=label();},1200);
- }catch{window.prompt(label(),plain);}};
+ }catch{const d=document.createElement('dialog');d.className='pp-app-dialog mb-dialog';d.setAttribute('aria-label',label());const t=document.createElement('textarea');t.value=plain;t.readOnly=true;t.rows=8;t.style.width='100%';const b=document.createElement('button');b.type='button';b.textContent=homeworkText('Close','Закрыть');b.onclick=()=>d.close();d.addEventListener('close',()=>d.remove(),{once:true});d.append(t,b);document.body.append(d);d.showModal();t.select();}};
  return button;
 }
 function renderSharedLessonNotes(richNotes,value){
@@ -3151,20 +3171,9 @@ function renderLessonGroupMembers(){
   if(list)list.innerHTML='';
 }
 
-function askGroupChangeScope(action,name){
-  const answer=prompt(
-    action+
-    ' '+
-    name+
-    '?\n\n1 — только это занятие\n2 — это и все последующие занятия\n0 — отменить',
-    '1'
-  );
-
-  if(answer==='1')return'one';
-
-  if(answer==='2')return'following';
-
-  return null;
+async function askGroupChangeScope(action,name){
+  const answer=await ppAskDialog(action+' '+name+'?','Выберите, какие занятия изменить.',[{value:'cancel',label:'Отмена'},{value:'one',label:'Только это занятие',primary:true},{value:'following',label:'Это и все последующие'}]);
+  return answer==='cancel'?null:answer;
 }
 
 async function updateGroupLessonPrice(lessonId){
@@ -3212,7 +3221,7 @@ async function removeStudentFromLesson(memberId){
 
   if(!m||!st)return;
 
-  const scope=askGroupChangeScope(
+  const scope=await askGroupChangeScope(
     'Удалить '+st.name+' из группы',
     st.name
   );
@@ -3303,7 +3312,7 @@ async function addStudentToLesson(studentId){
     )
   )return;
 
-  const scope=askGroupChangeScope(
+  const scope=await askGroupChangeScope(
     'Добавить '+st.name+' в группу',
     st.name
   );
@@ -3511,7 +3520,7 @@ async function openPublicHomeworkList(studentId){
    const meta=document.createElement('p');meta.textContent=(labels[row.status]||row.status)+(row.due_date?' · '+homeworkText('Due: ','До: ')+row.due_date:'');
    const note=document.createElement('p');note.textContent=row.instructions||'';
    const open=document.createElement('button');open.type='button';open.className='pp-student-join';open.textContent=homeworkText('Open homework','Открыть задание');
-   open.onclick=async()=>{open.disabled=true;try{const {data:assignment,error}=await ppStudentRpc('get_public_student_homework_material',{p_student_id:studentId,p_assignment_id:row.id});if(error)throw error;if(!assignment?.plan)throw Error(homeworkText('Homework unavailable','Задание недоступно'));if(!dialog.isConnected)return;dialog.close();showPublicHomeworkMaterial(assignment,studentId);}catch(e){alert(e.message||e);}finally{open.disabled=false;}};
+   open.onclick=async()=>{open.disabled=true;try{const {data:assignment,error}=await ppStudentRpc('get_public_student_homework_material',{p_student_id:studentId,p_assignment_id:row.id});if(error)throw error;if(!assignment?.plan)throw Error(homeworkText('Homework unavailable','Задание недоступно'));if(!dialog.isConnected)return;dialog.close();showPublicHomeworkMaterial(assignment,studentId);}catch(e){ppNotify(e.message||e);}finally{open.disabled=false;}};
    card.append(heading);if(row.status!=='assigned')card.append(meta);if(row.instructions)card.append(note);card.append(open);list.append(card);
   }
   if(!list.children.length)list.textContent=homeworkText('No homework assigned','Нет домашних заданий');
@@ -3549,8 +3558,8 @@ function showPublicHomeworkMaterial(assignment,studentId){
   queue=task;return task.catch(e=>{status.textContent=homeworkText('Not saved: ','Не сохранено: ')+(e.message||e);throw e;});
  }
  function onChange(next){if(readOnly||busy)return;answers=next;dirty=true;clearTimeout(timer);timer=setTimeout(()=>{void save().catch(()=>{});},500);}
- back.onclick=async()=>{if(busy)return;busy=true;try{if(dirty)await save();else await queue;clearResume();cleanup?.();overlay.remove();void refreshPublicHomework(studentId);}catch(e){alert(e.message||e);}finally{busy=false;}};
- submit.onclick=async()=>{if(busy||readOnly||!confirm(homeworkText('Submit this homework? You cannot edit it after submission.','Сдать работу? После сдачи редактирование будет недоступно.')))return;busy=true;submit.disabled=true;try{await save(true);clearResume();readOnly=true;void refreshPublicHomework(studentId);const done=document.createElement('dialog');done.className='app-card';done.style.width='min(420px,92vw)';const heading=document.createElement('h2');heading.textContent=homeworkText('✓ Homework submitted','✓ Домашняя работа сдана');const message=document.createElement('p');message.textContent=homeworkText('Your homework has been submitted successfully.','Домашняя работа успешно отправлена преподавателю.');const finish=document.createElement('button');finish.type='button';finish.className='pp-student-join';finish.style.cssText='display:block;width:100%;margin-top:20px';finish.textContent=homeworkText('Close','Закрыть');finish.onclick=()=>done.close();done.append(heading,message,finish);document.body.append(done);done.addEventListener('close',()=>{done.remove();cleanup?.();overlay.remove();void refreshPublicHomework(studentId);},{once:true});submit.hidden=true;done.showModal();}catch(e){alert(e.message||e);}finally{busy=false;submit.disabled=false;}};
+ back.onclick=async()=>{if(busy)return;busy=true;try{if(dirty)await save();else await queue;clearResume();cleanup?.();overlay.remove();void refreshPublicHomework(studentId);}catch(e){ppNotify(e.message||e);}finally{busy=false;}};
+ submit.onclick=async()=>{if(busy||readOnly||!await ppConfirmAction(homeworkText('Submit this homework? You cannot edit it after submission.','Сдать работу? После сдачи редактирование будет недоступно.')))return;busy=true;submit.disabled=true;try{await save(true);clearResume();readOnly=true;void refreshPublicHomework(studentId);const done=document.createElement('dialog');done.className='app-card';done.style.width='min(420px,92vw)';const heading=document.createElement('h2');heading.textContent=homeworkText('✓ Homework submitted','✓ Домашняя работа сдана');const message=document.createElement('p');message.textContent=homeworkText('Your homework has been submitted successfully.','Домашняя работа успешно отправлена преподавателю.');const finish=document.createElement('button');finish.type='button';finish.className='pp-student-join';finish.style.cssText='display:block;width:100%;margin-top:20px';finish.textContent=homeworkText('Close','Закрыть');finish.onclick=()=>done.close();done.append(heading,message,finish);document.body.append(done);done.addEventListener('close',()=>{done.remove();cleanup?.();overlay.remove();void refreshPublicHomework(studentId);},{once:true});submit.hidden=true;done.showModal();}catch(e){ppNotify(e.message||e);}finally{busy=false;submit.disabled=false;}};
  if(header){header.querySelectorAll('[id]').forEach(n=>n.removeAttribute('id'));header.querySelectorAll('[onclick]').forEach(n=>n.removeAttribute('onclick'));header.querySelectorAll('.pp-student-join').forEach(n=>n.remove());const actions=header.querySelector('.pp-student-header-actions');if(actions){installStudentProfileMenu(actions);;}overlay.append(header);}
  const main=document.createElement('main');main.className='pp-student-live-main';
  const host=document.createElement('div');host.className='pp-homework-content';const heading=document.createElement('div');heading.className='pp-homework-heading';const headingText=document.createElement('strong');headingText.textContent=homeworkText('Homework','Домашняя работа');const headingGroup=document.createElement('div');headingGroup.className='pp-homework-heading-group';headingGroup.append(headingText);if(readOnly){const badge=document.createElement('span');badge.className='pp-homework-state';badge.textContent=assignment.status==='reviewed'?homeworkText('Reviewed','Проверено'):homeworkText('Submitted','Сдано');const eye=document.createElement('span');eye.className='pp-homework-view-icon';eye.title=homeworkText('Read only','Только просмотр');eye.setAttribute('role','img');eye.setAttribute('aria-label',eye.title);eye.tabIndex=0;eye.innerHTML='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>';headingGroup.append(badge,eye);}const notebookActions=document.createElement('div');notebookActions.className='pp-homework-heading-actions';status.className='pp-homework-save-status';status.setAttribute('role','status');submit.classList.add('pp-homework-submit');if(!readOnly)headingGroup.append(status);if(ppCanOpenNotebook())notebookActions.append(ppNotebookButton());if(!readOnly)notebookActions.append(submit);notebookActions.append(back);heading.append(headingGroup,notebookActions);main.append(heading);if(String(assignment.teacher_feedback||'').trim()){const feedback=document.createElement('aside');feedback.className='pp-homework-feedback';const label=document.createElement('strong');label.textContent=homeworkText('Teacher feedback','Комментарий преподавателя');const message=document.createElement('div');message.textContent=assignment.teacher_feedback;const toggle=document.createElement('button');toggle.type='button';toggle.className='pp-homework-feedback-toggle';toggle.setAttribute('aria-expanded','true');const updateToggle=()=>{toggle.textContent=message.hidden?'＋':'×';toggle.setAttribute('aria-expanded',String(!message.hidden));toggle.setAttribute('aria-label',message.hidden?homeworkText('Expand feedback','Развернуть комментарий'):homeworkText('Collapse feedback','Свернуть комментарий'));toggle.title=toggle.getAttribute('aria-label');};toggle.onclick=()=>{message.hidden=!message.hidden;updateToggle();};updateToggle();feedback.append(label,toggle,message);main.append(feedback);}main.append(host);overlay.append(main);document.body.append(overlay);
@@ -3587,7 +3596,7 @@ function ppOpenTeacherWallpaper(){
   apply(key){
    if(ppTeacherAppearance){ppSaveTeacherAppearance({wallpaper:key});ppApplyTeacherWallpaper();return true;}
    try{localStorage.setItem('pp-teacher-wallpaper',key);}
-   catch{alert(en?'Unable to save background':'Не удалось сохранить фон');return false;}
+   catch{ppNotify(en?'Unable to save background':'Не удалось сохранить фон');return false;}
    ppApplyTeacherWallpaper();return true;
   }
  });
