@@ -60,7 +60,7 @@ INSERT INTO pp203_reviewed_rpc VALUES
  ('start_calendar_live_session','p_session_id uuid','3bd96d00691e088b75d2dd48d5cea09f1624e9910b098007378c8d39bc7029ea')
 ;
 
-CREATE FUNCTION public.platform_enforce_reviewed_rpc(p_paused_read_allowed boolean)
+CREATE OR REPLACE FUNCTION public.platform_enforce_reviewed_rpc(p_paused_read_allowed boolean)
 RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path=''
 AS $$
 DECLARE mode text;
