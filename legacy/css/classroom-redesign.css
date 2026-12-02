@@ -2071,8 +2071,8 @@ html[data-theme] #student-live-material[data-compact-student-live] .pp-student-l
  --pp-toolbar-button-hover:#f2ecfa;--pp-toolbar-button-hover-border:#a58acb;
  --pp-toolbar-button-active:#e6daf5;--pp-toolbar-button-active-border:#7953a6;
  --pp-toolbar-button-shadow:0 2px 4px #20113020,0 4px 10px #20113024;
- --pp-toolbar-button-hover-shadow:0 3px 6px #20113025,0 5px 12px #20113030;
- --pp-toolbar-button-active-shadow:inset 0 2px 4px #20113024;
+ --pp-toolbar-button-hover-shadow:var(--pp-violet-hover-shadow);
+ --pp-toolbar-button-active-shadow:var(--pp-violet-active-shadow);
  height:40px!important;min-height:40px!important;width:auto!important;padding:8px 14px!important;
  border-radius:12px!important;font-family:inherit!important;font-size:14px!important;font-weight:650!important;line-height:1.2!important;
  background:var(--pp-toolbar-button-bg)!important;color:var(--pp-toolbar-button-fg)!important;border:1px solid var(--pp-toolbar-button-border)!important;
@@ -2083,14 +2083,17 @@ html[data-theme="dark"] #student-live-material[data-compact-student-live] .pp-st
  --pp-toolbar-button-hover:#40364e;--pp-toolbar-button-hover-border:#a58acb;
  --pp-toolbar-button-active:#51435f;--pp-toolbar-button-active-border:#b89add;
  --pp-toolbar-button-shadow:0 2px 4px #0005,0 4px 10px #0004;
- --pp-toolbar-button-hover-shadow:0 3px 6px #0006,0 5px 12px #0005;
- --pp-toolbar-button-active-shadow:inset 0 2px 4px #0006;
+ --pp-toolbar-button-hover-shadow:var(--pp-violet-hover-shadow);
+ --pp-toolbar-button-active-shadow:var(--pp-violet-active-shadow);
 }
 /* Mustard is only a color variant; state geometry and shadows stay shared. */
 html[data-theme] #student-live-material[data-compact-student-live][data-mode="homework"] .pp-student-live-header :is(#pointerToggle,.pp-homework-submit).pp-homework-submit{
  --pp-toolbar-button-bg:#A66B00;--pp-toolbar-button-fg:#fff;--pp-toolbar-button-border:#8C5900;
  --pp-toolbar-button-hover:#8C5900;--pp-toolbar-button-hover-border:#754a00;
  --pp-toolbar-button-active:#754a00;--pp-toolbar-button-active-border:#643f00;
+ --pp-toolbar-button-shadow:var(--pp-gold-rest-shadow);
+ --pp-toolbar-button-hover-shadow:var(--pp-gold-hover-shadow);
+ --pp-toolbar-button-active-shadow:var(--pp-gold-active-shadow);
 }
 html[data-theme] #student-live-material[data-compact-student-live] .pp-student-live-header #pointerToggle[aria-pressed=true]{
  --pp-toolbar-button-bg:#4e3866;--pp-toolbar-button-fg:#fff;--pp-toolbar-button-border:#7953a6;
