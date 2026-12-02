@@ -231,7 +231,14 @@ try{
   check(getComputedStyle(compactHeader).borderTopLeftRadius==='12px'&&getComputedStyle(compactNotes).borderTopLeftRadius==='12px',theme+' learner lesson panel radius differs');
   if(innerWidth>1180)check(headerBefore.height===70,theme+' learner lesson header height must match teacher toolbar: '+headerBefore.height);
   const dashboardHeader=document.createElement('div');dashboardHeader.id='student-public-view';dashboardHeader.innerHTML='<header class="app-header student-brand-header"><button class="app-header-brand"><img width="50" height="50" alt="Logo"><span><span class="text-2xl">ProfiProfit</span><span class="text-sm">Your space to learn</span></span></button></header>';document.body.append(dashboardHeader);
-  if(innerWidth>780)check(getComputedStyle(dashboardHeader.querySelector('.text-sm')).display!=='none'&&dashboardHeader.querySelector('img').getBoundingClientRect().width===50,theme+' dashboard brand must retain subtitle and original logo');
+  const dashboardChrome=dashboardHeader.querySelector('header'),dashboardLogo=dashboardHeader.querySelector('img');
+  check(getComputedStyle(dashboardChrome).borderTopLeftRadius===getComputedStyle(compactHeader).borderTopLeftRadius&&dashboardLogo.getBoundingClientRect().width===40&&dashboardLogo.getBoundingClientRect().height===40,theme+' dashboard and lesson header geometry differs');
+  if(innerWidth>780)check(getComputedStyle(dashboardHeader.querySelector('.text-sm')).display!=='none',theme+' dashboard subtitle must remain visible');
+  if(innerWidth>1180)check(dashboardChrome.getBoundingClientRect().height===70,theme+' dashboard header height must match lesson header');
+  if(CSS.supports('selector(::-webkit-scrollbar)')){
+   const track=getComputedStyle(exerciseCard,'::-webkit-scrollbar-track'),buttons=getComputedStyle(exerciseCard,'::-webkit-scrollbar-button');
+   check(track.marginTop==='10px'&&track.marginBottom==='10px'&&track.backgroundColor==='rgba(0, 0, 0, 0)'&&buttons.display==='none',theme+' lesson scrollbar must leave rounded corners clear');
+  }
   dashboardHeader.remove();
 
   check(getComputedStyle(tools).display==='none',theme+' student pointer tools visible while closed');
