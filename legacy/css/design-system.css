@@ -988,3 +988,31 @@ html[data-theme] #student-public-view:is(#student-public-view) .app-header.stude
 @media(max-width:780px){
  html[data-theme] #student-public-view:is(#student-public-view) .app-header.student-brand-header{padding:10px 12px!important;min-height:0!important;gap:8px!important;}
 }
+
+/* Homework reuses the compact student lesson shell. Only the content scrolls. */
+html[data-theme] #student-live-material#student-live-material[data-compact-student-live][data-mode="homework"]{
+ overflow:hidden!important;align-items:stretch!important;box-sizing:border-box!important;
+}
+html[data-theme] #student-live-material[data-compact-student-live][data-mode="homework"]>.pp-student-live-header{
+ width:100%!important;max-width:none!important;margin:0!important;position:relative!important;top:auto!important;
+}
+html[data-theme] #student-live-material[data-compact-student-live][data-mode="homework"]>.pp-student-live-main{
+ box-sizing:border-box!important;flex:1 1 0!important;min-height:0!important;width:100%!important;max-width:none!important;
+ padding:0!important;margin:0!important;gap:var(--pp-lesson-inset,12px)!important;overflow:auto!important;overscroll-behavior:contain;
+}
+html[data-theme] #student-live-material[data-compact-student-live][data-mode="homework"] .pp-homework-content{
+ width:100%!important;max-width:none!important;box-sizing:border-box!important;margin:0!important;padding:0!important;overflow:visible!important;
+}
+html[data-theme] #student-live-material[data-compact-student-live][data-mode="homework"] .pp-homework-content :is(.mb-builder,.mb-preview-workspace,.mb-student-card){
+ box-sizing:border-box!important;width:100%!important;max-width:none!important;margin:0!important;padding:0!important;
+}
+html[data-theme] #student-live-material[data-compact-student-live][data-mode="homework"] .pp-homework-heading-group{
+ display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0;
+}
+html[data-theme] #student-live-material[data-compact-student-live][data-mode="homework"] .pp-homework-heading-actions{
+ width:auto;flex-wrap:wrap;gap:6px!important;
+}
+html[data-theme] #student-live-material[data-compact-student-live][data-mode="homework"] .pp-homework-heading-actions>button{
+ min-height:var(--pp-lesson-control-height,36px)!important;height:auto!important;border-radius:var(--pp-control-radius,8px)!important;
+}
+@media(max-width:600px){html[data-theme] #student-live-material[data-compact-student-live][data-mode="homework"] .pp-homework-heading-actions{flex:1 1 100%!important;justify-content:flex-start!important;margin:0!important;}}
