@@ -1012,7 +1012,22 @@ html[data-theme] #student-live-material[data-compact-student-live][data-mode="ho
 html[data-theme] #student-live-material[data-compact-student-live][data-mode="homework"] .pp-homework-heading-actions{
  width:auto;flex-wrap:wrap;gap:6px!important;
 }
+html[data-theme] #student-live-material[data-compact-student-live][data-mode="homework"]>.pp-student-live-header.app-header{
+ box-shadow:0 3px 12px #20113013!important;
+}
 html[data-theme] #student-live-material[data-compact-student-live][data-mode="homework"] .pp-homework-heading-actions>button{
- min-height:var(--pp-lesson-control-height,36px)!important;height:auto!important;border-radius:var(--pp-control-radius,8px)!important;
+ box-sizing:border-box!important;min-height:40px!important;height:40px!important;max-height:40px!important;
+ padding:8px 14px!important;font-family:inherit!important;font-size:14px!important;font-weight:650!important;line-height:1.2!important;
+ border-radius:var(--pp-control-radius,8px)!important;box-shadow:0 3px 10px #20113013!important;white-space:nowrap!important;
+}
+html[data-theme="dark"] #student-live-material[data-compact-student-live][data-mode="homework"]>.pp-student-live-header.app-header,
+html[data-theme="dark"] #student-live-material[data-compact-student-live][data-mode="homework"] .pp-homework-heading-actions>button{
+ box-shadow:0 3px 10px #0003!important;
+}
+@media(min-width:781px) and (max-width:1180px){
+ html[data-theme] #student-live-material[data-compact-student-live][data-mode="homework"] .pp-homework-heading-actions>button{padding:6px 9px!important;font-size:13px!important;}
+}
+@media(max-width:780px){
+ html[data-theme] #student-live-material[data-compact-student-live][data-mode="homework"] .pp-homework-heading-actions>button{padding:6px 8px!important;font-size:12px!important;}
 }
 @media(max-width:600px){html[data-theme] #student-live-material[data-compact-student-live][data-mode="homework"] .pp-homework-heading-actions{flex:1 1 100%!important;justify-content:flex-start!important;margin:0!important;}}
