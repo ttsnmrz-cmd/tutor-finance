@@ -98,6 +98,19 @@ try{
  host.querySelector('.ml-search-summary button').click();await waitFor(()=>names()==='Folder lesson'&&host.querySelector('.ml-material-grip')&&!host.querySelector('#ml-search-filters')&&!host.querySelector('.ml-search-summary'),'close search did not restore ordinary browsing');
  check(host.querySelector('[data-material-row="f1"] .ml-level-badge')?.textContent==='B2','level badge lost after closing search');
  check(host.querySelectorAll('[data-material-row="f1"] .ml-material-tag').length===2,'tags lost after closing search');
- document.querySelector('#result').textContent='PASS permanent material numbers, manual drag, folder isolation, global and subtree tag search, filters, suggestions and matching tags';
+ // Cards have their own header, full-width tags and a stable metadata footer.
+ host.querySelector('button[aria-label="Card view"]').click();
+ await waitFor(()=>host.querySelector('.ml-grid'),'card view missing');
+ check(!host.querySelector('.ml-list-head'),'table headings visible in card view');
+ const card=host.querySelector('[data-material-row="f1"]'),openCard=card.querySelector('.ml-item-open'),cardTitle=card.querySelector('strong'),cardTags=card.querySelector('.ml-material-tags'),cardFooter=card.querySelector('time'),cardMenu=card.querySelector('.ml-menu-wrap'),cardGrip=card.querySelector('.ml-material-grip');
+ check(getComputedStyle(cardTitle).whiteSpace==='normal'&&getComputedStyle(cardTitle).textOverflow!=='ellipsis','card title still truncates');
+ check(Math.abs(cardTags.getBoundingClientRect().width-openCard.getBoundingClientRect().width)<=2,'card tags are squeezed by icon or number');
+ check(Math.abs(openCard.getBoundingClientRect().left-cardTags.getBoundingClientRect().left)<=2,'card tags do not start at full-width left edge');
+ check(cardFooter.getBoundingClientRect().top>=cardTags.getBoundingClientRect().bottom&&cardMenu.getBoundingClientRect().top>=cardTags.getBoundingClientRect().bottom,'card metadata overlaps lesson tags');
+ check(cardGrip.getBoundingClientRect().top<cardTags.getBoundingClientRect().top,'card grip not in header');
+ check(card.querySelector('.ml-level-badge').textContent==='B2'&&card.querySelector('.ml-status').textContent==='Ready','card metadata missing');
+ host.querySelector('button[aria-label="List view"]').click();
+ await waitFor(()=>host.querySelector('.ml-list-head')&&!host.querySelector('.ml-grid'),'list view did not restore headings');
+ document.querySelector('#result').textContent='PASS permanent material numbers, manual drag, folder isolation, global and subtree tag search, filters, suggestions, matching tags and card layout';
 }catch(e){document.querySelector('#result').textContent='FAIL '+e.message}
 </script></html>
