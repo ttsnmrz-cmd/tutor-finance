@@ -12,8 +12,10 @@ const user='material-order-fixture',key='profiprofit:material-order:'+user,sortK
 localStorage.removeItem('profiprofit:folder-order:'+user);localStorage.removeItem(key);localStorage.removeItem(sortKey);localStorage.setItem('profiprofit:material-sort:'+user,'updated');sessionStorage.removeItem('profiprofit:classroom:location:'+user);setLanguage('en');
 const plan=(id,title,date,folder=null)=>({id,teacher_id:user,section_id:folder,body:{...blankPlan(),title},revision:1,updated_at:date});
 let drafts=[plan('a','First','2026-11-27'),plan('b','Second','2026-11-28'),plan('c','Third','2026-11-29'),plan('f1','Folder lesson','2026-11-29','folder')];
- const assigned={a:1,b:2,c:3,f1:1,d:4};
-const sections=[{id:'folder',teacher_id:user,parent_id:null,title:'Folder',position:0,updated_at:'2026-11-29'},{id:'folder2',teacher_id:user,parent_id:null,title:'Second folder',position:1,updated_at:'2026-11-29'}];
+ const assigned={a:1,b:2,c:3,f1:1,f2:1,d:4};
+ drafts=drafts.map(d=>d.id==='a'?{...d,body:{...d.body,grammar:'Modal verbs\nPresent Simple',cefr:'B1'}}:d.id==='f1'?{...d,body:{...d.body,vocabulary:'Public transport',topicTags:['Transport'],cefr:'B2',age:'Adults',duration:45,readiness:'ready'}}:d);
+ const nested=plan('f2','Nested lesson','2026-11-29','nested');nested.body={...nested.body,grammar:'Modal verbs',topicTags:['Transport'],cefr:'B1',duration:60};drafts.push(nested);
+const sections=[{id:'folder',teacher_id:user,parent_id:null,title:'Folder',position:0,updated_at:'2026-11-29'},{id:'folder2',teacher_id:user,parent_id:null,title:'Second folder',position:1,updated_at:'2026-11-29'},{id:'nested',teacher_id:user,parent_id:'folder',title:'Nested',position:0,updated_at:'2026-11-29'}];
 setProfiProfitSupabase({auth:{getUser:async()=>({data:{user:{id:user}},error:null})},from(name){return {select(){return this},eq(){return this},order(){return this},then(resolve){resolve({error:null,data:name==='teaching_lesson_plans'?[...drafts].sort((a,b)=>b.updated_at.localeCompare(a.updated_at)):name==='material_sections'?sections:name==='teacher_material_numbers'?drafts.map(d=>({material_id:d.id,number:assigned[d.id]})):[]})}}}});
 const host=document.querySelector('#target');let root=createRoot(host);
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
@@ -61,6 +63,26 @@ try{
  await pointerDrag(host.querySelector('[data-material-row="folder2"] .ml-material-grip'),host.querySelector('[data-material-row="folder"]'),'mouse');
  await waitFor(folderFirst,'mouse folder reorder again');
  host.querySelector('.ml-item-open[title="Folder"]').click();await waitFor(()=>names()==='Folder lesson','folder navigation');check(numbers()==='1.','folder numbering');
- document.querySelector('#result').textContent='PASS permanent material numbers: ascending, descending, edit, reload, search, manual drag, and folder isolation';
+ const setQuery=value=>{const input=host.querySelector('input[aria-label="Search materials"]');Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(input,value);input.dispatchEvent(new InputEvent('input',{bubbles:true}));};
+ const choose=(label,value)=>{const select=host.querySelector('#ml-search-filters select[aria-label="'+label+'"]');select.value=value;select.dispatchEvent(new Event('change',{bubbles:true}));};
+ setQuery('tRaNsPoRt');await waitFor(()=>names().includes('Folder lesson')&&names().includes('Nested lesson'),'global tag search missing nested lessons');
+ check(host.querySelectorAll('.ml-search-matches').length===2,'matching tags not shown');
+ check([...host.querySelectorAll('.ml-search-path')].some(e=>e.textContent==='Folder / Nested'),'folder path missing');
+ check(!host.querySelector('.ml-material-grip'),'search permits reordering');
+ check([...host.querySelectorAll('#ml-search-tags option')].some(o=>o.value==='Transport'),'tag suggestion missing');
+ host.querySelector('.ml-search-filter-toggle').click();await waitFor(()=>host.querySelector('#ml-search-filters'),'filters did not open');
+ choose('Search in','vocabulary');await waitFor(()=>names()==='Folder lesson','field filter mismatch');
+ choose('Search in','grammar');setQuery('Modal verbs');await waitFor(()=>names().includes('First')&&names().includes('Nested lesson'),'grammar search');
+ choose('Search location','folder');await waitFor(()=>names()==='Nested lesson','current subtree search');
+ choose('CEFR level','B2');await waitFor(()=>names()==='','combined filter');
+ choose('CEFR level','B1');await waitFor(()=>names()==='Nested lesson','combined filters recover');
+ const reset=host.querySelector('.ml-search-reset');reset.click();await waitFor(()=>names().includes('First'),'reset filters');
+ setQuery('');await waitFor(()=>names()==='Folder lesson','clearing query should restore folder browsing');
+ choose('Status','ready');await waitFor(()=>names()==='Folder lesson','metadata-only filter');
+ check(!host.querySelector('.ml-material-grip'),'metadata filter permits reordering');
+ choose('Duration','60');await waitFor(()=>names()==='','duration filter not applied');
+ choose('Duration','45');await waitFor(()=>names()==='Folder lesson','duration/status combined filter');
+ host.querySelector('.ml-search-summary button').click();await waitFor(()=>names()==='Folder lesson'&&host.querySelector('.ml-material-grip'),'clear search did not restore drag');
+ document.querySelector('#result').textContent='PASS permanent material numbers, manual drag, folder isolation, global and subtree tag search, filters, suggestions and matching tags';
 }catch(e){document.querySelector('#result').textContent='FAIL '+e.message}
 </script></html>
