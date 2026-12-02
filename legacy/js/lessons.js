@@ -645,9 +645,9 @@ async function saveLesson(scope='one'){
       const originalTime=l?.time;
       const originalStatus=l?.status;
       const isCancellation=status==='cancelled_charge'||status==='cancelled_free';
-      const scheduleChanged=!!l&&(String(originalDate)!==String(date)||String(originalTime).slice(0,5)!==String(time).slice(0,5)||(isCancellation&&originalStatus!==status));
+      const scheduleChanged=!!l&&(String(originalDate)!==String(date)||String(originalTime).slice(0,5)!==String(time).slice(0,5)||((isCancellation||status==='rescheduled')&&originalStatus!==status));
       if(scheduleChanged){
-        notificationEvent=isCancellation?'cancelled':'updated';
+        notificationEvent=isCancellation?'cancelled':status==='rescheduled'?'rescheduled':'updated';
         notificationLessonIds.push(String(id));
       }
       const repeatEnabled=document.getElementById('edit-recurring')?.checked;
@@ -669,7 +669,7 @@ async function saveLesson(scope='one'){
           })
         :[];
 
-      if(scope==='following'&&!confirm(
+      if(scope==='following'&&!await ppConfirmAction(
         'Изменить это занятие и ещё '+following.length+' последующих занятий? Для этого ученика обновится стоимость, а также изменятся время, длительность и комментарий. Даты остальных занятий и история посещаемости останутся без изменений.'
       ))return;
 
@@ -886,23 +886,9 @@ async function saveLesson(scope='one'){
 
     closeLessonModal();
 
-    if(notificationLessonIds.length){
-      const ask=notificationEvent==='cancelled'
-        ?'Отправить ученику уведомление об отмене занятия в Telegram?'
-        :notificationEvent==='updated'
-          ?'Расписание изменено. Отправить ученику уведомление в Telegram?'
-          :'Занятие создано. Отправить ученику уведомление в Telegram?';
-      if(confirm(ask)){
-        const event=notificationEvent||'created';
-        const {data,error}=await supabaseClient.functions.invoke('notify-lesson-change',{
-          body:{lesson_ids:notificationLessonIds,event}
-        });
-        if(error)showError(new Error('Не удалось отправить уведомление: '+error.message));
-        else showNotificationResult(data);
-      }
-    }
-
+    // Resolve recipients from the saved lessons and their actual membership.
     await loadData();
+    await notifyEligibleLessonChanges(notificationLessonIds,notificationEvent||'created');
 
     // Rebuild the embedded Students > Lessons history after a status/price edit.
     // Calendar repaint alone leaves the previous badge and charged amount visible.
