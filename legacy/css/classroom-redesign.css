@@ -2375,3 +2375,10 @@ html[data-theme] :is(#teacher-app,#student-live-material) .mb-builder[data-lesso
 html[data-theme] #student-live-material[data-compact-student-live] .mb-builder[data-student-live-compact] .mb-student-card>.mb-lesson-navigation{
  padding:8px!important;
 }
+
+
+/* The native layout already supplies the page's lower edge. Do not add a
+   second bottom inset inside the Builder; preserve the lesson header rhythm. */
+html[data-theme] #teacher-app #classroom-materials-root .ml-builder-host>.mb-builder.mb-authoring{
+ padding-bottom:0!important;
+}
