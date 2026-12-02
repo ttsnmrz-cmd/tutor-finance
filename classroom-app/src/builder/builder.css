@@ -264,8 +264,10 @@ body.local-materials-preview:has(.mb-student-preview) .card.account{overflow:cli
 .mb-letters-preview .mb-sentence-slot{width:42px}
 .mb-letters-preview .mb-sentence-token>span{font-size:13px}
 @container builder (max-width:600px){.mb-letter-word-row{grid-template-columns:20px minmax(0,1fr) 28px;gap:7px}.mb-letter-word-row textarea:nth-of-type(2){grid-column:2;grid-row:2}.mb-letter-word-row>button{grid-column:3;grid-row:1/3}}
-.mb-gallery-stage{min-height:280px;height:clamp(240px,38vw,460px);display:flex;align-items:center;justify-content:center;border:1px solid var(--line);border-radius:17px;background:var(--page);padding:12px;overflow:hidden}
-.mb-gallery-image{max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain;display:block}
+.mb-gallery-stage{min-height:90px;height:auto;display:flex;align-items:center;justify-content:center;border:1px solid var(--line);border-radius:17px;background:var(--page);padding:12px;overflow:hidden;min-width:0;box-sizing:border-box}
+/* The percentage is a real width of the stage content box, not a cap on the intrinsic image size. */
+.mb-gallery-stage:has(>.mb-gallery-image){min-height:0}
+.mb-gallery-image{max-width:100%;max-height:none;width:100%;height:auto;object-fit:contain;display:block;flex:none}
 .mb-gallery-navigation{display:flex;align-items:center;justify-content:center;gap:14px;margin:12px 0}
 .mb-gallery-navigation>span{min-width:52px;text-align:center;font-size:14px}
 .mb-gallery-navigation button{width:36px;min-height:34px;padding:4px;font-size:22px}
@@ -281,7 +283,7 @@ body.local-materials-preview:has(.mb-student-preview) .card.account{overflow:cli
 .mb-image-dropzone{display:block;width:100%;min-height:230px;border:2px dashed var(--line);border-radius:16px;background:var(--page);padding:20px;font-size:17px;line-height:1.7;text-align:center}
 .mb-image-upload .mb-help{font-size:12px;margin:12px 0}
 .mb-image-upload [role=alert]{font-size:14px;color:#bd4040}
-@container builder (max-width:600px){.mb-gallery-stage{height:260px;min-height:180px;padding:8px}}
+@container builder (max-width:600px){.mb-gallery-stage{padding:8px}}
 .mb-inline-image{display:block;max-width:100%;min-height:40px;overflow-wrap:anywhere;font-size:12px;line-height:1.5}
 .mb-inline-image img{display:block;width:100%;height:auto;max-width:100%;border-radius:10px}
 .mb-image-left{float:left;margin:4px 16px 10px 0}
@@ -433,9 +435,7 @@ dialog.mb-image-upload .mb-image-upload-tab{margin:0 0 12px}
 /* Gallery preview expands inside the exercise column, keeping Pointer and Live Notes available. */
 .mb-gallery-stage{position:relative}
 .mb-gallery-expand{position:absolute!important;right:10px;top:10px;z-index:4;width:34px!important;height:34px!important;min-height:34px!important;padding:0!important;border:1px solid var(--line)!important;border-radius:10px!important;background:color-mix(in srgb,var(--card) 92%,transparent)!important;box-shadow:0 3px 12px #17132220;font-size:18px!important}
-.mb-gallery-preview .mb-gallery-view.is-expanded .mb-gallery-stage{height:min(72dvh,760px);min-height:520px;padding:8px}
-.mb-gallery-preview .mb-gallery-view.is-expanded .mb-gallery-image{max-height:100%;max-width:100%}
-@container builder (max-width:620px){.mb-gallery-preview .mb-gallery-view.is-expanded .mb-gallery-stage{height:65dvh;min-height:360px}}
+/* Full-width preview uses the same content box and aspect ratio as authoring. */
 
 
 /* Mode switch is part of the material title row: never allocate a separate line for it. */
@@ -530,7 +530,7 @@ html[data-theme="dark"] .mb-builder .mb-structure .mb-structure-exercise.active{
 .mb-builder .mb-gallery-vertical{display:flex;flex-direction:column;gap:16px;}
 .mb-builder .mb-gallery-vertical-item{margin:0;min-width:0;}
 .mb-builder .mb-gallery-vertical .mb-gallery-stage{height:auto;min-height:0;padding:8px;}
-.mb-builder .mb-gallery-vertical .mb-gallery-image{max-height:none;max-width:100%;width:auto;height:auto;}
+ .mb-builder .mb-gallery-vertical .mb-gallery-image{max-height:none;max-width:100%;height:auto;}
 .mb-builder .mb-inline-image.mb-image-block{box-sizing:border-box;max-width:100%!important;}
 
 .mb-selection-popup>.mb-text-image-menu{display:grid!important;gap:10px;width:320px;max-width:calc(100vw - 40px);box-sizing:border-box;padding:8px;}
