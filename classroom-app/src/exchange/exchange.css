@@ -11,3 +11,16 @@
 html[data-theme=dark] .mb-builder .pp-exchange-warning { color:#E5B955; }
 .pp-exercise-warning-tooltip { position:fixed; z-index:2147483647; pointer-events:none; box-sizing:border-box; width:max-content; max-width:min(280px,calc(100vw - 16px)); padding:10px 12px; border:1px solid #D99B26; border-radius:8px; background:#fff; color:#1F242D; font:500 13px/1.45 system-ui,sans-serif; box-shadow:0 4px 16px #21163125; overflow-wrap:anywhere; }
 html[data-theme=dark] .pp-exercise-warning-tooltip { background:#302A3B; color:#F0EDF5; }
+
+
+/* Required attachment names are teacher-facing, not additional upload inputs. */
+.pp-required-media{display:flex;align-items:flex-start;gap:12px;padding:12px 14px;margin:10px 0;border:1px solid #D99B26;border-radius:8px;background:#F3DFAB33;color:var(--ink,#1F242D);min-width:0;box-sizing:border-box}
+.pp-required-media>svg{flex:0 0 20px;margin-top:3px;color:#A66B00}
+.pp-required-media>div{min-width:0}
+.pp-required-media-label{display:block;font-size:12px;font-weight:650;color:var(--muted,#6B7280);margin-bottom:4px}
+.pp-required-media-item strong{display:block;font-size:16px;line-height:1.4;font-weight:700;overflow-wrap:anywhere}
+.pp-required-media-item small{display:block;font-size:12px;line-height:1.4;color:var(--muted,#6B7280);overflow-wrap:anywhere}
+.pp-required-media-item+.pp-required-media-item{margin-top:8px}
+html[data-theme=dark] .pp-required-media{background:#D99B2612;color:#F0EDF5}
+html[data-theme=dark] .pp-required-media>svg{color:#E5B955}
+html[data-theme=dark] .pp-required-media :is(small,.pp-required-media-label){color:#C9BFD6}
