@@ -905,3 +905,29 @@ html[data-theme] .mb-builder.mb-student-preview .mb-preview-footer>.mb-student-n
  .mb-builder.mb-student-preview[data-lesson-inner-scroll="true"] .mb-preview-notes:not(.expanded){width:clamp(220px,28%,300px)!important;flex:0 0 clamp(220px,28%,300px)!important;}
  .mb-builder.mb-student-preview[data-lesson-inner-scroll="true"] .mb-student-body{padding:10px!important;}
 }
+
+/* Notes title and formatting toolbar occupy one line, including tablet widths. */
+html[data-theme] .mb-builder.mb-student-preview[data-lesson-inner-scroll="true"] .mb-preview-notes .mb-preview-notes-heading{
+ flex-wrap:nowrap!important;align-items:center!important;gap:4px!important;
+}
+html[data-theme] .mb-builder.mb-student-preview[data-lesson-inner-scroll="true"] .mb-preview-notes-heading h2{
+ min-width:0!important;flex:0 1 auto!important;overflow:hidden;text-overflow:ellipsis;
+}
+html[data-theme] .mb-builder.mb-student-preview[data-lesson-inner-scroll="true"] .mb-preview-notes-heading .mb-notes-format{
+ gap:2px!important;flex-wrap:nowrap!important;
+}
+@media(min-width:701px) and (max-width:1180px){
+ html[data-theme] .mb-builder.mb-student-preview[data-lesson-inner-scroll="true"] .mb-preview-notes-heading .mb-notes-format button{
+  width:28px!important;min-width:28px!important;max-width:28px!important;flex-basis:28px!important;
+ }
+}
+/* One outer corner, not a second rounded frame on the inner navigation. */
+html[data-theme] .mb-builder.mb-student-preview[data-lesson-inner-scroll="true"]>.mb-preview-workspace>.mb-student-card>.mb-lesson-navigation{
+ border-radius:0!important;border-inline:0!important;box-shadow:none!important;
+}
+html[data-theme] .mb-builder.mb-student-preview[data-lesson-inner-scroll="true"]>.mb-preview-workspace>.mb-student-card>.mb-lesson-navigation:first-child{
+ border-top:0!important;
+}
+html[data-theme] .mb-builder.mb-student-preview[data-lesson-inner-scroll="true"]>.mb-preview-workspace>.mb-student-card>.mb-lesson-navigation:last-child{
+ border-bottom:0!important;
+}
