@@ -2882,16 +2882,8 @@ async function initPublicStudent(){
   return true;
 }
 
-async function openStudentCabinet(){
-  if(!publicStudent)return;
-
-  const studentTimezone=isValidTimezone(publicStudent.timezone)?publicStudent.timezone:'Europe/Minsk';
-  const ls=(publicStudentLessons||[]).map(l=>({
-    ...l,
-    ...lessonDateTimeInTimezone(l,studentTimezone)
-  }));
-  const ps=publicStudentPayments||[];
-
+// Finance values and payment history always come from the same cabinet snapshot.
+function renderPublicStudentFinances(ls,ps){
   const paid=ps.reduce(
     (sum,p)=>sum+Number(p.amount||0),
     0
@@ -2903,6 +2895,72 @@ async function openStudentCabinet(){
       (sum,l)=>sum+Number(l.price||0),
       0
     );
+
+  document.getElementById('public-paid').textContent=money(paid);
+  document.getElementById('public-spent').textContent=money(spent);
+  document.getElementById('public-balance').textContent=
+    money(paid-spent);
+  const conductedEl=document.getElementById('public-conducted');
+  if(conductedEl){
+    conductedEl.textContent=ls.filter(l=>l.status==='conducted').length;
+  }
+
+  const paymentsEl=document.getElementById('public-payments');
+  if(paymentsEl)paymentsEl.innerHTML=
+    ps
+      .slice()
+      .sort(
+        (a,b)=>
+          String(b.date).localeCompare(String(a.date))
+      )
+      .map(
+        p=>
+          '<div class="flex justify-between border-b border-slate-200 py-1">'+
+            '<span>'+esc(p.date)+'</span>'+
+            '<b class="text-emerald-600">+'+
+              money(p.amount)+
+            '</b>'+
+          '</div>'
+      )
+      .join('')||
+    '<span class="text-slate-400">Пополнений нет</span>';
+
+  const dashboardBalance=document.getElementById('public-dashboard-balance');if(dashboardBalance)dashboardBalance.textContent=money(paid-spent);
+}
+let publicFinanceRefreshStarted=false,publicFinanceRefreshBusy=false;
+async function refreshPublicStudentFinances(){
+ if(publicFinanceRefreshBusy||document.hidden||!publicStudent?.id)return;
+ const studentId=String(publicStudent.id);
+ publicFinanceRefreshBusy=true;
+ try{
+  const {data,error}=await ppStudentRpc('get_public_student_cabinet',{p_student_id:studentId});
+  if(error)throw error;
+  const snapshot=Array.isArray(data)?data[0]:data;
+  if(String(publicStudent?.id)!==studentId||String(snapshot?.student?.id)!==studentId||
+     !Array.isArray(snapshot.lessons)||!Array.isArray(snapshot.payments))return;
+  renderPublicStudentFinances(snapshot.lessons,snapshot.payments);
+  publicStudentPayments=snapshot.payments;
+ }catch(error){console.warn('Student finance refresh failed:',error?.message||error);}
+ finally{publicFinanceRefreshBusy=false;}
+}
+function startPublicFinanceRefresh(){
+ if(publicFinanceRefreshStarted)return;
+ publicFinanceRefreshStarted=true;
+ // Do not reload the cabinet or interrupt a live lesson, homework or notes.
+ window.addEventListener('focus',()=>void refreshPublicStudentFinances());
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)void refreshPublicStudentFinances();});
+ setInterval(()=>void refreshPublicStudentFinances(),30000);
+}
+
+async function openStudentCabinet(){
+  if(!publicStudent)return;
+
+  const studentTimezone=isValidTimezone(publicStudent.timezone)?publicStudent.timezone:'Europe/Minsk';
+  const ls=(publicStudentLessons||[]).map(l=>({
+    ...l,
+    ...lessonDateTimeInTimezone(l,studentTimezone)
+  }));
+  const ps=publicStudentPayments||[];
 
   const nowParts=dateTimePartsInTimezone(new Date(),studentTimezone);
   const today=nowParts.date;
@@ -2941,41 +2999,13 @@ async function openStudentCabinet(){
     homeworkText('Hello, ','Привет, ')+publicStudent.name+'!';
   document.getElementById('public-student-meta').textContent=
     money(publicStudent.price||0);
-  document.getElementById('public-paid').textContent=money(paid);
-  document.getElementById('public-spent').textContent=money(spent);
-  document.getElementById('public-balance').textContent=
-    money(paid-spent);
-  const conductedEl=document.getElementById('public-conducted');
-  if(conductedEl){
-    conductedEl.textContent=ls.filter(l=>l.status==='conducted').length;
-  }
-
-  const paymentsEl=document.getElementById('public-payments');
-  if(paymentsEl)paymentsEl.innerHTML=
-    ps
-      .slice()
-      .sort(
-        (a,b)=>
-          String(b.date).localeCompare(String(a.date))
-      )
-      .map(
-        p=>
-          '<div class="flex justify-between border-b border-slate-200 py-1">'+
-            '<span>'+esc(p.date)+'</span>'+
-            '<b class="text-emerald-600">+'+
-              money(p.amount)+
-            '</b>'+
-          '</div>'
-      )
-      .join('')||
-    '<span class="text-slate-400">Пополнений нет</span>';
-
-  const dashboardBalance=document.getElementById('public-dashboard-balance');if(dashboardBalance)dashboardBalance.textContent=money(paid-spent);
+  renderPublicStudentFinances(ls,ps);
   const nextLesson=document.getElementById('public-next-lesson');if(nextLesson){const active=ls.find(l=>publicCalendarTimeStatus(l)==='in_progress');const next=active||future[0];nextLesson.textContent=next?(active?'🟢 Lesson in progress: ':'Next lesson: ')+next.date+' · '+displayTime(next.time):'No upcoming lessons scheduled.';}
   renderPublicLessonsHistory(ls);
   renderPublicStudentCalendar(ls);
   updatePublicJoinButton();
   startPublicJoinPolling(new URLSearchParams(location.search).get('student'));
+  startPublicFinanceRefresh();
 
 
 
