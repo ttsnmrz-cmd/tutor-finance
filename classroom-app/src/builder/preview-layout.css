@@ -961,3 +961,30 @@ html[data-theme] .mb-builder.mb-student-preview[data-lesson-inner-scroll="true"]
 .mb-builder.mb-student-preview[data-lesson-inner-scroll="true"]>.mb-preview-workspace>.mb-student-card:has(.mb-word-bank){overflow:auto!important;}
 .mb-authoring .mb-builder-exercise-navigation{display:flex;align-items:center;gap:8px;margin-inline-end:auto;flex:0 0 auto;}
 .mb-authoring .mb-builder-exercise-navigation>button.mb-navigation-arrow{display:inline-flex!important;align-items:center;justify-content:center;min-width:36px!important;max-width:36px!important;width:36px!important;height:36px!important;min-height:36px!important;padding:0!important;border-radius:8px!important;}
+
+/* A standalone gallery fills the exercise body, but never clips or scales a
+   tall image to fit the viewport. The existing exercise card owns scrolling. */
+.mb-builder.mb-student-preview[data-lesson-inner-scroll="true"] .mb-student-body>.mb-combined-element:only-of-type:has(>.mb-exercise-presentation>.mb-gallery-preview>.mb-gallery-view>.mb-gallery-navigation),
+.mb-builder.mb-student-preview[data-lesson-inner-scroll="true"] .mb-student-body>.mb-combined-element:only-of-type:has(>.mb-exercise-presentation>.mb-gallery-preview>.mb-gallery-vertical>.mb-gallery-vertical-item:only-child){
+ display:flex!important;flex-direction:column!important;flex:1 0 auto!important;min-width:0;padding-bottom:0!important;
+}
+.mb-builder.mb-student-preview[data-lesson-inner-scroll="true"] .mb-combined-element:only-of-type>.mb-exercise-presentation:has(>.mb-gallery-preview>.mb-gallery-view>.mb-gallery-navigation),
+.mb-builder.mb-student-preview[data-lesson-inner-scroll="true"] .mb-combined-element:only-of-type>.mb-exercise-presentation:has(>.mb-gallery-preview>.mb-gallery-vertical>.mb-gallery-vertical-item:only-child),
+.mb-builder.mb-student-preview[data-lesson-inner-scroll="true"] .mb-combined-element:only-of-type>.mb-exercise-presentation>.mb-gallery-preview:has(>.mb-gallery-view>.mb-gallery-navigation),
+.mb-builder.mb-student-preview[data-lesson-inner-scroll="true"] .mb-combined-element:only-of-type>.mb-exercise-presentation>.mb-gallery-preview:has(>.mb-gallery-vertical>.mb-gallery-vertical-item:only-child){
+ display:flex;flex-direction:column;flex:1 0 auto;min-width:0;
+}
+.mb-builder.mb-student-preview[data-lesson-inner-scroll="true"] .mb-combined-element:only-of-type .mb-gallery-preview>.mb-gallery-view:has(>.mb-gallery-navigation),
+.mb-builder.mb-student-preview[data-lesson-inner-scroll="true"] .mb-combined-element:only-of-type .mb-gallery-preview>.mb-gallery-vertical:has(>.mb-gallery-vertical-item:only-child),
+.mb-builder.mb-student-preview[data-lesson-inner-scroll="true"] .mb-combined-element:only-of-type .mb-gallery-preview>.mb-gallery-vertical>.mb-gallery-vertical-item:only-child{
+ display:flex;flex-direction:column;flex:1 0 auto;min-width:0;width:100%;
+}
+.mb-builder.mb-student-preview[data-lesson-inner-scroll="true"] .mb-combined-element:only-of-type .mb-gallery-preview :is(.mb-gallery-view:has(>.mb-gallery-navigation),.mb-gallery-vertical-item:only-child)>.mb-gallery-stage{
+ flex:1 0 auto;width:100%;height:auto;max-height:none;align-items:center;justify-content:center;overflow:visible;
+}
+.mb-builder.mb-student-preview[data-lesson-inner-scroll="true"] .mb-gallery-preview .mb-gallery-navigation{
+ flex:0 0 auto;margin:12px 0 0;
+}
+.mb-builder.mb-student-preview[data-lesson-inner-scroll="true"] .mb-gallery-preview .mb-gallery-caption{
+ flex:0 0 auto;margin:12px 0 0!important;
+}

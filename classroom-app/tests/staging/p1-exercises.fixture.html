@@ -526,6 +526,40 @@ try{
   const picture=await waitFor(loadedGalleryImage,'carousel image not loaded');checkGalleryGeometry(picture,value,'carousel preview '+value);
   if(value===60){const expand=holder.querySelector('.mb-gallery-expand');check(expand,'full width button missing');flushSync(()=>expand.click());checkGalleryGeometry(picture,100,'expanded preview');flushSync(()=>expand.click());checkGalleryGeometry(picture,60,'restored preview');}
  }
+ // Real lesson card: center a short image in all available space, keep caption
+ // and gallery pager at the foot, and scroll tall images with both controls.
+ if(innerWidth>700){
+  const shortCanvas=document.createElement('canvas');shortCanvas.width=800;shortCanvas.height=100;
+  const tallCanvas=document.createElement('canvas');tallCanvas.width=100;tallCanvas.height=650;
+  const shortUrl=shortCanvas.toDataURL(),tallUrl=tallCanvas.toDataURL();
+  setProfiProfitSupabase({...liveSupabaseMock,storage:{from:()=>({createSignedUrl:async path=>({data:{signedUrl:path.includes('tall')?tallUrl:shortUrl},error:null})})}});
+  for(const caption of ['', 'A short image description']){
+   const gallery={...galleryState,id:'gallery-short',title:'Gallery',galleryLayout:'carousel',galleryImages:[{...galleryImages[0],caption,widthPercent:50}]};
+   mount(React.createElement(ExercisePreview,{key:'gallery-short-'+caption,plan:plan(gallery),selected:gallery.id,scopeKey:'gallery-short-'+caption,onBack:()=>{}}));
+   const img=await waitFor(loadedGalleryImage,'short lesson gallery missing');
+   const stage=img.parentElement,card=holder.querySelector('.mb-student-card'),body=card.querySelector('.mb-student-body'),section=body.querySelector('.mb-combined-element'),pager=card.querySelector('.mb-gallery-navigation');
+   await waitFor(()=>stage.clientHeight-img.clientHeight>40,'gallery frame did not fill free height');
+   const a=stage.getBoundingClientRect(),b=img.getBoundingClientRect();
+   check(Math.abs((a.top+a.bottom)-(b.top+b.bottom))<=3,'gallery image not vertically centered');
+   check(Math.abs((a.left+a.right)-(b.left+b.right))<=3,'gallery image not horizontally centered');
+   check(Math.abs(a.width-section.getBoundingClientRect().width)<=2,'gallery frame is not full exercise width');
+   const foot=caption?card.querySelector('.mb-gallery-caption'):pager;
+   check(Math.abs(foot.getBoundingClientRect().bottom-section.getBoundingClientRect().bottom)<=3,'gallery footer not at exercise bottom');
+   check(card.scrollHeight<=card.clientHeight+3,'short gallery causes scrolling');
+   if(caption)check(foot.getBoundingClientRect().top>=pager.getBoundingClientRect().bottom,'gallery caption overlaps pager');
+  }
+  const gallery={...galleryState,id:'gallery-tall',title:'Tall gallery',galleryLayout:'carousel',galleryImages:[{...galleryImages[0],id:'tall',storagePath:'fixture/tall.png',caption:'Tall image description',widthPercent:100}]};
+  mount(React.createElement(ExercisePreview,{key:'gallery-tall',plan:plan(gallery),selected:gallery.id,scopeKey:'gallery-tall',onBack:()=>{}}));
+  const img=await waitFor(loadedGalleryImage,'tall lesson gallery missing'),card=holder.querySelector('.mb-student-card'),pager=card.querySelector('.mb-gallery-navigation'),caption=card.querySelector('.mb-gallery-caption');
+  checkGalleryGeometry(img,100,'tall lesson gallery');
+  await waitFor(()=>card.scrollHeight>card.clientHeight+100,'tall gallery did not overflow lesson card');
+  const before=img.getBoundingClientRect().top;card.scrollTop=150;
+  await waitFor(()=>card.scrollTop>=140,'tall gallery cannot scroll');
+  check(Math.abs(img.getBoundingClientRect().top-before+card.scrollTop)<=2,'gallery image did not scroll with exercise');
+  card.scrollTop=card.scrollHeight;
+  await waitFor(()=>caption.getBoundingClientRect().bottom<=card.getBoundingClientRect().bottom+2,'tall gallery caption inaccessible');
+  check(pager.getBoundingClientRect().bottom<=caption.getBoundingClientRect().top,'tall gallery controls overlap caption');
+ }
  const packaged=await packageBlock(galleryState,'gallery-width-fixture',{remaining:0,includeFiles:false});
  check(packaged.mediaRequests.map(request=>request.widthPercent).join(',')==='45,65','export lost gallery widths');
  assignImportMedia(packaged,packaged.mediaRequests[0],galleryImages[0]);
