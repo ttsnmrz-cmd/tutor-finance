@@ -25,6 +25,20 @@ const nav=()=>readMaterialLocation(user);
 const back=async()=>{const event=new Promise(resolve=>window.addEventListener('popstate',resolve,{once:true}));history.back();await event;};
 const forward=async()=>{const event=new Promise(resolve=>window.addEventListener('popstate',resolve,{once:true}));history.forward();await event;};
 try{
+ await waitFor(()=>item('Adults'),'root folder');
+ for(const label of ['New Folder','New Material']){
+  const trigger=[...host.querySelectorAll('.ml-actions button')].find(b=>b.textContent.includes(label));check(trigger,'missing '+label);trigger.click();
+  const dlg=await waitFor(()=>host.querySelector('dialog.ml-dialog[open]'),'creation dialog missing');
+  check(document.activeElement===dlg.querySelector('#ml-title'),'creation field is not focused: '+label);
+  dlg.querySelector('.ml-dialog-actions button[type="button"]').click();
+  await waitFor(()=>!host.querySelector('dialog[open]'),'creation dialog did not close');
+ }
+ const importTrigger=[...host.querySelectorAll('.ml-actions button')].find(b=>b.textContent.trim()==='Import');
+ importTrigger.click();
+ const importDialog=await waitFor(()=>host.querySelector('dialog.pp-exchange-dialog[open]'),'import dialog missing');
+ check(importDialog.classList.contains('mb-dialog')&&document.activeElement===importDialog.querySelector('textarea'),'import modal or paste autofocus missing');
+ importDialog.querySelector('footer button').click();
+ await waitFor(()=>!host.querySelector('dialog[open]'),'import dialog did not close');
  (await waitFor(()=>item('Adults'),'root folder')).click();
  (await waitFor(()=>item('Transport'),'nested folder')).click();
  (await waitFor(()=>item('Airport'),'material')).click();
@@ -51,6 +65,7 @@ try{
  saveAdd.click();
  const addDialog=await waitFor(()=>builder.querySelector('dialog[open]'),'save and add exercise did not open dialog');
  check(addDialog.querySelector('h2')?.textContent==='Add exercise','wrong dialog after save');
+ check(document.activeElement===addDialog.querySelector('input'),'exercise title must receive focus');
  check(addDialog.querySelector('select')?.value===stage,'add exercise must default to current section');
  addDialog.querySelector('.mb-dialog-actions button[type="button"]').click();
  await waitFor(()=>!builder.querySelector('dialog[open]'),'cancel add exercise');
