@@ -107,6 +107,10 @@ try{
   const saveStyle=getComputedStyle(buildTools.querySelector('.mb-manual-save'));
   const footerActions=document.createElement('div');footerActions.className='mb-builder-actions mb-builder-bottom-actions';footerActions.innerHTML='<button class="primary mb-manual-save">Save</button><button class="primary mb-save-add-exercise">Save &amp; add exercise</button>';
   styleFixture.querySelector('.mb-authoring').append(footerActions);
+  const footerStyle=getComputedStyle(footerActions),headerStyle=getComputedStyle(buildTools);
+  for(const key of ['backgroundColor','backdropFilter','borderTopLeftRadius','borderBottomRightRadius','minHeight','paddingTop','paddingLeft','paddingRight','paddingBottom'])check(footerStyle[key]===headerStyle[key],theme+' Builder footer surface differs: '+key);
+  check(footerStyle.marginTop===headerStyle.marginBottom,theme+' Builder panel gaps differ');
+
   const actionDialog=document.createElement('dialog');actionDialog.className='mb-dialog';actionDialog.innerHTML='<div class="mb-dialog-actions"><button type="button">Cancel</button><button class="primary">Create</button></div>';styleFixture.querySelector('.mb-authoring').append(actionDialog);actionDialog.showModal();
   for(const control of [...footerActions.querySelectorAll('button'),actionDialog.querySelector('button.primary')]){
    const s=getComputedStyle(control);
