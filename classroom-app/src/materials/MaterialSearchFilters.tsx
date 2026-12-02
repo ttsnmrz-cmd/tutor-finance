@@ -16,15 +16,13 @@ export function MaterialSearchFilters({filters,onChange,rows}:{filters:MaterialF
  const patch=(p:Partial<MaterialFilters>)=>onChange({...filters,...p});
  const levels=[...new Set(['A1','A2','B1','B2','C1','C2',...rows.map(r=>r.body.cefr),filters.level].filter(Boolean))];
  const ages=[...new Set(['Kids','Teens','Adults','All ages',...rows.map(r=>r.body.age),filters.age].filter(Boolean))];
- const durations=[...new Set([...rows.map(r=>String(r.body.duration||0)),filters.duration].filter(Boolean))].sort((a,b)=>Number(a)-Number(b));
  return <div id="ml-search-filters" className="ml-search-filters">
  <label>{tr('Search in','Искать в')}<select aria-label={tr('Search in','Искать в')} value={filters.field} onChange={e=>patch({field:e.target.value as SearchField})}><option value="all">{tr('Everything','Везде')}</option><option value="title">{tr('Title','Название')}</option><option value="grammar">{ui('Grammar tags')}</option><option value="vocabulary">{ui('Vocabulary tags')}</option><option value="topic">{ui('Topic tags')}</option></select></label>
  <label>{tr('Location','Где искать')}<select aria-label={tr('Search location','Область поиска')} value={filters.location} onChange={e=>patch({location:e.target.value as MaterialFilters['location']})}><option value="library">{tr('All materials','Вся библиотека')}</option><option value="folder">{tr('Current folder & subfolders','Текущая папка и подпапки')}</option></select></label>
  <label>{ui('CEFR level')}<select aria-label={ui('CEFR level')} value={filters.level} onChange={e=>patch({level:e.target.value})}><option value="">{tr('All levels','Все уровни')}</option>{levels.map(l=><option key={l}>{l}</option>)}</select></label>
  <label>{ui('Student age group')}<select aria-label={ui('Student age group')} value={filters.age} onChange={e=>patch({age:e.target.value})}><option value="">{tr('Any age','Любой возраст')}</option>{ages.map(a=><option key={a} value={a}>{ui(a)}</option>)}</select></label>
  <label>{ui('Status')}<select aria-label={ui('Status')} value={filters.status} onChange={e=>patch({status:e.target.value})}><option value="">{tr('Any status','Любой статус')}</option><option value="draft">{ui('Draft')}</option><option value="ready">{ui('Ready')}</option></select></label>
- <label>{tr('Duration','Длительность')}<select aria-label={tr('Duration','Длительность')} value={filters.duration} onChange={e=>patch({duration:e.target.value})}><option value="">{tr('Any duration','Любая длительность')}</option>{durations.map(d=><option key={d} value={d}>{d==='0'?ui('Not specified'):d+' '+ui('min')}</option>)}</select></label>
- <button type="button" className="ml-search-reset" onClick={()=>onChange({...defaultMaterialFilters})}>{tr('Reset filters','Сбросить фильтры')}</button>
+ <button type="button" className="ml-search-reset" aria-label={tr('Reset filters','Сбросить фильтры')} title={tr('Reset filters','Сбросить фильтры')} disabled={filterCount(filters)===0} onClick={()=>onChange({...defaultMaterialFilters})}><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M3 12a9 9 0 1 1 3 6.7M3 12V5m0 7h7"/></svg></button>
  </div>;
 }
 
