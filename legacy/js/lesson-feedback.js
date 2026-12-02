@@ -5,9 +5,13 @@ const feedbackOutcomes=()=>[
  ['partially_completed',feedbackTr('Partially completed','Частично выполнен')],
  ['changed_lesson_plan',feedbackTr('Changed the lesson plan','План урока изменён')]
 ];
+function openFeedbackHistorySummary(row){
+ const badge=row.querySelector('[data-feedback-lesson]');
+ openCalendarLessonSummary(row.dataset.lessonId,{studentId:badge.dataset.feedbackStudent,saved:badge.dataset.saved===undefined?undefined:badge.dataset.saved==='true',trigger:row.querySelector('.pp-feedback-date>button')});
+}
 function lessonFeedbackRow(l,s,date,tail){
  const label=feedbackTr('Add feedback','Добавить отзыв');
- return '<div class="native-history-row pp-feedback-row" data-lesson-id="'+esc(l.id)+'" onclick="openEditLesson(this.dataset.lessonId)"><span class="pp-feedback-date"><button type="button" title="'+date+'" onclick="event.stopPropagation();openEditLesson(this.closest(\'[data-lesson-id]\').dataset.lessonId)">'+date+'</button><button type="button" class="pp-feedback-trigger" disabled data-feedback-lesson="'+esc(l.id)+'" data-feedback-student="'+esc(s.id)+'" aria-label="'+esc(label)+'" title="'+esc(label)+'" onclick="event.stopPropagation();void openLessonFeedback(this.dataset.feedbackLesson,this.dataset.feedbackStudent,this)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h14v13H9l-4 4z"/><path d="M9 10h6m-3-3v6"/></svg></button></span>'+tail+'</div>';
+ return '<div class="native-history-row pp-feedback-row" data-lesson-id="'+esc(l.id)+'" onclick="openFeedbackHistorySummary(this)"><span class="pp-feedback-date"><button type="button" title="'+date+'" onclick="event.stopPropagation();openFeedbackHistorySummary(this.closest(\'[data-lesson-id]\'))">'+date+'</button><button type="button" class="pp-feedback-trigger" disabled data-feedback-lesson="'+esc(l.id)+'" data-feedback-student="'+esc(s.id)+'" aria-label="'+esc(label)+'" title="'+esc(label)+'" onclick="event.stopPropagation();void openLessonFeedback(this.dataset.feedbackLesson,this.dataset.feedbackStudent,this)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h14v13H9l-4 4z"/><path d="M9 10h6m-3-3v6"/></svg></button></span>'+tail+'</div>';
 }
 function setLessonFeedbackBadge(button,saved){
  const label=saved?feedbackTr('Edit feedback','Редактировать отзыв'):feedbackTr('Add feedback','Добавить отзыв');

@@ -572,7 +572,7 @@ function nativeStudentLessonRows(s,limit=Infinity,applyFilters=true){
       const date=esc(l.date)+' · '+esc(displayTime(l.time||''));
       const tail='<span>'+esc(l.comment||'—')+'</span><span class="native-history-status '+esc(studentLessonStatusClass(l,s))+'">'+esc(studentLessonStatusText(l,s))+'</span>'+studentLessonHistoryAmount(l,s);
       if(nativeStudentDetailTab==='lessons'&&l.status==='conducted'&&typeof lessonFeedbackRow==='function')return lessonFeedbackRow(l,s,date,tail);
-      return '<button type="button" data-lesson-id="'+esc(l.id)+'" class="native-history-row" onclick="openEditLesson(\''+esc(l.id)+'\')"><span>'+date+'</span>'+tail+'</button>';
+      return '<button type="button" data-lesson-id="'+esc(l.id)+'" data-history-student="'+esc(s.id)+'" class="native-history-row" onclick="openCalendarLessonSummary(this.dataset.lessonId,{studentId:this.dataset.historyStudent,trigger:this})"><span>'+date+'</span>'+tail+'</button>';
     }).join('')||'<p class="native-history-empty">Занятий нет</p>';
 }
 function nativeStudentPaymentRows(s,limit=Infinity){

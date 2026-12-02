@@ -1254,3 +1254,8 @@ html[data-theme] dialog.pp-lesson-feedback{box-sizing:border-box;width:min(620px
 .pp-lesson-feedback .mb-dialog-actions button:not(.primary):active:not(:disabled){background:var(--pp-violet-active-bg)!important;box-shadow:var(--pp-violet-active-shadow)!important;}
 .pp-lesson-feedback button:disabled{opacity:.5;cursor:not-allowed;}
 @media(max-width:500px){html[data-theme] dialog.pp-lesson-feedback{padding:14px!important;}.pp-lesson-feedback .mb-dialog-actions{justify-content:stretch;}.pp-lesson-feedback .mb-dialog-actions button{flex:1 1 auto;}}
+
+/* Feedback is the primary history-summary action; calendar retains its existing default. */
+html[data-theme] #calendar-lesson-summary button.pp-summary-feedback-primary{background:#A66B00!important;color:#fff!important;border-color:#8C5900!important;box-shadow:var(--pp-gold-rest-shadow)!important;}
+html[data-theme] #calendar-lesson-summary button.pp-summary-feedback-primary:hover:not(:disabled){background:#8C5900!important;box-shadow:var(--pp-gold-hover-shadow)!important;}
+html[data-theme] #calendar-lesson-summary button.pp-summary-feedback-primary:active:not(:disabled){background:#754a00!important;box-shadow:var(--pp-gold-active-shadow)!important;}
