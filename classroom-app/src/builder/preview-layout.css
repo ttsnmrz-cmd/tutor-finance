@@ -853,7 +853,7 @@ html[data-theme] .mb-builder.mb-student-preview .mb-preview-footer>.mb-student-n
  background-clip:padding-box!important;box-sizing:border-box!important;
 }
 .mb-builder.mb-student-preview[data-lesson-inner-scroll="true"]:not([data-homework-mode="true"]):not([data-homework-review="true"])>.mb-preview-workspace>.mb-student-card>.mb-student-body{
- flex:1 0 auto!important;min-height:0!important;
+ flex:1 0 auto!important;
 }
 .mb-builder.mb-student-preview[data-lesson-inner-scroll="true"]:not([data-homework-mode="true"]):not([data-homework-review="true"]) .mb-student-card>.mb-lesson-navigation{
  display:grid!important;grid-template-columns:36px minmax(0,1fr) 36px!important;align-items:center!important;
