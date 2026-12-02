@@ -2302,3 +2302,37 @@ html[data-theme] #teacher-app .mb-authoring button.pp-exchange-warning{
 }
 html[data-theme=dark] #teacher-app .mb-authoring button.pp-exchange-warning{color:#E5B955!important;}
 html[data-theme] #teacher-app .mb-authoring button.pp-exchange-warning:hover{background:#D99B2620!important;}
+
+
+/* Brand navigation preserves the compact logo's geometry. */
+html[data-theme] :is(#teacher-app,#student-live-material) .mb-builder button.pp-dashboard-logo{
+ display:inline-flex!important;align-items:center!important;justify-content:center!important;
+ width:40px!important;height:40px!important;min-width:40px!important;min-height:40px!important;
+ flex:0 0 40px!important;padding:0!important;border:0!important;border-radius:8px!important;
+ background:transparent!important;box-shadow:none!important;cursor:pointer!important;
+}
+html[data-theme] .pp-dashboard-logo img{display:block;width:40px!important;height:40px!important;object-fit:contain;}
+html[data-theme] .pp-dashboard-logo:focus-visible{outline:2px solid #7953a6!important;outline-offset:3px!important;}
+/* Export uses standard compact checkbox rows, with a bounded list and visible footer. */
+html[data-theme] dialog.mb-dialog.pp-export-dialog[open]{
+ display:flex!important;flex-direction:column!important;gap:12px!important;max-height:85dvh!important;overflow:auto!important;
+}
+html[data-theme] dialog.mb-dialog.pp-export-dialog h2{margin:0!important;}
+html[data-theme] dialog.mb-dialog.pp-export-dialog label.pp-export-option{
+ display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:flex-start!important;gap:10px!important;
+ padding:8px 10px!important;margin:0!important;min-height:36px!important;box-sizing:border-box!important;cursor:pointer;
+}
+html[data-theme] dialog.mb-dialog.pp-export-dialog label.pp-export-option>input[type=checkbox]{
+ appearance:auto!important;-webkit-appearance:checkbox!important;accent-color:#7953a6!important;
+ width:18px!important;height:18px!important;min-width:18px!important;max-width:18px!important;min-height:18px!important;
+ flex:0 0 18px!important;margin:0!important;padding:0!important;border-radius:4px!important;box-shadow:none!important;cursor:pointer;
+}
+html[data-theme] dialog.mb-dialog.pp-export-dialog .pp-export-exercises{display:flex!important;flex-direction:column!important;min-height:0!important;gap:6px!important;margin:0!important;}
+html[data-theme] dialog.mb-dialog.pp-export-dialog .pp-export-list{
+ min-height:0;max-height:min(42dvh,420px);overflow:auto;border:1px solid var(--pp-shell-border);border-radius:8px;padding:4px;overscroll-behavior:contain;
+}
+html[data-theme] dialog.mb-dialog.pp-export-dialog .pp-export-list .pp-export-option:hover{background:var(--pp-surface);border-radius:6px;}
+html[data-theme] dialog.mb-dialog.pp-export-dialog .pp-export-option>span{display:flex;flex-direction:column;min-width:0;overflow-wrap:anywhere;line-height:1.35;}
+html[data-theme] dialog.mb-dialog.pp-export-dialog .pp-export-option small{font-size:11px;color:var(--muted,#6B7280);font-weight:400;}
+html[data-theme] dialog.mb-dialog.pp-export-dialog .pp-export-full{align-self:flex-start;}
+html[data-theme] dialog.mb-dialog.pp-export-dialog footer{flex:0 0 auto;margin:0!important;}
