@@ -837,9 +837,3 @@ html[data-theme] .mb-builder.mb-student-preview .mb-preview-footer>button.mb-nav
 html[data-theme] .mb-builder.mb-student-preview .mb-preview-footer>button.mb-navigation-arrow:disabled{opacity:.42!important;cursor:not-allowed!important}
 html[data-theme] .mb-builder.mb-student-preview .mb-preview-footer>button.mb-navigation-arrow:focus-visible{outline:2px solid #7953a6!important;outline-offset:2px}
 html[data-theme] .mb-builder.mb-student-preview .mb-preview-footer>.mb-student-next{grid-column:3!important;grid-row:1!important;justify-self:end!important}
-html[data-theme] #student-live-material[data-compact-student-live] .mb-builder[data-student-live-compact] .mb-student-card>.mb-preview-footer{
- justify-content:flex-end!important;padding:5px 12px!important;min-height:0!important;
-}
-html[data-theme] #student-live-material[data-compact-student-live] .mb-builder[data-student-live-compact] .mb-preview-footer>button.mb-navigation-arrow{
- width:36px!important;min-width:36px!important;max-width:36px!important;height:36px!important;min-height:36px!important;padding:0!important;
-}
