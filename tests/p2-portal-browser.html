@@ -147,6 +147,13 @@ try{
 
   check(getComputedStyle(structurePanel).backgroundColor===expectedGlass&&getComputedStyle(structurePanel).backdropFilter==='blur(1px)',theme+' material structure glass differs from toolbar');
 
+  const librarySurface=document.createElement('section');librarySurface.className='ml-preview local-materials-preview';librarySurface.innerHTML='<div class="ml-layout"><aside class="ml-folders">Folders</aside><div class="ml-workspace"><div class="ml-library-topline">Materials</div></div></div>';materials.append(librarySurface);
+  for(const panel of librarySurface.querySelectorAll('.ml-folders,.ml-workspace')){
+   const style=getComputedStyle(panel);
+   check(style.backgroundColor===expectedGlass&&style.backdropFilter==='blur(1px)',theme+' library panel surface differs from header: '+panel.className+' '+style.backgroundColor);
+   check(style.borderTopLeftRadius===panelRadius,theme+' library panel radius differs');
+  }
+  librarySurface.remove();
   const menuToggle=document.createElement('button');menuToggle.className='mb-builder-nav-toggle';menuToggle.dataset.builderMenu='';menuToggle.textContent='Menu';buildTools.prepend(menuToggle);
   for(const collapsed of [false,true]){
    layout.classList.toggle('sidebar-collapsed',collapsed);
@@ -158,7 +165,7 @@ try{
    layout.classList.add('pp-mobile-open');
    check(getComputedStyle(sidebar).display==='flex'&&getComputedStyle(sidebar).position==='fixed',theme+' navigation overlay did not open');
    check(Math.abs(buildTools.getBoundingClientRect().width-bar.width)<=2,theme+' opening navigation shrinks workspace');
-   check(getComputedStyle(sidebar).backgroundColor.startsWith('rgb('),theme+' navigation overlay must be opaque');
+   check(getComputedStyle(sidebar).backgroundColor===expectedGlass&&getComputedStyle(sidebar).backdropFilter==='blur(1px)',theme+' navigation overlay surface differs from header');
    layout.classList.remove('pp-mobile-open');
    const breadcrumb=author.querySelector('.mb-breadcrumb');breadcrumb.remove();author.dataset.focusMode='true';
    check(Math.abs(buildTools.getBoundingClientRect().left-brandBox.left)<=2&&Math.abs(buildTools.getBoundingClientRect().right-brandBox.right)<=2,theme+' collapsed Builder must fill page width');
