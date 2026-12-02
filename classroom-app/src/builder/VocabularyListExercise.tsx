@@ -14,13 +14,39 @@ export function VocabularyListEditor({block,onChange}:{block:Block;onChange:(b:B
  const b=block as VocabularyBlock,words=b.vocabularyWords?.length?b.vocabularyWords:[blank()],[bulk,setBulk]=useState(''),[bulkMode,setBulkMode]=useState(false);const ru=document.documentElement.lang==='ru';
  const latest=useRef({b,onChange});latest.current={b,onChange};
  const mounted=useRef(true);useEffect(()=>{mounted.current=true;return()=>{mounted.current=false;};},[]);
- const pending=useRef(new Set<string>());
- async function fillIpa(word:string){word=word.trim();if(!word||pending.current.has(word))return;pending.current.add(word);try{const ipa=await lookupIpa(word);if(!ipa||!mounted.current)return;const current=latest.current;const rows=current.b.vocabularyWords||[];if(!rows.some(w=>w.word.trim()===word&&!w.ipa.trim()))return;const next={...current.b,vocabularyWords:rows.map(w=>w.word.trim()===word&&!w.ipa.trim()?{...w,ipa}:w)};latest.current={...current,b:next};current.onChange(next);}finally{pending.current.delete(word);}}
+ const pending=useRef(new Map<string,Promise<void>>());
+ const [filling,setFilling]=useState(false),[missing,setMissing]=useState<string[]>([]);
+ const batchBusy=useRef(false);
+ function fillIpa(word:string):Promise<void>{
+  word=word.trim();if(!word)return Promise.resolve();
+  const running=pending.current.get(word);if(running)return running;
+  const task=(async()=>{try{
+   const ipa=await lookupIpa(word,true);if(!mounted.current)return;
+   if(!ipa){setMissing(old=>old.includes(word)?old:[...old,word]);return;}
+   setMissing(old=>old.filter(x=>x!==word));
+   const current=latest.current;const rows=current.b.vocabularyWords||[];
+   if(!rows.some(w=>w.word.trim()===word&&!w.ipa.trim()))return;
+   const next={...current.b,vocabularyWords:rows.map(w=>w.word.trim()===word&&!w.ipa.trim()?{...w,ipa}:w)};
+   latest.current={...current,b:next};current.onChange(next);
+  }catch{if(mounted.current)setMissing(old=>old.includes(word)?old:[...old,word]);}
+  finally{pending.current.delete(word);}})();
+  pending.current.set(word,task);return task;
+ }
+ async function fillMissingIpa(){
+  if(batchBusy.current)return;batchBusy.current=true;setFilling(true);
+  try{
+   const targets=[...new Set((latest.current.b.vocabularyWords||[]).filter(w=>w.word.trim()&&!w.ipa.trim()).map(w=>w.word.trim()))];
+   setMissing(old=>old.filter(w=>!targets.includes(w)));
+   for(let i=0;i<targets.length&&mounted.current;i+=3)await Promise.all(targets.slice(i,i+3).map(fillIpa));
+  }finally{batchBusy.current=false;if(mounted.current)setFilling(false);}
+ }
+ const unresolved=missing.filter(word=>words.some(w=>w.word.trim()===word&&!w.ipa.trim()));
  const patch=(p:Partial<VocabularyBlock>)=>onChange({...b,...p});
  return <div className="mb-vocab-editor"><div style={{display:'flex',alignItems:'center',justifyContent:'space-between',flexWrap:'wrap',gap:8}}><div className="mb-tf-buttons" role="group"><button type="button" aria-pressed={!bulkMode} onClick={()=>setBulkMode(false)}>{ru?'Ручной ввод':'Manual Input'}</button><button type="button" aria-pressed={bulkMode} onClick={()=>setBulkMode(true)}>{ru?'Массовый ввод':'Bulk Edit'}</button></div><label style={{display:'flex',alignItems:'center',gap:8}}> {ui('Words per column')} <input type="number" style={{width:64,minHeight:32,padding:6}} min={1} max={50} value={b.wordsPerColumn||5} onChange={e=>patch({wordsPerColumn:Math.max(1,Math.min(50,Number(e.target.value)||1))})}/></label></div>
  {!bulkMode&&<><div className="mb-vocab-fields"><strong>{ui('Word')}</strong><strong>IPA</strong><strong>{ui('Translation')}</strong><span/></div>
  {words.map((w,i)=><div className="mb-vocab-fields" key={i}>{(['word','ipa','translation'] as const).map(k=><input style={{minHeight:36,padding:8}} key={k} aria-label={k+' '+(i+1)} value={w[k]} onBlur={k==='word'?e=>{if(!w.ipa.trim())void fillIpa(e.currentTarget.value);}:undefined} onChange={e=>patch({vocabularyWords:words.map((x,j)=>j===i?{...x,[k]:e.target.value}:x)})}/>)}<button type="button" aria-label={ui('Delete item')} onClick={()=>patch({vocabularyWords:words.filter((_,j)=>j!==i)})}>×</button></div>)}
- {words.some(w=>w.word.trim()&&!w.ipa.trim())&&<button type="button" title={ru?'Заполнить отсутствующую транскрипцию':'Fill missing phonetic transcriptions'} onClick={()=>{for(const w of words)if(!w.ipa.trim())void fillIpa(w.word);}}>{ui('Fill missing IPA')}</button>}
+ {(filling||words.some(w=>w.word.trim()&&!w.ipa.trim()))&&<button type="button" disabled={filling} aria-busy={filling} title={ru?'Поиск британской транскрипции. Для выражений возможна транскрипция отдельных слов.':'Find British IPA. Phrases may use individual word pronunciations.'} onClick={()=>void fillMissingIpa()}>{filling?(ru?'Поиск транскрипции…':'Looking up IPA…'):ui('Fill missing IPA')}</button>}
+ {unresolved.length>0&&!filling&&<p role="status" style={{fontSize:12,color:'var(--muted)',overflowWrap:'anywhere'}}>{ru?'Транскрипция не найдена: ':'IPA not found: '}{unresolved.join(', ')}. {ru?'Можно повторить поиск или заполнить вручную.':'Retry or enter it manually.'}</p>}
  <button type="button" onClick={()=>patch({vocabularyWords:[...words,blank()]})}>+ {ui('Add word')}</button>
  </>}{bulkMode&&<div><textarea rows={5} placeholder={'word | [IPA] | translation\nword | translation'} value={bulk} onChange={e=>setBulk(e.target.value)}/><button type="button" onClick={()=>{const rows=bulk.split(/\r?\n/).filter(x=>x.trim()).map(line=>{const parts=line.split(/\t|\s*\|\s*|\s+[—–-]\s+/).map(x=>x.trim());return {word:parts[0],ipa:parts.length>2?parts[1]:'',translation:parts.length>2?parts.slice(2).join(' '):parts[1]||''};});patch({vocabularyWords:[...words.filter(w=>w.word.trim()||w.ipa.trim()||w.translation.trim()),...rows]});setBulk('');for(const w of rows)if(!w.ipa)void fillIpa(w.word);}}>{ui('Add words')}</button></div>}</div>;
 }

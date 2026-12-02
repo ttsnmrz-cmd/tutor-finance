@@ -16,3 +16,19 @@ test('actual lookup path falls back if provider lacks UK tags',async t=>{
  globalThis.fetch=async (url,options)=>{calls.push(String(url));assert.equal(options.referrerPolicy,'no-referrer');return {ok:true,json:async()=>calls.length===1?[{phonetics:[{text:'/ɑː/',audio:'autonomous-us.mp3'}]}]:{query:{pages:[{revisions:[{slots:{main:{content:'==English==\n===Pronunciation===\n* {{IPA|en|/ɔːˈtɒnəməs/|a=RP}}\n'}}}]}]}}};};
  assert.equal(await lookupIpa('Autonomous',true),'[ɔːˈtɒnəməs]');assert.equal(calls.length,2);
 });
+
+test('general lookup also falls back to Wiktionary for a missing spelling',async t=>{
+ const previous=globalThis.fetch;t.after(()=>{globalThis.fetch=previous;});
+ globalThis.fetch=async url=>({ok:true,json:async()=>String(url).includes('dictionaryapi')?[]:{query:{pages:[{revisions:[{slots:{main:{content:'==English==\n===Pronunciation===\n* {{IPA|en|/ˈspeʃəlaɪz/|a=UK}}\n'}}}]}]}}});
+ assert.equal(await lookupIpa('specialise'),'[ˈspeʃəlaɪz]');
+});
+test('multiword lookup uses a complete phrase first, then all constituent words, never a partial IPA',async t=>{
+ const previous=globalThis.fetch;t.after(()=>{globalThis.fetch=previous;});
+ const dictionary={fix:'/fɪks/',a:'/ə/',bug:'/bʌɡ/'};
+ globalThis.fetch=async url=>{const parsed=new URL(String(url));const word=decodeURIComponent(parsed.pathname.split('/').at(-1));return {ok:true,json:async()=>parsed.hostname==='api.dictionaryapi.dev'?(dictionary[word]?[{phonetics:[{text:dictionary[word],audio:word+'-uk.mp3'}]}]:[]):{query:{pages:[]}}};};
+ assert.equal(await lookupIpa('fix a bug',true),'[fɪks ə bʌɡ]');
+ assert.equal(await lookupIpa('fix unknown',true),'');
+ assert.equal(await lookupIpa('fix 123',true),'');
+ dictionary['fix a bug']='/fɪks ə ˈbʌɡ/';
+ assert.equal(await lookupIpa('fix a bug',true),'[fɪks ə ˈbʌɡ]');
+});
