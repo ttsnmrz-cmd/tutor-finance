@@ -1839,13 +1839,15 @@ function formatPlatformDate(value){
   return Number.isNaN(date.getTime())?'—':date.toLocaleString('ru-RU');
 }
 async function initializePlatformMonitoring(){
+  const owner=window.currentUser?.id;if(!owner)return;
   try{ await supabaseClient.rpc('record_teacher_activity'); }
   catch(e){ console.warn('Could not record teacher activity:',e); }
   try{
     let result=await supabaseClient.rpc('platform_admin_is_admin');
     if(result.error?.code==='PGRST202'||result.error?.code==='42883')result=await supabaseClient.rpc('get_platform_admin_dashboard');
+    if(window.currentUser?.id!==owner)return;
     platformAdmin=!result.error&&!!result.data;
-  }catch(e){ platformAdmin=false; }
+  }catch(e){if(window.currentUser?.id!==owner)return;platformAdmin=false;}
   const nav=document.getElementById('nav-admin');
   if(nav)nav.classList.toggle('hidden',!platformAdmin);
   const side=document.querySelector('[data-platform-admin-sidebar]');if(side)side.hidden=!platformAdmin;
@@ -3061,14 +3063,13 @@ async function initApp(){
       throw error;
     }
 
+    if(typeof ppTeacherInviteSetup==='function'&&await ppTeacherInviteSetup(session))return;
     if(!session){
       window.currentUser=null;
       resetIntegratedMaterials();
       showTeacherLanding();
       return;
     }
-
-    if(typeof ppTeacherInviteSetup==='function'&&await ppTeacherInviteSetup(session))return;
     if(typeof ppCheckTeacherAccess==='function'&&!await ppCheckTeacherAccess(session.user))return;
     window.currentUser=session.user;
     await ppRestoreTeacherAppearance(session.user);

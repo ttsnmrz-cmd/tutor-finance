@@ -2,7 +2,7 @@
 // and the database administrator allowlist; never accepts an actor ID/role
 // from the request body. The service key is kept in Edge Function secrets.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-const site="https://profiprofit.com";
+const site=new URL(Deno.env.get("PLATFORM_ADMIN_SITE_URL")||"https://profiprofit.com").origin;
 const cors={"Access-Control-Allow-Origin":site,"Access-Control-Allow-Headers":"authorization, x-client-info, apikey, content-type","Access-Control-Allow-Methods":"POST, OPTIONS","Vary":"Origin"};
 const reply=(body:unknown,status=200)=>new Response(JSON.stringify(body),{status,headers:{...cors,"Content-Type":"application/json","Cache-Control":"no-store"}});
 Deno.serve(async(req)=>{

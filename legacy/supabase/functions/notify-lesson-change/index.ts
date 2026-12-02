@@ -50,6 +50,8 @@ Deno.serve(async (req) => {
   });
   const { data: { user }, error: authError } = await authClient.auth.getUser();
   if (authError || !user) return jsonResponse({ error: "Unauthorized" }, 401);
+  const {data:access,error:accessError}=await authClient.rpc("get_platform_access_state");
+  if(accessError||access?.access_status!=="active")return jsonResponse({error:"Teacher account is not active"},403);
 
   const body = await req.json().catch(() => null);
   const event = body?.event;

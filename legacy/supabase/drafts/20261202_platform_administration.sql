@@ -89,7 +89,7 @@ BEGIN
    CASE WHEN count(*) FILTER(WHERE bucket_id='classroom-images' AND bytes IS NULL)>0 THEN NULL ELSE COALESCE(sum(bytes) FILTER(WHERE bucket_id='classroom-images'),0) END image_bytes,
    CASE WHEN count(*) FILTER(WHERE bucket_id='classroom-media' AND bytes IS NULL)>0 THEN NULL ELSE COALESCE(sum(bytes) FILTER(WHERE bucket_id='classroom-media'),0) END media_bytes
   FROM stored GROUP BY owner_key
- ), rows AS (
+ ), teacher_rows AS (
   SELECT u.id,u.email,COALESCE(NULLIF(trim(p.name),''),NULLIF(trim(u.raw_user_meta_data->>'full_name'),''),NULLIF(trim(u.raw_user_meta_data->>'name'),'')) name,
    u.created_at registered_at,u.email_confirmed_at IS NOT NULL email_confirmed,
    GREATEST(a.last_seen_at,u.last_sign_in_at) last_seen_at,
@@ -120,10 +120,10 @@ BEGIN
   'total_students',COALESCE(sum(students_count),0),
   'total_materials',COALESCE(sum(materials_count),0),
   'total_storage_bytes',CASE WHEN count(*) FILTER(WHERE storage_unknown_files>0)>0 THEN NULL ELSE COALESCE(sum(storage_bytes),0) END,
-  'teachers',COALESCE(jsonb_agg(to_jsonb(rows) ORDER BY registered_at DESC,id),'[]'::jsonb),
+  'teachers',COALESCE(jsonb_agg(to_jsonb(teacher_rows) ORDER BY registered_at DESC,id),'[]'::jsonb),
   'registrations',(SELECT jsonb_agg(jsonb_build_object('day',d.day,'count',(SELECT count(*) FROM eligible u WHERE (u.created_at AT TIME ZONE 'UTC')::date=d.day)) ORDER BY d.day)
     FROM (SELECT (now() AT TIME ZONE 'UTC')::date-i AS day FROM generate_series(0,6) AS i) d)
- ) INTO result FROM rows;
+ ) INTO result FROM teacher_rows;
  RETURN result;
 END $$;
 REVOKE ALL ON FUNCTION public.get_platform_admin_dashboard_v2() FROM PUBLIC,anon;
@@ -214,9 +214,110 @@ BEGIN
  IF auth.uid() IS NULL OR auth.role() IS DISTINCT FROM 'authenticated' THEN RETURN; END IF;
  mode:=public.platform_teacher_access_mode();IF mode='active' THEN RETURN; END IF;
  is_rpc:=path ~ '(^|/)rpc/';
- rpc_name:=CASE WHEN is_rpc THEN regexp_replace(path,'^.*(^|/)rpc/','') ELSE '' END;
  -- Use a strict terminal name; reject unknown routes and mutating RPCs.
- IF is_rpc THEN rpc_name:=split_part(path,'/rpc/',2);IF path LIKE 'rpc/%' THEN rpc_name:=substr(path,5);END IF;END IF;
+ rpc_name:=CASE WHEN path ~ '(^|/)rpc/[^/]+
+ IF rpc_name='get_platform_access_state' THEN RETURN; END IF;
+ IF mode='blocked' THEN RAISE EXCEPTION 'TEACHER_ACCOUNT_BLOCKED' USING ERRCODE='42501'; END IF;
+ IF mode='paused' THEN
+  IF method IN ('GET','HEAD') AND NOT is_rpc AND path<>'' THEN RETURN; END IF;
+  IF is_rpc AND rpc_name IN ('record_teacher_activity','platform_admin_is_admin') THEN RETURN; END IF;
+  RAISE EXCEPTION 'TEACHER_ACCOUNT_PAUSED' USING ERRCODE='42501';
+ END IF;
+END $$;
+REVOKE ALL ON FUNCTION public.platform_guard_data_api() FROM PUBLIC,anon;
+GRANT EXECUTE ON FUNCTION public.platform_guard_data_api() TO authenticated,anon,service_role;
+
+DO $$
+BEGIN
+ IF EXISTS(
+  SELECT 1 FROM pg_catalog.pg_db_role_setting d CROSS JOIN LATERAL unnest(d.setconfig) AS cfg(setting)
+  WHERE d.setrole IN (0,(SELECT oid FROM pg_catalog.pg_roles WHERE rolname='authenticator'))
+   AND d.setdatabase IN (0,(SELECT oid FROM pg_catalog.pg_database WHERE datname=current_database()))
+   AND cfg.setting LIKE 'pgrst.db_pre_request=%' AND cfg.setting<>'pgrst.db_pre_request=public.platform_guard_data_api'
+ ) THEN RAISE EXCEPTION 'Existing PostgREST pre-request hook: review and compose it before installing admin restrictions'; END IF;
+END $$;
+ALTER ROLE authenticator SET pgrst.db_pre_request='public.platform_guard_data_api';
+
+-- Restrictive policies are ANDed with, not replacements for, existing tenant
+-- policies. Cover all current RLS-enabled public tables and Storage, and the
+-- existing private Realtime authorization table. Anonymous student RPCs and
+-- trusted service/background work remain governed by their existing rules.
+DO $$
+DECLARE r record;
+BEGIN
+ FOR r IN
+  SELECT n.nspname schema_name,c.relname table_name FROM pg_catalog.pg_class c JOIN pg_catalog.pg_namespace n ON n.oid=c.relnamespace
+  WHERE c.relkind IN ('r','p') AND c.relrowsecurity
+  AND ((n.nspname='public' AND c.relname NOT IN ('platform_admins','platform_teacher_controls','platform_admin_audit'))
+       OR (n.nspname='storage' AND c.relname='objects')
+       OR (n.nspname='realtime' AND c.relname='messages'))
+ LOOP
+  EXECUTE format('DROP POLICY IF EXISTS pp_platform_access_read ON %I.%I',r.schema_name,r.table_name);
+  EXECUTE format('DROP POLICY IF EXISTS pp_platform_access_insert ON %I.%I',r.schema_name,r.table_name);
+  EXECUTE format('DROP POLICY IF EXISTS pp_platform_access_update ON %I.%I',r.schema_name,r.table_name);
+  EXECUTE format('DROP POLICY IF EXISTS pp_platform_access_delete ON %I.%I',r.schema_name,r.table_name);
+  EXECUTE format('CREATE POLICY pp_platform_access_read ON %I.%I AS RESTRICTIVE FOR SELECT TO authenticated USING ((SELECT public.platform_teacher_access_mode())<>''blocked'')',r.schema_name,r.table_name);
+  EXECUTE format('CREATE POLICY pp_platform_access_insert ON %I.%I AS RESTRICTIVE FOR INSERT TO authenticated WITH CHECK ((SELECT public.platform_teacher_access_mode())=''active'')',r.schema_name,r.table_name);
+  EXECUTE format('CREATE POLICY pp_platform_access_update ON %I.%I AS RESTRICTIVE FOR UPDATE TO authenticated USING ((SELECT public.platform_teacher_access_mode())=''active'') WITH CHECK ((SELECT public.platform_teacher_access_mode())=''active'')',r.schema_name,r.table_name);
+  EXECUTE format('CREATE POLICY pp_platform_access_delete ON %I.%I AS RESTRICTIVE FOR DELETE TO authenticated USING ((SELECT public.platform_teacher_access_mode())=''active'')',r.schema_name,r.table_name);
+ END LOOP;
+END $$;
+
+NOTIFY pgrst,'reload config';
+NOTIFY pgrst,'reload schema';
+COMMIT;
+ THEN substring(path from '[^/]+
+ IF rpc_name='get_platform_access_state' THEN RETURN; END IF;
+ IF mode='blocked' THEN RAISE EXCEPTION 'TEACHER_ACCOUNT_BLOCKED' USING ERRCODE='42501'; END IF;
+ IF mode='paused' THEN
+  IF method IN ('GET','HEAD') AND NOT is_rpc AND path<>'' THEN RETURN; END IF;
+  IF is_rpc AND rpc_name IN ('record_teacher_activity','platform_admin_is_admin') THEN RETURN; END IF;
+  RAISE EXCEPTION 'TEACHER_ACCOUNT_PAUSED' USING ERRCODE='42501';
+ END IF;
+END $$;
+REVOKE ALL ON FUNCTION public.platform_guard_data_api() FROM PUBLIC,anon;
+GRANT EXECUTE ON FUNCTION public.platform_guard_data_api() TO authenticated,anon,service_role;
+
+DO $$
+BEGIN
+ IF EXISTS(
+  SELECT 1 FROM pg_catalog.pg_db_role_setting d CROSS JOIN LATERAL unnest(d.setconfig) AS cfg(setting)
+  WHERE d.setrole IN (0,(SELECT oid FROM pg_catalog.pg_roles WHERE rolname='authenticator'))
+   AND d.setdatabase IN (0,(SELECT oid FROM pg_catalog.pg_database WHERE datname=current_database()))
+   AND cfg.setting LIKE 'pgrst.db_pre_request=%' AND cfg.setting<>'pgrst.db_pre_request=public.platform_guard_data_api'
+ ) THEN RAISE EXCEPTION 'Existing PostgREST pre-request hook: review and compose it before installing admin restrictions'; END IF;
+END $$;
+ALTER ROLE authenticator SET pgrst.db_pre_request='public.platform_guard_data_api';
+
+-- Restrictive policies are ANDed with, not replacements for, existing tenant
+-- policies. Cover all current RLS-enabled public tables and Storage, and the
+-- existing private Realtime authorization table. Anonymous student RPCs and
+-- trusted service/background work remain governed by their existing rules.
+DO $$
+DECLARE r record;
+BEGIN
+ FOR r IN
+  SELECT n.nspname schema_name,c.relname table_name FROM pg_catalog.pg_class c JOIN pg_catalog.pg_namespace n ON n.oid=c.relnamespace
+  WHERE c.relkind IN ('r','p') AND c.relrowsecurity
+  AND ((n.nspname='public' AND c.relname NOT IN ('platform_admins','platform_teacher_controls','platform_admin_audit'))
+       OR (n.nspname='storage' AND c.relname='objects')
+       OR (n.nspname='realtime' AND c.relname='messages'))
+ LOOP
+  EXECUTE format('DROP POLICY IF EXISTS pp_platform_access_read ON %I.%I',r.schema_name,r.table_name);
+  EXECUTE format('DROP POLICY IF EXISTS pp_platform_access_insert ON %I.%I',r.schema_name,r.table_name);
+  EXECUTE format('DROP POLICY IF EXISTS pp_platform_access_update ON %I.%I',r.schema_name,r.table_name);
+  EXECUTE format('DROP POLICY IF EXISTS pp_platform_access_delete ON %I.%I',r.schema_name,r.table_name);
+  EXECUTE format('CREATE POLICY pp_platform_access_read ON %I.%I AS RESTRICTIVE FOR SELECT TO authenticated USING ((SELECT public.platform_teacher_access_mode())<>''blocked'')',r.schema_name,r.table_name);
+  EXECUTE format('CREATE POLICY pp_platform_access_insert ON %I.%I AS RESTRICTIVE FOR INSERT TO authenticated WITH CHECK ((SELECT public.platform_teacher_access_mode())=''active'')',r.schema_name,r.table_name);
+  EXECUTE format('CREATE POLICY pp_platform_access_update ON %I.%I AS RESTRICTIVE FOR UPDATE TO authenticated USING ((SELECT public.platform_teacher_access_mode())=''active'') WITH CHECK ((SELECT public.platform_teacher_access_mode())=''active'')',r.schema_name,r.table_name);
+  EXECUTE format('CREATE POLICY pp_platform_access_delete ON %I.%I AS RESTRICTIVE FOR DELETE TO authenticated USING ((SELECT public.platform_teacher_access_mode())=''active'')',r.schema_name,r.table_name);
+ END LOOP;
+END $$;
+
+NOTIFY pgrst,'reload config';
+NOTIFY pgrst,'reload schema';
+COMMIT;
+) ELSE '' END;
  IF rpc_name='get_platform_access_state' THEN RETURN; END IF;
  IF mode='blocked' THEN RAISE EXCEPTION 'TEACHER_ACCOUNT_BLOCKED' USING ERRCODE='42501'; END IF;
  IF mode='paused' THEN
