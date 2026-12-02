@@ -1,5 +1,5 @@
 import type {Block} from '../planning/model';
-import {useState,useRef,useEffect,useContext} from 'react';
+import {useState,useRef,useEffect,useContext,useLayoutEffect,type ReactNode} from 'react';
 import {lookupIpa,formatIpa} from './lookupIpa';
 import {ui} from '../i18n';
 import './vocabulary-list.css';
@@ -33,6 +33,49 @@ export function VocabularyListPreview({block}:{block:Block}){
  const learnable=words.filter(w=>w.translation.trim());
  const ru=document.documentElement.lang==='ru';
  return <>{((block.title||'').trim()||learnable.length>0||!!token&&words.length>0)&&<div className="mb-vocab-trainer-launch">{(block.title||'').trim()&&<h2 className="mb-preview-instruction">{block.title}</h2>}{token&&words.length>0&&!training&&<button type="button" className="mb-vocab-import" disabled={importState==='busy'} onClick={()=>void importAll()}>{importState==='busy'?(ru?'Добавление…':'Adding…'):importState==='saved'?(ru?'✓ Добавлено':'✓ Added'):(ru?'В мой словарь':'Add to My Vocabulary')}</button>}{learnable.length>0&&<button type="button" className="primary" onClick={()=>setTraining(v=>!v)}>{training?(ru?'К списку слов':'Back to word list'):(ru?'Тренировать слова':'Practise words')}</button>}</div>}{importState==='error'&&<small role="alert">{ru?'Не удалось подтвердить сохранение. Попробуйте ещё раз.':'Save not confirmed. Please try again.'}</small>}{training&&learnable.length?<VocabularyTrainer key={JSON.stringify(learnable)} words={learnable}/>:<div className="mb-vocab-columns">{columns.map((col,i)=><div className="mb-vocab-column" key={i}>{col.map((w,j)=><div className="mb-vocab-word" key={j}><div><strong>{w.word}</strong> <button type="button" aria-label={'Listen: '+w.word} title={'Listen: '+w.word} onClick={()=>speak(w.word)}><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M11 5 6 9H3v6h3l5 4zM15 9a4 4 0 0 1 0 6M18 6a8 8 0 0 1 0 12"/></svg></button></div>{w.ipa&&<span className="mb-vocab-ipa">{formatIpa(w.ipa)}</span>}{w.translation&&<span>{w.translation}</span>}</div>)}</div>)}</div>}</>;
+}
+
+/** Fit the real rendered text into its reserved card slot without moving the card controls. */
+function FittedVocabularySlot({kind,contentKey,children}:{kind:'prompt'|'answer';contentKey:string;children:ReactNode}){
+ const ref=useRef<HTMLDivElement>(null);
+ useLayoutEffect(()=>{
+  const slot=ref.current;if(!slot)return;
+  let disposed=false;
+  const fit=()=>{
+   if(disposed||!slot.clientWidth||!slot.clientHeight)return;
+   const main=slot.querySelector<HTMLElement>(kind==='prompt'?'.mb-vocab-flashcard-prompt':'.mb-vocab-flashcard-answer');
+   const ipa=slot.querySelector<HTMLElement>('.mb-vocab-card-ipa');
+   if(!main){slot.removeAttribute('data-fit-overflow');return;}
+   // Reset to the responsive stylesheet size on every fit, including after widening.
+   main.style.removeProperty('font-size');ipa?.style.removeProperty('font-size');
+   slot.removeAttribute('data-fit-overflow');
+   const normal=parseFloat(getComputedStyle(main).fontSize);
+   const normalIpa=ipa?parseFloat(getComputedStyle(ipa).fontSize):0;
+   if(!Number.isFinite(normal)||normal<=0)return;
+   const fits=()=>slot.scrollHeight<=slot.clientHeight+1&&slot.scrollWidth<=slot.clientWidth+1;
+   if(fits())return;
+   const min=Math.min(normal,12);
+   const apply=(size:number)=>{
+    main.style.setProperty('font-size',size+'px','important');
+    if(ipa&&normalIpa)ipa.style.setProperty('font-size',Math.min(normalIpa,Math.max(11,normalIpa*size/normal))+'px','important');
+   };
+   apply(min);
+   if(!fits()){
+    // Exceptionally long entries stay fully accessible rather than becoming unreadable.
+    slot.setAttribute('data-fit-overflow','true');return;
+   }
+   let low=min,high=normal;
+   while(high-low>.25){const mid=(low+high)/2;apply(mid);if(fits())low=mid;else high=mid;}
+   apply(low);
+  };
+  fit();
+  const observer=typeof ResizeObserver==='undefined'?null:new ResizeObserver(fit);
+  observer?.observe(slot);
+  window.addEventListener('resize',fit);
+  document.fonts?.ready.then(()=>{if(!disposed)fit();});
+  return()=>{disposed=true;observer?.disconnect();window.removeEventListener('resize',fit);};
+ },[kind,contentKey]);
+ return <div ref={ref} className={kind==='prompt'?'mb-vocab-primary-word mb-vocab-fit-slot':'mb-vocab-flashcard-context mb-vocab-fit-slot'}>{children}</div>;
 }
 
 /** A private self-study round: it never changes the live answers or homework grade. */
@@ -79,8 +122,8 @@ export function VocabularyTrainer({words}:{words:Word[]}){
    <div className="mb-vocab-card-grid" style={{'--mb-vocab-count':count} as React.CSSProperties}>
     {batch.map(id=>{const current=words[id],open=!!revealed[id],done=Object.prototype.hasOwnProperty.call(grades,id),englishPrimary=direction==='en';return <article key={id} className="mb-vocab-flashcard" data-grade={done?(grades[id]?'known':'repeat'):undefined}>
      <div className="mb-vocab-flashcard-audio">{(direction==='en'||open)&&<button type="button" className="mb-vocab-listen" aria-label={tr('Listen','Прослушать')+': '+current.word} onClick={()=>speak(current.word)}><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M11 5 6 9H3v6h3l5 4zM15 9a4 4 0 0 1 0 6M18 6a8 8 0 0 1 0 12"/></svg> <span>{tr('Listen','Прослушать')}</span></button>}</div>
-     <div className="mb-vocab-primary-word"><button type="button" className="mb-vocab-flashcard-prompt" aria-expanded={open} onClick={()=>setRevealed(old=>({...old,[id]:!old[id]}))}>{direction==='en'?current.word:current.translation}</button>{englishPrimary&&current.ipa&&<span className="mb-vocab-card-ipa">{formatIpa(current.ipa)}</span>}</div>
-     <div className="mb-vocab-flashcard-context">{open&&<div className="mb-vocab-flashcard-answer"><strong>{direction==='en'?current.translation:current.word}</strong>{direction==='ru'&&current.ipa&&<span className="mb-vocab-card-ipa">{formatIpa(current.ipa)}</span>}</div>}</div>
+     <FittedVocabularySlot kind="prompt" contentKey={JSON.stringify([direction,current.word,current.translation,current.ipa])}><button type="button" className="mb-vocab-flashcard-prompt" aria-expanded={open} onClick={()=>setRevealed(old=>({...old,[id]:!old[id]}))}>{direction==='en'?current.word:current.translation}</button>{englishPrimary&&current.ipa&&<span className="mb-vocab-card-ipa">{formatIpa(current.ipa)}</span>}</FittedVocabularySlot>
+     <FittedVocabularySlot kind="answer" contentKey={JSON.stringify([open,direction,current.word,current.translation,current.ipa])}>{open&&<div className="mb-vocab-flashcard-answer"><strong>{direction==='en'?current.translation:current.word}</strong>{direction==='ru'&&current.ipa&&<span className="mb-vocab-card-ipa">{formatIpa(current.ipa)}</span>}</div>}</FittedVocabularySlot>
      <div className="mb-vocab-card-actions">{done?<span className="mb-vocab-card-status">{grades[id]?tr('✓ Known','✓ Знаю'):tr('↻ Repeat','↻ Повторить')}</span>:<div className="mb-vocab-trainer-actions" data-revealed={open}>{open&&<button type="button" onClick={()=>grade(id,false)}>{tr('Repeat','Повторить')}</button>}<button type="button" className="primary mb-vocab-reveal" onClick={()=>{if(open)grade(id,true);else setRevealed(old=>({...old,[id]:true}));}}>{open?tr('I know it','Знаю'):tr('Show answer','Показать ответ')}</button></div>}</div>
     </article>;})}
    </div>
