@@ -3,7 +3,7 @@ import {useEffect,useRef,useState} from 'react';
 import {getLanguage} from '../i18n';
 import type {Block,Plan} from '../planning/model';
 import {assignImportMedia,ImportUploads} from './importUploads';
-import {blockWarnings,parseExchange,type Exchange,type ExchangeBlock} from './model';
+import {blockWarnings,parseExchange,type Exchange,type ExchangeBlock,type MediaRequest} from './model';
 import {packageBlock,packagedFile,type PackagedBlock} from './packageMedia';
 import './exchange.css';
 
@@ -142,8 +142,8 @@ export function ExportDialog({plan,selected,scope,onClose,onExport}:{plan:Plan;s
  </dialog>;
 }
 
-export function MissingMedia({block,onChange}:{block:PackagedBlock;onChange:(block:Block)=>void}){
- const requests=block.mediaRequests||[];
+export function MissingMedia({block,onChange,include}:{block:PackagedBlock;onChange:(block:Block)=>void;include?:(request:MediaRequest)=>boolean}){
+ const requests=(block.mediaRequests||[]).filter(request=>!include||include(request));
  const pending=useRef(false);
  const mounted=useRef(false);
  useEffect(()=>{mounted.current=true;return()=>{mounted.current=false;};},[]);
