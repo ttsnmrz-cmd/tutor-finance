@@ -124,6 +124,8 @@ try{
  exitDialog.querySelector('[data-choice="cancel"]').click();
  await waitFor(()=>!document.querySelector('dialog.pp-app-dialog[open]'),'cancel exit dialog');
  check(host.querySelector('.mb-authoring')&&titleInput.value==='Discard this title','cancel exit discarded edits');
+ // Let the modal's asynchronous decision settle before the next independent user click.
+ await sleep(30);
  exit.click();const discard=await waitFor(()=>document.querySelector('dialog.pp-app-dialog [data-choice="discard"]'),'discard choice missing');
  discard.click();await waitFor(()=>item('Airport'),'discard did not return to library');
  check(drafts[0].body.title==='Airport'&&drafts[0].revision===1,'discard changed saved material');
