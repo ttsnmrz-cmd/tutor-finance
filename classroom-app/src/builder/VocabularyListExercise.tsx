@@ -1,5 +1,5 @@
 import type {Block} from '../planning/model';
-import {useState,useRef,useEffect,useContext} from 'react';
+import {useState,useRef,useEffect,useContext,useLayoutEffect,type ReactNode} from 'react';
 import {lookupIpa,formatIpa} from './lookupIpa';
 import {ui} from '../i18n';
 import './vocabulary-list.css';
@@ -14,13 +14,39 @@ export function VocabularyListEditor({block,onChange}:{block:Block;onChange:(b:B
  const b=block as VocabularyBlock,words=b.vocabularyWords?.length?b.vocabularyWords:[blank()],[bulk,setBulk]=useState(''),[bulkMode,setBulkMode]=useState(false);const ru=document.documentElement.lang==='ru';
  const latest=useRef({b,onChange});latest.current={b,onChange};
  const mounted=useRef(true);useEffect(()=>{mounted.current=true;return()=>{mounted.current=false;};},[]);
- const pending=useRef(new Set<string>());
- async function fillIpa(word:string){word=word.trim();if(!word||pending.current.has(word))return;pending.current.add(word);try{const ipa=await lookupIpa(word);if(!ipa||!mounted.current)return;const current=latest.current;const rows=current.b.vocabularyWords||[];if(!rows.some(w=>w.word.trim()===word&&!w.ipa.trim()))return;const next={...current.b,vocabularyWords:rows.map(w=>w.word.trim()===word&&!w.ipa.trim()?{...w,ipa}:w)};latest.current={...current,b:next};current.onChange(next);}finally{pending.current.delete(word);}}
+ const pending=useRef(new Map<string,Promise<void>>());
+ const [filling,setFilling]=useState(false),[missing,setMissing]=useState<string[]>([]);
+ const batchBusy=useRef(false);
+ function fillIpa(word:string):Promise<void>{
+  word=word.trim();if(!word)return Promise.resolve();
+  const running=pending.current.get(word);if(running)return running;
+  const task=(async()=>{try{
+   const ipa=await lookupIpa(word,true);if(!mounted.current)return;
+   if(!ipa){setMissing(old=>old.includes(word)?old:[...old,word]);return;}
+   setMissing(old=>old.filter(x=>x!==word));
+   const current=latest.current;const rows=current.b.vocabularyWords||[];
+   if(!rows.some(w=>w.word.trim()===word&&!w.ipa.trim()))return;
+   const next={...current.b,vocabularyWords:rows.map(w=>w.word.trim()===word&&!w.ipa.trim()?{...w,ipa}:w)};
+   latest.current={...current,b:next};current.onChange(next);
+  }catch{if(mounted.current)setMissing(old=>old.includes(word)?old:[...old,word]);}
+  finally{pending.current.delete(word);}})();
+  pending.current.set(word,task);return task;
+ }
+ async function fillMissingIpa(){
+  if(batchBusy.current)return;batchBusy.current=true;setFilling(true);
+  try{
+   const targets=[...new Set((latest.current.b.vocabularyWords||[]).filter(w=>w.word.trim()&&!w.ipa.trim()).map(w=>w.word.trim()))];
+   setMissing(old=>old.filter(w=>!targets.includes(w)));
+   for(let i=0;i<targets.length&&mounted.current;i+=3)await Promise.all(targets.slice(i,i+3).map(fillIpa));
+  }finally{batchBusy.current=false;if(mounted.current)setFilling(false);}
+ }
+ const unresolved=missing.filter(word=>words.some(w=>w.word.trim()===word&&!w.ipa.trim()));
  const patch=(p:Partial<VocabularyBlock>)=>onChange({...b,...p});
  return <div className="mb-vocab-editor"><div style={{display:'flex',alignItems:'center',justifyContent:'space-between',flexWrap:'wrap',gap:8}}><div className="mb-tf-buttons" role="group"><button type="button" aria-pressed={!bulkMode} onClick={()=>setBulkMode(false)}>{ru?'Ручной ввод':'Manual Input'}</button><button type="button" aria-pressed={bulkMode} onClick={()=>setBulkMode(true)}>{ru?'Массовый ввод':'Bulk Edit'}</button></div><label style={{display:'flex',alignItems:'center',gap:8}}> {ui('Words per column')} <input type="number" style={{width:64,minHeight:32,padding:6}} min={1} max={50} value={b.wordsPerColumn||5} onChange={e=>patch({wordsPerColumn:Math.max(1,Math.min(50,Number(e.target.value)||1))})}/></label></div>
  {!bulkMode&&<><div className="mb-vocab-fields"><strong>{ui('Word')}</strong><strong>IPA</strong><strong>{ui('Translation')}</strong><span/></div>
  {words.map((w,i)=><div className="mb-vocab-fields" key={i}>{(['word','ipa','translation'] as const).map(k=><input style={{minHeight:36,padding:8}} key={k} aria-label={k+' '+(i+1)} value={w[k]} onBlur={k==='word'?e=>{if(!w.ipa.trim())void fillIpa(e.currentTarget.value);}:undefined} onChange={e=>patch({vocabularyWords:words.map((x,j)=>j===i?{...x,[k]:e.target.value}:x)})}/>)}<button type="button" aria-label={ui('Delete item')} onClick={()=>patch({vocabularyWords:words.filter((_,j)=>j!==i)})}>×</button></div>)}
- {words.some(w=>w.word.trim()&&!w.ipa.trim())&&<button type="button" title={ru?'Заполнить отсутствующую транскрипцию':'Fill missing phonetic transcriptions'} onClick={()=>{for(const w of words)if(!w.ipa.trim())void fillIpa(w.word);}}>{ui('Fill missing IPA')}</button>}
+ {(filling||words.some(w=>w.word.trim()&&!w.ipa.trim()))&&<button type="button" disabled={filling} aria-busy={filling} title={ru?'Поиск британской транскрипции. Для выражений возможна транскрипция отдельных слов.':'Find British IPA. Phrases may use individual word pronunciations.'} onClick={()=>void fillMissingIpa()}>{filling?(ru?'Поиск транскрипции…':'Looking up IPA…'):ui('Fill missing IPA')}</button>}
+ {unresolved.length>0&&!filling&&<p role="status" style={{fontSize:12,color:'var(--muted)',overflowWrap:'anywhere'}}>{ru?'Транскрипция не найдена: ':'IPA not found: '}{unresolved.join(', ')}. {ru?'Можно повторить поиск или заполнить вручную.':'Retry or enter it manually.'}</p>}
  <button type="button" onClick={()=>patch({vocabularyWords:[...words,blank()]})}>+ {ui('Add word')}</button>
  </>}{bulkMode&&<div><textarea rows={5} placeholder={'word | [IPA] | translation\nword | translation'} value={bulk} onChange={e=>setBulk(e.target.value)}/><button type="button" onClick={()=>{const rows=bulk.split(/\r?\n/).filter(x=>x.trim()).map(line=>{const parts=line.split(/\t|\s*\|\s*|\s+[—–-]\s+/).map(x=>x.trim());return {word:parts[0],ipa:parts.length>2?parts[1]:'',translation:parts.length>2?parts.slice(2).join(' '):parts[1]||''};});patch({vocabularyWords:[...words.filter(w=>w.word.trim()||w.ipa.trim()||w.translation.trim()),...rows]});setBulk('');for(const w of rows)if(!w.ipa)void fillIpa(w.word);}}>{ui('Add words')}</button></div>}</div>;
 }
@@ -33,6 +59,49 @@ export function VocabularyListPreview({block}:{block:Block}){
  const learnable=words.filter(w=>w.translation.trim());
  const ru=document.documentElement.lang==='ru';
  return <>{((block.title||'').trim()||learnable.length>0||!!token&&words.length>0)&&<div className="mb-vocab-trainer-launch">{(block.title||'').trim()&&<h2 className="mb-preview-instruction">{block.title}</h2>}{token&&words.length>0&&!training&&<button type="button" className="mb-vocab-import" disabled={importState==='busy'} onClick={()=>void importAll()}>{importState==='busy'?(ru?'Добавление…':'Adding…'):importState==='saved'?(ru?'✓ Добавлено':'✓ Added'):(ru?'В мой словарь':'Add to My Vocabulary')}</button>}{learnable.length>0&&<button type="button" className="primary" onClick={()=>setTraining(v=>!v)}>{training?(ru?'К списку слов':'Back to word list'):(ru?'Тренировать слова':'Practise words')}</button>}</div>}{importState==='error'&&<small role="alert">{ru?'Не удалось подтвердить сохранение. Попробуйте ещё раз.':'Save not confirmed. Please try again.'}</small>}{training&&learnable.length?<VocabularyTrainer key={JSON.stringify(learnable)} words={learnable}/>:<div className="mb-vocab-columns">{columns.map((col,i)=><div className="mb-vocab-column" key={i}>{col.map((w,j)=><div className="mb-vocab-word" key={j}><div><strong>{w.word}</strong> <button type="button" aria-label={'Listen: '+w.word} title={'Listen: '+w.word} onClick={()=>speak(w.word)}><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M11 5 6 9H3v6h3l5 4zM15 9a4 4 0 0 1 0 6M18 6a8 8 0 0 1 0 12"/></svg></button></div>{w.ipa&&<span className="mb-vocab-ipa">{formatIpa(w.ipa)}</span>}{w.translation&&<span>{w.translation}</span>}</div>)}</div>)}</div>}</>;
+}
+
+/** Fit the real rendered text into its reserved card slot without moving the card controls. */
+function FittedVocabularySlot({kind,contentKey,children}:{kind:'prompt'|'answer';contentKey:string;children:ReactNode}){
+ const ref=useRef<HTMLDivElement>(null);
+ useLayoutEffect(()=>{
+  const slot=ref.current;if(!slot)return;
+  let disposed=false;
+  const fit=()=>{
+   if(disposed||!slot.clientWidth||!slot.clientHeight)return;
+   const main=slot.querySelector<HTMLElement>(kind==='prompt'?'.mb-vocab-flashcard-prompt':'.mb-vocab-flashcard-answer');
+   const ipa=slot.querySelector<HTMLElement>('.mb-vocab-card-ipa');
+   if(!main){slot.removeAttribute('data-fit-overflow');return;}
+   // Reset to the responsive stylesheet size on every fit, including after widening.
+   main.style.removeProperty('font-size');ipa?.style.removeProperty('font-size');
+   slot.removeAttribute('data-fit-overflow');
+   const normal=parseFloat(getComputedStyle(main).fontSize);
+   const normalIpa=ipa?parseFloat(getComputedStyle(ipa).fontSize):0;
+   if(!Number.isFinite(normal)||normal<=0)return;
+   const fits=()=>slot.scrollHeight<=slot.clientHeight+1&&slot.scrollWidth<=slot.clientWidth+1;
+   if(fits())return;
+   const min=Math.min(normal,12);
+   const apply=(size:number)=>{
+    main.style.setProperty('font-size',size+'px','important');
+    if(ipa&&normalIpa)ipa.style.setProperty('font-size',Math.min(normalIpa,Math.max(11,normalIpa*size/normal))+'px','important');
+   };
+   apply(min);
+   if(!fits()){
+    // Exceptionally long entries stay fully accessible rather than becoming unreadable.
+    slot.setAttribute('data-fit-overflow','true');return;
+   }
+   let low=min,high=normal;
+   while(high-low>.25){const mid=(low+high)/2;apply(mid);if(fits())low=mid;else high=mid;}
+   apply(low);
+  };
+  fit();
+  const observer=typeof ResizeObserver==='undefined'?null:new ResizeObserver(fit);
+  observer?.observe(slot);
+  window.addEventListener('resize',fit);
+  document.fonts?.ready.then(()=>{if(!disposed)fit();});
+  return()=>{disposed=true;observer?.disconnect();window.removeEventListener('resize',fit);};
+ },[kind,contentKey]);
+ return <div ref={ref} className={kind==='prompt'?'mb-vocab-primary-word mb-vocab-fit-slot':'mb-vocab-flashcard-context mb-vocab-fit-slot'}>{children}</div>;
 }
 
 /** A private self-study round: it never changes the live answers or homework grade. */
@@ -79,8 +148,8 @@ export function VocabularyTrainer({words}:{words:Word[]}){
    <div className="mb-vocab-card-grid" style={{'--mb-vocab-count':count} as React.CSSProperties}>
     {batch.map(id=>{const current=words[id],open=!!revealed[id],done=Object.prototype.hasOwnProperty.call(grades,id),englishPrimary=direction==='en';return <article key={id} className="mb-vocab-flashcard" data-grade={done?(grades[id]?'known':'repeat'):undefined}>
      <div className="mb-vocab-flashcard-audio">{(direction==='en'||open)&&<button type="button" className="mb-vocab-listen" aria-label={tr('Listen','Прослушать')+': '+current.word} onClick={()=>speak(current.word)}><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M11 5 6 9H3v6h3l5 4zM15 9a4 4 0 0 1 0 6M18 6a8 8 0 0 1 0 12"/></svg> <span>{tr('Listen','Прослушать')}</span></button>}</div>
-     <div className="mb-vocab-primary-word"><button type="button" className="mb-vocab-flashcard-prompt" aria-expanded={open} onClick={()=>setRevealed(old=>({...old,[id]:!old[id]}))}>{direction==='en'?current.word:current.translation}</button>{englishPrimary&&current.ipa&&<span className="mb-vocab-card-ipa">{formatIpa(current.ipa)}</span>}</div>
-     <div className="mb-vocab-flashcard-context">{open&&<div className="mb-vocab-flashcard-answer"><strong>{direction==='en'?current.translation:current.word}</strong>{direction==='ru'&&current.ipa&&<span className="mb-vocab-card-ipa">{formatIpa(current.ipa)}</span>}</div>}</div>
+     <FittedVocabularySlot kind="prompt" contentKey={JSON.stringify([direction,current.word,current.translation,current.ipa])}><button type="button" className="mb-vocab-flashcard-prompt" aria-expanded={open} onClick={()=>setRevealed(old=>({...old,[id]:!old[id]}))}>{direction==='en'?current.word:current.translation}</button>{englishPrimary&&current.ipa&&<span className="mb-vocab-card-ipa">{formatIpa(current.ipa)}</span>}</FittedVocabularySlot>
+     <FittedVocabularySlot kind="answer" contentKey={JSON.stringify([open,direction,current.word,current.translation,current.ipa])}>{open&&<div className="mb-vocab-flashcard-answer"><strong>{direction==='en'?current.translation:current.word}</strong>{direction==='ru'&&current.ipa&&<span className="mb-vocab-card-ipa">{formatIpa(current.ipa)}</span>}</div>}</FittedVocabularySlot>
      <div className="mb-vocab-card-actions">{done?<span className="mb-vocab-card-status">{grades[id]?tr('✓ Known','✓ Знаю'):tr('↻ Repeat','↻ Повторить')}</span>:<div className="mb-vocab-trainer-actions" data-revealed={open}>{open&&<button type="button" onClick={()=>grade(id,false)}>{tr('Repeat','Повторить')}</button>}<button type="button" className="primary mb-vocab-reveal" onClick={()=>{if(open)grade(id,true);else setRevealed(old=>({...old,[id]:true}));}}>{open?tr('I know it','Знаю'):tr('Show answer','Показать ответ')}</button></div>}</div>
     </article>;})}
    </div>

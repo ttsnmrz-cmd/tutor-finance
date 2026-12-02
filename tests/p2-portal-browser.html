@@ -122,7 +122,11 @@ try{
   check(cancelStyle.height===saveStyle.height&&cancelStyle.fontSize===saveStyle.fontSize&&cancelStyle.fontWeight===saveStyle.fontWeight&&cancelStyle.backgroundColor!==saveStyle.backgroundColor,theme+' dialog secondary button not aligned');
   actionDialog.close();actionDialog.remove();footerActions.remove();
 
-  for(const key of ['height','borderRadius','fontSize','fontWeight','boxShadow','borderTopWidth','borderTopStyle'])check(saveStyle[key]===previewButton[key],theme+' Save button differs: '+key);
+  for(const key of ['height','borderRadius','fontSize','fontWeight','borderTopWidth','borderTopStyle'])check(saveStyle[key]===previewButton[key],theme+' Save button differs: '+key);
+  // Primary and neutral controls intentionally share geometry, not shadow color.
+  const goldProbe=document.createElement('span');goldProbe.style.boxShadow='var(--pp-gold-rest-shadow)';buildTools.append(goldProbe);
+  check(saveStyle.boxShadow===getComputedStyle(goldProbe).boxShadow&&saveStyle.boxShadow!=='none'&&saveStyle.boxShadow!==previewButton.boxShadow,theme+' Save must have its approved mustard shadow');
+  goldProbe.remove();
   check(saveStyle.color==='rgb(255, 255, 255)'&&saveStyle.backgroundColor==='rgb(166, 107, 0)',theme+' Save primary contrast differs');
   // Geometry must be tested with only one active mode, as in production.
   const lesson=materials.querySelector(':scope>.mb-student-preview');

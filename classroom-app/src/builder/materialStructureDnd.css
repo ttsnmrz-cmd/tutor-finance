@@ -40,8 +40,12 @@
 .mb-builder .mb-add-section-footer:focus-visible{border-color:var(--purple);background:var(--soft)}
 
 /* Hidden exercises remain fully editable for the teacher. */
-.mb-builder .mb-structure-exercise.mb-hidden-exercise{opacity:.53}
-.mb-builder .mb-structure-exercise.mb-hidden-exercise.active{opacity:.72}
+.mb-builder .mb-structure-exercise.mb-hidden-exercise{opacity:1}
+.mb-builder .mb-structure-exercise.mb-hidden-exercise>:not(.mb-menu-wrap),.mb-builder .mb-structure-exercise.mb-hidden-exercise>.mb-menu-wrap>.mb-more{opacity:.53}
+.mb-builder .mb-structure-exercise.mb-hidden-exercise.active>:not(.mb-menu-wrap),.mb-builder .mb-structure-exercise.mb-hidden-exercise.active>.mb-menu-wrap>.mb-more{opacity:.72}
+/* Never apply hidden-exercise opacity to its interactive dropdown. */
+.mb-builder .mb-structure .mb-menu{opacity:1!important;background:var(--pp-raised,#fff)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;}
+html[data-theme="dark"] .mb-builder .mb-structure .mb-menu{background:var(--pp-raised,#30283b)!important;}
 .mb-builder .mb-hidden-eye{display:inline-flex;align-items:center;justify-content:center;flex:0 0 18px;font-size:13px;color:var(--muted)}
 .mb-builder .mb-structure-exercise.mb-hidden-exercise .mb-select-exercise{color:var(--muted)}
 
@@ -77,3 +81,18 @@
  outline:2px solid #a78bfa!important;
  outline-offset:-2px!important;
 }
+
+/* Portaled structure actions: solid surface, safe viewport bounds, no ancestor clipping. */
+html[data-theme] body .mb-structure-floating-menu{
+ position:fixed!important;inset:auto;z-index:2500;box-sizing:border-box;width:max-content;min-width:min(170px,calc(100vw - 16px));max-width:calc(100vw - 16px);overflow:auto;
+ padding:5px;border:1px solid #d9dce3;border-radius:12px;background:#fff!important;color:#1F242D!important;
+ box-shadow:0 6px 24px #17132225;opacity:1!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+}
+html[data-theme="dark"] body .mb-structure-floating-menu{background:#302a3b!important;color:#f0edf5!important;border-color:#51475f;}
+html[data-theme] body .mb-structure-floating-menu>button{
+ display:block;width:100%;padding:8px 10px;box-sizing:border-box;border:0;border-radius:8px;background:transparent!important;
+ color:inherit;font:inherit;font-size:13px;font-weight:600;line-height:1.35;text-align:start;white-space:normal;overflow-wrap:anywhere;cursor:pointer;
+}
+html[data-theme] body .mb-structure-floating-menu>button:hover{background:var(--pp-violet-hover-bg,#f2ecfa)!important;filter:none!important;}
+html[data-theme] body .mb-structure-floating-menu>button:active{background:var(--pp-violet-active-bg,#e6daf5)!important;filter:none!important;}
+html[data-theme] body .mb-structure-floating-menu>button:focus-visible{outline:2px solid var(--pp-control-focus-ring,#7953a6);outline-offset:-2px;}

@@ -34,6 +34,17 @@ try{
  check(cards().length===5&&!button('Next batch').disabled,'graded cards moved prematurely');click('Next batch');check(cards().length===2&&prompt()==='word 6','last batch wrong');check(sizes().every(h=>Math.abs(h-h0)<2),'card height changed on next batch');
  check(!button('Finish round').disabled,'ungraded final batch blocked');cardClick(cards()[0],'Show answer');cardClick(cards()[0],'I know it');
  click('Finish round');const result=document.querySelector('.mb-vocab-trainer-result').textContent;check(result.includes('Known: 2')&&result.includes('Repeat: 5'),'skipped words not counted as repeats');click('Practise missed words');check(cards().length===5&&prompt()==='word 1'&&cards().map(c=>c.querySelector('.mb-vocab-flashcard-prompt').textContent).join(',')==='word 1,word 3,word 4,word 5,word 7','batch retry incorrect');check(localStorage.getItem('pp-vocab-trainer-card-count')==='5','batch preference not saved');
+ const fitBlock={...block,id:'fit-text',vocabularyWords:[{word:'no-frills airline',translation:'авиакомпания без дополнительных удобств',ipa:''},{word:'seat',translation:'место',ipa:''},{word:'airport',translation:'аэропорт',ipa:''}]};
+ const target=document.querySelector('#target');target.style.width='min(660px,100%)';localStorage.setItem('pp-vocab-trainer-card-count','3');
+ flushSync(()=>root.render(React.createElement(VocabularyListPreview,{key:'fit-text',block:fitBlock})));click('Practise words');
+ const fitCards=cards();check(fitCards.length===3,'fit batch missing');const fitHeight=fitCards[0].getBoundingClientRect().height;
+ cardClick(fitCards[0],'Show answer');cardClick(fitCards[1],'Show answer');
+ const longSlot=fitCards[0].querySelector('.mb-vocab-flashcard-context'),shortSlot=fitCards[1].querySelector('.mb-vocab-flashcard-context');
+ check(longSlot.scrollHeight<=longSlot.clientHeight+1&&longSlot.scrollWidth<=longSlot.clientWidth+1&&!longSlot.hasAttribute('data-fit-overflow'),'long translation does not fit');
+ check(longSlot.textContent.includes('авиакомпания без дополнительных удобств'),'translation lost');
+ check(parseFloat(getComputedStyle(longSlot.firstElementChild).fontSize)<=parseFloat(getComputedStyle(shortSlot.firstElementChild).fontSize),'long translation larger than short');
+ check(Math.abs(fitCards[0].getBoundingClientRect().height-fitHeight)<2,'fitting changed card height');
+ target.style.removeProperty('width');
  const phrase='extraordinarily long vocabulary phrase '.repeat(8);const longPhrase={...block,id:'long-phrase',vocabularyWords:[{word:phrase,translation:phrase,ipa:'[ə]'}]};flushSync(()=>root.render(React.createElement(VocabularyListPreview,{key:'long-phrase',block:longPhrase})));click('Practise words');const longHeight=cards()[0].getBoundingClientRect().height;click('Show answer');check(Math.abs(longHeight-280)<2&&Math.abs(cards()[0].getBoundingClientRect().height-longHeight)<2,'long phrase resized card');
  document.querySelector('#result').textContent='PASS vocabulary trainer: single and batch cards, independent reveal, grading, missed-only round, reverse direction, preference';
 }catch(e){document.querySelector('#result').textContent='FAIL '+e.message;}

@@ -47,15 +47,40 @@ async function requestJson(url:string,signal:AbortSignal|undefined,ms:number){
  try{const response=await fetch(url,{signal:controller.signal,credentials:'omit',referrerPolicy:'no-referrer'});return response.ok?await response.json():null;}
  catch{return null;}finally{clearTimeout(timer);signal?.removeEventListener('abort',stop);}
 }
-export async function lookupIpa(word:string,britishOnly=false,signal?:AbortSignal):Promise<string>{
- const normalized=word.trim().toLowerCase();
- if(!/^[a-z][a-z'’-]{0,79}$/i.test(normalized))return '';
+async function lookupDictionaryExpression(normalized:string,britishOnly:boolean,signal?:AbortSignal):Promise<string>{
  const entries=await requestJson('https://api.dictionaryapi.dev/api/v2/entries/en/'+encodeURIComponent(normalized),signal,2200);
- const primary=dictionaryIpa(entries,britishOnly);
- if(primary||signal?.aborted)return primary;
- if(!britishOnly)return '';
- const query=new URLSearchParams({action:'query',prop:'revisions',rvprop:'content',rvslots:'main',format:'json',formatversion:'2',origin:'*',titles:normalized});
+ const british=dictionaryIpa(entries,true);
+ if(british||signal?.aborted)return british;
+ const general=britishOnly?'':dictionaryIpa(entries);
+ const query=new URLSearchParams({action:'query',prop:'revisions',rvprop:'content',rvslots:'main',format:'json',formatversion:'2',origin:'*',redirects:'1',titles:normalized});
  const data=await requestJson('https://en.wiktionary.org/w/api.php?'+query.toString(),signal,4200);
  const content=data?.query?.pages?.[0]?.revisions?.[0]?.slots?.main?.content;
- return typeof content==='string'?wiktionaryIpa(content):'';
+ return (typeof content==='string'?wiktionaryIpa(content):'')||general;
+}
+export async function lookupIpa(word:string,britishOnly=false,signal?:AbortSignal):Promise<string>{
+ const normalized=word.trim().toLowerCase().replace(/’/g,"'").replace(/\s+/g,' ');
+ if(signal?.aborted||normalized.length>100||!/^[a-z][a-z'’-]*(?: [a-z][a-z'’-]*){0,7}$/i.test(normalized))return '';
+ const lookup=async (value:string)=>{
+  const direct=await lookupDictionaryExpression(value,britishOnly,signal);
+  if(direct||signal?.aborted)return direct;
+  // Common British spelling alternatives may have no independent pronunciation entry.
+  const alternatives:Record<string,string>={specialise:'specialize',specialised:'specialized',specialises:'specializes',specialising:'specializing',specialisation:'specialization'};
+  return Object.prototype.hasOwnProperty.call(alternatives,value)?lookupDictionaryExpression(alternatives[value],britishOnly,signal):'';
+ };
+ const whole=await lookup(normalized);
+ if(whole||signal?.aborted||!normalized.includes(' '))return whole;
+ // Dictionary phrases are preferred. Otherwise assemble citation-form IPA
+ // only when every constituent is found; never invent missing pronunciations.
+ // This fallback is not a prediction of connected-speech reductions or stress.
+ const words=normalized.split(' ');
+ const unique=[...new Set(words)];
+ const values=new Map<string,string>();
+ for(let i=0;i<unique.length;i+=3){
+  if(signal?.aborted)return '';
+  const chunk=unique.slice(i,i+3);
+  const found=await Promise.all(chunk.map(lookup));
+  if(found.some(value=>!value))return '';
+  chunk.forEach((w,index)=>values.set(w,found[index]));
+ }
+ return signal?.aborted?'':formatIpa(words.map(w=>values.get(w)!.slice(1,-1)).join(' '));
 }
