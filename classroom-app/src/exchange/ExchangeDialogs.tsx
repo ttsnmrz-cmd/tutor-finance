@@ -19,7 +19,8 @@ export function ImportDialog({kind,plan,initialStage,onClose,onImport}:Props){
  const [text,setText]=useState('');
  const [value,setValue]=useState<Exchange>();
  const [stage,setStage]=useState(initialStage||plan?.stages[0]?.id||'');
- const [files,setFiles]=useState<Record<string,File|null|undefined>>({});
+ const [files,setFiles]=useState<Record<string,File|undefined>>({});
+ const [chooseLater,setChooseLater]=useState(false);
  const [error,setError]=useState('');
  const [progress,setProgress]=useState('');
  const [report,setReport]=useState('');
@@ -28,11 +29,14 @@ export function ImportDialog({kind,plan,initialStage,onClose,onImport}:Props){
  const requests=blocks.flatMap(block=>(block.mediaRequests||[]).map(request=>({block,request,key:JSON.stringify([block.id,request.id])})));
  const warningsFor=(block:ExchangeBlock)=>blockWarnings(block,getLanguage()==="ru");
  const blockFile=(key:string)=>requests.some(entry=>entry.key===key&&!!(entry.block as PackagedBlock).exchangeFiles?.[entry.request.id]);
+ const missingCount=requests.filter(({key})=>!files[key]&&!blockFile(key)).length;
+ const canImport=!!value&&(kind!=='exercises'||!!stage)&&(!missingCount||chooseLater);
  function check(){
   prepared.current=undefined;
   decoded.current.clear();
   setValue(undefined);
   setFiles({});
+  setChooseLater(false);
   setError('');
   try{
    const next=parseExchange(text);
@@ -41,7 +45,7 @@ export function ImportDialog({kind,plan,initialStage,onClose,onImport}:Props){
   }catch(error){setError((error as Error).message);}
  }
  async function save(){
-  if(!value||lock.current)return;
+  if(!value||!canImport||lock.current)return;
   lock.current=true;
   setError('');
   setProgress(exchangeText('Preparing import…','Подготовка импорта…'));
@@ -54,8 +58,8 @@ export function ImportDialog({kind,plan,initialStage,onClose,onImport}:Props){
    const target=(next.kind==='lesson'?next.plan.blocks:next.blocks) as ExchangeBlock[];
    const used=new Set<string>();
    for(const {block,request,key} of prepared.current?[]:requests){
-    let file=files[key]===null?undefined:files[key]??decoded.current.get(key);
-    if(!file&&files[key]!==null){file=packagedFile(block,request.id);if(file)decoded.current.set(key,file);}
+    let file=files[key]??decoded.current.get(key);
+    if(!file){file=packagedFile(block,request.id);if(file)decoded.current.set(key,file);}
     if(!file)continue;
     setProgress(exchangeText('Uploading ','Загрузка ')+file.name);
     used.add(key);
@@ -86,26 +90,26 @@ export function ImportDialog({kind,plan,initialStage,onClose,onImport}:Props){
    <label>{exchangeText('JSON file','Файл JSON')}<input type="file" accept=".json,application/json" onChange={async event=>{
     const file=event.target.files?.[0];
     if(!file)return;
-    try{if(file.size>MAX_PACKAGE_BYTES)throw Error(PACKAGE_LIMIT_MESSAGE);setText(await file.text());setValue(undefined);setError('');}catch(error){setError((error as Error).message);}
+    try{if(file.size>MAX_PACKAGE_BYTES)throw Error(PACKAGE_LIMIT_MESSAGE);setText(await file.text());setValue(undefined);setChooseLater(false);setError('');}catch(error){setError((error as Error).message);}
    }}/></label>
-   <label>{exchangeText('Or paste JSON','Или вставьте JSON')}<textarea value={text} rows={5} onChange={event=>{setText(event.target.value);setValue(undefined);}}/></label>
+   <label>{exchangeText('Or paste JSON','Или вставьте JSON')}<textarea value={text} rows={5} onChange={event=>{setText(event.target.value);setValue(undefined);setChooseLater(false);}}/></label>
    {kind==='exercises'&&<label>{exchangeText('Section','Секция')}<select value={stage} onChange={event=>setStage(event.target.value)}>{plan?.stages.map(section=><option key={section.id} value={section.id}>{section.name}</option>)}</select></label>}
    <button type="button" onClick={check} disabled={!text.trim()}>{exchangeText('Validate','Проверить')}</button>
    {value&&<p role="status">{exchangeText('Exercises checked: ','Проверено упражнений: ')}{blocks.length}</p>}
    {value&&blocks.some(block=>warningsFor(block).length>0)&&<ul>{blocks.flatMap(block=>warningsFor(block).map((warning,index)=><li key={block.id+index}>{block.title||block.type} · {warning}</li>))}</ul>}
    {requests.map(({key,request})=><div key={key} className="pp-exchange-request">
-    <strong>{request.name}{(blockFile(key)&&files[key]!==null)?exchangeText(' · Included in package',' · В пакете'):''}</strong>
+    <strong>{request.name}{(blockFile(key)&&!files[key])?exchangeText(' · Included in package',' · В пакете'):''}</strong>
     {request.source&&<small>{Object.values(request.source).join(' · ')}</small>}
-    {files[key]!==null?<><input aria-label={request.name} type="file" accept={request.kind+'/*'} onChange={event=>setFiles(old=>({...old,[key]:event.target.files?.[0]||null}))}/><button type="button" onClick={()=>setFiles(old=>({...old,[key]:null}))}>{exchangeText('Skip','Пропустить')}</button></>:<button type="button" onClick={()=>setFiles(old=>({...old,[key]:undefined}))}>{exchangeText('Choose file','Выбрать файл')}</button>}
+    <input aria-label={request.name} type="file" accept={request.kind+'/*'} onChange={event=>{const file=event.target.files?.[0];setFiles(old=>({...old,[key]:file}));if(!file)setChooseLater(false);}}/>
    </div>)}
-   {requests.length>0&&<button type="button" onClick={()=>setFiles(Object.fromEntries(requests.map(({key})=>[key,null])))}>{exchangeText('Skip all','Пропустить все')}</button>}
+   {missingCount>0&&<div className="pp-exchange-defer"><button type="button" className="pp-exchange-choose-later" aria-pressed={chooseLater} onClick={()=>setChooseLater(current=>!current)}>{chooseLater?'✓ ':''}{exchangeText("I'll choose later","Выберу позже")}</button><small>{chooseLater?exchangeText('The remaining files can be attached in the editor.','Оставшиеся файлы можно прикрепить в редакторе.'):exchangeText('Attach the remaining files or choose them later.','Прикрепите оставшиеся файлы или выберите их позже.')}</small></div>}
   </fieldset>}
   {error&&<p role="alert">{error}</p>}
   {progress&&<p role="status">{progress}</p>}
   {report&&<p role="status">{report}</p>}
   <footer className="mb-dialog-actions">
    <button type="button" disabled={!!progress} onClick={()=>void cancel()}>{report?exchangeText('Close','Закрыть'):exchangeText('Cancel','Отмена')}</button>
-   {!report&&<button type="button" className="primary" disabled={!value||!!progress||kind==='exercises'&&!stage} onClick={()=>void save()}>{exchangeText('Import','Импортировать')}</button>}
+   {!report&&<button type="button" className="primary" disabled={!canImport||!!progress} onClick={()=>void save()}>{exchangeText('Import','Импортировать')}</button>}
   </footer>
  </dialog>;
 }
