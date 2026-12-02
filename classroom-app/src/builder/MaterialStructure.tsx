@@ -66,7 +66,7 @@ export function MaterialStructure({plan,active,section,collapsed,menu,onMenu,onT
  };}
  function exercise(b:Block){
   const target='exercise:'+b.id;
-  const warnings=blockWarnings(b);
+  const warnings=blockWarnings(b,document.documentElement.lang.startsWith("ru"));
   return <div className={'mb-structure-exercise'+(active===b.id?' active':'')+(b.hiddenFromStudent?' mb-hidden-exercise':'')} key={b.id} data-mb-stage={b.stage} data-mb-block={b.id} data-drop-target={dropTarget===target?'true':undefined} onDragOver={e=>allow(e,target,'exercise')} onDrop={e=>drop(e,b.stage,b.id,'exercise')}>
    <button type="button" className="mb-drag" {...touchHandlers({kind:'exercise',id:b.id})} title={'Drag exercise: '+b.title} aria-label={'Drag exercise: '+b.title}><Grip/></button>
    {b.hiddenFromStudent&&<span className="mb-hidden-eye" title={ui("Hidden from students")} aria-label={ui("Hidden from students")}>◉̸</span>}<button className="mb-select-exercise" aria-current={active===b.id?'step':undefined} title={b.title.trim()||ui(exerciseLabel(b))} onClick={()=>onSelect(b)}><span aria-hidden="true">{numbers.get(b.id)}.</span><span>{b.title.trim()||ui(exerciseLabel(b))}</span></button>

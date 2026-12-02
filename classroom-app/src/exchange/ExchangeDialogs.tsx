@@ -24,6 +24,7 @@ export function ImportDialog({kind,plan,initialStage,onClose,onImport}:Props){
  useEffect(()=>{dialog.current?.showModal();},[]);
  const blocks=(value?.kind==='lesson'?value.plan.blocks:value?.blocks||[]) as ExchangeBlock[];
  const requests=blocks.flatMap(block=>(block.mediaRequests||[]).map(request=>({block,request,key:block.id+':'+request.id})));
+ const warningsFor=(block:ExchangeBlock)=>blockWarnings(block,getLanguage()==="ru");
  const blockFile=(key:string)=>requests.some(entry=>entry.key===key&&!!(entry.block as PackagedBlock).exchangeFiles?.[entry.request.id]);
  function check(){
   prepared.current=undefined;
@@ -81,7 +82,7 @@ export function ImportDialog({kind,plan,initialStage,onClose,onImport}:Props){
    {kind==='exercises'&&<label>{exchangeText('Section','Секция')}<select value={stage} onChange={event=>setStage(event.target.value)}>{plan?.stages.map(section=><option key={section.id} value={section.id}>{section.name}</option>)}</select></label>}
    <button type="button" onClick={check} disabled={!text.trim()}>{exchangeText('Validate','Проверить')}</button>
    {value&&<p role="status">{exchangeText('Exercises checked: ','Проверено упражнений: ')}{blocks.length}</p>}
-   {value&&blocks.some(block=>blockWarnings(block).length>0)&&<ul>{blocks.flatMap(block=>blockWarnings(block).map((warning,index)=><li key={block.id+index}>{block.title||block.type} · {warning}</li>))}</ul>}
+   {value&&blocks.some(block=>warningsFor(block).length>0)&&<ul>{blocks.flatMap(block=>warningsFor(block).map((warning,index)=><li key={block.id+index}>{block.title||block.type} · {warning}</li>))}</ul>}
    {requests.map(({key,request})=><div key={key} className="pp-exchange-request">
     <strong>{request.name}{(blockFile(key)&&files[key]!==null)?exchangeText(' · Included in package',' · В пакете'):''}</strong>
     {request.source&&<small>{Object.values(request.source).join(' · ')}</small>}

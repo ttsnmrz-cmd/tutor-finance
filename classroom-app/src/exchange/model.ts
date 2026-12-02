@@ -9,7 +9,7 @@ export type MediaRequest = {
  target:'gallery'|'label'|'media'|'inline';
  source?:{textbook:string;level?:string;edition?:string;unit?:string;lesson?:string;exercise?:string;page?:string;track?:string};
 };
-export type ExchangeBlock = Block & {mediaRequests?:MediaRequest[]};
+export type ExchangeBlock = Block & {mediaRequests?:MediaRequest[];labelPendingAnswers?:string[]};
 export type Exchange = {format:'profiprofit-exchange';version:1} & (
  {kind:'lesson';plan:Plan} | {kind:'exercises';blocks:Block[]}
 );
@@ -60,6 +60,7 @@ function validateBlocks(rows:unknown[]){
    if(!Array.isArray(entries))throw Error(path+'.'+key+': expected an array');
    entries.forEach(entry=>requireFields(entry,path+'.'+key,[...fields],[],[...numbers]));
   }
+  if(block.labelPendingAnswers!==undefined&&(!Array.isArray(block.labelPendingAnswers)||block.labelPendingAnswers.some(answer=>typeof answer!=="string")))throw Error(path+": invalid pending image answers");
   if(block.labelImage!==undefined)requireFields(block.labelImage,path+'.labelImage',['id','name','caption']);
   if(block.labelImage!==undefined||['galleryImages','mediaFiles'].some(key=>(block[key] as unknown[]|undefined)?.length))throw Error(path+': upload files through media requests or import a portable package');
   for(const owner of [block,...block.items as Record<string,unknown>[]]){
@@ -123,17 +124,19 @@ export function parseExchange(text:string):Exchange{
  return input as Exchange;
 }
 
-export function blockWarnings(block:ExchangeBlock):string[]{
+export function blockWarnings(block:ExchangeBlock,ru=false):string[]{
+ const label=(en:string,translated:string)=>ru?translated:en;
  const kind=builderType(block);
- const warnings=(block.mediaRequests||[]).map(request=>'Missing media: '+[request.name,...Object.values(request.source||{})].join(' · '));
+ const warnings=(block.mediaRequests||[]).map(request=>label('Missing media: ','Нет медиафайла: ')+[request.name,...Object.values(request.source||{})].join(' · '));
  const missing=block.items.some(item=>!item.expected?.trim());
  if((['matching','typed_gap','gaps','letters','columns'].includes(kind)&&(!block.items.length||missing))
   ||kind==='true_false'&&(!block.items.length||block.items.some(item=>!/^(true|false)$/i.test(item.expected?.trim()||'')))
-  ||(kind==='multiple_choice'||kind==='inline_choice')&&(!block.items.length||block.items.some(item=>!answerIndices(item as ChoiceItem).length)))warnings.push('Missing answer key');
+  ||(kind==='multiple_choice'||kind==='inline_choice')&&(!block.items.length||block.items.some(item=>!answerIndices(item as ChoiceItem).length)))warnings.push(label('Missing answer key','Нет правильного ответа'));
  const columns=(block as Block&{columns?:{id:string}[]}).columns||[];
- if(kind==='columns'&&block.items.some(item=>item.expected&&!columns.some(column=>column.id===item.expected)))warnings.push('Answer refers to an unknown column');
- if(kind==='typed_gap'&&(block.content.match(/_{2,}/g)||[]).length!==block.items.length)warnings.push('Gap count does not match the answer count');
- if(['image_labeling','image_gap'].includes(kind)&&!(block as Block&{labelZones?:unknown[]}).labelZones?.length)warnings.push('Image zones are missing');
+ if(kind==='columns'&&block.items.some(item=>item.expected&&!columns.some(column=>column.id===item.expected)))warnings.push(label('Answer refers to an unknown column','Ответ ссылается на отсутствующую колонку'));
+ if(kind==='typed_gap'&&(block.content.match(/_{2,}/g)||[]).length!==block.items.length)warnings.push(label('Gap count does not match the answer count','Число пропусков и ответов различается'));
+ if(['image_labeling','image_gap'].includes(kind)&&!(block as Block&{labelZones?:unknown[]}).labelZones?.length)warnings.push(label('Image zones are missing','Нет зон на изображении'));
+ if(block.labelPendingAnswers?.length)warnings.push(label('Answers without zones: ','Ответы без зон: ')+block.labelPendingAnswers.join(', '));
  return warnings;
 }
 
@@ -196,6 +199,9 @@ export function downloadExchange(content:{kind:'lesson';plan:Plan}|{kind:'exerci
 }
 
 export function reconcileMediaRequests(previous:ExchangeBlock,next:ExchangeBlock):ExchangeBlock{
+ const zones=(next as Block&{labelZones?:{answer:string}[]}).labelZones||[];
+ const pending=next.labelPendingAnswers?.filter(answer=>!zones.some(zone=>zone.answer.trim()===answer.trim()));
+ if(pending&&pending.length!==next.labelPendingAnswers?.length)next={...next,labelPendingAnswers:pending};
  if(!next.mediaRequests?.length)return next;
  type Entry={id:string;kind?:string;exchangeSource?:MediaRequest['source']};
  type AssetBlock=ExchangeBlock&{labelImage?:Entry;galleryImages?:Entry[];mediaFiles?:Entry[]};
