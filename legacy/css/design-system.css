@@ -883,15 +883,15 @@ html[data-theme] #teacher-app #classroom-materials-root .ml-builder-host>.mb-bui
 
 /* Builder is an edge-to-edge workspace. Reuse the native navigation as
    an on-demand, readable overlay instead of reserving a permanent rail. */
-html[data-theme] #teacher-app:has(#classroom-materials-root :is(.mb-authoring,.mb-student-preview:has([data-builder-menu])))>.native-layout,
-html[data-theme] #teacher-app:has(#classroom-materials-root :is(.mb-authoring,.mb-student-preview:has([data-builder-menu])))>.native-layout.sidebar-collapsed{
+html[data-theme] :is(#teacher-app:has(#classroom-materials-root .mb-authoring),#teacher-app:has(#classroom-materials-root .mb-student-preview [data-builder-menu]))>.native-layout,
+html[data-theme] :is(#teacher-app:has(#classroom-materials-root .mb-authoring),#teacher-app:has(#classroom-materials-root .mb-student-preview [data-builder-menu]))>.native-layout.sidebar-collapsed{
  grid-template-columns:minmax(0,1fr)!important;grid-template-areas:none!important;gap:0!important;
 }
-html[data-theme] #teacher-app:has(#classroom-materials-root :is(.mb-authoring,.mb-student-preview:has([data-builder-menu])))>.native-layout>#teacher-main{
+html[data-theme] :is(#teacher-app:has(#classroom-materials-root .mb-authoring),#teacher-app:has(#classroom-materials-root .mb-student-preview [data-builder-menu]))>.native-layout>#teacher-main{
  grid-column:1/-1!important;grid-row:1!important;grid-area:auto!important;min-width:0!important;width:100%!important;
 }
-html[data-theme] #teacher-app:has(#classroom-materials-root :is(.mb-authoring,.mb-student-preview:has([data-builder-menu])))>.native-layout>.native-sidebar{display:none!important;}
-html[data-theme] #teacher-app:has(#classroom-materials-root :is(.mb-authoring,.mb-student-preview:has([data-builder-menu])))>.native-layout.pp-mobile-open>.native-sidebar{
+html[data-theme] :is(#teacher-app:has(#classroom-materials-root .mb-authoring),#teacher-app:has(#classroom-materials-root .mb-student-preview [data-builder-menu]))>.native-layout>.native-sidebar{display:none!important;}
+html[data-theme] :is(#teacher-app:has(#classroom-materials-root .mb-authoring),#teacher-app:has(#classroom-materials-root .mb-student-preview [data-builder-menu]))>.native-layout.pp-mobile-open>.native-sidebar{
  display:flex!important;position:fixed!important;inset:auto!important;
  top:var(--pp-builder-nav-top,60px)!important;left:var(--pp-builder-nav-left,12px)!important;right:auto!important;bottom:auto!important;
  width:min(240px,calc(100vw - 24px))!important;max-height:var(--pp-builder-nav-height,calc(100dvh - 72px))!important;
@@ -901,11 +901,11 @@ html[data-theme] #teacher-app:has(#classroom-materials-root :is(.mb-authoring,.m
  background:var(--pp-surface,#f4f5f7)!important;opacity:1!important;
  box-shadow:0 10px 32px #0003!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
 }
-html[data-theme] #teacher-app:has(#classroom-materials-root :is(.mb-authoring,.mb-student-preview:has([data-builder-menu])))>.native-layout.pp-mobile-open>.native-sidebar :is(.native-sidebar-toggle,.pp-mobile-profile-entry){display:none!important;}
-html[data-theme] #teacher-app:has(#classroom-materials-root :is(.mb-authoring,.mb-student-preview:has([data-builder-menu])))>.native-layout.pp-mobile-open>.native-sidebar button[data-native-tab]{
+html[data-theme] :is(#teacher-app:has(#classroom-materials-root .mb-authoring),#teacher-app:has(#classroom-materials-root .mb-student-preview [data-builder-menu]))>.native-layout.pp-mobile-open>.native-sidebar :is(.native-sidebar-toggle,.pp-mobile-profile-entry){display:none!important;}
+html[data-theme] :is(#teacher-app:has(#classroom-materials-root .mb-authoring),#teacher-app:has(#classroom-materials-root .mb-student-preview [data-builder-menu]))>.native-layout.pp-mobile-open>.native-sidebar button[data-native-tab]{
  width:100%!important;min-width:0!important;justify-content:flex-start!important;gap:12px!important;padding:10px 12px!important;
 }
-html[data-theme] #teacher-app:has(#classroom-materials-root :is(.mb-authoring,.mb-student-preview:has([data-builder-menu])))>.native-layout.pp-mobile-open>.native-sidebar .native-nav-text{
+html[data-theme] :is(#teacher-app:has(#classroom-materials-root .mb-authoring),#teacher-app:has(#classroom-materials-root .mb-student-preview [data-builder-menu]))>.native-layout.pp-mobile-open>.native-sidebar .native-nav-text{
  display:inline!important;visibility:visible!important;opacity:1!important;
 }
 html[data-theme] #teacher-app :is(.mb-authoring>.mb-builder-toolbar,.mb-student-preview .mb-preview-tools-row)>.mb-builder-nav-toggle{
@@ -917,11 +917,11 @@ html[data-theme] #teacher-app :is(.mb-authoring>.mb-builder-toolbar,.mb-student-
 html[data-theme="dark"] #teacher-app :is(.mb-authoring>.mb-builder-toolbar,.mb-student-preview .mb-preview-tools-row)>.mb-builder-nav-toggle{color:#f0edf5!important;background:#302a3b!important;box-shadow:0 3px 10px #0003!important;}
 html[data-theme] #teacher-app :is(.mb-authoring>.mb-builder-toolbar,.mb-student-preview .mb-preview-tools-row)>.mb-builder-nav-toggle:focus-visible{outline:2px solid #9262ce;outline-offset:2px;}
 
-html[data-theme="dark"] #teacher-app:has(#classroom-materials-root :is(.mb-authoring,.mb-student-preview:has([data-builder-menu])))>.native-layout.pp-mobile-open>.native-sidebar{background:#30283b!important;color:#f0edf5!important;}
+html[data-theme="dark"] :is(#teacher-app:has(#classroom-materials-root .mb-authoring),#teacher-app:has(#classroom-materials-root .mb-student-preview [data-builder-menu]))>.native-layout.pp-mobile-open>.native-sidebar{background:#30283b!important;color:#f0edf5!important;}
 
 /* One stable menu anchor in Builder, independent of global header visibility.
    The mobile shell must not show a second hamburger in its brand header. */
-html[data-theme] #teacher-app:has(#classroom-materials-root :is(.mb-authoring,.mb-student-preview:has([data-builder-menu]))) #teacher-header #pp-mobile-menu{display:none!important;}
+html[data-theme] :is(#teacher-app:has(#classroom-materials-root .mb-authoring),#teacher-app:has(#classroom-materials-root .mb-student-preview [data-builder-menu])) #teacher-header #pp-mobile-menu{display:none!important;}
 html[data-theme] #teacher-app #classroom-materials-root .mb-authoring>.mb-builder-toolbar:has(>.mb-builder-nav-toggle){
  flex-wrap:nowrap!important;align-items:center!important;
 }
