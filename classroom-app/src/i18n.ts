@@ -7,8 +7,8 @@ const listeners=new Set<()=>void>();
 export const getLanguage=()=>language;
 export function setLanguage(value:Language){
  try{localStorage.setItem('profiprofit-language',value);localStorage.setItem('mec:language',value);}catch{}
- if(value===language)return;language=value;
  document.documentElement.lang=value;
+ if(value===language)return;language=value;
  listeners.forEach(listener=>listener());
  window.dispatchEvent(new CustomEvent('classroom:language',{detail:{language:value}}));
 }

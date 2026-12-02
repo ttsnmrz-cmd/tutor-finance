@@ -55,6 +55,8 @@ try{
  check(fields.every(el=>getComputedStyle(el).borderTopWidth==='1px'&&getComputedStyle(el).borderTopColor==='rgb(130, 115, 143)'),'dark Settings needs distinct input borders');
  check(getComputedStyle(telegramLink).color==='rgb(229, 212, 255)','dark Telegram link lacks contrast');
  setLanguage(initialLanguage);
+ const languageButton=document.createElement('button');languageButton.setAttribute('data-language-toggle','');languageButton.addEventListener('click',e=>e.stopPropagation());document.body.append(languageButton);
+ const nextLanguage=initialLanguage==='en'?'ru':'en';languageButton.click();check(getLanguage()===nextLanguage&&document.documentElement.lang===nextLanguage&&localStorage.getItem('profiprofit-language')===nextLanguage,'teacher language click did not update or persist');languageButton.click();check(getLanguage()===initialLanguage,'teacher language toggle did not switch back');languageButton.remove();
  settings.remove();
 
  for(const theme of ['light','dark']){
