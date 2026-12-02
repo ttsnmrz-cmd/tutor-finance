@@ -132,14 +132,14 @@ export function ExportDialog({plan,selected,scope,onClose,onExport}:{plan:Plan;s
   }catch(error){setError((error as Error).message);}
   finally{setBusy(false);}
  }
- return <dialog ref={dialog} className="mb-dialog pp-exchange-dialog" onCancel={event=>{event.preventDefault();if(!busy)onClose();}}>
+ return <dialog ref={dialog} className="mb-dialog pp-exchange-dialog pp-export-dialog" onCancel={event=>{event.preventDefault();if(!busy)onClose();}}>
   <h2>{exchangeText('Export material','Экспорт материала')}</h2>
-  <label><input type="checkbox" checked={includeFiles} disabled={busy} onChange={event=>setIncludeFiles(event.target.checked)}/>{exchangeText('Include media files','Включить медиафайлы')}</label>
-  <button type="button" disabled={busy} onClick={()=>void save(true)}>{exchangeText('Export full lesson','Экспорт всего урока')}</button>
-  <fieldset><legend>{exchangeText('Exercises to export','Упражнения для экспорта')}</legend>
-   {plan.stages.flatMap(stage=>plan.blocks.filter(block=>block.stage===stage.id).map(block=><label key={block.id}>
-    <input type="checkbox" checked={ids.has(block.id)} onChange={()=>setIds(old=>{const next=new Set(old);next.has(block.id)?next.delete(block.id):next.add(block.id);return next;})}/>{stage.name} · {block.title||block.type}
-   </label>))}
+  <label className="pp-export-option"><input type="checkbox" checked={includeFiles} disabled={busy} onChange={event=>setIncludeFiles(event.target.checked)}/>{exchangeText('Include media files','Включить медиафайлы')}</label>
+  <button type="button" className="pp-export-full" disabled={busy} onClick={()=>void save(true)}>{exchangeText('Export full lesson','Экспорт всего урока')}</button>
+  <fieldset disabled={busy} className="pp-export-exercises"><legend>{exchangeText('Exercises to export','Упражнения для экспорта')}</legend><div className="pp-export-list">
+   {plan.stages.flatMap(stage=>plan.blocks.filter(block=>block.stage===stage.id).map(block=><label className="pp-export-option" key={block.id}>
+    <input type="checkbox" checked={ids.has(block.id)} onChange={()=>setIds(old=>{const next=new Set(old);next.has(block.id)?next.delete(block.id):next.add(block.id);return next;})}/><span><small>{stage.name}</small>{block.title||block.type}</span>
+   </label>))}</div>
   </fieldset>
   {error&&<p role="alert">{error}</p>}{busy&&<p role="status">{exchangeText("Preparing package…","Подготовка пакета…")}</p>}
   <footer className="mb-dialog-actions"><button type="button" disabled={busy} onClick={onClose}>{exchangeText('Close','Закрыть')}</button><button type="button" className="primary" disabled={!ids.size||busy} onClick={()=>void save(false)}>{exchangeText('Export selected','Экспорт выбранного')}</button></footer>
