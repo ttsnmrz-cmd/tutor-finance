@@ -451,7 +451,14 @@ body:has([data-pp-app-loader]) .ml-restore-loading{visibility:hidden;}
 .ml-preview .ml-level-badge{display:inline-flex;align-items:center;flex:none;border:1px solid var(--line);border-radius:6px;padding:2px 6px;font-size:10px;font-weight:650;line-height:1.3;color:var(--purple);background:var(--card);white-space:nowrap;}
 .ml-preview .ml-item-open .ml-material-tags{display:flex;flex-wrap:wrap;gap:4px;min-width:0;}
 .ml-preview .ml-material-tags .ml-material-tag{display:inline-block;max-width:100%;overflow-wrap:anywhere;border-radius:6px;background:var(--soft);color:var(--purple);font-size:11px;font-weight:400;line-height:1.4;padding:3px 6px;}
-.ml-preview .ml-material-tag[data-match=true]{background:color-mix(in srgb,#D99B26 24%,var(--card));color:var(--ink);box-shadow:inset 0 0 0 1px color-mix(in srgb,#D99B26 60%,var(--line));}
+/* Category colors remain recognizable in search results and in both themes. */
+.ml-preview .ml-material-tags .ml-material-tag[data-category=grammar]{background:#EEE6F8;color:#4E2A84;}
+.ml-preview .ml-material-tags .ml-material-tag[data-category=vocabulary]{background:#F6E8BF;color:#79510B;}
+.ml-preview .ml-material-tags .ml-material-tag[data-category=topic]{background:#E3EDF9;color:#28578A;}
+:root[data-theme=dark] .ml-preview .ml-material-tags .ml-material-tag[data-category=grammar]{background:#49365F;color:#DEC9F7;}
+:root[data-theme=dark] .ml-preview .ml-material-tags .ml-material-tag[data-category=vocabulary]{background:#594524;color:#F4D78C;}
+:root[data-theme=dark] .ml-preview .ml-material-tags .ml-material-tag[data-category=topic]{background:#2E4664;color:#C2DBF8;}
+.ml-preview .ml-material-tags .ml-material-tag[data-match=true]{box-shadow:inset 0 0 0 1.5px currentColor;font-weight:650;}
 .ml-preview .ml-controls>.ml-search-input-wrap{position:relative;flex:1 1 190px;min-width:0;}
 .ml-preview .ml-search-input-wrap>input{display:block;width:100%!important;min-width:0!important;min-height:42px!important;box-sizing:border-box;padding:8px 48px 8px 13px!important;border:1px solid var(--line)!important;border-radius:14px!important;background:var(--card)!important;color:var(--ink)!important;font-size:14px;}
 .ml-preview .ml-search-input-wrap>input::-webkit-calendar-picker-indicator{opacity:0;}

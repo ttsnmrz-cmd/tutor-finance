@@ -1,5 +1,5 @@
 import {getLanguage,ui} from '../i18n';
-import {defaultMaterialFilters,filterCount,tagSuggestions,allMaterialTags,matchingTags,type MaterialFilters,type SearchField} from './materialSearch';
+import {defaultMaterialFilters,filterCount,tagSuggestions,categorizedMaterialTags,type MaterialFilters,type SearchField} from './materialSearch';
 import type {LibraryPlan} from './repository';
 import type {Plan} from '../planning/model';
 const tr=(en:string,ru:string)=>getLanguage()==='en'?en:ru;
@@ -31,9 +31,8 @@ export function MaterialSearchFilters({filters,onChange,rows}:{filters:MaterialF
 /** Show saved metadata on every lesson, not just during a search. Matching
  * tags use the same normalized labels as the search engine. */
 export function MaterialListTags({plan,query,field}:{plan:Plan;query:string;field:SearchField}){
- const tags=allMaterialTags(plan);
- const normalize=(text:string)=>text.normalize('NFKC').trim().toLocaleLowerCase();
- const matched=new Set(matchingTags(plan,query,field).map(normalize));
+ const tags=categorizedMaterialTags(plan,query,field);
+ const labels={grammar:ui('Grammar tags'),vocabulary:ui('Vocabulary tags'),topic:ui('Topic tags')};
  if(!tags.length)return null;
- return <span className={'ml-material-tags'+(matched.size?' ml-search-matches':'')}>{tags.map(tag=><span key={tag} className="ml-material-tag" data-match={matched.has(normalize(tag))||undefined} title={tag}>{tag}</span>)}</span>;
+ return <span className={'ml-material-tags'+(tags.some(t=>t.match)?' ml-search-matches':'')}>{tags.map(({category,tag,match})=><span key={category+':'+tag} className="ml-material-tag" data-category={category} data-match={match||undefined} title={labels[category]+': '+tag} aria-label={labels[category]+': '+tag}>{tag}</span>)}</span>;
 }
