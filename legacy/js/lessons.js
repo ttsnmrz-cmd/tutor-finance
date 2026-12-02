@@ -67,6 +67,39 @@ function lessonPriceTotal(l){
 
   return Number(l.price||0);
 }
+// Keep the original lesson tariff; cancellation changes the effective charge, not the tariff.
+function syncLessonPriceStatus(){
+  const price=document.getElementById('edit-price'),status=document.getElementById('edit-status'),student=document.getElementById('edit-student');
+  if(!price||!status||!student)return;
+  const free=status.value==='cancelled_free',group=student.value.startsWith('group:');
+  if(free){
+    if(price.dataset.noCharge!=='true')price.dataset.originalPrice=price.value;
+    price.value='0';price.dataset.noCharge='true';price.disabled=true;
+  }else{
+    if(price.dataset.noCharge==='true')price.value=price.dataset.originalPrice??'';
+    delete price.dataset.noCharge;delete price.dataset.originalPrice;
+    price.disabled=group;
+  }
+  const breakdown=document.getElementById('group-price-breakdown');
+  if(breakdown)breakdown.classList.toggle('pp-no-charge-breakdown',free);
+}
+function initLessonPriceStatus(value){
+  const price=document.getElementById('edit-price'),status=document.getElementById('edit-status');
+  delete price.dataset.noCharge;delete price.dataset.originalPrice;
+  price.value=String(value??'');
+  status.onchange=syncLessonPriceStatus;
+  syncLessonPriceStatus();
+}
+function updateNewLessonPrice(value){
+  const price=document.getElementById('edit-price');
+  if(price.dataset.noCharge==='true')price.dataset.originalPrice=String(value??'');
+  else price.value=String(value??'');
+  syncLessonPriceStatus();
+}
+function lessonPriceForSave(){
+  const price=document.getElementById('edit-price');
+  return Number(price.dataset.noCharge==='true'?price.dataset.originalPrice??0:price.value);
+}
 let lessonDatePickerMonth=null;
 function lessonDateParts(v){const [y,m,d]=String(v||'').split('-').map(Number);return {y,m,d};}
 function lessonDateISO(y,m,d){return String(y).padStart(4,'0')+'-'+String(m).padStart(2,'0')+'-'+String(d).padStart(2,'0');}
@@ -119,8 +152,8 @@ function openNewLessonForDate(date,time='11:00'){
   const select=document.getElementById('edit-student');
   select.prepend(new Option(typeof getLanguage==='function'&&getLanguage()==='en'?'Select a student':'Выберите студента',''));
   select.value='';
-  document.getElementById('edit-price').value='';
-  select.onchange=()=>{if(document.getElementById('edit-id').value)return;const [kind,id]=select.value.split(':');const price=kind==='student'?students.find(s=>String(s.id)===id)?.price:kind==='group'?students.filter(s=>!s.archived&&String(s.group_id)===id).reduce((sum,s)=>sum+Number(s.price||0),0):null;document.getElementById('edit-price').value=price??'';};
+  initLessonPriceStatus('');
+  select.onchange=()=>{if(document.getElementById('edit-id').value)return;const [kind,id]=select.value.split(':');const price=kind==='student'?students.find(s=>String(s.id)===id)?.price:kind==='group'?students.filter(s=>!s.archived&&String(s.group_id)===id).reduce((sum,s)=>sum+Number(s.price||0),0):null;updateNewLessonPrice(price);};
 
   document.getElementById(
     'edit-comment'
@@ -287,6 +320,8 @@ const total=parts.reduce(
   document.getElementById(
     'edit-status'
   ).value=l.status||'pending';
+  initLessonPriceStatus(priceEl.value);
+  document.getElementById('edit-student').onchange=syncLessonPriceStatus;
 
   document.getElementById(
     'edit-comment'
@@ -569,9 +604,7 @@ async function saveLesson(scope='one'){
       document.getElementById('edit-duration').value
     );
 
-    const price=Number(
-      document.getElementById('edit-price').value
-    );
+    const price=lessonPriceForSave();
 
     const status=document.getElementById('edit-status').value;
 

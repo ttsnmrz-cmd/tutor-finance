@@ -256,7 +256,7 @@ html:not([data-theme="dark"]) #teacher-app :is(.primary-btn,button[data-variant=
 
 /* Shared light-theme semantic tokens, formerly declared in legacy CSS. */
 html:not([data-theme="dark"]) :is(#teacher-app,#student-public-view){
-  --bg-color:#F5F6F8;--card-bg:#FFFFFF;--text-color:#22252D;
+  --bg-color:#F5F6F8;--card-bg:#FFFFFF;--text-color:#1F242D;
   --text-secondary:#6B7280;--primary-color:#4E2A84;
   --accent-soft:#F0F1F4;--border-color:#E1E4E8;
   --pp-light-surface:#FFFFFF;
@@ -1090,3 +1090,13 @@ html[data-theme] #teacher-app :is(#classroom-materials-root .mb-material-control
 html[data-theme] #teacher-app :is(#classroom-materials-root .mb-builder-toolbar,#classroom-materials-root .mb-builder-bottom-actions,.mb-builder-toolbar,.mb-builder-bottom-actions) :is(button.mb-manual-save,button.primary):not(:disabled){box-shadow:var(--pp-gold-rest-shadow)!important;}
 @media(hover:hover){html[data-theme] #teacher-app :is(#classroom-materials-root .mb-builder-toolbar,#classroom-materials-root .mb-builder-bottom-actions,.mb-builder-toolbar,.mb-builder-bottom-actions) :is(button.mb-manual-save,button.primary):not(:disabled):hover{filter:none!important;background:#8C5900!important;border-color:#754a00!important;box-shadow:var(--pp-gold-hover-shadow)!important;}}
 html[data-theme] #teacher-app :is(#classroom-materials-root .mb-builder-toolbar,#classroom-materials-root .mb-builder-bottom-actions,.mb-builder-toolbar,.mb-builder-bottom-actions) :is(button.mb-manual-save,button.primary):not(:disabled):active{filter:none!important;background:#754a00!important;border-color:#643f00!important;box-shadow:var(--pp-gold-active-shadow)!important;}
+
+/* Free cancellation: show effective zero without destroying the stored tariff. */
+html[data-theme] #lesson-modal #edit-price[data-no-charge="true"]:disabled{
+ background:#fce8e7!important;border:1px solid #e6aaa8!important;color:#a33b37!important;
+ opacity:1!important;cursor:not-allowed!important;-webkit-text-fill-color:#a33b37!important;
+}
+html[data-theme="dark"] #lesson-modal #edit-price[data-no-charge="true"]:disabled{
+ background:#4a3038!important;border-color:#a76970!important;color:#ffb4b1!important;-webkit-text-fill-color:#ffb4b1!important;
+}
+#lesson-modal #group-price-breakdown.pp-no-charge-breakdown{display:none!important;}

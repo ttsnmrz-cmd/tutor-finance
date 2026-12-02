@@ -215,7 +215,7 @@ function renderDay(){
             </div>
 
             <div class="text-xs text-slate-500 ${['rescheduled','cancelled_charge','cancelled_free'].includes(l.status)?'line-through opacity-60':''}">
-              ${l.duration||60} мин · ${money(lessonPriceTotal(l))}
+              ${l.duration||60} мин · ${money(['cancelled_free','rescheduled'].includes(l.status)?0:lessonPriceTotal(l))}
             </div>
 
             ${l.comment

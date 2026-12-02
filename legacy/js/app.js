@@ -1040,11 +1040,7 @@ async function saveLesson(){
       ).value
     );
 
-    const price=Number(
-      document.getElementById(
-        'edit-price'
-      ).value
-    );
+    const price=lessonPriceForSave();
 
     const status=document.getElementById(
       'edit-status'
@@ -2754,7 +2750,7 @@ function renderPublicStudentCalendar(lessonRows){
         <span class="calendar-event-time">${esc(displayTime(l.time))}</span>
         <span class="calendar-event-title ${['rescheduled','cancelled_charge','cancelled_free'].includes(l.status)?'is-cancelled':''}">${esc(l.student||'Занятие')}</span>
         <span class="calendar-event-meta">${l.duration||60} мин</span>
-        <span class="calendar-event-meta">${esc(money(l.price??publicStudent?.price??0))}</span>
+        <span class="calendar-event-meta">${esc(money(['cancelled_free','rescheduled'].includes(l.status)?0:l.price??publicStudent?.price??0))}</span>
         <span class="status ${publicCalendarTimeStatus(l)==='in_progress'?'bg-green-100 text-green-800':statusClass[publicCalendarTimeStatus(l)]||'bg-slate-100 text-slate-700'}">${publicCalendarTimeStatus(l)==='in_progress'?'● In progress':statusLabels[publicCalendarTimeStatus(l)]||publicCalendarTimeStatus(l)}</span>
       </${tag}>`;}).join(''):'<p class="calendar-empty-day">Нет занятий</p>'}</div>
     </section>`;
