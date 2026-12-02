@@ -30,8 +30,11 @@ async function fill(value:unknown,attach?:()=>Promise<void>){
  Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value')!.set!.call(input,JSON.stringify(value));
  input.dispatchEvent(new Event('input',{bubbles:true}));
  (await wait(()=>{const validate=button('Validate');return validate&&!validate.disabled&&validate;},'Missing Validate')).click();
- await wait(()=>{const save=button('Import');return save&&!save.disabled;},'Import failed validation');
+ await wait(()=>host.querySelector('fieldset p[role=status]'),'Import failed validation');
  await attach?.();
+ await new Promise(resolve=>setTimeout(resolve,50));
+ if(button('Import')?.disabled)button("I'll choose later")?.click();
+ await wait(()=>{const save=button('Import');return save&&!save.disabled;},'Import remains disabled');
  button('Import')!.click();
  await wait(()=>button('Close'),'Import did not save');
 }
