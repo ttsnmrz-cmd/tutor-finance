@@ -392,6 +392,20 @@ try{
   }
   localStorage.removeItem(timerScope+':timer');
  }
+ // Required attachments use the existing editor upload controls, not a second file input.
+ const requiredCases=[
+  {type:'video',kind:'audio',target:'media',name:'Morning routine recording',control:'.mb-media-upload-button'},
+  {type:'text',choiceMode:'gallery',kind:'image',target:'gallery',name:'Morning routine photos',control:'.mb-gallery-editor'},
+  {type:'text',choiceMode:'image_labeling',kind:'image',target:'label',name:'Morning routine diagram',control:'.mb-image-label-toolbar'},
+  {type:'text',choiceMode:'image_gap',kind:'image',target:'label',name:'Morning routine image',control:'.mb-image-label-toolbar'}
+ ];
+ for(const item of requiredCases){
+  const block={...base,id:'required-'+item.target+item.choiceMode,type:item.type,choiceMode:item.choiceMode,content:'',items:[],mediaRequests:[{id:'request-'+item.target,kind:item.kind,target:item.target,name:item.name}]};
+  mount(React.createElement(ExerciseEditor,{key:block.id,block,onChange:()=>{},onSave:()=>{},saveStatus:'saved'}));
+  const notice=await waitFor(()=>holder.querySelector('.pp-required-media'),'required attachment name missing: '+item.name);
+  check(notice.querySelector('strong')?.textContent===item.name&&holder.querySelector(item.control),'filename or existing upload control missing');
+  check(!holder.querySelector('.pp-exchange-request input[type=file]'),'duplicate attachment input in editor');
+ }
  mount(React.createElement(ExercisePreview,{key:'notes-scroll',plan:plan({...base,id:'notes-exercise',type:'text',content:'Reading text',items:[]}),selected:'notes-exercise',scopeKey:'notes-scroll',onBack:()=>{}}));
  const notes=await waitFor(()=>holder.querySelector('.mb-preview-notes'),'notes missing');
  if(matchMedia('(max-width: 700px)').matches){
