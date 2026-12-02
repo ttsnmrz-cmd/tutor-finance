@@ -1,65 +1,30 @@
-# Classroom Materials restoration — scope and compatibility contract
+# Classroom в ProfiProfit
 
-Source reviewed: `ttsnmrz-cmd/classroom-web` deployed bundle `assets/index-Cf2gzXwX.js`, and current `legacy/js/app.js` / `index.html`.
+Этот документ описывает действующую интеграцию в `refactor-modules`. Исходная точка сверки — `6e8bb889`. История первоначального переноса доступна в Git.
 
-## Keep unchanged
-- Root ProfiProfit app, dashboard, weekly calendar, student details, financial cards, four student tabs, payments, auth, and Supabase data.
-- Do not replace root `index.html` with Classroom React app or embed a separate full app iframe.
-- Do not copy Classroom's test notes into the student records.
+## Входные точки
 
-## Existing Classroom implementation
-- Materials listing: `learning_materials` (`id,title,folder_id,revision,updated_at,body`) and `learning_folders` (`id,title,parent_id,position`), filtered by `teacher_id`.
-- Save: RPC `learning_save_material` with `p_id,p_title,p_body,p_revision,p_folder_id`.
-- Publish: RPC `learning_publish_material` with `p_material_id`.
-- Folder operations: RPC `learning_folder_action` with `p_action,p_id,p_title,p_parent`.
-- The bundle also contains a legacy material-section API (`material_section_action`, `save_builder_material`), which must not be silently substituted for the current learning_* contract.
-- Lesson Builder supports exercise types, stages, editing and preview.
-- Student preview includes Pointer and Follow Me teacher/student navigation. These require session and real-time coordination, not only UI buttons.
+- Корневые `index.html` и `404.html` загружают версионированные `/legacy/classroom-assets/classroom.js` и `.css`. [Основной сайт](../index.html) и [резервная страница маршрутов](../404.html).
+- Vite собирает библиотеку из `classroom-app/src/embed.tsx`. Основной сайт вызывает `mountProfiProfitMaterials`, передаёт идентификатор вошедшего преподавателя и существующий Supabase-клиент. При сбое загрузки или монтирования оболочка может открыть резервную библиотеку. [Вход Classroom](../classroom-app/src/embed.tsx), [оболочка сайта](../legacy/js/app.js).
+- `MaterialsLibraryPreview` использует `createProductionRepository`. Библиотека открывает Material Builder с тем же сеансом. `ExercisePreview` используется в режиме предпросмотра, Live Classroom и Homework. Студенческий кабинет получает данные через свой серверный контракт и передаёт их в общий плеер. [Библиотека](../classroom-app/src/materials/MaterialsLibraryPreview.tsx), [плеер](../classroom-app/src/builder/ExercisePreview.tsx).
 
-## Architecture and publication
+## Хранилище и восстановление
 
-- Root `index.html` and `404.html` load Classroom JS and CSS from `/legacy/classroom-assets/`. The Vite library entry is `classroom-app/src/embed.tsx`. The host mounts the React Materials library in `#tab-materials` with its existing authenticated session. If the bundle fails to load or mount, the host can show the reserve library through `loadNativeMaterials()`.
-- [Stage compiled Classroom assets](../.github/workflows/stage-classroom-assets.yml) builds from `classroom-app/`, verifies the embed, and commits the JS, CSS and matching asset versions in both root HTML files. GitHub Pages publishes the resulting `refactor-modules` commit to `profiprofit.com`.
-- The historical `publish-unified-site.yml` workflow imported a prebuilt archive and replaced the site tree. Its configuration was retired after the repository-based release path was verified. The rollout steps below document the original restoration.
+| Данные | Действующий контракт |
+| --- | --- |
+| Папки | `material_sections`. Поле `parent_id` задаёт вложенность. Репозиторий проверяет принадлежность папки текущему преподавателю и предотвращает циклы. |
+| Черновики | `teaching_lesson_plans`. Поле `body` содержит `Plan`, `section_id` связывает план с папкой. При сохранении проверяются преподаватель и ожидаемая `revision`. При конфликте интерфейс сохраняет локальный черновик для восстановления. |
+| Версии и номера | Публикация материала добавляет снимок в `teaching_lesson_versions`. Отображаемые номера библиотека читает из `teacher_material_numbers`. |
+| Импорт и экспорт | Exchange v1 проверяет пакет и создаёт черновик через действующий репозиторий. Отложенные медиа остаются запросами. Прямые ссылки на приватные файлы Supabase заменяются ссылками внутри переносимого пакета либо запросами на медиа. |
+| Медиа | Бакеты `classroom-images` и `classroom-media`. Доступ преподавателя определяется политиками Storage. Для ученических маршрутов проверяйте соответствующий серверный путь выдачи медиа, включая Edge Function `student-material-image`. |
 
-## Standalone Classroom retirement
+Проверку владения на клиенте дополняют серверные разрешения Supabase. При восстановлении сопоставьте реальные таблицы, grants и RLS с исходниками, включая учётные записи преподавателей, версии материалов, номера, Storage, доступ к Snapshot Progress и Homework. Документы rollout и файлы из `supabase/drafts` содержат исторические планы и требуют сверки с фактически применённой схемой. [Репозиторий материалов](../classroom-app/src/materials/productionRepository.ts), [доступ к медиа](../legacy/supabase/functions/student-material-image/index.ts), [Exchange v1](profiprofit-exchange-v1-chatgpt.md), [Snapshot Progress](snapshot-progress-rollout.md).
 
-- The former local entry `classroom-app/index.html` pointed to the missing `src/main.tsx`. Its disconnected sign-in, teacher shell, iframe panels and supporting styles can be removed as one group. The live Vite entry remains `classroom-app/src/embed.tsx`.
-- `classroom.profiprofit.com` is published separately from [`classroom-web`](https://github.com/ttsnmrz-cmd/classroom-web). Its sign-in page still responds. Its compiled bundles include an iframe integration with `profiprofit.com/classroom.html?widget=…`. That URL already returns the ProfiProfit route fallback with HTTP 404. Treat the widget URL and its message protocol as a legacy contract. A redirect to a page inside that iframe would leave the old parent expecting a widget response.
-- The retirement removes `legacy/classroom.html`, `legacy/js/classroom-widget.js`, `legacy/js/classroom-lesson-entry.js` and `legacy/css/classroom-widget.css` as one unit. The active HTML, source and compiled bundle have no references to these files. The payment test covers script ordering on the remaining entry points. Publish and verify the [redirect on the old Classroom hostname](https://github.com/ttsnmrz-cmd/classroom-web/pull/1) before taking these paths out of service.
-- The agreed retirement retains the historical data in a verified backup. No content or old credentials are migrated. See the [publication and rollback plan](https://github.com/ttsnmrz-cmd/classroom-web/blob/migration/preview-profiprofit-transition/CLASSROOM-TRANSITION.md).
-- The active lesson-content iframe, media embeds, and the reserve materials library stay in the ProfiProfit runtime.
+## Сборка и безопасная проверка
 
-## Acceptance criteria
-1. Material library and folders open inside current ProfiProfit shell.
-2. Existing material body can be opened and edited without schema loss; new materials can be created and saved using correct revision.
-3. All exercise types in the source are preserved, not reduced to a generic text editor.
-4. Teacher/student preview works with Pointer and Follow Me; verify actual cross-session delivery.
-5. Existing students, calendar, finance, and approved UI remain unchanged.
-6. Test in browser and confirm publication only after feature verification.
+1. Сверьте production-коммит, версии ассетов в обоих HTML и подготовьте проверенную точку отката. При восстановлении БД используйте отдельное окружение и проверьте восстановление до любых действий с production.
+2. Установите зависимости по lock-файлу из `classroom-app` и запустите `pnpm build`. Workflow **Stage compiled Classroom assets** собирает JS/CSS и записывает их версии в корневой HTML. GitHub Pages публикует результат из `refactor-modules`. [Workflow сборки](../.github/workflows/stage-classroom-assets.yml).
+3. На отдельном стенде проверьте вход двух преподавателей, изоляцию библиотек, папки, сохранение и конфликт ревизий, Exchange v1, доступ к файлам, Live Classroom и Homework. Используйте синтетические материалы и учеников.
+4. После отдельно согласованного выпуска сверьте опубликованные HTML, JS и CSS с Git. При недоступности React-библиотеки проверьте панель загрузки, состояние текущего входа и резервную библиотеку.
 
-This file is a migration checklist, not a claim that the feature has been restored.
-
-
-## Verified source integration — 2026-11-22
-
-Source repository: `ttsnmrz-cmd/my-english-classroom`, branch `source/latest-classroom-2026-11-22`, path `source/app/`.
-
-- Vite + React 19 + TypeScript app: `source/app/package.json`.
-- Real editor: `src/builder/MaterialBuilder.tsx`, `ExerciseEditor.tsx`, `ExercisePreview.tsx`.
-- Library UI: `src/materials/MaterialsLibraryPreview.tsx`; currently imports **mockRepository** (localStorage), not production persistence.
-- Existing `src/blocks/MaterialsLibrary.tsx` also uses localStorage for folders/text drafts.
-- Main entry `src/main.tsx` checks `teacher_accounts` and `student_access_links` for authorization; this is incompatible with production teacher auth until adapted.
-- `src/planning/api.ts` calls `save_teaching_plan`, `publish_teaching_plan`, and `create_planned_live_session` RPCs. These were NOT created by the five-table production SQL migration.
-- Classroom migration `source/app/supabase/migrations/006_teaching_lesson_plans.sql` references Classroom-specific `teacher_accounts`, `live_sessions` and other functions. **Do not run it unmodified against ProfiProfit**.
-
-### Safe integration gates
-
-1. Preserve production Dashboard, Students, Calendar, Payments and existing Supabase Auth.
-2. Copy the existing React builder source into an isolated build target, rather than copying the public compiled JS.
-3. Replace mockRepository with a real production repository using `material_sections`, `teaching_lesson_plans` and `teaching_lesson_versions`, scoped by the existing authenticated user. Never seed sample content into production.
-4. Implement and test revision-aware save and publish with matching database functions or equivalent secure repository methods. Enforce teacher ownership and revision conflicts.
-5. Mount the built UI only inside the Materials section, reusing the parent session. Do not introduce a second sign-in, replace the main entrypoint, or change the finance tables.
-6. Validate build, folder nesting, edit/save/reload, publish/preview, and permissions in a staging deployment before changing production.
-
-This branch is staging only; the Builder is **not** integrated or published by this document.
+Исторический standalone Classroom и его iframe-протокол относятся к [отдельному репозиторию](https://github.com/ttsnmrz-cmd/classroom-web). Для восстановления интегрированного Builder используйте исходники текущего ProfiProfit и штатную Vite-сборку.

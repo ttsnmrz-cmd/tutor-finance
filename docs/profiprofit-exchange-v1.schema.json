@@ -80,7 +80,8 @@
       "properties": {
         "textbook": {
           "type": "string",
-          "minLength": 1
+          "minLength": 1,
+          "pattern": "\\S"
         },
         "level": {
           "type": "string"
@@ -104,7 +105,9 @@
           "type": "string"
         }
       },
-      "additionalProperties": true
+      "additionalProperties": {
+        "type": "string"
+      }
     },
     "request": {
       "type": "object",
@@ -117,7 +120,8 @@
       "properties": {
         "id": {
           "type": "string",
-          "minLength": 1
+          "minLength": 1,
+          "pattern": "\\S"
         },
         "kind": {
           "enum": [
@@ -128,7 +132,8 @@
         },
         "name": {
           "type": "string",
-          "minLength": 1
+          "minLength": 1,
+          "pattern": "\\S"
         },
         "target": {
           "enum": [
@@ -143,6 +148,12 @@
         },
         "caption": {
           "type": "string"
+        },
+        "widthPercent": {
+          "type": "number",
+          "minimum": 30,
+          "maximum": 100,
+          "description": "Width relative to the gallery container. Valid only for gallery image requests."
         }
       },
       "additionalProperties": true,
@@ -170,6 +181,42 @@
             "properties": {
               "target": {
                 "const": "media"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "widthPercent"
+            ],
+            "properties": {
+              "widthPercent": {}
+            }
+          },
+          "then": {
+            "properties": {
+              "target": {
+                "const": "gallery"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "target"
+            ],
+            "properties": {
+              "target": {
+                "const": "inline"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "id": {
+                "pattern": "^[a-fA-F0-9-]{36}$"
               }
             }
           }
@@ -221,19 +268,23 @@
         },
         "inlineChoiceId": {
           "type": "string",
-          "minLength": 1
+          "minLength": 1,
+          "pattern": "\\S"
         },
         "columnWordId": {
           "type": "string",
-          "minLength": 1
+          "minLength": 1,
+          "pattern": "\\S"
         },
         "letterWordId": {
           "type": "string",
-          "minLength": 1
+          "minLength": 1,
+          "pattern": "\\S"
         },
         "sentenceId": {
           "type": "string",
-          "minLength": 1
+          "minLength": 1,
+          "pattern": "\\S"
         },
         "sentenceTiles": {
           "type": "array",
@@ -246,7 +297,8 @@
             "properties": {
               "id": {
                 "type": "string",
-                "minLength": 1
+                "minLength": 1,
+                "pattern": "\\S"
               },
               "parts": {
                 "type": "array",
@@ -274,7 +326,8 @@
       "properties": {
         "id": {
           "type": "string",
-          "minLength": 1
+          "minLength": 1,
+          "pattern": "\\S"
         },
         "name": {
           "type": "string"
@@ -308,7 +361,8 @@
       "properties": {
         "id": {
           "type": "string",
-          "minLength": 1
+          "minLength": 1,
+          "pattern": "\\S"
         },
         "text": {
           "type": "string"
@@ -337,7 +391,8 @@
       "properties": {
         "id": {
           "type": "string",
-          "minLength": 1
+          "minLength": 1,
+          "pattern": "\\S"
         },
         "stage": {
           "type": "string"
@@ -437,7 +492,8 @@
             "properties": {
               "id": {
                 "type": "string",
-                "minLength": 1
+                "minLength": 1,
+                "pattern": "\\S"
               },
               "title": {
                 "type": "string"
@@ -461,7 +517,8 @@
             "properties": {
               "id": {
                 "type": "string",
-                "minLength": 1
+                "minLength": 1,
+                "pattern": "\\S"
               },
               "answer": {
                 "type": "string"
@@ -469,23 +526,23 @@
               "x": {
                 "type": "number",
                 "minimum": 0,
-                "maximum": 100
+                "maximum": 100.000001
               },
               "y": {
                 "type": "number",
                 "minimum": 0,
-                "maximum": 100
+                "maximum": 100.000001
               },
               "w": {
                 "type": "number",
                 "minimum": 0,
-                "maximum": 100,
+                "maximum": 100.000001,
                 "exclusiveMinimum": 0
               },
               "h": {
                 "type": "number",
                 "minimum": 0,
-                "maximum": 100,
+                "maximum": 100.000001,
                 "exclusiveMinimum": 0
               },
               "shape": {
@@ -495,7 +552,8 @@
                 ]
               }
             },
-            "additionalProperties": true
+            "additionalProperties": true,
+            "description": "Percent coordinates. Import also checks x+w and y+h against 100.000001."
           }
         },
         "labelDistractors": {
@@ -534,8 +592,7 @@
           }
         },
         "wordsPerColumn": {
-          "type": "number",
-          "minimum": 0
+          "description": "Normally an editor number. Exchange v1 does not validate this metadata field."
         },
         "mediaRequests": {
           "type": "array",
@@ -561,7 +618,10 @@
               },
               "base64": {
                 "type": "string",
-                "contentEncoding": "base64"
+                "contentEncoding": "base64",
+                "minLength": 4,
+                "pattern": "^[A-Za-z0-9+/]*(?:={1,2})?$",
+                "description": "Importer additionally checks four-character alignment, request ID, MIME type and decoded size."
               }
             },
             "additionalProperties": true
@@ -579,7 +639,8 @@
             "properties": {
               "id": {
                 "type": "string",
-                "minLength": 1
+                "minLength": 1,
+                "pattern": "\\S"
               },
               "videoId": {
                 "type": "string",
@@ -605,11 +666,13 @@
             "properties": {
               "id": {
                 "type": "string",
-                "minLength": 1
+                "minLength": 1,
+                "pattern": "\\S"
               },
               "url": {
                 "type": "string",
-                "pattern": "^https://"
+                "pattern": "^\\s*[hH][tT][tT][pP][sS]:",
+                "description": "Import requires a parseable HTTPS URL without embedded credentials."
               },
               "kind": {
                 "enum": [
@@ -629,6 +692,21 @@
           "items": {
             "type": "string"
           }
+        },
+        "legacyMediaCaption": {
+          "type": "string"
+        },
+        "mediaContentIsText": {
+          "type": "boolean"
+        },
+        "labelImage": false,
+        "galleryImages": {
+          "type": "array",
+          "maxItems": 0
+        },
+        "mediaFiles": {
+          "type": "array",
+          "maxItems": 0
         }
       },
       "additionalProperties": true,
@@ -800,6 +878,102 @@
               "maxContains": 20
             }
           }
+        },
+        {
+          "if": {
+            "required": [
+              "mediaRequests"
+            ],
+            "properties": {
+              "mediaRequests": {
+                "contains": {
+                  "required": [
+                    "target"
+                  ],
+                  "properties": {
+                    "target": {
+                      "const": "gallery"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "choiceMode"
+            ],
+            "properties": {
+              "choiceMode": {
+                "const": "gallery"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "mediaRequests"
+            ],
+            "properties": {
+              "mediaRequests": {
+                "contains": {
+                  "required": [
+                    "target"
+                  ],
+                  "properties": {
+                    "target": {
+                      "const": "label"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "choiceMode"
+            ],
+            "properties": {
+              "choiceMode": {
+                "enum": [
+                  "image_labeling",
+                  "image_gap"
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "mediaRequests"
+            ],
+            "properties": {
+              "mediaRequests": {
+                "contains": {
+                  "required": [
+                    "target"
+                  ],
+                  "properties": {
+                    "target": {
+                      "const": "media"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "const": "video"
+              }
+            }
+          }
         }
       ],
       "dependentRequired": {
@@ -830,7 +1004,8 @@
         },
         "title": {
           "type": "string",
-          "minLength": 1
+          "minLength": 1,
+          "pattern": "\\S"
         },
         "cefr": {
           "type": "string"
@@ -889,5 +1064,6 @@
       },
       "additionalProperties": true
     }
-  }
+  },
+  "description": "Structural schema for ProfiProfit Exchange v1. The application additionally checks cross-references, unique IDs, HTML markers, private fields, temporary links, and decoded media sizes."
 }
