@@ -888,3 +888,20 @@ html[data-theme] .mb-builder.mb-student-preview .mb-preview-footer>.mb-student-n
   height:100%!important;max-height:100%!important;min-height:0!important;overflow:hidden!important;
  }
 }
+
+
+/* Live Notes: one icon size and one hit target for every formatting action. */
+.mb-builder.mb-student-preview .mb-preview-notes-heading .mb-notes-format button{
+ display:inline-flex!important;align-items:center!important;justify-content:center!important;
+ width:32px!important;min-width:32px!important;max-width:32px!important;height:32px!important;min-height:32px!important;
+ flex:0 0 32px!important;padding:0!important;box-sizing:border-box!important;line-height:1!important;
+}
+.mb-builder.mb-student-preview .mb-preview-notes-heading svg{
+ width:18px!important;height:18px!important;flex:0 0 18px!important;stroke-width:1.8!important;
+}
+@media(min-width:701px) and (max-width:1180px){
+ .mb-builder.mb-student-preview[data-lesson-inner-scroll="true"] .mb-preview-notes-heading{flex-wrap:wrap!important;}
+ .mb-builder.mb-student-preview[data-lesson-inner-scroll="true"] .mb-preview-workspace{gap:10px!important;}
+ .mb-builder.mb-student-preview[data-lesson-inner-scroll="true"] .mb-preview-notes:not(.expanded){width:clamp(220px,28%,300px)!important;flex:0 0 clamp(220px,28%,300px)!important;}
+ .mb-builder.mb-student-preview[data-lesson-inner-scroll="true"] .mb-student-body{padding:10px!important;}
+}

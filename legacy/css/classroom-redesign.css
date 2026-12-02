@@ -2125,3 +2125,58 @@ html[data-theme] :is(#teacher-app,#student-live-material) .mb-builder[data-lesso
 /* Lock the outer page only while the real teacher lesson is visible. */
 html:has(#teacher-app:not(.hidden) #tab-materials:not(.hidden):not([hidden]) .mb-builder[data-lesson-inner-scroll="true"]),
 html:has(#teacher-app:not(.hidden) #tab-materials:not(.hidden):not([hidden]) .mb-builder[data-lesson-inner-scroll="true"]) body{overflow:hidden!important;}
+
+
+/* Consistent Live Notes icon geometry, including the learner copy action. */
+html[data-theme] :is(.mb-preview-notes-heading,.pp-student-live-notes h3) svg{
+ width:18px!important;height:18px!important;flex:0 0 18px!important;stroke-width:1.8!important;
+}
+html[data-theme] .mb-builder.mb-student-preview .mb-preview-notes-heading .mb-notes-format button,
+html[data-theme] .pp-student-live-notes h3>button{
+ display:inline-flex!important;align-items:center!important;justify-content:center!important;
+ width:32px!important;min-width:32px!important;max-width:32px!important;height:32px!important;min-height:32px!important;
+ flex:0 0 32px!important;padding:0!important;line-height:1!important;box-sizing:border-box!important;
+ border:1px solid transparent!important;border-radius:8px!important;background:transparent!important;box-shadow:none!important;color:inherit!important;
+}
+html[data-theme] :is(.mb-preview-notes-heading .mb-notes-format,.pp-student-live-notes h3)>button:hover{background:var(--pp-raised)!important;border-color:var(--pp-shell-border)!important;}
+/* Branded modal, also usable before the React bundle loads. */
+html dialog.pp-app-dialog[open]{
+ position:fixed!important;inset:0!important;margin:auto!important;box-sizing:border-box!important;
+ width:min(520px,calc(100vw - 32px))!important;max-height:85dvh!important;overflow:auto!important;padding:24px!important;
+ border-radius:12px!important;background:#fff!important;color:#1f242d!important;border:1px solid #d9dce3!important;
+ box-shadow:0 16px 48px #20113033!important;
+}
+html[data-theme="dark"] dialog.pp-app-dialog[open]{background:#292435!important;color:#f0edf5!important;border-color:#51475f!important;}
+dialog.pp-app-dialog::backdrop{background:#17132277;}
+dialog.pp-app-dialog h2{font-size:21px!important;line-height:1.3!important;margin:0 0 14px!important;font-weight:700!important;color:inherit!important;}
+dialog.pp-app-dialog p{font-size:15px!important;line-height:1.55!important;white-space:pre-wrap;overflow-wrap:anywhere;color:inherit!important;}
+dialog.pp-app-dialog .mb-dialog-actions{display:flex!important;flex-wrap:wrap!important;gap:8px!important;justify-content:flex-end!important;margin-top:22px!important;}
+html[data-theme] dialog.pp-app-dialog .mb-dialog-actions>button{height:auto!important;min-height:40px!important;white-space:normal!important;max-width:100%;font-size:14px!important;}
+/* Tablet: let toolbar groups wrap without overflow; retain usable exercise width. */
+@media(min-width:781px) and (max-width:1180px){
+ html[data-theme] #student-live-material[data-compact-student-live] .pp-student-live-content{
+  grid-template-columns:minmax(0,1fr) clamp(220px,25%,280px)!important;gap:10px!important;
+ }
+ html[data-theme] #student-live-material[data-compact-student-live]>.pp-student-live-header.app-header{
+  gap:6px!important;padding:8px 10px!important;min-height:56px!important;
+ }
+ html[data-theme] #student-live-material[data-compact-student-live] .pp-student-header-actions{gap:6px!important;}
+ html[data-theme] #student-live-material[data-compact-student-live] .pp-student-live-header :is(#pointerToggle,.pp-student-return,.mb-preview-vocabulary-button,.mb-preview-notebook-button){
+  padding:6px 9px!important;font-size:13px!important;
+ }
+ html[data-theme] #teacher-app #classroom-materials-root .mb-builder[data-lesson-inner-scroll="true"]>.mb-preview-workspace{gap:10px!important;}
+ html[data-theme] #teacher-app #classroom-materials-root .mb-builder[data-lesson-inner-scroll="true"]>.mb-preview-workspace>.mb-preview-notes:not(.expanded){width:clamp(220px,28%,300px)!important;flex:0 0 clamp(220px,28%,300px)!important;padding:10px!important;}
+ html[data-theme] :is(#teacher-app,#student-live-material) .mb-builder[data-lesson-inner-scroll="true"] .mb-student-body{padding:10px!important;}
+ html[data-theme] #teacher-app .mb-builder[data-lesson-inner-scroll="true"] .mb-preview-notes-heading{flex-wrap:wrap!important;margin:0!important;padding:4px 0!important;}
+ html[data-theme] #teacher-app .mb-builder[data-lesson-inner-scroll="true"] .mb-notes-format-host{margin-inline-start:auto!important;}
+ html[data-theme] #teacher-app .mb-builder.mb-student-preview .mb-preview-tools-row:has(.mb-preview-timer)>.mb-preview-controls{flex-wrap:wrap!important;gap:6px!important;max-width:100%!important;}
+}
+@media(min-width:701px) and (max-width:780px){
+ html[data-theme] #teacher-app #classroom-materials-root .mb-builder[data-lesson-inner-scroll="true"]>.mb-preview-workspace>.mb-preview-notes:not(.expanded){width:220px!important;flex:0 0 220px!important;padding:10px!important;}
+ html[data-theme] #teacher-app .mb-builder[data-lesson-inner-scroll="true"] .mb-preview-notes-heading{flex-wrap:wrap!important;margin:0!important;padding:4px 0!important;}
+}
+@media(max-width:780px){
+ html[data-theme] #student-live-material[data-compact-student-live]>.pp-student-live-header.app-header{padding:6px 8px!important;gap:6px!important;}
+ html[data-theme] #student-live-material[data-compact-student-live] .pp-student-header-actions{justify-content:flex-start!important;gap:6px!important;}
+ html[data-theme] #student-live-material[data-compact-student-live] .pp-student-live-header :is(#pointerToggle,.pp-student-return,.mb-preview-vocabulary-button,.mb-preview-notebook-button){padding:6px 8px!important;font-size:12px!important;}
+}
