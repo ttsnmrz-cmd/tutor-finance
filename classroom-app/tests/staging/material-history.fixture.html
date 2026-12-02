@@ -110,6 +110,24 @@ try{
  check(!host.querySelector('.ml-preview-bar'),'explicit material link restored live mode');
  check(![...host.querySelectorAll('button')].some(b=>['Lesson link','Exercise link'].includes(b.textContent.trim())),'link buttons still clutter preview');
 
+ // Dirty Builder exit offers all three choices and does not commit discarded edits.
+ host.querySelector('.mb-preview-back').click();
+ const edit=await waitFor(()=>host.querySelector('.mb-authoring'),'return to Builder for discard test');
+ if(edit.dataset.focusMode==='true')edit.querySelector('.mb-builder-focus-toggle').click();
+ const titleInput=await waitFor(()=>edit.querySelector('.mb-crumb-material-title'),'material title input');
+ const nativeSet=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set;
+ nativeSet.call(titleInput,'Discard this title');titleInput.dispatchEvent(new Event('input',{bubbles:true}));
+ await waitFor(()=>edit.querySelector('[data-save-state="pending"]'),'dirty draft did not register');
+ const exit=edit.querySelector('.mb-builder-exit');check(exit,'explicit exit missing');exit.click();
+ const exitDialog=await waitFor(()=>document.querySelector('dialog.pp-app-dialog[open]'),'custom exit confirmation');
+ check(exitDialog.querySelectorAll('[data-choice]').length===3,'exit must offer save discard cancel');
+ exitDialog.querySelector('[data-choice="cancel"]').click();
+ await waitFor(()=>!document.querySelector('dialog.pp-app-dialog[open]'),'cancel exit dialog');
+ check(host.querySelector('.mb-authoring')&&titleInput.value==='Discard this title','cancel exit discarded edits');
+ exit.click();const discard=await waitFor(()=>document.querySelector('dialog.pp-app-dialog [data-choice="discard"]'),'discard choice missing');
+ discard.click();await waitFor(()=>item('Airport'),'discard did not return to library');
+ check(drafts[0].body.title==='Airport'&&drafts[0].revision===1,'discard changed saved material');
+ item('Airport').click();await waitFor(()=>host.querySelector('.mb-crumb-material-title')?.value==='Airport','discarded changes recovered on reopen');
  reopened.unmount();sessionStorage.clear();history.replaceState(null,'',materialLink('missing'));
  const denied=createRoot(host);denied.render(React.createElement(MaterialsLibraryPreview,{user,onOld:()=>{}}));
  await waitFor(()=>host.querySelector('[role="alert"]')?.textContent.includes('access denied'),'unavailable material must report error');
