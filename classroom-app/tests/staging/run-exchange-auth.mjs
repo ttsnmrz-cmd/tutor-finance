@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 
 const chrome=process.argv[2];
 const fixture=process.argv[3]||'exchange-auth';
-assert(['exchange-auth','full-lesson-exchange','p1-exercises','snapshot-finish'].includes(fixture),'Unknown browser fixture');
+assert(['exchange-auth','full-lesson-exchange','p1-exercises','snapshot-finish','ai-lesson-studio'].includes(fixture),'Unknown browser fixture');
 const authenticated=fixture==='exchange-auth';
 const key=process.env.SNAPSHOT_ANON_JWT;
 assert(chrome&&(!authenticated||key),'Load the isolated test environment and supply Chrome executable');

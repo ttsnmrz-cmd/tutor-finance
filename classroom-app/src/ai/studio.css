@@ -1,0 +1,3 @@
+.pp-ai-studio input:not([type=checkbox]) { display:block; width:100%; min-width:0; }
+.pp-ai-studio .pp-ai-main { display:grid; grid-template-columns:1fr 1fr; gap:.65rem; }
+.pp-ai-studio footer { flex-wrap:wrap; }

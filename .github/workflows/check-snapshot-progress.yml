@@ -6,6 +6,8 @@ on:
     branches: [refactor-modules]
     paths:
       - classroom-app/**
+      - legacy/supabase/functions/ai-lesson-studio/**
+      - legacy/supabase/drafts/20261202_ai_lesson_studio_mock.sql
       - docs/profiprofit-exchange-v1*.json
       - legacy/supabase/drafts/20261129_snapshot_progress_combined.sql
       - .github/workflows/check-snapshot-progress.yml
@@ -25,7 +27,7 @@ jobs:
       - run: pnpm dlx ajv-cli@5.0.0 validate --spec=draft2020 --strict=false -s docs/profiprofit-exchange-v1.schema.json -d docs/profiprofit-exchange-v1.fixture.json
       - run: pnpm build
         working-directory: classroom-app
-      - run: node --test tests/snapshot-progress.test.mjs tests/full-lesson-exchange.test.mjs
+      - run: node --test tests/snapshot-progress.test.mjs tests/full-lesson-exchange.test.mjs tests/ai-lesson-studio.test.mjs
         working-directory: classroom-app
       - run: |
           pnpm exec vite --host 127.0.0.1 --port 8769 --strictPort > /tmp/finish-vite.log 2>&1 &
@@ -37,7 +39,7 @@ jobs:
           "$chrome" --headless=new --no-sandbox --disable-dev-shm-usage --virtual-time-budget=45000 --dump-dom http://127.0.0.1:8769/tests/staging/snapshot-finish.fixture.html > /tmp/snapshot-finish.html
           grep -oE '<output id="result">[^<]*</output>' /tmp/snapshot-finish.html
           grep -q '<output id="result">PASS' /tmp/snapshot-finish.html
-          for fixture in full-lesson-exchange p1-exercises; do
+          for fixture in full-lesson-exchange p1-exercises ai-lesson-studio; do
             node tests/staging/run-exchange-auth.mjs "$chrome" "$fixture"
           done
         working-directory: classroom-app
