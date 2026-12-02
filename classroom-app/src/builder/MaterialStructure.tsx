@@ -1,3 +1,4 @@
+import {blockWarnings} from "../exchange/model";
 import {exerciseLabel} from './commands';
 import {useLayoutEffect,useRef,useState} from 'react';
 import type {Block,Plan} from '../planning/model';
@@ -18,6 +19,7 @@ type Props={
 function Grip(){return <svg aria-hidden="true" width="14" height="20" viewBox="0 0 14 20" fill="currentColor"><circle cx="4" cy="5" r="1.4"/><circle cx="10" cy="5" r="1.4"/><circle cx="4" cy="10" r="1.4"/><circle cx="10" cy="10" r="1.4"/><circle cx="4" cy="15" r="1.4"/><circle cx="10" cy="15" r="1.4"/></svg>;}
 
 export function MaterialStructure({plan,active,section,collapsed,menu,onMenu,onToggle,onSelect,onSection,onRename,onDeleteSection,onEditPrompts,onAddSection,onAddExercise,onCopyLink,onCopy,onMove,onDelete,onToggleStudentVisibility,onDrop,onAssignHomework}:Props){
+ const [warning,setWarning]=useState<string|null>(null);
  const listRef=useRef<HTMLDivElement>(null);
  useLayoutEffect(()=>{const list=listRef.current;if(!list||!active)return;const rows=Array.from(list.querySelectorAll<HTMLElement>('.mb-section-row,.mb-structure-exercise')).filter(el=>el.getClientRects().length>0);const index=rows.findIndex(el=>el.dataset.mbBlock===active);if(index<0)return;const first=rows[Math.max(0,index-2)];list.scrollTop+=first.getBoundingClientRect().top-list.getBoundingClientRect().top-4;},[active]);
  const drag=useRef<Drag|null>(null);
@@ -64,9 +66,11 @@ export function MaterialStructure({plan,active,section,collapsed,menu,onMenu,onT
  };}
  function exercise(b:Block){
   const target='exercise:'+b.id;
+  const warnings=blockWarnings(b);
   return <div className={'mb-structure-exercise'+(active===b.id?' active':'')+(b.hiddenFromStudent?' mb-hidden-exercise':'')} key={b.id} data-mb-stage={b.stage} data-mb-block={b.id} data-drop-target={dropTarget===target?'true':undefined} onDragOver={e=>allow(e,target,'exercise')} onDrop={e=>drop(e,b.stage,b.id,'exercise')}>
    <button type="button" className="mb-drag" {...touchHandlers({kind:'exercise',id:b.id})} title={'Drag exercise: '+b.title} aria-label={'Drag exercise: '+b.title}><Grip/></button>
    {b.hiddenFromStudent&&<span className="mb-hidden-eye" title={ui("Hidden from students")} aria-label={ui("Hidden from students")}>◉̸</span>}<button className="mb-select-exercise" aria-current={active===b.id?'step':undefined} title={b.title.trim()||ui(exerciseLabel(b))} onClick={()=>onSelect(b)}><span aria-hidden="true">{numbers.get(b.id)}.</span><span>{b.title.trim()||ui(exerciseLabel(b))}</span></button>
+   {warnings.length>0&&<button type="button" className="pp-exchange-warning" title={warnings.join("\n")} aria-label={warnings.join(". ")} onClick={()=>setWarning(warning===b.id?null:b.id)}>!</button>}{warning===b.id&&warnings.length>0&&<small role="status">{warnings.join(". ")}</small>}
    <div className="mb-menu-wrap"><button className="mb-more" aria-label={ui('Exercise actions')+' '+b.title} aria-expanded={menu===b.id} onClick={()=>onMenu(menu===b.id?null:b.id)}>···</button>{menu===b.id&&<div className="mb-menu"><button onClick={()=>onToggleStudentVisibility(b.id)}>{b.hiddenFromStudent?'◉ '+ui('Show to students'):'◉̸ '+ui('Hide from students')}</button>{!b.hiddenFromStudent&&plan.stages.some(s=>s.id===b.stage&&s.homework)&&<button onClick={()=>onAssignHomework(b.stage)}>{ui('Assign homework section')}</button>}{onCopyLink&&<button type="button" onClick={()=>onCopyLink(b.id)}>{document.documentElement.lang==='ru'?'Копировать ссылку':'Copy link'}</button>}<button onClick={()=>onCopy(b.id)}>{ui('Copy to…')}</button><button onClick={()=>onMove(b.id)}>{ui('Move to…')}</button><button onClick={()=>onDelete(b.id)}>{ui('Delete')}</button></div>}</div>
   </div>;
  }

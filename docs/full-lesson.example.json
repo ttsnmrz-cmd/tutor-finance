@@ -1,0 +1,51 @@
+{
+  "schemaVersion": 1,
+  "title": "My Morning Routine",
+  "cefr": "A1",
+  "age": "Adults",
+  "duration": 30,
+  "framework": "Custom",
+  "vocabulary": "get up, have breakfast, go to work",
+  "grammar": "Present simple with I; at + time",
+  "outcomes": "Describe a morning routine in three short sentences.",
+  "objectives": [{"id":"obj-1","text":"Describe a morning routine.","criterion":"Say three sentences about morning activities and give a time for at least one."}],
+  "stages": [
+    {"id":"intro","name":"Introduction","purpose":"Read a model and identify morning activities.","minutes":5,"notes":"","reflection":false,"homework":false},
+    {"id":"practice","name":"Practice","purpose":"Check understanding and practise a phrase.","minutes":15,"notes":"","reflection":false,"homework":false},
+    {"id":"finish","name":"Speaking and reflection","purpose":"Describe your own routine and check the goal.","minutes":10,"notes":"","reflection":true,"homework":false},
+    {"id":"homework","name":"Homework","purpose":"Review the same phrases in writing.","minutes":0,"notes":"","reflection":false,"homework":true}
+  ],
+  "blocks": [
+    {
+      "id":"reading","stage":"intro","type":"text","title":"Anna's morning",
+      "instructions":"Read the text. Find three morning activities.",
+      "content":"I get up at seven. I have breakfast at eight. I go to work at nine.",
+      "editorFormatting":{"content":{"plain":"I get up at seven. I have breakfast at eight. I go to work at nine.","html":"I <strong>get up</strong> at seven. I <strong>have breakfast</strong> at eight. I <strong>go to work</strong> at nine."}},
+      "items":[],"objectives":["obj-1"],"role":"presentation","scope":"lesson","minutes":5
+    },
+    {
+      "id":"choice","stage":"practice","type":"questions","choiceMode":"single","title":"Check the text",
+      "instructions":"Choose the correct answer.","content":"",
+      "items":[{"prompt":"What time does Anna get up?","options":["At seven.","At eight.","At nine."],"choiceAnswerIndices":[0],"choiceAnswerIndex":0,"expected":"At seven."}],
+      "objectives":["obj-1"],"role":"practice","scope":"lesson","minutes":5
+    },
+    {
+      "id":"gap","stage":"practice","type":"gaps","choiceMode":"typed","title":"Complete the phrase",
+      "instructions":"Type one missing word.","content":"I have ____ at eight.",
+      "items":[{"prompt":"breakfast","expected":"breakfast"}],
+      "objectives":["obj-1"],"role":"practice","scope":"lesson","minutes":10
+    },
+    {
+      "id":"speaking","stage":"finish","type":"questions","title":"Your morning",
+      "instructions":"Say three sentences about your morning. Give a time for at least one activity.",
+      "content":"When do you get up? What do you do next? What do you do after that?",
+      "teacherNote":"Listen for three activities and at least one time. Ask the learner which phrase was easiest to remember.",
+      "items":[],"objectives":["obj-1"],"role":"assessment","scope":"lesson","minutes":10
+    },
+    {
+      "id":"writing","stage":"homework","type":"writing","title":"Write about your morning",
+      "instructions":"Write three sentences about your morning.","content":"Start with: I get up at …",
+      "items":[],"objectives":["obj-1"],"role":"practice","scope":"homework","minutes":0
+    }
+  ]
+}

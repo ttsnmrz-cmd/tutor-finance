@@ -1,0 +1,750 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ProfiProfit exchange v1",
+  "oneOf": [
+    {
+      "type": "object",
+      "required": [
+        "format",
+        "version",
+        "kind",
+        "plan"
+      ],
+      "properties": {
+        "format": {
+          "const": "profiprofit-exchange"
+        },
+        "version": {
+          "const": 1
+        },
+        "kind": {
+          "const": "lesson"
+        },
+        "plan": {
+          "$ref": "#/$defs/plan"
+        }
+      },
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "required": [
+        "format",
+        "version",
+        "kind",
+        "blocks"
+      ],
+      "properties": {
+        "format": {
+          "const": "profiprofit-exchange"
+        },
+        "version": {
+          "const": 1
+        },
+        "kind": {
+          "const": "exercises"
+        },
+        "blocks": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/block"
+          },
+          "minItems": 1
+        }
+      },
+      "additionalProperties": false
+    }
+  ],
+  "$defs": {
+    "format": {
+      "type": "object",
+      "required": [
+        "plain",
+        "html"
+      ],
+      "properties": {
+        "plain": {
+          "type": "string"
+        },
+        "html": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": true
+    },
+    "source": {
+      "type": "object",
+      "required": [
+        "textbook"
+      ],
+      "properties": {
+        "textbook": {
+          "type": "string"
+        },
+        "level": {
+          "type": "string"
+        },
+        "edition": {
+          "type": "string"
+        },
+        "unit": {
+          "type": "string"
+        },
+        "lesson": {
+          "type": "string"
+        },
+        "exercise": {
+          "type": "string"
+        },
+        "page": {
+          "type": "string"
+        },
+        "track": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": true
+    },
+    "request": {
+      "type": "object",
+      "required": [
+        "id",
+        "kind",
+        "name",
+        "target"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "kind": {
+          "enum": [
+            "image",
+            "audio",
+            "video"
+          ]
+        },
+        "name": {
+          "type": "string"
+        },
+        "target": {
+          "enum": [
+            "gallery",
+            "label",
+            "inline",
+            "media"
+          ]
+        },
+        "source": {
+          "$ref": "#/$defs/source"
+        },
+        "caption": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": true
+    },
+    "item": {
+      "type": "object",
+      "required": [
+        "prompt"
+      ],
+      "properties": {
+        "prompt": {
+          "type": "string"
+        },
+        "expected": {
+          "type": "string"
+        },
+        "options": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "choiceAnswerIndex": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "choiceAnswerIndices": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "gapSize": {
+          "enum": [
+            "short",
+            "long",
+            "multiline"
+          ]
+        },
+        "editorFormatting": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/format"
+          }
+        }
+      },
+      "additionalProperties": true
+    },
+    "stage": {
+      "type": "object",
+      "required": [
+        "id",
+        "name",
+        "purpose",
+        "notes",
+        "minutes",
+        "reflection",
+        "homework"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "name": {
+          "type": "string"
+        },
+        "purpose": {
+          "type": "string"
+        },
+        "notes": {
+          "type": "string"
+        },
+        "minutes": {
+          "type": "number",
+          "minimum": 0
+        },
+        "reflection": {
+          "type": "boolean"
+        },
+        "homework": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": true
+    },
+    "objective": {
+      "type": "object",
+      "required": [
+        "id",
+        "text",
+        "criterion"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "text": {
+          "type": "string"
+        },
+        "criterion": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": true
+    },
+    "block": {
+      "type": "object",
+      "required": [
+        "id",
+        "stage",
+        "title",
+        "type",
+        "instructions",
+        "content",
+        "items",
+        "objectives",
+        "role",
+        "scope",
+        "minutes"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "stage": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "type": {
+          "enum": [
+            "text",
+            "questions",
+            "matching",
+            "true_false",
+            "gaps",
+            "video",
+            "ranking",
+            "writing"
+          ]
+        },
+        "instructions": {
+          "type": "string"
+        },
+        "content": {
+          "type": "string"
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/item"
+          }
+        },
+        "objectives": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "role": {
+          "enum": [
+            "presentation",
+            "practice",
+            "assessment"
+          ]
+        },
+        "scope": {
+          "enum": [
+            "lesson",
+            "homework",
+            "reserve"
+          ]
+        },
+        "minutes": {
+          "type": "number",
+          "minimum": 0
+        },
+        "choiceMode": {
+          "enum": [
+            "inline",
+            "columns",
+            "free_columns",
+            "gallery",
+            "image_labeling",
+            "image_gap",
+            "vocabulary_list",
+            "single",
+            "typed",
+            "sentence",
+            "letters"
+          ]
+        },
+        "teacherNote": {
+          "type": "string"
+        },
+        "hiddenFromStudent": {
+          "type": "boolean"
+        },
+        "joinPrevious": {
+          "type": "boolean"
+        },
+        "freeOrdering": {
+          "type": "boolean"
+        },
+        "editorFormatting": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/format"
+          }
+        },
+        "columns": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "title"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "title": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": true
+          }
+        },
+        "labelZones": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "answer",
+              "x",
+              "y",
+              "w",
+              "h"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "answer": {
+                "type": "string"
+              },
+              "x": {
+                "type": "number",
+                "minimum": 0
+              },
+              "y": {
+                "type": "number",
+                "minimum": 0
+              },
+              "w": {
+                "type": "number",
+                "minimum": 0
+              },
+              "h": {
+                "type": "number",
+                "minimum": 0
+              },
+              "shape": {
+                "enum": [
+                  "rectangle",
+                  "oval"
+                ]
+              }
+            },
+            "additionalProperties": true
+          }
+        },
+        "labelDistractors": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "imageGapMode": {
+          "enum": [
+            "type",
+            "drag"
+          ]
+        },
+        "vocabularyWords": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "word",
+              "ipa",
+              "translation"
+            ],
+            "properties": {
+              "word": {
+                "type": "string"
+              },
+              "ipa": {
+                "type": "string"
+              },
+              "translation": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": true
+          }
+        },
+        "wordsPerColumn": {
+          "type": "number",
+          "minimum": 0
+        },
+        "mediaRequests": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/request"
+          }
+        },
+        "exchangeFiles": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "required": [
+              "name",
+              "mime",
+              "base64"
+            ],
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "mime": {
+                "type": "string"
+              },
+              "base64": {
+                "type": "string",
+                "contentEncoding": "base64"
+              }
+            },
+            "additionalProperties": true
+          }
+        },
+        "mediaLinks": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "videoId",
+              "caption"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "videoId": {
+                "type": "string"
+              },
+              "caption": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": true
+          }
+        },
+        "externalMedia": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "url",
+              "kind",
+              "caption"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "url": {
+                "type": "string"
+              },
+              "kind": {
+                "enum": [
+                  "audio",
+                  "video"
+                ]
+              },
+              "caption": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": true
+          }
+        }
+      },
+      "additionalProperties": true,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "text"
+              }
+            },
+            "required": [
+              "type",
+              "choiceMode"
+            ]
+          },
+          "then": {
+            "properties": {
+              "choiceMode": {
+                "enum": [
+                  "inline",
+                  "columns",
+                  "free_columns",
+                  "gallery",
+                  "image_labeling",
+                  "image_gap",
+                  "vocabulary_list"
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "questions"
+              }
+            },
+            "required": [
+              "type",
+              "choiceMode"
+            ]
+          },
+          "then": {
+            "properties": {
+              "choiceMode": {
+                "enum": [
+                  "single"
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "gaps"
+              }
+            },
+            "required": [
+              "type",
+              "choiceMode"
+            ]
+          },
+          "then": {
+            "properties": {
+              "choiceMode": {
+                "enum": [
+                  "typed"
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "ranking"
+              }
+            },
+            "required": [
+              "type",
+              "choiceMode"
+            ]
+          },
+          "then": {
+            "properties": {
+              "choiceMode": {
+                "enum": [
+                  "sentence",
+                  "letters"
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "choiceMode"
+            ]
+          },
+          "then": {
+            "properties": {
+              "type": {
+                "enum": [
+                  "text",
+                  "questions",
+                  "gaps",
+                  "ranking"
+                ]
+              }
+            }
+          }
+        }
+      ]
+    },
+    "plan": {
+      "type": "object",
+      "required": [
+        "schemaVersion",
+        "title",
+        "cefr",
+        "age",
+        "duration",
+        "framework",
+        "vocabulary",
+        "grammar",
+        "outcomes",
+        "objectives",
+        "stages",
+        "blocks"
+      ],
+      "properties": {
+        "schemaVersion": {
+          "const": 1
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1
+        },
+        "cefr": {
+          "type": "string"
+        },
+        "age": {
+          "type": "string"
+        },
+        "duration": {
+          "type": "number",
+          "minimum": 0
+        },
+        "framework": {
+          "enum": [
+            "PPP",
+            "TTT",
+            "TBL",
+            "Custom"
+          ]
+        },
+        "vocabulary": {
+          "type": "string"
+        },
+        "grammar": {
+          "type": "string"
+        },
+        "outcomes": {
+          "type": "string"
+        },
+        "objectives": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/objective"
+          }
+        },
+        "stages": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/stage"
+          }
+        },
+        "blocks": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/block"
+          }
+        },
+        "source": {
+          "type": "string"
+        },
+        "readiness": {
+          "enum": [
+            "draft",
+            "ready"
+          ]
+        }
+      },
+      "additionalProperties": true
+    }
+  }
+}

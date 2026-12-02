@@ -1,0 +1,540 @@
+{
+  "format": "profiprofit-exchange",
+  "version": 1,
+  "kind": "lesson",
+  "plan": {
+    "schemaVersion": 1,
+    "title": "My Morning Routine",
+    "cefr": "A1",
+    "age": "Adults",
+    "duration": 30,
+    "framework": "Custom",
+    "vocabulary": "get up, have breakfast, go to work",
+    "grammar": "Present simple with I; at + time",
+    "outcomes": "Describe a morning routine in three short sentences.",
+    "objectives": [
+      {
+        "id": "obj-1",
+        "text": "Describe a morning routine.",
+        "criterion": "Say three sentences about morning activities and give a time for at least one."
+      }
+    ],
+    "stages": [
+      {
+        "id": "intro",
+        "name": "Introduction",
+        "purpose": "Read a model and identify morning activities.",
+        "minutes": 5,
+        "notes": "",
+        "reflection": false,
+        "homework": false
+      },
+      {
+        "id": "practice",
+        "name": "Practice",
+        "purpose": "Check understanding and practise a phrase.",
+        "minutes": 15,
+        "notes": "",
+        "reflection": false,
+        "homework": false
+      },
+      {
+        "id": "finish",
+        "name": "Speaking and reflection",
+        "purpose": "Describe your own routine and check the goal.",
+        "minutes": 10,
+        "notes": "",
+        "reflection": true,
+        "homework": false
+      },
+      {
+        "id": "homework",
+        "name": "Homework",
+        "purpose": "Review the same phrases in writing.",
+        "minutes": 0,
+        "notes": "",
+        "reflection": false,
+        "homework": true
+      }
+    ],
+    "blocks": [
+      {
+        "id": "reading",
+        "stage": "intro",
+        "type": "text",
+        "title": "Anna's morning",
+        "instructions": "Read the text. Find three morning activities.",
+        "content": "I get up at seven. I have breakfast at eight. I go to work at nine.",
+        "editorFormatting": {
+          "content": {
+            "plain": "I get up at seven. I have breakfast at eight. I go to work at nine.",
+            "html": "I <strong>get up</strong> at seven. I <strong>have breakfast</strong> at eight. I <strong>go to work</strong> at nine."
+          }
+        },
+        "items": [],
+        "objectives": [
+          "obj-1"
+        ],
+        "role": "presentation",
+        "scope": "lesson",
+        "minutes": 5
+      },
+      {
+        "id": "choice",
+        "stage": "practice",
+        "type": "questions",
+        "choiceMode": "single",
+        "title": "Check the text",
+        "instructions": "Choose the correct answer.",
+        "content": "",
+        "items": [
+          {
+            "prompt": "What time does Anna get up?",
+            "options": [
+              "At seven.",
+              "At eight.",
+              "At nine."
+            ],
+            "choiceAnswerIndices": [
+              0
+            ],
+            "choiceAnswerIndex": 0,
+            "expected": "At seven."
+          }
+        ],
+        "objectives": [
+          "obj-1"
+        ],
+        "role": "practice",
+        "scope": "lesson",
+        "minutes": 5
+      },
+      {
+        "id": "gap",
+        "stage": "practice",
+        "type": "gaps",
+        "choiceMode": "typed",
+        "title": "Complete the phrase",
+        "instructions": "Type one missing word.",
+        "content": "I have ____ at eight.",
+        "items": [
+          {
+            "prompt": "breakfast",
+            "expected": "breakfast"
+          }
+        ],
+        "objectives": [
+          "obj-1"
+        ],
+        "role": "practice",
+        "scope": "lesson",
+        "minutes": 10
+      },
+      {
+        "id": "speaking",
+        "stage": "finish",
+        "type": "questions",
+        "title": "Your morning",
+        "instructions": "Say three sentences about your morning. Give a time for at least one activity.",
+        "content": "When do you get up? What do you do next? What do you do after that?",
+        "teacherNote": "Listen for three activities and at least one time. Ask the learner which phrase was easiest to remember.",
+        "items": [],
+        "objectives": [
+          "obj-1"
+        ],
+        "role": "assessment",
+        "scope": "lesson",
+        "minutes": 10
+      },
+      {
+        "id": "writing",
+        "stage": "homework",
+        "type": "writing",
+        "title": "Write about your morning",
+        "instructions": "Write three sentences about your morning.",
+        "content": "Start with: I get up at …",
+        "items": [],
+        "objectives": [
+          "obj-1"
+        ],
+        "role": "practice",
+        "scope": "homework",
+        "minutes": 0
+      },
+      {
+        "id": "match",
+        "stage": "practice",
+        "type": "matching",
+        "title": "match",
+        "instructions": "Read the text. Find three morning activities.",
+        "content": "",
+        "items": [
+          {
+            "prompt": "get",
+            "expected": "up"
+          },
+          {
+            "prompt": "go",
+            "expected": "to work"
+          }
+        ],
+        "objectives": [
+          "obj-1"
+        ],
+        "role": "presentation",
+        "scope": "lesson",
+        "minutes": 0
+      },
+      {
+        "id": "truth",
+        "stage": "practice",
+        "type": "true_false",
+        "title": "truth",
+        "instructions": "Read the text. Find three morning activities.",
+        "content": "",
+        "items": [
+          {
+            "prompt": "Anna gets up at seven.",
+            "expected": "True"
+          }
+        ],
+        "objectives": [
+          "obj-1"
+        ],
+        "role": "presentation",
+        "scope": "lesson",
+        "minutes": 0
+      },
+      {
+        "id": "plain-gap",
+        "stage": "practice",
+        "type": "gaps",
+        "title": "plain-gap",
+        "instructions": "Read the text. Find three morning activities.",
+        "content": "I ____ breakfast.",
+        "items": [
+          {
+            "prompt": "have",
+            "expected": "have"
+          }
+        ],
+        "objectives": [
+          "obj-1"
+        ],
+        "role": "presentation",
+        "scope": "lesson",
+        "minutes": 0
+      },
+      {
+        "id": "order",
+        "stage": "practice",
+        "type": "ranking",
+        "title": "order",
+        "instructions": "Read the text. Find three morning activities.",
+        "content": "",
+        "items": [
+          {
+            "prompt": "Get up"
+          },
+          {
+            "prompt": "Have breakfast"
+          }
+        ],
+        "objectives": [
+          "obj-1"
+        ],
+        "role": "presentation",
+        "scope": "lesson",
+        "minutes": 0
+      },
+      {
+        "id": "sentence",
+        "stage": "practice",
+        "type": "ranking",
+        "title": "sentence",
+        "instructions": "Read the text. Find three morning activities.",
+        "content": "",
+        "items": [
+          {
+            "sentenceId": "s1",
+            "prompt": "I get up.",
+            "expected": "I get up.",
+            "options": [
+              "I",
+              "get up."
+            ],
+            "sentenceTiles": [
+              {
+                "id": "t1",
+                "parts": [
+                  "I"
+                ]
+              },
+              {
+                "id": "t2",
+                "parts": [
+                  "get",
+                  "up."
+                ]
+              }
+            ]
+          }
+        ],
+        "objectives": [
+          "obj-1"
+        ],
+        "role": "presentation",
+        "scope": "lesson",
+        "minutes": 0,
+        "choiceMode": "sentence"
+      },
+      {
+        "id": "letters",
+        "stage": "practice",
+        "type": "ranking",
+        "title": "letters",
+        "instructions": "Read the text. Find three morning activities.",
+        "content": "",
+        "items": [
+          {
+            "letterWordId": "w1",
+            "prompt": "First word in “___ to work”",
+            "expected": "go"
+          }
+        ],
+        "objectives": [
+          "obj-1"
+        ],
+        "role": "presentation",
+        "scope": "lesson",
+        "minutes": 0,
+        "choiceMode": "letters"
+      },
+      {
+        "id": "columns",
+        "stage": "practice",
+        "type": "text",
+        "title": "columns",
+        "instructions": "Read the text. Find three morning activities.",
+        "content": "",
+        "items": [
+          {
+            "columnWordId": "c1",
+            "prompt": "have",
+            "expected": "verbs"
+          },
+          {
+            "columnWordId": "c2",
+            "prompt": "breakfast",
+            "expected": "nouns"
+          }
+        ],
+        "objectives": [
+          "obj-1"
+        ],
+        "role": "presentation",
+        "scope": "lesson",
+        "minutes": 0,
+        "choiceMode": "columns",
+        "columns": [
+          {
+            "id": "verbs",
+            "title": "Verbs"
+          },
+          {
+            "id": "nouns",
+            "title": "Nouns"
+          }
+        ]
+      },
+      {
+        "id": "free-columns",
+        "stage": "practice",
+        "type": "text",
+        "title": "free-columns",
+        "instructions": "Read the text. Find three morning activities.",
+        "content": "",
+        "items": [
+          {
+            "columnWordId": "c3",
+            "prompt": "Have breakfast"
+          }
+        ],
+        "objectives": [
+          "obj-1"
+        ],
+        "role": "presentation",
+        "scope": "lesson",
+        "minutes": 0,
+        "choiceMode": "free_columns",
+        "columns": [
+          {
+            "id": "early",
+            "title": "Early"
+          },
+          {
+            "id": "late",
+            "title": "Late"
+          }
+        ]
+      },
+      {
+        "id": "inline",
+        "stage": "practice",
+        "type": "text",
+        "title": "inline",
+        "instructions": "Read the text. Find three morning activities.",
+        "content": "I ⟦choice:a1⟧ breakfast.",
+        "items": [
+          {
+            "inlineChoiceId": "a1",
+            "prompt": "have",
+            "options": [
+              "have",
+              "go"
+            ],
+            "expected": "have",
+            "choiceAnswerIndex": 0
+          }
+        ],
+        "objectives": [
+          "obj-1"
+        ],
+        "role": "presentation",
+        "scope": "lesson",
+        "minutes": 0,
+        "choiceMode": "inline"
+      },
+      {
+        "id": "gallery",
+        "stage": "practice",
+        "type": "text",
+        "title": "gallery",
+        "instructions": "Read the text. Find three morning activities.",
+        "content": "",
+        "items": [],
+        "objectives": [
+          "obj-1"
+        ],
+        "role": "presentation",
+        "scope": "lesson",
+        "minutes": 0,
+        "choiceMode": "gallery",
+        "mediaRequests": [
+          {
+            "id": "photo",
+            "kind": "image",
+            "target": "gallery",
+            "name": "Morning routine photo"
+          }
+        ]
+      },
+      {
+        "id": "label",
+        "stage": "practice",
+        "type": "text",
+        "title": "label",
+        "instructions": "Read the text. Find three morning activities.",
+        "content": "",
+        "items": [],
+        "objectives": [
+          "obj-1"
+        ],
+        "role": "presentation",
+        "scope": "lesson",
+        "minutes": 0,
+        "choiceMode": "image_labeling",
+        "labelZones": [],
+        "mediaRequests": [
+          {
+            "id": "label",
+            "kind": "image",
+            "target": "label",
+            "name": "Morning routine illustration"
+          }
+        ]
+      },
+      {
+        "id": "image-gap",
+        "stage": "practice",
+        "type": "text",
+        "title": "image-gap",
+        "instructions": "Read the text. Find three morning activities.",
+        "content": "",
+        "items": [],
+        "objectives": [
+          "obj-1"
+        ],
+        "role": "presentation",
+        "scope": "lesson",
+        "minutes": 0,
+        "choiceMode": "image_gap",
+        "imageGapMode": "drag",
+        "labelZones": [
+          {
+            "id": "z1",
+            "answer": "breakfast",
+            "x": 10,
+            "y": 15,
+            "w": 20,
+            "h": 10
+          }
+        ],
+        "mediaRequests": [
+          {
+            "id": "gap",
+            "kind": "image",
+            "target": "label",
+            "name": "Mock fixture for the sample zone"
+          }
+        ]
+      },
+      {
+        "id": "media",
+        "stage": "practice",
+        "type": "video",
+        "title": "media",
+        "instructions": "Read the text. Find three morning activities.",
+        "content": "",
+        "items": [],
+        "objectives": [
+          "obj-1"
+        ],
+        "role": "presentation",
+        "scope": "lesson",
+        "minutes": 0,
+        "mediaRequests": [
+          {
+            "id": "audio",
+            "kind": "audio",
+            "target": "media",
+            "name": "Morning routine recording"
+          }
+        ]
+      },
+      {
+        "id": "vocabulary",
+        "stage": "practice",
+        "type": "text",
+        "title": "vocabulary",
+        "instructions": "Read the text. Find three morning activities.",
+        "content": "",
+        "items": [],
+        "objectives": [
+          "obj-1"
+        ],
+        "role": "presentation",
+        "scope": "lesson",
+        "minutes": 0,
+        "choiceMode": "vocabulary_list",
+        "vocabularyWords": [
+          {
+            "word": "breakfast",
+            "ipa": "ˈbrekfəst",
+            "translation": "завтрак"
+          }
+        ]
+      }
+    ]
+  }
+}
