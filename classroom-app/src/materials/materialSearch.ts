@@ -15,6 +15,7 @@ function searchableTags(plan:Plan,field:SearchField){
  const tags=materialTags(plan);
  return field==='title'?[]:field==='all'?distinct([...tags.grammar,...tags.vocabulary,...tags.topic]):distinct(tags[field]);
 }
+export function allMaterialTags(plan:Plan){return searchableTags(plan,'all');}
 export function matchingTags(plan:Plan,query:string,field:SearchField){
  const q=norm(query);
  return q?searchableTags(plan,field).filter(t=>norm(t).includes(q)):[];
