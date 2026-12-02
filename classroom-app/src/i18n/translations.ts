@@ -1251,3 +1251,5 @@ Object.assign(ru,{'Multiple Choice':'Выбор ответа','Question':'Воп
 Object.assign(ru,{'Statement':'Утверждение','Enter a statement':'Введите утверждение','Delete statement':'Удалить утверждение','Delete this statement?':'Удалить это утверждение?','Add statement':'Добавить утверждение','Enter each statement and select its correct True or False answer.':'Введите каждое утверждение и отметьте правильный ответ True или False.','Answer for statement':'Ответ на утверждение','Not checked':'Не проверено','Complete the statements and answer keys in the Builder.':'Дополните утверждения и ключи ответов в конструкторе.'});
 
 Object.assign(ru,{'Image Labeling':'Подписи к картинке','Reset':'Сбросить','New zone shape':'Форма новой зоны','Oval':'Овал','Rectangle':'Прямоугольник','Draw a zone around each object. Zones are invisible to students.':'Обведите каждый объект. Ученики не видят границы зон.','Correct label':'Правильная подпись','Add zone':'Добавить зону','Replace image':'Заменить изображение','Upload image':'Загрузить изображение','Remove':'Удалить'});
+
+Object.assign(ru,{'Preview':'Предпросмотр','Vocabulary Sets':'Наборы слов','Fillers':'Игры'});
