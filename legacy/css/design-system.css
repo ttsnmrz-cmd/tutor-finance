@@ -1151,3 +1151,30 @@ html[data-theme] #teacher-app .native-sidebar button[data-native-tab] :is(.nativ
 html[data-theme] #teacher-app .mb-authoring .mb-empty .mb-empty-add-exercise.primary{box-shadow:var(--pp-gold-rest-shadow)!important;}
 @media(hover:hover){html[data-theme] #teacher-app .mb-authoring .mb-empty .mb-empty-add-exercise.primary:not(:disabled):hover{filter:none!important;background:#8C5900!important;border-color:#754a00!important;box-shadow:var(--pp-gold-hover-shadow)!important;}}
 html[data-theme] #teacher-app .mb-authoring .mb-empty .mb-empty-add-exercise.primary:not(:disabled):active{filter:none!important;background:#754a00!important;border-color:#643f00!important;box-shadow:var(--pp-gold-active-shadow)!important;}
+
+/* Bring here is a persistent attention signal until the learner's position matches. */
+html[data-theme] #teacher-app .mb-builder.mb-student-preview .mb-preview-controls>button.mb-bring-here{
+ display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:6px;
+ height:40px!important;min-height:40px!important;box-sizing:border-box!important;padding:8px 14px!important;
+ border-radius:12px!important;font-family:inherit!important;font-size:14px!important;font-weight:650!important;line-height:1.2!important;
+ white-space:nowrap;transition:background-color .15s,border-color .15s,box-shadow .15s;
+}
+html[data-theme] #teacher-app .mb-builder.mb-student-preview .mb-preview-controls>button.mb-bring-here:not(:disabled){
+ background:#B4232D!important;color:#fff!important;border:1px solid #981B24!important;
+ box-shadow:0 2px 6px #DC354550,0 0 12px #DC354566!important;
+ position:relative; isolation:isolate;
+}
+html[data-theme] #teacher-app .mb-builder.mb-student-preview .mb-preview-controls>button.mb-bring-here:not(:disabled)::after{
+ content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:-1;
+ box-shadow:0 0 14px 3px #DC354570;animation:pp-bring-here-glow 1.8s ease-in-out infinite;
+}
+@keyframes pp-bring-here-glow{0%,100%{opacity:.2}50%{opacity:1}}
+@media(prefers-reduced-motion:reduce){html[data-theme] #teacher-app .mb-builder.mb-student-preview .mb-preview-controls>button.mb-bring-here:not(:disabled)::after{animation:none;opacity:.6;}}
+html[data-theme] #teacher-app .mb-builder.mb-student-preview .mb-preview-controls>button.mb-bring-here:not(:disabled):active::after{animation:none;opacity:0;}
+@media(hover:hover){
+ html[data-theme] #teacher-app .mb-builder.mb-student-preview .mb-preview-controls>button.mb-bring-here:not(:disabled):hover{animation:none;filter:none!important;background:#981B24!important;border-color:#811923!important;box-shadow:0 3px 8px #DC354566,0 0 16px #DC354580!important;}
+}
+html[data-theme] #teacher-app .mb-builder.mb-student-preview .mb-preview-controls>button.mb-bring-here:not(:disabled):active{animation:none;filter:none!important;background:#811923!important;box-shadow:inset 0 2px 5px #5C101A66!important;}
+html[data-theme] #teacher-app .mb-builder.mb-student-preview .mb-preview-controls>button.mb-bring-here:focus-visible{outline:2px solid #E65D65!important;outline-offset:3px!important;}
+html[data-theme] #teacher-app .mb-builder.mb-student-preview .mb-preview-controls>button.mb-bring-here:disabled{animation:none;box-shadow:none!important;opacity:.5!important;cursor:not-allowed!important;}
+@media(prefers-reduced-motion:reduce){html[data-theme] #teacher-app .mb-builder.mb-student-preview .mb-preview-controls>button.mb-bring-here{animation:none!important;transition:none!important;}}
