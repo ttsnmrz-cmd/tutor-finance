@@ -48,7 +48,7 @@ const supabaseClient = createClient(
 );
 
 supabaseClient.auth.onAuthStateChange((event,session)=>{
-  if(event==='SIGNED_OUT'){ppTeacherAppearance=null;window.currentUser=null;resetIntegratedMaterials();showTeacherLanding();}
+  if(event==='SIGNED_OUT'){if(typeof ppAdminReset==='function')ppAdminReset();platformAdmin=false;ppTeacherAppearance=null;window.currentUser=null;resetIntegratedMaterials();showTeacherLanding();}
   if(session?.access_token){
     setRestAuthToken(session).catch(()=>{});
   }
@@ -1842,11 +1842,13 @@ async function initializePlatformMonitoring(){
   try{ await supabaseClient.rpc('record_teacher_activity'); }
   catch(e){ console.warn('Could not record teacher activity:',e); }
   try{
-    const {data,error}=await supabaseClient.rpc('get_platform_admin_dashboard');
-    platformAdmin=!error&&!!data;
+    let result=await supabaseClient.rpc('platform_admin_is_admin');
+    if(result.error?.code==='PGRST202'||result.error?.code==='42883')result=await supabaseClient.rpc('get_platform_admin_dashboard');
+    platformAdmin=!result.error&&!!result.data;
   }catch(e){ platformAdmin=false; }
   const nav=document.getElementById('nav-admin');
   if(nav)nav.classList.toggle('hidden',!platformAdmin);
+  const side=document.querySelector('[data-platform-admin-sidebar]');if(side)side.hidden=!platformAdmin;
   const menu=document.getElementById('profile-menu');
   if(menu){
     let entry=menu.querySelector('[data-platform-admin-entry]');
@@ -1856,6 +1858,7 @@ async function initializePlatformMonitoring(){
   renderTeacherHeaderGreeting();
 }
 async function loadPlatformAdminDashboard(){
+  if(typeof ppAdminLoad==='function')return ppAdminLoad();
   const panel=document.getElementById('platform-admin-content');
   if(!panel)return;
   panel.innerHTML='<p class="text-sm text-slate-500">Загружаем данные…</p>';
@@ -1943,6 +1946,7 @@ async function loginTeacher(){
       'Content-Type':
         'application/json'
     };
+    if(typeof ppCheckTeacherAccess==='function'&&!await ppCheckTeacherAccess(data.session.user))return;
     window.currentUser=data.session.user;
     await ppRestoreTeacherAppearance(data.session.user);
     if(window.currentUser?.id!==data.session.user.id)return;
@@ -3064,6 +3068,8 @@ async function initApp(){
       return;
     }
 
+    if(typeof ppTeacherInviteSetup==='function'&&await ppTeacherInviteSetup(session))return;
+    if(typeof ppCheckTeacherAccess==='function'&&!await ppCheckTeacherAccess(session.user))return;
     window.currentUser=session.user;
     await ppRestoreTeacherAppearance(session.user);
     if(window.currentUser?.id!==session.user.id)return;
