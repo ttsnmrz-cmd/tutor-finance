@@ -400,7 +400,10 @@ try{
  }
  const notesText=notes.querySelector('.mb-rich-input'),notesHeading=notes.querySelector('.mb-preview-notes-heading');
  const formatButtons=await waitFor(()=>{const controls=[...notesHeading.querySelectorAll('.mb-notes-format button')];return controls.length===4?controls:null;},'notes formatting controls missing');
- for(const control of formatButtons){const icon=control.querySelector('svg'),r=control.getBoundingClientRect();check(icon&&icon.getBoundingClientRect().width===18&&icon.getBoundingClientRect().height===18&&r.width===32&&r.height===32,'notes icons have inconsistent dimensions');}
+ check(['Notes','Заметки'].includes(notesHeading.querySelector('h2').textContent.trim()),'notes heading must be short');
+ const expectedWidth=innerWidth>=701&&innerWidth<=1180?28:32;
+ for(const control of formatButtons){const icon=control.querySelector('svg'),r=control.getBoundingClientRect();check(icon&&icon.getBoundingClientRect().width===18&&icon.getBoundingClientRect().height===18&&r.width===expectedWidth&&r.height===32,'notes icons have inconsistent dimensions');}
+ if(innerWidth>700){const h=notesHeading.querySelector('h2').getBoundingClientRect(),t=formatButtons[0].getBoundingClientRect();check(Math.abs((h.top+h.bottom-t.top-t.bottom)/2)<2,'notes title and tools must remain on one row');}
 
  notesText.textContent=Array.from({length:100},(_,i)=>'Note '+i).join('\n');
  await waitFor(()=>getComputedStyle(notesText).overflowY==='auto'&&notesText.scrollHeight>notesText.clientHeight,'notes text not independently scrollable');
