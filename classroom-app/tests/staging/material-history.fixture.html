@@ -99,7 +99,8 @@ try{
  check(builder.querySelector('button.pp-dashboard-logo img'),'Builder logo must be a keyboard-accessible button');
  const shortLayout=builder.querySelector('.mb-layout'),shortFooter=builder.querySelector('.mb-builder-bottom-actions');
  await waitFor(()=>shortLayout.style.getPropertyValue('--mb-editor-available'),'builder available height not measured');
- check(getComputedStyle(shortLayout).minHeight!=='650px','fixed minimum layout height remains');
+ check(getComputedStyle(shortLayout).minHeight===shortLayout.style.getPropertyValue('--mb-editor-available'),'layout height does not follow available viewport');
+ check(shortFooter.getBoundingClientRect().bottom<=innerHeight+2,'short editor footer outside viewport');
  const editor=builder.querySelector('.mb-editor');
  check(getComputedStyle(editor).minHeight==='0px','fixed minimum editor height remains');
  const tall=document.createElement('div');tall.style.cssText='height:1400px;flex-shrink:0';editor.append(tall);
