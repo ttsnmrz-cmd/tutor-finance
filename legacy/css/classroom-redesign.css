@@ -2180,3 +2180,29 @@ html[data-theme] dialog.pp-app-dialog .mb-dialog-actions>button{height:auto!impo
  html[data-theme] #student-live-material[data-compact-student-live] .pp-student-header-actions{justify-content:flex-start!important;gap:6px!important;}
  html[data-theme] #student-live-material[data-compact-student-live] .pp-student-live-header :is(#pointerToggle,.pp-student-return,.mb-preview-vocabulary-button,.mb-preview-notebook-button){padding:6px 8px!important;font-size:12px!important;}
 }
+
+
+/* Inset the native scrollbar track so it cannot visually square off
+   the rounded lesson card. Both roles keep the same scroll container. */
+html[data-theme] :is(#teacher-app,#student-live-material) .mb-builder[data-lesson-inner-scroll="true"]>.mb-preview-workspace>.mb-student-card{
+ scrollbar-width:thin;scrollbar-color:#91869fa6 transparent;
+}
+@supports selector(::-webkit-scrollbar){
+ html[data-theme] :is(#teacher-app,#student-live-material) .mb-builder[data-lesson-inner-scroll="true"]>.mb-preview-workspace>.mb-student-card{
+  scrollbar-width:auto!important;scrollbar-color:auto!important;
+ }
+ html[data-theme] :is(#teacher-app,#student-live-material) .mb-builder[data-lesson-inner-scroll="true"]>.mb-preview-workspace>.mb-student-card::-webkit-scrollbar{
+  width:8px;height:8px;background:transparent;
+ }
+ html[data-theme] :is(#teacher-app,#student-live-material) .mb-builder[data-lesson-inner-scroll="true"]>.mb-preview-workspace>.mb-student-card::-webkit-scrollbar-track{
+  background:transparent;margin-block:10px;
+ }
+ html[data-theme] :is(#teacher-app,#student-live-material) .mb-builder[data-lesson-inner-scroll="true"]>.mb-preview-workspace>.mb-student-card::-webkit-scrollbar-thumb{
+  background:#91869fa6;border:1px solid transparent;background-clip:padding-box;border-radius:99px;
+ }
+ html[data-theme="dark"] :is(#teacher-app,#student-live-material) .mb-builder[data-lesson-inner-scroll="true"]>.mb-preview-workspace>.mb-student-card::-webkit-scrollbar-thumb{
+  background-color:#a59ab7a6;
+ }
+ html[data-theme] :is(#teacher-app,#student-live-material) .mb-builder[data-lesson-inner-scroll="true"]>.mb-preview-workspace>.mb-student-card::-webkit-scrollbar-button{display:none;width:0;height:0;}
+ html[data-theme] :is(#teacher-app,#student-live-material) .mb-builder[data-lesson-inner-scroll="true"]>.mb-preview-workspace>.mb-student-card::-webkit-scrollbar-corner{background:transparent;}
+}
