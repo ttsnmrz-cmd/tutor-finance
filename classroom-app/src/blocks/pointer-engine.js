@@ -27,7 +27,8 @@ export function mountPointer(options={}) {
   const header=root.closest('[data-sticky-lesson-tools="true"]')?.querySelector('.mb-preview-top');
   const focusHandle=header?.querySelector('.mb-focus-toggle');
   const headerBottom=header?Math.max(header.getBoundingClientRect().bottom,focusHandle?.getBoundingClientRect().bottom||0):0;
-  const l=Math.max(0,area.left),t=Math.min(innerHeight,Math.max(0,area.top,headerBottom)),r=Math.max(l,Math.min(innerWidth,area.right)),b=Math.max(t,Math.min(innerHeight,area.bottom));
+  const scrollClip=root.closest('[data-student-live-compact]')?.querySelector('.mb-preview-workspace')?.getBoundingClientRect();
+  const l=Math.max(0,area.left,scrollClip?.left??0),t=Math.min(innerHeight,Math.max(0,area.top,headerBottom,scrollClip?.top??0)),r=Math.max(l,Math.min(innerWidth,area.right,scrollClip?.right??innerWidth)),b=Math.max(t,Math.min(innerHeight,area.bottom,scrollClip?.bottom??innerHeight));
   const rect=tools.hidden?null:tools.getBoundingClientRect();
   const hl=rect?Math.max(l,rect.left-2):0,ht=rect?Math.max(t,rect.top-2):0,hr=rect?Math.min(r,rect.right+2):0,hb=rect?Math.min(b,rect.bottom+2):0;
   // The SVG is portaled above the whole app. Cut out the toolbar itself,
