@@ -10,6 +10,11 @@ type GalleryBlock=Block&{galleryImages?:GalleryImage[]};
 const verticalLayout=(block:Block)=>(block as Block&{galleryLayout?:string}).galleryLayout==='vertical';
 const pictures=(block:Block)=>(block as GalleryBlock).galleryImages||[];
 
+function ImagePlaceholderIcon(){return <svg aria-hidden="true" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m3 17 5-5 4 4 4-5 5 5"/></svg>;}
+export function EmptyImagePicker({onClick,disabled=false,single=false}:{onClick:()=>void;disabled?:boolean;single?:boolean}){
+ const ru=document.documentElement.lang.startsWith('ru');
+ return <button type="button" className="mb-empty-image-picker" disabled={disabled} onClick={onClick}><ImagePlaceholderIcon/><strong>{ui(single?'Upload image':'Add images')}</strong><small>{ru?'Выберите файл или вставьте из буфера обмена':'Choose a file or paste from the clipboard'}</small></button>;
+}
 function LocalPicture({scope,image,index}:{scope:string;image:GalleryImage;index:number}){
  const [src,setSrc]=useState(''),[error,setError]=useState('');
  useEffect(()=>{let disposed=false,url='',revoke:(()=>void)|undefined;setSrc('');setError('');void classroomImageUrl(image,scope).then(result=>{if(disposed){result.revoke?.();return;}url=result.src;revoke=result.revoke;setSrc(url);}).catch(e=>{if(!disposed)setError((e as Error).message);});return()=>{disposed=true;revoke?.();};},[scope,image.id]);
@@ -18,7 +23,7 @@ function LocalPicture({scope,image,index}:{scope:string;image:GalleryImage;index
 function GalleryView({scope,images,index,setIndex,expandable=false}:{scope:string;images:GalleryImage[];index:number;setIndex:(n:number)=>void;expandable?:boolean}){
  const current=Math.min(index,Math.max(0,images.length-1)),image=images[current],[expanded,setExpanded]=useState(false);
  return <div className={'mb-gallery-view'+(expanded?' is-expanded':'')} onKeyDown={e=>{if(e.key==='ArrowLeft'&&current>0){e.preventDefault();setIndex(current-1);}if(e.key==='ArrowRight'&&current<images.length-1){e.preventDefault();setIndex(current+1);}}}>
- <div className="mb-gallery-stage">{image?<LocalPicture key={image.id} scope={scope} image={image} index={current}/>:<span>{ui('Add your first image')}</span>}{image&&expandable&&<button type="button" className="mb-gallery-expand" aria-pressed={expanded} aria-label={ui(expanded?'Fit image':'Expand image')} title={ui(expanded?'Fit image':'Expand image')} onClick={()=>setExpanded(v=>!v)}>{expanded?'↙':'↗'}</button>}</div>
+ <div className={"mb-gallery-stage"+(!image?" mb-gallery-empty-preview":"")}>{image?<LocalPicture key={image.id} scope={scope} image={image} index={current}/>:<span>{ui('Add your first image')}</span>}{image&&expandable&&<button type="button" className="mb-gallery-expand" aria-pressed={expanded} aria-label={ui(expanded?'Fit image':'Expand image')} title={ui(expanded?'Fit image':'Expand image')} onClick={()=>setExpanded(v=>!v)}>{expanded?'↙':'↗'}</button>}</div>
  {images.length>0&&<div className="mb-gallery-navigation"><button aria-label={ui('Previous image')} disabled={current===0} onClick={()=>setIndex(current-1)}>‹</button><span role="status">{current+1} / {images.length}</span><button aria-label={ui('Next image')} disabled={current===images.length-1} onClick={()=>setIndex(current+1)}>›</button></div>}
  </div>;
 }
@@ -27,25 +32,27 @@ export function GalleryEditor({block,onChange,scope}:{block:Block;onChange:(b:Bl
  const latest=useRef(block),alive=useRef(true),inFlight=useRef(false);latest.current=block;useEffect(()=>{alive.current=true;return()=>{alive.current=false;};},[]);
  const images=pictures(block),current=Math.min(index,Math.max(0,images.length-1)),image=images[current];
  async function add(files:File[]){if(inFlight.current||!files.length)return;setError('');if(pictures(latest.current).length+files.length>MAX_GALLERY_IMAGES){setError(ui('A gallery can contain up to 30 images.'));return;}inFlight.current=true;setBusy(true);try{const entries=await Promise.all(files.map(file=>uploadClassroomImage(file)));if(!alive.current)return;const before=pictures(latest.current);onChange({...latest.current,galleryImages:[...before,...entries]} as Block);setIndex(before.length);setUpload(false);}catch(e){if(alive.current)setError(ui((e as Error).message));}finally{inFlight.current=false;if(alive.current)setBusy(false);}}
- return <div className="mb-gallery-editor"><RequiredMediaNotice block={block} target="gallery"/><label className="mb-field">{document.documentElement.lang==='ru'?'Отображение галереи':'Gallery layout'}<select value={verticalLayout(block)?'vertical':'carousel'} onChange={e=>onChange({...block,galleryLayout:e.target.value} as Block)}><option value="carousel">{document.documentElement.lang==='ru'?'Карусель':'Carousel'}</option><option value="vertical">{document.documentElement.lang==='ru'?'Вертикально':'Vertical'}</option></select></label>
+ const openUpload=()=>{setError('');setUpload(true);};
+ return <div className="mb-gallery-editor"><RequiredMediaNotice block={block} target="gallery"/><div className="mb-gallery-toolbar"><button type="button" onClick={openUpload}>+ {ui('Add images')}</button><label className="mb-field mb-gallery-layout-field">{document.documentElement.lang==='ru'?'Отображение галереи':'Gallery layout'}<select value={verticalLayout(block)?'vertical':'carousel'} onChange={e=>onChange({...block,galleryLayout:e.target.value} as Block)}><option value="carousel">{document.documentElement.lang==='ru'?'Карусель':'Carousel'}</option><option value="vertical">{document.documentElement.lang==='ru'?'Вертикально':'Vertical'}</option></select></label></div>
  
- {images.length?<GalleryView scope={scope} images={images} index={current} setIndex={setIndex}/>:<div className="mb-gallery-stage mb-gallery-empty"><button className="primary" onClick={()=>setUpload(true)}>{ui('Upload images')}</button></div>}
+ {images.length?<GalleryView scope={scope} images={images} index={current} setIndex={setIndex}/>:<EmptyImagePicker onClick={openUpload} disabled={busy}/>}
  {image&&<label className="mb-field">{ui('Image description (optional)')}<textarea rows={2} aria-label={ui('Image description (optional)')} value={image.caption} onChange={e=>onChange({...block,galleryImages:images.map(i=>i.id===image.id?{...i,caption:e.target.value}:i)} as Block)}/></label>}
- <div className="mb-gallery-editor-actions"><button onClick={()=>{setError('');setUpload(true);}}>+ {ui('Add images')}</button>{image&&<button onClick={()=>{if(confirm(ui('Remove this image from the gallery?'))){onChange({...block,galleryImages:images.filter(i=>i.id!==image.id)} as Block);setIndex(Math.max(0,current-1));}}}>{ui('Remove image')}</button>}</div>
- <p className="mb-help">{ui('Images are stored securely in Supabase. Previously uploaded local images still require migration.')}</p>
+ {image&&<div className="mb-gallery-editor-actions"><button type="button" onClick={()=>{if(confirm(ui('Remove this image from the gallery?'))){onChange({...block,galleryImages:images.filter(i=>i.id!==image.id)} as Block);setIndex(Math.max(0,current-1));}}}>{ui('Remove image')}</button></div>}
+ {images.some(item=>!item.storagePath)&&<p className="mb-help">{ui('Images are stored securely in Supabase. Previously uploaded local images still require migration.')}</p>}
  {upload&&<ImageUpload busy={busy} error={error} onFiles={files=>void add(files)} onClose={()=>{if(!busy)setUpload(false);}}/>}
  </div>;
 }
-export function ImageUpload({busy,error,onFiles,onClose}:{busy:boolean;error:string;onFiles:(files:File[])=>void;onClose:()=>void}){
- const dialog=useRef<HTMLDialogElement>(null),input=useRef<HTMLInputElement>(null);
+export function ImageUpload({busy,error,onFiles,onClose,maxFiles=MAX_GALLERY_IMAGES}:{busy:boolean;error:string;onFiles:(files:File[])=>void;onClose:()=>void;maxFiles?:number}){
+ const dialog=useRef<HTMLDialogElement>(null),input=useRef<HTMLInputElement>(null),[selectionError,setSelectionError]=useState('');
+ const ru=document.documentElement.lang.startsWith('ru');
+ function choose(files:File[]){if(busy||!files.length)return;setSelectionError('');if(files.length>maxFiles){setSelectionError(ru?`Выберите не более ${maxFiles} изображений.`:`Choose no more than ${maxFiles} images.`);return;}onFiles(files);}
  useLayoutEffect(()=>{dialog.current?.showModal();},[]);
- return createPortal(<dialog ref={dialog} className="mb-dialog mb-image-upload" onMouseDown={e=>e.stopPropagation()} onCancel={e=>{e.preventDefault();if(!busy)onClose();}} onDragOver={e=>e.preventDefault()} onDrop={e=>{e.preventDefault();if(!busy)onFiles(Array.from(e.dataTransfer.files));}} onPaste={e=>{const files=Array.from(e.clipboardData.files);if(files.length){e.preventDefault();if(!busy)onFiles(files);}}}>
- <div className="mb-image-upload-heading"><h2>{ui('Add images')}</h2><button disabled={busy} aria-label={ui('Close')} onClick={onClose}>×</button></div>
- <span className="mb-image-upload-tab">{ui('Upload your own')}</span>
- <input ref={input} type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/avif" multiple hidden aria-label={ui('Choose image files')} disabled={busy} onChange={e=>{const files=Array.from(e.target.files||[]);e.target.value='';onFiles(files);}}/>
- <button className="mb-image-dropzone" disabled={busy} onClick={()=>input.current?.click()}>{ui(busy?'Saving images…':'Drop images here, paste with Ctrl+V, or click to upload')}</button>
- <p className="mb-help">{ui('PNG, JPEG, WebP, GIF or AVIF · up to 10 MB each · up to 30 images')}</p>
- {error&&<p role="alert">{error}</p>}
+ return createPortal(<dialog ref={dialog} className="mb-dialog mb-image-upload mb-image-picker" onMouseDown={e=>e.stopPropagation()} onCancel={e=>{e.preventDefault();if(!busy)onClose();}} onDragOver={e=>e.preventDefault()} onDrop={e=>{e.preventDefault();e.stopPropagation();choose(Array.from(e.dataTransfer.files));}} onPaste={e=>{e.stopPropagation();const files=Array.from(e.clipboardData.files);if(files.length){e.preventDefault();choose(files);}}}>
+ <div className="mb-image-upload-heading"><h2>{ui(maxFiles===1?'Upload image':'Add images')}</h2><button disabled={busy} aria-label={ui('Close')} onClick={onClose}>×</button></div>
+ <input ref={input} type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/avif" multiple={maxFiles!==1} hidden aria-label={ui('Choose image files')} disabled={busy} onChange={e=>{const files=Array.from(e.target.files||[]);e.target.value='';choose(files);}}/>
+ <button type="button" className="mb-image-dropzone" disabled={busy} onClick={()=>input.current?.click()}><ImagePlaceholderIcon/><strong>{busy?ui('Saving images…'):(ru?'Выбрать файл':'Choose file')+(maxFiles!==1?(ru?'ы':'s'):'')}</strong><small>{ru?'Перетащите сюда или вставьте через Ctrl+V / ⌘V':'Drop here or paste with Ctrl+V / ⌘V'}</small></button>
+ <p className="mb-help">{ru?`PNG, JPEG, WebP, GIF, AVIF · до 10 МБ${maxFiles>1?` каждое · до ${maxFiles} изображений`:''}`:`PNG, JPEG, WebP, GIF, AVIF · up to 10 MB${maxFiles>1?` each · up to ${maxFiles} images`:''}`}</p>
+ {(selectionError||error)&&<p role="alert">{selectionError||error}</p>}
  </dialog>,document.body);
 }
 export function GalleryPreview({block,scope}:{block:Block;scope:string}){
