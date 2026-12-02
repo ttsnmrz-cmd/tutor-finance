@@ -46,6 +46,15 @@ try{
  settings.click();await waitFor(()=>builder.querySelector('.mb-builder-settings-toggle')?.getAttribute('aria-pressed')==='true','settings did not open');
  builder.querySelector('.mb-builder-settings-toggle').click();await waitFor(()=>builder.querySelector('.mb-builder-settings-toggle')?.getAttribute('aria-pressed')==='false'&&builder.querySelector('.mb-editor:not(.mb-settings)'),'settings did not return to editor');
 
+ const saveAdd=builder.querySelector('.mb-builder-bottom-actions .mb-save-add-exercise');
+ check(saveAdd&&!saveAdd.disabled,'save and add exercise must be available even when current material is saved');
+ saveAdd.click();
+ const addDialog=await waitFor(()=>builder.querySelector('dialog[open]'),'save and add exercise did not open dialog');
+ check(addDialog.querySelector('h2')?.textContent==='Add exercise','wrong dialog after save');
+ check(addDialog.querySelector('select')?.value===stage,'add exercise must default to current section');
+ addDialog.querySelector('.mb-dialog-actions button[type="button"]').click();
+ await waitFor(()=>!builder.querySelector('dialog[open]'),'cancel add exercise');
+ check(row()?.dataset.mbBlock==='ex1','cancel add exercise changed selected exercise');
  const previewButton=builder.querySelector('.mb-mode-switch');
  check(previewButton.previousElementSibling.classList.contains('mb-manual-save'),'Preview must follow Save');
  if(builder.dataset.focusMode==='true')toggle.click();
@@ -65,7 +74,7 @@ try{
  check(!host.querySelector('.mb-preview-breadcrumb'),'collapsed preview breadcrumbs visible');
  check(!host.querySelector('.mb-preview-heading-row,.mb-preview-section-crumb'),'duplicate preview heading row remains');
  check(host.querySelector('.mb-preview-timer')?.nextElementSibling?.classList.contains('mb-preview-back'),'Builder must follow the timer');
- host.querySelector('.mb-preview-footer button.primary').click();
+ host.querySelector('.mb-preview-footer button.mb-student-next').click();
  await waitFor(()=>nav()?.exercise==='ex2'&&host.querySelector('[data-preview-element="ex2"]'),'preview next recorded');
  await back();await waitFor(()=>host.querySelector('[data-preview-element="ex1"]'),'Back restores preview exercise');
  await back();await waitFor(()=>row()?.dataset.mbBlock==='ex1','Back restores builder');
