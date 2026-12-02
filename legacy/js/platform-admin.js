@@ -104,7 +104,6 @@ function ppInviteErrorMessage(code){
  case 'account_exists':return ppAdminTr('An account already exists for this email.','На этот адрес уже зарегистрирован аккаунт.');
  case 'reserved_or_sent':return ppAdminTr('An invitation is already pending or was sent.','Приглашение уже обрабатывается или было отправлено.');
  case 'reservation_failed':return ppAdminTr('The request could not be recorded. Check the invitation status before trying again.','Не удалось подтвердить запись запроса. Проверьте статус приглашения перед повторной попыткой.');
- case 'mail_failed':return ppAdminTr('The mail server could not send the invitation. You can try again.','Почтовый сервер не отправил приглашение. Можно попробовать ещё раз.');
  default:return ppAdminTr('Delivery or audit could not be confirmed. Check the invitation history before retrying.','Не удалось подтвердить доставку или запись в журнале. Проверьте историю перед повторной попыткой.');
  }
 }

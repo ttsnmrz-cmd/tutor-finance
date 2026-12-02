@@ -30,13 +30,13 @@ CREATE INDEX IF NOT EXISTS platform_admin_audit_teacher_time_idx ON public.platf
 ALTER TABLE public.platform_teacher_controls ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.platform_admin_audit ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON public.platform_teacher_controls,public.platform_admin_audit FROM PUBLIC,anon,authenticated;
-REVOKE INSERT ON public.platform_admin_audit FROM service_role;
+REVOKE ALL ON public.platform_admin_audit FROM service_role;
 
 CREATE TABLE IF NOT EXISTS public.platform_teacher_invites (
  email text PRIMARY KEY CHECK(email=lower(btrim(email))),
  attempt_id uuid NOT NULL UNIQUE,
  actor_id uuid NOT NULL,
- state text NOT NULL CHECK(state IN ('pending','sent','retryable')),
+ state text NOT NULL CHECK(state IN ('pending','sent')),
  updated_at timestamptz NOT NULL DEFAULT now()
 );
 ALTER TABLE public.platform_teacher_invites ENABLE ROW LEVEL SECURITY;
@@ -53,10 +53,9 @@ BEGIN
  IF normalized IS NULL OR length(normalized)>254 OR normalized !~ '^[^[:space:]@]+@[^[:space:]@]+[.][^[:space:]@]+$' THEN
   RAISE EXCEPTION 'Invalid email' USING ERRCODE='22023';
  END IF;
- INSERT INTO public.platform_teacher_invites AS invites(email,attempt_id,actor_id,state)
+ INSERT INTO public.platform_teacher_invites(email,attempt_id,actor_id,state)
  VALUES(normalized,attempt,p_actor_id,'pending')
- ON CONFLICT(email) DO UPDATE SET attempt_id=excluded.attempt_id,actor_id=excluded.actor_id,state='pending',updated_at=now()
- WHERE invites.state='retryable'
+ ON CONFLICT(email) DO NOTHING
  RETURNING attempt_id INTO reserved;
  IF reserved IS NULL THEN
   RETURN jsonb_build_object('status','reserved_or_sent');
@@ -78,13 +77,9 @@ BEGIN
  SELECT * INTO invite FROM public.platform_teacher_invites WHERE attempt_id=p_attempt_id AND state='pending' FOR UPDATE;
  IF NOT FOUND THEN RAISE EXCEPTION 'Invitation reservation unavailable' USING ERRCODE='22023'; END IF;
  IF p_delivery_failed THEN
-  IF EXISTS(SELECT 1 FROM auth.users WHERE lower(btrim(email))=invite.email) THEN
-   RETURN 'pending';
-  END IF;
   INSERT INTO public.platform_admin_audit(actor_id,action,after_state)
-  VALUES(invite.actor_id,'invite_failed',jsonb_build_object('attempt_id',p_attempt_id));
-  UPDATE public.platform_teacher_invites SET state='retryable',updated_at=now() WHERE attempt_id=p_attempt_id;
-  RETURN 'retryable';
+  VALUES(invite.actor_id,'invite_delivery_unconfirmed',jsonb_build_object('attempt_id',p_attempt_id));
+  RETURN 'pending';
  END IF;
  IF NOT EXISTS(SELECT 1 FROM auth.users WHERE id=p_teacher_id AND lower(btrim(email))=invite.email) THEN
   RAISE EXCEPTION 'Invitation account unavailable' USING ERRCODE='22023';

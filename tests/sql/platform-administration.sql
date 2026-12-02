@@ -77,7 +77,7 @@ DO $$BEGIN IF public.platform_teacher_access_mode()<>'active' THEN RAISE EXCEPTI
 RESET ROLE;
 SET LOCAL ROLE service_role;
 DO $$
-DECLARE admin uuid:='00000000-0000-4000-8000-000000000001'; attempt uuid; next_attempt uuid;
+DECLARE admin uuid:='00000000-0000-4000-8000-000000000001'; attempt uuid;
 BEGIN
  IF public.platform_reserve_teacher_invite(admin,' TEACHER@example.test ')->>'status'<>'account_exists' THEN
   RAISE EXCEPTION 'Existing Auth account was not rejected';
@@ -86,16 +86,15 @@ BEGIN
  IF attempt IS NULL OR public.platform_reserve_teacher_invite(admin,'new@example.test')->>'status'<>'reserved_or_sent' THEN
   RAISE EXCEPTION 'Equivalent emails did not share the pending reservation';
  END IF;
- IF public.platform_finish_teacher_invite(attempt,NULL,true)<>'retryable' THEN
-  RAISE EXCEPTION 'A confirmed SMTP failure did not allow retry';
+ IF public.platform_finish_teacher_invite(attempt,NULL,true)<>'pending' THEN
+  RAISE EXCEPTION 'An SMTP failure released the reservation';
  END IF;
- next_attempt:=(public.platform_reserve_teacher_invite(admin,'new@example.test')->>'attempt_id')::uuid;
- IF next_attempt IS NULL OR next_attempt=attempt THEN
-  RAISE EXCEPTION 'Retry did not claim a new reservation';
+ IF public.platform_reserve_teacher_invite(admin,'new@example.test')->>'status'<>'reserved_or_sent' THEN
+  RAISE EXCEPTION 'SMTP failure allowed a fresh delivery attempt';
  END IF;
  BEGIN
-  PERFORM public.platform_finish_teacher_invite(attempt,NULL,true);
-  RAISE EXCEPTION 'An old attempt overrode the new reservation';
+  PERFORM public.platform_finish_teacher_invite(gen_random_uuid(),NULL,true);
+  RAISE EXCEPTION 'An unrelated attempt overrode the reservation';
  EXCEPTION WHEN invalid_parameter_value THEN NULL;
  END;
 END $$;
