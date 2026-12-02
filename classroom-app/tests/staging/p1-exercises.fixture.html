@@ -394,6 +394,10 @@ try{
  }
  mount(React.createElement(ExercisePreview,{key:'notes-scroll',plan:plan({...base,id:'notes-exercise',type:'text',content:'Reading text',items:[]}),selected:'notes-exercise',scopeKey:'notes-scroll',onBack:()=>{}}));
  const notes=await waitFor(()=>holder.querySelector('.mb-preview-notes'),'notes missing');
+ if(matchMedia('(max-width: 700px)').matches){
+  holder.querySelector('.mb-notes-mobile-toggle').click();
+  await waitFor(()=>notes.dataset.open==='true','mobile notes did not open');
+ }
  const notesText=notes.querySelector('.mb-rich-input'),notesHeading=notes.querySelector('.mb-preview-notes-heading');
  const formatButtons=await waitFor(()=>{const controls=[...notesHeading.querySelectorAll('.mb-notes-format button')];return controls.length===4?controls:null;},'notes formatting controls missing');
  for(const control of formatButtons){const icon=control.querySelector('svg'),r=control.getBoundingClientRect();check(icon&&icon.getBoundingClientRect().width===18&&icon.getBoundingClientRect().height===18&&r.width===32&&r.height===32,'notes icons have inconsistent dimensions');}

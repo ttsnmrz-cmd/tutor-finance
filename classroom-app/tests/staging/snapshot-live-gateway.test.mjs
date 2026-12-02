@@ -1,3 +1,4 @@
+import {importedPlan,parseExchange} from '../../src/exchange/model.ts';
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {readFile,writeFile} from 'node:fs/promises';
@@ -40,7 +41,8 @@ test('GoTrue, PostgREST, PostgreSQL policies and concurrent snapshot progress',a
  const teacher=await teacherAccount(), other=await teacherAccount();
  const [student,peer,plan,session,nextSession,token,peerToken,changedPlan]=Array.from({length:8},()=>randomUUID());
  const lessonId=Number(String(Date.now()).slice(-9))*2;
- const body={title:'Synthetic snapshot',blocks:[{id:'first'},{id:'next'}],stages:[]};
+ const {plan:fixture}=parseExchange(await readFile(new URL('../../../docs/profiprofit-exchange-v1.fixture.json',import.meta.url),'utf8'));
+ const body=importedPlan(fixture);
  sql(`
  CREATE TABLE IF NOT EXISTS public.students(id uuid PRIMARY KEY,teacher_id uuid,archived boolean DEFAULT false);
  CREATE TABLE IF NOT EXISTS public.lessons(id bigint PRIMARY KEY,teacher_id uuid,student_id uuid);
@@ -50,6 +52,12 @@ test('GoTrue, PostgREST, PostgreSQL policies and concurrent snapshot progress',a
  CREATE TABLE IF NOT EXISTS public.live_session_participants(session_id uuid,student_id uuid,PRIMARY KEY(session_id,student_id));
  CREATE TABLE IF NOT EXISTS public.student_portal_access(student_id uuid,teacher_id uuid,access_token uuid);
  CREATE TABLE IF NOT EXISTS public.teaching_lesson_plans(id uuid PRIMARY KEY,teacher_id uuid,revision integer,body jsonb);
+ ALTER TABLE public.teaching_lesson_plans ADD COLUMN IF NOT EXISTS section_id uuid;
+ ALTER TABLE public.teaching_lesson_plans ADD COLUMN IF NOT EXISTS updated_at timestamptz NOT NULL DEFAULT now();
+ ALTER TABLE public.teaching_lesson_plans ENABLE ROW LEVEL SECURITY;
+ GRANT SELECT, INSERT, UPDATE ON public.teaching_lesson_plans TO authenticated;
+ DROP POLICY IF EXISTS exchange_stage_teacher_plans ON public.teaching_lesson_plans;
+ CREATE POLICY exchange_stage_teacher_plans ON public.teaching_lesson_plans TO authenticated USING (teacher_id=auth.uid()) WITH CHECK (teacher_id=auth.uid());
  CREATE TABLE IF NOT EXISTS public.teaching_lesson_versions(id uuid PRIMARY KEY,teacher_id uuid,plan_id uuid,body jsonb);
  INSERT INTO students VALUES ('${student}','${teacher.user.id}'),('${peer}','${teacher.user.id}');
  INSERT INTO lessons VALUES (${lessonId},'${teacher.user.id}','${student}'),(${lessonId+1},'${teacher.user.id}','${student}');
@@ -59,8 +67,8 @@ test('GoTrue, PostgREST, PostgreSQL policies and concurrent snapshot progress',a
  ('${nextSession}',${lessonId+1},'${teacher.user.id}','ready','${plan}','2026-11-30Z');
  INSERT INTO live_session_participants VALUES ('${session}','${student}'),('${session}','${peer}'),('${nextSession}','${student}');
  INSERT INTO student_portal_access VALUES ('${student}','${teacher.user.id}','${token}'),('${peer}','${teacher.user.id}','${peerToken}');
- INSERT INTO teaching_lesson_plans VALUES ('${plan}','${teacher.user.id}',1,'${JSON.stringify(body)}');
- INSERT INTO teaching_lesson_plans VALUES ('${changedPlan}','${teacher.user.id}',1,'{"title":"Changed material","blocks":[]}');
+ INSERT INTO teaching_lesson_plans(id,teacher_id,revision,body) VALUES ('${plan}','${teacher.user.id}',1,'${JSON.stringify(body).replaceAll("'","''")}');
+ INSERT INTO teaching_lesson_plans(id,teacher_id,revision,body) VALUES ('${changedPlan}','${teacher.user.id}',1,'{"title":"Changed material","blocks":[]}');
  `);
  if(sql("SELECT to_regclass('public.live_snapshot_progress') IS NULL;")==='t'){
  sql(await readFile(new URL('../../../legacy/supabase/migrations/027_public_student_lesson_material.sql',import.meta.url),'utf8'));
@@ -73,6 +81,9 @@ test('GoTrue, PostgREST, PostgreSQL policies and concurrent snapshot progress',a
  GRANT EXECUTE ON FUNCTION get_secure_student_lesson_material(uuid,bigint) TO anon,authenticated;`);
  sql(await readFile(new URL('../../../legacy/supabase/drafts/20261129_snapshot_progress_combined.sql',import.meta.url),'utf8'));
  }
+ for(const name of ['042_homework_assignments','043_public_student_homework','044_homework_save_submit']){
+  sql(await readFile(new URL('../../../legacy/supabase/migrations/'+name+'.sql',import.meta.url),'utf8'));
+ }
  const rpc=(name,body,key=anon)=>http(rest,'/rpc/'+name,{body,key});
  for(let i=0;i<20;i++){
   const health=await rpc('get_teacher_live_snapshot',{p_session_id:session},teacher.access_token);
@@ -80,6 +91,26 @@ test('GoTrue, PostgREST, PostgreSQL policies and concurrent snapshot progress',a
   if(i===19)assert.equal(health.status,200);
   await wait(250);
  }
+ const section=body.stages.find(stage=>stage.homework);
+ const homeworkArgs={p_student_id:student,p_plan_id:plan,p_section_id:section.id};
+ assert.notEqual((await rpc('assign_homework',homeworkArgs,other.access_token)).status,200);
+ const assignment=await rpc('assign_homework',homeworkArgs,teacher.access_token);
+ assert.equal(assignment.status,200);
+ const assignmentArgs={p_student_id:student,p_assignment_id:assignment.data};
+ const homework=await rpc('get_public_student_homework_material',assignmentArgs);
+ assert.equal(homework.data.plan.blocks[0].scope,'homework');
+ const homeworkAnswers={[homework.data.plan.blocks[0].id+':answer']:'I get up at seven.'};
+ let homeworkSaved;
+ for(let i=0;i<20;i++){
+  homeworkSaved=await rpc('save_public_student_homework',{...assignmentArgs,p_answers:homeworkAnswers});
+  if(homeworkSaved.data?.code!=='PGRST202')break;
+  await wait(250);
+ }
+ assert.equal(homeworkSaved.status,200,JSON.stringify(homeworkSaved.data));
+ assert.equal(homeworkSaved.data.status,'in_progress');
+ assert.deepEqual((await rpc('get_public_student_homework_material',assignmentArgs)).data.answers,homeworkAnswers);
+ assert.equal((await rpc('get_public_student_homework_material',{...assignmentArgs,p_student_id:peer})).data,null);
+ assert.equal((await rpc('save_public_student_homework',{...assignmentArgs,p_answers:homeworkAnswers,p_submit:true})).data.status,'submitted');
  assert.equal((await rpc('start_calendar_live_session',{p_session_id:session},teacher.access_token)).status,204);
  assert.equal((await rpc('get_teacher_live_snapshot',{p_session_id:session},other.access_token)).data,null);
  const view=await rpc('get_secure_student_lesson_material',{p_access_token:token,p_calendar_lesson_id:lessonId});
@@ -135,10 +166,11 @@ test('GoTrue, PostgREST, PostgreSQL policies and concurrent snapshot progress',a
  assert.equal((await change(plan)).status,204);
  assert.equal((await rpc('get_secure_student_lesson_material',{p_access_token:randomUUID(),p_calendar_lesson_id:lessonId+1})).data,null);
  if(process.env.SNAPSHOT_TEST_BROWSER_FILE){
-  const clean={answers:{},position:'first',passed:[]};
+  const exercise=body.blocks.find(block=>block.choiceMode==='typed').id;
+  const clean={answers:{},position:exercise,passed:[]};
   assert.equal((await write(0,clean,{...args,p_session_id:nextSession,p_snapshot_id:next.data.snapshot_id})).status,200);
   await writeFile(process.env.SNAPSHOT_TEST_BROWSER_FILE,JSON.stringify({
-   token,session:nextSession,snapshot:next.data.snapshot_id,student
+   token,session:nextSession,snapshot:next.data.snapshot_id,student,lessonId:lessonId+1,assignment:assignment.data,exercise
   }),{flag:'wx'});
  }
 });
@@ -170,4 +202,42 @@ test('Realtime transports live navigation between two independent clients',async
   const message=await Promise.race([received,wait(6000).then(()=>{throw Error('No navigation received');})]);
   assert.equal(message.payload.exerciseId,'next');
  }finally{for(const client of clients)client.disconnect();}
+});
+
+test('real teacher accounts transfer image, audio and video using classroom Storage policies',async()=>{
+ const owner=await teacherAccount(), outsider=await teacherAccount();
+ sql("INSERT INTO storage.buckets(id,name,public) VALUES ('classroom-images','classroom-images',false) ON CONFLICT DO NOTHING;");
+ for(const path of ['../../supabase/classroom-images-storage.sql','../../../legacy/supabase/migrations/029_classroom_media_storage.sql']){
+  sql(await readFile(new URL(path,import.meta.url),'utf8'));
+ }
+ const wav=Buffer.alloc(8044);
+ wav.write('RIFF',0);wav.writeUInt32LE(8036,4);wav.write('WAVEfmt ',8);
+ wav.writeUInt32LE(16,16);wav.writeUInt16LE(1,20);wav.writeUInt16LE(1,22);
+ wav.writeUInt32LE(8000,24);wav.writeUInt32LE(8000,28);wav.writeUInt16LE(1,32);wav.writeUInt16LE(8,34);
+ wav.write('data',36);wav.writeUInt32LE(8000,40);wav.fill(128,44);
+ const files=[
+  ['classroom-images','gif','image/gif',Buffer.from('R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7','base64')],
+  ['classroom-media','wav','audio/wav',wav],
+  ['classroom-media','webm','video/webm',await readFile(new URL('./media/synthetic-upload.webm',import.meta.url))]
+ ];
+ for(const [bucket,extension,mime,bytes] of files){
+  const key=owner.user.id+'/'+randomUUID()+'.'+extension;
+  const object='/object/'+bucket+'/'+key;
+  const write=account=>fetch(storage+object,{method:'POST',headers:{Authorization:'Bearer '+account.access_token,'Content-Type':mime},body:bytes});
+  const denied=await write(outsider);
+  assert.ok(!denied.ok,'Other teacher must not upload into the owner folder');
+  const added=await write(owner);
+  assert.ok(added.ok,await added.text());
+  const sign=account=>http(storage,'/object/sign/'+bucket+'/'+key,{key:account.access_token,body:{expiresIn:60}});
+  assert.notEqual((await sign(outsider)).status,200);
+  const signed=await sign(owner);
+  assert.equal(signed.status,200);
+  const download=await fetch(storage+signed.data.signedURL);
+  assert.deepEqual(Buffer.from(await download.arrayBuffer()),bytes);
+  const remove=account=>http(storage,'/object/'+bucket,{method:'DELETE',key:account.access_token,body:{prefixes:[key]}});
+  await remove(outsider);
+  assert.equal((await sign(owner)).status,200);
+  assert.equal((await remove(owner)).status,200);
+  assert.notEqual((await sign(owner)).status,200);
+ }
 });

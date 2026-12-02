@@ -17,5 +17,5 @@ export interface MaterialsRepository extends StudioRepository {
  moveFolder(id:string,parent:string|null):Promise<void>;
  deleteMaterial(id:string):Promise<void>;
  moveMaterial(id:string,parent:string|null):Promise<void>;
- createDraft(title:string,parent:string|null):Promise<LibraryPlan>;
+ createDraft(title:string,parent:string|null,imported?:Plan,importId?:string):Promise<LibraryPlan>;
 }
