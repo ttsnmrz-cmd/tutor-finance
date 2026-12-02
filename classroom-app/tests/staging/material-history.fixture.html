@@ -103,7 +103,7 @@ try{
  check(shortFooter.getBoundingClientRect().bottom<=innerHeight+2,'short editor footer outside viewport');
  // Reproduce the nested native shell's bottom padding; inspect document overflow,
  // not just whether the footer itself is inside the viewport.
- document.querySelector('#result').style.position='fixed';
+ const resultOverlay=document.createElement('style');resultOverlay.textContent='#result{position:fixed}';document.head.append(resultOverlay);
  host.style.paddingBottom='24px';
  host.style.borderBottom='2px solid transparent';
  window.dispatchEvent(new Event('resize'));
