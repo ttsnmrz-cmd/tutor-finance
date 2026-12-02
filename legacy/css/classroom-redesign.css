@@ -2361,3 +2361,12 @@ html[data-theme] #teacher-app #classroom-materials-root .mb-builder[data-lesson-
 @media(max-width:780px){
  html[data-theme] #student-live-material:is(#student-live-material[data-compact-student-live]){--pp-lesson-inset:8px;}
 }
+
+
+/* Equal space around the edge buttons, without making navigation bulky. */
+html[data-theme] :is(#teacher-app,#student-live-material) .mb-builder[data-lesson-inner-scroll="true"] .mb-student-card>.mb-lesson-navigation{
+ padding:8px!important;
+}
+html[data-theme] #student-live-material[data-compact-student-live] .mb-builder[data-student-live-compact] .mb-student-card>.mb-lesson-navigation{
+ padding:8px!important;
+}
