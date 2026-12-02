@@ -12,7 +12,11 @@ try{
  const grid=document.querySelector('.native-week-calendar'),scroll=document.querySelector('.native-calendar-scroll'),root=document.documentElement;
  const assert=(v,m)=>{if(!v)throw Error(m)};
  for(let i=0;i<7;i++){const day=document.createElement('div');day.className='native-day';day.innerHTML='<button class="calendar-day-heading">Day '+(i+1)+'</button><div class="native-day-track"></div>';grid.append(day);}
+ const lessonModal=document.createElement('div');lessonModal.id='lesson-modal';lessonModal.style.width='360px';lessonModal.innerHTML='<div class="lesson-time-price-row"><div><label>Time</label><div class="lesson-time-fields"><select id="edit-hour" style="width:76px"><option>14</option></select><span>:</span><select id="edit-minute" style="width:76px"><option>00</option></select></div></div><label>Price<input id="edit-price" style="display:block;width:120px" value="0" disabled data-no-charge="true"></label></div>';document.body.append(lessonModal);
  for(const theme of ['light','dark']){
+  const timeBox=lessonModal.querySelector('.lesson-time-price-row>div').getBoundingClientRect(),priceBox=lessonModal.querySelector('.lesson-time-price-row>label').getBoundingClientRect();
+  if(innerWidth>390)assert(Math.abs(timeBox.top-priceBox.top)<1&&priceBox.left>timeBox.right,theme+' lesson time and price must share a row');
+  assert(lessonModal.querySelector('#edit-price').getBoundingClientRect().right<=lessonModal.getBoundingClientRect().right,theme+' price overflows modal');
   root.dataset.theme=theme;
   for(const width of [390,700,1100]){
    document.querySelector('.test-width').style.setProperty('--test-width',width+'px');

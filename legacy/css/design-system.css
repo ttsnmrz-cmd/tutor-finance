@@ -1218,3 +1218,11 @@ html[data-theme] #teacher-app #classroom-materials-root .ml-preview:not(.ml-buil
  border-radius:var(--pp-panel-radius,12px)!important;
  border-color:var(--pp-shell-border)!important;
 }
+
+/* Time and tariff occupy one row, aligned with the date/duration grid. */
+#lesson-modal .lesson-time-price-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:start;}
+#lesson-modal .lesson-time-price-row>*{min-width:0;}
+#lesson-modal .lesson-time-price-row .lesson-time-fields{display:flex;align-items:center;gap:6px;min-width:0;}
+#lesson-modal .lesson-time-price-row .lesson-time-fields select{box-sizing:border-box;min-width:0;max-width:calc((100% - 20px)/2);}
+#lesson-modal .lesson-time-price-row #edit-price{box-sizing:border-box;max-width:100%;}
+@media(max-width:390px){#lesson-modal .lesson-time-price-row{grid-template-columns:minmax(0,1fr);gap:8px;}}
