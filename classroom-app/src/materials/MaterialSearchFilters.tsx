@@ -1,10 +1,11 @@
 import {getLanguage,ui} from '../i18n';
-import {defaultMaterialFilters,filterCount,tagSuggestions,type MaterialFilters,type SearchField} from './materialSearch';
+import {defaultMaterialFilters,filterCount,tagSuggestions,allMaterialTags,matchingTags,type MaterialFilters,type SearchField} from './materialSearch';
 import type {LibraryPlan} from './repository';
+import type {Plan} from '../planning/model';
 const tr=(en:string,ru:string)=>getLanguage()==='en'?en:ru;
 export function SearchFilterButton({open,filters,onClick}:{open:boolean;filters:MaterialFilters;onClick:()=>void}){
  const count=filterCount(filters);
- return <button type="button" className="ml-search-filter-toggle" aria-label={tr('Filters','Фильтры')} aria-expanded={open} aria-controls="ml-search-filters" title={tr('Search filters','Фильтры поиска')} data-active={count>0||open} onClick={onClick}><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="9" cy="6" r="2" fill="var(--card)"/><circle cx="15" cy="12" r="2" fill="var(--card)"/><circle cx="9" cy="18" r="2" fill="var(--card)"/></svg>{count>0&&<small>{count}</small>}</button>;
+ return <button type="button" className="ml-search-filter-toggle" aria-label={tr('Filters','Фильтры')} aria-expanded={open} aria-controls="ml-search-filters" title={open?tr('Collapse filters','Свернуть фильтры'):tr('Show filters','Показать фильтры')} data-active={count>0||open} onClick={onClick}><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="9" cy="6" r="2" fill="var(--card)"/><circle cx="15" cy="12" r="2" fill="var(--card)"/><circle cx="9" cy="18" r="2" fill="var(--card)"/></svg><span className="ml-filter-label">{tr('Filters','Фильтры')}</span>{count>0&&<small>{count}</small>}<svg className="ml-filter-chevron" aria-hidden="true" width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round"><path d={open?'m4 10 4-4 4 4':'m4 6 4 4 4-4'}/></svg></button>;
 }
 export function SearchSuggestions({rows,field,query}:{rows:LibraryPlan[];field:SearchField;query:string}){
  const q=query.trim().toLocaleLowerCase();
@@ -25,4 +26,14 @@ export function MaterialSearchFilters({filters,onChange,rows}:{filters:MaterialF
  <label>{tr('Duration','Длительность')}<select aria-label={tr('Duration','Длительность')} value={filters.duration} onChange={e=>patch({duration:e.target.value})}><option value="">{tr('Any duration','Любая длительность')}</option>{durations.map(d=><option key={d} value={d}>{d==='0'?ui('Not specified'):d+' '+ui('min')}</option>)}</select></label>
  <button type="button" className="ml-search-reset" onClick={()=>onChange({...defaultMaterialFilters})}>{tr('Reset filters','Сбросить фильтры')}</button>
  </div>;
+}
+
+/** Show saved metadata on every lesson, not just during a search. Matching
+ * tags use the same normalized labels as the search engine. */
+export function MaterialListTags({plan,query,field}:{plan:Plan;query:string;field:SearchField}){
+ const tags=allMaterialTags(plan);
+ const normalize=(text:string)=>text.normalize('NFKC').trim().toLocaleLowerCase();
+ const matched=new Set(matchingTags(plan,query,field).map(normalize));
+ if(!tags.length)return null;
+ return <span className={'ml-material-tags'+(matched.size?' ml-search-matches':'')}>{tags.map(tag=><span key={tag} className="ml-material-tag" data-match={matched.has(normalize(tag))||undefined} title={tag}>{tag}</span>)}</span>;
 }

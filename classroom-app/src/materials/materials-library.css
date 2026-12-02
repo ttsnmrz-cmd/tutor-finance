@@ -442,3 +442,26 @@ body:has([data-pp-app-loader]) .ml-restore-loading{visibility:hidden;}
 .ml-preview .ml-search-matches>span{display:inline-block;max-width:100%;overflow-wrap:anywhere;border-radius:6px;background:var(--soft);color:var(--purple);font-size:11px;padding:3px 6px;}
 .ml-preview .ml-search-path{color:var(--muted);}
 @media(max-width:550px){.ml-preview .ml-controls>input{flex-basis:calc(100% - 58px);}.ml-preview .ml-controls>.ml-search-filter-toggle{flex:0 0 auto;}.ml-preview .ml-search-filters{grid-template-columns:repeat(2,minmax(0,1fr));}.ml-preview .ml-search-filters label{overflow-wrap:anywhere;}}
+
+/* Persistent lesson metadata. Badges stay beside the title; tags replace the
+   old duration line and wrap naturally, with no empty row for untagged lessons. */
+.ml-preview .ml-material-details{min-width:0;}
+.ml-preview .ml-lesson-heading{display:flex;align-items:center;gap:7px;min-width:0;}
+.ml-preview .ml-lesson-heading>strong{flex:0 1 auto;min-width:0;}
+.ml-preview .ml-level-badge{display:inline-flex;align-items:center;flex:none;border:1px solid var(--line);border-radius:6px;padding:2px 6px;font-size:10px;font-weight:650;line-height:1.3;color:var(--purple);background:var(--card);white-space:nowrap;}
+.ml-preview .ml-item-open .ml-material-tags{display:flex;flex-wrap:wrap;gap:4px;min-width:0;}
+.ml-preview .ml-material-tags .ml-material-tag{display:inline-block;max-width:100%;overflow-wrap:anywhere;border-radius:6px;background:var(--soft);color:var(--purple);font-size:11px;font-weight:400;line-height:1.4;padding:3px 6px;}
+.ml-preview .ml-material-tag[data-match=true]{background:color-mix(in srgb,#D99B26 24%,var(--card));color:var(--ink);box-shadow:inset 0 0 0 1px color-mix(in srgb,#D99B26 60%,var(--line));}
+.ml-preview .ml-controls>.ml-search-input-wrap{position:relative;flex:1 1 190px;min-width:0;}
+.ml-preview .ml-search-input-wrap>input{display:block;width:100%!important;min-width:0!important;min-height:42px!important;box-sizing:border-box;padding:8px 48px 8px 13px!important;border:1px solid var(--line)!important;border-radius:14px!important;background:var(--card)!important;color:var(--ink)!important;font-size:14px;}
+.ml-preview .ml-search-input-wrap>input::-webkit-calendar-picker-indicator{opacity:0;}
+.ml-preview .ml-search-clear{position:absolute;inset-inline-end:7px;top:50%;transform:translateY(-50%);display:flex;align-items:center;justify-content:center;width:30px;height:30px;min-width:30px;min-height:30px;padding:0;border:0;border-radius:8px;background:var(--card);color:var(--muted);}
+.ml-preview .ml-search-clear:hover,.ml-preview .ml-search-clear:focus-visible{background:var(--soft);color:var(--purple);}
+.ml-preview .ml-search-filter-toggle .ml-filter-label{font-size:12px;white-space:nowrap;}
+.ml-preview .ml-search-filter-toggle .ml-filter-chevron{flex-shrink:0;}
+.ml-preview .ml-search-summary .ml-search-close{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--line);border-radius:8px;background:var(--card);white-space:nowrap;}
+.ml-preview .ml-search-summary .ml-search-close:hover{background:var(--soft);}
+:root[data-theme="dark"] .ml-preview .ml-search-input-wrap>input{background:#3c324b!important;color:#f3eefb!important;border-color:#625271!important;}
+:root[data-theme="dark"] .ml-preview .ml-search-input-wrap>input::placeholder{color:#b9accb!important;opacity:1;}
+:root[data-theme="dark"] .ml-preview .ml-search-clear{background:transparent;}
+@media(max-width:550px){.ml-preview .ml-controls>.ml-search-input-wrap{flex-basis:calc(100% - 78px);}.ml-preview .ml-search-filter-toggle .ml-filter-label{display:none;}.ml-preview .ml-level-badge{padding:2px 4px;}.ml-preview .ml-lesson-heading{gap:5px;}}
