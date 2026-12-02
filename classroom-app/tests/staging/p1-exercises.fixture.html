@@ -244,12 +244,12 @@ try{
 
  const learner=holder.querySelector('[data-student-live-compact="true"]');
  check(learner&&!learner.querySelector('.mb-focus-toggle,.mb-preview-heading-row h1'),'student lesson heading must be compact');
- check(learner.querySelectorAll('.mb-preview-progress').length===1&&learner.querySelector('.mb-student-live-progress'),'one student progress bar');
+ check(learner.querySelectorAll('.mb-student-card .mb-preview-progress').length===2,'two student navigation bars within exercise card');
  check(learner.querySelectorAll('.mb-student-next').length===2&&learner.querySelectorAll('.mb-student-previous').length===2,'student navigation above and below exercise');
- check(learner.querySelector('.mb-student-live-navigation .mb-student-previous')?.nextElementSibling?.classList.contains('mb-student-live-progress')&&learner.querySelector('.mb-student-live-progress')?.nextElementSibling?.classList.contains('mb-student-next'),'student progress must sit between navigation arrows');
+ check([...learner.querySelectorAll('.mb-lesson-navigation')].every(nav=>nav.children[0].classList.contains('mb-student-previous')&&nav.children[1].classList.contains('mb-preview-progress')&&nav.children[2].classList.contains('mb-student-next')),'student progress must sit between both pairs of navigation arrows');
  check(learner.querySelector('.mb-student-body').nextElementSibling.querySelector('.mb-student-next'),'student Next must follow exercise body');
  check(learner.querySelector('.mb-preview-instruction')?.textContent===m2.title,'exercise title lost');
- learner.querySelector('.mb-student-live-progress button').click();
+ learner.querySelector('.mb-lesson-navigation .mb-preview-progress button').click();
  await waitFor(()=>holder.querySelector('[data-preview-element="match1"]'),'student progress navigation lost');
  // Typed gaps accept case, optional final periods and whitespace, but not changed words or internal punctuation.
  const normalized={...typed,id:'normalized-typed',content:'__ / __ / __ / __ / __ / __ / __ / __',items:['Have been.','have left','works','can\'t','U.S. airport','work','Be ready.','what?'].map(expected=>({prompt:'',expected}))};
@@ -415,49 +415,47 @@ try{
   exerciseBody.style.minHeight='2200px';
   await waitFor(()=>exerciseBody.getBoundingClientRect().height>=2200,'long lesson body missing');
   await waitFor(reachesBottom,'long lesson notes leave an empty bottom gap');
-  const top=workspace.getBoundingClientRect().top+scrollY;
-  window.scrollTo(0,top+220);
-  const lessonHeader=holder.querySelector('.mb-preview-top');
-  await waitFor(()=>Math.abs(lessonHeader.getBoundingClientRect().top-8)<=2&&notes.getBoundingClientRect().top>=lessonHeader.getBoundingClientRect().bottom+7&&reachesBottom(),'scrolled lesson toolbar and notes are not pinned or viewport-filling');
-  await waitFor(()=>lessonHeader.dataset.contentBehind==='true','toolbar did not detect overlapping exercise content');
-  const headerTop=lessonHeader.getBoundingClientRect().top;
+  const lessonHeader=holder.querySelector('.mb-preview-top'),topNav=exerciseCard.querySelector('.mb-lesson-navigation'),bottomNav=exerciseCard.querySelector('.mb-lesson-navigation:last-child');
+  const headerTop=lessonHeader.getBoundingClientRect().top,notesTop=notesHeading.getBoundingClientRect().top,navTop=topNav.getBoundingClientRect().top,pageTop=scrollY;
+  exerciseCard.scrollTop=220;
+  await waitFor(()=>exerciseCard.scrollTop>=210&&reachesBottom(),'long lesson exercise cannot scroll internally');
+  check(Math.abs(topNav.getBoundingClientRect().top-navTop+exerciseCard.scrollTop)<=2,'exercise top navigation is incorrectly pinned');
+  check(Math.abs(lessonHeader.getBoundingClientRect().top-headerTop)<=2&&Math.abs(notesHeading.getBoundingClientRect().top-notesTop)<=2&&scrollY===pageTop,'teacher header or notes moved while exercise scrolled');
+  check(getComputedStyle(exerciseCard).borderTopLeftRadius==='12px'&&getComputedStyle(exerciseCard).borderTopRightRadius==='12px','exercise lost rounded top corners');
   const pointer=lessonHeader.querySelector('#pointerToggle');
   const hit=()=>{const r=pointer.getBoundingClientRect();const target=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);return target===pointer||pointer.contains(target);};
-  check(hit(),'pinned Pointer button is covered');
+  check(hit(),'Pointer button is covered');
   pointer.click();await waitFor(()=>!lessonHeader.querySelector('#pointerTools').hidden,'Pointer did not open while scrolled');
-  check(hit(),'drawing layer covers pinned Pointer');
+  check(hit(),'drawing layer covers Pointer');
   pointer.click();await waitFor(()=>lessonHeader.querySelector('#pointerTools').hidden,'Pointer did not close while scrolled');
-  const pinned=notesHeading.getBoundingClientRect().top;
-  window.scrollTo(0,top+420);
-  await waitFor(()=>scrollY>=top+400&&reachesBottom(),'notes lost bottom alignment during document scroll');
-  check(Math.abs(notesHeading.getBoundingClientRect().top-pinned)<=2,'notes toolbar no longer pinned');
-  check(Math.abs(lessonHeader.getBoundingClientRect().top-headerTop)<=2,'lesson controls scrolled out of view');
+  exerciseCard.scrollTop=exerciseCard.scrollHeight;
+  await waitFor(()=>bottomNav.getBoundingClientRect().bottom<=exerciseCard.getBoundingClientRect().bottom+2,'bottom navigation inaccessible');
+  check(bottomNav.children[1].classList.contains('mb-preview-progress'),'bottom progress bar missing');
   const toolbarTop=notesHeading.getBoundingClientRect().top;notesText.scrollTop=200;
   check(notesText.scrollTop>0&&Math.abs(notesHeading.getBoundingClientRect().top-toolbarTop)<1,'notes internal scroll regressed');
-  window.scrollTo({top:0,behavior:'instant'});
-  try{await waitFor(()=>scrollY<=1&&reachesBottom(),'notes height not restored when scrolling back');}catch(error){throw Error(error.message+'; scroll='+scrollY+' workspaceTop='+workspace.getBoundingClientRect().top+' notesTop='+notes.getBoundingClientRect().top+' notesBottom='+notes.getBoundingClientRect().bottom+' viewport='+innerHeight+' measured='+workspace.style.getPropertyValue('--mb-notes-height'));}
+  exerciseCard.scrollTop=0;
+  await waitFor(()=>exerciseCard.scrollTop===0&&reachesBottom(),'exercise or notes did not restore');
+
  }
 
- // Compact header must stay at the same viewport coordinate from the first scroll.
+ // Compact header remains at its resting coordinate when the card scrolls.
  if(innerWidth>700){
   holder.style.paddingTop='20px';
   mount(React.createElement(ExercisePreview,{key:'compact-pin',plan:plan({...base,id:'compact-pin',type:'text',content:'Long reading',items:[]}),selected:'compact-pin',scopeKey:'compact-pin',focusOverride:true,onBack:()=>{}}));
   const compact=await waitFor(()=>holder.querySelector('.mb-preview-top'),'compact toolbar missing');
+  const compactCard=holder.querySelector('.mb-student-card');
   holder.querySelector('.mb-student-body').style.minHeight='2200px';
   window.scrollTo({top:0,behavior:'instant'});
-  await waitFor(()=>Math.abs(compact.getBoundingClientRect().top-parseFloat(getComputedStyle(compact).top))<=2,'compact resting and pinned insets differ');
   const rest=compact.getBoundingClientRect().top;
-  window.scrollTo({top:200,behavior:'instant'});
-  await waitFor(()=>scrollY>=190&&compact.dataset.contentBehind==='true','compact toolbar did not detect overlap');
-  check(Math.abs(compact.getBoundingClientRect().top-rest)<=2,'compact toolbar moved when scrolling');
-  window.scrollTo({top:0,behavior:'instant'});
-  await waitFor(()=>!compact.dataset.contentBehind,'toolbar overlap not cleared on return');
+  compactCard.scrollTop=200;
+  await waitFor(()=>compactCard.scrollTop>=190,'compact card cannot scroll');
+  check(Math.abs(compact.getBoundingClientRect().top-rest)<=2&&!compact.dataset.contentBehind,'compact toolbar moved or content overlapped it');
+  compactCard.scrollTop=0;
   holder.style.removeProperty('padding-top');
  }
- // Filler pages must not grow merely because sticky notes move on scroll.
+ // Filler games must scroll in the same bounded card without changing notes height.
  if(innerWidth>700){
   holder.style.paddingTop='100px';
-  const spacer=document.createElement('div');spacer.style.height='800px';document.body.append(spacer);
   window.scrollTo(0,0);
   mount(React.createElement(ExercisePreview,{key:'filler-scroll',plan:plan({...base,id:'filler-exercise',type:'text',content:'Short exercise',items:[]}),selected:'filler-exercise',scopeKey:'filler-scroll',onBack:()=>{}}));
   const toggle=await waitFor(()=>holder.querySelector('.mb-fillers-toggle'),'filler toggle missing');toggle.click();
@@ -466,16 +464,12 @@ try{
   await waitFor(()=>holder.querySelector('.mb-filler-stage')?.textContent.includes('Roll the dice'),'short filler missing');
   const fillerWorkspace=holder.querySelector('.mb-preview-workspace'),fillerCard=holder.querySelector('.mb-filler-card'),fillerNotes=holder.querySelector('.mb-preview-notes');
   await sleep(350);
-  // A short viewport can have taller intrinsic game content; do not require
-  // equal card and notes bottoms in that case. Assert stable dimensions instead.
-  const height=fillerWorkspace.getBoundingClientRect().height,notesHeight=fillerNotes.getBoundingClientRect().height,docHeight=document.documentElement.scrollHeight;
-  check(height>=notesHeight-2,'workspace must contain notes');
-  window.scrollTo(0,180);await waitFor(()=>scrollY>=170,'filler test did not scroll');await sleep(350);
-  check(Math.abs(fillerWorkspace.getBoundingClientRect().height-height)<=2&&Math.abs(fillerNotes.getBoundingClientRect().height-notesHeight)<=2&&Math.abs(document.documentElement.scrollHeight-docHeight)<=2,'scroll inflated filler workspace or notes');
+  const height=fillerWorkspace.getBoundingClientRect().height,notesHeight=fillerNotes.getBoundingClientRect().height;
   const game=holder.querySelector('.mb-fillers');game.style.minHeight='1500px';
-  await waitFor(()=>fillerCard.getBoundingClientRect().height>=1500,'long game content cannot expand naturally');
-  window.scrollTo(0,650);await waitFor(()=>scrollY>=640,'long game cannot scroll');
-  spacer.remove();holder.style.paddingTop='';window.scrollTo(0,0);
+  await waitFor(()=>fillerCard.scrollHeight>=1500,'long game content cannot expand');
+  fillerCard.scrollTop=650;await waitFor(()=>fillerCard.scrollTop>=640,'long game cannot scroll inside card');
+  check(Math.abs(fillerWorkspace.getBoundingClientRect().height-height)<=2&&Math.abs(fillerNotes.getBoundingClientRect().height-notesHeight)<=2,'scroll inflated filler workspace or notes');
+  holder.style.paddingTop='';window.scrollTo(0,0);
  }
  document.querySelector('#result').textContent='PASS P1: free ordering edit, copy, shared order, reset, normal grading, image teacher labels, homework active and review, aligned reset, text without reset, private note icon';
 }catch(e){document.querySelector('#result').textContent='FAIL '+e.message}
