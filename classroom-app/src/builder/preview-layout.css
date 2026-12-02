@@ -931,3 +931,33 @@ html[data-theme] .mb-builder.mb-student-preview[data-lesson-inner-scroll="true"]
 html[data-theme] .mb-builder.mb-student-preview[data-lesson-inner-scroll="true"]>.mb-preview-workspace>.mb-student-card>.mb-lesson-navigation:last-child{
  border-bottom:0!important;
 }
+
+
+/* Short exercises fill the available card with grading controls at its foot.
+   Long exercises retain their natural height and scroll together with navigation.
+   Joined exercises retain separate grading controls for each element. */
+.mb-builder.mb-student-preview[data-lesson-inner-scroll="true"] .mb-student-card>.mb-student-body{
+ display:flex!important;flex-direction:column!important;flex:1 0 auto!important;box-sizing:border-box!important;
+}
+.mb-builder.mb-student-preview[data-lesson-inner-scroll="true"] .mb-student-body>.mb-combined-element:last-child:has(:is(.mb-check-actions,.mb-inline-check,.mb-image-label-actions)){
+ display:flex!important;flex-direction:column!important;flex:1 0 auto!important;padding-bottom:0!important;
+}
+.mb-builder.mb-student-preview[data-lesson-inner-scroll="true"] .mb-combined-element:last-child>.mb-exercise-presentation:has(:is(.mb-check-actions,.mb-inline-check,.mb-image-label-actions)){
+ display:flex!important;flex-direction:column!important;flex:1 0 auto!important;min-width:0;
+}
+.mb-builder.mb-student-preview[data-lesson-inner-scroll="true"] .mb-exercise-presentation>:is(div,section):has(>:is(.mb-check-actions,.mb-inline-check,.mb-image-label-actions)){
+ display:flex!important;flex-direction:column!important;flex:1 0 auto!important;min-width:0;
+}
+.mb-builder.mb-student-preview[data-lesson-inner-scroll="true"] .mb-combined-element:last-child .mb-exercise-presentation :is(.mb-check-actions,.mb-inline-check,.mb-image-label-actions){
+ margin: auto 0 0!important;padding-top:12px!important;flex:0 0 auto!important;
+}
+.mb-builder.mb-student-preview[data-lesson-inner-scroll="true"] .mb-student-card>.mb-lesson-navigation:last-child{margin-top:0!important;}
+@media(max-height:850px){
+ .mb-builder.mb-student-preview[data-lesson-inner-scroll="true"] .mb-student-card>.mb-student-body{padding-block:10px!important;}
+ .mb-builder.mb-student-preview[data-lesson-inner-scroll="true"] .mb-combined-element{padding-block:4px 8px!important;}
+ .mb-builder.mb-student-preview[data-lesson-inner-scroll="true"] .mb-student-body :is(.mb-check-actions,.mb-inline-check,.mb-image-label-actions)>button{min-height:40px!important;height:40px!important;}
+}
+/* Preserve a true scrollport even when an exercise has a sticky word bank. */
+.mb-builder.mb-student-preview[data-lesson-inner-scroll="true"]>.mb-preview-workspace>.mb-student-card:has(.mb-word-bank){overflow:auto!important;}
+.mb-authoring .mb-builder-exercise-navigation{display:flex;align-items:center;gap:8px;margin-inline-end:auto;flex:0 0 auto;}
+.mb-authoring .mb-builder-exercise-navigation>button.mb-navigation-arrow{display:inline-flex!important;align-items:center;justify-content:center;min-width:36px!important;max-width:36px!important;width:36px!important;height:36px!important;min-height:36px!important;padding:0!important;border-radius:8px!important;}
