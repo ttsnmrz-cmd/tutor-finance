@@ -1969,20 +1969,6 @@ html[data-theme] #student-live-material[data-compact-student-live] .mb-builder[d
  position:relative!important;top:auto!important;align-self:stretch!important;height:auto!important;max-height:none!important;
  min-height:0!important;
 }
-html[data-theme] #student-live-material[data-compact-student-live] .mb-student-live-progress{
- flex:0 0 auto!important;display:flex!important;align-items:center!important;gap:4px!important;
- width:100%!important;max-width:none!important;margin:0 0 4px!important;padding:0 4px!important;box-sizing:border-box!important;
-}
-html[data-theme] #student-live-material[data-compact-student-live] .mb-student-live-progress>button{
- position:relative!important;display:block!important;flex:1 1 0!important;min-width:0!important;width:auto!important;max-width:none!important;height:20px!important;
- min-height:0!important;padding:0!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;
-}
-#student-live-material[data-compact-student-live] .mb-student-live-progress>button::after{
- content:"";position:absolute;inset:8px 0;height:3px;border-radius:99px;background:var(--pp-shell-border,#ded5e8);
-}
-#student-live-material[data-compact-student-live] .mb-student-live-progress>button.current::after{background:#9b7ac7}
-#student-live-material[data-compact-student-live] .mb-student-live-progress>button.passed::after{background:#79aa8d}
-#student-live-material[data-compact-student-live] .mb-student-live-progress>button:focus-visible{outline:2px solid #7953a6!important;outline-offset:0}
 html[data-theme] #student-live-material[data-compact-student-live] .mb-builder[data-student-live-compact] .mb-preview-footer{
  display:flex!important;justify-content:flex-end!important;min-height:0!important;padding:10px 16px!important;
 }
@@ -2099,24 +2085,43 @@ html[data-theme] #student-live-material[data-compact-student-live] .pp-student-l
  html[data-theme] #student-live-material[data-compact-student-live] .pp-student-live-header #pointerTools{left:-48px!important;max-width:calc(100vw - 32px)!important;}
 }
 
-/* Same navigation geometry as teacher Preview, but pinned above the learner scrollport. */
-html[data-theme] #student-live-material[data-compact-student-live] .mb-builder[data-student-live-compact]>.mb-student-live-navigation{
+
+
+/* Host-specific sizing only; both roles share the card, navigation and scroll CSS. */
+html[data-theme] #student-live-material[data-compact-student-live] .mb-builder[data-lesson-inner-scroll="true"]>.mb-preview-workspace{
+ flex:1 1 0!important;height:auto!important;min-height:0!important;overflow:hidden!important;
+ display:flex!important;align-items:stretch!important;
+}
+html[data-theme] #student-live-material[data-compact-student-live] .mb-builder[data-lesson-inner-scroll="true"]>.mb-preview-workspace>.mb-student-card{
+ flex:1 1 0!important;width:100%!important;height:100%!important;min-height:0!important;max-height:100%!important;
+ overflow:auto!important;border-radius:var(--pp-classroom-radius,12px)!important;
+}
+html[data-theme] #teacher-app #classroom-materials-root .mb-builder[data-lesson-inner-scroll="true"]>.mb-preview-workspace{
+ flex:0 0 auto!important;min-height:0!important;height:var(--mb-inner-lesson-height,calc(100dvh - 180px))!important;
+ overflow:visible!important;align-items:stretch!important;
+}
+html[data-theme] #teacher-app #classroom-materials-root .mb-builder[data-lesson-inner-scroll="true"]>.mb-preview-workspace>.mb-student-card{
+ height:100%!important;min-height:0!important;max-height:100%!important;overflow:auto!important;
+ border-radius:var(--pp-classroom-radius,12px)!important;box-sizing:border-box!important;
+}
+html[data-theme] #teacher-app #classroom-materials-root .mb-builder[data-lesson-inner-scroll="true"]>.mb-preview-top{
+ position:relative!important;top:auto!important;
+}
+@media(min-width:701px){
+ html[data-theme] #teacher-app #classroom-materials-root .mb-builder[data-lesson-inner-scroll="true"]>.mb-preview-workspace>.mb-preview-notes:not(.expanded){
+  height:100%!important;max-height:100%!important;min-height:0!important;position:relative!important;top:auto!important;align-self:stretch!important;
+ }
+}
+html[data-theme] :is(#teacher-app,#student-live-material) .mb-builder[data-lesson-inner-scroll="true"] .mb-student-card>.mb-lesson-navigation{
  display:grid!important;grid-template-columns:36px minmax(0,1fr) 36px!important;align-items:center!important;
- flex:0 0 auto!important;gap:8px!important;padding:5px 12px!important;margin:0 0 4px!important;
- min-height:0!important;box-sizing:border-box!important;border:1px solid var(--pp-shell-border)!important;
- border-radius:var(--pp-panel-radius,12px)!important;background:var(--pp-classroom-surface,var(--pp-surface))!important;
+ position:static!important;padding:5px 12px!important;gap:8px!important;
 }
-html[data-theme] #student-live-material[data-compact-student-live] .mb-student-live-navigation>.mb-student-live-progress{
- grid-column:2!important;grid-row:1!important;min-width:0!important;width:100%!important;
- margin:0!important;padding:0!important;gap:4px!important;
+html[data-theme] :is(#teacher-app,#student-live-material) .mb-builder[data-lesson-inner-scroll="true"] .mb-lesson-navigation>.mb-preview-progress>button{
+ height:3px!important;outline:none!important;
 }
-html[data-theme] #student-live-material[data-compact-student-live] .mb-student-live-navigation>.mb-student-live-progress>button{
- height:20px!important;background:transparent!important;outline:none!important;
+html[data-theme] :is(#teacher-app,#student-live-material) .mb-builder[data-lesson-inner-scroll="true"] .mb-lesson-navigation>.mb-preview-progress>button:focus-visible{
+ outline:2px solid #7953a6!important;outline-offset:2px!important;
 }
-html[data-theme] #student-live-material[data-compact-student-live] .mb-student-live-navigation>.mb-student-live-progress>button:focus-visible{outline:2px solid #7953a6!important;outline-offset:0!important;}
-html[data-theme] #student-live-material[data-compact-student-live] .mb-student-live-navigation>.mb-student-previous{
- grid-column:1!important;grid-row:1!important;justify-self:start!important;
-}
-html[data-theme] #student-live-material[data-compact-student-live] .mb-student-live-navigation>.mb-student-next{
- grid-column:3!important;grid-row:1!important;justify-self:end!important;
-}
+/* Lock the outer page only while the real teacher lesson is visible. */
+html:has(#teacher-app:not(.hidden) #tab-materials:not(.hidden):not([hidden]) .mb-builder[data-lesson-inner-scroll="true"]),
+html:has(#teacher-app:not(.hidden) #tab-materials:not(.hidden):not([hidden]) .mb-builder[data-lesson-inner-scroll="true"]) body{overflow:hidden!important;}
