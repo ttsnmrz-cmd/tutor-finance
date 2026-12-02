@@ -10,7 +10,6 @@ import {setProfiProfitSupabase} from '../../src/supabase.ts';
 import {MediaEditor,MediaPreview} from '../../src/builder/MediaExercise.tsx';
 import {GalleryEditor,GalleryPreview} from '../../src/builder/GalleryExercise.tsx';
 import {MaterialStructure} from '../../src/builder/MaterialStructure.tsx';
-import {saveLocalImages} from '../../src/builder/galleryStorage.ts';
 import {packageBlock} from '../../src/exchange/packageMedia.ts';
 import {assignImportMedia} from '../../src/exchange/importUploads.ts';
 import {ExerciseEditor} from '../../src/builder/ExerciseEditor.tsx';
@@ -497,10 +496,10 @@ try{
   holder.style.paddingTop='';window.scrollTo(0,0);
  }
  // Width belongs to the selected image, not the gallery. The existing pager shares its row.
- const galleryImages=[{id:'width-a',name:'a.png',caption:''},{id:'width-b',name:'b.png',caption:'',widthPercent:65}];
+ const galleryImages=[{id:'width-a',name:'a.png',caption:'',storagePath:'fixture/a.png'},{id:'width-b',name:'b.png',caption:'',storagePath:'fixture/b.png',widthPercent:65}];
  const canvas=document.createElement('canvas');canvas.width=120;canvas.height=80;
- const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
- await saveLocalImages('gallery-width-fixture',galleryImages.map(entry=>({entry,blob})));
+ const signedUrl=canvas.toDataURL('image/png');
+ setProfiProfitSupabase({...liveSupabaseMock,storage:{from:()=>({createSignedUrl:async()=>({data:{signedUrl},error:null})})}});
  let galleryState={...base,type:'text',choiceMode:'gallery',galleryLayout:'vertical',galleryImages,items:[]};
  function GalleryFixture(){const [block,setBlock]=useState(galleryState);return React.createElement(GalleryEditor,{block,scope:'gallery-width-fixture',onChange:next=>{galleryState=next;setBlock(next);}});}
  mount(React.createElement(GalleryFixture));
@@ -526,7 +525,7 @@ try{
   mount(React.createElement(StructureFixture));
   const structureList=await waitFor(()=>holder.querySelector('.mb-structure-list'),'structure list missing');
   const structureRow=n=>structureList.querySelector('[data-mb-block="row'+n+'"]');
-  structureList.scrollTop=structureRow(3).offsetTop-structureList.offsetTop;
+  structureList.scrollTop+=structureRow(3).getBoundingClientRect().top-structureList.getBoundingClientRect().top-2;
   const chosen=structureRow(5),before=structureList.scrollTop;
   flushSync(()=>chosen.querySelector('.mb-select-exercise').click());
   check(Math.abs(structureList.scrollTop-before)<=2,'visible structure selection unexpectedly scrolled');
