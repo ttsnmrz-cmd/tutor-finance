@@ -282,16 +282,21 @@ export function reconcileMediaRequests(previous:ExchangeBlock,next:ExchangeBlock
  const pending=next.labelPendingAnswers?.filter(answer=>!zones.some(zone=>zone.answer.trim()===answer.trim()));
  if(pending&&pending.length!==next.labelPendingAnswers?.length)next={...next,labelPendingAnswers:pending};
  if(!next.mediaRequests?.length)return next;
- type Entry={id:string;kind?:string;exchangeSource?:MediaRequest['source']};
+ // An explicitly fulfilled request (e.g. an inline marker) is already reconciled.
+ if(previous.mediaRequests?.some(request=>!next.mediaRequests?.some(remaining=>remaining.id===request.id)))return next;
+ type Entry={id:string;kind?:string;name?:string;caption?:string;exchangeSource?:MediaRequest['source']};
  type AssetBlock=ExchangeBlock&{labelImage?:Entry;galleryImages?:Entry[];mediaFiles?:Entry[]};
  const before=previous as AssetBlock;
  const after={...next} as AssetBlock;
  const remaining=[...next.mediaRequests];
  function added(entry:Entry,target:MediaRequest['target']):Entry{
-  const index=remaining.findIndex(request=>request.target===target&&request.kind===(entry.kind||'image'));
+  const eligible=(request:MediaRequest)=>request.target===target&&request.kind===(entry.kind||'image');
+  const normalized=(name:string)=>name.normalize('NFKC').trim().replace(/\.[a-z0-9]{2,5}$/i,'').toLocaleLowerCase();
+  const named=entry.name?remaining.findIndex(request=>eligible(request)&&normalized(request.name)===normalized(entry.name!)):-1;
+  const index=named>=0?named:remaining.findIndex(eligible);
   if(index<0)return entry;
   const [request]=remaining.splice(index,1);
-  return {...entry,exchangeSource:request.source};
+  return {...entry,caption:entry.caption||request.caption||'',exchangeSource:request.source};
  }
  if(after.labelImage&&after.labelImage.id!==before.labelImage?.id)after.labelImage=added(after.labelImage,'label');
  if(after.galleryImages)after.galleryImages=after.galleryImages.map(entry=>before.galleryImages?.some(old=>old.id===entry.id)?entry:added(entry,'gallery'));
