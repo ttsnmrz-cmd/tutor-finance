@@ -695,9 +695,17 @@ html[data-theme="dark"] .mb-exercise-type-picker{--pp-type-icon:#c8a9ee;}
 /* Short authoring exercises fit above the footer. Longer content grows naturally. */
 .mb-authoring>.mb-layout{min-height:var(--mb-editor-available,0px);align-items:stretch}
 .mb-authoring>.mb-layout>.mb-editor{min-height:0;align-self:stretch;box-sizing:border-box}
-.mb-authoring>.mb-layout>.mb-structure{min-height:0;max-height:var(--mb-editor-available,65dvh);box-sizing:border-box}
-.mb-authoring .mb-structure-list{min-height:0;max-height:none;flex:1 1 auto;overflow:auto}
+.mb-authoring>.mb-layout>.mb-structure{min-height:0;max-height:none;align-self:stretch;position:relative;top:auto;box-sizing:border-box}
+.mb-authoring .mb-structure-list{min-height:0;max-height:max(120px,calc(var(--mb-editor-available,65dvh) - 72px));flex:1 1 0;overflow:auto}
+.mb-authoring{--mb-authoring-panel-gap:20px}
+.mb-authoring>.mb-builder-toolbar{margin-bottom:var(--mb-authoring-panel-gap)!important}
+.mb-authoring>.mb-builder-bottom-actions{
+ display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:8px;
+ box-sizing:border-box;width:100%;min-height:70px;margin:var(--mb-authoring-panel-gap) 0 0!important;
+ padding:12px 16px;border:0;border-radius:var(--pp-panel-radius,12px);background:var(--pp-classroom-surface,var(--card));
+}
 @container builder (max-width:620px){
  .mb-authoring>.mb-layout{min-height:0}
- .mb-authoring>.mb-layout>.mb-structure{max-height:min(280px,var(--mb-editor-available,280px))}
+ .mb-authoring>.mb-layout>.mb-structure{max-height:280px}
+ .mb-authoring .mb-structure-list{max-height:220px;flex:1 1 auto}
 }
