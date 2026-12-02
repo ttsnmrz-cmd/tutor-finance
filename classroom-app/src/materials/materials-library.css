@@ -515,3 +515,16 @@ body:has([data-pp-app-loader]) .ml-restore-loading{visibility:hidden;}
 :root[data-theme="dark"] .ml-preview .ml-library-tabs>button,:root[data-theme="dark"] .ml-preview .ml-library-actions>button,:root[data-theme="dark"] .ml-preview .ml-library-actions>.ml-menu-wrap>button{background:var(--card)!important;color:var(--ink)!important;border-color:var(--line)!important;}
 :root[data-theme="dark"] .ml-preview .ml-library-tabs>button[aria-pressed=true]{background:var(--soft)!important;color:var(--purple)!important;border-color:var(--purple)!important;}
 :root[data-theme="dark"] .ml-preview .ml-library-tabs>button:hover,:root[data-theme="dark"] .ml-preview .ml-library-actions>button:hover{background:var(--soft)!important;}
+
+/* Use the brand accent for creation, and a restrained static AI gradient for import. */
+.ml-preview .ml-library-actions>button.ml-new-material-icon{color:#4E2A84!important;}
+:root[data-theme="dark"] .ml-preview .ml-library-actions>button.ml-new-material-icon{color:#C5A6F0!important;}
+.ml-preview .ml-library-actions>button.ml-import-icon,
+:root[data-theme="dark"] .ml-preview .ml-library-actions>button.ml-import-icon{
+ border:1.5px solid transparent!important;
+ background:linear-gradient(var(--card),var(--card)) padding-box,linear-gradient(125deg,#E9A64C,#E783AA 30%,#A18BE8 58%,#66BBD7 82%,#78C9A8) border-box!important;
+}
+.ml-preview .ml-library-actions>button.ml-import-icon:hover,
+:root[data-theme="dark"] .ml-preview .ml-library-actions>button.ml-import-icon:hover{
+ background:linear-gradient(var(--soft),var(--soft)) padding-box,linear-gradient(125deg,#E9A64C,#E783AA 30%,#A18BE8 58%,#66BBD7 82%,#78C9A8) border-box!important;
+}

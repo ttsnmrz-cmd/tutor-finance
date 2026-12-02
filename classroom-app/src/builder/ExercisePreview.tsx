@@ -22,7 +22,7 @@ import {LiveAnswerContext,LiveAnswerBlock,useLiveAnswer} from './liveAnswers';
 import {useCallback,useEffect,useLayoutEffect,useRef,useState} from 'react';
 import type {Block,Plan} from '../planning/model';
 import {PreviewControls,PreviewNotes,PreviewSelectionActions} from './PreviewWorkspaceTools';
-import {ui} from '../i18n';
+import {ui,useLanguage} from '../i18n';
 import {FormattedText,formatOf} from './textFormatting';
 import {exerciseLabel} from './commands';
 import {supabase} from '../supabase';
@@ -107,7 +107,7 @@ export function NavigationArrow({direction,disabled,onClick}:{direction:'previou
  const label=ui(direction==='previous'?'Previous':'Next');
  return <button type="button" className={'mb-student-'+direction+' mb-navigation-arrow'} aria-label={label} title={label} disabled={disabled} onClick={onClick}><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d={direction==='previous'?'m15 18-6-6 6-6':'m9 18 6-6-6-6'}/></svg></button>;
 }
-export function ExercisePreview(props:Parameters<typeof ExercisePreviewSession>[0]){return <ExercisePreviewSession key={props.liveSessionId?`live:${props.liveSessionId}:${!!props.studentMode}:${props.scopeKey}`:props.scopeKey} {...props}/>;}
+export function ExercisePreview(props:Parameters<typeof ExercisePreviewSession>[0]){useLanguage();return <ExercisePreviewSession key={props.liveSessionId?`live:${props.liveSessionId}:${!!props.studentMode}:${props.scopeKey}`:props.scopeKey} {...props}/>;}
 function ExercisePreviewSession({plan,selected,onBack,onNavigate,onFinished,scopeKey,assetScope='',studentMode=false,liveSessionId,homework,lessonActions,titleInBreadcrumb=false,focusOverride,onFocusChange,snapshotReadOnly:historical=false}:{focusOverride?:boolean;onFocusChange?:(value:boolean)=>void;titleInBreadcrumb?:boolean;lessonActions?:ReactNode;snapshotReadOnly?:boolean;onFinished?:()=>void;homework?:{answers:Record<string,unknown>;onChange:(answers:Record<string,unknown>)=>void;readOnly:boolean};liveSessionId?:string;assetScope?:string;plan:Plan;selected:string;onBack:(exerciseId?:string)=>void;onNavigate?:(exerciseId:string)=>void;scopeKey:string;studentMode?:boolean}){
  const compactStudentLive=studentMode&&!homework;
  const innerLessonScroll=!homework&&!scopeKey.startsWith('homework:review:');

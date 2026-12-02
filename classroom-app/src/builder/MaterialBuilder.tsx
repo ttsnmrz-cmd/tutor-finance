@@ -8,7 +8,7 @@ import {TextImageScope} from './inlineImages';
 import type {ComponentProps} from 'react';
 import type {BuilderExerciseType} from './choiceData';
 import {useEffect,useLayoutEffect,useRef,useState} from 'react';
-import {ui,dateLocale} from '../i18n';
+import {ui,dateLocale,useLanguage} from '../i18n';
 import type {Block,Plan} from '../planning/model';
 import type {PlanRow} from '../planning/api';
 import type {MaterialsRepository,LibraryPlan,MaterialSection,StudioRepository} from '../materials/repository';
@@ -31,6 +31,7 @@ const types=([{type:'vocabulary_list',label:'Vocabulary List'},{type:'matching',
 export function MaterialBuilder(props:ComponentProps<typeof MaterialBuilderInner>){return <TextImageScope.Provider value={props.repository.recoveryKey}><MaterialBuilderInner {...props}/></TextImageScope.Provider>;}
 function MaterialBuilderInner({row,repository,folderTitle,onBack,onLegacy,startInPreview,liveSessionId,navigation,onNavigate}:{navigation?:MaterialLocation;onNavigate?:(exercise:string,preview:boolean,replace?:boolean)=>void;row:PlanRow;repository:StudioRepository;folderTitle:string;onBack:(saved:PlanRow)=>void;onLegacy:(row:PlanRow)=>void;startInPreview?:boolean;liveSessionId?:string}){
  const pendingExchange=useRef(false);
+ useLanguage();
  const [exchange,setExchange]=useState<"import"|"export"|null>(null);
  const [deleteStage,setDeleteStage]=useState<string|null>(null);
  const [linkNotice,setLinkNotice]=useState('');

@@ -27,13 +27,13 @@ const forward=async()=>{const event=new Promise(resolve=>window.addEventListener
 try{
  await waitFor(()=>item('Adults'),'root folder');
  for(const label of ['New Folder','New Material']){
-  const trigger=[...host.querySelectorAll('.ml-actions button')].find(b=>b.textContent.includes(label));check(trigger,'missing '+label);trigger.click();
+  const trigger=[...host.querySelectorAll('.ml-actions button')].find(b=>b.getAttribute('aria-label')===label||b.textContent.includes(label));check(trigger,'missing '+label);trigger.click();
   const dlg=await waitFor(()=>host.querySelector('dialog.ml-dialog[open]'),'creation dialog missing');
   check(document.activeElement===dlg.querySelector('#ml-title'),'creation field is not focused: '+label);
   dlg.querySelector('.ml-dialog-actions button[type="button"]').click();
   await waitFor(()=>!host.querySelector('dialog[open]'),'creation dialog did not close');
  }
- const importTrigger=[...host.querySelectorAll('.ml-actions button')].find(b=>b.textContent.trim()==='Import');
+ const importTrigger=[...host.querySelectorAll('.ml-actions button')].find(b=>b.getAttribute('aria-label')==='Import'||b.textContent.trim()==='Import');
  importTrigger.click();
  const importDialog=await waitFor(()=>host.querySelector('dialog.pp-exchange-dialog[open]'),'import dialog missing');
  check(importDialog.classList.contains('mb-dialog')&&document.activeElement===importDialog.querySelector('textarea'),'import modal or paste autofocus missing');
@@ -41,11 +41,22 @@ try{
  await waitFor(()=>!host.querySelector('dialog[open]'),'import dialog did not close');
  (await waitFor(()=>item('Adults'),'root folder')).click();
  (await waitFor(()=>item('Transport'),'nested folder')).click();
+ const libraryBefore=await waitFor(()=>host.querySelector('.ml-library-actions'),'library actions missing');
+ window.dispatchEvent(new CustomEvent('profiprofit:language',{detail:{language:'ru'}}));
+ await waitFor(()=>libraryBefore.querySelector('.ml-new-material-icon')?.getAttribute('aria-label')==='Новый материал','teacher library did not translate');
+ check(host.querySelector('.ml-library-actions')===libraryBefore&&item('Airport'),'language change lost library folder');
+ window.dispatchEvent(new CustomEvent('profiprofit:language',{detail:{language:'en'}}));
+ await waitFor(()=>libraryBefore.querySelector('.ml-new-material-icon')?.getAttribute('aria-label')==='New Material','teacher library did not restore English');
  (await waitFor(()=>item('Airport'),'material')).click();
  await waitFor(()=>row()?.dataset.mbBlock==='ex0'&&nav()?.exercise==='ex0','initial exercise recorded');
  host.querySelector('[data-mb-block="ex1"] .mb-select-exercise').click();
  await waitFor(()=>row()?.dataset.mbBlock==='ex1','second exercise');
  const builder=host.querySelector('.mb-authoring');
+ const languageEvent=language=>window.dispatchEvent(new CustomEvent('profiprofit:language',{detail:{language}}));
+ const originalPreviewLabel=builder.querySelector('.mb-mode-switch').textContent;
+ languageEvent('ru');await waitFor(()=>builder.querySelector('.mb-mode-switch')?.textContent!==originalPreviewLabel,'teacher Builder did not translate without reload');
+ check(host.querySelector('.mb-authoring')===builder&&row()?.dataset.mbBlock==='ex1'&&nav()?.exercise==='ex1','language change remounted editor or lost exercise');
+ languageEvent('en');await waitFor(()=>builder.querySelector('.mb-mode-switch')?.textContent===originalPreviewLabel,'teacher Builder did not restore English');
  const toggle=builder.querySelector('.mb-builder-focus-toggle');
  const structureToggle=builder.querySelector('.mb-editor-heading .mb-structure-toggle');
  check(structureToggle?.nextElementSibling?.tagName==='H2','structure toggle must sit before the exercise title');
