@@ -27,7 +27,7 @@ export function mountPointer(options={}) {
   const header=root.closest('[data-sticky-lesson-tools="true"]')?.querySelector('.mb-preview-top');
   const focusHandle=header?.querySelector('.mb-focus-toggle');
   const headerBottom=header?Math.max(header.getBoundingClientRect().bottom,focusHandle?.getBoundingClientRect().bottom||0):0;
-  const scrollClip=root.closest('[data-student-live-compact]')?.querySelector('.mb-preview-workspace')?.getBoundingClientRect();
+  const scrollClip=root.closest('[data-lesson-inner-scroll="true"]')?root.getBoundingClientRect():root.closest('[data-student-live-compact]')?.querySelector('.mb-preview-workspace')?.getBoundingClientRect();
   const l=Math.max(0,area.left,scrollClip?.left??0),t=Math.min(innerHeight,Math.max(0,area.top,headerBottom,scrollClip?.top??0)),r=Math.max(l,Math.min(innerWidth,area.right,scrollClip?.right??innerWidth)),b=Math.max(t,Math.min(innerHeight,area.bottom,scrollClip?.bottom??innerHeight));
   const rect=tools.hidden?null:tools.getBoundingClientRect();
   const hl=rect?Math.max(l,rect.left-2):0,ht=rect?Math.max(t,rect.top-2):0,hr=rect?Math.min(r,rect.right+2):0,hb=rect?Math.min(b,rect.bottom+2):0;
@@ -72,7 +72,9 @@ export function mountPointer(options={}) {
   if(!peer.drawn)peer.drawn=[...peer.target];
   else peer.drawn=peer.drawn.map((n,i)=>n+(peer.target[i]-n)*alpha);
   if(Math.hypot(peer.drawn[0]-peer.target[0],peer.drawn[1]-peer.target[1])<.5)peer.drawn=[...peer.target];
-  peer.dot.hidden=false;peer.dot.style.left=peer.drawn[0]+'px';peer.dot.style.top=peer.drawn[1]+'px';
+  const activity=document.getElementById('activity'),clip=activity?.closest('[data-lesson-inner-scroll="true"]')?activity.getBoundingClientRect():null;
+  peer.dot.hidden=!!(clip&&(peer.drawn[0]<clip.left||peer.drawn[0]>clip.right||peer.drawn[1]<clip.top||peer.drawn[1]>clip.bottom));
+  peer.dot.style.left=peer.drawn[0]+'px';peer.dot.style.top=peer.drawn[1]+'px';
   if(peer.drawn[0]!==peer.target[0]||peer.drawn[1]!==peer.target[1])peer.frame=requestAnimationFrame(t=>animatePeer(sender,t));
  }
  function peerTarget(peer){
