@@ -2256,7 +2256,7 @@ html[data-theme] .pp-exchange-dialog :is(textarea,select,input[type=file]){
  background:var(--pp-raised)!important;color:inherit!important;font:inherit!important;padding:10px 12px!important;margin-top:6px;
 }
 html[data-theme] .pp-exchange-dialog textarea{min-height:120px;resize:vertical;font-weight:400!important;}
-html[data-theme] .pp-exchange-dialog :is(fieldset>button,.pp-exchange-request>button,button[type=button]:not(.primary),input::file-selector-button){
+html[data-theme] .pp-exchange-dialog :is(fieldset>button,.pp-exchange-request>button,button[type=button]:not(.primary)){
  font-family:inherit!important;font-size:14px!important;font-weight:650!important;line-height:1.2!important;
 }
 html[data-theme] .pp-exchange-dialog :is(fieldset>button,.pp-exchange-request>button,button[type=button]:not(.primary)){
@@ -2267,3 +2267,19 @@ html[data-theme] .pp-exchange-dialog input[type=file]::file-selector-button{
 }
 html[data-theme] .pp-exchange-dialog footer.mb-dialog-actions{flex-wrap:wrap!important;}
 html[data-theme] .pp-exchange-dialog button:disabled{opacity:.5!important;cursor:not-allowed!important;}
+
+/* Builder uses the same compact arrows as Preview, with no progress strip. */
+html[data-theme] #teacher-app .mb-authoring .mb-builder-exercise-navigation{
+ display:flex;align-items:center;gap:8px;margin-inline-end:auto;flex:0 0 auto;
+}
+html[data-theme] #teacher-app .mb-authoring .mb-builder-exercise-navigation>button.mb-navigation-arrow{
+ display:inline-flex!important;align-items:center!important;justify-content:center!important;
+ box-sizing:border-box!important;flex:0 0 36px!important;width:36px!important;min-width:36px!important;max-width:36px!important;
+ height:36px!important;min-height:36px!important;padding:0!important;
+ border:1px solid var(--pp-shell-border)!important;border-radius:var(--pp-control-radius,8px)!important;
+ background:var(--pp-raised)!important;color:var(--text-color,var(--ink,#1f242d))!important;
+ box-shadow:0 2px 6px #20113012!important;line-height:1!important;cursor:pointer!important;
+}
+html[data-theme] #teacher-app .mb-authoring .mb-builder-exercise-navigation>button.mb-navigation-arrow:hover:not(:disabled){background:var(--pp-surface)!important}
+html[data-theme] #teacher-app .mb-authoring .mb-builder-exercise-navigation>button.mb-navigation-arrow:disabled{opacity:.42!important;cursor:not-allowed!important}
+html[data-theme] #teacher-app .mb-authoring .mb-builder-exercise-navigation>button.mb-navigation-arrow:focus-visible{outline:2px solid #7953a6!important;outline-offset:2px}
