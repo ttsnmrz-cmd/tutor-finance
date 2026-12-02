@@ -384,6 +384,10 @@ try{
  }
  mount(React.createElement(ExercisePreview,{key:'notes-scroll',plan:plan({...base,id:'notes-exercise',type:'text',content:'Reading text',items:[]}),selected:'notes-exercise',scopeKey:'notes-scroll',onBack:()=>{}}));
  const notes=await waitFor(()=>holder.querySelector('.mb-preview-notes'),'notes missing');
+ if(matchMedia('(max-width: 700px)').matches){
+  holder.querySelector('.mb-notes-mobile-toggle').click();
+  await waitFor(()=>notes.dataset.open==='true','mobile notes did not open');
+ }
  const notesText=notes.querySelector('.mb-rich-input'),notesHeading=notes.querySelector('.mb-preview-notes-heading');
  notesText.textContent=Array.from({length:100},(_,i)=>'Note '+i).join('\n');
  await waitFor(()=>getComputedStyle(notesText).overflowY==='auto'&&notesText.scrollHeight>notesText.clientHeight,'notes text not independently scrollable');

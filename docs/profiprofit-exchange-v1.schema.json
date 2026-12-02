@@ -79,7 +79,8 @@
       ],
       "properties": {
         "textbook": {
-          "type": "string"
+          "type": "string",
+          "minLength": 1
         },
         "level": {
           "type": "string"
@@ -126,7 +127,8 @@
           ]
         },
         "name": {
-          "type": "string"
+          "type": "string",
+          "minLength": 1
         },
         "target": {
           "enum": [
@@ -143,7 +145,36 @@
           "type": "string"
         }
       },
-      "additionalProperties": true
+      "additionalProperties": true,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "image"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "target": {
+                "enum": [
+                  "gallery",
+                  "label",
+                  "inline"
+                ]
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "target": {
+                "const": "media"
+              }
+            }
+          }
+        }
+      ]
     },
     "item": {
       "type": "object",
@@ -172,7 +203,8 @@
           "items": {
             "type": "integer",
             "minimum": 0
-          }
+          },
+          "uniqueItems": true
         },
         "gapSize": {
           "enum": [
@@ -185,6 +217,44 @@
           "type": "object",
           "additionalProperties": {
             "$ref": "#/$defs/format"
+          }
+        },
+        "inlineChoiceId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "columnWordId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "letterWordId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "sentenceId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "sentenceTiles": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "parts"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "parts": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            }
           }
         }
       },
@@ -398,19 +468,25 @@
               },
               "x": {
                 "type": "number",
-                "minimum": 0
+                "minimum": 0,
+                "maximum": 100
               },
               "y": {
                 "type": "number",
-                "minimum": 0
+                "minimum": 0,
+                "maximum": 100
               },
               "w": {
                 "type": "number",
-                "minimum": 0
+                "minimum": 0,
+                "maximum": 100,
+                "exclusiveMinimum": 0
               },
               "h": {
                 "type": "number",
-                "minimum": 0
+                "minimum": 0,
+                "maximum": 100,
+                "exclusiveMinimum": 0
               },
               "shape": {
                 "enum": [
@@ -506,7 +582,8 @@
                 "minLength": 1
               },
               "videoId": {
-                "type": "string"
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_-]{11}$"
               },
               "caption": {
                 "type": "string"
@@ -531,7 +608,8 @@
                 "minLength": 1
               },
               "url": {
-                "type": "string"
+                "type": "string",
+                "pattern": "^https://"
               },
               "kind": {
                 "enum": [
@@ -668,8 +746,67 @@
               }
             }
           }
+        },
+        {
+          "properties": {
+            "mediaRequests": {
+              "contains": {
+                "properties": {
+                  "target": {
+                    "const": "gallery"
+                  }
+                },
+                "required": [
+                  "target"
+                ]
+              },
+              "minContains": 0,
+              "maxContains": 30
+            }
+          }
+        },
+        {
+          "properties": {
+            "mediaRequests": {
+              "contains": {
+                "properties": {
+                  "target": {
+                    "const": "label"
+                  }
+                },
+                "required": [
+                  "target"
+                ]
+              },
+              "minContains": 0,
+              "maxContains": 1
+            }
+          }
+        },
+        {
+          "properties": {
+            "mediaRequests": {
+              "contains": {
+                "properties": {
+                  "target": {
+                    "const": "media"
+                  }
+                },
+                "required": [
+                  "target"
+                ]
+              },
+              "minContains": 0,
+              "maxContains": 20
+            }
+          }
         }
-      ]
+      ],
+      "dependentRequired": {
+        "exchangeFiles": [
+          "mediaRequests"
+        ]
+      }
     },
     "plan": {
       "type": "object",

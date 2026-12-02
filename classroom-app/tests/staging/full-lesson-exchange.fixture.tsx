@@ -1,3 +1,5 @@
+import {ImportUploads,assignImportMedia} from '../../src/exchange/importUploads';
+import {blockWarnings} from '../../src/exchange/model';
 import {setProfiProfitSupabase} from '../../src/supabase';
 import {packageBlock} from '../../src/exchange/packageMedia';
 import type {SupabaseClient} from '@supabase/supabase-js';
@@ -57,11 +59,15 @@ try{
  await delay();
  const image='data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
  const uploaded:string[]=[];
+ const removed:string[]=[];
+ let failAt=-1;
  setProfiProfitSupabase({
   auth:{getUser:async()=>({data:{user:{id:'teacher-test'}},error:null})},
   storage:{from:(bucket:string)=>({
    createSignedUrl:async()=>({data:{signedUrl:image},error:null}),
-   upload:async(path:string)=>{uploaded.push(bucket+'/'+path);return {error:null};}
+   upload:async(path:string)=>{uploaded.push(bucket+'/'+path);return {error:uploaded.length===failAt?{message:'Test upload failure'}:null};},
+   exists:async()=>({data:false,error:null}),
+   remove:async(paths:string[])=>{removed.push(...paths);return {error:null};}
   })}
  } as unknown as SupabaseClient);
  const gallery={...example.plan.blocks.find(block=>block.id==='gallery')!,mediaRequests:[],galleryImages:[{id:'sample',name:'sample.gif',caption:'Morning',storagePath:'other-teacher/sample.gif'}]};
@@ -80,6 +86,38 @@ try{
  for(let i=0;i<60&&!button('Close');i++)await delay();
  assert(uploaded.length===1&&uploaded[0].startsWith('classroom-images/teacher-test/'),'Expected upload in the current teacher scope');
  assert(button('Close'),'Expected completed packaged import');
+ const request={id:crypto.randomUUID(),kind:'image' as const,target:'inline' as const,name:'Page illustration',source:{textbook:'Sample course',unit:'3',page:'12'}};
+ const file=new File([await (await fetch(image)).blob()],'unit3.gif',{type:'image/gif'});
+ const batch=new ImportUploads();
+ document.getElementById("result")!.textContent="RUNNING batch";
+ const before=uploaded.length;
+ const first=await batch.upload('first',file,request);
+ failAt=before+2;
+ try{await batch.upload('second',file,request);throw Error('Expected upload failure');}
+ catch(error){assert(String(error).includes('Test upload failure'),'Expected the simulated second-file error');}
+ assert((await batch.upload('first',file,request)).id===first.id,'Retry must reuse the uploaded file');
+ await batch.upload('second',file,request);
+ assert(uploaded[before+1]===uploaded[before+2],'Retry should use the same Storage path');
+ assert(uploaded.length===before+3,'Only the failed file should be sent again');
+ await batch.cancel();
+ assert(removed.length===2,'Cancel must remove only the two recorded uploads');
+ const inline={...example.plan.blocks[0],mediaRequests:[request],editorFormatting:{content:{plain:'Text',html:'Text <span data-mec-image="'+request.id+'"></span>'}},content:'Text'};
+ localStorage.setItem('pp:exchange:test-reload',JSON.stringify(inline));
+ const reopened=JSON.parse(localStorage.getItem('pp:exchange:test-reload')!);
+ localStorage.removeItem('pp:exchange:test-reload');
+ assert(blockWarnings(reopened).some(warning=>warning.includes('Sample course')),'Saved warning must include its textbook source');
+ document.getElementById("result")!.textContent="RUNNING inline";
+ const resumed=new ImportUploads();
+ assignImportMedia(reopened,request,await resumed.upload('inline',file,request));
+ resumed.beginSave();
+ assert(!blockWarnings(reopened).length,'Attaching the missing inline file must clear the warning');
+ const portable=await packageBlock(reopened,'scope');
+ assert(portable.mediaRequests?.[0].source?.textbook==='Sample course','Re-export must preserve inline source');
+ await resumed.cancel();
+ assert(removed.length===2,'Potentially committed uploads must survive closing');
+ document.getElementById("result")!.textContent="RUNNING limit";
+ try{await packageBlock(gallery as Parameters<typeof packageBlock>[0],'scope',{remaining:1});throw Error('Expected package limit');}
+ catch(error){assert(String(error).includes('32 MB'),'Export should reject before buffering an oversized response');}
  document.getElementById('result')!.textContent='PASS';
 }catch(error){
  document.getElementById('result')!.textContent='FAIL '+(error as Error).message;

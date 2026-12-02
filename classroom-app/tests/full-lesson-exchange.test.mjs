@@ -57,3 +57,44 @@ test('skipped media keeps the request and geometry; missing keys clear after edi
  missing.items[0].expected='breakfast';
  assert.deepEqual(blockWarnings(missing),[]);
 });
+
+test('rejects duplicate internal identifiers, malformed media and oversized packages',()=>{
+ const source=JSON.parse(raw);
+ const columns=source.plan.blocks.find(block=>block.choiceMode==='columns');
+ columns.columns[1].id=columns.columns[0].id;
+ assert.throws(()=>parseExchange(JSON.stringify(source)),/unique/);
+ columns.columns[1].id='nouns';
+ const img=source.plan.blocks.find(block=>block.choiceMode==='image_gap');
+ img.labelZones[0].x=95;
+ assert.throws(()=>parseExchange(JSON.stringify(source)),/geometry/);
+ img.labelZones[0].x=10;
+ img.mediaRequests[0].source={textbook:'Example course',page:4};
+ assert.throws(()=>parseExchange(JSON.stringify(source)),/textbook source/);
+ assert.throws(()=>parseExchange(' '.repeat(32*1024*1024+1)),/32 MB/);
+});
+
+test('enforces gallery and media request limits from the editor',()=>{
+ const source=JSON.parse(raw);
+ for(const [id,max] of [['gallery',30],['media',20]]){
+  const block=source.plan.blocks.find(block=>block.id===id);
+  const original=block.mediaRequests[0];
+  block.mediaRequests=Array.from({length:max+1},(_,index)=>({...original,id:'request-'+index}));
+  assert.throws(()=>parseExchange(JSON.stringify(source)),/too many/);
+  block.mediaRequests=[original];
+ }
+});
+
+test('reports reversible semantic warnings for Inline Choice and sorting',()=>{
+ const {plan}=parseExchange(raw);
+ const inline=plan.blocks.find(block=>builderType(block)==='inline_choice');
+ const original=inline.content;
+ inline.content='I have breakfast.';
+ assert.match(blockWarnings(inline).join(),/markers/);
+ inline.content=original;
+ assert.deepEqual(blockWarnings(inline),[]);
+ const columns=plan.blocks.find(block=>builderType(block)==='columns');
+ columns.items[0].expected='missing';
+ assert.match(blockWarnings(columns).join(),/unknown column/);
+ columns.items[0].expected=columns.columns[0].id;
+ assert.deepEqual(blockWarnings(columns),[]);
+});

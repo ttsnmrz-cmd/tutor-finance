@@ -1,3 +1,4 @@
+import {IMAGE_MIME_TYPES,MEDIA_MIME_TYPES,MAX_IMAGE_BYTES,MAX_AUDIO_BYTES,MAX_VIDEO_BYTES,MAX_BLOCK_MEDIA_FILES,MAX_GALLERY_IMAGES,MAX_PACKAGE_BYTES,MAX_PACKAGE_MEDIA_BYTES,PACKAGE_LIMIT_MESSAGE} from '../planning/assetLimits.ts';
 import {blockTypes, type Block, type Plan} from '../planning/model.ts';
 import {answerIndices, builderType, type ChoiceItem} from '../builder/choiceData.ts';
 
@@ -37,7 +38,11 @@ function validateBlocks(rows:unknown[]){
   const path='blocks['+index+']';
   const block=requireFields(row,path,['id','stage','title','type','instructions','content','role','scope'],['items','objectives'],['minutes']);
   const type=block.type as Block['type'];
-  if(!blockTypes.includes(type)||(block.choiceMode!==undefined&&!modes[type]?.includes(String(block.choiceMode))))throw Error(path+': unknown exercise type or mode');
+  if(!blockTypes.includes(type)||(block.choiceMode!==undefined&&(typeof block.choiceMode!=='string'||!modes[type]?.includes(block.choiceMode))))throw Error(path+': unknown exercise type or mode');
+  for(const key of ['teacherNote','legacyMediaCaption'])if(block[key]!==undefined&&typeof block[key]!=='string')throw Error(path+': invalid '+key);
+  for(const key of ['hiddenFromStudent','joinPrevious','freeOrdering','mediaContentIsText'])if(block[key]!==undefined&&typeof block[key]!=='boolean')throw Error(path+': invalid '+key);
+  if(block.labelDistractors!==undefined&&(!Array.isArray(block.labelDistractors)||block.labelDistractors.some(value=>typeof value!=='string')))throw Error(path+': invalid distractors');
+  if(block.imageGapMode!==undefined&&(block.imageGapMode!=='type'&&block.imageGapMode!=='drag'))throw Error(path+': invalid image gap mode');
   if(!['presentation','practice','assessment'].includes(String(block.role))||!['lesson','homework','reserve'].includes(String(block.scope)))throw Error(path+': unknown role or scope');
   if((block.objectives as unknown[]).some(id=>typeof id!=='string'))throw Error(path+'.objectives: expected IDs');
   for(const [i,item] of (block.items as unknown[]).entries()){
@@ -46,8 +51,19 @@ function validateBlocks(rows:unknown[]){
     if(!Array.isArray(value.sentenceTiles))throw Error(path+": invalid sentence tiles");
     for(const tile of value.sentenceTiles){const data=requireFields(tile,path+".sentenceTiles",["id"],["parts"]);if((data.parts as unknown[]).some(part=>typeof part!=="string"))throw Error(path+": invalid sentence tile text");}
    }
+   for(const key of ['inlineChoiceId','columnWordId','letterWordId','sentenceId']){
+    if(value[key]!==undefined&&(typeof value[key]!=='string'||!String(value[key]).trim()))throw Error(path+': invalid '+key);
+   }
+   if(value.choiceAnswerIndex!==undefined&&(!Number.isInteger(value.choiceAnswerIndex)||Number(value.choiceAnswerIndex)<0))throw Error(path+': invalid answer index');
+   if(value.choiceAnswerIndices!==undefined&&(!Array.isArray(value.choiceAnswerIndices)||value.choiceAnswerIndices.some(index=>!Number.isInteger(index)||index<0)||new Set(value.choiceAnswerIndices).size!==value.choiceAnswerIndices.length))throw Error(path+': invalid answer indices');
+   if(value.sentenceTiles)unique(value.sentenceTiles as {id:string}[],path+'.sentenceTiles');
+   if(value.gapSize!==undefined&&value.gapSize!=='short'&&value.gapSize!=='long'&&value.gapSize!=='multiline')throw Error(path+': invalid gap size');
    if(value.expected!==undefined&&typeof value.expected!=='string')throw Error(path+': expected answer text');
    if(value.options!==undefined&&(!Array.isArray(value.options)||value.options.some(option=>typeof option!=='string')))throw Error(path+': invalid answer options');
+  }
+  for(const key of ['inlineChoiceId','columnWordId','letterWordId','sentenceId']){
+   const ids=(block.items as Record<string,unknown>[]).map(item=>item[key]).filter((id):id is string=>typeof id==='string');
+   if(new Set(ids).size!==ids.length)throw Error(path+': duplicate '+key);
   }
   for(const [key,fields,numbers] of [
    ['columns',['id','title'],[]],['galleryImages',['id','name','caption'],[]],
@@ -59,6 +75,13 @@ function validateBlocks(rows:unknown[]){
    if(entries===undefined)continue;
    if(!Array.isArray(entries))throw Error(path+'.'+key+': expected an array');
    entries.forEach(entry=>requireFields(entry,path+'.'+key,[...fields],[],[...numbers]));
+   if(fields.some(field=>field==='id'))unique(entries,path+'.'+key);
+   if(key==='labelZones'&&entries.some(zone=>zone.x+zone.w>100.000001||zone.y+zone.h>100.000001||zone.w<=0||zone.h<=0||zone.shape!==undefined&&!['oval','rectangle'].includes(zone.shape)))throw Error(path+': invalid image zone geometry');
+   if(key==='mediaLinks'&&entries.some(entry=>!/^[A-Za-z0-9_-]{11}$/.test(entry.videoId)))throw Error(path+': invalid YouTube video ID');
+   if(key==='externalMedia'&&entries.some(entry=>{
+    try{const u=new URL(entry.url);return u.protocol!=='https:'||!!u.username||!!u.password||!['audio','video'].includes(entry.kind);}
+    catch{return true;}
+   }))throw Error(path+': invalid media link');
   }
   if(block.labelPendingAnswers!==undefined&&(!Array.isArray(block.labelPendingAnswers)||block.labelPendingAnswers.some(answer=>typeof answer!=="string")))throw Error(path+": invalid pending image answers");
   if(block.labelImage!==undefined)requireFields(block.labelImage,path+'.labelImage',['id','name','caption']);
@@ -76,6 +99,7 @@ function validateBlocks(rows:unknown[]){
    }
   }
   if(block.exchangeFiles!==undefined){
+   if(!Array.isArray(block.mediaRequests))throw Error(path+': packaged files need media requests');
    if(!record(block.exchangeFiles))throw Error(path+": invalid packaged files");
    for(const file of Object.values(block.exchangeFiles))requireFields(file,path+".exchangeFiles",["name","mime","base64"]);
   }
@@ -83,14 +107,36 @@ function validateBlocks(rows:unknown[]){
    if(!Array.isArray(block.mediaRequests))throw Error(path+'.mediaRequests: expected an array');
    for(const request of block.mediaRequests){
     const media=requireFields(request,path+'.mediaRequests',['id','kind','name','target']);
-    if(!(media.kind==='image'&&(media.target==='gallery'||media.target==='label'||media.target==='inline')||['audio','video'].includes(String(media.kind))&&media.target==='media'))throw Error(path+': invalid media request');
-    if(media.source!==undefined)requireFields(media.source,path+'.mediaRequests.source',['textbook']);
+    if(!(media.kind==='image'&&(media.target==='gallery'||media.target==='label'||media.target==='inline')||(media.kind==='audio'||media.kind==='video')&&media.target==='media'))throw Error(path+': invalid media request');
+    if(media.target==='gallery'&&block.choiceMode!=='gallery'||media.target==='label'&&!['image_gap','image_labeling'].includes(String(block.choiceMode))||media.target==='media'&&block.type!=='video')throw Error(path+': media request does not match the exercise');
+    if(media.target==='inline'&&!/^[a-f0-9-]{36}$/i.test(String(media.id)))throw Error(path+': invalid inline image ID');
+    if(!String(media.name).trim())throw Error(path+': missing media name');
+    if(media.source!==undefined){
+     const source=requireFields(media.source,path+'.mediaRequests.source',['textbook']);
+     if(!String(source.textbook).trim()||Object.values(source).some(value=>typeof value!=='string'))throw Error(path+': invalid textbook source');
+    }
    }
    unique(block.mediaRequests,path+'.mediaRequests');
+   const requests=block.mediaRequests as MediaRequest[];
+   const owners=[block,...block.items as Record<string,unknown>[]];
+   const html=owners.flatMap(owner=>Object.values((owner.editorFormatting||{}) as Record<string,{html:string}>).map(entry=>entry.html)).join('\n');
+   const markers=[...html.matchAll(/data-mec-image=["']([a-f0-9-]{36})["']/gi)].map(match=>match[1]);
+   if(requests.some(request=>request.target==='inline'&&!markers.includes(request.id)))throw Error(path+': inline image request is missing its formatted marker');
+   for(const [target,limit] of [['gallery',MAX_GALLERY_IMAGES],['media',MAX_BLOCK_MEDIA_FILES],['label',1]] as const){
+    if(requests.filter(request=>request.target===target).length>limit)throw Error(path+': too many '+target+' files (maximum '+limit+')');
+   }
+   for(const [id,file] of Object.entries((block.exchangeFiles||{}) as Record<string,{base64:string;mime:string}>)){
+    const request=requests.find(request=>request.id===id);
+    const size=decodedSize(file.base64);
+    if(request&&(request.kind==='image'?!IMAGE_MIME_TYPES.has(file.mime)||size>MAX_IMAGE_BYTES:!MEDIA_MIME_TYPES.has(file.mime)||size>(request.kind==='audio'?MAX_AUDIO_BYTES:MAX_VIDEO_BYTES)))throw Error(path+': packaged file format or size exceeds editor limits');
+    if(!request||!file.mime.startsWith(request.kind+'/')||!file.base64.length||file.base64.length%4||/[^A-Za-z0-9+/]/.test(file.base64.replace(/={1,2}$/,'')))throw Error(path+': invalid packaged media');
+   }
   }
  }
  unique(rows as Block[],'blocks');
 }
+
+function decodedSize(base64:string){return base64.length*3/4-(base64.endsWith('==')?2:base64.endsWith('=')?1:0);}
 
 function checkPrivateData(value:unknown){
  if(Array.isArray(value)){for(const entry of value)checkPrivateData(entry);return;}
@@ -103,14 +149,18 @@ function checkPrivateData(value:unknown){
 }
 
 export function parseExchange(text:string):Exchange{
+ if(text.length>MAX_PACKAGE_BYTES||new Blob([text]).size>MAX_PACKAGE_BYTES)throw Error(PACKAGE_LIMIT_MESSAGE);
  let input:unknown;
  try{input=JSON.parse(text.replace(/^\uFEFF/,''));}catch{throw Error('Invalid JSON');}
  if(!record(input)||input.format!=='profiprofit-exchange'||input.version!==1)throw Error('Unknown exchange format or version');
+ const allowed=['format','version','kind',input.kind==='lesson'?'plan':'blocks'];
+ if(Object.keys(input).some(key=>!allowed.includes(key)))throw Error('Unknown exchange envelope field');
  if(input.kind==='exercises'){
   if(!Array.isArray(input.blocks)||!input.blocks.length)throw Error('Expected at least one exercise');
   validateBlocks(input.blocks);
  }else if(input.kind==='lesson'){
   const plan=requireFields(input.plan,'plan',['title','cefr','age','framework','vocabulary','grammar','outcomes'],['objectives','stages','blocks'],['duration']);
+  if(plan.readiness!==undefined&&(plan.readiness!=='draft'&&plan.readiness!=='ready')||plan.source!==undefined&&typeof plan.source!=='string')throw Error('Invalid lesson metadata');
   if(plan.schemaVersion!==1||!String(plan.title).trim()||!['PPP','TTT','TBL','Custom'].includes(String(plan.framework)))throw Error('Invalid lesson version, title or framework');
   const stages=plan.stages as Plan['stages'],objectives=plan.objectives as Plan['objectives'];
   stages.forEach(stage=>requireFields(stage,'stages',['id','name','purpose','notes'],[],['minutes'],['reflection','homework']));
@@ -120,6 +170,9 @@ export function parseExchange(text:string):Exchange{
   validateBlocks(plan.blocks as unknown[]);
   if((plan.blocks as Block[]).some(block=>!stages.some(stage=>stage.id===block.stage)||block.objectives.some(id=>!objectives.some(objective=>objective.id===id))))throw Error('An exercise refers to an unknown section or objective');
  }else throw Error('Unknown exchange kind');
+ const blocks=(input.kind==='lesson'?(input.plan as Plan).blocks:input.blocks) as (Block&{exchangeFiles?:Record<string,{base64:string}>})[];
+ const mediaSize=blocks.reduce((sum,block)=>sum+Object.values(block.exchangeFiles||{}).reduce((bytes,file)=>bytes+decodedSize(file.base64),0),0);
+ if(mediaSize>MAX_PACKAGE_MEDIA_BYTES)throw Error(PACKAGE_LIMIT_MESSAGE);
  checkPrivateData(input);
  return input as Exchange;
 }
@@ -132,6 +185,24 @@ export function blockWarnings(block:ExchangeBlock,ru=false):string[]{
  if((['matching','typed_gap','gaps','letters','columns'].includes(kind)&&(!block.items.length||missing))
   ||kind==='true_false'&&(!block.items.length||block.items.some(item=>!/^(true|false)$/i.test(item.expected?.trim()||'')))
   ||(kind==='multiple_choice'||kind==='inline_choice')&&(!block.items.length||block.items.some(item=>!answerIndices(item as ChoiceItem).length)))warnings.push(label('Missing answer key','Нет правильного ответа'));
+ const extended=block as Block&{columns?:{id:string;title:string}[];labelZones?:{answer:string}[];mediaLinks?:unknown[];externalMedia?:unknown[];mediaFiles?:unknown[];labelImage?:unknown;galleryImages?:unknown[];vocabularyWords?:{word:string}[];editorFormatting?:{content?:{plain:string;html:string}}};
+ const choices=block.items as (ChoiceItem&{inlineChoiceId?:string})[];
+ if(['multiple_choice','inline_choice'].includes(kind)&&choices.some(item=>(item.options?.length||0)<2||item.options?.some(option=>!option.trim())||(item.choiceAnswerIndices??(item.choiceAnswerIndex===undefined?[]:[item.choiceAnswerIndex])).some(index=>index>=(item.options?.length||0))))warnings.push(label('Invalid options or answer index','Некорректные варианты или индекс ответа'));
+ if(kind==='inline_choice'){
+  const markers=[...block.content.matchAll(/⟦choice:([a-f0-9-]+)⟧/g)].map(match=>match[1]);
+  const formatted=extended.editorFormatting?.content;
+  const rendered=formatted?.plain===block.content?[...formatted.html.matchAll(/⟦choice:([a-f0-9-]+)⟧/g)].map(match=>match[1]):markers;
+  if(markers.join()!==rendered.join()||markers.length!==choices.length||new Set(markers).size!==markers.length||choices.some(item=>!item.inlineChoiceId||!markers.includes(item.inlineChoiceId)))warnings.push(label('Inline choice markers do not match the items','Маркеры выбора не соответствуют вариантам'));
+ }
+ if((kind==='gaps'||kind==='typed_gap')&&block.items.some(item=>item.options?.length&&!item.options.includes(item.expected||'')))warnings.push(label('A gap answer is missing from its options','Ответ для пропуска отсутствует среди вариантов'));
+ if(kind==='matching'&&block.items.some(item=>!item.prompt.trim())||kind==='true_false'&&block.items.some(item=>!item.prompt.trim())||kind==='ranking'&&(block.items.length<2||block.items.some(item=>!item.prompt.trim())))warnings.push(label('Exercise items are incomplete','Не все элементы упражнения заполнены'));
+ if(kind==='sentence'&&(!block.items.length||block.items.some(item=>!(item as {sentenceTiles?:{parts:string[]}[]}).sentenceTiles?.length)))warnings.push(label('Sentence tiles are missing','Нет частей предложений'));
+ if(['text','writing','questions'].includes(kind)&&!block.content.trim()&&!block.instructions.trim()&&!extended.editorFormatting?.content?.html)warnings.push(label('Exercise text is missing','Нет текста задания'));
+ if(kind==='vocabulary_list'&&!extended.vocabularyWords?.some(word=>word.word.trim()))warnings.push(label('Vocabulary list is empty','Список слов пуст'));
+ if(kind==='gallery'&&!extended.galleryImages?.length&&!block.mediaRequests?.some(request=>request.target==='gallery'))warnings.push(label('Gallery is empty','Галерея пуста'));
+ if(kind==='video'&&!extended.mediaLinks?.length&&!extended.externalMedia?.length&&!extended.mediaFiles?.length&&!block.content.trim()&&!block.mediaRequests?.some(request=>request.target==='media'))warnings.push(label('Media source is missing','Нет источника медиа'));
+ if((kind==='columns'||kind==='free_columns')&&((extended.columns?.length||0)<2||extended.columns?.some(column=>!column.title.trim())||!block.items.length||block.items.some(item=>!item.prompt.trim())))warnings.push(label('Columns or sorting items are incomplete','Заполните колонки и элементы сортировки'));
+ if((kind==='image_gap'||kind==='image_labeling')&&extended.labelZones?.some(zone=>!zone.answer.trim()))warnings.push(label('An image zone has no answer','У зоны изображения нет ответа'));
  const columns=(block as Block&{columns?:{id:string}[]}).columns||[];
  if(kind==='columns'&&block.items.some(item=>item.expected&&!columns.some(column=>column.id===item.expected)))warnings.push(label('Answer refers to an unknown column','Ответ ссылается на отсутствующую колонку'));
  if(kind==='typed_gap'&&(block.content.match(/_{2,}/g)||[]).length!==block.items.length)warnings.push(label('Gap count does not match the answer count','Число пропусков и ответов различается'));
@@ -145,8 +216,15 @@ function remapBlock(block:Block):Block{
  const columns=new Map(copy.columns?.map(column=>[column.id,crypto.randomUUID()]));
  copy.columns?.forEach(column=>{column.id=columns.get(column.id)!;});
  copy.labelZones?.forEach(zone=>{zone.id=crypto.randomUUID();});
- // Inline requests keep the ID used by their rich-text markers.
- for(const request of copy.mediaRequests||[])if(request.target!=="inline")request.id=crypto.randomUUID();
+ for(const request of copy.mediaRequests||[]){
+  const previous=request.id;
+  request.id=crypto.randomUUID();
+  if(request.target!=='inline')continue;
+  for(const owner of [copy,...copy.items]){
+   const formatting=(owner as {editorFormatting?:Record<string,{html:string}>}).editorFormatting;
+   for(const entry of Object.values(formatting||{}))entry.html=entry.html.replaceAll('data-mec-image="'+previous+'"','data-mec-image="'+request.id+'"').replaceAll("data-mec-image='"+previous+"'","data-mec-image='"+request.id+"'");
+  }
+ }
  for(const base of copy.items){
   const item=base as Block['items'][number]&{columnWordId?:string;letterWordId?:string;sentenceId?:string;sentenceTiles?:{id:string}[];inlineChoiceId?:string};
   if(item.columnWordId){item.columnWordId=crypto.randomUUID();if(item.expected&&columns.has(item.expected))item.expected=columns.get(item.expected);}
@@ -190,6 +268,7 @@ export function downloadExchange(content:{kind:'lesson';plan:Plan}|{kind:'exerci
  const exchange:Exchange={format:'profiprofit-exchange',version:1,...content};
  checkPrivateData(exchange);
  const blob=new Blob([JSON.stringify(exchange,null,2)],{type:'application/json'});
+ if(blob.size>MAX_PACKAGE_BYTES)throw Error(PACKAGE_LIMIT_MESSAGE);
  const url=URL.createObjectURL(blob);
  const link=document.createElement('a');
  link.href=url;

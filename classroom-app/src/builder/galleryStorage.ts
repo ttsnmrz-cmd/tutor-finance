@@ -1,3 +1,5 @@
+import {IMAGE_MIME_TYPES as allowed,MAX_IMAGE_BYTES} from '../planning/assetLimits';
+export {MAX_IMAGE_BYTES} from '../planning/assetLimits';
 import {supabase} from '../supabase';
 export type GalleryImage={id:string;caption:string;name:string;storagePath?:string};
 const BUCKET='classroom-images';
@@ -22,14 +24,17 @@ async function optimizeClassroomImage(file:File):Promise<File>{
   return new File([blob],file.name.replace(/\.[^.]+$/,'')+'.webp',{type:blob.type,lastModified:file.lastModified});
  }catch{return file;}finally{URL.revokeObjectURL(url);}
 }
-export async function uploadClassroomImage(file:File):Promise<GalleryImage>{
+type ImportUploadOptions={id:string;onTarget:(path:string)=>void};
+export async function uploadClassroomImage(file:File,attempt?:ImportUploadOptions):Promise<GalleryImage>{
  await validateLocalImage(file);
  const optimized=await optimizeClassroomImage(file);
  const {data:{user},error:authError}=await supabase.auth.getUser();
  if(authError||!user)throw Error('Sign in before uploading images.');
- const id=crypto.randomUUID(),path=`${user.id}/${id}.${extension[optimized.type]}`;
- const {error}=await supabase.storage.from(BUCKET).upload(path,optimized,{contentType:optimized.type,upsert:false});
- if(error)throw Error(`Image upload failed: ${error.message}`);
+ const id=attempt?.id??crypto.randomUUID(),path=`${user.id}/${id}.${extension[optimized.type]}`;
+ attempt?.onTarget(path);
+ const storage=supabase.storage.from(BUCKET);
+ const {error}=await storage.upload(path,optimized,{contentType:optimized.type,upsert:false});
+ if(error&&(!attempt||!(await storage.exists(path)).data))throw Error(`Image upload failed: ${error.message}`);
  return {id,name:file.name,caption:'',storagePath:path};
 }
 export async function classroomImageUrl(image:GalleryImage,scope:string):Promise<{src:string;revoke?:()=>void}>{
@@ -44,8 +49,6 @@ export async function classroomImageUrl(image:GalleryImage,scope:string):Promise
 }
 
 const database='mec:local-preview-images:v1';
-const allowed=new Set(['image/png','image/jpeg','image/webp','image/gif','image/avif']);
-export const MAX_IMAGE_BYTES=10*1024*1024;
 function open():Promise<IDBDatabase>{return new Promise((resolve,reject)=>{const request=indexedDB.open(database,1);request.onupgradeneeded=()=>{request.result.createObjectStore('images',{keyPath:['scope','id']});};request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(Error('Local image storage is unavailable.'));request.onblocked=()=>reject(Error('Close other preview tabs and try again.'));});}
 export async function saveLocalImages(scope:string,images:{entry:GalleryImage;blob:Blob}[]){if(!scope)throw Error('Local image scope is unavailable.');const db=await open();try{await new Promise<void>((resolve,reject)=>{const tx=db.transaction('images','readwrite');for(const {entry,blob} of images)tx.objectStore('images').put({scope,id:entry.id,blob});tx.oncomplete=()=>resolve();tx.onerror=()=>reject(Error('Image storage is full or unavailable. No images were added.'));tx.onabort=()=>reject(Error('Image storage is full or unavailable. No images were added.'));});}finally{db.close();}}
 export async function loadLocalImage(scope:string,id:string):Promise<Blob>{if(!scope)throw Error('Local image scope is unavailable.');const db=await open();try{return await new Promise((resolve,reject)=>{const tx=db.transaction('images','readonly'),request=tx.objectStore('images').get([scope,id]);let row:{blob?:Blob}|undefined;request.onsuccess=()=>{row=request.result;};tx.oncomplete=()=>{if(row?.blob instanceof Blob&&allowed.has(row.blob.type))resolve(row.blob);else reject(Error('This image is not available in this browser.'));};tx.onerror=()=>reject(Error('Local image storage is unavailable.'));});}finally{db.close();}}
