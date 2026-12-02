@@ -1020,3 +1020,28 @@ html[data-theme="dark"] #student-live-material[data-compact-student-live][data-m
  box-shadow:0 3px 6px #0005,0 7px 18px #0006!important;
 }
 @media(max-width:600px){html[data-theme] #student-live-material[data-compact-student-live][data-mode="homework"] .pp-homework-heading-actions{flex:1 1 100%!important;justify-content:flex-start!important;margin:0!important;}}
+
+/* Shared application interaction feedback. Keep each component's normal and
+   selected color, geometry, semantic grading, and existing specialized rules.
+   Filter-based feedback survives legacy !important backgrounds; the compact
+   student header has its own explicit palette for all states. */
+html[data-theme]{--pp-control-hover-brightness:.92;--pp-control-active-brightness:.84;--pp-control-focus-ring:#7953a6;}
+html[data-theme="dark"]{--pp-control-hover-brightness:1.16;--pp-control-active-brightness:1.28;--pp-control-focus-ring:#bda0e6;}
+/* An enabled action remains interactive even when its base color is forced. */
+@media(hover:hover){
+ html[data-theme] body :is(button,select,input[type="button"],input[type="submit"],input[type="reset"],[role="button"]:not([contenteditable="true"]),[role="combobox"]:not(input),.mb-teacher-hints-toggle:has(input:not(:disabled))):not(:disabled):not([aria-disabled="true"]):not([hidden]):not(.mb-teacher-hints-toggle:has(input:disabled)):where(:not(#student-live-material[data-compact-student-live] .pp-student-live-header :is(#pointerToggle,.pp-student-return,.mb-preview-vocabulary-button,.mb-preview-notebook-button,.pp-homework-submit))):hover{filter:brightness(var(--pp-control-hover-brightness))!important;}
+}
+html[data-theme] body :is(button,select,input[type="button"],input[type="submit"],input[type="reset"],[role="button"]:not([contenteditable="true"]),[role="combobox"]:not(input),.mb-teacher-hints-toggle:has(input:not(:disabled))):not(:disabled):not([aria-disabled="true"]):not([hidden]):not(.mb-teacher-hints-toggle:has(input:disabled)):where(:not(#student-live-material[data-compact-student-live] .pp-student-live-header :is(#pointerToggle,.pp-student-return,.mb-preview-vocabulary-button,.mb-preview-notebook-button,.pp-homework-submit))):active{filter:brightness(var(--pp-control-active-brightness))!important;}
+html[data-theme] body :is(button,select,input[type="button"],input[type="submit"],input[type="reset"],[role="button"]:not([contenteditable="true"]),[role="combobox"]:not(input),.mb-teacher-hints-toggle:has(input:not(:disabled))):not(:disabled):not([aria-disabled="true"]):not([hidden]):not(.mb-teacher-hints-toggle:has(input:disabled)):where(:not(#student-live-material[data-compact-student-live] .pp-student-live-header :is(#pointerToggle,.pp-student-return,.mb-preview-vocabulary-button,.mb-preview-notebook-button,.pp-homework-submit))):focus-visible{
+ outline:2px solid var(--pp-control-focus-ring)!important;outline-offset:2px!important;
+}
+/* Native selects remain open after pointer release: preserve a focus border. */
+html[data-theme] body :is(select,[role="combobox"]:not(input)):not(:disabled):not([aria-disabled="true"]):focus{
+ outline:2px solid var(--pp-control-focus-ring)!important;outline-offset:2px!important;
+}
+html[data-theme] body .mb-teacher-hints-toggle:has(input:focus-visible){outline:2px solid var(--pp-control-focus-ring)!important;outline-offset:2px!important;}
+html[data-theme] body :is(button,select,input[type="button"],input[type="submit"],input[type="reset"],[role="button"],[role="combobox"]):is(:disabled,[aria-disabled="true"]),
+html[data-theme] body .mb-teacher-hints-toggle:has(input:disabled){cursor:not-allowed!important;}
+/* In disabled state, compact teacher tools cannot look like enabled actions.
+   Do not dim read-only exercise answers or grading marks across the app. */
+html[data-theme] #teacher-app :is(.mb-builder-toolbar,.mb-builder-bottom-actions,.mb-material-control-heading,.mb-preview-tools-row) :is(button,select):is(:disabled,[aria-disabled="true"]){opacity:.5!important;}
