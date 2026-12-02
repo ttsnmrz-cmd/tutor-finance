@@ -171,8 +171,8 @@ try{
  const ruPlan={...plan(plain),blocks:[plain,{...base,id:'ru-order',stage:'s'}]};
  mount(React.createElement(ExercisePreview,{key:'ru-navigation',plan:ruPlan,selected:'ru-order',scopeKey:'ru-navigation',studentMode:true,onBack:()=>{}}));
  await waitFor(()=>holder.querySelector('[data-preview-element="ru-order"]'),'Russian navigation fixture');
- check([...holder.querySelectorAll('.mb-student-previous')].length===1&&[...holder.querySelectorAll('.mb-student-previous')].every(b=>b.getAttribute('aria-label')==='Назад'&&b.title==='Назад'&&!b.textContent.trim()&&b.querySelector('svg')),'student Previous arrow must be localized and icon-only');
- check([...holder.querySelectorAll('.mb-student-next')].length===1&&[...holder.querySelectorAll('.mb-student-next')].every(b=>b.getAttribute('aria-label')==='Далее'&&b.title==='Далее'&&!b.textContent.trim()&&b.querySelector('svg')),'student Next arrow must be localized and icon-only');
+ check([...holder.querySelectorAll('.mb-student-previous')].length===2&&[...holder.querySelectorAll('.mb-student-previous')].every(b=>b.getAttribute('aria-label')==='Назад'&&b.title==='Назад'&&!b.textContent.trim()&&b.querySelector('svg')),'student Previous arrow must be localized and icon-only');
+ check([...holder.querySelectorAll('.mb-student-next')].length===2&&[...holder.querySelectorAll('.mb-student-next')].every(b=>b.getAttribute('aria-label')==='Далее'&&b.title==='Далее'&&!b.textContent.trim()&&b.querySelector('svg')),'student Next arrow must be localized and icon-only');
  check(button('Проверить')&&!button('Проверить ответы'),'consistent short Russian Check action');
  const inlineId='0c0a3f1e-9f2d-4c80-a314-123456789abc';
  const inline={...base,id:'ru-inline',type:'text',choiceMode:'inline',content:'⟦choice:'+inlineId+'⟧',items:[{inlineChoiceId:inlineId,prompt:'cat',options:['cat','dog'],expected:'cat',choiceAnswerIndex:0}]};
@@ -245,7 +245,8 @@ try{
  const learner=holder.querySelector('[data-student-live-compact="true"]');
  check(learner&&!learner.querySelector('.mb-focus-toggle,.mb-preview-heading-row h1'),'student lesson heading must be compact');
  check(learner.querySelectorAll('.mb-preview-progress').length===1&&learner.querySelector('.mb-student-live-progress'),'one student progress bar');
- check(learner.querySelectorAll('.mb-student-next').length===1&&learner.querySelectorAll('.mb-student-previous').length===1,'student navigation only at bottom');
+ check(learner.querySelectorAll('.mb-student-next').length===2&&learner.querySelectorAll('.mb-student-previous').length===2,'student navigation above and below exercise');
+ check(learner.querySelector('.mb-student-live-navigation .mb-student-previous')?.nextElementSibling?.classList.contains('mb-student-live-progress')&&learner.querySelector('.mb-student-live-progress')?.nextElementSibling?.classList.contains('mb-student-next'),'student progress must sit between navigation arrows');
  check(learner.querySelector('.mb-student-body').nextElementSibling.querySelector('.mb-student-next'),'student Next must follow exercise body');
  check(learner.querySelector('.mb-preview-instruction')?.textContent===m2.title,'exercise title lost');
  learner.querySelector('.mb-student-live-progress button').click();

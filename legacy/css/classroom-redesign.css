@@ -2098,3 +2098,25 @@ html[data-theme] #student-live-material[data-compact-student-live] .pp-student-l
 @media(max-width:480px){
  html[data-theme] #student-live-material[data-compact-student-live] .pp-student-live-header #pointerTools{left:-48px!important;max-width:calc(100vw - 32px)!important;}
 }
+
+/* Same navigation geometry as teacher Preview, but pinned above the learner scrollport. */
+html[data-theme] #student-live-material[data-compact-student-live] .mb-builder[data-student-live-compact]>.mb-student-live-navigation{
+ display:grid!important;grid-template-columns:36px minmax(0,1fr) 36px!important;align-items:center!important;
+ flex:0 0 auto!important;gap:8px!important;padding:5px 12px!important;margin:0 0 4px!important;
+ min-height:0!important;box-sizing:border-box!important;border:1px solid var(--pp-shell-border)!important;
+ border-radius:var(--pp-panel-radius,12px)!important;background:var(--pp-classroom-surface,var(--pp-surface))!important;
+}
+html[data-theme] #student-live-material[data-compact-student-live] .mb-student-live-navigation>.mb-student-live-progress{
+ grid-column:2!important;grid-row:1!important;min-width:0!important;width:100%!important;
+ margin:0!important;padding:0!important;gap:4px!important;
+}
+html[data-theme] #student-live-material[data-compact-student-live] .mb-student-live-navigation>.mb-student-live-progress>button{
+ height:20px!important;background:transparent!important;outline:none!important;
+}
+html[data-theme] #student-live-material[data-compact-student-live] .mb-student-live-navigation>.mb-student-live-progress>button:focus-visible{outline:2px solid #7953a6!important;outline-offset:0!important;}
+html[data-theme] #student-live-material[data-compact-student-live] .mb-student-live-navigation>.mb-student-previous{
+ grid-column:1!important;grid-row:1!important;justify-self:start!important;
+}
+html[data-theme] #student-live-material[data-compact-student-live] .mb-student-live-navigation>.mb-student-next{
+ grid-column:3!important;grid-row:1!important;justify-self:end!important;
+}
