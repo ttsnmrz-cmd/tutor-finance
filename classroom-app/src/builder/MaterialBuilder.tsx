@@ -51,7 +51,7 @@ function MaterialBuilderInner({row,repository,folderTitle,onBack,onLegacy,startI
  useEffect(()=>{if(!navigation)return;const next=plan.blocks.find(b=>b.id===navigation.exercise);if(next){setSelected(next.id);setStage(next.stage);}if(navigation.preview!==undefined)setPreview(navigation.preview);setTab('builder');},[navigation]);
  useEffect(()=>{const checkpoint=(e:Event)=>{controller.checkpoint();if(controller.dirty&&!controller.hasRecovery)e.preventDefault();};window.addEventListener('profiprofit:checkpoint-material-navigation',checkpoint);return()=>window.removeEventListener('profiprofit:checkpoint-material-navigation',checkpoint);},[controller]);
  useEffect(()=>{try{sessionStorage.setItem(resumeKey,JSON.stringify({selected,preview,structure}));}catch{}},[resumeKey,selected,preview,structure]);
- useEffect(()=>{const outside=(e:PointerEvent)=>{if(!(e.target as Element).closest('.mb-menu-wrap')){setMenu(null);setOverflow(false);}};document.addEventListener('pointerdown',outside);return()=>document.removeEventListener('pointerdown',outside);},[]);
+ useEffect(()=>{const outside=(e:PointerEvent)=>{if(!(e.target as Element).closest('.mb-menu-wrap,.mb-structure-floating-menu')){setMenu(null);setOverflow(false);}};document.addEventListener('pointerdown',outside);return()=>document.removeEventListener('pointerdown',outside);},[]);
  const block=plan.blocks.find(b=>b.id===selected),section=plan.stages.find(s=>s.id===stage);
  const editorLayoutRef=useRef<HTMLDivElement>(null),editorFooterRef=useRef<HTMLDivElement>(null);
  useLayoutEffect(()=>{
