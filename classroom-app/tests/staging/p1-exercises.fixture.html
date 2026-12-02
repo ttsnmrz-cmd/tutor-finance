@@ -505,8 +505,12 @@ try{
  mount(React.createElement(GalleryFixture));
  const widthControl=await waitFor(()=>holder.querySelector('.mb-gallery-width-control input'),'gallery width missing');
  check(widthControl.value==='100'&&widthControl.closest('.mb-gallery-navigation')?.querySelector('.mb-gallery-pager'),'gallery width did not share existing navigation row');
- Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(widthControl,'45');
- flushSync(()=>widthControl.dispatchEvent(new Event('input',{bubbles:true})));
+ const measuredGalleryWidth=img=>{const stage=img.parentElement,css=getComputedStyle(stage);return img.getBoundingClientRect().width/(stage.clientWidth-parseFloat(css.paddingLeft)-parseFloat(css.paddingRight));};
+ const loadedGalleryImage=()=>{const img=holder.querySelector('.mb-gallery-image');return img?.complete&&img.naturalWidth?img:null;};
+ const checkGalleryGeometry=(img,percent,context)=>{check(Math.abs(measuredGalleryWidth(img)-percent/100)<0.015,context+' width is not relative to the container: '+measuredGalleryWidth(img));check(Math.abs(img.getBoundingClientRect().width/img.getBoundingClientRect().height-img.naturalWidth/img.naturalHeight)<0.03,context+' aspect ratio changed');};
+ const editorPicture=await waitFor(loadedGalleryImage,'editor gallery image not loaded');
+ checkGalleryGeometry(editorPicture,100,'default editor');
+ for(const value of [30,60,100,45]){Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(widthControl,String(value));flushSync(()=>widthControl.dispatchEvent(new Event('input',{bubbles:true})));await waitFor(()=>galleryState.galleryImages[0].widthPercent===value,'editor width not saved: '+value);checkGalleryGeometry(editorPicture,value,'editor '+value);}
  await waitFor(()=>galleryState.galleryImages[0].widthPercent===45,'gallery width was not saved');
  check(galleryState.galleryImages[1].widthPercent===65,'gallery width affected other images');
  flushSync(()=>holder.querySelector('.mb-gallery-pager button:last-child').click());
@@ -514,6 +518,14 @@ try{
  mount(React.createElement(GalleryPreview,{block:galleryState,scope:'gallery-width-fixture'}));
  await waitFor(()=>holder.querySelectorAll('.mb-gallery-image').length===2,'vertical gallery images missing');
  check([...holder.querySelectorAll('.mb-gallery-image')].map(img=>img.style.width).join(',')==='45%,65%','vertical gallery widths not applied');
+ await waitFor(()=>[...holder.querySelectorAll('.mb-gallery-image')].every(img=>img.complete&&img.naturalWidth),'vertical pictures not loaded');
+ [...holder.querySelectorAll('.mb-gallery-image')].forEach((img,i)=>checkGalleryGeometry(img,[45,65][i],'vertical preview'));
+ for(const value of [30,60,100]){
+  const block={...galleryState,galleryLayout:'carousel',galleryImages:[{...galleryState.galleryImages[0],widthPercent:value}]};
+  mount(React.createElement(GalleryPreview,{key:'carousel-width-'+value,block,scope:'gallery-width-fixture'}));
+  const picture=await waitFor(loadedGalleryImage,'carousel image not loaded');checkGalleryGeometry(picture,value,'carousel preview '+value);
+  if(value===60){const expand=holder.querySelector('.mb-gallery-expand');check(expand,'full width button missing');flushSync(()=>expand.click());checkGalleryGeometry(picture,100,'expanded preview');flushSync(()=>expand.click());checkGalleryGeometry(picture,60,'restored preview');}
+ }
  const packaged=await packageBlock(galleryState,'gallery-width-fixture',{remaining:0,includeFiles:false});
  check(packaged.mediaRequests.map(request=>request.widthPercent).join(',')==='45,65','export lost gallery widths');
  assignImportMedia(packaged,packaged.mediaRequests[0],galleryImages[0]);

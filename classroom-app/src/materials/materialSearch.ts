@@ -2,8 +2,8 @@ import type {Plan} from '../planning/model';
 import type {LibraryPlan,MaterialSection} from './repository';
 
 export type SearchField='all'|'title'|'grammar'|'vocabulary'|'topic';
-export type MaterialFilters={field:SearchField;location:'library'|'folder';level:string;age:string;status:string;duration:string};
-export const defaultMaterialFilters:MaterialFilters={field:'all',location:'library',level:'',age:'',status:'',duration:''};
+export type MaterialFilters={field:SearchField;location:'library'|'folder';level:string;age:string;status:string};
+export const defaultMaterialFilters:MaterialFilters={field:'all',location:'library',level:'',age:'',status:''};
 const norm=(value:string)=>value.normalize('NFKC').trim().toLocaleLowerCase();
 const textTags=(value:unknown)=>typeof value==='string'?value.split(/[,;\n]/).map(s=>s.trim()).filter(Boolean):[];
 const distinct=(values:string[])=>[...new Map(values.filter(s=>s.trim()).map(s=>[norm(s),s.trim()])).values()];
@@ -27,14 +27,13 @@ export function matchingTags(plan:Plan,query:string,field:SearchField){
 export function tagSuggestions(rows:LibraryPlan[],field:SearchField){
  return distinct(rows.flatMap(row=>searchableTags(row.body,field))).sort((a,b)=>a.localeCompare(b));
 }
-export function hasMetadataFilters(f:MaterialFilters){return !!(f.level||f.age||f.status||f.duration);}
-export function filterCount(f:MaterialFilters){return Number(f.field!=='all')+Number(f.location!=='library')+[f.level,f.age,f.status,f.duration].filter(Boolean).length;}
+export function hasMetadataFilters(f:MaterialFilters){return !!(f.level||f.age||f.status);}
+export function filterCount(f:MaterialFilters){return Number(f.field!=='all')+Number(f.location!=='library')+[f.level,f.age,f.status].filter(Boolean).length;}
 export function searchActive(query:string,f:MaterialFilters){return !!query.trim()||hasMetadataFilters(f);}
 export function matchesMaterial(plan:Plan,query:string,f:MaterialFilters){
  if(f.level&&norm(plan.cefr||'')!==norm(f.level))return false;
  if(f.age&&norm(plan.age||'')!==norm(f.age))return false;
  if(f.status&&(plan.readiness==='ready'?'ready':'draft')!==f.status)return false;
- if(f.duration&&String(plan.duration||0)!==f.duration)return false;
  const q=norm(query);
  return !q||((f.field==='all'||f.field==='title')&&norm(plan.title).includes(q))||matchingTags(plan,q,f.field).length>0;
 }

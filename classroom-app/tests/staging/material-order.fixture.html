@@ -97,15 +97,29 @@ try{
  host.querySelector('.ml-search-clear').click();await waitFor(()=>!host.querySelector('input[aria-label="Search materials"]').value,'clear X did not empty query');
  check(host.querySelector('#ml-search-filters select[aria-label="CEFR level"]').value==='B1','clear X reset metadata filters');
  setQuery('Modal verbs');await waitFor(()=>names()==='Nested lesson','search after clearing X');
- const reset=host.querySelector('.ml-search-reset');reset.click();await waitFor(()=>names().includes('First'),'reset filters');
+ const reset=host.querySelector('.ml-search-reset');const filterPanel=reset.parentElement;check(filterPanel.querySelectorAll('select').length===5&&!filterPanel.querySelector('select[aria-label="Duration"]'),'duration filter still present');check(reset===filterPanel.lastElementChild&&reset.querySelector('svg')&&reset.textContent.trim()===''&&reset.getAttribute('aria-label')==='Reset filters','reset must be an accessible trailing icon');if(filterPanel.clientWidth>=750){const status=filterPanel.querySelector('select[aria-label="Status"]');check(Math.abs(reset.getBoundingClientRect().bottom-status.getBoundingClientRect().bottom)<=2,'reset uses an extra row');}reset.click();await waitFor(()=>names().includes('First'),'reset filters');check(reset.disabled,'reset should be disabled with default filters');
  setQuery('');await waitFor(()=>names()==='Folder lesson','clearing query should restore folder browsing');
  choose('Status','ready');await waitFor(()=>names()==='Folder lesson','metadata-only filter');
  check(!host.querySelector('.ml-material-grip'),'metadata filter permits reordering');
- choose('Duration','60');await waitFor(()=>names()==='','duration filter not applied');
- choose('Duration','45');await waitFor(()=>names()==='Folder lesson','duration/status combined filter');
+ choose('Student age group','Kids');await waitFor(()=>names()==='','age/status combined filter not applied');
+ choose('Student age group','Adults');await waitFor(()=>names()==='Folder lesson','age/status combined filter');
  host.querySelector('.ml-search-summary button').click();await waitFor(()=>names()==='Folder lesson'&&host.querySelector('.ml-material-grip')&&!host.querySelector('#ml-search-filters')&&!host.querySelector('.ml-search-summary'),'close search did not restore ordinary browsing');
  check(host.querySelector('[data-material-row="f1"] .ml-level-badge')?.textContent==='B2','level badge lost after closing search');
  check(host.querySelectorAll('[data-material-row="f1"] .ml-material-tag').length===2,'tags lost after closing search');
- document.querySelector('#result').textContent='PASS permanent material numbers, manual drag, folder isolation, global and subtree tag search, filters, suggestions and matching tags';
+ // Cards have their own header, full-width tags and a stable metadata footer.
+ host.querySelector('button[aria-label="Card view"]').click();
+ await waitFor(()=>host.querySelector('.ml-grid'),'card view missing');
+ check(!host.querySelector('.ml-list-head'),'table headings visible in card view');
+ const card=host.querySelector('[data-material-row="f1"]'),openCard=card.querySelector('.ml-item-open'),cardTitle=card.querySelector('strong'),cardTags=card.querySelector('.ml-material-tags'),cardFooter=card.querySelector('time'),cardMenu=card.querySelector('.ml-menu-wrap'),cardGrip=card.querySelector('.ml-material-grip');
+ check(getComputedStyle(cardTitle).whiteSpace==='normal'&&getComputedStyle(cardTitle).textOverflow!=='ellipsis','card title still truncates');
+ check(Math.abs(cardTags.getBoundingClientRect().width-openCard.getBoundingClientRect().width)<=2,'card tags are squeezed by icon or number');
+ check(Math.abs(openCard.getBoundingClientRect().left-cardTags.getBoundingClientRect().left)<=2,'card tags do not start at full-width left edge');
+ check(cardFooter.getBoundingClientRect().top>=cardTags.getBoundingClientRect().bottom&&cardMenu.getBoundingClientRect().top>=cardTags.getBoundingClientRect().bottom,'card metadata overlaps lesson tags');
+ check(cardGrip.getBoundingClientRect().top<cardTags.getBoundingClientRect().top,'card grip not in header');
+ check(card.querySelector('.ml-level-badge').textContent==='B2'&&card.querySelector('.ml-status').textContent==='Ready','card metadata missing');
+ check(card.querySelector('[data-category="vocabulary"]')&&card.querySelector('[data-category="topic"]')&&!card.querySelector('[data-category="grammar"]'),'card tag categories missing');
+ host.querySelector('button[aria-label="List view"]').click();
+ await waitFor(()=>host.querySelector('.ml-list-head')&&!host.querySelector('.ml-grid'),'list view did not restore headings');
+ document.querySelector('#result').textContent='PASS permanent material numbers, manual drag, folder isolation, global and subtree tag search, filters, suggestions, matching tags and card layout';
 }catch(e){document.querySelector('#result').textContent='FAIL '+e.message}
 </script></html>
