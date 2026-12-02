@@ -22,7 +22,7 @@
 .mb-tabs button{background:transparent;border:0;border-radius:10px 10px 0 0;padding:11px 20px;border-bottom:2px solid transparent}
 .mb-tabs button[aria-pressed=true]{background:var(--soft);border-bottom-color:var(--purple);color:var(--purple)}
 .mb-tabs>.mb-structure-toggle{flex:none;min-width:126px;border:1px solid var(--line);border-radius:9px;background:var(--soft);color:var(--purple);font-size:11px;padding:6px 8px}.mb-tabs>.mb-structure-toggle:hover{border-color:var(--purple)}
-.mb-layout{display:grid;grid-template-columns:280px minmax(0,1fr);align-items:stretch;gap:16px;min-height:650px}
+.mb-layout{display:grid;grid-template-columns:280px minmax(0,1fr);align-items:stretch;gap:16px;min-height:0}
 .mb-layout.mb-structure-hidden{grid-template-columns:minmax(0,1fr)}
 .mb-structure,.mb-editor{border:1px solid var(--line);border-radius:var(--pp-panel-radius,12px);background:color-mix(in srgb,var(--card) 75%,transparent);min-width:0}
 .mb-structure{display:flex;flex-direction:column;padding:17px 12px;gap:10px;align-self:start;position:sticky;top:10px}
@@ -48,7 +48,7 @@
 .mb-menu>button{display:block;width:100%;border:0;background:transparent;text-align:left;white-space:nowrap}
 .mb-menu>button:hover{background:var(--soft)}
 .mb-add-exercise{width:100%;margin-top:auto;flex:none}
-.mb-editor{padding:18px;align-self:start;min-height:650px}
+.mb-editor{padding:18px;align-self:stretch;min-height:0}
 .mb-editor-heading{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:8px}
 .mb-editor-heading h2{display:flex;align-items:center;gap:10px;min-width:0;flex:1;margin:0;font-size:19px}
 .mb-editor-heading h2>input{font-size:17px;font-weight:750;padding:7px 4px;border-color:transparent;background:transparent;min-width:120px}
@@ -90,7 +90,7 @@
 .mb-preview-dialog article{padding:10px 15px;border:1px solid var(--line);border-radius:12px;margin:12px 0}
 .mb-preview-dialog h3{font-size:18px}.mb-preview-dialog h4{font-size:15px;margin:8px 0}.mb-preview-text{white-space:pre-wrap;overflow-wrap:anywhere}
 @container builder (max-width:1000px){.mb-layout{grid-template-columns:230px minmax(0,1fr);gap:12px}.mb-title-line>input{font-size:23px}.mb-top{flex-wrap:wrap}.mb-top-tools{flex-direction:row;align-items:center;justify-content:space-between;width:100%}.mb-editor{padding:15px}.mb-editor-heading h2{flex-basis:100%}.mb-structure{padding:14px 9px}}
-@container builder (max-width:620px){.mb-layout{grid-template-columns:1fr}.mb-structure{position:static}.mb-structure-list{max-height:280px;min-height:0}.mb-editor:not(.mb-empty){min-height:400px}.mb-title-group>svg{display:none}.mb-title-line>input{font-size:21px}.mb-top-tools{flex-wrap:wrap;gap:8px}.mb-top-buttons{width:100%}.mb-top-buttons>button{flex:1}.mb-tabs button{padding:9px 11px;font-size:12px}.mb-settings-grid{grid-template-columns:1fr}.mb-tabs>.mb-structure-toggle{font-size:10px}.mb-content-tools{gap:6px}.mb-content-tools button{min-width:65px;padding:6px 9px;font-size:12px}.mb-editor-heading>label{flex-direction:column;align-items:stretch;width:100%}.mb-editor-heading select{max-width:100%;width:100%}}
+@container builder (max-width:620px){.mb-layout{grid-template-columns:1fr}.mb-structure{position:static}.mb-structure-list{max-height:280px;min-height:0}.mb-editor:not(.mb-empty){min-height:0}.mb-title-group>svg{display:none}.mb-title-line>input{font-size:21px}.mb-top-tools{flex-wrap:wrap;gap:8px}.mb-top-buttons{width:100%}.mb-top-buttons>button{flex:1}.mb-tabs button{padding:9px 11px;font-size:12px}.mb-settings-grid{grid-template-columns:1fr}.mb-tabs>.mb-structure-toggle{font-size:10px}.mb-content-tools{gap:6px}.mb-content-tools button{min-width:65px;padding:6px 9px;font-size:12px}.mb-editor-heading>label{flex-direction:column;align-items:stretch;width:100%}.mb-editor-heading select{max-width:100%;width:100%}}
 @media(prefers-reduced-motion:reduce){.mb-builder *{scroll-behavior:auto}}
 
 /* Compact authoring rows; keep answer keys editable without an endless card stack. */
@@ -691,3 +691,13 @@ html[data-theme="dark"] .mb-exercise-type-picker{--pp-type-icon:#c8a9ee;}
 .mb-exercise-type-menu[popover] button[role="option"]{border:1px solid var(--line,#d9d4e4)!important;outline:none;}
 .mb-exercise-type-menu[popover] button[role="option"]:hover{border-color:var(--purple,#7953a6)!important;outline:none!important;}
 .mb-exercise-type-menu[popover] button[role="option"]:focus-visible{outline:2px solid #9262ce!important;outline-offset:-2px;}
+
+/* Short authoring exercises fit above the footer. Longer content grows naturally. */
+.mb-authoring>.mb-layout{min-height:var(--mb-editor-available,0px);align-items:stretch}
+.mb-authoring>.mb-layout>.mb-editor{min-height:0;align-self:stretch;box-sizing:border-box}
+.mb-authoring>.mb-layout>.mb-structure{min-height:0;max-height:var(--mb-editor-available,65dvh);box-sizing:border-box}
+.mb-authoring .mb-structure-list{min-height:0;max-height:none;flex:1 1 auto;overflow:auto}
+@container builder (max-width:620px){
+ .mb-authoring>.mb-layout{min-height:0}
+ .mb-authoring>.mb-layout>.mb-structure{max-height:min(280px,var(--mb-editor-available,280px))}
+}

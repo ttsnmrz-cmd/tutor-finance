@@ -2188,6 +2188,13 @@ function prepareAppHeader(header,role){
 }
 /* Initialize the teacher's shared header even when no student portal is opened. */
 document.addEventListener('DOMContentLoaded',()=>prepareAppHeader(document.getElementById('teacher-header'),'teacher'));
+function ppBindStudentDashboardLogo(header,goBack){
+ const brand=header?.querySelector(':scope > .app-header-brand, :scope > button:not(#pp-mobile-menu):not([data-mobile-menu])');
+ if(!brand)return;
+ const label=homeworkText('Back to dashboard','В кабинет');
+ brand.title=label;brand.setAttribute('aria-label',label);brand.style.cursor='pointer';
+ brand.onclick=goBack;
+}
 function createAppHeader(role){
  const teacher=document.getElementById('teacher-header');
  if(!teacher)return null;
@@ -2200,7 +2207,7 @@ function createAppHeader(role){
  header.querySelectorAll('[onclick]').forEach(el=>el.removeAttribute('onclick'));
  header.querySelector('.teacher-header-actions')?.remove();
  const brand=header.querySelector(':scope > button:not(#pp-mobile-menu):not([data-mobile-menu])');
- if(brand){brand.onclick=null;brand.removeAttribute('title');brand.style.cursor='default';}
+ if(brand){ppBindStudentDashboardLogo(header,()=>{switchPublicStudentTab('dashboard');window.scrollTo({top:0,behavior:'auto'});});}
  const subtitle=brand?.querySelector('.text-slate-500');
  if(subtitle){subtitle.removeAttribute('data-i18n');subtitle.textContent=homeworkText('Your space to learn','Твоё пространство для учёбы');}
  return prepareAppHeader(header,role);
@@ -2520,10 +2527,11 @@ function showPublicLessonMaterial(data,studentId,lessonId){
    const back=document.createElement('button');
    back.type='button';back.className='pp-student-return';
    back.textContent='← Back to dashboard';
-   back.addEventListener('click',async()=>{if(overlay.querySelector('[data-snapshot-unsaved]')&&!await ppConfirmAction(homeworkText('Progress has not been saved. Leave and discard unsaved changes?','Прогресс ещё не сохранён. Выйти и потерять несохранённые изменения?')))return;sessionStorage.removeItem('pp-student-live-lesson');overlay._classroomCleanup?.();overlay._notesViewportCleanup?.();overlay.remove();});
+   back.addEventListener('click',async()=>{if(overlay.querySelector('[data-snapshot-unsaved]')&&!await ppConfirmAction(homeworkText('Progress has not been saved. Leave and discard unsaved changes?','Прогресс ещё не сохранён. Выйти и потерять несохранённые изменения?')))return;sessionStorage.removeItem('pp-student-live-lesson');overlay._classroomCleanup?.();overlay._notesViewportCleanup?.();overlay.remove();switchPublicStudentTab('dashboard');});
    let actions=header.querySelector('.pp-student-header-actions');
    if(!actions){actions=document.createElement('div');actions.className='app-header-actions pp-student-header-actions';header.append(actions);}
    actions.replaceChildren(back);
+   ppBindStudentDashboardLogo(header,()=>back.click());
    back.textContent=homeworkText('← Back to dashboard','← В кабинет');
    const pointerSlot=document.createElement('div');pointerSlot.dataset.ppLivePointer='';header.insertBefore(pointerSlot,actions);
    const actionsSlot=document.createElement('div');actionsSlot.dataset.ppLiveActions='';actions.append(actionsSlot);
@@ -3558,9 +3566,9 @@ function showPublicHomeworkMaterial(assignment,studentId){
   queue=task;return task.catch(e=>{status.textContent=homeworkText('Not saved: ','Не сохранено: ')+(e.message||e);throw e;});
  }
  function onChange(next){if(readOnly||busy)return;answers=next;dirty=true;clearTimeout(timer);timer=setTimeout(()=>{void save().catch(()=>{});},500);}
- back.onclick=async()=>{if(busy)return;busy=true;try{if(dirty)await save();else await queue;clearResume();cleanup?.();overlay.remove();void refreshPublicHomework(studentId);}catch(e){ppNotify(e.message||e);}finally{busy=false;}};
+ back.onclick=async()=>{if(busy)return;busy=true;try{if(dirty)await save();else await queue;clearResume();cleanup?.();overlay.remove();switchPublicStudentTab('dashboard');void refreshPublicHomework(studentId);}catch(e){ppNotify(e.message||e);}finally{busy=false;}};
  submit.onclick=async()=>{if(busy||readOnly||!await ppConfirmAction(homeworkText('Submit this homework? You cannot edit it after submission.','Сдать работу? После сдачи редактирование будет недоступно.')))return;busy=true;submit.disabled=true;try{await save(true);clearResume();readOnly=true;void refreshPublicHomework(studentId);const done=document.createElement('dialog');done.className='app-card';done.style.width='min(420px,92vw)';const heading=document.createElement('h2');heading.textContent=homeworkText('✓ Homework submitted','✓ Домашняя работа сдана');const message=document.createElement('p');message.textContent=homeworkText('Your homework has been submitted successfully.','Домашняя работа успешно отправлена преподавателю.');const finish=document.createElement('button');finish.type='button';finish.className='pp-student-join';finish.style.cssText='display:block;width:100%;margin-top:20px';finish.textContent=homeworkText('Close','Закрыть');finish.onclick=()=>done.close();done.append(heading,message,finish);document.body.append(done);done.addEventListener('close',()=>{done.remove();cleanup?.();overlay.remove();void refreshPublicHomework(studentId);},{once:true});submit.hidden=true;done.showModal();}catch(e){ppNotify(e.message||e);}finally{busy=false;submit.disabled=false;}};
- if(header){header.querySelectorAll('[id]').forEach(n=>n.removeAttribute('id'));header.querySelectorAll('[onclick]').forEach(n=>n.removeAttribute('onclick'));header.querySelectorAll('.pp-student-join').forEach(n=>n.remove());const actions=header.querySelector('.pp-student-header-actions');if(actions){installStudentProfileMenu(actions);;}overlay.append(header);}
+ if(header){header.querySelectorAll('[id]').forEach(n=>n.removeAttribute('id'));header.querySelectorAll('[onclick]').forEach(n=>n.removeAttribute('onclick'));header.querySelectorAll('.pp-student-join').forEach(n=>n.remove());const actions=header.querySelector('.pp-student-header-actions');if(actions){installStudentProfileMenu(actions);;}ppBindStudentDashboardLogo(header,()=>back.click());overlay.append(header);}
  const main=document.createElement('main');main.className='pp-student-live-main';
  const host=document.createElement('div');host.className='pp-homework-content';const heading=document.createElement('div');heading.className='pp-homework-heading';const headingText=document.createElement('strong');headingText.textContent=homeworkText('Homework','Домашняя работа');const headingGroup=document.createElement('div');headingGroup.className='pp-homework-heading-group';headingGroup.append(headingText);if(readOnly){const badge=document.createElement('span');badge.className='pp-homework-state';badge.textContent=assignment.status==='reviewed'?homeworkText('Reviewed','Проверено'):homeworkText('Submitted','Сдано');const eye=document.createElement('span');eye.className='pp-homework-view-icon';eye.title=homeworkText('Read only','Только просмотр');eye.setAttribute('role','img');eye.setAttribute('aria-label',eye.title);eye.tabIndex=0;eye.innerHTML='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>';headingGroup.append(badge,eye);}const notebookActions=document.createElement('div');notebookActions.className='pp-homework-heading-actions';status.className='pp-homework-save-status';status.setAttribute('role','status');submit.classList.add('pp-homework-submit');if(!readOnly)headingGroup.append(status);if(ppCanOpenNotebook())notebookActions.append(ppNotebookButton());if(!readOnly)notebookActions.append(submit);notebookActions.append(back);heading.append(headingGroup,notebookActions);main.append(heading);if(String(assignment.teacher_feedback||'').trim()){const feedback=document.createElement('aside');feedback.className='pp-homework-feedback';const label=document.createElement('strong');label.textContent=homeworkText('Teacher feedback','Комментарий преподавателя');const message=document.createElement('div');message.textContent=assignment.teacher_feedback;const toggle=document.createElement('button');toggle.type='button';toggle.className='pp-homework-feedback-toggle';toggle.setAttribute('aria-expanded','true');const updateToggle=()=>{toggle.textContent=message.hidden?'＋':'×';toggle.setAttribute('aria-expanded',String(!message.hidden));toggle.setAttribute('aria-label',message.hidden?homeworkText('Expand feedback','Развернуть комментарий'):homeworkText('Collapse feedback','Свернуть комментарий'));toggle.title=toggle.getAttribute('aria-label');};toggle.onclick=()=>{message.hidden=!message.hidden;updateToggle();};updateToggle();feedback.append(label,toggle,message);main.append(feedback);}main.append(host);overlay.append(main);document.body.append(overlay);
  // The snapshot contains only the assigned section. Normalize its stage flag

@@ -255,6 +255,18 @@ try{
    const prev=nav.querySelector('.mb-student-previous').getBoundingClientRect(),next=nav.querySelector('.mb-student-next').getBoundingClientRect(),progress=nav.querySelector('.mb-preview-progress').getBoundingClientRect();
    check(prev.width===36&&next.width===36&&prev.height===36&&next.height===36&&prev.right<=progress.left&&next.left>=progress.right,theme+' student navigation arrows must flank progress');
   }
+  const shellBox=compact.getBoundingClientRect(),cardBox=exerciseCard.getBoundingClientRect(),headerBox=compactHeader.getBoundingClientRect();
+  check(Math.abs((cardBox.top-headerBox.bottom)-(headerBox.left-shellBox.left))<=2,theme+' lesson vertical and outer horizontal gaps differ');
+  const cornerStyle=getComputedStyle(exerciseCard),navStyle=getComputedStyle(learnerNavs[0]);
+  check(cornerStyle.clipPath==='none'&&cornerStyle.borderTopLeftRadius===cornerStyle.borderTopRightRadius,theme+' asymmetrical clipping of rounded card');
+  check(navStyle.paddingTop===navStyle.paddingLeft&&navStyle.paddingBottom===navStyle.paddingRight,theme+' navigation insets differ');
+  const exportDialog=document.createElement('dialog');exportDialog.className='mb-dialog pp-exchange-dialog pp-export-dialog';
+  exportDialog.innerHTML='<h2>Export material</h2><label class="pp-export-option"><input type="checkbox" checked>Include media files</label><fieldset class="pp-export-exercises"><legend>Exercises</legend><div class="pp-export-list">'+Array.from({length:20},(_,i)=>'<label class="pp-export-option"><input type="checkbox"><span>Exercise '+i+'</span></label>').join('')+'</div></fieldset><footer class="mb-dialog-actions"><button>Close</button><button class="primary">Export selected</button></footer>';
+  document.body.append(exportDialog);exportDialog.showModal();
+  const exportCheckbox=exportDialog.querySelector('input'),exportLabel=exportCheckbox.parentElement,exportList=exportDialog.querySelector('.pp-export-list');
+  check(exportCheckbox.getBoundingClientRect().width===18&&exportCheckbox.getBoundingClientRect().height===18&&getComputedStyle(exportLabel).flexDirection==='row',theme+' export checkbox geometry');
+  check(exportList.scrollHeight>exportList.clientHeight&&exportDialog.querySelector('footer').getBoundingClientRect().bottom<=exportDialog.getBoundingClientRect().bottom,theme+' export actions not visible');
+  exportDialog.close();exportDialog.remove();
   const before=[compactHeader,compactNotes].map(el=>el.getBoundingClientRect().top),navTop=learnerNavs[0].getBoundingClientRect().top;
   exerciseCard.scrollTop=500;
   check(exerciseCard.scrollTop>0&&compactScroll.scrollTop===0&&compact.scrollTop===0,theme+' compact student exercise must scroll independently');

@@ -24,3 +24,12 @@ html[data-theme=dark] .pp-exercise-warning-tooltip { background:#302A3B; color:#
 html[data-theme=dark] .pp-required-media{background:#D99B2612;color:#F0EDF5}
 html[data-theme=dark] .pp-required-media>svg{color:#E5B955}
 html[data-theme=dark] .pp-required-media :is(small,.pp-required-media-label){color:#C9BFD6}
+
+
+/* One explicit deferral choice for all still-missing attachments. */
+.pp-exchange-defer{display:flex;flex-direction:column;align-items:flex-start;gap:6px;margin-top:8px}
+.pp-exchange-dialog .pp-exchange-defer>button.pp-exchange-choose-later{min-height:40px;padding:8px 14px;border:1px solid #D99B26!important;border-radius:12px!important;font-family:inherit;font-weight:650;font-size:14px;line-height:1.2;color:#936000!important;background:#F3DFAB33!important}
+.pp-exchange-dialog .pp-exchange-defer>button.pp-exchange-choose-later[aria-pressed=true]{background:#F3DFAB!important;color:#684300!important}
+.pp-exchange-defer>small{font-size:12px;color:var(--muted,#6B7280)}
+html[data-theme=dark] .pp-exchange-dialog .pp-exchange-defer>button.pp-exchange-choose-later{color:#E5B955!important;background:#D99B2612!important}
+html[data-theme=dark] .pp-exchange-dialog .pp-exchange-defer>button.pp-exchange-choose-later[aria-pressed=true]{background:#6B4E20!important;color:#F3DFAB!important}
