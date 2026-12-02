@@ -286,12 +286,20 @@ try{
  mount(React.createElement(ExercisePreview,{key:'media-student',plan:mediaPlan,selected:editedMedia.id,scopeKey:'media-student',studentMode:true,homework:{answers:{},readOnly:false,onChange:()=>{}},onBack:()=>{}}));
  const mediaAnswer=await waitFor(()=>holder.querySelector('.mb-media-instructions textarea'),'media answer field missing');
  check(holder.querySelector('.mb-media-instructions strong')?.textContent==='Listen and write.','media rich formatting missing');
- check(holder.querySelector('.mb-media-preview').lastElementChild.classList.contains('mb-media-instructions'),'instructions must follow media');
+ check(holder.querySelector('.mb-media-preview').firstElementChild.classList.contains('mb-media-instructions'),'instructions must precede media');
  check(!mediaAnswer.readOnly,'active media answer must be editable');
  mount(React.createElement(ExercisePreview,{key:'media-review',plan:mediaPlan,selected:editedMedia.id,scopeKey:'homework:review:media',studentMode:true,homework:{answers:{['media-test:free-field:'+fieldId]:'Recorded answer'},readOnly:true,onChange:()=>{throw Error('readonly media wrote answer')}},onBack:()=>{}}));
  const reviewAnswer=await waitFor(()=>holder.querySelector('.mb-media-instructions textarea'),'media review answer missing');
  check(reviewAnswer.readOnly&&reviewAnswer.value==='Recorded answer','media review must restore readonly answer');
  check(holder.querySelector('.mb-youtube button')&&!holder.querySelector('.mb-youtube button').closest('[inert]'),'review media playback must remain available');
+ check(holder.querySelector('.mb-media-preview').firstElementChild.classList.contains('mb-media-instructions'),'review instructions must precede media');
+ mount(React.createElement(MediaPreview,{block:legacyMedia,scope:''}));
+ check(!holder.querySelector('.mb-media-instructions')&&holder.querySelector('.mb-youtube'),'legacy YouTube link must not appear as instruction text');
+ const mixedMedia={...editedMedia,externalMedia:[{id:'audio-test',kind:'audio',url:'https://example.invalid/audio.mp3',caption:'Audio caption'},{id:'video-test',kind:'video',url:'https://example.invalid/video.mp4',caption:'Video caption'}]};
+ mount(React.createElement(MediaPreview,{block:mixedMedia,scope:''}));
+ const mediaRoot=holder.querySelector('.mb-media-preview');
+ check(mediaRoot.firstElementChild.classList.contains('mb-media-instructions')&&mediaRoot.querySelectorAll('.mb-media-card').length===3,'instructions must precede all audio/video items');
+ check(mediaRoot.querySelector('.mb-media-card p')?.textContent==='Audio caption','individual media caption must remain beneath its player');
  // Typed homework uses the same authored prompt fallback as text gaps.
  const typedHomework={...typed,id:'typed-homework',content:'She __. They __.',items:[{prompt:'works'},{prompt:'work'}]};
  mount(React.createElement(ExercisePreview,{key:'typed-homework',plan:plan(typedHomework),selected:typedHomework.id,scopeKey:'homework:typed-homework',studentMode:true,homework:{answers:{'typed-homework:answers':{0:'WORKS.',1:'wrong'}},readOnly:false,onChange:()=>{}},onBack:()=>{}}));

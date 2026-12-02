@@ -351,7 +351,8 @@ body.local-materials-preview:has(.mb-student-preview) .card.account{overflow:cli
 
 /* Media authoring: one compact add surface instead of three disconnected controls. */
 .mb-media-editor{margin-top:10px}
-.mb-media-instructions-editor,.mb-media-preview>.mb-media-instructions{margin-top:20px;min-width:0}
+.mb-media-instructions-editor{margin-top:20px;min-width:0}
+.mb-media-preview>.mb-media-instructions{margin:0 0 12px;min-width:0}
 .mb-media-instructions-editor .mb-rich-input{min-height:120px}
 .mb-media-add{display:block;border:1px solid var(--line);border-radius:14px;background:var(--page);padding:14px}
 .mb-media-add-heading{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:11px}
