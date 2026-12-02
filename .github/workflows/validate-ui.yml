@@ -1,5 +1,7 @@
 name: Validate Classroom UI
 on:
+  push:
+    branches: [feature/platform-administration-mvp]
   pull_request:
     branches: [refactor-modules]
     paths:
