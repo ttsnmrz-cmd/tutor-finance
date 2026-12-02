@@ -55,6 +55,18 @@ try{
  check(builder.querySelector('.mb-structure-toggle')===structureToggle&&structureToggle.getAttribute('aria-expanded')==='false','structure toggle moved on collapse');
  structureToggle.click();await waitFor(()=>row()?.dataset.mbBlock==='ex1','structure did not reopen');
  check(builder.querySelector('.mb-structure-toggle')===structureToggle,'structure toggle moved on expansion');
+ structureToggle.click();await waitFor(()=>!builder.querySelector('.mb-structure'),'structure did not close for arrow test');
+ const editorNav=()=>builder.querySelector('.mb-builder-exercise-navigation');
+ check(editorNav()?.querySelectorAll('button').length===2&&!editorNav().querySelector('.mb-preview-progress'),'builder navigation must contain only two arrows');
+ editorNav().querySelector('.mb-student-next').click();
+ await waitFor(()=>nav()?.exercise==='ex2'&&editorNav().querySelector('.mb-student-next').disabled,'builder next exercise or boundary failed');
+ check(!builder.querySelector('.mb-structure'),'arrow opened structure');
+ editorNav().querySelector('.mb-student-previous').click();
+ await waitFor(()=>nav()?.exercise==='ex1','builder previous exercise failed');
+ await back();await waitFor(()=>nav()?.exercise==='ex2','back from arrow previous failed');
+ await back();await waitFor(()=>nav()?.exercise==='ex1','back from arrow next failed');
+ structureToggle.click();await waitFor(()=>row()?.dataset.mbBlock==='ex1','structure did not reopen after arrow test');
+
  const settings=builder.querySelector('.mb-builder-settings-toggle');
  check(settings?.querySelector('svg')&&settings.textContent.trim()===''&&settings.getAttribute('aria-label'),'settings must be an accessible icon-only button');
  settings.click();await waitFor(()=>builder.querySelector('.mb-builder-settings-toggle')?.getAttribute('aria-pressed')==='true','settings did not open');
