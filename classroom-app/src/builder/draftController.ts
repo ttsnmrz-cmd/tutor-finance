@@ -12,11 +12,13 @@ type Recovery={schema:1;id:string;baseRevision:number;body:Plan;at:string};
 export class DraftController{
  readonly recoveryKey:string;
  private state:DraftState;
+ private savedRow:PlanRow;
  private listeners=new Set<()=>void>();
  private sequence=0;private savedSequence=0;private timer:ReturnType<typeof setTimeout>|undefined;
  private flight:Promise<boolean>|null=null;private recoverySafe=true;
  constructor(readonly row:PlanRow,private repository:StudioRepository,private storage:Storage=localStorage,private delay=600){
   this.recoveryKey=repository.recoveryKey+':builder:'+row.id;
+  this.savedRow=structuredClone(row);
   this.state={body:structuredClone(row.body),revision:row.revision,status:'saved',error:'',savedAt:row.updated_at,recovered:false,conflict:false};
   try{const raw=this.storage.getItem(this.recoveryKey);if(raw){const r=JSON.parse(raw) as Recovery;if(r.schema!==1||r.id!==row.id||!isPlan(r.body))throw Error('Invalid recovery copy.');
    if(!sameBody(r.body,row.body)){this.state.body=r.body;this.state.revision=r.baseRevision;this.sequence=1;this.state.recovered=true;
@@ -51,7 +53,7 @@ export class DraftController{
     let saved:PlanRow;
     try{saved=await this.repository.savePlan(this.row.id,body,revision);}
     catch(error){const current=(await this.repository.library()).drafts.find(r=>r.id===this.row.id);if(!current||current.revision<=revision||!sameBody(current.body,body))throw error;saved=current;}
-    this.savedSequence=sequence;this.notify({revision:saved.revision,savedAt:saved.updated_at});
+    this.savedRow=structuredClone(saved);this.savedSequence=sequence;this.notify({revision:saved.revision,savedAt:saved.updated_at});
     // New typing during a save is rebased to the returned revision, never overwritten.
     if(this.dirty)this.recover();
     else{try{this.storage.removeItem(this.recoveryKey);}catch{}this.recoverySafe=true;}
@@ -65,6 +67,7 @@ export class DraftController{
   if(this.flight)return;
   try{const data=await this.repository.library(),r=data.drafts.find(r=>r.id===this.row.id);if(!r)throw Error('The saved draft is no longer available.');
    if(this.flight)return;
+   this.savedRow=structuredClone(r);
    if(r.revision!==this.state.revision){if(sameBody(r.body,this.state.body)){this.savedSequence=this.sequence;try{this.storage.removeItem(this.recoveryKey);}catch{}this.notify({revision:r.revision,savedAt:r.updated_at,status:'saved',error:'',conflict:false,recovered:false});return;}if(this.dirty){this.recover();this.notify({status:'error',error:'The saved revision has changed. Your recovery copy is kept.',conflict:true});}
     else this.notify({body:structuredClone(r.body),revision:r.revision,savedAt:r.updated_at,status:'saved'});}
   }catch(e){this.notify({status:'error',error:(e as Error).message});}
@@ -73,8 +76,18 @@ export class DraftController{
   const data=await this.repository.library(),r=data.drafts.find(r=>r.id===this.row.id);if(!r)throw Error('The saved draft is no longer available.');
   // Keep the user's explicit discarded/replaced recovery as an exportable local archive.
   if(this.dirty){this.storage.setItem(this.recoveryKey+':previous:'+crypto.randomUUID(),JSON.stringify({body:this.state.body,baseRevision:this.state.revision}));}
-  clearTimeout(this.timer);this.sequence=0;this.savedSequence=0;this.storage.removeItem(this.recoveryKey);
+  clearTimeout(this.timer);this.sequence=0;this.savedSequence=0;this.storage.removeItem(this.recoveryKey);this.savedRow=structuredClone(r);
   this.notify({body:structuredClone(r.body),revision:r.revision,savedAt:r.updated_at,status:'saved',error:'',conflict:false,recovered:false});
+ }
+ async waitForSave(){if(this.flight)await this.flight;}
+ // Explicit discard never writes to the server or rolls back a successful save.
+ async discardUnsaved(){
+  await this.waitForSave();
+  clearTimeout(this.timer);
+  this.storage.removeItem(this.recoveryKey);
+  const saved=this.savedRow;
+  this.sequence=0;this.savedSequence=0;this.recoverySafe=true;
+  this.notify({body:structuredClone(saved.body),revision:saved.revision,savedAt:saved.updated_at,status:'saved',error:'',recovered:false,conflict:false});
  }
  dispose(){clearTimeout(this.timer);this.checkpoint();this.listeners.clear();}
 }
