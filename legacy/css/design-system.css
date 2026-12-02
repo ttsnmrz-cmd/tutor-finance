@@ -1146,3 +1146,8 @@ html[data-theme]:not([data-theme="dark"]) #teacher-app .native-sidebar button[da
  color:var(--text-color,#1F242D)!important;
 }
 html[data-theme] #teacher-app .native-sidebar button[data-native-tab] :is(.native-nav-icon,.native-nav-text,.native-nav-icon svg){color:inherit!important;}
+
+/* Empty material section action shares the regular primary button palette. */
+html[data-theme] #teacher-app .mb-authoring .mb-empty .mb-empty-add-exercise.primary{box-shadow:var(--pp-gold-rest-shadow)!important;}
+@media(hover:hover){html[data-theme] #teacher-app .mb-authoring .mb-empty .mb-empty-add-exercise.primary:not(:disabled):hover{filter:none!important;background:#8C5900!important;border-color:#754a00!important;box-shadow:var(--pp-gold-hover-shadow)!important;}}
+html[data-theme] #teacher-app .mb-authoring .mb-empty .mb-empty-add-exercise.primary:not(:disabled):active{filter:none!important;background:#754a00!important;border-color:#643f00!important;box-shadow:var(--pp-gold-active-shadow)!important;}

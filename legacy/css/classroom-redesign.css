@@ -2036,6 +2036,7 @@ html:has(#student-live-material[data-compact-student-live]) body{overflow:hidden
 
 /* Shared authoring actions: match the existing 40px toolbar control system. */
 html[data-theme] #teacher-app .mb-authoring .mb-builder-bottom-actions>button,
+html[data-theme] #teacher-app .mb-authoring .mb-empty .mb-empty-add-exercise,
 html[data-theme] dialog.mb-dialog .mb-dialog-actions>button{
  display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:6px;
  box-sizing:border-box!important;height:40px!important;min-height:40px!important;padding:8px 14px!important;
@@ -2044,14 +2045,17 @@ html[data-theme] dialog.mb-dialog .mb-dialog-actions>button{
  white-space:nowrap;cursor:pointer;
 }
 html[data-theme="dark"] #teacher-app .mb-authoring .mb-builder-bottom-actions>button,
+html[data-theme="dark"] #teacher-app .mb-authoring .mb-empty .mb-empty-add-exercise,
 html[data-theme="dark"] dialog.mb-dialog .mb-dialog-actions>button{
  background:#302a3b!important;color:#f0edf5!important;border-color:#51475f!important;box-shadow:0 2px 4px #0005,0 4px 10px #0004!important;
 }
 html[data-theme] #teacher-app .mb-authoring .mb-builder-bottom-actions>button.primary,
+html[data-theme] #teacher-app .mb-authoring .mb-empty .mb-empty-add-exercise.primary,
 html[data-theme] dialog.mb-dialog .mb-dialog-actions>button.primary{
  background:#A66B00!important;color:#fff!important;border-color:#8C5900!important;
 }
 html[data-theme] #teacher-app .mb-authoring .mb-builder-bottom-actions>button.primary:hover:not(:disabled),
+html[data-theme] #teacher-app .mb-authoring .mb-empty .mb-empty-add-exercise.primary:hover:not(:disabled),
 html[data-theme] dialog.mb-dialog .mb-dialog-actions>button.primary:hover:not(:disabled){
  background:#8C5900!important;color:#fff!important;border-color:#8C5900!important;
 }
