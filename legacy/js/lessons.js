@@ -352,6 +352,10 @@ const total=parts.reduce(
     'lesson-delete-dropdown'
   )?.classList.add('hidden');
 
+  const deleteFuture=document.getElementById('delete-follow-btn');
+  const saveFuture=document.querySelector('#lesson-save-dropdown button[onclick*="following"]');
+  if(deleteFuture)deleteFuture.textContent=l.group_id?homeworkText('Delete this and following lessons','Удалить это занятие и последующие'):homeworkText('Delete future lessons…','Удалить будущие занятия…');
+  if(saveFuture)saveFuture.textContent=l.group_id?homeworkText('Save this and following lessons','Сохранить это занятие и последующие'):homeworkText('Update future lessons…','Изменить будущие занятия…');
   document.getElementById(
     'lesson-modal-title'
   ).textContent='Редактировать занятие';
