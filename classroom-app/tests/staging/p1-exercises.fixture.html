@@ -44,7 +44,7 @@ const order=()=>rows().map(x=>Number(x.dataset.orderItem)).join(',');
 const button=text=>[...holder.querySelectorAll('button')].find(x=>x.textContent.trim()===text);
 let saved=base;
 function Editor(){const [block,setBlock]=useState(base);return React.createElement(ExerciseEditor,{block,onChange:next=>{saved=next;setBlock(next)},onSave:()=>{},saveStatus:'saved'});}
-function reorder(){const list=rows(),source=list[0].querySelector('.mb-order-preview-grip'),target=list.at(-1),dt=new DataTransfer();source.dispatchEvent(new DragEvent('dragstart',{bubbles:true,dataTransfer:dt}));const r=target.getBoundingClientRect();target.dispatchEvent(new DragEvent('dragover',{bubbles:true,clientY:r.bottom-1,dataTransfer:dt}));target.dispatchEvent(new DragEvent('drop',{bubbles:true,clientY:r.bottom-1,dataTransfer:dt}));}
+function reorder(){const source=rows()[0].querySelector('.mb-order-preview-grip');source.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowDown',bubbles:true,cancelable:true}));}
 let remoteWrites=[],remote={};
 function Shared({student=false}){const [values,setValues]=useState(remote);return React.createElement(LiveAnswerContext.Provider,{value:{student,enabled:true,shuffleSeed:'fixture',values,send:(key,value)=>{remote={...remote,[key]:value};remoteWrites.push([key,value]);setValues(remote)}}},React.createElement(OrderingPreview,{block:saved,teacherHints:!student}));}
 try{
