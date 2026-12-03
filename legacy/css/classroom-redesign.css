@@ -2444,3 +2444,30 @@ html[data-theme] #teacher-app #classroom-materials-root .ml-builder-host>.mb-bui
 }
 
 @media(min-width:701px){html[data-theme] #teacher-app #classroom-materials-root .mb-builder[data-lesson-inner-scroll="true"]>.mb-preview-workspace[data-notes-resizable]>.mb-preview-notes:not(.expanded){width:var(--pp-effective-notes-width)!important;flex:0 0 var(--pp-effective-notes-width)!important;min-width:0!important;max-width:none!important;}}
+
+/* Embedded lesson host cascade: retain shared exercise visuals against native shell specificity. */
+html[data-theme="dark"] .mb-builder.mb-student-preview{
+ --pp-answer-selected-bg:#5a4374;--pp-answer-selected-ink:#f7f0ff;--pp-answer-selected-line:#c8a9ee;
+ --pp-order-grab-bg:#493b59;--pp-order-grab-ink:#f5edf9;
+}
+html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .mb-builder.mb-student-preview .mb-student-body :is(.mb-tf-preview .mb-tf-buttons button[aria-pressed="true"]):not([data-result]){
+ background:var(--pp-answer-selected-bg)!important;color:var(--pp-answer-selected-ink)!important;
+ border-color:var(--pp-answer-selected-line)!important;box-shadow:none!important;font-weight:600!important;
+}
+html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .mb-builder.mb-student-preview .mb-student-body .mb-order-preview .mb-order-row.mb-order-dragging{
+ background:var(--pp-order-grab-bg)!important;color:var(--pp-order-grab-ink)!important;
+ border-color:var(--pp-answer-selected-line)!important;box-shadow:inset 0 1px 3px rgba(0,0,0,.12)!important;
+}
+html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .mb-builder :is(.mb-order-preview-grip,.mb-order-editor-grip){
+ background:transparent!important;box-shadow:none!important;border-color:transparent!important;
+}
+html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .mb-builder.mb-student-preview .mb-order-row.mb-order-dragging .mb-order-preview-grip{color:inherit!important}
+html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .mb-builder.mb-student-preview .mb-student-body :is(.mb-preview-gap,.mb-word-bank>button,.mb-typed-answer input,input.mb-free-answer-field){
+ box-sizing:border-box!important;min-height:var(--pp-gap-height)!important;
+ height:var(--pp-gap-height)!important;max-height:none!important;
+ padding-block:3px!important;line-height:1.2!important;vertical-align:middle!important;
+}
+html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .mb-builder.mb-student-preview .mb-student-body .mb-word-bank>button{
+ height:auto!important;display:inline-flex!important;align-items:center;justify-content:center;
+ max-width:100%;white-space:normal!important;overflow-wrap:anywhere;
+}
