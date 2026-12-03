@@ -32,6 +32,8 @@ import {MultipleChoicePreview} from '../../src/builder/MultipleChoiceExercise.ts
 import {seededShuffle} from '../../src/builder/liveAnswers.tsx';
 import {frameworkOrder,frameworkGuidance,sectionChoices,guidedBlankPlan,sectionGuidance,readFrameworkPrompt,writeFrameworkPrompt} from '../../src/planning/methodology.ts';
 import {FolderDialog} from '../../src/materials/FolderDialog.tsx';
+import {GuidedExercisePicker} from '../../src/builder/GuidedExercisePicker.tsx';
+import {exerciseGuidance,recommendedExerciseOptions} from '../../src/planning/exerciseGuidance.ts';
 import '../../src/builder/builder.css';
 import '../../src/builder/preview-shared.css';
 import '../../src/builder/preview-layout.css';
@@ -52,6 +54,31 @@ function reorder(){const source=rows()[0].querySelector('.mb-order-preview-grip'
 let remoteWrites=[],remote={};
 function Shared({student=false}){const [values,setValues]=useState(remote);return React.createElement(LiveAnswerContext.Provider,{value:{student,enabled:true,shuffleSeed:'fixture',values,send:(key,value)=>{remote={...remote,[key]:value};remoteWrites.push([key,value]);setValues(remote)}}},React.createElement(OrderingPreview,{block:saved,teacherHints:!student}));}
 try{
+ // Guided exercise picker preserves every type and never forces a recommendation.
+ {
+  const options=[{type:'text',label:'Text / Reading'},{type:'matching',label:'Matching'},{type:'multiple_choice',label:'Multiple Choice'},{type:'gaps',label:'Gap Fill (Text)'},{type:'video',label:'Media / YouTube'}];
+  for(const name of ['Controlled Practice','Presentation','Test 1','Task','Homework','Custom stage','Initial task']){
+   const {recommended,other}=recommendedExerciseOptions(options,name);
+   check(new Set([...recommended,...other].map(o=>o.type)).size===options.length,'exercise choice lost or duplicated');
+  }
+  check(recommendedExerciseOptions(options,'Controlled Practice').recommended[0]?.type==='gaps','controlled practice order wrong');
+  check(recommendedExerciseOptions(options,'Custom stage').recommended.length===0,'custom stage should not force recommendation');
+  check(recommendedExerciseOptions(options,'Initial task').recommended[0]?.type==='multiple_choice','legacy stage alias missing');
+  check(Object.values(exerciseGuidance).every(g=>g.aim.every(Boolean)&&g.when.every(Boolean)&&g.example),'incomplete exercise guidance');
+  let picked='text';
+  function GuidedFixture(){const [type,setType]=useState('text');return React.createElement(GuidedExercisePicker,{options,section:'Controlled Practice',value:type,onChange:v=>{picked=v;setType(v);}});}
+  mount(React.createElement(GuidedFixture));
+  check(holder.querySelector('[data-type="gaps"]'),'recommended option missing');
+  check(holder.querySelector('[data-type="text"][aria-pressed=true]'),'selected nonrecommended option hidden');
+  check(!holder.querySelector('[data-type="video"]'),'other type should be collapsed');
+  flushSync(()=>holder.querySelector('.pp-show-all-sections').click());
+  check(holder.querySelectorAll('.pp-exercise-choice-list [data-type]').length===options.length,'not all exercise types available');
+  flushSync(()=>holder.querySelector('[data-type="video"]').click());
+  check(picked==='video'&&holder.querySelector('.pp-section-guide h3').textContent.includes('Media'),'selected guidance did not update');
+  flushSync(()=>holder.querySelector('.pp-show-all-sections').click());
+  check(holder.querySelector('[data-type="video"][aria-pressed=true]'),'collapse removed current choice');
+  mount(React.createElement('div'));
+ }
  // Guided planning is opt-in, non-destructive and uses stable canonical stage names.
  {
   for(const fw of frameworkOrder){
