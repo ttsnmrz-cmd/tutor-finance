@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {test} from 'node:test';
 import {PGlite} from '@electric-sql/pglite';
-import {createSnapshotProgress} from '../src/builder/snapshotProgress.ts';
+import {createSnapshotProgress,mergeProgress} from '../src/builder/snapshotProgress.ts';
 import {createDurableProgressJournal} from '../src/builder/durableProgressJournal.ts';
 
 const state = (answer, position = 'first') => ({
@@ -160,6 +160,42 @@ test('transport hydrates before writes, retains conflicts and rejects stale refr
   assert.deepEqual(await client.refresh(() => true), stored);
   await Promise.all([client.enqueue(state('one')), client.enqueue(state('two'))]);
   assert.deepEqual(stored, state('two'));
+});
+
+test('teacher and student concurrent independent answer changes merge without losing text',async()=>{
+ const stored={revision:0,state:{answers:{},position:'first',passed:[]}};
+ const scope={sessionId:'lesson',snapshotId:'material',studentId:'learner'};
+ const api={async rpc(name,args){
+  if(name==='get_snapshot_progress')return {data:structuredClone(stored)};
+  if(args.p_revision!==stored.revision)return {error:{code:'PT409'}};
+  const next=structuredClone(args.p_state);
+  if(!args.p_access_token){next.position=stored.state.position;next.passed=stored.state.passed;}
+  stored.state=next;return {data:++stored.revision};
+ }};
+ const teacher=createSnapshotProgress(api,scope,()=>{},undefined,()=>{});
+ const student=createSnapshotProgress(api,{...scope,accessToken:'token'},()=>{},undefined,()=>{});
+ await Promise.all([teacher.load(),student.load()]);
+ await student.enqueue({answers:{'first:free-field:a':'student answer'},position:'second',passed:['first']});
+ await teacher.enqueue({answers:{'first:free-field:b':'teacher answer'},position:null,passed:[]});
+ assert.equal(teacher.hasConflict(),false);
+ assert.deepEqual(stored.state,{answers:{'first:free-field:a':'student answer','first:free-field:b':'teacher answer'},position:'second',passed:['first']});
+});
+test('same-field conflict retains further keystrokes and resolves explicitly without deleting other answers',async()=>{
+ const stored={revision:0,state:state('baseline')},journalData=new Map();
+ const journal={getItem:k=>journalData.get(k)??null,setItem:(k,v)=>journalData.set(k,v),removeItem:k=>journalData.delete(k)};
+ const api={async rpc(name,args){if(name==='get_snapshot_progress')return {data:structuredClone(stored)};if(args.p_revision!==stored.revision)return {error:{code:'PT409'}};stored.state=structuredClone(args.p_state);return {data:++stored.revision};}};
+ const statuses=[],client=createSnapshotProgress(api,{sessionId:'s',snapshotId:'m',studentId:'l',accessToken:'token'},s=>statuses.push(s),journal,()=>{});
+ await client.load();stored.revision++;stored.state={...state('other'),answers:{'first:text':'other','second:text':'keep'}};
+ await client.enqueue(state('my'));assert.equal(client.hasConflict(),true);
+ await client.enqueue(state('my complete text'));assert.equal(statuses.at(-1),'conflict');assert.equal(client.exportPending()[0].state.answers['first:text'],'my complete text');
+ assert.equal(stored.state.answers['first:text'],'other');assert.equal(await client.resolveLocal(),true);
+ assert.deepEqual(stored.state.answers,{'first:text':'my complete text','second:text':'keep'});assert.equal(journalData.size,0);
+});
+test('reset and simultaneous exercise edit are not silently merged',()=>{
+ const base={answers:{'a:free-field:1':'old'},position:'a',passed:[]};
+ const local={...base,answers:{'a:reset-epoch':'reset'}},remote={...base,answers:{'a:free-field:1':'new','a:free-field:2':'extra'}};
+ assert.equal(mergeProgress(base,local,remote,true),null);
+ assert.deepEqual(mergeProgress(base,local,remote,true,true).answers,{'a:reset-epoch':'reset'});
 });
 
 const uuid = n => `00000000-0000-4000-8000-${String(n).padStart(12,'0')}`;
