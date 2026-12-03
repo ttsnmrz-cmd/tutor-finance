@@ -575,6 +575,12 @@ html[data-theme="dark"] .mb-text-image-menu .mb-image-menu-actions>.mb-image-rem
 .mb-builder .mb-exercise-meta-row .mb-foldable-note:not(.is-open){margin:0!important;}
 .mb-builder .mb-exercise-meta-row .mb-foldable-note.is-open{margin:0 0 6px;}
 .mb-builder .mb-editor>.mb-optional-exercise-content{margin:0!important;padding:0!important;}
+/* Optional exercise text shares the teacher note card's theme and compact summary. */
+.mb-builder .mb-editor .mb-exercise-text-card{min-width:0;margin:0 0 6px;}
+.mb-builder .mb-editor .mb-exercise-text-card .mb-exercise-options-row{margin:0!important;min-height:0;flex-wrap:nowrap;}
+.mb-builder .mb-editor .mb-exercise-text-card .mb-teacher-note-toggle{width:100%;}
+.mb-builder .mb-editor .mb-exercise-text-card.is-open .mb-rich-field{margin:8px 0 0;}
+
 .mb-builder .mb-editor .mb-exercise-options-row{margin:0 0 4px!important;min-height:28px;gap:6px;}
 .mb-builder .mb-editor .mb-teacher-note-add{min-height:28px!important;margin:0!important;}
 @media(pointer:coarse){.mb-builder .mb-editor .mb-teacher-note-add,.mb-builder .mb-exercise-meta-row>.mb-join-previous{min-height:36px!important;}}
