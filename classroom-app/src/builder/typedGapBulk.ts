@@ -25,12 +25,13 @@ export function parseTypedGaps(input:string):Parsed{
    else{
     const trimmed=answer.trim();
     if(!trimmed)return {ok:false,line:start,code:'empty'};
+    if(content.endsWith('_'))return {ok:false,line:start,code:'raw-gap'};
     answers.push(trimmed);content+='____';open=false;
    }
    continue;
   }
   if(c==='\n'){if(open)return {ok:false,line:start,code:'multiline'};line++;}
-  if(!open&&c==='_'&&source[i+1]==='_')return {ok:false,line,code:'raw-gap'};
+  if(!open&&c==='_'&&(source[i+1]==='_'||content.endsWith('_')))return {ok:false,line,code:'raw-gap'};
   if(open)answer+=c;else content+=c;
  }
  if(open)return {ok:false,line:start,code:'unclosed'};
