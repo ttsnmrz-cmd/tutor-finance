@@ -36,6 +36,7 @@ try{
  check(Array.from(parsed.querySelectorAll('span')).some(e=>e.style.color==='rgb(78, 42, 132)'&&e.textContent==='colour'),'colour lost');
  parsed.innerHTML=ordinaryMarkupHtml('**bold *italic* text**');check(parsed.querySelector('strong em')?.textContent==='italic','nested formatting lost');
  parsed.innerHTML=ordinaryMarkupHtml('\\**literal\\** ____ **unfinished <img src=x onerror=alert(1)>');check(parsed.textContent==='**literal** ____ **unfinished <img src=x onerror=alert(1)>','literal or incomplete marker changed');check(!parsed.querySelector('img'),'HTML was interpreted');
+ paste(host.querySelector('.mb-rich-input'),'','**Auto bold** ==auto highlight==');check(saved.html.includes('<strong>Auto bold</strong>'),'automatic plain markup paste failed');
  const mode=host.querySelector('select[aria-label="Paste mode"]');
  flushSync(()=>{mode.value='markup';mode.dispatchEvent(new Event('change',{bubbles:true}));});
  paste(host.querySelector('.mb-rich-input'),'<p>**Fresh**</p>','**Fresh** ||secret||');
@@ -50,6 +51,7 @@ try{
  const gap=formattedBulkBlock(materializeTypedGaps(blank,gapParsed),'gap');
  check(gap?.items[0].expected==='worked'&&gap.content.includes('____')&&gap.editorFormatting.content.html.includes('<u>Today</u>')&&gap.editorFormatting.content.html.includes('<strong>Complete the sentence.</strong>'),'gap markup lost formatting or key');
  check(gap.editorFormatting.content.html.includes('data-spoiler="true"'),'gap spoiler lost');
+ check(!formattedBulkBlock({...gap,content:'||____||'},'gap'),'interactive gap nested in spoiler accepted');
  check(!formattedBulkBlock({...gap,content:'__unfinished '+gap.content},'gap'),'extra placeholder accepted');
  const choiceSource='[color=#4E2A84]Read[/color] ||hint|| [b]Choose[/b]: [go | *went | gone].';
  const choiceParsed=parseInlineChoices(choiceSource,true);check(choiceParsed.ok&&choiceParsed.count===1,'format brackets or spoiler counted as choice');
