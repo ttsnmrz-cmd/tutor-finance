@@ -13,7 +13,7 @@ async function until(predicate,message,timeout=5000){const end=Date.now()+timeou
 if(role){
  setLanguage('en');window.confirm=()=>{throw Error('Unexpected manual confirmation');};
  setProfiProfitSupabase({channel:topic=>parent.fixtureChannel(topic),removeChannel:async channel=>channel.close(),rpc:(name,payload)=>parent.fixtureRpc(role,name,payload)});
- createRoot(document.querySelector('#target')).render(React.createElement(ExercisePreview,{plan,selected:'first',onBack:()=>{},scopeKey:role==='student'?'student:session:snapshot:learner':'live-snapshot:snapshot:learner',studentMode:role==='student',liveSessionId:'session',onFinished:()=>{parent.fixtureFinished=true;}}));
+ createRoot(document.querySelector('#target')).render(React.createElement(ExercisePreview,{plan,selected:'first',onBack:()=>{},scopeKey:role==='student'?'student:session:snapshot:learner':'live-snapshot:snapshot:learner',studentMode:role==='student',snapshotReadOnly:new URLSearchParams(location.search).has('history'),liveSessionId:'session',onFinished:()=>{parent.fixtureFinished=true;}}));
 }else{
  const channels=new Map();
  let state={revision:0,state:{answers:{},position:null,passed:[]}},offline=true,status='active',ack=null,ackCalls=0,finishCalls=0;
@@ -39,7 +39,7 @@ if(role){
   }
   throw Error('Unexpected RPC '+name);
  };
- const frame=who=>{const el=document.createElement('iframe');el.width='800';el.height='500';el.src=location.pathname+'?role='+who+(who==='student'?'&token=test-token':'');document.body.append(el);return el;};
+ const frame=(who,history=false)=>{const el=document.createElement('iframe');el.width='800';el.height='500';el.src=location.pathname+'?role='+who+(who==='student'?'&token=test-token':'')+(history?'&history=1':'');document.body.append(el);return el;};
  const teacher=frame('teacher'),student=frame('student'),doc=f=>f.contentDocument;
  try{
   await until(()=>doc(teacher)?.querySelector('.mb-snapshot-finish-button')&&doc(student)?.querySelector('.mb-typed-gap-preview input'),'both roles did not hydrate');
@@ -59,7 +59,18 @@ if(role){
   doc(teacher).querySelector('.mb-snapshot-finish-button').click();
   await until(()=>status==='completed'&&window.fixtureFinished,'automatic finish did not complete',12000);
   if(!ackCalls||finishCalls!==1)throw Error('missing automatic acknowledgement or duplicate finish');
-  result.textContent='PASS automatic finish: no manual student UI, offline blocked, retry saved, fresh acknowledgement, teacher completed';
+  teacher.remove();student.remove();
+  const historyTeacher=frame('teacher',true),historyStudent=frame('student',true);
+  await until(()=>[historyTeacher,historyStudent].every(f=>doc(f)?.querySelector('.mb-completed-lesson-notice')&&doc(f)?.querySelector('.mb-typed-gap-preview input')),'history did not open');
+  for(const frame of [historyTeacher,historyStudent]){
+   const page=doc(frame),answer=page.querySelector('.mb-typed-gap-preview input');
+   if(answer.value!=='drink'||!(answer.disabled||answer.readOnly))throw Error('historical answer is not preserved read-only');
+   if(page.querySelector('.mb-snapshot-finish-button,#pointerToggle,.mb-preview-timer,.mb-fillers-toggle,.mb-bring-here'))throw Error('history exposes live tools');
+  }
+  if(!doc(historyTeacher).querySelector('.mb-completed-lesson-notice').textContent.includes('create a new lesson'))throw Error('new lesson guidance missing');
+  if(doc(historyStudent).querySelector('.mb-completed-lesson-notice').textContent.includes('create a new lesson'))throw Error('student sees teacher instructions');
+  if(doc(historyTeacher).querySelector('.mb-preview-notes [contenteditable=true]'))throw Error('historical notes editable');
+  result.textContent='PASS automatic finish and historical read-only reopening for both roles';
  }catch(error){result.textContent='FAIL '+error.message;}
 }
 </script>
