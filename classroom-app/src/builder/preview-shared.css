@@ -368,3 +368,6 @@ html[data-theme="dark"] .mb-builder.mb-student-preview .mb-preview-teacher-note{
  cursor:grabbing;
 }
 .mb-builder .mb-order-row.mb-order-dragging .mb-order-preview-grip{cursor:grabbing;color:var(--ink,#1f242d);}
+
+/* Bridge the visual gap so a mouse can enter the paragraph menu without leaving its group. */
+.mb-builder .mb-paragraph-menu::before{content:"";position:absolute;left:0;right:0;top:-6px;height:6px;pointer-events:auto}
