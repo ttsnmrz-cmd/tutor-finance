@@ -648,7 +648,7 @@ try{
  await waitFor(()=>!floating()&&!holder.querySelector('.mb-teacher-answer-hint'),'turning hints off failed');
  hintToggle.click();await waitFor(()=>holder.querySelector('.mb-teacher-answer-hint'),'turning hints on failed');
  // Pointer tools expand in the header, never over the exercise.
- const pointerToggle=holder.querySelector('#pointerToggle'),pointerTools=holder.querySelector('#pointerTools');
+ const pointerToggle=holder.querySelector('#drawingToolsToggle'),pointerTools=holder.querySelector('#pointerTools');
  check(pointerTools.hidden,'pointer tools must start collapsed');
  pointerToggle.click();
  await waitFor(()=>!pointerTools.hidden&&pointerTools.querySelectorAll('[data-tool]').length===4,'pointer toolbar did not expand');
@@ -881,7 +881,7 @@ try{
   check(Math.abs(topNav.getBoundingClientRect().top-navTop+exerciseCard.scrollTop)<=2,'exercise top navigation is incorrectly pinned');
   check(Math.abs(lessonHeader.getBoundingClientRect().top-headerTop)<=2&&Math.abs(notesHeading.getBoundingClientRect().top-notesTop)<=2&&scrollY===pageTop,'teacher header or notes moved while exercise scrolled');
   check(getComputedStyle(exerciseCard).borderTopLeftRadius==='12px'&&getComputedStyle(exerciseCard).borderTopRightRadius==='12px','exercise lost rounded top corners');
-  const pointer=lessonHeader.querySelector('#pointerToggle');
+  const pointer=lessonHeader.querySelector('#drawingToolsToggle, #pointerToggle');
   const hit=()=>{const r=pointer.getBoundingClientRect();const target=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);return target===pointer||pointer.contains(target);};
   check(hit(),'Pointer button is covered');
   pointer.click();await waitFor(()=>!lessonHeader.querySelector('#pointerTools').hidden,'Pointer did not open while scrolled');

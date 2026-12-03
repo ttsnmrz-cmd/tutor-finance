@@ -63,6 +63,19 @@ if(role){
   Object.getOwnPropertyDescriptor(win.HTMLInputElement.prototype,'value').set.call(input,value);input.dispatchEvent(new win.InputEvent('input',{bubbles:true}));}
  try{
   await until(()=>doc(teacher)?.querySelector('.mb-snapshot-finish-button')&&doc(student)?.querySelector('.mb-typed-gap-preview input'),'both roles did not hydrate');
+  await until(()=>['teacher','student'].every(who=>channels.get('platform-v1:'+who+':finish-sync')?.size),'subscriptions did not recover after the first network failure');
+  if(doc(student).querySelector('.mb-snapshot-toolbar'))throw Error('ordinary student save toolbar was rendered');
+  if(doc(teacher).querySelector('.mb-snapshot-save-state'))throw Error('ordinary teacher save status was rendered');
+  await until(()=>doc(teacher)?.querySelector('[data-student-presence="online"]')||[...events.values()].some(e=>e.payload.type==='student-position'),'student position did not reach teacher');
+  follow().click();
+  step(teacher,1).click();
+  await until(()=>selected(student,1),'Follow me did not open the second exercise');
+  follow().click();
+  step(student,0).click();
+  await until(()=>doc(teacher).querySelector('.mb-bring-here'),'independent learner position not detected');
+  doc(teacher).querySelector('.mb-bring-here').click();
+  await until(()=>selected(student,1),'Bring here did not return the learner');
+  const win=teacher.contentWindow;
   await until(()=>['teacher','student'].every(who=>channels.get('platform-v1:'+who+':pointer-sync')?.size),'Drawing channels did not subscribe');
   for(const frame of [teacher,student]){
    if(doc(frame).querySelector('#pointerToggle')||!doc(frame).querySelector('#drawingToolsToggle'))throw Error('Live control must be Draw only');
