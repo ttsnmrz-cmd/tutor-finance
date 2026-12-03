@@ -108,6 +108,11 @@ try{
  check(!!builder.querySelector('.mb-editor'),'focus mode removed exercise editor');
  check(!builder.querySelector('.mb-builder-bottom-actions .mb-save-state'),'duplicate bottom save status');
  check(builder.querySelector('button.pp-dashboard-logo img'),'Builder logo must be a keyboard-accessible button');
+ const brand=builder.querySelector('.mb-builder-focus-brand');
+ check(brand.querySelector('.mb-builder-brand-name')?.textContent==='ProfiProfit','Builder wordmark missing');
+ const wordmark=brand.querySelector('.mb-builder-brand-name'),brandRect=brand.getBoundingClientRect(),nameRect=wordmark.getBoundingClientRect();
+ check(nameRect.width>0&&nameRect.right<=brandRect.right+1&&nameRect.left>=brand.querySelector('img').getBoundingClientRect().right,'wordmark clipped or overlapping logo');
+ check(brandRect.right<=builder.querySelector('.mb-save-state').getBoundingClientRect().left,'wordmark overlaps save status');
  const shortLayout=builder.querySelector('.mb-layout'),shortFooter=builder.querySelector('.mb-builder-bottom-actions');
  await waitFor(()=>shortLayout.style.getPropertyValue('--mb-editor-available'),'builder available height not measured');
  check(getComputedStyle(shortLayout).minHeight===shortLayout.style.getPropertyValue('--mb-editor-available'),'layout height does not follow available viewport');
