@@ -84,8 +84,14 @@ try{
   check(buildPacePlan(p,groups,2,['a','b']).state==='active','last exercise treated as finished');
   const done=buildPacePlan(p,groups,2,['a','b'],true);
   check(done.state==='finished'&&done.completed===60,'actual finish did not award trophy');
-  check(buildPacePlan({...p,duration:45},groups,0,[])===null,'mismatched plan shown as valid');
-  check(buildPacePlan(p,[[a,reserve],[b,c],[d]],0,[])===null,'mixed core/reserve group shown as valid');
+  check(buildPacePlan({...p,duration:45},groups,0,[]).basis==='steps','mismatched plan did not fall back to count');
+  check(buildPacePlan(p,[[a,reserve],[b,c],[d]],0,[]).basis==='steps','mixed core/reserve group did not fall back to count');
+  const untimed={...p,stages:p.stages.map(s=>({...s,minutes:0})),blocks:p.blocks.map(b=>({...b,minutes:0}))};
+  const fallback=buildPacePlan(untimed,groups,1,['a']);
+  check(fallback.basis==='steps'&&fallback.completed===1&&fallback.duration===3,'old untimed lesson has no count-based progress');
+  check(paceStatus(fallback,1200,60,true)==='untimed','invented time pace for old lesson');
+  check(buildPacePlan(untimed,groups,2,[]).completed===0,'jump credited skipped steps');
+  check(buildPacePlan(untimed,groups,2,['a','b'],true).completed===3,'untimed finish trophy unavailable');
   const scope='fixture:pace',key='pp:lesson-pace-style:v1:'+scope;
   localStorage.removeItem(key);
   mount(React.createElement(LessonPace,{plan:current,elapsed:600,targetMinutes:60,running:true,scope}));
@@ -98,6 +104,9 @@ try{
   flushSync(()=>holder.querySelector('.pp-pace-style').click());
   mount(React.createElement(LessonPace,{plan:done,elapsed:3600,targetMinutes:60,running:false,scope}));
   check(holder.querySelector('.pp-pace-trophy.earned'),'finish trophy missing');
+  mount(React.createElement(LessonPace,{plan:fallback,elapsed:1200,targetMinutes:60,running:true,scope}));
+  check(holder.querySelector('[data-pace-style="snail"]')&&holder.querySelector('[data-pace-state="untimed"]')&&!holder.querySelector('.pp-pace-clock'),'untimed snail missing or shows false time marker');
+  check(holder.querySelector('.pp-pace-label').textContent.includes('1/3'),'untimed progress count missing');
   mount(React.createElement('div'));
   localStorage.removeItem(key);
  }
