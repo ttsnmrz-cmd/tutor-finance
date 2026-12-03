@@ -10,8 +10,9 @@ export function formattedBulkBlock(block:Block,kind:'gap'|'choice'):Block|null{
  const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);let node:Node|null;const found:string[]=[];
  while(node=walker.nextNode()){
   const value=node.textContent||'';
-  if(kind==='gap')found.push(...(value.match(/_{2,}/g)||[]));
-  else found.push(...(value.match(/⟦choice:[a-f0-9-]+⟧/g)||[]));
+  const matches=kind==='gap'?(value.match(/_{2,}/g)||[]):(value.match(/⟦choice:[a-f0-9-]+⟧/g)||[]);
+  if(matches.length&&node.parentElement?.closest('[data-spoiler]'))return null;
+  found.push(...matches);
  }
  const expected=kind==='gap'?block.items.map(()=> '____'):entries(block).map(item=>token(item.inlineChoiceId));
  if(found.length!==expected.length||found.some((v,i)=>v!==expected[i]))return null;
