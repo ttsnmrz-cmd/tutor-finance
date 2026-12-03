@@ -37,4 +37,31 @@ try{
   assert.equal(await evaluate("document.querySelectorAll('.mb-drop-after,.mb-drop-before,.mb-order-dragging').length"),0);
  }
  console.log('PASS: trusted Chrome mouse input reorders both free and scored exercises');
+ let globalShadow;
+
+ // Exercise real mouse press and release, not synthetic DOM events.
+ await call('Page.navigate',{url:new URL('../../tests/sidebar-press-browser.html',import.meta.url).href});
+ await waitFor(async()=>await evaluate("!!document.querySelector('#reference')"));
+ for(const theme of ['light','dark']){
+  await evaluate("document.documentElement.dataset.theme="+JSON.stringify(theme));
+  for(const collapsed of [false,true]){
+   await evaluate("document.querySelector('.native-layout').classList.toggle('sidebar-collapsed',"+collapsed+")");
+   for(const selector of ['#reference','[data-native-tab="students"]','[data-native-tab="dashboard"]','.classroom-sidebar-toggle']){
+    const query=JSON.stringify(selector);
+    const point=await evaluate("(()=>{const r=document.querySelector("+query+").getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2}})()");
+    await call('Input.dispatchMouseEvent',{type:'mouseMoved',...point});
+    await call('Input.dispatchMouseEvent',{type:'mousePressed',...point,button:'left',buttons:1,clickCount:1});
+    const shadow=await evaluate("getComputedStyle(document.querySelector("+query+")).boxShadow");
+    assert.ok(shadow.includes('inset'),theme+' '+selector+' missing pressed inset shadow: '+shadow);
+    if(selector==='#reference')globalShadow=shadow;
+    else assert.equal(shadow,globalShadow,theme+' sidebar differs from ordinary button');
+    await call('Input.dispatchMouseEvent',{type:'mouseReleased',...point,button:'left',buttons:0,clickCount:1});
+    await call('Input.dispatchMouseEvent',{type:'mouseMoved',x:1100,y:700});
+    await waitFor(async()=>!(await evaluate("getComputedStyle(document.querySelector("+query+")).boxShadow")).includes('inset'));
+    if(selector.includes('data-native-tab'))assert.equal(await evaluate("document.querySelector("+query+").classList.contains('is-active')"),true);
+   }
+  }
+ }
+ console.log('PASS: sidebar hover/press/release and selected state in both themes and rail widths');
+
 }finally{ws?.close();chrome.kill();await new Promise(r=>{if(chrome.exitCode!==null||chrome.signalCode!==null)r();else chrome.once('exit',r);});await rm(profile,{recursive:true,force:true,maxRetries:4});}
