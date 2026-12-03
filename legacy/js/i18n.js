@@ -73,6 +73,13 @@
   };
   // Exact UI labels only: avoid substring replacements in lesson material and notes.
   const uiLabels = {
+    'Материалы':'Materials',
+    '▶ Перейти к занятию':'▶ Go to lesson',
+    'Удалить это занятие и последующие':'Delete this and following lessons',
+    'Сохранить это занятие и последующие':'Save this and following lessons',
+    'Нет занятий':'No lessons',
+    'Не удалось определить будущие занятия. Ничего не удалено. Можно удалить это занятие отдельно.':'Could not identify the future lessons. Nothing was deleted. You can delete this lesson individually.',
+    'Не удалось определить будущие занятия. Ничего не изменено. Можно сохранить это занятие отдельно.':'Could not identify the future lessons. Nothing was changed. You can save this lesson individually.',
     'Обзор':'Overview','Последние занятия':'Recent lessons','Последние оплаты':'Recent payments',
     'Индивидуальный ученик':'Individual student','Смотреть все':'View all','Все записи':'View all records',
     'Ссылка ученика':'Student link','Копировать ссылку кабинета ученика':'Copy student cabinet link',

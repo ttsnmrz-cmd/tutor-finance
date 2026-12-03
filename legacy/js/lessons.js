@@ -653,7 +653,7 @@ async function saveLesson(scope='one'){
       const repeatEnabled=document.getElementById('edit-recurring')?.checked;
       const selectedRepeatDays=[...document.querySelectorAll('.rec-day:checked')].map(x=>Number(x.value));
       if(scope==='following'&&!l?.series_id){
-        throw new Error('Это старое занятие не связано с идентификатором серии. Массовое редактирование недоступно. Можно изменить только это занятие.');
+        await ppNotify(homeworkText('Could not identify the future lessons. Nothing was changed. You can save this lesson individually.','Не удалось определить будущие занятия. Ничего не изменено. Можно сохранить это занятие отдельно.'));return;
       }
       if(repeatEnabled&&!selectedRepeatDays.length){
         throw new Error('Выбери хотя бы один день недели для повторения.');

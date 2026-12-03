@@ -1558,7 +1558,7 @@ async function deleteThisAndFollowingFromModal(){
   // duration + timezone, rather than blocking "this and following".
   const legacy=!l.series_id;
   if(legacy&&!isGroup&&!l.student_id){
-    showError(new Error('У этого старого занятия нет ни идентификатора серии, ни привязки к ученику. Безопасно определить следующие занятия невозможно.'));
+    await ppNotify(homeworkText('Could not identify the future lessons. Nothing was deleted. You can delete this lesson individually.','Не удалось определить будущие занятия. Ничего не удалено. Можно удалить это занятие отдельно.'));
     return;
   }
   const sameSlot=x=>{
@@ -1573,7 +1573,7 @@ async function deleteThisAndFollowingFromModal(){
     ?lessons.filter(sameSlot)
     :lessons.filter(x=>String(x.series_id)===String(l.series_id)&&x.date>=l.date);
   if(!targets.some(x=>String(x.id)===String(l.id))){
-    showError(new Error('Не удалось безопасно определить занятия этой серии. Ничего не удалено.'));
+    await ppNotify(homeworkText('Could not identify the future lessons. Nothing was deleted. You can delete this lesson individually.','Не удалось определить будущие занятия. Ничего не удалено. Можно удалить это занятие отдельно.'));
     return;
   }
   if(!await ppConfirmAction(
