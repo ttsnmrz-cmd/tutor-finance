@@ -42,6 +42,36 @@ function reorder(){const list=rows(),source=list[0].querySelector('.mb-order-pre
 let remoteWrites=[],remote={};
 function Shared({student=false}){const [values,setValues]=useState(remote);return React.createElement(LiveAnswerContext.Provider,{value:{student,enabled:true,shuffleSeed:'fixture',values,send:(key,value)=>{remote={...remote,[key]:value};remoteWrites.push([key,value]);setValues(remote)}}},React.createElement(OrderingPreview,{block:saved,teacherHints:!student}));}
 try{
+
+ // Shared bulk authoring: the same markers create typed fields or a draggable word bank.
+ for(const typed of [true,false]){
+  let edited={...base,id:'bulk-gap-'+typed,type:'gaps',choiceMode:typed?'typed':undefined,content:'',items:[]};
+  function GapBulkFixture(){const [block,setBlock]=useState(edited);return React.createElement(ExerciseEditor,{block,onChange:next=>{edited=next;setBlock(next);},onSave:()=>{},saveStatus:'saved'});}
+  mount(React.createElement(GapBulkFixture,{key:'bulk-gap-'+typed}));
+  flushSync(()=>button('Bulk Edit').click());
+  const field=holder.querySelector('.mb-inline-bulk textarea');
+  check(field,'gap bulk input missing');
+  const input=value=>flushSync(()=>{Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set.call(field,value);field.dispatchEvent(new InputEvent('input',{bubbles:true}));});
+  input("I'd rather have an **aisle seat** (место у прохода) than a **middle seat** (место посередине).");
+  check(!button('Apply').disabled,'valid gap bulk disabled');
+  flushSync(()=>button('Preview').click());
+  const preview=holder.querySelector('.mb-inline-bulk-preview');
+  check(preview.textContent.includes('место у прохода'),'visible hint missing');
+  if(typed)check(preview.querySelectorAll('.mb-typed-answer input').length===2,'typed preview fields missing');
+  else check(preview.textContent.includes('aisle seat')&&preview.textContent.includes('middle seat'),'word bank preview missing');
+  flushSync(()=>button('Apply').click());
+  check(edited.content==="I'd rather have an ____ (место у прохода) than a ____ (место посередине).",'bulk gap content incorrect');
+  check(edited.items.map(i=>i.expected).join(',')==='aisle seat,middle seat','bulk answer keys incorrect');
+  check(edited.choiceMode===(typed?'typed':undefined),'bulk changed exercise type');
+  check(holder.querySelectorAll('.mb-gap-editable [data-gap]').length===2,'manual gap chips missing');
+  flushSync(()=>button('Bulk Edit').click());
+  check(holder.querySelector('.mb-inline-bulk textarea').value.includes('**aisle seat**'),'existing answer not serialized');
+  const reopened=holder.querySelector('.mb-inline-bulk textarea');
+  flushSync(()=>{Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set.call(reopened,'Broken **answer');reopened.dispatchEvent(new InputEvent('input',{bubbles:true}));});
+  check(button('Apply').disabled,'unclosed marker accepted');
+  flushSync(()=>button('Cancel').click());
+  check(edited.items.length===2,'cancel modified saved answers');
+ }
  mount(React.createElement(Editor));
  const toggle=await waitFor(()=>holder.querySelector('.mb-free-order-setting input'),'free ordering toggle');
  check(!toggle.checked,'ordinary ordering must remain default');
