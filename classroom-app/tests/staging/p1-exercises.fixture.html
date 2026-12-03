@@ -544,13 +544,24 @@ try{
  {
   const block={...base,id:'presence-exercise',type:'text',content:'Presence test',items:[]};
   const session='presence-fixture',snapshot='presence-snapshot',student='presence-student';
-  setProfiProfitSupabase({...liveSupabaseMock,rpc:async(name)=>name==='get_snapshot_progress'?{data:{revision:1,state:{answers:{},position:block.id,passed:[]}}}:{data:{plain:'',html:''}}});
+  const topic='platform-v1:presence-fixture',events=new Map();
+  setProfiProfitSupabase({...liveSupabaseMock,rpc:async(name,args)=>{
+   if(name==='platform_live_topic')return {data:topic};
+   if(name==='platform_live_receive')return {data:events.get(args.p_event_id)??null};
+   if(name==='get_snapshot_progress')return {data:{revision:1,state:{answers:{},position:block.id,passed:[]}}};
+   return {data:{plain:'',html:''}};
+  }});
   mount(React.createElement(ExercisePreview,{key:session,plan:plan(block),selected:block.id,scopeKey:'live-snapshot:'+snapshot+':'+student,liveSessionId:session,studentName:'Fixture student',onBack:()=>{}}));
   const status=await waitFor(()=>holder.querySelector('.mb-student-presence'),'student presence missing');
   check(status.dataset.present==='false'&&status.textContent.includes('Fixture student'),'saved position must not imply presence');
-  const ch=await waitFor(()=>channels.find(c=>c.name==='classroom-follow:'+session),'presence channel missing');
-  const emit=(s,id)=>flushSync(()=>ch.handlers['lesson-navigation']({payload:{type:'student-position',exerciseId:block.id,snapshotId:s,studentId:id}}));
-  emit('other-snapshot',student);emit(snapshot,'other-student');
+  const ch=await waitFor(()=>channels.find(c=>c.name===topic+':lesson-navigation'),'guarded presence channel missing');
+  const emit=(s,id)=>{
+   const event_id=crypto.randomUUID();
+   events.set(event_id,{type:'student-position',exerciseId:block.id,snapshotId:s,studentId:id});
+   ch.handlers['lesson-navigation']({payload:{event_id}});
+  };
+  ch.handlers['lesson-navigation']({payload:{event_id:'unavailable'}});
+  emit('other-snapshot',student);emit(snapshot,'other-student');await sleep(50);
   check(status.dataset.present==='false','wrong participant or snapshot marked online');
   emit(snapshot,student);await waitFor(()=>status.dataset.present==='true','matching heartbeat did not mark online');
   const originalNow=Date.now;
