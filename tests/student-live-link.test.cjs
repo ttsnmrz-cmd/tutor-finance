@@ -28,4 +28,3 @@ for (const [label, search, status, expected] of [
   if(expected==='notice')assert.match(calls[0][1], /personal student link/);
  });
 }
-
