@@ -45,14 +45,21 @@ export function plainTableMarkup(text:string):string{
  return sanitizeHtml(table.outerHTML);
 }
 
-export function insertRichClipboard(root:HTMLElement|null,data:DataTransfer,mode:'normal'|'markup'|'literal'='normal'){
+export function insertRichClipboard(root:HTMLElement|null,data:DataTransfer,mode:'normal'|'auto'|'markup'|'literal'='normal'){
  const selection=window.getSelection();
  if(!root||!selection?.rangeCount||!root.contains(selection.getRangeAt(0).commonAncestorContainer))return false;
  const range=selection.getRangeAt(0);
  const cell=(n:Node)=>(n instanceof Element?n:n.parentElement)?.closest('td,th');
  const text=data.getData('text/plain').replace(/(?:[ \t\u00a0]*[\r\n])+[\s\u200B\uFEFF]*$/,'');
  const rich=clipboardMarkup(data.getData('text/html'));
- const html=mode==='literal'?'':mode==='markup'?plainTableMarkup(text)||ordinaryMarkupHtml(text):/<table[\s>]/i.test(rich)?rich:plainTableMarkup(text)||rich;
+ // Automatic markup is opt-in at the ordinary RichTextField call site only.
+ // Manual exercise editors retain the existing default behavior.
+ let auto='';
+ if(mode==='auto'&&!rich&&text){
+  const parsed=ordinaryMarkupHtml(text),probe=document.createElement('template');probe.innerHTML=parsed;
+  if(probe.content.querySelector('strong,em,u,s,h2,h3,ul,ol,[data-spoiler],span[style]'))auto=parsed;
+ }
+ const html=mode==='literal'?'':mode==='markup'?plainTableMarkup(text)||ordinaryMarkupHtml(text):/<table[\s>]/i.test(rich)?rich:plainTableMarkup(text)||rich||auto;
  // Prevent nested tables and cross-cell deletion; use the plain representation in a cell.
  if(cell(range.startContainer)!==cell(range.endContainer))return false;
  if(html&&(!cell(range.startContainer)||!/<table[\s>]/i.test(html))){
