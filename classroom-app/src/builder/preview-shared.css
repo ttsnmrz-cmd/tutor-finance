@@ -405,3 +405,16 @@ html[data-theme="dark"] .mb-builder.mb-student-preview{
  height:auto!important;display:inline-flex!important;align-items:center;justify-content:center;
  max-width:100%;white-space:normal!important;overflow-wrap:anywhere;
 }
+
+/* Imported ordinary dark text should remain readable on a dark lesson surface.
+   Preserve stored HTML, authored accent colors, and explicit highlight backgrounds. */
+html[data-theme="dark"] .mb-builder :is(.mb-rich-input,.mb-gap-editable,.mb-inline-editable,.mb-inline-paragraph,.mb-student-content,.mb-student-instruction,.mb-student-items,.mb-preview-text,.mb-combined-element) :is(
+ [style*="color: rgb(31, 36, 45)"],[style*="color: #1f242d" i],[style*="color:#1f242d" i],
+ [style*="color: rgb(0, 0, 0)"],[style*="color: #000000" i],[style*="color: #000;" i],[style*="color: black;" i],
+ [style*="color: rgb(17, 24, 39)"],[style*="color: #111827" i],
+ [style*="color: rgb(33, 37, 41)"],[style*="color: #212529" i],
+ [style*="color: rgb(34, 34, 34)"],[style*="color: rgb(51, 51, 51)"],
+ [style*="color: rgb(30, 30, 30)"],[style*="color: rgb(32, 32, 32)"]
+):not([style*="background-color"],[style*="background-color"] *,[data-answer-field]){
+ color:#F0EDF5!important;
+}
