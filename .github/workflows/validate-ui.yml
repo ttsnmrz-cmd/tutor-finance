@@ -41,6 +41,8 @@ jobs:
           set -euo pipefail
           node --check legacy/js/calendar-live-entry.js
           node --check legacy/js/app.js
+          node --check legacy/js/lessons.js
+          node --check legacy/js/students.js
           node --check legacy/js/i18n.js
           node --test tests/classroom-mount.test.cjs tests/classroom-reserve-library.test.cjs tests/teacher-appearance.test.cjs tests/teacher-refresh.test.cjs tests/login-appearance.test.cjs
           chrome=$(command -v google-chrome || command -v chromium)
@@ -75,7 +77,7 @@ jobs:
           node --test tests/student-vocabulary.test.mjs
           node --test tests/vocabulary-capture.test.mjs
           node --test tests/lookup-ipa.test.mjs
-          node --test tests/lesson-price-status.test.mjs tests/telegram-schedule-dialog.test.mjs tests/student-finance-refresh.test.mjs tests/ordering-state.test.mjs tests/filler-question-defaults.test.mjs
+          node --test tests/future-student-schedule.test.mjs tests/lesson-price-status.test.mjs tests/telegram-schedule-dialog.test.mjs tests/student-finance-refresh.test.mjs tests/ordering-state.test.mjs tests/filler-question-defaults.test.mjs
           pnpm exec vite --host 127.0.0.1 --port 8769 --strictPort >/tmp/notebook-vite.log 2>&1 &
           server=$!
           trap 'kill "$server" 2>/dev/null || true' EXIT
