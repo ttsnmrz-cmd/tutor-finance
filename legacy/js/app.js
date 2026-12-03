@@ -2029,6 +2029,7 @@ async function openPublicCalendarLesson(index){
  }catch(e){ppNotify('Unable to open lesson: '+(e.message||e));}
 }
 let publicQuickActionsLoading=false;
+let publicLiveStatusReady=false;
 function setPublicQuickActionsLoading(loading){
  publicQuickActionsLoading=loading;
  const bar=document.querySelector('#student-public-view .pp-student-quick-actions');
@@ -2126,6 +2127,12 @@ function updatePublicJoinButton(){
  const active=candidates.filter(l=>publicStudentLiveStatuses.get(String(l.id)).status==='active');
  const lesson=active.find(l=>publicCalendarTimeStatus(l)==='in_progress')||active.find(l=>publicCalendarTimeStatus(l)==='scheduled')||active.at(-1)||candidates.filter(l=>publicStudentLiveStatuses.get(String(l.id)).status==='completed').at(-1);
  button.hidden=!lesson;
+ let placeholder=header.querySelector('.pp-student-join-skeleton');
+ if(!publicLiveStatusReady&&!lesson){
+  if(!placeholder){placeholder=document.createElement('span');placeholder.className='pp-student-join-skeleton';placeholder.setAttribute('role','status');header.prepend(placeholder);}
+  placeholder.setAttribute('aria-label',homeworkText('Checking lesson availability','Проверяем доступность занятия'));
+  placeholder.title=homeworkText('Checking lesson availability','Проверяем доступность занятия');
+ }else placeholder?.remove();
  if(publicQuickActionsLoading)setPublicQuickActionsLoading(true);
  button.textContent=window.getLanguage?.()==='en'?'Join lesson →':'Перейти на занятие →';
  button.onclick=async()=>{if(!lesson||button.disabled)return;button.disabled=true;try{await openPublicCalendarLesson(publicStudentCalendarLessons.indexOf(lesson));}finally{button.disabled=false;}};
@@ -2135,7 +2142,7 @@ function startPublicJoinPolling(studentId){
  if(publicJoinPolling)return;publicJoinPolling=true;
  async function refresh(){
   try{const {data,error}=await ppStudentRpc('get_public_student_live_status',{p_student_id:studentId});
-   if(!error&&Array.isArray(data)){const next=new Map(data.map(x=>[String(x.calendar_lesson_id),x]));const changed=JSON.stringify([...next])!==JSON.stringify([...publicStudentLiveStatuses]);publicStudentLiveStatuses=next;renderPublicStudentCalendar();updatePublicJoinButton();}
+   if(!error&&Array.isArray(data)){const next=new Map(data.map(x=>[String(x.calendar_lesson_id),x]));const changed=JSON.stringify([...next])!==JSON.stringify([...publicStudentLiveStatuses]);publicLiveStatusReady=true;publicStudentLiveStatuses=next;renderPublicStudentCalendar();updatePublicJoinButton();}
   }catch(e){console.warn('Live lesson status refresh failed',e);}
   finally{setTimeout(refresh,3000);}
  }
@@ -2808,6 +2815,7 @@ async function initPublicStudent(){
 
   const loader=showAppLoadingOverlay();
   publicQuickActionsLoading=true;
+  publicLiveStatusReady=false;
   view.classList.remove('hidden');
   nameEl.textContent='Загрузка...';
   errorEl.textContent='';
@@ -2846,13 +2854,17 @@ async function initPublicStudent(){
     }
     await ppLoadAppearance(id);
     nameEl.textContent='Ученик: '+publicStudent.name;
-    const live=await ppStudentRpc('get_public_student_live_status',{p_student_id:id});
-    if(!live.error&&Array.isArray(live.data))publicStudentLiveStatuses=new Map(live.data.map(x=>[String(x.calendar_lesson_id),x]));
-    else if(live.error)console.warn('Live status unavailable:',live.error.message);
+    try{
+      const live=await ppStudentRpc('get_public_student_live_status',{p_student_id:id});
+      if(!live.error&&Array.isArray(live.data)){publicStudentLiveStatuses=new Map(live.data.map(x=>[String(x.calendar_lesson_id),x]));publicLiveStatusReady=true;}
+      else console.warn('Live status unavailable:',live.error?.message);
+    }catch(e){console.warn('Live status unavailable:',e);}
+    ensureStudentPortalLayout();
     await openStudentCabinet();
-    loader.remove();
     await refreshPublicHomework(id);
+    updatePublicJoinButton();
     setPublicQuickActionsLoading(false);
+    loader.remove();
     await restorePublicHomework(id);
     // Restore an active lesson after a refresh, without requiring the student
     // to return to the dashboard or confirm joining again.
