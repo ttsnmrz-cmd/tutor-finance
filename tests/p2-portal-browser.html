@@ -213,7 +213,7 @@ try{
      check(Math.abs(content.top-mainRect.top)<=2,theme+' content top differs: '+tab.id);
      if(commonLeft===undefined)commonLeft=content.left;
      else check(Math.abs(content.left-commonLeft)<=2,theme+' content jumps between tabs');
-     check(getComputedStyle(sidebar).backgroundColor===expectedGlass&&getComputedStyle(sidebar).backdropFilter==='blur(1px)',theme+' sidebar glass differs from Classroom');
+     check(getComputedStyle(sidebar).backgroundColor===expectedGlass&&getComputedStyle(sidebar).backdropFilter==='blur(1px)',theme+' sidebar glass differs from Classroom: '+getComputedStyle(sidebar).backgroundColor+' / '+getComputedStyle(sidebar).backdropFilter);
      if(tab===dashboard){
       const heights=[...metrics.children].map(el=>el.getBoundingClientRect().height);
       check(Math.max(...heights)-Math.min(...heights)<=2,theme+' unequal dashboard card heights');
