@@ -191,6 +191,11 @@ test('same-field conflict retains further keystrokes and resolves explicitly wit
  assert.equal(stored.state.answers['first:text'],'other');assert.equal(await client.resolveLocal(),true);
  assert.deepEqual(stored.state.answers,{'first:text':'my complete text','second:text':'keep'});assert.equal(journalData.size,0);
 });
+test('coupled exercise keys do not merge silently when two writers change one exercise',()=>{
+ const base={answers:{'a:answers':{0:'old'},'a:checked':false},position:'a',passed:[]};
+ const local={...base,answers:{...base.answers,'a:checked':true}},remote={...base,answers:{...base.answers,'a:answers':{0:'new'}}};
+ assert.equal(mergeProgress(base,local,remote,true),null);
+});
 test('reset and simultaneous exercise edit are not silently merged',()=>{
  const base={answers:{'a:free-field:1':'old'},position:'a',passed:[]};
  const local={...base,answers:{'a:reset-epoch':'reset'}},remote={...base,answers:{'a:free-field:1':'new','a:free-field:2':'extra'}};

@@ -19,7 +19,11 @@ export function mergeProgress(base:ProgressState,local:ProgressState,remote:Prog
  if(!preferLocal&&mine.some(k=>theirs.some(t=>{
   if(k===t)return !equal(local.answers[k],remote.answers[k]);
   const a=resetBlock(k),b=resetBlock(t);
-  return !!((a&&t.startsWith(a+':'))||(b&&k.startsWith(b+':')));
+  if((a&&t.startsWith(a+':'))||(b&&k.startsWith(b+':')))return true;
+  // A single exercise may couple several keys (answers, check state, ordering etc.).
+  // Only free text fields in that same exercise are known to be independent.
+  const sameBlock=k.split(':',1)[0]===t.split(':',1)[0];
+  return sameBlock&&!(k.includes(':free-field:')&&t.includes(':free-field:'));
  })))return null;
  const answers={...remote.answers};
  for(const k of mine){const block=resetBlock(k);if(block&&preferLocal)for(const other of Object.keys(answers))if(other.startsWith(block+':')&&!Object.hasOwn(local.answers,other))delete answers[other];if(Object.hasOwn(local.answers,k))answers[k]=local.answers[k];else delete answers[k];}
