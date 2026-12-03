@@ -46,6 +46,30 @@ let remoteWrites=[],remote={};
 function Shared({student=false}){const [values,setValues]=useState(remote);return React.createElement(LiveAnswerContext.Provider,{value:{student,enabled:true,shuffleSeed:'fixture',values,send:(key,value)=>{remote={...remote,[key]:value};remoteWrites.push([key,value]);setValues(remote)}}},React.createElement(OrderingPreview,{block:saved,teacherHints:!student}));}
 try{
 
+ // The join control is reachable beneath the material header and explains
+ // intentional unavailability at a section boundary.
+ {
+  let edited={...base,id:'join-control',type:'text',items:[],content:'Example'};
+  function JoinFixture({allowed}){const [block,setBlock]=useState(edited);return React.createElement(ExerciseEditor,{block,onChange:next=>{edited=next;setBlock(next);},onSave:()=>{},saveStatus:'saved',canJoinPrevious:allowed,headingEnd:React.createElement('div',{className:'mb-editor-material-controls'},...['Import','Export','Settings'].map(x=>React.createElement('button',{key:x},x)))});}
+  for(const allowed of [false,true]){
+   mount(React.createElement(JoinFixture,{key:'join-'+allowed,allowed}));
+   const input=holder.querySelector('input[aria-label="Show together with previous"]');
+   check(input&&input.disabled===!allowed,'join eligibility wrong');
+   const label=input.closest('label');
+   if(!allowed){
+    check(label.title.includes('same section')&&document.getElementById(input.getAttribute('aria-describedby'))?.textContent.includes('same section'),'disabled join reason missing');
+    flushSync(()=>input.click());check(!edited.joinPrevious,'disabled join unexpectedly changed');
+   }else{
+    input.scrollIntoView({block:'center',inline:'nearest'});
+    const rect=input.getBoundingClientRect();
+    const hit=document.elementFromPoint(rect.x+rect.width/2,rect.y+rect.height/2);
+    check(hit===input||label.contains(hit),'header overlaps join checkbox');
+    flushSync(()=>input.click());check(edited.joinPrevious===true&&input.checked,'enabled join checkbox not working');
+    flushSync(()=>label.click());check(edited.joinPrevious===false&&!input.checked,'join label not clickable');
+   }
+  }
+ }
+
  // Shared list formatting regression: all exercise text editors, including
  // typed gaps and drag/drop gaps, must preserve text and answer metadata.
  for(const mode of ['inline','typed','gap','rich']){
