@@ -45,6 +45,6 @@ Deno.serve(async req=>{
  }
  const signed=await client.storage.from(bucket).createSignedUrl(path,SIGNED_URL_TTL_SECONDS);
  if(signed.error||!signed.data?.signedUrl)return json({error:'Image unavailable'},404);
- return json({signedUrl:signed.data.signedUrl});
+ return json({signedUrl:signed.data.signedUrl,expiresIn:SIGNED_URL_TTL_SECONDS});
  }catch{return json({error:'Unable to open image'},500);}
 });

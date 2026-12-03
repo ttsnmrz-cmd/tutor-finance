@@ -15,13 +15,17 @@ if(role){
  setProfiProfitSupabase({channel:topic=>parent.fixtureChannel(topic),removeChannel:async channel=>channel.close(),rpc:(name,payload)=>parent.fixtureRpc(role,name,payload)});
  createRoot(document.querySelector('#target')).render(React.createElement(ExercisePreview,{plan,selected:'first',onBack:()=>{},scopeKey:role==='student'?'student:session:snapshot:learner':'live-snapshot:snapshot:learner',studentMode:role==='student',liveSessionId:'session',onFinished:()=>{parent.fixtureFinished=true;}}));
 }else{
- const channels=new Map(),events=new Map();
+ const channels=new Map(),events=new Map(),topicAttempts=new Map();
  let state={revision:0,state:{answers:{},position:null,passed:[]}},offline=true,status='active',ack=null,ackCalls=0,finishCalls=0;
  window.fixtureChannel=topic=>{
   let callback,subscribed=false;const channel={on(_type,_filter,fn){callback=fn;return this;},subscribe(fn){subscribed=true;if(!channels.has(topic))channels.set(topic,new Set());channels.get(topic).add(this);queueMicrotask(()=>fn?.('SUBSCRIBED'));return this;},async send(message){for(const other of channels.get(topic)||[])if(other!==this)other.receive(message);return 'ok';},receive(message){if(subscribed)queueMicrotask(()=>callback?.({payload:structuredClone(message.payload)}));},close(){subscribed=false;channels.get(topic)?.delete(this);}};return channel;
  };
  window.fixtureRpc=async (who,name,p)=>{
-  if(name==='platform_live_topic')return {data:'platform-v1:'+who};
+  if(name==='platform_live_topic'){
+   const attempts=(topicAttempts.get(who)||0)+1;topicAttempts.set(who,attempts);
+   if(attempts<=3)return {error:{code:'NETWORK'}};
+   return {data:'platform-v1:'+who};
+  }
   if(name==='platform_live_dispatch'){
    const recipient=who==='teacher'?'student':'teacher',event_id=crypto.randomUUID();
    events.set(event_id,{recipient,payload:structuredClone(p.p_payload)});
@@ -54,6 +58,7 @@ if(role){
  const teacher=frame('teacher'),student=frame('student'),doc=f=>f.contentDocument;
  try{
   await until(()=>doc(teacher)?.querySelector('.mb-snapshot-finish-button')&&doc(student)?.querySelector('.mb-typed-gap-preview input'),'both roles did not hydrate');
+  await until(()=>['teacher','student'].every(who=>channels.get('platform-v1:'+who+':finish-sync')?.size),'subscriptions did not recover after the first network failure');
   if(doc(student).querySelector('.mb-snapshot-toolbar'))throw Error('ordinary student save toolbar was rendered');
   if(doc(teacher).querySelector('.mb-snapshot-save-state'))throw Error('ordinary teacher save status was rendered');
   const input=doc(student).querySelector('.mb-typed-gap-preview input'),win=student.contentWindow;
