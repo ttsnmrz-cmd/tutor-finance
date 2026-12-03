@@ -2675,10 +2675,10 @@ function renderSharedLessonNotes(richNotes,value){
    const html=String(value?.html||'');
    if(!html){richNotes.textContent=value?.plain||homeworkText('No teacher notes yet.','Заметок преподавателя пока нет.');return;}
    const doc=new DOMParser().parseFromString(html,'text/html');
-   const allowed=new Set(['B','STRONG','U','I','EM','UL','OL','LI','P','DIV','BR','SPAN','S','STRIKE']);
+   const allowed=new Set(['B','STRONG','U','I','EM','UL','OL','LI','P','DIV','BR','SPAN','S','STRIKE','H2','H3','TABLE','THEAD','TBODY','TR','TH','TD']);
    function copy(node,parent){
      if(node.nodeType===3){parent.append(document.createTextNode(node.textContent));return;}
-     if(node.nodeType!==1||['SCRIPT','STYLE','IFRAME','OBJECT'].includes(node.tagName))return;
+     if(node.nodeType!==1||['SCRIPT','STYLE','IFRAME','OBJECT','EMBED','SVG','MATH','IMG','VIDEO','AUDIO'].includes(node.tagName))return;
      const target=allowed.has(node.tagName)?document.createElement(node.tagName.toLowerCase()):parent;
      if(target!==parent){
        if(node.tagName==='UL'||node.tagName==='OL'){
@@ -2688,6 +2688,24 @@ function renderSharedLessonNotes(richNotes,value){
        if(node.tagName==='LI'){
          target.style.setProperty('display','list-item','important');
          target.style.setProperty('list-style-type','inherit','important');
+       }
+       for(const property of ['color','background-color','text-align']){
+         const val=node.style?.getPropertyValue(property)||'';
+         if(property==='text-align'?/^(left|center|right|justify)$/.test(val):/^(#[0-9a-f]{3,8}|rgba?\([\d.,%\s]+\))$/i.test(val))target.style.setProperty(property,val);
+       }
+       if(node.tagName==='TABLE'){
+         target.className='pp-notes-table';
+         if(node.dataset.tableBorders==='hidden')target.dataset.tableBorders='hidden';
+         const width=Number(node.dataset.tableWidth);
+         if(Number.isFinite(width)&&width>=15&&width<=85)target.style.width=width+'%';
+       }
+       if(node.tagName==='SPAN'&&node.dataset.spoiler==='true'){
+         target.className='pp-notes-spoiler';target.dataset.spoiler='true';
+         target.setAttribute('role','button');target.tabIndex=0;
+         const update=open=>{target.setAttribute('aria-pressed',String(open));target.setAttribute('aria-label',open?homeworkText('Hide spoiler','Скрыть спойлер'):homeworkText('Reveal spoiler','Показать спойлер'));};
+         const toggle=()=>update(target.getAttribute('aria-pressed')!=='true');
+         update(false);target.addEventListener('click',toggle);
+         target.addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();toggle();}});
        }
        parent.append(target);
      }

@@ -23,3 +23,63 @@
 У старого теста заметок на 390 px панель оставалась закрытой. Это воспроизвелось с тестом из базового коммита до PR. Исправленный тест открывает панель тем же действием, что и пользователь.
 
 На Windows проверка JSON объёмом около 29,3 МиБ увеличила потребление памяти процесса Node примерно на 31 МиБ. Экспорт прекращает чтение потока при превышении бюджета медиа. Пиковое потребление памяти браузера зависит от платформы.
+
+### ProfiProfit Markup и Exchange v1
+
+Markup — формат подготовки текста, а не новый формат JSON. Для импорта через Exchange v1 генератор сначала разбирает маркеры ответов, затем преобразует оформление в существующий `editorFormatting`. Не добавляйте поле `markup` в пакет и не оставляйте маркеры оформления в `content`, `instructions` или ответах.
+
+| Markup | HTML в editorFormatting |
+| --- | --- |
+| `[b]text[/b]` (или `**text**` в обычном тексте) | `<strong>text</strong>` |
+| `*text*` | `<em>text</em>` |
+| `__text__` | `<u>text</u>` |
+| `~~text~~` | `<s>text</s>` |
+| `==text==` | `<span style="background-color:#F3DFAB">text</span>` |
+| `[color=#4E2A84]text[/color]` | `<span style="color:#4E2A84">text</span>` |
+| `||text||` | `<span data-spoiler="true">text</span>` (отдельный span на каждый спойлер) |
+
+Пример Gap Fill / Type the Missing Word — исходник: `[b]Complete the sentence.[/b] I need an **aisle seat**.`
+
+Фрагмент блока (остальные обязательные поля блока заполняются по схеме):
+
+```json
+{
+  "type": "gaps",
+  "choiceMode": "typed",
+  "content": "Complete the sentence. I need an ____.",
+  "items": [{"prompt": "aisle seat", "expected": "aisle seat"}],
+  "editorFormatting": {
+    "content": {
+      "plain": "Complete the sentence. I need an ____.",
+      "html": "<strong>Complete the sentence.</strong> I need an ____."
+    }
+  }
+}
+```
+
+Inline Choice: `[b]Choose.[/b] We [go | *went | gone].`
+
+```json
+{
+  "type": "text",
+  "choiceMode": "inline",
+  "content": "Choose. We ⟦choice:11111111-1111-4111-8111-111111111111⟧.",
+  "items": [{
+    "inlineChoiceId": "11111111-1111-4111-8111-111111111111",
+    "prompt": "went",
+    "expected": "went",
+    "options": ["go", "went", "gone"],
+    "choiceAnswerIndex": 1
+  }],
+  "editorFormatting": {
+    "content": {
+      "plain": "Choose. We ⟦choice:11111111-1111-4111-8111-111111111111⟧.",
+      "html": "<strong>Choose.</strong> We ⟦choice:11111111-1111-4111-8111-111111111111⟧."
+    }
+  }
+}
+```
+
+Для каждого блока создавайте уникальные ID. Убедитесь, что `plain` точно равен исходному полю, HTML содержит каждый маркер ответа ровно один раз и в правильном порядке, а текст вариантов и ключей остаётся обычным текстом. Не помещайте интерактивные ответы внутрь спойлеров. Спойлер — интерактивная подсказка, а не защита приватной информации: заметки и ключи преподавателя храните в предусмотренных приватных полях. Для нескольких строк используйте `<br>`; для структурных элементов (заголовков, списков и таблиц) учитывайте, что редактор добавляет перевод строки перед H2/H3, LI, TR, TD и TH. Если невозможно точно согласовать plain/HTML, используйте обычный текст либо импортируйте Markup через Bulk Edit после открытия упражнения.
+
+Старые пакеты не переинтерпретируются как Markup автоматически; при экспорте остаётся стандартная пара plain/html.

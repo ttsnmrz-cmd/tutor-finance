@@ -23,6 +23,20 @@ try{
  change('[buy | buys]');check(button('Apply').disabled,'invalid syntax accepted');
  function EditorFixture(){const [value,setValue]=useState(block);return React.createElement(InlineChoiceEditor,{block:value,onChange:setValue});}
  flushSync(()=>root.render(React.createElement(EditorFixture,{key:'editor'})));check(button('Manual Input')?.getAttribute('aria-pressed')==='true','manual tab missing');flushSync(()=>button('Bulk Edit').click());check(button('Bulk Edit').getAttribute('aria-pressed')==='true'&&!document.querySelector('dialog')&&input(),'bulk tab not inline');check(button('Bulk Edit').nextElementSibling?.classList.contains('mb-inline-syntax-help')&&!document.querySelector('.mb-inline-bulk .mb-inline-syntax-help'),'syntax help must sit beside Bulk Edit');check(!button('Apply'),'tabbed editor should not have a redundant Apply button');change('[one | two]');flushSync(()=>button('Manual Input').click());check(input()?.value==='[one | two]','invalid bulk draft lost on manual switch');change('[*one | two]');flushSync(()=>button('Manual Input').click());check(!input()&&button('Manual Input').getAttribute('aria-pressed')==='true'&&document.querySelector('.mb-inline-authored')?.textContent==='one / two','manual tab lost bulk edits');flushSync(()=>button('Bulk Edit').click());check(input().value==='[*one | two]','roundtrip lost choices');
+
+ const markupToggle=()=>document.querySelector('.mb-inline-bulk input[type=checkbox]');
+ flushSync(()=>markupToggle().click());
+ change('[b]Read this.[/b] We [*go | went].');
+ flushSync(()=>button('Manual Input').click());
+ check(!input()&&document.querySelector('.mb-inline-editable strong')?.textContent==='Read this.','markup not applied in Manual Input');
+ const firstChoiceId=document.querySelector('[data-choice]')?.dataset.choice;
+ flushSync(()=>button('Bulk Edit').click());
+ check(markupToggle().checked&&input().value.includes('[b]Read this.[/b]'),'markup mode did not reopen automatically');
+ change(input().value.replace('Read this.','Read carefully.'));
+ check(!button('Replace entire text'),'lossless supported format unexpectedly requires replacement');
+ flushSync(()=>button('Manual Input').click());
+ check(!input()&&document.querySelector('.mb-inline-editable strong')?.textContent==='Read carefully.','markup edit not saved');
+ check(document.querySelector('[data-choice]')?.dataset.choice===firstChoiceId,'roundtrip lost choice identity');
  document.querySelector('#result').textContent='PASS unified bulk and manual tabs, rich content and IDs, invalid syntax';
 }catch(e){document.querySelector('#result').textContent='FAIL '+e.message;}
 </script>

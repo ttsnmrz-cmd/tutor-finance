@@ -1353,3 +1353,11 @@ html[data-theme] body :is(button,input[type="button"],input[type="submit"],[role
 @media(prefers-reduced-motion:reduce){
  html[data-theme] body :is(button,select,input[type="button"],input[type="submit"],[role="button"]){transition:none!important;}
 }
+
+/* Read-only shared lesson notes: no changes to note storage or editing. */
+.pp-notes-table{border-collapse:collapse;max-width:100%;margin-block:8px;white-space:normal;}
+.pp-notes-table th,.pp-notes-table td{border:1px solid var(--border-color,#9ca3af);padding:6px 9px;overflow-wrap:anywhere;vertical-align:top;}
+.pp-notes-table[data-table-borders="hidden"] th,.pp-notes-table[data-table-borders="hidden"] td{border-color:transparent;}
+.pp-notes-spoiler{display:inline;cursor:pointer;border-radius:4px;padding-inline:3px;}
+.pp-notes-spoiler[aria-pressed="false"],.pp-notes-spoiler[aria-pressed="false"] *{color:transparent!important;text-shadow:none!important;background:#514765!important;box-shadow:none!important;}
+.pp-notes-spoiler:focus-visible{outline:2px solid #D99B26;outline-offset:2px;}
