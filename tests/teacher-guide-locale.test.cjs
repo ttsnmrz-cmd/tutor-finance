@@ -15,7 +15,8 @@ test('all guide phrases in current and legacy routes switch RU/EN repeatedly wit
  const source=new Map(window.guidePhrases.map(([original,ru,en])=>[original,{ru,en}]));
  for(const file of ['index.html','404.html','legacy/index.html','legacy/404.html']){
   const html=fs.readFileSync(path.join(root,file),'utf8');
-  const start=html.indexOf('<div id="help-modal"'),end=html.indexOf('<div class="native-layout">',start);
+  const start=html.indexOf('<div id="help-modal"');
+  const end=[html.indexOf('<div class="native-layout">',start),html.indexOf('<main id="teacher-main">',start)].filter(n=>n>start).sort((a,b)=>a-b)[0];
   assert.ok(start>=0&&end>start,file);
   const texts=html.slice(start,end).split(/<[^>]+>/g).map(s=>s.trim()).filter(Boolean);
   for(const s of texts){
