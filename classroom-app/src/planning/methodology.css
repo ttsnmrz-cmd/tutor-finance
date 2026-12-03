@@ -47,3 +47,7 @@ html[data-theme=dark] .ml-dialog .pp-framework-option[data-selected=true],html[d
 .mb-builder .pp-overview-exercises button:focus-visible{outline:2px solid var(--accent,#8065ac);outline-offset:2px}
 .pp-overview-actions{display:flex;justify-content:flex-start}
 @media(max-width:620px){.pp-section-overview{padding:12px;gap:14px}.pp-overview-guide{gap:14px}}
+
+.ml-dialog .pp-framework-footer{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:24px}
+.ml-dialog .pp-framework-footer .pp-framework-optout{margin-inline-end:auto;max-width:100%;align-items:center;min-height:32px}
+@media(max-width:420px){.ml-dialog .pp-framework-footer .pp-framework-optout{flex:1 0 100%}}
