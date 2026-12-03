@@ -4,7 +4,7 @@
 
 ## Общие поля
 
-- Урок: `schemaVersion`, `title`, `cefr`, `age`, `duration`, `framework` (PPP, TTT, TBL, Custom), `vocabulary`, `grammar`, `outcomes`, `objectives`, `stages`, `blocks`. Необязательные поля: `source`, `readiness` (draft или ready).
+- Урок: `schemaVersion`, `title`, `cefr`, `age`, `duration`, `framework` (PPP, TTT, TBL, Guided Discovery, Custom), `vocabulary`, `grammar`, `outcomes`, `objectives`, `stages`, `blocks`. Необязательные поля: `source`, `readiness` (draft или ready).
 - Цель: `id`, `text`, `criterion`. Этап: `id`, `name`, `purpose`, `minutes`, `notes`, `reflection`, `homework`.
 - Блок: `id`, `stage` (ID этапа), `type`, `title`, `instructions`, `content`, `items`, `objectives` (массив ID целей), `role` (presentation, practice, assessment), `scope` (lesson, homework, reserve), `minutes`. Заголовок и текстовые поля могут быть пустыми. У элемента в `items` есть `prompt`, а `expected` и `options` зависят от вида задания. Сохраняйте порядок массивов.
 - У блока встречаются дополнительные `teacherNote`, `hiddenFromStudent`, `joinPrevious` и `typeConversionBackups`. ID записи, владелец, раздел библиотеки, ревизия и сведения о публикации находятся вне тела `Plan`.

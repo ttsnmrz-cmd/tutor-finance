@@ -1023,9 +1023,9 @@ html[data-theme]{--pp-control-hover-brightness:.92;--pp-control-active-brightnes
 html[data-theme="dark"]{--pp-control-hover-brightness:1.16;--pp-control-active-brightness:1.28;--pp-control-focus-ring:#bda0e6;}
 /* An enabled action remains interactive even when its base color is forced. */
 @media(hover:hover){
- html[data-theme] body :is(button,select,input[type="button"],input[type="submit"],input[type="reset"],[role="button"]:not([contenteditable="true"]),[role="combobox"]:not(input),.mb-teacher-hints-toggle:has(input:not(:disabled))):not(:disabled):not([aria-disabled="true"]):not([hidden]):not(.mb-teacher-hints-toggle:has(input:disabled)):where(:not(#student-live-material[data-compact-student-live] .pp-student-live-header :is(#pointerToggle,.pp-student-return,.mb-preview-vocabulary-button,.mb-preview-notebook-button,.pp-homework-submit))):hover{filter:brightness(var(--pp-control-hover-brightness))!important;}
+ html[data-theme] body :is(button,select,input[type="button"],input[type="submit"],input[type="reset"],[role="button"]:not([contenteditable="true"]),[role="combobox"]:not(input),.mb-teacher-hints-toggle:has(input:not(:disabled))):not(:disabled):not([aria-disabled="true"]):not([hidden]):not(.mb-teacher-hints-toggle:has(input:disabled)):where(:not(#student-live-material[data-compact-student-live] .pp-student-live-header :is(#pointerToggle,.pp-student-return,.mb-preview-vocabulary-button,.mb-preview-notebook-button,.pp-homework-submit))):hover{filter:brightness(var(--pp-control-hover-brightness))!important;box-shadow:var(--pp-action-hover-shadow,var(--pp-violet-hover-shadow))!important;}
 }
-html[data-theme] body :is(button,select,input[type="button"],input[type="submit"],input[type="reset"],[role="button"]:not([contenteditable="true"]),[role="combobox"]:not(input),.mb-teacher-hints-toggle:has(input:not(:disabled))):not(:disabled):not([aria-disabled="true"]):not([hidden]):not(.mb-teacher-hints-toggle:has(input:disabled)):where(:not(#student-live-material[data-compact-student-live] .pp-student-live-header :is(#pointerToggle,.pp-student-return,.mb-preview-vocabulary-button,.mb-preview-notebook-button,.pp-homework-submit))):active{filter:brightness(var(--pp-control-active-brightness))!important;}
+html[data-theme] body :is(button,select,input[type="button"],input[type="submit"],input[type="reset"],[role="button"]:not([contenteditable="true"]),[role="combobox"]:not(input),.mb-teacher-hints-toggle:has(input:not(:disabled))):not(:disabled):not([aria-disabled="true"]):not([hidden]):not(.mb-teacher-hints-toggle:has(input:disabled)):where(:not(#student-live-material[data-compact-student-live] .pp-student-live-header :is(#pointerToggle,.pp-student-return,.mb-preview-vocabulary-button,.mb-preview-notebook-button,.pp-homework-submit))):active{filter:brightness(var(--pp-control-active-brightness))!important;box-shadow:var(--pp-action-active-shadow,var(--pp-violet-active-shadow))!important;transition:none!important;}
 html[data-theme] body :is(button,select,input[type="button"],input[type="submit"],input[type="reset"],[role="button"]:not([contenteditable="true"]),[role="combobox"]:not(input),.mb-teacher-hints-toggle:has(input:not(:disabled))):not(:disabled):not([aria-disabled="true"]):not([hidden]):not(.mb-teacher-hints-toggle:has(input:disabled)):where(:not(#student-live-material[data-compact-student-live] .pp-student-live-header :is(#pointerToggle,.pp-student-return,.mb-preview-vocabulary-button,.mb-preview-notebook-button,.pp-homework-submit))):focus-visible{
  outline:2px solid var(--pp-control-focus-ring)!important;outline-offset:2px!important;
 }
@@ -1301,20 +1301,20 @@ html[data-theme] #teacher-app #dashboard-cards.native-metric-strip>button>div:la
    Mobile and full-screen editor overlays retain their existing menu controls. */
 @media(min-width:769px){
  html[data-theme] #teacher-app>.native-layout:not(.pp-mobile-open):not(:has(.mb-authoring,.mb-student-preview))>.native-sidebar{
-  z-index:2;
+  z-index:2;padding-bottom:58px!important;
  }
  html[data-theme] #teacher-app>.native-layout:not(.pp-mobile-open):not(:has(.mb-authoring,.mb-student-preview))>.native-sidebar>button.classroom-sidebar-toggle{
-  position:absolute!important;top:35px!important;right:0!important;left:auto!important;
-  transform:translate(50%,-50%)!important;
+  position:absolute!important;top:auto!important;bottom:8px!important;right:0!important;left:auto!important;
+  transform:translateX(50%)!important;
   display:inline-flex!important;align-items:center!important;justify-content:center!important;
   width:28px!important;min-width:28px!important;max-width:28px!important;
   height:38px!important;min-height:38px!important;padding:3px!important;margin:0!important;
-  background:var(--pp-surface)!important;border:1px solid var(--pp-shell-border)!important;
+  background:#F4F5F7!important;border:1px solid var(--pp-shell-border)!important;
   color:#4e2a84!important;border-radius:8px!important;box-shadow:none!important;
   z-index:3;cursor:pointer;box-sizing:border-box!important;
  }
  html[data-theme="dark"] #teacher-app>.native-layout:not(.pp-mobile-open):not(:has(.mb-authoring,.mb-student-preview))>.native-sidebar>button.classroom-sidebar-toggle{
-  color:#e5d7f4!important;
+  color:#e5d7f4!important;background:#393245!important;
  }
  html[data-theme] #teacher-app>.native-layout:not(.pp-mobile-open)>.native-sidebar>button.classroom-sidebar-toggle:focus-visible{
   outline:2px solid var(--pp-control-focus-ring)!important;outline-offset:2px!important;
@@ -1339,6 +1339,19 @@ html[data-theme] #teacher-app>.native-layout:not(.pp-mobile-open):not(:has(.mb-a
 }
 @media(prefers-reduced-motion:reduce){
  html[data-theme] #teacher-app>.native-layout>.native-sidebar>button:is([data-native-tab],.classroom-sidebar-toggle,.pp-mobile-profile-entry){transition:none!important;}
+}
+
+/* Shared fallback effects for controls across both roles. Preserve the
+   semantic base colour; specialised toolbar/answer rules remain authoritative. */
+html[data-theme] body :is(button,input[type="button"],input[type="submit"],[role="button"]):is(.danger,.danger-btn,[data-variant="danger"]){
+ --pp-action-hover-shadow:0 3px 6px #b33a4833,0 5px 12px #b33a4840;
+ --pp-action-active-shadow:inset 0 2px 4px #a3264266;
+}
+html[data-theme] body :is(button,input[type="button"],input[type="submit"],[role="button"]):not(:disabled):not([aria-disabled="true"]):where(:not(.mb-student-body *)){
+ transition:background-color .12s,color .12s,filter .12s,box-shadow .12s;
+}
+@media(prefers-reduced-motion:reduce){
+ html[data-theme] body :is(button,select,input[type="button"],input[type="submit"],[role="button"]){transition:none!important;}
 }
 /* Platform administrator navigation is hidden unless the server confirms the role. */
 #teacher-app .native-sidebar [data-platform-admin-sidebar][hidden]{display:none!important}

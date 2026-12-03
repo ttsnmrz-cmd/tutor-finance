@@ -46,7 +46,7 @@ try{
   await evaluate("document.documentElement.dataset.theme="+JSON.stringify(theme));
   for(const collapsed of [false,true]){
    await evaluate("document.querySelector('.native-layout').classList.toggle('sidebar-collapsed',"+collapsed+")");
-   for(const selector of ['#reference','[data-native-tab="students"]','[data-native-tab="dashboard"]','.classroom-sidebar-toggle']){
+   for(const selector of ['#reference','#student-join','#student-notebook','#student-homework','[data-native-tab="students"]','[data-native-tab="dashboard"]','.classroom-sidebar-toggle']){
     const query=JSON.stringify(selector);
     const point=await evaluate("(()=>{const r=document.querySelector("+query+").getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2}})()");
     await call('Input.dispatchMouseEvent',{type:'mouseMoved',...point});

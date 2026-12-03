@@ -163,7 +163,7 @@ export function parseExchange(text:string):Exchange{
  }else if(input.kind==='lesson'){
   const plan=requireFields(input.plan,'plan',['title','cefr','age','framework','vocabulary','grammar','outcomes'],['objectives','stages','blocks'],['duration']);
   if(plan.readiness!==undefined&&(plan.readiness!=='draft'&&plan.readiness!=='ready')||plan.source!==undefined&&typeof plan.source!=='string')throw Error('Invalid lesson metadata');
-  if(plan.schemaVersion!==1||!String(plan.title).trim()||!['PPP','TTT','TBL','Custom'].includes(String(plan.framework)))throw Error('Invalid lesson version, title or framework');
+  if(plan.schemaVersion!==1||!String(plan.title).trim()||!['PPP','TTT','TBL','Guided Discovery','Custom'].includes(String(plan.framework)))throw Error('Invalid lesson version, title or framework');
   const stages=plan.stages as Plan['stages'],objectives=plan.objectives as Plan['objectives'];
   stages.forEach(stage=>requireFields(stage,'stages',['id','name','purpose','notes'],[],['minutes'],['reflection','homework']));
   objectives.forEach(objective=>requireFields(objective,'objectives',['id','text','criterion']));
