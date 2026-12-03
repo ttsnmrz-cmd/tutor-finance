@@ -25,3 +25,7 @@ html[data-theme="dark"] .pp-pace-track-trophy.earned{color:#ffd47d}
 .mb-builder .pp-pace-track-style:focus-visible{outline:2px solid #d99b26!important;outline-offset:2px}
 .mb-builder .pp-pace-overlay[data-pace-style="off"] .pp-pace-track-style{opacity:1}
 @media(prefers-reduced-motion:reduce){.pp-pace-track-marker{transition:none!important}}
+
+/* Isolate overlay icons from legacy progress-span sizing and fill styles. */
+.mb-builder.mb-student-preview .mb-preview-progress .pp-pace-overlay :is(.pp-pace-track-marker,.pp-pace-track-trophy){background:transparent!important;height:auto!important;max-width:none!important;min-width:0!important;flex:none!important;border-radius:0!important}
+.mb-builder.mb-student-preview .mb-preview-progress .pp-pace-overlay .pp-pace-track-clock{height:auto!important;max-width:none!important;min-width:0!important;background:#d99b26!important}
