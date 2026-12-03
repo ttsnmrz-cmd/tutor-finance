@@ -107,8 +107,31 @@ try{
   mount(React.createElement(LessonPace,{plan:fallback,elapsed:1200,targetMinutes:60,running:true,scope}));
   check(holder.querySelector('[data-pace-style="snail"]')&&holder.querySelector('[data-pace-state="untimed"]')&&!holder.querySelector('.pp-pace-clock'),'untimed snail missing or shows false time marker');
   check(holder.querySelector('.pp-pace-label').textContent.includes('1/3'),'untimed progress count missing');
+  mount(React.createElement(LessonPace,{plan:fallback,elapsed:1200,targetMinutes:60,running:true,scope,embedded:true}));
+  check(holder.querySelector('.pp-pace-track-marker').style.left==='37.5%','snail must follow active navigation step');
+  check(holder.querySelector('.pp-pace-track-trophy')&&!holder.querySelector('.pp-pace-label')&&!holder.querySelector('.pp-pace-display'),'embedded pace must use existing track without text');
+  mount(React.createElement(LessonPace,{plan:buildPacePlan(untimed,groups,0,['a']),elapsed:1200,targetMinutes:60,running:true,scope,embedded:true}));
+  check(holder.querySelector('.pp-pace-track-marker').style.left==='12.5%','snail must follow navigation backwards');
   mount(React.createElement('div'));
   localStorage.removeItem(key);
+ }
+ // Teacher header background toggles focus while interactive controls do not.
+ {
+  const scope='fixture:header-click';
+  const prior=localStorage.getItem('pp-preview-focus:teacher:lesson');
+  localStorage.setItem('pp-preview-focus:teacher:lesson','false');
+  const b={...base,id:'header-click',type:'text',content:'Test header',items:[],minutes:0};
+  mount(React.createElement(ExercisePreview,{key:scope,plan:plan(b),selected:b.id,scopeKey:scope,onBack:()=>{}}));
+  const header=await waitFor(()=>holder.querySelector('[data-header-click-toggle="true"]'),'clickable header missing');
+  flushSync(()=>header.click());
+  check(holder.querySelector('.mb-student-preview').dataset.focusMode==='true','empty header click did not collapse');
+  flushSync(()=>holder.querySelector('.mb-preview-timer button').click());
+  check(holder.querySelector('.mb-student-preview').dataset.focusMode==='true','timer click toggled header');
+  flushSync(()=>header.click());
+  check(holder.querySelector('.mb-student-preview').dataset.focusMode!=='true','empty header click did not expand');
+  mount(React.createElement('div'));
+  localStorage.removeItem(scope+':timer');
+  if(prior===null)localStorage.removeItem('pp-preview-focus:teacher:lesson');else localStorage.setItem('pp-preview-focus:teacher:lesson',prior);
  }
  // Existing Exchange minutes remain authoritative and count only core lesson time.
  {
@@ -850,6 +873,7 @@ try{
  mount(React.createElement(ExercisePreview,{key:'public-gap',plan:plan(publicGap),selected:publicGap.id,scopeKey:'homework:public-gap',studentMode:true,homework:{answers:{},readOnly:false,onChange:next=>{gapSaved=next;}},onBack:()=>{}}));
  const bank=await waitFor(()=>holder.querySelector('.mb-word-bank'),'public homework word bank missing');
  check([...bank.querySelectorAll('button')].map(b=>b.textContent).sort().join(',')==='stayed,went','public bank words incorrect');
+ check(Math.abs(bank.querySelector('button').getBoundingClientRect().height-holder.querySelector('[data-preview-gap="0"]').getBoundingClientRect().height)<=1,'gap bank and inline field height mismatch');
  [...bank.querySelectorAll('button')].find(b=>b.textContent==='went').click();
  await waitFor(()=>bank.querySelector('[aria-pressed=true]'),'public word not selected');
  holder.querySelector('[data-preview-gap="0"]').click();

@@ -42,7 +42,13 @@ if(role){
  const frame=who=>{const el=document.createElement('iframe');el.width='800';el.height='500';el.src=location.pathname+'?role='+who+(who==='student'?'&token=test-token':'');document.body.append(el);return el;};
  const teacher=frame('teacher'),student=frame('student'),doc=f=>f.contentDocument;
  try{
-  await until(()=>doc(teacher)?.querySelector('.mb-snapshot-finish-button')&&doc(student)?.querySelector('.mb-typed-gap-preview input'),'both roles did not hydrate');
+  await until(()=>doc(teacher)?.querySelector('.mb-focus-toggle')&&doc(student)?.querySelector('.mb-typed-gap-preview input'),'both roles did not hydrate');
+  const teacherDoc=doc(teacher);
+  if(teacherDoc.querySelector('[data-focus-mode="true"]')){
+   if(teacherDoc.querySelector('.mb-snapshot-finish-button'))throw Error('finish action visible in collapsed teacher header');
+   teacherDoc.querySelector('.mb-focus-toggle').click();
+  }
+  await until(()=>teacherDoc.querySelector('.mb-snapshot-finish-button'),'expanded header did not restore finish action');
   if(doc(student).querySelector('.mb-snapshot-toolbar'))throw Error('ordinary student save toolbar was rendered');
   if(doc(teacher).querySelector('.mb-snapshot-save-state'))throw Error('ordinary teacher save status was rendered');
   const input=doc(student).querySelector('.mb-typed-gap-preview input'),win=student.contentWindow;
