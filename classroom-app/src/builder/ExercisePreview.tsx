@@ -141,8 +141,14 @@ function ExercisePreviewSession({plan,selected,onBack,onNavigate,onFinished,scop
  useEffect(()=>{if(progressKey&&!studentMode)try{sessionStorage.setItem(progressKey+':teacher-passed',JSON.stringify(teacherPassed));}catch{}},[progressKey,studentMode,teacherPassed]);
  const [passedSteps,setPassedSteps]=useState<string[]>(()=>{if(progressKey)try{const v=JSON.parse(sessionStorage.getItem(progressKey+':passed')||'[]');if(Array.isArray(v))return v.filter(x=>typeof x==='string');}catch{}return [];});
  useEffect(()=>{if(progressKey)try{sessionStorage.setItem(progressKey+':passed',JSON.stringify(passedSteps));}catch{}},[progressKey,passedSteps]);
- const [remoteAnswers,setRemoteAnswers]=useState<Record<string,unknown>>(()=>{if(homework)return homework.answers||{};if(progressKey)try{const saved=JSON.parse(sessionStorage.getItem(progressKey+':answers')||'{}');if(saved&&typeof saved==='object'&&!Array.isArray(saved))return saved;}catch{}return {};});
+ // Author-only preview answers stay local to this tab, never in live or assigned homework.
+ const previewOrderingKey=!liveSessionId&&!homework&&!studentMode&&!historical&&scopeKey.includes(':preview-workspace:')?'pp-preview-ordering:v1:'+scopeKey:null;
+ const orderingBlocks=plan.blocks.filter(b=>b.type==='ranking'&&!isSentence(b)&&!isLetters(b));
+ const orderingSignature=(b:Block)=>JSON.stringify([b.freeOrdering===true,b.items]);
+ const validOrder=(value:unknown,count:number):value is number[]=>Array.isArray(value)&&value.length===count&&new Set(value).size===count&&value.every(n=>Number.isInteger(n)&&n>=0&&n<count);
+ const [remoteAnswers,setRemoteAnswers]=useState<Record<string,unknown>>(()=>{if(homework)return homework.answers||{};if(previewOrderingKey)try{const saved=JSON.parse(sessionStorage.getItem(previewOrderingKey)||'{}');const restored:Record<string,unknown>={};for(const b of orderingBlocks){const entry=saved?.[b.id];if(entry?.signature===orderingSignature(b)&&validOrder(entry.order,b.items.length)){restored[b.id+':order']=entry.order;restored[b.id+':checked']=entry.checked===true;}}return restored;}catch{};if(progressKey)try{const saved=JSON.parse(sessionStorage.getItem(progressKey+':answers')||'{}');if(saved&&typeof saved==='object'&&!Array.isArray(saved))return saved;}catch{}return {};});
  useEffect(()=>{if(progressKey)try{sessionStorage.setItem(progressKey+':answers',JSON.stringify(remoteAnswers));}catch{}},[progressKey,remoteAnswers]);
+ useEffect(()=>{if(!previewOrderingKey)return;try{const saved:Record<string,unknown>={};for(const b of orderingBlocks){const order=remoteAnswers[b.id+':order'];if(validOrder(order,b.items.length))saved[b.id]={signature:orderingSignature(b),order,checked:remoteAnswers[b.id+':checked']===true};}sessionStorage.setItem(previewOrderingKey,JSON.stringify(saved));}catch{}},[previewOrderingKey,remoteAnswers,plan.blocks]);
  const token=studentMode?new URLSearchParams(location.search).get('token'):null;
  const serverEnabled=!!(liveSessionId&&snapshotId&&studentId&&studentId!=='unknown'&&(!studentMode||token)&&!homework);
  const [progressStatus,setProgressStatus]=useState('loading');
