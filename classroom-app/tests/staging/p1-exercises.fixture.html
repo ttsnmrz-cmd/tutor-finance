@@ -110,6 +110,14 @@ try{
   mount(React.createElement(LessonPace,{plan:fallback,elapsed:1200,targetMinutes:60,running:true,scope,embedded:true}));
   check(holder.querySelector('.pp-pace-track-marker').style.left==='37.5%','snail must follow active navigation step');
   check(holder.querySelector('.pp-pace-track-trophy')&&!holder.querySelector('.pp-pace-label')&&!holder.querySelector('.pp-pace-display'),'embedded pace must use existing track without text');
+  check(holder.querySelector('.pp-pace-track-trophy').style.left==='87.5%','trophy must center over final segment');
+  check(!holder.querySelector('.pp-pace-overlay button'),'embedded pace must not show a mode menu');
+  localStorage.setItem(key,'off');
+  mount(React.createElement(LessonPace,{key:'embedded-fixed-style',plan:fallback,elapsed:1200,targetMinutes:60,running:true,scope,embedded:true}));
+  check(holder.querySelector('.pp-pace-track-marker')&&!holder.querySelector('.pp-pace-overlay button'),'old off preference must not hide fixed live snail');
+  localStorage.removeItem(key);
+  mount(React.createElement(LessonPace,{plan:buildPacePlan(untimed,groups,3,['a','b','d']),elapsed:1200,targetMinutes:60,running:true,scope,embedded:true}));
+  check(holder.querySelector('.pp-pace-final-step').style.left==='87.5%'&&holder.querySelector('.pp-pace-track-trophy').style.left==='87.5%','both icons must align to final step without overlaying each other');
   mount(React.createElement(LessonPace,{plan:buildPacePlan(untimed,groups,0,['a']),elapsed:1200,targetMinutes:60,running:true,scope,embedded:true}));
   check(holder.querySelector('.pp-pace-track-marker').style.left==='12.5%','snail must follow navigation backwards');
   mount(React.createElement('div'));
