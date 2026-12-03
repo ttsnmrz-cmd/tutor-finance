@@ -51,8 +51,12 @@ try{
     const point=await evaluate("(()=>{const r=document.querySelector("+query+").getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2}})()");
     await call('Input.dispatchMouseEvent',{type:'mouseMoved',...point});
     await call('Input.dispatchMouseEvent',{type:'mousePressed',...point,button:'left',buttons:1,clickCount:1});
+    // The ordinary button animates its shadow; the navigation press is immediate.
+    // Wait for the actual shared token, not an intermediate animation frame.
+    const expectedShadow=await evaluate("(()=>{const probe=document.createElement('span');probe.style.boxShadow='var(--pp-violet-active-shadow)';document.body.append(probe);const value=getComputedStyle(probe).boxShadow;probe.remove();return value;})()");
+    assert.ok(expectedShadow.includes('inset')&&!expectedShadow.includes('0, 0, 0, 0)'),theme+' missing shared pressed token');
+    await waitFor(async()=>await evaluate("document.querySelector("+query+").matches(':active') && getComputedStyle(document.querySelector("+query+")).boxShadow==="+JSON.stringify(expectedShadow)));
     const shadow=await evaluate("getComputedStyle(document.querySelector("+query+")).boxShadow");
-    assert.ok(shadow.includes('inset'),theme+' '+selector+' missing pressed inset shadow: '+shadow);
     if(selector==='#reference')globalShadow=shadow;
     else assert.equal(shadow,globalShadow,theme+' sidebar differs from ordinary button');
     await call('Input.dispatchMouseEvent',{type:'mouseReleased',...point,button:'left',buttons:0,clickCount:1});
