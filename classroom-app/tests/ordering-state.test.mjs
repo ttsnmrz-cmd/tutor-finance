@@ -30,3 +30,9 @@ test('initial permutations requiring multiple moves cannot be solved by any sing
   if(next)assert.notDeepEqual(next,solved);
  }
 });
+
+test('reject rotated source runs but retain a genuinely mixed permutation',()=>{
+ const rotated=[2,3,4,5,0,1],mixed=[4,1,5,0,3,2];
+ assert.equal(orderingNeedsMultipleMoves(rotated),true);
+ assert.deepEqual(createOrderingStart(solved,i=>i===0?rotated:mixed),mixed);
+});
