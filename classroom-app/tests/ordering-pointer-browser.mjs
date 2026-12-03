@@ -28,11 +28,13 @@ try{
   await call('Input.dispatchMouseEvent',{type:'mousePressed',x,y,button:'left',buttons:1,clickCount:1});
   for(let i=1;i<=12;i++)await call('Input.dispatchMouseEvent',{type:'mouseMoved',x:x+(tx-x)*i/12,y:y+(ty-y)*i/12,button:'left',buttons:1});
   assert.equal(await evaluate("document.querySelectorAll('.mb-drop-after').length"),1,mode+' missing drop indicator');
+  assert.deepEqual(await evaluate("Array.from(document.querySelectorAll('.mb-order-dragging'),el=>Number(el.dataset.orderItem))"),[initial[0]],mode+' dragged item not highlighted');
+  assert.equal(await evaluate("getComputedStyle(document.querySelector('.mb-order-dragging')).boxShadow.includes('inset')"),true,mode+' pressed effect missing');
   await call('Input.dispatchMouseEvent',{type:'mouseReleased',x:tx,y:ty,button:'left',buttons:0,clickCount:1});
   const expected=[...initial];expected.splice(3,0,expected.shift());
   await waitFor(async()=>JSON.stringify(await order())===JSON.stringify(expected));
   assert.deepEqual(await evaluate("JSON.parse(document.querySelector('#saved').textContent)['ordering-pointer:order']"),expected,mode+' did not persist reordered answer to shared state');
-  assert.equal(await evaluate("document.querySelectorAll('.mb-drop-after,.mb-drop-before').length"),0);
+  assert.equal(await evaluate("document.querySelectorAll('.mb-drop-after,.mb-drop-before,.mb-order-dragging').length"),0);
  }
  console.log('PASS: trusted Chrome mouse input reorders both free and scored exercises');
 }finally{ws?.close();chrome.kill();await new Promise(r=>{if(chrome.exitCode!==null||chrome.signalCode!==null)r();else chrome.once('exit',r);});await rm(profile,{recursive:true,force:true,maxRetries:4});}
