@@ -1,0 +1,11 @@
+.pp-lesson-pace{display:flex;align-items:center;gap:4px;flex:0 0 auto;min-width:0;color:var(--text,var(--text-color,inherit))}
+.pp-pace-display{display:flex;flex-direction:column;align-items:center;width:142px;min-width:0;gap:0}
+.pp-pace-display svg{display:block;width:100%;height:24px;overflow:visible}
+.pp-pace-track{fill:currentColor;opacity:.19}.pp-pace-fill{fill:var(--accent,#8065ac);opacity:.85}
+.pp-pace-marker{color:var(--accent,#8065ac)}.pp-pace-clock{stroke:#d99b26;stroke-width:1.6}
+.pp-pace-trophy{color:currentColor;opacity:.42}.pp-pace-trophy.earned{color:#d99b26;opacity:1;stroke-width:1.7}
+.pp-pace-label{font-size:11px;line-height:1.2;text-align:center;white-space:normal}
+.mb-builder .pp-pace-style{display:inline-flex;align-items:center;justify-content:center;min-width:24px!important;width:24px!important;height:24px!important;padding:3px!important;border:0!important;background:transparent!important;box-shadow:none!important;color:inherit;opacity:.75}
+.mb-builder .pp-pace-style:focus-visible{outline:2px solid var(--accent,#8065ac);outline-offset:2px}
+@media(max-width:620px){.pp-pace-display{width:120px}}
+@media(prefers-reduced-motion:reduce){.pp-lesson-pace *{animation:none!important;transition:none!important}}
