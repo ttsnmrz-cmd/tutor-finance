@@ -30,6 +30,8 @@ import {LiveAnswerContext} from '../../src/builder/liveAnswers.tsx';
 import {copyExercise,deleteSection} from '../../src/builder/commands.ts';
 import {MultipleChoicePreview} from '../../src/builder/MultipleChoiceExercise.tsx';
 import {seededShuffle} from '../../src/builder/liveAnswers.tsx';
+import {frameworkOrder,frameworkGuidance,sectionChoices,guidedBlankPlan,sectionGuidance,readFrameworkPrompt,writeFrameworkPrompt} from '../../src/planning/methodology.ts';
+import {FolderDialog} from '../../src/materials/FolderDialog.tsx';
 import '../../src/builder/builder.css';
 import '../../src/builder/preview-shared.css';
 import '../../src/builder/preview-layout.css';
@@ -50,6 +52,41 @@ function reorder(){const source=rows()[0].querySelector('.mb-order-preview-grip'
 let remoteWrites=[],remote={};
 function Shared({student=false}){const [values,setValues]=useState(remote);return React.createElement(LiveAnswerContext.Provider,{value:{student,enabled:true,shuffleSeed:'fixture',values,send:(key,value)=>{remote={...remote,[key]:value};remoteWrites.push([key,value]);setValues(remote)}}},React.createElement(OrderingPreview,{block:saved,teacherHints:!student}));}
 try{
+ // Guided planning is opt-in, non-destructive and uses stable canonical stage names.
+ {
+  for(const fw of frameworkOrder){
+   const rec=sectionChoices(fw,false),all=sectionChoices(fw,true);
+   check(rec.at(-1)==='Homework'&&all.at(-1)==='Homework','Homework not last in picker');
+   check(new Set(all).size===all.length&&rec.every(s=>all.includes(s)&&sectionGuidance[s]),'missing or duplicated guidance');
+   const p=guidedBlankPlan(fw,true);
+   check(p.framework===fw&&p.blocks.length===0,'new framework scaffold invalid');
+   check(p.stages.map(s=>s.name).join('|')===frameworkGuidance[fw].sections.join('|'),'wrong scaffold order');
+   check(p.stages.every(s=>s.homework===(s.name==='Homework')),'homework flag mismatch');
+   check(new Set(p.stages.map(s=>s.id)).size===p.stages.length,'duplicate stage id');
+   check(guidedBlankPlan(fw,false).stages.length<=1,'manual mode created a scaffold');
+  }
+  const scope='fixture:methodology',other='fixture:methodology-other';
+  writeFrameworkPrompt(scope,false);writeFrameworkPrompt(other,true);
+  check(!readFrameworkPrompt(scope)&&readFrameworkPrompt(other),'framework preference leaked');
+  let submitted=null;
+  const props={action:{kind:'draft'},sections:[],current:null,preferenceScope:scope,onClose:()=>{},onSubmit:async(value,parent,p)=>{submitted=p;}};
+  mount(React.createElement(FolderDialog,{...props,key:'methodology-hidden'}));
+  check(!holder.querySelector('.pp-framework-picker'),'opted out prompt shown');
+  flushSync(()=>holder.querySelector('.pp-framework-enable').click());
+  check(holder.querySelector('.pp-framework-picker'),'cannot re-enable prompt');
+  const radios=holder.querySelectorAll('input[name=lesson-framework]');
+  flushSync(()=>radios[1].click());
+  const title=holder.querySelector('#ml-title');
+  // Set a real input value through React's native setter before submitting.
+  const setter=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set;
+  flushSync(()=>{setter.call(title,'Methodology fixture');title.dispatchEvent(new Event('input',{bubbles:true}));});
+  flushSync(()=>holder.querySelector('form').dispatchEvent(new Event('submit',{bubbles:true,cancelable:true})));
+  await waitFor(()=>submitted,'framework form not submitted');
+  check(submitted.framework==='TTT'&&submitted.stages.some(s=>s.name==='Test 2'),'TTT draft not passed to repository');
+  await waitFor(()=>readFrameworkPrompt(scope),'prompt re-enable not persisted');
+  mount(React.createElement('div'));
+  writeFrameworkPrompt(scope,true);
+ }
  // Material preview is a separate tab-local attempt. F5/remount restores ordering
  // only for unchanged author exercises, not for other materials or live attempts.
  {
