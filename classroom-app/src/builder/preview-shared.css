@@ -379,7 +379,7 @@ html[data-theme="dark"] .mb-builder.mb-student-preview .mb-preview-teacher-note{
 .mb-builder.mb-student-preview{
  --pp-answer-selected-bg:#eee6f8;--pp-answer-selected-ink:#4e2a84;--pp-answer-selected-line:#9262ce;
  --pp-order-grab-bg:#eee6f8;--pp-order-grab-ink:#332246;
- --pp-gap-height:34px;
+ --pp-gap-height:32px;
 }
 html[data-theme="dark"] .mb-builder.mb-student-preview{
  --pp-answer-selected-bg:#5a4374;--pp-answer-selected-ink:#f7f0ff;--pp-answer-selected-line:#c8a9ee;
