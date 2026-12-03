@@ -988,3 +988,18 @@ html[data-theme] .mb-builder.mb-student-preview[data-lesson-inner-scroll="true"]
 .mb-builder.mb-student-preview[data-lesson-inner-scroll="true"] .mb-gallery-preview .mb-gallery-caption{
  flex:0 0 auto;margin:12px 0 0!important;
 }
+
+/* Desktop teacher notes resize independently of exercise data and note autosave. */
+@media(min-width:701px){
+ .mb-builder.mb-student-preview[data-lesson-inner-scroll="true"]>.mb-preview-workspace[data-notes-resizable]>.mb-preview-notes:not(.expanded){
+  --pp-effective-notes-width:clamp(220px,var(--pp-notes-width,clamp(220px,28%,340px)),max(220px,min(60%,calc(100% - 320px))));
+  width:var(--pp-effective-notes-width)!important;flex:0 0 var(--pp-effective-notes-width)!important;min-width:0!important;max-width:none!important;
+ }
+ .mb-builder.mb-student-preview>.mb-preview-workspace[data-notes-resizable]>.mb-student-card{min-width:0!important;flex:1 1 0!important;}
+ .mb-builder .mb-notes-width-handle{display:block;flex:0 0 12px;align-self:stretch;width:12px;min-height:32px;margin-inline:-11px;position:relative;z-index:15;touch-action:none;cursor:col-resize;outline:none;border-radius:6px;user-select:none;}
+ .mb-builder .mb-notes-width-handle::after{content:"";position:absolute;top:50%;left:5px;width:2px;height:40px;transform:translateY(-50%);background:var(--line,#a59ab5);border-radius:4px;}
+ .mb-builder .mb-notes-width-handle:is(:hover,:focus-visible,[data-dragging])::after{width:3px;background:var(--purple,#7953a6);box-shadow:0 0 6px #7953a655;}
+}
+.mb-builder .mb-preview-workspace:not([data-notes-resizable])>.mb-notes-width-handle{display:none;}
+@media(max-width:700px){.mb-builder .mb-notes-width-handle{display:none!important;}}
+@container builder (max-width:620px){.mb-builder .mb-notes-width-handle{display:none!important;}}
