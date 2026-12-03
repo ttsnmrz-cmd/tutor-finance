@@ -13,6 +13,9 @@ import {MaterialStructure} from '../../src/builder/MaterialStructure.tsx';
 import {packageBlock} from '../../src/exchange/packageMedia.ts';
 import {assignImportMedia} from '../../src/exchange/importUploads.ts';
 import {ExerciseEditor} from '../../src/builder/ExerciseEditor.tsx';
+import {InlineChoiceEditor} from '../../src/builder/InlineChoiceExercise.tsx';
+import {GapTextEditor} from '../../src/builder/GapTextEditor.tsx';
+import {RichTextField} from '../../src/builder/RichTextField.tsx';
 import {ExercisePreview} from '../../src/builder/ExercisePreview.tsx';
 import {ImageLabelingPreview,ImageLabelingEditor} from '../../src/builder/ImageLabelingExercise.tsx';
 import {ColumnsPreview,reconcileFreeWords} from '../../src/builder/ColumnsExercise.tsx';
@@ -42,6 +45,62 @@ function reorder(){const list=rows(),source=list[0].querySelector('.mb-order-pre
 let remoteWrites=[],remote={};
 function Shared({student=false}){const [values,setValues]=useState(remote);return React.createElement(LiveAnswerContext.Provider,{value:{student,enabled:true,shuffleSeed:'fixture',values,send:(key,value)=>{remote={...remote,[key]:value};remoteWrites.push([key,value]);setValues(remote)}}},React.createElement(OrderingPreview,{block:saved,teacherHints:!student}));}
 try{
+
+ // Shared list formatting regression: all exercise text editors, including
+ // typed gaps and drag/drop gaps, must preserve text and answer metadata.
+ for(const mode of ['inline','typed','gap','rich']){
+  const prefixes=['Regular ','When something breaks unexpectedly, engineers carry out ','The main priority is to ensure the ','A suitcase got stuck between two conveyor belts, causing a ','A trapped suitcase can cause a '];
+  const answers=['preventative maintenance','reactive maintenance','reliability','blockage','pile-up'];
+  const suffixes=[' (профилактическое обслуживание) helps reduce the risk of system failures.',' (обслуживание в ответ на неисправность).',' (надёжность) of the system.',' (блокировку).',' (скопление) of bags.'];
+  const ids=answers.map((_,i)=>'a0000000-0000-4000-8000-00000000000'+(i+1));
+  const items=answers.map((answer,i)=>mode==='inline'?{inlineChoiceId:ids[i],prompt:answer,expected:answer,options:[answer,'other'],choiceAnswerIndex:0}:{prompt:answer,expected:answer,...(mode==='typed'?{gapSize:i===0?'long':'short'}:{})});
+  const plain=prefixes.map((prefix,i)=>prefix+(mode==='inline'?'⟦choice:'+ids[i]+'⟧':mode==='rich'?answers[i]:'____')+suffixes[i]).join('\n');
+  const expected=prefixes.map((prefix,i)=>prefix+(mode==='inline'?answers[i]+' / other':answers[i])+suffixes[i]);
+  let current={...base,id:'safe-list-'+mode,type:mode==='inline'||mode==='rich'?'text':'gaps',choiceMode:mode==='gap'||mode==='rich'?undefined:mode,content:plain,items:mode==='rich'?[]:items};
+  let writes=0;
+  function SafeListFixture(){
+   const [block,setBlock]=useState(current);
+   const change=next=>{writes++;current=next;setBlock(next);};
+   if(mode==='rich')return React.createElement(RichTextField,{label:'Text',value:block.content,html:block.editorFormatting?.content?.html,onChange:(value,html)=>change({...block,content:value,editorFormatting:{content:{plain:value,html}}})});
+   return React.createElement(mode==='inline'?InlineChoiceEditor:GapTextEditor,{block,onChange:change});
+  }
+  mount(React.createElement(SafeListFixture,{key:'safe-list-'+mode}));
+  const field=holder.querySelector('.mb-inline-editable,.mb-gap-editable,.mb-rich-input');
+  check(field,'missing editor '+mode);
+  const marker=mode==='inline'?'[data-choice]':'[data-gap]';
+  const originalAtoms=[...field.querySelectorAll(marker)].map(el=>el.outerHTML);
+  const originalItems=JSON.stringify(current.items);
+  const choose=(label,partial=false)=>flushSync(()=>{
+   field.focus();
+   const range=document.createRange();
+   if(partial){const first=field.querySelector('li').firstChild;range.setStart(first,0);range.setEnd(first,3);}
+   else range.selectNodeContents(field);
+   getSelection().removeAllRanges();getSelection().addRange(range);
+   document.dispatchEvent(new Event('selectionchange'));
+   const control=holder.querySelector('.mb-format-toolbar [aria-label="'+label+'"]');check(control,'missing toolbar '+label);control.click();
+  });
+  const verify=()=>{
+   check(JSON.stringify([...field.querySelectorAll(marker)].map(el=>el.outerHTML))===JSON.stringify(originalAtoms),mode+' altered protected chips');
+   check(JSON.stringify(current.items)===originalItems,mode+' changed answer keys');
+   check(current.content.trim().replace(/\s+/g,' ')===plain.replace(/\s+/g,' '),mode+' duplicated or deleted text');
+  };
+  choose('Numbered list');
+  check(JSON.stringify([...field.querySelectorAll(':scope>ol>li')].map(el=>el.textContent))===JSON.stringify(expected),mode+' incorrect numbered rows');
+  verify();
+  choose('Bulleted list');
+  check(JSON.stringify([...field.querySelectorAll(':scope>ul>li')].map(el=>el.textContent))===JSON.stringify(expected),mode+' incorrect bullet rows');
+  verify();
+  choose('Bulleted list');check(!field.querySelector('ul,ol'),mode+' list toggle failed');verify();
+  choose('Numbered list');verify();
+  const prior=current.content,priorHtml=field.innerHTML,priorWrites=writes;
+  const native=document.execCommand;
+  try{
+   document.execCommand=(command)=>{if(command==='insertOrderedList'){field.prepend(document.createTextNode('DUPLICATE'));field.dispatchEvent(new InputEvent('input',{bubbles:true}));return true;}return false;};
+   choose('Numbered list',true);
+   check(field.innerHTML===priorHtml&&current.content===prior&&writes===priorWrites,mode+' saved corrupt native result');
+   check(holder.querySelector('[role="alert"]')?.textContent.includes('unchanged'),mode+' missing safe formatting warning');
+  }finally{document.execCommand=native;}
+ }
 
  // A single paste must update the saved statements immediately, before changing tabs.
  {
