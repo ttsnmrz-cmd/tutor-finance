@@ -273,9 +273,18 @@ function openCalendarLessonSummary(id,context){
   const feedbackLabel=saved=>saved?tr('Edit feedback','Редактировать отзыв'):tr('Add feedback','Добавить отзыв');
   const feedbackAction=action(context.saved===undefined?tr('Lesson feedback','Отзыв о занятии'):feedbackLabel(context.saved),true,()=>{d.close();void openLessonFeedback(String(id),String(student.id),context.trigger);});
   feedbackAction.classList.add('pp-summary-feedback-primary');
-  if(context.saved===undefined){
-   void (async()=>{try{const {data,error}=await supabaseClient.from('lesson_feedback').select('lesson_id').eq('lesson_id',id).maybeSingle();if(!error&&d.isConnected)feedbackAction.textContent=feedbackLabel(!!data);}catch{}})();
-  }
+  feedbackAction.disabled=true;
+  void (async()=>{
+   try{
+    const eligible=await getEligibleFeedbackIds([id]);if(!d.isConnected)return;
+    if(!eligible.has(String(id))){feedbackAction.hidden=true;return;}
+    if(context.saved===undefined){
+     const {data,error}=await supabaseClient.from('lesson_feedback').select('lesson_id').eq('lesson_id',id).maybeSingle();
+     if(error)throw error;if(!d.isConnected)return;feedbackAction.textContent=feedbackLabel(!!data);
+    }
+    feedbackAction.disabled=false;
+   }catch{if(d.isConnected){feedbackAction.textContent=tr('Could not load feedback','Не удалось загрузить отзыв');}}
+  })();
  }
  action(student?tr('▶ Go to lesson','▶ Перейти к занятию'):l.status==='conducted'?tr('▶ Open lesson','▶ Открыть занятие'):tr('▶ Go to lesson','▶ Перейти к занятию'),!feedbackAvailable,()=>{d.close();openEditLesson(id);document.getElementById('lesson-modal')?.classList.add('hidden');window.openCalendarLivePicker();});
  action(tr('Edit lesson','Редактировать занятие'),false,()=>{d.close();openEditLesson(id);});
