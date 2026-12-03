@@ -35,6 +35,8 @@ import {FolderDialog} from '../../src/materials/FolderDialog.tsx';
 import {SectionOverview} from '../../src/builder/SectionOverview.tsx';
 import {sectionDetails,stageMethodology} from '../../src/planning/sectionDetails.ts';
 import {lessonTiming,sectionTiming} from '../../src/planning/lessonTiming.ts';
+import {buildPacePlan,paceStatus} from '../../src/planning/lessonPace.ts';
+import {LessonPace} from '../../src/builder/LessonPace.tsx';
 import {LessonTimingSummary,SectionTimingEditor} from '../../src/builder/LessonTiming.tsx';
 import {importedPlan as importTimingPlan} from '../../src/exchange/model.ts';
 import {GuidedExercisePicker} from '../../src/builder/GuidedExercisePicker.tsx';
@@ -59,6 +61,46 @@ function reorder(){const source=rows()[0].querySelector('.mb-order-preview-grip'
 let remoteWrites=[],remote={};
 function Shared({student=false}){const [values,setValues]=useState(remote);return React.createElement(LiveAnswerContext.Provider,{value:{student,enabled:true,shuffleSeed:'fixture',values,send:(key,value)=>{remote={...remote,[key]:value};remoteWrites.push([key,value]);setValues(remote)}}},React.createElement(OrderingPreview,{block:saved,teacherHints:!student}));}
 try{
+ // Weighted teacher pace must not mistake navigation for completed work.
+ {
+  const block=(id,minutes,scope='lesson',extra={})=>({...base,id,minutes,scope,...extra});
+  const a=block('a',5),b=block('b',10),c=block('c',15),d=block('d',30),reserve=block('reserve',12,'reserve');
+  const p={...plan(a),stages:[{...plan(a).stages[0],minutes:60}],blocks:[a,b,c,d,reserve]};
+  const groups=[[a],[b,c],[d],[reserve]];
+  const first=buildPacePlan(p,groups,0,[]);
+  check(first.start===0&&first.end===5&&first.completed===0,'initial pace incorrect');
+  const current=buildPacePlan(p,groups,1,['a']);
+  check(current.start===5&&current.end===30&&current.completed===5,'joined group timing incorrect');
+  check(paceStatus(current,60,60,true)==='ahead','ahead not detected');
+  check(paceStatus(current,600,60,true)==='on-track','in-window pace incorrect');
+  check(paceStatus(current,1920,60,true)==='behind','behind not detected');
+  check(paceStatus(current,600,60,false)==='paused','pause not reflected');
+  check(paceStatus(current,0,60,false)==='not-started','initial timer not reflected');
+  check(paceStatus(current,600,45,true)==='duration-mismatch','calendar mismatch ignored');
+  check(buildPacePlan(p,groups,2,[]).state==='skipped','jump reported as ahead');
+  check(buildPacePlan(p,groups,0,['a']).state==='review','backtracking reported as behind');
+  check(buildPacePlan(p,groups,3,['a','b']).state==='extra','reserve counted as core');
+  check(buildPacePlan(p,groups,1,['a'],false,true).state==='extra','filler pace incorrect');
+  check(buildPacePlan(p,groups,2,['a','b']).state==='active','last exercise treated as finished');
+  const done=buildPacePlan(p,groups,2,['a','b'],true);
+  check(done.state==='finished'&&done.completed===60,'actual finish did not award trophy');
+  check(buildPacePlan({...p,duration:45},groups,0,[])===null,'mismatched plan shown as valid');
+  check(buildPacePlan(p,[[a,reserve],[b,c],[d]],0,[])===null,'mixed core/reserve group shown as valid');
+  const scope='fixture:pace',key='pp:lesson-pace-style:v1:'+scope;
+  localStorage.removeItem(key);
+  mount(React.createElement(LessonPace,{plan:current,elapsed:600,targetMinutes:60,running:true,scope}));
+  check(holder.querySelector('[data-pace-style="snail"]')&&holder.querySelector('[data-pace-state="on-track"]'),'snail UI missing');
+  check(!holder.querySelector('.pp-pace-trophy.earned'),'premature trophy');
+  flushSync(()=>holder.querySelector('.pp-pace-style').click());
+  check(holder.querySelector('[data-pace-style="neutral"]'),'neutral option failed');
+  flushSync(()=>holder.querySelector('.pp-pace-style').click());
+  check(!holder.querySelector('.pp-pace-display')&&localStorage.getItem(key)==='off','off preference failed');
+  flushSync(()=>holder.querySelector('.pp-pace-style').click());
+  mount(React.createElement(LessonPace,{plan:done,elapsed:3600,targetMinutes:60,running:false,scope}));
+  check(holder.querySelector('.pp-pace-trophy.earned'),'finish trophy missing');
+  mount(React.createElement('div'));
+  localStorage.removeItem(key);
+ }
  // Existing Exchange minutes remain authoritative and count only core lesson time.
  {
   for(const duration of [45,60,90]){
