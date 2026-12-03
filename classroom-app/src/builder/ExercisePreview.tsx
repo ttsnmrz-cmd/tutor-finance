@@ -26,6 +26,7 @@ import {NotesWidthHandle} from './NotesWidthHandle';
 import {ui,useLanguage} from '../i18n';
 import {FormattedText,formatOf} from './textFormatting';
 import {exerciseLabel} from './commands';
+import {orderedPreviewBlocks,groupPreviewBlocks} from './exerciseGrouping';
 import {supabase} from '../supabase';
 import {createSnapshotProgress,type ProgressState} from './snapshotProgress';
 import {createDurableProgressJournal,type ProgressJournal} from './durableProgressJournal';
@@ -113,8 +114,8 @@ function ExercisePreviewSession({plan,selected,onBack,onNavigate,onFinished,scop
  const compactStudentLive=studentMode&&!homework;
  const innerLessonScroll=!homework&&!scopeKey.startsWith('homework:review:');
  const homeworkPreview=!studentMode&&!liveSessionId&&plan.stages.some(s=>s.homework&&plan.blocks.some(b=>b.id===selected&&b.stage===s.id));
- const ordered=[...plan.stages.filter(s=>homeworkPreview? s.homework:!s.homework).flatMap(s=>plan.blocks.filter(b=>b.stage===s.id&&!b.hiddenFromStudent)),...plan.blocks.filter(b=>!homeworkPreview&&!b.hiddenFromStudent&&b.scope!=='homework'&&!plan.stages.some(s=>s.id===b.stage))];
- const steps:Block[][]=[];ordered.forEach(b=>{const last=steps[steps.length-1];if((b as Block&{joinPrevious?:boolean}).joinPrevious&&last?.[last.length-1].stage===b.stage)last.push(b);else steps.push([b]);});
+ const ordered=orderedPreviewBlocks(plan,homeworkPreview);
+ const steps=groupPreviewBlocks(plan,ordered);
  const focusKey='pp-preview-focus:'+ (studentMode?'student':'teacher')+':'+(homework?'homework':'lesson');
  const [localFocus,setLocalFocus]=useState(()=>{try{const saved=localStorage.getItem(focusKey);if(saved!==null)return saved==='true';}catch{}return !!liveSessionId&&!homework;});
  const focusMode=compactStudentLive?false:focusOverride??localFocus;
