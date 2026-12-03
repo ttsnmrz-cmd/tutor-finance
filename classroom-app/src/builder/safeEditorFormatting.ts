@@ -27,30 +27,62 @@ function splitInline(nodes:readonly Node[]):Line[]|null{
  }
  return lines;
 }
-function simpleLines(root:HTMLElement):{lines:Line[];listTag:string|null}|null{
- const children=Array.from(root.childNodes);
- if(children.length===1&&children[0] instanceof HTMLElement&&['OL','UL'].includes(children[0].tagName)){
-  const list=children[0];
-  if(list.attributes.length)return null;
-  const lines:Line[]=[];
-  for(const item of Array.from(list.childNodes)){
-   if(!(item instanceof HTMLElement)||item.tagName!=='LI'||item.attributes.length)return null;
-   const parts=item.childNodes.length===1&&item.firstChild instanceof HTMLElement&&item.firstChild.tagName==='BR'?[[]]:splitInline(Array.from(item.childNodes));if(!parts)return null;
-   lines.push(...parts);
-  }
-  return lines.length?{lines,listTag:list.tagName}:null;
+type Row={nodes:Line;kind:'DIV'|'P'|'OL'|'UL'};
+function simpleRows(root:HTMLElement):Row[]|null{
+ const rows:Row[]=[];let run:Node[]=[];
+ function append(nodes:Node[],kind:Row['kind']){
+  const lines=nodes.length===1&&nodes[0] instanceof HTMLElement&&nodes[0].tagName==='BR'?[[]]:splitInline(nodes);
+  if(!lines)return false;
+  for(const nodes of lines)rows.push({nodes,kind});return true;
  }
- const lines:Line[]=[];
- let run:Node[]=[];
- function flush(){if(!run.length)return true;const parts=splitInline(run);run=[];if(!parts)return false;lines.push(...parts);return true;}
- for(const node of children){
-  if(node instanceof HTMLElement&&['DIV','P'].includes(node.tagName)){
+ function flush(){if(!run.length)return true;const nodes=run;run=[];return append(nodes,'DIV');}
+ for(const node of Array.from(root.childNodes)){
+  if(node instanceof HTMLElement&&['DIV','P','OL','UL'].includes(node.tagName)){
    if(node.attributes.length||!flush())return null;
-   const parts=node.childNodes.length===1&&node.firstChild instanceof HTMLElement&&node.firstChild.tagName==='BR'?[[]]:splitInline(Array.from(node.childNodes));if(!parts)return null;
-   lines.push(...parts);
+   if(node.tagName==='OL'||node.tagName==='UL'){
+    for(const li of Array.from(node.childNodes)){
+     if(li.nodeType===Node.TEXT_NODE&&!li.textContent?.trim())continue;
+     if(!(li instanceof HTMLElement)||li.tagName!=='LI'||li.attributes.length||!append(Array.from(li.childNodes),node.tagName))return null;
+    }
+   }else if(!append(Array.from(node.childNodes),node.tagName as 'DIV'|'P'))return null;
   }else run.push(node);
  }
- return flush()&&lines.length?{lines,listTag:null}:null;
+ return flush()&&rows.length?rows:null;
+}
+const textLength=(node:Node)=>(node.textContent||'').replace(/[\r\n]/g,'').length;
+function selectionRows(root:HTMLElement,range:Range,rows:Row[]):[number,number]|null{
+ if(!range.collapsed&&range.cloneContents().textContent===root.textContent)return [0,rows.length-1];
+ const prefix=document.createRange();prefix.selectNodeContents(root);
+ prefix.setEnd(range.startContainer,range.startOffset);
+ const start=textLength(prefix.cloneContents());
+ prefix.setEnd(range.endContainer,range.endOffset);
+ const end=textLength(prefix.cloneContents());
+ const ends:number[]=[];let total=0;
+ for(const row of rows){total+=row.nodes.reduce((n,node)=>n+textLength(node),0);ends.push(total);}
+ if(total!==textLength(root)||start>total||end>total)return null;
+ // A selection ending at the start of the next row must not include that row.
+ // A partially selected sentence is still one list item, as in ordinary editors.
+ let first=ends.findIndex(n=>n>start);if(first<0)first=rows.length-1;
+ if(range.collapsed)return [first,first];
+ if(end<=start)return null;
+ let last=ends.findIndex(n=>n>=end);if(last<0)last=rows.length-1;
+ return last>=first?[first,last]:null;
+}
+function buildList(rows:Row[],first:number,last:number,tag:'OL'|'UL'){
+ const unwrap=rows.slice(first,last+1).every(row=>row.kind===tag);
+ const fragment=document.createDocumentFragment(),elements:HTMLElement[]=[];
+ let list:HTMLElement|null=null;
+ for(const [index,row] of rows.entries()){
+  const kind=index>=first&&index<=last?(unwrap?'DIV':tag):row.kind;
+  const listed=kind==='OL'||kind==='UL';
+  const item=document.createElement(listed?'li':kind.toLowerCase());
+  item.append(...row.nodes);
+  if(!item.childNodes.length)item.append(document.createElement('br'));
+  if(listed){if(!list||list.tagName!==kind){list=document.createElement(kind);fragment.append(list);}list.append(item);}
+  else{list=null;fragment.append(item);}
+  elements.push(item);
+ }
+ return {fragment,elements};
 }
 function fingerprint(root:HTMLElement){
  const clone=root.cloneNode(true) as HTMLElement;
@@ -69,25 +101,20 @@ export function formatEditorSafely(root:HTMLElement,command:string,value?:string
  const sel=getSelection(),range=sel?.rangeCount?sel.getRangeAt(0):null;
  if(!sel||!range||!root.contains(range.startContainer)||!root.contains(range.endContainer))return false;
  const before=root.innerHTML,original=fingerprint(root);
- const whole=!range.collapsed&&range.cloneContents().textContent===root.textContent;
  const isList=command==='insertOrderedList'||command==='insertUnorderedList';
- const simple=whole&&isList?simpleLines(root):null;
+ const rows=isList?simpleRows(root):null;
+ const selected=rows?selectionRows(root,range,rows):null;
+ let formatted:HTMLElement[]|null=null;
  const path=(node:Node)=>{const indices:number[]=[];let n=node;while(n!==root&&n.parentNode){indices.unshift(Array.prototype.indexOf.call(n.parentNode.childNodes,n));n=n.parentNode;}return indices;};
  const startPath=path(range.startContainer),endPath=path(range.endContainer),startOffset=range.startOffset,endOffset=range.endOffset;
  const resolve=(indices:number[])=>indices.reduce<Node|undefined>((node,i)=>node?.childNodes[i],root);
  inProgress.add(root);
  let failed=false;
- try{if(simple){
-  const tag=command==='insertOrderedList'?'OL':'UL';
-  const unwrap=simple.listTag===tag;
-  const wrapper=document.createElement(tag),fragment=document.createDocumentFragment();
-  for(const line of simple.lines){
-   const item=document.createElement(unwrap?'div':'li');
-   item.append(...line);
-   if(!item.childNodes.length)item.append(document.createElement('br'));
-   (unwrap?fragment:wrapper).append(item);
-  }
-  root.replaceChildren(unwrap?fragment:wrapper);
+ try{if(rows&&selected){
+  const [first,last]=selected;
+  const built=buildList(rows,first,last,command==='insertOrderedList'?'OL':'UL');
+  formatted=built.elements.slice(first,last+1);
+  root.replaceChildren(built.fragment);
  }else{
   // More complex/partial selections still use the native editor. Guard
   // against the known destructive browser behavior before committing.
@@ -101,7 +128,7 @@ export function formatEditorSafely(root:HTMLElement,command:string,value?:string
   sel.removeAllRanges();sel.addRange(restored);
   return false;
  }
- if(simple){const updated=document.createRange();updated.selectNodeContents(root);sel.removeAllRanges();sel.addRange(updated);}
+ if(formatted?.length){const updated=document.createRange();updated.setStart(formatted[0],0);const last=formatted[formatted.length-1];updated.setEnd(last,last.childNodes.length);sel.removeAllRanges();sel.addRange(updated);}
  return true;
  }finally{inProgress.delete(root);}
 }
