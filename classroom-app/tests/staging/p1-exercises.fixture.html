@@ -13,7 +13,8 @@ import {MaterialStructure} from '../../src/builder/MaterialStructure.tsx';
 import {packageBlock} from '../../src/exchange/packageMedia.ts';
 import {assignImportMedia} from '../../src/exchange/importUploads.ts';
 import {blockWarnings,reconcileMediaRequests} from '../../src/exchange/model.ts';
-import {ExerciseEditor} from '../../src/builder/ExerciseEditor.tsx';
+import {ExerciseEditor,OptionalExerciseContent} from '../../src/builder/ExerciseEditor.tsx';
+import {VocabularyListEditor} from '../../src/builder/VocabularyListExercise.tsx';
 import {InlineChoiceEditor} from '../../src/builder/InlineChoiceExercise.tsx';
 import {GapTextEditor} from '../../src/builder/GapTextEditor.tsx';
 import {RichTextField} from '../../src/builder/RichTextField.tsx';
@@ -46,6 +47,93 @@ function reorder(){const list=rows(),source=list[0].querySelector('.mb-order-pre
 let remoteWrites=[],remote={};
 function Shared({student=false}){const [values,setValues]=useState(remote);return React.createElement(LiveAnswerContext.Provider,{value:{student,enabled:true,shuffleSeed:'fixture',values,send:(key,value)=>{remote={...remote,[key]:value};remoteWrites.push([key,value]);setValues(remote)}}},React.createElement(OrderingPreview,{block:saved,teacherHints:!student}));}
 try{
+
+ // The join control is reachable beneath the material header and explains
+ // intentional unavailability at a section boundary.
+ {
+  let edited={...base,id:'join-control',type:'text',items:[],content:'Example'};
+  function JoinFixture({allowed}){const [block,setBlock]=useState(edited);return React.createElement(ExerciseEditor,{block,onChange:next=>{edited=next;setBlock(next);},onSave:()=>{},saveStatus:'saved',canJoinPrevious:allowed,headingEnd:React.createElement('div',{className:'mb-editor-material-controls'},...['Import','Export','Settings'].map(x=>React.createElement('button',{key:x},x)))});}
+  for(const allowed of [false,true]){
+   mount(React.createElement(JoinFixture,{key:'join-'+allowed,allowed}));
+   const input=holder.querySelector('input[aria-label="Show together with previous"]');
+   check(input&&input.disabled===!allowed,'join eligibility wrong');
+   const label=input.closest('label');
+   if(!allowed){
+    check(label.title.includes('same section')&&document.getElementById(input.getAttribute('aria-describedby'))?.textContent.includes('same section'),'disabled join reason missing');
+    flushSync(()=>input.click());check(!edited.joinPrevious,'disabled join unexpectedly changed');
+   }else{
+    input.scrollIntoView({block:'center',inline:'nearest'});
+    const rect=input.getBoundingClientRect();
+    const hit=document.elementFromPoint(rect.x+rect.width/2,rect.y+rect.height/2);
+    check(hit===input||label.contains(hit),'header overlaps join checkbox');
+    flushSync(()=>input.click());check(edited.joinPrevious===true&&input.checked,'enabled join checkbox not working');
+    flushSync(()=>label.click());check(edited.joinPrevious===false&&!input.checked,'join label not clickable');
+   }
+  }
+ }
+
+ // Filled optional exercise text must be discoverable without opening the editor.
+ {
+  const initial={...base,id:'optional-text-card',type:'matching',content:'Read the instructions.\nMatch each word with its definition.'};
+  let saved=initial;
+  function OptionalTextFixture(){
+   const [block,setBlock]=useState(initial);
+   return React.createElement(OptionalExerciseContent,{block,onChange:(value,html)=>{saved={...block,content:value,editorFormatting:{content:{plain:value,html}}};setBlock(saved);}});
+  }
+  mount(React.createElement(OptionalTextFixture));
+  const card=()=>holder.querySelector('.mb-exercise-text-card');
+  check(card()?.classList.contains('mb-teacher-note-card'),'filled text does not reuse note style');
+  check(card().querySelector('.mb-teacher-note-summary').textContent==='Read the instructions. Match each word with its definition.','collapsed text summary missing');
+  check(!card().querySelector('.mb-rich-input'),'optional text starts expanded');
+  flushSync(()=>card().querySelector('button').click());
+  const editor=card().querySelector('.mb-rich-input');
+  check(editor?.textContent===initial.content,'expanding lost optional text');
+  flushSync(()=>{editor.innerHTML='<strong>Updated instructions.</strong>';editor.dispatchEvent(new Event('input',{bubbles:true}));});
+  flushSync(()=>card().querySelector('button').click());
+  check(card().querySelector('.mb-teacher-note-summary').textContent==='Updated instructions.','summary not updated');
+  flushSync(()=>card().querySelector('button').click());
+  check(card().querySelector('.mb-rich-input strong')?.textContent==='Updated instructions.','folding lost formatting');
+  flushSync(()=>{const el=card().querySelector('.mb-rich-input');el.innerHTML='';el.dispatchEvent(new Event('input',{bubbles:true}));});
+  flushSync(()=>card().querySelector('button').click());
+  check(!card()&&holder.querySelector('.mb-teacher-note-add').textContent.includes('Add text'),'empty optional text did not return to compact add control');
+  const embed={...initial,content:'',editorFormatting:{content:{plain:'',html:'<table><tbody><tr><td></td></tr></tbody></table>'}}};
+  mount(React.createElement(OptionalExerciseContent,{key:'embedded',block:embed,onChange:()=>{}}));
+  check(card()?.querySelector('.mb-teacher-note-summary')?.textContent==='Embedded content','image/table-only content is not visible when folded');
+ }
+
+ {
+  let edited={...base,id:'vocab-bulk-switch',type:'text',choiceMode:'vocabulary_list',items:[],vocabularyWords:[{word:'gate',ipa:'[ɡeɪt]',translation:'выход'}]};
+  function VocabBulkFixture(){const [block,setBlock]=useState(edited);return React.createElement(VocabularyListEditor,{block,onChange:next=>{edited=next;setBlock(next);}});}
+  mount(React.createElement(VocabBulkFixture));
+  flushSync(()=>button('Bulk Edit').click());
+  const field=holder.querySelector('.mb-vocab-editor textarea');
+  check(field.value==='gate | [ɡeɪt] | выход','vocabulary bulk must show existing rows');
+  check(!button('Add words'),'redundant vocabulary add button');
+  const source=field.value+'\naisle seat | [aɪl siːt] | место у прохода';
+  flushSync(()=>{Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set.call(field,source);field.dispatchEvent(new InputEvent('input',{bubbles:true}));});
+  flushSync(()=>button('Manual Input').click());
+  check(edited.vocabularyWords.length===2&&edited.vocabularyWords[1].word==='aisle seat'&&edited.vocabularyWords[1].translation==='место у прохода','manual did not import words');
+  check(holder.querySelector('input[aria-label="ipa 2"]').value==='[aɪl siːt]','IPA lost');
+  flushSync(()=>button('Bulk Edit').click());
+  check(holder.querySelector('.mb-vocab-editor textarea').value===source,'vocabulary roundtrip failed');
+  flushSync(()=>button('Manual Input').click());
+  check(edited.vocabularyWords.length===2,'tab switch duplicated words');
+ }
+ for(const gap of [false,true]){
+  const original=[{id:'z1',answer:'lion',x:10,y:15,w:23,h:25,shape:'oval'}];
+  let edited={...base,id:'zone-bulk-'+gap,type:'text',choiceMode:gap?'image_gap':'image_labeling',items:[],labelZones:original,labelImage:{id:'test-bulk-image',name:'test.png',caption:''}};
+  function ZoneBulkFixture(){const [block,setBlock]=useState(edited);return React.createElement(ImageLabelingEditor,{block,scope:'fixture',onChange:next=>{edited=next;setBlock(next);}});}
+  mount(React.createElement(ZoneBulkFixture,{key:'zone-bulk-'+gap}));
+  flushSync(()=>button('Bulk Edit').click());
+  const field=holder.querySelector('.mb-image-label-editor textarea');
+  check(field&&!button('Add zones'),'redundant image zone add button');
+  flushSync(()=>{Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set.call(field,'wolf\nbear');field.dispatchEvent(new InputEvent('input',{bubbles:true}));});
+  flushSync(()=>button('Manual Input').click());
+  check(edited.labelZones.map(z=>z.answer).join(',')==='lion,wolf,bear','zone labels lost on manual switch');
+  check(JSON.stringify(edited.labelZones[0])===JSON.stringify(original[0]),'existing zone geometry changed');
+  flushSync(()=>button('Bulk Edit').click());flushSync(()=>button('Manual Input').click());
+  check(edited.labelZones.length===3,'empty tab switch duplicated zones');
+ }
 
  // Shared list formatting regression: all exercise text editors, including
  // typed gaps and drag/drop gaps, must preserve text and answer metadata.
@@ -139,13 +227,13 @@ try{
   check(field,'gap bulk input missing');
   const input=value=>flushSync(()=>{Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set.call(field,value);field.dispatchEvent(new InputEvent('input',{bubbles:true}));});
   input("I'd rather have an **aisle seat** (место у прохода) than a **middle seat** (место посередине).");
-  check(!button('Apply').disabled,'valid gap bulk disabled');
+  check(!button('Apply'),'redundant gap Apply button');
   flushSync(()=>button('Preview').click());
   const preview=holder.querySelector('.mb-inline-bulk-preview');
   check(preview.textContent.includes('место у прохода'),'visible hint missing');
   if(typed)check(preview.querySelectorAll('.mb-typed-answer input').length===2,'typed preview fields missing');
   else check(preview.textContent.includes('aisle seat')&&preview.textContent.includes('middle seat'),'word bank preview missing');
-  flushSync(()=>button('Apply').click());
+  flushSync(()=>button('Manual Input').click());
   check(edited.content==="I'd rather have an ____ (место у прохода) than a ____ (место посередине).",'bulk gap content incorrect');
   check(edited.items.map(i=>i.expected).join(',')==='aisle seat,middle seat','bulk answer keys incorrect');
   check(edited.choiceMode===(typed?'typed':undefined),'bulk changed exercise type');
@@ -154,7 +242,8 @@ try{
   check(holder.querySelector('.mb-inline-bulk textarea').value.includes('**aisle seat**'),'existing answer not serialized');
   const reopened=holder.querySelector('.mb-inline-bulk textarea');
   flushSync(()=>{Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set.call(reopened,'Broken **answer');reopened.dispatchEvent(new InputEvent('input',{bubbles:true}));});
-  check(button('Apply').disabled,'unclosed marker accepted');
+  flushSync(()=>button('Manual Input').click());
+  check(holder.querySelector('.mb-inline-bulk textarea')?.value==='Broken **answer','invalid draft lost on manual switch');
   flushSync(()=>button('Cancel').click());
   check(edited.items.length===2,'cancel modified saved answers');
  }
