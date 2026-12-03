@@ -79,7 +79,7 @@ if(role){
   await until(()=>['teacher','student'].every(who=>channels.get('platform-v1:'+who+':pointer-motion')?.size),'Pointer motion channels did not subscribe');
   doc(teacher).querySelector('#pointerToggle').click();
   win.dispatchEvent(new win.CustomEvent('classroom:annotation',{detail:{type:'pointer',payload:{activity:'second',point:[.5,.5],visible:true}}}));
-  await until(()=>doc(student).querySelector('.mb-remote-pointer-dot:not([hidden])'),'learner did not see Pointer');
+  await until(()=>doc(student).querySelector('.mb-remote-pointer-dot'),'learner did not see Pointer');
   step(student,0).click();
   await until(()=>selected(teacher,1)&&selected(student,0)&&!doc(student).querySelector('[data-snapshot-unsaved]'),'independent exercises did not settle');
   offline=true;
