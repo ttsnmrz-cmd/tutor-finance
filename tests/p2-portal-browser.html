@@ -133,7 +133,7 @@ try{
   const previewSample=styleFixture.querySelector('.mb-student-preview');
   const author=styleFixture.querySelector('.mb-authoring');
   const layout=document.querySelector('#teacher-app>.native-layout');
-  const sidebar=document.createElement('aside');sidebar.className='native-sidebar';sidebar.innerHTML='<button data-native-tab="materials">Materials</button>';
+  const sidebar=document.createElement('aside');sidebar.className='native-sidebar';sidebar.innerHTML='<button type="button" class="native-sidebar-toggle classroom-sidebar-toggle" aria-label="Collapse or expand menu"><svg viewBox="0 0 24 24"><path d="m13 7-5 5 5 5"/></svg></button><button data-native-tab="dashboard">Dashboard</button><button data-native-tab="students">Students</button><button data-native-tab="materials">Materials</button>';
   layout.prepend(sidebar);
   document.querySelector('#teacher-app>.native-workspace').append(brand);
   lesson.remove();previewSample.remove();
@@ -208,6 +208,16 @@ try{
      for(const el of [...tabs,students])el.classList.toggle('hidden',el!==tab);
      const side=sidebar.getBoundingClientRect(),content=first.getBoundingClientRect(),mainRect=main.getBoundingClientRect();
      const gap=parseFloat(getComputedStyle(layout).columnGap);
+     const collapse=sidebar.querySelector('.classroom-sidebar-toggle'),toggleBox=collapse.getBoundingClientRect();
+     const navFirst=sidebar.querySelector('[data-native-tab]'),navBox=navFirst.getBoundingClientRect();
+     check(getComputedStyle(collapse).position==='absolute',theme+' collapse toggle reserves a row');
+     check(Math.abs((toggleBox.left+toggleBox.right)/2-side.right)<=2,theme+' collapse toggle not on sidebar boundary');
+     check(Math.abs(navBox.top-side.top-parseFloat(getComputedStyle(sidebar).paddingTop))<=2,theme+' first nav item has extra top space');
+     check(toggleBox.width===28&&toggleBox.height===38,theme+' collapse toggle geometry');
+     const hit=document.elementFromPoint((toggleBox.left+toggleBox.right)/2,(toggleBox.top+toggleBox.bottom)/2);
+     check(hit===collapse||collapse.contains(hit),theme+' boundary control not clickable');
+     check((getComputedStyle(collapse.querySelector('svg')).transform!=='none')===collapsed,theme+' collapse arrow direction wrong');
+
      check(Math.abs(content.left-mainRect.left)<=2,theme+' content has extra horizontal padding: '+tab.id);
      check(Math.abs(content.left-side.right-gap)<=2,theme+' sidebar gutter differs: '+tab.id);
      check(Math.abs(content.top-mainRect.top)<=2,theme+' content top differs: '+tab.id);
