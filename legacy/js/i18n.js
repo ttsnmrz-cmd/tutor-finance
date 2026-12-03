@@ -573,6 +573,21 @@
     "Работа с учениками, расписанием, оплатами и Telegram",
     "Работа с учениками, расписанием, оплатами и Telegram",
     "Manage students, schedules, payments and Telegram"
+  ],
+  [
+    "В меню «⋮» ученика выберите «Ссылка для ученика» и отправьте её. Ученик сможет просматривать баланс, пополнения и занятия.",
+    "В меню «⋮» ученика выберите «Ссылка для ученика» и отправьте её. Ученик сможет просматривать баланс, пополнения и занятия.",
+    "In the student's ⋮ menu, choose Student portal link and send it to them. The student can view their balance, top-ups and lessons."
+  ],
+  [
+    "После подключения бот сможет присылать преподавателю напоминания о занятиях, уведомления об изменениях расписания, оплатах и состоянии балансов учеников. Для контакта с учениками можно указать свой Telegram username в настройках.",
+    "После подключения бот сможет присылать преподавателю напоминания о занятиях, уведомления об изменениях расписания, оплатах и состоянии балансов учеников. Для контакта с учениками можно указать своё имя пользователя в Telegram в настройках.",
+    "After connecting, the bot can send the teacher lesson reminders and notifications about schedule changes, payments and student balances. Enter your Telegram username in Settings so students can contact you."
+  ],
+  [
+    "В меню профиля можно переключить язык, обозначение валюты и светлую/тёмную тему. Выбор валюты меняет только отображаемый символ — пересчёта по курсу нет. В основных настройках также можно указать имя преподавателя и часовой пояс.",
+    "В меню профиля можно переключить язык, обозначение валюты и светлую/тёмную тему. Выбор валюты меняет только отображаемый символ — пересчёта по курсу нет. В основных настройках также можно указать имя преподавателя и часовой пояс.",
+    "Use the profile menu to switch language, currency symbol and light/dark theme. Selecting a currency only changes the symbol; amounts are not converted. Set your teacher name and time zone in General settings."
   ]
 ];
   const guideText = new Map();
