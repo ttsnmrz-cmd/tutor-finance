@@ -76,6 +76,7 @@ if(role){
   doc(teacher).querySelector('.mb-bring-here').click();
   await until(()=>selected(student,1),'Bring here did not return the learner');
   const win=teacher.contentWindow;
+  await until(()=>['teacher','student'].every(who=>channels.get('platform-v1:'+who+':pointer-motion')?.size),'Pointer motion channels did not subscribe');
   doc(teacher).querySelector('#pointerToggle').click();
   win.dispatchEvent(new win.CustomEvent('classroom:annotation',{detail:{type:'pointer',payload:{activity:'second',point:[.5,.5],visible:true}}}));
   await until(()=>doc(student).querySelector('.mb-remote-pointer-dot:not([hidden])'),'learner did not see Pointer');
