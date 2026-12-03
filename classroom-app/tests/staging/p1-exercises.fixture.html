@@ -18,7 +18,7 @@ import {ImageLabelingPreview,ImageLabelingEditor} from '../../src/builder/ImageL
 import {ColumnsPreview,reconcileFreeWords} from '../../src/builder/ColumnsExercise.tsx';
 import {exerciseLabel} from '../../src/builder/commands.ts';
 import {switchBlockType} from '../../src/builder/typeConversion.ts';
-import {TrueFalsePreview} from '../../src/builder/TrueFalseExercise.tsx';
+import {TrueFalseEditor,TrueFalsePreview} from '../../src/builder/TrueFalseExercise.tsx';
 import {OrderingPreview} from '../../src/builder/OrderingExercise.tsx';
 import {LiveAnswerContext} from '../../src/builder/liveAnswers.tsx';
 import {copyExercise} from '../../src/builder/commands.ts';
@@ -42,6 +42,32 @@ function reorder(){const list=rows(),source=list[0].querySelector('.mb-order-pre
 let remoteWrites=[],remote={};
 function Shared({student=false}){const [values,setValues]=useState(remote);return React.createElement(LiveAnswerContext.Provider,{value:{student,enabled:true,shuffleSeed:'fixture',values,send:(key,value)=>{remote={...remote,[key]:value};remoteWrites.push([key,value]);setValues(remote)}}},React.createElement(OrderingPreview,{block:saved,teacherHints:!student}));}
 try{
+
+ // A single paste must update the saved statements immediately, before changing tabs.
+ {
+  let edited={...base,id:'tf-bulk-sync',type:'true_false',content:'',items:[]};
+  function TFBulkFixture(){const [block,setBlock]=useState(edited);return React.createElement(TrueFalseEditor,{block,onChange:next=>{edited=next;setBlock(next);}});}
+  mount(React.createElement(TFBulkFixture,{key:'tf-bulk-sync'}));
+  const openBulk=()=>flushSync(()=>button('Bulk Edit').click());
+  const openManual=()=>flushSync(()=>button('Manual Input').click());
+  const paste=value=>{const area=holder.querySelector('.mb-tf-editor textarea');check(area,'true/false bulk textarea missing');flushSync(()=>{Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set.call(area,value);area.dispatchEvent(new InputEvent('input',{bubbles:true}));});};
+  const rows=()=>[...holder.querySelectorAll('.mb-tf-editor-row')];
+  const statements=['Passengers should ideally be unaware of the complexity of the baggage handling system.','The baggage engineering team operates 24 hours a day.','Preventative maintenance is mainly carried out during the day.','A brand-new baggage system still requires regular maintenance.','A blockage and a pile-up are two different types of baggage system problems.','The engineering team rarely uses the knowledge acquired at school.','An apprenticeship combines practical engineering experience with classroom learning.'];
+  openBulk();paste(statements.join('\n'));
+  check(JSON.stringify(edited.items.map(i=>i.prompt))===JSON.stringify(statements),'single paste did not update stored statements');
+  openManual();check(rows().length===7,'switch to manual lost pasted statements');
+  check(edited.items.every(i=>i.expected===undefined),'new statements were assigned guessed answer keys');
+  flushSync(()=>rows()[0].querySelector('button[aria-pressed]').click());
+  check(edited.items[0].expected==='True','manual true key not saved');
+  openBulk();check(holder.querySelector('.mb-tf-editor textarea').value===statements.join('\n'),'manual-to-bulk lost text');
+  const added='The final statement is added.';
+  paste([...statements,added].join('\n'));
+  openManual();check(rows().length===8&&edited.items.at(-1).prompt===added,'last statement lost on switch');
+  check(edited.items[0].expected==='True','unchanged answer key was lost');
+  openBulk();paste([...statements.slice(1),statements[0],added].join('\n'));
+  openManual();check(edited.items[6].expected==='True'&&rows().length===8,'reordering did not preserve existing answer key');
+  openBulk();openManual();check(rows().length===8,'switch without edits changed statements');
+ }
 
  // Shared bulk authoring: the same markers create typed fields or a draggable word bank.
  for(const typed of [true,false]){
