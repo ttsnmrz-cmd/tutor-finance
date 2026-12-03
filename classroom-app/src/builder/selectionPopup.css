@@ -55,8 +55,8 @@
 .mb-selection-popup .mb-preview-selection-actions button{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-width:36px!important;min-height:34px!important;padding:5px 8px!important;font-weight:650}
 .mb-selection-popup .mb-preview-selection-actions button:first-child{font-size:16px!important}
 
-.mb-selection-popup button.mb-make-gap{background:#A66B00!important;color:#fff!important;border:1px solid #e6b54f!important;font-weight:700!important;}
-.mb-selection-popup button.mb-make-gap:hover{background:#8C5900!important;}
+.mb-selection-popup button.mb-make-gap{background:var(--pp-action-mustard,#A66B00)!important;color:var(--pp-action-mustard-ink,#fff)!important;border:1px solid var(--pp-action-mustard,#A66B00)!important;font-weight:700!important;}
+.mb-selection-popup button.mb-make-gap:hover{background:var(--pp-action-mustard-hover,#8C5900)!important;color:var(--pp-action-mustard-ink,#fff)!important;}
 
 /* Shared floating surface geometry, independent of exercise overflow. */
 .mb-selection-popup,.mb-floating-teacher-hint{box-sizing:border-box;border-radius:12px;box-shadow:0 8px 24px #20113036;max-width:calc(100vw - 16px);max-height:calc(100dvh - 16px);}
@@ -68,12 +68,12 @@
 .mb-teacher-hint-anchor[data-hint-portaled]>.mb-teacher-answer-hint{display:none!important;}
 
 /* White text needs a darker mustard surface for readable contrast. */
-.mb-selection-popup .mb-preview-selection-actions button.mb-add-to-notebook{background:#A66B00!important;color:#fff!important;border:1px solid #8C5900!important;}
-.mb-selection-popup .mb-preview-selection-actions button.mb-add-to-notebook:hover{background:#8C5900!important;color:#fff!important;}
+.mb-selection-popup .mb-preview-selection-actions button.mb-add-to-notebook{background:var(--pp-action-mustard,#A66B00)!important;color:var(--pp-action-mustard-ink,#fff)!important;border:1px solid var(--pp-action-mustard,#A66B00)!important;}
+.mb-selection-popup .mb-preview-selection-actions button.mb-add-to-notebook:hover{background:var(--pp-action-mustard-hover,#8C5900)!important;color:var(--pp-action-mustard-ink,#fff)!important;}
 .mb-selection-popup .mb-preview-selection-actions button.mb-add-to-notebook:disabled{opacity:.55;cursor:not-allowed;}
 
-.mb-selection-popup .mb-preview-selection-actions button{background:#A66B00!important;color:#fff!important;border:1px solid #8C5900!important;}
-.mb-selection-popup .mb-preview-selection-actions button:hover:not(:disabled){background:#8C5900!important;color:#fff!important;}
+.mb-selection-popup .mb-preview-selection-actions button{background:var(--pp-action-mustard,#A66B00)!important;color:var(--pp-action-mustard-ink,#fff)!important;border:1px solid var(--pp-action-mustard,#A66B00)!important;}
+.mb-selection-popup .mb-preview-selection-actions button:hover:not(:disabled){background:var(--pp-action-mustard-hover,#8C5900)!important;color:var(--pp-action-mustard-ink,#fff)!important;}
 .mb-selection-popup .mb-student-selection-actions button{width:40px!important;height:38px!important;min-width:40px!important;padding:6px!important;}
 .mb-selection-popup .mb-student-selection-actions button svg{width:21px;height:21px;stroke:currentColor;}
 

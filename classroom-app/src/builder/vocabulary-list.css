@@ -217,7 +217,7 @@ html[data-theme="dark"] .mb-builder :is(.mb-vocab-trainer-launch>button.primary,
 html[data-theme="dark"] .mb-builder .mb-vocab-trainer .mb-vocab-trainer-modes>button[aria-pressed=true]{background:#4e376a!important;border-color:#b59add!important;color:#fff!important;}
 .mb-builder .mb-vocab-trainer :is(button,select):focus-visible,.mb-builder .mb-vocab-trainer-launch>button:focus-visible{outline:2px solid #b59add;outline-offset:2px;}
 
-.mb-builder .mb-vocab-trainer-launch>button.mb-vocab-import{min-height:40px;padding:8px 14px!important;border-radius:10px!important;border:1px solid #A66B00!important;background:#A66B00!important;color:#fff!important;font-weight:650;cursor:pointer;}
+.mb-builder .mb-vocab-trainer-launch>button.mb-vocab-import{min-height:40px;padding:8px 14px!important;border-radius:10px!important;border:1px solid var(--pp-action-mustard,#A66B00)!important;background:var(--pp-action-mustard,#A66B00)!important;color:var(--pp-action-mustard-ink,#fff)!important;font-weight:650;cursor:pointer;}
 .mb-builder .mb-vocab-trainer-launch>button.mb-vocab-import:disabled{opacity:.6;cursor:wait;}
 .mb-builder .mb-vocab-trainer-launch:has(.mb-vocab-import)>button.primary{margin-inline-start:0;}
 
