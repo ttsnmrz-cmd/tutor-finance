@@ -40,12 +40,18 @@ try{
  const retryButton=()=>[...host.querySelectorAll('button')].find(b=>b.textContent.trim()==='Retry loading materials');
  const ready=()=>host.querySelector('.ml-list-footer')?.textContent.trim()==='1 item';
  await waitFor(ready,'initial library not ready');
- // Fail a refresh permanently: keep the previously loaded rows and do not retry access denial.
- sectionStatus=403;sectionFailures=1;let readsBefore=sectionReads;refresh();
+ // Exhaust transient retries: keep the previously loaded rows and offer manual recovery.
+ sectionStatus=503;sectionFailures=3;let readsBefore=sectionReads;refresh();
  await waitFor(retryButton,'manual retry button not shown');
  check(item('Adults'),'failed refresh removed previous list');
- await sleep(500);check(sectionReads===readsBefore+1,'access denial was retried');
+ check(sectionReads===readsBefore+3,'transient read retries were not bounded');
  retryButton().click();await waitFor(()=>ready()&&!retryButton(),'manual retry did not recover without reload');
+ // Explicit permission denial must not retry or continue displaying previously authorized content.
+ sectionStatus=403;sectionFailures=1;readsBefore=sectionReads;refresh();
+ await waitFor(retryButton,'access denial recovery button missing');
+ check(!item('Adults'),'access denial retained cached rows');
+ await sleep(500);check(sectionReads===readsBefore+1,'access denial was retried');
+ retryButton().click();await waitFor(()=>ready()&&!retryButton(),'retry after access denial did not recover');
  // A popstate while folders are in flight must not produce a false error or restore the old route.
  const sectionBefore=sectionReads;sectionGate=new Promise(resolve=>{releaseSection=resolve;});refresh();
  await waitFor(()=>sectionReads>sectionBefore,'refresh did not start');
