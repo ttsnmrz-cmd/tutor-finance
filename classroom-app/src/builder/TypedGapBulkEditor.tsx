@@ -33,7 +33,7 @@ export function TypedGapBulkEditor({block,onChange,manual}:{block:Block;onChange
  function close(){
   if(draft===original){setBulk(false);return;}
   if(next){apply(next);return;}
-  if(window.confirm(tr('Discard the unapplied bulk edit?','Отменить неприменённые изменения?')))setBulk(false);
+   // An invalid draft stays visible; only the explicit Cancel action discards it.
  }
  const errors={unclosed:tr('Close the answer with **.','Закройте ответ двумя звёздочками.'),empty:tr('Enter an answer between ** markers.','Впишите ответ между звёздочками.'),multiline:tr('Keep each marked answer on one line.','Оставьте каждый отмеченный ответ на одной строке.'),'raw-gap':tr('Replace underscores with **answer**.','Замените подчёркивания на **ответ**.')};
  return <div className="mb-typed-gap-author">
