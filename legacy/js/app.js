@@ -1560,6 +1560,8 @@ async function openFutureStudentSchedule({studentId='',action='delete',patch=nul
  const student=el('select');student.setAttribute('aria-label',tr('Student','Ученик'));student.append(new Option(tr('Choose student','Выберите ученика'),''));
  for(const s of students.filter(s=>!s.archived))student.append(new Option(s.name,String(s.id)));
  student.value=String(studentId||'');
+ // A known student must remain the target; legacy rows without a stable ID require an explicit choice.
+ student.disabled=!!student.value;
  const description=el('p',tr('Only future scheduled individual lessons. Past lessons, groups and saved classroom work are protected.','Только будущие запланированные индивидуальные занятия. История, группы и сохранённая работа на уроках не изменятся.'));
  const weekday=el('fieldset');weekday.style.cssText='display:flex;flex-wrap:wrap;gap:8px;margin:12px 0';
  weekday.append(el('legend',tr('Days of the week','Дни недели')));
@@ -1568,33 +1570,34 @@ async function openFutureStudentSchedule({studentId='',action='delete',patch=nul
  }
  const legacyLabel=el('label'),legacy=el('input');legacy.type='checkbox';legacyLabel.append(legacy,document.createTextNode(' '+tr('Include old lessons with the same unique student name','Включить старые занятия с таким же уникальным именем ученика')));
  const status=el('p');status.setAttribute('role','status');
+ const retry=el('button',tr('Retry','Повторить'));retry.type='button';retry.hidden=true;
  const list=el('ul');list.style.cssText='max-height:200px;overflow:auto;margin:8px 0;padding-left:22px';
  const actions=el('div');actions.className='mb-dialog-actions';
  const cancel=el('button',tr('Cancel','Отмена')),apply=el('button',action==='delete'?tr('Delete selected lessons','Удалить выбранные занятия'):tr('Update selected lessons','Изменить выбранные занятия'));
  cancel.type=apply.type='button';apply.className=action==='delete'?'danger-btn':'primary';apply.disabled=true;actions.append(cancel,apply);
  dialog.append(h,description,student,weekday,legacyLabel);
- if(action==='update'&&patch)dialog.append(el('p',tr('New time, duration and price: ','Новое время, длительность и стоимость: ')+patch.time+' · '+patch.duration+' min · '+money(patch.price)+'. '+tr('Dates, time zones and statuses stay unchanged.','Даты, часовые пояса и статусы не меняются.')));
- dialog.append(status,list,actions);document.body.append(dialog);
+ if(action==='update'&&patch)dialog.append(el('p',tr('New time, duration and price: ','Новое время, длительность и стоимость: ')+patch.time+' · '+patch.duration+' '+tr('min','мин')+' · '+money(patch.price)+'. '+tr('Dates, time zones and statuses stay unchanged. To change the date or status, save that lesson separately.','Даты, часовые пояса и статусы не меняются. Чтобы изменить дату или статус, сохраните конкретное занятие отдельно.')));
+ dialog.append(status,retry,list,actions);document.body.append(dialog);
  let rows=[],generation=0;
  const selectedDays=()=>boxes.filter(b=>b.checked).map(b=>Number(b.value));
  const args=()=>({p_student_id:student.value,p_weekdays:selectedDays(),p_include_legacy:legacy.checked});
  async function refresh(){
-  const rev=++generation;rows=[];apply.disabled=true;list.replaceChildren();
+  const rev=++generation;rows=[];apply.disabled=true;retry.hidden=true;list.replaceChildren();
   if(!student.value||!selectedDays().length){status.textContent=tr('Choose a student and at least one day.','Выберите ученика и хотя бы один день.');return;}
   status.textContent=tr('Checking schedule…','Проверяем расписание…');
   try{
    const {data,error}=await supabaseClient.rpc('preview_future_student_schedule',args());if(error)throw error;
    if(rev!==generation||!dialog.isConnected)return;if(!Array.isArray(data))throw Error('Invalid preview');
-   rows=data;status.textContent=tr('Lessons selected: ','Выбрано занятий: ')+rows.length;
+   rows=data;status.textContent=tr('Lessons selected: ','Выбрано занятий: ')+rows.length+(rows.length>1000?' · '+tr('Select fewer days to continue.','Выберите меньше дней, чтобы продолжить.'):'');
    for(const row of rows)list.append(el('li',row.date+' · '+row.time+' · '+row.timezone+(row.legacy?' · '+tr('old record','старая запись'):'')));
    apply.disabled=!rows.length||rows.length>1000;
-  }catch(e){if(rev!==generation||!dialog.isConnected)return;console.error('Schedule preview:',e);status.textContent=e?.code==='PT409'?tr('This name is shared by several students. Deselect old lessons or correct their student links individually.','Есть несколько учеников с таким именем. Исключите старые занятия или уточните ученика в каждой записи.'):tr('Could not check the schedule. Nothing has changed. Try again.','Не удалось проверить расписание. Ничего не изменилось. Попробуйте ещё раз.');}
+  }catch(e){if(rev!==generation||!dialog.isConnected)return;console.error('Schedule preview:',e);retry.hidden=false;status.textContent=e?.code==='PT409'?tr('This name is shared by several students. Deselect old lessons or correct their student links individually.','Есть несколько учеников с таким именем. Исключите старые занятия или уточните ученика в каждой записи.'):tr('Could not check the schedule. Nothing has changed. Try again.','Не удалось проверить расписание. Ничего не изменилось. Попробуйте ещё раз.');}
  }
  const chosen=await new Promise(resolve=>{
   let done=false;const finish=value=>{if(done)return;done=true;generation++;dialog.remove();resolve(value);};
   cancel.onclick=()=>finish(null);dialog.addEventListener('cancel',e=>{e.preventDefault();finish(null);});
   dialog.addEventListener('close',()=>finish(null),{once:true});
-  student.onchange=legacy.onchange=()=>void refresh();for(const b of boxes)b.onchange=()=>void refresh();
+  retry.onclick=student.onchange=legacy.onchange=()=>void refresh();for(const b of boxes)b.onchange=()=>void refresh();
   apply.onclick=()=>{if(!apply.disabled&&rows.length)finish({...args(),p_expected:rows,p_action:action,p_patch:patch});};
   try{dialog.showModal();void refresh();}catch{finish(null);}
  });
