@@ -18,6 +18,7 @@ import {VocabularyListEditor} from '../../src/builder/VocabularyListExercise.tsx
 import {InlineChoiceEditor} from '../../src/builder/InlineChoiceExercise.tsx';
 import {GapTextEditor} from '../../src/builder/GapTextEditor.tsx';
 import {RichTextField} from '../../src/builder/RichTextField.tsx';
+import {toggleTextSpoiler} from '../../src/builder/spoilerSelection.ts';
 import {ExercisePreview} from '../../src/builder/ExercisePreview.tsx';
 import {ImageLabelingPreview,ImageLabelingEditor} from '../../src/builder/ImageLabelingExercise.tsx';
 import {ColumnsPreview,reconcileFreeWords} from '../../src/builder/ColumnsExercise.tsx';
@@ -458,6 +459,23 @@ try{
   check(edited.labelZones.length===3,'empty tab switch duplicated zones');
  }
 
+ // Spoiler selection at paragraph boundaries must never wrap an empty preceding line.
+ {
+  const editor=document.createElement('div');editor.contentEditable='true';holder.append(editor);
+  editor.innerHTML='<div>interrupting people</div><div><br></div><div>missing deadlines</div><div>asking the same questions</div>';
+  const before=editor.textContent,lines=()=>Array.from(editor.children),sel=getSelection();
+  const range=document.createRange();range.setStart(lines()[1],1);range.setEnd(lines()[2].firstChild,17);
+  check(toggleTextSpoiler(editor,range,sel),'spoiler command did not apply');
+  check(editor.querySelectorAll('[data-spoiler]').length===1&&lines()[2].querySelector('[data-spoiler]').textContent==='missing deadlines','spoiler captured adjacent or empty line');
+  check(editor.textContent===before&&lines().length===4&&lines()[1].innerHTML==='<br>','spoiler changed line structure');
+  const current=editor.querySelector('[data-spoiler]');const undo=document.createRange();undo.selectNodeContents(current);
+  check(toggleTextSpoiler(editor,undo,sel)&&!editor.querySelector('[data-spoiler]')&&editor.textContent===before,'spoiler toggle changed text');
+  editor.innerHTML='<div>first <strong>two words</strong> here</div><div>next line</div>';
+  const across=document.createRange();across.setStart(editor.firstChild.firstChild,6);across.setEnd(editor.lastChild.firstChild,4);
+  check(toggleTextSpoiler(editor,across,sel),'multi-line spoiler did not apply');
+  check(editor.children.length===2&&editor.querySelectorAll('[data-spoiler]').length===2&&!editor.querySelector('[data-spoiler] div')&&editor.querySelector('strong').textContent==='two words','multiline spoiler damaged formatting or structure');
+  editor.remove();sel.removeAllRanges();
+ }
  // Shared list formatting regression: all exercise text editors, including
  // typed gaps and drag/drop gaps, must preserve text and answer metadata.
  for(const mode of ['inline','typed','gap','rich']){
