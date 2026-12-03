@@ -17,3 +17,40 @@ test('finance refresh uses the same snapshot for balance and payment list, prese
  assert.equal(calls,2);
  now+=1001;error=null;data={student:{id:'b'},lessons:[],payments:[]};await api.refreshPublicStudentFinances();assert.equal(nodes.get('public-dashboard-balance').textContent,'95 BYN');
 });
+
+test('student initial loader covers header and all initial quick actions, including delayed homework',async()=>{
+ const init=source.slice(source.indexOf('async function initPublicStudent(){'),source.indexOf('// Finance values and payment history'));
+ let resolveHomework;
+ const homework=new Promise(r=>{resolveHomework=r;});
+ const events=[];
+ const nodes=new Map();
+ const document={getElementById(id){if(!nodes.has(id))nodes.set(id,{classList:{remove(){}},textContent:''});return nodes.get(id);}};
+ const context={
+  document,URLSearchParams,location:{search:'?student=fixture'},publicStudent:null,publicStudentLessons:[],publicStudentPayments:[],publicStudentLiveStatuses:new Map(),publicQuickActionsLoading:false,publicLiveStatusReady:false,
+  showAppLoadingOverlay:()=>({remove:()=>events.push('loader removed')}),
+  ppStudentRpc:async(name)=>name==='get_public_student_cabinet'?{data:{student:{id:'fixture',name:'Fixture'},lessons:[],payments:[]}}:{data:[]},
+  ppLoadAppearance:async()=>{},ensureStudentPortalLayout:()=>events.push('header ready'),
+  openStudentCabinet:async()=>events.push('cabinet ready'),refreshPublicHomework:async()=>{events.push('homework pending');await homework;events.push('homework ready');},
+  updatePublicJoinButton:()=>events.push('join ready'),setPublicQuickActionsLoading:value=>events.push('actions '+value),
+  restorePublicHomework:async()=>{},sessionStorage:{getItem:()=>null},console
+ };
+ const run=runInNewContext(init+';initPublicStudent',context)();
+ for(let i=0;i<20&&!events.includes('homework pending');i++)await Promise.resolve();
+ assert.deepEqual(events,['header ready','cabinet ready','homework pending']);
+ resolveHomework();await run;
+ assert.deepEqual(events.slice(3,7),['homework ready','join ready','actions false','loader removed']);
+ assert.equal(context.publicLiveStatusReady,true);
+});
+test('unknown initial live status reserves a non-interactive placeholder until a successful result',()=>{
+ const update=source.slice(source.indexOf('function updatePublicJoinButton(){'),source.indexOf('let publicJoinPolling=false;'));
+ let placeholder=null,button=null;
+ const make=()=>({setAttribute(k,v){this[k]=v;},remove(){placeholder=null;}});
+ const bar={querySelector(q){return q==='.pp-student-join-skeleton'?placeholder:button;},prepend(node){if(node.className==='pp-student-join-skeleton')placeholder=node;else button=node;}};
+ const context={document:{createElement:make},window:{getLanguage:()=> 'en'},ensureStudentQuickActions:()=>bar,homeworkText:en=>en,publicQuickActionsLoading:false,publicLiveStatusReady:false,publicStudentCalendarLessons:[{id:1,status:'conducted'}],publicStudentLiveStatuses:new Map(),publicCalendarTimeStatus:()=> 'completed'};
+ const run=runInNewContext(update+';updatePublicJoinButton',context);
+ run();assert.equal(button.hidden,true);assert.equal(placeholder.className,'pp-student-join-skeleton');assert.equal(placeholder.role,'status');
+ run();assert.equal(button.hidden,true);assert.ok(placeholder);
+ context.publicLiveStatusReady=true;context.publicStudentLiveStatuses=new Map([['1',{status:'completed',has_material:true}]]);
+ run();assert.equal(button.hidden,false);assert.equal(placeholder,null);
+ context.publicStudentLiveStatuses=new Map();run();assert.equal(button.hidden,true);assert.equal(placeholder,null);
+});

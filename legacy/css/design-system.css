@@ -1226,3 +1226,42 @@ html[data-theme] #teacher-app #classroom-materials-root .ml-preview:not(.ml-buil
 #lesson-modal .lesson-time-price-row .lesson-time-fields select{box-sizing:border-box;min-width:0;max-width:calc((100% - 20px)/2);}
 #lesson-modal .lesson-time-price-row #edit-price{box-sizing:border-box;max-width:100%;}
 @media(max-width:390px){#lesson-modal .lesson-time-price-row{grid-template-columns:minmax(0,1fr);gap:8px;}}
+
+/* One outer geometry for Dashboard, Students and Materials. The inner
+   editor and its overlay navigation retain their own layout contract. */
+html[data-theme] #teacher-app>.native-layout>#teacher-main{
+ padding:0!important;margin:0!important;min-width:0!important;max-width:none!important;
+}
+html[data-theme] #teacher-app #teacher-main>:is(#tab-dashboard,#tab-students,#tab-materials){
+ margin:0!important;padding:0!important;box-sizing:border-box!important;
+}
+html[data-theme] #teacher-app #teacher-main>#tab-dashboard{
+ background:transparent!important;min-height:0!important;
+}
+html[data-theme] #teacher-app #tab-materials:not(:has(.ml-builder-host)) #classroom-materials-root{
+ margin:0!important;padding:0!important;min-width:0!important;
+}
+@media(min-width:769px){
+ html[data-theme] #teacher-app>.native-layout:not(:has(.mb-authoring,.mb-student-preview)){
+  column-gap:var(--pp-section-gap,14px)!important;
+  align-items:start!important;
+ }
+}
+html[data-theme] #teacher-app>.native-layout:not(.pp-mobile-open)>.native-sidebar,
+html[data-theme][data-pp-teacher-wallpaper] #teacher-app>.native-layout:not(.pp-mobile-open)>.native-sidebar{
+ background:var(--pp-classroom-surface,var(--pp-surface))!important;
+ border:var(--pp-shell-border-width,1px) solid var(--pp-shell-border)!important;
+ border-radius:var(--pp-panel-radius,12px)!important;
+ backdrop-filter:var(--pp-classroom-blur,none)!important;-webkit-backdrop-filter:var(--pp-classroom-blur,none)!important;
+}
+html[data-theme] #teacher-app #dashboard-cards.native-metric-strip{
+ align-items:stretch!important;grid-auto-rows:1fr;margin-top:0!important;
+}
+html[data-theme] #teacher-app #dashboard-cards.native-metric-strip>button{
+ display:flex!important;flex-direction:column!important;align-items:stretch!important;justify-content:space-between!important;
+ gap:8px;min-height:108px!important;height:100%!important;box-sizing:border-box!important;
+}
+html[data-theme] #teacher-app #dashboard-cards.native-metric-strip>button>div:first-child{
+ align-items:flex-start!important;margin-bottom:0!important;
+}
+html[data-theme] #teacher-app #dashboard-cards.native-metric-strip>button>div:last-child{margin-top:auto;}

@@ -55,6 +55,22 @@ try{
  await waitFor(()=>names()==='First,Fourth,Third,Second','manual drag reorder');
  check(numbers()==='1.,4.,3.,2.'&&sort().value==='manual','drag changed permanent numbers or did not enter manual mode');
  reopen();await waitFor(()=>names()==='First,Fourth,Third,Second','manual drag order not restored');
+ // Import/create produces a newly returned draft. It must precede the manually arranged rows.
+ assigned.e=5;
+ drafts.push(plan('e','Imported lesson','2026-12-03'));
+ reopen();await waitFor(()=>names()==='Imported lesson,First,Fourth,Third,Second','new import did not prepend in manual mode');
+ check(numbers()==='5.,1.,4.,3.,2.','import changed permanent material numbers');
+ drafts=drafts.map(d=>d.id==='b'?{...d,updated_at:'2026-12-04',revision:2}:d);
+ reopen();await waitFor(()=>names()==='Imported lesson,First,Fourth,Third,Second','autosave reordered manual materials');
+ drafts=drafts.filter(d=>d.id!=='e');
+ reopen();await waitFor(()=>names()==='First,Fourth,Third,Second','deletion changed manual order');
+ const reconciled=reconcileMaterialOrder({root:['a','b'],folder:['f1']},[
+   plan('a','A','2026-12-04'),plan('b','B','2026-11-29'),
+   plan('new1','N1','2026-12-01'),plan('new2','N2','2026-12-03'),
+   plan('f1','F1','2026-12-04','folder'),plan('newf','NF','2026-12-02','folder')
+ ]);
+ check(reconciled.root.join(',')==='new2,new1,a,b'&&reconciled.folder.join(',')==='newf,f1','new arrivals or folder isolation failed');
+
  changeSort('number-desc');await waitFor(()=>names()==='Fourth,Third,Second,First','return to number sort');
 
  const folderGrip=host.querySelector('[data-material-row="folder2"] .ml-material-grip'),folderTarget=host.querySelector('[data-material-row="folder"]');

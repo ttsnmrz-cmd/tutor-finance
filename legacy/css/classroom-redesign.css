@@ -794,6 +794,12 @@ html[data-theme="dark"] dialog.pp-homework-assign-dialog :is(select,textarea,inp
 /* Student dashboard: separate learning actions from account header. */
 #student-public-view .pp-student-header-actions{flex:1 1 auto!important;justify-content:flex-end!important;margin-left:auto!important}
 #student-public-view .pp-student-quick-actions{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:12px 0 16px;min-width:0}
+#student-public-view .pp-student-join-skeleton{display:block;box-sizing:border-box;flex:0 0 150px;width:150px;min-height:44px;border-radius:var(--pp-control-radius,12px);background:color-mix(in srgb,var(--text-color,#1f242d) 10%,var(--card-bg,#fff));animation:pp-join-loading-pulse 1.4s ease-in-out infinite;}
+@keyframes pp-join-loading-pulse{50%{opacity:.55}}
+@media(prefers-reduced-motion:reduce){#student-public-view .pp-student-join-skeleton{animation:none}}
+#student-public-view .pp-student-quick-actions[aria-busy="true"] .pp-student-join-skeleton{display:none}
+@media(max-width:600px){#student-public-view .pp-student-join-skeleton{flex:1 1 140px}}
+
 #student-public-view .pp-student-quick-actions .pp-student-join{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;font-size:14px!important;padding:9px 16px!important;min-height:44px;white-space:normal;text-decoration:none;text-align:center}
 #student-public-view .pp-student-quick-actions .pp-student-meet{background:#A66B00!important;color:#fff!important;border-color:#D99B26!important}
 @media(max-width:600px){
@@ -1019,7 +1025,7 @@ html[data-pp-teacher-wallpaper]:not([data-theme="dark"]) #teacher-app:where(:not
  min-height:100vh;
 }
 html[data-pp-teacher-wallpaper]:not([data-theme="dark"]) #teacher-app:where(:not(:has(#landing-page:not(.hidden)))) :is(.native-workspace,.native-layout){background:transparent!important}
-html[data-pp-teacher-wallpaper]:not([data-theme="dark"]) #teacher-app:where(:not(:has(#landing-page:not(.hidden)))) :is(#teacher-header,.native-workspace>header,.native-sidebar,.app-card):where(:not(.modal-bg *):not(dialog):not(dialog *):not([role="dialog"]):not([role="dialog"] *)){background-color:var(--pp-glass-surface)!important}
+html[data-pp-teacher-wallpaper]:not([data-theme="dark"]) #teacher-app:where(:not(:has(#landing-page:not(.hidden)))) :is(#teacher-header,.native-workspace>header,.app-card):where(:not(.modal-bg *):not(dialog):not(dialog *):not([role="dialog"]):not([role="dialog"] *)){background-color:var(--pp-glass-surface)!important}
 
 /* Wallpaper surfaces are not modal surfaces. */
 html[data-pp-teacher-wallpaper] #teacher-app:where(:not(:has(#landing-page:not(.hidden)))) #tab-materials,

@@ -575,6 +575,12 @@ html[data-theme="dark"] .mb-text-image-menu .mb-image-menu-actions>.mb-image-rem
 .mb-builder .mb-exercise-meta-row .mb-foldable-note:not(.is-open){margin:0!important;}
 .mb-builder .mb-exercise-meta-row .mb-foldable-note.is-open{margin:0 0 6px;}
 .mb-builder .mb-editor>.mb-optional-exercise-content{margin:0!important;padding:0!important;}
+/* Optional exercise text shares the teacher note card's theme and compact summary. */
+.mb-builder .mb-editor .mb-exercise-text-card{min-width:0;margin:0 0 6px;}
+.mb-builder .mb-editor .mb-exercise-text-card .mb-exercise-options-row{margin:0!important;min-height:0;flex-wrap:nowrap;}
+.mb-builder .mb-editor .mb-exercise-text-card .mb-teacher-note-toggle{width:100%;}
+.mb-builder .mb-editor .mb-exercise-text-card.is-open .mb-rich-field{margin:8px 0 0;}
+
 .mb-builder .mb-editor .mb-exercise-options-row{margin:0 0 4px!important;min-height:28px;gap:6px;}
 .mb-builder .mb-editor .mb-teacher-note-add{min-height:28px!important;margin:0!important;}
 @media(pointer:coarse){.mb-builder .mb-editor .mb-teacher-note-add,.mb-builder .mb-exercise-meta-row>.mb-join-previous{min-height:36px!important;}}
@@ -750,3 +756,15 @@ html[data-theme="dark"] dialog.mb-image-upload.mb-image-picker .mb-image-dropzon
 .mb-gallery-width-control>input[type=range]{width:100%;min-width:32px;flex:1 1 auto;margin:0;padding:0;accent-color:var(--purple)}
 .mb-gallery-width-control>output{min-width:34px;text-align:end;font-variant-numeric:tabular-nums}
 @container builder (max-width:620px){.mb-gallery-navigation-edit{gap:8px}.mb-gallery-pager{gap:6px}.mb-gallery-width-control{gap:4px}.mb-gallery-width-control>span{display:none}}
+
+/* Compact Builder brand matches the dashboard wordmark; never duplicate the full header. */
+.mb-authoring>.mb-builder-toolbar>button.mb-builder-focus-brand.pp-dashboard-logo,
+html[data-theme] #teacher-app .mb-authoring>.mb-builder-toolbar>button.mb-builder-focus-brand.pp-dashboard-logo{
+ display:inline-flex!important;align-items:center!important;justify-content:flex-start!important;gap:8px;
+ flex:0 0 auto!important;width:auto!important;max-width:none!important;min-width:40px!important;height:40px!important;
+ padding:0!important;border:0!important;background:transparent!important;box-shadow:none!important;
+}
+.mb-builder-focus-brand img{flex:0 0 40px;}
+.mb-builder-brand-name{font:750 21px/1.2 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;letter-spacing:-.045em;color:var(--app-header-title,var(--ink));white-space:nowrap;}
+@container builder (max-width:620px){.mb-builder-brand-name{font-size:17px;}}
+@container builder (max-width:420px){.mb-builder-brand-name{display:none;}}

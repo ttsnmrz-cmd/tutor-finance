@@ -13,7 +13,7 @@ import {InlineChoiceEditor} from './InlineChoiceExercise';
 import {TrueFalseEditor} from './TrueFalseExercise';
 import {MultipleChoiceEditor} from './MultipleChoiceExercise';
 import {isImageGap,isVocabularyList,builderType,editorExerciseType,isMultipleChoice,isInlineChoice,isColumns,isSentence,isTypedGap,isLetters,isGallery,isImageLabeling,type BuilderExerciseType} from './choiceData';
-import {useEffect,useState} from 'react';
+import {useEffect,useId,useState} from 'react';
 import {matchingToGapText,hasUnconvertedPairs,switchBlockType,recoveredVersions,restoreRecovered,removeRecovered} from './typeConversion';
 import {MatchingEditor} from './MatchingExercise';
 import type {Block,Item} from '../planning/model';
@@ -38,7 +38,9 @@ export function ExerciseEditor({block,onChange,onSave,saveStatus,assetScope='',c
  const legacyMedia=block.type==='video'?legacyYoutubeId(block):null;
  const optionalTextBlock=legacyMedia?{...block,content:''}:block;
  const changeOptionalText=(value:string,html:string)=>{if(block.type==='video'){const b=block as Block&{mediaLinks?:{id:string;videoId:string;caption:string}[];legacyMediaCaption?:string;mediaContentIsText?:boolean};onChange({...b,...formatPatch(b,'content',value,html),content:value,mediaContentIsText:true,...(legacyMedia?{mediaLinks:[{id:crypto.randomUUID(),videoId:legacyMedia,caption:b.legacyMediaCaption||''},...(b.mediaLinks||[])]}:{})} as Block);}else patch({...formatPatch(block,'content',value,html),content:value});};
- const joinPrevious=<label className="mb-join-previous"><input type="checkbox" aria-label={ui('Show together with previous')} disabled={!canJoinPrevious} checked={canJoinPrevious&&!!(block as Block&{joinPrevious?:boolean}).joinPrevious} onChange={e=>onChange({...block,joinPrevious:e.target.checked} as Block)}/>{ui('Show together with previous')}</label>;
+ const joinUnavailable=document.documentElement.lang.startsWith('ru')?'Нет предыдущего видимого упражнения в уроке или в этой секции домашнего задания.':'No previous visible exercise in the lesson or in this homework section.';
+ const joinHelpId=useId();
+ const joinPrevious=<label className="mb-join-previous" title={!canJoinPrevious?joinUnavailable:undefined} data-unavailable={!canJoinPrevious||undefined}><input type="checkbox" aria-label={ui('Show together with previous')} aria-describedby={!canJoinPrevious?joinHelpId:undefined} disabled={!canJoinPrevious} checked={canJoinPrevious&&!!(block as Block&{joinPrevious?:boolean}).joinPrevious} onChange={e=>{if(canJoinPrevious)onChange({...block,joinPrevious:e.target.checked} as Block);}}/><span>{ui('Show together with previous')}</span>{!canJoinPrevious&&<span id={joinHelpId} className="mb-author-help-description">{joinUnavailable}</span>}</label>;
  return <section className={'mb-editor'+(isColumns(block)||block.type==='ranking'&&!isSentence(block)&&!isLetters(block)?' mb-editor-has-free-mode':'')} aria-label={ui('Exercise editor')}>
   <div className={"mb-editor-heading"+(headingStart||headingEnd?" mb-material-control-heading":"")}>{headingStart}<h2><input aria-label={ui('Exercise title')} placeholder={document.documentElement.lang==='ru'?'Заголовок (необязательно)':'Title (optional)'} value={block.title} onChange={e=>patch({title:e.target.value})}/></h2><ExerciseTypeSelect value={editorExerciseType(block)} onChange={type=>{if(type===editorExerciseType(block))return;if((block.content.trim()||block.items.length)&&!confirm(ui('Change exercise type? Text, formatting and existing answers will be kept. Review the exercise after changing its type.')))return;onChange(switchBlockType(block,type));}} options={([...blockTypes.filter(t=>!['video','writing'].includes(t)&&(t!=='questions'||block.type==='questions'&&!isMultipleChoice(block))),'multiple_choice','inline_choice','columns','sentence','typed_gap','letters','gallery','image_gap','image_labeling','vocabulary_list',...(['text','video','writing'].includes(builderType(block))?[builderType(block)]:[])] as BuilderExerciseType[]).filter((type,index,all)=>all.indexOf(type)===index).sort((a,b)=>exerciseTypeLabel(a,block).localeCompare(exerciseTypeLabel(b,block),'en')).map(type=>({type,label:type==='video'?'Media / YouTube':type==='text'?'Text / Reading':type==='gaps'&&block.type==='gaps'?exerciseLabel({...block,type,choiceMode:undefined} as Block):exerciseTypeLabel(type,block)}))}/>{headingEnd}</div>
 
@@ -72,5 +74,13 @@ export function OptionalExerciseContent({block,onChange,ignoreStoredHtml=false}:
  const hasContent=!!(block.content.trim()||/<(?:table|img)\b|data-mec-image|data-answer-field/i.test(html||''));
  const [open,setOpen]=useState(false);
  const ru=document.documentElement.lang==='ru';
- return <div className="mb-optional-exercise-content"><div className="mb-exercise-options-row"><button type="button" className="mb-teacher-note-add" aria-expanded={open} onClick={()=>setOpen(v=>!v)}>{open?'▾':hasContent?'▸':'＋'} {ru?(hasContent?'Текст упражнения':'Добавить текст'):(hasContent?'Exercise text':'Add text')}</button></div><div hidden={!open}>{open&&<RichTextField label={ui('Content')} hideLabel compact value={block.content} html={html} onChange={onChange}/>}</div></div>;
+ const label=ru?'Текст упражнения':'Exercise text';
+ const summary=block.content.trim().replace(/\s+/g,' ')||(ru?'Встроенное содержимое':'Embedded content');
+ return <div className="mb-optional-exercise-content">
+  {!open&&!hasContent?<div className="mb-exercise-options-row"><button type="button" className="mb-teacher-note-add" aria-expanded={false} onClick={()=>setOpen(true)}>＋ {ru?'Добавить текст':'Add text'}</button></div>:
+   <div className={'mb-teacher-note-card mb-foldable-note mb-exercise-text-card'+(open?' is-open':'')}>
+    <div className="mb-teacher-note-heading mb-exercise-options-row"><button type="button" className="mb-teacher-note-toggle" aria-expanded={open} onClick={()=>setOpen(v=>!v)}><span aria-hidden="true">{open?'▾':'▸'}</span><strong>{label}</strong>{hasContent&&!open&&<span className="mb-teacher-note-summary">{summary}</span>}</button></div>
+    {open&&<RichTextField label={ui('Content')} hideLabel compact value={block.content} html={html} onChange={onChange}/>}
+   </div>}
+ </div>;
 }
