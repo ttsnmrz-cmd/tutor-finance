@@ -1,6 +1,6 @@
 import type {Plan,Block} from './model';
 import {lessonTiming,minutesOf} from './lessonTiming';
-export type PacePlan={basis:'minutes'|'steps';duration:number;start:number;end:number;completed:number;state:'active'|'review'|'skipped'|'extra'|'finished';segments:number[];stepWeights:number[]};
+export type PacePlan={basis:'minutes'|'steps';duration:number;start:number;end:number;completed:number;state:'active'|'review'|'skipped'|'extra'|'finished';segments:number[];stepWeights:number[];currentIndex:number};
 export function buildPacePlan(plan:Plan,groups:Block[][],index:number,passed:readonly string[],finished=false,extra=false):PacePlan|null{
  if(!groups[index]?.length)return null;
  const timing=lessonTiming(plan);
@@ -16,7 +16,7 @@ export function buildPacePlan(plan:Plan,groups:Block[][],index:number,passed:rea
  let completed=0,firstPending=-1;
  for(let i=0;i<rows.length;i++){const r=rows[i];if(!r.minutes)continue;if(!completedSet.has(r.id)){firstPending=i;break;}completed+=r.minutes;}
  const start=rows.slice(0,index).reduce((sum,r)=>sum+r.minutes,0),end=start+rows[index].minutes;
- return {basis:balanced?'minutes':'steps',duration,start,end,completed:finished?duration:completed,stepWeights:rows.map(r=>r.minutes),segments:balanced?timing.sections.map(s=>s.planned):rows.filter(r=>r.minutes>0).map(()=>1),state:finished?'finished':extra||!rows[index].minutes?'extra':firstPending===index?'active':firstPending<0||index<firstPending?'review':'skipped'};
+ return {basis:balanced?'minutes':'steps',duration,start,end,completed:finished?duration:completed,currentIndex:index,stepWeights:rows.map(r=>r.minutes),segments:balanced?timing.sections.map(s=>s.planned):rows.filter(r=>r.minutes>0).map(()=>1),state:finished?'finished':extra||!rows[index].minutes?'extra':firstPending===index?'active':firstPending<0||index<firstPending?'review':'skipped'};
 }
 export function paceStatus(plan:PacePlan,elapsedSeconds:number,targetMinutes:number,running:boolean){
  if(plan.state==='finished')return 'finished';
