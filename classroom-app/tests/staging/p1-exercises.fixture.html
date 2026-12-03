@@ -32,6 +32,8 @@ import {MultipleChoicePreview} from '../../src/builder/MultipleChoiceExercise.ts
 import {seededShuffle} from '../../src/builder/liveAnswers.tsx';
 import {frameworkOrder,frameworkGuidance,sectionChoices,guidedBlankPlan,sectionGuidance,readFrameworkPrompt,writeFrameworkPrompt} from '../../src/planning/methodology.ts';
 import {FolderDialog} from '../../src/materials/FolderDialog.tsx';
+import {SectionOverview} from '../../src/builder/SectionOverview.tsx';
+import {sectionDetails,stageMethodology} from '../../src/planning/sectionDetails.ts';
 import {GuidedExercisePicker} from '../../src/builder/GuidedExercisePicker.tsx';
 import {exerciseGuidance,recommendedExerciseOptions} from '../../src/planning/exerciseGuidance.ts';
 import '../../src/builder/builder.css';
@@ -54,6 +56,35 @@ function reorder(){const source=rows()[0].querySelector('.mb-order-preview-grip'
 let remoteWrites=[],remote={};
 function Shared({student=false}){const [values,setValues]=useState(remote);return React.createElement(LiveAnswerContext.Provider,{value:{student,enabled:true,shuffleSeed:'fixture',values,send:(key,value)=>{remote={...remote,[key]:value};remoteWrites.push([key,value]);setValues(remote)}}},React.createElement(OrderingPreview,{block:saved,teacherHints:!student}));}
 try{
+ // Section overview is guidance, not an exercise or a mutation of the lesson.
+ {
+  check(Object.keys(sectionDetails).length===Object.keys(sectionGuidance).length,'missing stage guidance');
+  for(const name of Object.keys(sectionGuidance)){
+   const d=stageMethodology(name).detail;
+   check(d?.steps.length>=3&&d.steps.every(s=>s.every(Boolean))&&d.avoid.every(Boolean)&&d.example,'incomplete stage instructions: '+name);
+  }
+  check(stageMethodology('Initial task').detail===sectionDetails['Test 1'],'legacy stage guidance missing');
+  check(stageMethodology('Renamed homework',true).detail===sectionDetails.Homework,'homework alias missing');
+  const stage={id:'s',name:'Context & Exposure',homework:false};
+  const b={...base,id:'overview-test',stage:'s',title:'Existing activity'};
+  const p={...plan(b),framework:'Guided Discovery',stages:[stage]};
+  const snapshot=JSON.stringify(p),scope='fixture:section-overview',key='pp:section-methodology:v1:'+scope;
+  localStorage.removeItem(key);
+  let picked=null,selected=null;
+  const props={plan:p,section:stage,scope,options:[{type:'text',label:'Text / Reading'},{type:'video',label:'Media / YouTube'},{type:'gallery',label:'Image / Gallery'}],onAdd:type=>picked=type,onSelect:block=>selected=block.id};
+  mount(React.createElement(SectionOverview,props));
+  check(holder.querySelector('.pp-overview-guide').textContent.includes('Edinburgh'),'context example missing');
+  flushSync(()=>holder.querySelector('[data-recommended-type="text"]').click());
+  check(picked==='text','recommended type not passed');
+  flushSync(()=>holder.querySelector('[data-overview-exercise="overview-test"]').click());
+  check(selected===b.id,'existing exercise not selectable');
+  flushSync(()=>holder.querySelector('.pp-overview-toggle').click());
+  check(!holder.querySelector('.pp-overview-guide')&&holder.querySelector('[data-overview-exercise]'),'hiding guidance removed exercise access');
+  check(localStorage.getItem(key)==='off','guide preference not saved');
+  check(JSON.stringify(p)===snapshot,'guidance mutated lesson');
+  mount(React.createElement('div'));
+  localStorage.removeItem(key);
+ }
  // Guided exercise picker preserves every type and never forces a recommendation.
  {
   const options=[{type:'text',label:'Text / Reading'},{type:'matching',label:'Matching'},{type:'multiple_choice',label:'Multiple Choice'},{type:'gaps',label:'Gap Fill (Text)'},{type:'video',label:'Media / YouTube'}];
