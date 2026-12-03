@@ -17,7 +17,7 @@ export function serializeInlineChoices(block:Block){
 type Choice={options:string[];correct:number};
 type ErrorCode='syntax'|'unclosed'|'few'|'empty'|'missing'|'multiple';
 type Result={ok:true;parts:(string|Choice)[];count:number}|{ok:false;code:ErrorCode;line:number;item:number;count:number};
-export function parseInlineChoices(source:string):Result{
+export function parseInlineChoices(source:string,markup=false):Result{
  const parts:(string|Choice)[]=[];
  let line=1,itemLine=1,count=0,options:string[]|null=null,correct:number[]=[];
  let buffer='',marked=false,slashMode=false;
@@ -26,7 +26,11 @@ export function parseInlineChoices(source:string):Result{
  source=source.replace(/\r\n?/g,'\n');
  for(let i=0;i<source.length;i++){
   const c=source[i];
-  if(c==='\\'&&/[\\[\]|*]/.test(source[i+1]||'')){buffer+=source[++i];continue;}
+  if(c==='\\'&&/[\\[\]|*]/.test(source[i+1]||'')){if(markup&&!options)buffer+=c;buffer+=source[++i];continue;}
+  if(markup&&!options&&c==='['){
+   const marker=source.slice(i).match(/^\[(?:b|\/b|color=#[a-fA-F0-9]{6}|\/color)\]/);
+   if(marker){buffer+=marker[0];i+=marker[0].length-1;continue;}
+  }
   if(c==='⟦'&&source.startsWith('⟦choice:',i))return error('syntax');
   if(c==='['){
    if(options)return error('syntax');
