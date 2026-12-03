@@ -393,7 +393,7 @@ html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .m
 .mb-builder.mb-student-preview .mb-student-body .mb-order-preview .mb-order-row.mb-order-dragging,
 html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .mb-builder.mb-student-preview .mb-student-body .mb-order-preview .mb-order-row.mb-order-dragging{
  background:var(--pp-order-grab-bg)!important;color:var(--pp-order-grab-ink)!important;
- border-color:var(--pp-answer-selected-line)!important;box-shadow:none!important;
+ border-color:var(--pp-answer-selected-line)!important;box-shadow:inset 0 1px 3px rgba(0,0,0,.12)!important;
 }
 .mb-builder :is(.mb-order-preview-grip,.mb-order-editor-grip),
 html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .mb-builder :is(.mb-order-preview-grip,.mb-order-editor-grip){
