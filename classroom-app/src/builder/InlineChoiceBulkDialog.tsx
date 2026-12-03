@@ -45,7 +45,7 @@ export function InlineChoiceBulkDialog({block,onApply,onClose,renderPreview,exte
   manualSwitchRef.current=()=>{
    if(draft===original){onClose();return;}
    if(next){onApply(next);return;}
-   if(window.confirm(tr('This draft cannot be applied safely. Discard it and return to Manual Input?','Не удалось безопасно применить изменения. Отменить их и вернуться к ручному вводу?')))onClose();
+   // An invalid draft stays visible; only the explicit Cancel action discards it.
   };
   return ()=>{manualSwitchRef.current=null;};
  });
