@@ -11,6 +11,7 @@ on:
       - 'legacy/js/app.js'
       - 'legacy/js/platform-admin.js'
       - 'tests/platform-admin.test.cjs'
+      - 'tests/student-live-link.test.cjs'
       - 'tests/platform-admin-browser.html'
       - 'legacy/css/classroom-redesign.css'
       - 'legacy/css/design-system.css'
@@ -47,7 +48,7 @@ jobs:
           node --check legacy/js/calendar-live-entry.js
           node --check legacy/js/app.js
           node --check legacy/js/platform-admin.js
-          node --test tests/platform-admin.test.cjs
+          node --test tests/platform-admin.test.cjs tests/student-live-link.test.cjs
           node --check legacy/js/i18n.js
           node --test tests/classroom-mount.test.cjs tests/classroom-reserve-library.test.cjs tests/teacher-appearance.test.cjs tests/teacher-refresh.test.cjs tests/login-appearance.test.cjs
           chrome=$(command -v google-chrome || command -v chromium)

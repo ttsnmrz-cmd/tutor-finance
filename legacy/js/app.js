@@ -2023,7 +2023,7 @@ async function openPublicCalendarLesson(index){
  if(!l||['cancelled_free','cancelled_charge','rescheduled'].includes(l.status))return;
  const live=publicStudentLiveStatuses.get(String(l.id));
  if(!live?.has_material||!['active','completed'].includes(live.status)){ppNotify('Please wait until your teacher opens this lesson.');return;}
-
+ if(live.status==='active'&&!ppCanJoinProtectedLesson())return;
 
  const studentId=new URLSearchParams(location.search).get('student');
  try{
@@ -2033,6 +2033,13 @@ async function openPublicCalendarLesson(index){
   sessionStorage.setItem('pp-student-live-lesson',JSON.stringify({studentId,lessonId:Number(l.id)}));
  showPublicLessonMaterial(data,studentId,Number(l.id));
  }catch(e){ppNotify('Unable to open lesson: '+(e.message||e));}
+}
+function ppCanJoinProtectedLesson(){
+ if(new URLSearchParams(location.search).get('token'))return true;
+ void ppNotify(window.getLanguage?.()==='en'
+  ?'Ask your teacher for a personal student link to join this live lesson.'
+  :'Чтобы подключиться к уроку, попросите преподавателя прислать вашу личную ссылку ученика.');
+ return false;
 }
 let publicQuickActionsLoading=false;
 function setPublicQuickActionsLoading(loading){
@@ -2507,6 +2514,7 @@ function bindStudentLiveNotesViewport(overlay,columns){
  return ()=>{stopped=true;cancelAnimationFrame(frame);observer.disconnect();overlay.removeEventListener('scroll',schedule);window.removeEventListener('resize',schedule);overlay.style.removeProperty('--pp-live-notes-height');};
 }
 function showPublicLessonMaterial(data,studentId,lessonId){
+ if(data.status==='active'&&!ppCanJoinProtectedLesson())return;
  ensureStudentPortalLayout();
  let overlay=document.getElementById('student-live-material');
  if(!overlay){overlay=document.createElement('div');overlay.id='student-live-material';overlay.style.cssText='position:fixed;inset:0;z-index:99999;background:#f4f5f7;overflow:auto';document.body.append(overlay);}
@@ -2866,7 +2874,7 @@ async function initPublicStudent(){
       const saved=JSON.parse(sessionStorage.getItem('pp-student-live-lesson')||'null');
       if(saved?.studentId===id&&Number.isSafeInteger(saved.lessonId)){
         const liveRow=publicStudentLiveStatuses.get(String(saved.lessonId));
-        if(liveRow?.has_material){
+        if(liveRow?.has_material&&(liveRow.status!=='active'||ppCanJoinProtectedLesson())){
           const resumed=await ppStudentRpc('get_public_student_lesson_material',{p_student_id:id,p_calendar_lesson_id:saved.lessonId});
           if(!resumed.error&&resumed.data?.plan)showPublicLessonMaterial(resumed.data,id,saved.lessonId);
           else sessionStorage.removeItem('pp-student-live-lesson');
