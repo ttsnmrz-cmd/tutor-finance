@@ -27,7 +27,7 @@ const mount=()=>flushSync(()=>root.render(React.createElement(MaterialsLibraryPr
 const reopen=()=>{flushSync(()=>root.unmount());root=createRoot(host);mount()};
 try{
  mount();check(host.querySelector('.ml-loading-skeleton')&&!host.querySelector('.ml-empty'),'initial loading showed empty folder');await waitFor(()=>names()==='Third,Second,First','initial newest number first');check(!host.querySelector('.ml-loading-skeleton'),'loading skeleton did not disappear');
- check(!host.querySelector('.ml-breadcrumbs'),'duplicate root breadcrumb still visible');check(host.querySelector('.ml-root-title-row h1')?.textContent.trim()==='My Materials','root heading missing');check(host.querySelector('.ml-root-title-row>.ml-library-tabs')?.children.length===4,'root library controls missing');
+ check(!host.querySelector('.ml-breadcrumbs'),'duplicate root breadcrumb still visible');check(host.querySelector('.ml-root-title-row h1')?.textContent.trim()==='My Materials','root heading missing');check(!host.querySelector('.ml-title-row h1 svg'),'decorative heading icon remains');check(host.querySelector('.ml-root-title-row>.ml-library-tabs')?.children.length===4,'root library controls missing');
  check(numbers()==='3.,2.,1.','permanent numbers');
  const first=host.querySelector('[data-material-row="a"]');
  check(first.querySelector('.ml-level-badge')?.textContent==='B1','level badge missing');
