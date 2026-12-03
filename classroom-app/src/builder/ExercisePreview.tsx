@@ -102,6 +102,8 @@ function ReviewExercise({readOnly,children}:{readOnly:boolean;children:React.Rea
  }}>{children}</div>;
 }
 export async function allowSnapshotExit(root:ParentNode|null=document){
+ const notesPending=root instanceof Element&&root.hasAttribute('data-live-notes-unsaved')||root?.querySelector('[data-live-notes-unsaved]');
+ if(notesPending&&!await confirmAction(document.documentElement.lang==='ru'?'Заметки ещё не подтверждены сервером. Выйти без подтверждения сохранения?':'Lesson notes are not confirmed by the server yet. Leave without confirming they are saved?'))return false;
  const pending=root instanceof Element&&root.hasAttribute('data-snapshot-unsaved')||root?.querySelector('[data-snapshot-unsaved]');
  return !pending||await confirmAction(document.documentElement.lang==='ru'?'Прогресс ещё не сохранён. Выйти и потерять несохранённые изменения?':'Progress has not been saved. Leave and discard unsaved changes?');
 }
@@ -156,6 +158,7 @@ function ExercisePreviewSession({plan,selected,onBack,onNavigate,onFinished,scop
  const [finishMessage,setFinishMessage]=useState('');
  const [finishBusy,setFinishBusy]=useState(false);
  const finishLock=useRef(false);
+ const notesFlush=useRef<(()=>Promise<boolean>)|null>(null);
  const finishChannel=useRef<ReturnType<typeof supabase.channel>|null>(null);
  const finishConnected=useRef(false);
  const finishReplies=useRef<{id:string;ready:Map<string,number>}|null>(null);
@@ -176,6 +179,11 @@ function ExercisePreviewSession({plan,selected,onBack,onNavigate,onFinished,scop
   setFinishMessage('');
   let requestId:string|null=null,completed=false;
   try{
+   // A confirmed answer revision does not imply that Live Notes have been saved.
+   if(!notesFlush.current||!await notesFlush.current()){
+    setFinishMessage(ru?'Заметки ещё не сохранены. Повторите завершение урока.':'Lesson notes are not saved yet. Try finishing again.');
+    return;
+   }
    if(progress.hasPending())await progress.retry();
    const revision=progress.confirmedRevision();
    if(revision===null||progress.exportPending().length){
@@ -233,9 +241,10 @@ function ExercisePreviewSession({plan,selected,onBack,onNavigate,onFinished,scop
   });
   transport.current=client;
   void client.load().then(saved=>{if(!alive)return;setProgressStatus('saved');const state=snapshotReadOnly?saved:client.resume()??saved;setLocalDraftAvailable(client.exportPending().length>0);const found=steps.findIndex(group=>group.some(b=>b.id===state.position));const next=studentMode?(found>=0?found:0):index;if(!studentMode)setStudentExercise(state.position??null);setRemoteAnswers(state.answers);setPassedSteps(state.passed);setIndex(next);lastState.current=JSON.stringify({answers:state.answers,position:studentMode?(steps[next]?.[0]?.id??null):null,passed:state.passed});setHydrated(true);}).catch(()=>{if(alive)setProgressStatus('load-error');});
-  const reconnect=()=>{if(!snapshotReadOnly&&client.hasPending())void client.retry();};
+  const reconnect=()=>{if(!snapshotReadOnly&&client.hasPending()&&!client.hasConflict())void client.retry();};
+  const retryTimer=window.setInterval(reconnect,5000);
   window.addEventListener('online',reconnect);
-  return()=>{alive=false;transport.current=null;window.removeEventListener('online',reconnect);};
+  return()=>{alive=false;transport.current=null;window.clearInterval(retryTimer);window.removeEventListener('online',reconnect);};
  },[serverEnabled,liveSessionId,snapshotId,studentId,token,retryLoad,snapshotReadOnly]);
  useLayoutEffect(()=>{
   if(!serverEnabled||!hydrated||snapshotReadOnly)return;
@@ -390,6 +399,6 @@ function ExercisePreviewSession({plan,selected,onBack,onNavigate,onFinished,scop
   </div>}{finishPaused&&<div role="status">{ru?'Завершение занятия…':'Finishing lesson…'}</div>}<div inert={finishPaused||finishBusy||undefined} ref={workspaceRef} className="mb-preview-workspace" style={{flex:innerLessonScroll?"1 1 0":"1 0 auto",alignItems:"stretch"}}>
   {fillerOpen?<article id="activity" className="mb-student-card mb-filler-card"><FillersPanel studentMode={studentMode} state={fillerState} onState={next=>{setFillerState(next);if(studentMode){if(navChannel.current)void navChannel.current.send({type:'broadcast',event:'lesson-navigation',payload:{type:next.kind==='bingo'?'bingo-turn':'memory-turn',state:next}});}else syncFiller(true,next);}} onClose={()=>{setFillerOpen(false);syncFiller(false);}}/></article>:block?<article id="activity" className="mb-student-card" key={block.id}><div className={"mb-preview-footer"+(innerLessonScroll?" mb-lesson-navigation":"")} style={{marginTop:0,borderTop:0,borderBottom:"1px solid var(--border-color,#ddd)"}}><NavigationArrow direction="previous" disabled={safeIndex===0} onClick={()=>goIndex(safeIndex-1)}/><div className="mb-preview-progress" aria-label={`${safeIndex+1} / ${steps.length}`}>{steps.map((group,i)=><button type="button" key={group[0].id} className={i===safeIndex?'current':(passedSteps.includes(group[0].id)||(!studentMode&&teacherPassed.includes(group[0].id)))?'passed':''} aria-current={i===safeIndex?'step':undefined} aria-label={`${i+1}. ${group[0].title.trim()||ui(exerciseLabel(group[0]))}`} title={`${i+1}. ${group[0].title.trim()||ui(exerciseLabel(group[0]))}`} onClick={()=>goIndex(i)}/>)}</div><NavigationArrow direction="next" disabled={safeIndex===steps.length-1} onClick={()=>{const id=steps[safeIndex]?.[0]?.id;if(id&&!studentFinishRequest.current&&!snapshotReadOnly){if(snapshotMode&&!studentMode)setTeacherPassed(old=>old.includes(id)?old:[...old,id]);else setPassedSteps(old=>old.includes(id)?old:[...old,id]);}goIndex(safeIndex+1);}}/></div><div className="mb-student-body" style={{flex:"1 0 auto"}}>{homework?.readOnly&&<p role="status" className="mb-homework-readonly">{ui("Submitted")} · {ui("Read only")}</p>}{steps[safeIndex].map(element=><section className="mb-combined-element" key={element.id} data-preview-element={element.id}>{!studentMode&&element.teacherNote?.trim()&&<aside className="mb-preview-teacher-note" aria-label={ui('Teacher note')}><span className="mb-teacher-note-icon" title={ui('Teacher note')+' · '+ui('Visible only to teacher')}><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M8 3h13v13h-9M15 7h3m-3 4h3M3 21v-4a4 4 0 0 1 4-4h5l4-4"/><circle cx="7" cy="8" r="3"/></svg></span><p>{element.teacherNote}</p></aside>}{!isVocabularyList(element)&&element.title.trim()&&<h2 className="mb-preview-instruction">{element.title}</h2>}<LiveAnswerBlock.Provider value={element.id}><ReviewExercise key={element.id} readOnly={(!!homework?.readOnly||snapshotReadOnly)&&!isVocabularyList(element)&&element.type!=='video'}><ExercisePresentation key={String(remoteAnswers[element.id+':reset-epoch']||'initial')} block={element} assetScope={assetScope} teacherHints={!studentMode&&teacherHints}/></ReviewExercise></LiveAnswerBlock.Provider></section>)}</div>
   <div className={"mb-preview-footer"+(innerLessonScroll?" mb-lesson-navigation":"")} style={{marginTop:"auto"}}><NavigationArrow direction="previous" disabled={safeIndex===0} onClick={()=>goIndex(safeIndex-1)}/><div className="mb-preview-progress" aria-label={`${safeIndex+1} / ${steps.length}`}>{steps.map((group,i)=><button type="button" key={group[0].id} className={i===safeIndex?'current':(passedSteps.includes(group[0].id)||(!studentMode&&teacherPassed.includes(group[0].id)))?'passed':''} aria-current={i===safeIndex?'step':undefined} aria-label={`${i+1}. ${group[0].title.trim()||ui(exerciseLabel(group[0]))}`} title={`${i+1}. ${group[0].title.trim()||ui(exerciseLabel(group[0]))}`} onClick={()=>goIndex(i)}/>)}</div><NavigationArrow direction="next" disabled={safeIndex===steps.length-1} onClick={()=>{const id=steps[safeIndex]?.[0]?.id;if(id&&!studentFinishRequest.current&&!snapshotReadOnly){if(snapshotMode&&!studentMode)setTeacherPassed(old=>old.includes(id)?old:[...old,id]);else setPassedSteps(old=>old.includes(id)?old:[...old,id]);}goIndex(safeIndex+1);}}/></div></article>:<p>{ui('Choose an exercise or add your first one. No planning form is required.')}</p>}
- {!studentMode&&<>{innerLessonScroll&&<NotesWidthHandle/>}<PreviewNotes key={liveSessionId||scopeKey} liveSessionId={liveSessionId} scopeKey={scopeKey} open={notesOpen} onClose={()=>setNotesOpen(false)}/></>}</div></section></LiveAnswerContext.Provider></TextImageScope.Provider>;
+ {!studentMode&&<>{innerLessonScroll&&<NotesWidthHandle/>}<PreviewNotes key={liveSessionId||scopeKey} liveSessionId={liveSessionId} scopeKey={scopeKey} open={notesOpen} readOnly={snapshotReadOnly} paused={finishBusy} flushRef={notesFlush} onClose={()=>setNotesOpen(false)}/></>}</div></section></LiveAnswerContext.Provider></TextImageScope.Provider>;
 }
 
