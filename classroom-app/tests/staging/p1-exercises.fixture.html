@@ -180,12 +180,27 @@ try{
   check(JSON.stringify([...field.querySelectorAll(':scope>ul>li')].map(el=>el.textContent))===JSON.stringify(expected),mode+' incorrect bullet rows');
   verify();
   choose('Bulleted list');check(!field.querySelector('ul,ol'),mode+' list toggle failed');verify();
+  // Select from the middle of the first sentence to the middle of the fourth,
+  // exactly as in the reported screenshot. Only those paragraphs become a list.
+  flushSync(()=>{
+   field.focus();
+   const paragraphs=[...field.children],r=document.createRange();
+   r.setStart(paragraphs[0].firstChild,2);r.setEnd(paragraphs[3].firstChild,3);
+   getSelection().removeAllRanges();getSelection().addRange(r);
+   document.dispatchEvent(new Event('selectionchange'));
+   holder.querySelector('.mb-format-toolbar [aria-label="Numbered list"]').click();
+  });
+  check(JSON.stringify([...field.querySelectorAll(':scope>ol>li')].map(el=>el.textContent))===JSON.stringify(expected.slice(0,4)),mode+' partial selection did not number four complete rows');
+  check(field.lastElementChild.tagName==='DIV'&&field.lastElementChild.textContent===expected[4],mode+' unselected row was changed');
+  verify();
+  choose('Bulleted list');verify();
+  choose('Bulleted list');verify();
   choose('Numbered list');verify();
   const prior=current.content,priorHtml=field.innerHTML,priorWrites=writes;
   const native=document.execCommand;
   try{
-   document.execCommand=(command)=>{if(command==='insertOrderedList'){field.prepend(document.createTextNode('DUPLICATE'));field.dispatchEvent(new InputEvent('input',{bubbles:true}));return true;}return false;};
-   choose('Numbered list',true);
+   document.execCommand=(command)=>{if(command==='bold'){field.prepend(document.createTextNode('DUPLICATE'));field.dispatchEvent(new InputEvent('input',{bubbles:true}));return true;}return false;};
+   choose('Bold',true);
    check(field.innerHTML===priorHtml&&current.content===prior&&writes===priorWrites,mode+' saved corrupt native result');
    check(holder.querySelector('[role="alert"]')?.textContent.includes('unchanged'),mode+' missing safe formatting warning');
   }finally{document.execCommand=native;}
