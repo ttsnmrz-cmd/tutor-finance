@@ -97,3 +97,18 @@ The draft applied on two local stacks. One ran PostgreSQL 17, GoTrue, PostgREST,
 - Keep the guarded Pointer channel. The publisher preserves the latest unsent coordinate, limits sends to ten per second and separates final drawing events from coordinate coalescing. The receiver rejects older numbered coordinates. #229's production latency numbers are from the previous transport and do not establish hosted latency for this build.
 - The staging target is **profiprofit-staging / ffwhgvhdrsbyqcxtwris**. Check this reference and the organization's Usage page before hosted testing. Never import rows or credentials from production. Load schema, then #229 readers if absent in staging, then #203 core and protected live SQL. Use only a synthetic teacher, administrator, students and low-bitrate media. Keep cron and external communications disabled. The storage signing restriction is staged after the compatible Edge signer/front-end are available. The experimental hook replacement is outside the release.
 - Hosted gate remains open until cold and previously cached URLs are checked after Storage signing-key revocation, actual 300-second audio/video playback and seek complete, and a real private-only lesson plus Lesson Studio compatibility checks pass. Keep the #229 RPC overloads during any #203 rollback. Do not remove protection or revive revoked keys as an automatic rollback step.
+
+### Release gate for signed media
+
+Keep the signer at 300 seconds and private buckets. Before a production cutover,
+deploy the refreshing clients and signer, verify a new authorized link and Range seek
+for teacher and student, and verify that a blocked teacher cannot renew. Then restrict
+direct signing. Inventory legacy URL expiry and cache lifetimes before any separate
+approval to rotate and revoke the previous Storage key. On revocation check cold and
+warmed URLs independently. Do not treat key revocation as a cache purge.
+
+CDN and browser copies can outlive token expiry, and downloaded bytes cannot be
+revoked. Reduce cache lifetimes for new uploads where appropriate and measure the
+Egress tradeoff. If the owner requires a hard cap on future network requests, defer
+release until a separately approved per-request authorization design is validated.
+The owner must explicitly accept any residual cache exposure before release.

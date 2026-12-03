@@ -1,6 +1,6 @@
 import {supabase} from '../supabase';
 
-type LiveEvent='lesson-navigation'|'finish-sync'|'pointer-sync'|'pointer-motion';
+type LiveEvent='lesson-navigation'|'finish-sync'|'pointer-sync';
 type Listener=(message:{payload:any})=>void;
 
 export function guardedClassroomChannel(sessionId:string,event:LiveEvent,studentMode:boolean,target?:string){
@@ -10,24 +10,6 @@ export function guardedClassroomChannel(sessionId:string,event:LiveEvent,student
  let closed=false;
  let lastTransientSend=-Infinity;
  let receive=Promise.resolve();
- let pendingPosition:string|undefined;
- let receivingPosition=false;
- const read=async(id:string)=>{
-  if(closed)return;
-  const {data,error}=await supabase.rpc('platform_live_receive',{p_session_id:sessionId,p_token:token,p_event:event,p_event_id:id});
-  if(!closed&&!error&&data)listener?.({payload:data});
- };
- const drainPositions=async()=>{
-  if(receivingPosition)return;
-  receivingPosition=true;
-  try{
-   while(!closed&&pendingPosition){
-    const id=pendingPosition;
-    pendingPosition=undefined;
-    await read(id).catch(()=>{});
-   }
-  }finally{receivingPosition=false;}
- };
  let send=Promise.resolve<string>('ok');
  let retry:ReturnType<typeof setTimeout>|undefined,delay=500,connected=false;
  const api={
@@ -52,10 +34,11 @@ export function guardedClassroomChannel(sessionId:string,event:LiveEvent,student
     channel.on('broadcast',{event},message=>{
      const id=message.payload?.event_id;
      if(closed||typeof id!=='string')return;
-     if(event==='pointer-motion'){
-      pendingPosition=id;
-      void drainPositions();
-     }else receive=receive.then(()=>read(id)).catch(()=>{});
+     receive=receive.then(async()=>{
+      if(closed)return;
+      const {data,error}=await supabase.rpc('platform_live_receive',{p_session_id:sessionId,p_token:token,p_event:event,p_event_id:id});
+      if(!closed&&!error&&data)listener?.({payload:data});
+     }).catch(()=>{});
     }).subscribe(state=>{connected=state==='SUBSCRIBED';if(!closed)status(state);});
    };
    void connect();
