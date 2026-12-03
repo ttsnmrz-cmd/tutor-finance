@@ -42,13 +42,31 @@ export function VocabularyListEditor({block,onChange}:{block:Block;onChange:(b:B
  }
  const unresolved=missing.filter(word=>words.some(w=>w.word.trim()===word&&!w.ipa.trim()));
  const patch=(p:Partial<VocabularyBlock>)=>onChange({...b,...p});
- return <div className="mb-vocab-editor"><div style={{display:'flex',alignItems:'center',justifyContent:'space-between',flexWrap:'wrap',gap:8}}><div className="mb-tf-buttons" role="group"><button type="button" aria-pressed={!bulkMode} onClick={()=>setBulkMode(false)}>{ru?'Ручной ввод':'Manual Input'}</button><button type="button" aria-pressed={bulkMode} onClick={()=>setBulkMode(true)}>{ru?'Массовый ввод':'Bulk Edit'}</button></div><label style={{display:'flex',alignItems:'center',gap:8}}> {ui('Words per column')} <input type="number" style={{width:64,minHeight:32,padding:6}} min={1} max={50} value={b.wordsPerColumn||5} onChange={e=>patch({wordsPerColumn:Math.max(1,Math.min(50,Number(e.target.value)||1))})}/></label></div>
+ function serialize(rows:Word[]){return rows.filter(w=>w.word.trim()||w.ipa.trim()||w.translation.trim()).map(w=>[w.word,w.ipa,w.translation].join(' | ')).join('\n');}
+ const bulkOriginal=useRef('');
+ function openBulk(){const value=serialize(b.vocabularyWords||[]);bulkOriginal.current=value;setBulk(value);setBulkMode(true);}
+ function closeBulk(){
+  if(!bulkMode)return;
+  if(bulk!==bulkOriginal.current){
+   const current=latest.current;
+   // Pipe is the canonical separator. Keep the existing tab/dash paste aliases.
+   const rows=bulk.split(/\r?\n/).filter(x=>x.trim()).map(line=>{
+    const parts=(line.includes('|')?line.split('|'):line.includes('\t')?line.split('\t'):line.split(/\s+[—–-]\s+/)).map(x=>x.trim());
+    return {word:parts[0],ipa:parts.length>2?parts[1]:'',translation:parts.length>2?parts.slice(2).join(' | '):parts[1]||''};
+   });
+   const next={...current.b,vocabularyWords:rows};
+   latest.current={...current,b:next};current.onChange(next);
+   for(const w of rows)if(!w.ipa&&w.word)void fillIpa(w.word);
+  }
+  setBulkMode(false);setBulk('');
+ }
+ return <div className="mb-vocab-editor"><div style={{display:'flex',alignItems:'center',justifyContent:'space-between',flexWrap:'wrap',gap:8}}><div className="mb-tf-buttons" role="group"><button type="button" aria-pressed={!bulkMode} onClick={closeBulk}>{ru?'Ручной ввод':'Manual Input'}</button><button type="button" aria-pressed={bulkMode} onClick={()=>{if(!bulkMode)openBulk();}}>{ru?'Массовый ввод':'Bulk Edit'}</button></div><label style={{display:'flex',alignItems:'center',gap:8}}> {ui('Words per column')} <input type="number" style={{width:64,minHeight:32,padding:6}} min={1} max={50} value={b.wordsPerColumn||5} onChange={e=>patch({wordsPerColumn:Math.max(1,Math.min(50,Number(e.target.value)||1))})}/></label></div>
  {!bulkMode&&<><div className="mb-vocab-fields"><strong>{ui('Word')}</strong><strong>IPA</strong><strong>{ui('Translation')}</strong><span/></div>
  {words.map((w,i)=><div className="mb-vocab-fields" key={i}>{(['word','ipa','translation'] as const).map(k=><input style={{minHeight:36,padding:8}} key={k} aria-label={k+' '+(i+1)} value={w[k]} onBlur={k==='word'?e=>{if(!w.ipa.trim())void fillIpa(e.currentTarget.value);}:undefined} onChange={e=>patch({vocabularyWords:words.map((x,j)=>j===i?{...x,[k]:e.target.value}:x)})}/>)}<button type="button" aria-label={ui('Delete item')} onClick={()=>patch({vocabularyWords:words.filter((_,j)=>j!==i)})}>×</button></div>)}
  {(filling||words.some(w=>w.word.trim()&&!w.ipa.trim()))&&<button type="button" disabled={filling} aria-busy={filling} title={ru?'Поиск британской транскрипции. Для выражений возможна транскрипция отдельных слов.':'Find British IPA. Phrases may use individual word pronunciations.'} onClick={()=>void fillMissingIpa()}>{filling?(ru?'Поиск транскрипции…':'Looking up IPA…'):ui('Fill missing IPA')}</button>}
  {unresolved.length>0&&!filling&&<p role="status" style={{fontSize:12,color:'var(--muted)',overflowWrap:'anywhere'}}>{ru?'Транскрипция не найдена: ':'IPA not found: '}{unresolved.join(', ')}. {ru?'Можно повторить поиск или заполнить вручную.':'Retry or enter it manually.'}</p>}
  <button type="button" onClick={()=>patch({vocabularyWords:[...words,blank()]})}>+ {ui('Add word')}</button>
- </>}{bulkMode&&<div><textarea rows={5} placeholder={'word | [IPA] | translation\nword | translation'} value={bulk} onChange={e=>setBulk(e.target.value)}/><button type="button" onClick={()=>{const rows=bulk.split(/\r?\n/).filter(x=>x.trim()).map(line=>{const parts=line.split(/\t|\s*\|\s*|\s+[—–-]\s+/).map(x=>x.trim());return {word:parts[0],ipa:parts.length>2?parts[1]:'',translation:parts.length>2?parts.slice(2).join(' '):parts[1]||''};});patch({vocabularyWords:[...words.filter(w=>w.word.trim()||w.ipa.trim()||w.translation.trim()),...rows]});setBulk('');for(const w of rows)if(!w.ipa)void fillIpa(w.word);}}>{ui('Add words')}</button></div>}</div>;
+ </>}{bulkMode&&<div><p className="mb-help">{ru?'Одна строка — одно слово. Переключитесь на ручной ввод, чтобы применить изменения.':'One word per line. Switch to Manual Input to apply changes.'}</p><textarea rows={5} aria-label={ru?'Список слов':'Vocabulary list'} placeholder={'word | [IPA] | translation\nword | translation'} value={bulk} onChange={e=>setBulk(e.target.value)}/></div>}</div>;
 }
 export function VocabularyListPreview({block}:{block:Block}){
  const b=block as VocabularyBlock,words=(b.vocabularyWords||[]).filter(w=>w.word.trim()),n=Math.max(1,Math.min(50,Math.floor(b.wordsPerColumn||5))),columns=Array.from({length:Math.ceil(words.length/n)},(_,i)=>words.slice(i*n,(i+1)*n));
