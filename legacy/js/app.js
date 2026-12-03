@@ -1551,7 +1551,7 @@ async function deleteLesson(id){
    authoritative. The reviewed row set is revalidated atomically on apply. */
 let futureScheduleBusy=false;
 async function openFutureStudentSchedule({studentId='',action='delete',patch=null}={}){
- if(futureScheduleBusy||lessonDeleteInProgress)return false;
+ if(futureScheduleBusy||lessonDeleteInProgress||document.querySelector('dialog.pp-future-schedule[open]'))return false;
  const tr=homeworkText;
  const dialog=document.createElement('dialog');dialog.className='pp-app-dialog mb-dialog pp-future-schedule';
  dialog.style.cssText='width:min(540px,92vw);max-height:85dvh;overflow:auto';
@@ -1573,9 +1573,9 @@ async function openFutureStudentSchedule({studentId='',action='delete',patch=nul
  const cancel=el('button',tr('Cancel','Отмена')),apply=el('button',action==='delete'?tr('Delete selected lessons','Удалить выбранные занятия'):tr('Update selected lessons','Изменить выбранные занятия'));
  cancel.type=apply.type='button';apply.className=action==='delete'?'danger-btn':'primary';apply.disabled=true;actions.append(cancel,apply);
  dialog.append(h,description,student,weekday,legacyLabel);
- if(action==='update'&&patch)dialog.append(el('p',tr('New time, duration and price: ','Новое время, длительность и стоимость: ')+patch.time+' · '+patch.duration+' min · '+money(patch.price)+'. '+tr('Dates and time zones stay unchanged.','Даты и часовые пояса не меняются.')));
+ if(action==='update'&&patch)dialog.append(el('p',tr('New time, duration and price: ','Новое время, длительность и стоимость: ')+patch.time+' · '+patch.duration+' min · '+money(patch.price)+'. '+tr('Dates, time zones and statuses stay unchanged.','Даты, часовые пояса и статусы не меняются.')));
  dialog.append(status,list,actions);document.body.append(dialog);
- let rows=[],generation=0,busy=false;
+ let rows=[],generation=0;
  const selectedDays=()=>boxes.filter(b=>b.checked).map(b=>Number(b.value));
  const args=()=>({p_student_id:student.value,p_weekdays:selectedDays(),p_include_legacy:legacy.checked});
  async function refresh(){
@@ -1632,10 +1632,6 @@ async function deleteThisAndFollowingFromModal(){
   // records, identify the same recurring slot by group/student + time +
   // duration + timezone, rather than blocking "this and following".
   const legacy=!l.series_id;
-  if(legacy&&!isGroup&&!l.student_id){
-    showError(new Error('У этого старого занятия нет ни идентификатора серии, ни привязки к ученику. Безопасно определить следующие занятия невозможно.'));
-    return;
-  }
   const sameSlot=x=>{
     if(x.date<l.date)return false;
     if(String(x.time||'').slice(0,5)!==String(l.time||'').slice(0,5))return false;
@@ -1648,7 +1644,7 @@ async function deleteThisAndFollowingFromModal(){
     ?lessons.filter(sameSlot)
     :lessons.filter(x=>String(x.series_id)===String(l.series_id)&&x.date>=l.date);
   if(!targets.some(x=>String(x.id)===String(l.id))){
-    showError(new Error('Не удалось безопасно определить занятия этой серии. Ничего не удалено.'));
+    await ppNotify(homeworkText('Could not identify the group schedule. Nothing was deleted. Delete this lesson separately.','Не удалось определить расписание группы. Ничего не удалено. Можно удалить это занятие отдельно.'));
     return;
   }
   if(!await ppConfirmAction(
