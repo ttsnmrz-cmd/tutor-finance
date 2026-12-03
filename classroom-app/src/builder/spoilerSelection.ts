@@ -37,6 +37,19 @@ export function toggleTextSpoiler(root:HTMLElement,selected:Range,selection:Sele
  // Reverse order keeps earlier range boundaries intact.
  for(const group of groups.reverse()){
   if(!group.toString().trim())continue;
+  // Include fully selected inline formatting at the edges instead of leaving
+  // an empty bold/span wrapper behind when extraction crosses inline siblings.
+  const common=group.commonAncestorContainer;
+  const inline=/^(B|STRONG|I|EM|U|S|STRIKE|SPAN|A|FONT)$/;
+  let start=group.startContainer,end=group.endContainer;
+  if(start.nodeType===Node.TEXT_NODE&&group.startOffset===0){
+   while(start.parentElement&&start.parentElement!==common&&inline.test(start.parentElement.tagName)&&start===start.parentElement.firstChild)start=start.parentElement;
+   if(start!==group.startContainer)group.setStartBefore(start);
+  }
+  if(end.nodeType===Node.TEXT_NODE&&group.endOffset===(end as Text).length){
+   while(end.parentElement&&end.parentElement!==common&&inline.test(end.parentElement.tagName)&&end===end.parentElement.lastChild)end=end.parentElement;
+   if(end!==group.endContainer)group.setEndAfter(end);
+  }
   const span=document.createElement('span');span.dataset.spoiler='true';
   span.append(group.extractContents());group.insertNode(span);wrapped.unshift(span);
  }
