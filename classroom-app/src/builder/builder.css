@@ -768,3 +768,18 @@ html[data-theme] #teacher-app .mb-authoring>.mb-builder-toolbar>button.mb-builde
 .mb-builder-brand-name{font:750 21px/1.2 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;letter-spacing:-.045em;color:var(--app-header-title,var(--ink));white-space:nowrap;}
 @container builder (max-width:620px){.mb-builder-brand-name{font-size:17px;}}
 @container builder (max-width:420px){.mb-builder-brand-name{display:none;}}
+
+/* Click the authoring toolbar itself; retain a visually hidden keyboard toggle. */
+.mb-authoring>.mb-builder-toolbar[data-header-click-toggle="true"]{cursor:pointer}
+.mb-authoring>.mb-builder-toolbar[data-header-click-toggle="true"] :is(button,input,select,textarea,a,label,[role="button"]){cursor:revert}
+.mb-authoring>.mb-builder-toolbar[data-header-click-toggle="true"]>button.pp-header-keyboard-toggle,
+html[data-theme] .mb-authoring>.mb-builder-toolbar[data-header-click-toggle="true"]>button.pp-header-keyboard-toggle{
+ position:absolute!important;left:50%!important;bottom:2px!important;transform:none!important;
+ width:1px!important;height:1px!important;min-width:0!important;min-height:0!important;
+ padding:0!important;margin:0!important;border:0!important;clip-path:inset(50%);overflow:hidden!important;white-space:nowrap;box-shadow:none!important;
+}
+.mb-authoring>.mb-builder-toolbar[data-header-click-toggle="true"]>button.pp-header-keyboard-toggle:focus-visible,
+html[data-theme] .mb-authoring>.mb-builder-toolbar[data-header-click-toggle="true"]>button.pp-header-keyboard-toggle:focus-visible{
+ width:auto!important;height:30px!important;padding:4px 10px!important;clip-path:none;transform:translateX(-50%)!important;
+ z-index:50!important;outline:2px solid #d99b26!important;background:var(--pp-raised,var(--card,#fff))!important;color:var(--ink,inherit)!important;
+}
