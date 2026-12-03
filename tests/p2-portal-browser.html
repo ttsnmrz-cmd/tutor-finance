@@ -196,6 +196,7 @@ try{
    const students=document.createElement('section');students.id='tab-students';
    students.innerHTML='<div class="native-page-heading"><h1>Students</h1></div><div class="native-students-grid"><div class="native-students-panel app-card">Student list</div><div class="native-student-detail app-card">Student details</div></div>';
    main.append(students);
+   const calendar=document.createElement('div');calendar.id='dashboard-calendar';calendar.innerHTML='<div class="app-card">Calendar</div>';dashboard.append(calendar);
    const library=document.createElement('div');library.className='ml-preview ml-tree-collapsed';
    library.innerHTML='<div class="ml-layout"><div class="ml-workspace">My Materials</div></div>';
    materials.append(library);
@@ -204,7 +205,7 @@ try{
    for(const collapsed of [false,true]){
     layout.classList.toggle('sidebar-collapsed',collapsed);
     let commonLeft;
-    for(const [tab,first] of [[dashboard,metrics],[students,students.querySelector('.native-page-heading')],[main.querySelector('#tab-materials'),library]]){
+    for(const [tab,first] of [[dashboard,metrics],[students,students],[main.querySelector('#tab-materials'),library]]){
      for(const el of [...tabs,students])el.classList.toggle('hidden',el!==tab);
      const side=sidebar.getBoundingClientRect(),content=first.getBoundingClientRect(),mainRect=main.getBoundingClientRect();
      const gap=parseFloat(getComputedStyle(layout).columnGap);
@@ -224,6 +225,9 @@ try{
      if(commonLeft===undefined)commonLeft=content.left;
      else check(Math.abs(content.left-commonLeft)<=2,theme+' content jumps between tabs');
      check(getComputedStyle(sidebar).backgroundColor===expectedGlass&&getComputedStyle(sidebar).backdropFilter==='blur(1px)',theme+' sidebar glass differs from Classroom: '+getComputedStyle(sidebar).backgroundColor+' / '+getComputedStyle(sidebar).backdropFilter);
+     const surfaces=tab===dashboard?[...metrics.children,calendar]:tab===students?[students]:[library.querySelector('.ml-workspace')];
+     for(const panel of surfaces){const style=getComputedStyle(panel);check(style.backgroundColor===expectedGlass&&style.backdropFilter==='blur(1px)',theme+' mismatched workspace surface '+tab.id+': '+style.backgroundColor);check(style.borderTopLeftRadius==='12px',theme+' inconsistent workspace radius '+tab.id);}
+     if(tab===students){for(const panel of students.querySelectorAll('.native-students-panel,.native-student-detail'))check(getComputedStyle(panel).backgroundColor==='rgba(0, 0, 0, 0)',theme+' double layer in Students');}
      if(tab===dashboard){
       const heights=[...metrics.children].map(el=>el.getBoundingClientRect().height);
       check(Math.max(...heights)-Math.min(...heights)<=2,theme+' unequal dashboard card heights');
@@ -235,7 +239,7 @@ try{
     }
    }
    metrics.innerHTML=oldMetricHtml;metrics.className=oldMetricClass;
-   students.remove();library.remove();tabs.forEach((t,i)=>t.classList.toggle('hidden',oldHidden[i]));
+   calendar.remove();students.remove();library.remove();tabs.forEach((t,i)=>t.classList.toggle('hidden',oldHidden[i]));
    layout.classList.remove('sidebar-collapsed');
   }
   sidebar.remove();materials.prepend(lesson);
