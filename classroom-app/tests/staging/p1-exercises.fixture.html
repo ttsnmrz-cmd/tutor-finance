@@ -27,7 +27,9 @@ import {switchBlockType} from '../../src/builder/typeConversion.ts';
 import {TrueFalseEditor,TrueFalsePreview} from '../../src/builder/TrueFalseExercise.tsx';
 import {OrderingPreview} from '../../src/builder/OrderingExercise.tsx';
 import {LiveAnswerContext} from '../../src/builder/liveAnswers.tsx';
-import {copyExercise} from '../../src/builder/commands.ts';
+import {copyExercise,deleteSection} from '../../src/builder/commands.ts';
+import {MultipleChoicePreview} from '../../src/builder/MultipleChoiceExercise.tsx';
+import {seededShuffle} from '../../src/builder/liveAnswers.tsx';
 import '../../src/builder/builder.css';
 import '../../src/builder/preview-shared.css';
 import '../../src/builder/preview-layout.css';
@@ -48,6 +50,50 @@ function reorder(){const source=rows()[0].querySelector('.mb-order-preview-grip'
 let remoteWrites=[],remote={};
 function Shared({student=false}){const [values,setValues]=useState(remote);return React.createElement(LiveAnswerContext.Provider,{value:{student,enabled:true,shuffleSeed:'fixture',values,send:(key,value)=>{remote={...remote,[key]:value};remoteWrites.push([key,value]);setValues(remote)}}},React.createElement(OrderingPreview,{block:saved,teacherHints:!student}));}
 try{
+ // Section deletion: empty sections are safe; populated sections require an explicit choice.
+ {
+  const block={...base,id:'section-a',stage:'s',joinPrevious:true},second={...base,id:'section-b',stage:'s',joinPrevious:true},other={...base,id:'section-c',stage:'target',scope:'homework'};
+  const p={...plan(block),stages:[...plan(block).stages,{id:'target',name:'Homework',homework:true},{id:'empty',name:'Empty',homework:false}],blocks:[block,second,other]};
+  const snapshot=JSON.stringify(p);
+  const emptyRemoved=deleteSection(p,'empty');
+  check(emptyRemoved.stages.length===2&&JSON.stringify(emptyRemoved.blocks)===JSON.stringify(p.blocks),'empty section removal altered exercises');
+  let refused=false;try{deleteSection(p,'s');}catch{refused=true;}check(refused,'nonempty section deleted without explicit action');
+  refused=false;try{deleteSection(p,'s','missing');}catch{refused=true;}check(refused,'invalid destination allowed destructive removal');
+  const moved=deleteSection(p,'s','target');
+  check(moved.blocks.map(b=>b.id).join(',')==='section-c,section-a,section-b','moving section lost identity or order');
+  check(moved.blocks.every(b=>b.stage==='target'&&b.scope==='homework'),'moved scope incorrect');
+  check(moved.blocks[1].joinPrevious===false&&moved.blocks[2].joinPrevious===true,'section join boundaries not preserved');
+  const removed=deleteSection(p,'s',undefined,true);
+  check(removed.blocks.length===1&&removed.blocks[0].id===other.id,'confirmed removal affected unrelated exercise');
+  check(JSON.stringify(p)===snapshot,'section command mutated source');
+ }
+ // Multiple Choice keeps canonical option indices even when visible order changes.
+ {
+  const item={prompt:'Pick both correct answers',options:['Duplicate','Distractor','Correct','Duplicate'],choiceAnswerIndices:[2,3]};
+  const mc={...base,id:'choice-stable',type:'text',choiceMode:'multiple_choice',items:[item]};
+  const snapshot=JSON.stringify(mc);
+  const candidateSeeds=Array.from({length:24},(_,i)=>'mc-session-'+i);
+  const permutations=candidateSeeds.map(seed=>seededShuffle([0,1,2,3],seed+':'+mc.id+':0').join(','));
+  check(new Set(permutations).size>1,'multiple choice seed does not vary order');
+  const seed=candidateSeeds[permutations.findIndex(v=>v!=='0,1,2,3')];
+  let answers={};
+  function ChoiceFixture({student=true,attempt=seed}){const [values,setValues]=useState(answers);return React.createElement(LiveAnswerContext.Provider,{value:{student,enabled:true,shuffleSeed:attempt,values,send:(key,value)=>{answers={...answers,[key]:value};setValues(answers);}}},React.createElement(MultipleChoicePreview,{block:mc,teacherHints:!student}));}
+  const choiceRows=()=>[...holder.querySelectorAll('[data-choice-option]')];
+  const visibleOrder=()=>choiceRows().map(e=>e.dataset.choiceOption).join(',');
+  mount(React.createElement(ChoiceFixture,{key:'student'}));const first=visibleOrder();
+  check(first&&first!=='0,1,2,3','display order not shuffled');
+  for(const i of [2,3])flushSync(()=>choiceRows().find(e=>e.dataset.choiceOption===String(i)).querySelector('input').click());
+  check(JSON.stringify(answers[mc.id+':answers'])===JSON.stringify({0:[2,3]}),'shuffled selection saved display position instead of original index');
+  flushSync(()=>button('Check').click());
+  check(holder.querySelector('.mb-check-actions [role=status]').textContent.includes('1 / 1'),'shuffled multiple answers scored incorrectly');
+  check(visibleOrder()===first,'order changed after checking');
+  mount(React.createElement(ChoiceFixture,{key:'teacher',student:false}));
+  check(visibleOrder()===first,'teacher and student order diverged');
+  check(choiceRows().filter(e=>e.querySelector('input').checked).map(e=>Number(e.dataset.choiceOption)).sort().join(',')==='2,3','answers not restored');
+  mount(React.createElement(ChoiceFixture,{key:'reopen'}));
+  check(visibleOrder()===first,'order changed on remount');
+  check(JSON.stringify(mc)===snapshot,'preview changed the canonical options');
+ }
 
  // The join control is reachable beneath the material header and explains
  // intentional unavailability at a section boundary.
