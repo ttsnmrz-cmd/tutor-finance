@@ -2446,6 +2446,11 @@ html[data-theme] #teacher-app #classroom-materials-root .ml-builder-host>.mb-bui
 @media(min-width:701px){html[data-theme] #teacher-app #classroom-materials-root .mb-builder[data-lesson-inner-scroll="true"]>.mb-preview-workspace[data-notes-resizable]>.mb-preview-notes:not(.expanded){width:var(--pp-effective-notes-width)!important;flex:0 0 var(--pp-effective-notes-width)!important;min-width:0!important;max-width:none!important;}}
 
 /* Embedded lesson host cascade: retain shared exercise visuals against native shell specificity. */
+.mb-builder.mb-student-preview{
+ --pp-answer-selected-bg:#eee6f8;--pp-answer-selected-ink:#4e2a84;--pp-answer-selected-line:#9262ce;
+ --pp-order-grab-bg:#eee6f8;--pp-order-grab-ink:#332246;
+ --pp-gap-height:32px;
+}
 html[data-theme="dark"] .mb-builder.mb-student-preview{
  --pp-answer-selected-bg:#5a4374;--pp-answer-selected-ink:#f7f0ff;--pp-answer-selected-line:#c8a9ee;
  --pp-order-grab-bg:#493b59;--pp-order-grab-ink:#f5edf9;
