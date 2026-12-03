@@ -22,6 +22,7 @@ import {ExercisePreview} from '../../src/builder/ExercisePreview.tsx';
 import {ImageLabelingPreview,ImageLabelingEditor} from '../../src/builder/ImageLabelingExercise.tsx';
 import {ColumnsPreview,reconcileFreeWords} from '../../src/builder/ColumnsExercise.tsx';
 import {exerciseLabel} from '../../src/builder/commands.ts';
+import {canJoinExercise,orderedPreviewBlocks,groupPreviewBlocks} from '../../src/builder/exerciseGrouping.ts';
 import {switchBlockType} from '../../src/builder/typeConversion.ts';
 import {TrueFalseEditor,TrueFalsePreview} from '../../src/builder/TrueFalseExercise.tsx';
 import {OrderingPreview} from '../../src/builder/OrderingExercise.tsx';
@@ -59,7 +60,7 @@ try{
    check(input&&input.disabled===!allowed,'join eligibility wrong');
    const label=input.closest('label');
    if(!allowed){
-    check(label.title.includes('same section')&&document.getElementById(input.getAttribute('aria-describedby'))?.textContent.includes('same section'),'disabled join reason missing');
+    check(label.title.includes('No previous visible exercise')&&document.getElementById(input.getAttribute('aria-describedby'))?.textContent.includes('No previous visible exercise'),'disabled join reason missing');
     flushSync(()=>input.click());check(!edited.joinPrevious,'disabled join unexpectedly changed');
    }else{
     input.scrollIntoView({block:'center',inline:'nearest'});
@@ -70,6 +71,29 @@ try{
     flushSync(()=>label.click());check(edited.joinPrevious===false&&!input.checked,'join label not clickable');
    }
   }
+ }
+
+
+ // Cross-section join is allowed within the lesson, not into homework.
+ {
+  const first={...base,id:'join-first',type:'text',content:'First visible text',items:[]};
+  const second={...first,id:'join-second',stage:'s2',content:'Next section exercise'};
+  const hidden={...first,id:'join-hidden',stage:'s2',hiddenFromStudent:true};
+  const hw={...first,id:'join-homework',stage:'hw',scope:'homework'};
+  const hw2={...hw,id:'join-homework-two',stage:'hw2'};
+  const original=plan(first),model={...original,stages:[...original.stages,{...original.stages[0],id:'s2'},{...original.stages[0],id:'hw',homework:true},{...original.stages[0],id:'hw2',homework:true}],blocks:[first,hidden,second,hw,hw2]};
+  check(!canJoinExercise(model,first)&&canJoinExercise(model,second)&&!canJoinExercise(model,hw)&&!canJoinExercise(model,hw2),'join eligibility differs across boundaries');
+  let edited=model;
+  function CrossJoin(){const [current,setCurrent]=useState(model);const block=current.blocks.find(b=>b.id===second.id);return React.createElement(ExerciseEditor,{block,canJoinPrevious:canJoinExercise(current,block),onChange:next=>{edited={...current,blocks:current.blocks.map(b=>b.id===next.id?next:b)};setCurrent(edited);},onSave:()=>{},saveStatus:'saved'});}
+  mount(React.createElement(CrossJoin));
+  const checkbox=holder.querySelector('input[aria-label="Show together with previous"]');
+  check(!checkbox.disabled,'cross-section checkbox still disabled');flushSync(()=>checkbox.click());
+  check(checkbox.checked&&edited.blocks.find(b=>b.id===second.id).joinPrevious,'cross-section checkbox failed to save');
+  check(groupPreviewBlocks(edited,orderedPreviewBlocks(edited,false)).map(g=>g.map(b=>b.id).join(',')).join('|')==='join-first,join-second','preview grouping did not follow checkbox');
+  check(groupPreviewBlocks(edited,orderedPreviewBlocks(edited,true)).length===2,'homework sections grouped unexpectedly');
+  mount(React.createElement(ExercisePreview,{key:'cross-section-join',plan:edited,selected:second.id,scopeKey:'cross-section-join',onBack:()=>{}}));
+  check(holder.querySelectorAll('[data-preview-element]').length===2,'joined exercises not rendered together');
+  check(holder.querySelector('[data-preview-element="join-first"]')&&holder.querySelector('[data-preview-element="join-second"]'),'wrong exercises rendered together');
  }
 
  // Filled optional exercise text must be discoverable without opening the editor.
