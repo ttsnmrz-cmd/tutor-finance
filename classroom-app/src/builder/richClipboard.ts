@@ -1,5 +1,6 @@
 import {trimEditorTail} from './trimEditorTail';
 import {sanitizeHtml} from './textFormatting';
+import {ordinaryMarkupHtml} from './profiprofitMarkup';
 
 // Only import editable content, not app UI, foreign image IDs or answer IDs.
 export function clipboardMarkup(html:string){
@@ -44,14 +45,14 @@ export function plainTableMarkup(text:string):string{
  return sanitizeHtml(table.outerHTML);
 }
 
-export function insertRichClipboard(root:HTMLElement|null,data:DataTransfer){
+export function insertRichClipboard(root:HTMLElement|null,data:DataTransfer,mode:'normal'|'markup'|'literal'='normal'){
  const selection=window.getSelection();
  if(!root||!selection?.rangeCount||!root.contains(selection.getRangeAt(0).commonAncestorContainer))return false;
  const range=selection.getRangeAt(0);
  const cell=(n:Node)=>(n instanceof Element?n:n.parentElement)?.closest('td,th');
  const text=data.getData('text/plain').replace(/(?:[ \t\u00a0]*[\r\n])+[\s\u200B\uFEFF]*$/,'');
  const rich=clipboardMarkup(data.getData('text/html'));
- const html=/<table[\s>]/i.test(rich)?rich:plainTableMarkup(text)||rich;
+ const html=mode==='literal'?'':mode==='markup'?plainTableMarkup(text)||ordinaryMarkupHtml(text):/<table[\s>]/i.test(rich)?rich:plainTableMarkup(text)||rich;
  // Prevent nested tables and cross-cell deletion; use the plain representation in a cell.
  if(cell(range.startContainer)!==cell(range.endContainer))return false;
  if(html&&(!cell(range.startContainer)||!/<table[\s>]/i.test(html))){
