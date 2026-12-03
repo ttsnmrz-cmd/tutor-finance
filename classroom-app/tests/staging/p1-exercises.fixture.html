@@ -107,6 +107,11 @@ try{
   mount(React.createElement(LessonPace,{plan:fallback,elapsed:1200,targetMinutes:60,running:true,scope}));
   check(holder.querySelector('[data-pace-style="snail"]')&&holder.querySelector('[data-pace-state="untimed"]')&&!holder.querySelector('.pp-pace-clock'),'untimed snail missing or shows false time marker');
   check(holder.querySelector('.pp-pace-label').textContent.includes('1/3'),'untimed progress count missing');
+  mount(React.createElement(LessonPace,{plan:fallback,elapsed:1200,targetMinutes:60,running:true,scope,embedded:true}));
+  check(holder.querySelector('.pp-pace-track-marker').style.left==='37.5%','snail must follow active navigation step');
+  check(holder.querySelector('.pp-pace-track-trophy')&&!holder.querySelector('.pp-pace-label')&&!holder.querySelector('.pp-pace-display'),'embedded pace must use existing track without text');
+  mount(React.createElement(LessonPace,{plan:buildPacePlan(untimed,groups,0,['a']),elapsed:1200,targetMinutes:60,running:true,scope,embedded:true}));
+  check(holder.querySelector('.pp-pace-track-marker').style.left==='12.5%','snail must follow navigation backwards');
   mount(React.createElement('div'));
   localStorage.removeItem(key);
  }
