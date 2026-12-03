@@ -19,7 +19,9 @@ export function createOrderingStart(initial:readonly number[],shuffle:(attempt:n
  if(initial.length<2)return [...initial];
  for(let attempt=0;attempt<24;attempt++){
   const candidate=shuffle(attempt);
-  if(orderingNeedsMultipleMoves(candidate))return candidate;
+  // Avoid long runs in source order (including a simple rotation of the list).
+  const hasRun=candidate.length>=4&&candidate.some((v,i)=>i>=2&&candidate[i-1]===v-1&&candidate[i-2]===v-2);
+  if(!hasRun&&orderingNeedsMultipleMoves(candidate))return candidate;
  }
  return [...initial].reverse();
 }
