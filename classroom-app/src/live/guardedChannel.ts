@@ -46,7 +46,7 @@ export function guardedClassroomChannel(sessionId:string,event:LiveEvent,student
   },
   async send(message:{type:'broadcast';event:LiveEvent;payload:Record<string,unknown>}){
    if(closed||!connected||!channel)return 'error';
-   if(message.payload.type==='pointer'||message.payload.type==='annotations-preview'){
+   if(message.payload.type==='annotations-preview'){
     const now=performance.now();if(now-lastTransientSend<100)return 'ok';lastTransientSend=now;
    }
    send=send.then(async()=>{

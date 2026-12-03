@@ -13,4 +13,9 @@ CREATE POLICY pp_bounded_classroom_signing ON storage.objects AS RESTRICTIVE
   bucket_id NOT IN ('classroom-images','classroom-media')
   OR NOT storage.allow_any_operation(ARRAY['object.sign','object.sign_many','render.image_sign'])
  );
+-- The legacy media policy permits anon SELECT across classroom-media.
+-- Student media is now delivered by the session-authorized Edge signer.
+CREATE POLICY pp_no_anonymous_classroom_direct_read ON storage.objects AS RESTRICTIVE
+ FOR SELECT TO anon
+ USING (bucket_id NOT IN ('classroom-images','classroom-media'));
 COMMIT;

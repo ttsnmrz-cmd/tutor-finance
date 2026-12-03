@@ -734,9 +734,16 @@ async function saveStudent(){
     if(google_meet_url&&!/^https:\/\/meet\.google\.com\/[a-zA-Z0-9_-]+(?:\?[^\s#]*)?$/.test(google_meet_url)){switchStudentSettingsTab('general');alert(document.documentElement.lang==='en'?'Enter a valid Google Meet link.':'Введите корректную ссылку Google Meet.');return;}
     const oldPrice=Number(s.price??40);
     const priceChanged=Number.isFinite(price)&&price!==oldPrice;
-    const updateFuturePrices=priceChanged&&confirm(
-      'Стоимость занятия изменена: '+oldPrice+' → '+price+'.\n\nИзменить стоимость уже созданных будущих занятий для этого ученика?\n\nНажмите «ОК», чтобы обновить расписание, или «Отмена», чтобы новая цена применялась только к новым занятиям.'
-    );
+    let updateFuturePrices=false;
+    if(priceChanged){
+      const choice=await ppAskDialog(
+        homeworkText('Lesson price changed','Изменение стоимости занятия'),
+        homeworkText('Lesson price: ','Стоимость занятия: ')+oldPrice+' → '+price+'.\n\n'+homeworkText('Where should the new price apply?','К каким занятиям применить новую стоимость?'),
+        [{value:'cancel',label:homeworkText('Cancel','Отмена')},{value:'new',label:homeworkText('New lessons only','Только новые занятия')},{value:'future',label:homeworkText('Include scheduled lessons','Включая запланированные'),primary:true}]
+      );
+      if(choice!=='new'&&choice!=='future')return;
+      updateFuturePrices=choice==='future';
+    }
 
     const old=s.name;
 

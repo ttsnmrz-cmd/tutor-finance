@@ -644,13 +644,7 @@ html[data-pp-teacher-wallpaper] #teacher-app > .native-layout > #teacher-main,
 html[data-pp-teacher-wallpaper] #teacher-app #tab-dashboard {
  background:transparent!important;
 }
-html[data-pp-teacher-wallpaper] #teacher-app #tab-students :is(.native-students-panel,.native-student-detail),
-html[data-pp-teacher-wallpaper] #teacher-app #tab-dashboard :is(#dashboard-cards > *,#dashboard-calendar,.native-calendar) {
- background:var(--pp-glass-surface)!important;
- border:var(--pp-shell-border-width) solid var(--pp-shell-border)!important;
- backdrop-filter:var(--pp-glass-blur)!important;
- -webkit-backdrop-filter:var(--pp-glass-blur)!important;
-}
+/* Teacher workspace surfaces are defined once with the Materials library below. */
 
 /* Canonical surface tokens shared by portal and classroom. */
 :root{--pp-surface:#F4F5F7;--pp-raised:#FFFFFF;--pp-panel-radius:12px;--pp-control-radius:8px;--app-header-surface:var(--pp-surface);--pp-glass-raised:var(--pp-raised)}
@@ -1219,6 +1213,42 @@ html[data-theme] #teacher-app #classroom-materials-root .ml-preview:not(.ml-buil
  border-color:var(--pp-shell-border)!important;
 }
 
+
+/* The teacher shell uses the same primary surface as Materials. Students has
+   one enclosing workspace, while Dashboard retains its standalone cards. */
+html[data-theme] #teacher-app #teacher-main #tab-students,
+html[data-theme] #teacher-app #teacher-main #tab-dashboard :is(#dashboard-cards>*,#dashboard-calendar){
+ background:var(--pp-classroom-surface,var(--pp-surface))!important;
+ background-image:none!important;
+ border:var(--pp-shell-border-width,1px) solid var(--pp-shell-border)!important;
+ border-radius:var(--pp-panel-radius,12px)!important;
+ backdrop-filter:var(--pp-classroom-blur,none)!important;
+ -webkit-backdrop-filter:var(--pp-classroom-blur,none)!important;
+ box-shadow:none!important;
+}
+html[data-theme] #teacher-app #teacher-main #tab-students{
+ padding:18px 20px 24px!important;box-sizing:border-box!important;margin:0!important;
+}
+html[data-theme] #teacher-app #teacher-main #tab-students>.native-page-heading{
+ padding:0!important;margin:0 0 14px!important;
+}
+html[data-theme] #teacher-app #teacher-main #tab-students>.native-page-heading h1,
+html[data-theme] #teacher-app #classroom-materials-root .ml-preview .ml-title-row h1{
+ font-size:27px!important;font-weight:760!important;line-height:1.2!important;letter-spacing:-.035em!important;
+ color:#1f242d!important;
+}
+html[data-theme="dark"] #teacher-app #teacher-main #tab-students>.native-page-heading h1,
+html[data-theme="dark"] #teacher-app #classroom-materials-root .ml-preview .ml-title-row h1{color:#f0edf5!important;}
+/* No second glass layer inside the Students workspace. Individual rows/stats
+   retain their own readable card surfaces and selected/status styling. */
+html[data-theme] #teacher-app #teacher-main #tab-students :is(.native-students-panel,.native-student-detail){
+ background:transparent!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+ border-color:var(--pp-shell-border)!important;
+}
+@media(max-width:900px){
+ html[data-theme] #teacher-app #teacher-main #tab-students{padding:12px!important;}
+}
+
 /* Time and tariff occupy one row, aligned with the date/duration grid. */
 #lesson-modal .lesson-time-price-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:start;}
 #lesson-modal .lesson-time-price-row>*{min-width:0;}
@@ -1226,6 +1256,90 @@ html[data-theme] #teacher-app #classroom-materials-root .ml-preview:not(.ml-buil
 #lesson-modal .lesson-time-price-row .lesson-time-fields select{box-sizing:border-box;min-width:0;max-width:calc((100% - 20px)/2);}
 #lesson-modal .lesson-time-price-row #edit-price{box-sizing:border-box;max-width:100%;}
 @media(max-width:390px){#lesson-modal .lesson-time-price-row{grid-template-columns:minmax(0,1fr);gap:8px;}}
+
+/* One outer geometry for Dashboard, Students and Materials. The inner
+   editor and its overlay navigation retain their own layout contract. */
+html[data-theme] #teacher-app>.native-layout>#teacher-main{
+ padding:0!important;margin:0!important;min-width:0!important;max-width:none!important;
+}
+html[data-theme] #teacher-app #teacher-main>:is(#tab-dashboard,#tab-materials){
+ margin:0!important;padding:0!important;box-sizing:border-box!important;
+}
+html[data-theme] #teacher-app #teacher-main>#tab-dashboard{
+ background:transparent!important;min-height:0!important;
+}
+html[data-theme] #teacher-app #tab-materials:not(:has(.ml-builder-host)) #classroom-materials-root{
+ margin:0!important;padding:0!important;min-width:0!important;
+}
+@media(min-width:769px){
+ html[data-theme] #teacher-app>.native-layout:not(:has(.mb-authoring,.mb-student-preview)){
+  column-gap:var(--pp-section-gap,14px)!important;
+  align-items:start!important;
+ }
+}
+html[data-theme] #teacher-app>.native-layout:not(.pp-mobile-open)>.native-sidebar,
+html[data-theme][data-pp-teacher-wallpaper] #teacher-app>.native-layout:not(.pp-mobile-open)>.native-sidebar{
+ background:var(--pp-classroom-surface,var(--pp-surface))!important;
+ border:var(--pp-shell-border-width,1px) solid var(--pp-shell-border)!important;
+ border-radius:var(--pp-panel-radius,12px)!important;
+ backdrop-filter:var(--pp-classroom-blur,none)!important;-webkit-backdrop-filter:var(--pp-classroom-blur,none)!important;
+}
+html[data-theme] #teacher-app #dashboard-cards.native-metric-strip{
+ align-items:stretch!important;grid-auto-rows:1fr;margin-top:0!important;
+}
+html[data-theme] #teacher-app #dashboard-cards.native-metric-strip>button{
+ display:flex!important;flex-direction:column!important;align-items:stretch!important;justify-content:space-between!important;
+ gap:8px;min-height:108px!important;height:100%!important;box-sizing:border-box!important;
+}
+html[data-theme] #teacher-app #dashboard-cards.native-metric-strip>button>div:first-child{
+ align-items:flex-start!important;margin-bottom:0!important;
+}
+html[data-theme] #teacher-app #dashboard-cards.native-metric-strip>button>div:last-child{margin-top:auto;}
+
+/* Desktop rail toggle floats on the right edge, like the Builder header toggle
+   rotated to a vertical boundary. It consumes no space in the navigation list.
+   Mobile and full-screen editor overlays retain their existing menu controls. */
+@media(min-width:769px){
+ html[data-theme] #teacher-app>.native-layout:not(.pp-mobile-open):not(:has(.mb-authoring,.mb-student-preview))>.native-sidebar{
+  z-index:2;
+ }
+ html[data-theme] #teacher-app>.native-layout:not(.pp-mobile-open):not(:has(.mb-authoring,.mb-student-preview))>.native-sidebar>button.classroom-sidebar-toggle{
+  position:absolute!important;top:35px!important;right:0!important;left:auto!important;
+  transform:translate(50%,-50%)!important;
+  display:inline-flex!important;align-items:center!important;justify-content:center!important;
+  width:28px!important;min-width:28px!important;max-width:28px!important;
+  height:38px!important;min-height:38px!important;padding:3px!important;margin:0!important;
+  background:var(--pp-surface)!important;border:1px solid var(--pp-shell-border)!important;
+  color:#4e2a84!important;border-radius:8px!important;box-shadow:none!important;
+  z-index:3;cursor:pointer;box-sizing:border-box!important;
+ }
+ html[data-theme="dark"] #teacher-app>.native-layout:not(.pp-mobile-open):not(:has(.mb-authoring,.mb-student-preview))>.native-sidebar>button.classroom-sidebar-toggle{
+  color:#e5d7f4!important;
+ }
+ html[data-theme] #teacher-app>.native-layout:not(.pp-mobile-open)>.native-sidebar>button.classroom-sidebar-toggle:focus-visible{
+  outline:2px solid var(--pp-control-focus-ring)!important;outline-offset:2px!important;
+ }
+}
+
+/* Navigation is a button too: reuse the shared neutral-control hover and
+   pressed tokens without changing the persistent selected-page styling. */
+html[data-theme] #teacher-app>.native-layout>.native-sidebar>button:is([data-native-tab],.classroom-sidebar-toggle,.pp-mobile-profile-entry){
+ transition:background-color .12s,color .12s,box-shadow .12s!important;
+}
+@media(hover:hover){
+ html[data-theme] #teacher-app>.native-layout>.native-sidebar>button:is([data-native-tab],.pp-mobile-profile-entry):not(:disabled):not([aria-disabled="true"]):hover,
+ html[data-theme] #teacher-app>.native-layout:not(.pp-mobile-open):not(:has(.mb-authoring,.mb-student-preview))>.native-sidebar>button.classroom-sidebar-toggle:not(:disabled):not([aria-disabled="true"]):hover{
+  filter:none!important;background:var(--pp-violet-hover-bg)!important;color:var(--pp-violet-state-fg)!important;box-shadow:var(--pp-violet-hover-shadow)!important;
+ }
+ html[data-theme] #teacher-app>.native-layout>.native-sidebar>button[data-native-tab].is-active:not(:disabled):not([aria-disabled="true"]):hover{background:var(--pp-violet-active-bg)!important;}
+}
+html[data-theme] #teacher-app>.native-layout>.native-sidebar>button:is([data-native-tab],.pp-mobile-profile-entry):not(:disabled):not([aria-disabled="true"]):active,
+html[data-theme] #teacher-app>.native-layout:not(.pp-mobile-open):not(:has(.mb-authoring,.mb-student-preview))>.native-sidebar>button.classroom-sidebar-toggle:not(:disabled):not([aria-disabled="true"]):active{
+ transition:none!important;filter:none!important;background:var(--pp-violet-active-bg)!important;color:var(--pp-violet-state-fg)!important;box-shadow:var(--pp-violet-active-shadow)!important;
+}
+@media(prefers-reduced-motion:reduce){
+ html[data-theme] #teacher-app>.native-layout>.native-sidebar>button:is([data-native-tab],.classroom-sidebar-toggle,.pp-mobile-profile-entry){transition:none!important;}
+}
 /* Platform administrator navigation is hidden unless the server confirms the role. */
 #teacher-app .native-sidebar [data-platform-admin-sidebar][hidden]{display:none!important}
 #teacher-app .native-sidebar:has(>[data-platform-admin-sidebar]:not([hidden])) [data-platform-admin-sidebar]{margin-top:auto!important;}

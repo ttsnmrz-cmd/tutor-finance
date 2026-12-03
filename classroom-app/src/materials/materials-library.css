@@ -529,3 +529,10 @@ body:has([data-pp-app-loader]) .ml-restore-loading{visibility:hidden;}
 :root[data-theme="dark"] .ml-preview .ml-library-actions>button.ml-import-icon:hover{
  background:linear-gradient(var(--soft),var(--soft)) padding-box,linear-gradient(125deg,#E9A64C,#E783AA 30%,#A18BE8 58%,#66BBD7 82%,#78C9A8) border-box!important;
 }
+
+/* On the root page the heading already identifies the location. Keep library
+   tabs in that same row; allow wrapping on narrower workspaces. */
+.ml-preview .ml-root-title-row{display:flex!important;flex-wrap:wrap!important;align-items:center!important;gap:8px 12px!important;}
+.ml-preview .ml-root-title-row>.ml-library-tabs{flex:1 1 auto;min-width:0;}
+.ml-preview .ml-root-title-row>.ml-library-actions{margin-inline-start:auto;}
+@container workspace (max-width:680px){.ml-preview .ml-root-title-row>.ml-library-tabs{order:1;flex:1 1 100%;justify-content:flex-start;margin-inline-start:0;}}

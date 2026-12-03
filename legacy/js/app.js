@@ -2027,7 +2027,7 @@ async function openPublicCalendarLesson(index){
 
  const studentId=new URLSearchParams(location.search).get('student');
  try{
-  const {data,error}=await ppStudentRpc('get_public_student_lesson_material',{p_student_id:studentId,p_calendar_lesson_id:Number(l.id)});
+  const {data,error}=await ppLoadStudentLiveMaterial({p_student_id:studentId,p_calendar_lesson_id:Number(l.id)});
   if(error)throw error;
   if(!data?.plan)throw Error('Lesson material is not available.');
   sessionStorage.setItem('pp-student-live-lesson',JSON.stringify({studentId,lessonId:Number(l.id)}));
@@ -2042,6 +2042,7 @@ function ppCanJoinProtectedLesson(){
  return false;
 }
 let publicQuickActionsLoading=false;
+let publicLiveStatusReady=false;
 function setPublicQuickActionsLoading(loading){
  publicQuickActionsLoading=loading;
  const bar=document.querySelector('#student-public-view .pp-student-quick-actions');
@@ -2139,6 +2140,12 @@ function updatePublicJoinButton(){
  const active=candidates.filter(l=>publicStudentLiveStatuses.get(String(l.id)).status==='active');
  const lesson=active.find(l=>publicCalendarTimeStatus(l)==='in_progress')||active.find(l=>publicCalendarTimeStatus(l)==='scheduled')||active.at(-1)||candidates.filter(l=>publicStudentLiveStatuses.get(String(l.id)).status==='completed').at(-1);
  button.hidden=!lesson;
+ let placeholder=header.querySelector('.pp-student-join-skeleton');
+ if(!publicLiveStatusReady&&!lesson){
+  if(!placeholder){placeholder=document.createElement('span');placeholder.className='pp-student-join-skeleton';placeholder.setAttribute('role','status');header.prepend(placeholder);}
+  placeholder.setAttribute('aria-label',homeworkText('Checking lesson availability','Проверяем доступность занятия'));
+  placeholder.title=homeworkText('Checking lesson availability','Проверяем доступность занятия');
+ }else placeholder?.remove();
  if(publicQuickActionsLoading)setPublicQuickActionsLoading(true);
  button.textContent=window.getLanguage?.()==='en'?'Join lesson →':'Перейти на занятие →';
  button.onclick=async()=>{if(!lesson||button.disabled)return;button.disabled=true;try{await openPublicCalendarLesson(publicStudentCalendarLessons.indexOf(lesson));}finally{button.disabled=false;}};
@@ -2148,7 +2155,7 @@ function startPublicJoinPolling(studentId){
  if(publicJoinPolling)return;publicJoinPolling=true;
  async function refresh(){
   try{const {data,error}=await ppStudentRpc('get_public_student_live_status',{p_student_id:studentId});
-   if(!error&&Array.isArray(data)){const next=new Map(data.map(x=>[String(x.calendar_lesson_id),x]));const changed=JSON.stringify([...next])!==JSON.stringify([...publicStudentLiveStatuses]);publicStudentLiveStatuses=next;renderPublicStudentCalendar();updatePublicJoinButton();}
+   if(!error&&Array.isArray(data)){const next=new Map(data.map(x=>[String(x.calendar_lesson_id),x]));const changed=JSON.stringify([...next])!==JSON.stringify([...publicStudentLiveStatuses]);publicLiveStatusReady=true;publicStudentLiveStatuses=next;renderPublicStudentCalendar();updatePublicJoinButton();}
   }catch(e){console.warn('Live lesson status refresh failed',e);}
   finally{setTimeout(refresh,3000);}
  }
@@ -2567,30 +2574,21 @@ function showPublicLessonMaterial(data,studentId,lessonId){
  noteArea.replaceWith(richNotes);
  notesTitle.style.cssText+=';display:flex;align-items:center;justify-content:space-between';notesTitle.append(ppNotesCopyButton(richNotes));
  let previousNotes=null,notesPulseTimer;
- async function refreshNotes(){
-   if(!richNotes.isConnected)return;
-   try{
-     const response=await ppStudentRpc('get_public_calendar_notes',{p_student_id:studentId,p_calendar_lesson_id:lessonId});
-     if(!richNotes.isConnected)return;
-     if(response.error){if(previousNotes===null)richNotes.textContent='Could not load teacher notes. Retrying…';}
-     else{
-       const next=JSON.stringify([String(response.data?.html||''),String(response.data?.plain||'')]);
-       if(next!==previousNotes){
-         const changed=previousNotes!==null;
-         previousNotes=next;
-         const scroll=richNotes.scrollTop;
-         renderSharedLessonNotes(richNotes,response.data);
-         richNotes.scrollTop=scroll;
-         if(changed){
-           clearTimeout(notesPulseTimer);delete notes.dataset.notesUpdated;void notes.offsetWidth;notes.dataset.notesUpdated='true';
-           notesPulseTimer=setTimeout(()=>delete notes.dataset.notesUpdated,2000);
-         }
-       }
-     }
-   }catch{if(previousNotes===null&&richNotes.isConnected)richNotes.textContent='Could not load teacher notes. Retrying…';}
-   finally{if(richNotes.isConnected)setTimeout(refreshNotes,1500);}
- }
- void refreshNotes();
+ const readNotes=ppConditionalStudentReader('get_public_calendar_notes',studentId,lessonId);
+ ppPollConnected(richNotes,()=>readNotes(value=>{
+   if(!richNotes.isConnected)return false;
+   const next=JSON.stringify([String(value?.html||''),String(value?.plain||'')]);
+   if(next===previousNotes)return;
+   const changed=previousNotes!==null;
+   previousNotes=next;
+   const scroll=richNotes.scrollTop;
+   renderSharedLessonNotes(richNotes,value);
+   richNotes.scrollTop=scroll;
+   if(changed){
+     clearTimeout(notesPulseTimer);delete notes.dataset.notesUpdated;void notes.offsetWidth;notes.dataset.notesUpdated='true';
+     notesPulseTimer=setTimeout(()=>delete notes.dataset.notesUpdated,2000);
+   }
+ }),0);
 
  let materialSignature=JSON.stringify([data.session_id,data.snapshot_id,data.snapshot_id?data.status:null,data.plan]);
  function mountMaterial(next){
@@ -2599,21 +2597,78 @@ function showPublicLessonMaterial(data,studentId,lessonId){
  }
  if(typeof window.mountProfiProfitStudentLesson==='function')mountMaterial(data);
  else{host.textContent='Loading Classroom…';let count=0;const wait=setInterval(()=>{if(!host.isConnected){clearInterval(wait);return;}if(typeof window.mountProfiProfitStudentLesson==='function'){clearInterval(wait);mountMaterial(data);}else if(++count>30){clearInterval(wait);host.textContent='Classroom is unavailable. Please refresh the page.';}},300);}
- async function refreshMaterial(){
-   if(!host.isConnected)return;
-   try{
-     const {data:next,error}=await ppStudentRpc('get_public_student_lesson_material',{p_student_id:studentId,p_calendar_lesson_id:lessonId});
-     if(!host.isConnected||error||!next?.plan||typeof window.mountProfiProfitStudentLesson!=='function')return;
-     const signature=JSON.stringify([next.session_id,next.snapshot_id,next.snapshot_id?next.status:null,next.plan]);
-     if(signature!==materialSignature&&!host.querySelector('[data-snapshot-unsaved]')){
-       sessionStorage.removeItem('student:'+next.session_id+':exercise');
-       mountMaterial(next);
-       materialSignature=signature;
+ const readMaterial=ppConditionalStudentReader('get_public_student_lesson_material',studentId,lessonId,ppLiveMaterialVersions.get(data));
+ ppPollConnected(host,()=>readMaterial(next=>{
+   if(!host.isConnected||typeof window.mountProfiProfitStudentLesson!=='function')return false;
+   if(!next?.plan)return;
+   const signature=JSON.stringify([next.session_id,next.snapshot_id,next.snapshot_id?next.status:null,next.plan]);
+   if(signature===materialSignature)return;
+   // Do not acknowledge a new revision until pending answers can be retained.
+   if(host.querySelector('[data-snapshot-unsaved]'))return false;
+   sessionStorage.removeItem('student:'+next.session_id+':exercise');
+   mountMaterial(next);
+   materialSignature=signature;
+ }));
+}
+
+const ppLiveMaterialVersions=new WeakMap();
+function ppMissingConditionalRpc(error){
+ return error?.code==='PGRST202'||error?.code==='42883';
+}
+async function ppLoadStudentLiveMaterial(args){
+ const name='get_public_student_lesson_material';
+ const {data,error}=await ppStudentRpc(name,{...args,p_if_version:null});
+ if(ppMissingConditionalRpc(error))return ppStudentRpc(name,args);
+ if(error)return {data:null,error};
+ if(data.data)ppLiveMaterialVersions.set(data.data,data.version);
+ return {data:data.data,error:null};
+}
+function ppConditionalStudentReader(name,studentId,lessonId,initialVersion=null){
+ const args={p_student_id:studentId,p_calendar_lesson_id:lessonId};
+ let version=initialVersion, conditional=true;
+ return async function read(accept){
+   if(conditional){
+     const result=await ppStudentRpc(name,{...args,p_if_version:version});
+     if(ppMissingConditionalRpc(result.error))conditional=false;
+     else{
+       if(result.error)throw result.error;
+       if(result.data.changed&&accept(result.data.data)!==false)version=result.data.version;
+       return;
      }
-   }catch(e){console.warn('Live material refresh failed',e);}
-   finally{if(host.isConnected)setTimeout(refreshMaterial,1500);}
+   }
+   const result=await ppStudentRpc(name,args);
+   if(result.error)throw result.error;
+   accept(result.data);
+ };
+}
+
+function ppPollConnected(element,refresh,initialDelay=1500){
+ let timer,running=false,failures=0;
+ function schedule(delay){
+   clearTimeout(timer);
+   if(element.isConnected)timer=setTimeout(tick,delay);
+   else dispose();
  }
- setTimeout(refreshMaterial,1500);
+ function dispose(){
+   clearTimeout(timer);
+   window.removeEventListener('online',wake);
+   document.removeEventListener('visibilitychange',wake);
+ }
+ function wake(){
+   if(!element.isConnected){dispose();return;}
+   if(!document.hidden&&!running)schedule(0);
+ }
+ async function tick(){
+   if(!element.isConnected){dispose();return;}
+   if(document.hidden||navigator.onLine===false){schedule(1500);return;}
+   running=true;
+   try{await refresh();failures=0;}
+   catch{failures=Math.min(5,failures+1);}
+   finally{running=false;schedule(Math.min(30000,1500*2**failures));}
+ }
+ window.addEventListener('online',wake);
+ document.addEventListener('visibilitychange',wake);
+ schedule(initialDelay);
 }
 
 function ppNotesCopyButton(body){
@@ -2822,6 +2877,7 @@ async function initPublicStudent(){
 
   const loader=showAppLoadingOverlay();
   publicQuickActionsLoading=true;
+  publicLiveStatusReady=false;
   view.classList.remove('hidden');
   nameEl.textContent='Загрузка...';
   errorEl.textContent='';
@@ -2860,13 +2916,17 @@ async function initPublicStudent(){
     }
     await ppLoadAppearance(id);
     nameEl.textContent='Ученик: '+publicStudent.name;
-    const live=await ppStudentRpc('get_public_student_live_status',{p_student_id:id});
-    if(!live.error&&Array.isArray(live.data))publicStudentLiveStatuses=new Map(live.data.map(x=>[String(x.calendar_lesson_id),x]));
-    else if(live.error)console.warn('Live status unavailable:',live.error.message);
+    try{
+      const live=await ppStudentRpc('get_public_student_live_status',{p_student_id:id});
+      if(!live.error&&Array.isArray(live.data)){publicStudentLiveStatuses=new Map(live.data.map(x=>[String(x.calendar_lesson_id),x]));publicLiveStatusReady=true;}
+      else console.warn('Live status unavailable:',live.error?.message);
+    }catch(e){console.warn('Live status unavailable:',e);}
+    ensureStudentPortalLayout();
     await openStudentCabinet();
-    loader.remove();
     await refreshPublicHomework(id);
+    updatePublicJoinButton();
     setPublicQuickActionsLoading(false);
+    loader.remove();
     await restorePublicHomework(id);
     // Restore an active lesson after a refresh, without requiring the student
     // to return to the dashboard or confirm joining again.
@@ -2875,7 +2935,7 @@ async function initPublicStudent(){
       if(saved?.studentId===id&&Number.isSafeInteger(saved.lessonId)){
         const liveRow=publicStudentLiveStatuses.get(String(saved.lessonId));
         if(liveRow?.has_material&&(liveRow.status!=='active'||ppCanJoinProtectedLesson())){
-          const resumed=await ppStudentRpc('get_public_student_lesson_material',{p_student_id:id,p_calendar_lesson_id:saved.lessonId});
+          const resumed=await ppLoadStudentLiveMaterial({p_student_id:id,p_calendar_lesson_id:saved.lessonId});
           if(!resumed.error&&resumed.data?.plan)showPublicLessonMaterial(resumed.data,id,saved.lessonId);
           else sessionStorage.removeItem('pp-student-live-lesson');
         }else sessionStorage.removeItem('pp-student-live-lesson');
@@ -2942,8 +3002,10 @@ function renderPublicStudentFinances(ls,ps){
   const dashboardBalance=document.getElementById('public-dashboard-balance');if(dashboardBalance)dashboardBalance.textContent=money(paid-spent);
 }
 let publicFinanceRefreshStarted=false,publicFinanceRefreshBusy=false;
+let publicFinanceLastRefresh=0;
 async function refreshPublicStudentFinances(){
- if(publicFinanceRefreshBusy||document.hidden||!publicStudent?.id)return;
+ if(publicFinanceRefreshBusy||document.hidden||navigator.onLine===false||!publicStudent?.id)return;
+ if(Date.now()-publicFinanceLastRefresh<1000)return;
  const studentId=String(publicStudent.id);
  publicFinanceRefreshBusy=true;
  try{
@@ -2955,12 +3017,13 @@ async function refreshPublicStudentFinances(){
   renderPublicStudentFinances(snapshot.lessons,snapshot.payments);
   publicStudentPayments=snapshot.payments;
  }catch(error){console.warn('Student finance refresh failed:',error?.message||error);}
- finally{publicFinanceRefreshBusy=false;}
+ finally{publicFinanceLastRefresh=Date.now();publicFinanceRefreshBusy=false;}
 }
 function startPublicFinanceRefresh(){
  if(publicFinanceRefreshStarted)return;
  publicFinanceRefreshStarted=true;
  // Do not reload the cabinet or interrupt a live lesson, homework or notes.
+ window.addEventListener('online',()=>void refreshPublicStudentFinances());
  window.addEventListener('focus',()=>void refreshPublicStudentFinances());
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)void refreshPublicStudentFinances();});
  setInterval(()=>void refreshPublicStudentFinances(),30000);

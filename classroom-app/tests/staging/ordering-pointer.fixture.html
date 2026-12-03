@@ -1,0 +1,16 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Ordering pointer regression</title><div id="target"></div><script type="module">
+import React,{useState} from 'react';
+import {createRoot} from 'react-dom/client';
+import {OrderingPreview} from '../../src/builder/OrderingExercise.tsx';
+import {LiveAnswerContext} from '../../src/builder/liveAnswers.tsx';
+import '../../src/builder/builder.css';
+import '../../src/builder/preview-shared.css';
+import '../../src/builder/preview-layout.css';
+const items=['Reclining your seat during a meal.','Using both armrests.','Taking up too much space in the overhead locker.','Playing music without headphones.','Blocking the aisle while looking for something in your bag.','Asking someone to swap seats after they have paid extra for their seat.','Standing up as soon as the aircraft lands.'].map(prompt=>({prompt}));
+const block={id:'ordering-pointer',stage:'s',type:'ranking',title:'Would you complain?',content:'',instructions:'',items,scope:'lesson',role:'practice',objectives:[],freeOrdering:!location.search.includes('scored')};
+function Fixture(){
+ const [values,setValues]=useState({});
+ return React.createElement(LiveAnswerContext.Provider,{value:{student:false,enabled:true,shuffleSeed:'pointer-fixture',values,send:(key,value)=>setValues(old=>({...old,[key]:value}))}},React.createElement('section',{className:'mb-builder mb-student-preview'},React.createElement('div',{className:'mb-student-body'},React.createElement(OrderingPreview,{block})),React.createElement('output',{id:'saved'},JSON.stringify(values))));
+}
+createRoot(document.querySelector('#target')).render(React.createElement(Fixture));
+</script></html>

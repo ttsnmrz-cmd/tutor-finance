@@ -56,3 +56,45 @@ test('accepts spaced legacy slashes while retaining literal slashes in pipe synt
  const canonical=apply(blank,'[and/or | *input / output | https://example.com]');
  assert.deepEqual(canonical.items[0].options,['and/or','input / output','https://example.com']);
 });
+
+
+const {parseTypedGaps,serializeTypedGaps,materializeTypedGaps}=await import('../src/builder/typedGapBulk.ts');
+test('typed gaps import phrases and leave Russian hints, punctuation and line breaks visible',()=>{
+ const source="I'd rather have an **aisle seat** (место у прохода) than a **middle seat** (место посередине).\r\n\nCould you **recline** your seat?";
+ const parsed=parseTypedGaps(source);
+ assert.deepEqual(parsed,{ok:true,content:"I'd rather have an ____ (место у прохода) than a ____ (место посередине).\n\nCould you ____ your seat?",answers:['aisle seat','middle seat','recline']});
+ for(const choiceMode of ['typed',undefined]){
+  const block={...blank,type:'gaps',choiceMode};
+  const next=materializeTypedGaps(block,parsed);
+  assert.equal(next.choiceMode,choiceMode);
+  assert.deepEqual(next.items.map(i=>i.expected),parsed.answers);
+  assert.ok(next.items.every(i=>!i.options?.length));
+  assert.equal(serializeTypedGaps(next),source.replace(/\r\n/g,'\n'));
+  assert.deepEqual(materializeTypedGaps(next,parseTypedGaps(serializeTypedGaps(next))),next);
+ }
+});
+test('gap bulk input rejects broken markers without a partial result',()=>{
+ for(const [input,line,code] of [
+  ['First **ok**.\nSecond **unfinished',2,'unclosed'],
+  ['****',1,'empty'],
+  ['**   **',1,'empty'],
+  ['**two\nlines**',1,'multiline'],
+  ['Type ____ here.',1,'raw-gap'],
+  ['**one****two**',1,'raw-gap'],
+  ['**one**_suffix',1,'raw-gap']
+ ])assert.deepEqual(parseTypedGaps(input),{ok:false,line,code});
+});
+test('gap bulk serialization escapes literal stars and keeps unchanged answer sizes',()=>{
+ const original={...blank,type:'gaps',choiceMode:'typed',content:'Use * as a symbol. ____ and ____.',items:[{prompt:'first',expected:'first',gapSize:'long'},{prompt:'second',expected:'second',gapSize:'multiline'}]};
+ const source=serializeTypedGaps(original);
+ assert.equal(source,'Use \\* as a symbol. **first** and **second**.');
+ const same=materializeTypedGaps(original,parseTypedGaps(source));
+ assert.deepEqual(same,original);
+ const changed=materializeTypedGaps(original,parseTypedGaps(source.replace('**second**','**new phrase**')));
+ assert.equal(changed.items[0],original.items[0]);
+ assert.equal(changed.items[1].expected,'new phrase');
+ assert.equal(changed.items[1].gapSize,'multiline');
+ const added=materializeTypedGaps(original,parseTypedGaps('**new**. '+source));
+ assert.equal(added.items[1],original.items[0]);
+ assert.equal(added.items[2],original.items[1]);
+});
