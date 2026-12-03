@@ -18,7 +18,7 @@ function splitInline(nodes:readonly Node[]):Line[]|null{
   }else if(node instanceof HTMLElement&&inlineTags.has(node.tagName)){
    const inner=splitInline(Array.from(node.childNodes));
    if(!inner)return null;
-   parts=inner.map(children=>{if(!children.length)return [];const clone=node.cloneNode(false);clone.appendChild(document.createDocumentFragment());for(const child of children)clone.appendChild(child);return [clone];});
+   parts=inner.map(children=>{if(!children.length)return [];const clone=node.cloneNode(false);for(const child of children)clone.appendChild(child);return [clone];});
   }else return null;
   lines[lines.length-1].push(...parts[0]);
   lines.push(...parts.slice(1));
@@ -33,7 +33,7 @@ function simpleLines(root:HTMLElement):{lines:Line[];listTag:string|null}|null{
   const lines:Line[]=[];
   for(const item of Array.from(list.childNodes)){
    if(!(item instanceof HTMLElement)||item.tagName!=='LI'||item.attributes.length)return null;
-   const parts=splitInline(Array.from(item.childNodes));if(!parts)return null;
+   const parts=item.childNodes.length===1&&item.firstChild instanceof HTMLElement&&item.firstChild.tagName==='BR'?[[]]:splitInline(Array.from(item.childNodes));if(!parts)return null;
    lines.push(...parts);
   }
   return lines.length?{lines,listTag:list.tagName}:null;
@@ -69,7 +69,8 @@ export function formatInlineChoiceList(root:HTMLElement,command:'insertOrderedLi
  const before=root.innerHTML,original=fingerprint(root);
  const whole=!range.collapsed&&range.toString()===root.textContent;
  const simple=whole?simpleLines(root):null;
- if(simple){
+ let failed=false;
+ try{if(simple){
   const tag=command==='insertOrderedList'?'OL':'UL';
   const unwrap=simple.listTag===tag;
   const wrapper=document.createElement(tag),fragment=document.createDocumentFragment();
@@ -84,8 +85,8 @@ export function formatInlineChoiceList(root:HTMLElement,command:'insertOrderedLi
   // More complex/partial selections still use the native editor. Guard
   // against the known destructive browser behavior before committing.
   document.execCommand(command,false);
- }
- if(fingerprint(root)!==original){
+ }}catch{failed=true;}
+ if(failed||fingerprint(root)!==original){
   root.innerHTML=before;
   const restored=document.createRange();restored.selectNodeContents(root);
   sel.removeAllRanges();sel.addRange(restored);
