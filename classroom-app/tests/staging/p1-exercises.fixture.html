@@ -133,6 +133,19 @@ try{
   localStorage.removeItem(scope+':timer');
   if(prior===null)localStorage.removeItem('pp-preview-focus:teacher:lesson');else localStorage.setItem('pp-preview-focus:teacher:lesson',prior);
  }
+ // Imported neutral text adapts without altering authored highlights or stored colors.
+ {
+  const priorTheme=document.documentElement.getAttribute('data-theme');
+  mount(React.createElement('div',{className:'mb-builder'},React.createElement('div',{className:'mb-rich-input',dangerouslySetInnerHTML:{__html:'<table><tbody><tr><th style="color: rgb(31, 36, 45)">Sound</th><td><span style="color: rgb(0, 0, 0)">Word</span></td><td style="background-color: rgb(255, 230, 150)"><span style="color: rgb(0, 0, 0)">Highlight</span></td></tr></tbody></table>'}})));
+  const th=holder.querySelector('th'),spans=holder.querySelectorAll('td span');
+  document.documentElement.dataset.theme='dark';
+  check(getComputedStyle(th).color==='rgb(240, 237, 245)'&&getComputedStyle(spans[0]).color==='rgb(240, 237, 245)','imported dark table text unreadable');
+  check(getComputedStyle(spans[1]).color==='rgb(0, 0, 0)','authored highlight contrast changed');
+  document.documentElement.dataset.theme='light';
+  check(getComputedStyle(th).color==='rgb(31, 36, 45)'&&th.style.color==='rgb(31, 36, 45)','stored neutral text changed');
+  if(priorTheme===null)document.documentElement.removeAttribute('data-theme');else document.documentElement.dataset.theme=priorTheme;
+  mount(React.createElement('div'));
+ }
  // Existing Exchange minutes remain authoritative and count only core lesson time.
  {
   for(const duration of [45,60,90]){
