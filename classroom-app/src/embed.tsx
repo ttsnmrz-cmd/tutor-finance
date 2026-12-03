@@ -62,3 +62,10 @@ import {StudentVocabulary} from './builder/StudentVocabulary';
 
 import {captureVocabularyWord} from './builder/vocabularyCapture';
 (window as Window&{ppCaptureVocabularyWord?:typeof captureVocabularyWord}).ppCaptureVocabularyWord=captureVocabularyWord;
+
+import {TeacherProfile} from './profile/TeacherProfile';
+(window as Window&{mountProfiProfitTeacherProfile?:(target:HTMLElement,client:SupabaseClient,identity:{user?:string;token?:string},onClose:()=>void)=>()=>void}).mountProfiProfitTeacherProfile=(target,client,identity,onClose)=>{
+ setLanguage(localStorage.getItem('profiprofit-language')==='en'?'en':'ru');
+ target.setAttribute('data-classroom-root','');const root=createRoot(target);
+ root.render(<TeacherProfile client={client} {...identity} onClose={onClose}/>);return ()=>root.unmount();
+};

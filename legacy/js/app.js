@@ -18,6 +18,7 @@ function toggleProfileMenu(){
   const button=document.getElementById('profile-menu-button');
   if(!menu||!button)return;
   ppInstallTeacherWallpaperMenu(menu);
+  ppInstallTeacherProfileMenu();
   const opening=menu.classList.contains('hidden');
   menu.classList.toggle('hidden',!opening);
   button.setAttribute('aria-expanded',String(opening));
@@ -2334,6 +2335,25 @@ function ppOpenStudentBackgrounds(){
   }
  });
 }
+function ppOpenTeacherProfile(student=false){
+ const token=student?new URLSearchParams(location.search).get('token'):null;
+ const user=student?null:window.currentUser?.id;
+ if((student&&!token)||(!student&&!user)||document.getElementById('pp-teacher-profile-dialog'))return;
+ if(typeof window.mountProfiProfitTeacherProfile!=='function'){ppNotify(homeworkText('Profile unavailable. Refresh the page.','Профиль недоступен. Обновите страницу.'));return;}
+ const dialog=document.createElement('dialog');dialog.id='pp-teacher-profile-dialog';dialog.className='app-card';dialog.setAttribute('aria-label',student?homeworkText('About my teacher','О преподавателе'):homeworkText('My Profile','Мой профиль'));
+ const host=document.createElement('div');dialog.append(host);document.body.append(dialog);
+ let cleanup;dialog.addEventListener('cancel',e=>{e.preventDefault();host.querySelector('[data-teacher-profile-close]')?.click();});
+ dialog.addEventListener('close',()=>{cleanup?.();dialog.remove();},{once:true});
+ cleanup=window.mountProfiProfitTeacherProfile(host,supabaseClient,student?{token}:{user},()=>dialog.close());dialog.showModal();
+}
+function ppInstallTeacherProfileMenu(){
+ const menu=document.getElementById('profile-menu');if(!menu)return;
+ let button=menu.querySelector('[data-teacher-profile-entry]');
+ if(!button){button=document.createElement('button');button.type='button';button.className='profile-menu-row w-full text-left';button.dataset.teacherProfileEntry='';button.onclick=()=>{menu.classList.add('hidden');document.getElementById('profile-menu-button')?.setAttribute('aria-expanded','false');ppOpenTeacherProfile();};const heading=menu.querySelector('[data-profile-heading]');if(heading)heading.after(button);else menu.prepend(button);}
+ button.textContent=homeworkText('My Profile','Мой профиль');
+}
+document.addEventListener('DOMContentLoaded',ppInstallTeacherProfileMenu);
+window.addEventListener('profiprofit:language',ppInstallTeacherProfileMenu);
 function installStudentProfileMenu(actions){
  ppApplyStudentBackground();
  actions.querySelectorAll('.pp-student-settings,.pp-student-theme-toggle').forEach(n=>n.remove());
@@ -2344,6 +2364,7 @@ function installStudentProfileMenu(actions){
  const close=()=>{menu.hidden=true;trigger.setAttribute('aria-expanded','false');};
  function refresh(){const en=window.getLanguage?.()==='en',dark=document.documentElement.dataset.theme==='dark';menu.replaceChildren();
  const item=(label,icon,action)=>{const b=document.createElement('button');b.type='button';b.className='pp-student-settings-item';const symbol=document.createElement('span');symbol.className='pp-student-settings-icon';symbol.setAttribute('aria-hidden','true');symbol.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+icon+'</svg>';const text=document.createElement('span');text.textContent=label;b.append(symbol,text);b.onclick=action;menu.append(b);return b;};
+ if(new URLSearchParams(location.search).has('token'))item(en?'About my teacher':'О преподавателе','<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',()=>{close();ppOpenTeacherProfile(true);});
  const language=item(en?'RU':'ENG','<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a15 15 0 0 1 0 18M12 3a15 15 0 0 0 0 18"/>',async()=>{window.setLanguage?.(en?'ru':'en');close();await ppSaveAppearance();location.reload();});language.setAttribute('aria-label',en?'Switch to Russian':'Переключить на английский');
  item(dark?(en?'Light theme':'Светлая тема'):(en?'Dark theme':'Тёмная тема'),dark?'<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/>':'<path d="M20.9 13A9 9 0 0 1 11 3.1 9 9 0 1 0 20.9 13Z"/>',()=>{if(typeof toggleDarkMode==='function')toggleDarkMode();void ppSaveAppearance();refresh();close();});
  item(en?'Background':'Фон кабинета','<rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8" cy="8" r="1.5"/><path d="m3 17 6-6 4 4 3-3 5 5"/>',()=>{close();ppOpenStudentBackgrounds();});}
