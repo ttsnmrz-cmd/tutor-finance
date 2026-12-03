@@ -50,6 +50,26 @@ function reorder(){const source=rows()[0].querySelector('.mb-order-preview-grip'
 let remoteWrites=[],remote={};
 function Shared({student=false}){const [values,setValues]=useState(remote);return React.createElement(LiveAnswerContext.Provider,{value:{student,enabled:true,shuffleSeed:'fixture',values,send:(key,value)=>{remote={...remote,[key]:value};remoteWrites.push([key,value]);setValues(remote)}}},React.createElement(OrderingPreview,{block:saved,teacherHints:!student}));}
 try{
+ // Material preview is a separate tab-local attempt. F5/remount restores ordering
+ // only for unchanged author exercises, not for other materials or live attempts.
+ {
+  const b={...base,id:'preview-order-reload',items:[{prompt:'One'},{prompt:'Two'},{prompt:'Three'},{prompt:'Four'},{prompt:'Five'},{prompt:'Six'}]};
+  const scope='fixture:preview-workspace:reload-order',key='pp-preview-ordering:v1:'+scope;
+  sessionStorage.removeItem(key);
+  const show=(block,instance,scopeKey=scope)=>mount(React.createElement(ExercisePreview,{key:instance,plan:plan(block),selected:block.id,scopeKey,onBack:()=>{}}));
+  show(b,'first');
+  await waitFor(()=>rows().length===6,'initial preview ordering');
+  const initial=order();flushSync(()=>rows()[1].querySelector('.mb-order-preview-grip').dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowUp',bubbles:true,cancelable:true})));
+  const moved=order();check(moved!==initial,'preview move did not apply');
+  await waitFor(()=>JSON.parse(sessionStorage.getItem(key)||'{}')[b.id]?.order?.join(',')===moved,'preview order not persisted');
+  show(b,'reloaded');await waitFor(()=>rows().length===6,'reopened preview');
+  check(order()===moved,'preview order lost on reopen');
+  show(b,'other-material',scope+'-other');await waitFor(()=>rows().length===6,'other material');
+  check(!JSON.parse(sessionStorage.getItem(key+'-other')||'{}')[b.id],'preview answer leaked to other material');
+  show({...b,items:b.items.map((item,i)=>i===0?{prompt:'Edited one'}:item)},'edited');await waitFor(()=>rows().length===6,'edited preview');
+  check(!JSON.parse(sessionStorage.getItem(key)||'{}')[b.id],'stale order restored after exercise changed');
+  sessionStorage.removeItem(key);sessionStorage.removeItem(key+'-other');
+ }
  // Section deletion: empty sections are safe; populated sections require an explicit choice.
  {
   const block={...base,id:'section-a',stage:'s',joinPrevious:true},second={...base,id:'section-b',stage:'s',joinPrevious:true},other={...base,id:'section-c',stage:'target',scope:'homework'};
