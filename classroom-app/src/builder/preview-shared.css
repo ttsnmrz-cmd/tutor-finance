@@ -385,8 +385,8 @@ html[data-theme="dark"] .mb-builder.mb-student-preview{
  --pp-answer-selected-bg:#5a4374;--pp-answer-selected-ink:#f7f0ff;--pp-answer-selected-line:#c8a9ee;
  --pp-order-grab-bg:#493b59;--pp-order-grab-ink:#f5edf9;
 }
-.mb-builder.mb-student-preview .mb-student-body :is(.mb-tf-preview .mb-tf-buttons button[aria-pressed="true"],.mb-choice-answer.selected,.mb-inline-answer-option[aria-pressed="true"],.mb-word-bank button[aria-pressed="true"]):not([data-result]),
-html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .mb-builder.mb-student-preview .mb-student-body :is(.mb-tf-preview .mb-tf-buttons button[aria-pressed="true"],.mb-choice-answer.selected,.mb-inline-answer-option[aria-pressed="true"],.mb-word-bank button[aria-pressed="true"]):not([data-result]){
+.mb-builder.mb-student-preview .mb-student-body :is(.mb-tf-preview .mb-tf-buttons button[aria-pressed="true"]):not([data-result]),
+html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .mb-builder.mb-student-preview .mb-student-body :is(.mb-tf-preview .mb-tf-buttons button[aria-pressed="true"]):not([data-result]){
  background:var(--pp-answer-selected-bg)!important;color:var(--pp-answer-selected-ink)!important;
  border-color:var(--pp-answer-selected-line)!important;box-shadow:none!important;font-weight:600!important;
 }
