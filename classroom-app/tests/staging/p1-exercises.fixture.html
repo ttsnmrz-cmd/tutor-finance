@@ -13,6 +13,7 @@ import {MaterialStructure} from '../../src/builder/MaterialStructure.tsx';
 import {packageBlock} from '../../src/exchange/packageMedia.ts';
 import {assignImportMedia} from '../../src/exchange/importUploads.ts';
 import {ExerciseEditor} from '../../src/builder/ExerciseEditor.tsx';
+import {InlineChoiceEditor} from '../../src/builder/InlineChoiceExercise.tsx';
 import {ExercisePreview} from '../../src/builder/ExercisePreview.tsx';
 import {ImageLabelingPreview,ImageLabelingEditor} from '../../src/builder/ImageLabelingExercise.tsx';
 import {ColumnsPreview,reconcileFreeWords} from '../../src/builder/ColumnsExercise.tsx';
@@ -42,6 +43,43 @@ function reorder(){const list=rows(),source=list[0].querySelector('.mb-order-pre
 let remoteWrites=[],remote={};
 function Shared({student=false}){const [values,setValues]=useState(remote);return React.createElement(LiveAnswerContext.Provider,{value:{student,enabled:true,shuffleSeed:'fixture',values,send:(key,value)=>{remote={...remote,[key]:value};remoteWrites.push([key,value]);setValues(remote)}}},React.createElement(OrderingPreview,{block:saved,teacherHints:!student}));}
 try{
+ // Regression: applying a numbered list to imported, unformatted Inline Choice
+ // must not duplicate the start of the second sentence or lose choice IDs.
+ {
+  const ids=['a0000000-0000-4000-8000-000000000001','a0000000-0000-4000-8000-000000000002','a0000000-0000-4000-8000-000000000003'];
+  const options=['must have','should have',"can't have"];
+  const sentences=['His suitcase is still at home. He ','I regret choosing a middle seat. I ','The overhead lockers are full. We '];
+  const endings=[' forgotten to put it in the taxi.',' booked an aisle seat instead.',' boarded earlier.'];
+  const text=sentences.map((prefix,i)=>prefix+'⟦choice:'+ids[i]+'⟧'+endings[i]).join('\n');
+  const originalItems=ids.map((inlineChoiceId,i)=>({inlineChoiceId,prompt:options[i],expected:options[i],options,choiceAnswerIndex:i}));
+  let current={...base,type:'text',choiceMode:'inline',content:text,items:originalItems};
+  function ListFixture(){const [block,setBlock]=useState(current);return React.createElement(InlineChoiceEditor,{block,onChange:next=>{current=next;setBlock(next);}});}
+  mount(React.createElement(ListFixture));
+  const field=holder.querySelector('.mb-inline-editable');
+  const selectAll=()=>{field.focus();const range=document.createRange();range.selectNodeContents(field);const selection=getSelection();selection.removeAllRanges();selection.addRange(range);document.dispatchEvent(new Event('selectionchange'));};
+  const command=label=>{const control=holder.querySelector('.mb-format-toolbar [aria-label="'+label+'"]');check(control,'missing '+label);flushSync(()=>{selectAll();control.click();});};
+  const expected=sentences.map((prefix,i)=>prefix+options.join(' / ')+endings[i]);
+  const assertText=()=>{check(JSON.stringify([...field.querySelectorAll('[data-choice]')].map(e=>e.dataset.choice))===JSON.stringify(ids),'list changed chip count or IDs');check(JSON.stringify(current.items)===JSON.stringify(originalItems),'list changed option metadata');check(current.content.trim().replace(/\s+/g,' ')===text.replace(/\s+/g,' '),'list duplicated or lost sentence text');};
+  command('Numbered list');
+  check(JSON.stringify([...field.querySelectorAll(':scope>ol>li')].map(el=>el.textContent))===JSON.stringify(expected),'numbered list does not contain exactly three original sentences');
+  assertText();
+  command('Bulleted list');
+  check(JSON.stringify([...field.querySelectorAll(':scope>ul>li')].map(el=>el.textContent))===JSON.stringify(expected),'bullet conversion corrupted sentences');
+  assertText();
+  command('Bulleted list');
+  check(!field.querySelector('ul,ol'),'list toggle did not remove list');assertText();
+  command('Numbered list');assertText();
+  const prior=current.content,priorHtml=field.innerHTML;
+  const originalExec=document.execCommand;
+  try{
+   // Emulate Chromium corrupting a partial-selection list command, including
+   // the synchronous input event that would otherwise save the bad DOM.
+   document.execCommand=(cmd)=>{if(cmd==='insertOrderedList'){field.prepend(document.createTextNode('DUPLICATE'));field.dispatchEvent(new InputEvent('input',{bubbles:true}));return true;}return false;};
+   flushSync(()=>{field.focus();const first=field.querySelector('li').firstChild;const range=document.createRange();range.setStart(first,0);range.setEnd(first,3);getSelection().removeAllRanges();getSelection().addRange(range);document.dispatchEvent(new Event('selectionchange'));holder.querySelector('.mb-format-toolbar [aria-label="Numbered list"]').click();});
+   check(current.content===prior&&field.innerHTML===priorHtml,'corrupt browser command escaped rollback');
+   check(holder.querySelector('[role="alert"]')?.textContent.includes('unchanged'),'safe failure message missing');
+  }finally{document.execCommand=originalExec;}
+ }
  mount(React.createElement(Editor));
  const toggle=await waitFor(()=>holder.querySelector('.mb-free-order-setting input'),'free ordering toggle');
  check(!toggle.checked,'ordinary ordering must remain default');
