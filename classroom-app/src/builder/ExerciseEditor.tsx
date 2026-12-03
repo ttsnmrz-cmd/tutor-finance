@@ -72,5 +72,13 @@ export function OptionalExerciseContent({block,onChange,ignoreStoredHtml=false}:
  const hasContent=!!(block.content.trim()||/<(?:table|img)\b|data-mec-image|data-answer-field/i.test(html||''));
  const [open,setOpen]=useState(false);
  const ru=document.documentElement.lang==='ru';
- return <div className="mb-optional-exercise-content"><div className="mb-exercise-options-row"><button type="button" className="mb-teacher-note-add" aria-expanded={open} onClick={()=>setOpen(v=>!v)}>{open?'▾':hasContent?'▸':'＋'} {ru?(hasContent?'Текст упражнения':'Добавить текст'):(hasContent?'Exercise text':'Add text')}</button></div><div hidden={!open}>{open&&<RichTextField label={ui('Content')} hideLabel compact value={block.content} html={html} onChange={onChange}/>}</div></div>;
+ const label=ru?'Текст упражнения':'Exercise text';
+ const summary=block.content.trim().replace(/\s+/g,' ')||(ru?'Встроенное содержимое':'Embedded content');
+ return <div className="mb-optional-exercise-content">
+  {!open&&!hasContent?<div className="mb-exercise-options-row"><button type="button" className="mb-teacher-note-add" aria-expanded={false} onClick={()=>setOpen(true)}>＋ {ru?'Добавить текст':'Add text'}</button></div>:
+   <div className={'mb-teacher-note-card mb-foldable-note mb-exercise-text-card'+(open?' is-open':'')}>
+    <div className="mb-teacher-note-heading mb-exercise-options-row"><button type="button" className="mb-teacher-note-toggle" aria-expanded={open} onClick={()=>setOpen(v=>!v)}><span aria-hidden="true">{open?'▾':'▸'}</span><strong>{label}</strong>{hasContent&&!open&&<span className="mb-teacher-note-summary">{summary}</span>}</button></div>
+    {open&&<RichTextField label={ui('Content')} hideLabel compact value={block.content} html={html} onChange={onChange}/>}
+   </div>}
+ </div>;
 }
