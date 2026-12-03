@@ -72,12 +72,25 @@ export function exportBulkMarkup(block:Block,kind:'gap'|'choice'):string|null{
  try{
   let source='',previousBlock=false;
   for(const node of Array.from(root.childNodes)){
-   const structural=node instanceof HTMLElement&&['H2','H3','UL','OL'].includes(node.tagName);
+   const structural=node instanceof HTMLElement&&['H2','H3','UL','OL','TABLE'].includes(node.tagName);
    if(structural){
     if(source&&!source.endsWith('\n'))source+='\n';
     const el=node as HTMLElement;
-    if(el.attributes.length)throw Error('Unsupported block');
-    if(el.tagName==='H2'||el.tagName==='H3')source+=(el.tagName==='H2'?'## ':'### ')+Array.from(el.childNodes).map(inline).join('');
+    if(el.tagName!=='TABLE'&&el.attributes.length)throw Error('Unsupported block');
+    if(el.tagName==='TABLE'){
+     const table=el as HTMLTableElement;
+     if(!table.tHead||table.tHead.rows.length!==1||table.tBodies.length!==1)throw Error('Unsupported table');
+     const rows=Array.from(table.rows);
+     const width=rows[0].cells.length;
+     if(width<2||rows.some(row=>row.cells.length!==width))throw Error('Unsupported table shape');
+     const rendered=rows.map(row=>'| '+Array.from(row.cells).map(cell=>{
+      const value=Array.from(cell.childNodes).map(inline).join('');
+      if(value.includes('\n'))throw Error('Multiline table cell');
+      return value;
+     }).join(' | ')+' |');
+     rendered.splice(1,0,'| '+Array(width).fill('---').join(' | ')+' |');
+     source+=rendered.join('\n');
+    }else if(el.tagName==='H2'||el.tagName==='H3')source+=(el.tagName==='H2'?'## ':'### ')+Array.from(el.childNodes).map(inline).join('');
     else source+=Array.from(el.children).map((li,i)=>{
      if(li.tagName!=='LI'||li.attributes.length)throw Error('Unsupported list');
      return (el.tagName==='UL'?'- ':String(i+1)+'. ')+Array.from(li.childNodes).map(inline).join('');
