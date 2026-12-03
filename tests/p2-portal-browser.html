@@ -36,6 +36,24 @@ try{
  const check=(v,m)=>{if(!v)throw Error(m)};
  const settings=document.getElementById('tab-settings');
  const initialLanguage=getLanguage();
+ const calendarLabels=document.createElement('div');
+ const labelPairs=[
+  ['Материалы','Materials'],
+  ['▶ Перейти к занятию','▶ Go to lesson'],
+  ['Удалить это занятие и последующие','Delete this and following lessons'],
+  ['Сохранить это занятие и последующие','Save this and following lessons'],
+  ['Нет занятий','No lessons'],
+  ['Не удалось определить будущие занятия. Ничего не удалено. Можно удалить это занятие отдельно.','Could not identify the future lessons. Nothing was deleted. You can delete this lesson individually.'],
+  ['Не удалось определить будущие занятия. Ничего не изменено. Можно сохранить это занятие отдельно.','Could not identify the future lessons. Nothing was changed. You can save this lesson individually.']
+ ];
+ for(const [ru,en] of labelPairs){const node=document.createElement('button');node.textContent=ru;node.title=ru;calendarLabels.append(node);}
+ document.body.append(calendarLabels);
+ for(const lang of ['en','ru','en','ru']){
+  setLanguage(lang);
+  labelPairs.forEach((pair,i)=>{const expected=pair[lang==='en'?1:0];check(calendarLabels.children[i].textContent===expected&&calendarLabels.children[i].title===expected,lang+' calendar label failed: '+expected);});
+ }
+ calendarLabels.remove();
+
  const status=document.getElementById('teacher-telegram-status');
  const telegramLink=settings.querySelector('a[href*="t.me"]');
  const username=settings.querySelector('#teacher-telegram-username');
