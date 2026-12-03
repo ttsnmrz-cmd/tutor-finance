@@ -19,18 +19,30 @@ function setLessonFeedbackBadge(button,saved){
  const path=button.querySelector('svg path:last-child');if(path)path.setAttribute('d',saved?'m8 10 3 3 5-6':'M9 10h6m-3-3v6');
  button.disabled=false;
 }
+async function getEligibleFeedbackIds(ids){
+ const {data,error}=await supabaseClient.rpc('get_lesson_feedback_eligible_ids',{p_lesson_ids:ids.map(String)});
+ if(error)throw error;
+ if(!Array.isArray(data))throw Error('Invalid feedback eligibility response');
+ return new Set(data.map(String));
+}
+function disableUnfinishedFeedback(button){
+ button.disabled=true;button.title=feedbackTr('Finish the live lesson before adding feedback','Сначала завершите онлайн-занятие');
+ button.setAttribute('aria-label',button.title);
+}
 async function loadLessonFeedbackBadges(root,studentId){
  if(!root)return;
  const buttons=[...root.querySelectorAll('[data-feedback-lesson]')];if(!buttons.length)return;
  try{
   const {data:auth,error:authError}=await supabaseClient.auth.getUser();if(authError||!auth?.user)throw authError||Error('Not signed in');
-  const found=new Set();
+  const found=new Set(),eligible=new Set();
   for(let i=0;i<buttons.length;i+=100){
-   const {data,error}=await supabaseClient.from('lesson_feedback').select('lesson_id').eq('teacher_id',auth.user.id).in('lesson_id',buttons.slice(i,i+100).map(b=>b.dataset.feedbackLesson));
+   const ids=buttons.slice(i,i+100).map(b=>b.dataset.feedbackLesson);
+   for(const id of await getEligibleFeedbackIds(ids))eligible.add(id);
+   const {data,error}=await supabaseClient.from('lesson_feedback').select('lesson_id').eq('teacher_id',auth.user.id).in('lesson_id',ids);
    if(error)throw error;for(const row of data||[])found.add(String(row.lesson_id));
    if(!root.isConnected||String(nativeSelectedStudentId)!==String(studentId))return;
   }
-  for(const button of buttons)setLessonFeedbackBadge(button,found.has(button.dataset.feedbackLesson));
+  for(const button of buttons){if(eligible.has(button.dataset.feedbackLesson))setLessonFeedbackBadge(button,found.has(button.dataset.feedbackLesson));else disableUnfinishedFeedback(button);}
  }catch(e){
   if(!root.isConnected)return;
   for(const button of buttons){button.title=feedbackTr('Could not load feedback','Не удалось загрузить отзыв');button.setAttribute('aria-label',button.title);}
@@ -128,6 +140,8 @@ async function openLessonFeedback(lessonId,studentId,trigger){
  try{
   const {data:auth,error:authError}=await supabaseClient.auth.getUser();if(authError||!auth?.user)throw authError||Error('Not signed in');
   teacherId=auth.user.id;if(closed)return;
+  const eligible=await getEligibleFeedbackIds([lessonId]);if(closed)return;
+  if(!eligible.has(String(lessonId))){notes.textContent=feedbackTr('Finish the live lesson before adding feedback','Сначала завершите онлайн-занятие');return;}
   const {data,error}=await supabaseClient.from('lesson_feedback').select('outcome,teacher_feedback').eq('teacher_id',teacherId).eq('lesson_id',lessonId).maybeSingle();
   if(error)throw error;if(closed)return;
   initial={outcome:data?.outcome||'',teacher_feedback:data?.teacher_feedback||''};outcome.value=initial.outcome;input.value=initial.teacher_feedback;loaded=true;controls();
