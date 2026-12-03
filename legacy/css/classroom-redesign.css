@@ -1025,7 +1025,7 @@ html[data-pp-teacher-wallpaper]:not([data-theme="dark"]) #teacher-app:where(:not
  min-height:100vh;
 }
 html[data-pp-teacher-wallpaper]:not([data-theme="dark"]) #teacher-app:where(:not(:has(#landing-page:not(.hidden)))) :is(.native-workspace,.native-layout){background:transparent!important}
-html[data-pp-teacher-wallpaper]:not([data-theme="dark"]) #teacher-app:where(:not(:has(#landing-page:not(.hidden)))) :is(#teacher-header,.native-workspace>header,.native-sidebar,.app-card):where(:not(.modal-bg *):not(dialog):not(dialog *):not([role="dialog"]):not([role="dialog"] *)){background-color:var(--pp-glass-surface)!important}
+html[data-pp-teacher-wallpaper]:not([data-theme="dark"]) #teacher-app:where(:not(:has(#landing-page:not(.hidden)))) :is(#teacher-header,.native-workspace>header,.app-card):where(:not(.modal-bg *):not(dialog):not(dialog *):not([role="dialog"]):not([role="dialog"] *)){background-color:var(--pp-glass-surface)!important}
 
 /* Wallpaper surfaces are not modal surfaces. */
 html[data-pp-teacher-wallpaper] #teacher-app:where(:not(:has(#landing-page:not(.hidden)))) #tab-materials,

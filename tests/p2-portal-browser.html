@@ -186,8 +186,50 @@ try{
    delete previewSample.dataset.focusMode;
    delete author.dataset.focusMode;author.prepend(breadcrumb);
   }
-  layout.classList.remove('sidebar-collapsed');sidebar.remove();materials.prepend(lesson);
-  brand.remove();styleFixture.remove();
+
+  // Compare ordinary teacher workspace tabs without the full-width editor mounted.
+  layout.classList.remove('sidebar-collapsed');styleFixture.remove();
+  if(innerWidth>=769){
+   const main=layout.querySelector('#teacher-main'),metrics=main.querySelector('#dashboard-cards');
+   const oldMetricHtml=metrics.innerHTML,oldMetricClass=metrics.className;
+   const tabs=[...main.children],oldHidden=tabs.map(t=>t.classList.contains('hidden'));
+   const students=document.createElement('section');students.id='tab-students';
+   students.innerHTML='<div class="native-page-heading"><h1>Students</h1></div><div class="native-students-grid"><div class="native-students-panel app-card">Student list</div><div class="native-student-detail app-card">Student details</div></div>';
+   main.append(students);
+   const library=document.createElement('div');library.className='ml-preview ml-tree-collapsed';
+   library.innerHTML='<div class="ml-layout"><div class="ml-workspace">My Materials</div></div>';
+   materials.append(library);
+   metrics.className='native-metric-strip';
+   metrics.innerHTML=['Active students','Accrued this month','Earned all time','Lessons today','Payments received this month','Low student balances'].map(label=>'<button class="app-card"><div class="flex items-center justify-between gap-2 mb-3"><span>'+label+'</span><span>+</span></div><div>120 BYN</div></button>').join('');
+   for(const collapsed of [false,true]){
+    layout.classList.toggle('sidebar-collapsed',collapsed);
+    let commonLeft;
+    for(const [tab,first] of [[dashboard,metrics],[students,students.querySelector('.native-page-heading')],[main.querySelector('#tab-materials'),library]]){
+     for(const el of [...tabs,students])el.classList.toggle('hidden',el!==tab);
+     const side=sidebar.getBoundingClientRect(),content=first.getBoundingClientRect(),mainRect=main.getBoundingClientRect();
+     const gap=parseFloat(getComputedStyle(layout).columnGap);
+     check(Math.abs(content.left-mainRect.left)<=2,theme+' content has extra horizontal padding: '+tab.id);
+     check(Math.abs(content.left-side.right-gap)<=2,theme+' sidebar gutter differs: '+tab.id);
+     check(Math.abs(content.top-mainRect.top)<=2,theme+' content top differs: '+tab.id);
+     if(commonLeft===undefined)commonLeft=content.left;
+     else check(Math.abs(content.left-commonLeft)<=2,theme+' content jumps between tabs');
+     check(getComputedStyle(sidebar).backgroundColor===expectedGlass&&getComputedStyle(sidebar).backdropFilter==='blur(1px)',theme+' sidebar glass differs from Classroom: '+getComputedStyle(sidebar).backgroundColor+' / '+getComputedStyle(sidebar).backdropFilter);
+     if(tab===dashboard){
+      const heights=[...metrics.children].map(el=>el.getBoundingClientRect().height);
+      check(Math.max(...heights)-Math.min(...heights)<=2,theme+' unequal dashboard card heights');
+      for(const row of [...metrics.children]){
+       const peers=[...metrics.children].filter(el=>Math.abs(el.getBoundingClientRect().top-row.getBoundingClientRect().top)<=2);
+       check(peers.every(el=>Math.abs(el.lastElementChild.getBoundingClientRect().bottom-row.lastElementChild.getBoundingClientRect().bottom)<=2),theme+' dashboard values not aligned');
+      }
+     }
+    }
+   }
+   metrics.innerHTML=oldMetricHtml;metrics.className=oldMetricClass;
+   students.remove();library.remove();tabs.forEach((t,i)=>t.classList.toggle('hidden',oldHidden[i]));
+   layout.classList.remove('sidebar-collapsed');
+  }
+  sidebar.remove();materials.prepend(lesson);
+  brand.remove();
 
   const picker=document.querySelector('#calendar-live-picker');picker.classList.remove('hidden');
   const color=getComputedStyle(picker.firstElementChild).backgroundColor;
