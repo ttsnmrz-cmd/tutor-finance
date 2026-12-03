@@ -12,6 +12,7 @@ import {GalleryEditor,GalleryPreview} from '../../src/builder/GalleryExercise.ts
 import {MaterialStructure} from '../../src/builder/MaterialStructure.tsx';
 import {packageBlock} from '../../src/exchange/packageMedia.ts';
 import {assignImportMedia} from '../../src/exchange/importUploads.ts';
+import {blockWarnings,reconcileMediaRequests} from '../../src/exchange/model.ts';
 import {ExerciseEditor} from '../../src/builder/ExerciseEditor.tsx';
 import {ExercisePreview} from '../../src/builder/ExercisePreview.tsx';
 import {ImageLabelingPreview,ImageLabelingEditor} from '../../src/builder/ImageLabelingExercise.tsx';
@@ -118,6 +119,28 @@ try{
   flushSync(()=>{Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set.call(field,'cat\ndog');field.dispatchEvent(new InputEvent('input',{bubbles:true}));});
   flushSync(()=>toggle.click());check(toggle.textContent.includes('(2)')&&!holder.querySelector('.mb-image-distractors textarea'),'collapsed distractors count missing');
   flushSync(()=>toggle.click());check(holder.querySelector('.mb-image-distractors textarea').value==='cat\ndog','distractors lost after reopening');
+ }
+ // Imported suggestions are visible and dismissible, without touching saved zone geometry.
+ let pendingImage;
+ function PendingImageFixture({gap=false}){
+  const [current,setCurrent]=useState({...image,choiceMode:gap?'image_gap':'image_labeling',imageGapMode:'drag',labelPendingAnswers:['airbridge','gate']});
+  pendingImage=current;
+  return React.createElement(ImageLabelingEditor,{block:current,scope:'',onChange:next=>setCurrent(previous=>reconcileMediaRequests(previous,next))});
+ }
+ for(const gap of [false,true]){
+  mount(React.createElement(PendingImageFixture,{key:'pending-image:'+gap,gap}));
+  const notice=holder.querySelector('.mb-pending-image-answers');
+  check(notice&&notice.textContent.includes('airbridge')&&notice.textContent.includes('gate'),'pending import answers hidden');
+  check(blockWarnings(pendingImage).some(w=>w.includes('Answers without zones: airbridge, gate')),'missing pending warning');
+  flushSync(()=>notice.querySelector('[aria-label="Remove pending answer airbridge"]').click());
+  check(pendingImage.labelPendingAnswers.join(',')==='gate','dismiss affected other pending answers');
+  check(JSON.stringify(pendingImage.labelZones)===JSON.stringify(image.labelZones),'dismiss changed existing zones');
+  check(!blockWarnings(pendingImage).some(w=>w.includes('airbridge')),'dismissed answer remains in validation');
+  const field=holder.querySelector('input[aria-label="Answer for zone 1"]');
+  flushSync(()=>{Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(field,'gate');field.dispatchEvent(new InputEvent('input',{bubbles:true}));});
+  check(!holder.querySelector('.mb-pending-image-answers'),'assigned answer did not clear notice');
+  check(!blockWarnings(pendingImage).some(w=>w.includes('Answers without zones')),'assigned answer still warns');
+  check(pendingImage.labelZones[0].id==='z1'&&pendingImage.labelZones[0].w===40,'assignment changed zone geometry or ID');
  }
  mount(React.createElement(ImageLabelingPreview,{key:'teacher-image',block:image,scope:'',teacherHints:true}));
  await waitFor(()=>holder.querySelectorAll('.mb-image-label-answer').length===2,'teacher answer labels');
