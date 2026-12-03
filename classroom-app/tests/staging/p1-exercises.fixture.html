@@ -13,6 +13,7 @@ import {MaterialStructure} from '../../src/builder/MaterialStructure.tsx';
 import {packageBlock} from '../../src/exchange/packageMedia.ts';
 import {assignImportMedia} from '../../src/exchange/importUploads.ts';
 import {ExerciseEditor} from '../../src/builder/ExerciseEditor.tsx';
+import {VocabularyListEditor} from '../../src/builder/VocabularyListExercise.tsx';
 import {ExercisePreview} from '../../src/builder/ExercisePreview.tsx';
 import {ImageLabelingPreview,ImageLabelingEditor} from '../../src/builder/ImageLabelingExercise.tsx';
 import {ColumnsPreview,reconcileFreeWords} from '../../src/builder/ColumnsExercise.tsx';
@@ -42,6 +43,40 @@ function reorder(){const list=rows(),source=list[0].querySelector('.mb-order-pre
 let remoteWrites=[],remote={};
 function Shared({student=false}){const [values,setValues]=useState(remote);return React.createElement(LiveAnswerContext.Provider,{value:{student,enabled:true,shuffleSeed:'fixture',values,send:(key,value)=>{remote={...remote,[key]:value};remoteWrites.push([key,value]);setValues(remote)}}},React.createElement(OrderingPreview,{block:saved,teacherHints:!student}));}
 try{
+
+ {
+  let edited={...base,id:'vocab-bulk-switch',type:'text',choiceMode:'vocabulary_list',items:[],vocabularyWords:[{word:'gate',ipa:'[ɡeɪt]',translation:'выход'}]};
+  function VocabBulkFixture(){const [block,setBlock]=useState(edited);return React.createElement(VocabularyListEditor,{block,onChange:next=>{edited=next;setBlock(next);}});}
+  mount(React.createElement(VocabBulkFixture));
+  flushSync(()=>button('Bulk Edit').click());
+  const field=holder.querySelector('.mb-vocab-editor textarea');
+  check(field.value==='gate | [ɡeɪt] | выход','vocabulary bulk must show existing rows');
+  check(!button('Add words'),'redundant vocabulary add button');
+  const source=field.value+'\naisle seat | [aɪl siːt] | место у прохода';
+  flushSync(()=>{Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set.call(field,source);field.dispatchEvent(new InputEvent('input',{bubbles:true}));});
+  flushSync(()=>button('Manual Input').click());
+  check(edited.vocabularyWords.length===2&&edited.vocabularyWords[1].word==='aisle seat'&&edited.vocabularyWords[1].translation==='место у прохода','manual did not import words');
+  check(holder.querySelector('input[aria-label="ipa 2"]').value==='[aɪl siːt]','IPA lost');
+  flushSync(()=>button('Bulk Edit').click());
+  check(holder.querySelector('.mb-vocab-editor textarea').value===source,'vocabulary roundtrip failed');
+  flushSync(()=>button('Manual Input').click());
+  check(edited.vocabularyWords.length===2,'tab switch duplicated words');
+ }
+ for(const gap of [false,true]){
+  const original=[{id:'z1',answer:'lion',x:10,y:15,w:23,h:25,shape:'oval'}];
+  let edited={...base,id:'zone-bulk-'+gap,type:'text',choiceMode:gap?'image_gap':'image_labeling',items:[],labelZones:original,labelImage:{id:'test-bulk-image',name:'test.png',caption:''}};
+  function ZoneBulkFixture(){const [block,setBlock]=useState(edited);return React.createElement(ImageLabelingEditor,{block,scope:'fixture',onChange:next=>{edited=next;setBlock(next);}});}
+  mount(React.createElement(ZoneBulkFixture,{key:'zone-bulk-'+gap}));
+  flushSync(()=>button('Bulk Edit').click());
+  const field=holder.querySelector('.mb-image-label-editor textarea');
+  check(field&&!button('Add zones'),'redundant image zone add button');
+  flushSync(()=>{Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set.call(field,'wolf\nbear');field.dispatchEvent(new InputEvent('input',{bubbles:true}));});
+  flushSync(()=>button('Manual Input').click());
+  check(edited.labelZones.map(z=>z.answer).join(',')==='lion,wolf,bear','zone labels lost on manual switch');
+  check(JSON.stringify(edited.labelZones[0])===JSON.stringify(original[0]),'existing zone geometry changed');
+  flushSync(()=>button('Bulk Edit').click());flushSync(()=>button('Manual Input').click());
+  check(edited.labelZones.length===3,'empty tab switch duplicated zones');
+ }
 
  // A single paste must update the saved statements immediately, before changing tabs.
  {
@@ -79,13 +114,13 @@ try{
   check(field,'gap bulk input missing');
   const input=value=>flushSync(()=>{Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set.call(field,value);field.dispatchEvent(new InputEvent('input',{bubbles:true}));});
   input("I'd rather have an **aisle seat** (место у прохода) than a **middle seat** (место посередине).");
-  check(!button('Apply').disabled,'valid gap bulk disabled');
+  check(!button('Apply'),'redundant gap Apply button');
   flushSync(()=>button('Preview').click());
   const preview=holder.querySelector('.mb-inline-bulk-preview');
   check(preview.textContent.includes('место у прохода'),'visible hint missing');
   if(typed)check(preview.querySelectorAll('.mb-typed-answer input').length===2,'typed preview fields missing');
   else check(preview.textContent.includes('aisle seat')&&preview.textContent.includes('middle seat'),'word bank preview missing');
-  flushSync(()=>button('Apply').click());
+  flushSync(()=>button('Manual Input').click());
   check(edited.content==="I'd rather have an ____ (место у прохода) than a ____ (место посередине).",'bulk gap content incorrect');
   check(edited.items.map(i=>i.expected).join(',')==='aisle seat,middle seat','bulk answer keys incorrect');
   check(edited.choiceMode===(typed?'typed':undefined),'bulk changed exercise type');
@@ -94,7 +129,8 @@ try{
   check(holder.querySelector('.mb-inline-bulk textarea').value.includes('**aisle seat**'),'existing answer not serialized');
   const reopened=holder.querySelector('.mb-inline-bulk textarea');
   flushSync(()=>{Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set.call(reopened,'Broken **answer');reopened.dispatchEvent(new InputEvent('input',{bubbles:true}));});
-  check(button('Apply').disabled,'unclosed marker accepted');
+  flushSync(()=>button('Manual Input').click());
+  check(holder.querySelector('.mb-inline-bulk textarea')?.value==='Broken **answer','invalid draft lost on manual switch');
   flushSync(()=>button('Cancel').click());
   check(edited.items.length===2,'cancel modified saved answers');
  }
