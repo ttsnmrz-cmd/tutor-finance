@@ -17,6 +17,7 @@ CREATE UNLOGGED TABLE public.platform_live_events (
  payload jsonb NOT NULL,
  expires_at timestamptz NOT NULL DEFAULT (clock_timestamp()+interval '30 seconds')
 );
+CREATE INDEX platform_live_motion_latest_idx ON public.platform_live_events(channel_id) WHERE event='pointer-motion';
 CREATE INDEX platform_live_events_expiry_idx ON public.platform_live_events(expires_at);
 ALTER TABLE public.platform_live_events ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON public.platform_live_events FROM PUBLIC,anon,authenticated,service_role;
@@ -60,7 +61,7 @@ RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path=''
 AS $$
  SELECT EXISTS(
   SELECT 1 FROM public.platform_live_topics t JOIN public.live_sessions ls ON ls.id=t.session_id AND ls.status='active'
-  WHERE p_topic IN ('platform-v1:'||t.channel_id::text||':lesson-navigation','platform-v1:'||t.channel_id::text||':finish-sync','platform-v1:'||t.channel_id::text||':pointer-sync') AND
+  WHERE p_topic IN ('platform-v1:'||t.channel_id::text||':lesson-navigation','platform-v1:'||t.channel_id::text||':finish-sync','platform-v1:'||t.channel_id::text||':pointer-sync','platform-v1:'||t.channel_id::text||':pointer-motion') AND
    ((t.student_id IS NULL AND ls.teacher_id=auth.uid() AND public.platform_teacher_access_mode()='active')
    OR (t.student_id IS NOT NULL AND EXISTS(
     SELECT 1 FROM public.live_session_participants lp JOIN public.students st ON st.id=lp.student_id
@@ -99,6 +100,7 @@ BEGIN
    OR (p_event='finish-sync' AND (
     (actor.student_id IS NULL AND kind IN ('prepare','cancel','completed')) OR (actor.student_id IS NOT NULL AND kind='ready')
    ))
+   OR (p_event='pointer-motion' AND kind='pointer')
    OR (p_event='pointer-sync' AND kind IN ('pointer','annotations','annotations-preview','request-annotations'))
   ) THEN RAISE EXCEPTION 'Invalid live event' USING ERRCODE='22023'; END IF;
  IF actor.student_id IS NULL AND p_event='lesson-navigation' AND kind IN ('live-answer','reset-exercise') AND p_target IS NULL THEN
@@ -117,6 +119,9 @@ BEGIN
     WHERE lp.session_id=p_session_id AND st.id=t.student_id AND st.teacher_id=actor.teacher_id AND NOT st.archived))
   )
  LOOP
+  IF p_event='pointer-motion' THEN
+   DELETE FROM public.platform_live_events WHERE channel_id=target.channel_id AND event=p_event;
+  END IF;
   INSERT INTO public.platform_live_events(channel_id,event,payload) VALUES(target.channel_id,p_event,message) RETURNING id INTO event_id;
   PERFORM realtime.send(jsonb_build_object('event_id',event_id),p_event,'platform-v1:'||target.channel_id::text||':'||p_event,true);
  END LOOP;

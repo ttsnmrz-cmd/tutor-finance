@@ -92,33 +92,34 @@ export function PreviewControls({activeId,scopeKey,onNotes,studentMode=false,liv
   const compact=compactAnnotationTools(),sender=crypto.randomUUID(),role=studentMode?'student':'teacher';
   const parts=scopeKey.split(':'),snapshot=studentMode?(parts[0]==='student'&&parts[2]!=='legacy'?parts[2]:null):(parts[0]==='live-snapshot'?parts[1]:null),participant=studentMode?parts[3]:parts[2];
   const channel=liveSessionId?guardedClassroomChannel(liveSessionId,'pointer-sync',studentMode):null;
-  let connected=false;
+  const motion=liveSessionId?guardedClassroomChannel(liveSessionId,'pointer-motion',studentMode):null;
+  let connected=false,motionConnected=false;
   let pointerSequence=0,pointerBusy=false,lastPointerSent=-Infinity;
   let pointerTimer:ReturnType<typeof setTimeout>|undefined;
   let latestPointer:Record<string,unknown>|null=null;
   const receivedPointerSequence=new Map<string,number>();
   const send=(type:string,data:Record<string,unknown>)=>channel!.send({type:'broadcast',event:'pointer-sync',payload:{...data,type,sender,role,snapshot,participant}});
   async function flushPointer(){
-   if(pointerBusy||pointerTimer!==undefined||!connected||!channel||!latestPointer)return;
+   if(pointerBusy||pointerTimer!==undefined||!motionConnected||!motion||!latestPointer)return;
    const delay=100-(performance.now()-lastPointerSent);
    if(delay>0){pointerTimer=setTimeout(()=>{pointerTimer=undefined;void flushPointer();},delay);return;}
    pointerBusy=true;
    lastPointerSent=performance.now();
    const packet=latestPointer;
    latestPointer=null;
-   try{await send('pointer',packet);}catch{/* The next position supersedes this packet. */}
+   try{await motion.send({type:'broadcast',event:'pointer-motion',payload:{...packet,type:'pointer',sender,role,snapshot,participant}});}catch{/* The next position supersedes this packet. */}
    finally{pointerBusy=false;void flushPointer();}
   }
   const publish=(type:string,data:Record<string,unknown>)=>{
-   if(!connected||!channel)return;
    if(type==='pointer'){
+    if(!motionConnected)return;
     latestPointer={...data,sequence:++pointerSequence};
     void flushPointer();
-   }else void send(type,data);
+   }else if(connected&&channel)void send(type,data);
   };
   const request=()=>publish('request-annotations',{activity:activity.current});
   requestAnnotations.current=request;
-  if(channel)channel.on('broadcast',{event:'pointer-sync'},({payload})=>{
+  const receive=({payload}:{payload:any})=>{
    if(!payload||payload.sender===sender||typeof payload.sender!=='string'||payload.activity!==activity.current)return;
    if(snapshot&&payload.snapshot!==snapshot)return;
    if(payload.role!==(studentMode?'teacher':'student'))return;
@@ -133,14 +134,19 @@ export function PreviewControls({activeId,scopeKey,onNotes,studentMode=false,liv
     api.remotePointer(payload,payload.sender);
    }
    else if(payload.type==='annotations'||payload.type==='annotations-preview')api.setRemoteShapes(payload.sender,Array.isArray(payload.shapes)?payload.shapes:[]);
-  }).subscribe(status=>{connected=status==='SUBSCRIBED';if(!connected)latestPointer=null;if(connected){request();publish('annotations',{activity:activity.current,shapes:drawings.current.get(activity.current)||[]});}});
+  };
+  channel?.on('broadcast',{event:'pointer-sync'},receive).subscribe(status=>{connected=status==='SUBSCRIBED';if(connected){request();publish('annotations',{activity:activity.current,shapes:drawings.current.get(activity.current)||[]});}});
+  motion?.on('broadcast',{event:'pointer-motion'},receive).subscribe(status=>{
+   motionConnected=status==='SUBSCRIBED';
+   if(!motionConnected)latestPointer=null;
+  });
   const annotations=(e:Event)=>{
    const data=(e as CustomEvent).detail;if(!data?.payload||data.payload.activity!==activity.current)return;
    if(data.type==='annotations')drawings.current.set(activity.current,data.payload.shapes);
    if(['pointer','annotations','annotations-preview'].includes(data.type))publish(data.type,data.payload);
   };
   window.addEventListener('classroom:annotation',annotations);
-  return()=>{connected=false;clearTimeout(pointerTimer);requestAnnotations.current=()=>{};window.removeEventListener('classroom:annotation',annotations);if(channel)channel.close();compact();api.destroy();engine.current=null;};
+  return()=>{connected=false;motionConnected=false;motion?.close();clearTimeout(pointerTimer);requestAnnotations.current=()=>{};window.removeEventListener('classroom:annotation',annotations);if(channel)channel.close();compact();api.destroy();engine.current=null;};
  },[liveSessionId,studentMode,scopeKey]);
  useEffect(()=>{activity.current=activeId;engine.current?.setActivity(activeId,drawings.current.get(activeId)||[]);requestAnnotations.current();},[activeId]);
  useEffect(()=>{
