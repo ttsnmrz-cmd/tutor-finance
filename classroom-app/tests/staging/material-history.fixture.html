@@ -14,7 +14,16 @@ const body=blankPlan();body.title='Airport';const stage=body.stages[0].id;
 body.blocks=['First task','Second task','Third task'].map((title,i)=>({id:'ex'+i,stage,type:'text',title,content:'Read '+title,instructions:'',items:[],objectives:[],role:'practice',scope:'lesson',minutes:1}));
 const drafts=[{id:'p1',teacher_id:user,section_id:'transport',body,revision:1,updated_at:'2026-11-29'}];
 const sections=[{id:'adults',teacher_id:user,parent_id:null,title:'Adults',position:0,updated_at:'2026-11-29'},{id:'transport',teacher_id:user,parent_id:'adults',title:'Transport',position:0,updated_at:'2026-11-29'}];
-setProfiProfitSupabase({auth:{getUser:async()=>({data:{user:{id:user}},error:null})},from(name){return {select(){return this},eq(){return this},order(){return this},then(resolve){resolve({error:null,data:name==='teaching_lesson_plans'?drafts:name==='material_sections'?sections:[]})}}}});
+let sectionFailures=1,sectionStatus=503,sectionReads=0,draftReads=0,sectionGate=null,releaseSection=null;
+setProfiProfitSupabase({auth:{getUser:async()=>({data:{user:{id:user}},error:null})},from(name){return {select(){return this},eq(){return this},order(){return this},then(resolve){
+ if(name==='teaching_lesson_plans')draftReads++;
+ if(name==='material_sections'){
+  sectionReads++;
+  if(sectionFailures>0){sectionFailures--;resolve({status:sectionStatus,error:{message:'Fixture failure',code:'FIXTURE'},data:null});return;}
+  if(sectionGate){const pending=sectionGate;sectionGate=null;pending.then(()=>resolve({status:200,error:null,data:sections}));return;}
+ }
+ resolve({status:200,error:null,data:name==='teaching_lesson_plans'?drafts:name==='material_sections'?sections:[]});
+}}}});
 const host=document.querySelector('#target'),root=createRoot(host);root.render(React.createElement(MaterialsLibraryPreview,{user,onOld:()=>{}}));
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 async function waitFor(fn,msg){for(let i=0;i<200;i++){const value=fn();if(value)return value;await sleep(20)}throw Error(msg)}
@@ -25,7 +34,26 @@ const nav=()=>readMaterialLocation(user);
 const back=async()=>{const event=new Promise(resolve=>window.addEventListener('popstate',resolve,{once:true}));history.back();await event;};
 const forward=async()=>{const event=new Promise(resolve=>window.addEventListener('popstate',resolve,{once:true}));history.forward();await event;};
 try{
- await waitFor(()=>item('Adults'),'root folder');
+ await waitFor(()=>item('Adults'),'root folder after automatic retry');
+ check(sectionReads===2,'temporary folder failure must retry only the failed read');
+ const refresh=()=>window.dispatchEvent(new StorageEvent('storage',{key:'mec:materials:mock-preview:v1:'+encodeURIComponent(user)}));
+ const retryButton=()=>[...host.querySelectorAll('button')].find(b=>b.textContent.trim()==='Retry loading materials');
+ const ready=()=>host.querySelector('.ml-list-footer')?.textContent.trim()==='1 item';
+ await waitFor(ready,'initial library not ready');
+ // Fail a refresh permanently: keep the previously loaded rows and do not retry access denial.
+ sectionStatus=403;sectionFailures=1;let readsBefore=sectionReads;refresh();
+ await waitFor(retryButton,'manual retry button not shown');
+ check(item('Adults'),'failed refresh removed previous list');
+ await sleep(500);check(sectionReads===readsBefore+1,'access denial was retried');
+ retryButton().click();await waitFor(()=>ready()&&!retryButton(),'manual retry did not recover without reload');
+ // A popstate while folders are in flight must not produce a false error or restore the old route.
+ const sectionBefore=sectionReads;sectionGate=new Promise(resolve=>{releaseSection=resolve;});refresh();
+ await waitFor(()=>sectionReads>sectionBefore,'refresh did not start');
+ const draftsBefore=draftReads;
+ window.dispatchEvent(new PopStateEvent('popstate',{state:history.state}));
+ await waitFor(()=>draftReads>draftsBefore,'navigation did not start a new library read');
+ releaseSection();await waitFor(ready,'navigation invalidated a successful library response');
+ check(!retryButton()&&item('Adults'),'navigation produced a false load failure');
  for(const label of ['New Folder','New Material']){
   const trigger=[...host.querySelectorAll('.ml-actions button')].find(b=>b.getAttribute('aria-label')===label||b.textContent.includes(label));check(trigger,'missing '+label);trigger.click();
   const dlg=await waitFor(()=>host.querySelector('dialog.ml-dialog[open]'),'creation dialog missing');
