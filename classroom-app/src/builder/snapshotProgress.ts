@@ -39,7 +39,7 @@ export function createSnapshotProgress(supabase:Pick<SupabaseClient,'rpc'>,scope
  let baseline:ProgressState|null=null;
  let revision:number|null=null, pending:ProgressState|null=null, inFlight:ProgressState|null=null, running:Promise<void>|null=null, blocked=false,baselineKnown=true;
  function journal(state:ProgressState|null){
-  try{if(state)storage?.setItem(key,JSON.stringify({revision,state}));else storage?.removeItem(key);}catch{/* The exit warning still protects in-memory pending edits. */}
+  try{if(state)storage?.setItem(key,JSON.stringify({revision,state,base:baselineKnown?baseline:null}));else storage?.removeItem(key);}catch{/* The exit warning still protects in-memory pending edits. */}
  }
  async function load(){
   if(!supabase)throw Error('Supabase unavailable');
@@ -101,16 +101,24 @@ export function createSnapshotProgress(supabase:Pick<SupabaseClient,'rpc'>,scope
   const records:unknown[]=[];
   try{
    const stored=storage?.getDrafts?.(key)??[storage?.getItem(key)].filter((value):value is string=>typeof value==='string');
-   for(const value of stored)try{records.push(JSON.parse(value));}catch{/* Keep other recoverable records. */}
+   for(const value of stored)try{const record=JSON.parse(value);records.push({revision:record.revision,state:record.state});}catch{/* Keep other recoverable records. */}
   }catch{/* Local storage may be unavailable. */}
   const local=pending??inFlight;
   if(local){const draft={revision,state:local};if(!records.some(record=>JSON.stringify(record)===JSON.stringify(draft)))records.push(draft);}
   return records;
  },resume(){
-  let saved:{revision:number;state:ProgressState}|null=null;
+  let saved:{revision:number;state:ProgressState;base?:ProgressState|null}|null=null;
   try{saved=JSON.parse(storage?.getItem(key)||'null');}catch{}
   if(!saved?.state||revision===null)return null;
-  if(saved.revision!==revision){blocked=true;baselineKnown=false;onStatus('conflict');return null;}
+  if(saved.revision!==revision){
+   // A previous browser may have been offline while another participant saved.
+   // Reconcile only when the original confirmed baseline is available. Old drafts
+   // and ambiguous multi-tab drafts stay intact for explicit recovery.
+   if(!Number.isSafeInteger(saved.revision)||saved.revision<0||!saved.base||!baseline||!onRebase){blocked=true;baselineKnown=false;onStatus('conflict');return null;}
+   const merged=mergeProgress(saved.base,saved.state,baseline,!scope.accessToken);
+   if(!merged){blocked=true;baselineKnown=false;onStatus('conflict');return null;}
+   pending=merged;journal(pending);void flush();return merged;
+  }
   pending=saved.state;void flush();return saved.state;
  },enqueue(state:ProgressState){if(revision===null)throw Error('Load progress before saving');pending=structuredClone(state);journal(pending);return flush();},retry:flush,canResolveLocal:()=>blocked&&baselineKnown&&!!pending&&!!onRebase,async resolveLocal(){if(running)await running;if(!blocked||!baselineKnown||!pending)return false;try{if(!await rebase(true))return false;await flush();return !blocked&&!pending;}catch{return false;}},async recoverRemote(){if(running)await running;const state=await load();pending=null;blocked=false;baselineKnown=true;journal(null);onStatus('saved');return state;},confirmedRevision:()=>blocked||pending!==null||running!==null?null:revision,hasConflict:()=>blocked,hasPending:()=>blocked||pending!==null||running!==null};
 }
