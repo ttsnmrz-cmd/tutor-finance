@@ -16,3 +16,19 @@ test('no charge displays zero while preserving a custom stored tariff across reo
  status.value='cancelled_free';api.initLessonPriceStatus('');api.updateNewLessonPrice(35);assert.equal(price.value,'0');assert.equal(api.lessonPriceForSave(),35);
  student.value='group:1';status.value='conducted';status.onchange();assert.equal(price.value,'35');assert.equal(price.disabled,true);
 });
+
+test('student price dialog has explicit cancel, new-only and scheduled options before any mutation',async()=>{
+ const studentsSource=readFileSync(new URL('../../legacy/js/students.js',import.meta.url),'utf8');
+ const save=studentsSource.slice(studentsSource.indexOf('async function saveStudent(){'),studentsSource.indexOf('async function copyTelegramStudentLink'));
+ for(const choice of ['cancel','new','future']){
+  const fields={id:'student1',name:'Testing',email:'',telegram:'',price:'0',timezone:'Europe/Minsk',meet:''};
+  const calls=[],dialogs=[],errors=[];
+  const document={documentElement:{lang:'en'},getElementById:id=>({value:fields[id.replace('student-edit-','')]??'',checked:false})};
+  const run=runInNewContext(save+';saveStudent',{document,students:[{id:'student1',name:'Testing',price:40}],lessons:[{id:'future',student_id:'student1',date:'2026-12-04'},{id:'past',student_id:'student1',date:'2026-12-02'}],headers:{},homeworkText:en=>en,ppAskDialog:async(...args)=>{assert.equal(calls.length,0);dialogs.push(args);return choice;},db:async(url,options)=>{calls.push([url,JSON.parse(options.body)]);},localISO:()=> '2026-12-03',lessonMembersForStudent:()=>[],closeModal(){},loadData:async()=>{},renderStudents(){},showError:e=>errors.push(e.message)});
+  await run();
+  assert.equal(errors.length,0);
+  assert.equal(dialogs.length,1);assert.equal(Array.from(dialogs[0][2],x=>x.value).join(','),'cancel,new,future');
+  if(choice==='cancel')assert.equal(calls.length,0);
+  else {assert.equal(calls[0][0],'/students?id=eq.student1');assert.equal(calls[0][1].price,0);assert.equal(calls.length,choice==='future'?2:1);if(choice==='future')assert.equal(calls[1][0],'/lessons?id=eq.future');}
+ }
+});

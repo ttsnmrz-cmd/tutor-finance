@@ -1012,3 +1012,7 @@ html[data-theme] .mb-builder.mb-student-preview[data-lesson-inner-scroll="true"]
 html[data-theme="dark"] .mb-builder .mb-presence-dot{background:#f27979;}
 html[data-theme="dark"] .mb-builder .mb-student-presence[data-present="true"] .mb-presence-dot{background:#5ad28c;}
 .mb-builder .mb-presence-sr{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap;}
+
+/* Presence follows Prompts and Hints; keep it ahead of the right-hand lesson controls. */
+.mb-builder.mb-student-preview .mb-preview-tools-row>.mb-teacher-hints-toggle{margin-right:0!important;order:1!important;}
+.mb-builder.mb-student-preview .mb-preview-tools-row>.mb-student-presence{order:1!important;margin-inline-end:auto;}
