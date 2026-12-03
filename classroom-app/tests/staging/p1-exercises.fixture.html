@@ -179,6 +179,16 @@ try{
    mount(React.createElement(SectionTimingEditor,{plan:{...p,stages:[{...stages[0],minutes:1},...stages.slice(1)]},section:{...stages[0],minutes:1},onChange:n=>edited=n}));
    flushSync(()=>holder.querySelector('.pp-timing-use-total').click());
    check(edited===duration-5,'explicit use total failed');
+   let timingEdited=null;
+   mount(React.createElement(LessonTimingSummary,{plan:p,onChange:next=>timingEdited=next}));
+   const timingDetails=holder.querySelector('.pp-timing-details'),timingStage=timingDetails.querySelector('.pp-timing-stage');
+   check(timingDetails&&!timingDetails.open,'timing editor must be collapsed initially');
+   timingDetails.open=true;timingStage.open=true;
+   const exerciseMinutes=timingStage.querySelectorAll('input')[1];
+   check(Number(exerciseMinutes.value)===blocks[0].minutes,'imported exercise estimate not shown in settings');
+   flushSync(()=>{Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(exerciseMinutes,'7');exerciseMinutes.dispatchEvent(new Event('input',{bubbles:true}));});
+   check(timingEdited?.blocks.find(b=>b.id==='a').minutes===7&&timingEdited.stages[0].minutes===p.stages[0].minutes,'editing exercise timing changed wrong fields');
+
   }
   const empty={...plan(base),duration:60,stages:[{id:'s',name:'Practice',minutes:0,homework:false}],blocks:[{...base,minutes:0}]};
   check(!lessonTiming(empty).ready&&!lessonTiming(empty).hasTiming,'untimed legacy lesson treated as ready');

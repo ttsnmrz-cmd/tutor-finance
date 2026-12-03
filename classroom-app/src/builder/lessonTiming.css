@@ -6,5 +6,5 @@
 .mb-builder .pp-minutes-input{display:flex;align-items:center;gap:7px;flex-wrap:wrap;font-size:13px;font-weight:400}
 .mb-builder .pp-minutes-input input{width:64px!important;min-width:0!important;min-height:30px!important;padding:4px 6px!important;font-variant-numeric:tabular-nums}
 .mb-builder .pp-timing-use-total{justify-self:start;box-shadow:none!important;background:transparent!important;color:var(--accent,#8065ac);border:0!important;padding:3px 0;text-align:left}
-.mb-exercise-meta-row .pp-minutes-input{flex-shrink:0}
+ .pp-timing-details,.pp-timing-stage{min-width:0}.pp-timing-details>summary,.pp-timing-stage>summary{cursor:pointer;padding:7px 0}.pp-timing-stage{border-top:1px solid var(--line,#ddd);margin-top:4px;padding-block:4px}.pp-timing-stage .pp-minutes-input{display:grid;grid-template-columns:minmax(0,1fr) 64px auto;gap:8px;margin:6px 0}.pp-timing-stage .pp-minutes-input>span:first-child{overflow-wrap:anywhere}
 .pp-timing-estimate{font-size:12px;font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--muted,var(--text-secondary,#746982))}
