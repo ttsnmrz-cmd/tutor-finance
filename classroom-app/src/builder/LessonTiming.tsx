@@ -1,12 +1,13 @@
-import {useLanguage} from '../i18n';
+import {useLanguage,ui} from '../i18n';
 import type {Plan,Stage} from '../planning/model';
 import {lessonTiming,sectionTiming,minutesOf} from '../planning/lessonTiming';
+import {exerciseLabel} from './commands';
 import './lessonTiming.css';
 export function MinutesInput({value,onChange,label}:{value:number;onChange:(minutes:number)=>void;label:string}){
  const ru=useLanguage()==='ru';
  return <label className="pp-minutes-input"><span>{label}</span><input type="number" aria-label={label} min={0} step="any" inputMode="decimal" value={minutesOf(value)||''} placeholder="—" onChange={e=>{const n=e.target.value===''?0:Number(e.target.value);if(Number.isFinite(n)&&n>=0)onChange(n);}}/><span>{ru?'мин':'min'}</span></label>;
 }
-export function LessonTimingSummary({plan}:{plan:Plan}){
+export function LessonTimingSummary({plan,onChange}:{plan:Plan;onChange?:(plan:Plan)=>void}){
  const ru=useLanguage()==='ru',timing=lessonTiming(plan),unit=ru?' мин':' min';
  const fmt=(n:number)=>String(Math.round(n*100)/100)+unit;
  const missing=timing.sections.some(s=>!s.planned||!s.count||s.untimed>0)||timing.unassigned>0;
@@ -17,6 +18,7 @@ export function LessonTimingSummary({plan}:{plan:Plan}){
   <p>{ru?'Время основных упражнений: ':'Core exercise time: '}{fmt(timing.estimated)}</p>
   {!timing.hasTiming?<p className="pp-timing-hint">{ru?'Время пока не запланировано. Можно заполнить его по секциям и упражнениям.':'No timing yet. Set estimates in sections and exercises if you wish.'}</p>:<div role="status" className="pp-timing-hint">{timing.budgetMismatch&&<p>{ru?'Бюджет секций отличается от длительности урока.':'Section budgets differ from lesson duration.'}</p>}{missing&&<p>{ru?'Не для всех основных этапов и упражнений указано время.':'Some core stages or exercises have no timing.'}</p>}{mismatch&&<p>{ru?'В некоторых секциях сумма упражнений отличается от бюджета секции.':'Some exercise totals differ from their section budget.'}</p>}{timing.ready&&<p>{ru?'План времени согласован.':'Timing plan is balanced.'}</p>}</div>}
   <p className="pp-timing-hint">{ru?'Домашняя работа, резерв и скрытые упражнения не входят в основной тайминг.':'Homework, reserve and hidden exercises are excluded from core timing.'}</p>
+  {onChange&&<details className="pp-timing-details"><summary>{ru?'Редактировать тайминг':'Edit timing'}</summary>{plan.stages.map(stage=><details key={stage.id} className="pp-timing-stage"><summary>{stage.name} · {fmt(minutesOf(stage.minutes))}</summary><MinutesInput label={ru?'План времени секции':'Section time budget'} value={stage.minutes} onChange={minutes=>onChange({...plan,stages:plan.stages.map(s=>s.id===stage.id?{...s,minutes}:s)})}/>{plan.blocks.filter(b=>b.stage===stage.id).map(b=><MinutesInput key={b.id} label={(b.title.trim()||ui(exerciseLabel(b)))+(stage.homework||b.scope==='homework'?(ru?' · Домашняя работа':' · Homework'):b.scope==='reserve'?(ru?' · Резерв':' · Reserve'):b.hiddenFromStudent?(ru?' · Скрыто':' · Hidden'):'')} value={b.minutes} onChange={minutes=>onChange({...plan,blocks:plan.blocks.map(item=>item.id===b.id?{...item,minutes}:item)})}/>)}</details>)}</details>}
  </section>;
 }
 export function SectionTimingEditor({plan,section,onChange}:{plan:Plan;section:Stage;onChange:(minutes:number)=>void}){
