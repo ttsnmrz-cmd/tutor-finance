@@ -4,6 +4,7 @@ import {test} from 'node:test';
 import {PGlite} from '@electric-sql/pglite';
 import {createSnapshotProgress,mergeProgress} from '../src/builder/snapshotProgress.ts';
 import {createDurableProgressJournal} from '../src/builder/durableProgressJournal.ts';
+import {createLiveNotesSync} from '../src/builder/liveNotesSync.ts';
 
 const state = (answer, position = 'first') => ({
   answers: {'first:text': answer}, position, passed: [],
@@ -401,4 +402,65 @@ test('SQL snapshots, legacy reads, authorization, conflicts, and material versio
   assert.equal(historical.status,'completed');
   assert.equal((await load(original.id,student,replacement)).state.answers['first:text'],'teacher');
   await assert.rejects(()=>save(original.id,3,state('historical overwrite'),replacement),{code:'42501'});
+});
+
+
+test('Live Notes finish waits for every queued edit and preserves the latest text',async()=>{
+ const data=new Map(),journal={getItem:k=>data.get(k)??null,setItem:(k,v)=>data.set(k,v),removeItem:k=>data.delete(k)};
+ const note=plain=>({plain,html:'<div>'+plain+'</div>'});
+ let saved=note('initial'),release;
+ const first=new Promise(resolve=>{release=resolve;});
+ const writes=[],statuses=[];
+ const client=createLiveNotesSync({key:'notes',journal,read:async()=>saved,write:async next=>{writes.push(next);if(writes.length===1)await first;saved=next;},onStatus:s=>statuses.push(s),onNote:()=>{}});
+ assert.equal(await client.load(),true);
+ assert.equal(client.enqueue(note('first edit')),true);
+ assert.equal(client.enqueue(note('final edit')),true);
+ assert.equal(data.size,1);
+ let finished=false;
+ const finish=client.finish().then(result=>{finished=result;return result;});
+ await Promise.resolve();
+ assert.equal(finished,false);
+ release();
+ assert.equal(await finish,true);
+ assert.deepEqual(saved,note('final edit'));
+ assert.equal(data.size,0);
+ assert.equal(statuses.at(-1),'Saved');
+});
+
+test('Live Notes retain failed writes, restore a matching baseline, and do not overwrite newer notes',async()=>{
+ const data=new Map(),journal={getItem:k=>data.get(k)??null,setItem:(k,v)=>data.set(k,v),removeItem:k=>data.delete(k)};
+ const note=plain=>({plain,html:'<div>'+plain+'</div>'});
+ let saved=note('original'),offline=true,calls=0;
+ const statuses=[],seen=[];
+ const open=(readOnly=false)=>createLiveNotesSync({key:'notes',journal,readOnly,read:async()=>saved,write:async next=>{calls++;if(offline)throw Error('offline');saved=next;},onStatus:s=>statuses.push(s),onNote:n=>seen.push(n)});
+ const first=open();await first.load();
+ first.enqueue(note('offline edit'));assert.equal(await first.finish(),false);
+ assert.equal(data.size,1);assert.deepEqual(saved,note('original'));
+ first.dispose();offline=false;
+ const restored=open();assert.equal(await restored.load(),true);
+ assert.deepEqual(saved,note('offline edit'));assert.equal(data.size,0);
+ offline=true;restored.enqueue(note('unsaved draft'));assert.equal(await restored.finish(),false);restored.dispose();
+ saved=note('new server version');offline=false;
+ const before=calls;
+ const historical=open(true);assert.equal(await historical.load(),true);assert.equal(historical.enqueue(note('late edit')),false);
+ assert.equal(data.size,1);assert.equal(calls,before);historical.dispose();
+ const conflict=open();assert.equal(await conflict.load(),false);assert.equal(await conflict.finish(),false);
+ assert.equal(statuses.at(-1),'Recovery needed');assert.equal(conflict.exportDrafts().length,1);
+ assert.equal(calls,before);assert.deepEqual(saved,note('new server version'));assert.equal(data.size,1);
+});
+
+test('answer recovery after reopening safely merges independent changes against a journaled baseline',async()=>{
+ const data=new Map(),journal={getItem:k=>data.get(k)??null,setItem:(k,v)=>data.set(k,v),removeItem:k=>data.delete(k)};
+ const scope={sessionId:'session',snapshotId:'material',studentId:'student',accessToken:'token'};
+ let revision=1,offline=true,saved={answers:{},position:'first',passed:[]};
+ const api={async rpc(name,args){if(name==='get_snapshot_progress')return {data:{revision,state:structuredClone(saved)}};if(offline)return {error:{code:'offline'}};if(args.p_revision!==revision)return {error:{code:'PT409'}};saved=structuredClone(args.p_state);return {data:++revision};}};
+ const first=createSnapshotProgress(api,scope,()=>{},journal,()=>{});await first.load();
+ await first.enqueue({...saved,answers:{'first:free-field:a':'local'}});
+ saved={...saved,answers:{'first:free-field:b':'remote'}};revision++;offline=false;
+ const reopened=createSnapshotProgress(api,scope,()=>{},journal,()=>{});await reopened.load();
+ assert.deepEqual(reopened.resume()?.answers,{'first:free-field:a':'local','first:free-field:b':'remote'});
+ await reopened.retry();
+ assert.equal(reopened.hasPending(),false);
+ assert.deepEqual(saved.answers,{'first:free-field:a':'local','first:free-field:b':'remote'});
+ assert.equal(data.size,0);
 });
