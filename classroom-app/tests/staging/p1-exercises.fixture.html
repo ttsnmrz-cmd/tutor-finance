@@ -12,7 +12,7 @@ import {GalleryEditor,GalleryPreview} from '../../src/builder/GalleryExercise.ts
 import {MaterialStructure} from '../../src/builder/MaterialStructure.tsx';
 import {packageBlock} from '../../src/exchange/packageMedia.ts';
 import {assignImportMedia} from '../../src/exchange/importUploads.ts';
-import {ExerciseEditor} from '../../src/builder/ExerciseEditor.tsx';
+import {ExerciseEditor,OptionalExerciseContent} from '../../src/builder/ExerciseEditor.tsx';
 import {InlineChoiceEditor} from '../../src/builder/InlineChoiceExercise.tsx';
 import {GapTextEditor} from '../../src/builder/GapTextEditor.tsx';
 import {RichTextField} from '../../src/builder/RichTextField.tsx';
@@ -45,6 +45,35 @@ function reorder(){const list=rows(),source=list[0].querySelector('.mb-order-pre
 let remoteWrites=[],remote={};
 function Shared({student=false}){const [values,setValues]=useState(remote);return React.createElement(LiveAnswerContext.Provider,{value:{student,enabled:true,shuffleSeed:'fixture',values,send:(key,value)=>{remote={...remote,[key]:value};remoteWrites.push([key,value]);setValues(remote)}}},React.createElement(OrderingPreview,{block:saved,teacherHints:!student}));}
 try{
+
+ // Filled optional exercise text must be discoverable without opening the editor.
+ {
+  const initial={...base,id:'optional-text-card',type:'matching',content:'Read the instructions.\nMatch each word with its definition.'};
+  let saved=initial;
+  function OptionalTextFixture(){
+   const [block,setBlock]=useState(initial);
+   return React.createElement(OptionalExerciseContent,{block,onChange:(value,html)=>{saved={...block,content:value,editorFormatting:{content:{plain:value,html}}};setBlock(saved);}});
+  }
+  mount(React.createElement(OptionalTextFixture));
+  const card=()=>holder.querySelector('.mb-exercise-text-card');
+  check(card()?.classList.contains('mb-teacher-note-card'),'filled text does not reuse note style');
+  check(card().querySelector('.mb-teacher-note-summary').textContent==='Read the instructions. Match each word with its definition.','collapsed text summary missing');
+  check(!card().querySelector('.mb-rich-input'),'optional text starts expanded');
+  flushSync(()=>card().querySelector('button').click());
+  const editor=card().querySelector('.mb-rich-input');
+  check(editor?.textContent===initial.content,'expanding lost optional text');
+  flushSync(()=>{editor.innerHTML='<strong>Updated instructions.</strong>';editor.dispatchEvent(new Event('input',{bubbles:true}));});
+  flushSync(()=>card().querySelector('button').click());
+  check(card().querySelector('.mb-teacher-note-summary').textContent==='Updated instructions.','summary not updated');
+  flushSync(()=>card().querySelector('button').click());
+  check(card().querySelector('.mb-rich-input strong')?.textContent==='Updated instructions.','folding lost formatting');
+  flushSync(()=>{const el=card().querySelector('.mb-rich-input');el.innerHTML='';el.dispatchEvent(new Event('input',{bubbles:true}));});
+  flushSync(()=>card().querySelector('button').click());
+  check(!card()&&holder.querySelector('.mb-teacher-note-add').textContent.includes('Add text'),'empty optional text did not return to compact add control');
+  const embed={...initial,content:'',editorFormatting:{content:{plain:'',html:'<table><tbody><tr><td></td></tr></tbody></table>'}}};
+  mount(React.createElement(OptionalExerciseContent,{key:'embedded',block:embed,onChange:()=>{}}));
+  check(card()?.querySelector('.mb-teacher-note-summary')?.textContent==='Embedded content','image/table-only content is not visible when folded');
+ }
 
  // Shared list formatting regression: all exercise text editors, including
  // typed gaps and drag/drop gaps, must preserve text and answer metadata.
