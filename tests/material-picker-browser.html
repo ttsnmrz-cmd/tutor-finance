@@ -5,7 +5,8 @@
 <script>
 const folders=[{id:'a',title:'Adults',parent_id:null},{id:'b',title:'Transport',parent_id:'a'},{id:'c',title:'Air travel',parent_id:'b'},{id:'d',title:'Children',parent_id:null},{id:'e',title:'Empty',parent_id:null}];
 const plans=[{id:'p1',section_id:'c',body:{title:'Airport Nightmares',readiness:'ready'}},{id:'p2',section_id:'d',body:{title:'Animals'}},{id:'p3',section_id:null,body:{title:'Unfiled'}},{id:'p4',section_id:'missing',body:{title:'Orphan'}}];
-const tables={live_sessions:{data:{id:'session',material_plan_id:'p1'}},teaching_lesson_plans:{data:plans},teaching_lesson_versions:{data:[]},material_sections:{data:folders}};
+plans.push({id:'p5',section_id:'c',body:{title:'Zebra lesson'},updated_at:'2026-12-03'},{id:'p6',section_id:'c',body:{title:'Aardvark lesson'},updated_at:'2026-12-02'});
+const tables={live_sessions:{data:{id:'session',material_plan_id:'p1'}},teaching_lesson_plans:{data:plans},teaching_lesson_versions:{data:[]},material_sections:{data:folders},teacher_material_numbers:{data:[{material_id:'p1',number:3},{material_id:'p5',number:9},{material_id:'p6',number:1}]}};
 const calls=[];
 const supabaseClient={auth:{getUser:async()=>({data:{user:{id:'teacher'}}})},from(name){const result={...tables[name],error:null};return {select(){return this},eq(){return this},order(){return this},maybeSingle(){return Promise.resolve(result)},single(){return Promise.resolve(result)},then(resolve){resolve(result)}}},rpc:async(name,args)=>{calls.push({name,args});return {data:'session',error:null}}};
 </script>
@@ -20,6 +21,18 @@ const supabaseClient={auth:{getUser:async()=>({data:{user:{id:'teacher'}}})},fro
  const folder=name=>buttons().find(b=>b.classList.contains('pp-material-tree-toggle')&&b.lastChild.textContent===name);
  const visible=b=>!!b&&b.getClientRects().length>0;
  const find=q=>{search().value=q;search().dispatchEvent(new Event('input',{bubbles:true}))};
+ localStorage.setItem('profiprofit:material-sort:v3:teacher','manual');
+ localStorage.setItem('profiprofit:material-order:teacher',JSON.stringify({c:['p6','p1']}));
+ localStorage.setItem('profiprofit:folder-order:teacher',JSON.stringify({root:['d','a','e']}));
+ await openCalendarLivePicker();
+ const inAir=()=>buttons().filter(b=>['p1','p5','p6'].includes(b.dataset.planId)).map(b=>b.dataset.planId).join(',');
+ check(inAir()==='p5,p6,p1','picker manual order and newly imported material order differ from library');
+ check(buttons().filter(b=>b.classList.contains('pp-material-tree-toggle'))[0]===folder('Children'),'manual folder order lost');
+ check(plan('p5').textContent.includes('9. Zebra lesson'),'stable material number missing');
+ for(const [sort,expected] of [['number-desc','p5,p1,p6'],['number-asc','p6,p1,p5'],['name','p6,p1,p5'],['updated','p5,p6,p1']]){
+  localStorage.setItem('profiprofit:material-sort:v3:teacher',sort);
+  await openCalendarLivePicker();check(inAir()===expected,'sort mismatch: '+sort);
+ }
  await openCalendarLivePicker();
  check(select.value==='p1'&&visible(plan('p1')),'existing selection and ancestor expansion');
  check(plan('p1').getAttribute('aria-pressed')==='true','selection state');
