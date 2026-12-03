@@ -508,6 +508,38 @@ try{
   await waitFor(()=>Math.abs(holder.querySelector('.mb-preview-notes').getBoundingClientRect().width-saved)<=2,'reopened notes lost width');
   if(previous===null)localStorage.removeItem(key);else localStorage.setItem(key,previous);
  }
+ // Real controlled free-answer fields must accept characters even during a save conflict, in both roles.
+ {
+  const priorUrl=location.href;
+  try{
+   history.replaceState(null,'',location.pathname+'?token=00000000-0000-4000-8000-000000000033');
+   for(const studentMode of [false,true]){
+    const block={...base,id:'conflict-field',type:'text',items:[],content:'Write □',editorFormatting:{content:{plain:'Write □',html:'<p>Write <span data-answer-field="12345678-1234-4123-8123-123456789012" data-answer-size="'+(studentMode?'multiline':'long')+'">□</span></p>'}}};
+    const fieldKey=block.id+':free-field:12345678-1234-4123-8123-123456789012';
+    const stored={revision:0,state:{answers:{},position:null,passed:[]}};
+    const session='conflict-input-fixture-'+(studentMode?'student':'teacher'),snapshot='conflict-input-snapshot',student='conflict-input-student';
+    setProfiProfitSupabase({...liveSupabaseMock,rpc:async(name,args)=>{
+     if(name==='get_snapshot_progress')return {data:structuredClone(stored)};
+     if(name==='save_snapshot_progress'){if(args.p_revision!==stored.revision)return {error:{code:'PT409'}};stored.state=structuredClone(args.p_state);return {data:++stored.revision};}
+     return {data:{plain:'',html:''}};
+    }});
+    mount(React.createElement(ExercisePreview,{key:session,plan:plan(block),selected:block.id,scopeKey:studentMode?'student:'+session+':'+snapshot+':'+student:'live-snapshot:'+snapshot+':'+student,studentMode,liveSessionId:session,onBack:()=>{}}));
+    const field=await waitFor(()=>holder.querySelector('.mb-free-answer-field'),'free answer did not hydrate');
+    const enter=value=>{Object.getOwnPropertyDescriptor(studentMode?HTMLTextAreaElement.prototype:HTMLInputElement.prototype,'value').set.call(field,value);flushSync(()=>field.dispatchEvent(new Event('input',{bubbles:true})));};
+    field.focus();enter('before conflict');
+    await waitFor(()=>stored.state.answers[fieldKey]==='before conflict'&&!holder.querySelector('[data-snapshot-unsaved]'),'ordinary free text input not saved');
+    stored.revision++;stored.state.answers[fieldKey]='other writer';
+    enter('my draft');
+    await waitFor(()=>holder.querySelector('.mb-snapshot-save-state')?.textContent.includes('Sync conflict'),'save conflict not surfaced');
+    enter('my draft continued');
+    await waitFor(()=>field.value==='my draft continued','conflict silently blocked free text input');
+    check(stored.state.answers[fieldKey]==='other writer','local draft overwrote conflicting server answer');
+    check(Object.keys(localStorage).some(k=>k.startsWith('pp-snapshot-pending:')&&k.includes(session)&&JSON.parse(localStorage.getItem(k)).state.answers[fieldKey]==='my draft continued'),'continued typing not journaled');
+    mount(React.createElement('div'));
+    for(const key of Object.keys(localStorage))if(key.startsWith('pp-snapshot-pending:')&&key.includes(session))localStorage.removeItem(key);
+   }
+  }finally{history.replaceState(null,'',priorUrl);setProfiProfitSupabase(liveSupabaseMock);}
+ }
  // Filler games must scroll in the same bounded card without changing notes height.
  if(innerWidth>700){
   holder.style.paddingTop='100px';
