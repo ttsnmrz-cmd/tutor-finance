@@ -641,6 +641,13 @@ async function saveLesson(scope='one'){
       );
 
       const groupId=l?.group_id||null;
+      if(scope==='following'&&!groupId){
+        const selectedId=studentValue.startsWith('student:')?studentValue.slice(8):'';
+        if(l?.student_id&&String(l.student_id)!==selectedId){
+          await ppNotify(homeworkText('To change the student, save only this lesson first.','Чтобы поменять ученика, сначала сохраните только это занятие.'));return;
+        }
+        await openFutureStudentSchedule({studentId:l?.student_id||selectedId,action:'update',patch:{time,duration,price,comment}});return;
+      }
       const originalDate=l?.date;
       const originalTime=l?.time;
       const originalStatus=l?.status;
