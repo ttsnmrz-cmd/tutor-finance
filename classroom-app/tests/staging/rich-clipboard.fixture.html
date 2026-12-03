@@ -4,6 +4,7 @@ import {RichTextField} from '../../src/builder/RichTextField.tsx';
 import {InlineChoiceEditor} from '../../src/builder/InlineChoiceExercise.tsx';
 import {clipboardMarkup,plainTableMarkup} from '../../src/builder/richClipboard.ts';
 import {ordinaryMarkupHtml} from '../../src/builder/profiprofitMarkup.ts';
+import {parseExchange,appendExercises} from '../../src/exchange/model.ts';
 import {formattedBulkBlock,exportBulkMarkup} from '../../src/builder/bulkMarkup.ts';
 import {parseTypedGaps,materializeTypedGaps} from '../../src/builder/typedGapBulk.ts';
 import {parseInlineChoices,materializeInlineChoices} from '../../src/builder/inlineChoiceBulk.ts';
@@ -69,6 +70,16 @@ try{
  check(choiceExport?.includes('[go | *went | gone]')&&choiceExport.includes('||hint||'),'choice round-trip export failed');
  const choiceRoundtrip=formattedBulkBlock(materializeInlineChoices(choice,parseInlineChoices(choiceExport,true).parts),'choice');
  check(choiceRoundtrip.content===choice.content&&choiceRoundtrip.items[0]===choice.items[0]&&choiceRoundtrip.editorFormatting.content.html===choice.editorFormatting.content.html,'choice round-trip changed formatting or answer identity');
+
+ const base={stage:'section',title:'Markup example',instructions:'',role:'practice',scope:'lesson',minutes:5,objectives:[]};
+ const packed=[{...base,...gap,id:'gap-example',type:'gaps',choiceMode:'typed'},{...base,...choice,id:'choice-example',type:'text',choiceMode:'inline'}];
+ const exchanged=parseExchange(JSON.stringify({format:'profiprofit-exchange',version:1,kind:'exercises',blocks:packed}));
+ check(exchanged.blocks[0].editorFormatting.content.html===gap.editorFormatting.content.html,'Exchange lost gap formatting');
+ const destination={id:'fixture',stages:[{id:'section',name:'Practice',homework:false}],blocks:[],objectives:[]};
+ const imported=appendExercises(destination,'section',exchanged.blocks).blocks;
+ check(imported[1].items[0].inlineChoiceId!==choice.items[0].inlineChoiceId&&imported[1].editorFormatting.content.html.includes(imported[1].items[0].inlineChoiceId),'Exchange did not remap formatted choice token');
+ check(imported[1].editorFormatting.content.plain===imported[1].content&&imported[1].items[0].expected==='went','Exchange changed answer or plain alignment');
+ check(exportBulkMarkup(imported[1],'choice')!==null,'imported formatting cannot reopen in Bulk Edit');
  const withImage={...choice,editorFormatting:{content:{plain:choice.content,html:choice.editorFormatting.content.html+'<span data-mec-image="12345678-1234-1234-1234-123456789012"></span>'}}};
  check(exportBulkMarkup(withImage,'choice')===null,'unsupported image silently discarded');
  const escapedSource=String.raw`\[note\] \*\*literal\*\* [b]choose[/b] [*a | b]`;
