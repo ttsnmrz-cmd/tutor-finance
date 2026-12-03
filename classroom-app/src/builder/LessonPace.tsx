@@ -8,11 +8,11 @@ export function LessonPace({plan,elapsed,targetMinutes,running,scope}:{plan:Pace
  const [style,setStyle]=useState<Style>(()=>{try{const saved=localStorage.getItem(key);if(saved==='neutral'||saved==='off')return saved;}catch{}return 'snail';});
  function changeStyle(){const next=style==='snail'?'neutral':style==='neutral'?'off':'snail';setStyle(next);try{localStorage.setItem(key,next);}catch{}}
  const status=paceStatus(plan,elapsed,targetMinutes,running);
- const labels:Record<ReturnType<typeof paceStatus>,[string,string]>={'ahead':['Ahead of plan','Опережаем план'],'behind':['Behind plan','Отстаём от плана'],'on-track':['On track','По плану'],'not-started':['Timer not started','Таймер не запущен'],'paused':['Paused','Пауза'],'review':['Reviewing','Повторение'],'skipped':['Steps skipped','Есть пропущенные этапы'],'extra':['Extra activity','Дополнительная активность'],'finished':['Lesson finished','Урок завершён'],'duration-mismatch':['Duration mismatch','Длительность не совпадает']};
+ const labels:Record<ReturnType<typeof paceStatus>,[string,string]>={'untimed':['Lesson progress','Прогресс урока'],'ahead':['Ahead of plan','Опережаем план'],'behind':['Behind plan','Отстаём от плана'],'on-track':['On track','По плану'],'not-started':['Timer not started','Таймер не запущен'],'paused':['Paused','Пауза'],'review':['Reviewing','Повторение'],'skipped':['Steps skipped','Есть пропущенные этапы'],'extra':['Extra activity','Дополнительная активность'],'finished':['Lesson finished','Урок завершён'],'duration-mismatch':['Duration mismatch','Длительность не совпадает']};
  const label=labels[status][ru?1:0],fmt=(n:number)=>String(Math.round(n*10)/10);
  const pos=(n:number)=>12+Math.max(0,Math.min(1,n/plan.duration))*156;
- const showClock=status!=='duration-mismatch';
- const description=label+' · '+(ru?'План упражнения: ':'Planned activity: ')+fmt(plan.start)+'–'+fmt(plan.end)+(ru?' мин':' min')+' · '+(ru?'Пройдено по плану: ':'Passed planned time: ')+fmt(plan.completed)+(ru?' мин':' min')+(status==='duration-mismatch'?' · '+fmt(plan.duration)+' / '+fmt(targetMinutes)+(ru?' мин':' min'):'');
+ const showClock=plan.basis==='minutes'&&status!=='duration-mismatch'&&Math.abs(targetMinutes-plan.duration)<0.001;
+ const description=plan.basis==='steps'?label+' · '+plan.completed+' / '+plan.duration+(ru?' заданий · Тайминг не заполнен или не согласован':' steps · Timing missing or inconsistent'):label+' · '+(ru?'План упражнения: ':'Planned activity: ')+fmt(plan.start)+'–'+fmt(plan.end)+(ru?' мин':' min')+' · '+(ru?'Пройдено по плану: ':'Passed planned time: ')+fmt(plan.completed)+(ru?' мин':' min')+(status==='duration-mismatch'?' · '+fmt(plan.duration)+' / '+fmt(targetMinutes)+(ru?' мин':' min'):'');
  const modeLabel=style==='snail'?(ru?'Улитка: переключить на обычный маркер':'Snail: switch to neutral marker'):style==='neutral'?(ru?'Обычный маркер: скрыть индикатор':'Neutral marker: hide pace indicator'):(ru?'Темп скрыт: показать улитку':'Pace hidden: show snail');
  let boundary=0;
  return <div className="pp-lesson-pace" data-pace-state={status} data-pace-style={style}>
@@ -22,7 +22,7 @@ export function LessonPace({plan,elapsed,targetMinutes,running,scope}:{plan:Pace
  {showClock&&<line x1={pos(elapsed/60)} x2={pos(elapsed/60)} y1="18" y2="30" className="pp-pace-clock"/>}
  <g transform={'translate('+Math.min(151,Math.max(12,pos(plan.completed)))+' 0)'} className="pp-pace-marker">{style==='snail'?<g transform="translate(-11 2)" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round"><circle cx="7" cy="10" r="6"/><path d="M7 13a3 3 0 1 1 3-3c0 1.5-2 2-2 0M1 17h17q5 0 3-5l-1-3m0 3 4-4M2 17q-2-2 0-5"/></g>:<circle cx="0" cy="15" r="3.5" fill="currentColor"/>}</g>
  <g transform="translate(163 1)" className={plan.state==='finished'?'pp-pace-trophy earned':'pp-pace-trophy'} fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round"><path d="M2 1h10v6a5 5 0 0 1-10 0zM2 3H0v2q0 3 3 4M12 3h2v2q0 3-3 4M7 12v4M3 16h8"/></g>
- </svg><span className="pp-pace-label">{label}</span></div>}
+ </svg><span className="pp-pace-label">{label}{plan.basis==='steps'&&plan.state!=='finished'?' · '+plan.completed+'/'+plan.duration:''}</span></div>}
  <button type="button" className="pp-pace-style" aria-label={modeLabel} title={modeLabel} onClick={changeStyle}><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.4" aria-hidden="true"><path d="M2 4h12M2 8h12M2 12h12"/><circle cx="5" cy="4" r="1.5" fill="currentColor"/><circle cx="11" cy="8" r="1.5" fill="currentColor"/><circle cx="7" cy="12" r="1.5" fill="currentColor"/></svg></button>
  </div>;
 }
