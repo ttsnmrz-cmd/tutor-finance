@@ -1,0 +1,10 @@
+.pp-timing-summary{display:grid;gap:6px;min-width:0;padding:12px 14px;border:1px solid var(--line,var(--border-color,#ddd));border-radius:8px;color:inherit;background:transparent}
+.pp-timing-title{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap;font-variant-numeric:tabular-nums}
+.pp-timing-title h3{margin:0;font-size:14px}.pp-timing-summary p{margin:0;font-size:13px;line-height:1.45}
+.pp-timing-hint{color:var(--muted,var(--text-secondary,#746982));font-size:12px}
+.pp-timing-bar{display:flex;gap:3px;height:5px;margin:3px 0}.pp-timing-bar span{min-width:0;border-radius:3px;background:var(--accent,#8065ac)}
+.mb-builder .pp-minutes-input{display:flex;align-items:center;gap:7px;flex-wrap:wrap;font-size:13px;font-weight:400}
+.mb-builder .pp-minutes-input input{width:64px!important;min-width:0!important;min-height:30px!important;padding:4px 6px!important;font-variant-numeric:tabular-nums}
+.mb-builder .pp-timing-use-total{justify-self:start;box-shadow:none!important;background:transparent!important;color:var(--accent,#8065ac);border:0!important;padding:3px 0;text-align:left}
+.mb-exercise-meta-row .pp-minutes-input{flex-shrink:0}
+.pp-timing-estimate{font-size:12px;font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--muted,var(--text-secondary,#746982))}

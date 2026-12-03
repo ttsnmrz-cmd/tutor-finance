@@ -34,6 +34,9 @@ import {frameworkOrder,frameworkGuidance,sectionChoices,guidedBlankPlan,sectionG
 import {FolderDialog} from '../../src/materials/FolderDialog.tsx';
 import {SectionOverview} from '../../src/builder/SectionOverview.tsx';
 import {sectionDetails,stageMethodology} from '../../src/planning/sectionDetails.ts';
+import {lessonTiming,sectionTiming} from '../../src/planning/lessonTiming.ts';
+import {LessonTimingSummary,SectionTimingEditor} from '../../src/builder/LessonTiming.tsx';
+import {importedPlan as importTimingPlan} from '../../src/exchange/model.ts';
 import {GuidedExercisePicker} from '../../src/builder/GuidedExercisePicker.tsx';
 import {exerciseGuidance,recommendedExerciseOptions} from '../../src/planning/exerciseGuidance.ts';
 import '../../src/builder/builder.css';
@@ -56,6 +59,36 @@ function reorder(){const source=rows()[0].querySelector('.mb-order-preview-grip'
 let remoteWrites=[],remote={};
 function Shared({student=false}){const [values,setValues]=useState(remote);return React.createElement(LiveAnswerContext.Provider,{value:{student,enabled:true,shuffleSeed:'fixture',values,send:(key,value)=>{remote={...remote,[key]:value};remoteWrites.push([key,value]);setValues(remote)}}},React.createElement(OrderingPreview,{block:saved,teacherHints:!student}));}
 try{
+ // Existing Exchange minutes remain authoritative and count only core lesson time.
+ {
+  for(const duration of [45,60,90]){
+   const stages=[{id:'s',name:'Practice',minutes:duration-5,homework:false},{id:'r',name:'Review',minutes:5,homework:false},{id:'h',name:'Homework',minutes:20,homework:true}];
+   const block=(id,stage,minutes,scope='lesson',hiddenFromStudent=false)=>({...base,id,stage,minutes,scope,hiddenFromStudent});
+   const blocks=[block('a','s',duration-15),block('b','s',10),block('c','r',5),block('d','s',15,'reserve'),block('e','s',10,'lesson',true),block('f','h',20,'homework')];
+   const p={...plan(blocks[0]),duration,stages,blocks};
+   const snapshot=JSON.stringify(p),t=lessonTiming(p);
+   check(t.ready&&t.planned===duration&&t.estimated===duration,'core timing budget miscalculated');
+   const imported=importTimingPlan(p);
+   check(lessonTiming(imported).ready&&lessonTiming(imported).estimated===duration,'import lost timing');
+   check(JSON.stringify(p)===snapshot,'timing mutated input');
+   const partial={...p,blocks:blocks.map(b=>b.id==='b'?{...b,minutes:0}:b)};
+   check(!lessonTiming(partial).ready&&lessonTiming(partial).untimed===1,'untimed block ignored');
+   check(sectionTiming(partial,stages[0]).mismatch,'section mismatch missing');
+   const mismatch={...p,duration:duration+5};
+   check(lessonTiming(mismatch).budgetMismatch&&!lessonTiming(mismatch).ready,'lesson budget mismatch missing');
+   const reserveOnly={...p,stages:[...stages,{id:'x',name:'Reserve',minutes:30,homework:false}],blocks:[...blocks,block('x','x',30,'reserve')]};
+   check(lessonTiming(reserveOnly).planned===duration,'reserve section counted');
+   mount(React.createElement(LessonTimingSummary,{plan:p}));
+   check(holder.querySelector('.pp-timing-summary').textContent.includes('Timing plan is balanced.'),'balanced summary not shown');
+   let edited=-1;
+   mount(React.createElement(SectionTimingEditor,{plan:{...p,stages:[{...stages[0],minutes:1},...stages.slice(1)]},section:{...stages[0],minutes:1},onChange:n=>edited=n}));
+   flushSync(()=>holder.querySelector('.pp-timing-use-total').click());
+   check(edited===duration-5,'explicit use total failed');
+  }
+  const empty={...plan(base),duration:60,stages:[{id:'s',name:'Practice',minutes:0,homework:false}],blocks:[{...base,minutes:0}]};
+  check(!lessonTiming(empty).ready&&!lessonTiming(empty).hasTiming,'untimed legacy lesson treated as ready');
+  mount(React.createElement('div'));
+ }
  // Section overview is guidance, not an exercise or a mutation of the lesson.
  {
   check(Object.keys(sectionDetails).length===Object.keys(sectionGuidance).length,'missing stage guidance');
