@@ -4,7 +4,7 @@ import {getLanguage} from '../i18n';
 import {formatOf} from './textFormatting';
 import {preserveInlineFormatting,replaceInlineFormatting} from './inlineChoiceBulkFormatting';
 import {parseTypedGaps,serializeTypedGaps,materializeTypedGaps} from './typedGapBulk';
-import {TypedGapPreview} from './TypedGapExercise';
+import {ExercisePresentation} from './ExercisePreview';
 
 export function TypedGapBulkEditor({block,onChange,manual}:{block:Block;onChange:(b:Block)=>void;manual:React.ReactNode}){
  const original=serializeTypedGaps(block);
@@ -46,7 +46,7 @@ export function TypedGapBulkEditor({block,onChange,manual}:{block:Block;onChange
    {orphanItems&&<p role="alert">{tr('There are answers without placeholders. Review them in Manual Input before applying a bulk edit.','Есть ответы без пропусков. Проверьте их в ручном режиме перед массовым редактированием.')}</p>}
    {materialized&&!next&&<p className="mb-help">{tr('The original formatting cannot be preserved safely. Use Manual Input or explicitly replace the text.','Не удаётся безопасно сохранить форматирование. Используйте ручной ввод или подтвердите замену текста.')}</p>}
    <div className="mb-dialog-actions"><button type="button" disabled={!next} aria-expanded={preview} onClick={()=>setPreview(v=>!v)}>{tr('Preview','Предпросмотр')}</button><button type="button" onClick={()=>{setBulk(false);setPreview(false);}}>{tr('Cancel','Отмена')}</button>{materialized&&!next&&<button type="button" onClick={()=>{if(window.confirm(tr('Replace the entire exercise text and its formatting?','Заменить весь текст упражнения и его форматирование?')))apply(replaceInlineFormatting(block,materialized));}}>{tr('Replace entire text','Заменить весь текст')}</button>}<button type="button" className="primary" disabled={!next} onClick={()=>{if(next)apply(next);}}>{tr('Apply','Применить')}</button></div>
-   {preview&&next&&<section aria-label={tr('Preview','Предпросмотр')} className="mb-inline-bulk-preview"><TypedGapPreview key={draft} block={next} teacherHints/></section>}
+   {preview&&next&&<section aria-label={tr('Preview','Предпросмотр')} className="mb-inline-bulk-preview"><ExercisePresentation key={draft} block={next} teacherHints/></section>}
   </section>}
  </div>;
 }
