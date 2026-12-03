@@ -1,4 +1,4 @@
-import {formattedBulkBlock,hasExistingRichFormatting} from './bulkMarkup';
+import {formattedBulkBlock,hasExistingRichFormatting,exportBulkMarkup} from './bulkMarkup';
 import {useMemo,useState} from 'react';
 import type {Block} from '../planning/model';
 import {getLanguage} from '../i18n';
@@ -8,8 +8,11 @@ import {parseTypedGaps,serializeTypedGaps,materializeTypedGaps} from './typedGap
 import {ExercisePresentation} from './ExercisePreview';
 
 export function TypedGapBulkEditor({block,onChange,manual}:{block:Block;onChange:(b:Block)=>void;manual:React.ReactNode}){
- const original=serializeTypedGaps(block);
- const [draft,setDraft]=useState(original),[bulk,setBulk]=useState(false),[preview,setPreview]=useState(false),[markup,setMarkup]=useState(false);
+ const exported=useMemo(()=>exportBulkMarkup(block,'gap'),[block]);
+ const plainOriginal=serializeTypedGaps(block);
+ const [markup,setMarkup]=useState(false);
+ const original=markup&&exported!==null?exported:plainOriginal;
+ const [draft,setDraft]=useState(plainOriginal),[bulk,setBulk]=useState(false),[preview,setPreview]=useState(false);
  const ru=getLanguage()==='ru',tr=(en:string,other:string)=>ru?other:en;
  const parsed=useMemo(()=>parseTypedGaps(draft,markup),[draft,markup]);
  const orphanItems=block.items.length>(block.content.match(/_{2,}/g)||[]).length;
@@ -17,7 +20,7 @@ export function TypedGapBulkEditor({block,onChange,manual}:{block:Block;onChange
  const formatted=useMemo(()=>markup&&materialized?formattedBulkBlock(materialized,'gap'):null,[markup,materialized]);
  const next=useMemo(()=>{
   if(!materialized)return null;
-  const candidate=markup?(hasExistingRichFormatting(block)?null:formatted):preserveInlineFormatting(block,materialized);
+  const candidate=markup?(hasExistingRichFormatting(block)&&exported===null?null:formatted):preserveInlineFormatting(block,materialized);
   if(!candidate)return null;
   // Each placeholder must survive as a complete text node token, not a
   // sequence split across differently formatted elements.
@@ -29,11 +32,11 @@ export function TypedGapBulkEditor({block,onChange,manual}:{block:Block;onChange
    if(count!==candidate.items.length)return null;
   }
   return candidate;
- },[block,materialized,markup,formatted]);
+ },[block,materialized,markup,formatted,exported]);
  function apply(value:Block){onChange(value);setBulk(false);setPreview(false);}
- function open(){setMarkup(false);setDraft(original);setPreview(false);setBulk(true);}
+ function open(){setMarkup(exported!==null);setDraft(exported??plainOriginal);setPreview(false);setBulk(true);}
  function close(){
-  if(draft===original&&!markup){setBulk(false);return;}
+  if(draft===original&&(!markup||exported!==null)){setBulk(false);return;}
   if(next){apply(next);return;}
    // An invalid draft stays visible; only the explicit Cancel action discards it.
  }
@@ -42,7 +45,7 @@ export function TypedGapBulkEditor({block,onChange,manual}:{block:Block;onChange
   <div className="mb-tf-buttons" role="group"><button type="button" aria-pressed={!bulk} onClick={()=>{if(bulk)close();}}>{tr('Manual Input','Ручной ввод')}</button><button type="button" aria-pressed={bulk} onClick={()=>{if(!bulk)open();}}>{tr('Bulk Edit','Массовый ввод')}</button></div>
   {!bulk?manual:<section className="mb-inline-bulk" aria-label={tr('Bulk Edit','Массовое редактирование')}>
    <div><p style={{margin:'0 0 6px'}}>{tr('Mark every missing answer with two asterisks on each side. All other text remains visible to the student.','Выделите каждый правильный ответ двумя звёздочками с обеих сторон. Остальной текст увидит ученик.')}</p><code>{tr('I would prefer an **aisle seat** (seat near the aisle).','I would prefer an **aisle seat** (место у прохода).')}</code></div>
-   <label><input type="checkbox" checked={markup} onChange={e=>{setMarkup(e.target.checked);setPreview(false);}}/> ProfiProfit Markup</label>
+   <label><input type="checkbox" checked={markup} disabled={exported!==null&&draft!==original} onChange={e=>{if(exported!==null)setDraft(e.target.checked?exported:plainOriginal);setMarkup(e.target.checked);setPreview(false);}}/> ProfiProfit Markup</label>
    {markup&&<p className="mb-help">{tr('**answer** makes a gap; [b]text[/b] makes bold text.','**ответ** создаёт пропуск; [b]текст[/b] — жирный текст.')}</p>}
    {markup&&materialized&&!formatted&&<p role="alert">{tr('Formatting conflicts with gap markers. Correct the markup.','Форматирование конфликтует с пропусками. Исправьте разметку.')}</p>}
    <textarea rows={9} autoFocus aria-label={tr('Exercise text','Текст упражнения')} aria-invalid={!parsed.ok} value={draft} onChange={e=>{setDraft(e.target.value);setPreview(false);}}/>
