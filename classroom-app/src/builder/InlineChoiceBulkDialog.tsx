@@ -1,4 +1,4 @@
-import {formattedBulkBlock,hasExistingRichFormatting} from './bulkMarkup';
+import {formattedBulkBlock,hasExistingRichFormatting,exportBulkMarkup} from './bulkMarkup';
 import {useId,useMemo,useState,useLayoutEffect,type MutableRefObject} from 'react';
 import type {Block} from '../planning/model';
 import {formatOf} from './textFormatting';
@@ -29,23 +29,26 @@ export function InlineChoiceSyntaxHelp(){
 }
 
 export function InlineChoiceBulkDialog({block,onApply,onClose,renderPreview,externalHelp=false,manualSwitchRef}:{manualSwitchRef?:MutableRefObject<(()=>void)|null>;externalHelp?:boolean;block:Block;onApply:(block:Block)=>void;onClose:()=>void;renderPreview:(block:Block)=>React.ReactNode}){
- const original=serializeInlineChoices(block);
+ const exported=useMemo(()=>exportBulkMarkup(block,'choice'),[block]);
+ const plainOriginal=serializeInlineChoices(block);
+ const [markup,setMarkup]=useState(()=>exported!==null);
+ const original=markup&&exported!==null?exported:plainOriginal;
  const [draft,setDraft]=useState(()=>original);
  const hasExisting=!!(block.content.trim()||block.items.length||/data-mec-image|data-answer-field|<table\b/i.test(formatOf(block,'content',block.content)||''));
- const [preview,setPreview]=useState(false),[markup,setMarkup]=useState(false);
+ const [preview,setPreview]=useState(false);
  const ru=getLanguage()==='ru';
  const tr=(en:string,ruText:string)=>ru?ruText:en;
  const parsed=useMemo(()=>parseInlineChoices(draft,markup),[draft,markup]);
  const materialized=useMemo(()=>parsed.ok&&(draft.trim()||hasExisting)?materializeInlineChoices(block,parsed.parts):null,[block,parsed,draft,hasExisting]);
  const formatted=useMemo(()=>markup&&materialized?formattedBulkBlock(materialized,'choice'):null,[markup,materialized]);
- const next=useMemo(()=>materialized?(markup?(hasExistingRichFormatting(block)?null:formatted):preserveInlineFormatting(block,materialized)):null,[block,materialized,markup,formatted]);
+ const next=useMemo(()=>materialized?(markup?(hasExistingRichFormatting(block)&&exported===null?null:formatted):preserveInlineFormatting(block,materialized)):null,[block,materialized,markup,formatted,exported]);
  const needsReplacement=!!materialized&&!next&&(!markup||!!formatted);
  // The Manual Input tab is another view of the same exercise. Commit valid
  // edits when switching; keep invalid or unsafe drafts visible until resolved.
  useLayoutEffect(()=>{
   if(!manualSwitchRef)return;
   manualSwitchRef.current=()=>{
-   if(draft===original&&!markup){onClose();return;}
+   if(draft===original&&(!markup||exported!==null)){onClose();return;}
    if(next){onApply(next);return;}
    // An invalid draft stays visible; only the explicit Cancel action discards it.
   };
@@ -67,8 +70,8 @@ export function InlineChoiceBulkDialog({block,onApply,onClose,renderPreview,exte
   '';
  return <section className="mb-inline-bulk" aria-label={tr('Bulk Edit','Массовое редактирование')}>
   {!externalHelp&&<div className="mb-inline-bulk-top"><InlineChoiceSyntaxHelp/></div>}
-  <label><input type="checkbox" checked={markup} onChange={e=>{setMarkup(e.target.checked);setPreview(false);}}/> ProfiProfit Markup</label>
-  {markup&&<p className="mb-help">{tr('Format the text outside answer groups. Existing rich formatting requires explicit replacement.','Форматирование текста вне вариантов ответа. Замена существующего оформления требует подтверждения.')}</p>}
+  <label><input type="checkbox" checked={markup} disabled={exported!==null&&draft!==original} onChange={e=>{if(exported!==null)setDraft(e.target.checked?exported:plainOriginal);setMarkup(e.target.checked);setPreview(false);}}/> ProfiProfit Markup</label>
+  {markup&&<p className="mb-help">{tr('Format the text outside answer groups. Unsupported existing formatting requires explicit replacement.','Форматирование текста вне вариантов ответа. Замена неподдерживаемого оформления требует подтверждения.')}</p>}
   {markup&&materialized&&!formatted&&<p role="alert">{tr('Formatting conflicts with the answer markers. Correct the markup.','Форматирование конфликтует с маркерами ответов. Исправьте разметку.')}</p>}
   <textarea autoFocus rows={8} aria-label={tr('Exercise text','Текст упражнения')} aria-invalid={!!error} value={draft} onChange={e=>{setDraft(e.target.value);setPreview(false);}}/>
   {manualSwitchRef&&<p className="mb-help">{tr('Switch to Manual Input to apply changes.','Переключитесь на ручной ввод, чтобы применить изменения.')}</p>}
