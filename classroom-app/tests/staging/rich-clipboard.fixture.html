@@ -62,6 +62,23 @@ try{
  check(choice.editorFormatting.content.html.includes('data-spoiler="true"')&&choice.editorFormatting.content.html.includes('<strong>Choose</strong>'),'choice formatting lost');
  const again=materializeInlineChoices(choice,choiceParsed.parts);
  check(again.items[0].inlineChoiceId===choice.items[0].inlineChoiceId,'repeat markup import lost ID');
+
+ const tableMarkup='## Vocabulary\n| Word | Meaning |\n| --- | --- |\n| [b]aisle[/b] | ||a passage|| |\n| x\\|y | ==example== |\n\n*Read aloud.*';
+ parsed.innerHTML=ordinaryMarkupHtml(tableMarkup);
+ check(parsed.querySelector('h2')?.textContent==='Vocabulary'&&parsed.querySelectorAll('table tr').length===3,'mixed markup table lost');
+ check(parsed.querySelector('td strong')?.textContent==='aisle'&&parsed.querySelector('td [data-spoiler]')?.textContent==='a passage','table formatting lost');
+ check(parsed.querySelectorAll('tbody tr')[1].cells[0].textContent==='x|y'&&parsed.querySelector('em')?.textContent==='Read aloud.','escaped pipe or following paragraph lost');
+ const ragged='| A | B |\n| --- | --- |\n| one | two | three |';
+ parsed.innerHTML=ordinaryMarkupHtml(ragged);
+ check(!parsed.querySelector('table')&&parsed.textContent.includes('three'),'malformed table lost content');
+ const tableGapSource='| Word | Example |\n| --- | --- |\n| [b]seat[/b] | I need an **aisle seat**. |';
+ const tableGap=formattedBulkBlock(materializeTypedGaps(blank,parseTypedGaps(tableGapSource,true)),'gap');
+ check(tableGap?.items[0].expected==='aisle seat'&&tableGap.editorFormatting.content.html.includes('<table'),'gap table lost answer');
+ const exportedTable=exportBulkMarkup(tableGap,'gap');
+ check(exportedTable?.includes('**aisle seat**')&&exportedTable.includes('[b]seat[/b]'),'table round-trip failed');
+ const tableChoiceSource='| Question | Answer |\n| --- | --- |\n| Choose | [go | *went | gone] |';
+ const tableChoice=formattedBulkBlock(materializeInlineChoices(blank,parseInlineChoices(tableChoiceSource,true).parts),'choice');
+ check(tableChoice?.items[0].expected==='went'&&exportBulkMarkup(tableChoice,'choice')?.includes('[go | *went | gone]'),'inline choice table round-trip failed');
  const gapExport=exportBulkMarkup(gap,'gap');
  check(gapExport?.includes('[b]Complete the sentence.[/b]')&&gapExport.includes('**worked**')&&gapExport.includes('__Today__'),'gap round-trip export failed');
  const gapRoundtrip=formattedBulkBlock(materializeTypedGaps(gap,parseTypedGaps(gapExport,true)),'gap');
