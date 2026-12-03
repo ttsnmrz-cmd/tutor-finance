@@ -1,6 +1,9 @@
 <!doctype html><html lang="en"><meta charset="utf-8"><title>Rich clipboard paste</title><div id="target"></div><output id="result">PENDING</output><script type="module">
 import React from 'react';import {createRoot} from 'react-dom/client';import {flushSync} from 'react-dom';
 import {RichTextField} from '../../src/builder/RichTextField.tsx';
+import {PreviewNotes} from '../../src/builder/PreviewWorkspaceTools.tsx';
+import legacyAppSource from '../../../legacy/js/app.js?raw';
+import '../../../legacy/css/design-system.css';
 import {InlineChoiceEditor} from '../../src/builder/InlineChoiceExercise.tsx';
 import {clipboardMarkup,plainTableMarkup} from '../../src/builder/richClipboard.ts';
 import {ordinaryMarkupHtml} from '../../src/builder/profiprofitMarkup.ts';
@@ -103,6 +106,27 @@ try{
  const escapedChoice=formattedBulkBlock(materializeInlineChoices(blank,parseInlineChoices(escapedSource,true).parts),'choice');
  check(escapedChoice?.content.includes('[note] **literal**')&&exportBulkMarkup(escapedChoice,'choice')!==null,'literal escaping round-trip failed');
 
+
+ const noteScope='markup-notes-fixture:'+crypto.randomUUID();
+ flushSync(()=>root.render(React.createElement(PreviewNotes,{scopeKey:noteScope,open:true,onClose:()=>{}})));
+ paste(host.querySelector('.mb-rich-input'),'','[b]Lesson notes[/b] ==important== ||hint||');
+ const storedNote=JSON.parse(localStorage.getItem(noteScope+':notes'));
+ check(storedNote.html.includes('<strong>Lesson notes</strong>')&&storedNote.html.includes('data-spoiler="true"'),'Live Notes did not save markup through existing editor');
+ flushSync(()=>root.render(null));
+ flushSync(()=>root.render(React.createElement(PreviewNotes,{scopeKey:noteScope,open:true,onClose:()=>{}})));
+ check(host.querySelector('.mb-rich-input strong')?.textContent==='Lesson notes','Live Notes reopen lost formatting');
+ localStorage.removeItem(noteScope+':notes');
+ const renderSharedNotes=new Function('homeworkText',legacyAppSource.slice(legacyAppSource.indexOf('function renderSharedLessonNotes('),legacyAppSource.indexOf('function historyDateLabel('))+'\nreturn renderSharedLessonNotes;')((en,ru)=>en);
+ const history=document.createElement('div');document.body.append(history);
+ renderSharedNotes(history,{html:ordinaryMarkupHtml(tableMarkup)+'<script>window.bad=true<\/script><span onclick="window.bad=true" style="color:rgb(78,42,132)">safe</span> ||literal||'});
+ check(history.querySelector('h2')?.textContent==='Vocabulary'&&history.querySelectorAll('table tr').length===3,'read-only history lost table or heading');
+ const historySpoiler=history.querySelector('[data-spoiler=true]');
+ check(historySpoiler?.getAttribute('aria-pressed')==='false','history spoiler not initially concealed');
+ historySpoiler.click();check(historySpoiler.getAttribute('aria-pressed')==='true','history spoiler did not reveal');
+ historySpoiler.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}));check(historySpoiler.getAttribute('aria-pressed')==='false','keyboard spoiler toggle failed');
+ check(!history.querySelector('script,[onclick],iframe,img')&&!window.bad,'unsafe history markup rendered');
+ check(history.querySelector('span[style*="color"]')?.style.color==='rgb(78, 42, 132)','history color lost');
+ history.remove();
  let block={id:'inline',type:'text',content:'',items:[],choiceMode:'inline'};
  flushSync(()=>root.render(React.createElement(InlineChoiceEditor,{block,onChange:next=>{block=next}})));
  paste(host.querySelector('.mb-inline-editable'),'<p><b>Read this.</b></p><p>Second paragraph</p>','Read this. Second paragraph');check(block.editorFormatting?.content.html.includes('<b>Read this.</b>')&&block.content.includes('Second paragraph'),'inline rich paste lost');
