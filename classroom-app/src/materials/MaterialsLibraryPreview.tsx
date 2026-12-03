@@ -164,6 +164,8 @@ export function MaterialsLibraryPreview({user}:{user:string;onOld:()=>void}){
  if(materialsResult.status==='rejected'||foldersResult.status==='rejected'){
   if(materialsResult.status==='rejected')reportLibraryRead(materialsResult.reason,'materials');
   if(foldersResult.status==='rejected')reportLibraryRead(foldersResult.reason,'folders');
+  const denied=[materialsResult,foldersResult].some(result=>{if(result.status!=='rejected')return false;const e=(result.reason??{}) as LibraryReadError;return e.status===401||e.status===403||e.code==='42501'||e.code==='PGRST301';});
+  if(denied){setDrafts([]);setVersions([]);setSections([]);}
   setLibraryState('error');return;
  }
  const data=materialsResult.value,folders=foldersResult.value;
