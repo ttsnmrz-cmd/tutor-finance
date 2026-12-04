@@ -25,6 +25,17 @@ const wait=async <T,>(read:()=>T,message:string)=>{
 };
 const button=(text:string)=>[...host.querySelectorAll('button')].find(item=>item.textContent?.trim()===text);
 function assert(value:unknown,message:string){if(!value)throw Error(message);}
+async function playAndSeek(role:string){
+ for(const kind of ['audio','video']){
+  const player=await wait(()=>{const el=host.querySelector<HTMLMediaElement>(kind);return el&&el.readyState>=1&&el;},role+' '+kind+' did not load from Storage');
+  player.muted=true;
+  await player.play();
+  await wait(()=>player.currentTime>0,role+' '+kind+' did not start playing');
+  player.currentTime=Math.min(1,player.duration/2);
+  await wait(()=>!player.seeking&&player.currentTime>0,role+' '+kind+' failed seek');
+  player.pause();
+ }
+}
 async function fill(value:unknown,attach?:()=>Promise<void>){
  const input=await wait(()=>host.querySelector('textarea'),'Missing import textarea');
  Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value')!.set!.call(input,JSON.stringify(value));
@@ -46,6 +57,9 @@ try{
  if(phase){
   const metadata=await (await fetch('/__exchange_stage_student')).json();
   assert(metadata,'Student staging data missing');
+  const studentUrl=new URL(location.href);
+  studentUrl.searchParams.set('token',metadata.token);
+  history.replaceState(null,'',studentUrl);
   const student=createClient(location.origin,key,{auth:{persistSession:false,storageKey:'exchange-student'}});
   setProfiProfitSupabase(student);
   const scope='student:'+metadata.session+':'+metadata.snapshot+':'+metadata.student;
@@ -72,11 +86,15 @@ try{
    location.replace(destination);
   }else{
    await wait(()=>host.querySelector<HTMLInputElement>('.mb-typed-gap-preview input, .mb-typed-gap-preview textarea')?.value==='toast','Server answer was not restored after reloading');
+   if(metadata.mediaExercise){
+    root.render(<ExercisePreview key="student-media-read" plan={material.plan} selected={metadata.mediaExercise} studentMode scopeKey="exchange-student-media" assetScope={'public-image:'+JSON.stringify({lessonId:metadata.lessonId})} onBack={()=>{}}/>);
+    await playAndSeek('Student');
+   }
    const {data:homework,error}=await student.rpc('get_public_student_homework_material',{p_student_id:metadata.student,p_assignment_id:metadata.assignment});
    if(error)throw error;
    root.render(<ExercisePreview key="homework-read" plan={{...homework.plan,stages:homework.plan.stages.map((stage:{homework:boolean})=>({...stage,homework:false}))}} selected={homework.plan.blocks[0].id} studentMode scopeKey={'homework:'+metadata.assignment} homework={{id:metadata.assignment,answers:homework.answers,readOnly:true,onChange:()=>{throw Error('Read-only homework was modified');}}} onBack={()=>{}}/>);
    await wait(()=>host.textContent?.includes('Start with:'),'Homework did not render the imported writing exercise');
-   report.textContent='PASS authenticated teacher round trip; student Live answer persisted and restored after reload; Homework reopened';
+   report.textContent='PASS student Live answer persisted and restored after reload; Homework reopened'+(metadata.mediaExercise?'; signed audio and video played and seeked':'');
   }
  }else if(!localStorage.getItem(checkpoint)){
   report.textContent='RUNNING authentication';
@@ -153,6 +171,10 @@ try{
   await wait(()=>host.querySelector('.mb-student-preview strong')?.textContent?.includes('I get up'),'Preview lost rich text');
   const packaged=await packageBlock(saved.body.blocks[0],repo.recoveryKey);
   assert(packaged.mediaRequests?.[0].source?.textbook==='Test Course','Real re-export lost the textbook source');
+  const savedMedia=saved.body.blocks.find((block:Block)=>block.type==='video');
+  assert(savedMedia,'Media exercise missing after saving');
+  root.render(<ExercisePreview key="teacher-media-playback" plan={saved.body} selected={savedMedia.id} scopeKey="exchange-teacher-media" assetScope={repo.recoveryKey} onBack={()=>{}}/>);
+  await playAndSeek('Teacher');
   let second='';
   root.render(<ImportDialog kind="lesson" onClose={()=>root.render(null)} onImport={async exchange=>{
    if(exchange.kind!=='lesson')throw Error('Unexpected exchange kind');
@@ -170,7 +192,7 @@ try{
   localStorage.removeItem(checkpoint);
   const metadata=await (await fetch('/__exchange_stage_student')).json();
   if(metadata){const destination=new URL(location.href);destination.searchParams.set('stage','student');destination.searchParams.set('token',metadata.token);location.replace(destination);}
-  else report.textContent='PASS authenticated import, reload, inline upload, edit, Preview, round trip and teacher RLS';
+  else report.textContent='PASS authenticated import, reload, inline upload, edit, Preview, signed audio and video playback and seek, round trip and teacher RLS';
  }
 }catch(error){
  report.textContent='FAIL '+(error instanceof Error?error.message:JSON.stringify(error));
