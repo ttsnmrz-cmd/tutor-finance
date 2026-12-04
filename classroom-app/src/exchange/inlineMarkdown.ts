@@ -20,7 +20,7 @@ export function inlineExchangeMarkdown(source:string):RichEntry|undefined{
  const frames:Frame[]=[{marker:'',parts:[],start:0}];
  const active=()=>frames[frames.length-1];
  const add=(part:Token)=>active().parts.push(part);
- // Whole underscore runs protect ____ gap markers; entire backtick spans stay literal.
+ // Whole underscore runs protect ____ gap markers; backtick spans are parsed atomically.
  const tokens=/\\[\\*_=~|\x60\[\]]|(\x60+)[^\r\n]*?\1(?!\x60)|\[[^\[\]\r\n]+\]\([^\s()\r\n]+\)|\*+|_+|~+|=+|\|+/g;
  let offset=0;
  for(const match of source.matchAll(tokens)){
@@ -28,6 +28,12 @@ export function inlineExchangeMarkdown(source:string):RichEntry|undefined{
   if(start>offset)add(literal(source.slice(offset,start)));
   offset=end;
   if(marker.startsWith('\\')){const part=literal(marker.slice(1));add({...part,changed:true});continue;}
+  if(match[1]){
+   const ticks=match[1].length,value=marker.slice(ticks,-ticks);
+   // Reserved interactive placeholders remain literal rather than being hidden in code.
+   if(value.trim()&&!/_{2,}|⟦choice:/.test(value)){add({plain:value,html:'<code>'+escapeHtml(value)+'</code>',changed:true});continue;}
+   add(literal(marker));continue;
+  }
   if(marker.startsWith('[')){
    const link=/^\[([^\[\]\r\n]+)\]\(([^\s()]+)\)$/.exec(marker);
    if(link){
@@ -104,12 +110,12 @@ function pipeCells(line:string):string[]|undefined{
 export function blockExchangeMarkdown(source:string):RichEntry|undefined{
  const lines=source.replace(/\r\n?/g,'\n').split('\n');
  // The first-stage inline parser handles multiline spoilers. Do not split their contents
- // into headings or lists. Fenced code remains literal in this phase.
- const protectedLines=new Set<number>(),fencedLines=new Set<number>();let fence='',spoiler=false;
+ // into headings or lists. Only closed, non-interactive code fences become code blocks.
+ const protectedLines=new Set<number>(),fencedLines=new Set<number>(),closedFences=new Map<number,number>();let fence='',fenceStart=-1,spoiler=false;
  for(let i=0;i<lines.length;i++){
   const line=lines[i],mark=/^\s*(\x60{3,}|~{3,})/.exec(line)?.[1];
-  if(fence){protectedLines.add(i);fencedLines.add(i);if(mark&&mark[0]===fence[0]&&mark.length>=fence.length&&line.trim()===mark)fence='';continue;}
-  if(mark&&!spoiler){fence=mark;protectedLines.add(i);fencedLines.add(i);continue;}
+  if(fence){protectedLines.add(i);fencedLines.add(i);if(mark&&mark[0]===fence[0]&&mark.length>=fence.length&&line.trim()===mark){closedFences.set(fenceStart,i);fence='';}continue;}
+  if(mark&&!spoiler){fence=mark;fenceStart=i;protectedLines.add(i);fencedLines.add(i);continue;}
   const wasOpen=spoiler;
   // Only balanced-looking spoiler delimiters, not pipes in a table separator.
   const markers=line.matchAll(/\\.|(\x60+)[^\r\n]*?\1(?!\x60)|\|\|/g);
@@ -123,7 +129,8 @@ export function blockExchangeMarkdown(source:string):RichEntry|undefined{
   while(i<lines.length&&!protectedLines.has(i)){
    const item=listItem(lines[i]);
    if(!item||item.indent!==indent||item.ordered!==ordered)break;
-   const content=inline(item.text);let plain=content.plain,html=content.html;i++;
+   const task=!ordered?/^\[([ xX])\][ \t]+(.+)$/.exec(item.text):null;
+   const content=inline(task?(task[1]===' '?'☐ ':'☑ ')+task[2]:item.text);let plain=content.plain,html=content.html;i++;
    const nested=listItem(lines[i]??'');
    if(depth<8&&nested&&nested.indent>indent&&!protectedLines.has(i)){
     const child=readList(i,nested.indent,nested.ordered,depth+1);
@@ -137,10 +144,29 @@ export function blockExchangeMarkdown(source:string):RichEntry|undefined{
  for(let i=0;i<lines.length;){
   const line=lines[i];
   if(fencedLines.has(i)){
-   flush();let j=i+1;while(fencedLines.has(j))j++;
+   flush();const end=closedFences.get(i);
+   if(end!==undefined){
+    const value=lines.slice(i+1,end).join('\n');
+    if(!/_{2,}|⟦choice:/.test(value)){
+     out.push({plain:value,html:'<pre><code>'+escapeHtml(value).replaceAll('<br>','\n')+'</code></pre>'});
+     structural=true;i=end+1;continue;
+    }
+    const literal=lines.slice(i,end+1).join('\n');out.push({plain:literal,html:escapeHtml(literal)});i=end+1;continue;
+   }
+   let j=i+1;while(fencedLines.has(j)&&!closedFences.has(j))j++;
    const value=lines.slice(i,j).join('\n');out.push({plain:value,html:escapeHtml(value)});i=j;continue;
   }
   if(protectedLines.has(i)){pending.push(line);i++;continue;}
+  if(/^ {0,3}(?:-{3,}|\*{3,})[ \t]*$/.test(line)){
+   flush();out.push({plain:'---',html:'<hr>'});structural=true;i++;continue;
+  }
+  if(/^ {0,3}>[ \t]+/.test(line)){
+   flush();const quoted:RichEntry[]=[];let j=i;
+   while(j<lines.length&&!protectedLines.has(j)&&/^ {0,3}>[ \t]+/.test(lines[j])){
+    quoted.push(inline(lines[j].replace(/^ {0,3}>[ \t]+/,'')));j++;
+   }
+   out.push({plain:quoted.map(q=>q.plain).join('\n'),html:'<blockquote>'+quoted.map(q=>q.html).join('<br>')+'</blockquote>'});structural=true;i=j;continue;
+  }
   const head=/^ {0,3}(#{1,3})[ \t]+(\S.*)$/.exec(line);
   if(head){flush();const value=inline(head[2]);const tag=head[1].length===3?'h3':'h2';out.push({plain:value.plain,html:'<'+tag+'>'+value.html+'</'+tag+'>'});structural=true;i++;continue;}
   const header=pipeCells(line),separator=pipeCells(lines[i+1]??'');
