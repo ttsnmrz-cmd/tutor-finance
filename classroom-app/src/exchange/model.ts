@@ -217,7 +217,7 @@ export function blockWarnings(block:ExchangeBlock,ru=false):string[]{
 // Choice labels can use inline emphasis but must not contain interactive markup.
 function normalizeChoiceLabels(block:Block):Block{
  const mode=builderType(block);
- if(mode!=='multiple_choice'&&mode!=='true_false')return block;
+ if(!['multiple_choice','true_false','matching','ranking'].includes(mode))return block;
  const rich=(value:string)=>!/\|\||[\r\n]|⟦choice:|\]\(|https?:\/\//i.test(value)?inlineExchangeMarkdown(value):undefined;
  const items=block.items.map(base=>{
   const item=base as ChoiceItem&{editorFormatting?:Record<string,{plain:string;html:string}>};
@@ -225,6 +225,11 @@ function normalizeChoiceLabels(block:Block):Block{
   if(format.prompt===undefined){
    const entry=rich(item.prompt);
    if(entry){next.prompt=entry.plain;format.prompt=entry;changed=true;}
+  }
+  // A Matching expected value is a visible right-hand card, not a hidden typed answer.
+  if(mode==='matching'&&typeof item.expected==='string'&&format.expected===undefined){
+   const entry=rich(item.expected);
+   if(entry){next.expected=entry.plain;format.expected=entry;changed=true;}
   }
   if(mode==='multiple_choice'&&item.options){
    next.options=item.options.map((value,i)=>{
