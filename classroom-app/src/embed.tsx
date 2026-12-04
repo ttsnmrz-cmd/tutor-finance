@@ -5,6 +5,7 @@ import {setProfiProfitSupabase} from './supabase';
 import {setLanguage} from './i18n';
 import {MaterialsLibraryPreview} from './materials/MaterialsLibraryPreview';
 import {ExercisePreview} from './builder/ExercisePreview';
+import {mountStudentNotesWidth} from './builder/NotesWidthHandle';
 import type {Plan} from './planning/model';
 declare global {interface Window {mountProfiProfitMaterials?: (target:HTMLElement,userId:string,client:SupabaseClient)=>()=>void}}
 window.mountProfiProfitMaterials=(target,userId,client)=>{
@@ -26,7 +27,8 @@ window.mountProfiProfitMaterials=(target,userId,client)=>{
  target.classList.add('profiprofit-student-lesson');
  const root=createRoot(target);
  root.render(<React.StrictMode><ExercisePreview plan={plan} selected={plan.blocks?.[0]?.id||''} onBack={()=>{}} scopeKey={'student:'+(liveSessionId||crypto.randomUUID())+':'+(snapshotId||'legacy')+':'+(studentId||'unknown')} snapshotReadOnly={!!readOnly} studentMode assetScope={'public-image:'+JSON.stringify({studentId:new URLSearchParams(location.search).get('student'),lessonId})} liveSessionId={liveSessionId}/></React.StrictMode>);
- return ()=>root.unmount();
+ const cleanupWidth=mountStudentNotesWidth(target);
+ return ()=>{cleanupWidth();root.unmount();};
 };
 
 type HomeworkOptions={id:string;answers:Record<string,unknown>;readOnly:boolean;onChange:(answers:Record<string,unknown>)=>void};
