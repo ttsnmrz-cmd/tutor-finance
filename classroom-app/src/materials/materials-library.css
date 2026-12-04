@@ -517,8 +517,9 @@ body:has([data-pp-app-loader]) .ml-restore-loading{visibility:hidden;}
 :root[data-theme="dark"] .ml-preview .ml-library-tabs>button:hover,:root[data-theme="dark"] .ml-preview .ml-library-actions>button:hover{background:var(--soft)!important;}
 
 /* Use the brand accent for creation, and a restrained static AI gradient for import. */
-.ml-preview .ml-library-actions>button.ml-new-material-icon{color:#4E2A84!important;}
-:root[data-theme="dark"] .ml-preview .ml-library-actions>button.ml-new-material-icon{color:#C5A6F0!important;}
+.ml-preview .ml-library-actions>button.ml-new-material-icon{color:#fff!important;background:#4E2A84!important;border-color:#4E2A84!important;}
+:root[data-theme="dark"] .ml-preview .ml-library-actions>button.ml-new-material-icon{color:#fff!important;background:#66449a!important;border-color:#66449a!important;}
+.ml-preview .ml-library-actions>button.ml-new-material-icon:hover{background:#3D2169!important;border-color:#3D2169!important;}
 .ml-preview .ml-library-actions>button.ml-import-icon,
 :root[data-theme="dark"] .ml-preview .ml-library-actions>button.ml-import-icon{
  border:1.5px solid transparent!important;

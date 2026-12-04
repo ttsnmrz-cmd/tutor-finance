@@ -10,6 +10,7 @@ import {setProfiProfitSupabase} from '../../src/supabase.ts';
 import {MediaEditor,MediaPreview} from '../../src/builder/MediaExercise.tsx';
 import {GalleryEditor,GalleryPreview} from '../../src/builder/GalleryExercise.tsx';
 import {MaterialStructure} from '../../src/builder/MaterialStructure.tsx';
+import {StructureWidthHandle,mountStudentNotesWidth} from '../../src/builder/NotesWidthHandle.tsx';
 import {packageBlock} from '../../src/exchange/packageMedia.ts';
 import {assignImportMedia} from '../../src/exchange/importUploads.ts';
 import {blockWarnings,reconcileMediaRequests} from '../../src/exchange/model.ts';
@@ -18,6 +19,7 @@ import {VocabularyListEditor} from '../../src/builder/VocabularyListExercise.tsx
 import {InlineChoiceEditor} from '../../src/builder/InlineChoiceExercise.tsx';
 import {GapTextEditor} from '../../src/builder/GapTextEditor.tsx';
 import {RichTextField} from '../../src/builder/RichTextField.tsx';
+import {toggleTextSpoiler} from '../../src/builder/spoilerSelection.ts';
 import {ExercisePreview} from '../../src/builder/ExercisePreview.tsx';
 import {ImageLabelingPreview,ImageLabelingEditor} from '../../src/builder/ImageLabelingExercise.tsx';
 import {ColumnsPreview,reconcileFreeWords} from '../../src/builder/ColumnsExercise.tsx';
@@ -27,7 +29,20 @@ import {switchBlockType} from '../../src/builder/typeConversion.ts';
 import {TrueFalseEditor,TrueFalsePreview} from '../../src/builder/TrueFalseExercise.tsx';
 import {OrderingPreview} from '../../src/builder/OrderingExercise.tsx';
 import {LiveAnswerContext} from '../../src/builder/liveAnswers.tsx';
-import {copyExercise} from '../../src/builder/commands.ts';
+import {copyExercise,deleteSection} from '../../src/builder/commands.ts';
+import {MultipleChoicePreview} from '../../src/builder/MultipleChoiceExercise.tsx';
+import {seededShuffle} from '../../src/builder/liveAnswers.tsx';
+import {frameworkOrder,frameworkGuidance,sectionChoices,guidedBlankPlan,sectionGuidance,readFrameworkPrompt,writeFrameworkPrompt} from '../../src/planning/methodology.ts';
+import {FolderDialog} from '../../src/materials/FolderDialog.tsx';
+import {SectionOverview} from '../../src/builder/SectionOverview.tsx';
+import {sectionDetails,stageMethodology} from '../../src/planning/sectionDetails.ts';
+import {lessonTiming,sectionTiming} from '../../src/planning/lessonTiming.ts';
+import {buildPacePlan,paceStatus} from '../../src/planning/lessonPace.ts';
+import {LessonPace} from '../../src/builder/LessonPace.tsx';
+import {LessonTimingSummary,SectionTimingEditor} from '../../src/builder/LessonTiming.tsx';
+import {importedPlan as importTimingPlan} from '../../src/exchange/model.ts';
+import {GuidedExercisePicker} from '../../src/builder/GuidedExercisePicker.tsx';
+import {exerciseGuidance,recommendedExerciseOptions} from '../../src/planning/exerciseGuidance.ts';
 import '../../src/builder/builder.css';
 import '../../src/builder/preview-shared.css';
 import '../../src/builder/preview-layout.css';
@@ -48,6 +63,292 @@ function reorder(){const source=rows()[0].querySelector('.mb-order-preview-grip'
 let remoteWrites=[],remote={};
 function Shared({student=false}){const [values,setValues]=useState(remote);return React.createElement(LiveAnswerContext.Provider,{value:{student,enabled:true,shuffleSeed:'fixture',values,send:(key,value)=>{remote={...remote,[key]:value};remoteWrites.push([key,value]);setValues(remote)}}},React.createElement(OrderingPreview,{block:saved,teacherHints:!student}));}
 try{
+ // Weighted teacher pace must not mistake navigation for completed work.
+ {
+  const block=(id,minutes,scope='lesson',extra={})=>({...base,id,minutes,scope,...extra});
+  const a=block('a',5),b=block('b',10),c=block('c',15),d=block('d',30),reserve=block('reserve',12,'reserve');
+  const p={...plan(a),stages:[{...plan(a).stages[0],minutes:60}],blocks:[a,b,c,d,reserve]};
+  const groups=[[a],[b,c],[d],[reserve]];
+  const first=buildPacePlan(p,groups,0,[]);
+  check(first.start===0&&first.end===5&&first.completed===0,'initial pace incorrect');
+  const current=buildPacePlan(p,groups,1,['a']);
+  check(current.start===5&&current.end===30&&current.completed===5,'joined group timing incorrect');
+  check(paceStatus(current,60,60,true)==='ahead','ahead not detected');
+  check(paceStatus(current,600,60,true)==='on-track','in-window pace incorrect');
+  check(paceStatus(current,1920,60,true)==='behind','behind not detected');
+  check(paceStatus(current,600,60,false)==='paused','pause not reflected');
+  check(paceStatus(current,0,60,false)==='not-started','initial timer not reflected');
+  check(paceStatus(current,600,45,true)==='duration-mismatch','calendar mismatch ignored');
+  check(buildPacePlan(p,groups,2,[]).state==='skipped','jump reported as ahead');
+  check(buildPacePlan(p,groups,0,['a']).state==='review','backtracking reported as behind');
+  check(buildPacePlan(p,groups,3,['a','b']).state==='extra','reserve counted as core');
+  check(buildPacePlan(p,groups,1,['a'],false,true).state==='extra','filler pace incorrect');
+  check(buildPacePlan(p,groups,2,['a','b']).state==='active','last exercise treated as finished');
+  const done=buildPacePlan(p,groups,2,['a','b'],true);
+  check(done.state==='finished'&&done.completed===60,'actual finish did not award trophy');
+  check(buildPacePlan({...p,duration:45},groups,0,[]).basis==='steps','mismatched plan did not fall back to count');
+  check(buildPacePlan(p,[[a,reserve],[b,c],[d]],0,[]).basis==='steps','mixed core/reserve group did not fall back to count');
+  const untimed={...p,stages:p.stages.map(s=>({...s,minutes:0})),blocks:p.blocks.map(b=>({...b,minutes:0}))};
+  const fallback=buildPacePlan(untimed,groups,1,['a']);
+  check(fallback.basis==='steps'&&fallback.completed===1&&fallback.duration===3,'old untimed lesson has no count-based progress');
+  check(paceStatus(fallback,1200,60,true)==='untimed','invented time pace for old lesson');
+  check(buildPacePlan(untimed,groups,2,[]).completed===0,'jump credited skipped steps');
+  check(buildPacePlan(untimed,groups,2,['a','b'],true).completed===3,'untimed finish trophy unavailable');
+  const scope='fixture:pace',key='pp:lesson-pace-style:v1:'+scope;
+  localStorage.removeItem(key);
+  mount(React.createElement(LessonPace,{plan:current,elapsed:600,targetMinutes:60,running:true,scope}));
+  check(holder.querySelector('[data-pace-style="snail"]')&&holder.querySelector('[data-pace-state="on-track"]'),'snail UI missing');
+  check(!holder.querySelector('.pp-pace-trophy.earned'),'premature trophy');
+  flushSync(()=>holder.querySelector('.pp-pace-style').click());
+  check(holder.querySelector('[data-pace-style="neutral"]'),'neutral option failed');
+  flushSync(()=>holder.querySelector('.pp-pace-style').click());
+  check(!holder.querySelector('.pp-pace-display')&&localStorage.getItem(key)==='off','off preference failed');
+  flushSync(()=>holder.querySelector('.pp-pace-style').click());
+  mount(React.createElement(LessonPace,{plan:done,elapsed:3600,targetMinutes:60,running:false,scope}));
+  check(holder.querySelector('.pp-pace-trophy.earned'),'finish trophy missing');
+  mount(React.createElement(LessonPace,{plan:fallback,elapsed:1200,targetMinutes:60,running:true,scope}));
+  check(holder.querySelector('[data-pace-style="snail"]')&&holder.querySelector('[data-pace-state="untimed"]')&&!holder.querySelector('.pp-pace-clock'),'untimed snail missing or shows false time marker');
+  check(holder.querySelector('.pp-pace-label').textContent.includes('1/3'),'untimed progress count missing');
+  mount(React.createElement(LessonPace,{plan:fallback,elapsed:1200,targetMinutes:60,running:true,scope,embedded:true}));
+  check(holder.querySelector('.pp-pace-track-marker').style.left==='37.5%','snail must follow active navigation step');
+  check(holder.querySelector('.pp-pace-track-trophy')&&!holder.querySelector('.pp-pace-label')&&!holder.querySelector('.pp-pace-display'),'embedded pace must use existing track without text');
+  check(holder.querySelector('.pp-pace-track-trophy').style.left==='87.5%','trophy must center over final segment');
+  check(!holder.querySelector('.pp-pace-overlay button'),'embedded pace must not show a mode menu');
+  localStorage.setItem(key,'off');
+  mount(React.createElement(LessonPace,{key:'embedded-fixed-style',plan:fallback,elapsed:1200,targetMinutes:60,running:true,scope,embedded:true}));
+  check(holder.querySelector('.pp-pace-track-marker')&&!holder.querySelector('.pp-pace-overlay button'),'old off preference must not hide fixed live snail');
+  localStorage.removeItem(key);
+  mount(React.createElement(LessonPace,{plan:buildPacePlan(untimed,groups,3,['a','b','d']),elapsed:1200,targetMinutes:60,running:true,scope,embedded:true}));
+  check(holder.querySelector('.pp-pace-final-step').style.left==='87.5%'&&holder.querySelector('.pp-pace-track-trophy').style.left==='87.5%','both icons must align to final step without overlaying each other');
+  mount(React.createElement(LessonPace,{plan:buildPacePlan(untimed,groups,0,['a']),elapsed:1200,targetMinutes:60,running:true,scope,embedded:true}));
+  check(holder.querySelector('.pp-pace-track-marker').style.left==='12.5%','snail must follow navigation backwards');
+  mount(React.createElement('div'));
+  localStorage.removeItem(key);
+ }
+ // Teacher header background toggles focus while interactive controls do not.
+ {
+  const scope='fixture:header-click';
+  const prior=localStorage.getItem('pp-preview-focus:teacher:lesson');
+  localStorage.setItem('pp-preview-focus:teacher:lesson','false');
+  const b={...base,id:'header-click',type:'text',content:'Test header',items:[],minutes:0};
+  mount(React.createElement(ExercisePreview,{key:scope,plan:plan(b),selected:b.id,scopeKey:scope,onBack:()=>{}}));
+  const header=await waitFor(()=>holder.querySelector('[data-header-click-toggle="true"]'),'clickable header missing');
+  flushSync(()=>header.click());
+  check(holder.querySelector('.mb-student-preview').dataset.focusMode==='true','empty header click did not collapse');
+  flushSync(()=>holder.querySelector('.mb-preview-timer button').click());
+  check(holder.querySelector('.mb-student-preview').dataset.focusMode==='true','timer click toggled header');
+  flushSync(()=>header.click());
+  check(holder.querySelector('.mb-student-preview').dataset.focusMode!=='true','empty header click did not expand');
+  mount(React.createElement('div'));
+  localStorage.removeItem(scope+':timer');
+  if(prior===null)localStorage.removeItem('pp-preview-focus:teacher:lesson');else localStorage.setItem('pp-preview-focus:teacher:lesson',prior);
+ }
+ // Imported neutral text adapts without altering authored highlights or stored colors.
+ {
+  const priorTheme=document.documentElement.getAttribute('data-theme');
+  mount(React.createElement('div',{className:'mb-builder'},React.createElement('div',{className:'mb-rich-input',dangerouslySetInnerHTML:{__html:'<table><tbody><tr><th style="color: rgb(31, 36, 45)">Sound</th><td><span style="color: rgb(0, 0, 0)">Word</span></td><td style="background-color: rgb(255, 230, 150)"><span style="color: rgb(0, 0, 0)">Highlight</span></td></tr></tbody></table>'}})));
+  const th=holder.querySelector('th'),spans=holder.querySelectorAll('td span');
+  document.documentElement.dataset.theme='dark';
+  check(getComputedStyle(th).color==='rgb(240, 237, 245)'&&getComputedStyle(spans[0]).color==='rgb(240, 237, 245)','imported dark table text unreadable');
+  check(getComputedStyle(spans[1]).color==='rgb(0, 0, 0)','authored highlight contrast changed');
+  document.documentElement.dataset.theme='light';
+  check(getComputedStyle(th).color==='rgb(31, 36, 45)'&&th.style.color==='rgb(31, 36, 45)','stored neutral text changed');
+  if(priorTheme===null)document.documentElement.removeAttribute('data-theme');else document.documentElement.dataset.theme=priorTheme;
+  mount(React.createElement('div'));
+ }
+ // Existing Exchange minutes remain authoritative and count only core lesson time.
+ {
+  for(const duration of [45,60,90]){
+   const stages=[{id:'s',name:'Practice',minutes:duration-5,homework:false},{id:'r',name:'Review',minutes:5,homework:false},{id:'h',name:'Homework',minutes:20,homework:true}];
+   const block=(id,stage,minutes,scope='lesson',hiddenFromStudent=false)=>({...base,id,stage,minutes,scope,hiddenFromStudent});
+   const blocks=[block('a','s',duration-15),block('b','s',10),block('c','r',5),block('d','s',15,'reserve'),block('e','s',10,'lesson',true),block('f','h',20,'homework')];
+   const p={...plan(blocks[0]),duration,stages,blocks};
+   const snapshot=JSON.stringify(p),t=lessonTiming(p);
+   check(t.ready&&t.planned===duration&&t.estimated===duration,'core timing budget miscalculated');
+   const imported=importTimingPlan(p);
+   check(lessonTiming(imported).ready&&lessonTiming(imported).estimated===duration,'import lost timing');
+   check(JSON.stringify(p)===snapshot,'timing mutated input');
+   const partial={...p,blocks:blocks.map(b=>b.id==='b'?{...b,minutes:0}:b)};
+   check(!lessonTiming(partial).ready&&lessonTiming(partial).untimed===1,'untimed block ignored');
+   check(sectionTiming(partial,stages[0]).mismatch,'section mismatch missing');
+   const mismatch={...p,duration:duration+5};
+   check(lessonTiming(mismatch).budgetMismatch&&!lessonTiming(mismatch).ready,'lesson budget mismatch missing');
+   const reserveOnly={...p,stages:[...stages,{id:'x',name:'Reserve',minutes:30,homework:false}],blocks:[...blocks,block('x','x',30,'reserve')]};
+   check(lessonTiming(reserveOnly).planned===duration,'reserve section counted');
+   mount(React.createElement(LessonTimingSummary,{plan:p}));
+   check(holder.querySelector('.pp-timing-summary').textContent.includes('Timing plan is balanced.'),'balanced summary not shown');
+   let edited=-1;
+   mount(React.createElement(SectionTimingEditor,{plan:{...p,stages:[{...stages[0],minutes:1},...stages.slice(1)]},section:{...stages[0],minutes:1},onChange:n=>edited=n}));
+   flushSync(()=>holder.querySelector('.pp-timing-use-total').click());
+   check(edited===duration-5,'explicit use total failed');
+   let timingEdited=null;
+   mount(React.createElement(LessonTimingSummary,{plan:p,onChange:next=>timingEdited=next}));
+   const timingDetails=holder.querySelector('.pp-timing-details'),timingStage=timingDetails.querySelector('.pp-timing-stage');
+   check(timingDetails&&!timingDetails.open,'timing editor must be collapsed initially');
+   timingDetails.open=true;timingStage.open=true;
+   const exerciseMinutes=timingStage.querySelectorAll('input')[1];
+   check(Number(exerciseMinutes.value)===blocks[0].minutes,'imported exercise estimate not shown in settings');
+   flushSync(()=>{Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(exerciseMinutes,'7');exerciseMinutes.dispatchEvent(new Event('input',{bubbles:true}));});
+   check(timingEdited?.blocks.find(b=>b.id==='a').minutes===7&&timingEdited.stages[0].minutes===p.stages[0].minutes,'editing exercise timing changed wrong fields');
+
+  }
+  const empty={...plan(base),duration:60,stages:[{id:'s',name:'Practice',minutes:0,homework:false}],blocks:[{...base,minutes:0}]};
+  check(!lessonTiming(empty).ready&&!lessonTiming(empty).hasTiming,'untimed legacy lesson treated as ready');
+  mount(React.createElement('div'));
+ }
+ // Section overview is guidance, not an exercise or a mutation of the lesson.
+ {
+  check(Object.keys(sectionDetails).length===Object.keys(sectionGuidance).length,'missing stage guidance');
+  for(const name of Object.keys(sectionGuidance)){
+   const d=stageMethodology(name).detail;
+   check(d?.steps.length>=3&&d.steps.every(s=>s.every(Boolean))&&d.avoid.every(Boolean)&&d.example,'incomplete stage instructions: '+name);
+  }
+  check(stageMethodology('Initial task').detail===sectionDetails['Test 1'],'legacy stage guidance missing');
+  check(stageMethodology('Renamed homework',true).detail===sectionDetails.Homework,'homework alias missing');
+  const stage={id:'s',name:'Context & Exposure',homework:false};
+  const b={...base,id:'overview-test',stage:'s',title:'Existing activity'};
+  const p={...plan(b),framework:'Guided Discovery',stages:[stage]};
+  const snapshot=JSON.stringify(p),scope='fixture:section-overview',key='pp:section-methodology:v1:'+scope;
+  localStorage.removeItem(key);
+  let picked=null,selected=null;
+  const props={plan:p,section:stage,scope,options:[{type:'text',label:'Text / Reading'},{type:'video',label:'Media / YouTube'},{type:'gallery',label:'Image / Gallery'}],onAdd:type=>picked=type,onSelect:block=>selected=block.id};
+  mount(React.createElement(SectionOverview,props));
+  check(holder.querySelector('.pp-overview-guide').textContent.includes('Edinburgh'),'context example missing');
+  flushSync(()=>holder.querySelector('[data-recommended-type="text"]').click());
+  check(picked==='text','recommended type not passed');
+  flushSync(()=>holder.querySelector('[data-overview-exercise="overview-test"]').click());
+  check(selected===b.id,'existing exercise not selectable');
+  flushSync(()=>holder.querySelector('.pp-overview-toggle').click());
+  check(!holder.querySelector('.pp-overview-guide')&&holder.querySelector('[data-overview-exercise]'),'hiding guidance removed exercise access');
+  check(localStorage.getItem(key)==='off','guide preference not saved');
+  check(JSON.stringify(p)===snapshot,'guidance mutated lesson');
+  mount(React.createElement('div'));
+  localStorage.removeItem(key);
+ }
+ // Guided exercise picker preserves every type and never forces a recommendation.
+ {
+  const options=[{type:'text',label:'Text / Reading'},{type:'matching',label:'Matching'},{type:'multiple_choice',label:'Multiple Choice'},{type:'gaps',label:'Gap Fill (Text)'},{type:'video',label:'Media / YouTube'}];
+  for(const name of ['Controlled Practice','Presentation','Test 1','Task','Homework','Custom stage','Initial task']){
+   const {recommended,other}=recommendedExerciseOptions(options,name);
+   check(new Set([...recommended,...other].map(o=>o.type)).size===options.length,'exercise choice lost or duplicated');
+  }
+  check(recommendedExerciseOptions(options,'Controlled Practice').recommended[0]?.type==='gaps','controlled practice order wrong');
+  check(recommendedExerciseOptions(options,'Custom stage').recommended.length===0,'custom stage should not force recommendation');
+  check(recommendedExerciseOptions(options,'Initial task').recommended[0]?.type==='multiple_choice','legacy stage alias missing');
+  check(Object.values(exerciseGuidance).every(g=>g.aim.every(Boolean)&&g.when.every(Boolean)&&g.example),'incomplete exercise guidance');
+  let picked='text';
+  function GuidedFixture(){const [type,setType]=useState('text');return React.createElement(GuidedExercisePicker,{options,section:'Controlled Practice',value:type,onChange:v=>{picked=v;setType(v);}});}
+  mount(React.createElement(GuidedFixture));
+  check(holder.querySelector('[data-type="gaps"]'),'recommended option missing');
+  check(holder.querySelector('[data-type="text"][aria-pressed=true]'),'selected nonrecommended option hidden');
+  check(!holder.querySelector('[data-type="video"]'),'other type should be collapsed');
+  flushSync(()=>holder.querySelector('.pp-show-all-sections').click());
+  check(holder.querySelectorAll('.pp-exercise-choice-list [data-type]').length===options.length,'not all exercise types available');
+  flushSync(()=>holder.querySelector('[data-type="video"]').click());
+  check(picked==='video'&&holder.querySelector('.pp-section-guide h3').textContent.includes('Media'),'selected guidance did not update');
+  flushSync(()=>holder.querySelector('.pp-show-all-sections').click());
+  check(holder.querySelector('[data-type="video"][aria-pressed=true]'),'collapse removed current choice');
+  mount(React.createElement('div'));
+ }
+ // Guided planning is opt-in, non-destructive and uses stable canonical stage names.
+ {
+  for(const fw of frameworkOrder){
+   const rec=sectionChoices(fw,false),all=sectionChoices(fw,true);
+   check(rec.at(-1)==='Homework'&&all.at(-1)==='Homework','Homework not last in picker');
+   check(new Set(all).size===all.length&&rec.every(s=>all.includes(s)&&sectionGuidance[s]),'missing or duplicated guidance');
+   const p=guidedBlankPlan(fw,true);
+   check(p.framework===fw&&p.blocks.length===0,'new framework scaffold invalid');
+   check(p.stages.map(s=>s.name).join('|')===frameworkGuidance[fw].sections.join('|'),'wrong scaffold order');
+   check(p.stages.every(s=>s.homework===(s.name==='Homework')),'homework flag mismatch');
+   check(new Set(p.stages.map(s=>s.id)).size===p.stages.length,'duplicate stage id');
+   check(guidedBlankPlan(fw,false).stages.length<=1,'manual mode created a scaffold');
+  }
+  const scope='fixture:methodology',other='fixture:methodology-other';
+  writeFrameworkPrompt(scope,false);writeFrameworkPrompt(other,true);
+  check(!readFrameworkPrompt(scope)&&readFrameworkPrompt(other),'framework preference leaked');
+  let submitted=null;
+  const props={action:{kind:'draft'},sections:[],current:null,preferenceScope:scope,onClose:()=>{},onSubmit:async(value,parent,p)=>{submitted=p;}};
+  mount(React.createElement(FolderDialog,{...props,key:'methodology-hidden'}));
+  check(!holder.querySelector('.pp-framework-picker'),'opted out prompt shown');
+  flushSync(()=>holder.querySelector('.pp-framework-enable').click());
+  check(holder.querySelector('.pp-framework-picker'),'cannot re-enable prompt');
+  const radios=holder.querySelectorAll('input[name=lesson-framework]');
+  flushSync(()=>radios[1].click());
+  const title=holder.querySelector('#ml-title');
+  // Set a real input value through React's native setter before submitting.
+  const setter=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set;
+  flushSync(()=>{setter.call(title,'Methodology fixture');title.dispatchEvent(new Event('input',{bubbles:true}));});
+  flushSync(()=>holder.querySelector('form').dispatchEvent(new Event('submit',{bubbles:true,cancelable:true})));
+  await waitFor(()=>submitted,'framework form not submitted');
+  check(submitted.framework==='TTT'&&submitted.stages.some(s=>s.name==='Test 2'),'TTT draft not passed to repository');
+  await waitFor(()=>readFrameworkPrompt(scope),'prompt re-enable not persisted');
+  mount(React.createElement('div'));
+  writeFrameworkPrompt(scope,true);
+ }
+ // Material preview is a separate tab-local attempt. F5/remount restores ordering
+ // only for unchanged author exercises, not for other materials or live attempts.
+ {
+  const b={...base,id:'preview-order-reload',items:[{prompt:'One'},{prompt:'Two'},{prompt:'Three'},{prompt:'Four'},{prompt:'Five'},{prompt:'Six'}]};
+  const scope='fixture:preview-workspace:reload-order',key='pp-preview-ordering:v1:'+scope;
+  sessionStorage.removeItem(key);
+  const show=(block,instance,scopeKey=scope)=>mount(React.createElement(ExercisePreview,{key:instance,plan:plan(block),selected:block.id,scopeKey,onBack:()=>{}}));
+  show(b,'first');
+  await waitFor(()=>rows().length===6,'initial preview ordering');
+  const initial=order();flushSync(()=>rows()[1].querySelector('.mb-order-preview-grip').dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowUp',bubbles:true,cancelable:true})));
+  const moved=order();check(moved!==initial,'preview move did not apply');
+  await waitFor(()=>JSON.parse(sessionStorage.getItem(key)||'{}')[b.id]?.order?.join(',')===moved,'preview order not persisted');
+  show(b,'reloaded');await waitFor(()=>rows().length===6,'reopened preview');
+  check(order()===moved,'preview order lost on reopen');
+  show(b,'other-material',scope+'-other');await waitFor(()=>rows().length===6,'other material');
+  check(!JSON.parse(sessionStorage.getItem(key+'-other')||'{}')[b.id],'preview answer leaked to other material');
+  show({...b,items:b.items.map((item,i)=>i===0?{prompt:'Edited one'}:item)},'edited');await waitFor(()=>rows().length===6,'edited preview');
+  check(!JSON.parse(sessionStorage.getItem(key)||'{}')[b.id],'stale order restored after exercise changed');
+  sessionStorage.removeItem(key);sessionStorage.removeItem(key+'-other');
+ }
+ // Section deletion: empty sections are safe; populated sections require an explicit choice.
+ {
+  const block={...base,id:'section-a',stage:'s',joinPrevious:true},second={...base,id:'section-b',stage:'s',joinPrevious:true},other={...base,id:'section-c',stage:'target',scope:'homework'};
+  const p={...plan(block),stages:[...plan(block).stages,{id:'target',name:'Homework',homework:true},{id:'empty',name:'Empty',homework:false}],blocks:[block,second,other]};
+  const snapshot=JSON.stringify(p);
+  const emptyRemoved=deleteSection(p,'empty');
+  check(emptyRemoved.stages.length===2&&JSON.stringify(emptyRemoved.blocks)===JSON.stringify(p.blocks),'empty section removal altered exercises');
+  let refused=false;try{deleteSection(p,'s');}catch{refused=true;}check(refused,'nonempty section deleted without explicit action');
+  refused=false;try{deleteSection(p,'s','missing');}catch{refused=true;}check(refused,'invalid destination allowed destructive removal');
+  const moved=deleteSection(p,'s','target');
+  check(moved.blocks.map(b=>b.id).join(',')==='section-c,section-a,section-b','moving section lost identity or order');
+  check(moved.blocks.every(b=>b.stage==='target'&&b.scope==='homework'),'moved scope incorrect');
+  check(moved.blocks[1].joinPrevious===false&&moved.blocks[2].joinPrevious===true,'section join boundaries not preserved');
+  const removed=deleteSection(p,'s',undefined,true);
+  check(removed.blocks.length===1&&removed.blocks[0].id===other.id,'confirmed removal affected unrelated exercise');
+  check(JSON.stringify(p)===snapshot,'section command mutated source');
+ }
+ // Multiple Choice keeps canonical option indices even when visible order changes.
+ {
+  const item={prompt:'Pick both correct answers',options:['Duplicate','Distractor','Correct','Duplicate'],choiceAnswerIndices:[2,3]};
+  const mc={...base,id:'choice-stable',type:'text',choiceMode:'multiple_choice',items:[item]};
+  const snapshot=JSON.stringify(mc);
+  const candidateSeeds=Array.from({length:24},(_,i)=>'mc-session-'+i);
+  const permutations=candidateSeeds.map(seed=>seededShuffle([0,1,2,3],seed+':'+mc.id+':0').join(','));
+  check(new Set(permutations).size>1,'multiple choice seed does not vary order');
+  const seed=candidateSeeds[permutations.findIndex(v=>v!=='0,1,2,3')];
+  let answers={};
+  function ChoiceFixture({student=true,attempt=seed}){const [values,setValues]=useState(answers);return React.createElement(LiveAnswerContext.Provider,{value:{student,enabled:true,shuffleSeed:attempt,values,send:(key,value)=>{answers={...answers,[key]:value};setValues(answers);}}},React.createElement(MultipleChoicePreview,{block:mc,teacherHints:!student}));}
+  const choiceRows=()=>[...holder.querySelectorAll('[data-choice-option]')];
+  const visibleOrder=()=>choiceRows().map(e=>e.dataset.choiceOption).join(',');
+  mount(React.createElement(ChoiceFixture,{key:'student'}));const first=visibleOrder();
+  check(first&&first!=='0,1,2,3','display order not shuffled');
+  for(const i of [2,3])flushSync(()=>choiceRows().find(e=>e.dataset.choiceOption===String(i)).querySelector('input').click());
+  check(JSON.stringify(answers[mc.id+':answers'])===JSON.stringify({0:[2,3]}),'shuffled selection saved display position instead of original index');
+  flushSync(()=>button('Check').click());
+  check(holder.querySelector('.mb-check-actions [role=status]').textContent.includes('1 / 1'),'shuffled multiple answers scored incorrectly');
+  check(visibleOrder()===first,'order changed after checking');
+  mount(React.createElement(ChoiceFixture,{key:'teacher',student:false}));
+  check(visibleOrder()===first,'teacher and student order diverged');
+  check(choiceRows().filter(e=>e.querySelector('input').checked).map(e=>Number(e.dataset.choiceOption)).sort().join(',')==='2,3','answers not restored');
+  mount(React.createElement(ChoiceFixture,{key:'reopen'}));
+  check(visibleOrder()===first,'order changed on remount');
+  check(JSON.stringify(mc)===snapshot,'preview changed the canonical options');
+ }
 
  // The join control is reachable beneath the material header and explains
  // intentional unavailability at a section boundary.
@@ -159,6 +460,23 @@ try{
   check(edited.labelZones.length===3,'empty tab switch duplicated zones');
  }
 
+ // Spoiler selection at paragraph boundaries must never wrap an empty preceding line.
+ {
+  const editor=document.createElement('div');editor.contentEditable='true';holder.append(editor);
+  editor.innerHTML='<div>interrupting people</div><div><br></div><div>missing deadlines</div><div>asking the same questions</div>';
+  const before=editor.textContent,lines=()=>Array.from(editor.children),sel=getSelection();
+  const range=document.createRange();range.setStart(lines()[1],1);range.setEnd(lines()[2].firstChild,17);
+  check(toggleTextSpoiler(editor,range,sel),'spoiler command did not apply');
+  check(editor.querySelectorAll('[data-spoiler]').length===1&&lines()[2].querySelector('[data-spoiler]').textContent==='missing deadlines','spoiler captured adjacent or empty line');
+  check(editor.textContent===before&&lines().length===4&&lines()[1].innerHTML==='<br>','spoiler changed line structure');
+  const current=editor.querySelector('[data-spoiler]');const undo=document.createRange();undo.selectNodeContents(current);
+  check(toggleTextSpoiler(editor,undo,sel)&&!editor.querySelector('[data-spoiler]')&&editor.textContent===before,'spoiler toggle changed text');
+  editor.innerHTML='<div>first <strong>two words</strong> here</div><div>next line</div>';
+  const across=document.createRange();across.setStart(editor.firstChild.firstChild,6);across.setEnd(editor.lastChild.firstChild,4);
+  check(toggleTextSpoiler(editor,across,sel),'multi-line spoiler did not apply');
+  check(editor.children.length===2&&editor.querySelectorAll('[data-spoiler]').length===2&&!editor.querySelector('[data-spoiler] div')&&editor.querySelector('strong').textContent==='two words','multiline spoiler damaged formatting or structure');
+  editor.remove();sel.removeAllRanges();
+ }
  // Shared list formatting regression: all exercise text editors, including
  // typed gaps and drag/drop gaps, must preserve text and answer metadata.
  for(const mode of ['inline','typed','gap','rich']){
@@ -453,7 +771,7 @@ try{
  setLanguage('en');
  // Real live-preview path with two matching exercises and one typed exercise.
  const channels=[];
- const liveSupabaseMock={channel(name){const channel={name,handlers:{},on(type,filter,fn){this.handlers[filter.event]=fn;return this;},subscribe(fn){fn?.('SUBSCRIBED');return this;},send(){return Promise.resolve('ok');}};channels.push(channel);return channel;},removeChannel(){return Promise.resolve('ok');},rpc(){return Promise.resolve({data:{plain:'',html:''},error:null});}};
+ const liveSupabaseMock={channel(name){const channel={name,handlers:{},on(type,filter,fn){this.handlers[filter.event]=fn;return this;},subscribe(fn){fn?.('SUBSCRIBED');return this;},send(){return Promise.resolve('ok');}};channels.push(channel);return channel;},removeChannel(){return Promise.resolve('ok');},rpc(name){return Promise.resolve({data:name==='platform_live_topic'?'platform-v1:fixture':{plain:'',html:''},error:null});}};
  setProfiProfitSupabase(liveSupabaseMock);
  const m1={...base,id:'match1',type:'matching',title:'Match first',items:[{prompt:'Deny',expected:'Boarding'},{prompt:'Miss',expected:'A connection'}]};
  const m2={...base,id:'match2',type:'matching',title:'Match second',items:[{prompt:'Fall victim to',expected:'Theft'},{prompt:'Experience',expected:'Jet lag'}]};
@@ -487,7 +805,7 @@ try{
  await waitFor(()=>!floating()&&!holder.querySelector('.mb-teacher-answer-hint'),'turning hints off failed');
  hintToggle.click();await waitFor(()=>holder.querySelector('.mb-teacher-answer-hint'),'turning hints on failed');
  // Pointer tools expand in the header, never over the exercise.
- const pointerToggle=holder.querySelector('#pointerToggle'),pointerTools=holder.querySelector('#pointerTools');
+ const pointerToggle=holder.querySelector('#drawingToolsToggle'),pointerTools=holder.querySelector('#pointerTools');
  check(pointerTools.hidden,'pointer tools must start collapsed');
  pointerToggle.click();
  await waitFor(()=>!pointerTools.hidden&&pointerTools.querySelectorAll('[data-tool]').length===4,'pointer toolbar did not expand');
@@ -605,6 +923,7 @@ try{
  mount(React.createElement(ExercisePreview,{key:'public-gap',plan:plan(publicGap),selected:publicGap.id,scopeKey:'homework:public-gap',studentMode:true,homework:{answers:{},readOnly:false,onChange:next=>{gapSaved=next;}},onBack:()=>{}}));
  const bank=await waitFor(()=>holder.querySelector('.mb-word-bank'),'public homework word bank missing');
  check([...bank.querySelectorAll('button')].map(b=>b.textContent).sort().join(',')==='stayed,went','public bank words incorrect');
+ check(Math.abs(bank.querySelector('button').getBoundingClientRect().height-holder.querySelector('[data-preview-gap="0"]').getBoundingClientRect().height)<=1,'gap bank and inline field height mismatch');
  [...bank.querySelectorAll('button')].find(b=>b.textContent==='went').click();
  await waitFor(()=>bank.querySelector('[aria-pressed=true]'),'public word not selected');
  holder.querySelector('[data-preview-gap="0"]').click();
@@ -720,7 +1039,7 @@ try{
   check(Math.abs(topNav.getBoundingClientRect().top-navTop+exerciseCard.scrollTop)<=2,'exercise top navigation is incorrectly pinned');
   check(Math.abs(lessonHeader.getBoundingClientRect().top-headerTop)<=2&&Math.abs(notesHeading.getBoundingClientRect().top-notesTop)<=2&&scrollY===pageTop,'teacher header or notes moved while exercise scrolled');
   check(getComputedStyle(exerciseCard).borderTopLeftRadius==='12px'&&getComputedStyle(exerciseCard).borderTopRightRadius==='12px','exercise lost rounded top corners');
-  const pointer=lessonHeader.querySelector('#pointerToggle');
+  const pointer=lessonHeader.querySelector('#drawingToolsToggle, #pointerToggle');
   const hit=()=>{const r=pointer.getBoundingClientRect();const target=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);return target===pointer||pointer.contains(target);};
   check(hit(),'Pointer button is covered');
   pointer.click();await waitFor(()=>!lessonHeader.querySelector('#pointerTools').hidden,'Pointer did not open while scrolled');
@@ -774,6 +1093,47 @@ try{
   await waitFor(()=>Math.abs(holder.querySelector('.mb-preview-notes').getBoundingClientRect().width-saved)<=2,'reopened notes lost width');
   if(previous===null)localStorage.removeItem(key);else localStorage.setItem(key,previous);
  }
+ // Desktop grid splitters use independent browser preferences, including after collapse/remount.
+ if(innerWidth>=1000){
+  const builderKey='pp-builder-structure-width',studentKey='pp-student-live-notes-width',teacherKey='pp-teacher-live-notes-width';
+  const keys=[builderKey,studentKey,teacherKey],prior=keys.map(k=>localStorage.getItem(k)),theme=document.documentElement.getAttribute('data-theme');
+  let shell,cleanup;
+  try{
+   localStorage.setItem(builderKey,'250');localStorage.setItem(studentKey,'260');localStorage.setItem(teacherKey,'270');
+   const render=(shown=true)=>mount(React.createElement('div',{className:'mb-layout'+(shown?'':' mb-structure-hidden'),style:{width:'900px',minHeight:'160px'}},shown&&React.createElement('aside',{className:'mb-structure'},'Long exercise name'),shown&&React.createElement(StructureWidthHandle),React.createElement('section',{className:'mb-editor'})));
+   const keypress=(handle,key,shiftKey=false)=>handle.dispatchEvent(new KeyboardEvent('keydown',{key,shiftKey,bubbles:true,cancelable:true}));
+   render();
+   const h=await waitFor(()=>holder.querySelector('[data-structure-resizable]>.pp-grid-panel-width-handle'),'builder splitter missing');
+   const sidebar=()=>holder.querySelector('.mb-structure'),width=()=>sidebar().getBoundingClientRect().width;
+   check(Math.abs(width()-250)<=2,'builder width not restored: '+width());
+   check(Math.abs(h.getBoundingClientRect().left-sidebar().getBoundingClientRect().right)<=18,'builder splitter outside panel boundary');
+   keypress(h,'ArrowRight',true);check(Math.abs(width()-290)<=2&&Number(localStorage.getItem(builderKey))===290,'builder expansion not persisted');
+   keypress(h,'ArrowLeft');check(Math.abs(width()-274)<=2,'builder shrink failed');
+   render(false);check(!holder.querySelector('[data-structure-resizable]')&&!holder.querySelector('.pp-grid-panel-width-handle'),'collapsed builder keeps splitter');
+   render();check(Math.abs(width()-274)<=2,'builder reopen width lost');
+   const reopened=holder.querySelector('.pp-grid-panel-width-handle');
+   keypress(reopened,'End');check(width()<=541&&holder.querySelector('.mb-editor').getBoundingClientRect().width>=320,'builder max takes over editor');
+   reopened.dispatchEvent(new MouseEvent('dblclick',{bubbles:true}));check(localStorage.getItem(builderKey)===null,'builder reset failed');
+   localStorage.setItem(builderKey,'274');
+   shell=document.createElement('div');shell.id='student-live-material';shell.dataset.compactStudentLive='true';
+   shell.innerHTML='<div class="pp-student-live-content" style="display:grid;width:900px;height:180px;gap:12px;grid-template-columns:minmax(0,1fr) 250px"><div class="pp-student-pointer"><div data-test-host></div></div><aside class="pp-student-live-notes">Notes</aside></div>';
+   document.body.append(shell);
+   const host=shell.querySelector('[data-test-host]'),notes=shell.querySelector('.pp-student-live-notes'),workspace=notes.parentElement;
+   cleanup=mountStudentNotesWidth(host);
+   const sh=await waitFor(()=>workspace.querySelector('.pp-grid-panel-width-handle:not([hidden])'),'student splitter missing');
+   const sw=()=>notes.getBoundingClientRect().width;
+   check(Math.abs(sw()-260)<=2,'student notes width not restored: '+sw());
+   check(Math.abs(sh.getBoundingClientRect().right-notes.getBoundingClientRect().left)<=18,'student splitter outside panel boundary');
+   keypress(sh,'ArrowLeft',true);check(Math.abs(sw()-300)<=2&&Number(localStorage.getItem(studentKey))===300,'student expansion failed');
+   keypress(sh,'ArrowRight');check(Math.abs(sw()-284)<=2,'student shrink failed');
+   document.documentElement.dataset.theme='dark';check(Math.abs(sw()-284)<=2,'dark theme resets student width');
+   workspace.style.width='600px';await waitFor(()=>sh.hidden,'splitter visible on narrow workspace');
+   workspace.style.width='900px';await waitFor(()=>!sh.hidden&&Math.abs(sw()-284)<=2,'student width lost after narrowing');
+   cleanup();cleanup=null;check(!workspace.querySelector('.pp-grid-panel-width-handle')&&!workspace.hasAttribute('data-student-notes-resizable'),'student cleanup leaked splitter');
+   cleanup=mountStudentNotesWidth(host);check(Math.abs(sw()-284)<=2,'student remount lost width');
+   check(localStorage.getItem(builderKey)==='274'&&localStorage.getItem(teacherKey)==='270','student width changed other panel preferences');
+  }finally{cleanup?.();shell?.remove();keys.forEach((k,i)=>prior[i]===null?localStorage.removeItem(k):localStorage.setItem(k,prior[i]));if(theme===null)document.documentElement.removeAttribute('data-theme');else document.documentElement.setAttribute('data-theme',theme);mount(React.createElement('div'));}
+ }
  // Real controlled free-answer fields must accept characters even during a save conflict, in both roles.
  {
   const priorUrl=location.href;
@@ -785,7 +1145,7 @@ try{
     const stored={revision:0,state:{answers:{},position:null,passed:[]}};
     const session='conflict-input-fixture-'+(studentMode?'student':'teacher'),snapshot='conflict-input-snapshot',student='conflict-input-student';
     setProfiProfitSupabase({...liveSupabaseMock,rpc:async(name,args)=>{
-     if(name==='get_snapshot_progress')return {data:structuredClone(stored)};
+     if(name==='get_snapshot_progress_with_status')return {data:structuredClone(stored)};
      if(name==='save_snapshot_progress'){if(args.p_revision!==stored.revision)return {error:{code:'PT409'}};stored.state=structuredClone(args.p_state);return {data:++stored.revision};}
      return {data:{plain:'',html:''}};
     }});
@@ -810,13 +1170,24 @@ try{
  {
   const block={...base,id:'presence-exercise',type:'text',content:'Presence test',items:[]};
   const session='presence-fixture',snapshot='presence-snapshot',student='presence-student';
-  setProfiProfitSupabase({...liveSupabaseMock,rpc:async(name)=>name==='get_snapshot_progress'?{data:{revision:1,state:{answers:{},position:block.id,passed:[]}}}:{data:{plain:'',html:''}}});
+  const topic='platform-v1:presence-fixture',events=new Map();
+  setProfiProfitSupabase({...liveSupabaseMock,rpc:async(name,args)=>{
+   if(name==='platform_live_topic')return {data:topic};
+   if(name==='platform_live_receive')return {data:events.get(args.p_event_id)??null};
+   if(name==='get_snapshot_progress_with_status')return {data:{revision:1,state:{answers:{},position:block.id,passed:[]}}};
+   return {data:{plain:'',html:''}};
+  }});
   mount(React.createElement(ExercisePreview,{key:session,plan:plan(block),selected:block.id,scopeKey:'live-snapshot:'+snapshot+':'+student,liveSessionId:session,studentName:'Fixture student',onBack:()=>{}}));
   const status=await waitFor(()=>holder.querySelector('.mb-student-presence'),'student presence missing');
   check(status.dataset.present==='false'&&status.textContent.includes('Fixture student'),'saved position must not imply presence');
-  const ch=await waitFor(()=>channels.find(c=>c.name==='classroom-follow:'+session),'presence channel missing');
-  const emit=(s,id)=>flushSync(()=>ch.handlers['lesson-navigation']({payload:{type:'student-position',exerciseId:block.id,snapshotId:s,studentId:id}}));
-  emit('other-snapshot',student);emit(snapshot,'other-student');
+  const ch=await waitFor(()=>channels.find(c=>c.name===topic+':lesson-navigation'),'guarded presence channel missing');
+  const emit=(s,id)=>{
+   const event_id=crypto.randomUUID();
+   events.set(event_id,{type:'student-position',exerciseId:block.id,snapshotId:s,studentId:id});
+   ch.handlers['lesson-navigation']({payload:{event_id}});
+  };
+  ch.handlers['lesson-navigation']({payload:{event_id:'unavailable'}});
+  emit('other-snapshot',student);emit(snapshot,'other-student');await sleep(50);
   check(status.dataset.present==='false','wrong participant or snapshot marked online');
   emit(snapshot,student);await waitFor(()=>status.dataset.present==='true','matching heartbeat did not mark online');
   const originalNow=Date.now;
@@ -849,7 +1220,7 @@ try{
  const galleryImages=[{id:'width-a',name:'a.png',caption:'',storagePath:'fixture/a.png'},{id:'width-b',name:'b.png',caption:'',storagePath:'fixture/b.png',widthPercent:65}];
  const canvas=document.createElement('canvas');canvas.width=120;canvas.height=80;
  const signedUrl=canvas.toDataURL('image/png');
- setProfiProfitSupabase({...liveSupabaseMock,storage:{from:()=>({createSignedUrl:async()=>({data:{signedUrl},error:null})})}});
+ setProfiProfitSupabase({...liveSupabaseMock,functions:{invoke:async()=>({data:{signedUrl},error:null})}});
  let galleryState={...base,type:'text',choiceMode:'gallery',galleryLayout:'vertical',galleryImages,items:[]};
  function GalleryFixture(){const [block,setBlock]=useState(galleryState);return React.createElement(GalleryEditor,{block,scope:'gallery-width-fixture',onChange:next=>{galleryState=next;setBlock(next);}});}
  mount(React.createElement(GalleryFixture));
@@ -882,7 +1253,7 @@ try{
   const shortCanvas=document.createElement('canvas');shortCanvas.width=800;shortCanvas.height=100;
   const tallCanvas=document.createElement('canvas');tallCanvas.width=100;tallCanvas.height=650;
   const shortUrl=shortCanvas.toDataURL(),tallUrl=tallCanvas.toDataURL();
-  setProfiProfitSupabase({...liveSupabaseMock,storage:{from:()=>({createSignedUrl:async path=>({data:{signedUrl:path.includes('tall')?tallUrl:shortUrl},error:null})})}});
+  setProfiProfitSupabase({...liveSupabaseMock,functions:{invoke:async(_name,{body})=>({data:{signedUrl:body.path.includes('tall')?tallUrl:shortUrl},error:null})}});
   for(const caption of ['', 'A short image description']){
    const gallery={...galleryState,id:'gallery-short',title:'Gallery',galleryLayout:'carousel',galleryImages:[{...galleryImages[0],caption,widthPercent:50}]};
    mount(React.createElement(ExercisePreview,{key:'gallery-short-'+caption,plan:plan(gallery),selected:gallery.id,scopeKey:'gallery-short-'+caption,onBack:()=>{}}));

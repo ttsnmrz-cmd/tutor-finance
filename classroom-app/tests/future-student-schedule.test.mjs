@@ -17,6 +17,10 @@ test('weekday schedule preview and transactional apply protect history, groups, 
  CREATE TABLE public.live_sessions(calendar_lesson_id bigint REFERENCES public.lessons(id) ON DELETE CASCADE,teacher_id uuid);
  CREATE TABLE public.calendar_live_notes(lesson_id bigint REFERENCES public.lessons(id) ON DELETE CASCADE,teacher_id uuid);
  CREATE TABLE public.lesson_members(lesson_id bigint REFERENCES public.lessons(id) ON DELETE CASCADE,teacher_id uuid);
+ CREATE FUNCTION public.platform_teacher_access_mode() RETURNS text LANGUAGE sql STABLE AS $SELECT coalesce(nullif(current_setting('fixture.access_mode',true),''),'active')$;
+ CREATE TABLE public.telegram_balance_processed_events(lesson_id bigint REFERENCES public.lessons(id) ON DELETE CASCADE);
+ CREATE TABLE public.telegram_balance_notifications(lesson_id bigint REFERENCES public.lessons(id) ON DELETE CASCADE);
+ CREATE TABLE public.telegram_teacher_lesson_debt_reminders(lesson_id bigint REFERENCES public.lessons(id) ON DELETE CASCADE);
  CREATE TABLE public.payments(id bigint PRIMARY KEY,student_id uuid REFERENCES public.students(id) ON DELETE CASCADE,amount numeric);
  CREATE TABLE public.telegram_lesson_reminders(lesson_id bigint REFERENCES public.lessons(id) ON DELETE CASCADE,student_id uuid REFERENCES public.students(id) ON DELETE CASCADE);
  GRANT SELECT,UPDATE ON public.students TO authenticated;
@@ -34,6 +38,10 @@ test('weekday schedule preview and transactional apply protect history, groups, 
  CREATE POLICY own ON public.lessons TO authenticated USING(teacher_id=auth.uid()) WITH CHECK(teacher_id=auth.uid());
  INSERT INTO public.students VALUES ('${s}','${a}','Synthetic',false),('${other}','${b}','Synthetic',false);
  INSERT INTO public.lessons SELECT i,'${a}','${s}','Synthetic',NULL,'2099-01-05'::date,'10:00','UTC','pending',60,40,NULL,NULL FROM generate_series(1,10) i;
+ INSERT INTO public.lessons SELECT i,'${a}','${s}','Synthetic',NULL,'2099-01-05'::date,'10:00','UTC','pending',60,40,NULL,NULL FROM generate_series(11,13) i;
+ INSERT INTO public.telegram_balance_processed_events VALUES(11);
+ INSERT INTO public.telegram_balance_notifications VALUES(12);
+ INSERT INTO public.telegram_teacher_lesson_debt_reminders VALUES(13);
  UPDATE public.lessons SET student_id=NULL WHERE id=2;
  UPDATE public.lessons SET date='2000-01-01' WHERE id=3;
  UPDATE public.lessons SET status='conducted' WHERE id=4;
@@ -56,6 +64,9 @@ test('weekday schedule preview and transactional apply protect history, groups, 
  assert.deepEqual((await preview(true,[day])).map(x=>x.id),['1','2']);
  assert.deepEqual((await preview(true)).map(x=>x.id),['1','2','9']);
  await assert.rejects(()=>preview(false,days,other),{code:'42501'});
+ await db.exec("SELECT set_config('fixture.access_mode','paused',false)");
+ await assert.rejects(()=>preview(),{code:'42501'});
+ await db.exec("SELECT set_config('fixture.access_mode','active',false)");
  const reviewed=await preview(true);
  await db.exec("UPDATE public.lessons SET price=41 WHERE id=1");
  await assert.rejects(()=>apply(reviewed,'delete',null,true),{code:'PT409'});
@@ -67,7 +78,7 @@ test('weekday schedule preview and transactional apply protect history, groups, 
  assert.equal((await apply(await preview(false,[day]),'delete',null,false,[day])).count,2);
  assert.deepEqual((await preview()).map(x=>x.id),['9']);
  await db.exec('RESET ROLE');
- assert.deepEqual((await db.query('SELECT id::text AS id FROM public.lessons ORDER BY id')).rows.map(x=>x.id),['3','4','5','6','7','8','9','10']);
+ assert.deepEqual((await db.query('SELECT id::text AS id FROM public.lessons ORDER BY lessons.id')).rows.map(x=>x.id),['3','4','5','6','7','8','9','10','11','12','13']);
  assert.equal((await db.query('SELECT count(*)::int AS n FROM public.live_sessions')).rows[0].n,1);
  assert.equal((await db.query('SELECT count(*)::int AS n FROM public.calendar_live_notes')).rows[0].n,1);
  assert.equal((await db.query('SELECT count(*)::int AS n FROM public.lesson_members')).rows[0].n,1);
@@ -75,7 +86,9 @@ test('weekday schedule preview and transactional apply protect history, groups, 
  assert.deepEqual((await db.query('SELECT lesson_id::text AS id FROM public.telegram_lesson_reminders ORDER BY lesson_id')).rows,[{id:'7'}]);
  await db.exec("INSERT INTO public.students VALUES ('55555555-5555-4555-8555-555555555555','"+a+"','Synthetic',true); SET ROLE authenticated");
  await assert.rejects(()=>preview(true),{code:'PT409'});
- await db.exec('RESET ROLE; SET ROLE anon');
+ await db.exec('RESET ROLE');
+ for(const table of ['telegram_balance_processed_events','telegram_balance_notifications','telegram_teacher_lesson_debt_reminders'])assert.equal((await db.query('SELECT count(*)::int AS n FROM public.'+table)).rows[0].n,1);
+ await db.exec('SET ROLE anon');
  await assert.rejects(()=>preview(),{code:'42501'});
  }finally{await db.close();}
 });

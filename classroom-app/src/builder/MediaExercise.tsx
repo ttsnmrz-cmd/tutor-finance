@@ -9,14 +9,38 @@ import {FormattedText,formatOf} from './textFormatting';
 import {uploadMedia,mediaUrl,youtubeId,mediaLink,type MediaEntry,type MediaLink,type YoutubeEntry} from './mediaStorage';
 type MediaBlock=Block&{mediaFiles?:MediaEntry[];mediaLinks?:YoutubeEntry[];externalMedia?:MediaLink[];legacyMediaCaption?:string;mediaContentIsText?:boolean};
 type Playback={paused:boolean;position:number;rate:number;at:number};
-function Player({kind,src,label,syncId}:{kind:'audio'|'video';src:string;label:string;syncId?:string}){
+type MediaSource={src:string;expiresAt?:number};
+function Player({kind,source,label,syncId,renew}:{kind:'audio'|'video';source:MediaSource;label:string;syncId?:string;renew?:()=>Promise<MediaSource>}){
  const context=useContext(LiveAnswerContext),block=useContext(LiveAnswerBlock);
  const key=block+':media:'+syncId;
  const enabled=!!(context?.enabled&&syncId);
  const remote=enabled?context?.values[key] as Playback|undefined:undefined;
  const player=useRef<HTMLMediaElement|null>(null),applied=useRef<Playback|undefined>(undefined),suppress=useRef(0),[blocked,setBlocked]=useState(false);
- function publish(){const el=player.current;if(!enabled||!el||Date.now()<suppress.current)return;const next={paused:el.paused,position:el.currentTime,rate:el.playbackRate,at:Date.now()};applied.current=next;context?.send(key,next);}
- function apply(state:Playback){const el=player.current;if(!el||el.readyState===0)return;
+ const [replacement,setReplacement]=useState<MediaSource>(),[refreshFailed,setRefreshFailed]=useState(false);
+ const {src,expiresAt}=replacement??source;
+ const resume=useRef<{position:number;rate:number;playing:boolean;loading:boolean}|null>(null),lastAttempt=useRef(-Infinity),alive=useRef(true);
+ const lastPlayback=useRef({position:0,playing:false});
+ useEffect(()=>{alive.current=true;return()=>{alive.current=false;};},[]);
+ function refresh(force=false,play=false){
+  const el=player.current;
+  if(!el||!renew||resume.current)return false;
+  if(!force&&(!expiresAt||Date.now()<expiresAt-5000))return false;
+  if(Date.now()-lastAttempt.current<10000){if(force)setRefreshFailed(true);return false;}
+  lastAttempt.current=Date.now();
+  const checkpoint={position:el.error?lastPlayback.current.position:el.currentTime,rate:el.playbackRate,playing:play||(el.error?lastPlayback.current.playing:!el.paused),loading:false};
+  resume.current=checkpoint;
+  setRefreshFailed(false);
+  void renew().then(next=>{
+   if(!alive.current)return;
+   checkpoint.loading=true;
+   setReplacement(next);
+   if(next.src===src)el.load();
+  }).catch(()=>{if(alive.current){resume.current=null;setRefreshFailed(true);}});
+  return true;
+ }
+ function publish(){const el=player.current;if(!enabled||!el||resume.current||Date.now()<suppress.current)return;const next={paused:el.paused,position:el.currentTime,rate:el.playbackRate,at:Date.now()};applied.current=next;context?.send(key,next);}
+ function apply(state:Playback){const el=player.current;if(!el||el.readyState===0||resume.current)return;
+   if(refresh(false,!state.paused))return;
    if(!Number.isFinite(state.position)||!Number.isFinite(state.rate)||state.rate<=0||!Number.isFinite(state.at))return;
    suppress.current=Date.now()+700;
    const position=Math.max(0,state.position+(state.paused?0:Math.max(0,Date.now()-state.at)/1000*state.rate));
@@ -24,12 +48,37 @@ function Player({kind,src,label,syncId}:{kind:'audio'|'video';src:string;label:s
    if(el.playbackRate!==state.rate)el.playbackRate=state.rate;
    if(state.paused){el.pause();setBlocked(false);}else if(el.paused){void el.play().then(()=>setBlocked(false)).catch(()=>setBlocked(true));}
  }
- useEffect(()=>{if(!remote||remote===applied.current)return;applied.current=remote;apply(remote);},[remote,src]);
+ useEffect(()=>{if(!remote||remote===applied.current||resume.current)return;applied.current=remote;apply(remote);},[remote,src]);
  useEffect(()=>{if(!enabled||!remote||remote.paused||blocked)return;const id=setInterval(()=>{const el=player.current;if(el&&!el.paused&&Math.abs(el.currentTime-(remote.position+Math.max(0,Date.now()-remote.at)/1000*remote.rate))>1.2)apply(remote);},3000);return()=>clearInterval(id);},[enabled,remote,blocked]);
- const props={controls:true,preload:'metadata',src,'aria-label':label,onPlay:publish,onPause:publish,onSeeked:publish,onRateChange:publish,onEnded:publish,onLoadedMetadata:()=>{if(remote)apply(remote);}};
- return <>{kind==='video'?<video {...props} playsInline ref={el=>{player.current=el;}}/>:<audio {...props} ref={el=>{player.current=el;}}/>}{blocked&&<button type="button" onClick={()=>{if(remote)apply(remote);}}>{ui('Enable synchronized playback')}</button>}</>;
+ function metadata(){
+  const el=player.current,previous=resume.current;
+  if(previous&&!previous.loading)return;
+  if(el&&previous?.loading){
+   suppress.current=Date.now()+700;
+   resume.current=null;
+   el.currentTime=Math.max(0,Math.min(previous.position,Number.isFinite(el.duration)?el.duration:previous.position));
+   el.playbackRate=previous.rate;
+   if(previous.playing)void el.play().catch(()=>{});
+  }
+  if(remote&&(!previous||remote!==applied.current)){applied.current=remote;apply(remote);}
+ }
+ function rememberPlayback(){
+  const el=player.current;
+  if(el&&!resume.current&&!el.error)lastPlayback.current={position:el.currentTime,playing:!el.paused};
+ }
+ const props={controls:true,preload:'metadata',src,'aria-label':label,onTimeUpdate:rememberPlayback,onPlay:()=>{rememberPlayback();if(!refresh(false,true))publish();},onPause:()=>{rememberPlayback();publish();},onSeeking:()=>{rememberPlayback();refresh();},onSeeked:publish,onRateChange:publish,onEnded:publish,onStalled:()=>{refresh();},onError:()=>{
+  if(resume.current?.loading){resume.current=null;setRefreshFailed(true);}
+  else refresh(true);
+ },onLoadedMetadata:metadata};
+ return <>{kind==='video'?<video {...props} playsInline ref={el=>{player.current=el;}}/>:<audio {...props} ref={el=>{player.current=el;}}/>}
+ {refreshFailed&&<p role="alert">{ui('Unable to open media. Check your access.')} <button type="button" onClick={()=>{lastAttempt.current=-Infinity;refresh(true);}}>{ui('Retry')}</button></p>}
+ {blocked&&<button type="button" onClick={()=>{if(remote)apply(remote);}}>{ui('Enable synchronized playback')}</button>}</>;
 }
-function StoredMedia({scope,entry}:{scope:string;entry:MediaEntry}){const [url,setUrl]=useState(''),[error,setError]=useState('');useEffect(()=>{let stopped=false,revoke:(()=>void)|undefined;void mediaUrl(entry,scope).then(result=>{if(stopped){result.revoke?.();return;}revoke=result.revoke;setUrl(result.src);}).catch(e=>{if(!stopped)setError(ui((e as Error).message));});return()=>{stopped=true;revoke?.();};},[scope,entry.id,entry.storagePath]);return error?<p role="alert">{error}</p>:url?<Player syncId={entry.id} kind={entry.kind} src={url} label={entry.caption||ui(entry.kind==='video'?'Video':'Audio')}/>:<span role="status">{ui('Loading media…')}</span>;}
+function StoredMedia({scope,entry}:{scope:string;entry:MediaEntry}){
+ const [source,setSource]=useState<MediaSource>(),[error,setError]=useState('');
+ useEffect(()=>{let stopped=false,revoke:(()=>void)|undefined;setSource(undefined);setError('');void mediaUrl(entry,scope).then(result=>{if(stopped){result.revoke?.();return;}revoke=result.revoke;setSource(result);}).catch(e=>{if(!stopped)setError(ui((e as Error).message));});return()=>{stopped=true;revoke?.();};},[scope,entry.id,entry.storagePath]);
+ return error?<p role="alert">{error}</p>:source?<Player syncId={entry.id} kind={entry.kind} source={source} renew={entry.storagePath?()=>mediaUrl(entry,scope):undefined} label={entry.caption||ui(entry.kind==='video'?'Video':'Audio')}/>:<span role="status">{ui('Loading media…')}</span>;
+}
 function Youtube({entry}:{entry:YoutubeEntry}){const [loaded,setLoaded]=useState(false),thumb='https://i.ytimg.com/vi/'+entry.videoId+'/hqdefault.jpg';return <div className="mb-youtube">{loaded?<iframe src={'https://www.youtube-nocookie.com/embed/'+entry.videoId+'?autoplay=1'} title={entry.caption||'YouTube video'} allow="autoplay; encrypted-media; picture-in-picture; fullscreen" sandbox="allow-scripts allow-same-origin allow-presentation" allowFullScreen/>:<button type="button" className="mb-youtube-poster" onClick={()=>setLoaded(true)} aria-label={ui('Play YouTube video')}><img src={thumb} alt=""/><span aria-hidden="true">▶</span></button>}</div>;}
 export function legacyYoutubeId(block:Block){return (block as MediaBlock).mediaContentIsText?null:youtubeId(block.content);}
 function youtubeLinks(block:Block){const own=(block as MediaBlock).mediaLinks||[],legacy=legacyYoutubeId(block);return legacy?[{id:'legacy',videoId:legacy,caption:(block as MediaBlock).legacyMediaCaption||''},...own]:own;}
@@ -41,9 +90,9 @@ export function MediaEditor({block,onChange,scope}:{block:Block;onChange:(b:Bloc
  return <div className="mb-media-editor"><div className="mb-media-add"><div className="mb-media-add-heading"><strong>{ui('Add media')}</strong><span>{ui('Upload a file or paste a YouTube / direct media link')}</span></div><RequiredMediaNotice block={block} target="media"/><div className="mb-media-add-row"><button className="mb-media-upload-button" onClick={()=>{setError('');setUpload(true);}}>↑ {ui('Upload file')}</button><span className="mb-media-or">{ui('or')}</span><input aria-label={ui('Media link')} placeholder="YouTube or https://…/file.mp3 / file.mp4" value={url} onChange={e=>setUrl(e.target.value)} onKeyDown={e=>{if(e.key==='Enter'){e.preventDefault();addLink();}}}/><button className="mb-media-link-button" onClick={addLink}>{ui('Add')}</button></div></div>
  {error&&!upload&&<p role="alert">{error}</p>}
  {(b.mediaFiles||[]).map(entry=><section className="mb-media-card" key={entry.id}><StoredMedia scope={scope} entry={entry}/><input aria-label={ui('Media caption')} placeholder={ui('Caption (optional)')} value={entry.caption} onChange={e=>emit({...b,mediaFiles:b.mediaFiles!.map(m=>m.id===entry.id?{...m,caption:e.target.value}:m)})}/><button onClick={()=>{if(confirm(ui('Remove this media?')))emit({...b,mediaFiles:b.mediaFiles!.filter(m=>m.id!==entry.id)});}}>{ui('Remove media')}</button></section>)}
- {(b.externalMedia||[]).map(entry=><section className="mb-media-card" key={entry.id}><Player kind={entry.kind} src={entry.url} label={entry.caption||ui(entry.kind==='video'?'Video':'Audio')}/><input aria-label={ui('Media caption')} placeholder={ui('Caption (optional)')} value={entry.caption} onChange={e=>emit({...b,externalMedia:b.externalMedia!.map(m=>m.id===entry.id?{...m,caption:e.target.value}:m)})}/><button onClick={()=>{if(confirm(ui('Remove this media?')))emit({...b,externalMedia:b.externalMedia!.filter(m=>m.id!==entry.id)});}}>{ui('Remove media')}</button></section>)}
+ {(b.externalMedia||[]).map(entry=><section className="mb-media-card" key={entry.id}><Player kind={entry.kind} source={{src:entry.url}} label={entry.caption||ui(entry.kind==='video'?'Video':'Audio')}/><input aria-label={ui('Media caption')} placeholder={ui('Caption (optional)')} value={entry.caption} onChange={e=>emit({...b,externalMedia:b.externalMedia!.map(m=>m.id===entry.id?{...m,caption:e.target.value}:m)})}/><button onClick={()=>{if(confirm(ui('Remove this media?')))emit({...b,externalMedia:b.externalMedia!.filter(m=>m.id!==entry.id)});}}>{ui('Remove media')}</button></section>)}
  {youtubeLinks(block).map(entry=><section className="mb-media-card" key={entry.id}><Youtube entry={entry}/><input aria-label={ui('YouTube caption')} placeholder={ui('Caption (optional)')} value={entry.caption} onChange={e=>{if(entry.id==='legacy')emit({...b,legacyMediaCaption:e.target.value});else emit({...b,mediaLinks:(b.mediaLinks||[]).map(m=>m.id===entry.id?{...m,caption:e.target.value}:m)});}}/><button onClick={()=>{if(confirm(ui('Remove this media?')))emit(entry.id==='legacy'?{...b,content:''}:{...b,mediaLinks:b.mediaLinks!.filter(m=>m.id!==entry.id)});}}>{ui('Remove media')}</button></section>)}
  {upload&&<dialog ref={dialog} className="mb-image-upload" onCancel={e=>{e.preventDefault();if(!busy)setUpload(false);}}><h2>{ui('Add media')}</h2><input type="file" multiple accept="audio/*,video/*" aria-label={ui('Choose audio or video files')} disabled={busy} onChange={e=>{const list=Array.from(e.target.files||[]);e.target.value='';void files(list);}}/>{busy&&<p role="status">{ui('Uploading media…')}</p>}{error&&<p role="alert">{error}</p>}<button disabled={busy} onClick={()=>setUpload(false)}>{ui('Close')}</button></dialog>}
  </div>;
 }
-export function MediaPreview({block,scope}:{block:Block;scope:string}){const b=block as MediaBlock;return <div className="mb-media-preview">{!legacyYoutubeId(block)&&(block.content.trim()||formatOf(block,'content',block.content))&&<div className="mb-student-text mb-media-instructions"><FormattedText text={block.content} html={formatOf(block,'content',block.content)}/></div>}{(b.mediaFiles||[]).map(entry=><section className="mb-media-card" key={entry.id}><StoredMedia scope={scope} entry={entry}/>{entry.caption&&<p>{entry.caption}</p>}</section>)}{(b.externalMedia||[]).map(entry=><section className="mb-media-card" key={entry.id}><Player kind={entry.kind} src={entry.url} label={entry.caption||ui(entry.kind==='video'?'Video':'Audio')}/>{entry.caption&&<p>{entry.caption}</p>}</section>)}{youtubeLinks(block).map(entry=><section className="mb-media-card" key={entry.id}><Youtube entry={entry}/>{entry.caption&&<p>{entry.caption}</p>}</section>)}</div>;}
+export function MediaPreview({block,scope}:{block:Block;scope:string}){const b=block as MediaBlock;return <div className="mb-media-preview">{!legacyYoutubeId(block)&&(block.content.trim()||formatOf(block,'content',block.content))&&<div className="mb-student-text mb-media-instructions"><FormattedText text={block.content} html={formatOf(block,'content',block.content)}/></div>}{(b.mediaFiles||[]).map(entry=><section className="mb-media-card" key={entry.id}><StoredMedia scope={scope} entry={entry}/>{entry.caption&&<p>{entry.caption}</p>}</section>)}{(b.externalMedia||[]).map(entry=><section className="mb-media-card" key={entry.id}><Player kind={entry.kind} source={{src:entry.url}} label={entry.caption||ui(entry.kind==='video'?'Video':'Audio')}/>{entry.caption&&<p>{entry.caption}</p>}</section>)}{youtubeLinks(block).map(entry=><section className="mb-media-card" key={entry.id}><Youtube entry={entry}/>{entry.caption&&<p>{entry.caption}</p>}</section>)}</div>;}
