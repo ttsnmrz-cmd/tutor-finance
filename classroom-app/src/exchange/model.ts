@@ -1,6 +1,7 @@
+import {normalizeExchangeContent,inlineExchangeMarkdown} from './inlineMarkdown.ts';
 import {IMAGE_MIME_TYPES,MEDIA_MIME_TYPES,MAX_IMAGE_BYTES,MAX_AUDIO_BYTES,MAX_VIDEO_BYTES,MAX_BLOCK_MEDIA_FILES,MAX_GALLERY_IMAGES,MAX_PACKAGE_BYTES,MAX_PACKAGE_MEDIA_BYTES,PACKAGE_LIMIT_MESSAGE} from '../planning/assetLimits.ts';
 import {blockTypes, type Block, type Plan} from '../planning/model.ts';
-import {answerIndices, builderType, type ChoiceItem} from '../builder/choiceData.ts';
+import {answerIndex, answerIndices, builderType, withChoiceKeys, type ChoiceItem} from '../builder/choiceData.ts';
 
 export type MediaRequest = {
  id:string;
@@ -87,7 +88,8 @@ function validateBlocks(rows:unknown[]){
   if(block.labelPendingAnswers!==undefined&&(!Array.isArray(block.labelPendingAnswers)||block.labelPendingAnswers.some(answer=>typeof answer!=="string")))throw Error(path+": invalid pending image answers");
   if(block.labelImage!==undefined)requireFields(block.labelImage,path+'.labelImage',['id','name','caption']);
   if(block.labelImage!==undefined||['galleryImages','mediaFiles'].some(key=>(block[key] as unknown[]|undefined)?.length))throw Error(path+': upload files through media requests or import a portable package');
-  for(const owner of [block,...block.items as Record<string,unknown>[]]){
+  const tiles=(block.items as Record<string,unknown>[]).flatMap(item=>Array.isArray(item.sentenceTiles)?item.sentenceTiles as Record<string,unknown>[]:[]);
+  for(const owner of [block,...block.items as Record<string,unknown>[],...(block.columns||[]) as Record<string,unknown>[],...(block.labelZones||[]) as Record<string,unknown>[],...tiles]){
    if(owner.editorFormatting===undefined)continue;
    if(!record(owner.editorFormatting))throw Error(path+': invalid formatting');
    for(const entry of Object.values(owner.editorFormatting)){
@@ -163,7 +165,7 @@ export function parseExchange(text:string):Exchange{
  }else if(input.kind==='lesson'){
   const plan=requireFields(input.plan,'plan',['title','cefr','age','framework','vocabulary','grammar','outcomes'],['objectives','stages','blocks'],['duration']);
   if(plan.readiness!==undefined&&(plan.readiness!=='draft'&&plan.readiness!=='ready')||plan.source!==undefined&&typeof plan.source!=='string')throw Error('Invalid lesson metadata');
-  if(plan.schemaVersion!==1||!String(plan.title).trim()||!['PPP','TTT','TBL','Custom'].includes(String(plan.framework)))throw Error('Invalid lesson version, title or framework');
+  if(plan.schemaVersion!==1||!String(plan.title).trim()||!['PPP','TTT','TBL','Guided Discovery','Custom'].includes(String(plan.framework)))throw Error('Invalid lesson version, title or framework');
   const stages=plan.stages as Plan['stages'],objectives=plan.objectives as Plan['objectives'];
   stages.forEach(stage=>requireFields(stage,'stages',['id','name','purpose','notes'],[],['minutes'],['reflection','homework']));
   objectives.forEach(objective=>requireFields(objective,'objectives',['id','text','criterion']));
@@ -213,8 +215,55 @@ export function blockWarnings(block:ExchangeBlock,ru=false):string[]{
  return warnings;
 }
 
+// Choice labels can use inline emphasis but must not contain interactive markup.
+function normalizeChoiceLabels(block:Block):Block{
+ const mode=builderType(block);
+ if(!['multiple_choice','true_false','matching','ranking','inline_choice','columns','free_columns','letters'].includes(mode))return block;
+ const rich=(value:string)=>!/\|\||[\r\n]|⟦choice:|\]\(|https?:\/\//i.test(value)?inlineExchangeMarkdown(value):undefined;
+ const items=block.items.map(base=>{
+  const item=base as ChoiceItem&{editorFormatting?:Record<string,{plain:string;html:string}>};
+  let next={...item},format={...item.editorFormatting},changed=false,optionsChanged=false;
+  if(mode!=='inline_choice'&&format.prompt===undefined){
+   const entry=rich(item.prompt);
+   if(entry){next.prompt=entry.plain;format.prompt=entry;changed=true;}
+  }
+  // A Matching expected value is a visible right-hand card, not a hidden typed answer.
+  if(mode==='matching'&&typeof item.expected==='string'&&format.expected===undefined){
+   const entry=rich(item.expected);
+   if(entry){next.expected=entry.plain;format.expected=entry;changed=true;}
+  }
+  if((mode==='multiple_choice'||mode==='inline_choice'&&answerIndex(item)!==undefined)&&item.options){
+   next.options=item.options.map((value,i)=>{
+    const key='option:'+i,entry=format[key]===undefined?rich(value):undefined;
+    if(!entry)return value;
+    format[key]=entry;changed=true;optionsChanged=true;return entry.plain;
+   });
+   if(optionsChanged){
+    const keys=answerIndices(item);
+    // Resolve the legacy text key BEFORE normalizing labels; never guess a key.
+    if(mode==='inline_choice'){const index=answerIndex(item)!;next={...next,choiceAnswerIndex:index,expected:next.options?.[index]};}
+    else next=keys.length?withChoiceKeys(next,keys):{...next,choiceAnswerIndices:[]};
+    // Match the serialized Exchange shape immediately; optional undefined keys
+    // are not representable in JSON and must not appear only on the first import.
+    if(next.choiceAnswerIndex===undefined)delete next.choiceAnswerIndex;
+    if(next.expected===undefined)delete next.expected;
+   }
+  }
+  return changed?{...next,editorFormatting:format}:item;
+ });
+ if(mode==='columns'||mode==='free_columns'){
+  const source=block as Block&{columns?:{id:string;title:string;editorFormatting?:Record<string,{plain:string;html:string}>}[]};
+  const columns=source.columns?.map(column=>{
+   const entry=column.editorFormatting?.title===undefined?rich(column.title):undefined;
+   return entry?{...column,title:entry.plain,editorFormatting:{...column.editorFormatting,title:entry}}:column;
+  });
+  return {...block,items,...(columns?{columns}:{})};
+ }
+ return {...block,items};
+}
+
 function remapBlock(block:Block):Block{
- const copy=structuredClone(block) as Block&{columns?:{id:string}[];labelZones?:{id:string}[];editorFormatting?:Record<string,{plain:string;html:string}>;mediaRequests?:MediaRequest[]};
+ const copy=normalizeChoiceLabels(normalizeExchangeContent(structuredClone(block))) as Block&{columns?:{id:string}[];labelZones?:{id:string}[];editorFormatting?:Record<string,{plain:string;html:string}>;mediaRequests?:MediaRequest[]};
  const columns=new Map(copy.columns?.map(column=>[column.id,crypto.randomUUID()]));
  copy.columns?.forEach(column=>{column.id=columns.get(column.id)!;});
  copy.labelZones?.forEach(zone=>{zone.id=crypto.randomUUID();});

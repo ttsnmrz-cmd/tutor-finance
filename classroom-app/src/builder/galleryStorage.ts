@@ -45,8 +45,19 @@ export async function classroomImageUrl(image:GalleryImage,scope:string):Promise
  if(error||!data?.signedUrl)throw Error('Unable to open image. Check your access.');
  return {src:data.signedUrl};
  }
- if(image.storagePath){const {data,error}=await supabase.storage.from(BUCKET).createSignedUrl(image.storagePath,3600);if(error||!data?.signedUrl)throw Error('Unable to open image. Check your access.');return {src:data.signedUrl};}
+ if(image.storagePath)return teacherClassroomAssetUrl(BUCKET,image.storagePath);
  const blob=await loadLocalImage(scope,image.id),src=URL.createObjectURL(blob);return {src,revoke:()=>URL.revokeObjectURL(src)};
+}
+export function signedAssetSource(data:{signedUrl:string;expiresIn?:number},started:number){
+ const value=data.expiresIn;
+ const seconds=typeof value==='number'&&Number.isFinite(value)&&value>0?Math.min(value,300):300;
+ return {src:data.signedUrl,expiresAt:started+seconds*1000};
+}
+export async function teacherClassroomAssetUrl(bucket:'classroom-images'|'classroom-media',path:string){
+ const started=Date.now();
+ const {data,error}=await supabase.functions.invoke('student-material-image',{body:{teacher:true,bucket,path}});
+ if(error||!data?.signedUrl)throw Error('Unable to open media. Check your access.');
+ return signedAssetSource(data,started);
 }
 
 const database='mec:local-preview-images:v1';

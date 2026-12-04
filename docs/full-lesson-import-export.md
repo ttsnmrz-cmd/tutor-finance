@@ -1,13 +1,13 @@
 # Full Lesson Import / Export
 
-[Пример JSON урока A1](full-lesson.example.json) показывает тело урока ProfiProfit в модели `Plan` (`schemaVersion: 1`). В примере пять блоков, форматированный текст, два задания с ключами, устная проверка и домашняя работа. Идентификаторы условные. Формат будущего файла обмена пока не утверждён.
+[Пример JSON урока A1](full-lesson.example.json) показывает тело урока ProfiProfit в модели `Plan` (`schemaVersion: 1`). В примере пять блоков, форматированный текст, два задания с ключами, устная проверка и домашняя работа. Идентификаторы условные. Это пример внутреннего Plan, не самостоятельный файл обмена. Утверждённый переносимый формат — ProfiProfit Exchange v1: [схема](profiprofit-exchange-v1.schema.json), [учебный эталон](profiprofit-exchange-v1.teaching.example.json), [19 режимов](profiprofit-exchange-v1.fixture.json), [47 QA-сценариев](profiprofit-exchange-v1.formatting-qa.fixture.json). Оболочка: `format: "profiprofit-exchange"`, `version: 1`, `kind: "lesson"` + `plan` или `kind: "exercises"` + `blocks`.
 
 ## Общие поля
 
-- Урок: `schemaVersion`, `title`, `cefr`, `age`, `duration`, `framework` (PPP, TTT, TBL, Custom), `vocabulary`, `grammar`, `outcomes`, `objectives`, `stages`, `blocks`. Необязательные поля: `source`, `readiness` (draft или ready).
+- Урок: `schemaVersion`, `title`, `cefr`, `age`, `duration`, `framework` (PPP, TTT, TBL, Guided Discovery, Custom), `vocabulary`, `grammar`, `outcomes`, `objectives`, `stages`, `blocks`. Необязательные поля: `source`, `readiness` (draft или ready), `topicTags` (массив тематических тегов). При генерации полного урока заполняйте `grammar`, `vocabulary` (2–5 релевантных английских тегов, каждый на новой строке), `topicTags` (2–5 английских тегов).
 - Цель: `id`, `text`, `criterion`. Этап: `id`, `name`, `purpose`, `minutes`, `notes`, `reflection`, `homework`.
 - Блок: `id`, `stage` (ID этапа), `type`, `title`, `instructions`, `content`, `items`, `objectives` (массив ID целей), `role` (presentation, practice, assessment), `scope` (lesson, homework, reserve), `minutes`. Заголовок и текстовые поля могут быть пустыми. У элемента в `items` есть `prompt`, а `expected` и `options` зависят от вида задания. Сохраняйте порядок массивов.
-- У блока встречаются дополнительные `teacherNote`, `hiddenFromStudent`, `joinPrevious` и `typeConversionBackups`. ID записи, владелец, раздел библиотеки, ревизия и сведения о публикации находятся вне тела `Plan`.
+- У блока встречаются дополнительные `teacherNote`, `hiddenFromStudent`, `joinPrevious` и внутренние `typeConversionBackups`. Не генерируйте `typeConversionBackups`. ID записи, владелец, раздел библиотеки, ревизия и сведения о публикации находятся вне тела `Plan`.
 
 ## Типы упражнений
 
@@ -54,6 +54,76 @@ Could you **recline** (откинуть) your seat?
 - **Форматирование.** `editorFormatting[имяПоля]` хранит пару {plain, html} у блока или элемента. HTML применяется, пока `plain` точно совпадает со значением поля. Сохраняйте переносы, маркеры пропусков и Inline Choice, ссылки, выделение, таблицы и их атрибуты, спойлеры и выноски. Рендерер очищает HTML по списку разрешённых элементов, стилей и атрибутов.
 - **Изображения.** Галерея и задания с зонами используют записи об изображениях. В форматированном тексте используются `span` с `data-mec-image` и метаданными `data-storage-path`, `data-wrap`, `data-width`, `data-alt` или допустимой внешней ссылкой GIPHY в `data-sticker-url`. Важно сохранить геометрию зон и подписи.
 - **Аудио и видео.** `mediaFiles[]` хранит {id, name, mime, kind, caption, storagePath?}, `mediaLinks[]` — {id, videoId, caption} для YouTube, `externalMedia[]` — {id, url, kind, caption} для прямых ссылок. `kind` принимает `audio` или `video`.
-- **Переносимость.** Загруженные файлы лежат отдельно в хранилищах `classroom-images` и `classroom-media`. Доступ к ним зависит от прав, а подписанные ссылки временны. Локальное превью может хранить файлы в браузере по ID. JSON содержит метаданные и ссылки. Для переноса загруженных файлов между средами понадобится перенос самих файлов и обновление путей, включая ссылки внутри HTML.
+- **Переносимость.** Загруженные файлы лежат отдельно в хранилищах `classroom-images` и `classroom-media`. Доступ к ним зависит от прав, а подписанные ссылки временны. Локальное превью может хранить файлы в браузере по ID. JSON содержит метаданные и ссылки. Переносимый JSON не должен содержать пути Storage, подписанные URL, ID владельцев или учеников. Используйте `mediaRequests` и, только для имеющихся файлов, `exchangeFiles` с Base64. Экспорт создаёт запросы и переносимые маркеры автоматически; импорт загружает файлы в текущий аккаунт. При отсутствии файла запрос сохраняется.
 
 Сверено с [моделью Plan](../classroom-app/src/planning/model.ts), [сохранением Plan](../classroom-app/src/planning/api.ts), [созданием блоков](../classroom-app/src/builder/commands.ts), [режимами упражнений](../classroom-app/src/builder/choiceData.ts) и [компонентами конструктора](../classroom-app/src/builder/).
+
+
+## Форматирование Exchange v1
+
+### Markdown при импорте
+
+При отсутствии соответствующей записи в editorFormatting импорт преобразует поддерживаемый Markdown в обычный текст и безопасный HTML. Для content, instructions, teacherNote:
+
+| Синтаксис | Результат |
+| --- | --- |
+| `**word**` | Жирный |
+| `*word*` | Курсив |
+| `__word__` | Подчёркивание |
+| `~~word~~` | Зачёркивание |
+| `==word==` | Маркер |
+| `\|\|word\|\|` | Спойлер (включая несколько строк) |
+| `***word***` | Жирный курсив |
+| `# / ## / ###` | Заголовки H1 / H2 / H3 |
+| `- item; 1. item` | Списки, простые вложенные списки |
+| `> quote` | Цитата |
+| `--- (отдельная строка)` | Разделитель |
+| `[label](https://example.com)` | Ссылка HTTP(S), без учётных данных |
+| Обратные кавычки | Код в строке |
+| Закрытый блок из тройных обратных кавычек или тильд | Многострочный код без интерпретации Markdown |
+| `- [ ] / - [x]` | Статический чек-лист, не интерактивный ответ |
+| Таблица с внешними вертикальными чертами и строкой разделителей | Markdown-таблица; выравнивание через двоеточия |
+| Отдельная прямоугольная TSV-таблица | Таблица из строк с табуляциями |
+
+Это ограниченный диалект, не полная реализация CommonMark. Не используйте HTML непосредственно в Markdown-поле: он будет текстом. Не помещайте пропуски, Inline Choice или интерактивные маркеры в код, ссылки и спойлеры. Не рассчитывайте на интерпретацию произвольных вложенных конструкций, незакрытых блоков или неоднозначных таблиц.
+
+### Явное форматирование
+
+Пример поля блока: content = "A reliable supplier"; editorFormatting.content = {"plain":"A reliable supplier","html":"A <strong>reliable</strong> supplier"}. При наличии записи импорт не преобразует Markdown этого поля, даже если plain не совпадает. Рендерер показывает HTML только при точном совпадении plain со значением поля. Не смешивайте два способа для одного поля. После редактирования сохраняются текст и HTML.
+
+Разрешённые теги: B, STRONG, I, EM, U, S, STRIKE, P, DIV, BR, UL, OL, LI, H1, H2, H3, SPAN, A, FONT (преобразуется в SPAN), TABLE, TBODY, THEAD, TR, TD, TH, BLOCKQUOTE, HR, CODE, PRE, SUP, SUB. Стили: color, background-color (hex или rgb/rgba), text-align (left/center/right/justify). Не генерируйте MARK, произвольные размеры шрифта, CSS, JS, iframe, raw img, audio/video или обработчики событий. Используйте span style="background-color:#F3DFAB" вместо MARK. Heading 1–3 и Quote доступны в меню стилей абзаца; вложенные маркированные списки используют круг, контурный круг и квадрат.
+
+| Владелец editorFormatting | Ключ | С чем совпадает plain |
+| --- | --- | --- |
+| block | content, instructions, teacherNote | Соответствующее поле блока |
+| item | prompt | Текст видимой карточки/вопроса/подсказки |
+| Matching item | expected | Текст правой карточки |
+| Multiple Choice / Inline Choice item | option:0, option:1, … | options[index] (исходный индекс, не позиция после перемешивания) |
+| Gap Fill item | bank | Текст слова банка, без пробелов по краям |
+| item.sentenceTiles[] | text | parts.join(' ') |
+| columns[] | title | title |
+| labelZones[] | bank | answer.trim(), для drag Image Gap — первая альтернатива без пробелов |
+| block | distractor:0, distractor:1, … | labelDistractors[index].trim() |
+
+Для Multiple Choice, True/False, Matching, Ordering, Columns / Free Columns и подсказок Build a Word поддерживается ограниченная автоматическая нормализация inline Markdown. Для вариантов Inline Choice нужен разрешимый исходный ключ. Используйте простое однострочное выделение без ссылок и спойлеров в карточках. Для sentenceTiles, банка Gap Fill, зон изображения и distractors используйте явное editorFormatting. В Vocabulary List, названиях упражнений и подписях медиа используйте обычный текст. Для Speaking/Writing оформляйте content, а не items.prompt. Не вкладывайте интерактивные элементы, ссылки и спойлеры в кнопки/перемещаемые карточки. Ключи проверки, parts, ID колонок и варианты typed answers — обычный текст; не размечайте их как Markdown.
+
+### Специальные элементы
+
+- Спойлер: `<span data-spoiler="true">Hint</span>`. Не является защитой данных.
+- Выноска: `<div data-callout="tip">Tip</div>`; допустимы information, attention, tip, remember, mistake, example.
+- Поле свободного ответа: `<span data-answer-field="00000000-0000-4000-8000-000000000001" data-answer-size="short">□</span>`; размеры short, long, multiline. Уникальный UUID на поле в блоке. В plain используется □. Это свободный ответ, не автоматически проверяемый пропуск.
+- Таблица: data-table-borders="visible" или "hidden"; data-table-width="15"–"85" (проценты); data-column-widths="40,60" (положительные числа, соответствующие числу колонок и в сумме около 100).
+- Встроенное изображение: `<span data-mec-image="UUID" data-wrap="left" data-width="40" data-alt="Description"></span>`. wrap = left/right/block, width = 5–100. ID совпадает с mediaRequests[].id (target inline); в plain не добавляйте отдельный символ изображения. Только для известного действительного стикера допустим data-sticker-url GIPHY; не выдумывайте URL.
+- Instructions — отдельный текст ученику; при совпадении с заголовком или первой строкой content дублирование подавляется. Teacher Notes — только для преподавателя, поддерживают форматирование и локальные спойлеры, но не поля ответа и изображения. Не помещайте приватные заметки в content, instructions или mediaRequests. Серверное исключение приватных полей из ученических RPC зависит от применения миграции 20261204_student_material_private_notes.sql и проверки staging. Сам файл Exchange доступен получателю целиком.
+- Gallery: galleryLayout carousel/vertical; ширина каждого изображения через mediaRequests.widthPercent (30–100). Image Labelling/Image Gap: labelImageWidth 30–100, зоны в процентах, shape rectangle/oval; x+w и y+h не больше 100. Если реальной картинки нет, не угадывайте координаты: labelZones=[], labelPendingAnswers с известными подписями.
+- Typed Image Gap: допустимые альтернативы через |, обычный текст; drag mode показывает первую альтернативу. distractors задаются отдельным массивом. Free Ordering: freeOrdering=true. Время резервных заданий и домашней работы не входит в продолжительность основного урока.
+
+### Проверка перед импортом
+
+Для полного урока сумма blocks.minutes (scope lesson) по каждой основной секции равна stages.minutes; сумма основных секций равна plan.duration. Домашние и резервные упражнения не входят в этот тайминг. При генерации полного урока предпочтительны названия Warm-up / Lead-in, Presentation, Controlled Practice, Freer Practice / Production, Review / Consolidation, Cool-down / Wrap-up, Homework. Секции можно повторять. Не добавляйте новые поля для тайминга.
+
+Сверьте ID и ссылки, количество пропусков и ключей, индексы вариантов, геометрию, теги и размеры пакета. Схема проверяет структуру, приложение — дополнительные ограничения; корректность методики, времени и реальных материалов требует проверки автора. См. [QA-план](profiprofit-exchange-v1.formatting-qa.md).
+
+Ученические API-проекции исключают приватные заметки, резервные копии преобразований и служебные метаданные импорта (`mediaRequests`, `inlineMediaSources`, `exchangeFiles`). Действительные медиафайлы и маркеры в видимом материале сохраняются. Полная информация об источниках остаётся в материалах преподавателя и в его экспорте.
+
+В редакторе вложенность маркированных и нумерованных списков меняется кнопками Increase/Decrease list indent или Tab / Shift+Tab внутри пункта списка. Если переход на другой уровень невозможен, Tab сохраняет обычную навигацию по элементам интерфейса.

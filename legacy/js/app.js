@@ -48,7 +48,7 @@ const supabaseClient = createClient(
 );
 
 supabaseClient.auth.onAuthStateChange((event,session)=>{
-  if(event==='SIGNED_OUT'){ppTeacherAppearance=null;window.currentUser=null;resetIntegratedMaterials();showTeacherLanding();}
+  if(event==='SIGNED_OUT'){if(typeof ppAdminReset==='function')ppAdminReset();platformAdmin=false;ppTeacherAppearance=null;window.currentUser=null;resetIntegratedMaterials();showTeacherLanding();}
   if(session?.access_token){
     setRestAuthToken(session).catch(()=>{});
   }
@@ -1838,14 +1838,18 @@ function formatPlatformDate(value){
   return Number.isNaN(date.getTime())?'—':date.toLocaleString('ru-RU');
 }
 async function initializePlatformMonitoring(){
+  const owner=window.currentUser?.id;if(!owner)return;
   try{ await supabaseClient.rpc('record_teacher_activity'); }
   catch(e){ console.warn('Could not record teacher activity:',e); }
   try{
-    const {data,error}=await supabaseClient.rpc('get_platform_admin_dashboard');
-    platformAdmin=!error&&!!data;
-  }catch(e){ platformAdmin=false; }
+    let result=await supabaseClient.rpc('platform_admin_is_admin');
+    if(result.error?.code==='PGRST202'||result.error?.code==='42883')result=await supabaseClient.rpc('get_platform_admin_dashboard');
+    if(window.currentUser?.id!==owner)return;
+    platformAdmin=!result.error&&!!result.data;
+  }catch(e){if(window.currentUser?.id!==owner)return;platformAdmin=false;}
   const nav=document.getElementById('nav-admin');
   if(nav)nav.classList.toggle('hidden',!platformAdmin);
+  const side=document.querySelector('[data-platform-admin-sidebar]');if(side)side.hidden=!platformAdmin;
   const menu=document.getElementById('profile-menu');
   if(menu){
     let entry=menu.querySelector('[data-platform-admin-entry]');
@@ -1855,6 +1859,7 @@ async function initializePlatformMonitoring(){
   renderTeacherHeaderGreeting();
 }
 async function loadPlatformAdminDashboard(){
+  if(typeof ppAdminLoad==='function')return ppAdminLoad();
   const panel=document.getElementById('platform-admin-content');
   if(!panel)return;
   panel.innerHTML='<p class="text-sm text-slate-500">Загружаем данные…</p>';
@@ -1942,6 +1947,7 @@ async function loginTeacher(){
       'Content-Type':
         'application/json'
     };
+    if(typeof ppCheckTeacherAccess==='function'&&!await ppCheckTeacherAccess(data.session.user))return;
     window.currentUser=data.session.user;
     await ppRestoreTeacherAppearance(data.session.user);
     if(window.currentUser?.id!==data.session.user.id)return;
@@ -2017,7 +2023,7 @@ async function openPublicCalendarLesson(index){
  if(!l||['cancelled_free','cancelled_charge','rescheduled'].includes(l.status))return;
  const live=publicStudentLiveStatuses.get(String(l.id));
  if(!live?.has_material||!['active','completed'].includes(live.status)){ppNotify('Please wait until your teacher opens this lesson.');return;}
-
+ if(live.status==='active'&&!ppCanJoinProtectedLesson())return;
 
  const studentId=new URLSearchParams(location.search).get('student');
  try{
@@ -2027,6 +2033,13 @@ async function openPublicCalendarLesson(index){
   sessionStorage.setItem('pp-student-live-lesson',JSON.stringify({studentId,lessonId:Number(l.id)}));
  showPublicLessonMaterial(data,studentId,Number(l.id));
  }catch(e){ppNotify('Unable to open lesson: '+(e.message||e));}
+}
+function ppCanJoinProtectedLesson(){
+ if(new URLSearchParams(location.search).get('token'))return true;
+ void ppNotify(window.getLanguage?.()==='en'
+  ?'Ask your teacher for a personal student link to join this live lesson.'
+  :'Чтобы подключиться к уроку, попросите преподавателя прислать вашу личную ссылку ученика.');
+ return false;
 }
 let publicQuickActionsLoading=false;
 let publicLiveStatusReady=false;
@@ -2508,6 +2521,7 @@ function bindStudentLiveNotesViewport(overlay,columns){
  return ()=>{stopped=true;cancelAnimationFrame(frame);observer.disconnect();overlay.removeEventListener('scroll',schedule);window.removeEventListener('resize',schedule);overlay.style.removeProperty('--pp-live-notes-height');};
 }
 function showPublicLessonMaterial(data,studentId,lessonId){
+ if(data.status==='active'&&!ppCanJoinProtectedLesson())return;
  ensureStudentPortalLayout();
  let overlay=document.getElementById('student-live-material');
  if(!overlay){overlay=document.createElement('div');overlay.id='student-live-material';overlay.style.cssText='position:fixed;inset:0;z-index:99999;background:#f4f5f7;overflow:auto';document.body.append(overlay);}
@@ -2539,7 +2553,8 @@ function showPublicLessonMaterial(data,studentId,lessonId){
    actions.replaceChildren(back);
    ppBindStudentDashboardLogo(header,()=>back.click());
    back.textContent=homeworkText('← Back to dashboard','← В кабинет');
-   const pointerSlot=document.createElement('div');pointerSlot.dataset.ppLivePointer='';header.insertBefore(pointerSlot,actions);
+   const statusSlot=document.createElement('div');statusSlot.dataset.ppLiveStatus='';
+   const pointerSlot=document.createElement('div');pointerSlot.dataset.ppLivePointer='';actions.prepend(statusSlot,pointerSlot);
    const actionsSlot=document.createElement('div');actionsSlot.dataset.ppLiveActions='';actions.append(actionsSlot);
    overlay.append(header);
  }
@@ -2577,6 +2592,7 @@ function showPublicLessonMaterial(data,studentId,lessonId){
  }),0);
 
  let materialSignature=JSON.stringify([data.session_id,data.snapshot_id,data.snapshot_id?data.status:null,data.plan]);
+ let materialContent=JSON.stringify([data.session_id,data.snapshot_id,data.plan]);
  function mountMaterial(next){
    overlay._classroomCleanup?.();
    overlay._classroomCleanup=window.mountProfiProfitStudentLesson(host,next.plan,supabaseClient,next.session_id,Number(lessonId),next.snapshot_id,studentId,!!next.snapshot_id&&next.status!=='active');
@@ -2589,11 +2605,16 @@ function showPublicLessonMaterial(data,studentId,lessonId){
    if(!next?.plan)return;
    const signature=JSON.stringify([next.session_id,next.snapshot_id,next.snapshot_id?next.status:null,next.plan]);
    if(signature===materialSignature)return;
+   const content=JSON.stringify([next.session_id,next.snapshot_id,next.plan]);
+   // The mounted snapshot keeps its draft and handles completion itself.
+   if(next.status==='completed'&&materialContent===content&&host.querySelector('[data-snapshot-readonly]')){
+     materialSignature=signature;return;
+   }
    // Do not acknowledge a new revision until pending answers can be retained.
    if(host.querySelector('[data-snapshot-unsaved]'))return false;
    sessionStorage.removeItem('student:'+next.session_id+':exercise');
    mountMaterial(next);
-   materialSignature=signature;
+   materialSignature=signature;materialContent=content;
  }));
 }
 
@@ -2920,13 +2941,23 @@ async function initPublicStudent(){
       const saved=JSON.parse(sessionStorage.getItem('pp-student-live-lesson')||'null');
       if(saved?.studentId===id&&Number.isSafeInteger(saved.lessonId)){
         const liveRow=publicStudentLiveStatuses.get(String(saved.lessonId));
-        if(liveRow?.has_material){
+        if(liveRow?.has_material&&(liveRow.status!=='active'||ppCanJoinProtectedLesson())){
           const resumed=await ppLoadStudentLiveMaterial({p_student_id:id,p_calendar_lesson_id:saved.lessonId});
           if(!resumed.error&&resumed.data?.plan)showPublicLessonMaterial(resumed.data,id,saved.lessonId);
           else sessionStorage.removeItem('pp-student-live-lesson');
         }else sessionStorage.removeItem('pp-student-live-lesson');
       }
     }catch(e){console.warn('Could not restore student lesson:',e);}
+    // UUID-only links retain their existing limited access. Never exchange a
+    // public student ID for a private token or interrupt restored homework.
+    if(!secure)void ppAskDialog(
+      homeworkText('Outdated student link','Устаревшая ссылка'),
+      homeworkText(
+        'This link is outdated. Some features, including My Vocabulary and My Notebook, are unavailable. Please ask your teacher for an up-to-date personal link.',
+        'Эта ссылка устарела. Некоторые функции, включая словарь и тетрадь, недоступны. Попросите преподавателя прислать актуальную персональную ссылку.'
+      ),
+      [{value:'ok',label:'OK',primary:true}],'ok'
+    );
 
 
   }catch(e){
@@ -3149,13 +3180,14 @@ async function initApp(){
       throw error;
     }
 
+    if(typeof ppTeacherInviteSetup==='function'&&await ppTeacherInviteSetup(session))return;
     if(!session){
       window.currentUser=null;
       resetIntegratedMaterials();
       showTeacherLanding();
       return;
     }
-
+    if(typeof ppCheckTeacherAccess==='function'&&!await ppCheckTeacherAccess(session.user))return;
     window.currentUser=session.user;
     await ppRestoreTeacherAppearance(session.user);
     if(window.currentUser?.id!==session.user.id)return;

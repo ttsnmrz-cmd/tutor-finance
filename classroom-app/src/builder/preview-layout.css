@@ -1016,3 +1016,31 @@ html[data-theme="dark"] .mb-builder .mb-student-presence[data-present="true"] .m
 /* Presence follows Prompts and Hints; keep it ahead of the right-hand lesson controls. */
 .mb-builder.mb-student-preview .mb-preview-tools-row>.mb-teacher-hints-toggle{margin-right:0!important;order:1!important;}
 .mb-builder.mb-student-preview .mb-preview-tools-row>.mb-student-presence{order:1!important;margin-inline-end:auto;}
+
+/* Empty teacher header surface toggles focus mode. Keyboard access remains. */
+.mb-builder.mb-student-preview .mb-preview-top[data-header-click-toggle="true"]{cursor:pointer}
+.mb-builder.mb-student-preview .mb-preview-top[data-header-click-toggle="true"] :is(button,input,select,textarea,a,label,[role="button"]){cursor:revert}
+.mb-builder.mb-student-preview .mb-preview-top[data-header-click-toggle="true"] .pp-header-keyboard-toggle,
+html[data-theme] #teacher-app .mb-builder.mb-student-preview .mb-preview-top .mb-preview-tools-row>button.pp-header-keyboard-toggle{
+ position:absolute!important;left:50%!important;bottom:2px!important;transform:none!important;
+ width:1px!important;height:1px!important;min-width:0!important;min-height:0!important;
+ padding:0!important;margin:0!important;border:0!important;clip-path:inset(50%);overflow:hidden!important;white-space:nowrap;box-shadow:none!important;
+}
+.mb-builder.mb-student-preview .mb-preview-top[data-header-click-toggle="true"] .pp-header-keyboard-toggle:focus-visible,
+html[data-theme] #teacher-app .mb-builder.mb-student-preview .mb-preview-top .mb-preview-tools-row>button.pp-header-keyboard-toggle:focus-visible{
+ width:auto!important;height:30px!important;padding:4px 10px!important;clip-path:none;transform:translateX(-50%)!important;
+ z-index:50!important;outline:2px solid #d99b26!important;background:var(--pp-raised,var(--card,#fff))!important;color:var(--ink,inherit)!important;
+}
+html[data-theme] #teacher-app .mb-builder.mb-student-preview .mb-preview-top[data-header-click-toggle="true"]{margin-bottom:0!important}
+
+/* An empty material occupies the same exercise column as a populated one. */
+.mb-builder.mb-student-preview .mb-preview-workspace>.mb-preview-empty-card{flex:1 1 0!important;min-width:0!important;}
+.mb-builder.mb-student-preview .mb-preview-empty-card>.mb-student-body{display:flex!important;align-items:center;justify-content:center;text-align:center;min-width:0;}
+.mb-builder.mb-student-preview .mb-preview-empty-card>.mb-student-body>p{margin:0;max-width:100%;overflow-wrap:anywhere;}
+
+/* Compact lesson controls, not exercise actions or dialog buttons. */
+.mb-builder.mb-student-preview.mb-builder .mb-preview-controls>:is(button,.mb-preview-timer){height:36px!important;min-height:36px!important;border-radius:8px!important;font-size:13px!important;font-weight:500!important;}
+.mb-builder.mb-student-preview.mb-builder .mb-preview-controls>.mb-preview-timer>button{height:28px!important;min-height:28px!important;border-radius:6px!important;font-size:12px!important;font-weight:500!important;}
+html .mb-builder.mb-student-preview.mb-builder .mb-preview-controls>#pointerToolbar.compact-annotation-toolbar{height:auto!important;min-height:36px!important;}
+.mb-builder.mb-student-preview.mb-builder .mb-preview-controls #pointerToolbar>.mb-annotation-toggle:is(#pointerToggle,#drawingToolsToggle){display:inline-flex!important;align-items:center!important;justify-content:center!important;box-sizing:border-box!important;flex:0 0 36px!important;width:36px!important;min-width:36px!important;max-width:36px!important;height:36px!important;min-height:36px!important;padding:0!important;border-radius:8px!important;box-shadow:none!important;}
+.mb-annotation-toggle>svg{display:block;width:20px;height:20px;flex:none;pointer-events:none;}

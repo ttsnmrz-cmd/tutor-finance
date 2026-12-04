@@ -1,0 +1,1545 @@
+{
+  "format": "profiprofit-exchange",
+  "version": 1,
+  "kind": "lesson",
+  "plan": {
+    "schemaVersion": 1,
+    "title": "Formatting & Exchange Test — Expanded QA ONLY",
+    "cefr": "B1",
+    "age": "Adults",
+    "duration": 60,
+    "framework": "Custom",
+    "vocabulary": "Workplace vocabulary\nProject updates",
+    "grammar": "Present Simple\nPresent Perfect",
+    "topicTags": [
+      "Formatting QA",
+      "Exchange QA"
+    ],
+    "outcomes": "Verify all persisted exercise modes, formatting, media import, privacy and round-trip. Not a teaching lesson. Original 27 probes are retained.",
+    "objectives": [
+      {
+        "id": "qa",
+        "text": "Verify formatting",
+        "criterion": "Compare imported rendering with expected formatting."
+      }
+    ],
+    "stages": [
+      {
+        "id": "warm",
+        "name": "Warm-up / Lead-in",
+        "purpose": "Verify formatting and import behaviour.",
+        "notes": "QA only — not a student lesson.",
+        "minutes": 6,
+        "reflection": false,
+        "homework": false
+      },
+      {
+        "id": "pres",
+        "name": "Presentation",
+        "purpose": "Verify formatting and import behaviour.",
+        "notes": "QA only — not a student lesson.",
+        "minutes": 12,
+        "reflection": false,
+        "homework": false
+      },
+      {
+        "id": "practice",
+        "name": "Controlled Practice",
+        "purpose": "Verify formatting and import behaviour.",
+        "notes": "QA only — not a student lesson.",
+        "minutes": 36,
+        "reflection": false,
+        "homework": false
+      },
+      {
+        "id": "prod",
+        "name": "Freer Practice / Production",
+        "purpose": "Verify formatting and import behaviour.",
+        "notes": "QA only — not a student lesson.",
+        "minutes": 3,
+        "reflection": false,
+        "homework": false
+      },
+      {
+        "id": "review",
+        "name": "Review / Consolidation",
+        "purpose": "Verify formatting and import behaviour.",
+        "notes": "QA only — not a student lesson.",
+        "minutes": 2,
+        "reflection": false,
+        "homework": false
+      },
+      {
+        "id": "end",
+        "name": "Cool-down / Wrap-up",
+        "purpose": "Verify formatting and import behaviour.",
+        "notes": "QA only — not a student lesson.",
+        "minutes": 1,
+        "reflection": true,
+        "homework": false
+      },
+      {
+        "id": "hw",
+        "name": "Homework",
+        "purpose": "Verify formatting and import behaviour.",
+        "notes": "QA only — not a student lesson.",
+        "minutes": 0,
+        "reflection": false,
+        "homework": true
+      }
+    ],
+    "blocks": [
+      {
+        "id": "instruction-only",
+        "stage": "warm",
+        "title": "01 — Instructions field only",
+        "type": "text",
+        "instructions": "Check that the instruction is visible.",
+        "content": "This sentence is the exercise body.",
+        "items": [],
+        "objectives": [
+          "qa"
+        ],
+        "role": "practice",
+        "scope": "lesson",
+        "minutes": 3,
+        "teacherNote": "Проверь **жирный**, *курсив*, __подчёркивание__, ==маркер== и ||скрытый ключ||.\n\nExpected answer: see the keyed items.\nFollow-up: ask the learner to explain their choice."
+      },
+      {
+        "id": "markdown",
+        "stage": "warm",
+        "title": "02 — Markdown probes",
+        "type": "text",
+        "instructions": "Check that the instruction is visible.",
+        "content": "**Read the examples.**\n\n**Bold** | *Italic* | __Underline__ | ~~Strike~~ | ==Highlight== | ||Hidden answer||\n\n# Heading 1\n## Heading 2\n### Heading 3\n\n- First bullet\n- Second bullet\n  - Nested bullet\n\n1. First step\n2. Second step\n\n> Quotation\n\n---\n\n[Example link](https://example.com)\n\n||First hidden line\nSecond hidden line||\n\n***Bold and italic***",
+        "items": [],
+        "objectives": [
+          "qa"
+        ],
+        "role": "practice",
+        "scope": "lesson",
+        "minutes": 3,
+        "teacherNote": "Проверь **жирный**, *курсив*, __подчёркивание__, ==маркер== и ||скрытый ключ||.\n\nExpected answer: see the keyed items.\nFollow-up: ask the learner to explain their choice."
+      },
+      {
+        "id": "html",
+        "stage": "pres",
+        "title": "03 — HTML rich text probes",
+        "type": "text",
+        "instructions": "Check that the instruction is visible.",
+        "content": "Read the examples.\nBold | Italic | Underline | Strike | Highlight | Combined\nHeading 1\nHeading 2\nHeading 3\nFirst bullet\nSecond bullet\nNested bullet\nFirst step\nSecond step\nQuotation\nExample link\nCentred text\nColoured text\nLarger text",
+        "items": [],
+        "objectives": [
+          "qa"
+        ],
+        "role": "practice",
+        "scope": "lesson",
+        "minutes": 3,
+        "teacherNote": "Проверь **жирный**, *курсив*, __подчёркивание__, ==маркер== и ||скрытый ключ||.\n\nExpected answer: see the keyed items.\nFollow-up: ask the learner to explain their choice.",
+        "editorFormatting": {
+          "content": {
+            "plain": "Read the examples.\nBold | Italic | Underline | Strike | Highlight | Combined\nHeading 1\nHeading 2\nHeading 3\nFirst bullet\nSecond bullet\nNested bullet\nFirst step\nSecond step\nQuotation\nExample link\nCentred text\nColoured text\nLarger text",
+            "html": "<p><strong>Read the examples.</strong></p><p><strong>Bold</strong> | <em>Italic</em> | <u>Underline</u> | <s>Strike</s> | <mark>Highlight</mark> | <strong><em>Combined</em></strong></p><h1>Heading 1</h1><h2>Heading 2</h2><h3>Heading 3</h3><ul><li>First bullet</li><li>Second bullet<ul><li>Nested bullet</li></ul></li></ul><ol><li>First step</li><li>Second step</li></ol><blockquote>Quotation</blockquote><hr><p><a href=\"https://example.com\">Example link</a></p><p style=\"text-align:center\">Centred text</p><p><span style=\"color:#4E2A84;background-color:#F3DFAB\">Coloured text</span></p><p><span style=\"font-size:20px\">Larger text</span></p>"
+          }
+        }
+      },
+      {
+        "id": "md-table",
+        "stage": "pres",
+        "title": "04 — Markdown table",
+        "type": "text",
+        "instructions": "Check that the instruction is visible.",
+        "content": "**Read the table.**\n\n| Sound | Example | Hint |\n| --- | --- | --- |\n| [ʌ] | **company** | ||customer|| |\n| [ɑː] | *answer* | ==silent w== |",
+        "items": [],
+        "objectives": [
+          "qa"
+        ],
+        "role": "practice",
+        "scope": "lesson",
+        "minutes": 3,
+        "teacherNote": "Проверь **жирный**, *курсив*, __подчёркивание__, ==маркер== и ||скрытый ключ||.\n\nExpected answer: see the keyed items.\nFollow-up: ask the learner to explain their choice."
+      },
+      {
+        "id": "html-table",
+        "stage": "pres",
+        "title": "05 — HTML table",
+        "type": "text",
+        "instructions": "Check that the instruction is visible.",
+        "content": "Read the table.\nSound\nExample\n[ʌ]\ncompany\n[ɑː]\nanswer",
+        "items": [],
+        "objectives": [
+          "qa"
+        ],
+        "role": "practice",
+        "scope": "lesson",
+        "minutes": 3,
+        "teacherNote": "Проверь **жирный**, *курсив*, __подчёркивание__, ==маркер== и ||скрытый ключ||.\n\nExpected answer: see the keyed items.\nFollow-up: ask the learner to explain their choice.",
+        "editorFormatting": {
+          "content": {
+            "plain": "Read the table.\nSound\nExample\n[ʌ]\ncompany\n[ɑː]\nanswer",
+            "html": "<p><strong>Read the table.</strong></p><table><thead><tr><th>Sound</th><th>Example</th></tr></thead><tbody><tr><td>[ʌ]</td><td><strong>company</strong></td></tr><tr><td>[ɑː]</td><td><em>answer</em></td></tr></tbody></table>"
+          }
+        }
+      },
+      {
+        "id": "tsv",
+        "stage": "pres",
+        "title": "06 — TSV paste probe",
+        "type": "text",
+        "instructions": "Check that the instruction is visible.",
+        "content": "Sound\tExample\n[ʌ]\tcompany\n[ɑː]\tanswer",
+        "items": [],
+        "objectives": [
+          "qa"
+        ],
+        "role": "practice",
+        "scope": "lesson",
+        "minutes": 3,
+        "teacherNote": "TSV is a paste-format probe, not a confirmed JSON table encoding. Copy the raw content into the table paste tool separately."
+      },
+      {
+        "id": "matching",
+        "stage": "practice",
+        "title": "07 — Matching",
+        "type": "matching",
+        "instructions": "Check that the instruction is visible.",
+        "content": "**Match the words.**",
+        "items": [
+          {
+            "prompt": "reliable",
+            "editorFormatting": {
+              "prompt": {
+                "plain": "reliable",
+                "html": "<strong>reliable</strong>"
+              },
+              "expected": {
+                "plain": "dependable",
+                "html": "<em>dependable</em>"
+              }
+            },
+            "expected": "dependable"
+          },
+          {
+            "prompt": "deadline",
+            "expected": "final date"
+          }
+        ],
+        "objectives": [
+          "qa"
+        ],
+        "role": "practice",
+        "scope": "lesson",
+        "minutes": 3,
+        "teacherNote": "Проверь **жирный**, *курсив*, __подчёркивание__, ==маркер== и ||скрытый ключ||.\n\nExpected answer: see the keyed items.\nFollow-up: ask the learner to explain their choice."
+      },
+      {
+        "id": "gap",
+        "stage": "practice",
+        "title": "08 — Fill the Gaps",
+        "type": "gaps",
+        "instructions": "Check that the instruction is visible.",
+        "content": "**Complete the sentence.**\nWe ____ the deadline.",
+        "items": [
+          {
+            "prompt": "meet",
+            "expected": "meet"
+          }
+        ],
+        "objectives": [
+          "qa"
+        ],
+        "role": "practice",
+        "scope": "lesson",
+        "minutes": 3,
+        "teacherNote": "Проверь **жирный**, *курсив*, __подчёркивание__, ==маркер== и ||скрытый ключ||.\n\nExpected answer: see the keyed items.\nFollow-up: ask the learner to explain their choice."
+      },
+      {
+        "id": "typed",
+        "stage": "practice",
+        "title": "09 — Type the Missing Word",
+        "type": "gaps",
+        "instructions": "Check that the instruction is visible.",
+        "content": "**Type the missing word.**\nI have ____ the bug.",
+        "items": [
+          {
+            "prompt": "fixed",
+            "expected": "fixed"
+          }
+        ],
+        "objectives": [
+          "qa"
+        ],
+        "role": "practice",
+        "scope": "lesson",
+        "minutes": 3,
+        "teacherNote": "Проверь **жирный**, *курсив*, __подчёркивание__, ==маркер== и ||скрытый ключ||.\n\nExpected answer: see the keyed items.\nFollow-up: ask the learner to explain their choice.",
+        "choiceMode": "typed"
+      },
+      {
+        "id": "inline",
+        "stage": "practice",
+        "title": "10 — Inline Choice",
+        "type": "text",
+        "instructions": "Check that the instruction is visible.",
+        "content": "**Choose the correct option.**\nShe ⟦choice:a1⟧ here.",
+        "items": [
+          {
+            "prompt": "works",
+            "inlineChoiceId": "a1",
+            "options": [
+              "works",
+              "work"
+            ],
+            "choiceAnswerIndex": 0,
+            "expected": "works"
+          }
+        ],
+        "objectives": [
+          "qa"
+        ],
+        "role": "practice",
+        "scope": "lesson",
+        "minutes": 3,
+        "teacherNote": "Проверь **жирный**, *курсив*, __подчёркивание__, ==маркер== и ||скрытый ключ||.\n\nExpected answer: see the keyed items.\nFollow-up: ask the learner to explain their choice.",
+        "choiceMode": "inline"
+      },
+      {
+        "id": "mc",
+        "stage": "practice",
+        "title": "11 — Multiple Choice",
+        "type": "questions",
+        "instructions": "Check that the instruction is visible.",
+        "content": "**Choose one answer.**",
+        "items": [
+          {
+            "prompt": "Which word means dependable?",
+            "options": [
+              "reliable",
+              "late",
+              "new"
+            ],
+            "choiceAnswerIndex": 0,
+            "choiceAnswerIndices": [
+              0
+            ],
+            "editorFormatting": {
+              "prompt": {
+                "plain": "Which word means dependable?",
+                "html": "Which word means <strong>dependable</strong>?"
+              }
+            },
+            "expected": "reliable"
+          }
+        ],
+        "objectives": [
+          "qa"
+        ],
+        "role": "practice",
+        "scope": "lesson",
+        "minutes": 3,
+        "teacherNote": "Проверь **жирный**, *курсив*, __подчёркивание__, ==маркер== и ||скрытый ключ||.\n\nExpected answer: see the keyed items.\nFollow-up: ask the learner to explain their choice.",
+        "choiceMode": "single"
+      },
+      {
+        "id": "tf",
+        "stage": "practice",
+        "title": "12 — True / False",
+        "type": "true_false",
+        "instructions": "Check that the instruction is visible.",
+        "content": "**Decide whether each statement is true or false.**",
+        "items": [
+          {
+            "prompt": "A deadline is a final date.",
+            "expected": "True"
+          },
+          {
+            "prompt": "A supplier is always a customer.",
+            "expected": "False"
+          }
+        ],
+        "objectives": [
+          "qa"
+        ],
+        "role": "practice",
+        "scope": "lesson",
+        "minutes": 3,
+        "teacherNote": "Проверь **жирный**, *курсив*, __подчёркивание__, ==маркер== и ||скрытый ключ||.\n\nExpected answer: see the keyed items.\nFollow-up: ask the learner to explain their choice."
+      },
+      {
+        "id": "order",
+        "stage": "practice",
+        "title": "13 — Ordering",
+        "type": "ranking",
+        "instructions": "Check that the instruction is visible.",
+        "content": "**Put the steps in order.**",
+        "items": [
+          {
+            "prompt": "Open the application"
+          },
+          {
+            "prompt": "Enter your password"
+          },
+          {
+            "prompt": "Sign in"
+          }
+        ],
+        "objectives": [
+          "qa"
+        ],
+        "role": "practice",
+        "scope": "lesson",
+        "minutes": 3,
+        "teacherNote": "Проверь **жирный**, *курсив*, __подчёркивание__, ==маркер== и ||скрытый ключ||.\n\nExpected answer: see the keyed items.\nFollow-up: ask the learner to explain their choice."
+      },
+      {
+        "id": "columns",
+        "stage": "practice",
+        "title": "14 — Sort into Columns",
+        "type": "text",
+        "instructions": "Check that the instruction is visible.",
+        "content": "**Sort the words.**",
+        "items": [
+          {
+            "prompt": "develop",
+            "columnWordId": "c1",
+            "expected": "verbs"
+          },
+          {
+            "prompt": "developer",
+            "columnWordId": "c2",
+            "expected": "nouns"
+          }
+        ],
+        "objectives": [
+          "qa"
+        ],
+        "role": "practice",
+        "scope": "lesson",
+        "minutes": 3,
+        "teacherNote": "Проверь **жирный**, *курсив*, __подчёркивание__, ==маркер== и ||скрытый ключ||.\n\nExpected answer: see the keyed items.\nFollow-up: ask the learner to explain their choice.",
+        "choiceMode": "columns",
+        "columns": [
+          {
+            "id": "verbs",
+            "title": "Verbs"
+          },
+          {
+            "id": "nouns",
+            "title": "Nouns"
+          }
+        ]
+      },
+      {
+        "id": "sentence",
+        "stage": "practice",
+        "title": "15 — Build a Sentence",
+        "type": "ranking",
+        "instructions": "Check that the instruction is visible.",
+        "content": "**Build a sentence.**",
+        "items": [
+          {
+            "prompt": "We meet deadlines.",
+            "sentenceId": "s1",
+            "options": [
+              "We",
+              "meet",
+              "deadlines."
+            ],
+            "sentenceTiles": [
+              {
+                "id": "t1",
+                "parts": [
+                  "We"
+                ]
+              },
+              {
+                "id": "t2",
+                "parts": [
+                  "meet"
+                ]
+              },
+              {
+                "id": "t3",
+                "parts": [
+                  "deadlines."
+                ]
+              }
+            ],
+            "expected": "We meet deadlines."
+          }
+        ],
+        "objectives": [
+          "qa"
+        ],
+        "role": "practice",
+        "scope": "lesson",
+        "minutes": 3,
+        "teacherNote": "Проверь **жирный**, *курсив*, __подчёркивание__, ==маркер== и ||скрытый ключ||.\n\nExpected answer: see the keyed items.\nFollow-up: ask the learner to explain their choice.",
+        "choiceMode": "sentence"
+      },
+      {
+        "id": "letters",
+        "stage": "practice",
+        "title": "16 — Build a Word",
+        "type": "ranking",
+        "instructions": "Check that the instruction is visible.",
+        "content": "**Build the word.**",
+        "items": [
+          {
+            "prompt": "A final date",
+            "letterWordId": "w1",
+            "expected": "deadline"
+          }
+        ],
+        "objectives": [
+          "qa"
+        ],
+        "role": "practice",
+        "scope": "lesson",
+        "minutes": 3,
+        "teacherNote": "Проверь **жирный**, *курсив*, __подчёркивание__, ==маркер== и ||скрытый ключ||.\n\nExpected answer: see the keyed items.\nFollow-up: ask the learner to explain their choice.",
+        "choiceMode": "letters"
+      },
+      {
+        "id": "free",
+        "stage": "practice",
+        "title": "17 — Free Columns",
+        "type": "text",
+        "instructions": "Check that the instruction is visible.",
+        "content": "**Sort by your preference.**",
+        "items": [
+          {
+            "prompt": "Working remotely",
+            "columnWordId": "fc1"
+          }
+        ],
+        "objectives": [
+          "qa"
+        ],
+        "role": "practice",
+        "scope": "lesson",
+        "minutes": 3,
+        "teacherNote": "Проверь **жирный**, *курсив*, __подчёркивание__, ==маркер== и ||скрытый ключ||.\n\nExpected answer: see the keyed items.\nFollow-up: ask the learner to explain their choice.",
+        "choiceMode": "free_columns",
+        "columns": [
+          {
+            "id": "yes",
+            "title": "Like"
+          },
+          {
+            "id": "no",
+            "title": "Dislike"
+          }
+        ]
+      },
+      {
+        "id": "vocab",
+        "stage": "practice",
+        "title": "18 — Vocabulary",
+        "type": "text",
+        "instructions": "Check that the instruction is visible.",
+        "content": "**Read aloud.**",
+        "items": [],
+        "objectives": [
+          "qa"
+        ],
+        "role": "practice",
+        "scope": "lesson",
+        "minutes": 3,
+        "teacherNote": "Проверь **жирный**, *курсив*, __подчёркивание__, ==маркер== и ||скрытый ключ||.\n\nExpected answer: see the keyed items.\nFollow-up: ask the learner to explain their choice.",
+        "choiceMode": "vocabulary_list",
+        "vocabularyWords": [
+          {
+            "word": "software",
+            "ipa": "ˈsɒftweə",
+            "translation": "программное обеспечение"
+          },
+          {
+            "word": "reliable",
+            "ipa": "rɪˈlaɪəbəl",
+            "translation": "надёжный"
+          }
+        ]
+      },
+      {
+        "id": "gallery",
+        "stage": "practice",
+        "title": "19 — Gallery",
+        "type": "text",
+        "instructions": "Check that the instruction is visible.",
+        "content": "**Describe the picture.**",
+        "items": [],
+        "objectives": [
+          "qa"
+        ],
+        "role": "practice",
+        "scope": "lesson",
+        "minutes": 0,
+        "teacherNote": "Проверь **жирный**, *курсив*, __подчёркивание__, ==маркер== и ||скрытый ключ||.\n\nExpected answer: see the keyed items.\nFollow-up: ask the learner to explain their choice.",
+        "choiceMode": "gallery",
+        "mediaRequests": [
+          {
+            "id": "g1",
+            "kind": "image",
+            "target": "gallery",
+            "name": "QA image",
+            "caption": "Gallery caption",
+            "widthPercent": 70
+          }
+        ]
+      },
+      {
+        "id": "label",
+        "stage": "practice",
+        "title": "20 — Image Labelling",
+        "type": "text",
+        "instructions": "Check that the instruction is visible.",
+        "content": "**Label the picture.**",
+        "items": [],
+        "objectives": [
+          "qa"
+        ],
+        "role": "practice",
+        "scope": "lesson",
+        "minutes": 0,
+        "teacherNote": "Проверь **жирный**, *курсив*, __подчёркивание__, ==маркер== и ||скрытый ключ||.\n\nExpected answer: see the keyed items.\nFollow-up: ask the learner to explain their choice.",
+        "choiceMode": "image_labeling",
+        "labelZones": [],
+        "labelPendingAnswers": [
+          "keyboard",
+          "screen"
+        ],
+        "mediaRequests": [
+          {
+            "id": "l1",
+            "kind": "image",
+            "target": "label",
+            "name": "Computer illustration"
+          }
+        ]
+      },
+      {
+        "id": "imagegap",
+        "stage": "practice",
+        "title": "21 — Image Gap",
+        "type": "text",
+        "instructions": "Check that the instruction is visible.",
+        "content": "**Complete the label.**",
+        "items": [],
+        "objectives": [
+          "qa"
+        ],
+        "role": "practice",
+        "scope": "lesson",
+        "minutes": 0,
+        "teacherNote": "Проверь **жирный**, *курсив*, __подчёркивание__, ==маркер== и ||скрытый ключ||.\n\nExpected answer: see the keyed items.\nFollow-up: ask the learner to explain their choice.",
+        "choiceMode": "image_gap",
+        "imageGapMode": "drag",
+        "labelZones": [],
+        "labelPendingAnswers": [
+          "screen"
+        ],
+        "mediaRequests": [
+          {
+            "id": "ig1",
+            "kind": "image",
+            "target": "label",
+            "name": "Computer illustration for gap"
+          }
+        ]
+      },
+      {
+        "id": "media",
+        "stage": "practice",
+        "title": "22 — Video / Audio",
+        "type": "video",
+        "instructions": "Check that the instruction is visible.",
+        "content": "**Watch or listen.**",
+        "items": [],
+        "objectives": [
+          "qa"
+        ],
+        "role": "practice",
+        "scope": "lesson",
+        "minutes": 0,
+        "teacherNote": "Проверь **жирный**, *курсив*, __подчёркивание__, ==маркер== и ||скрытый ключ||.\n\nExpected answer: see the keyed items.\nFollow-up: ask the learner to explain their choice.",
+        "mediaRequests": [
+          {
+            "id": "m1",
+            "kind": "video",
+            "target": "media",
+            "name": "QA video"
+          },
+          {
+            "id": "m2",
+            "kind": "audio",
+            "target": "media",
+            "name": "QA audio"
+          }
+        ]
+      },
+      {
+        "id": "speaking",
+        "stage": "prod",
+        "title": "23 — Speaking and spoilers",
+        "type": "text",
+        "instructions": "Check that the instruction is visible.",
+        "content": "**Answer the question.**\nHow is your project going?\n\nHint: ||on track||\n\nModel answer: ||We are on track to meet the deadline.||",
+        "items": [],
+        "objectives": [
+          "qa"
+        ],
+        "role": "practice",
+        "scope": "lesson",
+        "minutes": 3,
+        "teacherNote": "Проверь **жирный**, *курсив*, __подчёркивание__, ==маркер== и ||скрытый ключ||.\n\nExpected answer: see the keyed items.\nFollow-up: ask the learner to explain their choice."
+      },
+      {
+        "id": "teacher",
+        "stage": "review",
+        "title": "24 — Teacher-only block",
+        "type": "text",
+        "instructions": "Check that the instruction is visible.",
+        "content": "**Teacher-only key.**\nThe answer is reliable.",
+        "items": [],
+        "objectives": [
+          "qa"
+        ],
+        "role": "practice",
+        "scope": "lesson",
+        "minutes": 1,
+        "teacherNote": "Проверь **жирный**, *курсив*, __подчёркивание__, ==маркер== и ||скрытый ключ||.\n\nExpected answer: see the keyed items.\nFollow-up: ask the learner to explain their choice.",
+        "hiddenFromStudent": true
+      },
+      {
+        "id": "notes",
+        "stage": "review",
+        "title": "25 — Rich Teacher Notes",
+        "type": "text",
+        "instructions": "Check that the instruction is visible.",
+        "content": "**Explain your answer.**",
+        "items": [],
+        "objectives": [
+          "qa"
+        ],
+        "role": "practice",
+        "scope": "lesson",
+        "minutes": 1,
+        "teacherNote": "Expected answer: reliable.\nFollow-up: Why?",
+        "editorFormatting": {
+          "teacherNote": {
+            "plain": "Expected answer: reliable.\nFollow-up: Why?",
+            "html": "<p><strong>Expected answer:</strong> reliable.</p><p><em>Follow-up:</em> Why?</p>"
+          }
+        }
+      },
+      {
+        "id": "end",
+        "stage": "end",
+        "title": "26 — Wrap-up",
+        "type": "text",
+        "instructions": "Check that the instruction is visible.",
+        "content": "**What formatting survived?**\nRecord missing elements.",
+        "items": [],
+        "objectives": [
+          "qa"
+        ],
+        "role": "practice",
+        "scope": "lesson",
+        "minutes": 1,
+        "teacherNote": "Проверь **жирный**, *курсив*, __подчёркивание__, ==маркер== и ||скрытый ключ||.\n\nExpected answer: see the keyed items.\nFollow-up: ask the learner to explain their choice."
+      },
+      {
+        "id": "hw",
+        "stage": "hw",
+        "title": "27 — Homework formatting",
+        "type": "writing",
+        "instructions": "Check that the instruction is visible.",
+        "content": "**Write two sentences.**\nUse ==so far==.\nHint: ||Present Perfect||",
+        "items": [],
+        "objectives": [
+          "qa"
+        ],
+        "role": "practice",
+        "scope": "homework",
+        "minutes": 0,
+        "teacherNote": "Проверь **жирный**, *курсив*, __подчёркивание__, ==маркер== и ||скрытый ключ||.\n\nExpected answer: see the keyed items.\nFollow-up: ask the learner to explain their choice."
+      },
+      {
+        "id": "semantic-md",
+        "stage": "practice",
+        "title": "28 — Semantic Markdown",
+        "type": "text",
+        "instructions": "**Read** the examples. ||Reveal a hint||",
+        "content": "> **Remember** the rule.\n> Explain your choice.\n\n---\n\nUse `const x = 1`.\n\n```js\n// Literal code\nconst value = '<tag>';\n```\n\n- [x] Read\n- [ ] Discuss",
+        "items": [],
+        "objectives": [
+          "qa"
+        ],
+        "role": "practice",
+        "scope": "reserve",
+        "minutes": 0,
+        "teacherNote": "QA only. Do not assign to a real learner."
+      },
+      {
+        "id": "semantic-html",
+        "stage": "practice",
+        "title": "29 — Supported semantic HTML",
+        "type": "text",
+        "instructions": "Inspect the rendered result.",
+        "content": "H2O and x2\nHighlighted example\nCentered\nRight aligned\nJustified",
+        "items": [],
+        "objectives": [
+          "qa"
+        ],
+        "role": "practice",
+        "scope": "reserve",
+        "minutes": 0,
+        "teacherNote": "QA only. Do not assign to a real learner.",
+        "editorFormatting": {
+          "content": {
+            "plain": "H2O and x2\nHighlighted example\nCentered\nRight aligned\nJustified",
+            "html": "<p>H<sub>2</sub>O and x<sup>2</sup></p><p><span style=\"background-color:#F3DFAB\">Highlighted example</span></p><p style=\"text-align:center\">Centered</p><p style=\"text-align:right\">Right aligned</p><p style=\"text-align:justify\">Justified</p>"
+          }
+        }
+      },
+      {
+        "id": "callouts",
+        "stage": "practice",
+        "title": "30 — Six callout variants",
+        "type": "text",
+        "instructions": "Inspect the rendered result.",
+        "content": "information\nattention\ntip\nremember\nmistake\nexample",
+        "items": [],
+        "objectives": [
+          "qa"
+        ],
+        "role": "practice",
+        "scope": "reserve",
+        "minutes": 0,
+        "teacherNote": "QA only. Do not assign to a real learner.",
+        "editorFormatting": {
+          "content": {
+            "plain": "information\nattention\ntip\nremember\nmistake\nexample",
+            "html": "<div data-callout=\"information\"><strong>information</strong></div><div data-callout=\"attention\"><strong>attention</strong></div><div data-callout=\"tip\"><strong>tip</strong></div><div data-callout=\"remember\"><strong>remember</strong></div><div data-callout=\"mistake\"><strong>mistake</strong></div><div data-callout=\"example\"><strong>example</strong></div>"
+          }
+        }
+      },
+      {
+        "id": "answer-fields",
+        "stage": "practice",
+        "title": "31 — Answer fields and table geometry",
+        "type": "text",
+        "instructions": "Inspect the rendered result.",
+        "content": "Short: □\nLong: □\nMultiline: □\nQuestion\nAnswer\nWrite here\n□",
+        "items": [],
+        "objectives": [
+          "qa"
+        ],
+        "role": "practice",
+        "scope": "reserve",
+        "minutes": 0,
+        "teacherNote": "QA only. Do not assign to a real learner.",
+        "editorFormatting": {
+          "content": {
+            "plain": "Short: □\nLong: □\nMultiline: □\nQuestion\nAnswer\nWrite here\n□",
+            "html": "Short: <span data-answer-field=\"00000000-0000-4000-8000-000000000001\" data-answer-size=\"short\">□</span><br>Long: <span data-answer-field=\"00000000-0000-4000-8000-000000000002\" data-answer-size=\"long\">□</span><br>Multiline: <span data-answer-field=\"00000000-0000-4000-8000-000000000003\" data-answer-size=\"multiline\">□</span><br><table data-table-width=\"85\" data-table-borders=\"hidden\" data-column-widths=\"40,60\"><thead><tr><th>Question</th><th>Answer</th></tr></thead><tbody><tr><td>Write here</td><td><span data-answer-field=\"00000000-0000-4000-8000-000000000004\" data-answer-size=\"long\">□</span></td></tr></tbody></table>"
+          }
+        },
+        "joinPrevious": true
+      },
+      {
+        "id": "inline-media",
+        "stage": "practice",
+        "title": "32 — Inline image wrapping and packaged media",
+        "type": "text",
+        "instructions": "Inspect the rendered result.",
+        "content": "Left image\nRight image\nBlock image",
+        "items": [],
+        "objectives": [
+          "qa"
+        ],
+        "role": "practice",
+        "scope": "reserve",
+        "minutes": 0,
+        "teacherNote": "QA only. Do not assign to a real learner.",
+        "editorFormatting": {
+          "content": {
+            "plain": "Left image\nRight image\nBlock image",
+            "html": "<span data-mec-image=\"00000000-0000-4000-8000-000000000101\" data-wrap=\"left\" data-width=\"25\" data-alt=\"QA shapes\"></span>Left image<br><span data-mec-image=\"00000000-0000-4000-8000-000000000102\" data-wrap=\"right\" data-width=\"35\" data-alt=\"QA shapes\"></span>Right image<br><span data-mec-image=\"00000000-0000-4000-8000-000000000103\" data-wrap=\"block\" data-width=\"60\" data-alt=\"QA shapes\"></span>Block image"
+          }
+        },
+        "mediaRequests": [
+          {
+            "id": "00000000-0000-4000-8000-000000000101",
+            "kind": "image",
+            "target": "inline",
+            "name": "QA inline left",
+            "source": {
+              "textbook": "Synthetic QA",
+              "unit": "Formatting",
+              "page": "1"
+            }
+          },
+          {
+            "id": "00000000-0000-4000-8000-000000000102",
+            "kind": "image",
+            "target": "inline",
+            "name": "QA inline right",
+            "source": {
+              "textbook": "Synthetic QA",
+              "unit": "Formatting",
+              "page": "1"
+            }
+          },
+          {
+            "id": "00000000-0000-4000-8000-000000000103",
+            "kind": "image",
+            "target": "inline",
+            "name": "QA inline block",
+            "source": {
+              "textbook": "Synthetic QA",
+              "unit": "Formatting",
+              "page": "1"
+            }
+          }
+        ],
+        "exchangeFiles": {
+          "00000000-0000-4000-8000-000000000101": {
+            "name": "qa-shapes.png",
+            "mime": "image/png",
+            "base64": "iVBORw0KGgoAAAANSUhEUgAAAMgAAABkCAIAAABM5OhcAAABgElEQVR42u3c0U0CQRiFUZZQCz5QjE3QBc90YRMW4wM0MzYAaMLe2f13zvcMcpWTMSE6U2ttJ83d3o9AYAksgSWBJbAElgSWwBJYElgCS2BJYAksgSWBJbAElvR+h3ee/Hm6lvuGv38udd+t+9fHPx95PN8Kw9KqMD171iLIwNqUp9dfqqcwsDbraVlhYA1B6uFrRXmBNRapbrx83DCoqvQAsIZWlZsB1uiqQmPAoioyCSyqIsPAoioyDyyqIiPBUiSwHFeRqWDJieW4qjMYLDmxBJbAksASWAJLAqtmi/+jX+fBYMmJ5dCqMxUsObEcWnVGgsVWZB5YbEWGgcVWZBJYbEXGgMVWZAZYo9sKDXDbzFps9f/bZdcY4VXvmARrpb8ZE8JcFak5hbncVn+wKHQd99Ra8+Zp9nzcILAElsCSwBJYAksCS2AJLAksgSWwJLAElsCSwBJYAksCS2AJLAksgSWwJLAElsCSwBJYAksCS2AJLAksgSWwJLAEljbcL8w0b9du0jJPAAAAAElFTkSuQmCC"
+          },
+          "00000000-0000-4000-8000-000000000102": {
+            "name": "qa-shapes.png",
+            "mime": "image/png",
+            "base64": "iVBORw0KGgoAAAANSUhEUgAAAMgAAABkCAIAAABM5OhcAAABgElEQVR42u3c0U0CQRiFUZZQCz5QjE3QBc90YRMW4wM0MzYAaMLe2f13zvcMcpWTMSE6U2ttJ83d3o9AYAksgSWBJbAElgSWwBJYElgCS2BJYAksgSWBJbAElvR+h3ee/Hm6lvuGv38udd+t+9fHPx95PN8Kw9KqMD171iLIwNqUp9dfqqcwsDbraVlhYA1B6uFrRXmBNRapbrx83DCoqvQAsIZWlZsB1uiqQmPAoioyCSyqIsPAoioyDyyqIiPBUiSwHFeRqWDJieW4qjMYLDmxBJbAksASWAJLAqtmi/+jX+fBYMmJ5dCqMxUsObEcWnVGgsVWZB5YbEWGgcVWZBJYbEXGgMVWZAZYo9sKDXDbzFps9f/bZdcY4VXvmARrpb8ZE8JcFak5hbncVn+wKHQd99Ra8+Zp9nzcILAElsCSwBJYAksCS2AJLAksgSWwJLAElsCSwBJYAksCS2AJLAksgSWwJLAElsCSwBJYAksCS2AJLAksgSWwJLAEljbcL8w0b9du0jJPAAAAAElFTkSuQmCC"
+          },
+          "00000000-0000-4000-8000-000000000103": {
+            "name": "qa-shapes.png",
+            "mime": "image/png",
+            "base64": "iVBORw0KGgoAAAANSUhEUgAAAMgAAABkCAIAAABM5OhcAAABgElEQVR42u3c0U0CQRiFUZZQCz5QjE3QBc90YRMW4wM0MzYAaMLe2f13zvcMcpWTMSE6U2ttJ83d3o9AYAksgSWBJbAElgSWwBJYElgCS2BJYAksgSWBJbAElvR+h3ee/Hm6lvuGv38udd+t+9fHPx95PN8Kw9KqMD171iLIwNqUp9dfqqcwsDbraVlhYA1B6uFrRXmBNRapbrx83DCoqvQAsIZWlZsB1uiqQmPAoioyCSyqIsPAoioyDyyqIiPBUiSwHFeRqWDJieW4qjMYLDmxBJbAksASWAJLAqtmi/+jX+fBYMmJ5dCqMxUsObEcWnVGgsVWZB5YbEWGgcVWZBJYbEXGgMVWZAZYo9sKDXDbzFps9f/bZdcY4VXvmARrpb8ZE8JcFak5hbncVn+wKHQd99Ra8+Zp9nzcILAElsCSwBJYAksCS2AJLAksgSWwJLAElsCSwBJYAksCS2AJLAksgSWwJLAElsCSwBJYAksCS2AJLAksgSWwJLAEljbcL8w0b9du0jJPAAAAAElFTkSuQmCC"
+          }
+        }
+      },
+      {
+        "id": "multi-choice",
+        "stage": "practice",
+        "title": "33 — Multiple correct choices and duplicate labels",
+        "type": "questions",
+        "instructions": "Inspect the rendered result.",
+        "content": "**Choose both** correct options.",
+        "items": [
+          {
+            "prompt": "Which labels are correct?",
+            "options": [
+              "**Same**",
+              "Wrong",
+              "__Same__"
+            ],
+            "choiceAnswerIndices": [
+              0,
+              2
+            ]
+          }
+        ],
+        "objectives": [
+          "qa"
+        ],
+        "role": "practice",
+        "scope": "reserve",
+        "minutes": 0,
+        "teacherNote": "QA only. Do not assign to a real learner.",
+        "choiceMode": "single"
+      },
+      {
+        "id": "multi-inline",
+        "stage": "practice",
+        "title": "34 — Two Inline Choice tokens",
+        "type": "text",
+        "instructions": "Inspect the rendered result.",
+        "content": "She ⟦choice:a1⟧ here and ⟦choice:a2⟧ remotely.",
+        "items": [
+          {
+            "prompt": "works",
+            "inlineChoiceId": "a1",
+            "options": [
+              "**works**",
+              "work"
+            ],
+            "expected": "**works**",
+            "choiceAnswerIndex": 0
+          },
+          {
+            "prompt": "lives",
+            "inlineChoiceId": "a2",
+            "options": [
+              "live",
+              "*lives*"
+            ],
+            "expected": "*lives*",
+            "choiceAnswerIndex": 1
+          }
+        ],
+        "objectives": [
+          "qa"
+        ],
+        "role": "practice",
+        "scope": "reserve",
+        "minutes": 0,
+        "teacherNote": "QA only. Do not assign to a real learner.",
+        "choiceMode": "inline"
+      },
+      {
+        "id": "styled-gap",
+        "stage": "practice",
+        "title": "35 — Styled bank with duplicate answers",
+        "type": "gaps",
+        "instructions": "Inspect the rendered result.",
+        "content": "**First** ____; second ____; third ____.",
+        "items": [
+          {
+            "prompt": "go",
+            "expected": "go",
+            "editorFormatting": {
+              "bank": {
+                "plain": "go",
+                "html": "<strong>go</strong>"
+              }
+            }
+          },
+          {
+            "prompt": "stay",
+            "expected": "stay",
+            "editorFormatting": {
+              "bank": {
+                "plain": "stay",
+                "html": "<em>stay</em>"
+              }
+            }
+          },
+          {
+            "prompt": "go",
+            "expected": "go",
+            "editorFormatting": {
+              "bank": {
+                "plain": "go",
+                "html": "<u>go</u>"
+              }
+            }
+          }
+        ],
+        "objectives": [
+          "qa"
+        ],
+        "role": "practice",
+        "scope": "reserve",
+        "minutes": 0,
+        "teacherNote": "QA only. Do not assign to a real learner."
+      },
+      {
+        "id": "typed-sizes",
+        "stage": "practice",
+        "title": "36 — All typed gap sizes",
+        "type": "gaps",
+        "instructions": "Inspect the rendered result.",
+        "content": "Short: ____\nLong: ____\nMultiline: ____",
+        "items": [
+          {
+            "prompt": "",
+            "expected": "yes",
+            "gapSize": "short"
+          },
+          {
+            "prompt": "",
+            "expected": "on the right",
+            "gapSize": "long"
+          },
+          {
+            "prompt": "",
+            "expected": "First line. Second line.",
+            "gapSize": "multiline"
+          }
+        ],
+        "objectives": [
+          "qa"
+        ],
+        "role": "practice",
+        "scope": "reserve",
+        "minutes": 0,
+        "teacherNote": "QA only. Do not assign to a real learner.",
+        "choiceMode": "typed"
+      },
+      {
+        "id": "free-order",
+        "stage": "practice",
+        "title": "37 — Free Ordering with formatting",
+        "type": "ranking",
+        "instructions": "Inspect the rendered result.",
+        "content": "",
+        "items": [
+          {
+            "prompt": "**Open the app**"
+          },
+          {
+            "prompt": "*Check the calendar*"
+          },
+          {
+            "prompt": "__Read the notes__"
+          }
+        ],
+        "objectives": [
+          "qa"
+        ],
+        "role": "practice",
+        "scope": "reserve",
+        "minutes": 0,
+        "teacherNote": "QA only. Do not assign to a real learner.",
+        "freeOrdering": true
+      },
+      {
+        "id": "styled-columns",
+        "stage": "practice",
+        "title": "38 — Formatted column headings and words",
+        "type": "text",
+        "instructions": "Inspect the rendered result.",
+        "content": "",
+        "items": [
+          {
+            "columnWordId": "w1",
+            "prompt": "__book__",
+            "expected": "a"
+          },
+          {
+            "columnWordId": "w2",
+            "prompt": "**read**",
+            "expected": "b"
+          }
+        ],
+        "objectives": [
+          "qa"
+        ],
+        "role": "practice",
+        "scope": "reserve",
+        "minutes": 0,
+        "teacherNote": "QA only. Do not assign to a real learner.",
+        "choiceMode": "columns",
+        "columns": [
+          {
+            "id": "a",
+            "title": "**Nouns**"
+          },
+          {
+            "id": "b",
+            "title": "*Verbs*"
+          }
+        ]
+      },
+      {
+        "id": "grouped-sentence",
+        "stage": "practice",
+        "title": "39 — Grouped sentence tile formatting",
+        "type": "ranking",
+        "instructions": "Inspect the rendered result.",
+        "content": "",
+        "items": [
+          {
+            "sentenceId": "sentence",
+            "prompt": "We work together.",
+            "expected": "We work together.",
+            "options": [
+              "We",
+              "work together."
+            ],
+            "sentenceTiles": [
+              {
+                "id": "t1",
+                "parts": [
+                  "We"
+                ]
+              },
+              {
+                "id": "t2",
+                "parts": [
+                  "work",
+                  "together."
+                ],
+                "editorFormatting": {
+                  "text": {
+                    "plain": "work together.",
+                    "html": "<strong>work together.</strong>"
+                  }
+                }
+              }
+            ]
+          }
+        ],
+        "objectives": [
+          "qa"
+        ],
+        "role": "practice",
+        "scope": "reserve",
+        "minutes": 0,
+        "teacherNote": "QA only. Do not assign to a real learner.",
+        "choiceMode": "sentence"
+      },
+      {
+        "id": "rich-word-hint",
+        "stage": "practice",
+        "title": "40 — Rich spelling hint",
+        "type": "ranking",
+        "instructions": "Inspect the rendered result.",
+        "content": "",
+        "items": [
+          {
+            "letterWordId": "w1",
+            "prompt": "**Work together**",
+            "expected": "cooperate"
+          }
+        ],
+        "objectives": [
+          "qa"
+        ],
+        "role": "practice",
+        "scope": "reserve",
+        "minutes": 0,
+        "teacherNote": "QA only. Do not assign to a real learner.",
+        "choiceMode": "letters"
+      },
+      {
+        "id": "gallery-vertical",
+        "stage": "practice",
+        "title": "41 — Packaged gallery and width settings",
+        "type": "text",
+        "instructions": "Inspect the rendered result.",
+        "content": "**Compare** the two images.",
+        "items": [],
+        "objectives": [
+          "qa"
+        ],
+        "role": "practice",
+        "scope": "reserve",
+        "minutes": 0,
+        "teacherNote": "QA only. Do not assign to a real learner.",
+        "choiceMode": "gallery",
+        "galleryLayout": "vertical",
+        "mediaRequests": [
+          {
+            "id": "g-a",
+            "kind": "image",
+            "target": "gallery",
+            "name": "QA shapes",
+            "caption": "Synthetic shapes",
+            "widthPercent": 65
+          },
+          {
+            "id": "g-b",
+            "kind": "image",
+            "target": "gallery",
+            "name": "QA GIF",
+            "caption": "Tiny GIF import probe",
+            "widthPercent": 30
+          }
+        ],
+        "exchangeFiles": {
+          "g-a": {
+            "name": "qa-shapes.png",
+            "mime": "image/png",
+            "base64": "iVBORw0KGgoAAAANSUhEUgAAAMgAAABkCAIAAABM5OhcAAABgElEQVR42u3c0U0CQRiFUZZQCz5QjE3QBc90YRMW4wM0MzYAaMLe2f13zvcMcpWTMSE6U2ttJ83d3o9AYAksgSWBJbAElgSWwBJYElgCS2BJYAksgSWBJbAElvR+h3ee/Hm6lvuGv38udd+t+9fHPx95PN8Kw9KqMD171iLIwNqUp9dfqqcwsDbraVlhYA1B6uFrRXmBNRapbrx83DCoqvQAsIZWlZsB1uiqQmPAoioyCSyqIsPAoioyDyyqIiPBUiSwHFeRqWDJieW4qjMYLDmxBJbAksASWAJLAqtmi/+jX+fBYMmJ5dCqMxUsObEcWnVGgsVWZB5YbEWGgcVWZBJYbEXGgMVWZAZYo9sKDXDbzFps9f/bZdcY4VXvmARrpb8ZE8JcFak5hbncVn+wKHQd99Ra8+Zp9nzcILAElsCSwBJYAksCS2AJLAksgSWwJLAElsCSwBJYAksCS2AJLAksgSWwJLAElsCSwBJYAksCS2AJLAksgSWwJLAEljbcL8w0b9du0jJPAAAAAElFTkSuQmCC"
+          },
+          "g-b": {
+            "name": "qa.gif",
+            "mime": "image/gif",
+            "base64": "R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"
+          }
+        }
+      },
+      {
+        "id": "packaged-label",
+        "stage": "practice",
+        "title": "42 — Packaged Image Labelling",
+        "type": "text",
+        "instructions": "Inspect the rendered result.",
+        "content": "",
+        "items": [],
+        "objectives": [
+          "qa"
+        ],
+        "role": "practice",
+        "scope": "reserve",
+        "minutes": 0,
+        "teacherNote": "QA only. Do not assign to a real learner.",
+        "choiceMode": "image_labeling",
+        "labelImageWidth": 80,
+        "labelZones": [
+          {
+            "id": "shape-a",
+            "answer": "rectangle",
+            "x": 10,
+            "y": 20,
+            "w": 30,
+            "h": 40,
+            "shape": "rectangle",
+            "editorFormatting": {
+              "bank": {
+                "plain": "rectangle",
+                "html": "<strong>rectangle</strong>"
+              }
+            }
+          },
+          {
+            "id": "shape-b",
+            "answer": "oval",
+            "x": 60,
+            "y": 20,
+            "w": 30,
+            "h": 40,
+            "shape": "oval",
+            "editorFormatting": {
+              "bank": {
+                "plain": "oval",
+                "html": "<em>oval</em>"
+              }
+            }
+          }
+        ],
+        "labelDistractors": [
+          "triangle"
+        ],
+        "editorFormatting": {
+          "distractor:0": {
+            "plain": "triangle",
+            "html": "<u>triangle</u>"
+          }
+        },
+        "mediaRequests": [
+          {
+            "id": "qa-label",
+            "kind": "image",
+            "target": "label",
+            "name": "Synthetic QA shapes",
+            "caption": "Violet rectangle and gold oval"
+          }
+        ],
+        "exchangeFiles": {
+          "qa-label": {
+            "name": "qa-shapes.png",
+            "mime": "image/png",
+            "base64": "iVBORw0KGgoAAAANSUhEUgAAAMgAAABkCAIAAABM5OhcAAABgElEQVR42u3c0U0CQRiFUZZQCz5QjE3QBc90YRMW4wM0MzYAaMLe2f13zvcMcpWTMSE6U2ttJ83d3o9AYAksgSWBJbAElgSWwBJYElgCS2BJYAksgSWBJbAElvR+h3ee/Hm6lvuGv38udd+t+9fHPx95PN8Kw9KqMD171iLIwNqUp9dfqqcwsDbraVlhYA1B6uFrRXmBNRapbrx83DCoqvQAsIZWlZsB1uiqQmPAoioyCSyqIsPAoioyDyyqIiPBUiSwHFeRqWDJieW4qjMYLDmxBJbAksASWAJLAqtmi/+jX+fBYMmJ5dCqMxUsObEcWnVGgsVWZB5YbEWGgcVWZBJYbEXGgMVWZAZYo9sKDXDbzFps9f/bZdcY4VXvmARrpb8ZE8JcFak5hbncVn+wKHQd99Ra8+Zp9nzcILAElsCSwBJYAksCS2AJLAksgSWwJLAElsCSwBJYAksCS2AJLAksgSWwJLAElsCSwBJYAksCS2AJLAksgSWwJLAEljbcL8w0b9du0jJPAAAAAElFTkSuQmCC"
+          }
+        }
+      },
+      {
+        "id": "packaged-drag",
+        "stage": "practice",
+        "title": "43 — Packaged Image Gap drag",
+        "type": "text",
+        "instructions": "Inspect the rendered result.",
+        "content": "",
+        "items": [],
+        "objectives": [
+          "qa"
+        ],
+        "role": "practice",
+        "scope": "reserve",
+        "minutes": 0,
+        "teacherNote": "QA only. Do not assign to a real learner.",
+        "choiceMode": "image_gap",
+        "imageGapMode": "drag",
+        "labelImageWidth": 80,
+        "labelZones": [
+          {
+            "id": "shape-a",
+            "answer": "rectangle|box",
+            "x": 10,
+            "y": 20,
+            "w": 30,
+            "h": 40,
+            "shape": "rectangle",
+            "editorFormatting": {
+              "bank": {
+                "plain": "rectangle",
+                "html": "<strong>rectangle</strong>"
+              }
+            }
+          },
+          {
+            "id": "shape-b",
+            "answer": "oval|ellipse",
+            "x": 60,
+            "y": 20,
+            "w": 30,
+            "h": 40,
+            "shape": "oval",
+            "editorFormatting": {
+              "bank": {
+                "plain": "oval",
+                "html": "<em>oval</em>"
+              }
+            }
+          }
+        ],
+        "labelDistractors": [
+          "triangle"
+        ],
+        "mediaRequests": [
+          {
+            "id": "qa-drag",
+            "kind": "image",
+            "target": "label",
+            "name": "Synthetic QA shapes",
+            "caption": "Violet rectangle and gold oval"
+          }
+        ],
+        "exchangeFiles": {
+          "qa-drag": {
+            "name": "qa-shapes.png",
+            "mime": "image/png",
+            "base64": "iVBORw0KGgoAAAANSUhEUgAAAMgAAABkCAIAAABM5OhcAAABgElEQVR42u3c0U0CQRiFUZZQCz5QjE3QBc90YRMW4wM0MzYAaMLe2f13zvcMcpWTMSE6U2ttJ83d3o9AYAksgSWBJbAElgSWwBJYElgCS2BJYAksgSWBJbAElvR+h3ee/Hm6lvuGv38udd+t+9fHPx95PN8Kw9KqMD171iLIwNqUp9dfqqcwsDbraVlhYA1B6uFrRXmBNRapbrx83DCoqvQAsIZWlZsB1uiqQmPAoioyCSyqIsPAoioyDyyqIiPBUiSwHFeRqWDJieW4qjMYLDmxBJbAksASWAJLAqtmi/+jX+fBYMmJ5dCqMxUsObEcWnVGgsVWZB5YbEWGgcVWZBJYbEXGgMVWZAZYo9sKDXDbzFps9f/bZdcY4VXvmARrpb8ZE8JcFak5hbncVn+wKHQd99Ra8+Zp9nzcILAElsCSwBJYAksCS2AJLAksgSWwJLAElsCSwBJYAksCS2AJLAksgSWwJLAElsCSwBJYAksCS2AJLAksgSWwJLAEljbcL8w0b9du0jJPAAAAAElFTkSuQmCC"
+          }
+        }
+      },
+      {
+        "id": "packaged-type",
+        "stage": "practice",
+        "title": "44 — Packaged Image Gap type",
+        "type": "text",
+        "instructions": "Inspect the rendered result.",
+        "content": "",
+        "items": [],
+        "objectives": [
+          "qa"
+        ],
+        "role": "practice",
+        "scope": "reserve",
+        "minutes": 0,
+        "teacherNote": "QA only. Do not assign to a real learner.",
+        "choiceMode": "image_gap",
+        "imageGapMode": "type",
+        "labelImageWidth": 70,
+        "labelZones": [
+          {
+            "id": "shape-a",
+            "answer": "rectangle|box",
+            "x": 10,
+            "y": 20,
+            "w": 30,
+            "h": 40,
+            "shape": "rectangle"
+          },
+          {
+            "id": "shape-b",
+            "answer": "oval|ellipse",
+            "x": 60,
+            "y": 20,
+            "w": 30,
+            "h": 40,
+            "shape": "oval"
+          }
+        ],
+        "mediaRequests": [
+          {
+            "id": "qa-type",
+            "kind": "image",
+            "target": "label",
+            "name": "Synthetic QA shapes",
+            "caption": "Violet rectangle and gold oval"
+          }
+        ],
+        "exchangeFiles": {
+          "qa-type": {
+            "name": "qa-shapes.png",
+            "mime": "image/png",
+            "base64": "iVBORw0KGgoAAAANSUhEUgAAAMgAAABkCAIAAABM5OhcAAABgElEQVR42u3c0U0CQRiFUZZQCz5QjE3QBc90YRMW4wM0MzYAaMLe2f13zvcMcpWTMSE6U2ttJ83d3o9AYAksgSWBJbAElgSWwBJYElgCS2BJYAksgSWBJbAElvR+h3ee/Hm6lvuGv38udd+t+9fHPx95PN8Kw9KqMD171iLIwNqUp9dfqqcwsDbraVlhYA1B6uFrRXmBNRapbrx83DCoqvQAsIZWlZsB1uiqQmPAoioyCSyqIsPAoioyDyyqIiPBUiSwHFeRqWDJieW4qjMYLDmxBJbAksASWAJLAqtmi/+jX+fBYMmJ5dCqMxUsObEcWnVGgsVWZB5YbEWGgcVWZBJYbEXGgMVWZAZYo9sKDXDbzFps9f/bZdcY4VXvmARrpb8ZE8JcFak5hbncVn+wKHQd99Ra8+Zp9nzcILAElsCSwBJYAksCS2AJLAksgSWwJLAElsCSwBJYAksCS2AJLAksgSWwJLAElsCSwBJYAksCS2AJLAksgSWwJLAEljbcL8w0b9du0jJPAAAAAElFTkSuQmCC"
+          }
+        }
+      },
+      {
+        "id": "media-links",
+        "stage": "practice",
+        "title": "45 — Media links and captions (URL shape probe)",
+        "type": "video",
+        "instructions": "Inspect the rendered result.",
+        "content": "**Listen** to the media. External URLs are QA placeholders, not playback fixtures.",
+        "items": [],
+        "objectives": [
+          "qa"
+        ],
+        "role": "practice",
+        "scope": "reserve",
+        "minutes": 0,
+        "teacherNote": "QA only. Do not assign to a real learner.",
+        "mediaContentIsText": true,
+        "mediaLinks": [
+          {
+            "id": "youtube-1",
+            "videoId": "dQw4w9WgXcQ",
+            "caption": "YouTube embed shape probe"
+          }
+        ],
+        "externalMedia": [
+          {
+            "id": "audio-1",
+            "url": "https://example.com/qa-audio.mp3",
+            "kind": "audio",
+            "caption": "Placeholder URL — no playback assertion"
+          },
+          {
+            "id": "video-1",
+            "url": "https://example.com/qa-video.mp4",
+            "kind": "video",
+            "caption": "Placeholder URL — no playback assertion"
+          }
+        ]
+      },
+      {
+        "id": "discussion-mode",
+        "stage": "practice",
+        "title": "46 — Speaking / Discussion persisted mode",
+        "type": "questions",
+        "instructions": "Inspect the rendered result.",
+        "content": "**Discuss** your project.\n||Optional hint||",
+        "items": [
+          {
+            "prompt": "What is going well?",
+            "editorFormatting": {
+              "prompt": {
+                "plain": "What is going well?",
+                "html": "What is going <strong>well</strong>?"
+              }
+            }
+          }
+        ],
+        "objectives": [
+          "qa"
+        ],
+        "role": "practice",
+        "scope": "reserve",
+        "minutes": 0,
+        "teacherNote": "QA only. Do not assign to a real learner."
+      },
+      {
+        "id": "homework-answer-field",
+        "stage": "hw",
+        "title": "47 — Homework with a multiline field",
+        "type": "writing",
+        "instructions": "Inspect the rendered result.",
+        "content": "Write two sentences.\n□",
+        "items": [],
+        "objectives": [
+          "qa"
+        ],
+        "role": "practice",
+        "scope": "homework",
+        "minutes": 0,
+        "teacherNote": "PRIVATE_QA_NOTE: assess the student's answer.",
+        "editorFormatting": {
+          "content": {
+            "plain": "Write two sentences.\n□",
+            "html": "<strong>Write two sentences.</strong><br><span data-answer-field=\"00000000-0000-4000-8000-000000000005\" data-answer-size=\"multiline\">□</span>"
+          }
+        }
+      }
+    ]
+  }
+}
