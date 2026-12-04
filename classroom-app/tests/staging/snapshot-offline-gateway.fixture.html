@@ -8,6 +8,7 @@ import {createRoot} from 'react-dom/client';
 import {ExercisePreview} from '../../src/builder/ExercisePreview.tsx';
 import {setProfiProfitSupabase} from '../../src/supabase.ts';
 import {setLanguage} from '../../src/i18n.ts';
+import {RealtimeClient} from '@supabase/supabase-js';
 
 const result=document.querySelector('#result'),target=document.querySelector('#target');
 const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
@@ -22,7 +23,8 @@ try{
  const fixture=await (await fetch('/__exchange_stage_student')).json();
  if(!fixture?.teacherKey)throw Error('Missing synthetic offline browser fixture');
  const {student,session,snapshot,token,lessonId,exercise,teacherKey}=fixture;
- history.replaceState(null,'','?token='+encodeURIComponent(token));
+ const observer=new URLSearchParams(location.search).has('teacher');
+ if(!observer)history.replaceState(null,'','?token='+encodeURIComponent(token));
  const gateway=async (name,body,credential=key)=>{
   const response=await fetch('/rest/v1/rpc/'+name,{
    method:'POST',headers:{apikey:key,Authorization:'Bearer '+credential,'Content-Type':'application/json'},
@@ -34,11 +36,22 @@ try{
  const read=()=>gateway('get_secure_student_lesson_material',{p_access_token:token,p_calendar_lesson_id:lessonId});
  const args={p_session_id:session,p_snapshot_id:snapshot,p_student_id:student,p_access_token:token};
  const channel={on(){return this;},subscribe(){return this;},async send(){return 'error';}};
+ const rt=fixture.guarded?new RealtimeClient('ws://'+location.host+'/realtime/v1/socket',{params:{apikey:key}}):null;
+ if(rt)await rt.setAuth(observer?teacherKey:key);
  let blockSaves=false,root,finished=false;
  const open=(studentMode,material,readOnly=false)=>{
   if(root)flushSync(()=>root.unmount());
   setProfiProfitSupabase({
-   channel:()=>channel,removeChannel:async()=>{},
+   channel(topic,options){
+    if(!rt)return channel;
+    const channel=rt.channel(topic,options),subscribe=channel.subscribe.bind(channel);
+    channel.subscribe=callback=>subscribe((status,error)=>{
+     if(status==='SUBSCRIBED'&&topic.endsWith(':finish-sync')&&options?.config?.private!==false&&topic.startsWith('platform-v1:'))target.dataset.guardedFinish='true';
+     callback?.(status,error);
+    });
+    return channel;
+   },
+   removeChannel:async channel=>{if(rt)await rt.removeChannel(channel);},
    rpc:(name,body)=>studentMode&&blockSaves&&name==='save_snapshot_progress'
     ? Promise.reject(Error('Network unavailable'))
     : gateway(name,body,studentMode?key:teacherKey)
@@ -57,6 +70,14 @@ try{
  };
  const active=await read();
  if(active.data?.status!=='active')throw Error('Expected active fixture');
+ if(observer){
+  open(false,active.data);
+  await until(()=>input()&&(!rt||target.dataset.guardedFinish),'Teacher view did not connect');
+  target.dataset.ready='true';
+  await until(()=>target.querySelector('[data-snapshot-readonly]')&&(input()?.disabled||input()?.readOnly||input()?.closest('[inert]')),
+   'Open teacher view stayed editable',20000);
+  target.dataset.completed='true';
+ }else{
  open(true,active.data);
  await until(input,'Student view did not load');
  blockSaves=true;
@@ -75,18 +96,20 @@ try{
  type('offline draft');
  await until(()=>target.querySelector('[data-snapshot-unsaved]'),'Offline edit was not tracked');
  await until(()=>Object.keys(localStorage).some(k=>k.startsWith('pp-snapshot-pending:')&&localStorage.getItem(k).includes('offline draft')),'Local draft was not recoverable');
- open(false,active.data);
- await until(()=>target.querySelector('.mb-focus-toggle'),'Teacher view did not load');
- if(target.querySelector('[data-focus-mode="true"]'))target.querySelector('.mb-focus-toggle').click();
- await until(()=>target.querySelector('.mb-snapshot-finish-button'),'Teacher Finish button not available');
- target.querySelector('.mb-snapshot-finish-button').click();
- await until(()=>document.querySelector('dialog[open] [data-choice=ok]')||
-  (target.querySelector('.mb-snapshot-finish [role=status]')?.textContent),'Missing confirm dialog',14000);
- if(!document.querySelector('dialog[open] [data-choice=ok]')){
-  throw Error(target.querySelector('.mb-snapshot-finish [role=status]').textContent);
- }
- document.querySelector('dialog[open] [data-choice=ok]').click();
- await until(()=>finished,'Actual Supabase fallback did not close the lesson');
+ const teacher=document.createElement('iframe');
+ teacher.src=location.pathname+'?teacher=1';
+ document.body.append(teacher);
+ const teacherTarget=()=>teacher.contentDocument?.querySelector('#target');
+ await until(()=>teacherTarget()?.dataset.ready&&(!rt||target.dataset.guardedFinish),'Both roles did not open',10000);
+ const review=(await gateway('get_snapshot_finish_state',{p_session_id:session},teacherKey)).data;
+ const closedByServer=await gateway('finish_calendar_live_session_with_saved_progress',{
+  p_session_id:session,p_snapshot_id:snapshot,p_revisions:review.revisions,p_unconfirmed_students:[student]
+ },teacherKey);
+ if(closedByServer.error)throw Error('Supabase finish failed: '+closedByServer.error.code);
+ await until(()=>target.querySelector('[data-snapshot-readonly]'),'Open student view stayed editable');
+ await until(()=>teacherTarget()?.dataset.completed,'Open teacher view stayed editable');
+ await until(()=>input()?.value==='server answer','Open student view displayed the offline draft instead of the server answer');
+ if(!target.querySelector('.mb-snapshot-save-state')?.textContent.includes('Read only'))throw Error('Missing local draft warning in open view');
  const closed=await read();
  if(closed.data?.status!=='completed')throw Error('Student cannot reopen completed lesson');
  open(true,closed.data,true);
@@ -96,6 +119,7 @@ try{
  if(!Object.keys(localStorage).some(k=>k.startsWith('pp-snapshot-pending:')&&localStorage.getItem(k).includes('offline draft')))throw Error('Closing cleared local draft');
  const persisted=(await gateway('get_snapshot_progress',args)).data;
  if(persisted.revision!==saved.revision)throw Error('Finish changed the saved revision');
- result.textContent='PASS real Supabase, closed student view, server fallback, read-only reopen and retained local draft';
+ result.textContent='PASS both open views became read only, server answer and draft preserved'+(rt?', protected Realtime joined':'');
+ }
 }catch(error){result.textContent='FAIL '+error.message;}
 </script>

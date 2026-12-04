@@ -87,6 +87,7 @@ test('GoTrue, PostgREST, PostgreSQL policies and concurrent snapshot progress',a
  if(sql("SELECT to_regprocedure('public.finish_calendar_live_session_with_saved_progress(uuid,uuid,jsonb,uuid[])') IS NULL;")==='t'){
   sql(await readFile(new URL('../../../legacy/supabase/migrations/20261204_finish_with_saved_progress.sql',import.meta.url),'utf8'));
  }
+ sql(await readFile(new URL('../../../legacy/supabase/migrations/20261204_snapshot_progress_completion_status.sql',import.meta.url),'utf8'));
  const rpc=(name,body,key=anon)=>http(rest,'/rpc/'+name,{body,key});
  for(let i=0;i<20;i++){
   const health=await rpc('get_teacher_live_snapshot',{p_session_id:session},teacher.access_token);
@@ -180,9 +181,7 @@ test('GoTrue, PostgREST, PostgreSQL policies and concurrent snapshot progress',a
     html text,updated_at timestamptz,PRIMARY KEY(teacher_id,lesson_id));
   `);
   sql(await readFile(new URL('../../../legacy/supabase/migrations/040_note_material_titles.sql',import.meta.url),'utf8'));
-  if(sql("SELECT to_regprocedure('public.finish_due_snapshot_sessions(timestamptz)') IS NULL;")==='t'){
-   sql(await readFile(new URL('../../../legacy/supabase/migrations/20261204_schedule_snapshot_finish.sql',import.meta.url),'utf8'));
-  }
+  sql(await readFile(new URL('../../../legacy/supabase/migrations/20261204_schedule_snapshot_finish.sql',import.meta.url),'utf8'));
   const solo=await rpc('get_secure_student_lesson_material',{p_access_token:token,p_calendar_lesson_id:lessonId+1});
   const soloArgs={...args,p_session_id:nextSession,p_snapshot_id:solo.data.snapshot_id};
   const saved=await write(0,state,soloArgs);
@@ -206,7 +205,7 @@ test('GoTrue, PostgREST, PostgreSQL policies and concurrent snapshot progress',a
   assert.equal(completed.data.status,'completed');
   const teacherReview=await rpc('get_snapshot_finish_state',{p_session_id:nextSession},teacher.access_token);
   assert.equal(teacherReview.data.status,'completed');
-  assert.deepEqual((await rpc('get_snapshot_progress',soloArgs)).data,{state,revision:saved.data});
+  assert.deepEqual((await rpc('get_snapshot_progress_with_status',soloArgs)).data,{state,revision:saved.data,status:'completed'});
   assert.equal((await rpc('get_teacher_calendar_session_notes',{p_session_id:nextSession},teacher.access_token)).data.plain,note.p_plain);
   assert.equal((await rpc('get_public_calendar_notes',{p_student_id:student,p_calendar_lesson_id:lessonId+1})).data.plain,note.p_plain);
   assert.equal((await write(saved.data,{...state,answers:{}},soloArgs)).data.code,'42501');

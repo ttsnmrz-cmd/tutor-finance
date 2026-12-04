@@ -22,7 +22,7 @@ if(role){
  };
  window.fixtureRpc=async (who,name,p)=>{
   if(name==='get_teacher_calendar_session_notes')return {data:{plain:'',html:''}};
-  if(name==='get_snapshot_progress')return {data:structuredClone(state)};
+  if(name==='get_snapshot_progress_with_status')return {data:structuredClone(state)};
   if(name==='save_snapshot_progress'){
    if(offline&&who==='student')return {error:{code:'offline'}};
    if(status!=='active'||p.p_revision!==state.revision)return {error:{code:'PT409'}};

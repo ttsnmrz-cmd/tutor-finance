@@ -1,9 +1,15 @@
 -- Apply before deploying the client. The existing strict finish RPC remains available.
 BEGIN;
-CREATE FUNCTION public.finish_calendar_live_session_with_saved_progress(p_session_id uuid,p_snapshot_id uuid,p_revisions jsonb,p_unconfirmed_students uuid[])
+CREATE OR REPLACE FUNCTION public.finish_calendar_live_session_with_saved_progress(p_session_id uuid,p_snapshot_id uuid,p_revisions jsonb,p_unconfirmed_students uuid[])
 RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$
 DECLARE s public.live_sessions%ROWTYPE; v_revisions jsonb;
 BEGIN
+ -- #203 also supports deployments without a PostgREST pre-request hook.
+ IF to_regprocedure('public.platform_teacher_access_mode()') IS NOT NULL THEN
+  IF public.platform_teacher_access_mode() IS DISTINCT FROM 'active' THEN
+   RAISE EXCEPTION 'Teacher account unavailable' USING ERRCODE='42501';
+  END IF;
+ END IF;
  -- save_snapshot_progress acquires a SHARE lock on this same row.
  -- Once locked, no further save can pass the active-session check.
  SELECT * INTO s FROM public.live_sessions WHERE id=p_session_id AND teacher_id=auth.uid() AND material_snapshot_id IS NOT NULL FOR UPDATE;

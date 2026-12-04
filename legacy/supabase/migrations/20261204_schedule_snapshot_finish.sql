@@ -1,6 +1,6 @@
 BEGIN;
 
-CREATE FUNCTION public.finish_due_snapshot_sessions(p_started_since timestamptz)
+CREATE OR REPLACE FUNCTION public.finish_due_snapshot_sessions(p_started_since timestamptz)
 RETURNS void LANGUAGE sql SET search_path='' AS $$
  UPDATE public.live_sessions s
  SET status='completed', ended_at=coalesce(s.ended_at,now()), updated_at=now()
@@ -12,7 +12,7 @@ RETURNS void LANGUAGE sql SET search_path='' AS $$
    AND l.status IN ('pending','conducted')
    AND CASE WHEN l.time ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$'
             THEN ((l.date + l.time::time) AT TIME ZONE tz.name)
-                 + make_interval(mins => l.duration+1) <= now()
+                 + make_interval(mins => l.duration+15) <= now()
        END;
 $$;
 REVOKE ALL ON FUNCTION public.finish_due_snapshot_sessions(timestamptz)
