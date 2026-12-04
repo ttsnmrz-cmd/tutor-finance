@@ -157,3 +157,68 @@ test('formatted inline choice remaps the marker in plain and rich text together'
  assert.deepEqual(result.items[0].options,block.items[0].options);
  assert.equal(result.items[0].choiceAnswerIndex,block.items[0].choiceAnswerIndex);
 });
+
+
+test('imports headings, nested lists and safe links using the existing editor dialect',()=>{
+ const {plan}=parseExchange(raw);
+ const base=plan.blocks[0];delete base.editorFormatting;
+ base.content='# Heading 1\n## Heading 2\n### Heading 3\n\n- First bullet\n- **Second bullet**\n  - Nested bullet\n\n1. First step\n2. Second step\n\n[Example link](https://example.com)\n\n||First hidden line\nSecond hidden line||';
+ const result=importedPlan(plan).blocks[0],html=result.editorFormatting.content.html;
+ assert.ok(html.includes('<h2>Heading 1</h2>')&&html.includes('<h2>Heading 2</h2>')&&html.includes('<h3>Heading 3</h3>'));
+ assert.ok(html.includes('<ul><li>First bullet</li><li><strong>Second bullet</strong><ul><li>Nested bullet</li></ul></li></ul>'));
+ assert.ok(html.includes('<ol><li>First step</li><li>Second step</li></ol>'));
+ assert.ok(html.includes('<a href="https://example.com">Example link</a>'));
+ assert.ok(html.includes('<span data-spoiler="true">First hidden line<br>Second hidden line</span>'));
+ assert.equal(result.editorFormatting.content.plain,result.content);
+});
+
+test('imports a Markdown table with inline formatting, spoilers, alignment and escaped pipes',()=>{
+ const {plan}=parseExchange(raw);
+ const base=plan.blocks[0];delete base.editorFormatting;
+ base.content='**Read the table.**\n\n| Sound | Example | Hint |\n| --- | :---: | ---: |\n| [ʌ] | **company** | ||customer|| |\n| [ɑː] | *answer* | ==silent w== |\n| /ɪ/ | x\\|y | <script> |';
+ const result=importedPlan(plan).blocks[0],html=result.editorFormatting.content.html;
+ assert.ok(html.includes('<table data-table-width="85" data-table-borders="visible">'));
+ assert.ok(html.includes('<th style="text-align:center">Example</th>'));
+ assert.ok(html.includes('<td style="text-align:center"><strong>company</strong></td>'));
+ assert.ok(html.includes('<td style="text-align:right"><span data-spoiler="true">customer</span></td>'));
+ assert.ok(html.includes('<span style="background-color:#F3DFAB">silent w</span>'));
+ assert.ok(html.includes('x|y')&&html.includes('&lt;script&gt;'));
+ assert.ok(!html.includes('<script>'));
+ const first=importedPlan(plan);
+ const second=importedPlan(parseExchange(JSON.stringify({format:'profiprofit-exchange',version:1,kind:'lesson',plan:first})).plan);
+ assert.deepEqual(first.blocks[0].editorFormatting,second.blocks[0].editorFormatting);
+});
+
+test('preserves malformed tables, fenced code, unsafe links and unsupported images literally',()=>{
+ const {plan}=parseExchange(raw);
+ const base=plan.blocks[0];delete base.editorFormatting;
+ const texts=[
+  '| A | B |\n| --- | --- |\n| only one |',
+  '~~~js\n# Not a heading\n**literal**\n~~~',
+  '[Unsafe](javascript:alert%281%29)',
+  '![Image](https://example.com/image.png)',
+  '[Gap](https://example.com/____)'
+ ];
+ const results=appendExercises(plan,plan.stages[0].id,texts.map(content=>({...base,content}))).blocks.slice(-texts.length);
+ for(let i=0;i<texts.length;i++){
+  assert.equal(results[i].content,texts[i]);
+  assert.equal(results[i].editorFormatting,undefined);
+ }
+});
+
+test('keeps gap slots and inline choice markers inside structured content',()=>{
+ const {plan}=parseExchange(raw);
+ const gap=plan.blocks.find(b=>b.choiceMode==='typed');
+ gap.content='## Complete\n\n| Sentence | Hint |\n| --- | --- |\n| I have ____ it. | *Verb* |';
+ const inline=plan.blocks.find(b=>b.choiceMode==='inline');
+ const old=inline.items[0].inlineChoiceId;
+ inline.content='## Choose\n- '+inline.content;
+ const copy=importedPlan(plan);
+ const g=copy.blocks.find(b=>b.choiceMode==='typed'),c=copy.blocks.find(b=>b.choiceMode==='inline');
+ assert.equal((g.content.match(/_{2,}/g)||[]).length,1);
+ assert.equal((g.editorFormatting.content.html.match(/_{2,}/g)||[]).length,1);
+ assert.deepEqual(g.items,gap.items);
+ assert.notEqual(c.items[0].inlineChoiceId,old);
+ assert.ok(c.editorFormatting.content.html.includes('⟦choice:'+c.items[0].inlineChoiceId+'⟧'));
+ assert.equal(c.editorFormatting.content.plain,c.content);
+});
