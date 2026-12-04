@@ -4,7 +4,7 @@
 const atomic='[data-choice],[data-gap],[data-answer-field],[data-mec-image],[contenteditable="false"]';
 const inProgress=new WeakSet<HTMLElement>();
 export const formattingInProgress=(root:HTMLElement|null)=>!!root&&inProgress.has(root);
-const inlineTags=new Set(['SPAN','B','STRONG','I','EM','U','S','STRIKE','A','FONT']);
+const inlineTags=new Set(['SPAN','B','STRONG','I','EM','U','S','STRIKE','A','FONT','CODE','SUP','SUB']);
 type Line=Node[];
 
 function splitInline(nodes:readonly Node[]):Line[]|null{
@@ -92,7 +92,7 @@ function fingerprint(root:HTMLElement){
   if(!(node instanceof HTMLElement))return '';
   if(node.tagName==='BR')return '\n';
   const text=Array.from(node.childNodes).map(read).join('');
-  return ['P','DIV','LI','H2','H3','TD','TH','TR'].includes(node.tagName)?'\n'+text+'\n':text;
+  return ['P','DIV','LI','H2','H3','TD','TH','TR','BLOCKQUOTE','PRE'].includes(node.tagName)?'\n'+text+'\n':text;
  }
  return JSON.stringify([read(clone).replace(/\s+/g,' ').trim(),atoms]);
 }
@@ -115,6 +115,15 @@ export function formatEditorSafely(root:HTMLElement,command:string,value?:string
   const built=buildList(rows,first,last,command==='insertOrderedList'?'OL':'UL');
   formatted=built.elements.slice(first,last+1);
   root.replaceChildren(built.fragment);
+ }else if(command==='inlineCode'){
+  if(range.collapsed||Array.from(root.querySelectorAll(atomic)).some(node=>range.intersectsNode(node))||range.cloneContents().querySelector('div,p,li,h2,h3,table,pre,blockquote,hr'))failed=true;
+  else{
+   const code=document.createElement('code');code.append(range.extractContents());range.insertNode(code);range.selectNodeContents(code);sel.removeAllRanges();sel.addRange(range);
+  }
+ }else if(command==='insertHorizontalRule'){
+  // A separator is an insertion, never a replacement of the selected text.
+  if(!range.collapsed||Array.from(root.querySelectorAll(atomic)).some(node=>range.intersectsNode(node)))failed=true;
+  else document.execCommand(command,false,value);
  }else{
   // More complex/partial selections still use the native editor. Guard
   // against the known destructive browser behavior before committing.
