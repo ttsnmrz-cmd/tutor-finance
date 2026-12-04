@@ -1546,21 +1546,95 @@ async function deleteLesson(id){
   }
 }
 
+
+/* Future individual schedule: explicit student/day scope; server preview is
+   authoritative. The reviewed row set is revalidated atomically on apply. */
+let futureScheduleBusy=false;
+async function openFutureStudentSchedule({studentId='',action='delete',patch=null}={}){
+ if(futureScheduleBusy||lessonDeleteInProgress||document.querySelector('dialog.pp-future-schedule[open]'))return false;
+ const tr=homeworkText;
+ const dialog=document.createElement('dialog');dialog.className='pp-app-dialog mb-dialog pp-future-schedule';
+ dialog.style.cssText='width:min(540px,92vw);max-height:85dvh;overflow:auto';
+ const el=(tag,text)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;return n;};
+ const h=el('h2',action==='delete'?tr('Delete future lessons','Удалить будущие занятия'):tr('Update future lessons','Изменить будущие занятия'));dialog.setAttribute('aria-label',h.textContent);
+ const student=el('select');student.setAttribute('aria-label',tr('Student','Ученик'));student.append(new Option(tr('Choose student','Выберите ученика'),''));
+ for(const s of students.filter(s=>!s.archived))student.append(new Option(s.name,String(s.id)));
+ student.value=String(studentId||'');
+ // A known student must remain the target; legacy rows without a stable ID require an explicit choice.
+ student.disabled=!!student.value;
+ const description=el('p',tr('Only future scheduled individual lessons. Past lessons, groups and saved classroom work are protected.','Только будущие запланированные индивидуальные занятия. История, группы и сохранённая работа на уроках не изменятся.'));
+ const weekday=el('fieldset');weekday.style.cssText='display:flex;flex-wrap:wrap;gap:8px;margin:12px 0';
+ weekday.append(el('legend',tr('Days of the week','Дни недели')));
+ const boxes=[];for(const [i,en,ru] of [[1,'Mon','Пн'],[2,'Tue','Вт'],[3,'Wed','Ср'],[4,'Thu','Чт'],[5,'Fri','Пт'],[6,'Sat','Сб'],[0,'Sun','Вс']]){
+  const label=el('label'),b=el('input');b.type='checkbox';b.checked=true;b.value=String(i);boxes.push(b);label.append(b,document.createTextNode(' '+tr(en,ru)));weekday.append(label);
+ }
+ const legacyLabel=el('label'),legacy=el('input');legacy.type='checkbox';legacyLabel.append(legacy,document.createTextNode(' '+tr('Include old lessons with the same unique student name','Включить старые занятия с таким же уникальным именем ученика')));
+ const status=el('p');status.setAttribute('role','status');
+ const retry=el('button',tr('Retry','Повторить'));retry.type='button';retry.hidden=true;
+ const list=el('ul');list.style.cssText='max-height:200px;overflow:auto;margin:8px 0;padding-left:22px';
+ const actions=el('div');actions.className='mb-dialog-actions';
+ const cancel=el('button',tr('Cancel','Отмена')),apply=el('button',action==='delete'?tr('Delete selected lessons','Удалить выбранные занятия'):tr('Update selected lessons','Изменить выбранные занятия'));
+ cancel.type=apply.type='button';apply.className=action==='delete'?'danger-btn':'primary';apply.disabled=true;actions.append(cancel,apply);
+ dialog.append(h,description,student,weekday,legacyLabel);
+ if(action==='update'&&patch)dialog.append(el('p',tr('New time, duration and price: ','Новое время, длительность и стоимость: ')+patch.time+' · '+patch.duration+' '+tr('min','мин')+' · '+money(patch.price)+'. '+tr('Dates, time zones and statuses stay unchanged. To change the date or status, save that lesson separately.','Даты, часовые пояса и статусы не меняются. Чтобы изменить дату или статус, сохраните конкретное занятие отдельно.')));
+ dialog.append(status,retry,list,actions);document.body.append(dialog);
+ let rows=[],generation=0;
+ const selectedDays=()=>boxes.filter(b=>b.checked).map(b=>Number(b.value));
+ const args=()=>({p_student_id:student.value,p_weekdays:selectedDays(),p_include_legacy:legacy.checked});
+ async function refresh(){
+  const rev=++generation;rows=[];apply.disabled=true;retry.hidden=true;list.replaceChildren();
+  if(!student.value||!selectedDays().length){status.textContent=tr('Choose a student and at least one day.','Выберите ученика и хотя бы один день.');return;}
+  status.textContent=tr('Checking schedule…','Проверяем расписание…');
+  try{
+   const {data,error}=await supabaseClient.rpc('preview_future_student_schedule',args());if(error)throw error;
+   if(rev!==generation||!dialog.isConnected)return;if(!Array.isArray(data))throw Error('Invalid preview');
+   rows=data;status.textContent=tr('Lessons selected: ','Выбрано занятий: ')+rows.length+(rows.length>1000?' · '+tr('Select fewer days to continue.','Выберите меньше дней, чтобы продолжить.'):'');
+   for(const row of rows)list.append(el('li',row.date+' · '+row.time+' · '+row.timezone+(row.legacy?' · '+tr('old record','старая запись'):'')));
+   apply.disabled=!rows.length||rows.length>1000;
+  }catch(e){if(rev!==generation||!dialog.isConnected)return;console.error('Schedule preview:',e);retry.hidden=false;status.textContent=e?.code==='PT409'?tr('This name is shared by several students. Deselect old lessons or correct their student links individually.','Есть несколько учеников с таким именем. Исключите старые занятия или уточните ученика в каждой записи.'):tr('Could not check the schedule. Nothing has changed. Try again.','Не удалось проверить расписание. Ничего не изменилось. Попробуйте ещё раз.');}
+ }
+ const chosen=await new Promise(resolve=>{
+  let done=false;const finish=value=>{if(done)return;done=true;generation++;dialog.remove();resolve(value);};
+  cancel.onclick=()=>finish(null);dialog.addEventListener('cancel',e=>{e.preventDefault();finish(null);});
+  dialog.addEventListener('close',()=>finish(null),{once:true});
+  retry.onclick=student.onchange=legacy.onchange=()=>void refresh();for(const b of boxes)b.onchange=()=>void refresh();
+  apply.onclick=()=>{if(!apply.disabled&&rows.length)finish({...args(),p_expected:rows,p_action:action,p_patch:patch});};
+  try{dialog.showModal();void refresh();}catch{finish(null);}
+ });
+ if(!chosen)return false;
+ if(futureScheduleBusy)return false;futureScheduleBusy=true;
+ try{
+  const owner=students.find(s=>String(s.id)===chosen.p_student_id);
+  const targetRows=chosen.p_expected.map(r=>({...r,student_id:chosen.p_student_id,student:owner?.name,group_id:null}));
+  const notify=action==='delete'&&await askTelegramChangeNotification('deleted',targetRows);
+  showBlockingLoader(tr('Updating schedule…','Обновляем расписание…'));
+  const {data,error}=await supabaseClient.rpc('apply_future_student_schedule',chosen);if(error)throw error;
+  if(Number(data?.count)!==targetRows.length)throw Error('Unexpected result count');
+  if(notify){const snapshots=targetRows.map(telegramDeletionSnapshot).filter(s=>s.student_ids.length);if(snapshots.length){try{const {data,error}=await supabaseClient.functions.invoke('notify-lesson-change',{body:{event:'deleted',deleted_lessons:snapshots}});if(error)throw error;showNotificationResult(data);}catch(e){console.error(e);void ppNotify(tr('Lessons deleted, but Telegram notification failed.','Занятия удалены, но уведомление Telegram не отправлено.'));}}}
+  closeLessonModal();await loadData();renderWeek();renderDay();
+  if(typeof renderNativeStudentDetail==='function'&&String(nativeSelectedStudentId)===chosen.p_student_id)renderNativeStudentDetail();
+  if(action==='update')await notifyEligibleLessonChanges(targetRows.map(x=>x.id),'updated');
+  return true;
+ }catch(e){console.error('Future schedule:',e);void ppNotify(e?.code==='PT409'?tr('The schedule changed. Open the selection again and review the current lessons.','Расписание изменилось. Откройте выбор ещё раз и проверьте актуальные занятия.'):tr('Could not update the schedule. Refresh to check the result before retrying.','Не удалось обновить расписание. Обновите страницу и проверьте результат перед повторной попыткой.'));return false;}
+ finally{futureScheduleBusy=false;hideBlockingLoader();}
+}
+
 async function deleteThisAndFollowingFromModal(){
   if(lessonDeleteInProgress)return;
   const id=document.getElementById('edit-id').value;
   const l=lessons.find(x=>String(x.id)===String(id));
   if(!l)return;
 
+  if(!l.group_id){
+    const selected=document.getElementById('edit-student')?.value||'';
+    const studentId=l.student_id||(selected.startsWith('student:')?selected.slice(8):'');
+    await openFutureStudentSchedule({studentId,action:'delete'});return;
+  }
   const isGroup=!!l.group_id;
   // Older recurring lessons were created before series_id existed. For those
   // records, identify the same recurring slot by group/student + time +
   // duration + timezone, rather than blocking "this and following".
   const legacy=!l.series_id;
-  if(legacy&&!isGroup&&!l.student_id){
-    showError(new Error('У этого старого занятия нет ни идентификатора серии, ни привязки к ученику. Безопасно определить следующие занятия невозможно.'));
-    return;
-  }
   const sameSlot=x=>{
     if(x.date<l.date)return false;
     if(String(x.time||'').slice(0,5)!==String(l.time||'').slice(0,5))return false;
@@ -1573,7 +1647,7 @@ async function deleteThisAndFollowingFromModal(){
     ?lessons.filter(sameSlot)
     :lessons.filter(x=>String(x.series_id)===String(l.series_id)&&x.date>=l.date);
   if(!targets.some(x=>String(x.id)===String(l.id))){
-    showError(new Error('Не удалось безопасно определить занятия этой серии. Ничего не удалено.'));
+    await ppNotify(homeworkText('Could not identify the group schedule. Nothing was deleted. Delete this lesson separately.','Не удалось определить расписание группы. Ничего не удалено. Можно удалить это занятие отдельно.'));
     return;
   }
   if(!await ppConfirmAction(
