@@ -169,11 +169,16 @@ export function blockExchangeMarkdown(source:string):RichEntry|undefined{
  return {plain:out.map(p=>p.plain).join('\n'),html:out.map(p=>p.html).join('<br>')};
 }
 
-export function normalizeExchangeContent<T extends {content:string}>(block:T):T{
+export function normalizeExchangeContent<T extends {content:string;instructions?:string}>(block:T):T{
  const owner=block as T&{editorFormatting?:Record<string,RichEntry>};
- // An explicit entry is authoritative, even if stale; do not silently replace it.
- if(owner.editorFormatting?.content!==undefined||/^https?:\/\/\S+$/i.test(block.content.trim()))return block;
- const rich=blockExchangeMarkdown(block.content);
- if(!rich)return block;
- return {...block,content:rich.plain,editorFormatting:{...owner.editorFormatting,content:rich}};
+ let result=owner;
+ // Teacher notes and answer keys are deliberately excluded.
+ for(const field of ['content','instructions'] as const){
+  const value=result[field];
+  if(typeof value!=='string'||result.editorFormatting?.[field]!==undefined||/^https?:\/\/\S+$/i.test(value.trim()))continue;
+  const rich=blockExchangeMarkdown(value);
+  if(!rich)continue;
+  result={...result,[field]:rich.plain,editorFormatting:{...result.editorFormatting,[field]:rich}};
+ }
+ return result;
 }
