@@ -1,0 +1,178 @@
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import {test} from 'node:test';
+import {PGlite} from '@electric-sql/pglite';
+
+const uuid=n=>'00000000-0000-4000-8000-'+String(n).padStart(12,'0');
+const teacher=uuid(1),student=uuid(2),other=uuid(3),token=uuid(4),otherToken=uuid(5),plan=uuid(6),session=uuid(7),snapshot=uuid(8),assignment=uuid(9);
+const fixture={
+ title:'Synthetic lesson',teacherNotes:'PRIVATE_PLAN_PLURAL',privateNotes:'PRIVATE_PLAN',
+ blocks:[
+  {id:'matching',type:'matching',teacherNote:'PRIVATE_PLAIN',editorFormatting:{teacherNote:{plain:'PRIVATE_RICH',html:'<strong>PRIVATE_RICH</strong>'},instructions:{plain:'Match',html:'<strong>Match</strong>'},content:{plain:'Read',html:'<em>Read</em>'}},typeConversionBackups:[{block:{teacherNote:'PRIVATE_BACKUP',content:'PRIVATE_ARCHIVED_CONTENT'}}],items:[{prompt:'Hello',expected:'Привет',editorFormatting:{prompt:{plain:'Hello',html:'<strong>Hello</strong>'},teacherNote:{plain:'PRIVATE_ITEM_RICH',html:'PRIVATE_ITEM_RICH'}}}]},
+  {id:'hidden',type:'text',hiddenFromStudent:true,content:'PRIVATE_HIDDEN',items:[]},
+  {id:'tf',type:'true_false',items:[{prompt:'True?',expected:'True'}]},
+ ]
+};
+const homeworkReader=String.raw`
+CREATE FUNCTION public.get_public_student_homework_material(p_student_id uuid, p_assignment_id uuid)
+RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO ''
+AS $function$
+ SELECT jsonb_build_object(
+    'id', h.id,
+    'title', h.title,
+    'status', h.status,
+    'due_date', h.due_date,
+    'instructions', h.instructions,
+    'answers', h.answers,
+    'teacher_feedback', h.teacher_feedback,
+    'plan', jsonb_set(
+        h.material_snapshot - 'teacherNote' - 'privateNotes',
+        '{blocks}',
+        coalesce((
+            SELECT jsonb_agg(
+                (
+                    b - 'teacherNote' - 'privateNotes'
+                      - 'expected' - 'answer' - 'correctAnswer'
+                )
+                || CASE
+                    WHEN jsonb_typeof(b->'items') = 'array'
+                    THEN jsonb_build_object(
+                        'items',
+                        coalesce((
+                            SELECT jsonb_agg(
+                                CASE
+                                    WHEN b->>'type' = 'matching'
+                                    THEN i - 'answer' - 'correctAnswer'
+                                           - 'teacherNote' - 'privateNotes'
+                                    ELSE i - 'expected' - 'answer'
+                                           - 'correctAnswer'
+                                           - 'teacherNote' - 'privateNotes'
+                                END
+                                ORDER BY io
+                            )
+                            FROM jsonb_array_elements(b->'items')
+                            WITH ORDINALITY AS y(i, io)
+                        ), '[]'::jsonb)
+                    )
+                    ELSE '{}'::jsonb
+                END
+                ORDER BY bo
+            )
+            FROM jsonb_array_elements(h.material_snapshot->'blocks')
+            WITH ORDINALITY AS x(b, bo)
+            WHERE coalesce(b->>'hiddenFromStudent', 'false') <> 'true'
+        ), '[]'::jsonb)
+    )
+ )
+ FROM public.homework_assignments h
+ JOIN public.students s
+    ON s.id = h.student_id
+    AND s.teacher_id = h.teacher_id
+ WHERE s.id = p_student_id
+    AND NOT s.archived
+    AND h.unassigned_at IS NULL
+    AND h.id = p_assignment_id;
+$function$;
+`;
+const lessonReader=String.raw`
+CREATE FUNCTION public.get_public_student_lesson_material(p_student_id uuid, p_calendar_lesson_id bigint)
+RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO ''
+AS $function$
+ SELECT jsonb_build_object('session_id',s.id,'status',s.status,'snapshot_id',m.id,
+ 'title',coalesce(src.body->>'title','Lesson'),
+ 'plan',jsonb_set(src.body-'teacherNote'-'privateNotes','{blocks}',coalesce((
+ SELECT jsonb_agg((b-'teacherNote'-'privateNotes') || jsonb_build_object('items',coalesce((
+ SELECT jsonb_agg(i-'privateNotes'-'teacherNote' ORDER BY item_order) FROM jsonb_array_elements(coalesce(b->'items','[]'::jsonb)) WITH ORDINALITY AS item(i,item_order)
+ ),'[]'::jsonb)) ORDER BY block_order)
+ FROM jsonb_array_elements(coalesce(src.body->'blocks','[]'::jsonb)) WITH ORDINALITY AS block(b,block_order)
+ WHERE coalesce((b->>'hiddenFromStudent')::boolean,false)=false
+ ),'[]'::jsonb)))
+ FROM public.live_sessions s
+ JOIN public.lessons l ON l.id=s.calendar_lesson_id AND l.teacher_id=s.teacher_id
+ JOIN public.students st ON st.id=p_student_id AND st.teacher_id=s.teacher_id
+ LEFT JOIN public.live_material_snapshots m ON m.id=s.material_snapshot_id AND m.session_id=s.id AND m.teacher_id=s.teacher_id
+ LEFT JOIN public.teaching_lesson_plans p ON p.id=s.material_plan_id AND p.teacher_id=s.teacher_id
+ LEFT JOIN public.teaching_lesson_versions v ON v.id=s.material_version_id AND v.plan_id=p.id AND v.teacher_id=s.teacher_id
+ CROSS JOIN LATERAL (SELECT CASE WHEN s.material_snapshot_id IS NOT NULL THEN m.body ELSE coalesce(v.body,p.body) END AS body) src
+ WHERE st.id=p_student_id AND NOT st.archived AND l.id=p_calendar_lesson_id AND (s.status='active' OR (m.id IS NOT NULL AND s.started_at IS NOT NULL)) AND src.body IS NOT NULL
+ AND (m.id IS NULL OR EXISTS(SELECT 1 FROM public.live_session_participants lp WHERE lp.session_id=s.id AND lp.student_id=st.id))
+ AND (l.student_id=st.id OR EXISTS(SELECT 1 FROM public.lesson_members lm WHERE lm.lesson_id=l.id AND lm.student_id=st.id));
+$function$;
+`;
+const readSql=name=>readFile(new URL('../../legacy/supabase/drafts/'+name,import.meta.url),'utf8');
+
+test('private note projection protects legacy, snapshot, secure and homework practice readers without changing grading or storage',async t=>{
+ const db=new PGlite();t.after(()=>db.close());
+ const value=async(sql,args=[])=>(await db.query(sql,args)).rows[0]?.value;
+ await db.exec(`
+ CREATE ROLE anon; CREATE ROLE authenticated;
+ CREATE TABLE students(id uuid PRIMARY KEY,teacher_id uuid,archived boolean DEFAULT false);
+ CREATE TABLE lessons(id bigint PRIMARY KEY,teacher_id uuid,student_id uuid);
+ CREATE TABLE lesson_members(lesson_id bigint,student_id uuid);
+ CREATE TABLE live_sessions(id uuid PRIMARY KEY,calendar_lesson_id bigint,teacher_id uuid,status text,material_snapshot_id uuid,material_plan_id uuid,material_version_id uuid,started_at timestamptz);
+ CREATE TABLE live_session_participants(session_id uuid,student_id uuid);
+ CREATE TABLE live_material_snapshots(id uuid,session_id uuid,teacher_id uuid,body jsonb);
+ CREATE TABLE teaching_lesson_plans(id uuid,teacher_id uuid,body jsonb);
+ CREATE TABLE teaching_lesson_versions(id uuid,plan_id uuid,teacher_id uuid,body jsonb);
+ CREATE TABLE homework_assignments(id uuid,student_id uuid,teacher_id uuid,title text,status text,due_date date,instructions text,answers jsonb,teacher_feedback text,material_snapshot jsonb,unassigned_at timestamptz);
+ CREATE TABLE student_portal_access(student_id uuid,access_token uuid);
+ CREATE FUNCTION public.resolve_student_portal_token(p_access_token uuid) RETURNS uuid LANGUAGE sql STABLE SECURITY DEFINER SET search_path='' AS $$ SELECT student_id FROM public.student_portal_access WHERE access_token=p_access_token $$;
+ CREATE FUNCTION public.notebook_token_student(p_access_token uuid) RETURNS uuid LANGUAGE sql STABLE SECURITY DEFINER SET search_path='' AS $$ SELECT public.resolve_student_portal_token(p_access_token) $$;
+ INSERT INTO students VALUES ('${student}','${teacher}',false),('${other}','${teacher}',false);
+ INSERT INTO lessons VALUES (1,'${teacher}','${student}');
+ INSERT INTO live_sessions VALUES ('${session}',1,'${teacher}','active',NULL,'${plan}',NULL,now());
+ INSERT INTO live_session_participants VALUES ('${session}','${student}');
+ INSERT INTO student_portal_access VALUES ('${student}','${token}'),('${other}','${otherToken}');
+ `);
+ await db.query('INSERT INTO teaching_lesson_plans VALUES ($1,$2,$3)',[plan,teacher,fixture]);
+ await db.query('INSERT INTO live_material_snapshots VALUES ($1,$2,$3,$4)',[snapshot,session,teacher,fixture]);
+ await db.query("INSERT INTO homework_assignments VALUES ($1,$2,$3,'Homework','in_progress',NULL,'Public instruction',$4,'Public feedback',$5,NULL)",[assignment,student,teacher,{typed:'answer'},fixture]);
+ await db.exec(lessonReader+homeworkReader);
+ await db.exec(`
+ CREATE FUNCTION public.get_secure_student_lesson_material(p_access_token uuid,p_calendar_lesson_id bigint) RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path='' AS $$ SELECT public.get_public_student_lesson_material(public.resolve_student_portal_token(p_access_token),p_calendar_lesson_id) $$;
+ CREATE FUNCTION public.get_secure_student_homework_material(p_access_token uuid,p_assignment_id uuid) RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path='' AS $$ SELECT public.get_public_student_homework_material(public.resolve_student_portal_token(p_access_token),p_assignment_id) $$;
+ `);
+ await db.exec(await readSql('20261201_homework_grading.sql'));
+ const conditional=await readSql('20261203_conditional_classroom_reads.sql');
+ await db.exec(conditional.split('CREATE OR REPLACE FUNCTION public.get_public_calendar_notes(')[0]);
+ const live=()=>value('SELECT get_secure_student_lesson_material($1,1) AS value',[token]);
+ const hw=()=>value('SELECT get_secure_student_homework_material($1,$2) AS value',[token,assignment]);
+ const versioned=version=>value('SELECT get_secure_student_lesson_material($1,1,$2) AS value',[token,version]);
+ const migration=await readSql('20261204_student_material_private_notes.sql');
+ await db.exec('SET ROLE anon');
+ const before=await live(),beforeHw=await hw(),beforeVersion=(await versioned(null)).version;
+ assert.match(JSON.stringify(before.plan),/PRIVATE_RICH/);
+ assert.match(JSON.stringify(beforeHw.plan),/PRIVATE_BACKUP/);
+ await db.exec('RESET ROLE');
+ await db.exec(migration);
+ await db.exec('SET ROLE anon');
+ const verify=payload=>{
+  assert.ok(payload);
+  assert.doesNotMatch(JSON.stringify(payload.plan),/PRIVATE_/);
+  assert.deepEqual(payload.plan.blocks.map(b=>b.id),['matching','tf']);
+  assert.deepEqual(payload.plan.blocks[0].editorFormatting,{instructions:fixture.blocks[0].editorFormatting.instructions,content:fixture.blocks[0].editorFormatting.content});
+  assert.equal(payload.plan.blocks[0].items[0].editorFormatting.prompt.html,'<strong>Hello</strong>');
+  assert.equal(payload.plan.blocks[0].items[0].expected,'Привет');
+ };
+ const liveAfter=await live();verify(liveAfter);
+ assert.equal(liveAfter.plan.blocks[1].items[0].expected,'True');
+ const afterVersion=await versioned(beforeVersion);
+ assert.equal(afterVersion.changed,true);verify(afterVersion.data);
+ const unchanged=await versioned(afterVersion.version);
+ assert.equal(unchanged.changed,false);assert.equal(unchanged.data,undefined);
+ const hwAfter=await hw();verify(hwAfter);
+ assert.equal(hwAfter.plan.blocks[1].items[0].expected,undefined);
+ assert.deepEqual(hwAfter.answers,beforeHw.answers);
+ assert.equal(hwAfter.teacher_feedback,beforeHw.teacher_feedback);
+ const practice=await value('SELECT get_secure_student_homework_practice_material($1,$2) AS value',[token,assignment]);verify(practice);
+ assert.equal(practice.plan.blocks[1].items[0].expected,undefined);
+ assert.deepEqual(await value('SELECT check_secure_student_homework($1,$2,$3,$4) AS value',[token,assignment,'tf',{'0':'True'}]),{'0':'correct'});
+ assert.equal(await value('SELECT get_secure_student_lesson_material($1,1) AS value',[otherToken]),null);
+ assert.equal(await value('SELECT get_secure_student_homework_material($1,$2) AS value',[otherToken,assignment]),null);
+ await assert.rejects(()=>db.query("SELECT public.pp_strip_private_material_notes('{}'::jsonb)"),{code:'42501'});
+ await db.exec('RESET ROLE');
+ await db.query('UPDATE live_sessions SET material_snapshot_id=$1,status=$2',[snapshot,'completed']);
+ await db.exec('SET ROLE anon');verify(await live());await db.exec('RESET ROLE');
+ assert.deepEqual(await value('SELECT body AS value FROM live_material_snapshots WHERE id=$1',[snapshot]),fixture);
+ assert.deepEqual(await value('SELECT material_snapshot AS value FROM homework_assignments WHERE id=$1',[assignment]),fixture);
+});
