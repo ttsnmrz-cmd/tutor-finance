@@ -1,4 +1,4 @@
-// Exchange-only inline Markdown subset. Never interpret raw HTML or answer keys.
+// Exchange-only Markdown subset. Never interpret raw HTML or answer keys.
 type RichEntry = {plain:string;html:string};
 type Token = {plain:string;html:string;changed:boolean};
 type Frame = {marker:string;parts:Token[];start:number};
@@ -35,7 +35,7 @@ export function inlineExchangeMarkdown(source:string):RichEntry|undefined{
     // Links may not consume gap markers, choice tokens or interactive spoilers.
     let safe=false;
     try{const url=new URL(href);safe=['https:','http:'].includes(url.protocol)&&!url.username&&!url.password;}catch{}
-    if(safe&&!/_{2,}|⟦choice:|\|\|/.test(label+' '+href)&&!/[<>"\x60]/.test(href)){
+    if(safe&&source[start-1]!=='!'&&!frames.some(f=>f.marker==='||')&&!/_{2,}|⟦choice:|\|\|/.test(label+' '+href)&&!/[<>"\x60]/.test(href)){
      const rich=inlineExchangeMarkdown(label);
      add({plain:rich?.plain??label,html:'<a href="'+escapeHtml(href)+'">'+(rich?.html??escapeHtml(label))+'</a>',changed:true});continue;
     }
@@ -105,19 +105,19 @@ export function blockExchangeMarkdown(source:string):RichEntry|undefined{
  const lines=source.replace(/\r\n?/g,'\n').split('\n');
  // The first-stage inline parser handles multiline spoilers. Do not split their contents
  // into headings or lists. Fenced code remains literal in this phase.
- const protectedLines=new Set<number>();let fence='',spoiler=false;
+ const protectedLines=new Set<number>(),fencedLines=new Set<number>();let fence='',spoiler=false;
  for(let i=0;i<lines.length;i++){
   const line=lines[i],mark=/^\s*(\x60{3,}|~{3,})/.exec(line)?.[1];
-  if(fence){protectedLines.add(i);if(mark&&mark[0]===fence[0]&&mark.length>=fence.length&&line.trim()===mark)fence='';continue;}
-  if(mark&&!spoiler){fence=mark;protectedLines.add(i);continue;}
+  if(fence){protectedLines.add(i);fencedLines.add(i);if(mark&&mark[0]===fence[0]&&mark.length>=fence.length&&line.trim()===mark)fence='';continue;}
+  if(mark&&!spoiler){fence=mark;protectedLines.add(i);fencedLines.add(i);continue;}
   const wasOpen=spoiler;
   // Only balanced-looking spoiler delimiters, not pipes in a table separator.
   const markers=line.matchAll(/\\.|(\x60+)[^\r\n]*?\1(?!\x60)|\|\|/g);
   for(const match of markers){if(match[0]==='||')spoiler=!spoiler;}
   if(wasOpen||spoiler)protectedLines.add(i);
  }
- const out:RichEntry[]=[];let pending:string[]=[],structural=false;
- const flush=()=>{if(pending.length){out.push(inline(pending.join('\n')));pending=[];}};
+ const out:RichEntry[]=[];let pending:string[]=[],structural=false,inlineChanged=false;
+ const flush=()=>{if(pending.length){const value=pending.join('\n'),rich=inlineExchangeMarkdown(value);out.push(rich??{plain:value,html:escapeHtml(value)});inlineChanged||=!!rich;pending=[];}};
  function readList(start:number,indent:number,ordered:boolean,depth:number):{entry:RichEntry;next:number}{
   let i=start;const children:RichEntry[]=[];
   while(i<lines.length&&!protectedLines.has(i)){
@@ -136,14 +136,18 @@ export function blockExchangeMarkdown(source:string):RichEntry|undefined{
  }
  for(let i=0;i<lines.length;){
   const line=lines[i];
+  if(fencedLines.has(i)){
+   flush();let j=i+1;while(fencedLines.has(j))j++;
+   const value=lines.slice(i,j).join('\n');out.push({plain:value,html:escapeHtml(value)});i=j;continue;
+  }
   if(protectedLines.has(i)){pending.push(line);i++;continue;}
   const head=/^ {0,3}(#{1,3})[ \t]+(\S.*)$/.exec(line);
   if(head){flush();const value=inline(head[2]);const tag=head[1].length===3?'h3':'h2';out.push({plain:value.plain,html:'<'+tag+'>'+value.html+'</'+tag+'>'});structural=true;i++;continue;}
   const header=pipeCells(line),separator=pipeCells(lines[i+1]??'');
   if(header&&separator&&separator.length===header.length&&separator.every(c=>/^:?-{3,}:?$/.test(c))&&!protectedLines.has(i+1)){
    const rows=[header];let j=i+2,valid=true;
-   while(j<lines.length&&lines[j].trim().startsWith('|')&&!protectedLines.has(j)){
-    const cells=pipeCells(lines[j]);if(!cells||cells.length!==header.length){valid=false;break;}rows.push(cells);j++;
+   while(j<lines.length&&lines[j].trim().startsWith('|')){
+    const cells=pipeCells(lines[j]);if(protectedLines.has(j)||!cells||cells.length!==header.length){valid=false;break;}rows.push(cells);j++;
    }
    if(valid){
     flush();const parsed=rows.map(row=>row.map(inline));
@@ -160,7 +164,8 @@ export function blockExchangeMarkdown(source:string):RichEntry|undefined{
   pending.push(line);i++;
  }
  flush();
- if(!structural)return inlineExchangeMarkdown(source);
+ if(!structural&&!fencedLines.size)return inlineExchangeMarkdown(source);
+ if(!structural&&!inlineChanged)return undefined;
  return {plain:out.map(p=>p.plain).join('\n'),html:out.map(p=>p.html).join('<br>')};
 }
 
