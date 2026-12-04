@@ -1,0 +1,34 @@
+name: Check lesson feedback authorization
+on:
+  pull_request:
+    branches: [refactor-modules]
+    paths:
+      - 'legacy/supabase/drafts/20261203_lesson_feedback.sql'
+      - 'tests/sql/lesson-feedback*.sql'
+      - '.github/workflows/check-lesson-feedback.yml'
+      - 'legacy/js/lesson-feedback.js'
+permissions:
+  contents: read
+jobs:
+  sql:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:15
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: feedback_test
+        options: >-
+          --health-cmd "pg_isready -U postgres -d feedback_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Apply draft and run isolated role checks
+        env:
+          DB_CONTAINER: ${{ job.services.postgres.id }}
+        run: |
+          for f in tests/sql/lesson-feedback-fixture.sql legacy/supabase/drafts/20261203_lesson_feedback.sql tests/sql/lesson-feedback.sql; do
+            docker exec -i "$DB_CONTAINER" psql -U postgres -d feedback_test -v ON_ERROR_STOP=1 < "$f"
+          done
