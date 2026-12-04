@@ -2,6 +2,12 @@
 
 Используйте [JSON Schema](profiprofit-exchange-v1.schema.json), [чистый учебный пример на 60 минут](profiprofit-exchange-v1.teaching.example.json), [пример всех 19 режимов](profiprofit-exchange-v1.fixture.json) и [справочник полей и форматирования](full-lesson-import-export.md). [Расширенный QA JSON](profiprofit-exchange-v1.formatting-qa.fixture.json) предназначен для тестирования, не для подражания при генерации: он содержит намеренно неполные медиа и неподдерживаемые HTML-пробы.
 
+## Расширенное руководство / Extended teaching guide
+
+[Полное руководство ProfiProfit по настройке ChatGPT](https://profiprofit.com/guides/ai-teaching.html?lang=ru): методика преподавателя, индивидуальные профили, учебный маршрут, анализ уроков, повторение и четыре шаблона запросов.
+
+[Full ProfiProfit teaching assistant guide](https://profiprofit.com/guides/ai-teaching.html?lang=en): teaching preferences, learner profiles, learning pathways, lesson feedback and four copyable prompts.
+
 ## Как преподавателю подготовить урок с ChatGPT
 
 1. Откройте новый чат в ChatGPT. Если вы регулярно готовите материалы, можно создать отдельный проект и сохранить в нём эти файлы, чтобы не повторять настройку в каждом чате.

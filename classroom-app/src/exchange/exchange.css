@@ -60,3 +60,5 @@ dialog.pp-import-dialog .pp-import-ai-guide ol>li+li{margin-top:8px;}
 dialog.pp-import-dialog .pp-import-guide-links{list-style:disc outside;margin:4px 0;padding-inline-start:18px;}
 dialog.pp-import-dialog .pp-import-guide-links a{color:inherit;text-decoration:underline;text-underline-offset:2px;overflow-wrap:anywhere;}
 dialog.pp-import-dialog .pp-import-guide-prompt{margin:6px 0 0;padding:10px;border-radius:6px;background:var(--pp-surface,var(--soft,Canvas));border:1px solid var(--pp-shell-border,var(--line,GrayText));white-space:pre-wrap;overflow-wrap:anywhere;user-select:text;}
+
+dialog.pp-import-dialog .pp-import-full-guide{display:block;margin-top:12px;padding:9px 10px;border:1px solid var(--pp-shell-border,var(--line,GrayText));border-radius:8px;color:inherit;background:var(--pp-surface,var(--soft,Canvas));font-weight:650;text-decoration:underline;text-underline-offset:2px;overflow-wrap:anywhere;}

@@ -32,6 +32,7 @@ function ImportAiGuide({kind}:{kind:'lesson'|'exercises'}){
    <li>{exchangeText('Copy and adapt this example request:','Скопируйте и адаптируйте пример запроса:')}<p className="pp-import-guide-prompt">{prompt}</p></li>
    <li>{exchangeText('Save the JSON file from ChatGPT or copy the raw JSON into this dialog. Click Validate, attach requested media (or choose them later), then Import. Open Preview and check the content, answer keys and media before using the material in a lesson.','Сохраните JSON-файл из ChatGPT или вставьте сам JSON в это окно. Нажмите «Проверить», прикрепите запрошенные медиафайлы (или выберите их позже), затем нажмите «Импортировать». Откройте предпросмотр и проверьте содержание, ключи и медиа перед уроком.')}</li>
   </ol>
+  <a className="pp-import-full-guide" href={'/guides/ai-teaching.html?lang='+getLanguage()+'&theme='+(document.documentElement.dataset.theme==='dark'?'dark':'light')} target="_blank" rel="noopener noreferrer">{exchangeText('Full guide: set up your teaching assistant and learner profiles','Полное руководство: настройка ассистента и профилей учеников')}</a>
  </details>;
 }
 type Props={kind:'lesson'|'exercises';plan?:Plan;initialStage?:string;onClose:()=>void;onImport:(value:Exchange,stage:string)=>Promise<void>};

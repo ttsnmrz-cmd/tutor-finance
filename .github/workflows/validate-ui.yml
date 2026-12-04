@@ -6,6 +6,8 @@ on:
     branches: [refactor-modules]
     paths:
       - 'classroom-app/**'
+      - 'guides/**'
+      - 'tests/ai-teaching-guide.test.cjs'
       - 'legacy/supabase/migrations/20261129_teacher_material_numbers.sql'
       - 'legacy/js/calendar-live-entry.js'
       - 'legacy/js/app.js'
@@ -70,7 +72,7 @@ jobs:
           node --check legacy/js/calendar-live-entry.js
           node --check legacy/js/app.js
           node --check legacy/js/platform-admin.js
-          node --test tests/platform-admin.test.cjs tests/student-live-link.test.cjs
+          node --test tests/platform-admin.test.cjs tests/student-live-link.test.cjs tests/ai-teaching-guide.test.cjs
           node --check legacy/js/i18n.js
           node --test tests/classroom-mount.test.cjs tests/classroom-reserve-library.test.cjs tests/teacher-appearance.test.cjs tests/teacher-refresh.test.cjs tests/login-appearance.test.cjs
           chrome=$(command -v google-chrome || command -v chromium)
