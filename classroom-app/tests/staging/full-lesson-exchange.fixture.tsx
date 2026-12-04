@@ -1,3 +1,5 @@
+import {ExerciseInstructions} from '../../src/builder/ExercisePreview';
+import {ExerciseInstructionsEditor} from '../../src/builder/ExerciseEditor';
 import {FormattedText,formatOf} from '../../src/builder/textFormatting';
 import {RichTextField} from '../../src/builder/RichTextField';
 import {ImportUploads,assignImportMedia} from '../../src/exchange/importUploads';
@@ -160,6 +162,24 @@ try{
  assert(spoiler,'Spoiler missing in table preview');
  spoiler!.click();await delay();
  assert(spoiler!.getAttribute('aria-pressed')==='true','Table spoiler must open on click');
+ // Check independent Instructions in the editor and the common preview path.
+ const instructionBlock=appendExercises(saved!,saved!.stages[0].id,[{...markdown,instructions:'**Read first.** ||Hint||'}]).blocks.at(-1)!;
+ const noInstruction={...instructionBlock,id:'empty-instructions',instructions:''};
+ const duplicate={...instructionBlock,id:'duplicate-instructions',instructions:instructionBlock.title};
+ let editedInstructions:string|undefined;
+ root.render(<><section id="instructions-author"><ExerciseInstructionsEditor block={instructionBlock} onChange={value=>{editedInstructions=value;}}/></section><section id="instructions-preview"><ExerciseInstructions block={instructionBlock}/><ExerciseInstructions block={noInstruction}/><ExerciseInstructions block={duplicate}/></section></>);
+ await delay();
+ const instructionPreview=document.querySelector('#instructions-preview')!;
+ assert(instructionPreview.querySelectorAll('.mb-exercise-instructions').length===1,'Empty or duplicate instructions should not produce a row');
+ assert(instructionPreview.querySelector('strong')?.textContent==='Read first.','Instruction formatting lost in preview');
+ assert(instructionPreview.querySelector('button[aria-label="Reveal spoiler"]'),'Instruction spoiler missing');
+ const toggle=document.querySelector<HTMLButtonElement>('#instructions-author button[aria-expanded="false"]')!;
+ toggle.click();await delay();
+ const editor=document.querySelector<HTMLElement>('#instructions-author [contenteditable="true"]')!;
+ assert(editor?.querySelector('strong')?.textContent==='Read first.','Instruction formatting lost in editor');
+ editor.textContent='Updated instruction';
+ editor.dispatchEvent(new Event('input',{bubbles:true}));await delay();
+ assert(editedInstructions==='Updated instruction','Instruction editor failed to save text');
  document.getElementById('result')!.textContent='PASS';
 }catch(error){
  document.getElementById('result')!.textContent='FAIL '+(error as Error).message;
