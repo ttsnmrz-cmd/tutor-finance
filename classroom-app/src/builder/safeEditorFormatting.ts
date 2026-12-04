@@ -97,6 +97,68 @@ function fingerprint(root:HTMLElement){
  return JSON.stringify([read(clone).replace(/\s+/g,' ').trim(),atoms]);
 }
 
+// Structural indentation: move existing DOM nodes, including protected chips.
+type ListLevelCommand='indentList'|'outdentList';
+const isList=(el:Element|null):el is HTMLElement=>!!el&&['UL','OL'].includes(el.tagName);
+function listSelection(root:HTMLElement,range:Range){
+ const closest=(n:Node)=>(n instanceof Element?n:n.parentElement)?.closest<HTMLLIElement>('li');
+ const first=closest(range.startContainer),last=closest(range.endContainer);
+ if(!first||!last||!root.contains(first)||first.parentElement!==last.parentElement||!isList(first.parentElement))return null;
+ const list=first.parentElement;
+ const siblings=Array.from(list.children);
+ if(siblings.some(n=>n.tagName!=='LI'))return null;
+ const start=siblings.indexOf(first),end=siblings.indexOf(last);
+ if(start<0||end<start)return null;
+ return {list,items:siblings.slice(start,end+1) as HTMLLIElement[],previous:siblings[start-1] as HTMLLIElement|undefined,following:siblings.slice(end+1) as HTMLLIElement[]};
+}
+function listLevelTarget(root:HTMLElement,range:Range,command:ListLevelCommand){
+ const selected=listSelection(root,range);if(!selected)return null;
+ const parent=selected.list.parentElement;
+ if(command==='indentList'){
+  if(!selected.previous)return null;
+  let depth=0;for(let el:Element|null=selected.list;el&&el!==root;el=el.parentElement)if(isList(el))depth++;
+  let descendants=0;for(const item of selected.items)for(const child of item.querySelectorAll('ul,ol')){
+   let n=0;for(let el:Element|null=child;el&&el!==item;el=el.parentElement)if(isList(el))n++;
+   descendants=Math.max(descendants,n);
+  }
+  if(depth+descendants>=8)return null;
+ }else if(parent?.tagName!=='LI'||!isList(parent.parentElement)||!root.contains(parent.parentElement))return null;
+ return selected;
+}
+export function canChangeListLevel(root:HTMLElement,command:ListLevelCommand){
+ const sel=getSelection(),range=sel?.rangeCount?sel.getRangeAt(0):null;
+ return !!range&&!!listLevelTarget(root,range,command);
+}
+function moveListLevel(root:HTMLElement,range:Range,command:ListLevelCommand){
+ const target=listLevelTarget(root,range,command);if(!target)return false;
+ const {list,items,previous,following}=target;
+ if(command==='indentList'){
+  const last=previous!.lastElementChild;
+  const nested=isList(last)&&last.tagName===list.tagName&&previous!.lastChild===last?last:document.createElement(list.tagName.toLowerCase());
+  if(!nested.parentElement)previous!.append(nested);
+  nested.append(...items);
+ }else{
+  const parent=list.parentElement!;
+  // Trailing siblings remain nested beneath the last promoted item so document order is unchanged.
+  if(following.length){
+   const tail=document.createElement(list.tagName.toLowerCase());
+   tail.append(...following);items[items.length-1].append(tail);
+  }
+  let anchor:HTMLElement=parent;for(const item of items){anchor.after(item);anchor=item;}
+  if(!list.children.length)list.remove();
+ }
+ return true;
+}
+export function handleListLevelKey(root:HTMLElement,event:{key:string;shiftKey:boolean;altKey:boolean;ctrlKey:boolean;metaKey:boolean;target:EventTarget|null;preventDefault:()=>void},commit:()=>void){
+ if(event.key!=='Tab'||event.altKey||event.ctrlKey||event.metaKey||event.target!==root)return false;
+ const command=event.shiftKey?'outdentList':'indentList';
+ // At the outermost / first item, normal keyboard focus movement remains available.
+ if(!canChangeListLevel(root,command))return false;
+ event.preventDefault();
+ if(formatEditorSafely(root,command))commit();
+ return true;
+}
+
 export function formatEditorSafely(root:HTMLElement,command:string,value?:string):boolean{
  const sel=getSelection(),range=sel?.rangeCount?sel.getRangeAt(0):null;
  if(!sel||!range||!root.contains(range.startContainer)||!root.contains(range.endContainer))return false;
@@ -106,6 +168,7 @@ export function formatEditorSafely(root:HTMLElement,command:string,value?:string
  const selected=rows?selectionRows(root,range,rows):null;
  let formatted:HTMLElement[]|null=null;
  const path=(node:Node)=>{const indices:number[]=[];let n=node;while(n!==root&&n.parentNode){indices.unshift(Array.prototype.indexOf.call(n.parentNode.childNodes,n));n=n.parentNode;}return indices;};
+ const startNode=range.startContainer,endNode=range.endContainer;
  const startPath=path(range.startContainer),endPath=path(range.endContainer),startOffset=range.startOffset,endOffset=range.endOffset;
  const resolve=(indices:number[])=>indices.reduce<Node|undefined>((node,i)=>node?.childNodes[i],root);
  inProgress.add(root);
@@ -115,6 +178,11 @@ export function formatEditorSafely(root:HTMLElement,command:string,value?:string
   const built=buildList(rows,first,last,command==='insertOrderedList'?'OL':'UL');
   formatted=built.elements.slice(first,last+1);
   root.replaceChildren(built.fragment);
+  }else if(command==='indentList'||command==='outdentList'){
+  if(!moveListLevel(root,range,command))failed=true;
+  else{
+   const updated=document.createRange();updated.setStart(startNode,startOffset);updated.setEnd(endNode,endOffset);sel.removeAllRanges();sel.addRange(updated);
+  }
  }else if(command==='inlineCode'){
   if(range.collapsed||Array.from(root.querySelectorAll(atomic)).some(node=>range.intersectsNode(node))||range.cloneContents().querySelector('div,p,li,h1,h2,h3,table,pre,blockquote,hr'))failed=true;
   else{

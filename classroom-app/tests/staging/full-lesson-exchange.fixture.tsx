@@ -202,6 +202,32 @@ try{
   assert(style,'Missing paragraph style: '+label);style!.click();await delay();
   assert(codeField.querySelector(tag)?.textContent==='select me'&&codeEdit?.html.includes('<'+tag+'>')&&codeEdit.plain.trim()==='select me','Paragraph command did not preserve content: '+label);
  }
+ // A real editor must author nested lists using both buttons and Tab, preserving protected answers.
+ const answerId='12345678-1234-1234-1234-123456789012';
+ const originalList='<ul><li>Parent</li><li><strong>Child</strong> <span data-answer-field="'+answerId+'" data-answer-size="short">□</span></li><li>Next</li></ul>';
+ let listEdit:{plain:string;html:string}|undefined;
+ root.render(<section id="list-toolbar" className="mb-builder"><RichTextField label="List" value="Parent\nChild □\nNext" html={originalList} onChange={(plain,html)=>{listEdit={plain,html};}}/></section>);await delay();
+ const listHost=document.getElementById('list-toolbar')!,listField=listHost.querySelector<HTMLElement>('.mb-rich-input')!;
+ const selectList=(node:Node)=>{listField.focus();const r=document.createRange();r.selectNodeContents(node);r.collapse(false);getSelection()!.removeAllRanges();getSelection()!.addRange(r);document.dispatchEvent(new Event('selectionchange'));};
+ selectList(listField.querySelector('strong')!);await delay();
+ const increase=listHost.querySelector<HTMLButtonElement>('[aria-label="Increase list indent"]')!;
+ assert(!increase.disabled,'List indent unavailable');increase.click();await delay();
+ assert(listField.querySelector('ul ul li strong')?.textContent==='Child'&&listEdit?.html.includes(answerId),'Indent button lost formatting or answer');
+ selectList(listField.querySelector('strong')!);await delay();
+ listField.dispatchEvent(new KeyboardEvent('keydown',{key:'Tab',shiftKey:true,bubbles:true,cancelable:true}));await delay();
+ assert(!listField.querySelector('ul ul')&&listField.querySelectorAll('ul>li').length===3,'Shift+Tab failed to promote item');
+ selectList(listField.querySelector('strong')!);
+ listField.dispatchEvent(new KeyboardEvent('keydown',{key:'Tab',bubbles:true,cancelable:true}));await delay();
+ assert(listField.querySelector('ul ul li strong')&&listField.querySelectorAll('[data-answer-field]').length===1,'Tab failed to indent or duplicated protected field');
+ selectList(listField.querySelector('strong')!);await delay();
+ const decrease=listHost.querySelector<HTMLButtonElement>('[aria-label="Decrease list indent"]')!;
+ assert(!decrease.disabled,'List outdent unavailable');decrease.click();await delay();
+ assert(!listField.querySelector('ul ul')&&listField.textContent==='ParentChild □Next','Outdent button changed content');
+ const paragraphTrigger=listHost.querySelector<HTMLButtonElement>('[aria-label="Paragraph style"]')!;paragraphTrigger.click();await delay();
+ assert(listHost.querySelector('.mb-paragraph-menu'),'Paragraph popover missing');
+ const paragraphGroup=paragraphTrigger.parentElement!;
+ paragraphGroup.dispatchEvent(new PointerEvent('pointerout',{pointerType:'mouse',bubbles:true,relatedTarget:document.body}));await delay();
+ assert(!listHost.querySelector('.mb-paragraph-menu'),'Paragraph popover did not close on pointer exit');
  // Check independent Instructions in the editor and the common preview path.
  const instructionBlock=appendExercises(saved!,saved!.stages[0].id,[{...markdown,instructions:'**Read first.** ||Hint||'}]).blocks.at(-1)!;
  const noInstruction={...instructionBlock,id:'empty-instructions',instructions:''};
