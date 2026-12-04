@@ -145,6 +145,22 @@ test('private note projection protects legacy, snapshot, secure and homework pra
  assert.match(JSON.stringify(beforeHw.plan),/PRIVATE_BACKUP/);
  await db.exec('RESET ROLE');
  await db.exec(migration);
+ // The clean-subtree fast path must be equivalent to full recursive filtering.
+ const privateKeys=new Set(['teacherNote','teacherNotes','privateNotes','typeConversionBackups']);
+ const reference=x=>Array.isArray(x)?x.map(reference):x!==null&&typeof x==='object'?Object.fromEntries(Object.entries(x).filter(([k])=>!privateKeys.has(k)).map(([k,v])=>[k,reference(v)])):x;
+ const probes=[
+  null,true,0,'teacherNote','"teacherNote": a literal string',
+  [],{},['privateNotes',null,{'teacherNote':'secret','teacherNoteExtra':'keep'}],
+  {teacherNotes:null,privateNotes:false,typeConversionBackups:[],teacherNote:0},
+  {clean:{text:'"teacherNote": quoted key',teacherNoteExtra:'keep'},nested:[{a:[{privateNotes:'secret'}]}]},
+  JSON.parse('{"teacher\u004eote":"secret","safe":{"private\u004eotes":"secret","x":1}}'),
+  {'"teacherNote"':'keep', 'teacherNote:':'keep','TeacherNote':'keep',content:'\\\"privateNotes\\\": text'},
+  fixture
+ ];
+ for(const probe of probes)assert.deepEqual(
+  await value('SELECT public.pp_strip_private_material_notes($1::jsonb) AS value',[JSON.stringify(probe)]),
+  reference(probe)
+ );
  await db.exec('SET ROLE anon');
  const verify=payload=>{
   assert.ok(payload);
