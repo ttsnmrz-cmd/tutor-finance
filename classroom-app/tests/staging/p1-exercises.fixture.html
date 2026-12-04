@@ -749,13 +749,16 @@ try{
   function StyledInline(){const [block,setBlock]=useState(styled);return React.createElement(InlineChoiceEditor,{block,onChange:next=>{saved=next;setBlock(next);}});}
   mount(React.createElement(StyledInline));
   flushSync(()=>holder.querySelector('[data-choice]').click());
-  const editButton=await waitFor(()=>button('Edit choices'),'inline edit action missing');
+  const popupButton=label=>[...document.querySelectorAll('.mb-selection-popup button')].find(b=>b.textContent.trim()===label);
+  const editButton=await waitFor(()=>popupButton('Edit choices'),'inline edit action missing');
   flushSync(()=>editButton.click());
   const field=await waitFor(()=>document.querySelector('.mb-inline-form .mb-rich-input'),'formatted inline option editor missing');
   check(field.querySelector('strong')?.textContent==='went','inline option formatting missing in editor');
-  field.innerHTML='<em>went</em>';field.dispatchEvent(new Event('input',{bubbles:true}));
+  const focusEvent=new MouseEvent('mousedown',{bubbles:true,cancelable:true});
+  check(field.dispatchEvent(focusEvent)&&!focusEvent.defaultPrevented,'popup blocks rich option focus');
+  flushSync(()=>{field.innerHTML='<em>went</em>';field.dispatchEvent(new Event('input',{bubbles:true}));});
   await waitFor(()=>field.querySelector('em'),'inline option edit not rendered');
-  const saveButton=await waitFor(()=>button('Save choices')||[...document.querySelectorAll('.mb-inline-form button')].find(b=>b.textContent.trim()==='Save choices'),'inline save missing');
+  const saveButton=await waitFor(()=>popupButton('Save choices'),'inline save missing');
   flushSync(()=>saveButton.click());
   await waitFor(()=>saved.items[0].editorFormatting?.['option:1']?.html==='<em>went</em>','inline format not saved');
   check(saved.items[0].inlineChoiceId===id&&saved.items[0].choiceAnswerIndex===1&&saved.content.includes(id),'inline edit changed token or answer key');
