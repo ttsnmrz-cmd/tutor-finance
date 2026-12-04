@@ -189,12 +189,13 @@ test('imports a Markdown table with inline formatting, spoilers, alignment and e
  assert.deepEqual(first.blocks[0].editorFormatting,second.blocks[0].editorFormatting);
 });
 
-test('preserves malformed tables, fenced code, unsafe links and unsupported images literally',()=>{
+test('preserves malformed tables, unclosed or protected code fences, unsafe links and unsupported images literally',()=>{
  const {plan}=parseExchange(raw);
  const base=plan.blocks[0];delete base.editorFormatting;
  const texts=[
   '| A | B |\n| --- | --- |\n| only one |',
-  '~~~js\n# Not a heading\n**literal**\n~~~',
+  '~~~js\n# Not a heading\n**literal**',
+  '~~~\n____\n~~~',
   '[Unsafe](javascript:alert%281%29)',
   '![Image](https://example.com/image.png)',
   '[Gap](https://example.com/____)'
@@ -403,4 +404,31 @@ test('image label display formatting survives Exchange without changing zone geo
  }
  const invalid=structuredClone(envelope);invalid.blocks[0].labelZones[0].editorFormatting.bank.html=7;
  assert.throws(()=>parseExchange(JSON.stringify(invalid)),/editorFormatting/);
+});
+
+test('semantic Markdown extensions preserve literal code and round-trip rich formatting',()=>{
+ const {plan}=parseExchange(raw),stage=plan.stages[0],{editorFormatting:readingFormat,...base}=plan.blocks[0];
+ const content='> **Remember** this.\n> Next line.\n\n---\n\nUse '+String.fromCharCode(96)+'a*b'+String.fromCharCode(96)+'.\n\n~~~js\n# Not a heading\n**literal** <tag>\n~~~\n\n- [x] Read\n- [ ] Discuss';
+ const block=appendExercises(plan,stage.id,[{...base,content}]).blocks.at(-1);
+ const html=block.editorFormatting.content.html;
+ assert.ok(html.includes('<blockquote><strong>Remember</strong> this.<br>Next line.</blockquote>'));
+ assert.ok(html.includes('<hr>'));
+ assert.ok(html.includes('<code>a*b</code>'));
+ assert.ok(html.includes('<pre><code># Not a heading\n**literal** &lt;tag&gt;</code></pre>'));
+ assert.ok(html.includes('<ul><li>☑ Read</li><li>☐ Discuss</li></ul>'));
+ const round=appendExercises(plan,stage.id,JSON.parse(JSON.stringify([block]))).blocks.at(-1);
+ assert.equal(round.content,block.content);
+ assert.deepEqual(round.editorFormatting,block.editorFormatting);
+});
+test('imports standalone rectangular TSV with formatted cells, but not mixed or irregular rows',()=>{
+ const {plan}=parseExchange(raw),stage=plan.stages[0],{editorFormatting:readingFormat,...base}=plan.blocks[0];
+ const content='Word\tMeaning\n**gate**\t||exit||';
+ const block=appendExercises(plan,stage.id,[{...base,content}]).blocks.at(-1);
+ assert.equal(block.content,'Word\nMeaning\ngate\nexit');
+ assert.ok(block.editorFormatting.content.html.includes('<td><strong>gate</strong></td><td><span data-spoiler="true">exit</span></td>'));
+ const bad=['One\tTwo\nThree\tFour\tFive','Intro\nOne\tTwo\nThree\tFour'];
+ for(const text of bad){
+  const literal=appendExercises(plan,stage.id,[{...base,content:text}]).blocks.at(-1);
+  assert.equal(literal.content,text);assert.equal(literal.editorFormatting,undefined);
+ }
 });
