@@ -1,6 +1,7 @@
-import {useState} from 'react';
-import {CompactTextInput} from './MatchingExercise';
+import {useState,useLayoutEffect,useRef} from 'react';
 import {RichTextField} from './RichTextField';
+
+export function CompactTextInput({label,value,onChange,placeholder}:{label:string;value:string;onChange:(value:string)=>void;placeholder?:string}){const ref=useRef<HTMLTextAreaElement>(null);useLayoutEffect(()=>{const el=ref.current;if(!el)return;const fit=()=>{el.style.height='0px';el.style.height=Math.max(40,el.scrollHeight+2)+'px';};fit();const observer=new ResizeObserver(()=>{if(el.clientWidth!==Number(el.dataset.width)){el.dataset.width=String(el.clientWidth);fit();}});observer.observe(el);return()=>observer.disconnect();},[value]);return <textarea ref={ref} aria-label={label} placeholder={placeholder} rows={1} value={value} onChange={e=>onChange(e.target.value)}/>;}
 
 export function ChoiceLabelEditor({label,value,html,onChange,placeholder}:{label:string;value:string;html?:string;onChange:(value:string,html:string|undefined)=>void;placeholder?:string}){
  const [open,setOpen]=useState(!!html);
