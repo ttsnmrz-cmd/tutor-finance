@@ -1,3 +1,4 @@
+import {isAuthRetryableFetchError} from '@supabase/supabase-js';
 import {MEDIA_MIME_TYPES as allowed,MAX_AUDIO_BYTES,MAX_VIDEO_BYTES} from '../planning/assetLimits';
 import {supabase} from '../supabase';
 import {signedAssetSource,teacherClassroomAssetUrl} from './galleryStorage';
@@ -10,7 +11,17 @@ export function mediaLink(value:string):{url:string;kind:'audio'|'video'}|null{t
 const extension:Record<string,string>={'audio/mpeg':'mp3','audio/mp3':'mp3','audio/wav':'wav','audio/x-wav':'wav','audio/ogg':'ogg','audio/webm':'webm','audio/mp4':'m4a','audio/aac':'aac','audio/flac':'flac','video/mp4':'mp4','video/webm':'webm','video/ogg':'ogv'};
 export async function validateMedia(file:File){if(!allowed.has(file.type))throw Error('Choose a supported audio or video file.');const video=file.type.startsWith('video/');if(!file.size||file.size>(video?MAX_VIDEO_BYTES:MAX_AUDIO_BYTES))throw Error('Audio limit: 25 MB. Video limit: 100 MB.');const el=document.createElement(video?'video':'audio');if(!el.canPlayType(file.type))throw Error('This browser cannot play this media format.');const url=URL.createObjectURL(file);try{await new Promise<void>((resolve,reject)=>{const timeout=setTimeout(()=>reject(Error('This media file could not be opened.')),10000);el.onloadedmetadata=()=>{clearTimeout(timeout);resolve();};el.onerror=()=>{clearTimeout(timeout);reject(Error('This media file could not be opened.'));};el.preload='metadata';el.src=url;});}finally{el.removeAttribute('src');el.load();URL.revokeObjectURL(url);}}
 type ImportUploadOptions={id:string;onTarget:(path:string)=>void};
-export async function uploadMedia(file:File,attempt?:ImportUploadOptions):Promise<MediaEntry>{await validateMedia(file);const {data:{user},error:authError}=await supabase.auth.getUser();if(authError||!user)throw Error('Sign in before uploading media.');const id=attempt?.id??crypto.randomUUID(),path=`${user.id}/${id}.${extension[file.type]||'bin'}`;attempt?.onTarget(path);const storage=supabase.storage.from(BUCKET);const {error}=await storage.upload(path,file,{contentType:file.type,upsert:false});if(error&&(!attempt||!(await storage.exists(path)).data))throw Error(`Media upload failed: ${error.message}`);return{id,name:file.name,mime:file.type,kind:file.type.startsWith('video/')?'video':'audio',caption:'',storagePath:path};}
+export async function uploadMedia(file:File,attempt?:ImportUploadOptions):Promise<MediaEntry>{
+ await validateMedia(file);
+ let auth=await supabase.auth.getUser();
+ if(isAuthRetryableFetchError(auth.error)){
+  await new Promise(resolve=>setTimeout(resolve,300));
+  auth=await supabase.auth.getUser();
+ }
+ if(isAuthRetryableFetchError(auth.error))throw Error('Session verification is temporarily unavailable. Try uploading again.');
+ const user=auth.data.user;
+ if(auth.error||!user)throw Error('Sign in before uploading media.');
+ const id=attempt?.id??crypto.randomUUID(),path=`${user.id}/${id}.${extension[file.type]||'bin'}`;attempt?.onTarget(path);const storage=supabase.storage.from(BUCKET);const {error}=await storage.upload(path,file,{contentType:file.type,upsert:false});if(error&&(!attempt||!(await storage.exists(path)).data))throw Error(`Media upload failed: ${error.message}`);return{id,name:file.name,mime:file.type,kind:file.type.startsWith('video/')?'video':'audio',caption:'',storagePath:path};}
 export async function mediaUrl(entry:MediaEntry,scope:string):Promise<{src:string;expiresAt?:number;revoke?:()=>void}>{
  if(entry.storagePath&&scope.startsWith('public-image:')){
   const context=JSON.parse(scope.slice('public-image:'.length));

@@ -48,6 +48,7 @@ export const ru:Record<string,string>={
  "Loading media…":"Загрузка медиа…",
  "Choose a supported audio or video file.":"Выберите поддерживаемый аудио- или видеофайл.",
  "Audio limit: 25 MB. Video limit: 100 MB.":"Ограничение аудио — 25 МБ, видео — 100 МБ.",
+ "Session verification is temporarily unavailable. Try uploading again.":"Временно не удалось проверить сессию. Попробуйте загрузить файл ещё раз.",
  "This browser cannot play this media format.":"Браузер не поддерживает этот формат.",
  "This media file could not be opened.":"Не удалось открыть этот медиафайл.",
  "Local media storage is unavailable.":"Локальное хранилище медиа недоступно.",
