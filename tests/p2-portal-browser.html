@@ -327,6 +327,8 @@ try{
   check(exerciseCard.getBoundingClientRect().width>=compactScroll.clientWidth-2&&exerciseCard.getBoundingClientRect().width>100,theme+' compact exercise card collapsed horizontally');
   check(exerciseBody.getBoundingClientRect().width>100&&exerciseBody.getBoundingClientRect().height>0,theme+' compact student exercise content invisible');
   const pointer=compact.querySelector('#pointerToggle'),tools=compact.querySelector('#pointerTools'),backButton=compact.querySelector('.pp-student-return');
+  // Synchronous computed-style assertions inspect final colors, not an intermediate CSS transition frame.
+  pointer.style.setProperty('transition','none','important');
   const headerBefore=compactHeader.getBoundingClientRect(),backBefore=backButton.getBoundingClientRect();
   const learnerLogo=compactHeader.querySelector('.app-header-brand img'),learnerSubtitle=compactHeader.querySelector('.app-header-brand .text-sm');
   check(learnerLogo.getBoundingClientRect().width===40&&learnerLogo.getBoundingClientRect().height===40,theme+' learner lesson logo must match teacher 40px');
@@ -361,7 +363,8 @@ try{
   check(pointer.getBoundingClientRect().height===40&&getComputedStyle(pointer).borderTopWidth==='1px',theme+' Draw trigger loses header button frame');
   check(getComputedStyle(tools).display==='none',theme+' Draw tools start visible');
   tools.hidden=false;pointer.setAttribute('aria-pressed','true');
-  check(getComputedStyle(pointer).backgroundColor==='rgb(78, 56, 102)'&&getComputedStyle(pointer).color==='rgb(255, 255, 255)',theme+' Draw selected color missing');
+  const selectedDraw=getComputedStyle(pointer);
+  check(selectedDraw.backgroundColor==='rgb(78, 56, 102)'&&selectedDraw.color==='rgb(255, 255, 255)'&&selectedDraw.borderTopColor==='rgb(121, 83, 166)',theme+' Draw selected color missing: '+selectedDraw.backgroundColor+' / '+selectedDraw.color+' / '+selectedDraw.borderTopColor);
   const drawToolRect=tools.getBoundingClientRect(),drawRect=pointer.getBoundingClientRect();
   check(drawToolRect.width>100&&drawToolRect.right<=innerWidth+2&&drawToolRect.left>=0,theme+' Draw tools clipped');
   if(innerWidth>1180)check(drawToolRect.left>=drawRect.right,theme+' Draw tools must open to the right');
