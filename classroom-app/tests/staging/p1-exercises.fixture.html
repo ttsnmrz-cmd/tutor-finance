@@ -28,6 +28,8 @@ import {canJoinExercise,orderedPreviewBlocks,groupPreviewBlocks} from '../../src
 import {switchBlockType} from '../../src/builder/typeConversion.ts';
 import {TrueFalseEditor,TrueFalsePreview} from '../../src/builder/TrueFalseExercise.tsx';
 import {OrderingPreview} from '../../src/builder/OrderingExercise.tsx';
+import {SentenceEditor,SentencePreview} from '../../src/builder/SentenceExercise.tsx';
+import {LettersEditor,LettersPreview} from '../../src/builder/LettersExercise.tsx';
 import {LiveAnswerContext} from '../../src/builder/liveAnswers.tsx';
 import {copyExercise,deleteSection} from '../../src/builder/commands.ts';
 import {MultipleChoicePreview} from '../../src/builder/MultipleChoiceExercise.tsx';
@@ -767,6 +769,41 @@ try{
   check(correct?.textContent==='went','inline format lost in shuffled preview');
   flushSync(()=>correct.click());flushSync(()=>button('Check').click());
   check(holder.querySelector('[role="status"]').textContent.includes('1 / 1'),'formatted inline option failed grading');
+ }
+ // Build a Word keeps spelling keys literal while displaying rich hints.
+ {
+  const block={...base,id:'styled-letter-word',choiceMode:'letters',items:[{letterWordId:'letter-word',expected:'cat',prompt:'An animal',editorFormatting:{prompt:{plain:'An animal',html:'<strong>An animal</strong>'}}}]};
+  let saved=block;
+  function WordFixture(){const [current,setCurrent]=useState(block);return React.createElement(LettersEditor,{block:current,onChange:next=>{saved=next;setCurrent(next);}});}
+  mount(React.createElement(WordFixture));
+  const field=holder.querySelector('.mb-letter-word-row .mb-rich-input');
+  check(field?.querySelector('strong')?.textContent==='An animal','word hint editor lost format');
+  flushSync(()=>{field.innerHTML='<em>A pet</em>';field.dispatchEvent(new Event('input',{bubbles:true}));});
+  check(saved.items[0].expected==='cat'&&saved.items[0].editorFormatting.prompt.html==='<em>A pet</em>','hint edit altered spelling key');
+  mount(React.createElement(LettersPreview,{key:'styled-word-preview',block:saved}));
+  check(holder.querySelector('.mb-letter-hint em')?.textContent==='A pet','word hint format missing in preview');
+  check(holder.querySelectorAll('[data-sentence-token]').length===3,'word hint style altered letter count');
+ }
+ // A sentence tile carries its format through editing, placement and grading.
+ {
+  const block={...base,id:'styled-sentence',choiceMode:'sentence',items:[{sentenceId:'s1',prompt:'I work together',expected:'I work together',options:['I','work together'],sentenceTiles:[{id:'t1',parts:['I']},{id:'t2',parts:['work','together'],editorFormatting:{text:{plain:'work together',html:'<strong>work together</strong>'}}}]}]};
+  let saved=block;
+  function SentenceFixture(){const [current,setCurrent]=useState(block);return React.createElement(SentenceEditor,{block:current,onChange:next=>{saved=next;setCurrent(next);}});}
+  mount(React.createElement(SentenceFixture));
+  const field=holder.querySelector('[data-tile-id="t2"] .mb-rich-input');
+  check(field?.querySelector('strong')?.textContent==='work together','sentence tile editor lost format');
+  flushSync(()=>{field.innerHTML='<em>work together</em>';field.dispatchEvent(new Event('input',{bubbles:true}));});
+  check(saved.items[0].expected==='I work together'&&saved.items[0].sentenceTiles[1].id==='t2'&&saved.items[0].sentenceTiles[1].editorFormatting.text.html==='<em>work together</em>','styling a tile changed grading identity');
+  mount(React.createElement(SentencePreview,{key:'styled-sentence-preview',block:saved}));
+  const token=holder.querySelector('[data-sentence-token="t2"]');
+  check(token?.querySelector('em')?.textContent==='work together','tile format missing in bank');
+  flushSync(()=>token.click());
+  flushSync(()=>holder.querySelector('[data-sentence-slot="1"]').click());
+  check(holder.querySelector('[data-sentence-slot="1"] em')?.textContent==='work together','tile format lost on placement');
+  flushSync(()=>holder.querySelector('[data-sentence-token="t1"]').click());
+  flushSync(()=>holder.querySelector('[data-sentence-slot="0"]').click());
+  flushSync(()=>button('Check').click());
+  check(holder.querySelector('.mb-inline-check [role="status"]').textContent.includes('1 / 1'),'styled sentence graded incorrectly');
  }
  const image={...base,id:'image',type:'text',choiceMode:'image_labeling',labelZones:[{id:'z1',answer:'lion',x:0,y:0,w:40,h:40},{id:'z2',answer:'wolf',x:40,y:20,w:40,h:40}]};
  function DistractorsFixture({gap=false}){const [current,setCurrent]=useState({...image,choiceMode:gap?'image_gap':'image_labeling',imageGapMode:'drag',labelDistractors:[]});return React.createElement(ImageLabelingEditor,{block:current,onChange:setCurrent,scope:''});}
