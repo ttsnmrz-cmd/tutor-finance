@@ -217,6 +217,7 @@ const draft = {
 };
 const versionBody = {...draft, title:'Published'};
 const migration = await readFile(new URL('../../legacy/supabase/drafts/20261129_snapshot_progress_combined.sql', import.meta.url), 'utf8');
+const offlineFinishMigration=await readFile(new URL('../../legacy/supabase/migrations/20261204_finish_with_saved_progress.sql',import.meta.url),'utf8');
 const oldReader = await readFile(new URL('../../legacy/supabase/migrations/027_public_student_lesson_material.sql', import.meta.url), 'utf8');
 
 test('SQL snapshots, legacy reads, authorization, conflicts, and material version changes', async t => {
@@ -257,6 +258,7 @@ test('SQL snapshots, legacy reads, authorization, conflicts, and material versio
     $$;
   `);
   await db.exec(migration);
+  await db.exec(offlineFinishMigration);
 
   const read = (key = token) => value('SELECT get_secure_student_lesson_material($1,1) AS value',[key]);
   const auth = async (role, subject = '') => {
@@ -375,6 +377,20 @@ test('SQL snapshots, legacy reads, authorization, conflicts, and material versio
   await assert.rejects(()=>db.query('SELECT start_calendar_live_session($1)',[session]));
   await assert.rejects(()=>change(null));
   const nextSession = uuid(10), nextSnapshot = uuid(11), editedSnapshot = uuid(12);
+  await db.exec('RESET ROLE');
+  await db.query("UPDATE live_sessions SET status='active' WHERE id=$1",[session]);
+  await db.query('DELETE FROM live_snapshot_finish_ack WHERE session_id=$1 AND student_id=$2',[session,peer]);
+  const finishSaved=(revisions,missing)=>db.query('SELECT finish_calendar_live_session_with_saved_progress($1,$2,$3,$4)',[session,original.id,revisions,missing]);
+  await auth('anon');
+  await assert.rejects(()=>finishSaved(finalReview.revisions,[peer]),{code:'42501'});
+  await auth('authenticated',otherTeacher);
+  await assert.rejects(()=>finishSaved(finalReview.revisions,[peer]),{code:'42501'});
+  await auth('authenticated',teacher);
+  await assert.rejects(()=>finishSaved(finalReview.revisions,[uuid(99)]),{code:'22023'});
+  await assert.rejects(()=>finishSaved({...finalReview.revisions,[peer]:1},[peer]),{code:'PT409'});
+  await assert.rejects(()=>finishSaved(finalReview.revisions,[student]),{code:'PT412'});
+  await finishSaved(finalReview.revisions,[peer]);
+  assert.equal((await finishState()).status,'completed');
   await db.exec('RESET ROLE');
   const ended=await value('SELECT ended_at IS NOT NULL AS value FROM live_sessions WHERE id=$1',[session]);
   assert.equal(ended,true);

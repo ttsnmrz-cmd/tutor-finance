@@ -194,23 +194,34 @@ function ExercisePreviewSession({plan,selected,onBack,onNavigate,onFinished,scop
    if(reviewError)throw reviewError;
    if(review?.snapshot_id!==snapshotId)throw {code:'PT409'};
    if(review.status!=='completed'){
-    const channel=finishChannel.current;
-    const ids=Object.keys(review.revisions??{});
-    if(!channel||!finishConnected.current||!ids.length)throw {code:'PT412'};
+    const initial=review.revisions??{};
+    const ids=Object.keys(initial);
+    if(!ids.length)throw {code:'PT412'};
     requestId=crypto.randomUUID();
     const replies={id:requestId,ready:new Map<string,number>()};
     finishReplies.current=replies;
     const deadline=Date.now()+10000;
     let lastSent=0;
     while(Date.now()<deadline&&!ids.every(id=>replies.ready.has(id))){
-     if(Date.now()-lastSent>=1000){lastSent=Date.now();void channel.send({type:'broadcast',event:'finish-sync',payload:{type:'prepare',id:requestId}});}
+     const channel=finishChannel.current;
+     if(channel&&finishConnected.current&&Date.now()-lastSent>=1000){lastSent=Date.now();void channel.send({type:'broadcast',event:'finish-sync',payload:{type:'prepare',id:requestId}});}
      await new Promise(resolve=>setTimeout(resolve,150));
     }
-    if(Date.now()>=deadline||!ids.every(id=>replies.ready.has(id)))throw {code:'PT412'};
+    const unconfirmed=ids.filter(id=>!replies.ready.has(id));
+    if(unconfirmed.length&&!await confirmAction(ru
+     ? 'Не все ученики подтвердили сохранение. Можно завершить урок по последним версиям на сервере. Несохранённые ответы могут остаться только в браузере ученика.'
+     : 'Some students have not confirmed saving. You can finish using the last versions on the server. Unsaved answers may remain only in the student’s browser.',
+     ru?'Завершить по серверному прогрессу?':'Finish with server progress?'))return;
+    if(transport.current!==progress||finishReplies.current!==replies)throw {code:'PT409'};
     const {data:latest,error:latestError}=await supabase.rpc('get_snapshot_finish_state',{p_session_id:liveSessionId});
     if(latestError)throw latestError;
-    if(finishChannel.current!==channel||!finishConnected.current||Date.now()>=deadline||latest?.snapshot_id!==snapshotId||Object.keys(latest?.revisions??{}).length!==ids.length||!ids.every(id=>latest.revisions[id]===replies.ready.get(id))||progress.hasPending()||progress.exportPending().length)throw {code:'PT409'};
-    const {error}=await supabase.rpc('finish_calendar_live_session',{p_session_id:liveSessionId,p_snapshot_id:snapshotId,p_revisions:latest.revisions});
+    if(transport.current!==progress||finishReplies.current!==replies||latest?.snapshot_id!==snapshotId||Object.keys(latest?.revisions??{}).length!==ids.length||
+      !ids.every(id=>latest.revisions[id]===(replies.ready.get(id)??initial[id]))||progress.hasPending()||progress.exportPending().length)throw {code:'PT409'};
+    const fallback=unconfirmed.filter(id=>!replies.ready.has(id));
+    const args={p_session_id:liveSessionId,p_snapshot_id:snapshotId,p_revisions:latest.revisions};
+    const {error}=fallback.length
+     ?await supabase.rpc('finish_calendar_live_session_with_saved_progress',{...args,p_unconfirmed_students:fallback})
+     :await supabase.rpc('finish_calendar_live_session',args);
     if(error)throw error;
    }
    completed=true;
