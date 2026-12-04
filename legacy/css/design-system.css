@@ -1409,3 +1409,36 @@ html[data-theme=dark] .pp-admin-status[data-status=blocked]{color:#ffa5a5;}
 .pp-admin-notice{margin:0 0 12px;padding:10px 12px;border:1px solid var(--pp-shell-border,var(--border-color,#dedce6));border-radius:10px;background:var(--soft,#f4effa);}
 #pp-teacher-access-notice{margin:8px 0;padding:10px 12px;border:1px solid #D99B26;border-radius:10px;background:var(--card,var(--card-bg,#fff));font-weight:600;}
 @media(max-width:768px){.pp-admin-heading{align-items:flex-start}.pp-admin-table :is(th,td){padding:8px}.pp-admin-metrics{grid-template-columns:repeat(2,minmax(0,1fr));}}
+
+/* Private lesson feedback: no nested buttons; the date and feedback are separate actions. */
+#teacher-app .pp-feedback-row .pp-feedback-date{display:flex;align-items:center;gap:6px;min-width:0;}
+#teacher-app .pp-feedback-row .pp-feedback-date>button:first-child{min-width:0;min-height:0!important;height:auto!important;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left;background:transparent!important;color:inherit!important;border:0!important;padding:0!important;font:inherit;box-shadow:none!important;}
+#teacher-app .pp-feedback-trigger{display:inline-flex!important;align-items:center;justify-content:center;flex:0 0 26px;width:26px;height:26px;min-height:0!important;padding:3px!important;border-radius:8px!important;border:1px solid var(--pp-shell-border)!important;background:var(--pp-raised)!important;color:var(--text-color)!important;}
+#teacher-app .pp-feedback-trigger[data-saved="true"]{background:var(--pp-violet-active-bg)!important;color:var(--pp-violet-state-fg)!important;border-color:var(--pp-violet-active-border)!important;}
+#teacher-app .pp-feedback-trigger:hover:not(:disabled){background:var(--pp-violet-hover-bg)!important;border-color:var(--pp-violet-hover-border)!important;box-shadow:none!important;}
+#teacher-app .pp-feedback-trigger:active:not(:disabled){background:var(--pp-violet-active-bg)!important;box-shadow:none!important;}
+#teacher-app .pp-feedback-trigger:disabled{opacity:.5;cursor:not-allowed;}
+#teacher-app .pp-feedback-trigger:focus-visible,#teacher-app .pp-feedback-date>button:first-child:focus-visible{outline:2px solid var(--pp-control-focus-ring,#7953a6);outline-offset:2px;}
+html[data-theme] dialog.pp-lesson-feedback{box-sizing:border-box;width:min(620px,calc(100vw - 24px));max-width:calc(100vw - 24px);max-height:calc(100dvh - 24px);overflow:auto;padding:20px!important;background:var(--pp-modal-surface)!important;color:var(--text-color)!important;border:1px solid var(--pp-shell-border)!important;border-radius:12px!important;}
+.pp-lesson-feedback::backdrop{background:#18122388;}
+.pp-lesson-feedback h2{margin:0 0 6px;font-size:20px;font-weight:700;}
+.pp-lesson-feedback .pp-feedback-meta{font-size:13px;margin:0 0 16px;overflow-wrap:anywhere;}
+.pp-lesson-feedback label,.pp-lesson-feedback h3{display:block;font-size:14px;font-weight:650;margin:12px 0 6px;}
+.pp-lesson-feedback :is(select,textarea){display:block;width:100%;box-sizing:border-box;border:1px solid var(--pp-shell-border);border-radius:8px;padding:9px 10px;background:var(--pp-modal-input);color:var(--text-color);font:inherit;}
+.pp-lesson-feedback textarea{min-height:105px;resize:vertical;}
+.pp-lesson-feedback .pp-feedback-notes{max-height:220px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;border:1px solid var(--pp-shell-border);border-radius:8px;background:var(--pp-modal-input);padding:10px;font-size:14px;}
+.pp-lesson-feedback .pp-feedback-status{font-size:13px;margin:8px 0;white-space:pre-wrap;}
+.pp-lesson-feedback .mb-dialog-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;margin-top:12px;}
+.pp-lesson-feedback .mb-dialog-actions button{min-height:40px;padding:8px 14px;border-radius:12px;}
+.pp-lesson-feedback .mb-dialog-actions button.primary{background:#A66B00!important;color:white!important;border-color:#8C5900!important;box-shadow:var(--pp-gold-rest-shadow)!important;}
+.pp-lesson-feedback .mb-dialog-actions button.primary:hover:not(:disabled){background:#8C5900!important;box-shadow:var(--pp-gold-hover-shadow)!important;}
+.pp-lesson-feedback .mb-dialog-actions button.primary:active:not(:disabled){background:#754a00!important;box-shadow:var(--pp-gold-active-shadow)!important;}
+.pp-lesson-feedback .mb-dialog-actions button:not(.primary):hover:not(:disabled){background:var(--pp-violet-hover-bg)!important;box-shadow:none!important;}
+.pp-lesson-feedback .mb-dialog-actions button:not(.primary):active:not(:disabled){background:var(--pp-violet-active-bg)!important;box-shadow:none!important;}
+.pp-lesson-feedback button:disabled{opacity:.5;cursor:not-allowed;}
+@media(max-width:500px){html[data-theme] dialog.pp-lesson-feedback{padding:14px!important;}.pp-lesson-feedback .mb-dialog-actions{justify-content:stretch;}.pp-lesson-feedback .mb-dialog-actions button{flex:1 1 auto;}}
+
+/* Feedback is the primary history-summary action; calendar retains its existing default. */
+html[data-theme] #calendar-lesson-summary button.pp-summary-feedback-primary{background:#A66B00!important;color:#fff!important;border-color:#8C5900!important;box-shadow:var(--pp-gold-rest-shadow)!important;}
+html[data-theme] #calendar-lesson-summary button.pp-summary-feedback-primary:hover:not(:disabled){background:#8C5900!important;box-shadow:var(--pp-gold-hover-shadow)!important;}
+html[data-theme] #calendar-lesson-summary button.pp-summary-feedback-primary:active:not(:disabled){background:#754a00!important;box-shadow:var(--pp-gold-active-shadow)!important;}

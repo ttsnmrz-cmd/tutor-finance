@@ -1,0 +1,97 @@
+name: Check lesson feedback authorization
+on:
+  pull_request:
+    branches: [refactor-modules]
+    paths:
+      - 'legacy/supabase/drafts/20261203_lesson_feedback.sql'
+      - 'tests/sql/lesson-feedback*.sql'
+      - '.github/workflows/check-lesson-feedback.yml'
+      - 'legacy/js/lesson-feedback.js'
+      - 'tests/lesson-feedback-browser.html'
+      - 'tests/lesson-feedback-gateway.mjs'
+      - 'classroom-app/tests/staging/snapshot-compose.yml'
+permissions:
+  contents: read
+jobs:
+  sql:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:15
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: feedback_test
+        options: >-
+          --health-cmd "pg_isready -U postgres -d feedback_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Apply draft and run isolated role checks
+        env:
+          DB_CONTAINER: ${{ job.services.postgres.id }}
+        run: |
+          for f in tests/sql/lesson-feedback-fixture.sql legacy/supabase/drafts/20261203_lesson_feedback.sql tests/sql/lesson-feedback.sql; do
+            docker exec -i "$DB_CONTAINER" psql -U postgres -d feedback_test -v ON_ERROR_STOP=1 < "$f"
+          done
+
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check feedback dialog in desktop and narrow Chromium
+        run: |
+          set -euo pipefail
+          chrome=$(command -v google-chrome || command -v chromium)
+          for size in 1280,900 390,844; do
+            "$chrome" --headless=new --no-sandbox --disable-dev-shm-usage --virtual-time-budget=15000 --window-size="$size" --dump-dom "file://$PWD/tests/lesson-feedback-browser.html" > /tmp/feedback.html
+            grep -oE '<output id="result">[^<]*</output>' /tmp/feedback.html
+            grep -q '<output id="result">PASS' /tmp/feedback.html
+          done
+
+  gateway:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Start isolated real Supabase gateway
+        shell: bash
+        run: |
+          set -euo pipefail
+          node <<'JS' > "$RUNNER_TEMP/feedback.env"
+          const c=require('node:crypto'), key=c.randomBytes(48).toString('hex');
+          const enc=value=>Buffer.from(JSON.stringify(value)).toString('base64url');
+          function jwt(role){
+            const body=enc({alg:'HS256',typ:'JWT'})+'.'+enc({role,iss:'supabase',exp:Math.floor(Date.now()/1000)+3600});
+            return body+'.'+c.createHmac('sha256',key).update(body).digest('base64url');
+          }
+          console.log('SNAPSHOT_DB_PASSWORD='+c.randomBytes(24).toString('hex'));
+          console.log('SNAPSHOT_JWT_SECRET='+key);
+          console.log('SNAPSHOT_REALTIME_KEY='+c.randomBytes(8).toString('hex'));
+          console.log('SNAPSHOT_ANON_JWT='+jwt('anon'));
+          console.log('SNAPSHOT_SERVICE_JWT='+jwt('service_role'));
+          JS
+          chmod 600 "$RUNNER_TEMP/feedback.env"
+          compose=(docker compose --env-file "$RUNNER_TEMP/feedback.env" -p pp-feedback-acceptance -f classroom-app/tests/staging/snapshot-compose.yml)
+          "${compose[@]}" up -d --wait db
+          test "$(docker inspect --format '{{index .Config.Labels "com.docker.compose.project"}}' pp-feedback-acceptance-db-1)" = pp-feedback-acceptance
+          docker exec -i -u postgres pp-feedback-acceptance-db-1 psql -d postgres -U supabase_admin -Xq -v ON_ERROR_STOP=1 <<'SQL'
+          \getenv password POSTGRES_PASSWORD
+          ALTER ROLE authenticator PASSWORD :'password';
+          ALTER ROLE supabase_auth_admin PASSWORD :'password';
+          SQL
+          "${compose[@]}" up -d auth rest
+      - name: Verify feedback through real Auth and REST
+        run: node --env-file="$RUNNER_TEMP/feedback.env" --test tests/lesson-feedback-gateway.mjs
+      - name: Remove isolated services
+        if: always()
+        run: |
+          if test -f "$RUNNER_TEMP/feedback.env"; then
+            docker compose --env-file "$RUNNER_TEMP/feedback.env" -p pp-feedback-acceptance -f classroom-app/tests/staging/snapshot-compose.yml down -v
+            rm -f "$RUNNER_TEMP/feedback.env"
+          fi
