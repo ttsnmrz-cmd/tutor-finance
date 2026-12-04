@@ -7,7 +7,7 @@ const {stripTypeScriptTypes}=require('node:module');
 const original=fs.readFileSync(path.join(__dirname,'../legacy/supabase/functions/notify-payment/index.ts'),'utf8');
 const code=stripTypeScriptTypes(original.replace(/^import .*createClient.*;\r?\n/m,''));
 function setup({timeout=false,studentAlso=false,claims=new Map(),claimUnavailable=false,statusWriteFails=false,rejected=false}={}){
-  let handler,sendCalls=0;
+  let handler,sendCalls=0;const messages=[];
   const db={from(table){
     let payload,mode='select';
     const filters={};
@@ -41,6 +41,9 @@ function setup({timeout=false,studentAlso=false,claims=new Map(),claimUnavailabl
     createClient:(url,key,opts)=>opts.global?{auth:{getUser:async()=>({data:{user:{id:'teacher-test'}}})}}:db,
     fetch:async(url,opts)=>{
       assert.match(url,/^https:\/\/api\.telegram\.org\/botlocal-test-only\/sendMessage$/);
+      assert.equal(opts.headers['Content-Type'],'application/json; charset=utf-8');
+      assert.match(opts.body,/^[\x00-\x7f]*$/,'wire body must be ASCII-safe');
+      messages.push(JSON.parse(opts.body));
       sendCalls++;
       await new Promise(r=>setTimeout(r,10));
       if(timeout)throw Error('Response lost after provider accepted message');
@@ -48,7 +51,7 @@ function setup({timeout=false,studentAlso=false,claims=new Map(),claimUnavailabl
     }
   });
   vm.runInContext(code,ctx);
-  return {claims,get sends(){return sendCalls;},async invoke(){return handler(new Request('http://local-test/functions/v1/notify-payment',{method:'POST',headers:{Authorization:'Bearer local-test','Content-Type':'application/json'},body:JSON.stringify({payment_id:'42'})}));}};
+  return {claims,messages,get sends(){return sendCalls;},async invoke(){return handler(new Request('http://local-test/functions/v1/notify-payment',{method:'POST',headers:{Authorization:'Bearer local-test','Content-Type':'application/json'},body:JSON.stringify({payment_id:'42'})}));}};
 }
 test('20 concurrent function calls send once to each intended recipient',async()=>{
   const t=setup({studentAlso:true});
@@ -94,4 +97,21 @@ test('failed status write never reports confirmed delivery or retries the send',
     const retry=await(await t.invoke()).json();
     assert.equal(t.sends,1);assert.deepEqual(retry.errors,['delivery_unconfirmed:teacher']);
   }
+});
+
+test('bilingual payment notifications decode exactly, including Cyrillic and emoji',async()=>{
+  assert.match(original,/^[\x00-\x7f]*$/,'deployable function source must be ASCII-safe');
+  const t=setup({studentAlso:true});const response=await t.invoke();assert.equal(response.status,200);
+  const teacher=t.messages.find(m=>m.chat_id==='teacher-chat');
+  const student=t.messages.find(m=>m.chat_id==='student-chat');
+  assert.ok(teacher&&student);
+  assert.ok(teacher.text.startsWith('💰 Synthetic topped up their balance by 40 BYN.'));
+  assert.ok(teacher.text.includes('💰 Synthetic пополнил(а) баланс на 40 BYN.\\nНовый баланс: 40 BYN.\\nХватит на 1 занятие'.replaceAll('\\n','\n')));
+  assert.ok(teacher.text.includes('Student account / Кабинет ученика:'));
+  assert.ok(student.text.includes('💚 Спасибо за пополнение баланса!'));
+  assert.ok(student.text.includes('На ваш счёт поступило 40 BYN.'));
+  assert.ok(student.text.includes('До встречи на занятии! 😊'));
+  assert.ok(student.text.includes('Ваш личный кабинет:'));
+  assert.equal(teacher.disable_web_page_preview,true);
+  assert.equal((await response.json()).balance,40);
 });
