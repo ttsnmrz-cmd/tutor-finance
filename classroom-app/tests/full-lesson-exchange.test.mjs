@@ -222,3 +222,21 @@ test('keeps gap slots and inline choice markers inside structured content',()=>{
  assert.ok(c.editorFormatting.content.html.includes('⟦choice:'+c.items[0].inlineChoiceId+'⟧'));
  assert.equal(c.editorFormatting.content.plain,c.content);
 });
+
+
+test('imports formatted Instructions independently of exercise text and private notes',()=>{
+ const {plan}=parseExchange(raw),block=plan.blocks[0];
+ block.instructions='**Read first.** ||Hint||';
+ block.teacherNote='**PRIVATE**';
+ const original=structuredClone(block);
+ const copy=importedPlan(plan),result=copy.blocks[0];
+ assert.equal(result.instructions,'Read first. Hint');
+ assert.equal(result.editorFormatting.instructions.plain,result.instructions);
+ assert.equal(result.editorFormatting.instructions.html,'<strong>Read first.</strong> <span data-spoiler="true">Hint</span>');
+ assert.equal(result.content,original.content);
+ assert.deepEqual(result.editorFormatting.content,original.editorFormatting.content);
+ assert.equal(result.teacherNote,original.teacherNote);
+ assert.equal(result.editorFormatting.teacherNote,undefined);
+ const repeated=importedPlan(parseExchange(JSON.stringify({format:'profiprofit-exchange',version:1,kind:'lesson',plan:copy})).plan);
+ assert.deepEqual(repeated.blocks[0].editorFormatting,result.editorFormatting);
+});
