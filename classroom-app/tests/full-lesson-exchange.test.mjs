@@ -251,3 +251,44 @@ test('preserves explicit Teacher Notes HTML and keeps legacy plain notes unchang
  assert.equal(result[1].teacherNote,plain.teacherNote);
  assert.equal(result[1].editorFormatting?.teacherNote,undefined);
 });
+
+
+test('formats choice labels without changing canonical answer identity, even with duplicate plain options',()=>{
+ const {plan}=parseExchange(raw);
+ const mc=plan.blocks.find(b=>builderType(b)==='multiple_choice');
+ mc.items=[{prompt:'Choose the **correct** answers.',options:['**Same**','*Wrong*','__Same__'],choiceAnswerIndices:[0,2]}];
+ const tf=plan.blocks.find(b=>builderType(b)==='true_false');
+ tf.items=[{prompt:'It is **true**.',expected:'True',options:['True','False']}];
+ const result=importedPlan(plan);
+ const q=result.blocks.find(b=>builderType(b)==='multiple_choice').items[0];
+ assert.equal(q.prompt,'Choose the correct answers.');
+ assert.deepEqual(q.options,['Same','Wrong','Same']);
+ assert.deepEqual(q.choiceAnswerIndices,[0,2]);
+ assert.equal(q.editorFormatting.prompt.html,'Choose the <strong>correct</strong> answers.');
+ assert.equal(q.editorFormatting['option:0'].html,'<strong>Same</strong>');
+ assert.equal(q.editorFormatting['option:2'].html,'<u>Same</u>');
+ const statement=result.blocks.find(b=>builderType(b)==='true_false').items[0];
+ assert.equal(statement.prompt,'It is true.');
+ assert.equal(statement.expected,'True');
+ assert.equal(statement.editorFormatting.prompt.html,'It is <strong>true</strong>.');
+ const round=importedPlan(parseExchange(JSON.stringify({format:'profiprofit-exchange',version:1,kind:'lesson',plan:result})).plan);
+ assert.deepEqual(round.blocks.find(b=>builderType(b)==='multiple_choice').items,[q]);
+});
+
+test('resolves old text-based choice keys before removing Markdown and never invents missing keys',()=>{
+ const {plan}=parseExchange(raw);
+ const mc=plan.blocks.find(b=>builderType(b)==='multiple_choice');
+ mc.items=[
+  {prompt:'Choose',options:['*First*','**Second**'],expected:'**Second**'},
+  {prompt:'Unknown',options:['**First**','Second'],expected:'First'},
+  {prompt:'Explicit',options:['**First**','Second'],choiceAnswerIndex:0,editorFormatting:{'option:0':{plain:'**First**',html:'<u>**First**</u>'}}},
+  {prompt:'Literal',options:['||hidden||','[Link](https://example.com)'],choiceAnswerIndex:0}
+ ];
+ const items=importedPlan(plan).blocks.find(b=>builderType(b)==='multiple_choice').items;
+ assert.equal(items[0].choiceAnswerIndex,1);
+ assert.equal(items[0].expected,'Second');
+ assert.deepEqual(items[1].choiceAnswerIndices,[]);
+ assert.equal(items[2].options[0],'**First**');
+ assert.deepEqual(items[2].editorFormatting,mc.items[2].editorFormatting);
+ assert.deepEqual(items[3],mc.items[3]);
+});
