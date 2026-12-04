@@ -162,6 +162,36 @@ try{
  assert(spoiler,'Spoiler missing in table preview');
  spoiler!.click();await delay();
  assert(spoiler!.getAttribute('aria-pressed')==='true','Table spoiler must open on click');
+ // Check semantic Markdown in both the editor and shared renderer.
+ const semanticSource={...markdown,content:'> **Remember** this.\n\n---\n\nUse '+String.fromCharCode(96)+'a*b'+String.fromCharCode(96)+'.\n\n~~~js\n# Literal code\n**literal** <tag>\n~~~\n\n- [x] Read\n- [ ] Discuss'};
+ const semantic=appendExercises(saved!,saved!.stages[0].id,[semanticSource]).blocks.at(-1)!;
+ const semanticHtml=formatOf(semantic,'content',semantic.content);
+ const indicesHtml='x<sup>2</sup> + H<sub>2</sub>O';
+ let codeEdit:{plain:string;html:string}|undefined;
+ root.render(<><section id="semantic-builder"><RichTextField label="Semantic content" value={semantic.content} html={semanticHtml} onChange={()=>{}}/></section><section id="semantic-preview"><FormattedText text={semantic.content} html={semanticHtml}/><FormattedText text="x2 + H2O" html={indicesHtml}/></section><section id="semantic-toolbar"><RichTextField label="Code selection" value="select me" onChange={(plain,html)=>{codeEdit={plain,html};}}/></section></>);
+ await delay();
+ for(const id of ['semantic-builder','semantic-preview']){
+  const host=document.getElementById(id)!;
+  assert(host.querySelector('blockquote strong')?.textContent==='Remember','Quote missing in '+id);
+  assert(host.querySelector('hr'),'Divider missing in '+id);
+  assert(host.querySelector('code')?.textContent==='a*b','Inline code missing in '+id);
+  assert(host.querySelector('pre code')?.textContent==='# Literal code\n**literal** <tag>','Code text changed in '+id);
+  assert(!host.querySelector('pre strong,pre h2,pre tag'),'Code was interpreted as markup in '+id);
+  assert(host.querySelector('li')?.textContent==='☑ Read','Static checklist missing in '+id);
+ }
+ assert(document.querySelector('#semantic-preview sup')?.textContent==='2'&&document.querySelector('#semantic-preview sub')?.textContent==='2','Typographic indices missing');
+ const codeHost=document.getElementById('semantic-toolbar')!;
+ const codeField=codeHost.querySelector<HTMLElement>('.mb-rich-input')!;
+ codeField.focus();
+ const codeRange=document.createRange();codeRange.selectNodeContents(codeField);
+ const codeSelection=getSelection()!;codeSelection.removeAllRanges();codeSelection.addRange(codeRange);
+ document.dispatchEvent(new Event('selectionchange'));
+ codeHost.querySelector<HTMLButtonElement>('[aria-label="More text formatting"]')!.click();
+ await delay();
+ const inlineCodeButton=[...codeHost.querySelectorAll<HTMLButtonElement>('button')].find(b=>b.textContent.trim()==='Inline code')!;
+ assert(inlineCodeButton,'Additional formatting menu did not open');
+ inlineCodeButton.click();await delay();
+ assert(codeField.querySelector('code')?.textContent==='select me'&&codeEdit?.plain==='select me'&&codeEdit.html.includes('<code>select me</code>'),'Inline code command changed text or did not save format');
  // Check independent Instructions in the editor and the common preview path.
  const instructionBlock=appendExercises(saved!,saved!.stages[0].id,[{...markdown,instructions:'**Read first.** ||Hint||'}]).blocks.at(-1)!;
  const noInstruction={...instructionBlock,id:'empty-instructions',instructions:''};
