@@ -1,3 +1,4 @@
+import {normalizeExchangeContent} from './inlineMarkdown.ts';
 import {IMAGE_MIME_TYPES,MEDIA_MIME_TYPES,MAX_IMAGE_BYTES,MAX_AUDIO_BYTES,MAX_VIDEO_BYTES,MAX_BLOCK_MEDIA_FILES,MAX_GALLERY_IMAGES,MAX_PACKAGE_BYTES,MAX_PACKAGE_MEDIA_BYTES,PACKAGE_LIMIT_MESSAGE} from '../planning/assetLimits.ts';
 import {blockTypes, type Block, type Plan} from '../planning/model.ts';
 import {answerIndices, builderType, type ChoiceItem} from '../builder/choiceData.ts';
@@ -214,7 +215,7 @@ export function blockWarnings(block:ExchangeBlock,ru=false):string[]{
 }
 
 function remapBlock(block:Block):Block{
- const copy=structuredClone(block) as Block&{columns?:{id:string}[];labelZones?:{id:string}[];editorFormatting?:Record<string,{plain:string;html:string}>;mediaRequests?:MediaRequest[]};
+ const copy=normalizeExchangeContent(structuredClone(block)) as Block&{columns?:{id:string}[];labelZones?:{id:string}[];editorFormatting?:Record<string,{plain:string;html:string}>;mediaRequests?:MediaRequest[]};
  const columns=new Map(copy.columns?.map(column=>[column.id,crypto.randomUUID()]));
  copy.columns?.forEach(column=>{column.id=columns.get(column.id)!;});
  copy.labelZones?.forEach(zone=>{zone.id=crypto.randomUUID();});
