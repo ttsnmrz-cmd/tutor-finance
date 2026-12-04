@@ -9,19 +9,19 @@ const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const students=[{id:'student',name:'Synthetic'}],lessons=[{id:1,date:'2026-12-01',time:'12:00',status:'conducted'},{id:2,date:'2026-12-02',time:'12:00',status:'conducted'}];
 const studentStats=()=>({ls:lessons}),historyDateLabel=v=>v,displayTime=v=>v,historyMaterialTitle=v=>String(v||'');
 const renderSharedLessonNotes=(target,data)=>{const strong=document.createElement('strong');strong.textContent=data.plain;target.append(strong);};
-let nativeSelectedStudentId='student',saved=null,eligible=true,notesFailure=false,saveFailure=false,notesPlain='queue [kjuː]',copied='',writes=0,summary=null;
+let nativeSelectedStudentId='student',saved=null,eligible=true,notesFailure=false,saveFailure=false,notesPlain='queue [kjuː]',copied='',richWrites=0,notesGate=null,writes=0,summary=null;
 function openCalendarLessonSummary(id,context){summary={id,context};}
 const supabaseClient={
  auth:{getUser:async()=>({data:{user:{id:'teacher'}}})},
  rpc:async(name,p)=>name==='get_lesson_feedback_eligible_ids'?{data:eligible?p.p_lesson_ids.filter(x=>x==='1'):[]}:{data:'Historical title'},
  from(table){
   const q={select(){return q},eq(){return q},in(){return Promise.resolve({data:saved?[{lesson_id:1}]:[]})},
-   async maybeSingle(){if(table==='calendar_live_notes')return notesFailure?{error:{message:'Offline'}}:{data:notesPlain?{plain:notesPlain,html:'',title:''}:null};return {data:saved}},
+   async maybeSingle(){if(table==='calendar_live_notes'){if(notesGate)await notesGate;return notesFailure?{error:{message:'Offline'}}:{data:notesPlain?{plain:notesPlain,html:'',title:''}:null};}return {data:saved}},
    async upsert(values){writes++;if(table!=='lesson_feedback')throw Error('unexpected write');if(saveFailure)return {error:{message:'Offline'}};saved={...values};return {error:null}}
   };return q;
  }
 };
-Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async text=>{copied=text;}}});
+Object.defineProperty(navigator,'clipboard',{configurable:true,value:{write:async()=>{richWrites++;throw Error('Rich clipboard should not be used');},writeText:async text=>{copied=text;}}});
 </script>
 <script src="../legacy/js/lesson-feedback.js"></script>
 <script>
@@ -51,8 +51,14 @@ const edit=(value,text)=>{const d=dialog();const select=d.querySelector('select'
   check(saved.outcome==='partially_completed'&&saved.teacher_feedback==='Слова\n[pænθə]'&&first.dataset.saved==='true','save and badge');
   first.click();await wait(()=>dialog()?.querySelector('#pp-feedback-text')?.disabled===false&&dialog()?.querySelector('.pp-feedback-notes')?.textContent===notesPlain);
   check(dialog().querySelector('#pp-feedback-text').value===saved.teacher_feedback,'reopen saved');
-  notesPlain='Updated notes';click('Copy feedback');await wait(()=>copied.includes('Updated notes'));
-  check(copied.includes('Слова\n[pænθə]')&&copied.includes('Historical title'),'copy uses fresh notes');
+  const beforeHeight=dialog().getBoundingClientRect().height, beforeNotes=dialog().querySelector('.pp-feedback-notes').textContent;
+  let releaseNotes;notesGate=new Promise(resolve=>{releaseNotes=resolve;});
+  notesPlain='Updated notes';click('Copy feedback');await new Promise(r=>setTimeout(r,25));
+  check(dialog().querySelector('.pp-feedback-notes').textContent===beforeNotes,'copy replaced visible notes while loading');
+  check(Math.abs(dialog().getBoundingClientRect().height-beforeHeight)<1,'copy changed dialog height while loading');
+  notesGate=null;releaseNotes();await wait(()=>copied.includes('Updated notes'));
+  check(copied==='Student: Synthetic\nDate: 2026-12-01 12:00\nLesson: Historical title\nLesson outcome: Partially completed\n\nLesson notes:\nUpdated notes\n\nTeacher feedback:\nСлова\n[pænθə]','complete plain text copy');
+  check(richWrites===0,'rich clipboard path used');
   edit('changed_lesson_plan','unsaved');dialog().dispatchEvent(new Event('cancel',{cancelable:true}));check(dialog().open,'Escape discards silently');
   click('Discard changes');await wait(()=>!dialog()?.open);check(saved.outcome==='partially_completed','discard mutated data');
   document.documentElement.lang='ru';document.documentElement.dataset.theme='dark';notesFailure=true;
