@@ -1,3 +1,4 @@
+import {expandedRoundTrip} from './expanded-roundtrip';
 import {ExerciseInstructions} from '../../src/builder/ExercisePreview';
 import {ExerciseInstructionsEditor} from '../../src/builder/ExerciseEditor';
 import {FormattedText,formatOf} from '../../src/builder/textFormatting';
@@ -210,6 +211,8 @@ try{
  editor.textContent='Updated instruction';
  editor.dispatchEvent(new Event('input',{bubbles:true}));await delay();
  assert(editedInstructions==='Updated instruction','Instruction editor failed to save text');
+ root.render(null);await delay();
+ await expandedRoundTrip();
  document.getElementById('result')!.textContent='PASS';
 }catch(error){
  document.getElementById('result')!.textContent='FAIL '+(error as Error).message;
