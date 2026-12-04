@@ -224,7 +224,7 @@ test('keeps gap slots and inline choice markers inside structured content',()=>{
 });
 
 
-test('imports formatted Instructions independently of exercise text and private notes',()=>{
+test('imports formatted Instructions and private Teacher Notes independently of exercise text',()=>{
  const {plan}=parseExchange(raw),block=plan.blocks[0];
  block.instructions='**Read first.** ||Hint||';
  block.teacherNote='**PRIVATE**';
@@ -235,8 +235,19 @@ test('imports formatted Instructions independently of exercise text and private 
  assert.equal(result.editorFormatting.instructions.html,'<strong>Read first.</strong> <span data-spoiler="true">Hint</span>');
  assert.equal(result.content,original.content);
  assert.deepEqual(result.editorFormatting.content,original.editorFormatting.content);
- assert.equal(result.teacherNote,original.teacherNote);
- assert.equal(result.editorFormatting.teacherNote,undefined);
+ assert.equal(result.teacherNote,'PRIVATE');
+ assert.equal(result.editorFormatting.teacherNote.plain,'PRIVATE');
+ assert.equal(result.editorFormatting.teacherNote.html,'<strong>PRIVATE</strong>');
  const repeated=importedPlan(parseExchange(JSON.stringify({format:'profiprofit-exchange',version:1,kind:'lesson',plan:copy})).plan);
  assert.deepEqual(repeated.blocks[0].editorFormatting,result.editorFormatting);
+});
+
+test('preserves explicit Teacher Notes HTML and keeps legacy plain notes unchanged',()=>{
+ const {plan}=parseExchange(raw),base=plan.blocks[0],stage=plan.stages[0];
+ const explicit={...base,teacherNote:'**literal**',editorFormatting:{...base.editorFormatting,teacherNote:{plain:'**literal**',html:'<u>**literal**</u>'}}};
+ const plain={...base,teacherNote:'A private reminder.'};
+ const result=appendExercises(plan,stage.id,[explicit,plain]).blocks.slice(-2);
+ assert.deepEqual(result[0].editorFormatting.teacherNote,explicit.editorFormatting.teacherNote);
+ assert.equal(result[1].teacherNote,plain.teacherNote);
+ assert.equal(result[1].editorFormatting?.teacherNote,undefined);
 });
