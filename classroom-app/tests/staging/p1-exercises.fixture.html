@@ -324,7 +324,7 @@ try{
  }
  // Multiple Choice keeps canonical option indices even when visible order changes.
  {
-  const item={prompt:'Pick both correct answers',options:['Duplicate','Distractor','Correct','Duplicate'],choiceAnswerIndices:[2,3]};
+  const item={prompt:'Pick both correct answers',options:['Duplicate','Distractor','Correct','Duplicate'],choiceAnswerIndices:[2,3],editorFormatting:{prompt:{plain:'Pick both correct answers',html:'Pick both <strong>correct</strong> answers'},'option:2':{plain:'Correct',html:'<strong>Correct</strong>'},'option:3':{plain:'Duplicate',html:'<em>Duplicate</em>'}}};
   const mc={...base,id:'choice-stable',type:'text',choiceMode:'multiple_choice',items:[item]};
   const snapshot=JSON.stringify(mc);
   const candidateSeeds=Array.from({length:24},(_,i)=>'mc-session-'+i);
@@ -337,6 +337,10 @@ try{
   const visibleOrder=()=>choiceRows().map(e=>e.dataset.choiceOption).join(',');
   mount(React.createElement(ChoiceFixture,{key:'student'}));const first=visibleOrder();
   check(first&&first!=='0,1,2,3','display order not shuffled');
+  check(holder.querySelector('legend strong')?.textContent==='correct','question formatting lost');
+  check(choiceRows().find(e=>e.dataset.choiceOption==='2').querySelector('strong')?.textContent==='Correct','option formatting lost during shuffle');
+  check(choiceRows().find(e=>e.dataset.choiceOption==='3').querySelector('em')?.textContent==='Duplicate','duplicate label formatting attached to wrong index');
+  check(!choiceRows().some(e=>e.querySelector('button,a,textarea')),'answer option contains nested interactive elements');
   for(const i of [2,3])flushSync(()=>choiceRows().find(e=>e.dataset.choiceOption===String(i)).querySelector('input').click());
   check(JSON.stringify(answers[mc.id+':answers'])===JSON.stringify({0:[2,3]}),'shuffled selection saved display position instead of original index');
   flushSync(()=>button('Check').click());
@@ -546,6 +550,26 @@ try{
    check(field.innerHTML===priorHtml&&current.content===prior&&writes===priorWrites,mode+' saved corrupt native result');
    check(holder.querySelector('[role="alert"]')?.textContent.includes('unchanged'),mode+' missing safe formatting warning');
   }finally{document.execCommand=native;}
+ }
+
+ // Manual formatting must preserve choice keys and move label formatting with bulk edits.
+ {
+  let edited={...base,id:'rich-mc-editor',type:'questions',choiceMode:'single',items:[{prompt:'Question?',options:['First','Second','Third'],choiceAnswerIndices:[1],editorFormatting:{'option:1':{plain:'Second',html:'<strong>Second</strong>'}}}]};
+  function RichMCFixture(){const [block,setBlock]=useState(edited);return React.createElement(ExerciseEditor,{block,onChange:next=>{edited=next;setBlock(next);},onSave:()=>{},saveStatus:'saved'});}
+  mount(React.createElement(RichMCFixture));
+  const options=()=>[...holder.querySelectorAll('.mb-choice-option-row')];
+  const rich=options()[1].querySelector('.mb-rich-input');
+  check(rich?.querySelector('strong')?.textContent==='Second','formatted option did not open in editor');
+  rich.innerHTML='<em>Second revised</em>';rich.dispatchEvent(new Event('input',{bubbles:true}));
+  await waitFor(()=>edited.items[0].options[1]==='Second revised','formatted option not saved');
+  check(edited.items[0].choiceAnswerIndices.join(',')==='1'&&edited.items[0].editorFormatting['option:1'].html.includes('<em>Second revised</em>'),'formatting edit changed answer key or lost HTML');
+  flushSync(()=>button('Bulk Edit').click());
+  const bulkArea=holder.querySelector('.mb-choice-editor .mb-field textarea');
+  check(bulkArea,'multiple choice bulk field missing');
+  flushSync(()=>{Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set.call(bulkArea,'Third\nSecond revised\nFirst');bulkArea.dispatchEvent(new InputEvent('input',{bubbles:true}));});
+  check(edited.items[0].choiceAnswerIndices.join(',')==='1'&&edited.items[0].editorFormatting['option:1'].plain==='Second revised','bulk reorder lost formatted key');
+  flushSync(()=>{Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set.call(bulkArea,'Second revised\nFirst');bulkArea.dispatchEvent(new InputEvent('input',{bubbles:true}));});
+  check(edited.items[0].choiceAnswerIndices.join(',')==='0'&&edited.items[0].editorFormatting['option:0'].plain==='Second revised'&&!edited.items[0].editorFormatting['option:1'],'bulk removal failed to remap formats');
  }
 
  // A single paste must update the saved statements immediately, before changing tabs.
