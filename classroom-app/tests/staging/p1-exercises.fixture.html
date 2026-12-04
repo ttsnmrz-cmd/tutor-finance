@@ -10,6 +10,7 @@ import {setProfiProfitSupabase} from '../../src/supabase.ts';
 import {MediaEditor,MediaPreview} from '../../src/builder/MediaExercise.tsx';
 import {GalleryEditor,GalleryPreview} from '../../src/builder/GalleryExercise.tsx';
 import {MaterialStructure} from '../../src/builder/MaterialStructure.tsx';
+import {StructureWidthHandle,mountStudentNotesWidth} from '../../src/builder/NotesWidthHandle.tsx';
 import {packageBlock} from '../../src/exchange/packageMedia.ts';
 import {assignImportMedia} from '../../src/exchange/importUploads.ts';
 import {blockWarnings,reconcileMediaRequests} from '../../src/exchange/model.ts';
@@ -1091,6 +1092,47 @@ try{
   render('resize-notes-reopened');
   await waitFor(()=>Math.abs(holder.querySelector('.mb-preview-notes').getBoundingClientRect().width-saved)<=2,'reopened notes lost width');
   if(previous===null)localStorage.removeItem(key);else localStorage.setItem(key,previous);
+ }
+ // Desktop grid splitters use independent browser preferences, including after collapse/remount.
+ if(innerWidth>=1000){
+  const builderKey='pp-builder-structure-width',studentKey='pp-student-live-notes-width',teacherKey='pp-teacher-live-notes-width';
+  const keys=[builderKey,studentKey,teacherKey],prior=keys.map(k=>localStorage.getItem(k)),theme=document.documentElement.getAttribute('data-theme');
+  let shell,cleanup;
+  try{
+   localStorage.setItem(builderKey,'250');localStorage.setItem(studentKey,'260');localStorage.setItem(teacherKey,'270');
+   const render=(shown=true)=>mount(React.createElement('div',{className:'mb-layout'+(shown?'':' mb-structure-hidden'),style:{width:'900px',minHeight:'160px'}},shown&&React.createElement('aside',{className:'mb-structure'},'Long exercise name'),shown&&React.createElement(StructureWidthHandle),React.createElement('section',{className:'mb-editor'})));
+   const keypress=(handle,key,shiftKey=false)=>handle.dispatchEvent(new KeyboardEvent('keydown',{key,shiftKey,bubbles:true,cancelable:true}));
+   render();
+   const h=await waitFor(()=>holder.querySelector('[data-structure-resizable]>.pp-grid-panel-width-handle'),'builder splitter missing');
+   const sidebar=()=>holder.querySelector('.mb-structure'),width=()=>sidebar().getBoundingClientRect().width;
+   check(Math.abs(width()-250)<=2,'builder width not restored: '+width());
+   check(Math.abs(h.getBoundingClientRect().left-sidebar().getBoundingClientRect().right)<=18,'builder splitter outside panel boundary');
+   keypress(h,'ArrowRight',true);check(Math.abs(width()-290)<=2&&Number(localStorage.getItem(builderKey))===290,'builder expansion not persisted');
+   keypress(h,'ArrowLeft');check(Math.abs(width()-274)<=2,'builder shrink failed');
+   render(false);check(!holder.querySelector('[data-structure-resizable]')&&!holder.querySelector('.pp-grid-panel-width-handle'),'collapsed builder keeps splitter');
+   render();check(Math.abs(width()-274)<=2,'builder reopen width lost');
+   const reopened=holder.querySelector('.pp-grid-panel-width-handle');
+   keypress(reopened,'End');check(width()<=541&&holder.querySelector('.mb-editor').getBoundingClientRect().width>=320,'builder max takes over editor');
+   reopened.dispatchEvent(new MouseEvent('dblclick',{bubbles:true}));check(localStorage.getItem(builderKey)===null,'builder reset failed');
+   localStorage.setItem(builderKey,'274');
+   shell=document.createElement('div');shell.id='student-live-material';shell.dataset.compactStudentLive='true';
+   shell.innerHTML='<div class="pp-student-live-content" style="display:grid;width:900px;height:180px;gap:12px;grid-template-columns:minmax(0,1fr) 250px"><div class="pp-student-pointer"><div data-test-host></div></div><aside class="pp-student-live-notes">Notes</aside></div>';
+   document.body.append(shell);
+   const host=shell.querySelector('[data-test-host]'),notes=shell.querySelector('.pp-student-live-notes'),workspace=notes.parentElement;
+   cleanup=mountStudentNotesWidth(host);
+   const sh=await waitFor(()=>workspace.querySelector('.pp-grid-panel-width-handle:not([hidden])'),'student splitter missing');
+   const sw=()=>notes.getBoundingClientRect().width;
+   check(Math.abs(sw()-260)<=2,'student notes width not restored: '+sw());
+   check(Math.abs(sh.getBoundingClientRect().right-notes.getBoundingClientRect().left)<=18,'student splitter outside panel boundary');
+   keypress(sh,'ArrowLeft',true);check(Math.abs(sw()-300)<=2&&Number(localStorage.getItem(studentKey))===300,'student expansion failed');
+   keypress(sh,'ArrowRight');check(Math.abs(sw()-284)<=2,'student shrink failed');
+   document.documentElement.dataset.theme='dark';check(Math.abs(sw()-284)<=2,'dark theme resets student width');
+   workspace.style.width='600px';await waitFor(()=>sh.hidden,'splitter visible on narrow workspace');
+   workspace.style.width='900px';await waitFor(()=>!sh.hidden&&Math.abs(sw()-284)<=2,'student width lost after narrowing');
+   cleanup();cleanup=null;check(!workspace.querySelector('.pp-grid-panel-width-handle')&&!workspace.hasAttribute('data-student-notes-resizable'),'student cleanup leaked splitter');
+   cleanup=mountStudentNotesWidth(host);check(Math.abs(sw()-284)<=2,'student remount lost width');
+   check(localStorage.getItem(builderKey)==='274'&&localStorage.getItem(teacherKey)==='270','student width changed other panel preferences');
+  }finally{cleanup?.();shell?.remove();keys.forEach((k,i)=>prior[i]===null?localStorage.removeItem(k):localStorage.setItem(k,prior[i]));if(theme===null)document.documentElement.removeAttribute('data-theme');else document.documentElement.setAttribute('data-theme',theme);mount(React.createElement('div'));}
  }
  // Real controlled free-answer fields must accept characters even during a save conflict, in both roles.
  {
