@@ -1,0 +1,20 @@
+name: Check payment notification encoding and delivery
+on:
+  pull_request:
+    branches: [refactor-modules]
+    paths:
+      - 'legacy/supabase/functions/notify-payment/**'
+      - 'tests/payment-notification.test.cjs'
+      - '.github/workflows/payment-notification-check.yml'
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/payment-notification.test.cjs
