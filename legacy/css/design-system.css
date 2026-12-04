@@ -1381,20 +1381,22 @@ html[data-theme] body :is(button,input[type="button"],input[type="submit"],[role
 .pp-admin-button.primary{background:#4E2A84;color:#fff;border-color:#4E2A84;}
 .pp-admin-button.danger{color:#b73535;}
 .pp-admin-button:disabled{opacity:.5;cursor:default;}
-.pp-admin-table-wrap{padding:0;overflow:auto;}
-.pp-admin-table{width:100%;border-collapse:collapse;font-size:13px;text-align:left;}
-.pp-admin-table :is(th,td){padding:10px 12px;border-bottom:1px solid var(--pp-shell-border,var(--border-color,#dedce6));vertical-align:middle;white-space:nowrap;}
+.pp-admin-table-wrap{padding:0;min-width:0;}
+.pp-admin-table{width:100%;table-layout:fixed;border-collapse:collapse;font-size:13px;text-align:left;}
+.pp-admin-table :is(th,td){padding:10px 12px;border-bottom:1px solid var(--pp-shell-border,var(--border-color,#dedce6));vertical-align:middle;white-space:normal;overflow-wrap:anywhere;}
 .pp-admin-table th{background:var(--soft,#f4effa);font-weight:700;}
-.pp-admin-table td:first-child{min-width:180px;white-space:normal;overflow-wrap:anywhere;}
+.pp-admin-table th:first-child{width:23%;}
+.pp-admin-table th:last-child{width:14%;}
+.pp-admin-table td .pp-admin-button{min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere;}
 .pp-admin-table tbody tr:last-child td{border-bottom:0;}
 .pp-admin-name{display:block;font-weight:700;}
 .pp-admin-status{display:inline-flex;padding:3px 7px;border-radius:6px;background:var(--soft,#f4effa);font-size:12px;font-weight:650;}
-.pp-admin-status[data-status=active]{color:#28835d;}
-.pp-admin-status[data-status=paused]{color:#94651c;}
-.pp-admin-status[data-status=blocked]{color:#b73535;}
-html[data-theme=dark] .pp-admin-status[data-status=active]{color:#85d5a5;}
-html[data-theme=dark] .pp-admin-status[data-status=paused]{color:#f3cd83;}
-html[data-theme=dark] .pp-admin-status[data-status=blocked]{color:#ffa5a5;}
+.pp-admin-status[data-status=active]{color:#226c4b;background:#e6f4eb;}
+.pp-admin-status[data-status=paused]{color:#80540e;background:#fff2d6;}
+.pp-admin-status[data-status=blocked]{color:#a72929;background:#fbe8e8;}
+html[data-theme=dark] .pp-admin-status[data-status=active]{color:#85d5a5;background:#233e34;}
+html[data-theme=dark] .pp-admin-status[data-status=paused]{color:#f3cd83;background:#49371c;}
+html[data-theme=dark] .pp-admin-status[data-status=blocked]{color:#ffa5a5;background:#4b292c;}
 .pp-admin-dialog{background:var(--card,var(--card-bg,#fff));color:var(--ink,var(--text-color));border:1px solid var(--pp-shell-border,var(--border-color,#dedce6));border-radius:16px;padding:18px;width:min(510px,calc(100vw - 28px));max-height:calc(100dvh - 28px);overflow:auto;box-sizing:border-box;}
 .pp-admin-dialog::backdrop{background:#16122370;}
 .pp-admin-dialog h2{font-size:20px;font-weight:750;margin:0;}
@@ -1446,3 +1448,16 @@ html[data-theme] #calendar-lesson-summary button.pp-summary-feedback-primary:act
 /* Inline accordion controls stay flat in both themes; dropdown panels and
    dialogs retain their own elevation. Preserve focus and semantic answer rings. */
 html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .mb-builder :is(.mb-teacher-note-toggle,.mb-teacher-note-add,.mb-teacher-note-heading,.mb-preview-notes-heading){box-shadow:none!important;}
+
+#teacher-app .native-layout:not(.sidebar-collapsed) .pp-platform-admin-sidebar .native-nav-text{
+ white-space:normal;overflow-wrap:anywhere;line-height:1.15;text-overflow:clip;
+}
+@media(max-width:850px){
+ .pp-admin-table,.pp-admin-table tbody{display:block;}
+ .pp-admin-table thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);}
+ .pp-admin-table tbody tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));padding:8px;border-bottom:1px solid var(--pp-shell-border,var(--border-color,#dedce6));}
+ .pp-admin-table tbody tr:last-child{border-bottom:0;}
+ .pp-admin-table tbody td{min-width:0;border-bottom:0;}
+ .pp-admin-table td:first-child,.pp-admin-table td[colspan]{grid-column:1/-1;}
+ .pp-admin-table td[data-label]::before{content:attr(data-label);display:block;font-size:11px;color:var(--muted,var(--text-secondary,#6b7280));}
+}
