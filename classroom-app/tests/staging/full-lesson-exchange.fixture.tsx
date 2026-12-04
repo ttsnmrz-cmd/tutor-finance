@@ -1,8 +1,3 @@
-import {expandedRoundTrip} from './expanded-roundtrip';
-import {ExerciseInstructions} from '../../src/builder/ExercisePreview';
-import {ExerciseInstructionsEditor} from '../../src/builder/ExerciseEditor';
-import {FormattedText,formatOf} from '../../src/builder/textFormatting';
-import {RichTextField} from '../../src/builder/RichTextField';
 import {ImportUploads,assignImportMedia} from '../../src/exchange/importUploads';
 import {blockWarnings} from '../../src/exchange/model';
 import {setProfiProfitSupabase} from '../../src/supabase';
@@ -39,15 +34,8 @@ try{
  }}/>);
  await delay();
  await fill(example);
- assert(button('Import')?.disabled,'Import must be disabled until missing attachments are deferred');
- assert(!button('Skip all')&&!button('Skip')&&document.querySelectorAll('.pp-exchange-choose-later').length===1,'Only one choose-later control is allowed');
- button("I'll choose later")!.click();
- await delay();
- assert(!button('Import')?.disabled,'Choose later must enable import');
- document.querySelector<HTMLButtonElement>('.pp-exchange-choose-later')!.click();
- await delay();
- assert(button('Import')?.disabled,'Undoing deferral must disable import again');
- button("I'll choose later")!.click();
+ assert(button('Skip all'),'Missing media controls');
+ button('Skip all')!.click();
  await delay();
  button('Import')!.click();
  button('Import')?.click();
@@ -75,8 +63,8 @@ try{
  let failAt=-1;
  setProfiProfitSupabase({
   auth:{getUser:async()=>({data:{user:{id:'teacher-test'}},error:null})},
-  functions:{invoke:async()=>({data:{signedUrl:image},error:null})},
   storage:{from:(bucket:string)=>({
+   createSignedUrl:async()=>({data:{signedUrl:image},error:null}),
    upload:async(path:string)=>{uploaded.push(bucket+'/'+path);return {error:uploaded.length===failAt?{message:'Test upload failure'}:null};},
    exists:async()=>({data:false,error:null}),
    remove:async(paths:string[])=>{removed.push(...paths);return {error:null};}
@@ -89,25 +77,14 @@ try{
   if(exchange.kind!=='exercises')throw Error('wrong mode');
   const media=exchange.blocks[0] as typeof packed;
   assert(media.galleryImages?.[0].caption==='Morning','Expected the exported caption');
-  assert(media.galleryImages?.length===2,'Packaged and manually selected files must both be retained');
-  assert(media.mediaRequests?.length===1&&media.mediaRequests[0].id==='later-photo','Only the deferred attachment should remain');
+  assert(!media.mediaRequests?.length,'Expected request to resolve after upload');
   assert(!media.exchangeFiles,'Package bytes must not enter the lesson');
  }}/>);
  await delay();
- const mixed={...packed,mediaRequests:[...packed.mediaRequests!,{id:'selected-photo',kind:'image',target:'gallery',name:'Selected photo'},{id:'later-photo',kind:'image',target:'gallery',name:'Later photo'}]};
- await fill({format:example.format,version:example.version,kind:'exercises',blocks:[mixed]});
- assert(button('Import')?.disabled,'Packaged files alone must not bypass missing-file decision');
- const picker=document.querySelector<HTMLInputElement>('input[aria-label="Selected photo"]')!;
- const selection=new DataTransfer();
- selection.items.add(new File([await (await fetch(image)).blob()],'selected.gif',{type:'image/gif'}));
- picker.files=selection.files;picker.dispatchEvent(new Event('change',{bubbles:true}));
- await delay();
- assert(button('Import')?.disabled,'One remaining attachment must still block import');
- button("I'll choose later")!.click();await delay();
- assert(picker.files?.[0]?.name==='selected.gif','Choose later must preserve already selected files');
+ await fill({format:example.format,version:example.version,kind:'exercises',blocks:[packed]});
  button('Import')!.click();
  for(let i=0;i<60&&!button('Close');i++)await delay();
- assert(uploaded.length===2&&uploaded.every(path=>path.startsWith('classroom-images/teacher-test/')),'Expected both uploads in the current teacher scope');
+ assert(uploaded.length===1&&uploaded[0].startsWith('classroom-images/teacher-test/'),'Expected upload in the current teacher scope');
  assert(button('Close'),'Expected completed packaged import');
  const request={id:crypto.randomUUID(),kind:'image' as const,target:'inline' as const,name:'Page illustration',source:{textbook:'Sample course',unit:'3',page:'12'}};
  const file=new File([await (await fetch(image)).blob()],'unit3.gif',{type:'image/gif'});
@@ -141,125 +118,6 @@ try{
  document.getElementById("result")!.textContent="RUNNING limit";
  try{await packageBlock(gallery as Parameters<typeof packageBlock>[0],'scope',{remaining:1});throw Error('Expected package limit');}
  catch(error){assert(String(error).includes('32 MB'),'Export should reject before buffering an oversized response');}
- // Test a real imported block with the editor and shared student renderer, not raw HTML alone.
- const markdown=structuredClone(example.plan.blocks[0]) as Plan['blocks'][number]&{editorFormatting?:unknown};
- delete markdown.editorFormatting;
- markdown.content='# Main heading\n\n## Read\n\n- **First**\n  - Nested\n    - Third level\n\n| Word | Hint |\n| --- | --- |\n| *company* | ||customer|| |\n\n[Example](https://example.com)\n<script>';
- const imported=appendExercises(saved!,saved!.stages[0].id,[markdown]).blocks.at(-1)!;
- const html=formatOf(imported,'content',imported.content);
- root.render(<><section id="exchange-markdown-builder"><RichTextField label="QA content" value={imported.content} html={html} onChange={()=>{}}/></section><section id="exchange-markdown-preview"><FormattedText text={imported.content} html={html}/></section></>);
- await delay();
- for(const id of ['exchange-markdown-builder','exchange-markdown-preview']){
-  const host=document.getElementById(id)!;
-  assert(host.querySelector('h2')?.textContent==='Read','Heading missing in '+id);
-  assert(host.querySelector('h1')?.textContent==='Main heading','Heading 1 missing in '+id);
-  assert(host.querySelector('ul ul li')?.textContent?.startsWith('Nested')&&host.querySelector('ul ul ul li')?.textContent==='Third level','Nested list missing in '+id);
-  assert(host.querySelector('li strong')?.textContent==='First','Formatted list item missing in '+id);
-  assert(host.querySelector('table th')?.textContent==='Word','Table header missing in '+id);
-  assert(host.querySelector('table td em')?.textContent==='company','Formatted table cell missing in '+id);
-  assert(host.querySelector('a')?.getAttribute('href')==='https://example.com','Link missing in '+id);
-  assert(!host.querySelector('script')&&host.textContent?.includes('<script>'),'Literal markup was not escaped in '+id);
- }
- const spoiler=document.querySelector<HTMLButtonElement>('#exchange-markdown-preview table button[aria-label="Reveal spoiler"]');
- assert(spoiler,'Spoiler missing in table preview');
- spoiler!.click();await delay();
- assert(spoiler!.getAttribute('aria-pressed')==='true','Table spoiler must open on click');
- // Check semantic Markdown in both the editor and shared renderer.
- const semanticSource={...markdown,content:'> **Remember** this.\n\n---\n\nUse '+String.fromCharCode(96)+'a*b'+String.fromCharCode(96)+'.\n\n~~~js\n# Literal code\n**literal** <tag>\n~~~\n\n- [x] Read\n- [ ] Discuss'};
- const semantic=appendExercises(saved!,saved!.stages[0].id,[semanticSource]).blocks.at(-1)!;
- const semanticHtml=formatOf(semantic,'content',semantic.content);
- const indicesHtml='x<sup>2</sup> + H<sub>2</sub>O';
- let codeEdit:{plain:string;html:string}|undefined;
- root.render(<><section id="semantic-builder"><RichTextField label="Semantic content" value={semantic.content} html={semanticHtml} onChange={()=>{}}/></section><section id="semantic-preview"><FormattedText text={semantic.content} html={semanticHtml}/><FormattedText text="x2 + H2O" html={indicesHtml}/></section><section id="semantic-toolbar"><RichTextField label="Code selection" value="select me" onChange={(plain,html)=>{codeEdit={plain,html};}}/></section></>);
- await delay();
- for(const id of ['semantic-builder','semantic-preview']){
-  const host=document.getElementById(id)!;
-  assert(host.querySelector('blockquote strong')?.textContent==='Remember','Quote missing in '+id);
-  assert(host.querySelector('hr'),'Divider missing in '+id);
-  assert(host.querySelector('code')?.textContent==='a*b','Inline code missing in '+id);
-  assert(host.querySelector('pre code')?.textContent==='# Literal code\n**literal** <tag>','Code text changed in '+id);
-  assert(!host.querySelector('pre strong,pre h2,pre tag'),'Code was interpreted as markup in '+id);
-  assert(host.querySelector('li')?.textContent==='☑ Read','Static checklist missing in '+id);
- }
- assert(document.querySelector('#semantic-preview sup')?.textContent==='2'&&document.querySelector('#semantic-preview sub')?.textContent==='2','Typographic indices missing');
- const codeHost=document.getElementById('semantic-toolbar')!;
- const codeField=codeHost.querySelector<HTMLElement>('.mb-rich-input')!;
- codeField.focus();
- const codeRange=document.createRange();codeRange.selectNodeContents(codeField);
- const codeSelection=getSelection()!;codeSelection.removeAllRanges();codeSelection.addRange(codeRange);
- document.dispatchEvent(new Event('selectionchange'));
- codeHost.querySelector<HTMLButtonElement>('[aria-label="More text formatting"]')!.click();
- await delay();
- const inlineCodeButton=[...codeHost.querySelectorAll<HTMLButtonElement>('button')].find(b=>b.textContent.trim()==='Inline code')!;
- assert(inlineCodeButton,'Additional formatting menu did not open');
- inlineCodeButton.click();await delay();
- assert(codeField.querySelector('code')?.textContent==='select me'&&codeEdit?.plain==='select me'&&codeEdit.html.includes('<code>select me</code>'),'Inline code command changed text or did not save format');
- // Exercise the new paragraph styles via the real toolbar and persisted HTML.
- for(const [label,tag] of [['Heading 1','h1'],['Quote','blockquote']] as const){
-  codeField.focus();const range=document.createRange();range.selectNodeContents(codeField);codeSelection.removeAllRanges();codeSelection.addRange(range);document.dispatchEvent(new Event('selectionchange'));
-  codeHost.querySelector<HTMLButtonElement>('[aria-label="Paragraph style"]')!.click();await delay();
-  const style=[...codeHost.querySelectorAll<HTMLButtonElement>('.mb-paragraph-menu button')].find(b=>b.textContent.trim()===label);
-  assert(style,'Missing paragraph style: '+label);style!.click();await delay();
-  assert(codeField.querySelector(tag)?.textContent==='select me'&&codeEdit?.html.includes('<'+tag+'>')&&codeEdit.plain.trim()==='select me','Paragraph command did not preserve content: '+label);
- }
- // A real editor must author nested lists using both buttons and Tab, preserving protected answers.
- const answerId='12345678-1234-1234-1234-123456789012';
- const originalList='<ul><li>Parent</li><li><strong>Child</strong> <span data-answer-field="'+answerId+'" data-answer-size="short">□</span></li><li>Next</li></ul>';
- let listEdit:{plain:string;html:string}|undefined;
- root.render(<section id="list-toolbar" className="mb-builder"><RichTextField label="List" value="Parent\nChild □\nNext" html={originalList} onChange={(plain,html)=>{listEdit={plain,html};}}/></section>);await delay();
- const listHost=document.getElementById('list-toolbar')!,listField=listHost.querySelector<HTMLElement>('.mb-rich-input')!;
- const selectList=(node:Node)=>{listField.focus();const r=document.createRange();r.selectNodeContents(node);r.collapse(false);getSelection()!.removeAllRanges();getSelection()!.addRange(r);document.dispatchEvent(new Event('selectionchange'));};
- selectList(listField.querySelector('strong')!);await delay();
- const increase=listHost.querySelector<HTMLButtonElement>('[aria-label="Increase list indent"]')!;
- assert(!increase.disabled,'List indent unavailable');increase.click();await delay();
- assert(listField.querySelector('ul ul li strong')?.textContent==='Child'&&listEdit?.html.includes(answerId),'Indent button lost formatting or answer');
- selectList(listField.querySelector('strong')!);await delay();
- listField.dispatchEvent(new KeyboardEvent('keydown',{key:'Tab',shiftKey:true,bubbles:true,cancelable:true}));await delay();
- assert(!listField.querySelector('ul ul')&&listField.querySelectorAll('ul>li').length===3,'Shift+Tab failed to promote item');
- selectList(listField.querySelector('strong')!);
- listField.dispatchEvent(new KeyboardEvent('keydown',{key:'Tab',bubbles:true,cancelable:true}));await delay();
- assert(listField.querySelector('ul ul li strong')&&listField.querySelectorAll('[data-answer-field]').length===1,'Tab failed to indent or duplicated protected field');
- selectList(listField.querySelector('strong')!);await delay();
- const decrease=listHost.querySelector<HTMLButtonElement>('[aria-label="Decrease list indent"]')!;
- assert(!decrease.disabled,'List outdent unavailable');decrease.click();await delay();
- assert(!listField.querySelector('ul ul')&&listField.textContent==='ParentChild □Next','Outdent button changed content');
- const paragraphTrigger=listHost.querySelector<HTMLButtonElement>('[aria-label="Paragraph style"]')!;paragraphTrigger.click();await delay();
- assert(listHost.querySelector('.mb-paragraph-menu'),'Paragraph popover missing');
- const paragraphGroup=paragraphTrigger.parentElement!;
- paragraphGroup.dispatchEvent(new PointerEvent('pointerout',{pointerType:'mouse',bubbles:true,relatedTarget:document.body}));await delay();
- assert(!listHost.querySelector('.mb-paragraph-menu'),'Paragraph popover did not close on pointer exit');
- const extraTrigger=listHost.querySelector<HTMLButtonElement>('[aria-label="More text formatting"]')!;
- extraTrigger.click();await delay();
- const extraMenu=listHost.querySelector<HTMLElement>('.mb-extra-format-menu')!;
- assert(extraMenu,'Additional formatting popover missing');
- const extraItem=extraMenu.querySelector('button')!;
- extraTrigger.dispatchEvent(new PointerEvent('pointerout',{pointerType:'mouse',bubbles:true,relatedTarget:extraItem}));await delay();
- assert(listHost.querySelector('.mb-extra-format-menu'),'Popover closed when moving into menu');
- extraItem.dispatchEvent(new PointerEvent('pointerout',{pointerType:'mouse',bubbles:true,relatedTarget:document.body}));await delay();
- assert(!listHost.querySelector('.mb-extra-format-menu'),'Additional formatting popover did not close on pointer exit');
- extraTrigger.click();await delay();
- extraTrigger.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));await delay();
- assert(!listHost.querySelector('.mb-extra-format-menu'),'Additional formatting popover did not close on Escape');
- // Check independent Instructions in the editor and the common preview path.
- const instructionBlock=appendExercises(saved!,saved!.stages[0].id,[{...markdown,instructions:'**Read first.** ||Hint||'}]).blocks.at(-1)!;
- const noInstruction={...instructionBlock,id:'empty-instructions',instructions:''};
- const duplicate={...instructionBlock,id:'duplicate-instructions',instructions:instructionBlock.title};
- let editedInstructions:string|undefined;
- root.render(<><section id="instructions-author"><ExerciseInstructionsEditor block={instructionBlock} onChange={value=>{editedInstructions=value;}}/></section><section id="instructions-preview"><ExerciseInstructions block={instructionBlock}/><ExerciseInstructions block={noInstruction}/><ExerciseInstructions block={duplicate}/></section></>);
- await delay();
- const instructionPreview=document.querySelector('#instructions-preview')!;
- assert(instructionPreview.querySelectorAll('.mb-exercise-instructions').length===1,'Empty or duplicate instructions should not produce a row');
- assert(instructionPreview.querySelector('strong')?.textContent==='Read first.','Instruction formatting lost in preview');
- assert(instructionPreview.querySelector('button[aria-label="Reveal spoiler"]'),'Instruction spoiler missing');
- const toggle=document.querySelector<HTMLButtonElement>('#instructions-author button[aria-expanded="false"]')!;
- toggle.click();await delay();
- const editor=document.querySelector<HTMLElement>('#instructions-author [contenteditable="true"]')!;
- assert(editor?.querySelector('strong')?.textContent==='Read first.','Instruction formatting lost in editor');
- editor.textContent='Updated instruction';
- editor.dispatchEvent(new Event('input',{bubbles:true}));await delay();
- assert(editedInstructions==='Updated instruction','Instruction editor failed to save text');
- root.render(null);await delay();
- await expandedRoundTrip();
  document.getElementById('result')!.textContent='PASS';
 }catch(error){
  document.getElementById('result')!.textContent='FAIL '+(error as Error).message;

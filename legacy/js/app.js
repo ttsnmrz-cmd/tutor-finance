@@ -48,7 +48,7 @@ const supabaseClient = createClient(
 );
 
 supabaseClient.auth.onAuthStateChange((event,session)=>{
-  if(event==='SIGNED_OUT'){if(typeof ppAdminReset==='function')ppAdminReset();platformAdmin=false;ppTeacherAppearance=null;window.currentUser=null;resetIntegratedMaterials();showTeacherLanding();}
+  if(event==='SIGNED_OUT'){ppTeacherAppearance=null;window.currentUser=null;resetIntegratedMaterials();showTeacherLanding();}
   if(session?.access_token){
     setRestAuthToken(session).catch(()=>{});
   }
@@ -1040,7 +1040,11 @@ async function saveLesson(){
       ).value
     );
 
-    const price=lessonPriceForSave();
+    const price=Number(
+      document.getElementById(
+        'edit-price'
+      ).value
+    );
 
     const status=document.getElementById(
       'edit-status'
@@ -1129,8 +1133,14 @@ async function saveLesson(){
       }
 
       if(shouldOfferChangeNotice){
-        await loadData();
-        await notifyEligibleLessonChanges([String(id)],status==="rescheduled"?"rescheduled":"cancelled");
+        const notify=await askTelegramChangeNotification();
+        if(notify){
+          const {data,error}=await supabaseClient.functions.invoke("notify-lesson-change",{
+            body:{event:status==="rescheduled"?"rescheduled":"cancelled",lesson_ids:[String(id)]}
+          });
+          if(error)showError(new Error("Занятие изменено, но уведомление отправить не удалось: "+error.message));
+          else showNotificationResult(data);
+        }
       }
     }else{
       const groupId=
@@ -1380,7 +1390,6 @@ async function confirmEmptyGroupMembers(){
         String(st.group_id)===String(groupId)
     );
 
-    let firstCreatedId=null;
     if(p.recurring){
       let days=p.days;
 
@@ -1398,7 +1407,7 @@ async function confirmEmptyGroupMembers(){
 
       for(let i=0;i<90;i++){
         if(days.includes(cur.getDay())){
-          const created=await createOneGroupLesson(
+          await createOneGroupLesson(
             groupId,
             localISO(cur),
             p.time,
@@ -1409,7 +1418,6 @@ async function confirmEmptyGroupMembers(){
             null,
             p.seriesId
           );
-          if(!firstCreatedId&&created?.id)firstCreatedId=String(created.id);
         }
 
         cur.setDate(
@@ -1417,7 +1425,7 @@ async function confirmEmptyGroupMembers(){
         );
       }
     }else{
-      const created=await createOneGroupLesson(
+      await createOneGroupLesson(
         groupId,
         p.date,
         p.time,
@@ -1428,11 +1436,9 @@ async function confirmEmptyGroupMembers(){
         null,
         null
       );
-      if(created?.id)firstCreatedId=String(created.id);
     }
 
     await loadData();
-    if(firstCreatedId)await notifyEligibleLessonChanges([firstCreatedId],'created');
 
     renderWeek();
     renderDay();
@@ -1507,18 +1513,17 @@ function showNotificationResult(data){
   const details=[];
   if(errors.length)details.push('Причины ошибок: '+errors.join('; ')+'.');
   if(reasons.length)details.push('Пропущено: '+reasons.join('; ')+'.');
-  if(failed||!sent||errors.length||reasons.length){
+  if(failed||skipped||!sent){
     showError(new Error('Telegram: отправлено '+sent+', ошибки '+failed+', пропущено '+skipped+'. '+(details.join(' ')||'Проверьте подключение и настройки уведомлений.')));
   }else{
-    ppNotify(homeworkText('Telegram notifications sent: ','Telegram-уведомления отправлены: ')+sent+(skipped?homeworkText('. Skipped: ','. Пропущено: ')+skipped:''));
+    ppNotify('Telegram-уведомления отправлены: '+sent);
   }
 }
 async function deleteLesson(id){
   if(lessonDeleteInProgress)return false;
   if(!await ppConfirmAction('Удалить это занятие?'))return false;
   const lesson=lessons.find(x=>String(x.id)===String(id));
-  const snapshot=lesson?telegramDeletionSnapshot(lesson):null;
-  const notify=!!snapshot?.student_ids.length&&await askTelegramChangeNotification('deleted',[lesson]);
+  const notify=!!lesson&&await ppConfirmAction('Удалить занятие. Отправить ученику уведомление об удалении в Telegram?');
   lessonDeleteInProgress=true;
   showBlockingLoader('Удаляем занятие…');
   try{
@@ -1527,8 +1532,9 @@ async function deleteLesson(id){
       {method:'DELETE',headers}
     );
     if(notify){
+      const studentIds=lesson.group_id?lessonMembersFor(lesson).map(m=>String(m.student_id)):(lesson.student_id?[String(lesson.student_id)]:[]);
       const {data,error}=await supabaseClient.functions.invoke('notify-lesson-change',{
-        body:{event:'deleted',deleted_lessons:[snapshot]}
+        body:{event:'deleted',deleted_lessons:[{lesson_id:String(lesson.id),date:lesson.date,time:lesson.time,student_ids:studentIds}]}
       });
       if(error)showError(new Error('Занятие удалено, но уведомление отправить не удалось: '+error.message));
       else showNotificationResult(data);
@@ -1583,8 +1589,7 @@ async function deleteThisAndFollowingFromModal(){
       :'удалить это занятие и все следующие у этого ученика начиная с '+l.date+'?')+
     (legacy?' Будут выбраны занятия того же ученика/группы, времени, длительности и часового пояса.':'')
   ))return;
-  const snapshots=targets.map(telegramDeletionSnapshot).filter(snapshot=>snapshot.student_ids.length>0);
-  const notify=snapshots.length>0&&await askTelegramChangeNotification('deleted',targets);
+  const notify=targets.length>0&&await ppConfirmAction('Удалить занятия. Отправить ученикам уведомление об удалении расписания в Telegram?');
 
   lessonDeleteInProgress=true;
   showBlockingLoader('Удаляем занятия…');
@@ -1599,7 +1604,10 @@ async function deleteThisAndFollowingFromModal(){
     }
 
     if(notify){
-      const deletedLessons=snapshots.filter(x=>deletedIds.includes(x.lesson_id));
+      const deletedLessons=targets.filter(x=>deletedIds.includes(String(x.id))).map(x=>({
+        lesson_id:String(x.id),date:x.date,time:x.time,
+        student_ids:x.group_id?lessonMembersFor(x).map(m=>String(m.student_id)):(x.student_id?[String(x.student_id)]:[])
+      }));
       const {data,error}=await supabaseClient.functions.invoke('notify-lesson-change',{
         body:{event:'deleted',deleted_lessons:deletedLessons}
       });
@@ -1641,45 +1649,38 @@ async function deleteThisAndFollowingFromModal(){
   }
 }
 
-// The checkbox and the bot connection are both required, exactly as in student settings.
-function telegramScheduleRecipients(lesson){
- if(!lesson)return [];
- const ids=lesson.group_id?lessonMembersFor(lesson).map(m=>String(m.student_id)):(lesson.student_id?[String(lesson.student_id)]:[]);
- const selected=new Set(ids);
- return students.filter(s=>selected.has(String(s.id))&&!!s.telegram_chat_id&&s.telegram_notify_changes===true);
-}
-function telegramEligibleLessons(rows){
- return rows.filter(lesson=>telegramScheduleRecipients(lesson).length>0);
-}
-function telegramDeletionSnapshot(lesson){
- return {lesson_id:String(lesson.id),date:lesson.date,time:lesson.time,student_ids:telegramScheduleRecipients(lesson).map(s=>String(s.id))};
-}
-async function askTelegramChangeNotification(event,rows){
- const recipients=new Set(telegramEligibleLessons(rows).flatMap(lesson=>telegramScheduleRecipients(lesson).map(s=>String(s.id))));
- if(!recipients.size)return false;
- const title=homeworkText('Telegram notification','Уведомление в Telegram');
- const messages={
-  created:homeworkText('Lesson created.','Занятие создано.'),
-  updated:homeworkText('Schedule updated.','Расписание изменено.'),
-  rescheduled:homeworkText('Lesson rescheduled.','Занятие перенесено.'),
-  cancelled:homeworkText('Lesson cancelled.','Занятие отменено.'),
-  deleted:homeworkText('The lesson(s) will be deleted.','Занятие или занятия будут удалены.')
- };
- const message=(messages[event]||messages.updated)+' '+homeworkText('Send a Telegram notification to '+recipients.size+' '+(recipients.size===1?'student':'students')+'?','Отправить уведомление в Telegram? Получателей: '+recipients.size+'.');
- return await ppAskDialog(title,message,[
-  {value:'skip',label:homeworkText("Don't send",'Не отправлять')},
-  {value:'send',label:homeworkText('Send','Отправить'),primary:true}
- ],'skip')==='send';
-}
-async function notifyEligibleLessonChanges(ids,event){
- const wanted=new Set(ids.map(String));
- const rows=telegramEligibleLessons(lessons.filter(lesson=>wanted.has(String(lesson.id))));
- if(!rows.length||!await askTelegramChangeNotification(event,rows))return;
- const {data,error}=await supabaseClient.functions.invoke('notify-lesson-change',{
-  body:{lesson_ids:rows.map(lesson=>String(lesson.id)),event}
- });
- if(error)showError(new Error(homeworkText('Lesson saved, but Telegram delivery failed: ','Занятие сохранено, но уведомление не отправлено: ')+error.message));
- else showNotificationResult(data);
+function askTelegramChangeNotification(){
+  return new Promise(resolve=>{
+    const en=typeof getLanguage==='function'&&getLanguage()==='en';
+    const overlay=document.createElement('div');
+    overlay.className='fixed inset-0 modal-bg z-[100] flex items-center justify-center p-4';
+    const card=document.createElement('div');
+    card.className='app-card rounded-2xl p-5 w-full max-w-sm space-y-4 shadow-2xl';
+    const title=document.createElement('h3');
+    title.className='text-base font-semibold';
+    title.textContent=en?'Schedule updated. Send a Telegram notification to the student?':'Расписание изменено. Отправить ученику уведомление в Telegram?';
+    const actions=document.createElement('div');
+    actions.className='flex gap-3';
+    const send=document.createElement('button');
+    send.type='button';
+    send.className='primary-btn flex-1 rounded-xl px-3 py-2 font-semibold';
+    send.textContent=en?'Send':'Отправить';
+    const skip=document.createElement('button');
+    skip.type='button';
+    skip.className='soft-input flex-1 rounded-xl px-3 py-2 font-semibold';
+    skip.textContent=en?"Don't send":'Не отправлять';
+    const finish=value=>{
+      overlay.remove();
+      resolve(value);
+    };
+    send.addEventListener('click',()=>finish(true));
+    skip.addEventListener('click',()=>finish(false));
+    overlay.addEventListener('click',event=>{if(event.target===overlay)finish(false)});
+    card.append(title,actions);
+    actions.append(send,skip);
+    overlay.append(card);
+    document.body.append(overlay);
+  });
 }
 
 function closeLessonModal(){
@@ -1838,18 +1839,14 @@ function formatPlatformDate(value){
   return Number.isNaN(date.getTime())?'—':date.toLocaleString('ru-RU');
 }
 async function initializePlatformMonitoring(){
-  const owner=window.currentUser?.id;if(!owner)return;
   try{ await supabaseClient.rpc('record_teacher_activity'); }
   catch(e){ console.warn('Could not record teacher activity:',e); }
   try{
-    let result=await supabaseClient.rpc('platform_admin_is_admin');
-    if(result.error?.code==='PGRST202'||result.error?.code==='42883')result=await supabaseClient.rpc('get_platform_admin_dashboard');
-    if(window.currentUser?.id!==owner)return;
-    platformAdmin=!result.error&&!!result.data;
-  }catch(e){if(window.currentUser?.id!==owner)return;platformAdmin=false;}
+    const {data,error}=await supabaseClient.rpc('get_platform_admin_dashboard');
+    platformAdmin=!error&&!!data;
+  }catch(e){ platformAdmin=false; }
   const nav=document.getElementById('nav-admin');
   if(nav)nav.classList.toggle('hidden',!platformAdmin);
-  const side=document.querySelector('[data-platform-admin-sidebar]');if(side)side.hidden=!platformAdmin;
   const menu=document.getElementById('profile-menu');
   if(menu){
     let entry=menu.querySelector('[data-platform-admin-entry]');
@@ -1859,7 +1856,6 @@ async function initializePlatformMonitoring(){
   renderTeacherHeaderGreeting();
 }
 async function loadPlatformAdminDashboard(){
-  if(typeof ppAdminLoad==='function')return ppAdminLoad();
   const panel=document.getElementById('platform-admin-content');
   if(!panel)return;
   panel.innerHTML='<p class="text-sm text-slate-500">Загружаем данные…</p>';
@@ -1947,7 +1943,6 @@ async function loginTeacher(){
       'Content-Type':
         'application/json'
     };
-    if(typeof ppCheckTeacherAccess==='function'&&!await ppCheckTeacherAccess(data.session.user))return;
     window.currentUser=data.session.user;
     await ppRestoreTeacherAppearance(data.session.user);
     if(window.currentUser?.id!==data.session.user.id)return;
@@ -2023,26 +2018,18 @@ async function openPublicCalendarLesson(index){
  if(!l||['cancelled_free','cancelled_charge','rescheduled'].includes(l.status))return;
  const live=publicStudentLiveStatuses.get(String(l.id));
  if(!live?.has_material||!['active','completed'].includes(live.status)){ppNotify('Please wait until your teacher opens this lesson.');return;}
- if(live.status==='active'&&!ppCanJoinProtectedLesson())return;
+
 
  const studentId=new URLSearchParams(location.search).get('student');
  try{
-  const {data,error}=await ppLoadStudentLiveMaterial({p_student_id:studentId,p_calendar_lesson_id:Number(l.id)});
+  const {data,error}=await ppStudentRpc('get_public_student_lesson_material',{p_student_id:studentId,p_calendar_lesson_id:Number(l.id)});
   if(error)throw error;
   if(!data?.plan)throw Error('Lesson material is not available.');
   sessionStorage.setItem('pp-student-live-lesson',JSON.stringify({studentId,lessonId:Number(l.id)}));
  showPublicLessonMaterial(data,studentId,Number(l.id));
  }catch(e){ppNotify('Unable to open lesson: '+(e.message||e));}
 }
-function ppCanJoinProtectedLesson(){
- if(new URLSearchParams(location.search).get('token'))return true;
- void ppNotify(window.getLanguage?.()==='en'
-  ?'Ask your teacher for a personal student link to join this live lesson.'
-  :'Чтобы подключиться к уроку, попросите преподавателя прислать вашу личную ссылку ученика.');
- return false;
-}
 let publicQuickActionsLoading=false;
-let publicLiveStatusReady=false;
 function setPublicQuickActionsLoading(loading){
  publicQuickActionsLoading=loading;
  const bar=document.querySelector('#student-public-view .pp-student-quick-actions');
@@ -2140,12 +2127,6 @@ function updatePublicJoinButton(){
  const active=candidates.filter(l=>publicStudentLiveStatuses.get(String(l.id)).status==='active');
  const lesson=active.find(l=>publicCalendarTimeStatus(l)==='in_progress')||active.find(l=>publicCalendarTimeStatus(l)==='scheduled')||active.at(-1)||candidates.filter(l=>publicStudentLiveStatuses.get(String(l.id)).status==='completed').at(-1);
  button.hidden=!lesson;
- let placeholder=header.querySelector('.pp-student-join-skeleton');
- if(!publicLiveStatusReady&&!lesson){
-  if(!placeholder){placeholder=document.createElement('span');placeholder.className='pp-student-join-skeleton';placeholder.setAttribute('role','status');header.prepend(placeholder);}
-  placeholder.setAttribute('aria-label',homeworkText('Checking lesson availability','Проверяем доступность занятия'));
-  placeholder.title=homeworkText('Checking lesson availability','Проверяем доступность занятия');
- }else placeholder?.remove();
  if(publicQuickActionsLoading)setPublicQuickActionsLoading(true);
  button.textContent=window.getLanguage?.()==='en'?'Join lesson →':'Перейти на занятие →';
  button.onclick=async()=>{if(!lesson||button.disabled)return;button.disabled=true;try{await openPublicCalendarLesson(publicStudentCalendarLessons.indexOf(lesson));}finally{button.disabled=false;}};
@@ -2155,7 +2136,7 @@ function startPublicJoinPolling(studentId){
  if(publicJoinPolling)return;publicJoinPolling=true;
  async function refresh(){
   try{const {data,error}=await ppStudentRpc('get_public_student_live_status',{p_student_id:studentId});
-   if(!error&&Array.isArray(data)){const next=new Map(data.map(x=>[String(x.calendar_lesson_id),x]));const changed=JSON.stringify([...next])!==JSON.stringify([...publicStudentLiveStatuses]);publicLiveStatusReady=true;publicStudentLiveStatuses=next;renderPublicStudentCalendar();updatePublicJoinButton();}
+   if(!error&&Array.isArray(data)){const next=new Map(data.map(x=>[String(x.calendar_lesson_id),x]));const changed=JSON.stringify([...next])!==JSON.stringify([...publicStudentLiveStatuses]);publicStudentLiveStatuses=next;renderPublicStudentCalendar();updatePublicJoinButton();}
   }catch(e){console.warn('Live lesson status refresh failed',e);}
   finally{setTimeout(refresh,3000);}
  }
@@ -2207,13 +2188,6 @@ function prepareAppHeader(header,role){
 }
 /* Initialize the teacher's shared header even when no student portal is opened. */
 document.addEventListener('DOMContentLoaded',()=>prepareAppHeader(document.getElementById('teacher-header'),'teacher'));
-function ppBindStudentDashboardLogo(header,goBack){
- const brand=header?.querySelector(':scope > .app-header-brand, :scope > button:not(#pp-mobile-menu):not([data-mobile-menu])');
- if(!brand)return;
- const label=homeworkText('Back to dashboard','В кабинет');
- brand.title=label;brand.setAttribute('aria-label',label);brand.style.cursor='pointer';
- brand.onclick=goBack;
-}
 function createAppHeader(role){
  const teacher=document.getElementById('teacher-header');
  if(!teacher)return null;
@@ -2226,7 +2200,7 @@ function createAppHeader(role){
  header.querySelectorAll('[onclick]').forEach(el=>el.removeAttribute('onclick'));
  header.querySelector('.teacher-header-actions')?.remove();
  const brand=header.querySelector(':scope > button:not(#pp-mobile-menu):not([data-mobile-menu])');
- if(brand){ppBindStudentDashboardLogo(header,()=>{switchPublicStudentTab('dashboard');window.scrollTo({top:0,behavior:'auto'});});}
+ if(brand){brand.onclick=null;brand.removeAttribute('title');brand.style.cursor='default';}
  const subtitle=brand?.querySelector('.text-slate-500');
  if(subtitle){subtitle.removeAttribute('data-i18n');subtitle.textContent=homeworkText('Your space to learn','Твоё пространство для учёбы');}
  return prepareAppHeader(header,role);
@@ -2521,7 +2495,6 @@ function bindStudentLiveNotesViewport(overlay,columns){
  return ()=>{stopped=true;cancelAnimationFrame(frame);observer.disconnect();overlay.removeEventListener('scroll',schedule);window.removeEventListener('resize',schedule);overlay.style.removeProperty('--pp-live-notes-height');};
 }
 function showPublicLessonMaterial(data,studentId,lessonId){
- if(data.status==='active'&&!ppCanJoinProtectedLesson())return;
  ensureStudentPortalLayout();
  let overlay=document.getElementById('student-live-material');
  if(!overlay){overlay=document.createElement('div');overlay.id='student-live-material';overlay.style.cssText='position:fixed;inset:0;z-index:99999;background:#f4f5f7;overflow:auto';document.body.append(overlay);}
@@ -2547,14 +2520,12 @@ function showPublicLessonMaterial(data,studentId,lessonId){
    const back=document.createElement('button');
    back.type='button';back.className='pp-student-return';
    back.textContent='← Back to dashboard';
-   back.addEventListener('click',async()=>{if(overlay.querySelector('[data-snapshot-unsaved]')&&!await ppConfirmAction(homeworkText('Progress has not been saved. Leave and discard unsaved changes?','Прогресс ещё не сохранён. Выйти и потерять несохранённые изменения?')))return;sessionStorage.removeItem('pp-student-live-lesson');overlay._classroomCleanup?.();overlay._notesViewportCleanup?.();overlay.remove();switchPublicStudentTab('dashboard');});
+   back.addEventListener('click',async()=>{if(overlay.querySelector('[data-snapshot-unsaved]')&&!await ppConfirmAction(homeworkText('Progress has not been saved. Leave and discard unsaved changes?','Прогресс ещё не сохранён. Выйти и потерять несохранённые изменения?')))return;sessionStorage.removeItem('pp-student-live-lesson');overlay._classroomCleanup?.();overlay._notesViewportCleanup?.();overlay.remove();});
    let actions=header.querySelector('.pp-student-header-actions');
    if(!actions){actions=document.createElement('div');actions.className='app-header-actions pp-student-header-actions';header.append(actions);}
    actions.replaceChildren(back);
-   ppBindStudentDashboardLogo(header,()=>back.click());
    back.textContent=homeworkText('← Back to dashboard','← В кабинет');
-   const statusSlot=document.createElement('div');statusSlot.dataset.ppLiveStatus='';
-   const pointerSlot=document.createElement('div');pointerSlot.dataset.ppLivePointer='';actions.prepend(statusSlot,pointerSlot);
+   const pointerSlot=document.createElement('div');pointerSlot.dataset.ppLivePointer='';header.insertBefore(pointerSlot,actions);
    const actionsSlot=document.createElement('div');actionsSlot.dataset.ppLiveActions='';actions.append(actionsSlot);
    overlay.append(header);
  }
@@ -2563,7 +2534,7 @@ function showPublicLessonMaterial(data,studentId,lessonId){
  const columns=document.createElement('div');columns.className='pp-student-live-content';
  const drawWrap=document.createElement('div');drawWrap.className='pp-student-pointer';
  const host=document.createElement('div');drawWrap.append(host);
- const notes=document.createElement('aside');notes.className='pp-student-live-notes';const notesTitle=document.createElement('h3');notesTitle.append(ppLessonNotesIcon(),document.createTextNode(' '+homeworkText('Notes','Заметки')));notesTitle.style.cssText='font-weight:700;margin-bottom:12px';
+ const notes=document.createElement('aside');notes.className='pp-student-live-notes';const notesTitle=document.createElement('h3');notesTitle.append(ppLessonNotesIcon(),document.createTextNode(' '+homeworkText('Live Notes','Заметки урока')));notesTitle.style.cssText='font-weight:700;margin-bottom:12px';
  const noteArea=document.createElement('textarea');noteArea.placeholder='Teacher notes will appear here when live sharing is enabled.';noteArea.readOnly=true;notes.append(notesTitle,noteArea);
  columns.append(drawWrap,notes);main.append(columns);layout.append(main);overlay.append(layout);
  overlay._notesViewportCleanup=bindStudentLiveNotesViewport(overlay,columns);
@@ -2575,107 +2546,53 @@ function showPublicLessonMaterial(data,studentId,lessonId){
  noteArea.replaceWith(richNotes);
  notesTitle.style.cssText+=';display:flex;align-items:center;justify-content:space-between';notesTitle.append(ppNotesCopyButton(richNotes));
  let previousNotes=null,notesPulseTimer;
- const readNotes=ppConditionalStudentReader('get_public_calendar_notes',studentId,lessonId);
- ppPollConnected(richNotes,()=>readNotes(value=>{
-   if(!richNotes.isConnected)return false;
-   const next=JSON.stringify([String(value?.html||''),String(value?.plain||'')]);
-   if(next===previousNotes)return;
-   const changed=previousNotes!==null;
-   previousNotes=next;
-   const scroll=richNotes.scrollTop;
-   renderSharedLessonNotes(richNotes,value);
-   richNotes.scrollTop=scroll;
-   if(changed){
-     clearTimeout(notesPulseTimer);delete notes.dataset.notesUpdated;void notes.offsetWidth;notes.dataset.notesUpdated='true';
-     notesPulseTimer=setTimeout(()=>delete notes.dataset.notesUpdated,2000);
-   }
- }),0);
+ async function refreshNotes(){
+   if(!richNotes.isConnected)return;
+   try{
+     const response=await ppStudentRpc('get_public_calendar_notes',{p_student_id:studentId,p_calendar_lesson_id:lessonId});
+     if(!richNotes.isConnected)return;
+     if(response.error){if(previousNotes===null)richNotes.textContent='Could not load teacher notes. Retrying…';}
+     else{
+       const next=JSON.stringify([String(response.data?.html||''),String(response.data?.plain||'')]);
+       if(next!==previousNotes){
+         const changed=previousNotes!==null;
+         previousNotes=next;
+         const scroll=richNotes.scrollTop;
+         renderSharedLessonNotes(richNotes,response.data);
+         richNotes.scrollTop=scroll;
+         if(changed){
+           clearTimeout(notesPulseTimer);delete notes.dataset.notesUpdated;void notes.offsetWidth;notes.dataset.notesUpdated='true';
+           notesPulseTimer=setTimeout(()=>delete notes.dataset.notesUpdated,2000);
+         }
+       }
+     }
+   }catch{if(previousNotes===null&&richNotes.isConnected)richNotes.textContent='Could not load teacher notes. Retrying…';}
+   finally{if(richNotes.isConnected)setTimeout(refreshNotes,1500);}
+ }
+ void refreshNotes();
 
  let materialSignature=JSON.stringify([data.session_id,data.snapshot_id,data.snapshot_id?data.status:null,data.plan]);
- let materialContent=JSON.stringify([data.session_id,data.snapshot_id,data.plan]);
  function mountMaterial(next){
    overlay._classroomCleanup?.();
    overlay._classroomCleanup=window.mountProfiProfitStudentLesson(host,next.plan,supabaseClient,next.session_id,Number(lessonId),next.snapshot_id,studentId,!!next.snapshot_id&&next.status!=='active');
  }
  if(typeof window.mountProfiProfitStudentLesson==='function')mountMaterial(data);
  else{host.textContent='Loading Classroom…';let count=0;const wait=setInterval(()=>{if(!host.isConnected){clearInterval(wait);return;}if(typeof window.mountProfiProfitStudentLesson==='function'){clearInterval(wait);mountMaterial(data);}else if(++count>30){clearInterval(wait);host.textContent='Classroom is unavailable. Please refresh the page.';}},300);}
- const readMaterial=ppConditionalStudentReader('get_public_student_lesson_material',studentId,lessonId,ppLiveMaterialVersions.get(data));
- ppPollConnected(host,()=>readMaterial(next=>{
-   if(!host.isConnected||typeof window.mountProfiProfitStudentLesson!=='function')return false;
-   if(!next?.plan)return;
-   const signature=JSON.stringify([next.session_id,next.snapshot_id,next.snapshot_id?next.status:null,next.plan]);
-   if(signature===materialSignature)return;
-   const content=JSON.stringify([next.session_id,next.snapshot_id,next.plan]);
-   // The mounted snapshot keeps its draft and handles completion itself.
-   if(next.status==='completed'&&materialContent===content&&host.querySelector('[data-snapshot-readonly]')){
-     materialSignature=signature;return;
-   }
-   // Do not acknowledge a new revision until pending answers can be retained.
-   if(host.querySelector('[data-snapshot-unsaved]'))return false;
-   sessionStorage.removeItem('student:'+next.session_id+':exercise');
-   mountMaterial(next);
-   materialSignature=signature;materialContent=content;
- }));
-}
-
-const ppLiveMaterialVersions=new WeakMap();
-function ppMissingConditionalRpc(error){
- return error?.code==='PGRST202'||error?.code==='42883';
-}
-async function ppLoadStudentLiveMaterial(args){
- const name='get_public_student_lesson_material';
- const {data,error}=await ppStudentRpc(name,{...args,p_if_version:null});
- if(ppMissingConditionalRpc(error))return ppStudentRpc(name,args);
- if(error)return {data:null,error};
- if(data.data)ppLiveMaterialVersions.set(data.data,data.version);
- return {data:data.data,error:null};
-}
-function ppConditionalStudentReader(name,studentId,lessonId,initialVersion=null){
- const args={p_student_id:studentId,p_calendar_lesson_id:lessonId};
- let version=initialVersion, conditional=true;
- return async function read(accept){
-   if(conditional){
-     const result=await ppStudentRpc(name,{...args,p_if_version:version});
-     if(ppMissingConditionalRpc(result.error))conditional=false;
-     else{
-       if(result.error)throw result.error;
-       if(result.data.changed&&accept(result.data.data)!==false)version=result.data.version;
-       return;
+ async function refreshMaterial(){
+   if(!host.isConnected)return;
+   try{
+     const {data:next,error}=await ppStudentRpc('get_public_student_lesson_material',{p_student_id:studentId,p_calendar_lesson_id:lessonId});
+     if(!host.isConnected||error||!next?.plan||typeof window.mountProfiProfitStudentLesson!=='function')return;
+     const signature=JSON.stringify([next.session_id,next.snapshot_id,next.snapshot_id?next.status:null,next.plan]);
+     if(signature!==materialSignature&&!host.querySelector('[data-snapshot-unsaved]')){
+       sessionStorage.removeItem('student:'+next.session_id+':exercise');
+       mountMaterial(next);
+       materialSignature=signature;
      }
-   }
-   const result=await ppStudentRpc(name,args);
-   if(result.error)throw result.error;
-   accept(result.data);
- };
-}
-
-function ppPollConnected(element,refresh,initialDelay=1500){
- let timer,running=false,failures=0;
- function schedule(delay){
-   clearTimeout(timer);
-   if(element.isConnected)timer=setTimeout(tick,delay);
-   else dispose();
+   }catch(e){console.warn('Live material refresh failed',e);}
+   finally{if(host.isConnected)setTimeout(refreshMaterial,1500);}
  }
- function dispose(){
-   clearTimeout(timer);
-   window.removeEventListener('online',wake);
-   document.removeEventListener('visibilitychange',wake);
- }
- function wake(){
-   if(!element.isConnected){dispose();return;}
-   if(!document.hidden&&!running)schedule(0);
- }
- async function tick(){
-   if(!element.isConnected){dispose();return;}
-   if(document.hidden||navigator.onLine===false){schedule(1500);return;}
-   running=true;
-   try{await refresh();failures=0;}
-   catch{failures=Math.min(5,failures+1);}
-   finally{running=false;schedule(Math.min(30000,1500*2**failures));}
- }
- window.addEventListener('online',wake);
- document.addEventListener('visibilitychange',wake);
- schedule(initialDelay);
+ setTimeout(refreshMaterial,1500);
 }
 
 function ppNotesCopyButton(body){
@@ -2829,7 +2746,7 @@ function renderPublicStudentCalendar(lessonRows){
         <span class="calendar-event-time">${esc(displayTime(l.time))}</span>
         <span class="calendar-event-title ${['rescheduled','cancelled_charge','cancelled_free'].includes(l.status)?'is-cancelled':''}">${esc(l.student||'Занятие')}</span>
         <span class="calendar-event-meta">${l.duration||60} мин</span>
-        <span class="calendar-event-meta">${esc(money(['cancelled_free','rescheduled'].includes(l.status)?0:l.price??publicStudent?.price??0))}</span>
+        <span class="calendar-event-meta">${esc(money(l.price??publicStudent?.price??0))}</span>
         <span class="status ${publicCalendarTimeStatus(l)==='in_progress'?'bg-green-100 text-green-800':statusClass[publicCalendarTimeStatus(l)]||'bg-slate-100 text-slate-700'}">${publicCalendarTimeStatus(l)==='in_progress'?'● In progress':statusLabels[publicCalendarTimeStatus(l)]||publicCalendarTimeStatus(l)}</span>
       </${tag}>`;}).join(''):'<p class="calendar-empty-day">Нет занятий</p>'}</div>
     </section>`;
@@ -2884,7 +2801,6 @@ async function initPublicStudent(){
 
   const loader=showAppLoadingOverlay();
   publicQuickActionsLoading=true;
-  publicLiveStatusReady=false;
   view.classList.remove('hidden');
   nameEl.textContent='Загрузка...';
   errorEl.textContent='';
@@ -2923,17 +2839,13 @@ async function initPublicStudent(){
     }
     await ppLoadAppearance(id);
     nameEl.textContent='Ученик: '+publicStudent.name;
-    try{
-      const live=await ppStudentRpc('get_public_student_live_status',{p_student_id:id});
-      if(!live.error&&Array.isArray(live.data)){publicStudentLiveStatuses=new Map(live.data.map(x=>[String(x.calendar_lesson_id),x]));publicLiveStatusReady=true;}
-      else console.warn('Live status unavailable:',live.error?.message);
-    }catch(e){console.warn('Live status unavailable:',e);}
-    ensureStudentPortalLayout();
+    const live=await ppStudentRpc('get_public_student_live_status',{p_student_id:id});
+    if(!live.error&&Array.isArray(live.data))publicStudentLiveStatuses=new Map(live.data.map(x=>[String(x.calendar_lesson_id),x]));
+    else if(live.error)console.warn('Live status unavailable:',live.error.message);
     await openStudentCabinet();
-    await refreshPublicHomework(id);
-    updatePublicJoinButton();
-    setPublicQuickActionsLoading(false);
     loader.remove();
+    await refreshPublicHomework(id);
+    setPublicQuickActionsLoading(false);
     await restorePublicHomework(id);
     // Restore an active lesson after a refresh, without requiring the student
     // to return to the dashboard or confirm joining again.
@@ -2941,23 +2853,13 @@ async function initPublicStudent(){
       const saved=JSON.parse(sessionStorage.getItem('pp-student-live-lesson')||'null');
       if(saved?.studentId===id&&Number.isSafeInteger(saved.lessonId)){
         const liveRow=publicStudentLiveStatuses.get(String(saved.lessonId));
-        if(liveRow?.has_material&&(liveRow.status!=='active'||ppCanJoinProtectedLesson())){
-          const resumed=await ppLoadStudentLiveMaterial({p_student_id:id,p_calendar_lesson_id:saved.lessonId});
+        if(liveRow?.has_material){
+          const resumed=await ppStudentRpc('get_public_student_lesson_material',{p_student_id:id,p_calendar_lesson_id:saved.lessonId});
           if(!resumed.error&&resumed.data?.plan)showPublicLessonMaterial(resumed.data,id,saved.lessonId);
           else sessionStorage.removeItem('pp-student-live-lesson');
         }else sessionStorage.removeItem('pp-student-live-lesson');
       }
     }catch(e){console.warn('Could not restore student lesson:',e);}
-    // UUID-only links retain their existing limited access. Never exchange a
-    // public student ID for a private token or interrupt restored homework.
-    if(!secure)void ppAskDialog(
-      homeworkText('Outdated student link','Устаревшая ссылка'),
-      homeworkText(
-        'This link is outdated. Some features, including My Vocabulary and My Notebook, are unavailable. Please ask your teacher for an up-to-date personal link.',
-        'Эта ссылка устарела. Некоторые функции, включая словарь и тетрадь, недоступны. Попросите преподавателя прислать актуальную персональную ссылку.'
-      ),
-      [{value:'ok',label:'OK',primary:true}],'ok'
-    );
 
 
   }catch(e){
@@ -2973,8 +2875,16 @@ async function initPublicStudent(){
   return true;
 }
 
-// Finance values and payment history always come from the same cabinet snapshot.
-function renderPublicStudentFinances(ls,ps){
+async function openStudentCabinet(){
+  if(!publicStudent)return;
+
+  const studentTimezone=isValidTimezone(publicStudent.timezone)?publicStudent.timezone:'Europe/Minsk';
+  const ls=(publicStudentLessons||[]).map(l=>({
+    ...l,
+    ...lessonDateTimeInTimezone(l,studentTimezone)
+  }));
+  const ps=publicStudentPayments||[];
+
   const paid=ps.reduce(
     (sum,p)=>sum+Number(p.amount||0),
     0
@@ -2986,75 +2896,6 @@ function renderPublicStudentFinances(ls,ps){
       (sum,l)=>sum+Number(l.price||0),
       0
     );
-
-  document.getElementById('public-paid').textContent=money(paid);
-  document.getElementById('public-spent').textContent=money(spent);
-  document.getElementById('public-balance').textContent=
-    money(paid-spent);
-  const conductedEl=document.getElementById('public-conducted');
-  if(conductedEl){
-    conductedEl.textContent=ls.filter(l=>l.status==='conducted').length;
-  }
-
-  const paymentsEl=document.getElementById('public-payments');
-  if(paymentsEl)paymentsEl.innerHTML=
-    ps
-      .slice()
-      .sort(
-        (a,b)=>
-          String(b.date).localeCompare(String(a.date))
-      )
-      .map(
-        p=>
-          '<div class="flex justify-between border-b border-slate-200 py-1">'+
-            '<span>'+esc(p.date)+'</span>'+
-            '<b class="text-emerald-600">+'+
-              money(p.amount)+
-            '</b>'+
-          '</div>'
-      )
-      .join('')||
-    '<span class="text-slate-400">Пополнений нет</span>';
-
-  const dashboardBalance=document.getElementById('public-dashboard-balance');if(dashboardBalance)dashboardBalance.textContent=money(paid-spent);
-}
-let publicFinanceRefreshStarted=false,publicFinanceRefreshBusy=false;
-let publicFinanceLastRefresh=0;
-async function refreshPublicStudentFinances(){
- if(publicFinanceRefreshBusy||document.hidden||navigator.onLine===false||!publicStudent?.id)return;
- if(Date.now()-publicFinanceLastRefresh<1000)return;
- const studentId=String(publicStudent.id);
- publicFinanceRefreshBusy=true;
- try{
-  const {data,error}=await ppStudentRpc('get_public_student_cabinet',{p_student_id:studentId});
-  if(error)throw error;
-  const snapshot=Array.isArray(data)?data[0]:data;
-  if(String(publicStudent?.id)!==studentId||String(snapshot?.student?.id)!==studentId||
-     !Array.isArray(snapshot.lessons)||!Array.isArray(snapshot.payments))return;
-  renderPublicStudentFinances(snapshot.lessons,snapshot.payments);
-  publicStudentPayments=snapshot.payments;
- }catch(error){console.warn('Student finance refresh failed:',error?.message||error);}
- finally{publicFinanceLastRefresh=Date.now();publicFinanceRefreshBusy=false;}
-}
-function startPublicFinanceRefresh(){
- if(publicFinanceRefreshStarted)return;
- publicFinanceRefreshStarted=true;
- // Do not reload the cabinet or interrupt a live lesson, homework or notes.
- window.addEventListener('online',()=>void refreshPublicStudentFinances());
- window.addEventListener('focus',()=>void refreshPublicStudentFinances());
- document.addEventListener('visibilitychange',()=>{if(!document.hidden)void refreshPublicStudentFinances();});
- setInterval(()=>void refreshPublicStudentFinances(),30000);
-}
-
-async function openStudentCabinet(){
-  if(!publicStudent)return;
-
-  const studentTimezone=isValidTimezone(publicStudent.timezone)?publicStudent.timezone:'Europe/Minsk';
-  const ls=(publicStudentLessons||[]).map(l=>({
-    ...l,
-    ...lessonDateTimeInTimezone(l,studentTimezone)
-  }));
-  const ps=publicStudentPayments||[];
 
   const nowParts=dateTimePartsInTimezone(new Date(),studentTimezone);
   const today=nowParts.date;
@@ -3093,13 +2934,41 @@ async function openStudentCabinet(){
     homeworkText('Hello, ','Привет, ')+publicStudent.name+'!';
   document.getElementById('public-student-meta').textContent=
     money(publicStudent.price||0);
-  renderPublicStudentFinances(ls,ps);
+  document.getElementById('public-paid').textContent=money(paid);
+  document.getElementById('public-spent').textContent=money(spent);
+  document.getElementById('public-balance').textContent=
+    money(paid-spent);
+  const conductedEl=document.getElementById('public-conducted');
+  if(conductedEl){
+    conductedEl.textContent=ls.filter(l=>l.status==='conducted').length;
+  }
+
+  const paymentsEl=document.getElementById('public-payments');
+  if(paymentsEl)paymentsEl.innerHTML=
+    ps
+      .slice()
+      .sort(
+        (a,b)=>
+          String(b.date).localeCompare(String(a.date))
+      )
+      .map(
+        p=>
+          '<div class="flex justify-between border-b border-slate-200 py-1">'+
+            '<span>'+esc(p.date)+'</span>'+
+            '<b class="text-emerald-600">+'+
+              money(p.amount)+
+            '</b>'+
+          '</div>'
+      )
+      .join('')||
+    '<span class="text-slate-400">Пополнений нет</span>';
+
+  const dashboardBalance=document.getElementById('public-dashboard-balance');if(dashboardBalance)dashboardBalance.textContent=money(paid-spent);
   const nextLesson=document.getElementById('public-next-lesson');if(nextLesson){const active=ls.find(l=>publicCalendarTimeStatus(l)==='in_progress');const next=active||future[0];nextLesson.textContent=next?(active?'🟢 Lesson in progress: ':'Next lesson: ')+next.date+' · '+displayTime(next.time):'No upcoming lessons scheduled.';}
   renderPublicLessonsHistory(ls);
   renderPublicStudentCalendar(ls);
   updatePublicJoinButton();
   startPublicJoinPolling(new URLSearchParams(location.search).get('student'));
-  startPublicFinanceRefresh();
 
 
 
@@ -3180,14 +3049,13 @@ async function initApp(){
       throw error;
     }
 
-    if(typeof ppTeacherInviteSetup==='function'&&await ppTeacherInviteSetup(session))return;
     if(!session){
       window.currentUser=null;
       resetIntegratedMaterials();
       showTeacherLanding();
       return;
     }
-    if(typeof ppCheckTeacherAccess==='function'&&!await ppCheckTeacherAccess(session.user))return;
+
     window.currentUser=session.user;
     await ppRestoreTeacherAppearance(session.user);
     if(window.currentUser?.id!==session.user.id)return;
@@ -3669,10 +3537,10 @@ function showPublicHomeworkMaterial(assignment,studentId){
  const resumeKey='pp-open-homework:'+studentId;
  try{sessionStorage.setItem(resumeKey,assignment.id);}catch{}
  const clearResume=()=>{try{sessionStorage.removeItem(resumeKey);}catch{}};
- const overlay=document.createElement('div');overlay.id='student-live-material';overlay.dataset.compactStudentLive='true';overlay.dataset.mode='homework';overlay.style.cssText='position:fixed;inset:0;z-index:99999;background:var(--card-bg);overflow:auto';
+ const overlay=document.createElement('div');overlay.id='student-live-material';delete overlay.dataset.compactStudentLive;overlay.dataset.mode='homework';overlay.style.cssText='position:fixed;inset:0;z-index:99999;background:var(--card-bg);overflow:auto';
  const source=document.querySelector('#student-public-view .app-header[data-shared-header="1"]');
  const header=source?source.cloneNode(true):createAppHeader('student');
- const back=document.createElement('button');back.type='button';back.className='pp-student-return';back.textContent=homeworkText('← Back to dashboard','← В кабинет');back.classList.add('pp-homework-close');back.setAttribute('aria-label',homeworkText('Back to dashboard','В кабинет'));back.title=back.getAttribute('aria-label');
+ const back=document.createElement('button');back.type='button';back.className='pp-student-return';back.textContent=homeworkText('Close','Закрыть');back.classList.add('pp-homework-close');back.setAttribute('aria-label',homeworkText('Exit homework','Выйти из домашней работы'));back.title=back.getAttribute('aria-label');
  let cleanup,timer,queue=Promise.resolve(),dirty=false,busy=false;
  let answers=assignment.answers||{},readOnly=['submitted','reviewed'].includes(assignment.status);
  const status=document.createElement('span');
@@ -3690,11 +3558,11 @@ function showPublicHomeworkMaterial(assignment,studentId){
   queue=task;return task.catch(e=>{status.textContent=homeworkText('Not saved: ','Не сохранено: ')+(e.message||e);throw e;});
  }
  function onChange(next){if(readOnly||busy)return;answers=next;dirty=true;clearTimeout(timer);timer=setTimeout(()=>{void save().catch(()=>{});},500);}
- back.onclick=async()=>{if(busy)return;busy=true;try{if(dirty)await save();else await queue;clearResume();cleanup?.();overlay.remove();switchPublicStudentTab('dashboard');void refreshPublicHomework(studentId);}catch(e){ppNotify(e.message||e);}finally{busy=false;}};
+ back.onclick=async()=>{if(busy)return;busy=true;try{if(dirty)await save();else await queue;clearResume();cleanup?.();overlay.remove();void refreshPublicHomework(studentId);}catch(e){ppNotify(e.message||e);}finally{busy=false;}};
  submit.onclick=async()=>{if(busy||readOnly||!await ppConfirmAction(homeworkText('Submit this homework? You cannot edit it after submission.','Сдать работу? После сдачи редактирование будет недоступно.')))return;busy=true;submit.disabled=true;try{await save(true);clearResume();readOnly=true;void refreshPublicHomework(studentId);const done=document.createElement('dialog');done.className='app-card';done.style.width='min(420px,92vw)';const heading=document.createElement('h2');heading.textContent=homeworkText('✓ Homework submitted','✓ Домашняя работа сдана');const message=document.createElement('p');message.textContent=homeworkText('Your homework has been submitted successfully.','Домашняя работа успешно отправлена преподавателю.');const finish=document.createElement('button');finish.type='button';finish.className='pp-student-join';finish.style.cssText='display:block;width:100%;margin-top:20px';finish.textContent=homeworkText('Close','Закрыть');finish.onclick=()=>done.close();done.append(heading,message,finish);document.body.append(done);done.addEventListener('close',()=>{done.remove();cleanup?.();overlay.remove();void refreshPublicHomework(studentId);},{once:true});submit.hidden=true;done.showModal();}catch(e){ppNotify(e.message||e);}finally{busy=false;submit.disabled=false;}};
- if(header){prepareAppHeader(header,'student');header.removeAttribute('id');header.classList.add('pp-student-live-header','student-brand-header');header.dataset.sharedHeader='1';header.querySelectorAll(':scope > button:not(.app-header-brand)').forEach(n=>n.remove());header.querySelectorAll('[id]').forEach(n=>n.removeAttribute('id'));header.querySelectorAll('[onclick]').forEach(n=>n.removeAttribute('onclick'));ppBindStudentDashboardLogo(header,()=>back.click());overlay.append(header);}
+ if(header){header.querySelectorAll('[id]').forEach(n=>n.removeAttribute('id'));header.querySelectorAll('[onclick]').forEach(n=>n.removeAttribute('onclick'));header.querySelectorAll('.pp-student-join').forEach(n=>n.remove());const actions=header.querySelector('.pp-student-header-actions');if(actions){installStudentProfileMenu(actions);;}overlay.append(header);}
  const main=document.createElement('main');main.className='pp-student-live-main';
- const host=document.createElement('div');host.className='pp-homework-content';const headingText=document.createElement('strong');headingText.textContent=homeworkText('Homework','Домашняя работа');const headingGroup=document.createElement('div');headingGroup.className='pp-homework-heading-group';headingGroup.append(headingText);if(readOnly){const badge=document.createElement('span');badge.className='pp-homework-state';badge.textContent=assignment.status==='reviewed'?homeworkText('Reviewed','Проверено'):homeworkText('Submitted','Сдано');const eye=document.createElement('span');eye.className='pp-homework-view-icon';eye.title=homeworkText('Read only','Только просмотр');eye.setAttribute('role','img');eye.setAttribute('aria-label',eye.title);eye.tabIndex=0;eye.innerHTML='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>';headingGroup.append(badge,eye);}const notebookActions=header?.querySelector('.pp-student-header-actions')||document.createElement('div');notebookActions.classList.add('app-header-actions','pp-student-header-actions','pp-homework-heading-actions');notebookActions.replaceChildren();status.className='pp-homework-save-status';status.setAttribute('role','status');submit.classList.add('pp-homework-submit');if(!readOnly)headingGroup.append(status);notebookActions.append(back);if(ppCanOpenNotebook()){const notebook=ppNotebookButton();notebook.classList.add('mb-preview-notebook-button');notebookActions.append(notebook);}if(!readOnly)notebookActions.append(submit);if(header){header.append(headingGroup,notebookActions);}else{main.append(headingGroup,notebookActions);}if(String(assignment.teacher_feedback||'').trim()){const feedback=document.createElement('aside');feedback.className='pp-homework-feedback';const label=document.createElement('strong');label.textContent=homeworkText('Teacher feedback','Комментарий преподавателя');const message=document.createElement('div');message.textContent=assignment.teacher_feedback;const toggle=document.createElement('button');toggle.type='button';toggle.className='pp-homework-feedback-toggle';toggle.setAttribute('aria-expanded','true');const updateToggle=()=>{toggle.textContent=message.hidden?'＋':'×';toggle.setAttribute('aria-expanded',String(!message.hidden));toggle.setAttribute('aria-label',message.hidden?homeworkText('Expand feedback','Развернуть комментарий'):homeworkText('Collapse feedback','Свернуть комментарий'));toggle.title=toggle.getAttribute('aria-label');};toggle.onclick=()=>{message.hidden=!message.hidden;updateToggle();};updateToggle();feedback.append(label,toggle,message);main.append(feedback);}main.append(host);overlay.append(main);document.body.append(overlay);
+ const host=document.createElement('div');host.className='pp-homework-content';const heading=document.createElement('div');heading.className='pp-homework-heading';const headingText=document.createElement('strong');headingText.textContent=homeworkText('Homework','Домашняя работа');const headingGroup=document.createElement('div');headingGroup.className='pp-homework-heading-group';headingGroup.append(headingText);if(readOnly){const badge=document.createElement('span');badge.className='pp-homework-state';badge.textContent=assignment.status==='reviewed'?homeworkText('Reviewed','Проверено'):homeworkText('Submitted','Сдано');const eye=document.createElement('span');eye.className='pp-homework-view-icon';eye.title=homeworkText('Read only','Только просмотр');eye.setAttribute('role','img');eye.setAttribute('aria-label',eye.title);eye.tabIndex=0;eye.innerHTML='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>';headingGroup.append(badge,eye);}const notebookActions=document.createElement('div');notebookActions.className='pp-homework-heading-actions';status.className='pp-homework-save-status';status.setAttribute('role','status');submit.classList.add('pp-homework-submit');if(!readOnly)headingGroup.append(status);if(ppCanOpenNotebook())notebookActions.append(ppNotebookButton());if(!readOnly)notebookActions.append(submit);notebookActions.append(back);heading.append(headingGroup,notebookActions);main.append(heading);if(String(assignment.teacher_feedback||'').trim()){const feedback=document.createElement('aside');feedback.className='pp-homework-feedback';const label=document.createElement('strong');label.textContent=homeworkText('Teacher feedback','Комментарий преподавателя');const message=document.createElement('div');message.textContent=assignment.teacher_feedback;const toggle=document.createElement('button');toggle.type='button';toggle.className='pp-homework-feedback-toggle';toggle.setAttribute('aria-expanded','true');const updateToggle=()=>{toggle.textContent=message.hidden?'＋':'×';toggle.setAttribute('aria-expanded',String(!message.hidden));toggle.setAttribute('aria-label',message.hidden?homeworkText('Expand feedback','Развернуть комментарий'):homeworkText('Collapse feedback','Свернуть комментарий'));toggle.title=toggle.getAttribute('aria-label');};toggle.onclick=()=>{message.hidden=!message.hidden;updateToggle();};updateToggle();feedback.append(label,toggle,message);main.append(feedback);}main.append(host);overlay.append(main);document.body.append(overlay);
  // The snapshot contains only the assigned section. Normalize its stage flag
  // for the existing student renderer, which excludes homework during live lessons.
  const plan={...assignment.plan,stages:assignment.plan.stages.map(s=>({...s,homework:false}))};

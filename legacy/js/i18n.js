@@ -214,25 +214,24 @@
   }
   function setLanguage(next) {
     language = next === 'en' ? 'en' : 'ru';
-    try { localStorage.setItem(STORAGE_KEY, language); localStorage.setItem('mec:language', language); } catch {}
-    updateButtons();
+    localStorage.setItem(STORAGE_KEY, language);
+    localStorage.setItem('mec:language', language);
     window.dispatchEvent(new CustomEvent('profiprofit:language',{detail:{language}}));
+    updateButtons();
     translateNode(document.body);
     if (typeof renderWeek === 'function') renderWeek();
     if (typeof renderDay === 'function') renderDay();
     if (typeof renderStudents === 'function' && document.getElementById('students-list')) renderStudents();
     if (typeof renderDashboard === 'function' && document.getElementById('dashboard-cards')) renderDashboard();
     if (typeof updateCurrencyLabel === 'function') updateCurrencyLabel();
-    if (typeof renderTeacherHeaderGreeting === 'function') renderTeacherHeaderGreeting();
     if (typeof applyTheme === 'function') { try { applyTheme(localStorage.getItem('profiprofit-theme') === 'dark' ? 'dark' : 'light'); } catch(e) { applyTheme('light'); } }
   }
   window.addEventListener('classroom:language', event => { const next=event.detail?.language; if ((next==='en'||next==='ru') && next!==language) setLanguage(next); });
   window.getLanguage = () => language;
   window.setLanguage = setLanguage;
   window.toggleLanguage = () => setLanguage(language === 'ru' ? 'en' : 'ru');
-  // Listen in capture so a profile/menu handler cannot swallow a language click.
-  document.addEventListener('click', event => { const toggle = event.target.closest?.('[data-language-toggle]'); if (!toggle || toggle.disabled) return; event.preventDefault(); window.toggleLanguage(); }, true);
   document.addEventListener('DOMContentLoaded', () => {
+    document.addEventListener('click', event => { const toggle = event.target.closest?.('[data-language-toggle]'); if (!toggle) return; event.preventDefault(); window.toggleLanguage(); });
     updateButtons();
     translateNode(document.body);
     const observer = new MutationObserver(records => records.forEach(record => {

@@ -55,8 +55,6 @@ try{
  check(fields.every(el=>getComputedStyle(el).borderTopWidth==='1px'&&getComputedStyle(el).borderTopColor==='rgb(130, 115, 143)'),'dark Settings needs distinct input borders');
  check(getComputedStyle(telegramLink).color==='rgb(229, 212, 255)','dark Telegram link lacks contrast');
  setLanguage(initialLanguage);
- const languageButton=document.createElement('button');languageButton.setAttribute('data-language-toggle','');languageButton.addEventListener('click',e=>e.stopPropagation());document.body.append(languageButton);
- const nextLanguage=initialLanguage==='en'?'ru':'en';languageButton.click();check(getLanguage()===nextLanguage&&document.documentElement.lang===nextLanguage&&localStorage.getItem('profiprofit-language')===nextLanguage,'teacher language click did not update or persist');languageButton.click();check(getLanguage()===initialLanguage,'teacher language toggle did not switch back');languageButton.remove();
  settings.remove();
 
  for(const theme of ['light','dark']){
@@ -94,8 +92,7 @@ try{
   const brand=document.createElement('header');brand.id='teacher-header';brand.className='app-header';document.querySelector('#teacher-app').prepend(brand);
   const buildTools=styleFixture.querySelector('.mb-builder-toolbar'),previewTools=styleFixture.querySelector('.mb-preview-top');
   const buildButton=getComputedStyle(buildTools.querySelector('.mb-mode-switch')),previewButton=getComputedStyle(previewTools.querySelector('button'));
-  for(const key of ['boxShadow','backgroundColor','borderTopColor'])check(buildButton[key]===previewButton[key],theme+' builder toolbar palette differs: '+key);
-  check(buildButton.height==='40px'&&previewButton.height==='36px'&&previewButton.borderRadius==='8px'&&previewButton.fontSize==='13px'&&previewButton.fontWeight==='500',theme+' classroom header controls must be compact while editor controls remain unchanged');
+  for(const key of ['height','borderRadius','fontSize','fontWeight','boxShadow','backgroundColor','borderTopColor'])check(buildButton[key]===previewButton[key],theme+' builder toolbar button differs: '+key);
   check(getComputedStyle(buildTools).backgroundColor===getComputedStyle(previewTools).backgroundColor,theme+' toolbar surfaces differ');
   const expectedGlass=theme==='dark'?'rgba(33, 28, 43, 0.9)':'rgba(255, 255, 255, 0.82)';
   for(const panel of [brand,buildTools,previewTools,styleFixture.querySelector('.mb-breadcrumb')]){
@@ -107,26 +104,9 @@ try{
   delete previewTools.dataset.contentBehind;
   check(getComputedStyle(previewTools).backgroundColor===expectedGlass,theme+' toolbar glass not restored');
   check(getComputedStyle(brand).backgroundColor===getComputedStyle(styleFixture.querySelector('.mb-breadcrumb')).backgroundColor,theme+' brand header is more transparent than breadcrumb');
-  const adminRail=document.createElement('aside');adminRail.className='native-sidebar';
-  adminRail.innerHTML='<button data-native-tab="admin" data-platform-admin-sidebar hidden><span class="native-nav-text">Admin</span></button>';
-  document.querySelector('#teacher-app>.native-layout').prepend(adminRail);
-  const adminButton=adminRail.querySelector('[data-platform-admin-sidebar]');
-  for(const wallpaper of [true,false]){
-   root.toggleAttribute('data-pp-teacher-wallpaper',wallpaper);
-   check(getComputedStyle(adminButton).display==='none',theme+' admin entry visible before authorization');
-   adminButton.hidden=false;
-   check(getComputedStyle(adminButton).display!=='none',theme+' authorized admin entry remains hidden');
-   adminButton.hidden=true;
-  }
-  root.setAttribute('data-pp-teacher-wallpaper','');adminRail.remove();
-
   const saveStyle=getComputedStyle(buildTools.querySelector('.mb-manual-save'));
   const footerActions=document.createElement('div');footerActions.className='mb-builder-actions mb-builder-bottom-actions';footerActions.innerHTML='<button class="primary mb-manual-save">Save</button><button class="primary mb-save-add-exercise">Save &amp; add exercise</button>';
   styleFixture.querySelector('.mb-authoring').append(footerActions);
-  const footerStyle=getComputedStyle(footerActions),headerStyle=getComputedStyle(buildTools);
-  for(const key of ['backgroundColor','backdropFilter','borderTopLeftRadius','borderBottomRightRadius','minHeight','paddingTop','paddingLeft','paddingRight','paddingBottom'])check(footerStyle[key]===headerStyle[key],theme+' Builder footer surface differs: '+key);
-  check(footerStyle.marginTop===headerStyle.marginBottom,theme+' Builder panel gaps differ');
-
   const actionDialog=document.createElement('dialog');actionDialog.className='mb-dialog';actionDialog.innerHTML='<div class="mb-dialog-actions"><button type="button">Cancel</button><button class="primary">Create</button></div>';styleFixture.querySelector('.mb-authoring').append(actionDialog);actionDialog.showModal();
   for(const control of [...footerActions.querySelectorAll('button'),actionDialog.querySelector('button.primary')]){
    const s=getComputedStyle(control);
@@ -134,25 +114,16 @@ try{
   }
   const cancelStyle=getComputedStyle(actionDialog.querySelector('button:not(.primary)'));
   check(cancelStyle.height===saveStyle.height&&cancelStyle.fontSize===saveStyle.fontSize&&cancelStyle.fontWeight===saveStyle.fontWeight&&cancelStyle.backgroundColor!==saveStyle.backgroundColor,theme+' dialog secondary button not aligned');
-  check(cancelStyle.boxShadow==='none'&&getComputedStyle(actionDialog.querySelector('button.primary')).boxShadow==='none',theme+' dialog action shadows');
-  check(getComputedStyle(actionDialog).boxShadow!=='none',theme+' dialog surface elevation lost');
   actionDialog.close();actionDialog.remove();footerActions.remove();
 
-  for(const key of ['borderTopWidth','borderTopStyle'])check(saveStyle[key]===previewButton[key],theme+' Save button border differs: '+key);
-  // Primary and neutral controls share flat geometry; semantic color remains.
-  check(saveStyle.boxShadow==='none'&&previewButton.boxShadow==='none'&&buildButton.boxShadow==='none',theme+' toolbar controls must be flat');
-  for(const name of ['violet-hover','violet-active','gold-rest','gold-hover','gold-active']){
-   check(getComputedStyle(document.documentElement).getPropertyValue('--pp-'+name+'-shadow').trim()==='none',theme+' elevated control state: '+name);
-  }
-  const noteProbe=document.createElement('div');noteProbe.className='mb-teacher-note-heading';noteProbe.innerHTML='<button class="mb-teacher-note-toggle" aria-expanded="true">Teacher note</button>';styleFixture.querySelector('.mb-authoring').append(noteProbe);
-  check(getComputedStyle(noteProbe.querySelector('button')).boxShadow==='none',theme+' teacher note toggle shadow');noteProbe.remove();
+  for(const key of ['height','borderRadius','fontSize','fontWeight','boxShadow','borderTopWidth','borderTopStyle'])check(saveStyle[key]===previewButton[key],theme+' Save button differs: '+key);
   check(saveStyle.color==='rgb(255, 255, 255)'&&saveStyle.backgroundColor==='rgb(166, 107, 0)',theme+' Save primary contrast differs');
   // Geometry must be tested with only one active mode, as in production.
   const lesson=materials.querySelector(':scope>.mb-student-preview');
   const previewSample=styleFixture.querySelector('.mb-student-preview');
   const author=styleFixture.querySelector('.mb-authoring');
   const layout=document.querySelector('#teacher-app>.native-layout');
-  const sidebar=document.createElement('aside');sidebar.className='native-sidebar';sidebar.innerHTML='<button type="button" class="native-sidebar-toggle classroom-sidebar-toggle" aria-label="Collapse or expand menu"><svg viewBox="0 0 24 24"><path d="m13 7-5 5 5 5"/></svg></button><button data-native-tab="dashboard">Dashboard</button><button data-native-tab="students">Students</button><button data-native-tab="materials">Materials</button>';
+  const sidebar=document.createElement('aside');sidebar.className='native-sidebar';sidebar.innerHTML='<button data-native-tab="materials">Materials</button>';
   layout.prepend(sidebar);
   document.querySelector('#teacher-app>.native-workspace').append(brand);
   lesson.remove();previewSample.remove();
@@ -166,13 +137,6 @@ try{
 
   check(getComputedStyle(structurePanel).backgroundColor===expectedGlass&&getComputedStyle(structurePanel).backdropFilter==='blur(1px)',theme+' material structure glass differs from toolbar');
 
-  const librarySurface=document.createElement('section');librarySurface.className='ml-preview local-materials-preview';librarySurface.innerHTML='<div class="ml-layout"><aside class="ml-folders">Folders</aside><div class="ml-workspace"><div class="ml-library-topline">Materials</div></div></div>';materials.append(librarySurface);
-  for(const panel of librarySurface.querySelectorAll('.ml-folders,.ml-workspace')){
-   const style=getComputedStyle(panel);
-   check(style.backgroundColor===expectedGlass&&style.backdropFilter==='blur(1px)',theme+' library panel surface differs from header: '+panel.className+' '+style.backgroundColor);
-   check(style.borderTopLeftRadius===panelRadius,theme+' library panel radius differs');
-  }
-  librarySurface.remove();
   const menuToggle=document.createElement('button');menuToggle.className='mb-builder-nav-toggle';menuToggle.dataset.builderMenu='';menuToggle.textContent='Menu';buildTools.prepend(menuToggle);
   for(const collapsed of [false,true]){
    layout.classList.toggle('sidebar-collapsed',collapsed);
@@ -184,7 +148,7 @@ try{
    layout.classList.add('pp-mobile-open');
    check(getComputedStyle(sidebar).display==='flex'&&getComputedStyle(sidebar).position==='fixed',theme+' navigation overlay did not open');
    check(Math.abs(buildTools.getBoundingClientRect().width-bar.width)<=2,theme+' opening navigation shrinks workspace');
-   check(getComputedStyle(sidebar).backgroundColor===expectedGlass&&getComputedStyle(sidebar).backdropFilter==='blur(1px)',theme+' navigation overlay surface differs from header');
+   check(getComputedStyle(sidebar).backgroundColor.startsWith('rgb('),theme+' navigation overlay must be opaque');
    layout.classList.remove('pp-mobile-open');
    const breadcrumb=author.querySelector('.mb-breadcrumb');breadcrumb.remove();author.dataset.focusMode='true';
    check(Math.abs(buildTools.getBoundingClientRect().left-brandBox.left)<=2&&Math.abs(buildTools.getBoundingClientRect().right-brandBox.right)<=2,theme+' collapsed Builder must fill page width');
@@ -193,7 +157,7 @@ try{
    author.replaceWith(previewSample);
    const previewMenu=menuToggle.cloneNode(true);previewTools.querySelector('.mb-preview-tools-row').prepend(previewMenu);
    const previewLogo=document.createElement('img');previewLogo.className='mb-focus-brand';previewTools.querySelector('.mb-preview-tools-row').append(previewLogo);
-   check(previewMenu.getBoundingClientRect().width===36&&previewLogo.getBoundingClientRect().width===40&&previewLogo.getBoundingClientRect().height===40,theme+' Preview menu or logo size differs');
+   check(previewMenu.getBoundingClientRect().width===40&&previewLogo.getBoundingClientRect().width===40&&previewLogo.getBoundingClientRect().height===40,theme+' Preview menu or logo size differs');
    check(getComputedStyle(sidebar).display==='none',theme+' Preview reserves permanent navigation rail');
    const compactPreview=previewTools.getBoundingClientRect();
    layout.classList.add('pp-mobile-open');
@@ -205,67 +169,8 @@ try{
    delete previewSample.dataset.focusMode;
    delete author.dataset.focusMode;author.prepend(breadcrumb);
   }
-
-  // Compare ordinary teacher workspace tabs without the full-width editor mounted.
-  layout.classList.remove('sidebar-collapsed');styleFixture.remove();
-  if(innerWidth>=769){
-   const main=layout.querySelector('#teacher-main'),metrics=main.querySelector('#dashboard-cards');
-   const oldMetricHtml=metrics.innerHTML,oldMetricClass=metrics.className;
-   const tabs=[...main.children],oldHidden=tabs.map(t=>t.classList.contains('hidden'));
-   const students=document.createElement('section');students.id='tab-students';
-   students.innerHTML='<div class="native-page-heading"><h1>Students</h1></div><div class="native-students-grid"><div class="native-students-panel app-card">Student list</div><div class="native-student-detail app-card">Student details</div></div>';
-   main.append(students);
-   const calendar=document.createElement('div');calendar.id='dashboard-calendar';calendar.innerHTML='<div class="app-card">Calendar</div>';dashboard.append(calendar);
-   const library=document.createElement('div');library.className='ml-preview ml-tree-collapsed';
-   library.innerHTML='<div class="ml-layout"><div class="ml-workspace">My Materials</div></div>';
-   materials.append(library);
-   metrics.className='native-metric-strip';
-   metrics.innerHTML=['Active students','Accrued this month','Earned all time','Lessons today','Payments received this month','Low student balances'].map(label=>'<button class="app-card"><div class="flex items-center justify-between gap-2 mb-3"><span>'+label+'</span><span>+</span></div><div>120 BYN</div></button>').join('');
-   for(const collapsed of [false,true]){
-    layout.classList.toggle('sidebar-collapsed',collapsed);
-    let commonLeft;
-    for(const [tab,first] of [[dashboard,metrics],[students,students],[main.querySelector('#tab-materials'),library]]){
-     for(const el of [...tabs,students])el.classList.toggle('hidden',el!==tab);
-     const side=sidebar.getBoundingClientRect(),content=first.getBoundingClientRect(),mainRect=main.getBoundingClientRect();
-     const gap=parseFloat(getComputedStyle(layout).columnGap);
-     const collapse=sidebar.querySelector('.classroom-sidebar-toggle'),toggleBox=collapse.getBoundingClientRect();
-     const navFirst=sidebar.querySelector('[data-native-tab]'),navBox=navFirst.getBoundingClientRect();
-     check(getComputedStyle(collapse).position==='absolute',theme+' collapse toggle reserves a row');
-     check(Math.abs((toggleBox.left+toggleBox.right)/2-side.right)<=2,theme+' collapse toggle not on sidebar boundary');
-     check(Math.abs(navBox.top-side.top-parseFloat(getComputedStyle(sidebar).paddingTop))<=2,theme+' first nav item has extra top space');
-     check(toggleBox.width===28&&toggleBox.height===38,theme+' collapse toggle geometry');
-     const lastNav=[...sidebar.querySelectorAll('[data-native-tab]')].at(-1).getBoundingClientRect();
-     check(toggleBox.top>=lastNav.bottom+2&&Math.abs(side.bottom-toggleBox.bottom-8)<=2,theme+' collapse toggle not below menu');
-     check(getComputedStyle(collapse).backgroundColor===(theme==='dark'?'rgb(57, 50, 69)':'rgb(244, 245, 247)'),theme+' transparent collapse control');
-     const hit=document.elementFromPoint((toggleBox.left+toggleBox.right)/2,(toggleBox.top+toggleBox.bottom)/2);
-     check(hit===collapse||collapse.contains(hit),theme+' boundary control not clickable');
-     check((getComputedStyle(collapse.querySelector('svg')).transform!=='none')===collapsed,theme+' collapse arrow direction wrong');
-
-     check(Math.abs(content.left-mainRect.left)<=2,theme+' content has extra horizontal padding: '+tab.id);
-     check(Math.abs(content.left-side.right-gap)<=2,theme+' sidebar gutter differs: '+tab.id);
-     check(Math.abs(content.top-mainRect.top)<=2,theme+' content top differs: '+tab.id);
-     if(commonLeft===undefined)commonLeft=content.left;
-     else check(Math.abs(content.left-commonLeft)<=2,theme+' content jumps between tabs');
-     check(getComputedStyle(sidebar).backgroundColor===expectedGlass&&getComputedStyle(sidebar).backdropFilter==='blur(1px)',theme+' sidebar glass differs from Classroom: '+getComputedStyle(sidebar).backgroundColor+' / '+getComputedStyle(sidebar).backdropFilter);
-     const surfaces=tab===dashboard?[...metrics.children,calendar]:tab===students?[students]:[library.querySelector('.ml-workspace')];
-     for(const panel of surfaces){const style=getComputedStyle(panel);check(style.backgroundColor===expectedGlass&&style.backdropFilter==='blur(1px)',theme+' mismatched workspace surface '+tab.id+': '+style.backgroundColor);check(style.borderTopLeftRadius==='12px',theme+' inconsistent workspace radius '+tab.id);}
-     if(tab===students){for(const panel of students.querySelectorAll('.native-students-panel,.native-student-detail'))check(getComputedStyle(panel).backgroundColor==='rgba(0, 0, 0, 0)',theme+' double layer in Students');}
-     if(tab===dashboard){
-      const heights=[...metrics.children].map(el=>el.getBoundingClientRect().height);
-      check(Math.max(...heights)-Math.min(...heights)<=2,theme+' unequal dashboard card heights');
-      for(const row of [...metrics.children]){
-       const peers=[...metrics.children].filter(el=>Math.abs(el.getBoundingClientRect().top-row.getBoundingClientRect().top)<=2);
-       check(peers.every(el=>Math.abs(el.lastElementChild.getBoundingClientRect().bottom-row.lastElementChild.getBoundingClientRect().bottom)<=2),theme+' dashboard values not aligned');
-      }
-     }
-    }
-   }
-   metrics.innerHTML=oldMetricHtml;metrics.className=oldMetricClass;
-   calendar.remove();students.remove();library.remove();tabs.forEach((t,i)=>t.classList.toggle('hidden',oldHidden[i]));
-   layout.classList.remove('sidebar-collapsed');
-  }
-  sidebar.remove();materials.prepend(lesson);
-  brand.remove();
+  layout.classList.remove('sidebar-collapsed');sidebar.remove();materials.prepend(lesson);
+  brand.remove();styleFixture.remove();
 
   const picker=document.querySelector('#calendar-live-picker');picker.classList.remove('hidden');
   const color=getComputedStyle(picker.firstElementChild).backgroundColor;
@@ -309,27 +214,16 @@ try{
    const exercise=live.querySelector('.pp-student-pointer');exercise.scrollTop=350;
    check(exercise.scrollTop>0&&Math.abs(liveTitle.getBoundingClientRect().top-titleTop)<2,theme+' narrow exercise scroll hides student notes');
   }
-  // Check real host and bundle cascade, including normal, selected, graded and disabled controls.
-  const contrast=document.createElement('section');contrast.className='mb-builder mb-student-preview';contrast.innerHTML='<div class="mb-preview-footer"><button class="mb-student-previous mb-navigation-arrow">Previous</button><button class="mb-student-next mb-navigation-arrow" disabled>Next</button></div><div class="mb-student-body"><div class="mb-inline-group"><button class="mb-inline-answer-option" aria-pressed="false">house</button><button class="mb-inline-answer-option" aria-pressed="true">fish</button><button class="mb-inline-answer-option" data-result="correct">chicken</button><button class="mb-inline-answer-option" data-result="incorrect">meat</button></div></div>';live.querySelector('.pp-student-pointer').append(contrast);
-  if(theme==='dark'){
-   const [normal,disabled]=contrast.querySelectorAll('.mb-navigation-arrow');
-   check(getComputedStyle(normal).backgroundColor==='rgb(57, 50, 69)'&&getComputedStyle(disabled).backgroundColor==='rgb(48, 42, 59)','dark arrow surfaces: '+getComputedStyle(normal).backgroundColor+' / '+getComputedStyle(disabled).backgroundColor);
-   const expected=[['rgb(57, 50, 69)','rgb(240, 237, 245)'],['rgb(81, 67, 95)','rgb(240, 237, 245)'],['rgb(32, 63, 43)','rgb(162, 232, 182)'],['rgb(76, 41, 46)','rgb(255, 182, 182)']];
-   [...contrast.querySelectorAll('.mb-inline-answer-option')].forEach((el,i)=>{const style=getComputedStyle(el);check(style.backgroundColor===expected[i][0]&&style.color===expected[i][1],'dark inline state '+i+' '+style.backgroundColor+' '+style.color);});
-  }
-  contrast.remove();
   const sample=document.createElement('section');sample.className='mb-builder mb-student-preview';sample.innerHTML='<div class="mb-preview-controls"><div id="pointerToolbar" class="mb-preview-pointer"><button id="pointerToggle">Pointer</button></div><button class="mb-preview-notebook-button">My Notebook</button><button class="mb-notes-mobile-toggle">Live Notes</button></div><div class="mb-preview-footer"><button class="mb-student-next mb-navigation-arrow" aria-label="Next">›</button></div>';live.querySelector('.pp-student-pointer').append(sample);const outer=sample.querySelector('#pointerToolbar'),next=sample.querySelector('.mb-student-next');check(getComputedStyle(outer).borderTopWidth==='0px'&&getComputedStyle(outer).boxShadow==='none',theme+' double pointer frame');check(next.getBoundingClientRect().width===36&&next.getBoundingClientRect().height===36&&getComputedStyle(next).backgroundColor!=='rgb(166, 107, 0)',theme+' compact arrow geometry or surface differs');check(getComputedStyle(sample.querySelector('.mb-notes-mobile-toggle')).display==='none',theme+' extra learner notes button');
   liveNotes.dataset.notesUpdated='true';check(getComputedStyle(liveNotes).animationName==='pp-notes-attention'&&getComputedStyle(liveNotes).animationIterationCount==='2',theme+' student notes attention missing');live.remove();
   const compact=document.createElement('div');compact.id='student-live-material';compact.dataset.compactStudentLive='true';compact.style.cssText='position:fixed;inset:0;overflow:auto';
-  compact.innerHTML='<header class="app-header pp-student-live-header"><button class="app-header-brand"><img width="50" height="50" alt="Logo"><span><span class="text-2xl">ProfiProfit</span><span class="text-sm">Your space to learn</span></span></button><div class="pp-student-header-actions"><div data-pp-live-status></div><div data-pp-live-pointer><div id="pointerToolbar" class="mb-preview-pointer compact-annotation-toolbar"><button id="pointerToggle" class="mb-annotation-toggle" aria-pressed="false" aria-label="Pointer" title="Pointer"><svg width="20" height="20" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 20 20 4"/></svg></button><div id="pointerTools" hidden><div class="annotation-tool-icons"><button>Pen</button><button>Line</button><button>Mark</button><button>Oval</button></div><select><option>2px</option></select><button>Undo</button><button>Clear</button></div></div></div><button class="pp-student-return">Back</button><div data-pp-live-actions><button class="mb-preview-vocabulary-button">Vocabulary</button><button class="mb-preview-notebook-button">Notebook</button></div></div></header><div class="pp-student-live-layout pp-student-live-one-page"><main class="pp-student-live-main"><div class="pp-student-live-content"><div class="pp-student-pointer"><div class="profiprofit-student-lesson"><section class="mb-builder mb-student-preview" data-student-live-compact="true" data-lesson-inner-scroll="true"><div class="mb-preview-workspace"><article class="mb-student-card"><div class="mb-preview-footer mb-lesson-navigation"><button class="mb-student-previous mb-navigation-arrow" aria-label="Previous">‹</button><div class="mb-preview-progress"><button class="current"></button><button></button></div><button class="mb-student-next mb-navigation-arrow" aria-label="Next">›</button></div><div class="mb-student-body"><div style="height:1800px">Tall exercise</div></div><div class="mb-preview-footer mb-lesson-navigation"><button class="mb-student-previous mb-navigation-arrow" aria-label="Previous">‹</button><div class="mb-preview-progress"><button class="current"></button><button></button></div><button class="mb-student-next mb-navigation-arrow" aria-label="Next">›</button></div></article></div></section></div></div><aside class="pp-student-live-notes"><h3>Notes</h3><div class="pp-student-notes-content"></div></aside></div></main></div>';
+  compact.innerHTML='<header class="app-header pp-student-live-header"><button class="app-header-brand"><img width="50" height="50" alt="Logo"><span><span class="text-2xl">ProfiProfit</span><span class="text-sm">Your space to learn</span></span></button><div data-pp-live-pointer><div id="pointerToolbar" class="mb-preview-pointer compact-annotation-toolbar"><button id="pointerToggle" aria-pressed="false">Pointer</button><div id="pointerTools" hidden><div class="annotation-tool-icons"><button>Pen</button><button>Line</button><button>Mark</button><button>Oval</button></div><select><option>2px</option></select><button>Undo</button><button>Clear</button></div></div></div><div class="pp-student-header-actions"><button class="pp-student-return">Back</button><div data-pp-live-actions><button class="mb-preview-vocabulary-button">Vocabulary</button><button class="mb-preview-notebook-button">Notebook</button></div></div></header><div class="pp-student-live-layout pp-student-live-one-page"><main class="pp-student-live-main"><div class="pp-student-live-content"><div class="pp-student-pointer"><div class="profiprofit-student-lesson"><section class="mb-builder mb-student-preview" data-student-live-compact="true" data-lesson-inner-scroll="true"><div class="mb-preview-workspace"><article class="mb-student-card"><div class="mb-preview-footer mb-lesson-navigation"><button class="mb-student-previous mb-navigation-arrow" aria-label="Previous">‹</button><div class="mb-preview-progress"><button class="current"></button><button></button></div><button class="mb-student-next mb-navigation-arrow" aria-label="Next">›</button></div><div class="mb-student-body"><div style="height:1800px">Tall exercise</div></div><div class="mb-preview-footer mb-lesson-navigation"><button class="mb-student-previous mb-navigation-arrow" aria-label="Previous">‹</button><div class="mb-preview-progress"><button class="current"></button><button></button></div><button class="mb-student-next mb-navigation-arrow" aria-label="Next">›</button></div></article></div></section></div></div><aside class="pp-student-live-notes"><h3>Notes</h3><div class="pp-student-notes-content"></div></aside></div></main></div>';
   document.body.append(compact);
   const compactHeader=compact.querySelector('header'),compactProgress=compact.querySelector('.mb-preview-progress'),compactNotes=compact.querySelector('aside'),compactScroll=compact.querySelector('.mb-preview-workspace');
   const exerciseCard=compactScroll.querySelector('.mb-student-card'),exerciseBody=exerciseCard.querySelector('.mb-student-body');
   check(exerciseCard.getBoundingClientRect().width>=compactScroll.clientWidth-2&&exerciseCard.getBoundingClientRect().width>100,theme+' compact exercise card collapsed horizontally');
   check(exerciseBody.getBoundingClientRect().width>100&&exerciseBody.getBoundingClientRect().height>0,theme+' compact student exercise content invisible');
   const pointer=compact.querySelector('#pointerToggle'),tools=compact.querySelector('#pointerTools'),backButton=compact.querySelector('.pp-student-return');
-  // Synchronous computed-style assertions inspect final colors, not an intermediate CSS transition frame.
-  pointer.style.setProperty('transition','none','important');
   const headerBefore=compactHeader.getBoundingClientRect(),backBefore=backButton.getBoundingClientRect();
   const learnerLogo=compactHeader.querySelector('.app-header-brand img'),learnerSubtitle=compactHeader.querySelector('.app-header-brand .text-sm');
   check(learnerLogo.getBoundingClientRect().width===40&&learnerLogo.getBoundingClientRect().height===40,theme+' learner lesson logo must match teacher 40px');
@@ -337,78 +231,23 @@ try{
   check(getComputedStyle(compactHeader).borderTopLeftRadius==='12px'&&getComputedStyle(compactNotes).borderTopLeftRadius==='12px',theme+' learner lesson panel radius differs');
   if(innerWidth>1180)check(headerBefore.height===70,theme+' learner lesson header height must match teacher toolbar: '+headerBefore.height);
   const dashboardHeader=document.createElement('div');dashboardHeader.id='student-public-view';dashboardHeader.innerHTML='<header class="app-header student-brand-header"><button class="app-header-brand"><img width="50" height="50" alt="Logo"><span><span class="text-2xl">ProfiProfit</span><span class="text-sm">Your space to learn</span></span></button></header>';document.body.append(dashboardHeader);
-  const dashboardChrome=dashboardHeader.querySelector('header'),dashboardLogo=dashboardHeader.querySelector('img');
-  check(getComputedStyle(dashboardChrome).borderTopLeftRadius===getComputedStyle(compactHeader).borderTopLeftRadius&&dashboardLogo.getBoundingClientRect().width===40&&dashboardLogo.getBoundingClientRect().height===40,theme+' dashboard and lesson header geometry differs');
-  if(innerWidth>780)check(getComputedStyle(dashboardHeader.querySelector('.text-sm')).display!=='none',theme+' dashboard subtitle must remain visible');
-  if(innerWidth>1180)check(dashboardChrome.getBoundingClientRect().height===70,theme+' dashboard header height must match lesson header');
-  if(CSS.supports('selector(::-webkit-scrollbar)')){
-   const track=getComputedStyle(exerciseCard,'::-webkit-scrollbar-track'),buttons=getComputedStyle(exerciseCard,'::-webkit-scrollbar-button');
-   check(track.marginTop==='10px'&&track.marginBottom==='10px'&&track.backgroundColor==='rgba(0, 0, 0, 0)'&&buttons.display==='none',theme+' lesson scrollbar must leave rounded corners clear');
-  }
+  if(innerWidth>780)check(getComputedStyle(dashboardHeader.querySelector('.text-sm')).display!=='none'&&dashboardHeader.querySelector('img').getBoundingClientRect().width===50,theme+' dashboard brand must retain subtitle and original logo');
   dashboardHeader.remove();
 
   check(getComputedStyle(tools).display==='none',theme+' student pointer tools visible while closed');
-  check(pointer.getBoundingClientRect().height===36&&pointer.getBoundingClientRect().width===36&&backBefore.height===36,theme+' student header button geometry differs');
-  for(const control of compactHeader.querySelectorAll('.mb-preview-vocabulary-button,.mb-preview-notebook-button,.pp-student-return')){const cs=getComputedStyle(control);check(control.getBoundingClientRect().height===36&&cs.borderRadius==='8px'&&cs.fontSize==='13px'&&cs.fontWeight==='500',theme+' learner header control geometry differs');}
-  check(getComputedStyle(compactHeader.querySelector('.app-header-brand .text-2xl')).fontSize===(innerWidth<=768?'21px':'24px'),theme+' learner brand font size differs');
+  check(pointer.getBoundingClientRect().height===40&&backBefore.height===40,theme+' student header button geometry differs');
   tools.hidden=false;pointer.setAttribute('aria-pressed','true');
   const toolRect=tools.getBoundingClientRect(),pointerRect=pointer.getBoundingClientRect();
   check(toolRect.width>100&&toolRect.right<=innerWidth+2&&toolRect.left>=0,theme+' student pointer tools clipped');
-  if(innerWidth>1180)check(toolRect.right<=pointerRect.left&&Math.abs((toolRect.top+toolRect.bottom-pointerRect.top-pointerRect.bottom)/2)<3,theme+' student pointer must open to the left');
+  if(innerWidth>1180)check(toolRect.left>=pointerRect.right&&Math.abs((toolRect.top+toolRect.bottom-pointerRect.top-pointerRect.bottom)/2)<3,theme+' student pointer must open to the right');
   check(Math.abs(compactHeader.getBoundingClientRect().height-headerBefore.height)<2&&Math.abs(backButton.getBoundingClientRect().left-backBefore.left)<2,theme+' pointer expansion moved header controls');
   tools.hidden=true;pointer.setAttribute('aria-pressed','false');
-  // The actual live/saved snapshot uses Draw, not the legacy Pointer ID.
-  const legacyPointerStyle=getComputedStyle(pointer);
-  const controlKeys=['height','minHeight','borderRadius','borderTopWidth','borderTopStyle','borderTopColor','backgroundColor','color','fontSize','fontWeight','paddingLeft','paddingRight','boxShadow'];
-  const legacyValues=Object.fromEntries(controlKeys.map(key=>[key,legacyPointerStyle[key]]));
-  pointer.id='drawingToolsToggle';pointer.title='Draw';pointer.setAttribute('aria-label','Draw');
-  for(const key of controlKeys)check(getComputedStyle(pointer)[key]===legacyValues[key],theme+' Draw style differs from Pointer: '+key);
-  check(pointer.getBoundingClientRect().height===36&&pointer.getBoundingClientRect().width===36&&getComputedStyle(pointer).borderTopWidth==='1px'&&pointer.querySelector('svg')&&pointer.textContent.trim()==='',theme+' Draw trigger loses compact icon or header button frame');
-  check(getComputedStyle(tools).display==='none',theme+' Draw tools start visible');
-  // Measure the closed Draw layout itself, then compare it after expansion.
-  const drawHeaderBefore=compactHeader.getBoundingClientRect(),drawBackBefore=backButton.getBoundingClientRect(),drawBefore=pointer.getBoundingClientRect();
-  tools.hidden=false;pointer.setAttribute('aria-pressed','true');
-  const selectedDraw=getComputedStyle(pointer);
-  check(selectedDraw.backgroundColor==='rgb(78, 56, 102)'&&selectedDraw.color==='rgb(255, 255, 255)'&&selectedDraw.borderTopColor==='rgb(121, 83, 166)',theme+' Draw selected color missing: '+selectedDraw.backgroundColor+' / '+selectedDraw.color+' / '+selectedDraw.borderTopColor);
-  const drawToolRect=tools.getBoundingClientRect(),drawRect=pointer.getBoundingClientRect();
-  check(drawToolRect.width>100&&drawToolRect.right<=innerWidth+2&&drawToolRect.left>=0,theme+' Draw tools clipped');
-  if(innerWidth>1180)check(drawToolRect.right<=drawRect.left,theme+' Draw tools must open to the left');
-  const drawHeaderAfter=compactHeader.getBoundingClientRect(),drawBackAfter=backButton.getBoundingClientRect();
-  for(const [label,before,after] of [['header',drawHeaderBefore,drawHeaderAfter],['back',drawBackBefore,drawBackAfter],['Draw',drawBefore,drawRect]]){
-   for(const key of ['left','top','width','height'])check(Math.abs(after[key]-before[key])<2,theme+' Draw expansion moved '+label+' '+key+': '+before[key]+' -> '+after[key]);
-  }
-  tools.hidden=true;pointer.setAttribute('aria-pressed','false');
-  check(getComputedStyle(tools).display==='none'&&getComputedStyle(pointer).backgroundColor===legacyValues.backgroundColor,theme+' Draw failed to return to closed state');
-  pointer.id='pointerToggle';pointer.title='Pointer';pointer.setAttribute('aria-label','Pointer');
-  const statusSlot=compactHeader.querySelector('[data-pp-live-status]');
-  check(pointer.closest('.pp-student-header-actions')&&pointer.compareDocumentPosition(backButton)&Node.DOCUMENT_POSITION_FOLLOWING,theme+' pen must belong to right-hand controls before Back');
-  const stableControls=[compactHeader,exerciseCard,compactNotes,backButton,pointer],stableRects=stableControls.map(el=>el.getBoundingClientRect());
-  statusSlot.innerHTML='<details class="pp-live-status"><summary><svg width="16" height="16"></svg><span role="status">Saved lesson · Read only</span></summary><div class="pp-live-status-popover"><div class="mb-snapshot-toolbar"><div class="mb-snapshot-save-state" role="status">Saved lesson · Read only</div></div></div></details>';
-  function verifyStatusGeometry(label){stableControls.forEach((el,i)=>{const rect=el.getBoundingClientRect();for(const key of ['left','top','width','height'])check(Math.abs(rect[key]-stableRects[i][key])<2,theme+' '+label+' moved '+i+' '+key);});}
-  verifyStatusGeometry('read-only status');
-  const statusDetails=statusSlot.querySelector('details');statusDetails.open=true;verifyStatusGeometry('expanded status');
-  statusDetails.dataset.warning='true';statusDetails.querySelector('summary span').textContent='Sync conflict';statusDetails.querySelector('.mb-snapshot-save-state').innerHTML='Sync conflict. Your changes are retained in a local draft. <button>Download drafts</button>';
-  verifyStatusGeometry('warning status');
-  const warningRect=statusDetails.querySelector('.pp-live-status-popover').getBoundingClientRect();check(warningRect.width>100&&warningRect.left>=0&&warningRect.right<=innerWidth+2,theme+' warning popover clipped');
-  statusSlot.replaceChildren();verifyStatusGeometry('removed status');
   const learnerNavs=[...exerciseCard.querySelectorAll('.mb-lesson-navigation')];
   check(learnerNavs.length===2,theme+' learner requires two navigation bars inside the card');
   for(const nav of learnerNavs){
    const prev=nav.querySelector('.mb-student-previous').getBoundingClientRect(),next=nav.querySelector('.mb-student-next').getBoundingClientRect(),progress=nav.querySelector('.mb-preview-progress').getBoundingClientRect();
    check(prev.width===36&&next.width===36&&prev.height===36&&next.height===36&&prev.right<=progress.left&&next.left>=progress.right,theme+' student navigation arrows must flank progress');
   }
-  const shellBox=compact.getBoundingClientRect(),cardBox=exerciseCard.getBoundingClientRect(),headerBox=compactHeader.getBoundingClientRect();
-  check(Math.abs((cardBox.top-headerBox.bottom)-(headerBox.left-shellBox.left))<=2,theme+' lesson vertical and outer horizontal gaps differ');
-  const cornerStyle=getComputedStyle(exerciseCard),navStyle=getComputedStyle(learnerNavs[0]);
-  check(cornerStyle.clipPath==='none'&&cornerStyle.borderTopLeftRadius===cornerStyle.borderTopRightRadius,theme+' asymmetrical clipping of rounded card');
-  check(navStyle.paddingTop===navStyle.paddingLeft&&navStyle.paddingBottom===navStyle.paddingRight,theme+' navigation insets differ');
-  const exportDialog=document.createElement('dialog');exportDialog.className='mb-dialog pp-exchange-dialog pp-export-dialog';
-  exportDialog.innerHTML='<h2>Export material</h2><label class="pp-export-option"><input type="checkbox" checked>Include media files</label><fieldset class="pp-export-exercises"><legend>Exercises</legend><div class="pp-export-list">'+Array.from({length:20},(_,i)=>'<label class="pp-export-option"><input type="checkbox"><span>Exercise '+i+'</span></label>').join('')+'</div></fieldset><footer class="mb-dialog-actions"><button>Close</button><button class="primary">Export selected</button></footer>';
-  document.body.append(exportDialog);exportDialog.showModal();
-  const exportCheckbox=exportDialog.querySelector('input'),exportLabel=exportCheckbox.parentElement,exportList=exportDialog.querySelector('.pp-export-list');
-  check(exportCheckbox.getBoundingClientRect().width===18&&exportCheckbox.getBoundingClientRect().height===18&&getComputedStyle(exportLabel).flexDirection==='row',theme+' export checkbox geometry');
-  check(exportList.scrollHeight>exportList.clientHeight&&exportDialog.querySelector('footer').getBoundingClientRect().bottom<=exportDialog.getBoundingClientRect().bottom,theme+' export actions not visible');
-  exportDialog.close();exportDialog.remove();
   const before=[compactHeader,compactNotes].map(el=>el.getBoundingClientRect().top),navTop=learnerNavs[0].getBoundingClientRect().top;
   exerciseCard.scrollTop=500;
   check(exerciseCard.scrollTop>0&&compactScroll.scrollTop===0&&compact.scrollTop===0,theme+' compact student exercise must scroll independently');

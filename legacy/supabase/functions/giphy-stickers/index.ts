@@ -9,8 +9,6 @@ Deno.serve(async req => {
   const client=createClient(Deno.env.get("SUPABASE_URL")!,Deno.env.get("SUPABASE_ANON_KEY")!,{global:{headers:{Authorization:auth}}});
   const {data,error}=await client.auth.getUser();
   if(error||!data.user) return reply({error:"Unauthorized"},401);
-  const {data:access,error:accessError}=await client.rpc("get_platform_access_state");
-  if(accessError||access?.access_status!=="active")return reply({error:"Teacher account is not active"},403);
   const key=Deno.env.get("GIPHY_API_KEY");
   if(!key) return reply({error:"GIPHY is not configured"},503);
   try {

@@ -45,7 +45,7 @@ export function InlineChoiceBulkDialog({block,onApply,onClose,renderPreview,exte
   manualSwitchRef.current=()=>{
    if(draft===original){onClose();return;}
    if(next){onApply(next);return;}
-   // An invalid draft stays visible; only the explicit Cancel action discards it.
+   if(window.confirm(tr('This draft cannot be applied safely. Discard it and return to Manual Input?','Не удалось безопасно применить изменения. Отменить их и вернуться к ручному вводу?')))onClose();
   };
   return ()=>{manualSwitchRef.current=null;};
  });
@@ -66,7 +66,6 @@ export function InlineChoiceBulkDialog({block,onApply,onClose,renderPreview,exte
  return <section className="mb-inline-bulk" aria-label={tr('Bulk Edit','Массовое редактирование')}>
   {!externalHelp&&<div className="mb-inline-bulk-top"><InlineChoiceSyntaxHelp/></div>}
   <textarea autoFocus rows={8} aria-label={tr('Exercise text','Текст упражнения')} aria-invalid={!!error} value={draft} onChange={e=>{setDraft(e.target.value);setPreview(false);}}/>
-  {manualSwitchRef&&<p className="mb-help">{tr('Switch to Manual Input to apply changes.','Переключитесь на ручной ввод, чтобы применить изменения.')}</p>}
   <p role="status">{tr('Choices found','Распознано элементов')}: {parsed.count}</p>
   {error&&<p role="alert">{error}</p>}
   {needsReplacement&&<p className="mb-help">{tr('This edit cannot preserve the original formatting. Use Manual Input to keep formatting, or explicitly replace the text.','Не удаётся сохранить исходное форматирование. Используйте ручной ввод или подтвердите замену текста.')}</p>}
@@ -74,7 +73,7 @@ export function InlineChoiceBulkDialog({block,onApply,onClose,renderPreview,exte
    <button type="button" disabled={!next} onClick={()=>setPreview(open=>!open)} aria-expanded={preview}>{tr('Preview','Предпросмотр')}</button>
    <button type="button" onClick={onClose}>{tr('Cancel','Отмена')}</button>
    {needsReplacement&&<button type="button" onClick={replaceEntire}>{tr('Replace entire text','Заменить весь текст')}</button>}
-   {!manualSwitchRef&&<button type="button" className="primary" disabled={!next} onClick={()=>{if(next)onApply(next);}}>{tr('Apply','Применить')}</button>}
+   <button type="button" className="primary" disabled={!next} onClick={()=>{if(next)onApply(next);}}>{tr('Apply','Применить')}</button>
   </div>
   {preview&&next&&<section aria-label={tr('Preview','Предпросмотр')} className="mb-inline-bulk-preview">{renderPreview(next)}</section>}
  </section>;

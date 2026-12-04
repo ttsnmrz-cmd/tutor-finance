@@ -76,7 +76,6 @@ function touch(source,target){
  const rect=last.getBoundingClientRect();
  const grip=first.querySelector('.mb-order-preview-grip');grip.setPointerCapture=()=>{};
  grip.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,pointerType:'touch',pointerId:2,isPrimary:true,...point(grip)}));
- grip.dispatchEvent(new PointerEvent('pointermove',{bubbles:true,pointerType:'touch',pointerId:2,isPrimary:true,clientX:rect.left+10,clientY:rect.bottom-3}));
  grip.dispatchEvent(new PointerEvent('pointerup',{bubbles:true,pointerType:'touch',pointerId:2,isPrimary:true,clientX:rect.left+10,clientY:rect.bottom-3}));
  await until(()=>holder.querySelector('.mb-order-row')?.dataset.orderItem!==old,'touch order was not changed');
  let codeState={...initialFillerState,kind:'code',code:{theme:'Animals',words:['CAT','DOG'],hard:false,key:'ABCDEFGHIJKLMNOPQRSTUVWXYZ',index:0,answer:'',checked:false,hint:false}};

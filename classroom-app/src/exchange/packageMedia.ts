@@ -12,9 +12,9 @@ export async function packageBlock(block:MediaBlock,scope:string,budget:{remaini
  const result:PackagedBlock=structuredClone(block);
  const requests=[...(block.mediaRequests||[])];
  const files:Record<string,PackagedFile>={};
- async function pack(target:MediaRequest['target'],kind:MediaRequest['kind'],name:string,caption:string,resolve:()=>Promise<{src:string;revoke?:()=>void}>,source?:MediaRequest['source'],widthPercent?:number){
+ async function pack(target:MediaRequest['target'],kind:MediaRequest['kind'],name:string,caption:string,resolve:()=>Promise<{src:string;revoke?:()=>void}>,source?:MediaRequest['source']){
   const id=crypto.randomUUID();
-  requests.push({id,target,kind,name,caption,source,...(target==='gallery'&&widthPercent!==undefined?{widthPercent}:{})});
+  requests.push({id,target,kind,name,caption,source});
   if(budget.includeFiles===false)return id;
   const url=await resolve();
   try{
@@ -52,7 +52,7 @@ export async function packageBlock(block:MediaBlock,scope:string,budget:{remaini
   await pack('label','image',entry.name,entry.caption,()=>classroomImageUrl(entry,scope),entry.exchangeSource);
   delete result.labelImage;
  }
- for(const entry of block.galleryImages||[])await pack('gallery','image',entry.name,entry.caption,()=>classroomImageUrl(entry,scope),entry.exchangeSource,entry.widthPercent);
+ for(const entry of block.galleryImages||[])await pack('gallery','image',entry.name,entry.caption,()=>classroomImageUrl(entry,scope),entry.exchangeSource);
  for(const entry of block.mediaFiles||[])await pack('media',entry.kind,entry.name,entry.caption,()=>mediaUrl(entry,scope),entry.exchangeSource);
  delete result.galleryImages;
  delete result.mediaFiles;

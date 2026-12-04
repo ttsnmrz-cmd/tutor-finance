@@ -220,8 +220,3 @@ html[data-theme="dark"] .mb-builder .mb-vocab-trainer .mb-vocab-trainer-modes>bu
 .mb-builder .mb-vocab-trainer-launch>button.mb-vocab-import{min-height:40px;padding:8px 14px!important;border-radius:10px!important;border:1px solid #A66B00!important;background:#A66B00!important;color:#fff!important;font-weight:650;cursor:pointer;}
 .mb-builder .mb-vocab-trainer-launch>button.mb-vocab-import:disabled{opacity:.6;cursor:wait;}
 .mb-builder .mb-vocab-trainer-launch:has(.mb-vocab-import)>button.primary{margin-inline-start:0;}
-
-/* Fit vocabulary text before resorting to scrolling. Preserve reserved card rows. */
-.mb-vocab-card-grid .mb-vocab-fit-slot{overflow:hidden!important;justify-content:safe center;}
-.mb-vocab-card-grid .mb-vocab-fit-slot>*{flex-shrink:0;max-width:100%;overflow-wrap:anywhere;}
-.mb-vocab-card-grid .mb-vocab-fit-slot[data-fit-overflow="true"]{overflow:auto!important;}

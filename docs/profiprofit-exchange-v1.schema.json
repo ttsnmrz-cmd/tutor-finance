@@ -70,8 +70,7 @@
           "type": "string"
         }
       },
-      "additionalProperties": true,
-      "description": "Portable display HTML and its exact plain-text counterpart. Explicit entries take precedence over Markdown normalization; HTML is used only when plain matches the corresponding field. The application sanitizes HTML at rendering/editing."
+      "additionalProperties": true
     },
     "source": {
       "type": "object",
@@ -81,8 +80,7 @@
       "properties": {
         "textbook": {
           "type": "string",
-          "minLength": 1,
-          "pattern": "\\S"
+          "minLength": 1
         },
         "level": {
           "type": "string"
@@ -106,9 +104,7 @@
           "type": "string"
         }
       },
-      "additionalProperties": {
-        "type": "string"
-      }
+      "additionalProperties": true
     },
     "request": {
       "type": "object",
@@ -121,8 +117,7 @@
       "properties": {
         "id": {
           "type": "string",
-          "minLength": 1,
-          "pattern": "\\S"
+          "minLength": 1
         },
         "kind": {
           "enum": [
@@ -133,8 +128,7 @@
         },
         "name": {
           "type": "string",
-          "minLength": 1,
-          "pattern": "\\S"
+          "minLength": 1
         },
         "target": {
           "enum": [
@@ -149,12 +143,6 @@
         },
         "caption": {
           "type": "string"
-        },
-        "widthPercent": {
-          "type": "number",
-          "minimum": 30,
-          "maximum": 100,
-          "description": "Width relative to the gallery container. Valid only for gallery image requests."
         }
       },
       "additionalProperties": true,
@@ -182,42 +170,6 @@
             "properties": {
               "target": {
                 "const": "media"
-              }
-            }
-          }
-        },
-        {
-          "if": {
-            "required": [
-              "widthPercent"
-            ],
-            "properties": {
-              "widthPercent": {}
-            }
-          },
-          "then": {
-            "properties": {
-              "target": {
-                "const": "gallery"
-              }
-            }
-          }
-        },
-        {
-          "if": {
-            "required": [
-              "target"
-            ],
-            "properties": {
-              "target": {
-                "const": "inline"
-              }
-            }
-          },
-          "then": {
-            "properties": {
-              "id": {
-                "pattern": "^[a-fA-F0-9-]{36}$"
               }
             }
           }
@@ -263,30 +215,25 @@
         },
         "editorFormatting": {
           "type": "object",
-          "description": "Keys prompt and expected for visible Matching cards, prompt for supported labels/hints, option:<zero-based index> for choices, bank for Gap Fill display. Keep canonical answer keys literal.",
           "additionalProperties": {
             "$ref": "#/$defs/format"
           }
         },
         "inlineChoiceId": {
           "type": "string",
-          "minLength": 1,
-          "pattern": "\\S"
+          "minLength": 1
         },
         "columnWordId": {
           "type": "string",
-          "minLength": 1,
-          "pattern": "\\S"
+          "minLength": 1
         },
         "letterWordId": {
           "type": "string",
-          "minLength": 1,
-          "pattern": "\\S"
+          "minLength": 1
         },
         "sentenceId": {
           "type": "string",
-          "minLength": 1,
-          "pattern": "\\S"
+          "minLength": 1
         },
         "sentenceTiles": {
           "type": "array",
@@ -299,20 +246,12 @@
             "properties": {
               "id": {
                 "type": "string",
-                "minLength": 1,
-                "pattern": "\\S"
+                "minLength": 1
               },
               "parts": {
                 "type": "array",
                 "items": {
                   "type": "string"
-                }
-              },
-              "editorFormatting": {
-                "type": "object",
-                "description": "Key text; plain must equal parts joined by a single space.",
-                "additionalProperties": {
-                  "$ref": "#/$defs/format"
                 }
               }
             }
@@ -335,8 +274,7 @@
       "properties": {
         "id": {
           "type": "string",
-          "minLength": 1,
-          "pattern": "\\S"
+          "minLength": 1
         },
         "name": {
           "type": "string"
@@ -370,8 +308,7 @@
       "properties": {
         "id": {
           "type": "string",
-          "minLength": 1,
-          "pattern": "\\S"
+          "minLength": 1
         },
         "text": {
           "type": "string"
@@ -400,8 +337,7 @@
       "properties": {
         "id": {
           "type": "string",
-          "minLength": 1,
-          "pattern": "\\S"
+          "minLength": 1
         },
         "stage": {
           "type": "string"
@@ -422,12 +358,10 @@
           ]
         },
         "instructions": {
-          "type": "string",
-          "description": "Separate student-facing instruction; optional empty string. Markdown supported on import; duplicate title/first body line is suppressed in presentation."
+          "type": "string"
         },
         "content": {
-          "type": "string",
-          "description": "Exercise body: supported Markdown subset or plain text with explicit editorFormatting.content. Preserve interactive markers."
+          "type": "string"
         },
         "items": {
           "type": "array",
@@ -475,8 +409,7 @@
           ]
         },
         "teacherNote": {
-          "type": "string",
-          "description": "Teacher-only note, Markdown or explicit rich text. No private student data, inline media or interactive answer fields."
+          "type": "string"
         },
         "hiddenFromStudent": {
           "type": "boolean"
@@ -489,7 +422,6 @@
         },
         "editorFormatting": {
           "type": "object",
-          "description": "Keys content, instructions, teacherNote; distractor:<zero-based index> for image distractors. Teacher notes are private authoring data, not student payload.",
           "additionalProperties": {
             "$ref": "#/$defs/format"
           }
@@ -505,18 +437,10 @@
             "properties": {
               "id": {
                 "type": "string",
-                "minLength": 1,
-                "pattern": "\\S"
+                "minLength": 1
               },
               "title": {
                 "type": "string"
-              },
-              "editorFormatting": {
-                "type": "object",
-                "description": "Key title; plain must equal column title.",
-                "additionalProperties": {
-                  "$ref": "#/$defs/format"
-                }
               }
             },
             "additionalProperties": true
@@ -537,8 +461,7 @@
             "properties": {
               "id": {
                 "type": "string",
-                "minLength": 1,
-                "pattern": "\\S"
+                "minLength": 1
               },
               "answer": {
                 "type": "string"
@@ -546,23 +469,23 @@
               "x": {
                 "type": "number",
                 "minimum": 0,
-                "maximum": 100.000001
+                "maximum": 100
               },
               "y": {
                 "type": "number",
                 "minimum": 0,
-                "maximum": 100.000001
+                "maximum": 100
               },
               "w": {
                 "type": "number",
                 "minimum": 0,
-                "maximum": 100.000001,
+                "maximum": 100,
                 "exclusiveMinimum": 0
               },
               "h": {
                 "type": "number",
                 "minimum": 0,
-                "maximum": 100.000001,
+                "maximum": 100,
                 "exclusiveMinimum": 0
               },
               "shape": {
@@ -570,17 +493,9 @@
                   "rectangle",
                   "oval"
                 ]
-              },
-              "editorFormatting": {
-                "type": "object",
-                "description": "Key bank; plain must equal trimmed answer for Image Labelling or first alternative for drag Image Gap.",
-                "additionalProperties": {
-                  "$ref": "#/$defs/format"
-                }
               }
             },
-            "additionalProperties": true,
-            "description": "Percent coordinates. Import also checks x+w and y+h against 100.000001."
+            "additionalProperties": true
           }
         },
         "labelDistractors": {
@@ -619,7 +534,8 @@
           }
         },
         "wordsPerColumn": {
-          "description": "Editor layout metadata, normally a number. Runtime does not enforce this metadata field."
+          "type": "number",
+          "minimum": 0
         },
         "mediaRequests": {
           "type": "array",
@@ -645,10 +561,7 @@
               },
               "base64": {
                 "type": "string",
-                "contentEncoding": "base64",
-                "minLength": 4,
-                "pattern": "^[A-Za-z0-9+/]*(?:={1,2})?$",
-                "description": "Importer additionally checks four-character alignment, request ID, MIME type and decoded size."
+                "contentEncoding": "base64"
               }
             },
             "additionalProperties": true
@@ -666,8 +579,7 @@
             "properties": {
               "id": {
                 "type": "string",
-                "minLength": 1,
-                "pattern": "\\S"
+                "minLength": 1
               },
               "videoId": {
                 "type": "string",
@@ -693,13 +605,11 @@
             "properties": {
               "id": {
                 "type": "string",
-                "minLength": 1,
-                "pattern": "\\S"
+                "minLength": 1
               },
               "url": {
                 "type": "string",
-                "pattern": "^\\s*[hH][tT][tT][pP][sS]:",
-                "description": "Import requires a parseable HTTPS URL without embedded credentials."
+                "pattern": "^https://"
               },
               "kind": {
                 "enum": [
@@ -719,27 +629,6 @@
           "items": {
             "type": "string"
           }
-        },
-        "legacyMediaCaption": {
-          "type": "string"
-        },
-        "mediaContentIsText": {
-          "type": "boolean"
-        },
-        "labelImage": false,
-        "galleryImages": {
-          "type": "array",
-          "maxItems": 0
-        },
-        "mediaFiles": {
-          "type": "array",
-          "maxItems": 0
-        },
-        "galleryLayout": {
-          "description": "Editor layout: carousel or vertical. Optional legacy metadata; runtime does not currently enforce the enum."
-        },
-        "labelImageWidth": {
-          "description": "Editor width in percent, normally 30–100; optional legacy metadata, clamped in rendering."
         }
       },
       "additionalProperties": true,
@@ -911,102 +800,6 @@
               "maxContains": 20
             }
           }
-        },
-        {
-          "if": {
-            "required": [
-              "mediaRequests"
-            ],
-            "properties": {
-              "mediaRequests": {
-                "contains": {
-                  "required": [
-                    "target"
-                  ],
-                  "properties": {
-                    "target": {
-                      "const": "gallery"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "then": {
-            "required": [
-              "choiceMode"
-            ],
-            "properties": {
-              "choiceMode": {
-                "const": "gallery"
-              }
-            }
-          }
-        },
-        {
-          "if": {
-            "required": [
-              "mediaRequests"
-            ],
-            "properties": {
-              "mediaRequests": {
-                "contains": {
-                  "required": [
-                    "target"
-                  ],
-                  "properties": {
-                    "target": {
-                      "const": "label"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "then": {
-            "required": [
-              "choiceMode"
-            ],
-            "properties": {
-              "choiceMode": {
-                "enum": [
-                  "image_labeling",
-                  "image_gap"
-                ]
-              }
-            }
-          }
-        },
-        {
-          "if": {
-            "required": [
-              "mediaRequests"
-            ],
-            "properties": {
-              "mediaRequests": {
-                "contains": {
-                  "required": [
-                    "target"
-                  ],
-                  "properties": {
-                    "target": {
-                      "const": "media"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "then": {
-            "required": [
-              "type"
-            ],
-            "properties": {
-              "type": {
-                "const": "video"
-              }
-            }
-          }
         }
       ],
       "dependentRequired": {
@@ -1037,8 +830,7 @@
         },
         "title": {
           "type": "string",
-          "minLength": 1,
-          "pattern": "\\S"
+          "minLength": 1
         },
         "cefr": {
           "type": "string"
@@ -1048,25 +840,21 @@
         },
         "duration": {
           "type": "number",
-          "minimum": 0,
-          "description": "Total main lesson minutes; generation must reconcile lesson block and stage timing. Homework and reserve are excluded; runtime validates nonnegative numbers but not sums."
+          "minimum": 0
         },
         "framework": {
           "enum": [
             "PPP",
             "TTT",
             "TBL",
-            "Guided Discovery",
             "Custom"
           ]
         },
         "vocabulary": {
-          "type": "string",
-          "description": "Generation convention: 2–5 relevant English vocabulary tags, one per line."
+          "type": "string"
         },
         "grammar": {
-          "type": "string",
-          "description": "Generation convention: 2–5 relevant English grammar tags, one per line."
+          "type": "string"
         },
         "outcomes": {
           "type": "string"
@@ -1097,13 +885,9 @@
             "draft",
             "ready"
           ]
-        },
-        "topicTags": {
-          "description": "Generation convention: array of 2–5 relevant English topic strings. Optional metadata; legacy/runtime parser does not enforce type or count."
         }
       },
       "additionalProperties": true
     }
-  },
-  "description": "Structural schema for ProfiProfit Exchange v1. The application additionally checks cross-references, unique IDs, HTML markers, private fields, temporary links, and decoded media sizes."
+  }
 }

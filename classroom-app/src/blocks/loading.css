@@ -1,8 +1,1 @@
 .page-loader{display:grid;place-items:center;min-height:180px;grid-column:1/-1;width:100%;color:var(--accent,#aa90cf)}.page-loader-overlay{position:absolute;inset:0;z-index:2;background:var(--card);border-radius:14px}.loading-spinner{display:block;width:34px;height:34px;border:3px solid currentColor;border-right-color:transparent;border-radius:50%;animation:page-spin .8s linear infinite}@keyframes page-spin{to{transform:rotate(360deg)}}@media(prefers-reduced-motion:reduce){.loading-spinner{animation-duration:2.5s}}
-
-.mb-image-loading{display:grid;place-items:center;box-sizing:border-box;min-height:84px;width:100%;color:var(--accent,#7953a6);background:var(--soft,transparent);border-radius:var(--pp-control-radius,8px)}
-.mb-image-loading .loading-spinner{width:20px;height:20px;border-width:2px;box-sizing:border-box}
-.mb-image-loading-labeling{aspect-ratio:3/2;min-height:100px}
-.mb-inline-image .mb-image-loading{min-height:48px}
-/* Coordinates and controls are meaningful only after the actual image is loaded. */
-.mb-image-label-stage:has(>.mb-image-loading)>:not(.mb-image-loading):not(img),.mb-image-label-stage:has(>p[role="alert"])>:not(p[role="alert"]){display:none!important}

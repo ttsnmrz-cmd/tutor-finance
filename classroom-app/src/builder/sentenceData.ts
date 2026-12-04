@@ -1,6 +1,6 @@
 import {seededShuffle} from './liveAnswers';
 import type {Item} from '../planning/model';
-export type SentenceTile={id:string;parts:string[];editorFormatting?:Record<string,{plain:string;html:string}>};
+export type SentenceTile={id:string;parts:string[]};
 export type SentenceItem=Item&{sentenceId:string;sentenceTiles:SentenceTile[]};
 export const tileText=(tile:SentenceTile)=>tile.parts.join(' ');
 export function rebuildSentence(text:string,old:SentenceTile[]=[]):SentenceTile[]{

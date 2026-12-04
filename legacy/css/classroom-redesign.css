@@ -9,7 +9,7 @@ body{background:#F4F5F7!important;color:var(--text-color)!important}
 .teacher-nav{background:#F0F1F4;padding:5px;border-radius:16px;gap:3px!important}
 .teacher-nav button{background:transparent!important;color:#6B7280!important;border-radius:12px!important;font-size:13px!important;padding:10px 15px!important;white-space:nowrap}
 .teacher-nav button:hover{background:#E7E9EE!important;color:#48365e!important}
-.teacher-nav button.bg-indigo-600,.teacher-nav button[aria-current="page"]{background:#fff!important;color:#4E2A84!important;box-shadow:none!important}
+.teacher-nav button.bg-indigo-600,.teacher-nav button[aria-current="page"]{background:#fff!important;color:#4E2A84!important;box-shadow:0 2px 10px rgba(66,42,91,.11)!important}
 #profile-menu-button{background:#F0F1F4!important;color:#4E2A84!important;border-radius:14px!important}
 
 
@@ -73,7 +73,7 @@ html[data-theme=dark] .native-sidebar button.is-active{background:#4a3a5b;color:
 .native-page-heading h1{font-size:27px;font-weight:760;line-height:1.2;color:#433352;letter-spacing:-.035em}
 .native-page-heading p{font-size:13px;color:#91859b;margin-top:6px}
 .native-eyebrow{font-size:10px;font-weight:800;letter-spacing:.17em;color:#9677b0;margin-bottom:7px}
-.native-add-button{border:0;border-radius:12px;background:#695087;color:#fff;padding:11px 17px;font-size:13px;font-weight:700;white-space:nowrap;box-shadow:none}
+.native-add-button{border:0;border-radius:12px;background:#695087;color:#fff;padding:11px 17px;font-size:13px;font-weight:700;white-space:nowrap;box-shadow:0 6px 16px #69508722}
 .native-add-button:hover{background:#553c75}
 .native-students-grid{display:grid;grid-template-columns:minmax(180px,245px) minmax(0,1fr);align-items:start;gap:18px}
 .native-students-grid .native-groups-panel{padding:19px!important}
@@ -794,12 +794,6 @@ html[data-theme="dark"] dialog.pp-homework-assign-dialog :is(select,textarea,inp
 /* Student dashboard: separate learning actions from account header. */
 #student-public-view .pp-student-header-actions{flex:1 1 auto!important;justify-content:flex-end!important;margin-left:auto!important}
 #student-public-view .pp-student-quick-actions{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:12px 0 16px;min-width:0}
-#student-public-view .pp-student-join-skeleton{display:block;box-sizing:border-box;flex:0 0 150px;width:150px;min-height:44px;border-radius:var(--pp-control-radius,12px);background:color-mix(in srgb,var(--text-color,#1f242d) 10%,var(--card-bg,#fff));animation:pp-join-loading-pulse 1.4s ease-in-out infinite;}
-@keyframes pp-join-loading-pulse{50%{opacity:.55}}
-@media(prefers-reduced-motion:reduce){#student-public-view .pp-student-join-skeleton{animation:none}}
-#student-public-view .pp-student-quick-actions[aria-busy="true"] .pp-student-join-skeleton{display:none}
-@media(max-width:600px){#student-public-view .pp-student-join-skeleton{flex:1 1 140px}}
-
 #student-public-view .pp-student-quick-actions .pp-student-join{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;font-size:14px!important;padding:9px 16px!important;min-height:44px;white-space:normal;text-decoration:none;text-align:center}
 #student-public-view .pp-student-quick-actions .pp-student-meet{background:#A66B00!important;color:#fff!important;border-color:#D99B26!important}
 @media(max-width:600px){
@@ -1025,7 +1019,7 @@ html[data-pp-teacher-wallpaper]:not([data-theme="dark"]) #teacher-app:where(:not
  min-height:100vh;
 }
 html[data-pp-teacher-wallpaper]:not([data-theme="dark"]) #teacher-app:where(:not(:has(#landing-page:not(.hidden)))) :is(.native-workspace,.native-layout){background:transparent!important}
-html[data-pp-teacher-wallpaper]:not([data-theme="dark"]) #teacher-app:where(:not(:has(#landing-page:not(.hidden)))) :is(#teacher-header,.native-workspace>header,.app-card):where(:not(.modal-bg *):not(dialog):not(dialog *):not([role="dialog"]):not([role="dialog"] *)){background-color:var(--pp-glass-surface)!important}
+html[data-pp-teacher-wallpaper]:not([data-theme="dark"]) #teacher-app:where(:not(:has(#landing-page:not(.hidden)))) :is(#teacher-header,.native-workspace>header,.native-sidebar,.app-card):where(:not(.modal-bg *):not(dialog):not(dialog *):not([role="dialog"]):not([role="dialog"] *)){background-color:var(--pp-glass-surface)!important}
 
 /* Wallpaper surfaces are not modal surfaces. */
 html[data-pp-teacher-wallpaper] #teacher-app:where(:not(:has(#landing-page:not(.hidden)))) #tab-materials,
@@ -1577,15 +1571,15 @@ html[data-theme] .mb-selection-popup .mb-student-selection-actions button svg{wi
 #pp-vocabulary-dialog :is(.pp-vocabulary-selection,.pp-vocabulary-table) input[type=checkbox]{appearance:auto!important;width:18px!important;height:18px!important;min-width:18px!important;min-height:18px!important;padding:0!important;accent-color:#4e2a84;}
 
 /* The student toolbar lives in the legacy shell; match all three controls. */
-#student-live-material .mb-preview-controls :is(button.mb-preview-vocabulary-button,button.mb-preview-notebook-button,:is(#pointerToggle,#drawingToolsToggle)),
+#student-live-material .mb-preview-controls :is(button.mb-preview-vocabulary-button,button.mb-preview-notebook-button,#pointerToggle),
 #student-live-material[data-mode="homework"] .pp-homework-heading-actions>button.pp-notebook-button{
- background:#fff!important;color:#1f242d!important;border:1px solid #d9dce3!important;box-shadow:none!important;
+ background:#fff!important;color:#1f242d!important;border:1px solid #d9dce3!important;box-shadow:0 3px 10px #20113013!important;
  min-height:40px!important;height:40px!important;border-radius:12px!important;font-family:inherit!important;font-size:14px!important;font-weight:600!important;line-height:1.2!important;
 }
-:root[data-theme="dark"] #student-live-material .mb-preview-controls :is(button.mb-preview-vocabulary-button,button.mb-preview-notebook-button,:is(#pointerToggle,#drawingToolsToggle)),
-:root[data-theme="dark"] #student-live-material[data-mode="homework"] .pp-homework-heading-actions>button.pp-notebook-button{background:#302a3b!important;color:#f0edf5!important;border-color:#51475f!important;box-shadow:none!important;}
-#student-live-material .mb-preview-controls :is(#pointerToggle,#drawingToolsToggle)[aria-pressed=true]{border-color:#7953a6!important;outline:2px solid #7953a6!important;}
-#student-live-material .mb-preview-controls :is(button.mb-preview-vocabulary-button,button.mb-preview-notebook-button,:is(#pointerToggle,#drawingToolsToggle)):hover:not(:disabled),
+:root[data-theme="dark"] #student-live-material .mb-preview-controls :is(button.mb-preview-vocabulary-button,button.mb-preview-notebook-button,#pointerToggle),
+:root[data-theme="dark"] #student-live-material[data-mode="homework"] .pp-homework-heading-actions>button.pp-notebook-button{background:#302a3b!important;color:#f0edf5!important;border-color:#51475f!important;box-shadow:0 3px 10px #0003!important;}
+#student-live-material .mb-preview-controls #pointerToggle[aria-pressed=true]{border-color:#7953a6!important;outline:2px solid #7953a6!important;}
+#student-live-material .mb-preview-controls :is(button.mb-preview-vocabulary-button,button.mb-preview-notebook-button,#pointerToggle):hover:not(:disabled),
 #student-live-material[data-mode="homework"] .pp-homework-heading-actions>button.pp-notebook-button:hover:not(:disabled){border-color:#9262ce!important;}
 #pp-vocabulary-dialog .pp-vocabulary-missing{margin:0;font-size:13px;color:var(--text-color);padding:8px 10px;background:var(--accent-soft,#eee8f7);border-radius:8px;}
 #pp-notebook-dialog .mb-notebook-new{display:inline-flex!important;align-items:center!important;justify-content:center!important;background:#4e2a84!important;color:#fff!important;border:1px solid #4e2a84!important;border-radius:10px!important;min-height:40px!important;padding:9px 16px!important;font-size:14px!important;font-weight:650!important;}
@@ -1674,8 +1668,8 @@ html[data-theme] .mb-selection-popup .mb-student-selection-actions button svg{wi
  background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important;border-radius:0!important;
  height:40px!important;min-height:40px!important;
 }
-#student-live-material .mb-builder.mb-student-preview .mb-preview-controls :is(#pointerToggle,#drawingToolsToggle){height:40px!important;min-height:40px!important;box-sizing:border-box!important;}
-#student-live-material .mb-builder.mb-student-preview .mb-preview-controls :is(#pointerToggle,#drawingToolsToggle)[aria-pressed=true]{background:#4e3866!important;color:#fff!important;border-color:#7953a6!important;outline:none!important;}
+#student-live-material .mb-builder.mb-student-preview .mb-preview-controls #pointerToggle{height:40px!important;min-height:40px!important;box-sizing:border-box!important;}
+#student-live-material .mb-builder.mb-student-preview .mb-preview-controls #pointerToggle[aria-pressed=true]{background:#4e3866!important;color:#fff!important;border-color:#7953a6!important;outline:none!important;}
 
 /* Short search, all commands at top; per-word lookup instead of a bulk action. */
 #pp-vocabulary-dialog .pp-vocabulary-top-row .pp-vocabulary-filters>input{flex:0 1 124px!important;width:124px!important;min-width:80px!important;max-width:124px!important;}
@@ -1698,25 +1692,25 @@ html[data-theme] #student-live-material:not([data-mode="homework"]) .pp-student-
 #student-live-material .pp-student-live-layout{position:relative;z-index:0;}
 #student-live-material .pp-student-settings-menu{z-index:2001!important;}
 /* One light/dark control system for teacher and learner. */
-html[data-theme] #teacher-app .mb-builder.mb-authoring .mb-material-control-heading :is(.mb-structure-toggle,.mb-builder-settings-toggle,.mb-readiness-control,.mb-exchange-action),
+html[data-theme] #teacher-app .mb-builder.mb-authoring .mb-material-control-heading :is(.mb-structure-toggle,.mb-builder-settings-toggle,.mb-readiness-control),
 html[data-theme] #teacher-app .mb-builder.mb-authoring .mb-builder-toolbar .mb-builder-actions :is(button:not(.mb-manual-save),select),
 html[data-theme] #teacher-app .mb-builder.mb-student-preview .mb-preview-tools-row .mb-teacher-prompts-button,
 html[data-theme] #teacher-app .mb-builder.mb-student-preview .mb-preview-tools-row>.mb-teacher-hints-toggle,
 html[data-theme] :is(#teacher-app,#student-live-material) .mb-builder.mb-student-preview .mb-preview-controls>button:not(.mb-bring-here),
-html[data-theme] :is(#teacher-app,#student-live-material) .mb-builder.mb-student-preview .mb-preview-controls :is(#pointerToggle,#drawingToolsToggle),
+html[data-theme] :is(#teacher-app,#student-live-material) .mb-builder.mb-student-preview .mb-preview-controls #pointerToggle,
 html[data-theme] :is(#teacher-app,#student-live-material) .mb-builder.mb-student-preview .mb-preview-controls>.mb-preview-timer{
- background:#fff!important;color:#1f242d!important;border:1px solid #d9dce3!important;box-shadow:none!important;border-radius:12px!important;font-family:inherit!important;font-size:14px!important;font-weight:650!important;line-height:1.2!important;height:40px!important;min-height:40px!important;box-sizing:border-box!important;
+ background:#fff!important;color:#1f242d!important;border:1px solid #d9dce3!important;box-shadow:0 3px 10px #20113013!important;border-radius:12px!important;font-family:inherit!important;font-size:14px!important;font-weight:650!important;line-height:1.2!important;height:40px!important;min-height:40px!important;box-sizing:border-box!important;
 }
-html[data-theme="dark"] #teacher-app .mb-builder.mb-authoring .mb-material-control-heading :is(.mb-structure-toggle,.mb-builder-settings-toggle,.mb-readiness-control,.mb-exchange-action),
+html[data-theme="dark"] #teacher-app .mb-builder.mb-authoring .mb-material-control-heading :is(.mb-structure-toggle,.mb-builder-settings-toggle,.mb-readiness-control),
 html[data-theme="dark"] #teacher-app .mb-builder.mb-authoring .mb-builder-toolbar .mb-builder-actions :is(button:not(.mb-manual-save),select),
 html[data-theme="dark"] #teacher-app .mb-builder.mb-student-preview .mb-preview-tools-row .mb-teacher-prompts-button,
 html[data-theme="dark"] #teacher-app .mb-builder.mb-student-preview .mb-preview-tools-row>.mb-teacher-hints-toggle,
 html[data-theme="dark"] :is(#teacher-app,#student-live-material) .mb-builder.mb-student-preview .mb-preview-controls>button:not(.mb-bring-here),
-html[data-theme="dark"] :is(#teacher-app,#student-live-material) .mb-builder.mb-student-preview .mb-preview-controls :is(#pointerToggle,#drawingToolsToggle),
-html[data-theme="dark"] :is(#teacher-app,#student-live-material) .mb-builder.mb-student-preview .mb-preview-controls>.mb-preview-timer{background:#302a3b!important;color:#f0edf5!important;border-color:#51475f!important;box-shadow:none!important;}
+html[data-theme="dark"] :is(#teacher-app,#student-live-material) .mb-builder.mb-student-preview .mb-preview-controls #pointerToggle,
+html[data-theme="dark"] :is(#teacher-app,#student-live-material) .mb-builder.mb-student-preview .mb-preview-controls>.mb-preview-timer{background:#302a3b!important;color:#f0edf5!important;border-color:#51475f!important;box-shadow:0 3px 10px #0003!important;}
 html[data-theme] :is(#teacher-app,#student-live-material) .mb-builder.mb-student-preview .mb-preview-controls>#pointerToolbar{background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important;height:40px!important;min-height:40px!important;}
 html[data-theme] :is(#teacher-app,#student-live-material) .mb-builder.mb-student-preview .mb-preview-controls>button[aria-pressed=true]:not(.mb-bring-here){background:#4e3866!important;color:#fff!important;border-color:#7953a6!important;}
-html[data-theme] :is(#teacher-app,#student-live-material) .mb-builder.mb-student-preview .mb-preview-controls :is(#pointerToggle,#drawingToolsToggle)[aria-pressed=true]{background:#4e3866!important;color:#fff!important;border-color:#7953a6!important;outline:none!important;}
+html[data-theme] :is(#teacher-app,#student-live-material) .mb-builder.mb-student-preview .mb-preview-controls #pointerToggle[aria-pressed=true]{background:#4e3866!important;color:#fff!important;border-color:#7953a6!important;outline:none!important;}
 html[data-theme] :is(#teacher-app,#student-live-material) .mb-builder.mb-student-preview .mb-preview-controls>button.mb-notes-mobile-toggle{align-items:center;justify-content:center;white-space:nowrap!important;}
 #student-live-material .mb-preview-controls>.mb-notes-mobile-toggle{display:none!important;}
 
@@ -1845,17 +1839,12 @@ html[data-theme] #teacher-app #classroom-materials-root .ml-builder-host .mb-bui
  background:transparent!important;box-shadow:none!important;border-color:transparent!important;
  backdrop-filter:none!important;-webkit-backdrop-filter:none!important;overflow:visible!important;
 }
-html[data-theme] #teacher-app #classroom-materials-root .mb-authoring>.mb-builder-toolbar,
-html[data-theme] #teacher-app #classroom-materials-root .mb-authoring>.mb-builder-bottom-actions{
+html[data-theme] #teacher-app #classroom-materials-root .mb-authoring>.mb-builder-toolbar{
  box-sizing:border-box!important;min-height:70px!important;padding:12px 16px!important;
- gap:8px!important;border:0!important;
+ margin:0 0 20px!important;gap:8px!important;border:0!important;
  border-radius:var(--pp-panel-radius,12px)!important;
  background:var(--pp-classroom-surface,var(--pp-surface))!important;
  backdrop-filter:var(--pp-classroom-blur)!important;-webkit-backdrop-filter:var(--pp-classroom-blur)!important;
-}
-html[data-theme] #teacher-app #classroom-materials-root .mb-authoring>.mb-builder-toolbar{margin:0 0 var(--mb-authoring-panel-gap,20px)!important;}
-html[data-theme] #teacher-app #classroom-materials-root .mb-authoring>.mb-builder-bottom-actions{
- width:100%!important;margin:var(--mb-authoring-panel-gap,20px) 0 0!important;flex-wrap:wrap!important;
 }
 html[data-theme] #teacher-app .mb-authoring .mb-builder-toolbar>.mb-builder-actions{
  min-height:46px;gap:8px!important;flex:1 1 auto;min-width:0;
@@ -1865,7 +1854,7 @@ html[data-theme] #teacher-app .mb-authoring .mb-builder-toolbar .mb-builder-acti
 }
 html[data-theme] #teacher-app .mb-authoring .mb-builder-toolbar .mb-builder-actions .mb-manual-save{
  height:40px!important;min-height:40px!important;border-radius:12px!important;font-size:14px!important;
- font-weight:650!important;line-height:1.2!important;box-shadow:none!important;
+ font-weight:650!important;line-height:1.2!important;box-shadow:0 3px 10px #20113013!important;
  background:#A66B00!important;color:#fff!important;border:1px solid #8C5900!important;
  box-sizing:border-box!important;
 }
@@ -1890,20 +1879,9 @@ html[data-theme][data-pp-teacher-wallpaper] #teacher-app #classroom-materials-ro
 }
 
 html[data-theme] #teacher-app .mb-authoring .mb-builder-toolbar .mb-manual-save:hover:not(:disabled){background:#8C5900!important;border-color:#8C5900!important;color:#fff!important;}
-html[data-theme="dark"] #teacher-app .mb-authoring .mb-builder-toolbar .mb-builder-actions .mb-manual-save{box-shadow:none!important;}
-html[data-theme] #teacher-app .mb-authoring .mb-material-control-heading :is(.mb-structure-toggle,.mb-builder-settings-toggle,.mb-exchange-action){
+html[data-theme="dark"] #teacher-app .mb-authoring .mb-builder-toolbar .mb-builder-actions .mb-manual-save{box-shadow:0 3px 10px #0003!important;}
+html[data-theme] #teacher-app .mb-authoring .mb-material-control-heading :is(.mb-structure-toggle,.mb-builder-settings-toggle){
  display:inline-flex!important;align-items:center;justify-content:center;flex:0 0 40px!important;width:40px!important;min-width:40px!important;padding:8px!important;
-}
-/* Exchange icons share the Settings button geometry. Import alone retains the library's AI accent. */
-html[data-theme] #teacher-app .mb-authoring .mb-material-control-heading .mb-exchange-action>svg{width:20px!important;height:20px!important;flex:none;}
-html[data-theme] #teacher-app .mb-builder.mb-authoring .mb-material-control-heading .mb-exchange-action.mb-import-action{
- border:1.5px solid transparent!important;
- background:linear-gradient(var(--card,#fff),var(--card,#fff)) padding-box,linear-gradient(125deg,#E9A64C,#E783AA 30%,#A18BE8 58%,#66BBD7 82%,#78C9A8) border-box!important;
-}
-@media(hover:hover){
- html[data-theme] #teacher-app .mb-builder.mb-authoring .mb-material-control-heading .mb-exchange-action.mb-import-action:hover:not(:disabled){
-  background:linear-gradient(var(--soft,#eee8f6),var(--soft,#eee8f6)) padding-box,linear-gradient(125deg,#E9A64C,#E783AA 30%,#A18BE8 58%,#66BBD7 82%,#78C9A8) border-box!important;
- }
 }
 html[data-theme] #teacher-app .mb-authoring .mb-material-control-heading .mb-readiness-control{width:auto!important;min-width:86px;padding:8px 12px!important;}
 html[data-theme] #teacher-app .mb-authoring .mb-material-control-heading .mb-builder-settings-toggle[aria-pressed=true]{background:#4e3866!important;color:#fff!important;border-color:#7953a6!important;}
@@ -2021,7 +1999,7 @@ html[data-theme] .mb-builder.mb-student-preview .mb-preview-footer>button.mb-nav
  height:36px!important;min-height:36px!important;padding:0!important;
  border:1px solid var(--pp-shell-border,var(--line,#ddd))!important;border-radius:var(--pp-control-radius,8px)!important;
  background:var(--pp-raised,var(--card,#fff))!important;color:var(--text-color,var(--ink,#1f242d))!important;
- box-shadow:none!important;line-height:1!important;cursor:pointer!important;
+ box-shadow:0 2px 6px #20113012!important;line-height:1!important;cursor:pointer!important;
 }
 html[data-theme] .mb-builder.mb-student-preview .mb-preview-footer>button.mb-navigation-arrow:hover:not(:disabled){
  background:var(--pp-surface,var(--soft,#eee8f6))!important;color:var(--text-color,var(--ink,#1f242d))!important;
@@ -2042,26 +2020,22 @@ html:has(#student-live-material[data-compact-student-live]) body{overflow:hidden
 
 /* Shared authoring actions: match the existing 40px toolbar control system. */
 html[data-theme] #teacher-app .mb-authoring .mb-builder-bottom-actions>button,
-html[data-theme] #teacher-app .mb-authoring .mb-empty .mb-empty-add-exercise,
 html[data-theme] dialog.mb-dialog .mb-dialog-actions>button{
  display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:6px;
  box-sizing:border-box!important;height:40px!important;min-height:40px!important;padding:8px 14px!important;
  border-radius:12px!important;font-family:inherit!important;font-size:14px!important;font-weight:650!important;line-height:1.2!important;
- background:#fff!important;color:#1f242d!important;border:1px solid #d9dce3!important;box-shadow:none!important;
+ background:#fff!important;color:#1f242d!important;border:1px solid #d9dce3!important;box-shadow:0 3px 10px #20113013!important;
  white-space:nowrap;cursor:pointer;
 }
 html[data-theme="dark"] #teacher-app .mb-authoring .mb-builder-bottom-actions>button,
-html[data-theme="dark"] #teacher-app .mb-authoring .mb-empty .mb-empty-add-exercise,
 html[data-theme="dark"] dialog.mb-dialog .mb-dialog-actions>button{
- background:#302a3b!important;color:#f0edf5!important;border-color:#51475f!important;box-shadow:none!important;
+ background:#302a3b!important;color:#f0edf5!important;border-color:#51475f!important;box-shadow:0 3px 10px #0003!important;
 }
 html[data-theme] #teacher-app .mb-authoring .mb-builder-bottom-actions>button.primary,
-html[data-theme] #teacher-app .mb-authoring .mb-empty .mb-empty-add-exercise.primary,
 html[data-theme] dialog.mb-dialog .mb-dialog-actions>button.primary{
  background:#A66B00!important;color:#fff!important;border-color:#8C5900!important;
 }
 html[data-theme] #teacher-app .mb-authoring .mb-builder-bottom-actions>button.primary:hover:not(:disabled),
-html[data-theme] #teacher-app .mb-authoring .mb-empty .mb-empty-add-exercise.primary:hover:not(:disabled),
 html[data-theme] dialog.mb-dialog .mb-dialog-actions>button.primary:hover:not(:disabled){
  background:#8C5900!important;color:#fff!important;border-color:#8C5900!important;
 }
@@ -2075,56 +2049,17 @@ html[data-theme] #student-live-material[data-compact-student-live] .pp-student-l
  display:flex!important;position:relative!important;flex-wrap:nowrap!important;align-items:center!important;gap:0!important;
  background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important;height:40px!important;min-height:40px!important;
 }
-/* Shared compact toolbar controls: all variants use the same interaction states. */
-html[data-theme] #student-live-material[data-compact-student-live] .pp-student-live-header :is(:is(#pointerToggle,#drawingToolsToggle),.pp-student-return,.mb-preview-vocabulary-button,.mb-preview-notebook-button,.pp-homework-submit){
- --pp-toolbar-button-bg:#fff;--pp-toolbar-button-fg:#1f242d;--pp-toolbar-button-border:#d9dce3;
- --pp-toolbar-button-hover:#f2ecfa;--pp-toolbar-button-hover-border:#a58acb;
- --pp-toolbar-button-active:#e6daf5;--pp-toolbar-button-active-border:#7953a6;
- --pp-toolbar-button-shadow:none;
- --pp-toolbar-button-hover-shadow:var(--pp-violet-hover-shadow);
- --pp-toolbar-button-active-shadow:var(--pp-violet-active-shadow);
+html[data-theme] #student-live-material[data-compact-student-live] .pp-student-live-header :is(#pointerToggle,.pp-student-return,.mb-preview-vocabulary-button,.mb-preview-notebook-button){
  height:40px!important;min-height:40px!important;width:auto!important;padding:8px 14px!important;
  border-radius:12px!important;font-family:inherit!important;font-size:14px!important;font-weight:650!important;line-height:1.2!important;
- background:var(--pp-toolbar-button-bg)!important;color:var(--pp-toolbar-button-fg)!important;border:1px solid var(--pp-toolbar-button-border)!important;
- box-shadow:var(--pp-toolbar-button-shadow)!important;cursor:pointer;transition:background-color .15s,border-color .15s,box-shadow .15s;
+ background:#fff!important;color:#1f242d!important;border:1px solid #d9dce3!important;box-shadow:0 3px 10px #20113013!important;
 }
-html[data-theme="dark"] #student-live-material[data-compact-student-live] .pp-student-live-header :is(:is(#pointerToggle,#drawingToolsToggle),.pp-student-return,.mb-preview-vocabulary-button,.mb-preview-notebook-button,.pp-homework-submit){
- --pp-toolbar-button-bg:#302a3b;--pp-toolbar-button-fg:#f0edf5;--pp-toolbar-button-border:#51475f;
- --pp-toolbar-button-hover:#40364e;--pp-toolbar-button-hover-border:#a58acb;
- --pp-toolbar-button-active:#51435f;--pp-toolbar-button-active-border:#b89add;
- --pp-toolbar-button-shadow:none;
- --pp-toolbar-button-hover-shadow:var(--pp-violet-hover-shadow);
- --pp-toolbar-button-active-shadow:var(--pp-violet-active-shadow);
+html[data-theme="dark"] #student-live-material[data-compact-student-live] .pp-student-live-header :is(#pointerToggle,.pp-student-return,.mb-preview-vocabulary-button,.mb-preview-notebook-button){
+ background:#302a3b!important;color:#f0edf5!important;border-color:#51475f!important;box-shadow:0 3px 10px #0003!important;
 }
-/* Mustard is only a color variant; controls share flat geometry. */
-html[data-theme] #student-live-material[data-compact-student-live][data-mode="homework"] .pp-student-live-header :is(:is(#pointerToggle,#drawingToolsToggle),.pp-homework-submit).pp-homework-submit{
- --pp-toolbar-button-bg:#A66B00;--pp-toolbar-button-fg:#fff;--pp-toolbar-button-border:#8C5900;
- --pp-toolbar-button-hover:#8C5900;--pp-toolbar-button-hover-border:#754a00;
- --pp-toolbar-button-active:#754a00;--pp-toolbar-button-active-border:#643f00;
- --pp-toolbar-button-shadow:var(--pp-gold-rest-shadow);
- --pp-toolbar-button-hover-shadow:var(--pp-gold-hover-shadow);
- --pp-toolbar-button-active-shadow:var(--pp-gold-active-shadow);
+html[data-theme] #student-live-material[data-compact-student-live] .pp-student-live-header #pointerToggle[aria-pressed=true]{
+ background:#4e3866!important;color:#fff!important;border-color:#7953a6!important;outline:none!important;
 }
-html[data-theme] #student-live-material[data-compact-student-live] .pp-student-live-header :is(#pointerToggle,#drawingToolsToggle)[aria-pressed=true]{
- --pp-toolbar-button-bg:#4e3866;--pp-toolbar-button-fg:#fff;--pp-toolbar-button-border:#7953a6;
- --pp-toolbar-button-hover:#5c4378;--pp-toolbar-button-hover-border:#a58acb;
- --pp-toolbar-button-active:#3d2c50;--pp-toolbar-button-active-border:#7953a6;
-}
-@media(hover:hover){
- html[data-theme] #student-live-material[data-compact-student-live] .pp-student-live-header :is(:is(#pointerToggle,#drawingToolsToggle),.pp-student-return,.mb-preview-vocabulary-button,.mb-preview-notebook-button,.pp-homework-submit):hover:not(:disabled){
-  background:var(--pp-toolbar-button-hover)!important;border-color:var(--pp-toolbar-button-hover-border)!important;box-shadow:var(--pp-toolbar-button-hover-shadow)!important;
- }
-}
-html[data-theme] #student-live-material[data-compact-student-live] .pp-student-live-header :is(:is(#pointerToggle,#drawingToolsToggle),.pp-student-return,.mb-preview-vocabulary-button,.mb-preview-notebook-button,.pp-homework-submit):active:not(:disabled){
- background:var(--pp-toolbar-button-active)!important;border-color:var(--pp-toolbar-button-active-border)!important;box-shadow:var(--pp-toolbar-button-active-shadow)!important;
-}
-html[data-theme] #student-live-material[data-compact-student-live] .pp-student-live-header :is(:is(#pointerToggle,#drawingToolsToggle),.pp-student-return,.mb-preview-vocabulary-button,.mb-preview-notebook-button,.pp-homework-submit):focus-visible{
- outline:2px solid #a58acb!important;outline-offset:3px!important;
-}
-html[data-theme] #student-live-material[data-compact-student-live] .pp-student-live-header :is(:is(#pointerToggle,#drawingToolsToggle),.pp-student-return,.mb-preview-vocabulary-button,.mb-preview-notebook-button,.pp-homework-submit):disabled{
- opacity:.5!important;cursor:not-allowed!important;box-shadow:none!important;
-}
-@media(prefers-reduced-motion:reduce){html[data-theme] #student-live-material[data-compact-student-live] .pp-student-live-header :is(:is(#pointerToggle,#drawingToolsToggle),.pp-student-return,.mb-preview-vocabulary-button,.mb-preview-notebook-button,.pp-homework-submit){transition:none;}}
 html[data-theme] #student-live-material[data-compact-student-live] .pp-student-live-header #pointerTools{
  position:absolute!important;left:calc(100% + 6px)!important;right:auto!important;top:50%!important;bottom:auto!important;transform:translateY(-50%)!important;
  display:flex!important;align-items:center!important;flex-wrap:nowrap!important;gap:4px!important;
@@ -2226,304 +2161,22 @@ html[data-theme] dialog.pp-app-dialog .mb-dialog-actions>button{height:auto!impo
   gap:6px!important;padding:8px 10px!important;min-height:56px!important;
  }
  html[data-theme] #student-live-material[data-compact-student-live] .pp-student-header-actions{gap:6px!important;}
- html[data-theme] #student-live-material[data-compact-student-live] .pp-student-live-header :is(:is(#pointerToggle,#drawingToolsToggle),.pp-student-return,.mb-preview-vocabulary-button,.mb-preview-notebook-button,.pp-homework-submit){
+ html[data-theme] #student-live-material[data-compact-student-live] .pp-student-live-header :is(#pointerToggle,.pp-student-return,.mb-preview-vocabulary-button,.mb-preview-notebook-button){
   padding:6px 9px!important;font-size:13px!important;
  }
  html[data-theme] #teacher-app #classroom-materials-root .mb-builder[data-lesson-inner-scroll="true"]>.mb-preview-workspace{gap:10px!important;}
  html[data-theme] #teacher-app #classroom-materials-root .mb-builder[data-lesson-inner-scroll="true"]>.mb-preview-workspace>.mb-preview-notes:not(.expanded){width:clamp(220px,28%,300px)!important;flex:0 0 clamp(220px,28%,300px)!important;padding:10px!important;}
  html[data-theme] :is(#teacher-app,#student-live-material) .mb-builder[data-lesson-inner-scroll="true"] .mb-student-body{padding:10px!important;}
- html[data-theme] #teacher-app .mb-builder[data-lesson-inner-scroll="true"] .mb-preview-notes-heading{flex-wrap:nowrap!important;margin:0!important;padding:4px 0!important;}
+ html[data-theme] #teacher-app .mb-builder[data-lesson-inner-scroll="true"] .mb-preview-notes-heading{flex-wrap:wrap!important;margin:0!important;padding:4px 0!important;}
  html[data-theme] #teacher-app .mb-builder[data-lesson-inner-scroll="true"] .mb-notes-format-host{margin-inline-start:auto!important;}
  html[data-theme] #teacher-app .mb-builder.mb-student-preview .mb-preview-tools-row:has(.mb-preview-timer)>.mb-preview-controls{flex-wrap:wrap!important;gap:6px!important;max-width:100%!important;}
 }
 @media(min-width:701px) and (max-width:780px){
  html[data-theme] #teacher-app #classroom-materials-root .mb-builder[data-lesson-inner-scroll="true"]>.mb-preview-workspace>.mb-preview-notes:not(.expanded){width:220px!important;flex:0 0 220px!important;padding:10px!important;}
- html[data-theme] #teacher-app .mb-builder[data-lesson-inner-scroll="true"] .mb-preview-notes-heading{flex-wrap:nowrap!important;margin:0!important;padding:4px 0!important;}
+ html[data-theme] #teacher-app .mb-builder[data-lesson-inner-scroll="true"] .mb-preview-notes-heading{flex-wrap:wrap!important;margin:0!important;padding:4px 0!important;}
 }
 @media(max-width:780px){
  html[data-theme] #student-live-material[data-compact-student-live]>.pp-student-live-header.app-header{padding:6px 8px!important;gap:6px!important;}
  html[data-theme] #student-live-material[data-compact-student-live] .pp-student-header-actions{justify-content:flex-start!important;gap:6px!important;}
- html[data-theme] #student-live-material[data-compact-student-live] .pp-student-live-header :is(:is(#pointerToggle,#drawingToolsToggle),.pp-student-return,.mb-preview-vocabulary-button,.mb-preview-notebook-button,.pp-homework-submit){padding:6px 8px!important;font-size:12px!important;}
-}
-
-
-/* Inset the native scrollbar track so it cannot visually square off
-   the rounded lesson card. Both roles keep the same scroll container. */
-html[data-theme] :is(#teacher-app,#student-live-material) .mb-builder[data-lesson-inner-scroll="true"]>.mb-preview-workspace>.mb-student-card{
- scrollbar-width:thin;scrollbar-color:#91869fa6 transparent;
-}
-@supports selector(::-webkit-scrollbar){
- html[data-theme] :is(#teacher-app,#student-live-material) .mb-builder[data-lesson-inner-scroll="true"]>.mb-preview-workspace>.mb-student-card{
-  scrollbar-width:auto!important;scrollbar-color:auto!important;
- }
- html[data-theme] :is(#teacher-app,#student-live-material) .mb-builder[data-lesson-inner-scroll="true"]>.mb-preview-workspace>.mb-student-card::-webkit-scrollbar{
-  width:8px;height:8px;background:transparent;
- }
- html[data-theme] :is(#teacher-app,#student-live-material) .mb-builder[data-lesson-inner-scroll="true"]>.mb-preview-workspace>.mb-student-card::-webkit-scrollbar-track{
-  background:transparent;margin-block:10px;
- }
- html[data-theme] :is(#teacher-app,#student-live-material) .mb-builder[data-lesson-inner-scroll="true"]>.mb-preview-workspace>.mb-student-card::-webkit-scrollbar-thumb{
-  background:#91869fa6;border:1px solid transparent;background-clip:padding-box;border-radius:99px;
- }
- html[data-theme="dark"] :is(#teacher-app,#student-live-material) .mb-builder[data-lesson-inner-scroll="true"]>.mb-preview-workspace>.mb-student-card::-webkit-scrollbar-thumb{
-  background-color:#a59ab7a6;
- }
- html[data-theme] :is(#teacher-app,#student-live-material) .mb-builder[data-lesson-inner-scroll="true"]>.mb-preview-workspace>.mb-student-card::-webkit-scrollbar-button{display:none;width:0;height:0;}
- html[data-theme] :is(#teacher-app,#student-live-material) .mb-builder[data-lesson-inner-scroll="true"]>.mb-preview-workspace>.mb-student-card::-webkit-scrollbar-corner{background:transparent;}
-}
-
-/* Notes title and formatting toolbar occupy one line, including tablet widths. */
-html[data-theme] .mb-builder.mb-student-preview[data-lesson-inner-scroll="true"] .mb-preview-notes .mb-preview-notes-heading{
- flex-wrap:nowrap!important;align-items:center!important;gap:4px!important;
-}
-html[data-theme] .mb-builder.mb-student-preview[data-lesson-inner-scroll="true"] .mb-preview-notes-heading h2{
- min-width:0!important;flex:0 1 auto!important;overflow:hidden;text-overflow:ellipsis;
-}
-html[data-theme] .mb-builder.mb-student-preview[data-lesson-inner-scroll="true"] .mb-preview-notes-heading .mb-notes-format{
- gap:2px!important;flex-wrap:nowrap!important;
-}
-@media(min-width:701px) and (max-width:1180px){
- html[data-theme] .mb-builder.mb-student-preview[data-lesson-inner-scroll="true"] .mb-preview-notes-heading .mb-notes-format button{
-  width:28px!important;min-width:28px!important;max-width:28px!important;flex-basis:28px!important;
- }
-}
-/* One outer corner, not a second rounded frame on the inner navigation. */
-html[data-theme] .mb-builder.mb-student-preview[data-lesson-inner-scroll="true"]>.mb-preview-workspace>.mb-student-card>.mb-lesson-navigation{
- border-radius:0!important;border-inline:0!important;box-shadow:none!important;
-}
-html[data-theme] .mb-builder.mb-student-preview[data-lesson-inner-scroll="true"]>.mb-preview-workspace>.mb-student-card>.mb-lesson-navigation:first-child{
- border-top:0!important;
-}
-html[data-theme] .mb-builder.mb-student-preview[data-lesson-inner-scroll="true"]>.mb-preview-workspace>.mb-student-card>.mb-lesson-navigation:last-child{
- border-bottom:0!important;
-}
-
-/* A single native rounded border owns the exercise surface. A second clip-path
-   over that border can cut off antialiased pixels on desktop Chromium. */
-html[data-theme] :is(#teacher-app,#student-live-material) .mb-builder.mb-student-preview[data-lesson-inner-scroll="true"]>.mb-preview-workspace>.mb-student-card{
- clip-path:none!important;isolation:isolate;border-radius:var(--pp-panel-radius,12px)!important;
- background-clip:border-box!important;
-}
-
-
-/* Import/export use the same centered dialog and controls as authoring. */
-html[data-theme] dialog.mb-dialog.pp-exchange-dialog[open]{
- width:min(620px,calc(100vw - 32px))!important;box-sizing:border-box!important;
- border-radius:var(--pp-panel-radius,12px)!important;
-}
-html[data-theme] .pp-exchange-dialog h2{font-size:21px!important;line-height:1.3!important;margin:0 0 16px!important;}
-html[data-theme] .pp-exchange-dialog fieldset{gap:14px!important;margin:12px 0!important;}
-html[data-theme] .pp-exchange-dialog label{font-size:14px!important;font-weight:600!important;line-height:1.4!important;}
-html[data-theme] .pp-exchange-dialog :is(textarea,select,input[type=file]){
- width:100%!important;max-width:100%!important;box-sizing:border-box!important;
- border:1px solid var(--pp-shell-border)!important;border-radius:8px!important;
- background:var(--pp-raised)!important;color:inherit!important;font:inherit!important;padding:10px 12px!important;margin-top:6px;
-}
-html[data-theme] .pp-exchange-dialog textarea{min-height:120px;resize:vertical;font-weight:400!important;}
-html[data-theme] .pp-exchange-dialog :is(fieldset>button,.pp-exchange-request>button,button[type=button]:not(.primary)){
- font-family:inherit!important;font-size:14px!important;font-weight:650!important;line-height:1.2!important;
-}
-html[data-theme] .pp-exchange-dialog :is(fieldset>button,.pp-exchange-request>button,button[type=button]:not(.primary)){
- min-height:40px!important;padding:8px 14px!important;border-radius:12px!important;border:1px solid var(--pp-shell-border)!important;background:var(--pp-raised)!important;color:inherit!important;
-}
-html[data-theme] .pp-exchange-dialog input[type=file]::file-selector-button{
- font:inherit;padding:8px 12px;margin-inline-end:10px;border:1px solid var(--pp-shell-border);border-radius:8px;background:var(--pp-surface);color:inherit;cursor:pointer;
-}
-html[data-theme] .pp-exchange-dialog footer.mb-dialog-actions{flex-wrap:wrap!important;}
-html[data-theme] .pp-exchange-dialog button:disabled{opacity:.5!important;cursor:not-allowed!important;}
-
-/* Builder uses the same compact arrows as Preview, with no progress strip. */
-html[data-theme] #teacher-app .mb-authoring .mb-builder-exercise-navigation{
- display:flex;align-items:center;gap:8px;margin-inline-end:auto;flex:0 0 auto;
-}
-html[data-theme] #teacher-app .mb-authoring .mb-builder-exercise-navigation>button.mb-navigation-arrow{
- display:inline-flex!important;align-items:center!important;justify-content:center!important;
- box-sizing:border-box!important;flex:0 0 36px!important;width:36px!important;min-width:36px!important;max-width:36px!important;
- height:36px!important;min-height:36px!important;padding:0!important;
- border:1px solid var(--pp-shell-border)!important;border-radius:var(--pp-control-radius,8px)!important;
- background:var(--pp-raised)!important;color:var(--text-color,var(--ink,#1f242d))!important;
- box-shadow:none!important;line-height:1!important;cursor:pointer!important;
-}
-html[data-theme] #teacher-app .mb-authoring .mb-builder-exercise-navigation>button.mb-navigation-arrow:hover:not(:disabled){background:var(--pp-surface)!important}
-html[data-theme] #teacher-app .mb-authoring .mb-builder-exercise-navigation>button.mb-navigation-arrow:disabled{opacity:.42!important;cursor:not-allowed!important}
-html[data-theme] #teacher-app .mb-authoring .mb-builder-exercise-navigation>button.mb-navigation-arrow:focus-visible{outline:2px solid #7953a6!important;outline-offset:2px}
-
-
-/* Do not spend the available exercise height on redundant inner margins. */
-html[data-theme] :is(#teacher-app,#student-live-material) .mb-builder[data-lesson-inner-scroll="true"]>.mb-preview-workspace>.mb-student-card>.mb-student-body{
- margin:6px 12px 8px!important;min-height:0;
-}
-html[data-theme] :is(#teacher-app,#student-live-material) .mb-builder[data-lesson-inner-scroll="true"] .mb-combined-element:last-child .mb-exercise-presentation :is(.mb-check-actions,.mb-inline-check,.mb-image-label-actions){
- margin:auto 0 0!important;padding-top:12px!important;
-}
-@media(max-height:850px){
- html[data-theme] :is(#teacher-app,#student-live-material) .mb-builder[data-lesson-inner-scroll="true"]>.mb-preview-workspace>.mb-student-card>.mb-student-body{padding-block:10px!important;}
-}
-html[data-theme] #teacher-app .mb-authoring button.pp-exchange-warning{
- display:inline-flex!important;align-items:center!important;justify-content:center!important;flex:0 0 26px!important;
- width:26px!important;min-width:26px!important;max-width:26px!important;height:26px!important;min-height:26px!important;padding:0!important;
- color:#A66B00!important;background:transparent!important;border:0!important;box-shadow:none!important;border-radius:8px!important;
-}
-html[data-theme=dark] #teacher-app .mb-authoring button.pp-exchange-warning{color:#E5B955!important;}
-html[data-theme] #teacher-app .mb-authoring button.pp-exchange-warning:hover{background:#D99B2620!important;}
-
-
-/* Brand navigation preserves the compact logo's geometry. */
-html[data-theme] :is(#teacher-app,#student-live-material) .mb-builder button.pp-dashboard-logo{
- display:inline-flex!important;align-items:center!important;justify-content:center!important;
- width:40px!important;height:40px!important;min-width:40px!important;min-height:40px!important;
- flex:0 0 40px!important;padding:0!important;border:0!important;border-radius:8px!important;
- background:transparent!important;box-shadow:none!important;cursor:pointer!important;
-}
-html[data-theme] .pp-dashboard-logo img{display:block;width:40px!important;height:40px!important;object-fit:contain;}
-html[data-theme] .pp-dashboard-logo:focus-visible{outline:2px solid #7953a6!important;outline-offset:3px!important;}
-/* Export uses standard compact checkbox rows, with a bounded list and visible footer. */
-html[data-theme] dialog.mb-dialog.pp-export-dialog[open]{
- display:flex!important;flex-direction:column!important;gap:12px!important;max-height:85dvh!important;overflow:auto!important;
-}
-html[data-theme] dialog.mb-dialog.pp-export-dialog h2{margin:0!important;}
-html[data-theme] dialog.mb-dialog.pp-export-dialog label.pp-export-option{
- display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:flex-start!important;gap:10px!important;
- padding:8px 10px!important;margin:0!important;min-height:36px!important;box-sizing:border-box!important;cursor:pointer;
-}
-html[data-theme] dialog.mb-dialog.pp-export-dialog label.pp-export-option>input[type=checkbox]{
- appearance:auto!important;-webkit-appearance:checkbox!important;accent-color:#7953a6!important;
- width:18px!important;height:18px!important;min-width:18px!important;max-width:18px!important;min-height:18px!important;
- flex:0 0 18px!important;margin:0!important;padding:0!important;border-radius:4px!important;box-shadow:none!important;cursor:pointer;
-}
-html[data-theme] dialog.mb-dialog.pp-export-dialog .pp-export-exercises{display:flex!important;flex-direction:column!important;min-height:0!important;gap:6px!important;margin:0!important;}
-html[data-theme] dialog.mb-dialog.pp-export-dialog .pp-export-list{
- min-height:0;max-height:min(42dvh,420px);overflow:auto;border:1px solid var(--pp-shell-border);border-radius:8px;padding:4px;overscroll-behavior:contain;
-}
-html[data-theme] dialog.mb-dialog.pp-export-dialog .pp-export-list .pp-export-option:hover{background:var(--pp-surface);border-radius:6px;}
-html[data-theme] dialog.mb-dialog.pp-export-dialog .pp-export-option>span{display:flex;flex-direction:column;min-width:0;overflow-wrap:anywhere;line-height:1.35;}
-html[data-theme] dialog.mb-dialog.pp-export-dialog .pp-export-option small{font-size:11px;color:var(--muted,#6B7280);font-weight:400;}
-html[data-theme] dialog.mb-dialog.pp-export-dialog .pp-export-full{align-self:flex-start;}
-html[data-theme] dialog.mb-dialog.pp-export-dialog footer{flex:0 0 auto;margin:0!important;}
-
-/* Equal external spacing above and beside the lesson panels. */
-html[data-theme] #student-live-material:is(#student-live-material[data-compact-student-live]){
- --pp-lesson-inset:14px;gap:var(--pp-lesson-inset)!important;padding:var(--pp-lesson-inset)!important;
-}
-html[data-theme] #student-live-material:is(#student-live-material[data-compact-student-live]) .pp-student-live-content{
- gap:var(--pp-lesson-inset)!important;
-}
-html[data-theme] #student-live-material[data-compact-student-live] :is(.pp-student-pointer,.profiprofit-student-lesson,.mb-preview-workspace){
- border:0!important;box-shadow:none!important;background:transparent!important;
-}
-html[data-theme] #teacher-app #classroom-materials-root .mb-builder[data-lesson-inner-scroll="true"]{
- gap:12px!important;
-}
-html[data-theme] #teacher-app #classroom-materials-root .mb-builder[data-lesson-inner-scroll="true"]>.mb-preview-top{
- margin-bottom:0!important;
-}
-html[data-theme] #teacher-app #classroom-materials-root .mb-builder[data-lesson-inner-scroll="true"]>.mb-preview-workspace{gap:12px!important;}
-@media(max-width:1180px){
- html[data-theme] #student-live-material:is(#student-live-material[data-compact-student-live]){--pp-lesson-inset:10px;}
- html[data-theme] #teacher-app #classroom-materials-root .mb-builder[data-lesson-inner-scroll="true"],
- html[data-theme] #teacher-app #classroom-materials-root .mb-builder[data-lesson-inner-scroll="true"]>.mb-preview-workspace{gap:10px!important;}
-}
-@media(max-width:780px){
- html[data-theme] #student-live-material:is(#student-live-material[data-compact-student-live]){--pp-lesson-inset:8px;}
-}
-
-
-/* Equal space around the edge buttons, without making navigation bulky. */
-html[data-theme] :is(#teacher-app,#student-live-material) .mb-builder[data-lesson-inner-scroll="true"] .mb-student-card>.mb-lesson-navigation{
- padding:8px!important;
-}
-html[data-theme] #student-live-material[data-compact-student-live] .mb-builder[data-student-live-compact] .mb-student-card>.mb-lesson-navigation{
- padding:8px!important;
-}
-
-
-/* The native layout already supplies the page's lower edge. Do not add a
-   second bottom inset inside the Builder; preserve the lesson header rhythm. */
-html[data-theme] #teacher-app #classroom-materials-root .ml-builder-host>.mb-builder.mb-authoring{
- padding-bottom:0!important;
-}
-
-@media(min-width:701px){html[data-theme] #teacher-app #classroom-materials-root .mb-builder[data-lesson-inner-scroll="true"]>.mb-preview-workspace[data-notes-resizable]>.mb-preview-notes:not(.expanded){width:var(--pp-effective-notes-width)!important;flex:0 0 var(--pp-effective-notes-width)!important;min-width:0!important;max-width:none!important;}}
-
-/* Embedded lesson host cascade: retain shared exercise visuals against native shell specificity. */
-.mb-builder.mb-student-preview{
- --pp-answer-selected-bg:#eee6f8;--pp-answer-selected-ink:#4e2a84;--pp-answer-selected-line:#9262ce;
- --pp-order-grab-bg:#eee6f8;--pp-order-grab-ink:#332246;
- --pp-gap-height:32px;
-}
-html[data-theme="dark"] .mb-builder.mb-student-preview{
- --pp-answer-selected-bg:#5a4374;--pp-answer-selected-ink:#f7f0ff;--pp-answer-selected-line:#c8a9ee;
- --pp-order-grab-bg:#493b59;--pp-order-grab-ink:#f5edf9;
-}
-html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .mb-builder.mb-student-preview .mb-student-body :is(.mb-tf-preview .mb-tf-buttons button[aria-pressed="true"]):not([data-result]){
- background:var(--pp-answer-selected-bg)!important;color:var(--pp-answer-selected-ink)!important;
- border-color:var(--pp-answer-selected-line)!important;box-shadow:none!important;font-weight:600!important;
-}
-html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .mb-builder.mb-student-preview .mb-student-body .mb-order-preview .mb-order-row.mb-order-dragging{
- background:var(--pp-order-grab-bg)!important;color:var(--pp-order-grab-ink)!important;
- border-color:var(--pp-answer-selected-line)!important;box-shadow:inset 0 1px 3px rgba(0,0,0,.12)!important;
-}
-html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .mb-builder :is(.mb-order-preview-grip,.mb-order-editor-grip){
- background:transparent!important;box-shadow:none!important;border-color:transparent!important;
-}
-html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .mb-builder.mb-student-preview .mb-order-row.mb-order-dragging .mb-order-preview-grip{color:inherit!important}
-html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .mb-builder.mb-student-preview .mb-student-body :is(.mb-preview-gap,.mb-word-bank>button,.mb-typed-answer input,input.mb-free-answer-field){
- box-sizing:border-box!important;min-height:var(--pp-gap-height)!important;
- height:var(--pp-gap-height)!important;max-height:none!important;
- padding-block:3px!important;line-height:1.2!important;vertical-align:middle!important;
-}
-html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .mb-builder.mb-student-preview .mb-student-body .mb-word-bank>button{
- height:auto!important;display:inline-flex!important;align-items:center;justify-content:center;
- max-width:100%;white-space:normal!important;overflow-wrap:anywhere;
-}
-
-/* The pen belongs to the right-hand lesson tools, never to the brand.
-   Reserve the status footprint even in a healthy session; its details float. */
-html[data-theme] #student-live-material[data-compact-student-live] .pp-student-live-header .pp-student-header-actions{
- justify-content:flex-end!important;align-items:center!important;min-width:0!important;
-}
-html[data-theme] #student-live-material[data-compact-student-live] .pp-student-live-header [data-pp-live-pointer]{
- flex:0 0 36px!important;width:36px!important;min-width:36px!important;position:static!important;
-}
-html[data-theme] #student-live-material[data-compact-student-live] .pp-student-live-header [data-pp-live-status]{
- flex:0 0 190px;width:190px;height:36px;min-width:0;display:flex;align-items:center;justify-content:flex-end;
-}
-html[data-theme] #student-live-material[data-compact-student-live] .pp-student-live-header .pp-live-status{
- width:100%;min-width:0;position:static;
-}
-html[data-theme] #student-live-material[data-compact-student-live] .pp-live-status>summary{
- display:flex;align-items:center;justify-content:flex-end;gap:6px;min-height:36px;box-sizing:border-box;
- font-size:12px;font-weight:500;line-height:1.2;color:var(--text-color,#1f242d);
- cursor:pointer;list-style:none;padding:0 4px;box-shadow:none!important;border-radius:8px;
-}
-#student-live-material .pp-live-status>summary::-webkit-details-marker{display:none;}
-#student-live-material .pp-live-status>summary>svg{flex:0 0 16px;}
-#student-live-material .pp-live-status>summary>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
-#student-live-material .pp-live-status[data-warning=true]>summary{color:#a32b36!important;}
-html[data-theme="dark"] #student-live-material .pp-live-status[data-warning=true]>summary{color:#ffadb6!important;}
-#student-live-material .pp-live-status>summary:focus-visible{outline:2px solid #a58acb;outline-offset:2px;}
-html[data-theme] #student-live-material[data-compact-student-live] .pp-live-status-popover{
- position:absolute;right:12px;top:calc(100% + 6px);z-index:2200;box-sizing:border-box;
- width:min(440px,calc(100vw - 48px));max-height:60dvh;overflow:auto;padding:12px;
- border:1px solid var(--pp-shell-border,#d9dce3);border-radius:12px;background:#fff;color:#1f242d;box-shadow:0 6px 20px #0003;
-}
-html[data-theme="dark"] #student-live-material[data-compact-student-live] .pp-live-status-popover{background:#302a3b;color:#f0edf5;border-color:#51475f;}
-#student-live-material .pp-live-status:not([open])>.pp-live-status-popover{display:none;}
-#student-live-material .pp-live-status-popover :is(.mb-snapshot-toolbar,.mb-snapshot-save-state){display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:13px;overflow-wrap:anywhere;}
-#student-live-material .pp-live-status-popover button{min-height:32px;max-width:100%;white-space:normal;}
-/* Desktop expands left of the pen so other actions remain clickable. */
-@media(min-width:1181px){
- html[data-theme] #student-live-material[data-compact-student-live] .pp-student-live-header #pointerTools{
-  left:auto!important;right:calc(100% + 6px)!important;
- }
-}
-/* Narrow headers anchor the popover to the shell rather than to a wrapped button. */
-@media(max-width:1180px){
- html[data-theme] #student-live-material[data-compact-student-live] .pp-student-live-header [data-pp-live-status]{flex:0 0 36px;width:36px;}
- #student-live-material .pp-live-status>summary{justify-content:center!important;padding:0!important;}
- #student-live-material .pp-live-status>summary>span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);}
- html[data-theme] #student-live-material[data-compact-student-live] .pp-student-live-header #pointerToolbar{position:static!important;}
- html[data-theme] #student-live-material[data-compact-student-live] .pp-student-live-header #pointerTools{
-  left:auto!important;right:12px!important;top:calc(100% + 6px)!important;transform:none!important;max-width:calc(100vw - 48px)!important;
- }
+ html[data-theme] #student-live-material[data-compact-student-live] .pp-student-live-header :is(#pointerToggle,.pp-student-return,.mb-preview-vocabulary-button,.mb-preview-notebook-button){padding:6px 8px!important;font-size:12px!important;}
 }

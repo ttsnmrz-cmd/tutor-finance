@@ -84,10 +84,6 @@ test('GoTrue, PostgREST, PostgreSQL policies and concurrent snapshot progress',a
  for(const name of ['042_homework_assignments','043_public_student_homework','044_homework_save_submit']){
   sql(await readFile(new URL('../../../legacy/supabase/migrations/'+name+'.sql',import.meta.url),'utf8'));
  }
- if(sql("SELECT to_regprocedure('public.finish_calendar_live_session_with_saved_progress(uuid,uuid,jsonb,uuid[])') IS NULL;")==='t'){
-  sql(await readFile(new URL('../../../legacy/supabase/migrations/20261204_finish_with_saved_progress.sql',import.meta.url),'utf8'));
- }
- sql(await readFile(new URL('../../../legacy/supabase/migrations/20261204_snapshot_progress_completion_status.sql',import.meta.url),'utf8'));
  const rpc=(name,body,key=anon)=>http(rest,'/rpc/'+name,{body,key});
  for(let i=0;i<20;i++){
   const health=await rpc('get_teacher_live_snapshot',{p_session_id:session},teacher.access_token);
@@ -150,10 +146,8 @@ test('GoTrue, PostgREST, PostgreSQL policies and concurrent snapshot progress',a
  assert.equal((await acknowledge(student,2,peerToken)).data.code,'42501');
  assert.equal((await acknowledge(student,1,token)).status,409);
  assert.equal((await acknowledge(student,2,token)).status,204);
- const fallback={...finishArgs,p_unconfirmed_students:[peer]};
- assert.equal((await rpc('finish_calendar_live_session_with_saved_progress',{...fallback,p_revisions:{}},teacher.access_token)).status,409);
- assert.equal((await rpc('finish_calendar_live_session_with_saved_progress',fallback,other.access_token)).data.code,'42501');
- assert.equal((await rpc('finish_calendar_live_session_with_saved_progress',fallback,teacher.access_token)).status,204);
+ assert.equal((await acknowledge(peer,0,peerToken)).status,204);
+ assert.equal((await rpc('finish_calendar_live_session',finishArgs,teacher.access_token)).status,204);
  assert.equal((await rpc('finish_calendar_live_session',finishArgs,teacher.access_token)).status,204);
  const historical=await rpc('get_secure_student_lesson_material',{p_access_token:token,p_calendar_lesson_id:lessonId});
  assert.equal(historical.data.status,'completed');
@@ -171,61 +165,12 @@ test('GoTrue, PostgREST, PostgreSQL policies and concurrent snapshot progress',a
  assert.deepEqual((await rpc('get_snapshot_progress',{...args,p_session_id:nextSession,p_snapshot_id:changed.data.snapshot_id})).data.state,{answers:{},position:null,passed:[]});
  assert.equal((await change(plan)).status,204);
  assert.equal((await rpc('get_secure_student_lesson_material',{p_access_token:randomUUID(),p_calendar_lesson_id:lessonId+1})).data,null);
- if(process.env.SNAPSHOT_CRON_JOBS==='on'){
-  assert.notEqual(process.env.SNAPSHOT_TEST_BROWSER_FILE?.length>0,true,'Use separate runs for cron and browser fixtures');
-  sql(`
-   CREATE EXTENSION IF NOT EXISTS pg_cron;
-   ALTER TABLE public.lessons ADD COLUMN IF NOT EXISTS date date, ADD COLUMN IF NOT EXISTS time text,
-    ADD COLUMN IF NOT EXISTS timezone text, ADD COLUMN IF NOT EXISTS duration integer, ADD COLUMN IF NOT EXISTS status text;
-   CREATE TABLE IF NOT EXISTS public.calendar_live_notes(teacher_id uuid,lesson_id bigint,title text,plain text,
-    html text,updated_at timestamptz,PRIMARY KEY(teacher_id,lesson_id));
-  `);
-  sql(await readFile(new URL('../../../legacy/supabase/migrations/040_note_material_titles.sql',import.meta.url),'utf8'));
-  sql(await readFile(new URL('../../../legacy/supabase/migrations/20261204_schedule_snapshot_finish.sql',import.meta.url),'utf8'));
-  const solo=await rpc('get_secure_student_lesson_material',{p_access_token:token,p_calendar_lesson_id:lessonId+1});
-  const soloArgs={...args,p_session_id:nextSession,p_snapshot_id:solo.data.snapshot_id};
-  const saved=await write(0,state,soloArgs);
-  assert.equal(saved.status,200);
-  const note={p_session_id:nextSession,p_plain:'Synthetic Live Notes',p_html:'<p>Synthetic Live Notes</p>'};
-  for(let i=0;i<20;i++){
-   const result=await rpc('save_calendar_session_notes',note,teacher.access_token);
-   if(result.status===204)break;
-   if(i===19)assert.equal(result.status,204);
-   await wait(250);
-  }
-  const beforeGracePeriod=sql(`BEGIN;
-       UPDATE public.live_sessions SET started_at=now() WHERE id='${nextSession}';
-       UPDATE public.lessons SET date=((now() AT TIME ZONE 'UTC')-interval '59 minutes')::date,
-        time=to_char((now() AT TIME ZONE 'UTC')-interval '59 minutes','HH24:MI'),timezone='UTC',duration=45,status='conducted'
-       WHERE id=${lessonId+1};
-       SELECT public.finish_due_snapshot_sessions(now()-interval '10 minutes');
-       SELECT status FROM public.live_sessions WHERE id='${nextSession}';
-       COMMIT;`);
-  assert.equal(beforeGracePeriod,'active');
-  sql(`UPDATE public.lessons SET date=((now() AT TIME ZONE 'UTC')-interval '60 minutes')::date,
-       time=to_char((now() AT TIME ZONE 'UTC')-interval '60 minutes','HH24:MI') WHERE id=${lessonId+1};`);
-  // No authenticated clients or Realtime subscriptions are used during the wait.
-  for(let i=0;i<80;i++){
-   if(sql(`SELECT status FROM public.live_sessions WHERE id='${nextSession}';`)==='completed')break;
-   if(i===79)assert.fail('The real pg_cron job did not close the due session');
-   await wait(1000);
-  }
-  const completed=await rpc('get_secure_student_lesson_material',{p_access_token:token,p_calendar_lesson_id:lessonId+1});
-  assert.equal(completed.data.status,'completed');
-  const teacherReview=await rpc('get_snapshot_finish_state',{p_session_id:nextSession},teacher.access_token);
-  assert.equal(teacherReview.data.status,'completed');
-  assert.deepEqual((await rpc('get_snapshot_progress_with_status',soloArgs)).data,{state,revision:saved.data,status:'completed'});
-  assert.equal((await rpc('get_teacher_calendar_session_notes',{p_session_id:nextSession},teacher.access_token)).data.plain,note.p_plain);
-  assert.equal((await rpc('get_public_calendar_notes',{p_student_id:student,p_calendar_lesson_id:lessonId+1})).data.plain,note.p_plain);
-  assert.equal((await write(saved.data,{...state,answers:{}},soloArgs)).data.code,'42501');
- }
  if(process.env.SNAPSHOT_TEST_BROWSER_FILE){
   const exercise=body.blocks.find(block=>block.choiceMode==='typed').id;
   const clean={answers:{},position:exercise,passed:[]};
   assert.equal((await write(0,clean,{...args,p_session_id:nextSession,p_snapshot_id:next.data.snapshot_id})).status,200);
   await writeFile(process.env.SNAPSHOT_TEST_BROWSER_FILE,JSON.stringify({
-   token,session:nextSession,snapshot:next.data.snapshot_id,student,lessonId:lessonId+1,assignment:assignment.data,exercise,
-   ...(process.env.SNAPSHOT_TEST_OFFLINE_BROWSER==='1'?{teacherKey:teacher.access_token}:{})
+   token,session:nextSession,snapshot:next.data.snapshot_id,student,lessonId:lessonId+1,assignment:assignment.data,exercise
   }),{flag:'wx'});
  }
 });

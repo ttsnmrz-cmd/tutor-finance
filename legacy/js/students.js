@@ -1,30 +1,3 @@
-// The history amount and student balance must use the same charging rules.
-function studentLessonChargedAmount(l,s){
-  if(!charge.has(l.status))return 0;
-  if(!l.group_id)return Number(l.price||0);
-  const member=lessonMembers.find(m=>String(m.lesson_id)===String(l.id)&&String(m.student_id)===String(s.id));
-  return member&&member.charged!==false?Number(member.price??s.price??0):0;
-}
-
-function studentLessonHistoryAmount(l,s){
-  const amount=studentLessonChargedAmount(l,s);
-  const member=l.group_id?lessonMembers.find(m=>String(m.lesson_id)===String(l.id)&&String(m.student_id)===String(s.id)):null;
-  const price=l.group_id?Number(member?.price??s.price??0):Number(l.price||0);
-  const en=window.getLanguage?.()==='en';
-  const label=charge.has(l.status)&&(!l.group_id||member&&member.charged!==false)?(en?'Amount charged':'Списано'):(en?'Not charged':'Не списано');
-  const planned=['pending','scheduled'].includes(l.status);
-  const title=label+(planned?' · '+(en?'Planned lesson price: ':'Плановая стоимость занятия: ')+money(price):'');
-  return '<strong title="'+esc(title)+'" aria-label="'+esc(label+': '+money(amount))+'">'+esc(money(amount))+'</strong>';
-}
-
-function countConductedStudentLessons(ls,now=Date.now()){
-  return ls.filter(l=>{
-    if(l.status!=='conducted')return false;
-    const end=lessonEndTimestamp(l);
-    return Number.isFinite(end)&&end<=now;
-  }).length;
-}
-
 function studentStats(s){
   const groupLessonIds=new Set(
     lessonMembers
@@ -40,7 +13,22 @@ function studentStats(s){
     .filter(p=>String(p.student_id||'')===String(s.id))
     .reduce((a,p)=>a+Number(p.amount||0),0);
 
-  const expenses=ls.reduce((sum,l)=>sum+studentLessonChargedAmount(l,s),0);
+  const expenses=ls
+    .filter(l=>charge.has(l.status))
+    .reduce((a,l)=>{
+      if(l.group_id){
+        const m=lessonMembers.find(
+          x=>String(x.lesson_id)===String(l.id)&&
+          String(x.student_id)===String(s.id)
+        );
+
+        return a+(m&&m.charged!==false
+          ?Number(m.price??s.price??0)
+          :0);
+      }
+
+      return a+Number(l.price||0);
+    },0);
 
   return{
     ls,
@@ -499,7 +487,9 @@ function studentDetail(s){
     '<div class="grid grid-cols-2 gap-2 text-sm mb-4">'+
 
     '<div><span class="text-slate-400">Проведенных занятий</span><br><b>'+
-    countConductedStudentLessons(st.ls)+
+    st.ls.filter(
+      l=>l.status==='conducted'
+    ).length+
     '</b></div>'+
 
     '<div><span class="text-slate-400">Стоимость за занятие</span><br><b>'+
@@ -574,12 +564,7 @@ function nativeStudentLessonRows(s,limit=Infinity,applyFilters=true){
     if(nativeLessonStatusFilter!=='all'&&l.status!==nativeLessonStatusFilter)return false;
     return true;
   });
-    return filtered.slice(0,limit).map(l=>{
-      const date=esc(l.date)+' · '+esc(displayTime(l.time||''));
-      const tail='<span>'+esc(l.comment||'—')+'</span><span class="native-history-status '+esc(studentLessonStatusClass(l,s))+'">'+esc(studentLessonStatusText(l,s))+'</span>'+studentLessonHistoryAmount(l,s);
-      if(nativeStudentDetailTab==='lessons'&&l.status==='conducted'&&typeof lessonFeedbackRow==='function')return lessonFeedbackRow(l,s,date,tail);
-      return '<button type="button" data-lesson-id="'+esc(l.id)+'" data-history-student="'+esc(s.id)+'" class="native-history-row" onclick="openCalendarLessonSummary(this.dataset.lessonId,{studentId:this.dataset.historyStudent,trigger:this})"><span>'+date+'</span>'+tail+'</button>';
-    }).join('')||'<p class="native-history-empty">Занятий нет</p>';
+    return filtered.slice(0,limit).map(l=>'<button type="button" data-lesson-id="'+esc(l.id)+'" class="native-history-row" onclick="openEditLesson(\''+esc(l.id)+'\')"><span>'+esc(l.date)+' · '+esc(displayTime(l.time||''))+'</span><span>'+esc(l.comment||'—')+'</span><span class="native-history-status '+esc(studentLessonStatusClass(l,s))+'">'+esc(studentLessonStatusText(l,s))+'</span><strong>'+money(l.group_id?Number(lessonMembers.find(m=>String(m.lesson_id)===String(l.id)&&String(m.student_id)===String(s.id))?.price??s.price??0):Number(l.price||0))+'</strong></button>').join('')||'<p class="native-history-empty">Занятий нет</p>';
 }
 function nativeStudentPaymentRows(s,limit=Infinity){
   const items=payments.filter(p=>String(p.student_id||'')===String(s.id)).slice().sort((a,b)=>String(b.date||'').localeCompare(String(a.date||'')));
@@ -608,7 +593,7 @@ function renderNativeStudentDetail(){
   }else{
     content='<div class="native-section-heading"><h3>Payments</h3><button class="native-add-button" onclick="openStudentPayment(\''+id+'\')">+ Add payment</button></div><div class="native-history-scroll">'+nativeStudentPaymentRows(s)+'</div>';
   }
-  const persistentStats='<div class="native-student-stats"><div><span>Balance</span><strong>'+money(st.bal)+'</strong></div><div><span>Payments received</span><strong>'+money(st.income)+'</strong></div><div><span>Amount charged</span><strong>'+money(st.expenses)+'</strong></div><div><span>'+homeworkText('Completed lessons','Проведённые занятия')+'</span><strong>'+countConductedStudentLessons(st.ls)+'</strong></div></div>';
+  const persistentStats='<div class="native-student-stats"><div><span>Balance</span><strong>'+money(st.bal)+'</strong></div><div><span>Payments received</span><strong>'+money(st.income)+'</strong></div><div><span>Amount charged</span><strong>'+money(st.expenses)+'</strong></div><div><span>Lessons</span><strong>'+st.ls.length+'</strong></div></div>';
   panel.innerHTML=head+persistentStats+nav+'<div class="native-detail-body">'+content+'</div>';
   if(nativeStudentDetailTab==='lessons'&&nativeLessonDateFilter==='all'&&nativeLessonStatusFilter==='all'){
     const today=localISO(new Date());
@@ -617,7 +602,6 @@ function renderNativeStudentDetail(){
     const row=last&&Array.from(scroller?.querySelectorAll('[data-lesson-id]')||[]).find(el=>el.dataset.lessonId===String(last.id));
     if(row&&scroller)scroller.scrollTop=Math.max(0,row.offsetTop-scroller.offsetTop);
   }
-  if(nativeStudentDetailTab==='lessons'&&typeof loadLessonFeedbackBadges==='function')void loadLessonFeedbackBadges(panel.querySelector('.native-detail-body'),s.id);
   if(nativeStudentDetailTab==='homework')renderNativeHomework(s.id);
   if(nativeStudentDetailTab==='notes'&&typeof renderNativeLessonNotes==='function')renderNativeLessonNotes(s);
 }
@@ -746,16 +730,9 @@ async function saveStudent(){
     if(google_meet_url&&!/^https:\/\/meet\.google\.com\/[a-zA-Z0-9_-]+(?:\?[^\s#]*)?$/.test(google_meet_url)){switchStudentSettingsTab('general');alert(document.documentElement.lang==='en'?'Enter a valid Google Meet link.':'Введите корректную ссылку Google Meet.');return;}
     const oldPrice=Number(s.price??40);
     const priceChanged=Number.isFinite(price)&&price!==oldPrice;
-    let updateFuturePrices=false;
-    if(priceChanged){
-      const choice=await ppAskDialog(
-        homeworkText('Lesson price changed','Изменение стоимости занятия'),
-        homeworkText('Lesson price: ','Стоимость занятия: ')+oldPrice+' → '+price+'.\n\n'+homeworkText('Where should the new price apply?','К каким занятиям применить новую стоимость?'),
-        [{value:'cancel',label:homeworkText('Cancel','Отмена')},{value:'new',label:homeworkText('New lessons only','Только новые занятия')},{value:'future',label:homeworkText('Include scheduled lessons','Включая запланированные'),primary:true}]
-      );
-      if(choice!=='new'&&choice!=='future')return;
-      updateFuturePrices=choice==='future';
-    }
+    const updateFuturePrices=priceChanged&&confirm(
+      'Стоимость занятия изменена: '+oldPrice+' → '+price+'.\n\nИзменить стоимость уже созданных будущих занятий для этого ученика?\n\nНажмите «ОК», чтобы обновить расписание, или «Отмена», чтобы новая цена применялась только к новым занятиям.'
+    );
 
     const old=s.name;
 

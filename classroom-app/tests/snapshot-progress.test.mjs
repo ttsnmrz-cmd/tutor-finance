@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {test} from 'node:test';
 import {PGlite} from '@electric-sql/pglite';
-import {createSnapshotProgress,mergeProgress} from '../src/builder/snapshotProgress.ts';
+import {createSnapshotProgress} from '../src/builder/snapshotProgress.ts';
 import {createDurableProgressJournal} from '../src/builder/durableProgressJournal.ts';
 
 const state = (answer, position = 'first') => ({
@@ -40,7 +40,7 @@ test('pending exercise answers survive reopening and never overwrite a newer rev
   const scope = {sessionId:'lesson', snapshotId:'snapshot', studentId:'learner', accessToken:'private-token'};
   let revision = 3, calls = 0, offline = true, saved = state('baseline');
   const api = {async rpc(name, args) {
-    if(name === 'get_snapshot_progress_with_status') return {data:{revision,state:saved}};
+    if(name === 'get_snapshot_progress') return {data:{revision,state:saved}};
     calls++;
     if(offline) return {error:{code:'offline'}};
     assert.equal(args.p_revision, revision);
@@ -92,7 +92,7 @@ test('unacknowledged writes can be exported during flight and after reopening a 
  const request=new Promise(resolve=>{resolveWrite=resolve});
  let writeCalls=0;
  const api={async rpc(name,args){
-  if(name==='get_snapshot_progress_with_status')return {data:{revision:7,state:state('confirmed')}};
+  if(name==='get_snapshot_progress')return {data:{revision:7,state:state('confirmed')}};
   writeCalls++;return request;
  }};
  const first=createSnapshotProgress(api,scope,()=>{},journal);
@@ -125,7 +125,7 @@ test('transport hydrates before writes, retains conflicts and rejects stale refr
   const statuses = [];
   const client = createSnapshotProgress({
     async rpc(name, args) {
-      if (name === 'get_snapshot_progress_with_status') return {data: {state: stored, revision}};
+      if (name === 'get_snapshot_progress') return {data: {state: stored, revision}};
       if (offline) return {error: {code: 'offline'}};
       if (args.p_revision !== revision) return {error: {code: 'PT409'}};
       stored = args.p_state;
@@ -162,47 +162,6 @@ test('transport hydrates before writes, retains conflicts and rejects stale refr
   assert.deepEqual(stored, state('two'));
 });
 
-test('teacher and student concurrent independent answer changes merge without losing text',async()=>{
- const stored={revision:0,state:{answers:{},position:'first',passed:[]}};
- const scope={sessionId:'lesson',snapshotId:'material',studentId:'learner'};
- const api={async rpc(name,args){
-  if(name==='get_snapshot_progress_with_status')return {data:structuredClone(stored)};
-  if(args.p_revision!==stored.revision)return {error:{code:'PT409'}};
-  const next=structuredClone(args.p_state);
-  if(!args.p_access_token){next.position=stored.state.position;next.passed=stored.state.passed;}
-  stored.state=next;return {data:++stored.revision};
- }};
- const teacher=createSnapshotProgress(api,scope,()=>{},undefined,()=>{});
- const student=createSnapshotProgress(api,{...scope,accessToken:'token'},()=>{},undefined,()=>{});
- await Promise.all([teacher.load(),student.load()]);
- await student.enqueue({answers:{'first:free-field:a':'student answer'},position:'second',passed:['first']});
- await teacher.enqueue({answers:{'first:free-field:b':'teacher answer'},position:null,passed:[]});
- assert.equal(teacher.hasConflict(),false);
- assert.deepEqual(stored.state,{answers:{'first:free-field:a':'student answer','first:free-field:b':'teacher answer'},position:'second',passed:['first']});
-});
-test('same-field conflict retains further keystrokes and resolves explicitly without deleting other answers',async()=>{
- const stored={revision:0,state:state('baseline')},journalData=new Map();
- const journal={getItem:k=>journalData.get(k)??null,setItem:(k,v)=>journalData.set(k,v),removeItem:k=>journalData.delete(k)};
- const api={async rpc(name,args){if(name==='get_snapshot_progress_with_status')return {data:structuredClone(stored)};if(args.p_revision!==stored.revision)return {error:{code:'PT409'}};stored.state=structuredClone(args.p_state);return {data:++stored.revision};}};
- const statuses=[],client=createSnapshotProgress(api,{sessionId:'s',snapshotId:'m',studentId:'l',accessToken:'token'},s=>statuses.push(s),journal,()=>{});
- await client.load();stored.revision++;stored.state={...state('other'),answers:{'first:text':'other','second:text':'keep'}};
- await client.enqueue(state('my'));assert.equal(client.hasConflict(),true);
- await client.enqueue(state('my complete text'));assert.equal(statuses.at(-1),'conflict');assert.equal(client.exportPending()[0].state.answers['first:text'],'my complete text');
- assert.equal(stored.state.answers['first:text'],'other');assert.equal(await client.resolveLocal(),true);
- assert.deepEqual(stored.state.answers,{'first:text':'my complete text','second:text':'keep'});assert.equal(journalData.size,0);
-});
-test('coupled exercise keys do not merge silently when two writers change one exercise',()=>{
- const base={answers:{'a:answers':{0:'old'},'a:checked':false},position:'a',passed:[]};
- const local={...base,answers:{...base.answers,'a:checked':true}},remote={...base,answers:{...base.answers,'a:answers':{0:'new'}}};
- assert.equal(mergeProgress(base,local,remote,true),null);
-});
-test('reset and simultaneous exercise edit are not silently merged',()=>{
- const base={answers:{'a:free-field:1':'old'},position:'a',passed:[]};
- const local={...base,answers:{'a:reset-epoch':'reset'}},remote={...base,answers:{'a:free-field:1':'new','a:free-field:2':'extra'}};
- assert.equal(mergeProgress(base,local,remote,true),null);
- assert.deepEqual(mergeProgress(base,local,remote,true,true).answers,{'a:reset-epoch':'reset'});
-});
-
 const uuid = n => `00000000-0000-4000-8000-${String(n).padStart(12,'0')}`;
 const teacher = uuid(1), otherTeacher = uuid(2), student = uuid(3), peer = uuid(4);
 const token = uuid(5), replacement = uuid(6), plan = uuid(7), version = uuid(8), session = uuid(9);
@@ -217,9 +176,6 @@ const draft = {
 };
 const versionBody = {...draft, title:'Published'};
 const migration = await readFile(new URL('../../legacy/supabase/drafts/20261129_snapshot_progress_combined.sql', import.meta.url), 'utf8');
-const offlineFinishMigration=await readFile(new URL('../../legacy/supabase/migrations/20261204_finish_with_saved_progress.sql',import.meta.url),'utf8');
-const scheduledFinishMigration=await readFile(new URL('../../legacy/supabase/migrations/20261204_schedule_snapshot_finish.sql',import.meta.url),'utf8');
-const completionStatusMigration=await readFile(new URL('../../legacy/supabase/migrations/20261204_snapshot_progress_completion_status.sql',import.meta.url),'utf8');
 const oldReader = await readFile(new URL('../../legacy/supabase/migrations/027_public_student_lesson_material.sql', import.meta.url), 'utf8');
 
 test('SQL snapshots, legacy reads, authorization, conflicts, and material version changes', async t => {
@@ -260,8 +216,6 @@ test('SQL snapshots, legacy reads, authorization, conflicts, and material versio
     $$;
   `);
   await db.exec(migration);
-  await db.exec(offlineFinishMigration);
-  await db.exec(completionStatusMigration);
 
   const read = (key = token) => value('SELECT get_secure_student_lesson_material($1,1) AS value',[key]);
   const auth = async (role, subject = '') => {
@@ -381,20 +335,6 @@ test('SQL snapshots, legacy reads, authorization, conflicts, and material versio
   await assert.rejects(()=>change(null));
   const nextSession = uuid(10), nextSnapshot = uuid(11), editedSnapshot = uuid(12);
   await db.exec('RESET ROLE');
-  await db.query("UPDATE live_sessions SET status='active' WHERE id=$1",[session]);
-  await db.query('DELETE FROM live_snapshot_finish_ack WHERE session_id=$1 AND student_id=$2',[session,peer]);
-  const finishSaved=(revisions,missing)=>db.query('SELECT finish_calendar_live_session_with_saved_progress($1,$2,$3,$4)',[session,original.id,revisions,missing]);
-  await auth('anon');
-  await assert.rejects(()=>finishSaved(finalReview.revisions,[peer]),{code:'42501'});
-  await auth('authenticated',otherTeacher);
-  await assert.rejects(()=>finishSaved(finalReview.revisions,[peer]),{code:'42501'});
-  await auth('authenticated',teacher);
-  await assert.rejects(()=>finishSaved(finalReview.revisions,[uuid(99)]),{code:'22023'});
-  await assert.rejects(()=>finishSaved({...finalReview.revisions,[peer]:1},[peer]),{code:'PT409'});
-  await assert.rejects(()=>finishSaved(finalReview.revisions,[student]),{code:'PT412'});
-  await finishSaved(finalReview.revisions,[peer]);
-  assert.equal((await finishState()).status,'completed');
-  await db.exec('RESET ROLE');
   const ended=await value('SELECT ended_at IS NOT NULL AS value FROM live_sessions WHERE id=$1',[session]);
   assert.equal(ended,true);
   await db.query("UPDATE live_sessions SET started_at='2026-11-29' WHERE id=$1",[session]);
@@ -403,7 +343,7 @@ test('SQL snapshots, legacy reads, authorization, conflicts, and material versio
   await db.query('INSERT INTO live_session_participants VALUES($1,$2)',[nextSession,student]);
   await db.query('INSERT INTO live_material_snapshots(id,session_id,teacher_id,source_plan_id,source_revision,source_version_id,body) VALUES($1,$2,$3,$4,1,$5,$6),($7,$2,$3,$4,2,$5,$8)',[nextSnapshot,nextSession,teacher,plan,version,versionBody,editedSnapshot,{...versionBody,title:'Edited'}]);
   await db.query('UPDATE live_sessions SET material_snapshot_id=$1 WHERE id=$2',[nextSnapshot,nextSession]);
-  const nextRead = (id=nextSnapshot) => value('SELECT get_snapshot_progress_with_status($1,$2,$3,$4) AS value',[nextSession,id,student,replacement]);
+  const nextRead = (id=nextSnapshot) => value('SELECT get_snapshot_progress($1,$2,$3,$4) AS value',[nextSession,id,student,replacement]);
   await auth('anon');
   assert.deepEqual(await nextRead(),{state:state('teacher','third'),revision:0});
   assert.deepEqual((await nextRead(editedSnapshot)).state,{answers:{},position:null,passed:[]});
@@ -420,42 +360,4 @@ test('SQL snapshots, legacy reads, authorization, conflicts, and material versio
   assert.equal(historical.status,'completed');
   assert.equal((await load(original.id,student,replacement)).state.answers['first:text'],'teacher');
   await assert.rejects(()=>save(original.id,3,state('historical overwrite'),replacement),{code:'42501'});
-  await db.exec(`
-    RESET ROLE;
-    ALTER TABLE lessons ADD COLUMN date date, ADD COLUMN time text, ADD COLUMN timezone text,
-      ADD COLUMN duration integer, ADD COLUMN status text;
-    CREATE SCHEMA cron;
-    CREATE FUNCTION cron.schedule(text,text,text) RETURNS bigint LANGUAGE sql AS 'SELECT 1::bigint';
-    UPDATE lessons SET date=current_date-1,time='23:99',timezone='UTC',duration=45,status='conducted' WHERE id=2;
-  `);
-  await db.exec(scheduledFinishMigration);
-  const sweep=()=>db.exec("SELECT finish_due_snapshot_sessions('2026-11-30Z')");
-  await auth('authenticated',teacher);
-  await assert.rejects(sweep,{code:'42501'});
-  await db.exec('RESET ROLE');
-  await sweep();
-  assert.equal(await value('SELECT status AS value FROM live_sessions WHERE id=$1',[nextSession]),'active');
-  await db.exec("UPDATE lessons SET time='00:00',date=current_date+2 WHERE id=2");
-  await sweep();
-  assert.equal(await value('SELECT status AS value FROM live_sessions WHERE id=$1',[nextSession]),'active');
-  await db.exec("UPDATE lessons SET date=current_date-2 WHERE id=2");
-  await db.exec("SELECT finish_due_snapshot_sessions('2026-12-01Z')");
-  assert.equal(await value('SELECT status AS value FROM live_sessions WHERE id=$1',[nextSession]),'active');
-  await db.exec(`UPDATE lessons SET duration=0,
-    date=((now() AT TIME ZONE 'UTC')-interval '14 minutes')::date,
-    time=to_char((now() AT TIME ZONE 'UTC')-interval '14 minutes','HH24:MI') WHERE id=2`);
-  await sweep();
-  assert.equal(await value('SELECT status AS value FROM live_sessions WHERE id=$1',[nextSession]),'active');
-  await db.exec(`UPDATE lessons SET
-    date=((now() AT TIME ZONE 'UTC')-interval '15 minutes')::date,
-    time=to_char((now() AT TIME ZONE 'UTC')-interval '15 minutes','HH24:MI') WHERE id=2`);
-  await sweep();
-  assert.equal(await value('SELECT status AS value FROM live_sessions WHERE id=$1',[nextSession]),'completed');
-  await auth('anon');
-  assert.equal((await nextRead()).revision,1);
-  assert.equal((await nextRead()).status,'completed');
-  assert.equal((await nextRead()).state.answers['first:text'],'new');
-  await assert.rejects(()=>db.query('SELECT save_snapshot_progress($1,$2,$3,1,$4,$5)',[
-    nextSession,nextSnapshot,student,state('late draft'),replacement
-  ]),{code:'42501'});
 });

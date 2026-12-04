@@ -52,7 +52,7 @@ export function assignImportMedia(block:PackagedBlock,request:MediaRequest,entry
   attachInlineImage(block,request.id,entry);
   block.inlineMediaSources={...block.inlineMediaSources,[entry.id]:request.source};
  }else if(request.target==='label')block.labelImage=entry;
- else if(request.target==='gallery')block.galleryImages=[...(block.galleryImages||[]),{...entry,...(request.widthPercent!==undefined?{widthPercent:request.widthPercent}:{})}];
+ else if(request.target==='gallery')block.galleryImages=[...(block.galleryImages||[]),entry];
  else if('kind' in entry)block.mediaFiles=[...(block.mediaFiles||[]),entry];
  block.mediaRequests=block.mediaRequests?.filter(item=>item.id!==request.id);
 }

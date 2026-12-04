@@ -25,7 +25,7 @@ const paths:Record<BuilderExerciseType,string>={
  questions:'M4 4h16v12h-9l-5 4v-4H4z M9 8a3 3 0 0 1 6 0c0 2-3 2-3 4 M12 14h.01',
  writing:'M4 16 16 4l4 4L8 20H4z M13 7l4 4 M12 20h9',
 };
-export function TypeIcon({type}:{type:BuilderExerciseType}){
+function TypeIcon({type}:{type:BuilderExerciseType}){
  return <svg className="mb-exercise-type-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={paths[type]||paths.text}/></svg>;
 }
 export type ExerciseTypeOption={type:BuilderExerciseType;label:string};

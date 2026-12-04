@@ -31,12 +31,6 @@ export const ru:Record<string,string>={
  "Teacher notes not saved":"Заметки не сохранены",
  "Rename section":"Переименовать раздел",
  "Add media":"Добавить медиа",
- "Uploading media…":"Загрузка медиа…",
- "Keep this window open until the upload finishes.":"Не закрывайте окно до завершения загрузки.",
- "Or drag files here":"Или перетащите файлы сюда",
- "up to 25 MiB per file":"до 25 МиБ на файл",
- "up to 50 MiB per file":"до 50 МиБ на файл",
- "Optional recommendation: MP4 (H.264), 720p, up to 40 MB.":"Необязательная рекомендация: MP4 (H.264), 720p, до 40 МБ.",
  "Upload audio or video":"Загрузить аудио или видео",
  "YouTube link":"Ссылка YouTube",
  "Add YouTube video":"Добавить видео YouTube",
@@ -53,8 +47,7 @@ export const ru:Record<string,string>={
  "Saving media…":"Сохранение медиа…",
  "Loading media…":"Загрузка медиа…",
  "Choose a supported audio or video file.":"Выберите поддерживаемый аудио- или видеофайл.",
- "Audio limit: 25 MiB. Video limit: 50 MiB.":"Ограничение аудио — 25 МиБ, видео — 50 МиБ.",
- "Session verification is temporarily unavailable. Try uploading again.":"Временно не удалось проверить сессию. Попробуйте загрузить файл ещё раз.",
+ "Audio limit: 25 MB. Video limit: 100 MB.":"Ограничение аудио — 25 МБ, видео — 100 МБ.",
  "This browser cannot play this media format.":"Браузер не поддерживает этот формат.",
  "This media file could not be opened.":"Не удалось открыть этот медиафайл.",
  "Local media storage is unavailable.":"Локальное хранилище медиа недоступно.",
@@ -1258,5 +1251,3 @@ Object.assign(ru,{'Multiple Choice':'Выбор ответа','Question':'Воп
 Object.assign(ru,{'Statement':'Утверждение','Enter a statement':'Введите утверждение','Delete statement':'Удалить утверждение','Delete this statement?':'Удалить это утверждение?','Add statement':'Добавить утверждение','Enter each statement and select its correct True or False answer.':'Введите каждое утверждение и отметьте правильный ответ True или False.','Answer for statement':'Ответ на утверждение','Not checked':'Не проверено','Complete the statements and answer keys in the Builder.':'Дополните утверждения и ключи ответов в конструкторе.'});
 
 Object.assign(ru,{'Image Labeling':'Подписи к картинке','Reset':'Сбросить','New zone shape':'Форма новой зоны','Oval':'Овал','Rectangle':'Прямоугольник','Draw a zone around each object. Zones are invisible to students.':'Обведите каждый объект. Ученики не видят границы зон.','Correct label':'Правильная подпись','Add zone':'Добавить зону','Replace image':'Заменить изображение','Upload image':'Загрузить изображение','Remove':'Удалить'});
-
-Object.assign(ru,{'Preview':'Предпросмотр','Vocabulary Sets':'Наборы слов','Fillers':'Игры'});

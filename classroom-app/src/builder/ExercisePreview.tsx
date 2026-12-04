@@ -1,7 +1,5 @@
-import {guardedClassroomChannel} from '../live/guardedChannel';
 import {confirmAction} from '../ui/appDialog';
 import type {ReactNode} from 'react';
-import {createPortal} from 'react-dom';
 import {ExerciseResetButton} from './ExerciseResetButton';
 import {mountTeacherHints} from './teacherHints';
 import {TeacherPrompts} from './TeacherPrompts';
@@ -24,12 +22,9 @@ import {LiveAnswerContext,LiveAnswerBlock,useLiveAnswer} from './liveAnswers';
 import {useCallback,useEffect,useLayoutEffect,useRef,useState} from 'react';
 import type {Block,Plan} from '../planning/model';
 import {PreviewControls,PreviewNotes,PreviewSelectionActions} from './PreviewWorkspaceTools';
-import {NotesWidthHandle} from './NotesWidthHandle';
-import {ui,useLanguage} from '../i18n';
-import {FormattedText,formatOf,sanitizeTeacherNoteHtml,ChoiceLabelText} from './textFormatting';
+import {ui} from '../i18n';
+import {FormattedText,formatOf} from './textFormatting';
 import {exerciseLabel} from './commands';
-import {orderedPreviewBlocks,groupPreviewBlocks} from './exerciseGrouping';
-import {buildPacePlan} from '../planning/lessonPace';
 import {supabase} from '../supabase';
 import {createSnapshotProgress,type ProgressState} from './snapshotProgress';
 import {createDurableProgressJournal,type ProgressJournal} from './durableProgressJournal';
@@ -48,20 +43,6 @@ export function previewWordBank(block:Block):string[]{
 /** Temporary interaction in local preview only; no session or persisted answers. */
 export function ExercisePresentation({block,assetScope='',teacherHints=true}:{block:Block;assetScope?:string;teacherHints?:boolean}){
  const mode=exerciseLabel(block),words=previewWordBank(block);
- // Keep the existing bank order and token indices; attach formatting separately.
- const bankFormats=(()=>{
-  if(mode.startsWith('Drag & Drop'))return words.map(word=>{
-   for(const item of block.items){const index=item.options?.indexOf(word)??-1;if(index>=0){const html=formatOf(item,'option:'+index,word);if(html!==undefined)return html;}}
-   return undefined;
-  });
-  const used=new Set<number>();
-  return words.map(word=>{
-   const index=block.items.findIndex((item,i)=>!used.has(i)&&(item.expected??item.prompt??'').trim()===word);
-   if(index<0)return undefined;
-   used.add(index);return formatOf(block.items[index],'bank',word);
-  });
- })();
- const bankLabel=(index:number)=><ChoiceLabelText text={words[index]||''} html={bankFormats[index]}/>;
  const [placements,setPlacements]=useLiveAnswer<Record<number,number>>(block.id+':placements',{}),[selectedWord,setSelectedWord]=useLiveAnswer<number|null>(block.id+':selected',null),[checked,setChecked]=useLiveAnswer(block.id+':checked',false);
  const nonce=useRef(crypto.randomUUID()),touch=useRef<number|null>(null);
  const gaps=block.content.split(/_{2,}/g);
@@ -73,12 +54,9 @@ export function ExercisePresentation({block,assetScope='',teacherHints=true}:{bl
  const score=block.items.reduce((n,_,i)=>n+(correct(i)?1:0),0);
  function place(token:number,index:number){if(!Number.isInteger(token)||token<0||token>=words.length)return;setChecked(false);setPlacements(old=>{const next={...old};Object.keys(next).forEach(k=>{if(next[+k]===token)delete next[+k];});next[index]=token;return next;});setSelectedWord(null);}
  function drag(e:React.DragEvent,token:number){e.dataTransfer.setData('application/x-mec-preview-word',JSON.stringify({nonce:nonce.current,token}));e.dataTransfer.effectAllowed='move';}
- function slot(index:number){const expected=block.items[index]?.expected?.trim();const hint=teacherHints&&expected?<span className="mb-teacher-answer-hint" role="tooltip"><strong>{expected}</strong></span>:null;if(!words.length)return <span className="mb-teacher-hint-anchor"><span className="mb-preview-gap" aria-label={ui('Answer space')}>{mode.startsWith('Dropdown')?'⌄':'\u00a0'}</span>{hint}</span>;const token=placements[index],result=checked?(token===undefined?'empty':correct(index)?'correct':'incorrect'):undefined;return <span className="mb-teacher-hint-anchor"><button type="button" className={'mb-preview-gap'+(token!==undefined?' filled':'')} data-preview-gap={index} data-result={result} aria-label={ui('Answer space')+' '+(index+1)+(result?': '+ui(result==='correct'?'Correct':result==='incorrect'?'Try again':'Not filled'):'')} aria-pressed={token!==undefined} title={ui(token!==undefined?'Click to return the word':'Drop a word here')} draggable={token!==undefined} onDragStart={e=>{if(token!==undefined)drag(e,token);}} onDragOver={e=>{e.preventDefault();e.dataTransfer.dropEffect='move';}} onDrop={e=>{e.preventDefault();try{const data=JSON.parse(e.dataTransfer.getData('application/x-mec-preview-word'));if(data.nonce===nonce.current)place(data.token,index);}catch{}}} onClick={()=>{if(selectedWord!==null)place(selectedWord,index);else if(token!==undefined){setChecked(false);setPlacements(old=>{const next={...old};delete next[index];return next;});}}}>{token!==undefined?bankLabel(token):'\u00a0'}{checked&&token!==undefined&&<span className="mb-answer-mark" aria-hidden="true">{correct(index)?' ✓':' ×'}</span>}</button>{hint}</span>;}
+ function slot(index:number){const expected=block.items[index]?.expected?.trim();const hint=teacherHints&&expected?<span className="mb-teacher-answer-hint" role="tooltip"><strong>{expected}</strong></span>:null;if(!words.length)return <span className="mb-teacher-hint-anchor"><span className="mb-preview-gap" aria-label={ui('Answer space')}>{mode.startsWith('Dropdown')?'⌄':'\u00a0'}</span>{hint}</span>;const token=placements[index],result=checked?(token===undefined?'empty':correct(index)?'correct':'incorrect'):undefined;return <span className="mb-teacher-hint-anchor"><button type="button" className={'mb-preview-gap'+(token!==undefined?' filled':'')} data-preview-gap={index} data-result={result} aria-label={ui('Answer space')+' '+(index+1)+(result?': '+ui(result==='correct'?'Correct':result==='incorrect'?'Try again':'Not filled'):'')} aria-pressed={token!==undefined} title={ui(token!==undefined?'Click to return the word':'Drop a word here')} draggable={token!==undefined} onDragStart={e=>{if(token!==undefined)drag(e,token);}} onDragOver={e=>{e.preventDefault();e.dataTransfer.dropEffect='move';}} onDrop={e=>{e.preventDefault();try{const data=JSON.parse(e.dataTransfer.getData('application/x-mec-preview-word'));if(data.nonce===nonce.current)place(data.token,index);}catch{}}} onClick={()=>{if(selectedWord!==null)place(selectedWord,index);else if(token!==undefined){setChecked(false);setPlacements(old=>{const next={...old};delete next[index];return next;});}}}>{token!==undefined?words[token]:'\u00a0'}{checked&&token!==undefined&&<span className="mb-answer-mark" aria-hidden="true">{correct(index)?' ✓':' ×'}</span>}</button>{hint}</span>;}
  let fallbackIndex=0;
- const sentence=(item:Block['items'][number])=>{
-  const start=fallbackIndex;fallbackIndex+=(item.prompt.match(/_{2,}/g)||[]).length;
-  return <FormattedText text={item.prompt} html={formatOf(item,'prompt',item.prompt)} gaps renderGap={index=>slot(start+index)}/>;
- };
+ const sentence=(text:string)=>text.split(/_{2,}/g).map((part,i)=><span key={i}>{i>0&&slot(fallbackIndex++)}{part}</span>);
  if(block.type==='video')return <MediaPreview key={block.id} block={block} scope={assetScope}/>;
  if(isVocabularyList(block))return <>{(block.content.trim()||formatOf(block,'content',block.content))&&<div className="mb-student-text"><FormattedText text={block.content} html={formatOf(block,'content',block.content)}/></div>}<VocabularyListPreview key={block.id} block={block}/></>;
  if(isImageGap(block))return <>{(block.content.trim()||formatOf(block,'content',block.content))&&<div className="mb-student-text"><FormattedText text={block.content} html={formatOf(block,'content',block.content)}/></div>}<ImageGapPreview key={block.id} block={block} scope={assetScope} teacherHints={teacherHints}/></>;
@@ -94,9 +72,9 @@ export function ExercisePresentation({block,assetScope='',teacherHints=true}:{bl
  if(block.type==='matching')return <MatchingPreview key={block.id} block={block} teacherHints={teacherHints}/>;
  if(block.type==='ranking')return <OrderingPreview key={block.id} block={block} teacherHints={teacherHints}/>;
  return <div className="mb-student-content">
-  {words.some((_,i)=>!Object.values(placements).includes(i))&&<div className="mb-word-bank" role="group" aria-label={ui('Word bank')}>{words.map((w,i)=>Object.values(placements).includes(i)?null:<button type="button" key={i} data-word-token={i} draggable aria-pressed={selectedWord===i} onDragStart={e=>drag(e,i)} onClick={()=>setSelectedWord(selectedWord===i?null:i)} onPointerDown={e=>{if(e.pointerType==='mouse')return;touch.current=i;e.currentTarget.setPointerCapture(e.pointerId);}} onPointerUp={e=>{if(touch.current===null)return;const token=touch.current;touch.current=null;e.currentTarget.releasePointerCapture(e.pointerId);const target=document.elementFromPoint(e.clientX,e.clientY)?.closest<HTMLElement>('[data-preview-gap]');if(target)place(token,Number(target.dataset.previewGap));}} onPointerCancel={()=>{touch.current=null;}}>{bankLabel(i)}</button>)}</div>}
+  {words.some((_,i)=>!Object.values(placements).includes(i))&&<div className="mb-word-bank" role="group" aria-label={ui('Word bank')}>{words.map((w,i)=>Object.values(placements).includes(i)?null:<button type="button" key={i} data-word-token={i} draggable aria-pressed={selectedWord===i} onDragStart={e=>drag(e,i)} onClick={()=>setSelectedWord(selectedWord===i?null:i)} onPointerDown={e=>{if(e.pointerType==='mouse')return;touch.current=i;e.currentTarget.setPointerCapture(e.pointerId);}} onPointerUp={e=>{if(touch.current===null)return;const token=touch.current;touch.current=null;e.currentTarget.releasePointerCapture(e.pointerId);const target=document.elementFromPoint(e.clientX,e.clientY)?.closest<HTMLElement>('[data-preview-gap]');if(target)place(token,Number(target.dataset.previewGap));}} onPointerCancel={()=>{touch.current=null;}}>{w}</button>)}</div>}
   {block.type==='gaps'?<div className="mb-student-text"><FormattedText text={block.content} html={formatOf(block,'content',block.content)} gaps dropdown={mode.startsWith('Dropdown')} renderGap={slot}/></div>:<div className="mb-student-text"><FormattedText text={block.content} html={formatOf(block,'content',block.content)}/></div>}
-  {block.type==='gaps'&&gaps.length===1&&block.items.map((it,i)=><p key={i}>{sentence(it)}{!/_{2,}/.test(it.prompt)&&slot(fallbackIndex++)}</p>)}
+  {block.type==='gaps'&&gaps.length===1&&block.items.map((it,i)=><p key={i}>{sentence(it.prompt)}{!/_{2,}/.test(it.prompt)&&slot(fallbackIndex++)}</p>)}
   {block.type!=='gaps'&&block.items.length>0&&<div className="mb-student-items">{block.items.map((it,i)=><div key={i}><span className="mb-item-number">{i+1}</span><p><FormattedText text={it.prompt} html={formatOf(it,'prompt',it.prompt)}/></p>{['matching','true_false'].includes(block.type)&&<span className="mb-preview-choice">{ui('Choose…')} <span aria-hidden="true">⌄</span></span>}{block.type==='writing'&&<div className="mb-writing-space"/>}</div>)}</div>}
   {canCheck&&<div className="mb-check-actions"><ExerciseResetButton/><button type="button" onClick={()=>setChecked(true)}>{ui('Check')}</button><span role="status">{checked?score+' / '+total+' '+ui('correct'):''}</span></div>}
  </div>;
@@ -117,7 +95,7 @@ function ReviewExercise({readOnly,children}:{readOnly:boolean;children:React.Rea
   lock(el);
   return()=>blocked.forEach(child=>{child.inert=false;});
  },[readOnly,children]);
- return <div className="mb-exercise-presentation" ref={root} onClickCapture={event=>{
+ return <div ref={root} onClickCapture={event=>{
   if(readOnly&&!(event.target instanceof Element&&event.target.closest('[data-review-spoiler]'))){event.preventDefault();event.stopPropagation();}
  }}>{children}</div>;
 }
@@ -125,28 +103,25 @@ export async function allowSnapshotExit(root:ParentNode|null=document){
  const pending=root instanceof Element&&root.hasAttribute('data-snapshot-unsaved')||root?.querySelector('[data-snapshot-unsaved]');
  return !pending||await confirmAction(document.documentElement.lang==='ru'?'Прогресс ещё не сохранён. Выйти и потерять несохранённые изменения?':'Progress has not been saved. Leave and discard unsaved changes?');
 }
-export function NavigationArrow({direction,disabled,onClick}:{direction:'previous'|'next';disabled:boolean;onClick:()=>void}){
+function NavigationArrow({direction,disabled,onClick}:{direction:'previous'|'next';disabled:boolean;onClick:()=>void}){
  const label=ui(direction==='previous'?'Previous':'Next');
  return <button type="button" className={'mb-student-'+direction+' mb-navigation-arrow'} aria-label={label} title={label} disabled={disabled} onClick={onClick}><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d={direction==='previous'?'m15 18-6-6 6-6':'m9 18 6-6-6-6'}/></svg></button>;
 }
-export function ExercisePreview(props:Parameters<typeof ExercisePreviewSession>[0]){useLanguage();return <ExercisePreviewSession key={props.liveSessionId?`live:${props.liveSessionId}:${!!props.studentMode}:${props.scopeKey}`:props.scopeKey} {...props}/>;}
-function ExercisePreviewSession({plan,selected,onBack,onNavigate,onFinished,scopeKey,assetScope='',studentMode=false,liveSessionId,studentName,homework,lessonActions,titleInBreadcrumb=false,focusOverride,onFocusChange,snapshotReadOnly:historical=false}:{focusOverride?:boolean;onFocusChange?:(value:boolean)=>void;titleInBreadcrumb?:boolean;lessonActions?:ReactNode;snapshotReadOnly?:boolean;onFinished?:()=>void;homework?:{answers:Record<string,unknown>;onChange:(answers:Record<string,unknown>)=>void;readOnly:boolean};liveSessionId?:string;studentName?:string;assetScope?:string;plan:Plan;selected:string;onBack:(exerciseId?:string)=>void;onNavigate?:(exerciseId:string)=>void;scopeKey:string;studentMode?:boolean}){
+export function ExercisePreview(props:Parameters<typeof ExercisePreviewSession>[0]){return <ExercisePreviewSession key={props.liveSessionId?`live:${props.liveSessionId}:${!!props.studentMode}:${props.scopeKey}`:props.scopeKey} {...props}/>;}
+function ExercisePreviewSession({plan,selected,onBack,onNavigate,onFinished,scopeKey,assetScope='',studentMode=false,liveSessionId,homework,lessonActions,titleInBreadcrumb=false,focusOverride,onFocusChange,snapshotReadOnly:historical=false}:{focusOverride?:boolean;onFocusChange?:(value:boolean)=>void;titleInBreadcrumb?:boolean;lessonActions?:ReactNode;snapshotReadOnly?:boolean;onFinished?:()=>void;homework?:{answers:Record<string,unknown>;onChange:(answers:Record<string,unknown>)=>void;readOnly:boolean};liveSessionId?:string;assetScope?:string;plan:Plan;selected:string;onBack:(exerciseId?:string)=>void;onNavigate?:(exerciseId:string)=>void;scopeKey:string;studentMode?:boolean}){
  const compactStudentLive=studentMode&&!homework;
  const innerLessonScroll=!homework&&!scopeKey.startsWith('homework:review:');
  const homeworkPreview=!studentMode&&!liveSessionId&&plan.stages.some(s=>s.homework&&plan.blocks.some(b=>b.id===selected&&b.stage===s.id));
- const ordered=orderedPreviewBlocks(plan,homeworkPreview);
- const steps=groupPreviewBlocks(plan,ordered);
+ const ordered=[...plan.stages.filter(s=>homeworkPreview? s.homework:!s.homework).flatMap(s=>plan.blocks.filter(b=>b.stage===s.id&&!b.hiddenFromStudent)),...plan.blocks.filter(b=>!homeworkPreview&&!b.hiddenFromStudent&&b.scope!=='homework'&&!plan.stages.some(s=>s.id===b.stage))];
+ const steps:Block[][]=[];ordered.forEach(b=>{const last=steps[steps.length-1];if((b as Block&{joinPrevious?:boolean}).joinPrevious&&last?.[last.length-1].stage===b.stage)last.push(b);else steps.push([b]);});
  const focusKey='pp-preview-focus:'+ (studentMode?'student':'teacher')+':'+(homework?'homework':'lesson');
  const [localFocus,setLocalFocus]=useState(()=>{try{const saved=localStorage.getItem(focusKey);if(saved!==null)return saved==='true';}catch{}return !!liveSessionId&&!homework;});
  const focusMode=compactStudentLive?false:focusOverride??localFocus;
- const [paceTarget,setPaceTarget]=useState<HTMLDivElement|null>(null);
  function setFocusMode(update:(value:boolean)=>boolean){const next=update(focusMode);if(onFocusChange)onFocusChange(next);else setLocalFocus(next);}
  useEffect(()=>{if(compactStudentLive||focusOverride!==undefined)return;try{localStorage.setItem(focusKey,String(focusMode));}catch{}},[focusKey,focusMode,focusOverride,compactStudentLive]);
  const [notesOpen,setNotesOpen]=useState(false),[teacherHints,setTeacherHints]=useState(!studentMode);
  const [studentNavOpen,setStudentNavOpen]=useState(false),[followEnabled,setFollowEnabled]=useState(false),[studentExercise,setStudentExercise]=useState<string|null>(null),[fillerOpen,setFillerOpen]=useState(false),[fillerState,setFillerState]=useState<FillerState>(initialFillerState);
  const latestStudentPosition=useRef(0);
- const lastPresence=useRef<number|null>(null);
- const [studentPresent,setStudentPresent]=useState(false);
  const currentExercise=useRef<string|null>(null);
  const scopeParts=scopeKey.split(':');
  const snapshotId=studentMode?(scopeParts[0]==='student'&&scopeParts[2]&&scopeParts[2]!=='legacy'?scopeParts[2]:null):(scopeParts[0]==='live-snapshot'?scopeParts[1]:null);
@@ -162,28 +137,17 @@ function ExercisePreviewSession({plan,selected,onBack,onNavigate,onFinished,scop
  useEffect(()=>{if(progressKey&&!studentMode)try{sessionStorage.setItem(progressKey+':teacher-passed',JSON.stringify(teacherPassed));}catch{}},[progressKey,studentMode,teacherPassed]);
  const [passedSteps,setPassedSteps]=useState<string[]>(()=>{if(progressKey)try{const v=JSON.parse(sessionStorage.getItem(progressKey+':passed')||'[]');if(Array.isArray(v))return v.filter(x=>typeof x==='string');}catch{}return [];});
  useEffect(()=>{if(progressKey)try{sessionStorage.setItem(progressKey+':passed',JSON.stringify(passedSteps));}catch{}},[progressKey,passedSteps]);
- // Author-only preview answers stay local to this tab, never in live or assigned homework.
- const previewOrderingKey=!liveSessionId&&!homework&&!studentMode&&!historical&&scopeKey.includes(':preview-workspace:')?'pp-preview-ordering:v1:'+scopeKey:null;
- const orderingBlocks=plan.blocks.filter(b=>b.type==='ranking'&&!isSentence(b)&&!isLetters(b));
- const orderingSignature=(b:Block)=>JSON.stringify([b.freeOrdering===true,b.items]);
- const validOrder=(value:unknown,count:number):value is number[]=>Array.isArray(value)&&value.length===count&&new Set(value).size===count&&value.every(n=>Number.isInteger(n)&&n>=0&&n<count);
- const [remoteAnswers,setRemoteAnswers]=useState<Record<string,unknown>>(()=>{if(homework)return homework.answers||{};if(previewOrderingKey)try{const saved=JSON.parse(sessionStorage.getItem(previewOrderingKey)||'{}');const restored:Record<string,unknown>={};for(const b of orderingBlocks){const entry=saved?.[b.id];if(entry?.signature===orderingSignature(b)&&validOrder(entry.order,b.items.length)){restored[b.id+':order']=entry.order;restored[b.id+':checked']=entry.checked===true;}}return restored;}catch{};if(progressKey)try{const saved=JSON.parse(sessionStorage.getItem(progressKey+':answers')||'{}');if(saved&&typeof saved==='object'&&!Array.isArray(saved))return saved;}catch{}return {};});
+ const [remoteAnswers,setRemoteAnswers]=useState<Record<string,unknown>>(()=>{if(homework)return homework.answers||{};if(progressKey)try{const saved=JSON.parse(sessionStorage.getItem(progressKey+':answers')||'{}');if(saved&&typeof saved==='object'&&!Array.isArray(saved))return saved;}catch{}return {};});
  useEffect(()=>{if(progressKey)try{sessionStorage.setItem(progressKey+':answers',JSON.stringify(remoteAnswers));}catch{}},[progressKey,remoteAnswers]);
- useEffect(()=>{if(!previewOrderingKey)return;try{const saved:Record<string,unknown>={};for(const b of orderingBlocks){const order=remoteAnswers[b.id+':order'];if(validOrder(order,b.items.length))saved[b.id]={signature:orderingSignature(b),order,checked:remoteAnswers[b.id+':checked']===true};}sessionStorage.setItem(previewOrderingKey,JSON.stringify(saved));}catch{}},[previewOrderingKey,remoteAnswers,plan.blocks]);
  const token=studentMode?new URLSearchParams(location.search).get('token'):null;
  const serverEnabled=!!(liveSessionId&&snapshotId&&studentId&&studentId!=='unknown'&&(!studentMode||token)&&!homework);
  const [progressStatus,setProgressStatus]=useState('loading');
  const [finished,setFinished]=useState(false);
  const snapshotReadOnly=historical||finished;
- useEffect(()=>{
-  if(studentMode||!liveSessionId||snapshotReadOnly)return;
-  const timer=window.setInterval(()=>{if(lastPresence.current!==null&&Date.now()-lastPresence.current>=12000){lastPresence.current=null;setStudentPresent(false);}},1000);
-  return()=>window.clearInterval(timer);
- },[studentMode,liveSessionId,snapshotReadOnly]);
  const [finishMessage,setFinishMessage]=useState('');
  const [finishBusy,setFinishBusy]=useState(false);
  const finishLock=useRef(false);
- const finishChannel=useRef<ReturnType<typeof guardedClassroomChannel>|null>(null);
+ const finishChannel=useRef<ReturnType<typeof supabase.channel>|null>(null);
  const finishConnected=useRef(false);
  const finishReplies=useRef<{id:string;ready:Map<string,number>}|null>(null);
  const studentFinishRequest=useRef<string|null>(null);
@@ -193,7 +157,6 @@ function ExercisePreviewSession({plan,selected,onBack,onNavigate,onFinished,scop
  const [retryLoad,setRetryLoad]=useState(0);
  const transport=useRef<ReturnType<typeof createSnapshotProgress>|null>(null);
  const lastState=useRef('');
- const finishingDrafts=useRef<unknown[]>([]);
  const ru=document.documentElement.lang==='ru';
  async function finishLesson(){
   if(studentMode||finishLock.current||!serverEnabled||snapshotReadOnly)return;
@@ -214,34 +177,23 @@ function ExercisePreviewSession({plan,selected,onBack,onNavigate,onFinished,scop
    if(reviewError)throw reviewError;
    if(review?.snapshot_id!==snapshotId)throw {code:'PT409'};
    if(review.status!=='completed'){
-    const initial=review.revisions??{};
-    const ids=Object.keys(initial);
-    if(!ids.length)throw {code:'PT412'};
+    const channel=finishChannel.current;
+    const ids=Object.keys(review.revisions??{});
+    if(!channel||!finishConnected.current||!ids.length)throw {code:'PT412'};
     requestId=crypto.randomUUID();
     const replies={id:requestId,ready:new Map<string,number>()};
     finishReplies.current=replies;
     const deadline=Date.now()+10000;
     let lastSent=0;
     while(Date.now()<deadline&&!ids.every(id=>replies.ready.has(id))){
-     const channel=finishChannel.current;
-     if(channel&&finishConnected.current&&Date.now()-lastSent>=1000){lastSent=Date.now();void channel.send({type:'broadcast',event:'finish-sync',payload:{type:'prepare',id:requestId}});}
+     if(Date.now()-lastSent>=1000){lastSent=Date.now();void channel.send({type:'broadcast',event:'finish-sync',payload:{type:'prepare',id:requestId}});}
      await new Promise(resolve=>setTimeout(resolve,150));
     }
-    const unconfirmed=ids.filter(id=>!replies.ready.has(id));
-    if(unconfirmed.length&&!await confirmAction(ru
-     ? 'Не все ученики подтвердили сохранение. Можно завершить урок по последним версиям на сервере. Несохранённые ответы могут остаться только в браузере ученика.'
-     : 'Some students have not confirmed saving. You can finish using the last versions on the server. Unsaved answers may remain only in the student’s browser.',
-     ru?'Завершить по серверному прогрессу?':'Finish with server progress?'))return;
-    if(transport.current!==progress||finishReplies.current!==replies)throw {code:'PT409'};
+    if(Date.now()>=deadline||!ids.every(id=>replies.ready.has(id)))throw {code:'PT412'};
     const {data:latest,error:latestError}=await supabase.rpc('get_snapshot_finish_state',{p_session_id:liveSessionId});
     if(latestError)throw latestError;
-    if(transport.current!==progress||finishReplies.current!==replies||latest?.snapshot_id!==snapshotId||Object.keys(latest?.revisions??{}).length!==ids.length||
-      !ids.every(id=>latest.revisions[id]===(replies.ready.get(id)??initial[id]))||progress.hasPending()||progress.exportPending().length)throw {code:'PT409'};
-    const fallback=unconfirmed.filter(id=>!replies.ready.has(id));
-    const args={p_session_id:liveSessionId,p_snapshot_id:snapshotId,p_revisions:latest.revisions};
-    const {error}=fallback.length
-     ?await supabase.rpc('finish_calendar_live_session_with_saved_progress',{...args,p_unconfirmed_students:fallback})
-     :await supabase.rpc('finish_calendar_live_session',args);
+    if(finishChannel.current!==channel||!finishConnected.current||Date.now()>=deadline||latest?.snapshot_id!==snapshotId||Object.keys(latest?.revisions??{}).length!==ids.length||!ids.every(id=>latest.revisions[id]===replies.ready.get(id))||progress.hasPending()||progress.exportPending().length)throw {code:'PT409'};
+    const {error}=await supabase.rpc('finish_calendar_live_session',{p_session_id:liveSessionId,p_snapshot_id:snapshotId,p_revisions:latest.revisions});
     if(error)throw error;
    }
    completed=true;
@@ -261,22 +213,9 @@ function ExercisePreviewSession({plan,selected,onBack,onNavigate,onFinished,scop
   let alive=true;setHydrated(false);setLocalDraftAvailable(false);setProgressStatus('loading');
   let storage:ProgressJournal|undefined;
   try{storage=createDurableProgressJournal(localStorage);}catch{}
-  const client=createSnapshotProgress(supabase,{sessionId:liveSessionId,snapshotId,studentId,accessToken:token??undefined},status=>{if(alive)setProgressStatus(status);},storage,state=>{
-   if(!alive)return;
-   const found=steps.findIndex(group=>group.some(b=>b.id===state.position));
-   const position=studentMode?(found>=0?steps[found]?.[0]?.id??null:currentProgress.current.position):null;
-   lastState.current=JSON.stringify({answers:state.answers,position,passed:state.passed});
-   currentProgress.current={answers:state.answers,position,passed:state.passed};
-   setRemoteAnswers(state.answers);setPassedSteps(state.passed);
-   if(studentMode&&found>=0)setIndex(found);
-  },()=>{
-   if(!alive||snapshotReadOnly)return;
-   finishingDrafts.current=client.exportPending();
-   setFinished(true);
-   onFinished?.();
-  });
+  const client=createSnapshotProgress(supabase,{sessionId:liveSessionId,snapshotId,studentId,accessToken:token??undefined},status=>{if(alive)setProgressStatus(status);},storage);
   transport.current=client;
-  void client.load().then(saved=>{if(!alive)return;setProgressStatus('saved');const state=snapshotReadOnly||client.isCompleted()?saved:client.resume()??saved;const storedDrafts=client.exportPending().map(draft=>JSON.stringify(draft));finishingDrafts.current=finishingDrafts.current.filter(draft=>!storedDrafts.includes(JSON.stringify(draft)));setLocalDraftAvailable(finishingDrafts.current.length>0||storedDrafts.length>0);const found=steps.findIndex(group=>group.some(b=>b.id===state.position));const next=studentMode?(found>=0?found:0):index;if(!studentMode)setStudentExercise(state.position??null);setRemoteAnswers(state.answers);setPassedSteps(state.passed);setIndex(next);lastState.current=JSON.stringify({answers:state.answers,position:studentMode?(steps[next]?.[0]?.id??null):null,passed:state.passed});setHydrated(true);}).catch(()=>{if(alive)setProgressStatus('load-error');});
+  void client.load().then(saved=>{if(!alive)return;setProgressStatus('saved');const state=snapshotReadOnly?saved:client.resume()??saved;setLocalDraftAvailable(client.exportPending().length>0);const found=steps.findIndex(group=>group.some(b=>b.id===state.position));const next=studentMode?(found>=0?found:0):index;if(!studentMode)setStudentExercise(state.position??null);setRemoteAnswers(state.answers);setPassedSteps(state.passed);setIndex(next);lastState.current=JSON.stringify({answers:state.answers,position:studentMode?(steps[next]?.[0]?.id??null):null,passed:state.passed});setHydrated(true);}).catch(()=>{if(alive)setProgressStatus('load-error');});
   const reconnect=()=>{if(!snapshotReadOnly&&client.hasPending())void client.retry();};
   window.addEventListener('online',reconnect);
   return()=>{alive=false;transport.current=null;window.removeEventListener('online',reconnect);};
@@ -290,13 +229,14 @@ function ExercisePreviewSession({plan,selected,onBack,onNavigate,onFinished,scop
  const currentProgress=useRef<ProgressState>({answers:remoteAnswers,position:studentMode?(block?.id??null):null,passed:passedSteps});
  currentProgress.current={answers:remoteAnswers,position:studentMode?(block?.id??null):null,passed:passedSteps};
  useEffect(()=>{
-  if(!serverEnabled||!hydrated||snapshotReadOnly)return;
+  if(!serverEnabled||!hydrated)return;
   let alive=true;let timer:ReturnType<typeof setTimeout>;
   const poll=async()=>{
    try{
     const client=transport.current;
     const before=JSON.stringify(currentProgress.current);
-    const next=await client?.refresh(()=>alive&&client===transport.current&&before===lastState.current&&before===JSON.stringify(currentProgress.current));
+    if(before!==lastState.current)return;
+    const next=await client?.refresh(()=>alive&&client===transport.current&&before===JSON.stringify(currentProgress.current));
     if(!alive||!next||client!==transport.current)return;
     if(before!==JSON.stringify(currentProgress.current)||client?.hasPending())return;
     if(!studentMode&&Date.now()-latestStudentPosition.current>5000)setStudentExercise(next.position??null);
@@ -308,12 +248,12 @@ function ExercisePreviewSession({plan,selected,onBack,onNavigate,onFinished,scop
   };
   timer=setTimeout(poll,1500);
   return()=>{alive=false;clearTimeout(timer);};
- },[serverEnabled,hydrated,snapshotReadOnly]);
- useEffect(()=>{if(!serverEnabled)return;const warn=(e:BeforeUnloadEvent)=>{if(transport.current?.hasPending()||finishingDrafts.current.length){e.preventDefault();e.returnValue='';}};window.addEventListener('beforeunload',warn);return()=>window.removeEventListener('beforeunload',warn);},[serverEnabled]);
+ },[serverEnabled,hydrated]);
+ useEffect(()=>{if(!serverEnabled)return;const warn=(e:BeforeUnloadEvent)=>{if(transport.current?.hasPending()){e.preventDefault();e.returnValue='';}};window.addEventListener('beforeunload',warn);return()=>window.removeEventListener('beforeunload',warn);},[serverEnabled]);
  // A fresh completion request is acknowledged only after this student's local queue drains.
  useEffect(()=>{
   if(!serverEnabled||!hydrated||snapshotReadOnly)return;
-  const channel=guardedClassroomChannel(liveSessionId!,'finish-sync',studentMode);
+  const channel=supabase.channel('classroom-finish:'+liveSessionId+':'+snapshotId,{config:{broadcast:{self:false}}});
   finishChannel.current=channel;
   let alive=true,lease:ReturnType<typeof setTimeout>|undefined,acknowledging=false,readyRevision:number|null=null;
   const release=()=>{clearTimeout(lease);studentFinishRequest.current=null;readyRevision=null;setFinishPaused(false);};
@@ -346,7 +286,7 @@ function ExercisePreviewSession({plan,selected,onBack,onNavigate,onFinished,scop
     }finally{acknowledging=false;}
    })().catch(()=>{});
   }).subscribe(status=>{finishConnected.current=status==='SUBSCRIBED';});
-  return()=>{alive=false;clearTimeout(lease);studentFinishRequest.current=null;finishConnected.current=false;finishChannel.current=null;channel.close();};
+  return()=>{alive=false;clearTimeout(lease);studentFinishRequest.current=null;finishConnected.current=false;finishChannel.current=null;void supabase.removeChannel(channel);};
  },[serverEnabled,hydrated,snapshotReadOnly,studentMode,liveSessionId,snapshotId,studentId,token]);
  const workspaceRef=useRef<HTMLDivElement>(null);
  useLayoutEffect(()=>{
@@ -379,10 +319,10 @@ function ExercisePreviewSession({plan,selected,onBack,onNavigate,onFinished,scop
  },[innerLessonScroll,studentMode,hydrated,fillerOpen,focusMode]);
  const homeworkAnswers=useRef(remoteAnswers);
  const resetExercise=(id:string)=>{if(studentFinishRequest.current||homework?.readOnly||snapshotReadOnly||transport.current?.hasConflict())return;const epoch=crypto.randomUUID();const clear=(old:Record<string,unknown>)=>({...Object.fromEntries(Object.entries(old).filter(([k])=>!k.startsWith(id+':'))),[id+':reset-epoch']:epoch});if(homework){const next=clear(homeworkAnswers.current);homeworkAnswers.current=next;setRemoteAnswers(next);homework.onChange(next);}else{setRemoteAnswers(clear);if(!snapshotMode)void navChannel.current?.send({type:'broadcast',event:'lesson-navigation',payload:{type:'reset-exercise',id,epoch}});}};
- const navChannel=useRef<ReturnType<typeof guardedClassroomChannel>|null>(null),followRef=useRef(false);
- const sendAnswer=useCallback((key:string,value:unknown)=>{if(studentFinishRequest.current||snapshotReadOnly)return;if(homework){if(homework.readOnly)return;const next={...homeworkAnswers.current,[key]:value};homeworkAnswers.current=next;setRemoteAnswers(next);homework.onChange(next);return;}setRemoteAnswers(old=>({...old,[key]:value}));if(!snapshotMode&&navChannel.current)void navChannel.current.send({type:'broadcast',event:'lesson-navigation',payload:{type:'live-answer',key,value}});},[homework,snapshotMode,snapshotReadOnly]);
+ const navChannel=useRef<ReturnType<typeof supabase.channel>|null>(null),followRef=useRef(false);
+ const sendAnswer=useCallback((key:string,value:unknown)=>{if(studentFinishRequest.current||snapshotReadOnly||transport.current?.hasConflict())return;if(homework){if(homework.readOnly)return;const next={...homeworkAnswers.current,[key]:value};homeworkAnswers.current=next;setRemoteAnswers(next);homework.onChange(next);return;}setRemoteAnswers(old=>({...old,[key]:value}));if(!snapshotMode&&navChannel.current)void navChannel.current.send({type:'broadcast',event:'lesson-navigation',payload:{type:'live-answer',key,value}});},[homework,snapshotMode,snapshotReadOnly]);
  useEffect(()=>{followRef.current=followEnabled;},[followEnabled]);
- useEffect(()=>{if(!liveSessionId||snapshotReadOnly||(snapshotMode&&!hydrated))return;const channel=guardedClassroomChannel(liveSessionId,'lesson-navigation',studentMode,studentId);navChannel.current=channel;let connected=false;lastPresence.current=null;setStudentPresent(false);const publishPosition=()=>{if(connected&&currentExercise.current)void channel.send({type:'broadcast',event:'lesson-navigation',payload:{type:'student-position',exerciseId:currentExercise.current,snapshotId,studentId}});};channel.on('broadcast',{event:'lesson-navigation'},({payload})=>{if(!payload)return;if(snapshotMode&&payload.snapshotId&&payload.snapshotId!==snapshotId)return;if(studentMode&&payload.type==='request-student-position'){publishPosition();return;}if(!snapshotMode&&payload.type==='reset-exercise'&&typeof payload.id==='string'&&typeof payload.epoch==='string'){setRemoteAnswers(old=>({...Object.fromEntries(Object.entries(old).filter(([k])=>!k.startsWith(payload.id+':'))),[payload.id+':reset-epoch']:payload.epoch}));return;}if(!snapshotMode&&payload.type==='live-answer'&&typeof payload.key==='string'){setRemoteAnswers(old=>({...old,[payload.key]:payload.value}));return;}if(studentMode&&!studentFinishRequest.current&&payload.type==='teacher-position'&&payload.exerciseId&&payload.force!==false){setFillerOpen(false);const next=steps.findIndex(group=>group.some(b=>b.id===payload.exerciseId));if(next>=0)setIndex(next);}else if(studentMode&&payload.type==='filler'){setFillerState(payload.state||initialFillerState);setFillerOpen(!!payload.open);}else if(!studentMode&&payload.type==='bingo-turn'){setFillerState(old=>old.kind==='bingo'&&old.bingo&&payload.state?.bingo?.round===old.bingo.round?{...old,bingo:{...old.bingo,studentMarks:payload.state.bingo.studentMarks}}:old);}else if(!studentMode&&payload.type==='memory-turn'&&followRef.current){setFillerState(old=>{if(old.kind!=='memory'||!old.memory||!payload.state?.memory)return old;return {...old,memory:payload.state.memory};});}else if(!studentMode&&payload.type==='student-position'&&payload.exerciseId&&(!snapshotMode||payload.studentId===studentId)){latestStudentPosition.current=Date.now();setStudentExercise(payload.exerciseId);if(connected&&(!snapshotMode||(payload.snapshotId===snapshotId&&payload.studentId===studentId))){lastPresence.current=Date.now();setStudentPresent(true);}}}).subscribe(status=>{connected=status==='SUBSCRIBED';if(!connected){lastPresence.current=null;setStudentPresent(false);return;}if(studentMode)publishPosition();else void channel.send({type:'broadcast',event:'lesson-navigation',payload:{type:'request-student-position',snapshotId}});});const heartbeat=studentMode?window.setInterval(publishPosition,2500):undefined;return()=>{connected=false;lastPresence.current=null;if(heartbeat!==undefined)window.clearInterval(heartbeat);navChannel.current=null;channel.close();};},[liveSessionId,studentMode,steps.length,snapshotMode,hydrated,snapshotReadOnly,snapshotId,studentId]);
+ useEffect(()=>{if(!liveSessionId||snapshotReadOnly||(snapshotMode&&!hydrated))return;const channel=supabase.channel('classroom-follow:'+liveSessionId,{config:{broadcast:{self:false}}});navChannel.current=channel;let connected=false;const publishPosition=()=>{if(connected&&currentExercise.current)void channel.send({type:'broadcast',event:'lesson-navigation',payload:{type:'student-position',exerciseId:currentExercise.current,snapshotId,studentId}});};channel.on('broadcast',{event:'lesson-navigation'},({payload})=>{if(!payload)return;if(snapshotMode&&payload.snapshotId&&payload.snapshotId!==snapshotId)return;if(studentMode&&payload.type==='request-student-position'){publishPosition();return;}if(!snapshotMode&&payload.type==='reset-exercise'&&typeof payload.id==='string'&&typeof payload.epoch==='string'){setRemoteAnswers(old=>({...Object.fromEntries(Object.entries(old).filter(([k])=>!k.startsWith(payload.id+':'))),[payload.id+':reset-epoch']:payload.epoch}));return;}if(!snapshotMode&&payload.type==='live-answer'&&typeof payload.key==='string'){setRemoteAnswers(old=>({...old,[payload.key]:payload.value}));return;}if(studentMode&&!studentFinishRequest.current&&payload.type==='teacher-position'&&payload.exerciseId&&payload.force!==false){setFillerOpen(false);const next=steps.findIndex(group=>group.some(b=>b.id===payload.exerciseId));if(next>=0)setIndex(next);}else if(studentMode&&payload.type==='filler'){setFillerState(payload.state||initialFillerState);setFillerOpen(!!payload.open);}else if(!studentMode&&payload.type==='bingo-turn'){setFillerState(old=>old.kind==='bingo'&&old.bingo&&payload.state?.bingo?.round===old.bingo.round?{...old,bingo:{...old.bingo,studentMarks:payload.state.bingo.studentMarks}}:old);}else if(!studentMode&&payload.type==='memory-turn'&&followRef.current){setFillerState(old=>{if(old.kind!=='memory'||!old.memory||!payload.state?.memory)return old;return {...old,memory:payload.state.memory};});}else if(!studentMode&&payload.type==='student-position'&&payload.exerciseId&&(!snapshotMode||payload.studentId===studentId)){latestStudentPosition.current=Date.now();setStudentExercise(payload.exerciseId);}}).subscribe(status=>{connected=status==='SUBSCRIBED';if(!connected)return;if(studentMode)publishPosition();else void channel.send({type:'broadcast',event:'lesson-navigation',payload:{type:'request-student-position',snapshotId}});});const heartbeat=studentMode?window.setInterval(publishPosition,2500):undefined;return()=>{connected=false;if(heartbeat!==undefined)window.clearInterval(heartbeat);navChannel.current=null;void supabase.removeChannel(channel);};},[liveSessionId,studentMode,steps.length,snapshotMode,hydrated,snapshotReadOnly,snapshotId,studentId]);
  useEffect(()=>{if(snapshotMode&&!hydrated)return;const exerciseId=steps[safeIndex]?.[0]?.id;if(!exerciseId)return;if(progressKey)try{sessionStorage.setItem(progressKey+':exercise',exerciseId);}catch{}if(studentMode){try{if(!progressKey)sessionStorage.setItem(scopeKey+':exercise',exerciseId);}catch{}if(navChannel.current)void navChannel.current.send({type:'broadcast',event:'lesson-navigation',payload:{type:'student-position',exerciseId,snapshotId,studentId}});}else if(followEnabled&&navChannel.current){void navChannel.current.send({type:'broadcast',event:'lesson-navigation',payload:{type:'teacher-position',exerciseId,force:true,snapshotId}});}},[safeIndex,studentMode,scopeKey,steps.length,followEnabled,progressKey,hydrated,snapshotMode]);
  function bringStudentHere(){const exerciseId=steps[safeIndex]?.[0]?.id;if(!exerciseId||!navChannel.current)return;void navChannel.current.send({type:'broadcast',event:'lesson-navigation',payload:{type:'teacher-position',exerciseId,force:true,snapshotId}});}
  function syncFiller(open:boolean,state=fillerState){if(navChannel.current)void navChannel.current.send({type:'broadcast',event:'lesson-navigation',payload:{type:'filler',open,state}});}
@@ -396,71 +336,41 @@ function ExercisePreviewSession({plan,selected,onBack,onNavigate,onFinished,scop
   resize();window.addEventListener('resize',resize);const observer=new ResizeObserver(resize);if(el.parentElement)observer.observe(el.parentElement);return()=>{window.removeEventListener('resize',resize);observer.disconnect();};
  },[hydrated,innerLessonScroll]);
  function downloadSnapshotDrafts(){
-  const records=[...finishingDrafts.current,...transport.current?.exportPending()??[]];
-  const drafts=[...new Map(records.map(draft=>[JSON.stringify(draft),draft])).values()];
-  if(!drafts.length)return;
+  const drafts=transport.current?.exportPending();if(!drafts?.length)return;
   // Include exact recovery scope, but never the cabinet access token.
   const backup={format:'profiprofit-snapshot-progress-drafts-v1',sessionId:liveSessionId,snapshotId,studentId,role:studentMode?'student':'teacher',drafts};
   const url=URL.createObjectURL(new Blob([JSON.stringify(backup,null,2)],{type:'application/json'}));const link=document.createElement('a');link.href=url;link.download='lesson-progress-drafts.json';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
  }
- const studentAway=!studentMode&&studentPresent&&!!studentExercise&&studentExercise!==block?.id;
+ const studentAway=!studentMode&&!!studentExercise&&studentExercise!==block?.id;
  if(snapshotMode&&!serverEnabled)return <div role="alert">{lessonActions}<p>{document.documentElement.lang==='ru'?'Для сохранения прогресса нужна актуальная персональная ссылка ученика.':'A current personal student link is required for saved progress.'}</p></div>;
  if(serverEnabled&&!hydrated)return <div role="status" className="mb-snapshot-toolbar">{lessonActions}{progressStatus==='load-error'?<button onClick={()=>setRetryLoad(x=>x+1)}>{document.documentElement.lang==='ru'?'Не удалось загрузить прогресс. Повторить':'Could not load progress. Retry'}</button>:document.documentElement.lang==='ru'?'Загрузка прогресса…':'Loading progress…'}</div>;
- const showSaveProblem=serverEnabled&&(progressStatus==='error'||progressStatus==='conflict'||snapshotReadOnly);
- const collapseLessonActions=!studentMode&&focusMode&&!homework&&!finishBusy&&!finishPaused;
- const showFinish=!studentMode&&serverEnabled&&hydrated&&!snapshotReadOnly;
- const snapshotToolbar=((!collapseLessonActions&&lessonActions)||showSaveProblem||(showFinish&&(!collapseLessonActions||!!finishMessage)))&&<div className={"mb-snapshot-toolbar"+(studentMode?" mb-snapshot-student-toolbar":"")}>{!collapseLessonActions&&lessonActions}{showSaveProblem&&<div className="mb-snapshot-save-state" role="status">{snapshotReadOnly?<>{document.documentElement.lang==='ru'?'Сохранённое занятие · Только просмотр':'Saved lesson · Read only'}{localDraftAvailable&&<div role="alert">{document.documentElement.lang==='ru'?'В этом браузере остались несохранённые ответы. Они не изменяют историю занятия.':'This browser has unsaved answers. They do not modify the recorded lesson.'} <button type="button" onClick={downloadSnapshotDrafts}>{document.documentElement.lang==='ru'?'Скачать черновики':'Download drafts'}</button></div>}</>:progressStatus==='conflict'?<><span role="alert">{ru?'Конфликт синхронизации. Можно продолжать ввод: изменения остаются в черновике.':'Sync conflict. Keep typing: your changes are retained in a local draft.'}</span>{transport.current?.canResolveLocal()&&<button type="button" onClick={async()=>{if(!await confirmAction(ru?'Сохранить мои изменения? В полях, изменённых с обеих сторон, будет использован ваш вариант. Другие ответы сохранятся.':'Save my changes? Your version will be used for fields edited on both sides. Other answers will be preserved.'))return;const client=transport.current;await client?.resolveLocal();}}>{ru?'Сохранить мои изменения':'Save my changes'}</button>}<button onClick={async()=>{if(!await confirmAction(document.documentElement.lang==='ru'?'Загрузить сохранённую версию? Несохранённые изменения будут потеряны.':'Load saved version? Unsaved changes will be lost.'))return;try{const client=transport.current;const state=await client?.recoverRemote();if(!state||client!==transport.current)return;const found=steps.findIndex(group=>group.some(b=>b.id===state.position));const next=studentMode&&found>=0?found:safeIndex;lastState.current=JSON.stringify({answers:state.answers,position:studentMode?(steps[next]?.[0]?.id??null):null,passed:state.passed});setRemoteAnswers(state.answers);setPassedSteps(state.passed);setIndex(next);}catch{setProgressStatus('conflict');}}}>{document.documentElement.lang==='ru'?'Конфликт сохранения — загрузить сохранённую версию':'Save conflict — load saved version'}</button><button type="button" onClick={downloadSnapshotDrafts}>{document.documentElement.lang==='ru'?'Скачать черновики':'Download drafts'}</button></>:progressStatus==='error'?<><button onClick={()=>void transport.current?.retry()}>{document.documentElement.lang==='ru'?'Не сохранено. Повторить':'Not saved. Retry'}</button><button type="button" onClick={downloadSnapshotDrafts}>{document.documentElement.lang==='ru'?'Скачать черновики':'Download drafts'}</button></>:progressStatus==='saving'?(document.documentElement.lang==='ru'?'Сохранение…':'Saving…'):(document.documentElement.lang==='ru'?'Сохранено':'Saved')}</div>}
-  {showFinish&&(!collapseLessonActions||!!finishMessage)&&<div className="mb-snapshot-finish">
-   {!collapseLessonActions&&<button type="button" className="mb-snapshot-finish-button" disabled={finishBusy} onClick={()=>void finishLesson()}>{finishBusy?(ru?'Завершение…':'Finishing…'):(ru?'Завершить урок':'Finish lesson')}</button>}
+ const showSaveProblem=serverEnabled&&(progressStatus==='error'||progressStatus==='conflict'||(snapshotReadOnly&&localDraftAvailable));
+ const snapshotToolbar=(lessonActions||showSaveProblem||(!studentMode&&serverEnabled&&!snapshotReadOnly))&&<div className={"mb-snapshot-toolbar"+(studentMode?" mb-snapshot-student-toolbar":"")}>{lessonActions}{showSaveProblem&&<div className="mb-snapshot-save-state" role="status">{snapshotReadOnly?<>{document.documentElement.lang==='ru'?'Сохранённое занятие · Только просмотр':'Saved lesson · Read only'}{localDraftAvailable&&<div role="alert">{document.documentElement.lang==='ru'?'В этом браузере остались несохранённые ответы. Они не изменяют историю занятия.':'This browser has unsaved answers. They do not modify the recorded lesson.'} <button type="button" onClick={downloadSnapshotDrafts}>{document.documentElement.lang==='ru'?'Скачать черновики':'Download drafts'}</button></div>}</>:progressStatus==='conflict'?<><button onClick={async()=>{if(!await confirmAction(document.documentElement.lang==='ru'?'Загрузить сохранённую версию? Несохранённые изменения будут потеряны.':'Load saved version? Unsaved changes will be lost.'))return;try{const client=transport.current;const state=await client?.recoverRemote();if(!state||client!==transport.current)return;const found=steps.findIndex(group=>group.some(b=>b.id===state.position));const next=studentMode&&found>=0?found:safeIndex;lastState.current=JSON.stringify({answers:state.answers,position:studentMode?(steps[next]?.[0]?.id??null):null,passed:state.passed});setRemoteAnswers(state.answers);setPassedSteps(state.passed);setIndex(next);}catch{setProgressStatus('conflict');}}}>{document.documentElement.lang==='ru'?'Конфликт сохранения — загрузить сохранённую версию':'Save conflict — load saved version'}</button><button type="button" onClick={downloadSnapshotDrafts}>{document.documentElement.lang==='ru'?'Скачать черновики':'Download drafts'}</button></>:progressStatus==='error'?<><button onClick={()=>void transport.current?.retry()}>{document.documentElement.lang==='ru'?'Не сохранено. Повторить':'Not saved. Retry'}</button><button type="button" onClick={downloadSnapshotDrafts}>{document.documentElement.lang==='ru'?'Скачать черновики':'Download drafts'}</button></>:progressStatus==='saving'?(document.documentElement.lang==='ru'?'Сохранение…':'Saving…'):(document.documentElement.lang==='ru'?'Сохранено':'Saved')}</div>}
+  {!studentMode&&serverEnabled&&hydrated&&!snapshotReadOnly&&<div className="mb-snapshot-finish">
+   <button type="button" className="mb-snapshot-finish-button" disabled={finishBusy} onClick={()=>void finishLesson()}>{finishBusy?(ru?'Завершение…':'Finishing…'):(ru?'Завершить урок':'Finish lesson')}</button>
    {finishMessage&&<span role="status">{finishMessage}</span>}
   </div>}</div>;
- const studentStatusTarget=compactStudentLive?document.querySelector<HTMLElement>('#student-live-material[data-compact-student-live] [data-pp-live-status]'):null;
- const studentStatusLabel=snapshotReadOnly?(localDraftAvailable?(ru?'Только просмотр · Черновики':'Read only · Drafts'):(ru?'Сохранено · Только просмотр':'Saved lesson · Read only')):progressStatus==='conflict'?(ru?'Конфликт сохранения':'Sync conflict'):progressStatus==='error'?(ru?'Не сохранено':'Not saved'):(ru?'Статус занятия':'Lesson status');
- const studentStatus=studentStatusTarget&&snapshotToolbar?createPortal(<details className="pp-live-status" data-warning={progressStatus==='conflict'||progressStatus==='error'||localDraftAvailable?'true':undefined} open={progressStatus==='conflict'||progressStatus==='error'||localDraftAvailable}><summary title={studentStatusLabel} aria-label={studentStatusLabel}><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/></svg><span role="status">{studentStatusLabel}</span></summary><div className="pp-live-status-popover">{snapshotToolbar}</div></details>,studentStatusTarget):null;
- return <TextImageScope.Provider value={assetScope}><LiveAnswerContext.Provider value={{student:studentMode,homeworkAssignmentId:studentMode&&homework&&/^homework:[0-9a-f-]{36}$/i.test(scopeKey)?scopeKey.slice(9):undefined,shuffleSeed:liveSessionId||scopeKey,review:scopeKey.startsWith('homework:review:'),readOnly:!!homework?.readOnly||snapshotReadOnly,enabled:true,values:remoteAnswers,send:sendAnswer,reset:homework?.readOnly||snapshotReadOnly?undefined:resetExercise}}><section ref={viewportRef} style={{display:"flex",flexDirection:"column"}} className="mb-builder mb-student-preview" data-sticky-lesson-tools={!studentMode&&!homework&&!scopeKey.startsWith("homework:review:")?"true":undefined} data-snapshot-readonly={serverEnabled&&snapshotReadOnly?'true':undefined} data-snapshot-unsaved={serverEnabled&&(finishingDrafts.current.length>0||(!snapshotReadOnly&&['saving','error','conflict'].includes(progressStatus)))?'true':undefined} data-focus-mode={focusMode?"true":undefined} data-student-live-compact={compactStudentLive?"true":undefined} data-lesson-inner-scroll={innerLessonScroll?"true":undefined} data-homework-mode={homework?"true":undefined} data-homework-review={scopeKey.startsWith("homework:review:")?"true":undefined} aria-label={ui('Student preview')}>  <PreviewSelectionActions key={block?.id||'empty'} studentMode={studentMode}/>
-  {compactStudentLive&&<><PreviewControls activeId={block?.id||'empty'} scopeKey={scopeKey} studentMode liveSessionId={liveSessionId} onNotes={()=>setNotesOpen(true)}/>{studentStatusTarget?studentStatus:snapshotToolbar}</>}
-  {!compactStudentLive&&!scopeKey.startsWith("homework:review:")&&<div className="mb-preview-top" data-header-click-toggle={!studentMode&&!homework?'true':undefined} title={!studentMode&&!homework?ui(focusMode?"Show header":"Hide header"):undefined} onClick={event=>{if(studentMode||homework)return;const target=event.target;if(!(target instanceof Element)||target.closest('button,a,input,select,textarea,label,summary,[role="button"],[role="menu"],[contenteditable="true"],[tabindex],.pp-lesson-pace,.mb-snapshot-save-state,.mb-snapshot-finish'))return;if(window.getSelection()?.toString())return;setFocusMode(v=>!v);}}>
+ return <TextImageScope.Provider value={assetScope}><LiveAnswerContext.Provider value={{student:studentMode,homeworkAssignmentId:studentMode&&homework&&/^homework:[0-9a-f-]{36}$/i.test(scopeKey)?scopeKey.slice(9):undefined,shuffleSeed:liveSessionId||scopeKey,review:scopeKey.startsWith('homework:review:'),readOnly:!!homework?.readOnly||snapshotReadOnly,enabled:true,values:remoteAnswers,send:sendAnswer,reset:homework?.readOnly||snapshotReadOnly?undefined:resetExercise}}><section ref={viewportRef} style={{display:"flex",flexDirection:"column"}} className="mb-builder mb-student-preview" data-sticky-lesson-tools={!studentMode&&!homework&&!scopeKey.startsWith("homework:review:")?"true":undefined} data-snapshot-unsaved={serverEnabled&&['saving','error','conflict'].includes(progressStatus)?'true':undefined} data-focus-mode={focusMode?"true":undefined} data-student-live-compact={compactStudentLive?"true":undefined} data-lesson-inner-scroll={innerLessonScroll?"true":undefined} data-homework-mode={homework?"true":undefined} data-homework-review={scopeKey.startsWith("homework:review:")?"true":undefined} aria-label={ui('Student preview')}>  <PreviewSelectionActions key={block?.id||'empty'} studentMode={studentMode}/>
+  {compactStudentLive&&<><PreviewControls activeId={block?.id||'empty'} scopeKey={scopeKey} studentMode liveSessionId={liveSessionId} onNotes={()=>setNotesOpen(true)}/>{snapshotToolbar}</>}
+  {!compactStudentLive&&!scopeKey.startsWith("homework:review:")&&<div className="mb-preview-top">
    {!studentMode&&snapshotToolbar}
    {(studentMode||!titleInBreadcrumb)&&<div className="mb-preview-heading-row">
     {studentMode&&focusMode&&!homework&&<img className="mb-focus-brand" src="/legacy/ProfoProfit_logo%20svg.svg" alt="ProfiProfit" title="ProfiProfit" width={28} height={28} style={{width:28,height:28,flex:'0 0 28px',objectFit:'contain',order:-100}}/>}
     {studentMode&&!homework&&<button type="button" className="mb-focus-toggle" aria-pressed={focusMode} aria-label={ui(focusMode?"Show header":"Hide header")} title={ui(focusMode?"Show header":"Hide header")} onClick={()=>setFocusMode(v=>!v)}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M3 9h18"/><path d={focusMode?"m9 13 3 3 3-3":"m9 16 3-3 3 3"}/></svg></button>}
     <h1>{plan.title}{studentMode&&stage&&<><span className="mb-preview-crumb-separator" aria-hidden="true">›</span><span className="mb-preview-section-crumb">{stage.name}</span></>}</h1>
     {studentMode&&snapshotToolbar}
-    {studentMode&&!homework&&<PreviewControls autoStartAllowed={!snapshotReadOnly} durationMinutes={plan.duration} activeId={block?.id||'empty'} scopeKey={scopeKey} studentMode={studentMode} liveSessionId={liveSessionId} onNotes={()=>setNotesOpen(true)} followEnabled={followEnabled} studentAway={studentAway} studentPositionKnown={studentPresent&&!!studentExercise} onToggleFollow={()=>{const next=!followEnabled;setFollowEnabled(next);if(next)bringStudentHere();}} onBringHere={()=>{setFollowEnabled(true);bringStudentHere();}} onFillers={toggleFiller} fillersOpen={fillerOpen}/>}
+    {studentMode&&!homework&&<PreviewControls autoStartAllowed={!snapshotReadOnly} durationMinutes={plan.duration} activeId={block?.id||'empty'} scopeKey={scopeKey} studentMode={studentMode} liveSessionId={liveSessionId} onNotes={()=>setNotesOpen(true)} followEnabled={followEnabled} studentAway={studentAway} studentPositionKnown={!!studentExercise} onToggleFollow={()=>{const next=!followEnabled;setFollowEnabled(next);if(next)bringStudentHere();}} onBringHere={()=>{setFollowEnabled(true);bringStudentHere();}} onFillers={toggleFiller} fillersOpen={fillerOpen}/>}
    </div>}
    {!studentMode&&<div className="mb-preview-tools-row">{document.querySelector('#teacher-app>.native-layout>.native-sidebar')&&<button type="button" className="mb-builder-nav-toggle" data-builder-menu aria-label={ru?'Меню':'Menu'} aria-haspopup="true" aria-expanded={document.querySelector('#teacher-app>.native-layout')?.classList.contains('pp-mobile-open')||false} title={ru?'Меню':'Menu'}><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>}
-    {focusMode&&!homework&&<button type="button" className="mb-focus-brand pp-dashboard-logo" aria-label={ru?'На главную':'Back to dashboard'} title={ru?'На главную':'Back to dashboard'} style={{width:40,height:40,flex:'0 0 40px',order:-100}} onClick={async()=>{const home=document.querySelector<HTMLButtonElement>('#teacher-header .app-header-brand,#nav-dashboard');if(home)home.click();else if(await allowSnapshotExit(viewportRef.current))onBack(block?.id);}}><img src="/legacy/ProfoProfit_logo%20svg.svg" alt="ProfiProfit" width={40} height={40}/></button>}
-    {!homework&&<button type="button" className="mb-focus-toggle pp-header-keyboard-toggle" aria-pressed={focusMode} aria-label={ui(focusMode?"Show header":"Hide header")} onClick={()=>setFocusMode(v=>!v)}>{ui(focusMode?"Show header":"Hide header")}</button>}
-    {!studentMode&&<TeacherPrompts key={stage?.name||''} scope={assetScope} section={stage?.name||''}/>}
+    {focusMode&&!homework&&<img className="mb-focus-brand" src="/legacy/ProfoProfit_logo%20svg.svg" alt="ProfiProfit" title="ProfiProfit" width={40} height={40} style={{width:40,height:40,flex:'0 0 40px',objectFit:'contain',order:-100}}/>}
+    {!homework&&<button type="button" className="mb-focus-toggle" aria-pressed={focusMode} aria-label={ui(focusMode?"Show header":"Hide header")} title={ui(focusMode?"Show header":"Hide header")} onClick={()=>setFocusMode(v=>!v)}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M3 9h18"/><path d={focusMode?"m9 13 3 3 3-3":"m9 16 3-3 3 3"}/></svg></button>}
     {!studentMode&&<label className="mb-teacher-hints-toggle"><input type="checkbox" checked={teacherHints} onChange={e=>setTeacherHints(e.target.checked)}/> {ru?'Подсказки':'Hints'}</label>}
-    {!studentMode&&liveSessionId&&!homework&&!snapshotReadOnly&&<span className="mb-student-presence" data-present={studentPresent} role="status" title={studentPresent?(ru?'Ученик подключён к странице урока':'Student connected to this lesson'):(ru?'Нет сигнала со страницы ученика':'No signal from the student lesson page')}><span className="mb-presence-dot" aria-hidden="true"/><span className="mb-presence-name">{studentName||(ru?'Ученик':'Student')}</span><span className="mb-presence-sr">{studentPresent?(ru?' — на уроке':' — connected'):(ru?' — не подключён':' — not connected')}</span></span>}
-    {!studentMode&&!homework&&<PreviewControls paceTarget={paceTarget} paceScope={assetScope} pacePlan={!homeworkPreview&&!historical?buildPacePlan(plan,steps,safeIndex,snapshotMode?teacherPassed:passedSteps,finished,fillerOpen):null} autoStartAllowed={!snapshotReadOnly} durationMinutes={plan.duration} activeId={block?.id||'empty'} scopeKey={scopeKey} studentMode={studentMode} liveSessionId={liveSessionId} onNotes={()=>setNotesOpen(true)} followEnabled={followEnabled} studentAway={studentAway} studentPositionKnown={studentPresent&&!!studentExercise} onToggleFollow={()=>{const next=!followEnabled;setFollowEnabled(next);if(next)bringStudentHere();}} onBringHere={()=>{setFollowEnabled(true);bringStudentHere();}} onFillers={toggleFiller} fillersOpen={fillerOpen} onBuilder={async()=>{if(await allowSnapshotExit(viewportRef.current))onBack(block?.id);}}/>}
+    {!studentMode&&<TeacherPrompts key={stage?.name||''} scope={assetScope} section={stage?.name||''}/>}{!studentMode&&!homework&&<PreviewControls autoStartAllowed={!snapshotReadOnly} durationMinutes={plan.duration} activeId={block?.id||'empty'} scopeKey={scopeKey} studentMode={studentMode} liveSessionId={liveSessionId} onNotes={()=>setNotesOpen(true)} followEnabled={followEnabled} studentAway={studentAway} studentPositionKnown={!!studentExercise} onToggleFollow={()=>{const next=!followEnabled;setFollowEnabled(next);if(next)bringStudentHere();}} onBringHere={()=>{setFollowEnabled(true);bringStudentHere();}} onFillers={toggleFiller} fillersOpen={fillerOpen} onBuilder={async()=>{if(await allowSnapshotExit(viewportRef.current))onBack(block?.id);}}/>}
     {homework&&<button type="button" className="mb-preview-back" onClick={async()=>{if(await allowSnapshotExit(viewportRef.current))onBack(block?.id);}}>✎ {ui('Builder')}</button>}
    </div>}
   </div>}{finishPaused&&<div role="status">{ru?'Завершение занятия…':'Finishing lesson…'}</div>}<div inert={finishPaused||finishBusy||undefined} ref={workspaceRef} className="mb-preview-workspace" style={{flex:innerLessonScroll?"1 1 0":"1 0 auto",alignItems:"stretch"}}>
-  {fillerOpen?<article id="activity" className="mb-student-card mb-filler-card"><FillersPanel studentMode={studentMode} state={fillerState} onState={next=>{setFillerState(next);if(studentMode){if(navChannel.current)void navChannel.current.send({type:'broadcast',event:'lesson-navigation',payload:{type:next.kind==='bingo'?'bingo-turn':'memory-turn',state:next}});}else syncFiller(true,next);}} onClose={()=>{setFillerOpen(false);syncFiller(false);}}/></article>:block?<article id="activity" className="mb-student-card" key={block.id}><div className={"mb-preview-footer"+(innerLessonScroll?" mb-lesson-navigation":"")} style={{marginTop:0,borderTop:0,borderBottom:"1px solid var(--border-color,#ddd)"}}><NavigationArrow direction="previous" disabled={safeIndex===0} onClick={()=>goIndex(safeIndex-1)}/><div ref={!studentMode&&!homework&&!homeworkPreview&&!historical?setPaceTarget:undefined} className="mb-preview-progress" aria-label={`${safeIndex+1} / ${steps.length}`}>{steps.map((group,i)=><button type="button" key={group[0].id} className={i===safeIndex?'current':(passedSteps.includes(group[0].id)||(!studentMode&&teacherPassed.includes(group[0].id)))?'passed':''} aria-current={i===safeIndex?'step':undefined} aria-label={`${i+1}. ${group[0].title.trim()||ui(exerciseLabel(group[0]))}`} title={`${i+1}. ${group[0].title.trim()||ui(exerciseLabel(group[0]))}`} onClick={()=>goIndex(i)}/>)}</div><NavigationArrow direction="next" disabled={safeIndex===steps.length-1} onClick={()=>{const id=steps[safeIndex]?.[0]?.id;if(id&&!studentFinishRequest.current&&!snapshotReadOnly){if(snapshotMode&&!studentMode)setTeacherPassed(old=>old.includes(id)?old:[...old,id]);else setPassedSteps(old=>old.includes(id)?old:[...old,id]);}goIndex(safeIndex+1);}}/></div><div className="mb-student-body" style={{flex:"1 0 auto"}}>{homework?.readOnly&&<p role="status" className="mb-homework-readonly">{ui("Submitted")} · {ui("Read only")}</p>}{steps[safeIndex].map(element=><section className="mb-combined-element" key={element.id} data-preview-element={element.id}>{!studentMode&&element.teacherNote?.trim()&&<aside className="mb-preview-teacher-note" aria-label={ui('Teacher note')}><span className="mb-teacher-note-icon" title={ui('Teacher note')+' · '+ui('Visible only to teacher')}><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M8 3h13v13h-9M15 7h3m-3 4h3M3 21v-4a4 4 0 0 1 4-4h5l4-4"/><circle cx="7" cy="8" r="3"/></svg></span><TeacherNoteText key={element.id} block={element}/></aside>}{!isVocabularyList(element)&&element.title.trim()&&<h2 className="mb-preview-instruction">{element.title}</h2>}<LiveAnswerBlock.Provider value={element.id}><ReviewExercise key={element.id} readOnly={(!!homework?.readOnly||snapshotReadOnly)&&!isVocabularyList(element)&&element.type!=='video'}><ExercisePresentation key={String(remoteAnswers[element.id+':reset-epoch']||'initial')} block={element} assetScope={assetScope} teacherHints={!studentMode&&teacherHints}/></ReviewExercise></LiveAnswerBlock.Provider></section>)}</div>
-  <div className={"mb-preview-footer"+(innerLessonScroll?" mb-lesson-navigation":"")} style={{marginTop:"auto"}}><NavigationArrow direction="previous" disabled={safeIndex===0} onClick={()=>goIndex(safeIndex-1)}/><div className="mb-preview-progress" aria-label={`${safeIndex+1} / ${steps.length}`}>{steps.map((group,i)=><button type="button" key={group[0].id} className={i===safeIndex?'current':(passedSteps.includes(group[0].id)||(!studentMode&&teacherPassed.includes(group[0].id)))?'passed':''} aria-current={i===safeIndex?'step':undefined} aria-label={`${i+1}. ${group[0].title.trim()||ui(exerciseLabel(group[0]))}`} title={`${i+1}. ${group[0].title.trim()||ui(exerciseLabel(group[0]))}`} onClick={()=>goIndex(i)}/>)}</div><NavigationArrow direction="next" disabled={safeIndex===steps.length-1} onClick={()=>{const id=steps[safeIndex]?.[0]?.id;if(id&&!studentFinishRequest.current&&!snapshotReadOnly){if(snapshotMode&&!studentMode)setTeacherPassed(old=>old.includes(id)?old:[...old,id]);else setPassedSteps(old=>old.includes(id)?old:[...old,id]);}goIndex(safeIndex+1);}}/></div></article>:<article className="mb-student-card mb-preview-empty-card"><div className="mb-student-body"><p>{ui('Choose an exercise or add your first one. No planning form is required.')}</p></div></article>}
- {!studentMode&&<>{innerLessonScroll&&<NotesWidthHandle/>}<PreviewNotes key={liveSessionId||scopeKey} liveSessionId={liveSessionId} scopeKey={scopeKey} open={notesOpen} onClose={()=>setNotesOpen(false)}/></>}</div></section></LiveAnswerContext.Provider></TextImageScope.Provider>;
+  {fillerOpen?<article id="activity" className="mb-student-card mb-filler-card"><FillersPanel studentMode={studentMode} state={fillerState} onState={next=>{setFillerState(next);if(studentMode){if(navChannel.current)void navChannel.current.send({type:'broadcast',event:'lesson-navigation',payload:{type:next.kind==='bingo'?'bingo-turn':'memory-turn',state:next}});}else syncFiller(true,next);}} onClose={()=>{setFillerOpen(false);syncFiller(false);}}/></article>:block?<article id="activity" className="mb-student-card" key={block.id}><div className={"mb-preview-footer"+(innerLessonScroll?" mb-lesson-navigation":"")} style={{marginTop:0,borderTop:0,borderBottom:"1px solid var(--border-color,#ddd)"}}><NavigationArrow direction="previous" disabled={safeIndex===0} onClick={()=>goIndex(safeIndex-1)}/><div className="mb-preview-progress" aria-label={`${safeIndex+1} / ${steps.length}`}>{steps.map((group,i)=><button type="button" key={group[0].id} className={i===safeIndex?'current':(passedSteps.includes(group[0].id)||(!studentMode&&teacherPassed.includes(group[0].id)))?'passed':''} aria-current={i===safeIndex?'step':undefined} aria-label={`${i+1}. ${group[0].title.trim()||ui(exerciseLabel(group[0]))}`} title={`${i+1}. ${group[0].title.trim()||ui(exerciseLabel(group[0]))}`} onClick={()=>goIndex(i)}/>)}</div><NavigationArrow direction="next" disabled={safeIndex===steps.length-1} onClick={()=>{const id=steps[safeIndex]?.[0]?.id;if(id&&!studentFinishRequest.current&&!snapshotReadOnly){if(snapshotMode&&!studentMode)setTeacherPassed(old=>old.includes(id)?old:[...old,id]);else setPassedSteps(old=>old.includes(id)?old:[...old,id]);}goIndex(safeIndex+1);}}/></div><div className="mb-student-body" style={{flex:"1 0 auto"}}>{homework?.readOnly&&<p role="status" className="mb-homework-readonly">{ui("Submitted")} · {ui("Read only")}</p>}{steps[safeIndex].map(element=><section className="mb-combined-element" key={element.id} data-preview-element={element.id}>{!studentMode&&element.teacherNote?.trim()&&<aside className="mb-preview-teacher-note" aria-label={ui('Teacher note')}><span className="mb-teacher-note-icon" title={ui('Teacher note')+' · '+ui('Visible only to teacher')}><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M8 3h13v13h-9M15 7h3m-3 4h3M3 21v-4a4 4 0 0 1 4-4h5l4-4"/><circle cx="7" cy="8" r="3"/></svg></span><p>{element.teacherNote}</p></aside>}{!isVocabularyList(element)&&element.title.trim()&&<h2 className="mb-preview-instruction">{element.title}</h2>}<LiveAnswerBlock.Provider value={element.id}><ReviewExercise key={element.id} readOnly={(!!homework?.readOnly||snapshotReadOnly)&&!isVocabularyList(element)&&element.type!=='video'}><ExercisePresentation key={String(remoteAnswers[element.id+':reset-epoch']||'initial')} block={element} assetScope={assetScope} teacherHints={!studentMode&&teacherHints}/></ReviewExercise></LiveAnswerBlock.Provider></section>)}</div>
+  <div className={"mb-preview-footer"+(innerLessonScroll?" mb-lesson-navigation":"")} style={{marginTop:"auto"}}><NavigationArrow direction="previous" disabled={safeIndex===0} onClick={()=>goIndex(safeIndex-1)}/><div className="mb-preview-progress" aria-label={`${safeIndex+1} / ${steps.length}`}>{steps.map((group,i)=><button type="button" key={group[0].id} className={i===safeIndex?'current':(passedSteps.includes(group[0].id)||(!studentMode&&teacherPassed.includes(group[0].id)))?'passed':''} aria-current={i===safeIndex?'step':undefined} aria-label={`${i+1}. ${group[0].title.trim()||ui(exerciseLabel(group[0]))}`} title={`${i+1}. ${group[0].title.trim()||ui(exerciseLabel(group[0]))}`} onClick={()=>goIndex(i)}/>)}</div><NavigationArrow direction="next" disabled={safeIndex===steps.length-1} onClick={()=>{const id=steps[safeIndex]?.[0]?.id;if(id&&!studentFinishRequest.current&&!snapshotReadOnly){if(snapshotMode&&!studentMode)setTeacherPassed(old=>old.includes(id)?old:[...old,id]);else setPassedSteps(old=>old.includes(id)?old:[...old,id]);}goIndex(safeIndex+1);}}/></div></article>:<p>{ui('Choose an exercise or add your first one. No planning form is required.')}</p>}
+ {!studentMode&&<PreviewNotes key={liveSessionId||scopeKey} liveSessionId={liveSessionId} scopeKey={scopeKey} open={notesOpen} onClose={()=>setNotesOpen(false)}/>}</div></section></LiveAnswerContext.Provider></TextImageScope.Provider>;
 }
 
-
-/** One shared presentation path for Preview, Live Classroom and Homework. */
-export function ExerciseInstructions({block}:{block:Block}){
- const value=block.instructions||'';
- if(!value.trim())return null;
- // Legacy lessons may have copied the same instruction into the body or title.
- const normalize=(text:string)=>text.trim().replace(/\s+/g,' ');
- const firstLine=block.content.trim().split(/\r?\n/,1)[0]||'';
- if(normalize(value)===normalize(block.title)||normalize(value)===normalize(firstLine))return null;
- return <div className="mb-student-text mb-exercise-instructions" style={{marginBottom:8}}>
-  <LiveAnswerBlock.Provider value={block.id+':instructions'}><FormattedText text={value} html={formatOf(block,'instructions',value)}/></LiveAnswerBlock.Provider>
- </div>;
-}
-
-/** Never attach teacher-only spoilers or inputs to the shared live answer transport. */
-export function TeacherNoteText({block}:{block:Block}){
- const value=block.teacherNote||'',html=formatOf(block,'teacherNote',value);
- return <div className="mb-teacher-note-text" style={{minWidth:0,flex:1,whiteSpace:'pre-wrap',overflowWrap:'anywhere'}}>
-  <LiveAnswerContext.Provider value={null}><LiveAnswerBlock.Provider value=""><FormattedText text={value} html={html?sanitizeTeacherNoteHtml(html):undefined}/></LiveAnswerBlock.Provider></LiveAnswerContext.Provider>
- </div>;
-}

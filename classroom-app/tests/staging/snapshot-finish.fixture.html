@@ -7,7 +7,7 @@ import {setProfiProfitSupabase} from '../../src/supabase.ts';
 import {setLanguage} from '../../src/i18n.ts';
 const role=new URLSearchParams(location.search).get('role'),result=document.querySelector('#result');
 const first={id:'first',stage:'s',type:'gaps',choiceMode:'typed',title:'First gap',instructions:'',content:'I __ tea.',items:[{prompt:'',expected:'drink'}],objectives:[],role:'practice',scope:'lesson',minutes:5};
-const plan={schemaVersion:1,title:'Fixture',stages:[{id:'s',name:'Practice',homework:false}],blocks:[first,{...first,id:'second',title:'Second gap'}]};
+const plan={schemaVersion:1,title:'Fixture',stages:[{id:'s',name:'Practice',homework:false}],blocks:[first]};
 const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 async function until(predicate,message,timeout=5000){const end=Date.now()+timeout;while(Date.now()<end){if(predicate())return;await sleep(40);}throw Error(message);}
 if(role){
@@ -15,29 +15,14 @@ if(role){
  setProfiProfitSupabase({channel:topic=>parent.fixtureChannel(topic),removeChannel:async channel=>channel.close(),rpc:(name,payload)=>parent.fixtureRpc(role,name,payload)});
  createRoot(document.querySelector('#target')).render(React.createElement(ExercisePreview,{plan,selected:'first',onBack:()=>{},scopeKey:role==='student'?'student:session:snapshot:learner':'live-snapshot:snapshot:learner',studentMode:role==='student',liveSessionId:'session',onFinished:()=>{parent.fixtureFinished=true;}}));
 }else{
- const channels=new Map(),events=new Map(),topicAttempts=new Map();
- let state={revision:0,state:{answers:{},position:null,passed:[]}},offline=false,status='active',ack=null,ackCalls=0,finishCalls=0;
+ const channels=new Map();
+ let state={revision:0,state:{answers:{},position:null,passed:[]}},offline=true,status='active',ack=null,ackCalls=0,finishCalls=0;
  window.fixtureChannel=topic=>{
   let callback,subscribed=false;const channel={on(_type,_filter,fn){callback=fn;return this;},subscribe(fn){subscribed=true;if(!channels.has(topic))channels.set(topic,new Set());channels.get(topic).add(this);queueMicrotask(()=>fn?.('SUBSCRIBED'));return this;},async send(message){for(const other of channels.get(topic)||[])if(other!==this)other.receive(message);return 'ok';},receive(message){if(subscribed)queueMicrotask(()=>callback?.({payload:structuredClone(message.payload)}));},close(){subscribed=false;channels.get(topic)?.delete(this);}};return channel;
  };
  window.fixtureRpc=async (who,name,p)=>{
-  if(name==='platform_live_topic'){
-   const attempts=(topicAttempts.get(who)||0)+1;topicAttempts.set(who,attempts);
-   if(attempts<=3)return {error:{code:'NETWORK'}};
-   return {data:'platform-v1:'+who};
-  }
-  if(name==='platform_live_dispatch'){
-   const recipient=who==='teacher'?'student':'teacher',event_id=crypto.randomUUID();
-   events.set(event_id,{recipient,payload:{...structuredClone(p.p_payload),role:who,participant:who==='student'?'learner':null}});
-   for(const channel of channels.get('platform-v1:'+recipient+':'+p.p_event)||[])channel.receive({payload:{event_id}});
-   return {data:null};
-  }
-  if(name==='platform_live_receive'){
-   const event=events.get(p.p_event_id);
-   return {data:event?.recipient===who?event.payload:null};
-  }
   if(name==='get_teacher_calendar_session_notes')return {data:{plain:'',html:''}};
-  if(name==='get_snapshot_progress_with_status')return {data:{...structuredClone(state),status}};
+  if(name==='get_snapshot_progress')return {data:structuredClone(state)};
   if(name==='save_snapshot_progress'){
    if(offline&&who==='student')return {error:{code:'offline'}};
    if(status!=='active'||p.p_revision!==state.revision)return {error:{code:'PT409'}};
@@ -48,10 +33,6 @@ if(role){
    ack=state.revision;return {data:null};
   }
   if(name==='get_snapshot_finish_state')return {data:{snapshot_id:'snapshot',status,revisions:{learner:state.revision}}};
-  if(name==='finish_calendar_live_session_with_saved_progress'){
-   finishCalls++;if(who!=='teacher'||p.p_unconfirmed_students.join()!=='learner'||p.p_revisions.learner!==state.revision)return {error:{code:'PT409'}};
-   status='completed';return {data:null};
-  }
   if(name==='finish_calendar_live_session'){
    finishCalls++;if(who!=='teacher'||ack!==state.revision||p.p_revisions.learner!==state.revision)return {error:{code:'PT412'}};
    status='completed';return {data:null};
@@ -60,75 +41,25 @@ if(role){
  };
  const frame=who=>{const el=document.createElement('iframe');el.width='800';el.height='500';el.src=location.pathname+'?role='+who+(who==='student'?'&token=test-token':'');document.body.append(el);return el;};
  const teacher=frame('teacher'),student=frame('student'),doc=f=>f.contentDocument;
- const step=(f,index)=>doc(f).querySelectorAll('.mb-preview-progress button')[index];
- const selected=(f,index)=>step(f,index)?.getAttribute('aria-current')==='step';
- const follow=()=>[...doc(teacher).querySelectorAll('button')].find(b=>/Follow me|Following|Waiting for student/.test(b.textContent));
- function type(f,value){const input=doc(f).querySelector('.mb-typed-gap-preview input'),win=f.contentWindow;
-  Object.getOwnPropertyDescriptor(win.HTMLInputElement.prototype,'value').set.call(input,value);input.dispatchEvent(new win.InputEvent('input',{bubbles:true}));}
  try{
-  await until(()=>doc(teacher)?.querySelector('.mb-focus-toggle')&&doc(student)?.querySelector('.mb-typed-gap-preview input'),'both roles did not hydrate');
-  const teacherDoc=doc(teacher);
-  if(teacherDoc.querySelector('[data-focus-mode="true"]')){
-   if(teacherDoc.querySelector('.mb-snapshot-finish-button'))throw Error('finish action visible in collapsed teacher header');
-   teacherDoc.querySelector('.mb-focus-toggle').click();
-  }
-  await until(()=>teacherDoc.querySelector('.mb-snapshot-finish-button'),'expanded header did not restore finish action');
-  await until(()=>['teacher','student'].every(who=>channels.get('platform-v1:'+who+':finish-sync')?.size),'subscriptions did not recover after the first network failure');
+  await until(()=>doc(teacher)?.querySelector('.mb-snapshot-finish-button')&&doc(student)?.querySelector('.mb-typed-gap-preview input'),'both roles did not hydrate');
   if(doc(student).querySelector('.mb-snapshot-toolbar'))throw Error('ordinary student save toolbar was rendered');
   if(doc(teacher).querySelector('.mb-snapshot-save-state'))throw Error('ordinary teacher save status was rendered');
-  await until(()=>doc(teacher)?.querySelector('[data-student-presence="online"]')||[...events.values()].some(e=>e.payload.type==='student-position'),'student position did not reach teacher');
-  follow().click();
-  step(teacher,1).click();
-  await until(()=>selected(student,1),'Follow me did not open the second exercise');
-  follow().click();
-  step(student,0).click();
-  await until(()=>doc(teacher).querySelector('.mb-bring-here'),'independent learner position not detected');
-  doc(teacher).querySelector('.mb-bring-here').click();
-  await until(()=>selected(student,1),'Bring here did not return the learner');
-  const win=teacher.contentWindow;
-  await until(()=>['teacher','student'].every(who=>channels.get('platform-v1:'+who+':pointer-sync')?.size),'Drawing channels did not subscribe');
-  for(const frame of [teacher,student]){
-   if(doc(frame).querySelector('#pointerToggle')||!doc(frame).querySelector('#drawingToolsToggle'))throw Error('Live control must be Draw only');
-  }
-  doc(teacher).querySelector('#drawingToolsToggle').click();
-  win.dispatchEvent(new win.CustomEvent('classroom:annotation',{detail:{type:'pointer',payload:{activity:'second',point:[.5,.5],visible:true}}}));
-  win.dispatchEvent(new win.CustomEvent('classroom:annotation',{detail:{type:'annotations',payload:{activity:'second',shapes:[{id:'final',tool:'pen',width:2,anchor:[],semantic:{kind:'body',blockId:'second',blockIds:['second']},points:[[.2,.3],[.4,.4]]}]}}}));
-  await until(()=>doc(student).querySelector('#annotationLayer path'),'learner did not see the final drawing');
-  if([...events.values()].some(e=>e.payload.type==='pointer')||[...channels.keys()].some(topic=>topic.endsWith(':pointer-motion')))throw Error('Pointer motion was active');
-  step(student,0).click();
-  await until(()=>selected(teacher,1)&&selected(student,0)&&!doc(student).querySelector('[data-snapshot-unsaved]'),'independent exercises did not settle');
-  offline=true;
-  type(teacher,'teacher');
-  type(student,'drink');
+  const input=doc(student).querySelector('.mb-typed-gap-preview input'),win=student.contentWindow;
+  Object.getOwnPropertyDescriptor(win.HTMLInputElement.prototype,'value').set.call(input,'drink');input.dispatchEvent(new win.InputEvent('input',{bubbles:true}));
   await until(()=>doc(student).querySelector('[data-snapshot-unsaved]'),'offline student draft missing');
   doc(teacher).querySelector('.mb-snapshot-finish-button').click();
-  await until(()=>doc(teacher).querySelector('dialog[open] [data-choice=cancel]'),'offline finish did not ask before using server progress',13000);
-  doc(teacher).querySelector('dialog[open] [data-choice=cancel]').click();
+  await until(()=>doc(teacher).querySelector('.mb-snapshot-finish')?.textContent.includes('Could not verify every student'), 'offline completion did not fail safely',13000);
   if(status!=='active'||finishCalls||ackCalls)throw Error('offline student was treated as saved');
   offline=false;
   await until(()=>!doc(student).querySelector('[inert]'),'student stayed locked after cancellation');
   const retry=doc(student).querySelector('.mb-snapshot-save-state button');if(!retry)throw Error('no actionable save warning');retry.click();
   await until(()=>state.revision>0&&!doc(student).querySelector('[data-snapshot-unsaved]'),'retry did not save answers');
   if(state.state.answers['first:answers']?.[0]!=='drink')throw Error('answer was lost');
-  student.contentWindow.location.reload();
-  await until(()=>doc(student).querySelector('.mb-typed-gap-preview input')?.value==='drink','saved answer did not restore after reload');
-  await until(()=>channels.get('platform-v1:student:finish-sync')?.size,'student did not resubscribe after reload');
   doc(teacher).querySelector('.mb-snapshot-finish-button').click();
   await until(()=>status==='completed'&&window.fixtureFinished,'automatic finish did not complete',12000);
   if(!ackCalls||finishCalls!==1)throw Error('missing automatic acknowledgement or duplicate finish');
-  const savedRevision=state.revision;
-  student.remove();teacher.remove();
-  status='active';window.fixtureFinished=false;ack=null;
-  const teacherOnly=frame('teacher');
-  await until(()=>doc(teacherOnly)?.querySelector('.mb-focus-toggle'),'teacher did not reopen');
-  if(doc(teacherOnly).querySelector('[data-focus-mode="true"]'))doc(teacherOnly).querySelector('.mb-focus-toggle').click();
-  await until(()=>doc(teacherOnly).querySelector('.mb-snapshot-finish-button'),'finish action missing after reopening');
-  doc(teacherOnly).querySelector('.mb-snapshot-finish-button').click();
-  await until(()=>doc(teacherOnly).querySelector('dialog[open] [data-choice=ok]'),'closed student tab did not allow server fallback',13000);
-  doc(teacherOnly).querySelector('dialog[open] [data-choice=ok]').click();
-  await until(()=>status==='completed'&&window.fixtureFinished,'explicit server fallback failed');
-  if(state.revision!==savedRevision||finishCalls!==2)throw Error('fallback changed server progress or finished twice');
-  result.textContent='PASS joint lesson: Follow me, Bring here, Draw, no Pointer traffic, offline cancellation, retry, reload, automatic finish and explicit offline fallback';
+  result.textContent='PASS automatic finish: no manual student UI, offline blocked, retry saved, fresh acknowledgement, teacher completed';
  }catch(error){result.textContent='FAIL '+error.message;}
 }
 </script>

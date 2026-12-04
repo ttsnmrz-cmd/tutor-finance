@@ -1,7 +1,6 @@
-import {createPortal} from 'react-dom';
 import {blockWarnings} from "../exchange/model";
 import {exerciseLabel} from './commands';
-import {useLayoutEffect,useRef,useState,type ReactNode} from 'react';
+import {useLayoutEffect,useRef,useState} from 'react';
 import type {Block,Plan} from '../planning/model';
 import {ui} from '../i18n';
 import './materialStructureDnd.css';
@@ -19,67 +18,10 @@ type Props={
 
 function Grip(){return <svg aria-hidden="true" width="14" height="20" viewBox="0 0 14 20" fill="currentColor"><circle cx="4" cy="5" r="1.4"/><circle cx="10" cy="5" r="1.4"/><circle cx="4" cy="10" r="1.4"/><circle cx="10" cy="10" r="1.4"/><circle cx="4" cy="15" r="1.4"/><circle cx="10" cy="15" r="1.4"/></svg>;}
 
-/** Mount action menus outside the scrolling structure panel so neither edge can clip them. */
-function StructureActions({label,open,onToggle,children}:{label:string;open:boolean;onToggle:()=>void;children:ReactNode}){
- const trigger=useRef<HTMLButtonElement>(null),panel=useRef<HTMLDivElement>(null);
- const toggle=useRef(onToggle);toggle.current=onToggle;
- useLayoutEffect(()=>{
-  if(!open)return;
-  const button=trigger.current,menu=panel.current;if(!button||!menu)return;
-  const place=()=>{
-   const r=button.getBoundingClientRect(),list=button.closest('.mb-structure-list')?.getBoundingClientRect();
-   const w=document.documentElement.clientWidth,h=document.documentElement.clientHeight,edge=8,gap=4;
-   if(!r.width||!r.height||r.bottom<=edge||r.top>=h-edge||(list&&(r.bottom<=list.top||r.top>=list.bottom))){toggle.current();return;}
-   menu.style.maxWidth=Math.max(0,w-edge*2)+'px';
-   const below=Math.max(0,h-edge-r.bottom-gap),above=Math.max(0,r.top-edge-gap);
-   const fullHeight=menu.scrollHeight+2;
-   const useAbove=fullHeight>below&&above>below;
-   menu.style.maxHeight=Math.max(0,useAbove?above:below)+'px';
-   const size=menu.getBoundingClientRect();
-   menu.style.left=Math.max(edge,Math.min(r.right-size.width,w-edge-size.width))+'px';
-   menu.style.top=Math.max(edge,useAbove?r.top-gap-size.height:r.bottom+gap)+'px';
-   menu.style.visibility='visible';
-  };
-  const scroll=(e:Event)=>{if(e.target instanceof Node&&menu.contains(e.target))return;place();};
-  const keyboard=(e:KeyboardEvent)=>{if(e.key==='Escape')button.focus();};
-  place();
-  window.addEventListener('resize',place);
-  window.addEventListener('scroll',scroll,true);
-  window.addEventListener('keydown',keyboard);
-  const observer=typeof ResizeObserver==='undefined'?null:new ResizeObserver(place);
-  observer?.observe(button);observer?.observe(menu);
-  return()=>{observer?.disconnect();window.removeEventListener('resize',place);window.removeEventListener('scroll',scroll,true);window.removeEventListener('keydown',keyboard);};
- },[open]);
- return <div className="mb-menu-wrap"><button ref={trigger} type="button" className="mb-more" aria-label={label} aria-expanded={open} onClick={onToggle}>···</button>{open&&createPortal(<div ref={panel} className="mb-menu mb-structure-floating-menu" aria-label={label} style={{visibility:'hidden'}}>{children}</div>,document.body)}</div>;
-}
-
-function ExerciseWarning({id,warnings}:{id:string;warnings:string[]}){
- const [position,setPosition]=useState<{left:number;top:number}|null>(null);
- const show=(el:HTMLElement)=>{const r=el.getBoundingClientRect();setPosition({left:Math.max(8,Math.min(r.right+8,window.innerWidth-288)),top:Math.max(8,Math.min(r.bottom+6,window.innerHeight-110))});};
- const tooltipId='pp-exercise-warning-'+id;
- return <><button type="button" className="pp-exchange-warning" aria-label={warnings.join('. ')} aria-describedby={position?tooltipId:undefined} onPointerEnter={e=>show(e.currentTarget)} onPointerLeave={()=>setPosition(null)} onFocus={e=>show(e.currentTarget)} onBlur={()=>setPosition(null)} onKeyDown={e=>{if(e.key==='Escape')setPosition(null);}}><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5m0 4h.01"/></svg></button>{position&&createPortal(<div id={tooltipId} role="tooltip" className="pp-exercise-warning-tooltip" style={position}>{warnings.map((message,i)=><div key={i}>{message}</div>)}</div>,document.body)}</>;
-}
-
 export function MaterialStructure({plan,active,section,collapsed,menu,onMenu,onToggle,onSelect,onSection,onRename,onDeleteSection,onEditPrompts,onAddSection,onAddExercise,onCopyLink,onCopy,onMove,onDelete,onToggleStudentVisibility,onDrop,onAssignHomework}:Props){
+ const [warning,setWarning]=useState<string|null>(null);
  const listRef=useRef<HTMLDivElement>(null);
- useLayoutEffect(()=>{
-  const list=listRef.current;if(!list||!active)return;
-  const keepContextVisible=()=>{
-   if(list.scrollHeight<=list.clientHeight+1)return;
-   const rows=Array.from(list.querySelectorAll<HTMLElement>('.mb-section-row,.mb-structure-exercise')).filter(el=>el.getClientRects().length>0);
-   const index=rows.findIndex(el=>el.dataset.mbBlock===active);if(index<0)return;
-   const first=rows[Math.max(0,index-2)].getBoundingClientRect(),last=rows[Math.min(rows.length-1,index+2)].getBoundingClientRect(),selected=rows[index].getBoundingClientRect();
-   const top=list.getBoundingClientRect().top+list.clientTop,bottom=top+list.clientHeight;
-   // Do not move a list which already shows the selected exercise and its neighbors.
-   if(first.top>=top-2&&last.bottom<=bottom+2)return;
-   // Otherwise place the selection third, clamping naturally near the end. On a
-   // very short viewport, prioritize keeping the selected row itself visible.
-   list.scrollTop+=Math.max(first.top-top-2,selected.bottom-bottom+2);
-  };
-  keepContextVisible();
-  const observer=new ResizeObserver(keepContextVisible);observer.observe(list);
-  return()=>observer.disconnect();
- },[active,collapsed]);
+ useLayoutEffect(()=>{const list=listRef.current;if(!list||!active)return;const rows=Array.from(list.querySelectorAll<HTMLElement>('.mb-section-row,.mb-structure-exercise')).filter(el=>el.getClientRects().length>0);const index=rows.findIndex(el=>el.dataset.mbBlock===active);if(index<0)return;const first=rows[Math.max(0,index-2)];list.scrollTop+=first.getBoundingClientRect().top-list.getBoundingClientRect().top-4;},[active]);
  const drag=useRef<Drag|null>(null);
  const [dragging,setDragging]=useState<Drag|null>(null);
  const [dropTarget,setDropTarget]=useState<string|null>(null);
@@ -128,8 +70,8 @@ export function MaterialStructure({plan,active,section,collapsed,menu,onMenu,onT
   return <div className={'mb-structure-exercise'+(active===b.id?' active':'')+(b.hiddenFromStudent?' mb-hidden-exercise':'')} key={b.id} data-mb-stage={b.stage} data-mb-block={b.id} data-drop-target={dropTarget===target?'true':undefined} onDragOver={e=>allow(e,target,'exercise')} onDrop={e=>drop(e,b.stage,b.id,'exercise')}>
    <button type="button" className="mb-drag" {...touchHandlers({kind:'exercise',id:b.id})} title={'Drag exercise: '+b.title} aria-label={'Drag exercise: '+b.title}><Grip/></button>
    {b.hiddenFromStudent&&<span className="mb-hidden-eye" title={ui("Hidden from students")} aria-label={ui("Hidden from students")}>◉̸</span>}<button className="mb-select-exercise" aria-current={active===b.id?'step':undefined} title={b.title.trim()||ui(exerciseLabel(b))} onClick={()=>onSelect(b)}><span aria-hidden="true">{numbers.get(b.id)}.</span><span>{b.title.trim()||ui(exerciseLabel(b))}</span></button>
-   {warnings.length>0&&<ExerciseWarning id={b.id} warnings={warnings}/>}
-   <StructureActions label={ui('Exercise actions')+' '+b.title} open={menu===b.id} onToggle={()=>onMenu(menu===b.id?null:b.id)}><button onClick={()=>onToggleStudentVisibility(b.id)}>{b.hiddenFromStudent?'◉ '+ui('Show to students'):'◉̸ '+ui('Hide from students')}</button>{!b.hiddenFromStudent&&plan.stages.some(s=>s.id===b.stage&&s.homework)&&<button onClick={()=>onAssignHomework(b.stage)}>{ui('Assign homework section')}</button>}{onCopyLink&&<button type="button" onClick={()=>onCopyLink(b.id)}>{document.documentElement.lang==='ru'?'Копировать ссылку':'Copy link'}</button>}<button onClick={()=>onCopy(b.id)}>{ui('Copy to…')}</button><button onClick={()=>onMove(b.id)}>{ui('Move to…')}</button><button onClick={()=>onDelete(b.id)}>{ui('Delete')}</button></StructureActions>
+   {warnings.length>0&&<button type="button" className="pp-exchange-warning" title={warnings.join("\n")} aria-label={warnings.join(". ")} onClick={()=>setWarning(warning===b.id?null:b.id)}>!</button>}{warning===b.id&&warnings.length>0&&<small role="status">{warnings.join(". ")}</small>}
+   <div className="mb-menu-wrap"><button className="mb-more" aria-label={ui('Exercise actions')+' '+b.title} aria-expanded={menu===b.id} onClick={()=>onMenu(menu===b.id?null:b.id)}>···</button>{menu===b.id&&<div className="mb-menu"><button onClick={()=>onToggleStudentVisibility(b.id)}>{b.hiddenFromStudent?'◉ '+ui('Show to students'):'◉̸ '+ui('Hide from students')}</button>{!b.hiddenFromStudent&&plan.stages.some(s=>s.id===b.stage&&s.homework)&&<button onClick={()=>onAssignHomework(b.stage)}>{ui('Assign homework section')}</button>}{onCopyLink&&<button type="button" onClick={()=>onCopyLink(b.id)}>{document.documentElement.lang==='ru'?'Копировать ссылку':'Copy link'}</button>}<button onClick={()=>onCopy(b.id)}>{ui('Copy to…')}</button><button onClick={()=>onMove(b.id)}>{ui('Move to…')}</button><button onClick={()=>onDelete(b.id)}>{ui('Delete')}</button></div>}</div>
   </div>;
  }
  return <aside className="mb-structure" aria-label={ui('Material structure')}>
@@ -141,9 +83,9 @@ export function MaterialStructure({plan,active,section,collapsed,menu,onMenu,onT
      <div className={'mb-section-row'+(section===s.id?' selected':'')} data-mb-stage={s.id} data-drop-target={dropTarget===target?'true':undefined} onDragOver={e=>allow(e,target)} onDrop={e=>drop(e,s.id)}>
       <button type="button" className="mb-drag" draggable {...touchHandlers({kind:'section',id:s.id})} title={'Drag section: '+s.name} aria-label={'Drag section: '+s.name}><Grip/></button>
       <button className="mb-chevron" aria-label={ui(collapsed.has(s.id)?'Expand section':'Collapse section')+' '+s.name} aria-expanded={!collapsed.has(s.id)} onClick={()=>onToggle(s.id)}><svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8"><path d={collapsed.has(s.id)?'m6 4 4 4-4 4':'m4 6 4 4 4-4'}/></svg></button>
-      <button className="mb-select-section" title={s.name} aria-current={section===s.id&&!active?'true':undefined} onClick={()=>onSection(s.id)}><span>{s.name||ui('Untitled section')}</span></button>
+      <button className="mb-select-section" title={s.name} aria-expanded={!collapsed.has(s.id)} onClick={()=>{onSection(s.id);onToggle(s.id);}}><span>{s.name||ui('Untitled section')}</span></button>
       <span className="mb-stage-count" aria-label={ui('Exercises created')}>{plan.blocks.filter(b=>b.stage===s.id).length}{typeof (s as unknown as {plannedTotal?:number}).plannedTotal==='number'?'/'+(s as unknown as {plannedTotal:number}).plannedTotal:''}</span>
-      <StructureActions label={ui('Section actions')+' '+s.name} open={menu===s.id} onToggle={()=>onMenu(menu===s.id?null:s.id)}><button onClick={()=>onRename(s.id)}>{ui('Rename section')}</button><button onClick={()=>onEditPrompts(s.id)}>{document.documentElement.lang==='ru'?'Редактировать фразы преподавателя':"Edit teacher's prompts"}</button>{s.homework&&<button onClick={()=>onAssignHomework(s.id)}>{ui('Assign homework')}</button>}{onDeleteSection&&<button style={{color:'#B86B70'}} onClick={()=>onDeleteSection(s.id)}>{document.documentElement.lang==='ru'?'Удалить секцию':'Delete section'}</button>}</StructureActions>
+      <div className="mb-menu-wrap"><button className="mb-more" aria-label={ui('Section actions')+' '+s.name} aria-expanded={menu===s.id} onClick={()=>onMenu(menu===s.id?null:s.id)}>···</button>{menu===s.id&&<div className="mb-menu"><button onClick={()=>onRename(s.id)}>{ui('Rename section')}</button><button onClick={()=>onEditPrompts(s.id)}>{document.documentElement.lang==='ru'?'Редактировать фразы преподавателя':"Edit teacher's prompts"}</button>{s.homework&&<button onClick={()=>onAssignHomework(s.id)}>{ui('Assign homework')}</button>}{onDeleteSection&&<button style={{color:'#B86B70'}} onClick={()=>onDeleteSection(s.id)}>{document.documentElement.lang==='ru'?'Удалить секцию':'Delete section'}</button>}</div>}</div>
      </div>
      {!collapsed.has(s.id)&&<>
       {plan.blocks.filter(b=>b.stage===s.id).map(exercise)}

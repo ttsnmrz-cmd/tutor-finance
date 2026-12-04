@@ -25,38 +25,13 @@ const nav=()=>readMaterialLocation(user);
 const back=async()=>{const event=new Promise(resolve=>window.addEventListener('popstate',resolve,{once:true}));history.back();await event;};
 const forward=async()=>{const event=new Promise(resolve=>window.addEventListener('popstate',resolve,{once:true}));history.forward();await event;};
 try{
- await waitFor(()=>item('Adults'),'root folder');
- for(const label of ['New Folder','New Material']){
-  const trigger=[...host.querySelectorAll('.ml-actions button')].find(b=>b.getAttribute('aria-label')===label||b.textContent.includes(label));check(trigger,'missing '+label);trigger.click();
-  const dlg=await waitFor(()=>host.querySelector('dialog.ml-dialog[open]'),'creation dialog missing');
-  check(document.activeElement===dlg.querySelector('#ml-title'),'creation field is not focused: '+label);
-  dlg.querySelector('.ml-dialog-actions button[type="button"]').click();
-  await waitFor(()=>!host.querySelector('dialog[open]'),'creation dialog did not close');
- }
- const importTrigger=[...host.querySelectorAll('.ml-actions button')].find(b=>b.getAttribute('aria-label')==='Import'||b.textContent.trim()==='Import');
- importTrigger.click();
- const importDialog=await waitFor(()=>host.querySelector('dialog.pp-exchange-dialog[open]'),'import dialog missing');
- check(importDialog.classList.contains('mb-dialog')&&document.activeElement===importDialog.querySelector('textarea'),'import modal or paste autofocus missing');
- importDialog.querySelector('footer button').click();
- await waitFor(()=>!host.querySelector('dialog[open]'),'import dialog did not close');
  (await waitFor(()=>item('Adults'),'root folder')).click();
  (await waitFor(()=>item('Transport'),'nested folder')).click();
- const libraryBefore=await waitFor(()=>host.querySelector('.ml-library-actions'),'library actions missing');
- window.dispatchEvent(new CustomEvent('profiprofit:language',{detail:{language:'ru'}}));
- await waitFor(()=>libraryBefore.querySelector('.ml-new-material-icon')?.getAttribute('aria-label')==='Новый материал','teacher library did not translate');
- check(host.querySelector('.ml-library-actions')===libraryBefore&&item('Airport'),'language change lost library folder');
- window.dispatchEvent(new CustomEvent('profiprofit:language',{detail:{language:'en'}}));
- await waitFor(()=>libraryBefore.querySelector('.ml-new-material-icon')?.getAttribute('aria-label')==='New Material','teacher library did not restore English');
  (await waitFor(()=>item('Airport'),'material')).click();
  await waitFor(()=>row()?.dataset.mbBlock==='ex0'&&nav()?.exercise==='ex0','initial exercise recorded');
  host.querySelector('[data-mb-block="ex1"] .mb-select-exercise').click();
  await waitFor(()=>row()?.dataset.mbBlock==='ex1','second exercise');
  const builder=host.querySelector('.mb-authoring');
- const languageEvent=language=>window.dispatchEvent(new CustomEvent('profiprofit:language',{detail:{language}}));
- const originalPreviewLabel=builder.querySelector('.mb-mode-switch').textContent;
- languageEvent('ru');await waitFor(()=>builder.querySelector('.mb-mode-switch')?.textContent!==originalPreviewLabel,'teacher Builder did not translate without reload');
- check(host.querySelector('.mb-authoring')===builder&&row()?.dataset.mbBlock==='ex1'&&nav()?.exercise==='ex1','language change remounted editor or lost exercise');
- languageEvent('en');await waitFor(()=>builder.querySelector('.mb-mode-switch')?.textContent===originalPreviewLabel,'teacher Builder did not restore English');
  const toggle=builder.querySelector('.mb-builder-focus-toggle');
  const structureToggle=builder.querySelector('.mb-editor-heading .mb-structure-toggle');
  check(structureToggle?.nextElementSibling?.tagName==='H2','structure toggle must sit before the exercise title');
@@ -66,18 +41,6 @@ try{
  check(builder.querySelector('.mb-structure-toggle')===structureToggle&&structureToggle.getAttribute('aria-expanded')==='false','structure toggle moved on collapse');
  structureToggle.click();await waitFor(()=>row()?.dataset.mbBlock==='ex1','structure did not reopen');
  check(builder.querySelector('.mb-structure-toggle')===structureToggle,'structure toggle moved on expansion');
- structureToggle.click();await waitFor(()=>!builder.querySelector('.mb-structure'),'structure did not close for arrow test');
- const editorNav=()=>builder.querySelector('.mb-builder-exercise-navigation');
- check(editorNav()?.querySelectorAll('button').length===2&&!editorNav().querySelector('.mb-preview-progress'),'builder navigation must contain only two arrows');
- editorNav().querySelector('.mb-student-next').click();
- await waitFor(()=>nav()?.exercise==='ex2'&&editorNav().querySelector('.mb-student-next').disabled,'builder next exercise or boundary failed');
- check(!builder.querySelector('.mb-structure'),'arrow opened structure');
- editorNav().querySelector('.mb-student-previous').click();
- await waitFor(()=>nav()?.exercise==='ex1','builder previous exercise failed');
- await back();await waitFor(()=>nav()?.exercise==='ex2'&&editorNav().querySelector('.mb-student-next').disabled,'back from arrow previous failed');
- await back();await waitFor(()=>nav()?.exercise==='ex1'&&!editorNav().querySelector('.mb-student-next').disabled,'back from arrow next failed');
- builder.querySelector('.mb-structure-toggle').click();await waitFor(()=>row()?.dataset.mbBlock==='ex1','structure did not reopen after arrow test');
-
  const settings=builder.querySelector('.mb-builder-settings-toggle');
  check(settings?.querySelector('svg')&&settings.textContent.trim()===''&&settings.getAttribute('aria-label'),'settings must be an accessible icon-only button');
  settings.click();await waitFor(()=>builder.querySelector('.mb-builder-settings-toggle')?.getAttribute('aria-pressed')==='true','settings did not open');
@@ -88,7 +51,6 @@ try{
  saveAdd.click();
  const addDialog=await waitFor(()=>builder.querySelector('dialog[open]'),'save and add exercise did not open dialog');
  check(addDialog.querySelector('h2')?.textContent==='Add exercise','wrong dialog after save');
- check(document.activeElement===addDialog.querySelector('input'),'exercise title must receive focus');
  check(addDialog.querySelector('select')?.value===stage,'add exercise must default to current section');
  addDialog.querySelector('.mb-dialog-actions button[type="button"]').click();
  await waitFor(()=>!builder.querySelector('dialog[open]'),'cancel add exercise');
@@ -102,61 +64,13 @@ try{
  check(meta.closest('.mb-builder-toolbar'),'lesson metadata created a separate header row');
  check(!builder.querySelector('.mb-builder-toolbar :is(.mb-structure-toggle,.mb-builder-settings-toggle,.mb-readiness-control)'),'material controls duplicated in top toolbar');
 
- const header=builder.querySelector('.mb-builder-toolbar[data-header-click-toggle="true"]');
- check(header&&toggle.classList.contains('pp-header-keyboard-toggle'),'Builder background toggle or keyboard access missing');
- header.click();await waitFor(()=>builder.dataset.focusMode==='true','Builder background click must collapse');
- header.querySelector('.mb-save-state').click();check(builder.dataset.focusMode==='true','save status click unexpectedly expanded header');
- header.click();await waitFor(()=>!builder.dataset.focusMode,'Builder background click must expand');
- toggle.click();await waitFor(()=>builder.dataset.focusMode==='true','Builder keyboard toggle must collapse');
+ toggle.click();await waitFor(()=>builder.dataset.focusMode==='true','Builder header must collapse');
  check(!builder.querySelector('.mb-breadcrumb'),'collapsed breadcrumbs visible');
  check(!builder.querySelector('.mb-builder-material-meta'),'collapsed metadata visible');
  check(!!builder.querySelector('.mb-editor'),'focus mode removed exercise editor');
- check(!builder.querySelector('.mb-builder-bottom-actions .mb-save-state'),'duplicate bottom save status');
- check(builder.querySelector('button.pp-dashboard-logo img'),'Builder logo must be a keyboard-accessible button');
- const brand=builder.querySelector('.mb-builder-focus-brand');
- check(brand.querySelector('.mb-builder-brand-name')?.textContent==='ProfiProfit','Builder wordmark missing');
- const wordmark=brand.querySelector('.mb-builder-brand-name'),brandRect=brand.getBoundingClientRect(),nameRect=wordmark.getBoundingClientRect();
- check(nameRect.width>0&&nameRect.right<=brandRect.right+1&&nameRect.left>=brand.querySelector('img').getBoundingClientRect().right,'wordmark clipped or overlapping logo');
- check(brandRect.right<=builder.querySelector('.mb-save-state').getBoundingClientRect().left,'wordmark overlaps save status');
- const shortLayout=builder.querySelector('.mb-layout'),shortFooter=builder.querySelector('.mb-builder-bottom-actions');
- await waitFor(()=>shortLayout.style.getPropertyValue('--mb-editor-available'),'builder available height not measured');
- check(getComputedStyle(shortLayout).minHeight===shortLayout.style.getPropertyValue('--mb-editor-available'),'layout height does not follow available viewport');
- check(shortFooter.getBoundingClientRect().bottom<=innerHeight+2,'short editor footer outside viewport');
- // Reproduce the nested native shell's bottom padding; inspect document overflow,
- // not just whether the footer itself is inside the viewport.
- const resultOverlay=document.createElement('style');resultOverlay.textContent='#result{position:fixed}';document.head.append(resultOverlay);
- host.style.paddingBottom='24px';
- host.style.borderBottom='2px solid transparent';
- window.dispatchEvent(new Event('resize'));
- await sleep(50);
- const viewportHeight=document.documentElement.clientHeight;
- check(document.documentElement.scrollHeight<=viewportHeight+1,'short editor creates page scroll through trailing host spacing');
- const beforeScrollGap=shortLayout.getBoundingClientRect().top-builder.querySelector('.mb-builder-toolbar').getBoundingClientRect().bottom;
- window.scrollTo(0,100);
- check(window.scrollY===0,'short editor page unexpectedly scrolls');
- check(Math.abs(shortLayout.getBoundingClientRect().top-builder.querySelector('.mb-builder-toolbar').getBoundingClientRect().bottom-beforeScrollGap)<=1,'short editor header gap changed');
- host.style.paddingBottom='';host.style.borderBottom='';
- window.dispatchEvent(new Event('resize'));
- await sleep(50);
-
- const structurePanel=shortLayout.querySelector('.mb-structure');
- const equalEdges=()=>Math.abs(structurePanel.getBoundingClientRect().bottom-shortLayout.querySelector('.mb-editor').getBoundingClientRect().bottom)<=2;
- const equalGaps=()=>Math.abs((shortFooter.getBoundingClientRect().top-shortLayout.getBoundingClientRect().bottom)-(shortLayout.getBoundingClientRect().top-builder.querySelector('.mb-builder-toolbar').getBoundingClientRect().bottom))<=2;
- check(structurePanel&&equalEdges(),'short editor and structure panel must end at the same height');
- check(equalGaps(),'top and bottom authoring panel gaps differ');
-
- const editor=builder.querySelector('.mb-editor');
- check(getComputedStyle(editor).minHeight==='0px','fixed minimum editor height remains');
- const tall=document.createElement('div');tall.style.cssText='height:1400px;flex-shrink:0';editor.append(tall);
- check(shortFooter.getBoundingClientRect().top>innerHeight,'long editor content must remain accessible below fold');
- check(equalEdges(),'long editor and structure panel must end at the same height');
- check(equalGaps(),'long editor footer gap differs from header gap');
- tall.remove();
-
  host.querySelector('.mb-mode-switch').click();
  await waitFor(()=>host.querySelector('.mb-student-preview'),'preview');
  check(host.querySelector('.mb-student-preview').dataset.focusMode==='true','Preview must inherit collapsed Builder state');
- check(host.querySelector('.mb-student-preview button.pp-dashboard-logo img'),'Preview logo must be a keyboard-accessible button');
  check(!host.querySelector('.mb-preview-breadcrumb'),'collapsed preview breadcrumbs visible');
  check(!host.querySelector('.mb-preview-heading-row,.mb-preview-section-crumb'),'duplicate preview heading row remains');
  check(host.querySelector('.mb-preview-timer')?.nextElementSibling?.classList.contains('mb-preview-back'),'Builder must follow the timer');

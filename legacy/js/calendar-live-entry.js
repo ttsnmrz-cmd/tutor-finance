@@ -20,34 +20,31 @@ window.openCalendarLivePicker=async function(sessionId=null){
  try{
   const {data:{user},error:authError}=await supabaseClient.auth.getUser();
   if(authError||!user)throw Error('Войдите в аккаунт преподавателя.');
-  const [session,plans,versions,folders,numbers]=await Promise.all([
+  const [session,plans,versions,folders]=await Promise.all([
    supabaseClient.from('live_sessions').select('id,material_plan_id,material_version_id,status').eq(changingSession?'id':'calendar_lesson_id',changingSession||id).maybeSingle(),
-   supabaseClient.from('teaching_lesson_plans').select('id,body,section_id,updated_at').eq('teacher_id',user.id),
+   supabaseClient.from('teaching_lesson_plans').select('id,body,section_id').eq('teacher_id',user.id),
    supabaseClient.from('teaching_lesson_versions').select('id,plan_id,published_at').eq('teacher_id',user.id).order('published_at',{ascending:false}),
-   supabaseClient.from('material_sections').select('id,title,parent_id,position').eq('teacher_id',user.id).order('position'),
-   supabaseClient.from('teacher_material_numbers').select('material_id,number').eq('teacher_id',user.id)
+   supabaseClient.from('material_sections').select('id,title,parent_id,position').eq('teacher_id',user.id).order('position')
   ]);
-  for(const r of [session,plans,versions,folders,numbers])if(r.error)throw r.error;
+  for(const r of [session,plans,versions,folders])if(r.error)throw r.error;
   const existing=session.data;
   picker.dataset.completedMaterial=existing?.status==='completed'?existing.material_plan_id||'':'';
   select.append(new Option('Без материала (выбрать позже)',''));
   const latest=new Map();
   for(const v of versions.data||[])if(!latest.has(v.plan_id))latest.set(v.plan_id,v.id);
-  const numberById=new Map((numbers.data||[]).map(row=>[String(row.material_id),Number(row.number)]));
-  const all=(plans.data||[]).map(p=>({...p,library_number:numberById.get(String(p.id))})),sections=folders.data||[],seen=new Set(),added=new Set();
-  const order=materialPickerOrder(user.id,all);
+  const all=plans.data||[],sections=folders.data||[],seen=new Set(),added=new Set();
   const en=document.documentElement.lang!=='ru';
   const label=p=>(p.body?.title|| (en?'Untitled':'Без названия'))+' · '+(p.body?.readiness==='ready'?(en?'Ready':'Готово'):(en?'Draft':'Черновик'));
-  const append=(parent,rows)=>{for(const p of [...rows].sort(order.plans)){parent.append(new Option(label(p),p.id));added.add(p.id);}};
+  const append=(parent,rows)=>{for(const p of [...rows].sort((a,b)=>(a.body?.title||'').localeCompare(b.body?.title||'',undefined,{numeric:true}))){parent.append(new Option(label(p),p.id));added.add(p.id);}};
   append(select,all.filter(p=>!p.section_id));
-  function visit(folder,path){if(seen.has(folder.id))return;seen.add(folder.id);const full=[...path,folder.title];const rows=all.filter(p=>p.section_id===folder.id);if(rows.length){const group=document.createElement('optgroup');group.label=full.join(' › ');append(group,rows);select.append(group);}for(const child of sections.filter(f=>f.parent_id===folder.id).sort(order.folders))visit(child,full);}
-  for(const folder of sections.filter(f=>!f.parent_id).sort(order.folders))visit(folder,[]);
+  function visit(folder,path){if(seen.has(folder.id))return;seen.add(folder.id);const full=[...path,folder.title];const rows=all.filter(p=>p.section_id===folder.id);if(rows.length){const group=document.createElement('optgroup');group.label=full.join(' › ');append(group,rows);select.append(group);}for(const child of sections.filter(f=>f.parent_id===folder.id))visit(child,full);}
+  for(const folder of sections.filter(f=>!f.parent_id))visit(folder,[]);
   for(const folder of sections)if(!seen.has(folder.id))visit(folder,[]);
   append(select,all.filter(p=>!added.has(p.id)));
   select.value=existing?.material_plan_id||'';
   if(select.selectedIndex<0)select.value='';
   select.disabled=!!picker.dataset.completedMaterial;
-  if(!select.disabled)renderMaterialDropdown(select,sections,all,order);
+  if(!select.disabled)renderMaterialDropdown(select,sections,all);
 
   picker.dataset.sessionId=existing?.id||'';
   document.getElementById('calendar-live-confirm').disabled=false;
@@ -55,23 +52,7 @@ window.openCalendarLivePicker=async function(sessionId=null){
   picker.dataset.versions=JSON.stringify(Object.fromEntries(latest));
  }catch(e){status.textContent='Ошибка: '+(e.message||e);document.getElementById('calendar-live-confirm').disabled=true;}
 };
-// Read the same account-scoped preferences and ordering rules as the Materials library.
-// No writes to the library preferences; new arrivals are ranked first in manual mode.
-function materialPickerOrder(user,plans){
- const read=(key,fallback)=>{try{return JSON.parse(localStorage.getItem(key+user)||'null')||fallback;}catch{return fallback;}};
- let sort='number-desc';try{const saved=localStorage.getItem('profiprofit:material-sort:v3:'+user);if(['manual','updated','name','number-asc','number-desc'].includes(saved))sort=saved;}catch{}
- const manual=read('profiprofit:material-order:',{}),folders=read('profiprofit:folder-order:',{});
- const rank=(orders,folder,id)=>{const ids=orders[folder||'root'];const index=Array.isArray(ids)?ids.indexOf(id):-1;return index<0?Number.MAX_SAFE_INTEGER:index;};
- const effective={};const groups=new Map();
- for(const p of plans){const key=p.section_id||'root';if(!groups.has(key))groups.set(key,[]);groups.get(key).push(p);}
- const newest=(a,b)=>String(b.updated_at||'').localeCompare(String(a.updated_at||''))||String(a.id).localeCompare(String(b.id));
- for(const [key,rows] of groups){const known=new Set(rows.map(p=>p.id)),seen=new Set();const retained=(Array.isArray(manual[key])?manual[key]:[]).filter(id=>known.has(id)&&!seen.has(id)&&!!seen.add(id));effective[key]=[...rows.slice().sort(newest).filter(p=>!seen.has(p.id)).map(p=>p.id),...retained];}
- return {
-  plans:(a,b)=>{if(sort==='manual')return rank(effective,a.section_id,a.id)-rank(effective,b.section_id,b.id)||newest(a,b);if(sort==='name')return (a.body?.title||'').localeCompare(b.body?.title||'');if(sort==='updated')return String(b.updated_at||'').localeCompare(String(a.updated_at||''));const an=a.library_number,bn=b.library_number;if(an===undefined||bn===undefined)return Number(an===undefined)-Number(bn===undefined)||String(a.id).localeCompare(String(b.id));return (sort==='number-desc'?bn-an:an-bn)||String(a.id).localeCompare(String(b.id));},
-  folders:(a,b)=>rank(folders,a.parent_id,a.id)-rank(folders,b.parent_id,b.id)||(sort==='name'?a.title.localeCompare(b.title):(Number(a.position)||0)-(Number(b.position)||0)||a.title.localeCompare(b.title))
- };
-}
-function renderMaterialDropdown(select,sections,plans,order){
+function renderMaterialDropdown(select,sections,plans){
  select.parentElement.querySelector('.pp-material-dropdown')?.remove();
  const en=document.documentElement.lang!=='ru',tr=(enText,ruText)=>en?enText:ruText;
  const root=document.createElement('div');root.className='pp-material-dropdown';
@@ -82,10 +63,9 @@ function renderMaterialDropdown(select,sections,plans,order){
  const options=new Map([...select.options].map(o=>[String(o.value),o]));
  const planByFolder=new Map();
  for(const p of plans){const id=String(p.section_id??'');const key=folders.has(id)?id:'';if(!planByFolder.has(key))planByFolder.set(key,[]);planByFolder.get(key).push(p);}
- for(const rows of planByFolder.values())rows.sort(order.plans);
+ for(const rows of planByFolder.values())rows.sort((a,b)=>(a.body?.title||'').localeCompare(b.body?.title||'',undefined,{numeric:true}));
  const children=new Map();
  for(const f of sections){const parent=String(f.parent_id??'');const key=folders.has(parent)&&parent!==String(f.id)?parent:'';if(!children.has(key))children.set(key,[]);children.get(key).push(f);}
- for(const rows of children.values())rows.sort(order.folders);
  function openAncestors(id){const seen=new Set();let parent=String(plans.find(p=>String(p.id)===id)?.section_id??'');while(folders.has(parent)&&!seen.has(parent)){seen.add(parent);expanded.add(parent);parent=String(folders.get(parent).parent_id??'');}}
  openAncestors(select.value);
  const titleOf=p=>p.body?.title||tr('Untitled','Без названия');
@@ -94,7 +74,7 @@ function renderMaterialDropdown(select,sections,plans,order){
  function material(parent,p){
   const id=p?String(p.id):'',b=document.createElement('button');b.type='button';b.className='pp-material-tree-option';b.dataset.planId=id;
   const icon=document.createElement('span');icon.className='pp-material-tree-icon';icon.setAttribute('aria-hidden','true');icon.textContent=p?'▤':'○';
-  const label=document.createElement('span');label.className='pp-material-tree-title';label.textContent=p?(p.library_number===undefined?'':p.library_number+'. ')+titleOf(p):tr('No material (choose later)','Без материала (выбрать позже)');b.append(icon,label);
+  const label=document.createElement('span');label.className='pp-material-tree-title';label.textContent=p?titleOf(p):tr('No material (choose later)','Без материала (выбрать позже)');b.append(icon,label);
   if(p){const badge=document.createElement('span');badge.className='pp-material-tree-badge';badge.textContent=p.body?.readiness==='ready'?tr('Ready','Готово'):tr('Draft','Черновик');b.append(badge);}
   b.onclick=()=>choose(id);parent.append(b);
  }

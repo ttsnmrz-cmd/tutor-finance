@@ -8,11 +8,9 @@ export function reconcileMaterialOrder(previous:MaterialOrder,drafts:readonly Ro
  for(const [key,group] of groups){
   const current=Array.isArray(previous[key])?previous[key]:[];
   const known=new Set(group.map(row=>row.id)),seen=new Set<string>();
-  const retained=current.filter(id=>known.has(id)&&!seen.has(id)&&!!seen.add(id));
-  // New arrivals belong at the top; keep the relative order of existing materials.
-  const arrivals:string[]=[];
-  for(const row of [...group].sort((a,b)=>b.updated_at.localeCompare(a.updated_at)||a.id.localeCompare(b.id)))if(!seen.has(row.id)){arrivals.push(row.id);seen.add(row.id);}
-  const next=[...arrivals,...retained];
+  const next=current.filter(id=>known.has(id)&&!seen.has(id)&&!!seen.add(id));
+  // Capture the current displayed order the first time, then append new arrivals.
+  for(const row of [...group].sort((a,b)=>b.updated_at.localeCompare(a.updated_at)||a.id.localeCompare(b.id)))if(!seen.has(row.id)){next.push(row.id);seen.add(row.id);}
   if(current.length!==next.length||current.some((id,i)=>id!==next[i])){if(result===previous)result={...previous};result[key]=next;}
  }
  return result;

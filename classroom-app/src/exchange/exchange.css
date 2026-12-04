@@ -6,30 +6,4 @@
 .pp-exchange-dialog textarea, .pp-exchange-dialog select { display: block; width: 100%; }
 .pp-exchange-dialog footer { display: flex; justify-content: flex-end; gap: .5rem; margin-top: .75rem; }
 .pp-exchange-request { display: grid; gap: .25rem; }
-.mb-builder .pp-exchange-warning { display:inline-flex; align-items:center; justify-content:center; flex:0 0 26px; width:26px; min-width:26px; height:26px; min-height:26px; padding:0; color:#A66B00; background:transparent; border:0; border-radius:8px; cursor:help; }
-.mb-builder .pp-exchange-warning:hover,.mb-builder .pp-exchange-warning:focus-visible { background:#D99B2620; color:#A66B00; }
-html[data-theme=dark] .mb-builder .pp-exchange-warning { color:#E5B955; }
-.pp-exercise-warning-tooltip { position:fixed; z-index:2147483647; pointer-events:none; box-sizing:border-box; width:max-content; max-width:min(280px,calc(100vw - 16px)); padding:10px 12px; border:1px solid #D99B26; border-radius:8px; background:#fff; color:#1F242D; font:500 13px/1.45 system-ui,sans-serif; box-shadow:0 4px 16px #21163125; overflow-wrap:anywhere; }
-html[data-theme=dark] .pp-exercise-warning-tooltip { background:#302A3B; color:#F0EDF5; }
-
-
-/* Required attachment names are teacher-facing, not additional upload inputs. */
-.pp-required-media{display:flex;align-items:flex-start;gap:12px;padding:12px 14px;margin:10px 0;border:1px solid #D99B26;border-radius:8px;background:#F3DFAB33;color:var(--ink,#1F242D);min-width:0;box-sizing:border-box}
-.pp-required-media>svg{flex:0 0 20px;margin-top:3px;color:#A66B00}
-.pp-required-media>div{min-width:0}
-.pp-required-media-label{display:block;font-size:12px;font-weight:650;color:var(--muted,#6B7280);margin-bottom:4px}
-.pp-required-media-item strong{display:block;font-size:16px;line-height:1.4;font-weight:700;overflow-wrap:anywhere}
-.pp-required-media-item small{display:block;font-size:12px;line-height:1.4;color:var(--muted,#6B7280);overflow-wrap:anywhere}
-.pp-required-media-item+.pp-required-media-item{margin-top:8px}
-html[data-theme=dark] .pp-required-media{background:#D99B2612;color:#F0EDF5}
-html[data-theme=dark] .pp-required-media>svg{color:#E5B955}
-html[data-theme=dark] .pp-required-media :is(small,.pp-required-media-label){color:#C9BFD6}
-
-
-/* One explicit deferral choice for all still-missing attachments. */
-.pp-exchange-defer{display:flex;flex-direction:column;align-items:flex-start;gap:6px;margin-top:8px}
-.pp-exchange-dialog .pp-exchange-defer>button.pp-exchange-choose-later{min-height:40px;padding:8px 14px;border:1px solid #D99B26!important;border-radius:12px!important;font-family:inherit;font-weight:650;font-size:14px;line-height:1.2;color:#936000!important;background:#F3DFAB33!important}
-.pp-exchange-dialog .pp-exchange-defer>button.pp-exchange-choose-later[aria-pressed=true]{background:#F3DFAB!important;color:#684300!important}
-.pp-exchange-defer>small{font-size:12px;color:var(--muted,#6B7280)}
-html[data-theme=dark] .pp-exchange-dialog .pp-exchange-defer>button.pp-exchange-choose-later{color:#E5B955!important;background:#D99B2612!important}
-html[data-theme=dark] .pp-exchange-dialog .pp-exchange-defer>button.pp-exchange-choose-later[aria-pressed=true]{background:#6B4E20!important;color:#F3DFAB!important}
+.pp-exchange-warning { flex: 0 0 auto; color: CanvasText; background: Canvas; border: 1px solid currentColor; border-radius: 50%; min-width: 1.25rem; padding: 0; }

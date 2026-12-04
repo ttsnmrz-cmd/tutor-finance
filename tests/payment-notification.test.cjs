@@ -6,7 +6,7 @@ const vm=require('node:vm');
 const {stripTypeScriptTypes}=require('node:module');
 const original=fs.readFileSync(path.join(__dirname,'../legacy/supabase/functions/notify-payment/index.ts'),'utf8');
 const code=stripTypeScriptTypes(original.replace(/^import .*createClient.*;\r?\n/m,''));
-function setup({timeout=false,studentAlso=false,claims=new Map(),claimUnavailable=false,statusWriteFails=false,rejected=false,accessStatus='active',accessUnavailable=false}={}){
+function setup({timeout=false,studentAlso=false,claims=new Map(),claimUnavailable=false,statusWriteFails=false,rejected=false}={}){
   let handler,sendCalls=0;
   const db={from(table){
     let payload,mode='select';
@@ -38,13 +38,7 @@ function setup({timeout=false,studentAlso=false,claims=new Map(),claimUnavailabl
   }};
   const ctx=vm.createContext({Request,Response,Map,Intl,Date,console:{error(){}},
     Deno:{env:{get:()=> 'local-test-only'},serve:fn=>handler=fn},
-    createClient:(url,key,opts)=>opts.global?{
-      auth:{getUser:async()=>({data:{user:{id:'teacher-test'}}})},
-      async rpc(name){
-        assert.equal(name,'get_platform_access_state');
-        return accessUnavailable?{error:{code:'test-unavailable'}}:{data:{access_status:accessStatus}};
-      }
-    }:db,
+    createClient:(url,key,opts)=>opts.global?{auth:{getUser:async()=>({data:{user:{id:'teacher-test'}}})}}:db,
     fetch:async(url,opts)=>{
       assert.match(url,/^https:\/\/api\.telegram\.org\/botlocal-test-only\/sendMessage$/);
       sendCalls++;
@@ -56,14 +50,6 @@ function setup({timeout=false,studentAlso=false,claims=new Map(),claimUnavailabl
   vm.runInContext(code,ctx);
   return {claims,get sends(){return sendCalls;},async invoke(){return handler(new Request('http://local-test/functions/v1/notify-payment',{method:'POST',headers:{Authorization:'Bearer local-test','Content-Type':'application/json'},body:JSON.stringify({payment_id:'42'})}));}};
 }
-test('account restrictions deny notification before a delivery claim or send',async()=>{
-  for(const options of [{accessStatus:'paused'},{accessStatus:'blocked'},{accessUnavailable:true}]){
-    const t=setup(options);
-    assert.equal((await t.invoke()).status,403);
-    assert.equal(t.claims.size,0);
-    assert.equal(t.sends,0);
-  }
-});
 test('20 concurrent function calls send once to each intended recipient',async()=>{
   const t=setup({studentAlso:true});
   const responses=await Promise.all(Array.from({length:20},()=>t.invoke()));
