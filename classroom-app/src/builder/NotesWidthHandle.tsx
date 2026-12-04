@@ -1,4 +1,5 @@
 import {useLayoutEffect,useRef,useState} from 'react';
+import './panel-width.css';
 const KEY='pp-teacher-live-notes-width';
 export function notesWidthBounds(workspace:number){return {min:220,max:Math.max(220,Math.min(workspace*.6,workspace-320))};}
 export function clampNotesWidth(width:number,workspace:number){const {min,max}=notesWidthBounds(workspace);return Math.round(Math.max(min,Math.min(max,width)));}
