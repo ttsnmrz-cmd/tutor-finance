@@ -15,6 +15,11 @@ const stagePortOffset=process.env.SNAPSHOT_PR203_FULL_STAGE==='1'?200:0;
 const proxy=Object.fromEntries([['auth',55491],['rest',55492],['storage',55494],['realtime',55493]].map(([route,port])=>[
  '/'+route+'/v1',{target:'http://127.0.0.1:'+(port+stagePortOffset),changeOrigin:true,ws:route==='realtime',rewrite:path=>path.replace('/'+route+'/v1','')}
 ]));
+const edgePort=process.env.SNAPSHOT_TEST_EDGE_PORT;
+if(edgePort){
+ assert(/^\d{1,5}$/.test(edgePort)&&Number(edgePort)>0&&Number(edgePort)<65536,'Invalid local Edge port');
+ proxy['/functions/v1']={target:'http://127.0.0.1:'+edgePort,changeOrigin:true};
+}
 const vite=await createServer({server:{host:'127.0.0.1',port:8775,strictPort:true,proxy:authenticated?proxy:{}},plugins:authenticated?[{
  name:'exchange-local-stage-key',
  configureServer(server){
@@ -28,6 +33,7 @@ const vite=await createServer({server:{host:'127.0.0.1',port:8775,strictPort:tru
 const profile=await mkdtemp(join(tmpdir(),'pp-exchange-browser-'));
 await vite.listen();
 const browser=spawn(chrome,['--headless=new','--disable-gpu','--no-first-run','--disable-background-networking','--no-sandbox','--disable-dev-shm-usage',
+ ...(authenticated?['--autoplay-policy=no-user-gesture-required']:[]),
  '--remote-debugging-port=0','--window-size=390,844','--user-data-dir='+profile,
  'http://127.0.0.1:8775/tests/staging/'+fixture+'.fixture.html'],
  {windowsHide:true,stdio:'ignore'});

@@ -70,7 +70,8 @@
           "type": "string"
         }
       },
-      "additionalProperties": true
+      "additionalProperties": true,
+      "description": "Portable display HTML and its exact plain-text counterpart. Explicit entries take precedence over Markdown normalization; HTML is used only when plain matches the corresponding field. The application sanitizes HTML at rendering/editing."
     },
     "source": {
       "type": "object",
@@ -262,6 +263,7 @@
         },
         "editorFormatting": {
           "type": "object",
+          "description": "Keys prompt and expected for visible Matching cards, prompt for supported labels/hints, option:<zero-based index> for choices, bank for Gap Fill display. Keep canonical answer keys literal.",
           "additionalProperties": {
             "$ref": "#/$defs/format"
           }
@@ -304,6 +306,13 @@
                 "type": "array",
                 "items": {
                   "type": "string"
+                }
+              },
+              "editorFormatting": {
+                "type": "object",
+                "description": "Key text; plain must equal parts joined by a single space.",
+                "additionalProperties": {
+                  "$ref": "#/$defs/format"
                 }
               }
             }
@@ -413,10 +422,12 @@
           ]
         },
         "instructions": {
-          "type": "string"
+          "type": "string",
+          "description": "Separate student-facing instruction; optional empty string. Markdown supported on import; duplicate title/first body line is suppressed in presentation."
         },
         "content": {
-          "type": "string"
+          "type": "string",
+          "description": "Exercise body: supported Markdown subset or plain text with explicit editorFormatting.content. Preserve interactive markers."
         },
         "items": {
           "type": "array",
@@ -464,7 +475,8 @@
           ]
         },
         "teacherNote": {
-          "type": "string"
+          "type": "string",
+          "description": "Teacher-only note, Markdown or explicit rich text. No private student data, inline media or interactive answer fields."
         },
         "hiddenFromStudent": {
           "type": "boolean"
@@ -477,6 +489,7 @@
         },
         "editorFormatting": {
           "type": "object",
+          "description": "Keys content, instructions, teacherNote; distractor:<zero-based index> for image distractors. Teacher notes are private authoring data, not student payload.",
           "additionalProperties": {
             "$ref": "#/$defs/format"
           }
@@ -497,6 +510,13 @@
               },
               "title": {
                 "type": "string"
+              },
+              "editorFormatting": {
+                "type": "object",
+                "description": "Key title; plain must equal column title.",
+                "additionalProperties": {
+                  "$ref": "#/$defs/format"
+                }
               }
             },
             "additionalProperties": true
@@ -550,6 +570,13 @@
                   "rectangle",
                   "oval"
                 ]
+              },
+              "editorFormatting": {
+                "type": "object",
+                "description": "Key bank; plain must equal trimmed answer for Image Labelling or first alternative for drag Image Gap.",
+                "additionalProperties": {
+                  "$ref": "#/$defs/format"
+                }
               }
             },
             "additionalProperties": true,
@@ -592,7 +619,7 @@
           }
         },
         "wordsPerColumn": {
-          "description": "Normally an editor number. Exchange v1 does not validate this metadata field."
+          "description": "Editor layout metadata, normally a number. Runtime does not enforce this metadata field."
         },
         "mediaRequests": {
           "type": "array",
@@ -707,6 +734,12 @@
         "mediaFiles": {
           "type": "array",
           "maxItems": 0
+        },
+        "galleryLayout": {
+          "description": "Editor layout: carousel or vertical. Optional legacy metadata; runtime does not currently enforce the enum."
+        },
+        "labelImageWidth": {
+          "description": "Editor width in percent, normally 30–100; optional legacy metadata, clamped in rendering."
         }
       },
       "additionalProperties": true,
@@ -1015,7 +1048,8 @@
         },
         "duration": {
           "type": "number",
-          "minimum": 0
+          "minimum": 0,
+          "description": "Total main lesson minutes; generation must reconcile lesson block and stage timing. Homework and reserve are excluded; runtime validates nonnegative numbers but not sums."
         },
         "framework": {
           "enum": [
@@ -1027,10 +1061,12 @@
           ]
         },
         "vocabulary": {
-          "type": "string"
+          "type": "string",
+          "description": "Generation convention: 2–5 relevant English vocabulary tags, one per line."
         },
         "grammar": {
-          "type": "string"
+          "type": "string",
+          "description": "Generation convention: 2–5 relevant English grammar tags, one per line."
         },
         "outcomes": {
           "type": "string"
@@ -1061,6 +1097,9 @@
             "draft",
             "ready"
           ]
+        },
+        "topicTags": {
+          "description": "Generation convention: array of 2–5 relevant English topic strings. Optional metadata; legacy/runtime parser does not enforce type or count."
         }
       },
       "additionalProperties": true

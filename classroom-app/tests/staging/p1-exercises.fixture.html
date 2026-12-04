@@ -16,18 +16,20 @@ import {assignImportMedia} from '../../src/exchange/importUploads.ts';
 import {blockWarnings,reconcileMediaRequests} from '../../src/exchange/model.ts';
 import {ExerciseEditor,OptionalExerciseContent} from '../../src/builder/ExerciseEditor.tsx';
 import {VocabularyListEditor} from '../../src/builder/VocabularyListExercise.tsx';
-import {InlineChoiceEditor} from '../../src/builder/InlineChoiceExercise.tsx';
+import {InlineChoiceEditor,InlineChoicePreview} from '../../src/builder/InlineChoiceExercise.tsx';
 import {GapTextEditor} from '../../src/builder/GapTextEditor.tsx';
 import {RichTextField} from '../../src/builder/RichTextField.tsx';
 import {toggleTextSpoiler} from '../../src/builder/spoilerSelection.ts';
-import {ExercisePreview} from '../../src/builder/ExercisePreview.tsx';
-import {ImageLabelingPreview,ImageLabelingEditor} from '../../src/builder/ImageLabelingExercise.tsx';
+import {ExercisePreview,TeacherNoteText} from '../../src/builder/ExercisePreview.tsx';
+import {ImageLabelingPreview,ImageLabelingEditor,ImageGapPreview} from '../../src/builder/ImageLabelingExercise.tsx';
 import {ColumnsPreview,reconcileFreeWords} from '../../src/builder/ColumnsExercise.tsx';
 import {exerciseLabel} from '../../src/builder/commands.ts';
 import {canJoinExercise,orderedPreviewBlocks,groupPreviewBlocks} from '../../src/builder/exerciseGrouping.ts';
 import {switchBlockType} from '../../src/builder/typeConversion.ts';
 import {TrueFalseEditor,TrueFalsePreview} from '../../src/builder/TrueFalseExercise.tsx';
 import {OrderingPreview} from '../../src/builder/OrderingExercise.tsx';
+import {SentenceEditor,SentencePreview} from '../../src/builder/SentenceExercise.tsx';
+import {LettersEditor,LettersPreview} from '../../src/builder/LettersExercise.tsx';
 import {LiveAnswerContext} from '../../src/builder/liveAnswers.tsx';
 import {copyExercise,deleteSection} from '../../src/builder/commands.ts';
 import {MultipleChoicePreview} from '../../src/builder/MultipleChoiceExercise.tsx';
@@ -324,7 +326,7 @@ try{
  }
  // Multiple Choice keeps canonical option indices even when visible order changes.
  {
-  const item={prompt:'Pick both correct answers',options:['Duplicate','Distractor','Correct','Duplicate'],choiceAnswerIndices:[2,3]};
+  const item={prompt:'Pick both correct answers',options:['Duplicate','Distractor','Correct','Duplicate'],choiceAnswerIndices:[2,3],editorFormatting:{prompt:{plain:'Pick both correct answers',html:'Pick both <strong>correct</strong> answers'},'option:2':{plain:'Correct',html:'<strong>Correct</strong>'},'option:3':{plain:'Duplicate',html:'<em>Duplicate</em>'}}};
   const mc={...base,id:'choice-stable',type:'text',choiceMode:'multiple_choice',items:[item]};
   const snapshot=JSON.stringify(mc);
   const candidateSeeds=Array.from({length:24},(_,i)=>'mc-session-'+i);
@@ -337,6 +339,10 @@ try{
   const visibleOrder=()=>choiceRows().map(e=>e.dataset.choiceOption).join(',');
   mount(React.createElement(ChoiceFixture,{key:'student'}));const first=visibleOrder();
   check(first&&first!=='0,1,2,3','display order not shuffled');
+  check(holder.querySelector('legend strong')?.textContent==='correct','question formatting lost');
+  check(choiceRows().find(e=>e.dataset.choiceOption==='2').querySelector('strong')?.textContent==='Correct','option formatting lost during shuffle');
+  check(choiceRows().find(e=>e.dataset.choiceOption==='3').querySelector('em')?.textContent==='Duplicate','duplicate label formatting attached to wrong index');
+  check(!choiceRows().some(e=>e.querySelector('button,a,textarea')),'answer option contains nested interactive elements');
   for(const i of [2,3])flushSync(()=>choiceRows().find(e=>e.dataset.choiceOption===String(i)).querySelector('input').click());
   check(JSON.stringify(answers[mc.id+':answers'])===JSON.stringify({0:[2,3]}),'shuffled selection saved display position instead of original index');
   flushSync(()=>button('Check').click());
@@ -548,6 +554,59 @@ try{
   }finally{document.execCommand=native;}
  }
 
+ // Manual formatting must preserve choice keys and move label formatting with bulk edits.
+ {
+  let edited={...base,id:'rich-mc-editor',type:'questions',choiceMode:'single',items:[{prompt:'Question?',options:['First','Second','Third'],choiceAnswerIndices:[1],editorFormatting:{'option:1':{plain:'Second',html:'<strong>Second</strong>'}}}]};
+  function RichMCFixture(){const [block,setBlock]=useState(edited);return React.createElement(ExerciseEditor,{block,onChange:next=>{edited=next;setBlock(next);},onSave:()=>{},saveStatus:'saved'});}
+  mount(React.createElement(RichMCFixture));
+  const options=()=>[...holder.querySelectorAll('.mb-choice-option-row')];
+  const rich=options()[1].querySelector('.mb-rich-input');
+  check(rich?.querySelector('strong')?.textContent==='Second','formatted option did not open in editor');
+  rich.innerHTML='<em>Second revised</em>';rich.dispatchEvent(new Event('input',{bubbles:true}));
+  await waitFor(()=>edited.items[0].options[1]==='Second revised','formatted option not saved');
+  check(edited.items[0].choiceAnswerIndices.join(',')==='1'&&edited.items[0].editorFormatting['option:1'].html.includes('<em>Second revised</em>'),'formatting edit changed answer key or lost HTML');
+  flushSync(()=>button('Bulk Edit').click());
+  const bulkArea=holder.querySelector('.mb-choice-editor .mb-field textarea');
+  check(bulkArea,'multiple choice bulk field missing');
+  flushSync(()=>{Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set.call(bulkArea,'Third\nSecond revised\nFirst');bulkArea.dispatchEvent(new InputEvent('input',{bubbles:true}));});
+  check(edited.items[0].choiceAnswerIndices.join(',')==='1'&&edited.items[0].editorFormatting['option:1'].plain==='Second revised','bulk reorder lost formatted key');
+  flushSync(()=>{Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set.call(bulkArea,'Second revised\nFirst');bulkArea.dispatchEvent(new InputEvent('input',{bubbles:true}));});
+  check(edited.items[0].choiceAnswerIndices.join(',')==='0'&&edited.items[0].editorFormatting['option:0'].plain==='Second revised'&&!edited.items[0].editorFormatting['option:1'],'bulk removal failed to remap formats');
+ }
+
+ // Matching rich labels follow the sides when flipped and survive independent bulk edits.
+ {
+  let edited={...base,id:'rich-matching',type:'matching',items:[{prompt:'Airport',expected:'Аэропорт',editorFormatting:{prompt:{plain:'Airport',html:'<strong>Airport</strong>'},expected:{plain:'Аэропорт',html:'<em>Аэропорт</em>'}}},{prompt:'Gate',expected:'Выход'}]};
+  function RichMatchFixture(){const [block,setBlock]=useState(edited);return React.createElement(ExerciseEditor,{block,onChange:next=>{edited=next;setBlock(next);},onSave:()=>{},saveStatus:'saved'});}
+  mount(React.createElement(RichMatchFixture));
+  check(holder.querySelector('.mb-matching-row .mb-rich-input strong')?.textContent==='Airport','Matching authoring lost left format');
+  flushSync(()=>holder.querySelector('button[aria-label="Flip pair"]').click());
+  check(edited.items[0].prompt==='Аэропорт'&&edited.items[0].editorFormatting.prompt.html==='<em>Аэропорт</em>'&&edited.items[0].editorFormatting.expected.html==='<strong>Airport</strong>','flip failed to swap text and formatting');
+  flushSync(()=>button('Bulk Edit').click());
+  const areas=holder.querySelectorAll('.mb-matching-editor textarea');
+  check(areas.length===2,'Matching bulk inputs missing');
+  flushSync(()=>{Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set.call(areas[1],'Airport revised\nВыход');areas[1].dispatchEvent(new InputEvent('input',{bubbles:true}));});
+  check(edited.items[0].expected==='Airport revised'&&edited.items[0].editorFormatting.prompt.html==='<em>Аэропорт</em>'&&!edited.items[0].editorFormatting.expected,'changing right text must retain left format only');
+  mount(React.createElement(ExercisePreview,{key:'rich-matching-preview',plan:plan(edited),selected:edited.id,scopeKey:'rich-matching-preview',onBack:()=>{}}));
+  await waitFor(()=>holder.querySelector('[data-match-side="left"][data-match-id="0"] em')?.textContent==='Аэропорт','Matching preview lost flipped format');
+ }
+ // Ordering rich labels follow their original item, including free mode.
+ {
+  let edited={...base,id:'rich-order',freeOrdering:true,items:[{prompt:'First',editorFormatting:{prompt:{plain:'First',html:'<strong>First</strong>'}}},{prompt:'Second',editorFormatting:{prompt:{plain:'Second',html:'<em>Second</em>'}}},{prompt:'Third'}]};
+  function RichOrderFixture(){const [block,setBlock]=useState(edited);return React.createElement(ExerciseEditor,{block,onChange:next=>{edited=next;setBlock(next);},onSave:()=>{},saveStatus:'saved'});}
+  mount(React.createElement(RichOrderFixture));
+  check(holder.querySelector('.mb-order-editor-item .mb-rich-input strong')?.textContent==='First','Ordering editor lost rich format');
+  flushSync(()=>button('Bulk Edit').click());
+  const area=holder.querySelector('.mb-items textarea');
+  flushSync(()=>{Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set.call(area,'Second\nThird\nFirst');area.dispatchEvent(new InputEvent('input',{bubbles:true}));});
+  check(edited.items[0].editorFormatting.prompt.html==='<em>Second</em>'&&edited.items[2].editorFormatting.prompt.html==='<strong>First</strong>','Ordering bulk reorder lost styles');
+  mount(React.createElement(OrderingPreview,{block:edited}));
+  check(holder.querySelector('[data-order-item="0"] em')?.textContent==='Second','Ordering preview lost style');
+  const grip=holder.querySelector('[data-order-item="0"] .mb-order-preview-grip');
+  flushSync(()=>grip.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowDown',bubbles:true})));
+  check(holder.querySelectorAll('[data-order-item]')[1].dataset.orderItem==='0'&&holder.querySelector('[data-order-item="0"] em')?.textContent==='Second','Ordering move lost styled item');
+ }
+
  // A single paste must update the saved statements immediately, before changing tabs.
  {
   let edited={...base,id:'tf-bulk-sync',type:'true_false',content:'',items:[]};
@@ -666,6 +725,89 @@ try{
  mount(React.createElement(ColumnsPreview,{key:'old-free-preview',block:columnsSaved,teacherHints:true}));
  await waitFor(()=>holder.querySelector('.mb-column-token'),'free columns preview');
  check(!button('Check')&&!holder.querySelector('.mb-teacher-answer-hint,[data-result]'),'free sorting must not grade or show hints');
+ // Column headers and words keep their format when moved; grading still uses IDs.
+ {
+  const styled={...columnsSaved,id:'styled-columns',choiceMode:'columns',columns:[{id:'a',title:'Advantages',editorFormatting:{title:{plain:'Advantages',html:'<strong>Advantages</strong>'}}},{id:'b',title:'Disadvantages'}]};
+  let edited=styled;
+  function StyledColumns(){const [block,setBlock]=useState(styled);return React.createElement(ExerciseEditor,{block,onChange:next=>{edited=next;setBlock(next);},onSave:()=>{},saveStatus:'saved'});}
+  mount(React.createElement(StyledColumns));
+  check(holder.querySelector('.mb-column-name .mb-rich-input strong')?.textContent==='Advantages','column title format missing in editor');
+  const moveColumn=holder.querySelector('.mb-column-name button[aria-label^="Move column"]');
+  flushSync(()=>moveColumn.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowRight',bubbles:true})));
+  check(edited.columns[1].id==='a'&&edited.columns[1].editorFormatting.title.html==='<strong>Advantages</strong>'&&edited.items[0].expected==='a','column reorder lost format or assignment');
+  mount(React.createElement(ColumnsPreview,{key:'styled-columns-preview',block:edited}));
+  check(holder.querySelector('[data-column-drop="a"] .mb-column-target-heading strong')?.textContent==='Advantages','column title format missing in preview');
+  const word=holder.querySelector('[data-word-id="w1"]');
+  check(word?.querySelector('strong')?.textContent==='Comfort','word style lost in bank');
+  flushSync(()=>word.click());
+  flushSync(()=>holder.querySelector('[data-column-drop="a"] .mb-column-target-heading').click());
+  check(holder.querySelector('[data-column-drop="a"] [data-word-id="w1"] strong')?.textContent==='Comfort','word style lost after placement');
+  const placement=holder.querySelector('[data-column-drop="a"] [data-word-id="w1"]');
+  mount(React.createElement(ColumnsPreview,{key:'styled-columns-preview',block:{...edited,columns:[...edited.columns].reverse()}}));
+  check(holder.querySelector('[data-column-drop="a"] [data-word-id="w1"]')===placement,'column reorder remounted the placed answer or moved it to another column');
+ }
+ // Inline option format follows the canonical option even in shuffled display.
+ {
+  const id='12345678-1234-4123-8123-123456789012';
+  const styled={...base,id:'styled-inline',type:'text',choiceMode:'inline',content:'We ⟦choice:'+id+'⟧ home.',items:[{inlineChoiceId:id,prompt:'went',options:['go','went'],expected:'went',choiceAnswerIndex:1,editorFormatting:{'option:1':{plain:'went',html:'<strong>went</strong>'}}}]};
+  let saved=styled;
+  function StyledInline(){const [block,setBlock]=useState(styled);return React.createElement(InlineChoiceEditor,{block,onChange:next=>{saved=next;setBlock(next);}});}
+  mount(React.createElement(StyledInline));
+  flushSync(()=>holder.querySelector('[data-choice]').click());
+  const popupButton=label=>[...document.querySelectorAll('.mb-selection-popup button')].find(b=>b.textContent.trim()===label);
+  const editButton=await waitFor(()=>popupButton('Edit choices'),'inline edit action missing');
+  flushSync(()=>editButton.click());
+  const field=await waitFor(()=>document.querySelector('.mb-inline-form .mb-rich-input'),'formatted inline option editor missing');
+  check(field.querySelector('strong')?.textContent==='went','inline option formatting missing in editor');
+  const focusEvent=new MouseEvent('mousedown',{bubbles:true,cancelable:true});
+  check(field.dispatchEvent(focusEvent)&&!focusEvent.defaultPrevented,'popup blocks rich option focus');
+  flushSync(()=>{field.innerHTML='<em>went</em>';field.dispatchEvent(new Event('input',{bubbles:true}));});
+  await waitFor(()=>field.querySelector('em'),'inline option edit not rendered');
+  const saveButton=await waitFor(()=>popupButton('Save choices'),'inline save missing');
+  flushSync(()=>saveButton.click());
+  await waitFor(()=>saved.items[0].editorFormatting?.['option:1']?.html==='<em>went</em>','inline format not saved');
+  check(saved.items[0].inlineChoiceId===id&&saved.items[0].choiceAnswerIndex===1&&saved.content.includes(id),'inline edit changed token or answer key');
+  mount(React.createElement(InlineChoicePreview,{key:'styled-inline-preview',block:saved}));
+  const correct=holder.querySelector('.mb-inline-answer-option em')?.closest('button');
+  check(correct?.textContent==='went','inline format lost in shuffled preview');
+  flushSync(()=>correct.click());flushSync(()=>button('Check').click());
+  check(holder.querySelector('[role="status"]').textContent.includes('1 / 1'),'formatted inline option failed grading');
+ }
+ // Build a Word keeps spelling keys literal while displaying rich hints.
+ {
+  const block={...base,id:'styled-letter-word',choiceMode:'letters',items:[{letterWordId:'letter-word',expected:'cat',prompt:'An animal',editorFormatting:{prompt:{plain:'An animal',html:'<strong>An animal</strong>'}}}]};
+  let saved=block;
+  function WordFixture(){const [current,setCurrent]=useState(block);return React.createElement(LettersEditor,{block:current,onChange:next=>{saved=next;setCurrent(next);}});}
+  mount(React.createElement(WordFixture));
+  const field=holder.querySelector('.mb-letter-word-row .mb-rich-input');
+  check(field?.querySelector('strong')?.textContent==='An animal','word hint editor lost format');
+  flushSync(()=>{field.innerHTML='<em>A pet</em>';field.dispatchEvent(new Event('input',{bubbles:true}));});
+  check(saved.items[0].expected==='cat'&&saved.items[0].editorFormatting.prompt.html==='<em>A pet</em>','hint edit altered spelling key');
+  mount(React.createElement(LettersPreview,{key:'styled-word-preview',block:saved}));
+  check(holder.querySelector('.mb-letter-hint em')?.textContent==='A pet','word hint format missing in preview');
+  check(holder.querySelectorAll('[data-sentence-token]').length===3,'word hint style altered letter count');
+ }
+ // A sentence tile carries its format through editing, placement and grading.
+ {
+  const block={...base,id:'styled-sentence',choiceMode:'sentence',items:[{sentenceId:'s1',prompt:'I work together',expected:'I work together',options:['I','work together'],sentenceTiles:[{id:'t1',parts:['I']},{id:'t2',parts:['work','together'],editorFormatting:{text:{plain:'work together',html:'<strong>work together</strong>'}}}]}]};
+  let saved=block;
+  function SentenceFixture(){const [current,setCurrent]=useState(block);return React.createElement(SentenceEditor,{block:current,onChange:next=>{saved=next;setCurrent(next);}});}
+  mount(React.createElement(SentenceFixture));
+  const field=holder.querySelector('[data-tile-id="t2"] .mb-rich-input');
+  check(field?.querySelector('strong')?.textContent==='work together','sentence tile editor lost format');
+  flushSync(()=>{field.innerHTML='<em>work together</em>';field.dispatchEvent(new Event('input',{bubbles:true}));});
+  check(saved.items[0].expected==='I work together'&&saved.items[0].sentenceTiles[1].id==='t2'&&saved.items[0].sentenceTiles[1].editorFormatting.text.html==='<em>work together</em>','styling a tile changed grading identity');
+  mount(React.createElement(SentencePreview,{key:'styled-sentence-preview',block:saved}));
+  const token=holder.querySelector('[data-sentence-token="t2"]');
+  check(token?.querySelector('em')?.textContent==='work together','tile format missing in bank');
+  flushSync(()=>token.click());
+  flushSync(()=>holder.querySelector('[data-sentence-slot="1"]').click());
+  check(holder.querySelector('[data-sentence-slot="1"] em')?.textContent==='work together','tile format lost on placement');
+  flushSync(()=>holder.querySelector('[data-sentence-token="t1"]').click());
+  flushSync(()=>holder.querySelector('[data-sentence-slot="0"]').click());
+  flushSync(()=>button('Check').click());
+  check(holder.querySelector('.mb-inline-check [role="status"]').textContent.includes('1 / 1'),'styled sentence graded incorrectly');
+ }
  const image={...base,id:'image',type:'text',choiceMode:'image_labeling',labelZones:[{id:'z1',answer:'lion',x:0,y:0,w:40,h:40},{id:'z2',answer:'wolf',x:40,y:20,w:40,h:40}]};
  function DistractorsFixture({gap=false}){const [current,setCurrent]=useState({...image,choiceMode:gap?'image_gap':'image_labeling',imageGapMode:'drag',labelDistractors:[]});return React.createElement(ImageLabelingEditor,{block:current,onChange:setCurrent,scope:''});}
  for(const gap of [false,true]){
@@ -709,6 +851,42 @@ try{
  mount(React.createElement(ImageLabelingPreview,{key:'student-image',block:image,scope:'',teacherHints:false}));
  await waitFor(()=>holder.querySelector('.mb-image-label-bank'),'student image');
  check(!holder.querySelector('.mb-image-label-answer'),'teacher answer leaked to student');
+ // Rich zone labels keep their plain keys, geometry and bank indices.
+ {
+  const block={...image,id:'styled-image',labelZones:[{...image.labelZones[0],editorFormatting:{bank:{plain:'lion',html:'<strong>lion</strong>'}}},image.labelZones[1]],labelDistractors:['cat','dog'],editorFormatting:{'distractor:0':{plain:'cat',html:'<em>cat</em>'}}};
+  let saved=block;
+  function StyledImage(){const [current,setCurrent]=useState(block);return React.createElement(ImageLabelingEditor,{block:current,scope:'',onChange:next=>{saved=next;setCurrent(next);}});}
+  mount(React.createElement(StyledImage));
+  const field=holder.querySelector('.mb-image-label-zone-row .mb-rich-input');
+  check(field?.querySelector('strong')?.textContent==='lion','image label formatting missing in editor');
+  flushSync(()=>{field.innerHTML='<u>lion</u>';field.dispatchEvent(new Event('input',{bubbles:true}));});
+  check(saved.labelZones[0].answer==='lion'&&saved.labelZones[0].editorFormatting.bank.html==='<u>lion</u>','zone display edit changed answer or lost format');
+  check(['id','x','y','w','h'].every(k=>saved.labelZones[0][k]===block.labelZones[0][k]),'zone display edit changed geometry');
+  const distractorToggle=holder.querySelector('.mb-image-distractors button');
+  flushSync(()=>distractorToggle.click());
+  const distractors=holder.querySelector('.mb-image-distractors textarea');
+  flushSync(()=>{Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set.call(distractors,'dog\ncat');distractors.dispatchEvent(new InputEvent('input',{bubbles:true}));});
+  check(saved.editorFormatting['distractor:1']?.html==='<em>cat</em>'&&!saved.editorFormatting['distractor:0'],'distractor reorder lost its style');
+  mount(React.createElement(ImageLabelingPreview,{key:'styled-image-label',block:saved,scope:'',teacherHints:true}));
+  check(holder.querySelector('.mb-image-label-bank u')?.textContent==='lion'&&holder.querySelector('.mb-image-label-bank em')?.textContent==='cat','styled image bank missing');
+  check(holder.querySelector('.mb-image-label-answer u')?.textContent==='lion','teacher image label lost style');
+  const lion=holder.querySelector('.mb-image-label-bank u').closest('button'),stage=holder.querySelector('.mb-image-label-stage'),rect=stage.getBoundingClientRect();
+  flushSync(()=>lion.click());
+  flushSync(()=>stage.dispatchEvent(new MouseEvent('click',{bubbles:true,clientX:rect.left+rect.width*.2,clientY:rect.top+rect.height*.2})));
+  check(holder.querySelector('.mb-image-label-placed u')?.textContent==='lion','placed image label lost style');
+  const drag={...saved,id:'styled-image-gap',choiceMode:'image_gap',imageGapMode:'drag',labelZones:[{...saved.labelZones[0],answer:'lion|big cat'},saved.labelZones[1]]};
+  mount(React.createElement(ImageGapPreview,{key:'styled-image-gap',block:drag,scope:''}));
+  const dragLion=holder.querySelector('.mb-image-label-bank u')?.closest('button');
+  check(dragLion?.textContent==='lion','alternate answer changed bank text');
+  flushSync(()=>dragLion.click());
+  flushSync(()=>holder.querySelector('button[aria-label="Gap 1"]').click());
+  check(holder.querySelector('button[aria-label="Gap 1"] u')?.textContent==='lion','placed image gap lost style');
+  flushSync(()=>button('Check').click());
+  check(holder.querySelector('.mb-image-label-actions [role="status"]').textContent.includes('1 / 2'),'formatted image gap graded incorrectly');
+  mount(React.createElement(ImageGapPreview,{key:'styled-image-type',block:{...drag,imageGapMode:'type'},scope:''}));
+  check(holder.querySelector('input[aria-label="Gap 1"]')&&!holder.querySelector('.mb-image-label-bank'),'typed image gap must remain a plain input');
+ }
+
  let homeworkWrites=0;
  mount(React.createElement(ExercisePreview,{key:'active-homework',plan:plan(saved),selected:saved.id,scopeKey:'homework:active',studentMode:true,homework:{answers:{},readOnly:false,onChange:()=>homeworkWrites++},onBack:()=>{}}));
  await waitFor(()=>rows().length===3,'active homework ordering');
@@ -750,6 +928,33 @@ try{
  mount(React.createElement(ExercisePreview,{key:'plain',plan:plan(plain),selected:plain.id,scopeKey:'plain',studentMode:true,homework:{answers:{'plain:checked':true},readOnly:false,onChange:()=>{}},onBack:()=>{}}));
  await waitFor(()=>holder.querySelector('[data-preview-element="plain"]'),'plain text');
  check(!holder.querySelector('.mb-exercise-reset-button,.mb-exercise-reset,.mb-preview-teacher-note,.mb-check-actions,.mb-inline-check,.mb-image-label-actions'),'plain text exercise actions or private note visible to student');
+ const richNote={...plain,id:'rich-note',teacherNote:'Private hint hidden answer □',editorFormatting:{teacherNote:{plain:'Private hint hidden answer □',html:'<strong>Private hint</strong> <span data-spoiler="true">hidden answer</span> <span data-answer-field="12345678-1234-4123-8123-123456789012">□</span>'}}};
+ let noteWrites=0;
+ mount(React.createElement(LiveAnswerContext.Provider,{value:{student:false,enabled:true,values:{},send:()=>{noteWrites++;}}},React.createElement(TeacherNoteText,{block:richNote})));
+ check(holder.querySelector('.mb-teacher-note-text strong')?.textContent==='Private hint','rich teacher note formatting missing');
+ check(!holder.querySelector('input,textarea,[data-answer-field]'),'private note contains an answer input');
+ const noteSpoiler=holder.querySelector('button[aria-label="Reveal spoiler"]');
+ check(noteSpoiler,'private note spoiler missing');
+ noteSpoiler.click();await waitFor(()=>noteSpoiler.getAttribute('aria-pressed')==='true','private spoiler did not open locally');
+ check(noteWrites===0,'private note spoiler leaked into shared answers');
+ let editedNote=richNote;
+ function PrivateNoteEditorFixture(){const [block,setBlock]=useState(richNote);return React.createElement(ExerciseEditor,{block,onChange:next=>{editedNote=next;setBlock(next);},onSave:()=>{},saveStatus:'saved'});}
+ mount(React.createElement(PrivateNoteEditorFixture));
+ holder.querySelector('.mb-teacher-note-editor .mb-teacher-note-toggle').click();
+ const noteField=await waitFor(()=>holder.querySelector('.mb-teacher-note-editor .mb-rich-input'),'private note editor missing');
+ check(noteField.querySelector('strong')?.textContent==='Private hint','note editor lost imported format');
+ check(!noteField.querySelector('[data-answer-field]'),'private note editor retained answer marker');
+ noteField.innerHTML='<strong>Updated private note</strong>';
+ noteField.dispatchEvent(new Event('input',{bubbles:true}));
+ await waitFor(()=>editedNote.teacherNote==='Updated private note','private note edit not saved');
+ check(editedNote.editorFormatting.teacherNote.html.includes('<strong>Updated private note</strong>')&&editedNote.content===richNote.content,'private note save changed exercise content or lost formatting');
+ holder.querySelector('.mb-teacher-note-editor .mb-teacher-note-toggle').click();
+ await waitFor(()=>!holder.querySelector('.mb-teacher-note-editor .mb-rich-input'),'note not folded');
+ holder.querySelector('.mb-teacher-note-editor .mb-teacher-note-toggle').click();
+ await waitFor(()=>holder.querySelector('.mb-teacher-note-editor .mb-rich-input strong')?.textContent==='Updated private note','note formatting lost on reopening');
+ mount(React.createElement(ExercisePreview,{key:'rich-note-student',plan:plan(richNote),selected:richNote.id,scopeKey:'rich-note-student',studentMode:true,onBack:()=>{}}));
+ await waitFor(()=>holder.querySelector('[data-preview-element="rich-note"]'),'student rich note fixture missing');
+ check(!holder.querySelector('.mb-preview-teacher-note')&&!holder.textContent.includes('Private hint')&&!holder.textContent.includes('hidden answer'),'rich note visible in student DOM');
  const legacyPlain={...plain,id:'plain-legacy',items:[{prompt:'Old item',expected:'old answer'}]};
  mount(React.createElement(ExercisePreview,{key:'plain-legacy',plan:plan(legacyPlain),selected:legacyPlain.id,scopeKey:'plain-legacy',onBack:()=>{}}));
  await waitFor(()=>holder.querySelector('[data-preview-element="plain-legacy"]'),'legacy plain text');
@@ -862,17 +1067,26 @@ try{
  let editedMedia=legacyMedia;
  function MediaEditorFixture(){const [block,setBlock]=useState(legacyMedia);return React.createElement(ExerciseEditor,{block,assetScope:'',canJoinPrevious:true,onSave:()=>{},saveStatus:'saved',onChange:next=>{editedMedia=next;setBlock(next);}});}
  mount(React.createElement(MediaEditorFixture));
- const mediaOptions=await waitFor(()=>holder.querySelector('.mb-optional-exercise-content .mb-exercise-options-row'),'media options missing');
+ const mediaOptions=await waitFor(()=>holder.querySelector('[data-exercise-field="content"] .mb-exercise-options-row'),'media options missing');
  check(holder.querySelector('.mb-exercise-meta-row .mb-join-previous')&&holder.querySelector('.mb-exercise-meta-row .mb-teacher-note-editor')&&!mediaOptions.querySelector('.mb-join-previous')&&mediaOptions.querySelector('button[aria-expanded="false"]'),'join must share teacher note row and optional text starts collapsed');
- check(!holder.querySelector('.mb-optional-exercise-content .mb-rich-input'),'media editor should start collapsed');
+ check(!holder.querySelector('[data-exercise-field="content"] .mb-rich-input'),'media editor should start collapsed');
+ const publicInstructions=holder.querySelector('[data-exercise-field="instructions"]');
+ check(publicInstructions&&publicInstructions!==mediaOptions.closest('[data-exercise-field]'),'Instructions and media text must be separate editors');
+ publicInstructions.querySelector('button[aria-expanded="false"]').click();
+ const publicEditor=await waitFor(()=>holder.querySelector('[data-exercise-field="instructions"] .mb-rich-input'),'public instructions editor missing');
+ publicEditor.innerHTML='<strong>Watch the clip.</strong>';
+ publicEditor.dispatchEvent(new Event('input',{bubbles:true}));
+ await waitFor(()=>editedMedia.instructions==='Watch the clip.','public instructions not saved');
+ check(editedMedia.content===legacyMedia.content&&editedMedia.legacyMediaCaption==='Old caption'&&!editedMedia.mediaLinks?.length,'editing Instructions must not migrate or replace legacy media');
  mediaOptions.querySelector('button[aria-expanded="false"]').click();
- const instructionEditor=await waitFor(()=>holder.querySelector('.mb-optional-exercise-content .mb-rich-input'),'media text editor missing');
+ const instructionEditor=await waitFor(()=>holder.querySelector('[data-exercise-field="content"] .mb-rich-input'),'media text editor missing');
  check(instructionEditor.textContent===''&&holder.querySelector('.mb-youtube'),'legacy video must not be editable as instruction');
  const fieldId='12345678-1234-4123-8123-123456789012';
  instructionEditor.innerHTML='<strong>Listen and write.</strong><p>Answer: <span data-answer-field="'+fieldId+'" data-answer-size="multiline">□</span></p>';
  instructionEditor.dispatchEvent(new Event('input',{bubbles:true}));
  await waitFor(()=>editedMedia.mediaLinks?.[0]?.videoId==='dQw4w9WgXcQ','legacy media not preserved');
  check(editedMedia.mediaLinks[0].caption==='Old caption'&&editedMedia.content.includes('Listen and write.'),'legacy caption or instructions lost');
+ check(editedMedia.instructions==='Watch the clip.','editing media text must preserve independent Instructions');
  const mediaPlan=plan(editedMedia);
  mount(React.createElement(ExercisePreview,{key:'media-student',plan:mediaPlan,selected:editedMedia.id,scopeKey:'media-student',studentMode:true,homework:{answers:{},readOnly:false,onChange:()=>{}},onBack:()=>{}}));
  const mediaAnswer=await waitFor(()=>holder.querySelector('.mb-media-instructions textarea'),'media answer field missing');
@@ -925,21 +1139,42 @@ try{
  check(inlineRows.every(row=>Math.abs(parseFloat(getComputedStyle(row).lineHeight)-rhythm)<1&&parseFloat(getComputedStyle(row).marginTop)===0&&parseFloat(getComputedStyle(row).marginBottom)===0),'inline choice paragraph rhythm differs from soft line break: '+JSON.stringify({rhythm,rows:inlineRows.map(row=>{const style=getComputedStyle(row);return [style.lineHeight,style.marginTop,style.marginBottom,style.fontSize]})}));
  check(inlineRows[2].getBoundingClientRect().height>=rhythm-1,'intentional empty line collapsed');
  // Homework RPC removes expected, but authored gap prompts retain the word.
- const publicGap={...base,id:'public-gap',type:'gaps',content:'We __ home. They __ here.',items:[{prompt:'went'},{prompt:'stayed'}]};
+ const publicGap={...base,id:'public-gap',type:'gaps',content:'We __ home. They __ here.',items:[{prompt:'went',editorFormatting:{bank:{plain:'went',html:'<strong>went</strong>'}}},{prompt:'stayed'}]};
  let gapSaved={};
  mount(React.createElement(ExercisePreview,{key:'public-gap',plan:plan(publicGap),selected:publicGap.id,scopeKey:'homework:public-gap',studentMode:true,homework:{answers:{},readOnly:false,onChange:next=>{gapSaved=next;}},onBack:()=>{}}));
  const bank=await waitFor(()=>holder.querySelector('.mb-word-bank'),'public homework word bank missing');
  check([...bank.querySelectorAll('button')].map(b=>b.textContent).sort().join(',')==='stayed,went','public bank words incorrect');
+ check(bank.querySelector('button strong')?.textContent==='went','public gap bank format missing');
  check(Math.abs(bank.querySelector('button').getBoundingClientRect().height-holder.querySelector('[data-preview-gap="0"]').getBoundingClientRect().height)<=1,'gap bank and inline field height mismatch');
  [...bank.querySelectorAll('button')].find(b=>b.textContent==='went').click();
  await waitFor(()=>bank.querySelector('[aria-pressed=true]'),'public word not selected');
  holder.querySelector('[data-preview-gap="0"]').click();
  await waitFor(()=>holder.querySelector('[data-preview-gap="0"]')?.textContent==='went','public gap not filled');
  check(gapSaved['public-gap:placements']?.[0]!==undefined,'public gap answer not saved');
+ check(holder.querySelector('[data-preview-gap="0"] strong')?.textContent==='went','gap placement lost bank formatting');
  button('Check').click();
  await waitFor(()=>holder.querySelector('[data-preview-gap="0"]')?.dataset.result==='correct','public gap check failed');
  mount(React.createElement(ExercisePreview,{key:'public-gap-review',plan:plan(publicGap),selected:publicGap.id,scopeKey:'homework:review:public-gap',studentMode:true,homework:{answers:gapSaved,readOnly:true,onChange:()=>{throw Error('review wrote gap answer')}},onBack:()=>{}}));
  await waitFor(()=>holder.querySelector('[data-preview-gap="0"]')?.textContent.includes('went'),'saved gap not restored');
+ check(holder.querySelector('[data-preview-gap="0"] strong')?.textContent==='went','review lost gap bank formatting');
+ // Gap Fill bank authoring stores display markup separately from the answer.
+ {
+  const block={...base,id:'styled-gap',type:'gaps',content:'We ____ home.',items:[{prompt:'went',expected:'went',editorFormatting:{bank:{plain:'went',html:'<strong>went</strong>'}}}]};
+  let saved=block;
+  function StyledGap(){const [current,setCurrent]=useState(block);return React.createElement(GapTextEditor,{block:current,onChange:next=>{saved=next;setCurrent(next);}});}
+  mount(React.createElement(StyledGap));
+  const chip=holder.querySelector('[data-gap]');
+  check(chip?.querySelector('strong')?.textContent==='went','authoring gap lost bank format');
+  flushSync(()=>chip.click());
+  const field=await waitFor(()=>document.querySelector('.mb-selection-popup .mb-rich-input'),'gap bank formatting editor missing');
+  flushSync(()=>{field.innerHTML='<em>went</em>';field.dispatchEvent(new Event('input',{bubbles:true}));});
+  const saveButton=document.querySelector('.mb-selection-popup button[type="submit"]');
+  flushSync(()=>saveButton.click());
+  await waitFor(()=>saved.items[0].editorFormatting?.bank?.html==='<em>went</em>','gap bank format was not saved');
+  check(saved.items[0].expected==='went'&&saved.content==='We ____ home.','gap styling changed key or placeholder');
+  mount(React.createElement(ExercisePreview,{key:'styled-gap-preview',plan:plan(saved),selected:saved.id,scopeKey:'styled-gap-preview',onBack:()=>{}}));
+  check(holder.querySelector('.mb-word-bank em')?.textContent==='went','updated bank formatting missing in preview');
+ }
  // New Gap Fill text can contain unanswered underscores while editing.
  let gapDraft={...base,id:'gap-draft',type:'gaps',content:'A cheap flight costs ____ euros. Find a bargain.',items:[]};
  function GapDraftFixture(){const [block,setBlock]=useState(gapDraft);return React.createElement(ExerciseEditor,{block,onChange:next=>{gapDraft=next;setBlock(next);},onSave:()=>{throw Error('Make gap must not require Save')},saveStatus:'dirty'});}
@@ -1168,11 +1403,17 @@ try{
      if(name==='save_snapshot_progress'){if(args.p_revision!==stored.revision)return {error:{code:'PT409'}};stored.state=structuredClone(args.p_state);return {data:++stored.revision};}
      return {data:{plain:'',html:''}};
     }});
-    mount(React.createElement(ExercisePreview,{key:session,plan:plan(block),selected:block.id,scopeKey:studentMode?'student:'+session+':'+snapshot+':'+student:'live-snapshot:'+snapshot+':'+student,studentMode,liveSessionId:session,onBack:()=>{}}));
-    const field=await waitFor(()=>holder.querySelector('.mb-free-answer-field'),'free answer did not hydrate');
+    const other={...block,id:'other-conflict-field'};
+    const render=blocks=>mount(React.createElement(ExercisePreview,{key:session,plan:{...plan(block),blocks},selected:block.id,scopeKey:studentMode?'student:'+session+':'+snapshot+':'+student:'live-snapshot:'+snapshot+':'+student,studentMode,liveSessionId:session,onBack:()=>{}}));
+    render([block,other]);
+    let field=await waitFor(()=>holder.querySelector('.mb-free-answer-field'),'free answer did not hydrate');
     const enter=value=>{Object.getOwnPropertyDescriptor(studentMode?HTMLTextAreaElement.prototype:HTMLInputElement.prototype,'value').set.call(field,value);flushSync(()=>field.dispatchEvent(new Event('input',{bubbles:true})));};
     field.focus();enter('before conflict');
     await waitFor(()=>stored.state.answers[fieldKey]==='before conflict'&&!holder.querySelector('[data-snapshot-unsaved]'),'ordinary free text input not saved');
+    mount(React.createElement('div'));
+    render([other,block]);
+    field=await waitFor(()=>{const input=holder.querySelector('[data-preview-element="conflict-field"] .mb-free-answer-field');return input?.value==='before conflict'?input:null;},'reopened reordered exercise did not recover its saved answer');
+    check(!Object.keys(stored.state.answers).some(key=>key.startsWith(other.id+':')),'answer leaked into the other exercise after reorder');
     stored.revision++;stored.state.answers[fieldKey]='other writer';
     enter('my draft');
     await waitFor(()=>holder.querySelector('.mb-snapshot-save-state')?.textContent.includes('Sync conflict'),'save conflict not surfaced');
