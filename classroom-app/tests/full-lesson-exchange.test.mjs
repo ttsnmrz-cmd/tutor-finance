@@ -432,3 +432,45 @@ test('imports standalone rectangular TSV with formatted cells, but not mixed or 
   assert.equal(literal.content,text);assert.equal(literal.editorFormatting,undefined);
  }
 });
+
+
+test('expanded formatting QA file covers all persisted exercise modes and retains the original lesson timing',()=>{
+ const source=readFileSync(new URL('../../docs/profiprofit-exchange-v1.formatting-qa.fixture.json',import.meta.url),'utf8');
+ const {plan}=parseExchange(source);
+ assert.equal(plan.blocks.length,47);
+ assert.equal(plan.duration,60);
+ assert.deepEqual(plan.blocks.slice(0,27).map(b=>b.id),['instruction-only','markdown','html','md-table','html-table','tsv','matching','gap','typed','inline','mc','tf','order','columns','sentence','letters','free','vocab','gallery','label','imagegap','media','speaking','teacher','notes','end','hw']);
+ const baseline=parseExchange(raw).plan;
+ assert.deepEqual([...new Set(plan.blocks.map(builderType))].sort(),[...new Set(baseline.blocks.map(builderType))].sort());
+ for(const stage of plan.stages)assert.equal(plan.blocks.filter(b=>b.stage===stage.id&&b.scope==='lesson').reduce((n,b)=>n+b.minutes,0),stage.minutes);
+ assert.equal(plan.stages.filter(s=>!s.homework).reduce((n,s)=>n+s.minutes,0),plan.duration);
+ for(const block of plan.blocks.slice(27))assert.equal(block.minutes,0);
+ const packaged=plan.blocks.filter(b=>b.exchangeFiles);
+ assert.equal(packaged.length,5);
+ for(const block of packaged){
+  assert.deepEqual(Object.keys(block.exchangeFiles).sort(),block.mediaRequests.map(r=>r.id).sort());
+  for(const file of Object.values(block.exchangeFiles)){
+   const bytes=Buffer.from(file.base64,'base64');
+   if(file.mime==='image/png')assert.equal(bytes.subarray(0,8).toString('hex'),'89504e470d0a1a0a');
+   else if(file.mime==='image/gif')assert.match(bytes.subarray(0,6).toString('ascii'),/^GIF8[79]a$/);
+   else assert.fail('Unexpected packaged media type');
+  }
+ }
+ // The UI consumes or skips packaged files before creating the imported plan.
+ // Exercise the identical metadata-only path here; upload/re-export is browser-tested separately.
+ const metadata=structuredClone(plan);
+ metadata.blocks.forEach(b=>delete b.exchangeFiles);
+ const imported=importedPlan(metadata);
+ const byTitle=id=>imported.blocks.find(b=>b.title===plan.blocks.find(x=>x.id===id).title);
+ assert.equal(byTitle('multi-choice').items[0].choiceAnswerIndices.join(','),'0,2');
+ assert.equal(byTitle('multi-choice').items[0].options.join(','),'Same,Wrong,Same');
+ assert.deepEqual(byTitle('typed-sizes').items.map(i=>i.gapSize),['short','long','multiline']);
+ assert.equal(byTitle('packaged-drag').labelZones[0].answer,'rectangle|box');
+ assert.equal(byTitle('packaged-label').labelZones[0].x,10);
+ assert.equal(byTitle('semantic-md').editorFormatting.content.html.includes('<pre><code>'),true);
+ assert.equal(byTitle('tsv').editorFormatting.content.html.includes('<table'),true);
+ assert.equal(byTitle('notes').editorFormatting.teacherNote.plain,byTitle('notes').teacherNote);
+ assert.equal(byTitle('teacher').hiddenFromStudent,true);
+ const serialized=JSON.stringify({format:'profiprofit-exchange',version:1,kind:'lesson',plan:imported});
+ assert.deepEqual(parseExchange(serialized).plan,JSON.parse(serialized).plan);
+});
