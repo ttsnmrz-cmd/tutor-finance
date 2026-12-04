@@ -218,6 +218,7 @@ const draft = {
 const versionBody = {...draft, title:'Published'};
 const migration = await readFile(new URL('../../legacy/supabase/drafts/20261129_snapshot_progress_combined.sql', import.meta.url), 'utf8');
 const offlineFinishMigration=await readFile(new URL('../../legacy/supabase/migrations/20261204_finish_with_saved_progress.sql',import.meta.url),'utf8');
+const scheduledFinishMigration=await readFile(new URL('../../legacy/supabase/migrations/20261204_schedule_snapshot_finish.sql',import.meta.url),'utf8');
 const oldReader = await readFile(new URL('../../legacy/supabase/migrations/027_public_student_lesson_material.sql', import.meta.url), 'utf8');
 
 test('SQL snapshots, legacy reads, authorization, conflicts, and material version changes', async t => {
@@ -417,4 +418,33 @@ test('SQL snapshots, legacy reads, authorization, conflicts, and material versio
   assert.equal(historical.status,'completed');
   assert.equal((await load(original.id,student,replacement)).state.answers['first:text'],'teacher');
   await assert.rejects(()=>save(original.id,3,state('historical overwrite'),replacement),{code:'42501'});
+  await db.exec(`
+    RESET ROLE;
+    ALTER TABLE lessons ADD COLUMN date date, ADD COLUMN time text, ADD COLUMN timezone text,
+      ADD COLUMN duration integer, ADD COLUMN status text;
+    CREATE SCHEMA cron;
+    CREATE FUNCTION cron.schedule(text,text,text) RETURNS bigint LANGUAGE sql AS 'SELECT 1::bigint';
+    UPDATE lessons SET date=current_date-1,time='23:99',timezone='UTC',duration=45,status='conducted' WHERE id=2;
+  `);
+  await db.exec(scheduledFinishMigration);
+  const sweep=()=>db.exec("SELECT finish_due_snapshot_sessions('2026-11-30Z')");
+  await auth('authenticated',teacher);
+  await assert.rejects(sweep,{code:'42501'});
+  await db.exec('RESET ROLE');
+  await sweep();
+  assert.equal(await value('SELECT status AS value FROM live_sessions WHERE id=$1',[nextSession]),'active');
+  await db.exec("UPDATE lessons SET time='00:00',date=current_date+2 WHERE id=2");
+  await sweep();
+  assert.equal(await value('SELECT status AS value FROM live_sessions WHERE id=$1',[nextSession]),'active');
+  await db.exec("UPDATE lessons SET date=current_date-2 WHERE id=2");
+  await db.exec("SELECT finish_due_snapshot_sessions('2026-12-01Z')");
+  assert.equal(await value('SELECT status AS value FROM live_sessions WHERE id=$1',[nextSession]),'active');
+  await sweep();
+  assert.equal(await value('SELECT status AS value FROM live_sessions WHERE id=$1',[nextSession]),'completed');
+  await auth('anon');
+  assert.equal((await nextRead()).revision,1);
+  assert.equal((await nextRead()).state.answers['first:text'],'new');
+  await assert.rejects(()=>db.query('SELECT save_snapshot_progress($1,$2,$3,1,$4,$5)',[
+    nextSession,nextSnapshot,student,state('late draft'),replacement
+  ]),{code:'42501'});
 });
