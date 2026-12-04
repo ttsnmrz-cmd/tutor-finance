@@ -101,9 +101,9 @@ export function MediaEditor({block,onChange,scope}:{block:Block;onChange:(b:Bloc
  <strong>{ui(busy?'Uploading media…':'Choose audio or video files')}</strong><small>{ui(busy?'Keep this window open until the upload finishes.':'Or drag files here')}</small></button>
  {busy&&<div className="mb-media-upload-progress" role="status"><progress aria-label={ui('Uploading media…')}/>{uploadStatus&&<span>{uploadStatus.index} / {uploadStatus.total} · {uploadStatus.name}</span>}</div>}
  <div className="mb-media-upload-requirements">
- <p><strong>{ui('Audio')}</strong><span>MP3, WAV, OGG, WebM, M4A, AAC, FLAC · {ui('up to 25 MB per file')}</span></p>
- <p><strong>{ui('Video')}</strong><span>MP4, WebM, OGV · {ui('up to 100 MB per file (50 MB on the Free plan)')}</span></p>
- <p className="mb-media-upload-tip">{ui('Recommended: MP4 (H.264), 720p, up to 40 MB. Your project or browser may have additional limits.')}</p>
+ <p><strong>{ui('Audio')}</strong><span>MP3, WAV, OGG, WebM, M4A, AAC, FLAC · {ui('up to 25 MiB per file')}</span></p>
+ <p><strong>{ui('Video')}</strong><span>MP4, WebM, OGV · {ui('up to 50 MiB per file')}</span></p>
+ <p className="mb-media-upload-tip">{ui('Optional recommendation: MP4 (H.264), 720p, up to 40 MB.')}</p>
  <p className="mb-media-upload-tip">{ui('Add up to 20 media files.')}</p>
  </div>
  {error&&<p role="alert">{error}</p>}
