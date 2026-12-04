@@ -33,27 +33,35 @@ export function mergeProgress(base:ProgressState,local:ProgressState,remote:Prog
  if(!preferLocal&&!equal(local.passed,base.passed)&&!equal(remote.passed,base.passed)&&!equal(local.passed,remote.passed))return null;
  return {answers,position:equal(local.position,base.position)?remote.position:local.position,passed:equal(local.passed,base.passed)?remote.passed:local.passed};
 }
-export function createSnapshotProgress(supabase:Pick<SupabaseClient,'rpc'>,scope:Scope,onStatus:(status:'saving'|'saved'|'error'|'conflict')=>void,storage?:ProgressJournal,onRebase?:(state:ProgressState)=>void){
+export function createSnapshotProgress(supabase:Pick<SupabaseClient,'rpc'>,scope:Scope,onStatus:(status:'saving'|'saved'|'error'|'conflict')=>void,storage?:ProgressJournal,onRebase?:(state:ProgressState)=>void,onCompleted?:()=>void){
  const args={p_session_id:scope.sessionId,p_snapshot_id:scope.snapshotId,p_student_id:scope.studentId,p_access_token:scope.accessToken??null};
  const key='pp-snapshot-pending:'+JSON.stringify([scope.sessionId,scope.snapshotId,scope.studentId,!!scope.accessToken]);
  let baseline:ProgressState|null=null;
  let revision:number|null=null, pending:ProgressState|null=null, inFlight:ProgressState|null=null, running:Promise<void>|null=null, blocked=false,baselineKnown=true;
+ let completed=false;
+ function observeCompletion(data:{status?:string}){
+  if(data.status!=='completed'||completed)return;
+  completed=true;onCompleted?.();
+ }
  function journal(state:ProgressState|null){
   try{if(state)storage?.setItem(key,JSON.stringify({revision,state}));else storage?.removeItem(key);}catch{/* The exit warning still protects in-memory pending edits. */}
  }
  async function load(){
   if(!supabase)throw Error('Supabase unavailable');
-  const {data,error}=await supabase.rpc('get_snapshot_progress',args);
+  const {data,error}=await supabase.rpc('get_snapshot_progress_with_status',args);
   if(error)throw error;
   if(!data||!Number.isSafeInteger(data.revision)||!data.state)throw Error('Invalid progress response');
   revision=data.revision;
   baseline=data.state as ProgressState;
+  observeCompletion(data);
   return baseline;
  }
  async function rebase(preferLocal=false){
   if(!baselineKnown||!baseline||!pending||!onRebase)return false;
-  const {data,error}=await supabase.rpc('get_snapshot_progress',args);
+  const {data,error}=await supabase.rpc('get_snapshot_progress_with_status',args);
   if(error||!data||!Number.isSafeInteger(data.revision)||!data.state)return false;
+  observeCompletion(data);
+  if(completed)return false;
   const merged=mergeProgress(baseline,pending,data.state as ProgressState,!scope.accessToken,preferLocal);
   if(!merged)return false;
   revision=data.revision;baseline=data.state as ProgressState;pending=merged;blocked=false;
@@ -62,7 +70,7 @@ export function createSnapshotProgress(supabase:Pick<SupabaseClient,'rpc'>,scope
  async function drain(){
   if(revision===null||blocked)return;
   let rebases=0;
-  while(pending){
+  while(pending&&!completed){
    const next=pending;pending=null;inFlight=next;onStatus('saving');
    try{
     const {data,error}:{data:unknown;error:unknown}=await supabase.rpc('save_snapshot_progress',{...args,p_revision:revision,p_state:next});
@@ -85,12 +93,13 @@ export function createSnapshotProgress(supabase:Pick<SupabaseClient,'rpc'>,scope
   return running;
  }
  async function refresh(canApply:()=>boolean):Promise<ProgressState|null>{
-  if(!supabase||revision===null||blocked||pending||running)return null;
+  if(!supabase||revision===null||completed)return null;
   const before=revision;
-  const {data,error}=await supabase.rpc('get_snapshot_progress',args);
+  const {data,error}=await supabase.rpc('get_snapshot_progress_with_status',args);
   if(error)throw error;
-  if(blocked||pending||running||revision!==before||!canApply())return null;
   if(!data||!Number.isSafeInteger(data.revision)||!data.state)throw Error('Invalid progress response');
+  observeCompletion(data);
+  if(completed||blocked||pending||running||revision!==before||!canApply())return null;
   if(data.revision<=before)return null;
   revision=data.revision;
   baseline=data.state as ProgressState;
@@ -109,10 +118,10 @@ export function createSnapshotProgress(supabase:Pick<SupabaseClient,'rpc'>,scope
  },resume(){
   let saved:{revision:number;state:ProgressState}|null=null;
   try{saved=JSON.parse(storage?.getItem(key)||'null');}catch{}
-  if(!saved?.state||revision===null)return null;
+  if(!saved?.state||revision===null||completed)return null;
   if(saved.revision!==revision){blocked=true;baselineKnown=false;onStatus('conflict');return null;}
   pending=saved.state;void flush();return saved.state;
- },enqueue(state:ProgressState){if(revision===null)throw Error('Load progress before saving');pending=structuredClone(state);journal(pending);return flush();},retry:flush,canResolveLocal:()=>blocked&&baselineKnown&&!!pending&&!!onRebase,async resolveLocal(){if(running)await running;if(!blocked||!baselineKnown||!pending)return false;try{if(!await rebase(true))return false;await flush();return !blocked&&!pending;}catch{return false;}},async recoverRemote(){if(running)await running;const state=await load();pending=null;blocked=false;baselineKnown=true;journal(null);onStatus('saved');return state;},confirmedRevision:()=>blocked||pending!==null||running!==null?null:revision,hasConflict:()=>blocked,hasPending:()=>blocked||pending!==null||running!==null};
+ },enqueue(state:ProgressState){if(completed)return Promise.resolve();if(revision===null)throw Error('Load progress before saving');pending=structuredClone(state);journal(pending);return flush();},retry:flush,isCompleted:()=>completed,canResolveLocal:()=>!completed&&blocked&&baselineKnown&&!!pending&&!!onRebase,async resolveLocal(){if(running)await running;if(!blocked||!baselineKnown||!pending)return false;try{if(!await rebase(true))return false;await flush();return !blocked&&!pending;}catch{return false;}},async recoverRemote(){if(running)await running;const state=await load();if(completed)return state;pending=null;blocked=false;baselineKnown=true;journal(null);onStatus('saved');return state;},confirmedRevision:()=>blocked||pending!==null||running!==null?null:revision,hasConflict:()=>blocked,hasPending:()=>blocked||pending!==null||running!==null};
 }
 // Caller must gate rendering on load, debounce edits, expose retry and conflict recovery,
 // retain unsent changes on navigation, and never persist public broadcast data.
