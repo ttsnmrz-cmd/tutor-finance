@@ -292,3 +292,24 @@ test('resolves old text-based choice keys before removing Markdown and never inv
  assert.deepEqual(items[2].editorFormatting,mc.items[2].editorFormatting);
  assert.deepEqual(items[3],mc.items[3]);
 });
+
+
+test('Matching and Ordering import keeps display formatting separate from other answer keys',()=>{
+ const {plan}=parseExchange(raw),stage=plan.stages[0],base=plan.blocks[0];
+ const matching={...base,type:'matching',choiceMode:undefined,items:[
+  {prompt:'**airport**',expected:'*аэропорт*'},
+  {prompt:'literal',expected:'**literal**',editorFormatting:{expected:{plain:'**literal**',html:'<u>**literal**</u>'}}}
+ ]};
+ const ordering={...base,type:'ranking',choiceMode:undefined,items:[{prompt:'**First**'},{prompt:'*Second*'},{prompt:'__Third__'}]};
+ const free={...ordering,freeOrdering:true};
+ const result=appendExercises(plan,stage.id,[matching,ordering,free]).blocks.slice(-3);
+ assert.equal(result[0].items[0].prompt,'airport');
+ assert.equal(result[0].items[0].expected,'аэропорт');
+ assert.deepEqual(result[0].items[0].editorFormatting,{prompt:{plain:'airport',html:'<strong>airport</strong>'},expected:{plain:'аэропорт',html:'<em>аэропорт</em>'}});
+ assert.deepEqual(result[0].items[1],matching.items[1]);
+ assert.deepEqual(result[1].items.map(i=>i.prompt),['First','Second','Third']);
+ assert.equal(result[1].items[2].editorFormatting.prompt.html,'<u>Third</u>');
+ assert.equal(result[2].freeOrdering,true);
+ const repeated=appendExercises(plan,stage.id,JSON.parse(JSON.stringify(result))).blocks.slice(-3);
+ assert.deepEqual(repeated.map(b=>b.items),result.map(b=>b.items));
+});
