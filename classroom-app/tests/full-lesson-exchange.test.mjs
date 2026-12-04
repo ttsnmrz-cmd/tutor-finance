@@ -98,3 +98,61 @@ test('reports reversible semantic warnings for Inline Choice and sorting',()=>{
  columns.items[0].expected=columns.columns[0].id;
  assert.deepEqual(blockWarnings(columns),[]);
 });
+
+
+test('imports inline Markdown as rich content without turning answer keys into markup',()=>{
+ const source=JSON.parse(raw);
+ const gap=source.plan.blocks.find(block=>block.choiceMode==='typed');
+ gap.content='**Complete.** I have ____ it. __Hint__';
+ const key=gap.items[0].expected;
+ const copy=importedPlan(parseExchange(JSON.stringify(source)).plan);
+ const result=copy.blocks.find(block=>block.choiceMode==='typed');
+ assert.equal(result.content,'Complete. I have ____ it. Hint');
+ assert.equal(result.editorFormatting.content.plain,result.content);
+ assert.equal(result.editorFormatting.content.html,'<strong>Complete.</strong> I have ____ it. <u>Hint</u>');
+ assert.equal(result.items[0].expected,key);
+ assert.equal((result.content.match(/_{2,}/g)||[]).length,1);
+});
+
+test('inline formatting preserves escaping, combined styles and multiline spoilers',()=>{
+ const source=JSON.parse(raw);
+ const block=source.plan.blocks[0];
+ delete block.editorFormatting;
+ block.content='**Bold** | *Italic* | __Underline__ | ~~Strike~~ | ==Highlight== | ||Hidden\nanswer|| | ***Both*** | <script> | \\*literal\\*';
+ const result=importedPlan(parseExchange(JSON.stringify(source)).plan).blocks[0];
+ assert.equal(result.content,'Bold | Italic | Underline | Strike | Highlight | Hidden\nanswer | Both | <script> | *literal*');
+ assert.equal(result.editorFormatting.content.html,'<strong>Bold</strong> | <em>Italic</em> | <u>Underline</u> | <s>Strike</s> | <span style="background-color:#F3DFAB">Highlight</span> | <span data-spoiler="true">Hidden<br>answer</span> | <strong><em>Both</em></strong> | &lt;script&gt; | *literal*');
+ const copy=importedPlan({...source.plan,blocks:[result]});
+ assert.deepEqual(copy.blocks[0].editorFormatting,result.editorFormatting);
+});
+
+test('Markdown import preserves explicit HTML and untouched literal gaps',()=>{
+ const {plan}=parseExchange(raw);
+ const base=plan.blocks[0];
+ const section=plan.stages[0];
+ const explicit={...base,content:'**literal**',editorFormatting:{content:{plain:'**literal**',html:'<u>**literal**</u>'}}};
+ const plain={...base,content:'I ____ tea. They __ too.',editorFormatting:undefined};
+ const unmatched={...base,content:'An unmatched **marker',editorFormatting:undefined};
+ const result=appendExercises(plan,section.id,[explicit,plain,unmatched]).blocks.slice(-3);
+ assert.deepEqual(result[0].editorFormatting,explicit.editorFormatting);
+ assert.equal(result[1].content,plain.content);
+ assert.equal(result[1].editorFormatting,undefined);
+ assert.equal(result[2].content,unmatched.content);
+ assert.equal(result[2].editorFormatting,undefined);
+});
+
+test('formatted inline choice remaps the marker in plain and rich text together',()=>{
+ const {plan}=parseExchange(raw);
+ const block=plan.blocks.find(block=>block.choiceMode==='inline');
+ const old=block.items[0].inlineChoiceId;
+ block.content='**Choose:** '+block.content;
+ const result=importedPlan(plan).blocks.find(block=>block.choiceMode==='inline');
+ const id=result.items[0].inlineChoiceId;
+ assert.notEqual(id,old);
+ assert.ok(result.content.includes('⟦choice:'+id+'⟧'));
+ assert.equal(result.editorFormatting.content.plain,result.content);
+ assert.ok(result.editorFormatting.content.html.includes('<strong>Choose:</strong>'));
+ assert.ok(result.editorFormatting.content.html.includes('⟦choice:'+id+'⟧'));
+ assert.deepEqual(result.items[0].options,block.items[0].options);
+ assert.equal(result.items[0].choiceAnswerIndex,block.items[0].choiceAnswerIndex);
+});
