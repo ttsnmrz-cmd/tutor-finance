@@ -33,3 +33,20 @@ html[data-theme=dark] .pp-required-media :is(small,.pp-required-media-label){col
 .pp-exchange-defer>small{font-size:12px;color:var(--muted,#6B7280)}
 html[data-theme=dark] .pp-exchange-dialog .pp-exchange-defer>button.pp-exchange-choose-later{color:#E5B955!important;background:#D99B2612!important}
 html[data-theme=dark] .pp-exchange-dialog .pp-exchange-defer>button.pp-exchange-choose-later[aria-pressed=true]{background:#6B4E20!important;color:#F3DFAB!important}
+
+/* Import: one bounded scrollport; keep validation and media handling unchanged. */
+dialog.mb-dialog.pp-exchange-dialog.pp-import-dialog[open],
+html[data-theme] dialog.mb-dialog.pp-exchange-dialog.pp-import-dialog[open]{
+ display:flex!important;flex-direction:column;gap:12px;
+ box-sizing:border-box!important;max-height:85dvh!important;overflow:hidden!important;
+}
+dialog.pp-import-dialog #pp-import-heading{flex:0 0 auto;margin:0!important;}
+dialog.pp-import-dialog .pp-import-body{flex:0 1 auto;min-height:0;min-width:0;overflow:auto;overscroll-behavior:contain;padding:2px 3px;}
+html[data-theme] dialog.pp-import-dialog fieldset{margin:0!important;gap:12px!important;}
+dialog.pp-import-dialog .pp-import-warnings{max-height:min(24dvh,200px);overflow:auto;overscroll-behavior:contain;margin:0;padding:10px 12px 10px 30px;border:1px solid var(--pp-shell-border,var(--line,GrayText));border-radius:8px;overflow-wrap:anywhere;}
+dialog.pp-import-dialog .pp-exchange-request{min-width:0;overflow-wrap:anywhere;}
+dialog.pp-import-dialog .pp-import-body input[type=file]{min-width:0;max-width:100%;font:inherit;}
+dialog.pp-import-dialog .pp-import-body input[type=file]::file-selector-button{font:inherit;border:1px solid var(--pp-shell-border,var(--line,GrayText));border-radius:8px;background:var(--pp-surface,var(--card,Canvas));color:inherit;padding:7px 10px;margin-inline-end:8px;cursor:pointer;}
+dialog.pp-import-dialog .pp-import-body input[type=file]:focus-visible{outline:2px solid #7953a6!important;outline-offset:1px;}
+html[data-theme] dialog.pp-import-dialog footer.mb-dialog-actions,
+dialog.pp-import-dialog footer.mb-dialog-actions{flex:0 0 auto;margin:0!important;padding-top:12px;border-top:1px solid var(--pp-shell-border,var(--line,GrayText));flex-wrap:wrap;}

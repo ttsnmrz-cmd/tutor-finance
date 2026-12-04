@@ -84,8 +84,9 @@ export function ImportDialog({kind,plan,initialStage,onClose,onImport}:Props){
   try{await uploads.cancel();onClose();}catch(error){setError((error as Error).message);}
   finally{lock.current=false;setProgress('');}
  }
- return <dialog ref={dialog} className="mb-dialog pp-exchange-dialog" onCancel={event=>{event.preventDefault();void cancel();}}>
-  <h2>{kind==='lesson'?exchangeText('Import lesson','Импорт урока'):exchangeText('Import exercises','Импорт упражнений')}</h2>
+ return <dialog ref={dialog} className="mb-dialog pp-exchange-dialog pp-import-dialog" aria-labelledby="pp-import-heading" onCancel={event=>{event.preventDefault();void cancel();}}>
+  <h2 id="pp-import-heading">{kind==='lesson'?exchangeText('Import lesson','Импорт урока'):exchangeText('Import exercises','Импорт упражнений')}</h2>
+  <div className="pp-import-body">
   {!report&&<fieldset disabled={!!progress||!!prepared.current}>
    <label>{exchangeText('JSON file','Файл JSON')}<input type="file" accept=".json,application/json" onChange={async event=>{
     const file=event.target.files?.[0];
@@ -96,7 +97,7 @@ export function ImportDialog({kind,plan,initialStage,onClose,onImport}:Props){
    {kind==='exercises'&&<label>{exchangeText('Section','Секция')}<select value={stage} onChange={event=>setStage(event.target.value)}>{plan?.stages.map(section=><option key={section.id} value={section.id}>{section.name}</option>)}</select></label>}
    <button type="button" onClick={check} disabled={!text.trim()}>{exchangeText('Validate','Проверить')}</button>
    {value&&<p role="status">{exchangeText('Exercises checked: ','Проверено упражнений: ')}{blocks.length}</p>}
-   {value&&blocks.some(block=>warningsFor(block).length>0)&&<ul>{blocks.flatMap(block=>warningsFor(block).map((warning,index)=><li key={block.id+index}>{block.title||block.type} · {warning}</li>))}</ul>}
+   {value&&blocks.some(block=>warningsFor(block).length>0)&&<ul className="pp-import-warnings">{blocks.flatMap(block=>warningsFor(block).map((warning,index)=><li key={block.id+index}>{block.title||block.type} · {warning}</li>))}</ul>}
    {requests.map(({key,request})=><div key={key} className="pp-exchange-request">
     <strong>{request.name}{(blockFile(key)&&!files[key])?exchangeText(' · Included in package',' · В пакете'):''}</strong>
     {request.source&&<small>{Object.values(request.source).join(' · ')}</small>}
@@ -107,6 +108,7 @@ export function ImportDialog({kind,plan,initialStage,onClose,onImport}:Props){
   {error&&<p role="alert">{error}</p>}
   {progress&&<p role="status">{progress}</p>}
   {report&&<p role="status">{report}</p>}
+  </div>
   <footer className="mb-dialog-actions">
    <button type="button" disabled={!!progress} onClick={()=>void cancel()}>{report?exchangeText('Close','Закрыть'):exchangeText('Cancel','Отмена')}</button>
    {!report&&<button type="button" className="primary" disabled={!canImport||!!progress} onClick={()=>void save()}>{exchangeText('Import','Импортировать')}</button>}

@@ -37,6 +37,14 @@ try{
  importTrigger.click();
  const importDialog=await waitFor(()=>host.querySelector('dialog.pp-exchange-dialog[open]'),'import dialog missing');
  check(importDialog.classList.contains('mb-dialog')&&document.activeElement===importDialog.querySelector('textarea'),'import modal or paste autofocus missing');
+ const importBody=importDialog.querySelector('.pp-import-body'),importFooter=importDialog.querySelector('footer');
+ check(importBody&&importFooter&&getComputedStyle(importBody).overflowY==='auto','import scrollport missing');
+ const importTallContent=document.createElement('div');importTallContent.style.height='1600px';importBody.append(importTallContent);
+ check(importBody.scrollHeight>importBody.clientHeight,'long import content does not scroll');
+ check(importFooter.getBoundingClientRect().bottom<=importDialog.getBoundingClientRect().bottom+1,'import footer leaves dialog viewport');
+ importBody.scrollTop=importBody.scrollHeight;
+ check(importBody.scrollTop>0&&importDialog.scrollTop===0,'import must scroll body instead of actions');
+ importTallContent.remove();
  importDialog.querySelector('footer button').click();
  await waitFor(()=>!host.querySelector('dialog[open]'),'import dialog did not close');
  (await waitFor(()=>item('Adults'),'root folder')).click();
