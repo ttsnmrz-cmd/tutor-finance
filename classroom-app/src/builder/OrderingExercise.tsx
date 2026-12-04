@@ -3,7 +3,7 @@ import {useLiveAnswer,seededShuffle,useShuffleSeed,LiveAnswerContext} from './li
 import {useState,useRef,useContext} from 'react';
 import {createOrderingStart,moveOrderingItem} from './orderingState';
 import type {Block} from '../planning/model';
-import {FormattedText,formatOf} from './textFormatting';
+import {FormattedText,formatOf,ChoiceLabelText} from './textFormatting';
 import {ui} from '../i18n';
 export function OrderingPreview({block,teacherHints=false}:{block:Block;teacherHints?:boolean}){
  const readOnly=!!useContext(LiveAnswerContext)?.readOnly;
@@ -30,5 +30,5 @@ export function OrderingPreview({block,teacherHints=false}:{block:Block;teacherH
  const target=touchTarget(e.clientX,e.clientY),from=order.indexOf(active.item);
  if(active.moved&&target&&from>=0)reorder(from,target.index,target.after);
  setDropAt(null);
- }} onPointerCancel={()=>{drag.current=null;setDraggedItem(null);setDropAt(null);}} onLostPointerCapture={()=>{drag.current=null;setDraggedItem(null);setDropAt(null);}} draggable={false}>⠿</span><span>{i+1}.</span>{teacherHints&&!free&&<span className="mb-order-correct-index" title="Правильный порядковый номер">{v+1}</span>}<div><FormattedText text={block.items[v].prompt} html={formatOf(block.items[v],'prompt',block.items[v].prompt)}/></div></div>)}<div className="mb-inline-check">{free?<button type="button" className="mb-exercise-reset-button" onClick={()=>{setOrder(initialOrder());setChecked(false);}}>{ui('Reset')}</button>:<><ExerciseResetButton available={!!order.length&&block.items.every(i=>i.prompt.trim())}/><button type="button" disabled={!order.length||block.items.some(i=>!i.prompt.trim())} onClick={()=>setChecked(true)}>{ui('Check')}</button>{checked&&<span role="status" data-result={correct?'correct':'incorrect'}>{correct?'✓ '+ui('Correct'):'× '+ui('Try again')}</span>}</>}</div></div>;
+ }} onPointerCancel={()=>{drag.current=null;setDraggedItem(null);setDropAt(null);}} onLostPointerCapture={()=>{drag.current=null;setDraggedItem(null);setDropAt(null);}} draggable={false}>⠿</span><span>{i+1}.</span>{teacherHints&&!free&&<span className="mb-order-correct-index" title="Правильный порядковый номер">{v+1}</span>}<div><ChoiceLabelText text={block.items[v].prompt} html={formatOf(block.items[v],'prompt',block.items[v].prompt)}/></div></div>)}<div className="mb-inline-check">{free?<button type="button" className="mb-exercise-reset-button" onClick={()=>{setOrder(initialOrder());setChecked(false);}}>{ui('Reset')}</button>:<><ExerciseResetButton available={!!order.length&&block.items.every(i=>i.prompt.trim())}/><button type="button" disabled={!order.length||block.items.some(i=>!i.prompt.trim())} onClick={()=>setChecked(true)}>{ui('Check')}</button>{checked&&<span role="status" data-result={correct?'correct':'incorrect'}>{correct?'✓ '+ui('Correct'):'× '+ui('Try again')}</span>}</>}</div></div>;
 }
