@@ -1055,6 +1055,18 @@ try{
 
  }
 
+ // Empty materials must preserve the exercise column and the right-hand notes.
+ if(innerWidth>700){
+  const emptyPlan={...plan({...base,id:'empty-placeholder'}),blocks:[]};
+  for(const focusOverride of [false,true]){
+   mount(React.createElement(ExercisePreview,{key:'empty-preview-'+focusOverride,plan:emptyPlan,selected:'',scopeKey:'empty-preview-'+focusOverride,focusOverride,onBack:()=>{}}));
+   const emptyCard=await waitFor(()=>holder.querySelector('.mb-preview-empty-card'),'empty material has no exercise surface');
+   const emptyWorkspace=emptyCard.parentElement,emptyNotes=emptyWorkspace.querySelector('.mb-preview-notes');
+   check(!!emptyNotes?.querySelector('.mb-rich-input'),'empty material lost editable notes');
+   await waitFor(()=>{const w=emptyWorkspace.getBoundingClientRect(),c=emptyCard.getBoundingClientRect(),n=emptyNotes.getBoundingClientRect();return c.width>100&&n.left>=c.right-2&&Math.abs(n.right-w.right)<=3&&Math.abs(c.bottom-n.bottom)<=3;},'empty material does not fill the exercise column or notes are not right aligned');
+   check(!emptyCard.querySelector('.mb-preview-progress'),'empty material displays nonexistent exercise navigation');
+  }
+ }
  // Compact header remains at its resting coordinate when the card scrolls.
  if(innerWidth>700){
   holder.style.paddingTop='20px';
