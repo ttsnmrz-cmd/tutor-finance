@@ -327,6 +327,8 @@ try{
   check(exerciseCard.getBoundingClientRect().width>=compactScroll.clientWidth-2&&exerciseCard.getBoundingClientRect().width>100,theme+' compact exercise card collapsed horizontally');
   check(exerciseBody.getBoundingClientRect().width>100&&exerciseBody.getBoundingClientRect().height>0,theme+' compact student exercise content invisible');
   const pointer=compact.querySelector('#pointerToggle'),tools=compact.querySelector('#pointerTools'),backButton=compact.querySelector('.pp-student-return');
+  // Synchronous computed-style assertions inspect final colors, not an intermediate CSS transition frame.
+  pointer.style.setProperty('transition','none','important');
   const headerBefore=compactHeader.getBoundingClientRect(),backBefore=backButton.getBoundingClientRect();
   const learnerLogo=compactHeader.querySelector('.app-header-brand img'),learnerSubtitle=compactHeader.querySelector('.app-header-brand .text-sm');
   check(learnerLogo.getBoundingClientRect().width===40&&learnerLogo.getBoundingClientRect().height===40,theme+' learner lesson logo must match teacher 40px');
@@ -352,6 +354,30 @@ try{
   if(innerWidth>1180)check(toolRect.left>=pointerRect.right&&Math.abs((toolRect.top+toolRect.bottom-pointerRect.top-pointerRect.bottom)/2)<3,theme+' student pointer must open to the right');
   check(Math.abs(compactHeader.getBoundingClientRect().height-headerBefore.height)<2&&Math.abs(backButton.getBoundingClientRect().left-backBefore.left)<2,theme+' pointer expansion moved header controls');
   tools.hidden=true;pointer.setAttribute('aria-pressed','false');
+  // The actual live/saved snapshot uses Draw, not the legacy Pointer ID.
+  const legacyPointerStyle=getComputedStyle(pointer);
+  const controlKeys=['height','minHeight','borderRadius','borderTopWidth','borderTopStyle','borderTopColor','backgroundColor','color','fontSize','fontWeight','paddingLeft','paddingRight','boxShadow'];
+  const legacyValues=Object.fromEntries(controlKeys.map(key=>[key,legacyPointerStyle[key]]));
+  pointer.id='drawingToolsToggle';pointer.textContent='Draw';
+  for(const key of controlKeys)check(getComputedStyle(pointer)[key]===legacyValues[key],theme+' Draw style differs from Pointer: '+key);
+  check(pointer.getBoundingClientRect().height===40&&getComputedStyle(pointer).borderTopWidth==='1px',theme+' Draw trigger loses header button frame');
+  check(getComputedStyle(tools).display==='none',theme+' Draw tools start visible');
+  // Draw has a different text width from Pointer. Measure the closed Draw
+  // layout itself, then compare the same control and header after expansion.
+  const drawHeaderBefore=compactHeader.getBoundingClientRect(),drawBackBefore=backButton.getBoundingClientRect(),drawBefore=pointer.getBoundingClientRect();
+  tools.hidden=false;pointer.setAttribute('aria-pressed','true');
+  const selectedDraw=getComputedStyle(pointer);
+  check(selectedDraw.backgroundColor==='rgb(78, 56, 102)'&&selectedDraw.color==='rgb(255, 255, 255)'&&selectedDraw.borderTopColor==='rgb(121, 83, 166)',theme+' Draw selected color missing: '+selectedDraw.backgroundColor+' / '+selectedDraw.color+' / '+selectedDraw.borderTopColor);
+  const drawToolRect=tools.getBoundingClientRect(),drawRect=pointer.getBoundingClientRect();
+  check(drawToolRect.width>100&&drawToolRect.right<=innerWidth+2&&drawToolRect.left>=0,theme+' Draw tools clipped');
+  if(innerWidth>1180)check(drawToolRect.left>=drawRect.right,theme+' Draw tools must open to the right');
+  const drawHeaderAfter=compactHeader.getBoundingClientRect(),drawBackAfter=backButton.getBoundingClientRect();
+  for(const [label,before,after] of [['header',drawHeaderBefore,drawHeaderAfter],['back',drawBackBefore,drawBackAfter],['Draw',drawBefore,drawRect]]){
+   for(const key of ['left','top','width','height'])check(Math.abs(after[key]-before[key])<2,theme+' Draw expansion moved '+label+' '+key+': '+before[key]+' -> '+after[key]);
+  }
+  tools.hidden=true;pointer.setAttribute('aria-pressed','false');
+  check(getComputedStyle(tools).display==='none'&&getComputedStyle(pointer).backgroundColor===legacyValues.backgroundColor,theme+' Draw failed to return to closed state');
+  pointer.id='pointerToggle';pointer.textContent='Pointer';
   const learnerNavs=[...exerciseCard.querySelectorAll('.mb-lesson-navigation')];
   check(learnerNavs.length===2,theme+' learner requires two navigation bars inside the card');
   for(const nav of learnerNavs){
