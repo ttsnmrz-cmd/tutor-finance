@@ -1403,11 +1403,17 @@ try{
      if(name==='save_snapshot_progress'){if(args.p_revision!==stored.revision)return {error:{code:'PT409'}};stored.state=structuredClone(args.p_state);return {data:++stored.revision};}
      return {data:{plain:'',html:''}};
     }});
-    mount(React.createElement(ExercisePreview,{key:session,plan:plan(block),selected:block.id,scopeKey:studentMode?'student:'+session+':'+snapshot+':'+student:'live-snapshot:'+snapshot+':'+student,studentMode,liveSessionId:session,onBack:()=>{}}));
-    const field=await waitFor(()=>holder.querySelector('.mb-free-answer-field'),'free answer did not hydrate');
+    const other={...block,id:'other-conflict-field'};
+    const render=blocks=>mount(React.createElement(ExercisePreview,{key:session,plan:{...plan(block),blocks},selected:block.id,scopeKey:studentMode?'student:'+session+':'+snapshot+':'+student:'live-snapshot:'+snapshot+':'+student,studentMode,liveSessionId:session,onBack:()=>{}}));
+    render([block,other]);
+    let field=await waitFor(()=>holder.querySelector('.mb-free-answer-field'),'free answer did not hydrate');
     const enter=value=>{Object.getOwnPropertyDescriptor(studentMode?HTMLTextAreaElement.prototype:HTMLInputElement.prototype,'value').set.call(field,value);flushSync(()=>field.dispatchEvent(new Event('input',{bubbles:true})));};
     field.focus();enter('before conflict');
     await waitFor(()=>stored.state.answers[fieldKey]==='before conflict'&&!holder.querySelector('[data-snapshot-unsaved]'),'ordinary free text input not saved');
+    mount(React.createElement('div'));
+    render([other,block]);
+    field=await waitFor(()=>{const input=holder.querySelector('[data-preview-element="conflict-field"] .mb-free-answer-field');return input?.value==='before conflict'?input:null;},'reopened reordered exercise did not recover its saved answer');
+    check(!Object.keys(stored.state.answers).some(key=>key.startsWith(other.id+':')),'answer leaked into the other exercise after reorder');
     stored.revision++;stored.state.answers[fieldKey]='other writer';
     enter('my draft');
     await waitFor(()=>holder.querySelector('.mb-snapshot-save-state')?.textContent.includes('Sync conflict'),'save conflict not surfaced');
