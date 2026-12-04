@@ -21,7 +21,7 @@ import {GapTextEditor} from '../../src/builder/GapTextEditor.tsx';
 import {RichTextField} from '../../src/builder/RichTextField.tsx';
 import {toggleTextSpoiler} from '../../src/builder/spoilerSelection.ts';
 import {ExercisePreview,TeacherNoteText} from '../../src/builder/ExercisePreview.tsx';
-import {ImageLabelingPreview,ImageLabelingEditor} from '../../src/builder/ImageLabelingExercise.tsx';
+import {ImageLabelingPreview,ImageLabelingEditor,ImageGapPreview} from '../../src/builder/ImageLabelingExercise.tsx';
 import {ColumnsPreview,reconcileFreeWords} from '../../src/builder/ColumnsExercise.tsx';
 import {exerciseLabel} from '../../src/builder/commands.ts';
 import {canJoinExercise,orderedPreviewBlocks,groupPreviewBlocks} from '../../src/builder/exerciseGrouping.ts';
@@ -848,6 +848,42 @@ try{
  mount(React.createElement(ImageLabelingPreview,{key:'student-image',block:image,scope:'',teacherHints:false}));
  await waitFor(()=>holder.querySelector('.mb-image-label-bank'),'student image');
  check(!holder.querySelector('.mb-image-label-answer'),'teacher answer leaked to student');
+ // Rich zone labels keep their plain keys, geometry and bank indices.
+ {
+  const block={...image,id:'styled-image',labelZones:[{...image.labelZones[0],editorFormatting:{bank:{plain:'lion',html:'<strong>lion</strong>'}}},image.labelZones[1]],labelDistractors:['cat','dog'],editorFormatting:{'distractor:0':{plain:'cat',html:'<em>cat</em>'}}};
+  let saved=block;
+  function StyledImage(){const [current,setCurrent]=useState(block);return React.createElement(ImageLabelingEditor,{block:current,scope:'',onChange:next=>{saved=next;setCurrent(next);}});}
+  mount(React.createElement(StyledImage));
+  const field=holder.querySelector('.mb-image-label-zone-row .mb-rich-input');
+  check(field?.querySelector('strong')?.textContent==='lion','image label formatting missing in editor');
+  flushSync(()=>{field.innerHTML='<u>lion</u>';field.dispatchEvent(new Event('input',{bubbles:true}));});
+  check(saved.labelZones[0].answer==='lion'&&saved.labelZones[0].editorFormatting.bank.html==='<u>lion</u>','zone display edit changed answer or lost format');
+  check(['id','x','y','w','h'].every(k=>saved.labelZones[0][k]===block.labelZones[0][k]),'zone display edit changed geometry');
+  const distractorToggle=holder.querySelector('.mb-image-distractors button');
+  flushSync(()=>distractorToggle.click());
+  const distractors=holder.querySelector('.mb-image-distractors textarea');
+  flushSync(()=>{Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set.call(distractors,'dog\ncat');distractors.dispatchEvent(new InputEvent('input',{bubbles:true}));});
+  check(saved.editorFormatting['distractor:1']?.html==='<em>cat</em>'&&!saved.editorFormatting['distractor:0'],'distractor reorder lost its style');
+  mount(React.createElement(ImageLabelingPreview,{key:'styled-image-label',block:saved,scope:'',teacherHints:true}));
+  check(holder.querySelector('.mb-image-label-bank u')?.textContent==='lion'&&holder.querySelector('.mb-image-label-bank em')?.textContent==='cat','styled image bank missing');
+  check(holder.querySelector('.mb-image-label-answer u')?.textContent==='lion','teacher image label lost style');
+  const lion=holder.querySelector('.mb-image-label-bank u').closest('button'),stage=holder.querySelector('.mb-image-label-stage'),rect=stage.getBoundingClientRect();
+  flushSync(()=>lion.click());
+  flushSync(()=>stage.dispatchEvent(new MouseEvent('click',{bubbles:true,clientX:rect.left+rect.width*.2,clientY:rect.top+rect.height*.2})));
+  check(holder.querySelector('.mb-image-label-placed u')?.textContent==='lion','placed image label lost style');
+  const drag={...saved,id:'styled-image-gap',choiceMode:'image_gap',imageGapMode:'drag',labelZones:[{...saved.labelZones[0],answer:'lion|big cat'},saved.labelZones[1]]};
+  mount(React.createElement(ImageGapPreview,{key:'styled-image-gap',block:drag,scope:''}));
+  const dragLion=holder.querySelector('.mb-image-label-bank u')?.closest('button');
+  check(dragLion?.textContent==='lion','alternate answer changed bank text');
+  flushSync(()=>dragLion.click());
+  flushSync(()=>holder.querySelector('button[aria-label="Gap 1"]').click());
+  check(holder.querySelector('button[aria-label="Gap 1"] u')?.textContent==='lion','placed image gap lost style');
+  flushSync(()=>button('Check').click());
+  check(holder.querySelector('.mb-image-label-actions [role="status"]').textContent.includes('1 / 2'),'formatted image gap graded incorrectly');
+  mount(React.createElement(ImageGapPreview,{key:'styled-image-type',block:{...drag,imageGapMode:'type'},scope:''}));
+  check(holder.querySelector('input[aria-label="Gap 1"]')&&!holder.querySelector('.mb-image-label-bank'),'typed image gap must remain a plain input');
+ }
+
  let homeworkWrites=0;
  mount(React.createElement(ExercisePreview,{key:'active-homework',plan:plan(saved),selected:saved.id,scopeKey:'homework:active',studentMode:true,homework:{answers:{},readOnly:false,onChange:()=>homeworkWrites++},onBack:()=>{}}));
  await waitFor(()=>rows().length===3,'active homework ordering');
