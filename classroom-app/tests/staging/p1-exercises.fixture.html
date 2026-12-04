@@ -572,6 +572,39 @@ try{
   check(edited.items[0].choiceAnswerIndices.join(',')==='0'&&edited.items[0].editorFormatting['option:0'].plain==='Second revised'&&!edited.items[0].editorFormatting['option:1'],'bulk removal failed to remap formats');
  }
 
+ // Matching rich labels follow the sides when flipped and survive independent bulk edits.
+ {
+  let edited={...base,id:'rich-matching',type:'matching',items:[{prompt:'Airport',expected:'Аэропорт',editorFormatting:{prompt:{plain:'Airport',html:'<strong>Airport</strong>'},expected:{plain:'Аэропорт',html:'<em>Аэропорт</em>'}}},{prompt:'Gate',expected:'Выход'}]};
+  function RichMatchFixture(){const [block,setBlock]=useState(edited);return React.createElement(ExerciseEditor,{block,onChange:next=>{edited=next;setBlock(next);},onSave:()=>{},saveStatus:'saved'});}
+  mount(React.createElement(RichMatchFixture));
+  check(holder.querySelector('.mb-matching-row .mb-rich-input strong')?.textContent==='Airport','Matching authoring lost left format');
+  flushSync(()=>holder.querySelector('button[aria-label="Flip pair"]').click());
+  check(edited.items[0].prompt==='Аэропорт'&&edited.items[0].editorFormatting.prompt.html==='<em>Аэропорт</em>'&&edited.items[0].editorFormatting.expected.html==='<strong>Airport</strong>','flip failed to swap text and formatting');
+  flushSync(()=>button('Bulk Edit').click());
+  const areas=holder.querySelectorAll('.mb-matching-editor textarea');
+  check(areas.length===2,'Matching bulk inputs missing');
+  flushSync(()=>{Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set.call(areas[1],'Airport revised\nВыход');areas[1].dispatchEvent(new InputEvent('input',{bubbles:true}));});
+  check(edited.items[0].expected==='Airport revised'&&edited.items[0].editorFormatting.prompt.html==='<em>Аэропорт</em>'&&!edited.items[0].editorFormatting.expected,'changing right text must retain left format only');
+  mount(React.createElement(ExercisePreview,{key:'rich-matching-preview',plan:plan(edited),selected:edited.id,scopeKey:'rich-matching-preview',onBack:()=>{}}));
+  await waitFor(()=>holder.querySelector('[data-match-side="left"][data-match-id="0"] em')?.textContent==='Аэропорт','Matching preview lost flipped format');
+ }
+ // Ordering rich labels follow their original item, including free mode.
+ {
+  let edited={...base,id:'rich-order',freeOrdering:true,items:[{prompt:'First',editorFormatting:{prompt:{plain:'First',html:'<strong>First</strong>'}}},{prompt:'Second',editorFormatting:{prompt:{plain:'Second',html:'<em>Second</em>'}}},{prompt:'Third'}]};
+  function RichOrderFixture(){const [block,setBlock]=useState(edited);return React.createElement(ExerciseEditor,{block,onChange:next=>{edited=next;setBlock(next);},onSave:()=>{},saveStatus:'saved'});}
+  mount(React.createElement(RichOrderFixture));
+  check(holder.querySelector('.mb-order-editor-item .mb-rich-input strong')?.textContent==='First','Ordering editor lost rich format');
+  flushSync(()=>button('Bulk Edit').click());
+  const area=holder.querySelector('.mb-items textarea');
+  flushSync(()=>{Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set.call(area,'Second\nThird\nFirst');area.dispatchEvent(new InputEvent('input',{bubbles:true}));});
+  check(edited.items[0].editorFormatting.prompt.html==='<em>Second</em>'&&edited.items[2].editorFormatting.prompt.html==='<strong>First</strong>','Ordering bulk reorder lost styles');
+  mount(React.createElement(OrderingPreview,{block:edited}));
+  check(holder.querySelector('[data-order-item="0"] em')?.textContent==='Second','Ordering preview lost style');
+  const grip=holder.querySelector('[data-order-item="0"] .mb-order-preview-grip');
+  flushSync(()=>grip.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowDown',bubbles:true})));
+  check(holder.querySelectorAll('[data-order-item]')[1].dataset.orderItem==='0'&&holder.querySelector('[data-order-item="0"] em')?.textContent==='Second','Ordering move lost styled item');
+ }
+
  // A single paste must update the saved statements immediately, before changing tabs.
  {
   let edited={...base,id:'tf-bulk-sync',type:'true_false',content:'',items:[]};
