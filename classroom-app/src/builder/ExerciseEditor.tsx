@@ -18,7 +18,7 @@ import {matchingToGapText,hasUnconvertedPairs,switchBlockType,recoveredVersions,
 import {MatchingEditor} from './MatchingExercise';
 import type {Block,Item} from '../planning/model';
 import {blockTypes} from '../planning/model';
-import {RichTextField} from './RichTextField';
+import {RichTextField,FormattingToolbar} from './RichTextField';
 import {formatOf,formatPatch} from './textFormatting';
 import {ui} from '../i18n';
 import {exerciseLabel} from './commands';
@@ -49,6 +49,7 @@ export function ExerciseEditor({block,onChange,onSave,saveStatus,assetScope='',c
    {!noteOpen&&!block.teacherNote?.trim()?<button type="button" className="mb-teacher-note-add" onClick={()=>setNoteOpen(true)}>＋ {ui('Add teacher note')}</button>:
     <div className={'mb-teacher-note-card mb-foldable-note'+(noteOpen?' is-open':'')}><div className="mb-teacher-note-heading"><button type="button" className="mb-teacher-note-toggle" aria-expanded={noteOpen} onClick={()=>setNoteOpen(v=>!v)}><span aria-hidden="true">{noteOpen?'▾':'▸'}</span><strong>{ui('Teacher note')}</strong>{!!block.teacherNote?.trim()&&!noteOpen&&<span className="mb-teacher-note-summary">{block.teacherNote.trim().replace(/\s+/g,' ')}</span>}</button>{noteOpen&&<><span>{ui('Visible only to teacher')}</span><button type="button" aria-label={ui('Remove teacher note')} onClick={()=>{if(!block.teacherNote?.trim()||confirm(document.documentElement.lang==='ru'?'Удалить заметку преподавателя?':'Delete teacher note?')){patch({teacherNote:''});setNoteOpen(false);}}}>×</button></>}</div>{noteOpen&&<textarea rows={3} aria-label={ui('Teacher note')} placeholder={ui('Add instructions or reminders for yourself…')} value={block.teacherNote||''} onChange={e=>patch({teacherNote:e.target.value})}/>}</div>}
   </div>{joinPrevious}</div>
+  <ExerciseInstructionsEditor key={block.id} block={block} onChange={(value,html)=>patch({...formatPatch(block,'instructions',value,html),instructions:value})}/>
   <MissingMedia key={block.id} block={block} include={request=>request.target==='inline'||!(request.target==='media'&&block.type==='video'||request.target==='gallery'&&isGallery(block)||request.target==='label'&&(isImageGap(block)||isImageLabeling(block)))} onChange={onChange}/>
   {(isVocabularyList(block)||isImageGap(block)||isImageLabeling(block)||isGallery(block)||isLetters(block)||isSentence(block)||isColumns(block)||block.type==='true_false'||isMultipleChoice(block)||block.type==='matching')&&!isInlineChoice(block)||block.type==='ranking'||block.type==='video'?<OptionalExerciseContent key={block.id} block={optionalTextBlock} onChange={changeOptionalText} ignoreStoredHtml={!!legacyMedia}/>:null}
   {isVocabularyList(block)?<VocabularyListEditor block={block} onChange={onChange}/>:block.type==='video'?<MediaEditor block={block} onChange={onChange} scope={assetScope}/>:(isImageGap(block)||isImageLabeling(block))?<ImageLabelingEditor block={block} onChange={onChange} scope={assetScope}/>:isGallery(block)?<GalleryEditor block={block} onChange={onChange} scope={assetScope}/>:isLetters(block)?<LettersEditor block={block} onChange={onChange}/>:isSentence(block)?<SentenceEditor block={block} onChange={onChange}/>:isColumns(block)?<ColumnsEditor key={block.id} block={block} onChange={onChange}/>:isInlineChoice(block)?<InlineChoiceEditor block={block} onChange={onChange}/>:block.type==='true_false'?<TrueFalseEditor block={block} onChange={onChange}/>:isMultipleChoice(block)?<MultipleChoiceEditor block={block} onChange={onChange}/>:block.type==='matching'?<MatchingEditor block={block} onChange={onChange}/>:visualGaps?<TypedGapBulkEditor key={block.id+':'+builderType(block)} block={block} onChange={onChange} manual={<GapTextEditor block={block} onChange={onChange}/>}/>:block.type==='ranking'?null:<RichTextField label={ui('Content')} hideLabel value={block.content} html={formatOf(block,'content',block.content)} onChange={(value,html)=>patch({...formatPatch(block,'content',value,html),content:value})}/>} 
@@ -81,6 +82,20 @@ export function OptionalExerciseContent({block,onChange,ignoreStoredHtml=false}:
    <div className={'mb-teacher-note-card mb-foldable-note mb-exercise-text-card'+(open?' is-open':'')}>
     <div className="mb-teacher-note-heading mb-exercise-options-row"><button type="button" className="mb-teacher-note-toggle" aria-expanded={open} onClick={()=>setOpen(v=>!v)}><span aria-hidden="true">{open?'▾':'▸'}</span><strong>{label}</strong>{hasContent&&!open&&<span className="mb-teacher-note-summary">{summary}</span>}</button></div>
     {open&&<RichTextField label={ui('Content')} hideLabel compact value={block.content} html={html} onChange={onChange}/>}
+   </div>}
+ </div>;
+}
+
+/** Instructions remain optional and independent of exercise content and answer keys. */
+export function ExerciseInstructionsEditor({block,onChange}:{block:Block;onChange:(value:string,html:string)=>void}){
+ const [open,setOpen]=useState(false);
+ const ru=document.documentElement.lang.startsWith('ru'),label=ru?'Инструкция ученику':'Instructions';
+ const value=block.instructions||'',html=formatOf(block,'instructions',value);
+ return <div className="mb-optional-exercise-content">
+  {!open&&!value.trim()?<div className="mb-exercise-options-row"><button type="button" className="mb-teacher-note-add" aria-expanded={false} onClick={()=>setOpen(true)}>＋ {ru?'Добавить инструкцию':'Add instructions'}</button></div>:
+   <div className={'mb-teacher-note-card mb-foldable-note mb-exercise-text-card'+(open?' is-open':'')}>
+    <div className="mb-teacher-note-heading mb-exercise-options-row"><button type="button" className="mb-teacher-note-toggle" aria-expanded={open} onClick={()=>setOpen(v=>!v)}><span aria-hidden="true">{open?'▾':'▸'}</span><strong>{label}</strong>{!open&&value.trim()&&<span className="mb-teacher-note-summary">{value.trim().replace(/\s+/g,' ')}</span>}</button></div>
+    {open&&<RichTextField label={label} hideLabel compact value={value} html={html} onChange={onChange} toolbarRender={format=><FormattingToolbar onFormat={format}/>}/>}
    </div>}
  </div>;
 }
