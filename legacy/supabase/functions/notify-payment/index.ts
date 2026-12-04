@@ -16,8 +16,9 @@ function json(body: unknown, status = 200) {
 }
 async function send(chatId: string | number, text: string) {
   const response = await fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {
-    method: "POST", headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ chat_id: chatId, text, disable_web_page_preview: true }),
+    method: "POST", headers: { "Content-Type": "application/json; charset=utf-8" },
+    // ASCII-only JSON preserves Unicode even if an intermediary misreads the encoding.
+    body: JSON.stringify({ chat_id: chatId, text, disable_web_page_preview: true }).replace(/[^\x00-\x7f]/g, c => "\\u" + c.charCodeAt(0).toString(16).padStart(4, "0")),
   });
   const result = await response.json().catch(() => ({}));
   if (!response.ok || !result.ok) throw new Error("Telegram sendMessage failed");
@@ -83,17 +84,17 @@ Deno.serve(async (req) => {
 
   const recipients: Array<{ type: "student" | "teacher"; chat: string | number; message: string }> = [];
   if (student.telegram_chat_id && student.telegram_notify_payments === true) {
-    const countText = wholeLessons === 1 ? "1 занятие" : wholeLessons >= 2 && wholeLessons <= 4 ? `${wholeLessons} занятия` : `${wholeLessons} занятий`;
-    const remainderText = remainder > 0 ? ` и ещё ${money(remainder)} BYN остатка` : "";
+    const countText = wholeLessons === 1 ? "1 \u0437\u0430\u043d\u044f\u0442\u0438\u0435" : wholeLessons >= 2 && wholeLessons <= 4 ? `${wholeLessons} \u0437\u0430\u043d\u044f\u0442\u0438\u044f` : `${wholeLessons} \u0437\u0430\u043d\u044f\u0442\u0438\u0439`;
+    const remainderText = remainder > 0 ? ` \u0438 \u0435\u0449\u0451 ${money(remainder)} BYN \u043e\u0441\u0442\u0430\u0442\u043a\u0430` : "";
     recipients.push({
       type: "student", chat: student.telegram_chat_id,
-      message: `💚 Thank you for topping up your balance!\n\nWe received your payment of ${money(Number(payment.amount))} BYN.\nYour current balance covers ${wholeLessons} lesson(s)${remainder > 0 ? ` with ${money(remainder)} BYN remaining` : ""}.\n\nSee you in class! 😊\n\n💚 Спасибо за пополнение баланса!\n\nНа ваш счёт поступило ${money(Number(payment.amount))} BYN.\nТеперь средств хватит на ${countText}${remainderText} по текущей стоимости.\n\nДо встречи на занятии! 😊\n\nYour personal account / Ваш личный кабинет: https://profiprofit.com/?student=${student.id}`,
+      message: `\ud83d\udc9a Thank you for topping up your balance!\n\nWe received your payment of ${money(Number(payment.amount))} BYN.\nYour current balance covers ${wholeLessons} lesson(s)${remainder > 0 ? ` with ${money(remainder)} BYN remaining` : ""}.\n\nSee you in class! \ud83d\ude0a\n\n\ud83d\udc9a \u0421\u043f\u0430\u0441\u0438\u0431\u043e \u0437\u0430 \u043f\u043e\u043f\u043e\u043b\u043d\u0435\u043d\u0438\u0435 \u0431\u0430\u043b\u0430\u043d\u0441\u0430!\n\n\u041d\u0430 \u0432\u0430\u0448 \u0441\u0447\u0451\u0442 \u043f\u043e\u0441\u0442\u0443\u043f\u0438\u043b\u043e ${money(Number(payment.amount))} BYN.\n\u0422\u0435\u043f\u0435\u0440\u044c \u0441\u0440\u0435\u0434\u0441\u0442\u0432 \u0445\u0432\u0430\u0442\u0438\u0442 \u043d\u0430 ${countText}${remainderText} \u043f\u043e \u0442\u0435\u043a\u0443\u0449\u0435\u0439 \u0441\u0442\u043e\u0438\u043c\u043e\u0441\u0442\u0438.\n\n\u0414\u043e \u0432\u0441\u0442\u0440\u0435\u0447\u0438 \u043d\u0430 \u0437\u0430\u043d\u044f\u0442\u0438\u0438! \ud83d\ude0a\n\nYour personal account / \u0412\u0430\u0448 \u043b\u0438\u0447\u043d\u044b\u0439 \u043a\u0430\u0431\u0438\u043d\u0435\u0442: https://profiprofit.com/?student=${student.id}`,
     });
   }
   if (teacher?.telegram_chat_id) {
     recipients.push({
       type: "teacher", chat: teacher.telegram_chat_id,
-      message: `💰 ${student.name || payment.student || "Student"} topped up their balance by ${money(Number(payment.amount))} BYN.\nNew balance: ${money(balance)} BYN.\nCovers ${wholeLessons} lesson(s)${remainder > 0 ? ` with ${money(remainder)} BYN remaining` : ""}.\n\n💰 ${student.name || payment.student || "Ученик"} пополнил(а) баланс на ${money(Number(payment.amount))} BYN.\nНовый баланс: ${money(balance)} BYN.\nХватит на ${wholeLessons} ${wholeLessons === 1 ? "занятие" : "занятий"}${remainder > 0 ? ` и ${money(remainder)} BYN остатка` : ""}.\n\nStudent account / Кабинет ученика: https://profiprofit.com/?student=${student.id}`,
+      message: `\ud83d\udcb0 ${student.name || payment.student || "Student"} topped up their balance by ${money(Number(payment.amount))} BYN.\nNew balance: ${money(balance)} BYN.\nCovers ${wholeLessons} lesson(s)${remainder > 0 ? ` with ${money(remainder)} BYN remaining` : ""}.\n\n\ud83d\udcb0 ${student.name || payment.student || "\u0423\u0447\u0435\u043d\u0438\u043a"} \u043f\u043e\u043f\u043e\u043b\u043d\u0438\u043b(\u0430) \u0431\u0430\u043b\u0430\u043d\u0441 \u043d\u0430 ${money(Number(payment.amount))} BYN.\n\u041d\u043e\u0432\u044b\u0439 \u0431\u0430\u043b\u0430\u043d\u0441: ${money(balance)} BYN.\n\u0425\u0432\u0430\u0442\u0438\u0442 \u043d\u0430 ${wholeLessons} ${wholeLessons === 1 ? "\u0437\u0430\u043d\u044f\u0442\u0438\u0435" : "\u0437\u0430\u043d\u044f\u0442\u0438\u0439"}${remainder > 0 ? ` \u0438 ${money(remainder)} BYN \u043e\u0441\u0442\u0430\u0442\u043a\u0430` : ""}.\n\nStudent account / \u041a\u0430\u0431\u0438\u043d\u0435\u0442 \u0443\u0447\u0435\u043d\u0438\u043a\u0430: https://profiprofit.com/?student=${student.id}`,
     });
   }
 
