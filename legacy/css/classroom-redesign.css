@@ -2132,7 +2132,7 @@ html[data-theme] #student-live-material[data-compact-student-live] .pp-student-l
  border:1px solid var(--pp-shell-border)!important;border-radius:12px!important;
  background:var(--pp-raised,#fff)!important;box-shadow:0 3px 10px #20113020!important;backdrop-filter:none!important;
 }
-html[data-theme="dark"] #student-live-material[data-compact-student-live] .pp-student-live-header #pointerTools{background:#302a3b!important;box-shadow:none!important;}
+html[data-theme="dark"] #student-live-material[data-compact-student-live] .pp-student-live-header #pointerTools{background:#302a3b!important;box-shadow:0 3px 10px #0003!important;}
 html[data-theme] #student-live-material[data-compact-student-live] .pp-student-live-header #pointerTools button{
  width:32px!important;min-width:32px!important;height:32px!important;min-height:32px!important;padding:4px!important;
  border:0!important;border-radius:8px!important;background:transparent!important;color:var(--text-color)!important;box-shadow:none!important;
