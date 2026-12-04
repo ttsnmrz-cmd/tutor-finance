@@ -61,6 +61,8 @@ BEGIN
    RAISE EXCEPTION 'Unexpected reader owner/security: %',target;
   END IF;
   original:=replace(pg_get_functiondef(target),chr(13),'');
+  opening:=replace(opening,chr(13),'');
+  closing:=replace(closing,chr(13),'');
   IF (length(original)-length(replace(original,opening,'')))<>length(opening)
      OR (length(original)-length(replace(original,closing,'')))<>length(closing)
      OR strpos(original,'pp_strip_private_material_notes')>0 THEN
@@ -71,9 +73,7 @@ BEGIN
   IF target='public.get_public_student_lesson_material(uuid,bigint)'::regprocedure THEN
    patched:=replace(patched,closing,replace(closing,$s$),'[]'::jsonb)))$s$,$s$),'[]'::jsonb))))$s$));
   ELSE
-   patched:=replace(patched,closing,replace(closing,$s$    )
- )$s$,$s$    ))
- )$s$));
+   patched:=replace(patched,closing,overlay(closing placing '))' from strpos(closing,')') for 1));
   END IF;
   IF patched=original OR strpos(patched,'public.pp_strip_private_material_notes(jsonb_set(')=0 THEN
    RAISE EXCEPTION 'Patch failed: %',target;
