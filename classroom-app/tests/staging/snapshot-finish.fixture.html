@@ -37,7 +37,7 @@ if(role){
    return {data:event?.recipient===who?event.payload:null};
   }
   if(name==='get_teacher_calendar_session_notes')return {data:{plain:'',html:''}};
-  if(name==='get_snapshot_progress')return {data:structuredClone(state)};
+  if(name==='get_snapshot_progress_with_status')return {data:{...structuredClone(state),status}};
   if(name==='save_snapshot_progress'){
    if(offline&&who==='student')return {error:{code:'offline'}};
    if(status!=='active'||p.p_revision!==state.revision)return {error:{code:'PT409'}};
@@ -48,6 +48,10 @@ if(role){
    ack=state.revision;return {data:null};
   }
   if(name==='get_snapshot_finish_state')return {data:{snapshot_id:'snapshot',status,revisions:{learner:state.revision}}};
+  if(name==='finish_calendar_live_session_with_saved_progress'){
+   finishCalls++;if(who!=='teacher'||p.p_unconfirmed_students.join()!=='learner'||p.p_revisions.learner!==state.revision)return {error:{code:'PT409'}};
+   status='completed';return {data:null};
+  }
   if(name==='finish_calendar_live_session'){
    finishCalls++;if(who!=='teacher'||ack!==state.revision||p.p_revisions.learner!==state.revision)return {error:{code:'PT412'}};
    status='completed';return {data:null};
@@ -98,7 +102,8 @@ if(role){
   type(student,'drink');
   await until(()=>doc(student).querySelector('[data-snapshot-unsaved]'),'offline student draft missing');
   doc(teacher).querySelector('.mb-snapshot-finish-button').click();
-  await until(()=>doc(teacher).querySelector('.mb-snapshot-finish')?.textContent.includes('Could not verify every student'), 'offline completion did not fail safely',13000);
+  await until(()=>doc(teacher).querySelector('dialog[open] [data-choice=cancel]'),'offline finish did not ask before using server progress',13000);
+  doc(teacher).querySelector('dialog[open] [data-choice=cancel]').click();
   if(status!=='active'||finishCalls||ackCalls)throw Error('offline student was treated as saved');
   offline=false;
   await until(()=>!doc(student).querySelector('[inert]'),'student stayed locked after cancellation');
@@ -111,7 +116,19 @@ if(role){
   doc(teacher).querySelector('.mb-snapshot-finish-button').click();
   await until(()=>status==='completed'&&window.fixtureFinished,'automatic finish did not complete',12000);
   if(!ackCalls||finishCalls!==1)throw Error('missing automatic acknowledgement or duplicate finish');
-  result.textContent='PASS joint lesson: Follow me, Bring here, final drawing, no Pointer traffic, independent inputs, offline retry, reload, restored answer and automatic finish';
+  const savedRevision=state.revision;
+  student.remove();teacher.remove();
+  status='active';window.fixtureFinished=false;ack=null;
+  const teacherOnly=frame('teacher');
+  await until(()=>doc(teacherOnly)?.querySelector('.mb-focus-toggle'),'teacher did not reopen');
+  if(doc(teacherOnly).querySelector('[data-focus-mode="true"]'))doc(teacherOnly).querySelector('.mb-focus-toggle').click();
+  await until(()=>doc(teacherOnly).querySelector('.mb-snapshot-finish-button'),'finish action missing after reopening');
+  doc(teacherOnly).querySelector('.mb-snapshot-finish-button').click();
+  await until(()=>doc(teacherOnly).querySelector('dialog[open] [data-choice=ok]'),'closed student tab did not allow server fallback',13000);
+  doc(teacherOnly).querySelector('dialog[open] [data-choice=ok]').click();
+  await until(()=>status==='completed'&&window.fixtureFinished,'explicit server fallback failed');
+  if(state.revision!==savedRevision||finishCalls!==2)throw Error('fallback changed server progress or finished twice');
+  result.textContent='PASS joint lesson: Follow me, Bring here, Draw, no Pointer traffic, offline cancellation, retry, reload, automatic finish and explicit offline fallback';
  }catch(error){result.textContent='FAIL '+error.message;}
 }
 </script>
