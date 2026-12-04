@@ -102,7 +102,12 @@ try{
  check(meta.closest('.mb-builder-toolbar'),'lesson metadata created a separate header row');
  check(!builder.querySelector('.mb-builder-toolbar :is(.mb-structure-toggle,.mb-builder-settings-toggle,.mb-readiness-control)'),'material controls duplicated in top toolbar');
 
- toggle.click();await waitFor(()=>builder.dataset.focusMode==='true','Builder header must collapse');
+ const header=builder.querySelector('.mb-builder-toolbar[data-header-click-toggle="true"]');
+ check(header&&toggle.classList.contains('pp-header-keyboard-toggle'),'Builder background toggle or keyboard access missing');
+ header.click();await waitFor(()=>builder.dataset.focusMode==='true','Builder background click must collapse');
+ header.querySelector('.mb-save-state').click();check(builder.dataset.focusMode==='true','save status click unexpectedly expanded header');
+ header.click();await waitFor(()=>!builder.dataset.focusMode,'Builder background click must expand');
+ toggle.click();await waitFor(()=>builder.dataset.focusMode==='true','Builder keyboard toggle must collapse');
  check(!builder.querySelector('.mb-breadcrumb'),'collapsed breadcrumbs visible');
  check(!builder.querySelector('.mb-builder-material-meta'),'collapsed metadata visible');
  check(!!builder.querySelector('.mb-editor'),'focus mode removed exercise editor');
