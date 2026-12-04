@@ -377,3 +377,30 @@ test('gap formatting preserves plain keys, placeholders, field sizes and bank di
  assert.deepEqual(round.map(b=>b.items),result.map(b=>b.items));
  assert.deepEqual(round.map(b=>b.editorFormatting),result.map(b=>b.editorFormatting));
 });
+
+
+test('image label display formatting survives Exchange without changing zone geometry or alternate keys',()=>{
+ const {plan}=parseExchange(raw),stage=plan.stages[0],{editorFormatting:readingFormat,...base}=plan.blocks[0];
+ const zone={id:'z1',answer:'gate',x:10,y:12,w:20,h:8,shape:'rectangle',editorFormatting:{bank:{plain:'gate',html:'<strong>gate</strong>'}}};
+ const label={...base,type:'text',choiceMode:'image_labeling',content:'**Label** the picture.',items:[],labelZones:[zone],labelDistractors:['desk'],editorFormatting:{'distractor:0':{plain:'desk',html:'<em>desk</em>'}}};
+ const gap={...label,choiceMode:'image_gap',imageGapMode:'drag',labelZones:[{...zone,answer:'gate|boarding gate'}]};
+ const typed={...gap,imageGapMode:'type'};
+ const blocks=appendExercises(plan,stage.id,[label,gap,typed]).blocks.slice(-3);
+ for(let i=0;i<blocks.length;i++){
+  const source=[label,gap,typed][i],actual=blocks[i];
+  assert.notEqual(actual.labelZones[0].id,'z1');
+  assert.deepEqual({...actual.labelZones[0],id:'z1'},source.labelZones[0]);
+  assert.deepEqual(actual.labelDistractors,source.labelDistractors);
+  assert.deepEqual(actual.editorFormatting['distractor:0'],source.editorFormatting['distractor:0']);
+  assert.equal(actual.editorFormatting.content.html,'<strong>Label</strong> the picture.');
+ }
+ const envelope={format:'profiprofit-exchange',version:1,kind:'exercises',blocks};
+ const parsed=parseExchange(JSON.stringify(envelope));
+ const repeated=appendExercises(plan,stage.id,parsed.blocks).blocks.slice(-3);
+ for(let i=0;i<blocks.length;i++){
+  assert.deepEqual({...repeated[i].labelZones[0],id:blocks[i].labelZones[0].id},blocks[i].labelZones[0]);
+  assert.deepEqual(repeated[i].editorFormatting,blocks[i].editorFormatting);
+ }
+ const invalid=structuredClone(envelope);invalid.blocks[0].labelZones[0].editorFormatting.bank.html=7;
+ assert.throws(()=>parseExchange(JSON.stringify(invalid)),/editorFormatting/);
+});
