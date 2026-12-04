@@ -2,6 +2,32 @@
 
 Используйте [JSON Schema](profiprofit-exchange-v1.schema.json), [чистый учебный пример на 60 минут](profiprofit-exchange-v1.teaching.example.json), [пример всех 19 режимов](profiprofit-exchange-v1.fixture.json) и [справочник полей и форматирования](full-lesson-import-export.md). [Расширенный QA JSON](profiprofit-exchange-v1.formatting-qa.fixture.json) предназначен для тестирования, не для подражания при генерации: он содержит намеренно неполные медиа и неподдерживаемые HTML-пробы.
 
+## Как преподавателю подготовить урок с ChatGPT
+
+1. Откройте новый чат в ChatGPT. Если вы регулярно готовите материалы, можно создать отдельный проект и сохранить в нём эти файлы, чтобы не повторять настройку в каждом чате.
+2. Скачайте и приложите три файла: [эту инструкцию](profiprofit-exchange-v1-chatgpt.md), [JSON Schema](profiprofit-exchange-v1.schema.json) и [рабочий пример урока](profiprofit-exchange-v1.teaching.example.json). Это правила формата, а не шаблон темы урока. Попросите ChatGPT прочитать их перед генерацией.
+3. Опишите учебную задачу: тему, уровень CEFR, возрастную группу, длительность, цели, методику, пожелания к упражнениям, домашней работе и медиа. Можно добавить обезличенные заметки о предыдущих уроках и типичных ошибках. Не передавайте персональные ссылки, пароли или ненужные персональные данные учеников.
+4. Согласуйте план и содержание. Затем попросите ChatGPT выдать готовый файл `.json` по правилам Exchange v1 — полный урок (`kind: lesson`) или набор упражнений (`kind: exercises`).
+
+**Пример запроса для целого урока (измените параметры под себя):**
+
+> Изучи приложенные инструкции ProfiProfit Exchange v1, JSON Schema и рабочий пример. Подготовь урок английского на 60 минут для взрослого ученика уровня B1 на тему путешествий. Сначала предложи план и упражнения, затем после моего согласования создай полный проверенный JSON-файл Exchange v1 (kind: lesson). Заполни инструкции, правильные ответы, заметки преподавателя, тайминг и теги. Используй поддерживаемое Markdown-форматирование. Отдельно перечисли медиафайлы, которые мне нужно прикрепить.
+
+5. В ProfiProfit откройте «Материалы» → «Импорт» (для полного урока) или «Импорт упражнений» внутри существующего урока. Выберите полученный JSON-файл или вставьте сам JSON без обрамляющих обратных кавычек. Нажмите «Проверить», прикрепите необходимые медиафайлы или выберите их позже, затем нажмите «Импортировать».
+6. Проверьте полученный материал в конструкторе и предпросмотре: инструкции, правильные ответы, форматирование, изображения, аудио и видео. Успешная проверка формата не гарантирует методическую или фактическую точность материала. При ошибке передайте ChatGPT текст ошибки без персональных данных и попросите исправить JSON по схеме.
+
+## Preparing a lesson with ChatGPT (English)
+
+Open a chat or create a dedicated project for lesson preparation. Download and attach this [generation guide](profiprofit-exchange-v1-chatgpt.md), the [JSON Schema](profiprofit-exchange-v1.schema.json) and the [working lesson example](profiprofit-exchange-v1.teaching.example.json). The technical instructions are in Russian; ChatGPT can follow them while writing teaching materials in your chosen language.
+
+Describe the topic, CEFR level, age group, duration, objectives, methodology and desired activities. Add anonymized previous-lesson notes if helpful; do not share student access links, passwords or unnecessary personal data.
+
+**Example prompt:**
+
+> Read the attached ProfiProfit Exchange v1 instructions, JSON Schema and example. Prepare a 60-minute English lesson for an adult at B1 level on travel. First propose the plan and exercises. After my approval, generate a complete, validated Exchange v1 JSON file (kind: lesson), including instructions, answer keys, teacher notes, timing, tags and supported Markdown formatting. List any media I need to attach separately.
+
+For a set of exercises, ask for `kind: exercises` instead. In ProfiProfit, open Materials → Import for a complete lesson, or Import exercises in an existing lesson. Upload the JSON file or paste raw JSON without code fences. Select Validate, attach requested media or choose them later, then Import. Review the content, keys, formatting and media in Preview before teaching. If validation fails, give ChatGPT the error message without personal data and ask it to correct the JSON against the schema.
+
 ## Инструкция для ChatGPT
 
 Подготовь готовый к импорту файл JSON ProfiProfit Exchange v1. Учитывай тему, уровень, возраст, цели, предыдущие уроки, темп и ошибки ученика, если эти сведения предоставлены. Сначала согласуй перечень упражнений, если пользователь не просит сразу полный JSON. Не добавляй вымышленные сведения о реально существующих учебниках, видео или ученике.

@@ -50,3 +50,13 @@ dialog.pp-import-dialog .pp-import-body input[type=file]::file-selector-button{f
 dialog.pp-import-dialog .pp-import-body input[type=file]:focus-visible{outline:2px solid #7953a6!important;outline-offset:1px;}
 html[data-theme] dialog.pp-import-dialog footer.mb-dialog-actions,
 dialog.pp-import-dialog footer.mb-dialog-actions{flex:0 0 auto;margin:0!important;padding-top:12px;border-top:1px solid var(--pp-shell-border,var(--line,GrayText));flex-wrap:wrap;}
+
+/* Contextual preparation guide stays collapsed until requested. */
+dialog.pp-import-dialog .pp-import-ai-guide{border:1px solid var(--pp-shell-border,var(--line,GrayText));border-radius:8px;margin:0 0 12px;padding:10px 12px;min-width:0;font-size:13px;line-height:1.55;}
+dialog.pp-import-dialog .pp-import-ai-guide summary{cursor:pointer;font-weight:650;}
+dialog.pp-import-dialog .pp-import-ai-guide summary:focus-visible{outline:2px solid #7953a6;outline-offset:3px;}
+dialog.pp-import-dialog .pp-import-ai-guide ol{list-style:decimal outside;margin:10px 0 0;padding-inline-start:20px;}
+dialog.pp-import-dialog .pp-import-ai-guide ol>li+li{margin-top:8px;}
+dialog.pp-import-dialog .pp-import-guide-links{list-style:disc outside;margin:4px 0;padding-inline-start:18px;}
+dialog.pp-import-dialog .pp-import-guide-links a{color:inherit;text-decoration:underline;text-underline-offset:2px;overflow-wrap:anywhere;}
+dialog.pp-import-dialog .pp-import-guide-prompt{margin:6px 0 0;padding:10px;border-radius:6px;background:var(--pp-surface,var(--soft,Canvas));border:1px solid var(--pp-shell-border,var(--line,GrayText));white-space:pre-wrap;overflow-wrap:anywhere;user-select:text;}

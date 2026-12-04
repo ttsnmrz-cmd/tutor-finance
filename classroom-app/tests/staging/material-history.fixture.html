@@ -37,6 +37,13 @@ try{
  importTrigger.click();
  const importDialog=await waitFor(()=>host.querySelector('dialog.pp-exchange-dialog[open]'),'import dialog missing');
  check(importDialog.classList.contains('mb-dialog')&&document.activeElement===importDialog.querySelector('textarea'),'import modal or paste autofocus missing');
+ const importGuide=importDialog.querySelector('.pp-import-ai-guide');
+ check(importGuide&&!importGuide.open&&importGuide.querySelector('summary').textContent.includes('ChatGPT'),'collapsed ChatGPT import guide missing');
+ importGuide.querySelector('summary').click();
+ check(importGuide.open&&importGuide.querySelectorAll('a[target="_blank"][rel="noopener noreferrer"]').length===3,'AI guide reference links missing');
+ check(importGuide.querySelector('.pp-import-guide-prompt').textContent.includes('kind: lesson'),'lesson generation prompt missing');
+ importGuide.querySelector('summary').click();
+ check(!importGuide.open,'AI guide did not collapse');
  const importBody=importDialog.querySelector('.pp-import-body'),importFooter=importDialog.querySelector('footer');
  check(importBody&&importFooter&&getComputedStyle(importBody).overflowY==='auto','import scrollport missing');
  const importTallContent=document.createElement('div');importTallContent.style.height='1600px';importBody.append(importTallContent);
