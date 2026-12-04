@@ -109,6 +109,18 @@ function pipeCells(line:string):string[]|undefined{
 
 export function blockExchangeMarkdown(source:string):RichEntry|undefined{
  const lines=source.replace(/\r\n?/g,'\n').split('\n');
+ // Rectangular standalone TSV (e.g. pasted spreadsheet cells). Avoid treating
+ // indented prose or a mixed-content exercise as a table.
+ const tsvLines=source.replace(/\r\n?/g,'\n').replace(/^\n+|\n+$/g,'').split('\n');
+ if(tsvLines.length>=2&&tsvLines.length<=500&&tsvLines.every(line=>line.includes('\t')&&!/^\s*(?:\x60{3,}|~{3,})/.test(line))){
+  const rows=tsvLines.map(line=>line.split('\t'));
+  const width=rows[0].length;
+  if(width>=2&&width<=50&&rows.every(row=>row.length===width)&&rows[0].every(cell=>cell.trim())){
+   const parsed=rows.map(row=>row.map(cell=>inline(cell.trim())));
+   return {plain:parsed.map(row=>row.map(cell=>cell.plain).join('\n')).join('\n'),html:'<table data-table-width="85" data-table-borders="visible"><tbody>'+parsed.map(row=>'<tr>'+row.map(cell=>'<td>'+cell.html+'</td>').join('')+'</tr>').join('')+'</tbody></table>'};
+  }
+ }
+
  // The first-stage inline parser handles multiline spoilers. Do not split their contents
  // into headings or lists. Only closed, non-interactive code fences become code blocks.
  const protectedLines=new Set<number>(),fencedLines=new Set<number>(),closedFences=new Map<number,number>();let fence='',fenceStart=-1,spoiler=false;
