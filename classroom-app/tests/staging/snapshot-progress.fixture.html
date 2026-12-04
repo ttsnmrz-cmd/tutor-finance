@@ -27,7 +27,7 @@ setProfiProfitSupabase({
     if(name === 'save_snapshot_progress'){
       rpcWrites++;
       if(!reopened) return {error:{code:'offline'}};
-    }else if(name !== 'get_snapshot_progress')throw Error('unexpected RPC');
+    }else if(name !== 'get_snapshot_progress_with_status')throw Error('unexpected RPC');
     if(gateway){
       const response=await fetch('http://127.0.0.1:55492/rpc/'+name,{method:'POST',
         headers:{'Content-Type':'application/json',Authorization:'Bearer '+gateway.key},
@@ -37,7 +37,7 @@ setProfiProfitSupabase({
       if(name==='save_snapshot_progress'){value.state=payload.p_state;value.revision=data;}
       return {data};
     }
-    if(name === 'get_snapshot_progress') return {data: structuredClone(value)};
+    if(name === 'get_snapshot_progress_with_status') return {data: structuredClone(value)};
     if(payload.p_revision !== value.revision) return {error:{code:'PT409'}};
     value.state=payload.p_state;
     value.revision++;
