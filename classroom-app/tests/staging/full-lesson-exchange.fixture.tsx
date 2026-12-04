@@ -228,6 +228,18 @@ try{
  const paragraphGroup=paragraphTrigger.parentElement!;
  paragraphGroup.dispatchEvent(new PointerEvent('pointerout',{pointerType:'mouse',bubbles:true,relatedTarget:document.body}));await delay();
  assert(!listHost.querySelector('.mb-paragraph-menu'),'Paragraph popover did not close on pointer exit');
+ const extraTrigger=listHost.querySelector<HTMLButtonElement>('[aria-label="More text formatting"]')!;
+ extraTrigger.click();await delay();
+ const extraMenu=listHost.querySelector<HTMLElement>('.mb-extra-format-menu')!;
+ assert(extraMenu,'Additional formatting popover missing');
+ const extraItem=extraMenu.querySelector('button')!;
+ extraTrigger.dispatchEvent(new PointerEvent('pointerout',{pointerType:'mouse',bubbles:true,relatedTarget:extraItem}));await delay();
+ assert(listHost.querySelector('.mb-extra-format-menu'),'Popover closed when moving into menu');
+ extraItem.dispatchEvent(new PointerEvent('pointerout',{pointerType:'mouse',bubbles:true,relatedTarget:document.body}));await delay();
+ assert(!listHost.querySelector('.mb-extra-format-menu'),'Additional formatting popover did not close on pointer exit');
+ extraTrigger.click();await delay();
+ extraTrigger.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));await delay();
+ assert(!listHost.querySelector('.mb-extra-format-menu'),'Additional formatting popover did not close on Escape');
  // Check independent Instructions in the editor and the common preview path.
  const instructionBlock=appendExercises(saved!,saved!.stages[0].id,[{...markdown,instructions:'**Read first.** ||Hint||'}]).blocks.at(-1)!;
  const noInstruction={...instructionBlock,id:'empty-instructions',instructions:''};
