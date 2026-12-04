@@ -10,9 +10,11 @@ on:
       - 'legacy/js/calendar-live-entry.js'
       - 'legacy/js/app.js'
       - 'legacy/js/platform-admin.js'
+      - 'legacy/js/system-health.js'
       - 'tests/platform-admin.test.cjs'
       - 'tests/student-live-link.test.cjs'
       - 'tests/platform-admin-browser.html'
+      - 'tests/system-health-browser.html'
       - 'legacy/css/classroom-redesign.css'
       - 'legacy/css/design-system.css'
       - 'legacy/js/i18n.js'
@@ -89,6 +91,11 @@ jobs:
           "$chrome" --headless=new --no-sandbox --disable-dev-shm-usage --virtual-time-budget=10000 --window-size=1280,900 --dump-dom "file://$PWD/tests/platform-admin-browser.html" > /tmp/platform-admin.html
           grep -oE '<output id="result">[^<]*</output>' /tmp/platform-admin.html
           grep -q '<output id="result">PASS' /tmp/platform-admin.html
+          for size in 390,844 1280,900; do
+            "$chrome" --headless=new --no-sandbox --disable-dev-shm-usage --virtual-time-budget=10000 --window-size="$size" --dump-dom "file://$PWD/tests/system-health-browser.html" > /tmp/system-health.html
+            grep -oE '<output id="result">[^<]*</output>' /tmp/system-health.html
+            grep -q '<output id="result">PASS' /tmp/system-health.html
+          done
           "$chrome" --headless=new --no-sandbox --disable-dev-shm-usage --virtual-time-budget=10000 --window-size=1280,900 --dump-dom "file://$PWD/tests/p2-portal-browser.html" > /tmp/p2-portal.html
           grep -oE '<output id="result">[^<]*</output>' /tmp/p2-portal.html
           grep -q '<output id="result">PASS' /tmp/p2-portal.html

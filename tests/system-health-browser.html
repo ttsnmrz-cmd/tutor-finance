@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>System Health browser regression</title>
+<link rel="stylesheet" href="../legacy/css/design-system.css">
+<main id="platform-admin-content"></main>
+<output id="result">PENDING</output>
+<script>
+let platformAdmin=true, language='en', fail=false, healthCalls=0;
+window.currentUser={id:'synthetic-admin'};
+window.getLanguage=()=>language;
+const now=new Date().toISOString();
+const past=new Date(Date.now()-3*86400000).toISOString();
+const reset='2030-01-02T00:00:00Z', deadline='2030-01-18T00:00:00Z';
+const supabaseClient={rpc:async name=>{
+  if(name==='get_platform_admin_dashboard_v2')return {data:{version:2,teachers:[]}};
+  if(name!=='get_platform_system_health')throw Error('Unexpected request');
+  healthCalls++;
+  if(fail)return {error:{code:'503'}};
+  return {data:{measured_at:now,database_bytes:1024,storage_bytes:null,observations:{
+    egress_uncached:{value:60,quota:100,measured_at:now,reset_at:reset},
+    egress_cached:{value:80,quota:100,measured_at:now,reset_at:reset},
+    logs_ingest:{value:105,quota:100,measured_at:now,reset_at:reset},
+    rest_requests:{value:0,measured_at:now},
+    realtime_requests:{value:5,measured_at:past},
+    fair_use:{event_at:deadline,measured_at:now},
+    backup_database:{event_at:past,measured_at:now},
+  }}};
+}};
+</script>
+<script src="../legacy/js/platform-admin.js"></script>
+<script src="../legacy/js/system-health.js"></script>
+<script>
+(async()=>{
+ const output=document.getElementById('result'), panel=document.getElementById('platform-admin-content');
+ const check=(condition,message)=>{if(!condition)throw Error(message);};
+ const button=name=>[...panel.querySelectorAll('button')].find(x=>x.textContent===name);
+ const row=name=>[...panel.querySelectorAll('dt')].find(x=>x.textContent===name)?.parentElement;
+ try{
+  await ppAdminLoad();
+  button('System Health').click();
+  await ppAdminLoadHealth();
+  await Promise.resolve();
+  check(panel.querySelectorAll('.pp-health-card').length===4,'four cards');
+  for(const state of ['warning','critical','exceeded','stale','overdue','unavailable']){
+   check(panel.querySelector('[data-status="'+state+'"]'),'missing state: '+state);
+  }
+  check(row('REST requests').querySelector('strong').textContent==='0','measured zero lost');
+  check(row('Server errors (5xx)').querySelector('strong').textContent==='—','unknown displayed as zero');
+  check(row('Fair Use deadline').textContent.includes(ppAdminDate(deadline))&&!row('Fair Use deadline').textContent.includes(ppAdminDate(reset)),'deadline confused with reset');
+  check(row('Uncached egress').textContent.includes(ppAdminDate(reset)),'missing reset');
+  check(panel.querySelector('.pp-health-top [data-metric="fair_use"]'),'Fair Use not in overview');
+  check(!panel.querySelector('.pp-health-grid [data-metric="fair_use"]'),'Fair Use duplicated in quota grid');
+  check(panel.querySelectorAll('.pp-health-card.quota [data-metric]').length===7,'quota grid metric count');
+  check(row('Database size').querySelector('strong').textContent==='1 KiB','binary unit mislabeled');
+  check(row('Uncached egress').querySelector('.pp-health-progress i').style.width==='60%','warning bar');
+  check(row('Log ingestion').querySelector('.pp-health-progress i').style.width==='100%','over-limit bar not capped');
+  check(row('Log ingestion').querySelector('.pp-health-percent').textContent==='105%','over-limit percent lost');
+  check(panel.querySelector('.pp-health-alerts').textContent.includes('Log ingestion'),'critical warning missing from overview');
+  check(!panel.querySelector('.pp-health-alerts').textContent.includes('Realtime requests'),'stale metric incorrectly reported as a current critical warning');
+  const info=row('Uncached egress').querySelector('details');
+  check(info.querySelector('.pp-health-tooltip').textContent.includes('Supabase Usage'),'source missing from tooltip');
+  info.querySelector('summary').click();
+  check(info.open,'tooltip did not open');
+  info.querySelector('summary').dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));
+  check(!info.open,'Escape did not close tooltip');
+  button('Back to administration').click();
+  button('System Health').click();
+  check(healthCalls===1,'opening used more than one request within cache window');
+  for(const [lang,heading] of [['en','System Health'],['ru','Состояние системы']]){
+   for(const theme of ['light','dark']){
+    language=lang;
+    document.documentElement.lang=lang;
+    document.documentElement.dataset.theme=theme;
+    window.dispatchEvent(new Event('profiprofit:language'));
+    check(panel.querySelector('h2').textContent===heading,'locale change lost page');
+    check(panel.scrollWidth<=document.documentElement.clientWidth,'horizontal overflow in '+lang+' '+theme);
+   }
+  }
+  fail=true;
+  await ppAdminLoadHealth(true);
+  check(healthCalls===2 && panel.textContent.includes('Не удалось обновить данные'),'refresh failure not reported');
+  check(row('Размер БД').querySelector('strong').textContent!=='—','refresh discarded last sample');
+  platformAdmin=false;
+  await ppAdminLoad();
+  check(!panel.querySelector('.pp-health-grid') && healthCalls===2,'admin data remains after access loss');
+  output.textContent='PASS System Health browser';
+ }catch(error){output.textContent='FAIL '+error.message;}
+})();
+</script>
+</html>
