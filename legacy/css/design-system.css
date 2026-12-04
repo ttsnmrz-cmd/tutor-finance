@@ -1367,6 +1367,17 @@ html[data-theme] body :is(button,input[type="button"],input[type="submit"],[role
 .pp-admin-muted{color:var(--muted,#737987);font-size:12px;}
 .pp-admin-heading p{margin:3px 0 0;}
 .pp-admin-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(132px,1fr));gap:10px;margin-bottom:14px;}
+.pp-health-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:12px;align-items:start;}
+.pp-health-card{min-width:0;margin:0;}
+.pp-health-card dl{margin:0;}
+.pp-health-row{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:start;gap:4px 12px;padding:8px 0;}
+.pp-health-row+.pp-health-row{border-top:1px solid var(--pp-shell-border,var(--border-color,#dedce6));}
+.pp-health-row dt{font-weight:650;}
+.pp-health-value{display:grid;gap:3px;margin:0;min-width:0;overflow-wrap:anywhere;font-variant-numeric:tabular-nums;}
+.pp-health-status{justify-self:start;padding:2px 6px;border-radius:6px;border:1px solid currentColor;font-size:.75rem;}
+.pp-health-status[data-status="warning"]{color:var(--pp-health-warning,#805500);}
+.pp-health-status:is([data-status="critical"],[data-status="exceeded"],[data-status="overdue"]){color:var(--pp-health-critical,#a1283a);}
+html[data-theme="dark"] .pp-health-grid{--pp-health-warning:#ffd378;--pp-health-critical:#ff9baa;}
 .pp-admin-metric,.pp-admin-chart,.pp-admin-table-wrap{background:var(--card,var(--card-bg,#fff));border:1px solid var(--pp-shell-border,var(--border-color,#dedce6));border-radius:var(--pp-panel-radius,14px);padding:12px;}
 .pp-admin-metric strong{display:block;font-size:25px;font-weight:800;line-height:1.35;font-variant-numeric:tabular-nums;}
 .pp-admin-chart{margin-bottom:14px;}
