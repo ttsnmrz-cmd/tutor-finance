@@ -783,3 +783,11 @@ html[data-theme] .mb-authoring>.mb-builder-toolbar[data-header-click-toggle="tru
  width:auto!important;height:30px!important;padding:4px 10px!important;clip-path:none;transform:translateX(-50%)!important;
  z-index:50!important;outline:2px solid #d99b26!important;background:var(--pp-raised,var(--card,#fff))!important;color:var(--ink,inherit)!important;
 }
+
+/* Match the compact image picker for audio/video uploads. */
+dialog.mb-media-picker .mb-media-upload-progress{display:grid;gap:6px;margin:12px 0;color:var(--muted);font-size:12px;overflow-wrap:anywhere}
+dialog.mb-media-picker .mb-media-upload-progress progress{width:100%;height:8px;accent-color:var(--purple)}
+dialog.mb-media-picker .mb-media-upload-requirements{display:grid;gap:9px;margin-top:14px;font-size:12px;line-height:1.45;color:var(--muted)}
+dialog.mb-media-picker .mb-media-upload-requirements p{margin:0;display:grid;gap:3px}
+dialog.mb-media-picker .mb-media-upload-requirements strong{font-size:13px;color:var(--ink)}
+dialog.mb-media-picker .mb-media-upload-tip{color:var(--muted)}
