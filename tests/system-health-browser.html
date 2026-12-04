@@ -21,7 +21,7 @@ const supabaseClient={rpc:async name=>{
   return {data:{measured_at:now,database_bytes:1024,storage_bytes:null,observations:{
     egress_uncached:{value:60,quota:100,measured_at:now,reset_at:reset},
     egress_cached:{value:80,quota:100,measured_at:now,reset_at:reset},
-    logs_ingest:{value:100,quota:100,measured_at:now,reset_at:reset},
+    logs_ingest:{value:105,quota:100,measured_at:now,reset_at:reset},
     rest_requests:{value:0,measured_at:now},
     realtime_requests:{value:5,measured_at:past},
     fair_use:{event_at:deadline,measured_at:now},
@@ -50,6 +50,21 @@ const supabaseClient={rpc:async name=>{
   check(row('Server errors (5xx)').querySelector('strong').textContent==='—','unknown displayed as zero');
   check(row('Fair Use deadline').textContent.includes(ppAdminDate(deadline))&&!row('Fair Use deadline').textContent.includes(ppAdminDate(reset)),'deadline confused with reset');
   check(row('Uncached egress').textContent.includes(ppAdminDate(reset)),'missing reset');
+  check(panel.querySelector('.pp-health-top [data-metric="fair_use"]'),'Fair Use not in overview');
+  check(!panel.querySelector('.pp-health-grid [data-metric="fair_use"]'),'Fair Use duplicated in quota grid');
+  check(panel.querySelectorAll('.pp-health-card.quota [data-metric]').length===7,'quota grid metric count');
+  check(row('Database size').querySelector('strong').textContent==='1 KiB','binary unit mislabeled');
+  check(row('Uncached egress').querySelector('.pp-health-progress i').style.width==='60%','warning bar');
+  check(row('Log ingestion').querySelector('.pp-health-progress i').style.width==='100%','over-limit bar not capped');
+  check(row('Log ingestion').querySelector('.pp-health-percent').textContent==='105%','over-limit percent lost');
+  check(panel.querySelector('.pp-health-alerts').textContent.includes('Log ingestion'),'critical warning missing from overview');
+  check(!panel.querySelector('.pp-health-alerts').textContent.includes('Realtime requests'),'stale metric incorrectly reported as a current critical warning');
+  const info=row('Uncached egress').querySelector('details');
+  check(info.querySelector('.pp-health-tooltip').textContent.includes('Supabase Usage'),'source missing from tooltip');
+  info.querySelector('summary').click();
+  check(info.open,'tooltip did not open');
+  info.querySelector('summary').dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));
+  check(!info.open,'Escape did not close tooltip');
   button('Back to administration').click();
   button('System Health').click();
   check(healthCalls===1,'opening used more than one request within cache window');
