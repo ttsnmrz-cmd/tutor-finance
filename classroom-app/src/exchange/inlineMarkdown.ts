@@ -58,7 +58,7 @@ export function inlineExchangeMarkdown(source:string):RichEntry|undefined{
 export function normalizeExchangeContent<T extends {content:string}>(block:T):T{
  const owner=block as T&{editorFormatting?:Record<string,RichEntry>};
  // An explicit entry is authoritative, even if stale; do not silently replace it.
- if(owner.editorFormatting?.content!==undefined)return block;
+ if(owner.editorFormatting?.content!==undefined||/^https?:\/\/\S+$/i.test(block.content.trim()))return block;
  const rich=inlineExchangeMarkdown(block.content);
  if(!rich)return block;
  return {...block,content:rich.plain,editorFormatting:{...owner.editorFormatting,content:rich}};
