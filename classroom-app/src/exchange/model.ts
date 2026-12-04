@@ -1,7 +1,7 @@
-import {normalizeExchangeContent} from './inlineMarkdown.ts';
+import {normalizeExchangeContent,inlineExchangeMarkdown} from './inlineMarkdown.ts';
 import {IMAGE_MIME_TYPES,MEDIA_MIME_TYPES,MAX_IMAGE_BYTES,MAX_AUDIO_BYTES,MAX_VIDEO_BYTES,MAX_BLOCK_MEDIA_FILES,MAX_GALLERY_IMAGES,MAX_PACKAGE_BYTES,MAX_PACKAGE_MEDIA_BYTES,PACKAGE_LIMIT_MESSAGE} from '../planning/assetLimits.ts';
 import {blockTypes, type Block, type Plan} from '../planning/model.ts';
-import {answerIndices, builderType, type ChoiceItem} from '../builder/choiceData.ts';
+import {answerIndices, builderType, withChoiceKeys, type ChoiceItem} from '../builder/choiceData.ts';
 
 export type MediaRequest = {
  id:string;
@@ -214,8 +214,37 @@ export function blockWarnings(block:ExchangeBlock,ru=false):string[]{
  return warnings;
 }
 
+// Choice labels can use inline emphasis but must not contain interactive markup.
+function normalizeChoiceLabels(block:Block):Block{
+ const mode=builderType(block);
+ if(mode!=='multiple_choice'&&mode!=='true_false')return block;
+ const rich=(value:string)=>!/\|\||[\r\n]|⟦choice:|\]\(|https?:\/\//i.test(value)?inlineExchangeMarkdown(value):undefined;
+ const items=block.items.map(base=>{
+  const item=base as ChoiceItem&{editorFormatting?:Record<string,{plain:string;html:string}>};
+  let next={...item},format={...item.editorFormatting},changed=false,optionsChanged=false;
+  if(format.prompt===undefined){
+   const entry=rich(item.prompt);
+   if(entry){next.prompt=entry.plain;format.prompt=entry;changed=true;}
+  }
+  if(mode==='multiple_choice'&&item.options){
+   next.options=item.options.map((value,i)=>{
+    const key='option:'+i,entry=format[key]===undefined?rich(value):undefined;
+    if(!entry)return value;
+    format[key]=entry;changed=true;optionsChanged=true;return entry.plain;
+   });
+   if(optionsChanged){
+    const keys=answerIndices(item);
+    // Resolve the legacy text key BEFORE normalizing labels; never guess a key.
+    next=keys.length?withChoiceKeys(next,keys):{...next,choiceAnswerIndices:[]};
+   }
+  }
+  return changed?{...next,editorFormatting:format}:item;
+ });
+ return {...block,items};
+}
+
 function remapBlock(block:Block):Block{
- const copy=normalizeExchangeContent(structuredClone(block)) as Block&{columns?:{id:string}[];labelZones?:{id:string}[];editorFormatting?:Record<string,{plain:string;html:string}>;mediaRequests?:MediaRequest[]};
+ const copy=normalizeChoiceLabels(normalizeExchangeContent(structuredClone(block))) as Block&{columns?:{id:string}[];labelZones?:{id:string}[];editorFormatting?:Record<string,{plain:string;html:string}>;mediaRequests?:MediaRequest[]};
  const columns=new Map(copy.columns?.map(column=>[column.id,crypto.randomUUID()]));
  copy.columns?.forEach(column=>{column.id=columns.get(column.id)!;});
  copy.labelZones?.forEach(zone=>{zone.id=crypto.randomUUID();});
