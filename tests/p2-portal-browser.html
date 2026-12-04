@@ -133,13 +133,18 @@ try{
   }
   const cancelStyle=getComputedStyle(actionDialog.querySelector('button:not(.primary)'));
   check(cancelStyle.height===saveStyle.height&&cancelStyle.fontSize===saveStyle.fontSize&&cancelStyle.fontWeight===saveStyle.fontWeight&&cancelStyle.backgroundColor!==saveStyle.backgroundColor,theme+' dialog secondary button not aligned');
+  check(cancelStyle.boxShadow==='none'&&getComputedStyle(actionDialog.querySelector('button.primary')).boxShadow==='none',theme+' dialog action shadows');
+  check(getComputedStyle(actionDialog).boxShadow!=='none',theme+' dialog surface elevation lost');
   actionDialog.close();actionDialog.remove();footerActions.remove();
 
   for(const key of ['height','borderRadius','fontSize','fontWeight','borderTopWidth','borderTopStyle'])check(saveStyle[key]===previewButton[key],theme+' Save button differs: '+key);
-  // Primary and neutral controls intentionally share geometry, not shadow color.
-  const goldProbe=document.createElement('span');goldProbe.style.boxShadow='var(--pp-gold-rest-shadow)';buildTools.append(goldProbe);
-  check(saveStyle.boxShadow===getComputedStyle(goldProbe).boxShadow&&saveStyle.boxShadow!=='none'&&saveStyle.boxShadow!==previewButton.boxShadow,theme+' Save must have its approved mustard shadow');
-  goldProbe.remove();
+  // Primary and neutral controls share flat geometry; semantic color remains.
+  check(saveStyle.boxShadow==='none'&&previewButton.boxShadow==='none'&&buildButton.boxShadow==='none',theme+' toolbar controls must be flat');
+  for(const name of ['violet-hover','violet-active','gold-rest','gold-hover','gold-active']){
+   check(getComputedStyle(document.documentElement).getPropertyValue('--pp-'+name+'-shadow').trim()==='none',theme+' elevated control state: '+name);
+  }
+  const noteProbe=document.createElement('div');noteProbe.className='mb-teacher-note-heading';noteProbe.innerHTML='<button class="mb-teacher-note-toggle" aria-expanded="true">Teacher note</button>';styleFixture.querySelector('.mb-authoring').append(noteProbe);
+  check(getComputedStyle(noteProbe.querySelector('button')).boxShadow==='none',theme+' teacher note toggle shadow');noteProbe.remove();
   check(saveStyle.color==='rgb(255, 255, 255)'&&saveStyle.backgroundColor==='rgb(166, 107, 0)',theme+' Save primary contrast differs');
   // Geometry must be tested with only one active mode, as in production.
   const lesson=materials.querySelector(':scope>.mb-student-preview');
