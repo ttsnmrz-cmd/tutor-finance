@@ -17,7 +17,7 @@ test('weekday schedule preview and transactional apply protect history, groups, 
  CREATE TABLE public.live_sessions(calendar_lesson_id bigint REFERENCES public.lessons(id) ON DELETE CASCADE,teacher_id uuid);
  CREATE TABLE public.calendar_live_notes(lesson_id bigint REFERENCES public.lessons(id) ON DELETE CASCADE,teacher_id uuid);
  CREATE TABLE public.lesson_members(lesson_id bigint REFERENCES public.lessons(id) ON DELETE CASCADE,teacher_id uuid);
- CREATE FUNCTION public.platform_teacher_access_mode() RETURNS text LANGUAGE sql STABLE AS $SELECT coalesce(nullif(current_setting('fixture.access_mode',true),''),'active')$;
+ CREATE FUNCTION public.platform_teacher_access_mode() RETURNS text LANGUAGE sql STABLE AS $$SELECT coalesce(nullif(current_setting('fixture.access_mode',true),''),'active')$$;
  CREATE TABLE public.telegram_balance_processed_events(lesson_id bigint REFERENCES public.lessons(id) ON DELETE CASCADE);
  CREATE TABLE public.telegram_balance_notifications(lesson_id bigint REFERENCES public.lessons(id) ON DELETE CASCADE);
  CREATE TABLE public.telegram_teacher_lesson_debt_reminders(lesson_id bigint REFERENCES public.lessons(id) ON DELETE CASCADE);
