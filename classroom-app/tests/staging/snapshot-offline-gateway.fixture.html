@@ -33,12 +33,17 @@ try{
   const data=response.status===204?null:await response.json();
   return response.ok?{data}:{error:data};
  };
- const read=()=>gateway('get_secure_student_lesson_material',{p_access_token:token,p_calendar_lesson_id:lessonId});
+ const read=async()=>{
+  const response=await gateway('get_secure_student_lesson_material',{
+   p_access_token:token,p_calendar_lesson_id:lessonId,...(fixture.guarded?{p_if_version:null}:{})
+  });
+  return fixture.guarded?{data:response.data?.data,version:response.data?.version}:response;
+ };
  const args={p_session_id:session,p_snapshot_id:snapshot,p_student_id:student,p_access_token:token};
  const channel={on(){return this;},subscribe(){return this;},async send(){return 'error';}};
  const rt=fixture.guarded?new RealtimeClient('ws://'+location.host+'/realtime/v1/socket',{params:{apikey:key}}):null;
  if(rt)await rt.setAuth(observer?teacherKey:key);
- let blockSaves=false,root,finished=false;
+ let blockSaves=false,root;
  const open=(studentMode,material,readOnly=false)=>{
   if(root)flushSync(()=>root.unmount());
   setProfiProfitSupabase({
@@ -52,7 +57,7 @@ try{
     return channel;
    },
    removeChannel:async channel=>{if(rt)await rt.removeChannel(channel);},
-   rpc:(name,body)=>studentMode&&blockSaves&&name==='save_snapshot_progress'
+   rpc:(name,body)=>blockSaves&&name==='save_snapshot_progress'
     ? Promise.reject(Error('Network unavailable'))
     : gateway(name,body,studentMode?key:teacherKey)
   });
@@ -60,7 +65,7 @@ try{
   root.render(React.createElement(ExercisePreview,{
    plan:material.body||material.plan||material,selected:exercise,liveSessionId:session,studentMode,
    scopeKey:(studentMode?'student:'+session:'live-snapshot')+':'+snapshot+':'+student,
-   snapshotReadOnly:readOnly,onBack:()=>{},onFinished:()=>{finished=true;}
+   snapshotReadOnly:readOnly,onBack:()=>{}
   }));
  };
  const input=()=>target.querySelector('.mb-typed-gap-preview input');
@@ -73,9 +78,15 @@ try{
  if(observer){
   open(false,active.data);
   await until(()=>input()&&(!rt||target.dataset.guardedFinish),'Teacher view did not connect');
+  blockSaves=true;
+  type('offline teacher draft');
+  await until(()=>target.querySelector('[data-snapshot-unsaved]'),'Teacher offline edit was not tracked');
   target.dataset.ready='true';
   await until(()=>target.querySelector('[data-snapshot-readonly]')&&(input()?.disabled||input()?.readOnly||input()?.closest('[inert]')),
    'Open teacher view stayed editable',20000);
+  await until(()=>input()?.value==='server answer'&&target.querySelector('.mb-snapshot-save-state')?.textContent.includes('Read only'),
+   'Open teacher view did not load the saved answer and keep the draft warning');
+  if(!Object.keys(localStorage).some(k=>k.startsWith('pp-snapshot-pending:')&&localStorage.getItem(k).includes('offline teacher draft')))throw Error('Teacher draft was lost');
   target.dataset.completed='true';
  }else{
  open(true,active.data);
@@ -112,6 +123,12 @@ try{
  if(!target.querySelector('.mb-snapshot-save-state')?.textContent.includes('Read only'))throw Error('Missing local draft warning in open view');
  const closed=await read();
  if(closed.data?.status!=='completed')throw Error('Student cannot reopen completed lesson');
+ if(fixture.guarded){
+  const note=await gateway('get_secure_calendar_notes',{p_access_token:token,p_calendar_lesson_id:lessonId,p_if_version:null});
+  const teacherNote=await gateway('get_teacher_calendar_session_notes',{p_session_id:session},teacherKey);
+  if([note.data?.data,teacherNote.data].some(response=>response?.plain!=='Synthetic Live Notes'))throw Error('Live Notes unavailable after completion');
+  if(!closed.version||closed.version===active.version)throw Error('Conditional material reader did not detect completion');
+ }
  open(true,closed.data,true);
  await until(()=>input()?.value==='server answer','Reopened lesson did not display server answer');
  await until(()=>input()?.disabled||input()?.readOnly||input()?.closest('[inert]'),'Reopened exercise accepted editing');

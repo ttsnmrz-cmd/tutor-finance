@@ -193,8 +193,17 @@ test('GoTrue, PostgREST, PostgreSQL policies and concurrent snapshot progress',a
    if(i===19)assert.equal(result.status,204);
    await wait(250);
   }
-  sql(`UPDATE public.live_sessions SET started_at=now() WHERE id='${nextSession}';
-       UPDATE public.lessons SET date=current_date-2,time='00:00',timezone='UTC',duration=45,status='conducted' WHERE id=${lessonId+1};`);
+  const beforeGracePeriod=sql(`BEGIN;
+       UPDATE public.live_sessions SET started_at=now() WHERE id='${nextSession}';
+       UPDATE public.lessons SET date=((now() AT TIME ZONE 'UTC')-interval '59 minutes')::date,
+        time=to_char((now() AT TIME ZONE 'UTC')-interval '59 minutes','HH24:MI'),timezone='UTC',duration=45,status='conducted'
+       WHERE id=${lessonId+1};
+       SELECT public.finish_due_snapshot_sessions(now()-interval '10 minutes');
+       SELECT status FROM public.live_sessions WHERE id='${nextSession}';
+       COMMIT;`);
+  assert.equal(beforeGracePeriod,'active');
+  sql(`UPDATE public.lessons SET date=((now() AT TIME ZONE 'UTC')-interval '60 minutes')::date,
+       time=to_char((now() AT TIME ZONE 'UTC')-interval '60 minutes','HH24:MI') WHERE id=${lessonId+1};`);
   // No authenticated clients or Realtime subscriptions are used during the wait.
   for(let i=0;i<80;i++){
    if(sql(`SELECT status FROM public.live_sessions WHERE id='${nextSession}';`)==='completed')break;
