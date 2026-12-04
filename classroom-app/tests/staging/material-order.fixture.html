@@ -30,6 +30,17 @@ try{
  check(!host.querySelector('.ml-breadcrumbs'),'duplicate root breadcrumb still visible');check(host.querySelector('.ml-root-title-row h1')?.textContent.trim()==='My Materials','root heading missing');check(!host.querySelector('.ml-title-row h1 svg'),'decorative heading icon remains');check(host.querySelector('.ml-root-title-row>.ml-library-tabs')?.children.length===4,'root library controls missing');
  check(numbers()==='3.,2.,1.','permanent numbers');
  const first=host.querySelector('[data-material-row="a"]');
+ const opener=first.querySelector('.ml-item-open'),originalTheme=document.documentElement.getAttribute('data-theme');
+ for(const theme of ['light','dark']){
+  document.documentElement.setAttribute('data-theme',theme);
+  const rest=getComputedStyle(first).backgroundColor,rect=first.getBoundingClientRect();
+  opener.focus({preventScroll:true});
+  check(getComputedStyle(first).backgroundColor!==rest,'row focus did not highlight full material card '+theme);
+  check(getComputedStyle(opener).backgroundColor==='rgba(0, 0, 0, 0)'&&getComputedStyle(opener).boxShadow==='none','nested material title has its own raised state '+theme);
+  check(Math.abs(first.getBoundingClientRect().height-rect.height)<1,'material focus changed row height '+theme);
+  opener.blur();
+ }
+ if(originalTheme===null)document.documentElement.removeAttribute('data-theme');else document.documentElement.setAttribute('data-theme',originalTheme);
  check(first.querySelector('.ml-level-badge')?.textContent==='B1','level badge missing');
  check([...first.querySelectorAll('.ml-material-tag')].map(e=>e.textContent).join(',')==='Modal verbs,Present Simple','saved tags not visible when browsing');
  check(!first.querySelector('.ml-search-matches'),'unfiltered tags marked as matches');

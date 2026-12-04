@@ -96,3 +96,22 @@ html[data-theme] body .mb-structure-floating-menu>button{
 html[data-theme] body .mb-structure-floating-menu>button:hover{background:var(--pp-violet-hover-bg,#f2ecfa)!important;filter:none!important;}
 html[data-theme] body .mb-structure-floating-menu>button:active{background:var(--pp-violet-active-bg,#e6daf5)!important;filter:none!important;}
 html[data-theme] body .mb-structure-floating-menu>button:focus-visible{outline:2px solid var(--pp-control-focus-ring,#7953a6);outline-offset:-2px;}
+
+/* Structure rows own their feedback; preserve the active mustard exercise
+   and insertion outlines, and leave the actions menu independently operable. */
+.mb-builder .mb-structure :is(.mb-section-row,.mb-structure-exercise){
+ --pp-structure-hover:var(--pp-violet-hover-bg,var(--soft,#f2ecfa));
+ --pp-structure-pressed:var(--pp-violet-active-bg,#e6daf5);
+}
+html[data-theme=dark] .mb-builder .mb-structure :is(.mb-section-row,.mb-structure-exercise){--pp-structure-pressed:var(--pp-violet-active-bg,#51435f);}
+.mb-builder .mb-structure :is(.mb-section-row,.mb-structure-exercise):not(.active,.selected,[data-drop-target=true]):focus-within{background:var(--pp-structure-hover)!important;}
+@media(hover:hover) and (pointer:fine){
+ .mb-builder .mb-structure :is(.mb-section-row,.mb-structure-exercise):not(.active,.selected,[data-drop-target=true]):has(>:is(.mb-select-exercise,.mb-select-section):not(:disabled)):hover{background:var(--pp-structure-hover)!important;}
+}
+.mb-builder .mb-structure :is(.mb-section-row,.mb-structure-exercise):not(.active,.selected,[data-drop-target=true]):has(>:is(.mb-select-exercise,.mb-select-section):not(:disabled):active){background:var(--pp-structure-pressed)!important;}
+.mb-builder .mb-structure .mb-section-row.selected:not([data-drop-target=true]){background:var(--pp-structure-pressed)!important;}
+.mb-builder .mb-structure :is(.mb-section-row,.mb-structure-exercise)>:is(button.mb-select-section,button.mb-select-exercise,button.mb-drag),
+html[data-theme] body .mb-builder .mb-structure :is(.mb-section-row,.mb-structure-exercise)>:is(button.mb-select-section,button.mb-select-exercise,button.mb-drag){
+ background:transparent!important;box-shadow:none!important;filter:none!important;transform:none!important;
+}
+.mb-builder .mb-structure :is(.mb-section-row,.mb-structure-exercise)>:is(button.mb-select-section,button.mb-select-exercise,button.mb-drag):focus-visible{outline:2px solid var(--pp-control-focus-ring,#7953a6)!important;outline-offset:1px;}
