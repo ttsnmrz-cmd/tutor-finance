@@ -8,9 +8,10 @@ const teacher=uuid(1),student=uuid(2),other=uuid(3),token=uuid(4),otherToken=uui
 const fixture={
  title:'Synthetic lesson',teacherNotes:'PRIVATE_PLAN_PLURAL',privateNotes:'PRIVATE_PLAN',
  blocks:[
-  {id:'matching',type:'matching',teacherNote:'PRIVATE_PLAIN',editorFormatting:{teacherNote:{plain:'PRIVATE_RICH',html:'<strong>PRIVATE_RICH</strong>'},instructions:{plain:'Match',html:'<strong>Match</strong>'},content:{plain:'Read',html:'<em>Read</em>'}},typeConversionBackups:[{block:{teacherNote:'PRIVATE_BACKUP',content:'PRIVATE_ARCHIVED_CONTENT'}}],items:[{prompt:'Hello',expected:'Привет',editorFormatting:{prompt:{plain:'Hello',html:'<strong>Hello</strong>'},teacherNote:{plain:'PRIVATE_ITEM_RICH',html:'PRIVATE_ITEM_RICH'}}}]},
+  {id:'matching',type:'matching',teacherNote:'PRIVATE_PLAIN',mediaRequests:[{id:'note-asset',target:'inline',name:'PRIVATE_NOTE_MEDIA_REQUEST',source:{textbook:'PRIVATE_NOTE_SOURCE'}}],inlineMediaSources:{'note-asset':{caption:'PRIVATE_NOTE_MEDIA_SOURCE'}},exchangeFiles:{'note-asset':{base64:'PRIVATE_PORTABLE_BYTES'}},editorFormatting:{teacherNote:{plain:'PRIVATE_RICH',html:'<strong>PRIVATE_RICH</strong>'},instructions:{plain:'Match',html:'<strong>Match</strong>'},content:{plain:'Read',html:'<em>Read</em>'}},typeConversionBackups:[{block:{teacherNote:'PRIVATE_BACKUP',content:'PRIVATE_ARCHIVED_CONTENT'}}],items:[{prompt:'Hello',expected:'Привет',editorFormatting:{prompt:{plain:'Hello',html:'<strong>Hello</strong>'},teacherNote:{plain:'PRIVATE_ITEM_RICH',html:'PRIVATE_ITEM_RICH'}}}]},
   {id:'hidden',type:'text',hiddenFromStudent:true,content:'PRIVATE_HIDDEN',items:[]},
   {id:'tf',type:'true_false',items:[{prompt:'True?',expected:'True'}]},
+  {id:'media',type:'video',mediaFiles:[{id:'visible-audio',kind:'audio',storagePath:'teacher/visible.wav',caption:'Public caption'}],editorFormatting:{content:{plain:'Listen',html:'<strong>Listen</strong>'}},mediaRequests:[{id:'unfinished',target:'media',name:'PRIVATE_AUTHORING_REQUEST'}],items:[]},
  ]
 };
 const homeworkReader=String.raw`
@@ -146,7 +147,7 @@ test('private note projection protects legacy, snapshot, secure and homework pra
  await db.exec('RESET ROLE');
  await db.exec(migration);
  // The clean-subtree fast path must be equivalent to full recursive filtering.
- const privateKeys=new Set(['teacherNote','teacherNotes','privateNotes','typeConversionBackups']);
+ const privateKeys=new Set(['teacherNote','teacherNotes','privateNotes','typeConversionBackups','mediaRequests','inlineMediaSources','exchangeFiles']);
  const reference=x=>Array.isArray(x)?x.map(reference):x!==null&&typeof x==='object'?Object.fromEntries(Object.entries(x).filter(([k])=>!privateKeys.has(k)).map(([k,v])=>[k,reference(v)])):x;
  const probes=[
   null,true,0,'teacherNote','"teacherNote": a literal string',
@@ -165,7 +166,9 @@ test('private note projection protects legacy, snapshot, secure and homework pra
  const verify=payload=>{
   assert.ok(payload);
   assert.doesNotMatch(JSON.stringify(payload.plan),/PRIVATE_/);
-  assert.deepEqual(payload.plan.blocks.map(b=>b.id),['matching','tf']);
+  assert.deepEqual(payload.plan.blocks.map(b=>b.id),['matching','tf','media']);
+  assert.deepEqual(payload.plan.blocks[2].mediaFiles,fixture.blocks[3].mediaFiles);
+  assert.deepEqual(payload.plan.blocks[2].editorFormatting,fixture.blocks[3].editorFormatting);
   assert.deepEqual(payload.plan.blocks[0].editorFormatting,{instructions:fixture.blocks[0].editorFormatting.instructions,content:fixture.blocks[0].editorFormatting.content});
   assert.equal(payload.plan.blocks[0].items[0].editorFormatting.prompt.html,'<strong>Hello</strong>');
   assert.equal(payload.plan.blocks[0].items[0].expected,'Привет');

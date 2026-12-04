@@ -1,6 +1,7 @@
 -- DRAFT ONLY. Do not apply to production until staged and explicitly approved.
 -- Based on owner-supplied pg_get_functiondef output, 2026-12-04.
 -- Preserve all existing authorization, grading, grants and conditional read wrappers.
+-- Import-only metadata (including unresolved note-only media requests) is never part of student presentation. Actual media paths in visible content are retained.
 BEGIN;
 CREATE FUNCTION public.pp_strip_private_material_notes(p_value jsonb)
 RETURNS jsonb LANGUAGE plpgsql IMMUTABLE STRICT SET search_path='' AS $$
@@ -14,14 +15,17 @@ BEGIN
  IF strpos(serialized,'"teacherNote":')=0
     AND strpos(serialized,'"teacherNotes":')=0
     AND strpos(serialized,'"privateNotes":')=0
-    AND strpos(serialized,'"typeConversionBackups":')=0 THEN
+    AND strpos(serialized,'"typeConversionBackups":')=0
+    AND strpos(serialized,'"mediaRequests":')=0
+    AND strpos(serialized,'"inlineMediaSources":')=0
+    AND strpos(serialized,'"exchangeFiles":')=0 THEN
   RETURN p_value;
  END IF;
  CASE kind
  WHEN 'object' THEN
   SELECT coalesce(jsonb_object_agg(k,public.pp_strip_private_material_notes(v)),'{}'::jsonb)
    INTO result FROM jsonb_each(p_value) AS e(k,v)
-   WHERE k NOT IN ('teacherNote','teacherNotes','privateNotes','typeConversionBackups');
+   WHERE k NOT IN ('teacherNote','teacherNotes','privateNotes','typeConversionBackups','mediaRequests','inlineMediaSources','exchangeFiles');
  WHEN 'array' THEN
   SELECT coalesce(jsonb_agg(public.pp_strip_private_material_notes(v) ORDER BY ord),'[]'::jsonb)
    INTO result FROM jsonb_array_elements(p_value) WITH ORDINALITY AS e(v,ord);
