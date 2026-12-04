@@ -4,13 +4,17 @@
 BEGIN;
 CREATE FUNCTION public.pp_strip_private_material_notes(p_value jsonb)
 RETURNS jsonb LANGUAGE plpgsql IMMUTABLE STRICT SET search_path='' AS $$
-DECLARE result jsonb; kind text:=jsonb_typeof(p_value);
+DECLARE result jsonb; kind text:=jsonb_typeof(p_value); serialized text;
 BEGIN
- -- JSONB serializes these ASCII object keys literally, followed by a colon.
+ -- JSONB serializes these ASCII object keys literally, immediately followed by a colon.
  -- A textual match inside a string may cause extra work, never skip a private key.
- -- Clean subtrees can be returned intact instead of rebuilding every scalar.
+ -- Serialize once; literal searches avoid the regular expression engine.
  IF kind NOT IN ('object','array') THEN RETURN p_value; END IF;
- IF p_value::text !~ '"(teacherNote|teacherNotes|privateNotes|typeConversionBackups)"[[:space:]]*:' THEN
+ serialized:=p_value::text;
+ IF strpos(serialized,'"teacherNote":')=0
+    AND strpos(serialized,'"teacherNotes":')=0
+    AND strpos(serialized,'"privateNotes":')=0
+    AND strpos(serialized,'"typeConversionBackups":')=0 THEN
   RETURN p_value;
  END IF;
  CASE kind
