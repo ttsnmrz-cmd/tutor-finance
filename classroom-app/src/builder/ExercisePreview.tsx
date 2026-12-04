@@ -25,7 +25,7 @@ import type {Block,Plan} from '../planning/model';
 import {PreviewControls,PreviewNotes,PreviewSelectionActions} from './PreviewWorkspaceTools';
 import {NotesWidthHandle} from './NotesWidthHandle';
 import {ui,useLanguage} from '../i18n';
-import {FormattedText,formatOf,sanitizeTeacherNoteHtml} from './textFormatting';
+import {FormattedText,formatOf,sanitizeTeacherNoteHtml,ChoiceLabelText} from './textFormatting';
 import {exerciseLabel} from './commands';
 import {orderedPreviewBlocks,groupPreviewBlocks} from './exerciseGrouping';
 import {buildPacePlan} from '../planning/lessonPace';
@@ -47,6 +47,20 @@ export function previewWordBank(block:Block):string[]{
 /** Temporary interaction in local preview only; no session or persisted answers. */
 export function ExercisePresentation({block,assetScope='',teacherHints=true}:{block:Block;assetScope?:string;teacherHints?:boolean}){
  const mode=exerciseLabel(block),words=previewWordBank(block);
+ // Keep the existing bank order and token indices; attach formatting separately.
+ const bankFormats=(()=>{
+  if(mode.startsWith('Drag & Drop'))return words.map(word=>{
+   for(const item of block.items){const index=item.options?.indexOf(word)??-1;if(index>=0){const html=formatOf(item,'option:'+index,word);if(html!==undefined)return html;}}
+   return undefined;
+  });
+  const used=new Set<number>();
+  return words.map(word=>{
+   const index=block.items.findIndex((item,i)=>!used.has(i)&&(item.expected??item.prompt??'').trim()===word);
+   if(index<0)return undefined;
+   used.add(index);return formatOf(block.items[index],'bank',word);
+  });
+ })();
+ const bankLabel=(index:number)=><ChoiceLabelText text={words[index]||''} html={bankFormats[index]}/>;
  const [placements,setPlacements]=useLiveAnswer<Record<number,number>>(block.id+':placements',{}),[selectedWord,setSelectedWord]=useLiveAnswer<number|null>(block.id+':selected',null),[checked,setChecked]=useLiveAnswer(block.id+':checked',false);
  const nonce=useRef(crypto.randomUUID()),touch=useRef<number|null>(null);
  const gaps=block.content.split(/_{2,}/g);
@@ -58,9 +72,9 @@ export function ExercisePresentation({block,assetScope='',teacherHints=true}:{bl
  const score=block.items.reduce((n,_,i)=>n+(correct(i)?1:0),0);
  function place(token:number,index:number){if(!Number.isInteger(token)||token<0||token>=words.length)return;setChecked(false);setPlacements(old=>{const next={...old};Object.keys(next).forEach(k=>{if(next[+k]===token)delete next[+k];});next[index]=token;return next;});setSelectedWord(null);}
  function drag(e:React.DragEvent,token:number){e.dataTransfer.setData('application/x-mec-preview-word',JSON.stringify({nonce:nonce.current,token}));e.dataTransfer.effectAllowed='move';}
- function slot(index:number){const expected=block.items[index]?.expected?.trim();const hint=teacherHints&&expected?<span className="mb-teacher-answer-hint" role="tooltip"><strong>{expected}</strong></span>:null;if(!words.length)return <span className="mb-teacher-hint-anchor"><span className="mb-preview-gap" aria-label={ui('Answer space')}>{mode.startsWith('Dropdown')?'⌄':'\u00a0'}</span>{hint}</span>;const token=placements[index],result=checked?(token===undefined?'empty':correct(index)?'correct':'incorrect'):undefined;return <span className="mb-teacher-hint-anchor"><button type="button" className={'mb-preview-gap'+(token!==undefined?' filled':'')} data-preview-gap={index} data-result={result} aria-label={ui('Answer space')+' '+(index+1)+(result?': '+ui(result==='correct'?'Correct':result==='incorrect'?'Try again':'Not filled'):'')} aria-pressed={token!==undefined} title={ui(token!==undefined?'Click to return the word':'Drop a word here')} draggable={token!==undefined} onDragStart={e=>{if(token!==undefined)drag(e,token);}} onDragOver={e=>{e.preventDefault();e.dataTransfer.dropEffect='move';}} onDrop={e=>{e.preventDefault();try{const data=JSON.parse(e.dataTransfer.getData('application/x-mec-preview-word'));if(data.nonce===nonce.current)place(data.token,index);}catch{}}} onClick={()=>{if(selectedWord!==null)place(selectedWord,index);else if(token!==undefined){setChecked(false);setPlacements(old=>{const next={...old};delete next[index];return next;});}}}>{token!==undefined?words[token]:'\u00a0'}{checked&&token!==undefined&&<span className="mb-answer-mark" aria-hidden="true">{correct(index)?' ✓':' ×'}</span>}</button>{hint}</span>;}
+ function slot(index:number){const expected=block.items[index]?.expected?.trim();const hint=teacherHints&&expected?<span className="mb-teacher-answer-hint" role="tooltip"><strong>{expected}</strong></span>:null;if(!words.length)return <span className="mb-teacher-hint-anchor"><span className="mb-preview-gap" aria-label={ui('Answer space')}>{mode.startsWith('Dropdown')?'⌄':'\u00a0'}</span>{hint}</span>;const token=placements[index],result=checked?(token===undefined?'empty':correct(index)?'correct':'incorrect'):undefined;return <span className="mb-teacher-hint-anchor"><button type="button" className={'mb-preview-gap'+(token!==undefined?' filled':'')} data-preview-gap={index} data-result={result} aria-label={ui('Answer space')+' '+(index+1)+(result?': '+ui(result==='correct'?'Correct':result==='incorrect'?'Try again':'Not filled'):'')} aria-pressed={token!==undefined} title={ui(token!==undefined?'Click to return the word':'Drop a word here')} draggable={token!==undefined} onDragStart={e=>{if(token!==undefined)drag(e,token);}} onDragOver={e=>{e.preventDefault();e.dataTransfer.dropEffect='move';}} onDrop={e=>{e.preventDefault();try{const data=JSON.parse(e.dataTransfer.getData('application/x-mec-preview-word'));if(data.nonce===nonce.current)place(data.token,index);}catch{}}} onClick={()=>{if(selectedWord!==null)place(selectedWord,index);else if(token!==undefined){setChecked(false);setPlacements(old=>{const next={...old};delete next[index];return next;});}}}>{token!==undefined?bankLabel(token):'\u00a0'}{checked&&token!==undefined&&<span className="mb-answer-mark" aria-hidden="true">{correct(index)?' ✓':' ×'}</span>}</button>{hint}</span>;}
  let fallbackIndex=0;
- const sentence=(text:string)=>text.split(/_{2,}/g).map((part,i)=><span key={i}>{i>0&&slot(fallbackIndex++)}{part}</span>);
+ const sentence=(item:Block['items'][number])=><FormattedText text={item.prompt} html={formatOf(item,'prompt',item.prompt)} gaps renderGap={()=>slot(fallbackIndex++)}/>;
  if(block.type==='video')return <MediaPreview key={block.id} block={block} scope={assetScope}/>;
  if(isVocabularyList(block))return <>{(block.content.trim()||formatOf(block,'content',block.content))&&<div className="mb-student-text"><FormattedText text={block.content} html={formatOf(block,'content',block.content)}/></div>}<VocabularyListPreview key={block.id} block={block}/></>;
  if(isImageGap(block))return <>{(block.content.trim()||formatOf(block,'content',block.content))&&<div className="mb-student-text"><FormattedText text={block.content} html={formatOf(block,'content',block.content)}/></div>}<ImageGapPreview key={block.id} block={block} scope={assetScope} teacherHints={teacherHints}/></>;
@@ -76,9 +90,9 @@ export function ExercisePresentation({block,assetScope='',teacherHints=true}:{bl
  if(block.type==='matching')return <MatchingPreview key={block.id} block={block} teacherHints={teacherHints}/>;
  if(block.type==='ranking')return <OrderingPreview key={block.id} block={block} teacherHints={teacherHints}/>;
  return <div className="mb-student-content">
-  {words.some((_,i)=>!Object.values(placements).includes(i))&&<div className="mb-word-bank" role="group" aria-label={ui('Word bank')}>{words.map((w,i)=>Object.values(placements).includes(i)?null:<button type="button" key={i} data-word-token={i} draggable aria-pressed={selectedWord===i} onDragStart={e=>drag(e,i)} onClick={()=>setSelectedWord(selectedWord===i?null:i)} onPointerDown={e=>{if(e.pointerType==='mouse')return;touch.current=i;e.currentTarget.setPointerCapture(e.pointerId);}} onPointerUp={e=>{if(touch.current===null)return;const token=touch.current;touch.current=null;e.currentTarget.releasePointerCapture(e.pointerId);const target=document.elementFromPoint(e.clientX,e.clientY)?.closest<HTMLElement>('[data-preview-gap]');if(target)place(token,Number(target.dataset.previewGap));}} onPointerCancel={()=>{touch.current=null;}}>{w}</button>)}</div>}
+  {words.some((_,i)=>!Object.values(placements).includes(i))&&<div className="mb-word-bank" role="group" aria-label={ui('Word bank')}>{words.map((w,i)=>Object.values(placements).includes(i)?null:<button type="button" key={i} data-word-token={i} draggable aria-pressed={selectedWord===i} onDragStart={e=>drag(e,i)} onClick={()=>setSelectedWord(selectedWord===i?null:i)} onPointerDown={e=>{if(e.pointerType==='mouse')return;touch.current=i;e.currentTarget.setPointerCapture(e.pointerId);}} onPointerUp={e=>{if(touch.current===null)return;const token=touch.current;touch.current=null;e.currentTarget.releasePointerCapture(e.pointerId);const target=document.elementFromPoint(e.clientX,e.clientY)?.closest<HTMLElement>('[data-preview-gap]');if(target)place(token,Number(target.dataset.previewGap));}} onPointerCancel={()=>{touch.current=null;}}>{bankLabel(i)}</button>)}</div>}
   {block.type==='gaps'?<div className="mb-student-text"><FormattedText text={block.content} html={formatOf(block,'content',block.content)} gaps dropdown={mode.startsWith('Dropdown')} renderGap={slot}/></div>:<div className="mb-student-text"><FormattedText text={block.content} html={formatOf(block,'content',block.content)}/></div>}
-  {block.type==='gaps'&&gaps.length===1&&block.items.map((it,i)=><p key={i}>{sentence(it.prompt)}{!/_{2,}/.test(it.prompt)&&slot(fallbackIndex++)}</p>)}
+  {block.type==='gaps'&&gaps.length===1&&block.items.map((it,i)=><p key={i}>{sentence(it)}{!/_{2,}/.test(it.prompt)&&slot(fallbackIndex++)}</p>)}
   {block.type!=='gaps'&&block.items.length>0&&<div className="mb-student-items">{block.items.map((it,i)=><div key={i}><span className="mb-item-number">{i+1}</span><p><FormattedText text={it.prompt} html={formatOf(it,'prompt',it.prompt)}/></p>{['matching','true_false'].includes(block.type)&&<span className="mb-preview-choice">{ui('Choose…')} <span aria-hidden="true">⌄</span></span>}{block.type==='writing'&&<div className="mb-writing-space"/>}</div>)}</div>}
   {canCheck&&<div className="mb-check-actions"><ExerciseResetButton/><button type="button" onClick={()=>setChecked(true)}>{ui('Check')}</button><span role="status">{checked?score+' / '+total+' '+ui('correct'):''}</span></div>}
  </div>;
