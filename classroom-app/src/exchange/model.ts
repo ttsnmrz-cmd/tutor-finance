@@ -89,7 +89,7 @@ function validateBlocks(rows:unknown[]){
   if(block.labelImage!==undefined)requireFields(block.labelImage,path+'.labelImage',['id','name','caption']);
   if(block.labelImage!==undefined||['galleryImages','mediaFiles'].some(key=>(block[key] as unknown[]|undefined)?.length))throw Error(path+': upload files through media requests or import a portable package');
   const tiles=(block.items as Record<string,unknown>[]).flatMap(item=>Array.isArray(item.sentenceTiles)?item.sentenceTiles as Record<string,unknown>[]:[]);
-  for(const owner of [block,...block.items as Record<string,unknown>[],...(block.columns||[]) as Record<string,unknown>[],...tiles]){
+  for(const owner of [block,...block.items as Record<string,unknown>[],...(block.columns||[]) as Record<string,unknown>[],...(block.labelZones||[]) as Record<string,unknown>[],...tiles]){
    if(owner.editorFormatting===undefined)continue;
    if(!record(owner.editorFormatting))throw Error(path+': invalid formatting');
    for(const entry of Object.values(owner.editorFormatting)){
