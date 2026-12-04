@@ -14,7 +14,25 @@ export function MatchingEditor({block,onChange}:{block:Block;onChange:(next:Bloc
  const lines=(v:string)=>v.trim()?v.replace(/\r\n?/g,'\n').trim().split('\n').map(x=>x.trim()):[];
  const left=lines(leftText),right=lines(rightText),valid=left.length>0&&left.length===right.length&&left.every(Boolean)&&right.every(Boolean);
  const openBulk=()=>{setLeftText(block.items.map(i=>i.prompt).join('\n'));setRightText(block.items.map(i=>i.expected||'').join('\n'));setBulk(true);};
- const syncBulk=(l:string,r:string)=>{const a=l.replace(/\r\n?/g,'\n').split('\n'),b=r.replace(/\r\n?/g,'\n').split('\n');const available=[...block.items];onChange({...block,items:Array.from({length:Math.max(a.length,b.length)},(_,i)=>{const prompt=a[i]||'',expected=b[i]||'';const j=available.findIndex(x=>x.prompt===prompt&&(x.expected||'')===expected);return j>=0?available.splice(j,1)[0]:{prompt,expected};})});};
+ const syncBulk=(l:string,r:string)=>{
+  const a=l.replace(/\r\n?/g,'\n').split('\n'),b=r.replace(/\r\n?/g,'\n').split('\n');
+  const available=[...block.items],leftAvailable=[...block.items],rightAvailable=[...block.items];
+  const take=(pool:typeof available,field:'prompt'|'expected',value:string)=>{
+   const j=pool.findIndex(x=>(x[field]||'')===value);return j<0?undefined:pool.splice(j,1)[0];
+  };
+  onChange({...block,items:Array.from({length:Math.max(a.length,b.length)},(_,i)=>{
+   const prompt=a[i]||'',expected=b[i]||'';
+   const left=take(leftAvailable,'prompt',prompt),right=take(rightAvailable,'expected',expected);
+   const j=available.findIndex(x=>x.prompt===prompt&&(x.expected||'')===expected);
+   const original=j>=0?available.splice(j,1)[0]:undefined;
+   const editorFormatting={...((original as typeof original&{editorFormatting?:Record<string,{plain:string;html:string}>})?.editorFormatting||{})};
+   delete editorFormatting.prompt;delete editorFormatting.expected;
+   const leftHtml=left&&formatOf(left,'prompt',prompt),rightHtml=right&&formatOf(right,'expected',expected);
+   if(leftHtml!==undefined)editorFormatting.prompt={plain:prompt,html:leftHtml};
+   if(rightHtml!==undefined)editorFormatting.expected={plain:expected,html:rightHtml};
+   return {...original,prompt,expected,...(Object.keys(editorFormatting).length?{editorFormatting}:original&&'editorFormatting' in original?{editorFormatting:{}}:{})};
+  })});
+ };
  const update=(index:number,field:'prompt'|'expected',value:string,html?:string)=>onChange({...block,items:block.items.map((item,i)=>i===index?{...item,...formatPatch(item,field,value,html||''),[field]:value}:item)});
  const grid={gridTemplateColumns:'minmax(0,1fr) 32px minmax(0,1fr) 28px',alignItems:'center',gap:6};
  const flip=(index?:number)=>onChange({...block,items:block.items.map((item,i)=>{if(index!==undefined&&i!==index)return item;const prompt=item.expected||'',expected=item.prompt;const formatting=(item as typeof item & {editorFormatting?:Record<string,{plain:string;html:string}>}).editorFormatting;const swapped={...formatting};delete swapped.prompt;delete swapped.expected;if(formatting?.expected)swapped.prompt=formatting.expected;if(formatting?.prompt)swapped.expected=formatting.prompt;return {...item,prompt,expected,...(formatting?{editorFormatting:swapped}:{})};})});
