@@ -7,12 +7,13 @@ import assert from 'node:assert/strict';
 
 const chrome=process.argv[2];
 const fixture=process.argv[3]||'exchange-auth';
-assert(['exchange-auth','full-lesson-exchange','p1-exercises','snapshot-finish'].includes(fixture),'Unknown browser fixture');
-const authenticated=fixture==='exchange-auth';
+assert(['exchange-auth','full-lesson-exchange','p1-exercises','snapshot-finish','snapshot-offline-gateway'].includes(fixture),'Unknown browser fixture');
+const authenticated=['exchange-auth','snapshot-offline-gateway'].includes(fixture);
 const key=process.env.SNAPSHOT_ANON_JWT;
 assert(chrome&&(!authenticated||key),'Load the isolated test environment and supply Chrome executable');
+const stagePortOffset=process.env.SNAPSHOT_PR203_FULL_STAGE==='1'?200:0;
 const proxy=Object.fromEntries([['auth',55491],['rest',55492],['storage',55494],['realtime',55493]].map(([route,port])=>[
- '/'+route+'/v1',{target:'http://127.0.0.1:'+port,changeOrigin:true,ws:route==='realtime',rewrite:path=>path.replace('/'+route+'/v1','')}
+ '/'+route+'/v1',{target:'http://127.0.0.1:'+(port+stagePortOffset),changeOrigin:true,ws:route==='realtime',rewrite:path=>path.replace('/'+route+'/v1','')}
 ]));
 const vite=await createServer({server:{host:'127.0.0.1',port:8775,strictPort:true,proxy:authenticated?proxy:{}},plugins:authenticated?[{
  name:'exchange-local-stage-key',
