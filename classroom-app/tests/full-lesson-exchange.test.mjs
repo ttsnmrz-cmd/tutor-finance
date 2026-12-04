@@ -164,7 +164,7 @@ test('imports headings, nested lists and safe links using the existing editor di
  const base=plan.blocks[0];delete base.editorFormatting;
  base.content='# Heading 1\n## Heading 2\n### Heading 3\n\n- First bullet\n- **Second bullet**\n  - Nested bullet\n\n1. First step\n2. Second step\n\n[Example link](https://example.com)\n\n||First hidden line\nSecond hidden line||';
  const result=importedPlan(plan).blocks[0],html=result.editorFormatting.content.html;
- assert.ok(html.includes('<h2>Heading 1</h2>')&&html.includes('<h2>Heading 2</h2>')&&html.includes('<h3>Heading 3</h3>'));
+ assert.ok(html.includes('<h1>Heading 1</h1>')&&html.includes('<h2>Heading 2</h2>')&&html.includes('<h3>Heading 3</h3>'));
  assert.ok(html.includes('<ul><li>First bullet</li><li><strong>Second bullet</strong><ul><li>Nested bullet</li></ul></li></ul>'));
  assert.ok(html.includes('<ol><li>First step</li><li>Second step</li></ol>'));
  assert.ok(html.includes('<a href="https://example.com">Example link</a>'));

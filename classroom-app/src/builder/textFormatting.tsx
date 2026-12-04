@@ -7,7 +7,7 @@ export function formatOf(owner:object,key:string,value:string){const entry=(owne
 export function formatPatch(owner:object,key:string,value:string,html:string){return {editorFormatting:{...(owner as Owner).editorFormatting,[key]:{plain:value,html:sanitizeHtml(html)}}};}
 export const calloutTypes=['information','attention','tip','remember','mistake','example'] as const;
 export function validCallout(value:string|undefined){return calloutTypes.some(t=>t===value);}
-const tags=new Set(['B','STRONG','I','EM','U','S','STRIKE','P','DIV','BR','UL','OL','LI','H2','H3','SPAN','A','FONT','TABLE','TBODY','THEAD','TR','TD','TH','BLOCKQUOTE','CODE','PRE','SUP','SUB','HR']);
+const tags=new Set(['B','STRONG','I','EM','U','S','STRIKE','P','DIV','BR','UL','OL','LI','H1','H2','H3','SPAN','A','FONT','TABLE','TBODY','THEAD','TR','TD','TH','BLOCKQUOTE','CODE','PRE','SUP','SUB','HR']);
 const validFieldId=(id:string)=>/^[a-f0-9-]{36}$/i.test(id);
 export function tableWidths(table:HTMLElement){const n=(table as HTMLTableElement).rows?.[0]?.cells.length||0;const a=(table.dataset.columnWidths||'').split(',').map(Number);return n>1&&a.length===n&&a.every(v=>Number.isFinite(v)&&v>0)&&Math.abs(a.reduce((x,y)=>x+y,0)-100)<0.2?a:null;}
 export function sanitizeHtml(html:string){const template=document.createElement('template');template.innerHTML=html;
@@ -23,7 +23,7 @@ export function sanitizeChoiceLabelHtml(html:string){
   if(node.hasAttribute('data-mec-image')){node.replaceWith(document.createTextNode(node.getAttribute('data-alt')||''));continue;}
   if(node.hasAttribute('data-answer-field')){node.replaceWith(document.createTextNode(node.textContent||'□'));continue;}
   if(!allowed.has(node.tagName)){
-   const block=['DIV','P','LI','H2','H3','TR','TD','TH','BLOCKQUOTE','PRE','HR'].includes(node.tagName);
+   const block=['DIV','P','LI','H1','H2','H3','TR','TD','TH','BLOCKQUOTE','PRE','HR'].includes(node.tagName);
    node.replaceWith(...(block&&node.previousSibling?[document.createElement('br')]:[]),...Array.from(node.childNodes));continue;
   }
   node.removeAttribute('data-spoiler');
@@ -39,7 +39,7 @@ export function sanitizeTeacherNoteHtml(html:string){
  template.content.querySelectorAll('[data-answer-field]').forEach(node=>node.replaceWith(document.createTextNode(node.textContent||'□')));
  return template.innerHTML;
 }
-export function editableText(root:Node):string{function read(n:Node):string{if(n.nodeType===3)return n.textContent||'';if(!(n instanceof HTMLElement))return '';if(n.dataset.answerField)return '□';if(n.dataset.mecImage)return '';if(n.dataset.gap)return '____';if(n.tagName==='BR')return '\n';if(n.tagName==='HR')return '\n---\n';const text=Array.from(n.childNodes).map(read).join('');return ['DIV','P','LI','H2','H3','TR','TD','TH','BLOCKQUOTE','PRE'].includes(n.tagName)&&n!==root?'\n'+text:text;}return Array.from(root.childNodes).map(read).join('');}
+export function editableText(root:Node):string{function read(n:Node):string{if(n.nodeType===3)return n.textContent||'';if(!(n instanceof HTMLElement))return '';if(n.dataset.answerField)return '□';if(n.dataset.mecImage)return '';if(n.dataset.gap)return '____';if(n.tagName==='BR')return '\n';if(n.tagName==='HR')return '\n---\n';const text=Array.from(n.childNodes).map(read).join('');return ['DIV','P','LI','H1','H2','H3','TR','TD','TH','BLOCKQUOTE','PRE'].includes(n.tagName)&&n!==root?'\n'+text:text;}return Array.from(root.childNodes).map(read).join('');}
 export function storedHtml(el:HTMLElement){const clone=el.cloneNode(true) as HTMLElement;clone.querySelectorAll('[data-gap]').forEach(n=>n.replaceWith(document.createTextNode('____')));return sanitizeHtml(clone.innerHTML);}
 function Spoiler({children,answerKey}:{children:ReactNode;answerKey:string}){const block=useContext(LiveAnswerBlock);const review=useContext(LiveAnswerContext)?.review===true;const [savedOpen,setSavedOpen]=useLiveAnswer(block+':spoiler:'+answerKey,false);const [reviewOpen,setReviewOpen]=useState(false);const open=review?reviewOpen:savedOpen;return <button data-review-spoiler={review||undefined} type="button" aria-label={open?'Hide spoiler':'Reveal spoiler'} aria-pressed={open} onClick={event=>{if(review){event.stopPropagation();setReviewOpen(v=>!v);}else setSavedOpen(v=>!v);}} style={{display:'inline',font:'inherit',lineHeight:'inherit',padding:'0 3px',borderRadius:4,border:'none',cursor:'pointer',background:open?'transparent':'#514765',color:open?'inherit':'transparent',textShadow:open?'none':'0 0 9px #c8bed9',verticalAlign:'baseline'}}>{children}</button>;}
 function AnswerField({id,size}:{id:string;size?:string}){const block=useContext(LiveAnswerBlock);const context=useContext(LiveAnswerContext);const [value,setValue]=useLiveAnswer(block+':free-field:'+id,'');const props={className:'mb-free-answer-field', 'data-answer-size':size||'short','aria-label':'Answer / Ответ',value,readOnly:context?.review===true||context?.readOnly===true,onChange:(e:React.ChangeEvent<HTMLInputElement|HTMLTextAreaElement>)=>setValue(e.target.value),autoComplete:'off',spellCheck:false};return size==='multiline'?<textarea {...props} rows={3}/>:<input {...props}/>;}

@@ -180,7 +180,7 @@ export function blockExchangeMarkdown(source:string):RichEntry|undefined{
    out.push({plain:quoted.map(q=>q.plain).join('\n'),html:'<blockquote>'+quoted.map(q=>q.html).join('<br>')+'</blockquote>'});structural=true;i=j;continue;
   }
   const head=/^ {0,3}(#{1,3})[ \t]+(\S.*)$/.exec(line);
-  if(head){flush();const value=inline(head[2]);const tag=head[1].length===3?'h3':'h2';out.push({plain:value.plain,html:'<'+tag+'>'+value.html+'</'+tag+'>'});structural=true;i++;continue;}
+  if(head){flush();const value=inline(head[2]);const tag='h'+head[1].length;out.push({plain:value.plain,html:'<'+tag+'>'+value.html+'</'+tag+'>'});structural=true;i++;continue;}
   const header=pipeCells(line),separator=pipeCells(lines[i+1]??'');
   if(header&&separator&&separator.length===header.length&&separator.every(c=>/^:?-{3,}:?$/.test(c))&&!protectedLines.has(i+1)){
    const rows=[header];let j=i+2,valid=true;

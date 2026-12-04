@@ -74,7 +74,7 @@ Could you **recline** (откинуть) your seat?
 | `==word==` | Маркер |
 | `\|\|word\|\|` | Спойлер (включая несколько строк) |
 | `***word***` | Жирный курсив |
-| `# / ## / ###` | Заголовки H2 / H2 / H3 |
+| `# / ## / ###` | Заголовки H1 / H2 / H3 |
 | `- item; 1. item` | Списки, простые вложенные списки |
 | `> quote` | Цитата |
 | `--- (отдельная строка)` | Разделитель |
@@ -91,7 +91,7 @@ Could you **recline** (откинуть) your seat?
 
 Пример поля блока: content = "A reliable supplier"; editorFormatting.content = {"plain":"A reliable supplier","html":"A <strong>reliable</strong> supplier"}. При наличии записи импорт не преобразует Markdown этого поля, даже если plain не совпадает. Рендерер показывает HTML только при точном совпадении plain со значением поля. Не смешивайте два способа для одного поля. После редактирования сохраняются текст и HTML.
 
-Разрешённые теги: B, STRONG, I, EM, U, S, STRIKE, P, DIV, BR, UL, OL, LI, H2, H3, SPAN, A, FONT (преобразуется в SPAN), TABLE, TBODY, THEAD, TR, TD, TH, BLOCKQUOTE, HR, CODE, PRE, SUP, SUB. Стили: color, background-color (hex или rgb/rgba), text-align (left/center/right/justify). Не генерируйте H1, MARK, произвольные размеры шрифта, CSS, JS, iframe, raw img, audio/video или обработчики событий. Используйте H2 и span style="background-color:#F3DFAB" вместо H1 и MARK.
+Разрешённые теги: B, STRONG, I, EM, U, S, STRIKE, P, DIV, BR, UL, OL, LI, H1, H2, H3, SPAN, A, FONT (преобразуется в SPAN), TABLE, TBODY, THEAD, TR, TD, TH, BLOCKQUOTE, HR, CODE, PRE, SUP, SUB. Стили: color, background-color (hex или rgb/rgba), text-align (left/center/right/justify). Не генерируйте MARK, произвольные размеры шрифта, CSS, JS, iframe, raw img, audio/video или обработчики событий. Используйте span style="background-color:#F3DFAB" вместо MARK. Heading 1–3 и Quote доступны в меню стилей абзаца; вложенные маркированные списки используют круг, контурный круг и квадрат.
 
 | Владелец editorFormatting | Ключ | С чем совпадает plain |
 | --- | --- | --- |

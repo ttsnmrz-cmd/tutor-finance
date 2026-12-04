@@ -6,7 +6,7 @@ The expanded fixture preserves the original 27 probes supplied by the teacher an
 
 | Cases | What to verify |
 |---|---|
-| 01–06 | Independent instructions, Markdown/HTML styles, list nesting, table cells and spoilers, standalone TSV. Case 03 intentionally includes unsupported H1, MARK and arbitrary font size: these are legacy sanitizer probes, not promised authoring syntax. |
+| 01–06 | Independent instructions, Markdown/HTML styles, list nesting, table cells and spoilers, standalone TSV. Case 03 checks supported H1 and intentionally includes unsupported MARK and arbitrary font size as sanitizer probes. |
 | 07–17 | Original interactive modes and answer identities. |
 | 18–22 | Vocabulary, gallery, missing media prompts, pending image labels, audio/video requests. These original requests are intentionally not packaged. Attach suitable sample media or choose later. |
 | 23–27 | Speaking, spoilers, teacher-only visibility, explicit Teacher Notes, wrap-up and homework. |

@@ -92,7 +92,7 @@ function fingerprint(root:HTMLElement){
   if(!(node instanceof HTMLElement))return '';
   if(node.tagName==='BR')return '\n';
   const text=Array.from(node.childNodes).map(read).join('');
-  return ['P','DIV','LI','H2','H3','TD','TH','TR','BLOCKQUOTE','PRE'].includes(node.tagName)?'\n'+text+'\n':text;
+  return ['P','DIV','LI','H1','H2','H3','TD','TH','TR','BLOCKQUOTE','PRE'].includes(node.tagName)?'\n'+text+'\n':text;
  }
  return JSON.stringify([read(clone).replace(/\s+/g,' ').trim(),atoms]);
 }
@@ -116,7 +116,7 @@ export function formatEditorSafely(root:HTMLElement,command:string,value?:string
   formatted=built.elements.slice(first,last+1);
   root.replaceChildren(built.fragment);
  }else if(command==='inlineCode'){
-  if(range.collapsed||Array.from(root.querySelectorAll(atomic)).some(node=>range.intersectsNode(node))||range.cloneContents().querySelector('div,p,li,h2,h3,table,pre,blockquote,hr'))failed=true;
+  if(range.collapsed||Array.from(root.querySelectorAll(atomic)).some(node=>range.intersectsNode(node))||range.cloneContents().querySelector('div,p,li,h1,h2,h3,table,pre,blockquote,hr'))failed=true;
   else{
    const code=document.createElement('code');code.append(range.extractContents());range.insertNode(code);range.selectNodeContents(code);sel.removeAllRanges();sel.addRange(range);
   }

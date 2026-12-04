@@ -144,7 +144,7 @@ try{
  // Test a real imported block with the editor and shared student renderer, not raw HTML alone.
  const markdown=structuredClone(example.plan.blocks[0]) as Plan['blocks'][number]&{editorFormatting?:unknown};
  delete markdown.editorFormatting;
- markdown.content='## Read\n\n- **First**\n  - Nested\n\n| Word | Hint |\n| --- | --- |\n| *company* | ||customer|| |\n\n[Example](https://example.com)\n<script>';
+ markdown.content='# Main heading\n\n## Read\n\n- **First**\n  - Nested\n    - Third level\n\n| Word | Hint |\n| --- | --- |\n| *company* | ||customer|| |\n\n[Example](https://example.com)\n<script>';
  const imported=appendExercises(saved!,saved!.stages[0].id,[markdown]).blocks.at(-1)!;
  const html=formatOf(imported,'content',imported.content);
  root.render(<><section id="exchange-markdown-builder"><RichTextField label="QA content" value={imported.content} html={html} onChange={()=>{}}/></section><section id="exchange-markdown-preview"><FormattedText text={imported.content} html={html}/></section></>);
@@ -152,7 +152,8 @@ try{
  for(const id of ['exchange-markdown-builder','exchange-markdown-preview']){
   const host=document.getElementById(id)!;
   assert(host.querySelector('h2')?.textContent==='Read','Heading missing in '+id);
-  assert(host.querySelector('ul ul li')?.textContent==='Nested','Nested list missing in '+id);
+  assert(host.querySelector('h1')?.textContent==='Main heading','Heading 1 missing in '+id);
+  assert(host.querySelector('ul ul li')?.textContent?.startsWith('Nested')&&host.querySelector('ul ul ul li')?.textContent==='Third level','Nested list missing in '+id);
   assert(host.querySelector('li strong')?.textContent==='First','Formatted list item missing in '+id);
   assert(host.querySelector('table th')?.textContent==='Word','Table header missing in '+id);
   assert(host.querySelector('table td em')?.textContent==='company','Formatted table cell missing in '+id);
@@ -193,6 +194,14 @@ try{
  assert(inlineCodeButton,'Additional formatting menu did not open');
  inlineCodeButton.click();await delay();
  assert(codeField.querySelector('code')?.textContent==='select me'&&codeEdit?.plain==='select me'&&codeEdit.html.includes('<code>select me</code>'),'Inline code command changed text or did not save format');
+ // Exercise the new paragraph styles via the real toolbar and persisted HTML.
+ for(const [label,tag] of [['Heading 1','h1'],['Quote','blockquote']] as const){
+  codeField.focus();const range=document.createRange();range.selectNodeContents(codeField);codeSelection.removeAllRanges();codeSelection.addRange(range);document.dispatchEvent(new Event('selectionchange'));
+  codeHost.querySelector<HTMLButtonElement>('[aria-label="Paragraph style"]')!.click();await delay();
+  const style=[...codeHost.querySelectorAll<HTMLButtonElement>('.mb-paragraph-menu button')].find(b=>b.textContent.trim()===label);
+  assert(style,'Missing paragraph style: '+label);style!.click();await delay();
+  assert(codeField.querySelector(tag)?.textContent==='select me'&&codeEdit?.html.includes('<'+tag+'>')&&codeEdit.plain.trim()==='select me','Paragraph command did not preserve content: '+label);
+ }
  // Check independent Instructions in the editor and the common preview path.
  const instructionBlock=appendExercises(saved!,saved!.stages[0].id,[{...markdown,instructions:'**Read first.** ||Hint||'}]).blocks.at(-1)!;
  const noInstruction={...instructionBlock,id:'empty-instructions',instructions:''};

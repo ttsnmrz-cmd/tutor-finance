@@ -9,7 +9,7 @@ export function clipboardMarkup(html:string){
   for(const attr of Array.from(el.attributes))if(attr.name.startsWith('data-')||attr.name==='id'||attr.name==='contenteditable'||attr.name.startsWith('on'))el.removeAttribute(attr.name);
   if(el.tagName==='TABLE')el.dataset.tableWidth='85';
   const tag=el.tagName;
-  if(/^H[1456]$/.test(tag)){const heading=document.createElement(tag==='H1'?'h2':'h3');heading.append(...Array.from(el.childNodes));el.replaceWith(heading);return;}
+  if(/^H[456]$/.test(tag)){const heading=document.createElement('h3');heading.append(...Array.from(el.childNodes));el.replaceWith(heading);return;}
   if(tag==='DEL'){const strike=document.createElement('s');strike.append(...Array.from(el.childNodes));el.replaceWith(strike);return;}
   const weight=el.style.fontWeight,decoration=el.style.textDecorationLine||el.style.textDecoration;
   const wrappers:string[]=[];
