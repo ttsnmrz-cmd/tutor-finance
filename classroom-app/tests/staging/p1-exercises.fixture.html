@@ -16,7 +16,7 @@ import {assignImportMedia} from '../../src/exchange/importUploads.ts';
 import {blockWarnings,reconcileMediaRequests} from '../../src/exchange/model.ts';
 import {ExerciseEditor,OptionalExerciseContent} from '../../src/builder/ExerciseEditor.tsx';
 import {VocabularyListEditor} from '../../src/builder/VocabularyListExercise.tsx';
-import {InlineChoiceEditor} from '../../src/builder/InlineChoiceExercise.tsx';
+import {InlineChoiceEditor,InlineChoicePreview} from '../../src/builder/InlineChoiceExercise.tsx';
 import {GapTextEditor} from '../../src/builder/GapTextEditor.tsx';
 import {RichTextField} from '../../src/builder/RichTextField.tsx';
 import {toggleTextSpoiler} from '../../src/builder/spoilerSelection.ts';
@@ -723,6 +723,48 @@ try{
  mount(React.createElement(ColumnsPreview,{key:'old-free-preview',block:columnsSaved,teacherHints:true}));
  await waitFor(()=>holder.querySelector('.mb-column-token'),'free columns preview');
  check(!button('Check')&&!holder.querySelector('.mb-teacher-answer-hint,[data-result]'),'free sorting must not grade or show hints');
+ // Column headers and words keep their format when moved; grading still uses IDs.
+ {
+  const styled={...columnsSaved,id:'styled-columns',choiceMode:'columns',columns:[{id:'a',title:'Advantages',editorFormatting:{title:{plain:'Advantages',html:'<strong>Advantages</strong>'}}},{id:'b',title:'Disadvantages'}]};
+  let edited=styled;
+  function StyledColumns(){const [block,setBlock]=useState(styled);return React.createElement(ExerciseEditor,{block,onChange:next=>{edited=next;setBlock(next);},onSave:()=>{},saveStatus:'saved'});}
+  mount(React.createElement(StyledColumns));
+  check(holder.querySelector('.mb-column-name .mb-rich-input strong')?.textContent==='Advantages','column title format missing in editor');
+  const moveColumn=holder.querySelector('.mb-column-name button[aria-label^="Move column"]');
+  flushSync(()=>moveColumn.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowRight',bubbles:true})));
+  check(edited.columns[1].id==='a'&&edited.columns[1].editorFormatting.title.html==='<strong>Advantages</strong>'&&edited.items[0].expected==='a','column reorder lost format or assignment');
+  mount(React.createElement(ColumnsPreview,{key:'styled-columns-preview',block:edited}));
+  check(holder.querySelector('[data-column-drop="a"] .mb-column-target-heading strong')?.textContent==='Advantages','column title format missing in preview');
+  const word=holder.querySelector('[data-word-id="w1"]');
+  check(word?.querySelector('strong')?.textContent==='Comfort','word style lost in bank');
+  flushSync(()=>word.click());
+  flushSync(()=>holder.querySelector('[data-column-drop="a"] .mb-column-target-heading').click());
+  check(holder.querySelector('[data-column-drop="a"] [data-word-id="w1"] strong')?.textContent==='Comfort','word style lost after placement');
+ }
+ // Inline option format follows the canonical option even in shuffled display.
+ {
+  const id='12345678-1234-4123-8123-123456789012';
+  const styled={...base,id:'styled-inline',type:'text',choiceMode:'inline',content:'We ⟦choice:'+id+'⟧ home.',items:[{inlineChoiceId:id,prompt:'went',options:['go','went'],expected:'went',choiceAnswerIndex:1,editorFormatting:{'option:1':{plain:'went',html:'<strong>went</strong>'}}}]};
+  let saved=styled;
+  function StyledInline(){const [block,setBlock]=useState(styled);return React.createElement(InlineChoiceEditor,{block,onChange:next=>{saved=next;setBlock(next);}});}
+  mount(React.createElement(StyledInline));
+  flushSync(()=>holder.querySelector('[data-choice]').click());
+  const editButton=await waitFor(()=>button('Edit choices'),'inline edit action missing');
+  flushSync(()=>editButton.click());
+  const field=await waitFor(()=>document.querySelector('.mb-inline-form .mb-rich-input'),'formatted inline option editor missing');
+  check(field.querySelector('strong')?.textContent==='went','inline option formatting missing in editor');
+  field.innerHTML='<em>went</em>';field.dispatchEvent(new Event('input',{bubbles:true}));
+  await waitFor(()=>field.querySelector('em'),'inline option edit not rendered');
+  const saveButton=await waitFor(()=>button('Save choices')||[...document.querySelectorAll('.mb-inline-form button')].find(b=>b.textContent.trim()==='Save choices'),'inline save missing');
+  flushSync(()=>saveButton.click());
+  await waitFor(()=>saved.items[0].editorFormatting?.['option:1']?.html==='<em>went</em>','inline format not saved');
+  check(saved.items[0].inlineChoiceId===id&&saved.items[0].choiceAnswerIndex===1&&saved.content.includes(id),'inline edit changed token or answer key');
+  mount(React.createElement(InlineChoicePreview,{key:'styled-inline-preview',block:saved}));
+  const correct=holder.querySelector('.mb-inline-answer-option em')?.closest('button');
+  check(correct?.textContent==='went','inline format lost in shuffled preview');
+  flushSync(()=>correct.click());flushSync(()=>button('Check').click());
+  check(holder.querySelector('[role="status"]').textContent.includes('1 / 1'),'formatted inline option failed grading');
+ }
  const image={...base,id:'image',type:'text',choiceMode:'image_labeling',labelZones:[{id:'z1',answer:'lion',x:0,y:0,w:40,h:40},{id:'z2',answer:'wolf',x:40,y:20,w:40,h:40}]};
  function DistractorsFixture({gap=false}){const [current,setCurrent]=useState({...image,choiceMode:gap?'image_gap':'image_labeling',imageGapMode:'drag',labelDistractors:[]});return React.createElement(ImageLabelingEditor,{block:current,onChange:setCurrent,scope:''});}
  for(const gap of [false,true]){
