@@ -4,7 +4,7 @@ import {useLiveAnswer,useShuffleSeed} from './liveAnswers';
 import {useRef,useState,useLayoutEffect} from 'react';
 import type {Block} from '../planning/model';
 import {ui} from '../i18n';
-import {FormattedText,formatOf} from './textFormatting';
+import {FormattedText,formatOf,ChoiceLabelText} from './textFormatting';
 import {CompactTextInput} from './MatchingExercise';
 import {blankSentence,rebuildSentence,updateSentence,shuffledTiles,tileText,type SentenceItem,type SentenceTile} from './sentenceData';
 
@@ -54,7 +54,7 @@ export function SentencePreview({block,variant='sentence',teacherHints=false}:{b
  <p className="mb-help">{ui(variant==='letters'?'Drag letters into the empty spaces, or select a letter and then a space.':'Drag tiles into the empty spaces, or select a tile and then a space. Click a placed tile to return it.')}</p>
  {items.map((item,si)=><section className="mb-sentence-task" key={item.sentenceId} data-sentence-task={item.sentenceId} data-result={checked?(slots(item).some(id=>!id)?'empty':correct(item)?'correct':'incorrect'):undefined}>
  <div className="mb-sentence-task-heading"><strong>{si+1} / {items.length}</strong>{checked&&<span role="status">{slots(item).some(id=>!id)?ui('Not filled'):correct(item)?'✓ '+ui('Correct'):'× '+ui('Try again')}</span>}</div>
- {variant==='letters'&&item.prompt&&<h3 className="mb-letter-hint">{item.prompt}</h3>}
+ {variant==='letters'&&item.prompt&&<h3 className="mb-letter-hint"><ChoiceLabelText text={item.prompt} html={formatOf(item,'prompt',item.prompt)}/></h3>}
  <div className="mb-sentence-bank" aria-label={ui('Word bank')+' '+(si+1)} onDragOver={e=>e.preventDefault()} onDrop={e=>drop(e,item)}>
  {(shuffled[item.sentenceId]||[]).filter(id=>!slots(item).includes(id)).map(id=><button className="mb-sentence-token" key={id} data-sentence-token={id} draggable onDragStart={e=>start(e,item,id)} aria-pressed={selected?.tile===id&&selected.sentence===item.sentenceId} onClick={()=>setSelected(selected?.tile===id?null:{sentence:item.sentenceId,tile:id})}><span aria-hidden="true">⠿</span>{text(item,id)}</button>)}
  {slots(item).every(Boolean)&&<span className="mb-help">{ui('All tiles placed')}</span>}
