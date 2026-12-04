@@ -742,6 +742,9 @@ try{
   flushSync(()=>word.click());
   flushSync(()=>holder.querySelector('[data-column-drop="a"] .mb-column-target-heading').click());
   check(holder.querySelector('[data-column-drop="a"] [data-word-id="w1"] strong')?.textContent==='Comfort','word style lost after placement');
+  const placement=holder.querySelector('[data-column-drop="a"] [data-word-id="w1"]');
+  mount(React.createElement(ColumnsPreview,{key:'styled-columns-preview',block:{...edited,columns:[...edited.columns].reverse()}}));
+  check(holder.querySelector('[data-column-drop="a"] [data-word-id="w1"]')===placement,'column reorder remounted the placed answer or moved it to another column');
  }
  // Inline option format follows the canonical option even in shuffled display.
  {
