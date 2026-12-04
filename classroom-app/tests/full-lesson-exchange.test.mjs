@@ -313,3 +313,29 @@ test('Matching and Ordering import keeps display formatting separate from other 
  const repeated=appendExercises(plan,stage.id,JSON.parse(JSON.stringify(result))).blocks.slice(-3);
  assert.deepEqual(repeated.map(b=>b.items),result.map(b=>b.items));
 });
+
+
+test('Inline Choice and columns retain rich labels with canonical remapped identifiers',()=>{
+ const {plan}=parseExchange(raw),stage=plan.stages[0],base=plan.blocks[0];
+ const inline={...base,type:'text',choiceMode:'inline',content:'We ⟦choice:a1⟧ home.',items:[{inlineChoiceId:'a1',prompt:'went',options:['*go*','**went**'],expected:'**went**'}]};
+ const columns={...base,type:'text',choiceMode:'columns',columns:[{id:'a',title:'**Nouns**'},{id:'b',title:'*Verbs*'}],items:[{columnWordId:'w1',prompt:'__book__',expected:'a'},{columnWordId:'w2',prompt:'**read**',expected:'b'}]};
+ const result=appendExercises(plan,stage.id,[inline,columns,{...columns,choiceMode:'free_columns'}]).blocks.slice(-3);
+ const [choice,graded,free]=result;
+ assert.equal(choice.content,'We ⟦choice:'+choice.items[0].inlineChoiceId+'⟧ home.');
+ assert.notEqual(choice.items[0].inlineChoiceId,'a1');
+ assert.deepEqual(choice.items[0].options,['go','went']);
+ assert.equal(choice.items[0].choiceAnswerIndex,1);
+ assert.equal(choice.items[0].expected,'went');
+ assert.equal(choice.items[0].editorFormatting['option:1'].html,'<strong>went</strong>');
+ for(const sorted of [graded,free]){
+  assert.equal(sorted.columns[0].title,'Nouns');
+  assert.equal(sorted.columns[0].editorFormatting.title.html,'<strong>Nouns</strong>');
+  assert.equal(sorted.items[0].editorFormatting.prompt.html,'<u>book</u>');
+  assert.equal(sorted.items[0].expected,sorted.columns[0].id);
+  assert.notEqual(sorted.items[0].columnWordId,'w1');
+ }
+ const round=appendExercises(plan,stage.id,JSON.parse(JSON.stringify(result))).blocks.slice(-3);
+ assert.deepEqual(round[0].items[0].editorFormatting,choice.items[0].editorFormatting);
+ assert.deepEqual(round[1].columns[0].editorFormatting,graded.columns[0].editorFormatting);
+ assert.equal(round[1].items[0].expected,round[1].columns[0].id);
+});
