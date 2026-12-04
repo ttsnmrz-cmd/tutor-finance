@@ -1577,15 +1577,15 @@ html[data-theme] .mb-selection-popup .mb-student-selection-actions button svg{wi
 #pp-vocabulary-dialog :is(.pp-vocabulary-selection,.pp-vocabulary-table) input[type=checkbox]{appearance:auto!important;width:18px!important;height:18px!important;min-width:18px!important;min-height:18px!important;padding:0!important;accent-color:#4e2a84;}
 
 /* The student toolbar lives in the legacy shell; match all three controls. */
-#student-live-material .mb-preview-controls :is(button.mb-preview-vocabulary-button,button.mb-preview-notebook-button,#pointerToggle),
+#student-live-material .mb-preview-controls :is(button.mb-preview-vocabulary-button,button.mb-preview-notebook-button,:is(#pointerToggle,#drawingToolsToggle)),
 #student-live-material[data-mode="homework"] .pp-homework-heading-actions>button.pp-notebook-button{
  background:#fff!important;color:#1f242d!important;border:1px solid #d9dce3!important;box-shadow:none!important;
  min-height:40px!important;height:40px!important;border-radius:12px!important;font-family:inherit!important;font-size:14px!important;font-weight:600!important;line-height:1.2!important;
 }
-:root[data-theme="dark"] #student-live-material .mb-preview-controls :is(button.mb-preview-vocabulary-button,button.mb-preview-notebook-button,#pointerToggle),
+:root[data-theme="dark"] #student-live-material .mb-preview-controls :is(button.mb-preview-vocabulary-button,button.mb-preview-notebook-button,:is(#pointerToggle,#drawingToolsToggle)),
 :root[data-theme="dark"] #student-live-material[data-mode="homework"] .pp-homework-heading-actions>button.pp-notebook-button{background:#302a3b!important;color:#f0edf5!important;border-color:#51475f!important;box-shadow:none!important;}
-#student-live-material .mb-preview-controls #pointerToggle[aria-pressed=true]{border-color:#7953a6!important;outline:2px solid #7953a6!important;}
-#student-live-material .mb-preview-controls :is(button.mb-preview-vocabulary-button,button.mb-preview-notebook-button,#pointerToggle):hover:not(:disabled),
+#student-live-material .mb-preview-controls :is(#pointerToggle,#drawingToolsToggle)[aria-pressed=true]{border-color:#7953a6!important;outline:2px solid #7953a6!important;}
+#student-live-material .mb-preview-controls :is(button.mb-preview-vocabulary-button,button.mb-preview-notebook-button,:is(#pointerToggle,#drawingToolsToggle)):hover:not(:disabled),
 #student-live-material[data-mode="homework"] .pp-homework-heading-actions>button.pp-notebook-button:hover:not(:disabled){border-color:#9262ce!important;}
 #pp-vocabulary-dialog .pp-vocabulary-missing{margin:0;font-size:13px;color:var(--text-color);padding:8px 10px;background:var(--accent-soft,#eee8f7);border-radius:8px;}
 #pp-notebook-dialog .mb-notebook-new{display:inline-flex!important;align-items:center!important;justify-content:center!important;background:#4e2a84!important;color:#fff!important;border:1px solid #4e2a84!important;border-radius:10px!important;min-height:40px!important;padding:9px 16px!important;font-size:14px!important;font-weight:650!important;}
@@ -1674,8 +1674,8 @@ html[data-theme] .mb-selection-popup .mb-student-selection-actions button svg{wi
  background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important;border-radius:0!important;
  height:40px!important;min-height:40px!important;
 }
-#student-live-material .mb-builder.mb-student-preview .mb-preview-controls #pointerToggle{height:40px!important;min-height:40px!important;box-sizing:border-box!important;}
-#student-live-material .mb-builder.mb-student-preview .mb-preview-controls #pointerToggle[aria-pressed=true]{background:#4e3866!important;color:#fff!important;border-color:#7953a6!important;outline:none!important;}
+#student-live-material .mb-builder.mb-student-preview .mb-preview-controls :is(#pointerToggle,#drawingToolsToggle){height:40px!important;min-height:40px!important;box-sizing:border-box!important;}
+#student-live-material .mb-builder.mb-student-preview .mb-preview-controls :is(#pointerToggle,#drawingToolsToggle)[aria-pressed=true]{background:#4e3866!important;color:#fff!important;border-color:#7953a6!important;outline:none!important;}
 
 /* Short search, all commands at top; per-word lookup instead of a bulk action. */
 #pp-vocabulary-dialog .pp-vocabulary-top-row .pp-vocabulary-filters>input{flex:0 1 124px!important;width:124px!important;min-width:80px!important;max-width:124px!important;}
@@ -1703,7 +1703,7 @@ html[data-theme] #teacher-app .mb-builder.mb-authoring .mb-builder-toolbar .mb-b
 html[data-theme] #teacher-app .mb-builder.mb-student-preview .mb-preview-tools-row .mb-teacher-prompts-button,
 html[data-theme] #teacher-app .mb-builder.mb-student-preview .mb-preview-tools-row>.mb-teacher-hints-toggle,
 html[data-theme] :is(#teacher-app,#student-live-material) .mb-builder.mb-student-preview .mb-preview-controls>button:not(.mb-bring-here),
-html[data-theme] :is(#teacher-app,#student-live-material) .mb-builder.mb-student-preview .mb-preview-controls #pointerToggle,
+html[data-theme] :is(#teacher-app,#student-live-material) .mb-builder.mb-student-preview .mb-preview-controls :is(#pointerToggle,#drawingToolsToggle),
 html[data-theme] :is(#teacher-app,#student-live-material) .mb-builder.mb-student-preview .mb-preview-controls>.mb-preview-timer{
  background:#fff!important;color:#1f242d!important;border:1px solid #d9dce3!important;box-shadow:none!important;border-radius:12px!important;font-family:inherit!important;font-size:14px!important;font-weight:650!important;line-height:1.2!important;height:40px!important;min-height:40px!important;box-sizing:border-box!important;
 }
@@ -1712,11 +1712,11 @@ html[data-theme="dark"] #teacher-app .mb-builder.mb-authoring .mb-builder-toolba
 html[data-theme="dark"] #teacher-app .mb-builder.mb-student-preview .mb-preview-tools-row .mb-teacher-prompts-button,
 html[data-theme="dark"] #teacher-app .mb-builder.mb-student-preview .mb-preview-tools-row>.mb-teacher-hints-toggle,
 html[data-theme="dark"] :is(#teacher-app,#student-live-material) .mb-builder.mb-student-preview .mb-preview-controls>button:not(.mb-bring-here),
-html[data-theme="dark"] :is(#teacher-app,#student-live-material) .mb-builder.mb-student-preview .mb-preview-controls #pointerToggle,
+html[data-theme="dark"] :is(#teacher-app,#student-live-material) .mb-builder.mb-student-preview .mb-preview-controls :is(#pointerToggle,#drawingToolsToggle),
 html[data-theme="dark"] :is(#teacher-app,#student-live-material) .mb-builder.mb-student-preview .mb-preview-controls>.mb-preview-timer{background:#302a3b!important;color:#f0edf5!important;border-color:#51475f!important;box-shadow:none!important;}
 html[data-theme] :is(#teacher-app,#student-live-material) .mb-builder.mb-student-preview .mb-preview-controls>#pointerToolbar{background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important;height:40px!important;min-height:40px!important;}
 html[data-theme] :is(#teacher-app,#student-live-material) .mb-builder.mb-student-preview .mb-preview-controls>button[aria-pressed=true]:not(.mb-bring-here){background:#4e3866!important;color:#fff!important;border-color:#7953a6!important;}
-html[data-theme] :is(#teacher-app,#student-live-material) .mb-builder.mb-student-preview .mb-preview-controls #pointerToggle[aria-pressed=true]{background:#4e3866!important;color:#fff!important;border-color:#7953a6!important;outline:none!important;}
+html[data-theme] :is(#teacher-app,#student-live-material) .mb-builder.mb-student-preview .mb-preview-controls :is(#pointerToggle,#drawingToolsToggle)[aria-pressed=true]{background:#4e3866!important;color:#fff!important;border-color:#7953a6!important;outline:none!important;}
 html[data-theme] :is(#teacher-app,#student-live-material) .mb-builder.mb-student-preview .mb-preview-controls>button.mb-notes-mobile-toggle{align-items:center;justify-content:center;white-space:nowrap!important;}
 #student-live-material .mb-preview-controls>.mb-notes-mobile-toggle{display:none!important;}
 
@@ -2076,7 +2076,7 @@ html[data-theme] #student-live-material[data-compact-student-live] .pp-student-l
  background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important;height:40px!important;min-height:40px!important;
 }
 /* Shared compact toolbar controls: all variants use the same interaction states. */
-html[data-theme] #student-live-material[data-compact-student-live] .pp-student-live-header :is(#pointerToggle,.pp-student-return,.mb-preview-vocabulary-button,.mb-preview-notebook-button,.pp-homework-submit){
+html[data-theme] #student-live-material[data-compact-student-live] .pp-student-live-header :is(:is(#pointerToggle,#drawingToolsToggle),.pp-student-return,.mb-preview-vocabulary-button,.mb-preview-notebook-button,.pp-homework-submit){
  --pp-toolbar-button-bg:#fff;--pp-toolbar-button-fg:#1f242d;--pp-toolbar-button-border:#d9dce3;
  --pp-toolbar-button-hover:#f2ecfa;--pp-toolbar-button-hover-border:#a58acb;
  --pp-toolbar-button-active:#e6daf5;--pp-toolbar-button-active-border:#7953a6;
@@ -2088,7 +2088,7 @@ html[data-theme] #student-live-material[data-compact-student-live] .pp-student-l
  background:var(--pp-toolbar-button-bg)!important;color:var(--pp-toolbar-button-fg)!important;border:1px solid var(--pp-toolbar-button-border)!important;
  box-shadow:var(--pp-toolbar-button-shadow)!important;cursor:pointer;transition:background-color .15s,border-color .15s,box-shadow .15s;
 }
-html[data-theme="dark"] #student-live-material[data-compact-student-live] .pp-student-live-header :is(#pointerToggle,.pp-student-return,.mb-preview-vocabulary-button,.mb-preview-notebook-button,.pp-homework-submit){
+html[data-theme="dark"] #student-live-material[data-compact-student-live] .pp-student-live-header :is(:is(#pointerToggle,#drawingToolsToggle),.pp-student-return,.mb-preview-vocabulary-button,.mb-preview-notebook-button,.pp-homework-submit){
  --pp-toolbar-button-bg:#302a3b;--pp-toolbar-button-fg:#f0edf5;--pp-toolbar-button-border:#51475f;
  --pp-toolbar-button-hover:#40364e;--pp-toolbar-button-hover-border:#a58acb;
  --pp-toolbar-button-active:#51435f;--pp-toolbar-button-active-border:#b89add;
@@ -2097,7 +2097,7 @@ html[data-theme="dark"] #student-live-material[data-compact-student-live] .pp-st
  --pp-toolbar-button-active-shadow:var(--pp-violet-active-shadow);
 }
 /* Mustard is only a color variant; controls share flat geometry. */
-html[data-theme] #student-live-material[data-compact-student-live][data-mode="homework"] .pp-student-live-header :is(#pointerToggle,.pp-homework-submit).pp-homework-submit{
+html[data-theme] #student-live-material[data-compact-student-live][data-mode="homework"] .pp-student-live-header :is(:is(#pointerToggle,#drawingToolsToggle),.pp-homework-submit).pp-homework-submit{
  --pp-toolbar-button-bg:#A66B00;--pp-toolbar-button-fg:#fff;--pp-toolbar-button-border:#8C5900;
  --pp-toolbar-button-hover:#8C5900;--pp-toolbar-button-hover-border:#754a00;
  --pp-toolbar-button-active:#754a00;--pp-toolbar-button-active-border:#643f00;
@@ -2105,26 +2105,26 @@ html[data-theme] #student-live-material[data-compact-student-live][data-mode="ho
  --pp-toolbar-button-hover-shadow:var(--pp-gold-hover-shadow);
  --pp-toolbar-button-active-shadow:var(--pp-gold-active-shadow);
 }
-html[data-theme] #student-live-material[data-compact-student-live] .pp-student-live-header #pointerToggle[aria-pressed=true]{
+html[data-theme] #student-live-material[data-compact-student-live] .pp-student-live-header :is(#pointerToggle,#drawingToolsToggle)[aria-pressed=true]{
  --pp-toolbar-button-bg:#4e3866;--pp-toolbar-button-fg:#fff;--pp-toolbar-button-border:#7953a6;
  --pp-toolbar-button-hover:#5c4378;--pp-toolbar-button-hover-border:#a58acb;
  --pp-toolbar-button-active:#3d2c50;--pp-toolbar-button-active-border:#7953a6;
 }
 @media(hover:hover){
- html[data-theme] #student-live-material[data-compact-student-live] .pp-student-live-header :is(#pointerToggle,.pp-student-return,.mb-preview-vocabulary-button,.mb-preview-notebook-button,.pp-homework-submit):hover:not(:disabled){
+ html[data-theme] #student-live-material[data-compact-student-live] .pp-student-live-header :is(:is(#pointerToggle,#drawingToolsToggle),.pp-student-return,.mb-preview-vocabulary-button,.mb-preview-notebook-button,.pp-homework-submit):hover:not(:disabled){
   background:var(--pp-toolbar-button-hover)!important;border-color:var(--pp-toolbar-button-hover-border)!important;box-shadow:var(--pp-toolbar-button-hover-shadow)!important;
  }
 }
-html[data-theme] #student-live-material[data-compact-student-live] .pp-student-live-header :is(#pointerToggle,.pp-student-return,.mb-preview-vocabulary-button,.mb-preview-notebook-button,.pp-homework-submit):active:not(:disabled){
+html[data-theme] #student-live-material[data-compact-student-live] .pp-student-live-header :is(:is(#pointerToggle,#drawingToolsToggle),.pp-student-return,.mb-preview-vocabulary-button,.mb-preview-notebook-button,.pp-homework-submit):active:not(:disabled){
  background:var(--pp-toolbar-button-active)!important;border-color:var(--pp-toolbar-button-active-border)!important;box-shadow:var(--pp-toolbar-button-active-shadow)!important;
 }
-html[data-theme] #student-live-material[data-compact-student-live] .pp-student-live-header :is(#pointerToggle,.pp-student-return,.mb-preview-vocabulary-button,.mb-preview-notebook-button,.pp-homework-submit):focus-visible{
+html[data-theme] #student-live-material[data-compact-student-live] .pp-student-live-header :is(:is(#pointerToggle,#drawingToolsToggle),.pp-student-return,.mb-preview-vocabulary-button,.mb-preview-notebook-button,.pp-homework-submit):focus-visible{
  outline:2px solid #a58acb!important;outline-offset:3px!important;
 }
-html[data-theme] #student-live-material[data-compact-student-live] .pp-student-live-header :is(#pointerToggle,.pp-student-return,.mb-preview-vocabulary-button,.mb-preview-notebook-button,.pp-homework-submit):disabled{
+html[data-theme] #student-live-material[data-compact-student-live] .pp-student-live-header :is(:is(#pointerToggle,#drawingToolsToggle),.pp-student-return,.mb-preview-vocabulary-button,.mb-preview-notebook-button,.pp-homework-submit):disabled{
  opacity:.5!important;cursor:not-allowed!important;box-shadow:none!important;
 }
-@media(prefers-reduced-motion:reduce){html[data-theme] #student-live-material[data-compact-student-live] .pp-student-live-header :is(#pointerToggle,.pp-student-return,.mb-preview-vocabulary-button,.mb-preview-notebook-button,.pp-homework-submit){transition:none;}}
+@media(prefers-reduced-motion:reduce){html[data-theme] #student-live-material[data-compact-student-live] .pp-student-live-header :is(:is(#pointerToggle,#drawingToolsToggle),.pp-student-return,.mb-preview-vocabulary-button,.mb-preview-notebook-button,.pp-homework-submit){transition:none;}}
 html[data-theme] #student-live-material[data-compact-student-live] .pp-student-live-header #pointerTools{
  position:absolute!important;left:calc(100% + 6px)!important;right:auto!important;top:50%!important;bottom:auto!important;transform:translateY(-50%)!important;
  display:flex!important;align-items:center!important;flex-wrap:nowrap!important;gap:4px!important;
@@ -2226,7 +2226,7 @@ html[data-theme] dialog.pp-app-dialog .mb-dialog-actions>button{height:auto!impo
   gap:6px!important;padding:8px 10px!important;min-height:56px!important;
  }
  html[data-theme] #student-live-material[data-compact-student-live] .pp-student-header-actions{gap:6px!important;}
- html[data-theme] #student-live-material[data-compact-student-live] .pp-student-live-header :is(#pointerToggle,.pp-student-return,.mb-preview-vocabulary-button,.mb-preview-notebook-button,.pp-homework-submit){
+ html[data-theme] #student-live-material[data-compact-student-live] .pp-student-live-header :is(:is(#pointerToggle,#drawingToolsToggle),.pp-student-return,.mb-preview-vocabulary-button,.mb-preview-notebook-button,.pp-homework-submit){
   padding:6px 9px!important;font-size:13px!important;
  }
  html[data-theme] #teacher-app #classroom-materials-root .mb-builder[data-lesson-inner-scroll="true"]>.mb-preview-workspace{gap:10px!important;}
@@ -2243,7 +2243,7 @@ html[data-theme] dialog.pp-app-dialog .mb-dialog-actions>button{height:auto!impo
 @media(max-width:780px){
  html[data-theme] #student-live-material[data-compact-student-live]>.pp-student-live-header.app-header{padding:6px 8px!important;gap:6px!important;}
  html[data-theme] #student-live-material[data-compact-student-live] .pp-student-header-actions{justify-content:flex-start!important;gap:6px!important;}
- html[data-theme] #student-live-material[data-compact-student-live] .pp-student-live-header :is(#pointerToggle,.pp-student-return,.mb-preview-vocabulary-button,.mb-preview-notebook-button,.pp-homework-submit){padding:6px 8px!important;font-size:12px!important;}
+ html[data-theme] #student-live-material[data-compact-student-live] .pp-student-live-header :is(:is(#pointerToggle,#drawingToolsToggle),.pp-student-return,.mb-preview-vocabulary-button,.mb-preview-notebook-button,.pp-homework-submit){padding:6px 8px!important;font-size:12px!important;}
 }
 
 
@@ -2475,4 +2475,55 @@ html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .m
 html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .mb-builder.mb-student-preview .mb-student-body .mb-word-bank>button{
  height:auto!important;display:inline-flex!important;align-items:center;justify-content:center;
  max-width:100%;white-space:normal!important;overflow-wrap:anywhere;
+}
+
+/* The pen belongs to the right-hand lesson tools, never to the brand.
+   Reserve the status footprint even in a healthy session; its details float. */
+html[data-theme] #student-live-material[data-compact-student-live] .pp-student-live-header .pp-student-header-actions{
+ justify-content:flex-end!important;align-items:center!important;min-width:0!important;
+}
+html[data-theme] #student-live-material[data-compact-student-live] .pp-student-live-header [data-pp-live-pointer]{
+ flex:0 0 36px!important;width:36px!important;min-width:36px!important;position:static!important;
+}
+html[data-theme] #student-live-material[data-compact-student-live] .pp-student-live-header [data-pp-live-status]{
+ flex:0 0 190px;width:190px;height:36px;min-width:0;display:flex;align-items:center;justify-content:flex-end;
+}
+html[data-theme] #student-live-material[data-compact-student-live] .pp-student-live-header .pp-live-status{
+ width:100%;min-width:0;position:static;
+}
+html[data-theme] #student-live-material[data-compact-student-live] .pp-live-status>summary{
+ display:flex;align-items:center;justify-content:flex-end;gap:6px;min-height:36px;box-sizing:border-box;
+ font-size:12px;font-weight:500;line-height:1.2;color:var(--text-color,#1f242d);
+ cursor:pointer;list-style:none;padding:0 4px;box-shadow:none!important;border-radius:8px;
+}
+#student-live-material .pp-live-status>summary::-webkit-details-marker{display:none;}
+#student-live-material .pp-live-status>summary>svg{flex:0 0 16px;}
+#student-live-material .pp-live-status>summary>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+#student-live-material .pp-live-status[data-warning=true]>summary{color:#a32b36!important;}
+html[data-theme="dark"] #student-live-material .pp-live-status[data-warning=true]>summary{color:#ffadb6!important;}
+#student-live-material .pp-live-status>summary:focus-visible{outline:2px solid #a58acb;outline-offset:2px;}
+html[data-theme] #student-live-material[data-compact-student-live] .pp-live-status-popover{
+ position:absolute;right:12px;top:calc(100% + 6px);z-index:2200;box-sizing:border-box;
+ width:min(440px,calc(100vw - 48px));max-height:60dvh;overflow:auto;padding:12px;
+ border:1px solid var(--pp-shell-border,#d9dce3);border-radius:12px;background:#fff;color:#1f242d;box-shadow:0 6px 20px #0003;
+}
+html[data-theme="dark"] #student-live-material[data-compact-student-live] .pp-live-status-popover{background:#302a3b;color:#f0edf5;border-color:#51475f;}
+#student-live-material .pp-live-status:not([open])>.pp-live-status-popover{display:none;}
+#student-live-material .pp-live-status-popover :is(.mb-snapshot-toolbar,.mb-snapshot-save-state){display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:13px;overflow-wrap:anywhere;}
+#student-live-material .pp-live-status-popover button{min-height:32px;max-width:100%;white-space:normal;}
+/* Desktop expands left of the pen so other actions remain clickable. */
+@media(min-width:1181px){
+ html[data-theme] #student-live-material[data-compact-student-live] .pp-student-live-header #pointerTools{
+  left:auto!important;right:calc(100% + 6px)!important;
+ }
+}
+/* Narrow headers anchor the popover to the shell rather than to a wrapped button. */
+@media(max-width:1180px){
+ html[data-theme] #student-live-material[data-compact-student-live] .pp-student-live-header [data-pp-live-status]{flex:0 0 36px;width:36px;}
+ #student-live-material .pp-live-status>summary{justify-content:center!important;padding:0!important;}
+ #student-live-material .pp-live-status>summary>span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);}
+ html[data-theme] #student-live-material[data-compact-student-live] .pp-student-live-header #pointerToolbar{position:static!important;}
+ html[data-theme] #student-live-material[data-compact-student-live] .pp-student-live-header #pointerTools{
+  left:auto!important;right:12px!important;top:calc(100% + 6px)!important;transform:none!important;max-width:calc(100vw - 48px)!important;
+ }
 }
