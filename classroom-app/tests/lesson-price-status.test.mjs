@@ -32,3 +32,14 @@ test('student price dialog has explicit cancel, new-only and scheduled options b
   else {assert.equal(calls[0][0],'/students?id=eq.student1');assert.equal(calls[0][1].price,0);assert.equal(calls.length,choice==='future'?2:1);if(choice==='future')assert.equal(calls[1][0],'/lessons?id=eq.future');}
  }
 });
+
+
+test('student lesson count excludes future, cancelled, rescheduled and pending lessons',()=>{
+ const studentsSource=readFileSync(new URL('../../legacy/js/students.js',import.meta.url),'utf8');
+ const helpers=studentsSource.slice(studentsSource.indexOf('function countConductedStudentLessons('),studentsSource.indexOf('function studentStats('));
+ const now=Date.parse('2026-12-04T12:00:00Z');
+ const count=runInNewContext(helpers+';countConductedStudentLessons',{lessonEndTimestamp:l=>l.end});
+ const past=now-3600000,future=now+3600000;
+ assert.equal(count([{status:'conducted',end:past},{status:'conducted',end:now},{status:'conducted',end:future},{status:'conducted',end:null},{status:'pending',end:past},{status:'scheduled',end:future},{status:'rescheduled',end:past},{status:'cancelled_charge',end:past},{status:'cancelled_free',end:past}],now),2);
+ assert.match(studentsSource,/Completed lessons','Проведённые занятия'\)\+'<\/span><strong>'\+countConductedStudentLessons\(st\.ls\)/);
+});
