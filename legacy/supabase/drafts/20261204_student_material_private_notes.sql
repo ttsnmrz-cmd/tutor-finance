@@ -4,9 +4,16 @@
 BEGIN;
 CREATE FUNCTION public.pp_strip_private_material_notes(p_value jsonb)
 RETURNS jsonb LANGUAGE plpgsql IMMUTABLE STRICT SET search_path='' AS $$
-DECLARE result jsonb;
+DECLARE result jsonb; kind text:=jsonb_typeof(p_value);
 BEGIN
- CASE jsonb_typeof(p_value)
+ -- JSONB serializes these ASCII object keys literally, followed by a colon.
+ -- A textual match inside a string may cause extra work, never skip a private key.
+ -- Clean subtrees can be returned intact instead of rebuilding every scalar.
+ IF kind NOT IN ('object','array') THEN RETURN p_value; END IF;
+ IF p_value::text !~ '"(teacherNote|teacherNotes|privateNotes|typeConversionBackups)"[[:space:]]*:' THEN
+  RETURN p_value;
+ END IF;
+ CASE kind
  WHEN 'object' THEN
   SELECT coalesce(jsonb_object_agg(k,public.pp_strip_private_material_notes(v)),'{}'::jsonb)
    INTO result FROM jsonb_each(p_value) AS e(k,v)
