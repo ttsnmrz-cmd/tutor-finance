@@ -27,8 +27,9 @@ Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:
 <script>
 const check=(condition,message)=>{if(!condition)throw Error(message);};
 const history=document.querySelector('#history'),result=document.querySelector('#result');
-const wait=async predicate=>{for(let i=0;i<100;i++){if(predicate())return;await new Promise(r=>setTimeout(r,10));}throw Error('UI timeout');};
-const dialog=()=>document.querySelector('dialog.pp-lesson-feedback');
+let waitStep=0;
+const wait=async predicate=>{const step=++waitStep;for(let i=0;i<100;i++){if(predicate())return;await new Promise(r=>setTimeout(r,10));}throw Error('UI timeout at step '+step+'; dialog='+String(dialog()?.open)+'; '+String(dialog()?.textContent||'').slice(0,500));};
+const dialog=()=>document.querySelector('dialog.pp-lesson-feedback[open]');
 const click=(label)=>{const b=[...dialog().querySelectorAll('button')].find(x=>x.textContent===label);check(b&&!b.disabled,'button unavailable: '+label);b.click();};
 const edit=(value,text)=>{const d=dialog();const select=d.querySelector('select'),input=d.querySelector('#pp-feedback-text');select.value=value;select.dispatchEvent(new Event('change'));input.value=text;input.dispatchEvent(new Event('input'));};
 (async()=>{
@@ -46,20 +47,20 @@ const edit=(value,text)=>{const d=dialog();const select=d.querySelector('select'
   edit('partially_completed','Слова\n[pænθə]');
   saveFailure=true;click('Save feedback');await wait(()=>dialog().textContent.includes('Could not save feedback'));
   check(dialog().querySelector('#pp-feedback-text').value==='Слова\n[pænθə]'&&!saved,'failed save retained draft');
-  saveFailure=false;click('Save feedback');await wait(()=>!dialog());
+  saveFailure=false;click('Save feedback');await wait(()=>!dialog()?.open);
   check(saved.outcome==='partially_completed'&&saved.teacher_feedback==='Слова\n[pænθə]'&&first.dataset.saved==='true','save and badge');
   first.click();await wait(()=>dialog()?.querySelector('#pp-feedback-text')?.disabled===false&&dialog()?.querySelector('.pp-feedback-notes')?.textContent===notesPlain);
   check(dialog().querySelector('#pp-feedback-text').value===saved.teacher_feedback,'reopen saved');
   notesPlain='Updated notes';click('Copy feedback');await wait(()=>copied.includes('Updated notes'));
   check(copied.includes('Слова\n[pænθə]')&&copied.includes('Historical title'),'copy uses fresh notes');
   edit('changed_lesson_plan','unsaved');dialog().dispatchEvent(new Event('cancel',{cancelable:true}));check(dialog().open,'Escape discards silently');
-  click('Discard changes');await wait(()=>!dialog());check(saved.outcome==='partially_completed','discard mutated data');
+  click('Discard changes');await wait(()=>!dialog()?.open);check(saved.outcome==='partially_completed','discard mutated data');
   document.documentElement.lang='ru';document.documentElement.dataset.theme='dark';notesFailure=true;
   first.click();await wait(()=>dialog()?.textContent.includes('Не удалось загрузить заметки урока.'));
   check([...dialog().querySelectorAll('button')].find(b=>b.textContent==='Копировать отзыв').disabled,'copy allowed on notes failure');
   notesFailure=false;notesPlain='';click('Повторить загрузку заметок');await wait(()=>dialog()?.textContent.includes('Нет заметок к уроку'));
   check(dialog().getBoundingClientRect().width<=innerWidth,'modal exceeds viewport');
-  edit('completed_as_planned','');click('Сохранить отзыв');await wait(()=>!dialog());check(saved.teacher_feedback===''&&writes===3,'optional blank or unexpected write');
+  edit('completed_as_planned','');click('Сохранить отзыв');await wait(()=>!dialog()?.open);check(saved.teacher_feedback===''&&writes===3,'optional blank or unexpected write');
   result.textContent='PASS feedback eligibility, history, notes, save failure, reopen, copy, discard, RU/dark, blank feedback';
  }catch(e){result.textContent='FAIL '+e.message;}
 })();
