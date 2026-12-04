@@ -7,6 +7,7 @@ on:
       - 'tests/sql/lesson-feedback*.sql'
       - '.github/workflows/check-lesson-feedback.yml'
       - 'legacy/js/lesson-feedback.js'
+      - 'tests/lesson-feedback-browser.html'
 permissions:
   contents: read
 jobs:
@@ -31,4 +32,19 @@ jobs:
         run: |
           for f in tests/sql/lesson-feedback-fixture.sql legacy/supabase/drafts/20261203_lesson_feedback.sql tests/sql/lesson-feedback.sql; do
             docker exec -i "$DB_CONTAINER" psql -U postgres -d feedback_test -v ON_ERROR_STOP=1 < "$f"
+          done
+
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check feedback dialog in desktop and narrow Chromium
+        run: |
+          set -euo pipefail
+          chrome=$(command -v google-chrome || command -v chromium)
+          for size in 1280,900 390,844; do
+            "$chrome" --headless=new --no-sandbox --disable-dev-shm-usage --virtual-time-budget=15000 --window-size="$size" --dump-dom "file://$PWD/tests/lesson-feedback-browser.html" > /tmp/feedback.html
+            grep -oE '<output id="result">[^<]*</output>' /tmp/feedback.html
+            grep -q '<output id="result">PASS' /tmp/feedback.html
           done
