@@ -67,21 +67,21 @@ Could you **recline** (откинуть) your seat?
 
 | Синтаксис | Результат |
 | --- | --- |
-| **word** | Жирный |
-| *word* | Курсив |
-| __word__ | Подчёркивание |
-| ~~word~~ | Зачёркивание |
-| ==word== | Маркер |
-| ||word|| | Спойлер (включая несколько строк) |
-| ***word*** | Жирный курсив |
-| # / ## / ### | Заголовки H2 / H2 / H3 |
-| - item; 1. item | Списки, простые вложенные списки |
-| > quote | Цитата |
-| --- (отдельная строка) | Разделитель |
-| [label](https://example.com) | Ссылка HTTP(S), без учётных данных |
+| `**word**` | Жирный |
+| `*word*` | Курсив |
+| `__word__` | Подчёркивание |
+| `~~word~~` | Зачёркивание |
+| `==word==` | Маркер |
+| `\|\|word\|\|` | Спойлер (включая несколько строк) |
+| `***word***` | Жирный курсив |
+| `# / ## / ###` | Заголовки H2 / H2 / H3 |
+| `- item; 1. item` | Списки, простые вложенные списки |
+| `> quote` | Цитата |
+| `--- (отдельная строка)` | Разделитель |
+| `[label](https://example.com)` | Ссылка HTTP(S), без учётных данных |
 | Обратные кавычки | Код в строке |
 | Закрытый блок из тройных обратных кавычек или тильд | Многострочный код без интерпретации Markdown |
-| - [ ] / - [x] | Статический чек-лист, не интерактивный ответ |
+| `- [ ] / - [x]` | Статический чек-лист, не интерактивный ответ |
 | Таблица с внешними вертикальными чертами и строкой разделителей | Markdown-таблица; выравнивание через двоеточия |
 | Отдельная прямоугольная TSV-таблица | Таблица из строк с табуляциями |
 
@@ -109,11 +109,11 @@ Could you **recline** (откинуть) your seat?
 
 ### Специальные элементы
 
-- Спойлер: <span data-spoiler="true">Hint</span>. Не является защитой данных.
-- Выноска: <div data-callout="tip">Tip</div>; допустимы information, attention, tip, remember, mistake, example.
-- Поле свободного ответа: <span data-answer-field="00000000-0000-4000-8000-000000000001" data-answer-size="short">□</span>; размеры short, long, multiline. Уникальный UUID на поле в блоке. В plain используется □. Это свободный ответ, не автоматически проверяемый пропуск.
+- Спойлер: `<span data-spoiler="true">Hint</span>`. Не является защитой данных.
+- Выноска: `<div data-callout="tip">Tip</div>`; допустимы information, attention, tip, remember, mistake, example.
+- Поле свободного ответа: `<span data-answer-field="00000000-0000-4000-8000-000000000001" data-answer-size="short">□</span>`; размеры short, long, multiline. Уникальный UUID на поле в блоке. В plain используется □. Это свободный ответ, не автоматически проверяемый пропуск.
 - Таблица: data-table-borders="visible" или "hidden"; data-table-width="15"–"85" (проценты); data-column-widths="40,60" (положительные числа, соответствующие числу колонок и в сумме около 100).
-- Встроенное изображение: <span data-mec-image="UUID" data-wrap="left" data-width="40" data-alt="Description"></span>. wrap = left/right/block, width = 5–100. ID совпадает с mediaRequests[].id (target inline); в plain не добавляйте отдельный символ изображения. Только для известного действительного стикера допустим data-sticker-url GIPHY; не выдумывайте URL.
+- Встроенное изображение: `<span data-mec-image="UUID" data-wrap="left" data-width="40" data-alt="Description"></span>`. wrap = left/right/block, width = 5–100. ID совпадает с mediaRequests[].id (target inline); в plain не добавляйте отдельный символ изображения. Только для известного действительного стикера допустим data-sticker-url GIPHY; не выдумывайте URL.
 - Instructions — отдельный текст ученику; при совпадении с заголовком или первой строкой content дублирование подавляется. Teacher Notes — только для преподавателя, поддерживают форматирование и локальные спойлеры, но не поля ответа и изображения. Не помещайте приватные заметки в content, instructions или mediaRequests. Серверное исключение приватных полей из ученических RPC зависит от применения миграции 20261204_student_material_private_notes.sql и проверки staging. Сам файл Exchange доступен получателю целиком.
 - Gallery: galleryLayout carousel/vertical; ширина каждого изображения через mediaRequests.widthPercent (30–100). Image Labelling/Image Gap: labelImageWidth 30–100, зоны в процентах, shape rectangle/oval; x+w и y+h не больше 100. Если реальной картинки нет, не угадывайте координаты: labelZones=[], labelPendingAnswers с известными подписями.
 - Typed Image Gap: допустимые альтернативы через |, обычный текст; drag mode показывает первую альтернативу. distractors задаются отдельным массивом. Free Ordering: freeOrdering=true. Время резервных заданий и домашней работы не входит в продолжительность основного урока.
