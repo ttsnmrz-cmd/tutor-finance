@@ -906,9 +906,9 @@ html[data-theme] #teacher-app :is(.mb-authoring>.mb-builder-toolbar,.mb-student-
  order:-2;flex:0 0 40px;display:inline-flex!important;align-items:center;justify-content:center;
  box-sizing:border-box!important;width:40px!important;height:40px!important;min-height:40px!important;padding:8px!important;
  color:var(--ink,#1f242d)!important;background:var(--pp-raised,#fff)!important;
- border:1px solid var(--pp-shell-border)!important;border-radius:12px!important;box-shadow:0 3px 10px #20113013!important;
+ border:1px solid var(--pp-shell-border)!important;border-radius:12px!important;box-shadow:none!important;
 }
-html[data-theme="dark"] #teacher-app :is(.mb-authoring>.mb-builder-toolbar,.mb-student-preview .mb-preview-tools-row)>.mb-builder-nav-toggle{color:#f0edf5!important;background:#302a3b!important;box-shadow:0 3px 10px #0003!important;}
+html[data-theme="dark"] #teacher-app :is(.mb-authoring>.mb-builder-toolbar,.mb-student-preview .mb-preview-tools-row)>.mb-builder-nav-toggle{color:#f0edf5!important;background:#302a3b!important;box-shadow:none!important;}
 html[data-theme] #teacher-app :is(.mb-authoring>.mb-builder-toolbar,.mb-student-preview .mb-preview-tools-row)>.mb-builder-nav-toggle:focus-visible{outline:2px solid #9262ce;outline-offset:2px;}
 
 html[data-theme="dark"] :is(#teacher-app:has(#classroom-materials-root .mb-authoring),#teacher-app:has(#classroom-materials-root .mb-student-preview [data-builder-menu]))>.native-layout.pp-mobile-open>.native-sidebar{background:#30283b!important;color:#f0edf5!important;}
@@ -1040,22 +1040,22 @@ html[data-theme] body .mb-teacher-hints-toggle:has(input:disabled){cursor:not-al
    Do not dim read-only exercise answers or grading marks across the app. */
 html[data-theme] #teacher-app :is(.mb-builder-toolbar,.mb-builder-bottom-actions,.mb-material-control-heading,.mb-preview-tools-row) :is(button,select):is(:disabled,[aria-disabled="true"]){opacity:.5!important;}
 
-/* Shared chromatic elevation for neutral and mustard actions. */
+/* Flat controls: use color, border and keyboard focus rather than elevation. */
 html[data-theme]{
  --pp-violet-hover-bg:#f2ecfa;--pp-violet-active-bg:#e6daf5;--pp-violet-hover-border:#a58acb;--pp-violet-active-border:#7953a6;--pp-violet-state-fg:#4e2a84;
- --pp-violet-hover-shadow:0 3px 6px #7953a62b,0 5px 12px #7953a640;
- --pp-violet-active-shadow:inset 0 2px 4px #7953a633;
- --pp-gold-rest-shadow:0 2px 4px #a66b0026,0 4px 10px #a66b0030;
- --pp-gold-hover-shadow:0 3px 6px #a66b0033,0 5px 12px #a66b004d;
- --pp-gold-active-shadow:inset 0 2px 4px #754a0040;
+ --pp-violet-hover-shadow:none;
+ --pp-violet-active-shadow:none;
+ --pp-gold-rest-shadow:none;
+ --pp-gold-hover-shadow:none;
+ --pp-gold-active-shadow:none;
 }
 html[data-theme="dark"]{
  --pp-violet-hover-bg:#40364e;--pp-violet-active-bg:#51435f;--pp-violet-hover-border:#a58acb;--pp-violet-active-border:#b89add;--pp-violet-state-fg:#f0edf5;
- --pp-violet-hover-shadow:0 3px 6px #7953a648,0 5px 12px #7953a666;
- --pp-violet-active-shadow:inset 0 2px 4px #7953a660;
- --pp-gold-rest-shadow:0 2px 4px #a66b0040,0 4px 10px #a66b004d;
- --pp-gold-hover-shadow:0 3px 6px #d99b2640,0 5px 12px #d99b2655;
- --pp-gold-active-shadow:inset 0 2px 4px #d99b2640;
+ --pp-violet-hover-shadow:none;
+ --pp-violet-active-shadow:none;
+ --pp-gold-rest-shadow:none;
+ --pp-gold-hover-shadow:none;
+ --pp-gold-active-shadow:none;
 }
 /* Teacher toolbars and library controls: use the same violet state palette
    instead of the generic brightness fallback. Keep semantic actions separate. */
@@ -1100,7 +1100,7 @@ html[data-theme] #student-modal .student-settings-footer>button{
  --pp-settings-button-bg:#fff;--pp-settings-button-fg:#1F242D;--pp-settings-button-border:#d9dce3;
  --pp-settings-hover-bg:var(--pp-violet-hover-bg);--pp-settings-hover-border:var(--pp-violet-hover-border);
  --pp-settings-active-bg:var(--pp-violet-active-bg);--pp-settings-active-border:var(--pp-violet-active-border);
- --pp-settings-shadow:0 2px 4px #20113020,0 4px 10px #20113024;
+ --pp-settings-shadow:none;
  --pp-settings-hover-shadow:var(--pp-violet-hover-shadow);--pp-settings-active-shadow:var(--pp-violet-active-shadow);
  display:inline-flex!important;align-items:center;justify-content:center;box-sizing:border-box!important;
  height:40px!important;min-height:40px!important;padding:8px 14px!important;border-radius:12px!important;
@@ -1111,13 +1111,13 @@ html[data-theme] #student-modal .student-settings-footer>button{
 }
 html[data-theme="dark"] #student-modal .student-settings-footer>button{
  --pp-settings-button-bg:#302a3b;--pp-settings-button-fg:#f0edf5;--pp-settings-button-border:#51475f;
- --pp-settings-shadow:0 2px 4px #0005,0 4px 10px #0004;
+ --pp-settings-shadow:none;
 }
 html[data-theme] #student-modal .student-settings-footer>button.primary-btn{
  --pp-settings-button-bg:#A66B00;--pp-settings-button-fg:#fff;--pp-settings-button-border:#8C5900;
  --pp-settings-hover-bg:#8C5900;--pp-settings-hover-border:#754a00;
  --pp-settings-active-bg:#754a00;--pp-settings-active-border:#643f00;
- --pp-settings-shadow:var(--pp-gold-rest-shadow);--pp-settings-hover-shadow:var(--pp-gold-hover-shadow);
+ --pp-settings-shadow:none;--pp-settings-hover-shadow:var(--pp-gold-hover-shadow);
  --pp-settings-active-shadow:var(--pp-gold-active-shadow);
 }
 @media(hover:hover){
@@ -1177,7 +1177,7 @@ html[data-theme] #teacher-app .mb-builder.mb-student-preview .mb-preview-control
    Keep the same geometry and independent answer-result states in every view. */
 html[data-theme="dark"] :is(#teacher-app,#student-live-material,.pp-homework-review) .mb-builder.mb-builder:is(.mb-student-preview,.mb-authoring) :is(.mb-preview-footer,.mb-builder-exercise-navigation)>button.mb-navigation-arrow{
  background:#393245!important;color:#F0EDF5!important;border-color:#51475F!important;
- box-shadow:0 2px 6px #0005!important;
+ box-shadow:none!important;
 }
 @media(hover:hover){
  html[data-theme="dark"] :is(#teacher-app,#student-live-material,.pp-homework-review) .mb-builder.mb-builder:is(.mb-student-preview,.mb-authoring) :is(.mb-preview-footer,.mb-builder-exercise-navigation)>button.mb-navigation-arrow:not(:disabled):hover{background:#45394F!important;border-color:#A58ACB!important;color:#F0EDF5!important;filter:none!important;box-shadow:var(--pp-violet-hover-shadow)!important;}
@@ -1344,8 +1344,8 @@ html[data-theme] #teacher-app>.native-layout:not(.pp-mobile-open):not(:has(.mb-a
 /* Shared fallback effects for controls across both roles. Preserve the
    semantic base colour; specialised toolbar/answer rules remain authoritative. */
 html[data-theme] body :is(button,input[type="button"],input[type="submit"],[role="button"]):is(.danger,.danger-btn,[data-variant="danger"]){
- --pp-action-hover-shadow:0 3px 6px #b33a4833,0 5px 12px #b33a4840;
- --pp-action-active-shadow:inset 0 2px 4px #a3264266;
+ --pp-action-hover-shadow:none;
+ --pp-action-active-shadow:none;
 }
 html[data-theme] body :is(button,input[type="button"],input[type="submit"],[role="button"]):not(:disabled):not([aria-disabled="true"]):where(:not(.mb-student-body *)){
  transition:background-color .12s,color .12s,filter .12s,box-shadow .12s;
@@ -1409,3 +1409,40 @@ html[data-theme=dark] .pp-admin-status[data-status=blocked]{color:#ffa5a5;}
 .pp-admin-notice{margin:0 0 12px;padding:10px 12px;border:1px solid var(--pp-shell-border,var(--border-color,#dedce6));border-radius:10px;background:var(--soft,#f4effa);}
 #pp-teacher-access-notice{margin:8px 0;padding:10px 12px;border:1px solid #D99B26;border-radius:10px;background:var(--card,var(--card-bg,#fff));font-weight:600;}
 @media(max-width:768px){.pp-admin-heading{align-items:flex-start}.pp-admin-table :is(th,td){padding:8px}.pp-admin-metrics{grid-template-columns:repeat(2,minmax(0,1fr));}}
+
+/* Private lesson feedback: no nested buttons; the date and feedback are separate actions. */
+#teacher-app .pp-feedback-row .pp-feedback-date{display:flex;align-items:center;gap:6px;min-width:0;}
+#teacher-app .pp-feedback-row .pp-feedback-date>button:first-child{min-width:0;min-height:0!important;height:auto!important;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left;background:transparent!important;color:inherit!important;border:0!important;padding:0!important;font:inherit;box-shadow:none!important;}
+#teacher-app .pp-feedback-trigger{display:inline-flex!important;align-items:center;justify-content:center;flex:0 0 26px;width:26px;height:26px;min-height:0!important;padding:3px!important;border-radius:8px!important;border:1px solid var(--pp-shell-border)!important;background:var(--pp-raised)!important;color:var(--text-color)!important;}
+#teacher-app .pp-feedback-trigger[data-saved="true"]{background:var(--pp-violet-active-bg)!important;color:var(--pp-violet-state-fg)!important;border-color:var(--pp-violet-active-border)!important;}
+#teacher-app .pp-feedback-trigger:hover:not(:disabled){background:var(--pp-violet-hover-bg)!important;border-color:var(--pp-violet-hover-border)!important;box-shadow:none!important;}
+#teacher-app .pp-feedback-trigger:active:not(:disabled){background:var(--pp-violet-active-bg)!important;box-shadow:none!important;}
+#teacher-app .pp-feedback-trigger:disabled{opacity:.5;cursor:not-allowed;}
+#teacher-app .pp-feedback-trigger:focus-visible,#teacher-app .pp-feedback-date>button:first-child:focus-visible{outline:2px solid var(--pp-control-focus-ring,#7953a6);outline-offset:2px;}
+html[data-theme] dialog.pp-lesson-feedback{box-sizing:border-box;width:min(620px,calc(100vw - 24px));max-width:calc(100vw - 24px);max-height:calc(100dvh - 24px);overflow:auto;padding:20px!important;background:var(--pp-modal-surface)!important;color:var(--text-color)!important;border:1px solid var(--pp-shell-border)!important;border-radius:12px!important;}
+.pp-lesson-feedback::backdrop{background:#18122388;}
+.pp-lesson-feedback h2{margin:0 0 6px;font-size:20px;font-weight:700;}
+.pp-lesson-feedback .pp-feedback-meta{font-size:13px;margin:0 0 16px;overflow-wrap:anywhere;}
+.pp-lesson-feedback label,.pp-lesson-feedback h3{display:block;font-size:14px;font-weight:650;margin:12px 0 6px;}
+.pp-lesson-feedback :is(select,textarea){display:block;width:100%;box-sizing:border-box;border:1px solid var(--pp-shell-border);border-radius:8px;padding:9px 10px;background:var(--pp-modal-input);color:var(--text-color);font:inherit;}
+.pp-lesson-feedback textarea{min-height:105px;resize:vertical;}
+.pp-lesson-feedback .pp-feedback-notes{max-height:220px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;border:1px solid var(--pp-shell-border);border-radius:8px;background:var(--pp-modal-input);padding:10px;font-size:14px;}
+.pp-lesson-feedback .pp-feedback-status{font-size:13px;margin:8px 0;white-space:pre-wrap;}
+.pp-lesson-feedback .mb-dialog-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;margin-top:12px;}
+.pp-lesson-feedback .mb-dialog-actions button{min-height:40px;padding:8px 14px;border-radius:12px;}
+.pp-lesson-feedback .mb-dialog-actions button.primary{background:#A66B00!important;color:white!important;border-color:#8C5900!important;box-shadow:var(--pp-gold-rest-shadow)!important;}
+.pp-lesson-feedback .mb-dialog-actions button.primary:hover:not(:disabled){background:#8C5900!important;box-shadow:var(--pp-gold-hover-shadow)!important;}
+.pp-lesson-feedback .mb-dialog-actions button.primary:active:not(:disabled){background:#754a00!important;box-shadow:var(--pp-gold-active-shadow)!important;}
+.pp-lesson-feedback .mb-dialog-actions button:not(.primary):hover:not(:disabled){background:var(--pp-violet-hover-bg)!important;box-shadow:none!important;}
+.pp-lesson-feedback .mb-dialog-actions button:not(.primary):active:not(:disabled){background:var(--pp-violet-active-bg)!important;box-shadow:none!important;}
+.pp-lesson-feedback button:disabled{opacity:.5;cursor:not-allowed;}
+@media(max-width:500px){html[data-theme] dialog.pp-lesson-feedback{padding:14px!important;}.pp-lesson-feedback .mb-dialog-actions{justify-content:stretch;}.pp-lesson-feedback .mb-dialog-actions button{flex:1 1 auto;}}
+
+/* Feedback is the primary history-summary action; calendar retains its existing default. */
+html[data-theme] #calendar-lesson-summary button.pp-summary-feedback-primary{background:#A66B00!important;color:#fff!important;border-color:#8C5900!important;box-shadow:var(--pp-gold-rest-shadow)!important;}
+html[data-theme] #calendar-lesson-summary button.pp-summary-feedback-primary:hover:not(:disabled){background:#8C5900!important;box-shadow:var(--pp-gold-hover-shadow)!important;}
+html[data-theme] #calendar-lesson-summary button.pp-summary-feedback-primary:active:not(:disabled){background:#754a00!important;box-shadow:var(--pp-gold-active-shadow)!important;}
+
+/* Inline accordion controls stay flat in both themes; dropdown panels and
+   dialogs retain their own elevation. Preserve focus and semantic answer rings. */
+html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .mb-builder :is(.mb-teacher-note-toggle,.mb-teacher-note-add,.mb-teacher-note-heading,.mb-preview-notes-heading){box-shadow:none!important;}

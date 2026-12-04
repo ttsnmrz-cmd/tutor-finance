@@ -245,8 +245,10 @@ function createLessonFromCalendarSlot(event,track){
   openNewLessonForDate(date,time);
 }
 
-function openCalendarLessonSummary(id){
+function openCalendarLessonSummary(id,context){
  const l=lessons.find(x=>String(x.id)===String(id));if(!l)return;
+ const student=context?.studentId?students.find(s=>String(s.id)===String(context.studentId)&&studentStats(s).ls.some(row=>String(row.id)===String(id))):null;
+ const feedbackAvailable=!!student&&l.status==='conducted'&&typeof openLessonFeedback==='function';
  const tr=(en,ru)=>window.getLanguage?.()==='en'?en:ru;
  document.getElementById('calendar-lesson-summary')?.remove();
  const d=document.createElement('dialog');d.id='calendar-lesson-summary';d.className='app-card';
@@ -266,8 +268,25 @@ function openCalendarLessonSummary(id){
  line('▦  '+dateAtLocalNoon(dt.date).toLocaleDateString(tr('en-US','ru-RU'),{weekday:'long',day:'numeric',month:'long',year:'numeric'}));
  line('◷  '+start.slice(0,2).join(':')+' – '+endText+' · '+duration+' '+tr('min','мин'));
  if(l.comment)line(l.comment);d.append(details);
- function action(label,primary,fn){const b=document.createElement('button');b.type='button';b.textContent=label;b.style.cssText='display:block;width:100%;padding:12px;margin-top:8px;border-radius:12px;font-weight:600;border:1px solid '+(primary?'#4e2a84':'#827a9066')+';background:'+(primary?'#4e2a84':'transparent')+';color:'+(primary?'#fff':'inherit');b.onclick=fn;d.append(b);}
- action(l.status==='conducted'?tr('▶ Open lesson','▶ Открыть занятие'):tr('▶ Go to lesson','▶ Перейти к занятию'),true,()=>{d.close();openEditLesson(id);document.getElementById('lesson-modal')?.classList.add('hidden');window.openCalendarLivePicker();});
+ function action(label,primary,fn){const b=document.createElement('button');b.type='button';b.textContent=label;b.style.cssText='display:block;width:100%;padding:12px;margin-top:8px;border-radius:12px;font-weight:600;border:1px solid '+(primary?'#4e2a84':'#827a9066')+';background:'+(primary?'#4e2a84':'transparent')+';color:'+(primary?'#fff':'inherit');b.onclick=fn;d.append(b);return b;}
+ if(feedbackAvailable){
+  const feedbackLabel=saved=>saved?tr('Edit feedback','Редактировать отзыв'):tr('Add feedback','Добавить отзыв');
+  const feedbackAction=action(context.saved===undefined?tr('Lesson feedback','Отзыв о занятии'):feedbackLabel(context.saved),true,()=>{d.close();void openLessonFeedback(String(id),String(student.id),context.trigger);});
+  feedbackAction.classList.add('pp-summary-feedback-primary');
+  feedbackAction.disabled=true;
+  void (async()=>{
+   try{
+    const eligible=await getEligibleFeedbackIds([id]);if(!d.isConnected)return;
+    if(!eligible.has(String(id))){feedbackAction.hidden=true;return;}
+    if(context.saved===undefined){
+     const {data,error}=await supabaseClient.from('lesson_feedback').select('lesson_id').eq('lesson_id',id).maybeSingle();
+     if(error)throw error;if(!d.isConnected)return;feedbackAction.textContent=feedbackLabel(!!data);
+    }
+    feedbackAction.disabled=false;
+   }catch{if(d.isConnected){feedbackAction.textContent=tr('Could not load feedback','Не удалось загрузить отзыв');}}
+  })();
+ }
+ action(student?tr('▶ Go to lesson','▶ Перейти к занятию'):l.status==='conducted'?tr('▶ Open lesson','▶ Открыть занятие'):tr('▶ Go to lesson','▶ Перейти к занятию'),!feedbackAvailable,()=>{d.close();openEditLesson(id);document.getElementById('lesson-modal')?.classList.add('hidden');window.openCalendarLivePicker();});
  action(tr('Edit lesson','Редактировать занятие'),false,()=>{d.close();openEditLesson(id);});
  d.addEventListener('close',()=>d.remove(),{once:true});document.body.append(d);d.showModal();
 }

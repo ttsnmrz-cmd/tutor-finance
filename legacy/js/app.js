@@ -2591,6 +2591,7 @@ function showPublicLessonMaterial(data,studentId,lessonId){
  }),0);
 
  let materialSignature=JSON.stringify([data.session_id,data.snapshot_id,data.snapshot_id?data.status:null,data.plan]);
+ let materialContent=JSON.stringify([data.session_id,data.snapshot_id,data.plan]);
  function mountMaterial(next){
    overlay._classroomCleanup?.();
    overlay._classroomCleanup=window.mountProfiProfitStudentLesson(host,next.plan,supabaseClient,next.session_id,Number(lessonId),next.snapshot_id,studentId,!!next.snapshot_id&&next.status!=='active');
@@ -2603,11 +2604,16 @@ function showPublicLessonMaterial(data,studentId,lessonId){
    if(!next?.plan)return;
    const signature=JSON.stringify([next.session_id,next.snapshot_id,next.snapshot_id?next.status:null,next.plan]);
    if(signature===materialSignature)return;
+   const content=JSON.stringify([next.session_id,next.snapshot_id,next.plan]);
+   // The mounted snapshot keeps its draft and handles completion itself.
+   if(next.status==='completed'&&materialContent===content&&host.querySelector('[data-snapshot-readonly]')){
+     materialSignature=signature;return;
+   }
    // Do not acknowledge a new revision until pending answers can be retained.
    if(host.querySelector('[data-snapshot-unsaved]'))return false;
    sessionStorage.removeItem('student:'+next.session_id+':exercise');
    mountMaterial(next);
-   materialSignature=signature;
+   materialSignature=signature;materialContent=content;
  }));
 }
 
