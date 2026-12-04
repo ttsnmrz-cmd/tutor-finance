@@ -15,6 +15,24 @@ export function sanitizeHtml(html:string){const template=document.createElement(
  const out=document.createElement('div');out.append(...Array.from(template.content.childNodes).map(clean));return out.innerHTML;
 }
 // Notes are text-only: no student answer inputs or separately shared media assets.
+/** Inline labels must never contain nested buttons, links or answer controls. */
+export function sanitizeChoiceLabelHtml(html:string){
+ const template=document.createElement('template');template.innerHTML=sanitizeHtml(html);
+ const allowed=new Set(['B','STRONG','I','EM','U','S','STRIKE','SPAN','BR']);
+ for(const node of Array.from(template.content.querySelectorAll<HTMLElement>('*'))){
+  if(node.hasAttribute('data-mec-image')){node.replaceWith(document.createTextNode(node.getAttribute('data-alt')||''));continue;}
+  if(node.hasAttribute('data-answer-field')){node.replaceWith(document.createTextNode(node.textContent||'□'));continue;}
+  if(!allowed.has(node.tagName)){
+   const block=['DIV','P','LI','H2','H3','TR','TD','TH'].includes(node.tagName);
+   node.replaceWith(...(block&&node.previousSibling?[document.createElement('br')]:[]),...Array.from(node.childNodes));continue;
+  }
+  node.removeAttribute('data-spoiler');
+ }
+ return template.innerHTML;
+}
+export function ChoiceLabelText({text,html}:{text:string;html?:string}){
+ return <FormattedText text={text} html={html?sanitizeChoiceLabelHtml(html):undefined}/>;
+}
 export function sanitizeTeacherNoteHtml(html:string){
  const template=document.createElement('template');template.innerHTML=sanitizeHtml(html);
  template.content.querySelectorAll('[data-mec-image]').forEach(node=>node.replaceWith(document.createTextNode(node.getAttribute('data-alt')||'')));
