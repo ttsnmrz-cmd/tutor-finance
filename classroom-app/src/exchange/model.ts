@@ -236,6 +236,10 @@ function normalizeChoiceLabels(block:Block):Block{
     const keys=answerIndices(item);
     // Resolve the legacy text key BEFORE normalizing labels; never guess a key.
     next=keys.length?withChoiceKeys(next,keys):{...next,choiceAnswerIndices:[]};
+    // Match the serialized Exchange shape immediately; optional undefined keys
+    // are not representable in JSON and must not appear only on the first import.
+    if(next.choiceAnswerIndex===undefined)delete next.choiceAnswerIndex;
+    if(next.expected===undefined)delete next.expected;
    }
   }
   return changed?{...next,editorFormatting:format}:item;
