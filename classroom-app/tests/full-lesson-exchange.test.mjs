@@ -339,3 +339,24 @@ test('Inline Choice and columns retain rich labels with canonical remapped ident
  assert.deepEqual(round[1].columns[0].editorFormatting,graded.columns[0].editorFormatting);
  assert.equal(round[1].items[0].expected,round[1].columns[0].id);
 });
+
+
+test('Build a Word hints normalize independently of spelling keys; sentence tile formatting follows remapped tile IDs',()=>{
+ const {plan}=parseExchange(raw),stage=plan.stages[0],base=plan.blocks[0];
+ const letters={...base,type:'ranking',choiceMode:'letters',items:[{letterWordId:'word',expected:'cooperate',prompt:'**Work together**'}]};
+ const sentence={...base,type:'ranking',choiceMode:'sentence',items:[{sentenceId:'s1',prompt:'I work together',expected:'I work together',options:['I','work together'],sentenceTiles:[{id:'t1',parts:['I']},{id:'t2',parts:['work','together'],editorFormatting:{text:{plain:'work together',html:'<strong>work together</strong>'}}}]}]};
+ const [word,sent]=appendExercises(plan,stage.id,[letters,sentence]).blocks.slice(-2);
+ assert.equal(word.items[0].prompt,'Work together');
+ assert.equal(word.items[0].expected,'cooperate');
+ assert.equal(word.items[0].editorFormatting.prompt.html,'<strong>Work together</strong>');
+ assert.notEqual(word.items[0].letterWordId,'word');
+ const item=sent.items[0];
+ assert.equal(item.expected,sentence.items[0].expected);
+ assert.deepEqual(item.options,sentence.items[0].options);
+ assert.deepEqual(item.sentenceTiles[1].parts,['work','together']);
+ assert.notEqual(item.sentenceTiles[1].id,'t2');
+ assert.deepEqual(item.sentenceTiles[1].editorFormatting,sentence.items[0].sentenceTiles[1].editorFormatting);
+ const repeat=appendExercises(plan,stage.id,JSON.parse(JSON.stringify([word,sent]))).blocks.slice(-2);
+ assert.deepEqual(repeat[0].items[0].editorFormatting,word.items[0].editorFormatting);
+ assert.deepEqual(repeat[1].items[0].sentenceTiles[1].editorFormatting,item.sentenceTiles[1].editorFormatting);
+});
