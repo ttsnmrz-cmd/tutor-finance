@@ -1,3 +1,5 @@
+import {FormattedText,formatOf} from '../../src/builder/textFormatting';
+import {RichTextField} from '../../src/builder/RichTextField';
 import {ImportUploads,assignImportMedia} from '../../src/exchange/importUploads';
 import {blockWarnings} from '../../src/exchange/model';
 import {setProfiProfitSupabase} from '../../src/supabase';
@@ -136,6 +138,28 @@ try{
  document.getElementById("result")!.textContent="RUNNING limit";
  try{await packageBlock(gallery as Parameters<typeof packageBlock>[0],'scope',{remaining:1});throw Error('Expected package limit');}
  catch(error){assert(String(error).includes('32 MB'),'Export should reject before buffering an oversized response');}
+ // Test a real imported block with the editor and shared student renderer, not raw HTML alone.
+ const markdown=structuredClone(example.plan.blocks[0]) as Plan['blocks'][number]&{editorFormatting?:unknown};
+ delete markdown.editorFormatting;
+ markdown.content='## Read\n\n- **First**\n  - Nested\n\n| Word | Hint |\n| --- | --- |\n| *company* | ||customer|| |\n\n[Example](https://example.com)\n<script>';
+ const imported=appendExercises(saved!,saved!.stages[0].id,[markdown]).blocks.at(-1)!;
+ const html=formatOf(imported,'content',imported.content);
+ root.render(<><section id="exchange-markdown-builder"><RichTextField label="QA content" value={imported.content} html={html} onChange={()=>{}}/></section><section id="exchange-markdown-preview"><FormattedText text={imported.content} html={html}/></section></>);
+ await delay();
+ for(const id of ['exchange-markdown-builder','exchange-markdown-preview']){
+  const host=document.getElementById(id)!;
+  assert(host.querySelector('h2')?.textContent==='Read','Heading missing in '+id);
+  assert(host.querySelector('ul ul li')?.textContent==='Nested','Nested list missing in '+id);
+  assert(host.querySelector('li strong')?.textContent==='First','Formatted list item missing in '+id);
+  assert(host.querySelector('table th')?.textContent==='Word','Table header missing in '+id);
+  assert(host.querySelector('table td em')?.textContent==='company','Formatted table cell missing in '+id);
+  assert(host.querySelector('a')?.getAttribute('href')==='https://example.com','Link missing in '+id);
+  assert(!host.querySelector('script')&&host.textContent?.includes('<script>'),'Literal markup was not escaped in '+id);
+ }
+ const spoiler=document.querySelector<HTMLButtonElement>('#exchange-markdown-preview table button[aria-label="Reveal spoiler"]');
+ assert(spoiler,'Spoiler missing in table preview');
+ spoiler!.click();await delay();
+ assert(spoiler!.getAttribute('aria-pressed')==='true','Table spoiler must open on click');
  document.getElementById('result')!.textContent='PASS';
 }catch(error){
  document.getElementById('result')!.textContent='FAIL '+(error as Error).message;
