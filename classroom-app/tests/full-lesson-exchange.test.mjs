@@ -119,10 +119,11 @@ test('inline formatting preserves escaping, combined styles and multiline spoile
  const block=source.plan.blocks[0];
  delete block.editorFormatting;
  block.content='**Bold** | *Italic* | __Underline__ | ~~Strike~~ | ==Highlight== | ||Hidden\nanswer|| | ***Both*** | <script> | \\*literal\\*';
- const result=importedPlan(parseExchange(JSON.stringify(source)).plan).blocks[0];
+ const imported=importedPlan(parseExchange(JSON.stringify(source)).plan);
+ const result=imported.blocks[0];
  assert.equal(result.content,'Bold | Italic | Underline | Strike | Highlight | Hidden\nanswer | Both | <script> | *literal*');
  assert.equal(result.editorFormatting.content.html,'<strong>Bold</strong> | <em>Italic</em> | <u>Underline</u> | <s>Strike</s> | <span style="background-color:#F3DFAB">Highlight</span> | <span data-spoiler="true">Hidden<br>answer</span> | <strong><em>Both</em></strong> | &lt;script&gt; | *literal*');
- const copy=importedPlan({...source.plan,blocks:[result]});
+ const copy=importedPlan(parseExchange(JSON.stringify({...source,plan:imported})).plan);
  assert.deepEqual(copy.blocks[0].editorFormatting,result.editorFormatting);
 });
 
