@@ -1093,21 +1093,42 @@ try{
  check(inlineRows.every(row=>Math.abs(parseFloat(getComputedStyle(row).lineHeight)-rhythm)<1&&parseFloat(getComputedStyle(row).marginTop)===0&&parseFloat(getComputedStyle(row).marginBottom)===0),'inline choice paragraph rhythm differs from soft line break: '+JSON.stringify({rhythm,rows:inlineRows.map(row=>{const style=getComputedStyle(row);return [style.lineHeight,style.marginTop,style.marginBottom,style.fontSize]})}));
  check(inlineRows[2].getBoundingClientRect().height>=rhythm-1,'intentional empty line collapsed');
  // Homework RPC removes expected, but authored gap prompts retain the word.
- const publicGap={...base,id:'public-gap',type:'gaps',content:'We __ home. They __ here.',items:[{prompt:'went'},{prompt:'stayed'}]};
+ const publicGap={...base,id:'public-gap',type:'gaps',content:'We __ home. They __ here.',items:[{prompt:'went',editorFormatting:{bank:{plain:'went',html:'<strong>went</strong>'}}},{prompt:'stayed'}]};
  let gapSaved={};
  mount(React.createElement(ExercisePreview,{key:'public-gap',plan:plan(publicGap),selected:publicGap.id,scopeKey:'homework:public-gap',studentMode:true,homework:{answers:{},readOnly:false,onChange:next=>{gapSaved=next;}},onBack:()=>{}}));
  const bank=await waitFor(()=>holder.querySelector('.mb-word-bank'),'public homework word bank missing');
  check([...bank.querySelectorAll('button')].map(b=>b.textContent).sort().join(',')==='stayed,went','public bank words incorrect');
+ check(bank.querySelector('button strong')?.textContent==='went','public gap bank format missing');
  check(Math.abs(bank.querySelector('button').getBoundingClientRect().height-holder.querySelector('[data-preview-gap="0"]').getBoundingClientRect().height)<=1,'gap bank and inline field height mismatch');
  [...bank.querySelectorAll('button')].find(b=>b.textContent==='went').click();
  await waitFor(()=>bank.querySelector('[aria-pressed=true]'),'public word not selected');
  holder.querySelector('[data-preview-gap="0"]').click();
  await waitFor(()=>holder.querySelector('[data-preview-gap="0"]')?.textContent==='went','public gap not filled');
  check(gapSaved['public-gap:placements']?.[0]!==undefined,'public gap answer not saved');
+ check(holder.querySelector('[data-preview-gap="0"] strong')?.textContent==='went','gap placement lost bank formatting');
  button('Check').click();
  await waitFor(()=>holder.querySelector('[data-preview-gap="0"]')?.dataset.result==='correct','public gap check failed');
  mount(React.createElement(ExercisePreview,{key:'public-gap-review',plan:plan(publicGap),selected:publicGap.id,scopeKey:'homework:review:public-gap',studentMode:true,homework:{answers:gapSaved,readOnly:true,onChange:()=>{throw Error('review wrote gap answer')}},onBack:()=>{}}));
  await waitFor(()=>holder.querySelector('[data-preview-gap="0"]')?.textContent.includes('went'),'saved gap not restored');
+ check(holder.querySelector('[data-preview-gap="0"] strong')?.textContent==='went','review lost gap bank formatting');
+ // Gap Fill bank authoring stores display markup separately from the answer.
+ {
+  const block={...base,id:'styled-gap',type:'gaps',content:'We ____ home.',items:[{prompt:'went',expected:'went',editorFormatting:{bank:{plain:'went',html:'<strong>went</strong>'}}}]};
+  let saved=block;
+  function StyledGap(){const [current,setCurrent]=useState(block);return React.createElement(GapTextEditor,{block:current,onChange:next=>{saved=next;setCurrent(next);}});}
+  mount(React.createElement(StyledGap));
+  const chip=holder.querySelector('[data-gap]');
+  check(chip?.querySelector('strong')?.textContent==='went','authoring gap lost bank format');
+  flushSync(()=>chip.click());
+  const field=await waitFor(()=>document.querySelector('.mb-selection-popup .mb-rich-input'),'gap bank formatting editor missing');
+  flushSync(()=>{field.innerHTML='<em>went</em>';field.dispatchEvent(new Event('input',{bubbles:true}));});
+  const saveButton=document.querySelector('.mb-selection-popup button[type="submit"]');
+  flushSync(()=>saveButton.click());
+  await waitFor(()=>saved.items[0].editorFormatting?.bank?.html==='<em>went</em>','gap bank format was not saved');
+  check(saved.items[0].expected==='went'&&saved.content==='We ____ home.','gap styling changed key or placeholder');
+  mount(React.createElement(ExercisePreview,{key:'styled-gap-preview',plan:plan(saved),selected:saved.id,scopeKey:'styled-gap-preview',onBack:()=>{}}));
+  check(holder.querySelector('.mb-word-bank em')?.textContent==='went','updated bank formatting missing in preview');
+ }
  // New Gap Fill text can contain unanswered underscores while editing.
  let gapDraft={...base,id:'gap-draft',type:'gaps',content:'A cheap flight costs ____ euros. Find a bargain.',items:[]};
  function GapDraftFixture(){const [block,setBlock]=useState(gapDraft);return React.createElement(ExerciseEditor,{block,onChange:next=>{gapDraft=next;setBlock(next);},onSave:()=>{throw Error('Make gap must not require Save')},saveStatus:'dirty'});}
