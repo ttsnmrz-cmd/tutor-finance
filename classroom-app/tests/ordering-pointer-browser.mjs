@@ -37,7 +37,6 @@ try{
   assert.equal(await evaluate("document.querySelectorAll('.mb-drop-after,.mb-drop-before,.mb-order-dragging').length"),0);
  }
  console.log('PASS: trusted Chrome mouse input reorders both free and scored exercises');
- let globalShadow;
 
  // Exercise real mouse press and release, not synthetic DOM events.
  await call('Page.navigate',{url:new URL('../../tests/sidebar-press-browser.html',import.meta.url).href});
@@ -51,17 +50,14 @@ try{
     const point=await evaluate("(()=>{const r=document.querySelector("+query+").getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2}})()");
     await call('Input.dispatchMouseEvent',{type:'mouseMoved',...point});
     await call('Input.dispatchMouseEvent',{type:'mousePressed',...point,button:'left',buttons:1,clickCount:1});
-    // The ordinary button animates its shadow; the navigation press is immediate.
-    // Wait for the actual shared token, not an intermediate animation frame.
-    const expectedShadow=await evaluate("(()=>{const probe=document.createElement('span');probe.style.boxShadow='var(--pp-violet-active-shadow)';document.body.append(probe);const value=getComputedStyle(probe).boxShadow;probe.remove();return value;})()");
-    assert.ok(expectedShadow.includes('inset')&&!expectedShadow.includes('0, 0, 0, 0)'),theme+' missing shared pressed token');
-    await waitFor(async()=>await evaluate("document.querySelector("+query+").matches(':active') && getComputedStyle(document.querySelector("+query+")).boxShadow==="+JSON.stringify(expectedShadow)));
-    const shadow=await evaluate("getComputedStyle(document.querySelector("+query+")).boxShadow");
-    if(selector==='#reference')globalShadow=shadow;
-    else assert.equal(shadow,globalShadow,theme+' sidebar differs from ordinary button');
+    // Ordinary controls now use color/brightness, not elevation. The
+    // ordering drag indicator above still requires its original inset effect.
+    const expected=await evaluate("(()=>{const probe=document.createElement('span');probe.style.backgroundColor='var(--pp-violet-active-bg)';document.body.append(probe);const value={background:getComputedStyle(probe).backgroundColor,brightness:'brightness('+Number(getComputedStyle(document.documentElement).getPropertyValue('--pp-control-active-brightness'))+')',shadow:getComputedStyle(document.documentElement).getPropertyValue('--pp-violet-active-shadow').trim()};probe.remove();return value;})()");
+    assert.equal(expected.shadow,'none',theme+' shared pressed state must be flat');
+    await waitFor(async()=>await evaluate("(()=>{const el=document.querySelector("+query+"),s=getComputedStyle(el);return el.matches(':active') && s.boxShadow==='none' && (s.backgroundColor==="+JSON.stringify(expected.background)+" || s.filter==="+JSON.stringify(expected.brightness)+");})()"));
     await call('Input.dispatchMouseEvent',{type:'mouseReleased',...point,button:'left',buttons:0,clickCount:1});
     await call('Input.dispatchMouseEvent',{type:'mouseMoved',x:1100,y:700});
-    await waitFor(async()=>!(await evaluate("getComputedStyle(document.querySelector("+query+")).boxShadow")).includes('inset'));
+    await waitFor(async()=>await evaluate("(()=>{const el=document.querySelector("+query+");return !el.matches(':active') && getComputedStyle(el).boxShadow==='none';})()"));
     if(selector.includes('data-native-tab'))assert.equal(await evaluate("document.querySelector("+query+").classList.contains('is-active')"),true);
    }
   }
