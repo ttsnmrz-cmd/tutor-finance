@@ -360,3 +360,19 @@ test('Build a Word hints normalize independently of spelling keys; sentence tile
  assert.deepEqual(repeat[0].items[0].editorFormatting,word.items[0].editorFormatting);
  assert.deepEqual(repeat[1].items[0].sentenceTiles[1].editorFormatting,item.sentenceTiles[1].editorFormatting);
 });
+
+
+test('gap formatting preserves plain keys, placeholders, field sizes and bank display entries',()=>{
+ const {plan}=parseExchange(raw),stage=plan.stages[0],base=plan.blocks[0];
+ const gap={...base,type:'gaps',choiceMode:undefined,content:'**Yesterday**, we ____ and ____.',items:[{prompt:'went',expected:'went',editorFormatting:{bank:{plain:'went',html:'<strong>went</strong>'}}},{prompt:'stayed',expected:'stayed'}]};
+ const typed={...base,type:'gaps',choiceMode:'typed',content:'*Type* ____ and ____.',items:[{prompt:'',expected:'a*b',gapSize:'short'},{prompt:'',expected:'x_y',gapSize:'long'}]};
+ const result=appendExercises(plan,stage.id,[gap,typed]).blocks.slice(-2);
+ assert.equal(result[0].content,'Yesterday, we ____ and ____.');
+ assert.equal(result[0].editorFormatting.content.html,'<strong>Yesterday</strong>, we ____ and ____.');
+ assert.deepEqual(result[0].items,gap.items);
+ assert.equal(result[1].content,'Type ____ and ____.');
+ assert.deepEqual(result[1].items,typed.items);
+ const round=appendExercises(plan,stage.id,JSON.parse(JSON.stringify(result))).blocks.slice(-2);
+ assert.deepEqual(round.map(b=>b.items),result.map(b=>b.items));
+ assert.deepEqual(round.map(b=>b.editorFormatting),result.map(b=>b.editorFormatting));
+});
