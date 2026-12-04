@@ -7,7 +7,7 @@ export function formatOf(owner:object,key:string,value:string){const entry=(owne
 export function formatPatch(owner:object,key:string,value:string,html:string){return {editorFormatting:{...(owner as Owner).editorFormatting,[key]:{plain:value,html:sanitizeHtml(html)}}};}
 export const calloutTypes=['information','attention','tip','remember','mistake','example'] as const;
 export function validCallout(value:string|undefined){return calloutTypes.some(t=>t===value);}
-const tags=new Set(['B','STRONG','I','EM','U','S','STRIKE','P','DIV','BR','UL','OL','LI','H2','H3','SPAN','A','FONT','TABLE','TBODY','THEAD','TR','TD','TH']);
+const tags=new Set(['B','STRONG','I','EM','U','S','STRIKE','P','DIV','BR','UL','OL','LI','H2','H3','SPAN','A','FONT','TABLE','TBODY','THEAD','TR','TD','TH','BLOCKQUOTE','CODE','PRE','SUP','SUB']);
 const validFieldId=(id:string)=>/^[a-f0-9-]{36}$/i.test(id);
 export function tableWidths(table:HTMLElement){const n=(table as HTMLTableElement).rows?.[0]?.cells.length||0;const a=(table.dataset.columnWidths||'').split(',').map(Number);return n>1&&a.length===n&&a.every(v=>Number.isFinite(v)&&v>0)&&Math.abs(a.reduce((x,y)=>x+y,0)-100)<0.2?a:null;}
 export function sanitizeHtml(html:string){const template=document.createElement('template');template.innerHTML=html;
