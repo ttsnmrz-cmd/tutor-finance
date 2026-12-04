@@ -363,7 +363,8 @@ test('Build a Word hints normalize independently of spelling keys; sentence tile
 
 
 test('gap formatting preserves plain keys, placeholders, field sizes and bank display entries',()=>{
- const {plan}=parseExchange(raw),stage=plan.stages[0],base=plan.blocks[0];
+ const {plan}=parseExchange(raw),stage=plan.stages[0],{editorFormatting:readingFormat,...base}=plan.blocks[0];
+ // The reading fixture has explicit HTML; these new gaps intentionally start with Markdown only.
  const gap={...base,type:'gaps',choiceMode:undefined,content:'**Yesterday**, we ____ and ____.',items:[{prompt:'went',expected:'went',editorFormatting:{bank:{plain:'went',html:'<strong>went</strong>'}}},{prompt:'stayed',expected:'stayed'}]};
  const typed={...base,type:'gaps',choiceMode:'typed',content:'*Type* ____ and ____.',items:[{prompt:'',expected:'a*b',gapSize:'short'},{prompt:'',expected:'x_y',gapSize:'long'}]};
  const result=appendExercises(plan,stage.id,[gap,typed]).blocks.slice(-2);
