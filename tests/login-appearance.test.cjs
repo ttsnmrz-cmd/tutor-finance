@@ -41,3 +41,40 @@ test('fresh sign-in preserves only teacher material deep links and clears prior 
   assert.equal(route,expected);assert.deepEqual(removed,['profiprofit:classroom:location:teacher','profiprofit:pending-live-material']);
  }
 });
+
+
+test('only successfully opened legacy student links warn after homework restoration, in both languages',async()=>{
+ const code=source.slice(source.indexOf('async function initPublicStudent(){'),source.indexOf('// Finance values and payment history'));
+ for(const [route,valid,lang,warn] of [
+  ['/?student=fixture',true,'ru',true],
+  ['/students?student=fixture',true,'en',true],
+  ['/?token=synthetic',true,'ru',false],
+  ['/?student=fixture&token=synthetic',true,'en',false],
+  ['/students?student=unknown',false,'ru',false],
+  ['/students',false,'en',false]
+ ]){
+  const events=[],notices=[],url=new URL(route,'https://example.test');
+  const element={classList:{remove(){}},textContent:''};
+  const context={URL,URLSearchParams,location:url,document:{getElementById:()=>element},
+   history:{replaceState(_state,_title,next){events.push('replace');context.location=next;}},
+   console,sessionStorage:{getItem:()=>null,removeItem(){}},
+   showAppLoadingOverlay:()=>({remove(){events.push('loader-removed');}}),
+   ppStudentRpc:async(name)=>({data:name==='get_public_student_cabinet'?(valid?{student:{id:'fixture',name:'Synthetic'}}:null):[],error:null}),
+   ppLoadAppearance:async()=>{},ensureStudentPortalLayout(){},openStudentCabinet:async()=>{},
+   refreshPublicHomework:async()=>{},updatePublicJoinButton(){},setPublicQuickActionsLoading(){},
+   restorePublicHomework:async()=>{events.push('homework-restored');},
+   homeworkText:(en,ru)=>lang==='en'?en:ru,
+   ppAskDialog:(title,message,choices,cancel)=>{events.push('notice');notices.push({title,message,choices,cancel});return Promise.resolve('ok');}
+  };
+  vm.createContext(context);vm.runInContext(code,context);await context.initPublicStudent();
+  assert.equal(notices.length,warn?1:0,route);
+  if(warn){
+   assert.ok(events.indexOf('homework-restored')<events.indexOf('notice'));
+   assert.ok(events.indexOf('loader-removed')<events.indexOf('notice'));
+   assert.equal(notices[0].title,lang==='en'?'Outdated student link':'Устаревшая ссылка');
+   assert.match(notices[0].message,lang==='en'?/ask your teacher/:/Попросите преподавателя/);
+   assert.equal(notices[0].choices[0].label,'OK');assert.equal(context.location.href,url.href);
+   assert.ok(!events.includes('replace'));
+  }
+ }
+});
