@@ -2,7 +2,7 @@ name: pp-snapshot-acceptance
 services:
   db:
     image: public.ecr.aws/supabase/postgres:17.12.0.002
-    command: [postgres, -c, cron.launch_active_jobs=off, -c, wal_level=logical, -c, 'listen_addresses=*']
+    command: [postgres, -c, shared_preload_libraries=pg_cron, -c, cron.use_background_workers=on, -c, 'cron.launch_active_jobs=${SNAPSHOT_CRON_JOBS:-off}', -c, wal_level=logical, -c, 'listen_addresses=*']
     environment:
       POSTGRES_PASSWORD: ${SNAPSHOT_DB_PASSWORD:?}
     healthcheck:
