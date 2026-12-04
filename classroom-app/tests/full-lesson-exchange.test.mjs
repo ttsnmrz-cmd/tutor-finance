@@ -474,3 +474,29 @@ test('expanded formatting QA file covers all persisted exercise modes and retain
  const serialized=JSON.stringify({format:'profiprofit-exchange',version:1,kind:'lesson',plan:imported});
  assert.deepEqual(parseExchange(serialized).plan,JSON.parse(serialized).plan);
 });
+
+
+test('teaching reference is a coherent 60-minute lesson with all required tags and only an explicit audio request',()=>{
+ const source=readFileSync(new URL('../../docs/profiprofit-exchange-v1.teaching.example.json',import.meta.url),'utf8');
+ const {plan}=parseExchange(source);
+ assert.equal(plan.duration,60);
+ assert.deepEqual(plan.stages.map(s=>s.name),['Warm-up / Lead-in','Presentation','Controlled Practice','Freer Practice / Production','Review / Consolidation','Cool-down / Wrap-up','Homework']);
+ assert.equal(plan.stages.filter(s=>!s.homework).reduce((n,s)=>n+s.minutes,0),plan.duration);
+ for(const stage of plan.stages)assert.equal(plan.blocks.filter(b=>b.stage===stage.id&&b.scope==='lesson').reduce((n,b)=>n+b.minutes,0),stage.minutes);
+ for(const tags of [plan.grammar.split('\n'),plan.vocabulary.split('\n'),plan.topicTags]){
+  assert.ok(tags.length>=2&&tags.length<=5);
+  assert.ok(tags.every(tag=>tag.trim()===tag&&tag.length>0));
+ }
+ const imported=importedPlan(plan);
+ const warnings=imported.blocks.flatMap(block=>blockWarnings(block)).filter(Boolean);
+ assert.equal(warnings.length,1);
+ assert.match(warnings[0],/Teacher-recorded project update/);
+ const match=imported.blocks.find(b=>b.type==='matching');
+ assert.equal(match.items[0].prompt,'on track');
+ assert.equal(match.items[0].editorFormatting.prompt.html,'<strong>on track</strong>');
+ const homework=imported.blocks.find(b=>b.scope==='homework');
+ assert.equal(homework.minutes,0);
+ assert.ok(homework.editorFormatting.content.html.includes('data-answer-size="multiline"'));
+ const wire=JSON.stringify({format:'profiprofit-exchange',version:1,kind:'lesson',plan:imported});
+ assert.deepEqual(parseExchange(wire).plan,JSON.parse(wire).plan);
+});
