@@ -53,7 +53,7 @@ test('real local Supabase Auth and PostgREST enforce feedback ownership and comp
  const denied=x=>assert.ok([401,403].includes(x.status),JSON.stringify(x));
  assert.equal((await write(a.token,5,a.id)).status,201);
  const text='Слова\n[pænθə]';
- assert.equal((await write(a.token,5,a.id,text)).status,201);
+ assert.ok([200,201].includes((await write(a.token,5,a.id,text)).status),'upsert of existing feedback must succeed');
  assert.deepEqual((await get(a.token)).data,[{lesson_id:5,outcome:'partially_completed',teacher_feedback:text}]);
  assert.deepEqual((await get(b.token)).data,[]);
  for(const id of [2,3,4,6])denied(await write(a.token,id,a.id));
