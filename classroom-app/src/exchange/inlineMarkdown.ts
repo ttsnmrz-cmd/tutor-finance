@@ -21,13 +21,27 @@ export function inlineExchangeMarkdown(source:string):RichEntry|undefined{
  const active=()=>frames[frames.length-1];
  const add=(part:Token)=>active().parts.push(part);
  // Whole underscore runs protect ____ gap markers; entire backtick spans stay literal.
- const tokens=/\\[\\*_=~|\x60]|(\x60+)[^\r\n]*?\1(?!\x60)|\*+|_+|~+|=+|\|+/g;
+ const tokens=/\\[\\*_=~|\x60\[\]]|(\x60+)[^\r\n]*?\1(?!\x60)|\[[^\[\]\r\n]+\]\([^\s()\r\n]+\)|\*+|_+|~+|=+|\|+/g;
  let offset=0;
  for(const match of source.matchAll(tokens)){
   const marker=match[0],start=match.index!,end=start+marker.length;
   if(start>offset)add(literal(source.slice(offset,start)));
   offset=end;
   if(marker.startsWith('\\')){const part=literal(marker.slice(1));add({...part,changed:true});continue;}
+  if(marker.startsWith('[')){
+   const link=/^\[([^\[\]\r\n]+)\]\(([^\s()]+)\)$/.exec(marker);
+   if(link){
+    const [,label,href]=link;
+    // Links may not consume gap markers, choice tokens or interactive spoilers.
+    let safe=false;
+    try{const url=new URL(href);safe=['https:','http:'].includes(url.protocol)&&!url.username&&!url.password;}catch{}
+    if(safe&&!/_{2,}|⟦choice:|\|\|/.test(label+' '+href)&&!/[<>"\x60]/.test(href)){
+     const rich=inlineExchangeMarkdown(label);
+     add({plain:rich?.plain??label,html:'<a href="'+escapeHtml(href)+'">'+(rich?.html??escapeHtml(label))+'</a>',changed:true});continue;
+    }
+    add(literal(marker));continue;
+   }
+  }
   if(!Object.hasOwn(tags,marker)){add(literal(marker));continue;}
   const before=source[start-1],after=source[end];
   const canOpen=nonSpace(after)&&(marker!=='__'||!isWord(before));
@@ -55,11 +69,106 @@ export function inlineExchangeMarkdown(source:string):RichEntry|undefined{
  return result.changed?{plain:result.plain,html:result.html}:undefined;
 }
 
+
+// Structural syntax is deliberately limited to the editor's existing HTML dialect.
+type LineItem={indent:number;ordered:boolean;text:string};
+const listItem=(line:string):LineItem|undefined=>{
+ const m=/^([ \t]*)([-+*]|\d{1,6}\.)[ \t]+(.+)$/.exec(line);
+ return m?{indent:m[1].replace(/\t/g,'    ').length,ordered:/^\d/.test(m[2]),text:m[3]}:undefined;
+};
+const inline=(text:string):RichEntry=>inlineExchangeMarkdown(text)??{plain:text,html:escapeHtml(text)};
+
+// Split explicit pipe rows without splitting paired spoilers, code spans or escaped pipes.
+// Unsupported/ambiguous tables remain literal rather than dropping cells.
+function pipeCells(line:string):string[]|undefined{
+ const value=line.trim();
+ if(!value.startsWith('|')||!value.endsWith('|')||value.endsWith('\\|'))return;
+ const cells:string[]=[];let cell='',spoiler=false;
+ for(let i=1;i<value.length-1;i++){
+  const c=value[i];
+  if(c==='\\'&&i+1<value.length-1){cell+=c+value[++i];continue;}
+  if(c==='\x60'){
+   let n=1;while(value[i+n]==='\x60')n++;
+   const ticks='\x60'.repeat(n),end=value.indexOf(ticks,i+n);
+   if(end>=0&&end+n<value.length){cell+=value.slice(i,end+n);i=end+n-1;continue;}
+  }
+  if(c==='|'&&value[i+1]==='|'&&i+1<value.length-1){spoiler=!spoiler;cell+='||';i++;continue;}
+  if(c==='|'&&!spoiler){cells.push(cell.trim());cell='';}
+  else cell+=c;
+ }
+ if(spoiler)return;
+ cells.push(cell.trim());
+ return cells.length>=2&&cells.length<=50?cells:undefined;
+}
+
+export function blockExchangeMarkdown(source:string):RichEntry|undefined{
+ const lines=source.replace(/\r\n?/g,'\n').split('\n');
+ // The first-stage inline parser handles multiline spoilers. Do not split their contents
+ // into headings or lists. Fenced code remains literal in this phase.
+ const protectedLines=new Set<number>();let fence='',spoiler=false;
+ for(let i=0;i<lines.length;i++){
+  const line=lines[i],mark=/^\s*(\x60{3,}|~{3,})/.exec(line)?.[1];
+  if(fence){protectedLines.add(i);if(mark&&mark[0]===fence[0]&&mark.length>=fence.length&&line.trim()===mark)fence='';continue;}
+  if(mark&&!spoiler){fence=mark;protectedLines.add(i);continue;}
+  const wasOpen=spoiler;
+  // Only balanced-looking spoiler delimiters, not pipes in a table separator.
+  const markers=line.matchAll(/\\.|(\x60+)[^\r\n]*?\1(?!\x60)|\|\|/g);
+  for(const match of markers){if(match[0]==='||')spoiler=!spoiler;}
+  if(wasOpen||spoiler)protectedLines.add(i);
+ }
+ const out:RichEntry[]=[];let pending:string[]=[],structural=false;
+ const flush=()=>{if(pending.length){out.push(inline(pending.join('\n')));pending=[];}};
+ function readList(start:number,indent:number,ordered:boolean,depth:number):{entry:RichEntry;next:number}{
+  let i=start;const children:RichEntry[]=[];
+  while(i<lines.length&&!protectedLines.has(i)){
+   const item=listItem(lines[i]);
+   if(!item||item.indent!==indent||item.ordered!==ordered)break;
+   const content=inline(item.text);let plain=content.plain,html=content.html;i++;
+   const nested=listItem(lines[i]??'');
+   if(depth<8&&nested&&nested.indent>indent&&!protectedLines.has(i)){
+    const child=readList(i,nested.indent,nested.ordered,depth+1);
+    plain+='\n'+child.entry.plain;html+=child.entry.html;i=child.next;
+   }
+   children.push({plain,html:'<li>'+html+'</li>'});
+  }
+  const tag=ordered?'ol':'ul';
+  return {entry:{plain:children.map(c=>c.plain).join('\n'),html:'<'+tag+'>'+children.map(c=>c.html).join('')+'</'+tag+'>'},next:i};
+ }
+ for(let i=0;i<lines.length;){
+  const line=lines[i];
+  if(protectedLines.has(i)){pending.push(line);i++;continue;}
+  const head=/^ {0,3}(#{1,3})[ \t]+(\S.*)$/.exec(line);
+  if(head){flush();const value=inline(head[2]);const tag=head[1].length===3?'h3':'h2';out.push({plain:value.plain,html:'<'+tag+'>'+value.html+'</'+tag+'>'});structural=true;i++;continue;}
+  const header=pipeCells(line),separator=pipeCells(lines[i+1]??'');
+  if(header&&separator&&separator.length===header.length&&separator.every(c=>/^:?-{3,}:?$/.test(c))&&!protectedLines.has(i+1)){
+   const rows=[header];let j=i+2,valid=true;
+   while(j<lines.length&&lines[j].trim().startsWith('|')&&!protectedLines.has(j)){
+    const cells=pipeCells(lines[j]);if(!cells||cells.length!==header.length){valid=false;break;}rows.push(cells);j++;
+   }
+   if(valid){
+    flush();const parsed=rows.map(row=>row.map(inline));
+    const alignment=separator.map(c=>c.startsWith(':')&&c.endsWith(':')?'center':c.endsWith(':')?'right':c.startsWith(':')?'left':'');
+    const row=(cells:RichEntry[],tag:string)=>'<tr>'+cells.map((cell,n)=>'<'+tag+(alignment[n]?' style="text-align:'+alignment[n]+'"':'')+'>'+cell.html+'</'+tag+'>').join('')+'</tr>';
+    out.push({plain:parsed.map(cells=>cells.map(c=>c.plain).join('\n')).join('\n'),html:'<table data-table-width="85" data-table-borders="visible"><thead>'+row(parsed[0],'th')+'</thead><tbody>'+parsed.slice(1).map(cells=>row(cells,'td')).join('')+'</tbody></table>'});
+    structural=true;i=j;continue;
+   }
+  }
+  const item=listItem(line);
+  if(item&&item.indent<=3){
+   flush();const list=readList(i,item.indent,item.ordered,0);out.push(list.entry);structural=true;i=list.next;continue;
+  }
+  pending.push(line);i++;
+ }
+ flush();
+ if(!structural)return inlineExchangeMarkdown(source);
+ return {plain:out.map(p=>p.plain).join('\n'),html:out.map(p=>p.html).join('<br>')};
+}
+
 export function normalizeExchangeContent<T extends {content:string}>(block:T):T{
  const owner=block as T&{editorFormatting?:Record<string,RichEntry>};
  // An explicit entry is authoritative, even if stale; do not silently replace it.
  if(owner.editorFormatting?.content!==undefined||/^https?:\/\/\S+$/i.test(block.content.trim()))return block;
- const rich=inlineExchangeMarkdown(block.content);
+ const rich=blockExchangeMarkdown(block.content);
  if(!rich)return block;
  return {...block,content:rich.plain,editorFormatting:{...owner.editorFormatting,content:rich}};
 }
