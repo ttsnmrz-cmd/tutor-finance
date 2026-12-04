@@ -771,7 +771,7 @@ try{
  setLanguage('en');
  // Real live-preview path with two matching exercises and one typed exercise.
  const channels=[];
- const liveSupabaseMock={channel(name){const channel={name,handlers:{},on(type,filter,fn){this.handlers[filter.event]=fn;return this;},subscribe(fn){fn?.('SUBSCRIBED');return this;},send(){return Promise.resolve('ok');}};channels.push(channel);return channel;},removeChannel(){return Promise.resolve('ok');},rpc(){return Promise.resolve({data:{plain:'',html:''},error:null});}};
+ const liveSupabaseMock={channel(name){const channel={name,handlers:{},on(type,filter,fn){this.handlers[filter.event]=fn;return this;},subscribe(fn){fn?.('SUBSCRIBED');return this;},send(){return Promise.resolve('ok');}};channels.push(channel);return channel;},removeChannel(){return Promise.resolve('ok');},rpc(name){return Promise.resolve({data:name==='platform_live_topic'?'platform-v1:fixture':{plain:'',html:''},error:null});}};
  setProfiProfitSupabase(liveSupabaseMock);
  const m1={...base,id:'match1',type:'matching',title:'Match first',items:[{prompt:'Deny',expected:'Boarding'},{prompt:'Miss',expected:'A connection'}]};
  const m2={...base,id:'match2',type:'matching',title:'Match second',items:[{prompt:'Fall victim to',expected:'Theft'},{prompt:'Experience',expected:'Jet lag'}]};
@@ -805,7 +805,7 @@ try{
  await waitFor(()=>!floating()&&!holder.querySelector('.mb-teacher-answer-hint'),'turning hints off failed');
  hintToggle.click();await waitFor(()=>holder.querySelector('.mb-teacher-answer-hint'),'turning hints on failed');
  // Pointer tools expand in the header, never over the exercise.
- const pointerToggle=holder.querySelector('#pointerToggle'),pointerTools=holder.querySelector('#pointerTools');
+ const pointerToggle=holder.querySelector('#drawingToolsToggle'),pointerTools=holder.querySelector('#pointerTools');
  check(pointerTools.hidden,'pointer tools must start collapsed');
  pointerToggle.click();
  await waitFor(()=>!pointerTools.hidden&&pointerTools.querySelectorAll('[data-tool]').length===4,'pointer toolbar did not expand');
@@ -1039,7 +1039,7 @@ try{
   check(Math.abs(topNav.getBoundingClientRect().top-navTop+exerciseCard.scrollTop)<=2,'exercise top navigation is incorrectly pinned');
   check(Math.abs(lessonHeader.getBoundingClientRect().top-headerTop)<=2&&Math.abs(notesHeading.getBoundingClientRect().top-notesTop)<=2&&scrollY===pageTop,'teacher header or notes moved while exercise scrolled');
   check(getComputedStyle(exerciseCard).borderTopLeftRadius==='12px'&&getComputedStyle(exerciseCard).borderTopRightRadius==='12px','exercise lost rounded top corners');
-  const pointer=lessonHeader.querySelector('#pointerToggle');
+  const pointer=lessonHeader.querySelector('#drawingToolsToggle, #pointerToggle');
   const hit=()=>{const r=pointer.getBoundingClientRect();const target=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);return target===pointer||pointer.contains(target);};
   check(hit(),'Pointer button is covered');
   pointer.click();await waitFor(()=>!lessonHeader.querySelector('#pointerTools').hidden,'Pointer did not open while scrolled');
@@ -1170,13 +1170,24 @@ try{
  {
   const block={...base,id:'presence-exercise',type:'text',content:'Presence test',items:[]};
   const session='presence-fixture',snapshot='presence-snapshot',student='presence-student';
-  setProfiProfitSupabase({...liveSupabaseMock,rpc:async(name)=>name==='get_snapshot_progress'?{data:{revision:1,state:{answers:{},position:block.id,passed:[]}}}:{data:{plain:'',html:''}}});
+  const topic='platform-v1:presence-fixture',events=new Map();
+  setProfiProfitSupabase({...liveSupabaseMock,rpc:async(name,args)=>{
+   if(name==='platform_live_topic')return {data:topic};
+   if(name==='platform_live_receive')return {data:events.get(args.p_event_id)??null};
+   if(name==='get_snapshot_progress')return {data:{revision:1,state:{answers:{},position:block.id,passed:[]}}};
+   return {data:{plain:'',html:''}};
+  }});
   mount(React.createElement(ExercisePreview,{key:session,plan:plan(block),selected:block.id,scopeKey:'live-snapshot:'+snapshot+':'+student,liveSessionId:session,studentName:'Fixture student',onBack:()=>{}}));
   const status=await waitFor(()=>holder.querySelector('.mb-student-presence'),'student presence missing');
   check(status.dataset.present==='false'&&status.textContent.includes('Fixture student'),'saved position must not imply presence');
-  const ch=await waitFor(()=>channels.find(c=>c.name==='classroom-follow:'+session),'presence channel missing');
-  const emit=(s,id)=>flushSync(()=>ch.handlers['lesson-navigation']({payload:{type:'student-position',exerciseId:block.id,snapshotId:s,studentId:id}}));
-  emit('other-snapshot',student);emit(snapshot,'other-student');
+  const ch=await waitFor(()=>channels.find(c=>c.name===topic+':lesson-navigation'),'guarded presence channel missing');
+  const emit=(s,id)=>{
+   const event_id=crypto.randomUUID();
+   events.set(event_id,{type:'student-position',exerciseId:block.id,snapshotId:s,studentId:id});
+   ch.handlers['lesson-navigation']({payload:{event_id}});
+  };
+  ch.handlers['lesson-navigation']({payload:{event_id:'unavailable'}});
+  emit('other-snapshot',student);emit(snapshot,'other-student');await sleep(50);
   check(status.dataset.present==='false','wrong participant or snapshot marked online');
   emit(snapshot,student);await waitFor(()=>status.dataset.present==='true','matching heartbeat did not mark online');
   const originalNow=Date.now;
@@ -1209,7 +1220,7 @@ try{
  const galleryImages=[{id:'width-a',name:'a.png',caption:'',storagePath:'fixture/a.png'},{id:'width-b',name:'b.png',caption:'',storagePath:'fixture/b.png',widthPercent:65}];
  const canvas=document.createElement('canvas');canvas.width=120;canvas.height=80;
  const signedUrl=canvas.toDataURL('image/png');
- setProfiProfitSupabase({...liveSupabaseMock,storage:{from:()=>({createSignedUrl:async()=>({data:{signedUrl},error:null})})}});
+ setProfiProfitSupabase({...liveSupabaseMock,functions:{invoke:async()=>({data:{signedUrl},error:null})}});
  let galleryState={...base,type:'text',choiceMode:'gallery',galleryLayout:'vertical',galleryImages,items:[]};
  function GalleryFixture(){const [block,setBlock]=useState(galleryState);return React.createElement(GalleryEditor,{block,scope:'gallery-width-fixture',onChange:next=>{galleryState=next;setBlock(next);}});}
  mount(React.createElement(GalleryFixture));
@@ -1242,7 +1253,7 @@ try{
   const shortCanvas=document.createElement('canvas');shortCanvas.width=800;shortCanvas.height=100;
   const tallCanvas=document.createElement('canvas');tallCanvas.width=100;tallCanvas.height=650;
   const shortUrl=shortCanvas.toDataURL(),tallUrl=tallCanvas.toDataURL();
-  setProfiProfitSupabase({...liveSupabaseMock,storage:{from:()=>({createSignedUrl:async path=>({data:{signedUrl:path.includes('tall')?tallUrl:shortUrl},error:null})})}});
+  setProfiProfitSupabase({...liveSupabaseMock,functions:{invoke:async(_name,{body})=>({data:{signedUrl:body.path.includes('tall')?tallUrl:shortUrl},error:null})}});
   for(const caption of ['', 'A short image description']){
    const gallery={...galleryState,id:'gallery-short',title:'Gallery',galleryLayout:'carousel',galleryImages:[{...galleryImages[0],caption,widthPercent:50}]};
    mount(React.createElement(ExercisePreview,{key:'gallery-short-'+caption,plan:plan(gallery),selected:gallery.id,scopeKey:'gallery-short-'+caption,onBack:()=>{}}));

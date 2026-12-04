@@ -1,3 +1,4 @@
+import {guardedClassroomChannel} from '../live/guardedChannel';
 import {confirmAction} from '../ui/appDialog';
 import {pronounceBritish} from './pronounceBritish';
 import {formatIpa,lookupIpa} from './lookupIpa';
@@ -88,56 +89,31 @@ export function PreviewControls({activeId,scopeKey,onNotes,studentMode=false,liv
 
  const requestAnnotations=useRef<()=>void>(()=>{});
  useEffect(()=>{
-  const api=mountPointer({clip:true,bidirectional:true,fixedWidth:true}) as ReturnType<typeof mountPointer>&{destroy:()=>void};
+  const api=mountPointer({clip:true,bidirectional:true,fixedWidth:true,drawingOnly:!!liveSessionId}) as ReturnType<typeof mountPointer>&{destroy:()=>void};
   engine.current=api;api.setRole(studentMode?'student':'teacher');api.setActivity(activity.current,drawings.current.get(activity.current)||[]);
   const compact=compactAnnotationTools(),sender=crypto.randomUUID(),role=studentMode?'student':'teacher';
   const parts=scopeKey.split(':'),snapshot=studentMode?(parts[0]==='student'&&parts[2]!=='legacy'?parts[2]:null):(parts[0]==='live-snapshot'?parts[1]:null),participant=studentMode?parts[3]:parts[2];
-  const channel=liveSessionId?supabase.channel('classroom-pointer:'+liveSessionId,{config:{broadcast:{self:false,ack:true}}}):null;
+  const channel=liveSessionId?guardedClassroomChannel(liveSessionId,'pointer-sync',studentMode):null;
   let connected=false;
-  let pointerSequence=0,pointerBusy=false;
-  let latestPointer:Record<string,unknown>|null=null;
-  const receivedPointerSequence=new Map<string,number>();
-  const send=(type:string,data:Record<string,unknown>)=>channel!.send({type:'broadcast',event:'pointer-sync',payload:{...data,type,sender,role,snapshot,participant}});
-  async function flushPointer(){
-   if(pointerBusy||!connected||!channel||!latestPointer)return;
-   pointerBusy=true;
-   const packet=latestPointer;
-   latestPointer=null;
-   try{await send('pointer',packet);}catch{/* The next position supersedes this packet. */}
-   finally{pointerBusy=false;void flushPointer();}
-  }
-  const publish=(type:string,data:Record<string,unknown>)=>{
-   if(!connected||!channel)return;
-   if(type==='pointer'){
-    latestPointer={...data,sequence:++pointerSequence};
-    void flushPointer();
-   }else void send(type,data);
-  };
+  const publish=(type:string,data:Record<string,unknown>)=>{if(connected&&channel)void channel.send({type:'broadcast',event:'pointer-sync',payload:{...data,type,sender,role,snapshot,participant}});};
   const request=()=>publish('request-annotations',{activity:activity.current});
   requestAnnotations.current=request;
-  if(channel)channel.on('broadcast',{event:'pointer-sync'},({payload})=>{
+  const receive=({payload}:{payload:any})=>{
    if(!payload||payload.sender===sender||typeof payload.sender!=='string'||payload.activity!==activity.current)return;
    if(snapshot&&payload.snapshot!==snapshot)return;
    if(payload.role!==(studentMode?'teacher':'student'))return;
    if(!studentMode&&snapshot&&payload.participant!==participant)return;
    if(payload.type==='request-annotations'){publish('annotations',{activity:activity.current,shapes:drawings.current.get(activity.current)||[]});return;}
-   if(payload.type==='pointer'){
-    if(Number.isSafeInteger(payload.sequence)){
-     const previous=receivedPointerSequence.get(payload.sender)||0;
-     if(payload.sequence<=previous)return;
-     receivedPointerSequence.set(payload.sender,payload.sequence);
-    }
-    api.remotePointer(payload,payload.sender);
-   }
-   else if(payload.type==='annotations'||payload.type==='annotations-preview')api.setRemoteShapes(payload.sender,Array.isArray(payload.shapes)?payload.shapes:[]);
-  }).subscribe(status=>{connected=status==='SUBSCRIBED';if(!connected)latestPointer=null;if(connected){request();publish('annotations',{activity:activity.current,shapes:drawings.current.get(activity.current)||[]});}});
+   if(payload.type==='annotations'||payload.type==='annotations-preview')api.setRemoteShapes(payload.sender,Array.isArray(payload.shapes)?payload.shapes:[]);
+  };
+  channel?.on('broadcast',{event:'pointer-sync'},receive).subscribe(status=>{connected=status==='SUBSCRIBED';if(connected){request();publish('annotations',{activity:activity.current,shapes:drawings.current.get(activity.current)||[]});}});
   const annotations=(e:Event)=>{
    const data=(e as CustomEvent).detail;if(!data?.payload||data.payload.activity!==activity.current)return;
    if(data.type==='annotations')drawings.current.set(activity.current,data.payload.shapes);
-   if(['pointer','annotations','annotations-preview'].includes(data.type))publish(data.type,data.payload);
+   if(['annotations','annotations-preview'].includes(data.type))publish(data.type,data.payload);
   };
   window.addEventListener('classroom:annotation',annotations);
-  return()=>{connected=false;requestAnnotations.current=()=>{};window.removeEventListener('classroom:annotation',annotations);if(channel)void supabase.removeChannel(channel);compact();api.destroy();engine.current=null;};
+  return()=>{connected=false;requestAnnotations.current=()=>{};window.removeEventListener('classroom:annotation',annotations);if(channel)channel.close();compact();api.destroy();engine.current=null;};
  },[liveSessionId,studentMode,scopeKey]);
  useEffect(()=>{activity.current=activeId;engine.current?.setActivity(activeId,drawings.current.get(activeId)||[]);requestAnnotations.current();},[activeId]);
  useEffect(()=>{
@@ -159,7 +135,7 @@ export function PreviewControls({activeId,scopeKey,onNotes,studentMode=false,liv
  function toggleTimer(){const t=timer.current;if(t.started){t.seconds+=Math.floor((Date.now()-t.started)/1000);t.started=0;}else t.started=Date.now();setElapsed(t.seconds);setRunning(!!t.started);try{localStorage.setItem(timerKey,JSON.stringify(t));}catch{}}
  const pointerTarget=studentMode?document.querySelector<HTMLElement>('#student-live-material[data-compact-student-live] [data-pp-live-pointer]'):null;
  const actionsTarget=studentMode?document.querySelector<HTMLElement>('#student-live-material[data-compact-student-live] [data-pp-live-actions]'):null;
- const pointerControls=<div id="pointerToolbar" className="mb-preview-pointer"><button id="pointerToggle" aria-label={ui('Pointer')} aria-pressed="false">↖ {ui('Pointer')}</button><div id="pointerTools" hidden><button id="drawToggle" aria-pressed="false">{ui('Draw')}</button><button id="clearMarks">{ui('Clear')}</button><button id="pointerDone">{ui('Done')}</button></div></div>;
+ const pointerControls=<div id="pointerToolbar" className="mb-preview-pointer"><button id={liveSessionId?"drawingToolsToggle":"pointerToggle"} aria-label={ui(liveSessionId?"Draw":"Pointer")} aria-pressed="false">{liveSessionId?ui("Draw"):<>↖ {ui("Pointer")}</>}</button><div id="pointerTools" hidden><button id="drawToggle" aria-pressed="false">{ui('Draw')}</button><button id="clearMarks">{ui('Clear')}</button><button id="pointerDone">{ui('Done')}</button></div></div>;
  const studentActions=<>{studentMode&&notebookAvailable()&&typeof (window as NotebookBridge).ppOpenStudentVocabulary==='function'&&<StudentVocabularyButton showLabel={!!actionsTarget}/>} {studentMode&&notebookAvailable()&&<QuickNotebookButton/>}</>;
  return <>{pointerTarget&&createPortal(pointerControls,pointerTarget)}{actionsTarget&&createPortal(studentActions,actionsTarget)}<div className="mb-preview-controls" hidden={!!pointerTarget&&!!actionsTarget}>{!actionsTarget&&studentActions}{!pointerTarget&&pointerControls}{!studentMode&&(studentAway?<button type="button" className="mb-bring-here" disabled={!liveSessionId} title={liveSessionId?(document.documentElement.lang==='ru'?'Ученик на другом упражнении. Вернуть сюда?':'Student is on another exercise. Bring them here?'):ui('Start a live lesson to use Follow me')} aria-label={document.documentElement.lang==='ru'?'Ученик на другом упражнении — вернуть сюда':'Student is on another exercise — bring here'} onClick={onBringHere}>↪ {ui('Bring here')}</button>:<button className={followEnabled&&studentPositionKnown?'is-following':''} disabled={!liveSessionId} aria-pressed={followEnabled} title={liveSessionId?ui(followEnabled?'Student follows your exercise':'Follow me'):ui('Start a live lesson to use Follow me')} onClick={onToggleFollow}>◉ {followEnabled&&!studentPositionKnown?(document.documentElement.lang==='ru'?'Ожидаем ученика…':'Waiting for student…'):ui(followEnabled?'Following':'Follow me')}</button>)}{!studentMode&&<button type="button" className={fillersOpen?'mb-fillers-toggle active':'mb-fillers-toggle'} aria-pressed={fillersOpen} onClick={onFillers}>🎲 {ui('Fillers')}</button>}{!studentMode&&<div className="mb-preview-timer" data-timer-phase={timerPhase} data-timer-running={running?'true':'false'} title={document.documentElement.lang==='ru'?'Длительность урока: '+targetMinutes+' мин':'Lesson duration: '+targetMinutes+' min'}><output aria-label={ui('Lesson timer')}>{String(Math.floor(elapsed/60)).padStart(2,'0')}:{String(elapsed%60).padStart(2,'0')}</output><button type="button" onClick={toggleTimer}>{ui(running?'Pause':'Start')}</button><button type="button" onClick={resetTimer} title={ui('Reset')} aria-label={ui('Reset')}>↻</button></div> }{!studentMode&&onBuilder&&<button type="button" className="mb-preview-back" onClick={onBuilder}>✎ {ui('Builder')}</button>}{!studentMode&&pacePlan&&paceTarget&&createPortal(<LessonPace key={paceScope} scope={paceScope} plan={pacePlan} elapsed={elapsed} targetMinutes={targetMinutes} running={running} embedded/>,paceTarget)}{!studentMode&&<button className="mb-notes-mobile-toggle" onClick={onNotes}><NotebookIcon/>{ui('Live Notes')}</button>}</div>{createPortal(<><svg id="annotationLayer" className="mb-preview-annotation" aria-hidden="true" style={{position:"fixed",inset:0,width:"100vw",height:"100dvh",zIndex:100011}}/><div id="teacherPointer" className="mb-preview-pointer-dot" style={{position:"fixed",zIndex:100012,pointerEvents:'none'}} hidden/></>,document.body)}</>;
 }

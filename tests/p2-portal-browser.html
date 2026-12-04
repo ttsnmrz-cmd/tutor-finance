@@ -106,6 +106,19 @@ try{
   delete previewTools.dataset.contentBehind;
   check(getComputedStyle(previewTools).backgroundColor===expectedGlass,theme+' toolbar glass not restored');
   check(getComputedStyle(brand).backgroundColor===getComputedStyle(styleFixture.querySelector('.mb-breadcrumb')).backgroundColor,theme+' brand header is more transparent than breadcrumb');
+  const adminRail=document.createElement('aside');adminRail.className='native-sidebar';
+  adminRail.innerHTML='<button data-native-tab="admin" data-platform-admin-sidebar hidden><span class="native-nav-text">Admin</span></button>';
+  document.querySelector('#teacher-app>.native-layout').prepend(adminRail);
+  const adminButton=adminRail.querySelector('[data-platform-admin-sidebar]');
+  for(const wallpaper of [true,false]){
+   root.toggleAttribute('data-pp-teacher-wallpaper',wallpaper);
+   check(getComputedStyle(adminButton).display==='none',theme+' admin entry visible before authorization');
+   adminButton.hidden=false;
+   check(getComputedStyle(adminButton).display!=='none',theme+' authorized admin entry remains hidden');
+   adminButton.hidden=true;
+  }
+  root.setAttribute('data-pp-teacher-wallpaper','');adminRail.remove();
+
   const saveStyle=getComputedStyle(buildTools.querySelector('.mb-manual-save'));
   const footerActions=document.createElement('div');footerActions.className='mb-builder-actions mb-builder-bottom-actions';footerActions.innerHTML='<button class="primary mb-manual-save">Save</button><button class="primary mb-save-add-exercise">Save &amp; add exercise</button>';
   styleFixture.querySelector('.mb-authoring').append(footerActions);

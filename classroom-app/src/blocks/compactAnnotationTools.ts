@@ -1,6 +1,6 @@
 /** Compact controls around the existing pointer engine; drawing logic stays unchanged. */
 export function compactAnnotationTools(){
- const root=document.getElementById('pointerToolbar'),tools=document.getElementById('pointerTools'),draw=document.getElementById('drawToggle'),toggle=document.getElementById('pointerToggle');
+ const root=document.getElementById('pointerToolbar'),tools=document.getElementById('pointerTools'),draw=document.getElementById('drawToggle'),toggle=document.getElementById('pointerToggle')??document.getElementById('drawingToolsToggle');
  if(!root||!tools||!draw||!toggle||root.querySelector('.annotation-tool-icons'))return()=>{};
  const choice=tools.querySelector('select[aria-label="Drawing tool"]') as HTMLSelectElement|null,size=tools.querySelector('select[aria-label="Stroke width"]') as HTMLSelectElement|null;
  if(!choice)return()=>{};
