@@ -1032,3 +1032,8 @@ html[data-theme] #teacher-app .mb-builder.mb-student-preview .mb-preview-top .mb
  z-index:50!important;outline:2px solid #d99b26!important;background:var(--pp-raised,var(--card,#fff))!important;color:var(--ink,inherit)!important;
 }
 html[data-theme] #teacher-app .mb-builder.mb-student-preview .mb-preview-top[data-header-click-toggle="true"]{margin-bottom:0!important}
+
+/* An empty material occupies the same exercise column as a populated one. */
+.mb-builder.mb-student-preview .mb-preview-workspace>.mb-preview-empty-card{flex:1 1 0!important;min-width:0!important;}
+.mb-builder.mb-student-preview .mb-preview-empty-card>.mb-student-body{display:flex!important;align-items:center;justify-content:center;text-align:center;min-width:0;}
+.mb-builder.mb-student-preview .mb-preview-empty-card>.mb-student-body>p{margin:0;max-width:100%;overflow-wrap:anywhere;}
