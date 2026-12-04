@@ -2927,6 +2927,16 @@ async function initPublicStudent(){
         }else sessionStorage.removeItem('pp-student-live-lesson');
       }
     }catch(e){console.warn('Could not restore student lesson:',e);}
+    // UUID-only links retain their existing limited access. Never exchange a
+    // public student ID for a private token or interrupt restored homework.
+    if(!secure)void ppAskDialog(
+      homeworkText('Outdated student link','Устаревшая ссылка'),
+      homeworkText(
+        'This link is outdated. Some features, including My Vocabulary and My Notebook, are unavailable. Please ask your teacher for an up-to-date personal link.',
+        'Эта ссылка устарела. Некоторые функции, включая словарь и тетрадь, недоступны. Попросите преподавателя прислать актуальную персональную ссылку.'
+      ),
+      [{value:'ok',label:'OK',primary:true}],'ok'
+    );
 
 
   }catch(e){
