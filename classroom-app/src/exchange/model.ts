@@ -88,7 +88,8 @@ function validateBlocks(rows:unknown[]){
   if(block.labelPendingAnswers!==undefined&&(!Array.isArray(block.labelPendingAnswers)||block.labelPendingAnswers.some(answer=>typeof answer!=="string")))throw Error(path+": invalid pending image answers");
   if(block.labelImage!==undefined)requireFields(block.labelImage,path+'.labelImage',['id','name','caption']);
   if(block.labelImage!==undefined||['galleryImages','mediaFiles'].some(key=>(block[key] as unknown[]|undefined)?.length))throw Error(path+': upload files through media requests or import a portable package');
-  for(const owner of [block,...block.items as Record<string,unknown>[],...(block.columns||[]) as Record<string,unknown>[]]){
+  const tiles=(block.items as Record<string,unknown>[]).flatMap(item=>Array.isArray(item.sentenceTiles)?item.sentenceTiles as Record<string,unknown>[]:[]);
+  for(const owner of [block,...block.items as Record<string,unknown>[],...(block.columns||[]) as Record<string,unknown>[],...tiles]){
    if(owner.editorFormatting===undefined)continue;
    if(!record(owner.editorFormatting))throw Error(path+': invalid formatting');
    for(const entry of Object.values(owner.editorFormatting)){
@@ -217,7 +218,7 @@ export function blockWarnings(block:ExchangeBlock,ru=false):string[]{
 // Choice labels can use inline emphasis but must not contain interactive markup.
 function normalizeChoiceLabels(block:Block):Block{
  const mode=builderType(block);
- if(!['multiple_choice','true_false','matching','ranking','inline_choice','columns','free_columns'].includes(mode))return block;
+ if(!['multiple_choice','true_false','matching','ranking','inline_choice','columns','free_columns','letters'].includes(mode))return block;
  const rich=(value:string)=>!/\|\||[\r\n]|⟦choice:|\]\(|https?:\/\//i.test(value)?inlineExchangeMarkdown(value):undefined;
  const items=block.items.map(base=>{
   const item=base as ChoiceItem&{editorFormatting?:Record<string,{plain:string;html:string}>};
