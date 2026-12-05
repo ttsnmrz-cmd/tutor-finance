@@ -367,8 +367,13 @@ function ppHealthOverview(data) {
   const problems = metrics.filter(m=>['critical','exceeded','overdue','warning'].includes(m.badgeStatus));
   const critical = problems.filter(m=>m.badgeStatus!=='warning');
   alerts.dataset.severity = critical.length?'critical':problems.length?'warning':'normal';
-  alerts.append(ppAdminEl('h3','',critical.length?ppAdminTr('Requires attention','Требует внимания'):problems.length?ppAdminTr('Warnings','Предупреждения'):ppAdminTr('No current quota or backup alerts','Нет актуальных предупреждений о квотах и копиях')));
+  const label=critical.length?ppAdminTr('Requires attention','Требует внимания'):problems.length?ppAdminTr('Warnings','Предупреждения'):ppAdminTr('No current quota or backup alerts','Нет актуальных предупреждений о квотах и копиях');
+  alerts.setAttribute('aria-label',label);
+  const icon=ppAdminEl('span','pp-health-alert-icon',problems.length?'!':'i');
+  icon.setAttribute('aria-hidden','true');icon.title=label;
   const list = ppAdminEl('div','pp-health-alert-list');
+  if(!problems.length)list.append(ppAdminEl('span','pp-health-alert-normal',label));
+  alerts.append(icon);
   for (const m of [...critical,...problems.filter(m=>m.badgeStatus==='warning')]) {
     const value = m.quota?' · '+ppAdminFmt(Math.floor(m.quota.percent*10)/10)+'%':'';
     list.append(ppAdminEl('span','',m.label+value+' · '+ppAdminTr(...ppHealthLabels[m.badgeStatus])));
@@ -376,7 +381,6 @@ function ppHealthOverview(data) {
   const unknown = metrics.filter(m=>m.state==='stale'||m.state==='unavailable').length;
   if (unknown) list.append(ppAdminEl('span','pp-admin-muted',ppAdminTr('Stale or unavailable: ','Устарело или нет данных: ')+unknown));
   alerts.append(list);
-  fair.append(ppAdminEl('h3','',ppAdminTr('Fair Use deadline','Срок Fair Use')));
   const dl = ppAdminEl('dl','');
   dl.append(ppHealthRow(data,ppHealthFair));
   fair.append(dl);

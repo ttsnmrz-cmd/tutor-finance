@@ -54,6 +54,19 @@ const supabaseClient={supabaseUrl:'https://synthetic.invalid',rpc:async name=>{
   check(row('Uncached egress').textContent.includes(ppAdminDate(reset)),'missing reset');
   check(panel.querySelector('.pp-health-top [data-metric="fair_use"]'),'Fair Use not in overview');
   check(!panel.querySelector('.pp-health-grid [data-metric="fair_use"]'),'Fair Use duplicated in quota grid');
+  const alert=panel.querySelector('.pp-health-alerts'),fair=panel.querySelector('.pp-health-fair'),fairLabel=fair.querySelector('dt'),fairDate=fair.querySelector('strong');
+  check(alert.firstElementChild.classList.contains('pp-health-alert-icon')&&alert.firstElementChild.textContent==='!'&&alert.getAttribute('aria-label')==='Requires attention','warning icon or accessible label missing');
+  check(!alert.querySelector('h3')&&!fair.querySelector('h3'),'redundant summary heading');
+  check(getComputedStyle(fairLabel).position==='static'&&fairLabel.getBoundingClientRect().width>0,'deadline label not visible');
+  check(Math.abs((fairLabel.getBoundingClientRect().top+fairLabel.getBoundingClientRect().height/2)-(fairDate.getBoundingClientRect().top+fairDate.getBoundingClientRect().height/2))<3,'deadline not inline');
+  const normal=ppHealthOverview({measured_at:now,observations:{}});
+  check(normal.querySelector('.pp-health-alert-icon').textContent==='i'&&normal.querySelector('.pp-health-alert-normal').textContent.includes('No current quota or backup alerts'),'normal state text missing');
+  if(innerWidth>=1200){
+    const small=ppHealthOverview({measured_at:now,observations:{egress_uncached:{value:120,quota:100,measured_at:now,reset_at:reset},logs_ingest:{value:250,quota:100,measured_at:now,reset_at:reset},fair_use:{event_at:deadline,measured_at:now}}});
+    panel.querySelector('.pp-health-dashboard').append(small);
+    check(small.querySelector('.pp-health-alerts').getBoundingClientRect().height<=42,'two-warning overview should fit compact row');
+    small.remove();
+  }
   check(panel.querySelectorAll('.pp-health-card.quota [data-metric]').length===7,'quota grid metric count');
   check(row('Database size').querySelector('strong').textContent==='1 KiB','binary unit mislabeled');
   check(row('Uncached egress').querySelector('.pp-health-progress i').style.width==='60%','warning bar');
