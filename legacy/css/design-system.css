@@ -1446,9 +1446,15 @@ html[data-theme] #calendar-lesson-summary button.pp-summary-feedback-primary:act
    dialogs retain their own elevation. Preserve focus and semantic answer rings. */
 html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .mb-builder :is(.mb-teacher-note-toggle,.mb-teacher-note-add,.mb-teacher-note-heading,.mb-preview-notes-heading){box-shadow:none!important;}
 
-#teacher-app .native-layout:not(.sidebar-collapsed) .pp-platform-admin-sidebar .native-nav-text{
- white-space:normal;overflow-wrap:anywhere;line-height:1.15;text-overflow:clip;
+/* Keep the long localized admin label inside the standard nav row. */
+#teacher-app .native-sidebar [data-platform-admin-sidebar]{
+ min-width:0!important;box-sizing:border-box!important;
 }
+#teacher-app .native-layout .pp-platform-admin-sidebar .native-nav-text{
+ flex:1 1 0%;min-width:0!important;max-width:100%;overflow:hidden!important;
+ white-space:nowrap!important;overflow-wrap:normal!important;word-break:normal!important;text-overflow:ellipsis!important;
+}
+#teacher-app .native-layout.sidebar-collapsed:not(.pp-mobile-open) .pp-platform-admin-sidebar .native-nav-text{display:none!important;}
 @media(max-width:850px){
  .pp-admin-table,.pp-admin-table tbody{display:block;}
  .pp-admin-table thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);}

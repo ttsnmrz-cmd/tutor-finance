@@ -109,7 +109,7 @@ try{
   check(getComputedStyle(previewTools).backgroundColor===expectedGlass,theme+' toolbar glass not restored');
   check(getComputedStyle(brand).backgroundColor===getComputedStyle(styleFixture.querySelector('.mb-breadcrumb')).backgroundColor,theme+' brand header is more transparent than breadcrumb');
   const adminRail=document.createElement('aside');adminRail.className='native-sidebar';
-  adminRail.innerHTML='<button data-native-tab="admin" data-platform-admin-sidebar hidden><span class="native-nav-text">Admin</span></button>';
+  adminRail.innerHTML='<button class="pp-platform-admin-sidebar" data-native-tab="admin" data-platform-admin-sidebar hidden title="Администрирование" aria-label="Администрирование"><span class="native-nav-icon" aria-hidden="true">◇</span><span class="native-nav-text">Администрирование</span></button>';
   document.querySelector('#teacher-app>.native-layout').prepend(adminRail);
   const adminButton=adminRail.querySelector('[data-platform-admin-sidebar]');
   for(const wallpaper of [true,false]){
@@ -117,6 +117,21 @@ try{
    check(getComputedStyle(adminButton).display==='none',theme+' admin entry visible before authorization');
    adminButton.hidden=false;
    check(getComputedStyle(adminButton).display!=='none',theme+' authorized admin entry remains hidden');
+   const label=adminButton.querySelector('.native-nav-text');
+   const layout=adminRail.parentElement;
+   const collapsed=layout.classList.contains('sidebar-collapsed');
+   layout.classList.remove('sidebar-collapsed');
+   for(const name of ['Администрирование','Administration']){
+    label.textContent=name;adminButton.title=name;adminButton.setAttribute('aria-label',name);
+    const ls=getComputedStyle(label);
+    if(ls.display!=='none'){
+     check(ls.whiteSpace==='nowrap'&&ls.textOverflow==='ellipsis'&&ls.overflowX==='hidden',theme+' admin label does not truncate on one line');
+     check(label.getBoundingClientRect().right<=adminButton.getBoundingClientRect().right+1,theme+' admin label exceeds button');
+    }
+   }
+   layout.classList.add('sidebar-collapsed');
+   check(getComputedStyle(label).display==='none',theme+' collapsed admin label visible');
+   layout.classList.toggle('sidebar-collapsed',collapsed);
    adminButton.hidden=true;
   }
   root.setAttribute('data-pp-teacher-wallpaper','');adminRail.remove();
