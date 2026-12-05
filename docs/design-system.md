@@ -35,6 +35,17 @@ Use existing semantic theme variables for surfaces, text, borders, hover/active 
 - Keep teacher/student shared exercise presentation aligned. Do not add a separate student-only visual implementation merely to fix a shared layout issue.
 - Support RU/EN and light/dark themes. Test labels with longer Russian text, narrow screens and wallpaper backgrounds. Avoid hard-coded colors that bypass theme variables.
 
+### Overlay behavior — one shared contract
+
+| Component | Open | Close |
+| --- | --- | --- |
+| Informational tooltip | Pointer hover or keyboard focus; tap/click for touch access | Pointer leaves trigger and tooltip, focus leaves, outside click, Escape, route change |
+| Action menu / dropdown | Click/tap or keyboard activation | Outside click, Escape, action selection, focus leaves, route change |
+| Interactive popover | Explicit activation; not hover-only | Outside click, Escape, explicit close or completed action as appropriate |
+| Modal dialog | Explicit activation | Existing cancel/close semantics, Escape where safe; never lose unsaved work silently |
+
+A hover tooltip must not stay pinned on screen after pointer exit. Allow the pointer to move onto the tooltip without flicker; use noninteractive content, theme-aware surface, readable contrast and existing shadow. No layout shift. Keep it inside the viewport. Only one informational tooltip per local control group should be open at a time. Keyboard focus and touch must still expose information; do not make tooltips the sole location of essential errors. Remove listeners when the owning component is destroyed. Prefer shared primitives rather than separate handlers for every feature; test actual dismissal, not only markup.
+
 ## 4. Implementation sources
 
 Inspect these before adding UI styles:
@@ -61,4 +72,4 @@ The desired end state is one shared semantic token/component implementation per 
 
 Update this document in the PR whenever an explicitly approved design decision changes it. Add a reusable implementation or a scoped follow-up, and update the applicable regression tests. This is the single written visual contract; rollout documents describe releases, not competing style rules. Historical chat screenshots explain past decisions but do not override the approved current contract.
 
-**Deferred:** a component inventory and interactive style-guide page (buttons, menus, tooltips, forms, cards, alerts and states), shared semantic color token consolidation across legacy/React, and an audit of existing deviations. These are separate improvements, not a reason to block every unrelated PR.
+**Implementation roadmap:** first inventory existing button, tooltip, menu and dialog primitives; identify the approved implementation and migrate consumers by component family with regression tests. Then provide a local interactive style-guide page (buttons, menus, tooltips, forms, cards, alerts and states), shared semantic color token consolidation across legacy/React, and an audit of existing deviations. These are separate improvements, not a reason to block every unrelated PR.
