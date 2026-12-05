@@ -74,7 +74,10 @@ try{
  assert(dateLocale()==='pl-PL','Polish date locale');
  assert(ui('Previous')==='Previous','unmigrated English fallback');
  assert(originalPrefs.every((v,i)=>v===localStorage.getItem(['profiprofit-language','mec:language'][i])),'no account preference writes');
- setLanguage('pl');assert(getLanguage()==='pl','normal account setter ignores Polish');
+ flushSync(()=>assert(setLocalPreviewLanguage('en'),'English preview'));
+ setLanguage('pl');assert(getLanguage()==='en','normal account setter ignores Polish');
+ assert(originalPrefs.every((v,i)=>v===localStorage.getItem(['profiprofit-language','mec:language'][i])),'no writes from rejected account setter');
+ flushSync(()=>assert(setLocalPreviewLanguage('pl'),'return to Polish'));
  result.textContent='PASS · local-only language switching';
 }catch(error){result.textContent='FAIL: '+error.message;console.error(error);}
 </script></body></html>
