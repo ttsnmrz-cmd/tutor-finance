@@ -7,11 +7,12 @@ import {ui} from '../i18n';
 import {FormattedText,formatOf,formatPatch,ChoiceLabelText} from './textFormatting';
 import {CompactTextInput,ChoiceLabelEditor} from './ChoiceLabelEditor';
 import {blankSentence,rebuildSentence,updateSentence,shuffledTiles,tileText,type SentenceItem,type SentenceTile} from './sentenceData';
-import {reconcileSentenceBulk,serializeSentenceBulk} from './sentenceBulkMarkdown';
+import {pasteSentenceMarkdown,reconcileSentenceBulk,serializeSentenceBulk} from './sentenceBulkMarkdown';
+import {literalPasteKey,clipboardMarkup} from './richClipboard';
 
 type Drag={kind:'sentence'|'tile';sentence:string;tile?:string;nonce:string};
 export function SentenceEditor({block,onChange}:{block:Block;onChange:(b:Block)=>void}){
- const items=block.items as SentenceItem[],nonce=useRef(crypto.randomUUID()),root=useRef<HTMLDivElement>(null),focus=useRef<string|null>(null);
+ const items=block.items as SentenceItem[],nonce=useRef(crypto.randomUUID()),root=useRef<HTMLDivElement>(null),focus=useRef<string|null>(null),literalPaste=useRef(false);
  useLayoutEffect(()=>{if(focus.current){const input=focus.current.startsWith('sentence:')?root.current?.querySelector<HTMLTextAreaElement>('[data-sentence-input="'+focus.current.slice(9)+'"] textarea'):root.current?.querySelector<HTMLInputElement>('[data-tile-input="'+focus.current+'"]');input?.focus();focus.current=null;}},[block]);
  const [bulk,setBulk]=useState(false),[draft,setDraft]=useState('');const ru=document.documentElement.lang==='ru';
  function applyBulk(value:string){const next=reconcileSentenceBulk(items,value);save(next.length?next:[blankSentence()]);}
@@ -25,7 +26,7 @@ export function SentenceEditor({block,onChange}:{block:Block;onChange:(b:Block)=
  
  {items.map((item,index)=><section className="mb-sentence-card" data-sentence-id={item.sentenceId} key={item.sentenceId} onDragOver={e=>e.preventDefault()} onDrop={e=>drop(e,item)}>
  <div className="mb-sentence-card-heading"><button draggable style={{cursor:'grab'}} onKeyDown={e=>{if(e.key==='ArrowUp'||e.key==='ArrowDown'){e.preventDefault();step(index,e.key==='ArrowUp'?-1:1);}}} onDragStart={e=>start(e,{kind:'sentence',sentence:item.sentenceId})} aria-label={ui('Drag sentence')+' '+(index+1)} title={ui('Drag sentence')}>⠿</button><strong>{index+1} / {items.length}</strong><div><button aria-label={ui('Delete sentence')+' '+(index+1)} onClick={()=>{if(!item.prompt.trim()||confirm(ui('Delete this sentence?')))save(items.filter(i=>i.sentenceId!==item.sentenceId));}}>×</button></div></div>
- <div className="mb-sentence-input" data-sentence-input={item.sentenceId} onKeyDown={e=>{if(e.key==='Enter'&&e.target instanceof HTMLTextAreaElement){e.preventDefault();const el=e.target;const next=blankSentence();focus.current='sentence:'+next.sentenceId;const updated=[...items];updated.splice(index+1,0,next);save(updated);}}} onPaste={e=>{const text=e.clipboardData.getData('text/plain');if(text&&e.target instanceof HTMLTextAreaElement){e.preventDefault();const el=e.target;insertText(item,el.value.slice(0,el.selectionStart)+text+el.value.slice(el.selectionEnd));}}}>
+ <div className="mb-sentence-input" data-sentence-input={item.sentenceId} onKeyDown={e=>{literalPaste.current=literalPasteKey(e);if(e.key==='Enter'&&e.target instanceof HTMLTextAreaElement){e.preventDefault();const el=e.target;const next=blankSentence();focus.current='sentence:'+next.sentenceId;const updated=[...items];updated.splice(index+1,0,next);save(updated);}}} onKeyUp={()=>{literalPaste.current=false;}} onBlur={()=>{literalPaste.current=false;}} onPaste={e=>{const literal=literalPaste.current;literalPaste.current=false;const text=e.clipboardData.getData('text/plain');if(text&&e.target instanceof HTMLTextAreaElement){e.preventDefault();const el=e.target,before=el.value.slice(0,el.selectionStart),after=el.value.slice(el.selectionEnd);const formatted=!literal&&!clipboardMarkup(e.clipboardData.getData('text/html'))?pasteSentenceMarkdown(item,before,text,after):null;if(formatted){save(items.map(i=>i.sentenceId===item.sentenceId?formatted:i));return;}insertText(item,before+text+after);}}}>
  <CompactTextInput label={ui('Sentence text')+' '+(index+1)} placeholder={ui('Enter a sentence')} value={item.prompt} onChange={text=>insertText(item,text)}/></div>
  <div className="mb-sentence-author-tiles">{item.sentenceTiles.map((tile,ti)=><div className="mb-sentence-author-tile" key={tile.id} data-tile-id={tile.id} onDragOver={e=>e.preventDefault()} onDrop={e=>drop(e,item,tile.id)}>
  <button className="mb-tile-handle" draggable onDragStart={e=>start(e,{kind:'tile',sentence:item.sentenceId,tile:tile.id})} aria-label={ui('Drag tile')+' '+(index+1)+'.'+(ti+1)}>⠿</button>
