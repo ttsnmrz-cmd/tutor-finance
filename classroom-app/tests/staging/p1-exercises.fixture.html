@@ -579,7 +579,7 @@ try{
   mount(React.createElement(RichMCFixture));
   const options=()=>[...holder.querySelectorAll('.mb-choice-option-row')];
   const rich=options()[1].querySelector('.mb-rich-input');
-  check(rich?.querySelector('strong')?.textContent==='Second','formatted option did not open in editor');
+  check(rich?.querySelector('strong')?.textContent==='Second'&&!options()[1].querySelector('.mb-format-toolbar,button[aria-label^="Format:"]'),'formatted option must be compact without toolbar');
   rich.innerHTML='<em>Second revised</em>';rich.dispatchEvent(new Event('input',{bubbles:true}));
   await waitFor(()=>edited.items[0].options[1]==='Second revised','formatted option not saved');
   check(edited.items[0].choiceAnswerIndices.join(',')==='1'&&edited.items[0].editorFormatting['option:1'].html.includes('<em>Second revised</em>'),'formatting edit changed answer key or lost HTML');
@@ -600,17 +600,17 @@ try{
   let edited={...base,id:'rich-matching',type:'matching',items:[{prompt:'Airport',expected:'Аэропорт',editorFormatting:{prompt:{plain:'Airport',html:'<strong>Airport</strong>'},expected:{plain:'Аэропорт',html:'<em>Аэропорт</em>'}}},{prompt:'Gate',expected:'Выход'}]};
   function RichMatchFixture(){const [block,setBlock]=useState(edited);return React.createElement(ExerciseEditor,{block,onChange:next=>{edited=next;setBlock(next);},onSave:()=>{},saveStatus:'saved'});}
   mount(React.createElement(RichMatchFixture));
-  check(holder.querySelector('.mb-matching-row .mb-rich-input strong')?.textContent==='Airport','Matching authoring lost left format');
+  check(holder.querySelector('.mb-matching-row textarea')?.value==='Airport'&&!holder.querySelector('.mb-matching-row .mb-format-toolbar,.mb-matching-row .mb-rich-input'),'Matching must use plain compact fields');
   flushSync(()=>holder.querySelector('button[aria-label="Flip pair"]').click());
   check(edited.items[0].prompt==='Аэропорт'&&edited.items[0].editorFormatting.prompt.html==='<em>Аэропорт</em>'&&edited.items[0].editorFormatting.expected.html==='<strong>Airport</strong>','flip failed to swap text and formatting');
   flushSync(()=>button('Bulk Edit').click());
   const areas=holder.querySelectorAll('.mb-matching-editor textarea');
   check(areas.length===2,'Matching bulk inputs missing');
-  check(areas[0].value==='*Аэропорт*\nGate'&&areas[1].value==='**Airport**\nВыход','matching did not reopen with Markdown');
+  check(areas[0].value==='Аэропорт\nGate'&&areas[1].value==='Airport\nВыход','matching bulk must reopen plain text');
   flushSync(()=>{Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set.call(areas[1],'Airport revised\nВыход');areas[1].dispatchEvent(new InputEvent('input',{bubbles:true}));});
   check(edited.items[0].expected==='Airport revised'&&edited.items[0].editorFormatting.prompt.html==='<em>Аэропорт</em>'&&!edited.items[0].editorFormatting.expected,'changing right text must retain left format only');
   flushSync(()=>{Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set.call(areas[1],'==Airport revised==\nВыход');areas[1].dispatchEvent(new InputEvent('input',{bubbles:true}));});
-  check(edited.items[0].expected==='Airport revised'&&edited.items[0].editorFormatting.expected.html.includes('background-color')&&edited.items[0].editorFormatting.prompt.html==='<em>Аэропорт</em>','matching markup altered pair or left format');
+  check(edited.items[0].expected==='==Airport revised=='&&!edited.items[0].editorFormatting.expected&&edited.items[0].editorFormatting.prompt.html==='<em>Аэропорт</em>','matching plain row interpreted markup or lost saved left format');
   mount(React.createElement(ExercisePreview,{key:'rich-matching-preview',plan:plan(edited),selected:edited.id,scopeKey:'rich-matching-preview',onBack:()=>{}}));
   await waitFor(()=>holder.querySelector('[data-match-side="left"][data-match-id="0"] em')?.textContent==='Аэропорт','Matching preview lost flipped format');
  }
@@ -657,7 +657,7 @@ try{
   openBulk();paste([...statements.slice(1),statements[0],added].join('\n'));
   openManual();check(edited.items[6].expected==='True'&&rows().length===8,'reordering did not preserve existing answer key');
   openBulk();openManual();check(rows().length===8,'switch without edits changed statements');
-  openBulk();paste([...statements.slice(1),'**'+statements[0]+'**',added].join('\n'));openManual();check(edited.items[6].expected==='True'&&edited.items[6].prompt===statements[0]&&edited.items[6].editorFormatting.prompt.html.includes('<strong>'),'True/False formatting altered existing key');
+  openBulk();paste([...statements.slice(1),statements[0],added,'**Literal statement**'].join('\n'));openManual();check(edited.items[6].expected==='True'&&edited.items.at(-1).prompt==='**Literal statement**'&&!edited.items.at(-1).editorFormatting&&!holder.querySelector('.mb-tf-editor-row .mb-format-toolbar'),'True/False must keep plain fields and existing key');
  }
 
  // Structured labels reserve exact identities before normalized duplicates.
@@ -818,14 +818,12 @@ try{
   let saved=block;
   function WordFixture(){const [current,setCurrent]=useState(block);return React.createElement(LettersEditor,{block:current,onChange:next=>{saved=next;setCurrent(next);}});}
   mount(React.createElement(WordFixture));
-  const field=holder.querySelector('.mb-letter-word-row .mb-rich-input');
-  check(field?.querySelector('strong')?.textContent==='An animal','word hint editor lost format');
-  flushSync(()=>{field.innerHTML='<em>A pet</em>';field.dispatchEvent(new Event('input',{bubbles:true}));});
-  check(saved.items[0].expected==='cat'&&saved.items[0].editorFormatting.prompt.html==='<em>A pet</em>','hint edit altered spelling key');
-  flushSync(()=>button('Bulk Edit').click());const hintArea=holder.querySelector('.mb-letters-editor textarea');check(hintArea?.value==='cat | *A pet*','word hint did not reopen as Markdown');
-  flushSync(()=>{Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set.call(hintArea,'cat | **A pet**');hintArea.dispatchEvent(new InputEvent('input',{bubbles:true}));});check(saved.items[0].letterWordId==='letter-word'&&saved.items[0].expected==='cat'&&saved.items[0].editorFormatting.prompt.html==='<strong>A pet</strong>','hint markup changed spelling key or ID');
+  const fields=holder.querySelectorAll('.mb-letter-word-row textarea');
+  check(fields[1]?.value==='An animal'&&!holder.querySelector('.mb-letter-word-row .mb-format-toolbar,.mb-letter-word-row .mb-rich-input'),'word hint must use compact plain field');
+  flushSync(()=>button('Bulk Edit').click());const hintArea=holder.querySelector('.mb-letters-editor textarea');check(hintArea?.value==='cat | An animal','word hint must reopen plain');
+  flushSync(()=>button('Manual Input').click());check(saved===block,'opening word bulk modified existing data');
   mount(React.createElement(LettersPreview,{key:'styled-word-preview',block:saved}));
-  check(holder.querySelector('.mb-letter-hint strong')?.textContent==='A pet','word hint format missing in preview');
+  check(holder.querySelector('.mb-letter-hint strong')?.textContent==='An animal','old word hint format missing in preview');
   check(holder.querySelectorAll('[data-sentence-token]').length===3,'word hint style altered letter count');
  }
  // A sentence tile carries its format through editing, placement and grading.
@@ -834,19 +832,15 @@ try{
   let saved=block;
   function SentenceFixture(){const [current,setCurrent]=useState(block);return React.createElement(SentenceEditor,{block:current,onChange:next=>{saved=next;setCurrent(next);}});}
   mount(React.createElement(SentenceFixture));
-  const field=holder.querySelector('[data-tile-id="t2"] .mb-rich-input');
-  check(field?.querySelector('strong')?.textContent==='work together','sentence tile editor lost format');
-  flushSync(()=>{field.innerHTML='<em>work together</em>';field.dispatchEvent(new Event('input',{bubbles:true}));});
-  check(saved.items[0].expected==='I work together'&&saved.items[0].sentenceTiles[1].id==='t2'&&saved.items[0].sentenceTiles[1].editorFormatting.text.html==='<em>work together</em>','styling a tile changed grading identity');
+  const field=holder.querySelector('[data-tile-id="t2"] input');
+  check(field?.value==='work together'&&!holder.querySelector('.mb-sentence-author-tiles .mb-format-toolbar,.mb-sentence-author-tiles .mb-rich-input'),'sentence tile must use compact plain field');
   flushSync(()=>button('Bulk Edit').click());
-  const area=holder.querySelector('.mb-sentence-editor textarea');check(area?.value==='I *work together*','sentence tile Markdown not restored');
+  const area=holder.querySelector('.mb-sentence-editor textarea');check(area?.value==='I work together','sentence bulk must reopen plain');
   const before=saved.items[0];
-  flushSync(()=>{Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set.call(area,'**I** *work together*');area.dispatchEvent(new InputEvent('input',{bubbles:true}));});
-  check(saved.items[0].sentenceId==='s1'&&saved.items[0].expected==='I work together'&&saved.items[0].options.join('|')==='I|work together','sentence formatting changed answer or grouping');
-  check(saved.items[0].sentenceTiles[0].id==='t1'&&saved.items[0].sentenceTiles[1].id==='t2'&&saved.items[0].sentenceTiles[0].editorFormatting.text.html==='<strong>I</strong>','sentence markup changed tile identity');
-  flushSync(()=>button('Manual Input').click());flushSync(()=>button('Bulk Edit').click());
-  check(holder.querySelector('.mb-sentence-editor textarea').value==='**I** *work together*','sentence reopen lost Markdown');
-  const unchanged=reconcileSentenceBulk(saved.items,serializeSentenceBulk(saved.items[0]));check(unchanged[0]===saved.items[0],'unchanged sentence rebuilt');
+  flushSync(()=>button('Manual Input').click());
+  check(saved===block,'opening sentence bulk modified existing data');
+  const unchanged=reconcileSentenceBulk(saved.items,'I work together',false);check(unchanged[0]===saved.items[0]&&unchanged[0].sentenceTiles[1].id==='t2','unchanged plain sentence rebuilt');
+  const plainNew=reconcileSentenceBulk([],'**We work** here',false)[0];check(plainNew.expected==='**We work** here'&&!plainNew.sentenceTiles.some(t=>t.editorFormatting),'plain sentence interpreted formatting');
   const fresh=reconcileSentenceBulk([],'**We work** *here*')[0];
   check(fresh.expected==='We work here'&&fresh.sentenceTiles.length===3&&fresh.sentenceTiles[0].editorFormatting.text.html==='<strong>We</strong>'&&fresh.sentenceTiles[1].editorFormatting.text.html==='<strong>work</strong>','new sentence markup joined tiles or altered answer');
   const partial=reconcileSentenceBulk([before],'I **work** together')[0];
@@ -857,10 +851,10 @@ try{
   check(literal.expected==='I **literal** today','paste reinterpreted existing literal text');
   mount(React.createElement(SentencePreview,{key:'styled-sentence-preview',block:saved}));
   const token=holder.querySelector('[data-sentence-token="t2"]');
-  check(token?.querySelector('em')?.textContent==='work together','tile format missing in bank');
+  check(token?.querySelector('strong')?.textContent==='work together','old tile format missing in bank');
   flushSync(()=>token.click());
   flushSync(()=>holder.querySelector('[data-sentence-slot="1"]').click());
-  check(holder.querySelector('[data-sentence-slot="1"] em')?.textContent==='work together','tile format lost on placement');
+  check(holder.querySelector('[data-sentence-slot="1"] strong')?.textContent==='work together','tile format lost on placement');
   flushSync(()=>holder.querySelector('[data-sentence-token="t1"]').click());
   flushSync(()=>holder.querySelector('[data-sentence-slot="0"]').click());
   flushSync(()=>button('Check').click());
