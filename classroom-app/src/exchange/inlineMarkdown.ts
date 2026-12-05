@@ -1,4 +1,5 @@
-// Exchange-only Markdown subset. Never interpret raw HTML or answer keys.
+// Shared Markdown subset for Exchange and ordinary rich-text clipboard input.
+// Never interpret raw HTML or answer keys; interactive editors retain context-specific parsing.
 type RichEntry = {plain:string;html:string};
 type Token = {plain:string;html:string;changed:boolean};
 type Frame = {marker:string;parts:Token[];start:number};
