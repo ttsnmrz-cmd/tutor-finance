@@ -3,6 +3,7 @@ import React from 'react';import {createRoot} from 'react-dom/client';import {fl
 import {RichTextField} from '../../src/builder/RichTextField.tsx';
 import {InlineChoiceEditor} from '../../src/builder/InlineChoiceExercise.tsx';
 import {ChoiceLabelEditor} from '../../src/builder/ChoiceLabelEditor.tsx';
+import {GapTextEditor} from '../../src/builder/GapTextEditor.tsx';
 import {labelMarkdown} from '../../src/builder/richClipboard.ts';
 import {PreviewNotes} from '../../src/builder/PreviewWorkspaceTools.tsx';
 import legacyAppSource from '../../../legacy/js/app.js?raw';
@@ -71,6 +72,13 @@ try{
  paste(host.querySelector('.mb-inline-editable'),'<p><b>Read this.</b></p><p>Second paragraph</p>','Read this. Second paragraph');check(block.editorFormatting?.content.html.includes('<b>Read this.</b>')&&block.content.includes('Second paragraph'),'inline rich paste lost');
  paste(host.querySelector('.mb-inline-editable'),'','**formatted text** [*one | two]');check(block.editorFormatting.content.html.includes('<strong>formatted text</strong>')&&block.content.includes('[*one | two]')&&!block.items.length,'manual Inline Choice parsed answer syntax or lost Markdown');
  paste(host.querySelector('.mb-inline-editable'),'','**literal stars**',true);check(block.content.includes('**literal stars**'),'manual literal paste parsed Markdown');
+ let gapSaved;
+ const gapBlock={id:'gap-paste',type:'gaps',choiceMode:'typed',content:'Choose ____. ',items:[{prompt:'seat',expected:'seat',gapSize:'long'}]};
+ function GapFixture(){const [value,setValue]=React.useState(gapBlock);return React.createElement(GapTextEditor,{block:value,onChange:next=>{gapSaved=next;setValue(next)}});}
+ flushSync(()=>root.render(React.createElement(GapFixture)));
+ paste(host.querySelector('.mb-gap-editable'),'','**Read** *carefully*');
+ check(gapSaved?.editorFormatting.content.html.includes('<strong>Read</strong>')&&gapSaved.items.length===1&&gapSaved.items[0].expected==='seat'&&gapSaved.items[0].gapSize==='long','manual gap Markdown altered answer or metadata');
+ paste(host.querySelector('.mb-gap-editable'),'','**literal**',true);check(gapSaved.content.includes('**literal**'),'gap literal paste parsed Markdown');
  check(labelMarkdown('**word**')?.html==='<strong>word</strong>'&&!labelMarkdown('||hint||')&&!labelMarkdown('[link](https://example.com)'),'label restrictions failed');
  let label;
  function LabelFixture(){const [value,setValue]=React.useState({plain:'Before ',html:undefined});return React.createElement(ChoiceLabelEditor,{label:'Option',value:value.plain,html:value.html,onChange:(plain,html)=>{label={plain,html};setValue(label)}});}
