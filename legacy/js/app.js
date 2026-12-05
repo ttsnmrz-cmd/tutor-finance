@@ -2611,7 +2611,8 @@ function showPublicLessonMaterial(data,studentId,lessonId){
  let materialContent=JSON.stringify([data.session_id,data.snapshot_id,data.plan]);
  function mountMaterial(next){
    overlay._classroomCleanup?.();
-   overlay._classroomCleanup=window.mountProfiProfitStudentLesson(host,next.plan,supabaseClient,next.session_id,Number(lessonId),next.snapshot_id,studentId,!!next.snapshot_id&&next.status!=='active');
+   const calendarLesson=publicStudentLessons.find(row=>String(row.id)===String(lessonId));
+   overlay._classroomCleanup=window.mountProfiProfitStudentLesson(host,next.plan,supabaseClient,next.session_id,Number(lessonId),next.snapshot_id,studentId,!!next.snapshot_id&&next.status!=='active',calendarLesson?{date:calendarLesson.date,time:calendarLesson.time,timezone:calendarLesson.timezone,duration:calendarLesson.duration}:undefined);
  }
  if(typeof window.mountProfiProfitStudentLesson==='function')mountMaterial(data);
  else{host.textContent='Loading Classroom…';let count=0;const wait=setInterval(()=>{if(!host.isConnected){clearInterval(wait);return;}if(typeof window.mountProfiProfitStudentLesson==='function'){clearInterval(wait);mountMaterial(data);}else if(++count>30){clearInterval(wait);host.textContent='Classroom is unavailable. Please refresh the page.';}},300);}
