@@ -732,8 +732,21 @@ $workspaceRoutes=(@(
  '    location = /rest/v1/rpc/add_secure_student_vocabulary_word { if ($request_method != POST) { return 405; } proxy_pass http://rest:3000/rpc/add_secure_student_vocabulary_word; }'
 ) -join [char]10)
 $expectedWorkspace=$expectedPortal.Replace('    location / { return 404; }',($workspaceRoutes+[char]10+'    location / { return 404; }'))
+$lessonRoutes=(@(
+ '    location = /rest/v1/live_sessions { if ($request_method !~ ^(GET|HEAD)$) { return 405; } proxy_pass http://rest:3000/live_sessions; }',
+ '    location = /rest/v1/rpc/open_calendar_live_session { if ($request_method != POST) { return 405; } proxy_pass http://rest:3000/rpc/open_calendar_live_session; }',
+ '    location = /rest/v1/rpc/start_calendar_live_session { if ($request_method != POST) { return 405; } proxy_pass http://rest:3000/rpc/start_calendar_live_session; }',
+ '    location = /rest/v1/rpc/change_calendar_live_material { if ($request_method != POST) { return 405; } proxy_pass http://rest:3000/rpc/change_calendar_live_material; }',
+ '    location = /rest/v1/rpc/get_teacher_live_snapshot { if ($request_method != POST) { return 405; } proxy_pass http://rest:3000/rpc/get_teacher_live_snapshot; }',
+ '    location = /rest/v1/rpc/get_teacher_calendar_session_notes { if ($request_method != POST) { return 405; } proxy_pass http://rest:3000/rpc/get_teacher_calendar_session_notes; }',
+ '    location = /rest/v1/rpc/save_calendar_session_notes { if ($request_method != POST) { return 405; } proxy_pass http://rest:3000/rpc/save_calendar_session_notes; }',
+ '    location = /rest/v1/rpc/get_secure_student_lesson_material { if ($request_method != POST) { return 405; } proxy_pass http://rest:3000/rpc/get_secure_student_lesson_material; }',
+ '    location = /rest/v1/rpc/get_snapshot_progress_with_status { if ($request_method != POST) { return 405; } proxy_pass http://rest:3000/rpc/get_snapshot_progress_with_status; }',
+ '    location = /rest/v1/rpc/save_snapshot_progress { if ($request_method != POST) { return 405; } proxy_pass http://rest:3000/rpc/save_snapshot_progress; }'
+) -join [char]10)
+$expectedLesson=$expectedWorkspace.Replace('    location / { return 404; }',($lessonRoutes+[char]10+'    location / { return 404; }'))
 $actualRename=[IO.File]::ReadAllText($renameConfig)
-if([IO.File]::ReadAllText($writeConfig) -cne $expectedEdit -or [IO.File]::ReadAllText($writeOverlay) -cne $expectedEditYaml -or ($actualRename -cne $expectedRename -and $actualRename -cne $expectedPortal -and $actualRename -cne $expectedWorkspace) -or [IO.File]::ReadAllText($renameOverlay) -cne $expectedRenameYaml){throw 'Reviewed gateway rules differ. No switch.'}
+if([IO.File]::ReadAllText($writeConfig) -cne $expectedEdit -or [IO.File]::ReadAllText($writeOverlay) -cne $expectedEditYaml -or ($actualRename -cne $expectedRename -and $actualRename -cne $expectedPortal -and $actualRename -cne $expectedWorkspace -and $actualRename -cne $expectedLesson) -or [IO.File]::ReadAllText($renameOverlay) -cne $expectedRenameYaml){throw 'Reviewed gateway rules differ. No switch.'}
 
 $baselineName='site-prepared-f75a5a081f0a'
 $baseline=Join-Path $root $baselineName
