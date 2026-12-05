@@ -25,24 +25,24 @@ try{
  change('[buy | buys]');check(button('Apply').disabled,'invalid syntax accepted');
  function EditorFixture(){const [value,setValue]=useState(block);return React.createElement(InlineChoiceEditor,{block:value,onChange:setValue});}
  flushSync(()=>root.render(React.createElement(EditorFixture,{key:'editor'})));check(button('Manual Input')?.getAttribute('aria-pressed')==='true','manual tab missing');flushSync(()=>button('Bulk Edit').click());check(button('Bulk Edit').getAttribute('aria-pressed')==='true'&&!document.querySelector('dialog')&&input(),'bulk tab not inline');check(button('Bulk Edit').nextElementSibling?.classList.contains('mb-inline-syntax-help')&&!document.querySelector('.mb-inline-bulk .mb-inline-syntax-help'),'syntax help must sit beside Bulk Edit');check(!button('Apply'),'tabbed editor should not have a redundant Apply button');change('[one | two]');flushSync(()=>button('Manual Input').click());check(input()?.value==='[one | two]','invalid bulk draft lost on manual switch');change('[*one | two]');flushSync(()=>button('Manual Input').click());check(!input()&&button('Manual Input').getAttribute('aria-pressed')==='true'&&document.querySelector('.mb-inline-authored')?.textContent==='one / two','manual tab lost bulk edits');flushSync(()=>button('Bulk Edit').click());check(input().value==='[*one | two]','roundtrip lost choices');
- const toggle=()=>document.querySelector('.mb-inline-bulk input[type=checkbox]');
- mount(block);flushSync(()=>toggle().click());change('**Read** ==carefully== [*one | two].');flushSync(()=>button('Apply').click());
+ mount(block);check(!document.querySelector('.mb-inline-bulk input[type=checkbox]'),'Markdown checkbox must not exist');change('**Read** ==carefully== [*one | two].');flushSync(()=>button('Apply').click());
  check(applied.items[0].expected==='one'&&applied.editorFormatting.content.html.includes('<strong>Read</strong>')&&applied.editorFormatting.content.html.includes('background-color'),'choice Markdown lost formatting or key');
- const marked=applied;mount(marked);flushSync(()=>toggle().click());change('||[*one | two]||');check(button('Apply').disabled&&!button('Replace entire text'),'hidden choice allowed');
+ const marked=applied;mount(marked);flushSync(()=>button('Apply').click());check(applied===marked,'unchanged formatted exercise was rewritten');mount(marked);change(input().value.replace('Read','Study'));flushSync(()=>button('Apply').click());check(applied?.editorFormatting.content.html.includes('<strong>Study</strong>')&&applied.items[0].inlineChoiceId===marked.items[0].inlineChoiceId,'plain edit discarded formatting or answer identity');mount(marked);change('||[*one | two]||');check(button('Apply').disabled&&!button('Replace entire text'),'hidden choice allowed');
  change('**Again** [*one | two]');check(button('Apply').disabled&&button('Replace entire text'),'rich replacement no longer guarded');
  check(formattedBulkBlock({...block,content:'__unfinished ____',items:[{expected:'one'}]},'gap')===null,'unclosed underline becomes gap');
  const gap={id:'gap',type:'gaps',content:'',items:[],choiceMode:'typed'};
  function GapFixture(){const [value,setValue]=useState(gap);return React.createElement(TypedGapBulkEditor,{block:value,onChange:next=>{applied=next;setValue(next)},manual:React.createElement('div',null,'Manual surface')});}
- flushSync(()=>root.render(React.createElement(GapFixture)));flushSync(()=>button('Bulk Edit').click());flushSync(()=>toggle().click());
+ flushSync(()=>root.render(React.createElement(GapFixture)));flushSync(()=>button('Bulk Edit').click());check(!document.querySelector('.mb-inline-bulk input[type=checkbox]'),'gap Markdown checkbox must not exist');
  change('[b]Read[/b] __carefully__ and **aisle seat**.');flushSync(()=>button('Manual Input').click());
  check(!input()&&applied.items[0].expected==='aisle seat'&&applied.editorFormatting.content.html.includes('<strong>Read</strong>')&&applied.editorFormatting.content.html.includes('<u>carefully</u>'),'gap Markdown lost answer or formatting');
+ const savedGap=applied;flushSync(()=>button('Bulk Edit').click());flushSync(()=>button('Manual Input').click());check(!input()&&applied===savedGap,'unchanged gap reopened or saved again');
  const metadata={...gap,content:'____',items:[{expected:'aisle seat',prompt:'aisle seat',gapSize:'long'}]};
  check(formattedBulkBlock(metadata,'gap').items[0]===metadata.items[0],'gap metadata altered');
  check(formattedBulkBlock({...metadata,content:'||____||'},'gap')===null,'hidden gap allowed');
  const bank={...metadata,choiceMode:undefined,content:'[b]Read[/b] ____',items:metadata.items};
  const bankFormatted=formattedBulkBlock(bank,'gap');check(bankFormatted?.choiceMode===undefined&&bankFormatted?.items[0]===bank.items[0]&&bankFormatted?.editorFormatting.content.html.includes('<strong>Read</strong>'),'word bank format or metadata lost');
  const confirmBefore=window.confirm;window.confirm=()=>true;
- mount(marked);flushSync(()=>toggle().click());change('**Again** [*one | two]');flushSync(()=>button('Replace entire text').click());window.confirm=confirmBefore;
+ mount(marked);change('**Again** [*one | two]');flushSync(()=>button('Replace entire text').click());window.confirm=confirmBefore;
  check(applied.items[0].inlineChoiceId===marked.items[0].inlineChoiceId&&applied.editorFormatting.content.html.includes('<strong>Again</strong>'),'confirmed markup edit lost existing choice ID');
  document.querySelector('#result').textContent='PASS unified bulk and manual tabs, rich content and IDs, invalid syntax, shared Markdown';
 }catch(e){document.querySelector('#result').textContent='FAIL '+e.message;}
