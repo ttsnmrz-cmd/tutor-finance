@@ -570,11 +570,11 @@ Remove-Variable configRaw,config,a,service
 
 
 
-# Read-only schema checks; all test writes run in one rolled-back transaction.
+# Restrict local direct ACLs; commit only after successful rolled-back isolation probes.
 $sql=@'
 BEGIN;
 DO $$
-DECLARE f regprocedure; t regclass; r text;
+DECLARE f regprocedure; t regclass; r text; cols text;
 BEGIN
  IF current_setting('cron.launch_active_jobs',true) IS DISTINCT FROM 'off'
  OR EXISTS(SELECT 1 FROM pg_extension WHERE extname='pg_net')
@@ -583,10 +583,14 @@ BEGIN
  THEN RAISE EXCEPTION 'Unexpected local database'; END IF;
  FOREACH t IN ARRAY ARRAY['public.student_notebook_entries'::regclass,'public.student_vocabulary_documents'::regclass,'public.student_portal_access'::regclass] LOOP
   IF NOT EXISTS(SELECT 1 FROM pg_class WHERE oid=t AND relrowsecurity) THEN RAISE EXCEPTION 'RLS missing'; END IF;
+  EXECUTE format('REVOKE ALL PRIVILEGES ON TABLE %s FROM PUBLIC, anon, authenticated',t);
+  SELECT string_agg(quote_ident(attname),', ' ORDER BY attnum) INTO cols FROM pg_attribute WHERE attrelid=t AND attnum>0 AND NOT attisdropped;
+  IF cols IS NULL THEN RAISE EXCEPTION 'Expected table columns missing: %',t; END IF;
+  EXECUTE format('REVOKE ALL PRIVILEGES (%s) ON TABLE %s FROM PUBLIC, anon, authenticated',cols,t);
   FOREACH r IN ARRAY ARRAY['anon','authenticated'] LOOP
    IF has_table_privilege(r,t,'SELECT,INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER')
     OR has_any_column_privilege(r,t,'SELECT,INSERT,UPDATE,REFERENCES')
-    THEN RAISE EXCEPTION 'Direct student data privilege found'; END IF;
+    THEN RAISE EXCEPTION 'Direct student data privilege remains for role % on %',r,t; END IF;
   END LOOP;
  END LOOP;
  FOREACH f IN ARRAY ARRAY['public.notebook_token_student(uuid)'::regprocedure,'public.get_student_notebook(uuid)'::regprocedure,'public.save_student_notebook_entry(uuid,date,text,bigint)'::regprocedure] LOOP
@@ -599,6 +603,7 @@ BEGIN
  END LOOP;
  IF (SELECT count(*) FROM public.student_portal_access a JOIN public.students s ON s.id=a.student_id AND s.teacher_id=a.teacher_id JOIN auth.users u ON u.id=s.teacher_id WHERE NOT s.archived AND ((s.id='30100000-0000-4000-8000-000000000001' AND u.email='teacher-a@example.invalid') OR (s.id='30100000-0000-4000-8000-000000000002' AND u.email='teacher-b@example.invalid')))<>2 THEN RAISE EXCEPTION 'Synthetic token fixtures missing'; END IF;
 END $$;
+SAVEPOINT workspace_probes;
 SELECT set_config('pp.stage.token_a',(SELECT access_token::text FROM public.student_portal_access WHERE student_id='30100000-0000-4000-8000-000000000001'),true) IS NOT NULL;
 SELECT set_config('pp.stage.token_b',(SELECT access_token::text FROM public.student_portal_access WHERE student_id='30100000-0000-4000-8000-000000000002'),true) IS NOT NULL;
 SET LOCAL ROLE anon;
@@ -632,10 +637,11 @@ BEGIN
  BEGIN PERFORM public.save_secure_student_vocabulary(invalid,words,0);RAISE EXCEPTION 'Invalid vocabulary write accepted';EXCEPTION WHEN insufficient_privilege THEN NULL;END;
  BEGIN PERFORM public.add_secure_student_vocabulary_word(invalid,'probe');RAISE EXCEPTION 'Invalid vocabulary append accepted';EXCEPTION WHEN insufficient_privilege THEN NULL;END;
 END $$;
-ROLLBACK;
+ROLLBACK TO SAVEPOINT workspace_probes;
+COMMIT;
 '@
 $null=SqlRead $sql
-Write-Output 'PASS: existing secure RPCs, RLS, token isolation, notebook/vocabulary saves and revision conflicts verified; all probe writes rolled back.'
+Write-Output 'PASS: direct table and column privileges revoked for student workspace; secure RPCs, RLS, token isolation, notebook/vocabulary saves and revision conflicts verified; all probe writes rolled back.'
 function HttpStatus([string]$route,[string]$method='GET'){
  $r=& curl.exe --noproxy '*' --silent --max-time 5 --output NUL --write-out '%{http_code}' --request $method ("http://127.0.0.1:8785"+$route)
  if($LASTEXITCODE -ne 0){return '000'}
