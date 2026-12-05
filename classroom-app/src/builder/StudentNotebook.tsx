@@ -2,7 +2,7 @@ import {useEffect,useReducer,useRef,useState} from 'react';
 import type {SupabaseClient} from '@supabase/supabase-js';
 import {RichTextField,ToolIcon} from './RichTextField';
 import {editableText,sanitizeHtml} from './textFormatting';
-import {getLanguage} from '../i18n';
+import {useLanguage,t} from '../i18n';
 import {createNotebookQueue,type NotebookData} from './notebookQueue';
 
 function plain(html:string){
@@ -12,7 +12,7 @@ function plain(html:string){
 }
 
 export function StudentNotebook({client,accessToken,onClose,initialText}:{client:SupabaseClient;accessToken:string;onClose:()=>void;initialText?:string}){
- const ru=getLanguage()==='ru';
+ const ru=useLanguage()==='ru';
  const tr=(en:string,translated:string)=>ru?translated:en;
  const [searchOpen,setSearchOpen]=useState(false);
  const searchRef=useRef<HTMLInputElement>(null);
@@ -72,7 +72,7 @@ export function StudentNotebook({client,accessToken,onClose,initialText}:{client
  }
  async function close(){
   if(closingRef.current)return;
-  if(pendingSelection.current&&!confirm(tr('Close without adding the selected text?','Закрыть, не добавив выделенный текст?')))return;
+  if(pendingSelection.current&&!confirm(t('notebook.closeSelection')))return;
   closingRef.current=true;setClosing(true);
   if(timer.current)clearTimeout(timer.current);
   if(!queue.hasUnsaved()||await queue.flush()&&!queue.hasUnsaved()){onClose();return;}
@@ -86,7 +86,7 @@ export function StudentNotebook({client,accessToken,onClose,initialText}:{client
    setNotice('');setCopiedDate(date);
    if(copyTimer.current)clearTimeout(copyTimer.current);
    copyTimer.current=setTimeout(()=>setCopiedDate(''),1500);
-  }catch{setNotice(tr('Copy unavailable. Select the text to copy it.','Копирование недоступно. Выделите и скопируйте текст вручную.'));}
+  }catch{setNotice(t('notebook.copyUnavailable'));}
  }
  const {status,entries,conflict}=queue.snapshot();
  const visible=entries.filter(entry=>entry.content_html!==null);
@@ -97,9 +97,9 @@ export function StudentNotebook({client,accessToken,onClose,initialText}:{client
   plain(entry.content_html||'').toLocaleLowerCase().includes(query)||
   entry.entry_date.includes(query)||dateLabel(entry.entry_date).toLocaleLowerCase().includes(query)):[];
  const labels={
-  saved:tr('Saved','Сохранено'),unsaved:tr('Unsaved changes','Есть несохранённые изменения'),
-  saving:tr('Saving…','Сохранение…'),error:tr('Could not save. Your changes are still here.','Не удалось сохранить. Ваши изменения сохранены в открытом блокноте.'),
-  conflict:tr('This entry changed on another device.','Эта запись изменилась на другом устройстве.'),
+  saved:t('common.saved'),unsaved:t('common.unsavedChanges'),
+  saving:t('payments.saving'),error:t('notebook.saveFailed'),
+  conflict:t('notebook.conflict'),
  };
  const tools=[
   ['bold','B','Bold','Полужирный'],['italic','I','Italic','Курсив'],['underline','U','Underline','Подчёркивание'],
@@ -107,52 +107,52 @@ export function StudentNotebook({client,accessToken,onClose,initialText}:{client
   ['insertOrderedList','numbers','Numbered list','Нумерованный список'],
   ['pronounce','speak','Read selection aloud','Озвучить выделенное'],['insertBritishIpa','ipa','Insert British IPA','Вставить британскую транскрипцию'],
  ];
- return <section className="mb-builder mb-student-notebook" aria-label={tr('My Notebook','Мой блокнот')}>
-  <header className="mb-notebook-row mb-notebook-header"><h2><ToolIcon name="notebook"/>{tr('My Notebook','Мой блокнот')}</h2>
-   <button type="button" aria-expanded={searchOpen} title={tr('Search','Поиск')} aria-label={tr('Search','Поиск')} onClick={()=>{if(searchOpen)setSearch('');setSearchOpen(!searchOpen);}}><ToolIcon name="search"/></button>
-   <button data-notebook-close type="button" disabled={closing} title={tr('Close','Закрыть')} aria-label={tr('Close','Закрыть')} onClick={()=>void close()}><ToolIcon name="close"/></button>
+ return <section className="mb-builder mb-student-notebook" aria-label={t('portal.notebook')}>
+  <header className="mb-notebook-row mb-notebook-header"><h2><ToolIcon name="notebook"/>{t('portal.notebook')}</h2>
+   <button type="button" aria-expanded={searchOpen} title={t('common.search')} aria-label={t('common.search')} onClick={()=>{if(searchOpen)setSearch('');setSearchOpen(!searchOpen);}}><ToolIcon name="search"/></button>
+   <button data-notebook-close type="button" disabled={closing} title={t('guide.closeLabel')} aria-label={t('guide.closeLabel')} onClick={()=>void close()}><ToolIcon name="close"/></button>
   </header>
   <div role="status" aria-live="polite" className={!loading&&!loadingError&&status!=='error'&&status!=='conflict'?'mb-notebook-sr':undefined}>
-   {loading?tr('Loading…','Загрузка…'):loadingError?tr('Could not load the notebook.','Не удалось загрузить блокнот.'):labels[status]}
-   {loadingError&&<button type="button" onClick={()=>void load()}>{tr('Retry','Повторить')}</button>}
-   {status==='error'&&<button type="button" onClick={()=>void queue.flush()}>{tr('Retry','Повторить')}</button>}
+   {loading?t('common.loading'):loadingError?t('notebook.loadFailed'):labels[status]}
+   {loadingError&&<button type="button" onClick={()=>void load()}>{t('common.retry')}</button>}
+   {status==='error'&&<button type="button" onClick={()=>void queue.flush()}>{t('common.retry')}</button>}
   </div>
   {conflict&&<div role="alert" className="mb-notebook-conflict">
    <strong>{dateLabel(conflict.date)}</strong>
-   <p>{tr('Your changes are still here. Copy them before using the saved version if you want to keep both.','Ваши изменения здесь. Скопируйте их перед загрузкой сохранённой версии, если хотите оставить оба варианта.')}</p>
-   <details><summary>{tr('View saved version','Посмотреть сохранённую версию')}</summary>
-    <div className="mb-notebook-entry">{conflict.remote.content_html===null?tr('The saved entry was deleted.','Сохранённая запись удалена.'):plain(conflict.remote.content_html)}</div>
+   <p>{t('notebook.keepBothHint')}</p>
+   <details><summary>{t('notebook.viewSaved')}</summary>
+    <div className="mb-notebook-entry">{conflict.remote.content_html===null?t('notebook.entryDeleted'):plain(conflict.remote.content_html)}</div>
    </details>
    <div className="mb-notebook-row">
-    <button type="button" onClick={()=>{if(confirm(tr('Replace the saved entry with your changes?','Заменить сохранённую запись вашими изменениями?'))){queue.resolve(true);void queue.flush();}}}>{tr('Save my changes','Сохранить мои изменения')}</button>
-    <button type="button" onClick={()=>{if(confirm(tr('Use the saved version and discard your changes to this entry?','Загрузить сохранённую версию и отменить ваши изменения в этой записи?'))){queue.resolve(false);void queue.flush();}}}>{tr('Use saved version','Загрузить сохранённую версию')}</button>
+    <button type="button" onClick={()=>{if(confirm(t('notebook.replaceConfirm'))){queue.resolve(true);void queue.flush();}}}>{t('notebook.saveMine')}</button>
+    <button type="button" onClick={()=>{if(confirm(t('notebook.discardConfirm'))){queue.resolve(false);void queue.flush();}}}>{t('notebook.useSaved')}</button>
    </div>
   </div>}
   {loadingError&&pendingSelection.current&&<p>{pendingSelection.current}</p>}
   {notice&&<p role="status">{notice}</p>}
   {!!today&&<div inert={closing||undefined}>
-   {searchOpen&&<div className="mb-notebook-row mb-notebook-search"><input ref={searchRef} type="search" aria-label={tr('Search text or date','Поиск по тексту или дате')} placeholder={tr('Search text or date','Поиск по тексту или дате')} value={search} onKeyDown={event=>{if(event.key==='Escape'){event.stopPropagation();event.preventDefault();setSearch('');setSearchOpen(false);}}} onChange={event=>setSearch(event.target.value)}/>
-    {!!search&&<button type="button" title={tr('Clear search','Очистить поиск')} aria-label={tr('Clear search','Очистить поиск')} onClick={()=>{setSearch('');searchRef.current?.focus();}}><ToolIcon name="close"/></button>}
+   {searchOpen&&<div className="mb-notebook-row mb-notebook-search"><input ref={searchRef} type="search" aria-label={t('notebook.searchHint')} placeholder={t('notebook.searchHint')} value={search} onKeyDown={event=>{if(event.key==='Escape'){event.stopPropagation();event.preventDefault();setSearch('');setSearchOpen(false);}}} onChange={event=>setSearch(event.target.value)}/>
+    {!!search&&<button type="button" title={t('common.clearSearch')} aria-label={t('common.clearSearch')} onClick={()=>{setSearch('');searchRef.current?.focus();}}><ToolIcon name="close"/></button>}
    </div>}
-   {!results.length&&<p>{query?tr('No matching entries.','Записи не найдены.'):tr('No entries yet.','Пока нет записей.')}</p>}
+   {!results.length&&<p>{query?t('notebook.noMatching'):t('notebook.empty')}</p>}
    {results.map(entry=>{
     const {entry_date:date}=entry,html=entry.content_html||'';
     const open=editing===date;
     return <article key={date} ref={open?activeEntry:undefined}>
      <div className="mb-notebook-row">
-      <time dateTime={date}>{date===today?tr('Today','Сегодня')+' · ':''}{dateLabel(date)}</time>
-      <button type="button" aria-pressed={open} title={open?tr('Done','Готово'):tr('Edit','Редактировать')} aria-label={open?tr('Done','Готово'):tr('Edit','Редактировать')} onClick={()=>setEditing(open?null:date)}><ToolIcon name={open?'check':'edit'}/></button>
-      {!!html&&<button type="button" title={copiedDate===date?tr('Copied','Скопировано'):tr('Copy','Копировать')} aria-label={copiedDate===date?tr('Copied','Скопировано'):tr('Copy','Копировать')} onClick={()=>void copy(html,date)}><ToolIcon name={copiedDate===date?'check':'copy'}/></button>}
-      {(!!html||entry.revision>0)&&<button type="button" title={tr('Delete','Удалить')} aria-label={tr('Delete','Удалить')} onClick={()=>{if(confirm(tr('Delete this notebook entry?','Удалить эту запись блокнота?'))){change(date,null);setEditing(null);}}} ><ToolIcon name="delete"/></button>}
+      <time dateTime={date}>{date===today?t('calendar.today')+' · ':''}{dateLabel(date)}</time>
+      <button type="button" aria-pressed={open} title={open?t('common.done'):t('common.edit')} aria-label={open?t('common.done'):t('common.edit')} onClick={()=>setEditing(open?null:date)}><ToolIcon name={open?'check':'edit'}/></button>
+      {!!html&&<button type="button" title={copiedDate===date?t('common.copied'):t('common.copy')} aria-label={copiedDate===date?t('common.copied'):t('common.copy')} onClick={()=>void copy(html,date)}><ToolIcon name={copiedDate===date?'check':'copy'}/></button>}
+      {(!!html||entry.revision>0)&&<button type="button" title={t('common.delete')} aria-label={t('common.delete')} onClick={()=>{if(confirm(t('notebook.deleteConfirm'))){change(date,null);setEditing(null);}}} ><ToolIcon name="delete"/></button>}
      </div>
-     {open?<RichTextField label={tr('My Notebook','Мой блокнот')} hideLabel value={plain(html)} html={html}
+     {open?<RichTextField label={t('portal.notebook')} hideLabel value={plain(html)} html={html}
       onChange={(_,next)=>{if(html||plain(next).trim())change(date,next);}}
       toolbarRender={format=><div className="mb-format-toolbar mb-notebook-tools" onMouseDown={e=>e.preventDefault()}>
        {tools.map(([cmd,label,en,translated])=><button key={cmd} type="button" title={tr(en,translated)} aria-label={tr(en,translated)} onClick={()=>format(cmd,cmd==='hiliteColor'?'#F3DFAB':undefined)}>{label.length===1||label==='U'?label:<ToolIcon name={label}/>}</button>)}
       </div>}/>:<div className="mb-notebook-entry mb-notebook-summary">{plain(html)}</div>}
     </article>;
    })}
-   <button type="button" className="primary mb-notebook-new" disabled={editing===today||loading||loadingError} onClick={()=>{setSearch('');setEditing(today);}}>{visible.some(entry=>entry.entry_date===today)?tr('+ Today’s entry','+ Запись за сегодня'):tr('+ New entry','+ Новая запись')}</button>
+   <button type="button" className="primary mb-notebook-new" disabled={editing===today||loading||loadingError} onClick={()=>{setSearch('');setEditing(today);}}>{visible.some(entry=>entry.entry_date===today)?t('notebook.todayEntry'):t('notebook.newEntry')}</button>
   </div>}
  </section>;
 }

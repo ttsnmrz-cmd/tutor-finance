@@ -309,3 +309,296 @@ test('live workspace and preview toolbar use typed shared system labels',()=>{
  assert.ok(workspace.includes('card.comment'));
  assert.ok(workspace.includes("p_title:'My evening'"));
 });
+
+test('student notebook, vocabulary and homework messages use shared IDs',()=>{
+ const catalogs=Object.fromEntries(['ru','en','pl'].map(l=>[l,JSON.parse(read('localization/'+l+'.json'))]));
+ const expected={
+  "classroom-app/src/builder/StudentNotebook.tsx": {
+    "ids": [
+      "notebook.closeSelection",
+      "notebook.copyUnavailable",
+      "common.saved",
+      "common.unsavedChanges",
+      "payments.saving",
+      "notebook.saveFailed",
+      "notebook.conflict",
+      "portal.notebook",
+      "common.search",
+      "guide.closeLabel",
+      "common.loading",
+      "notebook.loadFailed",
+      "common.retry",
+      "notebook.keepBothHint",
+      "notebook.viewSaved",
+      "notebook.entryDeleted",
+      "notebook.replaceConfirm",
+      "notebook.saveMine",
+      "notebook.discardConfirm",
+      "notebook.useSaved",
+      "notebook.searchHint",
+      "common.clearSearch",
+      "notebook.noMatching",
+      "notebook.empty",
+      "calendar.today",
+      "common.done",
+      "common.edit",
+      "common.copied",
+      "common.copy",
+      "common.delete",
+      "notebook.deleteConfirm",
+      "notebook.todayEntry",
+      "notebook.newEntry"
+    ],
+    "count": 45
+  },
+  "classroom-app/src/builder/StudentVocabulary.tsx": {
+    "ids": [
+      "vocabulary.loadFailed",
+      "vocabulary.bulkFormat",
+      "vocabulary.duplicates",
+      "vocabulary.saveUnconfirmed",
+      "vocabulary.applyBulkFirst",
+      "common.closeUnsaved",
+      "common.notFound",
+      "portal.vocabulary",
+      "common.unsavedChanges",
+      "common.saved",
+      "common.working",
+      "common.unsaved",
+      "common.savedCheck",
+      "guide.closeLabel",
+      "vocabulary.manual",
+      "vocabulary.bulk",
+      "vocabulary.practiceWords",
+      "vocabulary.addWord",
+      "settings.save",
+      "common.search",
+      "vocabulary.sort",
+      "students.newest",
+      "students.oldest",
+      "common.loading",
+      "common.retry",
+      "vocabulary.selectVisible",
+      "vocabulary.deselectVisible",
+      "vocabulary.word",
+      "vocabulary.pronunciation",
+      "vocabulary.translation",
+      "vocabulary.empty",
+      "vocabulary.translationRequired",
+      "vocabulary.practice",
+      "vocabulary.addTranslationHint",
+      "vocabulary.findPronunciation",
+      "vocabulary.findPronunciationFor",
+      "vocabulary.addTranslation",
+      "vocabulary.deleteWord",
+      "vocabulary.bulkHint"
+    ],
+    "count": 45
+  },
+  "legacy/js/app.js": {
+    "ids": [
+      "students.homework",
+      "guide.closeLabel",
+      "common.loading",
+      "homework.assigned",
+      "homework.inProgress",
+      "homework.submitted",
+      "homework.reviewed",
+      "homework.returned",
+      "homework.due",
+      "homework.open",
+      "homework.unavailable",
+      "homework.empty",
+      "homework.loadFailed",
+      "portal.backArrow",
+      "portal.back",
+      "homework.submit",
+      "payments.saving",
+      "common.saved",
+      "homework.notSaved",
+      "homework.submitConfirm",
+      "homework.submittedCheck",
+      "homework.submitSuccess",
+      "homework.readOnly",
+      "homework.feedback",
+      "homework.expandFeedback",
+      "homework.collapseFeedback",
+      "homework.classroomUnavailable",
+      "portal.notebook",
+      "portal.vocabulary",
+      "portal.notebookUnavailable",
+      "portal.vocabularyUnavailable",
+      "portal.checkingAvailability",
+      "portal.joinLesson"
+    ],
+    "count": 42
+  }
+};
+ for(const [file,entry] of Object.entries(expected)){
+  const src=read(file);
+  for(const id of entry.ids){
+   assert.ok(src.includes((file.endsWith('.tsx')?"t('":"ppSharedMessage?.('")+id+"')"),file+': '+id);
+   for(const locale of ['ru','en','pl'])assert.ok(catalogs[locale][id],locale+': '+id);
+  }
+ }
+ const app=read('legacy/js/app.js');
+ assert.match(app,/ppStudentRpc\('save_public_student_homework'/);
+ assert.match(app,/\['submitted','reviewed'\]\.includes\(assignment\.status\)/);
+ assert.equal(catalogs.en['homework.submitConfirm'],'Submit this homework? You cannot edit it after submission.');
+ assert.equal(catalogs.ru['homework.submitConfirm'],'Сдать работу? После сдачи редактирование будет недоступно.');
+});
+
+test('exercise controls use shared typed system IDs',()=>{
+ const catalogs=Object.fromEntries(['ru','en','pl'].map(l=>[l,JSON.parse(read('localization/'+l+'.json'))]));
+ const expected={
+  "classroom-app/src/builder/ExerciseEditor.tsx": {
+    "count": 23,
+    "ids": [
+      "exercise.showTogether",
+      "exercise.editor",
+      "exercise.title",
+      "exercise.changeTypeConfirm",
+      "exercise.addTeacherNote",
+      "exercise.teacherNote",
+      "exercise.teacherOnly",
+      "exercise.removeTeacherNote",
+      "exercise.content",
+      "exercise.items",
+      "exercise.existingGaps",
+      "exercise.prompt",
+      "exercise.correctAnswer",
+      "exercise.optionsPerLine",
+      "exercise.legacyBank",
+      "exercise.deleteItem",
+      "exercise.deleteItemConfirm",
+      "exercise.addItem"
+    ]
+  },
+  "classroom-app/src/builder/MultipleChoiceExercise.tsx": {
+    "count": 22,
+    "ids": [
+      "choice.deleteAnswerConfirm",
+      "choice.question",
+      "choice.enterQuestion",
+      "choice.deleteQuestion",
+      "choice.deleteQuestionConfirm",
+      "choice.correctOption",
+      "choice.answerOption",
+      "choice.deleteOption",
+      "choice.addAnswer",
+      "choice.addQuestion",
+      "choice.authorHint",
+      "choice.multipleChoice",
+      "choice.selectAllCorrect",
+      "exercise.notFilled",
+      "choice.incomplete",
+      "exercise.check",
+      "exercise.correctCount"
+    ]
+  },
+  "classroom-app/src/builder/TrueFalseExercise.tsx": {
+    "count": 13,
+    "ids": [
+      "trueFalse.statement",
+      "trueFalse.enterStatement",
+      "exercise.correctAnswer",
+      "trueFalse.deleteStatement",
+      "trueFalse.deleteConfirm",
+      "trueFalse.addStatement",
+      "trueFalse.authorHint",
+      "trueFalse.title",
+      "trueFalse.answerFor",
+      "exercise.notChecked",
+      "trueFalse.incomplete",
+      "exercise.check",
+      "exercise.correctCount"
+    ]
+  },
+  "classroom-app/src/builder/MatchingExercise.tsx": {
+    "count": 14,
+    "ids": [
+      "matching.wordOrPhrase",
+      "matching.translationOrMatch",
+      "matching.leftText",
+      "matching.rightText",
+      "matching.deletePair",
+      "matching.deleteConfirm",
+      "matching.addPair",
+      "matching.authorHint",
+      "matching.title",
+      "matching.incomplete",
+      "exercise.check",
+      "exercise.correctCount"
+    ]
+  },
+  "classroom-app/src/builder/ColumnsExercise.tsx": {
+    "count": 30,
+    "ids": [
+      "columns.column",
+      "columns.name",
+      "columns.deleteColumn",
+      "columns.deleteConfirm",
+      "vocabulary.word",
+      "columns.enterWord",
+      "vocabulary.deleteWord",
+      "columns.deleteWordConfirm",
+      "vocabulary.addWord",
+      "columns.addColumn",
+      "columns.itemsPerLine",
+      "columns.dragHint",
+      "columns.wordBank",
+      "columns.allPlaced",
+      "columns.returnToBank",
+      "columns.placeInColumn",
+      "common.reset",
+      "exercise.check",
+      "exercise.correctCount"
+    ]
+  },
+  "classroom-app/src/builder/ImageLabelingExercise.tsx": {
+    "count": 16,
+    "ids": [
+      "imageLabels.width",
+      "imageLabels.zoneShape",
+      "imageLabels.rectangle",
+      "imageLabels.oval",
+      "imageLabels.drawHint",
+      "imageLabels.correctLabel",
+      "common.remove",
+      "imageLabels.addZone",
+      "common.reset",
+      "exercise.correctCount",
+      "exercise.check"
+    ]
+  },
+  "classroom-app/src/builder/InlineChoiceExercise.tsx": {
+    "count": 19,
+    "ids": [
+      "inlineChoice.edit",
+      "inlineChoice.minimum",
+      "inlineChoice.selectHint",
+      "inlineChoice.exerciseText",
+      "inlineChoice.addChoices",
+      "inlineChoice.removeChoices",
+      "inlineChoice.options",
+      "choice.correctOption",
+      "inlineChoice.option",
+      "choice.deleteOption",
+      "inlineChoice.addOption",
+      "inlineChoice.save",
+      "inlineChoice.choose",
+      "exercise.check",
+      "exercise.correctCount"
+    ]
+  }
+};
+ for(const [file,entry] of Object.entries(expected)){
+  const src=read(file);
+  for(const id of entry.ids){
+   assert.ok(src.includes("t('"+id+"')"),file+': '+id);
+   for(const locale of ['ru','en','pl'])assert.ok(catalogs[locale][id],locale+': '+id);
+  }
+ }
+ assert.equal(catalogs.en['exercise.changeTypeConfirm'],'Change exercise type? Text, formatting and existing answers will be kept. Review the exercise after changing its type.');
+ assert.equal(catalogs.en['exercise.correctCount'],'correct');
+});
