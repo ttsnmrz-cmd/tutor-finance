@@ -110,4 +110,5 @@ test('opt-in gap Markdown accepts underline but never raw gap tokens',()=>{
  assert.deepEqual(parsed,{ok:true,content:String.raw`[b]Read[/b] __carefully__ \* then ____.`,answers:['aisle seat']});
  assert.equal(parseTypedGaps('Type ____ here.',true).ok,false);
  assert.equal(parseTypedGaps('__carefully__').ok,false);
+ assert.deepEqual(parseTypedGaps('***ambiguous***',true),{ok:false,line:1,code:'ambiguous'});
 });
