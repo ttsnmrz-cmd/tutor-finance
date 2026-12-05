@@ -1,5 +1,6 @@
 # Enable bounded live lesson launch; local only. WebSocket stays closed.
 $ErrorActionPreference='Stop'
+throw 'Incomplete development script; do not run.'
 if(-not (Get-Command docker -ErrorAction SilentlyContinue)){throw 'Docker CLI not found.'}
 if(@(Get-ChildItem Env: | Where-Object {$_.Name -match '^(DOCKER_HOST|DOCKER_CONTEXT|PP_STAGE_.*|COMPOSE_.*)$'}).Count){throw 'Unexpected Docker, Compose or staging environment override.'}
 $context=(& docker context show | Out-String).Trim()
@@ -588,4 +589,139 @@ Remove-Variable configRaw,config,a,service
 
 
 
+$sql=@'
+BEGIN;
+DO $$
+DECLARE f regprocedure; t regclass; cols text;
+BEGIN
+ IF current_setting('cron.launch_active_jobs',true) IS DISTINCT FROM 'off'
+ OR EXISTS(SELECT 1 FROM pg_extension WHERE extname='pg_net')
+ OR (SELECT count(*) FROM auth.users)<>3
+ OR EXISTS(SELECT 1 FROM auth.users WHERE email IS NULL OR email NOT IN ('teacher-a@example.invalid','teacher-b@example.invalid','admin@example.invalid'))
+ THEN RAISE EXCEPTION 'Unexpected local database'; END IF;
+ FOREACH t IN ARRAY ARRAY['public.live_sessions'::regclass,'public.live_session_participants'::regclass,'public.live_material_snapshots'::regclass,'public.live_snapshot_progress'::regclass,'public.live_snapshot_finish_ack'::regclass,'public.live_exercise_progress'::regclass] LOOP
+  IF NOT EXISTS(SELECT 1 FROM pg_class WHERE oid=t AND relrowsecurity) THEN RAISE EXCEPTION 'RLS missing: %',t; END IF;
+  EXECUTE format('REVOKE ALL PRIVILEGES ON TABLE %s FROM PUBLIC, anon, authenticated',t);
+  SELECT string_agg(quote_ident(attname),', ' ORDER BY attnum) INTO cols FROM pg_attribute WHERE attrelid=t AND attnum>0 AND NOT attisdropped;
+  EXECUTE format('REVOKE ALL PRIVILEGES (%s) ON TABLE %s FROM PUBLIC, anon, authenticated',cols,t);
+  IF has_table_privilege('anon',t,'SELECT,INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER') OR has_any_column_privilege('anon',t,'SELECT,INSERT,UPDATE,REFERENCES') OR has_table_privilege('authenticated',t,'SELECT,INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER') OR has_any_column_privilege('authenticated',t,'SELECT,INSERT,UPDATE,REFERENCES') THEN RAISE EXCEPTION 'Unexpected raw session ACL: %',t; END IF;
+ END LOOP;
+ GRANT SELECT ON public.live_sessions TO authenticated;
+ FOREACH f IN ARRAY ARRAY[
+ 'public.open_calendar_live_session(bigint,uuid,uuid)'::regprocedure,
+ 'public.start_calendar_live_session(uuid)'::regprocedure,
+ 'public.change_calendar_live_material(uuid,uuid,uuid)'::regprocedure,
+ 'public.get_teacher_live_snapshot(uuid)'::regprocedure,
+ 'public.get_teacher_calendar_session_notes(uuid)'::regprocedure,
+ 'public.save_calendar_session_notes(uuid,text,text)'::regprocedure
+ ] LOOP
+  IF NOT EXISTS(SELECT 1 FROM pg_proc WHERE oid=f AND prosecdef AND proowner='supabase_admin'::regrole AND 'search_path=""'=ANY(proconfig)) THEN RAISE EXCEPTION 'Unexpected teacher RPC definition: %',f; END IF;
+  EXECUTE format('REVOKE ALL PRIVILEGES ON FUNCTION %s FROM PUBLIC, anon',f);
+  EXECUTE format('GRANT EXECUTE ON FUNCTION %s TO authenticated',f);
+  IF has_function_privilege('anon',f,'EXECUTE') OR NOT has_function_privilege('authenticated',f,'EXECUTE') THEN RAISE EXCEPTION 'Teacher RPC ACL failure: %',f; END IF;
+ END LOOP;
+ FOREACH f IN ARRAY ARRAY[
+ 'public.get_secure_student_lesson_material(uuid,bigint)'::regprocedure,
+ 'public.get_snapshot_progress_with_status(uuid,uuid,uuid,uuid)'::regprocedure,
+ 'public.save_snapshot_progress(uuid,uuid,uuid,bigint,jsonb,uuid)'::regprocedure
+ ] LOOP
+  IF NOT EXISTS(SELECT 1 FROM pg_proc WHERE oid=f AND prosecdef AND proowner='supabase_admin'::regrole AND 'search_path=""'=ANY(proconfig)) THEN RAISE EXCEPTION 'Unexpected shared RPC definition: %',f; END IF;
+  EXECUTE format('REVOKE ALL PRIVILEGES ON FUNCTION %s FROM PUBLIC',f);
+  EXECUTE format('GRANT EXECUTE ON FUNCTION %s TO anon, authenticated',f);
+ END LOOP;
+ IF NOT EXISTS(SELECT 1 FROM pg_proc WHERE oid='public.get_secure_student_lesson_material(uuid,bigint,text)'::regprocedure AND NOT prosecdef AND 'search_path=""'=ANY(proconfig)) THEN RAISE EXCEPTION 'Unexpected conditional reader'; END IF;
+ REVOKE ALL ON FUNCTION public.get_secure_student_lesson_material(uuid,bigint,text) FROM PUBLIC;
+ GRANT EXECUTE ON FUNCTION public.get_secure_student_lesson_material(uuid,bigint,text) TO anon, authenticated;
+ FOREACH f IN ARRAY ARRAY[
+ 'public.get_public_student_lesson_material(uuid,bigint)'::regprocedure,
+ 'public.get_public_student_lesson_material(uuid,bigint,text)'::regprocedure,
+ 'public.capture_live_material_snapshot(uuid,uuid,uuid)'::regprocedure,
+ 'public.access_snapshot_progress(uuid,uuid,uuid,uuid,boolean)'::regprocedure,
+ 'public.previous_snapshot_state(uuid,uuid,uuid)'::regprocedure
+ ] LOOP
+  EXECUTE format('REVOKE ALL PRIVILEGES ON FUNCTION %s FROM PUBLIC, anon, authenticated',f);
+  IF has_function_privilege('anon',f,'EXECUTE') OR has_function_privilege('authenticated',f,'EXECUTE') THEN RAISE EXCEPTION 'Internal/legacy function exposed: %',f; END IF;
+ END LOOP;
+ IF (SELECT count(*) FROM public.student_portal_access a JOIN public.students s ON s.id=a.student_id AND s.teacher_id=a.teacher_id JOIN auth.users u ON u.id=s.teacher_id WHERE NOT s.archived AND ((s.id='30100000-0000-4000-8000-000000000001' AND u.email='teacher-a@example.invalid') OR (s.id='30100000-0000-4000-8000-000000000002' AND u.email='teacher-b@example.invalid')))<>2 THEN RAISE EXCEPTION 'Synthetic token fixtures missing'; END IF;
+END $$;
+SAVEPOINT live_probes;
+SELECT set_config('pp.stage.a',(SELECT id::text FROM auth.users WHERE email='teacher-a@example.invalid'),true) IS NOT NULL;
+SELECT set_config('pp.stage.b',(SELECT id::text FROM auth.users WHERE email='teacher-b@example.invalid'),true) IS NOT NULL;
+SELECT set_config('pp.stage.token_a',(SELECT access_token::text FROM public.student_portal_access WHERE student_id='30100000-0000-4000-8000-000000000001'),true) IS NOT NULL;
+SELECT set_config('pp.stage.token_b',(SELECT access_token::text FROM public.student_portal_access WHERE student_id='30100000-0000-4000-8000-000000000002'),true) IS NOT NULL;
+DO $$
+DECLARE plan uuid:=gen_random_uuid(); lesson bigint:=90000000301;
+BEGIN
+ IF EXISTS(SELECT 1 FROM public.lessons WHERE id=lesson) THEN RAISE EXCEPTION 'Probe lesson ID is occupied'; END IF;
+ INSERT INTO public.lessons(id,student,date,price,status,teacher_id,"time",duration,student_id)
+ OVERRIDING SYSTEM VALUE VALUES(lesson,'Stage live probe',current_date,0,'pending',current_setting('pp.stage.a')::uuid,'12:00',60,'30100000-0000-4000-8000-000000000001');
+ INSERT INTO public.teaching_lesson_plans(id,teacher_id,body) VALUES(plan,current_setting('pp.stage.a')::uuid,
+ '{"title":"Stage live probe","duration":60,"stages":[{"id":"s","name":"Warm-up / Lead-in","minutes":5}],"teacherNote":"stage-private-marker","blocks":[{"id":"b","stage":"s","type":"text","title":"Probe","content":"Hello","minutes":5,"items":[],"teacherNote":"stage-private-marker"}]}'::jsonb);
+ PERFORM set_config('pp.stage.plan',plan::text,true);
+END $$;
+SET LOCAL ROLE authenticated;
+SELECT set_config('request.jwt.claim.sub',current_setting('pp.stage.a'),true) IS NOT NULL;
+DO $$
+DECLARE s uuid; snap jsonb;
+BEGIN
+ s:=public.open_calendar_live_session(90000000301,current_setting('pp.stage.plan')::uuid,NULL);
+ PERFORM public.start_calendar_live_session(s);
+ snap:=public.get_teacher_live_snapshot(s);
+ IF snap->>'status' IS DISTINCT FROM 'active' OR snap->>'id' IS NULL OR NOT coalesce(snap->'participants' ? '30100000-0000-4000-8000-000000000001',false) OR position('stage-private-marker' in snap::text)=0 THEN RAISE EXCEPTION 'Teacher snapshot invalid'; END IF;
+ IF NOT EXISTS(SELECT 1 FROM public.live_sessions WHERE id=s AND teacher_id=auth.uid()) THEN RAISE EXCEPTION 'Owner session read failed'; END IF;
+ PERFORM public.save_calendar_session_notes(s,'Local notes probe','<p>Local notes probe</p>');
+ IF public.get_teacher_calendar_session_notes(s)->>'plain' IS DISTINCT FROM 'Local notes probe' THEN RAISE EXCEPTION 'Teacher notes save failed'; END IF;
+ PERFORM set_config('pp.stage.session',s::text,true);
+ PERFORM set_config('pp.stage.snapshot',snap->>'id',true);
+END $$;
+SELECT set_config('request.jwt.claim.sub',current_setting('pp.stage.b'),true) IS NOT NULL;
+DO $$
+DECLARE s uuid:=current_setting('pp.stage.session')::uuid; denied boolean:=false;
+BEGIN
+ IF EXISTS(SELECT 1 FROM public.live_sessions WHERE id=s) OR public.get_teacher_live_snapshot(s) IS NOT NULL OR public.get_teacher_calendar_session_notes(s) IS NOT NULL THEN RAISE EXCEPTION 'Peer teacher data leaked'; END IF;
+ BEGIN PERFORM public.start_calendar_live_session(s); EXCEPTION WHEN raise_exception OR insufficient_privilege THEN denied:=true; END;
+ IF NOT denied THEN RAISE EXCEPTION 'Peer teacher start accepted'; END IF;
+ denied:=false;
+ BEGIN PERFORM public.open_calendar_live_session(90000000301,current_setting('pp.stage.plan')::uuid,NULL); EXCEPTION WHEN raise_exception OR insufficient_privilege THEN denied:=true; END;
+ IF NOT denied THEN RAISE EXCEPTION 'Peer teacher open accepted'; END IF;
+END $$;
+RESET ROLE;
+SET LOCAL ROLE anon;
+SELECT set_config('request.jwt.claim.sub','',true) IS NOT NULL;
+DO $$
+DECLARE s uuid:=current_setting('pp.stage.session')::uuid; snap uuid:=current_setting('pp.stage.snapshot')::uuid;
+ a uuid:=current_setting('pp.stage.token_a')::uuid; b uuid:=current_setting('pp.stage.token_b')::uuid;
+ sid uuid:='30100000-0000-4000-8000-000000000001'; invalid uuid:=gen_random_uuid(); material jsonb; conditional jsonb; progress jsonb; v bigint; state jsonb:='{"answers":{"stage-probe":"answer"},"position":null,"passed":[]}'::jsonb;
+BEGIN
+ material:=public.get_secure_student_lesson_material(a,90000000301);
+ IF material->>'status' IS DISTINCT FROM 'active' OR material->>'snapshot_id' IS DISTINCT FROM snap::text OR material->'plan'->>'title' IS DISTINCT FROM 'Stage live probe' OR position('stage-private-marker' in material::text)>0 THEN RAISE EXCEPTION 'Student material invalid or private notes leaked'; END IF;
+ IF public.get_secure_student_lesson_material(b,90000000301) IS NOT NULL THEN RAISE EXCEPTION 'Foreign student material leaked'; END IF;
+ conditional:=public.get_secure_student_lesson_material(a,90000000301,NULL);
+ IF conditional->>'changed' IS DISTINCT FROM 'true' OR conditional->'data' IS DISTINCT FROM material THEN RAISE EXCEPTION 'Conditional material reader invalid'; END IF;
+ IF public.get_secure_student_lesson_material(a,90000000301,conditional->>'version')->>'changed' IS DISTINCT FROM 'false' THEN RAISE EXCEPTION 'Unchanged material returned as changed'; END IF;
+ BEGIN PERFORM public.get_secure_student_lesson_material(invalid,90000000301);RAISE EXCEPTION 'Invalid token accepted';EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+ progress:=public.get_snapshot_progress_with_status(s,snap,sid,a);
+ IF (progress->>'revision')::bigint IS DISTINCT FROM 0 THEN RAISE EXCEPTION 'Initial progress invalid'; END IF;
+ v:=public.save_snapshot_progress(s,snap,sid,0,state,a);
+ IF v IS DISTINCT FROM 1 OR public.get_snapshot_progress_with_status(s,snap,sid,a)->'state' IS DISTINCT FROM state THEN RAISE EXCEPTION 'Student progress save failed'; END IF;
+ BEGIN PERFORM public.save_snapshot_progress(s,snap,sid,0,state,a);RAISE EXCEPTION 'Stale revision accepted';EXCEPTION WHEN SQLSTATE 'PT409' THEN NULL;END;
+ BEGIN PERFORM public.get_snapshot_progress_with_status(s,snap,sid,b);RAISE EXCEPTION 'Foreign progress read accepted';EXCEPTION WHEN insufficient_privilege THEN NULL;END;
+ BEGIN PERFORM public.save_snapshot_progress(s,snap,sid,1,state,b);RAISE EXCEPTION 'Foreign progress write accepted';EXCEPTION WHEN insufficient_privilege THEN NULL;END;
+ BEGIN PERFORM public.get_snapshot_progress_with_status(s,snap,sid,NULL);RAISE EXCEPTION 'No-token progress read accepted';EXCEPTION WHEN insufficient_privilege THEN NULL;END;
+ IF public.get_secure_calendar_notes(a,90000000301)->>'plain' IS DISTINCT FROM 'Local notes probe' OR public.get_secure_calendar_notes(b,90000000301) IS NOT NULL THEN RAISE EXCEPTION 'Notes isolation failed'; END IF;
+END $$;
+RESET ROLE;
+SET LOCAL ROLE authenticated;
+SELECT set_config('request.jwt.claim.sub',current_setting('pp.stage.a'),true) IS NOT NULL;
+DO $$
+DECLARE s uuid:=current_setting('pp.stage.session')::uuid; snap uuid:=current_setting('pp.stage.snapshot')::uuid; sid uuid:='30100000-0000-4000-8000-000000000001';
+BEGIN
+ IF public.get_snapshot_progress_with_status(s,snap,sid,NULL)->'state'->'answers'->>'stage-probe' IS DISTINCT FROM 'answer' THEN RAISE EXCEPTION 'Teacher cannot read saved student answer'; END IF;
+END $$;
+ROLLBACK TO SAVEPOINT live_probes;
+NOTIFY pgrst,'reload schema';
+COMMIT;
+'@
+$null=SqlRead $sql
+Write-Output 'PASS: owner-only lesson start, student token material and private notes isolation, saved answers and revision conflict verified; all probe data rolled back.'
 throw 'Incomplete development script; do not run.'
