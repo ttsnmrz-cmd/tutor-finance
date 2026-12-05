@@ -745,8 +745,10 @@ $lessonRoutes=(@(
  '    location = /rest/v1/rpc/save_snapshot_progress { if ($request_method != POST) { return 405; } proxy_pass http://rest:3000/rpc/save_snapshot_progress; }'
 ) -join [char]10)
 $expectedLesson=$expectedWorkspace.Replace('    location / { return 404; }',($lessonRoutes+[char]10+'    location / { return 404; }'))
+$revisionRoute='    location = /rest/v1/rpc/apply_active_lesson_revision { if ($request_method != POST) { return 405; } proxy_pass http://rest:3000/rpc/apply_active_lesson_revision; }'
+$expectedRevision=$expectedLesson.Replace('    location / { return 404; }',($revisionRoute+[char]10+'    location / { return 404; }'))
 $actualRename=[IO.File]::ReadAllText($renameConfig)
-if([IO.File]::ReadAllText($writeConfig) -cne $expectedEdit -or [IO.File]::ReadAllText($writeOverlay) -cne $expectedEditYaml -or ($actualRename -cne $expectedRename -and $actualRename -cne $expectedPortal -and $actualRename -cne $expectedWorkspace -and $actualRename -cne $expectedLesson) -or [IO.File]::ReadAllText($renameOverlay) -cne $expectedRenameYaml){throw 'Reviewed gateway rules differ. No switch.'}
+if([IO.File]::ReadAllText($writeConfig) -cne $expectedEdit -or [IO.File]::ReadAllText($writeOverlay) -cne $expectedEditYaml -or ($actualRename -cne $expectedRename -and $actualRename -cne $expectedPortal -and $actualRename -cne $expectedWorkspace -and $actualRename -cne $expectedLesson -and $actualRename -cne $expectedRevision) -or [IO.File]::ReadAllText($renameOverlay) -cne $expectedRenameYaml){throw 'Reviewed gateway rules differ. No switch.'}
 
 $baselineName='site-prepared-f75a5a081f0a'
 $baseline=Join-Path $root $baselineName
