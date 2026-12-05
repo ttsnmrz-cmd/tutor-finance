@@ -520,7 +520,7 @@ services:
     volumes:
       - ./site-pr326-ab79d348b7c9:/srv/pp-site:ro
 '@
- if([IO.File]::ReadAllText($activeOverlay).Replace([char]13,'') -cne $expectedOverlay.Replace([char]13,'')){throw 'Unexpected active PR overlay.'}
+ if([IO.File]::ReadAllText($activeOverlay).Replace("`r","") -cne $expectedOverlay.Replace("`r","")){throw 'Unexpected active PR overlay.'}
  $preview+=@('-f',$activeOverlay)
  $marker='LOCAL STAGING - PR #326 - ab79d348b7c9'
 }elseif($activeText.Contains('LOCAL STAGING - f75a5a081f0a')){
