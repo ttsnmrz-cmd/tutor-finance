@@ -359,7 +359,7 @@ function ppHealthRow(data,metric,history) {
   return item;
 }
 
-function ppHealthOverview(data,snapshot) {
+function ppHealthOverview(data) {
   const top = ppAdminEl('div','pp-health-top');
   const alerts = ppAdminEl('section','pp-health-alerts');
   const fair = ppAdminEl('section','pp-health-fair');
@@ -380,20 +380,20 @@ function ppHealthOverview(data,snapshot) {
   const dl = ppAdminEl('dl','');
   dl.append(ppHealthRow(data,ppHealthFair));
   fair.append(dl);
-  top.append(alerts,fair,ppHealthHistoryActions(snapshot));
+  top.append(alerts,fair);
   return top;
 }
 
 function ppAdminRenderHealth(panel) {
   if(!ppAdminAuthorized()){panel.replaceChildren();return;}
   const snapshot = ppAdminState.health?.owner===window.currentUser.id?ppAdminState.health:null;
-  const header = ppAdminEl('div','pp-admin-heading');
+  const header = ppAdminEl('div','pp-admin-heading pp-health-heading');
   const title = ppAdminEl('h2','',ppAdminTr('System Health','Состояние системы'));
   title.tabIndex = -1;
-  const actions = ppAdminEl('div','pp-admin-actions');
+  const actions = ppAdminEl('div','pp-admin-actions pp-health-header-actions');
   const refresh = ppAdminButton(ppAdminTr('Refresh','Обновить'),()=>ppAdminLoadHealth(true),'primary');
   refresh.disabled = !!snapshot?.loading;
-  actions.append(refresh);
+  actions.append(ppHealthHistoryActions(snapshot),refresh);
   header.append(title,actions);
   const dashboard = ppAdminEl('div','pp-health-dashboard');
   const grid = ppAdminEl('div','pp-health-grid');
@@ -409,23 +409,25 @@ function ppAdminRenderHealth(panel) {
     ? ppAdminTr('Could not refresh data. Showing the last available values.','Не удалось обновить данные. Показаны последние доступные значения.')
     : snapshot?.loading ? ppAdminTr('Loading…','Загрузка…') : '');
   status.setAttribute('role','status');
-  dashboard.append(ppHealthOverview(snapshot?.data,snapshot),grid);
-  dashboard.addEventListener('click',event=>{
-    if (!event.target.closest('.pp-health-info')) dashboard.querySelectorAll('.pp-health-info[open]').forEach(x=>x.open=false);
-    if (!event.target.closest('.pp-health-history-more')) dashboard.querySelectorAll('.pp-health-history-more[open]').forEach(x=>x.open=false);
+  dashboard.append(ppHealthOverview(snapshot?.data),grid);
+  const page=ppAdminEl('div','pp-health-page');
+  page.append(header,status,dashboard);
+  page.addEventListener('click',event=>{
+    if (!event.target.closest('.pp-health-info')) page.querySelectorAll('.pp-health-info[open]').forEach(x=>x.open=false);
+    if (!event.target.closest('.pp-health-history-more')) page.querySelectorAll('.pp-health-history-more[open]').forEach(x=>x.open=false);
   });
-  dashboard.addEventListener('keydown',event=>{
-    if(event.key==='Escape') dashboard.querySelectorAll('.pp-health-info[open],.pp-health-history-more[open]').forEach(x=>{x.querySelector('summary').focus();x.open=false;});
+  page.addEventListener('keydown',event=>{
+    if(event.key==='Escape') page.querySelectorAll('.pp-health-info[open],.pp-health-history-more[open]').forEach(x=>{x.querySelector('summary').focus();x.open=false;});
   });
-  panel.replaceChildren(header,status,dashboard);
+  panel.replaceChildren(page);
   // A single scoped outside-pointer listener, cleaned up on page replacement.
   const closeOutside=event=>{
-    if(!dashboard.isConnected){document.removeEventListener('pointerdown',closeOutside,true);return;}
-    for(const overlay of dashboard.querySelectorAll('.pp-health-history-more[open],.pp-health-info[open]')) if(!overlay.contains(event.target)) overlay.open=false;
+    if(!page.isConnected){document.removeEventListener('pointerdown',closeOutside,true);return;}
+    for(const overlay of page.querySelectorAll('.pp-health-history-more[open],.pp-health-info[open]')) if(!overlay.contains(event.target)) overlay.open=false;
   };
   document.addEventListener('pointerdown',closeOutside,true);
   const cleanup=new MutationObserver(()=>{
-    if(!dashboard.isConnected){document.removeEventListener('pointerdown',closeOutside,true);cleanup.disconnect();}
+    if(!page.isConnected){document.removeEventListener('pointerdown',closeOutside,true);cleanup.disconnect();}
   });
   cleanup.observe(panel,{childList:true});
 

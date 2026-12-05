@@ -35,6 +35,19 @@ Use existing semantic theme variables for surfaces, text, borders, hover/active 
 - Keep teacher/student shared exercise presentation aligned. Do not add a separate student-only visual implementation merely to fix a shared layout issue.
 - Support RU/EN and light/dark themes. Test labels with longer Russian text, narrow screens and wallpaper backgrounds. Avoid hard-coded colors that bypass theme variables.
 
+### Compactness and efficient use of space
+
+**Default: give the working content priority over interface chrome.** A control, short label or small metric must not consume an entire row or a large card merely because space is available. Compactness means eliminating wasted space, not shrinking readable text or usable hit targets.
+
+- Size elements to their content and purpose. Avoid unconditional full-width inputs, oversized summary cards, unnecessary minimum heights, empty wrappers, excessive padding and vertical gaps. Give search and short filter fields sensible preferred and maximum widths; reserve full width for content that genuinely benefits from it.
+- Combine related controls into a single compact toolbar when the available container width permits. Put navigation/list selectors on the left and search, filters, sorting and export on the right where appropriate. Place page actions alongside the page title or header information rather than in a separate row below. Align controls and adjacent information consistently; use shared heights, gaps and alignment.
+- Keep small informational blocks beside each other where practical. Do not sacrifice space for the calendar, lesson exercises, tables or other primary content to oversized metrics or secondary controls. Avoid repeated labels and redundant headings.
+- Prefer content-aware flex/grid sizing with bounded widths and wrapping based on available container space, not fixed desktop coordinates. Wrap coherent groups only when necessary; on narrow screens use additional rows or stacked layout rather than clipping, squeezing or horizontal scrolling.
+- Preserve readable text, comfortable pointer/touch targets, accessible labels and focus, visible errors, and long RU/EN labels. Do not conceal essential information to achieve compactness. Keep service messages from moving unrelated content unnecessarily.
+- Before accepting a layout, inspect the real available width (including expanded/collapsed sidebar), light/dark themes and both languages. If a row has a single small element or an unnecessarily stretched control, check whether it can share the adjacent row. Test wide and narrow containers and verify that primary content gains space without loss of functionality.
+
+Examples: Administration list tabs and filters share one row when they fit; System Health history actions sit beside Refresh in the heading, while alerts and Fair Use remain below; dashboard summary cards stay compact to leave room for the calendar. These are applications of the same layout rule, not separate design systems.
+
 ### Overlay behavior — one shared contract
 
 | Component | Open | Close |
@@ -64,6 +77,7 @@ The desired end state is one shared semantic token/component implementation per 
 - [ ] Light and dark themes; RU and EN; desktop and narrow layout.
 - [ ] Hover, active, focus, disabled, loading; keyboard and menu dismissal where relevant.
 - [ ] No unexpected layout shifts, clipped content or unnecessary scroll.
+- [ ] Compact, content-sized controls; no unnecessarily full-width field or single-control row; related actions aligned together when they fit; primary content gets maximum practical space. Verify responsive wrapping and accessible target sizes.
 - [ ] Existing teacher/student behavior and access boundaries preserved.
 - [ ] Targeted regression and actual visual review reported; unverified cases identified.
 - [ ] Cache versions updated where required; latest base and exact commit CI verified before release.

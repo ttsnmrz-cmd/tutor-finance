@@ -1503,9 +1503,10 @@ html[data-theme] #student-live-material[data-compact-student-live] .pp-student-l
 html[data-theme] #student-live-material[data-compact-student-live] .pp-student-live-header .pp-student-settings-trigger{width:36px!important;min-width:36px!important;padding:0!important;}
 
 /* System Health: scoped dashboard; shared admin button and surface tokens. */
-.pp-health-dashboard{--health-border:var(--pp-shell-border,var(--border-color,#DADCE3));--health-card:var(--card,var(--card-bg,#fff));--health-muted:var(--muted,#6B7280);--health-accent:#4E2A84;--health-track:#E8E5ED;--health-warning:#805500;--health-critical:#A1283A;--health-alert:#FFF5F4;--health-notice:#F4EFFA;--health-soft:#F8F7FA;--health-gold:#D99B26;min-width:0;container-type:inline-size}
-html[data-theme="dark"] .pp-health-dashboard{--health-accent:#D2B7F6;--health-track:#51475F;--health-warning:#FFD378;--health-critical:#FF9BAA;--health-alert:#392830;--health-notice:#393245;--health-soft:#393245;--health-muted:#C0B5CC}
-.pp-health-dashboard *{box-sizing:border-box}
+.pp-health-page{--health-border:var(--pp-shell-border,var(--border-color,#DADCE3));--health-card:var(--card,var(--card-bg,#fff));--health-muted:var(--muted,#6B7280);--health-accent:#4E2A84;--health-track:#E8E5ED;--health-warning:#805500;--health-critical:#A1283A;--health-alert:#FFF5F4;--health-notice:#F4EFFA;--health-soft:#F8F7FA;--health-gold:#D99B26;min-width:0}
+.pp-health-dashboard{min-width:0;container-type:inline-size}
+html[data-theme="dark"] .pp-health-page{--health-accent:#D2B7F6;--health-track:#51475F;--health-warning:#FFD378;--health-critical:#FF9BAA;--health-alert:#392830;--health-notice:#393245;--health-soft:#393245;--health-muted:#C0B5CC}
+.pp-health-page *{box-sizing:border-box}
 .pp-health-top{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:12px;margin-bottom:12px}
 .pp-health-alerts,.pp-health-fair{border:1px solid var(--health-border);border-radius:var(--pp-panel-radius,12px);background:var(--health-card);padding:12px 14px;min-width:0}
 .pp-health-alerts[data-severity=critical]{background:var(--health-alert);border-color:var(--health-critical)}
@@ -1621,28 +1622,28 @@ html[data-theme="dark"] .pp-health-dashboard{--health-accent:#D2B7F6;--health-tr
 .pp-health-history-more button{position:absolute;right:0;top:calc(100% + 4px);z-index:10;background:var(--health-card);box-shadow:0 3px 12px #0002}
 .pp-health-history-more summary:focus-visible,.pp-health-history-save:focus-visible{outline:2px solid var(--health-accent);outline-offset:2px}
 
-/* Compact System Health overview: only alerts, deadline and history actions. */
-.pp-health-top{grid-template-columns:minmax(0,1fr) max-content max-content;gap:10px;align-items:stretch}
+/* Compact System Health: one heading action row, then the alert summary. */
+.pp-health-top{grid-template-columns:minmax(0,1fr) max-content;gap:10px;align-items:stretch}
 .pp-health-top .pp-health-alerts,.pp-health-top .pp-health-fair{padding:8px 12px}
 .pp-health-top .pp-health-alerts h3,.pp-health-top .pp-health-fair h3{margin:0 0 3px;font-size:12px}
 .pp-health-top .pp-health-alert-list{gap:3px 8px}
 .pp-health-top .pp-health-fair{min-width:0}
 .pp-health-top .pp-health-fair .pp-health-number{font-size:16px;white-space:nowrap;letter-spacing:0}
-.pp-health-top .pp-health-history-actions{display:flex;flex-direction:column;justify-content:center;align-items:flex-end;gap:4px;padding:0;margin:0;border:0;background:transparent;min-width:0}
-.pp-health-top .pp-health-history-buttons{justify-content:flex-end;flex-wrap:wrap}
-.pp-health-top .pp-health-history-status:not([data-history-state=error]){position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-.pp-health-top .pp-health-history-status[data-history-state=error]{max-width:280px;font-size:12px;text-align:right}
-.pp-health-top .pp-health-history-buttons .pp-admin-button{min-height:34px;padding:6px 10px;font-size:12px}
-.pp-health-top .pp-health-history-more summary{height:34px;width:34px}
-@container (max-width:920px){
- .pp-health-top{grid-template-columns:minmax(0,1fr) max-content}
- .pp-health-top .pp-health-history-actions{grid-column:1/-1}
-}
-@container (max-width:520px){
- .pp-health-top{grid-template-columns:minmax(0,1fr)}
- .pp-health-top .pp-health-history-actions{grid-column:auto;align-items:flex-start}
- .pp-health-top .pp-health-history-buttons{justify-content:flex-start}
- .pp-health-top .pp-health-history-status[data-history-state=error]{text-align:left}
+.pp-health-heading{align-items:center;gap:8px 16px}
+.pp-health-header-actions{justify-content:flex-end;align-items:center;max-width:100%;min-width:0;margin-left:auto}
+.pp-health-header-actions .pp-health-history-actions{display:flex;flex-direction:column;justify-content:center;align-items:flex-end;gap:4px;padding:0;margin:0;border:0;background:transparent;min-width:0;max-width:100%}
+.pp-health-header-actions .pp-health-history-buttons{justify-content:flex-end;flex-wrap:wrap;gap:8px}
+.pp-health-header-actions .pp-admin-button{min-height:36px;padding:7px 12px;font-size:13px}
+.pp-health-header-actions .pp-health-history-more summary{height:36px;width:36px}
+.pp-health-header-actions .pp-health-history-status:not([data-history-state=error]){position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.pp-health-header-actions .pp-health-history-status[data-history-state=error]{max-width:280px;font-size:12px;text-align:right}
+@container (max-width:520px){.pp-health-top{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){
+ .pp-health-heading{align-items:flex-start}
+ .pp-health-header-actions{margin-left:0;justify-content:flex-start}
+ .pp-health-header-actions .pp-health-history-actions{align-items:flex-start}
+ .pp-health-header-actions .pp-health-history-buttons{justify-content:flex-start}
+ .pp-health-header-actions .pp-health-history-status[data-history-state=error]{text-align:left}
 }
 
 /* Information tooltip pointer bridge: no gap-induced flicker, no layout shift. */
