@@ -4,7 +4,8 @@ let platformAdmin=true;let language='en';window.currentUser={id:'admin'};window.
 const calls=[];let directoryMissing=false;
 const teacher={id:'teacher',name:'Anna',email:'anna@example.test',access_status:'active',students_count:2,materials_count:3,storage_bytes:4096,storage_alert_bytes:2048,last_seen_at:'2026-12-02T00:00:00Z',student_limit:10,plan:'free'};
 const supabaseClient={rpc:async(name,args)=>{calls.push([name,args]);if(name==='get_platform_admin_dashboard_v2')return {data:{version:2,teachers:[teacher],total_teachers:1}};if(name==='get_platform_admin_directory_v1')return directoryMissing?{error:{code:'PGRST202'}}:{data:{version:1,administrators:[{id:'admin',name:'Synthetic Owner',email:'owner@example.test',admin_since:'2026-10-19T10:00:00Z'},{id:'other-admin',name:'Synthetic Co-admin',email:'co-admin@example.test',admin_since:'2026-12-05T10:00:00Z'}],resources:{active_students:7,materials:11,classroom_storage_bytes:8192,classroom_unknown_files:0}}};if(name==='platform_admin_teacher_history')return {data:[]};if(name==='platform_admin_update_teacher')return {data:{ok:true}};return {error:{code:'unexpected'}};},functions:{invoke:async(name,args)=>{calls.push([name,args]);return {data:{ok:true,audit_recorded:true}};}}};
-</script><script src="../legacy/js/platform-admin.js"></script><script>
+</script><script src="../legacy/js/platform-access.js"></script>
+<script src="../legacy/js/platform-admin.js"></script><script>
 (async()=>{const check=(v,m)=>{if(!v)throw Error(m)};const sleep=()=>new Promise(r=>setTimeout(r,10));const wait=async(fn,msg)=>{for(let i=0;i<60;i++){if(fn())return;await sleep();}throw Error(msg);};
 try{await ppAdminLoad();const panel=document.getElementById('platform-admin-content');
 check(panel.textContent.includes('Anna')&&panel.textContent.includes('Above threshold'),'metrics missing');
