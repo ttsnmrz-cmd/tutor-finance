@@ -105,3 +105,30 @@ test('dashboard/calendar shared keys and status labels retain canonical codes',(
  assert.match(read('legacy/js/app.js'),/ppSharedMessage\?\.\('dashboard\.activeStudents'\)/);
  assert.match(read('legacy/js/calendar.js'),/ppSharedMessage\?\.\('calendar\.inProgress'\)/);
 });
+
+test('student and payment system messages use shared IDs without changing stored codes',()=>{
+ const script=read('legacy/js/i18n.js');
+ const anchor='  function translateForNode(value,node){';
+ const instrumented=script.replace(anchor,'  window.studentKey=translateStudentKey;window.studentNode=translateForNode;\n'+anchor);
+ const window={addEventListener(){},dispatchEvent(){}};
+ const doc={addEventListener(){},querySelectorAll(){return []},documentElement:{},getElementById(){return null}};
+ vm.runInNewContext(instrumented,{window,document:doc,localStorage:{getItem(){return 'ru'},setItem(){}},CustomEvent:class{}});
+ const catalogs=Object.fromEntries(['ru','en','pl'].map(l=>[l,JSON.parse(read('localization/'+l+'.json'))]));
+ const paymentSource=read('legacy/js/payment-creation.js');
+ for(const locale of ['en','ru','en','ru']){
+  window.setLanguage(locale);
+  for(const id of Object.keys(catalogs.en).filter(k=>k.startsWith('students.'))){
+   assert.equal(window.studentKey('old copy',id),catalogs[locale][id],id);
+   assert.equal(window.studentKey('old copy',id,'pl'),catalogs.pl[id],id);
+  }
+  for(const id of Object.keys(catalogs.en).filter(k=>k.startsWith('payments.'))){
+   assert.equal(window.ppSharedMessage(id),catalogs[locale][id],id);
+   assert.ok(paymentSource.includes("paymentMessage('"+id+"'"),id);
+  }
+  const element={closest:s=>s==='#tab-students'?{}:null,getAttribute:s=>s==='data-student-message'?'students.balance':null};
+  assert.equal(window.studentNode('Balance',{nodeType:3,parentElement:element}),catalogs[locale]['students.balance']);
+ }
+ assert.equal(window.studentKey('Private student name','unknown','pl'),'Private student name');
+ assert.match(paymentSource,/pp-payment-operation:v2:/);
+ assert.match(paymentSource,/reconcile_payment_operation/);
+});
