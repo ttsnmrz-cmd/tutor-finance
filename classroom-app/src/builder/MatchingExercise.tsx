@@ -6,6 +6,7 @@ import type {Block} from '../planning/model';
 import {ui} from '../i18n';
 import {FormattedText,formatOf,formatPatch} from './textFormatting';
 import {ChoiceLabelEditor} from './ChoiceLabelEditor';
+import {bulkLabel,reconcileBulkLabels,serializeBulkLabel} from './structuredBulkMarkdown';
 export {CompactTextInput} from './ChoiceLabelEditor';
 
 export function MatchingEditor({block,onChange}:{block:Block;onChange:(next:Block)=>void}){
@@ -13,21 +14,19 @@ export function MatchingEditor({block,onChange}:{block:Block;onChange:(next:Bloc
  const ru=document.documentElement.lang==='ru';
  const lines=(v:string)=>v.trim()?v.replace(/\r\n?/g,'\n').trim().split('\n').map(x=>x.trim()):[];
  const left=lines(leftText),right=lines(rightText),valid=left.length>0&&left.length===right.length&&left.every(Boolean)&&right.every(Boolean);
- const openBulk=()=>{setLeftText(block.items.map(i=>i.prompt).join('\n'));setRightText(block.items.map(i=>i.expected||'').join('\n'));setBulk(true);};
+ const openBulk=()=>{setLeftText(block.items.map(i=>serializeBulkLabel(bulkLabel(i,'prompt',i.prompt))).join('\n'));setRightText(block.items.map(i=>serializeBulkLabel(bulkLabel(i,'expected',i.expected||''))).join('\n'));setBulk(true);};
  const syncBulk=(l:string,r:string)=>{
   const a=l.replace(/\r\n?/g,'\n').split('\n'),b=r.replace(/\r\n?/g,'\n').split('\n');
-  const available=[...block.items],leftAvailable=[...block.items],rightAvailable=[...block.items];
-  const take=(pool:typeof available,field:'prompt'|'expected',value:string)=>{
-   const j=pool.findIndex(x=>(x[field]||'')===value);return j<0?undefined:pool.splice(j,1)[0];
-  };
-  onChange({...block,items:Array.from({length:Math.max(a.length,b.length)},(_,i)=>{
-   const prompt=a[i]||'',expected=b[i]||'';
-   const left=take(leftAvailable,'prompt',prompt),right=take(rightAvailable,'expected',expected);
+  const available=[...block.items],length=Math.max(a.length,b.length);
+  const leftRows=reconcileBulkLabels(Array.from({length},(_,i)=>a[i]||''),block.items.map(i=>bulkLabel(i,'prompt',i.prompt)));
+  const rightRows=reconcileBulkLabels(Array.from({length},(_,i)=>b[i]||''),block.items.map(i=>bulkLabel(i,'expected',i.expected||'')));
+  onChange({...block,items:Array.from({length},(_,i)=>{
+   const left=leftRows[i],right=rightRows[i],prompt=left.plain,expected=right.plain;
    const j=available.findIndex(x=>x.prompt===prompt&&(x.expected||'')===expected);
    const original=j>=0?available.splice(j,1)[0]:undefined;
    const editorFormatting={...((original as typeof original&{editorFormatting?:Record<string,{plain:string;html:string}>})?.editorFormatting||{})};
    delete editorFormatting.prompt;delete editorFormatting.expected;
-   const leftHtml=left&&formatOf(left,'prompt',prompt),rightHtml=right&&formatOf(right,'expected',expected);
+   const leftHtml=left.html,rightHtml=right.html;
    if(leftHtml!==undefined)editorFormatting.prompt={plain:prompt,html:leftHtml};
    if(rightHtml!==undefined)editorFormatting.expected={plain:expected,html:rightHtml};
    return {...original,prompt,expected,...(Object.keys(editorFormatting).length?{editorFormatting}:original&&'editorFormatting' in original?{editorFormatting:{}}:{})};
