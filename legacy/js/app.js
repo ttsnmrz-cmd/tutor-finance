@@ -12,7 +12,20 @@ function applyTheme(theme){
   if(icon)icon.innerHTML=dark?'<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/>':'<path d="M20.9 13A9 9 0 0 1 11 3.1 9 9 0 1 0 20.9 13Z"/>';
   if(document.getElementById('lp-auth-dialog')?.open)renderTurnstileWidget();
 }
-function toggleDarkMode(){const theme=document.documentElement.dataset.theme==='dark'?'light':'dark';applyTheme(theme);ppApplyTeacherWallpaper();ppApplyStudentBackground();ppSaveTeacherAppearance({theme});}
+function toggleDarkMode(scope){
+ const theme=document.documentElement.dataset.theme==='dark'?'light':'dark';
+ applyTheme(theme);
+ // Only a deliberate teacher-theme switch changes that teacher's wallpaper.
+ // Restoring an account, changing language, or toggling the student's theme
+ // must not overwrite an explicitly selected teacher background.
+ if(scope==='teacher'){
+  const wallpaper=ppTeacherWallpaperForTheme(ppTeacherWallpaperChoice(),theme);
+  if(ppTeacherAppearance)ppSaveTeacherAppearance({theme,wallpaper});
+  else try{localStorage.setItem('pp-teacher-wallpaper',wallpaper);}catch{}
+ }
+ ppApplyTeacherWallpaper();
+ ppApplyStudentBackground();
+}
 function toggleProfileMenu(){
   const menu=document.getElementById('profile-menu');
   const button=document.getElementById('profile-menu-button');
@@ -3710,7 +3723,14 @@ function showPublicHomeworkMaterial(assignment,studentId){
 function ppValidTeacherWallpaper(key){return ['default','automatic','lavender','dark',...ppSharedWallpaperKeys].includes(key)?key:'automatic';}
 function ppLegacyTeacherWallpaperChoice(){try{return ppValidTeacherWallpaper(localStorage.getItem('pp-teacher-wallpaper'));}catch{return 'automatic';}}
 function ppTeacherWallpaperChoice(){return ppTeacherAppearance?ppValidTeacherWallpaper(ppTeacherAppearance.value.wallpaper):ppLegacyTeacherWallpaperChoice();}
+function ppTeacherWallpaperForTheme(key,theme){
+ return key==='default'||key==='automatic'?key:theme==='dark'?'dark':'wallpaper-misty-lavender';
+}
+function ppResolveTeacherWallpaper(key,theme=document.documentElement.dataset.theme){
+ return key==='automatic'?(theme==='dark'?'dark':'wallpaper-misty-lavender'):key;
+}
 function ppTeacherWallpaperImage(key){
+ key=ppResolveTeacherWallpaper(key);
  if(key==='lavender')return ppStudentBackgroundImage('wallpaper-lavender-ribbons');
  if(key==='dark')return 'url("'+supabaseClient.storage.from('classroom-backgrounds').getPublicUrl('Luminous Indigo Wave Ribbons.png').data.publicUrl+'")';
  return ppStudentBackgroundImage(key);
@@ -3718,7 +3738,8 @@ function ppTeacherWallpaperImage(key){
 function ppApplyTeacherWallpaper(){
  const key=ppTeacherWallpaperChoice(),root=document.documentElement;
  root.toggleAttribute('data-pp-teacher-wallpaper',key!=='default');
- root.dataset.ppTeacherWallpaperStyle=ppResolveWallpaper(key)==='wallpaper-blue-dark'?'dark':key;
+ const resolved=ppResolveTeacherWallpaper(key);
+ root.dataset.ppTeacherWallpaperStyle=resolved==='wallpaper-blue-dark'?'dark':resolved;
  root.style.setProperty('--pp-teacher-wallpaper',ppTeacherWallpaperImage(key));
 }
 function ppOpenTeacherWallpaper(){
