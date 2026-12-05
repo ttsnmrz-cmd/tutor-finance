@@ -1,7 +1,7 @@
 import {useId,useMemo,useState,useLayoutEffect,type MutableRefObject} from 'react';
 import type {Block} from '../planning/model';
 import {formatOf} from './textFormatting';
-import {getLanguage} from '../i18n';
+import {getLanguage,t} from '../i18n';
 import {materializeInlineChoices,parseInlineChoices,serializeInlineChoices} from './inlineChoiceBulk';
 import {exportBulkMarkdown,formattedBulkBlock,resolveBulkMarkdown} from './bulkMarkdown';
 
@@ -12,18 +12,18 @@ export function InlineChoiceSyntaxHelp(){
  const hint=useId(),[helpOpen,setHelpOpen]=useState(false),[copyStatus,setCopyStatus]=useState('');
  const tr=(en:string,ruText:string)=>getLanguage()==='ru'?ruText:en;
  async function copyExample(){
-  try{await navigator.clipboard.writeText(example);setCopyStatus(tr('Copied.','Пример скопирован.'));}
-  catch{setCopyStatus(tr('Select the example and copy it manually.','Выделите пример и скопируйте вручную.'));}
+  try{await navigator.clipboard.writeText(example);setCopyStatus(t('bulk.exampleCopied'));}
+  catch{setCopyStatus(t('bulk.copyManual'));}
  }
 
  return <div className="mb-inline-syntax-help" onKeyDown={e=>{if(e.key==='Escape'){setHelpOpen(false);e.currentTarget.querySelector('button')?.focus();}}}>
-    <button type="button" className="mb-inline-help-button" aria-label={tr('Bulk input format','Формат массового ввода')} aria-expanded={helpOpen} aria-controls={hint} onClick={()=>setHelpOpen(v=>!v)}>ⓘ</button>
+    <button type="button" className="mb-inline-help-button" aria-label={t('bulk.format')} aria-expanded={helpOpen} aria-controls={hint} onClick={()=>setHelpOpen(v=>!v)}>ⓘ</button>
     <div id={hint} className="mb-inline-syntax-popup" hidden={!helpOpen}>
-     <p>{tr('Put each choice in brackets, separate options with |, and mark the correct one with *.','Заключайте каждый элемент в квадратные скобки, разделяйте варианты знаком | и отмечайте правильный звёздочкой *.')}</p>
+     <p>{t('bulk.choiceHint')}</p>
      <p><code>{syntax}</code></p>
      <p><code>{example}</code></p>
-     <p>{tr('Markdown formats text outside answer groups. Escape literal brackets with a backslash; options remain plain.','Markdown форматирует текст вне вариантов ответа. Буквальные скобки экранируйте обратной косой чертой; варианты остаются обычным текстом.')}</p>
-     <button type="button" onClick={()=>void copyExample()}>{tr('Copy Example','Копировать пример')}</button> <span role="status">{copyStatus}</span>
+     <p>{t('bulk.choiceMarkdown')}</p>
+     <button type="button" onClick={()=>void copyExample()}>{t('bulk.copyExample')}</button> <span role="status">{copyStatus}</span>
     </div>
    </div>;
 }
@@ -56,32 +56,32 @@ export function InlineChoiceBulkDialog({block,onApply,onClose,renderPreview,exte
  });
  function replaceEntire(){
   if(!formatted||!needsReplacement)return;
-  if(window.confirm(tr('Replace the entire exercise text, including its previous formatting and embedded content?','Заменить весь текст упражнения вместе с прежним форматированием и встроенными элементами?')))onApply(formatted);
+  if(window.confirm(t('bulk.replaceChoiceConfirm')))onApply(formatted);
  }
  const errors={
-  syntax:tr('Invalid bracket or marker syntax.','Неверное использование скобок или маркера.'),
-  unclosed:tr('Close the brackets on the same line.','Закройте скобки в той же строке.'),
-  few:tr('Enter at least two options.','Введите минимум два варианта.'),
-  empty:tr('Fill in every option.','Заполните все варианты.'),
-  missing:tr('Mark the correct option with *.','Отметьте правильный вариант звёздочкой *.'),
-  multiple:tr('Mark only one correct option.','Отметьте только один правильный вариант.'),
+  syntax:t('bulk.invalidSyntax'),
+  unclosed:t('bulk.closeBrackets'),
+  few:t('bulk.minimumOptions'),
+  empty:t('bulk.fillOptions'),
+  missing:t('bulk.markCorrect'),
+  multiple:t('bulk.oneCorrect'),
  };
- const error=!parsed.ok?tr('Line','Строка')+' '+parsed.line+', '+tr('item','элемент')+' '+parsed.item+'. '+errors[parsed.code]:
+ const error=!parsed.ok?t('bulk.line')+' '+parsed.line+', '+t('bulk.item')+' '+parsed.item+'. '+errors[parsed.code]:
   '';
- return <section className="mb-inline-bulk" aria-label={tr('Bulk Edit','Массовое редактирование')}>
+ return <section className="mb-inline-bulk" aria-label={t('bulk.edit')}>
   {!externalHelp&&<div className="mb-inline-bulk-top"><InlineChoiceSyntaxHelp/></div>}
-  <textarea autoFocus rows={8} aria-label={tr('Exercise text','Текст упражнения')} aria-invalid={!!error||formattingInvalid} value={draft} onChange={e=>{setDraft(e.target.value);setPreview(false);}}/>
-  {manualSwitchRef&&<p className="mb-help">{tr('Switch to Manual Input to apply changes.','Переключитесь на ручной ввод, чтобы применить изменения.')}</p>}
-  <p role="status">{tr('Choices found','Распознано элементов')}: {parsed.count}</p>
+  <textarea autoFocus rows={8} aria-label={t('inlineChoice.exerciseText')} aria-invalid={!!error||formattingInvalid} value={draft} onChange={e=>{setDraft(e.target.value);setPreview(false);}}/>
+  {manualSwitchRef&&<p className="mb-help">{t('bulk.applyManual')}</p>}
+  <p role="status">{t('bulk.choicesFound')}: {parsed.count}</p>
   {error&&<p role="alert">{error}</p>}
-  {formattingInvalid&&<p role="alert">{tr('Formatting must not hide, split or add answer fields. Check your markers.','Форматирование не должно скрывать, разделять или добавлять поля ответа. Проверьте маркеры.')}</p>}
-  {needsReplacement&&<p className="mb-help">{tr('This edit cannot preserve the original formatting. Use Manual Input to keep formatting, or explicitly replace the text.','Не удаётся сохранить исходное форматирование. Используйте ручной ввод или подтвердите замену текста.')}</p>}
+  {formattingInvalid&&<p role="alert">{t('bulk.markerSafety')}</p>}
+  {needsReplacement&&<p className="mb-help">{t('bulk.choiceFormatUnsafe')}</p>}
   <div className="mb-dialog-actions">
-   <button type="button" disabled={!next} onClick={()=>setPreview(open=>!open)} aria-expanded={preview}>{tr('Preview','Предпросмотр')}</button>
-   <button type="button" onClick={onClose}>{tr('Cancel','Отмена')}</button>
-   {needsReplacement&&<button type="button" onClick={replaceEntire}>{tr('Replace entire text','Заменить весь текст')}</button>}
-   {!manualSwitchRef&&<button type="button" className="primary" disabled={!next} onClick={()=>{if(next)onApply(next);}}>{tr('Apply','Применить')}</button>}
+   <button type="button" disabled={!next} onClick={()=>setPreview(open=>!open)} aria-expanded={preview}>{t('builder.preview')}</button>
+   <button type="button" onClick={onClose}>{t('common.cancel')}</button>
+   {needsReplacement&&<button type="button" onClick={replaceEntire}>{t('bulk.replaceText')}</button>}
+   {!manualSwitchRef&&<button type="button" className="primary" disabled={!next} onClick={()=>{if(next)onApply(next);}}>{t('common.apply')}</button>}
   </div>
-  {preview&&next&&<section aria-label={tr('Preview','Предпросмотр')} className="mb-inline-bulk-preview">{renderPreview(next)}</section>}
+  {preview&&next&&<section aria-label={t('builder.preview')} className="mb-inline-bulk-preview">{renderPreview(next)}</section>}
  </section>;
 }

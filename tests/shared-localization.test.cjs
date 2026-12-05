@@ -602,3 +602,147 @@ test('exercise controls use shared typed system IDs',()=>{
  assert.equal(catalogs.en['exercise.changeTypeConfirm'],'Change exercise type? Text, formatting and existing answers will be kept. Review the exercise after changing its type.');
  assert.equal(catalogs.en['exercise.correctCount'],'correct');
 });
+
+test('remaining builder and bulk controls use shared typed system IDs',()=>{
+ const catalogs=Object.fromEntries(['ru','en','pl'].map(l=>[l,JSON.parse(read('localization/'+l+'.json'))]));
+ const expected={
+  "classroom-app/src/builder/OrderingExercise.tsx": {
+    "count": 5,
+    "ids": [
+      "ordering.dragHint",
+      "common.reset",
+      "exercise.check",
+      "exercise.correct",
+      "exercise.tryAgain"
+    ]
+  },
+  "classroom-app/src/builder/TypedGapExercise.tsx": {
+    "count": 3,
+    "ids": [
+      "gaps.answerSpace",
+      "exercise.check",
+      "exercise.correctCount"
+    ]
+  },
+  "classroom-app/src/builder/ExerciseTypeSelect.tsx": {
+    "count": 3,
+    "ids": [
+      "exercise.type"
+    ]
+  },
+  "classroom-app/src/builder/MaterialSettings.tsx": {
+    "count": 22,
+    "ids": [
+      "materialSettings.removeTag",
+      "materialSettings.addTag",
+      "materialSettings.tagHint",
+      "materialSettings.notesReadFailed",
+      "materialSettings.title",
+      "materialSettings.details",
+      "materials.cefrLevel",
+      "materialSettings.notSpecified",
+      "materialSettings.ageGroup",
+      "materialSettings.duration",
+      "materialSettings.topicsTags",
+      "materialSettings.grammarTags",
+      "materialSettings.vocabularyTags",
+      "materialSettings.topicTags",
+      "materialSettings.teacherNotes",
+      "materialSettings.privateNotesHint"
+    ]
+  },
+  "classroom-app/src/builder/MaterialStructure.tsx": {
+    "count": 21,
+    "ids": [
+      "structure.hidden",
+      "live.exerciseActions",
+      "structure.show",
+      "structure.hide",
+      "structure.assignSection",
+      "structure.copyTo",
+      "structure.moveTo",
+      "common.delete",
+      "structure.title",
+      "structure.untitled",
+      "structure.created",
+      "structure.sectionActions",
+      "structure.rename",
+      "structure.assignHomework",
+      "structure.addExercise",
+      "structure.unassigned",
+      "structure.moveDown",
+      "builder.addSection"
+    ]
+  },
+  "classroom-app/src/builder/SectionOverview.tsx": {
+    "count": 2,
+    "ids": [
+      "structure.addExercise"
+    ]
+  },
+  "classroom-app/src/builder/TypedGapBulkEditor.tsx": {
+    "count": 21,
+    "ids": [
+      "bulk.ambiguous",
+      "bulk.unclosed",
+      "bulk.emptyAnswer",
+      "bulk.multiline",
+      "bulk.rawGap",
+      "vocabulary.manual",
+      "vocabulary.bulk",
+      "bulk.edit",
+      "bulk.gapHint",
+      "inlineChoice.exerciseText",
+      "bulk.applyManual",
+      "bulk.gapsFound",
+      "bulk.line",
+      "bulk.missingPlaceholders",
+      "bulk.markerSafety",
+      "bulk.gapFormatUnsafe",
+      "builder.preview",
+      "common.cancel",
+      "bulk.replaceGapConfirm",
+      "bulk.replaceText"
+    ]
+  },
+  "classroom-app/src/builder/InlineChoiceBulkDialog.tsx": {
+    "count": 26,
+    "ids": [
+      "bulk.exampleCopied",
+      "bulk.copyManual",
+      "bulk.format",
+      "bulk.choiceHint",
+      "bulk.choiceMarkdown",
+      "bulk.copyExample",
+      "bulk.replaceChoiceConfirm",
+      "bulk.invalidSyntax",
+      "bulk.closeBrackets",
+      "bulk.minimumOptions",
+      "bulk.fillOptions",
+      "bulk.markCorrect",
+      "bulk.oneCorrect",
+      "bulk.line",
+      "bulk.item",
+      "bulk.edit",
+      "inlineChoice.exerciseText",
+      "bulk.applyManual",
+      "bulk.choicesFound",
+      "bulk.markerSafety",
+      "bulk.choiceFormatUnsafe",
+      "builder.preview",
+      "common.cancel",
+      "bulk.replaceText",
+      "common.apply"
+    ]
+  }
+};
+ for(const [file,entry] of Object.entries(expected)){
+  const src=read(file);
+  for(const id of entry.ids){
+   assert.ok(src.includes("t('"+id+"')"),file+': '+id);
+   for(const locale of ['ru','en','pl'])assert.ok(catalogs[locale][id],locale+': '+id);
+  }
+ }
+ assert.equal(catalogs.en['bulk.markerSafety'],'Formatting must not hide, split or add answer fields. Check your markers.');
+ assert.ok(read('classroom-app/src/builder/TypedGapBulkEditor.tsx').includes('I would prefer an **aisle seat**'));
+});
