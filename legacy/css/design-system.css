@@ -1095,8 +1095,8 @@ html[data-theme="dark"] #lesson-modal #edit-price[data-no-charge="true"]:disable
 }
 #lesson-modal #group-price-breakdown.pp-no-charge-breakdown{display:none!important;}
 
-/* Legacy student settings actions follow the same compact control palette. */
-html[data-theme] #student-modal .student-settings-footer>button{
+/* Shared compact dialog actions: student settings and calendar material picker. */
+html[data-theme] :is(#student-modal .student-settings-footer,#calendar-live-picker>.app-card>div:last-child)>button{
  --pp-settings-button-bg:#fff;--pp-settings-button-fg:#1F242D;--pp-settings-button-border:#d9dce3;
  --pp-settings-hover-bg:var(--pp-violet-hover-bg);--pp-settings-hover-border:var(--pp-violet-hover-border);
  --pp-settings-active-bg:var(--pp-violet-active-bg);--pp-settings-active-border:var(--pp-violet-active-border);
@@ -1109,11 +1109,11 @@ html[data-theme] #student-modal .student-settings-footer>button{
  border:1px solid var(--pp-settings-button-border)!important;box-shadow:var(--pp-settings-shadow)!important;
  transition:background-color .15s,border-color .15s,box-shadow .15s;
 }
-html[data-theme="dark"] #student-modal .student-settings-footer>button{
+html[data-theme="dark"] :is(#student-modal .student-settings-footer,#calendar-live-picker>.app-card>div:last-child)>button{
  --pp-settings-button-bg:#302a3b;--pp-settings-button-fg:#f0edf5;--pp-settings-button-border:#51475f;
  --pp-settings-shadow:none;
 }
-html[data-theme] #student-modal .student-settings-footer>button.primary-btn{
+html[data-theme] :is(#student-modal .student-settings-footer,#calendar-live-picker>.app-card>div:last-child)>button.primary-btn{
  --pp-settings-button-bg:#A66B00;--pp-settings-button-fg:#fff;--pp-settings-button-border:#8C5900;
  --pp-settings-hover-bg:#8C5900;--pp-settings-hover-border:#754a00;
  --pp-settings-active-bg:#754a00;--pp-settings-active-border:#643f00;
@@ -1121,16 +1121,16 @@ html[data-theme] #student-modal .student-settings-footer>button.primary-btn{
  --pp-settings-active-shadow:var(--pp-gold-active-shadow);
 }
 @media(hover:hover){
- html[data-theme] #student-modal .student-settings-footer>button:not(:disabled):hover{
+ html[data-theme] :is(#student-modal .student-settings-footer,#calendar-live-picker>.app-card>div:last-child)>button:not(:disabled):hover{
   filter:none!important;background:var(--pp-settings-hover-bg)!important;border-color:var(--pp-settings-hover-border)!important;box-shadow:var(--pp-settings-hover-shadow)!important;
  }
 }
-html[data-theme] #student-modal .student-settings-footer>button:not(:disabled):active{
+html[data-theme] :is(#student-modal .student-settings-footer,#calendar-live-picker>.app-card>div:last-child)>button:not(:disabled):active{
  filter:none!important;background:var(--pp-settings-active-bg)!important;border-color:var(--pp-settings-active-border)!important;box-shadow:var(--pp-settings-active-shadow)!important;
 }
-html[data-theme] #student-modal .student-settings-footer>button:focus-visible{outline:2px solid var(--pp-control-focus-ring)!important;outline-offset:2px!important;}
-html[data-theme] #student-modal .student-settings-footer>button:disabled{opacity:.5!important;box-shadow:none!important;cursor:not-allowed!important;}
-@media(prefers-reduced-motion:reduce){html[data-theme] #student-modal .student-settings-footer>button{transition:none;}}
+html[data-theme] :is(#student-modal .student-settings-footer,#calendar-live-picker>.app-card>div:last-child)>button:focus-visible{outline:2px solid var(--pp-control-focus-ring)!important;outline-offset:2px!important;}
+html[data-theme] :is(#student-modal .student-settings-footer,#calendar-live-picker>.app-card>div:last-child)>button:disabled{opacity:.5!important;box-shadow:none!important;cursor:not-allowed!important;}
+@media(prefers-reduced-motion:reduce){html[data-theme] :is(#student-modal .student-settings-footer,#calendar-live-picker>.app-card>div:last-child)>button{transition:none;}}
 /* Desktop navigation matches the brand header surface, rather than the older 65% glass. */
 html[data-theme] #teacher-app>.native-layout:not(.pp-mobile-open)>.native-sidebar{
  background:var(--pp-classroom-surface,var(--pp-surface))!important;background-image:none!important;
