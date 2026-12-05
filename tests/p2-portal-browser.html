@@ -30,6 +30,7 @@
 </section></main></div></div>
 <output id="result">PENDING</output>
 <script src="../legacy/js/i18n.js"></script>
+<script src="../legacy/js/sidebar-toggle.js"></script>
 <script>
 try{
  const root=document.documentElement,landing=document.querySelector('#landing-page'),dialog=document.querySelector('dialog'),dashboard=document.querySelector('#tab-dashboard'),notes=document.querySelector('.mb-preview-notes'),card=document.querySelector('.mb-student-card'),editor=document.querySelector('.mb-rich-input');
@@ -108,7 +109,7 @@ try{
   check(getComputedStyle(previewTools).backgroundColor===expectedGlass,theme+' toolbar glass not restored');
   check(getComputedStyle(brand).backgroundColor===getComputedStyle(styleFixture.querySelector('.mb-breadcrumb')).backgroundColor,theme+' brand header is more transparent than breadcrumb');
   const adminRail=document.createElement('aside');adminRail.className='native-sidebar';
-  adminRail.innerHTML='<button data-native-tab="admin" data-platform-admin-sidebar hidden><span class="native-nav-text">Admin</span></button>';
+  adminRail.innerHTML='<button class="pp-platform-admin-sidebar" data-native-tab="admin" data-platform-admin-sidebar hidden title="Администрирование" aria-label="Администрирование"><span class="native-nav-icon" aria-hidden="true">◇</span><span class="native-nav-text">Администрирование</span></button>';
   document.querySelector('#teacher-app>.native-layout').prepend(adminRail);
   const adminButton=adminRail.querySelector('[data-platform-admin-sidebar]');
   for(const wallpaper of [true,false]){
@@ -116,6 +117,21 @@ try{
    check(getComputedStyle(adminButton).display==='none',theme+' admin entry visible before authorization');
    adminButton.hidden=false;
    check(getComputedStyle(adminButton).display!=='none',theme+' authorized admin entry remains hidden');
+   const label=adminButton.querySelector('.native-nav-text');
+   const layout=adminRail.parentElement;
+   const collapsed=layout.classList.contains('sidebar-collapsed');
+   layout.classList.remove('sidebar-collapsed');
+   for(const name of ['Администрирование','Administration']){
+    label.textContent=name;adminButton.title=name;adminButton.setAttribute('aria-label',name);
+    const ls=getComputedStyle(label);
+    if(ls.display!=='none'){
+     check(ls.whiteSpace==='nowrap'&&ls.textOverflow==='ellipsis'&&ls.overflowX==='hidden',theme+' admin label does not truncate on one line');
+     check(label.getBoundingClientRect().right<=adminButton.getBoundingClientRect().right+1,theme+' admin label exceeds button');
+    }
+   }
+   layout.classList.add('sidebar-collapsed');
+   check(getComputedStyle(label).display==='none',theme+' collapsed admin label visible');
+   layout.classList.toggle('sidebar-collapsed',collapsed);
    adminButton.hidden=true;
   }
   root.setAttribute('data-pp-teacher-wallpaper','');adminRail.remove();
@@ -152,7 +168,7 @@ try{
   const previewSample=styleFixture.querySelector('.mb-student-preview');
   const author=styleFixture.querySelector('.mb-authoring');
   const layout=document.querySelector('#teacher-app>.native-layout');
-  const sidebar=document.createElement('aside');sidebar.className='native-sidebar';sidebar.innerHTML='<button type="button" class="native-sidebar-toggle classroom-sidebar-toggle" aria-label="Collapse or expand menu"><svg viewBox="0 0 24 24"><path d="m13 7-5 5 5 5"/></svg></button><button data-native-tab="dashboard">Dashboard</button><button data-native-tab="students">Students</button><button data-native-tab="materials">Materials</button>';
+  const sidebar=document.createElement('aside');sidebar.className='native-sidebar';sidebar.innerHTML='<button type="button" class="native-sidebar-toggle classroom-sidebar-toggle" aria-label="Collapse or expand menu" onclick="toggleNativeSidebar()"><svg viewBox="0 0 24 24"><path d="m13 7-5 5 5 5"/></svg></button><button data-native-tab="dashboard">Dashboard</button><button data-native-tab="students">Students</button><button data-native-tab="materials">Materials</button>';
   layout.prepend(sidebar);
   document.querySelector('#teacher-app>.native-workspace').append(brand);
   lesson.remove();previewSample.remove();
@@ -183,6 +199,9 @@ try{
    check(menuToggle.getBoundingClientRect().width===40,theme+' menu trigger size differs');
    layout.classList.add('pp-mobile-open');
    check(getComputedStyle(sidebar).display==='flex'&&getComputedStyle(sidebar).position==='fixed',theme+' navigation overlay did not open');
+   check(getComputedStyle(sidebar.querySelector('.classroom-sidebar-toggle')).display==='none',theme+' desktop hit area visible in overlay');
+   sidebar.querySelector('.classroom-sidebar-toggle').click();
+   check(layout.classList.contains('sidebar-collapsed')===collapsed,theme+' overlay click changed desktop preference');
    check(Math.abs(buildTools.getBoundingClientRect().width-bar.width)<=2,theme+' opening navigation shrinks workspace');
    check(getComputedStyle(sidebar).backgroundColor===expectedGlass&&getComputedStyle(sidebar).backdropFilter==='blur(1px)',theme+' navigation overlay surface differs from header');
    layout.classList.remove('pp-mobile-open');
@@ -230,17 +249,24 @@ try{
      const gap=parseFloat(getComputedStyle(layout).columnGap);
      const collapse=sidebar.querySelector('.classroom-sidebar-toggle'),toggleBox=collapse.getBoundingClientRect();
      const navFirst=sidebar.querySelector('[data-native-tab]'),navBox=navFirst.getBoundingClientRect();
-     check(getComputedStyle(collapse).position==='absolute',theme+' collapse toggle reserves a row');
-     check(Math.abs((toggleBox.left+toggleBox.right)/2-side.right)<=2,theme+' collapse toggle not on sidebar boundary');
+     check(getComputedStyle(collapse).position==='absolute',theme+' rail hit area reserves a row');
+     check(Math.abs(toggleBox.left-side.left)<=2&&Math.abs(toggleBox.right-side.right)<=2&&Math.abs(toggleBox.top-side.top)<=2&&Math.abs(toggleBox.bottom-side.bottom)<=2,theme+' hit area does not cover the sidebar');
      check(Math.abs(navBox.top-side.top-parseFloat(getComputedStyle(sidebar).paddingTop))<=2,theme+' first nav item has extra top space');
-     check(toggleBox.width===28&&toggleBox.height===38,theme+' collapse toggle geometry');
-     const lastNav=[...sidebar.querySelectorAll('[data-native-tab]')].at(-1).getBoundingClientRect();
-     check(toggleBox.top>=lastNav.bottom+2&&Math.abs(side.bottom-toggleBox.bottom-8)<=2,theme+' collapse toggle not below menu');
-     check(getComputedStyle(collapse).backgroundColor===(theme==='dark'?'rgb(57, 50, 69)':'rgb(244, 245, 247)'),theme+' transparent collapse control');
-     const hit=document.elementFromPoint((toggleBox.left+toggleBox.right)/2,(toggleBox.top+toggleBox.bottom)/2);
-     check(hit===collapse||collapse.contains(hit),theme+' boundary control not clickable');
-     check((getComputedStyle(collapse.querySelector('svg')).transform!=='none')===collapsed,theme+' collapse arrow direction wrong');
-
+     check(getComputedStyle(collapse.querySelector('svg')).display==='none'&&getComputedStyle(collapse).backgroundColor==='rgba(0, 0, 0, 0)',theme+' arrow or visible button remains');
+     const hit=document.elementFromPoint((side.left+side.right)/2,side.bottom-8);
+     check(hit===collapse,theme+' empty sidebar space not clickable');
+     const navHit=document.elementFromPoint((navBox.left+navBox.right)/2,(navBox.top+navBox.bottom)/2);
+     check(navHit===navFirst||navFirst.contains(navHit),theme+' rail hit area blocks navigation');
+     navHit.click();
+     check(layout.classList.contains('sidebar-collapsed')===collapsed,theme+' navigation click toggled rail');
+     let saved;
+     window.ppSaveTeacherAppearance=patch=>{saved=patch;};
+     hit.click();
+     check(layout.classList.contains('sidebar-collapsed')!==collapsed&&saved?.sidebar_collapsed===!collapsed&&localStorage.getItem('pp-sidebar-collapsed')===(!collapsed?'1':'0'),theme+' empty-space click did not toggle and save');
+     collapse.click();
+     check(layout.classList.contains('sidebar-collapsed')===collapsed,theme+' second click did not restore rail');
+     delete window.ppSaveTeacherAppearance;
+ 
      check(Math.abs(content.left-mainRect.left)<=2,theme+' content has extra horizontal padding: '+tab.id);
      check(Math.abs(content.left-side.right-gap)<=2,theme+' sidebar gutter differs: '+tab.id);
      check(Math.abs(content.top-mainRect.top)<=2,theme+' content top differs: '+tab.id);
