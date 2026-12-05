@@ -54,10 +54,10 @@ function formattedTiles(source:string,old:SentenceTile[],rich=labelMarkdown(sour
  });
 }
 
-export function reconcileSentenceBulk(items:SentenceItem[],value:string):SentenceItem[]{
+export function reconcileSentenceBulk(items:SentenceItem[],value:string,markdown=true):SentenceItem[]{
  const sources=value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
- const exported=items.map(serializeSentenceBulk),used=new Set<number>();
- const plain=sources.map(source=>labelMarkdown(source)?.plain??source);
+ const exported=items.map(item=>markdown?serializeSentenceBulk(item):item.prompt),used=new Set<number>();
+ const plain=sources.map(source=>markdown?(labelMarkdown(source)?.plain??source):source);
  const matches=sources.map(source=>{
   const i=items.findIndex((_,j)=>!used.has(j)&&exported[j]===source);
   if(i>=0)used.add(i);return i;
@@ -76,7 +76,7 @@ export function reconcileSentenceBulk(items:SentenceItem[],value:string):Sentenc
   const old=items[matches[i]];
   if(old&&(source===exported[matches[i]]||source===old.prompt.trim()))return old;
   const item=old??blankSentence();
-  const tiles=formattedTiles(source,item.sentenceTiles);
+  const tiles=markdown?formattedTiles(source,item.sentenceTiles):rebuildSentence(source,item.sentenceTiles);
   return updateSentence(item,tiles);
  });
 }
