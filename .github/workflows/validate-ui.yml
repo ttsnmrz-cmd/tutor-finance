@@ -10,6 +10,7 @@ on:
       - 'legacy/js/calendar-live-entry.js'
       - 'legacy/js/app.js'
       - 'legacy/js/sidebar-toggle.js'
+      - 'legacy/js/platform-access.js'
       - 'legacy/js/platform-admin.js'
       - 'legacy/js/system-health.js'
       - 'tests/platform-admin.test.cjs'
@@ -72,6 +73,7 @@ jobs:
           set -euo pipefail
           node --check legacy/js/calendar-live-entry.js
           node --check legacy/js/app.js
+          node --check legacy/js/platform-access.js
           node --check legacy/js/platform-admin.js
           node --test tests/platform-admin.test.cjs tests/student-live-link.test.cjs
           node --check legacy/js/i18n.js
