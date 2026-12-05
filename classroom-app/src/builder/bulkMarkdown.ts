@@ -41,6 +41,6 @@ export function formattedBulkBlock(block:Block,kind:'gap'|'choice'):Block|null{
 // requires explicit confirmation until a lossless roundtrip is available.
 export function resolveBulkMarkdown(before:Block,formatted:Block):Block|null{
  if(hasExistingRichFormatting(formatted))return hasExistingRichFormatting(before)?null:formatted;
- const plain={...formatted,editorFormatting:before.editorFormatting};
+ const plain={...before,content:formatted.content,items:formatted.items};
  return preserveInlineFormatting(before,plain);
 }
