@@ -1555,6 +1555,18 @@ try{
   mount(React.createElement(StructureFixture));
   const structureList=await waitFor(()=>holder.querySelector('.mb-structure-list'),'structure list missing');
   const structureRow=n=>structureList.querySelector('[data-mb-block="row'+n+'"]');
+  const originalTheme=document.documentElement.getAttribute('data-theme'),row=structureRow(1),title=row.querySelector('.mb-select-exercise');
+  for(const theme of ['light','dark']){
+   document.documentElement.setAttribute('data-theme',theme);
+   const activeRow=structureRow(0),activeBg=getComputedStyle(activeRow).backgroundColor,rest=getComputedStyle(row).backgroundColor,h=row.getBoundingClientRect().height;
+   title.focus({preventScroll:true});
+   check(getComputedStyle(row).backgroundColor!==rest,'structure focus did not highlight whole row '+theme);
+   check(getComputedStyle(title).backgroundColor==='rgba(0, 0, 0, 0)'&&getComputedStyle(title).boxShadow==='none','nested exercise title is raised '+theme);
+   check(getComputedStyle(activeRow).backgroundColor===activeBg,'active exercise color lost '+theme);
+   check(Math.abs(row.getBoundingClientRect().height-h)<1,'structure row geometry changed '+theme);
+   title.blur();
+  }
+  if(originalTheme===null)document.documentElement.removeAttribute('data-theme');else document.documentElement.setAttribute('data-theme',originalTheme);
   structureList.scrollTop+=structureRow(3).getBoundingClientRect().top-structureList.getBoundingClientRect().top-2;
   const chosen=structureRow(5),before=structureList.scrollTop;
   flushSync(()=>chosen.querySelector('.mb-select-exercise').click());
