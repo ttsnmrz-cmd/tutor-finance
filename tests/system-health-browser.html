@@ -67,6 +67,14 @@ const supabaseClient={supabaseUrl:'https://synthetic.invalid',rpc:async name=>{
   check(info.open,'tooltip did not open');
   info.querySelector('summary').dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));
   check(!info.open,'Escape did not close tooltip');
+  info.dispatchEvent(new PointerEvent('pointerenter',{pointerType:'mouse'}));
+  check(info.open,'mouse hover did not show tooltip');
+  info.dispatchEvent(new PointerEvent('pointerleave',{pointerType:'mouse'}));
+  check(!info.open,'mouse exit pinned tooltip');
+  info.querySelector('summary').click();
+  check(info.open,'tap disclosure unavailable');
+  panel.querySelector('h2').dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));
+  check(!info.open,'outside header pointer did not dismiss tooltip');
   const healthTab=document.getElementById('tab-system-health'),adminTab=document.getElementById('tab-admin');
   healthTab.classList.add('hidden');adminTab.classList.remove('hidden');
   await ppAdminLoad();

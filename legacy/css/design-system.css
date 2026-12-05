@@ -1644,3 +1644,6 @@ html[data-theme="dark"] .pp-health-dashboard{--health-accent:#D2B7F6;--health-tr
  .pp-health-top .pp-health-history-buttons{justify-content:flex-start}
  .pp-health-top .pp-health-history-status[data-history-state=error]{text-align:left}
 }
+
+/* Information tooltip pointer bridge: no gap-induced flicker, no layout shift. */
+.pp-health-tooltip::before{content:'';position:absolute;top:-6px;left:0;right:0;height:6px;background:transparent}

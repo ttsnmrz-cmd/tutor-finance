@@ -329,6 +329,26 @@ function ppHealthRow(data,metric,history) {
   if (kind === 'bytes' && state !== 'unavailable' && ppHealthNumber(row?.value)!==null) facts.push(ppAdminFmt(row.value)+' B');
   for (const fact of facts) tooltip.append(ppAdminEl('div','',fact));
   info.append(summary,tooltip);
+  // Informational disclosure: hover/focus to read, native activation for touch.
+  let hover=false, pointerFocus=false;
+  info.addEventListener('pointerenter',event=>{
+    if(event.pointerType==='mouse'){hover=true;info.open=true;}
+  });
+  info.addEventListener('pointerleave',event=>{
+    if(event.pointerType==='mouse'){hover=false;info.open=false;}
+  });
+  summary.addEventListener('pointerdown',()=>{pointerFocus=true;});
+  summary.addEventListener('focus',()=>{
+    if(!pointerFocus)info.open=true;
+    pointerFocus=false;
+  });
+  summary.addEventListener('blur',()=>{pointerFocus=false;if(!hover)info.open=false;});
+  summary.addEventListener('click',event=>{
+    if(hover && event.detail>0){event.preventDefault();info.open=true;}
+  });
+  info.addEventListener('focusout',event=>{
+    if(!info.contains(event.relatedTarget)){if(!hover)info.open=false;}
+  });
   info.addEventListener('toggle',()=>{
     if(info.open) for(const other of item.closest('.pp-health-dashboard')?.querySelectorAll('.pp-health-info[open]') || []) if(other!==info) other.open=false;
   });
@@ -395,13 +415,13 @@ function ppAdminRenderHealth(panel) {
     if (!event.target.closest('.pp-health-history-more')) dashboard.querySelectorAll('.pp-health-history-more[open]').forEach(x=>x.open=false);
   });
   dashboard.addEventListener('keydown',event=>{
-    if(event.key==='Escape') dashboard.querySelectorAll('.pp-health-info[open],.pp-health-history-more[open]').forEach(x=>{x.open=false;x.querySelector('summary').focus();});
+    if(event.key==='Escape') dashboard.querySelectorAll('.pp-health-info[open],.pp-health-history-more[open]').forEach(x=>{x.querySelector('summary').focus();x.open=false;});
   });
   panel.replaceChildren(header,status,dashboard);
   // A single scoped outside-pointer listener, cleaned up on page replacement.
   const closeOutside=event=>{
     if(!dashboard.isConnected){document.removeEventListener('pointerdown',closeOutside,true);return;}
-    if(!event.target.closest?.('.pp-health-history-more')) dashboard.querySelectorAll('.pp-health-history-more[open]').forEach(x=>x.open=false);
+    for(const overlay of dashboard.querySelectorAll('.pp-health-history-more[open],.pp-health-info[open]')) if(!overlay.contains(event.target)) overlay.open=false;
   };
   document.addEventListener('pointerdown',closeOutside,true);
   const cleanup=new MutationObserver(()=>{
