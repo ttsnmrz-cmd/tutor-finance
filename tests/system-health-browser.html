@@ -43,6 +43,20 @@ const supabaseClient={supabaseUrl:'https://synthetic.invalid',rpc:async name=>{
  const button=name=>[...panel.querySelectorAll('button')].find(x=>x.textContent===name);
  const row=name=>[...panel.querySelectorAll('dt')].find(x=>x.textContent===name)?.parentElement;
  try{
+  const oldTheme=document.documentElement.dataset.theme;
+  const brightness=color=>{const c=document.createElement('canvas').getContext('2d');c.fillStyle=color;c.fillRect(0,0,1,1);const [r,g,b]=c.getImageData(0,0,1,1).data;return (r+g+b)/3;};
+  for(const theme of ['light','dark']){
+   document.documentElement.dataset.theme=theme;
+   const shell=ppMakeStartupSkeleton('student');document.body.append(shell);
+   const header=brightness(getComputedStyle(shell.querySelector('.pp-startup-header')).backgroundColor);
+   const canvas=brightness(getComputedStyle(shell).backgroundColor);
+   const card=brightness(getComputedStyle(shell.querySelector('.pp-skeleton-card')).backgroundColor);
+   const bar=brightness(getComputedStyle(shell.querySelector('.pp-skeleton-bar')).backgroundColor);
+   if(theme==='dark')check(header<95&&canvas<95&&card<95&&bar<115,'dark startup has light surfaces or bars');
+   else check(header>190&&canvas>190&&card>190&&bar>170,'light startup has dark surfaces');
+   shell.remove();
+  }
+  if(oldTheme===undefined)delete document.documentElement.dataset.theme;else document.documentElement.dataset.theme=oldTheme;
   for(const kind of ['dashboard','student','health']){
    const shell=ppMakeStartupSkeleton(kind);document.body.append(shell);
    check(shell.querySelector('.pp-content-skeleton[data-kind="'+kind+'"]'),'startup content shape missing');
