@@ -22,11 +22,23 @@ if ($LASTEXITCODE -ne 0) { throw 'Cannot list local containers.' }
 Write-Output '=== Previous QA application container ==='
 & docker ps -a --filter 'ancestor=profiprofit-qa-284' --format '{{.Names}} | {{.Image}} | {{.Status}} | {{.Ports}}'
 Write-Output '=== Local database inventory ==='
-$identity = (& docker inspect --format '{{index .Config.Labels "com.docker.compose.project"}}|{{index .Config.Labels "com.docker.compose.service"}}|{{.State.Running}}' $db 2>$null | Out-String).Trim()
-if ($LASTEXITCODE -ne 0 -or $identity -ne "$project|db|true") {
+$runningNames = @(& docker ps --filter "label=com.docker.compose.project=$project" --filter 'label=com.docker.compose.service=db' --format '{{.Names}}')
+if ($LASTEXITCODE -ne 0) { throw 'Cannot list running local QA databases.' }
+if ($runningNames -cnotcontains $db) {
     Write-Output 'Expected running local QA database not found. No SQL executed.'
     return
 }
+# Parse JSON in PowerShell instead of passing quoted Go template arguments.
+$inspectionJson = & docker inspect --type container $db
+if ($LASTEXITCODE -ne 0) { throw 'Cannot inspect local QA database.' }
+$inspection = @((($inspectionJson -join "`n") | ConvertFrom-Json))
+if ($inspection.Count -ne 1 -or
+    $inspection[0].Config.Labels.'com.docker.compose.project' -cne $project -or
+    $inspection[0].Config.Labels.'com.docker.compose.service' -cne 'db' -or
+    $inspection[0].State.Running -ne $true) {
+    throw 'Unexpected database container. No SQL executed.'
+}
+Remove-Variable inspectionJson, inspection
 $sql = @'
 BEGIN READ ONLY;
 SELECT jsonb_pretty(jsonb_build_object(
