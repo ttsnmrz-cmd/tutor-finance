@@ -17,9 +17,11 @@ function browser(server,legacy={}){
    setLanguage:value=>{language=value;listeners['profiprofit:language']?.({detail:{language}});},
    addEventListener:(event,listener)=>listeners[event]=listener,
   },
-  document:{getElementById:()=>null,querySelector:()=>({classList:{toggle:(_,value)=>{collapsed=value;}}})},
-  applyTheme:value=>{theme=value;storage.set('profiprofit-theme',value);},
+  document:{documentElement:{dataset:{}},getElementById:()=>null,querySelector:()=>({classList:{toggle:(_,value)=>{collapsed=value;}}})},
+  applyTheme:value=>{theme=value;context.document.documentElement.dataset.theme=value;storage.set('profiprofit-theme',value);},
+  ppApplyStudentBackground:()=>{},
   ppLegacyTeacherWallpaperChoice:()=>storage.get('pp-teacher-wallpaper')||'automatic',
+  ppTeacherWallpaperChoice:()=>vm.runInContext('ppTeacherAppearance?.value.wallpaper',context)||storage.get('pp-teacher-wallpaper')||'automatic',
   ppApplyTeacherWallpaper:()=>{wallpaper=vm.runInContext('ppTeacherAppearance.value.wallpaper',context);},
   supabaseClient:{from:()=>({
    select:()=>({eq:(_,id)=>({maybeSingle:async()=>({data:server.rows.get(id)||null,error:server.offline?'offline':null})})}),
@@ -36,6 +38,8 @@ function browser(server,legacy={}){
   })},
  };
  vm.createContext(context);vm.runInContext(section,context);
+ vm.runInContext(source.slice(source.indexOf('function toggleDarkMode('),source.indexOf('function toggleProfileMenu()')),context);
+ vm.runInContext(source.slice(source.indexOf('function ppTeacherWallpaperForTheme('),source.indexOf('function ppTeacherWallpaperImage(')),context);
  return {storage,listeners,context,values:()=>({theme,wallpaper,language,sidebar_collapsed:collapsed})};
 }
 
@@ -84,4 +88,43 @@ test('focus refreshes appearance from server without overwriting existing accoun
  assert.equal(first.values().theme,'light');
  assert.equal(first.values().wallpaper,'wallpaper-blue-light');
  assert.equal(server.rows.get('A').wallpaper,'wallpaper-blue-light');
+});
+
+test('teacher theme switch saves the matched wallpaper together with theme and preserves no-wallpaper/automatic',async()=>{
+ const server={rows:new Map()},f=browser(server);
+ await f.context.ppRestoreTeacherAppearance({id:'A'});
+ const tick=()=>new Promise(resolve=>setImmediate(resolve));
+ for(const [initial,expectedDark,expectedLight] of [
+  ['wallpaper-blue-light','dark','wallpaper-misty-lavender'],
+  ['wallpaper-lavender-ribbons','dark','wallpaper-misty-lavender'],
+  ['default','default','default'],
+  ['automatic','automatic','automatic']
+ ]){
+  f.context.ppSaveTeacherAppearance({wallpaper:initial});
+  await tick();
+  f.context.toggleDarkMode('teacher');await tick();
+  assert.equal(f.values().theme,'dark');
+  assert.equal(f.values().wallpaper,expectedDark);
+  assert.equal(server.rows.get('A').theme,'dark');
+  assert.equal(server.rows.get('A').wallpaper,expectedDark);
+  f.context.toggleDarkMode('teacher');await tick();
+  assert.equal(f.values().theme,'light');
+  assert.equal(f.values().wallpaper,expectedLight);
+  assert.equal(server.rows.get('A').wallpaper,expectedLight);
+ }
+ assert.equal(f.context.ppResolveTeacherWallpaper('automatic','dark'),'dark');
+ assert.equal(f.context.ppResolveTeacherWallpaper('automatic','light'),'wallpaper-misty-lavender');
+ assert.equal(f.context.ppResolveTeacherWallpaper('wallpaper-blue-light','dark'),'wallpaper-blue-light');
+});
+test('student or public theme toggle cannot alter saved teacher wallpaper; manual choice survives reload',async()=>{
+ const server={rows:new Map()},f=browser(server);
+ await f.context.ppRestoreTeacherAppearance({id:'A'});
+ f.context.ppSaveTeacherAppearance({wallpaper:'wallpaper-blue-light'});
+ await new Promise(resolve=>setImmediate(resolve));
+ f.context.toggleDarkMode();
+ assert.equal(server.rows.get('A').theme,'light');
+ assert.equal(server.rows.get('A').wallpaper,'wallpaper-blue-light');
+ const other=browser(server);
+ await other.context.ppRestoreTeacherAppearance({id:'A'});
+ assert.equal(other.values().wallpaper,'wallpaper-blue-light');
 });
