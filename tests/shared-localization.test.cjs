@@ -789,3 +789,151 @@ test('all offered exercise types use shared locale labels, including screenshot 
  assert.ok(picker.includes('localizedExerciseType(current.label)'));
  assert.ok(read('classroom-app/src/builder/MaterialStructure.tsx').includes('b.title.trim()||localizedExerciseType(exerciseLabel(b))'));
 });
+
+test('media, formatting and filler controls use typed shared system labels',()=>{
+ const catalogs=Object.fromEntries(['ru','en','pl'].map(l=>[l,JSON.parse(read('localization/'+l+'.json'))]));
+ const expected={
+  "classroom-app/src/builder/RichTextField.tsx": {
+    "count": 17,
+    "ids": [
+      "format.paragraph",
+      "format.heading",
+      "format.toolbar",
+      "format.paragraphStyle",
+      "format.strikethrough",
+      "format.textColor",
+      "format.highlight",
+      "format.bulletedList",
+      "format.numberedList",
+      "format.insertLink",
+      "format.linkUrl",
+      "format.clear"
+    ]
+  },
+  "classroom-app/src/builder/MediaExercise.tsx": {
+    "count": 35,
+    "ids": [
+      "media.accessError",
+      "common.retry",
+      "media.sync",
+      "media.loading",
+      "media.playYoutube",
+      "media.fileLimit",
+      "media.linkHint",
+      "exerciseType.addMedia",
+      "media.uploadHint",
+      "media.uploadFile",
+      "guide.disconnect.or",
+      "media.link",
+      "common.add",
+      "media.caption",
+      "media.optionalCaption",
+      "media.removeConfirm",
+      "media.remove",
+      "media.youtubeCaption",
+      "guide.closeLabel",
+      "media.chooseFiles",
+      "media.uploading",
+      "media.audio",
+      "media.audioLimit",
+      "media.video",
+      "media.videoLimit",
+      "media.recommendation"
+    ]
+  },
+  "classroom-app/src/builder/GalleryExercise.tsx": {
+    "count": 15,
+    "ids": [
+      "gallery.image",
+      "gallery.firstImage",
+      "gallery.previous",
+      "gallery.next",
+      "imageLabels.width",
+      "gallery.limit",
+      "gallery.addImages",
+      "gallery.description",
+      "gallery.removeConfirm",
+      "gallery.remove",
+      "gallery.storageHint",
+      "guide.closeLabel",
+      "gallery.chooseFiles",
+      "gallery.saving"
+    ]
+  },
+  "classroom-app/src/builder/FillersPanel.tsx": {
+    "count": 15,
+    "ids": [
+      "games.diceChallenge",
+      "games.wouldRather",
+      "games.randomQuestion",
+      "live.fillers",
+      "games.choose",
+      "games.new",
+      "settings.title",
+      "games.rules",
+      "games.back",
+      "games.wouldRatherPrompt",
+      "guide.disconnect.or",
+      "games.explainChoice",
+      "games.answerEnglish",
+      "games.rollAgain",
+      "games.another"
+    ]
+  },
+  "classroom-app/src/builder/LettersExercise.tsx": {
+    "count": 9,
+    "ids": [
+      "letters.shuffleHint",
+      "letters.word",
+      "columns.enterWord",
+      "letters.hint",
+      "vocabulary.deleteWord",
+      "columns.deleteWordConfirm",
+      "vocabulary.addWord",
+      "letters.rowHint"
+    ]
+  },
+  "classroom-app/src/builder/SentenceExercise.tsx": {
+    "count": 26,
+    "ids": [
+      "sentence.authorHint",
+      "sentence.drag",
+      "sentence.delete",
+      "sentence.deleteConfirm",
+      "sentence.text",
+      "sentence.enter",
+      "sentence.dragTile",
+      "sentence.tileText",
+      "sentence.deleteTile",
+      "sentence.deleteTileConfirm",
+      "sentence.joinTile",
+      "sentence.splitTile",
+      "sentence.addTile",
+      "sentence.add",
+      "exercise.notFilled",
+      "exercise.correct",
+      "exercise.tryAgain",
+      "columns.wordBank",
+      "sentence.allPlaced",
+      "sentence.position",
+      "exercise.check",
+      "exercise.correctCount"
+    ]
+  },
+  "classroom-app/src/builder/ExerciseResetButton.tsx": {
+    "count": 1,
+    "ids": [
+      "common.reset"
+    ]
+  }
+};
+ for(const [file,entry] of Object.entries(expected)){
+  const src=read(file);
+  for(const id of entry.ids){
+   assert.ok(src.includes("t('"+id+"')"),file+': '+id);
+   for(const locale of ['ru','en','pl'])assert.ok(catalogs[locale][id],locale+': '+id);
+  }
+ }
+ assert.equal(catalogs.en['media.fileLimit'],'Add up to 20 media files.');
+ assert.equal(catalogs.en['gallery.limit'],'A gallery can contain up to 30 images.');
+});

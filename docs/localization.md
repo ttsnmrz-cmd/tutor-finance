@@ -52,3 +52,6 @@ All four existing guide routes carry explicit `data-guide-message` keys on visib
 
 ### Exercise type label correction
 All system exercise type names (including legacy variants) share explicit localized display labels in the guided picker, type selector, overview, material structure, timing and preview navigation. Internal exercise codes, recommendation ordering, authored titles and English teaching examples remain unchanged. RU and draft PL display names are defined in the common catalog.
+
+## Phase 1k — Media, formatting and game control pilot
+76 additional shared keys for RichTextField, MediaExercise, GalleryExercise, FillersPanel, LettersExercise, SentenceExercise and ExerciseResetButton. Only literal system UI calls migrated; dynamic formatting labels, game-specific settings and other messages remain follow-up work. Existing teaching prompts, word pools, media captions, answer keys, Markdown, file limits, sync and storage logic untouched. Previously untranslated labels gain Russian translations. Polish disabled; native language review and browser QA pending.

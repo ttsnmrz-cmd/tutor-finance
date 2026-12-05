@@ -1,6 +1,6 @@
 import {useContext} from 'react';
 import {LiveAnswerContext,LiveAnswerBlock} from './liveAnswers';
-import {ui} from '../i18n';
+import {t} from '../i18n';
 
 /** Reset belongs to the interactive exercise action row, not the text wrapper. */
 export function ExerciseResetButton({available=true}:{available?:boolean}){
@@ -9,5 +9,5 @@ export function ExerciseResetButton({available=true}:{available?:boolean}){
  const reset=context.reset;
  const touched=Object.keys(context.values).some(key=>key.startsWith(id+':')&&!key.endsWith(':reset-epoch'));
  if(!touched)return null;
- return <button type="button" className="mb-exercise-reset-button" onClick={()=>reset(id)}>{ui('Reset')}</button>;
+ return <button type="button" className="mb-exercise-reset-button" onClick={()=>reset(id)}>{t('common.reset')}</button>;
 }
