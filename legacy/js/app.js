@@ -667,8 +667,8 @@ function switchTab(t,options={}){
     const query=params.toString();
     history[method]({tab:t},'',nextPath+(query?'?'+query:'')+location.hash);
   }
-  if(t==='admin')loadPlatformAdminDashboard();
-  if(t==='system-health')void loadPlatformSystemHealth();
+  if(t==='admin')return loadPlatformAdminDashboard();
+  if(t==='system-health')return loadPlatformSystemHealth();
   if(t==='materials')loadIntegratedMaterials();
 }
 window.addEventListener('popstate',()=>{
@@ -2874,8 +2874,8 @@ function showAppLoadingOverlay(mode='coins',kind='dashboard'){
   if(mode==='skeleton'&&typeof ppMakeStartupSkeleton==='function'){
     const shell=ppMakeStartupSkeleton(kind);
     document.body.append(shell);
-    let releaseContent=null;
-    return {attach(host,nextKind){if(!host||typeof ppBeginContentLoading!=='function')return;releaseContent?.();releaseContent=ppBeginContentLoading(host,nextKind||kind);shell.remove();},remove(){shell.remove();releaseContent?.();releaseContent=null;}};
+    // Keep this exact shell until the route is ready. Do not mount a second loader.
+    return {remove(){shell.remove();}};
   }
   const loader=document.createElement('div');
   loader.setAttribute('role','status');
@@ -2955,7 +2955,6 @@ async function initPublicStudent(){
     }
     await ppLoadAppearance(id);
     nameEl.textContent='Ученик: '+publicStudent.name;
-    if(loader.attach&&content){ensureStudentPortalLayout();content.classList.remove('hidden');loader.attach(content,'student');}
     try{
       const live=await ppStudentRpc('get_public_student_live_status',{p_student_id:id});
       if(!live.error&&Array.isArray(live.data)){publicStudentLiveStatuses=new Map(live.data.map(x=>[String(x.calendar_lesson_id),x]));publicLiveStatusReady=true;}
@@ -3244,7 +3243,6 @@ async function initApp(){
     // when an unrelated dashboard request fails, without dispatching a
     // "return to library" action that would close the restored editor.
     const initialTab=getTabFromPath();
-    loader.attach?.(document.getElementById('teacher-main'),startupKind);
     if(initialTab==='materials'){switchTab('materials',{history:false});materialRestore=waitForInitialMaterialRestore(session.user.id);}
     await loadTeacherTimezone(session.user?.id);
 
@@ -3276,7 +3274,7 @@ async function initApp(){
     renderWeek();
     renderDay();
     renderStudents();
-    if(initialTab!=='materials')switchTab(getTabFromPath(),{replace:true});
+    if(initialTab!=='materials')await switchTab(getTabFromPath(),{replace:true});
 
   }catch(e){
 
