@@ -303,7 +303,7 @@ html[data-theme="dark"] #lesson-modal .soft-input{border-color:#746b84!important
 <script src="/legacy/js/lessons.js?v=20261202-telegram-dialog"></script>
 <script src="/legacy/js/calendar.js?v=20261204-feedback-count"></script>
 <script src="/legacy/js/calendar-live-entry.js?v=20261203-picker-price"></script>
-<script src="/legacy/js/i18n.js?v=20261202-language-sync"></script>
+<script src="/legacy/js/i18n.js?v=20261205-guide-locale"></script>
 <!-- pages-trigger: routed-app-fix-20261122 -->
 <script>function toggleNativeSidebar(){const layout=document.querySelector('.native-layout');if(!layout)return;layout.classList.toggle('sidebar-collapsed');try{localStorage.setItem('pp-sidebar-collapsed',layout.classList.contains('sidebar-collapsed')?'1':'0');if(typeof ppSaveTeacherAppearance==='function')ppSaveTeacherAppearance({sidebar_collapsed:layout.classList.contains('sidebar-collapsed')})}catch(e){}}try{if(localStorage.getItem('pp-sidebar-collapsed')==='1')document.querySelector('.native-layout')?.classList.add('sidebar-collapsed')}catch(e){}</script><script>
 function ppMobileMenu(force){const layout=document.querySelector('#teacher-app .native-layout'),button=document.getElementById('pp-mobile-menu');if(!layout||!button)return;const open=typeof force==='boolean'?force:!layout.classList.contains('pp-mobile-open');layout.classList.toggle('pp-mobile-open',open);if(open){document.getElementById('teacher-header')?.classList.remove('pp-mobile-profile');document.getElementById('profile-menu')?.classList.add('hidden');}button.setAttribute('aria-expanded',String(open));document.querySelectorAll('[data-builder-menu]').forEach(el=>el.setAttribute('aria-expanded',String(open)));}
