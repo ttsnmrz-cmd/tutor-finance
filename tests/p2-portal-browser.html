@@ -56,8 +56,9 @@ try{
  check(fields.every(el=>getComputedStyle(el).borderTopWidth==='1px'&&getComputedStyle(el).borderTopColor==='rgb(130, 115, 143)'),'dark Settings needs distinct input borders');
  check(getComputedStyle(telegramLink).color==='rgb(229, 212, 255)','dark Telegram link lacks contrast');
  setLanguage(initialLanguage);
- const languageButton=document.createElement('button');languageButton.setAttribute('data-language-toggle','');languageButton.addEventListener('click',e=>e.stopPropagation());document.body.append(languageButton);
- const nextLanguage=initialLanguage==='ru'?'en':initialLanguage==='en'?'pl':'ru';languageButton.click();check(getLanguage()===nextLanguage&&document.documentElement.lang===nextLanguage&&localStorage.getItem('profiprofit-language')===nextLanguage,'teacher language click did not update or persist');languageButton.click();languageButton.click();check(getLanguage()===initialLanguage,'teacher language toggle did not switch back');languageButton.remove();
+ const languageSelect=document.createElement('select');languageSelect.setAttribute('data-language-select','');languageSelect.innerHTML='<option value="en">English</option><option value="ru">Русский</option><option value="pl">Polski</option>';document.body.append(languageSelect);
+ for(const lang of ['pl','en','ru',initialLanguage]){languageSelect.value=lang;languageSelect.dispatchEvent(new Event('change',{bubbles:true}));check(getLanguage()===lang&&document.documentElement.lang===lang&&localStorage.getItem('profiprofit-language')===lang,'teacher language dropdown did not update or persist '+lang);check(languageSelect.value===lang,'selector does not reflect current language');}
+ check(Array.from(languageSelect.options).map(o=>o.textContent).join('|')==='English|Русский|Polski','language names must remain native');languageSelect.remove();
  settings.remove();
 
  for(const theme of ['light','dark']){
