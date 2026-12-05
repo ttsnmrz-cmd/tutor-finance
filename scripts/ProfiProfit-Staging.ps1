@@ -714,7 +714,18 @@ services:
     volumes:
       - ./gateway-edit-name.conf:/etc/nginx/pp-site.conf:ro
 '@
-if([IO.File]::ReadAllText($writeConfig) -cne $expectedEdit -or [IO.File]::ReadAllText($writeOverlay) -cne $expectedEditYaml -or [IO.File]::ReadAllText($renameConfig) -cne $expectedRename -or [IO.File]::ReadAllText($renameOverlay) -cne $expectedRenameYaml){throw 'Reviewed gateway rules differ. No switch.'}
+$studentRoutes=@'
+    location = /rest/v1/rpc/issue_student_portal_token { if ($request_method != POST) { return 405; } proxy_pass http://rest:3000/rpc/issue_student_portal_token; }
+    location = /rest/v1/rpc/get_secure_student_cabinet { if ($request_method != POST) { return 405; } proxy_pass http://rest:3000/rpc/get_secure_student_cabinet; }
+    location = /rest/v1/rpc/get_secure_student_appearance { if ($request_method != POST) { return 405; } proxy_pass http://rest:3000/rpc/get_secure_student_appearance; }
+    location = /rest/v1/rpc/save_secure_student_appearance { if ($request_method != POST) { return 405; } proxy_pass http://rest:3000/rpc/save_secure_student_appearance; }
+    location = /rest/v1/rpc/get_secure_calendar_notes { if ($request_method != POST) { return 405; } proxy_pass http://rest:3000/rpc/get_secure_calendar_notes; }
+    location = /rest/v1/rpc/get_secure_student_homework { if ($request_method != POST) { return 405; } proxy_pass http://rest:3000/rpc/get_secure_student_homework; }
+    location = /rest/v1/rpc/get_secure_student_live_status { if ($request_method != POST) { return 405; } proxy_pass http://rest:3000/rpc/get_secure_student_live_status; }
+'@
+$expectedPortal=$expectedRename.Replace('    location / { return 404; }',($studentRoutes+[char]10+'    location / { return 404; }'))
+$actualRename=[IO.File]::ReadAllText($renameConfig)
+if([IO.File]::ReadAllText($writeConfig) -cne $expectedEdit -or [IO.File]::ReadAllText($writeOverlay) -cne $expectedEditYaml -or ($actualRename -cne $expectedRename -and $actualRename -cne $expectedPortal) -or [IO.File]::ReadAllText($renameOverlay) -cne $expectedRenameYaml){throw 'Reviewed gateway rules differ. No switch.'}
 
 $baselineName='site-prepared-f75a5a081f0a'
 $baseline=Join-Path $root $baselineName
