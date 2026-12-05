@@ -98,3 +98,16 @@ test('gap bulk serialization escapes literal stars and keeps unchanged answer si
  assert.equal(added.items[1],original.items[0]);
  assert.equal(added.items[2],original.items[1]);
 });
+
+test('opt-in Markdown preserves escape markers outside choice groups and literal option text',()=>{
+ const parsed=parseInlineChoices(String.raw`**Read** \[note\] [\*literal | *x\|y]`,true);
+ assert.equal(parsed.ok,true);
+ assert.equal(parsed.parts[0],String.raw`**Read** \[note\] `);
+ assert.deepEqual(parsed.parts[1],{options:['*literal','x|y'],correct:1});
+});
+test('opt-in gap Markdown accepts underline but never raw gap tokens',()=>{
+ const parsed=parseTypedGaps(String.raw`[b]Read[/b] __carefully__ \* then **aisle seat**.`,true);
+ assert.deepEqual(parsed,{ok:true,content:String.raw`[b]Read[/b] __carefully__ \* then ____.`,answers:['aisle seat']});
+ assert.equal(parseTypedGaps('Type ____ here.',true).ok,false);
+ assert.equal(parseTypedGaps('__carefully__').ok,false);
+});
