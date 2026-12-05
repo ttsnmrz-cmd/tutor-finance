@@ -91,6 +91,12 @@ const supabaseClient={supabaseUrl:'https://synthetic.invalid',rpc:async name=>{
   const historyStatus=()=>historyPanel().querySelector('.pp-health-history-status');
   const historySave=()=>historyPanel().querySelector('.pp-health-history-save');
   check(historyStatus().dataset.historyState==='empty','initial history status');
+  check(historyPanel().parentElement.classList.contains('pp-health-top'),'history controls not in overview');
+  check(!historyPanel().querySelector('h3'),'redundant history heading');
+  check(historySave().title.includes('Сохраните первый снимок'),'save hint missing');
+  check(getComputedStyle(historySave()).backgroundColor==='rgb(166, 107, 0)'&&getComputedStyle(historySave()).color==='rgb(255, 255, 255)','approved mustard and white text not applied');
+  check(historySave().getAttribute('aria-describedby')===historyStatus().id,'status not accessible');
+  check(historyPanel().querySelector('button:not(.pp-health-history-save)').title.includes('предыдущий JSON'),'load hint missing');
   check(historyPanel().querySelector('.pp-health-history-more').hidden,'empty clear menu visible');
   let downloadName=null;
   const originalClick=HTMLAnchorElement.prototype.click;
@@ -100,9 +106,16 @@ const supabaseClient={supabaseUrl:'https://synthetic.invalid',rpc:async name=>{
   check(historyStatus().dataset.historyState==='exported','download status missing');
   check(historyStatus().textContent.includes('Скачивание запущено'),'download claimed saved on disk');
   check(historySave().textContent==='Сохранить снова','save again label');
+  check(historySave().title.includes('Скачивание запущено'),'download feedback tooltip missing');
   check(!historyPanel().querySelector('.pp-health-history-more').hidden,'clear menu unavailable');
   historyPanel().querySelector('.pp-health-history-more summary').click();
   check(historyPanel().querySelector('.pp-health-history-more').open,'more menu inaccessible');
+  panel.querySelector('h2').dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));
+  check(!historyPanel().querySelector('.pp-health-history-more').open,'outside pointer did not close menu');
+  historyPanel().querySelector('.pp-health-history-more summary').click();
+  historyPanel().querySelector('.pp-health-history-more summary').dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));
+  check(!historyPanel().querySelector('.pp-health-history-more').open,'Escape did not close menu');
+  historyPanel().querySelector('.pp-health-history-more summary').click();
   historyPanel().querySelector('.pp-health-history-more button').click();
   check(historyStatus().dataset.historyState==='empty'&&!ppAdminState.health.history&&!ppAdminState.health.historyExport,'clear did not reset status');
   // Real renderer: no fabricated baseline, imported history, unit and locale coverage.
