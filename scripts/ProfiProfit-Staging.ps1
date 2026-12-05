@@ -139,12 +139,12 @@ try{
  try{$package=ConvertFrom-Json -InputObject ($reader.ReadToEnd())}finally{$reader.Dispose()}
  if($package.pr -ne [int]$entry.pr -or $package.sha -cne $revision -or $package.base -cne $baseRevision -or @($package.files).Count -ne $expected.Count){throw 'Wrong PR artifact.'}
  foreach($path in $expected){
-  $entry=@($entries | Where-Object {$_.FullName -ceq $path})
+  $zipEntry=@($entries | Where-Object {$_.FullName -ceq $path})
   $record=@($package.files | Where-Object {$_.path -ceq $path})
-  if($entry.Count -ne 1 -or $record.Count -ne 1 -or $entry[0].Length -gt 20000000 -or $record[0].sha256 -cnotmatch '^[0-9a-f]{64}$'){throw 'Missing, duplicate or invalid package file.'}
+  if($zipEntry.Count -ne 1 -or $record.Count -ne 1 -or $zipEntry[0].Length -gt 20000000 -or $record[0].sha256 -cnotmatch '^[0-9a-f]{64}$'){throw 'Missing, duplicate or invalid package file.'}
   $target=Join-Path $temp ($path.Replace('/','\'))
   $null=New-Item -ItemType Directory -Path ([IO.Path]::GetDirectoryName($target)) -Force
-  $inputStream=$entry[0].Open();$outputStream=[IO.File]::Create($target)
+  $inputStream=$zipEntry[0].Open();$outputStream=[IO.File]::Create($target)
   try{$inputStream.CopyTo($outputStream)}finally{$inputStream.Dispose();$outputStream.Dispose()}
   if((Get-FileHash -LiteralPath $target -Algorithm SHA256).Hash.ToLowerInvariant() -cne $record[0].sha256){throw 'Package file digest mismatch.'}
  }
@@ -956,22 +956,33 @@ $open.Add_Click({
    $entry=@($script:catalog.entries)[$list.SelectedIndex-1]
    Assert-ReviewFresh $entry
    if(-not(Test-Path -LiteralPath (Join-Path $root (StageFolder $entry)))){
-    $url='https://github.com/ttsnmrz-cmd/tutor-finance/actions/runs/'+$entry.run+'/artifacts/'+$entry.artifact
-    $ok=[Windows.Forms.MessageBox]::Show($form,'Download the approved artifact in your signed-in GitHub browser, then select its ZIP. Open the download page?','Approved artifact',[Windows.Forms.MessageBoxButtons]::YesNoCancel)
-    if($ok -eq [Windows.Forms.DialogResult]::Cancel){return}
-    if($ok -eq [Windows.Forms.DialogResult]::Yes){Start-Process $url}
-    $zipDialog=New-Object Windows.Forms.OpenFileDialog
-    $zipDialog.Filter='GitHub artifact ZIP (*.zip)|*.zip'
-    $zipDialog.InitialDirectory=Join-Path $env:USERPROFILE 'Downloads'
-    if($zipDialog.ShowDialog($form) -ne [Windows.Forms.DialogResult]::OK){return}
-    Prepare-StagePackage $entry $zipDialog.FileName
+    $downloads=Join-Path $env:USERPROFILE 'Downloads'
+    $archiveName='profiprofit-stage-pr'+[int]$entry.pr+'-'+$entry.head.Substring(0,12)
+    $archive=$null
+    if(Test-Path -LiteralPath $downloads -PathType Container){
+     foreach($candidate in @(Get-ChildItem -LiteralPath $downloads -File -Filter ($archiveName+'*.zip') | Sort-Object LastWriteTime -Descending)){
+      if((Get-FileHash -LiteralPath $candidate.FullName -Algorithm SHA256).Hash.ToLowerInvariant() -ceq $entry.digest){$archive=$candidate.FullName;break}
+     }
+    }
+    if(-not $archive){
+     $url='https://github.com/ttsnmrz-cmd/tutor-finance/actions/runs/'+$entry.run+'/artifacts/'+$entry.artifact
+     $ok=[Windows.Forms.MessageBox]::Show($form,'Download the approved artifact in your signed-in GitHub browser, then select its ZIP. Open the download page?','Approved artifact',[Windows.Forms.MessageBoxButtons]::YesNoCancel)
+     if($ok -eq [Windows.Forms.DialogResult]::Cancel){return}
+     if($ok -eq [Windows.Forms.DialogResult]::Yes){Start-Process $url}
+     $zipDialog=New-Object Windows.Forms.OpenFileDialog
+     $zipDialog.Filter='GitHub artifact ZIP (*.zip)|*.zip'
+     $zipDialog.InitialDirectory=$downloads
+     if($zipDialog.ShowDialog($form) -ne [Windows.Forms.DialogResult]::OK){return}
+     $archive=$zipDialog.FileName
+    }
+    Prepare-StagePackage $entry $archive
     Refresh-StageList
    }
    $script:chosen=$entry
   }
   $script:confirmed=$true
   $form.Close()
- }catch{[void][Windows.Forms.MessageBox]::Show($form,$_.Exception.Message,'Version not prepared')}
+ }catch{[void][Windows.Forms.MessageBox]::Show($form,($_.Exception.Message+"`n"+$_.ScriptStackTrace),'Version not prepared')}
 })
 [void]$form.ShowDialog()
 $form.Dispose()
