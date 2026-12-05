@@ -685,6 +685,12 @@ html[data-theme="dark"] .mb-exercise-type-picker{--pp-type-icon:#c8a9ee;}
 .mb-builder .mb-free-mode-toolbar>.mb-free-mode-controls{display:flex;align-items:center;gap:3px;margin-inline-start:auto;flex:0 1 var(--mb-mode-label-width);width:var(--mb-mode-label-width);max-width:100%;min-height:28px;min-width:0;}
 .mb-builder .mb-free-mode-controls>.mb-free-mode-setting{flex:1 1 auto;width:auto;min-width:0;margin:0;cursor:pointer;line-height:1.3;}
 .mb-builder .mb-free-mode-controls>.mb-author-help{margin-inline-start:auto;}
+/* Two-column authoring: the same shared swap position as Matching. */
+.mb-builder .mb-free-mode-toolbar.mb-columns-flip-toolbar{display:grid;grid-template-columns:minmax(0,1fr) 32px minmax(0,1fr);align-items:center;gap:6px 12px;}
+.mb-builder .mb-columns-flip-toolbar>.mb-tf-buttons{justify-self:start;max-width:100%;}
+.mb-builder .mb-columns-flip-toolbar>.mb-columns-flip{justify-self:center;}
+.mb-builder .mb-columns-flip-toolbar>.mb-free-mode-controls{justify-self:end;}
+@container builder (max-width:480px){.mb-builder .mb-free-mode-toolbar.mb-columns-flip-toolbar{grid-template-columns:minmax(0,1fr) minmax(0,1fr);}.mb-builder .mb-columns-flip-toolbar>.mb-free-mode-controls{grid-column:2;grid-row:1;}.mb-builder .mb-columns-flip-toolbar>.mb-columns-flip{grid-column:1/-1;grid-row:2;}}
 .mb-builder .mb-text-image-only{display:flex;align-items:center;gap:5px;}
 .mb-builder .mb-tf-buttons:has(>.mb-author-help){flex-wrap:wrap;}
 .mb-builder .mb-image-label-toolbar>.mb-author-help{margin-inline-start:auto;}
