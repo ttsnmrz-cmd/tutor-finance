@@ -2,7 +2,7 @@ name: Check full staging Windows launcher
 on:
   push:
     branches: [feature/local-staging-301-auth]
-    paths: ['scripts/ProfiProfit-Staging.ps1', '.github/workflows/check-full-staging-launcher.yml']
+    paths: ['scripts/ProfiProfit-Staging.ps1', 'scripts/Enable-FullStagingStudentCabinet.ps1', '.github/workflows/check-full-staging-launcher.yml']
 permissions:
   contents: read
 jobs:
@@ -30,3 +30,8 @@ jobs:
           $catalog=ConvertFrom-Json -InputObject $seed.Groups[1].Value
           if($catalog.repository -cne 'ttsnmrz-cmd/tutor-finance' -or @($catalog.entries).Count -ne 1 -or $catalog.entries[0].pr -ne 326 -or @($catalog.entries[0].files).Count -ne 31){throw 'Catalog seed differs'}
           Write-Output 'PASS: Windows PowerShell 5.1 parses launcher; initial reviewed catalog shape verified.'
+          $portal=Join-Path $PWD 'scripts\Enable-FullStagingStudentCabinet.ps1'
+          $tokens=$null;$errors=$null
+          $null=[System.Management.Automation.Language.Parser]::ParseFile($portal,[ref]$tokens,[ref]$errors)
+          if(@($errors).Count){$errors | ForEach-Object { Write-Output $_.Message };throw 'Portal script parser check failed'}
+          Write-Output 'PASS: student cabinet enable script parses in Windows PowerShell.'
