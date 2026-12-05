@@ -99,7 +99,13 @@ const supabaseClient={supabaseUrl:'https://synthetic.invalid',rpc:async name=>{
   const historyStatus=()=>historyPanel().querySelector('.pp-health-history-status');
   const historySave=()=>historyPanel().querySelector('.pp-health-history-save');
   check(historyStatus().dataset.historyState==='empty','initial history status');
-  check(historyPanel().parentElement.classList.contains('pp-health-top'),'history controls not in overview');
+  check(historyPanel().closest('.pp-health-heading')&&historyPanel().parentElement===button('Обновить').parentElement,'history controls not beside refresh');
+  check(!panel.querySelector('.pp-health-top .pp-health-history-actions')&&panel.querySelector('.pp-health-top').children.length===2,'overview still contains controls');
+  if(innerWidth>=1000){
+    const refresh=button('Обновить').getBoundingClientRect(),save=historySave().getBoundingClientRect(),load=historyPanel().querySelector('button:not(.pp-health-history-save)').getBoundingClientRect();
+    check(Math.abs(refresh.top-save.top)<3&&Math.abs(load.top-save.top)<3,'desktop action row not aligned');
+    check(Math.abs(refresh.height-save.height)<2&&Math.abs(load.height-save.height)<2,'action heights differ');
+  }
   check(!historyPanel().querySelector('h3'),'redundant history heading');
   check(historySave().title.includes('Сохраните первый снимок'),'save hint missing');
   check(getComputedStyle(historySave()).backgroundColor==='rgb(166, 107, 0)'&&getComputedStyle(historySave()).color==='rgb(255, 255, 255)','approved mustard and white text not applied');
@@ -116,6 +122,7 @@ const supabaseClient={supabaseUrl:'https://synthetic.invalid',rpc:async name=>{
   check(historySave().textContent==='Сохранить снова','save again label');
   check(historySave().title.includes('Скачивание запущено'),'download feedback tooltip missing');
   check(!historyPanel().querySelector('.pp-health-history-more').hidden,'clear menu unavailable');
+  check(historyPanel().closest('.pp-health-page')===panel.querySelector('.pp-health-dashboard').parentElement,'menu and dashboard event scope separated');
   historyPanel().querySelector('.pp-health-history-more summary').click();
   check(historyPanel().querySelector('.pp-health-history-more').open,'more menu inaccessible');
   panel.querySelector('h2').dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));

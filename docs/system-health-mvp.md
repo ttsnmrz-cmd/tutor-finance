@@ -28,3 +28,5 @@ Numeric history is supported for project database/storage gauges and the seven o
 Still pending: approved automated collection and authenticated history delivery from Hetzner, shared durable archive workflow, database table/index metadata drill-down, verified usage API and analytics windows. Do not copy broad production credentials to the server; see #276. Demo uses synthetic history only.
 
 The history toolbar highlights Save today's snapshot in mustard, makes Load history secondary, and puts Clear loaded history in a disclosure menu. The status reports download requested (not verified file persistence); after a newer refresh it prompts to save the updated snapshot. The user must retain the downloaded JSON and load it on the next visit. No persistent client-side status or automatic collection is introduced.
+
+The history controls now share the System Health heading row with Refresh (Save, Load, optional More, then Refresh). The overview below contains only alerts and the Fair Use deadline; existing control styles, menu dismissal, and accessible history status are retained. The toolbar wraps when the available width is insufficient.
