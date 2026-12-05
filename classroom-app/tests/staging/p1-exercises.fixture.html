@@ -764,6 +764,13 @@ try{
   function StyledColumns(){const [block,setBlock]=useState(styled);return React.createElement(ExerciseEditor,{block,onChange:next=>{edited=next;setBlock(next);},onSave:()=>{},saveStatus:'saved'});}
   mount(React.createElement(StyledColumns));
   check(holder.querySelector('.mb-column-name textarea')?.value==='Advantages'&&!holder.querySelector('.mb-column-name .mb-format-toolbar,.mb-column-name .mb-rich-input'),'column title must be plain');
+  const beforeFlipItems=edited.items;
+  const flipColumns=holder.querySelector('button[aria-label="Flip columns"]');
+  check(flipColumns,'missing compact flip columns action');
+  flushSync(()=>flipColumns.click());
+  check(edited.columns[0].id==='b'&&edited.columns[1].id==='a'&&edited.items===beforeFlipItems,'flip changed words or their keys');
+  flushSync(()=>flipColumns.click());
+  check(edited.columns[0].id==='a'&&edited.items===beforeFlipItems,'second flip did not restore original order');
   const moveColumn=holder.querySelector('.mb-column-name button[aria-label^="Move column"]');
   flushSync(()=>moveColumn.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowRight',bubbles:true})));
   check(edited.columns[1].id==='a'&&edited.columns[1].editorFormatting.title.html==='<strong>Advantages</strong>'&&edited.items[0].expected==='a','column reorder lost format or assignment');
@@ -1107,8 +1114,17 @@ try{
  check(typedFields().map(e=>e.dataset.result).join(',')==='correct,correct,incorrect,incorrect,incorrect,empty,correct,incorrect','typed normalization or punctuation regression');
  check(typedFields()[0].querySelector('input').value===normalizedAnswers[0],'normalization must preserve entered text');
  check(holder.querySelector('.mb-inline-check [role="status"]').textContent.includes('3 / 8'),'normalized score mismatch');
+ // Empty independent instructions must not duplicate the optional Add text action.
+ {
+  const block={...base,id:'one-add-text',type:'matching',content:'',instructions:'',items:[]};
+  let saved=block;
+  function OneTextFixture(){const [current,setCurrent]=useState(block);return React.createElement(ExerciseEditor,{block:current,onChange:next=>{saved=next;setCurrent(next);},onSave:()=>{},saveStatus:'saved'});}
+  mount(React.createElement(OneTextFixture));
+  check(!holder.querySelector('[data-exercise-field="instructions"]')&&holder.querySelector('[data-exercise-field="content"] button')?.textContent.includes('Add text'),'duplicate empty Add instructions action');
+  check(saved===block,'opening compact editor must not change data');
+ }
  // Media text uses the same rich editor and preserves old URL-based lessons.
- const legacyMedia={...base,id:'media-test',type:'video',content:'https://www.youtube.com/watch?v=dQw4w9WgXcQ',items:[],legacyMediaCaption:'Old caption'};
+ const legacyMedia={...base,id:'media-test',type:'video',content:'https://www.youtube.com/watch?v=dQw4w9WgXcQ',items:[],legacyMediaCaption:'Old caption',instructions:'Existing instructions.',editorFormatting:{instructions:{plain:'Existing instructions.',html:'<strong>Existing instructions.</strong>'}}};
  let editedMedia=legacyMedia;
  function MediaEditorFixture(){const [block,setBlock]=useState(legacyMedia);return React.createElement(ExerciseEditor,{block,assetScope:'',canJoinPrevious:true,onSave:()=>{},saveStatus:'saved',onChange:next=>{editedMedia=next;setBlock(next);}});}
  mount(React.createElement(MediaEditorFixture));
@@ -1116,9 +1132,10 @@ try{
  check(holder.querySelector('.mb-exercise-meta-row .mb-join-previous')&&holder.querySelector('.mb-exercise-meta-row .mb-teacher-note-editor')&&!mediaOptions.querySelector('.mb-join-previous')&&mediaOptions.querySelector('button[aria-expanded="false"]'),'join must share teacher note row and optional text starts collapsed');
  check(!holder.querySelector('[data-exercise-field="content"] .mb-rich-input'),'media editor should start collapsed');
  const publicInstructions=holder.querySelector('[data-exercise-field="instructions"]');
- check(publicInstructions&&publicInstructions!==mediaOptions.closest('[data-exercise-field]'),'Instructions and media text must be separate editors');
+ check(publicInstructions&&publicInstructions!==mediaOptions.closest('[data-exercise-field]'),'Existing Instructions must remain accessible and independent of media text');
  publicInstructions.querySelector('button[aria-expanded="false"]').click();
  const publicEditor=await waitFor(()=>holder.querySelector('[data-exercise-field="instructions"] .mb-rich-input'),'public instructions editor missing');
+ check(publicEditor.querySelector('strong')?.textContent==='Existing instructions.','existing rich instructions lost');
  publicEditor.innerHTML='<strong>Watch the clip.</strong>';
  publicEditor.dispatchEvent(new Event('input',{bubbles:true}));
  await waitFor(()=>editedMedia.instructions==='Watch the clip.','public instructions not saved');
