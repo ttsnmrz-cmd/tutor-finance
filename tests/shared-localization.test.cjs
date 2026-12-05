@@ -105,3 +105,207 @@ test('dashboard/calendar shared keys and status labels retain canonical codes',(
  assert.match(read('legacy/js/app.js'),/ppSharedMessage\?\.\('dashboard\.activeStudents'\)/);
  assert.match(read('legacy/js/calendar.js'),/ppSharedMessage\?\.\('calendar\.inProgress'\)/);
 });
+
+test('student and payment system messages use shared IDs without changing stored codes',()=>{
+ const script=read('legacy/js/i18n.js');
+ const anchor='  function translateForNode(value,node){';
+ const instrumented=script.replace(anchor,'  window.studentKey=translateStudentKey;window.studentNode=translateForNode;\n'+anchor);
+ const window={addEventListener(){},dispatchEvent(){}};
+ const doc={addEventListener(){},querySelectorAll(){return []},documentElement:{},getElementById(){return null}};
+ vm.runInNewContext(instrumented,{window,document:doc,localStorage:{getItem(){return 'ru'},setItem(){}},CustomEvent:class{}});
+ const catalogs=Object.fromEntries(['ru','en','pl'].map(l=>[l,JSON.parse(read('localization/'+l+'.json'))]));
+ const paymentSource=read('legacy/js/payment-creation.js');
+ for(const locale of ['en','ru','en','ru']){
+  window.setLanguage(locale);
+  for(const id of Object.keys(catalogs.en).filter(k=>k.startsWith('students.'))){
+   assert.equal(window.studentKey('old copy',id),catalogs[locale][id],id);
+   assert.equal(window.studentKey('old copy',id,'pl'),catalogs.pl[id],id);
+  }
+  for(const id of Object.keys(catalogs.en).filter(k=>k.startsWith('payments.'))){
+   assert.equal(window.ppSharedMessage(id),catalogs[locale][id],id);
+   assert.ok(paymentSource.includes("paymentMessage('"+id+"'"),id);
+  }
+  const element={closest:s=>s==='#tab-students'?{}:null,getAttribute:s=>s==='data-student-message'?'students.balance':null};
+  assert.equal(window.studentNode('Balance',{nodeType:3,parentElement:element}),catalogs[locale]['students.balance']);
+ }
+ assert.equal(window.studentKey('Private student name','unknown','pl'),'Private student name');
+ assert.match(paymentSource,/pp-payment-operation:v2:/);
+ assert.match(paymentSource,/reconcile_payment_operation/);
+});
+
+test('materials and builder system controls use shared message IDs, not authored content',()=>{
+ const catalogs=Object.fromEntries(['ru','en','pl'].map(l=>[l,JSON.parse(read('localization/'+l+'.json'))]));
+ const expected={
+  "classroom-app/src/materials/MaterialsLibraryPreview.tsx": [
+    "materials.leaveLesson",
+    "materials.changeMaterial",
+    "materials.connected",
+    "materials.backBuilder",
+    "materials.breadcrumbs",
+    "materials.vocabularySets",
+    "materials.library",
+    "materials.hideFolders",
+    "materials.folderTree",
+    "materials.newMaterial",
+    "materials.newFolder",
+    "materials.libraryActions",
+    "materials.renameFolder",
+    "common.move",
+    "materials.search",
+    "materials.searchPlaceholder",
+    "materials.cardView",
+    "materials.listView",
+    "materials.sort",
+    "materials.sortUpdated",
+    "materials.sortName",
+    "materials.name",
+    "materials.updated",
+    "materials.status",
+    "materials.cefrLevel",
+    "materials.actionsFor",
+    "common.delete"
+  ],
+  "classroom-app/src/materials/FolderDialog.tsx": [
+    "calendar.close",
+    "materials.destinationFolder",
+    "common.title",
+    "common.cancel"
+  ],
+  "classroom-app/src/builder/MaterialBuilder.tsx": [
+    "builder.couldNotSave",
+    "settings.title",
+    "builder.draft",
+    "builder.ready",
+    "materials.breadcrumbs",
+    "materials.library",
+    "builder.title",
+    "builder.materialTitle",
+    "builder.lesson",
+    "calendar.minutes",
+    "builder.optionalSettings",
+    "builder.preview",
+    "builder.recovered",
+    "builder.retrySave",
+    "builder.downloadRecovery",
+    "builder.reloadConfirm",
+    "builder.reloadDraft",
+    "builder.empty",
+    "builder.addSection",
+    "payments.saving",
+    "calendar.close",
+    "builder.customSection",
+    "builder.lessonStage",
+    "builder.sectionName",
+    "builder.enterSectionName",
+    "common.title",
+    "builder.destinationSection",
+    "builder.deleteExerciseConfirm",
+    "common.cancel",
+    "common.delete"
+  ]
+};
+ for(const [file,ids] of Object.entries(expected)){
+  const src=read(file);
+  for(const id of ids){
+   assert.ok(src.includes("t('"+id+"')"),file+': '+id);
+   for(const locale of ['ru','en','pl'])assert.ok(catalogs[locale][id],locale+': '+id);
+  }
+ }
+ const builder=read('classroom-app/src/builder/MaterialBuilder.tsx');
+ assert.ok(builder.includes("addSection(current,ui('New section'))"),'default authored section title remains unchanged');
+ assert.ok(builder.includes("ui('copy')"),'copy title behavior remains unchanged');
+ assert.match(builder,/value=\{plan\.title\}/);
+ assert.equal(catalogs.en['builder.deleteExerciseConfirm'],'Delete this exercise from the draft? Published versions and student answers will not change.');
+ assert.equal(catalogs.ru['builder.deleteExerciseConfirm'],'Удалить это упражнение из черновика? Опубликованные версии и ответы учеников не изменятся.');
+});
+
+test('live workspace and preview toolbar use typed shared system labels',()=>{
+ const catalogs=Object.fromEntries(['ru','en','pl'].map(l=>[l,JSON.parse(read('localization/'+l+'.json'))]));
+ const expected={
+  "classroom-app/src/live/LiveWorkspace.tsx": [
+    "live.loadingLessons",
+    "live.sessions",
+    "live.sessionDescription",
+    "live.student",
+    "live.chooseStudent",
+    "live.startDemoSession",
+    "live.lesson",
+    "live.noSessions",
+    "live.backSessions",
+    "live.followTeacher",
+    "live.bringStudent",
+    "live.followMe",
+    "live.pointer",
+    "live.stop",
+    "live.start",
+    "settings.timer",
+    "live.takeEditingControl",
+    "live.editingControlHint",
+    "live.takeControl",
+    "live.unsavedNotes",
+    "live.recoverNotes",
+    "live.keepServerNotes",
+    "live.teacherOpened",
+    "live.noExercises",
+    "live.exercise",
+    "live.loadingLesson",
+    "live.resizeNotes",
+    "live.lessonStages",
+    "live.lessonPlan",
+    "live.emptyStage",
+    "lessonStatus.conducted",
+    "live.exercises",
+    "live.exerciseActions",
+    "live.focusExercise",
+    "live.notes",
+    "format.bold",
+    "format.italic",
+    "format.bullets",
+    "live.sharedNotes",
+    "live.pronunciationCard",
+    "live.closePronunciation",
+    "live.showIpa",
+    "live.addPronunciationNotes",
+    "live.ipaTranscription",
+    "live.accent",
+    "live.unspecifiedAccent",
+    "live.dictionaryVariants",
+    "live.chooseVariant",
+    "live.teacherComment",
+    "live.checkingPronunciation"
+  ],
+  "classroom-app/src/builder/PreviewWorkspaceTools.tsx": [
+    "live.pronounce",
+    "live.sendToNotes",
+    "live.pointer",
+    "live.draw",
+    "common.clear",
+    "common.done",
+    "settings.timer",
+    "live.followRequiresSession",
+    "live.bringHere",
+    "live.fillers",
+    "common.reset",
+    "builder.back",
+    "live.notes",
+    "live.closeNotes",
+    "format.toolbar",
+    "format.bold",
+    "format.underline",
+    "format.bulletedList"
+  ]
+};
+ for(const [file,ids] of Object.entries(expected)){
+  const src=read(file);
+  for(const id of ids){
+   assert.ok(src.includes("t('"+id+"')"),file+': '+id);
+   for(const locale of ['ru','en','pl'])assert.ok(catalogs[locale][id],locale+': '+id);
+  }
+ }
+ assert.equal(catalogs.en['live.takeEditingControl'],'Take editing control');
+ assert.equal(catalogs.ru['live.keepServerNotes'],'Оставить версию с сервера');
+ const workspace=read('classroom-app/src/live/LiveWorkspace.tsx');
+ assert.ok(workspace.includes('card.word'));
+ assert.ok(workspace.includes('card.comment'));
+ assert.ok(workspace.includes("p_title:'My evening'"));
+});
