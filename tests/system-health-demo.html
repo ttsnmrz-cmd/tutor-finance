@@ -28,7 +28,8 @@ let platformAdmin=true, language='en';
 window.currentUser={id:'local-preview'};
 window.getLanguage=()=>language;
 const date=offset=>new Date(Date.now()+offset*86400000).toISOString();
-const quota=(value,limit)=>({value,quota:limit,reset_at:date(12),measured_at:date(0)});
+const demoReset=date(12);
+const quota=(value,limit)=>({value,quota:limit,reset_at:demoReset,measured_at:date(0)});
 const quotaIds=['database_billing','storage_billing','egress_uncached','egress_cached','logs_ingest','edge_invocations','realtime_messages'];
 const initial={
   database_billing:quota(199552147,500000000), storage_billing:quota(151658402,1000000000),
@@ -45,7 +46,7 @@ const other={
   backup_restore:{event_at:date(-4),measured_at:date(0)},
 };
 let imported=initial;
-const supabaseClient={rpc:async name=>{
+const supabaseClient={supabaseUrl:'https://synthetic.invalid',rpc:async name=>{
   if(name==='get_platform_admin_dashboard_v2')return {data:{version:2,teachers:[]}};
   if(name==='get_platform_system_health')return {data:{
     measured_at:date(0),database_bytes:199552147,storage_bytes:151658402,observations:{...other,...imported},
@@ -97,6 +98,17 @@ byId('quotas').onchange=async event=>{
   }finally{event.target.value='';}
 };
 updateToolbar();
-void ppAdminLoadHealth();
+ppAdminLoadHealth().then(async()=>{
+ // Wait for the mock RPC continuation; the demo only uses synthetic history.
+ const snapshot=ppAdminState.health;
+ if(!snapshot?.data)return;
+ const series={};
+ for(const id of ppHealthHistoryIds){
+   const m=ppHealthModel(snapshot.data,ppHealthGroups.flatMap(g=>g[1]).find(x=>x[0]===id));
+   series[id]=[7,6,5,4,3,2,1].map(n=>({measured_at:date(-n),value:Math.max(0,Math.round(m.row.value*(1-n*.025))),quota:m.row.quota??null,reset_at:m.row.reset_at??null}));
+ }
+ snapshot.history=ppHealthHistoryNormalize({version:1,project:ppHealthProject(),series},ppHealthProject());
+ ppHealthRenderPage();
+});
 </script>
 </html>

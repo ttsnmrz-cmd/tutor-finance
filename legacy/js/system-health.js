@@ -88,7 +88,187 @@ function ppHealthBadge(status) {
   return badge;
 }
 
-function ppHealthRow(data,metric) {
+
+/* Bounded, explicitly imported operator history; no browser persistence or new RPC. */
+const ppHealthHistoryIds = ['database_bytes','storage_bytes','database_billing','storage_billing','egress_uncached','egress_cached','logs_ingest','edge_invocations','realtime_messages'];
+const ppHealthCounters = new Set(['egress_uncached','egress_cached','logs_ingest','edge_invocations','realtime_messages']);
+const ppHealthHistoryLimit = 512 * 1024;
+function ppHealthProject() {
+  try { return new URL(typeof SUPABASE_URL !== 'undefined' ? SUPABASE_URL : supabaseClient.supabaseUrl).origin; }
+  catch { return null; }
+}
+function ppHealthTimestamp(v) {
+  return typeof v === 'string' && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:\d{2})$/.test(v) && Number.isFinite(Date.parse(v)) ? new Date(v).toISOString() : null;
+}
+function ppHealthPoint(id,row,now=Date.now()) {
+  const measured_at=ppHealthTimestamp(row?.measured_at), value=ppHealthNumber(row?.value);
+  if (!measured_at || value===null || Date.parse(measured_at)>now || Date.parse(measured_at)<now-90*ppHealthDay) return null;
+  const quota=ppHealthNumber(row.quota)>0 ? row.quota : null;
+  const reset_at=ppHealthTimestamp(row.reset_at);
+  // A verified reset timestamp is the billing-period identifier; never guess one.
+  return {measured_at,value,quota,reset_at};
+}
+function ppHealthHistoryNormalize(raw,project,now=Date.now()) {
+  if (!project || raw?.version!==1 || raw.project!==project || !raw.series || Array.isArray(raw.series) || typeof raw.series!=='object') throw Error('Invalid history scope');
+  const series={};
+  for (const [id,rows] of Object.entries(raw.series)) {
+    if (!ppHealthHistoryIds.includes(id) || !Array.isArray(rows) || rows.length>90) throw Error('Invalid history series');
+    const days=new Map();
+    for (const r of rows) {
+      // Expired valid samples may be discarded, not mistaken for invalid input.
+      const stamp=ppHealthTimestamp(r?.measured_at);
+      if (!stamp || ppHealthNumber(r?.value)===null || Date.parse(stamp)>now ||
+        (r.quota!=null && !(ppHealthNumber(r.quota)>0)) || (r.reset_at!=null && !ppHealthTimestamp(r.reset_at))) throw Error('Invalid history sample');
+      const p=ppHealthPoint(id,r,now);
+      if (!p) continue;
+      const day=p.measured_at.slice(0,10), old=days.get(day);
+      if (!old || old.measured_at<p.measured_at) days.set(day,p);
+    }
+    series[id]=[...days.values()].sort((a,b)=>a.measured_at.localeCompare(b.measured_at)).slice(-90);
+  }
+  return {version:1,project,series};
+}
+function ppHealthHistorySave(data,history,project,now=Date.now()) {
+  const series={};
+  for (const id of ppHealthHistoryIds) {
+    const source=ppHealthGroups.flatMap(g=>g[1]).find(m=>m[0]===id);
+    const m=ppHealthModel(data,source,now);
+    const rows=[...(history?.series?.[id]||[])];
+    const point=m.state==='current' ? ppHealthPoint(id,m.row,now) : null;
+    if (point) {
+      const day=point.measured_at.slice(0,10), index=rows.findIndex(x=>x.measured_at.slice(0,10)===day);
+      if (index<0) rows.push(point);
+      else if (rows[index].measured_at<=point.measured_at) rows[index]=point;
+    }
+    series[id]=rows.sort((a,b)=>a.measured_at.localeCompare(b.measured_at)).slice(-90);
+  }
+  return ppHealthHistoryNormalize({version:1,project,series},project,now);
+}
+function ppHealthSamePeriod(a,b) {
+  return !!a.reset_at && a.reset_at===b.reset_at &&
+    Date.parse(a.measured_at)<Date.parse(a.reset_at) && Date.parse(b.measured_at)<Date.parse(b.reset_at);
+}
+function ppHealthTrend(m,history,now=Date.now()) {
+  const current=m.state==='current' ? ppHealthPoint(m.id,m.row,now) : null;
+  if (!current) return {status:'unavailable',points:(history?.series?.[m.id]||[]).filter(p=>Date.parse(p.measured_at)>=now-30*ppHealthDay && Date.parse(p.measured_at)<=now)};
+  const t=Date.parse(current.measured_at);
+  const old=(history?.series?.[m.id]||[]).filter(p=>Date.parse(p.measured_at)<t);
+  const points=[...old.filter(p=>Date.parse(p.measured_at)>=t-30*ppHealthDay),current];
+  const candidates=old.filter(p=>t-Date.parse(p.measured_at)>=6*3600000 && t-Date.parse(p.measured_at)<=48*3600000);
+  const base=candidates.sort((a,b)=>Math.abs(t-Date.parse(a.measured_at)-ppHealthDay)-Math.abs(t-Date.parse(b.measured_at)-ppHealthDay))[0];
+  const counter=ppHealthCounters.has(m.id);
+  if (!base) return {status:'unavailable',points};
+  if (counter && !ppHealthSamePeriod(current,base)) return {status:current.reset_at && base.reset_at && current.reset_at!==base.reset_at?'reset':'unavailable',points};
+  const delta=current.value-base.value,hours=(t-Date.parse(base.measured_at))/3600000;
+  if (counter && delta<0) return {status:'unavailable',points};
+  const result={status:'current',points,delta,hours,percent:!counter&&base.value>0?delta/base.value*100:null,base,current};
+  // Conservative estimates: >=3 samples spanning >=48h, same period and quota,
+  // no counter decrease, only project exhaustion before known reset.
+  if (counter && current.quota && current.value<current.quota && current.reset_at) {
+    const recent=points.filter(p=>t-Date.parse(p.measured_at)<=7*ppHealthDay && ppHealthSamePeriod(p,current));
+    const first=recent[0], span=t-Date.parse(first?.measured_at);
+    if (recent.length>=3 && span>=2*ppHealthDay && recent.every((p,i)=>p.quota===current.quota && (!i||p.value>=recent[i-1].value))) {
+      const rate=(current.value-first.value)/span;
+      const forecast=t+(current.quota-current.value)/rate;
+      if(rate>0 && forecast>now && forecast<Date.parse(current.reset_at)) result.forecast=new Date(forecast).toISOString();
+    }
+  }
+  // Anomaly is a separate, explicitly heuristic warning, not a red quota status.
+  if (delta>0 && hours>=18 && hours<=30) {
+    const prior=old.filter(p=>Date.parse(p.measured_at)<=Date.parse(base.measured_at) && t-Date.parse(p.measured_at)<=14*ppHealthDay);
+    const rates=[];
+    for(let i=1;i<prior.length;i++){
+      const a=prior[i-1],b=prior[i],h=(Date.parse(b.measured_at)-Date.parse(a.measured_at))/3600000;
+      if(h>=18&&h<=30&&b.value>=a.value&&(!counter||(ppHealthSamePeriod(a,b)&&ppHealthSamePeriod(b,current)))) rates.push((b.value-a.value)/h);
+    }
+    rates.sort((a,b)=>a-b);
+    const median=rates[Math.floor(rates.length/2)];
+    result.anomaly=rates.length>=3&&median>0&&delta/hours>=3*median;
+  }
+  return result;
+}
+function ppHealthSigned(value,format) {
+  return (value>0?'+':value<0?'−':'')+format(Math.abs(value));
+}
+function ppHealthDeltaFormat(m,value,format) {
+  if(m.kind==='bytes'&&m.source==='usage'){
+    const unit=value>=1e9?[1e9,'GB']:value>=1e6?[1e6,'MB']:value>=1e3?[1e3,'kB']:[1,'B'];
+    return ppAdminFmt(value/unit[0])+' '+unit[1];
+  }
+  return format(value);
+}
+function ppHealthTrendDetails(m,format,history) {
+  const trend=ppHealthTrend(m,history);
+  const detail=ppAdminEl('details','pp-health-trend');
+  const summary=ppAdminEl('summary','pp-health-delta');
+  summary.dataset.trend=trend.status;
+  const duration=trend.status==='current'?ppAdminFmt(Math.round(trend.hours*10)/10)+' '+ppAdminTr('h','ч'):'24 '+ppAdminTr('h','ч');
+  summary.textContent=trend.status==='current'?ppHealthSigned(trend.delta,v=>ppHealthDeltaFormat(m,v,format))+' · '+duration:trend.status==='reset'?ppAdminTr('New billing period','Новый расчётный период'):'— · '+duration;
+  summary.setAttribute('aria-label',m.label+' · '+ppAdminTr('Growth and history','Прирост и история')+' · '+summary.textContent);
+  detail.append(summary);
+  const body=ppAdminEl('div','pp-health-history-body');
+  body.append(ppAdminEl('p','pp-admin-muted',ppAdminTr('Operator-imported history · current value from System Health','Импортированная история · текущее значение System Health')));
+  if(trend.status==='current'){
+    body.append(ppAdminEl('p','',ppAdminTr('Comparison','Сравнение')+': '+ppAdminDate(trend.base.measured_at)+' → '+ppAdminDate(trend.current.measured_at)));
+    if(trend.percent!==null&&Number.isFinite(trend.percent))body.append(ppAdminEl('p','',ppHealthSigned(trend.percent,v=>ppAdminFmt(Math.round(v*10)/10)+'%')));
+    if(trend.forecast)body.append(ppAdminEl('p','',ppAdminTr('Estimated limit date','Прогноз достижения лимита')+': '+ppAdminDate(trend.forecast)));
+    if(trend.anomaly)body.append(ppAdminEl('p','pp-health-growth-warning',ppAdminTr('Unusual growth: ≥3× recent median rate','Необычный рост: ≥3× медианной скорости')));
+  }
+  const controls=ppAdminEl('div','pp-health-history-controls'),list=ppAdminEl('div','pp-health-history-list');
+  const show=days=>{
+    list.replaceChildren();
+    const latest=m.state!=='current'?Date.now():Date.parse(trend.points.at(-1)?.measured_at);
+    const points=trend.points.filter(p=>latest-Date.parse(p.measured_at)<=days*ppHealthDay);
+    if(!points.length){list.append(ppAdminEl('p','pp-admin-muted',ppAdminTr('No comparable samples yet','Пока нет сопоставимых снимков')));return;}
+    const max=Math.max(1,...points.map(p=>p.value));
+    for(const p of [...points].reverse()){
+      const line=ppAdminEl('div','pp-health-history-point'), labels=ppAdminEl('div','pp-health-line');
+      labels.append(ppAdminEl('span','',ppAdminDate(p.measured_at)),ppAdminEl('strong','',format(p.value)));
+      const bar=ppAdminEl('div','pp-health-progress'),fill=ppAdminEl('i');
+      bar.setAttribute('aria-hidden','true');fill.style.width=(p.value/max*100)+'%';bar.append(fill);
+      line.append(labels,bar);
+      if(ppHealthCounters.has(m.id))line.append(ppAdminEl('small','pp-admin-muted',ppAdminTr('Period reset','Сброс периода')+': '+ppAdminDate(p.reset_at)));
+      list.append(line);
+    }
+  };
+  controls.append(ppAdminButton(ppAdminTr('7 days','7 дней'),()=>show(7)),ppAdminButton(ppAdminTr('30 days','30 дней'),()=>show(30)));
+  show(7);body.append(controls,list);detail.append(body);
+  return detail;
+}
+function ppHealthHistoryActions(snapshot) {
+  const wrap=ppAdminEl('div','pp-health-history-actions'), project=ppHealthProject();
+  const status=ppAdminEl('span','pp-admin-muted');
+  status.setAttribute('role','status');
+  const input=ppAdminEl('input');input.type='file';input.accept='.json,application/json';input.hidden=true;
+  const allowed=()=>ppAdminAuthorized()&&!document.getElementById('tab-system-health')?.classList.contains('hidden')&&ppAdminState.health===snapshot&&window.currentUser.id===snapshot?.owner&&!snapshot.loading&&!snapshot.error&&!!snapshot.data&&!!project;
+  const load=ppAdminButton(ppAdminTr('Load history','Загрузить историю'),()=>{if(allowed())input.click();});
+  const save=ppAdminButton(ppAdminTr('Save history','Сохранить историю'),()=>{
+    if(!allowed())return;
+    try{
+      const history=ppHealthHistorySave(snapshot.data,snapshot.history,project);
+      const url=URL.createObjectURL(new Blob([JSON.stringify(history,null,2)],{type:'application/json'}));
+      const a=ppAdminEl('a');a.href=url;a.download='profiprofit-health-history.json';document.body.append(a);a.click();a.remove();
+      setTimeout(()=>URL.revokeObjectURL(url),1000);
+      snapshot.history=history;ppHealthRenderPage();
+    }catch{status.textContent=ppAdminTr('History could not be saved','Не удалось сохранить историю');}
+  });
+  const clear=ppAdminButton(ppAdminTr('Clear loaded history','Убрать историю'),()=>{if(allowed()){snapshot.history=null;ppHealthRenderPage();}});
+  load.disabled=save.disabled=!allowed();clear.disabled=!allowed()||!snapshot?.history;
+  input.onchange=async()=>{
+    const file=input.files[0];if(!file||!allowed())return;
+    try{
+      if(file.size>ppHealthHistoryLimit)throw Error();
+      const history=ppHealthHistoryNormalize(JSON.parse(await file.text()),project);
+      if(!allowed())return;
+      snapshot.history=history;ppHealthRenderPage();
+    }catch{if(allowed())status.textContent=ppAdminTr('Invalid history. Previous data kept.','Некорректная история. Прежние данные сохранены.');}
+    finally{input.value='';}
+  };
+  wrap.append(load,save,clear,input,status,ppAdminEl('span','pp-admin-muted',snapshot?.history?ppAdminTr('History loaded · session only','История загружена · только эта сессия'):ppAdminTr('Load your saved JSON history; no automatic collection yet.','Загрузите сохранённую историю JSON; автоматического сбора пока нет.')));
+  return wrap;
+}
+
+function ppHealthRow(data,metric,history) {
   const m = ppHealthModel(data,metric);
   const {id,kind,source,row,state,quota,badgeStatus} = m;
   const format = kind === 'bytes' ? value=>ppHealthBytes(value,source) : ppAdminFmt;
@@ -127,6 +307,7 @@ function ppHealthRow(data,metric) {
   });
   // Details must be inside the description for valid dl markup.
   dd.append(info);
+  if(ppHealthHistoryIds.includes(id)) dd.append(ppHealthTrendDetails(m,format,history));
   item.append(ppAdminEl('dt','',m.label),dd);
   return item;
 }
@@ -173,7 +354,7 @@ function ppAdminRenderHealth(panel) {
     const [label,metrics] = ppHealthGroups[idx];
     const card = ppAdminEl('section','pp-admin-chart pp-health-card'+(idx===1?' quota':''));
     const list = ppAdminEl('dl','');
-    for (const metric of metrics) list.append(ppHealthRow(snapshot?.data,metric));
+    for (const metric of metrics) list.append(ppHealthRow(snapshot?.data,metric,snapshot?.history));
     card.append(ppAdminEl('h3','',ppAdminTr(...label)),list);
     grid.append(card);
   }
@@ -181,7 +362,7 @@ function ppAdminRenderHealth(panel) {
     ? ppAdminTr('Could not refresh data. Showing the last available values.','Не удалось обновить данные. Показаны последние доступные значения.')
     : snapshot?.loading ? ppAdminTr('Loading…','Загрузка…') : '');
   status.setAttribute('role','status');
-  dashboard.append(ppHealthOverview(snapshot?.data),grid);
+  dashboard.append(ppHealthOverview(snapshot?.data),ppHealthHistoryActions(snapshot),grid);
   dashboard.addEventListener('click',event=>{
     if (!event.target.closest('.pp-health-info')) dashboard.querySelectorAll('.pp-health-info[open]').forEach(x=>x.open=false);
   });
@@ -211,7 +392,7 @@ async function ppAdminLoadHealth(force = false) {
     ppHealthRenderPage();
     return;
   }
-  const snapshot = {owner, data:previous?.data, loadedAt:previous?.loadedAt, loading:true};
+  const snapshot = {owner, data:previous?.data, loadedAt:previous?.loadedAt, history:previous?.history, loading:true};
   ppAdminState.health = snapshot;
   ppHealthRenderPage();
   try {
@@ -223,6 +404,7 @@ async function ppAdminLoadHealth(force = false) {
     snapshot.error = true;
     if (error?.code === '42501' || Number(error?.status) === 401 || Number(error?.status) === 403) {
       snapshot.data = null;
+      snapshot.history = null;
       snapshot.loadedAt = null;
     }
   } finally {
