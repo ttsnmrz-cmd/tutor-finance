@@ -1,6 +1,6 @@
 import {useEffect,useId,useRef,useState} from 'react';
 import type {KeyboardEvent} from 'react';
-import {ui} from '../i18n';
+import {ui,t} from '../i18n';
 import type {BuilderExerciseType} from './choiceData';
 
 // Shared line icons, independent of OS fonts and native option rendering.
@@ -59,9 +59,9 @@ export function ExerciseTypeSelect({options,value,onChange}:{options:ExerciseTyp
   if(['ArrowDown','ArrowUp','Home','End'].includes(e.key)){e.preventDefault();const next=e.key==='Home'?0:e.key==='End'?list.length-1:e.key==='ArrowDown'?(i+1)%list.length:(i+list.length-1)%list.length;list[next]?.focus();}
   else if(e.key.length===1&&e.key!==' '&&!e.ctrlKey&&!e.metaKey&&!e.altKey){const next=[...list.slice(i+1),...list.slice(0,i+1)].find(b=>b.textContent?.trim().toLocaleLowerCase().startsWith(e.key.toLocaleLowerCase()));if(next){e.preventDefault();next.focus();}}
  }
- if(!popoverSupported)return <select className="mb-exercise-type-select" aria-label={ui('Exercise type')} value={value} onChange={e=>onChange(e.target.value as BuilderExerciseType)}>{options.map(o=><option key={o.type} value={o.type}>{ui(o.label)}</option>)}</select>;
+ if(!popoverSupported)return <select className="mb-exercise-type-select" aria-label={t('exercise.type')} value={value} onChange={e=>onChange(e.target.value as BuilderExerciseType)}>{options.map(o=><option key={o.type} value={o.type}>{ui(o.label)}</option>)}</select>;
  return <div className="mb-exercise-type-picker">
-  <button type="button" ref={trigger} className="mb-exercise-type-select" aria-label={ui('Exercise type')+': '+ui(selected?.label||'Exercise type')} aria-haspopup="listbox" aria-expanded={open} aria-controls={id} onClick={()=>open?close():show()} onKeyDown={e=>{if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();show();}}}><TypeIcon type={value}/><span>{ui(selected?.label||'Exercise type')}</span><svg className="mb-exercise-type-chevron" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d="m3 6 5 5 5-5"/></svg></button>
-  <div ref={menu} id={id} popover="auto" role="listbox" aria-label={ui('Exercise type')} className="mb-exercise-type-menu" onKeyDown={key}>{options.map(o=><button type="button" role="option" aria-selected={value===o.type} data-type={o.type} key={o.type} onClick={()=>{close();if(o.type!==value)onChange(o.type);}}><TypeIcon type={o.type}/><span>{ui(o.label)}</span></button>)}</div>
+  <button type="button" ref={trigger} className="mb-exercise-type-select" aria-label={t('exercise.type')+': '+ui(selected?.label||'Exercise type')} aria-haspopup="listbox" aria-expanded={open} aria-controls={id} onClick={()=>open?close():show()} onKeyDown={e=>{if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();show();}}}><TypeIcon type={value}/><span>{ui(selected?.label||'Exercise type')}</span><svg className="mb-exercise-type-chevron" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d="m3 6 5 5 5-5"/></svg></button>
+  <div ref={menu} id={id} popover="auto" role="listbox" aria-label={t('exercise.type')} className="mb-exercise-type-menu" onKeyDown={key}>{options.map(o=><button type="button" role="option" aria-selected={value===o.type} data-type={o.type} key={o.type} onClick={()=>{close();if(o.type!==value)onChange(o.type);}}><TypeIcon type={o.type}/><span>{ui(o.label)}</span></button>)}</div>
  </div>;
 }

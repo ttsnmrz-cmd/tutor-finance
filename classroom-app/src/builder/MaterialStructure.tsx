@@ -3,7 +3,7 @@ import {blockWarnings} from "../exchange/model";
 import {exerciseLabel} from './commands';
 import {useLayoutEffect,useRef,useState,type ReactNode} from 'react';
 import type {Block,Plan} from '../planning/model';
-import {ui} from '../i18n';
+import {ui,t} from '../i18n';
 import './materialStructureDnd.css';
 
 type Drag={kind:'section'|'exercise';id:string};
@@ -127,13 +127,13 @@ export function MaterialStructure({plan,active,section,collapsed,menu,onMenu,onT
   const warnings=blockWarnings(b,document.documentElement.lang.startsWith("ru"));
   return <div className={'mb-structure-exercise'+(active===b.id?' active':'')+(b.hiddenFromStudent?' mb-hidden-exercise':'')} key={b.id} data-mb-stage={b.stage} data-mb-block={b.id} data-drop-target={dropTarget===target?'true':undefined} onDragOver={e=>allow(e,target,'exercise')} onDrop={e=>drop(e,b.stage,b.id,'exercise')}>
    <button type="button" className="mb-drag" {...touchHandlers({kind:'exercise',id:b.id})} title={'Drag exercise: '+b.title} aria-label={'Drag exercise: '+b.title}><Grip/></button>
-   {b.hiddenFromStudent&&<span className="mb-hidden-eye" title={ui("Hidden from students")} aria-label={ui("Hidden from students")}>◉̸</span>}<button className="mb-select-exercise" aria-current={active===b.id?'step':undefined} title={b.title.trim()||ui(exerciseLabel(b))} onClick={()=>onSelect(b)}><span aria-hidden="true">{numbers.get(b.id)}.</span><span>{b.title.trim()||ui(exerciseLabel(b))}</span></button>
+   {b.hiddenFromStudent&&<span className="mb-hidden-eye" title={t('structure.hidden')} aria-label={t('structure.hidden')}>◉̸</span>}<button className="mb-select-exercise" aria-current={active===b.id?'step':undefined} title={b.title.trim()||ui(exerciseLabel(b))} onClick={()=>onSelect(b)}><span aria-hidden="true">{numbers.get(b.id)}.</span><span>{b.title.trim()||ui(exerciseLabel(b))}</span></button>
    {warnings.length>0&&<ExerciseWarning id={b.id} warnings={warnings}/>}
-   <StructureActions label={ui('Exercise actions')+' '+b.title} open={menu===b.id} onToggle={()=>onMenu(menu===b.id?null:b.id)}><button onClick={()=>onToggleStudentVisibility(b.id)}>{b.hiddenFromStudent?'◉ '+ui('Show to students'):'◉̸ '+ui('Hide from students')}</button>{!b.hiddenFromStudent&&plan.stages.some(s=>s.id===b.stage&&s.homework)&&<button onClick={()=>onAssignHomework(b.stage)}>{ui('Assign homework section')}</button>}{onCopyLink&&<button type="button" onClick={()=>onCopyLink(b.id)}>{document.documentElement.lang==='ru'?'Копировать ссылку':'Copy link'}</button>}<button onClick={()=>onCopy(b.id)}>{ui('Copy to…')}</button><button onClick={()=>onMove(b.id)}>{ui('Move to…')}</button><button onClick={()=>onDelete(b.id)}>{ui('Delete')}</button></StructureActions>
+   <StructureActions label={t('live.exerciseActions')+' '+b.title} open={menu===b.id} onToggle={()=>onMenu(menu===b.id?null:b.id)}><button onClick={()=>onToggleStudentVisibility(b.id)}>{b.hiddenFromStudent?'◉ '+t('structure.show'):'◉̸ '+t('structure.hide')}</button>{!b.hiddenFromStudent&&plan.stages.some(s=>s.id===b.stage&&s.homework)&&<button onClick={()=>onAssignHomework(b.stage)}>{t('structure.assignSection')}</button>}{onCopyLink&&<button type="button" onClick={()=>onCopyLink(b.id)}>{document.documentElement.lang==='ru'?'Копировать ссылку':'Copy link'}</button>}<button onClick={()=>onCopy(b.id)}>{t('structure.copyTo')}</button><button onClick={()=>onMove(b.id)}>{t('structure.moveTo')}</button><button onClick={()=>onDelete(b.id)}>{t('common.delete')}</button></StructureActions>
   </div>;
  }
- return <aside className="mb-structure" aria-label={ui('Material structure')}>
-  <div className="mb-structure-heading"><h2>{ui('Material structure')}</h2></div>
+ return <aside className="mb-structure" aria-label={t('structure.title')}>
+  <div className="mb-structure-heading"><h2>{t('structure.title')}</h2></div>
   <div className="mb-structure-list" ref={listRef}>
    {plan.stages.map(s=>{
     const target='section:'+s.id;
@@ -141,20 +141,20 @@ export function MaterialStructure({plan,active,section,collapsed,menu,onMenu,onT
      <div className={'mb-section-row'+(section===s.id?' selected':'')} data-mb-stage={s.id} data-drop-target={dropTarget===target?'true':undefined} onDragOver={e=>allow(e,target)} onDrop={e=>drop(e,s.id)}>
       <button type="button" className="mb-drag" draggable {...touchHandlers({kind:'section',id:s.id})} title={'Drag section: '+s.name} aria-label={'Drag section: '+s.name}><Grip/></button>
       <button className="mb-chevron" aria-label={ui(collapsed.has(s.id)?'Expand section':'Collapse section')+' '+s.name} aria-expanded={!collapsed.has(s.id)} onClick={()=>onToggle(s.id)}><svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8"><path d={collapsed.has(s.id)?'m6 4 4 4-4 4':'m4 6 4 4 4-4'}/></svg></button>
-      <button className="mb-select-section" title={s.name} aria-current={section===s.id&&!active?'true':undefined} onClick={()=>onSection(s.id)}><span>{s.name||ui('Untitled section')}</span></button>
-      <span className="mb-stage-count" aria-label={ui('Exercises created')}>{plan.blocks.filter(b=>b.stage===s.id).length}{typeof (s as unknown as {plannedTotal?:number}).plannedTotal==='number'?'/'+(s as unknown as {plannedTotal:number}).plannedTotal:''}</span>
-      <StructureActions label={ui('Section actions')+' '+s.name} open={menu===s.id} onToggle={()=>onMenu(menu===s.id?null:s.id)}><button onClick={()=>onRename(s.id)}>{ui('Rename section')}</button><button onClick={()=>onEditPrompts(s.id)}>{document.documentElement.lang==='ru'?'Редактировать фразы преподавателя':"Edit teacher's prompts"}</button>{s.homework&&<button onClick={()=>onAssignHomework(s.id)}>{ui('Assign homework')}</button>}{onDeleteSection&&<button style={{color:'#B86B70'}} onClick={()=>onDeleteSection(s.id)}>{document.documentElement.lang==='ru'?'Удалить секцию':'Delete section'}</button>}</StructureActions>
+      <button className="mb-select-section" title={s.name} aria-current={section===s.id&&!active?'true':undefined} onClick={()=>onSection(s.id)}><span>{s.name||t('structure.untitled')}</span></button>
+      <span className="mb-stage-count" aria-label={t('structure.created')}>{plan.blocks.filter(b=>b.stage===s.id).length}{typeof (s as unknown as {plannedTotal?:number}).plannedTotal==='number'?'/'+(s as unknown as {plannedTotal:number}).plannedTotal:''}</span>
+      <StructureActions label={t('structure.sectionActions')+' '+s.name} open={menu===s.id} onToggle={()=>onMenu(menu===s.id?null:s.id)}><button onClick={()=>onRename(s.id)}>{t('structure.rename')}</button><button onClick={()=>onEditPrompts(s.id)}>{document.documentElement.lang==='ru'?'Редактировать фразы преподавателя':"Edit teacher's prompts"}</button>{s.homework&&<button onClick={()=>onAssignHomework(s.id)}>{t('structure.assignHomework')}</button>}{onDeleteSection&&<button style={{color:'#B86B70'}} onClick={()=>onDeleteSection(s.id)}>{document.documentElement.lang==='ru'?'Удалить секцию':'Delete section'}</button>}</StructureActions>
      </div>
      {!collapsed.has(s.id)&&<>
       {plan.blocks.filter(b=>b.stage===s.id).map(exercise)}
-      {dragging?.kind==='exercise'&&<div className="mb-exercise-drop-end" data-touch-kind="exercise" data-touch-end={s.id} data-drop-target={dropTarget==='exercise-end:'+s.id?'true':undefined} onDragOver={e=>allow(e,'exercise-end:'+s.id,'exercise')} onDrop={e=>drop(e,s.id,undefined,'exercise')}>{ui('Move to…')} {s.name} ↓</div>}
-      <button className="mb-stage-add" onClick={()=>onAddExercise(s.id)}>+ {ui('Add exercise')}</button>
+      {dragging?.kind==='exercise'&&<div className="mb-exercise-drop-end" data-touch-kind="exercise" data-touch-end={s.id} data-drop-target={dropTarget==='exercise-end:'+s.id?'true':undefined} onDragOver={e=>allow(e,'exercise-end:'+s.id,'exercise')} onDrop={e=>drop(e,s.id,undefined,'exercise')}>{t('structure.moveTo')} {s.name} ↓</div>}
+      <button className="mb-stage-add" onClick={()=>onAddExercise(s.id)}>+ {t('structure.addExercise')}</button>
      </>}
     </div>;
    })}
-   {unassigned.length>0&&<div><h3>{ui('Unassigned exercises')}</h3>{unassigned.map(exercise)}</div>}
-   {dragging?.kind==='section'&&<div className="mb-section-drop-end" data-touch-kind="section" data-touch-end="" data-drop-target={dropTarget==='sections-end'?'true':undefined} onDragOver={e=>allow(e,'sections-end','section')} onDrop={e=>drop(e,'',undefined,'section')}>{ui('Move down')} ↓</div>}
-   <button type="button" className="mb-add-section-footer" onClick={onAddSection}>+ {ui('Add section')}</button>
+   {unassigned.length>0&&<div><h3>{t('structure.unassigned')}</h3>{unassigned.map(exercise)}</div>}
+   {dragging?.kind==='section'&&<div className="mb-section-drop-end" data-touch-kind="section" data-touch-end="" data-drop-target={dropTarget==='sections-end'?'true':undefined} onDragOver={e=>allow(e,'sections-end','section')} onDrop={e=>drop(e,'',undefined,'section')}>{t('structure.moveDown')} ↓</div>}
+   <button type="button" className="mb-add-section-footer" onClick={onAddSection}>+ {t('builder.addSection')}</button>
   </div>
  </aside>;
 }
