@@ -1,16 +1,36 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><title>Admin browser regression</title><div id="platform-admin-content"></div><output id="result">PENDING</output>
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Admin browser regression</title><link rel="stylesheet" href="../legacy/css/style.css"><link rel="stylesheet" href="../legacy/css/design-system.css"><div id="platform-admin-content"></div><output id="result">PENDING</output>
 <script>
-let platformAdmin=true;window.currentUser={id:'admin'};window.getLanguage=()=> 'en';
-const calls=[];
+let platformAdmin=true;let language='en';window.currentUser={id:'admin'};window.getLanguage=()=>language;
+const calls=[];let directoryMissing=false;
 const teacher={id:'teacher',name:'Anna',email:'anna@example.test',access_status:'active',students_count:2,materials_count:3,storage_bytes:4096,storage_alert_bytes:2048,last_seen_at:'2026-12-02T00:00:00Z',student_limit:10,plan:'free'};
-const supabaseClient={rpc:async(name,args)=>{calls.push([name,args]);if(name==='get_platform_admin_dashboard_v2')return {data:{version:2,teachers:[teacher],total_teachers:1}};if(name==='platform_admin_teacher_history')return {data:[]};if(name==='platform_admin_update_teacher')return {data:{ok:true}};return {error:{code:'unexpected'}};},functions:{invoke:async(name,args)=>{calls.push([name,args]);return {data:{ok:true,audit_recorded:true}};}}};
+const supabaseClient={rpc:async(name,args)=>{calls.push([name,args]);if(name==='get_platform_admin_dashboard_v2')return {data:{version:2,teachers:[teacher],total_teachers:1}};if(name==='get_platform_admin_directory_v1')return directoryMissing?{error:{code:'PGRST202'}}:{data:{version:1,administrators:[{id:'admin',name:'Synthetic Owner',email:'owner@example.test',admin_since:'2026-10-19T10:00:00Z'},{id:'other-admin',name:'Synthetic Co-admin',email:'co-admin@example.test',admin_since:'2026-12-05T10:00:00Z'}],resources:{active_students:7,materials:11,classroom_storage_bytes:8192,classroom_unknown_files:0}}};if(name==='platform_admin_teacher_history')return {data:[]};if(name==='platform_admin_update_teacher')return {data:{ok:true}};return {error:{code:'unexpected'}};},functions:{invoke:async(name,args)=>{calls.push([name,args]);return {data:{ok:true,audit_recorded:true}};}}};
 </script><script src="../legacy/js/platform-admin.js"></script><script>
 (async()=>{const check=(v,m)=>{if(!v)throw Error(m)};const sleep=()=>new Promise(r=>setTimeout(r,10));const wait=async(fn,msg)=>{for(let i=0;i<60;i++){if(fn())return;await sleep();}throw Error(msg);};
 try{await ppAdminLoad();const panel=document.getElementById('platform-admin-content');
 check(panel.textContent.includes('Anna')&&panel.textContent.includes('Above threshold'),'metrics missing');
+const overview=[...panel.querySelectorAll('.pp-admin-metric-group')];
+check(overview[0].textContent.includes('Teachers only')&&overview[1].textContent.includes('All accounts')&&overview[1].textContent.includes('8 KB'),'resource scope incorrect');
+panel.querySelector('[data-admin-list="administrators"]').click();
+check(panel.textContent.includes('Synthetic Owner')&&panel.textContent.includes('Synthetic Co-admin')&&!panel.textContent.includes('Anna')&&!panel.querySelector('.pp-admin-directory-table button'),'directory must be read only');
+check(panel.querySelector('[data-admin-list="administrators"]').getAttribute('aria-pressed')==='true','tab selection lost');
+panel.querySelector('[data-admin-list="teachers"]').click();
+check(!panel.textContent.includes('Synthetic Co-admin')&&panel.textContent.includes('Anna'),'teacher list mixed with admins');
+const listBar=panel.querySelector('.pp-admin-list-bar'),tabs=listBar.querySelector('.pp-admin-directory-tabs'),toolbar=listBar.querySelector('.pp-admin-toolbar');
+check(tabs&&toolbar&&toolbar.querySelectorAll('select').length===2,'list tabs and filters not grouped');
+if(innerWidth>=1200){check(Math.abs(tabs.getBoundingClientRect().top-toolbar.getBoundingClientRect().top)<3,'wide toolbar wraps unnecessarily');check(toolbar.querySelector('input').getBoundingClientRect().width<=281,'search too wide');}
+const originalWidth=panel.style.width;
+panel.style.width='360px';
+check(listBar.scrollWidth<=listBar.clientWidth+1,'narrow toolbar overflows');
+panel.style.width=originalWidth;
+language='ru';document.documentElement.dataset.theme='dark';ppAdminRender();
+check(panel.querySelector('[data-admin-list="teachers"]').textContent.includes('Преподаватели'),'localized list controls missing');
+check(panel.querySelector('.pp-admin-list-bar .pp-admin-toolbar input').placeholder.includes('Поиск'),'localized search missing');
+language='en';document.documentElement.dataset.theme='light';ppAdminRender();
 const query=panel.querySelector('input[type=search]');query.value='not found';query.dispatchEvent(new Event('input'));check(panel.textContent.includes('No teachers found'),'search did not filter');query.value='';query.dispatchEvent(new Event('input'));
 [...panel.querySelectorAll('button')].find(b=>b.textContent.includes('Add teacher')).click();let dlg=document.querySelector('dialog[open]');check(dlg,'invite dialog missing');dlg.querySelector('input[type=text]').value='New teacher';dlg.querySelector('input[type=email]').value='new@example.test';dlg.querySelector('form').dispatchEvent(new Event('submit',{cancelable:true,bubbles:true}));await wait(()=>!document.querySelector('dialog[open]'),'invite did not close');check(calls.some(([name,args])=>name==='platform-admin-invite'&&args.body.email==='new@example.test'&&args.body.name==='New teacher'),'invitation was not sent to privileged endpoint');
 [...panel.querySelectorAll('button')].find(b=>b.textContent==='Details').click();dlg=document.querySelector('dialog[open]');check(dlg,'details dialog missing');const select=dlg.querySelector('select');select.value='paused';select.dispatchEvent(new Event('change'));dlg.querySelector('input[type=text]').value='Test pause';dlg.querySelector('form').dispatchEvent(new Event('submit',{cancelable:true,bubbles:true}));await wait(()=>!document.querySelector('dialog[open]'),'details did not close');check(calls.some(([name,args])=>name==='platform_admin_update_teacher'&&args.p_teacher_id==='teacher'&&args.p_access_status==='paused'),'pause did not use admin RPC');
-platformAdmin=false;await ppAdminLoad();check(!panel.textContent.includes('Anna'),'admin data not cleared on loss of role');document.getElementById('result').textContent='PASS platform administration browser';
+directoryMissing=true;await ppAdminLoad();panel.querySelector('[data-admin-list="administrators"]').click();check(panel.textContent.includes('Administrator list unavailable')&&!panel.textContent.includes('Synthetic Owner'),'missing migration displayed stale data');
+directoryMissing=false;await ppAdminLoad();check(panel.textContent.includes('Synthetic Owner'),'refresh did not preserve selected list');
+platformAdmin=false;await ppAdminLoad();check(!panel.textContent.includes('Anna')&&!panel.textContent.includes('Synthetic Owner'),'admin data not cleared on loss of role');document.getElementById('result').textContent='PASS platform administration browser';
 }catch(e){document.getElementById('result').textContent='FAIL '+e.message;}})();
 </script></html>
