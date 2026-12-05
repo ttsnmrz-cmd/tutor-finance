@@ -1,0 +1,75 @@
+# ProfiProfit Design System
+
+**Initial visual contract — 5 December 2026.** This document records the approved palette and established UI conventions, not a claim that every legacy component already conforms. Apply across the product, including administration and System Health. New patterns and changes to approved standards require product-owner approval.
+
+## 1. Color and semantic use
+
+| Role | Value | Use |
+| --- | --- | --- |
+| Brand violet | `#4E2A84` | Existing violet actions, brand identity |
+| Mustard action | `#A66B00` | Approved mustard buttons |
+| Mustard action text | `#FFFFFF` | White text in both themes |
+| Mustard hover | `#8C5900` | Hover on enabled mustard actions |
+| Mustard active | `#754A00` | Existing pressed-state pattern |
+| Mustard action border | `#8C5900` | Existing shared action pattern; hover border #754A00, active border #643F00 |
+| Gold accent | `#D99B26` | Decorative accents and warning/progress indicators where already used; not the mustard action background |
+| Light mustard highlight | `#F3DFAB` | Highlighted/selected content, not a primary button |
+| Charcoal | `#1F242D` | Ordinary dark text on light surfaces |
+
+Use existing semantic theme variables for surfaces, text, borders, hover/active states and focus rings. Do not turn the examples into a new palette for each feature. Retain the established dark and light surfaces and background/wallpaper behavior. Red and green have semantic status meanings; do not mark ordinary metric growth as an error. Verify text contrast, including hover/disabled and both themes; do not rely on color alone.
+
+## 2. Buttons and controls
+
+- Start with the existing equivalent action/component. Preserve its role and visual hierarchy. The existing violet Save and mustard Edit choices patterns are both valid; System Health's daily snapshot action is intentionally mustard.
+- Approved mustard buttons use white text (not charcoal), #A66B00 normal, #8C5900 hover and existing pressed/border behavior above. Do not use a lighter yellow hover with white text.
+- Secondary buttons use existing neutral/theme-aware control styles. Destructive actions use existing destructive styling and appropriate confirmation; don't repurpose an accent color.
+- Match the surrounding control family's height, padding, font, corner radius, icon size and disabled/focus/loading states. Compact toolbar controls can differ in size from full-size dialog actions, but should not invent another palette.
+- Reuse shared shadow tokens (including the existing pp-gold-rest-shadow, pp-gold-hover-shadow and pp-gold-active-shadow) and focus tokens. Do not introduce heavy drop shadows or apply one-off global overrides.
+- Prefer concise button labels; explanations belong in accessible contextual help, tooltips or a disclosure. Important errors and actual status must remain available, not only on hover. Avoid claiming a file was persisted when only its download was requested.
+
+## 3. Layout and interaction
+
+- Use established header, navigation, panels, controls and spacing. Minimize redundant headings and empty containers; no unnecessary scroll when content fits. Header/footer and service messages should not cause unexpected layout shifts.
+- Keep related actions on a consistent row when space permits; allow responsive wrapping instead of clipping or horizontal overflow. Reuse existing responsive behavior.
+- Menus and popovers close on outside interaction, Escape and action selection as applicable. Preserve focus and keyboard navigation. Provide accessible names for icon-only buttons; hover-only help needs a keyboard/touch alternative where needed.
+- Keep teacher/student shared exercise presentation aligned. Do not add a separate student-only visual implementation merely to fix a shared layout issue.
+- Support RU/EN and light/dark themes. Test labels with longer Russian text, narrow screens and wallpaper backgrounds. Avoid hard-coded colors that bypass theme variables.
+
+### Overlay behavior — one shared contract
+
+| Component | Open | Close |
+| --- | --- | --- |
+| Informational tooltip | Pointer hover or keyboard focus; tap/click for touch access | Pointer leaves trigger and tooltip, focus leaves, outside click, Escape, route change |
+| Action menu / dropdown | Click/tap or keyboard activation | Outside click, Escape, action selection, focus leaves, route change |
+| Interactive popover | Explicit activation; not hover-only | Outside click, Escape, explicit close or completed action as appropriate |
+| Modal dialog | Explicit activation | Existing cancel/close semantics, Escape where safe; never lose unsaved work silently |
+
+A hover tooltip must not stay pinned on screen after pointer exit. Allow the pointer to move onto the tooltip without flicker; use noninteractive content, theme-aware surface, readable contrast and existing shadow. No layout shift. Keep it inside the viewport. Only one informational tooltip per local control group should be open at a time. Keyboard focus and touch must still expose information; do not make tooltips the sole location of essential errors. Remove listeners when the owning component is destroyed. Prefer shared primitives rather than separate handlers for every feature; test actual dismissal, not only markup.
+
+## 4. Implementation sources
+
+Inspect these before adding UI styles:
+
+- [Shared design system CSS](../legacy/css/design-system.css) — shared controls, theme tokens, administration and System Health; existing gold shadow tokens and examples of approved mustard action states.
+- [Classroom redesign CSS](../legacy/css/classroom-redesign.css) — legacy Classroom and student surfaces; contains older local overrides which are not automatically authoritative.
+- [Classroom shared preview styles](../classroom-app/src/builder/preview-shared.css) and [shared layout](../classroom-app/src/builder/preview-layout.css) — reusable exercise presentation.
+- [System Health renderer](../legacy/js/system-health.js) — compact history controls from #307; use the approved action palette.
+
+The desired end state is one shared semantic token/component implementation per visual role, reused from legacy and React sources. Some current styles still contain duplicated hex values and inconsistent hover rules. Treat these as technical debt, not alternative standards. Consolidate gradually in scoped PRs with visual regression tests; do not perform a broad CSS rewrite as part of this document.
+
+## 5. UI acceptance checklist
+
+- [ ] Existing equivalent component/pattern inspected; reuse explained.
+- [ ] No unapproved palette, radius, shadow or spacing variant.
+- [ ] Light and dark themes; RU and EN; desktop and narrow layout.
+- [ ] Hover, active, focus, disabled, loading; keyboard and menu dismissal where relevant.
+- [ ] No unexpected layout shifts, clipped content or unnecessary scroll.
+- [ ] Existing teacher/student behavior and access boundaries preserved.
+- [ ] Targeted regression and actual visual review reported; unverified cases identified.
+- [ ] Cache versions updated where required; latest base and exact commit CI verified before release.
+
+## 6. Changes to the standard
+
+Update this document in the PR whenever an explicitly approved design decision changes it. Add a reusable implementation or a scoped follow-up, and update the applicable regression tests. This is the single written visual contract; rollout documents describe releases, not competing style rules. Historical chat screenshots explain past decisions but do not override the approved current contract.
+
+**Implementation roadmap:** first inventory existing button, tooltip, menu and dialog primitives; identify the approved implementation and migrate consumers by component family with regression tests. Then provide a local interactive style-guide page (buttons, menus, tooltips, forms, cards, alerts and states), shared semantic color token consolidation across legacy/React, and an audit of existing deviations. These are separate improvements, not a reason to block every unrelated PR.

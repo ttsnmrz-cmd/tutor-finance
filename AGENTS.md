@@ -1,0 +1,23 @@
+# ProfiProfit — repository working instructions
+
+These instructions apply to human and AI contributors working in this repository. Read the relevant source files and current approved specification before making changes.
+
+## UI changes
+
+Before changing any interface, read [ProfiProfit Design System](docs/design-system.md). Treat it as the shared visual contract for the teacher dashboard, student cabinet, Classroom, lesson builder, homework, administration and System Health.
+
+- Inspect existing equivalent components, CSS variables and interaction patterns first. Reuse shared components and semantic tokens where available; do not introduce independent palettes, button styles, shadows or spacing systems.
+- The approved mustard action is #A66B00 with white text, hover #8C5900. Do not substitute the older #D99B26 accent as a primary action background.
+- Respect the existing role of each action; not every Save button is mustard. Follow the design-system guidance and existing approved analogue.
+- Verify light/dark, RU/EN, desktop and narrow/mobile layouts, and relevant hover, focus, active, disabled and loading states. Preserve existing behavior and keyboard access. Menus must dismiss on outside interaction and Escape where appropriate.
+- If the code and the documented design disagree, identify the discrepancy. Do not silently redefine the visual standard or expand a scoped change into a site-wide refactor. Ask for owner approval for a genuinely new design pattern or change to the standard.
+- In the PR, state which existing style/component was reused, include targeted regression coverage and report visual checks actually performed. A green build alone does not establish visual approval.
+- Keep documentation and shared styles aligned. Approved design changes belong in the design-system document and reusable implementation, not just in a chat.
+
+## Release discipline
+
+- Keep PRs scoped. Recheck the latest base and exact head commit; preserve parallel changes.
+- Use isolated fixtures/staging, and do not claim tests or deployments that have not been verified.
+- Do not publish production changes, grant new access or modify production data/credentials without explicit owner approval.
+- Never commit secrets, personal data or production backup content. Keep security checks server-side.
+
