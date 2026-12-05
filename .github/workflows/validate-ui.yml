@@ -9,6 +9,7 @@ on:
       - 'legacy/supabase/migrations/20261129_teacher_material_numbers.sql'
       - 'legacy/js/calendar-live-entry.js'
       - 'legacy/js/app.js'
+      - 'legacy/js/calendar.js'
       - 'legacy/js/sidebar-toggle.js'
       - 'legacy/js/content-skeleton.js'
       - 'legacy/js/platform-access.js'
@@ -23,6 +24,9 @@ on:
       - 'legacy/js/i18n.js'
       - 'tests/login-appearance.test.cjs'
       - 'tests/teacher-guide-locale.test.cjs'
+      - 'tests/shared-localization.test.cjs'
+      - 'localization/**'
+      - 'scripts/generate-localization.cjs'
       - 'tests/p2-portal-browser.html'
       - 'legacy/css/landing-approved.css'
       - 'tests/landing-appearance-browser.html'
@@ -75,11 +79,14 @@ jobs:
           set -euo pipefail
           node --check legacy/js/calendar-live-entry.js
           node --check legacy/js/app.js
+          node --check legacy/js/calendar.js
           node --check legacy/js/content-skeleton.js
           node --check legacy/js/platform-access.js
           node --check legacy/js/platform-admin.js
           node --test tests/platform-admin.test.cjs tests/student-live-link.test.cjs
           node --check legacy/js/i18n.js
+          node scripts/generate-localization.cjs --check
+          node --test tests/shared-localization.test.cjs
           node --test tests/classroom-mount.test.cjs tests/classroom-reserve-library.test.cjs tests/teacher-appearance.test.cjs tests/teacher-refresh.test.cjs tests/login-appearance.test.cjs tests/teacher-guide-locale.test.cjs
           chrome=$(command -v google-chrome || command -v chromium)
           "$chrome" --headless=new --no-sandbox --disable-dev-shm-usage --virtual-time-budget=10000 --dump-dom "file://$PWD/tests/material-picker-browser.html" > /tmp/material-picker.html

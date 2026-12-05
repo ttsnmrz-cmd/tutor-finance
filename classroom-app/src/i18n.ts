@@ -1,5 +1,6 @@
 import {useSyncExternalStore} from 'react';
 import {en,ru} from './i18n/translations';
+import {sharedMessages,type SharedMessageId} from './i18n/shared-messages.generated';
 export type Language='en'|'ru';
 let language:Language='en';
 try{language=(localStorage.getItem('profiprofit-language')||localStorage.getItem('mec:language'))==='en'?'en':'ru';}catch{}
@@ -19,6 +20,8 @@ export function ui(value:unknown){
  const translated=language==='ru'?(ru[key]??key):(en[key]??key);
  return raw.slice(0,raw.length-raw.trimStart().length)+translated+raw.slice(raw.trimEnd().length);
 }
+// Stable shared keys coexist with the existing text-key adapter during migration.
+export function t(id:SharedMessageId):string {return sharedMessages[language][id]??sharedMessages.en[id];}
 export const dateLocale=()=>language==='ru'?'ru-RU':'en-GB';
 export const interfaceDictionary=()=>language==='ru'?ru:en;
 

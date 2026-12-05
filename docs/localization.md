@@ -1,0 +1,33 @@
+# ProfiProfit Internationalization — Phase 1 pilot
+
+Issue #333. This is an incremental migration, not full multilingual support.
+
+## Source and build contract
+- `localization/locales.json` describes planned locales and the English fallback. Polish is explicitly unreleased. Runtime language selection and storage remain RU/EN for now.
+- `localization/{en,ru,pl}.json` are the source of truth for migrated **system UI** messages. Use stable semantic keys, not display text. A key must exist and have a nonempty value in every pilot catalog.
+- Run `node scripts/generate-localization.cjs` after editing catalogs. The generator updates the marked region in the existing legacy i18n script and the generated React TypeScript catalog. Do not hand-edit generated output.
+- Run `node scripts/generate-localization.cjs --check` and `node --test tests/shared-localization.test.cjs`. CI checks parity and generated output.
+- Build-time embedding uses existing scripts and bundles, no new HTTP requests or external service. No database or business changes in this pilot.
+- Pilot: Legacy Dashboard/Students/Materials navigation controls and React Materials root/breadcrumb/dialog labels. React uses `t('navigation.materials')`; legacy resolves the stable ID only in the matching navigation control, using known labels during the transition. Existing text-based dictionaries remain unchanged elsewhere, except for the guide migration below.
+
+## Migration inventory / next phases
+| Surface | Known source | Remaining work |
+| --- | --- | --- |
+| Legacy navigation/settings/guide | legacy/js/i18n.js, root/legacy HTML | migrate text substitution and special maps to IDs, dynamic text and attributes |
+| React Classroom and materials | classroom-app/src/i18n.ts, i18n/translations.ts, component ternaries | migrate ui() and hardcoded bilingual strings, dynamic and accessibility copy |
+| Preferences | legacy/js/app.js, 20261129_teacher_appearance.sql, student appearance RPCs | audit actual constraints and secure RPCs; expand supported language without disturbing RU/EN or access controls |
+| Date, number, currency and counts | legacy/js/app.js and React dateLocale/count helpers | shared locale formatters, parameters and plural rules (Polish one/few/many/other) |
+| Landing, admin, student cabinet, homework, lesson, errors, notifications | HTML, Legacy/React renderers, backend notification templates | inventory each producer, translate and review Polish; keep authored text and canonical data unchanged |
+
+The inventory is preliminary, not a complete count of strings. Keep the current RU/EN defaults and switching behavior until a dedicated selector and persistence PR. Add Polish only after full coverage, actual staging review, and explicit release approval. A complete third-language release requires independent teacher/student language, refresh and login persistence, both themes, responsive layouts, no lost answers/notes, and existing security checks. Currency and time zone remain independent. Do not auto-translate material titles, lesson contents, tags, answers, notes or names. Do not add a per-string network call.
+
+Future phases should introduce interpolation and plural-aware messages with automated placeholder and missing-key checks; do not treat the pilot as their implementation.
+
+## Phase 1b — Teacher Guide
+All four existing guide routes carry explicit `data-guide-message` keys on visible text spans and `data-guide-aria` for the close label. Translations are read from the same catalogs as navigation; the former guide-specific phrase map is removed. Canonical Russian text remains in HTML as the pre-JavaScript fallback. Existing English/Russian approved copy, inline formatting, links, section order and charge notice placement are preserved. Polish copy is draft and not selectable; terminology must be checked against the future Polish UI. The example retains BYN to preserve existing guide content; market-specific examples can be addressed separately. Automated coverage checks every guide node and locale roundtrips; actual browser review remains required.
+
+## Phase 1c — Settings and Profile
+50 shared message IDs cover teacher Settings and the existing profile menu labels, including time zone names, lesson timer, Telegram system copy and common connection status. The exact-match adapter is scoped to those UI containers and retains the old exact-label fallback for unmigrated copy. No form values, storage, handlers, currency conversion or Telegram behavior changes. This is a transitional adapter, not complete migration to explicit markup IDs; further dynamic messages and student preferences need a separate inventory. Polish copy is draft and remains disabled. The branch incorporates current Markdown changes and the staged Classroom bundle reference without modifying Markdown source.
+
+## Phase 1d — Dashboard and Calendar pilot
+36 additional IDs cover metric labels, greetings, low-balance labels, calendar heading/actions, summary-dialog labels and five stored lesson status display labels. Dynamic renderers call the shared translation accessor with the existing RU/EN fallback for compatibility; static headings use explicit scoped message IDs. Status codes, lesson arithmetic, time-zone calculations, dates, recurrence, feedback permissions and user-authored names/comments remain unchanged. Remaining dates/numbers/plurals, legacy low-balance count sentence, lesson creation/edit form, student calendar and other dynamic copy are separate work. Polish remains disabled and requires terminology review.

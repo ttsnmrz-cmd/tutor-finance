@@ -53,7 +53,7 @@ function teacherCalendarTimeStatus(lesson, now=Date.now()){
  return lesson.status;
 }
 function teacherCalendarStatusLabel(status){
- return status==='in_progress'?(window.getLanguage?.()==='en'?'● In progress':'● Идёт занятие'):(statusLabels[status]||status);
+ return status==='in_progress'?(window.ppSharedMessage?.('calendar.inProgress')??(window.getLanguage?.()==='en'?'● In progress':'● Идёт занятие')):(statusLabels[status]||status);
 }
 function teacherCalendarStatusClass(status){
  return status==='in_progress'?'bg-green-100 text-green-800':(statusClass[status]||'bg-slate-100');
@@ -200,7 +200,7 @@ function renderDay(){
     .filter(l=>l.date===selectedDate)
     .sort((a,b)=>String(a.time||'').localeCompare(String(b.time||'')));
 
-  const addLessonLink='<button type="button" onclick="openNewLessonForDate(selectedDate)" class="mt-2 inline-flex items-center gap-1 rounded-lg px-2 py-2 text-sm font-semibold text-indigo-600 hover:text-indigo-800 hover:bg-indigo-50">+ <span>Добавить занятие</span></button>';
+  const addLessonLink='<button type="button" onclick="openNewLessonForDate(selectedDate)" class="mt-2 inline-flex items-center gap-1 rounded-lg px-2 py-2 text-sm font-semibold text-indigo-600 hover:text-indigo-800 hover:bg-indigo-50">+ <span data-dashboard-message="calendar.addLesson">Добавить занятие</span></button>';
   document.getElementById('day-lessons').innerHTML=
     (ls.length
       ?ls.map(l=>
@@ -215,7 +215,7 @@ function renderDay(){
             </div>
 
             <div class="text-xs text-slate-500 ${['rescheduled','cancelled_charge','cancelled_free'].includes(l.status)?'line-through opacity-60':''}">
-              ${l.duration||60} мин · ${money(['cancelled_free','rescheduled'].includes(l.status)?0:lessonPriceTotal(l))}
+              ${l.duration||60} ${window.ppSharedMessage?.('calendar.minutes')??(window.getLanguage?.()==='en'?'min':'мин')} · ${money(['cancelled_free','rescheduled'].includes(l.status)?0:lessonPriceTotal(l))}
             </div>
 
             ${l.comment
@@ -268,19 +268,19 @@ function openCalendarLessonSummary(id,context){
  const endText=String(Math.floor(end/60)).padStart(2,'0')+':'+String(end%60).padStart(2,'0');
  const header=document.createElement('div');header.style.cssText='display:flex;align-items:center;justify-content:space-between;gap:12px';
  const title=document.createElement('h2');title.style.cssText='font-size:22px;font-weight:700;margin:0';title.textContent=lessonTitle(l);
- const close=document.createElement('button');close.type='button';close.textContent='×';close.setAttribute('aria-label',tr('Close','Закрыть'));close.style.cssText='font-size:24px;padding:4px 8px';close.onclick=()=>{d.close();d.remove();};header.append(title,close);d.append(header);
+ const close=document.createElement('button');close.type='button';close.textContent='×';close.setAttribute('aria-label',(window.ppSharedMessage?.('calendar.close')??tr('Close','Закрыть')));close.style.cssText='font-size:24px;padding:4px 8px';close.onclick=()=>{d.close();d.remove();};header.append(title,close);d.append(header);
  const meta=document.createElement('div');meta.style.cssText='display:flex;justify-content:space-between;align-items:center;margin:12px 0;padding-bottom:12px;border-bottom:1px solid #827a9044';
  const status=document.createElement('span');status.dataset.calendarStatusId=String(l.id);status.className='status '+teacherCalendarStatusClass(teacherCalendarTimeStatus(l));status.textContent=teacherCalendarStatusLabel(teacherCalendarTimeStatus(l));
  const price=document.createElement('strong');price.textContent=money(['cancelled_free','rescheduled'].includes(l.status)?0:lessonPriceTotal(l));meta.append(status,price);d.append(meta);
  const details=document.createElement('div');details.style.cssText='display:grid;gap:10px;margin-bottom:20px';
  function line(value){const p=document.createElement('div');p.textContent=value;details.append(p);}
  line('▦  '+dateAtLocalNoon(dt.date).toLocaleDateString(tr('en-US','ru-RU'),{weekday:'long',day:'numeric',month:'long',year:'numeric'}));
- line('◷  '+start.slice(0,2).join(':')+' – '+endText+' · '+duration+' '+tr('min','мин'));
+ line('◷  '+start.slice(0,2).join(':')+' – '+endText+' · '+duration+' '+(window.ppSharedMessage?.('calendar.minutes')??tr('min','мин')));
  if(l.comment)line(l.comment);d.append(details);
  function action(label,primary,fn){const b=document.createElement('button');b.type='button';b.textContent=label;b.style.cssText='display:block;width:100%;padding:12px;margin-top:8px;border-radius:12px;font-weight:600;border:1px solid '+(primary?'#4e2a84':'#827a9066')+';background:'+(primary?'#4e2a84':'transparent')+';color:'+(primary?'#fff':'inherit');b.onclick=fn;d.append(b);return b;}
  if(feedbackAvailable){
-  const feedbackLabel=saved=>saved?tr('Edit feedback','Редактировать отзыв'):tr('Add feedback','Добавить отзыв');
-  const feedbackAction=action(context?.saved===undefined?tr('Lesson feedback','Отзыв о занятии'):feedbackLabel(context.saved),true,()=>{d.close();d.remove();void openLessonFeedback(String(id),String(student.id),trigger);});
+  const feedbackLabel=saved=>saved?(window.ppSharedMessage?.('calendar.editFeedback')??tr('Edit feedback','Редактировать отзыв')):(window.ppSharedMessage?.('calendar.addFeedback')??tr('Add feedback','Добавить отзыв'));
+  const feedbackAction=action(context?.saved===undefined?(window.ppSharedMessage?.('calendar.lessonFeedback')??tr('Lesson feedback','Отзыв о занятии')):feedbackLabel(context.saved),true,()=>{d.close();d.remove();void openLessonFeedback(String(id),String(student.id),trigger);});
   feedbackAction.classList.add('pp-summary-feedback-primary');
   feedbackAction.disabled=true;
   void (async()=>{
@@ -292,10 +292,10 @@ function openCalendarLessonSummary(id,context){
      if(error)throw error;if(!d.isConnected)return;feedbackAction.textContent=feedbackLabel(!!data);
     }
     feedbackAction.disabled=false;
-   }catch{if(d.isConnected){feedbackAction.textContent=tr('Could not load feedback','Не удалось загрузить отзыв');}}
+   }catch{if(d.isConnected){feedbackAction.textContent=(window.ppSharedMessage?.('calendar.feedbackError')??tr('Could not load feedback','Не удалось загрузить отзыв'));}}
   })();
  }
- action(student?tr('▶ Go to lesson','▶ Перейти к занятию'):l.status==='conducted'?tr('▶ Open lesson','▶ Открыть занятие'):tr('▶ Go to lesson','▶ Перейти к занятию'),!feedbackAvailable,()=>{d.close();openEditLesson(id);document.getElementById('lesson-modal')?.classList.add('hidden');window.openCalendarLivePicker();});
- action(tr('Edit lesson','Редактировать занятие'),false,()=>{d.close();openEditLesson(id);});
+ action(student?(window.ppSharedMessage?.('calendar.goToLesson')??tr('▶ Go to lesson','▶ Перейти к занятию')):l.status==='conducted'?(window.ppSharedMessage?.('calendar.openLesson')??tr('▶ Open lesson','▶ Открыть занятие')):(window.ppSharedMessage?.('calendar.goToLesson')??tr('▶ Go to lesson','▶ Перейти к занятию')),!feedbackAvailable,()=>{d.close();openEditLesson(id);document.getElementById('lesson-modal')?.classList.add('hidden');window.openCalendarLivePicker();});
+ action((window.ppSharedMessage?.('calendar.editLesson')??tr('Edit lesson','Редактировать занятие')),false,()=>{d.close();openEditLesson(id);});
  d.addEventListener('close',()=>d.remove(),{once:true});document.body.append(d);d.showModal();
 }

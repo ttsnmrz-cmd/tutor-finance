@@ -15,6 +15,10 @@ Before changing any interface, read [ProfiProfit Design System](docs/design-syst
 - In the PR, state which existing style/component was reused, include targeted regression coverage and report visual checks actually performed. A green build alone does not establish visual approval.
 - Keep documentation and shared styles aligned. Approved design changes belong in the design-system document and reusable implementation, not just in a chat.
 
+## Localization
+
+Follow [the shared localization migration contract](docs/localization.md). Use stable IDs and shared catalogs for migrated system copy; regenerate and validate generated artifacts. Do not auto-translate authored content or activate an incomplete locale.
+
 ## Release discipline
 
 - Keep PRs scoped. Recheck the latest base and exact head commit; preserve parallel changes.

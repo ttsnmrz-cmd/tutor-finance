@@ -1,0 +1,20 @@
+{
+  "fallback": "en",
+  "locales": {
+    "en": {
+      "name": "English",
+      "format": "en-GB",
+      "released": true
+    },
+    "ru": {
+      "name": "Русский",
+      "format": "ru-RU",
+      "released": true
+    },
+    "pl": {
+      "name": "Polski",
+      "format": "pl-PL",
+      "released": false
+    }
+  }
+}
