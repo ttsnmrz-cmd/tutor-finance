@@ -925,7 +925,7 @@ try{
   check(dragLion?.textContent==='lion','alternate answer changed bank text');
   flushSync(()=>dragLion.click());
   flushSync(()=>holder.querySelector('button[aria-label="Gap 1"]').click());
-  check(holder.querySelector('button[aria-label="Gap 1"] u')?.textContent==='lion','placed image gap lost style');
+  check(holder.querySelector('button[aria-label="Gap 1"] strong')?.textContent==='lion','placed image gap lost style');
   flushSync(()=>button('Check').click());
   check(holder.querySelector('.mb-image-label-actions [role="status"]').textContent.includes('1 / 2'),'formatted image gap graded incorrectly');
   mount(React.createElement(ImageGapPreview,{key:'styled-image-type',block:{...drag,imageGapMode:'type'},scope:''}));
