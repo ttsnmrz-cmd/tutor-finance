@@ -22,7 +22,7 @@ import {RichTextField} from '../../src/builder/RichTextField.tsx';
 import {toggleTextSpoiler} from '../../src/builder/spoilerSelection.ts';
 import {ExercisePreview,TeacherNoteText} from '../../src/builder/ExercisePreview.tsx';
 import {ImageLabelingPreview,ImageLabelingEditor,ImageGapPreview} from '../../src/builder/ImageLabelingExercise.tsx';
-import {ColumnsPreview,reconcileFreeWords} from '../../src/builder/ColumnsExercise.tsx';
+import {ColumnsEditor,ColumnsPreview,reconcileFreeWords} from '../../src/builder/ColumnsExercise.tsx';
 import {exerciseLabel} from '../../src/builder/commands.ts';
 import {canJoinExercise,orderedPreviewBlocks,groupPreviewBlocks} from '../../src/builder/exerciseGrouping.ts';
 import {switchBlockType} from '../../src/builder/typeConversion.ts';
@@ -766,17 +766,19 @@ try{
   check(holder.querySelector('.mb-column-name textarea')?.value==='Advantages'&&!holder.querySelector('.mb-column-name .mb-format-toolbar,.mb-column-name .mb-rich-input'),'column title must be plain');
   const beforeFlipItems=edited.items;
   const flipColumns=holder.querySelector('button[aria-label="Flip columns"]');
-  check(flipColumns,'missing compact flip columns action');
+  check(flipColumns?.parentElement.classList.contains('mb-columns-flip-toolbar')&&!flipColumns.closest('.mb-free-mode-controls'),'flip must be centered independently of free mode');
+  check(!holder.querySelector('.mb-column-name button[aria-label^="Move column"]'),'two-column editor must not duplicate swap with grips');
   flushSync(()=>flipColumns.click());
   check(edited.columns[0].id==='b'&&edited.columns[1].id==='a'&&edited.items===beforeFlipItems,'flip changed words or their keys');
   flushSync(()=>flipColumns.click());
   check(edited.columns[0].id==='a'&&edited.items===beforeFlipItems,'second flip did not restore original order');
-  const moveColumn=holder.querySelector('.mb-column-name button[aria-label^="Move column"]');
-  flushSync(()=>moveColumn.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowRight',bubbles:true})));
+  flushSync(()=>flipColumns.click());
   check(edited.columns[1].id==='a'&&edited.columns[1].editorFormatting.title.html==='<strong>Advantages</strong>'&&edited.items[0].expected==='a','column reorder lost format or assignment');
   flushSync(()=>button('Bulk Edit').click());const gradedAreas=holder.querySelectorAll('.mb-column-editor > textarea');const costArea=[...holder.querySelectorAll('.mb-column-editor textarea')].find(el=>el.value==='Cost');check(costArea,'graded column bulk missing');
   flushSync(()=>{Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set.call(costArea,'Cost\n*New*');costArea.dispatchEvent(new InputEvent('input',{bubbles:true}));});
   const costWord=edited.items.find(w=>w.columnWordId==='w2');check(costWord?.expected==='b'&&edited.items.some(w=>w.prompt==='*New*'&&w.expected==='b'&&!w.editorFormatting),'graded column plain edit lost assignment or parsed markup');
+  flushSync(()=>holder.querySelector('.mb-columns-flip').click());
+  check(edited.columns[0].id==='a'&&costArea.value==='Cost\n*New*','bulk draft must follow its column after swap');
   mount(React.createElement(ColumnsPreview,{key:'styled-columns-preview',block:edited}));
   check(holder.querySelector('[data-column-drop="a"] .mb-column-target-heading strong')?.textContent==='Advantages','column title format missing in preview');
   const word=holder.querySelector('[data-word-id="w1"]');
@@ -787,6 +789,20 @@ try{
   const placement=holder.querySelector('[data-column-drop="a"] [data-word-id="w1"]');
   mount(React.createElement(ColumnsPreview,{key:'styled-columns-preview',block:{...edited,columns:[...edited.columns].reverse()}}));
   check(holder.querySelector('[data-column-drop="a"] [data-word-id="w1"]')===placement,'column reorder remounted the placed answer or moved it to another column');
+ }
+ // Three or more columns retain keyboard/drag ordering; two-column free mode uses the shared swap.
+ {
+  const three={...columnsSaved,choiceMode:'free_columns',columns:[{id:'a',title:'A'},{id:'b',title:'B'},{id:'c',title:'C'}]};let moved=three;
+  mount(React.createElement(ColumnsEditor,{block:three,onChange:next=>{moved=next;}}));
+  const grips=holder.querySelectorAll('.mb-column-name button[aria-label^="Move column"]');
+  check(grips.length===3&&!holder.querySelector('.mb-columns-flip'),'multi-column editor must keep reorder grips');
+  flushSync(()=>grips[0].dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowRight',bubbles:true,cancelable:true})));
+  check(moved.columns[1].id==='a'&&moved.items===three.items,'multi-column keyboard reorder lost assignment');
+  mount(React.createElement(ColumnsEditor,{block:{...three,columns:three.columns.slice(0,2)},onChange:next=>{moved=next;}}));
+  flushSync(()=>button('Bulk Edit').click());
+  check(holder.querySelector('.mb-columns-flip')&&!holder.querySelector('.mb-column-name button[aria-label^="Move column"]'),'free bulk must use only shared swap');
+  flushSync(()=>holder.querySelector('.mb-columns-flip').click());
+  check(moved.columns[0].id==='b'&&moved.items===three.items,'free bulk swap lost items');
  }
  // Inline option format follows the canonical option even in shuffled display.
  {
