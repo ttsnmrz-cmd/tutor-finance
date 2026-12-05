@@ -1,4 +1,31 @@
 (() => {
+  // BEGIN GENERATED SHARED MESSAGES
+  const sharedMessages = {
+    "en": {
+      "navigation.dashboard": "Dashboard",
+      "navigation.students": "Students",
+      "navigation.materials": "Materials"
+    },
+    "ru": {
+      "navigation.dashboard": "Главная",
+      "navigation.students": "Ученики",
+      "navigation.materials": "Материалы"
+    },
+    "pl": {
+      "navigation.dashboard": "Pulpit",
+      "navigation.students": "Uczniowie",
+      "navigation.materials": "Materiały"
+    }
+  };
+  // END GENERATED SHARED MESSAGES
+  function sharedMessage(id,locale) {
+    return sharedMessages[locale]?.[id] ?? sharedMessages.en[id];
+  }
+  const sharedNavigation = [
+    ['[data-native-tab="dashboard"],#nav-dashboard','navigation.dashboard'],
+    ['[data-native-tab="students"],#nav-students','navigation.students'],
+    ['[data-native-tab="materials"],#nav-materials','navigation.materials']
+  ];
   const STORAGE_KEY = 'profiprofit-language';
   const dictionaries = {
     en: {
@@ -602,10 +629,14 @@
   function translateForNode(value,node){
     const el=node?.nodeType===1?node:node?.parentElement;
     if(el?.closest('#help-modal'))return translateGuideText(value);
-    // Translate the navigation label only, not teacher-authored material titles.
-    if(el?.closest('[data-native-tab="materials"],#nav-materials') && typeof value==='string'){
+    // Pilot stable IDs only on known navigation controls; never on authored titles.
+    if(typeof value==='string'){
       const trimmed=value.trim();
-      if(trimmed==='Материалы'||trimmed==='Materials')return value.replace(trimmed,language==='ru'?'Материалы':'Materials');
+      for(const [selector,id] of sharedNavigation){
+        if(el?.closest(selector) && Object.values(sharedMessages).some(messages=>messages[id]===trimmed)){
+          return value.replace(trimmed,()=>sharedMessage(id,language));
+        }
+      }
     }
     return el?.closest('#tab-settings')?translateSettingsText(value):translateText(value);
   }
