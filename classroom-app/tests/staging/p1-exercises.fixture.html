@@ -752,9 +752,10 @@ try{
  flushSync(()=>freeSort.click());
  check(columnsSaved.choiceMode==='free_columns'&&columnsSaved.items[1].expected==='b','free mode lost prior key');
  flushSync(()=>button('Bulk Edit').click());
- check(holder.querySelector('.mb-free-column-items textarea').value==='Comfort\nCost','free bulk not populated');
+ check(holder.querySelector('.mb-free-column-items textarea').value==='**Comfort**\nCost','free bulk not populated');
  const reconciled=reconcileFreeWords(columnsSaved.items,'Cost\nComfort\nNew');
  check(reconciled[0].columnWordId==='w2'&&reconciled[1].columnWordId==='w1'&&reconciled[1].editorFormatting&&reconciled[2].expected==='','bulk must preserve existing IDs, formatting and keys');
+ const formattedWords=reconcileFreeWords(columnsSaved.items,'*Cost*\n**Comfort**');check(formattedWords[0].columnWordId==='w2'&&formattedWords[0].expected==='b'&&formattedWords[0].editorFormatting.prompt.html==='<em>Cost</em>','free columns Markdown altered identity or previous key');
  check(switchBlockType(columnsBlock,'columns').items===columnsBlock.items,'type conversion must preserve column items');
  mount(React.createElement(ColumnsPreview,{key:'old-free-preview',block:columnsSaved,teacherHints:true}));
  await waitFor(()=>holder.querySelector('.mb-column-token'),'free columns preview');
@@ -769,6 +770,9 @@ try{
   const moveColumn=holder.querySelector('.mb-column-name button[aria-label^="Move column"]');
   flushSync(()=>moveColumn.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowRight',bubbles:true})));
   check(edited.columns[1].id==='a'&&edited.columns[1].editorFormatting.title.html==='<strong>Advantages</strong>'&&edited.items[0].expected==='a','column reorder lost format or assignment');
+  flushSync(()=>button('Bulk Edit').click());const gradedAreas=holder.querySelectorAll('.mb-column-editor > textarea');const costArea=[...holder.querySelectorAll('.mb-column-editor textarea')].find(el=>el.value==='Cost');check(costArea,'graded column bulk missing');
+  flushSync(()=>{Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set.call(costArea,'*Cost*');costArea.dispatchEvent(new InputEvent('input',{bubbles:true}));});
+  const costWord=edited.items.find(w=>w.columnWordId==='w2');check(costWord?.expected==='b'&&costWord.editorFormatting.prompt.html==='<em>Cost</em>','graded column Markdown lost assignment or ID');
   mount(React.createElement(ColumnsPreview,{key:'styled-columns-preview',block:edited}));
   check(holder.querySelector('[data-column-drop="a"] .mb-column-target-heading strong')?.textContent==='Advantages','column title format missing in preview');
   const word=holder.querySelector('[data-word-id="w1"]');
@@ -817,8 +821,10 @@ try{
   check(field?.querySelector('strong')?.textContent==='An animal','word hint editor lost format');
   flushSync(()=>{field.innerHTML='<em>A pet</em>';field.dispatchEvent(new Event('input',{bubbles:true}));});
   check(saved.items[0].expected==='cat'&&saved.items[0].editorFormatting.prompt.html==='<em>A pet</em>','hint edit altered spelling key');
+  flushSync(()=>button('Bulk Edit').click());const hintArea=holder.querySelector('.mb-letters-editor textarea');check(hintArea?.value==='cat | *A pet*','word hint did not reopen as Markdown');
+  flushSync(()=>{Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set.call(hintArea,'cat | **A pet**');hintArea.dispatchEvent(new InputEvent('input',{bubbles:true}));});check(saved.items[0].letterWordId==='letter-word'&&saved.items[0].expected==='cat'&&saved.items[0].editorFormatting.prompt.html==='<strong>A pet</strong>','hint markup changed spelling key or ID');
   mount(React.createElement(LettersPreview,{key:'styled-word-preview',block:saved}));
-  check(holder.querySelector('.mb-letter-hint em')?.textContent==='A pet','word hint format missing in preview');
+  check(holder.querySelector('.mb-letter-hint strong')?.textContent==='A pet','word hint format missing in preview');
   check(holder.querySelectorAll('[data-sentence-token]').length===3,'word hint style altered letter count');
  }
  // A sentence tile carries its format through editing, placement and grading.
