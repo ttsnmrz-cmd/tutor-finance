@@ -14,7 +14,7 @@ jobs:
     timeout-minutes: 15
     env:
       STAGE_PR: '329'
-      STAGE_SHA: '9dfb1b05c158842d3c93f0bebb4ee05ada809c45'
+      STAGE_SHA: '3753d09379a8cf1fcf12b33e14943d5f5616ee0f'
       STAGE_BASE: '25f651ba2db5675d6409ae24ec87d50f201288d0'
     steps:
       - name: Verify reviewed PR identity and successful checks
@@ -34,12 +34,19 @@ jobs:
           assert p['state']=='open' and not p['merged']
           assert p['head']['repo']['full_name']==repo and p['base']['repo']['full_name']==repo
           assert p['head']['sha']==sha and p['base']['ref']=='refactor-modules' and p['base']['sha']==base and b['commit']['sha']==base
-          assert p['changed_files']==len(files)==4
+          assert p['changed_files']==len(files)==11
           assert {f['filename'] for f in files}=={
+              "classroom-app/src/builder/ExercisePreview.tsx",
               "classroom-app/src/builder/MaterialBuilder.tsx",
+              "classroom-app/src/live/materialSwitch.ts",
               "classroom-app/src/materials/MaterialsLibraryPreview.tsx",
               "classroom-app/tests/snapshot-progress.test.mjs",
-              "legacy/supabase/drafts/20261205_apply_active_lesson_revision.sql"}
+              "classroom-app/tests/staging/p1-exercises.fixture.html",
+              "classroom-app/tests/staging/snapshot-finish.fixture.html",
+              "classroom-app/tests/staging/snapshot-progress.fixture.html",
+              "legacy/js/calendar-live-entry.js",
+              "legacy/supabase/drafts/20261205_apply_active_lesson_revision.sql",
+              "legacy/supabase/drafts/20261205_live_material_switch_guard.sql"}
           checks=c['check_runs']
           assert c['total_count']==len(checks)
           assert {'verify','build'} <= {x['name'] for x in checks}
@@ -91,7 +98,7 @@ jobs:
           test "$(gh api "repos/$GITHUB_REPOSITORY/branches/refactor-modules" --jq '.commit.sha')" = "$STAGE_BASE"
       - uses: actions/upload-artifact@v4
         with:
-          name: profiprofit-stage-pr329-9dfb1b05c158
+          name: profiprofit-stage-pr329-3753d09379a8
           path: staging-package/
           if-no-files-found: error
           retention-days: 7
