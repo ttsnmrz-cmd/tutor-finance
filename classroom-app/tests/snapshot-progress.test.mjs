@@ -262,6 +262,7 @@ test('SQL snapshots, legacy reads, authorization, conflicts, and material versio
   await db.exec(migration);
   await db.exec(offlineFinishMigration);
   await db.exec(completionStatusMigration);
+  await db.exec(await readFile(new URL('../../legacy/supabase/drafts/20261205_apply_active_lesson_revision.sql',import.meta.url),'utf8'));
 
   const read = (key = token) => value('SELECT get_secure_student_lesson_material($1,1) AS value',[key]);
   const auth = async (role, subject = '') => {
@@ -329,6 +330,104 @@ test('SQL snapshots, legacy reads, authorization, conflicts, and material versio
   assert.equal(selectedDraft.body.title,'Draft');
   assert.equal((await load(selectedDraft.id,student,null)).revision,0);
   await assert.rejects(() => save(original.id,2,state('late'),null),{code:'42501'});
+  await change(version);
+  assert.equal((await teacherRead()).id,original.id);
+  // #328: use an isolated draft revision with unchanged answered block.
+  await db.exec('RESET ROLE');
+  const corrected={...draft,title:'Corrected title'};
+  await db.query('UPDATE teaching_lesson_plans SET body=$1,revision=2 WHERE id=$2',[corrected,plan]);
+  const apply=(snapshotId,revision)=>value('SELECT apply_active_lesson_revision($1,$2,$3) AS value',[session,snapshotId,revision]);
+  await auth('anon');await assert.rejects(()=>apply(original.id,2),{code:'42501'});
+  await auth('authenticated',otherTeacher);await assert.rejects(()=>apply(original.id,2),{code:'42501'});
+  await auth('authenticated',teacher);
+  await assert.rejects(()=>apply(original.id,1),{code:'PT409'});
+  const applied=await apply(original.id,2);
+  assert.notEqual(applied,original.id);
+  assert.equal((await teacherRead()).body.title,'Corrected title');
+  assert.equal((await load(applied,student,null)).state.answers['first:text'],'teacher');
+  await assert.rejects(()=>apply(original.id,2),{code:'PT409'});
+  await auth('anon');
+  assert.equal((await read()).snapshot_id,applied);
+  assert.equal((await read()).title,'Corrected title');
+  await assert.rejects(()=>save(original.id,2,state('late')),{code:'42501'});
+  await db.exec('RESET ROLE');
+  await db.query('UPDATE teaching_lesson_plans SET body=$1,revision=3 WHERE id=$2',[{...corrected,blocks:corrected.blocks.map(b=>b.id==='first'?{...b,correctAnswer:'changed'}:b)},plan]);
+  await auth('authenticated',teacher);
+  await assert.rejects(()=>apply(applied,3),{code:'PT422'});
+  assert.equal((await teacherRead()).id,applied);
+  // Display-only changes on an answered exercise preserve its answer and checked state.
+  await db.exec('RESET ROLE');
+  const cosmetic={...corrected,blocks:corrected.blocks.map(b=>b.id==='first'?{...b,title:'Corrected exercise title',instructions:'Corrected instructions',editorFormatting:{}}:b)};
+  await db.query('UPDATE teaching_lesson_plans SET body=$1,revision=4 WHERE id=$2',[cosmetic,plan]);
+  await auth('anon');
+  const prior=await load(applied);
+  assert.equal(Number(await save(applied,prior.revision,{...prior.state,answers:{...prior.state.answers,'first:checked':true},passed:['first']})),prior.revision+1);
+  await auth('authenticated',teacher);
+  const cosmeticId=await apply(applied,4);
+  assert.equal((await teacherRead()).body.blocks[0].title,'Corrected exercise title');
+  const retained=(await load(cosmeticId,student,null)).state;
+  assert.equal(retained.answers['first:text'],'teacher');
+  assert.equal(retained.answers['first:checked'],true);
+  assert.deepEqual(retained.passed,['first']);
+  assert.equal((await load(applied,student,null)).state.answers['first:text'],'teacher');
+
+  // Explicit reset applies to precisely the incompatible exercises, not all answers.
+  await db.exec('RESET ROLE');
+  const matchingPlan=uuid(91);
+  const matching={...cosmetic,blocks:[{id:'match',type:'matching',title:'Match pairs',items:[{prompt:'old',expected:'one'},{prompt:'new',expected:'two'}]},{id:'keep',type:'text',content:'Other exercise',items:[]}]};
+  await db.query('INSERT INTO teaching_lesson_plans VALUES ($1,$2,1,$3)',[matchingPlan,teacher,matching]);
+  await auth('authenticated',teacher);
+  await db.query('SELECT change_calendar_live_material($1,$2,NULL)',[session,matchingPlan]);
+  const matchId=(await teacherRead()).id;
+  const matchProgress={answers:{'match:pairs':{'0':1},'match:checked':true,'keep:free-field:1':'retained'},position:'match',passed:['match','keep']};
+  await auth('anon');await save(matchId,0,matchProgress);
+  await db.exec('RESET ROLE');
+  await db.query('UPDATE teaching_lesson_plans SET body=$1,revision=2 WHERE id=$2',[{...matching,blocks:[{...matching.blocks[0],items:[{prompt:'corrected',expected:'one'},matching.blocks[0].items[1]]},matching.blocks[1]]},matchingPlan]);
+  const reset=(id,rev,ids)=>value('SELECT apply_active_lesson_revision($1,$2,$3,$4) AS value',[session,id,rev,ids]);
+  await auth('anon');await assert.rejects(()=>reset(matchId,2,['match']),{code:'42501'});
+  await auth('authenticated',otherTeacher);await assert.rejects(()=>reset(matchId,2,['match']),{code:'42501'});
+  await auth('authenticated',teacher);
+  await assert.rejects(()=>apply(matchId,2),e=>e.code==='PT422'&&JSON.stringify(JSON.parse(e.detail))==='["match"]');
+  assert.equal((await teacherRead()).id,matchId);
+  await assert.rejects(()=>reset(matchId,2,['match','keep']),{code:'PT422'});
+  await assert.rejects(()=>reset(matchId,1,['match']),{code:'PT409'});
+  const resetId=await reset(matchId,2,['match']);
+  assert.deepEqual((await load(resetId,student,null)).state,{answers:{'keep:free-field:1':'retained'},position:'match',passed:['keep']});
+  assert.deepEqual((await load(matchId,student,null)).state,matchProgress);
+  await assert.rejects(()=>reset(matchId,2,['match']),{code:'PT409'});
+  await change(version);
+  await change(null);
+  // A fresh revision with a fixed-index typed gap accepts answer-key edits,
+  // retains text and invalidates the previous grading result.
+  await db.exec('RESET ROLE');
+  const typed={...cosmetic,blocks:[{id:'typed',type:'gaps',choiceMode:'typed',content:'It ___ cold.',items:[{prompt:'',expected:'are'}]}]};
+  await db.query('UPDATE teaching_lesson_plans SET body=$1,revision=5 WHERE id=$2',[typed,plan]);
+  await auth('authenticated',teacher);
+  await assert.rejects(()=>apply(cosmeticId,5),{code:'PT422'});
+  // Isolated session using a separate source plan; no preexisting incompatible answers.
+  const typedPlan=uuid(90);
+  await db.exec('RESET ROLE');
+  await db.query('INSERT INTO teaching_lesson_plans VALUES ($1,$2,1,$3)',[typedPlan,teacher,typed]);
+  await auth('authenticated',teacher);
+  await db.query('SELECT change_calendar_live_material($1,$2,NULL)',[session,typedPlan]);
+  const typedId=(await teacherRead()).id;
+  await auth('anon');
+  await save(typedId,0,{answers:{'typed:answers':{'0':'is'},'typed:checked':true},position:'typed',passed:['typed']});
+  await db.exec('RESET ROLE');
+  await db.query('UPDATE teaching_lesson_plans SET body=$1,revision=2 WHERE id=$2',[{...typed,blocks:[{...typed.blocks[0],items:[{prompt:'',expected:'is'}]}]},typedPlan]);
+  await auth('authenticated',teacher);
+  const typedFixed=await apply(typedId,2);
+  assert.deepEqual((await load(typedFixed,student,null)).state,{answers:{'typed:answers':{'0':'is'}},position:'typed',passed:[]});
+  assert.equal((await load(typedId,student,null)).state.answers['typed:checked'],true);
+  // A passed exercise without substantive answers must never block text changes.
+  await auth('anon');
+  const fixedProgress=await load(typedFixed);
+  await save(typedFixed,fixedProgress.revision,{answers:{'typed:checked':false},position:'typed',passed:['typed']});
+  await db.exec('RESET ROLE');
+  await db.query('UPDATE teaching_lesson_plans SET body=$1,revision=3 WHERE id=$2',[{...typed,blocks:[{id:'typed',type:'text',content:'New text',items:[]}]},typedPlan]);
+  await auth('authenticated',teacher);
+  const textFixed=await apply(typedFixed,3);
+  assert.deepEqual((await load(textFixed,student,null)).state,{answers:{},position:'typed',passed:[]});
   await change(version);
   assert.equal((await teacherRead()).id,original.id);
   assert.equal((await load(original.id,student,null)).revision,2);
@@ -458,4 +557,101 @@ test('SQL snapshots, legacy reads, authorization, conflicts, and material versio
   await assert.rejects(()=>db.query('SELECT save_snapshot_progress($1,$2,$3,1,$4,$5)',[
     nextSession,nextSnapshot,student,state('late draft'),replacement
   ]),{code:'42501'});
+
+  // Install the new guard after the legacy regression cases. Exercise both switch
+  // operations with a two-student group, multiple tabs, and a disconnected tab.
+  await db.exec('RESET ROLE');
+  await db.exec(await readFile(new URL('../../legacy/supabase/drafts/20261205_live_material_switch_guard.sql',import.meta.url),'utf8'));
+  await db.query("UPDATE live_sessions SET status='active' WHERE id=$1",[session]);
+  const tab1=uuid(101),tab2=uuid(102),tab3=uuid(103),tab4=uuid(104);
+  const heartbeat=(snap,who,key,tab,request=null,revision=null)=>value('SELECT live_material_switch_student($1,$2,$3,$4,$5,$6,$7) AS value',[session,snap,who,key,tab,request,revision]);
+  const begin=(snap)=>value('SELECT begin_live_material_switch($1,$2) AS value',[session,snap]);
+  const ready=(request)=>value('SELECT live_material_switch_ready($1,$2) AS value',[session,request]);
+  const cancel=(request)=>db.query('SELECT cancel_live_material_switch($1,$2)',[session,request]);
+  const commit=(request,kind,revision=null,ids=[],material=null,ver=null)=>value('SELECT commit_live_material_switch($1,$2,$3,$4,$5,$6,$7) AS value',[session,request,kind,revision,ids,material,ver]);
+  await auth('anon');
+  await assert.rejects(()=>begin(original.id),{code:'42501'});
+  await assert.rejects(()=>db.query('SELECT * FROM live_material_switch_clients'),{code:'42501'});
+  await assert.rejects(()=>heartbeat(original.id,student,peerToken,tab1),{code:'42501'});
+  assert.deepEqual(await heartbeat(original.id,student,replacement,tab1),{current:true,request_id:null});
+  await heartbeat(original.id,student,replacement,tab2);
+  await heartbeat(original.id,peer,peerToken,tab3);
+  await auth('authenticated',otherTeacher);
+  await assert.rejects(()=>begin(original.id),{code:'42501'});
+  await auth('authenticated',teacher);
+  await assert.rejects(()=>change(null),{code:'PT412'});
+  const request=await begin(original.id);
+  assert.equal(await ready(request),false);
+  await assert.rejects(()=>begin(original.id),{code:'PT409'});
+  await assert.rejects(()=>commit(request,'material',null,[],typedPlan,null),{code:'PT412'});
+  await auth('anon');
+  const currentRevision=(await load(original.id,student,replacement)).revision;
+  assert.equal((await heartbeat(original.id,student,replacement,tab1,request,currentRevision)).request_id,request);
+  await heartbeat(original.id,student,replacement,tab2,request,currentRevision);
+  await auth('authenticated',teacher);
+  assert.equal(await ready(request),false); // group member still missing
+  await auth('anon');
+  await heartbeat(original.id,peer,peerToken,tab3,request,0);
+  await auth('authenticated',teacher);
+  assert.equal(await ready(request),true);
+  // A new tab joining during a handoff becomes required, even if it drops offline.
+  await auth('anon');
+  assert.equal((await heartbeat(original.id,student,replacement,tab4)).request_id,request);
+  await db.exec('RESET ROLE');
+  await db.query("UPDATE live_material_switch_clients SET expires_at=clock_timestamp()-interval '1 second' WHERE client_id=$1",[tab4]);
+  await auth('authenticated',teacher);
+  assert.equal(await ready(request),false);
+  await assert.rejects(()=>commit(request,'material',null,[],typedPlan,null),{code:'PT412'});
+  await cancel(request);
+  assert.equal((await teacherRead()).id,original.id);
+  await auth('anon');
+  assert.equal((await heartbeat(original.id,student,replacement,tab1)).request_id,null);
+  // Retry: the expired tab is no longer included, but a late saved answer
+  // invalidates all previous acknowledgements for this student.
+  await auth('authenticated',teacher);
+  const again=await begin(original.id);
+  await auth('anon');
+  await heartbeat(original.id,student,replacement,tab1,again,currentRevision);
+  await heartbeat(original.id,student,replacement,tab2,again,currentRevision);
+  await heartbeat(original.id,peer,peerToken,tab3,again,0);
+  await save(original.id,currentRevision,state('last answer','third'),replacement);
+  await auth('authenticated',teacher);
+  assert.equal(await ready(again),false);
+  await auth('anon');
+  await assert.rejects(()=>heartbeat(original.id,student,replacement,tab1,again,currentRevision),{code:'PT409'});
+  await heartbeat(original.id,student,replacement,tab1,again,currentRevision+1);
+  await heartbeat(original.id,student,replacement,tab2,again,currentRevision+1);
+  await auth('authenticated',teacher);
+  assert.equal(await ready(again),true);
+  const switched=await commit(again,'material',null,[],typedPlan,null);
+  assert.notEqual(switched,original.id);
+  assert.equal((await teacherRead()).id,switched);
+  assert.equal((await load(original.id,student,null)).state.answers['first:text'],'last answer');
+  await assert.rejects(()=>ready(again),{code:'PT409'});
+  await auth('anon');
+  assert.deepEqual(await heartbeat(original.id,student,replacement,tab1),{current:false});
+  // No registered tabs for this snapshot: immediate handoff is allowed.
+  await auth('authenticated',teacher);
+  const back=await begin(switched);
+  assert.equal(await ready(back),true);
+  assert.equal(await commit(back,'material',null,[],plan,version),original.id);
+  assert.equal((await load(original.id,student,null)).state.answers['first:text'],'last answer');
+  // Same mechanism for a new immutable revision. Use the original published
+  // exercise body with a harmless instruction edit so answers are retained.
+  await db.exec('RESET ROLE');
+  const revised={...versionBody,blocks:versionBody.blocks.map(b=>({...b,instructions:'New instruction'}))};
+  await db.query('UPDATE teaching_lesson_plans SET body=$1,revision=20 WHERE id=$2',[revised,plan]);
+  await auth('authenticated',teacher);
+  const revisionRequest=await begin(original.id);
+  const revisionId=await commit(revisionRequest,'revision',20);
+  assert.notEqual(revisionId,original.id);
+  assert.equal((await load(revisionId,student,null)).state.answers['first:text'],'last answer');
+  // An expired request never switches a snapshot.
+  const expiring=await begin(revisionId);
+  await db.exec('RESET ROLE');
+  await db.query("UPDATE live_material_switch_requests SET expires_at=clock_timestamp()-interval '1 second' WHERE request_id=$1",[expiring]);
+  await auth('authenticated',teacher);
+  await assert.rejects(()=>commit(expiring,'material',null,[],typedPlan,null),{code:'PT409'});
+  assert.equal((await teacherRead()).id,revisionId);
 });
+

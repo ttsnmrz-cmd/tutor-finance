@@ -32,7 +32,7 @@ window.openCalendarLivePicker=async function(sessionId=null){
   const {data:{user},error:authError}=await supabaseClient.auth.getUser();
   if(authError||!user)throw Error(tr('Sign in as a teacher.','Войдите в аккаунт преподавателя.'));
   const [session,plans,versions,folders,numbers]=await Promise.all([
-   supabaseClient.from('live_sessions').select('id,material_plan_id,material_version_id,status').eq(changingSession?'id':'calendar_lesson_id',changingSession||id).maybeSingle(),
+   supabaseClient.from('live_sessions').select('id,material_plan_id,material_version_id,material_snapshot_id,status').eq(changingSession?'id':'calendar_lesson_id',changingSession||id).maybeSingle(),
    supabaseClient.from('teaching_lesson_plans').select('id,body,section_id,updated_at').eq('teacher_id',user.id),
    supabaseClient.from('teaching_lesson_versions').select('id,plan_id,published_at').eq('teacher_id',user.id).order('published_at',{ascending:false}),
    supabaseClient.from('material_sections').select('id,title,parent_id,position').eq('teacher_id',user.id).order('position'),
@@ -61,6 +61,7 @@ window.openCalendarLivePicker=async function(sessionId=null){
   if(!select.disabled)renderMaterialDropdown(select,sections,all,order);
 
   picker.dataset.sessionId=existing?.id||'';
+  picker.dataset.snapshotId=existing?.status==='active'?existing.material_snapshot_id||'':'';
   document.getElementById('calendar-live-confirm').disabled=false;
   status.textContent=picker.dataset.completedMaterial?tr('Open the saved lesson in view-only mode.','Откройте сохранённый урок в режиме просмотра.'):'';
   picker.dataset.versions=JSON.stringify(Object.fromEntries(latest));
@@ -147,7 +148,16 @@ window.confirmCalendarLiveSession=async function(){
   const existing=picker.dataset.sessionId,completedMaterial=picker.dataset.completedMaterial;
   const {data,error}=existing?{data:existing,error:null}:await supabaseClient.rpc('open_calendar_live_session',{p_calendar_lesson_id:Number(id),p_material_plan_id:plan,p_material_version_id:plan?(versions[plan]||null):null});
   if(error)throw error;
-  if(existing&&!completedMaterial){const changed=await supabaseClient.rpc('change_calendar_live_material',{p_session_id:data,p_material_plan_id:plan,p_material_version_id:plan?(versions[plan]||null):null});if(changed.error)throw changed.error;}
+  if(existing&&!completedMaterial){
+   const snapshot=picker.dataset.snapshotId,version=plan?(versions[plan]||null):null;
+   if(snapshot){
+    if(!plan)throw Error(tr('Choose a material for the active lesson.','Выберите материал для текущего урока.'));
+    if(typeof window.ppSwitchLiveMaterial!=='function')throw Error(tr('Classroom is loading. Try again.','Класс ещё загружается. Повторите.'));
+    status.textContent=tr('Saving student progress…','Сохраняем ответы учеников…');
+    try{await window.ppSwitchLiveMaterial(supabaseClient,data,snapshot,{p_kind:'material',p_revision:null,p_reset_exercise_ids:[],p_material_plan_id:plan,p_material_version_id:version});}
+    catch(e){if(e.code==='PT412')throw Error(tr('Student progress was not confirmed. The lesson has not changed.','Сохранение ответов не подтверждено. Урок не изменён.'));throw e;}
+   }else{const changed=await supabaseClient.rpc('change_calendar_live_material',{p_session_id:data,p_material_plan_id:plan,p_material_version_id:version});if(changed.error)throw changed.error;}
+  }
   const started=completedMaterial?{}:await supabaseClient.rpc('start_calendar_live_session',{p_session_id:data});
   if(started.error)throw started.error;
   picker.classList.add('hidden');
