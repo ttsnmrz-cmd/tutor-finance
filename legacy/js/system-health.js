@@ -157,18 +157,15 @@ function ppHealthOverview(data) {
 }
 
 function ppAdminRenderHealth(panel) {
-  const snapshot = ppAdminState.health;
+  if(!ppAdminAuthorized()){panel.replaceChildren();return;}
+  const snapshot = ppAdminState.health?.owner===window.currentUser.id?ppAdminState.health:null;
   const header = ppAdminEl('div','pp-admin-heading');
   const title = ppAdminEl('h2','',ppAdminTr('System Health','Состояние системы'));
   title.tabIndex = -1;
   const actions = ppAdminEl('div','pp-admin-actions');
   const refresh = ppAdminButton(ppAdminTr('Refresh','Обновить'),()=>ppAdminLoadHealth(true),'primary');
   refresh.disabled = !!snapshot?.loading;
-  actions.append(ppAdminButton(ppAdminTr('Back to administration','Назад в администрирование'),()=>{
-    ppAdminState.section = null;
-    ppAdminRender();
-    panel.querySelector('[data-system-health-entry]')?.focus();
-  }),refresh);
+  actions.append(refresh);
   header.append(title,actions);
   const dashboard = ppAdminEl('div','pp-health-dashboard');
   const grid = ppAdminEl('div','pp-health-grid');
@@ -194,14 +191,29 @@ function ppAdminRenderHealth(panel) {
   panel.replaceChildren(header,status,dashboard);
 }
 
+// Render the separate route, not the teacher-management dashboard. Never
+// render another account's cached observations or request data while hidden.
+function ppHealthRenderPage() {
+  const panel=document.getElementById('platform-system-health-content');
+  if(!panel)return;
+  if(!ppAdminAuthorized()){panel.replaceChildren();return;}
+  if(document.getElementById('tab-system-health')?.classList.contains('hidden'))return;
+  ppAdminRenderHealth(panel);
+}
 async function ppAdminLoadHealth(force = false) {
-  if (!ppAdminAuthorized() || ppAdminState.section !== 'health') return;
+  const panel=document.getElementById('platform-system-health-content');
+  if(!panel)return;
+  if(!ppAdminAuthorized()){ppAdminReset();return;}
+  if(document.getElementById('tab-system-health')?.classList.contains('hidden'))return;
   const owner = window.currentUser.id;
   const previous = ppAdminState.health?.owner === owner ? ppAdminState.health : null;
-  if (previous?.loading || (!force && previous?.loadedAt && Date.now() - previous.loadedAt < ppHealthCacheMs)) return;
+  if (previous?.loading || (!force && previous?.loadedAt && Date.now() - previous.loadedAt < ppHealthCacheMs)) {
+    ppHealthRenderPage();
+    return;
+  }
   const snapshot = {owner, data:previous?.data, loadedAt:previous?.loadedAt, loading:true};
   ppAdminState.health = snapshot;
-  ppAdminRender();
+  ppHealthRenderPage();
   try {
     const {data,error} = await supabaseClient.rpc('get_platform_system_health');
     if (error || !data?.measured_at) throw error || Error('Invalid system health response');
@@ -209,12 +221,12 @@ async function ppAdminLoadHealth(force = false) {
     snapshot.loadedAt = Date.now();
   } catch (error) {
     snapshot.error = true;
-    if (error?.code === '42501' || error?.status === 401 || error?.status === 403) {
+    if (error?.code === '42501' || Number(error?.status) === 401 || Number(error?.status) === 403) {
       snapshot.data = null;
       snapshot.loadedAt = null;
     }
   } finally {
     snapshot.loading = false;
-    if (ppAdminAuthorized() && window.currentUser.id === owner && ppAdminState.health === snapshot && ppAdminState.section === 'health') ppAdminRender();
+    if (ppAdminAuthorized() && window.currentUser.id === owner && ppAdminState.health === snapshot) ppHealthRenderPage();
   }
 }

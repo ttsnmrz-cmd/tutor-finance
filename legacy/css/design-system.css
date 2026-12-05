@@ -1351,13 +1351,13 @@ html[data-theme] body :is(button,input[type="button"],input[type="submit"],[role
  html[data-theme] body :is(button,select,input[type="button"],input[type="submit"],[role="button"]){transition:none!important;}
 }
 /* Platform administrator navigation is hidden unless the server confirms the role. */
-#teacher-app .native-sidebar [data-platform-admin-sidebar][hidden]{display:none!important}
+#teacher-app .native-sidebar :is([data-platform-admin-sidebar],[data-platform-health-sidebar])[hidden]{display:none!important}
 #teacher-app .native-sidebar:has(>[data-platform-admin-sidebar]:not([hidden])) [data-platform-admin-sidebar]{margin-top:auto!important;}
 @media(min-width:769px){#teacher-app>.native-layout:not(.pp-mobile-open)>.native-sidebar:has(>[data-platform-admin-sidebar]:not([hidden])){min-height:max(230px,calc(100dvh - 146px))!important;box-sizing:border-box;}}
 #teacher-app .native-sidebar [data-platform-admin-sidebar]:not([hidden]){border-top:1px solid var(--pp-shell-border,var(--border-color));}
 #teacher-app .native-sidebar [data-platform-admin-sidebar] .native-nav-text{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
 /* Administration uses the same workspace tokens; no extra layout in other tabs. */
-#platform-admin-content{color:var(--ink,var(--text-color));font-size:14px;min-width:0;}
+#platform-admin-content,#platform-system-health-content{color:var(--ink,var(--text-color));font-size:14px;min-width:0;}
 .pp-admin-heading,.pp-admin-toolbar,.pp-admin-row,.pp-admin-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
 .pp-admin-heading{justify-content:space-between;margin-bottom:16px;}
 .pp-admin-heading h2{margin:0;font-size:23px;font-weight:800;}
@@ -1382,6 +1382,7 @@ html[data-theme] body :is(button,input[type="button"],input[type="submit"],[role
 .pp-admin-table{width:100%;table-layout:fixed;border-collapse:collapse;font-size:13px;text-align:left;}
 .pp-admin-table :is(th,td){padding:10px 12px;border-bottom:1px solid var(--pp-shell-border,var(--border-color,#dedce6));vertical-align:middle;white-space:normal;overflow-wrap:anywhere;}
 .pp-admin-table th{background:var(--soft,#f4effa);font-weight:700;}
+html[data-theme="dark"] #platform-admin-content .pp-admin-table th{background:var(--pp-raised,#393245);color:var(--text-color,#f0edf5);}
 .pp-admin-table th:first-child{width:23%;}
 .pp-admin-table th:last-child{width:14%;}
 .pp-admin-table td .pp-admin-button{min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere;}
@@ -1447,14 +1448,14 @@ html[data-theme] #calendar-lesson-summary button.pp-summary-feedback-primary:act
 html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .mb-builder :is(.mb-teacher-note-toggle,.mb-teacher-note-add,.mb-teacher-note-heading,.mb-preview-notes-heading){box-shadow:none!important;}
 
 /* Keep the long localized admin label inside the standard nav row. */
-#teacher-app .native-sidebar [data-platform-admin-sidebar]{
+#teacher-app .native-sidebar :is([data-platform-admin-sidebar],[data-platform-health-sidebar]){
  min-width:0!important;box-sizing:border-box!important;
 }
-#teacher-app .native-layout .pp-platform-admin-sidebar .native-nav-text{
+#teacher-app .native-layout :is(.pp-platform-admin-sidebar,.pp-platform-health-sidebar) .native-nav-text{
  flex:1 1 0%;min-width:0!important;max-width:100%;overflow:hidden!important;
  white-space:nowrap!important;overflow-wrap:normal!important;word-break:normal!important;text-overflow:ellipsis!important;
 }
-#teacher-app .native-layout.sidebar-collapsed:not(.pp-mobile-open) .pp-platform-admin-sidebar .native-nav-text{display:none!important;}
+#teacher-app .native-layout.sidebar-collapsed:not(.pp-mobile-open) :is(.pp-platform-admin-sidebar,.pp-platform-health-sidebar) .native-nav-text{display:none!important;}
 @media(max-width:850px){
  .pp-admin-table,.pp-admin-table tbody{display:block;}
  .pp-admin-table thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);}

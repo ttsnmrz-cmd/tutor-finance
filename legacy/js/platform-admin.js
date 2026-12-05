@@ -3,7 +3,7 @@
  */
 const ppInviteArrival=typeof location!=='undefined'&&new URLSearchParams(location.search).get('teacher-invite')==='1'?new URLSearchParams(location.hash.slice(1)):null;
 const ppInviteSetupKey='profiprofit:invite-password-setup';
-const ppAdminState={data:null,query:'',filter:'all',sort:'registered',request:0,dialog:null,notice:'',owner:null,section:null,health:null};
+const ppAdminState={data:null,query:'',filter:'all',sort:'registered',request:0,dialog:null,notice:'',owner:null,health:null};
 const ppAdminEn=()=>window.getLanguage?.()==='en';
 const ppAdminTr=(en,ru)=>ppAdminEn()?en:ru;
 const ppAdminNumber=v=>Number.isFinite(Number(v))&&v!==null&&v!==undefined?Number(v):null;
@@ -21,12 +21,12 @@ function ppAdminButton(label,action,cls=''){const b=ppAdminEl('button','pp-admin
 function ppAdminSelect(options,value,onChange){const el=ppAdminEl('select');for(const [v,label] of options){const o=ppAdminEl('option','',label);o.value=v;el.append(o);}el.value=value;if(onChange)el.addEventListener('change',()=>onChange(el.value));return el;}
 function ppAdminField(form,label,input){const wrap=ppAdminEl('label');wrap.append(ppAdminEl('span','',label),input);form.append(wrap);return input;}
 function ppAdminAuthorized(){return typeof platformAdmin!=='undefined'&&platformAdmin&&!!window.currentUser?.id;}
-function ppAdminReset(){ppAdminState.request++;ppAdminState.data=null;ppAdminState.owner=null;ppAdminState.section=null;ppAdminState.health=null;ppAdminState.query='';ppAdminState.filter='all';ppAdminState.notice='';ppAdminState.dialog?.remove();ppAdminState.dialog=null;const panel=document.getElementById('platform-admin-content');if(panel)panel.replaceChildren();const side=document.querySelector('[data-platform-admin-sidebar]');if(side)side.hidden=true;const nav=document.getElementById('nav-admin');nav?.classList.add('hidden');const menu=document.querySelector('[data-platform-admin-entry]');if(menu){menu.hidden=true;menu.style.display='none';}document.getElementById('pp-teacher-access-notice')?.remove();}
+function ppAdminReset(){ppAdminState.request++;ppAdminState.data=null;ppAdminState.owner=null;ppAdminState.health=null;ppAdminState.query='';ppAdminState.filter='all';ppAdminState.notice='';ppAdminState.dialog?.remove();ppAdminState.dialog=null;const panel=document.getElementById('platform-admin-content');if(panel)panel.replaceChildren();const side=document.querySelector('[data-platform-admin-sidebar]');if(side)side.hidden=true;const healthSide=document.querySelector('[data-platform-health-sidebar]');if(healthSide)healthSide.hidden=true;document.getElementById('platform-system-health-content')?.replaceChildren();const nav=document.getElementById('nav-admin');nav?.classList.add('hidden');const menu=document.querySelector('[data-platform-admin-entry]');if(menu){menu.hidden=true;menu.style.display='none';}document.getElementById('pp-teacher-access-notice')?.remove();}
 async function ppAdminLoad(){
  const panel=document.getElementById('platform-admin-content');if(!panel)return;
  if(!ppAdminAuthorized()){ppAdminReset();return;}
  const owner=window.currentUser.id,id=++ppAdminState.request;
- if(ppAdminState.owner!==owner){ppAdminState.data=null;ppAdminState.section=null;ppAdminState.health=null;ppAdminState.query='';ppAdminState.filter='all';ppAdminState.notice='';ppAdminState.owner=owner;}
+ if(ppAdminState.owner!==owner){ppAdminState.data=null;if(ppAdminState.health?.owner!==owner)ppAdminState.health=null;ppAdminState.query='';ppAdminState.filter='all';ppAdminState.notice='';ppAdminState.owner=owner;}
  panel.replaceChildren(ppAdminEl('p','pp-admin-muted',ppAdminTr('Loading…','Загрузка…')));
  try{
   let result=await supabaseClient.rpc('get_platform_admin_dashboard_v2');
@@ -39,18 +39,10 @@ async function ppAdminLoad(){
 }
 function ppAdminRender(){
  const panel=document.getElementById('platform-admin-content'),data=ppAdminState.data;if(!panel||!data||!ppAdminAuthorized())return;
- if(ppAdminState.section==='health'&&typeof ppAdminRenderHealth==='function'){ppAdminRenderHealth(panel);return;}
  const full=Number(data.version)>=2,rows=data.teachers;
  panel.replaceChildren();
  const heading=ppAdminEl('div','pp-admin-heading'),name=ppAdminEl('div');name.append(ppAdminEl('h2','',ppAdminTr('Platform administration','Администрирование ProfiProfit')),ppAdminEl('p','pp-admin-muted',ppAdminTr('Teachers, activity and resources','Преподаватели, активность и ресурсы')));
  const buttons=ppAdminEl('div','pp-admin-actions'),invite=ppAdminButton('+ '+ppAdminTr('Add teacher','Добавить преподавателя'),()=>ppAdminInvite(),'primary');invite.disabled=!full;invite.title=full?ppAdminTr('Invite by email','Приглашение по email'):ppAdminTr('Server migration required','Нужно обновить сервер');
- if(typeof ppAdminLoadHealth==='function'){
-  const health=ppAdminButton(ppAdminTr('System Health','Состояние системы'),()=>{
-   ppAdminState.section='health';ppAdminRender();panel.querySelector('h2')?.focus();void ppAdminLoadHealth();
-  });
-  health.dataset.systemHealthEntry='';
-  buttons.append(health);
- }
  buttons.append(invite,ppAdminButton(ppAdminTr('Refresh','Обновить'),ppAdminLoad));heading.append(name,buttons);panel.append(heading);
  if(!full)panel.append(ppAdminEl('p','pp-admin-notice',ppAdminTr('Monitoring is available. Account management and invitations require the new server migration.','Мониторинг доступен. Для управления аккаунтами и приглашений нужна новая серверная миграция.')));
  if(ppAdminState.notice)panel.append(ppAdminEl('p','pp-admin-notice',ppAdminState.notice));
@@ -152,13 +144,13 @@ async function ppCheckTeacherAccess(user){
  const {data,error}=await supabaseClient.rpc('get_platform_access_state');
  if(ppAdminMissing(error))return true;if(error)throw error;
  const {data:sessionData}=await supabaseClient.auth.getSession();if(sessionData?.session?.user?.id!==user?.id)return false;
- if(data?.is_admin===false&&typeof platformAdmin!=='undefined'&&platformAdmin){platformAdmin=false;ppAdminReset();if(!document.getElementById('tab-admin')?.classList.contains('hidden'))switchTab('dashboard',{replace:true});}
+ if(data?.is_admin===false&&typeof platformAdmin!=='undefined'&&platformAdmin){platformAdmin=false;ppAdminReset();if(['tab-admin','tab-system-health'].some(id=>{const el=document.getElementById(id);return el&&!el.classList.contains('hidden');}))switchTab('dashboard',{replace:true});}
  if(data?.access_status==='blocked'){await supabaseClient.auth.signOut({scope:'local'});const text=ppAdminTr('Your teacher account is blocked. Contact the platform administrator.','Аккаунт преподавателя заблокирован. Обратитесь к администратору платформы.');if(typeof ppNotify==='function')void ppNotify(text);return false;}
  if(data?.access_status==='paused'){let note=document.getElementById('pp-teacher-access-notice');if(!note){note=ppAdminEl('p');note.id='pp-teacher-access-notice';note.setAttribute('role','status');document.getElementById('teacher-main')?.prepend(note);}note.textContent=ppAdminTr('Your account is paused. Editing and uploads are unavailable.','Ваш аккаунт на паузе. Редактирование и загрузка файлов недоступны.');}else document.getElementById('pp-teacher-access-notice')?.remove();return true;
 }
 let ppAccessRefresh=false;
 window.addEventListener('focus',()=>{if(ppAccessRefresh||!window.currentUser?.id||new URLSearchParams(location.search).has('student')||new URLSearchParams(location.search).has('token'))return;ppAccessRefresh=true;void ppCheckTeacherAccess(window.currentUser).catch(()=>{}).finally(()=>{ppAccessRefresh=false;});});
-window.addEventListener('profiprofit:language',()=>{if(ppAdminState.data&&ppAdminAuthorized()&&!ppAdminState.dialog)ppAdminRender();});
+window.addEventListener('profiprofit:language',()=>{if(ppAdminState.data&&ppAdminAuthorized()&&!ppAdminState.dialog)ppAdminRender();if(typeof ppHealthRenderPage==='function')ppHealthRenderPage();});
 /* Invite links are restricted to the designated callback URL. The authenticated
  * session, not a query parameter or client-supplied identity, sets the password. */
 async function ppTeacherInviteSetup(session){

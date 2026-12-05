@@ -22,7 +22,7 @@ html[data-theme="light"]{--bg:#F4F5F7;--card:#fff;--text:#1F242D;--muted:#6B7280
   <button class="pp-admin-button" type="button" id="file-label">Load quota snapshot (JSON)</button><input type="file" id="quotas" accept=".json,application/json">
   <span id="import-status" class="pp-admin-muted" role="status"></span>
 </div>
-<main id="platform-admin-content"></main>
+<main id="platform-system-health-content"></main>
 <script>
 let platformAdmin=true, language='en';
 window.currentUser={id:'local-preview'};
@@ -97,6 +97,6 @@ byId('quotas').onchange=async event=>{
   }finally{event.target.value='';}
 };
 updateToolbar();
-ppAdminLoad().then(()=>document.querySelector('[data-system-health-entry]')?.click());
+void ppAdminLoadHealth();
 </script>
 </html>
