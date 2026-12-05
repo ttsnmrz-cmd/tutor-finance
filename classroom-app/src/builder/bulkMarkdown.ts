@@ -2,6 +2,7 @@ import type {Block} from '../planning/model';
 import {blockExchangeMarkdown} from '../exchange/inlineMarkdown';
 import {editableText,formatOf,formatPatch,sanitizeHtml} from './textFormatting';
 import {entries,token} from './inlineChoiceBulk';
+import {preserveInlineFormatting} from './inlineChoiceBulkFormatting';
 
 // The existing answer parser must run first. This adapter does not parse answer labels.
 // The gap dialect reserves **answer**; a simple [b]...[/b] alias is recognized only
@@ -33,4 +34,13 @@ export function formattedBulkBlock(block:Block,kind:'gap'|'choice'):Block|null{
  // Invalid/unclosed underline must not be interpreted as a gap. All tokens
  // must have survived once, in order, as complete text-node placeholders.
  return {...block,content,...formatPatch(block,'content',content,root.innerHTML)};
+}
+
+// Plain edits continue through the existing rich-DOM preservation path. New
+// Markdown formatting may replace a plain exercise, but replacing rich content
+// requires explicit confirmation until a lossless roundtrip is available.
+export function resolveBulkMarkdown(before:Block,formatted:Block):Block|null{
+ if(hasExistingRichFormatting(formatted))return hasExistingRichFormatting(before)?null:formatted;
+ const plain={...formatted,editorFormatting:before.editorFormatting};
+ return preserveInlineFormatting(before,plain);
 }
