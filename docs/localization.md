@@ -8,7 +8,7 @@ Issue #333. This is an incremental migration, not full multilingual support.
 - Run `node scripts/generate-localization.cjs` after editing catalogs. The generator updates the marked region in the existing legacy i18n script and the generated React TypeScript catalog. Do not hand-edit generated output.
 - Run `node scripts/generate-localization.cjs --check` and `node --test tests/shared-localization.test.cjs`. CI checks parity and generated output.
 - Build-time embedding uses existing scripts and bundles, no new HTTP requests or external service. No database or business changes in this pilot.
-- Pilot: Legacy Dashboard/Students/Materials navigation controls and React Materials root/breadcrumb/dialog labels. React uses `t('navigation.materials')`; legacy resolves the stable ID only in the matching navigation control, using known labels during the transition. Existing text-based dictionaries remain unchanged elsewhere.
+- Pilot: Legacy Dashboard/Students/Materials navigation controls and React Materials root/breadcrumb/dialog labels. React uses `t('navigation.materials')`; legacy resolves the stable ID only in the matching navigation control, using known labels during the transition. Existing text-based dictionaries remain unchanged elsewhere, except for the guide migration below.
 
 ## Migration inventory / next phases
 | Surface | Known source | Remaining work |
@@ -22,3 +22,6 @@ Issue #333. This is an incremental migration, not full multilingual support.
 The inventory is preliminary, not a complete count of strings. Keep the current RU/EN defaults and switching behavior until a dedicated selector and persistence PR. Add Polish only after full coverage, actual staging review, and explicit release approval. A complete third-language release requires independent teacher/student language, refresh and login persistence, both themes, responsive layouts, no lost answers/notes, and existing security checks. Currency and time zone remain independent. Do not auto-translate material titles, lesson contents, tags, answers, notes or names. Do not add a per-string network call.
 
 Future phases should introduce interpolation and plural-aware messages with automated placeholder and missing-key checks; do not treat the pilot as their implementation.
+
+## Phase 1b — Teacher Guide
+All four existing guide routes carry explicit `data-guide-message` keys on visible text spans and `data-guide-aria` for the close label. Translations are read from the same catalogs as navigation; the former guide-specific phrase map is removed. Canonical Russian text remains in HTML as the pre-JavaScript fallback. Existing English/Russian approved copy, inline formatting, links, section order and charge notice placement are preserved. Polish copy is draft and not selectable; terminology must be checked against the future Polish UI. The example retains BYN to preserve existing guide content; market-specific examples can be addressed separately. Automated coverage checks every guide node and locale roundtrips; actual browser review remains required.
