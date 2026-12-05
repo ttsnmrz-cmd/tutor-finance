@@ -2309,7 +2309,7 @@
   // are code, not UI copy. Protect both initial traversal and observer paths.
   function skipTranslation(node) {
     const el=node?.nodeType===1?node:node?.parentElement;
-    return !el || insideClassroom(node) || !!el.closest?.('script,style,noscript,template,[data-language-select]');
+    return !el || insideClassroom(node) || !!el.closest?.('script,style,noscript,template') || !!el.closest?.('[data-language-select]');
   }
   function translateTextNode(node) {
     if(skipTranslation(node)||!node.nodeValue?.trim())return;
