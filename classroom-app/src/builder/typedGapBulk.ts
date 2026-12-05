@@ -1,6 +1,6 @@
 import type {Block,Item} from '../planning/model';
 
-type Parsed={ok:true;content:string;answers:string[]}|{ok:false;line:number;code:'unclosed'|'empty'|'multiline'|'raw-gap'};
+type Parsed={ok:true;content:string;answers:string[]}|{ok:false;line:number;code:'unclosed'|'empty'|'multiline'|'raw-gap'|'ambiguous'};
 const escape=(s:string)=>s.replace(/[\\*]/g,'\\$&');
 export function serializeTypedGaps(block:Block){
  let index=0;
@@ -20,6 +20,7 @@ export function parseTypedGaps(input:string,markdown=false):Parsed{
    const value=source[++i];if(open)answer+=value;else content+=(markdown?'\\':'')+value;continue;
   }
   if(c==='*'&&source[i+1]==='*'){
+   if(markdown&&source[i+2]==='*')return {ok:false,line,code:'ambiguous'};
    i++;
    if(!open){open=true;start=line;answer='';}
    else{
