@@ -1,6 +1,6 @@
 import {trimEditorTail} from './trimEditorTail';
 import {sanitizeHtml} from './textFormatting';
-import {blockExchangeMarkdown} from '../exchange/inlineMarkdown';
+import {blockExchangeMarkdown,inlineExchangeMarkdown} from '../exchange/inlineMarkdown';
 
 // Only import editable content, not app UI, foreign image IDs or answer IDs.
 export function clipboardMarkup(html:string){
@@ -45,7 +45,19 @@ export function plainTableMarkup(text:string):string{
  return sanitizeHtml(table.outerHTML);
 }
 
-export function insertRichClipboard(root:HTMLElement|null,data:DataTransfer,mode:'normal'|'markdown'|'literal'='normal'){
+// Choice labels permit a smaller inline-only subset. Unsupported constructs
+// remain literal, rather than silently discarding links or spoiler semantics.
+export function labelMarkdown(text:string){
+ if(/[\r\n]/.test(text))return undefined;
+ const rich=inlineExchangeMarkdown(text);if(!rich)return undefined;
+ const root=document.createElement('template');root.innerHTML=sanitizeHtml(rich.html);
+ if(Array.from(root.content.querySelectorAll('*')).some(el=>!['B','STRONG','I','EM','U','S','STRIKE','SPAN','CODE','SUP','SUB'].includes(el.tagName)||el.hasAttribute('data-spoiler')))return undefined;
+ return {plain:rich.plain,html:root.innerHTML};
+}
+export function literalPasteKey(e:{ctrlKey:boolean;metaKey:boolean;shiftKey:boolean;key:string}){
+ return (e.ctrlKey||e.metaKey)&&e.shiftKey&&e.key.toLowerCase()==='v';
+}
+export function insertRichClipboard(root:HTMLElement|null,data:DataTransfer,mode:'normal'|'markdown'|'literal'|'interactive'|'label'='normal'){
  const selection=window.getSelection();
  if(!root||!selection?.rangeCount||!root.contains(selection.getRangeAt(0).commonAncestorContainer))return false;
  const range=selection.getRangeAt(0);
@@ -55,8 +67,8 @@ export function insertRichClipboard(root:HTMLElement|null,data:DataTransfer,mode
  // Only ordinary rich fields opt into interpreting intentional plain Markdown.
  // Real rich clipboard content retains the existing precedence and TSV behavior.
  // Reuse Exchange's parser, not a second dialect; sanitize its generated HTML.
- const markdown=mode==='markdown'&&!rich&&text?blockExchangeMarkdown(text):undefined;
- const html=mode==='literal'?'':markdown?sanitizeHtml(markdown.html):/<table[\s>]/i.test(rich)?rich:plainTableMarkup(text)||rich;
+ const markdown=!rich&&text?(mode==='label'?labelMarkdown(text):(mode==='markdown'||mode==='interactive'&&!/_{2,}|⟦choice:/.test(text))?blockExchangeMarkdown(text):undefined):undefined;
+ const html=mode==='literal'?'':markdown?sanitizeHtml(markdown.html):mode==='label'?rich:/<table[\s>]/i.test(rich)?rich:plainTableMarkup(text)||rich;
  // Prevent nested tables and cross-cell deletion; use the plain representation in a cell.
  if(cell(range.startContainer)!==cell(range.endContainer))return false;
  if(html&&(!cell(range.startContainer)||!/<table[\s>]/i.test(html))){
