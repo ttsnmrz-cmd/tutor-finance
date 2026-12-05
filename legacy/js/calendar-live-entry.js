@@ -4,6 +4,17 @@
 const button=()=>document.getElementById('calendar-live-open');
 const modal=()=>document.getElementById('calendar-live-picker');
 let pending=false,changingSession=null;
+const tr=(en,ru)=>document.documentElement.lang==='ru'?ru:en;
+function localizePicker(picker){
+ const title=picker.querySelector('h2'),field=picker.querySelector('.pp-material-field>div:first-child'),close=picker.querySelector('h2+button'),confirm=picker.querySelector('#calendar-live-confirm'),cancel=confirm?.previousElementSibling;
+ if(title)title.textContent=tr('Start lesson','Начать занятие');
+ picker.setAttribute('aria-label',tr('Start lesson','Запуск занятия'));
+ if(field)field.textContent=tr('Material','Материал');
+ picker.querySelector('#calendar-live-material')?.setAttribute('aria-label',tr('Material','Материал'));
+ if(close)close.setAttribute('aria-label',tr('Close','Закрыть'));
+ if(cancel)cancel.textContent=tr('Cancel','Отмена');
+ if(confirm)confirm.textContent=tr('Continue','Продолжить');
+}
 function sync(){const id=document.getElementById('edit-id')?.value;button()?.classList.toggle('hidden',!id);}
 const oldEdit=window.openEditLesson;
 if(typeof oldEdit==='function')window.openEditLesson=function(...args){const result=oldEdit.apply(this,args);sync();return result;};
@@ -16,10 +27,10 @@ window.openCalendarLivePicker=async function(sessionId=null){
  if((!id&&!changingSession)||pending)return;
  const picker=modal(),select=document.getElementById('calendar-live-material'),status=document.getElementById('calendar-live-status');
  if(!picker||!select||!status)return;
- picker.classList.remove('hidden');status.textContent='Загружаем материалы…';select.replaceChildren();select.parentElement.querySelector('.pp-material-dropdown')?.remove();document.getElementById('calendar-live-confirm').disabled=true;
+ localizePicker(picker);picker.classList.remove('hidden');status.textContent=tr('Loading materials…','Загружаем материалы…');select.hidden=false;select.style.removeProperty('display');select.replaceChildren();select.parentElement.querySelector('.pp-material-dropdown')?.remove();document.getElementById('calendar-live-confirm').disabled=true;
  try{
   const {data:{user},error:authError}=await supabaseClient.auth.getUser();
-  if(authError||!user)throw Error('Войдите в аккаунт преподавателя.');
+  if(authError||!user)throw Error(tr('Sign in as a teacher.','Войдите в аккаунт преподавателя.'));
   const [session,plans,versions,folders,numbers]=await Promise.all([
    supabaseClient.from('live_sessions').select('id,material_plan_id,material_version_id,status').eq(changingSession?'id':'calendar_lesson_id',changingSession||id).maybeSingle(),
    supabaseClient.from('teaching_lesson_plans').select('id,body,section_id,updated_at').eq('teacher_id',user.id),
@@ -30,7 +41,7 @@ window.openCalendarLivePicker=async function(sessionId=null){
   for(const r of [session,plans,versions,folders,numbers])if(r.error)throw r.error;
   const existing=session.data;
   picker.dataset.completedMaterial=existing?.status==='completed'?existing.material_plan_id||'':'';
-  select.append(new Option('Без материала (выбрать позже)',''));
+  select.append(new Option(tr('No material (choose later)','Без материала (выбрать позже)'),''));
   const latest=new Map();
   for(const v of versions.data||[])if(!latest.has(v.plan_id))latest.set(v.plan_id,v.id);
   const numberById=new Map((numbers.data||[]).map(row=>[String(row.material_id),Number(row.number)]));
@@ -51,9 +62,9 @@ window.openCalendarLivePicker=async function(sessionId=null){
 
   picker.dataset.sessionId=existing?.id||'';
   document.getElementById('calendar-live-confirm').disabled=false;
-  status.textContent=picker.dataset.completedMaterial?'Откройте сохранённый урок в режиме просмотра.':existing?'Продолжите с выбранным материалом или выберите другой.':'Выберите материал для занятия. Можно продолжить без материала.';
+  status.textContent=picker.dataset.completedMaterial?tr('Open the saved lesson in view-only mode.','Откройте сохранённый урок в режиме просмотра.'):'';
   picker.dataset.versions=JSON.stringify(Object.fromEntries(latest));
- }catch(e){status.textContent='Ошибка: '+(e.message||e);document.getElementById('calendar-live-confirm').disabled=true;}
+ }catch(e){status.textContent=tr('Error: ','Ошибка: ')+(e.message||e);document.getElementById('calendar-live-confirm').disabled=true;}
 };
 // Read the same account-scoped preferences and ordering rules as the Materials library.
 // No writes to the library preferences; new arrivals are ranked first in manual mode.
@@ -93,8 +104,9 @@ function renderMaterialDropdown(select,sections,plans,order){
  function updateSelection(){for(const b of tree.querySelectorAll('[data-plan-id]'))b.setAttribute('aria-pressed',String(b.dataset.planId===select.value));current.textContent=tr('Selected: ','Выбрано: ')+(select.value?(options.get(select.value)?.text||''):tr('No material','Без материала'));}
  function material(parent,p){
   const id=p?String(p.id):'',b=document.createElement('button');b.type='button';b.className='pp-material-tree-option';b.dataset.planId=id;
-  const icon=document.createElement('span');icon.className='pp-material-tree-icon';icon.setAttribute('aria-hidden','true');icon.textContent=p?'▤':'○';
-  const label=document.createElement('span');label.className='pp-material-tree-title';label.textContent=p?(p.library_number===undefined?'':p.library_number+'. ')+titleOf(p):tr('No material (choose later)','Без материала (выбрать позже)');b.append(icon,label);
+  const spacer=document.createElement('span');spacer.className='pp-material-tree-chevron';spacer.setAttribute('aria-hidden','true');
+  const icon=document.createElement('span');icon.className='pp-material-tree-icon';icon.setAttribute('aria-hidden','true');icon.innerHTML=p?'<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h6"/></svg>':'<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="7"/></svg>';
+  const label=document.createElement('span');label.className='pp-material-tree-title';label.textContent=p?(p.library_number===undefined?'':p.library_number+'. ')+titleOf(p):tr('No material (choose later)','Без материала (выбрать позже)');b.append(spacer,icon,label);
   if(p){const badge=document.createElement('span');badge.className='pp-material-tree-badge';badge.textContent=p.body?.readiness==='ready'?tr('Ready','Готово'):tr('Draft','Черновик');b.append(badge);}
   b.onclick=()=>choose(id);parent.append(b);
  }
@@ -107,7 +119,7 @@ function renderMaterialDropdown(select,sections,plans,order){
    const id=String(f.id);if(visited.has(id)||(q&&!matchingFolders.has(id)))return;visited.add(id);
    const group=document.createElement('div');group.className='pp-material-tree-folder';
    const toggle=document.createElement('button');toggle.type='button';toggle.className='pp-material-tree-toggle';toggle.setAttribute('aria-expanded',String(!!q||expanded.has(id)));
-   const arrow=document.createElement('span');arrow.setAttribute('aria-hidden','true');arrow.textContent=!!q||expanded.has(id)?'⌄':'›';
+   const arrow=document.createElement('span');arrow.className='pp-material-tree-chevron';arrow.setAttribute('aria-hidden','true');arrow.textContent=!!q||expanded.has(id)?'⌄':'›';
    const folderIcon=document.createElement('span');folderIcon.className='pp-material-folder-icon';folderIcon.setAttribute('aria-hidden','true');folderIcon.innerHTML='<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>';
    const label=document.createElement('span');label.textContent=f.title;toggle.append(arrow,folderIcon,label);group.append(toggle);
    const content=document.createElement('div');content.className='pp-material-tree-children';content.hidden=!(q||expanded.has(id));
@@ -129,7 +141,7 @@ window.confirmCalendarLiveSession=async function(){
  const id=document.getElementById('edit-id')?.value;
  const picker=modal(),select=document.getElementById('calendar-live-material'),status=document.getElementById('calendar-live-status'),confirm=document.getElementById('calendar-live-confirm');
  if((!id&&!changingSession)||!picker)return;
- pending=true;confirm.disabled=true;status.textContent='Создаём или открываем сессию…';
+ pending=true;confirm.disabled=true;status.textContent=tr('Opening lesson…','Открываем занятие…');
  try{
   const plan=select.value||null,versions=JSON.parse(picker.dataset.versions||'{}');
   const existing=picker.dataset.sessionId,completedMaterial=picker.dataset.completedMaterial;
@@ -149,10 +161,10 @@ window.confirmCalendarLiveSession=async function(){
    if(typeof switchTab==='function')switchTab('materials');
    window.dispatchEvent(new CustomEvent('profiprofit:open-live-material',{detail:{sessionId:data,materialId}}));
   }else{
-   status.textContent='Сессия создана. Выберите материал, чтобы открыть его в ProfiProfit.';
+   status.textContent=tr('Lesson created. Choose a material to open it in ProfiProfit.','Сессия создана. Выберите материал, чтобы открыть его в ProfiProfit.');
    picker.classList.remove('hidden');
   }
- }catch(e){status.textContent='Не удалось открыть сессию: '+(e.message||e);}
+ }catch(e){status.textContent=tr('Could not open lesson: ','Не удалось открыть сессию: ')+(e.message||e);}
  finally{pending=false;confirm.disabled=false;}
 };
 sync();
