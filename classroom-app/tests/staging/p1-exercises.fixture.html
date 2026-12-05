@@ -39,7 +39,7 @@ import {FolderDialog} from '../../src/materials/FolderDialog.tsx';
 import {SectionOverview} from '../../src/builder/SectionOverview.tsx';
 import {sectionDetails,stageMethodology} from '../../src/planning/sectionDetails.ts';
 import {lessonTiming,sectionTiming} from '../../src/planning/lessonTiming.ts';
-import {buildPacePlan,paceStatus,paceTrackPercent} from '../../src/planning/lessonPace.ts';
+import {buildPacePlan,paceStatus,paceTrackPercent,calendarLessonClock,calendarElapsed} from '../../src/planning/lessonPace.ts';
 import {LessonPace} from '../../src/builder/LessonPace.tsx';
 import {LessonTimingSummary,SectionTimingEditor} from '../../src/builder/LessonTiming.tsx';
 import {importedPlan as importTimingPlan} from '../../src/exchange/model.ts';
@@ -1231,6 +1231,21 @@ try{
  check(autoTimer.dataset.timerRunning==='false','disabled auto-start ignored');
  localStorage.removeItem(autoKey);localStorage.removeItem('pp-live-lesson-timer:autostart-disabled');
  if(previousPref===null)localStorage.removeItem(prefKey);else localStorage.setItem(prefKey,previousPref);
+ // A calendar lesson uses scheduled wall time, independent of join time and the manual setting.
+ {
+  const utc=calendarLessonClock({date:'2026-12-05',time:'17:00',timezone:'Europe/Minsk',duration:60});
+  const berlin=calendarLessonClock({date:'2026-12-05',time:'15:00',timezone:'Europe/Berlin',duration:60});
+  check(utc?.start===berlin?.start&&utc?.minutes===60,'calendar timezone conversion differs');
+  check(calendarElapsed(utc.start,utc.start-5000)===0&&calendarElapsed(utc.start,utc.start+600000)===600&&calendarElapsed(utc.start,utc.start+4200000)===4200,'early/late/overtime calendar clock wrong');
+  check(!calendarLessonClock({date:'2026-12-05',time:'17:00',timezone:'bad-zone',duration:60}),'invalid timezone must not fabricate a schedule');
+  const start=new Date(Date.now()-10*60000),calendarLesson={date:start.toISOString().slice(0,10),time:start.toISOString().slice(11,16),timezone:'UTC',duration:60};
+  for(const studentMode of [false,true]){
+   mount(React.createElement(ExercisePreview,{key:'calendar-clock-'+studentMode,plan:liveTimerPlan,selected:'auto-timer',scopeKey:'calendar-clock-'+studentMode,liveSessionId:'calendar-clock-fixture',calendarLesson,studentMode,onBack:()=>{}}));
+   const clock=await waitFor(()=>holder.querySelector('.pp-calendar-timer'),'calendar clock missing for '+studentMode);
+   check(clock.querySelector('output').textContent.startsWith('10:')&&clock.dataset.timerRunning==='true'&&!clock.querySelector('button'),'calendar clock must include lateness and have no independent controls');
+  }
+  mount(React.createElement('div'));
+ }
  // Timer uses actual material duration and stops its overtime pulse on Pause.
  const timerPlan={...plan({...base,id:'timer-exercise',type:'text',content:'Timer test',items:[]}),duration:45};
  for(const [suffix,seconds,started,phase] of [['normal',39*60,0,'normal'],['warning',40*60,0,'warning'],['expired',45*60,Date.now(),'expired']]){
