@@ -44,3 +44,25 @@ export function paceTrackPercent(plan:PacePlan,value:number){
  // The planned lesson ends before trailing reserve/homework steps, if any.
  return lastTimed<0?0:100*(lastTimed+1)/weights.length;
 }
+
+/** Calendar wall time is stored in the lesson's own timezone, not the viewer's. */
+export type CalendarLessonTiming={date?:unknown;time?:unknown;timezone?:unknown;duration?:unknown};
+export function calendarLessonClock(lesson:CalendarLessonTiming|null|undefined){
+ if(!lesson)return null;
+ const date=String(lesson.date??'').match(/^(\d{4})-(\d{2})-(\d{2})$/),time=String(lesson.time??'').match(/^([01]?\d|2[0-3]):([0-5]\d)(?::[0-5]\d)?$/),minutes=Number(lesson.duration);
+ if(!date||!time||!Number.isFinite(minutes)||minutes<=0)return null;
+ const target=Date.UTC(Number(date[1]),Number(date[2])-1,Number(date[3]),Number(time[1]),Number(time[2]));
+ try{
+  const formatter=new Intl.DateTimeFormat('en-GB',{timeZone:String(lesson.timezone||'Europe/Minsk'),year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
+  let start=target;
+  for(let i=0;i<4;i++){
+   const parts=Object.fromEntries(formatter.formatToParts(new Date(start)).map(part=>[part.type,part.value]));
+   const represented=Date.UTC(Number(parts.year),Number(parts.month)-1,Number(parts.day),Number(parts.hour),Number(parts.minute));
+   const correction=target-represented;
+   if(!correction)return {start,minutes};
+   start+=correction;
+  }
+ }catch{}
+ return null;
+}
+export function calendarElapsed(start:number,now:number){return Math.max(0,Math.floor((now-start)/1000));}
