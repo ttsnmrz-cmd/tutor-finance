@@ -2076,7 +2076,7 @@ function setPublicQuickActionsLoading(loading){
   indicator.style.cssText='display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;width:100%;color:inherit';
   const spinner=document.createElement('span');spinner.style.cssText='width:20px;height:20px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%';
   if(!matchMedia('(prefers-reduced-motion: reduce)').matches)spinner.animate([{transform:'rotate(0deg)'},{transform:'rotate(360deg)'}],{duration:800,iterations:Infinity});
-  indicator.append(spinner,document.createTextNode(window.getLanguage?.()==='en'?'Loading…':'Загрузка…'));bar.append(indicator);
+  if(typeof ppMakeContentSkeleton==='function'){spinner.getAnimations?.().forEach(a=>a.cancel());indicator.style.cssText='display:flex;align-items:center;min-height:44px;width:100%';indicator.append(ppMakeContentSkeleton('actions'));}else indicator.append(spinner,document.createTextNode(window.getLanguage?.()==='en'?'Loading…':'Загрузка…'));bar.append(indicator);
  }
  if(!loading)indicator?.remove();
  for(const child of bar.querySelectorAll('.pp-student-join')){if(loading)child.style.setProperty('display','none','important');else child.style.removeProperty('display');}
@@ -2621,7 +2621,7 @@ function showPublicLessonMaterial(data,studentId,lessonId){
    overlay._classroomCleanup=window.mountProfiProfitStudentLesson(host,next.plan,supabaseClient,next.session_id,Number(lessonId),next.snapshot_id,studentId,!!next.snapshot_id&&next.status!=='active',calendarLesson?{date:calendarLesson.date,time:calendarLesson.time,timezone:calendarLesson.timezone,duration:calendarLesson.duration}:undefined);
  }
  if(typeof window.mountProfiProfitStudentLesson==='function')mountMaterial(data);
- else{host.textContent='Loading Classroom…';let count=0;const wait=setInterval(()=>{if(!host.isConnected){clearInterval(wait);return;}if(typeof window.mountProfiProfitStudentLesson==='function'){clearInterval(wait);mountMaterial(data);}else if(++count>30){clearInterval(wait);host.textContent='Classroom is unavailable. Please refresh the page.';}},300);}
+ else{if(typeof ppShowContentSkeleton==='function')ppShowContentSkeleton(host,'lesson');else host.textContent='Loading Classroom…';let count=0;const wait=setInterval(()=>{if(!host.isConnected){clearInterval(wait);return;}if(typeof window.mountProfiProfitStudentLesson==='function'){clearInterval(wait);mountMaterial(data);}else if(++count>30){clearInterval(wait);host.textContent='Classroom is unavailable. Please refresh the page.';}},300);}
  const readMaterial=ppConditionalStudentReader('get_public_student_lesson_material',studentId,lessonId,ppLiveMaterialVersions.get(data));
  ppPollConnected(host,()=>readMaterial(next=>{
    if(!host.isConnected||typeof window.mountProfiProfitStudentLesson!=='function')return false;
@@ -3725,7 +3725,7 @@ function showPublicHomeworkMaterial(assignment,studentId){
  // for the existing student renderer, which excludes homework during live lessons.
  const plan={...assignment.plan,stages:assignment.plan.stages.map(s=>({...s,homework:false}))};
  let attempts=0;
- function mount(){if(!host.isConnected)return;if(typeof window.mountProfiProfitHomework==='function'){cleanup=window.mountProfiProfitHomework(host,plan,supabaseClient,{id:assignment.id,answers,readOnly,onChange});const syncTitle=()=>{const preview=host.querySelector('.mb-student-preview');if(preview?.style.getPropertyValue('min-height')!=='0px')preview?.style.setProperty('min-height','0px','important');};const titleObserver=new MutationObserver(syncTitle);titleObserver.observe(host,{childList:true,subtree:true,attributes:true,attributeFilter:['style']});syncTitle();const originalCleanup=cleanup;cleanup=()=>{titleObserver.disconnect();originalCleanup?.();};return;}if(++attempts<30){host.textContent=homeworkText('Loading…','Загрузка…');setTimeout(mount,300);}else host.textContent=homeworkText('Classroom unavailable. Refresh the page.','Редактор недоступен. Обновите страницу.');}
+ function mount(){if(!host.isConnected)return;if(typeof window.mountProfiProfitHomework==='function'){cleanup=window.mountProfiProfitHomework(host,plan,supabaseClient,{id:assignment.id,answers,readOnly,onChange});const syncTitle=()=>{const preview=host.querySelector('.mb-student-preview');if(preview?.style.getPropertyValue('min-height')!=='0px')preview?.style.setProperty('min-height','0px','important');};const titleObserver=new MutationObserver(syncTitle);titleObserver.observe(host,{childList:true,subtree:true,attributes:true,attributeFilter:['style']});syncTitle();const originalCleanup=cleanup;cleanup=()=>{titleObserver.disconnect();originalCleanup?.();};return;}if(++attempts<30){if(typeof ppShowContentSkeleton==='function')ppShowContentSkeleton(host,'lesson');else host.textContent=homeworkText('Loading…','Загрузка…');setTimeout(mount,300);}else host.textContent=homeworkText('Classroom unavailable. Refresh the page.','Редактор недоступен. Обновите страницу.');}
  mount();
 }
 
