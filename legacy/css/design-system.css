@@ -1619,3 +1619,16 @@ html[data-theme="dark"] .pp-health-dashboard{--health-accent:#D2B7F6;--health-tr
 .pp-health-history-more summary::-webkit-details-marker{display:none}
 .pp-health-history-more button{position:absolute;right:0;top:calc(100% + 4px);z-index:10;background:var(--health-card);box-shadow:0 3px 12px #0002}
 .pp-health-history-more summary:focus-visible,.pp-health-history-save:focus-visible{outline:2px solid var(--health-accent);outline-offset:2px}
+
+/* Administration: separate account metrics and resource totals. */
+#platform-admin-content .pp-admin-overview{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+#platform-admin-content .pp-admin-metric-group{min-width:0}
+#platform-admin-content .pp-admin-metric-group h3{margin:0 0 6px;font-weight:650;color:var(--text-color,var(--ink))}
+#platform-admin-content .pp-admin-metric-group .pp-admin-metrics{grid-template-columns:repeat(3,minmax(0,1fr))}
+#platform-admin-content .pp-admin-metric strong{overflow-wrap:anywhere}
+#platform-admin-content .pp-admin-directory-tabs{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
+html[data-theme] #platform-admin-content .pp-admin-directory-tabs button[aria-pressed="true"]{background:var(--pp-ui-accent,#4e2a84)!important;color:white!important}
+#platform-admin-content .pp-admin-directory-table th:first-child{width:37%}
+#platform-admin-content .pp-admin-directory-table th:last-child{width:23%}
+@media(max-width:1050px){#platform-admin-content .pp-admin-overview{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:450px){#platform-admin-content .pp-admin-metric-group .pp-admin-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
