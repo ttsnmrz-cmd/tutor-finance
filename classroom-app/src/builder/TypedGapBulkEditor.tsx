@@ -2,25 +2,24 @@ import {useMemo,useState} from 'react';
 import type {Block} from '../planning/model';
 import {getLanguage} from '../i18n';
 import {formatOf} from './textFormatting';
-import {exportBulkMarkdown,formattedBulkBlock,resolveBulkMarkdown} from './bulkMarkdown';
+import {preserveInlineFormatting,replaceInlineFormatting} from './inlineChoiceBulkFormatting';
 import {parseTypedGaps,serializeTypedGaps,materializeTypedGaps} from './typedGapBulk';
 import {ExercisePresentation} from './ExercisePreview';
 
 export function TypedGapBulkEditor({block,onChange,manual}:{block:Block;onChange:(b:Block)=>void;manual:React.ReactNode}){
- const exported=useMemo(()=>exportBulkMarkdown(block,'gap'),[block]);
- const original=exported??serializeTypedGaps(block);
+ const original=serializeTypedGaps(block);
  const [draft,setDraft]=useState(original),[bulk,setBulk]=useState(false),[preview,setPreview]=useState(false);
  const ru=getLanguage()==='ru',tr=(en:string,other:string)=>ru?other:en;
- const parsed=useMemo(()=>parseTypedGaps(draft,true),[draft]);
+ const parsed=useMemo(()=>parseTypedGaps(draft),[draft]);
  const orphanItems=block.items.length>(block.content.match(/_{2,}/g)||[]).length;
  const materialized=useMemo(()=>parsed.ok&&!orphanItems?materializeTypedGaps(block,parsed):null,[block,parsed,orphanItems]);
  const unchanged=draft===original;
- const formatted=useMemo(()=>materialized&&!unchanged?formattedBulkBlock(materialized,'gap'):null,[materialized,unchanged]);
+ const formatted=useMemo(()=>materialized&&!unchanged?replaceInlineFormatting(block,materialized):null,[block,materialized,unchanged]);
  const formattingInvalid=!unchanged&&!!materialized&&!formatted;
  const next=useMemo(()=>{
   if(unchanged)return block;
   if(!formatted)return null;
-  const candidate=resolveBulkMarkdown(block,formatted,exported!==null);
+  const candidate=materialized?preserveInlineFormatting(block,materialized):null;
   if(!candidate)return null;
   // Each placeholder must survive as a complete text node token, not a
   // sequence split across differently formatted elements.
@@ -32,7 +31,7 @@ export function TypedGapBulkEditor({block,onChange,manual}:{block:Block;onChange
    if(count!==candidate.items.length)return null;
   }
   return candidate;
- },[block,unchanged,formatted,exported]);
+ },[block,unchanged,formatted,materialized]);
  function apply(value:Block){onChange(value);setBulk(false);setPreview(false);}
  function open(){setDraft(original);setPreview(false);setBulk(true);}
  function close(){
@@ -40,11 +39,11 @@ export function TypedGapBulkEditor({block,onChange,manual}:{block:Block;onChange
   if(next){apply(next);return;}
    // An invalid draft stays visible; only the explicit Cancel action discards it.
  }
- const errors={ambiguous:tr('Use exactly ** for answers and [b]text[/b] for bold text.','Используйте ровно ** для ответов и [b]текст[/b] для жирного текста.'),unclosed:tr('Close the answer with **.','Закройте ответ двумя звёздочками.'),empty:tr('Enter an answer between ** markers.','Впишите ответ между звёздочками.'),multiline:tr('Keep each marked answer on one line.','Оставьте каждый отмеченный ответ на одной строке.'),'raw-gap':tr('Replace underscores with **answer**.','Замените подчёркивания на **ответ**.')};
+ const errors={ambiguous:tr('Use exactly ** for answers.','Используйте ровно ** для ответов.'),unclosed:tr('Close the answer with **.','Закройте ответ двумя звёздочками.'),empty:tr('Enter an answer between ** markers.','Впишите ответ между звёздочками.'),multiline:tr('Keep each marked answer on one line.','Оставьте каждый отмеченный ответ на одной строке.'),'raw-gap':tr('Replace underscores with **answer**.','Замените подчёркивания на **ответ**.')};
  return <div className="mb-typed-gap-author">
   <div className="mb-tf-buttons" role="group"><button type="button" aria-pressed={!bulk} onClick={()=>{if(bulk)close();}}>{tr('Manual Input','Ручной ввод')}</button><button type="button" aria-pressed={bulk} onClick={()=>{if(!bulk)open();}}>{tr('Bulk Edit','Массовый ввод')}</button></div>
   {!bulk?manual:<section className="mb-inline-bulk" aria-label={tr('Bulk Edit','Массовое редактирование')}>
-   <div><p style={{margin:'0 0 6px'}}>{tr('Mark every missing answer with **answer**. Use [b]text[/b] for bold text outside gaps.','Обозначайте пропуски как **ответ**. Для жирного текста вне пропусков используйте [b]текст[/b].')}</p><code>{tr('I would prefer an **aisle seat** (seat near the aisle).','I would prefer an **aisle seat** (место у прохода).')}</code></div>
+   <div><p style={{margin:'0 0 6px'}}>{tr('Mark every missing answer with **answer**.','Обозначайте пропуски как **ответ**.')}</p><code>{tr('I would prefer an **aisle seat** (seat near the aisle).','I would prefer an **aisle seat** (место у прохода).')}</code></div>
    <textarea rows={9} autoFocus aria-label={tr('Exercise text','Текст упражнения')} aria-invalid={!parsed.ok||formattingInvalid} value={draft} onChange={e=>{setDraft(e.target.value);setPreview(false);}}/>
    <p className="mb-help">{tr('Switch to Manual Input to apply changes.','Переключитесь на ручной ввод, чтобы применить изменения.')}</p>
    <p role="status">{tr('Gaps found','Распознано пропусков')}: {parsed.ok?parsed.answers.length:'—'}</p>
