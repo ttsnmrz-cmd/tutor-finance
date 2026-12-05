@@ -1708,3 +1708,18 @@ html[data-theme] #platform-admin-content .pp-admin-directory-tabs button[aria-pr
 .pp-content-skeleton-cover{position:absolute;inset:0;z-index:3;pointer-events:auto}
 @keyframes pp-skeleton-pulse{50%{opacity:.42}}
 @media(prefers-reduced-motion:reduce){.pp-content-skeleton *{animation:none!important}}
+
+/* Session restore uses the same content shapes without a spinning logo. */
+.pp-startup-skeleton{position:fixed;inset:0;z-index:2147483647;overflow:auto;background:var(--pp-surface,#f4f5f7);color:var(--text-color,#1f242d);box-sizing:border-box;padding:12px}
+.pp-startup-frame{width:100%;margin:0 auto;min-width:0}
+.pp-startup-header,.pp-startup-rail{background:var(--pp-raised,#fff);border:1px solid var(--pp-shell-border,var(--border-color));box-sizing:border-box}
+.pp-startup-header{display:flex;align-items:center;justify-content:space-between;min-height:76px;padding:12px 14px;border-radius:26px;margin-bottom:14px;gap:12px}
+.pp-startup-brand{display:flex;align-items:center;gap:12px;min-width:0}
+.pp-startup-brand img{width:50px;height:50px;flex:none}
+.pp-startup-name{font-family:var(--pp-ui-font,system-ui,sans-serif);font-size:24px;font-weight:700}
+.pp-startup-profile,.pp-startup-nav-item{background:color-mix(in srgb,var(--text-color,#1f242d) 11%,var(--pp-raised,#fff));border-radius:var(--pp-control-radius,8px);width:40px;height:40px;flex:none}
+.pp-startup-layout{display:grid;grid-template-columns:70px minmax(0,1fr);gap:14px;align-items:start}
+.pp-startup-layout.pp-startup-student{grid-template-columns:minmax(0,1fr)}
+.pp-startup-rail{border-radius:var(--pp-panel-radius,12px);padding:10px;display:grid;justify-items:center;gap:14px}
+.pp-startup-content{min-width:0}
+@media(max-width:768px){.pp-startup-skeleton{padding:8px}.pp-startup-header{min-height:60px;padding:10px 12px}.pp-startup-brand img{width:38px;height:38px}.pp-startup-name{font-size:21px}.pp-startup-layout{grid-template-columns:minmax(0,1fr)}.pp-startup-rail{display:none}}
