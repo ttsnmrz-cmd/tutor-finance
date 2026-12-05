@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>ProfiProfit · Polish staging preview</title>
+<style>
+:root{color-scheme:light;--card-bg:#fff;--text-color:#1f242d;--border-color:#e0dce8;--input-bg:#fff;--page-bg:#f5f3f8;--accent:#4e2a84;font-family:system-ui,sans-serif}
+html[data-theme="dark"]{color-scheme:dark;--card-bg:#23212b;--text-color:#f1eef7;--border-color:#514b5d;--input-bg:#292631;--page-bg:#1a1820;--accent:#b9a2df}
+body{margin:0;background:var(--page-bg);color:var(--text-color)} *{box-sizing:border-box}
+.preview-header{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 20px;background:var(--card-bg);border-bottom:1px solid var(--border-color)}
+.preview-header strong{font-size:20px;color:var(--accent)} .preview-spacer{flex:1}
+.preview-header select,.preview-header button,.preview-nav button{font:inherit;padding:6px 10px;border:1px solid var(--border-color);border-radius:8px;background:var(--card-bg);color:inherit}
+.preview-notice{margin:12px 20px;font-size:13px;color:var(--text-color)} .preview-layout{display:grid;grid-template-columns:180px minmax(0,1fr);gap:16px;margin:12px 20px}
+.preview-nav{display:flex;flex-direction:column;gap:8px;align-items:stretch}.preview-nav button{text-align:left}.preview-nav button[aria-current="page"]{border-color:var(--accent);font-weight:600}
+.preview-main{min-width:0;display:grid;gap:14px}.preview-panel{background:var(--card-bg);border:1px solid var(--border-color);border-radius:12px;padding:14px;min-width:0}.preview-panel h2{margin:0 0 12px;font-size:18px}.preview-panel h3{margin:8px 0;font-size:16px}
+.preview-metrics{display:flex;gap:12px;flex-wrap:wrap}.preview-metric{flex:1;min-width:140px;padding:12px;border:1px solid var(--border-color);border-radius:8px}.preview-metric strong{display:block;font-size:24px;margin-top:8px}
+.preview-panel .pp-section-guide-layout{min-width:0}.preview-panel .mb-builder{height:auto;min-height:0;overflow:visible}.preview-panel input,.preview-panel textarea{max-width:100%}
+.preview-result{font-size:12px;padding:0 20px 12px}
+@media(max-width:720px){.preview-layout{grid-template-columns:1fr;margin:10px}.preview-nav{flex-direction:row;flex-wrap:wrap}.preview-header{padding:10px}.preview-notice{margin:10px}.preview-panel .pp-section-guide-layout{display:block}.preview-panel .pp-section-choice-list{margin-top:10px}}
+</style></head><body>
+<div id="target"></div><output id="result" class="preview-result">PENDING</output>
+<script type="module">
+import React,{useState} from 'react';
+import {createRoot} from 'react-dom/client';
+import {flushSync} from 'react-dom';
+import {setLocalPreviewLanguage,setLanguage,getLanguage,useLanguage,t,ui,dateLocale} from '../../src/i18n.ts';
+import {GuidedExercisePicker} from '../../src/builder/GuidedExercisePicker.tsx';
+import {ExerciseTypeSelect} from '../../src/builder/ExerciseTypeSelect.tsx';
+import {MultipleChoiceEditor,MultipleChoicePreview} from '../../src/builder/MultipleChoiceExercise.tsx';
+import {FormattingToolbar} from '../../src/builder/RichTextField.tsx';
+import '../../src/planning/methodology.css';
+import '../../src/builder/builder.css';
+import '../../src/builder/preview-shared.css';
+import '../../src/builder/editor-and-role.css';
+import '../../src/builder/preview-layout.css';
+
+const e=React.createElement;
+const result=document.querySelector('#result');
+const assert=(ok,message)=>{if(!ok)throw Error(message);};
+const originalPrefs=['profiprofit-language','mec:language'].map(k=>localStorage.getItem(k));
+const options=[{type:'vocabulary_list',label:'Vocabulary List'},{type:'matching',label:'Matching'},{type:'multiple_choice',label:'Multiple Choice'},{type:'inline_choice',label:'Inline Choice'},{type:'columns',label:'Sort into Columns'},{type:'sentence',label:'Build a Sentence'},{type:'typed_gap',label:'Type the Missing Word'},{type:'letters',label:'Build a Word'},{type:'video',label:'Media / YouTube'},{type:'gallery',label:'Image / Gallery'},{type:'image_gap',label:'Image Gap Fill'},{type:'image_labeling',label:'Image Labeling'},{type:'text',label:'Text / Reading'},{type:'true_false',label:'True / False'},{type:'gaps',label:'Gap Fill (Text)'},{type:'ranking',label:'Ordering'}].sort((a,b)=>a.label.localeCompare(b.label,'en'));
+const sample={id:'local-polish-sample',stage:'s',type:'questions',choiceMode:'single',title:'At the airport',instructions:'',content:'',items:[{prompt:'Where do you collect your suitcase?',options:['At baggage reclaim','At the boarding gate','At the hotel'],choiceAnswerIndices:[0]}],objectives:[],role:'practice',scope:'lesson',minutes:5};
+const sections=[['navigation.dashboard','dashboard'],['builder.title','builder'],['choice.multipleChoice','exercise'],['portal.notebook','student']];
+const copy={
+ en:{notice:'Local preview only · Sample data · Not connected to Supabase. Unmigrated labels use English.',theme:'Theme',dark:'Dark',light:'Light',sample:'Sample dashboard',author:'Exercise editor',student:'Student preview',picker:'Choose an exercise type'},
+ ru:{notice:'Локальное превью · Тестовые данные · Без подключения к Supabase. Старые надписи ещё могут быть непереведены.',theme:'Тема',dark:'Тёмная',light:'Светлая',sample:'Пример главной страницы',author:'Редактор упражнения',student:'Вид ученика',picker:'Выберите тип упражнения'},
+ pl:{notice:'Podgląd lokalny · Dane przykładowe · Bez połączenia z Supabase. Nieprzeniesione etykiety pozostają po angielsku.',theme:'Motyw',dark:'Ciemny',light:'Jasny',sample:'Przykładowy pulpit',author:'Edytor ćwiczenia',student:'Podgląd ucznia',picker:'Wybierz typ ćwiczenia'}
+};
+function Preview(){
+ const locale=useLanguage(),c=copy[locale];
+ const [theme,setTheme]=useState('light'),[page,setPage]=useState('builder'),[type,setType]=useState('inline_choice'),[block,setBlock]=useState(sample);
+ const panel=(name,...children)=>e('section',{className:'preview-panel'},e('h2',null,name),...children);
+ const metrics=[['dashboard.activeStudents','5'],['dashboard.lessonsToday','2'],['dashboard.accruedMonth',new Intl.NumberFormat(dateLocale(),{style:'currency',currency:'PLN'}).format(420)]];
+ return e(React.Fragment,null,
+ e('header',{className:'preview-header'},e('strong',null,'ProfiProfit'),e('span',{className:'preview-spacer'}),e('label',null,e('select',{'aria-label':'Language',value:locale,onChange:x=>setLocalPreviewLanguage(x.target.value)},e('option',{value:'en'},'English'),e('option',{value:'ru'},'Русский'),e('option',{value:'pl'},'Polski'))),e('button',{onClick:()=>{const v=theme==='light'?'dark':'light';setTheme(v);document.documentElement.dataset.theme=v;}},c.theme+': '+(theme==='light'?c.light:c.dark))),
+ e('p',{className:'preview-notice'},c.notice),
+ e('div',{className:'preview-layout'},
+ e('nav',{className:'preview-nav'},sections.map(([key,id])=>e('button',{key:id,'aria-current':page===id?'page':undefined,onClick:()=>setPage(id)},t(key)))),
+ e('main',{className:'preview-main'},
+ page==='dashboard'?panel(c.sample,e('div',{className:'preview-metrics'},metrics.map(([key,val])=>e('div',{className:'preview-metric',key},t(key),e('strong',null,val)))),e('p',null,new Intl.DateTimeFormat(dateLocale(),{dateStyle:'long'}).format(new Date(2026,11,6))),e('p',null,t('navigation.students')+' · '+t('navigation.materials')+' · '+t('calendar.title'))):
+ page==='builder'?panel(t('builder.title'),e('div',{className:'mb-builder'},e('h3',null,c.picker),e(ExerciseTypeSelect,{options,value:type,onChange:setType}),e(GuidedExercisePicker,{options,value:type,onChange:setType,section:'Custom',homework:false}))):
+ page==='exercise'?e(React.Fragment,null,panel(c.author,e('div',{className:'mb-builder'},e(MultipleChoiceEditor,{block,onChange:setBlock}))),panel(t('format.toolbar'),e('div',{className:'mb-builder'},e(FormattingToolbar,{onFormat:()=>{}})))):
+ panel(c.student,e('div',{className:'mb-builder'},e('h3',{lang:'en'},block.title),e(MultipleChoicePreview,{block})),e('p',null,t('portal.notebook')+' · '+t('portal.vocabulary')+' · '+t('live.notes')))
+ )));
+}
+try{
+ assert(setLocalPreviewLanguage('pl'),'Local development preview only');
+ const root=createRoot(document.querySelector('#target'));
+ flushSync(()=>root.render(e(Preview)));
+ const text=()=>document.querySelector('#target').textContent;
+ for(const [lang,key] of [['pl','Wybór w tekście'],['en','Inline Choice'],['ru','Выбор в тексте'],['pl','Wybór w tekście']]){
+  flushSync(()=>assert(setLocalPreviewLanguage(lang),'preview language'));
+  assert(text().includes(key),'picker label '+lang);
+ }
+ assert(text().includes('Wideo / YouTube'),'video translated');
+ assert(text().includes('Uzupełnianie luk na obrazie'),'image gaps translated');
+ assert(dateLocale()==='pl-PL','Polish date locale');
+ assert(ui('Previous')==='Previous','unmigrated English fallback');
+ assert(originalPrefs.every((v,i)=>v===localStorage.getItem(['profiprofit-language','mec:language'][i])),'no account preference writes');
+ setLanguage('pl');assert(getLanguage()==='pl','normal account setter ignores Polish');
+ result.textContent='PASS · local-only language switching';
+}catch(error){result.textContent='FAIL: '+error.message;console.error(error);}
+</script></body></html>

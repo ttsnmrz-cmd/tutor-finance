@@ -162,6 +162,9 @@ jobs:
             if curl -fsS http://127.0.0.1:8769/tests/staging/notebook-list.fixture.html >/dev/null; then break; fi
             sleep 1
           done
+          "$chrome" --headless=new --no-sandbox --disable-dev-shm-usage --virtual-time-budget=20000 --window-size=1280,900 --dump-dom http://127.0.0.1:8769/tests/staging/polish-preview.html > /tmp/polish-preview.html
+          grep -oE '<output id="result"[^>]*>[^<]*</output>' /tmp/polish-preview.html
+          grep -q 'PASS · local-only language switching' /tmp/polish-preview.html
           "$chrome" --headless=new --no-sandbox --disable-dev-shm-usage --virtual-time-budget=20000 --dump-dom http://127.0.0.1:8769/tests/staging/notebook-quick-save.fixture.html > /tmp/notebook-quick-save.html
           grep -oE '<output id="result">[^<]*</output>' /tmp/notebook-quick-save.html
           grep -q '<output id="result">PASS' /tmp/notebook-quick-save.html
