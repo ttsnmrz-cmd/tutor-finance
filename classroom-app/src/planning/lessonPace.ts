@@ -5,12 +5,14 @@ export function buildPacePlan(plan:Plan,groups:Block[][],index:number,passed:rea
  if(!groups[index]?.length)return null;
  const timing=lessonTiming(plan);
  const homeworkStages=new Set(plan.stages.filter(s=>s.homework).map(s=>s.id));
- const core=new Set(plan.blocks.filter(b=>!b.hiddenFromStudent&&!homeworkStages.has(b.stage)&&b.scope!=='homework'&&b.scope!=='reserve').map(b=>b.id));
- const weighted=groups.map(g=>({id:g[0]?.id,minutes:g.reduce((sum,b)=>sum+(core.has(b.id)?minutesOf(b.minutes):0),0),mixed:g.some(b=>core.has(b.id))&&g.some(b=>!core.has(b.id))}));
+ // The current plan is authoritative: navigation groups can hold older block snapshots.
+ const coreMinutes=new Map(plan.blocks.filter(b=>!b.hiddenFromStudent&&!homeworkStages.has(b.stage)&&b.scope!=='homework'&&b.scope!=='reserve').map(b=>[b.id,minutesOf(b.minutes)]));
+ const core=new Set(coreMinutes.keys());
+ const weighted=groups.map(g=>({id:g[0]?.id,minutes:g.reduce((sum,b)=>sum+(coreMinutes.get(b.id)??0),0),mixed:g.some(b=>core.has(b.id))&&g.some(b=>!core.has(b.id))}));
  const represented=groups.flat().filter(b=>core.has(b.id));
  // The time cursor needs reliable exercise minutes, not matching section budgets.
  // Do not infer missing estimates, count duplicate exercises or mix core and reserve.
- const clockReady=core.size>0&&!weighted.some(r=>r.mixed)&&represented.length===core.size&&new Set(represented.map(b=>b.id)).size===core.size&&represented.every(b=>minutesOf(b.minutes)>0);
+ const clockReady=core.size>0&&!weighted.some(r=>r.mixed)&&represented.length===core.size&&new Set(represented.map(b=>b.id)).size===core.size&&represented.every(b=>(coreMinutes.get(b.id)??0)>0);
  const balanced=clockReady&&timing.ready&&Math.abs(weighted.reduce((s,r)=>s+r.minutes,0)-timing.duration)<0.001;
  // Legacy/incomplete materials get count-based progress, never a fabricated time estimate.
  const rows=balanced?weighted:groups.map(g=>({id:g[0]?.id,minutes:g.some(b=>core.has(b.id))?1:0}));
