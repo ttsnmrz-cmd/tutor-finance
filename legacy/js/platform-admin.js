@@ -4,7 +4,7 @@ async function ppAdminLoad(){
  if(!ppAdminAuthorized()){ppAdminReset();return;}
  const owner=window.currentUser.id,id=++ppAdminState.request;
  if(ppAdminState.owner!==owner){ppAdminState.data=null;ppAdminState.directory=null;ppAdminState.view='teachers';if(ppAdminState.health?.owner!==owner)ppAdminState.health=null;ppAdminState.query='';ppAdminState.filter='all';ppAdminState.notice='';ppAdminState.owner=owner;}
- panel.replaceChildren(ppAdminEl('p','pp-admin-muted',ppAdminTr('Loading…','Загрузка…')));
+ if(typeof ppShowContentSkeleton==='function')ppShowContentSkeleton(panel,'admin');else panel.replaceChildren(ppAdminEl('p','pp-admin-muted',ppAdminTr('Loading…','Загрузка…')));
  try{
   let result=await supabaseClient.rpc('get_platform_admin_dashboard_v2');
   if(ppAdminMissing(result.error))result=await supabaseClient.rpc('get_platform_admin_dashboard');
