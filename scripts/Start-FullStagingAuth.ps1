@@ -43,7 +43,8 @@ if($names -ccontains $auth){
   $c=Inspect @('inspect','--type','container',$auth)
   Assert-LocalContainer $c 'auth' 'public.ecr.aws/supabase/gotrue:v2.198.0'
   $binding=@($c.HostConfig.PortBindings.'9999/tcp')
-  if(@($c.HostConfig.PortBindings.PSObject.Properties).Count -ne 1 -or $binding.Count -ne 1 -or $binding[0].HostIp -cne '127.0.0.1' -or $binding[0].HostPort -cne '55591'){throw 'Unexpected Auth port binding.'}
+  $hasPorts=($null -ne $c.HostConfig.PortBindings -and @($c.HostConfig.PortBindings.PSObject.Properties).Count -gt 0)
+  if($hasPorts -and (@($c.HostConfig.PortBindings.PSObject.Properties).Count -ne 1 -or $binding.Count -ne 1 -or $binding[0].HostIp -cne '127.0.0.1' -or $binding[0].HostPort -cne '55591')){throw 'Unexpected Auth port binding.'}
   if(-not(Test-Path -LiteralPath $authEnv) -or -not(Test-Path -LiteralPath $overlay)){throw 'Existing Auth container without original configuration.'}
   Remove-Variable c
 }
@@ -89,8 +90,13 @@ services:
       GOTRUE_SECURITY_CAPTCHA_ENABLED: 'false'
 '@
 $yaml=$yaml.Replace('__DB__','${PP_STAGE_DB_PASSWORD:?}').Replace('__JWT__','${PP_STAGE_JWT_SECRET:?}')
+# Accept only the exact previously generated overlay when migrating to internal-only Auth.
+$oldYaml=$yaml
+$yaml=$yaml.Replace("    ports:`n      - '127.0.0.1:55591:9999'`n",'').Replace("    ports:`r`n      - '127.0.0.1:55591:9999'`r`n",'').Replace('API_EXTERNAL_URL: http://127.0.0.1:55591','API_EXTERNAL_URL: http://127.0.0.1:8785/auth/v1')
 if(Test-Path -LiteralPath $overlay){
-  if([IO.File]::ReadAllText($overlay) -cne $yaml){throw 'Existing Auth compose file differs. No overwrite.'}
+  $existing=[IO.File]::ReadAllText($overlay)
+  if($existing -ceq $oldYaml){[IO.File]::WriteAllText($overlay,$yaml,[Text.Encoding]::ASCII)}
+  elseif($existing -cne $yaml){throw 'Existing Auth compose file differs. No overwrite.'}
 }else{[IO.File]::WriteAllText($overlay,$yaml,[Text.Encoding]::ASCII)}
 if(-not(Test-Path -LiteralPath $authEnv)){
   $bytes=New-Object byte[] 48
@@ -107,8 +113,8 @@ $configRaw=& docker @compose config --format json
 if($LASTEXITCODE -ne 0){throw 'Compose configuration invalid.'}
 $config=($configRaw -join [Environment]::NewLine) | ConvertFrom-Json
 $a=$config.services.auth
-$ports=@($a.ports)
-if(@($config.services.PSObject.Properties.Name).Count -ne 2 -or $a.image -cne 'public.ecr.aws/supabase/gotrue:v2.198.0' -or @($a.networks.PSObject.Properties.Name).Count -ne 1 -or -not($a.networks.PSObject.Properties.Name -contains 'private') -or $ports.Count -ne 1 -or $ports[0].host_ip -cne '127.0.0.1' -or [string]$ports[0].published -cne '55591' -or [string]$ports[0].target -cne '9999' -or $config.networks.private.internal -ne $true -or $config.networks.private.name -cne $network -or $a.environment.GOTRUE_DB_DATABASE_URL -cnotmatch '^postgres://supabase_auth_admin:[0-9a-f]{64}@db:5432/postgres$' -or $a.environment.GOTRUE_DISABLE_SIGNUP -cne 'true'){throw 'Rendered Auth configuration failed safety check.'}
+$hasPorts=($null -ne $a.ports -and @($a.ports).Count -gt 0)
+if(@($config.services.PSObject.Properties.Name).Count -ne 2 -or $a.image -cne 'public.ecr.aws/supabase/gotrue:v2.198.0' -or @($a.networks.PSObject.Properties.Name).Count -ne 1 -or -not($a.networks.PSObject.Properties.Name -contains 'private') -or $hasPorts -or $a.environment.API_EXTERNAL_URL -cne 'http://127.0.0.1:8785/auth/v1' -or $config.networks.private.internal -ne $true -or $config.networks.private.name -cne $network -or $a.environment.GOTRUE_DB_DATABASE_URL -cnotmatch '^postgres://supabase_auth_admin:[0-9a-f]{64}@db:5432/postgres$' -or $a.environment.GOTRUE_DISABLE_SIGNUP -cne 'true'){throw 'Rendered Auth configuration failed safety check.'}
 Remove-Variable configRaw,config,a
 # Change only the isolated local role password, using the DB container's generated secret.
 $role=@'
@@ -121,22 +127,21 @@ if($LASTEXITCODE -ne 0){throw 'Local Auth database role setup failed.'}
 if($LASTEXITCODE -ne 0){throw 'Local Auth start failed. No reset performed.'}
 $c=Inspect @('inspect','--type','container',$auth)
 Assert-LocalContainer $c 'auth' 'public.ecr.aws/supabase/gotrue:v2.198.0'
-$binding=@($c.HostConfig.PortBindings.'9999/tcp')
-if(@($c.HostConfig.PortBindings.PSObject.Properties).Count -ne 1 -or $binding.Count -ne 1 -or $binding[0].HostIp -cne '127.0.0.1' -or $binding[0].HostPort -cne '55591'){throw 'Unexpected Auth port binding.'}
+if($null -ne $c.HostConfig.PortBindings -and @($c.HostConfig.PortBindings.PSObject.Properties).Count -gt 0){throw 'Auth must not publish host ports.'}
 Remove-Variable c
-[System.Net.WebRequest]::DefaultWebProxy=New-Object System.Net.WebProxy
 $healthy=$false
-for($i=0;$i -lt 30;$i++){
-  try{
-    $response=Invoke-WebRequest -UseBasicParsing -Uri 'http://127.0.0.1:55591/health' -TimeoutSec 3 -MaximumRedirection 0
-    if($response.StatusCode -eq 200){$healthy=$true;break}
-  }catch{Start-Sleep -Seconds 1}
+for($i=0;$i -lt 15;$i++){
+  $healthRaw=& docker exec $db curl -fs --noproxy '*' --max-time 3 http://auth:9999/health
+  if($LASTEXITCODE -eq 0){
+    try{
+      $health=($healthRaw -join [Environment]::NewLine) | ConvertFrom-Json
+      if($health.name -ceq 'GoTrue'){$healthy=$true;break}
+    }catch{}
+  }
+  Start-Sleep -Seconds 1
 }
-if(-not $healthy){
-  & docker ps -a --filter "name=$auth" --format '{{.Names}} | {{.Status}}'
-  throw 'Auth health endpoint did not respond. Do not start the UI.'
-}
+if(-not $healthy){throw 'Internal Auth health endpoint did not respond. Do not start the UI.'}
 Write-Output '=== FULL STAGING AUTH ==='
-Write-Output 'Local GoTrue: healthy at 127.0.0.1:55591'
-Write-Output 'Signup disabled; local-only network; no external auth providers configured.'
-Write-Output 'PASS: Auth service health. Synthetic accounts and login tests are next; UI remains disabled.'
+Write-Output 'Local GoTrue: healthy inside isolated Docker network at auth:9999'
+Write-Output 'No published Auth ports. Signup disabled; no external auth providers configured.'
+Write-Output 'PASS: internal Auth service health. Synthetic accounts and login tests are next; UI remains disabled.'
