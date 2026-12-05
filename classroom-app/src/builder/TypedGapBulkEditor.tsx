@@ -1,6 +1,6 @@
 import {useMemo,useState} from 'react';
 import type {Block} from '../planning/model';
-import {getLanguage} from '../i18n';
+import {getLanguage,t} from '../i18n';
 import {formatOf} from './textFormatting';
 import {preserveInlineFormatting,replaceInlineFormatting} from './inlineChoiceBulkFormatting';
 import {parseTypedGaps,serializeTypedGaps,materializeTypedGaps} from './typedGapBulk';
@@ -39,20 +39,20 @@ export function TypedGapBulkEditor({block,onChange,manual}:{block:Block;onChange
   if(next){apply(next);return;}
    // An invalid draft stays visible; only the explicit Cancel action discards it.
  }
- const errors={ambiguous:tr('Use exactly ** for answers.','Используйте ровно ** для ответов.'),unclosed:tr('Close the answer with **.','Закройте ответ двумя звёздочками.'),empty:tr('Enter an answer between ** markers.','Впишите ответ между звёздочками.'),multiline:tr('Keep each marked answer on one line.','Оставьте каждый отмеченный ответ на одной строке.'),'raw-gap':tr('Replace underscores with **answer**.','Замените подчёркивания на **ответ**.')};
+ const errors={ambiguous:t('bulk.ambiguous'),unclosed:t('bulk.unclosed'),empty:t('bulk.emptyAnswer'),multiline:t('bulk.multiline'),'raw-gap':t('bulk.rawGap')};
  return <div className="mb-typed-gap-author">
-  <div className="mb-tf-buttons" role="group"><button type="button" aria-pressed={!bulk} onClick={()=>{if(bulk)close();}}>{tr('Manual Input','Ручной ввод')}</button><button type="button" aria-pressed={bulk} onClick={()=>{if(!bulk)open();}}>{tr('Bulk Edit','Массовый ввод')}</button></div>
-  {!bulk?manual:<section className="mb-inline-bulk" aria-label={tr('Bulk Edit','Массовое редактирование')}>
-   <div><p style={{margin:'0 0 6px'}}>{tr('Mark every missing answer with **answer**.','Обозначайте пропуски как **ответ**.')}</p><code>{tr('I would prefer an **aisle seat** (seat near the aisle).','I would prefer an **aisle seat** (место у прохода).')}</code></div>
-   <textarea rows={9} autoFocus aria-label={tr('Exercise text','Текст упражнения')} aria-invalid={!parsed.ok||formattingInvalid} value={draft} onChange={e=>{setDraft(e.target.value);setPreview(false);}}/>
-   <p className="mb-help">{tr('Switch to Manual Input to apply changes.','Переключитесь на ручной ввод, чтобы применить изменения.')}</p>
-   <p role="status">{tr('Gaps found','Распознано пропусков')}: {parsed.ok?parsed.answers.length:'—'}</p>
-   {!parsed.ok&&<p role="alert">{tr('Line','Строка')} {parsed.line}. {errors[parsed.code]}</p>}
-   {orphanItems&&<p role="alert">{tr('There are answers without placeholders. Review them in Manual Input before applying a bulk edit.','Есть ответы без пропусков. Проверьте их в ручном режиме перед массовым редактированием.')}</p>}
-   {formattingInvalid&&<p role="alert">{tr('Formatting must not hide, split or add answer fields. Check your markers.','Форматирование не должно скрывать, разделять или добавлять поля ответа. Проверьте маркеры.')}</p>}
-   {formatted&&!next&&<p className="mb-help">{tr('The original formatting cannot be preserved safely. Use Manual Input or explicitly replace the text.','Не удаётся безопасно сохранить форматирование. Используйте ручной ввод или подтвердите замену текста.')}</p>}
-   <div className="mb-dialog-actions"><button type="button" disabled={!next} aria-expanded={preview} onClick={()=>setPreview(v=>!v)}>{tr('Preview','Предпросмотр')}</button><button type="button" onClick={()=>{setBulk(false);setPreview(false);}}>{tr('Cancel','Отмена')}</button>{formatted&&!next&&<button type="button" onClick={()=>{if(window.confirm(tr('Replace the entire exercise text and its formatting?','Заменить весь текст упражнения и его форматирование?')))apply(formatted);}}>{tr('Replace entire text','Заменить весь текст')}</button>}</div>
-   {preview&&next&&<section aria-label={tr('Preview','Предпросмотр')} className="mb-inline-bulk-preview"><ExercisePresentation key={draft} block={next} teacherHints/></section>}
+  <div className="mb-tf-buttons" role="group"><button type="button" aria-pressed={!bulk} onClick={()=>{if(bulk)close();}}>{t('vocabulary.manual')}</button><button type="button" aria-pressed={bulk} onClick={()=>{if(!bulk)open();}}>{t('vocabulary.bulk')}</button></div>
+  {!bulk?manual:<section className="mb-inline-bulk" aria-label={t('bulk.edit')}>
+   <div><p style={{margin:'0 0 6px'}}>{t('bulk.gapHint').split('. ')[0].replace(/\.$/,'')+'.'}</p><code>{tr('I would prefer an **aisle seat** (seat near the aisle).','I would prefer an **aisle seat** (место у прохода).')}</code></div>
+   <textarea rows={9} autoFocus aria-label={t('inlineChoice.exerciseText')} aria-invalid={!parsed.ok||formattingInvalid} value={draft} onChange={e=>{setDraft(e.target.value);setPreview(false);}}/>
+   <p className="mb-help">{t('bulk.applyManual')}</p>
+   <p role="status">{t('bulk.gapsFound')}: {parsed.ok?parsed.answers.length:'—'}</p>
+   {!parsed.ok&&<p role="alert">{t('bulk.line')} {parsed.line}. {errors[parsed.code]}</p>}
+   {orphanItems&&<p role="alert">{t('bulk.missingPlaceholders')}</p>}
+   {formattingInvalid&&<p role="alert">{t('bulk.markerSafety')}</p>}
+   {formatted&&!next&&<p className="mb-help">{t('bulk.gapFormatUnsafe')}</p>}
+   <div className="mb-dialog-actions"><button type="button" disabled={!next} aria-expanded={preview} onClick={()=>setPreview(v=>!v)}>{t('builder.preview')}</button><button type="button" onClick={()=>{setBulk(false);setPreview(false);}}>{t('common.cancel')}</button>{formatted&&!next&&<button type="button" onClick={()=>{if(window.confirm(t('bulk.replaceGapConfirm')))apply(formatted);}}>{t('bulk.replaceText')}</button>}</div>
+   {preview&&next&&<section aria-label={t('builder.preview')} className="mb-inline-bulk-preview"><ExercisePresentation key={draft} block={next} teacherHints/></section>}
   </section>}
  </div>;
 }
