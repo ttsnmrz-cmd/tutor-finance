@@ -128,3 +128,14 @@ test('student or public theme toggle cannot alter saved teacher wallpaper; manua
  await other.context.ppRestoreTeacherAppearance({id:'A'});
  assert.equal(other.values().wallpaper,'wallpaper-blue-light');
 });
+
+ test('Polish teacher preference survives sync and fresh login',async()=>{
+ const server={rows:new Map()},first=browser(server);
+ await first.context.ppRestoreTeacherAppearance({id:'A'});
+ first.context.window.setLanguage('pl');await new Promise(resolve=>setImmediate(resolve));
+ assert.equal(server.rows.get('A').language,'pl');
+ const second=browser(server);await second.context.ppRestoreTeacherAppearance({id:'A'});
+ assert.equal(second.values().language,'pl');
+ second.context.window.setLanguage('en');await new Promise(resolve=>setImmediate(resolve));
+ assert.equal(server.rows.get('A').language,'en');
+});
