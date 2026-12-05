@@ -41,5 +41,9 @@ test('student lesson count excludes future, cancelled, rescheduled and pending l
  const count=runInNewContext(helpers+';countConductedStudentLessons',{lessonEndTimestamp:l=>l.end});
  const past=now-3600000,future=now+3600000;
  assert.equal(count([{status:'conducted',end:past},{status:'conducted',end:now},{status:'conducted',end:future},{status:'conducted',end:null},{status:'pending',end:past},{status:'scheduled',end:future},{status:'rescheduled',end:past},{status:'cancelled_charge',end:past},{status:'cancelled_free',end:past}],now),2);
- assert.match(studentsSource,/Completed lessons','Проведённые занятия'\)\+'<\/span><strong>'\+countConductedStudentLessons\(st\.ls\)/);
+ assert.match(studentsSource,/window\.ppSharedMessage\?\.\('students\.completed'\)\?\?homeworkText\('Completed lessons','Проведённые занятия'\)\)\+'<\/span><strong>'\+countConductedStudentLessons\(st\.ls\)/);
+ const catalogs=Object.fromEntries(['ru','en','pl'].map(locale=>[locale,JSON.parse(readFileSync(new URL('../../localization/'+locale+'.json',import.meta.url),'utf8'))]));
+ assert.equal(catalogs.en['students.completed'],'Completed lessons');
+ assert.equal(catalogs.ru['students.completed'],'Проведённые занятия');
+ assert.ok(catalogs.pl['students.completed']);
 });
