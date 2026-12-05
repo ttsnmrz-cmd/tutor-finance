@@ -29,6 +29,14 @@ on:
       - 'tests/shared-localization.test.cjs'
       - 'localization/**'
       - 'scripts/generate-localization.cjs'
+      - 'scripts/audit-localization.cjs'
+      - 'tests/localization-audit.test.cjs'
+      - 'legacy/js/**'
+      - 'legacy/supabase/functions/**'
+      - 'index.html'
+      - '404.html'
+      - 'legacy/index.html'
+      - 'legacy/404.html'
       - 'tests/p2-portal-browser.html'
       - 'legacy/css/landing-approved.css'
       - 'tests/landing-appearance-browser.html'
@@ -47,9 +55,22 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Localization debt inventory (diagnostic)
+        env:
+          LOCALIZATION_BASE: ${{ github.event.pull_request.base.sha }}
+        shell: bash
+        run: |
+          node --test tests/localization-audit.test.cjs
+          if [ -n "$LOCALIZATION_BASE" ]; then
+            node scripts/audit-localization.cjs --base "$LOCALIZATION_BASE"
+          else
+            node scripts/audit-localization.cjs
+          fi
       - run: corepack enable && corepack prepare pnpm@10.29.3 --activate
       - name: Build Classroom
         run: cd classroom-app && pnpm install --frozen-lockfile && pnpm build
