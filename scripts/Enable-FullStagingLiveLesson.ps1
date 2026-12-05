@@ -1,6 +1,5 @@
 # Enable bounded live lesson launch; local only. WebSocket stays closed.
 $ErrorActionPreference='Stop'
-throw 'Incomplete development script; do not run.'
 if(-not (Get-Command docker -ErrorAction SilentlyContinue)){throw 'Docker CLI not found.'}
 if(@(Get-ChildItem Env: | Where-Object {$_.Name -match '^(DOCKER_HOST|DOCKER_CONTEXT|PP_STAGE_.*|COMPOSE_.*)$'}).Count){throw 'Unexpected Docker, Compose or staging environment override.'}
 $context=(& docker context show | Out-String).Trim()
@@ -724,4 +723,91 @@ COMMIT;
 '@
 $null=SqlRead $sql
 Write-Output 'PASS: owner-only lesson start, student token material and private notes isolation, saved answers and revision conflict verified; all probe data rolled back.'
-throw 'Incomplete development script; do not run.'
+function HttpStatus([string]$route,[string]$method='GET'){
+ $r=& curl.exe --noproxy '*' --silent --max-time 5 --output NUL --write-out '%{http_code}' --request $method ("http://127.0.0.1:8785"+$route)
+ if($LASTEXITCODE -ne 0){return '000'}
+ return [string]$r
+}
+function LocalRequest([string]$route,[string]$method,[string]$jwt,$body=$null){
+ if($route -cnotin @('/auth/v1/token?grant_type=password','/rest/v1/live_sessions?select=id','/rest/v1/rpc/get_secure_student_lesson_material','/rest/v1/rpc/start_calendar_live_session')){throw 'Unexpected live lesson test route.'}
+ $lines=@(
+ ('url = "http://127.0.0.1:8785'+$route+'"'),
+ ('request = "'+$method+'"'),
+ ('header = "Authorization: Bearer '+$jwt+'"'),
+ ('header = "apikey: '+$anon+'"'),
+ 'header = "Content-Type: application/json"',
+ 'header = "Prefer: return=representation"'
+ )
+ if($null -ne $body){
+  $json=$body | ConvertTo-Json -Compress
+  $lines+=('data = "'+$json.Replace('\','\\').Replace('"','\"')+'"')
+ }
+ $raw=@(($lines -join [Environment]::NewLine) | & curl.exe --noproxy '*' --silent --max-time 10 --config - --write-out '\n%{http_code}')
+ if($LASTEXITCODE -ne 0 -or $raw.Count -lt 2){throw 'Loopback application request failed.'}
+ $status=[int]$raw[-1]
+ $response=$raw[0..($raw.Count-2)] -join [Environment]::NewLine
+ $data=$null
+ if($response.Trim()){try{$data=ConvertFrom-Json -InputObject $response}catch{if($status -lt 400){throw 'Unexpected non-JSON success response.'}}}
+ return [pscustomobject]@{status=$status;data=$data}
+}
+
+
+$accounts=@((ConvertFrom-Json -InputObject ([IO.File]::ReadAllText((Join-Path $root 'synthetic-teachers.json')))))
+if($accounts.Count -ne 2 -or $accounts[0].email -cne 'teacher-a@example.invalid' -or $accounts[1].email -cne 'teacher-b@example.invalid'){throw 'Unexpected synthetic teacher accounts.'}
+$ids=@('30100000-0000-4000-8000-000000000001','30100000-0000-4000-8000-000000000002')
+$before=@{}
+foreach($name in @($db,$auth,$rest,$storage,$realtime)){$c=Inspect @('inspect','--type','container',$name);$before[$name]=$c.Id}
+Remove-Variable c
+$utf8=New-Object Text.UTF8Encoding($false)
+$started=$false
+try{
+ [IO.File]::WriteAllText($renameConfig,$expectedLesson,[Text.Encoding]::ASCII)
+ [IO.File]::WriteAllText($launcherPath,$launcherUpdated,$utf8)
+ $started=$true
+ & docker @preview up -d --no-deps --force-recreate --pull never gateway
+ if($LASTEXITCODE -ne 0){throw 'Live lesson gateway startup failed.'}
+ $c=Inspect @('inspect','--type','container',$gateway);Assert-Gateway $c $true
+ if(-not $c.State.Running){throw 'Live lesson gateway not running.'}
+ Remove-Variable c
+ $ok=$false
+ for($i=0;$i -lt 15;$i++){if((HttpStatus '/health') -eq '200'){$ok=$true;break};Start-Sleep -Seconds 1}
+ if(-not $ok){throw 'Live lesson gateway health failed.'}
+ $page=& curl.exe --noproxy '*' --silent --max-time 5 http://127.0.0.1:8785/
+ if($LASTEXITCODE -ne 0 -or -not ($page -join '').Contains($marker)){throw 'Active site unexpectedly changed.'}
+ foreach($route in @('/rest/v1/live_material_snapshots','/rest/v1/live_snapshot_progress','/rest/v1/live_session_participants','/rest/v1/student_portal_access','/rest/v1/rpc/capture_live_material_snapshot','/rest/v1/rpc/access_snapshot_progress','/rest/v1/rpc/get_public_student_lesson_material','/rest/v1/rpc/finish_calendar_live_session','/storage/v1/object','/realtime/v1/websocket','/functions/v1/anything','/rest/v1/rpc/save_secure_student_homework')){
+  if((HttpStatus $route 'POST') -ne '404'){throw "Unexpected route: $route"}
+ }
+ if((HttpStatus '/rest/v1/payments' 'POST') -ne '405' -or (HttpStatus '/rest/v1/payments' 'DELETE') -ne '405'){throw 'Payment create/delete route not blocked.'}
+ if((HttpStatus '/rest/v1/live_sessions' 'POST') -ne '405' -or (HttpStatus '/rest/v1/live_sessions' 'PATCH') -ne '405'){throw 'Direct session writes not blocked.'}
+ foreach($account in $accounts){
+  $login=LocalRequest '/auth/v1/token?grant_type=password' 'POST' $anon @{email=$account.email;password=$account.password}
+  if($login.status -ne 200 -or $login.data.user.email -cne $account.email -or -not $login.data.access_token){throw 'Synthetic teacher login failed.'}
+  $read=LocalRequest '/rest/v1/live_sessions?select=id' 'GET' $login.data.access_token
+  if($read.status -ne 200){throw "Teacher session read failed: HTTP $($read.status)"}
+  Remove-Variable login,read
+ }
+ $denied=LocalRequest '/rest/v1/live_sessions?select=id' 'GET' $anon
+ if($denied.status -notin @(401,403) -or $denied.data.code -cne '42501'){throw 'Anonymous session table read not denied.'}
+ $invalid=[guid]::NewGuid().ToString()
+ $denied=LocalRequest '/rest/v1/rpc/get_secure_student_lesson_material' 'POST' $anon @{p_access_token=$invalid;p_calendar_lesson_id=0;p_if_version=$null}
+ if($denied.status -notin @(401,403) -or $denied.data.code -cne '42501'){throw "Invalid student material token not denied: HTTP $($denied.status)"}
+ $denied=LocalRequest '/rest/v1/rpc/start_calendar_live_session' 'POST' $anon @{p_session_id=$invalid}
+ if($denied.status -notin @(401,403) -or $denied.data.code -cne '42501'){throw "Anonymous teacher start not denied: HTTP $($denied.status)"}
+ foreach($name in @($db,$auth,$rest,$storage,$realtime)){
+  $c=Inspect @('inspect','--type','container',$name)
+  if($c.Id -cne $before[$name] -or -not $c.State.Running){throw 'Backend changed during gateway update.'}
+ }
+ Write-Output 'PASS: teacher session API available, anonymous and invalid-token calls denied.'
+ Write-Output 'PASS: raw snapshots/progress, legacy readers, direct session writes, finish, Storage, Realtime and homework submission remain blocked.'
+ Write-Output 'PASS: active site and backend containers unchanged; desktop launcher updated.'
+ Write-Output 'Refresh both local windows. Start a test calendar lesson with a text-only material, then join as its student.'
+}catch{
+ [IO.File]::WriteAllText($renameConfig,$actualRename,[Text.Encoding]::ASCII)
+ [IO.File]::WriteAllText($launcherPath,$launcherOriginal,$utf8)
+ if($started){
+  Write-Output 'Live lesson check failed; restoring previous gateway and launcher.'
+  & docker @preview up -d --no-deps --force-recreate --pull never gateway
+  if($LASTEXITCODE -ne 0){Write-Output 'Gateway rollback failed; stop and report.'}
+ }
+ throw
+}
