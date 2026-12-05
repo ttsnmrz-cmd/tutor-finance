@@ -1149,6 +1149,23 @@ try{
   check(!holder.querySelector('[data-exercise-field="instructions"]')&&holder.querySelector('[data-exercise-field="content"] button')?.textContent.includes('Add text'),'duplicate empty Add instructions action');
   check(saved===block,'opening compact editor must not change data');
  }
+ // Legacy instructions and optional text appear as one field and migrate only on text edit.
+ {
+  const block={...base,id:'merged-text',type:'true_false',instructions:'Decide whether true.',content:'Listen carefully.',items:[{prompt:'The airport is open.',expected:'True'}],editorFormatting:{instructions:{plain:'Decide whether true.',html:'<strong>Decide whether true.</strong>'},content:{plain:'Listen carefully.',html:'<em>Listen carefully.</em>'}}};
+  let saved=block;
+  function MergedTextFixture(){const [current,setCurrent]=useState(block);return React.createElement(ExerciseEditor,{block:current,onChange:next=>{saved=next;setCurrent(next);},onSave:()=>{},saveStatus:'saved'});}
+  mount(React.createElement(MergedTextFixture));
+  check(holder.querySelectorAll('[data-exercise-field]').length===1&&!holder.querySelector('[data-exercise-field="instructions"]')&&saved===block,'opening legacy exercise must not rewrite or duplicate fields');
+  flushSync(()=>holder.querySelector('[data-exercise-field="content"] button').click());
+  const editor=holder.querySelector('[data-exercise-field="content"] .mb-rich-input');
+  check(editor?.querySelector('strong')?.textContent==='Decide whether true.'&&editor.querySelector('em')?.textContent==='Listen carefully.','merge must preserve both rich texts');
+  flushSync(()=>{editor.append(document.createTextNode(' Now answer.'));editor.dispatchEvent(new Event('input',{bubbles:true}));});
+  check(saved.instructions===''&&!saved.editorFormatting.instructions&&saved.content.includes('Decide whether true.')&&saved.content.includes('Listen carefully.')&&saved.items===block.items,'unified save lost text, answer keys or left duplicate instructions');
+  check(saved.editorFormatting.content.html.includes('<strong>')&&saved.editorFormatting.content.html.includes('<em>'),'unified save lost rich formatting');
+  const gap={...base,id:'separate-gap-text',type:'gaps',choiceMode:'typed',content:'I __ every day.',instructions:'Complete __ as shown.',items:[{prompt:'',expected:'work'}]};
+  mount(React.createElement(ExerciseEditor,{block:gap,onChange:()=>{},onSave:()=>{},saveStatus:'saved'}));
+  check(holder.querySelectorAll('[data-exercise-field]').length===1&&holder.querySelector('[data-exercise-field] strong')?.textContent==='Exercise text','tokenized passage must keep independent supporting text under the same label');
+ }
  // Media text uses the same rich editor and preserves old URL-based lessons.
  const legacyMedia={...base,id:'media-test',type:'video',content:'https://www.youtube.com/watch?v=dQw4w9WgXcQ',items:[],legacyMediaCaption:'Old caption',instructions:'Existing instructions.',editorFormatting:{instructions:{plain:'Existing instructions.',html:'<strong>Existing instructions.</strong>'}}};
  let editedMedia=legacyMedia;
@@ -1157,24 +1174,16 @@ try{
  const mediaOptions=await waitFor(()=>holder.querySelector('[data-exercise-field="content"] .mb-exercise-options-row'),'media options missing');
  check(holder.querySelector('.mb-exercise-meta-row .mb-join-previous')&&holder.querySelector('.mb-exercise-meta-row .mb-teacher-note-editor')&&!mediaOptions.querySelector('.mb-join-previous')&&mediaOptions.querySelector('button[aria-expanded="false"]'),'join must share teacher note row and optional text starts collapsed');
  check(!holder.querySelector('[data-exercise-field="content"] .mb-rich-input'),'media editor should start collapsed');
- const publicInstructions=holder.querySelector('[data-exercise-field="instructions"]');
- check(publicInstructions&&publicInstructions!==mediaOptions.closest('[data-exercise-field]'),'Existing Instructions must remain accessible and independent of media text');
- publicInstructions.querySelector('button[aria-expanded="false"]').click();
- const publicEditor=await waitFor(()=>holder.querySelector('[data-exercise-field="instructions"] .mb-rich-input'),'public instructions editor missing');
- check(publicEditor.querySelector('strong')?.textContent==='Existing instructions.','existing rich instructions lost');
- publicEditor.innerHTML='<strong>Watch the clip.</strong>';
- publicEditor.dispatchEvent(new Event('input',{bubbles:true}));
- await waitFor(()=>editedMedia.instructions==='Watch the clip.','public instructions not saved');
- check(editedMedia.content===legacyMedia.content&&editedMedia.legacyMediaCaption==='Old caption'&&!editedMedia.mediaLinks?.length,'editing Instructions must not migrate or replace legacy media');
+ check(!holder.querySelector('[data-exercise-field="instructions"]')&&editedMedia===legacyMedia,'legacy media must open a single text field without rewriting');
  mediaOptions.querySelector('button[aria-expanded="false"]').click();
  const instructionEditor=await waitFor(()=>holder.querySelector('[data-exercise-field="content"] .mb-rich-input'),'media text editor missing');
- check(instructionEditor.textContent===''&&holder.querySelector('.mb-youtube'),'legacy video must not be editable as instruction');
+ check(instructionEditor.querySelector('strong')?.textContent==='Existing instructions.'&&holder.querySelector('.mb-youtube')&&!instructionEditor.textContent.includes('youtube.com'),'legacy rich instructions or video lost');
  const fieldId='12345678-1234-4123-8123-123456789012';
  instructionEditor.innerHTML='<strong>Listen and write.</strong><p>Answer: <span data-answer-field="'+fieldId+'" data-answer-size="multiline">□</span></p>';
  instructionEditor.dispatchEvent(new Event('input',{bubbles:true}));
  await waitFor(()=>editedMedia.mediaLinks?.[0]?.videoId==='dQw4w9WgXcQ','legacy media not preserved');
  check(editedMedia.mediaLinks[0].caption==='Old caption'&&editedMedia.content.includes('Listen and write.'),'legacy caption or instructions lost');
- check(editedMedia.instructions==='Watch the clip.','editing media text must preserve independent Instructions');
+ check(editedMedia.instructions===''&&!editedMedia.editorFormatting.instructions,'editing unified text must clear the old instructions field');
  const mediaPlan=plan(editedMedia);
  mount(React.createElement(ExercisePreview,{key:'media-student',plan:mediaPlan,selected:editedMedia.id,scopeKey:'media-student',studentMode:true,homework:{answers:{},readOnly:false,onChange:()=>{}},onBack:()=>{}}));
  const mediaAnswer=await waitFor(()=>holder.querySelector('.mb-media-instructions textarea'),'media answer field missing');

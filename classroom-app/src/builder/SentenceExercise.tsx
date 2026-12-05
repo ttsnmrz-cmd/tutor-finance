@@ -52,7 +52,7 @@ export function SentencePreview({block,variant='sentence',teacherHints=false}:{b
  const correct=(item:SentenceItem)=>slots(item).every((id,index)=>id!==null&&text(item,id)===tileText(item.sentenceTiles[index]));
  const ready=(variant!=='letters'||items.every(i=>!(/\s/.test((i.expected||'').trim()))))&&items.length>0&&items.every(i=>i.sentenceTiles.length>0&&i.sentenceTiles.every(t=>tileText(t).trim().length>0));
  return <div className={'mb-sentence-preview'+(variant==='letters'?' mb-letters-preview':'')}>
- {block.content&&<div className="mb-columns-existing"><FormattedText text={block.content} html={formatOf(block,'content',block.content)}/></div>}
+ {(block.content||formatOf(block,'content',block.content))&&<div className="mb-columns-existing"><FormattedText text={block.content} html={formatOf(block,'content',block.content)}/></div>}
  <p className="mb-help">{ui(variant==='letters'?'Drag letters into the empty spaces, or select a letter and then a space.':'Drag tiles into the empty spaces, or select a tile and then a space. Click a placed tile to return it.')}</p>
  {items.map((item,si)=><section className="mb-sentence-task" key={item.sentenceId} data-sentence-task={item.sentenceId} data-result={checked?(slots(item).some(id=>!id)?'empty':correct(item)?'correct':'incorrect'):undefined}>
  <div className="mb-sentence-task-heading"><strong>{si+1} / {items.length}</strong>{checked&&<span role="status">{slots(item).some(id=>!id)?t('exercise.notFilled'):correct(item)?'✓ '+t('exercise.correct'):'× '+t('exercise.tryAgain')}</span>}</div>

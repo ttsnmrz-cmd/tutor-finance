@@ -21,7 +21,7 @@ import type {Block,Item} from '../planning/model';
 import {blockTypes} from '../planning/model';
 import {RichTextField,FormattingToolbar} from './RichTextField';
 import {ChoiceLabelEditor} from './ChoiceLabelEditor';
-import {formatOf,formatPatch} from './textFormatting';
+import {formatOf,formatPatch,type FormatEntry} from './textFormatting';
 import {bulkLabel,reconcileBulkLabels} from './structuredBulkMarkdown';
 import {t} from '../i18n';
 import {exerciseLabel} from './commands';
@@ -40,8 +40,14 @@ export function ExerciseEditor({block,onChange,onSave,saveStatus,assetScope='',c
  const item=(index:number,p:Partial<Item>)=>patch({items:block.items.map((old,i)=>i===index?{...old,...p}:old)});
  const legacyMedia=block.type==='video'?legacyYoutubeId(block):null;
  const hasOptionalText=(isVocabularyList(block)||isImageGap(block)||isImageLabeling(block)||isGallery(block)||isLetters(block)||isSentence(block)||isColumns(block)||block.type==='true_false'||isMultipleChoice(block)||block.type==='matching')&&!isInlineChoice(block)||block.type==='ranking'||block.type==='video';
- const optionalTextBlock=legacyMedia?{...block,content:''}:block;
- const changeOptionalText=(value:string,html:string)=>{if(block.type==='video'){const b=block as Block&{mediaLinks?:{id:string;videoId:string;caption:string}[];legacyMediaCaption?:string;mediaContentIsText?:boolean};onChange({...b,...formatPatch(b,'content',value,html),content:value,mediaContentIsText:true,...(legacyMedia?{mediaLinks:[{id:crypto.randomUUID(),videoId:legacyMedia,caption:b.legacyMediaCaption||''},...(b.mediaLinks||[])]}:{})} as Block);}else patch({...formatPatch(block,'content',value,html),content:value});};
+ const separatePassage=!hasOptionalText&&(isInlineChoice(block)||block.type==='gaps');
+ const optionalTextBlock=separatePassage?block:mergedExerciseText(block,!!legacyMedia);
+ const changeOptionalText=(value:string,html:string)=>{
+  const formatting=formatPatch(block,'content',value,html).editorFormatting;
+  delete formatting.instructions;
+  const merged={...block,editorFormatting:formatting,instructions:'',content:value};
+  if(block.type==='video'){const b=block as Block&{mediaLinks?:{id:string;videoId:string;caption:string}[];legacyMediaCaption?:string;mediaContentIsText?:boolean};onChange({...b,...merged,mediaContentIsText:true,...(legacyMedia?{mediaLinks:[{id:crypto.randomUUID(),videoId:legacyMedia,caption:b.legacyMediaCaption||''},...(b.mediaLinks||[])]}:{})} as Block);}else onChange(merged);
+ };
  const joinUnavailable=document.documentElement.lang.startsWith('ru')?'Нет предыдущего видимого упражнения в уроке или в этой секции домашнего задания.':'No previous visible exercise in the lesson or in this homework section.';
  const joinHelpId=useId();
  const joinPrevious=<label className="mb-join-previous" title={!canJoinPrevious?joinUnavailable:undefined} data-unavailable={!canJoinPrevious||undefined}><input type="checkbox" aria-label={t('exercise.showTogether')} aria-describedby={!canJoinPrevious?joinHelpId:undefined} disabled={!canJoinPrevious} checked={canJoinPrevious&&!!(block as Block&{joinPrevious?:boolean}).joinPrevious} onChange={e=>{if(canJoinPrevious)onChange({...block,joinPrevious:e.target.checked} as Block);}}/><span>{t('exercise.showTogether')}</span>{!canJoinPrevious&&<span id={joinHelpId} className="mb-author-help-description">{joinUnavailable}</span>}</label>;
@@ -53,10 +59,10 @@ export function ExerciseEditor({block,onChange,onSave,saveStatus,assetScope='',c
    {!noteOpen&&!block.teacherNote?.trim()?<button type="button" className="mb-teacher-note-add" onClick={()=>setNoteOpen(true)}>＋ {t('exercise.addTeacherNote')}</button>:
     <div className={'mb-teacher-note-card mb-foldable-note'+(noteOpen?' is-open':'')}><div className="mb-teacher-note-heading"><button type="button" className="mb-teacher-note-toggle" aria-expanded={noteOpen} onClick={()=>setNoteOpen(v=>!v)}><span aria-hidden="true">{noteOpen?'▾':'▸'}</span><strong>{t('exercise.teacherNote')}</strong>{!!block.teacherNote?.trim()&&!noteOpen&&<span className="mb-teacher-note-summary">{block.teacherNote.trim().replace(/\s+/g,' ')}</span>}</button>{noteOpen&&<><span>{t('exercise.teacherOnly')}</span><button type="button" aria-label={t('exercise.removeTeacherNote')} onClick={()=>{if(!block.teacherNote?.trim()||confirm(document.documentElement.lang==='ru'?'Удалить заметку преподавателя?':'Delete teacher note?')){patch({...formatPatch(block,'teacherNote','',''),teacherNote:''});setNoteOpen(false);}}}>×</button></>}</div>{noteOpen&&<RichTextField privateNote compact hideLabel label={t('exercise.teacherNote')} value={block.teacherNote||''} html={formatOf(block,'teacherNote',block.teacherNote||'')} onChange={(value,html)=>patch({...formatPatch(block,'teacherNote',value,html),teacherNote:value})}/>}</div>}
   </div>{joinPrevious}</div>
-  <ExerciseInstructionsEditor key={block.id+":instructions"} block={block} suppressEmptyAdd={hasOptionalText} onChange={(value,html)=>patch({...formatPatch(block,'instructions',value,html),instructions:value})}/>
+  {separatePassage&&<ExerciseInstructionsEditor key={block.id+":supporting-text"} block={block} onChange={(value,html)=>patch({...formatPatch(block,'instructions',value,html),instructions:value})}/>}
   <MissingMedia key={`missing-media:${block.id}`} block={block} include={request=>request.target==='inline'||!(request.target==='media'&&block.type==='video'||request.target==='gallery'&&isGallery(block)||request.target==='label'&&(isImageGap(block)||isImageLabeling(block)))} onChange={onChange}/>
-  {hasOptionalText?<OptionalExerciseContent key={block.id+":optional-content"} block={optionalTextBlock} onChange={changeOptionalText} ignoreStoredHtml={!!legacyMedia}/>:null}
-  {isVocabularyList(block)?<VocabularyListEditor block={block} onChange={onChange}/>:block.type==='video'?<MediaEditor block={block} onChange={onChange} scope={assetScope}/>:(isImageGap(block)||isImageLabeling(block))?<ImageLabelingEditor block={block} onChange={onChange} scope={assetScope}/>:isGallery(block)?<GalleryEditor block={block} onChange={onChange} scope={assetScope}/>:isLetters(block)?<LettersEditor block={block} onChange={onChange}/>:isSentence(block)?<SentenceEditor block={block} onChange={onChange}/>:isColumns(block)?<ColumnsEditor key={block.id} block={block} onChange={onChange}/>:isInlineChoice(block)?<InlineChoiceEditor block={block} onChange={onChange}/>:block.type==='true_false'?<TrueFalseEditor block={block} onChange={onChange}/>:isMultipleChoice(block)?<MultipleChoiceEditor block={block} onChange={onChange}/>:block.type==='matching'?<MatchingEditor block={block} onChange={onChange}/>:visualGaps?<TypedGapBulkEditor key={block.id+':'+builderType(block)} block={block} onChange={onChange} manual={<GapTextEditor block={block} onChange={onChange} hideFormatting/>}/>:block.type==='ranking'?null:<RichTextField label={t('exercise.content')} hideLabel value={block.content} html={formatOf(block,'content',block.content)} onChange={(value,html)=>patch({...formatPatch(block,'content',value,html),content:value})}/>} 
+  {hasOptionalText?<OptionalExerciseContent key={block.id+":optional-content"} block={optionalTextBlock} onChange={changeOptionalText}/>:null}
+  {isVocabularyList(block)?<VocabularyListEditor block={block} onChange={onChange}/>:block.type==='video'?<MediaEditor block={block} onChange={onChange} scope={assetScope}/>:(isImageGap(block)||isImageLabeling(block))?<ImageLabelingEditor block={block} onChange={onChange} scope={assetScope}/>:isGallery(block)?<GalleryEditor block={block} onChange={onChange} scope={assetScope}/>:isLetters(block)?<LettersEditor block={block} onChange={onChange}/>:isSentence(block)?<SentenceEditor block={block} onChange={onChange}/>:isColumns(block)?<ColumnsEditor key={block.id} block={block} onChange={onChange}/>:isInlineChoice(block)?<InlineChoiceEditor block={block} onChange={onChange}/>:block.type==='true_false'?<TrueFalseEditor block={block} onChange={onChange}/>:isMultipleChoice(block)?<MultipleChoiceEditor block={block} onChange={onChange}/>:block.type==='matching'?<MatchingEditor block={block} onChange={onChange}/>:visualGaps?<TypedGapBulkEditor key={block.id+':'+builderType(block)} block={block} onChange={onChange} manual={<GapTextEditor block={block} onChange={onChange} hideFormatting/>}/>:block.type==='ranking'?null:<RichTextField label={t('exercise.content')} hideLabel value={optionalTextBlock.content} html={formatOf(optionalTextBlock,'content',optionalTextBlock.content)} onChange={separatePassage?(value,html)=>patch({...formatPatch(block,'content',value,html),content:value}):changeOptionalText}/>} 
 
 
   {!visualGaps&&!isImageLabeling(block)&&!isGallery(block)&&!isLetters(block)&&!isSentence(block)&&!['true_false','matching','questions','text','video','writing'].includes(block.type)&&<div className="mb-items">{block.type==='ranking'?<><div className="mb-free-mode-toolbar"><div className="mb-tf-buttons" role="group"><button type="button" aria-pressed={!orderingBulk} onClick={()=>setOrderingBulk(false)}>{document.documentElement.lang==='ru'?'Ручной ввод':'Manual Input'}</button><button type="button" aria-pressed={orderingBulk} onClick={()=>{if(!orderingBulk){setOrderingDraft(block.items.map(i=>i.prompt).join('\n'));setOrderingBulk(true);}}}>{document.documentElement.lang==='ru'?'Массовый ввод':'Bulk Edit'}</button></div><div className="mb-free-mode-controls"><label className="mb-join-previous mb-free-mode-setting mb-free-order-setting"><input type="checkbox" checked={block.freeOrdering===true} onChange={e=>patch({freeOrdering:e.target.checked})}/><span>{document.documentElement.lang==='ru'?'Любой порядок':'Accept any order'}</span></label><AuthorHelp text={document.documentElement.lang==='ru'?'Любой порядок допустим. Ответы не оцениваются.':'Any order is accepted. Answers are not graded.'}/></div></div></>:<div className="mb-author-help-row"><h3>{t('exercise.items')}</h3>{block.type==='gaps'&&<AuthorHelp text={t('exercise.existingGaps')}/>}</div>}
@@ -73,35 +79,56 @@ export function ExerciseEditor({block,onChange,onSave,saveStatus,assetScope='',c
  </section>;
 }
 
+/** Present legacy instructions and body as one authoring field without writing
+ * when merely opening an old exercise. The next text edit persists the merge.
+ * Never pass a tokenized gap/inline-choice passage through this helper. */
+export function mergedExerciseText(block:Block,legacyMedia=false):Block{
+ const formats={...(block as Block&{editorFormatting?:Record<string,FormatEntry>}).editorFormatting};
+ const instructions=block.instructions||'',content=legacyMedia?'':block.content;
+ const ih=formatOf(block,'instructions',instructions),ch=legacyMedia?undefined:formatOf(block,'content',content);
+ const has=(value:string,html?:string)=>!!(value.trim()||html&&/<(?:table|img)\b|data-mec-image|data-answer-field/i.test(html));
+ if(!has(instructions,ih)){
+  if(!legacyMedia)return block;
+  delete formats.content;
+  return {...block,content:'',editorFormatting:formats} as Block;
+ }
+ const asHtml=(value:string)=>{const el=document.createElement('div');el.textContent=value;return el.innerHTML;};
+ const parts:{value:string;html?:string}[]=[{value:instructions,html:ih}];
+ if(has(content,ch)){
+  // Identical text only needs one copy; preserve distinct rich formatting.
+  if(instructions===content&&(!ih||!ch||ih===ch))parts[0]={value:content,html:ch||ih};
+  else parts.push({value:content,html:ch});
+ }
+ const value=parts.map(part=>part.value).join('\n\n');
+ delete formats.content;
+ if(parts.some(part=>part.html!==undefined))formats.content={plain:value,html:parts.map(part=>part.html||asHtml(part.value)).join('<br><br>')};
+ return {...block,content:value,editorFormatting:formats} as Block;
+}
+
 /** Optional supporting text is independent of the exercise items. Folding never clears it. */
-export function OptionalExerciseContent({block,onChange,ignoreStoredHtml=false}:{block:Block;onChange:(value:string,html:string)=>void;ignoreStoredHtml?:boolean}){
+export function OptionalExerciseContent({block,onChange,ignoreStoredHtml=false,field="content",supporting=false}:{block:Block;onChange:(value:string,html:string)=>void;ignoreStoredHtml?:boolean;field?:"content"|"instructions";supporting?:boolean}){
  const html=ignoreStoredHtml?undefined:formatOf(block,'content',block.content);
  const hasContent=!!(block.content.trim()||/<(?:table|img)\b|data-mec-image|data-answer-field/i.test(html||''));
  const [open,setOpen]=useState(false);
  const ru=document.documentElement.lang==='ru';
  const label=ru?'Текст упражнения':'Exercise text';
  const summary=block.content.trim().replace(/\s+/g,' ')||(ru?'Встроенное содержимое':'Embedded content');
- return <div className="mb-optional-exercise-content" data-exercise-field="content">
+ return <div className="mb-optional-exercise-content" data-exercise-field={field}>
   {!open&&!hasContent?<div className="mb-exercise-options-row"><button type="button" className="mb-teacher-note-add" aria-expanded={false} onClick={()=>setOpen(true)}>＋ {ru?'Добавить текст':'Add text'}</button></div>:
    <div className={'mb-teacher-note-card mb-foldable-note mb-exercise-text-card'+(open?' is-open':'')}>
     <div className="mb-teacher-note-heading mb-exercise-options-row"><button type="button" className="mb-teacher-note-toggle" aria-expanded={open} onClick={()=>setOpen(v=>!v)}><span aria-hidden="true">{open?'▾':'▸'}</span><strong>{label}</strong>{hasContent&&!open&&<span className="mb-teacher-note-summary">{summary}</span>}</button></div>
-    {open&&<RichTextField label={t('exercise.content')} hideLabel compact value={block.content} html={html} onChange={onChange}/>}
+    {open&&<RichTextField label={t('exercise.content')} hideLabel compact value={block.content} html={html} onChange={onChange} toolbarRender={supporting?format=><FormattingToolbar onFormat={format}/>:undefined}/>}
    </div>}
  </div>;
 }
 
-/** Instructions remain optional and independent of exercise content and answer keys. */
-export function ExerciseInstructionsEditor({block,onChange,suppressEmptyAdd=false}:{block:Block;onChange:(value:string,html:string)=>void;suppressEmptyAdd?:boolean}){
- const [open,setOpen]=useState(false);
- const ru=document.documentElement.lang.startsWith('ru'),label=ru?'Инструкция ученику':'Instructions';
+/** Keep the supporting text outside tokenized passages so it cannot change answer keys.
+ * The author-facing control is still Add text, never Add instructions. */
+export function ExerciseInstructionsEditor({block,onChange}:{block:Block;onChange:(value:string,html:string)=>void}){
  const value=block.instructions||'',html=formatOf(block,'instructions',value);
- const hasInstructions=!!(value.trim()||/<(?:table|img)\b|data-mec-image|data-answer-field/i.test(html||''));
- if(suppressEmptyAdd&&!open&&!hasInstructions)return null;
- return <div className="mb-optional-exercise-content" data-exercise-field="instructions">
-  {!open&&!hasInstructions?<div className="mb-exercise-options-row"><button type="button" className="mb-teacher-note-add" aria-expanded={false} onClick={()=>setOpen(true)}>＋ {ru?'Добавить инструкцию':'Add instructions'}</button></div>:
-   <div className={'mb-teacher-note-card mb-foldable-note mb-exercise-text-card'+(open?' is-open':'')}>
-    <div className="mb-teacher-note-heading mb-exercise-options-row"><button type="button" className="mb-teacher-note-toggle" aria-expanded={open} onClick={()=>setOpen(v=>!v)}><span aria-hidden="true">{open?'▾':'▸'}</span><strong>{label}</strong>{!open&&value.trim()&&<span className="mb-teacher-note-summary">{value.trim().replace(/\s+/g,' ')}</span>}</button></div>
-    {open&&<RichTextField label={label} hideLabel compact value={value} html={html} onChange={onChange} toolbarRender={format=><FormattingToolbar onFormat={format}/>}/>}
-   </div>}
- </div>;
+ const formats={...(block as Block&{editorFormatting?:Record<string,FormatEntry>}).editorFormatting};
+ delete formats.content;
+ if(html!==undefined)formats.content={plain:value,html};
+ const supportingBlock={...block,content:value,editorFormatting:formats} as Block;
+ return <OptionalExerciseContent block={supportingBlock} onChange={onChange} field="instructions" supporting/>;
 }
