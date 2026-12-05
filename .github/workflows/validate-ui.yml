@@ -22,6 +22,7 @@ on:
       - 'legacy/css/design-system.css'
       - 'legacy/js/i18n.js'
       - 'tests/login-appearance.test.cjs'
+      - 'tests/teacher-guide-locale.test.cjs'
       - 'tests/p2-portal-browser.html'
       - 'legacy/css/landing-approved.css'
       - 'tests/landing-appearance-browser.html'

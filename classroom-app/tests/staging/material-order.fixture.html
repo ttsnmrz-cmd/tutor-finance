@@ -31,7 +31,9 @@ try{
  mount();check(host.querySelector('.ml-loading-skeleton')&&!host.querySelector('.ml-empty'),'initial loading showed empty folder');await waitFor(()=>names()==='Third,Second,First','initial newest number first');check(!host.querySelector('.ml-loading-skeleton'),'loading skeleton did not disappear');check(sectionReads===2&&!host.querySelector('.ml-empty'),'transient section failure did not recover automatically');
  let deniedReads=0;try{await retryLibraryRead(async()=>{deniedReads++;throw Object.assign(Error('Forbidden'),{status:403});},()=>true);throw Error('permission failure swallowed');}catch(e){check(e.message==='Forbidden'&&deniedReads===1,'permission failure retried');}
  let cancelledReads=0;try{await retryLibraryRead(async()=>{cancelledReads++;return true;},()=>false);throw Error('cancelled read ran');}catch(e){check(cancelledReads===0,'cancelled read retried');}
- check(!host.querySelector('.ml-breadcrumbs'),'duplicate root breadcrumb still visible');check(host.querySelector('.ml-root-title-row h1')?.textContent.trim()==='My Materials','root heading missing');check(!host.querySelector('.ml-title-row h1 svg'),'decorative heading icon remains');check(host.querySelector('.ml-root-title-row>.ml-library-tabs')?.children.length===4,'root library controls missing');
+ check(!host.querySelector('.ml-breadcrumbs'),'duplicate root breadcrumb still visible');check(host.querySelector('.ml-root-title-row h1')?.textContent.trim()==='Materials','root heading missing');check(!host.querySelector('.ml-title-row h1 svg'),'decorative heading icon remains');check(host.querySelector('.ml-root-title-row>.ml-library-tabs')?.children.length===4,'root library controls missing');
+ setLanguage('ru');await waitFor(()=>host.querySelector('.ml-root-title-row h1')?.textContent.trim()==='Материалы','Russian root title');
+ setLanguage('en');await waitFor(()=>host.querySelector('.ml-root-title-row h1')?.textContent.trim()==='Materials','English root title');
  check(numbers()==='3.,2.,1.','permanent numbers');
  const first=host.querySelector('[data-material-row="a"]');
  check(first.querySelector('.ml-level-badge')?.textContent==='B1','level badge missing');
@@ -90,7 +92,7 @@ try{
  await pointerDrag(host.querySelector('[data-material-row="folder2"] .ml-material-grip'),host.querySelector('[data-material-row="folder"]'),'mouse');
  await waitFor(folderFirst,'mouse folder reorder again');
  host.querySelector('.ml-item-open[title="Folder"]').click();await waitFor(()=>names()==='Folder lesson','folder navigation');check(numbers()==='1.','folder numbering');
- check(host.querySelector('.ml-breadcrumbs')?.textContent.includes('My Materials')&&host.querySelector('.ml-breadcrumbs')?.textContent.includes('Folder'),'folder breadcrumbs lost');
+ check(host.querySelector('.ml-breadcrumbs')?.textContent.includes('Materials')&&host.querySelector('.ml-breadcrumbs')?.textContent.includes('Folder'),'folder breadcrumbs lost');
  const setQuery=value=>{const input=host.querySelector('input[aria-label="Search materials"]');Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(input,value);input.dispatchEvent(new InputEvent('input',{bubbles:true}));};
  const choose=(label,value)=>{const select=host.querySelector('#ml-search-filters select[aria-label="'+label+'"]');select.value=value;select.dispatchEvent(new Event('change',{bubbles:true}));};
  setQuery('tRaNsPoRt');await waitFor(()=>names().includes('Folder lesson')&&names().includes('Nested lesson'),'global tag search missing nested lessons');

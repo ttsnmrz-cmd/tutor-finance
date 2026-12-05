@@ -236,7 +236,7 @@ try{
    main.append(students);
    const calendar=document.createElement('div');calendar.id='dashboard-calendar';calendar.innerHTML='<div class="app-card">Calendar</div>';dashboard.append(calendar);
    const library=document.createElement('div');library.className='ml-preview ml-tree-collapsed';
-   library.innerHTML='<div class="ml-layout"><div class="ml-workspace">My Materials</div></div>';
+   library.innerHTML='<div class="ml-layout"><div class="ml-workspace">Materials</div></div>';
    materials.append(library);
    metrics.className='native-metric-strip';
    metrics.innerHTML=['Active students','Accrued this month','Earned all time','Lessons today','Payments received this month','Low student balances'].map(label=>'<button class="app-card"><div class="flex items-center justify-between gap-2 mb-3"><span class="text-xs md:text-sm text-slate-500">'+label+'</span><span class="text-xl">+</span></div><div class="text-xl md:text-2xl font-bold break-words">120 BYN</div></button>').join('');

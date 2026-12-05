@@ -602,6 +602,11 @@
   function translateForNode(value,node){
     const el=node?.nodeType===1?node:node?.parentElement;
     if(el?.closest('#help-modal'))return translateGuideText(value);
+    // Translate the navigation label only, not teacher-authored material titles.
+    if(el?.closest('[data-native-tab="materials"],#nav-materials') && typeof value==='string'){
+      const trimmed=value.trim();
+      if(trimmed==='Материалы'||trimmed==='Materials')return value.replace(trimmed,language==='ru'?'Материалы':'Materials');
+    }
     return el?.closest('#tab-settings')?translateSettingsText(value):translateText(value);
   }
   const exactReverse=Object.fromEntries(Object.entries(uiLabels).map(([ru,en])=>[en,ru]));
