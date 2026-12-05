@@ -27,6 +27,7 @@ import {exerciseLabel} from '../../src/builder/commands.ts';
 import {canJoinExercise,orderedPreviewBlocks,groupPreviewBlocks} from '../../src/builder/exerciseGrouping.ts';
 import {switchBlockType} from '../../src/builder/typeConversion.ts';
 import {TrueFalseEditor,TrueFalsePreview} from '../../src/builder/TrueFalseExercise.tsx';
+import {bulkLabel,reconcileBulkLabels,serializeBulkLabel} from '../../src/builder/structuredBulkMarkdown.ts';
 import {OrderingPreview} from '../../src/builder/OrderingExercise.tsx';
 import {SentenceEditor,SentencePreview} from '../../src/builder/SentenceExercise.tsx';
 import {LettersEditor,LettersPreview} from '../../src/builder/LettersExercise.tsx';
@@ -584,10 +585,13 @@ try{
   flushSync(()=>button('Bulk Edit').click());
   const bulkArea=holder.querySelector('.mb-choice-editor .mb-field textarea');
   check(bulkArea,'multiple choice bulk field missing');
+  check(bulkArea.value==='First\n*Second revised*\nThird','multiple choice formatting did not reopen as Markdown');
   flushSync(()=>{Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set.call(bulkArea,'Third\nSecond revised\nFirst');bulkArea.dispatchEvent(new InputEvent('input',{bubbles:true}));});
   check(edited.items[0].choiceAnswerIndices.join(',')==='1'&&edited.items[0].editorFormatting['option:1'].plain==='Second revised','bulk reorder lost formatted key');
   flushSync(()=>{Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set.call(bulkArea,'Second revised\nFirst');bulkArea.dispatchEvent(new InputEvent('input',{bubbles:true}));});
   check(edited.items[0].choiceAnswerIndices.join(',')==='0'&&edited.items[0].editorFormatting['option:0'].plain==='Second revised'&&!edited.items[0].editorFormatting['option:1'],'bulk removal failed to remap formats');
+  flushSync(()=>{Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set.call(bulkArea,'**Second revised**\n__First__');bulkArea.dispatchEvent(new InputEvent('input',{bubbles:true}));});
+  check(edited.items[0].choiceAnswerIndices.join(',')==='0'&&edited.items[0].editorFormatting['option:0'].html==='<strong>Second revised</strong>'&&edited.items[0].editorFormatting['option:1'].html==='<u>First</u>','Markdown choice formatting or key lost');
  }
 
  // Matching rich labels follow the sides when flipped and survive independent bulk edits.
@@ -601,8 +605,11 @@ try{
   flushSync(()=>button('Bulk Edit').click());
   const areas=holder.querySelectorAll('.mb-matching-editor textarea');
   check(areas.length===2,'Matching bulk inputs missing');
+  check(areas[0].value==='*Аэропорт*\nGate'&&areas[1].value==='**Airport**\nВыход','matching did not reopen with Markdown');
   flushSync(()=>{Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set.call(areas[1],'Airport revised\nВыход');areas[1].dispatchEvent(new InputEvent('input',{bubbles:true}));});
   check(edited.items[0].expected==='Airport revised'&&edited.items[0].editorFormatting.prompt.html==='<em>Аэропорт</em>'&&!edited.items[0].editorFormatting.expected,'changing right text must retain left format only');
+  flushSync(()=>{Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set.call(areas[1],'==Airport revised==\nВыход');areas[1].dispatchEvent(new InputEvent('input',{bubbles:true}));});
+  check(edited.items[0].expected==='Airport revised'&&edited.items[0].editorFormatting.expected.html.includes('background-color')&&edited.items[0].editorFormatting.prompt.html==='<em>Аэропорт</em>','matching markup altered pair or left format');
   mount(React.createElement(ExercisePreview,{key:'rich-matching-preview',plan:plan(edited),selected:edited.id,scopeKey:'rich-matching-preview',onBack:()=>{}}));
   await waitFor(()=>holder.querySelector('[data-match-side="left"][data-match-id="0"] em')?.textContent==='Аэропорт','Matching preview lost flipped format');
  }
@@ -616,6 +623,8 @@ try{
   const area=holder.querySelector('.mb-items textarea');
   flushSync(()=>{Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set.call(area,'Second\nThird\nFirst');area.dispatchEvent(new InputEvent('input',{bubbles:true}));});
   check(edited.items[0].editorFormatting.prompt.html==='<em>Second</em>'&&edited.items[2].editorFormatting.prompt.html==='<strong>First</strong>','Ordering bulk reorder lost styles');
+  flushSync(()=>{Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set.call(area,'*Second*\n__Third__\n**First**');area.dispatchEvent(new InputEvent('input',{bubbles:true}));});
+  check(edited.items[1].prompt==='Third'&&edited.items[1].editorFormatting.prompt.html==='<u>Third</u>','Ordering Markdown not applied');
   mount(React.createElement(OrderingPreview,{block:edited}));
   check(holder.querySelector('[data-order-item="0"] em')?.textContent==='Second','Ordering preview lost style');
   const grip=holder.querySelector('[data-order-item="0"] .mb-order-preview-grip');
@@ -647,6 +656,15 @@ try{
   openBulk();paste([...statements.slice(1),statements[0],added].join('\n'));
   openManual();check(edited.items[6].expected==='True'&&rows().length===8,'reordering did not preserve existing answer key');
   openBulk();openManual();check(rows().length===8,'switch without edits changed statements');
+  openBulk();paste([...statements.slice(1),'**'+statements[0]+'**',added].join('\n'));openManual();check(edited.items[6].expected==='True'&&edited.items[6].prompt===statements[0]&&edited.items[6].editorFormatting.prompt.html.includes('<strong>'),'True/False formatting altered existing key');
+ }
+
+ // Structured labels reserve exact identities before normalized duplicates.
+ {
+  const prior=[{plain:'same',html:'<strong>same</strong>'},{plain:'same',html:'<em>same</em>'},{plain:'**literal**'}];
+  const rows=reconcileBulkLabels(['*same*','**same**','**literal**','__new__'],prior);
+  check(rows.map(row=>row.oldIndex).join(',')==='1,0,2,-1'&&rows[2].plain==='**literal**'&&rows[3].html==='<u>new</u>','structured duplicate, literal or formatting regression');
+  check(serializeBulkLabel({plain:'Violet',html:'<span style="color:#4E2A84">Violet</span>'})==='Violet','unsupported color serialized unsafely');
  }
 
  // Shared bulk authoring: the same markers create typed fields or a draggable word bank.
