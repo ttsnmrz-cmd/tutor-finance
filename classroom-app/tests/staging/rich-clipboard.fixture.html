@@ -3,6 +3,8 @@ import React from 'react';import {createRoot} from 'react-dom/client';import {fl
 import {RichTextField} from '../../src/builder/RichTextField.tsx';
 import {InlineChoiceEditor} from '../../src/builder/InlineChoiceExercise.tsx';
 import {PreviewNotes} from '../../src/builder/PreviewWorkspaceTools.tsx';
+import legacyAppSource from '../../../legacy/js/app.js?raw';
+import '../../../legacy/css/design-system.css';
 import {clipboardMarkup,plainTableMarkup} from '../../src/builder/richClipboard.ts';
 import {trimEditorTail} from '../../src/builder/trimEditorTail.ts';
 const host=document.querySelector('#target'),root=createRoot(host),check=(v,m)=>{if(!v)throw Error(m)};
@@ -42,6 +44,26 @@ try{
  flushSync(()=>root.render(React.createElement(PreviewNotes,{scopeKey:noteScope,open:true,onClose:()=>{}})));
  check(host.querySelector('.mb-rich-input strong')?.textContent==='Lesson notes','Live Notes reopen lost formatting');
  localStorage.removeItem(noteScope+':notes');
+ // Exercise the actual legacy renderer shared by live student notes, history and teacher feedback.
+ const renderSharedNotes=new Function('homeworkText',legacyAppSource.slice(legacyAppSource.indexOf('function renderSharedLessonNotes('),legacyAppSource.indexOf('function historyDateLabel('))+'\nreturn renderSharedLessonNotes;')((en,ru)=>en);
+ const history=document.createElement('div');document.body.append(history);
+ renderSharedNotes(history,{html:note.html+'<h2>Vocabulary</h2><table data-table-width="85" data-table-borders="hidden" data-column-widths="40,60"><thead><tr><th>Word</th><th>Meaning</th></tr></thead><tbody><tr><td>seat</td><td>место</td></tr></tbody></table><span style="color:rgb(78,42,132)" onclick="window.bad=true">Safe violet</span><span style="background-color:#F3DFAB">Safe gold</span><span data-spoiler="true">Second secret</span><script>window.bad=true<\/script><img src="bad"><a href="javascript:alert(1)">Unsafe link</a><a href="https://example.com">Safe link</a><span data-answer-field="12345678-1234-1234-1234-123456789012"></span><span data-mec-image="12345678-1234-1234-1234-123456789012" data-alt="Image alternative"></span>'});
+ check(history.querySelector('h2')?.textContent==='Vocabulary'&&history.querySelectorAll('table tr').length===2,'history heading or table lost');
+ const table=history.querySelector('table');check(table.style.width==='85%'&&table.dataset.tableBorders==='hidden'&&table.querySelector('td').style.width==='40%','history table layout lost');
+ const violet=[...history.querySelectorAll('span')].find(x=>x.textContent==='Safe violet'),gold=[...history.querySelectorAll('span')].find(x=>x.textContent==='Safe gold');
+ check(violet?.style.color==='rgb(78, 42, 132)'&&gold?.style.backgroundColor==='rgb(243, 223, 171)','named history colors lost');
+ const spoilers=history.querySelectorAll('[data-spoiler=true]');check(spoilers.length===2&&[...spoilers].every(el=>el.getAttribute('aria-pressed')==='false'),'history spoilers initially visible');
+ spoilers[0].click();check(spoilers[0].getAttribute('aria-pressed')==='true'&&spoilers[1].getAttribute('aria-pressed')==='false','history spoiler independence lost');
+ spoilers[0].dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}));check(spoilers[0].getAttribute('aria-pressed')==='false','history keyboard spoiler toggle failed');
+ check(!history.querySelector('script,img,[onclick],[contenteditable],input,iframe')&&!window.bad,'unsafe history markup rendered');
+ check(history.querySelector('a').getAttribute('href')===null&&history.querySelector('a[href="https://example.com"]')?.rel==='noopener noreferrer','history link sanitation failed');
+ check(history.textContent.includes('□')&&history.textContent.includes('Image alternative'),'history placeholders not rendered safely');
+ const originalTheme=document.documentElement.getAttribute('data-theme');
+ document.documentElement.setAttribute('data-theme','dark');check(getComputedStyle(violet).color==='rgb(195, 168, 232)','dark history violet contrast lost');
+ document.documentElement.setAttribute('data-theme','light');check(getComputedStyle(violet).color==='rgb(78, 42, 132)'&&getComputedStyle(gold).color==='rgb(41, 36, 43)','light history color contrast lost');
+ if(originalTheme===null)document.documentElement.removeAttribute('data-theme');else document.documentElement.setAttribute('data-theme',originalTheme);
+ renderSharedNotes(history,{plain:'Plain historical note'});check(history.textContent==='Plain historical note','legacy plain history lost');
+ history.remove();
  let block={id:'inline',type:'text',content:'',items:[],choiceMode:'inline'};
  flushSync(()=>root.render(React.createElement(InlineChoiceEditor,{block,onChange:next=>{block=next}})));
  paste(host.querySelector('.mb-inline-editable'),'<p><b>Read this.</b></p><p>Second paragraph</p>','Read this. Second paragraph');check(block.editorFormatting?.content.html.includes('<b>Read this.</b>')&&block.content.includes('Second paragraph'),'inline rich paste lost');
