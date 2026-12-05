@@ -87,7 +87,57 @@
       "guide.legacy.subtitle": "Manage students, schedules, payments and Telegram",
       "guide.legacy.portal": "In the student's ⋮ menu, choose Student portal link and send it to them. The student can view their balance, top-ups and lessons.",
       "guide.legacy.teacherTelegram": "After connecting, the bot can send the teacher lesson reminders and notifications about schedule changes, payments and student balances. Enter your Telegram username in Settings so students can contact you.",
-      "guide.legacy.settings": "Use the profile menu to switch language, currency symbol and light/dark theme. Selecting a currency only changes the symbol; amounts are not converted. Set your teacher name and time zone in General settings."
+      "guide.legacy.settings": "Use the profile menu to switch language, currency symbol and light/dark theme. Selecting a currency only changes the symbol; amounts are not converted. Set your teacher name and time zone in General settings.",
+      "settings.title": "Settings",
+      "settings.intro": "Set up ProfiProfit for your time zone and teaching workflow.",
+      "settings.guideTitle": "ProfiProfit user guide",
+      "settings.guideIntro": "Materials, live lessons, homework, student portal, calendar and payments.",
+      "settings.openGuide": "Open guide",
+      "settings.general": "General settings",
+      "settings.generalIntro": "These settings affect how schedules and amounts are displayed.",
+      "settings.teacherName": "Teacher name",
+      "settings.namePlaceholder": "e.g. Tatiana",
+      "settings.save": "Save",
+      "settings.nameHint": "This name appears in the greeting on the home page.",
+      "settings.timeZone": "Teacher time zone",
+      "settings.city.minsk": "Minsk",
+      "settings.city.riga": "Riga",
+      "settings.city.warsaw": "Warsaw",
+      "settings.city.vilnius": "Vilnius",
+      "settings.city.berlin": "Berlin",
+      "settings.city.london": "London",
+      "settings.city.newYork": "New York",
+      "settings.city.losAngeles": "Los Angeles",
+      "settings.currency": "Currency",
+      "settings.currencyHint": "Only the currency symbol changes. Amounts are not converted.",
+      "settings.timer": "Lesson timer",
+      "settings.timerAutostart": "Automatically start the timer when a lesson begins",
+      "settings.timerHint": "This preference applies to new live lessons in this browser.",
+      "settings.contact": "Student contact",
+      "settings.contactHint": "Enter your Telegram username so students can contact you. It will be included in relevant bot notifications. This field is optional.",
+      "settings.telegramUsername": "Telegram username",
+      "settings.teacherTelegram": "Teacher Telegram",
+      "settings.checking": "Checking…",
+      "settings.connected": "Connected ✓",
+      "settings.notConnected": "Not connected",
+      "settings.createLink": "Create connection link",
+      "settings.refreshLink": "Refresh connection link",
+      "settings.copyLink": "Copy link",
+      "settings.teacherTelegramHint": "Connect your teacher Telegram account for personal ProfiProfit notifications. Connecting the bot and entering a contact username for students are separate settings.",
+      "settings.teacherTelegramSteps": "1. Create a connection link. 2. Open it in Telegram. 3. Press Start. Then check the connection status in Settings.",
+      "settings.studentTelegram": "Student Telegram",
+      "settings.studentTelegramHint": "Open the student card, then Telegram settings. Copy the personal connection link and send it directly to the student.",
+      "settings.telegramLinksHint": "Teachers and students use different personal connection links. The general bot link does not replace a personal link.",
+      "settings.studentOpensLink": "The student opens their personal link.",
+      "settings.studentOpensBot": "Opens the ProfiProfit Telegram bot and presses",
+      "settings.studentConnected": "After connecting, the Telegram status appears on the student card. Notification preferences can be selected there.",
+      "settings.openBot": "Open Telegram bot ↗",
+      "profile.heading": "Profile & settings",
+      "profile.language": "Language",
+      "profile.darkTheme": "Dark theme",
+      "profile.lightTheme": "Light theme",
+      "profile.logout": "Log out",
+      "profile.profile": "Profile"
     },
     "ru": {
       "navigation.dashboard": "Главная",
@@ -175,7 +225,57 @@
       "guide.legacy.subtitle": "Работа с учениками, расписанием, оплатами и Telegram",
       "guide.legacy.portal": "В меню «⋮» ученика выберите «Ссылка для ученика» и отправьте её. Ученик сможет просматривать баланс, пополнения и занятия.",
       "guide.legacy.teacherTelegram": "После подключения бот сможет присылать преподавателю напоминания о занятиях, уведомления об изменениях расписания, оплатах и состоянии балансов учеников. Для контакта с учениками можно указать своё имя пользователя в Telegram в настройках.",
-      "guide.legacy.settings": "В меню профиля можно переключить язык, обозначение валюты и светлую/тёмную тему. Выбор валюты меняет только отображаемый символ — пересчёта по курсу нет. В основных настройках также можно указать имя преподавателя и часовой пояс."
+      "guide.legacy.settings": "В меню профиля можно переключить язык, обозначение валюты и светлую/тёмную тему. Выбор валюты меняет только отображаемый символ — пересчёта по курсу нет. В основных настройках также можно указать имя преподавателя и часовой пояс.",
+      "settings.title": "Настройки",
+      "settings.intro": "Настройте ProfiProfit под свой часовой пояс и рабочий процесс.",
+      "settings.guideTitle": "Инструкция по работе с ProfiProfit",
+      "settings.guideIntro": "Материалы, интерактивные занятия, домашние задания, кабинет ученика, календарь и платежи.",
+      "settings.openGuide": "Открыть инструкцию",
+      "settings.general": "Основные настройки",
+      "settings.generalIntro": "Эти параметры влияют на отображение расписания и сумм.",
+      "settings.teacherName": "Имя преподавателя",
+      "settings.namePlaceholder": "Например, Татьяна",
+      "settings.save": "Сохранить",
+      "settings.nameHint": "Это имя будет отображаться в приветствии на главной странице.",
+      "settings.timeZone": "Часовой пояс преподавателя",
+      "settings.city.minsk": "Минск",
+      "settings.city.riga": "Рига",
+      "settings.city.warsaw": "Варшава",
+      "settings.city.vilnius": "Вильнюс",
+      "settings.city.berlin": "Берлин",
+      "settings.city.london": "Лондон",
+      "settings.city.newYork": "Нью-Йорк",
+      "settings.city.losAngeles": "Лос-Анджелес",
+      "settings.currency": "Валюта",
+      "settings.currencyHint": "Меняется только обозначение валюты, конвертации сумм нет.",
+      "settings.timer": "Таймер урока",
+      "settings.timerAutostart": "Автоматически запускать таймер с началом урока",
+      "settings.timerHint": "Настройка действует в этом браузере только для новых интерактивных занятий.",
+      "settings.contact": "Контакт для учеников",
+      "settings.contactHint": "Укажите Telegram username, чтобы ученики могли связаться с вами. Контакт будет добавляться в подходящие уведомления бота. Поле необязательное.",
+      "settings.telegramUsername": "Telegram username",
+      "settings.teacherTelegram": "Telegram преподавателя",
+      "settings.checking": "Проверяем…",
+      "settings.connected": "Подключён ✓",
+      "settings.notConnected": "Не подключён",
+      "settings.createLink": "Создать ссылку подключения",
+      "settings.refreshLink": "Обновить ссылку подключения",
+      "settings.copyLink": "Скопировать ссылку",
+      "settings.teacherTelegramHint": "Подключите Telegram преподавателя для личных уведомлений ProfiProfit. Подключение бота и указание контактного username для учеников — разные настройки.",
+      "settings.teacherTelegramSteps": "1. Создайте ссылку. 2. Откройте её в Telegram. 3. Нажмите Start. После этого проверьте статус подключения в настройках.",
+      "settings.studentTelegram": "Telegram учеников",
+      "settings.studentTelegramHint": "Откройте карточку ученика, затем настройки Telegram. Скопируйте персональную ссылку подключения и отправьте её ученику.",
+      "settings.telegramLinksHint": "Для преподавателя и ученика используются разные персональные ссылки подключения. Обычная ссылка на бота не заменяет персональную ссылку.",
+      "settings.studentOpensLink": "Ученик открывает персональную ссылку.",
+      "settings.studentOpensBot": "Переходит в Telegram-бот ProfiProfit и нажимает",
+      "settings.studentConnected": "После подключения в карточке ученика появится статус Telegram. Там же можно выбрать, какие уведомления получать.",
+      "settings.openBot": "Открыть Telegram-бота ↗",
+      "profile.heading": "Профиль и настройки",
+      "profile.language": "Язык",
+      "profile.darkTheme": "Тёмная тема",
+      "profile.lightTheme": "Светлая тема",
+      "profile.logout": "Выйти",
+      "profile.profile": "Профиль"
     },
     "pl": {
       "navigation.dashboard": "Pulpit",
@@ -263,7 +363,57 @@
       "guide.legacy.subtitle": "Zarządzanie uczniami, harmonogramem, płatnościami i Telegramem",
       "guide.legacy.portal": "W menu „⋮” ucznia wybierz link do panelu ucznia i wyślij go uczniowi. Uczeń będzie mógł sprawdzać saldo, wpłaty i zajęcia.",
       "guide.legacy.teacherTelegram": "Po połączeniu bot może wysyłać nauczycielowi przypomnienia o zajęciach oraz powiadomienia o zmianach harmonogramu, płatnościach i saldach uczniów. W ustawieniach możesz podać swoją nazwę użytkownika Telegram, aby uczniowie mogli się z Tobą kontaktować.",
-      "guide.legacy.settings": "W menu profilu można zmienić język, symbol waluty oraz jasny lub ciemny motyw. Wybór waluty zmienia tylko symbol — kwoty nie są przeliczane. W ustawieniach ogólnych można podać nazwę nauczyciela i strefę czasową."
+      "guide.legacy.settings": "W menu profilu można zmienić język, symbol waluty oraz jasny lub ciemny motyw. Wybór waluty zmienia tylko symbol — kwoty nie są przeliczane. W ustawieniach ogólnych można podać nazwę nauczyciela i strefę czasową.",
+      "settings.title": "Ustawienia",
+      "settings.intro": "Dostosuj ProfiProfit do swojej strefy czasowej i sposobu pracy.",
+      "settings.guideTitle": "Instrukcja obsługi ProfiProfit",
+      "settings.guideIntro": "Materiały, zajęcia na żywo, prace domowe, panel ucznia, kalendarz i płatności.",
+      "settings.openGuide": "Otwórz instrukcję",
+      "settings.general": "Ustawienia ogólne",
+      "settings.generalIntro": "Te ustawienia wpływają na sposób wyświetlania harmonogramu i kwot.",
+      "settings.teacherName": "Imię nauczyciela",
+      "settings.namePlaceholder": "np. Anna",
+      "settings.save": "Zapisz",
+      "settings.nameHint": "To imię pojawi się w powitaniu na stronie głównej.",
+      "settings.timeZone": "Strefa czasowa nauczyciela",
+      "settings.city.minsk": "Mińsk",
+      "settings.city.riga": "Ryga",
+      "settings.city.warsaw": "Warszawa",
+      "settings.city.vilnius": "Wilno",
+      "settings.city.berlin": "Berlin",
+      "settings.city.london": "Londyn",
+      "settings.city.newYork": "Nowy Jork",
+      "settings.city.losAngeles": "Los Angeles",
+      "settings.currency": "Waluta",
+      "settings.currencyHint": "Zmienia się tylko symbol waluty. Kwoty nie są przeliczane.",
+      "settings.timer": "Minutnik lekcji",
+      "settings.timerAutostart": "Automatycznie uruchamiaj minutnik na początku lekcji",
+      "settings.timerHint": "To ustawienie dotyczy nowych zajęć na żywo w tej przeglądarce.",
+      "settings.contact": "Kontakt dla uczniów",
+      "settings.contactHint": "Podaj nazwę użytkownika Telegram, aby uczniowie mogli się z Tobą kontaktować. Będzie ona dodawana do odpowiednich powiadomień bota. Pole jest opcjonalne.",
+      "settings.telegramUsername": "Nazwa użytkownika Telegram",
+      "settings.teacherTelegram": "Telegram nauczyciela",
+      "settings.checking": "Sprawdzanie…",
+      "settings.connected": "Połączono ✓",
+      "settings.notConnected": "Nie połączono",
+      "settings.createLink": "Utwórz link do połączenia",
+      "settings.refreshLink": "Odśwież link do połączenia",
+      "settings.copyLink": "Kopiuj link",
+      "settings.teacherTelegramHint": "Połącz konto Telegram nauczyciela, aby otrzymywać osobiste powiadomienia ProfiProfit. Połączenie bota i podanie kontaktowej nazwy użytkownika dla uczniów to osobne ustawienia.",
+      "settings.teacherTelegramSteps": "1. Utwórz link. 2. Otwórz go w Telegramie. 3. Naciśnij Start. Następnie sprawdź status połączenia w ustawieniach.",
+      "settings.studentTelegram": "Telegram uczniów",
+      "settings.studentTelegramHint": "Otwórz kartę ucznia, a następnie ustawienia Telegram. Skopiuj indywidualny link do połączenia i wyślij go bezpośrednio uczniowi.",
+      "settings.telegramLinksHint": "Nauczyciele i uczniowie korzystają z różnych indywidualnych linków do połączenia. Ogólny link do bota nie zastępuje indywidualnego linku.",
+      "settings.studentOpensLink": "Uczeń otwiera swój indywidualny link.",
+      "settings.studentOpensBot": "Przechodzi do bota ProfiProfit w Telegramie i naciska",
+      "settings.studentConnected": "Po połączeniu na karcie ucznia pojawi się status Telegram. Można tam również wybrać rodzaje powiadomień.",
+      "settings.openBot": "Otwórz bota Telegram ↗",
+      "profile.heading": "Profil i ustawienia",
+      "profile.language": "Język",
+      "profile.darkTheme": "Ciemny motyw",
+      "profile.lightTheme": "Jasny motyw",
+      "profile.logout": "Wyloguj się",
+      "profile.profile": "Profil"
     }
   };
   // END GENERATED SHARED MESSAGES
@@ -439,6 +589,19 @@
     const trimmed=value.trim();
     return trimmed?value.replace(trimmed,()=>sharedMessage(id,locale)):value;
   }
+  // Transitional exact-match adapter for scoped system labels only.
+  const settingsMessageIds=new Map(), profileMessageIds=new Map();
+  for(const id of Object.keys(sharedMessages.en)){
+    const map=id.startsWith('settings.')?settingsMessageIds:id.startsWith('profile.')?profileMessageIds:null;
+    if(map)for(const locale of ['ru','en','pl'])map.set(sharedMessages[locale][id],id);
+  }
+  for(const locale of ['ru','en','pl'])profileMessageIds.set(sharedMessages[locale]['settings.title'],'settings.title');
+  function translateSharedSettings(value,profile=false,locale=language){
+    if(typeof value!=='string')return value;
+    const trimmed=value.trim();
+    const id=(profile?profileMessageIds:settingsMessageIds).get(trimmed);
+    return id?value.replace(trimmed,()=>sharedMessage(id,locale)):value;
+  }
   function translateForNode(value,node){
     const el=node?.nodeType===1?node:node?.parentElement;
     if(el?.closest('#help-modal')){
@@ -454,7 +617,11 @@
         }
       }
     }
-    return el?.closest('#tab-settings')?translateSettingsText(value):translateText(value);
+    if(el?.closest('#tab-settings')){
+      return settingsMessageIds.has(value?.trim?.())?translateSharedSettings(value):translateSettingsText(value);
+    }
+    if(el?.closest('#profile-menu')&&profileMessageIds.has(value?.trim?.()))return translateSharedSettings(value,true);
+    return translateText(value);
   }
   const exactReverse=Object.fromEntries(Object.entries(uiLabels).map(([ru,en])=>[en,ru]));
   const reverse = {};
