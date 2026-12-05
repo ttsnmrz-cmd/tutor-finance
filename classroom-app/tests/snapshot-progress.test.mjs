@@ -262,6 +262,7 @@ test('SQL snapshots, legacy reads, authorization, conflicts, and material versio
   await db.exec(migration);
   await db.exec(offlineFinishMigration);
   await db.exec(completionStatusMigration);
+  await db.exec(await readFile(new URL('../../legacy/supabase/drafts/20261205_apply_active_lesson_revision.sql',import.meta.url),'utf8'));
 
   const read = (key = token) => value('SELECT get_secure_student_lesson_material($1,1) AS value',[key]);
   const auth = async (role, subject = '') => {
@@ -329,6 +330,31 @@ test('SQL snapshots, legacy reads, authorization, conflicts, and material versio
   assert.equal(selectedDraft.body.title,'Draft');
   assert.equal((await load(selectedDraft.id,student,null)).revision,0);
   await assert.rejects(() => save(original.id,2,state('late'),null),{code:'42501'});
+  await change(version);
+  assert.equal((await teacherRead()).id,original.id);
+  // #328: use an isolated draft revision with unchanged answered block.
+  await db.exec('RESET ROLE');
+  const corrected={...draft,title:'Corrected title'};
+  await db.query('UPDATE teaching_lesson_plans SET body=$1,revision=2 WHERE id=$2',[corrected,plan]);
+  const apply=(snapshotId,revision)=>value('SELECT apply_active_lesson_revision($1,$2,$3) AS value',[session,snapshotId,revision]);
+  await auth('anon');await assert.rejects(()=>apply(original.id,2),{code:'42501'});
+  await auth('authenticated',otherTeacher);await assert.rejects(()=>apply(original.id,2),{code:'42501'});
+  await auth('authenticated',teacher);
+  await assert.rejects(()=>apply(original.id,1),{code:'PT409'});
+  const applied=await apply(original.id,2);
+  assert.notEqual(applied,original.id);
+  assert.equal((await teacherRead()).body.title,'Corrected title');
+  assert.equal((await load(applied,student,null)).state.answers['first:text'],'teacher');
+  await assert.rejects(()=>apply(original.id,2),{code:'PT409'});
+  await auth('anon');
+  assert.equal((await read()).snapshot_id,applied);
+  assert.equal((await read()).title,'Corrected title');
+  await assert.rejects(()=>save(original.id,2,state('late')),{code:'42501'});
+  await db.exec('RESET ROLE');
+  await db.query('UPDATE teaching_lesson_plans SET body=$1,revision=3 WHERE id=$2',[{...corrected,blocks:corrected.blocks.map(b=>b.id==='first'?{...b,correctAnswer:'changed'}:b)},plan]);
+  await auth('authenticated',teacher);
+  await assert.rejects(()=>apply(applied,3),{code:'PT422'});
+  assert.equal((await teacherRead()).id,applied);
   await change(version);
   assert.equal((await teacherRead()).id,original.id);
   assert.equal((await load(original.id,student,null)).revision,2);
