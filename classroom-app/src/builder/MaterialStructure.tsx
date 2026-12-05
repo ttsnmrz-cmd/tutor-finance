@@ -1,3 +1,4 @@
+import {localizedExerciseType} from './exerciseTypeMessages';
 import {createPortal} from 'react-dom';
 import {blockWarnings} from "../exchange/model";
 import {exerciseLabel} from './commands';
@@ -127,7 +128,7 @@ export function MaterialStructure({plan,active,section,collapsed,menu,onMenu,onT
   const warnings=blockWarnings(b,document.documentElement.lang.startsWith("ru"));
   return <div className={'mb-structure-exercise'+(active===b.id?' active':'')+(b.hiddenFromStudent?' mb-hidden-exercise':'')} key={b.id} data-mb-stage={b.stage} data-mb-block={b.id} data-drop-target={dropTarget===target?'true':undefined} onDragOver={e=>allow(e,target,'exercise')} onDrop={e=>drop(e,b.stage,b.id,'exercise')}>
    <button type="button" className="mb-drag" {...touchHandlers({kind:'exercise',id:b.id})} title={'Drag exercise: '+b.title} aria-label={'Drag exercise: '+b.title}><Grip/></button>
-   {b.hiddenFromStudent&&<span className="mb-hidden-eye" title={t('structure.hidden')} aria-label={t('structure.hidden')}>◉̸</span>}<button className="mb-select-exercise" aria-current={active===b.id?'step':undefined} title={b.title.trim()||ui(exerciseLabel(b))} onClick={()=>onSelect(b)}><span aria-hidden="true">{numbers.get(b.id)}.</span><span>{b.title.trim()||ui(exerciseLabel(b))}</span></button>
+   {b.hiddenFromStudent&&<span className="mb-hidden-eye" title={t('structure.hidden')} aria-label={t('structure.hidden')}>◉̸</span>}<button className="mb-select-exercise" aria-current={active===b.id?'step':undefined} title={b.title.trim()||localizedExerciseType(exerciseLabel(b))} onClick={()=>onSelect(b)}><span aria-hidden="true">{numbers.get(b.id)}.</span><span>{b.title.trim()||localizedExerciseType(exerciseLabel(b))}</span></button>
    {warnings.length>0&&<ExerciseWarning id={b.id} warnings={warnings}/>}
    <StructureActions label={t('live.exerciseActions')+' '+b.title} open={menu===b.id} onToggle={()=>onMenu(menu===b.id?null:b.id)}><button onClick={()=>onToggleStudentVisibility(b.id)}>{b.hiddenFromStudent?'◉ '+t('structure.show'):'◉̸ '+t('structure.hide')}</button>{!b.hiddenFromStudent&&plan.stages.some(s=>s.id===b.stage&&s.homework)&&<button onClick={()=>onAssignHomework(b.stage)}>{t('structure.assignSection')}</button>}{onCopyLink&&<button type="button" onClick={()=>onCopyLink(b.id)}>{document.documentElement.lang==='ru'?'Копировать ссылку':'Copy link'}</button>}<button onClick={()=>onCopy(b.id)}>{t('structure.copyTo')}</button><button onClick={()=>onMove(b.id)}>{t('structure.moveTo')}</button><button onClick={()=>onDelete(b.id)}>{t('common.delete')}</button></StructureActions>
   </div>;

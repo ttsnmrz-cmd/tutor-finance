@@ -49,3 +49,6 @@ All four existing guide routes carry explicit `data-guide-message` keys on visib
 
 ## Phase 1j — Remaining builder controls and bulk messages
 67 additional shared keys for Ordering, TypedGap, ExerciseTypeSelect, MaterialSettings, MaterialStructure, SectionOverview, TypedGapBulkEditor and InlineChoiceBulkDialog. Explicit system messages only; existing source wording is retained where available. New Russian translations for previously untranslated system labels. Markdown syntax, parsing, formatting, recovery, authored text and teaching examples are not modified. Polish remains disabled. Remaining dynamic labels, rich-text toolbar, media and game components, cabinet/forms, public/Telegram copy and locale selection require follow-up. Administration and System Health remain RU/EN for now; plan English fallback under a future Polish locale rather than translating internal admin copy.
+
+### Exercise type label correction
+All system exercise type names (including legacy variants) share explicit localized display labels in the guided picker, type selector, overview, material structure, timing and preview navigation. Internal exercise codes, recommendation ordering, authored titles and English teaching examples remain unchanged. RU and draft PL display names are defined in the common catalog.
