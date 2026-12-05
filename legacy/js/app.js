@@ -1882,7 +1882,7 @@ async function ppOpenPlatformScreen(name,tab,panelId,ready,load){
   if(!panel||!allowed())return;
   try{
     if(!ready()){
-      panel.textContent=homeworkText('Loading…','Загрузка…');
+      if(typeof ppShowContentSkeleton==='function')ppShowContentSkeleton(panel,name==='health'?'health':'admin');else panel.textContent=homeworkText('Loading…','Загрузка…');
       await ppLoadPlatformScript(name);
     }
     if(!allowed())return;
@@ -1978,7 +1978,8 @@ async function loginTeacher(){
     document.getElementById('teacher-main')?.classList.remove('hidden');
 
     switchTab(loginTab,{history:false});
-    await loadData();
+    const release=typeof ppBeginContentLoading==='function'?ppBeginContentLoading(document.getElementById('teacher-main'),loginTab):()=>{};
+    try{await loadData();
     if(window.currentUser?.id!==data.session.user.id)return;
     await initializePlatformMonitoring();
     if(window.currentUser?.id!==data.session.user.id)return;
@@ -1989,6 +1990,7 @@ async function loginTeacher(){
     renderWeek();
     renderDay();
     renderStudents();
+    }finally{release();}
 
   }catch(e){
 
@@ -2074,7 +2076,7 @@ function setPublicQuickActionsLoading(loading){
   indicator.style.cssText='display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;width:100%;color:inherit';
   const spinner=document.createElement('span');spinner.style.cssText='width:20px;height:20px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%';
   if(!matchMedia('(prefers-reduced-motion: reduce)').matches)spinner.animate([{transform:'rotate(0deg)'},{transform:'rotate(360deg)'}],{duration:800,iterations:Infinity});
-  indicator.append(spinner,document.createTextNode(window.getLanguage?.()==='en'?'Loading…':'Загрузка…'));bar.append(indicator);
+  if(typeof ppMakeContentSkeleton==='function'){spinner.getAnimations?.().forEach(a=>a.cancel());indicator.style.cssText='display:flex;align-items:center;min-height:44px;width:100%';indicator.append(ppMakeContentSkeleton('actions'));}else indicator.append(spinner,document.createTextNode(window.getLanguage?.()==='en'?'Loading…':'Загрузка…'));bar.append(indicator);
  }
  if(!loading)indicator?.remove();
  for(const child of bar.querySelectorAll('.pp-student-join')){if(loading)child.style.setProperty('display','none','important');else child.style.removeProperty('display');}
@@ -2619,7 +2621,7 @@ function showPublicLessonMaterial(data,studentId,lessonId){
    overlay._classroomCleanup=window.mountProfiProfitStudentLesson(host,next.plan,supabaseClient,next.session_id,Number(lessonId),next.snapshot_id,studentId,!!next.snapshot_id&&next.status!=='active',calendarLesson?{date:calendarLesson.date,time:calendarLesson.time,timezone:calendarLesson.timezone,duration:calendarLesson.duration}:undefined);
  }
  if(typeof window.mountProfiProfitStudentLesson==='function')mountMaterial(data);
- else{host.textContent='Loading Classroom…';let count=0;const wait=setInterval(()=>{if(!host.isConnected){clearInterval(wait);return;}if(typeof window.mountProfiProfitStudentLesson==='function'){clearInterval(wait);mountMaterial(data);}else if(++count>30){clearInterval(wait);host.textContent='Classroom is unavailable. Please refresh the page.';}},300);}
+ else{if(typeof ppShowContentSkeleton==='function')ppShowContentSkeleton(host,'lesson');else host.textContent='Loading Classroom…';let count=0;const wait=setInterval(()=>{if(!host.isConnected){clearInterval(wait);return;}if(typeof window.mountProfiProfitStudentLesson==='function'){clearInterval(wait);mountMaterial(data);}else if(++count>30){clearInterval(wait);host.textContent='Classroom is unavailable. Please refresh the page.';}},300);}
  const readMaterial=ppConditionalStudentReader('get_public_student_lesson_material',studentId,lessonId,ppLiveMaterialVersions.get(data));
  ppPollConnected(host,()=>readMaterial(next=>{
    if(!host.isConnected||typeof window.mountProfiProfitStudentLesson!=='function')return false;
@@ -2877,7 +2879,8 @@ function showAppLoadingOverlay(){
   const label=document.createElement('span');label.textContent=homeworkText('Loading…','Загрузка…');
   loader.append(logo,label);document.body.append(loader);
   if(!window.matchMedia('(prefers-reduced-motion: reduce)').matches)logo.animate([{transform:'rotate(0deg)'},{transform:'rotate(360deg)'}],{duration:1800,iterations:Infinity,easing:'linear'});
-  return loader;
+  let releaseContent=null;
+  return {attach(host,kind){if(!host||typeof ppBeginContentLoading!=='function')return;releaseContent?.();releaseContent=ppBeginContentLoading(host,kind);loader.remove();},remove(){loader.remove();releaseContent?.();releaseContent=null;}};
 }
 
 const ppSecureStudentRpcNames={"get_public_student_cabinet":"get_secure_student_cabinet","get_public_calendar_notes":"get_secure_calendar_notes","get_public_student_homework":"get_secure_student_homework","get_public_student_homework_material":"get_secure_student_homework_material","get_public_student_lesson_material":"get_secure_student_lesson_material","get_public_student_live_status":"get_secure_student_live_status","get_student_appearance":"get_secure_student_appearance","save_public_student_homework":"save_secure_student_homework","save_student_appearance":"save_secure_student_appearance"};
@@ -2944,6 +2947,7 @@ async function initPublicStudent(){
     }
     await ppLoadAppearance(id);
     nameEl.textContent='Ученик: '+publicStudent.name;
+    if(loader.attach&&content){ensureStudentPortalLayout();content.classList.remove('hidden');loader.attach(content,'student');}
     try{
       const live=await ppStudentRpc('get_public_student_live_status',{p_student_id:id});
       if(!live.error&&Array.isArray(live.data)){publicStudentLiveStatuses=new Map(live.data.map(x=>[String(x.calendar_lesson_id),x]));publicLiveStatusReady=true;}
@@ -3230,6 +3234,7 @@ async function initApp(){
     // when an unrelated dashboard request fails, without dispatching a
     // "return to library" action that would close the restored editor.
     const initialTab=getTabFromPath();
+    loader.attach?.(document.getElementById('teacher-main'),initialTab==='system-health'?'health':initialTab==='calendar'?'dashboard':initialTab);
     if(initialTab==='materials'){switchTab('materials',{history:false});materialRestore=waitForInitialMaterialRestore(session.user.id);}
     await loadTeacherTimezone(session.user?.id);
 
@@ -3623,7 +3628,7 @@ async function loadIntegratedMaterials(){
    console.error('Classroom mount failed',error);resetIntegratedMaterials();classroomAssetFailed=true;
   }
  }
- if(host&&!classroomAssetFailed){host.textContent=homeworkText('Loading materials…','Загружаем материалы…');return;}
+ if(host&&!classroomAssetFailed){if(typeof ppShowContentSkeleton==='function')ppShowContentSkeleton(host,'materials');else host.textContent=homeworkText('Loading materials…','Загружаем материалы…');return;}
  if(classroomFallbackRequest)return classroomFallbackRequest;
  if(!fallback)return;
  if(host)host.textContent=homeworkText('Classroom unavailable. Showing the reserve library.','Classroom недоступен. Открыта резервная библиотека.');
@@ -3660,7 +3665,7 @@ async function openPublicHomeworkList(studentId){
  const dialog=document.createElement('dialog');dialog.className='app-card';dialog.style.cssText='width:min(640px,94vw);max-height:85vh;overflow:auto;background:var(--card-bg);color:var(--text-color)';
  const title=document.createElement('h2');title.textContent=homeworkText('Homework','Домашняя работа');
  const close=document.createElement('button');close.type='button';close.className='pp-student-return';close.textContent=homeworkText('Close','Закрыть');close.onclick=()=>dialog.close();
- const list=document.createElement('div');list.textContent=homeworkText('Loading…','Загрузка…');
+ const list=document.createElement('div');if(typeof ppShowContentSkeleton==='function')ppShowContentSkeleton(list,'list');else list.textContent=homeworkText('Loading…','Загрузка…');
  const headingRow=document.createElement('div');headingRow.className='pp-student-dialog-heading';headingRow.style.cssText='display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px';title.style.margin='0';close.style.fontSize='14px';headingRow.append(title,close);dialog.append(headingRow,list);document.body.append(dialog);dialog.addEventListener('close',()=>dialog.remove(),{once:true});dialog.showModal();
  try{
   const {data,error}=await ppStudentRpc('get_public_student_homework',{p_student_id:studentId});if(error)throw error;
@@ -3720,7 +3725,7 @@ function showPublicHomeworkMaterial(assignment,studentId){
  // for the existing student renderer, which excludes homework during live lessons.
  const plan={...assignment.plan,stages:assignment.plan.stages.map(s=>({...s,homework:false}))};
  let attempts=0;
- function mount(){if(!host.isConnected)return;if(typeof window.mountProfiProfitHomework==='function'){cleanup=window.mountProfiProfitHomework(host,plan,supabaseClient,{id:assignment.id,answers,readOnly,onChange});const syncTitle=()=>{const preview=host.querySelector('.mb-student-preview');if(preview?.style.getPropertyValue('min-height')!=='0px')preview?.style.setProperty('min-height','0px','important');};const titleObserver=new MutationObserver(syncTitle);titleObserver.observe(host,{childList:true,subtree:true,attributes:true,attributeFilter:['style']});syncTitle();const originalCleanup=cleanup;cleanup=()=>{titleObserver.disconnect();originalCleanup?.();};return;}if(++attempts<30){host.textContent=homeworkText('Loading…','Загрузка…');setTimeout(mount,300);}else host.textContent=homeworkText('Classroom unavailable. Refresh the page.','Редактор недоступен. Обновите страницу.');}
+ function mount(){if(!host.isConnected)return;if(typeof window.mountProfiProfitHomework==='function'){cleanup=window.mountProfiProfitHomework(host,plan,supabaseClient,{id:assignment.id,answers,readOnly,onChange});const syncTitle=()=>{const preview=host.querySelector('.mb-student-preview');if(preview?.style.getPropertyValue('min-height')!=='0px')preview?.style.setProperty('min-height','0px','important');};const titleObserver=new MutationObserver(syncTitle);titleObserver.observe(host,{childList:true,subtree:true,attributes:true,attributeFilter:['style']});syncTitle();const originalCleanup=cleanup;cleanup=()=>{titleObserver.disconnect();originalCleanup?.();};return;}if(++attempts<30){if(typeof ppShowContentSkeleton==='function')ppShowContentSkeleton(host,'lesson');else host.textContent=homeworkText('Loading…','Загрузка…');setTimeout(mount,300);}else host.textContent=homeworkText('Classroom unavailable. Refresh the page.','Редактор недоступен. Обновите страницу.');}
  mount();
 }
 

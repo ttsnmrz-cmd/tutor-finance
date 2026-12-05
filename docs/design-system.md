@@ -48,6 +48,14 @@ Use existing semantic theme variables for surfaces, text, borders, hover/active 
 
 Examples: Administration list tabs and filters share one row when they fit; System Health history actions sit beside Refresh in the heading, while alerts and Fair Use remain below; dashboard summary cards stay compact to leave room for the calendar. These are applications of the same layout rule, not separate design systems.
 
+### Loading states — shared skeleton contract
+
+- Across teacher and student workspaces, keep authenticated header, navigation, and unaffected content visible. A full-screen loader is reserved for authentication/session verification, not ordinary data or tab loads.
+- First load: use the shared themed skeleton in the actual content region, approximating the final cards, calendar, list or exercise layout. Never show fake numeric values, empty-state messages or disabled-looking fake controls as real data.
+- Refresh: keep valid existing content where safe, show a local busy state, and replace only the requested region. Never discard drafts or block unrelated navigation.
+- Use `aria-busy` for mounted regions and an accessible localized loading status; skeleton shapes are decorative and noninteractive. Honor reduced motion; use one subtle pulse and shared theme/surface/radius tokens. Remove the loading state on success, empty results, error or cancellation; show a real retry/error state if needed.
+- Reuse the shared primitive (`legacy/js/content-skeleton.js`, shared CSS) or its React equivalent. No additional polling, requests or arbitrary minimum display duration. Add regression tests for first load, refresh and failure. Roll out by component family without replacing working local loaders blindly.
+
 ### Overlay behavior — one shared contract
 
 | Component | Open | Close |

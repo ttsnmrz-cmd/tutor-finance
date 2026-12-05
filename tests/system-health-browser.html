@@ -32,6 +32,7 @@ const supabaseClient={supabaseUrl:'https://synthetic.invalid',rpc:async name=>{
   }}};
 }};
 </script>
+<script src="../legacy/js/content-skeleton.js"></script>
 <script src="../legacy/js/platform-access.js"></script>
 <script src="../legacy/js/platform-admin.js"></script>
 <script src="../legacy/js/system-health.js"></script>
@@ -42,7 +43,18 @@ const supabaseClient={supabaseUrl:'https://synthetic.invalid',rpc:async name=>{
  const button=name=>[...panel.querySelectorAll('button')].find(x=>x.textContent===name);
  const row=name=>[...panel.querySelectorAll('dt')].find(x=>x.textContent===name)?.parentElement;
  try{
-  await ppAdminLoadHealth();
+  const firstLoad=ppAdminLoadHealth();
+  check(panel.querySelector('.pp-content-skeleton[data-kind="health"]'),'first load lacks local skeleton');
+  check(!panel.querySelector('.pp-health-grid'),'unavailable metrics shown during initial load');
+  await firstLoad;
+  check(!panel.querySelector('.pp-content-skeleton'),'skeleton remains after load');
+  const host=document.createElement('section'),existing=document.createElement('button');
+  host.append(existing);document.body.append(host);
+  const end=ppBeginContentLoading(host,'dashboard');
+  check(host.getAttribute('aria-busy')==='true'&&existing.inert&&host.querySelector('.pp-content-skeleton'),'local loading region not isolated');
+  end();end();
+  check(!host.hasAttribute('aria-busy')&&!existing.inert&&host.firstChild===existing&&!host.querySelector('.pp-content-skeleton'),'local loading cleanup failed');
+  host.remove();
   check(adminCalls===0,'direct health route fetched teacher dashboard');
   await Promise.resolve();
   check(panel.querySelectorAll('.pp-health-card').length===4,'four cards');
