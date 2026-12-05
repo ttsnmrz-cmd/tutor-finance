@@ -247,7 +247,16 @@ function createLessonFromCalendarSlot(event,track){
 
 function openCalendarLessonSummary(id,context){
  const l=lessons.find(x=>String(x.id)===String(id));if(!l)return;
- const student=context?.studentId?students.find(s=>String(s.id)===String(context.studentId)&&studentStats(s).ls.some(row=>String(row.id)===String(id))):null;
+ // Both the calendar and student history use the same summary and feedback.
+ // Resolve the calendar's participant from the actual lesson, never a name match
+ // or current group membership. Group feedback is already one record per lesson.
+ const belongs=s=>studentStats(s).ls.some(row=>String(row.id)===String(id));
+ const student=context?.studentId
+  ?students.find(s=>String(s.id)===String(context.studentId)&&belongs(s))
+  :l.status==='conducted'
+   ?(l.group_id?studentsForLesson(l):students.filter(s=>String(s.id)===String(l.student_id||''))).find(belongs)
+   :null;
+ const trigger=context?.trigger||document.activeElement;
  const feedbackAvailable=!!student&&l.status==='conducted'&&typeof openLessonFeedback==='function';
  const tr=(en,ru)=>window.getLanguage?.()==='en'?en:ru;
  document.getElementById('calendar-lesson-summary')?.remove();
@@ -271,14 +280,14 @@ function openCalendarLessonSummary(id,context){
  function action(label,primary,fn){const b=document.createElement('button');b.type='button';b.textContent=label;b.style.cssText='display:block;width:100%;padding:12px;margin-top:8px;border-radius:12px;font-weight:600;border:1px solid '+(primary?'#4e2a84':'#827a9066')+';background:'+(primary?'#4e2a84':'transparent')+';color:'+(primary?'#fff':'inherit');b.onclick=fn;d.append(b);return b;}
  if(feedbackAvailable){
   const feedbackLabel=saved=>saved?tr('Edit feedback','Редактировать отзыв'):tr('Add feedback','Добавить отзыв');
-  const feedbackAction=action(context.saved===undefined?tr('Lesson feedback','Отзыв о занятии'):feedbackLabel(context.saved),true,()=>{d.close();void openLessonFeedback(String(id),String(student.id),context.trigger);});
+  const feedbackAction=action(context?.saved===undefined?tr('Lesson feedback','Отзыв о занятии'):feedbackLabel(context.saved),true,()=>{d.close();void openLessonFeedback(String(id),String(student.id),trigger);});
   feedbackAction.classList.add('pp-summary-feedback-primary');
   feedbackAction.disabled=true;
   void (async()=>{
    try{
     const eligible=await getEligibleFeedbackIds([id]);if(!d.isConnected)return;
     if(!eligible.has(String(id))){feedbackAction.hidden=true;return;}
-    if(context.saved===undefined){
+    if(context?.saved===undefined){
      const {data,error}=await supabaseClient.from('lesson_feedback').select('lesson_id').eq('lesson_id',id).maybeSingle();
      if(error)throw error;if(!d.isConnected)return;feedbackAction.textContent=feedbackLabel(!!data);
     }
