@@ -45,6 +45,15 @@ try{
  check(exportBulkMarkdown(rich,'choice')===null,'embedded image exported unsafely');
  const heading=formattedBulkBlock({...metadata,content:'## Practice\n[b]Read[/b] ____'},'gap');check(heading&&exportBulkMarkdown(heading,'gap')==='## Practice\n[b]Read[/b] **aisle seat**','heading roundtrip failed');
  check(exportBulkMarkdown(bankFormatted,'gap')==='[b]Read[/b] **aisle seat**','word-bank roundtrip failed');
+ const listSource='## Practice\n- *Carefully*\n  - ==Then== ____';
+ const listBlock=formattedBulkBlock({...metadata,content:listSource},'gap');
+ check(listBlock&&exportBulkMarkdown(listBlock,'gap')==='## Practice\n- *Carefully*\n  - ==Then== **aisle seat**','nested list roundtrip failed');
+ const tableBlock=formattedBulkBlock({...metadata,content:'| Word | Meaning |\n| --- | :---: |\n| ____ | *seat* |'},'gap');
+ check(tableBlock&&exportBulkMarkdown(tableBlock,'gap')==='| Word | Meaning |\n| --- | :---: |\n| **aisle seat** | *seat* |','simple table roundtrip failed');
+ const escapedBlock=formattedBulkBlock({...metadata,content:'[b]Read[/b] \\* literal ____'},'gap');
+ check(escapedBlock&&exportBulkMarkdown(escapedBlock,'gap')==='[b]Read[/b] \\* literal **aisle seat**','literal escape roundtrip failed');
+ const custom={...marked,...formatPatch(marked,'content',marked.content,marked.editorFormatting.content.html.replace('<strong>Read</strong>','<span style="color:#4E2A84">Read</span>'))};
+ check(exportBulkMarkdown(custom,'choice')===null,'unsupported custom color must use guarded fallback');
  document.querySelector('#result').textContent='PASS unified bulk and manual tabs, rich content and IDs, invalid syntax, shared Markdown';
 }catch(e){document.querySelector('#result').textContent='FAIL '+e.message;}
 </script>
