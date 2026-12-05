@@ -43,6 +43,12 @@ const supabaseClient={supabaseUrl:'https://synthetic.invalid',rpc:async name=>{
  const button=name=>[...panel.querySelectorAll('button')].find(x=>x.textContent===name);
  const row=name=>[...panel.querySelectorAll('dt')].find(x=>x.textContent===name)?.parentElement;
  try{
+  for(const kind of ['dashboard','student','health']){
+   const shell=ppMakeStartupSkeleton(kind);document.body.append(shell);
+   check(shell.querySelector('.pp-content-skeleton[data-kind="'+kind+'"]'),'startup content shape missing');
+   check(!shell.querySelector('button,a,input')&&!shell.textContent.includes('owner'),'startup shell must be neutral and noninteractive');
+   shell.remove();
+  }
   const firstLoad=ppAdminLoadHealth();
   check(panel.querySelector('.pp-content-skeleton[data-kind="health"]'),'first load lacks local skeleton');
   check(!panel.querySelector('.pp-health-grid'),'unavailable metrics shown during initial load');

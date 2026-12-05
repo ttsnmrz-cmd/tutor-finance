@@ -26,7 +26,7 @@ function ppShowContentSkeleton(host,kind){
 function ppBeginContentLoading(host,kind){
  if(!host)return ()=>{};
  const previousBusy=host.getAttribute('aria-busy'),previousPosition=host.style.position;
- const node=ppMakeContentSkeleton(kind);node.classList.add('pp-content-skeleton-cover');
+ const node=ppMakeContentSkeleton(kind);node.classList.add('pp-content-skeleton-cover');node.setAttribute('data-pp-app-loader','');
  const previousInert=new Map();
  for(const child of host.children){previousInert.set(child,child.inert);child.inert=true;}
  if(getComputedStyle(host).position==='static')host.style.position='relative';
@@ -36,4 +36,20 @@ function ppBeginContentLoading(host,kind){
   if(previousBusy===null)host.removeAttribute('aria-busy');else host.setAttribute('aria-busy',previousBusy);
   for(const [child,inert] of previousInert)child.inert=inert;
  };
+}
+
+/* Neutral startup shell; no names, account roles, links or cached private data. */
+function ppMakeStartupSkeleton(kind='dashboard'){
+ const shell=document.createElement('div');shell.className='pp-startup-skeleton';shell.setAttribute('data-pp-app-loader','');shell.setAttribute('role','status');shell.setAttribute('aria-label',document.documentElement.lang==='ru'?'Загрузка…':'Loading…');
+ const frame=document.createElement('div');frame.className='pp-startup-frame';frame.setAttribute('aria-hidden','true');
+ const make=(cls,parent)=>{const el=document.createElement('div');el.className=cls;parent.append(el);return el;};
+ const header=make('pp-startup-header',frame),brand=make('pp-startup-brand',header);
+ const logo=document.createElement('img');logo.src='/legacy/ProfoProfit_logo%20svg.svg';logo.alt='';brand.append(logo);
+ const name=make('pp-startup-name',brand);name.textContent='ProfiProfit';
+ make('pp-startup-profile',header);
+ const layout=make('pp-startup-layout',frame);
+ if(kind!=='student'){const rail=make('pp-startup-rail',layout);for(let i=0;i<3;i++)make('pp-startup-nav-item',rail);}
+ const body=make('pp-startup-content',layout);body.append(ppMakeContentSkeleton(kind));
+ if(kind==='student')layout.classList.add('pp-startup-student');
+ shell.append(frame);return shell;
 }
