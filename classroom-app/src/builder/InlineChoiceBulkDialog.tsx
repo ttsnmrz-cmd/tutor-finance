@@ -3,8 +3,7 @@ import type {Block} from '../planning/model';
 import {formatOf} from './textFormatting';
 import {getLanguage} from '../i18n';
 import {materializeInlineChoices,parseInlineChoices,serializeInlineChoices} from './inlineChoiceBulk';
-import {preserveInlineFormatting,replaceInlineFormatting} from './inlineChoiceBulkFormatting';
-import {formattedBulkBlock,hasExistingRichFormatting} from './bulkMarkdown';
+import {formattedBulkBlock,resolveBulkMarkdown} from './bulkMarkdown';
 
 const syntax='[Option 1 | *Correct option | Option 3]';
 const example='We [go | *went | have gone] to the cinema yesterday.';
@@ -23,6 +22,7 @@ export function InlineChoiceSyntaxHelp(){
      <p>{tr('Put each choice in brackets, separate options with |, and mark the correct one with *.','Заключайте каждый элемент в квадратные скобки, разделяйте варианты знаком | и отмечайте правильный звёздочкой *.')}</p>
      <p><code>{syntax}</code></p>
      <p><code>{example}</code></p>
+     <p>{tr('Markdown formats text outside answer groups. Escape literal brackets with a backslash; options remain plain.','Markdown форматирует текст вне вариантов ответа. Буквальные скобки экранируйте обратной косой чертой; варианты остаются обычным текстом.')}</p>
      <button type="button" onClick={()=>void copyExample()}>{tr('Copy Example','Копировать пример')}</button> <span role="status">{copyStatus}</span>
     </div>
    </div>;
@@ -32,15 +32,16 @@ export function InlineChoiceBulkDialog({block,onApply,onClose,renderPreview,exte
  const original=serializeInlineChoices(block);
  const [draft,setDraft]=useState(()=>original);
  const hasExisting=!!(block.content.trim()||block.items.length||/data-mec-image|data-answer-field|<table\b/i.test(formatOf(block,'content',block.content)||''));
- const [preview,setPreview]=useState(false),[markdown,setMarkdown]=useState(false);
+ const [preview,setPreview]=useState(false);
  const ru=getLanguage()==='ru';
  const tr=(en:string,ruText:string)=>ru?ruText:en;
- const parsed=useMemo(()=>parseInlineChoices(draft,markdown),[draft,markdown]);
+ const parsed=useMemo(()=>parseInlineChoices(draft,true),[draft]);
  const materialized=useMemo(()=>parsed.ok&&(draft.trim()||hasExisting)?materializeInlineChoices(block,parsed.parts):null,[block,parsed,draft,hasExisting]);
- const formatted=useMemo(()=>markdown&&materialized?formattedBulkBlock(materialized,'choice'):null,[markdown,materialized]);
- const next=useMemo(()=>materialized?(markdown?(hasExistingRichFormatting(block)?null:formatted):preserveInlineFormatting(block,materialized)):null,[block,materialized,markdown,formatted]);
- const formattingInvalid=markdown&&!!materialized&&!formatted;
- const needsReplacement=!!materialized&&!next&&!formattingInvalid;
+ const unchanged=draft===original;
+ const formatted=useMemo(()=>materialized&&!unchanged?formattedBulkBlock(materialized,'choice'):null,[materialized,unchanged]);
+ const next=useMemo(()=>unchanged?block:formatted?resolveBulkMarkdown(block,formatted):null,[block,unchanged,formatted]);
+ const formattingInvalid=!unchanged&&!!materialized&&!formatted;
+ const needsReplacement=!!formatted&&!next;
  // The Manual Input tab is another view of the same exercise. Commit valid
  // edits when switching; keep invalid or unsafe drafts visible until resolved.
  useLayoutEffect(()=>{
@@ -53,8 +54,8 @@ export function InlineChoiceBulkDialog({block,onApply,onClose,renderPreview,exte
   return ()=>{manualSwitchRef.current=null;};
  });
  function replaceEntire(){
-  if(!materialized||!needsReplacement)return;
-  if(window.confirm(tr('Replace the entire exercise text, including its previous formatting and embedded content?','Заменить весь текст упражнения вместе с прежним форматированием и встроенными элементами?')))onApply(markdown&&formatted?formatted:replaceInlineFormatting(block,materialized));
+  if(!formatted||!needsReplacement)return;
+  if(window.confirm(tr('Replace the entire exercise text, including its previous formatting and embedded content?','Заменить весь текст упражнения вместе с прежним форматированием и встроенными элементами?')))onApply(formatted);
  }
  const errors={
   syntax:tr('Invalid bracket or marker syntax.','Неверное использование скобок или маркера.'),
@@ -68,8 +69,6 @@ export function InlineChoiceBulkDialog({block,onApply,onClose,renderPreview,exte
   '';
  return <section className="mb-inline-bulk" aria-label={tr('Bulk Edit','Массовое редактирование')}>
   {!externalHelp&&<div className="mb-inline-bulk-top"><InlineChoiceSyntaxHelp/></div>}
-  <label><input type="checkbox" checked={markdown} onChange={e=>{setMarkdown(e.target.checked);setPreview(false);}}/> Markdown</label>
-  {markdown&&<p className="mb-help">{tr('Format the text outside answer groups. Escape literal brackets; answer options remain plain.','Форматируйте текст вне вариантов ответа. Экранируйте буквальные скобки; варианты остаются обычным текстом.')}</p>}
   <textarea autoFocus rows={8} aria-label={tr('Exercise text','Текст упражнения')} aria-invalid={!!error||formattingInvalid} value={draft} onChange={e=>{setDraft(e.target.value);setPreview(false);}}/>
   {manualSwitchRef&&<p className="mb-help">{tr('Switch to Manual Input to apply changes.','Переключитесь на ручной ввод, чтобы применить изменения.')}</p>}
   <p role="status">{tr('Choices found','Распознано элементов')}: {parsed.count}</p>
