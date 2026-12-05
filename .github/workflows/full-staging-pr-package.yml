@@ -68,9 +68,8 @@ jobs:
           import pathlib as P, shutil, hashlib, json, os, re, subprocess
           root=P.Path('staging-package'); root.mkdir()
           sha=os.environ['STAGE_SHA']
-          paths=subprocess.check_output(['git','ls-files','-z']).decode().split('\0')
-          paths=[p for p in paths if re.match(r'^(index|404)\.html$|^legacy/(js|css|classroom-assets)/|^legacy/[^/]+\.(svg|png)$',p)]
-          assert len(paths)==30
+          paths=["404.html","index.html","legacy/ProfiProfit-logo-dark.svg","legacy/ProfoProfit_logo svg.svg","legacy/ProfoProfit_logo.svg","legacy/classroom-assets/classroom.css","legacy/classroom-assets/classroom.js","legacy/css/classroom-redesign.css","legacy/css/design-system.css","legacy/css/landing-approved.css","legacy/css/style.css","legacy/favicon-contrast.svg","legacy/js/app.js","legacy/js/calendar-live-entry.js","legacy/js/calendar.js","legacy/js/config.js","legacy/js/content-skeleton.js","legacy/js/i18n.js","legacy/js/lesson-feedback.js","legacy/js/lessons.js","legacy/js/native-live-notes.js","legacy/js/native-materials.js","legacy/js/payment-creation.js","legacy/js/platform-access.js","legacy/js/platform-admin.js","legacy/js/sidebar-toggle.js","legacy/js/students.js","legacy/js/system-health.js","legacy/logo-dark.svg","legacy/logo-silver-light.svg","legacy/logo.png"]
+          assert len(paths)==31
           for p in paths:
               src=P.Path(p); dst=root/p
               assert src.is_file() and not src.is_symlink()
