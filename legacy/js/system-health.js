@@ -391,6 +391,7 @@ function ppHealthOverview(data) {
 function ppAdminRenderHealth(panel) {
   if(!ppAdminAuthorized()){panel.replaceChildren();return;}
   const snapshot = ppAdminState.health?.owner===window.currentUser.id?ppAdminState.health:null;
+  if(snapshot?.loading&&!snapshot.data&&typeof ppShowContentSkeleton==='function'){ppShowContentSkeleton(panel,'health');return;}
   const header = ppAdminEl('div','pp-admin-heading pp-health-heading');
   const title = ppAdminEl('h2','',ppAdminTr('System Health','Состояние системы'));
   title.tabIndex = -1;
