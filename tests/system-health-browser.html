@@ -94,6 +94,7 @@ const supabaseClient={supabaseUrl:'https://synthetic.invalid',rpc:async name=>{
   check(historyPanel().parentElement.classList.contains('pp-health-top'),'history controls not in overview');
   check(!historyPanel().querySelector('h3'),'redundant history heading');
   check(historySave().title.includes('Сохраните первый снимок'),'save hint missing');
+  check(getComputedStyle(historySave()).backgroundColor==='rgb(166, 107, 0)'&&getComputedStyle(historySave()).color==='rgb(255, 255, 255)','approved mustard and white text not applied');
   check(historySave().getAttribute('aria-describedby')===historyStatus().id,'status not accessible');
   check(historyPanel().querySelector('button:not(.pp-health-history-save)').title.includes('предыдущий JSON'),'load hint missing');
   check(historyPanel().querySelector('.pp-health-history-more').hidden,'empty clear menu visible');

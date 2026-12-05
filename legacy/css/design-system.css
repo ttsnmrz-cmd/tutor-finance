@@ -1611,8 +1611,9 @@ html[data-theme="dark"] .pp-health-dashboard{--health-accent:#D2B7F6;--health-tr
 .pp-health-history-status[data-history-state=error]{color:var(--health-critical)}
 .pp-health-history-description p{margin:4px 0 0}
 .pp-health-history-buttons{display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0}
-.pp-health-history-buttons .pp-admin-button.pp-health-history-save{background:#D99B26;color:#1F242D;border-color:#D99B26;white-space:normal;text-align:center}
-.pp-health-history-buttons .pp-admin-button.pp-health-history-save:hover:not(:disabled){background:#E7AF43;border-color:#E7AF43}
+.pp-health-history-buttons .pp-admin-button.pp-health-history-save{background:#A66B00;color:#fff;border-color:#8C5900;box-shadow:var(--pp-gold-rest-shadow,none);white-space:normal;text-align:center}
+@media(hover:hover){.pp-health-history-buttons .pp-admin-button.pp-health-history-save:hover:not(:disabled){background:#8C5900;border-color:#754a00;box-shadow:var(--pp-gold-hover-shadow,none)}}
+.pp-health-history-buttons .pp-admin-button.pp-health-history-save:active:not(:disabled){background:#754a00;border-color:#643f00;box-shadow:var(--pp-gold-active-shadow,none)}
 .pp-health-history-more{position:relative}
 .pp-health-history-more[hidden]{display:none!important}
 .pp-health-history-more summary{display:grid;place-items:center;cursor:pointer;width:36px;height:36px;border:1px solid var(--health-border);border-radius:9px;list-style:none;font-weight:700}
