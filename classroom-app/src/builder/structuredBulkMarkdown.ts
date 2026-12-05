@@ -47,8 +47,8 @@ export function serializeBulkLabel(label:Label):string{
 // Match exact exported or literal rows before normalized text, reserving
 // identities globally so duplicates/reorders cannot steal another answer key.
 // Plain rows keep existing rich formatting; explicit Markdown can update it.
-export function reconcileBulkLabels(sources:string[],previous:Label[]):Row[]{
- const parsed=sources.map(parseBulkLabel),used=new Set<number>(),exported=previous.map(serializeBulkLabel);
+export function reconcileBulkLabels(sources:string[],previous:Label[],markdown=true):Row[]{
+ const parsed=sources.map(source=>markdown?parseBulkLabel(source):{plain:source}),used=new Set<number>(),exported=previous.map(label=>markdown?serializeBulkLabel(label):label.plain);
  const matches=sources.map((source,i)=>{
   const j=previous.findIndex((_,k)=>!used.has(k)&&exported[k]===source);
   if(j>=0)used.add(j);
