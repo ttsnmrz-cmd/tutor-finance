@@ -815,6 +815,12 @@ html[data-theme] .mb-builder.mb-student-preview[data-sticky-lesson-tools="true"]
 .mb-builder.mb-student-preview .mb-preview-timer:is([data-timer-phase="warning"],[data-timer-phase="expired"])>output{color:#b42336!important;font-weight:750!important;}
 html[data-theme="dark"] .mb-builder.mb-student-preview .mb-preview-timer:is([data-timer-phase="warning"],[data-timer-phase="expired"])>output{color:#ff8795!important;}
 .mb-builder.mb-student-preview .mb-preview-timer[data-timer-phase="expired"][data-timer-running="true"]>output{animation:pp-lesson-timer-pulse 1.4s ease-in-out infinite;}
+.pp-calendar-timer{display:inline-flex;align-items:center;justify-content:center;flex:none;min-width:64px;min-height:36px;padding:0 10px;box-sizing:border-box;font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--text-color,inherit)}
+.pp-calendar-timer>output{font-weight:650;font-size:16px;line-height:1}
+.pp-calendar-timer:is([data-timer-phase="warning"],[data-timer-phase="expired"])>output{color:#b42336}
+html[data-theme="dark"] .pp-calendar-timer:is([data-timer-phase="warning"],[data-timer-phase="expired"])>output{color:#ff8795}
+.pp-calendar-timer[data-timer-phase="expired"][data-timer-running="true"]>output{animation:pp-lesson-timer-pulse 1.4s ease-in-out infinite}
+@media(prefers-reduced-motion:reduce){.pp-calendar-timer[data-timer-phase="expired"][data-timer-running="true"]>output{animation:none}}
 @keyframes pp-lesson-timer-pulse{0%,100%{opacity:1}50%{opacity:.3}}
 @media(prefers-reduced-motion:reduce){.mb-builder.mb-student-preview .mb-preview-timer[data-timer-phase="expired"][data-timer-running="true"]>output{animation:none;}}
 
