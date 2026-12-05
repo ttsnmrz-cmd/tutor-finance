@@ -106,7 +106,9 @@ if(-not(Test-Path -LiteralPath $credentialsPath)){
   )
   [IO.File]::WriteAllText($credentialsPath,($accounts | ConvertTo-Json -Depth 4),[Text.Encoding]::ASCII)
 }
-$accounts=@(Get-Content -Raw -LiteralPath $credentialsPath | ConvertFrom-Json)
+$parsedAccounts=ConvertFrom-Json -InputObject ([IO.File]::ReadAllText($credentialsPath))
+$accounts=@($parsedAccounts)
+Remove-Variable parsedAccounts
 if($accounts.Count -ne 2 -or $accounts[0].email -cne 'teacher-a@example.invalid' -or $accounts[1].email -cne 'teacher-b@example.invalid' -or @($accounts | Where-Object {$_.password -cnotmatch '^Stage-[AB][ab][12]-[0-9a-f]{32}$'}).Count){throw 'Unexpected local credentials file.'}
 $service=New-LocalJwt 'service_role'
 $anon=New-LocalJwt 'anon'
