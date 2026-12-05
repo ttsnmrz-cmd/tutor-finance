@@ -24,10 +24,11 @@ setProfiProfitSupabase({
   channel: () => channel,
   removeChannel: async () => {},
   async rpc(name, payload){
+    if(name === 'live_material_switch_student'&&!gateway)return {data:{current:true,request_id:null}};
     if(name === 'save_snapshot_progress'){
       rpcWrites++;
       if(!reopened) return {error:{code:'offline'}};
-    }else if(name !== 'get_snapshot_progress_with_status')throw Error('unexpected RPC');
+    }else if(name !== 'get_snapshot_progress_with_status'&&name !== 'live_material_switch_student')throw Error('unexpected RPC');
     if(gateway){
       const response=await fetch('http://127.0.0.1:55492/rpc/'+name,{method:'POST',
         headers:{'Content-Type':'application/json',Authorization:'Bearer '+gateway.key},
@@ -61,7 +62,7 @@ const input=()=>document.querySelector('.mb-typed-gap-preview input');
 const active=id=>document.querySelector('[data-preview-element="'+id+'"]');
 try {
   mount();
-  await until(input,'Typed gap did not hydrate');
+  await until(()=>input()&&!document.querySelector('.mb-preview-workspace[inert]'),'Typed gap did not hydrate and register');
   if(!reopened){
     Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(input(),'drink');
     input().dispatchEvent(new InputEvent('input',{bubbles:true}));
