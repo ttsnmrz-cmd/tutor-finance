@@ -46,7 +46,7 @@ Use existing semantic theme variables for surfaces, text, borders, hover/active 
 - Preserve readable text, comfortable pointer/touch targets, accessible labels and focus, visible errors, and long RU/EN labels. Do not conceal essential information to achieve compactness. Keep service messages from moving unrelated content unnecessarily.
 - Before accepting a layout, inspect the real available width (including expanded/collapsed sidebar), light/dark themes and both languages. If a row has a single small element or an unnecessarily stretched control, check whether it can share the adjacent row. Test wide and narrow containers and verify that primary content gains space without loss of functionality.
 
-Examples: Administration list tabs and filters share one row when they fit; System Health history actions sit beside Refresh in the heading, while alerts and Fair Use remain below; dashboard summary cards stay compact to leave room for the calendar. These are applications of the same layout rule, not separate design systems.
+Examples: Administration list tabs and filters share one row when they fit; System Health history actions sit beside Refresh in the heading, while alerts and Fair Use remain below; one compact 24 h / 7 d / 30 d selector in Usage & Quotas controls history comparisons across all metrics, with no duplicate per-card period controls; dashboard summary cards stay compact to leave room for the calendar. These are applications of the same layout rule, not separate design systems.
 
 ### Loading states — shared skeleton contract
 
