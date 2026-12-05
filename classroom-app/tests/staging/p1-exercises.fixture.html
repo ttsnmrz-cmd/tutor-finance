@@ -766,7 +766,7 @@ try{
   check(holder.querySelector('.mb-column-name textarea')?.value==='Advantages'&&!holder.querySelector('.mb-column-name .mb-format-toolbar,.mb-column-name .mb-rich-input'),'column title must be plain');
   const beforeFlipItems=edited.items;
   const flipColumns=holder.querySelector('button[aria-label="Flip columns"]');
-  check(flipColumns?.parentElement.classList.contains('mb-columns-flip-toolbar')&&!flipColumns.closest('.mb-free-mode-controls'),'flip must be centered independently of free mode');
+  check(flipColumns?.parentElement.classList.contains('mb-columns-author-grid')&&flipColumns.style.gridColumn==='1'&&flipColumns.style.gridRow==='1'&&!flipColumns.closest('.mb-free-mode-controls'),'flip must be centered independently of free mode');
   check(!holder.querySelector('.mb-column-name button[aria-label^="Move column"]'),'two-column editor must not duplicate swap with grips');
   flushSync(()=>flipColumns.click());
   check(edited.columns[0].id==='b'&&edited.columns[1].id==='a'&&edited.items===beforeFlipItems,'flip changed words or their keys');
@@ -790,19 +790,29 @@ try{
   mount(React.createElement(ColumnsPreview,{key:'styled-columns-preview',block:{...edited,columns:[...edited.columns].reverse()}}));
   check(holder.querySelector('[data-column-drop="a"] [data-word-id="w1"]')===placement,'column reorder remounted the placed answer or moved it to another column');
  }
- // Three or more columns retain keyboard/drag ordering; two-column free mode uses the shared swap.
+ // Each adjacent boundary has a swap in both free authoring modes.
  {
-  const three={...columnsSaved,choiceMode:'free_columns',columns:[{id:'a',title:'A'},{id:'b',title:'B'},{id:'c',title:'C'}]};let moved=three;
-  mount(React.createElement(ColumnsEditor,{block:three,onChange:next=>{moved=next;}}));
-  const grips=holder.querySelectorAll('.mb-column-name button[aria-label^="Move column"]');
-  check(grips.length===3&&!holder.querySelector('.mb-columns-flip'),'multi-column editor must keep reorder grips');
-  flushSync(()=>grips[0].dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowRight',bubbles:true,cancelable:true})));
-  check(moved.columns[1].id==='a'&&moved.items===three.items,'multi-column keyboard reorder lost assignment');
-  mount(React.createElement(ColumnsEditor,{block:{...three,columns:three.columns.slice(0,2)},onChange:next=>{moved=next;}}));
+  const four={...columnsSaved,choiceMode:'free_columns',columns:[{id:'a',title:'A'},{id:'b',title:'B'},{id:'c',title:'C'},{id:'d',title:'D'}]};let moved=four;
+  function MultiColumns(){const [block,setBlock]=useState(four);return React.createElement(ColumnsEditor,{block,onChange:next=>{moved=next;setBlock(next);}});}
+  mount(React.createElement(MultiColumns));
+  const swaps=()=>[...holder.querySelectorAll('.mb-columns-flip')];
+  const order=()=>moved.columns.map(c=>c.id).join('');
+  check(swaps().length===3&&!holder.querySelector('.mb-column-name button[draggable]'),'four columns need three swaps and no grips');
+  check(swaps().every((el,i)=>el.style.gridColumn===String(i+1)&&el.style.gridRow==='1'),'swap buttons must align to adjacent boundaries');
+  flushSync(()=>swaps()[1].click());
+  check(order()==='acbd'&&moved.items===four.items,'middle swap changed unrelated columns or items');
+  flushSync(()=>swaps()[0].click());
+  check(order()==='cabd','left swap failed');
   flushSync(()=>button('Bulk Edit').click());
-  check(holder.querySelector('.mb-columns-flip')&&!holder.querySelector('.mb-column-name button[aria-label^="Move column"]'),'free bulk must use only shared swap');
-  flushSync(()=>holder.querySelector('.mb-columns-flip').click());
-  check(moved.columns[0].id==='b'&&moved.items===three.items,'free bulk swap lost items');
+  check(swaps().length===3,'free bulk must retain adjacent swaps');
+  flushSync(()=>swaps()[2].click());
+  check(order()==='cadb'&&moved.items===four.items,'right bulk swap lost items');
+  flushSync(()=>button('Manual Input').click());
+  const originalConfirm=window.confirm;window.confirm=()=>true;
+  try{flushSync(()=>holder.querySelector('.mb-column-name button:last-child').click());}finally{window.confirm=originalConfirm;}
+  check(swaps().length===2&&order()==='adb','removing column must update adjacent swaps');
+  flushSync(()=>holder.querySelector('.mb-add-column').click());
+  check(swaps().length===3&&moved.columns.length===4,'adding column must update adjacent swaps');
  }
  // Inline option format follows the canonical option even in shuffled display.
  {
