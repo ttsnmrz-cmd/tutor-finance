@@ -2,6 +2,8 @@
 import React from 'react';import {createRoot} from 'react-dom/client';import {flushSync} from 'react-dom';
 import {StudentVocabulary,parseVocabularyBulk,mergeVocabulary} from '../../src/builder/StudentVocabulary.tsx';
 import {StudentVocabularyButton} from '../../src/builder/PreviewWorkspaceTools.tsx';
+import {setLanguage} from '../../src/i18n.ts';
+setLanguage('en');
 const check=(v,m)=>{if(!v)throw Error(m)},root=createRoot(document.querySelector('#target'));
 let clicks=0,revision=1,words=[{word:'seat',ipa:'',translation:'сиденье'}];window.ppOpenStudentVocabulary=()=>{clicks++;return true;};
 const client={async rpc(name,p){if(p.p_access_token!=='test')throw Error('wrong token');if(name==='get_secure_student_vocabulary')return {data:{revision,words}};if(name==='save_secure_student_vocabulary'){if(p.p_expected_revision!==revision)return {error:{code:'PT409'}};words=p.p_words;return {data:++revision};}throw Error('unexpected RPC');}};
@@ -14,6 +16,8 @@ try{
  flushSync(()=>root.render(React.createElement(StudentVocabularyButton)));const icon=document.querySelector('button');check(icon.getAttribute('aria-label')==='My Vocabulary','accessible icon');flushSync(()=>icon.click());check(clicks===1,'icon not connected');
  localStorage.setItem('pp-vocab-trainer-card-count','5');
  flushSync(()=>root.render(React.createElement(StudentVocabulary,{client,token:'test',onClose:()=>{}})));await waitFor(()=>button('Bulk Edit'));
+ flushSync(()=>setLanguage('ru'));check(button('Массовый ввод')&&document.querySelector('.pp-vocabulary-top-row h2').textContent==='Мой словарь','RU vocabulary switch');
+ flushSync(()=>setLanguage('en'));check(button('Bulk Edit')&&document.querySelector('.pp-vocabulary-top-row h2').textContent==='My Vocabulary','EN vocabulary switch');
  click('Bulk Edit');const input=document.querySelector('textarea');flushSync(()=>{Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set.call(input,'runway | полоса\nboarding');input.dispatchEvent(new Event('input',{bubbles:true}));});
  check(document.querySelector('.pp-vocabulary-save-state').dataset.state==='dirty'&&!button('Save').disabled&&!button('Add words'),'bulk draft not reflected in save state');click('Save');await waitFor(()=>revision===2&&button('Practise words (2)')&&!button('Practise words (2)').disabled);
  check(document.querySelector('.pp-vocabulary-table input[aria-label="word 3"]').value==='boarding','newest first');const firstRow=document.querySelector('.pp-vocabulary-table .mb-vocab-fields:nth-child(2)');check(firstRow.querySelector('input[type=checkbox]').disabled,'incomplete row selectable');flushSync(()=>document.querySelector('input[aria-label="Practise seat"]').click());click('Practise words (1)');await waitFor(()=>revision===2&&document.querySelector('.mb-vocab-flashcard'));check(words.length===3,'bulk edits not saved');check(document.querySelectorAll('.mb-vocab-flashcard').length===1&&document.querySelector('.mb-vocab-flashcard-prompt').textContent==='runway','selected practice subset');

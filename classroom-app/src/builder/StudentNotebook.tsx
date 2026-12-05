@@ -2,7 +2,7 @@ import {useEffect,useReducer,useRef,useState} from 'react';
 import type {SupabaseClient} from '@supabase/supabase-js';
 import {RichTextField,ToolIcon} from './RichTextField';
 import {editableText,sanitizeHtml} from './textFormatting';
-import {getLanguage,t} from '../i18n';
+import {useLanguage,t} from '../i18n';
 import {createNotebookQueue,type NotebookData} from './notebookQueue';
 
 function plain(html:string){
@@ -12,7 +12,7 @@ function plain(html:string){
 }
 
 export function StudentNotebook({client,accessToken,onClose,initialText}:{client:SupabaseClient;accessToken:string;onClose:()=>void;initialText?:string}){
- const ru=getLanguage()==='ru';
+ const ru=useLanguage()==='ru';
  const tr=(en:string,translated:string)=>ru?translated:en;
  const [searchOpen,setSearchOpen]=useState(false);
  const searchRef=useRef<HTMLInputElement>(null);

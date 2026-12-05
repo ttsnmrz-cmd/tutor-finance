@@ -1,4 +1,4 @@
-import {t} from '../i18n';
+import {t,useLanguage} from '../i18n';
 import {useEffect,useRef,useState} from 'react';
 import type {SupabaseClient} from '@supabase/supabase-js';
 import {VocabularyTrainer} from './VocabularyListExercise';
@@ -22,7 +22,7 @@ export function mergeVocabulary(existing:PersonalWord[],incoming:PersonalWord[])
  return [...map.values()];
 }
 export function StudentVocabulary({client,token,onClose}:{client:SupabaseClient;token:string;onClose:()=>void}){
-
+ useLanguage();
  const [saved,setSaved]=useState<Dictionary|null>(null),[rows,setRows]=useState<PersonalWord[]>([]),[busy,setBusy]=useState(false),[error,setError]=useState(''),[mode,setMode]=useState<'manual'|'bulk'|'train'>('manual'),[bulk,setBulk]=useState(''),[search,setSearch]=useState('');
  const [sort,setSort]=useState<'newest'|'oldest'|'alphabetical'>('newest'),[excluded,setExcluded]=useState<Set<string>>(new Set());
  const [lookupWord,setLookupWord]=useState<string|null>(null),[lookupError,setLookupError]=useState<{word:string;message:string}|null>(null);
