@@ -2,6 +2,8 @@
 import React from 'react';import {createRoot} from 'react-dom/client';import {flushSync} from 'react-dom';
 import {RichTextField} from '../../src/builder/RichTextField.tsx';
 import {InlineChoiceEditor} from '../../src/builder/InlineChoiceExercise.tsx';
+import {ChoiceLabelEditor} from '../../src/builder/ChoiceLabelEditor.tsx';
+import {labelMarkdown} from '../../src/builder/richClipboard.ts';
 import {PreviewNotes} from '../../src/builder/PreviewWorkspaceTools.tsx';
 import legacyAppSource from '../../../legacy/js/app.js?raw';
 import '../../../legacy/css/design-system.css';
@@ -67,7 +69,16 @@ try{
  let block={id:'inline',type:'text',content:'',items:[],choiceMode:'inline'};
  flushSync(()=>root.render(React.createElement(InlineChoiceEditor,{block,onChange:next=>{block=next}})));
  paste(host.querySelector('.mb-inline-editable'),'<p><b>Read this.</b></p><p>Second paragraph</p>','Read this. Second paragraph');check(block.editorFormatting?.content.html.includes('<b>Read this.</b>')&&block.content.includes('Second paragraph'),'inline rich paste lost');
- paste(host.querySelector('.mb-inline-editable'),'','**not automatically formatted**');check(block.content.includes('**not automatically formatted**'),'interactive manual paste syntax changed');
+ paste(host.querySelector('.mb-inline-editable'),'','**formatted text** [*one | two]');check(block.editorFormatting.content.html.includes('<strong>formatted text</strong>')&&block.content.includes('[*one | two]')&&!block.items.length,'manual Inline Choice parsed answer syntax or lost Markdown');
+ paste(host.querySelector('.mb-inline-editable'),'','**literal stars**',true);check(block.content.includes('**literal stars**'),'manual literal paste parsed Markdown');
+ check(labelMarkdown('**word**')?.html==='<strong>word</strong>'&&!labelMarkdown('||hint||')&&!labelMarkdown('[link](https://example.com)'),'label restrictions failed');
+ let label;
+ function LabelFixture(){const [value,setValue]=React.useState({plain:'Before ',html:undefined});return React.createElement(ChoiceLabelEditor,{label:'Option',value:value.plain,html:value.html,onChange:(plain,html)=>{label={plain,html};setValue(label)}});}
+ flushSync(()=>root.render(React.createElement(LabelFixture)));
+ const textarea=host.querySelector('textarea');textarea.focus();textarea.setSelectionRange(textarea.value.length,textarea.value.length);
+ const labelData=new DataTransfer();labelData.setData('text/plain','**word**');
+ flushSync(()=>textarea.dispatchEvent(new ClipboardEvent('paste',{bubbles:true,cancelable:true,clipboardData:labelData})));
+ check(label?.plain==='Before word'&&label.html==='Before <strong>word</strong>'&&host.querySelector('.mb-rich-input strong'),'plain label did not automatically adopt Markdown');
  check(clipboardMarkup('<span style="font-style:italic;text-decoration:underline">both</span>').includes('<em><u>both</u></em>'),'style normalization failed');
  const tail=document.createElement('div');tail.innerHTML='<p>First</p><p><br></p><p><strong>Last</strong><br><br></p><div>&nbsp;</div><p><br></p>';
  check(trimEditorTail(tail)&&tail.innerHTML==='<p>First</p><p><br></p><p><strong>Last</strong></p>','tail cleanup damaged internal paragraph or formatting');
