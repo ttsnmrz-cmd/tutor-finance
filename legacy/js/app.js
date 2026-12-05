@@ -1882,7 +1882,7 @@ async function ppOpenPlatformScreen(name,tab,panelId,ready,load){
   if(!panel||!allowed())return;
   try{
     if(!ready()){
-      panel.textContent=homeworkText('Loading…','Загрузка…');
+      if(typeof ppShowContentSkeleton==='function')ppShowContentSkeleton(panel,name==='health'?'health':'admin');else panel.textContent=homeworkText('Loading…','Загрузка…');
       await ppLoadPlatformScript(name);
     }
     if(!allowed())return;
@@ -1978,7 +1978,8 @@ async function loginTeacher(){
     document.getElementById('teacher-main')?.classList.remove('hidden');
 
     switchTab(loginTab,{history:false});
-    await loadData();
+    const release=typeof ppBeginContentLoading==='function'?ppBeginContentLoading(document.getElementById('teacher-main'),loginTab):()=>{};
+    try{await loadData();
     if(window.currentUser?.id!==data.session.user.id)return;
     await initializePlatformMonitoring();
     if(window.currentUser?.id!==data.session.user.id)return;
@@ -1989,6 +1990,7 @@ async function loginTeacher(){
     renderWeek();
     renderDay();
     renderStudents();
+    }finally{release();}
 
   }catch(e){
 
@@ -2877,7 +2879,8 @@ function showAppLoadingOverlay(){
   const label=document.createElement('span');label.textContent=homeworkText('Loading…','Загрузка…');
   loader.append(logo,label);document.body.append(loader);
   if(!window.matchMedia('(prefers-reduced-motion: reduce)').matches)logo.animate([{transform:'rotate(0deg)'},{transform:'rotate(360deg)'}],{duration:1800,iterations:Infinity,easing:'linear'});
-  return loader;
+  let releaseContent=null;
+  return {attach(host,kind){if(!host||typeof ppBeginContentLoading!=='function')return;releaseContent?.();releaseContent=ppBeginContentLoading(host,kind);loader.remove();},remove(){loader.remove();releaseContent?.();releaseContent=null;}};
 }
 
 const ppSecureStudentRpcNames={"get_public_student_cabinet":"get_secure_student_cabinet","get_public_calendar_notes":"get_secure_calendar_notes","get_public_student_homework":"get_secure_student_homework","get_public_student_homework_material":"get_secure_student_homework_material","get_public_student_lesson_material":"get_secure_student_lesson_material","get_public_student_live_status":"get_secure_student_live_status","get_student_appearance":"get_secure_student_appearance","save_public_student_homework":"save_secure_student_homework","save_student_appearance":"save_secure_student_appearance"};
@@ -2944,6 +2947,7 @@ async function initPublicStudent(){
     }
     await ppLoadAppearance(id);
     nameEl.textContent='Ученик: '+publicStudent.name;
+    if(loader.attach&&content){ensureStudentPortalLayout();content.classList.remove('hidden');loader.attach(content,'student');}
     try{
       const live=await ppStudentRpc('get_public_student_live_status',{p_student_id:id});
       if(!live.error&&Array.isArray(live.data)){publicStudentLiveStatuses=new Map(live.data.map(x=>[String(x.calendar_lesson_id),x]));publicLiveStatusReady=true;}
@@ -3230,6 +3234,7 @@ async function initApp(){
     // when an unrelated dashboard request fails, without dispatching a
     // "return to library" action that would close the restored editor.
     const initialTab=getTabFromPath();
+    loader.attach?.(document.getElementById('teacher-main'),initialTab==='system-health'?'health':initialTab==='calendar'?'dashboard':initialTab);
     if(initialTab==='materials'){switchTab('materials',{history:false});materialRestore=waitForInitialMaterialRestore(session.user.id);}
     await loadTeacherTimezone(session.user?.id);
 
@@ -3623,7 +3628,7 @@ async function loadIntegratedMaterials(){
    console.error('Classroom mount failed',error);resetIntegratedMaterials();classroomAssetFailed=true;
   }
  }
- if(host&&!classroomAssetFailed){host.textContent=homeworkText('Loading materials…','Загружаем материалы…');return;}
+ if(host&&!classroomAssetFailed){if(typeof ppShowContentSkeleton==='function')ppShowContentSkeleton(host,'materials');else host.textContent=homeworkText('Loading materials…','Загружаем материалы…');return;}
  if(classroomFallbackRequest)return classroomFallbackRequest;
  if(!fallback)return;
  if(host)host.textContent=homeworkText('Classroom unavailable. Showing the reserve library.','Classroom недоступен. Открыта резервная библиотека.');
@@ -3660,7 +3665,7 @@ async function openPublicHomeworkList(studentId){
  const dialog=document.createElement('dialog');dialog.className='app-card';dialog.style.cssText='width:min(640px,94vw);max-height:85vh;overflow:auto;background:var(--card-bg);color:var(--text-color)';
  const title=document.createElement('h2');title.textContent=homeworkText('Homework','Домашняя работа');
  const close=document.createElement('button');close.type='button';close.className='pp-student-return';close.textContent=homeworkText('Close','Закрыть');close.onclick=()=>dialog.close();
- const list=document.createElement('div');list.textContent=homeworkText('Loading…','Загрузка…');
+ const list=document.createElement('div');if(typeof ppShowContentSkeleton==='function')ppShowContentSkeleton(list,'list');else list.textContent=homeworkText('Loading…','Загрузка…');
  const headingRow=document.createElement('div');headingRow.className='pp-student-dialog-heading';headingRow.style.cssText='display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px';title.style.margin='0';close.style.fontSize='14px';headingRow.append(title,close);dialog.append(headingRow,list);document.body.append(dialog);dialog.addEventListener('close',()=>dialog.remove(),{once:true});dialog.showModal();
  try{
   const {data,error}=await ppStudentRpc('get_public_student_homework',{p_student_id:studentId});if(error)throw error;
