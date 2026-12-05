@@ -59,6 +59,9 @@ test('all guide text and close label use stable IDs in current and legacy routes
  window.setLanguage('ru');assert.equal(window.guideTranslateNode('Close',close),'Закрыть');
  assert.equal(window.guideTranslate('  Нажмите  ','guide.teacherTelegram.press','en'),'  Press  ');
  assert.equal(window.guideTranslate('Unknown','guide.missing','en'),'Unknown');
+ assert.equal(window.guideTranslate('  Закрыть  ','guide.closeLabel','pl'),'  Zamknij  ');
+ assert.equal(window.guideTranslate('Закрыть','guide.closeLabel','unsupported'),'Close');
+ assert.equal(window.guideTranslate('User material title','navigation.materials','pl'),'User material title');
  const nav={nodeType:1,closest(selector){return selector==='[data-native-tab="materials"],#nav-materials'?this:null}};
  const textNode={nodeType:3,parentElement:nav};
  for(const node of [nav,textNode]){
