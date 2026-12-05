@@ -3,7 +3,7 @@ import type {Block} from '../planning/model';
 import {formatOf} from './textFormatting';
 import {getLanguage} from '../i18n';
 import {materializeInlineChoices,parseInlineChoices,serializeInlineChoices} from './inlineChoiceBulk';
-import {formattedBulkBlock,resolveBulkMarkdown} from './bulkMarkdown';
+import {exportBulkMarkdown,formattedBulkBlock,resolveBulkMarkdown} from './bulkMarkdown';
 
 const syntax='[Option 1 | *Correct option | Option 3]';
 const example='We [go | *went | have gone] to the cinema yesterday.';
@@ -29,7 +29,8 @@ export function InlineChoiceSyntaxHelp(){
 }
 
 export function InlineChoiceBulkDialog({block,onApply,onClose,renderPreview,externalHelp=false,manualSwitchRef}:{manualSwitchRef?:MutableRefObject<(()=>void)|null>;externalHelp?:boolean;block:Block;onApply:(block:Block)=>void;onClose:()=>void;renderPreview:(block:Block)=>React.ReactNode}){
- const original=serializeInlineChoices(block);
+ const exported=useMemo(()=>exportBulkMarkdown(block,'choice'),[block]);
+ const original=exported??serializeInlineChoices(block);
  const [draft,setDraft]=useState(()=>original);
  const hasExisting=!!(block.content.trim()||block.items.length||/data-mec-image|data-answer-field|<table\b/i.test(formatOf(block,'content',block.content)||''));
  const [preview,setPreview]=useState(false);
@@ -39,7 +40,7 @@ export function InlineChoiceBulkDialog({block,onApply,onClose,renderPreview,exte
  const materialized=useMemo(()=>parsed.ok&&(draft.trim()||hasExisting)?materializeInlineChoices(block,parsed.parts):null,[block,parsed,draft,hasExisting]);
  const unchanged=draft===original;
  const formatted=useMemo(()=>materialized&&!unchanged?formattedBulkBlock(materialized,'choice'):null,[materialized,unchanged]);
- const next=useMemo(()=>unchanged?block:formatted?resolveBulkMarkdown(block,formatted):null,[block,unchanged,formatted]);
+ const next=useMemo(()=>unchanged?block:formatted?resolveBulkMarkdown(block,formatted,exported!==null):null,[block,unchanged,formatted,exported]);
  const formattingInvalid=!unchanged&&!!materialized&&!formatted;
  const needsReplacement=!!formatted&&!next;
  // The Manual Input tab is another view of the same exercise. Commit valid

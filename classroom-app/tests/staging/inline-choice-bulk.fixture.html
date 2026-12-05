@@ -4,7 +4,7 @@ import {InlineChoiceBulkDialog} from '../../src/builder/InlineChoiceBulkDialog.t
 import {InlineChoiceEditor,InlineChoicePreview} from '../../src/builder/InlineChoiceExercise.tsx';
 import {formatPatch} from '../../src/builder/textFormatting.tsx';
 import {TypedGapBulkEditor} from '../../src/builder/TypedGapBulkEditor.tsx';
-import {formattedBulkBlock} from '../../src/builder/bulkMarkdown.ts';
+import {exportBulkMarkdown,formattedBulkBlock} from '../../src/builder/bulkMarkdown.ts';
 import {setLanguage} from '../../src/i18n.ts';
 setLanguage('en');const root=createRoot(document.querySelector('#target')),check=(v,m)=>{if(!v)throw Error(m)};
 const input=()=>document.querySelector('textarea');const button=t=>[...document.querySelectorAll('button')].find(x=>x.textContent.trim()===t);
@@ -27,23 +27,33 @@ try{
  flushSync(()=>root.render(React.createElement(EditorFixture,{key:'editor'})));check(button('Manual Input')?.getAttribute('aria-pressed')==='true','manual tab missing');flushSync(()=>button('Bulk Edit').click());check(button('Bulk Edit').getAttribute('aria-pressed')==='true'&&!document.querySelector('dialog')&&input(),'bulk tab not inline');check(button('Bulk Edit').nextElementSibling?.classList.contains('mb-inline-syntax-help')&&!document.querySelector('.mb-inline-bulk .mb-inline-syntax-help'),'syntax help must sit beside Bulk Edit');check(!button('Apply'),'tabbed editor should not have a redundant Apply button');change('[one | two]');flushSync(()=>button('Manual Input').click());check(input()?.value==='[one | two]','invalid bulk draft lost on manual switch');change('[*one | two]');flushSync(()=>button('Manual Input').click());check(!input()&&button('Manual Input').getAttribute('aria-pressed')==='true'&&document.querySelector('.mb-inline-authored')?.textContent==='one / two','manual tab lost bulk edits');flushSync(()=>button('Bulk Edit').click());check(input().value==='[*one | two]','roundtrip lost choices');
  mount(block);check(!document.querySelector('.mb-inline-bulk input[type=checkbox]'),'Markdown checkbox must not exist');change('**Read** ==carefully== [*one | two].');flushSync(()=>button('Apply').click());
  check(applied.items[0].expected==='one'&&applied.editorFormatting.content.html.includes('<strong>Read</strong>')&&applied.editorFormatting.content.html.includes('background-color'),'choice Markdown lost formatting or key');
- const marked=applied;mount(marked);flushSync(()=>button('Apply').click());check(applied===marked,'unchanged formatted exercise was rewritten');mount(marked);change(input().value.replace('Read','Study'));flushSync(()=>button('Apply').click());check(applied?.editorFormatting.content.html.includes('<strong>Study</strong>')&&applied.items[0].inlineChoiceId===marked.items[0].inlineChoiceId,'plain edit discarded formatting or answer identity');mount(marked);change('||[*one | two]||');check(button('Apply').disabled&&!button('Replace entire text'),'hidden choice allowed');
- change('**Again** [*one | two]');check(button('Apply').disabled&&button('Replace entire text'),'rich replacement no longer guarded');
+ const marked=applied;mount(marked);check(input().value==='**Read** ==carefully== [*one | two].','formatted choice did not reopen as Markdown');flushSync(()=>button('Apply').click());check(applied===marked,'unchanged formatted exercise was rewritten');mount(marked);change(input().value.replace('Read','Study'));flushSync(()=>button('Apply').click());check(applied?.editorFormatting.content.html.includes('<strong>Study</strong>')&&applied.items[0].inlineChoiceId===marked.items[0].inlineChoiceId,'plain edit discarded formatting or answer identity');mount(marked);change('||[*one | two]||');check(button('Apply').disabled&&!button('Replace entire text'),'hidden choice allowed');
+ change('**Again** [*one | two]');check(!button('Apply').disabled&&!button('Replace entire text'),'verified Markdown edit requires unnecessary replacement');
  check(formattedBulkBlock({...block,content:'__unfinished ____',items:[{expected:'one'}]},'gap')===null,'unclosed underline becomes gap');
  const gap={id:'gap',type:'gaps',content:'',items:[],choiceMode:'typed'};
  function GapFixture(){const [value,setValue]=useState(gap);return React.createElement(TypedGapBulkEditor,{block:value,onChange:next=>{applied=next;setValue(next)},manual:React.createElement('div',null,'Manual surface')});}
  flushSync(()=>root.render(React.createElement(GapFixture)));flushSync(()=>button('Bulk Edit').click());check(!document.querySelector('.mb-inline-bulk input[type=checkbox]'),'gap Markdown checkbox must not exist');
  change('[b]Read[/b] __carefully__ and **aisle seat**.');flushSync(()=>button('Manual Input').click());
  check(!input()&&applied.items[0].expected==='aisle seat'&&applied.editorFormatting.content.html.includes('<strong>Read</strong>')&&applied.editorFormatting.content.html.includes('<u>carefully</u>'),'gap Markdown lost answer or formatting');
- const savedGap=applied;flushSync(()=>button('Bulk Edit').click());flushSync(()=>button('Manual Input').click());check(!input()&&applied===savedGap,'unchanged gap reopened or saved again');
+ const savedGap=applied;flushSync(()=>button('Bulk Edit').click());check(input().value==='[b]Read[/b] __carefully__ and **aisle seat**.','formatted gap did not reopen as Markdown');flushSync(()=>button('Manual Input').click());check(!input()&&applied===savedGap,'unchanged gap reopened or saved again');flushSync(()=>button('Bulk Edit').click());change(input().value.replace('carefully','slowly'));flushSync(()=>button('Manual Input').click());check(!input()&&applied.editorFormatting.content.html.includes('<u>slowly</u>')&&applied.items[0]===savedGap.items[0],'gap Markdown edit lost format or answer metadata');
  const metadata={...gap,content:'____',items:[{expected:'aisle seat',prompt:'aisle seat',gapSize:'long'}]};
  check(formattedBulkBlock(metadata,'gap').items[0]===metadata.items[0],'gap metadata altered');
  check(formattedBulkBlock({...metadata,content:'||____||'},'gap')===null,'hidden gap allowed');
  const bank={...metadata,choiceMode:undefined,content:'[b]Read[/b] ____',items:metadata.items};
  const bankFormatted=formattedBulkBlock(bank,'gap');check(bankFormatted?.choiceMode===undefined&&bankFormatted?.items[0]===bank.items[0]&&bankFormatted?.editorFormatting.content.html.includes('<strong>Read</strong>'),'word bank format or metadata lost');
- const confirmBefore=window.confirm;window.confirm=()=>true;
- mount(marked);change('**Again** [*one | two]');flushSync(()=>button('Replace entire text').click());window.confirm=confirmBefore;
- check(applied.items[0].inlineChoiceId===marked.items[0].inlineChoiceId&&applied.editorFormatting.content.html.includes('<strong>Again</strong>'),'confirmed markup edit lost existing choice ID');
+ mount(marked);change('Again [*one | two]');flushSync(()=>button('Apply').click());check(applied.items[0].inlineChoiceId===marked.items[0].inlineChoiceId&&!applied.editorFormatting.content.html.includes('<strong>'),'intentional removal of Markdown formatting failed');
+ check(exportBulkMarkdown(rich,'choice')===null,'embedded image exported unsafely');
+ const heading=formattedBulkBlock({...metadata,content:'## Practice\n[b]Read[/b] ____'},'gap');check(heading&&exportBulkMarkdown(heading,'gap')==='## Practice\n[b]Read[/b] **aisle seat**','heading roundtrip failed');
+ check(exportBulkMarkdown(bankFormatted,'gap')==='[b]Read[/b] **aisle seat**','word-bank roundtrip failed');
+ const listSource='## Practice\n- *Carefully*\n  - ==Then== ____';
+ const listBlock=formattedBulkBlock({...metadata,content:listSource},'gap');
+ check(listBlock&&exportBulkMarkdown(listBlock,'gap')==='## Practice\n- *Carefully*\n  - ==Then== **aisle seat**','nested list roundtrip failed');
+ const tableBlock=formattedBulkBlock({...metadata,content:'| Word | Meaning |\n| --- | :---: |\n| ____ | *seat* |'},'gap');
+ check(tableBlock&&exportBulkMarkdown(tableBlock,'gap')==='| Word | Meaning |\n| --- | :---: |\n| **aisle seat** | *seat* |','simple table roundtrip failed');
+ const escapedBlock=formattedBulkBlock({...metadata,content:'[b]Read[/b] \\* literal ____'},'gap');
+ check(escapedBlock&&exportBulkMarkdown(escapedBlock,'gap')==='[b]Read[/b] \\* literal **aisle seat**','literal escape roundtrip failed');
+ const custom={...marked,...formatPatch(marked,'content',marked.content,marked.editorFormatting.content.html.replace('<strong>Read</strong>','<span style="color:#4E2A84">Read</span>'))};
+ check(exportBulkMarkdown(custom,'choice')===null,'unsupported custom color must use guarded fallback');
  document.querySelector('#result').textContent='PASS unified bulk and manual tabs, rich content and IDs, invalid syntax, shared Markdown';
 }catch(e){document.querySelector('#result').textContent='FAIL '+e.message;}
 </script>
