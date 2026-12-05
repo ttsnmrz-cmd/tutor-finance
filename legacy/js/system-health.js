@@ -236,35 +236,60 @@ function ppHealthTrendDetails(m,format,history) {
   return detail;
 }
 function ppHealthHistoryActions(snapshot) {
-  const wrap=ppAdminEl('div','pp-health-history-actions'), project=ppHealthProject();
-  const status=ppAdminEl('span','pp-admin-muted');
+  const wrap=ppAdminEl('section','pp-health-history-actions'), project=ppHealthProject();
+  const heading=ppAdminEl('h3','pp-health-history-title',ppAdminTr('Metric history','История метрик'));
+  const description=ppAdminEl('div','pp-health-history-description');
+  const status=ppAdminEl('div','pp-health-history-status');
   status.setAttribute('role','status');
+  const lastExport=snapshot?.historyExport;
+  const exportedCurrent=lastExport && lastExport.measuredAt===snapshot?.data?.measured_at;
+  status.dataset.historyState=exportedCurrent?'exported':snapshot?.history?'loaded':'empty';
+  if(exportedCurrent){
+    status.textContent=ppAdminTr('Download requested · ','Скачивание запущено · ')+ppAdminDate(lastExport.at);
+  }else if(snapshot?.history){
+    status.textContent=ppAdminTr('History loaded. Save the updated snapshot.','История загружена. Сохраните обновлённый снимок.');
+  }else{
+    status.textContent=ppAdminTr('Save your first snapshot','Сохраните первый снимок');
+  }
+  const hint=ppAdminEl('p','pp-admin-muted',exportedCurrent
+    ?ppAdminTr('Keep the JSON file. Next time, load it before saving again.','Сохраните файл JSON. В следующий раз загрузите его перед новым сохранением.')
+    :ppAdminTr('Load your previous JSON (if any), refresh the metrics, then save.','Загрузите предыдущий JSON (если есть), обновите метрики и сохраните снимок.'));
+  description.append(heading,status,hint);
+  const controls=ppAdminEl('div','pp-health-history-buttons');
   const input=ppAdminEl('input');input.type='file';input.accept='.json,application/json';input.hidden=true;
   const allowed=()=>ppAdminAuthorized()&&ppAdminState.section==='health'&&ppAdminState.health===snapshot&&window.currentUser.id===snapshot?.owner&&!snapshot.loading&&!snapshot.error&&!!snapshot.data&&!!project;
   const load=ppAdminButton(ppAdminTr('Load history','Загрузить историю'),()=>{if(allowed())input.click();});
-  const save=ppAdminButton(ppAdminTr('Save history','Сохранить историю'),()=>{
+  const save=ppAdminButton(exportedCurrent?ppAdminTr('Save again','Сохранить снова'):ppAdminTr("Save today's snapshot",'Сохранить снимок'),()=>{
     if(!allowed())return;
     try{
       const history=ppHealthHistorySave(snapshot.data,snapshot.history,project);
       const url=URL.createObjectURL(new Blob([JSON.stringify(history,null,2)],{type:'application/json'}));
-      const a=ppAdminEl('a');a.href=url;a.download='profiprofit-health-history.json';document.body.append(a);a.click();a.remove();
-      setTimeout(()=>URL.revokeObjectURL(url),1000);
-      snapshot.history=history;ppAdminRender();
-    }catch{status.textContent=ppAdminTr('History could not be saved','Не удалось сохранить историю');}
+      const a=ppAdminEl('a');a.href=url;a.download='profiprofit-health-history.json';document.body.append(a);
+      try{a.click();}finally{a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);}
+      snapshot.history=history;snapshot.historyExport={at:new Date().toISOString(),measuredAt:snapshot.data.measured_at};ppAdminRender();
+      document.querySelector('.pp-health-history-save')?.focus();
+    }catch{status.textContent=ppAdminTr('History could not be saved','Не удалось сохранить историю');status.dataset.historyState='error';}
+  },'pp-health-history-save');
+  const more=ppAdminEl('details','pp-health-history-more');
+  const menu=ppAdminEl('summary','','⋯');
+  menu.setAttribute('aria-label',ppAdminTr('More history actions','Дополнительные действия с историей'));
+  const clear=ppAdminButton(ppAdminTr('Clear loaded history','Убрать историю'),()=>{
+    if(allowed()){snapshot.history=null;snapshot.historyExport=null;ppAdminRender();document.querySelector('.pp-health-history-save')?.focus();}
   });
-  const clear=ppAdminButton(ppAdminTr('Clear loaded history','Убрать историю'),()=>{if(allowed()){snapshot.history=null;ppAdminRender();}});
-  load.disabled=save.disabled=!allowed();clear.disabled=!allowed()||!snapshot?.history;
+  more.append(menu,clear);more.hidden=!allowed()||!snapshot?.history;
+  load.disabled=save.disabled=!allowed();
   input.onchange=async()=>{
     const file=input.files[0];if(!file||!allowed())return;
     try{
       if(file.size>ppHealthHistoryLimit)throw Error();
       const history=ppHealthHistoryNormalize(JSON.parse(await file.text()),project);
       if(!allowed())return;
-      snapshot.history=history;ppAdminRender();
-    }catch{if(allowed())status.textContent=ppAdminTr('Invalid history. Previous data kept.','Некорректная история. Прежние данные сохранены.');}
+      snapshot.history=history;snapshot.historyExport=null;ppAdminRender();
+      document.querySelector('.pp-health-history-save')?.focus();
+    }catch{if(allowed()){status.textContent=ppAdminTr('Invalid history. Previous data kept.','Некорректная история. Прежние данные сохранены.');status.dataset.historyState='error';}}
     finally{input.value='';}
   };
-  wrap.append(load,save,clear,input,status,ppAdminEl('span','pp-admin-muted',snapshot?.history?ppAdminTr('History loaded · session only','История загружена · только эта сессия'):ppAdminTr('Load your saved JSON history; no automatic collection yet.','Загрузите сохранённую историю JSON; автоматического сбора пока нет.')));
+  controls.append(save,load,more,input);wrap.append(description,controls);
   return wrap;
 }
 
@@ -380,7 +405,7 @@ async function ppAdminLoadHealth(force = false) {
   const owner = window.currentUser.id;
   const previous = ppAdminState.health?.owner === owner ? ppAdminState.health : null;
   if (previous?.loading || (!force && previous?.loadedAt && Date.now() - previous.loadedAt < ppHealthCacheMs)) return;
-  const snapshot = {owner, data:previous?.data, loadedAt:previous?.loadedAt, history:previous?.history, loading:true};
+  const snapshot = {owner, data:previous?.data, loadedAt:previous?.loadedAt, history:previous?.history, historyExport:previous?.historyExport, loading:true};
   ppAdminState.health = snapshot;
   ppAdminRender();
   try {
@@ -393,6 +418,7 @@ async function ppAdminLoadHealth(force = false) {
     if (error?.code === '42501' || error?.status === 401 || error?.status === 403) {
       snapshot.data = null;
       snapshot.history = null;
+      snapshot.historyExport = null;
       snapshot.loadedAt = null;
     }
   } finally {

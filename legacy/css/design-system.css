@@ -1585,3 +1585,21 @@ html[data-theme="dark"] .pp-health-dashboard{--health-accent:#D2B7F6;--health-tr
 .pp-health-history-point{border-top:1px solid var(--health-border);padding:6px 0}
 .pp-health-history-point .pp-health-progress{height:4px}
 .pp-health-growth-warning{color:var(--health-warning);font-weight:600}
+
+/* Compact daily history workflow. The download is initiated, not verified on disk. */
+.pp-health-history-actions{justify-content:space-between;align-items:center;padding:11px 14px;border:1px solid var(--health-border);border-radius:var(--pp-panel-radius,12px);background:var(--health-card);gap:10px 16px}
+.pp-health-history-description{flex:1 1 270px;min-width:0}
+.pp-health-history-title{font-size:14px;font-weight:700;margin:0 0 4px}
+.pp-health-history-status{font-size:13px;font-weight:600;overflow-wrap:anywhere}
+.pp-health-history-status[data-history-state=exported]{color:var(--health-accent)}
+.pp-health-history-status[data-history-state=error]{color:var(--health-critical)}
+.pp-health-history-description p{margin:4px 0 0}
+.pp-health-history-buttons{display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0}
+.pp-health-history-buttons .pp-admin-button.pp-health-history-save{background:#D99B26;color:#211B2C;border-color:#D99B26;white-space:normal;text-align:center}
+.pp-health-history-buttons .pp-admin-button.pp-health-history-save:hover:not(:disabled){background:#E7AF43;border-color:#E7AF43}
+.pp-health-history-more{position:relative}
+.pp-health-history-more[hidden]{display:none!important}
+.pp-health-history-more summary{display:grid;place-items:center;cursor:pointer;width:36px;height:36px;border:1px solid var(--health-border);border-radius:9px;list-style:none;font-weight:700}
+.pp-health-history-more summary::-webkit-details-marker{display:none}
+.pp-health-history-more button{position:absolute;right:0;top:calc(100% + 4px);z-index:10;background:var(--health-card);box-shadow:0 3px 12px #0002}
+.pp-health-history-more summary:focus-visible,.pp-health-history-save:focus-visible{outline:2px solid var(--health-accent);outline-offset:2px}
