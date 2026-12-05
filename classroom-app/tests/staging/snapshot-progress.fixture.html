@@ -23,7 +23,8 @@ const channel = {on(){return this;},subscribe(){return this;}, send(){return Pro
 setProfiProfitSupabase({
   channel: () => channel,
   removeChannel: async () => {},
-  async rpc(name, payload){
+  rpc(name, payload){
+    const response=(async()=>{
     if(name === 'live_material_switch_student'&&!gateway)return {data:{current:true,request_id:null}};
     if(name === 'save_snapshot_progress'){
       rpcWrites++;
@@ -44,6 +45,7 @@ setProfiProfitSupabase({
     value.revision++;
     fixtureStorage.setItem('snapshot-fixture-server',JSON.stringify(value));
     return {data:value.revision};
+    })();return Object.assign(response,{abortSignal:()=>response});
   }
 });
 const first = {id:'first',stage:'s',type:'gaps',choiceMode:'typed',title:'First gap',

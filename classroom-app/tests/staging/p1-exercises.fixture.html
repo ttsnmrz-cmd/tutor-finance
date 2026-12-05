@@ -1429,11 +1429,13 @@ try{
     const fieldKey=block.id+':free-field:12345678-1234-4123-8123-123456789012';
     const stored={revision:0,state:{answers:{},position:null,passed:[]}};
     const session='conflict-input-fixture-'+(studentMode?'student':'teacher'),snapshot='conflict-input-snapshot',student='conflict-input-student';
-    setProfiProfitSupabase({...liveSupabaseMock,rpc:async(name,args)=>{
+    setProfiProfitSupabase({...liveSupabaseMock,rpc:(name,args)=>{
+     const response=(async()=>{
      if(name==='live_material_switch_student')return {data:{current:true,request_id:null}};
      if(name==='get_snapshot_progress_with_status')return {data:structuredClone(stored)};
      if(name==='save_snapshot_progress'){if(args.p_revision!==stored.revision)return {error:{code:'PT409'}};stored.state=structuredClone(args.p_state);return {data:++stored.revision};}
      return {data:{plain:'',html:''}};
+     })();return Object.assign(response,{abortSignal:()=>response});
     }});
     const other={...block,id:'other-conflict-field'};
     const render=blocks=>mount(React.createElement(ExercisePreview,{key:session,plan:{...plan(block),blocks},selected:block.id,scopeKey:studentMode?'student:'+session+':'+snapshot+':'+student:'live-snapshot:'+snapshot+':'+student,studentMode,liveSessionId:session,onBack:()=>{}}));

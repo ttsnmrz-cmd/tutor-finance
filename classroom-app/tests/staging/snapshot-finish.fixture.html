@@ -12,7 +12,7 @@ const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 async function until(predicate,message,timeout=5000){const end=Date.now()+timeout;while(Date.now()<end){if(predicate())return;await sleep(40);}throw Error(message);}
 if(role){
  setLanguage('en');window.confirm=()=>{throw Error('Unexpected manual confirmation');};
- setProfiProfitSupabase({channel:topic=>parent.fixtureChannel(topic),removeChannel:async channel=>channel.close(),rpc:(name,payload)=>parent.fixtureRpc(role,name,payload)});
+ setProfiProfitSupabase({channel:topic=>parent.fixtureChannel(topic),removeChannel:async channel=>channel.close(),rpc:(name,payload)=>{const response=parent.fixtureRpc(role,name,payload);return Object.assign(response,{abortSignal:()=>response});}});
  createRoot(document.querySelector('#target')).render(React.createElement(ExercisePreview,{plan,selected:'first',onBack:()=>{},scopeKey:role==='student'?'student:session:snapshot:learner':'live-snapshot:snapshot:learner',studentMode:role==='student',liveSessionId:'session',onFinished:()=>{parent.fixtureFinished=true;}}));
 }else{
  const channels=new Map(),events=new Map(),topicAttempts=new Map();
