@@ -877,7 +877,7 @@ function HttpStatus([string]$route,[string]$method='GET'){
  return [string]$r
 }
 function LocalRequest([string]$route,[string]$method,[string]$jwt,$body=$null){
- if($route -cnotin @('/auth/v1/token?grant_type=password','/rest/v1/live_sessions?select=id','/rest/v1/rpc/get_secure_student_lesson_material','/rest/v1/rpc/start_calendar_live_session','/rest/v1/rpc/apply_active_lesson_revision')){throw 'Unexpected live lesson test route.'}
+ if($route -cnotin @('/auth/v1/token?grant_type=password','/rest/v1/live_sessions?select=id','/rest/v1/rpc/get_secure_student_lesson_material','/rest/v1/rpc/start_calendar_live_session','/rest/v1/rpc/apply_active_lesson_revision','/rest/v1/rpc/live_material_switch_student','/rest/v1/rpc/begin_live_material_switch','/rest/v1/rpc/live_material_switch_ready','/rest/v1/rpc/cancel_live_material_switch','/rest/v1/rpc/commit_live_material_switch')){throw 'Unexpected live lesson test route.'}
  $lines=@(
  ('url = "http://127.0.0.1:8785'+$route+'"'),
  ('request = "'+$method+'"'),
@@ -943,9 +943,18 @@ try{
  if($denied.status -notin @(401,403) -or $denied.data.code -cne '42501'){throw "Anonymous teacher start not denied: HTTP $($denied.status)"}
  $denied=LocalRequest '/rest/v1/rpc/apply_active_lesson_revision' 'POST' $anon @{p_session_id=$invalid;p_expected_snapshot_id=$invalid;p_expected_revision=1}
  if($denied.status -notin @(401,403) -or $denied.data.code -cne '42501'){throw "Anonymous revision apply not denied: HTTP $($denied.status)"}
- foreach($route in @('live_material_switch_student','begin_live_material_switch','live_material_switch_ready','cancel_live_material_switch','commit_live_material_switch')){
-  $path='/rest/v1/rpc/'+$route
-  if((HttpStatus $path 'GET') -ne '405' -or (HttpStatus $path 'POST') -eq '404'){throw 'Switch RPC route verification failed.'}
+ $checks=@(
+ @{route='live_material_switch_student';body=@{p_session_id=$invalid;p_snapshot_id=$invalid;p_student_id=$invalid;p_access_token=$invalid;p_client_id=$invalid;p_request_id=$null;p_revision=$null}},
+ @{route='begin_live_material_switch';body=@{p_session_id=$invalid;p_snapshot_id=$invalid}},
+ @{route='live_material_switch_ready';body=@{p_session_id=$invalid;p_request_id=$invalid}},
+ @{route='cancel_live_material_switch';body=@{p_session_id=$invalid;p_request_id=$invalid}},
+ @{route='commit_live_material_switch';body=@{p_session_id=$invalid;p_request_id=$invalid;p_kind='revision';p_revision=1;p_reset_exercise_ids=@();p_material_plan_id=$null;p_material_version_id=$null}}
+ )
+ foreach($check in $checks){
+  $path='/rest/v1/rpc/'+$check.route
+  if((HttpStatus $path 'GET') -ne '405'){throw 'Unexpected switch RPC read route.'}
+  $denied=LocalRequest $path 'POST' $anon $check.body
+  if($denied.status -notin @(401,403) -or $denied.data.code -cne '42501'){throw "Switch authorization check failed: $path HTTP $($denied.status)"}
  }
  foreach($route in @('/rest/v1/live_material_switch_requests','/rest/v1/live_material_switch_clients')){
   if((HttpStatus $route 'GET') -ne '404' -or (HttpStatus $route 'POST') -ne '404'){throw 'Raw switch table route exposed.'}
