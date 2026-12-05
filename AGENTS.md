@@ -17,7 +17,7 @@ Before changing any interface, read [ProfiProfit Design System](docs/design-syst
 
 ## Localization
 
-Follow [the shared localization migration contract](docs/localization.md). Use stable IDs and shared catalogs for migrated system copy; regenerate and validate generated artifacts. Do not auto-translate authored content or activate an incomplete locale.
+Follow [the shared localization migration contract](docs/localization.md). Use stable IDs and shared catalogs for migrated system copy; regenerate and validate generated artifacts. Do not auto-translate authored content or activate an incomplete locale. Run the diagnostic localization audit for changed user-facing code and review new candidates; use shared IDs for new system messages. Existing debt warnings are not automatic translation instructions.
 
 ## Release discipline
 
