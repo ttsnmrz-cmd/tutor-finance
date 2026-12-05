@@ -1732,3 +1732,20 @@ html[data-theme="dark"] :is(.pp-content-skeleton,.pp-startup-skeleton){--pp-skel
 .pp-health-period{display:inline-flex;align-items:center;gap:4px;flex:none}
 .pp-health-period .pp-admin-button{min-height:28px;padding:4px 10px;font-size:12px;white-space:nowrap}
 .pp-health-period .pp-admin-button[aria-pressed="true"]{background:var(--health-notice);color:var(--health-accent);border-color:var(--health-accent)}
+
+/* Read-only shared notes: same visual formatting in live, history and feedback. */
+.pp-shared-notes{overflow-wrap:anywhere;min-width:0;}
+.pp-shared-notes :is(h1,h2,h3){margin-block:.65em .3em;line-height:1.25;}
+.pp-shared-notes h1{font-size:1.4em}.pp-shared-notes h2{font-size:1.2em}.pp-shared-notes h3{font-size:1.05em}
+.pp-shared-notes table{border-collapse:collapse;max-width:100%;margin-block:8px;white-space:normal;table-layout:fixed;}
+.pp-shared-notes :is(th,td){border:1px solid var(--border-color,var(--line,#9ca3af));padding:5px 8px;overflow-wrap:anywhere;vertical-align:top;}
+.pp-shared-notes table[data-table-borders="hidden"] :is(th,td){border-color:transparent;}
+.pp-shared-notes blockquote{margin:8px 0;padding-inline-start:10px;border-inline-start:3px solid var(--border-color,#9270be);}
+.pp-shared-notes pre{white-space:pre-wrap;overflow-wrap:anywhere;}
+.pp-shared-notes [data-callout]{border-inline-start:3px solid #9270be;background:var(--accent-soft);padding:8px;border-radius:6px;margin-block:6px;}
+.pp-shared-notes [data-callout="attention"],.pp-shared-notes [data-callout="mistake"]{border-inline-start-color:#C65A60;}
+.pp-shared-notes .pp-notes-spoiler{display:inline;cursor:pointer;border-radius:4px;padding-inline:3px;}
+.pp-shared-notes .pp-notes-spoiler[aria-pressed="false"],.pp-shared-notes .pp-notes-spoiler[aria-pressed="false"] *{color:transparent!important;text-shadow:none!important;background:#514765!important;box-shadow:none!important;text-decoration:none!important;}
+.pp-shared-notes .pp-notes-spoiler:focus-visible{outline:2px solid #D99B26;outline-offset:2px;}
+html[data-theme="dark"] .pp-shared-notes span[style*="color: rgb(78, 42, 132)"]:not([style*="background-color"]){color:#C3A8E8!important;}
+.pp-shared-notes span[style*="background-color: rgb(243, 223, 171)"]{color:#29242b!important;}
