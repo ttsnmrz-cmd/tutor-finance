@@ -14,7 +14,7 @@ jobs:
     timeout-minutes: 15
     env:
       STAGE_PR: '329'
-      STAGE_SHA: 'aacf80be5409f96187fd291dfdb417a7606f23f8'
+      STAGE_SHA: '9dfb1b05c158842d3c93f0bebb4ee05ada809c45'
       STAGE_BASE: '25f651ba2db5675d6409ae24ec87d50f201288d0'
     steps:
       - name: Verify reviewed PR identity and successful checks
@@ -91,7 +91,7 @@ jobs:
           test "$(gh api "repos/$GITHUB_REPOSITORY/branches/refactor-modules" --jq '.commit.sha')" = "$STAGE_BASE"
       - uses: actions/upload-artifact@v4
         with:
-          name: profiprofit-stage-pr329-aacf80be5409
+          name: profiprofit-stage-pr329-9dfb1b05c158
           path: staging-package/
           if-no-files-found: error
           retention-days: 7
