@@ -1,0 +1,20 @@
+<!doctype html><html lang="en" data-theme="light"><meta charset="utf-8"><title>Calendar picker primary action contrast</title>
+<link rel="stylesheet" href="../legacy/css/style.css">
+<link rel="stylesheet" href="../legacy/css/classroom-redesign.css">
+<link rel="stylesheet" href="../legacy/css/design-system.css">
+<body><div id="teacher-app"><div id="calendar-live-picker"><div class="app-card"><h2>Start lesson</h2><div class="pp-material-field"><select id="calendar-live-material"><option>Fixture</option></select></div><p id="calendar-live-status">Open the saved lesson in view-only mode.</p><div style="display:flex;justify-content:flex-end;gap:8px"><button type="button" class="rounded-xl px-4 py-2 border">Cancel</button><button type="button" id="calendar-live-confirm" class="primary-btn rounded-xl px-4 py-2">Continue</button></div></div></div></div><output id="result">PENDING</output>
+<script>
+try{
+ const root=document.documentElement,b=document.getElementById('calendar-live-confirm'),result=document.getElementById('result');
+ for(const theme of ['light','dark']){
+  root.dataset.theme=theme;
+  for(const lang of ['en','ru']){
+   root.lang=lang;b.textContent=lang==='ru'?'Продолжить':'Continue';
+   const style=getComputedStyle(b);
+   if(style.color!=='rgb(255, 255, 255)'||style.backgroundColor!=='rgb(78, 42, 132)')throw Error(theme+' '+lang+' '+style.color+' '+style.backgroundColor);
+   b.disabled=true;if(Number(getComputedStyle(b).opacity)>=1)throw Error('disabled state missing');b.disabled=false;
+  }
+ }
+ result.textContent='PASS calendar picker white-on-violet label in both themes and languages, disabled state';
+}catch(e){document.getElementById('result').textContent='FAIL '+e.message;}
+</script></body></html>

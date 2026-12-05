@@ -8,6 +8,9 @@ on:
       - '.github/workflows/check-lesson-feedback.yml'
       - 'legacy/js/lesson-feedback.js'
       - 'tests/lesson-feedback-browser.html'
+      - 'tests/calendar-picker-contrast-browser.html'
+      - 'legacy/css/design-system.css'
+      - 'legacy/css/classroom-redesign.css'
       - 'tests/lesson-feedback-gateway.mjs'
       - 'classroom-app/tests/staging/snapshot-compose.yml'
 permissions:
@@ -49,6 +52,9 @@ jobs:
             "$chrome" --headless=new --no-sandbox --disable-dev-shm-usage --virtual-time-budget=15000 --window-size="$size" --dump-dom "file://$PWD/tests/lesson-feedback-browser.html" > /tmp/feedback.html
             grep -oE '<output id="result">[^<]*</output>' /tmp/feedback.html
             grep -q '<output id="result">PASS' /tmp/feedback.html
+            "$chrome" --headless=new --no-sandbox --disable-dev-shm-usage --virtual-time-budget=5000 --window-size="$size" --dump-dom "file://$PWD/tests/calendar-picker-contrast-browser.html" > /tmp/picker-contrast.html
+            grep -oE '<output id="result">[^<]*</output>' /tmp/picker-contrast.html
+            grep -q '<output id="result">PASS' /tmp/picker-contrast.html
           done
 
   gateway:
