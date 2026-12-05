@@ -442,7 +442,7 @@ function HttpStatus([string]$route,[string]$method='GET'){
  return [string]$r
 }
 function LocalRequest([string]$route,[string]$method,[string]$jwt,$body=$null){
- if($route -cnotin @('/auth/v1/token?grant_type=password','/rest/v1/students?select=id,name','/rest/v1/rpc/get_platform_admin_directory_v1') -and $route -cnotmatch '^/rest/v1/students\?id=eq\.30100000-0000-4000-8000-00000000000[12]&select=id,name
+ if($route -cnotin @('/auth/v1/token?grant_type=password','/rest/v1/students?select=id,name','/rest/v1/rpc/get_platform_admin_directory_v1','/rest/v1/students?id=eq.30100000-0000-4000-8000-000000000001&select=id,name','/rest/v1/students?id=eq.30100000-0000-4000-8000-000000000002&select=id,name')){throw 'Unexpected preview test route.'}
  $lines=@(
  ('url = "http://127.0.0.1:8785'+$route+'"'),
  ('request = "'+$method+'"'),
@@ -524,82 +524,6 @@ try{
   Write-Output 'Editing check failed; restoring read-only preview.'
   & docker @previous up -d --no-deps --force-recreate --pull never gateway
   if($LASTEXITCODE -ne 0){Write-Output 'Read-only preview rollback failed; stop and report.'}
- }
- throw
-}
-){throw 'Unexpected preview test route.'}
- $lines=@(
- ('url = "http://127.0.0.1:8785'+$route+'"'),
- ('request = "'+$method+'"'),
- ('header = "Authorization: Bearer '+$jwt+'"'),
- ('header = "apikey: '+$anon+'"'),
- 'header = "Content-Type: application/json"'
- )
- if($null -ne $body){
-  $json=$body | ConvertTo-Json -Compress
-  $lines+=('data = "'+$json.Replace('\','\\').Replace('"','\"')+'"')
- }
- $raw=@(($lines -join [Environment]::NewLine) | & curl.exe --noproxy '*' --silent --max-time 10 --config - --write-out '\n%{http_code}')
- if($LASTEXITCODE -ne 0 -or $raw.Count -lt 2){throw 'Loopback application request failed.'}
- $status=[int]$raw[-1]
- $data=ConvertFrom-Json -InputObject ($raw[0..($raw.Count-2)] -join [Environment]::NewLine)
- return [pscustomobject]@{status=$status;data=$data}
-}
-$started=$false
-try{
- $started=$true
- & docker @preview up -d --no-deps --force-recreate --pull never gateway
- if($LASTEXITCODE -ne 0){throw 'Application gateway startup failed.'}
- $c=Inspect @('inspect','--type','container',$gateway)
- Assert-Gateway $c $true
- if(-not $c.State.Running){throw 'Application gateway not running.'}
- Remove-Variable c
- $ok=$false
- for($i=0;$i -lt 15;$i++){
-  if((HttpStatus '/health') -eq '200'){$ok=$true;break}
-  Start-Sleep -Seconds 1
- }
- if(-not $ok){throw 'Loopback preview health failed.'}
- foreach($route in @('/','/dashboard','/students','/materials','/admin','/system-health','/__stage/tailwind.js','/__stage/supabase.js','/legacy/js/config.js','/legacy/classroom-assets/classroom.js','/legacy/classroom-assets/classroom.css')){
-  if((HttpStatus $route) -ne '200'){throw "Frontend route failed: $route"}
- }
- $page=& curl.exe --noproxy '*' --silent --max-time 5 http://127.0.0.1:8785/
- if($LASTEXITCODE -ne 0 -or ($page -join '') -notmatch 'LOCAL STAGING'){throw 'Local staging page marker missing.'}
- $headers=& curl.exe --noproxy '*' --silent --max-time 5 -I http://127.0.0.1:8785/
- if(($headers -join ' ') -notmatch "Content-Security-Policy:.*connect-src 'self'"){throw 'Browser CSP header missing.'}
- foreach($route in @('/auth/v1/admin/users','/auth/v1/signup','/auth/v1/authorize','/rest/v1/rpc/send_teacher_realtime_event','/storage/v1/object','/realtime/v1/websocket','/functions/v1/anything','/staging-manifest.json','/__stage/vendor-manifest.json')){
-  if((HttpStatus $route) -ne '404'){throw "Unexpected open route: $route"}
- }
- if((HttpStatus '/rest/v1/payments' 'POST') -ne '405'){throw 'Payment write route not blocked.'}
- $accounts=@((ConvertFrom-Json -InputObject ([IO.File]::ReadAllText((Join-Path $root 'synthetic-teachers.json')))))
- if($accounts.Count -ne 2 -or $accounts[0].email -cne 'teacher-a@example.invalid' -or $accounts[1].email -cne 'teacher-b@example.invalid'){throw 'Unexpected synthetic account list.'}
- foreach($i in 0,1){
-  $account=$accounts[$i]
-  $login=LocalRequest '/auth/v1/token?grant_type=password' 'POST' $anon @{email=$account.email;password=$account.password}
-  if($login.status -ne 200 -or $login.data.user.email -cne $account.email -or -not $login.data.access_token){throw 'Gateway teacher login failed.'}
-  $rows=LocalRequest '/rest/v1/students?select=id,name' 'GET' $login.data.access_token
-  $expectedName=@('Stage Student A','Stage Student B')[$i]
-  if($rows.status -ne 200 -or @($rows.data).Count -ne 1 -or $rows.data[0].name -cne $expectedName){throw 'Gateway tenant read isolation failed.'}
-  $denied=LocalRequest '/rest/v1/rpc/get_platform_admin_directory_v1' 'POST' $login.data.access_token @{}
-  if($denied.status -notin @(401,403) -or $denied.data.code -cne '42501'){throw 'Gateway teacher admin denial failed.'}
-  Remove-Variable login,rows,denied
- }
- $admin=ConvertFrom-Json -InputObject ([IO.File]::ReadAllText((Join-Path $root 'synthetic-admin.json')))
- if($admin.email -cne 'admin@example.invalid'){throw 'Unexpected synthetic admin.'}
- $login=LocalRequest '/auth/v1/token?grant_type=password' 'POST' $anon @{email=$admin.email;password=$admin.password}
- if($login.status -ne 200 -or $login.data.user.email -cne $admin.email -or -not $login.data.access_token){throw 'Gateway admin login failed.'}
- $directory=LocalRequest '/rest/v1/rpc/get_platform_admin_directory_v1' 'POST' $login.data.access_token @{}
- if($directory.status -ne 200 -or @($directory.data.administrators).Count -ne 1){throw 'Gateway admin directory failed.'}
- Remove-Variable login,directory,admin,accounts,account
- Write-Output 'PASS: actual frontend files and local libraries served at http://127.0.0.1:8785/'
- Write-Output 'PASS: loopback teacher/admin logins, student row isolation and admin RPC denial.'
- Write-Output 'PASS: CSP present; writes, external auth, admin creation, Storage, Realtime and Edge routes blocked.'
- Write-Output 'Read-only browser preview ready. Browser UI interactions and complete egress safety remain unverified.'
-}catch{
- if($started){
-  Write-Output 'Preview check failed; restoring diagnostic gateway.'
-  & docker @compose up -d --no-deps --force-recreate --pull never gateway
-  if($LASTEXITCODE -ne 0){Write-Output 'Diagnostic gateway rollback failed; stop and report.'}
  }
  throw
 }
