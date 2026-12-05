@@ -1943,6 +1943,7 @@ async function loginTeacher(){
     return;
   }
 
+  const loginLoader=typeof showAppLoadingOverlay==='function'?showAppLoadingOverlay('coins'):null;
   try{
 
     const {
@@ -1978,7 +1979,7 @@ async function loginTeacher(){
     document.getElementById('teacher-main')?.classList.remove('hidden');
 
     switchTab(loginTab,{history:false});
-    const release=typeof ppBeginContentLoading==='function'?ppBeginContentLoading(document.getElementById('teacher-main'),loginTab):()=>{};
+    const release=!loginLoader&&typeof ppBeginContentLoading==='function'?ppBeginContentLoading(document.getElementById('teacher-main'),loginTab):()=>{};
     try{await loadData();
     if(window.currentUser?.id!==data.session.user.id)return;
     await initializePlatformMonitoring();
@@ -1999,7 +2000,7 @@ async function loginTeacher(){
     errorEl.textContent =
       e.message ||
       'Не удалось войти';
-  }
+  }finally{loginLoader?.remove();}
 }
 async function loginWithGoogle(){
 
@@ -2868,7 +2869,14 @@ function renderPublicStudentCalendar(lessonRows){
 }
 
 
-function showAppLoadingOverlay(){
+function showAppLoadingOverlay(mode='coins',kind='dashboard'){
+  // Restore routes using a neutral shell, never authenticated content.
+  if(mode==='skeleton'&&typeof ppMakeStartupSkeleton==='function'){
+    const shell=ppMakeStartupSkeleton(kind);
+    document.body.append(shell);
+    let releaseContent=null;
+    return {attach(host,nextKind){if(!host||typeof ppBeginContentLoading!=='function')return;releaseContent?.();releaseContent=ppBeginContentLoading(host,nextKind||kind);shell.remove();},remove(){shell.remove();releaseContent?.();releaseContent=null;}};
+  }
   const loader=document.createElement('div');
   loader.setAttribute('role','status');
   loader.setAttribute('data-pp-app-loader','');
@@ -2906,7 +2914,7 @@ async function initPublicStudent(){
   const nameEl=document.getElementById('student-public-name');
   const errorEl=document.getElementById('student-public-error');
 
-  const loader=showAppLoadingOverlay();
+  const loader=showAppLoadingOverlay('skeleton','student');
   publicQuickActionsLoading=true;
   publicLiveStatusReady=false;
   view.classList.remove('hidden');
@@ -3188,7 +3196,9 @@ function waitForInitialMaterialRestore(userId){
 async function initApp(){
 
   if(await initPublicStudent())return;
-  const loader=showAppLoadingOverlay();
+  const route=getTabFromPath();
+  const startupKind=route==='system-health'?'health':route==='calendar'?'dashboard':route;
+  const loader=showAppLoadingOverlay('skeleton',startupKind);
   let materialRestore=null;
 
   try{
@@ -3234,7 +3244,7 @@ async function initApp(){
     // when an unrelated dashboard request fails, without dispatching a
     // "return to library" action that would close the restored editor.
     const initialTab=getTabFromPath();
-    loader.attach?.(document.getElementById('teacher-main'),initialTab==='system-health'?'health':initialTab==='calendar'?'dashboard':initialTab);
+    loader.attach?.(document.getElementById('teacher-main'),startupKind);
     if(initialTab==='materials'){switchTab('materials',{history:false});materialRestore=waitForInitialMaterialRestore(session.user.id);}
     await loadTeacherTimezone(session.user?.id);
 
