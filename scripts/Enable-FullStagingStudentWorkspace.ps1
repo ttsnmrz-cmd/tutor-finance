@@ -594,12 +594,14 @@ BEGIN
   END LOOP;
  END LOOP;
  FOREACH f IN ARRAY ARRAY['public.notebook_token_student(uuid)'::regprocedure,'public.get_student_notebook(uuid)'::regprocedure,'public.save_student_notebook_entry(uuid,date,text,bigint)'::regprocedure] LOOP
-  IF has_function_privilege('anon',f,'EXECUTE') OR has_function_privilege('authenticated',f,'EXECUTE') THEN RAISE EXCEPTION 'Legacy or internal RPC accessible'; END IF;
+  EXECUTE format('REVOKE ALL PRIVILEGES ON FUNCTION %s FROM PUBLIC, anon, authenticated',f);
+  IF has_function_privilege('anon',f,'EXECUTE') OR has_function_privilege('authenticated',f,'EXECUTE') THEN RAISE EXCEPTION 'Legacy or internal RPC remains accessible: %',f; END IF;
  END LOOP;
  FOREACH f IN ARRAY ARRAY['public.get_secure_student_notebook(uuid)'::regprocedure,'public.save_secure_student_notebook_entry(uuid,date,text,bigint)'::regprocedure,'public.get_secure_student_vocabulary(uuid)'::regprocedure,'public.save_secure_student_vocabulary(uuid,jsonb,bigint)'::regprocedure,'public.add_secure_student_vocabulary_word(uuid,text)'::regprocedure] LOOP
-  IF NOT EXISTS(SELECT 1 FROM pg_proc WHERE oid=f AND prosecdef)
-   OR NOT has_function_privilege('anon',f,'EXECUTE') OR NOT has_function_privilege('authenticated',f,'EXECUTE')
-   THEN RAISE EXCEPTION 'Secure workspace RPC unavailable'; END IF;
+  IF NOT EXISTS(SELECT 1 FROM pg_proc WHERE oid=f AND prosecdef AND proowner='supabase_admin'::regrole AND 'search_path=""'=ANY(proconfig)) THEN RAISE EXCEPTION 'Unexpected security definition: %',f; END IF;
+  EXECUTE format('REVOKE ALL PRIVILEGES ON FUNCTION %s FROM PUBLIC',f);
+  EXECUTE format('GRANT EXECUTE ON FUNCTION %s TO anon, authenticated',f);
+  IF NOT has_function_privilege('anon',f,'EXECUTE') OR NOT has_function_privilege('authenticated',f,'EXECUTE') THEN RAISE EXCEPTION 'Secure workspace RPC unavailable: %',f; END IF;
  END LOOP;
  IF (SELECT count(*) FROM public.student_portal_access a JOIN public.students s ON s.id=a.student_id AND s.teacher_id=a.teacher_id JOIN auth.users u ON u.id=s.teacher_id WHERE NOT s.archived AND ((s.id='30100000-0000-4000-8000-000000000001' AND u.email='teacher-a@example.invalid') OR (s.id='30100000-0000-4000-8000-000000000002' AND u.email='teacher-b@example.invalid')))<>2 THEN RAISE EXCEPTION 'Synthetic token fixtures missing'; END IF;
 END $$;
