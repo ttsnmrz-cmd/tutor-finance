@@ -746,3 +746,46 @@ test('remaining builder and bulk controls use shared typed system IDs',()=>{
  assert.equal(catalogs.en['bulk.markerSafety'],'Formatting must not hide, split or add answer fields. Check your markers.');
  assert.ok(read('classroom-app/src/builder/TypedGapBulkEditor.tsx').includes('I would prefer an **aisle seat**'));
 });
+
+test('all offered exercise types use shared locale labels, including screenshot regressions',()=>{
+ const catalogs=Object.fromEntries(['ru','en','pl'].map(l=>[l,JSON.parse(read('localization/'+l+'.json'))]));
+ const mapping={
+  "Vocabulary List": "exerciseType.vocabulary",
+  "Inline Choice": "exerciseType.inlineChoice",
+  "Sort into Columns": "exerciseType.columns",
+  "Build a Sentence": "exerciseType.sentence",
+  "Type the Missing Word": "exerciseType.typedGap",
+  "Build a Word": "exerciseType.letters",
+  "Media / YouTube": "exerciseType.video",
+  "Image / Gallery": "exerciseType.gallery",
+  "Image Gap Fill": "exerciseType.imageGap",
+  "Image Labeling": "exerciseType.imageLabeling",
+  "Text / Reading": "exerciseType.text",
+  "Gap Fill (Text)": "exerciseType.gapFill",
+  "Ordering": "exerciseType.ordering",
+  "Speaking / Discussion": "exerciseType.discussion",
+  "Writing": "exerciseType.writing",
+  "Add media": "exerciseType.addMedia",
+  "Drag & Drop · legacy": "exerciseType.legacyDrag",
+  "Dropdown · legacy": "exerciseType.legacyDropdown",
+  "Matching": "matching.title",
+  "Multiple Choice": "choice.multipleChoice",
+  "True / False": "trueFalse.title",
+  "Exercise type": "exercise.type"
+};
+ const builder=read('classroom-app/src/builder/MaterialBuilder.tsx');
+ const offered=[...builder.matchAll(/\{type:'[^']+',label:'([^']+)'\}/g)].map(m=>m[1]);
+ assert.ok(offered.length>=16);
+ for(const label of offered)assert.ok(mapping[label],'missing '+label);
+ for(const [label,id] of Object.entries(mapping)){
+  assert.equal(catalogs.en[id],label);
+  for(const locale of ['ru','pl'])assert.ok(catalogs[locale][id],locale+': '+label);
+ }
+ assert.equal(catalogs.ru['exerciseType.inlineChoice'],'Выбор в тексте');
+ assert.equal(catalogs.ru['exerciseType.video'],'Видео / YouTube');
+ assert.equal(catalogs.ru['exerciseType.imageGap'],'Пропуски на картинке');
+ const picker=read('classroom-app/src/builder/GuidedExercisePicker.tsx');
+ assert.ok(picker.includes('localizedExerciseType(o.label)'));
+ assert.ok(picker.includes('localizedExerciseType(current.label)'));
+ assert.ok(read('classroom-app/src/builder/MaterialStructure.tsx').includes('b.title.trim()||localizedExerciseType(exerciseLabel(b))'));
+});

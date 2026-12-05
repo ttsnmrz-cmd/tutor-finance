@@ -1,5 +1,6 @@
+import {localizedExerciseType} from './exerciseTypeMessages';
 import {useState} from 'react';
-import {ui,t,useLanguage} from '../i18n';
+import {t,useLanguage} from '../i18n';
 import type {Plan,Stage,Block} from '../planning/model';
 import type {BuilderExerciseType} from './choiceData';
 import type {ExerciseTypeOption} from './ExerciseTypeSelect';
@@ -25,9 +26,9 @@ export function SectionOverview({plan,section,scope,options,onAdd,onSelect,onTim
    <section><h3>{ru?'Что делать преподавателю':'Teacher’s steps'}</h3>{detail?<ol>{detail.steps.map((step,i)=><li key={i}>{localized(step,ru)}</li>)}</ol>:<p>{ru?'Выберите активность по цели урока, дайте ясную инструкцию и проверьте результат.':'Choose an activity aligned with the lesson aim, give clear instructions and check the outcome.'}</p>}</section>
    {detail&&<section><h3>{ru?'Чего избегать':'What to avoid'}</h3><p>{localized(detail.avoid,ru)}</p></section>}
    {detail&&<section className="pp-overview-example"><h3>{ru?'Пример активности':'Example activity'}</h3><p>{localized(detail.activity,ru)}</p><p lang="en" className="pp-example-text">{detail.example}</p>{detail.questions&&<ul lang="en">{detail.questions.map(q=><li key={q}>{q}</li>)}</ul>}</section>}
-   {suggestions.length>0&&<section><h3>{ru?'Рекомендуемые типы упражнений':'Suggested exercise types'}</h3><div className="pp-overview-exercises">{suggestions.map(o=><button type="button" key={o.type} data-recommended-type={o.type} onClick={()=>onAdd(o.type)}><span>{ui(o.label)}</span><span aria-hidden="true">＋</span></button>)}</div></section>}
+   {suggestions.length>0&&<section><h3>{ru?'Рекомендуемые типы упражнений':'Suggested exercise types'}</h3><div className="pp-overview-exercises">{suggestions.map(o=><button type="button" key={o.type} data-recommended-type={o.type} onClick={()=>onAdd(o.type)}><span>{localizedExerciseType(o.label)}</span><span aria-hidden="true">＋</span></button>)}</div></section>}
   </div>}
-  {blocks.length>0&&<section className="pp-overview-existing"><h3>{ru?'Упражнения секции':'Exercises in this section'}</h3><div className="pp-overview-exercises">{blocks.map(b=><button key={b.id} type="button" data-overview-exercise={b.id} onClick={()=>onSelect(b)}><span>{b.title.trim()||ui(exerciseLabel(b))}</span><span className="pp-timing-estimate">{b.minutes>0?b.minutes+(ru?' мин':' min'):''} <span aria-hidden="true">›</span></span></button>)}</div></section>}
+  {blocks.length>0&&<section className="pp-overview-existing"><h3>{ru?'Упражнения секции':'Exercises in this section'}</h3><div className="pp-overview-exercises">{blocks.map(b=><button key={b.id} type="button" data-overview-exercise={b.id} onClick={()=>onSelect(b)}><span>{b.title.trim()||localizedExerciseType(exerciseLabel(b))}</span><span className="pp-timing-estimate">{b.minutes>0?b.minutes+(ru?' мин':' min'):''} <span aria-hidden="true">›</span></span></button>)}</div></section>}
   <div className="pp-overview-actions"><button type="button" className="primary" onClick={()=>onAdd()}>+ {t('structure.addExercise')}</button></div>
  </div>;
 }
