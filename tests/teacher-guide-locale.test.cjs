@@ -8,7 +8,7 @@ const script=fs.readFileSync(path.join(root,'legacy/js/i18n.js'),'utf8');
 test('all guide phrases in current and legacy routes switch RU/EN repeatedly without mixed copy',()=>{
  const anchor='  function translateForNode(value,node){';
  assert.ok(script.includes(anchor));
- const instrumented=script.replace(anchor,'  window.guidePhrases=guidePhrases;window.guideTranslate=translateGuideText;\n'+anchor);
+ const instrumented=script.replace(anchor,'  window.guidePhrases=guidePhrases;window.guideTranslate=translateGuideText;window.guideTranslateNode=translateForNode;\n'+anchor);
  const window={addEventListener(){},dispatchEvent(){}};
  const doc={addEventListener(){},querySelectorAll(){return []},documentElement:{},getElementById(){return null}};
  vm.runInNewContext(instrumented,{window,document:doc,localStorage:{getItem(){return 'ru'},setItem(){}},CustomEvent:class{}});
@@ -18,6 +18,14 @@ test('all guide phrases in current and legacy routes switch RU/EN repeatedly wit
   const start=html.indexOf('<div id="help-modal"');
   const end=[html.indexOf('<div class="native-layout">',start),html.indexOf('<main id="teacher-main">',start)].filter(n=>n>start).sort((a,b)=>a-b)[0];
   assert.ok(start>=0&&end>start,file);
+  const guide=html.slice(start,end);
+  const balance=guide.indexOf('4. Баланс и платежи');
+  const warning=guide.indexOf('Важно об автоматическом списании:');
+  const students=guide.indexOf('5. Ученики и группы');
+  assert.ok(balance>=0&&balance<warning&&warning<students,file+': charges warning after section 4');
+  assert.equal(guide.match(/Важно об автоматическом списании:/g)?.length,1);
+  assert.match(guide,/<a href="https:\/\/t\.me\/ProfiProfitMonitorBot"[^>]*class="font-semibold underline" style="color:inherit">/);
+
   const texts=html.slice(start,end).split(/<[^>]+>/g).map(s=>s.trim()).filter(Boolean);
   for(const s of texts){
    const pair=source.get(s);assert.ok(pair,file+': '+s);
@@ -36,4 +44,17 @@ test('all guide phrases in current and legacy routes switch RU/EN repeatedly wit
  assert.equal(window.guideTranslate('Закрыть'),'Закрыть');
  window.setLanguage('en');assert.equal(window.guideTranslate('Закрыть'),'Close');
  assert.equal(window.guideTranslate('  Нажмите  '),'  Press  ');
+ const nav={nodeType:1,closest(selector){return selector==='[data-native-tab="materials"],#nav-materials'?this:null}};
+ const textNode={nodeType:3,parentElement:nav};
+ for(const node of [nav,textNode]){
+  let label=' Материалы ';
+  for(const lang of ['en','ru','en','ru']){
+   window.setLanguage(lang);
+   label=window.guideTranslateNode(label,node);
+   assert.equal(label,lang==='en'?' Materials ':' Материалы ');
+   assert.equal(window.guideTranslateNode(label,node),label);
+  }
+  assert.equal(window.guideTranslateNode('Мои Материалы',node),'Мои Материалы');
+ }
+
 });
