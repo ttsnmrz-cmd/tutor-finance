@@ -1732,3 +1732,10 @@ html[data-theme="dark"] :is(.pp-content-skeleton,.pp-startup-skeleton){--pp-skel
 .pp-health-period{display:inline-flex;align-items:center;gap:4px;flex:none}
 .pp-health-period .pp-admin-button{min-height:28px;padding:4px 10px;font-size:12px;white-space:nowrap}
 .pp-health-period .pp-admin-button[aria-pressed="true"]{background:var(--health-notice);color:var(--health-accent);border-color:var(--health-accent)}
+
+/* Calendar material picker: existing violet action, readable white label in both themes. */
+html[data-theme] #calendar-live-picker #calendar-live-confirm{background:#4E2A84!important;color:#fff!important;border-color:#4E2A84!important;font-weight:600;}
+@media(hover:hover){html[data-theme] #calendar-live-picker #calendar-live-confirm:hover:not(:disabled){background:#3D2169!important;border-color:#3D2169!important;color:#fff!important;filter:none!important;}}
+html[data-theme] #calendar-live-picker #calendar-live-confirm:active:not(:disabled){background:#3D2169!important;border-color:#3D2169!important;color:#fff!important;filter:none!important;}
+html[data-theme] #calendar-live-picker #calendar-live-confirm:disabled{opacity:.55;cursor:not-allowed;}
+html[data-theme] #calendar-live-picker #calendar-live-confirm:focus-visible{outline:2px solid var(--pp-control-focus-ring);outline-offset:2px;}
