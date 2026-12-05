@@ -239,7 +239,7 @@ try{
    library.innerHTML='<div class="ml-layout"><div class="ml-workspace">My Materials</div></div>';
    materials.append(library);
    metrics.className='native-metric-strip';
-   metrics.innerHTML=['Active students','Accrued this month','Earned all time','Lessons today','Payments received this month','Low student balances'].map(label=>'<button class="app-card"><div class="flex items-center justify-between gap-2 mb-3"><span>'+label+'</span><span>+</span></div><div>120 BYN</div></button>').join('');
+   metrics.innerHTML=['Active students','Accrued this month','Earned all time','Lessons today','Payments received this month','Low student balances'].map(label=>'<button class="app-card"><div class="flex items-center justify-between gap-2 mb-3"><span class="text-xs md:text-sm text-slate-500">'+label+'</span><span class="text-xl">+</span></div><div class="text-xl md:text-2xl font-bold break-words">120 BYN</div></button>').join('');
    for(const collapsed of [false,true]){
     layout.classList.toggle('sidebar-collapsed',collapsed);
     let commonLeft;
@@ -279,6 +279,12 @@ try{
      if(tab===dashboard){
       const heights=[...metrics.children].map(el=>el.getBoundingClientRect().height);
       check(Math.max(...heights)-Math.min(...heights)<=2,theme+' unequal dashboard card heights');
+      check(Math.max(...heights)<=80,theme+' dashboard metrics still too tall: '+heights);
+      for(const metric of metrics.children){
+       const header=metric.firstElementChild,value=metric.lastElementChild,outer=metric.getBoundingClientRect();
+       check(header.getBoundingClientRect().bottom<=value.getBoundingClientRect().top+1,theme+' metric heading overlaps value');
+       check(value.getBoundingClientRect().bottom<=outer.bottom&&header.scrollWidth<=header.clientWidth+1,theme+' metric content clipped');
+      }
       for(const row of [...metrics.children]){
        const peers=[...metrics.children].filter(el=>Math.abs(el.getBoundingClientRect().top-row.getBoundingClientRect().top)<=2);
        check(peers.every(el=>Math.abs(el.lastElementChild.getBoundingClientRect().bottom-row.lastElementChild.getBoundingClientRect().bottom)<=2),theme+' dashboard values not aligned');
