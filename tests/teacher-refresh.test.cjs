@@ -113,3 +113,18 @@ test('student links use skeleton from the first request',()=>{
  assert.match(part,/showAppLoadingOverlay\('skeleton','student'\)/);
  assert.doesNotMatch(part,/showAppLoadingOverlay\(\)/);
 });
+
+test('refresh keeps one startup loader through the first admin route request',async()=>{
+ const f=fixture();f.ctx.getTabFromPath=()=> 'system-health';let finish;
+ f.ctx.showAppLoadingOverlay=(mode,kind)=>{assert.equal(mode,'skeleton');assert.equal(kind,'health');return {attach(){throw Error('Second skeleton is forbidden');},remove(){f.calls.push('loader removed');}};};
+ f.ctx.switchTab=tab=>{assert.equal(tab,'system-health');return new Promise(resolve=>{finish=resolve;});};
+ const boot=f.ctx.initApp();
+ for(let i=0;i<30&&!finish;i++)await Promise.resolve();
+ assert.equal(typeof finish,'function');assert.ok(!f.calls.includes('loader removed'));
+ finish();await boot;assert.deepEqual(f.calls,['loader removed']);
+});
+test('student startup never attaches a second content loader',()=>{
+ const part=source.slice(source.indexOf('async function initPublicStudent(){'),source.indexOf('function resetTeacherLoginRoute('));
+ assert.match(part,/showAppLoadingOverlay\('skeleton','student'\)/);
+ assert.doesNotMatch(part,/loader\.attach/);
+});
