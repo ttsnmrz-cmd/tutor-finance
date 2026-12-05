@@ -132,3 +132,89 @@ test('student and payment system messages use shared IDs without changing stored
  assert.match(paymentSource,/pp-payment-operation:v2:/);
  assert.match(paymentSource,/reconcile_payment_operation/);
 });
+
+test('materials and builder system controls use shared message IDs, not authored content',()=>{
+ const catalogs=Object.fromEntries(['ru','en','pl'].map(l=>[l,JSON.parse(read('localization/'+l+'.json'))]));
+ const expected={
+  "classroom-app/src/materials/MaterialsLibraryPreview.tsx": [
+    "materials.leaveLesson",
+    "materials.changeMaterial",
+    "materials.connected",
+    "materials.backBuilder",
+    "materials.breadcrumbs",
+    "materials.vocabularySets",
+    "materials.library",
+    "materials.hideFolders",
+    "materials.folderTree",
+    "materials.newMaterial",
+    "materials.newFolder",
+    "materials.libraryActions",
+    "materials.renameFolder",
+    "common.move",
+    "materials.search",
+    "materials.searchPlaceholder",
+    "materials.cardView",
+    "materials.listView",
+    "materials.sort",
+    "materials.sortUpdated",
+    "materials.sortName",
+    "materials.name",
+    "materials.updated",
+    "materials.status",
+    "materials.cefrLevel",
+    "materials.actionsFor",
+    "common.delete"
+  ],
+  "classroom-app/src/materials/FolderDialog.tsx": [
+    "calendar.close",
+    "materials.destinationFolder",
+    "common.title",
+    "common.cancel"
+  ],
+  "classroom-app/src/builder/MaterialBuilder.tsx": [
+    "builder.couldNotSave",
+    "settings.title",
+    "builder.draft",
+    "builder.ready",
+    "materials.breadcrumbs",
+    "materials.library",
+    "builder.title",
+    "builder.materialTitle",
+    "builder.lesson",
+    "calendar.minutes",
+    "builder.optionalSettings",
+    "builder.preview",
+    "builder.recovered",
+    "builder.retrySave",
+    "builder.downloadRecovery",
+    "builder.reloadConfirm",
+    "builder.reloadDraft",
+    "builder.empty",
+    "builder.addSection",
+    "payments.saving",
+    "calendar.close",
+    "builder.customSection",
+    "builder.lessonStage",
+    "builder.sectionName",
+    "builder.enterSectionName",
+    "common.title",
+    "builder.destinationSection",
+    "builder.deleteExerciseConfirm",
+    "common.cancel",
+    "common.delete"
+  ]
+};
+ for(const [file,ids] of Object.entries(expected)){
+  const src=read(file);
+  for(const id of ids){
+   assert.ok(src.includes("t('"+id+"')"),file+': '+id);
+   for(const locale of ['ru','en','pl'])assert.ok(catalogs[locale][id],locale+': '+id);
+  }
+ }
+ const builder=read('classroom-app/src/builder/MaterialBuilder.tsx');
+ assert.ok(builder.includes("addSection(current,ui('New section'))"),'default authored section title remains unchanged');
+ assert.ok(builder.includes("ui('copy')"),'copy title behavior remains unchanged');
+ assert.match(builder,/value=\{plan\.title\}/);
+ assert.equal(catalogs.en['builder.deleteExerciseConfirm'],'Delete this exercise from the draft? Published versions and student answers will not change.');
+ assert.equal(catalogs.ru['builder.deleteExerciseConfirm'],'Удалить это упражнение из черновика? Опубликованные версии и ответы учеников не изменятся.');
+});
