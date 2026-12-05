@@ -46,7 +46,7 @@ const edit=(value,text)=>{const d=dialog();const select=d.querySelector('select'
   history.querySelector('.pp-feedback-date>button').click();
   await wait(()=>summaryFeedback()?.textContent==='Add feedback'&&!summaryFeedback().disabled);
   const historyActions=[...summaryDialog().querySelectorAll('button')].map(b=>b.textContent);
-  summaryDialog().close();await wait(()=>!summaryDialog());
+  summaryDialog().querySelector('button[aria-label="Close"]').click();await wait(()=>!summaryDialog());
   openCalendarLessonSummary(1);
   await wait(()=>summaryFeedback()?.textContent==='Add feedback'&&!summaryFeedback().disabled);
   check(JSON.stringify([...summaryDialog().querySelectorAll('button')].map(b=>b.textContent))===JSON.stringify(historyActions),'calendar and history actions differ');
@@ -54,7 +54,7 @@ const edit=(value,text)=>{const d=dialog();const select=d.querySelector('select'
   click('Cancel');await wait(()=>!dialog()?.open&&!summaryDialog());
   openCalendarLessonSummary(2);
   await wait(()=>summaryFeedback()?.hidden===true);
-  summaryDialog().close();await wait(()=>!summaryDialog());
+  summaryDialog().querySelector('button[aria-label="Close"]').click();await wait(()=>!summaryDialog());
   first.click();await wait(()=>dialog()?.querySelector('#pp-feedback-text')?.disabled===false&&dialog()?.querySelector('.pp-feedback-notes')?.textContent===notesPlain);
   check(dialog().querySelector('.pp-feedback-notes strong')?.textContent===notesPlain,'formatted notes');
   check(dialog().textContent.includes('Historical title'),'historical title');

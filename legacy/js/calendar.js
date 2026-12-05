@@ -268,7 +268,7 @@ function openCalendarLessonSummary(id,context){
  const endText=String(Math.floor(end/60)).padStart(2,'0')+':'+String(end%60).padStart(2,'0');
  const header=document.createElement('div');header.style.cssText='display:flex;align-items:center;justify-content:space-between;gap:12px';
  const title=document.createElement('h2');title.style.cssText='font-size:22px;font-weight:700;margin:0';title.textContent=lessonTitle(l);
- const close=document.createElement('button');close.type='button';close.textContent='×';close.setAttribute('aria-label',tr('Close','Закрыть'));close.style.cssText='font-size:24px;padding:4px 8px';close.onclick=()=>d.close();header.append(title,close);d.append(header);
+ const close=document.createElement('button');close.type='button';close.textContent='×';close.setAttribute('aria-label',tr('Close','Закрыть'));close.style.cssText='font-size:24px;padding:4px 8px';close.onclick=()=>{d.close();d.remove();};header.append(title,close);d.append(header);
  const meta=document.createElement('div');meta.style.cssText='display:flex;justify-content:space-between;align-items:center;margin:12px 0;padding-bottom:12px;border-bottom:1px solid #827a9044';
  const status=document.createElement('span');status.dataset.calendarStatusId=String(l.id);status.className='status '+teacherCalendarStatusClass(teacherCalendarTimeStatus(l));status.textContent=teacherCalendarStatusLabel(teacherCalendarTimeStatus(l));
  const price=document.createElement('strong');price.textContent=money(['cancelled_free','rescheduled'].includes(l.status)?0:lessonPriceTotal(l));meta.append(status,price);d.append(meta);
