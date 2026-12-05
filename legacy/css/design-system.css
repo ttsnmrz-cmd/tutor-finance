@@ -1682,7 +1682,7 @@ html[data-theme] #platform-admin-content .pp-admin-directory-tabs button[aria-pr
 
 /* Shared content skeleton: themed surfaces, no layout-wide loading overlay. */
 .pp-content-skeleton,.pp-startup-skeleton{--pp-skeleton-surface:var(--card-bg,#fff);--pp-skeleton-canvas:var(--bg-color,#f4f5f7);--pp-skeleton-ink:var(--text-color,#1f242d);--pp-skeleton-border:var(--border-color,#e0e3e9);--pp-skeleton-fill:color-mix(in srgb,var(--pp-skeleton-ink) 9%,var(--pp-skeleton-surface))}
-html[data-theme="dark"] :is(.pp-content-skeleton,.pp-startup-skeleton){--pp-skeleton-surface:var(--pp-dark-surface,#211C2B);--pp-skeleton-canvas:var(--bg-color,#111018);--pp-skeleton-ink:var(--pp-dark-text,#f4eefa);--pp-skeleton-border:var(--pp-dark-border,#51475f);--pp-skeleton-fill:color-mix(in srgb,var(--pp-skeleton-ink) 12%,var(--pp-skeleton-surface))}
+html[data-theme="dark"] :is(.pp-content-skeleton,.pp-startup-skeleton){--pp-skeleton-surface:var(--pp-dark-surface,#211C2B);--pp-skeleton-canvas:var(--pp-dark-surface,#211C2B);--pp-skeleton-ink:var(--pp-dark-text,#f4eefa);--pp-skeleton-border:var(--pp-dark-border,#51475f);--pp-skeleton-fill:color-mix(in srgb,var(--pp-skeleton-ink) 12%,var(--pp-skeleton-surface))}
 .pp-content-skeleton{box-sizing:border-box;min-width:0;width:100%;padding:0;pointer-events:none}
 .pp-skeleton-visual{display:grid;gap:12px;min-width:0}
 .pp-skeleton-heading,.pp-skeleton-actions,.pp-skeleton-row{display:flex;align-items:center;gap:12px;min-width:0}
