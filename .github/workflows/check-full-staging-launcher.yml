@@ -2,7 +2,7 @@ name: Check full staging Windows launcher
 on:
   push:
     branches: [feature/local-staging-301-auth]
-    paths: ['scripts/ProfiProfit-Staging.ps1', 'scripts/Enable-FullStagingStudentCabinet.ps1', '.github/workflows/check-full-staging-launcher.yml']
+    paths: ['scripts/ProfiProfit-Staging.ps1', 'scripts/Enable-FullStagingStudentCabinet.ps1', 'scripts/Enable-FullStagingStudentWorkspace.ps1', '.github/workflows/check-full-staging-launcher.yml']
 permissions:
   contents: read
 jobs:
@@ -35,3 +35,8 @@ jobs:
           $null=[System.Management.Automation.Language.Parser]::ParseFile($portal,[ref]$tokens,[ref]$errors)
           if(@($errors).Count){$errors | ForEach-Object { Write-Output $_.Message };throw 'Portal script parser check failed'}
           Write-Output 'PASS: student cabinet enable script parses in Windows PowerShell.'
+          $workspace=Join-Path $PWD 'scripts\Enable-FullStagingStudentWorkspace.ps1'
+          $tokens=$null;$errors=$null
+          $null=[System.Management.Automation.Language.Parser]::ParseFile($workspace,[ref]$tokens,[ref]$errors)
+          if(@($errors).Count){$errors | ForEach-Object { Write-Output $_.Message };throw 'Workspace script parser check failed'}
+          Write-Output 'PASS: student workspace script parses in Windows PowerShell.'
