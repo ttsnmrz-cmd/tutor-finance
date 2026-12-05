@@ -50,12 +50,13 @@ BEGIN
  expires_at=excluded.expires_at,
  required_request=excluded.required_request,
  acknowledged_revision=CASE WHEN c.required_request IS NOT DISTINCT FROM excluded.required_request THEN c.acknowledged_revision ELSE NULL END
- WHERE c.snapshot_id=p_snapshot_id AND c.student_id=p_student_id;
- IF NOT FOUND THEN RAISE EXCEPTION 'Client scope changed' USING ERRCODE='42501'; END IF;
+ WHERE c.snapshot_id=p_snapshot_id AND c.student_id=p_student_id
+ AND (c.expires_at<=clock_timestamp()+interval '12 seconds' OR c.required_request IS DISTINCT FROM excluded.required_request);
+ IF NOT FOUND AND NOT EXISTS(SELECT 1 FROM public.live_material_switch_clients WHERE session_id=s.id AND client_id=p_client_id AND snapshot_id=p_snapshot_id AND student_id=p_student_id) THEN RAISE EXCEPTION 'Client scope changed' USING ERRCODE='42501'; END IF;
  IF r.request_id IS NOT NULL AND p_request_id=r.request_id AND p_revision IS NOT NULL THEN
   SELECT coalesce((SELECT revision FROM public.live_snapshot_progress WHERE session_id=s.id AND snapshot_id=p_snapshot_id AND student_id=p_student_id),0) INTO actual;
   IF actual IS DISTINCT FROM p_revision THEN RAISE EXCEPTION 'Progress changed' USING ERRCODE='PT409'; END IF;
-  UPDATE public.live_material_switch_clients SET acknowledged_revision=p_revision WHERE session_id=s.id AND client_id=p_client_id;
+  UPDATE public.live_material_switch_clients SET acknowledged_revision=p_revision WHERE session_id=s.id AND client_id=p_client_id AND acknowledged_revision IS DISTINCT FROM p_revision;
  END IF;
  RETURN jsonb_build_object('current',true,'request_id',r.request_id);
 END;
