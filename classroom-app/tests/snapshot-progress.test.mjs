@@ -371,6 +371,32 @@ test('SQL snapshots, legacy reads, authorization, conflicts, and material versio
   assert.deepEqual(retained.passed,['first']);
   assert.equal((await load(applied,student,null)).state.answers['first:text'],'teacher');
 
+  // Explicit reset applies to precisely the incompatible exercises, not all answers.
+  await db.exec('RESET ROLE');
+  const matchingPlan=uuid(91);
+  const matching={...cosmetic,blocks:[{id:'match',type:'matching',title:'Match pairs',items:[{prompt:'old',expected:'one'},{prompt:'new',expected:'two'}]},{id:'keep',type:'text',content:'Other exercise',items:[]}]};
+  await db.query('INSERT INTO teaching_lesson_plans VALUES ($1,$2,1,$3)',[matchingPlan,teacher,matching]);
+  await auth('authenticated',teacher);
+  await db.query('SELECT change_calendar_live_material($1,$2,NULL)',[session,matchingPlan]);
+  const matchId=(await teacherRead()).id;
+  const matchProgress={answers:{'match:pairs':{'0':1},'match:checked':true,'keep:free-field:1':'retained'},position:'match',passed:['match','keep']};
+  await auth('anon');await save(matchId,0,matchProgress);
+  await db.exec('RESET ROLE');
+  await db.query('UPDATE teaching_lesson_plans SET body=$1,revision=2 WHERE id=$2',[{...matching,blocks:[{...matching.blocks[0],items:[{prompt:'corrected',expected:'one'},matching.blocks[0].items[1]]},matching.blocks[1]]},matchingPlan]);
+  const reset=(id,rev,ids)=>value('SELECT apply_active_lesson_revision($1,$2,$3,$4) AS value',[session,id,rev,ids]);
+  await auth('anon');await assert.rejects(()=>reset(matchId,2,['match']),{code:'42501'});
+  await auth('authenticated',otherTeacher);await assert.rejects(()=>reset(matchId,2,['match']),{code:'42501'});
+  await auth('authenticated',teacher);
+  await assert.rejects(()=>apply(matchId,2),e=>e.code==='PT422'&&JSON.stringify(JSON.parse(e.detail))==='["match"]');
+  assert.equal((await teacherRead()).id,matchId);
+  await assert.rejects(()=>reset(matchId,2,['match','keep']),{code:'PT422'});
+  await assert.rejects(()=>reset(matchId,1,['match']),{code:'PT409'});
+  const resetId=await reset(matchId,2,['match']);
+  assert.deepEqual((await load(resetId,student,null)).state,{answers:{'keep:free-field:1':'retained'},position:'match',passed:['keep']});
+  assert.deepEqual((await load(matchId,student,null)).state,matchProgress);
+  await assert.rejects(()=>reset(matchId,2,['match']),{code:'PT409'});
+  await change(version);
+  await change(null);
   // A fresh revision with a fixed-index typed gap accepts answer-key edits,
   // retains text and invalidates the previous grading result.
   await db.exec('RESET ROLE');

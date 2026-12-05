@@ -1,10 +1,10 @@
 -- #328: explicit, revision-checked refresh of an active session's source material.
 -- Staging first. Existing snapshots and assigned homework remain immutable.
 BEGIN;
-CREATE OR REPLACE FUNCTION public.apply_active_lesson_revision(p_session_id uuid,p_expected_snapshot_id uuid,p_expected_revision integer)
+CREATE OR REPLACE FUNCTION public.apply_active_lesson_revision(p_session_id uuid,p_expected_snapshot_id uuid,p_expected_revision integer,p_reset_exercise_ids text[])
 RETURNS uuid LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$
 DECLARE s public.live_sessions%ROWTYPE; old public.live_material_snapshots%ROWTYPE;
- p public.teaching_lesson_plans%ROWTYPE; next_id uuid; compatible text[]; changed text[];
+ p public.teaching_lesson_plans%ROWTYPE; next_id uuid; compatible text[]; changed text[]; affected text[]; approved text[];
 BEGIN
  SELECT * INTO s FROM public.live_sessions WHERE id=p_session_id AND teacher_id=auth.uid() AND status='active' FOR UPDATE;
  IF NOT FOUND THEN RAISE EXCEPTION 'Active lesson unavailable' USING ERRCODE='42501'; END IF;
@@ -65,17 +65,25 @@ BEGIN
  SELECT coalesce(array_agg(id) FILTER(WHERE safe),ARRAY[]::text[]),
         coalesce(array_agg(id) FILTER(WHERE old_shape IS DISTINCT FROM new_shape),ARRAY[]::text[])
  INTO compatible,changed FROM matched;
- -- Navigation and grading marks alone must not block correcting an exercise.
- -- Actual incompatible answers are retained in the old immutable snapshot;
- -- keep blocking structural changes until an explicit archive/review UX exists.
- IF EXISTS (
-  SELECT 1 FROM public.live_snapshot_progress q
-  CROSS JOIN LATERAL jsonb_each(q.state->'answers') AS ans(k,v)
-  WHERE q.session_id=s.id AND q.snapshot_id=old.id
-  AND NOT (split_part(ans.k,':',1)=ANY(compatible))
-  AND split_part(ans.k,':',2) NOT IN ('checked','reset-epoch')
-  AND ans.v NOT IN ('null'::jsonb,'{}'::jsonb,'[]'::jsonb,'""'::jsonb)
- ) THEN RAISE EXCEPTION 'An incompatible answered exercise changed; saved work is protected' USING ERRCODE='PT422'; END IF;
+ -- Return only affected exercise IDs, not student answers. Confirm the exact set
+ -- again under the session lock, so new affected exercises require fresh consent.
+ SELECT coalesce(array_agg(DISTINCT split_part(ans.k,':',1) ORDER BY split_part(ans.k,':',1)),ARRAY[]::text[])
+ INTO affected
+ FROM public.live_snapshot_progress q
+ CROSS JOIN LATERAL jsonb_each(q.state->'answers') AS ans(k,v)
+ WHERE q.session_id=s.id AND q.snapshot_id=old.id
+ AND NOT (split_part(ans.k,':',1)=ANY(compatible))
+ AND split_part(ans.k,':',2) NOT IN ('checked','reset-epoch')
+ AND ans.v NOT IN ('null'::jsonb,'{}'::jsonb,'[]'::jsonb,'""'::jsonb);
+ IF p_reset_exercise_ids IS NULL OR cardinality(p_reset_exercise_ids)>1000 OR array_position(p_reset_exercise_ids,NULL) IS NOT NULL THEN
+  RAISE EXCEPTION 'Invalid reset confirmation' USING ERRCODE='22023';
+ END IF;
+ SELECT coalesce(array_agg(DISTINCT id ORDER BY id),ARRAY[]::text[]) INTO approved FROM unnest(p_reset_exercise_ids) x(id);
+ IF approved IS DISTINCT FROM affected THEN
+  RAISE EXCEPTION 'Changed exercises require confirmation' USING ERRCODE='PT422',DETAIL=to_jsonb(affected)::text;
+ END IF;
+ -- Previous immutable snapshots retain all original answers. The new snapshot
+ -- receives only compatible answers and marks, even after explicit confirmation.
  -- A new immutable snapshot is deliberately distinct, even if an earlier revision had identical content.
  INSERT INTO public.live_material_snapshots(session_id,teacher_id,source_plan_id,source_revision,source_version_id,body)
  VALUES(s.id,s.teacher_id,p.id,p.revision,NULL,p.body) RETURNING id INTO next_id;
@@ -97,7 +105,12 @@ BEGIN
  RETURN next_id;
 END;
 $$;
-REVOKE ALL ON FUNCTION public.apply_active_lesson_revision(uuid,uuid,integer) FROM PUBLIC,anon,authenticated;
-GRANT EXECUTE ON FUNCTION public.apply_active_lesson_revision(uuid,uuid,integer) TO authenticated;
+-- Preserve the existing non-destructive endpoint for older Classroom builds.
+CREATE OR REPLACE FUNCTION public.apply_active_lesson_revision(p_session_id uuid,p_expected_snapshot_id uuid,p_expected_revision integer)
+RETURNS uuid LANGUAGE sql SECURITY DEFINER SET search_path='' AS $$
+ SELECT public.apply_active_lesson_revision(p_session_id,p_expected_snapshot_id,p_expected_revision,ARRAY[]::text[])
+$$;
+REVOKE ALL ON FUNCTION public.apply_active_lesson_revision(uuid,uuid,integer),public.apply_active_lesson_revision(uuid,uuid,integer,text[]) FROM PUBLIC,anon,authenticated;
+GRANT EXECUTE ON FUNCTION public.apply_active_lesson_revision(uuid,uuid,integer),public.apply_active_lesson_revision(uuid,uuid,integer,text[]) TO authenticated;
 NOTIFY pgrst,'reload schema';
 COMMIT;

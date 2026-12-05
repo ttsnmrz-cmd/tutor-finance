@@ -3,7 +3,7 @@ import {defaultMaterialFilters,searchActive,folderScope,folderPath,matchesMateri
 import {MaterialSearchFilters,SearchFilterButton,SearchSuggestions,MaterialListTags} from './MaterialSearchFilters';
 import {ImportDialog,exchangeText} from "../exchange/ExchangeDialogs";
 import {importedPlan} from "../exchange/model";
-import {requestDraftExit} from '../ui/appDialog';
+import {requestDraftExit,appDialog} from '../ui/appDialog';
 import {useEffect,useMemo,useRef,useState} from 'react';
 import {ui,dateLocale,getLanguage,useLanguage} from '../i18n';
 import {VocabularySets} from '../builder/VocabularySets';
@@ -177,12 +177,25 @@ export function MaterialsLibraryPreview({user}:{user:string;onOld:()=>void}){
    if(liveEditBusy)return;
    setLiveEditBusy(true);setError('');
    try{
-    const {error:applyError}=await supabase.rpc('apply_active_lesson_revision',{p_session_id:liveEdit.sessionId,p_expected_snapshot_id:liveEdit.snapshotId,p_expected_revision:saved.revision});
-    if(applyError)throw applyError;
+    const args={p_session_id:liveEdit.sessionId,p_expected_snapshot_id:liveEdit.snapshotId,p_expected_revision:saved.revision};
+    const result=await supabase.rpc('apply_active_lesson_revision',args);
+    if(result.error?.code==='PT422'){
+     let ids:unknown;try{ids=JSON.parse(result.error.details||'null');}catch{throw result.error;}
+     if(!Array.isArray(ids)||!ids.length||!ids.every((id:unknown)=>typeof id==='string'&&id.length>0&&snapshot.body.blocks.some(b=>b.id===id)))throw result.error;
+     const titles=ids.map(id=>snapshot.body.blocks.find(b=>b.id===id)?.title||id).join('; ');
+     const ru=getLanguage()==='ru';
+     const choice=await appDialog(ru?'Обновить упражнение?':'Update exercise?',
+      (ru?'Ответы будут сброшены только в следующих упражнениях: ':'Answers will be reset only in these exercises: ')+titles+
+      (ru?'. Остальные ответы сохранятся. Прежняя версия с ответами останется в истории снимков. Изменения исходного материала уже сохранены.':'. All other answers will be retained. The previous snapshot keeps the original answers. The source material has already been saved.'),
+      [{value:'cancel',label:ru?'Отмена':'Cancel'},{value:'apply',label:ru?'Обновить и сбросить ответы':'Update and reset answers',primary:true}]);
+     if(choice!=='apply')return;
+     const confirmed=await supabase.rpc('apply_active_lesson_revision',{...args,p_reset_exercise_ids:ids});
+     if(confirmed.error)throw confirmed.error;
+    }else if(result.error)throw result.error;
     const {data:material,error:readError}=await supabase.rpc('get_teacher_live_snapshot',{p_session_id:liveEdit.sessionId});
     if(readError||!material?.id||!material.body)throw readError||Error('Snapshot unavailable');
     setSnapshot(material);setLiveSelected(liveEdit.exercise);setLiveEdit(null);
-   }catch(e){const err=e as {code?:string;message?:string};setError(err.code==='PT422'?(getLanguage()==='en'?'An answered exercise changed. The original was saved, but the live lesson was not changed to protect student answers.':'Изменено упражнение с ответами. Материал сохранён, но урок не обновлён, чтобы сохранить ответы ученика.'):err.message||'Could not update lesson');}
+   }catch(e){const err=e as {code?:string;message?:string};setError(err.code==='PT422'?(getLanguage()==='en'?'The affected exercises changed or confirmation is unavailable. The original was saved. Retry updating the lesson.':'Список упражнений с ответами изменился или подтверждение недоступно. Материал сохранён. Повторите обновление урока.'):err.message||'Could not update lesson');}
    finally{setLiveEditBusy(false);}
   };
   return <section className="ml-preview local-materials-preview ml-builder-host">{error&&<p role="alert">{error}</p>}<MaterialBuilder key={liveEdit.row.id+':live-edit'} row={liveEdit.row} repository={repo} folderTitle={sections.find(f=>f.id===liveEdit.row.section_id)?.title||ui('My Materials')} navigation={{folder:liveEdit.row.section_id,material:liveEdit.row.id,exercise:liveEdit.exercise,preview:false}} startInPreview={false} onBack={returnToLesson} onLegacy={returnToLesson} liveApply={apply} liveApplyBusy={liveEditBusy}/></section>;
