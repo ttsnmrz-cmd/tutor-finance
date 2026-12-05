@@ -724,8 +724,16 @@ $studentRoutes=@'
     location = /rest/v1/rpc/get_secure_student_live_status { if ($request_method != POST) { return 405; } proxy_pass http://rest:3000/rpc/get_secure_student_live_status; }
 '@
 $expectedPortal=$expectedRename.Replace('    location / { return 404; }',($studentRoutes+[char]10+'    location / { return 404; }'))
+$workspaceRoutes=(@(
+ '    location = /rest/v1/rpc/get_secure_student_notebook { if ($request_method != POST) { return 405; } proxy_pass http://rest:3000/rpc/get_secure_student_notebook; }',
+ '    location = /rest/v1/rpc/save_secure_student_notebook_entry { if ($request_method != POST) { return 405; } proxy_pass http://rest:3000/rpc/save_secure_student_notebook_entry; }',
+ '    location = /rest/v1/rpc/get_secure_student_vocabulary { if ($request_method != POST) { return 405; } proxy_pass http://rest:3000/rpc/get_secure_student_vocabulary; }',
+ '    location = /rest/v1/rpc/save_secure_student_vocabulary { if ($request_method != POST) { return 405; } proxy_pass http://rest:3000/rpc/save_secure_student_vocabulary; }',
+ '    location = /rest/v1/rpc/add_secure_student_vocabulary_word { if ($request_method != POST) { return 405; } proxy_pass http://rest:3000/rpc/add_secure_student_vocabulary_word; }'
+) -join [char]10)
+$expectedWorkspace=$expectedPortal.Replace('    location / { return 404; }',($workspaceRoutes+[char]10+'    location / { return 404; }'))
 $actualRename=[IO.File]::ReadAllText($renameConfig)
-if([IO.File]::ReadAllText($writeConfig) -cne $expectedEdit -or [IO.File]::ReadAllText($writeOverlay) -cne $expectedEditYaml -or ($actualRename -cne $expectedRename -and $actualRename -cne $expectedPortal) -or [IO.File]::ReadAllText($renameOverlay) -cne $expectedRenameYaml){throw 'Reviewed gateway rules differ. No switch.'}
+if([IO.File]::ReadAllText($writeConfig) -cne $expectedEdit -or [IO.File]::ReadAllText($writeOverlay) -cne $expectedEditYaml -or ($actualRename -cne $expectedRename -and $actualRename -cne $expectedPortal -and $actualRename -cne $expectedWorkspace) -or [IO.File]::ReadAllText($renameOverlay) -cne $expectedRenameYaml){throw 'Reviewed gateway rules differ. No switch.'}
 
 $baselineName='site-prepared-f75a5a081f0a'
 $baseline=Join-Path $root $baselineName
