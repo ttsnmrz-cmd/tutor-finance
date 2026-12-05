@@ -9,6 +9,7 @@ on:
       - 'legacy/supabase/migrations/20261129_teacher_material_numbers.sql'
       - 'legacy/js/calendar-live-entry.js'
       - 'legacy/js/app.js'
+      - 'legacy/js/sidebar-toggle.js'
       - 'legacy/js/platform-admin.js'
       - 'legacy/js/system-health.js'
       - 'tests/platform-admin.test.cjs'
