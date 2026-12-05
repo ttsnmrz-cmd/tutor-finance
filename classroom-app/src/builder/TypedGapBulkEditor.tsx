@@ -2,12 +2,13 @@ import {useMemo,useState} from 'react';
 import type {Block} from '../planning/model';
 import {getLanguage} from '../i18n';
 import {formatOf} from './textFormatting';
-import {formattedBulkBlock,resolveBulkMarkdown} from './bulkMarkdown';
+import {exportBulkMarkdown,formattedBulkBlock,resolveBulkMarkdown} from './bulkMarkdown';
 import {parseTypedGaps,serializeTypedGaps,materializeTypedGaps} from './typedGapBulk';
 import {ExercisePresentation} from './ExercisePreview';
 
 export function TypedGapBulkEditor({block,onChange,manual}:{block:Block;onChange:(b:Block)=>void;manual:React.ReactNode}){
- const original=serializeTypedGaps(block);
+ const exported=useMemo(()=>exportBulkMarkdown(block,'gap'),[block]);
+ const original=exported??serializeTypedGaps(block);
  const [draft,setDraft]=useState(original),[bulk,setBulk]=useState(false),[preview,setPreview]=useState(false);
  const ru=getLanguage()==='ru',tr=(en:string,other:string)=>ru?other:en;
  const parsed=useMemo(()=>parseTypedGaps(draft,true),[draft]);
@@ -19,7 +20,7 @@ export function TypedGapBulkEditor({block,onChange,manual}:{block:Block;onChange
  const next=useMemo(()=>{
   if(unchanged)return block;
   if(!formatted)return null;
-  const candidate=resolveBulkMarkdown(block,formatted);
+  const candidate=resolveBulkMarkdown(block,formatted,exported!==null);
   if(!candidate)return null;
   // Each placeholder must survive as a complete text node token, not a
   // sequence split across differently formatted elements.
@@ -31,7 +32,7 @@ export function TypedGapBulkEditor({block,onChange,manual}:{block:Block;onChange
    if(count!==candidate.items.length)return null;
   }
   return candidate;
- },[block,unchanged,formatted]);
+ },[block,unchanged,formatted,exported]);
  function apply(value:Block){onChange(value);setBulk(false);setPreview(false);}
  function open(){setDraft(original);setPreview(false);setBulk(true);}
  function close(){
