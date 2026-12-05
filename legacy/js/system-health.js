@@ -150,7 +150,7 @@ function ppHealthSamePeriod(a,b) {
 }
 function ppHealthTrend(m,history,now=Date.now()) {
   const current=m.state==='current' ? ppHealthPoint(m.id,m.row,now) : null;
-  if (!current) return {status:'unavailable',points:[]};
+  if (!current) return {status:'unavailable',points:(history?.series?.[m.id]||[]).filter(p=>Date.parse(p.measured_at)>=now-30*ppHealthDay && Date.parse(p.measured_at)<=now)};
   const t=Date.parse(current.measured_at);
   const old=(history?.series?.[m.id]||[]).filter(p=>Date.parse(p.measured_at)<t);
   const points=[...old.filter(p=>Date.parse(p.measured_at)>=t-30*ppHealthDay),current];
@@ -190,13 +190,20 @@ function ppHealthTrend(m,history,now=Date.now()) {
 function ppHealthSigned(value,format) {
   return (value>0?'+':value<0?'−':'')+format(Math.abs(value));
 }
+function ppHealthDeltaFormat(m,value,format) {
+  if(m.kind==='bytes'&&m.source==='usage'){
+    const unit=value>=1e9?[1e9,'GB']:value>=1e6?[1e6,'MB']:value>=1e3?[1e3,'kB']:[1,'B'];
+    return ppAdminFmt(value/unit[0])+' '+unit[1];
+  }
+  return format(value);
+}
 function ppHealthTrendDetails(m,format,history) {
   const trend=ppHealthTrend(m,history);
   const detail=ppAdminEl('details','pp-health-trend');
   const summary=ppAdminEl('summary','pp-health-delta');
   summary.dataset.trend=trend.status;
   const duration=trend.status==='current'?ppAdminFmt(Math.round(trend.hours*10)/10)+' '+ppAdminTr('h','ч'):'24 '+ppAdminTr('h','ч');
-  summary.textContent=trend.status==='current'?ppHealthSigned(trend.delta,format)+' · '+duration:trend.status==='reset'?ppAdminTr('New billing period','Новый расчётный период'):'— · '+duration;
+  summary.textContent=trend.status==='current'?ppHealthSigned(trend.delta,v=>ppHealthDeltaFormat(m,v,format))+' · '+duration:trend.status==='reset'?ppAdminTr('New billing period','Новый расчётный период'):'— · '+duration;
   summary.setAttribute('aria-label',m.label+' · '+ppAdminTr('Growth and history','Прирост и история')+' · '+summary.textContent);
   detail.append(summary);
   const body=ppAdminEl('div','pp-health-history-body');
@@ -210,7 +217,7 @@ function ppHealthTrendDetails(m,format,history) {
   const controls=ppAdminEl('div','pp-health-history-controls'),list=ppAdminEl('div','pp-health-history-list');
   const show=days=>{
     list.replaceChildren();
-    const latest=Date.parse(trend.points.at(-1)?.measured_at);
+    const latest=m.state!=='current'?Date.now():Date.parse(trend.points.at(-1)?.measured_at);
     const points=trend.points.filter(p=>latest-Date.parse(p.measured_at)<=days*ppHealthDay);
     if(!points.length){list.append(ppAdminEl('p','pp-admin-muted',ppAdminTr('No comparable samples yet','Пока нет сопоставимых снимков')));return;}
     const max=Math.max(1,...points.map(p=>p.value));
