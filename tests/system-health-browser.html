@@ -13,7 +13,7 @@ window.getLanguage=()=>language;
 const now=new Date().toISOString();
 const past=new Date(Date.now()-3*86400000).toISOString();
 const reset='2030-01-02T00:00:00Z', deadline='2030-01-18T00:00:00Z';
-const supabaseClient={rpc:async name=>{
+const supabaseClient={supabaseUrl:'https://synthetic.invalid',rpc:async name=>{
   if(name==='get_platform_admin_dashboard_v2')return {data:{version:2,teachers:[]}};
   if(name!=='get_platform_system_health')throw Error('Unexpected request');
   healthCalls++;
@@ -78,6 +78,32 @@ const supabaseClient={rpc:async name=>{
     check(panel.scrollWidth<=document.documentElement.clientWidth,'horizontal overflow in '+lang+' '+theme);
    }
   }
+  // Real renderer: no fabricated baseline, imported history, unit and locale coverage.
+  const snapshot=ppAdminState.health, project=ppHealthProject();
+  const at=new Date(Date.parse(now)-86400000).toISOString();
+  const prior={version:1,project,series:{database_bytes:[{measured_at:at,value:512}],egress_uncached:[{measured_at:at,value:30,quota:100,reset_at:reset}]}};
+  check(row('Размер БД').querySelector('.pp-health-delta').dataset.trend==='unavailable','missing baseline shown as growth');
+  snapshot.history=ppHealthHistoryNormalize(prior,project);
+  ppAdminRender();
+  const delta=row('Размер БД').querySelector('.pp-health-delta');
+  check(delta.dataset.trend==='current'&&delta.textContent.includes('+512 B'),'binary delta missing');
+  delta.click();
+  check(delta.parentElement.open,'history not expandable');
+  check(delta.parentElement.querySelectorAll('.pp-health-history-point').length===2,'history list missing samples');
+  check(row('Некэшированный трафик').querySelector('.pp-health-delta').dataset.trend==='current','same period counter delta missing');
+  const save=ppHealthHistorySave(snapshot.data,snapshot.history,project);
+  check(save.series.database_bytes.length===2,'history save lost prior sample');
+  let rejected=false;try{ppHealthHistoryNormalize(prior,'https://different.invalid');}catch{rejected=true;}
+  check(rejected,'different project accepted');
+  const metric=ppHealthGroups[0][1][0], m=ppHealthModel({measured_at:now,database_bytes:512},metric);
+  check(ppHealthTrend(m,{series:{database_bytes:[{measured_at:at,value:1024}]}}).delta===-512,'negative gauge');
+  check(ppHealthTrend(m,{series:{database_bytes:[{measured_at:at,value:512}]}}).delta===0,'zero delta');
+  check(ppHealthTrend(m,{series:{database_bytes:[{measured_at:at,value:0}]}}).percent===null,'zero baseline');
+  const irregular=new Date(Date.parse(now)-20*3600000).toISOString();
+  check(ppHealthTrend(m,{series:{database_bytes:[{measured_at:irregular,value:500}]}}).hours===20,'irregular interval mislabeled');
+  const counter=ppHealthModel(snapshot.data,ppHealthGroups[1][1][2]);
+  check(ppHealthTrend(counter,{series:{egress_uncached:[{measured_at:at,value:90,reset_at:reset}]}}).status==='unavailable','counter decrease');
+  check(ppHealthTrend(counter,{series:{egress_uncached:[{measured_at:at,value:90,reset_at:'2029-12-01T00:00:00.000Z'}]}}).status==='reset','reset treated as negative growth');
   fail=true;
   await ppAdminLoadHealth(true);
   check(healthCalls===2 && panel.textContent.includes('Не удалось обновить данные'),'refresh failure not reported');
