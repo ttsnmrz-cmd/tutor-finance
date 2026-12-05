@@ -38,7 +38,7 @@ export function TypedGapBulkEditor({block,onChange,manual}:{block:Block;onChange
   if(next){apply(next);return;}
    // An invalid draft stays visible; only the explicit Cancel action discards it.
  }
- const errors={unclosed:tr('Close the answer with **.','Закройте ответ двумя звёздочками.'),empty:tr('Enter an answer between ** markers.','Впишите ответ между звёздочками.'),multiline:tr('Keep each marked answer on one line.','Оставьте каждый отмеченный ответ на одной строке.'),'raw-gap':tr('Replace underscores with **answer**.','Замените подчёркивания на **ответ**.')};
+ const errors={ambiguous:tr('Use exactly ** for answers and [b]text[/b] for bold text.','Используйте ровно ** для ответов и [b]текст[/b] для жирного текста.'),unclosed:tr('Close the answer with **.','Закройте ответ двумя звёздочками.'),empty:tr('Enter an answer between ** markers.','Впишите ответ между звёздочками.'),multiline:tr('Keep each marked answer on one line.','Оставьте каждый отмеченный ответ на одной строке.'),'raw-gap':tr('Replace underscores with **answer**.','Замените подчёркивания на **ответ**.')};
  return <div className="mb-typed-gap-author">
   <div className="mb-tf-buttons" role="group"><button type="button" aria-pressed={!bulk} onClick={()=>{if(bulk)close();}}>{tr('Manual Input','Ручной ввод')}</button><button type="button" aria-pressed={bulk} onClick={()=>{if(!bulk)open();}}>{tr('Bulk Edit','Массовый ввод')}</button></div>
   {!bulk?manual:<section className="mb-inline-bulk" aria-label={tr('Bulk Edit','Массовое редактирование')}>
