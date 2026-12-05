@@ -218,3 +218,94 @@ test('materials and builder system controls use shared message IDs, not authored
  assert.equal(catalogs.en['builder.deleteExerciseConfirm'],'Delete this exercise from the draft? Published versions and student answers will not change.');
  assert.equal(catalogs.ru['builder.deleteExerciseConfirm'],'Удалить это упражнение из черновика? Опубликованные версии и ответы учеников не изменятся.');
 });
+
+test('live workspace and preview toolbar use typed shared system labels',()=>{
+ const catalogs=Object.fromEntries(['ru','en','pl'].map(l=>[l,JSON.parse(read('localization/'+l+'.json'))]));
+ const expected={
+  "classroom-app/src/live/LiveWorkspace.tsx": [
+    "live.loadingLessons",
+    "live.sessions",
+    "live.sessionDescription",
+    "live.student",
+    "live.chooseStudent",
+    "live.startDemoSession",
+    "live.lesson",
+    "live.noSessions",
+    "live.backSessions",
+    "live.followTeacher",
+    "live.bringStudent",
+    "live.followMe",
+    "live.pointer",
+    "live.stop",
+    "live.start",
+    "settings.timer",
+    "live.takeEditingControl",
+    "live.editingControlHint",
+    "live.takeControl",
+    "live.unsavedNotes",
+    "live.recoverNotes",
+    "live.keepServerNotes",
+    "live.teacherOpened",
+    "live.noExercises",
+    "live.exercise",
+    "live.loadingLesson",
+    "live.resizeNotes",
+    "live.lessonStages",
+    "live.lessonPlan",
+    "live.emptyStage",
+    "lessonStatus.conducted",
+    "live.exercises",
+    "live.exerciseActions",
+    "live.focusExercise",
+    "live.notes",
+    "format.bold",
+    "format.italic",
+    "format.bullets",
+    "live.sharedNotes",
+    "live.pronunciationCard",
+    "live.closePronunciation",
+    "live.showIpa",
+    "live.addPronunciationNotes",
+    "live.ipaTranscription",
+    "live.accent",
+    "live.unspecifiedAccent",
+    "live.dictionaryVariants",
+    "live.chooseVariant",
+    "live.teacherComment",
+    "live.checkingPronunciation"
+  ],
+  "classroom-app/src/builder/PreviewWorkspaceTools.tsx": [
+    "live.pronounce",
+    "live.sendToNotes",
+    "live.pointer",
+    "live.draw",
+    "common.clear",
+    "common.done",
+    "settings.timer",
+    "live.followRequiresSession",
+    "live.bringHere",
+    "live.fillers",
+    "common.reset",
+    "builder.back",
+    "live.notes",
+    "live.closeNotes",
+    "format.toolbar",
+    "format.bold",
+    "format.underline",
+    "format.bulletedList"
+  ]
+};
+ for(const [file,ids] of Object.entries(expected)){
+  const src=read(file);
+  for(const id of ids){
+   assert.ok(src.includes("t('"+id+"')"),file+': '+id);
+   for(const locale of ['ru','en','pl'])assert.ok(catalogs[locale][id],locale+': '+id);
+  }
+ }
+ assert.equal(catalogs.en['live.takeEditingControl'],'Take editing control');
+ assert.equal(catalogs.ru['live.keepServerNotes'],'Оставить версию с сервера');
+ const workspace=read('classroom-app/src/live/LiveWorkspace.tsx');
+ assert.ok(workspace.includes('card.word'));
+ assert.ok(workspace.includes('card.comment'));
+ assert.ok(workspace.includes("p_title:'My evening'"));
+});
