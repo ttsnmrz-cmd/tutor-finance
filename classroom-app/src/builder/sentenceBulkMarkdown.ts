@@ -15,8 +15,8 @@ export function serializeSentenceBulk(item:SentenceItem):string{
 
 // Slice the shared inline parser's DOM into the existing tile boundaries.
 // No tags or Markdown syntax become spelling/order keys.
-function formattedTiles(source:string,old:SentenceTile[]):SentenceTile[]{
- const rich=labelMarkdown(source),plain=rich?.plain??source;
+function formattedTiles(source:string,old:SentenceTile[],rich=labelMarkdown(source)):SentenceTile[]{
+ const plain=rich?.plain??source;
  const tiles=rebuildSentence(plain,old);
  if(!rich)return tiles;
  const root=document.createElement('div');root.innerHTML=rich.html;
@@ -79,4 +79,15 @@ export function reconcileSentenceBulk(items:SentenceItem[],value:string):Sentenc
   const tiles=formattedTiles(source,item.sentenceTiles);
   return updateSentence(item,tiles);
  });
+}
+
+// Apply only the clipboard fragment, not pre-existing literal Markdown.
+// The sentence authoring textarea stays plain; styles belong to its tiles.
+export function pasteSentenceMarkdown(item:SentenceItem,before:string,source:string,after:string):SentenceItem|null{
+ const parsed=labelMarkdown(source.replace(/[\r\n\u2028\u2029]+/g,' '));
+ if(!parsed)return null;
+ const root=document.createElement('div'),fragment=document.createElement('template');fragment.innerHTML=parsed.html;
+ root.append(document.createTextNode(before),fragment.content,document.createTextNode(after));
+ const plain=before+parsed.plain+after;
+ return updateSentence(item,formattedTiles(plain,item.sentenceTiles,{plain,html:root.innerHTML}));
 }
