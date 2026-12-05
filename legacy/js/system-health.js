@@ -148,19 +148,24 @@ function ppHealthSamePeriod(a,b) {
   return !!a.reset_at && a.reset_at===b.reset_at &&
     Date.parse(a.measured_at)<Date.parse(a.reset_at) && Date.parse(b.measured_at)<Date.parse(b.reset_at);
 }
-function ppHealthTrend(m,history,now=Date.now()) {
+function ppHealthTrend(m,history,now=Date.now(),days=1) {
+  days=[1,7,30].includes(days)?days:1;
   const current=m.state==='current' ? ppHealthPoint(m.id,m.row,now) : null;
   if (!current) return {status:'unavailable',points:(history?.series?.[m.id]||[]).filter(p=>Date.parse(p.measured_at)>=now-30*ppHealthDay && Date.parse(p.measured_at)<=now)};
   const t=Date.parse(current.measured_at);
   const old=(history?.series?.[m.id]||[]).filter(p=>Date.parse(p.measured_at)<t);
   const points=[...old.filter(p=>Date.parse(p.measured_at)>=t-30*ppHealthDay),current];
-  const candidates=old.filter(p=>t-Date.parse(p.measured_at)>=6*3600000 && t-Date.parse(p.measured_at)<=48*3600000);
-  const base=candidates.sort((a,b)=>Math.abs(t-Date.parse(a.measured_at)-ppHealthDay)-Math.abs(t-Date.parse(b.measured_at)-ppHealthDay))[0];
+  // Daily history retains the existing 6–48h comparison window.
+  // Weekly/monthly samples must be near the chosen interval, not merely the oldest point.
+  const [min,max]=days===1?[6*3600000,48*3600000]:days===7?[6*ppHealthDay,8*ppHealthDay]:[27*ppHealthDay,33*ppHealthDay];
+  const candidates=old.filter(p=>t-Date.parse(p.measured_at)>=min && t-Date.parse(p.measured_at)<=max);
+  const base=candidates.sort((a,b)=>Math.abs(t-Date.parse(a.measured_at)-days*ppHealthDay)-Math.abs(t-Date.parse(b.measured_at)-days*ppHealthDay))[0];
   const counter=ppHealthCounters.has(m.id);
   if (!base) return {status:'unavailable',points};
   if (counter && !ppHealthSamePeriod(current,base)) return {status:current.reset_at && base.reset_at && current.reset_at!==base.reset_at?'reset':'unavailable',points};
   const delta=current.value-base.value,hours=(t-Date.parse(base.measured_at))/3600000;
-  if (counter && delta<0) return {status:'unavailable',points};
+  const interval=old.filter(p=>Date.parse(p.measured_at)>=Date.parse(base.measured_at)).sort((a,b)=>a.measured_at.localeCompare(b.measured_at)).concat(current);
+  if (counter && (delta<0||interval.some((p,i)=>i>0&&(!ppHealthSamePeriod(p,base)||p.value<interval[i-1].value)))) return {status:'unavailable',points};
   const result={status:'current',points,delta,hours,percent:!counter&&base.value>0?delta/base.value*100:null,base,current};
   // Conservative estimates: >=3 samples spanning >=48h, same period and quota,
   // no counter decrease, only project exhaustion before known reset.
@@ -197,12 +202,13 @@ function ppHealthDeltaFormat(m,value,format) {
   }
   return format(value);
 }
-function ppHealthTrendDetails(m,format,history) {
-  const trend=ppHealthTrend(m,history);
+function ppHealthTrendDetails(m,format,history,days=1) {
+  const now=Date.now(),trend=ppHealthTrend(m,history,now,days);
+  const daily=days===1?trend:ppHealthTrend(m,history,now,1);
   const detail=ppAdminEl('details','pp-health-trend');
   const summary=ppAdminEl('summary','pp-health-delta');
   summary.dataset.trend=trend.status;
-  const duration=trend.status==='current'?ppAdminFmt(Math.round(trend.hours*10)/10)+' '+ppAdminTr('h','ч'):'24 '+ppAdminTr('h','ч');
+  const duration=trend.status==='current'?(days===1?ppAdminFmt(Math.round(trend.hours*10)/10)+' '+ppAdminTr('h','ч'):ppAdminFmt(Math.round(trend.hours/24*10)/10)+' '+ppAdminTr('d','д')):days===1?'24 '+ppAdminTr('h','ч'):days+' '+ppAdminTr('d','д');
   summary.textContent=trend.status==='current'?ppHealthSigned(trend.delta,v=>ppHealthDeltaFormat(m,v,format))+' · '+duration:trend.status==='reset'?ppAdminTr('New billing period','Новый расчётный период'):'— · '+duration;
   summary.setAttribute('aria-label',m.label+' · '+ppAdminTr('Growth and history','Прирост и история')+' · '+summary.textContent);
   detail.append(summary);
@@ -211,14 +217,15 @@ function ppHealthTrendDetails(m,format,history) {
   if(trend.status==='current'){
     body.append(ppAdminEl('p','',ppAdminTr('Comparison','Сравнение')+': '+ppAdminDate(trend.base.measured_at)+' → '+ppAdminDate(trend.current.measured_at)));
     if(trend.percent!==null&&Number.isFinite(trend.percent))body.append(ppAdminEl('p','',ppHealthSigned(trend.percent,v=>ppAdminFmt(Math.round(v*10)/10)+'%')));
-    if(trend.forecast)body.append(ppAdminEl('p','',ppAdminTr('Estimated limit date','Прогноз достижения лимита')+': '+ppAdminDate(trend.forecast)));
-    if(trend.anomaly)body.append(ppAdminEl('p','pp-health-growth-warning',ppAdminTr('Unusual growth: ≥3× recent median rate','Необычный рост: ≥3× медианной скорости')));
   }
-  const controls=ppAdminEl('div','pp-health-history-controls'),list=ppAdminEl('div','pp-health-history-list');
+  if(daily.forecast)body.append(ppAdminEl('p','',ppAdminTr('Estimated limit date','Прогноз достижения лимита')+': '+ppAdminDate(daily.forecast)));
+  if(daily.anomaly)body.append(ppAdminEl('p','pp-health-growth-warning',ppAdminTr('Unusual growth: ≥3× recent median rate','Необычный рост: ≥3× медианной скорости')));
+  const list=ppAdminEl('div','pp-health-history-list');
   const show=days=>{
     list.replaceChildren();
     const latest=m.state!=='current'?Date.now():Date.parse(trend.points.at(-1)?.measured_at);
     const points=trend.points.filter(p=>latest-Date.parse(p.measured_at)<=days*ppHealthDay);
+    if(trend.base&&!points.some(p=>p.measured_at===trend.base.measured_at))points.unshift(trend.base);
     if(!points.length){list.append(ppAdminEl('p','pp-admin-muted',ppAdminTr('No comparable samples yet','Пока нет сопоставимых снимков')));return;}
     const max=Math.max(1,...points.map(p=>p.value));
     for(const p of [...points].reverse()){
@@ -231,8 +238,7 @@ function ppHealthTrendDetails(m,format,history) {
       list.append(line);
     }
   };
-  controls.append(ppAdminButton(ppAdminTr('7 days','7 дней'),()=>show(7)),ppAdminButton(ppAdminTr('30 days','30 дней'),()=>show(30)));
-  show(7);body.append(controls,list);detail.append(body);
+  show(days);body.append(list);detail.append(body);
   return detail;
 }
 function ppHealthHistoryActions(snapshot) {
@@ -295,7 +301,7 @@ function ppHealthHistoryActions(snapshot) {
   return wrap;
 }
 
-function ppHealthRow(data,metric,history) {
+function ppHealthRow(data,metric,history,days=1) {
   const m = ppHealthModel(data,metric);
   const {id,kind,source,row,state,quota,badgeStatus} = m;
   const format = kind === 'bytes' ? value=>ppHealthBytes(value,source) : ppAdminFmt;
@@ -354,7 +360,7 @@ function ppHealthRow(data,metric,history) {
   });
   // Details must be inside the description for valid dl markup.
   dd.append(info);
-  if(ppHealthHistoryIds.includes(id)) dd.append(ppHealthTrendDetails(m,format,history));
+  if(ppHealthHistoryIds.includes(id)) dd.append(ppHealthTrendDetails(m,format,history,days));
   item.append(ppAdminEl('dt','',m.label),dd);
   return item;
 }
@@ -406,8 +412,23 @@ function ppAdminRenderHealth(panel) {
     const [label,metrics] = ppHealthGroups[idx];
     const card = ppAdminEl('section','pp-admin-chart pp-health-card'+(idx===1?' quota':''));
     const list = ppAdminEl('dl','');
-    for (const metric of metrics) list.append(ppHealthRow(snapshot?.data,metric,snapshot?.history));
-    card.append(ppAdminEl('h3','',ppAdminTr(...label)),list);
+    const days=snapshot?.historyDays??1;
+    for (const metric of metrics) list.append(ppHealthRow(snapshot?.data,metric,snapshot?.history,days));
+    const heading=ppAdminEl('h3','',ppAdminTr(...label));
+    if(idx===1){
+      const toolbar=ppAdminEl('div','pp-health-quota-heading'),period=ppAdminEl('div','pp-health-period');
+      period.setAttribute('role','group');period.setAttribute('aria-label',ppAdminTr('History comparison period','Период сравнения истории'));
+      for(const value of [1,7,30]){
+        const b=ppAdminButton(value===1?'24 '+ppAdminTr('h','ч'):value+' '+ppAdminTr('d','д'),()=>{
+          if(!snapshot||!ppAdminAuthorized()||ppAdminState.health!==snapshot)return;
+          snapshot.historyDays=value;ppHealthRenderPage();
+          panel.querySelector('.pp-health-period button[data-days="'+value+'"]')?.focus();
+        });
+        b.dataset.days=String(value);b.setAttribute('aria-pressed',String(days===value));b.disabled=!snapshot;
+        period.append(b);
+      }
+      toolbar.append(heading,period);card.append(toolbar,list);
+    }else card.append(heading,list);
     grid.append(card);
   }
   const status = ppAdminEl('p','pp-admin-muted pp-health-refresh-status',snapshot?.error
@@ -458,7 +479,7 @@ async function ppAdminLoadHealth(force = false) {
     ppHealthRenderPage();
     return;
   }
-  const snapshot = {owner, data:previous?.data, loadedAt:previous?.loadedAt, history:previous?.history, historyExport:previous?.historyExport, loading:true};
+  const snapshot = {owner, data:previous?.data, loadedAt:previous?.loadedAt, history:previous?.history, historyExport:previous?.historyExport, historyDays:previous?.historyDays??1, loading:true};
   ppAdminState.health = snapshot;
   ppHealthRenderPage();
   try {
