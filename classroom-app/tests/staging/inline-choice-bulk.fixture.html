@@ -33,9 +33,11 @@ try{
  const gap={id:'gap',type:'gaps',content:'',items:[],choiceMode:'typed'};
  function GapFixture(){const [value,setValue]=useState(gap);return React.createElement(TypedGapBulkEditor,{block:value,onChange:next=>{applied=next;setValue(next)},manual:React.createElement('div',null,'Manual surface')});}
  flushSync(()=>root.render(React.createElement(GapFixture)));flushSync(()=>button('Bulk Edit').click());check(!document.querySelector('.mb-inline-bulk input[type=checkbox]'),'gap Markdown checkbox must not exist');
- change('[b]Read[/b] __carefully__ and **aisle seat**.');flushSync(()=>button('Manual Input').click());
- check(!input()&&applied.items[0].expected==='aisle seat'&&applied.editorFormatting.content.html.includes('<strong>Read</strong>')&&applied.editorFormatting.content.html.includes('<u>carefully</u>'),'gap Markdown lost answer or formatting');
- const savedGap=applied;flushSync(()=>button('Bulk Edit').click());check(input().value==='[b]Read[/b] __carefully__ and **aisle seat**.','formatted gap did not reopen as Markdown');flushSync(()=>button('Manual Input').click());check(!input()&&applied===savedGap,'unchanged gap reopened or saved again');flushSync(()=>button('Bulk Edit').click());change(input().value.replace('carefully','slowly'));flushSync(()=>button('Manual Input').click());check(!input()&&applied.editorFormatting.content.html.includes('<u>slowly</u>')&&applied.items[0]===savedGap.items[0],'gap Markdown edit lost format or answer metadata');
+ change('Read carefully and **aisle seat**.');flushSync(()=>button('Manual Input').click());
+ check(!input()&&applied.items[0].expected==='aisle seat'&&applied.content==='Read carefully and ____.','gap answer grammar broken');
+ const savedGap=applied;flushSync(()=>button('Bulk Edit').click());check(input().value==='Read carefully and **aisle seat**.','gap should reopen without formatting markers');flushSync(()=>button('Manual Input').click());check(!input()&&applied===savedGap,'unchanged gap reopened or saved again');
+ flushSync(()=>button('Bulk Edit').click());change('==Read== slowly and **aisle seat**.');flushSync(()=>button('Manual Input').click());
+ check(!input()&&applied.content==='==Read== slowly and ____.'&&applied.items[0]===savedGap.items[0]&&!applied.editorFormatting?.content?.html?.includes('background-color'),'gap bulk must preserve plain text and answer metadata');
  const metadata={...gap,content:'____',items:[{expected:'aisle seat',prompt:'aisle seat',gapSize:'long'}]};
  check(formattedBulkBlock(metadata,'gap').items[0]===metadata.items[0],'gap metadata altered');
  check(formattedBulkBlock({...metadata,content:'||____||'},'gap')===null,'hidden gap allowed');
