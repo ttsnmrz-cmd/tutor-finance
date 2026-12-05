@@ -48,6 +48,11 @@ html[data-theme=dark] .ml-dialog .pp-framework-option[data-selected=true],html[d
 .pp-overview-actions{display:flex;justify-content:flex-start}
 @media(max-width:620px){.pp-section-overview{padding:12px;gap:14px}.pp-overview-guide{gap:14px}}
 
-.ml-dialog .pp-framework-footer{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:24px}
-.ml-dialog .pp-framework-footer .pp-framework-optout{margin-inline-end:auto;max-width:100%;align-items:center;min-height:32px}
-@media(max-width:420px){.ml-dialog .pp-framework-footer .pp-framework-optout{flex:1 0 100%}}
+.ml-dialog .pp-framework-footer{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:12px}
+.ml-dialog .pp-framework-footer .pp-framework-optout{flex:1 1 190px;min-width:0;margin-inline-end:auto;max-width:100%;align-items:center;min-height:32px}
+/* Wrap the opt-out and the action group, never individual dialog actions. */
+.ml-dialog .pp-dialog-action-pair{display:flex;align-items:center;justify-content:flex-end;gap:10px;flex:0 0 auto;margin-inline-start:auto;max-width:100%}
+.ml-dialog .pp-dialog-action-pair>button{flex:0 0 auto;white-space:nowrap;margin:0}
+.pp-overview-top-actions{display:flex;align-items:center;justify-content:flex-end;gap:10px;flex-wrap:wrap;min-width:0;max-width:100%;margin-inline-start:auto}
+.pp-overview-top-actions .pp-overview-add-top{white-space:nowrap;flex:0 0 auto}
+@media(max-width:420px){.ml-dialog .pp-framework-footer .pp-framework-optout{flex-basis:100%}.pp-overview-top-actions{justify-content:flex-start;margin-inline-start:0}}
