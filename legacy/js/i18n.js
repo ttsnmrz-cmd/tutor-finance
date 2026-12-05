@@ -2284,7 +2284,10 @@
   // Dictionaries are immutable after initialization. Do not sort hundreds of
   // entries for every text node and attribute during startup or a DOM update.
   const dictionaryKeys=Object.fromEntries(Object.entries(dictionaries).map(([locale,map])=>[locale,Object.keys(map).sort((a,b)=>b.length-a.length)]));
-  let language = localStorage.getItem(STORAGE_KEY) === 'en' ? 'en' : 'ru';
+  const normalizeLanguage=value=>value==='en'||value==='pl'?value:'ru';
+  const nextLanguage=value=>value==='ru'?'en':value==='en'?'pl':'ru';
+  const languageNames={ru:'Русский',en:'English',pl:'Polski'};
+  let language = normalizeLanguage(localStorage.getItem(STORAGE_KEY));
   const originalStatusLabels = {
     pending:'Запланировано', conducted:'Проведено', rescheduled:'Перенесено',
     cancelled_charge:'Отменено — списать', cancelled_free:'Отменено — не списывать'
@@ -2295,8 +2298,9 @@
     const trimmed=value.trim();
     if(Object.hasOwn(exact,trimmed))return value.replace(trimmed,exact[trimmed]);
     let result = value;
-    const map = dictionaries[language];
-    dictionaryKeys[language].forEach(key => {
+    const fallbackLocale=language==='pl'?'en':language;
+    const map = dictionaries[fallbackLocale];
+    dictionaryKeys[fallbackLocale].forEach(key => {
       if (result.includes(key)) result = result.split(key).join(map[key]);
     });
     return result;
@@ -2332,9 +2336,10 @@
   }
   function updateButtons() {
     document.querySelectorAll('[data-language-toggle]').forEach(el => {
-      el.textContent = language === 'ru' ? 'EN' : 'RU';
-      el.setAttribute('aria-label', language === 'ru' ? 'Switch to English' : 'Переключить на русский');
-      el.title = language === 'ru' ? 'Switch to English' : 'Переключить на русский';
+      const next=nextLanguage(language);
+      el.textContent = next.toUpperCase();
+      el.setAttribute('aria-label', languageNames[next]);
+      el.title = languageNames[next];
     });
     document.documentElement.lang = language;
     if (typeof statusLabels !== 'undefined') {
@@ -2344,7 +2349,8 @@
     }
   }
   function setLanguage(next) {
-    language = next === 'en' ? 'en' : 'ru';
+    if(!['en','ru','pl'].includes(next))return;
+    language = next;
     try { localStorage.setItem(STORAGE_KEY, language); localStorage.setItem('mec:language', language); } catch {}
     updateButtons();
     window.dispatchEvent(new CustomEvent('profiprofit:language',{detail:{language}}));
@@ -2357,11 +2363,11 @@
     if (typeof renderTeacherHeaderGreeting === 'function') renderTeacherHeaderGreeting();
     if (typeof applyTheme === 'function') { try { applyTheme(localStorage.getItem('profiprofit-theme') === 'dark' ? 'dark' : 'light'); } catch(e) { applyTheme('light'); } }
   }
-  window.addEventListener('classroom:language', event => { const next=event.detail?.language; if ((next==='en'||next==='ru') && next!==language) setLanguage(next); });
+  window.addEventListener('classroom:language', event => { const next=event.detail?.language; if ((next==='en'||next==='ru'||next==='pl') && next!==language) setLanguage(next); });
   window.ppSharedMessage = id => Object.hasOwn(sharedMessages.en,id)?sharedMessage(id,language):undefined;
   window.getLanguage = () => language;
   window.setLanguage = setLanguage;
-  window.toggleLanguage = () => setLanguage(language === 'ru' ? 'en' : 'ru');
+  window.toggleLanguage = () => setLanguage(nextLanguage(language));
   // Listen in capture so a profile/menu handler cannot swallow a language click.
   document.addEventListener('click', event => { const toggle = event.target.closest?.('[data-language-toggle]'); if (!toggle || toggle.disabled) return; event.preventDefault(); window.toggleLanguage(); }, true);
   document.addEventListener('DOMContentLoaded', () => {

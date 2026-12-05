@@ -2,7 +2,7 @@ import React from 'react';
 import {createRoot} from 'react-dom/client';
 import type {SupabaseClient} from '@supabase/supabase-js';
 import {setProfiProfitSupabase} from './supabase';
-import {setLanguage} from './i18n';
+import {setLanguage,normalizeLanguage} from './i18n';
 import {MaterialsLibraryPreview} from './materials/MaterialsLibraryPreview';
 import {ExercisePreview} from './builder/ExercisePreview';
 import {mountStudentNotesWidth} from './builder/NotesWidthHandle';
@@ -11,7 +11,7 @@ declare global {interface Window {mountProfiProfitMaterials?: (target:HTMLElemen
 window.mountProfiProfitMaterials=(target,userId,client)=>{
  setProfiProfitSupabase(client);
  target.setAttribute('data-classroom-root','');
- const syncLanguage=()=>{const preferred=localStorage.getItem('profiprofit-language');setLanguage(preferred==='en'?'en':'ru');};
+ const syncLanguage=()=>{const preferred=localStorage.getItem('profiprofit-language');setLanguage(normalizeLanguage(preferred));};
  syncLanguage();
  window.addEventListener('profiprofit:language',syncLanguage);
  const root=createRoot(target);
@@ -36,7 +36,7 @@ type HomeworkOptions={id:string;answers:Record<string,unknown>;readOnly:boolean;
  setProfiProfitSupabase(client);
  target.setAttribute('data-classroom-root','');
  target.classList.add('profiprofit-student-lesson');
- setLanguage(localStorage.getItem('profiprofit-language')==='en'?'en':'ru');
+ setLanguage(normalizeLanguage(localStorage.getItem('profiprofit-language')));
  const root=createRoot(target);
  root.render(<ExercisePreview plan={plan} selected={plan.blocks?.[0]?.id||''} onBack={()=>{}} scopeKey={'homework:'+options.id} studentMode assetScope={options.id.startsWith('review:')?'':'public-image:'+JSON.stringify({studentId:new URLSearchParams(location.search).get('student'),assignmentId:options.id})} homework={options}/>);
  return ()=>root.unmount();
@@ -45,7 +45,7 @@ type HomeworkOptions={id:string;answers:Record<string,unknown>;readOnly:boolean;
 import {StudentNotebook} from './builder/StudentNotebook';
 (window as Window & {mountProfiProfitNotebook?:(target:HTMLElement,accessToken:string,client:SupabaseClient,onClose:()=>void,initialText?:string)=>()=>void}).mountProfiProfitNotebook=(target,accessToken,client,onClose,initialText)=>{
  setProfiProfitSupabase(client);
- setLanguage(localStorage.getItem('profiprofit-language')==='en'?'en':'ru');
+ setLanguage(normalizeLanguage(localStorage.getItem('profiprofit-language')));
  target.setAttribute('data-classroom-root','');
  const root=createRoot(target);
  root.render(<StudentNotebook client={client} accessToken={accessToken} onClose={onClose} initialText={initialText}/>);
@@ -57,7 +57,7 @@ import {StudentNotebook} from './builder/StudentNotebook';
 
 import {StudentVocabulary} from './builder/StudentVocabulary';
 (window as Window&{mountProfiProfitVocabulary?:(target:HTMLElement,token:string,client:SupabaseClient,onClose:()=>void)=>()=>void}).mountProfiProfitVocabulary=(target,token,client,onClose)=>{
- setLanguage(localStorage.getItem('profiprofit-language')==='en'?'en':'ru');
+ setLanguage(normalizeLanguage(localStorage.getItem('profiprofit-language')));
  target.setAttribute('data-classroom-root','');const root=createRoot(target);
  root.render(<StudentVocabulary client={client} token={token} onClose={onClose}/>);return ()=>root.unmount();
 };

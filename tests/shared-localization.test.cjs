@@ -9,7 +9,7 @@ const read=p=>fs.readFileSync(path.join(root,p),'utf8');
 test('shared catalogs have parity and generated sources are current',()=>{
  execFileSync(process.execPath,['scripts/generate-localization.cjs','--check'],{cwd:root});
  const registry=JSON.parse(read('localization/locales.json'));
- assert.equal(registry.locales.pl.released,false,'Polish must remain disabled until full migration');
+ assert.equal(registry.locales.pl.released,true,'Polish beta is selectable after schema migration');
  assert.equal(JSON.parse(read('localization/pl.json'))['navigation.materials'],'Materiały');
 });
 test('legacy navigation uses stable shared IDs and preserves RU/EN switching',()=>{
@@ -28,17 +28,18 @@ test('legacy navigation uses stable shared IDs and preserves RU/EN switching',()
   const text={nodeType:3,parentElement:nav};
   for(const node of [nav,text]){
    let value=' '+ru[id]+' ';
-   for(const locale of ['en','ru','en','ru']){
+   for(const locale of ['en','ru','pl','en','ru']){
     window.setLanguage(locale);
     value=window.translatePilot(value,node);
-    assert.equal(value,' '+(locale==='en'?en:ru)[id]+' ');
+    assert.equal(value,' '+(locale==='pl'?JSON.parse(read('localization/pl.json')):locale==='en'?en:ru)[id]+' ');
     assert.equal(window.translatePilot(value,node),value);
    }
   }
   assert.equal(window.readShared(id,'unknown'),en[id]);
  }
  window.setLanguage('pl');
- assert.notEqual(window.getLanguage(),'pl','unreleased language must not be selectable');
+ assert.equal(window.getLanguage(),'pl','Polish is selectable');
+ assert.equal(window.ppSharedMessage('navigation.materials'),'Materiały');
  assert.equal(window.readShared('navigation.materials','pl'),'Materiały');
 });
 test('React library and root selectors use the shared Materials key',()=>{
@@ -65,7 +66,7 @@ test('settings/profile shared keys preserve RU/EN and leave nonlabels untouched'
   const selector=profile?'#profile-menu':'#tab-settings';
   const node={nodeType:1,closest:s=>s===selector?{}:null};
   let text=' '+catalogs.ru[id]+' ';
-  for(const locale of ['en','ru','en','ru']){
+  for(const locale of ['en','ru','pl','en','ru']){
    window.setLanguage(locale);
    text=window.translateScoped(text,node);
    assert.equal(text,' '+catalogs[locale][id]+' ',id);
@@ -89,7 +90,7 @@ test('dashboard/calendar shared keys and status labels retain canonical codes',(
  vm.runInNewContext(instrumented,{window,document:doc,statusLabels,localStorage:{getItem(){return 'ru'},setItem(){}},CustomEvent:class{}});
  const catalogs=Object.fromEntries(['ru','en','pl'].map(l=>[l,JSON.parse(read('localization/'+l+'.json'))]));
  const ids={pending:'pending',conducted:'conducted',rescheduled:'rescheduled',cancelled_charge:'cancelledCharge',cancelled_free:'cancelledFree'};
- for(const locale of ['en','ru','en','ru']){
+ for(const locale of ['en','ru','pl','en','ru']){
   window.setLanguage(locale);
   for(const [code,id] of Object.entries(ids))assert.equal(statusLabels[code],catalogs[locale]['lessonStatus.'+id]);
   for(const id of Object.keys(catalogs.en).filter(k=>/^(dashboard|calendar)\./.test(k))){
@@ -115,7 +116,7 @@ test('student and payment system messages use shared IDs without changing stored
  vm.runInNewContext(instrumented,{window,document:doc,localStorage:{getItem(){return 'ru'},setItem(){}},CustomEvent:class{}});
  const catalogs=Object.fromEntries(['ru','en','pl'].map(l=>[l,JSON.parse(read('localization/'+l+'.json'))]));
  const paymentSource=read('legacy/js/payment-creation.js');
- for(const locale of ['en','ru','en','ru']){
+ for(const locale of ['en','ru','pl','en','ru']){
   window.setLanguage(locale);
   for(const id of Object.keys(catalogs.en).filter(k=>k.startsWith('students.'))){
    assert.equal(window.studentKey('old copy',id),catalogs[locale][id],id);

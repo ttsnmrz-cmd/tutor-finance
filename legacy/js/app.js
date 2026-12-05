@@ -85,7 +85,8 @@ function ppLegacyTeacherAppearance(user){
   if(!owner)localStorage.setItem(key,user.id);
  }catch{}
  const metadata=user.user_metadata?.interface_language;
- const language=metadata==='en'||metadata==='ru'?metadata:(useLegacy?window.getLanguage?.():'ru')==='en'?'en':'ru';
+ const preferred=useLegacy?window.getLanguage?.():'ru';
+ const language=['en','ru','pl'].includes(metadata)?metadata:['en','ru','pl'].includes(preferred)?preferred:'ru';
  try{return {
   theme:useLegacy&&localStorage.getItem(THEME_STORAGE_KEY)==='dark'?'dark':'light',
   wallpaper:useLegacy?ppLegacyTeacherWallpaperChoice():'automatic',
@@ -163,7 +164,7 @@ function ppSaveTeacherAppearance(changes){
 }
 window.addEventListener('profiprofit:language',event=>{
  const language=event.detail?.language;
- if(language==='en'||language==='ru')ppSaveTeacherAppearance({language});
+ if(['en','ru','pl'].includes(language))ppSaveTeacherAppearance({language});
 });
 function ppRefreshTeacherAppearance(){
  const entry=ppTeacherAppearance;if(!entry||entry.saving||entry.loading)return;
@@ -2275,7 +2276,7 @@ Object.assign(ppStudentBackgrounds,{
  'wallpaper-gaming-light':{ru:'Комната мечты айтишника',en:'Dream Gaming Room',wallpaper:'Modern Gaming Workspace with Sunset Views-1.png'}
 });
 let ppAppearanceReady=false,ppAppearanceQueue=Promise.resolve(),ppWallpaperChange=0;
-function ppAppearanceSnapshot(){return {theme:document.documentElement.dataset.theme==='dark'?'dark':'light',wallpaper:ppStudentBackgroundChoice(),language:window.getLanguage?.()==='en'?'en':'ru'};}
+function ppAppearanceSnapshot(){const lang=window.getLanguage?.();return {theme:document.documentElement.dataset.theme==='dark'?'dark':'light',wallpaper:ppStudentBackgroundChoice(),language:['en','ru','pl'].includes(lang)?lang:'ru'};}
 function ppPendingWallpaper(key){
  try{return localStorage.getItem(key+':pending');}catch{return null;}
 }
@@ -2380,7 +2381,8 @@ function installStudentProfileMenu(actions){
  const close=()=>{menu.hidden=true;trigger.setAttribute('aria-expanded','false');};
  function refresh(){const en=window.getLanguage?.()==='en',dark=document.documentElement.dataset.theme==='dark';menu.replaceChildren();
  const item=(label,icon,action)=>{const b=document.createElement('button');b.type='button';b.className='pp-student-settings-item';const symbol=document.createElement('span');symbol.className='pp-student-settings-icon';symbol.setAttribute('aria-hidden','true');symbol.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+icon+'</svg>';const text=document.createElement('span');text.textContent=label;b.append(symbol,text);b.onclick=action;menu.append(b);return b;};
- const language=item(en?'RU':'ENG','<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a15 15 0 0 1 0 18M12 3a15 15 0 0 0 0 18"/>',async()=>{window.setLanguage?.(en?'ru':'en');close();await ppSaveAppearance();location.reload();});language.setAttribute('aria-label',en?'Switch to Russian':'Переключить на английский');
+ const nextLang=window.getLanguage?.()==='ru'?'en':window.getLanguage?.()==='en'?'pl':'ru';
+ const language=item(nextLang.toUpperCase(),'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a15 15 0 0 1 0 18M12 3a15 15 0 0 0 0 18"/>',async()=>{window.setLanguage?.(nextLang);close();await ppSaveAppearance();location.reload();});language.setAttribute('aria-label',({ru:'Русский',en:'English',pl:'Polski'})[nextLang]);
  item(dark?(en?'Light theme':'Светлая тема'):(en?'Dark theme':'Тёмная тема'),dark?'<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/>':'<path d="M20.9 13A9 9 0 0 1 11 3.1 9 9 0 1 0 20.9 13Z"/>',()=>{if(typeof toggleDarkMode==='function')toggleDarkMode();void ppSaveAppearance();refresh();close();});
  item(en?'Background':'Фон кабинета','<rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8" cy="8" r="1.5"/><path d="m3 17 6-6 4 4 3-3 5 5"/>',()=>{close();ppOpenStudentBackgrounds();});}
 

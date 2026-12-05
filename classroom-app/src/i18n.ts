@@ -1,12 +1,14 @@
 import {useSyncExternalStore} from 'react';
 import {en,ru} from './i18n/translations';
 import {sharedMessages,type SharedMessageId} from './i18n/shared-messages.generated';
-export type Language='en'|'ru';
+export type Language='en'|'ru'|'pl';
+export const normalizeLanguage=(value:unknown):Language=>value==='en'||value==='pl'?value:'ru';
 let language:Language='en';
-try{language=(localStorage.getItem('profiprofit-language')||localStorage.getItem('mec:language'))==='en'?'en':'ru';}catch{}
+try{language=normalizeLanguage(localStorage.getItem('profiprofit-language')||localStorage.getItem('mec:language'));}catch{}
 const listeners=new Set<()=>void>();
 export const getLanguage=()=>language;
 export function setLanguage(value:Language){
+ if(value!=='en'&&value!=='ru'&&value!=='pl')return;
  try{localStorage.setItem('profiprofit-language',value);localStorage.setItem('mec:language',value);}catch{}
  document.documentElement.lang=value;
  if(value===language)return;language=value;
@@ -22,7 +24,7 @@ export function ui(value:unknown){
 }
 // Stable shared keys coexist with the existing text-key adapter during migration.
 export function t(id:SharedMessageId):string {return sharedMessages[language][id]??sharedMessages.en[id];}
-export const dateLocale=()=>language==='ru'?'ru-RU':'en-GB';
+export const dateLocale=()=>language==='ru'?'ru-RU':language==='pl'?'pl-PL':'en-GB';
 export const interfaceDictionary=()=>language==='ru'?ru:en;
 
-window.addEventListener('profiprofit:language', (event)=>{const value=(event as CustomEvent).detail?.language;if(value==='en'||value==='ru')setLanguage(value);});
+window.addEventListener('profiprofit:language', (event)=>{const value=(event as CustomEvent).detail?.language;if(value==='en'||value==='ru'||value==='pl')setLanguage(value);});

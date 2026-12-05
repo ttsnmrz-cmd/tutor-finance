@@ -14,7 +14,7 @@
     "pl": {
       "name": "Polski",
       "format": "pl-PL",
-      "released": false
+      "released": true
     }
   }
 }
