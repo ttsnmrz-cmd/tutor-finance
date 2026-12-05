@@ -63,7 +63,7 @@ BEGIN
   FROM normalized
  )
  SELECT coalesce(array_agg(id) FILTER(WHERE safe),ARRAY[]::text[]),
-        coalesce(array_agg(id) FILTER(WHERE old_block IS DISTINCT FROM new_block),ARRAY[]::text[])
+        coalesce(array_agg(id) FILTER(WHERE old_shape IS DISTINCT FROM new_shape),ARRAY[]::text[])
  INTO compatible,changed FROM matched;
  -- Navigation and grading marks alone must not block correcting an exercise.
  -- Actual incompatible answers are retained in the old immutable snapshot;
