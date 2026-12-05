@@ -57,3 +57,27 @@ test('lazy scripts are independent, deduplicated and retryable; ordinary access 
  const retry=f.context.ppLoadPlatformScript('health');assert.equal(scripts.length,2);scripts[1].onload();await retry;
  const admin=f.context.ppLoadPlatformScript('admin');assert.equal(scripts.length,3);assert.match(scripts[2].src,/platform-admin\.js/);scripts[2].onload();await admin;
 });
+
+test('screen navigation rechecks account, role and visible tab before fetching metrics',async()=>{
+ const app=fs.readFileSync('legacy/js/app.js','utf8');
+ const code=app.slice(app.indexOf('async function ppOpenPlatformScreen('),app.indexOf("document.addEventListener('visibilitychange',",app.indexOf('async function ppOpenPlatformScreen(')));
+ const calls=[];let hidden=false,finish;
+ const panel={textContent:''};
+ const ctx={window:{currentUser:{id:'owner'}},platformAdmin:true,document:{getElementById:id=>id.startsWith('tab-')?{classList:{contains:()=>hidden}}:panel},homeworkText:en=>en,ppLoadPlatformScript:name=>{calls.push(name);return new Promise(resolve=>{finish=resolve;});},console};
+ vm.createContext(ctx);vm.runInContext(code,ctx);
+ const pending=ctx.loadPlatformSystemHealth();
+ assert.deepEqual(calls,['health']);
+ hidden=true;ctx.ppAdminLoadHealth=()=>calls.push('metrics');finish();await pending;
+ assert.deepEqual(calls,['health'],'leaving tab before lazy load must not fetch metrics');
+ hidden=false;await ctx.loadPlatformSystemHealth();assert.deepEqual(calls,['health','metrics']);
+ ctx.platformAdmin=false;await ctx.loadPlatformSystemHealth();assert.deepEqual(calls,['health','metrics']);
+});
+test('recording activity cannot delay navigation or duplicate the modern role check',async()=>{
+ const app=fs.readFileSync('legacy/js/app.js','utf8');
+ const code=app.slice(app.indexOf('async function initializePlatformMonitoring(){'),app.indexOf('async function ppOpenPlatformScreen('));
+ const calls=[];
+ const ctx={window:{currentUser:{id:'owner'}},platformAdmin:false,ppAdminRoleFromAccess:()=>true,supabaseClient:{rpc:name=>{calls.push(name);return new Promise(()=>{});}},document:{getElementById:()=>null,querySelector:()=>null},renderTeacherHeaderGreeting:()=>calls.push('ready'),console};
+ vm.createContext(ctx);vm.runInContext(code,ctx);await ctx.initializePlatformMonitoring();
+ assert.equal(ctx.platformAdmin,true);
+ assert.deepEqual(calls.slice().sort(),['ready','record_teacher_activity']); 
+});
