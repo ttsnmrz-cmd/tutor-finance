@@ -25,4 +25,17 @@ test('CSV export neutralizes formula cells and escapes quotes',()=>{const {conte
 test('no admin role means no dashboard request',async()=>{const f=fixture({admin:false});await f.context.ppAdminLoad();assert.ok(!f.calls.includes('get_platform_admin_dashboard_v2'));});
 test('compatibility fallback only on missing RPC; permission errors never fall back',async()=>{const missing=fixture({results:[{error:{code:'PGRST202'}},{data:{teachers:[]}}]});await missing.context.ppAdminLoad();assert.ok(missing.calls.includes('get_platform_admin_dashboard'));assert.ok(missing.calls.includes('render'));const denied=fixture({results:[{error:{code:'42501'}}]});await denied.context.ppAdminLoad();assert.ok(!denied.calls.includes('get_platform_admin_dashboard'));});
 test('blocked teacher is signed out and shown a reason; missing migration is compatible',async()=>{const f=fixture({admin:false,results:[{data:{access_status:'blocked',is_admin:false}}]});assert.equal(await f.context.ppCheckTeacherAccess({id:'owner'}),false);assert.ok(f.calls.includes('signOut'));assert.match(f.notices[0],/blocked/);const old=fixture({results:[{error:{code:'PGRST202'}}]});assert.equal(await old.context.ppCheckTeacherAccess({id:'owner'}),true);});
-test('root and route fallback have hidden admin navigation and no secret in browser code',()=>{for(const path of ['index.html','404.html']){const html=fs.readFileSync(path,'utf8');assert.match(html,/data-platform-admin-sidebar data-native-tab="admin" hidden/);assert.match(html,/platform-admin\.js/);}assert.doesNotMatch(source,/SUPABASE_SERVICE_ROLE_KEY|auth\.admin\./);});
+test('root and route fallback have hidden admin navigation and no secret in browser code',()=>{for(const path of ['index.html','404.html']){const html=fs.readFileSync(path,'utf8');assert.match(html,/data-platform-admin-sidebar data-native-tab="admin" hidden/);assert.match(html,/platform-admin\.js/);assert.match(html,/data-platform-health-sidebar data-native-tab="system-health" hidden/);assert.match(html,/id="tab-system-health" class="hidden"/);}assert.doesNotMatch(source,/SUPABASE_SERVICE_ROLE_KEY|auth\.admin\./);});
+
+test('system health route is independent, admin-only, and preserves tab routing',()=>{
+ const app=fs.readFileSync('legacy/js/app.js','utf8');
+ const paths=app.slice(app.indexOf('const TAB_PATHS='),app.indexOf('// A shared app-styled dialog'));
+ const switcher=app.slice(app.indexOf('function switchTab(t,options={})'),app.indexOf("window.addEventListener('popstate'"));
+ const calls=[];
+ const context={URLSearchParams,location:new URL('https://example.test/system-health'),platformAdmin:true,window:{dispatchEvent:()=>true},CustomEvent:class{},Event:class{},document:{getElementById:()=>null,querySelector:()=>null},history:{replaceState:(_,__,p)=>calls.push(p),pushState:(_,__,p)=>calls.push(p)},loadPlatformAdminDashboard:()=>calls.push('admin'),ppAdminLoadHealth:()=>calls.push('health'),loadIntegratedMaterials(){}};
+ vm.createContext(context);vm.runInContext(paths+switcher,context);
+ assert.equal(context.getTabFromPath(),'system-health');
+ context.switchTab('system-health',{history:false});assert.deepEqual(calls,['health']);
+ context.platformAdmin=false;context.switchTab('system-health',{replace:true});assert.deepEqual(calls,['health','/dashboard']);
+ context.platformAdmin=true;context.switchTab('admin');assert.deepEqual(calls,['health','/dashboard','/admin','admin']);
+});

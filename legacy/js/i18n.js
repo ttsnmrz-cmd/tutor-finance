@@ -73,6 +73,7 @@
   };
   // Exact UI labels only: avoid substring replacements in lesson material and notes.
   const uiLabels = {
+    'Администрирование':'Administration','Состояние системы':'System Health','Свернуть или развернуть меню':'Collapse or expand menu',
     'Обзор':'Overview','Последние занятия':'Recent lessons','Последние оплаты':'Recent payments',
     'Индивидуальный ученик':'Individual student','Смотреть все':'View all','Все записи':'View all records',
     'Ссылка ученика':'Student link','Копировать ссылку кабинета ученика':'Copy student cabinet link',

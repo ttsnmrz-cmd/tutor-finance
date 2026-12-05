@@ -257,7 +257,7 @@ function ppHealthHistoryActions(snapshot) {
   description.append(heading,status,hint);
   const controls=ppAdminEl('div','pp-health-history-buttons');
   const input=ppAdminEl('input');input.type='file';input.accept='.json,application/json';input.hidden=true;
-  const allowed=()=>ppAdminAuthorized()&&ppAdminState.section==='health'&&ppAdminState.health===snapshot&&window.currentUser.id===snapshot?.owner&&!snapshot.loading&&!snapshot.error&&!!snapshot.data&&!!project;
+  const allowed=()=>ppAdminAuthorized()&&!document.getElementById('tab-system-health')?.classList.contains('hidden')&&ppAdminState.health===snapshot&&window.currentUser.id===snapshot?.owner&&!snapshot.loading&&!snapshot.error&&!!snapshot.data&&!!project;
   const load=ppAdminButton(ppAdminTr('Load history','Загрузить историю'),()=>{if(allowed())input.click();});
   const save=ppAdminButton(exportedCurrent?ppAdminTr('Save again','Сохранить снова'):ppAdminTr("Save today's snapshot",'Сохранить снимок'),()=>{
     if(!allowed())return;
@@ -266,7 +266,7 @@ function ppHealthHistoryActions(snapshot) {
       const url=URL.createObjectURL(new Blob([JSON.stringify(history,null,2)],{type:'application/json'}));
       const a=ppAdminEl('a');a.href=url;a.download='profiprofit-health-history.json';document.body.append(a);
       try{a.click();}finally{a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);}
-      snapshot.history=history;snapshot.historyExport={at:new Date().toISOString(),measuredAt:snapshot.data.measured_at};ppAdminRender();
+      snapshot.history=history;snapshot.historyExport={at:new Date().toISOString(),measuredAt:snapshot.data.measured_at};ppHealthRenderPage();
       document.querySelector('.pp-health-history-save')?.focus();
     }catch{status.textContent=ppAdminTr('History could not be saved','Не удалось сохранить историю');status.dataset.historyState='error';}
   },'pp-health-history-save');
@@ -274,7 +274,7 @@ function ppHealthHistoryActions(snapshot) {
   const menu=ppAdminEl('summary','','⋯');
   menu.setAttribute('aria-label',ppAdminTr('More history actions','Дополнительные действия с историей'));
   const clear=ppAdminButton(ppAdminTr('Clear loaded history','Убрать историю'),()=>{
-    if(allowed()){snapshot.history=null;snapshot.historyExport=null;ppAdminRender();document.querySelector('.pp-health-history-save')?.focus();}
+    if(allowed()){snapshot.history=null;snapshot.historyExport=null;ppHealthRenderPage();document.querySelector('.pp-health-history-save')?.focus();}
   });
   more.append(menu,clear);more.hidden=!allowed()||!snapshot?.history;
   load.disabled=save.disabled=!allowed();
@@ -284,7 +284,7 @@ function ppHealthHistoryActions(snapshot) {
       if(file.size>ppHealthHistoryLimit)throw Error();
       const history=ppHealthHistoryNormalize(JSON.parse(await file.text()),project);
       if(!allowed())return;
-      snapshot.history=history;snapshot.historyExport=null;ppAdminRender();
+      snapshot.history=history;snapshot.historyExport=null;ppHealthRenderPage();
       document.querySelector('.pp-health-history-save')?.focus();
     }catch{if(allowed()){status.textContent=ppAdminTr('Invalid history. Previous data kept.','Некорректная история. Прежние данные сохранены.');status.dataset.historyState='error';}}
     finally{input.value='';}
@@ -363,18 +363,15 @@ function ppHealthOverview(data) {
 }
 
 function ppAdminRenderHealth(panel) {
-  const snapshot = ppAdminState.health;
+  if(!ppAdminAuthorized()){panel.replaceChildren();return;}
+  const snapshot = ppAdminState.health?.owner===window.currentUser.id?ppAdminState.health:null;
   const header = ppAdminEl('div','pp-admin-heading');
   const title = ppAdminEl('h2','',ppAdminTr('System Health','Состояние системы'));
   title.tabIndex = -1;
   const actions = ppAdminEl('div','pp-admin-actions');
   const refresh = ppAdminButton(ppAdminTr('Refresh','Обновить'),()=>ppAdminLoadHealth(true),'primary');
   refresh.disabled = !!snapshot?.loading;
-  actions.append(ppAdminButton(ppAdminTr('Back to administration','Назад в администрирование'),()=>{
-    ppAdminState.section = null;
-    ppAdminRender();
-    panel.querySelector('[data-system-health-entry]')?.focus();
-  }),refresh);
+  actions.append(refresh);
   header.append(title,actions);
   const dashboard = ppAdminEl('div','pp-health-dashboard');
   const grid = ppAdminEl('div','pp-health-grid');
@@ -400,14 +397,29 @@ function ppAdminRenderHealth(panel) {
   panel.replaceChildren(header,status,dashboard);
 }
 
+// Render the separate route, not the teacher-management dashboard. Never
+// render another account's cached observations or request data while hidden.
+function ppHealthRenderPage() {
+  const panel=document.getElementById('platform-system-health-content');
+  if(!panel)return;
+  if(!ppAdminAuthorized()){panel.replaceChildren();return;}
+  if(document.getElementById('tab-system-health')?.classList.contains('hidden'))return;
+  ppAdminRenderHealth(panel);
+}
 async function ppAdminLoadHealth(force = false) {
-  if (!ppAdminAuthorized() || ppAdminState.section !== 'health') return;
+  const panel=document.getElementById('platform-system-health-content');
+  if(!panel)return;
+  if(!ppAdminAuthorized()){ppAdminReset();return;}
+  if(document.getElementById('tab-system-health')?.classList.contains('hidden'))return;
   const owner = window.currentUser.id;
   const previous = ppAdminState.health?.owner === owner ? ppAdminState.health : null;
-  if (previous?.loading || (!force && previous?.loadedAt && Date.now() - previous.loadedAt < ppHealthCacheMs)) return;
+  if (previous?.loading || (!force && previous?.loadedAt && Date.now() - previous.loadedAt < ppHealthCacheMs)) {
+    ppHealthRenderPage();
+    return;
+  }
   const snapshot = {owner, data:previous?.data, loadedAt:previous?.loadedAt, history:previous?.history, historyExport:previous?.historyExport, loading:true};
   ppAdminState.health = snapshot;
-  ppAdminRender();
+  ppHealthRenderPage();
   try {
     const {data,error} = await supabaseClient.rpc('get_platform_system_health');
     if (error || !data?.measured_at) throw error || Error('Invalid system health response');
@@ -415,7 +427,7 @@ async function ppAdminLoadHealth(force = false) {
     snapshot.loadedAt = Date.now();
   } catch (error) {
     snapshot.error = true;
-    if (error?.code === '42501' || error?.status === 401 || error?.status === 403) {
+    if (error?.code === '42501' || Number(error?.status) === 401 || Number(error?.status) === 403) {
       snapshot.data = null;
       snapshot.history = null;
       snapshot.historyExport = null;
@@ -423,6 +435,6 @@ async function ppAdminLoadHealth(force = false) {
     }
   } finally {
     snapshot.loading = false;
-    if (ppAdminAuthorized() && window.currentUser.id === owner && ppAdminState.health === snapshot && ppAdminState.section === 'health') ppAdminRender();
+    if (ppAdminAuthorized() && window.currentUser.id === owner && ppAdminState.health === snapshot) ppHealthRenderPage();
   }
 }

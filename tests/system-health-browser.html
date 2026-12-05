@@ -4,17 +4,20 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>System Health browser regression</title>
 <link rel="stylesheet" href="../legacy/css/design-system.css">
-<main id="platform-admin-content"></main>
+<style>.hidden{display:none!important}</style>
+<section id="tab-admin" class="hidden"><div id="platform-admin-content"></div></section>
+<section id="tab-system-health"><main id="platform-system-health-content"></main></section>
+<button data-platform-admin-sidebar>Administration</button><button data-platform-health-sidebar>System Health</button>
 <output id="result">PENDING</output>
 <script>
-let platformAdmin=true, language='en', fail=false, healthCalls=0;
+let platformAdmin=true, language='en', fail=false, healthCalls=0, adminCalls=0;
 window.currentUser={id:'synthetic-admin'};
 window.getLanguage=()=>language;
 const now=new Date().toISOString();
 const past=new Date(Date.now()-3*86400000).toISOString();
 const reset='2030-01-02T00:00:00Z', deadline='2030-01-18T00:00:00Z';
 const supabaseClient={supabaseUrl:'https://synthetic.invalid',rpc:async name=>{
-  if(name==='get_platform_admin_dashboard_v2')return {data:{version:2,teachers:[]}};
+  if(name==='get_platform_admin_dashboard_v2'){adminCalls++;return {data:{version:2,teachers:[]}};}
   if(name!=='get_platform_system_health')throw Error('Unexpected request');
   healthCalls++;
   if(fail)return {error:{code:'503'}};
@@ -33,14 +36,13 @@ const supabaseClient={supabaseUrl:'https://synthetic.invalid',rpc:async name=>{
 <script src="../legacy/js/system-health.js"></script>
 <script>
 (async()=>{
- const output=document.getElementById('result'), panel=document.getElementById('platform-admin-content');
+ const output=document.getElementById('result'), panel=document.getElementById('platform-system-health-content');
  const check=(condition,message)=>{if(!condition)throw Error(message);};
  const button=name=>[...panel.querySelectorAll('button')].find(x=>x.textContent===name);
  const row=name=>[...panel.querySelectorAll('dt')].find(x=>x.textContent===name)?.parentElement;
  try{
-  await ppAdminLoad();
-  button('System Health').click();
   await ppAdminLoadHealth();
+  check(adminCalls===0,'direct health route fetched teacher dashboard');
   await Promise.resolve();
   check(panel.querySelectorAll('.pp-health-card').length===4,'four cards');
   for(const state of ['warning','critical','exceeded','stale','overdue','unavailable']){
@@ -65,8 +67,14 @@ const supabaseClient={supabaseUrl:'https://synthetic.invalid',rpc:async name=>{
   check(info.open,'tooltip did not open');
   info.querySelector('summary').dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));
   check(!info.open,'Escape did not close tooltip');
-  button('Back to administration').click();
-  button('System Health').click();
+  const healthTab=document.getElementById('tab-system-health'),adminTab=document.getElementById('tab-admin');
+  healthTab.classList.add('hidden');adminTab.classList.remove('hidden');
+  await ppAdminLoad();
+  check(adminCalls===1&&!document.querySelector('#platform-admin-content [data-system-health-entry]'),'admin route has obsolete health button');
+  await ppAdminLoadHealth(true);
+  check(healthCalls===1,'hidden health page fetched data');
+  adminTab.classList.add('hidden');healthTab.classList.remove('hidden');
+  await ppAdminLoadHealth();
   check(healthCalls===1,'opening used more than one request within cache window');
   for(const [lang,heading] of [['en','System Health'],['ru','Состояние системы']]){
    for(const theme of ['light','dark']){
@@ -103,7 +111,7 @@ const supabaseClient={supabaseUrl:'https://synthetic.invalid',rpc:async name=>{
   const prior={version:1,project,series:{database_bytes:[{measured_at:at,value:512}],egress_uncached:[{measured_at:at,value:30,quota:100,reset_at:reset}]}};
   check(row('Размер БД').querySelector('.pp-health-delta').dataset.trend==='unavailable','missing baseline shown as growth');
   snapshot.history=ppHealthHistoryNormalize(prior,project);
-  ppAdminRender();
+  ppHealthRenderPage();
   check(historyStatus().dataset.historyState==='loaded','loaded status missing');
   const delta=row('Размер БД').querySelector('.pp-health-delta');
   check(delta.dataset.trend==='current'&&delta.textContent.includes('+512 B'),'binary delta missing');
@@ -144,7 +152,8 @@ const supabaseClient={supabaseUrl:'https://synthetic.invalid',rpc:async name=>{
   check(healthCalls===2 && panel.textContent.includes('Не удалось обновить данные'),'refresh failure not reported');
   check(row('Размер БД').querySelector('strong').textContent!=='—','refresh discarded last sample');
   platformAdmin=false;
-  await ppAdminLoad();
+  await ppAdminLoadHealth(true);
+  check(document.querySelector('[data-platform-health-sidebar]').hidden,'monitor menu visible without role');
   check(!panel.querySelector('.pp-health-grid') && healthCalls===2,'admin data remains after access loss');
   output.textContent='PASS System Health browser';
  }catch(error){output.textContent='FAIL '+error.message;}

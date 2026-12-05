@@ -599,7 +599,7 @@ function lessonEndTimestamp(l){
   return start+duration*60000;
 }
 
-const TAB_PATHS={dashboard:'/dashboard',calendar:'/calendar',students:'/students',materials:'/materials',admin:'/admin',settings:'/settings'};
+const TAB_PATHS={dashboard:'/dashboard',calendar:'/calendar',students:'/students',materials:'/materials',admin:'/admin','system-health':'/system-health',settings:'/settings'};
 function getTabFromPath(){
   const path=location.pathname.replace(/\/+$/,'')||'/';
   const entry=Object.entries(TAB_PATHS).find(([,route])=>route===path);
@@ -632,11 +632,11 @@ function switchTab(t,options={}){
   if(t!=='materials' && !options.materialExitApproved && !document.getElementById('tab-materials')?.classList.contains('hidden')){
     if(!window.dispatchEvent(new CustomEvent('profiprofit:leave-materials',{cancelable:true,detail:{resume:()=>switchTab(t,{...options,materialExitApproved:true})}})))return;
   }
-  const allowed=['dashboard','calendar','students','materials','admin','settings'];
+  const allowed=['dashboard','calendar','students','materials','admin','system-health','settings'];
   if(!allowed.includes(t))t='dashboard';
   if(t==='calendar')t='dashboard';
-  if(t==='admin'&&!platformAdmin)t='dashboard';
-  ['dashboard','calendar','students','materials','admin','settings'].forEach(name=>{
+  if((t==='admin'||t==='system-health')&&!platformAdmin)t='dashboard';
+  ['dashboard','calendar','students','materials','admin','system-health','settings'].forEach(name=>{
     document.getElementById('tab-'+name)?.classList.toggle('hidden',t!==name);
     const side=document.querySelector('.native-sidebar [data-native-tab="'+name+'"]');
     if(side){side.classList.toggle('is-active',t===name);side.setAttribute('aria-current',t===name?'page':'false');}
@@ -655,6 +655,7 @@ function switchTab(t,options={}){
     history[method]({tab:t},'',nextPath+(query?'?'+query:'')+location.hash);
   }
   if(t==='admin')loadPlatformAdminDashboard();
+  if(t==='system-health'&&typeof ppAdminLoadHealth==='function')void ppAdminLoadHealth();
   if(t==='materials')loadIntegratedMaterials();
 }
 window.addEventListener('popstate',()=>{
@@ -1850,6 +1851,8 @@ async function initializePlatformMonitoring(){
   const nav=document.getElementById('nav-admin');
   if(nav)nav.classList.toggle('hidden',!platformAdmin);
   const side=document.querySelector('[data-platform-admin-sidebar]');if(side)side.hidden=!platformAdmin;
+  const healthSide=document.querySelector('[data-platform-health-sidebar]');if(healthSide)healthSide.hidden=!platformAdmin;
+  if(!platformAdmin&&typeof ppAdminReset==='function')ppAdminReset();
   const menu=document.getElementById('profile-menu');
   if(menu){
     let entry=menu.querySelector('[data-platform-admin-entry]');
