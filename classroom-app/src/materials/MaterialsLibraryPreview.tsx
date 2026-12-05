@@ -11,6 +11,7 @@ import {FillersPanel} from '../builder/FillersPanel';
 import {MaterialBuilder} from '../builder/MaterialBuilder';
 import {ExercisePreview,allowSnapshotExit} from '../builder/ExercisePreview';
 import {supabase} from '../supabase';
+import {performMaterialSwitch,switchErrorMessage} from '../live/materialSwitch';
 import {LessonStudio} from '../planning/LessonStudio';
 import type {Plan} from '../planning/model';
 import type {PlanRow,VersionRow} from '../planning/api';
@@ -177,11 +178,12 @@ export function MaterialsLibraryPreview({user}:{user:string;onOld:()=>void}){
    if(liveEditBusy)return;
    setLiveEditBusy(true);setError('');
    try{
-    const args={p_session_id:liveEdit.sessionId,p_expected_snapshot_id:liveEdit.snapshotId,p_expected_revision:saved.revision};
-    const result=await supabase.rpc('apply_active_lesson_revision',args);
-    if(result.error?.code==='PT422'){
-     let ids:unknown;try{ids=JSON.parse(result.error.details||'null');}catch{throw result.error;}
-     if(!Array.isArray(ids)||!ids.length||!ids.every((id:unknown)=>typeof id==='string'&&id.length>0&&snapshot.body.blocks.some(b=>b.id===id)))throw result.error;
+    const applyRevision=(ids:string[])=>performMaterialSwitch(supabase,liveEdit.sessionId,liveEdit.snapshotId,{p_kind:'revision',p_revision:saved.revision,p_reset_exercise_ids:ids,p_material_plan_id:null,p_material_version_id:null});
+    try{await applyRevision([]);}catch(e){
+     const result=e as {code?:string;details?:string};
+     if(result.code!=='PT422')throw e;
+     let ids:unknown;try{ids=JSON.parse(result.details||'null');}catch{throw e;}
+     if(!Array.isArray(ids)||!ids.length||!ids.every((id:unknown)=>typeof id==='string'&&id.length>0&&snapshot.body.blocks.some(b=>b.id===id)))throw e;
      const titles=ids.map(id=>snapshot.body.blocks.find(b=>b.id===id)?.title||id).join('; ');
      const ru=getLanguage()==='ru';
      const choice=await appDialog(ru?'Обновить упражнение?':'Update exercise?',
@@ -189,13 +191,12 @@ export function MaterialsLibraryPreview({user}:{user:string;onOld:()=>void}){
       (ru?'. Остальные ответы сохранятся. Прежняя версия с ответами останется в истории снимков. Изменения исходного материала уже сохранены.':'. All other answers will be retained. The previous snapshot keeps the original answers. The source material has already been saved.'),
       [{value:'cancel',label:ru?'Отмена':'Cancel'},{value:'apply',label:ru?'Обновить и сбросить ответы':'Update and reset answers',primary:true}]);
      if(choice!=='apply')return;
-     const confirmed=await supabase.rpc('apply_active_lesson_revision',{...args,p_reset_exercise_ids:ids});
-     if(confirmed.error)throw confirmed.error;
-    }else if(result.error)throw result.error;
+     await applyRevision(ids);
+    }
     const {data:material,error:readError}=await supabase.rpc('get_teacher_live_snapshot',{p_session_id:liveEdit.sessionId});
     if(readError||!material?.id||!material.body)throw readError||Error('Snapshot unavailable');
     setSnapshot(material);setLiveSelected(liveEdit.exercise);setLiveEdit(null);
-   }catch(e){const err=e as {code?:string;message?:string};setError(err.code==='PT422'?(getLanguage()==='en'?'The affected exercises changed or confirmation is unavailable. The original was saved. Retry updating the lesson.':'Список упражнений с ответами изменился или подтверждение недоступно. Материал сохранён. Повторите обновление урока.'):err.message||'Could not update lesson');}
+   }catch(e){const err=e as {code?:string;message?:string};setError(err.code==='PT422'?(getLanguage()==='en'?'The affected exercises changed or confirmation is unavailable. The original was saved. Retry updating the lesson.':'Список упражнений с ответами изменился или подтверждение недоступно. Материал сохранён. Повторите обновление урока.'):switchErrorMessage(err,getLanguage()==='ru'));}
    finally{setLiveEditBusy(false);}
   };
   return <section className="ml-preview local-materials-preview ml-builder-host">{error&&<p role="alert">{error}</p>}<MaterialBuilder key={liveEdit.row.id+':live-edit'} row={liveEdit.row} repository={repo} folderTitle={sections.find(f=>f.id===liveEdit.row.section_id)?.title||ui('My Materials')} navigation={{folder:liveEdit.row.section_id,material:liveEdit.row.id,exercise:liveEdit.exercise,preview:false}} startInPreview={false} onBack={returnToLesson} onLegacy={returnToLesson} liveApply={apply} liveApplyBusy={liveEditBusy}/></section>;

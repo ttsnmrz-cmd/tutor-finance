@@ -35,6 +35,14 @@ BEGIN
   RETURN jsonb_build_object('current',false);
  END IF;
  SELECT * INTO r FROM public.live_material_switch_requests WHERE session_id=s.id AND snapshot_id=p_snapshot_id AND expires_at>clock_timestamp();
+ -- Keep the number of registered tabs bounded without dropping a required tab.
+ IF r.request_id IS NULL THEN
+  DELETE FROM public.live_material_switch_clients WHERE session_id=s.id AND expires_at<=clock_timestamp();
+ END IF;
+ IF NOT EXISTS(SELECT 1 FROM public.live_material_switch_clients WHERE session_id=s.id AND client_id=p_client_id)
+ AND (SELECT count(*) FROM public.live_material_switch_clients WHERE session_id=s.id AND student_id=p_student_id)>=8 THEN
+  RAISE EXCEPTION 'Too many open lesson tabs' USING ERRCODE='PT429';
+ END IF;
  lease_until:=clock_timestamp()+interval '20 seconds';
  INSERT INTO public.live_material_switch_clients AS c(session_id,snapshot_id,student_id,client_id,expires_at,required_request)
  VALUES(s.id,p_snapshot_id,p_student_id,p_client_id,lease_until,r.request_id)
