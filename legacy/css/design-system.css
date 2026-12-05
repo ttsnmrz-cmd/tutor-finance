@@ -1624,11 +1624,20 @@ html[data-theme="dark"] .pp-health-page{--health-accent:#D2B7F6;--health-track:#
 
 /* Compact System Health: one heading action row, then the alert summary. */
 .pp-health-top{grid-template-columns:minmax(0,1fr) max-content;gap:10px;align-items:stretch}
-.pp-health-top .pp-health-alerts,.pp-health-top .pp-health-fair{padding:8px 12px}
-.pp-health-top .pp-health-alerts h3,.pp-health-top .pp-health-fair h3{margin:0 0 3px;font-size:12px}
-.pp-health-top .pp-health-alert-list{gap:3px 8px}
+.pp-health-top .pp-health-alerts,.pp-health-top .pp-health-fair{padding:6px 12px;display:flex;align-items:center;min-height:36px}
+.pp-health-top .pp-health-alerts{gap:8px}
+.pp-health-alert-icon{display:inline-grid;place-items:center;flex:0 0 18px;width:18px;height:18px;border:1.5px solid currentColor;border-radius:50%;font-size:12px;line-height:1;font-weight:750;color:var(--health-muted)}
+.pp-health-alerts[data-severity=critical] .pp-health-alert-icon{color:var(--health-critical)}
+.pp-health-alerts[data-severity=warning] .pp-health-alert-icon{color:var(--health-warning)}
+.pp-health-top .pp-health-alert-list{gap:3px 8px;align-items:center;min-width:0}
+.pp-health-top .pp-health-alert-list span:first-child::before,.pp-health-top .pp-health-alert-list .pp-health-alert-normal::before{content:none}
 .pp-health-top .pp-health-fair{min-width:0}
-.pp-health-top .pp-health-fair .pp-health-number{font-size:16px;white-space:nowrap;letter-spacing:0}
+.pp-health-top .pp-health-fair dl{min-width:0;width:100%}
+.pp-health-top .pp-health-fair .pp-health-row{display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px}
+.pp-health-top .pp-health-fair dt{position:static;width:auto;height:auto;min-height:0;padding:0;overflow:visible;clip-path:none;font-size:12px;font-weight:550}
+.pp-health-top .pp-health-fair .pp-health-value{display:flex;align-items:center;flex-wrap:wrap;gap:4px;padding:0}
+.pp-health-top .pp-health-fair .pp-health-number{font-size:14px;white-space:nowrap;letter-spacing:0}
+.pp-health-top .pp-health-fair .pp-health-info{position:relative;top:auto;right:auto}
 .pp-health-heading{align-items:center;gap:8px 16px}
 .pp-health-header-actions{justify-content:flex-end;align-items:center;max-width:100%;min-width:0;margin-left:auto}
 .pp-health-header-actions .pp-health-history-actions{display:flex;flex-direction:column;justify-content:center;align-items:flex-end;gap:4px;padding:0;margin:0;border:0;background:transparent;min-width:0;max-width:100%}
@@ -1637,7 +1646,8 @@ html[data-theme="dark"] .pp-health-page{--health-accent:#D2B7F6;--health-track:#
 .pp-health-header-actions .pp-health-history-more summary{height:36px;width:36px}
 .pp-health-header-actions .pp-health-history-status:not([data-history-state=error]){position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .pp-health-header-actions .pp-health-history-status[data-history-state=error]{max-width:280px;font-size:12px;text-align:right}
-@container (max-width:520px){.pp-health-top{grid-template-columns:minmax(0,1fr)}}
+@container (max-width:720px){.pp-health-top{grid-template-columns:minmax(0,1fr)}}
+@container (max-width:460px){.pp-health-top .pp-health-fair .pp-health-tooltip{left:auto;right:-12px}}
 @media(max-width:600px){
  .pp-health-heading{align-items:flex-start}
  .pp-health-header-actions{margin-left:0;justify-content:flex-start}
