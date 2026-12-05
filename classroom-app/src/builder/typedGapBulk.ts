@@ -1,6 +1,6 @@
 import type {Block,Item} from '../planning/model';
 
-type Parsed={ok:true;content:string;answers:string[]}|{ok:false;line:number;code:'unclosed'|'empty'|'multiline'|'raw-gap'};
+type Parsed={ok:true;content:string;answers:string[]}|{ok:false;line:number;code:'unclosed'|'empty'|'multiline'|'raw-gap'|'ambiguous'};
 const escape=(s:string)=>s.replace(/[\\*]/g,'\\$&');
 export function serializeTypedGaps(block:Block){
  let index=0;
@@ -10,16 +10,17 @@ export function serializeTypedGaps(block:Block){
   return '**'+escape(item?.expected??item?.prompt??'')+'**';
  }).join('');
 }
-export function parseTypedGaps(input:string):Parsed{
+export function parseTypedGaps(input:string,markdown=false):Parsed{
  const source=input.replace(/\r\n?/g,'\n');
  let content='',answer='',open=false,line=1,start=1;
  const answers:string[]=[];
  for(let i=0;i<source.length;i++){
   const c=source[i];
   if(c==='\\'&&/[\\*]/.test(source[i+1]||'')){
-   const value=source[++i];if(open)answer+=value;else content+=value;continue;
+   const value=source[++i];if(open)answer+=value;else content+=(markdown?'\\':'')+value;continue;
   }
   if(c==='*'&&source[i+1]==='*'){
+   if(markdown&&source[i+2]==='*')return {ok:false,line,code:'ambiguous'};
    i++;
    if(!open){open=true;start=line;answer='';}
    else{
@@ -31,7 +32,10 @@ export function parseTypedGaps(input:string):Parsed{
    continue;
   }
   if(c==='\n'){if(open)return {ok:false,line:start,code:'multiline'};line++;}
-  if(!open&&c==='_'&&(source[i+1]==='_'||content.endsWith('_')))return {ok:false,line,code:'raw-gap'};
+  if(!open&&c==='_'&&(source[i+1]==='_'||content.endsWith('_'))){
+   if(markdown&&source.slice(i).startsWith('__')&&!source.slice(i).startsWith('___')&&!content.endsWith('_')){content+='__';i++;continue;}
+   return {ok:false,line,code:'raw-gap'};
+  }
   if(open)answer+=c;else content+=c;
  }
  if(open)return {ok:false,line:start,code:'unclosed'};
