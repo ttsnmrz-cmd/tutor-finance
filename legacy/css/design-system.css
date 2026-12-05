@@ -1645,6 +1645,9 @@ html[data-theme="dark"] .pp-health-dashboard{--health-accent:#D2B7F6;--health-tr
  .pp-health-top .pp-health-history-status[data-history-state=error]{text-align:left}
 }
 
+/* Information tooltip pointer bridge: no gap-induced flicker, no layout shift. */
+.pp-health-tooltip::before{content:'';position:absolute;top:-6px;left:0;right:0;height:6px;background:transparent}
+
 /* Administration: separate account metrics and resource totals. */
 #platform-admin-content .pp-admin-overview{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 #platform-admin-content .pp-admin-metric-group{min-width:0}
@@ -1657,8 +1660,11 @@ html[data-theme="dark"] .pp-health-dashboard{--health-accent:#D2B7F6;--health-tr
 #platform-admin-content .pp-admin-list-bar .pp-admin-toolbar input{flex:0 1 240px;width:240px;min-width:min(170px,100%);max-width:280px}
 #platform-admin-content .pp-admin-list-bar .pp-admin-toolbar select{max-width:100%}
 @media(max-width:600px){#platform-admin-content .pp-admin-list-bar .pp-admin-toolbar{margin-left:0;justify-content:flex-start;width:100%}#platform-admin-content .pp-admin-list-bar .pp-admin-toolbar input{flex:1 1 100%;width:100%;max-width:none;min-width:0}}
-html[data-theme] #platform-admin-content .pp-admin-directory-tabs button[aria-pressed="true"]{background:var(--pp-ui-accent,#4e2a84)!important;color:white!important}
+html[data-theme] #platform-admin-content .pp-admin-directory-tabs button[aria-pressed="true"]{background:#A66B00!important;color:white!important;border-color:#8C5900!important}
 #platform-admin-content .pp-admin-directory-table th:first-child{width:37%}
 #platform-admin-content .pp-admin-directory-table th:last-child{width:23%}
 @media(max-width:1050px){#platform-admin-content .pp-admin-overview{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:450px){#platform-admin-content .pp-admin-metric-group .pp-admin-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+@media(hover:hover){html[data-theme] #platform-admin-content .pp-admin-directory-tabs button[aria-pressed="true"]:hover{background:#8C5900!important;border-color:#754a00!important}}
+html[data-theme] #platform-admin-content .pp-admin-directory-tabs button[aria-pressed="true"]:active{background:#754A00!important;border-color:#643f00!important}
