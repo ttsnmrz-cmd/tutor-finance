@@ -2286,7 +2286,6 @@
   const dictionaryKeys=Object.fromEntries(Object.entries(dictionaries).map(([locale,map])=>[locale,Object.keys(map).sort((a,b)=>b.length-a.length)]));
   const normalizeLanguage=value=>value==='en'||value==='pl'?value:'ru';
   const nextLanguage=value=>value==='ru'?'en':value==='en'?'pl':'ru';
-  const languageNames={ru:'Русский',en:'English',pl:'Polski'};
   let language = normalizeLanguage(localStorage.getItem(STORAGE_KEY));
   const originalStatusLabels = {
     pending:'Запланировано', conducted:'Проведено', rescheduled:'Перенесено',
@@ -2310,7 +2309,7 @@
   // are code, not UI copy. Protect both initial traversal and observer paths.
   function skipTranslation(node) {
     const el=node?.nodeType===1?node:node?.parentElement;
-    return !el || insideClassroom(node) || !!el.closest?.('script,style,noscript,template');
+    return !el || insideClassroom(node) || !!el.closest?.('script,style,noscript,template,[data-language-select]');
   }
   function translateTextNode(node) {
     if(skipTranslation(node)||!node.nodeValue?.trim())return;
@@ -2335,11 +2334,9 @@
     });
   }
   function updateButtons() {
-    document.querySelectorAll('[data-language-toggle]').forEach(el => {
-      const next=nextLanguage(language);
-      el.textContent = next.toUpperCase();
-      el.setAttribute('aria-label', languageNames[next]);
-      el.title = languageNames[next];
+    document.querySelectorAll('[data-language-select]').forEach(el => {
+      el.value = language;
+      el.setAttribute('aria-label', sharedMessage('profile.language',language));
     });
     document.documentElement.lang = language;
     if (typeof statusLabels !== 'undefined') {
@@ -2368,8 +2365,11 @@
   window.getLanguage = () => language;
   window.setLanguage = setLanguage;
   window.toggleLanguage = () => setLanguage(nextLanguage(language));
-  // Listen in capture so a profile/menu handler cannot swallow a language click.
-  document.addEventListener('click', event => { const toggle = event.target.closest?.('[data-language-toggle]'); if (!toggle || toggle.disabled) return; event.preventDefault(); window.toggleLanguage(); }, true);
+  document.addEventListener('change', event => {
+    const select=event.target.closest?.('[data-language-select]');
+    if(!select || select.disabled)return;
+    if(select.value!==language)setLanguage(select.value);
+  });
   document.addEventListener('DOMContentLoaded', () => {
     updateButtons();
     translateNode(document.body);
