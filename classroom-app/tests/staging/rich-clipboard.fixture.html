@@ -87,6 +87,11 @@ try{
  const labelData=new DataTransfer();labelData.setData('text/plain','**word**');
  flushSync(()=>textarea.dispatchEvent(new ClipboardEvent('paste',{bubbles:true,cancelable:true,clipboardData:labelData})));
  check(label?.plain==='Before word'&&label.html==='Before <strong>word</strong>'&&host.querySelector('.mb-rich-input strong'),'plain label did not automatically adopt Markdown');
+ check(!host.querySelector('.mb-format-toolbar')&&!host.querySelector('.mb-choice-label-editor button'),'compact rich label has formatting controls');
+ check(labelMarkdown('==Baggage allowance==')?.plain==='Baggage allowance'&&labelMarkdown('==Baggage allowance==')?.html.includes('background-color'),'highlight label parsed as literal');
+ flushSync(()=>root.render(React.createElement(ChoiceLabelEditor,{label:'Plain item',plainOnly:true,value:'Old label',html:'<strong>Old label</strong>',onChange:()=>{throw Error('opening plain label changed stored data')}})));
+ check(host.querySelector('textarea')?.value==='Old label'&&!host.querySelector('.mb-rich-input,.mb-format-toolbar,.mb-choice-label-editor button'),'plain item must stay one field even with saved HTML');
+
  check(clipboardMarkup('<span style="font-style:italic;text-decoration:underline">both</span>').includes('<em><u>both</u></em>'),'style normalization failed');
  const tail=document.createElement('div');tail.innerHTML='<p>First</p><p><br></p><p><strong>Last</strong><br><br></p><div>&nbsp;</div><p><br></p>';
  check(trimEditorTail(tail)&&tail.innerHTML==='<p>First</p><p><br></p><p><strong>Last</strong></p>','tail cleanup damaged internal paragraph or formatting');
