@@ -64,7 +64,7 @@ $$;
 
 CREATE FUNCTION public.begin_live_material_switch(p_session_id uuid,p_snapshot_id uuid)
 RETURNS uuid LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$
-DECLARE s public.live_sessions%ROWTYPE; id uuid:=gen_random_uuid();
+DECLARE s public.live_sessions%ROWTYPE; request_key uuid:=gen_random_uuid();
 BEGIN
  SELECT * INTO s FROM public.live_sessions WHERE id=p_session_id AND teacher_id=auth.uid() AND status='active' FOR UPDATE;
  IF NOT FOUND THEN RAISE EXCEPTION 'Session unavailable' USING ERRCODE='42501'; END IF;
@@ -72,9 +72,9 @@ BEGIN
  IF EXISTS(SELECT 1 FROM public.live_material_switch_requests WHERE session_id=s.id AND expires_at>clock_timestamp()) THEN RAISE EXCEPTION 'Material switch already in progress' USING ERRCODE='PT409'; END IF;
  DELETE FROM public.live_material_switch_requests WHERE session_id=s.id;
  DELETE FROM public.live_material_switch_clients WHERE session_id=s.id AND (snapshot_id<>p_snapshot_id OR expires_at<=clock_timestamp());
- INSERT INTO public.live_material_switch_requests VALUES(s.id,p_snapshot_id,id,clock_timestamp()+interval '20 seconds');
- UPDATE public.live_material_switch_clients SET required_request=id,acknowledged_revision=NULL WHERE session_id=s.id AND snapshot_id=p_snapshot_id;
- RETURN id;
+ INSERT INTO public.live_material_switch_requests VALUES(s.id,p_snapshot_id,request_key,clock_timestamp()+interval '20 seconds');
+ UPDATE public.live_material_switch_clients SET required_request=request_key,acknowledged_revision=NULL WHERE session_id=s.id AND snapshot_id=p_snapshot_id;
+ RETURN request_key;
 END;
 $$;
 
