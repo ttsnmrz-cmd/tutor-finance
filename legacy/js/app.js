@@ -2381,8 +2381,14 @@ function installStudentProfileMenu(actions){
  const close=()=>{menu.hidden=true;trigger.setAttribute('aria-expanded','false');};
  function refresh(){const en=window.getLanguage?.()==='en',dark=document.documentElement.dataset.theme==='dark';menu.replaceChildren();
  const item=(label,icon,action)=>{const b=document.createElement('button');b.type='button';b.className='pp-student-settings-item';const symbol=document.createElement('span');symbol.className='pp-student-settings-icon';symbol.setAttribute('aria-hidden','true');symbol.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+icon+'</svg>';const text=document.createElement('span');text.textContent=label;b.append(symbol,text);b.onclick=action;menu.append(b);return b;};
- const nextLang=window.getLanguage?.()==='ru'?'en':window.getLanguage?.()==='en'?'pl':'ru';
- const language=item(nextLang.toUpperCase(),'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a15 15 0 0 1 0 18M12 3a15 15 0 0 0 0 18"/>',async()=>{window.setLanguage?.(nextLang);close();await ppSaveAppearance();location.reload();});language.setAttribute('aria-label',({ru:'Русский',en:'English',pl:'Polski'})[nextLang]);
+ const languageRow=document.createElement('label');languageRow.className='pp-student-language-row';
+ const languageLabel=document.createElement('span');languageLabel.textContent=window.ppSharedMessage?.('profile.language')||(en?'Language':'Язык');
+ const language=document.createElement('select');language.className='pp-language-select';language.dataset.languageSelect='';
+ language.setAttribute('aria-label',languageLabel.textContent);
+ for(const [value,name] of [['en','English'],['ru','Русский'],['pl','Polski']]){const option=document.createElement('option');option.value=value;option.textContent=name;language.append(option);}
+ language.value=window.getLanguage?.()||'ru';
+ language.addEventListener('change',async event=>{event.stopPropagation();const next=language.value;if(next===window.getLanguage?.())return;window.setLanguage?.(next);close();await ppSaveAppearance();location.reload();});
+ languageRow.append(languageLabel,language);menu.append(languageRow);
  item(dark?(en?'Light theme':'Светлая тема'):(en?'Dark theme':'Тёмная тема'),dark?'<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/>':'<path d="M20.9 13A9 9 0 0 1 11 3.1 9 9 0 1 0 20.9 13Z"/>',()=>{if(typeof toggleDarkMode==='function')toggleDarkMode();void ppSaveAppearance();refresh();close();});
  item(en?'Background':'Фон кабинета','<rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8" cy="8" r="1.5"/><path d="m3 17 6-6 4 4 3-3 5 5"/>',()=>{close();ppOpenStudentBackgrounds();});}
 
