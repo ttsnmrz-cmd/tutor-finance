@@ -415,7 +415,7 @@ function ppAdminRenderHealth(panel) {
     if (!event.target.closest('.pp-health-history-more')) dashboard.querySelectorAll('.pp-health-history-more[open]').forEach(x=>x.open=false);
   });
   dashboard.addEventListener('keydown',event=>{
-    if(event.key==='Escape') dashboard.querySelectorAll('.pp-health-info[open],.pp-health-history-more[open]').forEach(x=>{x.open=false;x.querySelector('summary').focus();});
+    if(event.key==='Escape') dashboard.querySelectorAll('.pp-health-info[open],.pp-health-history-more[open]').forEach(x=>{x.querySelector('summary').focus();x.open=false;});
   });
   panel.replaceChildren(header,status,dashboard);
   // A single scoped outside-pointer listener, cleaned up on page replacement.
