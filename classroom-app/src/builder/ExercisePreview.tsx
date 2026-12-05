@@ -323,12 +323,13 @@ function ExercisePreviewSession({plan,selected,onBack,onNavigate,onFinished,scop
   const controller=new AbortController();
   const pause=(reason:'connecting'|'updating'|'changed')=>{switchLeaseUntil.current=0;setSwitchPaused(reason);};
   const offline=()=>pause(switchRequest.current?'updating':'connecting');
+  const online=()=>navigator.onLine!==false;
   const wake=()=>{if(!alive||running)return;clearTimeout(timer);void poll();};
   async function poll(){
    if(!alive||running)return;running=true;
    const started=performance.now();
    try{
-    if(navigator.onLine===false){offline();return;}
+    if(!online()){offline();return;}
     const current=switchRequest.current;
     let revision:number|null=null;
     if(current){
@@ -348,7 +349,7 @@ function ExercisePreviewSession({plan,selected,onBack,onNavigate,onFinished,scop
     switchRequest.current=request;
     clearTimeout(lease);
     if(request){pause('updating');}
-    else if(performance.now()<started+10000&&navigator.onLine!==false){
+    else if(performance.now()<started+10000&&online()){
      switchLeaseUntil.current=started+10000;setSwitchPaused(null);
      lease=setTimeout(()=>{if(alive)pause('connecting');},Math.max(0,switchLeaseUntil.current-performance.now()));
     }else pause('connecting');
