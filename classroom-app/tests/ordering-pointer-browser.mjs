@@ -45,7 +45,7 @@ try{
   await evaluate("document.documentElement.dataset.theme="+JSON.stringify(theme));
   for(const collapsed of [false,true]){
    await evaluate("document.querySelector('.native-layout').classList.toggle('sidebar-collapsed',"+collapsed+")");
-   for(const selector of ['#reference','#student-join','#student-notebook','#student-homework','[data-native-tab="students"]','[data-native-tab="dashboard"]','.classroom-sidebar-toggle']){
+   for(const selector of ['#reference','#student-join','#student-notebook','#student-homework','[data-native-tab="students"]','[data-native-tab="dashboard"]']){
     const query=JSON.stringify(selector);
     const point=await evaluate("(()=>{const r=document.querySelector("+query+").getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2}})()");
     await call('Input.dispatchMouseEvent',{type:'mouseMoved',...point});
@@ -60,6 +60,21 @@ try{
     await waitFor(async()=>await evaluate("(()=>{const el=document.querySelector("+query+");return !el.matches(':active') && getComputedStyle(el).boxShadow==='none';})()"));
     if(selector.includes('data-native-tab'))assert.equal(await evaluate("document.querySelector("+query+").classList.contains('is-active')"),true);
    }
+   // The desktop toggle is now deliberately invisible, behind the actual
+   // navigation buttons. Press the empty bottom area, not the center of the
+   // rail (which may be occupied by a navigation button).
+   const railPoint=await evaluate("(()=>{const r=document.querySelector('.native-sidebar').getBoundingClientRect();return {x:r.x+r.width/2,y:r.bottom-8}})()");
+   assert.equal(await evaluate("document.elementFromPoint("+railPoint.x+","+railPoint.y+").matches('.classroom-sidebar-toggle')"),true,theme+' empty rail hit target');
+   await call('Input.dispatchMouseEvent',{type:'mouseMoved',...railPoint});
+   await call('Input.dispatchMouseEvent',{type:'mousePressed',...railPoint,button:'left',buttons:1,clickCount:1});
+   await waitFor(async()=>await evaluate("(()=>{const el=document.querySelector('.classroom-sidebar-toggle'),s=getComputedStyle(el);return el.matches(':active') && s.boxShadow==='none' && s.backgroundColor==='rgba(0, 0, 0, 0)' && s.filter==='none';})()"));
+   assert.equal(await evaluate("document.querySelector('.native-layout').classList.contains('sidebar-collapsed')"),collapsed,theme+' rail toggled before release');
+   await call('Input.dispatchMouseEvent',{type:'mouseReleased',...railPoint,button:'left',buttons:0,clickCount:1});
+   await waitFor(async()=>await evaluate("document.querySelector('.native-layout').classList.contains('sidebar-collapsed') === "+String(!collapsed)));
+   assert.equal(await evaluate("localStorage.getItem('pp-sidebar-collapsed')"),!collapsed?'1':'0',theme+' rail preference not persisted');
+   assert.equal(await evaluate("document.querySelector('[data-native-tab=dashboard]').classList.contains('is-active')"),true,theme+' rail click changed active page');
+   await call('Input.dispatchMouseEvent',{type:'mouseMoved',x:1100,y:700});
+   assert.equal(await evaluate("getComputedStyle(document.querySelector('.classroom-sidebar-toggle')).backgroundColor"),'rgba(0, 0, 0, 0)',theme+' rail toggle became visible after release');
   }
  }
  console.log('PASS: sidebar hover/press/release and selected state in both themes and rail widths');
