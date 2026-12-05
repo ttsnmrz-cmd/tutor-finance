@@ -668,7 +668,7 @@ function switchTab(t,options={}){
     history[method]({tab:t},'',nextPath+(query?'?'+query:'')+location.hash);
   }
   if(t==='admin')loadPlatformAdminDashboard();
-  if(t==='system-health'&&typeof ppAdminLoadHealth==='function')void ppAdminLoadHealth();
+  if(t==='system-health')void loadPlatformSystemHealth();
   if(t==='materials')loadIntegratedMaterials();
 }
 window.addEventListener('popstate',()=>{
@@ -1853,10 +1853,11 @@ function formatPlatformDate(value){
 }
 async function initializePlatformMonitoring(){
   const owner=window.currentUser?.id;if(!owner)return;
-  try{ await supabaseClient.rpc('record_teacher_activity'); }
-  catch(e){ console.warn('Could not record teacher activity:',e); }
+  // Activity recording is not needed to render the dashboard. Keep it independent of the access check.
+  void Promise.resolve().then(()=>{if(window.currentUser?.id===owner)return supabaseClient.rpc('record_teacher_activity');}).catch(e=>console.warn('Could not record teacher activity:',e));
   try{
-    let result=await supabaseClient.rpc('platform_admin_is_admin');
+    const checked=typeof ppAdminRoleFromAccess==='function'?ppAdminRoleFromAccess(owner):null;
+    let result=checked===null?await supabaseClient.rpc('platform_admin_is_admin'):{data:checked,error:null};
     if(result.error?.code==='PGRST202'||result.error?.code==='42883')result=await supabaseClient.rpc('get_platform_admin_dashboard');
     if(window.currentUser?.id!==owner)return;
     platformAdmin=!result.error&&!!result.data;
@@ -1874,30 +1875,33 @@ async function initializePlatformMonitoring(){
   }
   renderTeacherHeaderGreeting();
 }
-async function loadPlatformAdminDashboard(){
-  if(typeof ppAdminLoad==='function')return ppAdminLoad();
-  const panel=document.getElementById('platform-admin-content');
-  if(!panel)return;
-  panel.innerHTML='<p class="text-sm text-slate-500">Загружаем данные…</p>';
+async function ppOpenPlatformScreen(name,tab,panelId,ready,load){
+  const owner=window.currentUser?.id;
+  const panel=document.getElementById(panelId);
+  const allowed=()=>!!owner&&window.currentUser?.id===owner&&platformAdmin&&!document.getElementById('tab-'+tab)?.classList.contains('hidden');
+  if(!panel||!allowed())return;
   try{
-    const {data,error}=await supabaseClient.rpc('get_platform_admin_dashboard');
-    if(error)throw error;
-    if(!data||!Array.isArray(data.teachers))throw new Error('Нет доступа к админ-панели');
-    const teachers=data.teachers;
-    panel.innerHTML=
-      '<div class="grid grid-cols-2 lg:grid-cols-3 gap-3 mb-5">'+
-      '<div class="app-card rounded-2xl p-4"><div class="text-sm text-slate-500">Всего учителей</div><div class="text-2xl font-bold mt-1">'+Number(data.total_teachers||0)+'</div></div>'+
-      '<div class="app-card rounded-2xl p-4"><div class="text-sm text-slate-500">Новых за 7 дней</div><div class="text-2xl font-bold mt-1">'+Number(data.new_last_7_days||0)+'</div></div>'+
-      '<div class="app-card rounded-2xl p-4 col-span-2 lg:col-span-1"><div class="text-sm text-slate-500">Активны за 7 дней</div><div class="text-2xl font-bold mt-1">'+Number(data.active_last_7_days||0)+'</div></div></div>'+
-      '<div class="overflow-x-auto app-card rounded-2xl"><table class="w-full text-sm"><thead><tr class="text-left border-b border-slate-200"><th class="p-3">Учитель</th><th class="p-3">Регистрация</th><th class="p-3">Ученики</th><th class="p-3">Занятия</th><th class="p-3">Последнее использование</th></tr></thead><tbody>'+
-      teachers.map(t=>'<tr class="border-b border-slate-100"><td class="p-3 font-medium">'+esc(t.email||t.id)+'</td><td class="p-3 whitespace-nowrap">'+esc(formatPlatformDate(t.registered_at))+'</td><td class="p-3">'+Number(t.students_count||0)+'</td><td class="p-3">'+Number(t.lessons_count||0)+'</td><td class="p-3 whitespace-nowrap">'+esc(formatPlatformDate(t.last_seen_at))+'</td></tr>').join('')+
-      '</tbody></table></div>';
+    if(!ready()){
+      panel.textContent=homeworkText('Loading…','Загрузка…');
+      await ppLoadPlatformScript(name);
+    }
+    if(!allowed())return;
+    if(!ready())throw Error('Platform screen unavailable');
+    await load();
   }catch(e){
-    const nav=document.getElementById('nav-admin');
-    if(nav)nav.classList.add('hidden');
-    panel.innerHTML='<p class="text-sm text-red-600">Не удалось загрузить админ-панель. Проверь, что миграция 008 применена и твой user ID добавлен в platform_admins.</p>';
-    console.error('Platform admin dashboard error:',e);
+    if(!allowed())return;
+    const message=document.createElement('p');message.textContent=homeworkText('Unable to load this page.','Не удалось загрузить страницу.');
+    const retry=document.createElement('button');retry.type='button';retry.className='pp-admin-button';retry.textContent=homeworkText('Retry','Повторить');
+    retry.onclick=()=>void ppOpenPlatformScreen(name,tab,panelId,ready,load);
+    panel.replaceChildren(message,retry);
+    console.warn('Platform screen load failed',e);
   }
+}
+function loadPlatformAdminDashboard(){
+  return ppOpenPlatformScreen('admin','admin','platform-admin-content',()=>typeof ppAdminLoad==='function',()=>ppAdminLoad());
+}
+function loadPlatformSystemHealth(){
+  return ppOpenPlatformScreen('health','system-health','platform-system-health-content',()=>typeof ppAdminLoadHealth==='function',()=>ppAdminLoadHealth());
 }
 document.addEventListener('visibilitychange',()=>{
   if(document.visibilityState==='visible'){
