@@ -355,6 +355,53 @@ test('SQL snapshots, legacy reads, authorization, conflicts, and material versio
   await auth('authenticated',teacher);
   await assert.rejects(()=>apply(applied,3),{code:'PT422'});
   assert.equal((await teacherRead()).id,applied);
+  // Display-only changes on an answered exercise preserve its answer and checked state.
+  await db.exec('RESET ROLE');
+  const cosmetic={...corrected,blocks:corrected.blocks.map(b=>b.id==='first'?{...b,title:'Corrected exercise title',instructions:'Corrected instructions',editorFormatting:{}}:b)};
+  await db.query('UPDATE teaching_lesson_plans SET body=$1,revision=4 WHERE id=$2',[cosmetic,plan]);
+  await auth('anon');
+  const prior=await load(applied);
+  assert.equal(Number(await save(applied,prior.revision,{...prior.state,answers:{...prior.state.answers,'first:checked':true},passed:['first']})),prior.revision+1);
+  await auth('authenticated',teacher);
+  const cosmeticId=await apply(applied,4);
+  assert.equal((await teacherRead()).body.blocks[0].title,'Corrected exercise title');
+  const retained=(await load(cosmeticId,student,null)).state;
+  assert.equal(retained.answers['first:text'],'teacher');
+  assert.equal(retained.answers['first:checked'],true);
+  assert.deepEqual(retained.passed,['first']);
+  assert.equal((await load(applied,student,null)).state.answers['first:text'],'teacher');
+
+  // A fresh revision with a fixed-index typed gap accepts answer-key edits,
+  // retains text and invalidates the previous grading result.
+  await db.exec('RESET ROLE');
+  const typed={...cosmetic,blocks:[{id:'typed',type:'gaps',choiceMode:'typed',content:'It ___ cold.',items:[{prompt:'',expected:'are'}]}]};
+  await db.query('UPDATE teaching_lesson_plans SET body=$1,revision=5 WHERE id=$2',[typed,plan]);
+  await auth('authenticated',teacher);
+  await assert.rejects(()=>apply(cosmeticId,5),{code:'PT422'});
+  // Isolated session using a separate source plan; no preexisting incompatible answers.
+  const typedPlan=uuid(90);
+  await db.exec('RESET ROLE');
+  await db.query('INSERT INTO teaching_lesson_plans VALUES ($1,$2,1,$3)',[typedPlan,teacher,typed]);
+  await auth('authenticated',teacher);
+  await db.query('SELECT change_calendar_live_material($1,$2,NULL)',[session,typedPlan]);
+  const typedId=(await teacherRead()).id;
+  await auth('anon');
+  await save(typedId,0,{answers:{'typed:answers':{'0':'is'},'typed:checked':true},position:'typed',passed:['typed']});
+  await db.exec('RESET ROLE');
+  await db.query('UPDATE teaching_lesson_plans SET body=$1,revision=2 WHERE id=$2',[{...typed,blocks:[{...typed.blocks[0],items:[{prompt:'',expected:'is'}]}]},typedPlan]);
+  await auth('authenticated',teacher);
+  const typedFixed=await apply(typedId,2);
+  assert.deepEqual((await load(typedFixed,student,null)).state,{answers:{'typed:answers':{'0':'is'}},position:'typed',passed:[]});
+  assert.equal((await load(typedId,student,null)).state.answers['typed:checked'],true);
+  // A passed exercise without substantive answers must never block text changes.
+  await auth('anon');
+  const fixedProgress=await load(typedFixed);
+  await save(typedFixed,fixedProgress.revision,{answers:{'typed:checked':false},position:'typed',passed:['typed']});
+  await db.exec('RESET ROLE');
+  await db.query('UPDATE teaching_lesson_plans SET body=$1,revision=3 WHERE id=$2',[{...typed,blocks:[{id:'typed',type:'text',content:'New text',items:[]}]},typedPlan]);
+  await auth('authenticated',teacher);
+  const textFixed=await apply(typedFixed,3);
+  assert.deepEqual((await load(textFixed,student,null)).state,{answers:{},position:'typed',passed:[]});
   await change(version);
   assert.equal((await teacherRead()).id,original.id);
   assert.equal((await load(original.id,student,null)).revision,2);
