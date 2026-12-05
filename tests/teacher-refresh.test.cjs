@@ -71,8 +71,8 @@ test('password login opens dashboard rather than previous route',async()=>{
  f.ctx.resetTeacherLoginRoute=id=>{f.calls.push('fresh:'+id);return 'dashboard';};
  vm.runInContext(login,f.ctx);
  await f.ctx.loginTeacher();
- assert.deepEqual(f.calls,['fresh:teacher',['dashboard',false]]);
- f.calls.length=0;f.ctx.resetTeacherLoginRoute=id=>{f.calls.push('fresh:'+id);return 'materials';};await f.ctx.loginTeacher();assert.deepEqual(f.calls,['fresh:teacher',['materials',false]]);
+ assert.deepEqual(f.calls,['fresh:teacher',['dashboard',false],'loader removed']);
+ f.calls.length=0;f.ctx.resetTeacherLoginRoute=id=>{f.calls.push('fresh:'+id);return 'materials';};await f.ctx.loginTeacher();assert.deepEqual(f.calls,['fresh:teacher',['materials',false],'loader removed']);
  assert.equal(f.elements['landing-page'].classList.hidden,true);
 });
 
@@ -98,4 +98,33 @@ test('refresh waits for the restored classroom instead of releasing the original
  ready=true;changed();await boot;
  assert.equal(stopped,true);
  assert.deepEqual(f.calls,[['materials',false],'loader removed']);
+});
+
+test('teacher refresh selects skeleton from the start, not coins, and waits for access before revealing shell',async()=>{
+ const f=fixture();let resolveAccess;
+ f.ctx.showAppLoadingOverlay=(mode,kind)=>{assert.equal(mode,'skeleton');assert.equal(kind,'materials');return {remove(){f.calls.push('loader removed')}};};
+ f.ctx.ppCheckTeacherAccess=()=>new Promise(resolve=>{resolveAccess=resolve;});
+ const boot=f.ctx.initApp();for(let i=0;i<10&&!resolveAccess;i++)await Promise.resolve();
+ assert.equal(typeof resolveAccess,'function');assert.equal(f.elements['teacher-main'].classList.hidden,true);
+ resolveAccess(true);await boot;assert.equal(f.elements['teacher-main'].classList.hidden,false);
+});
+test('student links use skeleton from the first request',()=>{
+ const part=source.slice(source.indexOf('async function initPublicStudent(){'),source.indexOf('function resetTeacherLoginRoute('));
+ assert.match(part,/showAppLoadingOverlay\('skeleton','student'\)/);
+ assert.doesNotMatch(part,/showAppLoadingOverlay\(\)/);
+});
+
+test('refresh keeps one startup loader through the first admin route request',async()=>{
+ const f=fixture();f.ctx.getTabFromPath=()=> 'system-health';let finish;
+ f.ctx.showAppLoadingOverlay=(mode,kind)=>{assert.equal(mode,'skeleton');assert.equal(kind,'health');return {attach(){throw Error('Second skeleton is forbidden');},remove(){f.calls.push('loader removed');}};};
+ f.ctx.switchTab=tab=>{assert.equal(tab,'system-health');return new Promise(resolve=>{finish=resolve;});};
+ const boot=f.ctx.initApp();
+ for(let i=0;i<30&&!finish;i++)await Promise.resolve();
+ assert.equal(typeof finish,'function');assert.ok(!f.calls.includes('loader removed'));
+ finish();await boot;assert.deepEqual(f.calls,['loader removed']);
+});
+test('student startup never attaches a second content loader',()=>{
+ const part=source.slice(source.indexOf('async function initPublicStudent(){'),source.indexOf('function resetTeacherLoginRoute('));
+ assert.match(part,/showAppLoadingOverlay\('skeleton','student'\)/);
+ assert.doesNotMatch(part,/loader\.attach/);
 });

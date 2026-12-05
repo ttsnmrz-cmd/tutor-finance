@@ -1287,54 +1287,67 @@ html[data-theme][data-pp-teacher-wallpaper] #teacher-app>.native-layout:not(.pp-
 html[data-theme] #teacher-app #dashboard-cards.native-metric-strip{
  align-items:stretch!important;grid-auto-rows:1fr;margin-top:0!important;
 }
+/* Compact teacher dashboard metrics: make room for the weekly calendar.
+   Content may grow at narrow widths or increased text size; never clip labels
+   or currency values. Equal grid rows preserve the aligned value baseline. */
 html[data-theme] #teacher-app #dashboard-cards.native-metric-strip>button{
  display:flex!important;flex-direction:column!important;align-items:stretch!important;justify-content:space-between!important;
- gap:8px;min-height:108px!important;height:100%!important;box-sizing:border-box!important;
+ gap:2px!important;min-height:56px!important;height:100%!important;padding:6px 12px!important;box-sizing:border-box!important;
 }
 html[data-theme] #teacher-app #dashboard-cards.native-metric-strip>button>div:first-child{
- align-items:flex-start!important;margin-bottom:0!important;
+ display:flex!important;align-items:flex-start!important;justify-content:space-between!important;gap:6px!important;margin-bottom:0!important;min-width:0;
 }
-html[data-theme] #teacher-app #dashboard-cards.native-metric-strip>button>div:last-child{margin-top:auto;}
+html[data-theme] #teacher-app #dashboard-cards.native-metric-strip>button>div:first-child>span:first-child{
+ min-width:0;font-size:11px!important;line-height:1.2!important;overflow-wrap:anywhere;
+}
+html[data-theme] #teacher-app #dashboard-cards.native-metric-strip>button>div:first-child>span:last-child{
+ flex:none;font-size:16px!important;line-height:1!important;
+}
+html[data-theme] #teacher-app #dashboard-cards.native-metric-strip>button>div:last-child{
+ margin-top:auto;font-size:20px!important;line-height:1.1!important;overflow-wrap:anywhere;
+}
+/* Use the reclaimed vertical space for the actual scrollable calendar,
+   without changing the timetable's time scale or mobile layout. */
+@media(min-width:901px){
+ html[data-theme] #teacher-app #dashboard-calendar .native-calendar-scroll{height:clamp(280px,calc(43vh + 44px),484px)!important;}
+}
 
-/* Desktop rail toggle floats on the right edge, like the Builder header toggle
-   rotated to a vertical boundary. It consumes no space in the navigation list.
-   Mobile and full-screen editor overlays retain their existing menu controls. */
+/* Desktop teacher rail: the existing accessible toggle is an invisible hit
+   surface behind the navigation buttons. No separate arrow or bottom slot.
+   The student clone keeps its existing toggle; mobile/editor overlays are unchanged. */
 @media(min-width:769px){
  html[data-theme] #teacher-app>.native-layout:not(.pp-mobile-open):not(:has(.mb-authoring,.mb-student-preview))>.native-sidebar{
-  z-index:2;padding-bottom:58px!important;
+  z-index:2;padding-bottom:24px!important;
  }
  html[data-theme] #teacher-app>.native-layout:not(.pp-mobile-open):not(:has(.mb-authoring,.mb-student-preview))>.native-sidebar>button.classroom-sidebar-toggle{
-  position:absolute!important;top:auto!important;bottom:8px!important;right:0!important;left:auto!important;
-  transform:translateX(50%)!important;
-  display:inline-flex!important;align-items:center!important;justify-content:center!important;
-  width:28px!important;min-width:28px!important;max-width:28px!important;
-  height:38px!important;min-height:38px!important;padding:3px!important;margin:0!important;
-  background:#F4F5F7!important;border:1px solid var(--pp-shell-border)!important;
-  color:#4e2a84!important;border-radius:8px!important;box-shadow:none!important;
-  z-index:3;cursor:pointer;box-sizing:border-box!important;
+  position:absolute!important;inset:0!important;
+  display:block!important;width:100%!important;height:100%!important;
+  min-width:0!important;min-height:0!important;max-width:none!important;max-height:none!important;
+  padding:0!important;margin:0!important;transform:none!important;
+  border:0!important;border-radius:inherit!important;background:transparent!important;
+  box-shadow:none!important;filter:none!important;opacity:1!important;z-index:0;cursor:pointer;
  }
- html[data-theme="dark"] #teacher-app>.native-layout:not(.pp-mobile-open):not(:has(.mb-authoring,.mb-student-preview))>.native-sidebar>button.classroom-sidebar-toggle{
-  color:#e5d7f4!important;background:#393245!important;
+ html[data-theme] #teacher-app>.native-layout:not(.pp-mobile-open):not(:has(.mb-authoring,.mb-student-preview))>.native-sidebar>button.classroom-sidebar-toggle svg{display:none!important;}
+ html[data-theme] #teacher-app>.native-layout:not(.pp-mobile-open):not(:has(.mb-authoring,.mb-student-preview))>.native-sidebar>button:not(.classroom-sidebar-toggle){
+  position:relative;z-index:1;
  }
  html[data-theme] #teacher-app>.native-layout:not(.pp-mobile-open)>.native-sidebar>button.classroom-sidebar-toggle:focus-visible{
-  outline:2px solid var(--pp-control-focus-ring)!important;outline-offset:2px!important;
+  outline:2px solid var(--pp-control-focus-ring)!important;outline-offset:-3px!important;
  }
 }
-
+ 
 /* Navigation is a button too: reuse the shared neutral-control hover and
    pressed tokens without changing the persistent selected-page styling. */
 html[data-theme] #teacher-app>.native-layout>.native-sidebar>button:is([data-native-tab],.classroom-sidebar-toggle,.pp-mobile-profile-entry){
  transition:background-color .12s,color .12s,box-shadow .12s!important;
 }
 @media(hover:hover){
- html[data-theme] #teacher-app>.native-layout>.native-sidebar>button:is([data-native-tab],.pp-mobile-profile-entry):not(:disabled):not([aria-disabled="true"]):hover,
- html[data-theme] #teacher-app>.native-layout:not(.pp-mobile-open):not(:has(.mb-authoring,.mb-student-preview))>.native-sidebar>button.classroom-sidebar-toggle:not(:disabled):not([aria-disabled="true"]):hover{
+ html[data-theme] #teacher-app>.native-layout>.native-sidebar>button:is([data-native-tab],.pp-mobile-profile-entry):not(:disabled):not([aria-disabled="true"]):hover{
   filter:none!important;background:var(--pp-violet-hover-bg)!important;color:var(--pp-violet-state-fg)!important;box-shadow:var(--pp-violet-hover-shadow)!important;
  }
  html[data-theme] #teacher-app>.native-layout>.native-sidebar>button[data-native-tab].is-active:not(:disabled):not([aria-disabled="true"]):hover{background:var(--pp-violet-active-bg)!important;}
 }
-html[data-theme] #teacher-app>.native-layout>.native-sidebar>button:is([data-native-tab],.pp-mobile-profile-entry):not(:disabled):not([aria-disabled="true"]):active,
-html[data-theme] #teacher-app>.native-layout:not(.pp-mobile-open):not(:has(.mb-authoring,.mb-student-preview))>.native-sidebar>button.classroom-sidebar-toggle:not(:disabled):not([aria-disabled="true"]):active{
+html[data-theme] #teacher-app>.native-layout>.native-sidebar>button:is([data-native-tab],.pp-mobile-profile-entry):not(:disabled):not([aria-disabled="true"]):active{
  transition:none!important;filter:none!important;background:var(--pp-violet-active-bg)!important;color:var(--pp-violet-state-fg)!important;box-shadow:var(--pp-violet-active-shadow)!important;
 }
 @media(prefers-reduced-motion:reduce){
@@ -1354,13 +1367,13 @@ html[data-theme] body :is(button,input[type="button"],input[type="submit"],[role
  html[data-theme] body :is(button,select,input[type="button"],input[type="submit"],[role="button"]){transition:none!important;}
 }
 /* Platform administrator navigation is hidden unless the server confirms the role. */
-#teacher-app .native-sidebar [data-platform-admin-sidebar][hidden]{display:none!important}
+#teacher-app .native-sidebar :is([data-platform-admin-sidebar],[data-platform-health-sidebar])[hidden]{display:none!important}
 #teacher-app .native-sidebar:has(>[data-platform-admin-sidebar]:not([hidden])) [data-platform-admin-sidebar]{margin-top:auto!important;}
 @media(min-width:769px){#teacher-app>.native-layout:not(.pp-mobile-open)>.native-sidebar:has(>[data-platform-admin-sidebar]:not([hidden])){min-height:max(230px,calc(100dvh - 146px))!important;box-sizing:border-box;}}
 #teacher-app .native-sidebar [data-platform-admin-sidebar]:not([hidden]){border-top:1px solid var(--pp-shell-border,var(--border-color));}
 #teacher-app .native-sidebar [data-platform-admin-sidebar] .native-nav-text{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
 /* Administration uses the same workspace tokens; no extra layout in other tabs. */
-#platform-admin-content{color:var(--ink,var(--text-color));font-size:14px;min-width:0;}
+#platform-admin-content,#platform-system-health-content{color:var(--ink,var(--text-color));font-size:14px;min-width:0;}
 .pp-admin-heading,.pp-admin-toolbar,.pp-admin-row,.pp-admin-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
 .pp-admin-heading{justify-content:space-between;margin-bottom:16px;}
 .pp-admin-heading h2{margin:0;font-size:23px;font-weight:800;}
@@ -1385,6 +1398,7 @@ html[data-theme] body :is(button,input[type="button"],input[type="submit"],[role
 .pp-admin-table{width:100%;table-layout:fixed;border-collapse:collapse;font-size:13px;text-align:left;}
 .pp-admin-table :is(th,td){padding:10px 12px;border-bottom:1px solid var(--pp-shell-border,var(--border-color,#dedce6));vertical-align:middle;white-space:normal;overflow-wrap:anywhere;}
 .pp-admin-table th{background:var(--soft,#f4effa);font-weight:700;}
+html[data-theme="dark"] #platform-admin-content .pp-admin-table th{background:var(--pp-raised,#393245);color:var(--text-color,#f0edf5);}
 .pp-admin-table th:first-child{width:23%;}
 .pp-admin-table th:last-child{width:14%;}
 .pp-admin-table td .pp-admin-button{min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere;}
@@ -1449,9 +1463,15 @@ html[data-theme] #calendar-lesson-summary button.pp-summary-feedback-primary:act
    dialogs retain their own elevation. Preserve focus and semantic answer rings. */
 html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .mb-builder :is(.mb-teacher-note-toggle,.mb-teacher-note-add,.mb-teacher-note-heading,.mb-preview-notes-heading){box-shadow:none!important;}
 
-#teacher-app .native-layout:not(.sidebar-collapsed) .pp-platform-admin-sidebar .native-nav-text{
- white-space:normal;overflow-wrap:anywhere;line-height:1.15;text-overflow:clip;
+/* Keep the long localized admin label inside the standard nav row. */
+#teacher-app .native-sidebar :is([data-platform-admin-sidebar],[data-platform-health-sidebar]){
+ min-width:0!important;box-sizing:border-box!important;
 }
+#teacher-app .native-layout :is(.pp-platform-admin-sidebar,.pp-platform-health-sidebar) .native-nav-text{
+ flex:1 1 0%;min-width:0!important;max-width:100%;overflow:hidden!important;
+ white-space:nowrap!important;overflow-wrap:normal!important;word-break:normal!important;text-overflow:ellipsis!important;
+}
+#teacher-app .native-layout.sidebar-collapsed:not(.pp-mobile-open) :is(.pp-platform-admin-sidebar,.pp-platform-health-sidebar) .native-nav-text{display:none!important;}
 @media(max-width:850px){
  .pp-admin-table,.pp-admin-table tbody{display:block;}
  .pp-admin-table thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);}
@@ -1481,3 +1501,234 @@ html[data-theme] #student-live-material[data-compact-student-live] .pp-student-l
  display:inline-flex!important;align-items:center!important;justify-content:center!important;box-sizing:border-box!important;flex:0 0 36px!important;width:36px!important;min-width:36px!important;max-width:36px!important;height:36px!important;min-height:36px!important;padding:0!important;border-radius:8px!important;box-shadow:none!important;
 }
 html[data-theme] #student-live-material[data-compact-student-live] .pp-student-live-header .pp-student-settings-trigger{width:36px!important;min-width:36px!important;padding:0!important;}
+
+/* System Health: scoped dashboard; shared admin button and surface tokens. */
+.pp-health-page{--health-border:var(--pp-shell-border,var(--border-color,#DADCE3));--health-card:var(--card,var(--card-bg,#fff));--health-muted:var(--muted,#6B7280);--health-accent:#4E2A84;--health-track:#E8E5ED;--health-warning:#805500;--health-critical:#A1283A;--health-alert:#FFF5F4;--health-notice:#F4EFFA;--health-soft:#F8F7FA;--health-gold:#D99B26;min-width:0}
+.pp-health-dashboard{min-width:0;container-type:inline-size}
+html[data-theme="dark"] .pp-health-page{--health-accent:#D2B7F6;--health-track:#51475F;--health-warning:#FFD378;--health-critical:#FF9BAA;--health-alert:#392830;--health-notice:#393245;--health-soft:#393245;--health-muted:#C0B5CC}
+.pp-health-page *{box-sizing:border-box}
+.pp-health-top{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:12px;margin-bottom:12px}
+.pp-health-alerts,.pp-health-fair{border:1px solid var(--health-border);border-radius:var(--pp-panel-radius,12px);background:var(--health-card);padding:12px 14px;min-width:0}
+.pp-health-alerts[data-severity=critical]{background:var(--health-alert);border-color:var(--health-critical)}
+.pp-health-alerts[data-severity=warning]{background:var(--health-notice)}
+.pp-health-alerts h3,.pp-health-fair h3{margin:0 0 6px;font-size:14px}
+.pp-health-alerts[data-severity=critical] h3{color:var(--health-critical)}
+.pp-health-alert-list{display:flex;gap:5px 14px;flex-wrap:wrap}
+.pp-health-alert-list span{font-size:12px;overflow-wrap:anywhere}
+.pp-health-alert-list span:not(.pp-admin-muted){font-weight:550}
+.pp-health-alert-list span:not(.pp-admin-muted)::before{content:'· ';color:var(--health-critical)}
+.pp-health-fair{background:var(--health-notice);position:relative}
+.pp-health-grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:12px;align-items:start;padding-bottom:24px}
+.pp-health-dashboard .pp-health-card{grid-column:span 4;background:var(--health-card);border:1px solid var(--health-border);border-radius:var(--pp-panel-radius,12px);padding:14px;min-width:0;margin:0}
+.pp-health-dashboard .pp-health-card.quota{grid-column:1/-1}
+.pp-health-dashboard .pp-health-card h3{margin:0 0 9px;font-size:16px;font-weight:700}
+.pp-health-card dl,.pp-health-fair dl{margin:0}
+.pp-health-card.quota dl{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:10px}
+.pp-health-card.quota .pp-health-row{grid-column:span 3;border:1px solid var(--health-border);border-radius:9px;padding:9px 11px;background:var(--health-soft)}
+.pp-health-card.quota .pp-health-row:nth-child(n+5){grid-column:span 4}
+.pp-health-row{position:relative;min-width:0;padding:6px 0}
+.pp-health-card:not(.quota) .pp-health-row+.pp-health-row{border-top:1px solid var(--health-border)}
+.pp-health-row dt{font-size:12px;font-weight:650;padding-right:24px;min-height:20px;overflow-wrap:anywhere}
+.pp-health-card.quota dt{min-height:22px}
+.pp-health-value{display:grid;gap:4px;margin:0;min-width:0;font-variant-numeric:tabular-nums}
+.pp-health-number{font-size:24px;font-weight:750;line-height:1.2;overflow-wrap:anywhere;letter-spacing:-.4px}
+.pp-health-card:not(.quota) .pp-health-number,.pp-health-fair .pp-health-number{font-size:20px}
+.pp-health-line{display:flex;align-items:baseline;justify-content:space-between;gap:6px;flex-wrap:wrap}
+.pp-health-limit{font-size:12px;color:var(--health-muted)}
+.pp-health-percent{font-weight:700;font-size:12px}
+.pp-health-progress{height:7px;width:100%;border-radius:99px;background:var(--health-track);overflow:hidden;margin:4px 0}
+.pp-health-progress i{display:block;height:100%;border-radius:99px;background:var(--health-accent)}
+.pp-health-progress[data-status=warning] i{background:var(--health-gold)}
+.pp-health-progress:is([data-status=critical],[data-status=exceeded]) i{background:var(--health-critical)}
+.pp-health-progress[data-status=stale] i{background:var(--health-muted)}
+.pp-health-empty-progress{opacity:.55}
+.pp-health-status{justify-self:start;display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:650;color:var(--health-muted)}
+.pp-health-status:before{content:'';width:6px;height:6px;border-radius:50%;background:currentColor;flex:none}
+.pp-health-status[data-status=normal]{color:var(--health-accent)}
+.pp-health-status[data-status=warning]{color:var(--health-warning)}
+.pp-health-status:is([data-status=critical],[data-status=exceeded],[data-status=overdue]){color:var(--health-critical)}
+.pp-health-info{position:absolute;top:7px;right:0;z-index:2}
+.quota .pp-health-info{top:8px;right:8px}
+.pp-health-info summary{list-style:none;border:0;background:transparent;color:var(--health-muted);font-weight:700;font-size:12px;cursor:pointer;width:22px;height:22px;display:grid;place-items:center;border-radius:50%}
+.pp-health-info summary::-webkit-details-marker{display:none}
+.pp-health-info summary:hover{background:var(--health-track)}
+.pp-health-info summary:focus-visible{outline:2px solid var(--health-accent);outline-offset:3px}
+.pp-health-tooltip{position:absolute;right:0;top:26px;width:240px;max-width:calc(100vw - 48px);background:var(--health-card);border:1px solid var(--health-border);border-radius:8px;padding:9px 11px;font-size:12px;box-shadow:0 3px 12px #0002;overflow-wrap:anywhere;line-height:1.6}
+.pp-health-info:not([open]) .pp-health-tooltip{display:none}
+.pp-health-info[open]{z-index:8}
+.pp-health-refresh-status:empty{display:none}
+.pp-health-refresh-status{margin:0 0 8px}
+.pp-health-fair .pp-health-row{padding:0}
+.pp-health-fair .pp-health-info{top:0}
+.pp-health-fair dt{position:absolute;width:1px;height:1px;min-height:0;padding:0;overflow:hidden;clip-path:inset(50%)}
+.pp-health-fair .pp-health-value{gap:4px;padding-right:24px}
+.pp-health-card:not(.quota) .pp-health-row dt{min-height:0}
+.pp-health-card:not(.quota) .pp-health-value{margin-top:3px}
+.pp-health-card:not(.quota) .pp-health-row:first-child{padding-top:0}
+.pp-health-card:not(.quota) .pp-health-row:first-child .pp-health-info{top:0}
+@container (max-width: 1000px){
+  .pp-health-card.quota dl{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .pp-health-card.quota .pp-health-row,.pp-health-card.quota .pp-health-row:nth-child(n+5){grid-column:auto}
+}
+@container (max-width: 760px){
+  .pp-health-top{grid-template-columns:1fr}
+  .pp-health-dashboard .pp-health-card{grid-column:span 6}
+  .pp-health-dashboard .pp-health-card.quota{grid-column:1/-1}
+  .pp-health-card.quota dl{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .pp-health-dashboard .pp-health-card h3{font-size:14px}
+}
+@container (max-width: 460px){
+  .pp-health-dashboard .pp-health-card{grid-column:1/-1;padding:10px}
+  .pp-health-card.quota dl{gap:7px}
+  .pp-health-card.quota .pp-health-row{padding:9px}
+  .pp-health-number{font-size:20px}
+  .pp-health-tooltip{width:180px}
+  .pp-health-card.quota .pp-health-row:nth-child(odd) .pp-health-tooltip{left:-8px;right:auto}
+  .pp-health-card.quota dt{min-height:42px}
+}
+
+/* System Health history (#299): compact, neutral deltas; no new polling. */
+.pp-health-history-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 12px;min-width:0}
+.pp-health-history-actions input[hidden]{display:none!important}
+.pp-health-history-actions .pp-admin-muted{font-size:12px;overflow-wrap:anywhere}
+.pp-health-trend{border-top:1px solid var(--health-border);margin-top:3px;padding-top:5px;min-width:0}
+.pp-health-delta{font-size:12px;color:var(--health-muted);cursor:pointer;overflow-wrap:anywhere}
+.pp-health-delta:focus-visible{outline:2px solid var(--health-accent);outline-offset:2px}
+.pp-health-delta[data-trend=current]{color:var(--health-accent);font-weight:600}
+.pp-health-history-body{padding:7px 0;min-width:0;font-size:12px;line-height:1.4;overflow-wrap:anywhere}
+.pp-health-history-body p{margin:4px 0}
+.pp-health-history-controls{display:flex;flex-wrap:wrap;gap:5px;margin:6px 0}
+.pp-health-history-controls button{font-size:11px;padding:4px 8px}
+.pp-health-history-list{max-height:300px;overflow:auto;min-width:0}
+.pp-health-history-point{border-top:1px solid var(--health-border);padding:6px 0}
+.pp-health-history-point .pp-health-progress{height:4px}
+.pp-health-growth-warning{color:var(--health-warning);font-weight:600}
+/* Compact daily history workflow. The download is initiated, not verified on disk. */
+.pp-health-history-actions{justify-content:space-between;align-items:center;padding:11px 14px;border:1px solid var(--health-border);border-radius:var(--pp-panel-radius,12px);background:var(--health-card);gap:10px 16px}
+.pp-health-history-description{flex:1 1 270px;min-width:0}
+.pp-health-history-title{font-size:14px;font-weight:700;margin:0 0 4px}
+.pp-health-history-status{font-size:13px;font-weight:600;overflow-wrap:anywhere}
+.pp-health-history-status[data-history-state=exported]{color:var(--health-accent)}
+.pp-health-history-status[data-history-state=error]{color:var(--health-critical)}
+.pp-health-history-description p{margin:4px 0 0}
+.pp-health-history-buttons{display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0}
+.pp-health-history-buttons .pp-admin-button.pp-health-history-save{background:#A66B00;color:#fff;border-color:#8C5900;box-shadow:var(--pp-gold-rest-shadow,none);white-space:normal;text-align:center}
+@media(hover:hover){.pp-health-history-buttons .pp-admin-button.pp-health-history-save:hover:not(:disabled){background:#8C5900;border-color:#754a00;box-shadow:var(--pp-gold-hover-shadow,none)}}
+.pp-health-history-buttons .pp-admin-button.pp-health-history-save:active:not(:disabled){background:#754a00;border-color:#643f00;box-shadow:var(--pp-gold-active-shadow,none)}
+.pp-health-history-more{position:relative}
+.pp-health-history-more[hidden]{display:none!important}
+.pp-health-history-more summary{display:grid;place-items:center;cursor:pointer;width:36px;height:36px;border:1px solid var(--health-border);border-radius:9px;list-style:none;font-weight:700}
+.pp-health-history-more summary::-webkit-details-marker{display:none}
+.pp-health-history-more button{position:absolute;right:0;top:calc(100% + 4px);z-index:10;background:var(--health-card);box-shadow:0 3px 12px #0002}
+.pp-health-history-more summary:focus-visible,.pp-health-history-save:focus-visible{outline:2px solid var(--health-accent);outline-offset:2px}
+
+/* Compact System Health: one heading action row, then the alert summary. */
+.pp-health-top{grid-template-columns:minmax(0,1fr) max-content;gap:10px;align-items:stretch}
+.pp-health-top .pp-health-alerts,.pp-health-top .pp-health-fair{padding:6px 12px;display:flex;align-items:center;min-height:36px}
+.pp-health-top .pp-health-alerts{gap:8px}
+.pp-health-alert-icon{display:inline-grid;place-items:center;flex:0 0 18px;width:18px;height:18px;border:1.5px solid currentColor;border-radius:50%;font-size:12px;line-height:1;font-weight:750;color:var(--health-muted)}
+.pp-health-alerts[data-severity=critical] .pp-health-alert-icon{color:var(--health-critical)}
+.pp-health-alerts[data-severity=warning] .pp-health-alert-icon{color:var(--health-warning)}
+.pp-health-top .pp-health-alert-list{gap:3px 8px;align-items:center;min-width:0}
+.pp-health-top .pp-health-alert-list span:first-child::before,.pp-health-top .pp-health-alert-list .pp-health-alert-normal::before{content:none}
+.pp-health-top .pp-health-fair{min-width:0}
+.pp-health-top .pp-health-fair dl{min-width:0;width:100%}
+.pp-health-top .pp-health-fair .pp-health-row{display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px}
+.pp-health-top .pp-health-fair dt{position:static;width:auto;height:auto;min-height:0;padding:0;overflow:visible;clip-path:none;font-size:12px;font-weight:550}
+.pp-health-top .pp-health-fair .pp-health-value{display:flex;align-items:center;flex-wrap:wrap;gap:4px;padding:0}
+.pp-health-top .pp-health-fair .pp-health-number{font-size:14px;white-space:nowrap;letter-spacing:0}
+.pp-health-top .pp-health-fair .pp-health-info{position:relative;top:auto;right:auto}
+.pp-health-heading{align-items:center;gap:8px 16px}
+.pp-health-header-actions{justify-content:flex-end;align-items:center;max-width:100%;min-width:0;margin-left:auto}
+.pp-health-header-actions .pp-health-history-actions{display:flex;flex-direction:column;justify-content:center;align-items:flex-end;gap:4px;padding:0;margin:0;border:0;background:transparent;min-width:0;max-width:100%}
+.pp-health-header-actions .pp-health-history-buttons{justify-content:flex-end;flex-wrap:wrap;gap:8px}
+.pp-health-header-actions .pp-admin-button{min-height:36px;padding:7px 12px;font-size:13px}
+.pp-health-header-actions .pp-health-history-more summary{height:36px;width:36px}
+.pp-health-header-actions .pp-health-history-status:not([data-history-state=error]){position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.pp-health-header-actions .pp-health-history-status[data-history-state=error]{max-width:280px;font-size:12px;text-align:right}
+@container (max-width:720px){.pp-health-top{grid-template-columns:minmax(0,1fr)}}
+@container (max-width:460px){.pp-health-top .pp-health-fair .pp-health-tooltip{left:auto;right:-12px}}
+@media(max-width:600px){
+ .pp-health-heading{align-items:flex-start}
+ .pp-health-header-actions{margin-left:0;justify-content:flex-start}
+ .pp-health-header-actions .pp-health-history-actions{align-items:flex-start}
+ .pp-health-header-actions .pp-health-history-buttons{justify-content:flex-start}
+ .pp-health-header-actions .pp-health-history-status[data-history-state=error]{text-align:left}
+}
+
+/* Information tooltip pointer bridge: no gap-induced flicker, no layout shift. */
+.pp-health-tooltip::before{content:'';position:absolute;top:-6px;left:0;right:0;height:6px;background:transparent}
+
+/* Administration: separate account metrics and resource totals. */
+#platform-admin-content .pp-admin-overview{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+#platform-admin-content .pp-admin-metric-group{min-width:0}
+#platform-admin-content .pp-admin-metric-group h3{margin:0 0 6px;font-weight:650;color:var(--text-color,var(--ink))}
+#platform-admin-content .pp-admin-metric-group .pp-admin-metrics{grid-template-columns:repeat(3,minmax(0,1fr))}
+#platform-admin-content .pp-admin-metric strong{overflow-wrap:anywhere}
+#platform-admin-content .pp-admin-list-bar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px 16px;margin:0 0 10px;min-width:0}
+#platform-admin-content .pp-admin-directory-tabs{display:flex;flex-wrap:wrap;gap:8px;margin:0;min-width:0}
+#platform-admin-content .pp-admin-list-bar .pp-admin-toolbar{margin:0 0 0 auto;justify-content:flex-end;min-width:0;max-width:100%;flex:0 1 auto}
+#platform-admin-content .pp-admin-list-bar .pp-admin-toolbar input{flex:0 1 240px;width:240px;min-width:min(170px,100%);max-width:280px}
+#platform-admin-content .pp-admin-list-bar .pp-admin-toolbar select{max-width:100%}
+@media(max-width:600px){#platform-admin-content .pp-admin-list-bar .pp-admin-toolbar{margin-left:0;justify-content:flex-start;width:100%}#platform-admin-content .pp-admin-list-bar .pp-admin-toolbar input{flex:1 1 100%;width:100%;max-width:none;min-width:0}}
+html[data-theme] #platform-admin-content .pp-admin-directory-tabs button[aria-pressed="true"]{background:#A66B00!important;color:white!important;border-color:#8C5900!important}
+#platform-admin-content .pp-admin-directory-table th:first-child{width:37%}
+#platform-admin-content .pp-admin-directory-table th:last-child{width:23%}
+@media(max-width:1050px){#platform-admin-content .pp-admin-overview{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:450px){#platform-admin-content .pp-admin-metric-group .pp-admin-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+@media(hover:hover){html[data-theme] #platform-admin-content .pp-admin-directory-tabs button[aria-pressed="true"]:hover{background:#8C5900!important;border-color:#754a00!important}}
+html[data-theme] #platform-admin-content .pp-admin-directory-tabs button[aria-pressed="true"]:active{background:#754A00!important;border-color:#643f00!important}
+
+/* Shared content skeleton: themed surfaces, no layout-wide loading overlay. */
+.pp-content-skeleton,.pp-startup-skeleton{--pp-skeleton-surface:var(--card-bg,#fff);--pp-skeleton-canvas:var(--bg-color,#f4f5f7);--pp-skeleton-ink:var(--text-color,#1f242d);--pp-skeleton-border:var(--border-color,#e0e3e9);--pp-skeleton-fill:color-mix(in srgb,var(--pp-skeleton-ink) 9%,var(--pp-skeleton-surface))}
+html[data-theme="dark"] :is(.pp-content-skeleton,.pp-startup-skeleton){--pp-skeleton-surface:var(--pp-dark-surface,#211C2B);--pp-skeleton-canvas:var(--pp-dark-surface,#211C2B);--pp-skeleton-ink:var(--pp-dark-text,#f4eefa);--pp-skeleton-border:var(--pp-dark-border,#51475f);--pp-skeleton-fill:color-mix(in srgb,var(--pp-skeleton-ink) 12%,var(--pp-skeleton-surface))}
+.pp-content-skeleton{box-sizing:border-box;min-width:0;width:100%;padding:0;pointer-events:none}
+.pp-skeleton-visual{display:grid;gap:12px;min-width:0}
+.pp-skeleton-heading,.pp-skeleton-actions,.pp-skeleton-row{display:flex;align-items:center;gap:12px;min-width:0}
+.pp-skeleton-heading{min-height:40px;justify-content:space-between}
+.pp-skeleton-bar,.pp-skeleton-icon,.pp-skeleton-cell{background:var(--pp-skeleton-fill);border-radius:var(--pp-control-radius,8px);animation:pp-skeleton-pulse 1.4s ease-in-out infinite}
+.pp-skeleton-bar{height:13px;width:50%;min-width:0}
+.pp-skeleton-heading>.pp-skeleton-bar:first-child{width:min(38%,230px);height:24px}
+.pp-skeleton-heading>.pp-skeleton-bar:last-child{width:min(28%,132px);height:36px}
+.pp-skeleton-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));gap:10px}
+.pp-skeleton-card,.pp-skeleton-list,.pp-skeleton-calendar,.pp-skeleton-exercise{border:1px solid var(--pp-skeleton-border);background:var(--pp-skeleton-surface);border-radius:var(--pp-panel-radius,12px);padding:12px;box-sizing:border-box}
+.pp-skeleton-card{display:grid;gap:10px;min-height:100px}
+.pp-skeleton-card>.pp-skeleton-bar:nth-child(2){height:24px;width:65%}
+.pp-skeleton-card>.pp-skeleton-bar:last-child{height:7px;width:90%}
+.pp-skeleton-list{display:grid;gap:4px}
+.pp-skeleton-row{min-height:42px}
+.pp-skeleton-row+.pp-skeleton-row{border-top:1px solid var(--pp-skeleton-border)}
+.pp-skeleton-icon{width:26px;height:26px;flex:none}
+.pp-skeleton-row>.pp-skeleton-bar:last-child{width:18%;margin-inline-start:auto}
+.pp-skeleton-calendar{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;min-height:180px}
+.pp-skeleton-cell{min-height:64px;opacity:.65}
+.pp-skeleton-exercise{display:grid;gap:16px;min-height:180px}
+.pp-skeleton-actions>.pp-skeleton-bar{width:132px;height:36px}
+[data-pp-content-pending="true"]{min-height:240px}
+[data-pp-content-pending="true"]>:not(.pp-content-skeleton-cover){opacity:0!important;pointer-events:none!important}
+.pp-content-skeleton-cover{position:absolute;inset:0;z-index:3;pointer-events:auto}
+@keyframes pp-skeleton-pulse{50%{opacity:.42}}
+@media(prefers-reduced-motion:reduce){.pp-content-skeleton *{animation:none!important}}
+
+/* Session restore uses the same content shapes without a spinning logo. */
+.pp-startup-skeleton{position:fixed;inset:0;z-index:2147483647;overflow:auto;background:var(--pp-skeleton-canvas);color:var(--pp-skeleton-ink);box-sizing:border-box;padding:12px}
+.pp-startup-frame{width:100%;margin:0 auto;min-width:0}
+.pp-startup-header,.pp-startup-rail{background:var(--pp-skeleton-surface);border:1px solid var(--pp-skeleton-border);box-sizing:border-box}
+.pp-startup-header{display:flex;align-items:center;justify-content:space-between;min-height:76px;padding:12px 14px;border-radius:26px;margin-bottom:14px;gap:12px}
+.pp-startup-brand{display:flex;align-items:center;gap:12px;min-width:0}
+.pp-startup-brand img{width:50px;height:50px;flex:none}
+.pp-startup-name{font-family:var(--pp-ui-font,system-ui,sans-serif);font-size:24px;font-weight:700}
+.pp-startup-profile,.pp-startup-nav-item{background:var(--pp-skeleton-fill);border-radius:var(--pp-control-radius,8px);width:40px;height:40px;flex:none}
+.pp-startup-layout{display:grid;grid-template-columns:70px minmax(0,1fr);gap:14px;align-items:start}
+.pp-startup-layout.pp-startup-student{grid-template-columns:minmax(0,1fr)}
+.pp-startup-rail{border-radius:var(--pp-panel-radius,12px);padding:10px;display:grid;justify-items:center;gap:14px}
+.pp-startup-content{min-width:0}
+@media(max-width:768px){.pp-startup-skeleton{padding:8px}.pp-startup-header{min-height:60px;padding:10px 12px}.pp-startup-brand img{width:38px;height:38px}.pp-startup-name{font-size:21px}.pp-startup-layout{grid-template-columns:minmax(0,1fr)}.pp-startup-rail{display:none}}
+
+/* One compact comparison period for all System Health history rows. */
+.pp-health-quota-heading{display:flex;align-items:center;justify-content:space-between;gap:6px 12px;flex-wrap:wrap;margin-bottom:9px}
+.pp-health-dashboard .pp-health-quota-heading h3{margin:0}
+.pp-health-period{display:inline-flex;align-items:center;gap:4px;flex:none}
+.pp-health-period .pp-admin-button{min-height:28px;padding:4px 10px;font-size:12px;white-space:nowrap}
+.pp-health-period .pp-admin-button[aria-pressed="true"]{background:var(--health-notice);color:var(--health-accent);border-color:var(--health-accent)}

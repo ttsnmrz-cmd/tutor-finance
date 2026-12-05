@@ -22,9 +22,9 @@ html[data-theme="dark"] .pp-pace-track-marker{color:#c8a9ee}
 .pp-pace-track-trophy.earned{color:#a66b00;opacity:1;filter:drop-shadow(0 0 2px #d99b2666)}
 html[data-theme="dark"] .pp-pace-track-trophy{color:#e6bc62}
 html[data-theme="dark"] .pp-pace-track-trophy.earned{color:#ffd47d}
-.pp-pace-track-clock{position:absolute;top:-3px;bottom:-3px;width:2px;background:#d99b26;transform:translateX(-50%);pointer-events:none}
+.pp-pace-track-clock{position:absolute;top:50%;bottom:auto;width:2px;height:13px;background:#d99b26;transform:translate(-50%,-50%);pointer-events:none;z-index:3}
 @media(prefers-reduced-motion:reduce){.pp-pace-track-marker{transition:none!important}}
 
 /* Isolate overlay icons from legacy progress-span sizing and fill styles. */
 .mb-builder.mb-student-preview .mb-preview-progress .pp-pace-overlay :is(.pp-pace-track-marker,.pp-pace-track-trophy){background:transparent!important;height:auto!important;max-width:none!important;min-width:0!important;flex:none!important;border-radius:0!important}
-.mb-builder.mb-student-preview .mb-preview-progress .pp-pace-overlay .pp-pace-track-clock{height:auto!important;max-width:none!important;min-width:0!important;background:#d99b26!important}
+.mb-builder.mb-student-preview .mb-preview-progress .pp-pace-overlay .pp-pace-track-clock{display:block!important;position:absolute!important;width:2px!important;min-width:2px!important;max-width:2px!important;height:13px!important;flex:none!important;border-radius:1px!important;background:#d99b26!important}

@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>System Health browser regression</title>
+<link rel="stylesheet" href="../legacy/css/design-system.css">
+<style>.hidden{display:none!important}</style>
+<section id="tab-admin" class="hidden"><div id="platform-admin-content"></div></section>
+<section id="tab-system-health"><main id="platform-system-health-content"></main></section>
+<button data-platform-admin-sidebar>Administration</button><button data-platform-health-sidebar>System Health</button>
+<output id="result">PENDING</output>
+<script>
+let platformAdmin=true, language='en', fail=false, healthCalls=0, adminCalls=0;
+window.currentUser={id:'synthetic-admin'};
+window.getLanguage=()=>language;
+const now=new Date().toISOString();
+const past=new Date(Date.now()-3*86400000).toISOString();
+const reset='2030-01-02T00:00:00Z', deadline='2030-01-18T00:00:00Z';
+const supabaseClient={supabaseUrl:'https://synthetic.invalid',rpc:async name=>{
+  if(name==='get_platform_admin_dashboard_v2'){adminCalls++;return {data:{version:2,teachers:[]}};}
+  if(name!=='get_platform_system_health')throw Error('Unexpected request');
+  healthCalls++;
+  if(fail)return {error:{code:'503'}};
+  return {data:{measured_at:now,database_bytes:1024,storage_bytes:null,observations:{
+    egress_uncached:{value:60,quota:100,measured_at:now,reset_at:reset},
+    egress_cached:{value:80,quota:100,measured_at:now,reset_at:reset},
+    logs_ingest:{value:105,quota:100,measured_at:now,reset_at:reset},
+    rest_requests:{value:0,measured_at:now},
+    realtime_requests:{value:5,measured_at:past},
+    fair_use:{event_at:deadline,measured_at:now},
+    backup_database:{event_at:past,measured_at:now},
+  }}};
+}};
+</script>
+<script src="../legacy/js/content-skeleton.js"></script>
+<script src="../legacy/js/platform-access.js"></script>
+<script src="../legacy/js/platform-admin.js"></script>
+<script src="../legacy/js/system-health.js"></script>
+<script>
+(async()=>{
+ const output=document.getElementById('result'), panel=document.getElementById('platform-system-health-content');
+ const check=(condition,message)=>{if(!condition)throw Error(message);};
+ const button=name=>[...panel.querySelectorAll('button')].find(x=>x.textContent===name);
+ const row=name=>[...panel.querySelectorAll('dt')].find(x=>x.textContent===name)?.parentElement;
+ try{
+  const oldTheme=document.documentElement.dataset.theme;
+  const brightness=color=>{const c=document.createElement('canvas').getContext('2d');c.fillStyle=color;c.fillRect(0,0,1,1);const [r,g,b]=c.getImageData(0,0,1,1).data;return (r+g+b)/3;};
+  for(const theme of ['light','dark']){
+   document.documentElement.dataset.theme=theme;
+   const shell=ppMakeStartupSkeleton('student');document.body.append(shell);
+   const header=brightness(getComputedStyle(shell.querySelector('.pp-startup-header')).backgroundColor);
+   const canvas=brightness(getComputedStyle(shell).backgroundColor);
+   const card=brightness(getComputedStyle(shell.querySelector('.pp-skeleton-card')).backgroundColor);
+   const bar=brightness(getComputedStyle(shell.querySelector('.pp-skeleton-bar')).backgroundColor);
+   if(theme==='dark')check(header<95&&canvas<95&&card<95&&bar<115,'dark startup has light surfaces or bars');
+   else check(header>190&&canvas>190&&card>190&&bar>170,'light startup has dark surfaces');
+   shell.remove();
+  }
+  if(oldTheme===undefined)delete document.documentElement.dataset.theme;else document.documentElement.dataset.theme=oldTheme;
+  for(const kind of ['dashboard','student','health']){
+   const shell=ppMakeStartupSkeleton(kind);document.body.append(shell);
+   check(shell.querySelector('.pp-content-skeleton[data-kind="'+kind+'"]'),'startup content shape missing');
+   check(!shell.querySelector('button,a,input')&&!shell.textContent.includes('owner'),'startup shell must be neutral and noninteractive');
+   shell.remove();
+  }
+  const firstLoad=ppAdminLoadHealth();
+  check(panel.querySelector('.pp-content-skeleton[data-kind="health"]'),'first load lacks local skeleton');
+  check(!panel.querySelector('.pp-health-grid'),'unavailable metrics shown during initial load');
+  await firstLoad;
+  check(!panel.querySelector('.pp-content-skeleton'),'skeleton remains after load');
+  const host=document.createElement('section'),existing=document.createElement('button');
+  host.append(existing);document.body.append(host);
+  const end=ppBeginContentLoading(host,'dashboard');
+  check(host.getAttribute('aria-busy')==='true'&&existing.inert&&host.querySelector('.pp-content-skeleton'),'local loading region not isolated');
+  end();end();
+  check(!host.hasAttribute('aria-busy')&&!existing.inert&&host.firstChild===existing&&!host.querySelector('.pp-content-skeleton'),'local loading cleanup failed');
+  host.remove();
+  check(adminCalls===0,'direct health route fetched teacher dashboard');
+  await Promise.resolve();
+  check(panel.querySelectorAll('.pp-health-card').length===4,'four cards');
+  for(const state of ['warning','critical','exceeded','stale','overdue','unavailable']){
+   check(panel.querySelector('[data-status="'+state+'"]'),'missing state: '+state);
+  }
+  check(row('REST requests').querySelector('strong').textContent==='0','measured zero lost');
+  check(row('Server errors (5xx)').querySelector('strong').textContent==='—','unknown displayed as zero');
+  check(row('Fair Use deadline').textContent.includes(ppAdminDate(deadline))&&!row('Fair Use deadline').textContent.includes(ppAdminDate(reset)),'deadline confused with reset');
+  check(row('Uncached egress').textContent.includes(ppAdminDate(reset)),'missing reset');
+  check(panel.querySelector('.pp-health-top [data-metric="fair_use"]'),'Fair Use not in overview');
+  check(!panel.querySelector('.pp-health-grid [data-metric="fair_use"]'),'Fair Use duplicated in quota grid');
+  const alert=panel.querySelector('.pp-health-alerts'),fair=panel.querySelector('.pp-health-fair'),fairLabel=fair.querySelector('dt'),fairDate=fair.querySelector('strong');
+  check(alert.firstElementChild.classList.contains('pp-health-alert-icon')&&alert.firstElementChild.textContent==='!'&&alert.getAttribute('aria-label')==='Requires attention','warning icon or accessible label missing');
+  check(!alert.querySelector('h3')&&!fair.querySelector('h3'),'redundant summary heading');
+  check(getComputedStyle(fairLabel).position==='static'&&fairLabel.getBoundingClientRect().width>0,'deadline label not visible');
+  check(Math.abs((fairLabel.getBoundingClientRect().top+fairLabel.getBoundingClientRect().height/2)-(fairDate.getBoundingClientRect().top+fairDate.getBoundingClientRect().height/2))<3,'deadline not inline');
+  const normal=ppHealthOverview({measured_at:now,observations:{}});
+  check(normal.querySelector('.pp-health-alert-icon').textContent==='i'&&normal.querySelector('.pp-health-alert-normal').textContent.includes('No current quota or backup alerts'),'normal state text missing');
+  if(innerWidth>=1200){
+    const small=ppHealthOverview({measured_at:now,observations:{egress_uncached:{value:120,quota:100,measured_at:now,reset_at:reset},logs_ingest:{value:250,quota:100,measured_at:now,reset_at:reset},fair_use:{event_at:deadline,measured_at:now}}});
+    panel.querySelector('.pp-health-dashboard').append(small);
+    check(small.querySelector('.pp-health-alerts').getBoundingClientRect().height<=42,'two-warning overview should fit compact row');
+    small.remove();
+  }
+  check(panel.querySelectorAll('.pp-health-card.quota [data-metric]').length===7,'quota grid metric count');
+  check(row('Database size').querySelector('strong').textContent==='1 KiB','binary unit mislabeled');
+  check(row('Uncached egress').querySelector('.pp-health-progress i').style.width==='60%','warning bar');
+  check(row('Log ingestion').querySelector('.pp-health-progress i').style.width==='100%','over-limit bar not capped');
+  check(row('Log ingestion').querySelector('.pp-health-percent').textContent==='105%','over-limit percent lost');
+  check(panel.querySelector('.pp-health-alerts').textContent.includes('Log ingestion'),'critical warning missing from overview');
+  check(!panel.querySelector('.pp-health-alerts').textContent.includes('Realtime requests'),'stale metric incorrectly reported as a current critical warning');
+  const info=row('Uncached egress').querySelector('details');
+  check(info.querySelector('.pp-health-tooltip').textContent.includes('Supabase Usage'),'source missing from tooltip');
+  info.querySelector('summary').click();
+  check(info.open,'tooltip did not open');
+  info.querySelector('summary').dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));
+  check(!info.open,'Escape did not close tooltip');
+  info.dispatchEvent(new PointerEvent('pointerenter',{pointerType:'mouse'}));
+  check(info.open,'mouse hover did not show tooltip');
+  info.dispatchEvent(new PointerEvent('pointerleave',{pointerType:'mouse'}));
+  check(!info.open,'mouse exit pinned tooltip');
+  info.querySelector('summary').click();
+  check(info.open,'tap disclosure unavailable');
+  panel.querySelector('h2').dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));
+  check(!info.open,'outside header pointer did not dismiss tooltip');
+  const healthTab=document.getElementById('tab-system-health'),adminTab=document.getElementById('tab-admin');
+  healthTab.classList.add('hidden');adminTab.classList.remove('hidden');
+  await ppAdminLoad();
+  check(adminCalls===1&&!document.querySelector('#platform-admin-content [data-system-health-entry]'),'admin route has obsolete health button');
+  await ppAdminLoadHealth(true);
+  check(healthCalls===1,'hidden health page fetched data');
+  adminTab.classList.add('hidden');healthTab.classList.remove('hidden');
+  await ppAdminLoadHealth();
+  check(healthCalls===1,'opening used more than one request within cache window');
+  for(const [lang,heading] of [['en','System Health'],['ru','Состояние системы']]){
+   for(const theme of ['light','dark']){
+    language=lang;
+    document.documentElement.lang=lang;
+    document.documentElement.dataset.theme=theme;
+    window.dispatchEvent(new Event('profiprofit:language'));
+    check(panel.querySelector('h2').textContent===heading,'locale change lost page');
+    check(panel.scrollWidth<=document.documentElement.clientWidth,'horizontal overflow in '+lang+' '+theme);
+   }
+  }
+  // Actual action workflow: stub only the browser download, not the history calculation.
+  const historyPanel=()=>panel.querySelector('.pp-health-history-actions');
+  const historyStatus=()=>historyPanel().querySelector('.pp-health-history-status');
+  const historySave=()=>historyPanel().querySelector('.pp-health-history-save');
+  check(historyStatus().dataset.historyState==='empty','initial history status');
+  check(historyPanel().closest('.pp-health-heading')&&historyPanel().parentElement===button('Обновить').parentElement,'history controls not beside refresh');
+  check(!panel.querySelector('.pp-health-top .pp-health-history-actions')&&panel.querySelector('.pp-health-top').children.length===2,'overview still contains controls');
+  if(innerWidth>=1000){
+    const refresh=button('Обновить').getBoundingClientRect(),save=historySave().getBoundingClientRect(),load=historyPanel().querySelector('button:not(.pp-health-history-save)').getBoundingClientRect();
+    check(Math.abs(refresh.top-save.top)<3&&Math.abs(load.top-save.top)<3,'desktop action row not aligned');
+    check(Math.abs(refresh.height-save.height)<2&&Math.abs(load.height-save.height)<2,'action heights differ');
+  }
+  check(!historyPanel().querySelector('h3'),'redundant history heading');
+  check(historySave().title.includes('Сохраните первый снимок'),'save hint missing');
+  check(getComputedStyle(historySave()).backgroundColor==='rgb(166, 107, 0)'&&getComputedStyle(historySave()).color==='rgb(255, 255, 255)','approved mustard and white text not applied');
+  check(historySave().getAttribute('aria-describedby')===historyStatus().id,'status not accessible');
+  check(historyPanel().querySelector('button:not(.pp-health-history-save)').title.includes('предыдущий JSON'),'load hint missing');
+  check(historyPanel().querySelector('.pp-health-history-more').hidden,'empty clear menu visible');
+  let downloadName=null;
+  const originalClick=HTMLAnchorElement.prototype.click;
+  HTMLAnchorElement.prototype.click=function(){downloadName=this.download;};
+  try{historySave().click();}finally{HTMLAnchorElement.prototype.click=originalClick;}
+  check(downloadName==='profiprofit-health-history.json','history download not requested');
+  check(historyStatus().dataset.historyState==='exported','download status missing');
+  check(historyStatus().textContent.includes('Скачивание запущено'),'download claimed saved on disk');
+  check(historySave().textContent==='Сохранить снова','save again label');
+  check(historySave().title.includes('Скачивание запущено'),'download feedback tooltip missing');
+  check(!historyPanel().querySelector('.pp-health-history-more').hidden,'clear menu unavailable');
+  check(historyPanel().closest('.pp-health-page')===panel.querySelector('.pp-health-dashboard').parentElement,'menu and dashboard event scope separated');
+  historyPanel().querySelector('.pp-health-history-more summary').click();
+  check(historyPanel().querySelector('.pp-health-history-more').open,'more menu inaccessible');
+  panel.querySelector('h2').dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));
+  check(!historyPanel().querySelector('.pp-health-history-more').open,'outside pointer did not close menu');
+  historyPanel().querySelector('.pp-health-history-more summary').click();
+  historyPanel().querySelector('.pp-health-history-more summary').dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));
+  check(!historyPanel().querySelector('.pp-health-history-more').open,'Escape did not close menu');
+  historyPanel().querySelector('.pp-health-history-more summary').click();
+  historyPanel().querySelector('.pp-health-history-more button').click();
+  check(historyStatus().dataset.historyState==='empty'&&!ppAdminState.health.history&&!ppAdminState.health.historyExport,'clear did not reset status');
+  // Real renderer: no fabricated baseline, imported history, unit and locale coverage.
+  const snapshot=ppAdminState.health, project=ppHealthProject();
+  const at=new Date(Date.parse(now)-86400000).toISOString();
+  const prior={version:1,project,series:{database_bytes:[{measured_at:at,value:512}],egress_uncached:[{measured_at:at,value:30,quota:100,reset_at:reset}]}};
+  check(row('Размер БД').querySelector('.pp-health-delta').dataset.trend==='unavailable','missing baseline shown as growth');
+  snapshot.history=ppHealthHistoryNormalize(prior,project);
+  ppHealthRenderPage();
+  check(historyStatus().dataset.historyState==='loaded','loaded status missing');
+  const delta=row('Размер БД').querySelector('.pp-health-delta');
+  check(delta.dataset.trend==='current'&&delta.textContent.includes('+512 B'),'binary delta missing');
+  delta.click();
+  check(delta.parentElement.open,'history not expandable');
+  check(delta.parentElement.querySelectorAll('.pp-health-history-point').length===2,'history list missing samples');
+  check(row('Некэшированный трафик').querySelector('.pp-health-delta').dataset.trend==='current','same period counter delta missing');
+  const save=ppHealthHistorySave(snapshot.data,snapshot.history,project);
+  check(save.series.database_bytes.length===2,'history save lost prior sample');
+  let rejected=false;try{ppHealthHistoryNormalize(prior,'https://different.invalid');}catch{rejected=true;}
+  check(rejected,'different project accepted');
+  const metric=ppHealthGroups[0][1][0], m=ppHealthModel({measured_at:now,database_bytes:512},metric);
+  check(ppHealthTrend(m,{series:{database_bytes:[{measured_at:at,value:1024}]}}).delta===-512,'negative gauge');
+  check(ppHealthTrend(m,{series:{database_bytes:[{measured_at:at,value:512}]}}).delta===0,'zero delta');
+  check(ppHealthTrend(m,{series:{database_bytes:[{measured_at:at,value:0}]}}).percent===null,'zero baseline');
+  const irregular=new Date(Date.parse(now)-20*3600000).toISOString();
+  check(ppHealthTrend(m,{series:{database_bytes:[{measured_at:irregular,value:500}]}}).hours===20,'irregular interval mislabeled');
+  const counter=ppHealthModel(snapshot.data,ppHealthGroups[1][1][2]);
+  check(ppHealthTrend(counter,{series:{egress_uncached:[{measured_at:at,value:90,reset_at:new Date(reset).toISOString()}]}}).status==='unavailable','counter decrease');
+  check(ppHealthTrend(counter,{series:{egress_uncached:[{measured_at:at,value:90,reset_at:'2029-12-01T00:00:00.000Z'}]}}).status==='reset','reset treated as negative growth');
+  const clock=Date.parse(now);
+  const ts=n=>new Date(clock-n*86400000).toISOString();
+  const period=new Date(clock+10*86400000).toISOString();
+  const measured=ppHealthModel({observations:{egress_uncached:{value:60,quota:100,measured_at:now,reset_at:period}}},ppHealthGroups[1][1][2],clock);
+  const sample=(n,value)=>({measured_at:ts(n),value,quota:100,reset_at:period});
+  const archive={series:{egress_uncached:[sample(4,20),sample(3,25),sample(2,30),sample(1,35)]}};
+  const predicted=ppHealthTrend(measured,archive,clock);
+  check(predicted.forecast && Date.parse(predicted.forecast)<Date.parse(period),'forecast missing');
+  check(predicted.anomaly===true,'unusual growth missing');
+  check(ppHealthTrend(measured,{series:{egress_uncached:[sample(1,35)]}},clock).forecast===undefined,'forecast from one baseline');
+  const stale=ppHealthModel({measured_at:ts(3),database_bytes:512},metric,clock);
+  check(ppHealthTrend(stale,{series:{database_bytes:[{measured_at:ts(4),value:1024}]}},clock).status==='unavailable','stale current compared');
+  const long={series:{database_bytes:[{measured_at:ts(1),value:500},{measured_at:ts(7),value:400},{measured_at:ts(30),value:200}]}};
+  check(ppHealthTrend(m,long,clock,7).delta===112&&ppHealthTrend(m,long,clock,30).delta===312,'week/month comparisons incorrect');
+  check(ppHealthTrend(m,{series:{database_bytes:[{measured_at:ts(1),value:500}]}},clock,7).status==='unavailable','weekly baseline fabricated');
+  check(ppHealthTrend(measured,{series:{egress_uncached:[{...sample(7,20),reset_at:ts(3)}]}},clock,7).status==='reset','weekly billing reset ignored');
+  check(ppHealthTrend(measured,{series:{egress_uncached:[sample(7,20),sample(3,50),sample(2,30)]}},clock,7).status==='unavailable','counter decrease inside window ignored');
+  snapshot.history=long;ppHealthRenderPage();
+  const selectDays=days=>panel.querySelector('.pp-health-period button[data-days="'+days+'"]').click();
+  check(panel.querySelectorAll('.pp-health-period').length===1&&!panel.querySelector('.pp-health-history-controls'),'period selector duplicated');
+  const beforePeriod=healthCalls;
+  selectDays(7);check(row('Размер БД').querySelector('.pp-health-delta').textContent.includes('+624 B'),'week selector did not update resources');
+  selectDays(30);check(row('Размер БД').querySelector('.pp-health-delta').textContent.includes('+824 B'),'month selector did not update resources');
+  check(healthCalls===beforePeriod&&snapshot.historyDays===30,'period switch made request or lost state');
+  selectDays(1);
+  const aged=ppHealthHistoryNormalize({version:1,project,series:{database_bytes:[{measured_at:ts(91),value:4},{measured_at:ts(1),value:5}]}},project,clock);
+  check(aged.series.database_bytes.length===1,'retention failed');
+  check(ppHealthDeltaFormat(counter,1e6,ppAdminFmt)==='1 MB','small usage delta rounded to zero');
+  fail=true;
+  await ppAdminLoadHealth(true);
+  check(healthCalls===2 && panel.textContent.includes('Не удалось обновить данные'),'refresh failure not reported');
+  check(row('Размер БД').querySelector('strong').textContent!=='—','refresh discarded last sample');
+  platformAdmin=false;
+  await ppAdminLoadHealth(true);
+  check(document.querySelector('[data-platform-health-sidebar]').hidden,'monitor menu visible without role');
+  check(!panel.querySelector('.pp-health-grid') && healthCalls===2,'admin data remains after access loss');
+  output.textContent='PASS System Health browser';
+ }catch(error){output.textContent='FAIL '+error.message;}
+})();
+</script>
+</html>

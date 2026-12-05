@@ -1,0 +1,97 @@
+# ProfiProfit Design System
+
+**Initial visual contract — 5 December 2026.** This document records the approved palette and established UI conventions, not a claim that every legacy component already conforms. Apply across the product, including administration and System Health. New patterns and changes to approved standards require product-owner approval.
+
+## 1. Color and semantic use
+
+| Role | Value | Use |
+| --- | --- | --- |
+| Brand violet | `#4E2A84` | Existing violet actions, brand identity |
+| Mustard action | `#A66B00` | Approved mustard buttons |
+| Mustard action text | `#FFFFFF` | White text in both themes |
+| Mustard hover | `#8C5900` | Hover on enabled mustard actions |
+| Mustard active | `#754A00` | Existing pressed-state pattern |
+| Mustard action border | `#8C5900` | Existing shared action pattern; hover border #754A00, active border #643F00 |
+| Gold accent | `#D99B26` | Decorative accents and warning/progress indicators where already used; not the mustard action background |
+| Light mustard highlight | `#F3DFAB` | Highlighted/selected content, not a primary button |
+| Charcoal | `#1F242D` | Ordinary dark text on light surfaces |
+
+Use existing semantic theme variables for surfaces, text, borders, hover/active states and focus rings. Do not turn the examples into a new palette for each feature. Retain the established dark and light surfaces and background/wallpaper behavior. Red and green have semantic status meanings; do not mark ordinary metric growth as an error. Verify text contrast, including hover/disabled and both themes; do not rely on color alone.
+
+## 2. Buttons and controls
+
+- Start with the existing equivalent action/component. Preserve its role and visual hierarchy. The existing violet Save and mustard Edit choices patterns are both valid; System Health's daily snapshot action is intentionally mustard.
+- Approved mustard buttons use white text (not charcoal), #A66B00 normal, #8C5900 hover and existing pressed/border behavior above. Do not use a lighter yellow hover with white text.
+- Secondary buttons use existing neutral/theme-aware control styles. Destructive actions use existing destructive styling and appropriate confirmation; don't repurpose an accent color.
+- Match the surrounding control family's height, padding, font, corner radius, icon size and disabled/focus/loading states. Compact toolbar controls can differ in size from full-size dialog actions, but should not invent another palette.
+- Reuse shared shadow tokens (including the existing pp-gold-rest-shadow, pp-gold-hover-shadow and pp-gold-active-shadow) and focus tokens. Do not introduce heavy drop shadows or apply one-off global overrides.
+- Prefer concise button labels; explanations belong in accessible contextual help, tooltips or a disclosure. Important errors and actual status must remain available, not only on hover. Avoid claiming a file was persisted when only its download was requested.
+
+## 3. Layout and interaction
+
+- Use established header, navigation, panels, controls and spacing. Minimize redundant headings and empty containers; no unnecessary scroll when content fits. Header/footer and service messages should not cause unexpected layout shifts.
+- Keep related actions on a consistent row when space permits; allow responsive wrapping instead of clipping or horizontal overflow. Reuse existing responsive behavior.
+- Menus and popovers close on outside interaction, Escape and action selection as applicable. Preserve focus and keyboard navigation. Provide accessible names for icon-only buttons; hover-only help needs a keyboard/touch alternative where needed.
+- Keep teacher/student shared exercise presentation aligned. Do not add a separate student-only visual implementation merely to fix a shared layout issue.
+- Support RU/EN and light/dark themes. Test labels with longer Russian text, narrow screens and wallpaper backgrounds. Avoid hard-coded colors that bypass theme variables.
+
+### Compactness and efficient use of space
+
+**Default: give the working content priority over interface chrome.** A control, short label or small metric must not consume an entire row or a large card merely because space is available. Compactness means eliminating wasted space, not shrinking readable text or usable hit targets.
+
+- Size elements to their content and purpose. Avoid unconditional full-width inputs, oversized summary cards, unnecessary minimum heights, empty wrappers, excessive padding and vertical gaps. Give search and short filter fields sensible preferred and maximum widths; reserve full width for content that genuinely benefits from it.
+- Combine related controls into a single compact toolbar when the available container width permits. Put navigation/list selectors on the left and search, filters, sorting and export on the right where appropriate. Place page actions alongside the page title or header information rather than in a separate row below. Align controls and adjacent information consistently; use shared heights, gaps and alignment.
+- Keep small informational blocks beside each other where practical. Do not sacrifice space for the calendar, lesson exercises, tables or other primary content to oversized metrics or secondary controls. Avoid repeated labels and redundant headings.
+- Prefer content-aware flex/grid sizing with bounded widths and wrapping based on available container space, not fixed desktop coordinates. Wrap coherent groups only when necessary; on narrow screens use additional rows or stacked layout rather than clipping, squeezing or horizontal scrolling.
+- Preserve readable text, comfortable pointer/touch targets, accessible labels and focus, visible errors, and long RU/EN labels. Do not conceal essential information to achieve compactness. Keep service messages from moving unrelated content unnecessarily.
+- Before accepting a layout, inspect the real available width (including expanded/collapsed sidebar), light/dark themes and both languages. If a row has a single small element or an unnecessarily stretched control, check whether it can share the adjacent row. Test wide and narrow containers and verify that primary content gains space without loss of functionality.
+
+Examples: Administration list tabs and filters share one row when they fit; System Health history actions sit beside Refresh in the heading, while alerts and Fair Use remain below; one compact 24 h / 7 d / 30 d selector in Usage & Quotas controls history comparisons across all metrics, with no duplicate per-card period controls; dashboard summary cards stay compact to leave room for the calendar. These are applications of the same layout rule, not separate design systems.
+
+### Loading states — shared skeleton contract
+
+- Across teacher and student workspaces, keep authenticated header, navigation, and unaffected content visible. A spinning branded loader (coins) is reserved for explicit sign-in, not session restoration. On F5, returning to a saved route, or opening a student cabinet link, show one neutral skeleton shell immediately and keep that exact shell until the requested initial content is ready; never replace it with a second skeleton inside the authenticated shell. Both initial and local skeletons must use a complete light/dark palette even outside the portal root. Never show coins followed by skeletons in one startup. The neutral shell contains no account names, roles, private data or interactive navigation.
+- First load: use the shared themed skeleton in the actual content region, approximating the final cards, calendar, list or exercise layout. Never show fake numeric values, empty-state messages or disabled-looking fake controls as real data.
+- Refresh: keep valid existing content where safe, show a local busy state, and replace only the requested region. Never discard drafts or block unrelated navigation.
+- Use `aria-busy` for mounted regions and an accessible localized loading status; skeleton shapes are decorative and noninteractive. Honor reduced motion; use one subtle pulse and shared theme/surface/radius tokens. Remove the loading state on success, empty results, error or cancellation; show a real retry/error state if needed.
+- Reuse the shared primitive (`legacy/js/content-skeleton.js`, shared CSS) or its React equivalent. No additional polling, requests or arbitrary minimum display duration. Add regression tests for first load, refresh and failure. Roll out by component family without replacing working local loaders blindly.
+
+### Overlay behavior — one shared contract
+
+| Component | Open | Close |
+| --- | --- | --- |
+| Informational tooltip | Pointer hover or keyboard focus; tap/click for touch access | Pointer leaves trigger and tooltip, focus leaves, outside click, Escape, route change |
+| Action menu / dropdown | Click/tap or keyboard activation | Outside click, Escape, action selection, focus leaves, route change |
+| Interactive popover | Explicit activation; not hover-only | Outside click, Escape, explicit close or completed action as appropriate |
+| Modal dialog | Explicit activation | Existing cancel/close semantics, Escape where safe; never lose unsaved work silently |
+
+A hover tooltip must not stay pinned on screen after pointer exit. Allow the pointer to move onto the tooltip without flicker; use noninteractive content, theme-aware surface, readable contrast and existing shadow. No layout shift. Keep it inside the viewport. Only one informational tooltip per local control group should be open at a time. Keyboard focus and touch must still expose information; do not make tooltips the sole location of essential errors. Remove listeners when the owning component is destroyed. Prefer shared primitives rather than separate handlers for every feature; test actual dismissal, not only markup.
+
+## 4. Implementation sources
+
+Inspect these before adding UI styles:
+
+- [Shared design system CSS](../legacy/css/design-system.css) — shared controls, theme tokens, administration and System Health; existing gold shadow tokens and examples of approved mustard action states.
+- [Classroom redesign CSS](../legacy/css/classroom-redesign.css) — legacy Classroom and student surfaces; contains older local overrides which are not automatically authoritative.
+- [Classroom shared preview styles](../classroom-app/src/builder/preview-shared.css) and [shared layout](../classroom-app/src/builder/preview-layout.css) — reusable exercise presentation.
+- [System Health renderer](../legacy/js/system-health.js) — compact history controls from #307; use the approved action palette.
+
+The desired end state is one shared semantic token/component implementation per visual role, reused from legacy and React sources. Some current styles still contain duplicated hex values and inconsistent hover rules. Treat these as technical debt, not alternative standards. Consolidate gradually in scoped PRs with visual regression tests; do not perform a broad CSS rewrite as part of this document.
+
+## 5. UI acceptance checklist
+
+- [ ] Existing equivalent component/pattern inspected; reuse explained.
+- [ ] No unapproved palette, radius, shadow or spacing variant.
+- [ ] Light and dark themes; RU and EN; desktop and narrow layout.
+- [ ] Hover, active, focus, disabled, loading; keyboard and menu dismissal where relevant.
+- [ ] No unexpected layout shifts, clipped content or unnecessary scroll.
+- [ ] Compact, content-sized controls; no unnecessarily full-width field or single-control row; related actions aligned together when they fit; primary content gets maximum practical space. Verify responsive wrapping and accessible target sizes.
+- [ ] Existing teacher/student behavior and access boundaries preserved.
+- [ ] Targeted regression and actual visual review reported; unverified cases identified.
+- [ ] Cache versions updated where required; latest base and exact commit CI verified before release.
+
+## 6. Changes to the standard
+
+Update this document in the PR whenever an explicitly approved design decision changes it. Add a reusable implementation or a scoped follow-up, and update the applicable regression tests. This is the single written visual contract; rollout documents describe releases, not competing style rules. Historical chat screenshots explain past decisions but do not override the approved current contract.
+
+**Implementation roadmap:** first inventory existing button, tooltip, menu and dialog primitives; identify the approved implementation and migrate consumers by component family with regression tests. Then provide a local interactive style-guide page (buttons, menus, tooltips, forms, cards, alerts and states), shared semantic color token consolidation across legacy/React, and an audit of existing deviations. These are separate improvements, not a reason to block every unrelated PR.

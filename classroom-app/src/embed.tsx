@@ -21,12 +21,12 @@ window.mountProfiProfitMaterials=(target,userId,client)=>{
 
 // Reuse the same interactive exercise renderer for the public student cabinet.
 // Student data is provided by the scoped public RPC, never by teacher repository access.
-(window as Window & {mountProfiProfitStudentLesson?:(target:HTMLElement,plan:Plan,client:SupabaseClient,liveSessionId?:string,lessonId?:number,snapshotId?:string,studentId?:string,readOnly?:boolean)=>()=>void}).mountProfiProfitStudentLesson=(target,plan,client,liveSessionId,lessonId,snapshotId,studentId,readOnly)=>{
+(window as Window & {mountProfiProfitStudentLesson?:(target:HTMLElement,plan:Plan,client:SupabaseClient,liveSessionId?:string,lessonId?:number,snapshotId?:string,studentId?:string,readOnly?:boolean,calendarLesson?:import('./planning/lessonPace').CalendarLessonTiming)=>()=>void}).mountProfiProfitStudentLesson=(target,plan,client,liveSessionId,lessonId,snapshotId,studentId,readOnly,calendarLesson)=>{
  setProfiProfitSupabase(client);
  target.setAttribute('data-classroom-root','');
  target.classList.add('profiprofit-student-lesson');
  const root=createRoot(target);
- root.render(<React.StrictMode><ExercisePreview plan={plan} selected={plan.blocks?.[0]?.id||''} onBack={()=>{}} scopeKey={'student:'+(liveSessionId||crypto.randomUUID())+':'+(snapshotId||'legacy')+':'+(studentId||'unknown')} snapshotReadOnly={!!readOnly} studentMode assetScope={'public-image:'+JSON.stringify({studentId:new URLSearchParams(location.search).get('student'),lessonId})} liveSessionId={liveSessionId}/></React.StrictMode>);
+ root.render(<React.StrictMode><ExercisePreview plan={plan} selected={plan.blocks?.[0]?.id||''} onBack={()=>{}} scopeKey={'student:'+(liveSessionId||crypto.randomUUID())+':'+(snapshotId||'legacy')+':'+(studentId||'unknown')} snapshotReadOnly={!!readOnly} calendarLesson={calendarLesson} studentMode assetScope={'public-image:'+JSON.stringify({studentId:new URLSearchParams(location.search).get('student'),lessonId})} liveSessionId={liveSessionId}/></React.StrictMode>);
  const cleanupWidth=mountStudentNotesWidth(target);
  return ()=>{cleanupWidth();root.unmount();};
 };

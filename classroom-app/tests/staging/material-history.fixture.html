@@ -6,6 +6,7 @@ import {MaterialsLibraryPreview} from '../../src/materials/MaterialsLibraryPrevi
 import {setProfiProfitSupabase} from '../../src/supabase.ts';
 import {setLanguage} from '../../src/i18n.ts';
 import {blankPlan} from '../../src/planning/model.ts';
+import {SectionOverview} from '../../src/builder/SectionOverview.tsx';
 import '../../src/builder/builder.css';
 import '../../src/builder/preview-layout.css';
 import {readMaterialLocation,materialLink} from '../../src/materials/materialHistory.ts';
@@ -30,9 +31,21 @@ try{
   const trigger=[...host.querySelectorAll('.ml-actions button')].find(b=>b.getAttribute('aria-label')===label||b.textContent.includes(label));check(trigger,'missing '+label);trigger.click();
   const dlg=await waitFor(()=>host.querySelector('dialog.ml-dialog[open]'),'creation dialog missing');
   check(document.activeElement===dlg.querySelector('#ml-title'),'creation field is not focused: '+label);
+  const pair=dlg.querySelector('.pp-dialog-action-pair'),cancel=pair?.querySelector('button[type="button"]'),submit=pair?.querySelector('button[type="submit"]');
+  check(cancel&&submit,'dialog action pair missing');
+  check(cancel.getBoundingClientRect().right<=submit.getBoundingClientRect().left+1&&Math.abs(cancel.getBoundingClientRect().top-submit.getBoundingClientRect().top)<2,'dialog actions must share one row');
   dlg.querySelector('.ml-dialog-actions button[type="button"]').click();
   await waitFor(()=>!host.querySelector('dialog[open]'),'creation dialog did not close');
  }
+ // Both overview actions use the same add-exercise callback.
+ const overviewHost=document.createElement('div');overviewHost.className='mb-builder';overviewHost.style.width='360px';document.body.append(overviewHost);
+ const overviewRoot=createRoot(overviewHost);let overviewAdds=0;
+ overviewRoot.render(React.createElement(SectionOverview,{plan:body,section:body.stages[0],scope:'history-fixture-actions',options:[],onAdd:()=>overviewAdds++,onSelect:()=>{}}));
+ const topAdd=await waitFor(()=>overviewHost.querySelector('.pp-overview-add-top'),'section top add action missing');
+ const bottomAdd=overviewHost.querySelector('.pp-overview-actions button');
+ check(bottomAdd&&topAdd.textContent===bottomAdd.textContent,'overview actions must have matching labels');
+ topAdd.click();bottomAdd.click();check(overviewAdds===2,'overview actions must invoke the same callback');
+ overviewRoot.unmount();overviewHost.remove();
  const importTrigger=[...host.querySelectorAll('.ml-actions button')].find(b=>b.getAttribute('aria-label')==='Import'||b.textContent.trim()==='Import');
  importTrigger.click();
  const importDialog=await waitFor(()=>host.querySelector('dialog.pp-exchange-dialog[open]'),'import dialog missing');

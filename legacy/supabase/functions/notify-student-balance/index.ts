@@ -45,6 +45,28 @@ async function fetchAll(query: any): Promise<any[]> {
   return rows;
 }
 
+// Limit URL size and paginate in primary-key order. The atomic claim below
+// remains authoritative even if another cron invocation races this snapshot.
+function eventKey(lessonId: unknown, studentId: unknown): string {
+  return JSON.stringify([String(lessonId), String(studentId)]);
+}
+
+async function loadProcessedEvents(db: any, lessons: any[]): Promise<Set<string>> {
+  const ids = [...new Set(lessons.map(lesson => lesson.id))];
+  const processed = new Set<string>();
+  for (let i = 0; i < ids.length; i += 100) {
+    const rows = await fetchAll(
+      db.from("telegram_balance_processed_events")
+        .select("lesson_id,student_id")
+        .in("lesson_id", ids.slice(i, i + 100))
+        .order("lesson_id", { ascending: true })
+        .order("student_id", { ascending: true })
+    );
+    for (const row of rows) processed.add(eventKey(row.lesson_id, row.student_id));
+  }
+  return processed;
+}
+
 async function sendTelegram(chatId: string | number, text: string) {
   const response = await fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {
     method: "POST",
@@ -104,7 +126,7 @@ Deno.serve(async (req) => {
         .select("id,student_id,student,date,time,timezone,duration,status,group_id,teacher_id,price")
         .in("status", ["conducted", "cancelled_charge"])
         .gte("date", from).lte("date", to)
-        .order("date", { ascending: true })
+        .order("date", { ascending: true }).order("id", { ascending: true })
     );
 
     let considered = 0;
@@ -113,12 +135,16 @@ Deno.serve(async (req) => {
     let dryRun = 0;
     const errors: string[] = [];
 
-    for (const lesson of candidates) {
+    const eligible = candidates.filter(lesson => {
       const end = zonedTimestamp(
         lesson.date, lesson.time || "11:00", lesson.timezone || "Europe/Minsk",
       ) + Math.max(1, Number(lesson.duration) || 60) * 60000;
-      if (!Number.isFinite(end) || end > now - 5 * 60000) continue;
+      return Number.isFinite(end) && end <= now - 5 * 60000;
+    });
+    // Fail closed on a failed lookup; a later cron invocation retries.
+    const processed = await loadProcessedEvents(db, eligible);
 
+    for (const lesson of eligible) {
       let members: any[] = [];
       if (lesson.group_id) {
         const { data, error } = await db.from("lesson_members")
@@ -134,6 +160,9 @@ Deno.serve(async (req) => {
 
       for (const member of members) {
         considered++;
+        const key = eventKey(lesson.id, member.student_id);
+        if (processed.has(key)) { skipped++; continue; }
+
         const { data: student, error: studentError } = await db.from("students")
           .select("id,name,price,telegram_chat_id,telegram_notify_balance,archived,teacher_id")
           .eq("id", member.student_id)
@@ -173,13 +202,17 @@ Deno.serve(async (req) => {
 
         // Claim this lesson/student event once. Old lessons are never replayed on
         // every cron tick, even when the student's current balance is unchanged.
-        const { error: eventError } = await db.from("telegram_balance_processed_events")
-          .insert({ lesson_id: lesson.id, student_id: student.id });
-        if (eventError?.code === "23505") continue;
+        const { data: eventClaim, error: eventError } = await db.from("telegram_balance_processed_events")
+          .upsert({ lesson_id: lesson.id, student_id: student.id },
+            { onConflict: "lesson_id,student_id", ignoreDuplicates: true })
+          .select("lesson_id")
+          .maybeSingle();
         if (eventError) {
           errors.push(`event-claim:${lesson.id}:${student.id}`);
           continue;
         }
+        // No returned row means another invocation already owns the event.
+        if (!eventClaim) { processed.add(key); skipped++; continue; }
 
         const { data: previousState, error: stateReadError } = await db
           .from("telegram_student_balance_state")
@@ -237,7 +270,7 @@ Deno.serve(async (req) => {
           }
 
           const { data: claim, error: claimError } = await db.from("telegram_balance_notifications")
-            .insert({
+            .upsert({
               lesson_id: lesson.id,
               student_id: student.id,
               teacher_id: lesson.teacher_id,
@@ -245,15 +278,16 @@ Deno.serve(async (req) => {
               notification_type: state.type,
               balance,
               remaining_lessons: state.remaining,
-            })
+            }, { onConflict: "lesson_id,student_id,recipient_type", ignoreDuplicates: true })
             .select("id")
             .maybeSingle();
 
-          if (claimError?.code === "23505") continue;
-          if (claimError || !claim) {
+          if (claimError) {
             errors.push(`dedupe:${lesson.id}:${student.id}:${recipient.type}`);
+            deliveryFailed = true;
             continue;
           }
+          if (!claim) continue;
 
           try {
             await sendTelegram(recipient.chatId, message);
