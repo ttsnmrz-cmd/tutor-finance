@@ -78,3 +78,30 @@ test('settings/profile shared keys preserve RU/EN and leave nonlabels untouched'
  }
  assert.equal(window.translateSharedSettings('Settings',true,'pl'),'Ustawienia');
 });
+
+test('dashboard/calendar shared keys and status labels retain canonical codes',()=>{
+ const script=read('legacy/js/i18n.js');
+ const anchor='  function translateForNode(value,node){';
+ const instrumented=script.replace(anchor,'  window.dashboardKey=translateDashboardKey;window.dashboardNode=translateForNode;\n'+anchor);
+ const window={addEventListener(){},dispatchEvent(){}};
+ const doc={addEventListener(){},querySelectorAll(){return []},documentElement:{},getElementById(){return null}};
+ const statusLabels={pending:'',conducted:'',rescheduled:'',cancelled_charge:'',cancelled_free:''};
+ vm.runInNewContext(instrumented,{window,document:doc,statusLabels,localStorage:{getItem(){return 'ru'},setItem(){}},CustomEvent:class{}});
+ const catalogs=Object.fromEntries(['ru','en','pl'].map(l=>[l,JSON.parse(read('localization/'+l+'.json'))]));
+ const ids={pending:'pending',conducted:'conducted',rescheduled:'rescheduled',cancelled_charge:'cancelledCharge',cancelled_free:'cancelledFree'};
+ for(const locale of ['en','ru','en','ru']){
+  window.setLanguage(locale);
+  for(const [code,id] of Object.entries(ids))assert.equal(statusLabels[code],catalogs[locale]['lessonStatus.'+id]);
+  for(const id of Object.keys(catalogs.en).filter(k=>/^(dashboard|calendar)\./.test(k))){
+   assert.equal(window.ppSharedMessage(id),catalogs[locale][id],id);
+   assert.equal(window.dashboardKey('old copy',id,'pl'),catalogs.pl[id],id);
+  }
+  const element={closest:s=>s==='#tab-dashboard,#tab-calendar'?{}:null,getAttribute:s=>s==='data-dashboard-message'?'calendar.today':null};
+  assert.equal(window.dashboardNode('Сегодня',{nodeType:3,parentElement:element}),catalogs[locale]['calendar.today']);
+ }
+ assert.equal(window.dashboardKey('Student note','missing','pl'),'Student note');
+ assert.equal(window.ppSharedMessage('missing'),undefined);
+ assert.deepEqual(Object.keys(statusLabels),Object.keys(ids));
+ assert.match(read('legacy/js/app.js'),/ppSharedMessage\?\.\('dashboard\.activeStudents'\)/);
+ assert.match(read('legacy/js/calendar.js'),/ppSharedMessage\?\.\('calendar\.inProgress'\)/);
+});

@@ -137,7 +137,43 @@
       "profile.darkTheme": "Dark theme",
       "profile.lightTheme": "Light theme",
       "profile.logout": "Log out",
-      "profile.profile": "Profile"
+      "profile.profile": "Profile",
+      "dashboard.hello": "Hello",
+      "dashboard.goodMorning": "Good morning",
+      "dashboard.goodAfternoon": "Good afternoon",
+      "dashboard.goodEvening": "Good evening",
+      "dashboard.welcome": "Welcome to ProfiProfit",
+      "dashboard.activeStudents": "Active students",
+      "dashboard.accruedMonth": "Accrued this month",
+      "dashboard.earnedAll": "Earned all time",
+      "dashboard.lessonsToday": "Lessons today",
+      "dashboard.paymentsMonth": "Payments received this month",
+      "dashboard.lowBalances": "Low student balances",
+      "dashboard.lessonsMonth": "Lessons this month",
+      "dashboard.activeStudentsCount": "Active students",
+      "dashboard.debt": "Debt",
+      "dashboard.topup": "Top up needed",
+      "dashboard.lowBalance": "Low balance",
+      "dashboard.noLowBalances": "No low balances",
+      "dashboard.summary": "Summary",
+      "calendar.title": "Calendar",
+      "calendar.today": "Today",
+      "calendar.addLesson": "Add lesson",
+      "calendar.minutes": "min",
+      "calendar.inProgress": "● In progress",
+      "calendar.close": "Close",
+      "calendar.editFeedback": "Edit feedback",
+      "calendar.addFeedback": "Add feedback",
+      "calendar.lessonFeedback": "Lesson feedback",
+      "calendar.feedbackError": "Could not load feedback",
+      "calendar.goToLesson": "▶ Go to lesson",
+      "calendar.openLesson": "▶ Open lesson",
+      "calendar.editLesson": "Edit lesson",
+      "lessonStatus.pending": "Scheduled",
+      "lessonStatus.conducted": "Completed",
+      "lessonStatus.rescheduled": "Rescheduled",
+      "lessonStatus.cancelledCharge": "Cancelled — charge",
+      "lessonStatus.cancelledFree": "Cancelled — no charge"
     },
     "ru": {
       "navigation.dashboard": "Главная",
@@ -275,7 +311,43 @@
       "profile.darkTheme": "Тёмная тема",
       "profile.lightTheme": "Светлая тема",
       "profile.logout": "Выйти",
-      "profile.profile": "Профиль"
+      "profile.profile": "Профиль",
+      "dashboard.hello": "Привет",
+      "dashboard.goodMorning": "Доброе утро",
+      "dashboard.goodAfternoon": "Добрый день",
+      "dashboard.goodEvening": "Добрый вечер",
+      "dashboard.welcome": "Рады видеть тебя в ProfiProfit",
+      "dashboard.activeStudents": "Активные ученики",
+      "dashboard.accruedMonth": "Начислено за месяц",
+      "dashboard.earnedAll": "Заработано за всё время",
+      "dashboard.lessonsToday": "Занятий сегодня",
+      "dashboard.paymentsMonth": "Получено платежей за месяц",
+      "dashboard.lowBalances": "Низкие балансы",
+      "dashboard.lessonsMonth": "Занятий в этом месяце",
+      "dashboard.activeStudentsCount": "Активных учеников",
+      "dashboard.debt": "Задолженность",
+      "dashboard.topup": "Нужно пополнить",
+      "dashboard.lowBalance": "Низкий баланс",
+      "dashboard.noLowBalances": "Нет учеников с низким балансом",
+      "dashboard.summary": "Сводка",
+      "calendar.title": "Календарь",
+      "calendar.today": "Сегодня",
+      "calendar.addLesson": "Добавить занятие",
+      "calendar.minutes": "мин",
+      "calendar.inProgress": "● Идёт занятие",
+      "calendar.close": "Закрыть",
+      "calendar.editFeedback": "Редактировать отзыв",
+      "calendar.addFeedback": "Добавить отзыв",
+      "calendar.lessonFeedback": "Отзыв о занятии",
+      "calendar.feedbackError": "Не удалось загрузить отзыв",
+      "calendar.goToLesson": "▶ Перейти к занятию",
+      "calendar.openLesson": "▶ Открыть занятие",
+      "calendar.editLesson": "Редактировать занятие",
+      "lessonStatus.pending": "Запланировано",
+      "lessonStatus.conducted": "Проведено",
+      "lessonStatus.rescheduled": "Перенесено",
+      "lessonStatus.cancelledCharge": "Отменено — списать",
+      "lessonStatus.cancelledFree": "Отменено — не списывать"
     },
     "pl": {
       "navigation.dashboard": "Pulpit",
@@ -413,7 +485,43 @@
       "profile.darkTheme": "Ciemny motyw",
       "profile.lightTheme": "Jasny motyw",
       "profile.logout": "Wyloguj się",
-      "profile.profile": "Profil"
+      "profile.profile": "Profil",
+      "dashboard.hello": "Cześć",
+      "dashboard.goodMorning": "Dzień dobry",
+      "dashboard.goodAfternoon": "Dzień dobry",
+      "dashboard.goodEvening": "Dobry wieczór",
+      "dashboard.welcome": "Witaj w ProfiProfit",
+      "dashboard.activeStudents": "Aktywni uczniowie",
+      "dashboard.accruedMonth": "Naliczone w tym miesiącu",
+      "dashboard.earnedAll": "Łączne zarobki",
+      "dashboard.lessonsToday": "Dzisiejsze zajęcia",
+      "dashboard.paymentsMonth": "Płatności otrzymane w tym miesiącu",
+      "dashboard.lowBalances": "Niskie salda uczniów",
+      "dashboard.lessonsMonth": "Zajęcia w tym miesiącu",
+      "dashboard.activeStudentsCount": "Aktywni uczniowie",
+      "dashboard.debt": "Zadłużenie",
+      "dashboard.topup": "Wymagane doładowanie",
+      "dashboard.lowBalance": "Niskie saldo",
+      "dashboard.noLowBalances": "Brak uczniów z niskim saldem",
+      "dashboard.summary": "Podsumowanie",
+      "calendar.title": "Kalendarz",
+      "calendar.today": "Dzisiaj",
+      "calendar.addLesson": "Dodaj zajęcia",
+      "calendar.minutes": "min",
+      "calendar.inProgress": "● Zajęcia w toku",
+      "calendar.close": "Zamknij",
+      "calendar.editFeedback": "Edytuj opinię",
+      "calendar.addFeedback": "Dodaj opinię",
+      "calendar.lessonFeedback": "Opinia o zajęciach",
+      "calendar.feedbackError": "Nie udało się wczytać opinii",
+      "calendar.goToLesson": "▶ Przejdź do zajęć",
+      "calendar.openLesson": "▶ Otwórz zajęcia",
+      "calendar.editLesson": "Edytuj zajęcia",
+      "lessonStatus.pending": "Zaplanowane",
+      "lessonStatus.conducted": "Przeprowadzone",
+      "lessonStatus.rescheduled": "Przełożone",
+      "lessonStatus.cancelledCharge": "Odwołane — płatne",
+      "lessonStatus.cancelledFree": "Odwołane — bez opłaty"
     }
   };
   // END GENERATED SHARED MESSAGES
@@ -602,8 +710,18 @@
     const id=(profile?profileMessageIds:settingsMessageIds).get(trimmed);
     return id?value.replace(trimmed,()=>sharedMessage(id,locale)):value;
   }
+  const lessonStatusMessageIds={pending:'lessonStatus.pending',conducted:'lessonStatus.conducted',rescheduled:'lessonStatus.rescheduled',cancelled_charge:'lessonStatus.cancelledCharge',cancelled_free:'lessonStatus.cancelledFree'};
+  function translateDashboardKey(value,id,locale=language){
+    if(typeof value!=='string'||typeof id!=='string'||! /^(dashboard|calendar|navigation)\./.test(id)||!Object.hasOwn(sharedMessages.en,id))return value;
+    const trimmed=value.trim();
+    return trimmed?value.replace(trimmed,()=>sharedMessage(id,locale)):value;
+  }
   function translateForNode(value,node){
     const el=node?.nodeType===1?node:node?.parentElement;
+    if(node?.nodeType===3&&el?.closest('#tab-dashboard,#tab-calendar')){
+      const id=el.getAttribute?.('data-dashboard-message');
+      if(id)return translateDashboardKey(value,id);
+    }
     if(el?.closest('#help-modal')){
       const id=node?.nodeType===1?el.getAttribute?.('data-guide-aria'):el.getAttribute?.('data-guide-message');
       return translateGuideText(value,id);
@@ -671,7 +789,7 @@
     document.documentElement.lang = language;
     if (typeof statusLabels !== 'undefined') {
       Object.keys(originalStatusLabels).forEach(key => {
-        statusLabels[key] = language === 'en' ? (dictionaries.en[originalStatusLabels[key]] || originalStatusLabels[key]) : originalStatusLabels[key];
+        statusLabels[key] = sharedMessage(lessonStatusMessageIds[key],language) ?? originalStatusLabels[key];
       });
     }
   }
@@ -690,6 +808,7 @@
     if (typeof applyTheme === 'function') { try { applyTheme(localStorage.getItem('profiprofit-theme') === 'dark' ? 'dark' : 'light'); } catch(e) { applyTheme('light'); } }
   }
   window.addEventListener('classroom:language', event => { const next=event.detail?.language; if ((next==='en'||next==='ru') && next!==language) setLanguage(next); });
+  window.ppSharedMessage = id => Object.hasOwn(sharedMessages.en,id)?sharedMessage(id,language):undefined;
   window.getLanguage = () => language;
   window.setLanguage = setLanguage;
   window.toggleLanguage = () => setLanguage(language === 'ru' ? 'en' : 'ru');

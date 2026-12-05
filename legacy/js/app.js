@@ -711,7 +711,7 @@ function renderTeacherHeaderGreeting(){
  const actions=document.querySelector('#teacher-header .teacher-header-actions');if(!actions)return;
  let el=actions.querySelector('.pp-teacher-greeting');if(!el){el=document.createElement('span');el.className='pp-teacher-greeting app-header-greeting';actions.prepend(el);}
  const name=String(window.currentTeacherName||window.teacherProfile?.name||window.currentUser?.user_metadata?.full_name||window.currentUser?.user_metadata?.name||'').trim();
- el.textContent=(window.getLanguage?.()==='en'?'Hello':'Привет')+(name?', '+name:'')+'!';
+ el.textContent=(window.ppSharedMessage?.('dashboard.hello')??(window.getLanguage?.()==='en'?'Hello':'Привет'))+(name?', '+name:'')+'!';
 }
 function renderDashboard(){
  renderTeacherHeaderGreeting();
@@ -739,26 +739,26 @@ function renderDashboard(){
   const greetingHour=Number(new Intl.DateTimeFormat('en-GB',{
     timeZone:getTeacherTimezone(),hour:'2-digit',hourCycle:'h23'
   }).format(now));
-  const greeting=en
+  const greeting=(window.ppSharedMessage?.(greetingHour<12?'dashboard.goodMorning':greetingHour<18?'dashboard.goodAfternoon':'dashboard.goodEvening'))??(en
     ?(greetingHour<12?'Good morning':greetingHour<18?'Good afternoon':'Good evening')
-    :(greetingHour<12?'Доброе утро':greetingHour<18?'Добрый день':'Добрый вечер');
+    :(greetingHour<12?'Доброе утро':greetingHour<18?'Добрый день':'Добрый вечер'));
   const greetingTitle=document.getElementById('dashboard-greeting-title');
   const greetingKicker=document.getElementById('dashboard-greeting-kicker');
   if(greetingTitle)greetingTitle.textContent=greeting+(userName?', '+userName:'')+'!';
-  if(greetingKicker)greetingKicker.textContent=en?'Welcome to ProfiProfit':'Рады видеть тебя в ProfiProfit';
+  if(greetingKicker)greetingKicker.textContent=(window.ppSharedMessage?.('dashboard.welcome')??(en?'Welcome to ProfiProfit':'Рады видеть тебя в ProfiProfit'));
   const dashboardDate=document.getElementById('dashboard-date');if(dashboardDate)dashboardDate.textContent=now.toLocaleDateString(en?'en-US':'ru-RU',{month:'long',year:'numeric'});
   const cards=[
-    {label:en?'Active students':'Активные ученики',value:active.length,icon:'♙',action:"switchTab('students')"},
-    {label:en?'Accrued this month':'Начислено за месяц',value:money(earnedMonth),icon:'₿'},
-    {label:en?'Earned all time':'Заработано за всё время',value:money(earnedAll),icon:'↗'},
-    {label:en?'Lessons today':'Занятий сегодня',value:todayCount,icon:'▦',action:'openTodayCalendar()'},
-    {label:en?'Payments received this month':'Получено платежей за месяц',value:money(receivedMonth),icon:'＋',action:"switchTab('students')"},
-    {label:en?'Low student balances':'Низкие балансы',value:low.length,icon:'!',action:"switchTab('students')"}
+    {label:(window.ppSharedMessage?.('dashboard.activeStudents')??(en?'Active students':'Активные ученики')),value:active.length,icon:'♙',action:"switchTab('students')"},
+    {label:(window.ppSharedMessage?.('dashboard.accruedMonth')??(en?'Accrued this month':'Начислено за месяц')),value:money(earnedMonth),icon:'₿'},
+    {label:(window.ppSharedMessage?.('dashboard.earnedAll')??(en?'Earned all time':'Заработано за всё время')),value:money(earnedAll),icon:'↗'},
+    {label:(window.ppSharedMessage?.('dashboard.lessonsToday')??(en?'Lessons today':'Занятий сегодня')),value:todayCount,icon:'▦',action:'openTodayCalendar()'},
+    {label:(window.ppSharedMessage?.('dashboard.paymentsMonth')??(en?'Payments received this month':'Получено платежей за месяц')),value:money(receivedMonth),icon:'＋',action:"switchTab('students')"},
+    {label:(window.ppSharedMessage?.('dashboard.lowBalances')??(en?'Low student balances':'Низкие балансы')),value:low.length,icon:'!',action:"switchTab('students')"}
   ];
   document.getElementById('dashboard-cards').innerHTML=cards.map(c=>'<button '+(c.action?'onclick="'+c.action+'"':'')+' class="app-card rounded-2xl p-4 md:p-5 text-left border min-w-0"><div class="flex items-center justify-between gap-2 mb-3"><span class="text-xs md:text-sm text-slate-500">'+c.label+'</span><span class="text-xl">'+c.icon+'</span></div><div class="text-xl md:text-2xl font-bold break-words">'+c.value+'</div></button>').join('');
-  document.getElementById('dashboard-summary') && (document.getElementById('dashboard-summary').innerHTML='<div class="flex justify-between gap-3"><span class="text-sm text-slate-500">'+(en?'Lessons this month':'Занятий в этом месяце')+'</span><strong>'+monthLessons.length+'</strong></div><div class="flex justify-between gap-3"><span class="text-sm text-slate-500">'+(en?'Lessons today':'Занятий сегодня')+'</span><strong>'+todayCount+'</strong></div><div class="flex justify-between gap-3"><span class="text-sm text-slate-500">'+(en?'Active students':'Активных учеников')+'</span><strong>'+active.length+'</strong></div>');
+  document.getElementById('dashboard-summary') && (document.getElementById('dashboard-summary').innerHTML='<div class="flex justify-between gap-3"><span class="text-sm text-slate-500">'+((window.ppSharedMessage?.('dashboard.lessonsMonth')??(en?'Lessons this month':'Занятий в этом месяце')))+'</span><strong>'+monthLessons.length+'</strong></div><div class="flex justify-between gap-3"><span class="text-sm text-slate-500">'+((window.ppSharedMessage?.('dashboard.lessonsToday')??(en?'Lessons today':'Занятий сегодня')))+'</span><strong>'+todayCount+'</strong></div><div class="flex justify-between gap-3"><span class="text-sm text-slate-500">'+((window.ppSharedMessage?.('dashboard.activeStudentsCount')??(en?'Active students':'Активных учеников')))+'</span><strong>'+active.length+'</strong></div>');
   const lowContainer=document.getElementById('dashboard-low-balances');
-  if(lowContainer)lowContainer.innerHTML=low.length?low.slice(0,5).map(x=>{const label=x.status==='debt'?(en?'Debt':'Задолженность'):x.status==='topup'?(en?'Top up needed':'Нужно пополнить'):(en?'Low balance':'Низкий баланс');const color=x.status==='debt'?'text-red-700':x.status==='topup'?'text-orange-600':'text-amber-600';const count=x.status==='debt'?'':(en?' · '+x.remaining+' lessons left':' · осталось занятий: '+x.remaining);return '<button onclick="switchTab(\'students\')" class="w-full flex flex-col gap-1 text-left border-b last:border-0 py-2"><span class="flex justify-between gap-3"><span class="font-medium">'+esc(x.student.name)+'</span><span class="text-sm '+color+'">'+label+'</span></span><span class="flex justify-between gap-3 text-xs text-slate-500"><span>'+money(x.stats.bal)+count+'</span></span></button>';}).join(''):'<p class="text-sm text-slate-500">'+(en?'No low balances':'Нет учеников с низким балансом')+'</p>';
+  if(lowContainer)lowContainer.innerHTML=low.length?low.slice(0,5).map(x=>{const label=x.status==='debt'?((window.ppSharedMessage?.('dashboard.debt')??(en?'Debt':'Задолженность'))):x.status==='topup'?((window.ppSharedMessage?.('dashboard.topup')??(en?'Top up needed':'Нужно пополнить'))):((window.ppSharedMessage?.('dashboard.lowBalance')??(en?'Low balance':'Низкий баланс')));const color=x.status==='debt'?'text-red-700':x.status==='topup'?'text-orange-600':'text-amber-600';const count=x.status==='debt'?'':(en?' · '+x.remaining+' lessons left':' · осталось занятий: '+x.remaining);return '<button onclick="switchTab(\'students\')" class="w-full flex flex-col gap-1 text-left border-b last:border-0 py-2"><span class="flex justify-between gap-3"><span class="font-medium">'+esc(x.student.name)+'</span><span class="text-sm '+color+'">'+label+'</span></span><span class="flex justify-between gap-3 text-xs text-slate-500"><span>'+money(x.stats.bal)+count+'</span></span></button>';}).join(''):'<p class="text-sm text-slate-500">'+((window.ppSharedMessage?.('dashboard.noLowBalances')??(en?'No low balances':'Нет учеников с низким балансом')))+'</p>';
 }
 
 function openTodayCalendar(){selectedDate=todayISOInTimezone(getTeacherTimezone());weekAnchor=dateAtLocalNoon(selectedDate);switchTab('dashboard');renderWeek();document.getElementById('dashboard-calendar')?.scrollIntoView({block:'start',behavior:'smooth'});}
