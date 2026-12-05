@@ -109,6 +109,12 @@ const supabaseClient={supabaseUrl:'https://synthetic.invalid',rpc:async name=>{
   check(!historyPanel().querySelector('.pp-health-history-more').hidden,'clear menu unavailable');
   historyPanel().querySelector('.pp-health-history-more summary').click();
   check(historyPanel().querySelector('.pp-health-history-more').open,'more menu inaccessible');
+  panel.querySelector('h2').dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));
+  check(!historyPanel().querySelector('.pp-health-history-more').open,'outside pointer did not close menu');
+  historyPanel().querySelector('.pp-health-history-more summary').click();
+  historyPanel().querySelector('.pp-health-history-more summary').dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));
+  check(!historyPanel().querySelector('.pp-health-history-more').open,'Escape did not close menu');
+  historyPanel().querySelector('.pp-health-history-more summary').click();
   historyPanel().querySelector('.pp-health-history-more button').click();
   check(historyStatus().dataset.historyState==='empty'&&!ppAdminState.health.history&&!ppAdminState.health.historyExport,'clear did not reset status');
   // Real renderer: no fabricated baseline, imported history, unit and locale coverage.

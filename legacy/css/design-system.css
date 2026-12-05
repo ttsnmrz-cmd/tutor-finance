@@ -1611,7 +1611,7 @@ html[data-theme="dark"] .pp-health-dashboard{--health-accent:#D2B7F6;--health-tr
 .pp-health-history-status[data-history-state=error]{color:var(--health-critical)}
 .pp-health-history-description p{margin:4px 0 0}
 .pp-health-history-buttons{display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0}
-.pp-health-history-buttons .pp-admin-button.pp-health-history-save{background:#D99B26;color:#211B2C;border-color:#D99B26;white-space:normal;text-align:center}
+.pp-health-history-buttons .pp-admin-button.pp-health-history-save{background:#D99B26;color:#1F242D;border-color:#D99B26;white-space:normal;text-align:center}
 .pp-health-history-buttons .pp-admin-button.pp-health-history-save:hover:not(:disabled){background:#E7AF43;border-color:#E7AF43}
 .pp-health-history-more{position:relative}
 .pp-health-history-more[hidden]{display:none!important}

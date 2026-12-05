@@ -277,6 +277,7 @@ function ppHealthHistoryActions(snapshot) {
   load.title=ppAdminTr('Load your previous JSON before saving an updated snapshot.','Загрузите предыдущий JSON перед сохранением обновлённого снимка.');
   status.id='pp-health-history-status';
   save.setAttribute('aria-describedby',status.id);
+  more.addEventListener('focusout',event=>{if(event.relatedTarget&&!more.contains(event.relatedTarget))more.open=false;});
   more.append(menu,clear);more.hidden=!allowed()||!snapshot?.history;
   load.disabled=save.disabled=!allowed();
   input.onchange=async()=>{
@@ -391,11 +392,23 @@ function ppAdminRenderHealth(panel) {
   dashboard.append(ppHealthOverview(snapshot?.data,snapshot),grid);
   dashboard.addEventListener('click',event=>{
     if (!event.target.closest('.pp-health-info')) dashboard.querySelectorAll('.pp-health-info[open]').forEach(x=>x.open=false);
+    if (!event.target.closest('.pp-health-history-more')) dashboard.querySelectorAll('.pp-health-history-more[open]').forEach(x=>x.open=false);
   });
   dashboard.addEventListener('keydown',event=>{
-    if(event.key==='Escape') dashboard.querySelectorAll('.pp-health-info[open]').forEach(x=>{x.open=false;x.querySelector('summary').focus();});
+    if(event.key==='Escape') dashboard.querySelectorAll('.pp-health-info[open],.pp-health-history-more[open]').forEach(x=>{x.open=false;x.querySelector('summary').focus();});
   });
   panel.replaceChildren(header,status,dashboard);
+  // A single scoped outside-pointer listener, cleaned up on page replacement.
+  const closeOutside=event=>{
+    if(!dashboard.isConnected){document.removeEventListener('pointerdown',closeOutside,true);return;}
+    if(!event.target.closest?.('.pp-health-history-more')) dashboard.querySelectorAll('.pp-health-history-more[open]').forEach(x=>x.open=false);
+  };
+  document.addEventListener('pointerdown',closeOutside,true);
+  const cleanup=new MutationObserver(()=>{
+    if(!dashboard.isConnected){document.removeEventListener('pointerdown',closeOutside,true);cleanup.disconnect();}
+  });
+  cleanup.observe(panel,{childList:true});
+
 }
 
 // Render the separate route, not the teacher-management dashboard. Never
