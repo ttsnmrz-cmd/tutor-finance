@@ -76,3 +76,33 @@ test('all guide text and close label use stable IDs in current and legacy routes
  }
 
 });
+
+
+test('translation observer leaves runtime CSS/script text untouched and avoids redundant attribute writes',()=>{
+ const script=read('legacy/js/i18n.js');
+ const callbacks={};let observe;
+ const doc={addEventListener:(event,fn)=>callbacks[event]=fn,querySelectorAll:()=>[],documentElement:{},getElementById:()=>null};
+ const window={addEventListener(){},dispatchEvent(){}};
+ function element(tag,attributes={}){
+  return {nodeType:1,tagName:tag,closest(selector){return selector==='script,style,noscript,template'&&['SCRIPT','STYLE','NOSCRIPT','TEMPLATE'].includes(tag)?this:null;},getAttribute:key=>attributes[key]??null,hasAttribute:key=>Object.hasOwn(attributes,key),setAttribute(key,value){attributes[key]=value;this.writes++;},writes:0,querySelectorAll:()=>[]};
+ }
+ doc.body=element('BODY');
+ doc.createTreeWalker=()=>({nextNode:()=>false});
+ vm.runInNewContext(script,{window,document:doc,localStorage:{getItem:()=> 'ru',setItem(){}},CustomEvent:class{},NodeFilter:{SHOW_TEXT:4},MutationObserver:class{constructor(fn){observe=fn;}observe(){}}});
+ callbacks.DOMContentLoaded();
+ const style=element('STYLE'),code=element('SCRIPT');
+ const css={nodeType:3,parentElement:style,nodeValue:'.demo::before{content:"Today";}'};
+ const js={nodeType:3,parentElement:code,nodeValue:'const label="Today";'};
+ observe([{type:'childList',addedNodes:[css,js]},{type:'characterData',target:css},{type:'characterData',target:js}]);
+ assert.equal(css.nodeValue,'.demo::before{content:"Today";}');
+ assert.equal(js.nodeValue,'const label="Today";');
+ const label={nodeType:3,parentElement:element('SPAN'),nodeValue:'Today'};
+ observe([{type:'characterData',target:label}]);
+ assert.equal(label.nodeValue,'Сегодня');
+ const button=element('BUTTON',{title:'Today','aria-label':'Сегодня'});
+ observe([{type:'attributes',target:button,attributeName:'title'}]);
+ assert.equal(button.getAttribute('title'),'Сегодня');
+ assert.equal(button.writes,1);
+ observe([{type:'attributes',target:button,attributeName:'title'},{type:'attributes',target:button,attributeName:'aria-label'}]);
+ assert.equal(button.writes,1);
+});

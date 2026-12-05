@@ -2281,6 +2281,9 @@
   const reverse = {};
   Object.entries(dictionaries.en).forEach(([ru,en]) => reverse[en] = ru);
   dictionaries.ru = reverse;
+  // Dictionaries are immutable after initialization. Do not sort hundreds of
+  // entries for every text node and attribute during startup or a DOM update.
+  const dictionaryKeys=Object.fromEntries(Object.entries(dictionaries).map(([locale,map])=>[locale,Object.keys(map).sort((a,b)=>b.length-a.length)]));
   let language = localStorage.getItem(STORAGE_KEY) === 'en' ? 'en' : 'ru';
   const originalStatusLabels = {
     pending:'Запланировано', conducted:'Проведено', rescheduled:'Перенесено',
@@ -2293,27 +2296,38 @@
     if(Object.hasOwn(exact,trimmed))return value.replace(trimmed,exact[trimmed]);
     let result = value;
     const map = dictionaries[language];
-    Object.keys(map).sort((a,b)=>b.length-a.length).forEach(key => {
+    dictionaryKeys[language].forEach(key => {
       if (result.includes(key)) result = result.split(key).join(map[key]);
     });
     return result;
   }
   function insideClassroom(node) { return !!(node?.nodeType === 1 ? node.closest?.('[data-classroom-root]') : node?.parentElement?.closest?.('[data-classroom-root]')); }
+  // Runtime stylesheets (including Tailwind), scripts and template content
+  // are code, not UI copy. Protect both initial traversal and observer paths.
+  function skipTranslation(node) {
+    const el=node?.nodeType===1?node:node?.parentElement;
+    return !el || insideClassroom(node) || !!el.closest?.('script,style,noscript,template');
+  }
+  function translateTextNode(node) {
+    if(skipTranslation(node)||!node.nodeValue?.trim())return;
+    const next=translateForNode(node.nodeValue,node);
+    if(next!==node.nodeValue)node.nodeValue=next;
+  }
+  function translateAttribute(el,attr) {
+    if(!el.hasAttribute(attr))return;
+    const value=el.getAttribute(attr);if(!value?.trim())return;
+    const next=translateForNode(value,el);
+    if(next!==value)el.setAttribute(attr,next);
+  }
   function translateNode(node) {
-    if (!node || node.nodeType !== 1 || insideClassroom(node)) return;
+    if (!node || node.nodeType !== 1 || skipTranslation(node)) return;
     const walker = document.createTreeWalker(node, NodeFilter.SHOW_TEXT);
     const textNodes = [];
     while (walker.nextNode()) textNodes.push(walker.currentNode);
-    textNodes.forEach(t => {
-      if (insideClassroom(t) || (t.parentElement && ['SCRIPT','STYLE'].includes(t.parentElement.tagName))) return;
-      const next = translateForNode(t.nodeValue,t);
-      if (next !== t.nodeValue) t.nodeValue = next;
-    });
+    textNodes.forEach(translateTextNode);
     node.querySelectorAll('input[placeholder],textarea[placeholder],[title],[aria-label]').forEach(el => {
-      if (insideClassroom(el)) return;
-      ['placeholder','title','aria-label'].forEach(attr => {
-        if (el.hasAttribute(attr)) el.setAttribute(attr, translateForNode(el.getAttribute(attr),el));
-      });
+      if (skipTranslation(el)) return;
+      ['placeholder','title','aria-label'].forEach(attr => translateAttribute(el,attr));
     });
   }
   function updateButtons() {
@@ -2356,20 +2370,11 @@
     const observer = new MutationObserver(records => records.forEach(record => {
       if (record.type === 'childList') record.addedNodes.forEach(n => {
         if (n.nodeType === 1) translateNode(n);
-        else if (n.nodeType === 3 && !insideClassroom(n)) { const next=translateForNode(n.nodeValue,n); if(next!==n.nodeValue)n.nodeValue=next; }
+        else if (n.nodeType === 3) translateTextNode(n);
       });
-      if (record.type === 'characterData' && !insideClassroom(record.target)) {
-        const next = translateForNode(record.target.nodeValue,record.target);
-        if (next !== record.target.nodeValue) record.target.nodeValue = next;
-      }
-      if (record.type === 'attributes' && record.target.nodeType === 1 && !insideClassroom(record.target)) {
-        const el = record.target;
-        ['placeholder','title','aria-label'].forEach(attr => {
-          if (el.hasAttribute(attr)) {
-            const next = translateForNode(el.getAttribute(attr),el);
-            if (next !== el.getAttribute(attr)) el.setAttribute(attr,next);
-          }
-        });
+      if (record.type === 'characterData') translateTextNode(record.target);
+      if (record.type === 'attributes' && record.target.nodeType === 1 && !skipTranslation(record.target)) {
+        translateAttribute(record.target,record.attributeName);
       }
     }));
     observer.observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['placeholder','title','aria-label']});
