@@ -157,8 +157,451 @@
     const trimmed=value.trim(), map=language==='ru'?settingsReverse:settingsLabels;
     return Object.hasOwn(map,trimmed)?value.replace(trimmed,map[trimmed]):value;
   }
+  // Guide copy is translated as complete text nodes, never as substrings.
+  // Keep the original Russian HTML and a canonical RU/EN pair for each phrase.
+  const guidePhrases = [
+  [
+    "ProfiProfit",
+    "ProfiProfit",
+    "ProfiProfit"
+  ],
+  [
+    "FAQ — часто задаваемые вопросы",
+    "Часто задаваемые вопросы",
+    "Frequently asked questions (FAQ)"
+  ],
+  [
+    "Работа с учениками, материалами, занятиями, домашними заданиями, оплатами и Telegram",
+    "Работа с учениками, материалами, занятиями, домашними заданиями, оплатами и Telegram",
+    "Manage students, materials, live lessons, homework, payments and Telegram"
+  ],
+  [
+    "×",
+    "×",
+    "×"
+  ],
+  [
+    "1. С чего начать",
+    "1. С чего начать",
+    "1. Getting started"
+  ],
+  [
+    "В разделе «Ученики» нажмите «+» и выберите «Ученик».",
+    "В разделе «Ученики» нажмите «+» и выберите «Ученик».",
+    "In Students, click “+” and select Student."
+  ],
+  [
+    "Укажите имя и стоимость одного занятия. Email и Telegram можно добавить позже.",
+    "Укажите имя и стоимость одного занятия. Электронную почту и Telegram можно добавить позже.",
+    "Enter the student's name and price per lesson. You can add their email and Telegram later."
+  ],
+  [
+    "Для групповых уроков создайте группу через «+» → «Группа» и добавьте учеников.",
+    "Для групповых уроков создайте группу через «+» → «Группа» и добавьте учеников.",
+    "For group lessons, create a group using “+” → Group and add students."
+  ],
+  [
+    "Внесите уже полученные деньги через «+» → «Платёж» или из карточки ученика.",
+    "Внесите уже полученные деньги через «+» → «Платёж» или из карточки ученика.",
+    "Record payments already received using “+” → Payment or the student card."
+  ],
+  [
+    "2. Календарь и занятия",
+    "2. Календарь и занятия",
+    "2. Calendar and lessons"
+  ],
+  [
+    "Откройте «Календарь» и нажмите «+», чтобы добавить занятие. Выберите ученика или группу, дату, время, длительность, стоимость и статус. Для повторяющегося расписания включите «Повторять еженедельно» и выберите дни.",
+    "Откройте «Календарь» и нажмите «+», чтобы добавить занятие. Выберите ученика или группу, дату, время, длительность, стоимость и статус. Для повторяющегося расписания включите «Повторять еженедельно» и выберите дни.",
+    "Open Calendar and click “+” to add a lesson. Select a student or group, date, time, duration, price and status. For a recurring schedule, enable Repeat weekly and select the days."
+  ],
+  [
+    "Нажмите на занятие в календаре, чтобы посмотреть или изменить его. У повторяющихся занятий проверяйте, удаляете ли вы только один урок или этот и все последующие.",
+    "Нажмите на занятие в календаре, чтобы посмотреть или изменить его. У повторяющихся занятий проверяйте, удаляете ли вы только один урок или этот и все последующие.",
+    "Click a lesson in the calendar to view or edit it. For recurring lessons, check whether you are deleting only this lesson or this and all subsequent lessons."
+  ],
+  [
+    "3. Статусы и списания",
+    "3. Статусы и списания",
+    "3. Statuses and charges"
+  ],
+  [
+    "Запланировано",
+    "Запланировано",
+    "Scheduled"
+  ],
+  [
+    "— списания пока нет.",
+    "— списания пока нет.",
+    "— not charged yet."
+  ],
+  [
+    "Проведено",
+    "Проведено",
+    "Conducted"
+  ],
+  [
+    "— списать стоимость занятия.",
+    "— списать стоимость занятия.",
+    "— charge the lesson price."
+  ],
+  [
+    "Перенесено",
+    "Перенесено",
+    "Rescheduled"
+  ],
+  [
+    "— не списывать.",
+    "— не списывать.",
+    "— do not charge."
+  ],
+  [
+    "Отменено — списать",
+    "Отменено — списать",
+    "Cancelled — charge"
+  ],
+  [
+    "— списать стоимость.",
+    "— списать стоимость.",
+    "— charge the amount."
+  ],
+  [
+    "Отменено — не списывать",
+    "Отменено — не списывать",
+    "Cancelled — no charge"
+  ],
+  [
+    "— не списывать.",
+    "— не списывать.",
+    "— do not charge."
+  ],
+  [
+    "В групповых занятиях посещаемость и списание можно корректировать отдельно для каждого участника. В карточке ученика откройте историю занятий и нажмите на статус прошедшего урока.",
+    "В групповых занятиях посещаемость и списание можно корректировать отдельно для каждого участника. В карточке ученика откройте историю занятий и нажмите на статус прошедшего урока.",
+    "For group lessons, attendance and charges can be adjusted separately for each participant. Open the lesson history on the student card and click the status of a past lesson."
+  ],
+  [
+    "4. Баланс и платежи",
+    "4. Баланс и платежи",
+    "4. Balance and payments"
+  ],
+  [
+    "Баланс = внесённые платежи − списания за занятия.",
+    "Баланс = внесённые платежи − списания за занятия.",
+    "Balance = recorded payments − lesson charges."
+  ],
+  [
+    "Например, ученик внёс 400 BYN, а за три занятия по 40 BYN списано 120 BYN: остаток — 280 BYN.",
+    "Например, ученик внёс 400 BYN, а за три занятия по 40 BYN списано 120 BYN: остаток — 280 BYN.",
+    "For example, a student pays 400 BYN and is charged 120 BYN for three lessons at 40 BYN each: the remaining balance is 280 BYN."
+  ],
+  [
+    "Чтобы записать оплату, нажмите «+» → «Платёж» или «Внести оплату» в карточке ученика. Укажите фактическую сумму и дату получения денег.",
+    "Чтобы записать оплату, нажмите «+» → «Платёж» или «Внести оплату» в карточке ученика. Укажите фактическую сумму и дату получения денег.",
+    "To record a payment, click “+” → Payment or Add payment on the student card. Enter the actual amount and date received."
+  ],
+  [
+    "5. Ученики и группы",
+    "5. Ученики и группы",
+    "5. Students and groups"
+  ],
+  [
+    "Нажмите на карточку ученика, чтобы увидеть баланс, пополнения и историю занятий. Меню «⋮» позволяет изменить данные, включить ученика в группу, скопировать ссылку в личный кабинет, заархивировать или удалить ученика.",
+    "Нажмите на карточку ученика, чтобы увидеть баланс, пополнения и историю занятий. Меню «⋮» позволяет изменить данные, включить ученика в группу, скопировать ссылку в личный кабинет, заархивировать или удалить ученика.",
+    "Click a student card to see their balance, top-ups and lesson history. The ⋮ menu lets you edit details, add the student to a group, copy their portal link, archive or delete the student."
+  ],
+  [
+    "У группы есть меню «⋮» для изменения названия или удаления группы. Удаление группы не удаляет карточки учеников. Список учеников можно сортировать, а архивных — показывать отдельным флажком.",
+    "У группы есть меню «⋮» для изменения названия или удаления группы. Удаление группы не удаляет карточки учеников. Список учеников можно сортировать, а архивных — показывать отдельным флажком.",
+    "A group has a ⋮ menu for renaming or deleting it. Deleting a group does not delete student cards. You can sort the student list and use a separate checkbox to show archived students."
+  ],
+  [
+    "6. Личный кабинет ученика",
+    "6. Личный кабинет ученика",
+    "6. Student portal"
+  ],
+  [
+    "В меню «⋮» ученика выберите «Ссылка ученика» и отправьте персональную ссылку самому ученику. Не публикуйте её в общих чатах.",
+    "В меню «⋮» ученика выберите «Ссылка ученика» и отправьте персональную ссылку самому ученику. Не публикуйте её в общих чатах.",
+    "Open the student’s actions menu, choose Student link and send the personal link directly to the student. Do not share it in public chats."
+  ],
+  [
+    "В кабинете ученик видит календарь, занятия и заметки, баланс и платежи. Здесь можно присоединиться к открытому преподавателем занятию, выполнить назначенную домашнюю работу, открыть свой блокнот и словарь.",
+    "В кабинете ученик видит календарь, занятия и заметки, баланс и платежи. Здесь можно присоединиться к открытому преподавателем занятию, выполнить назначенную домашнюю работу, открыть свой блокнот и словарь.",
+    "The student portal shows the calendar, lessons and notes, balance and payments. Students can join an active lesson, complete assigned homework and open their personal notebook and vocabulary."
+  ],
+  [
+    "7. Как подключить Telegram преподавателю?",
+    "7. Как подключить Telegram преподавателю?",
+    "7. How do teachers connect Telegram?"
+  ],
+  [
+    "Откройте «Настройки» → «Telegram преподавателя».",
+    "Откройте «Настройки» → «Telegram преподавателя».",
+    "Open Settings → Teacher Telegram."
+  ],
+  [
+    "Нажмите «Создать ссылку подключения» и откройте её в Telegram.",
+    "Нажмите «Создать ссылку подключения» и откройте её в Telegram.",
+    "Click Create connection link and open it in Telegram."
+  ],
+  [
+    "Нажмите",
+    "Нажмите",
+    "Press"
+  ],
+  [
+    "Start",
+    "Start",
+    "Start"
+  ],
+  [
+    ". После этого в настройках ProfiProfit должен появиться статус «Подключён».",
+    ". После этого в настройках ProfiProfit должен появиться статус «Подключён».",
+    ". The Connected status should then appear in ProfiProfit settings."
+  ],
+  [
+    "Подключение позволяет получать доступные уведомления ProfiProfit. Набор уведомлений зависит от включённых функций и настроек. Контактный Telegram username можно указать отдельно.",
+    "Подключение позволяет получать доступные уведомления ProfiProfit. Набор уведомлений зависит от включённых функций и настроек. Контактное имя пользователя в Telegram можно указать отдельно.",
+    "Connecting enables available ProfiProfit notifications. Notification types depend on enabled features and settings. You can enter a contact Telegram username separately."
+  ],
+  [
+    "8. Как подключить Telegram ученику?",
+    "8. Как подключить Telegram ученику?",
+    "8. How do students connect Telegram?"
+  ],
+  [
+    "Откройте карточку ученика в разделе «Ученики».",
+    "Откройте карточку ученика в разделе «Ученики».",
+    "Open the student card in Students."
+  ],
+  [
+    "В блоке «Telegram-уведомления» нажмите «Скопировать ссылку для подключения Telegram» и отправьте её ученику.",
+    "В блоке «Telegram-уведомления» нажмите «Скопировать ссылку для подключения Telegram» и отправьте её ученику.",
+    "In Telegram notifications, click Copy Telegram connection link and send it to the student."
+  ],
+  [
+    "Ученик открывает персональную ссылку, переходит в бот ProfiProfit и нажимает",
+    "Ученик открывает персональную ссылку, переходит в бот ProfiProfit и нажимает",
+    "The student opens their personal link, goes to the ProfiProfit bot and presses"
+  ],
+  [
+    "Start",
+    "Start",
+    "Start"
+  ],
+  [
+    ".",
+    ".",
+    "."
+  ],
+  [
+    "После подключения в карточке появится статус Telegram. Ученик должен подключить бота сам — одного наличия username недостаточно.",
+    "После подключения в карточке появится статус Telegram. Ученик должен подключить бота сам — одного имени пользователя недостаточно.",
+    "After connecting, the Telegram status appears on the student card. Students must connect the bot themselves; a username alone is not enough."
+  ],
+  [
+    "Открыть Telegram-бота ProfiProfit",
+    "Открыть Telegram-бота ProfiProfit",
+    "Open the ProfiProfit Telegram bot"
+  ],
+  [
+    ".",
+    ".",
+    "."
+  ],
+  [
+    "9. Какие уведомления отправляет Telegram?",
+    "9. Какие уведомления отправляет Telegram?",
+    "9. What notifications does Telegram send?"
+  ],
+  [
+    "Напоминания о занятиях:",
+    "Напоминания о занятиях:",
+    "Lesson reminders:"
+  ],
+  [
+    "ученику можно включить сообщения за 1 час и за 10 минут до урока.",
+    "ученику можно включить сообщения за 1 час и за 10 минут до урока.",
+    "you can enable messages for the student 1 hour and 10 minutes before a lesson."
+  ],
+  [
+    "Переносы и отмены:",
+    "Переносы и отмены:",
+    "Rescheduling and cancellations:"
+  ],
+  [
+    "ученик получает уведомление об изменении или удалении занятия, если включён соответствующий переключатель.",
+    "ученик получает уведомление об изменении или удалении занятия, если включён соответствующий переключатель.",
+    "the student receives a notification when a lesson is changed or deleted if the corresponding option is enabled."
+  ],
+  [
+    "Оплаты:",
+    "Оплаты:",
+    "Payments:"
+  ],
+  [
+    "ученик получает сообщение о поступившей оплате, если включено уведомление об оплатах. Преподаватель с подключённым Telegram также получает уведомление.",
+    "ученик получает сообщение о поступившей оплате, если включено уведомление об оплатах. Преподаватель с подключённым Telegram также получает уведомление.",
+    "the student receives a message about a payment received if payment notifications are enabled. A teacher with Telegram connected also receives a notification."
+  ],
+  [
+    "Баланс:",
+    "Баланс:",
+    "Balance:"
+  ],
+  [
+    "бот сообщает о низком или отрицательном балансе. Преподаватель также получает предупреждения о задолженности перед предстоящим занятием.",
+    "бот сообщает о низком или отрицательном балансе. Преподаватель также получает предупреждения о задолженности перед предстоящим занятием.",
+    "the bot reports a low or negative balance. Teachers also receive debt warnings before upcoming lessons."
+  ],
+  [
+    "Сообщения:",
+    "Сообщения:",
+    "Messages:"
+  ],
+  [
+    "ученик может написать преподавателю через бота. Ответьте на пересланное сообщение в Telegram функцией «Ответить» — бот передаст ответ ученику.",
+    "ученик может написать преподавателю через бота. Ответьте на пересланное сообщение в Telegram функцией «Ответить» — бот передаст ответ ученику.",
+    "students can message their teacher through the bot. Reply to the forwarded message in Telegram using Reply; the bot forwards your response to the student."
+  ],
+  [
+    "Настройки напоминаний, изменений расписания и оплат находятся в карточке конкретного ученика. Преподавательские уведомления отправляются на подключённый Telegram преподавателя.",
+    "Настройки напоминаний, изменений расписания и оплат находятся в карточке конкретного ученика. Преподавательские уведомления отправляются на подключённый Telegram преподавателя.",
+    "Reminder, schedule change and payment settings are on the individual student card. Teacher notifications are sent to the teacher’s connected Telegram account."
+  ],
+  [
+    "10. Как отключить Telegram?",
+    "10. Как отключить Telegram?",
+    "10. How do I disconnect Telegram?"
+  ],
+  [
+    "Ученик может отправить боту команду",
+    "Ученик может отправить боту команду",
+    "The student can send the bot the command"
+  ],
+  [
+    "/stop",
+    "/stop",
+    "/stop"
+  ],
+  [
+    "или",
+    "или",
+    "or"
+  ],
+  [
+    "/disconnect",
+    "/disconnect",
+    "/disconnect"
+  ],
+  [
+    ", чтобы отключить уведомления. Чтобы снова подключиться, используйте персональную ссылку из карточки ученика.",
+    ", чтобы отключить уведомления. Чтобы снова подключиться, используйте персональную ссылку из карточки ученика.",
+    ", to turn off notifications. To reconnect, use the personal link from the student card."
+  ],
+  [
+    "11. Настройки",
+    "11. Настройки",
+    "11. Settings"
+  ],
+  [
+    "В меню профиля можно переключить язык и светлую/тёмную тему. В основных настройках укажите имя преподавателя, часовой пояс и валюту. Выбор валюты меняет только обозначение сумм — пересчёта по курсу нет.",
+    "В меню профиля можно переключить язык и светлую/тёмную тему. В основных настройках укажите имя преподавателя, часовой пояс и валюту. Выбор валюты меняет только обозначение сумм — пересчёта по курсу нет.",
+    "Use the profile menu to switch language and light/dark theme. In Settings, set your display name, time zone and currency. Changing currency only changes the displayed symbol; amounts are not converted."
+  ],
+  [
+    "12. Материалы и конструктор",
+    "12. Материалы и конструктор",
+    "12. Materials and builder"
+  ],
+  [
+    "Откройте раздел «Материалы», создайте урок и добавьте секции и упражнения. Используйте Manual Input или Bulk Edit, если выбранный тип упражнения поддерживает массовый ввод. Сохраните изменения и откройте Preview, чтобы проверить задания.",
+    "Откройте раздел «Материалы», создайте урок и добавьте секции и упражнения. Используйте ручной или массовый ввод, если выбранный тип упражнения его поддерживает. Сохраните изменения и откройте предварительный просмотр, чтобы проверить задания.",
+    "Open Materials, create a lesson, and add sections and exercises. Use Manual Input or Bulk Edit where supported by the exercise type. Save your changes and open Preview to check the activities."
+  ],
+  [
+    "13. Интерактивное занятие",
+    "13. Интерактивное занятие",
+    "13. Live lesson"
+  ],
+  [
+    "Откройте занятие в календаре, запустите его и выберите материал. Ученик подключается через личный кабинет. Для голосовой и видеосвязи используйте Google Meet, если ссылка настроена.",
+    "Откройте занятие в календаре, запустите его и выберите материал. Ученик подключается через личный кабинет. Для голосовой и видеосвязи используйте Google Meet, если ссылка настроена.",
+    "Open a lesson in the calendar, start it and choose a material. The student joins from their personal portal. Use Google Meet for audio and video if a link is configured."
+  ],
+  [
+    "Во время урока используйте Follow me, Bring student here, указку, Live Notes и Fillers. Проверьте ответы ученика и завершите занятие кнопкой Finish lesson.",
+    "Во время урока используйте режим следования за преподавателем, переход ученика к текущему заданию, указку, заметки урока и мини-игры. Проверьте ответы ученика и завершите занятие кнопкой завершения урока.",
+    "During a lesson, use Follow me, Bring student here, the pointer, Live Notes and Fillers. Review the student's answers and finish the lesson with Finish lesson."
+  ],
+  [
+    "14. Домашние задания, блокнот и словарь",
+    "14. Домашние задания, блокнот и словарь",
+    "14. Homework, notebook and vocabulary"
+  ],
+  [
+    "В конструкторе выделите секцию для домашней работы и назначьте её ученику. Ученик открывает Homework в личном кабинете, выполняет задания и отправляет их кнопкой Submit. Преподаватель открывает отправленную работу для проверки, оставляет комментарий и при необходимости возвращает её на доработку.",
+    "В конструкторе выделите секцию для домашней работы и назначьте её ученику. Ученик открывает домашнее задание в личном кабинете, выполняет задания и отправляет их на проверку. Преподаватель открывает отправленную работу для проверки, оставляет комментарий и при необходимости возвращает её на доработку.",
+    "Mark a section as homework in the builder and assign it to a student. The student opens Homework in the portal, completes it and presses Submit. The teacher opens the submission for review, leaves feedback and can return it for revision."
+  ],
+  [
+    "My Notebook предназначен для личных записей ученика. В My Vocabulary можно сохранять слова, произношение и перевод, а затем практиковать выбранные слова.",
+    "Личный блокнот предназначен для записей ученика. В личном словаре можно сохранять слова, произношение и перевод, а затем практиковать выбранные слова.",
+    "My Notebook is for the student's personal notes. In My Vocabulary, students can save words, pronunciation and translations, then practise selected words."
+  ],
+  [
+    "Важно об автоматическом списании:",
+    "Важно об автоматическом списании:",
+    "Important information about automatic charges:"
+  ],
+  [
+    "ProfiProfit автоматически списывает стоимость занятия в соответствии с его статусом. Если урок перенесён или отменён без оплаты, измените статус на «Перенесено» или «Отменено — не списывать». Вносите платежи в систему, когда действительно получили деньги.",
+    "ProfiProfit автоматически списывает стоимость занятия в соответствии с его статусом. Если урок перенесён или отменён без оплаты, измените статус на «Перенесено» или «Отменено — не списывать». Вносите платежи в систему, когда действительно получили деньги.",
+    "ProfiProfit automatically charges the lesson price according to its status. If a lesson is rescheduled or cancelled without charge, change its status to Rescheduled or Cancelled — no charge. Record payments when you actually receive the money."
+  ],
+  [
+    "Понятно",
+    "Понятно",
+    "Got it"
+  ],
+  [
+    "Закрыть",
+    "Закрыть",
+    "Close"
+  ],
+  [
+    "Работа с учениками, расписанием, оплатами и Telegram",
+    "Работа с учениками, расписанием, оплатами и Telegram",
+    "Manage students, schedules, payments and Telegram"
+  ],
+  [
+    "В меню «⋮» ученика выберите «Ссылка для ученика» и отправьте её. Ученик сможет просматривать баланс, пополнения и занятия.",
+    "В меню «⋮» ученика выберите «Ссылка для ученика» и отправьте её. Ученик сможет просматривать баланс, пополнения и занятия.",
+    "In the student's ⋮ menu, choose Student portal link and send it to them. The student can view their balance, top-ups and lessons."
+  ],
+  [
+    "После подключения бот сможет присылать преподавателю напоминания о занятиях, уведомления об изменениях расписания, оплатах и состоянии балансов учеников. Для контакта с учениками можно указать свой Telegram username в настройках.",
+    "После подключения бот сможет присылать преподавателю напоминания о занятиях, уведомления об изменениях расписания, оплатах и состоянии балансов учеников. Для контакта с учениками можно указать своё имя пользователя в Telegram в настройках.",
+    "After connecting, the bot can send the teacher lesson reminders and notifications about schedule changes, payments and student balances. Enter your Telegram username in Settings so students can contact you."
+  ],
+  [
+    "В меню профиля можно переключить язык, обозначение валюты и светлую/тёмную тему. Выбор валюты меняет только отображаемый символ — пересчёта по курсу нет. В основных настройках также можно указать имя преподавателя и часовой пояс.",
+    "В меню профиля можно переключить язык, обозначение валюты и светлую/тёмную тему. Выбор валюты меняет только отображаемый символ — пересчёта по курсу нет. В основных настройках также можно указать имя преподавателя и часовой пояс.",
+    "Use the profile menu to switch language, currency symbol and light/dark theme. Selecting a currency only changes the symbol; amounts are not converted. Set your teacher name and time zone in General settings."
+  ]
+];
+  const guideText = new Map();
+  for (const [source,ru,en] of guidePhrases) {
+    for (const value of [source,ru,en]) guideText.set(value,{ru,en});
+  }
+  function translateGuideText(value) {
+    const trimmed=value.trim(), pair=guideText.get(trimmed);
+    return pair ? value.replace(trimmed,()=>pair[language]) : value;
+  }
   function translateForNode(value,node){
     const el=node?.nodeType===1?node:node?.parentElement;
+    if(el?.closest('#help-modal'))return translateGuideText(value);
     return el?.closest('#tab-settings')?translateSettingsText(value):translateText(value);
   }
   const exactReverse=Object.fromEntries(Object.entries(uiLabels).map(([ru,en])=>[en,ru]));
