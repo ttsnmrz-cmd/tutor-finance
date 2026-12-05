@@ -38,6 +38,12 @@ try{
  check(!input()&&applied.items[0].expected==='aisle seat'&&applied.editorFormatting.content.html.includes('<strong>Read</strong>')&&applied.editorFormatting.content.html.includes('<u>carefully</u>'),'gap Markdown lost answer or formatting');
  const metadata={...gap,content:'____',items:[{expected:'aisle seat',prompt:'aisle seat',gapSize:'long'}]};
  check(formattedBulkBlock(metadata,'gap').items[0]===metadata.items[0],'gap metadata altered');
+ check(formattedBulkBlock({...metadata,content:'||____||'},'gap')===null,'hidden gap allowed');
+ const bank={...metadata,choiceMode:undefined,content:'[b]Read[/b] ____',items:metadata.items};
+ const bankFormatted=formattedBulkBlock(bank,'gap');check(bankFormatted?.choiceMode===undefined&&bankFormatted?.items[0]===bank.items[0]&&bankFormatted?.editorFormatting.content.html.includes('<strong>Read</strong>'),'word bank format or metadata lost');
+ const confirmBefore=window.confirm;window.confirm=()=>true;
+ mount(marked);flushSync(()=>toggle().click());change('**Again** [*one | two]');flushSync(()=>button('Replace entire text').click());window.confirm=confirmBefore;
+ check(applied.items[0].inlineChoiceId===marked.items[0].inlineChoiceId&&applied.editorFormatting.content.html.includes('<strong>Again</strong>'),'confirmed markup edit lost existing choice ID');
  document.querySelector('#result').textContent='PASS unified bulk and manual tabs, rich content and IDs, invalid syntax, shared Markdown';
 }catch(e){document.querySelector('#result').textContent='FAIL '+e.message;}
 </script>
