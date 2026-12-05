@@ -280,7 +280,7 @@ function openCalendarLessonSummary(id,context){
  function action(label,primary,fn){const b=document.createElement('button');b.type='button';b.textContent=label;b.style.cssText='display:block;width:100%;padding:12px;margin-top:8px;border-radius:12px;font-weight:600;border:1px solid '+(primary?'#4e2a84':'#827a9066')+';background:'+(primary?'#4e2a84':'transparent')+';color:'+(primary?'#fff':'inherit');b.onclick=fn;d.append(b);return b;}
  if(feedbackAvailable){
   const feedbackLabel=saved=>saved?tr('Edit feedback','Редактировать отзыв'):tr('Add feedback','Добавить отзыв');
-  const feedbackAction=action(context?.saved===undefined?tr('Lesson feedback','Отзыв о занятии'):feedbackLabel(context.saved),true,()=>{d.close();void openLessonFeedback(String(id),String(student.id),trigger);});
+  const feedbackAction=action(context?.saved===undefined?tr('Lesson feedback','Отзыв о занятии'):feedbackLabel(context.saved),true,()=>{d.close();d.remove();void openLessonFeedback(String(id),String(student.id),trigger);});
   feedbackAction.classList.add('pp-summary-feedback-primary');
   feedbackAction.disabled=true;
   void (async()=>{
