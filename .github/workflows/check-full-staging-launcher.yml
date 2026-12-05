@@ -1,0 +1,42 @@
+name: Check full staging Windows launcher
+on:
+  push:
+    branches: [feature/local-staging-301-auth]
+    paths: ['scripts/ProfiProfit-Staging.ps1', 'scripts/Enable-FullStagingStudentCabinet.ps1', 'scripts/Enable-FullStagingStudentWorkspace.ps1', '.github/workflows/check-full-staging-launcher.yml']
+permissions:
+  contents: read
+jobs:
+  syntax:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Parse with Windows PowerShell 5.1 and inspect catalog seed
+        shell: powershell
+        run: |
+          $ErrorActionPreference='Stop'
+          $path=Join-Path $PWD 'scripts\ProfiProfit-Staging.ps1'
+          $tokens=$null
+          $errors=$null
+          $ast=[System.Management.Automation.Language.Parser]::ParseFile($path,[ref]$tokens,[ref]$errors)
+          if(@($errors).Count){
+            $errors | ForEach-Object { Write-Output $_.Message }
+            throw 'Launcher parser check failed'
+          }
+          $source=[IO.File]::ReadAllText($path)
+          $seed=[regex]::Match($source,'(?s)\$seed=@''\r?\n(.*?)\r?\n''@')
+          if(-not $seed.Success){throw 'Catalog seed missing'}
+          $catalog=ConvertFrom-Json -InputObject $seed.Groups[1].Value
+          if($catalog.repository -cne 'ttsnmrz-cmd/tutor-finance' -or @($catalog.entries).Count -ne 1 -or $catalog.entries[0].pr -ne 326 -or @($catalog.entries[0].files).Count -ne 31){throw 'Catalog seed differs'}
+          Write-Output 'PASS: Windows PowerShell 5.1 parses launcher; initial reviewed catalog shape verified.'
+          $portal=Join-Path $PWD 'scripts\Enable-FullStagingStudentCabinet.ps1'
+          $tokens=$null;$errors=$null
+          $null=[System.Management.Automation.Language.Parser]::ParseFile($portal,[ref]$tokens,[ref]$errors)
+          if(@($errors).Count){$errors | ForEach-Object { Write-Output $_.Message };throw 'Portal script parser check failed'}
+          Write-Output 'PASS: student cabinet enable script parses in Windows PowerShell.'
+          $workspace=Join-Path $PWD 'scripts\Enable-FullStagingStudentWorkspace.ps1'
+          $tokens=$null;$errors=$null
+          $null=[System.Management.Automation.Language.Parser]::ParseFile($workspace,[ref]$tokens,[ref]$errors)
+          if(@($errors).Count){$errors | ForEach-Object { Write-Output $_.Message };throw 'Workspace script parser check failed'}
+          Write-Output 'PASS: student workspace script parses in Windows PowerShell.'
