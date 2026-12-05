@@ -237,8 +237,6 @@ function ppHealthTrendDetails(m,format,history) {
 }
 function ppHealthHistoryActions(snapshot) {
   const wrap=ppAdminEl('section','pp-health-history-actions'), project=ppHealthProject();
-  const heading=ppAdminEl('h3','pp-health-history-title',ppAdminTr('Metric history','История метрик'));
-  const description=ppAdminEl('div','pp-health-history-description');
   const status=ppAdminEl('div','pp-health-history-status');
   status.setAttribute('role','status');
   const lastExport=snapshot?.historyExport;
@@ -251,10 +249,9 @@ function ppHealthHistoryActions(snapshot) {
   }else{
     status.textContent=ppAdminTr('Save your first snapshot','Сохраните первый снимок');
   }
-  const hint=ppAdminEl('p','pp-admin-muted',exportedCurrent
+  const hint=exportedCurrent
     ?ppAdminTr('Keep the JSON file. Next time, load it before saving again.','Сохраните файл JSON. В следующий раз загрузите его перед новым сохранением.')
-    :ppAdminTr('Load your previous JSON (if any), refresh the metrics, then save.','Загрузите предыдущий JSON (если есть), обновите метрики и сохраните снимок.'));
-  description.append(heading,status,hint);
+    :ppAdminTr('Load your previous JSON (if any), refresh the metrics, then save.','Загрузите предыдущий JSON (если есть), обновите метрики и сохраните снимок.');
   const controls=ppAdminEl('div','pp-health-history-buttons');
   const input=ppAdminEl('input');input.type='file';input.accept='.json,application/json';input.hidden=true;
   const allowed=()=>ppAdminAuthorized()&&!document.getElementById('tab-system-health')?.classList.contains('hidden')&&ppAdminState.health===snapshot&&window.currentUser.id===snapshot?.owner&&!snapshot.loading&&!snapshot.error&&!!snapshot.data&&!!project;
@@ -276,6 +273,10 @@ function ppHealthHistoryActions(snapshot) {
   const clear=ppAdminButton(ppAdminTr('Clear loaded history','Убрать историю'),()=>{
     if(allowed()){snapshot.history=null;snapshot.historyExport=null;ppHealthRenderPage();document.querySelector('.pp-health-history-save')?.focus();}
   });
+  save.title=status.textContent+' — '+hint;
+  load.title=ppAdminTr('Load your previous JSON before saving an updated snapshot.','Загрузите предыдущий JSON перед сохранением обновлённого снимка.');
+  status.id='pp-health-history-status';
+  save.setAttribute('aria-describedby',status.id);
   more.append(menu,clear);more.hidden=!allowed()||!snapshot?.history;
   load.disabled=save.disabled=!allowed();
   input.onchange=async()=>{
@@ -289,7 +290,7 @@ function ppHealthHistoryActions(snapshot) {
     }catch{if(allowed()){status.textContent=ppAdminTr('Invalid history. Previous data kept.','Некорректная история. Прежние данные сохранены.');status.dataset.historyState='error';}}
     finally{input.value='';}
   };
-  controls.append(save,load,more,input);wrap.append(description,controls);
+  controls.append(save,load,more,input);wrap.append(controls,status);
   return wrap;
 }
 
@@ -337,7 +338,7 @@ function ppHealthRow(data,metric,history) {
   return item;
 }
 
-function ppHealthOverview(data) {
+function ppHealthOverview(data,snapshot) {
   const top = ppAdminEl('div','pp-health-top');
   const alerts = ppAdminEl('section','pp-health-alerts');
   const fair = ppAdminEl('section','pp-health-fair');
@@ -358,7 +359,7 @@ function ppHealthOverview(data) {
   const dl = ppAdminEl('dl','');
   dl.append(ppHealthRow(data,ppHealthFair));
   fair.append(dl);
-  top.append(alerts,fair);
+  top.append(alerts,fair,ppHealthHistoryActions(snapshot));
   return top;
 }
 
@@ -387,7 +388,7 @@ function ppAdminRenderHealth(panel) {
     ? ppAdminTr('Could not refresh data. Showing the last available values.','Не удалось обновить данные. Показаны последние доступные значения.')
     : snapshot?.loading ? ppAdminTr('Loading…','Загрузка…') : '');
   status.setAttribute('role','status');
-  dashboard.append(ppHealthOverview(snapshot?.data),ppHealthHistoryActions(snapshot),grid);
+  dashboard.append(ppHealthOverview(snapshot?.data,snapshot),grid);
   dashboard.addEventListener('click',event=>{
     if (!event.target.closest('.pp-health-info')) dashboard.querySelectorAll('.pp-health-info[open]').forEach(x=>x.open=false);
   });
