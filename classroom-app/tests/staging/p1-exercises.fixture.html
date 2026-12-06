@@ -1177,12 +1177,17 @@ try{
   mount(React.createElement(GapTextFixture));
   const gapField=holder.querySelector('.mb-gap-editable');
   check(!holder.querySelector('[data-exercise-field]')&&gapField?.textContent.includes('Complete the sentence.')&&gapField.querySelectorAll('[data-gap]').length===1&&savedGap===normalGap,'gap passage must include legacy instruction without extra text or rewrite');
+  check(holder.querySelector('.mb-format-toolbar [aria-label="Bold"]'),'typed gap main text must have full formatting toolbar');
   flushSync(()=>{gapField.append(document.createTextNode(' Now.'));gapField.dispatchEvent(new Event('input',{bubbles:true}));});
   check(savedGap.instructions===''&&savedGap.content.includes('Complete the sentence.')&&savedGap.items.length===1&&savedGap.items[0].expected==='work','gap merge lost instruction or answer');
   mount(React.createElement(ExerciseEditor,{block:{...inline,id:'empty-inline-text',instructions:'',editorFormatting:{}},onChange:()=>{},onSave:()=>{},saveStatus:'saved'}));
   check(!holder.querySelector('[data-exercise-field]'),'empty inline supporting text must not render Add text');
   mount(React.createElement(ExerciseEditor,{block:{...normalGap,id:'empty-gap-text',instructions:''},onChange:()=>{},onSave:()=>{},saveStatus:'saved'}));
   check(!holder.querySelector('[data-exercise-field]'),'empty gap supporting text must not render Add text');
+  mount(React.createElement(ExerciseEditor,{block:{...normalGap,id:'plain-gap-text',choiceMode:undefined,instructions:''},onChange:()=>{},onSave:()=>{},saveStatus:'saved'}));
+  check(!holder.querySelector('[data-exercise-field]')&&holder.querySelector('.mb-gap-editable')&&holder.querySelector('.mb-format-toolbar [aria-label="Bold"]'),'Gap Fill must have one fully formatted main editor');
+  mount(React.createElement(ExerciseEditor,{block:{...base,id:'text-reading-editor',type:'text',content:'Read the text.',items:[]},onChange:()=>{},onSave:()=>{},saveStatus:'saved'}));
+  check(!holder.querySelector('[data-exercise-field]')&&holder.querySelector('.mb-rich-input')&&holder.querySelector('.mb-format-toolbar [aria-label="Bold"]'),'Text / Reading must have one fully formatted main editor');
   const gap={...base,id:'separate-gap-text',type:'gaps',choiceMode:'typed',content:'I __ every day.',instructions:'Complete __ as shown.',items:[{prompt:'',expected:'work'}]};
   mount(React.createElement(ExerciseEditor,{block:gap,onChange:()=>{},onSave:()=>{},saveStatus:'saved'}));
   check(holder.querySelectorAll('[data-exercise-field]').length===1&&holder.querySelector('[data-exercise-field] strong')?.textContent==='Exercise text','tokenized passage must keep independent supporting text under the same label');
