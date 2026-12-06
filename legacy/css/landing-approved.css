@@ -11,6 +11,9 @@ html[data-theme=dark] #landing-page,body.dark #landing-page{--lp-ink:#f2eef8;--l
 #landing-page p{color:var(--lp-muted);line-height:1.65}
 #landing-page .lp-glass{background:var(--lp-glass);border:1px solid var(--lp-line);border-radius:20px;padding:clamp(16px,2.5vw,28px);box-shadow:0 12px 35px #2116310b;min-width:0}
 #landing-page .lp-button{display:inline-flex;align-items:center;justify-content:center;border-radius:12px;padding:11px 18px;font-weight:650;text-decoration:none;background:var(--lp-glass);border:1px solid var(--lp-line);color:var(--lp-ink);cursor:pointer}
+/* Native language selector shares the header button height without inheriting button padding. */
+#landing-page .lp-actions select.pp-language-select.lp-button{display:block;flex:0 0 auto;box-sizing:border-box;height:44px;min-height:44px;width:auto;min-width:108px;padding:0 10px;line-height:normal;font-size:14px;appearance:auto;}
+#landing-page .lp-actions button.lp-button{min-height:44px;box-sizing:border-box;}
 #landing-page .lp-primary{background:#4e2a84;color:white;border-color:#4e2a84}
 #landing-page .lp-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
 #landing-page .lp-grid h3{font-size:18px;margin:0 0 8px}
