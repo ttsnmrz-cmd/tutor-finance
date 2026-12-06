@@ -97,7 +97,7 @@ export function driveVideo(value:string):{preview:string;view:string}|null{
 }
 function DriveVideo({entry,links}:{entry:MediaLink;links:NonNullable<ReturnType<typeof driveVideo>>}){
  const [loaded,setLoaded]=useState(false);
- return <><div className="mb-youtube">{loaded?<iframe src={links.preview} title={entry.caption||'Google Drive'} allow="fullscreen; encrypted-media" sandbox="allow-scripts allow-same-origin allow-presentation" referrerPolicy="no-referrer" allowFullScreen/>:<button type="button" className="mb-youtube-poster" onClick={()=>setLoaded(true)} aria-label={t('media.playDrive')}><span aria-hidden="true">▶</span></button>}</div><a href={links.view} target="_blank" rel="noopener noreferrer">{t('media.openDrive')}</a></>;
+ return <div className="mb-youtube">{loaded?<iframe src={links.preview} title={entry.caption||'Google Drive'} allow="fullscreen; encrypted-media" sandbox="allow-scripts allow-same-origin allow-presentation" referrerPolicy="no-referrer" allowFullScreen/>:<button type="button" className="mb-youtube-poster" onClick={()=>setLoaded(true)} aria-label={t('media.playDrive')}><span aria-hidden="true">▶</span></button>}</div>;
 }
 function ExternalMedia({entry}:{entry:MediaLink}){
  const links=entry.kind==='video'?driveVideo(entry.url):null;
