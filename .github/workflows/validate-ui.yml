@@ -196,3 +196,6 @@ jobs:
           "$chrome" --headless=new --no-sandbox --disable-dev-shm-usage --virtual-time-budget=30000 --window-size=1280,900 --dump-dom http://127.0.0.1:8769/tests/staging/material-history.fixture.html > /tmp/material-history.html
           grep -oE '<output id="result">[^<]*</output>' /tmp/material-history.html
           grep -q '<output id="result">PASS' /tmp/material-history.html
+          "$chrome" --headless=new --no-sandbox --disable-dev-shm-usage --virtual-time-budget=20000 --window-size=1280,900 --dump-dom http://127.0.0.1:8769/tests/staging/live-builder-return.fixture.html > /tmp/live-builder-return.html
+          grep -oE '<output id="result">[^<]*</output>' /tmp/live-builder-return.html
+          grep -q '<output id="result">PASS' /tmp/live-builder-return.html
