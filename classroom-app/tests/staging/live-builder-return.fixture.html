@@ -66,7 +66,8 @@ try{
  await waitFor(()=>host.querySelector('.mb-authoring'),'Builder did not open');
  check(host.querySelector('.mb-structure-exercise.active')?.dataset.mbBlock==='ex1','Builder did not select live exercise');
  check(!host.querySelector('.ml-layout'),'Builder redirected to library');
- check(host.textContent.includes('Saved changes do not yet update this active lesson'),'original/snapshot distinction missing');
+ check(!host.querySelector('.ml-preview-bar'),'source notice occupies a separate row');
+ check(host.querySelector('.mb-builder-toolbar .mb-mode-switch')?.title.includes('Saved changes do not yet update this active lesson'),'original/snapshot distinction missing from return help');
  host.querySelector('.mb-mode-switch').click();
  await waitFor(()=>current('ex1'),'return did not restore live exercise');
  check(!host.querySelector('.ml-layout'),'return redirected to library');
@@ -75,8 +76,9 @@ try{
  migrationAvailable=true;
  host.querySelector('.mb-preview-back').click();
  await waitFor(()=>host.querySelector('.mb-apply-live'),'apply action not available after migration');
- check(host.textContent.includes('Existing exercises stay unchanged'),'additive scope not explained');
- check(host.textContent.includes('automatically saved to the original material'),'persistent source autosave not explained');
+ check(!host.querySelector('.ml-preview-bar'),'live additions notice occupies a separate row');
+ check(host.querySelector('.mb-builder-toolbar .mb-apply-live')?.title.includes('Existing exercises stay unchanged'),'additive scope not explained in button help');
+ check(host.querySelector('.mb-builder-bottom-actions .mb-apply-live')?.title.includes('automatically saved to the original material'),'persistent source autosave not explained in footer help');
  const actions=where=>[...host.querySelectorAll(where+' button')].filter(b=>b.matches('.mb-source-save,.mb-mode-switch,.mb-builder-exit,.mb-apply-live')).map(b=>b.textContent.trim());
  const top=actions('.mb-builder-toolbar'),bottom=actions('.mb-builder-bottom-actions');
  check(top.length===3&&JSON.stringify(top)===JSON.stringify(bottom),'live toolbar and footer actions differ');
