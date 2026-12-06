@@ -28,6 +28,15 @@ export function StudentVocabulary({client,token,onClose,previewGrouping}:{client
  const groupLabels=previewGroupLabels[language];
  const [grouped,setGrouped]=useState(!!previewGrouping),[collapsed,setCollapsed]=useState<Set<string>>(new Set());
  const [practiceScope,setPracticeScope]=useState<Set<string>|null>(null);
+ const [toolbarMenu,setToolbarMenu]=useState<'sort'|'add'|null>(null);
+ const toolbarRef=useRef<HTMLDivElement>(null);
+ useEffect(()=>{
+  if(!toolbarMenu)return;
+  const dismiss=(e:PointerEvent)=>{if(!toolbarRef.current?.contains(e.target as Node))setToolbarMenu(null);};
+  const keyboard=(e:KeyboardEvent)=>{if(e.key==='Escape'){e.preventDefault();toolbarRef.current?.querySelector<HTMLButtonElement>('[aria-expanded="true"]')?.focus();setToolbarMenu(null);}};
+  document.addEventListener('pointerdown',dismiss);document.addEventListener('keydown',keyboard);
+  return()=>{document.removeEventListener('pointerdown',dismiss);document.removeEventListener('keydown',keyboard);};
+ },[toolbarMenu]);
  const [saved,setSaved]=useState<Dictionary|null>(null),[rows,setRows]=useState<PersonalWord[]>([]),[busy,setBusy]=useState(false),[error,setError]=useState(''),[mode,setMode]=useState<'manual'|'bulk'|'train'>('manual'),[bulk,setBulk]=useState(''),[search,setSearch]=useState('');
  const [sort,setSort]=useState<'newest'|'oldest'|'alphabetical'>('newest'),[excluded,setExcluded]=useState<Set<string>>(new Set());
  const [lookupWord,setLookupWord]=useState<string|null>(null),[lookupError,setLookupError]=useState<{word:string;message:string}|null>(null);
@@ -78,8 +87,33 @@ export function StudentVocabulary({client,token,onClose,previewGrouping}:{client
  <input aria-label={'translation '+(i+1)} value={w.translation} placeholder={t('vocabulary.addTranslation')} maxLength={500} disabled={busy} onChange={e=>patch(i,'translation',e.target.value)}/><button type="button" disabled={busy} aria-label={t('vocabulary.deleteWord')} onClick={()=>{setRows(old=>old.filter((_,j)=>i!==j));}}>×</button></div>;
  return <section className="mb-builder pp-vocabulary-host" data-vocabulary-mode={mode}>
  <header className="pp-vocabulary-heading pp-vocabulary-compact-header">
- <div className="pp-vocabulary-top-row"><h2>{t('portal.vocabulary')}</h2>{saved&&<span role="status" className="pp-vocabulary-save-state" data-state={busy?'busy':dirty?'dirty':'saved'} title={dirty?t('common.unsavedChanges'):t('common.saved')}>{busy?t('common.working'):dirty?t('common.unsaved'):t('common.savedCheck')}</span>}<button data-vocabulary-close type="button" disabled={busy} onClick={close} aria-label={t('guide.closeLabel')}>×</button></div>
- {saved&&<div className="pp-vocabulary-command-row">
+ <div className="pp-vocabulary-top-row"><h2>{t('portal.vocabulary')}</h2>{saved&&<span role="status" className="pp-vocabulary-save-state" data-state={busy?'busy':dirty?'dirty':'saved'} title={dirty?t('common.unsavedChanges'):t('common.saved')}>{busy?t('common.working'):dirty?t('common.unsaved'):t('common.savedCheck')}</span>}{previewGrouping&&saved&&dirty&&mode!=='train'&&<button type="button" className="primary pp-vocabulary-preview-save" disabled={busy} onClick={()=>void save()}>{t('settings.save')}</button>}<button data-vocabulary-close type="button" disabled={busy} onClick={close} aria-label={t('guide.closeLabel')}>×</button></div>
+ {saved&&previewGrouping&&<div className="pp-vocabulary-command-row pp-vocabulary-preview-command">
+  <div className="pp-vocabulary-header-actions mb-tf-buttons">
+   {mode!=='manual'&&<button type="button" className="pp-vocabulary-back" disabled={busy} onClick={()=>{setToolbarMenu(null);setMode('manual');}} title={groupLabels.back}>← {groupLabels.back}</button>}
+   {mode==='manual'&&<button type="button" className="primary pp-vocabulary-start" disabled={!ready.length||busy} onClick={()=>{setToolbarMenu(null);void startPractice();}}><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="m8 5 12 7-12 7z"/></svg> {groupLabels.shortPractice} ({ready.length})</button>}
+  </div>
+  {mode==='manual'&&<div className="pp-vocabulary-right-actions" ref={toolbarRef}>
+   <div className="pp-vocabulary-filters">
+    <input aria-label={t('common.search')} placeholder={t('common.search')} value={search} onChange={e=>{setToolbarMenu(null);setSearch(e.target.value);}}/>
+    <div className="pp-vocabulary-menu-anchor">
+     <button type="button" className="pp-vocabulary-icon pp-vocabulary-sort-toggle" title={t('vocabulary.sort')} aria-label={t('vocabulary.sort')} aria-expanded={toolbarMenu==='sort'} aria-controls="pp-vocabulary-sort-options" disabled={busy} onClick={()=>setToolbarMenu(v=>v==='sort'?null:'sort')}><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M4 4v16m-3-3 3 3 3-3M10 5h11M10 10h8M10 15h5"/></svg></button>
+     {toolbarMenu==='sort'&&<div id="pp-vocabulary-sort-options" className="pp-vocabulary-toolbar-popover" role="group" aria-label={t('vocabulary.sort')}>
+      {(['newest','oldest','alphabetical'] as const).map(value=><button type="button" key={value} aria-pressed={sort===value} onClick={()=>{setSort(value);setToolbarMenu(null);}}><span aria-hidden="true">{sort===value?'✓':' '}</span>{value==='newest'?t('students.newest'):value==='oldest'?t('students.oldest'):'A–Z'}</button>)}
+     </div>}
+    </div>
+    <button type="button" className="pp-vocabulary-icon pp-vocabulary-group-toggle" aria-pressed={grouped} title={groupLabels.byLesson} aria-label={groupLabels.byLesson} disabled={busy} onClick={()=>{setToolbarMenu(null);setGrouped(v=>!v);}}><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M4 4h16M4 4v16m0-10h5m-5 8h5m4-8h7m-7 8h7"/></svg></button>
+    <div className="pp-vocabulary-menu-anchor">
+     <button type="button" className="pp-vocabulary-icon pp-vocabulary-add-menu" title={groupLabels.addMenu} aria-label={groupLabels.addMenu} aria-expanded={toolbarMenu==='add'} aria-controls="pp-vocabulary-add-options" disabled={busy} onClick={()=>setToolbarMenu(v=>v==='add'?null:'add')}>+</button>
+     {toolbarMenu==='add'&&<div id="pp-vocabulary-add-options" className="pp-vocabulary-toolbar-popover" role="group" aria-label={groupLabels.addMenu}>
+      <button type="button" onClick={()=>{setToolbarMenu(null);addWord();}}><span aria-hidden="true">+</span>{t('vocabulary.addWord')}</button>
+      <button type="button" onClick={()=>{setToolbarMenu(null);setMode('bulk');}}><span aria-hidden="true">≡</span>{t('vocabulary.bulk')}</button>
+     </div>}
+    </div>
+   </div>
+  </div>}
+ </div>}
+ {saved&&!previewGrouping&&<div className="pp-vocabulary-command-row">
  <div className="pp-vocabulary-header-actions mb-tf-buttons"><button type="button" aria-pressed={mode==='manual'} disabled={busy} onClick={()=>{setMode('manual');}}>{t('vocabulary.manual')}</button><button type="button" aria-pressed={mode==='bulk'} disabled={busy} onClick={()=>{setMode('bulk');}}>{t('vocabulary.bulk')}</button><button type="button" className="primary pp-vocabulary-start" aria-pressed={mode==='train'} disabled={!ready.length||busy} onClick={()=>void startPractice()}>{t('vocabulary.practiceWords')} ({ready.length})</button></div>
  {mode!=='train'&&<div className="pp-vocabulary-right-actions">
 
