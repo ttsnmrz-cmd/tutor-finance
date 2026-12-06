@@ -2,18 +2,21 @@
 <div id="activity"><section data-preview-element="a"><aside class="mb-preview-teacher-note">Teacher only</aside><p>We need to discuss the airport connection tomorrow.</p><button data-match-side="left" data-match-id="1">Miss</button><button data-match-side="right" data-match-id="0">a flight</button></section></div><div id="pointerToolbar"><button id="pointerToggle">Pointer</button><div id="pointerTools" hidden><button id="drawToggle">Draw</button><button id="clearMarks">Clear</button><button id="pointerDone">Done</button></div></div><svg id="annotationLayer" style="position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none"></svg><div id="teacherPointer" style="position:fixed;width:8px;height:8px;pointer-events:none" hidden></div><output id="result">PENDING</output>
 <script type="module">
 import {mountPointer} from '../../src/blocks/pointer-engine.js';
-import {capturePointerAnchor,resolvePointerAnchor,captureStrokeAnchor,resolveStrokeRect} from '../../src/blocks/pointer-anchor.js';
+import {capturePointerAnchor,resolvePointerAnchor,captureStrokeAnchor,resolveStrokeRect,captureTextHighlight,resolveTextHighlightRects} from '../../src/blocks/pointer-anchor.js';
 const root=document.querySelector('#activity'),block=root.querySelector('section'),check=(v,m)=>{if(!v)throw Error(m)};
 const center=el=>{const r=el.getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2]};
 try{
  const button=block.querySelector('[data-match-side="right"]'),a=capturePointerAnchor(root,...center(button));check(a?.kind==='control','button anchor missing');
  const node=block.querySelector('p').firstChild,range=document.createRange();range.setStart(node,24);range.setEnd(node,25);const rect=range.getBoundingClientRect();
  const text=capturePointerAnchor(root,rect.left+rect.width/2,rect.top+rect.height/2);check(text?.kind==='text','text anchor missing');
+ const selected=document.createRange();selected.setStart(node,11);selected.setEnd(node,41);const mark=captureTextHighlight(root,selected);check(mark?.quote===node.textContent.slice(11,41)&&resolveTextHighlightRects(root,mark).length>0,'selected text highlight anchor missing');
+ const privateRange=document.createRange();privateRange.selectNodeContents(block.querySelector('aside').firstChild);check(!captureTextHighlight(root,privateRange),'teacher note must never produce a shared highlight');
  root.classList.add('student');block.querySelector('aside').remove();block.prepend(button);const r=resolvePointerAnchor(root,a),expected=center(button);
  check(r&&Math.hypot(r[0]-expected[0],r[1]-expected[1])<1,'reordered button position wrong');
+ const wrappedMarks=resolveTextHighlightRects(root,mark);check(wrappedMarks.length>1,'text highlight must follow local line wrapping');
  const p=resolvePointerAnchor(root,text),r2=range.getBoundingClientRect();check(p&&Math.hypot(p[0]-(r2.left+r2.width/2),p[1]-(r2.top+r2.height/2))<12,'wrapped text position wrong');
  button.remove();check(resolvePointerAnchor(root,a)===null,'missing target was guessed');
- block.dataset.previewElement='different';check(resolvePointerAnchor(root,text)===null,'different exercise accepted');
+ block.dataset.previewElement='different';check(resolvePointerAnchor(root,text)===null&&resolveTextHighlightRects(root,mark).length===0,'different exercise accepted');
  block.dataset.previewElement='a';block.prepend(button);const stroke=captureStrokeAnchor(root,...center(button));check(stroke?.kind==='control','stroke anchor missing');
  const sr=resolveStrokeRect(root,stroke);check(sr&&Math.abs(sr.width-button.getBoundingClientRect().width)<1,'stroke geometry wrong');
  // The teacher's answer overlay must not change the image coordinate system.
@@ -29,7 +32,15 @@ try{
  stage.remove();
  const api=mountPointer({clip:true,bidirectional:true,fixedWidth:true});api.setRole('student');api.setActivity('exercise-a');
  const shape={id:'local',tool:'pen',width:2,anchor:[],semantic:stroke,points:[[.1,.2],[.8,.7]]};
- const layer=document.querySelector('#annotationLayer');api.setShapes([shape]);api.setRemoteShapes('teacher',[{...shape,id:'teacher'}]);api.setRemoteShapes('peer',[{...shape,id:'peer'}]);
+ const layer=document.querySelector('#annotationLayer');
+ const packets=[];const track=e=>{if(e.detail.type==='annotations')packets.push(e.detail.payload);};window.addEventListener('classroom:annotation',track);
+ check(api.highlightRange(selected)&&layer.querySelectorAll('[data-text-highlight]').length===wrappedMarks.length,'local selected text not highlighted');
+ const temporary=packets.at(-1)?.shapes.find(s=>s.tool==='text-highlight');check(temporary?.semantic?.quote===mark.quote&&temporary.expiresAt>Date.now(),'temporary highlight not broadcast');
+ document.querySelector('#clearMarks').click();check(!layer.querySelector('[data-text-highlight]'),'clear did not remove local highlight');
+ api.setRemoteShapes('teacher',[{...temporary,expiresAt:Date.now()+80}]);check(layer.querySelector('[data-text-highlight]'),'peer text highlight missing');
+ await new Promise(resolve=>setTimeout(resolve,150));check(!layer.querySelector('[data-text-highlight]'),'remote highlight did not expire');
+ window.removeEventListener('classroom:annotation',track);
+ api.setShapes([shape]);api.setRemoteShapes('teacher',[{...shape,id:'teacher'}]);api.setRemoteShapes('peer',[{...shape,id:'peer'}]);
  check(layer.children.length===3,'local and remote drawings must coexist');
  document.querySelector('#clearMarks').click();check(layer.children.length===2,'clear removed remote drawings');
  api.setRemoteShapes('teacher',[]);check(layer.children.length===1,'remote clear removed another peer');
