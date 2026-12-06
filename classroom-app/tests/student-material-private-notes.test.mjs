@@ -195,3 +195,131 @@ test('private note projection protects legacy, snapshot, secure and homework pra
  assert.deepEqual(await value('SELECT body AS value FROM live_material_snapshots WHERE id=$1',[snapshot]),fixture);
  assert.deepEqual(await value('SELECT material_snapshot AS value FROM homework_assignments WHERE id=$1',[assignment]),fixture);
 });
+
+test('live additions keep immutable revisions, stable progress, conditional privacy and group isolation',async t=>{
+ const db=new PGlite();t.after(()=>db.close());
+ const value=async(sql,args=[])=>(await db.query(sql,args)).rows[0]?.value;
+ const outsider=uuid(10),foreignTeacher=uuid(11),foreignToken=uuid(12),anotherSession=uuid(13);
+ const stage={id:'s',name:'Practice',homework:false};
+ const original={...fixture,stages:[stage],blocks:fixture.blocks.map(b=>({...b,stage:'s',scope:'lesson'}))};
+ const video={id:'drive',stage:'s',scope:'lesson',type:'video',title:'Drive video',items:[],externalMedia:[{kind:'video',url:'https://drive.google.com/file/d/example/view'}],teacherNotes:'PRIVATE_NEW_NOTE',joinPrevious:true};
+ const newSection={id:'new',name:'More practice',homework:false};
+ const newText={id:'text',stage:'new',scope:'lesson',type:'text',content:'New text',items:[]};
+ const source={...original,title:'Changed original title',stages:[{...stage,name:'Renamed'},newSection,{id:'hw',homework:true}],blocks:[
+  {...original.blocks[0],items:[{prompt:'Changed original answer',expected:'Different'}]},
+  ...original.blocks.slice(1),video,newText,{...newText,id:'hidden-new',hiddenFromStudent:true},
+  {...newText,id:'homework-new',stage:'hw',scope:'homework'}
+ ]};
+ await db.exec(`
+ CREATE ROLE anon; CREATE ROLE authenticated;
+ CREATE SCHEMA auth;
+ CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE AS $$ SELECT nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$;
+ CREATE FUNCTION public.platform_teacher_access_mode() RETURNS text LANGUAGE sql STABLE AS $$ SELECT coalesce(nullif(current_setting('fixture.access',true),''),'active') $$;
+ CREATE TABLE students(id uuid PRIMARY KEY,teacher_id uuid,archived boolean DEFAULT false);
+ CREATE TABLE lessons(id bigint PRIMARY KEY,teacher_id uuid,student_id uuid);
+ CREATE TABLE lesson_members(lesson_id bigint,student_id uuid);
+ CREATE TABLE live_sessions(id uuid PRIMARY KEY,calendar_lesson_id bigint,teacher_id uuid,status text,material_plan_id uuid,material_version_id uuid,started_at timestamptz,ended_at timestamptz,updated_at timestamptz);
+ CREATE TABLE live_session_participants(session_id uuid,student_id uuid,PRIMARY KEY(session_id,student_id));
+ CREATE TABLE teaching_lesson_plans(id uuid PRIMARY KEY,teacher_id uuid,revision integer,body jsonb);
+ CREATE TABLE teaching_lesson_versions(id uuid PRIMARY KEY,plan_id uuid,teacher_id uuid,body jsonb);
+ CREATE TABLE homework_assignments(id uuid,student_id uuid,teacher_id uuid,title text,status text,due_date date,instructions text,answers jsonb,teacher_feedback text,material_snapshot jsonb,unassigned_at timestamptz);
+ CREATE TABLE student_portal_access(student_id uuid,teacher_id uuid,access_token uuid);
+ INSERT INTO students VALUES ('${student}','${teacher}',false),('${other}','${teacher}',false),('${outsider}','${foreignTeacher}',false);
+ INSERT INTO lessons VALUES (1,'${teacher}','${student}');
+ INSERT INTO lesson_members VALUES (1,'${other}');
+ INSERT INTO live_sessions (id,calendar_lesson_id,teacher_id,status,material_plan_id,started_at) VALUES ('${session}',1,'${teacher}','active','${plan}',now());
+ INSERT INTO live_session_participants VALUES ('${session}','${student}'),('${session}','${other}');
+ INSERT INTO student_portal_access VALUES ('${student}','${teacher}','${token}'),('${other}','${teacher}','${otherToken}'),('${outsider}','${foreignTeacher}','${foreignToken}');
+ CREATE FUNCTION public.get_secure_student_lesson_material(p_access_token uuid,p_calendar_lesson_id bigint) RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path='' AS $$
+ SELECT public.get_public_student_lesson_material(student_id,p_calendar_lesson_id) FROM public.student_portal_access WHERE access_token=p_access_token
+ $$;
+ `.replace(/CREATE FUNCTION public.get_secure_student_lesson_material[\s\S]*?\$\$;/,''));
+ await db.query('INSERT INTO teaching_lesson_plans VALUES ($1,$2,1,$3)',[plan,teacher,original]);
+ await db.exec(await readSql('20261129_snapshot_progress_combined.sql'));
+ await db.exec(homeworkReader);
+ await db.exec(`
+ CREATE FUNCTION public.get_secure_student_lesson_material(p_access_token uuid,p_calendar_lesson_id bigint) RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path='' AS $$
+ SELECT public.get_public_student_lesson_material(student_id,p_calendar_lesson_id) FROM public.student_portal_access WHERE access_token=p_access_token
+ $$;
+ `);
+ const privacy=await readSql('20261204_student_material_private_notes.sql');
+ await db.exec(privacy);
+ const conditional=await readSql('20261203_conditional_classroom_reads.sql');
+ await db.exec(conditional.split('CREATE OR REPLACE FUNCTION public.get_public_calendar_notes(')[0]);
+ await db.exec(await readSql('20261206_live_append_exercises.sql'));
+ const role=async(name,subject='')=>{await db.exec('RESET ROLE');await db.query("SELECT set_config('request.jwt.claim.sub',$1,false)",[subject]);await db.exec('SET ROLE '+name);};
+ const teacherRead=()=>value('SELECT get_teacher_live_snapshot($1) AS value',[session]);
+ const read=(key=token,version=null)=>value('SELECT get_secure_student_lesson_material($1,1,$2) AS value',[key,version]);
+ await role('authenticated',teacher);
+ await db.query('SELECT start_calendar_live_session($1)',[session]);
+ const first=await teacherRead(),id=first.id;
+ const append=(rev,sourceRev=2)=>value('SELECT apply_live_added_exercises($1,$2,$3,$4) AS value',[session,id,rev,sourceRev]);
+ const generation=()=>value('SELECT get_live_append_revision($1,$2) AS value',[session,id]);
+ const progress=(who,key)=>value('SELECT get_snapshot_progress($1,$2,$3,$4) AS value',[session,id,who,key]);
+ const save=(who,key,rev,state)=>value('SELECT save_snapshot_progress($1,$2,$3,$4,$5,$6) AS value',[session,id,who,rev,state,key]);
+ assert.equal(await generation(),0);
+ await db.exec('RESET ROLE');
+ await db.query('UPDATE teaching_lesson_plans SET body=$1,revision=2 WHERE id=$2',[source,plan]);
+ const answer={answers:{'matching:pairs':{'a':'b'}},position:'matching',passed:['matching']};
+ const peerAnswer={answers:{'tf:answer':true},position:'tf',passed:[]};
+ await role('anon');
+ const before=await read();
+ assert.equal(before.data.snapshot_id,id);
+ assert.equal(await save(student,token,0,answer),1);
+ assert.equal(await save(other,otherToken,0,peerAnswer),1);
+ await assert.rejects(()=>append(0),{code:'42501'});
+ await assert.rejects(generation,{code:'42501'});
+ await assert.rejects(()=>db.query('SELECT * FROM live_material_append_revisions'),{code:'42501'});
+ await role('authenticated',foreignTeacher);
+ await assert.rejects(()=>append(0),{code:'42501'});
+ await role('authenticated',teacher);
+ await db.query("SELECT set_config('fixture.access','paused',false)");
+ await assert.rejects(()=>append(0),{code:'42501'});
+ await db.query("SELECT set_config('fixture.access','blocked',false)");
+ await assert.rejects(generation,{code:'42501'});
+ await db.query("SELECT set_config('fixture.access','active',false)");
+ await assert.rejects(()=>append(0,1),{code:'PT409'});
+ assert.deepEqual(await append(0),{revision:1,added:2});
+ assert.equal(await generation(),1);
+ assert.deepEqual(await append(1),{revision:1,added:0});
+ await assert.rejects(()=>append(0),{code:'PT409'});
+ const current=await teacherRead();
+ assert.equal(current.id,id);assert.deepEqual(current.body.blocks.slice(0,original.blocks.length),original.blocks);
+ assert.deepEqual(current.body.stages,[stage,newSection]);
+ assert.equal(current.body.title,original.title);
+ assert.deepEqual(current.body.blocks.at(-2),{...video,joinPrevious:false});
+ assert.equal(current.body.blocks.at(-1).id,'text');
+ await role('anon');
+ const updated=await read(token,before.version);
+ assert.equal(updated.changed,true);assert.equal(updated.data.snapshot_id,id);
+ assert.deepEqual(updated.data.plan.blocks.map(b=>b.id),['matching','tf','media','drive','text']);
+ assert.deepEqual(updated.data.plan.blocks.find(b=>b.id==='drive').externalMedia,video.externalMedia);
+ assert.doesNotMatch(JSON.stringify(updated.data.plan),/PRIVATE_/);
+ assert.equal((await read(token,updated.version)).changed,false);
+ assert.equal((await read(foreignToken)).data,null);
+ assert.deepEqual(await progress(student,token),{state:answer,revision:1});
+ assert.deepEqual(await progress(other,otherToken),{state:peerAnswer,revision:1});
+ // A client still using the original snapshot ID and progress revision can save.
+ const late={...answer,answers:{...answer.answers,'matching:checked':true},position:'tf'};
+ assert.equal(await save(student,token,1,late),2);
+ assert.deepEqual(await progress(student,token),{state:late,revision:2});
+ await assert.rejects(()=>save(student,token,1,answer),{code:'PT409'});
+ await db.exec('RESET ROLE');
+ assert.deepEqual(await value('SELECT body AS value FROM live_material_snapshots WHERE id=$1',[id]),original);
+ const revisionOne=await value('SELECT body AS value FROM live_material_append_revisions WHERE snapshot_id=$1 AND revision=1',[id]);
+ assert.deepEqual(revisionOne,current.body);
+ await db.query('UPDATE teaching_lesson_plans SET body=$1,revision=3 WHERE id=$2',[{...source,blocks:[...source.blocks,{...video,id:'another-video'}]},plan]);
+ await role('authenticated',teacher);
+ assert.deepEqual(await append(1,3),{revision:2,added:1});
+ await db.exec('RESET ROLE');
+ assert.deepEqual(await value('SELECT body AS value FROM live_material_append_revisions WHERE snapshot_id=$1 AND revision=1',[id]),revisionOne);
+ await db.query("UPDATE live_sessions SET status='completed' WHERE id=$1",[session]);
+ await role('authenticated',teacher);
+ await assert.rejects(()=>append(2,3),{code:'42501'});
+ assert.equal((await teacherRead()).body.blocks.at(-1).id,'another-video');
+ await role('anon');
+ assert.equal((await read()).data.status,'completed');
+ assert.equal((await read()).data.plan.blocks.at(-1).id,'another-video');
+ assert.deepEqual(await progress(student,token),{state:late,revision:2});
+ await assert.rejects(()=>save(student,token,2,answer),{code:'42501'});
+});
