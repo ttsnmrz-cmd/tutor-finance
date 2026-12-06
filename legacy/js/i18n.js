@@ -689,13 +689,19 @@
       "live.builderProgressPending": "Your lesson progress is not yet saved. Resolve the save status before opening Builder. You can continue the lesson.",
       "live.builderSourceMissing": "The original material is no longer available. The current lesson remains open.",
       "live.builderLessonMissing": "Could not reopen the lesson. Your material has been kept.",
-      "live.builderSourceOnly": "Editing the original material. Saved changes do not yet update this active lesson.",
-      "live.builderAdditionsOnly": "Save the original or add new visible exercises to this lesson. Existing exercises stay unchanged in the live lesson.",
-      "live.applyAdditions": "Save & add to lesson",
+      "live.builderSourceOnly": "Changes are automatically saved to the original material. Saved changes do not yet update this active lesson.",
+      "live.builderAdditionsOnly": "Changes are automatically saved to the original material. Add new visible lesson exercises to this lesson separately. Existing exercises stay unchanged in the active lesson.",
+      "live.applyAdditions": "Add to current lesson",
       "live.applyingAdditions": "Updating lesson…",
       "live.appendRevisionConflict": "The lesson or source material changed in another editor. Return to the lesson and reopen Builder before applying additions.",
       "live.appendUnknownResult": "The update could not be confirmed. Return to the lesson to check whether the new exercises appeared.",
-      "live.noNewExercises": "No new visible lesson exercises to add. The original material is saved; changes to existing exercises are not applied."
+      "live.noNewExercises": "There are no new visible exercises to add to the lesson. The original material is saved. Homework, hidden exercises and changes to existing exercises are not applied.",
+      "live.saveSource": "Save material",
+      "live.savingSource": "Saving material…",
+      "live.materialSaved": "Material saved",
+      "live.saveSourceHint": "Save the reusable material without changing the active lesson.",
+      "live.returnSourceHint": "Return to the active lesson without applying new exercises.",
+      "live.applyAdditionsHint": "Save the original material and add its new visible lesson exercises to this active lesson."
     },
     "ru": {
       "navigation.dashboard": "Главная",
@@ -1385,13 +1391,19 @@
       "live.builderProgressPending": "Прогресс урока ещё не сохранён. Перед открытием конструктора разрешите ошибку сохранения. Урок можно продолжить.",
       "live.builderSourceMissing": "Исходный материал больше недоступен. Текущий урок остаётся открытым.",
       "live.builderLessonMissing": "Не удалось вернуться к уроку. Ваш материал сохранён.",
-      "live.builderSourceOnly": "Редактирование исходного материала. Сохранённые изменения пока не обновляют текущий урок.",
-      "live.builderAdditionsOnly": "Сохраните исходный материал или добавьте новые видимые упражнения в урок. Уже существующие упражнения в текущем уроке не изменятся.",
-      "live.applyAdditions": "Сохранить и добавить в урок",
+      "live.builderSourceOnly": "Изменения автоматически сохраняются в исходном материале, но не применяются к текущему уроку.",
+      "live.builderAdditionsOnly": "Изменения автоматически сохраняются в исходном материале. Новые видимые упражнения можно отдельно добавить в текущий урок. Уже существующие упражнения в уроке не изменятся.",
+      "live.applyAdditions": "Добавить в текущий урок",
       "live.applyingAdditions": "Обновление урока…",
       "live.appendRevisionConflict": "Урок или исходный материал изменился в другом редакторе. Вернитесь в урок и снова откройте конструктор.",
       "live.appendUnknownResult": "Не удалось подтвердить обновление. Вернитесь в урок и проверьте, появились ли новые упражнения.",
-      "live.noNewExercises": "Нет новых видимых упражнений для урока. Исходный материал сохранён; изменения существующих упражнений не применены."
+      "live.noNewExercises": "Нет новых видимых упражнений для добавления в урок. Исходный материал сохранён. Домашние задания, скрытые упражнения и изменения существующих упражнений не применяются.",
+      "live.saveSource": "Сохранить материал",
+      "live.savingSource": "Сохранение материала…",
+      "live.materialSaved": "Материал сохранён",
+      "live.saveSourceHint": "Сохранить исходный материал, не изменяя текущий урок.",
+      "live.returnSourceHint": "Вернуться к текущему уроку, не применяя новые упражнения.",
+      "live.applyAdditionsHint": "Сохранить исходный материал и добавить его новые видимые упражнения в текущий урок."
     },
     "pl": {
       "navigation.dashboard": "Pulpit",
@@ -2081,13 +2093,19 @@
       "live.builderProgressPending": "Postępy lekcji nie zostały jeszcze zapisane. Rozwiąż problem z zapisem przed otwarciem edytora. Możesz kontynuować lekcję.",
       "live.builderSourceMissing": "Materiał źródłowy jest niedostępny. Bieżąca lekcja pozostaje otwarta.",
       "live.builderLessonMissing": "Nie udało się wrócić do lekcji. Materiał został zachowany.",
-      "live.builderSourceOnly": "Edytujesz materiał źródłowy. Zapisane zmiany nie aktualizują jeszcze bieżącej lekcji.",
-      "live.builderAdditionsOnly": "Zapisz materiał źródłowy lub dodaj nowe widoczne ćwiczenia do lekcji. Dotychczasowe ćwiczenia w trwającej lekcji pozostaną bez zmian.",
-      "live.applyAdditions": "Zapisz i dodaj do lekcji",
+      "live.builderSourceOnly": "Zmiany są automatycznie zapisywane w materiale źródłowym, ale nie są stosowane w trwającej lekcji.",
+      "live.builderAdditionsOnly": "Zmiany są automatycznie zapisywane w materiale źródłowym. Nowe widoczne ćwiczenia można osobno dodać do trwającej lekcji. Dotychczasowe ćwiczenia w lekcji pozostaną bez zmian.",
+      "live.applyAdditions": "Dodaj do bieżącej lekcji",
       "live.applyingAdditions": "Aktualizowanie lekcji…",
       "live.appendRevisionConflict": "Lekcja lub materiał źródłowy zmieniły się w innym edytorze. Wróć do lekcji i ponownie otwórz edytor.",
       "live.appendUnknownResult": "Nie udało się potwierdzić aktualizacji. Wróć do lekcji i sprawdź, czy pojawiły się nowe ćwiczenia.",
-      "live.noNewExercises": "Brak nowych widocznych ćwiczeń do dodania. Materiał źródłowy zapisano; zmiany istniejących ćwiczeń nie zostały zastosowane."
+      "live.noNewExercises": "Brak nowych widocznych ćwiczeń do dodania do lekcji. Materiał źródłowy zapisano. Praca domowa, ukryte ćwiczenia i zmiany istniejących ćwiczeń nie są stosowane.",
+      "live.saveSource": "Zapisz materiał",
+      "live.savingSource": "Zapisywanie materiału…",
+      "live.materialSaved": "Materiał zapisany",
+      "live.saveSourceHint": "Zapisz materiał źródłowy bez zmieniania trwającej lekcji.",
+      "live.returnSourceHint": "Wróć do trwającej lekcji bez dodawania nowych ćwiczeń.",
+      "live.applyAdditionsHint": "Zapisz materiał źródłowy i dodaj nowe widoczne ćwiczenia do trwającej lekcji."
     }
   };
   // END GENERATED SHARED MESSAGES
