@@ -700,7 +700,8 @@ export const sharedMessages = {
     "live.materialSaved": "Material saved",
     "live.saveSourceHint": "Save the reusable material without changing the active lesson.",
     "live.returnSourceHint": "Return to the active lesson without applying new exercises.",
-    "live.applyAdditionsHint": "Save the original material and add its new visible lesson exercises to this active lesson."
+    "live.applyAdditionsHint": "Save the original material and add its new visible lesson exercises to this active lesson.",
+    "vocabulary.missingTranslations": "Selected words without a translation: {count}. Add translations before practising."
   },
   "ru": {
     "navigation.dashboard": "Главная",
@@ -1402,7 +1403,8 @@ export const sharedMessages = {
     "live.materialSaved": "Материал сохранён",
     "live.saveSourceHint": "Сохранить исходный материал, не изменяя текущий урок.",
     "live.returnSourceHint": "Вернуться к текущему уроку, не применяя новые упражнения.",
-    "live.applyAdditionsHint": "Сохранить исходный материал и добавить его новые видимые упражнения в текущий урок."
+    "live.applyAdditionsHint": "Сохранить исходный материал и добавить его новые видимые упражнения в текущий урок.",
+    "vocabulary.missingTranslations": "Выбранные слова без перевода: {count}. Добавьте перевод перед тренировкой."
   },
   "pl": {
     "navigation.dashboard": "Pulpit",
@@ -2104,7 +2106,8 @@ export const sharedMessages = {
     "live.materialSaved": "Materiał zapisany",
     "live.saveSourceHint": "Zapisz materiał źródłowy bez zmieniania trwającej lekcji.",
     "live.returnSourceHint": "Wróć do trwającej lekcji bez dodawania nowych ćwiczeń.",
-    "live.applyAdditionsHint": "Zapisz materiał źródłowy i dodaj nowe widoczne ćwiczenia do trwającej lekcji."
+    "live.applyAdditionsHint": "Zapisz materiał źródłowy i dodaj nowe widoczne ćwiczenia do trwającej lekcji.",
+    "vocabulary.missingTranslations": "Wybrane słowa bez tłumaczenia: {count}. Dodaj tłumaczenia przed ćwiczeniem."
   }
 } as const;
 export type SharedMessageId = keyof typeof sharedMessages.en;

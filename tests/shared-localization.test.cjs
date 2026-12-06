@@ -384,7 +384,7 @@ test('student notebook, vocabulary and homework messages use shared IDs',()=>{
       "vocabulary.pronunciation",
       "vocabulary.translation",
       "vocabulary.empty",
-      "vocabulary.translationRequired",
+      "vocabulary.missingTranslations",
       "vocabulary.practice",
       "vocabulary.addTranslationHint",
       "vocabulary.findPronunciation",

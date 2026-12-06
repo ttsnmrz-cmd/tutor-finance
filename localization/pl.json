@@ -698,5 +698,6 @@
   "live.materialSaved": "Materiał zapisany",
   "live.saveSourceHint": "Zapisz materiał źródłowy bez zmieniania trwającej lekcji.",
   "live.returnSourceHint": "Wróć do trwającej lekcji bez dodawania nowych ćwiczeń.",
-  "live.applyAdditionsHint": "Zapisz materiał źródłowy i dodaj nowe widoczne ćwiczenia do trwającej lekcji."
+  "live.applyAdditionsHint": "Zapisz materiał źródłowy i dodaj nowe widoczne ćwiczenia do trwającej lekcji.",
+  "vocabulary.missingTranslations": "Wybrane słowa bez tłumaczenia: {count}. Dodaj tłumaczenia przed ćwiczeniem."
 }
