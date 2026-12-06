@@ -38,9 +38,12 @@ try{
  const packets=[];const track=e=>{if(e.detail.type==='annotations')packets.push(e.detail.payload);};window.addEventListener('classroom:annotation',track);
  check(api.highlightRange(selected)&&nativeHighlight()?.size>0&&[...nativeHighlight()].map(r=>r.toString()).join('')===mark.quote&&!layer.querySelector('[data-text-highlight]')&&block.innerHTML===oldHtml,'local selected text not highlighted');
  const temporary=packets.at(-1)?.shapes.find(s=>s.tool==='text-highlight');check(temporary?.semantic?.quote===mark.quote&&temporary.expiresAt>Date.now(),'temporary highlight not broadcast');
+ const selected2=document.createRange();selected2.setStart(node,0);selected2.setEnd(node,7);check(api.highlightRange(selected2),'second highlight rejected');
+ const both=packets.at(-1)?.shapes.filter(s=>s.tool==='text-highlight');check(both.length===2&&both[0].id===temporary.id&&both[0].expiresAt===temporary.expiresAt&&nativeHighlight()?.size===2,'second highlight replaced or extended first highlight');
  document.querySelector('#clearMarks').click();check(!nativeHighlight(),'clear did not remove local highlight');
- api.setRemoteShapes('teacher',[{...temporary,expiresAt:Date.now()+80}]);check(nativeHighlight(),'peer text highlight missing');
- await new Promise(resolve=>setTimeout(resolve,150));check(!nativeHighlight(),'remote highlight did not expire');
+ api.setRemoteShapes('teacher',[{...temporary,expiresAt:Date.now()+80},{...both[1],expiresAt:Date.now()+300}]);check(nativeHighlight()?.size===2,'peer text highlights missing');
+ await new Promise(resolve=>setTimeout(resolve,150));check(nativeHighlight()?.size===1&&[...nativeHighlight()][0].toString()===both[1].semantic.quote,'first highlight did not expire independently');
+ await new Promise(resolve=>setTimeout(resolve,200));check(!nativeHighlight(),'second remote highlight did not expire');
  window.removeEventListener('classroom:annotation',track);
  api.setShapes([shape]);api.setRemoteShapes('teacher',[{...shape,id:'teacher'}]);api.setRemoteShapes('peer',[{...shape,id:'peer'}]);
  check(layer.children.length===3,'local and remote drawings must coexist');
