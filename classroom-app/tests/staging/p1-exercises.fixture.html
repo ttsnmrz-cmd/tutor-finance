@@ -7,7 +7,7 @@ import {createRoot} from 'react-dom/client';
 import {flushSync} from 'react-dom';
 import {setLanguage} from '../../src/i18n.ts';
 import {setProfiProfitSupabase} from '../../src/supabase.ts';
-import {MediaEditor,MediaPreview} from '../../src/builder/MediaExercise.tsx';
+import {MediaEditor,MediaPreview,driveVideo} from '../../src/builder/MediaExercise.tsx';
 import {GalleryEditor,GalleryPreview} from '../../src/builder/GalleryExercise.tsx';
 import {MaterialStructure} from '../../src/builder/MaterialStructure.tsx';
 import {StructureWidthHandle,mountStudentNotesWidth} from '../../src/builder/NotesWidthHandle.tsx';
@@ -1228,6 +1228,21 @@ try{
  const mediaRoot=holder.querySelector('.mb-media-preview');
  check(mediaRoot.firstElementChild.classList.contains('mb-media-instructions')&&mediaRoot.querySelectorAll('.mb-media-card').length===3,'instructions must precede all audio/video items');
  check(mediaRoot.querySelector('.mb-media-card p')?.textContent==='Audio caption','individual media caption must remain beneath its player');
+ // Google Drive uses a canonical external link, never the storage uploader.
+ const driveShare='https://drive.google.com/file/d/test_File-123/view?usp=sharing&resourcekey=0-test_key';
+ const driveExpected='https://drive.google.com/file/d/test_File-123/preview?resourcekey=0-test_key';
+ check(driveVideo(driveShare)?.preview===driveExpected,'Drive share URL or resource key lost');
+ check(driveVideo('https://drive.google.com/open?id=test_File-123')?.view==='https://drive.google.com/file/d/test_File-123/view','legacy Drive open URL unsupported');
+ for(const bad of ['https://drive.google.com.evil.invalid/file/d/test/view','https://drive.google.com@evil.invalid/file/d/test/view','http://drive.google.com/file/d/test/view','https://drive.google.com/drive/folders/test','https://drive.google.com/file/d/test/other','https://drive.google.com/file/d/test/view?resourcekey=%3Cscript%3E'])check(!driveVideo(bad),'unsafe Drive URL accepted: '+bad);
+ const driveBlock={...editedMedia,externalMedia:[{id:'drive-test',kind:'video',url:driveShare,caption:'Drive caption'}]};
+ mount(React.createElement(MediaPreview,{block:driveBlock,scope:''}));
+ check(!holder.querySelector('iframe'),'Drive loaded without a click');
+ check(holder.querySelector('a[href*="drive.google.com"]')?.href===driveVideo(driveShare)?.view,'Drive fallback URL incorrect');
+ const drivePlay=holder.querySelector('button[aria-label="Load Google Drive video"]');
+ check(drivePlay,'Drive play button missing');
+ flushSync(()=>drivePlay.click());
+ check(holder.querySelector('iframe')?.getAttribute('src')===driveExpected,'Drive iframe URL incorrect');
+ check(holder.querySelector('.mb-media-card p')?.textContent==='Drive caption','Drive caption missing');
  // Typed homework uses the same authored prompt fallback as text gaps.
  const typedHomework={...typed,id:'typed-homework',content:'She __. They __.',items:[{prompt:'works'},{prompt:'work'}]};
  mount(React.createElement(ExercisePreview,{key:'typed-homework',plan:plan(typedHomework),selected:typedHomework.id,scopeKey:'homework:typed-homework',studentMode:true,homework:{answers:{'typed-homework:answers':{0:'WORKS.',1:'wrong'}},readOnly:false,onChange:()=>{}},onBack:()=>{}}));

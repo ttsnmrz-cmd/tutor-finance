@@ -622,8 +622,8 @@
       "media.loading": "Loading media…",
       "media.playYoutube": "Play YouTube video",
       "media.fileLimit": "Add up to 20 media files.",
-      "media.linkHint": "Enter a YouTube link or a direct HTTPS link to an audio/video file.",
-      "media.uploadHint": "Upload a file or paste a YouTube / direct media link",
+      "media.linkHint": "Enter a YouTube or Google Drive file link, or a direct HTTPS audio/video link.",
+      "media.uploadHint": "Upload a file or paste a YouTube, Google Drive or direct media link",
       "media.uploadFile": "Upload file",
       "media.link": "Media link",
       "common.add": "Add",
@@ -682,7 +682,10 @@
       "sentence.addTile": "Add tile",
       "sentence.add": "Add sentence",
       "sentence.allPlaced": "All tiles placed",
-      "sentence.position": "Position"
+      "sentence.position": "Position",
+      "media.playDrive": "Load Google Drive video",
+      "media.openDrive": "Open in Google Drive",
+      "media.driveHint": "Share the file with the student or allow anyone with the link to view. Playback is not synchronized."
     },
     "ru": {
       "navigation.dashboard": "Главная",
@@ -1305,8 +1308,8 @@
       "media.loading": "Загрузка медиа…",
       "media.playYoutube": "Воспроизвести видео YouTube",
       "media.fileLimit": "Можно добавить до 20 медиафайлов.",
-      "media.linkHint": "Введите ссылку YouTube или прямую HTTPS-ссылку на аудио- или видеофайл.",
-      "media.uploadHint": "Загрузите файл или вставьте ссылку YouTube или прямую ссылку на медиа",
+      "media.linkHint": "Введите ссылку YouTube, ссылку на файл Google Диска или прямую HTTPS-ссылку на аудио/видео.",
+      "media.uploadHint": "Загрузите файл или вставьте ссылку YouTube, Google Диска либо прямую ссылку на медиа",
       "media.uploadFile": "Загрузить файл",
       "media.link": "Ссылка на медиа",
       "common.add": "Добавить",
@@ -1365,7 +1368,10 @@
       "sentence.addTile": "Добавить плитку",
       "sentence.add": "Добавить предложение",
       "sentence.allPlaced": "Все плитки размещены",
-      "sentence.position": "Позиция"
+      "sentence.position": "Позиция",
+      "media.playDrive": "Загрузить видео с Google Диска",
+      "media.openDrive": "Открыть на Google Диске",
+      "media.driveHint": "Откройте доступ ученику или всем, у кого есть ссылка. Воспроизведение не синхронизируется."
     },
     "pl": {
       "navigation.dashboard": "Pulpit",
@@ -1988,8 +1994,8 @@
       "media.loading": "Wczytywanie multimediów…",
       "media.playYoutube": "Odtwórz film YouTube",
       "media.fileLimit": "Możesz dodać do 20 plików multimedialnych.",
-      "media.linkHint": "Wprowadź link YouTube lub bezpośredni link HTTPS do pliku audio lub wideo.",
-      "media.uploadHint": "Prześlij plik lub wklej link YouTube albo bezpośredni link do multimediów",
+      "media.linkHint": "Wprowadź link YouTube, link do pliku na Dysku Google lub bezpośredni link HTTPS do pliku audio/wideo.",
+      "media.uploadHint": "Prześlij plik lub wklej link YouTube, Dysku Google albo bezpośredni link do multimediów",
       "media.uploadFile": "Prześlij plik",
       "media.link": "Link do multimediów",
       "common.add": "Dodaj",
@@ -2048,7 +2054,10 @@
       "sentence.addTile": "Dodaj kafelek",
       "sentence.add": "Dodaj zdanie",
       "sentence.allPlaced": "Wszystkie kafelki umieszczone",
-      "sentence.position": "Pozycja"
+      "sentence.position": "Pozycja",
+      "media.playDrive": "Wczytaj film z Dysku Google",
+      "media.openDrive": "Otwórz na Dysku Google",
+      "media.driveHint": "Udostępnij plik uczniowi lub każdemu, kto ma link. Odtwarzanie nie jest synchronizowane."
     }
   };
   // END GENERATED SHARED MESSAGES

@@ -619,8 +619,8 @@
   "media.loading": "Wczytywanie multimediów…",
   "media.playYoutube": "Odtwórz film YouTube",
   "media.fileLimit": "Możesz dodać do 20 plików multimedialnych.",
-  "media.linkHint": "Wprowadź link YouTube lub bezpośredni link HTTPS do pliku audio lub wideo.",
-  "media.uploadHint": "Prześlij plik lub wklej link YouTube albo bezpośredni link do multimediów",
+  "media.linkHint": "Wprowadź link YouTube, link do pliku na Dysku Google lub bezpośredni link HTTPS do pliku audio/wideo.",
+  "media.uploadHint": "Prześlij plik lub wklej link YouTube, Dysku Google albo bezpośredni link do multimediów",
   "media.uploadFile": "Prześlij plik",
   "media.link": "Link do multimediów",
   "common.add": "Dodaj",
@@ -679,5 +679,8 @@
   "sentence.addTile": "Dodaj kafelek",
   "sentence.add": "Dodaj zdanie",
   "sentence.allPlaced": "Wszystkie kafelki umieszczone",
-  "sentence.position": "Pozycja"
+  "sentence.position": "Pozycja",
+  "media.playDrive": "Wczytaj film z Dysku Google",
+  "media.openDrive": "Otwórz na Dysku Google",
+  "media.driveHint": "Udostępnij plik uczniowi lub każdemu, kto ma link. Odtwarzanie nie jest synchronizowane."
 }

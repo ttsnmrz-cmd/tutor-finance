@@ -619,8 +619,8 @@
   "media.loading": "Loading media…",
   "media.playYoutube": "Play YouTube video",
   "media.fileLimit": "Add up to 20 media files.",
-  "media.linkHint": "Enter a YouTube link or a direct HTTPS link to an audio/video file.",
-  "media.uploadHint": "Upload a file or paste a YouTube / direct media link",
+  "media.linkHint": "Enter a YouTube or Google Drive file link, or a direct HTTPS audio/video link.",
+  "media.uploadHint": "Upload a file or paste a YouTube, Google Drive or direct media link",
   "media.uploadFile": "Upload file",
   "media.link": "Media link",
   "common.add": "Add",
@@ -679,5 +679,8 @@
   "sentence.addTile": "Add tile",
   "sentence.add": "Add sentence",
   "sentence.allPlaced": "All tiles placed",
-  "sentence.position": "Position"
+  "sentence.position": "Position",
+  "media.playDrive": "Load Google Drive video",
+  "media.openDrive": "Open in Google Drive",
+  "media.driveHint": "Share the file with the student or allow anyone with the link to view. Playback is not synchronized."
 }

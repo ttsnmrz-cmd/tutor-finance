@@ -619,8 +619,8 @@
   "media.loading": "Загрузка медиа…",
   "media.playYoutube": "Воспроизвести видео YouTube",
   "media.fileLimit": "Можно добавить до 20 медиафайлов.",
-  "media.linkHint": "Введите ссылку YouTube или прямую HTTPS-ссылку на аудио- или видеофайл.",
-  "media.uploadHint": "Загрузите файл или вставьте ссылку YouTube или прямую ссылку на медиа",
+  "media.linkHint": "Введите ссылку YouTube, ссылку на файл Google Диска или прямую HTTPS-ссылку на аудио/видео.",
+  "media.uploadHint": "Загрузите файл или вставьте ссылку YouTube, Google Диска либо прямую ссылку на медиа",
   "media.uploadFile": "Загрузить файл",
   "media.link": "Ссылка на медиа",
   "common.add": "Добавить",
@@ -679,5 +679,8 @@
   "sentence.addTile": "Добавить плитку",
   "sentence.add": "Добавить предложение",
   "sentence.allPlaced": "Все плитки размещены",
-  "sentence.position": "Позиция"
+  "sentence.position": "Позиция",
+  "media.playDrive": "Загрузить видео с Google Диска",
+  "media.openDrive": "Открыть на Google Диске",
+  "media.driveHint": "Откройте доступ ученику или всем, у кого есть ссылка. Воспроизведение не синхронизируется."
 }
