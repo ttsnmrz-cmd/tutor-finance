@@ -80,7 +80,7 @@
 /* Match the learner selection actions; teacher keeps its explicit text label. */
 .mb-selection-popup .mb-preview-selection-actions button{height:38px!important;min-height:38px!important;box-sizing:border-box;}
 .mb-selection-popup .mb-preview-selection-actions button svg{width:21px;height:21px;flex:none;stroke:currentColor;}
-.mb-selection-popup .mb-preview-selection-actions button:first-child{width:40px!important;min-width:40px!important;padding:6px!important;}
+ .mb-selection-popup .mb-preview-selection-actions button:is(:first-child,[aria-label]):not(.mb-add-to-live-notes){width:40px!important;min-width:40px!important;padding:6px!important;}
 .mb-selection-popup .mb-preview-selection-actions .mb-add-to-live-notes{width:auto!important;min-width:0!important;padding:6px 10px!important;white-space:nowrap;gap:6px;}
 .mb-preview-notes-heading .mb-notebook-icon,.mb-notes-mobile-toggle .mb-notebook-icon{vertical-align:middle;margin-inline-end:5px;flex:none;}
 /* Same compact icon footprint as pronunciation and notebook actions. */
