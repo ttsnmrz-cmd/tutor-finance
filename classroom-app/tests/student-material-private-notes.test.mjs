@@ -303,13 +303,13 @@ test('live additions keep immutable revisions, stable progress, conditional priv
  await assert.rejects(()=>save(student,token,1,answer),{code:'PT409'});
  await db.exec('RESET ROLE');
  assert.deepEqual(await value('SELECT body AS value FROM live_material_snapshots WHERE id=$1',[id]),original);
- const revisionOne=await value('SELECT body AS value FROM live_material_append_revisions WHERE snapshot_id=$1 AND revision=1',[id]);
- assert.deepEqual(revisionOne,current.body);
+ const revisionOne=await value("SELECT jsonb_build_object('blocks',added_blocks,'stages',added_stages) AS value FROM live_material_append_revisions WHERE snapshot_id=$1 AND revision=1",[id]);
+ assert.deepEqual(revisionOne,{blocks:[{...video,joinPrevious:false},newText],stages:[newSection]});
  await db.query('UPDATE teaching_lesson_plans SET body=$1,revision=3 WHERE id=$2',[{...source,blocks:[...source.blocks,{...video,id:'another-video'}]},plan]);
  await role('authenticated',teacher);
  assert.deepEqual(await append(1,3),{revision:2,added:1});
  await db.exec('RESET ROLE');
- assert.deepEqual(await value('SELECT body AS value FROM live_material_append_revisions WHERE snapshot_id=$1 AND revision=1',[id]),revisionOne);
+ assert.deepEqual(await value("SELECT jsonb_build_object('blocks',added_blocks,'stages',added_stages) AS value FROM live_material_append_revisions WHERE snapshot_id=$1 AND revision=1",[id]),revisionOne);
  await db.query("UPDATE live_sessions SET status='completed' WHERE id=$1",[session]);
  await role('authenticated',teacher);
  await assert.rejects(()=>append(2,3),{code:'42501'});
