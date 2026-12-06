@@ -83,3 +83,5 @@
 .mb-selection-popup .mb-preview-selection-actions button:first-child{width:40px!important;min-width:40px!important;padding:6px!important;}
 .mb-selection-popup .mb-preview-selection-actions .mb-add-to-live-notes{width:auto!important;min-width:0!important;padding:6px 10px!important;white-space:nowrap;gap:6px;}
 .mb-preview-notes-heading .mb-notebook-icon,.mb-notes-mobile-toggle .mb-notebook-icon{vertical-align:middle;margin-inline-end:5px;flex:none;}
+/* Same compact icon footprint as pronunciation and notebook actions. */
+.mb-selection-popup .mb-preview-selection-actions button.mb-temporary-highlight{width:40px!important;min-width:40px!important;padding:6px!important;}
