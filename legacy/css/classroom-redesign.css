@@ -1424,7 +1424,8 @@ html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .m
 #calendar-live-picker>.app-card>*+*{margin-top:10px!important}
 #calendar-live-picker>.app-card>div:last-child>button{min-height:36px;padding:6px 12px!important;font-size:14px;border-radius:var(--pp-control-radius,8px)!important}
 #calendar-live-picker>.app-card>div:last-child>button:not(.primary-btn){background:var(--pp-raised);color:var(--text-color);border:1px solid var(--pp-shell-border,var(--border-color))}
-#calendar-live-picker>.app-card>div:last-child>.primary-btn{color:#1f242d!important}
+#calendar-live-picker>.app-card>div:last-child>.primary-btn{background:#4E2A84!important;color:#fff!important}
+#calendar-live-picker>.app-card>div:last-child>.primary-btn:hover:not(:disabled){background:#3D2169!important;color:#fff!important}
 
 /* Keep the start-lesson picker contained even on short screens or over wallpaper. */
 #calendar-live-picker:not(.hidden){display:flex;align-items:center;justify-content:center;overflow:auto}

@@ -1050,3 +1050,38 @@ html[data-theme] #teacher-app .mb-builder.mb-student-preview .mb-preview-top[dat
 html .mb-builder.mb-student-preview.mb-builder .mb-preview-controls>#pointerToolbar.compact-annotation-toolbar{height:auto!important;min-height:36px!important;}
 .mb-builder.mb-student-preview.mb-builder .mb-preview-controls #pointerToolbar>.mb-annotation-toggle:is(#pointerToggle,#drawingToolsToggle){display:inline-flex!important;align-items:center!important;justify-content:center!important;box-sizing:border-box!important;flex:0 0 36px!important;width:36px!important;min-width:36px!important;max-width:36px!important;height:36px!important;min-height:36px!important;padding:0!important;border-radius:8px!important;box-shadow:none!important;}
 .mb-annotation-toggle>svg{display:block;width:20px;height:20px;flex:none;pointer-events:none;}
+
+/* Local reader preference: only authored exercise content, never the surrounding shell.
+   Keep the default size exactly as before. Image-gap labels fit their image geometry. */
+.mb-builder.mb-student-preview .mb-student-body>.mb-preview-text-size{
+ display:flex;align-items:center;justify-content:flex-end;align-self:flex-end;gap:2px;flex:0 0 auto;float:right;margin:0 0 4px 12px;border:1px solid var(--line);border-radius:8px;padding:2px;max-width:100%;
+}
+html[data-theme] .mb-builder.mb-student-preview .mb-preview-text-size>button,.mb-builder.mb-student-preview .mb-preview-text-size>button{
+ box-sizing:border-box!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;min-width:28px!important;width:28px!important;height:28px!important;min-height:28px!important;padding:0!important;line-height:1!important;font-weight:650!important;border:1px solid transparent!important;border-radius:5px!important;background:transparent!important;color:var(--ink)!important;box-shadow:none!important;
+}
+html[data-theme] .mb-builder.mb-student-preview .mb-preview-text-size>button[aria-pressed=true],.mb-builder.mb-student-preview .mb-preview-text-size>button[aria-pressed=true]{background:#4E2A84!important;color:#fff!important;}
+.mb-builder.mb-student-preview .mb-preview-text-size>button:focus-visible{outline:2px solid var(--purple,#7953a6)!important;outline-offset:1px!important}
+.mb-student-body[data-preview-text-size="120"]{--pp-reading-scale:1.2}
+.mb-student-body[data-preview-text-size="140"]{--pp-reading-scale:1.4}
+html[data-theme] .mb-builder.mb-student-preview .mb-student-body:is([data-preview-text-size="120"],[data-preview-text-size="140"]) .mb-combined-element,
+.mb-builder.mb-student-preview .mb-student-body:is([data-preview-text-size="120"],[data-preview-text-size="140"]) .mb-combined-element{
+ font-size:calc(17px * var(--pp-reading-scale))!important;--pp-gap-height:calc(30px * var(--pp-reading-scale));
+}
+html[data-theme] .mb-builder.mb-student-preview .mb-student-body:is([data-preview-text-size="120"],[data-preview-text-size="140"]) .mb-combined-element :is(.mb-student-content,.mb-student-instruction,.mb-student-text,.mb-preview-text,.mb-order-row,.mb-column-token,.mb-word-bank>button,.mb-preview-gap,.mb-typed-answer input,.mb-typed-answer textarea,.mb-free-answer-field),
+.mb-builder.mb-student-preview .mb-student-body:is([data-preview-text-size="120"],[data-preview-text-size="140"]) .mb-combined-element :is(.mb-student-content,.mb-student-instruction,.mb-student-text,.mb-preview-text,.mb-order-row,.mb-column-token,.mb-word-bank>button,.mb-preview-gap,.mb-typed-answer input,.mb-typed-answer textarea,.mb-free-answer-field){
+ font-size:calc(17px * var(--pp-reading-scale))!important;
+}
+.mb-builder.mb-student-preview .mb-student-body:is([data-preview-text-size="120"],[data-preview-text-size="140"]) .mb-combined-element :is(.mb-inline-paragraph,.mb-typed-gap-text){font-size:calc(clamp(17px,1.45vw,22px) * var(--pp-reading-scale))!important}
+.mb-builder.mb-student-preview .mb-student-body:is([data-preview-text-size="120"],[data-preview-text-size="140"]) .mb-combined-element :is(.mb-match-card,.mb-choice-answer,.mb-tf-statement,.mb-sentence-token,.mb-sentence-slot,.mb-column-target-heading,.mb-preview-instruction){font-size:calc(16px * var(--pp-reading-scale))!important;overflow-wrap:anywhere}
+.mb-builder.mb-student-preview .mb-student-body:is([data-preview-text-size="120"],[data-preview-text-size="140"]) .mb-combined-element .mb-choice-student-question legend{font-size:calc(20px * var(--pp-reading-scale))!important}
+.mb-builder.mb-student-preview .mb-student-body:is([data-preview-text-size="120"],[data-preview-text-size="140"]) .mb-combined-element h1{font-size:calc(clamp(25px,2.1vw,32px) * var(--pp-reading-scale))!important}
+.mb-builder.mb-student-preview .mb-student-body:is([data-preview-text-size="120"],[data-preview-text-size="140"]) .mb-combined-element h2:not(.mb-preview-instruction){font-size:calc(clamp(21px,1.65vw,27px) * var(--pp-reading-scale))!important}
+.mb-builder.mb-student-preview .mb-student-body:is([data-preview-text-size="120"],[data-preview-text-size="140"]) .mb-combined-element h3{font-size:calc(20px * var(--pp-reading-scale))!important}
+.mb-builder.mb-student-preview .mb-student-body:is([data-preview-text-size="120"],[data-preview-text-size="140"]) .mb-combined-element :is(.mb-check-actions,.mb-inline-check,.mb-image-label-actions,.mb-preview-teacher-note,.mb-vocab-trainer-toolbar,.mb-vocab-trainer-progress){font-size:17px!important}
+@media(max-width:700px){.mb-builder.mb-student-preview .mb-student-body:is([data-preview-text-size="120"],[data-preview-text-size="140"]) .mb-combined-element .mb-preview-instruction{font-size:calc(15px * var(--pp-reading-scale))!important}}
+
+.mb-builder.mb-student-preview .mb-student-body:has(>.mb-preview-text-size){position:relative}
+.mb-builder.mb-student-preview .mb-student-body>.mb-preview-text-size{position:absolute;inset-block-start:8px;inset-inline-end:12px;float:none;margin:0;z-index:2;background:var(--card)}
+.mb-builder.mb-student-preview .mb-student-body>.mb-preview-text-size+.mb-combined-element{padding-top:36px!important}
+.mb-builder.mb-student-preview .mb-student-body>.mb-preview-text-size+.mb-combined-element:has(>.mb-preview-instruction:first-child){padding-top:0!important}
+.mb-builder.mb-student-preview .mb-student-body>.mb-preview-text-size+.mb-combined-element>.mb-preview-instruction:first-child{padding-inline-end:106px;min-height:32px;box-sizing:border-box}
