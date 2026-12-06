@@ -1127,6 +1127,10 @@ try{
  check([...learner.querySelectorAll('.mb-lesson-navigation')].every(nav=>nav.children[0].classList.contains('mb-student-previous')&&nav.children[1].classList.contains('mb-preview-progress')&&nav.children[2].classList.contains('mb-student-next')),'student progress must sit between both pairs of navigation arrows');
  check(learner.querySelector('.mb-student-body').nextElementSibling.querySelector('.mb-student-next'),'student Next must follow exercise body');
  check(learner.querySelector('.mb-preview-instruction')?.textContent===m2.title,'exercise title lost');
+ const textSize=learner.querySelector('.mb-preview-text-size');const body=learner.querySelector('.mb-student-body');const section=body.querySelector('.mb-combined-element');const nav=learner.querySelector('.mb-navigation-arrow');const initialSize=parseFloat(getComputedStyle(section).fontSize),navSize=getComputedStyle(nav).fontSize;
+ check(textSize?.querySelectorAll('button').length===3&&body.dataset.previewTextSize==='100','default reading scale');
+ for(const factor of [120,140]){textSize.querySelector('button[aria-label="'+factor+'%"]').click();await waitFor(()=>body.dataset.previewTextSize===String(factor),'reading size did not update');check(Math.abs(parseFloat(getComputedStyle(section).fontSize)-initialSize*factor/100)<.1,'reading scale mismatch');check(getComputedStyle(nav).fontSize===navSize,'navigation size changed');check(localStorage.getItem('pp-preview-text-size:student')===String(factor),'reading preference not saved');}
+ textSize.querySelector('button[aria-label="100%"]').click();await waitFor(()=>body.dataset.previewTextSize==='100','reset reading size');
  learner.querySelector('.mb-lesson-navigation .mb-preview-progress button').click();
  await waitFor(()=>holder.querySelector('[data-preview-element="match1"]'),'student progress navigation lost');
  // Typed gaps accept case, optional final periods and whitespace, but not changed words or internal punctuation.
