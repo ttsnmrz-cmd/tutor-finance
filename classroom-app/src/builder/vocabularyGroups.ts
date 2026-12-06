@@ -1,5 +1,4 @@
-// UI-only vocabulary grouping prototype. Real source authorization and server
-// timestamps must be supplied by a separately reviewed database/API implementation.
+// Grouping view model. Metadata is returned by a token-scoped server RPC or synthetic fixtures.
 export type PreviewWord={word:string;ipa:string;translation:string};
 export type PreviewRow<T extends PreviewWord=PreviewWord>={w:T;i:number};
 export type PreviewSource={id:string;title:string;date?:string};
@@ -42,9 +41,28 @@ export function groupPreviewRows<T extends PreviewWord>(rows:readonly PreviewRow
   return (sort==='newest'?y-x:x-y)||title;
  });
 }
-// Preview-only labels; move to the shared catalog at product integration.
+// Localized vocabulary group labels; keep all supported languages in parity.
 export const previewGroupLabels={
- en:{back:'Back to words',shortPractice:'Practise',addMenu:'Add words',byLesson:'By lesson',other:'Other words',select:'Select words from',practice:'Practise group',noResults:'No matching words'},
- ru:{back:'К списку слов',shortPractice:'Тренировка',addMenu:'Добавить слова',byLesson:'По урокам',other:'Другие слова',select:'Выбрать слова из',practice:'Тренировать группу',noResults:'Слова не найдены'},
- pl:{back:'Do listy słów',shortPractice:'Ćwicz',addMenu:'Dodaj słowa',byLesson:'Według lekcji',other:'Inne słowa',select:'Wybierz słowa z',practice:'Ćwicz grupę',noResults:'Nie znaleziono słów'}
+ en:{back:'Back to words',shortPractice:'Practise',addMenu:'Add words',byLesson:'By lesson',collapseAll:'Collapse all',expandAll:'Expand all',other:'Other words',select:'Select words from',practice:'Practise group',noResults:'No matching words'},
+ ru:{back:'К списку слов',shortPractice:'Тренировка',addMenu:'Добавить слова',byLesson:'По урокам',collapseAll:'Свернуть все',expandAll:'Развернуть все',other:'Другие слова',select:'Выбрать слова из',practice:'Тренировать группу',noResults:'Слова не найдены'},
+ pl:{back:'Do listy słów',shortPractice:'Ćwicz',addMenu:'Dodaj słowa',byLesson:'Według lekcji',collapseAll:'Zwiń wszystkie',expandAll:'Rozwiń wszystkie',other:'Inne słowa',select:'Wybierz słowa z',practice:'Ćwicz grupę',noResults:'Nie znaleziono słów'}
 };
+
+/** Normalize server keys to match the dictionary lookup without trusting inherited object properties. */
+export function parseVocabularyGrouping(value:unknown):PreviewGrouping{
+ if(!value||typeof value!=='object'||Array.isArray(value))throw Error('Invalid vocabulary metadata');
+ const metadata:Record<string,{addedAt?:string;sources:PreviewSource[]}>=Object.create(null);
+ for(const [word,raw] of Object.entries(value)){
+  if(!raw||typeof raw!=='object'||!Array.isArray(raw.sources))throw Error('Invalid vocabulary metadata entry');
+  const addedAt=raw.addedAt==null?undefined:raw.addedAt;
+  if(addedAt!==undefined&&(typeof addedAt!=='string'||!Number.isFinite(Date.parse(addedAt))))throw Error('Invalid vocabulary timestamp');
+  const sources:PreviewSource[]=raw.sources.map((s:unknown)=>{
+   if(!s||typeof s!=='object')throw Error('Invalid vocabulary source');
+   const src=s as Record<string,unknown>;
+   if(typeof src.id!=='string'||!src.id||typeof src.title!=='string'||(src.date!=null&&(typeof src.date!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(src.date))))throw Error('Invalid vocabulary source');
+   return {id:src.id,title:src.title,date:typeof src.date==='string'?src.date:undefined};
+  });
+  const k=wordKey(word);if(Object.hasOwn(metadata,k))throw Error('Duplicate vocabulary metadata key');metadata[k]={addedAt,sources};
+ }
+ return metadata;
+}

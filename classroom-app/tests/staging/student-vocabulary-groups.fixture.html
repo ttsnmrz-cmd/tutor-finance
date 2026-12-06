@@ -12,9 +12,9 @@ const initial=[{word:'reliable',ipa:'[rɪˈlaɪəbl]',translation:'надёжн�
 const airport={id:'lesson:1',title:'At the Airport',date:'2026-12-01'},flight={id:'lesson:2',title:'The Hidden Cost of Flying',date:'2026-12-04'},homework={id:'homework:1',title:'Flight vocabulary — Homework',date:'2026-12-05'};
 const metadata={'boarding pass':{addedAt:'2026-12-01T10:00:00Z',sources:[airport]},tarmac:{addedAt:'2026-12-01T10:01:00Z',sources:[airport,flight]},stranded:{addedAt:'2026-12-04T10:00:00Z',sources:[flight,homework]},overbooked:{addedAt:'2026-12-04T10:01:00Z',sources:[flight]},'jet lag':{addedAt:'2026-12-05T10:00:00Z',sources:[homework]},'ground crew':{addedAt:'2026-12-05T10:01:00Z',sources:[homework]}};
 let words=structuredClone(initial),revision=1,instance=0;
-const client={async rpc(name,p){if(p.p_access_token!=='preview-only')throw Error('wrong mock token');if(name==='get_secure_student_vocabulary')return {data:{revision,words:structuredClone(words)}};if(name==='save_secure_student_vocabulary'){if(p.p_expected_revision!==revision)return {error:{code:'PT409'}};words=structuredClone(p.p_words);return {data:++revision};}throw Error('Unexpected mock RPC');}};
+const client={async rpc(name,p){if(p.p_access_token!=='preview-only')throw Error('wrong mock token');if(name==='get_secure_student_vocabulary_groups')return {data:{revision,words:structuredClone(words),metadata:structuredClone(metadata)}};if(name==='get_secure_student_vocabulary')throw Error('unexpected legacy read');if(name==='save_secure_student_vocabulary'){if(p.p_expected_revision!==revision)return {error:{code:'PT409'}};words=structuredClone(p.p_words);return {data:++revision};}throw Error('Unexpected mock RPC');}};
 const root=createRoot(document.querySelector('#target'));
-function render(){root.render(React.createElement(StudentVocabulary,{key:instance,client,token:'preview-only',previewGrouping:metadata,onClose:()=>document.querySelector('#result').textContent='Preview only — Reset to reopen'}));}
+function render(){root.render(React.createElement(StudentVocabulary,{key:instance,client,token:'preview-only',onClose:()=>document.querySelector('#result').textContent='Preview only — Reset to reopen'}));}
 document.querySelector('#lang').onchange=e=>setLanguage(e.target.value);
 document.querySelector('#theme').onclick=()=>document.documentElement.dataset.theme=document.documentElement.dataset.theme==='dark'?'light':'dark';
 document.querySelector('#reset').onclick=()=>{words=structuredClone(initial);revision=1;instance++;render();};
@@ -33,13 +33,25 @@ if(new URLSearchParams(location.search).has('test')){
   click('#pp-vocabulary-sort-options button:nth-child(3)');check(!q('#pp-vocabulary-sort-options'),'sort should close');
   click('.pp-vocabulary-group-toggle');check(!q('.pp-vocabulary-group'),'flat view');
   click('.pp-vocabulary-group-toggle');check(q('.pp-vocabulary-group'),'grouped view');
+  const selectedBefore=q('.pp-vocabulary-start').textContent;
+  check(q('.pp-vocabulary-collapse-all').getAttribute('aria-label')==='Collapse all','collapse label');
+  click('.pp-vocabulary-collapse-all');check([...document.querySelectorAll('.pp-vocabulary-group-name')].every(x=>x.getAttribute('aria-expanded')==='false')&&!q('.pp-vocabulary-group .mb-vocab-fields'),'all groups collapse');
+  check(q('.pp-vocabulary-collapse-all').getAttribute('aria-label')==='Expand all','expand label');
+  click('.pp-vocabulary-group-name');check(q('.pp-vocabulary-group .mb-vocab-fields'),'individual reopen');
+  click('.pp-vocabulary-collapse-all');check(!q('.pp-vocabulary-group .mb-vocab-fields'),'mixed state collapse');
+  click('.pp-vocabulary-collapse-all');check([...document.querySelectorAll('.pp-vocabulary-group-name')].every(x=>x.getAttribute('aria-expanded')==='true'),'all groups expand');
+  check(q('.pp-vocabulary-start').textContent===selectedBefore&&!q('input[aria-label="Practise ground crew"]').checked,'collapse preserves selection');
+  const search=q('.pp-vocabulary-filters>input');const searchValue=value=>flushSync(()=>{Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(search,value);search.dispatchEvent(new Event('input',{bubbles:true}));});
+  searchValue('tarmac');check(document.querySelectorAll('.pp-vocabulary-group').length===2,'search filters groups');
+  click('.pp-vocabulary-collapse-all');searchValue('');check([...document.querySelectorAll('.pp-vocabulary-group-name')].every(x=>x.getAttribute('aria-expanded')==='false'),'collapse all includes filtered out groups');
+  click('.pp-vocabulary-collapse-all');
   click('.pp-vocabulary-add-menu');check(q('#pp-vocabulary-add-options'),'add popover');
   click('#pp-vocabulary-add-options button:nth-child(2)');check(q('textarea')&&q('.pp-vocabulary-back'),'bulk and return');
   const input=q('textarea');flushSync(()=>{Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set.call(input,'test | translation');input.dispatchEvent(new Event('input',{bubbles:true}));});
   check(q('.pp-vocabulary-preview-save'),'dirty save missing');click('.pp-vocabulary-preview-save');
   await wait(()=>revision===2&&!q('.pp-vocabulary-preview-save')&&q('.pp-vocabulary-add-menu'));
   click('.pp-vocabulary-add-menu');click('#pp-vocabulary-add-options button:first-child');check(q('.pp-vocabulary-preview-save'),'new blank not dirty');
-  q('#result').textContent='PASS compact vocabulary toolbar, sorting, group toggle, bulk save and add';
+  q('#result').textContent='PASS compact vocabulary toolbar, sorting, group toggle, collapse/expand all, selection and filtered groups, bulk save and add';
  }catch(e){q('#result').textContent='FAIL '+e.message;}
 }
 </script></body></html>

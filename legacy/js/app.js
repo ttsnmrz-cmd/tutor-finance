@@ -2109,7 +2109,7 @@ function ppVocabularyButton(){
  const b=document.createElement('button');b.type='button';b.className='pp-student-join pp-vocabulary-button';b.innerHTML='<svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 9 5-9 5-9-5 9-5ZM3 12l9 5 9-5M3 16l9 5 9-5"/></svg>';b.onclick=ppOpenVocabulary;ppVocabularyLabel(b);return b;
 }
 let ppVocabularySaving=0,ppVocabularyPulseTimer,ppVocabularyQueue=Promise.resolve();
-async function ppAddVocabulary(word){
+async function ppAddVocabulary(word,source){
  const token=new URLSearchParams(location.search).get('token');
  if(!token||document.getElementById('pp-vocabulary-dialog'))return false;
  ppVocabularySaving++;clearTimeout(ppVocabularyPulseTimer);
@@ -2121,7 +2121,7 @@ async function ppAddVocabulary(word){
  try{
   await previous;
   if(new URLSearchParams(location.search).get('token')!==token)return false;
-  if(typeof window.ppCaptureVocabularyWord==='function')await window.ppCaptureVocabularyWord(supabaseClient,token,word);
+  if(typeof window.ppCaptureVocabularyWord==='function')await window.ppCaptureVocabularyWord(supabaseClient,token,word,undefined,source);
   else{const {error}=await supabaseClient.rpc('add_secure_student_vocabulary_word',{p_access_token:token,p_word:word});if(error)throw error;}
   if(new URLSearchParams(location.search).get('token')!==token)return false;
   clearTimeout(ppVocabularyPulseTimer);buttons().forEach(b=>{delete b.dataset.vocabularySaved;void b.offsetWidth;b.dataset.vocabularySaved='true';});

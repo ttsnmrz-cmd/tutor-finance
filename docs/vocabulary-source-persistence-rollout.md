@@ -1,0 +1,18 @@
+#99 — Vocabulary source persistence rollout
+## Status and boundaries
+- PR #378 installs no production SQL by itself. The SQL is in drafts, not an automatic migration.
+- Existing word JSON, revision and token-scoped legacy RPC contracts stay unchanged. No backfill of unknown historical word dates.
+- A normalized-word rename is treated as removal plus addition (the existing document has no stable row ID). This drops the old source associations; capitalization-only edits preserve them. Do not infer identity between different spellings.
+- The new capture RPC authorizes the lesson snapshot or homework against the token, derives source title/date on the server, merges missing fields atomically and updates the revision when source membership changes. Captures without an authorized context remain ungrouped; a missing RPC (PGRST202) alone permits legacy fallback. Denied/failed requests never fall back.
+- Lesson group date is the calendar lesson date (`lessons.date`), with start time in `lessons.timezone` as a fallback; homework group date is assignment creation date in UTC. No `students.timezone` dependency. Staging revealed that the earlier test schema incorrectly included that column.
+- Both selected-text capture and exercise vocabulary-list import pass the source from the current React lesson/homework context. No source context is inferred from arbitrary URL parameters.
+- The dictionary reads grouped metadata when the new RPC is available. The flat legacy UI remains available only for PGRST202. The group icon appears after successful metadata read. The fixture now exercises the real grouped RPC response shape.
+- After a successful save, refresh metadata when the returned revision still matches. If refresh fails, the confirmed word save stands; metadata refreshes on reopen.
+## Gates
+1. Exact-head Check snapshot progress and Validate Classroom UI pass. PGlite includes existing data, the actual repository snapshot authorization function, old RPCs, private tables, duplicate captures, cross-student/snapshot denials, revisions, deletion and revocation tests. PGlite is not a concurrent multi-connection production test.
+2. Read-only schema preflight on isolated staging: check all dependencies and function signatures; inspect existing vocabulary counts and privilege state. Verify server version, schema cache and that production is not the target.
+3. Apply 20261206_vocabulary_source_persistence.sql to isolated staging only. Check tables/RLS, new RPCs inaccessible to anon/authenticated before activation, old RPCs still working, existing words and revisions unchanged. Apply 20261206_enable_vocabulary_source_persistence.sql in staging only. Run HTTP/PostgREST and two-connection concurrent capture/save tests against staging; verify student A cannot capture student B sources. Test group lesson, individual lesson, homework, duplicate existing word, manual word, editing translation, deletion, old-client save and missing-translation feedback in the actual browser.
+4. Production preflight and current verified backup, then explicit owner approval for the two SQL files. Do not blindly run drafts or use the old #131 SQL.
+5. Confirm new RPCs and old clients after activation, publish verified frontend bundle, verify actual Pages deployment and student portal. Keep #99 open until this gate passes.
+## Rollback
+First revoke EXECUTE on both new RPCs from PUBLIC, anon, authenticated and notify pgrst to reload schema; verify old-client functionality and grouped UI fallback. If required, revert frontend to previous verified build. Retain private metadata and trigger unless an independently reviewed data-preserving rollback is needed. No destructive DROP or historical backfill as part of routine rollback.

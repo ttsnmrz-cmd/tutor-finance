@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {groupPreviewRows,sortPreviewRows} from '../src/builder/vocabularyGroups.ts';
+import {groupPreviewRows,sortPreviewRows,parseVocabularyGrouping} from '../src/builder/vocabularyGroups.ts';
 const a={id:'lesson:1',title:'Airport',date:'2026-12-01'};
 const b={id:'homework:2',title:'Flight homework',date:'2026-12-04'};
 const rows=['old','gate','seat','new'].map((word,i)=>({i,w:{word,ipa:'',translation:'t'}}));
@@ -23,4 +23,12 @@ test('filter does not create empty groups or mutate rows',()=>{
  assert.deepEqual(groupPreviewRows(rows.filter(r=>r.w.word==='old'),meta,'newest').map(g=>g.id),['other']);
  assert.deepEqual(groupPreviewRows([],meta,'newest'),[]);
  assert.equal(rows[1].w.word,'gate');
+});
+
+test('server metadata accepts actual ISO dates and normalizes word keys',()=>{
+ const parsed=parseVocabularyGrouping({Seat:{addedAt:null,sources:[a]},Gate:{addedAt:'2026-12-04T10:00:00+00:00',sources:[b]},Old:{addedAt:null,sources:[]}});
+ assert.equal(parsed.seat.sources[0].date,'2026-12-01');assert.equal(parsed.seat.addedAt,undefined);
+ assert.equal(parsed.gate.addedAt,'2026-12-04T10:00:00+00:00');
+ assert.throws(()=>parseVocabularyGrouping({seat:{sources:[{...a,date:'bad'}]}}),/Invalid vocabulary source/);
+ assert.equal(Object.getPrototypeOf(parsed),null);
 });

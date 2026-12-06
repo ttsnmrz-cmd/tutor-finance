@@ -1,5 +1,6 @@
 import {createContext,useContext,useState,type Dispatch,type SetStateAction} from 'react';
-export type LiveAnswerContextValue={homeworkAssignmentId?:string;student:boolean;shuffleSeed?:string;enabled:boolean;review?:boolean;readOnly?:boolean;values:Record<string,unknown>;send:(key:string,value:unknown)=>void;reset?:(blockId:string)=>void};
+import type {VocabularySource} from './vocabularyCapture';
+export type LiveAnswerContextValue={vocabularySource?:VocabularySource;homeworkAssignmentId?:string;student:boolean;shuffleSeed?:string;enabled:boolean;review?:boolean;readOnly?:boolean;values:Record<string,unknown>;send:(key:string,value:unknown)=>void;reset?:(blockId:string)=>void};
 export const LiveAnswerBlock=createContext('');
 export const LiveAnswerContext=createContext<LiveAnswerContextValue|null>(null);
 export function useLiveAnswer<T>(key:string,initial:T|(()=>T)):[T,Dispatch<SetStateAction<T>>]{

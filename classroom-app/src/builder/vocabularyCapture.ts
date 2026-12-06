@@ -1,9 +1,22 @@
 import type {SupabaseClient} from '@supabase/supabase-js';
 import {formatIpa,lookupIpa} from './lookupIpa.ts';
 type Word={word:string;ipa:string;translation:string};
+export type VocabularySource={kind:'lesson';ref:string;snapshotId:string}|{kind:'homework';ref:string};
+export const vocabularyGroupsUnavailable=(error:unknown)=>(error as {code?:string})?.code==='PGRST202';
+/** A missing RPC is the only compatibility fallback; denied/failed writes never fall back. */
+async function captureSource(client:SupabaseClient,token:string,words:Word[],source?:VocabularySource){
+ if(!source)return false;
+ const unique=new Map<string,Word>();
+ for(const w of words){const k=w.word.trim().toLowerCase();const old=unique.get(k);unique.set(k,old?{...old,ipa:old.ipa||w.ipa,translation:old.translation||w.translation}:w);}
+ const {data,error}=await client.rpc('capture_secure_student_vocabulary_words',{p_access_token:token,p_words:[...unique.values()],p_source_kind:source.kind,p_source_ref:source.ref,p_snapshot_id:source.kind==='lesson'?source.snapshotId:null});
+ if(vocabularyGroupsUnavailable(error))return false;
+ if(error)throw error;
+ if(!Number.isSafeInteger(Number(data))||data===null||Number(data)<1)throw Error('Invalid vocabulary revision');
+ return true;
+}
 // Store the selected word even when the external dictionary has no British IPA.
 // Only fill an empty transcription; never overwrite another device's edits.
-export async function captureVocabularyWord(client:SupabaseClient,token:string,selection:string,lookup=lookupIpa){
+export async function captureVocabularyWord(client:SupabaseClient,token:string,selection:string,lookup=lookupIpa,source?:VocabularySource){
  const word=selection.trim().replace(/\s+/g,' ');
  if(!token||!word||word.length>300)throw Error('Invalid vocabulary selection');
  const key=(value:string)=>value.trim().toLowerCase();
@@ -17,6 +30,7 @@ export async function captureVocabularyWord(client:SupabaseClient,token:string,s
   const {error}=await client.rpc('add_secure_student_vocabulary_word',{p_access_token:token,p_word:word});
   if(error)throw error;
  }
+ if(await captureSource(client,token,[{word,ipa:ipa.length<=500?ipa:'',translation:''}],source))return;
  if(!ipa||ipa.length>500){await addOnly();return;}
  async function read(){
   const {data,error}=await client.rpc('get_secure_student_vocabulary',{p_access_token:token});
@@ -45,11 +59,13 @@ export async function captureVocabularyWord(client:SupabaseClient,token:string,s
 }
 
 /** Import a list into the student's private dictionary; existing nonempty fields win. */
-export async function importVocabularyWords(client:SupabaseClient,token:string,incoming:Word[]):Promise<number>{
+export async function importVocabularyWords(client:SupabaseClient,token:string,incoming:Word[],source?:VocabularySource):Promise<number>{
  if(!token)throw Error('Missing student access token');
  const key=(value:string)=>value.trim().toLowerCase();
  const additions=incoming.filter(w=>w.word.trim()).map(w=>({word:w.word.trim(),ipa:formatIpa(w.ipa||''),translation:(w.translation||'').trim()}));
  if(additions.some(w=>w.word.length>300||w.ipa.length>500||w.translation.length>500))throw Error('Vocabulary entry too long');
+ if(!additions.length)return 0;
+ if(await captureSource(client,token,additions,source))return additions.length;
  for(let attempt=0;attempt<3;attempt++){
   const {data,error}=await client.rpc('get_secure_student_vocabulary',{p_access_token:token});
   if(error)throw error;
