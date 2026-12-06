@@ -14,6 +14,9 @@ const ppHealthGroups = [
     ['logs_ingest','Log ingestion','Объём журналов','bytes','usage'],
     ['edge_invocations','Edge invocations','Вызовы Edge Functions','count','usage'],
     ['realtime_messages','Realtime messages','Сообщения Realtime','count','usage'],
+    ['log_query','Log query','Чтение журналов','bytes','usage'],
+    ['realtime_peak_connections','Realtime peak connections','Пиковые подключения Realtime','count','usage'],
+    ['monthly_active_users','Monthly active users','Активные пользователи за месяц','count','usage'],
   ]],
   [['Requests & Errors','Запросы и ошибки'], [
     ['rest_requests','REST requests','Запросы REST','count','analytics'],
@@ -90,8 +93,10 @@ function ppHealthBadge(status) {
 
 
 /* Bounded server history; manual archive fallback for pre-migration deployments. */
-const ppHealthHistoryIds = ['database_bytes','storage_bytes','database_billing','storage_billing','egress_uncached','egress_cached','logs_ingest','edge_invocations','realtime_messages'];
-const ppHealthCounters = new Set(['egress_uncached','egress_cached','logs_ingest','edge_invocations','realtime_messages']);
+const ppHealthHistoryIds = ['database_bytes','storage_bytes','database_billing','storage_billing','egress_uncached','egress_cached','logs_ingest','edge_invocations','realtime_messages','log_query','realtime_peak_connections','monthly_active_users'];
+const ppHealthCounters = new Set(['egress_uncached','egress_cached','logs_ingest','edge_invocations','realtime_messages','log_query']);
+// Period maxima and unique users are not additive consumption. Do not forecast them.
+const ppHealthPeriodMetrics = new Set([...ppHealthCounters,'realtime_peak_connections','monthly_active_users']);
 const ppHealthHistoryLimit = 512 * 1024;
 function ppHealthProject() {
   try { return new URL(typeof SUPABASE_URL !== 'undefined' ? SUPABASE_URL : supabaseClient.supabaseUrl).origin; }
@@ -160,7 +165,7 @@ function ppHealthTrend(m,history,now=Date.now(),days=1) {
   const [min,max]=days===1?[6*3600000,48*3600000]:days===7?[6*ppHealthDay,8*ppHealthDay]:[27*ppHealthDay,33*ppHealthDay];
   const candidates=old.filter(p=>t-Date.parse(p.measured_at)>=min && t-Date.parse(p.measured_at)<=max);
   const base=candidates.sort((a,b)=>Math.abs(t-Date.parse(a.measured_at)-days*ppHealthDay)-Math.abs(t-Date.parse(b.measured_at)-days*ppHealthDay))[0];
-  const counter=ppHealthCounters.has(m.id);
+  const counter=ppHealthPeriodMetrics.has(m.id);
   if (!base) return {status:'unavailable',points};
   if (counter && !ppHealthSamePeriod(current,base)) return {status:current.reset_at && base.reset_at && current.reset_at!==base.reset_at?'reset':'unavailable',points};
   const delta=current.value-base.value,hours=(t-Date.parse(base.measured_at))/3600000;
@@ -169,7 +174,7 @@ function ppHealthTrend(m,history,now=Date.now(),days=1) {
   const result={status:'current',points,delta,hours,percent:!counter&&base.value>0?delta/base.value*100:null,base,current};
   // Conservative estimates: >=3 samples spanning >=48h, same period and quota,
   // no counter decrease, only project exhaustion before known reset.
-  if (counter && current.quota && current.value<current.quota && current.reset_at) {
+  if (ppHealthCounters.has(m.id) && current.quota && current.value<current.quota && current.reset_at) {
     const recent=points.filter(p=>t-Date.parse(p.measured_at)<=7*ppHealthDay && ppHealthSamePeriod(p,current));
     const first=recent[0], span=t-Date.parse(first?.measured_at);
     if (recent.length>=3 && span>=2*ppHealthDay && recent.every((p,i)=>p.quota===current.quota && (!i||p.value>=recent[i-1].value))) {
@@ -179,7 +184,7 @@ function ppHealthTrend(m,history,now=Date.now(),days=1) {
     }
   }
   // Anomaly is a separate, explicitly heuristic warning, not a red quota status.
-  if (delta>0 && hours>=18 && hours<=30) {
+  if (delta>0 && hours>=18 && hours<=30 && (!counter || ppHealthCounters.has(m.id))) {
     const prior=old.filter(p=>Date.parse(p.measured_at)<=Date.parse(base.measured_at) && t-Date.parse(p.measured_at)<=14*ppHealthDay);
     const rates=[];
     for(let i=1;i<prior.length;i++){
@@ -227,13 +232,13 @@ function ppHealthTrendDetails(m,format,history,days=1) {
     const points=trend.points.filter(p=>latest-Date.parse(p.measured_at)<=days*ppHealthDay);
     if(trend.base&&!points.some(p=>p.measured_at===trend.base.measured_at))points.unshift(trend.base);
     if(!points.length){list.append(ppAdminEl('p','pp-admin-muted',ppAdminTr('No comparable samples yet','Пока нет сопоставимых снимков')));return;}
-    // Show actual interval growth, not cumulative quota bars. Never compare across
-    // billing resets, missing days, or decreasing cumulative counters.
+    // Compare adjacent verified observations, label their actual elapsed time.
+    // Never compare across billing resets or decreasing period counters.
     const all=trend.points;
     const entries=points.map(p=>{
       const i=all.findIndex(q=>q.measured_at===p.measured_at),previous=all[i-1];
       const hours=previous?(Date.parse(p.measured_at)-Date.parse(previous.measured_at))/3600000:0;
-      const delta=previous&&hours>=18&&hours<=30&&(!ppHealthCounters.has(m.id)||(ppHealthSamePeriod(p,previous)&&p.value>=previous.value))?p.value-previous.value:null;
+      const delta=previous&&hours>=6&&hours<=48&&(!ppHealthPeriodMetrics.has(m.id)||(ppHealthSamePeriod(p,previous)&&p.value>=previous.value))?p.value-previous.value:null;
       return {p,delta,hours};
     });
     const max=Math.max(1,...entries.map(x=>Math.abs(x.delta??0)));
@@ -246,7 +251,7 @@ function ppHealthTrendDetails(m,format,history,days=1) {
       change.append(ppAdminEl('span','',ppAdminTr('Change','Прирост')),ppAdminEl('strong','',delta===null?'—':ppHealthSigned(delta,v=>ppHealthDeltaFormat(m,v,format))+' · '+ppAdminFmt(Math.round(hours*10)/10)+' '+ppAdminTr('h','ч')));
       line.append(labels,change);
       if(delta!==null)line.append(bar);
-      if(ppHealthCounters.has(m.id))line.append(ppAdminEl('small','pp-admin-muted',ppAdminTr('Period reset','Сброс периода')+': '+ppAdminDate(p.reset_at)));
+      if(ppHealthPeriodMetrics.has(m.id))line.append(ppAdminEl('small','pp-admin-muted',ppAdminTr('Period reset','Сброс периода')+': '+ppAdminDate(p.reset_at)));
       list.append(line);
     }
   };
@@ -328,7 +333,7 @@ function ppHealthRow(data,metric,history,days=1) {
   dd.append(ppAdminEl('strong','pp-health-number',observed));
   if (source === 'usage') {
     const line = ppAdminEl('div','pp-health-line');
-    const percent = quota && state !== 'unavailable' ? ppAdminFmt(Math.floor(quota.percent*10)/10)+'%' : '—';
+    const percent = quota && state !== 'unavailable' ? (quota.percent>0&&quota.percent<0.1?ppAdminTr('<0.1%','<0,1%'):ppAdminFmt(Math.floor(quota.percent*10)/10)+'%') : '—';
     line.append(ppAdminEl('span','pp-health-limit',ppAdminTr('of','из')+' '+(ppHealthNumber(row?.quota)>0?format(row.quota):'—')),
       ppAdminEl('span','pp-health-percent',percent));
     dd.append(line);

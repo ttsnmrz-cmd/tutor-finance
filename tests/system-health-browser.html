@@ -26,6 +26,9 @@ const supabaseClient={supabaseUrl:'https://synthetic.invalid',rpc:async name=>{
     egress_uncached:{value:60,quota:100,measured_at:now,reset_at:reset},
     egress_cached:{value:80,quota:100,measured_at:now,reset_at:reset},
     logs_ingest:{value:105,quota:100,measured_at:now,reset_at:reset},
+    log_query:{value:78335000000,quota:100000000000,measured_at:now,reset_at:reset},
+    realtime_peak_connections:{value:11,quota:200,measured_at:now,reset_at:reset},
+    monthly_active_users:{value:14,quota:50000,measured_at:now,reset_at:reset},
     rest_requests:{value:0,measured_at:now},
     realtime_requests:{value:5,measured_at:past},
     fair_use:{event_at:deadline,measured_at:now},
@@ -101,7 +104,10 @@ const supabaseClient={supabaseUrl:'https://synthetic.invalid',rpc:async name=>{
     check(small.querySelector('.pp-health-alerts').getBoundingClientRect().height<=42,'two-warning overview should fit compact row');
     small.remove();
   }
-  check(panel.querySelectorAll('.pp-health-card.quota [data-metric]').length===7,'quota grid metric count');
+  check(panel.querySelectorAll('.pp-health-card.quota [data-metric]').length===10,'quota grid metric count');
+  check(row('Log query').querySelector('.pp-health-percent').textContent==='78.3%','log query quota');
+  check(row('Realtime peak connections').querySelector('.pp-health-percent').textContent==='5.5%','peak quota');
+  check(row('Monthly active users').querySelector('.pp-health-percent').textContent==='<0.1%','tiny nonzero MAU quota');
   check(row('Database size').querySelector('strong').textContent==='1 KiB','binary unit mislabeled');
   check(row('Uncached egress').querySelector('.pp-health-progress i').style.width==='60%','warning bar');
   check(row('Log ingestion').querySelector('.pp-health-progress i').style.width==='100%','over-limit bar not capped');
@@ -212,6 +218,11 @@ const supabaseClient={supabaseUrl:'https://synthetic.invalid',rpc:async name=>{
   const counter=ppHealthModel(snapshot.data,ppHealthGroups[1][1][2]);
   check(ppHealthTrend(counter,{series:{egress_uncached:[{measured_at:at,value:90,reset_at:new Date(reset).toISOString()}]}}).status==='unavailable','counter decrease');
   check(ppHealthTrend(counter,{series:{egress_uncached:[{measured_at:at,value:90,reset_at:'2029-12-01T00:00:00.000Z'}]}}).status==='reset','reset treated as negative growth');
+  const longer=new Date(Date.parse(now)-39.6*3600000).toISOString();
+  const longTrend=ppHealthTrendDetails(counter,ppAdminFmt,{series:{egress_uncached:[{measured_at:longer,value:30,quota:100,reset_at:new Date(reset).toISOString()}]}});
+  check(longTrend.querySelector('.pp-health-history-point .pp-health-progress i')?.style.width==='100%','39.6h growth bar missing');
+  const peak=ppHealthModel(snapshot.data,ppHealthGroups[1][1].find(x=>x[0]==='realtime_peak_connections'));
+  check(ppHealthTrend(peak,{series:{realtime_peak_connections:[{measured_at:at,value:10,quota:200,reset_at:'2029-12-01T00:00:00.000Z'}]}}).status==='reset','peak reset compared');
   const clock=Date.parse(now);
   const ts=n=>new Date(clock-n*86400000).toISOString();
   const period=new Date(clock+10*86400000).toISOString();
