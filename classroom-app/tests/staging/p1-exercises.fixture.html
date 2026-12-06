@@ -1237,7 +1237,7 @@ try{
  const driveBlock={...editedMedia,externalMedia:[{id:'drive-test',kind:'video',url:driveShare,caption:'Drive caption'}]};
  mount(React.createElement(MediaPreview,{block:driveBlock,scope:''}));
  check(!holder.querySelector('iframe'),'Drive loaded without a click');
- check(holder.querySelector('a[href*="drive.google.com"]')?.href===driveVideo(driveShare)?.view,'Drive fallback URL incorrect');
+ check(!holder.querySelector('a[href*="drive.google.com"]'),'Drive must not display an external link below the player');
  const drivePlay=holder.querySelector('button[aria-label="Load Google Drive video"]');
  check(drivePlay,'Drive play button missing');
  flushSync(()=>drivePlay.click());
