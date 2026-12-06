@@ -182,20 +182,21 @@ export function captureTextHighlight(root,range){
  const a={kind:'text-range',blockId:block.getAttribute('data-preview-element'),quote:text.slice(start,end),prefix:text.slice(Math.max(0,start-32),start),suffix:text.slice(end,end+32)};
  return validTextHighlightAnchor(a)&&findTextHighlight(text,a)===start?a:null;
 }
-export function resolveTextHighlightRects(root,a){
+export function resolveTextHighlightRanges(root,a){
  if(!root||!validTextHighlightAnchor(a))return [];
  const block=[...root.querySelectorAll('[data-preview-element]')].find(el=>el.getAttribute('data-preview-element')===a.blockId);
  if(!block)return [];
  const nodes=textNodes(block),text=nodes.map(n=>n.nodeValue).join('');
  const start=findTextHighlight(text,a);if(start<0)return [];
- const end=start+a.quote.length,rects=[];let offset=0;
+ const end=start+a.quote.length,ranges=[];let offset=0;
  for(const node of nodes){
   const next=offset+node.length,from=Math.max(start,offset),to=Math.min(end,next);
   if(to>from){
    const range=document.createRange();range.setStart(node,from-offset);range.setEnd(node,to-offset);
-   for(const r of range.getClientRects())if(r.width>0&&r.height>0)rects.push(r);
+   ranges.push(range);
   }
   offset=next;if(offset>=end)break;
  }
- return rects;
+ return ranges;
 }
+export function resolveTextHighlightRects(root,a){return resolveTextHighlightRanges(root,a).flatMap(range=>[...range.getClientRects()].filter(r=>r.width>0&&r.height>0));}
