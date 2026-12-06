@@ -7,7 +7,8 @@ CREATE TABLE public.live_material_append_revisions (
  snapshot_id uuid NOT NULL,
  revision integer NOT NULL CHECK(revision>0),
  source_revision integer NOT NULL,
- body jsonb NOT NULL CHECK(jsonb_typeof(body)='object'),
+ added_blocks jsonb NOT NULL CHECK(jsonb_typeof(added_blocks)='array'),
+ added_stages jsonb NOT NULL CHECK(jsonb_typeof(added_stages)='array'),
  added_count integer NOT NULL CHECK(added_count>0),
  created_at timestamptz NOT NULL DEFAULT now(),
  PRIMARY KEY(snapshot_id,revision),
@@ -19,8 +20,18 @@ REVOKE ALL ON public.live_material_append_revisions FROM PUBLIC,anon,authenticat
 -- Internal helper, reached only through the existing authorized material readers.
 CREATE FUNCTION public.pp_live_effective_material(p_snapshot_id uuid,p_original jsonb)
 RETURNS jsonb LANGUAGE sql STABLE SECURITY INVOKER SET search_path='' AS $$
- SELECT coalesce((SELECT r.body FROM public.live_material_append_revisions r
- WHERE r.snapshot_id=p_snapshot_id ORDER BY r.revision DESC LIMIT 1),p_original);
+ WITH deltas AS MATERIALIZED (
+  SELECT revision,added_blocks,added_stages FROM public.live_material_append_revisions WHERE snapshot_id=p_snapshot_id
+ )
+ SELECT CASE WHEN NOT EXISTS(SELECT 1 FROM deltas) THEN p_original ELSE
+  jsonb_set(jsonb_set(p_original,'{blocks}',(p_original->'blocks')||coalesce((
+   SELECT jsonb_agg(b.value ORDER BY d.revision,b.ord) FROM deltas d
+   CROSS JOIN LATERAL jsonb_array_elements(d.added_blocks) WITH ORDINALITY AS b(value,ord)
+  ),'[]'::jsonb)),'{stages}',(p_original->'stages')||coalesce((
+   SELECT jsonb_agg(st.value ORDER BY d.revision,st.ord) FROM deltas d
+   CROSS JOIN LATERAL jsonb_array_elements(d.added_stages) WITH ORDINALITY AS st(value,ord)
+  ),'[]'::jsonb))
+ END;
 $$;
 REVOKE ALL ON FUNCTION public.pp_live_effective_material(uuid,jsonb) FROM PUBLIC,anon,authenticated;
 
@@ -68,7 +79,7 @@ GRANT EXECUTE ON FUNCTION public.get_live_append_revision(uuid,uuid) TO authenti
 CREATE FUNCTION public.apply_live_added_exercises(p_session_id uuid,p_snapshot_id uuid,p_expected_revision integer,p_source_revision integer)
 RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$
 DECLARE s public.live_sessions%ROWTYPE; m public.live_material_snapshots%ROWTYPE;
- current_body jsonb; source_body jsonb; added jsonb; added_stages jsonb; next_body jsonb;
+ current_body jsonb; source_body jsonb; added jsonb; new_stages jsonb;
  current_revision integer; added_count integer;
 BEGIN
  IF auth.uid() IS NULL THEN RAISE EXCEPTION 'Authentication required' USING ERRCODE='42501'; END IF;
@@ -119,14 +130,14 @@ BEGIN
  INTO added FROM candidate;
  added_count:=jsonb_array_length(added);
  IF added_count=0 THEN RETURN jsonb_build_object('revision',current_revision,'added',0); END IF;
- SELECT coalesce(jsonb_agg(st.value ORDER BY st.ord),'[]'::jsonb) INTO added_stages
+ SELECT coalesce(jsonb_agg(st.value ORDER BY st.ord),'[]'::jsonb) INTO new_stages
  FROM jsonb_array_elements(source_body->'stages') WITH ORDINALITY AS st(value,ord)
  WHERE NOT EXISTS(SELECT 1 FROM jsonb_array_elements(current_body->'stages') AS old(value) WHERE old.value->>'id'=st.value->>'id')
  AND EXISTS(SELECT 1 FROM jsonb_array_elements(added) AS b(value) WHERE b.value->>'stage'=st.value->>'id');
 
- next_body:=jsonb_set(jsonb_set(current_body,'{blocks}',(current_body->'blocks')||added),'{stages}',(current_body->'stages')||added_stages);
- INSERT INTO public.live_material_append_revisions(session_id,snapshot_id,revision,source_revision,body,added_count)
- VALUES(s.id,m.id,current_revision+1,p_source_revision,next_body,added_count);
+ -- Store only the appended delta, not another full copy of the lesson.
+ INSERT INTO public.live_material_append_revisions(session_id,snapshot_id,revision,source_revision,added_blocks,added_stages,added_count)
+ VALUES(s.id,m.id,current_revision+1,p_source_revision,added,new_stages,added_count);
  -- No changes to the original snapshot, progress rows/revisions, participant IDs,
  -- notes, homework, session timing or completion state.
  RETURN jsonb_build_object('revision',current_revision+1,'added',added_count);
