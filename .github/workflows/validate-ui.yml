@@ -151,7 +151,7 @@ jobs:
           node --test tests/legacy-lesson-package.test.mjs
           node --test tests/inline-choice-bulk.test.mjs
           node --test tests/student-vocabulary.test.mjs
-          node --test tests/vocabulary-capture.test.mjs
+          node --test tests/vocabulary-capture.test.mjs tests/vocabulary-groups.test.mjs
           node --test tests/lookup-ipa.test.mjs
           node --test tests/lesson-feedback.test.mjs
           node --test tests/lesson-price-status.test.mjs tests/telegram-schedule-dialog.test.mjs tests/student-finance-refresh.test.mjs tests/ordering-state.test.mjs tests/filler-question-defaults.test.mjs
@@ -175,6 +175,9 @@ jobs:
           "$chrome" --headless=new --no-sandbox --disable-dev-shm-usage --virtual-time-budget=20000 --dump-dom http://127.0.0.1:8769/tests/staging/student-vocabulary.fixture.html > /tmp/student-vocabulary.html
           grep -oE '<output id="result">[^<]*</output>' /tmp/student-vocabulary.html
           grep -q '<output id="result">PASS' /tmp/student-vocabulary.html
+          "$chrome" --headless=new --no-sandbox --disable-dev-shm-usage --virtual-time-budget=20000 --dump-dom 'http://127.0.0.1:8769/tests/staging/student-vocabulary-groups.fixture.html?test=1' > /tmp/student-vocabulary-groups.html
+          grep -oE '<output id="result">[^<]*</output>' /tmp/student-vocabulary-groups.html
+          grep -q '<output id="result">PASS' /tmp/student-vocabulary-groups.html
           "$chrome" --headless=new --no-sandbox --disable-dev-shm-usage --virtual-time-budget=20000 --dump-dom http://127.0.0.1:8769/tests/staging/vocabulary-trainer.fixture.html > /tmp/vocabulary-trainer.html
           grep -oE '<output id="result">[^<]*</output>' /tmp/vocabulary-trainer.html
           grep -q '<output id="result">PASS' /tmp/vocabulary-trainer.html

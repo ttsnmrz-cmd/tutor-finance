@@ -1,0 +1,42 @@
+<!doctype html><html lang="en" data-theme="light"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>#99 — My Vocabulary local preview</title>
+<link rel="stylesheet" href="../../../legacy/css/design-system.css"><link rel="stylesheet" href="../../../legacy/css/style.css">
+<style>body{margin:0;padding:16px;background:var(--bg,#f4f1f8);color:var(--ink,#24212b);font:14px system-ui}html[data-theme=dark] body{background:#211c2b;color:#eee}#preview-controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 auto 12px;max-width:1008px}#pp-vocabulary-dialog{position:relative!important;inset:auto!important;margin:0 auto!important;transform:none!important;display:flex!important;max-height:calc(100vh - 100px)!important;background:var(--card-bg,#fff);color:var(--ink,#222);border-radius:10px;padding:12px;box-sizing:border-box}html[data-theme=dark] #pp-vocabulary-dialog{background:#302a3b;color:#eee;--soft:#413451;--ink:#eee;--card-bg:#302a3b;--line:#685a7a}#pp-vocabulary-dialog .pp-vocabulary-host{min-height:0;max-height:100%;width:100%;display:flex;flex-direction:column}#preview-controls select,#preview-controls button{font:inherit;padding:5px 8px}</style>
+</head><body><div id="preview-controls"><strong>#99 · Local preview · synthetic data only</strong><label>Language <select id="lang"><option>en</option><option>ru</option><option>pl</option></select></label><button id="theme">Light / dark</button><button id="reset">Reset mock data</button><output id="result"></output></div><div id="pp-vocabulary-dialog"><div id="target" style="width:100%;min-height:0"></div></div>
+<script type="module">
+import React from 'react';import {createRoot} from 'react-dom/client';import {flushSync} from 'react-dom';
+import {StudentVocabulary} from '../../src/builder/StudentVocabulary.tsx';
+import {setLanguage} from '../../src/i18n.ts';
+import '../../src/builder/builder.css';
+setLanguage('en');
+const initial=[{word:'reliable',ipa:'[rɪˈlaɪəbl]',translation:'надёжный'},{word:'boarding pass',ipa:'[ˈbɔːdɪŋ pɑːs]',translation:'посадочный талон'},{word:'tarmac',ipa:'[ˈtɑːmæk]',translation:'перрон'},{word:'stranded',ipa:'[ˈstrændɪd]',translation:'застрявший'},{word:'overbooked',ipa:'[ˌəʊvəˈbʊkt]',translation:'переполненный'},{word:'jet lag',ipa:'[ˈdʒet læɡ]',translation:'смена часовых поясов'},{word:'ground crew',ipa:'',translation:''}];
+const airport={id:'lesson:1',title:'At the Airport',date:'2026-12-01'},flight={id:'lesson:2',title:'The Hidden Cost of Flying',date:'2026-12-04'},homework={id:'homework:1',title:'Flight vocabulary — Homework',date:'2026-12-05'};
+const metadata={'boarding pass':{addedAt:'2026-12-01T10:00:00Z',sources:[airport]},tarmac:{addedAt:'2026-12-01T10:01:00Z',sources:[airport,flight]},stranded:{addedAt:'2026-12-04T10:00:00Z',sources:[flight,homework]},overbooked:{addedAt:'2026-12-04T10:01:00Z',sources:[flight]},'jet lag':{addedAt:'2026-12-05T10:00:00Z',sources:[homework]},'ground crew':{addedAt:'2026-12-05T10:01:00Z',sources:[homework]}};
+let words=structuredClone(initial),revision=1,instance=0;
+const client={async rpc(name,p){if(p.p_access_token!=='preview-only')throw Error('wrong mock token');if(name==='get_secure_student_vocabulary')return {data:{revision,words:structuredClone(words)}};if(name==='save_secure_student_vocabulary'){if(p.p_expected_revision!==revision)return {error:{code:'PT409'}};words=structuredClone(p.p_words);return {data:++revision};}throw Error('Unexpected mock RPC');}};
+const root=createRoot(document.querySelector('#target'));
+function render(){root.render(React.createElement(StudentVocabulary,{key:instance,client,token:'preview-only',previewGrouping:metadata,onClose:()=>document.querySelector('#result').textContent='Preview only — Reset to reopen'}));}
+document.querySelector('#lang').onchange=e=>setLanguage(e.target.value);
+document.querySelector('#theme').onclick=()=>document.documentElement.dataset.theme=document.documentElement.dataset.theme==='dark'?'light':'dark';
+document.querySelector('#reset').onclick=()=>{words=structuredClone(initial);revision=1;instance++;render();};
+render();
+if(new URLSearchParams(location.search).has('test')){
+ const check=(v,m)=>{if(!v)throw Error(m)};
+ const wait=async f=>{for(let i=0;i<100;i++){if(f())return;await new Promise(r=>setTimeout(r,20));}throw Error('UI timeout');};
+ const q=s=>document.querySelector(s),click=s=>{check(q(s),'missing '+s);flushSync(()=>q(s).click());};
+ try{
+  await wait(()=>q('.pp-vocabulary-add-menu'));
+  check(!q('.pp-vocabulary-preview-save')&&!q('.pp-vocabulary-add')&&!q('.pp-vocabulary-sort-toggle select'),'idle header not compact');
+  click('.pp-vocabulary-sort-toggle');check(q('#pp-vocabulary-sort-options'),'sort popover');
+  click('#pp-vocabulary-sort-options button:nth-child(3)');check(!q('#pp-vocabulary-sort-options'),'sort should close');
+  click('.pp-vocabulary-group-toggle');check(!q('.pp-vocabulary-group'),'flat view');
+  click('.pp-vocabulary-group-toggle');check(q('.pp-vocabulary-group'),'grouped view');
+  click('.pp-vocabulary-add-menu');check(q('#pp-vocabulary-add-options'),'add popover');
+  click('#pp-vocabulary-add-options button:nth-child(2)');check(q('textarea')&&q('.pp-vocabulary-back'),'bulk and return');
+  const input=q('textarea');flushSync(()=>{Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set.call(input,'test | translation');input.dispatchEvent(new Event('input',{bubbles:true}));});
+  check(q('.pp-vocabulary-preview-save'),'dirty save missing');click('.pp-vocabulary-preview-save');
+  await wait(()=>revision===2&&!q('.pp-vocabulary-preview-save')&&q('.pp-vocabulary-add-menu'));
+  click('.pp-vocabulary-add-menu');click('#pp-vocabulary-add-options button:first-child');check(q('.pp-vocabulary-preview-save'),'new blank not dirty');
+  q('#result').textContent='PASS compact vocabulary toolbar, sorting, group toggle, bulk save and add';
+ }catch(e){q('#result').textContent='FAIL '+e.message;}
+}
+</script></body></html>
