@@ -252,8 +252,12 @@ const supabaseClient={supabaseUrl:'https://synthetic.invalid',rpc:async name=>{
   check(aged.series.database_bytes.length===1,'retention failed');
   check(ppHealthDeltaFormat(counter,1e6,ppAdminFmt)==='1 MB','small usage delta rounded to zero');
   fail=true;
-  await ppAdminLoadHealth(true);
+  const refreshPending=ppAdminLoadHealth(true);
+  const status=panel.querySelector('.pp-health-refresh-status');
+  check(status?.closest('.pp-health-heading')&&status.parentElement.querySelector('h2')&&status.closest('.pp-health-heading').getAttribute('aria-busy')==='true','loading status must share heading and retain accessible busy state');
+  await refreshPending;
   check(healthCalls===2 && panel.textContent.includes('Не удалось обновить данные'),'refresh failure not reported');
+  check(panel.querySelector('.pp-health-refresh-status')?.closest('.pp-health-heading')&&!panel.querySelector('.pp-health-page > .pp-health-refresh-status'),'refresh error must remain visible without dedicated status row');
   check(row('Размер БД').querySelector('strong').textContent!=='—','refresh discarded last sample');
   fail=false;window.testServerHistory=true;
   await ppAdminLoadHealth(true);
