@@ -1162,6 +1162,32 @@ try{
   flushSync(()=>{editor.append(document.createTextNode(' Now answer.'));editor.dispatchEvent(new Event('input',{bubbles:true}));});
   check(saved.instructions===''&&!saved.editorFormatting.instructions&&saved.content.includes('Decide whether true.')&&saved.content.includes('Listen carefully.')&&saved.items===block.items,'unified save lost text, answer keys or left duplicate instructions');
   check(saved.editorFormatting.content.html.includes('<strong>')&&saved.editorFormatting.content.html.includes('<em>'),'unified save lost rich formatting');
+  const inlineId='12345678-1234-4123-8123-123456789012';
+  const inline={...base,id:'unified-inline-text',type:'text',choiceMode:'inline',instructions:'Choose the correct option.',content:'We ⟦choice:'+inlineId+'⟧ home.',items:[{inlineChoiceId:inlineId,prompt:'went',expected:'went',options:['go','went'],choiceAnswerIndex:1}],editorFormatting:{instructions:{plain:'Choose the correct option.',html:'<strong>Choose the correct option.</strong>'}}};
+  let savedInline=inline;
+  function InlineTextFixture(){const [current,setCurrent]=useState(inline);return React.createElement(ExerciseEditor,{block:current,onChange:next=>{savedInline=next;setCurrent(next);},onSave:()=>{},saveStatus:'saved'});}
+  mount(React.createElement(InlineTextFixture));
+  const field=holder.querySelector('.mb-inline-editable');
+  check(!holder.querySelector('[data-exercise-field]')&&field?.querySelector('strong')?.textContent==='Choose the correct option.'&&field.querySelector('[data-choice]')&&savedInline===inline,'inline passage must include legacy instruction without extra text or rewrite');
+  flushSync(()=>{field.append(document.createTextNode(' Now.'));field.dispatchEvent(new Event('input',{bubbles:true}));});
+  check(savedInline.instructions===''&&savedInline.content.includes('Choose the correct option.')&&savedInline.items[0]?.inlineChoiceId===inlineId&&savedInline.items[0]?.choiceAnswerIndex===1,'inline merge lost text or answer key');
+  const normalGap={...base,id:'unified-gap-text',type:'gaps',choiceMode:'typed',content:'I __ every day.',instructions:'Complete the sentence.',items:[{prompt:'work',expected:'work'}]};
+  let savedGap=normalGap;
+  function GapTextFixture(){const [current,setCurrent]=useState(normalGap);return React.createElement(ExerciseEditor,{block:current,onChange:next=>{savedGap=next;setCurrent(next);},onSave:()=>{},saveStatus:'saved'});}
+  mount(React.createElement(GapTextFixture));
+  const gapField=holder.querySelector('.mb-gap-editable');
+  check(!holder.querySelector('[data-exercise-field]')&&gapField?.textContent.includes('Complete the sentence.')&&gapField.querySelectorAll('[data-gap]').length===1&&savedGap===normalGap,'gap passage must include legacy instruction without extra text or rewrite');
+  check(holder.querySelector('.mb-format-toolbar [aria-label="Bold"]'),'typed gap main text must have full formatting toolbar');
+  flushSync(()=>{gapField.append(document.createTextNode(' Now.'));gapField.dispatchEvent(new Event('input',{bubbles:true}));});
+  check(savedGap.instructions===''&&savedGap.content.includes('Complete the sentence.')&&savedGap.items.length===1&&savedGap.items[0].expected==='work','gap merge lost instruction or answer');
+  mount(React.createElement(ExerciseEditor,{block:{...inline,id:'empty-inline-text',instructions:'',editorFormatting:{}},onChange:()=>{},onSave:()=>{},saveStatus:'saved'}));
+  check(!holder.querySelector('[data-exercise-field]'),'empty inline supporting text must not render Add text');
+  mount(React.createElement(ExerciseEditor,{block:{...normalGap,id:'empty-gap-text',instructions:''},onChange:()=>{},onSave:()=>{},saveStatus:'saved'}));
+  check(!holder.querySelector('[data-exercise-field]'),'empty gap supporting text must not render Add text');
+  mount(React.createElement(ExerciseEditor,{block:{...normalGap,id:'plain-gap-text',choiceMode:undefined,instructions:''},onChange:()=>{},onSave:()=>{},saveStatus:'saved'}));
+  check(!holder.querySelector('[data-exercise-field]')&&holder.querySelector('.mb-gap-editable')&&holder.querySelector('.mb-format-toolbar [aria-label="Bold"]'),'Gap Fill must have one fully formatted main editor');
+  mount(React.createElement(ExerciseEditor,{block:{...base,id:'text-reading-editor',type:'text',content:'Read the text.',items:[]},onChange:()=>{},onSave:()=>{},saveStatus:'saved'}));
+  check(!holder.querySelector('[data-exercise-field]')&&holder.querySelector('.mb-rich-input')&&holder.querySelector('.mb-format-toolbar [aria-label="Bold"]'),'Text / Reading must have one fully formatted main editor');
   const gap={...base,id:'separate-gap-text',type:'gaps',choiceMode:'typed',content:'I __ every day.',instructions:'Complete __ as shown.',items:[{prompt:'',expected:'work'}]};
   mount(React.createElement(ExerciseEditor,{block:gap,onChange:()=>{},onSave:()=>{},saveStatus:'saved'}));
   check(holder.querySelectorAll('[data-exercise-field]').length===1&&holder.querySelector('[data-exercise-field] strong')?.textContent==='Exercise text','tokenized passage must keep independent supporting text under the same label');
