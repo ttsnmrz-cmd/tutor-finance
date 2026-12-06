@@ -59,7 +59,7 @@ export function parseVocabularyGrouping(value:unknown):PreviewGrouping{
   const sources:PreviewSource[]=raw.sources.map((s:unknown)=>{
    if(!s||typeof s!=='object')throw Error('Invalid vocabulary source');
    const src=s as Record<string,unknown>;
-   if(typeof src.id!=='string'||!src.id||typeof src.title!=='string'||(src.date!=null&&(typeof src.date!=='string'||!/^\\d{4}-\\d{2}-\\d{2}$/.test(src.date))))throw Error('Invalid vocabulary source');
+   if(typeof src.id!=='string'||!src.id||typeof src.title!=='string'||(src.date!=null&&(typeof src.date!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(src.date))))throw Error('Invalid vocabulary source');
    return {id:src.id,title:src.title,date:typeof src.date==='string'?src.date:undefined};
   });
   const k=wordKey(word);if(Object.hasOwn(metadata,k))throw Error('Duplicate vocabulary metadata key');metadata[k]={addedAt,sources};
