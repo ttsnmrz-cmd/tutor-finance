@@ -6,7 +6,7 @@ import {setLanguage} from '../../src/i18n.ts';
 setLanguage('en');
 const check=(v,m)=>{if(!v)throw Error(m)},root=createRoot(document.querySelector('#target'));
 let clicks=0,revision=1,words=[{word:'seat',ipa:'',translation:'сиденье'}];window.ppOpenStudentVocabulary=()=>{clicks++;return true;};
-const client={async rpc(name,p){if(p.p_access_token!=='test')throw Error('wrong token');if(name==='get_secure_student_vocabulary')return {data:{revision,words}};if(name==='save_secure_student_vocabulary'){if(p.p_expected_revision!==revision)return {error:{code:'PT409'}};words=p.p_words;return {data:++revision};}throw Error('unexpected RPC');}};
+const client={async rpc(name,p){if(p.p_access_token!=='test')throw Error('wrong token');if(name==='get_secure_student_vocabulary_groups')return {error:{code:'PGRST202'}};if(name==='get_secure_student_vocabulary')return {data:{revision,words}};if(name==='save_secure_student_vocabulary'){if(p.p_expected_revision!==revision)return {error:{code:'PT409'}};words=p.p_words;return {data:++revision};}throw Error('unexpected RPC');}};
 // Match the accessible label, excluding decorative icons hidden from assistive technology.
 const buttonLabel=x=>{if(x.hasAttribute('aria-label'))return x.getAttribute('aria-label');const copy=x.cloneNode(true);copy.querySelectorAll('[aria-hidden="true"]').forEach(icon=>icon.remove());return copy.textContent.trim().replace(/\s+/g,' ');};
 const button=t=>[...document.querySelectorAll('button')].find(x=>buttonLabel(x)===t);
