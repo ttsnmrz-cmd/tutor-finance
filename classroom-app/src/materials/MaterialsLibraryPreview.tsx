@@ -161,7 +161,7 @@ export function MaterialsLibraryPreview({user}:{user:string;onOld:()=>void}){
   if(epoch!==navigationEpoch.current||sourceEditRef.current!==editing)return;
   if(rpcError)throw Error(rpcError.code==='PT409'?t('live.appendRevisionConflict'):rpcError.message);
   if(!data||!Number.isInteger(data.added)||!Number.isInteger(data.revision))throw Error(t('live.appendUnknownResult'));
-  if(data.added===0)throw Error(t('live.noNewExercises'));
+  if(data.added===0)return t('live.noNewExercises');
   await returnFromSource(saved);
  }
  function closeSnapshot(){navigationEpoch.current++;setSnapshotLoading(false);setSourceEdit(null);setSnapshot(null);setLivePreview(false);setLiveSessionId(undefined);rememberLocation(null);void load();}
