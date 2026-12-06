@@ -87,6 +87,9 @@ export function StudentVocabulary({client,token,onClose,previewGrouping}:{client
  const matching=rows.map((w,i)=>({w,i})).filter(({w})=>!search||Object.values(w).join(' ').toLowerCase().includes(search.toLowerCase()));
  const visible=grouping?sortPreviewRows(matching,grouping,sort):matching.sort((a,b)=>sort==='alphabetical'?a.w.word.localeCompare(b.w.word,'en'):sort==='newest'?b.i-a.i:a.i-b.i);
  const groups=grouping&&grouped?groupPreviewRows(visible,grouping,sort):[];
+ const allGroupIds=grouping&&grouped?(search?groupPreviewRows(rows.map((w,i)=>({w,i})),grouping,sort):groups).map(g=>g.id):[];
+ const allGroupsCollapsed=allGroupIds.length>0&&allGroupIds.every(id=>collapsed.has(id));
+ const collapseLabel=allGroupsCollapsed?groupLabels.expandAll:groupLabels.collapseAll;
  const learnable=rows.filter(w=>w.word.trim());
  const ready=learnable.filter(w=>!excluded.has(key(w.word)));
  const practiceWords=practiceScope?ready.filter(w=>practiceScope.has(key(w.word))):ready;
@@ -117,6 +120,7 @@ export function StudentVocabulary({client,token,onClose,previewGrouping}:{client
      </div>}
     </div>
     {grouping&&<button type="button" className="pp-vocabulary-icon pp-vocabulary-group-toggle" aria-pressed={grouped} title={groupLabels.byLesson} aria-label={groupLabels.byLesson} disabled={busy} onClick={()=>{setToolbarMenu(null);setGrouped(v=>!v);}}><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M4 4h16M4 4v16m0-10h5m-5 8h5m4-8h7m-7 8h7"/></svg></button>}
+    {grouping&&grouped&&<button type="button" className="pp-vocabulary-icon pp-vocabulary-collapse-all" title={collapseLabel} aria-label={collapseLabel} disabled={busy||!allGroupIds.length} onClick={()=>{setToolbarMenu(null);setCollapsed(allGroupsCollapsed?new Set():new Set(allGroupIds));}}><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">{allGroupsCollapsed?<path d="m7 9 5-5 5 5M7 15l5 5 5-5"/>:<path d="m7 5 5 5 5-5M7 19l5-5 5 5"/>}</svg></button>}
     <div className="pp-vocabulary-menu-anchor">
      <button type="button" className="pp-vocabulary-icon pp-vocabulary-add-menu" title={grouping?groupLabels.addMenu:t('common.add')} aria-label={grouping?groupLabels.addMenu:t('common.add')} aria-expanded={toolbarMenu==='add'} aria-controls="pp-vocabulary-add-options" disabled={busy} onClick={()=>setToolbarMenu(v=>v==='add'?null:'add')}>+</button>
      {toolbarMenu==='add'&&<div id="pp-vocabulary-add-options" className="pp-vocabulary-toolbar-popover" role="group" aria-label={grouping?groupLabels.addMenu:t('common.add')}>
