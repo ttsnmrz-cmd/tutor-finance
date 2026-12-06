@@ -9,6 +9,7 @@ on:
       - docs/profiprofit-exchange-v1*.json
       - legacy/supabase/drafts/20261129_snapshot_progress_combined.sql
       - legacy/supabase/drafts/20261204_student_material_private_notes.sql
+      - legacy/supabase/drafts/20261206_live_append_exercises.sql
       - .github/workflows/check-snapshot-progress.yml
 permissions:
   contents: read

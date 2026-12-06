@@ -46,7 +46,7 @@ export function MaterialsLibraryPreview({user}:{user:string;onOld:()=>void}){
  const [snapshot,setSnapshot]=useState<{id:string;source_plan_id:string;body:LibraryPlan['body'];participants:string[];status?:string}|null>(null);
  const [snapshotLoading,setSnapshotLoading]=useState(false),[progressStudent,setProgressStudent]=useState('');
  const snapshotRef=useRef(snapshot);snapshotRef.current=snapshot;
- const [sourceEdit,setSourceEdit]=useState<{row:LibraryPlan;exercise?:string;snapshotId:string;sessionId:string}|null>(null);
+ const [sourceEdit,setSourceEdit]=useState<{row:LibraryPlan;exercise?:string;snapshotId:string;sessionId:string;appendRevision?:number}|null>(null);
  const sourceEditRef=useRef(sourceEdit);sourceEditRef.current=sourceEdit;
  const sourceNavigation=useMemo<MaterialLocation|undefined>(()=>sourceEdit?{folder:sourceEdit.row.section_id,material:sourceEdit.row.id,exercise:sourceEdit.exercise,preview:false}:undefined,[sourceEdit]);
  const openingSource=useRef(false);
@@ -126,12 +126,14 @@ export function MaterialsLibraryPreview({user}:{user:string;onOld:()=>void}){
   const epoch=navigationEpoch.current;
   openingSource.current=true;setError('');
   try{
-   const data=await repo.library();
+   const [data,revisionResult]=await Promise.all([repo.library(),supabase.rpc('get_live_append_revision',{p_session_id:session,p_snapshot_id:current.id})]);
    if(epoch!==navigationEpoch.current||snapshotRef.current?.id!==current.id)return;
+   // Old deployments remain usable until the additive migration is installed.
+   const appendRevision=!revisionResult.error&&Number.isInteger(revisionResult.data)&&revisionResult.data>=0?Number(revisionResult.data):undefined;
    if(document.querySelector('[data-snapshot-unsaved]')){setError(t('live.builderProgressPending'));return;}
    const row=data.drafts.find(d=>d.id===current.source_plan_id) as LibraryPlan|undefined;
    if(!row)throw Error(t('live.builderSourceMissing'));
-   setSourceEdit({row,exercise:row.body.blocks.some(b=>b.id===exercise)?exercise:row.body.blocks[0]?.id,snapshotId:current.id,sessionId:session});
+   setSourceEdit({row,exercise:row.body.blocks.some(b=>b.id===exercise)?exercise:row.body.blocks[0]?.id,snapshotId:current.id,sessionId:session,appendRevision});
   }catch(e){if(epoch===navigationEpoch.current)setError((e as Error).message);}
   finally{openingSource.current=false;}
  }
@@ -148,6 +150,19 @@ export function MaterialsLibraryPreview({user}:{user:string;onOld:()=>void}){
    setSnapshot(material);setProgressStudent(old=>material.participants.includes(old)?old:material.participants.length===1?material.participants[0]:'');
    setSourceEdit(null);setError('');
   }catch(e){if(epoch===navigationEpoch.current)setError((e as Error).message);}
+ }
+ async function applyFromSource(saved:PlanRow){
+  const editing=sourceEditRef.current;
+  if(!editing||editing.appendRevision===undefined||saved.id!==editing.row.id)throw Error(t('live.builderLessonMissing'));
+  const epoch=navigationEpoch.current;
+  const {data,error:rpcError}=await supabase.rpc('apply_live_added_exercises',{
+   p_session_id:editing.sessionId,p_snapshot_id:editing.snapshotId,p_expected_revision:editing.appendRevision,p_source_revision:saved.revision
+  });
+  if(epoch!==navigationEpoch.current||sourceEditRef.current!==editing)return;
+  if(rpcError)throw Error(rpcError.code==='PT409'?t('live.appendRevisionConflict'):rpcError.message);
+  if(!data||!Number.isInteger(data.added)||!Number.isInteger(data.revision))throw Error(t('live.appendUnknownResult'));
+  if(data.added===0)return t('live.noNewExercises');
+  await returnFromSource(saved);
  }
  function closeSnapshot(){navigationEpoch.current++;setSnapshotLoading(false);setSourceEdit(null);setSnapshot(null);setLivePreview(false);setLiveSessionId(undefined);rememberLocation(null);void load();}
  async function openEditor(row:LibraryPlan){if(!await allowSnapshotExit()||!await requestDraftExit())return;const epoch=++navigationEpoch.current;try{const data=await repo.library();if(epoch!==navigationEpoch.current)return;const fresh=data.drafts.find(d=>d.id===row.id) as LibraryPlan|undefined;if(!fresh)throw Error('Material not found.');setDrafts(data.drafts as LibraryPlan[]);ensureHistory();const next={folder:fresh.section_id,material:fresh.id};record(next);setNavigation(next);setFolder(fresh.section_id);setSourceEdit(null);setSnapshot(null);setSnapshotLoading(false);setLivePreview(false);setLiveSessionId(undefined);setEditor(fresh);setLegacyEditor(false);rememberLocation(fresh.id);setError('');}catch(e){setError((e as Error).message);}}
@@ -205,7 +220,7 @@ export function MaterialsLibraryPreview({user}:{user:string;onOld:()=>void}){
  if(initialRestore||snapshotLoading)return <section className="ml-preview local-materials-preview ml-builder-host" aria-busy="true"><div className="ml-restore-loading" role="status"><img className="ml-restore-logo" src="/legacy/ProfoProfit_logo%20svg.svg" alt="ProfiProfit"/><span>{getLanguage()==='en'?'Loading…':'Загрузка…'}</span></div></section>;
  if(sourceEdit&&snapshot?.id===sourceEdit.snapshotId&&liveSessionId===sourceEdit.sessionId){
   const row=sourceEdit.row;
-  return <section className="ml-preview local-materials-preview ml-builder-host"><div className="ml-preview-bar" role="status">{t('live.builderSourceOnly')}</div>{error&&<p role="alert">{error}</p>}<MaterialBuilder key={row.id+':live-source'} row={row} repository={repo} folderTitle={sections.find(f=>f.id===row.section_id)?.title||t('navigation.materials')} liveSourceEdit navigation={sourceNavigation} onBack={saved=>void returnFromSource(saved)} onLegacy={()=>{}}/></section>;
+  return <section className="ml-preview local-materials-preview ml-builder-host"><div className="ml-preview-bar" role="status">{t(sourceEdit.appendRevision===undefined?'live.builderSourceOnly':'live.builderAdditionsOnly')}</div>{error&&<p role="alert">{error}</p>}<MaterialBuilder key={row.id+':live-source'} row={row} repository={repo} folderTitle={sections.find(f=>f.id===row.section_id)?.title||t('navigation.materials')} liveSourceEdit navigation={sourceNavigation} onBack={saved=>void returnFromSource(saved)} onApplyLive={sourceEdit.appendRevision===undefined?undefined:applyFromSource} onLegacy={()=>{}}/></section>;
  }
  if(snapshot&&liveSessionId){const leave=async()=>{if(await allowSnapshotExit())closeSnapshot();};return <section className="ml-preview local-materials-preview ml-builder-host">{error&&<p role="alert">{error}</p>}{!progressStudent&&<div className="ml-preview-bar"><button type="button" onClick={leave}>← {t('materials.leaveLesson')}</button></div>}{snapshot.participants.length>1&&<select aria-label={getLanguage()==='en'?'Student progress':'Прогресс ученика'} value={progressStudent} onChange={async event=>{const value=event.target.value;if(await allowSnapshotExit())setProgressStudent(value);}}><option value="">{getLanguage()==='en'?'Select student':'Выберите ученика'}</option>{snapshot.participants.map((id,i)=><option key={id} value={id}>{participantNames[id]||((getLanguage()==='en'?'Student':'Ученик')+' '+(i+1))}</option>)}</select>}{progressStudent?<ExercisePreview key={snapshot.id+':'+progressStudent} plan={snapshot.body} selected={snapshot.body.blocks[0]?.id||''} liveSessionId={liveSessionId} scopeKey={'live-snapshot:'+snapshot.id+':'+progressStudent} studentName={participantNames[progressStudent]} assetScope={repo.recoveryKey} lessonActions={<>{snapshot.status==='active'&&<button type="button" className="mb-snapshot-change" onClick={async()=>{const host=window as Window & {openCalendarLivePicker?:(id:string)=>void};if(await allowSnapshotExit())host.openCalendarLivePicker?.(liveSessionId);}}>⇄ {t('materials.changeMaterial')}</button>}<button type="button" className="mb-snapshot-leave" onClick={leave}>← {t('materials.leaveLesson')}</button></>} snapshotReadOnly={!!snapshot.status&&snapshot.status!=='active'} onFinished={()=>setSnapshot(current=>current?.id===snapshot.id?{...current,status:'completed'}:current)} onEditSource={snapshot.status==='active'?id=>void openSourceBuilder(id):null} onBack={leave}/>:<p role="status">{getLanguage()==='en'?'Select a participant to load saved progress.':'Выберите ученика, чтобы загрузить прогресс.'}</p>}</section>;}
  if(editor){const back=(saved?:PlanRow)=>{navigationEpoch.current++;if(saved)setDrafts(old=>old.map(row=>row.id===saved.id&&row.revision<=saved.revision?{...row,...saved}:row));if(!livePreview){const next={folder:editor.section_id,material:null};record(next);setNavigation(next);setFolder(editor.section_id);}rememberLocation(null);setLivePreview(false);setLiveSessionId(undefined);setEditor(null);setLegacyEditor(false);void load();};const refreshBuilder=async()=>{const data=await repo.library();const row=data.drafts.find(r=>r.id===editor.id);if(row)setEditor(row as LibraryPlan);setLegacyEditor(false);rememberLocation(editor.id,'builder');};return legacyEditor?<section className="ml-preview local-materials-preview"><div className="ml-preview-bar"><span className="ml-badge">{t('materials.connected')}</span><button onClick={()=>void refreshBuilder()}>{t('materials.backBuilder')}</button></div><LessonStudio key={editor.id} user={user} repository={repo} initialDraft={editor} onBack={()=>void refreshBuilder()}/></section>:<section className="ml-preview local-materials-preview ml-builder-host">{livePreview&&liveSessionId&&<div className="ml-preview-bar"><button onClick={()=>{const host=window as Window & {openCalendarLivePicker?:(id:string)=>void};host.openCalendarLivePicker?.(liveSessionId);}}>⇄ {t('materials.changeMaterial')}</button><button type="button" onClick={()=>back()}>← {t('materials.leaveLesson')}</button></div>}<MaterialBuilder key={editor.id+(livePreview?':live':'')} startInPreview={livePreview} liveSessionId={livePreview?liveSessionId:undefined} row={editor} repository={repo} folderTitle={sections.find(f=>f.id===editor.section_id)?.title||t('navigation.materials')} navigation={livePreview?undefined:navigation?.material===editor.id?navigation:undefined} onNavigate={livePreview?undefined:(exercise,preview,replace)=>{const next={folder:editor.section_id,material:editor.id,exercise,preview};record(next,replace);}} onBack={back} onLegacy={row=>{setEditor({...editor,...row});setLegacyEditor(true);rememberLocation(editor.id,'studio');}}/></section>;}
