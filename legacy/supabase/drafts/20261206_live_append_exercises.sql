@@ -9,7 +9,7 @@ CREATE TABLE public.live_material_append_revisions (
  source_revision integer NOT NULL,
  added_blocks jsonb NOT NULL CHECK(jsonb_typeof(added_blocks)='array'),
  added_stages jsonb NOT NULL CHECK(jsonb_typeof(added_stages)='array'),
- added_count integer NOT NULL CHECK(added_count>0),
+ added_count integer NOT NULL CHECK(added_count>0 AND added_count=jsonb_array_length(added_blocks)),
  created_at timestamptz NOT NULL DEFAULT now(),
  PRIMARY KEY(snapshot_id,revision),
  FOREIGN KEY(session_id,snapshot_id) REFERENCES public.live_material_snapshots(session_id,id) ON DELETE CASCADE
@@ -50,6 +50,8 @@ BEGIN
   IF target IS NULL OR NOT EXISTS(SELECT 1 FROM pg_proc p WHERE p.oid=target AND p.prosecdef AND p.proowner=(SELECT oid FROM pg_roles WHERE rolname=current_user))
   THEN RAISE EXCEPTION 'Unexpected reader owner/security: %',item.signature; END IF;
   original:=replace(pg_get_functiondef(target),chr(13),'');
+  IF item.signature='public.get_public_student_lesson_material(uuid,bigint)' AND strpos(original,'public.pp_strip_private_material_notes(')=0 THEN
+   RAISE EXCEPTION 'Install the private material note projection before enabling additions'; END IF;
   IF length(original)-length(replace(original,item.old_text,''))<>length(item.old_text)
    OR strpos(original,'pp_live_effective_material')>0 THEN RAISE EXCEPTION 'Reader source drift: %',item.signature; END IF;
   patched:=replace(original,item.old_text,item.new_text);
@@ -110,6 +112,14 @@ BEGIN
    WHERE jsonb_typeof(e.value->'id') IS DISTINCT FROM 'string' OR btrim(e.value->>'id')='')
   OR (SELECT count(*) FROM jsonb_array_elements(arrays.items))<>(SELECT count(DISTINCT e.value->>'id') FROM jsonb_array_elements(arrays.items) AS e(value))
  ) THEN RAISE EXCEPTION 'Invalid or duplicate material IDs' USING ERRCODE='22023'; END IF;
+
+ -- Reject malformed new visible lesson blocks instead of silently omitting them.
+ IF EXISTS(SELECT 1 FROM jsonb_array_elements(source_body->'blocks') AS b(value)
+  WHERE NOT EXISTS(SELECT 1 FROM jsonb_array_elements(current_body->'blocks') AS old(value) WHERE old.value->>'id'=b.value->>'id')
+   AND coalesce(b.value->>'scope','lesson')<>'homework'
+   AND NOT coalesce((b.value->>'hiddenFromStudent')::boolean,false)
+   AND NOT EXISTS(SELECT 1 FROM jsonb_array_elements(source_body->'stages') AS st(value) WHERE st.value->>'id'=b.value->>'stage'))
+ THEN RAISE EXCEPTION 'New lesson exercise has no valid section' USING ERRCODE='22023'; END IF;
 
  -- Existing blocks, section metadata, order, and all answer semantics are untouched.
  -- New visible lesson blocks are appended in source order within each section;
