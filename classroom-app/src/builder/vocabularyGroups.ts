@@ -43,9 +43,9 @@ export function groupPreviewRows<T extends PreviewWord>(rows:readonly PreviewRow
 }
 // Localized vocabulary group labels; keep all supported languages in parity.
 export const previewGroupLabels={
- en:{back:'Back to words',shortPractice:'Practise',addMenu:'Add words',byLesson:'By lesson',other:'Other words',select:'Select words from',practice:'Practise group',noResults:'No matching words'},
- ru:{back:'К списку слов',shortPractice:'Тренировка',addMenu:'Добавить слова',byLesson:'По урокам',other:'Другие слова',select:'Выбрать слова из',practice:'Тренировать группу',noResults:'Слова не найдены'},
- pl:{back:'Do listy słów',shortPractice:'Ćwicz',addMenu:'Dodaj słowa',byLesson:'Według lekcji',other:'Inne słowa',select:'Wybierz słowa z',practice:'Ćwicz grupę',noResults:'Nie znaleziono słów'}
+ en:{back:'Back to words',shortPractice:'Practise',addMenu:'Add words',byLesson:'By lesson',collapseAll:'Collapse all',expandAll:'Expand all',other:'Other words',select:'Select words from',practice:'Practise group',noResults:'No matching words'},
+ ru:{back:'К списку слов',shortPractice:'Тренировка',addMenu:'Добавить слова',byLesson:'По урокам',collapseAll:'Свернуть все',expandAll:'Развернуть все',other:'Другие слова',select:'Выбрать слова из',practice:'Тренировать группу',noResults:'Слова не найдены'},
+ pl:{back:'Do listy słów',shortPractice:'Ćwicz',addMenu:'Dodaj słowa',byLesson:'Według lekcji',collapseAll:'Zwiń wszystkie',expandAll:'Rozwiń wszystkie',other:'Inne słowa',select:'Wybierz słowa z',practice:'Ćwicz grupę',noResults:'Nie znaleziono słów'}
 };
 
 /** Normalize server keys to match the dictionary lookup without trusting inherited object properties. */
