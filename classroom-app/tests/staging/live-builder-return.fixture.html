@@ -26,7 +26,8 @@ setProfiProfitSupabase({
   if(name==='get_teacher_live_snapshot')return {data:structuredClone(snapshot),error:null};
   if(name==='get_live_append_revision')return migrationAvailable?{data:appendRevision,error:null}:{error:{code:'PGRST202'}};
   if(name==='apply_live_added_exercises'){
-   appendCalls++;check(args.p_session_id===session&&args.p_snapshot_id===snapshotId&&args.p_source_revision===2&&args.p_expected_revision===0,'wrong apply identity or revision');
+   appendCalls++;check(args.p_session_id===session&&args.p_snapshot_id===snapshotId&&args.p_source_revision===2&&args.p_expected_revision===appendRevision,'wrong apply identity or revision');
+   if(appendRevision>0)return {data:{revision:appendRevision,added:0},error:null};
    snapshot.body=source;appendRevision++;return {data:{revision:appendRevision,added:1},error:null};
   }
   if(name==='get_snapshot_progress_with_status')return {data:{...structuredClone(progress),status:'active'},error:null};
@@ -75,7 +76,13 @@ try{
  host.querySelector('.mb-preview-back').click();
  await waitFor(()=>host.querySelector('.mb-apply-live'),'apply action not available after migration');
  check(host.textContent.includes('Existing exercises stay unchanged'),'additive scope not explained');
- host.querySelector('.mb-apply-live').click();
+ check(host.textContent.includes('automatically saved to the original material'),'persistent source autosave not explained');
+ const actions=where=>[...host.querySelectorAll(where+' button')].filter(b=>b.matches('.mb-source-save,.mb-mode-switch,.mb-builder-exit,.mb-apply-live')).map(b=>b.textContent.trim());
+ const top=actions('.mb-builder-toolbar'),bottom=actions('.mb-builder-bottom-actions');
+ check(top.length===3&&JSON.stringify(top)===JSON.stringify(bottom),'live toolbar and footer actions differ');
+ check(top[0]==='Save material'&&top[2]==='Add to current lesson','ambiguous live action labels');
+ check(!host.querySelector('.mb-save-add-exercise'),'ordinary add-exercise action shown in live source mode');
+ host.querySelector('.mb-builder-bottom-actions .mb-apply-live').click();
  await waitFor(()=>current('ex1')&&host.querySelector('[aria-label="3. New exercise"]'),'new exercise not applied or current exercise lost');
  check(appendCalls===1,'apply action did not run exactly once');
  check(progress.revision===1&&progress.state.answers['ex0:answers'][0]==='student answer','existing answer changed during apply');
@@ -85,6 +92,15 @@ try{
  host.querySelector('.mb-student-previous').click();
  await waitFor(()=>current('ex0')&&input()?.value==='student answer','old answer not restored after append');
  check(JSON.parse(sessionStorage.getItem('profiprofit:classroom:location:'+user)).sessionId===session,'active session was replaced');
- root.unmount();document.querySelector('#result').textContent='PASS conflict navigation, live Builder roundtrip and Drive exercise addition';
+ host.querySelector('.mb-preview-back').click();
+ await waitFor(()=>host.querySelector('.mb-builder-toolbar .mb-apply-live'),'Builder reopen missing');
+ host.querySelector('.mb-builder-toolbar .mb-apply-live').click();
+ const info=await waitFor(()=>document.querySelector('dialog.pp-app-dialog[open]'),'no-op notice missing');
+ check(info.querySelector('h2')?.textContent==='Material saved','no-op incorrectly reported as error');
+ check(info.textContent.includes('Homework, hidden exercises'),'excluded exercises not explained');
+ info.querySelector('[data-choice="ok"]').click();
+ await waitFor(()=>!host.querySelector('.mb-authoring[inert]'),'Builder did not unlock after notice');
+ check(appendCalls===2&&host.querySelector('.mb-authoring'),'no-op did not preserve editor');
+ root.unmount();document.querySelector('#result').textContent='PASS live Builder shared actions, informational no-op, Drive addition and conflict navigation';
 }catch(e){document.querySelector('#result').textContent='FAIL '+e.message;}
 </script></html>
