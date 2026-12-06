@@ -6,7 +6,7 @@
 <link rel="stylesheet" href="../legacy/css/design-system.css">
 <link rel="stylesheet" href="../legacy/css/landing-approved.css">
 <style>body{margin:0}.hidden{display:none!important}</style>
-<div id="teacher-app"><div class="native-workspace max-w-5xl"><section id="landing-page"><div class="lp-wrap"><h1>Landing</h1></div></section></div><div class="native-layout"><main id="teacher-main"><div class="mb-student-preview">Preview</div></main></div></div>
+<div id="teacher-app"><div class="native-workspace max-w-5xl"><section id="landing-page"><div class="lp-wrap"><header class="lp-nav"><div>ProfiProfit</div><div class="lp-actions"><select class="pp-language-select lp-button" aria-label="Language"><option>English</option><option>Русский</option><option>Polski</option></select><button class="lp-button">◐</button><button class="lp-button">Войти</button></div></header><h1>Landing</h1></div></section></div><div class="native-layout"><main id="teacher-main"><div class="mb-student-preview">Preview</div></main></div></div>
 <output id="result">PENDING</output>
 <script>
 try{
@@ -21,6 +21,10 @@ try{
   const r=landing.getBoundingClientRect();
   assert(r.left===0&&r.top===0&&Math.abs(r.width-root.clientWidth)<2,theme+' landing not full width');
   assert(getComputedStyle(wrap).paddingTop==='0px',theme+' workspace top gutter');
+  const select=landing.querySelector('select'), action=landing.querySelector('.lp-actions button');
+  const sr=select.getBoundingClientRect(),ar=action.getBoundingClientRect(),ss=getComputedStyle(select);
+  assert(sr.height>=40&&Math.abs(sr.height-ar.height)<5&&parseFloat(ss.paddingTop)+parseFloat(ss.paddingBottom)<sr.height-18,theme+' language selector text clipped');
+  for(let i=0;i<3;i++){select.selectedIndex=i;assert(select.selectedIndex===i,theme+' language option unavailable');}
   landing.classList.add('hidden');
   assert(getComputedStyle(shell).backgroundImage.includes('linear-gradient'),theme+' teacher wallpaper removed');
   assert(getComputedStyle(root).backgroundImage.includes('linear-gradient'),theme+' preview wallpaper removed');
