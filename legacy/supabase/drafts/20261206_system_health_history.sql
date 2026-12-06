@@ -22,7 +22,7 @@ CREATE OR REPLACE FUNCTION system_health_private.store_daily_sample(
 BEGIN
     IF p_value IS NULL OR p_measured_at IS NULL
        OR p_measured_at > statement_timestamp()
-       OR p_measured_at < statement_timestamp() - interval '90 days'
+       OR (p_measured_at AT TIME ZONE 'UTC')::date < (statement_timestamp() AT TIME ZONE 'UTC')::date - 89
        OR p_metric NOT IN ('database_bytes','storage_bytes','database_billing','storage_billing',
          'egress_uncached','egress_cached','logs_ingest','edge_invocations','realtime_messages')
     THEN RETURN; END IF;
@@ -69,7 +69,7 @@ BEGIN
     IF total_objects=sized_objects THEN
       PERFORM system_health_private.store_daily_sample('storage_bytes',sampled_at,coalesce(object_bytes,0),NULL,NULL);
     END IF;
-    DELETE FROM system_health_private.daily_history WHERE measured_at < sampled_at - interval '90 days';
+    DELETE FROM system_health_private.daily_history WHERE sample_day < (sampled_at AT TIME ZONE 'UTC')::date - 89;
 END;
 $$;
 REVOKE ALL ON FUNCTION system_health_private.capture_daily_resources() FROM PUBLIC,anon,authenticated;
@@ -94,7 +94,7 @@ BEGIN
         'measured_at',measured_at,'value',value,'quota',quota,'reset_at',reset_at
       ) ORDER BY measured_at) AS points
       FROM system_health_private.daily_history
-      WHERE measured_at >= statement_timestamp()-interval '90 days'
+      WHERE sample_day >= (statement_timestamp() AT TIME ZONE 'UTC')::date - 89
         AND measured_at <= statement_timestamp()
       GROUP BY metric
     ) grouped;

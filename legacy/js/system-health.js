@@ -153,7 +153,7 @@ function ppHealthTrend(m,history,now=Date.now(),days=1) {
   const current=m.state==='current' ? ppHealthPoint(m.id,m.row,now) : null;
   if (!current) return {status:'unavailable',points:(history?.series?.[m.id]||[]).filter(p=>Date.parse(p.measured_at)>=now-30*ppHealthDay && Date.parse(p.measured_at)<=now)};
   const t=Date.parse(current.measured_at);
-  const old=(history?.series?.[m.id]||[]).filter(p=>Date.parse(p.measured_at)<t);
+  const old=(history?.series?.[m.id]||[]).filter(p=>Date.parse(p.measured_at)<t && (!history?.server || p.measured_at.slice(0,10)!==current.measured_at.slice(0,10)));
   const points=[...old.filter(p=>Date.parse(p.measured_at)>=t-30*ppHealthDay),current];
   // Daily history retains the existing 6–48h comparison window.
   // Weekly/monthly samples must be near the chosen interval, not merely the oldest point.
@@ -284,7 +284,7 @@ function ppHealthHistoryActions(snapshot) {
       const url=URL.createObjectURL(new Blob([JSON.stringify(history,null,2)],{type:'application/json'}));
       const a=ppAdminEl('a');a.href=url;a.download='profiprofit-health-history.json';document.body.append(a);
       try{a.click();}finally{a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);}
-      snapshot.history=automatic?{...history,server:true}:history;snapshot.historyExport={at:new Date().toISOString(),measuredAt:snapshot.data.measured_at};ppHealthRenderPage();
+      if(!automatic)snapshot.history=history;snapshot.historyExport={at:new Date().toISOString(),measuredAt:snapshot.data.measured_at};ppHealthRenderPage();
       document.querySelector('.pp-health-history-save')?.focus();
     }catch{status.textContent=ppAdminTr('History could not be saved','Не удалось сохранить историю');status.dataset.historyState='error';}
   },'pp-health-history-save');
