@@ -685,7 +685,11 @@
       "sentence.position": "Position",
       "media.playDrive": "Load Google Drive video",
       "media.openDrive": "Open in Google Drive",
-      "media.driveHint": "Share the file with the student or allow anyone with the link to view. Playback is not synchronized."
+      "media.driveHint": "Share the file with the student or allow anyone with the link to view. Playback is not synchronized.",
+      "live.builderProgressPending": "Your lesson progress is not yet saved. Resolve the save status before opening Builder. You can continue the lesson.",
+      "live.builderSourceMissing": "The original material is no longer available. The current lesson remains open.",
+      "live.builderLessonMissing": "Could not reopen the lesson. Your material has been kept.",
+      "live.builderSourceOnly": "Editing the original material. Saved changes do not yet update this active lesson."
     },
     "ru": {
       "navigation.dashboard": "Главная",
@@ -1371,7 +1375,11 @@
       "sentence.position": "Позиция",
       "media.playDrive": "Загрузить видео с Google Диска",
       "media.openDrive": "Открыть на Google Диске",
-      "media.driveHint": "Откройте доступ ученику или всем, у кого есть ссылка. Воспроизведение не синхронизируется."
+      "media.driveHint": "Откройте доступ ученику или всем, у кого есть ссылка. Воспроизведение не синхронизируется.",
+      "live.builderProgressPending": "Прогресс урока ещё не сохранён. Перед открытием конструктора разрешите ошибку сохранения. Урок можно продолжить.",
+      "live.builderSourceMissing": "Исходный материал больше недоступен. Текущий урок остаётся открытым.",
+      "live.builderLessonMissing": "Не удалось вернуться к уроку. Ваш материал сохранён.",
+      "live.builderSourceOnly": "Редактирование исходного материала. Сохранённые изменения пока не обновляют текущий урок."
     },
     "pl": {
       "navigation.dashboard": "Pulpit",
@@ -2057,7 +2065,11 @@
       "sentence.position": "Pozycja",
       "media.playDrive": "Wczytaj film z Dysku Google",
       "media.openDrive": "Otwórz na Dysku Google",
-      "media.driveHint": "Udostępnij plik uczniowi lub każdemu, kto ma link. Odtwarzanie nie jest synchronizowane."
+      "media.driveHint": "Udostępnij plik uczniowi lub każdemu, kto ma link. Odtwarzanie nie jest synchronizowane.",
+      "live.builderProgressPending": "Postępy lekcji nie zostały jeszcze zapisane. Rozwiąż problem z zapisem przed otwarciem edytora. Możesz kontynuować lekcję.",
+      "live.builderSourceMissing": "Materiał źródłowy jest niedostępny. Bieżąca lekcja pozostaje otwarta.",
+      "live.builderLessonMissing": "Nie udało się wrócić do lekcji. Materiał został zachowany.",
+      "live.builderSourceOnly": "Edytujesz materiał źródłowy. Zapisane zmiany nie aktualizują jeszcze bieżącej lekcji."
     }
   };
   // END GENERATED SHARED MESSAGES
