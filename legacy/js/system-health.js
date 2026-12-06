@@ -426,7 +426,9 @@ function ppAdminRenderHealth(panel) {
   const refresh = ppAdminButton(ppAdminTr('Refresh','Обновить'),()=>ppAdminLoadHealth(true),'primary');
   refresh.disabled = !!snapshot?.loading;
   actions.append(ppHealthHistoryActions(snapshot),refresh);
-  header.append(title,actions);
+  const headingInfo=ppAdminEl('div','pp-health-heading-info');
+  headingInfo.append(title);
+  header.append(headingInfo,actions);
   const dashboard = ppAdminEl('div','pp-health-dashboard');
   const grid = ppAdminEl('div','pp-health-grid');
   for (const idx of [1,0,2,3]) {
@@ -456,9 +458,12 @@ function ppAdminRenderHealth(panel) {
     ? ppAdminTr('Could not refresh data. Showing the last available values.','Не удалось обновить данные. Показаны последние доступные значения.')
     : snapshot?.loading ? ppAdminTr('Loading…','Загрузка…') : '');
   status.setAttribute('role','status');
+  status.setAttribute('aria-live','polite');
+  headingInfo.append(status);
+  header.setAttribute('aria-busy',String(!!snapshot?.loading));
   dashboard.append(ppHealthOverview(snapshot?.data),grid);
   const page=ppAdminEl('div','pp-health-page');
-  page.append(header,status,dashboard);
+  page.append(header,dashboard);
   page.addEventListener('click',event=>{
     if (!event.target.closest('.pp-health-info')) page.querySelectorAll('.pp-health-info[open]').forEach(x=>x.open=false);
     if (!event.target.closest('.pp-health-history-more')) page.querySelectorAll('.pp-health-history-more[open]').forEach(x=>x.open=false);
