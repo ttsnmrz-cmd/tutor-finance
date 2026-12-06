@@ -199,7 +199,7 @@ test('private note projection protects legacy, snapshot, secure and homework pra
 test('live additions keep immutable revisions, stable progress, conditional privacy and group isolation',async t=>{
  const db=new PGlite();t.after(()=>db.close());
  const value=async(sql,args=[])=>(await db.query(sql,args)).rows[0]?.value;
- const outsider=uuid(10),foreignTeacher=uuid(11),foreignToken=uuid(12),anotherSession=uuid(13);
+ const outsider=uuid(10),foreignTeacher=uuid(11),foreignToken=uuid(12);
  const stage={id:'s',name:'Practice',homework:false};
  const original={...fixture,stages:[stage],blocks:fixture.blocks.map(b=>({...b,stage:'s',scope:'lesson'}))};
  const video={id:'drive',stage:'s',scope:'lesson',type:'video',title:'Drive video',items:[],externalMedia:[{kind:'video',url:'https://drive.google.com/file/d/example/view'}],teacherNotes:'PRIVATE_NEW_NOTE',joinPrevious:true};
@@ -230,10 +230,7 @@ test('live additions keep immutable revisions, stable progress, conditional priv
  INSERT INTO live_sessions (id,calendar_lesson_id,teacher_id,status,material_plan_id,started_at) VALUES ('${session}',1,'${teacher}','active','${plan}',now());
  INSERT INTO live_session_participants VALUES ('${session}','${student}'),('${session}','${other}');
  INSERT INTO student_portal_access VALUES ('${student}','${teacher}','${token}'),('${other}','${teacher}','${otherToken}'),('${outsider}','${foreignTeacher}','${foreignToken}');
- CREATE FUNCTION public.get_secure_student_lesson_material(p_access_token uuid,p_calendar_lesson_id bigint) RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path='' AS $$
- SELECT public.get_public_student_lesson_material(student_id,p_calendar_lesson_id) FROM public.student_portal_access WHERE access_token=p_access_token
- $$;
- `.replace(/CREATE FUNCTION public.get_secure_student_lesson_material[\s\S]*?\$\$;/,''));
+ `);
  await db.query('INSERT INTO teaching_lesson_plans VALUES ($1,$2,1,$3)',[plan,teacher,original]);
  await db.exec(await readSql('20261129_snapshot_progress_combined.sql'));
  await db.exec(homeworkReader);
@@ -265,8 +262,8 @@ test('live additions keep immutable revisions, stable progress, conditional priv
  await role('anon');
  const before=await read();
  assert.equal(before.data.snapshot_id,id);
- assert.equal(await save(student,token,0,answer),1);
- assert.equal(await save(other,otherToken,0,peerAnswer),1);
+ assert.equal(Number(await save(student,token,0,answer)),1);
+ assert.equal(Number(await save(other,otherToken,0,peerAnswer)),1);
  await assert.rejects(()=>append(0),{code:'42501'});
  await assert.rejects(generation,{code:'42501'});
  await assert.rejects(()=>db.query('SELECT * FROM live_material_append_revisions'),{code:'42501'});
@@ -296,12 +293,12 @@ test('live additions keep immutable revisions, stable progress, conditional priv
  assert.deepEqual(updated.data.plan.blocks.find(b=>b.id==='drive').externalMedia,video.externalMedia);
  assert.doesNotMatch(JSON.stringify(updated.data.plan),/PRIVATE_/);
  assert.equal((await read(token,updated.version)).changed,false);
- assert.equal((await read(foreignToken)).data,null);
+ assert.equal((await read(foreignToken)).data??null,null);
  assert.deepEqual(await progress(student,token),{state:answer,revision:1});
  assert.deepEqual(await progress(other,otherToken),{state:peerAnswer,revision:1});
  // A client still using the original snapshot ID and progress revision can save.
  const late={...answer,answers:{...answer.answers,'matching:checked':true},position:'tf'};
- assert.equal(await save(student,token,1,late),2);
+ assert.equal(Number(await save(student,token,1,late)),2);
  assert.deepEqual(await progress(student,token),{state:late,revision:2});
  await assert.rejects(()=>save(student,token,1,answer),{code:'PT409'});
  await db.exec('RESET ROLE');
