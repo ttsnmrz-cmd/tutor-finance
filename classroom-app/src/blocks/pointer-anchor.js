@@ -150,3 +150,53 @@ export function resolveStrokeRect(root,a){
  if(matches.length!==a.count||!matches[a.index])return null;
  const rect=matches[a.index].getBoundingClientRect();return rect.width&&rect.height?rect:null;
 }
+
+
+// A temporary text mark is anchored to the shared text itself, not to the
+// sender's pixel geometry. Reject private/interactive content and ambiguity.
+function sharedTextBlock(root,node){
+ const el=node?.nodeType===3?node.parentElement:node;
+ const block=el?.closest?.('[data-preview-element]');
+ return block&&root?.contains(block)&&!el.closest(excluded)&&!el.closest(controls)?block:null;
+}
+export function validTextHighlightAnchor(a){
+ return !!a&&a.kind==='text-range'&&typeof a.blockId==='string'&&a.blockId.length<=200&&typeof a.quote==='string'&&!!a.quote.trim()&&a.quote.length<=600&&typeof a.prefix==='string'&&a.prefix.length<=32&&typeof a.suffix==='string'&&a.suffix.length<=32;
+}
+function findTextHighlight(text,a){
+ const context=a.prefix+a.quote+a.suffix,at=text.indexOf(context);
+ return at>=0&&text.indexOf(context,at+1)===-1?at+a.prefix.length:-1;
+}
+export function captureTextHighlight(root,range){
+ if(!root||!range||range.collapsed)return null;
+ const startNode=range.startContainer,endNode=range.endContainer;
+ const block=sharedTextBlock(root,startNode);
+ if(!block||block!==sharedTextBlock(root,endNode)||startNode.nodeType!==3||endNode.nodeType!==3)return null;
+ // Do not turn a selection across an answer control or a teacher-only note
+ // into a misleading mark on the surrounding words.
+ if([...block.querySelectorAll(controls+','+excluded)].some(el=>el.getClientRects().length&&range.intersectsNode(el)))return null;
+ const nodes=textNodes(block),startIndex=nodes.indexOf(startNode),endIndex=nodes.indexOf(endNode);
+ if(startIndex<0||endIndex<startIndex)return null;
+ const start=nodes.slice(0,startIndex).reduce((n,node)=>n+node.length,0)+range.startOffset;
+ const end=nodes.slice(0,endIndex).reduce((n,node)=>n+node.length,0)+range.endOffset;
+ const text=nodes.map(n=>n.nodeValue).join('');
+ const a={kind:'text-range',blockId:block.getAttribute('data-preview-element'),quote:text.slice(start,end),prefix:text.slice(Math.max(0,start-32),start),suffix:text.slice(end,end+32)};
+ return validTextHighlightAnchor(a)&&findTextHighlight(text,a)===start?a:null;
+}
+export function resolveTextHighlightRanges(root,a){
+ if(!root||!validTextHighlightAnchor(a))return [];
+ const block=[...root.querySelectorAll('[data-preview-element]')].find(el=>el.getAttribute('data-preview-element')===a.blockId);
+ if(!block)return [];
+ const nodes=textNodes(block),text=nodes.map(n=>n.nodeValue).join('');
+ const start=findTextHighlight(text,a);if(start<0)return [];
+ const end=start+a.quote.length,ranges=[];let offset=0;
+ for(const node of nodes){
+  const next=offset+node.length,from=Math.max(start,offset),to=Math.min(end,next);
+  if(to>from){
+   const range=document.createRange();range.setStart(node,from-offset);range.setEnd(node,to-offset);
+   ranges.push(range);
+  }
+  offset=next;if(offset>=end)break;
+ }
+ return ranges;
+}
+export function resolveTextHighlightRects(root,a){return resolveTextHighlightRanges(root,a).flatMap(range=>[...range.getClientRects()].filter(r=>r.width>0&&r.height>0));}
