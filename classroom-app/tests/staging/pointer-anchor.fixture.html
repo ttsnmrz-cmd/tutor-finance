@@ -33,12 +33,14 @@ try{
  const api=mountPointer({clip:true,bidirectional:true,fixedWidth:true});api.setRole('student');api.setActivity('exercise-a');
  const shape={id:'local',tool:'pen',width:2,anchor:[],semantic:stroke,points:[[.1,.2],[.8,.7]]};
  const layer=document.querySelector('#annotationLayer');
+ const nativeHighlight=()=>CSS.highlights.get('pp-temporary-text');
+ const oldHtml=block.innerHTML;
  const packets=[];const track=e=>{if(e.detail.type==='annotations')packets.push(e.detail.payload);};window.addEventListener('classroom:annotation',track);
- check(api.highlightRange(selected)&&layer.querySelectorAll('[data-text-highlight]').length===wrappedMarks.length,'local selected text not highlighted');
+ check(api.highlightRange(selected)&&nativeHighlight()?.size>0&&[...nativeHighlight()].map(r=>r.toString()).join('')===mark.quote&&!layer.querySelector('[data-text-highlight]')&&block.innerHTML===oldHtml,'local selected text not highlighted');
  const temporary=packets.at(-1)?.shapes.find(s=>s.tool==='text-highlight');check(temporary?.semantic?.quote===mark.quote&&temporary.expiresAt>Date.now(),'temporary highlight not broadcast');
- document.querySelector('#clearMarks').click();check(!layer.querySelector('[data-text-highlight]'),'clear did not remove local highlight');
- api.setRemoteShapes('teacher',[{...temporary,expiresAt:Date.now()+80}]);check(layer.querySelector('[data-text-highlight]'),'peer text highlight missing');
- await new Promise(resolve=>setTimeout(resolve,150));check(!layer.querySelector('[data-text-highlight]'),'remote highlight did not expire');
+ document.querySelector('#clearMarks').click();check(!nativeHighlight(),'clear did not remove local highlight');
+ api.setRemoteShapes('teacher',[{...temporary,expiresAt:Date.now()+80}]);check(nativeHighlight(),'peer text highlight missing');
+ await new Promise(resolve=>setTimeout(resolve,150));check(!nativeHighlight(),'remote highlight did not expire');
  window.removeEventListener('classroom:annotation',track);
  api.setShapes([shape]);api.setRemoteShapes('teacher',[{...shape,id:'teacher'}]);api.setRemoteShapes('peer',[{...shape,id:'peer'}]);
  check(layer.children.length===3,'local and remote drawings must coexist');
@@ -84,7 +86,7 @@ try{
  }
  check(strokes.at(-1)?.length===4,'all four strokes must be preserved');
  window.removeEventListener('classroom:annotation',record);
- api.setActivity('exercise-b');check(layer.children.length===0&&!document.querySelector('.mb-remote-pointer-dot'),'marks or cursors leaked across exercises');api.destroy();
+ api.setActivity('exercise-b');check(layer.children.length===0&&!document.querySelector('.mb-remote-pointer-dot'),'marks or cursors leaked across exercises');api.destroy();check(!nativeHighlight(),'highlight survived engine destruction');
  document.querySelector('#result').textContent='PASS semantic pointer and separate participant drawings, clear, cursors and exercise isolation';
 }catch(e){document.querySelector('#result').textContent='FAIL '+e.message}
 </script></html>
