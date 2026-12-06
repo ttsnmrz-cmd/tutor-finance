@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><meta charset="utf-8"><title>Material picker regression</title>
-<link rel="stylesheet" href="../legacy/css/classroom-redesign.css"><div id="calendar-live-picker" class="hidden"><div class="app-card"><div><h2>Начать занятие</h2><button aria-label="Закрыть">×</button></div><div class="pp-material-field"><div>Материал</div><select id="calendar-live-material"></select></div><p id="calendar-live-status"></p><div><button>Отмена</button><button id="calendar-live-confirm"></button></div></div></div>
+<link rel="stylesheet" href="../legacy/css/classroom-redesign.css"><div id="calendar-live-picker" class="hidden"><div class="app-card"><div><h2>Начать занятие</h2><button aria-label="Закрыть">×</button></div><div class="pp-material-field"><div>Материал</div><select id="calendar-live-material"></select></div><p id="calendar-live-status"></p><div><button>Отмена</button><button id="calendar-live-confirm" class="primary-btn"></button></div></div></div>
 <input id="edit-id" value="42"><button id="calendar-live-open"></button><output id="result">PENDING</output>
 <script>
 const folders=[{id:'a',title:'Adults',parent_id:null},{id:'b',title:'Transport',parent_id:'a'},{id:'c',title:'Air travel',parent_id:'b'},{id:'d',title:'Children',parent_id:null},{id:'e',title:'Empty',parent_id:null}];
@@ -36,6 +36,9 @@ const supabaseClient={auth:{getUser:async()=>({data:{user:{id:'teacher'}}})},fro
  await openCalendarLivePicker();
  check(select.value==='p1'&&visible(plan('p1')),'existing selection and ancestor expansion');
  check(document.querySelector('#calendar-live-picker h2').textContent==='Start lesson'&&document.querySelector('#calendar-live-confirm').textContent==='Continue','English dialog labels');
+ const confirm=document.querySelector('#calendar-live-confirm');
+ for(const theme of ['light','dark']){document.documentElement.dataset.theme=theme;const style=getComputedStyle(confirm);check(style.color==='rgb(255, 255, 255)'&&style.backgroundColor==='rgb(78, 42, 132)',theme+' Continue contrast');}
+ document.documentElement.dataset.theme='light';
  check(document.querySelector('#calendar-live-status').textContent==='','duplicate normal status');
  check(Math.abs(folder('Children').querySelector('.pp-material-folder-icon').getBoundingClientRect().left-plan('p3').querySelector('.pp-material-tree-icon').getBoundingClientRect().left)<1,'root folder and material icon columns must align');
  check(plan('p1').getAttribute('aria-pressed')==='true','selection state');
