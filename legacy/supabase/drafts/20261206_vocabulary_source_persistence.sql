@@ -94,18 +94,18 @@ BEGIN
   IF NOT coalesce(public.access_snapshot_progress(p_source_ref,p_snapshot_id,sid,p_access_token,false),false) THEN
    RAISE EXCEPTION 'Vocabulary source unavailable' USING ERRCODE='42501'; END IF;
   SELECT 'lesson:'||s.calendar_lesson_id::text,coalesce(nullif(btrim(m.body->>'title'),''),'Lesson'),
-   (s.started_at AT TIME ZONE coalesce(t.name,'UTC'))::date
+   coalesce(l.date::date,(s.started_at AT TIME ZONE coalesce(t.name,'UTC'))::date)
    INTO v_source_key,v_source_title,v_source_date
   FROM public.live_sessions s JOIN public.live_material_snapshots m ON m.session_id=s.id AND m.id=p_snapshot_id AND m.teacher_id=s.teacher_id
   JOIN public.students st ON st.id=sid AND st.teacher_id=s.teacher_id
-  LEFT JOIN pg_catalog.pg_timezone_names t ON t.name=st.timezone
+  JOIN public.lessons l ON l.id=s.calendar_lesson_id AND l.teacher_id=s.teacher_id
+  LEFT JOIN pg_catalog.pg_timezone_names t ON t.name=l.timezone
   WHERE s.id=p_source_ref AND s.started_at IS NOT NULL AND s.status IN ('active','completed');
  ELSIF p_source_kind='homework' AND p_snapshot_id IS NULL AND p_source_ref IS NOT NULL THEN
   SELECT 'homework:'||h.id::text,coalesce(nullif(btrim(h.title),''),'Homework'),
-   (h.assigned_at AT TIME ZONE coalesce(t.name,'UTC'))::date
+   (h.assigned_at AT TIME ZONE 'UTC')::date
    INTO v_source_key,v_source_title,v_source_date
   FROM public.homework_assignments h JOIN public.students st ON st.id=h.student_id AND st.teacher_id=h.teacher_id
-  LEFT JOIN pg_catalog.pg_timezone_names t ON t.name=st.timezone
   WHERE h.id=p_source_ref AND st.id=sid AND NOT st.archived FOR SHARE OF h;
  ELSE
   RAISE EXCEPTION 'Vocabulary source unavailable' USING ERRCODE='42501';
