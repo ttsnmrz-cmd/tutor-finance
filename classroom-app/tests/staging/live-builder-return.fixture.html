@@ -20,7 +20,7 @@ setLanguage('en');sessionStorage.clear();
 sessionStorage.setItem('profiprofit:pending-live-material',JSON.stringify({materialId:'p1',sessionId:session}));
 setProfiProfitSupabase({
  auth:{getUser:async()=>({data:{user:{id:user}},error:null})},
- from(name){return {select(){return this},eq(){return this},order(){return this},in(){return this},maybeSingle(){return Promise.resolve({data:null,error:null})},then(resolve){resolve({error:null,data:name==='teaching_lesson_plans'?[row]:name==='students'?[{id:student,name:'Learner'}]:[]})}}}},
+ from(name){return {select(){return this},eq(){return this},order(){return this},in(){return this},maybeSingle(){return Promise.resolve({data:null,error:null})},then(resolve){resolve({error:null,data:name==='teaching_lesson_plans'?[row]:name==='students'?[{id:student,name:'Learner'}]:[]})}}},
  async rpc(name,args){
   if(name==='get_teacher_live_snapshot')return {data:structuredClone(snapshot),error:null};
   if(name==='get_snapshot_progress_with_status')return {data:{...structuredClone(progress),status:'active'},error:null};
