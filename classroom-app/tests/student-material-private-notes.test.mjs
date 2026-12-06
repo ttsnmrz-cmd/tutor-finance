@@ -319,4 +319,23 @@ test('live additions keep immutable revisions, stable progress, conditional priv
  assert.equal((await read()).data.plan.blocks.at(-1).id,'another-video');
  assert.deepEqual(await progress(student,token),{state:late,revision:2});
  await assert.rejects(()=>save(student,token,2,answer),{code:'42501'});
+ // Historical matching must compare effective material, not only the base snapshot.
+ await role('authenticated',teacher);
+ const finalBody=(await teacherRead()).body;
+ await db.exec('RESET ROLE');
+ const nextSession=uuid(13),nextBase=uuid(14),nextExact=uuid(15);
+ await db.query("UPDATE live_sessions SET started_at='2026-12-05' WHERE id=$1",[session]);
+ await db.query('INSERT INTO lessons VALUES(2,$1,$2)',[teacher,student]);
+ await db.query("INSERT INTO live_sessions(id,calendar_lesson_id,teacher_id,status,started_at) VALUES($1,2,$2,'active','2026-12-06')",[nextSession,teacher]);
+ await db.query('INSERT INTO live_session_participants VALUES($1,$2)',[nextSession,student]);
+ await db.query('INSERT INTO live_material_snapshots(id,session_id,teacher_id,source_plan_id,source_revision,body) VALUES($1,$2,$3,$4,1,$5),($6,$2,$3,$4,3,$7)',[nextBase,nextSession,teacher,plan,original,nextExact,finalBody]);
+ await role('anon');
+ const inherited=next=>value('SELECT get_snapshot_progress($1,$2,$3,$4) AS value',[nextSession,next,student,token]);
+ assert.deepEqual(await inherited(nextBase),{state:{answers:{},position:null,passed:[]},revision:0});
+ assert.deepEqual(await inherited(nextExact),{state:late,revision:0});
+ await db.exec('RESET ROLE');
+ await db.query('UPDATE students SET archived=true WHERE id=$1',[student]);
+ await role('anon');
+ assert.equal((await read()).data??null,null);
+ await assert.rejects(()=>progress(student,token),{code:'42501'});
 });
