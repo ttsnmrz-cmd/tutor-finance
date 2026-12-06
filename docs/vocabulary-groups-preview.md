@@ -10,3 +10,6 @@ From an isolated worktree on this branch, use the existing classroom-app Vite de
 - Write additive, separately reviewed SQL and test in isolated PGlite plus real Supabase with synthetic teacher/student accounts, wrong/rotated token, cross-student lesson and homework, duplicate, deleted lesson, rename, old clients, retries and simultaneous edits. No production migration without explicit approval.
 - Move preview labels to shared locale catalog and wire capability only after backend contract is verified. Full visual regression for responsive/dark/three locales, real trainer, selection, and normal dictionary. Do not close #99 until both UI and persistence/authorization gates pass.
 - Existing PR #131 is historical reference, not a deployable migration. No production merge or deployment in this phase.
+
+## Approved UI-only release slice
+The compact toolbar (Practice, search, sort menu, add/bulk menu and dirty-only Save, plus a contextual Back action) is enabled for the normal flat dictionary as well. Grouping and timestamp metadata remain explicitly fixture-only; no group control is shown to real students. Existing RPC payloads, grants and data are unchanged. The production-style fixture now verifies this distinction and the existing edit/practice/selection flows. This slice does not complete #99.
