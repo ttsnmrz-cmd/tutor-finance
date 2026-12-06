@@ -18,6 +18,7 @@ const past=new Date(Date.now()-3*86400000).toISOString();
 const reset='2030-01-02T00:00:00Z', deadline='2030-01-18T00:00:00Z';
 const supabaseClient={supabaseUrl:'https://synthetic.invalid',rpc:async name=>{
   if(name==='get_platform_admin_dashboard_v2'){adminCalls++;return {data:{version:2,teachers:[]}};}
+  if(name==='get_platform_system_health_with_history')return {error:{code:'PGRST202'}};
   if(name!=='get_platform_system_health')throw Error('Unexpected request');
   healthCalls++;
   if(fail)return {error:{code:'503'}};
@@ -194,6 +195,11 @@ const supabaseClient={supabaseUrl:'https://synthetic.invalid',rpc:async name=>{
   check(delta.parentElement.querySelectorAll('.pp-health-history-point').length===2,'history list missing samples');
   check(row('Некэшированный трафик').querySelector('.pp-health-delta').dataset.trend==='current','same period counter delta missing');
   const save=ppHealthHistorySave(snapshot.data,snapshot.history,project);
+  check(delta.parentElement.textContent.includes('+512 B'),'daily history change missing');
+  snapshot.history={...snapshot.history,server:true};ppHealthRenderPage();
+  check(historyStatus().dataset.historyState==='automatic'&&historySave().textContent==='Экспорт истории','automatic status or export missing');
+  check(historyPanel().querySelector('button:not(.pp-health-history-save)').hidden,'manual load visible in automatic mode');
+  snapshot.history=ppHealthHistoryNormalize(prior,project);ppHealthRenderPage();
   check(save.series.database_bytes.length===2,'history save lost prior sample');
   let rejected=false;try{ppHealthHistoryNormalize(prior,'https://different.invalid');}catch{rejected=true;}
   check(rejected,'different project accepted');

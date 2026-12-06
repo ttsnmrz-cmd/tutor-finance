@@ -89,7 +89,7 @@ function ppHealthBadge(status) {
 }
 
 
-/* Bounded, explicitly imported operator history; no browser persistence or new RPC. */
+/* Bounded server history; manual archive fallback for pre-migration deployments. */
 const ppHealthHistoryIds = ['database_bytes','storage_bytes','database_billing','storage_billing','egress_uncached','egress_cached','logs_ingest','edge_invocations','realtime_messages'];
 const ppHealthCounters = new Set(['egress_uncached','egress_cached','logs_ingest','edge_invocations','realtime_messages']);
 const ppHealthHistoryLimit = 512 * 1024;
@@ -213,7 +213,7 @@ function ppHealthTrendDetails(m,format,history,days=1) {
   summary.setAttribute('aria-label',m.label+' · '+ppAdminTr('Growth and history','Прирост и история')+' · '+summary.textContent);
   detail.append(summary);
   const body=ppAdminEl('div','pp-health-history-body');
-  body.append(ppAdminEl('p','pp-admin-muted',ppAdminTr('Operator-imported history · current value from System Health','Импортированная история · текущее значение System Health')));
+  body.append(ppAdminEl('p','pp-admin-muted',history?.server?ppAdminTr('Daily history · automatically stored','История · сохраняется автоматически'):ppAdminTr('Operator-imported history · current value from System Health','Импортированная история · текущее значение System Health')));
   if(trend.status==='current'){
     body.append(ppAdminEl('p','',ppAdminTr('Comparison','Сравнение')+': '+ppAdminDate(trend.base.measured_at)+' → '+ppAdminDate(trend.current.measured_at)));
     if(trend.percent!==null&&Number.isFinite(trend.percent))body.append(ppAdminEl('p','',ppHealthSigned(trend.percent,v=>ppAdminFmt(Math.round(v*10)/10)+'%')));
@@ -227,13 +227,25 @@ function ppHealthTrendDetails(m,format,history,days=1) {
     const points=trend.points.filter(p=>latest-Date.parse(p.measured_at)<=days*ppHealthDay);
     if(trend.base&&!points.some(p=>p.measured_at===trend.base.measured_at))points.unshift(trend.base);
     if(!points.length){list.append(ppAdminEl('p','pp-admin-muted',ppAdminTr('No comparable samples yet','Пока нет сопоставимых снимков')));return;}
-    const max=Math.max(1,...points.map(p=>p.value));
-    for(const p of [...points].reverse()){
+    // Show actual interval growth, not cumulative quota bars. Never compare across
+    // billing resets, missing days, or decreasing cumulative counters.
+    const all=trend.points;
+    const entries=points.map(p=>{
+      const i=all.findIndex(q=>q.measured_at===p.measured_at),previous=all[i-1];
+      const hours=previous?(Date.parse(p.measured_at)-Date.parse(previous.measured_at))/3600000:0;
+      const delta=previous&&hours>=18&&hours<=30&&(!ppHealthCounters.has(m.id)||(ppHealthSamePeriod(p,previous)&&p.value>=previous.value))?p.value-previous.value:null;
+      return {p,delta,hours};
+    });
+    const max=Math.max(1,...entries.map(x=>Math.abs(x.delta??0)));
+    for(const {p,delta,hours} of [...entries].reverse()){
       const line=ppAdminEl('div','pp-health-history-point'), labels=ppAdminEl('div','pp-health-line');
       labels.append(ppAdminEl('span','',ppAdminDate(p.measured_at)),ppAdminEl('strong','',format(p.value)));
       const bar=ppAdminEl('div','pp-health-progress'),fill=ppAdminEl('i');
-      bar.setAttribute('aria-hidden','true');fill.style.width=(p.value/max*100)+'%';bar.append(fill);
-      line.append(labels,bar);
+      bar.setAttribute('aria-hidden','true');fill.style.width=(Math.abs(delta??0)/max*100)+'%';bar.append(fill);
+      const change=ppAdminEl('div','pp-health-line pp-admin-muted');
+      change.append(ppAdminEl('span','',ppAdminTr('Change','Прирост')),ppAdminEl('strong','',delta===null?'—':ppHealthSigned(delta,v=>ppHealthDeltaFormat(m,v,format))+' · '+ppAdminFmt(Math.round(hours*10)/10)+' '+ppAdminTr('h','ч')));
+      line.append(labels,change);
+      if(delta!==null)line.append(bar);
       if(ppHealthCounters.has(m.id))line.append(ppAdminEl('small','pp-admin-muted',ppAdminTr('Period reset','Сброс периода')+': '+ppAdminDate(p.reset_at)));
       list.append(line);
     }
@@ -245,31 +257,34 @@ function ppHealthHistoryActions(snapshot) {
   const wrap=ppAdminEl('section','pp-health-history-actions'), project=ppHealthProject();
   const status=ppAdminEl('div','pp-health-history-status');
   status.setAttribute('role','status');
+  const automatic=snapshot?.history?.server===true;
   const lastExport=snapshot?.historyExport;
   const exportedCurrent=lastExport && lastExport.measuredAt===snapshot?.data?.measured_at;
-  status.dataset.historyState=exportedCurrent?'exported':snapshot?.history?'loaded':'empty';
+  status.dataset.historyState=exportedCurrent?'exported':automatic?'automatic':snapshot?.history?'loaded':'empty';
   if(exportedCurrent){
     status.textContent=ppAdminTr('Download requested · ','Скачивание запущено · ')+ppAdminDate(lastExport.at);
+  }else if(automatic){
+    status.textContent=ppAdminTr('History stored automatically','История сохраняется автоматически');
   }else if(snapshot?.history){
     status.textContent=ppAdminTr('History loaded. Save the updated snapshot.','История загружена. Сохраните обновлённый снимок.');
   }else{
     status.textContent=ppAdminTr('Save your first snapshot','Сохраните первый снимок');
   }
-  const hint=exportedCurrent
+  const hint=automatic?ppAdminTr('Export a copy if needed. Quota history is saved when new observations arrive.','Экспорт при необходимости. История квот сохраняется при поступлении новых замеров.'):exportedCurrent
     ?ppAdminTr('Keep the JSON file. Next time, load it before saving again.','Сохраните файл JSON. В следующий раз загрузите его перед новым сохранением.')
     :ppAdminTr('Load your previous JSON (if any), refresh the metrics, then save.','Загрузите предыдущий JSON (если есть), обновите метрики и сохраните снимок.');
   const controls=ppAdminEl('div','pp-health-history-buttons');
   const input=ppAdminEl('input');input.type='file';input.accept='.json,application/json';input.hidden=true;
   const allowed=()=>ppAdminAuthorized()&&!document.getElementById('tab-system-health')?.classList.contains('hidden')&&ppAdminState.health===snapshot&&window.currentUser.id===snapshot?.owner&&!snapshot.loading&&!snapshot.error&&!!snapshot.data&&!!project;
   const load=ppAdminButton(ppAdminTr('Load history','Загрузить историю'),()=>{if(allowed())input.click();});
-  const save=ppAdminButton(exportedCurrent?ppAdminTr('Save again','Сохранить снова'):ppAdminTr("Save today's snapshot",'Сохранить снимок'),()=>{
+  const save=ppAdminButton(automatic?ppAdminTr('Export history','Экспорт истории'):exportedCurrent?ppAdminTr('Save again','Сохранить снова'):ppAdminTr("Save today's snapshot",'Сохранить снимок'),()=>{
     if(!allowed())return;
     try{
       const history=ppHealthHistorySave(snapshot.data,snapshot.history,project);
       const url=URL.createObjectURL(new Blob([JSON.stringify(history,null,2)],{type:'application/json'}));
       const a=ppAdminEl('a');a.href=url;a.download='profiprofit-health-history.json';document.body.append(a);
       try{a.click();}finally{a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);}
-      snapshot.history=history;snapshot.historyExport={at:new Date().toISOString(),measuredAt:snapshot.data.measured_at};ppHealthRenderPage();
+      snapshot.history=automatic?{...history,server:true}:history;snapshot.historyExport={at:new Date().toISOString(),measuredAt:snapshot.data.measured_at};ppHealthRenderPage();
       document.querySelector('.pp-health-history-save')?.focus();
     }catch{status.textContent=ppAdminTr('History could not be saved','Не удалось сохранить историю');status.dataset.historyState='error';}
   },'pp-health-history-save');
@@ -284,7 +299,8 @@ function ppHealthHistoryActions(snapshot) {
   status.id='pp-health-history-status';
   save.setAttribute('aria-describedby',status.id);
   more.addEventListener('focusout',event=>{if(event.relatedTarget&&!more.contains(event.relatedTarget))more.open=false;});
-  more.append(menu,clear);more.hidden=!allowed()||!snapshot?.history;
+  more.append(menu,clear);more.hidden=automatic||!allowed()||!snapshot?.history;
+  load.hidden=automatic;
   load.disabled=save.disabled=!allowed();
   input.onchange=async()=>{
     const file=input.files[0];if(!file||!allowed())return;
@@ -483,8 +499,13 @@ async function ppAdminLoadHealth(force = false) {
   ppAdminState.health = snapshot;
   ppHealthRenderPage();
   try {
-    const {data,error} = await supabaseClient.rpc('get_platform_system_health');
+    let {data,error} = await supabaseClient.rpc('get_platform_system_health_with_history');
+    if(error?.code==='PGRST202') ({data,error}=await supabaseClient.rpc('get_platform_system_health'));
     if (error || !data?.measured_at) throw error || Error('Invalid system health response');
+    if(data.daily_history && typeof data.daily_history==='object'){
+      const archive=ppHealthHistoryNormalize({version:1,project:ppHealthProject(),series:data.daily_history},ppHealthProject());
+      snapshot.history={...archive,server:true};
+    }
     snapshot.data = data;
     snapshot.loadedAt = Date.now();
   } catch (error) {
