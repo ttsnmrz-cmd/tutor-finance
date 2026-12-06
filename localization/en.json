@@ -682,5 +682,9 @@
   "sentence.position": "Position",
   "media.playDrive": "Load Google Drive video",
   "media.openDrive": "Open in Google Drive",
-  "media.driveHint": "Share the file with the student or allow anyone with the link to view. Playback is not synchronized."
+  "media.driveHint": "Share the file with the student or allow anyone with the link to view. Playback is not synchronized.",
+  "live.builderProgressPending": "Your lesson progress is not yet saved. Resolve the save status before opening Builder. You can continue the lesson.",
+  "live.builderSourceMissing": "The original material is no longer available. The current lesson remains open.",
+  "live.builderLessonMissing": "Could not reopen the lesson. Your material has been kept.",
+  "live.builderSourceOnly": "Editing the original material. Saved changes do not yet update this active lesson."
 }

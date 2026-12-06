@@ -682,5 +682,9 @@
   "sentence.position": "Pozycja",
   "media.playDrive": "Wczytaj film z Dysku Google",
   "media.openDrive": "Otwórz na Dysku Google",
-  "media.driveHint": "Udostępnij plik uczniowi lub każdemu, kto ma link. Odtwarzanie nie jest synchronizowane."
+  "media.driveHint": "Udostępnij plik uczniowi lub każdemu, kto ma link. Odtwarzanie nie jest synchronizowane.",
+  "live.builderProgressPending": "Postępy lekcji nie zostały jeszcze zapisane. Rozwiąż problem z zapisem przed otwarciem edytora. Możesz kontynuować lekcję.",
+  "live.builderSourceMissing": "Materiał źródłowy jest niedostępny. Bieżąca lekcja pozostaje otwarta.",
+  "live.builderLessonMissing": "Nie udało się wrócić do lekcji. Materiał został zachowany.",
+  "live.builderSourceOnly": "Edytujesz materiał źródłowy. Zapisane zmiany nie aktualizują jeszcze bieżącej lekcji."
 }
