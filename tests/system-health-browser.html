@@ -18,10 +18,11 @@ const past=new Date(Date.now()-3*86400000).toISOString();
 const reset='2030-01-02T00:00:00Z', deadline='2030-01-18T00:00:00Z';
 const supabaseClient={supabaseUrl:'https://synthetic.invalid',rpc:async name=>{
   if(name==='get_platform_admin_dashboard_v2'){adminCalls++;return {data:{version:2,teachers:[]}};}
-  if(name!=='get_platform_system_health')throw Error('Unexpected request');
+  if(name==='get_platform_system_health_with_history'&&!window.testServerHistory)return {error:{code:'PGRST202'}};
+  if(!['get_platform_system_health','get_platform_system_health_with_history'].includes(name))throw Error('Unexpected request');
   healthCalls++;
   if(fail)return {error:{code:'503'}};
-  return {data:{measured_at:now,database_bytes:1024,storage_bytes:null,observations:{
+  return {data:{...(name==='get_platform_system_health_with_history'?{daily_history:{database_bytes:[{measured_at:new Date(Date.parse(now)-86400000).toISOString(),value:512}]}}:{}),measured_at:now,database_bytes:1024,storage_bytes:null,observations:{
     egress_uncached:{value:60,quota:100,measured_at:now,reset_at:reset},
     egress_cached:{value:80,quota:100,measured_at:now,reset_at:reset},
     logs_ingest:{value:105,quota:100,measured_at:now,reset_at:reset},
@@ -194,6 +195,11 @@ const supabaseClient={supabaseUrl:'https://synthetic.invalid',rpc:async name=>{
   check(delta.parentElement.querySelectorAll('.pp-health-history-point').length===2,'history list missing samples');
   check(row('Некэшированный трафик').querySelector('.pp-health-delta').dataset.trend==='current','same period counter delta missing');
   const save=ppHealthHistorySave(snapshot.data,snapshot.history,project);
+  check(delta.parentElement.textContent.includes('+512 B'),'daily history change missing');
+  snapshot.history={...snapshot.history,server:true};ppHealthRenderPage();
+  check(historyStatus().dataset.historyState==='automatic'&&historySave().textContent==='Экспорт истории','automatic status or export missing');
+  check(historyPanel().querySelector('button:not(.pp-health-history-save)').hidden,'manual load visible in automatic mode');
+  snapshot.history=ppHealthHistoryNormalize(prior,project);ppHealthRenderPage();
   check(save.series.database_bytes.length===2,'history save lost prior sample');
   let rejected=false;try{ppHealthHistoryNormalize(prior,'https://different.invalid');}catch{rejected=true;}
   check(rejected,'different project accepted');
@@ -238,10 +244,14 @@ const supabaseClient={supabaseUrl:'https://synthetic.invalid',rpc:async name=>{
   await ppAdminLoadHealth(true);
   check(healthCalls===2 && panel.textContent.includes('Не удалось обновить данные'),'refresh failure not reported');
   check(row('Размер БД').querySelector('strong').textContent!=='—','refresh discarded last sample');
+  fail=false;window.testServerHistory=true;
+  await ppAdminLoadHealth(true);
+  check(healthCalls===3&&ppAdminState.health.history.server===true&&historyStatus().dataset.historyState==='automatic','server history not loaded automatically');
+  check(row('Размер БД').querySelector('.pp-health-delta').textContent.includes('+512 B'),'server baseline not displayed');
   platformAdmin=false;
   await ppAdminLoadHealth(true);
   check(document.querySelector('[data-platform-health-sidebar]').hidden,'monitor menu visible without role');
-  check(!panel.querySelector('.pp-health-grid') && healthCalls===2,'admin data remains after access loss');
+  check(!panel.querySelector('.pp-health-grid') && healthCalls===3,'admin data remains after access loss');
   output.textContent='PASS System Health browser';
  }catch(error){output.textContent='FAIL '+error.message;}
 })();
