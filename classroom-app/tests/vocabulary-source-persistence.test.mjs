@@ -10,24 +10,24 @@ test('source persistence preserves old vocabulary, server dates and authorized h
  await db.exec(`
  CREATE ROLE anon;CREATE ROLE authenticated;
  CREATE SCHEMA auth;CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql AS $$ SELECT NULL::uuid $$;
- CREATE TABLE students(id uuid PRIMARY KEY,teacher_id uuid,archived boolean DEFAULT false,timezone text DEFAULT 'UTC');
+ CREATE TABLE students(id uuid PRIMARY KEY,teacher_id uuid,archived boolean DEFAULT false);
  CREATE TABLE student_portal_access(student_id uuid,teacher_id uuid,access_token uuid);
  CREATE TABLE student_notebook_entries(student_id uuid,entry_date date,content_html text NOT NULL,revision bigint DEFAULT 1,updated_at timestamptz DEFAULT now(),PRIMARY KEY(student_id,entry_date));
  CREATE FUNCTION get_student_notebook(uuid) RETURNS jsonb LANGUAGE sql AS $$ SELECT '[]'::jsonb $$;
  CREATE FUNCTION save_student_notebook_entry(uuid,date,text,bigint) RETURNS bigint LANGUAGE sql AS $$ SELECT 1::bigint $$;
- CREATE TABLE lessons(id bigint PRIMARY KEY,student_id uuid,teacher_id uuid);
+ CREATE TABLE lessons(id bigint PRIMARY KEY,student_id uuid,teacher_id uuid,date date,timezone text);
  CREATE TABLE lesson_members(lesson_id bigint,student_id uuid,teacher_id uuid);
  CREATE TABLE live_sessions(id uuid PRIMARY KEY,teacher_id uuid,calendar_lesson_id bigint,status text,started_at timestamptz,material_snapshot_id uuid);
  CREATE TABLE live_material_snapshots(id uuid PRIMARY KEY,session_id uuid,teacher_id uuid,body jsonb);
  CREATE TABLE live_session_participants(session_id uuid,student_id uuid);
  CREATE TABLE homework_assignments(id uuid PRIMARY KEY,teacher_id uuid,student_id uuid,title text,assigned_at timestamptz);
- INSERT INTO students VALUES ('${a}','${teacher}',false,'Europe/Minsk'),('${b}','${teacher}',false,'UTC');
+ INSERT INTO students VALUES ('${a}','${teacher}',false),('${b}','${teacher}',false);
  INSERT INTO student_portal_access VALUES ('${a}','${teacher}','${ta}'),('${b}','${teacher}','${tb}');
- INSERT INTO lessons VALUES (1,'${a}','${teacher}'),(2,'${b}','${teacher}');
+ INSERT INTO lessons VALUES (1,'${a}','${teacher}','2026-12-01','Europe/Minsk'),(2,'${b}','${teacher}','2026-12-03','UTC');
  INSERT INTO live_sessions VALUES ('${session}','${teacher}',1,'completed','2026-12-01 22:30:00+00','${snapshot}'),('${otherSession}','${teacher}',2,'active',now(),'${otherSnapshot}');
  INSERT INTO live_material_snapshots VALUES ('${snapshot}','${session}','${teacher}','{"title":"Airport"}'),('${otherSnapshot}','${otherSession}','${teacher}','{"title":"Private B"}');
  INSERT INTO live_session_participants VALUES ('${session}','${a}'),('${otherSession}','${b}');
- INSERT INTO homework_assignments VALUES ('${homework}','${teacher}','${a}','Flight homework','2026-12-05 10:00:00+00'),('${otherHomework}','${teacher}','${b}','Private homework',now());
+ INSERT INTO homework_assignments VALUES ('${homework}','${teacher}','${a}','Flight homework','2026-12-05 23:30:00+00'),('${otherHomework}','${teacher}','${b}','Private homework',now());
  `);
  await db.exec(await sql('20261129_secure_student_notebook.sql'));
  await db.exec(await sql('20261130_student_vocabulary.sql'));
@@ -59,7 +59,7 @@ test('source persistence preserves old vocabulary, server dates and authorized h
  assert.equal(Number(await capture(ta,[{...seat,word:'seat',ipa:'[other]',translation:'other'},gate],'lesson',session,snapshot)),2);
  let result=await get(ta);assert.deepEqual(result.words,[seat,gate]);assert.equal(result.metadata.Seat.addedAt,null);assert.ok(Date.parse(result.metadata.gate.addedAt)>0);
  const gateDate=result.metadata.gate.addedAt;
- assert.deepEqual(result.metadata.gate.sources,[{id:'lesson:1',title:'Airport',date:'2026-12-02'}]);
+ assert.deepEqual(result.metadata.gate.sources,[{id:'lesson:1',title:'Airport',date:'2026-12-01'}]);
  assert.equal(Number(await capture(ta,[gate],'lesson',session,snapshot)),2);
  assert.equal(Number(await capture(ta,[gate],'homework',homework)),3);
  result=await get(ta);assert.equal(result.metadata.gate.addedAt,gateDate);assert.equal(result.metadata.gate.sources.length,2);
