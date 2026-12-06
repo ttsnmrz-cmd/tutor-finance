@@ -77,8 +77,8 @@ END;$$;
 CREATE FUNCTION public.capture_secure_student_vocabulary_words(
  p_access_token uuid,p_words jsonb,p_source_kind text,p_source_ref uuid,p_snapshot_id uuid DEFAULT NULL)
 RETURNS bigint LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$
-DECLARE sid uuid:=public.notebook_token_student(p_access_token); source_title text; source_date date;
- source_key text; current_words jsonb; next_words jsonb; rev bigint; linked bigint;
+DECLARE sid uuid:=public.notebook_token_student(p_access_token); v_source_title text; v_source_date date;
+ v_source_key text; current_words jsonb; next_words jsonb; rev bigint; linked bigint;
 BEGIN
  IF p_words IS NULL OR jsonb_typeof(p_words)<>'array' OR octet_length(p_words::text)>524288 THEN
   RAISE EXCEPTION 'Invalid vocabulary' USING ERRCODE='22023'; END IF;
@@ -95,7 +95,7 @@ BEGIN
    RAISE EXCEPTION 'Vocabulary source unavailable' USING ERRCODE='42501'; END IF;
   SELECT 'lesson:'||s.calendar_lesson_id::text,coalesce(nullif(btrim(m.body->>'title'),''),'Lesson'),
    (s.started_at AT TIME ZONE coalesce(t.name,'UTC'))::date
-   INTO source_key,source_title,source_date
+   INTO v_source_key,v_source_title,v_source_date
   FROM public.live_sessions s JOIN public.live_material_snapshots m ON m.session_id=s.id AND m.id=p_snapshot_id AND m.teacher_id=s.teacher_id
   JOIN public.students st ON st.id=sid AND st.teacher_id=s.teacher_id
   LEFT JOIN pg_catalog.pg_timezone_names t ON t.name=st.timezone
@@ -103,14 +103,14 @@ BEGIN
  ELSIF p_source_kind='homework' AND p_snapshot_id IS NULL AND p_source_ref IS NOT NULL THEN
   SELECT 'homework:'||h.id::text,coalesce(nullif(btrim(h.title),''),'Homework'),
    (h.assigned_at AT TIME ZONE coalesce(t.name,'UTC'))::date
-   INTO source_key,source_title,source_date
+   INTO v_source_key,v_source_title,v_source_date
   FROM public.homework_assignments h JOIN public.students st ON st.id=h.student_id AND st.teacher_id=h.teacher_id
   LEFT JOIN pg_catalog.pg_timezone_names t ON t.name=st.timezone
   WHERE h.id=p_source_ref AND st.id=sid AND NOT st.archived FOR SHARE OF h;
  ELSE
   RAISE EXCEPTION 'Vocabulary source unavailable' USING ERRCODE='42501';
  END IF;
- IF source_key IS NULL THEN RAISE EXCEPTION 'Vocabulary source unavailable' USING ERRCODE='42501'; END IF;
+ IF v_source_key IS NULL THEN RAISE EXCEPTION 'Vocabulary source unavailable' USING ERRCODE='42501'; END IF;
  INSERT INTO public.student_vocabulary_documents(student_id) VALUES(sid) ON CONFLICT DO NOTHING;
  SELECT d.words,d.revision INTO current_words,rev FROM public.student_vocabulary_documents d WHERE d.student_id=sid FOR UPDATE;
  WITH existing AS (
@@ -133,7 +133,7 @@ BEGIN
  SELECT sid,lower(btrim(w->>'word')),NULL FROM jsonb_array_elements(p_words) a(w)
  ON CONFLICT(student_id,word_key) DO NOTHING;
  INSERT INTO public.student_vocabulary_word_sources(student_id,word_key,source_key,source_kind,source_ref,snapshot_id,title,source_date)
- SELECT sid,lower(btrim(w->>'word')),source_key,p_source_kind,p_source_ref,p_snapshot_id,left(source_title,500),source_date
+ SELECT sid,lower(btrim(w->>'word')),v_source_key,p_source_kind,p_source_ref,p_snapshot_id,left(v_source_title,500),v_source_date
  FROM jsonb_array_elements(p_words) a(w)
  ON CONFLICT(student_id,word_key,source_key) DO NOTHING;
  GET DIAGNOSTICS linked=ROW_COUNT;
