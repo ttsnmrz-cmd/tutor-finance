@@ -1,7 +1,7 @@
 name: Stage compiled Classroom assets
 on:
   push:
-    branches: [integration/classroom-builder-20261122, refactor-modules]
+    branches: [integration/classroom-builder-20261122, refactor-modules, release/draw-header-layout]
     paths:
       - 'classroom-app/**'
       - '.github/workflows/stage-classroom-assets.yml'
