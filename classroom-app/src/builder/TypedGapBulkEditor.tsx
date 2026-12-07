@@ -50,11 +50,10 @@ export function TypedGapBulkEditor({block,onChange,manual}:{block:Block;onChange
   {!bulk&&(suspended||switchNotice)&&<BulkSwitchNotice message={suspended?bulkSwitchMessage(suspended):switchNotice} onDismiss={suspended?undefined:()=>setSwitchNotice('')}/>}
   {!bulk?manual:<section className="mb-inline-bulk" aria-label={t('bulk.edit')}>
    <div><p style={{margin:'0 0 6px'}}>{t('bulk.gapHint').split('. ')[0].replace(/\.$/,'')+'.'}</p><code>{tr('I would prefer an **aisle seat** (seat near the aisle).','I would prefer an **aisle seat** (место у прохода).')}</code></div>
-   {!unchanged&&(!next||assetRisk)&&<BulkSwitchNotice message={bulkSwitchMessage(assetRisk?'assetsPreview':formatted?'formatPreview':'syntaxPreview')}/>}
+   {!unchanged&&(!next||assetRisk)&&<BulkSwitchNotice message={bulkSwitchMessage(assetRisk?'assetsPreview':formatted?'formatPreview':'syntaxPreview')+(!parsed.ok?' '+t('bulk.line')+' '+parsed.line+'. '+errors[parsed.code]:orphanItems?' '+t('bulk.missingPlaceholders'):'')}/>}
    <textarea rows={9} autoFocus aria-label={t('inlineChoice.exerciseText')} aria-invalid={!parsed.ok||formattingInvalid} value={draft} onChange={e=>{setDraft(e.target.value);setPreview(false);}}/>
    <p role="status">{t('bulk.gapsFound')}: {parsed.ok?parsed.answers.length:'—'}</p>
-   {!parsed.ok&&<p role="alert">{t('bulk.line')} {parsed.line}. {errors[parsed.code]}</p>}
-   {orphanItems&&<p role="alert">{t('bulk.missingPlaceholders')}</p>}
+
    {formattingInvalid&&<p role="alert">{t('bulk.markerSafety')}</p>}
 
    <div className="mb-dialog-actions"><button type="button" disabled={!next} aria-expanded={preview} onClick={()=>setPreview(v=>!v)}>{t('builder.preview')}</button><button type="button" onClick={()=>{setSuspended(false);setBulk(false);setPreview(false);}}>{t('common.cancel')}</button></div>
