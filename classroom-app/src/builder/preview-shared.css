@@ -464,3 +464,9 @@ html[data-theme="dark"] .mb-builder :is(.mb-rich-input,.mb-gap-editable,.mb-inli
 .mb-builder table[data-table-borders] :is(td,th):has([data-spoiler="true"],button.mb-text-spoiler) :is(.mb-image-left,.mb-image-right){
  float:none!important;clear:both;display:block;margin-inline:0!important;
 }
+
+/* #384: the sync status occupies exactly the same space in every state. */
+.mb-shared-sync{display:inline-flex;align-items:center;gap:6px;flex:0 0 132px;width:132px;min-width:132px;max-width:132px;height:26px;box-sizing:border-box;font-size:11px;line-height:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--text-muted,currentColor)}
+.mb-shared-sync>span{display:inline-block;flex:0 0 7px;width:7px;height:7px;border-radius:50%;background:#359762}
+.mb-shared-sync[data-status="saving"]>span{background:#d39a34}
+.mb-shared-sync[data-status="error"]>span,.mb-shared-sync[data-status="check-error"]>span{background:#c95252}
