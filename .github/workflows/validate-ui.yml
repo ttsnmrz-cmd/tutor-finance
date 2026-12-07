@@ -20,6 +20,8 @@ on:
       - 'tests/platform-admin.test.cjs'
       - 'tests/student-live-link.test.cjs'
       - 'tests/platform-admin-browser.html'
+      - 'tests/google-calendar-integration-browser.html'
+      - 'google-calendar-callback.html'
       - 'tests/system-health-browser.html'
       - 'legacy/css/classroom-redesign.css'
       - 'legacy/css/design-system.css'
@@ -114,7 +116,11 @@ jobs:
           node scripts/generate-localization.cjs --check
           node --test tests/shared-localization.test.cjs
           node --test tests/classroom-mount.test.cjs tests/classroom-reserve-library.test.cjs tests/teacher-appearance.test.cjs tests/teacher-refresh.test.cjs tests/login-appearance.test.cjs tests/teacher-guide-locale.test.cjs
+          node --check legacy/js/google-calendar-integration.js
           chrome=$(command -v google-chrome || command -v chromium)
+          "$chrome" --headless=new --no-sandbox --disable-dev-shm-usage --virtual-time-budget=10000 --dump-dom "file://$PWD/tests/google-calendar-integration-browser.html" > /tmp/google-calendar-integration.html
+          grep -oE '<output id="result">[^<]*</output>' /tmp/google-calendar-integration.html
+          grep -q '<output id="result">PASS' /tmp/google-calendar-integration.html
           "$chrome" --headless=new --no-sandbox --disable-dev-shm-usage --virtual-time-budget=10000 --dump-dom "file://$PWD/tests/material-picker-browser.html" > /tmp/material-picker.html
           grep -oE '<output id="result">[^<]*</output>' /tmp/material-picker.html
           grep -q '<output id="result">PASS' /tmp/material-picker.html

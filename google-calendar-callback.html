@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><meta http-equiv="Cache-Control" content="no-store"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'"><title>ProfiProfit · Google Calendar</title>
+<script>
+(function(){
+ const url=new URL(location.href),state=url.searchParams.get('state'),code=url.searchParams.get('code'),cancelled=url.searchParams.has('error');
+ // Remove OAuth parameters before any other navigation or resource load.
+ history.replaceState(null,'',location.pathname);
+ const attemptKey='pp-google-calendar-attempt-v1',callbackKey='pp-google-calendar-callback-v1';
+ try{
+  const attempt=JSON.parse(sessionStorage.getItem(attemptKey)||'null');
+  if(attempt&&/^[A-Za-z0-9_-]{43}$/.test(state||'')&&state===attempt.state&&Number.isFinite(attempt.createdAt)&&Date.now()-attempt.createdAt>=0&&Date.now()-attempt.createdAt<=600000&&(cancelled||(typeof code==='string'&&code.length>0&&code.length<=8192))){
+   sessionStorage.setItem(callbackKey,JSON.stringify({state,cancelled,...(!cancelled?{code}:{})}));
+  }
+ }catch{}
+ location.replace('/settings');
+})();
+</script>
+<noscript>Return to ProfiProfit settings to continue. / Вернитесь в настройки ProfiProfit. / Wróć do ustawień ProfiProfit.</noscript>
+</html>
