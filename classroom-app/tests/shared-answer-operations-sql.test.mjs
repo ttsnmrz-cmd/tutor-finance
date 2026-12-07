@@ -36,7 +36,7 @@ test('private #384 SQL transaction: atomic edits, receipts, replay, permissions 
  {id:'letters',type:'ranking',choiceMode:'letters',items:[{letterWordId:'w1',expected:'été'}]},
  {id:'bank',type:'gaps',content:'____ ____',items:[{expected:'one'},{expected:'two'}]},
  {id:'drag',type:'gaps',content:'____ ____',items:[{options:['one','two']},{options:['two','three']}]},
- {id:'hidden',hiddenFromStudent:true},{id:'hw',scope:'homework'}]}]);
+ {id:'media',type:'video',mediaFiles:[{id:'audio1',kind:'audio'},{id:'video1',kind:'video'}]},{id:'hidden',hiddenFromStudent:true},{id:'hw',scope:'homework'}]}]);
  // Install the real repository progress schema, authorization and legacy writer.
  const start=source.indexOf('CREATE TABLE public.live_snapshot_progress (');
  const end=source.indexOf('CREATE TABLE public.live_snapshot_finish_ack (');
@@ -198,7 +198,38 @@ test('private #384 SQL transaction: atomic edits, receipts, replay, permissions 
  current=await send(w6,12,150,151,current.revision,{block:'bank',kind:'pass'},current.permit);
  assert.ok(current.state.passed.includes('bank'));
  assert.deepEqual(current.state.answers['drag:placements'],{'0':2});
+ // Shared presentation hotfix, both roles, stale Check, independent edits and media.
+ await db.exec(await readFile(new URL('../../legacy/supabase/drafts/20261207_pp384_shared_presentation.sql',import.meta.url),'utf8'));
+ const publish=(writer,observed,block,kind='check',id=null,value=null,key=token,learner=student)=>query(
+  'SELECT public.pp384_publish_presentation($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) AS value',
+  [session,snapshot,learner,key,writer,observed.revision,observed.permit,block,kind,id,value]);
+ const studentView=await read(w6),teacherView=await read(w2,null);
+ await publish(w6,studentView,'gap');
+ assert.equal((await read(w2,null)).state.answers['gap:checked'],true);
+ await assert.rejects(publish(w2,teacherView,'gap','check',null,null,null),/Check revision changed/);
+ await publish(w2,await read(w2,null),'match','check',null,null,null);
+ assert.equal((await read(w6)).state.answers['match:checked'],true);
+ const preMedia=await read(w6);
+ await publish(w6,preMedia,'media','media','audio1',{paused:false,position:6,rate:1,at:0});
+ let shared=await read(w2,null);
+ assert.equal(shared.state.answers['media:media:audio1'].paused,false);
+ assert.equal(shared.state.answers['media:media:audio1'].position,6);
+ assert.ok(shared.state.answers['media:media:audio1'].at>0);
+ assert.equal(shared.state.answers['gap:checked'],true);
+ await publish(w2,shared,'media','media','audio1',{paused:true,position:10,rate:1},null);
+ assert.equal((await read(w6)).state.answers['media:media:audio1'].paused,true);
+ await assert.rejects(publish(w6,await read(w6),'media','media','foreign',{paused:false,position:0,rate:1}),/Media target unavailable/);
+ await assert.rejects(publish(w6,await read(w6),'hidden'),/Presentation target unavailable/);
+ await assert.rejects(publish(w6,await read(w6),'gap','check',null,null,other),/Progress unavailable/);
+ await assert.rejects(publish(w6,await read(w6),'gap','check',null,null,null,peer),/not enabled/);
+ await assert.rejects(publish(w6,{...await read(w6),permit:null},'gap'),/expired/);
+ let editBase=await read(w6);
+ current=await send(w6,13,151,152,editBase.revision,intent('0','after check'),editBase.permit);
+ assert.equal(current.state.answers['gap:checked'],undefined);
+ assert.equal(current.state.answers['match:checked'],true);
+ assert.equal(current.state.answers['media:media:audio1'].paused,true);
  await db.query("UPDATE public.live_sessions SET status='completed' WHERE id=$1",[session]);
+ await assert.rejects(publish(w6,editBase,'gap'),/Progress unavailable/);
  assert.equal((await read(w1)).completed,true);
  await assert.rejects(send(w1,2,111,123,reset.revision,intent('0','late'),null),/Progress unavailable/);
 });

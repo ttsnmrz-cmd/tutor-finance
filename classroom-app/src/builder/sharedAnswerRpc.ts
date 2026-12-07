@@ -46,7 +46,11 @@ export function createSharedAnswerRpc(supabase:Pick<SupabaseClient,'rpc'>,scope:
    }catch(e){disconnect();throw e;}
   }
  };
- return {api,disconnect,
+ async function publishPresentation(base:number,credential:string,block:string,kind:'check'|'media',mediaId:string|null=null,value:unknown=null){
+  const {error}=await supabase.rpc('pp384_publish_presentation',{...args,p_writer:writer,p_base:base,p_permit:credential,p_block:block,p_kind:kind,p_media_id:mediaId,p_value:value});
+  if(error)throw error;
+ }
+ return {api,disconnect,publishPresentation,
   credentialForNewEdit(base:number){
    // The server checks its own expiration, actor and observed revision.
    return permit?.revision===base?permit.id:undefined;

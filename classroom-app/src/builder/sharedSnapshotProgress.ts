@@ -1,6 +1,6 @@
 import type {SupabaseClient} from '@supabase/supabase-js';
 import type {ProgressState} from './snapshotProgress';
-import {createAnswerJournal,createSharedAnswerQueue,type AnswerIntent,type ConfirmedCheck} from './sharedAnswerQueue';
+import {createAnswerJournal,createSharedAnswerQueue,type AnswerIntent} from './sharedAnswerQueue';
 import {createSharedAnswerRpc} from './sharedAnswerRpc';
 import {optimisticAnswerState} from './sharedAnswerOptimistic';
 
@@ -11,15 +11,17 @@ export function createSharedSnapshotProgress(supabase:Pick<SupabaseClient,'rpc'>
  onChecks:(blocks:ReadonlySet<string>)=>void,onCheckUnavailable:()=>void){
  const writer=crypto.randomUUID(),rpc=createSharedAnswerRpc(supabase,scope,writer);
  const journal=createAnswerJournal(storage,{...scope,role:scope.accessToken?'student':'teacher'});
- const grades=new Map<string,ConfirmedCheck>();let done=false,closed=false;
+ let done=false,closed=false,mediaGeneration=0;
+ let mediaTail=Promise.resolve();
  let display:ProgressState|null=null;
  const queue=createSharedAnswerQueue(rpc.api,journal,{writer,onChange:view=>{
   if(closed)return;
   onStatus(view.status==='saved'||view.status==='completed'?'saved':view.status==='loading'||view.status==='saving'?'saving':'error');
-  for(const [block,grade] of grades)if(!queue.isCheckCurrent(grade))grades.delete(block);
-  onChecks(new Set(grades.keys()));
   if(view.confirmed){
    display=optimisticAnswerState(view.confirmed.state,view.pending,writer);
+   // Grade flags are part of confirmed shared state; optimistic edits remove
+   // only the edited block's flags, never mark unconfirmed answers correct.
+   onChecks(new Set(Object.entries(display.answers).filter(([k,v])=>v===true&&(k.endsWith(':checked')||k.endsWith(':imageGapChecked'))).map(([k])=>k.slice(0,k.lastIndexOf(':')))));
    onRebase(display);
    if(view.confirmed.completed&&!done){done=true;onCompleted();}
   }
@@ -28,7 +30,6 @@ export function createSharedSnapshotProgress(supabase:Pick<SupabaseClient,'rpc'>
   if(closed||done)return;
   const current=queue.view().confirmed;
   if(!current)return;
-  grades.clear();onChecks(new Set());
   try{queue.enqueue(intent,rpc.credentialForNewEdit(current.revision));}
   catch{onStatus('error');}
  }
@@ -37,7 +38,7 @@ export function createSharedSnapshotProgress(supabase:Pick<SupabaseClient,'rpc'>
   // Refresh first; recovery sends never receive a new credential.
   if(await queue.refresh())await queue.flush();
  }
- function disconnect(){rpc.disconnect();queue.disconnect();}
+ function disconnect(){mediaGeneration++;rpc.disconnect();queue.disconnect();}
  return {
   protocol:()=> 'shared-answers-v1',
   async load(){
@@ -49,11 +50,31 @@ export function createSharedSnapshotProgress(supabase:Pick<SupabaseClient,'rpc'>
   submit,
   async check(block:string){
    if(closed||done)return;
-   grades.delete(block);onChecks(new Set(grades.keys()));
    const result=await queue.check(block);
-   if(closed)return;
+   if(closed||done)return;
    if(!result||!queue.isCheckCurrent(result)){onCheckUnavailable();return;}
-   grades.set(block,result);onChecks(new Set(grades.keys()));
+   const credential=rpc.credentialForNewEdit(result.revision);
+   if(!credential){onCheckUnavailable();return;}
+   try{
+    await rpc.publishPresentation(result.revision,credential,block,'check');
+    if(!closed&&!await queue.refresh())onCheckUnavailable();
+   }catch{if(!closed){onCheckUnavailable();void queue.refresh();}}
+  },
+  publishMedia(key:string,value:unknown){
+   if(closed||done)return;
+   const match=/^([^:]+):media:([^:]+)$/.exec(key);
+   const v=queue.view(),base=v.confirmed?.revision;
+   if(!match||base===undefined||v.status==='offline'||v.status==='storage-error'||v.status==='loading'||v.confirmed?.completed)return;
+   const credential=rpc.credentialForNewEdit(base);
+   if(!credential)return;
+   const epoch=mediaGeneration,created=Date.now();
+   // Preserve command order within this tab. Never put playback in the
+   // durable answer journal or refresh a credential for a queued command.
+   mediaTail=mediaTail.then(async()=>{
+    if(closed||done||epoch!==mediaGeneration||Date.now()-created>5000)return;
+    try{await rpc.publishPresentation(base,credential,match[1],'media',match[2],value);if(!closed)await queue.refresh();}
+    catch{if(!closed){onStatus('error');void queue.refresh();}}
+   });
   },
   async enqueue(state:ProgressState){
    // Legacy React effects can only submit navigation in this adapter.
@@ -68,7 +89,7 @@ export function createSharedSnapshotProgress(supabase:Pick<SupabaseClient,'rpc'>
    await retry();return null; // onChange applies the authoritative/optimistic state
   },
   retry,disconnect,
-  close(){closed=true;rpc.disconnect();queue.close();grades.clear();},
+  close(){closed=true;mediaGeneration++;rpc.disconnect();queue.close();},
   exportPending:()=>queue.view().pending as unknown[],
   confirmedRevision(){
    const v=queue.view();return !v.pending.length&&(v.status==='saved'||v.status==='completed')?v.confirmed?.revision??null:null;
