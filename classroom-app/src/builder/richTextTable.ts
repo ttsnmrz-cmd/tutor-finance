@@ -79,7 +79,7 @@ export function useTableResize(root:RefObject<HTMLDivElement|null>,commit:()=>vo
   const begin=(e:PointerEvent,table:HTMLTableElement,index:number,capture:HTMLElement)=>{
    if(e.button!==0||drag||!host.contains(table))return;
    const next=measure(table,index,capture,e.pointerId,e.clientX);if(!next)return;
-   e.preventDefault();e.stopPropagation();drag=next;active=table;
+   e.preventDefault();e.stopPropagation();if(active!==table)clear();drag=next;active=table;
    host.style.cursor='col-resize';layer.dataset.resizing='true';try{capture.setPointerCapture(e.pointerId);}catch{}
   };
   const move=(e:PointerEvent)=>{
