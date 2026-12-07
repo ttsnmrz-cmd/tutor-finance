@@ -641,6 +641,47 @@ try{
   }finally{document.execCommand=native;}
  }
 
+ // Callout parity: exercise passage and collapsible Add text use the same commands.
+ for(const mode of ['rich','inline','typed','gap','optional']){
+  const id='a0000000-0000-4000-8000-000000000001';
+  const token=mode==='inline'?'⟦choice:'+id+'⟧':mode==='typed'||mode==='gap'?'____':'lives';
+  const items=mode==='inline'?[{inlineChoiceId:id,prompt:'lives',options:['live','lives'],expected:'lives',choiceAnswerIndex:1}]:mode==='typed'||mode==='gap'?[{prompt:'lives',expected:'lives',gapSize:'short'}]:[];
+  const tip='Remember: I live. He lives.';
+  const plain='Mowgli '+token+' in the jungle.\n'+tip;
+  let current={...base,id:'callout-parity-'+mode,type:mode==='optional'?'true_false':mode==='typed'||mode==='gap'?'gaps':'text',choiceMode:mode==='inline'||mode==='typed'?mode:undefined,content:plain,items,editorFormatting:{content:{plain,html:'Mowgli '+token+' in the jungle.<br><strong>Remember:</strong> I live. He lives.'}}};
+  function CalloutFixture(){
+   const [block,setBlock]=useState(current);
+   const change=next=>{current=next;setBlock(next);};
+   const richChange=(value,html)=>change({...block,content:value,editorFormatting:{content:{plain:value,html}}});
+   if(mode==='optional')return React.createElement(OptionalExerciseContent,{block,onChange:richChange});
+   if(mode==='rich')return React.createElement(RichTextField,{label:'Text',value:block.content,html:block.editorFormatting.content.html,onChange:richChange});
+   return React.createElement(mode==='inline'?InlineChoiceEditor:GapTextEditor,{block,onChange:change});
+  }
+  mount(React.createElement(CalloutFixture,{key:'callout-parity-'+mode}));
+  if(mode==='optional')flushSync(()=>holder.querySelector('.mb-exercise-text-card button').click());
+  const field=holder.querySelector('.mb-inline-editable,.mb-gap-editable,.mb-rich-input');
+  const atoms=JSON.stringify([...field.querySelectorAll('[data-choice],[data-gap]')].map(n=>n.outerHTML)),answerKeys=JSON.stringify(current.items),original=field.textContent;
+  const selectTip=()=>flushSync(()=>{
+   field.focus();const range=document.createRange(),box=field.querySelector('[data-callout]'),strong=field.querySelector('strong');
+   if(box)range.selectNodeContents(box);else{range.setStartBefore(strong);range.setEndAfter(field.lastChild);}
+   getSelection().removeAllRanges();getSelection().addRange(range);document.dispatchEvent(new Event('selectionchange'));
+  });
+  const apply=(label)=>{
+   selectTip();flushSync(()=>holder.querySelector('.mb-format-toolbar [aria-label="Callout"]').click());
+   const option=[...holder.querySelectorAll('.mb-callout-menu button')].find(b=>b.textContent.trim()===label);check(option,mode+' missing Callout '+label);
+   flushSync(()=>option.click());
+  };
+  for(const [label,kind] of [['Remember','remember'],['Information','information'],['Attention','attention'],['Tip','tip'],['Common mistake','mistake'],['Example','example']]){
+   apply(label);
+   const boxes=field.querySelectorAll('[data-callout]');
+   check(boxes.length===1&&boxes[0].dataset.callout===kind&&boxes[0].textContent===tip,mode+' failed '+label);
+   check(boxes[0].querySelector('strong')?.textContent==='Remember:',mode+' lost bold formatting');
+   check(current.editorFormatting.content.html.includes('data-callout="'+kind+'"'),mode+' did not save '+label);
+   check(field.textContent===original&&JSON.stringify(current.items)===answerKeys&&JSON.stringify([...field.querySelectorAll('[data-choice],[data-gap]')].map(n=>n.outerHTML))===atoms,mode+' callout changed text or answers');
+  }
+  apply('Remove callout');
+  check(!field.querySelector('[data-callout]')&&!current.editorFormatting.content.html.includes('data-callout')&&field.textContent===original&&JSON.stringify(current.items)===answerKeys,mode+' remove callout failed');
+ }
  // Manual formatting must preserve choice keys and move label formatting with bulk edits.
  {
   let edited={...base,id:'rich-mc-editor',type:'questions',choiceMode:'single',items:[{prompt:'Question?',options:['First','Second','Third'],choiceAnswerIndices:[1],editorFormatting:{'option:1':{plain:'Second',html:'<strong>Second</strong>'}}}]};
