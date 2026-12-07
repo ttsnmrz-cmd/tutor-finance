@@ -2630,7 +2630,7 @@ function showPublicLessonMaterial(data,studentId,lessonId){
    ppBindStudentDashboardLogo(header,()=>back.click());
    back.textContent=homeworkText('← Back to dashboard','← В кабинет');
    const statusSlot=document.createElement('div');statusSlot.dataset.ppLiveStatus='';
-   const pointerSlot=document.createElement('div');pointerSlot.dataset.ppLivePointer='';actions.prepend(statusSlot,pointerSlot);
+   const pointerSlot=document.createElement('div');pointerSlot.dataset.ppLivePointer='';actions.append(statusSlot,pointerSlot);
    const actionsSlot=document.createElement('div');actionsSlot.dataset.ppLiveActions='';actions.append(actionsSlot);
    overlay.append(header);
  }
