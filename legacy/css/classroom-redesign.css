@@ -2151,15 +2151,7 @@ html[data-theme] #student-live-material[data-compact-student-live] .pp-student-l
 html[data-theme] #student-live-material[data-compact-student-live] .pp-student-live-header #pointerTools button[aria-pressed=true]{background:#6ea8fe24!important;color:#2986ed!important;}
 html[data-theme] #student-live-material[data-compact-student-live] .pp-student-live-header #pointerTools[hidden],
 html[data-theme] #student-live-material[data-compact-student-live] .pp-student-live-header #pointerTools [hidden]{display:none!important;}
-/* If the full strip cannot fit beside the logo, retain a horizontal popover below the anchor. */
-@media(max-width:1180px){
- html[data-theme] #student-live-material[data-compact-student-live] .pp-student-live-header #pointerTools{
-  top:calc(100% + 6px)!important;left:0!important;transform:none!important;flex-wrap:wrap!important;max-width:min(370px,calc(100vw - 110px))!important;
- }
-}
-@media(max-width:480px){
- html[data-theme] #student-live-material[data-compact-student-live] .pp-student-live-header #pointerTools{left:-48px!important;max-width:calc(100vw - 32px)!important;}
-}
+/* Compact Draw layout is defined with the header slots below. */
 
 
 
@@ -2522,20 +2514,48 @@ html[data-theme="dark"] #student-live-material[data-compact-student-live] .pp-li
 #student-live-material .pp-live-status:not([open])>.pp-live-status-popover{display:none;}
 #student-live-material .pp-live-status-popover :is(.mb-snapshot-toolbar,.mb-snapshot-save-state){display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:13px;overflow-wrap:anywhere;}
 #student-live-material .pp-live-status-popover button{min-height:32px;max-width:100%;white-space:normal;}
-/* Desktop expands left of the pen so other actions remain clickable. */
-@media(min-width:1181px){
- html[data-theme] #student-live-material[data-compact-student-live] .pp-student-live-header #pointerTools{
-  left:auto!important;right:calc(100% + 6px)!important;
- }
+/* Draw belongs to the header flow, not to an overlay above notes or exercises.
+   Keep the closed trigger compact; allow only the open group to use extra width. */
+html[data-theme] #student-live-material[data-compact-student-live] .pp-student-live-header [data-pp-live-pointer]{
+ flex:0 1 auto!important;width:auto!important;min-width:36px!important;max-width:100%!important;
 }
-/* Narrow headers anchor the popover to the shell rather than to a wrapped button. */
+html[data-theme] #student-live-material[data-compact-student-live] .pp-student-live-header #pointerToolbar{
+ position:relative!important;display:inline-flex!important;flex:0 1 auto!important;flex-direction:row-reverse!important;
+ flex-wrap:wrap!important;justify-content:flex-start!important;align-items:center!important;gap:4px!important;
+ width:auto!important;min-width:36px!important;max-width:100%!important;height:auto!important;min-height:36px!important;
+}
+html[data-theme] #student-live-material[data-compact-student-live] .pp-student-live-header #pointerTools{
+ position:static!important;inset:auto!important;transform:none!important;flex:0 1 auto!important;
+ flex-wrap:wrap!important;justify-content:flex-end!important;gap:3px!important;
+ width:max-content!important;max-width:100%!important;min-width:0!important;
+ padding:0!important;margin:0!important;border:0!important;background:transparent!important;
+ box-shadow:none!important;backdrop-filter:none!important;
+}
+html[data-theme="dark"] #student-live-material[data-compact-student-live] .pp-student-live-header #pointerTools{
+ background:transparent!important;box-shadow:none!important;
+}
+html[data-theme] #student-live-material[data-compact-student-live] .pp-student-live-header #pointerTools .annotation-tool-icons{
+ display:flex!important;flex-wrap:wrap!important;gap:3px!important;min-width:0!important;max-width:100%!important;
+}
 @media(max-width:1180px){
  html[data-theme] #student-live-material[data-compact-student-live] .pp-student-live-header [data-pp-live-status]{flex:0 0 36px;width:36px;}
  #student-live-material .pp-live-status>summary{justify-content:center!important;padding:0!important;}
  #student-live-material .pp-live-status>summary>span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);}
- html[data-theme] #student-live-material[data-compact-student-live] .pp-student-live-header #pointerToolbar{position:static!important;}
- html[data-theme] #student-live-material[data-compact-student-live] .pp-student-live-header #pointerTools{
-  left:auto!important;right:12px!important;top:calc(100% + 6px)!important;transform:none!important;max-width:calc(100vw - 48px)!important;
+ /* Keep wrapped groups aligned at the start; no detached right-aligned rows. */
+ html[data-theme] #student-live-material[data-compact-student-live] .pp-student-live-header .pp-student-header-actions{
+  justify-content:flex-start!important;
+ }
+ html[data-theme] #teacher-app .mb-builder.mb-student-preview .mb-preview-tools-row{
+  justify-content:flex-start!important;gap:6px!important;
+ }
+ html[data-theme] #teacher-app .mb-builder.mb-student-preview .mb-preview-tools-row>.mb-preview-controls,
+ html[data-theme] #teacher-app .mb-builder.mb-student-preview .mb-preview-tools-row:has(.mb-preview-timer)>.mb-preview-controls{
+  justify-content:flex-start!important;flex-wrap:wrap!important;margin-left:0!important;gap:6px!important;max-width:100%!important;
+ }
+ html[data-theme] #teacher-app .mb-builder.mb-student-preview .mb-preview-tools-row>.mb-teacher-hints-toggle,
+ html[data-theme] #teacher-app .mb-builder.mb-student-preview .mb-preview-tools-row>.mb-student-presence,
+ html[data-theme] #teacher-app .mb-builder.mb-student-preview .mb-preview-tools-row>.mb-shared-sync{
+  margin-inline-end:0!important;
  }
 }
 
