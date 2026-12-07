@@ -86,7 +86,7 @@ export function useTableResize(root:RefObject<HTMLDivElement|null>,commit:()=>vo
    if(drag){if(e.pointerId!==drag.pointer)return;e.preventDefault();apply(drag,e.clientX-drag.start);paint();return;}
    const target=e.target instanceof Element?e.target:null;if(layer.contains(target))return;
    const table=target?.closest<HTMLTableElement>('table[data-table-borders]');
-   if(table&&host.contains(table)){active=table;paint();host.style.cursor=tableResizeHit(host,target,e.clientX,e.clientY)?'col-resize':'';}
+   if(table&&host.contains(table)){if(active!==table)clear();active=table;paint();host.style.cursor=tableResizeHit(host,target,e.clientX,e.clientY)?'col-resize':'';}
    else if(active){clear();host.style.cursor='';}
   };
   const finish=(e:PointerEvent)=>{
@@ -95,11 +95,13 @@ export function useTableResize(root:RefObject<HTMLDivElement|null>,commit:()=>vo
    if(d.changed&&host.contains(d.table))latest.current();paint();
   };
   const down=(e:PointerEvent)=>{const hit=tableResizeHit(host,e.target,e.clientX,e.clientY);if(hit)begin(e,hit.table,hit.index,host);};
+  const selectionChanged=()=>{if(drag)return;const node=getSelection()?.anchorNode;const cell=(node instanceof Element?node:node?.parentElement)?.closest<HTMLTableElement>('table[data-table-borders]');if(cell&&host.contains(cell)){if(active!==cell)clear();active=cell;paint();}};
+  document.addEventListener('selectionchange',selectionChanged);
   const observer=new ResizeObserver(()=>paint());observer.observe(host);
   host.addEventListener('pointerdown',down,true);
   document.addEventListener('pointermove',move,{capture:true,passive:false});
   document.addEventListener('pointerup',finish,true);document.addEventListener('pointercancel',finish,true);document.addEventListener('lostpointercapture',finish,true);
   window.addEventListener('scroll',paint,true);window.addEventListener('resize',paint);
-  return()=>{observer.disconnect();host.removeEventListener('pointerdown',down,true);document.removeEventListener('pointermove',move,true);document.removeEventListener('pointerup',finish,true);document.removeEventListener('pointercancel',finish,true);document.removeEventListener('lostpointercapture',finish,true);window.removeEventListener('scroll',paint,true);window.removeEventListener('resize',paint);layer.remove();host.style.cursor='';};
+  return()=>{document.removeEventListener('selectionchange',selectionChanged);observer.disconnect();host.removeEventListener('pointerdown',down,true);document.removeEventListener('pointermove',move,true);document.removeEventListener('pointerup',finish,true);document.removeEventListener('pointercancel',finish,true);document.removeEventListener('lostpointercapture',finish,true);window.removeEventListener('scroll',paint,true);window.removeEventListener('resize',paint);layer.remove();host.style.cursor='';};
  },[root]);
 }
