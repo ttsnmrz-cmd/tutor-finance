@@ -19,6 +19,9 @@ import {VocabularyListEditor} from '../../src/builder/VocabularyListExercise.tsx
 import {InlineChoiceEditor,InlineChoicePreview} from '../../src/builder/InlineChoiceExercise.tsx';
 import {GapTextEditor} from '../../src/builder/GapTextEditor.tsx';
 import {RichTextField} from '../../src/builder/RichTextField.tsx';
+import {FormattedText} from '../../src/builder/textFormatting.tsx';
+import {TextImageScope} from '../../src/builder/inlineImages.tsx';
+import {saveLocalImages} from '../../src/builder/galleryStorage.ts';
 import {toggleTextSpoiler} from '../../src/builder/spoilerSelection.ts';
 import {ExercisePreview,TeacherNoteText} from '../../src/builder/ExercisePreview.tsx';
 import {ImageLabelingPreview,ImageLabelingEditor,ImageGapPreview} from '../../src/builder/ImageLabelingExercise.tsx';
@@ -520,6 +523,40 @@ try{
   check(toggleTextSpoiler(editor,across,sel),'multi-line spoiler did not apply');
   check(editor.children.length===2&&editor.querySelectorAll('[data-spoiler]').length===2&&!editor.querySelector('[data-spoiler] div')&&editor.querySelector('strong').textContent==='two words','multiline spoiler damaged formatting or structure');
   editor.remove();sel.removeAllRanges();
+ }
+ // Picture vocabulary cards keep the same vertical flow in authoring and
+ // the shared preview renderer, even with ample horizontal room for floats.
+ {
+  const scope='fixture:picture-spoilers',imageId='12345678-1234-1234-1234-123456789099';
+  const canvas=document.createElement('canvas');canvas.width=160;canvas.height=100;
+  const ctx=canvas.getContext('2d');ctx.fillStyle='#A8D4F0';ctx.fillRect(0,0,160,100);
+  const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
+  await saveLocalImages(scope,[{entry:{id:imageId,name:'picture.png',caption:''},blob}]);
+  const image='<span data-mec-image="'+imageId+'" data-wrap="left" data-width="45"></span>';
+  const html='<table><tbody><tr><td>'+image+'<div><span data-spoiler="true"><strong>a theatre</strong></span></div><div> [ˈθɪətə]</div></td><td>'+image+'<div><span data-spoiler="true">a swimming pool</span><br>[ˈswɪmɪŋ puːl]</div></td><td>'+image+'Text with intentional wrapping</td></tr></tbody></table><p>Before <span data-spoiler="true">hidden</span> after.</p>';
+  const plain='a theatre [ˈθɪətə] a swimming pool [ˈswɪmɪŋ puːl]';
+  for(const width of [960,660]){
+   for(const role of ['editor','teacher','student']){
+    const child=role==='editor'?React.createElement(RichTextField,{label:'Text',value:plain,html,onChange:()=>{}}):
+     React.createElement(LiveAnswerContext.Provider,{value:{student:role==='student',enabled:false,values:{},send:()=>{}}},React.createElement('div',{className:'mb-student-content',style:{whiteSpace:'pre-wrap',fontSize:18,lineHeight:1.6}},React.createElement(FormattedText,{text:plain,html})));
+    mount(React.createElement('div',{key:role+width,style:{width:width+'px',maxWidth:'none'}},React.createElement(TextImageScope.Provider,{value:scope},child)));
+    await waitFor(()=>holder.querySelectorAll('.mb-inline-image img').length===3&&[...holder.querySelectorAll('.mb-inline-image img')].every(img=>img.complete&&img.naturalWidth>0),'picture vocabulary images did not load');
+    const cells=[...holder.querySelectorAll('td')];
+    for(const cell of cells.slice(0,2)){
+     const picture=cell.querySelector('.mb-inline-image'),spoiler=cell.querySelector('[data-spoiler],.mb-text-spoiler');
+     const pictureRect=picture.getBoundingClientRect(),spoilerRect=spoiler.getBoundingClientRect();
+     check(getComputedStyle(picture).float==='none'&&spoilerRect.top>=pictureRect.bottom-1,'picture and spoiler not stacked: '+role+' '+width);
+     check(cell.querySelector('br')||cell.querySelectorAll('div').length>=2,'authored pronunciation line break lost');
+    }
+    check(getComputedStyle(cells[2].querySelector('.mb-inline-image')).float==='left'||innerWidth<=600,'unrelated cell lost authored wrap');
+    if(role!=='editor'){
+     const spoiler=cells[0].querySelector('.mb-text-spoiler'),before=spoiler.getBoundingClientRect().height;
+     const style=getComputedStyle(spoiler);check(parseFloat(style.minHeight)===0&&['inline','inline-block','inline flow-root'].includes(style.display)&&before<=parseFloat(style.lineHeight)+2,'spoiler inherited ordinary button dimensions: '+JSON.stringify({display:style.display,minHeight:style.minHeight,height:before,lineHeight:style.lineHeight}));
+     flushSync(()=>spoiler.click());check(spoiler.getAttribute('aria-pressed')==='true','picture spoiler did not reveal');
+     check(Math.abs(spoiler.getBoundingClientRect().height-before)<1,'spoiler reveal changed text geometry');
+    }
+   }
+  }
  }
  // Shared list formatting regression: all exercise text editors, including
  // typed gaps and drag/drop gaps, must preserve text and answer metadata.
