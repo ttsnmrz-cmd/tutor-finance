@@ -202,3 +202,46 @@ test('private #384 SQL transaction: atomic edits, receipts, replay, permissions 
  assert.equal((await read(w1)).completed,true);
  await assert.rejects(send(w1,2,111,123,reset.revision,intent('0','late'),null),/Progress unavailable/);
 });
+
+test('rollout is default-off, enrolls new pilot lessons only and preserves active lessons when paused',async t=>{
+ const db=new PGlite(); t.after(()=>db.close());
+ const query=async(sql,params=[]) => (await db.query(sql,params)).rows[0]?.value;
+ await db.exec(`
+ CREATE ROLE anon; CREATE ROLE authenticated;
+ CREATE TABLE public.live_sessions(id uuid PRIMARY KEY,teacher_id uuid,status text,started_at timestamptz,material_snapshot_id uuid);
+ CREATE TABLE public.live_material_snapshots(session_id uuid,id uuid,PRIMARY KEY(session_id,id));
+ CREATE TABLE public.live_session_participants(session_id uuid REFERENCES public.live_sessions ON DELETE CASCADE,student_id uuid,PRIMARY KEY(session_id,student_id));
+ CREATE TABLE public.pp384_enabled_scopes(session_id uuid,snapshot_id uuid,student_id uuid,PRIMARY KEY(session_id,snapshot_id,student_id),
+ FOREIGN KEY(session_id,snapshot_id) REFERENCES public.live_material_snapshots(session_id,id) ON DELETE CASCADE,
+ FOREIGN KEY(session_id,student_id) REFERENCES public.live_session_participants(session_id,student_id) ON DELETE CASCADE);
+ `);
+ const pilot=uuid(501),nonPilot=uuid(502),old=uuid(503),fresh=uuid(504),otherSession=uuid(505),later=uuid(506),off=uuid(507),first=uuid(510),second=uuid(511);
+ const create=async(id,owner,status='ready')=>{
+  await db.query("INSERT INTO public.live_sessions VALUES($1,$2,$3,CASE WHEN $3='active' THEN clock_timestamp() ELSE NULL END,NULL)",[id,owner,status]);
+  await db.query('INSERT INTO public.live_material_snapshots VALUES($1,$2),($1,$3)',[id,first,second]);
+  await db.query('INSERT INTO public.live_session_participants VALUES($1,$2)',[id,student]);
+  await db.query('UPDATE public.live_sessions SET material_snapshot_id=$2 WHERE id=$1',[id,first]);
+ };
+ const start=async id=>db.query("UPDATE public.live_sessions SET status='active',started_at=coalesce(started_at,clock_timestamp()) WHERE id=$1",[id]);
+ const count=async id=>Number(await query('SELECT count(*) AS value FROM public.pp384_enabled_scopes WHERE session_id=$1',[id]));
+ await create(old,pilot,'active');
+ await db.exec(await readFile(new URL('../../legacy/supabase/drafts/20261207_pp384_rollout.sql',import.meta.url),'utf8'));
+ await create(off,pilot);await start(off);assert.equal(await count(off),0);
+ await db.query('INSERT INTO public.pp384_rollout_teachers(teacher_id) VALUES($1)',[pilot]);
+ for(const role of ['anon','authenticated']){
+  assert.equal(await query("SELECT has_table_privilege($1,'public.pp384_rollout_teachers','INSERT') AS value",[role]),false);
+  assert.equal(await query("SELECT has_function_privilege($1,'public.pp384_rollout_session_trigger()','EXECUTE') AS value",[role]),false);
+ }
+ await start(old);
+ await db.query('UPDATE public.live_sessions SET material_snapshot_id=$2 WHERE id=$1',[old,second]);
+ await db.query('INSERT INTO public.live_session_participants VALUES($1,$2)',[old,peer]);
+ assert.equal(await count(old),0);
+ await start(off);assert.equal(await count(off),0);
+ await create(otherSession,nonPilot);await start(otherSession);assert.equal(await count(otherSession),0);
+ await create(fresh,pilot);assert.equal(await count(fresh),0);await start(fresh);assert.equal(await count(fresh),1);
+ await db.query('INSERT INTO public.live_session_participants VALUES($1,$2)',[fresh,peer]);assert.equal(await count(fresh),2);
+ await db.query('DELETE FROM public.pp384_rollout_teachers WHERE teacher_id=$1',[pilot]);
+ await db.query('UPDATE public.live_sessions SET material_snapshot_id=$2 WHERE id=$1',[fresh,second]);assert.equal(await count(fresh),4);
+ await create(later,pilot);await start(later);assert.equal(await count(later),0);
+ await db.query("UPDATE public.live_sessions SET status='completed' WHERE id=$1",[fresh]);assert.equal(await count(fresh),4);
+});
