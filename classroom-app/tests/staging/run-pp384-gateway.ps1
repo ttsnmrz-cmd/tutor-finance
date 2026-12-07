@@ -72,7 +72,7 @@ VALUES ('$session',$lesson,'$teacher','active','$plan',now(),now());
 INSERT INTO public.live_session_participants(session_id,student_id) VALUES ('$session','$student');
 INSERT INTO public.student_portal_access(student_id,teacher_id,access_token) VALUES ('$student','$teacher','$token');
 INSERT INTO public.live_material_snapshots(id,session_id,teacher_id,source_plan_id,source_revision,body)
-VALUES ('$snapshot','$session','$teacher','$plan',1,'{"title":"PP384 synthetic conflict","blocks":[]}');
+VALUES ('$snapshot','$session','$teacher','$plan',1,'{"title":"PP384 synthetic shared answers","blocks":[{"id":"gap","type":"gaps","choiceMode":"typed","content":"____ ____ ____","items":[{"expected":"a"},{"expected":"b"},{"expected":"c"}]},{"id":"match","type":"matching","items":[{"prompt":"a","expected":"a"},{"prompt":"b","expected":"b"}]}]}');
 UPDATE public.live_sessions SET material_snapshot_id='$snapshot' WHERE id='$session';
 COMMIT;
 "@
@@ -84,6 +84,7 @@ COMMIT;
  if($LASTEXITCODE -ne 0){throw 'PP384 staging API acceptance failed'}
 }finally{
  Remove-Item Env:PP384_FIXTURE -ErrorAction SilentlyContinue
+ try{
  if($seeded){
   $null=Sql @"
 BEGIN;
@@ -101,6 +102,7 @@ COMMIT;
 "@
  }
  if($teacher -and $teacher -match '^[0-9a-f-]{36}$'){$null=Sql "DELETE FROM auth.users WHERE id='$teacher';"}
+ }finally{
  if($migrationStarted){
   # Restore the actual installed legacy definitions and then remove only
   # candidate-owned objects. Do not cascade into any existing schema.
@@ -126,6 +128,7 @@ COMMIT;
   $restored=Sql "SELECT to_regclass('public.pp384_answer_versions') IS NULL AND to_regclass('public.pp384_enabled_scopes') IS NULL;"
   if(($restored -join '').Trim() -ne 't'){throw 'Candidate rollback verification failed'}
   Write-Host 'PASS isolated candidate SQL rollback'
+ }
  }
  Write-Host 'PP384 synthetic fixture cleaned (existing staging services left running)'
 }
