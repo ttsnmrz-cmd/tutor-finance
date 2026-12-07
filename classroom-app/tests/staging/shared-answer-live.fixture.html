@@ -72,8 +72,8 @@ if(role){
   await until(()=>inputs(teacher).length===2&&inputs(student).length===2&&status(teacher)&&status(student),'both shared views did not hydrate');
   const width=status(teacher).getBoundingClientRect().width;
   // Independent items in the same exercise merge.
-  type(teacher,0,'drink');type(student,1,'tea');
-  await until(()=>vals(teacher)==='drink|tea'&&vals(student)==='drink|tea','independent shared edits were lost');
+  type(teacher,0,'coffee');type(student,1,'tea');
+  await until(()=>vals(teacher)==='coffee|tea'&&vals(student)==='coffee|tea','independent shared edits were lost');
   if(legacyWrites)throw Error('legacy whole snapshot writer invoked');
   // Same target: last server-accepted online action wins.
   type(teacher,0,'wrong');type(student,0,'drink');
