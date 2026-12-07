@@ -2169,6 +2169,12 @@ function updatePublicJoinButton(){
  const lesson=ppCurrentJoinLesson();
  button.hidden=false;
  button.disabled=!lesson||!!button._ppJoining;
+ const noActive=publicLiveStatusReady&&!lesson;
+ const hint=noActive?(window.ppSharedMessage?.('portal.noActiveLesson')??({ru:'Сейчас занятие не идёт. Чтобы посмотреть прошедшее занятие, выберите его в календаре.',en:'No lesson is in progress. To view a past lesson, select it in the calendar.',pl:'Obecnie nie trwają żadne zajęcia. Aby zobaczyć wcześniejsze zajęcia, wybierz je w kalendarzu.'}[window.getLanguage?.()]||'No lesson is in progress. To view a past lesson, select it in the calendar.')):'';
+ button.title=hint;
+ if(noActive){button.setAttribute('aria-description',hint);button.style.setProperty('pointer-events','auto','important');button.style.setProperty('cursor','not-allowed','important');}
+ else{button.removeAttribute('aria-description');button.style.removeProperty('pointer-events');button.style.removeProperty('cursor');}
+
  let placeholder=header.querySelector('.pp-student-join-skeleton');
  if(!publicLiveStatusReady&&!lesson){
   if(!placeholder){placeholder=document.createElement('span');placeholder.className='pp-student-join-skeleton';placeholder.setAttribute('role','status');header.prepend(placeholder);}
