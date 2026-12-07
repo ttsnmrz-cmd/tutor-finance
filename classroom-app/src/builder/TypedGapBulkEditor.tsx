@@ -2,14 +2,14 @@ import {useMemo,useState} from 'react';
 import type {Block} from '../planning/model';
 import {getLanguage,t} from '../i18n';
 import {formatOf} from './textFormatting';
-import {preserveInlineFormatting,replaceInlineFormatting} from './inlineChoiceBulkFormatting';
+import {preserveInlineFormatting,replaceInlineFormatting,losesEmbeddedContent} from './inlineChoiceBulkFormatting';
 import {parseTypedGaps,serializeTypedGaps,materializeTypedGaps} from './typedGapBulk';
 import {ExercisePresentation} from './ExercisePreview';
 import {BulkSwitchNotice,bulkSwitchMessage} from './BulkSwitchNotice';
 
 export function TypedGapBulkEditor({block,onChange,manual}:{block:Block;onChange:(b:Block)=>void;manual:React.ReactNode}){
  const original=serializeTypedGaps(block);
- const [draft,setDraft]=useState(original),[bulk,setBulk]=useState(false),[preview,setPreview]=useState(false),[suspended,setSuspended]=useState(false),[switchNotice,setSwitchNotice]=useState('');
+ const [draft,setDraft]=useState(original),[bulk,setBulk]=useState(false),[preview,setPreview]=useState(false),[suspended,setSuspended]=useState<false|'syntax'|'assets'>(false),[switchNotice,setSwitchNotice]=useState('');
  const ru=getLanguage()==='ru',tr=(en:string,other:string)=>ru?other:en;
  const parsed=useMemo(()=>parseTypedGaps(draft),[draft]);
  const orphanItems=block.items.length>(block.content.match(/_{2,}/g)||[]).length;
@@ -33,21 +33,24 @@ export function TypedGapBulkEditor({block,onChange,manual}:{block:Block;onChange
   }
   return candidate;
  },[block,unchanged,formatted,materialized]);
+ const switchCandidate=next??formatted;
+ const assetRisk=!!switchCandidate&&!unchanged&&losesEmbeddedContent(block,switchCandidate);
  function apply(value:Block){onChange(value);setSuspended(false);setBulk(false);setPreview(false);}
  function open(){if(!suspended)setDraft(original);setSwitchNotice('');setPreview(false);setBulk(true);}
  function close(){
   if(draft===original){setSuspended(false);setBulk(false);return;}
+  if(assetRisk){setSuspended('assets');setBulk(false);setPreview(false);return;}
   if(next){apply(next);return;}
   if(formatted){setSwitchNotice(bulkSwitchMessage('format'));apply(formatted);return;}
-  setSuspended(true);setBulk(false);setPreview(false);
+  setSuspended('syntax');setBulk(false);setPreview(false);
  }
  const errors={ambiguous:t('bulk.ambiguous'),unclosed:t('bulk.unclosed'),empty:t('bulk.emptyAnswer'),multiline:t('bulk.multiline'),'raw-gap':t('bulk.rawGap')};
  return <div className="mb-typed-gap-author">
   <div className="mb-tf-buttons" role="group"><button type="button" aria-pressed={!bulk} onClick={()=>{if(bulk)close();}}>{t('vocabulary.manual')}</button><button type="button" aria-pressed={bulk} onClick={()=>{if(!bulk)open();}}>{t('vocabulary.bulk')}</button></div>
-  {!bulk&&(suspended||switchNotice)&&<BulkSwitchNotice message={suspended?bulkSwitchMessage('syntax'):switchNotice} onDismiss={suspended?undefined:()=>setSwitchNotice('')}/>}
+  {!bulk&&(suspended||switchNotice)&&<BulkSwitchNotice message={suspended?bulkSwitchMessage(suspended):switchNotice} onDismiss={suspended?undefined:()=>setSwitchNotice('')}/>}
   {!bulk?manual:<section className="mb-inline-bulk" aria-label={t('bulk.edit')}>
    <div><p style={{margin:'0 0 6px'}}>{t('bulk.gapHint').split('. ')[0].replace(/\.$/,'')+'.'}</p><code>{tr('I would prefer an **aisle seat** (seat near the aisle).','I would prefer an **aisle seat** (место у прохода).')}</code></div>
-   {!unchanged&&!next&&<BulkSwitchNotice message={bulkSwitchMessage(formatted?'formatPreview':'syntaxPreview')}/>}
+   {!unchanged&&(!next||assetRisk)&&<BulkSwitchNotice message={bulkSwitchMessage(assetRisk?'assetsPreview':formatted?'formatPreview':'syntaxPreview')}/>}
    <textarea rows={9} autoFocus aria-label={t('inlineChoice.exerciseText')} aria-invalid={!parsed.ok||formattingInvalid} value={draft} onChange={e=>{setDraft(e.target.value);setPreview(false);}}/>
    <p role="status">{t('bulk.gapsFound')}: {parsed.ok?parsed.answers.length:'—'}</p>
    {!parsed.ok&&<p role="alert">{t('bulk.line')} {parsed.line}. {errors[parsed.code]}</p>}
