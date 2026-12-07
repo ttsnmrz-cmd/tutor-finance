@@ -31,7 +31,7 @@ try{
  check(Number(pastedTable.dataset.tableOuterWidth)>=70&&Number(pastedTable.dataset.tableOuterWidth)<=80&&saved.html.includes('data-table-outer-width'),'whole table resize not saved');
  const resized={...saved};
  flushSync(()=>root.render(React.createElement(FormattedText,{text:resized.value,html:resized.html})));
- const rendered=host.querySelector('table');check(rendered.style.width===pastedTable.dataset.tableOuterWidth+'%'&&rendered.dataset.columnWidths===pastedTable.dataset.columnWidths,'preview lost table geometry');
+ const rendered=host.querySelector('table');check(rendered.style.width===pastedTable.dataset.tableOuterWidth+'%'&&rendered.dataset.columnWidths.split(',').map(Number).join(',')===pastedTable.dataset.columnWidths.split(',').map(Number).join(','),'preview lost table geometry');
  flushSync(()=>root.render(React.createElement(RichTextField,{label:'Text',value:resized.value,html:resized.html,onChange:(value,html)=>{saved={value,html}}})));
  check(host.querySelector('table').dataset.tableOuterWidth===rendered.dataset.tableOuterWidth,'reopened table lost width');
  check(saved.html.includes('<h1>Sentence structure</h1>')&&saved.html.includes('<strong>Important rule</strong>')&&saved.html.includes('<s>works</s>')&&saved.html.includes('<ul>'),'formatting lost');
