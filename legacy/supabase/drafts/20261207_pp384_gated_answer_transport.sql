@@ -44,6 +44,22 @@ BEGIN
 END;
 $$;
 
+-- Advertise the protocol through the already-authorized progress read.
+-- Existing tabs ignore the additional property; new tabs never fall back to
+-- the legacy writer once this property is present.
+DO $pp384$
+DECLARE target regprocedure:=to_regprocedure('public.get_snapshot_progress_with_status(uuid,uuid,uuid,uuid)');
+ original text; anchor text:='progress:=public.get_snapshot_progress(p_session_id,p_snapshot_id,p_student_id,p_access_token);';
+ extra text:=' IF EXISTS(SELECT 1 FROM public.pp384_enabled_scopes WHERE session_id=p_session_id AND snapshot_id=p_snapshot_id AND student_id=p_student_id) THEN progress:=progress||jsonb_build_object(''protocol'',''shared-answers-v1''); END IF;';
+BEGIN
+ IF target IS NULL THEN RAISE EXCEPTION 'Missing progress status reader'; END IF;
+ original:=pg_get_functiondef(target);
+ IF (length(original)-length(replace(original,anchor,'')))<>length(anchor)
+ THEN RAISE EXCEPTION 'Unexpected progress status reader; review before migration'; END IF;
+ EXECUTE replace(original,anchor,anchor||chr(10)||extra);
+END;
+$pp384$;
+
 -- Private activation. Serialize against both old and new save paths.
 CREATE FUNCTION public.pp384_enable_scope(p_session_id uuid,p_snapshot_id uuid,p_student_id uuid)
 RETURNS void LANGUAGE plpgsql SECURITY INVOKER SET search_path='' AS $$
