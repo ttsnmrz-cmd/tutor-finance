@@ -8,15 +8,16 @@ export function useLiveAnswer<T>(key:string,initial:T|(()=>T)):[T,Dispatch<SetSt
  const context=useContext(LiveAnswerContext);
  const [local,setLocal]=useState(initial);
  const remote=context?.values[key];
- const transient=context?.enabled&&!!context.submitIntent&&(key.endsWith(':selected')||key.endsWith(':match-order'));
+ const transient=context?.enabled&&!!context.submitIntent&&key.endsWith(':selected');
  const gradeKey=context?.enabled&&!!context.submitIntent&&(key.endsWith(':checked')||key.endsWith(':imageGapChecked'));
  const block=key.slice(0,key.lastIndexOf(':'));
  const value=gradeKey?(context?.checkedBlocks?.has(block)??false) as T:!transient&&context?.enabled&&remote!==undefined?remote as T:local;
  const update:Dispatch<SetStateAction<T>>=next=>{
    if(!context?.enabled||transient){setLocal(next);return;}
-   if(context.readOnly)return;
+   if(context.submitIntent&&context.readOnly)return;
    const resolved=typeof next==='function'?(next as (old:T)=>T)(value):next;
    if(gradeKey){if(resolved===true)context.checkBlock?.(block);return;}
+   if(context.submitIntent&&key.endsWith(':match-order'))return;
    context.send(key,resolved);
  };
  return [value,update];
