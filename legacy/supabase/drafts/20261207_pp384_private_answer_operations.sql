@@ -37,6 +37,7 @@ DECLARE
  b text:=p_op->>'block'; f text:=p_op->>'field'; k text;
  kind text:=p_op->>'kind'; item text:=p_op->>'item'; exclusive text:=p_op->>'exclusive';
  base bigint; answers jsonb:=p_state->'answers'; m jsonb; val jsonb:=p_op->'value';
+ original_state jsonb:=p_state;
  old_destination jsonb; destination jsonb; d jsonb; entry record;
  block_target text; reset_target text; t text; seq jsonb; before_item jsonb;
  reordered jsonb:='[]'; elem jsonb; inserted boolean:=false;
@@ -49,7 +50,7 @@ BEGIN
  OR jsonb_typeof(answers) IS DISTINCT FROM 'object'
  OR jsonb_typeof(p_targets) IS DISTINCT FROM 'object'
  OR b IS NULL OR length(b) NOT BETWEEN 1 AND 160 OR position(':' in b)>0
- OR kind IS NULL OR kind NOT IN ('set','remove','place','scalar','move','tile','reset')
+ OR kind IS NULL OR kind NOT IN ('set','remove','place','scalar','move','tile','reset','navigate','pass')
  OR jsonb_typeof(p_op->'base') IS DISTINCT FROM 'number'
  OR (p_op->>'base') !~ '^[0-9]{1,16}$'
  THEN RAISE EXCEPTION 'Invalid answer operation' USING ERRCODE='22023'; END IF;
@@ -58,12 +59,21 @@ BEGIN
  block_target:=jsonb_build_array(b,'block')::text;
  reset_target:=jsonb_build_array(b,'reset')::text;
  touch:=ARRAY[block_target]; conflict:=ARRAY[reset_target];
- IF kind='reset' THEN
+ IF kind IN ('navigate','pass') THEN
+  t:=CASE WHEN kind='navigate' THEN jsonb_build_array('navigation','position')::text ELSE jsonb_build_array('navigation','passed',b)::text END;
+  touch:=ARRAY[t];conflict:=ARRAY[t];
+  IF kind='navigate' THEN p_state:=jsonb_set(p_state,'{position}',to_jsonb(b),false);
+  ELSE
+   IF jsonb_typeof(p_state->'passed') IS DISTINCT FROM 'array' THEN RAISE EXCEPTION 'Invalid navigation' USING ERRCODE='22023'; END IF;
+   IF NOT (p_state->'passed' @> jsonb_build_array(b)) THEN p_state:=jsonb_set(p_state,'{passed}',(p_state->'passed')||jsonb_build_array(b),false); END IF;
+  END IF;
+ ELSIF kind='reset' THEN
   touch:=array_append(touch,reset_target); conflict:=array_append(conflict,block_target);
   SELECT coalesce(jsonb_object_agg(e.key,e.value),'{}'::jsonb) INTO answers
   FROM jsonb_each(answers) e WHERE left(e.key,length(b)+1)<>b||':';
+  answers:=jsonb_set(answers,ARRAY[b||':reset-epoch'],to_jsonb((p_revision+1)::text),true);
  ELSE
-  IF f IS NULL OR length(f) NOT BETWEEN 1 AND 160
+  IF f IS NULL OR length(f) NOT BETWEEN 1 AND 16000
   OR f IN ('checked','imageGapChecked','reset-epoch','selected','match-order')
   THEN RAISE EXCEPTION 'Invalid answer field' USING ERRCODE='22023'; END IF;
   k:=b||':'||f;
@@ -108,9 +118,9 @@ BEGIN
    -- Match display order is derived from accepted pairs instead of stale client arrays.
    IF kind IN ('place','remove') AND exclusive='value' AND f='answers' THEN
     -- Only matching uses this field/placement combination; final adapter must enforce that.
-    IF answers ? (b||':match-order') THEN
+    IF true THEN
      SELECT coalesce(jsonb_agg(x.value ORDER BY x.ord),'[]'::jsonb) INTO seq
-     FROM jsonb_array_elements(answers->(b||':match-order')) WITH ORDINALITY x(value,ord)
+     FROM jsonb_array_elements(coalesce(answers->(b||':match-order'),'[]'::jsonb)) WITH ORDINALITY x(value,ord)
      WHERE m ? (x.value#>>'{}') AND (x.value#>>'{}')<>item;
      IF kind='place' AND item ~ '^[0-9]{1,9}$' THEN seq:=seq||jsonb_build_array(item::integer); END IF;
      answers:=jsonb_set(answers,ARRAY[b||':match-order'],seq,true);
@@ -178,9 +188,9 @@ BEGIN
  IF p_replay AND (base<p_barrier OR EXISTS(
   SELECT 1 FROM unnest(conflict) x(target) WHERE coalesce((p_targets->>x.target)::bigint,0)>base
  )) THEN
-  RETURN jsonb_build_object('status','superseded','state',p_state,'targets',p_targets,'revision',p_revision);
+  RETURN jsonb_build_object('status','superseded','state',original_state,'targets',p_targets,'revision',p_revision);
  END IF;
- answers:=answers-(b||':checked')-(b||':imageGapChecked');
+ IF kind NOT IN ('navigate','pass') THEN answers:=answers-(b||':checked')-(b||':imageGapChecked'); END IF;
  p_state:=jsonb_set(p_state,'{answers}',answers,false);
  IF octet_length(p_state::text)>2000000 THEN RAISE EXCEPTION 'Progress exceeds limit' USING ERRCODE='22023'; END IF;
  FOREACH t IN ARRAY touch LOOP p_targets:=jsonb_set(p_targets,ARRAY[t],to_jsonb(p_revision+1),true); END LOOP;
@@ -221,6 +231,7 @@ BEGIN
  PERFORM 1 FROM public.live_sessions WHERE id=p_session_id FOR SHARE;
  IF NOT public.access_snapshot_progress(p_session_id,p_snapshot_id,p_student_id,p_access_token,true)
  THEN RAISE EXCEPTION 'Progress unavailable' USING ERRCODE='42501'; END IF;
+ IF p_op->>'kind' IN ('navigate','pass') AND p_access_token IS NULL THEN RAISE EXCEPTION 'Student navigation only' USING ERRCODE='42501'; END IF;
  IF p_operation_id IS NULL OR p_op IS NULL OR p_replay IS NULL
  OR octet_length(p_op::text)>65536
  THEN RAISE EXCEPTION 'Invalid answer operation' USING ERRCODE='22023'; END IF;
