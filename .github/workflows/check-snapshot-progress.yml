@@ -29,7 +29,7 @@ jobs:
       - run: pnpm dlx ajv-cli@5.0.0 validate --spec=draft2020 --strict=false -s docs/profiprofit-exchange-v1.schema.json -d docs/profiprofit-exchange-v1.teaching.example.json
       - run: pnpm build
         working-directory: classroom-app
-      - run: node --test tests/snapshot-progress.test.mjs tests/full-lesson-exchange.test.mjs tests/student-material-private-notes.test.mjs
+      - run: node --test tests/snapshot-progress.test.mjs tests/full-lesson-exchange.test.mjs tests/student-material-private-notes.test.mjs tests/shared-answer-operation-contract.test.mjs
         working-directory: classroom-app
       - run: |
           pnpm exec vite --host 127.0.0.1 --port 8769 --strictPort > /tmp/finish-vite.log 2>&1 &
