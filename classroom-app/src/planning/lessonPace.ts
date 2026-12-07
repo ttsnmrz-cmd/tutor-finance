@@ -60,7 +60,7 @@ export function paceClock(plan:PacePlan,elapsedSeconds:number,targetMinutes:numb
 export type CalendarLessonTiming={date?:unknown;time?:unknown;timezone?:unknown;duration?:unknown;calendarLessonId?:unknown;sessionStatus?:unknown};
 /** Completion is a lifecycle state, not an elapsed-time threshold. */
 export function lessonTimerVisible(autoStartAllowed:boolean,liveSessionId?:string,...statuses:unknown[]){
- return !liveSessionId||(autoStartAllowed&&!statuses.some(status=>['completed','cancelled','finished'].includes(String(status??''))));
+ return autoStartAllowed&&(!liveSessionId||!statuses.some(status=>['completed','cancelled','finished'].includes(String(status??''))));
 }
 export function calendarLessonClock(lesson:CalendarLessonTiming|null|undefined){
  if(!lesson)return null;
