@@ -35,9 +35,12 @@ try{
  const layer=document.querySelector('#annotationLayer');
  const nativeHighlight=()=>CSS.highlights.get('pp-temporary-text');
  const oldHtml=block.innerHTML;
+ const highlightStyle=[...document.head.querySelectorAll('style')].find(el=>el.textContent.includes('::highlight(pp-temporary-text)'));
+ check(highlightStyle?.sheet?.cssRules.length===2,'temporary marker theme styles missing');
+ const rules=[...highlightStyle.sheet.cssRules];check(rules[0].style.backgroundColor==='rgb(255, 218, 71)'&&rules[1].selectorText.includes('dark')&&rules[1].style.backgroundColor==='rgb(149, 96, 0)'&&rules.every(rule=>!rule.style.color),'marker should use stronger theme-specific background without changing text color');
  const packets=[];const track=e=>{if(e.detail.type==='annotations')packets.push(e.detail.payload);};window.addEventListener('classroom:annotation',track);
  check(api.highlightRange(selected)&&nativeHighlight()?.size>0&&[...nativeHighlight()].map(r=>r.toString()).join('')===mark.quote&&!layer.querySelector('[data-text-highlight]')&&block.innerHTML===oldHtml,'local selected text not highlighted');
- const temporary=packets.at(-1)?.shapes.find(s=>s.tool==='text-highlight');check(temporary?.semantic?.quote===mark.quote&&temporary.expiresAt>Date.now(),'temporary highlight not broadcast');
+ const temporary=packets.at(-1)?.shapes.find(s=>s.tool==='text-highlight');check(temporary?.semantic?.quote===mark.quote&&temporary.expiresAt-Date.now()>11000&&temporary.expiresAt-Date.now()<=12000,'temporary highlight not broadcast with 12-second lifetime');
  const selected2=document.createRange();selected2.setStart(node,0);selected2.setEnd(node,7);check(api.highlightRange(selected2),'second highlight rejected');
  const both=packets.at(-1)?.shapes.filter(s=>s.tool==='text-highlight');check(both.length===2&&both[0].id===temporary.id&&both[0].expiresAt===temporary.expiresAt&&nativeHighlight()?.size===2,'second highlight replaced or extended first highlight');
  document.querySelector('#clearMarks').click();check(!nativeHighlight(),'clear did not remove local highlight');
