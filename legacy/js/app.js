@@ -2042,20 +2042,26 @@ function switchPublicStudentTab(tab){
  document.querySelectorAll('[data-student-tab]').forEach(b=>b.classList.toggle('is-active',b.dataset.studentTab===tab));
  ['dashboard','lessons','finances'].forEach(t=>document.getElementById('student-portal-'+t)?.classList.toggle('hidden',t!==tab));
 }
-async function openPublicCalendarLesson(index){
+async function openPublicCalendarLesson(index,joinOnly=false){
  const l=publicStudentCalendarLessons[index];
  if(!l||['cancelled_free','cancelled_charge','rescheduled'].includes(l.status))return;
  const live=publicStudentLiveStatuses.get(String(l.id));
  if(!live?.has_material||!['active','completed'].includes(live.status)){ppNotify('Please wait until your teacher opens this lesson.');return;}
- if(live.status==='active'&&!ppCanJoinProtectedLesson())return;
+ if(joinOnly&&!ppIsCurrentActiveLesson(l.id))return;
+ if(live.status==='active'&&(!ppIsCurrentActiveLesson(l.id)||!ppCanJoinProtectedLesson()))return;
 
  const studentId=new URLSearchParams(location.search).get('student');
  try{
   const {data,error}=await ppLoadStudentLiveMaterial({p_student_id:studentId,p_calendar_lesson_id:Number(l.id)});
   if(error)throw error;
   if(!data?.plan)throw Error('Lesson material is not available.');
-  sessionStorage.setItem('pp-student-live-lesson',JSON.stringify({studentId,lessonId:Number(l.id)}));
- showPublicLessonMaterial(data,studentId,Number(l.id));
+  if(data.status==='active'&&ppIsCurrentActiveLesson(l.id)){
+   sessionStorage.setItem('pp-student-live-lesson',JSON.stringify({studentId,lessonId:Number(l.id)}));
+  }else{
+   if(joinOnly||data.status!=='completed'||!data.snapshot_id)return;
+   sessionStorage.removeItem('pp-student-live-lesson');
+  }
+  showPublicLessonMaterial(data,studentId,Number(l.id));
  }catch(e){ppNotify('Unable to open lesson: '+(e.message||e));}
 }
 function ppCanJoinProtectedLesson(){
@@ -2160,10 +2166,9 @@ function updatePublicJoinButton(){
  if(!header)return;
  let button=header.querySelector('.pp-student-join:not(.pp-student-homework):not(.pp-student-meet):not(.pp-notebook-button):not(.pp-vocabulary-button)');
  if(!button){button=document.createElement('button');button.type='button';button.className='pp-student-join';header.prepend(button);}
- const candidates=publicStudentCalendarLessons.filter(l=>!['cancelled_free','cancelled_charge','rescheduled'].includes(l.status)&&publicStudentLiveStatuses.get(String(l.id))?.has_material);
- const active=candidates.filter(l=>publicStudentLiveStatuses.get(String(l.id)).status==='active');
- const lesson=active.find(l=>publicCalendarTimeStatus(l)==='in_progress')||active.find(l=>publicCalendarTimeStatus(l)==='scheduled')||active.at(-1)||candidates.filter(l=>publicStudentLiveStatuses.get(String(l.id)).status==='completed').at(-1);
- button.hidden=!lesson;
+ const lesson=ppCurrentJoinLesson();
+ button.hidden=false;
+ button.disabled=!lesson||!!button._ppJoining;
  let placeholder=header.querySelector('.pp-student-join-skeleton');
  if(!publicLiveStatusReady&&!lesson){
   if(!placeholder){placeholder=document.createElement('span');placeholder.className='pp-student-join-skeleton';placeholder.setAttribute('role','status');header.prepend(placeholder);}
@@ -2172,7 +2177,23 @@ function updatePublicJoinButton(){
  }else placeholder?.remove();
  if(publicQuickActionsLoading)setPublicQuickActionsLoading(true);
  button.textContent=(window.ppSharedMessage?.('portal.joinLesson')??(window.getLanguage?.()==='en'?'Join lesson →':'Перейти на занятие →'));
- button.onclick=async()=>{if(!lesson||button.disabled)return;button.disabled=true;try{await openPublicCalendarLesson(publicStudentCalendarLessons.indexOf(lesson));}finally{button.disabled=false;}};
+ button.onclick=async()=>{const current=ppCurrentJoinLesson();if(!current||button.disabled)return;button._ppJoining=true;button.disabled=true;try{await openPublicCalendarLesson(publicStudentCalendarLessons.findIndex(l=>String(l.id)===String(current.id)),true);}finally{button._ppJoining=false;updatePublicJoinButton();}};
+}
+// Keep the existing 15-minute server completion grace period. An obsolete
+// active row must not displace today's lesson. Use original timezone rows.
+function ppIsCurrentActiveLesson(id,now=Date.now()){
+ const row=publicStudentLessons.find(l=>String(l.id)===String(id));
+ const live=publicStudentLiveStatuses.get(String(id));
+ if(!row||!live?.has_material||live.status!=='active'||['cancelled_free','cancelled_charge','rescheduled'].includes(row.status))return false;
+ const start=lessonTimestamp(row),duration=Number(row.duration)||60;
+ return Number.isFinite(start)&&now>=start-15*60000&&now<start+(Math.max(1,duration)+15)*60000;
+}
+function ppCurrentJoinLesson(now=Date.now()){
+ const active=publicStudentLessons.filter(l=>ppIsCurrentActiveLesson(l.id,now));
+ return active.sort((a,b)=>{
+  const x=lessonTimestamp(a),y=lessonTimestamp(b);
+  return Number(y<=now)-Number(x<=now)||(x<=now?y-x:x-y);
+ })[0]||null;
 }
 // Polling cadence only: the server and updatePublicJoinButton still decide access.
 function publicJoinPollingDelay(now=Date.now()){
@@ -2597,7 +2618,8 @@ function bindStudentLiveNotesViewport(overlay,columns){
  return ()=>{stopped=true;cancelAnimationFrame(frame);observer.disconnect();overlay.removeEventListener('scroll',schedule);window.removeEventListener('resize',schedule);overlay.style.removeProperty('--pp-live-notes-height');};
 }
 function showPublicLessonMaterial(data,studentId,lessonId){
- if(data.status==='active'&&!ppCanJoinProtectedLesson())return;
+ if(data.status==='active'&&(!ppIsCurrentActiveLesson(lessonId)||!ppCanJoinProtectedLesson()))return;
+ if(data.status!=='active')sessionStorage.removeItem('pp-student-live-lesson');
  ensureStudentPortalLayout();
  let overlay=document.getElementById('student-live-material');
  if(!overlay){overlay=document.createElement('div');overlay.id='student-live-material';overlay.style.cssText='position:fixed;inset:0;z-index:99999;background:#f4f5f7;overflow:auto';document.body.append(overlay);}
@@ -2679,7 +2701,10 @@ function showPublicLessonMaterial(data,studentId,lessonId){
  const readMaterial=ppConditionalStudentReader('get_public_student_lesson_material',studentId,lessonId,ppLiveMaterialVersions.get(data));
  ppPollConnected(host,()=>readMaterial(next=>{
    if(!host.isConnected||typeof window.mountProfiProfitStudentLesson!=='function')return false;
-   if(next?.status&&['completed','cancelled','finished'].includes(next.status))window.dispatchEvent(new CustomEvent('classroom:lesson-timer-status',{detail:{sessionId:next.session_id,status:next.status}}));
+   if(next?.status&&['completed','cancelled','finished'].includes(next.status)){
+    sessionStorage.removeItem('pp-student-live-lesson');
+    window.dispatchEvent(new CustomEvent('classroom:lesson-timer-status',{detail:{sessionId:next.session_id,status:next.status}}));
+   }
    if(!next?.plan)return;
    const signature=JSON.stringify([next.session_id,next.snapshot_id,next.snapshot_id?next.status:null,next.plan]);
    if(signature===materialSignature)return;
@@ -2937,7 +2962,7 @@ function renderPublicStudentCalendar(lessonRows){
       <div class="calendar-day-heading"><span class="calendar-weekday">${d.toLocaleDateString(lang,{weekday:'short'}).replace('.','')}</span><span class="calendar-day-number">${d.getDate()}</span></div>
       <div class="calendar-day-events">${dayLessons.length?dayLessons.map(l=>{
         const live=publicStudentLiveStatuses.get(String(l.id));
-        const canOpen=live?.has_material&&['active','completed'].includes(live.status)&&!['cancelled_free','cancelled_charge','rescheduled'].includes(l.status);
+        const canOpen=live?.has_material&&(live.status==='completed'||ppIsCurrentActiveLesson(l.id))&&!['cancelled_free','cancelled_charge','rescheduled'].includes(l.status);
         const tag=canOpen?'button':'div';
         const action=canOpen?' type="button" data-open-public-lesson="'+calendarLessons.indexOf(l)+'"':'';
         return `<${tag} class="calendar-event-card"${action}>
@@ -3064,9 +3089,9 @@ async function initPublicStudent(){
       const saved=JSON.parse(sessionStorage.getItem('pp-student-live-lesson')||'null');
       if(saved?.studentId===id&&Number.isSafeInteger(saved.lessonId)){
         const liveRow=publicStudentLiveStatuses.get(String(saved.lessonId));
-        if(liveRow?.has_material&&(liveRow.status!=='active'||ppCanJoinProtectedLesson())){
+        if(liveRow?.status==='active'&&ppIsCurrentActiveLesson(saved.lessonId)&&ppCanJoinProtectedLesson()){
           const resumed=await ppLoadStudentLiveMaterial({p_student_id:id,p_calendar_lesson_id:saved.lessonId});
-          if(!resumed.error&&resumed.data?.plan)showPublicLessonMaterial(resumed.data,id,saved.lessonId);
+          if(!resumed.error&&resumed.data?.plan&&resumed.data.status==='active'&&ppIsCurrentActiveLesson(saved.lessonId))showPublicLessonMaterial(resumed.data,id,saved.lessonId);
           else sessionStorage.removeItem('pp-student-live-lesson');
         }else sessionStorage.removeItem('pp-student-live-lesson');
       }
