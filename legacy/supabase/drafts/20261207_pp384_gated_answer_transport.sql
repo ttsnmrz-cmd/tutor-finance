@@ -243,20 +243,39 @@ END;
 $$;
 REVOKE ALL ON FUNCTION public.pp384_validate_intent(jsonb,jsonb) FROM PUBLIC,anon,authenticated;
 
+-- Match the existing platform-account restrictions even if the global
+-- pre-request hook is replaced by reviewed per-RPC checks.
+CREATE FUNCTION public.pp384_require_platform_access()
+RETURNS void LANGUAGE plpgsql SECURITY INVOKER SET search_path='' AS $pp384$
+DECLARE mode text;
+BEGIN
+ IF auth.uid() IS NULL THEN RETURN; END IF;
+ IF to_regprocedure('public.platform_enforce_reviewed_rpc(boolean)') IS NOT NULL THEN
+  EXECUTE 'SELECT public.platform_enforce_reviewed_rpc(false)';
+ ELSIF to_regprocedure('public.platform_teacher_access_mode()') IS NOT NULL THEN
+  EXECUTE 'SELECT public.platform_teacher_access_mode()' INTO mode;
+  IF mode IS DISTINCT FROM 'active' THEN RAISE EXCEPTION 'Teacher account restricted' USING ERRCODE='42501'; END IF;
+ END IF;
+END;
+$pp384$;
+REVOKE ALL ON FUNCTION public.pp384_require_platform_access() FROM PUBLIC,anon,authenticated;
+
 -- Read authoritative revision and a short-lived credential bound to actor,
 -- scope, writer and observed revision. Credentials are never stored in drafts.
 CREATE FUNCTION public.pp384_read_transport(p_session_id uuid,p_snapshot_id uuid,p_student_id uuid,p_access_token uuid,p_writer uuid)
 RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$
 DECLARE progress jsonb; permit uuid; actor_role text:=CASE WHEN p_access_token IS NULL THEN 'teacher' ELSE 'student' END;
- rev bigint; active boolean; now_at timestamptz:=clock_timestamp();
+ rev bigint; active boolean; completed boolean; now_at timestamptz:=clock_timestamp();
 BEGIN
+ PERFORM public.pp384_require_platform_access();
  IF p_writer IS NULL OR NOT public.access_snapshot_progress(p_session_id,p_snapshot_id,p_student_id,p_access_token,false)
  THEN RAISE EXCEPTION 'Progress unavailable' USING ERRCODE='42501'; END IF;
  IF NOT EXISTS(SELECT 1 FROM public.pp384_enabled_scopes WHERE session_id=p_session_id AND snapshot_id=p_snapshot_id AND student_id=p_student_id)
  THEN RAISE EXCEPTION 'Shared transport not enabled' USING ERRCODE='22023'; END IF;
  progress:=public.get_snapshot_progress(p_session_id,p_snapshot_id,p_student_id,p_access_token);
  rev:=(progress->>'revision')::bigint;
- SELECT s.status='active' AND s.material_snapshot_id=p_snapshot_id INTO active FROM public.live_sessions s WHERE s.id=p_session_id;
+ SELECT s.status='active' AND s.material_snapshot_id=p_snapshot_id,s.status='completed' INTO active,completed FROM public.live_sessions s WHERE s.id=p_session_id;
+ IF NOT coalesce(active,false) AND NOT coalesce(completed,false) THEN RAISE EXCEPTION 'Snapshot is no longer active; reopen lesson' USING ERRCODE='42501'; END IF;
  IF active THEN
   DELETE FROM public.pp384_live_permits WHERE session_id=p_session_id AND snapshot_id=p_snapshot_id AND student_id=p_student_id AND expires_at<=now_at;
   SELECT id INTO permit FROM public.pp384_live_permits WHERE session_id=p_session_id AND snapshot_id=p_snapshot_id AND student_id=p_student_id
@@ -266,7 +285,7 @@ BEGIN
     VALUES(p_session_id,p_snapshot_id,p_student_id,p_writer,actor_role,rev,now_at+interval '12 seconds') RETURNING id INTO permit;
   END IF;
  END IF;
- RETURN progress||jsonb_build_object('completed',NOT coalesce(active,false),'permit',permit);
+ RETURN progress||jsonb_build_object('completed',coalesce(completed,false),'permit',permit);
 END;
 $$;
 REVOKE ALL ON FUNCTION public.pp384_read_transport(uuid,uuid,uuid,uuid,uuid) FROM PUBLIC,anon,authenticated;
@@ -280,6 +299,7 @@ DECLARE
  chain public.pp384_writer_chain%ROWTYPE; receipt public.pp384_answer_receipts%ROWTYPE;
  op jsonb; block jsonb; result jsonb; replay boolean:=true;
 BEGIN
+ PERFORM public.pp384_require_platform_access();
  -- Lock order shared with finish and the existing snapshot writer.
  PERFORM 1 FROM public.live_sessions WHERE id=p_session_id FOR SHARE;
  IF NOT public.access_snapshot_progress(p_session_id,p_snapshot_id,p_student_id,p_access_token,true)
