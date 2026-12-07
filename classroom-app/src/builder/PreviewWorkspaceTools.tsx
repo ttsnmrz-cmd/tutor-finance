@@ -9,7 +9,7 @@ import type {VocabularySource} from './vocabularyCapture';
 import {createPortal} from 'react-dom';
 import {ui,t} from '../i18n';
 import {LessonPace} from './LessonPace';
-import {calendarLessonClock,calendarElapsed,type CalendarLessonTiming,type PacePlan} from '../planning/lessonPace';
+import {calendarLessonClock,calendarElapsed,lessonTimerVisible,type CalendarLessonTiming,type PacePlan} from '../planning/lessonPace';
 import {mountPointer,supportsTextHighlight} from '../blocks/pointer-engine.js';
 import {captureTextHighlight} from '../blocks/pointer-anchor.js';
 import {compactAnnotationTools} from '../blocks/compactAnnotationTools';
@@ -75,13 +75,27 @@ export function PreviewControls({activeId,scopeKey,onNotes,studentMode=false,liv
  const timer=useRef({seconds:0,started:0}),[manualElapsed,setElapsed]=useState(0),[manualRunning,setRunning]=useState(false),[clockNow,setClockNow]=useState(()=>Date.now());
  const timerKey=liveSessionId?'pp-live-lesson-timer:'+liveSessionId:scopeKey+':timer';
  const [calendarDuration,setCalendarDuration]=useState<{session:string;minutes:number;lesson:CalendarLessonTiming}|null>(null);
+ const [teacherSessionStatus,setTeacherSessionStatus]=useState<{session:string;status:unknown}|null>(null);
+ const [completedStudentSession,setCompletedStudentSession]=useState<string|null>(null);
+ useEffect(()=>{
+  if(!studentMode||!liveSessionId)return;
+  const receive=(event:Event)=>{
+   const detail=(event as CustomEvent).detail;
+   if(!detail||!['completed','cancelled','finished'].includes(String(detail.status)))return;
+   if(detail.sessionId===liveSessionId||(calendarLesson?.calendarLessonId!=null&&String(detail.calendarLessonId)===String(calendarLesson.calendarLessonId)))setCompletedStudentSession(liveSessionId);
+  };
+  window.addEventListener('classroom:lesson-timer-status',receive);
+  return()=>window.removeEventListener('classroom:lesson-timer-status',receive);
+ },[studentMode,liveSessionId,calendarLesson?.calendarLessonId]);
  useEffect(()=>{
   if(studentMode||!liveSessionId)return;
   let active=true;
   async function loadDuration(){
    try{
-    const {data:session,error}=await supabase.from('live_sessions').select('calendar_lesson_id').eq('id',liveSessionId).maybeSingle();
-    if(error||!session?.calendar_lesson_id)return;
+    const {data:session,error}=await supabase.from('live_sessions').select('calendar_lesson_id,status').eq('id',liveSessionId).maybeSingle();
+    if(error||!session)return;
+    if(active)setTeacherSessionStatus({session:liveSessionId!,status:session.status});
+    if(!session.calendar_lesson_id)return;
     const {data:lesson,error:lessonError}=await supabase.from('lessons').select('date,time,timezone,duration').eq('id',session.calendar_lesson_id).maybeSingle();
     const minutes=Number(lesson?.duration);
     if(active&&!lessonError&&Number.isFinite(minutes)&&minutes>0)setCalendarDuration({session:liveSessionId!,minutes,lesson:lesson!});
@@ -90,11 +104,12 @@ export function PreviewControls({activeId,scopeKey,onNotes,studentMode=false,liv
   void loadDuration();return()=>{active=false;};
  },[studentMode,liveSessionId]);
  const teacherCalendar=calendarDuration?.session===liveSessionId?calendarDuration:null;
- const calendar=liveSessionId&&autoStartAllowed?calendarLessonClock(studentMode?calendarLesson:calendarLesson??teacherCalendar?.lesson):null;
+ const showTimer=lessonTimerVisible(autoStartAllowed,liveSessionId,calendarLesson?.sessionStatus,teacherSessionStatus?.session===liveSessionId?teacherSessionStatus?.status:undefined,completedStudentSession===liveSessionId?'completed':undefined);
+ const calendar=liveSessionId&&showTimer?calendarLessonClock(studentMode?calendarLesson:calendarLesson??teacherCalendar?.lesson):null;
  const calendarStart=calendar?.start;
  useEffect(()=>{if(calendarStart===undefined)return;const tick=()=>setClockNow(Date.now());tick();const id=setInterval(tick,500);return()=>clearInterval(id);},[calendarStart]);
  const elapsed=calendar?calendarElapsed(calendar.start,clockNow):manualElapsed;
- const running=calendar?clockNow>=calendar.start:manualRunning;
+ const running=showTimer&&(calendar?clockNow>=calendar.start:manualRunning);
  const targetMinutes=calendar?.minutes??teacherCalendar?.minutes??(Number(durationMinutes)>0&&Number.isFinite(Number(durationMinutes))?Number(durationMinutes):60);
  const remaining=targetMinutes*60-elapsed;
  const timerPhase=remaining<=0?'expired':remaining<=300?'warning':'normal';
@@ -136,13 +151,14 @@ export function PreviewControls({activeId,scopeKey,onNotes,studentMode=false,liv
    if(saved&&Number.isFinite(saved.seconds)&&Number.isFinite(saved.started))timer.current=saved;
    else if(liveSessionId&&autoStartAllowed&&localStorage.getItem('pp-lesson-timer-autostart')!=='0')timer.current.started=Date.now();
    if(liveSessionId){
-    if(!autoStartAllowed&&timer.current.started){timer.current.seconds+=Math.max(0,Math.floor((Date.now()-timer.current.started)/1000));timer.current.started=0;}
+    if(!showTimer&&timer.current.started){timer.current.seconds+=Math.max(0,Math.floor((Date.now()-timer.current.started)/1000));timer.current.started=0;}
     localStorage.setItem(timerKey,JSON.stringify(timer.current));
    }
   }catch{}
+  if(!showTimer){setRunning(false);return;}
   const tick=()=>{const t=timer.current;setElapsed(t.seconds+(t.started?Math.max(0,Math.floor((Date.now()-t.started)/1000)):0));setRunning(!!t.started);};
   tick();const id=setInterval(tick,500);return()=>clearInterval(id);
- },[timerKey,studentMode,autoStartAllowed,calendarStart]);
+ },[timerKey,studentMode,autoStartAllowed,calendarStart,showTimer]);
  function resetTimer(){timer.current={seconds:0,started:0};setElapsed(0);setRunning(false);try{if(liveSessionId)localStorage.setItem(timerKey,JSON.stringify(timer.current));else localStorage.removeItem(timerKey);}catch{}}
  function toggleTimer(){const t=timer.current;if(t.started){t.seconds+=Math.floor((Date.now()-t.started)/1000);t.started=0;}else t.started=Date.now();setElapsed(t.seconds);setRunning(!!t.started);try{localStorage.setItem(timerKey,JSON.stringify(t));}catch{}}
  const pointerTarget=studentMode?document.querySelector<HTMLElement>('#student-live-material[data-compact-student-live] [data-pp-live-pointer]'):null;
@@ -150,7 +166,7 @@ export function PreviewControls({activeId,scopeKey,onNotes,studentMode=false,liv
  const pointerControls=<div id="pointerToolbar" className="mb-preview-pointer"><button type="button" className="mb-annotation-toggle" id={liveSessionId?"drawingToolsToggle":"pointerToggle"} aria-label={liveSessionId?(document.documentElement.lang==="ru"?"Рисование":"Draw"):t('live.pointer')} title={liveSessionId?(document.documentElement.lang==="ru"?"Рисование":"Draw"):t('live.pointer')} aria-pressed="false" aria-controls="pointerTools" aria-expanded="false"><svg aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="m13.5 6.5 4 4M4 20l4.8-1 11-11a2.8 2.8 0 0 0-4-4l-11 11L4 20Z"/></svg></button><div id="pointerTools" hidden><button id="drawToggle" aria-pressed="false">{t('live.draw')}</button><button id="clearMarks">{t('common.clear')}</button><button id="pointerDone">{t('common.done')}</button></div></div>;
  const scheduledTimer=calendar&&<div className="mb-preview-timer pp-calendar-timer" data-timer-phase={timerPhase} data-timer-running={running?'true':'false'} title={document.documentElement.lang==='ru'?'Время от начала урока по расписанию · '+targetMinutes+' мин':'Time since scheduled lesson start · '+targetMinutes+' min'}><output aria-label={t('settings.timer')}>{String(Math.floor(elapsed/60)).padStart(2,'0')}:{String(elapsed%60).padStart(2,'0')}</output></div>;
  const studentActions=<>{studentMode&&scheduledTimer}{studentMode&&notebookAvailable()&&typeof (window as NotebookBridge).ppOpenStudentVocabulary==='function'&&<StudentVocabularyButton showLabel={!!actionsTarget}/>} {studentMode&&notebookAvailable()&&<QuickNotebookButton/>}</>;
- return <>{pointerTarget&&createPortal(pointerControls,pointerTarget)}{actionsTarget&&createPortal(studentActions,actionsTarget)}<div className="mb-preview-controls" hidden={!!pointerTarget&&!!actionsTarget}>{!actionsTarget&&studentActions}{!pointerTarget&&pointerControls}{!studentMode&&(studentAway?<button type="button" className="mb-bring-here" disabled={!liveSessionId} title={liveSessionId?(document.documentElement.lang==='ru'?'Ученик на другом упражнении. Вернуть сюда?':'Student is on another exercise. Bring them here?'):t('live.followRequiresSession')} aria-label={document.documentElement.lang==='ru'?'Ученик на другом упражнении — вернуть сюда':'Student is on another exercise — bring here'} onClick={onBringHere}>↪ {t('live.bringHere')}</button>:<button className={followEnabled&&studentPositionKnown?'is-following':''} disabled={!liveSessionId} aria-pressed={followEnabled} title={liveSessionId?ui(followEnabled?'Student follows your exercise':'Follow me'):t('live.followRequiresSession')} onClick={onToggleFollow}>◉ {followEnabled&&!studentPositionKnown?(document.documentElement.lang==='ru'?'Ожидаем ученика…':'Waiting for student…'):ui(followEnabled?'Following':'Follow me')}</button>)}{!studentMode&&<button type="button" className={fillersOpen?'mb-fillers-toggle active':'mb-fillers-toggle'} aria-pressed={fillersOpen} onClick={onFillers}>🎲 {t('live.fillers')}</button>}{!studentMode&&(scheduledTimer||<div className="mb-preview-timer" data-timer-phase={timerPhase} data-timer-running={running?'true':'false'} title={document.documentElement.lang==='ru'?'Длительность урока: '+targetMinutes+' мин':'Lesson duration: '+targetMinutes+' min'}><output aria-label={t('settings.timer')}>{String(Math.floor(elapsed/60)).padStart(2,'0')}:{String(elapsed%60).padStart(2,'0')}</output><button type="button" onClick={toggleTimer}>{ui(running?'Pause':'Start')}</button><button type="button" onClick={resetTimer} title={t('common.reset')} aria-label={t('common.reset')}>↻</button></div>)}{!studentMode&&onBuilder&&<button type="button" className="mb-preview-back" onClick={onBuilder}>✎ {t('builder.back')}</button>}{!studentMode&&pacePlan&&paceTarget&&createPortal(<LessonPace key={paceScope} scope={paceScope} plan={pacePlan} elapsed={elapsed} targetMinutes={targetMinutes} running={running} embedded/>,paceTarget)}{!studentMode&&<button className="mb-notes-mobile-toggle" onClick={onNotes}><NotebookIcon/>{t('live.notes')}</button>}</div>{createPortal(<><svg id="annotationLayer" className="mb-preview-annotation" aria-hidden="true" style={{position:"fixed",inset:0,width:"100vw",height:"100dvh",zIndex:100011}}/><div id="teacherPointer" className="mb-preview-pointer-dot" style={{position:"fixed",zIndex:100012,pointerEvents:'none'}} hidden/></>,document.body)}</>;
+ return <>{pointerTarget&&createPortal(pointerControls,pointerTarget)}{actionsTarget&&createPortal(studentActions,actionsTarget)}<div className="mb-preview-controls" hidden={!!pointerTarget&&!!actionsTarget}>{!actionsTarget&&studentActions}{!pointerTarget&&pointerControls}{!studentMode&&(studentAway?<button type="button" className="mb-bring-here" disabled={!liveSessionId} title={liveSessionId?(document.documentElement.lang==='ru'?'Ученик на другом упражнении. Вернуть сюда?':'Student is on another exercise. Bring them here?'):t('live.followRequiresSession')} aria-label={document.documentElement.lang==='ru'?'Ученик на другом упражнении — вернуть сюда':'Student is on another exercise — bring here'} onClick={onBringHere}>↪ {t('live.bringHere')}</button>:<button className={followEnabled&&studentPositionKnown?'is-following':''} disabled={!liveSessionId} aria-pressed={followEnabled} title={liveSessionId?ui(followEnabled?'Student follows your exercise':'Follow me'):t('live.followRequiresSession')} onClick={onToggleFollow}>◉ {followEnabled&&!studentPositionKnown?(document.documentElement.lang==='ru'?'Ожидаем ученика…':'Waiting for student…'):ui(followEnabled?'Following':'Follow me')}</button>)}{!studentMode&&<button type="button" className={fillersOpen?'mb-fillers-toggle active':'mb-fillers-toggle'} aria-pressed={fillersOpen} onClick={onFillers}>🎲 {t('live.fillers')}</button>}{!studentMode&&showTimer&&(scheduledTimer||<div className="mb-preview-timer" data-timer-phase={timerPhase} data-timer-running={running?'true':'false'} title={document.documentElement.lang==='ru'?'Длительность урока: '+targetMinutes+' мин':'Lesson duration: '+targetMinutes+' min'}><output aria-label={t('settings.timer')}>{String(Math.floor(elapsed/60)).padStart(2,'0')}:{String(elapsed%60).padStart(2,'0')}</output><button type="button" onClick={toggleTimer}>{ui(running?'Pause':'Start')}</button><button type="button" onClick={resetTimer} title={t('common.reset')} aria-label={t('common.reset')}>↻</button></div>)}{!studentMode&&onBuilder&&<button type="button" className="mb-preview-back" onClick={onBuilder}>✎ {t('builder.back')}</button>}{!studentMode&&pacePlan&&paceTarget&&createPortal(<LessonPace key={paceScope} scope={paceScope} plan={pacePlan} elapsed={elapsed} targetMinutes={targetMinutes} running={running} embedded/>,paceTarget)}{!studentMode&&<button className="mb-notes-mobile-toggle" onClick={onNotes}><NotebookIcon/>{t('live.notes')}</button>}</div>{createPortal(<><svg id="annotationLayer" className="mb-preview-annotation" aria-hidden="true" style={{position:"fixed",inset:0,width:"100vw",height:"100dvh",zIndex:100011}}/><div id="teacherPointer" className="mb-preview-pointer-dot" style={{position:"fixed",zIndex:100012,pointerEvents:'none'}} hidden/></>,document.body)}</>;
 }
 export function PreviewNotes({scopeKey,open,onClose,liveSessionId}:{liveSessionId?:string;scopeKey:string;open:boolean;onClose:()=>void}){
  const [note,setNote]=useState<{plain:string;html:string}>(()=>{try{const saved=JSON.parse(localStorage.getItem(scopeKey+':notes')||'null');if(saved&&typeof saved.plain==='string'&&typeof saved.html==='string')return {plain:saved.plain,html:sanitizeHtml(saved.html)};}catch{}return {plain:'',html:''};}),[error,setError]=useState(false),[toolbarHost,setToolbarHost]=useState<HTMLDivElement|null>(null);
