@@ -551,7 +551,7 @@ try{
     check(getComputedStyle(cells[2].querySelector('.mb-inline-image')).float==='left'||innerWidth<=600,'unrelated cell lost authored wrap');
     if(role!=='editor'){
      const spoiler=cells[0].querySelector('.mb-text-spoiler'),before=spoiler.getBoundingClientRect().height;
-     check(getComputedStyle(spoiler).minHeight==='0px'&&getComputedStyle(spoiler).display==='inline','spoiler inherited ordinary button dimensions');
+     const style=getComputedStyle(spoiler);check(parseFloat(style.minHeight)===0&&['inline','inline-block','inline flow-root'].includes(style.display)&&before<=parseFloat(style.lineHeight)+2,'spoiler inherited ordinary button dimensions: '+JSON.stringify({display:style.display,minHeight:style.minHeight,height:before,lineHeight:style.lineHeight}));
      flushSync(()=>spoiler.click());check(spoiler.getAttribute('aria-pressed')==='true','picture spoiler did not reveal');
      check(Math.abs(spoiler.getBoundingClientRect().height-before)<1,'spoiler reveal changed text geometry');
     }
