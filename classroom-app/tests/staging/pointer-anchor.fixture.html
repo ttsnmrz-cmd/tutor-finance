@@ -37,7 +37,13 @@ try{
  const oldHtml=block.innerHTML;
  const highlightStyle=[...document.head.querySelectorAll('style')].find(el=>el.textContent.includes('::highlight(pp-temporary-text)'));
  check(highlightStyle?.sheet?.cssRules.length===2,'temporary marker theme styles missing');
- const rules=[...highlightStyle.sheet.cssRules];check(rules[0].style.backgroundColor==='rgb(255, 218, 71)'&&rules[1].selectorText.includes('dark')&&rules[1].style.backgroundColor==='rgb(149, 96, 0)'&&rules.every(rule=>!rule.style.color),'marker should use stronger theme-specific background without changing text color');
+ const rules=[...highlightStyle.sheet.cssRules];check(rules[0].style.backgroundColor==='rgb(239, 185, 35)'&&rules[1].selectorText.includes('dark')&&rules[1].style.backgroundColor==='rgb(128, 80, 0)'&&rules.every(rule=>!rule.style.color),'marker should use stronger theme-specific background without changing text color');
+ const originalTheme=document.documentElement.getAttribute('data-theme');
+ for(const [theme,color] of [['light','rgb(239, 185, 35)'],['dark','rgb(128, 80, 0)']]){
+  document.documentElement.dataset.theme=theme;
+  check(getComputedStyle(block.querySelector('p'),'::highlight(pp-temporary-text)').backgroundColor===color,'effective temporary highlight background '+theme);
+ }
+ if(originalTheme===null)document.documentElement.removeAttribute('data-theme');else document.documentElement.setAttribute('data-theme',originalTheme);
  const packets=[];const track=e=>{if(e.detail.type==='annotations')packets.push(e.detail.payload);};window.addEventListener('classroom:annotation',track);
  check(api.highlightRange(selected)&&nativeHighlight()?.size>0&&[...nativeHighlight()].map(r=>r.toString()).join('')===mark.quote&&!layer.querySelector('[data-text-highlight]')&&block.innerHTML===oldHtml,'local selected text not highlighted');
  const temporary=packets.at(-1)?.shapes.find(s=>s.tool==='text-highlight');check(temporary?.semantic?.quote===mark.quote&&temporary.expiresAt-Date.now()>11000&&temporary.expiresAt-Date.now()<=12000,'temporary highlight not broadcast with 12-second lifetime');
