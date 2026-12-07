@@ -118,6 +118,12 @@ test('private #384 SQL transaction: atomic edits, receipts, replay, permissions 
  assert.equal((await query('SELECT public.get_snapshot_progress_with_status($1,$2,$3,null) AS value',[session,snapshot,peer])).protocol,undefined);
  await assert.rejects(read(w1,other),/Progress unavailable/);
  await assert.rejects(read(w1,token,peer),/Progress unavailable/);
+ // Simulate the installed platform access check without requiring the
+ // full administration schema in this minimal PGlite fixture.
+ await db.exec("CREATE FUNCTION public.platform_teacher_access_mode() RETURNS text LANGUAGE sql AS 'SELECT ''blocked''::text';");
+ await assert.rejects(read(w2,null),/Teacher account restricted/);
+ await assert.rejects(send(w2,1,null,109,0,intent('0','blocked teacher'),null,null),/Teacher account restricted/);
+ await db.exec("DROP FUNCTION public.platform_teacher_access_mode();");
  const initial=await read(w1),second=await read(w2,null),third=await read(w3);
  assert.equal(initial.revision,second.revision);assert.ok(initial.permit&&second.permit);
  assert.notEqual(initial.permit,second.permit);
