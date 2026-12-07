@@ -12,17 +12,22 @@ export function transitionCalendarMode(current,event){
  const connectionMatches=()=>typeof current.connectionId==='string'&&event.connectionId===current.connectionId;
  switch(event.type){
   case 'choose_native':
-   if(current.connectionId||current.mode!=='native')throw Error('Use disconnect to leave a connection');
+   if(current.connectionId||current.mode!=='native'||current.setup==='consented')throw Error('Use disconnect to leave a connection');
    return {...next,onboardingDone:true,setup:'not_started',previewId:null,health:'idle'};
   case 'begin_connect':
-   if(current.mode!=='native'||current.connectionId||current.setup==='authorizing')throw Error('Disconnect or finish the pending connection first');
+   if(current.mode!=='native'||current.connectionId||current.setup!=='not_started')throw Error('Disconnect or finish the pending connection first');
    return {...next,onboardingDone:true,setup:'authorizing',previewId:null,health:'idle'};
   case 'consent_cancelled':
    if(current.mode!=='native'||current.setup!=='authorizing')throw Error('No pending consent');
    return {...next,setup:'not_started',connectionId:null,previewId:null,health:'idle'};
-  // Trusted server event only after validated, one-time OAuth callback.
-  case 'authorized':
-   if(current.mode!=='native'||current.setup!=='authorizing'||typeof event.connectionId!=='string'||!event.connectionId.trim())throw Error('Unexpected authorization');
+  // Trusted server event only after validated, one-time OAuth callback and
+  // encrypted grant persisted. Calendar selection is a separate step.
+  case 'consent_verified':
+   if(current.mode!=='native'||current.setup!=='authorizing'||current.connectionId)throw Error('Unexpected authorization');
+   return {...next,setup:'consented',health:'idle'};
+  // Trusted server event only after verifying selected calendar against the grant.
+  case 'select_calendar':
+   if(current.mode!=='native'||current.setup!=='consented'||typeof event.connectionId!=='string'||!event.connectionId.trim())throw Error('Calendar selection not eligible');
    return {...next,connectionId:event.connectionId,setup:'authorized',health:'idle'};
   // Trusted server event only after scoped reconciliation is fully computed.
   case 'preview_ready':

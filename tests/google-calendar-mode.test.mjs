@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import {initialCalendarMode,transitionCalendarMode,canApplyGoogleSync,isGoogleManagedLesson} from '../legacy/supabase/functions/_shared/google-calendar-mode.mjs';
 const init=()=>initialCalendarMode('teacher');
 const send=(s,type,extra={})=>transitionCalendarMode(s,{teacherId:s.teacherId,expectedGeneration:s.generation,type,...extra});
-const connect=s=>send(send(s,'begin_connect'),'authorized',{connectionId:'c'});
+const consent=s=>send(send(s,'begin_connect'),'consent_verified');
+const connect=s=>send(consent(s),'select_calendar',{connectionId:'c'});
 const preview=s=>send(s,'preview_ready',{connectionId:'c',previewId:'p'});
 const activate=s=>send(preview(s),'activate',{connectionId:'c',previewId:'p',reviewApplied:true});
 test('existing and new teachers start native; skip requires no Google identity',()=>{
@@ -62,4 +63,14 @@ test('calendar selection lists readable calendars only, never events or private 
 });
 test('calendar list never returns partial pages after failure',async()=>{
  let calls=0;await assert.rejects(listTeachingCalendars({accessToken:'test',fetchImpl:async()=>++calls===1?{ok:true,json:async()=>({items:[{id:'one',accessRole:'owner'}],nextPageToken:'next'})}:{ok:false,status:403}}),/403/);
+});
+
+test('consent alone does not select a calendar or enable sync',()=>{
+ const s=consent(init());assert.equal(s.mode,'native');assert.equal(s.setup,'consented');assert.equal(s.connectionId,null);assert.equal(canApplyGoogleSync(s,s),false);
+ assert.throws(()=>send(s,'begin_connect'),/Disconnect/);
+ assert.throws(()=>send(s,'choose_native'),/disconnect/);
+ assert.throws(()=>send(s,'preview_ready',{connectionId:'c',previewId:'p'}),/eligible/);
+ assert.throws(()=>send(s,'select_calendar',{connectionId:''}),/eligible/);
+ assert.equal(send(s,'select_calendar',{connectionId:'c'}).setup,'authorized');
+ assert.equal(send(s,'disconnect',{confirmed:true}).setup,'not_started');
 });

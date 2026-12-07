@@ -48,3 +48,5 @@ Server-only module `google-calendar-oauth.mjs`: OAuth authorization URL with S25
 OAuth references: https://developers.google.com/identity/protocols/oauth2/web-server ; https://developers.google.com/identity/openid-connect/reference ; https://developers.google.com/workspace/calendar/api/auth ; https://developers.google.com/identity/protocols/oauth2/resources/best-practices
 
 Run `node --test tests/google-calendar-preview.test.mjs tests/google-calendar-mode.test.mjs tests/google-calendar-oauth.test.mjs` on Node 22. OAuth tests use mocked Google endpoints and actual Web Crypto.
+
+OAuth consent now transitions to `consented` (native, no calendar selected). Verified selection alone transitions to `authorized` (still native). Only reviewed reconciliation can activate Google mode. This prevents a grant without a selected calendar from entering background sync.
