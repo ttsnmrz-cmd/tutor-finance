@@ -387,8 +387,19 @@ try{
   tools.hidden=false;pointer.setAttribute('aria-pressed','true');
   const toolRect=tools.getBoundingClientRect(),pointerRect=pointer.getBoundingClientRect();
   check(toolRect.width>100&&toolRect.right<=innerWidth+2&&toolRect.left>=0,theme+' student pointer tools clipped');
-  if(innerWidth>1180)check(toolRect.right<=pointerRect.left&&Math.abs((toolRect.top+toolRect.bottom-pointerRect.top-pointerRect.bottom)/2)<3,theme+' student pointer must open to the left');
-  check(Math.abs(compactHeader.getBoundingClientRect().height-headerBefore.height)<2&&Math.abs(backButton.getBoundingClientRect().left-backBefore.left)<2,theme+' pointer expansion moved header controls');
+  function checkDrawInsideHeader(label,rect,trigger){
+   const header=compactHeader.getBoundingClientRect();
+   check(getComputedStyle(tools).position==='static',theme+' '+label+' must stay in header flow');
+   check(rect.left>=header.left-1&&rect.right<=header.right+1&&rect.top>=header.top-1&&rect.bottom<=header.bottom+1,theme+' '+label+' escaped header');
+   check(rect.bottom<=compactNotes.getBoundingClientRect().top+1,theme+' '+label+' overlays notes');
+   if(Math.abs(rect.top-trigger.top)<10)check(rect.right<=trigger.left+1,theme+' '+label+' must expand left');
+   for(const action of compactHeader.querySelectorAll('.pp-student-return,.mb-preview-vocabulary-button,.mb-preview-notebook-button')){
+    const box=action.getBoundingClientRect();
+    check(box.right<=header.right+1&&box.left>=header.left-1&&box.bottom<=header.bottom+1,theme+' '+label+' pushed an action outside header');
+    check(rect.right<=box.left+1||rect.left>=box.right-1||rect.bottom<=box.top+1||rect.top>=box.bottom-1,theme+' '+label+' overlaps another action');
+   }
+  }
+  checkDrawInsideHeader('Pointer',toolRect,pointerRect);
   tools.hidden=true;pointer.setAttribute('aria-pressed','false');
   // The actual live/saved snapshot uses Draw, not the legacy Pointer ID.
   const legacyPointerStyle=getComputedStyle(pointer);
@@ -405,13 +416,12 @@ try{
   check(selectedDraw.backgroundColor==='rgb(78, 56, 102)'&&selectedDraw.color==='rgb(255, 255, 255)'&&selectedDraw.borderTopColor==='rgb(121, 83, 166)',theme+' Draw selected color missing: '+selectedDraw.backgroundColor+' / '+selectedDraw.color+' / '+selectedDraw.borderTopColor);
   const drawToolRect=tools.getBoundingClientRect(),drawRect=pointer.getBoundingClientRect();
   check(drawToolRect.width>100&&drawToolRect.right<=innerWidth+2&&drawToolRect.left>=0,theme+' Draw tools clipped');
-  if(innerWidth>1180)check(drawToolRect.right<=drawRect.left,theme+' Draw tools must open to the left');
-  const drawHeaderAfter=compactHeader.getBoundingClientRect(),drawBackAfter=backButton.getBoundingClientRect();
-  for(const [label,before,after] of [['header',drawHeaderBefore,drawHeaderAfter],['back',drawBackBefore,drawBackAfter],['Draw',drawBefore,drawRect]]){
-   for(const key of ['left','top','width','height'])check(Math.abs(after[key]-before[key])<2,theme+' Draw expansion moved '+label+' '+key+': '+before[key]+' -> '+after[key]);
-  }
+  checkDrawInsideHeader('Draw',drawToolRect,drawRect);
   tools.hidden=true;pointer.setAttribute('aria-pressed','false');
   check(getComputedStyle(tools).display==='none'&&getComputedStyle(pointer).backgroundColor===legacyValues.backgroundColor,theme+' Draw failed to return to closed state');
+  for(const [label,before,after] of [['header',drawHeaderBefore,compactHeader.getBoundingClientRect()],['back',drawBackBefore,backButton.getBoundingClientRect()],['Draw',drawBefore,pointer.getBoundingClientRect()]]){
+   for(const key of ['left','top','width','height'])check(Math.abs(after[key]-before[key])<2,theme+' closed Draw layout failed to restore '+label+' '+key);
+  }
   pointer.id='pointerToggle';pointer.title='Pointer';pointer.setAttribute('aria-label','Pointer');
   const statusSlot=compactHeader.querySelector('[data-pp-live-status]');
   check(pointer.closest('.pp-student-header-actions')&&pointer.compareDocumentPosition(backButton)&Node.DOCUMENT_POSITION_FOLLOWING,theme+' pen must belong to right-hand controls before Back');
