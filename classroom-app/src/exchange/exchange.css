@@ -33,3 +33,13 @@ html[data-theme=dark] .pp-required-media :is(small,.pp-required-media-label){col
 .pp-exchange-defer>small{font-size:12px;color:var(--muted,#6B7280)}
 html[data-theme=dark] .pp-exchange-dialog .pp-exchange-defer>button.pp-exchange-choose-later{color:#E5B955!important;background:#D99B2612!important}
 html[data-theme=dark] .pp-exchange-dialog .pp-exchange-defer>button.pp-exchange-choose-later[aria-pressed=true]{background:#6B4E20!important;color:#F3DFAB!important}
+
+/* Actionable import diagnostics; retain compact dialog actions and existing theme colors. */
+.pp-exchange-dialog .pp-import-error{display:grid;gap:6px;min-width:0;overflow-wrap:anywhere;margin:8px 0;font-size:13px;line-height:1.45}
+.pp-exchange-dialog .pp-import-error [role=alert]{display:grid;gap:4px}
+.pp-exchange-dialog .pp-import-error strong{font-weight:650;font-size:14px}
+.pp-exchange-dialog .pp-import-error p{margin:0}
+.pp-exchange-dialog .pp-import-diagnostic{font-size:12px;white-space:pre-wrap}
+.pp-exchange-dialog .pp-import-error-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.pp-exchange-dialog .pp-import-error-actions button{display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:5px 10px;width:auto;max-width:100%;text-align:left}
+.pp-exchange-dialog .pp-import-error-actions button svg{flex:none}
