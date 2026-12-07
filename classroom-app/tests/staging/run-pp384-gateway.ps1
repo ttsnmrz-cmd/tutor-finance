@@ -1,5 +1,7 @@
+param([switch]$BrowserOnly)
 $ErrorActionPreference = 'Stop'
 # Isolated synthetic Docker project only. Never uses production URLs/keys.
+Write-Host 'PP384 preflight: checking isolated Docker containers and ports'
 $db='pp-snapshot-acceptance-db-1'
 $rest='pp-snapshot-acceptance-rest-1'
 $auth='pp-snapshot-acceptance-auth-1'
@@ -25,6 +27,7 @@ function Sql([string]$query){
  if($LASTEXITCODE -ne 0){throw 'Staging SQL failed'}
  return $out
 }
+Write-Host 'PP384 preflight: Auth ready; checking SQL and capturing rollback definitions'
 # Refuse to overwrite any existing #384 candidate installation.
 $existing=Sql "SELECT to_regclass('public.pp384_answer_versions') IS NOT NULL OR to_regclass('public.pp384_enabled_scopes') IS NOT NULL OR to_regprocedure('public.pp384_send_transport(uuid,uuid,uuid,uuid,uuid,bigint,uuid,uuid,bigint,jsonb,uuid)') IS NOT NULL;"
 if(($existing -join '').Trim() -ne 'f'){throw 'Existing #384 staging candidate detected; do not overwrite it'}
@@ -41,7 +44,11 @@ $snapshot=[guid]::NewGuid().ToString()
 $plan=[guid]::NewGuid().ToString()
 $token=[guid]::NewGuid().ToString()
 $lesson=[DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()
+$material='{"title":"PP384 synthetic shared answers","blocks":[{"id":"gap","type":"gaps","choiceMode":"typed","content":"____ ____ ____","items":[{"expected":"a"},{"expected":"b"},{"expected":"c"}]},{"id":"match","type":"matching","items":[{"prompt":"a","expected":"a"},{"prompt":"b","expected":"b"}]}]}'
+if($BrowserOnly){$material=Get-Content -Raw -Encoding UTF8 -LiteralPath (Join-Path $PSScriptRoot 'shared-answer-browser-plan.json')}
+$material=$material.Replace("'","''")
 try{
+ Write-Host 'PP384 staging: installing private and gated SQL'
  $migrationStarted=$true
  $null=Sql (Get-Content -Raw -LiteralPath $privateSql)
  $null=Sql (Get-Content -Raw -LiteralPath $gatedSql)
@@ -53,6 +60,7 @@ GRANT EXECUTE ON FUNCTION public.pp384_send_transport(uuid,uuid,uuid,uuid,uuid,b
 NOTIFY pgrst, 'reload schema';
 COMMIT;
 '@
+ Write-Host 'PP384 staging: creating synthetic teacher, learner and lesson'
  $credentials=@{email=("pp384-"+[guid]::NewGuid().ToString()+"@example.test");password=("Test-only-"+[guid]::NewGuid().ToString())} | ConvertTo-Json -Compress
  $signup=Invoke-RestMethod 'http://127.0.0.1:55491/signup' -Method Post -ContentType 'application/json' -Body $credentials
  $teacher=[string]$signup.user.id
@@ -66,23 +74,30 @@ INSERT INTO public.students(id,teacher_id,archived) VALUES ('$student','$teacher
 INSERT INTO public.lessons(id,teacher_id,student_id,date,time,timezone,duration,status)
 VALUES ($lesson,'$teacher','$student',current_date,'12:00','UTC',60,'scheduled');
 INSERT INTO public.teaching_lesson_plans(id,teacher_id,revision,body)
-VALUES ('$plan','$teacher',1,'{"title":"PP384 synthetic shared answers","blocks":[{"id":"gap","type":"gaps","choiceMode":"typed","content":"____ ____ ____","items":[{"expected":"a"},{"expected":"b"},{"expected":"c"}]},{"id":"match","type":"matching","items":[{"prompt":"a","expected":"a"},{"prompt":"b","expected":"b"}]}]}');
+VALUES ('$plan','$teacher',1,'$material');
 INSERT INTO public.live_sessions(id,calendar_lesson_id,teacher_id,status,material_plan_id,started_at,updated_at)
 VALUES ('$session',$lesson,'$teacher','active','$plan',now(),now());
 INSERT INTO public.live_session_participants(session_id,student_id) VALUES ('$session','$student');
 INSERT INTO public.student_portal_access(student_id,teacher_id,access_token) VALUES ('$student','$teacher','$token');
 INSERT INTO public.live_material_snapshots(id,session_id,teacher_id,source_plan_id,source_revision,body)
-VALUES ('$snapshot','$session','$teacher','$plan',1,'{"title":"PP384 synthetic shared answers","blocks":[{"id":"gap","type":"gaps","choiceMode":"typed","content":"____ ____ ____","items":[{"expected":"a"},{"expected":"b"},{"expected":"c"}]},{"id":"match","type":"matching","items":[{"prompt":"a","expected":"a"},{"prompt":"b","expected":"b"}]}]}');
+VALUES ('$snapshot','$session','$teacher','$plan',1,'$material');
 UPDATE public.live_sessions SET material_snapshot_id='$snapshot' WHERE id='$session';
 COMMIT;
 "@
  $seeded=$true
  $null=Sql "SELECT public.pp384_enable_scope('$session','$snapshot','$student'); NOTIFY pgrst, 'reload schema';"
  $env:PP384_FIXTURE=@{teacherKey=$login.access_token;session=$session;snapshot=$snapshot;student=$student;token=$token} | ConvertTo-Json -Compress
- Write-Host 'Running exact candidate transport against real local PostgREST...'
- & docker run --rm --network pp-snapshot-acceptance_default --env PP384_FIXTURE --mount "type=bind,source=$root,target=/pp384,readonly" profiprofit-qa-284:latest node --experimental-strip-types /pp384/tests/staging/shared-answer-gateway.mjs
- if($LASTEXITCODE -ne 0){throw 'PP384 staging API acceptance failed'}
+ if($BrowserOnly){
+  Write-Host 'PP384 staging: starting Chromium with real local PostgREST'
+  & docker run --rm --pull never --network pp-snapshot-acceptance_default --env PP384_FIXTURE --mount "type=bind,source=$root,target=/pp384,readonly" profiprofit-qa-284:latest sh -ec 'mkdir -p /tmp/pp384-browser; cp -R /pp384/src /pp384/tests /pp384/package.json /pp384/vite.config.ts /tmp/pp384-browser/; test -d /qa/classroom-app/node_modules; ln -s /qa/classroom-app/node_modules /tmp/pp384-browser/node_modules; cd /tmp/pp384-browser; node tests/staging/run-pp384-browser.mjs'
+  if($LASTEXITCODE -ne 0){throw 'PP384 staging browser acceptance failed'}
+ }else{
+  Write-Host 'Running exact candidate transport against real local PostgREST...'
+  & docker run --rm --pull never --network pp-snapshot-acceptance_default --env PP384_FIXTURE --mount "type=bind,source=$root,target=/pp384,readonly" profiprofit-qa-284:latest node --experimental-strip-types /pp384/tests/staging/shared-answer-gateway.mjs
+  if($LASTEXITCODE -ne 0){throw 'PP384 staging API acceptance failed'}
+ }
 }finally{
+ Write-Host 'PP384 staging: cleaning synthetic fixture and restoring SQL'
  Remove-Item Env:PP384_FIXTURE -ErrorAction SilentlyContinue
  try{
  if($seeded){
