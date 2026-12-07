@@ -31,7 +31,12 @@ test('private #384 SQL transaction: atomic edits, receipts, replay, permissions 
  INSERT INTO live_session_participants VALUES ('${session}','${student}'),('${session}','${peer}');
  INSERT INTO student_portal_access VALUES ('${student}','${teacher}','${token}');
  `);
- await db.query('INSERT INTO live_material_snapshots VALUES ($1,$2,$3,$4,null,$5)',[snapshot,session,teacher,uuid(8),{blocks:[{id:'gap',type:'gaps',choiceMode:'typed',items:[{},{},{},{}]},{id:'match',type:'matching',items:[{},{},{}]},{id:'image',type:'text',choiceMode:'image_labeling',labelZones:[{id:'zone',answer:'word'}],labelDistractors:['two','three','four']},{id:'order',type:'ranking',items:[{},{},{}]},{id:'hidden',hiddenFromStudent:true},{id:'hw',scope:'homework'}]}]);
+ await db.query('INSERT INTO live_material_snapshots VALUES ($1,$2,$3,$4,null,$5)',[snapshot,session,teacher,uuid(8),{blocks:[{id:'gap',type:'gaps',choiceMode:'typed',items:[{},{},{},{}]},{id:'match',type:'matching',items:[{},{},{}]},{id:'image',type:'text',choiceMode:'image_labeling',labelZones:[{id:'zone',answer:'word'}],labelDistractors:['two','three','four']},{id:'order',type:'ranking',items:[{},{},{}]},{id:'free',type:'text',editorFormatting:{content:{plain:'Write □',html:'<p>Write <span data-answer-field="12345678-1234-4123-8123-123456789012">□</span></p>'}}},
+ {id:'sentence',type:'ranking',choiceMode:'sentence',items:[{sentenceId:'s1',sentenceTiles:[{id:'a'},{id:'b'},{id:'c'}]},{sentenceId:'s2',sentenceTiles:[{id:'d'},{id:'e'}]}]},
+ {id:'letters',type:'ranking',choiceMode:'letters',items:[{letterWordId:'w1',expected:'été'}]},
+ {id:'bank',type:'gaps',content:'____ ____',items:[{expected:'one'},{expected:'two'}]},
+ {id:'drag',type:'gaps',content:'____ ____',items:[{options:['one','two']},{options:['two','three']}]},
+ {id:'hidden',hiddenFromStudent:true},{id:'hw',scope:'homework'}]}]);
  // Install the real repository progress schema, authorization and legacy writer.
  const start=source.indexOf('CREATE TABLE public.live_snapshot_progress (');
  const end=source.indexOf('CREATE TABLE public.live_snapshot_finish_ack (');
@@ -150,6 +155,33 @@ test('private #384 SQL transaction: atomic edits, receipts, replay, permissions 
  const reset=await send(w3,6,121,122,third.revision,{block:'gap',kind:'reset'},null);
  assert.equal(reset.outcome,'superseded');
  assert.equal(reset.state.answers['gap:answers']['1'],'teacher newer');
+ // Validate actual material IDs and apply only explicit tile movements.
+ const w6=uuid(106);
+ let current=await read(w6);
+ const free={block:'free',kind:'scalar',field:'free-field:12345678-1234-4123-8123-123456789012',value:'written'};
+ await assert.rejects(send(w6,1,null,130,current.revision,{...free,field:'free-field:99999999-9999-9999-9999-999999999999'},current.permit),/Unsupported or invalid/);
+ current=await send(w6,1,null,130,current.revision,free,current.permit);
+ assert.equal(current.state.answers['free:free-field:12345678-1234-4123-8123-123456789012'],'written');
+ const tile=(block,item,tile,slot,size)=>({block,kind:'tile',field:'answers',item,tile,slot,size});
+ await assert.rejects(send(w6,2,130,131,current.revision,tile('sentence','s1','foreign',0,3),current.permit),/Unsupported or invalid/);
+ current=await send(w6,2,130,131,current.revision,tile('sentence','s1','a',0,3),current.permit);
+ current=await send(w6,3,131,132,current.revision,tile('sentence','s1','b',1,3),current.permit);
+ current=await send(w6,4,132,133,current.revision,tile('sentence','s1','a',1,3),current.permit);
+ assert.deepEqual(current.state.answers['sentence:answers'].s1,['b','a',null]);
+ current=await send(w6,5,133,134,current.revision,tile('sentence','s1','a',null,3),current.permit);
+ assert.deepEqual(current.state.answers['sentence:answers'].s1,['b',null,null]);
+ current=await send(w6,6,134,135,current.revision,tile('sentence','s2','e',0,2),current.permit);
+ assert.deepEqual(current.state.answers['sentence:answers'],{s1:['b',null,null],s2:['e',null]});
+ current=await send(w6,7,135,136,current.revision,tile('letters','w1','w1-2',0,3),current.permit);
+ assert.deepEqual(current.state.answers['letters:answers'].w1,['w1-2',null,null]);
+ await assert.rejects(send(w6,8,136,137,current.revision,tile('letters','w1','w1-3',0,3),current.permit),/Unsupported or invalid/);
+ const bank=(block,item,value)=>({block,kind:'place',field:'placements',exclusive:'value',item,value});
+ current=await send(w6,8,136,137,current.revision,bank('bank','0',1),current.permit);
+ current=await send(w6,9,137,138,current.revision,bank('bank','1',1),current.permit);
+ assert.deepEqual(current.state.answers['bank:placements'],{'1':1});
+ current=await send(w6,10,138,139,current.revision,bank('drag','0',2),current.permit);
+ assert.deepEqual(current.state.answers['drag:placements'],{'0':2});
+ await assert.rejects(send(w6,11,139,140,current.revision,bank('drag','0',3),current.permit),/Unsupported or invalid/);
  await db.query("UPDATE public.live_sessions SET status='completed' WHERE id=$1",[session]);
  assert.equal((await read(w1)).completed,true);
  await assert.rejects(send(w1,2,111,123,reset.revision,intent('0','late'),null),/Progress unavailable/);
