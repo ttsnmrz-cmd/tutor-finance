@@ -1,6 +1,10 @@
 # #384 — shared answer operations (draft contract)
 
-This PR is an executable reference model, NOT a production implementation or migration. The existing snapshot transport remains unchanged. Do not merge as a completed fix.
+This PR contains the executable reference model and a private SQL implementation draft, NOT an activated production transport. The existing snapshot transport remains unchanged. Do not merge as a completed fix.
+
+## Private SQL slice
+
+`legacy/supabase/drafts/20261207_pp384_private_answer_operations.sql` adds the atomic reducer, row-locked transaction, target revisions, conservative legacy-writer barrier and operation receipts (including superseded intents). Both functions and both tables are revoked from public, anon and authenticated. No client route calls them yet. The transaction reuses the actual snapshot access helper and rejects hidden/homework/unknown original blocks; effective appended material and per-type item/value validation are required before public activation. The replay boolean is trusted internal input only. Receipt retention and the legacy-writer cutover are also release blockers. PGlite tests install the existing progress schema and authorization from the repository, then exercise the draft SQL; they are not parallel PostgREST staging tests.
 
 ## Current implementation findings
 - snapshotProgress.ts groups conflicts by block, submits whole snapshots through save_snapshot_progress and holds disputed local variants.
