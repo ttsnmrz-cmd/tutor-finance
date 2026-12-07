@@ -175,15 +175,15 @@ try{
  assert(spoiler!.getAttribute('aria-pressed')==='true','Table spoiler must open on click');
  // Legacy MARK import, editor save and reopen, with native and Markdown regressions.
  const legacyPlain='Legacy bold native';
- const legacy={...markdown,content:legacyPlain,editorFormatting:{content:{plain:legacyPlain,html:'<mark id="unsafe" onclick="alert(1)" style="background-color:red" data-spoiler="true">Legacy <strong>bold</strong></mark> <span style="background-color:#F3DFAB">native</span>'}}};
- const markdownHighlight={...markdown,content:'**Bold** ==word=='};
+ const legacy={...markdown,id:'legacy-mark-regression',content:legacyPlain,editorFormatting:{content:{plain:legacyPlain,html:'<mark id="unsafe" onclick="alert(1)" style="background-color:red" data-spoiler="true">Legacy <strong>bold</strong></mark> <span style="background-color:#F3DFAB">native</span>'}}};
+ const markdownHighlight={...markdown,id:'markdown-highlight-regression',content:'**Bold** ==word=='};
  root.render(<ImportDialog kind="exercises" plan={saved!} initialStage={saved!.stages[0].id} onClose={()=>root.render(null)} onImport={async exchange=>{
   if(exchange.kind!=='exercises')throw Error('wrong mode');
   saved=appendExercises(saved!,saved!.stages[0].id,exchange.blocks);
  }}/>);
  await delay();
  await fill({format:example.format,version:example.version,kind:'exercises',blocks:[legacy,markdownHighlight]});
- assert(!button('Import')?.disabled,'Legacy highlight import rejected');
+ assert(!button('Import')?.disabled,'Legacy highlight import rejected: '+(document.querySelector('[role=alert]')?.textContent||'no diagnostic'));
  button('Import')!.click();await delay();
  assert(button('Close'),'Legacy highlight import did not complete');
  button('Close')!.click();await delay();
