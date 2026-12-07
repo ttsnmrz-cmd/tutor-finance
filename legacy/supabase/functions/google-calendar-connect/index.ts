@@ -4,6 +4,7 @@ import {importCredentialKey,prepareCalendarAuthorization,finishCalendarAuthoriza
 import {listTeachingCalendars} from "../_shared/google-calendar-list.mjs";
 import {listCalendarWindow} from "../_shared/google-calendar-reader.mjs";
 import {normalizeEvent} from "../_shared/google-calendar-core.mjs";
+import {planLinkedCalendarSync} from "../_shared/google-calendar-sync.mjs";
 import {mappingPreview,validateMappingChoice,validateExistingLessonLinks,validateNewLessonImports} from "../_shared/google-calendar-mapping.mjs";
 const site=Deno.env.get("GOOGLE_CALENDAR_SITE_ORIGIN")||"";
 const cors={"Access-Control-Allow-Origin":site,"Access-Control-Allow-Headers":"authorization, x-client-info, apikey, content-type","Access-Control-Allow-Methods":"POST, OPTIONS","Vary":"Origin"};
@@ -74,9 +75,9 @@ Deno.serve(async req=>{
    const grant=await finishCalendarAuthorization({config,key,teacherId,state:body.state,browserProof:body.browserProof,code:body.code,signal,consumePending:async q=>rpc("consume",{generation,stateHash:q.stateHash,proofHash:q.proofHash})});
    return reply(await rpc("save_grant",{generation:grant.generation,googleSubject:grant.googleSubject,refreshBox:grant.refreshBox}));
   }
-  if(!["calendars","select","events","mapping","save_binding","confirm_links","confirm_imports"].includes(String(body.action)))return reply({code:"invalid_action"},400);
+  if(!["calendars","select","events","mapping","sync_preview","save_binding","confirm_links","confirm_imports"].includes(String(body.action)))return reply({code:"invalid_action"},400);
   if(body.action==="select"&&status.setup!=="consented")return reply({code:"calendar_selection_not_eligible"},409);
-  if(["events","mapping","save_binding","confirm_links","confirm_imports"].includes(String(body.action))&&(!status.calendarId||!["authorized","review_ready","active"].includes(status.setup)))return reply({code:"calendar_not_selected"},409);
+  if(["events","mapping","sync_preview","save_binding","confirm_links","confirm_imports"].includes(String(body.action))&&(!status.calendarId||!["authorized","review_ready","active"].includes(status.setup)))return reply({code:"calendar_not_selected"},409);
   if(["save_binding","confirm_links","confirm_imports"].includes(String(body.action))&&(body.generation!==generation||status.mode!=="native"||status.setup!=="authorized"))return reply({code:"stale_calendar_generation"},409);
   const grant=await rpc("grant",{generation});
   const accessToken=await refreshCalendarAccess({config,key,teacherId,googleSubject:grant.googleSubject,refreshBox:grant.refreshBox,signal});
@@ -84,12 +85,17 @@ Deno.serve(async req=>{
   // in-flight operation after disconnect or grant replacement.
   if(accessToken.refreshBox!==grant.refreshBox)await rpc("rotate",{generation,googleSubject:grant.googleSubject,oldRefreshBox:grant.refreshBox,refreshBox:accessToken.refreshBox});
   const assertCurrent=async()=>{const current=await rpc("status");if(current.generation!==generation)throw Error("stale_calendar_generation");};
-  if(["events","mapping","save_binding","confirm_links","confirm_imports"].includes(String(body.action))){
+  if(["events","mapping","sync_preview","save_binding","confirm_links","confirm_imports"].includes(String(body.action))){
    const start=new Date(),end=new Date(start.getTime()+60*86400000);
    const events=await listCalendarWindow({accessToken:accessToken.accessToken,calendarId:status.calendarId,timeMin:start.toISOString(),timeMax:end.toISOString(),signal});
    await assertCurrent();
    if(body.action==="events")return reply({events:events.map(normalizeEvent).filter(e=>e&&e.status==="confirmed"&&e.startMs>=start.getTime()),windowDays:60});
    const context=await rpc("mapping_context",{generation});
+   if(body.action==="sync_preview"){
+    const proposals=planLinkedCalendarSync({...context,teacherId,connectionId:status.connectionId,calendarId:status.calendarId,events,now:Date.now()});
+    await assertCurrent();
+    return reply({generation,windowDays:60,dryRun:true,proposals});
+   }
    const preview=mappingPreview({...context,teacherId,connectionId:status.connectionId,calendarId:status.calendarId,events,now:start.getTime()});
    if(body.action==="mapping")return reply({...preview,generation,windowDays:60});
    if(body.action==="confirm_links"){

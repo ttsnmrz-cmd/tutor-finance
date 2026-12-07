@@ -4,7 +4,8 @@ on:
     branches: [refactor-modules]
     paths:
       - 'legacy/supabase/functions/_shared/google-calendar-*.mjs'
-      - 'legacy/supabase/drafts/20261207_google_calendar_mapping.sql'
+      - 'legacy/supabase/drafts/20261207_google_calendar_*.sql'
+      - 'legacy/supabase/functions/google-calendar-connect/**'
       - 'tests/google-calendar-*.test.mjs'
       - '.github/workflows/check-google-calendar.yml'
 permissions:
@@ -17,4 +18,4 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --test tests/google-calendar-preview.test.mjs tests/google-calendar-mode.test.mjs tests/google-calendar-oauth.test.mjs tests/google-calendar-mapping.test.mjs
+      - run: node --test tests/google-calendar-preview.test.mjs tests/google-calendar-mode.test.mjs tests/google-calendar-oauth.test.mjs tests/google-calendar-mapping.test.mjs tests/google-calendar-sync.test.mjs

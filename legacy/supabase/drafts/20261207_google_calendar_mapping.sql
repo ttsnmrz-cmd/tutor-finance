@@ -70,7 +70,9 @@ CREATE TABLE google_calendar_private.lesson_links (
  google_event_id text NOT NULL CHECK(length(google_event_id)>0),
  occurrence_key text NOT NULL CHECK(length(occurrence_key)>0),
  lesson_id bigint NOT NULL REFERENCES public.lessons(id) ON DELETE CASCADE,
- last_google_etag text,
+ last_google_etag text NOT NULL CHECK(length(last_google_etag)>0),
+ last_synced_start_ms bigint NOT NULL,
+ last_synced_duration integer NOT NULL CHECK(last_synced_duration BETWEEN 1 AND 1440),
  meet_url text CHECK(meet_url IS NULL OR meet_url ~ '^https://meet[.]google[.]com/[a-z]{3}-[a-z]{4}-[a-z]{3}$'),
  PRIMARY KEY(connection_id,occurrence_key), UNIQUE(connection_id,google_event_id), UNIQUE(lesson_id),
  FOREIGN KEY(connection_id,teacher_id,calendar_id) REFERENCES google_calendar_private.connections(id,teacher_id,calendar_id) ON DELETE CASCADE
