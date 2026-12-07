@@ -75,13 +75,14 @@ DECLARE
  zones jsonb:=coalesce(p_block->'labelZones','[]'::jsonb);
  val jsonb:=p_intent->'value'; row_item jsonb; i jsonb; n integer;
  bank_count integer; valid boolean:=false; idx integer;
+ field_id text; tile_count integer; tile_ids jsonb; has_options boolean; drag_bank boolean; gap_count integer;
 BEGIN
  IF jsonb_typeof(p_intent) IS DISTINCT FROM 'object' OR p_intent->>'block' IS DISTINCT FROM p_block->>'id'
- OR kind IS NULL OR kind NOT IN ('set','remove','place','scalar','move','reset')
+ OR kind IS NULL OR kind NOT IN ('set','remove','place','scalar','move','tile','reset')
  OR octet_length(p_intent::text)>60000 THEN
   RAISE EXCEPTION 'Invalid answer intent' USING ERRCODE='22023';
  END IF;
- IF EXISTS(SELECT 1 FROM jsonb_object_keys(p_intent) k WHERE k NOT IN ('block','kind','field','item','value','exclusive','before','initial')) THEN
+ IF EXISTS(SELECT 1 FROM jsonb_object_keys(p_intent) k WHERE k NOT IN ('block','kind','field','item','value','exclusive','before','initial','tile','slot','size')) THEN
   RAISE EXCEPTION 'Unexpected answer intent field' USING ERRCODE='22023';
  END IF;
  IF kind='reset' THEN
@@ -91,7 +92,67 @@ BEGIN
  IF jsonb_typeof(items) IS DISTINCT FROM 'array' OR jsonb_typeof(zones) IS DISTINCT FROM 'array' THEN RAISE EXCEPTION 'Invalid material' USING ERRCODE='22023'; END IF;
  n:=jsonb_array_length(items);
  IF item ~ '^(0|[1-9][0-9]{0,8})$' THEN idx:=item::integer; END IF;
- IF f='answers' AND typ='gaps' AND mode='typed' AND idx>=0 AND idx<n THEN
+ IF f LIKE 'free-field:%' AND kind='scalar' THEN
+  field_id:=substring(f from 12);
+  -- Only visible authored formatting may introduce free answer fields.
+  -- Match the complete quoted ID, not arbitrary occurrence in prose/notes.
+  valid:=field_id ~ '^[a-fA-F0-9-]{36}$' AND jsonb_typeof(val)='string'
+   AND NOT(p_intent ? 'exclusive') AND EXISTS(
+    SELECT 1 FROM (
+     SELECT e.key,e.value FROM jsonb_each(coalesce(p_block->'editorFormatting','{}'::jsonb)) e
+     UNION ALL SELECT e.key,e.value FROM jsonb_array_elements(items) x
+      CROSS JOIN LATERAL jsonb_each(coalesce(x.value->'editorFormatting','{}'::jsonb)) e
+    ) fmt
+    WHERE (fmt.key IN ('content','prompt','instructions','bank') OR fmt.key LIKE 'option:%')
+      AND (position('data-answer-field="'||field_id||'"' in fmt.value->>'html')>0
+       OR position('data-answer-field='||chr(39)||field_id||chr(39) in fmt.value->>'html')>0)
+   );
+ ELSIF f='answers' AND typ='ranking' AND mode IN ('sentence','letters') AND kind='tile' THEN
+  SELECT x.value INTO row_item FROM jsonb_array_elements(items) x
+   WHERE x.value->>(CASE mode WHEN 'letters' THEN 'letterWordId' ELSE 'sentenceId' END)=item;
+  IF row_item IS NOT NULL THEN
+   IF mode='letters' THEN
+    tile_count:=char_length(normalize(btrim(coalesce(row_item->>'expected','')),NFC));
+    SELECT coalesce(jsonb_agg(to_jsonb(item||'-'||g.i)),'[]'::jsonb) INTO tile_ids
+     FROM generate_series(0,tile_count-1) g(i);
+   ELSIF jsonb_typeof(row_item->'sentenceTiles')='array' THEN
+    tile_count:=jsonb_array_length(row_item->'sentenceTiles');
+    SELECT coalesce(jsonb_agg(x.value->'id'),'[]'::jsonb) INTO tile_ids
+    FROM jsonb_array_elements(row_item->'sentenceTiles') x;
+   END IF;
+   valid:=tile_count BETWEEN 1 AND 1000 AND jsonb_typeof(p_intent->'size')='number'
+    AND p_intent->'size'=to_jsonb(tile_count) AND jsonb_typeof(p_intent->'tile')='string'
+    AND tile_ids @> jsonb_build_array(p_intent->'tile')
+    AND (p_intent->'slot'='null'::jsonb OR public.pp384_valid_index(p_intent->'slot',tile_count))
+    AND NOT(p_intent ? 'exclusive');
+  END IF;
+ ELSIF f='placements' AND typ='gaps' AND coalesce(mode,'')<>'typed' THEN
+  -- Mirror previewWordBank/exerciseLabel. Legacy dropdowns currently have
+  -- no interactive bank; only actual rendered bank indices are accepted.
+  SELECT coalesce(bool_or(jsonb_typeof(x.value->'options')='array' AND jsonb_array_length(x.value->'options')>0),false)
+   INTO has_options FROM jsonb_array_elements(items) x;
+  SELECT n>0 AND NOT EXISTS(SELECT 1 FROM jsonb_array_elements(items) x WHERE
+   CASE WHEN jsonb_typeof(x.value->'options')='array' THEN jsonb_array_length(x.value->'options')=0 ELSE true END)
+   AND ((SELECT count(*) FROM regexp_matches(coalesce(p_block->>'content',''),'_{2,}','g'))=n
+    OR btrim(coalesce(p_block->>'content',''))='' AND NOT EXISTS(
+     SELECT 1 FROM jsonb_array_elements(items) x WHERE
+     (SELECT count(*) FROM regexp_matches(coalesce(x.value->>'prompt',''),'_{2,}','g'))<>1))
+   INTO drag_bank;
+  IF drag_bank THEN
+   SELECT count(DISTINCT opt.value) INTO bank_count FROM jsonb_array_elements(items) x
+   CROSS JOIN LATERAL jsonb_array_elements(x.value->'options') opt;
+  ELSIF NOT has_options THEN
+   SELECT count(*) INTO bank_count FROM jsonb_array_elements(items) x
+   WHERE btrim(coalesce(x.value->>'expected',x.value->>'prompt',''))<>'';
+  ELSE bank_count:=0; END IF;
+  SELECT count(*) INTO gap_count FROM regexp_matches(coalesce(p_block->>'content',''),'_{2,}','g');
+  IF gap_count=0 THEN
+   SELECT coalesce(sum(greatest(1,(SELECT count(*) FROM regexp_matches(coalesce(x.value->>'prompt',''),'_{2,}','g')))),0)
+   INTO gap_count FROM jsonb_array_elements(items) x;
+  END IF;
+  valid:=bank_count>0 AND idx>=0 AND idx<gap_count AND p_intent->>'exclusive'='value'
+   AND (kind='remove' OR kind='place' AND public.pp384_valid_index(val,bank_count));
+ ELSIF f='answers' AND typ='gaps' AND mode='typed' AND idx>=0 AND idx<n THEN
   valid:=(kind='set' AND jsonb_typeof(val)='string' OR kind='remove') AND NOT (p_intent ? 'exclusive');
  ELSIF f='answers' AND typ='true_false' AND idx>=0 AND idx<n THEN
   valid:=(kind='set' AND val IN ('"True"'::jsonb,'"False"'::jsonb) OR kind='remove') AND NOT (p_intent ? 'exclusive');
