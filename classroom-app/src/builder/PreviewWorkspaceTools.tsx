@@ -149,7 +149,7 @@ export function PreviewControls({activeId,scopeKey,onNotes,studentMode=false,liv
   try{
    const saved=JSON.parse(localStorage.getItem(timerKey)||(liveSessionId?localStorage.getItem(scopeKey+':timer'):null)||'null');
    if(saved&&Number.isFinite(saved.seconds)&&Number.isFinite(saved.started))timer.current=saved;
-   else if(liveSessionId&&autoStartAllowed&&localStorage.getItem('pp-lesson-timer-autostart')!=='0')timer.current.started=Date.now();
+   else if(liveSessionId&&showTimer&&localStorage.getItem('pp-lesson-timer-autostart')!=='0')timer.current.started=Date.now();
    if(liveSessionId){
     if(!showTimer&&timer.current.started){timer.current.seconds+=Math.max(0,Math.floor((Date.now()-timer.current.started)/1000));timer.current.started=0;}
     localStorage.setItem(timerKey,JSON.stringify(timer.current));
