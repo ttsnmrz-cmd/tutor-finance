@@ -70,15 +70,15 @@
       "items": [
         {
           "prompt": "Tea",
-          "expected": "Чай"
+          "expected": "Cup"
         },
         {
           "prompt": "Milk",
-          "expected": "Молоко"
+          "expected": "Glass"
         },
         {
           "prompt": "Water",
-          "expected": "Вода"
+          "expected": "Bottle"
         }
       ]
     }
