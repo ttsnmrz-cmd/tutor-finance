@@ -25,7 +25,7 @@ if(role){
   if(name==='platform_live_topic')return {data:'platform-v1:'+who};
   if(name==='platform_live_dispatch'){
    const recipient=who==='teacher'?'student':'teacher',event_id=crypto.randomUUID();
-   events.set(event_id,{recipient,payload:{...structuredClone(p.p_payload),role:who,participant:who==='student'?'learner':null}});
+   events.set(event_id,{recipient,payload:{...structuredClone(p.p_payload),role:who,participant:who==='student'?scope.student:null}});
    for(const channel of channels.get('platform-v1:'+recipient+':'+p.p_event)||[])channel.receive({payload:{event_id}});
    return {data:null};
   }
@@ -59,13 +59,13 @@ if(role){
   const width=status(teacher).getBoundingClientRect().width;
   // Independent items in the same exercise merge.
   type(teacher,0,'coffee');type(student,1,'tea');
-  await until(()=>vals(teacher)==='coffee|tea'&&vals(student)==='coffee|tea','independent shared edits were lost');
+  await until(()=>vals(teacher)==='coffee|tea'&&vals(student)==='coffee|tea'&&state.answers['first:answers']?.[0]==='coffee'&&state.answers['first:answers']?.[1]==='tea'&&[teacher,student].every(f=>status(f)?.dataset.status==='saved'),'independent shared edits were lost');
   if(legacyWrites)throw Error('legacy whole snapshot writer invoked');
   // Same target: last server-accepted online action wins.
   type(teacher,0,'wrong');type(student,0,'drink');
   await until(()=>accepted.some(x=>x.intent.value==='wrong')&&accepted.some(x=>x.intent.value==='drink'),'both online same-item edits must be accepted');
   const winner=accepted.filter(x=>['wrong','drink'].includes(x.intent.value)).sort((a,b)=>b.revision-a.revision)[0].intent.value;
-  await until(()=>vals(teacher)===winner+'|tea'&&vals(student)===winner+'|tea','views did not converge to actual database acceptance order');
+  await until(()=>vals(teacher)===winner+'|tea'&&vals(student)===winner+'|tea'&&[teacher,student].every(f=>status(f)?.dataset.status==='saved'),'views did not converge to actual database acceptance order');
   if(winner!=='drink')type(student,0,'drink');
   await until(()=>vals(teacher)==='drink|tea'&&vals(student)==='drink|tea'&&state.answers['first:answers']?.[0]==='drink','correct answer did not converge');
   console.log('PASS real browser independent and parallel same-item actions');
@@ -80,7 +80,9 @@ if(role){
   if(grade(teacher)!=='|')throw Error('offline Check graded stale answers');
   if(status(teacher).getBoundingClientRect().width!==width)throw Error('status width changed');
   network(teacher,'teacher',false);
-  await until(()=>status(teacher)?.dataset.status==='saved'||status(teacher)?.dataset.status==='check-error','teacher did not reconnect');
+  await until(()=>!doc(teacher).querySelector('[data-snapshot-unsaved]'),'teacher did not reconnect');
+  check(teacher).click();
+  await until(()=>grade(teacher)==='correct|incorrect','teacher did not recover fresh Check after reconnect');
   // Offline same-item draft cannot overwrite newer server answer after F5.
   network(student,'student',true);type(student,0,'offline old');
   await until(()=>doc(student).querySelector('[data-snapshot-unsaved]')&&Object.keys(localStorage).some(k=>k.startsWith('pp384-answer:')&&localStorage.getItem(k).includes('offline old')),'offline intent not durable');
