@@ -41,6 +41,7 @@ DECLARE
  block_target text; reset_target text; t text; seq jsonb; before_item jsonb;
  reordered jsonb:='[]'; elem jsonb; inserted boolean:=false;
  touch text[]; conflict text[];
+ tile_id jsonb; slot_index integer; tile_count integer; from_index integer; old_slot jsonb;
 BEGIN
  IF p_op IS NULL OR jsonb_typeof(p_op) IS DISTINCT FROM 'object'
  OR octet_length(p_op::text)>65536 OR p_replay IS NULL
@@ -48,7 +49,7 @@ BEGIN
  OR jsonb_typeof(answers) IS DISTINCT FROM 'object'
  OR jsonb_typeof(p_targets) IS DISTINCT FROM 'object'
  OR b IS NULL OR length(b) NOT BETWEEN 1 AND 160 OR position(':' in b)>0
- OR kind IS NULL OR kind NOT IN ('set','remove','place','scalar','move','reset')
+ OR kind IS NULL OR kind NOT IN ('set','remove','place','scalar','move','tile','reset')
  OR jsonb_typeof(p_op->'base') IS DISTINCT FROM 'number'
  OR (p_op->>'base') !~ '^[0-9]{1,16}$'
  THEN RAISE EXCEPTION 'Invalid answer operation' USING ERRCODE='22023'; END IF;
@@ -115,6 +116,40 @@ BEGIN
      answers:=jsonb_set(answers,ARRAY[b||':match-order'],seq,true);
     END IF;
    END IF;
+  ELSIF kind='tile' THEN
+   -- One row is a coupled set of slots; distinct sentence rows remain independent.
+   IF f<>'answers' OR item IS NULL OR length(item) NOT BETWEEN 1 AND 160
+   OR jsonb_typeof(p_op->'tile') IS DISTINCT FROM 'string' OR length(p_op->>'tile') NOT BETWEEN 1 AND 160
+   OR jsonb_typeof(p_op->'size') IS DISTINCT FROM 'number' OR (p_op->>'size') !~ '^[1-9][0-9]{0,3}$'
+   OR jsonb_typeof(p_op->'slot') IS NULL OR jsonb_typeof(p_op->'slot') NOT IN ('null','number')
+   THEN RAISE EXCEPTION 'Invalid tile move' USING ERRCODE='22023'; END IF;
+   tile_count:=(p_op->>'size')::integer; tile_id:=p_op->'tile';
+   IF tile_count>1000 THEN RAISE EXCEPTION 'Too many tile slots' USING ERRCODE='22023'; END IF;
+   IF p_op->'slot'<>'null'::jsonb THEN
+    IF (p_op->>'slot') !~ '^(0|[1-9][0-9]{0,3})$' THEN RAISE EXCEPTION 'Invalid tile slot' USING ERRCODE='22023'; END IF;
+    slot_index:=(p_op->>'slot')::integer;
+    IF slot_index>=tile_count THEN RAISE EXCEPTION 'Invalid tile slot' USING ERRCODE='22023'; END IF;
+   END IF;
+   t:=jsonb_build_array(b,f,'item',item)::text;
+   touch:=array_append(touch,t); conflict:=array_append(conflict,t);
+   m:=coalesce(answers->k,'{}'::jsonb);
+   IF jsonb_typeof(m) IS DISTINCT FROM 'object' THEN RAISE EXCEPTION 'Answer map expected' USING ERRCODE='22023'; END IF;
+   seq:=m->item;
+   IF seq IS NULL THEN SELECT jsonb_agg('null'::jsonb) INTO seq FROM generate_series(1,tile_count); END IF;
+   IF jsonb_typeof(seq) IS DISTINCT FROM 'array' OR jsonb_array_length(seq)<>tile_count
+   OR EXISTS(SELECT 1 FROM jsonb_array_elements(seq) x WHERE jsonb_typeof(x.value) NOT IN ('null','string'))
+   OR (SELECT count(*) FROM jsonb_array_elements(seq) x WHERE x.value<>'null'::jsonb)<>
+      (SELECT count(DISTINCT x.value) FROM jsonb_array_elements(seq) x WHERE x.value<>'null'::jsonb)
+   THEN RAISE EXCEPTION 'Invalid existing tile row' USING ERRCODE='22023'; END IF;
+   SELECT (x.ord-1)::integer INTO from_index FROM jsonb_array_elements(seq) WITH ORDINALITY x(value,ord) WHERE x.value=tile_id;
+   IF slot_index IS NULL THEN
+    IF from_index IS NOT NULL THEN seq:=jsonb_set(seq,ARRAY[from_index::text],'null'::jsonb,false); END IF;
+   ELSE
+    old_slot:=seq->slot_index;
+    IF from_index IS NOT NULL THEN seq:=jsonb_set(seq,ARRAY[from_index::text],old_slot,false); END IF;
+    seq:=jsonb_set(seq,ARRAY[slot_index::text],tile_id,false);
+   END IF;
+   answers:=jsonb_set(answers,ARRAY[k],jsonb_set(m,ARRAY[item],seq,true),true);
   ELSIF kind='move' THEN
    t:=jsonb_build_array(b,f,'sequence')::text;
    touch:=array_append(touch,t); conflict:=array_append(conflict,t);
