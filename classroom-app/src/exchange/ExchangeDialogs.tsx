@@ -1,6 +1,6 @@
 import {MAX_PACKAGE_BYTES,MAX_PACKAGE_MEDIA_BYTES,PACKAGE_LIMIT_MESSAGE} from '../planning/assetLimits';
 import {useEffect,useRef,useState} from 'react';
-import {getLanguage} from '../i18n';
+import {getLanguage,t,useLanguage} from '../i18n';
 import type {Block,Plan} from '../planning/model';
 import {assignImportMedia,ImportUploads} from './importUploads';
 import {blockWarnings,parseExchange,type Exchange,type ExchangeBlock,type MediaRequest} from './model';
@@ -8,6 +8,21 @@ import {packageBlock,packagedFile,type PackagedBlock} from './packageMedia';
 import './exchange.css';
 
 export const exchangeText=(en:string,ru:string)=>getLanguage()==='ru'?ru:en;
+
+type ImportFailure={phase:'validation'|'kind'|'read'|'save'|'close';message:string};
+function ImportError({failure}:{failure:ImportFailure}){
+ useLanguage();
+ const [copyState,setCopyState]=useState<'idle'|'copied'|'manual'>('idle');
+ const {phase,message}=failure;
+ const limit=message===PACKAGE_LIMIT_MESSAGE;
+ const privateData=message==='Exchange contains private or unsupported fields'||message==='Replace temporary signed links with portable media';
+ const repair=phase==='validation'&&!limit&&!privateData;
+ const title=repair?(message.endsWith(': media request does not match the exercise')?t('exchange.importError.mediaMismatch'):message==='Invalid JSON'?t('exchange.importError.invalidJson'):t('exchange.importError.title')):undefined;
+ const hint=phase==='kind'?t('exchange.importError.wrongKind'):limit?t('exchange.importError.packageLimit'):privateData?t('exchange.importError.privateFields'):repair?t('exchange.importError.repairHint'):phase==='read'?t('exchange.importError.readFailure'):phase==='save'?t('exchange.importError.saveFailure'):t('exchange.importError.closeFailure');
+ const prompt=t('exchange.importError.repairPrompt')+'\n\n'+t('exchange.importError.technical')+': '+message;
+ async function copy(){try{await navigator.clipboard.writeText(prompt);setCopyState('copied');}catch{setCopyState('manual');}}
+ return <div className="pp-import-error"><div role="alert">{title&&<strong>{title}</strong>}<p>{hint}</p>{phase!=='kind'&&<small className="pp-import-diagnostic">{message}</small>}</div>{repair&&<div className="pp-import-error-actions"><button type="button" onClick={()=>void copy()}><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></svg>{t('exchange.importError.copy')}</button>{copyState==='copied'&&<small role="status">{t('exchange.importError.copied')}</small>}</div>}{repair&&copyState==='manual'&&<label>{t('exchange.importError.manualCopy')}<textarea readOnly rows={4} value={prompt} onFocus={event=>event.currentTarget.select()}/></label>}</div>;
+}
 
 type Props={kind:'lesson'|'exercises';plan?:Plan;initialStage?:string;onClose:()=>void;onImport:(value:Exchange,stage:string)=>Promise<void>};
 export function ImportDialog({kind,plan,initialStage,onClose,onImport}:Props){
@@ -21,7 +36,7 @@ export function ImportDialog({kind,plan,initialStage,onClose,onImport}:Props){
  const [stage,setStage]=useState(initialStage||plan?.stages[0]?.id||'');
  const [files,setFiles]=useState<Record<string,File|undefined>>({});
  const [chooseLater,setChooseLater]=useState(false);
- const [error,setError]=useState('');
+ const [error,setError]=useState<ImportFailure>();
  const [progress,setProgress]=useState('');
  const [report,setReport]=useState('');
  useEffect(()=>{dialog.current?.showModal();dialog.current?.querySelector('textarea')?.focus({preventScroll:true});},[]);
@@ -37,17 +52,17 @@ export function ImportDialog({kind,plan,initialStage,onClose,onImport}:Props){
   setValue(undefined);
   setFiles({});
   setChooseLater(false);
-  setError('');
+  setError(undefined);
   try{
    const next=parseExchange(text);
-   if(next.kind!==kind)throw Error(exchangeText('Choose the matching import entry point.','Выберите импорт урока или упражнений в соответствующем разделе.'));
+   if(next.kind!==kind){setError({phase:'kind',message:'Wrong import kind'});return;}
    setValue(next);
-  }catch(error){setError((error as Error).message);}
+  }catch(error){setError({phase:'validation',message:(error as Error).message});}
  }
  async function save(){
   if(!value||!canImport||lock.current)return;
   lock.current=true;
-  setError('');
+  setError(undefined);
   setProgress(exchangeText('Preparing import…','Подготовка импорта…'));
   try{
    const withoutBytes=(blocks:Block[])=>blocks.map(block=>{
@@ -74,14 +89,14 @@ export function ImportDialog({kind,plan,initialStage,onClose,onImport}:Props){
    uploads.beginSave();
    await onImport(next,stage);
    setReport(exchangeText('Imported exercises: ','Импортировано упражнений: ')+target.length+exchangeText('. Media files skipped: ','. Пропущено файлов: ')+(requests.length-completed));
-  }catch(error){setError((error as Error).message);}
+  }catch(error){setError({phase:'save',message:(error as Error).message});}
   finally{lock.current=false;setProgress('');}
  }
  async function cancel(){
   if(lock.current)return;
   lock.current=true;
   setProgress(exchangeText('Closing import…','Закрытие импорта…'));
-  try{await uploads.cancel();onClose();}catch(error){setError((error as Error).message);}
+  try{await uploads.cancel();onClose();}catch(error){setError({phase:'close',message:(error as Error).message});}
   finally{lock.current=false;setProgress('');}
  }
  return <dialog ref={dialog} className="mb-dialog pp-exchange-dialog" onCancel={event=>{event.preventDefault();void cancel();}}>
@@ -90,9 +105,10 @@ export function ImportDialog({kind,plan,initialStage,onClose,onImport}:Props){
    <label>{exchangeText('JSON file','Файл JSON')}<input type="file" accept=".json,application/json" onChange={async event=>{
     const file=event.target.files?.[0];
     if(!file)return;
-    try{if(file.size>MAX_PACKAGE_BYTES)throw Error(PACKAGE_LIMIT_MESSAGE);setText(await file.text());setValue(undefined);setChooseLater(false);setError('');}catch(error){setError((error as Error).message);}
+    setValue(undefined);setChooseLater(false);setError(undefined);
+    try{if(file.size>MAX_PACKAGE_BYTES)throw Error(PACKAGE_LIMIT_MESSAGE);setText(await file.text());}catch(error){setText('');setError({phase:'read',message:(error as Error).message});}
    }}/></label>
-   <label>{exchangeText('Or paste JSON','Или вставьте JSON')}<textarea value={text} rows={5} onChange={event=>{setText(event.target.value);setValue(undefined);setChooseLater(false);}}/></label>
+   <label>{exchangeText('Or paste JSON','Или вставьте JSON')}<textarea value={text} rows={5} onChange={event=>{setText(event.target.value);setValue(undefined);setChooseLater(false);setError(undefined);}}/></label>
    {kind==='exercises'&&<label>{exchangeText('Section','Секция')}<select value={stage} onChange={event=>setStage(event.target.value)}>{plan?.stages.map(section=><option key={section.id} value={section.id}>{section.name}</option>)}</select></label>}
    <button type="button" onClick={check} disabled={!text.trim()}>{exchangeText('Validate','Проверить')}</button>
    {value&&<p role="status">{exchangeText('Exercises checked: ','Проверено упражнений: ')}{blocks.length}</p>}
@@ -104,7 +120,7 @@ export function ImportDialog({kind,plan,initialStage,onClose,onImport}:Props){
    </div>)}
    {missingCount>0&&<div className="pp-exchange-defer"><button type="button" className="pp-exchange-choose-later" aria-pressed={chooseLater} onClick={()=>setChooseLater(current=>!current)}>{chooseLater?'✓ ':''}{exchangeText("I'll choose later","Выберу позже")}</button><small>{chooseLater?exchangeText('The remaining files can be attached in the editor.','Оставшиеся файлы можно прикрепить в редакторе.'):exchangeText('Attach the remaining files or choose them later.','Прикрепите оставшиеся файлы или выберите их позже.')}</small></div>}
   </fieldset>}
-  {error&&<p role="alert">{error}</p>}
+  {error&&<ImportError key={error.phase+':'+error.message} failure={error}/>}
   {progress&&<p role="status">{progress}</p>}
   {report&&<p role="status">{report}</p>}
   <footer className="mb-dialog-actions">
