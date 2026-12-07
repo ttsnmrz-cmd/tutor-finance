@@ -774,5 +774,11 @@
   "calendarIntegration.candidateFound": "Possible existing lesson",
   "calendarIntegration.candidateNone": "No exact match — review before import",
   "calendarIntegration.candidateReview": "Review required",
-  "calendarIntegration.candidateSample": "Showing first four occurrences."
+  "calendarIntegration.candidateSample": "Showing first four occurrences.",
+  "calendarIntegration.selectMatches": "Select exact matches",
+  "calendarIntegration.confirmLinks": "Link selected lessons",
+  "calendarIntegration.linkLimit": "Up to 50 matches per confirmation.",
+  "calendarIntegration.alreadyLinked": "Linked",
+  "calendarIntegration.linksSaved": "Links saved. Lesson dates, prices and statuses are unchanged.",
+  "calendarIntegration.linkConfirmMessage": "Link the selected existing lessons? No new lessons will be created and the schedule or finances will not change."
 }

@@ -27,7 +27,10 @@ export function mappingPreview({teacherId,connectionId,calendarId,events,student
     const found=proposals.filter(p=>p.eventId===e.eventId);
     const p=found.length===1?found[0]:{action:'conflict'};
     const ids=p.candidateLessonIds||[];
-    return {eventId:e.eventId,startMs:e.startMs,duration:e.duration,meetState:e.meetState,action:ids.some(id=>candidateUses.get(String(id))>1)?'conflict':p.action,lessonId:p.lessonId??null,candidateLessonIds:ids};
+    const action=ids.some(id=>candidateUses.get(String(id))>1)?'conflict':p.action;
+    const review=state==='mapped'&&action==='review_link_or_import'&&ids.length===1&&e.etag?
+     {eventId:e.eventId,lessonId:String(ids[0]),studentId:bound.studentId,etag:e.etag,startMs:e.startMs,duration:e.duration,occurrenceKey:e.occurrenceKey}:null;
+    return {eventId:e.eventId,startMs:e.startMs,duration:e.duration,meetState:e.meetState,action,lessonId:p.lessonId??null,candidateLessonIds:ids,review};
    })};
  }).sort((a,b)=>a.firstStartMs-b.firstStartMs);
  return {groups:output,students:owned.map(s=>({id:s.id,name:s.name||''})).sort((a,b)=>a.name.localeCompare(b.name)||a.id.localeCompare(b.id))};
@@ -39,4 +42,23 @@ export function validateMappingChoice({preview,kind,googleId,studentId,ignored})
  if(ignored){if(studentId!==null)throw Error('invalid_mapping');}
  else if(typeof studentId!=='string'||!preview.students.some(s=>s.id===studentId))throw Error('invalid_student');
  return {kind,googleId,studentId,ignored};
+}
+
+/** Recompute from freshly read Google events and current DB before saving.
+ * No browser-provided Meet URL or binding is trusted. All-or-nothing. */
+export function validateExistingLessonLinks({context,choices}){
+ if(!Array.isArray(choices)||choices.length<1||choices.length>50)throw Error('invalid_link_selection');
+ const preview=mappingPreview(context),events=context.events.map(normalizeEvent).filter(Boolean);
+ const result=[],usedEvents=new Set(),usedLessons=new Set();
+ const fields=['eventId','lessonId','studentId','etag','startMs','duration','occurrenceKey'];
+ for(const choice of choices){
+  if(!choice||typeof choice.eventId!=='string'||typeof choice.lessonId!=='string'||usedEvents.has(choice.eventId)||usedLessons.has(choice.lessonId))throw Error('invalid_link_selection');
+  const matches=preview.groups.flatMap(g=>g.occurrences.map(o=>({g,o}))).filter(x=>x.o.eventId===choice.eventId);
+  if(matches.length!==1||!matches[0].o.review||fields.some(k=>choice[k]!==matches[0].o.review[k]))throw Error('stale_link_review');
+  const {g,o}=matches[0],ev=events.find(e=>e.eventId===choice.eventId);
+  if(!ev||!ev.occurrenceKey||!ev.etag)throw Error('stale_link_review');
+  usedEvents.add(choice.eventId);usedLessons.add(choice.lessonId);
+  result.push({...o.review,kind:g.kind,googleId:g.googleId,meetUrl:ev.meetUrl});
+ }
+ return result;
 }

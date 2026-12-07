@@ -774,5 +774,11 @@
   "calendarIntegration.candidateFound": "Возможное существующее занятие",
   "calendarIntegration.candidateNone": "Нет точного совпадения — проверить перед импортом",
   "calendarIntegration.candidateReview": "Требуется проверка",
-  "calendarIntegration.candidateSample": "Показаны первые четыре занятия."
+  "calendarIntegration.candidateSample": "Показаны первые четыре занятия.",
+  "calendarIntegration.selectMatches": "Выбрать точные совпадения",
+  "calendarIntegration.confirmLinks": "Связать выбранные занятия",
+  "calendarIntegration.linkLimit": "До 50 совпадений за одно подтверждение.",
+  "calendarIntegration.alreadyLinked": "Связано",
+  "calendarIntegration.linksSaved": "Связи сохранены. Даты, стоимость и статусы занятий не изменены.",
+  "calendarIntegration.linkConfirmMessage": "Связать выбранные существующие занятия? Новые уроки не создаются, расписание и финансы не меняются."
 }

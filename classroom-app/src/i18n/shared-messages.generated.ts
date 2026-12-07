@@ -776,7 +776,13 @@ export const sharedMessages = {
     "calendarIntegration.candidateFound": "Possible existing lesson",
     "calendarIntegration.candidateNone": "No exact match — review before import",
     "calendarIntegration.candidateReview": "Review required",
-    "calendarIntegration.candidateSample": "Showing first four occurrences."
+    "calendarIntegration.candidateSample": "Showing first four occurrences.",
+    "calendarIntegration.selectMatches": "Select exact matches",
+    "calendarIntegration.confirmLinks": "Link selected lessons",
+    "calendarIntegration.linkLimit": "Up to 50 matches per confirmation.",
+    "calendarIntegration.alreadyLinked": "Linked",
+    "calendarIntegration.linksSaved": "Links saved. Lesson dates, prices and statuses are unchanged.",
+    "calendarIntegration.linkConfirmMessage": "Link the selected existing lessons? No new lessons will be created and the schedule or finances will not change."
   },
   "ru": {
     "navigation.dashboard": "Главная",
@@ -1554,7 +1560,13 @@ export const sharedMessages = {
     "calendarIntegration.candidateFound": "Возможное существующее занятие",
     "calendarIntegration.candidateNone": "Нет точного совпадения — проверить перед импортом",
     "calendarIntegration.candidateReview": "Требуется проверка",
-    "calendarIntegration.candidateSample": "Показаны первые четыре занятия."
+    "calendarIntegration.candidateSample": "Показаны первые четыре занятия.",
+    "calendarIntegration.selectMatches": "Выбрать точные совпадения",
+    "calendarIntegration.confirmLinks": "Связать выбранные занятия",
+    "calendarIntegration.linkLimit": "До 50 совпадений за одно подтверждение.",
+    "calendarIntegration.alreadyLinked": "Связано",
+    "calendarIntegration.linksSaved": "Связи сохранены. Даты, стоимость и статусы занятий не изменены.",
+    "calendarIntegration.linkConfirmMessage": "Связать выбранные существующие занятия? Новые уроки не создаются, расписание и финансы не меняются."
   },
   "pl": {
     "navigation.dashboard": "Pulpit",
@@ -2332,7 +2344,13 @@ export const sharedMessages = {
     "calendarIntegration.candidateFound": "Możliwe istniejące zajęcia",
     "calendarIntegration.candidateNone": "Brak dokładnego dopasowania — sprawdź przed importem",
     "calendarIntegration.candidateReview": "Wymaga sprawdzenia",
-    "calendarIntegration.candidateSample": "Wyświetlono pierwsze cztery wystąpienia."
+    "calendarIntegration.candidateSample": "Wyświetlono pierwsze cztery wystąpienia.",
+    "calendarIntegration.selectMatches": "Wybierz dokładne dopasowania",
+    "calendarIntegration.confirmLinks": "Połącz wybrane zajęcia",
+    "calendarIntegration.linkLimit": "Do 50 dopasowań na jedno potwierdzenie.",
+    "calendarIntegration.alreadyLinked": "Połączono",
+    "calendarIntegration.linksSaved": "Powiązania zapisane. Daty, ceny i statusy zajęć bez zmian.",
+    "calendarIntegration.linkConfirmMessage": "Połączyć wybrane istniejące zajęcia? Nie powstaną nowe zajęcia, harmonogram i finanse pozostaną bez zmian."
   }
 } as const;
 export type SharedMessageId = keyof typeof sharedMessages.en;

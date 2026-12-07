@@ -18,6 +18,9 @@ DECLARE m google_calendar_private.teacher_calendar_mode;
  cid uuid;
  generation_expected bigint;
  result jsonb;
+ item jsonb;
+ local_lesson public.lessons;
+ local_start timestamptz;
 BEGIN
  IF p_teacher IS NULL OR jsonb_typeof(p_args)<>'object' THEN RAISE EXCEPTION 'Invalid request'; END IF;
  m:=google_calendar_private.lock_mode(p_teacher);
@@ -90,6 +93,30 @@ BEGIN
    INSERT INTO google_calendar_private.bindings(connection_id,teacher_id,calendar_id,kind,google_id,student_id,ignored)
    VALUES(m.connection_id,p_teacher,m.calendar_id,p_args->>'kind',p_args->>'googleId',(p_args->>'studentId')::uuid,(p_args->>'ignored')::boolean)
    ON CONFLICT(connection_id,kind,google_id) DO UPDATE SET student_id=EXCLUDED.student_id,ignored=EXCLUDED.ignored;
+   UPDATE google_calendar_private.teacher_calendar_mode SET generation=generation+1 WHERE teacher_id=p_teacher;
+ ELSIF p_action='confirm_links' THEN
+   IF m.mode<>'native' OR m.setup<>'authorized' OR m.connection_id IS NULL THEN RAISE EXCEPTION 'Link review not eligible'; END IF;
+   IF jsonb_typeof(p_args->'links') IS DISTINCT FROM 'array' THEN RAISE EXCEPTION 'Invalid review'; END IF;
+   IF jsonb_array_length(p_args->'links') NOT BETWEEN 1 AND 50 THEN RAISE EXCEPTION 'Invalid review'; END IF;
+   -- No update, insert or delete on public.lessons. All metadata inserts
+   -- are atomic; any stale row or unique violation rolls back the batch.
+   FOR item IN SELECT value FROM jsonb_array_elements(p_args->'links') ORDER BY (value->>'lessonId')::bigint LOOP
+     SELECT * INTO local_lesson FROM public.lessons l WHERE l.id=(item->>'lessonId')::bigint AND l.teacher_id=p_teacher FOR UPDATE;
+     IF NOT FOUND THEN RAISE EXCEPTION 'Stale lesson review' USING ERRCODE='40001'; END IF;
+     IF local_lesson.student_id IS DISTINCT FROM (item->>'studentId')::uuid OR local_lesson.group_id IS NOT NULL OR local_lesson.status IS DISTINCT FROM 'pending'
+       OR local_lesson.duration IS DISTINCT FROM (item->>'duration')::numeric
+       OR NOT EXISTS(SELECT 1 FROM public.students s WHERE s.id=local_lesson.student_id AND s.teacher_id=p_teacher AND s.archived IS NOT TRUE)
+       OR EXISTS(SELECT 1 FROM public.live_sessions ls WHERE ls.calendar_lesson_id=local_lesson.id AND ls.teacher_id=p_teacher)
+       OR NOT EXISTS(SELECT 1 FROM google_calendar_private.bindings b WHERE b.teacher_id=p_teacher AND b.connection_id=m.connection_id AND b.kind=item->>'kind' AND b.google_id=item->>'googleId' AND b.student_id=local_lesson.student_id AND NOT b.ignored)
+       OR EXISTS(SELECT 1 FROM google_calendar_private.lesson_links k WHERE k.lesson_id=local_lesson.id OR (k.connection_id=m.connection_id AND (k.google_event_id=item->>'eventId' OR k.occurrence_key=item->>'occurrenceKey')))
+     THEN RAISE EXCEPTION 'Stale lesson review' USING ERRCODE='40001'; END IF;
+     IF NOT EXISTS(SELECT 1 FROM pg_catalog.pg_timezone_names tz WHERE tz.name=local_lesson.timezone) OR local_lesson.time::text !~ '^([01][0-9]|2[0-3]):[0-5][0-9](:[0-5][0-9])?$' THEN RAISE EXCEPTION 'Unverified lesson time'; END IF;
+     local_start:=(local_lesson.date::date + local_lesson.time::time) AT TIME ZONE local_lesson.timezone;
+     IF local_start IS NULL OR local_start<=clock_timestamp() OR extract(epoch FROM local_start)*1000 IS DISTINCT FROM (item->>'startMs')::numeric THEN RAISE EXCEPTION 'Stale lesson time' USING ERRCODE='40001'; END IF;
+     IF COALESCE(item->>'etag','')='' THEN RAISE EXCEPTION 'Missing Google revision'; END IF;
+     INSERT INTO google_calendar_private.lesson_links(connection_id,teacher_id,calendar_id,google_event_id,occurrence_key,lesson_id,last_google_etag,meet_url)
+     VALUES(m.connection_id,p_teacher,m.calendar_id,item->>'eventId',item->>'occurrenceKey',local_lesson.id,item->>'etag',item->>'meetUrl');
+   END LOOP;
    UPDATE google_calendar_private.teacher_calendar_mode SET generation=generation+1 WHERE teacher_id=p_teacher;
  ELSIF p_action='disconnect' THEN
    -- Keep non-secret mappings/Meet links and core lessons untouched.
