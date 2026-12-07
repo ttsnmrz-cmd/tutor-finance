@@ -2174,16 +2174,61 @@ function updatePublicJoinButton(){
  button.textContent=(window.ppSharedMessage?.('portal.joinLesson')??(window.getLanguage?.()==='en'?'Join lesson →':'Перейти на занятие →'));
  button.onclick=async()=>{if(!lesson||button.disabled)return;button.disabled=true;try{await openPublicCalendarLesson(publicStudentCalendarLessons.indexOf(lesson));}finally{button.disabled=false;}};
 }
+// Polling cadence only: the server and updatePublicJoinButton still decide access.
+function publicJoinPollingDelay(now=Date.now()){
+ const fast=3000,idle=30000,lead=15*60000;
+ let delay=idle;
+ for(const l of publicStudentLessons){
+  if(['cancelled_free','cancelled_charge','rescheduled'].includes(l.status))continue;
+  const live=publicStudentLiveStatuses.get(String(l.id));
+  if(live?.status==='active')return fast;
+  if(!['pending','scheduled'].includes(l.status)||live?.status==='completed')continue;
+  // Use the original calendar row, not its student-timezone display copy.
+  const start=lessonTimestamp(l);
+  if(!Number.isFinite(start))continue;
+  const end=start+Math.max(1,Number(l.duration)||60)*60000;
+  const untilWindow=start-lead-now;
+  if(untilWindow<=0&&now<end)return fast;
+  if(untilWindow>0)delay=Math.min(delay,untilWindow);
+ }
+ return delay;
+}
 let publicJoinPolling=false;
 function startPublicJoinPolling(studentId){
  if(publicJoinPolling)return;publicJoinPolling=true;
- async function refresh(){
-  try{const {data,error}=await ppStudentRpc('get_public_student_live_status',{p_student_id:studentId});
-   if(!error&&Array.isArray(data)){const next=new Map(data.map(x=>[String(x.calendar_lesson_id),x]));const changed=JSON.stringify([...next])!==JSON.stringify([...publicStudentLiveStatuses]);publicLiveStatusReady=true;publicStudentLiveStatuses=next;renderPublicStudentCalendar();updatePublicJoinButton();}
-  }catch(e){console.warn('Live lesson status refresh failed',e);}
-  finally{setTimeout(refresh,3000);}
+ let timer=null,running=false,refreshPending=false;
+ const canPoll=()=>!document.hidden&&navigator.onLine!==false;
+ function pause(){
+  clearTimeout(timer);timer=null;refreshPending=false;
  }
- setTimeout(refresh,3000);
+ function schedule(){
+  clearTimeout(timer);timer=null;
+  if(canPoll())timer=setTimeout(refresh,publicJoinPollingDelay());
+ }
+ function wake(){
+  pause();
+  if(!canPoll())return;
+  if(running){refreshPending=true;return;}
+  void refresh();
+ }
+ async function refresh(){
+  timer=null;
+  if(!canPoll()||running)return;
+  running=true;
+  try{const {data,error}=await ppStudentRpc('get_public_student_live_status',{p_student_id:studentId});
+   if(!error&&Array.isArray(data)){const next=new Map(data.map(x=>[String(x.calendar_lesson_id),x]));publicLiveStatusReady=true;publicStudentLiveStatuses=next;renderPublicStudentCalendar();updatePublicJoinButton();}
+  }catch(e){console.warn('Live lesson status refresh failed',e);}
+  finally{
+   running=false;
+   if(refreshPending&&canPoll()){refreshPending=false;void refresh();}
+   else{refreshPending=false;schedule();}
+  }
+ }
+ document.addEventListener('visibilitychange',wake);
+ window.addEventListener('online',wake);
+ window.addEventListener('offline',pause);
+ // initPublicStudent already requests the initial status before starting this poll.
+ schedule();
 }
 function studentPortalSidebar(onNavigate){
  // Clone the actual teacher workspace navigation, rather than recreating it.
