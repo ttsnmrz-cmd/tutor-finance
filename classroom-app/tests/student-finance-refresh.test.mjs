@@ -44,13 +44,14 @@ test('student initial loader covers header and all initial quick actions, includ
 test('unknown initial live status reserves a non-interactive placeholder until a successful result',()=>{
  const update=source.slice(source.indexOf('function updatePublicJoinButton(){'),source.indexOf('let publicJoinPolling=false;'));
  let placeholder=null,button=null;
- const make=()=>({setAttribute(k,v){this[k]=v;},remove(){placeholder=null;}});
+ const make=()=>({setAttribute(k,v){this[k]=v;},removeAttribute(k){delete this[k];},style:{setProperty(){},removeProperty(){}},remove(){placeholder=null;}});
  const bar={querySelector(q){return q==='.pp-student-join-skeleton'?placeholder:button;},prepend(node){if(node.className==='pp-student-join-skeleton')placeholder=node;else button=node;}};
- const context={document:{createElement:make},window:{getLanguage:()=> 'en'},ensureStudentQuickActions:()=>bar,homeworkText:en=>en,publicQuickActionsLoading:false,publicLiveStatusReady:false,publicStudentCalendarLessons:[{id:1,status:'conducted'}],publicStudentLiveStatuses:new Map(),publicCalendarTimeStatus:()=> 'completed'};
+ const context={document:{createElement:make},window:{getLanguage:()=> 'en'},ensureStudentQuickActions:()=>bar,homeworkText:en=>en,publicQuickActionsLoading:false,publicLiveStatusReady:false,publicStudentCalendarLessons:[{id:1,status:'conducted'}],publicStudentLessons:[{id:1,status:'conducted',duration:60}],lessonTimestamp:()=>Date.now()-3600000,publicStudentLiveStatuses:new Map(),publicCalendarTimeStatus:()=> 'completed'};
  const run=runInNewContext(update+';updatePublicJoinButton',context);
  run();assert.equal(button.hidden,true);assert.equal(placeholder.className,'pp-student-join-skeleton');assert.equal(placeholder.role,'status');
  run();assert.equal(button.hidden,true);assert.ok(placeholder);
  context.publicLiveStatusReady=true;context.publicStudentLiveStatuses=new Map([['1',{status:'completed',has_material:true}]]);
- run();assert.equal(button.hidden,false);assert.equal(placeholder,null);
- context.publicStudentLiveStatuses=new Map();run();assert.equal(button.hidden,true);assert.equal(placeholder,null);
+ run();assert.equal(button.hidden,false);assert.equal(button.disabled,true);assert.match(button.title,/calendar/);assert.equal(placeholder,null);
+ context.publicStudentLiveStatuses=new Map();run();assert.equal(button.hidden,false);assert.equal(button.disabled,true);assert.equal(placeholder,null);
+ context.publicStudentLiveStatuses=new Map([['1',{status:'active',has_material:true}]]);run();assert.equal(button.disabled,false);assert.equal(button.title,'');
 });

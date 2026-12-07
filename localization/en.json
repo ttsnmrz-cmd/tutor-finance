@@ -432,6 +432,7 @@
   "portal.vocabularyUnavailable": "Vocabulary unavailable. Refresh the page.",
   "portal.checkingAvailability": "Checking lesson availability",
   "portal.joinLesson": "Join lesson →",
+  "portal.noActiveLesson": "No lesson is in progress. To view a past lesson, select it in the calendar.",
   "exercise.showTogether": "Show together with previous",
   "exercise.editor": "Exercise editor",
   "exercise.title": "Exercise title",

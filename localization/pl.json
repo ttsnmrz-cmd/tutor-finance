@@ -432,6 +432,7 @@
   "portal.vocabularyUnavailable": "Słownik jest niedostępny. Odśwież stronę.",
   "portal.checkingAvailability": "Sprawdzanie dostępności zajęć",
   "portal.joinLesson": "Dołącz do zajęć →",
+  "portal.noActiveLesson": "Obecnie nie trwają żadne zajęcia. Aby zobaczyć wcześniejsze zajęcia, wybierz je w kalendarzu.",
   "exercise.showTogether": "Wyświetl razem z poprzednim",
   "exercise.editor": "Edytor ćwiczenia",
   "exercise.title": "Tytuł ćwiczenia",

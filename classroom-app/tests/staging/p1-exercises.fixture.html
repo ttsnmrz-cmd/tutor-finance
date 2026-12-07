@@ -1206,8 +1206,16 @@ try{
  check(pointerToggle.classList.contains('mb-annotation-toggle')&&pointerToggle.querySelector('svg[aria-hidden="true"]')&&pointerToggle.textContent.trim()==='', 'Draw must render as a pen icon without text');
  check(pointerToggle.getBoundingClientRect().width===36&&pointerToggle.getBoundingClientRect().height===36,'Draw must be square 36px');
  check(pointerToggle.title===closedLabel&&pointerToggle.getAttribute('aria-label')===closedLabel&&pointerToggle.getAttribute('aria-expanded')==='false','Draw closed tooltip or accessibility missing');
+ const focusBeforeDraw=holder.querySelector('.mb-student-preview').dataset.focusMode;
  pointerToggle.click();
  await waitFor(()=>!pointerTools.hidden&&pointerTools.querySelectorAll('[data-tool]').length===4,'pointer toolbar did not expand');
+ check(holder.querySelector('.mb-student-preview').dataset.focusMode===focusBeforeDraw,'opening Draw changed header focus');
+ flushSync(()=>pointerTools.click());
+ check(holder.querySelector('.mb-student-preview').dataset.focusMode===focusBeforeDraw,'Draw toolbar background changed header focus');
+ flushSync(()=>pointerTools.querySelector('.annotation-tool-icons').click());
+ check(holder.querySelector('.mb-student-preview').dataset.focusMode===focusBeforeDraw,'Draw tool group changed header focus');
+ flushSync(()=>pointerTools.querySelector('[data-tool="pen"]').click());
+ check(holder.querySelector('.mb-student-preview').dataset.focusMode===focusBeforeDraw,'selecting pen changed header focus');
  const openLabel=document.documentElement.lang==='ru'?'Скрыть инструменты рисования':'Hide drawing tools';
  await waitFor(()=>pointerToggle.title===openLabel&&pointerToggle.getAttribute('aria-label')===openLabel&&pointerToggle.getAttribute('aria-expanded')==='true','Draw open tooltip or accessibility missing');
  check([...pointerTools.querySelectorAll('select')].every(el=>el.hidden||getComputedStyle(el).display==='none'),'Classroom must not expose a visible stroke width selector');
@@ -1218,6 +1226,7 @@ try{
  if(Math.abs(toolBounds.top-toggleBounds.top)<10)check(toolBounds.right<=toggleBounds.left+1,'tools must expand to the left of Pointer');
  pointerToggle.click();await waitFor(()=>pointerTools.hidden&&getComputedStyle(pointerTools).display==='none','pointer tools must collapse');
  await waitFor(()=>pointerToggle.title===closedLabel&&pointerToggle.getAttribute('aria-expanded')==='false','Draw close did not restore tooltip');
+ check(holder.querySelector('.mb-student-preview').dataset.focusMode===focusBeforeDraw,'closing Draw changed header focus');
  // Draw overlay is the actual event target; the hint must resolve the underlying card.
  second.scrollIntoView({block:'center'});const rect=second.getBoundingClientRect();
  const layer=document.querySelector('#annotationLayer');layer.classList.add('drawing');
@@ -1481,6 +1490,23 @@ try{
    const clock=await waitFor(()=>holder.querySelector('.pp-calendar-timer'),'calendar clock missing for '+studentMode);
    check(clock.querySelector('output').textContent.startsWith('10:')&&clock.dataset.timerRunning==='true'&&!clock.querySelector('button'),'calendar clock must include lateness and have no independent controls');
   }
+  // A past lesson never displays a running or manual fallback clock.
+  const old={date:'2020-01-01',time:'12:00',timezone:'UTC',duration:60,calendarLessonId:42};
+  for(const studentMode of [false,true]){
+   const props={plan:liveTimerPlan,selected:'auto-timer',scopeKey:'finished-clock-'+studentMode,liveSessionId:'finished-clock-'+studentMode,studentMode,onBack:()=>{}};
+   mount(React.createElement(ExercisePreview,{...props,key:'completed-'+studentMode,calendarLesson:{...old,sessionStatus:'completed'}}));
+   await sleep(50);
+   check(!holder.querySelector('.mb-preview-timer'),'completed legacy lesson displayed timer: '+studentMode);
+   mount(React.createElement(ExercisePreview,{...props,key:'read-only-'+studentMode,calendarLesson:old,snapshotReadOnly:true}));
+   await sleep(50);
+   check(!holder.querySelector('.mb-preview-timer'),'historical snapshot displayed timer: '+studentMode);
+  }
+  mount(React.createElement(ExercisePreview,{key:'student-finish-clock',plan:liveTimerPlan,selected:'auto-timer',scopeKey:'student-finish-clock',liveSessionId:'student-finish-clock',calendarLesson:{...old,sessionStatus:'active'},studentMode:true,onBack:()=>{}}));
+  await waitFor(()=>holder.querySelector('.pp-calendar-timer'),'active legacy lesson clock missing');
+  window.dispatchEvent(new CustomEvent('classroom:lesson-timer-status',{detail:{calendarLessonId:999,status:'completed'}}));
+  await sleep(50);check(holder.querySelector('.pp-calendar-timer'),'unrelated completion hid timer');
+  window.dispatchEvent(new CustomEvent('classroom:lesson-timer-status',{detail:{calendarLessonId:42,status:'completed'}}));
+  await waitFor(()=>!holder.querySelector('.mb-preview-timer'),'legacy completion did not hide timer');
   mount(React.createElement('div'));
  }
  // Timer uses actual material duration and stops its overtime pulse on Pause.
