@@ -4,7 +4,7 @@ import {formatOf} from './textFormatting';
 import {getLanguage,t} from '../i18n';
 import {materializeInlineChoices,parseInlineChoices,serializeInlineChoices} from './inlineChoiceBulk';
 import {exportBulkMarkdown,formattedBulkBlock,resolveBulkMarkdown} from './bulkMarkdown';
-import {replaceInlineFormatting} from './inlineChoiceBulkFormatting';
+import {replaceInlineFormatting,losesEmbeddedContent} from './inlineChoiceBulkFormatting';
 import {bulkSwitchMessage,BulkSwitchNotice} from './BulkSwitchNotice';
 
 const syntax='[Option 1 | *Correct option | Option 3]';
@@ -30,7 +30,7 @@ export function InlineChoiceSyntaxHelp(){
    </div>;
 }
 
-export function InlineChoiceBulkDialog({block,onApply,onClose,renderPreview,externalHelp=false,manualSwitchRef,resumedDraft,onSuspend,onNotice}:{resumedDraft?:string;onSuspend?:(draft:string)=>void;onNotice?:(message:string)=>void;manualSwitchRef?:MutableRefObject<(()=>void)|null>;externalHelp?:boolean;block:Block;onApply:(block:Block)=>void;onClose:()=>void;renderPreview:(block:Block)=>React.ReactNode}){
+export function InlineChoiceBulkDialog({block,onApply,onClose,renderPreview,externalHelp=false,manualSwitchRef,resumedDraft,onSuspend,onNotice}:{resumedDraft?:string;onSuspend?:(draft:string,reason:'syntax'|'assets')=>void;onNotice?:(message:string)=>void;manualSwitchRef?:MutableRefObject<(()=>void)|null>;externalHelp?:boolean;block:Block;onApply:(block:Block)=>void;onClose:()=>void;renderPreview:(block:Block)=>React.ReactNode}){
  const exported=useMemo(()=>exportBulkMarkdown(block,'choice'),[block]);
  const original=exported??serializeInlineChoices(block);
  const [draft,setDraft]=useState(()=>resumedDraft??original);
@@ -45,15 +45,19 @@ export function InlineChoiceBulkDialog({block,onApply,onClose,renderPreview,exte
  const next=useMemo(()=>unchanged?block:formatted?resolveBulkMarkdown(block,formatted,exported!==null):null,[block,unchanged,formatted,exported]);
  const formattingInvalid=!unchanged&&!!materialized&&!formatted;
  const needsReplacement=!!formatted&&!next;
+ const fallback=materialized?(formatted??replaceInlineFormatting(block,materialized)):null;
+ const switchCandidate=next??fallback;
+ const assetRisk=!!switchCandidate&&!unchanged&&losesEmbeddedContent(block,switchCandidate);
  // The Manual Input tab is another view of the same exercise. Commit valid
  // edits when switching; fall back to plain formatting or suspend invalid syntax.
  useLayoutEffect(()=>{
   if(!manualSwitchRef)return;
   manualSwitchRef.current=()=>{
    if(draft===original){onClose();return;}
+   if(assetRisk&&onSuspend){onSuspend(draft,'assets');return;}
    if(next){onApply(next);return;}
    if(materialized){onNotice?.(bulkSwitchMessage('format'));onApply(formatted??replaceInlineFormatting(block,materialized));return;}
-   if(onSuspend){onSuspend(draft);return;}onClose();
+   if(onSuspend){onSuspend(draft,'syntax');return;}onClose();
   };
   return ()=>{manualSwitchRef.current=null;};
  });
@@ -73,7 +77,7 @@ export function InlineChoiceBulkDialog({block,onApply,onClose,renderPreview,exte
   '';
  return <section className="mb-inline-bulk" aria-label={t('bulk.edit')}>
   {!externalHelp&&<div className="mb-inline-bulk-top"><InlineChoiceSyntaxHelp/></div>}
-  {manualSwitchRef&&!unchanged&&!next&&<BulkSwitchNotice message={bulkSwitchMessage(materialized?'formatPreview':'syntaxPreview')}/>}
+  {manualSwitchRef&&!unchanged&&(!next||assetRisk)&&<BulkSwitchNotice message={bulkSwitchMessage(assetRisk?'assetsPreview':materialized?'formatPreview':'syntaxPreview')}/>}
   <textarea autoFocus rows={8} aria-label={t('inlineChoice.exerciseText')} aria-invalid={!!error||formattingInvalid} value={draft} onChange={e=>{setDraft(e.target.value);setPreview(false);}}/>
   <p role="status">{t('bulk.choicesFound')}: {parsed.count}</p>
   {error&&<p role="alert">{error}</p>}
