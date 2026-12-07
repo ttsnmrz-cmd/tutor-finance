@@ -77,3 +77,12 @@ export function calendarLessonClock(lesson:CalendarLessonTiming|null|undefined){
  return null;
 }
 export function calendarElapsed(start:number,now:number){return Math.max(0,Math.floor((now-start)/1000));}
+
+// A stale calendar link must not display an indefinitely running lesson clock.
+// Keep the normal 15-minute overtime window; this is display-only, not a finish operation.
+export function calendarTimerState(calendar:{start:number;minutes:number},now:number){
+ const limit=(calendar.minutes+15)*60;
+ const elapsed=Math.min(calendarElapsed(calendar.start,now),limit);
+ const expired=now>=calendar.start+limit*1000;
+ return {elapsed,running:!expired&&now>=calendar.start,expired};
+}
