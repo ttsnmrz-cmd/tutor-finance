@@ -298,13 +298,13 @@ html[data-theme="dark"] #lesson-modal .soft-input{border-color:#746b84!important
 <script src="/legacy/js/students.js?v=20261205-shared-students"></script>
 <script src="/legacy/js/platform-access.js?v=20261206-extra-quotas"></script>
 <script src="/legacy/js/content-skeleton.js?v=20261205-single-startup"></script>
-<script src="/legacy/js/app.js?v=20261207-student-header-groups"></script>
+<script src="/legacy/js/app.js?v=20261207-live-lifecycle-layout"></script>
 <link rel="stylesheet" href="/legacy/classroom-assets/classroom.css?v=a03ed6841683"><script defer src="/legacy/classroom-assets/classroom.js?v=a03ed6841683" onload="loadIntegratedMaterials()" onerror="classroomAssetsFailed()"></script>
 <script src="/legacy/js/native-materials.js?v=1"></script>
 <script src="/legacy/js/lessons.js?v=20261202-telegram-dialog"></script>
 <script src="/legacy/js/calendar.js?v=20261205-shared-dashboard"></script>
 <script src="/legacy/js/calendar-live-entry.js?v=20261203-picker-price"></script>
-<script src="/legacy/js/i18n.js?v=20261206-language-dropdown"></script>
+<script src="/legacy/js/i18n.js?v=20261207-join-disabled-hint"></script>
 <!-- pages-trigger: routed-app-fix-20261122 -->
 <script src="/legacy/js/sidebar-toggle.js?v=20261205-rail"></script><script>
 function ppMobileMenu(force){const layout=document.querySelector('#teacher-app .native-layout'),button=document.getElementById('pp-mobile-menu');if(!layout||!button)return;const open=typeof force==='boolean'?force:!layout.classList.contains('pp-mobile-open');layout.classList.toggle('pp-mobile-open',open);if(open){document.getElementById('teacher-header')?.classList.remove('pp-mobile-profile');document.getElementById('profile-menu')?.classList.add('hidden');}button.setAttribute('aria-expanded',String(open));document.querySelectorAll('[data-builder-menu]').forEach(el=>el.setAttribute('aria-expanded',String(open)));}

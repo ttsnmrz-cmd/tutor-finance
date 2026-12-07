@@ -432,6 +432,7 @@
   "portal.vocabularyUnavailable": "Словарь недоступен. Обновите страницу.",
   "portal.checkingAvailability": "Проверяем доступность занятия",
   "portal.joinLesson": "Перейти на занятие →",
+  "portal.noActiveLesson": "Сейчас занятие не идёт. Чтобы посмотреть прошедшее занятие, выберите его в календаре.",
   "exercise.showTogether": "Показывать вместе с предыдущим",
   "exercise.editor": "Редактор упражнения",
   "exercise.title": "Название упражнения",
