@@ -1,6 +1,6 @@
 import {AuthorHelp} from './AuthorHelp';
 import {ExerciseResetButton} from './ExerciseResetButton';
-import {LiveAnswerContext,useLiveAnswer,seededShuffle,useShuffleSeed} from './liveAnswers';
+import {LiveAnswerContext,useLiveAnswer,seededShuffle,useShuffleSeed,useAnswerIntent} from './liveAnswers';
 import {useContext,useState} from 'react';
 import type {Block} from '../planning/model';
 import {t} from '../i18n';
@@ -40,6 +40,7 @@ export function MatchingEditor({block,onChange}:{block:Block;onChange:(next:Bloc
 }
 function shuffled(ids:number[]){const next=[...ids];for(let i=next.length-1;i>0;i--){const values=new Uint32Array(1);crypto.getRandomValues(values);const j=values[0]%(i+1);[next[i],next[j]]=[next[j],next[i]];}return next;}
 export function MatchingPreview({block,teacherHints=false}:{block:Block;teacherHints?:boolean}){
+ const submit=useAnswerIntent(block.id);
  const readOnly=!!useContext(LiveAnswerContext)?.readOnly;
  const ru=document.documentElement.lang==='ru';
  const unlinkLabel=ru?'Разъединить пару':'Unmatch pair';
@@ -53,8 +54,8 @@ export function MatchingPreview({block,teacherHints=false}:{block:Block;teacherH
  const norm=(text:string)=>text.normalize('NFKC').trim().replace(/\s+/g,' ').toLocaleLowerCase();
  const correct=(id:number)=>matches[id]!==undefined&&norm(block.items[matches[id]]?.expected||'')===norm(block.items[id].expected||'');
  const score=valid.reduce((n,{id})=>n+(correct(id)?1:0),0);
- function link(right:number){if(readOnly||selected===null)return;const left=selected;if(matches[left]===right){setSelected(null);return;}const next={...matches};for(const k of Object.keys(next))if(next[+k]===right)delete next[+k];next[left]=right;setMatchOrder([...pairedOrder.filter(id=>id!==left&&next[id]!==undefined),left]);setMatches(next);setSelected(null);setChecked(false);}
- function unlink(left:number){if(readOnly)return;setMatchOrder(pairedOrder.filter(id=>id!==left));setMatches(old=>{const next={...old};delete next[left];return next;});setSelected(null);}
+ function link(right:number){if(readOnly||selected===null)return;const left=selected;if(matches[left]===right){setSelected(null);return;}const next={...matches};for(const k of Object.keys(next))if(next[+k]===right)delete next[+k];next[left]=right;submit({kind:'place',field:'answers',item:String(left),value:right,exclusive:'value'},()=>{setMatchOrder([...pairedOrder.filter(id=>id!==left&&next[id]!==undefined),left]);setMatches(next);});setSelected(null);setChecked(false);}
+ function unlink(left:number){if(readOnly)return;submit({kind:'remove',field:'answers',item:String(left),exclusive:'value'},()=>{setMatchOrder(pairedOrder.filter(id=>id!==left));setMatches(old=>{const next={...old};delete next[left];return next;});});setSelected(null);}
  function card(id:number,side:'left'|'right'){const left=side==='left'?id:Number(Object.keys(matches).find(k=>matches[+k]===id)??-1),paired=side==='left'?matches[id]!==undefined:left>=0,result=checked&&paired?(correct(left)?'correct':'incorrect'):undefined,item=block.items[id],text=side==='left'?item.prompt:item.expected||'';
   return <span className="mb-teacher-hint-anchor mb-match-hint-anchor" style={{display:"block",margin:0,padding:0,alignSelf:"stretch",verticalAlign:"top"}} key={`${side}:${id}`}><button type="button" data-match-side={side} data-match-id={id} data-result={result} style={{margin:0,width:"100%",display:"block",...(paired&&!checked?{borderColor:"#9262CE",backgroundColor:"rgba(146,98,206,0.16)"}:{})}} aria-pressed={side==='left'?selected===id:paired} className={'mb-match-card'+(side==='left'&&selected===id?' selected':'')+(paired?' paired':'')} onClick={()=>{if(readOnly)return;if(side==='right'){if(selected!==null)link(id);else if(left>=0)unlink(left);}else if(selected===id)setSelected(null);else setSelected(id);}}><FormattedText text={text} html={formatOf(item,side==='left'?'prompt':'expected',text)}/>{paired&&checked&&<span className="mb-match-badge" aria-hidden="true">{result==='correct'?'✓':'×'}</span>}</button>{teacherHints&&side==='left'&&item.expected?.trim()&&<span className="mb-teacher-answer-hint" role="tooltip"><strong>{item.expected}</strong></span>}</span>;
  }
