@@ -98,6 +98,7 @@ test('private #384 SQL transaction: atomic edits, receipts, replay, permissions 
 
  // Gated transport is installed only after the private core. Exercise it as
  // database owner; the actual roles cannot call it until explicit activation.
+ await db.exec(await readFile(new URL('../../legacy/supabase/migrations/20261204_snapshot_progress_completion_status.sql',import.meta.url),'utf8'));
  await db.exec(transportMigration);
  for(const role of ['anon','authenticated']){
   assert.equal(await query("SELECT has_function_privilege($1,'public.pp384_read_transport(uuid,uuid,uuid,uuid,uuid)','EXECUTE') AS value",[role]),false);
@@ -113,6 +114,8 @@ test('private #384 SQL transaction: atomic edits, receipts, replay, permissions 
  const intent=(item,value)=>({block:'gap',kind:'set',field:'answers',item,value});
  await assert.rejects(read(w1),/not enabled/);
  await query('SELECT public.pp384_enable_scope($1,$2,$3) AS value',[session,snapshot,student]);
+ assert.equal((await query('SELECT public.get_snapshot_progress_with_status($1,$2,$3,$4) AS value',[session,snapshot,student,token])).protocol,'shared-answers-v1');
+ assert.equal((await query('SELECT public.get_snapshot_progress_with_status($1,$2,$3,null) AS value',[session,snapshot,peer])).protocol,undefined);
  await assert.rejects(read(w1,other),/Progress unavailable/);
  await assert.rejects(read(w1,token,peer),/Progress unavailable/);
  const initial=await read(w1),second=await read(w2,null),third=await read(w3);
@@ -182,6 +185,13 @@ test('private #384 SQL transaction: atomic edits, receipts, replay, permissions 
  current=await send(w6,10,138,139,current.revision,bank('drag','0',2),current.permit);
  assert.deepEqual(current.state.answers['drag:placements'],{'0':2});
  await assert.rejects(send(w6,11,139,140,current.revision,bank('drag','0',3),current.permit),/Unsupported or invalid/);
+ const navigation=await read(w6);
+ await assert.rejects(send(w2,4,119,150,navigation.revision,{block:'bank',kind:'navigate'},null,null),/Student navigation only/);
+ current=await send(w6,11,139,150,navigation.revision,{block:'bank',kind:'navigate'},navigation.permit);
+ assert.equal(current.state.position,'bank');
+ current=await send(w6,12,150,151,current.revision,{block:'bank',kind:'pass'},current.permit);
+ assert.ok(current.state.passed.includes('bank'));
+ assert.deepEqual(current.state.answers['drag:placements'],{'0':2});
  await db.query("UPDATE public.live_sessions SET status='completed' WHERE id=$1",[session]);
  assert.equal((await read(w1)).completed,true);
  await assert.rejects(send(w1,2,111,123,reset.revision,intent('0','late'),null),/Progress unavailable/);
