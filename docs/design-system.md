@@ -33,6 +33,7 @@ Use existing semantic theme variables for surfaces, text, borders, hover/active 
 - Use established header, navigation, panels, controls and spacing. Minimize redundant headings and empty containers; no unnecessary scroll when content fits. Header/footer and service messages should not cause unexpected layout shifts.
 - Keep related actions on a consistent row when space permits; allow responsive wrapping instead of clipping or horizontal overflow. Reuse existing responsive behavior.
 - Menus and popovers close on outside interaction, Escape and action selection as applicable. Preserve focus and keyboard navigation. Provide accessible names for icon-only buttons; hover-only help needs a keyboard/touch alternative where needed.
+- All exercise text editors (main passage and Add text) must offer the same full formatting capabilities, including tables, column and table resizing, spoilers and inline media. Reuse shared formatting logic; do not make exceptions based on the exercise type. Intentionally plain interactive answer items are not rich text editors. Test both direct and collapsible editors, including tables with inline images.
 - Keep teacher/student shared exercise presentation aligned. Do not add a separate student-only visual implementation merely to fix a shared layout issue.
 - Support RU/EN and light/dark themes. Test labels with longer Russian text, narrow screens and wallpaper backgrounds. Avoid hard-coded colors that bypass theme variables.
 

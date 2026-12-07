@@ -444,3 +444,8 @@ html[data-theme="dark"] .mb-builder :is(.mb-rich-input,.mb-gap-editable,.mb-inli
 .mb-builder :is(.mb-rich-input,.mb-gap-editable) table[data-table-borders="hidden"] :is(td,th){border:1px dashed var(--line,#c9c3d4);}
 .mb-builder table[data-table-width="40"]:not([data-column-widths]) tr> :first-child:nth-last-child(2){width:40%}
 .mb-builder table[data-table-width="60"]:not([data-column-widths]) tr> :first-child:nth-last-child(2){width:60%}
+
+/* Fixed, non-contenteditable hit targets shared by every authored table. */
+.pp-table-resize-handle{position:absolute;box-sizing:border-box;width:10px;min-width:0;margin:0;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none;pointer-events:auto;cursor:col-resize;touch-action:none;}
+.pp-table-resize-handle:hover,.pp-table-resize-handle:focus-visible,.pp-table-resize-layer[data-resizing="true"] .pp-table-resize-handle:hover{background:#9262ce45;outline:0;}
+.pp-table-resize-handle:focus-visible{box-shadow:inset 0 0 0 2px #9262ce;}
