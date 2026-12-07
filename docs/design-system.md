@@ -25,6 +25,7 @@ Use existing semantic theme variables for surfaces, text, borders, hover/active 
 - Secondary buttons use existing neutral/theme-aware control styles. Destructive actions use existing destructive styling and appropriate confirmation; don't repurpose an accent color.
 - Match the surrounding control family's height, padding, font, corner radius, icon size and disabled/focus/loading states. Compact toolbar controls can differ in size from full-size dialog actions, but should not invent another palette.
 - Reuse shared shadow tokens (including the existing pp-gold-rest-shadow, pp-gold-hover-shadow and pp-gold-active-shadow) and focus tokens. Do not introduce heavy drop shadows or apply one-off global overrides.
+- Import validation errors must explain what went wrong and what to do next, preserving the original technical diagnostic. For malformed Exchange JSON, offer a copyable ChatGPT repair request containing the diagnostic only (not the uploaded lesson). For wrong import mode, package limits, private fields, file-read, upload or save errors, give the appropriate local remedy instead of suggesting regeneration. Never copy or transmit the full material automatically.
 - Prefer concise button labels; explanations belong in accessible contextual help, tooltips or a disclosure. Important errors and actual status must remain available, not only on hover. Avoid claiming a file was persisted when only its download was requested.
 
 ## 3. Layout and interaction
