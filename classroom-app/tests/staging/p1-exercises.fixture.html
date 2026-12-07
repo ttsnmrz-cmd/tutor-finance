@@ -437,7 +437,22 @@ try{
   flushSync(()=>card().querySelector('button').click());
   const editor=card().querySelector('.mb-rich-input');
   check(editor?.textContent===initial.content,'expanding lost optional text');
-  flushSync(()=>{editor.innerHTML='<strong>Updated instructions.</strong>';editor.dispatchEvent(new Event('input',{bubbles:true}));});
+  // Reproduce a folded Add text field with an image-table, not only a standalone rich editor.
+  const imageId='12345678-1234-1234-1234-123456789012';
+  flushSync(()=>{editor.innerHTML='<table data-table-borders="visible" data-table-width="85"><tbody><tr><td><span data-mec-image="'+imageId+'" data-width="60"></span></td><td>Middle</td><td>Right</td></tr></tbody></table><p>Read and answer.</p>';editor.dispatchEvent(new Event('input',{bubbles:true}));});
+  const table=editor.querySelector('table'),cell=table.rows[0].cells[0],rect=cell.getBoundingClientRect();
+  const pointer=(target,type,x,y)=>flushSync(()=>target.dispatchEvent(new PointerEvent(type,{bubbles:true,cancelable:true,pointerType:'mouse',pointerId:91,button:0,clientX:x,clientY:y})));
+  pointer(cell,'pointermove',rect.right-1,rect.top+5);
+  const handle=document.querySelector('.pp-table-resize-handle[data-table-resize-index="0"]');
+  check(handle&&handle.getBoundingClientRect().height>0,'Add text table needs an independent resize handle');
+  const hx=handle.getBoundingClientRect().left+5,hy=handle.getBoundingClientRect().top+5;
+  pointer(handle,'pointerdown',hx,hy);pointer(document.body,'pointermove',hx+30,hy);pointer(document.body,'pointerup',hx+30,hy);
+  check(saved.editorFormatting.content.html.includes('data-column-widths')&&saved.editorFormatting.content.html.includes(imageId),'Add text resize failed or lost image');
+  const ratio=table.dataset.columnWidths;flushSync(()=>card().querySelector('button').click());flushSync(()=>card().querySelector('button').click());
+  check(card().querySelector('table').dataset.columnWidths.split(',').map(Number).join(',')===ratio.split(',').map(Number).join(','),'Add text reopen lost resized columns');
+  const reopened=card().querySelector('.mb-rich-input'),p=reopened.querySelector('p');reopened.focus();const rr=document.createRange();rr.selectNodeContents(p);getSelection().removeAllRanges();getSelection().addRange(rr);flushSync(()=>reopened.dispatchEvent(new MouseEvent('mouseup',{bubbles:true})));flushSync(()=>card().querySelector('button[aria-label="Spoiler / Скрыть текст"]').click());
+  check(saved.editorFormatting.content.html.includes('data-spoiler="true"'),'Add text spoiler failed');
+  flushSync(()=>{const current=card().querySelector('.mb-rich-input');current.innerHTML='<strong>Updated instructions.</strong>';current.dispatchEvent(new Event('input',{bubbles:true}));});
   flushSync(()=>card().querySelector('button').click());
   check(card().querySelector('.mb-teacher-note-summary').textContent==='Updated instructions.','summary not updated');
   flushSync(()=>card().querySelector('button').click());
