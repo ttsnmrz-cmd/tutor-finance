@@ -2757,7 +2757,8 @@ function renderSharedLessonNotes(richNotes,value){
        if(node.tagName==='TABLE'){
          target.dataset.tableBorders=node.dataset.tableBorders==='hidden'?'hidden':'visible';
          const width=Number(node.dataset.tableWidth);
-         target.style.width=(Number.isFinite(width)&&width>=15&&width<=85?Math.round(width):50)+'%';
+         const outer=Number(node.dataset.tableOuterWidth);
+         target.style.width=(Number.isFinite(outer)&&outer>=15&&outer<=100?Math.round(outer):Number.isFinite(width)&&width>=15&&width<=85?Math.round(width):50)+'%';
          const widths=(node.dataset.columnWidths||'').split(',').map(Number),cols=node.rows?.[0]?.cells.length||0;
          if(cols>1&&widths.length===cols&&widths.every(v=>Number.isFinite(v)&&v>0)&&Math.abs(widths.reduce((x,y)=>x+y,0)-100)<0.2)target.dataset.columnWidths=widths.join(',');
        }

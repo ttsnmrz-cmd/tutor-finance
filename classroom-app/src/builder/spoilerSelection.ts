@@ -21,7 +21,7 @@ export function toggleTextSpoiler(root:HTMLElement,selected:Range,selection:Sele
  }
  // Combine inline fragments, but never nest paragraph/table/list elements,
  // line breaks, existing spoilers or atomic answer/image markers in a spoiler.
- const boundary='p,div,li,ul,ol,h2,h3,table,thead,tbody,tr,td,th,br,[data-spoiler],[data-answer-field],[data-mec-image],[data-gap],[contenteditable="false"]';
+ const boundary='p,div,li,ul,ol,h1,h2,h3,table,thead,tbody,tr,td,th,br,[data-spoiler],[data-answer-field],[data-mec-image],[data-gap],[contenteditable="false"]';
  const groups:Range[]=[];
  let active:Range|null=null;
  for(const p of parts){
