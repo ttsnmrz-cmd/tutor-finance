@@ -14,12 +14,51 @@ function hasRichContent(root:HTMLElement){
  return Array.from(root.querySelectorAll('*')).some(el=>!['DIV','P','BR','SPAN'].includes(el.tagName)||el.attributes.length>0);
 }
 
+// Deleting complete lines is a normal bulk operation. Preserve the actual DOM
+// of remaining lines rather than diffing through virtual paragraph boundaries.
+// Only accept an exact plain-text match; never silently remove embedded assets.
+function removeWholeLines(root:HTMLElement,before:string,after:string):string|null{
+ if(after.length>=before.length||!before.includes('\n'))return null;
+ const candidate=root.cloneNode(true) as HTMLElement;
+ const rows:{nodes:Node[];text:string}[]=[{nodes:[],text:''}];
+ for(const node of Array.from(candidate.childNodes)){
+  if(node instanceof Text&&node.data.includes('\n')){
+   const parts=node.data.split('\n'),fragment=document.createDocumentFragment();
+   for(let i=0;i<parts.length;i++){
+    if(i)fragment.append(document.createElement('br'));
+    if(parts[i])fragment.append(document.createTextNode(parts[i]));
+   }
+   node.replaceWith(fragment);
+  }
+ }
+ for(const node of Array.from(candidate.childNodes)){
+  const wrapper=document.createElement('div');wrapper.append(node.cloneNode(true));
+  const text=editableText(wrapper);
+  if(text.startsWith('\n')&&!text.slice(1).includes('\n'))rows.push({nodes:[node],text:text.slice(1)});
+  else if(text.includes('\n'))return null;
+  else{const row=rows[rows.length-1];row.nodes.push(node);row.text+=text;}
+ }
+ if(rows.map(row=>row.text).join('\n')!==before)return null;
+ const target=after.split('\n'),keep=new Set<number>();let next=0;
+ for(let i=0;i<rows.length&&next<target.length;i++)if(rows[i].text===target[next]){keep.add(i);next++;}
+ if(next!==target.length)return null;
+ for(let i=0;i<rows.length;i++)if(!keep.has(i)){
+  for(const node of rows[i].nodes){
+   if(node instanceof Element&&(node.matches('[data-mec-image],[data-answer-field],table')||node.querySelector('[data-mec-image],[data-answer-field],table')))return null;
+   node.parentNode?.removeChild(node);
+  }
+ }
+ return editableText(candidate)===after?candidate.innerHTML:null;
+}
+
 // Keep the original DOM and change only the text spans touched by the bulk edit.
 export function preserveInlineFormatting(before:Block,after:Block):Block|null {
  const html=formatOf(before,'content',before.content);
  if(!html||before.content===after.content)return after;
  const root=document.createElement('div');root.innerHTML=html;
  if(!hasRichContent(root))return replaceInlineFormatting(before,after);
+ const removedLines=removeWholeLines(root,before.content,after.content);
+ if(removedLines!==null)return {...after,...formatPatch(before,'content',after.content,removedLines)};
  // A full-text draft can add rows at the end without a separate append mode.
  // Keep the original rich DOM intact and only attach the new plain fragment
  // when the unchanged prefix and existing choice identities match exactly.
