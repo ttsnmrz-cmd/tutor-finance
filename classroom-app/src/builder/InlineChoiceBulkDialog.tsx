@@ -77,10 +77,10 @@ export function InlineChoiceBulkDialog({block,onApply,onClose,renderPreview,exte
   '';
  return <section className="mb-inline-bulk" aria-label={t('bulk.edit')}>
   {!externalHelp&&<div className="mb-inline-bulk-top"><InlineChoiceSyntaxHelp/></div>}
-  {manualSwitchRef&&!unchanged&&(!next||assetRisk)&&<BulkSwitchNotice message={bulkSwitchMessage(assetRisk?'assetsPreview':materialized?'formatPreview':'syntaxPreview')}/>}
+  {manualSwitchRef&&!unchanged&&(!next||assetRisk)&&<BulkSwitchNotice message={bulkSwitchMessage(assetRisk?'assetsPreview':materialized?'formatPreview':'syntaxPreview')+(error?' '+error:'')}/>}
   <textarea autoFocus rows={8} aria-label={t('inlineChoice.exerciseText')} aria-invalid={!!error||formattingInvalid} value={draft} onChange={e=>{setDraft(e.target.value);setPreview(false);}}/>
   <p role="status">{t('bulk.choicesFound')}: {parsed.count}</p>
-  {error&&<p role="alert">{error}</p>}
+  {!manualSwitchRef&&error&&<p role="alert">{error}</p>}
   {formattingInvalid&&<p role="alert">{t('bulk.markerSafety')}</p>}
   {!manualSwitchRef&&needsReplacement&&<p role="alert" className="mb-help">{t('bulk.choiceFormatUnsafe')}</p>}
   <div className="mb-dialog-actions">
