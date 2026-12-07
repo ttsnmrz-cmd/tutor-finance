@@ -2,8 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createServer} from 'node:http';
 import {createHash,randomBytes,randomUUID} from 'node:crypto';
-import {mkdtemp,writeFile,readFile,readdir,rm} from 'node:fs/promises';
-import {join} from 'node:path';
+import {mkdtemp,writeFile,readFile,readdir,rm,mkdir} from 'node:fs/promises';
+import {join,dirname} from 'node:path';
 import {tmpdir} from 'node:os';
 import {createMetadataClient} from './metadata-only.mjs';
 import {seedVerifiedArchive,capture,restore} from './incremental.mjs';
@@ -73,14 +73,21 @@ async function fixture(t){
  const clear=()=>{requests=[];contentBytes=0;contentRequests=0;};
  const expected=()=>new Map(rows.map(o=>[o.bucket+'/'+o.path,hash(o.bytes)]));
  return {root,pilot,source,request,archive,receipt,decode,seed,run,actual,clear,expected,requests:()=>requests,
-  change(){rows=[rows[0],{...rows[1],version:randomUUID(),bytes:Buffer.alloc(20,7),etag:'changed'},make('d.png',40,4)];},
+  change(){rows=[rows[0],{...rows[1],version:randomUUID(),bytes:Buffer.alloc(20,7)},make('d.png',40,4)];},
   unknown(){rows=rows.map((o,i)=>i===0?{...o,version:null}:o);},
   deny(status){denial=status;},race(){mutateAfterDownload=true;}};
 }
 async function checkRestore(directory,expected){
- const actual=new Map();
- const result=await restore({directory,key,sink:async o=>{assert.equal(hash(o.bytes),o.sha256);assert.equal(o.size,o.bytes.length);actual.set(o.bucket+'/'+o.path,o.sha256);}});
- assert.deepEqual(actual,expected);assert.deepEqual(result.buckets,['empty','images']);return result;
+ const target=await mkdtemp(join(tmpdir(),'pp370-restore-'));
+ try{
+  const actual=new Map();
+  const result=await restore({directory,key,sink:async o=>{
+   const name=join(target,o.bucket,...o.path.split('/'));await mkdir(dirname(name),{recursive:true});await writeFile(name,o.bytes,{flag:'wx'});
+   const restored=await readFile(name);assert.equal(hash(restored),o.sha256);assert.equal(o.size,restored.length);actual.set(o.bucket+'/'+o.path,hash(restored));
+  }});
+  for(const bucket of result.buckets)await mkdir(join(target,bucket),{recursive:true});
+  assert.deepEqual(actual,expected);assert.deepEqual(result.buckets,['empty','images']);return result;
+ }finally{await rm(target,{recursive:true,force:true});}
 }
 test('metadata probe authenticates, traverses folders and pages, never requests content',async t=>{
  const f=await fixture(t);
