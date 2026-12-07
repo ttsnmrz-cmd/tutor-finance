@@ -437,3 +437,10 @@ html[data-theme="dark"] .mb-builder :is(.mb-rich-input,.mb-gap-editable,.mb-inli
 .mb-builder .mb-format-toolbar :is(.mb-paragraph-menu,.mb-extra-format-menu)>button{display:flex!important;justify-content:flex-start!important;align-items:center!important;box-sizing:border-box!important;width:100%!important;min-width:0!important;min-height:28px!important;height:28px!important;padding:4px 8px!important;margin:0!important;font-family:inherit!important;font-size:13px!important;font-weight:500!important;line-height:18px!important;letter-spacing:normal!important;text-align:left!important;border-radius:6px!important;box-shadow:none!important;}
 .mb-builder .mb-format-toolbar .mb-paragraph-menu>button[aria-pressed=true]{font-weight:650!important;}
 .mb-builder .mb-format-toolbar button:is([aria-label="Increase list indent"],[aria-label="Decrease list indent"]):disabled{opacity:.38;cursor:default;}
+/* Shared table geometry, including standalone Classroom and imported content. */
+.mb-builder table[data-table-borders]{width:100%;max-width:100%;border-collapse:collapse;}
+.mb-builder table[data-table-borders] :is(td,th){border:1px solid var(--line,#c9c3d4);padding:10px;vertical-align:top;}
+.mb-builder table[data-table-borders="hidden"] :is(td,th){border-color:transparent;}
+.mb-builder :is(.mb-rich-input,.mb-gap-editable) table[data-table-borders="hidden"] :is(td,th){border:1px dashed var(--line,#c9c3d4);}
+.mb-builder table[data-table-width="40"]:not([data-column-widths]) tr> :first-child:nth-last-child(2){width:40%}
+.mb-builder table[data-table-width="60"]:not([data-column-widths]) tr> :first-child:nth-last-child(2){width:60%}
