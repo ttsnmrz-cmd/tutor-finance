@@ -143,3 +143,9 @@ export function appendInlineFormatting(before:Block,fragment:Block):Block {
  const content=editableText(root);
  return {...before,content,items:[...before.items,...fragment.items],...formatPatch(before,'content',content,root.innerHTML)};
 }
+
+// Formatting may be discarded, but not embedded images or authored answer fields.
+export function losesEmbeddedContent(before:Block,after:Block){
+ const ids=(block:Block)=>{const root=document.createElement('div');root.innerHTML=formatOf(block,'content',block.content)||'';return Array.from(root.querySelectorAll<HTMLElement>('[data-mec-image],[data-answer-field]')).map(node=>node.dataset.mecImage?'image:'+node.dataset.mecImage:'field:'+node.dataset.answerField);};
+ const remaining=ids(after);return ids(before).some(id=>{const index=remaining.indexOf(id);if(index<0)return true;remaining.splice(index,1);return false;});
+}
