@@ -699,5 +699,20 @@
   "live.saveSourceHint": "Save the reusable material without changing the active lesson.",
   "live.returnSourceHint": "Return to the active lesson without applying new exercises.",
   "live.applyAdditionsHint": "Save the original material and add its new visible lesson exercises to this active lesson.",
-  "vocabulary.missingTranslations": "Selected words without a translation: {count}. Add translations before practising."
+  "vocabulary.missingTranslations": "Selected words without a translation: {count}. Add translations before practising.",
+  "exchange.importError.title": "The JSON file needs correction.",
+  "exchange.importError.mediaMismatch": "An attachment does not match the exercise type.",
+  "exchange.importError.invalidJson": "The file does not contain valid JSON.",
+  "exchange.importError.repairHint": "Copy the error and send it to the ChatGPT conversation that generated the lesson. Ask it to correct the JSON file, then import the corrected file again.",
+  "exchange.importError.repairPrompt": "Please correct and regenerate my ProfiProfit Exchange v1 JSON file using this validation error. Preserve the lesson content, answers and exercise types unless a correction requires a change. Check the entire file against the Exchange v1 format before returning it.",
+  "exchange.importError.copy": "Copy error for ChatGPT",
+  "exchange.importError.copied": "Copied",
+  "exchange.importError.manualCopy": "Automatic copying is unavailable. Select and copy the text below.",
+  "exchange.importError.wrongKind": "Choose the import option that matches the file: Import lesson or Import exercises.",
+  "exchange.importError.privateFields": "Remove private fields or temporary signed links from the file before trying again. Do not send private information to ChatGPT.",
+  "exchange.importError.packageLimit": "The package is too large. Split it into smaller imports or attach media files separately.",
+  "exchange.importError.readFailure": "Choose the JSON file again or paste its contents.",
+  "exchange.importError.saveFailure": "Check your connection and any media attachments, then retry Import. If the problem persists, contact support.",
+  "exchange.importError.closeFailure": "Try closing the import again. If the problem persists, contact support.",
+  "exchange.importError.technical": "Validation error"
 }

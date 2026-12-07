@@ -701,7 +701,22 @@ export const sharedMessages = {
     "live.saveSourceHint": "Save the reusable material without changing the active lesson.",
     "live.returnSourceHint": "Return to the active lesson without applying new exercises.",
     "live.applyAdditionsHint": "Save the original material and add its new visible lesson exercises to this active lesson.",
-    "vocabulary.missingTranslations": "Selected words without a translation: {count}. Add translations before practising."
+    "vocabulary.missingTranslations": "Selected words without a translation: {count}. Add translations before practising.",
+    "exchange.importError.title": "The JSON file needs correction.",
+    "exchange.importError.mediaMismatch": "An attachment does not match the exercise type.",
+    "exchange.importError.invalidJson": "The file does not contain valid JSON.",
+    "exchange.importError.repairHint": "Copy the error and send it to the ChatGPT conversation that generated the lesson. Ask it to correct the JSON file, then import the corrected file again.",
+    "exchange.importError.repairPrompt": "Please correct and regenerate my ProfiProfit Exchange v1 JSON file using this validation error. Preserve the lesson content, answers and exercise types unless a correction requires a change. Check the entire file against the Exchange v1 format before returning it.",
+    "exchange.importError.copy": "Copy error for ChatGPT",
+    "exchange.importError.copied": "Copied",
+    "exchange.importError.manualCopy": "Automatic copying is unavailable. Select and copy the text below.",
+    "exchange.importError.wrongKind": "Choose the import option that matches the file: Import lesson or Import exercises.",
+    "exchange.importError.privateFields": "Remove private fields or temporary signed links from the file before trying again. Do not send private information to ChatGPT.",
+    "exchange.importError.packageLimit": "The package is too large. Split it into smaller imports or attach media files separately.",
+    "exchange.importError.readFailure": "Choose the JSON file again or paste its contents.",
+    "exchange.importError.saveFailure": "Check your connection and any media attachments, then retry Import. If the problem persists, contact support.",
+    "exchange.importError.closeFailure": "Try closing the import again. If the problem persists, contact support.",
+    "exchange.importError.technical": "Validation error"
   },
   "ru": {
     "navigation.dashboard": "Главная",
@@ -1404,7 +1419,22 @@ export const sharedMessages = {
     "live.saveSourceHint": "Сохранить исходный материал, не изменяя текущий урок.",
     "live.returnSourceHint": "Вернуться к текущему уроку, не применяя новые упражнения.",
     "live.applyAdditionsHint": "Сохранить исходный материал и добавить его новые видимые упражнения в текущий урок.",
-    "vocabulary.missingTranslations": "Выбранные слова без перевода: {count}. Добавьте перевод перед тренировкой."
+    "vocabulary.missingTranslations": "Выбранные слова без перевода: {count}. Добавьте перевод перед тренировкой.",
+    "exchange.importError.title": "JSON-файл нужно исправить.",
+    "exchange.importError.mediaMismatch": "Вложение не соответствует типу упражнения.",
+    "exchange.importError.invalidJson": "Файл содержит некорректный JSON.",
+    "exchange.importError.repairHint": "Скопируйте ошибку и отправьте её в чат ChatGPT, в котором был создан урок. Попросите исправить JSON-файл и импортируйте исправленный файл повторно.",
+    "exchange.importError.repairPrompt": "Исправь и перегенерируй мой JSON-файл ProfiProfit Exchange v1 с учётом этой ошибки проверки. Сохрани содержание урока, ответы и типы упражнений, если их изменение не требуется для исправления. Перед выдачей проверь весь файл на соответствие формату Exchange v1.",
+    "exchange.importError.copy": "Скопировать ошибку для ChatGPT",
+    "exchange.importError.copied": "Скопировано",
+    "exchange.importError.manualCopy": "Автоматическое копирование недоступно. Выделите и скопируйте текст ниже.",
+    "exchange.importError.wrongKind": "Выберите соответствующий тип импорта: импорт урока или импорт упражнений.",
+    "exchange.importError.privateFields": "Удалите из файла приватные поля или временные подписанные ссылки и повторите импорт. Не отправляйте конфиденциальную информацию в ChatGPT.",
+    "exchange.importError.packageLimit": "Пакет слишком большой. Разделите его на несколько импортов или прикрепите медиафайлы отдельно.",
+    "exchange.importError.readFailure": "Выберите JSON-файл повторно или вставьте его содержимое.",
+    "exchange.importError.saveFailure": "Проверьте подключение и медиафайлы, затем повторите импорт. Если проблема сохраняется, обратитесь в поддержку.",
+    "exchange.importError.closeFailure": "Попробуйте закрыть импорт повторно. Если проблема сохраняется, обратитесь в поддержку.",
+    "exchange.importError.technical": "Ошибка проверки"
   },
   "pl": {
     "navigation.dashboard": "Pulpit",
@@ -2107,7 +2137,22 @@ export const sharedMessages = {
     "live.saveSourceHint": "Zapisz materiał źródłowy bez zmieniania trwającej lekcji.",
     "live.returnSourceHint": "Wróć do trwającej lekcji bez dodawania nowych ćwiczeń.",
     "live.applyAdditionsHint": "Zapisz materiał źródłowy i dodaj nowe widoczne ćwiczenia do trwającej lekcji.",
-    "vocabulary.missingTranslations": "Wybrane słowa bez tłumaczenia: {count}. Dodaj tłumaczenia przed ćwiczeniem."
+    "vocabulary.missingTranslations": "Wybrane słowa bez tłumaczenia: {count}. Dodaj tłumaczenia przed ćwiczeniem.",
+    "exchange.importError.title": "Plik JSON wymaga poprawy.",
+    "exchange.importError.mediaMismatch": "Załącznik nie pasuje do typu ćwiczenia.",
+    "exchange.importError.invalidJson": "Plik nie zawiera prawidłowego JSON.",
+    "exchange.importError.repairHint": "Skopiuj błąd i wyślij go do rozmowy ChatGPT, w której utworzono lekcję. Poproś o poprawienie pliku JSON, a następnie zaimportuj poprawiony plik.",
+    "exchange.importError.repairPrompt": "Popraw i wygeneruj ponownie mój plik JSON ProfiProfit Exchange v1 na podstawie tego błędu walidacji. Zachowaj treść lekcji, odpowiedzi i typy ćwiczeń, o ile poprawka nie wymaga ich zmiany. Przed zwróceniem pliku sprawdź jego zgodność z formatem Exchange v1.",
+    "exchange.importError.copy": "Skopiuj błąd do ChatGPT",
+    "exchange.importError.copied": "Skopiowano",
+    "exchange.importError.manualCopy": "Automatyczne kopiowanie jest niedostępne. Zaznacz i skopiuj poniższy tekst.",
+    "exchange.importError.wrongKind": "Wybierz odpowiednią opcję: import lekcji lub import ćwiczeń.",
+    "exchange.importError.privateFields": "Usuń z pliku prywatne pola lub tymczasowe podpisane linki i spróbuj ponownie. Nie wysyłaj poufnych informacji do ChatGPT.",
+    "exchange.importError.packageLimit": "Pakiet jest za duży. Podziel go na mniejsze importy lub dodaj pliki multimedialne osobno.",
+    "exchange.importError.readFailure": "Wybierz ponownie plik JSON lub wklej jego zawartość.",
+    "exchange.importError.saveFailure": "Sprawdź połączenie i załączniki multimedialne, a następnie ponów import. Jeśli problem nie ustąpi, skontaktuj się z pomocą techniczną.",
+    "exchange.importError.closeFailure": "Spróbuj ponownie zamknąć import. Jeśli problem nie ustąpi, skontaktuj się z pomocą techniczną.",
+    "exchange.importError.technical": "Błąd walidacji"
   }
 } as const;
 export type SharedMessageId = keyof typeof sharedMessages.en;

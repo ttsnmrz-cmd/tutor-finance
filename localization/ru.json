@@ -699,5 +699,20 @@
   "live.saveSourceHint": "Сохранить исходный материал, не изменяя текущий урок.",
   "live.returnSourceHint": "Вернуться к текущему уроку, не применяя новые упражнения.",
   "live.applyAdditionsHint": "Сохранить исходный материал и добавить его новые видимые упражнения в текущий урок.",
-  "vocabulary.missingTranslations": "Выбранные слова без перевода: {count}. Добавьте перевод перед тренировкой."
+  "vocabulary.missingTranslations": "Выбранные слова без перевода: {count}. Добавьте перевод перед тренировкой.",
+  "exchange.importError.title": "JSON-файл нужно исправить.",
+  "exchange.importError.mediaMismatch": "Вложение не соответствует типу упражнения.",
+  "exchange.importError.invalidJson": "Файл содержит некорректный JSON.",
+  "exchange.importError.repairHint": "Скопируйте ошибку и отправьте её в чат ChatGPT, в котором был создан урок. Попросите исправить JSON-файл и импортируйте исправленный файл повторно.",
+  "exchange.importError.repairPrompt": "Исправь и перегенерируй мой JSON-файл ProfiProfit Exchange v1 с учётом этой ошибки проверки. Сохрани содержание урока, ответы и типы упражнений, если их изменение не требуется для исправления. Перед выдачей проверь весь файл на соответствие формату Exchange v1.",
+  "exchange.importError.copy": "Скопировать ошибку для ChatGPT",
+  "exchange.importError.copied": "Скопировано",
+  "exchange.importError.manualCopy": "Автоматическое копирование недоступно. Выделите и скопируйте текст ниже.",
+  "exchange.importError.wrongKind": "Выберите соответствующий тип импорта: импорт урока или импорт упражнений.",
+  "exchange.importError.privateFields": "Удалите из файла приватные поля или временные подписанные ссылки и повторите импорт. Не отправляйте конфиденциальную информацию в ChatGPT.",
+  "exchange.importError.packageLimit": "Пакет слишком большой. Разделите его на несколько импортов или прикрепите медиафайлы отдельно.",
+  "exchange.importError.readFailure": "Выберите JSON-файл повторно или вставьте его содержимое.",
+  "exchange.importError.saveFailure": "Проверьте подключение и медиафайлы, затем повторите импорт. Если проблема сохраняется, обратитесь в поддержку.",
+  "exchange.importError.closeFailure": "Попробуйте закрыть импорт повторно. Если проблема сохраняется, обратитесь в поддержку.",
+  "exchange.importError.technical": "Ошибка проверки"
 }
