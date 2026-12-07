@@ -230,7 +230,8 @@ BEGIN
   INSERT INTO public.pp384_writer_chain VALUES(p_session_id,p_snapshot_id,p_student_id,p_writer,actor_role,p_sequence,p_operation_id)
   ON CONFLICT(session_id,snapshot_id,student_id,writer) DO UPDATE SET sequence=excluded.sequence,last_operation=excluded.last_operation;
  END IF;
- RETURN result||jsonb_build_object('operationId',p_operation_id,'outcome',result->>'status','completed',false);
+ RETURN result||jsonb_build_object('operationId',p_operation_id,'outcome',result->>'status','completed',false,
+  'permit',public.pp384_read_transport(p_session_id,p_snapshot_id,p_student_id,p_access_token,p_writer)->'permit');
 END;
 $$;
 REVOKE ALL ON FUNCTION public.pp384_send_transport(uuid,uuid,uuid,uuid,uuid,bigint,uuid,uuid,bigint,jsonb,uuid) FROM PUBLIC,anon,authenticated;
