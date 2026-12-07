@@ -50,3 +50,7 @@ OAuth references: https://developers.google.com/identity/protocols/oauth2/web-se
 Run `node --test tests/google-calendar-preview.test.mjs tests/google-calendar-mode.test.mjs tests/google-calendar-oauth.test.mjs` on Node 22. OAuth tests use mocked Google endpoints and actual Web Crypto.
 
 OAuth consent now transitions to `consented` (native, no calendar selected). Verified selection alone transitions to `authorized` (still native). Only reviewed reconciliation can activate Google mode. This prevents a grant without a selected calendar from entering background sync.
+
+## Edge connection slice
+
+Draft `20261207_google_calendar_control.sql` adds the service-role-only control RPC with per-teacher row locks, atomic one-time pending consumption and generation checks. `google-calendar-connect` uses verified Supabase identity and active teacher access, explicit configured CORS origin and disabled-by-default `GOOGLE_CALENDAR_ENABLED`. Endpoints: status/native/begin/finalize/cancel/calendars/select/events/disconnect. Events are a read-only 60-day preview of the selected calendar. No activation, student bindings, reconciliation apply or lesson mutations. Disconnect locally deletes credentials before best-effort Google revocation and preserves mappings. Both drafts need real Postgres staging validation; Edge Function needs Deno check and staging deployment. UI is not wired. OAuth callback and secret values are not configured. Set `GOOGLE_CALENDAR_SITE_ORIGIN` to exact staging origin and keep feature disabled until verified.

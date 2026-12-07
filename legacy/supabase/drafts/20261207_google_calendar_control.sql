@@ -1,0 +1,85 @@
+-- Staging only. Apply after 20261207_google_calendar_mapping.sql.
+-- All RPCs service-role only; the Edge Function obtains actor from verified Auth.
+BEGIN;
+CREATE FUNCTION google_calendar_private.lock_mode(p_teacher uuid)
+RETURNS google_calendar_private.teacher_calendar_mode
+LANGUAGE plpgsql SET search_path='' AS $$
+DECLARE m google_calendar_private.teacher_calendar_mode;
+BEGIN
+ INSERT INTO google_calendar_private.teacher_calendar_mode(teacher_id) VALUES(p_teacher) ON CONFLICT DO NOTHING;
+ SELECT * INTO STRICT m FROM google_calendar_private.teacher_calendar_mode WHERE teacher_id=p_teacher FOR UPDATE;
+ RETURN m;
+END $$;
+CREATE FUNCTION public.pp_google_calendar_control(p_teacher uuid,p_action text,p_args jsonb DEFAULT '{}'::jsonb)
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$
+DECLARE m google_calendar_private.teacher_calendar_mode;
+ g google_calendar_private.oauth_grants;
+ pending google_calendar_private.oauth_pending;
+ cid uuid;
+ generation_expected bigint;
+ result jsonb;
+BEGIN
+ IF p_teacher IS NULL OR jsonb_typeof(p_args)<>'object' THEN RAISE EXCEPTION 'Invalid request'; END IF;
+ m:=google_calendar_private.lock_mode(p_teacher);
+ IF p_action='status' THEN
+   RETURN jsonb_build_object('mode',m.mode,'setup',m.setup,'generation',m.generation,'connectionId',m.connection_id,'calendarId',m.calendar_id,'health',m.health,'lastSyncAt',m.last_sync_at,'onboardingDone',m.onboarding_done);
+ END IF;
+ generation_expected:=(p_args->>'generation')::bigint;
+ IF generation_expected IS DISTINCT FROM m.generation THEN RAISE EXCEPTION 'Stale calendar generation' USING ERRCODE='40001'; END IF;
+ IF p_action='native' THEN
+   IF m.mode<>'native' OR m.setup<>'not_started' THEN RAISE EXCEPTION 'Disconnect first'; END IF;
+   UPDATE google_calendar_private.teacher_calendar_mode SET onboarding_done=true,generation=generation+1 WHERE teacher_id=p_teacher;
+ ELSIF p_action='begin' THEN
+   -- Expired or consumed attempts may be restarted explicitly. A new
+   -- generation invalidates a late callback, even if it is in flight.
+   IF m.mode<>'native' OR m.setup NOT IN ('not_started','authorizing') THEN RAISE EXCEPTION 'Disconnect first'; END IF;
+   IF EXISTS(SELECT 1 FROM google_calendar_private.oauth_grants WHERE teacher_id=p_teacher) THEN RAISE EXCEPTION 'Disconnect first'; END IF;
+   IF (p_args->>'expiresAt')::timestamptz<=now() OR (p_args->>'expiresAt')::timestamptz>now()+interval '11 minutes' THEN RAISE EXCEPTION 'Invalid expiry'; END IF;
+   DELETE FROM google_calendar_private.oauth_pending WHERE teacher_id=p_teacher;
+   INSERT INTO google_calendar_private.oauth_pending(teacher_id,generation,state_hash,proof_hash,verifier_box,expires_at)
+   VALUES(p_teacher,m.generation+1,p_args->>'stateHash',p_args->>'proofHash',p_args->'verifierBox',(p_args->>'expiresAt')::timestamptz);
+   UPDATE google_calendar_private.teacher_calendar_mode SET setup='authorizing',onboarding_done=true,generation=generation+1 WHERE teacher_id=p_teacher;
+ ELSIF p_action='consume' THEN
+   IF m.mode<>'native' OR m.setup<>'authorizing' THEN RETURN NULL; END IF;
+   DELETE FROM google_calendar_private.oauth_pending WHERE teacher_id=p_teacher AND generation=m.generation AND state_hash=p_args->>'stateHash' AND proof_hash=p_args->>'proofHash' AND expires_at>now() RETURNING * INTO pending;
+   IF NOT FOUND THEN RETURN NULL; END IF;
+   RETURN jsonb_build_object('teacherId',p_teacher,'generation',pending.generation,'stateHash',pending.state_hash,'proofHash',pending.proof_hash,'verifierBox',pending.verifier_box,'expiresAt',extract(epoch FROM pending.expires_at)*1000);
+ ELSIF p_action='cancel' THEN
+   IF m.mode<>'native' OR m.setup<>'authorizing' THEN RETURN NULL; END IF;
+   DELETE FROM google_calendar_private.oauth_pending WHERE teacher_id=p_teacher AND generation=m.generation AND state_hash=p_args->>'stateHash' AND proof_hash=p_args->>'proofHash' RETURNING * INTO pending;
+   IF NOT FOUND THEN RETURN NULL; END IF;
+   UPDATE google_calendar_private.teacher_calendar_mode SET setup='not_started',generation=generation+1 WHERE teacher_id=p_teacher;
+ ELSIF p_action='save_grant' THEN
+   IF m.mode<>'native' OR m.setup<>'authorizing' OR EXISTS(SELECT 1 FROM google_calendar_private.oauth_pending WHERE teacher_id=p_teacher) THEN RAISE EXCEPTION 'Unexpected callback'; END IF;
+   INSERT INTO google_calendar_private.oauth_grants(teacher_id,google_subject,refresh_box) VALUES(p_teacher,p_args->>'googleSubject',p_args->'refreshBox');
+   UPDATE google_calendar_private.teacher_calendar_mode SET setup='consented',generation=generation+1 WHERE teacher_id=p_teacher;
+ ELSIF p_action='grant' THEN
+   IF m.setup NOT IN ('consented','authorized','review_ready','active') THEN RAISE EXCEPTION 'Not connected'; END IF;
+   SELECT * INTO STRICT g FROM google_calendar_private.oauth_grants WHERE teacher_id=p_teacher;
+   RETURN jsonb_build_object('googleSubject',g.google_subject,'refreshBox',g.refresh_box);
+ ELSIF p_action='rotate' THEN
+   UPDATE google_calendar_private.oauth_grants SET refresh_box=p_args->'refreshBox',updated_at=now() WHERE teacher_id=p_teacher AND google_subject=p_args->>'googleSubject' AND refresh_box=p_args->'oldRefreshBox';
+   IF NOT FOUND THEN RAISE EXCEPTION 'Stale grant' USING ERRCODE='40001'; END IF;
+ ELSIF p_action='select' THEN
+   IF m.mode<>'native' OR m.setup<>'consented' THEN RAISE EXCEPTION 'Calendar selection not eligible'; END IF;
+   SELECT * INTO STRICT g FROM google_calendar_private.oauth_grants WHERE teacher_id=p_teacher;
+   INSERT INTO google_calendar_private.connections(teacher_id,google_subject,calendar_id) VALUES(p_teacher,g.google_subject,p_args->>'calendarId')
+   ON CONFLICT(teacher_id,google_subject,calendar_id) DO NOTHING;
+   SELECT id INTO STRICT cid FROM google_calendar_private.connections WHERE teacher_id=p_teacher AND google_subject=g.google_subject AND calendar_id=p_args->>'calendarId';
+   UPDATE google_calendar_private.teacher_calendar_mode SET setup='authorized',connection_id=cid,calendar_id=p_args->>'calendarId',generation=generation+1 WHERE teacher_id=p_teacher;
+ ELSIF p_action='disconnect' THEN
+   -- Keep non-secret mappings/Meet links and core lessons untouched.
+   DELETE FROM google_calendar_private.oauth_pending WHERE teacher_id=p_teacher;
+   DELETE FROM google_calendar_private.oauth_grants WHERE teacher_id=p_teacher RETURNING * INTO g;
+   UPDATE google_calendar_private.teacher_calendar_mode SET mode='native',setup='not_started',connection_id=NULL,calendar_id=NULL,preview_id=NULL,health='idle',generation=generation+1,onboarding_done=true WHERE teacher_id=p_teacher;
+   RETURN jsonb_build_object('googleSubject',g.google_subject,'refreshBox',g.refresh_box);
+ ELSE
+   RAISE EXCEPTION 'Unknown calendar operation';
+ END IF;
+ SELECT * INTO STRICT m FROM google_calendar_private.teacher_calendar_mode WHERE teacher_id=p_teacher;
+ RETURN jsonb_build_object('mode',m.mode,'setup',m.setup,'generation',m.generation,'connectionId',m.connection_id,'calendarId',m.calendar_id,'health',m.health,'lastSyncAt',m.last_sync_at,'onboardingDone',m.onboarding_done);
+END $$;
+REVOKE ALL ON FUNCTION google_calendar_private.lock_mode(uuid) FROM PUBLIC,anon,authenticated;
+REVOKE ALL ON FUNCTION public.pp_google_calendar_control(uuid,text,jsonb) FROM PUBLIC,anon,authenticated;
+GRANT EXECUTE ON FUNCTION public.pp_google_calendar_control(uuid,text,jsonb) TO service_role;
+COMMIT;
