@@ -109,6 +109,7 @@ jobs:
           node --check legacy/js/platform-access.js
           node --check legacy/js/platform-admin.js
           node --test tests/platform-admin.test.cjs tests/student-live-link.test.cjs
+          node --test tests/google-calendar-preview.test.mjs tests/google-calendar-mode.test.mjs
           node --check legacy/js/i18n.js
           node scripts/generate-localization.cjs --check
           node --test tests/shared-localization.test.cjs

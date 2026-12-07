@@ -27,3 +27,7 @@ Read bounded windows up to 90 days, paginate and fail closed on partial results.
 References: https://developers.google.com/workspace/calendar/api/v3/reference/events ; https://developers.google.com/workspace/calendar/api/v3/reference/events/list ; https://developers.google.com/workspace/calendar/api/guides/recurringevents ; https://developers.google.com/workspace/calendar/api/guides/sync ; https://developers.google.com/identity/protocols/oauth2/web-server ; https://developers.google.com/identity/protocols/oauth2
 
 Tests: `node --test tests/google-calendar-preview.test.mjs`. SQL draft is not applied; it does not provision OAuth credentials, public RPCs or cron.
+
+## Implemented transition model
+
+The server-side reducer models native default, optional consent, explicit reconciliation, activation, disconnect and provider failure. A monotonic generation guards stale workers; the future write transaction must revalidate it under a row lock. The private SQL draft now includes per-teacher mode storage. The calendar-list reader selects readable calendars without requesting their events. Tests cover two independent teachers, cancelled consent, late connection, activation gate, disconnect/reconnect, stale worker, provider outage and local lesson editability. These are isolated foundations, not yet deployed or wired to login/settings. OAuth routes, durable credential revocation/deletion, actual schedule writes and onboarding UI remain to implement.

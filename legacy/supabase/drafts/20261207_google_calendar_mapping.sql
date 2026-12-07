@@ -11,6 +11,29 @@ CREATE TABLE google_calendar_private.connections (
  created_at timestamptz NOT NULL DEFAULT now(),
  UNIQUE(teacher_id,google_subject,calendar_id), UNIQUE(id,teacher_id,calendar_id)
 );
+-- Absence of a row means native mode. No changes to existing teachers.
+-- The server owns transitions and the generation guard; no client DML.
+CREATE TABLE google_calendar_private.teacher_calendar_mode (
+ teacher_id uuid PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
+ mode text NOT NULL DEFAULT 'native' CHECK(mode IN ('native','google')),
+ setup text NOT NULL DEFAULT 'not_started' CHECK(setup IN ('not_started','authorizing','authorized','review_ready','active')),
+ connection_id uuid,
+ calendar_id text,
+ preview_id text,
+ generation bigint NOT NULL DEFAULT 0 CHECK(generation>=0),
+ health text NOT NULL DEFAULT 'idle' CHECK(health IN ('idle','ready','unavailable','reconnect_required')),
+ last_sync_at timestamptz,
+ onboarding_done boolean NOT NULL DEFAULT false,
+ FOREIGN KEY(connection_id,teacher_id,calendar_id) REFERENCES google_calendar_private.connections(id,teacher_id,calendar_id),
+ CHECK((connection_id IS NULL)=(calendar_id IS NULL)),
+ CHECK((mode='google')=(setup='active')),
+ CHECK((setup IN ('authorized','review_ready','active'))=(connection_id IS NOT NULL)),
+ CHECK((setup='review_ready')=(preview_id IS NOT NULL)),
+ CHECK((mode='native' AND health='idle') OR (mode='google' AND health<>'idle'))
+);
+ALTER TABLE google_calendar_private.teacher_calendar_mode ENABLE ROW LEVEL SECURITY;
+-- Future sync transaction MUST lock this row and verify teacher, connection,
+-- generation and active state immediately before any lesson write.
 CREATE TABLE google_calendar_private.bindings (
  connection_id uuid NOT NULL, teacher_id uuid NOT NULL, calendar_id text NOT NULL,
  kind text NOT NULL CHECK(kind IN ('series','event')),
