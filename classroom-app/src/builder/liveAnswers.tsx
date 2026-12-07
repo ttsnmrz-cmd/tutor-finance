@@ -30,7 +30,8 @@ export function useAnswerIntent(block:string){
  return (intent:IntentWithoutBlock,fallback:()=>void)=>{
   if(context?.readOnly)return;
   if(context?.enabled&&context.submitIntent){
-   context.submitIntent({...intent,block} as AnswerIntent);
+   const instructionScope=block.endsWith(':instructions');
+   context.submitIntent(instructionScope&&intent.kind==='scalar'?{...intent,block:block.slice(0,-':instructions'.length),field:'instructions:'+intent.field}:{...intent,block} as AnswerIntent);
   }else fallback();
  };
 }
