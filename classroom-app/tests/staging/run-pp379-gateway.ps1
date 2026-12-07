@@ -4,8 +4,11 @@ $db='pp-snapshot-acceptance-db-1'
 $rest='pp-snapshot-acceptance-rest-1'
 $auth='pp-snapshot-acceptance-auth-1'
 foreach($name in @($db,$rest,$auth)){
- $project = & docker inspect --format '{{index .Config.Labels "com.docker.compose.project"}}' $name
- if($LASTEXITCODE -ne 0 -or $project -cne 'pp-snapshot-acceptance'){throw "Unexpected staging container: $name"}
+ $raw = & docker inspect $name
+ if($LASTEXITCODE -ne 0){throw "Cannot inspect staging container: $name"}
+ $info = ($raw -join [Environment]::NewLine) | ConvertFrom-Json
+ $project = @($info)[0].Config.Labels.'com.docker.compose.project'
+ if($project -cne 'pp-snapshot-acceptance'){throw "Unexpected staging container: $name"}
 }
 $root=(Resolve-Path "$PSScriptRoot\..\..").Path
 $null=& docker start $db $rest $auth
