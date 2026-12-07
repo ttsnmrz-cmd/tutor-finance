@@ -28,3 +28,7 @@ html[data-theme="dark"] .pp-pace-track-trophy.earned{color:#ffd47d}
 /* Isolate overlay icons from legacy progress-span sizing and fill styles. */
 .mb-builder.mb-student-preview .mb-preview-progress .pp-pace-overlay :is(.pp-pace-track-marker,.pp-pace-track-trophy){background:transparent!important;height:auto!important;max-width:none!important;min-width:0!important;flex:none!important;border-radius:0!important}
 .mb-builder.mb-student-preview .mb-preview-progress .pp-pace-overlay .pp-pace-track-clock{display:block!important;position:absolute!important;width:2px!important;min-width:2px!important;max-width:2px!important;height:13px!important;flex:none!important;border-radius:1px!important;background:#d99b26!important}
+/* An estimated cursor is dashed, not a second track; the precise cursor stays solid. */
+.mb-builder.mb-student-preview .mb-preview-progress .pp-pace-overlay .pp-pace-track-clock[data-clock-kind="estimated"],.pp-pace-track-clock[data-clock-kind="estimated"]{height:17px!important;background:repeating-linear-gradient(to bottom,#a66b00 0 4px,transparent 4px 6px)!important;border-radius:0!important;}
+html[data-theme="dark"] .mb-builder.mb-student-preview .mb-preview-progress .pp-pace-overlay .pp-pace-track-clock[data-clock-kind="estimated"]{background:repeating-linear-gradient(to bottom,#ffd47d 0 4px,transparent 4px 6px)!important;}
+.pp-pace-track-clock{pointer-events:auto;}
