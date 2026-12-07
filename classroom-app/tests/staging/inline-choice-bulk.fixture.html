@@ -25,6 +25,23 @@ try{
  change('[buy | buys]');check(button('Apply').disabled,'invalid syntax accepted');
  function EditorFixture(){const [value,setValue]=useState(block);return React.createElement(InlineChoiceEditor,{block:value,onChange:setValue});}
  flushSync(()=>root.render(React.createElement(EditorFixture,{key:'editor'})));check(button('Manual Input')?.getAttribute('aria-pressed')==='true','manual tab missing');flushSync(()=>button('Bulk Edit').click());check(button('Bulk Edit').getAttribute('aria-pressed')==='true'&&!document.querySelector('dialog')&&input(),'bulk tab not inline');check(button('Bulk Edit').nextElementSibling?.classList.contains('mb-inline-syntax-help')&&!document.querySelector('.mb-inline-bulk .mb-inline-syntax-help'),'syntax help must sit beside Bulk Edit');check(!button('Apply'),'tabbed editor should not have a redundant Apply button');change('[one | two]');flushSync(()=>button('Manual Input').click());check(input()?.value==='[one | two]','invalid bulk draft lost on manual switch');change('[*one | two]');flushSync(()=>button('Manual Input').click());check(!input()&&button('Manual Input').getAttribute('aria-pressed')==='true'&&document.querySelector('.mb-inline-authored')?.textContent==='one / two','manual tab lost bulk edits');flushSync(()=>button('Bulk Edit').click());check(input().value==='[*one | two]','roundtrip lost choices');
+
+ // Whole-row deletion in a rich passage, including a callout, must not trap Manual Input.
+ const rowIds=['11111111-1111-4111-8111-111111111111','22222222-2222-4222-8222-222222222222','33333333-3333-4333-8333-333333333333'];
+ const rowItems=rowIds.map((id,i)=>({inlineChoiceId:id,prompt:'yes'+i,expected:'yes'+i,options:['yes'+i,'no'+i],choiceAnswerIndex:0}));
+ const rowTexts=rowIds.map((id,i)=>'Question '+i+'? ⟦choice:'+id+'⟧');
+ const rowPlain='Instructions\n'+rowTexts.join('\n')+'\nRemember this.';
+ const richRows={...block,content:rowPlain,items:rowItems,...formatPatch(block,'content',rowPlain,'<strong>Instructions</strong>'+rowTexts.map((v,i)=>'<div>'+v+'</div>').join('')+'<div data-callout="remember">Remember this.</div>')};
+ let rowResult=richRows;
+ function RowFixture(){const [value,setValue]=useState(richRows);return React.createElement(InlineChoiceEditor,{block:value,onChange:next=>{rowResult=next;setValue(next)}});}
+ flushSync(()=>root.render(React.createElement(RowFixture,{key:'row-deletion'})));flushSync(()=>button('Bulk Edit').click());
+ change(input().value.split('\n').filter(line=>!line.startsWith('Question 1?')).join('\n'));
+ flushSync(()=>button('Manual Input').click());
+ check(!input()&&button('Manual Input').getAttribute('aria-pressed')==='true','whole-row deletion trapped manual switch');
+ check(rowResult.items.map(x=>x.inlineChoiceId).join(',')===rowIds.filter((_,i)=>i!==1).join(','),'row deletion changed retained answer identities');
+ check(rowResult.editorFormatting.content.html.includes('<strong>Instructions</strong>')&&rowResult.editorFormatting.content.html.includes('data-callout="remember"')&&!rowResult.content.includes('Question 1?'),'row deletion lost retained rich formatting');
+ flushSync(()=>button('Bulk Edit').click());change('[yes | no]');flushSync(()=>button('Manual Input').click());
+ check(input()?.value==='[yes | no]'&&document.querySelector('.mb-inline-bulk [role="alert"]'),'invalid draft must remain visible with actionable error');
  mount(block);check(!document.querySelector('.mb-inline-bulk input[type=checkbox]'),'Markdown checkbox must not exist');change('**Read** ==carefully== [*one | two].');flushSync(()=>button('Apply').click());
  check(applied.items[0].expected==='one'&&applied.editorFormatting.content.html.includes('<strong>Read</strong>')&&applied.editorFormatting.content.html.includes('background-color'),'choice Markdown lost formatting or key');
  const marked=applied;mount(marked);check(input().value==='**Read** ==carefully== [*one | two].','formatted choice did not reopen as Markdown');flushSync(()=>button('Apply').click());check(applied===marked,'unchanged formatted exercise was rewritten');mount(marked);change(input().value.replace('Read','Study'));flushSync(()=>button('Apply').click());check(applied?.editorFormatting.content.html.includes('<strong>Study</strong>')&&applied.items[0].inlineChoiceId===marked.items[0].inlineChoiceId,'plain edit discarded formatting or answer identity');mount(marked);change('||[*one | two]||');check(button('Apply').disabled&&!button('Replace entire text'),'hidden choice allowed');
