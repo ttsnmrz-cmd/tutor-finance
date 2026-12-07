@@ -699,5 +699,20 @@
   "live.saveSourceHint": "Zapisz materiał źródłowy bez zmieniania trwającej lekcji.",
   "live.returnSourceHint": "Wróć do trwającej lekcji bez dodawania nowych ćwiczeń.",
   "live.applyAdditionsHint": "Zapisz materiał źródłowy i dodaj nowe widoczne ćwiczenia do trwającej lekcji.",
-  "vocabulary.missingTranslations": "Wybrane słowa bez tłumaczenia: {count}. Dodaj tłumaczenia przed ćwiczeniem."
+  "vocabulary.missingTranslations": "Wybrane słowa bez tłumaczenia: {count}. Dodaj tłumaczenia przed ćwiczeniem.",
+  "exchange.importError.title": "Plik JSON wymaga poprawy.",
+  "exchange.importError.mediaMismatch": "Załącznik nie pasuje do typu ćwiczenia.",
+  "exchange.importError.invalidJson": "Plik nie zawiera prawidłowego JSON.",
+  "exchange.importError.repairHint": "Skopiuj błąd i wyślij go do rozmowy ChatGPT, w której utworzono lekcję. Poproś o poprawienie pliku JSON, a następnie zaimportuj poprawiony plik.",
+  "exchange.importError.repairPrompt": "Popraw i wygeneruj ponownie mój plik JSON ProfiProfit Exchange v1 na podstawie tego błędu walidacji. Zachowaj treść lekcji, odpowiedzi i typy ćwiczeń, o ile poprawka nie wymaga ich zmiany. Przed zwróceniem pliku sprawdź jego zgodność z formatem Exchange v1.",
+  "exchange.importError.copy": "Skopiuj błąd do ChatGPT",
+  "exchange.importError.copied": "Skopiowano",
+  "exchange.importError.manualCopy": "Automatyczne kopiowanie jest niedostępne. Zaznacz i skopiuj poniższy tekst.",
+  "exchange.importError.wrongKind": "Wybierz odpowiednią opcję: import lekcji lub import ćwiczeń.",
+  "exchange.importError.privateFields": "Usuń z pliku prywatne pola lub tymczasowe podpisane linki i spróbuj ponownie. Nie wysyłaj poufnych informacji do ChatGPT.",
+  "exchange.importError.packageLimit": "Pakiet jest za duży. Podziel go na mniejsze importy lub dodaj pliki multimedialne osobno.",
+  "exchange.importError.readFailure": "Wybierz ponownie plik JSON lub wklej jego zawartość.",
+  "exchange.importError.saveFailure": "Sprawdź połączenie i załączniki multimedialne, a następnie ponów import. Jeśli problem nie ustąpi, skontaktuj się z pomocą techniczną.",
+  "exchange.importError.closeFailure": "Spróbuj ponownie zamknąć import. Jeśli problem nie ustąpi, skontaktuj się z pomocą techniczną.",
+  "exchange.importError.technical": "Błąd walidacji"
 }
