@@ -44,7 +44,7 @@ import {FolderDialog} from '../../src/materials/FolderDialog.tsx';
 import {SectionOverview} from '../../src/builder/SectionOverview.tsx';
 import {sectionDetails,stageMethodology} from '../../src/planning/sectionDetails.ts';
 import {lessonTiming,sectionTiming} from '../../src/planning/lessonTiming.ts';
-import {buildPacePlan,paceStatus,paceTrackPercent,calendarLessonClock,calendarElapsed} from '../../src/planning/lessonPace.ts';
+import {buildPacePlan,paceStatus,paceTrackPercent,calendarLessonClock,calendarElapsed,calendarTimerState} from '../../src/planning/lessonPace.ts';
 import {LessonPace} from '../../src/builder/LessonPace.tsx';
 import {LessonTimingSummary,SectionTimingEditor} from '../../src/builder/LessonTiming.tsx';
 import {importedPlan as importTimingPlan} from '../../src/exchange/model.ts';
@@ -1474,12 +1474,22 @@ try{
   const berlin=calendarLessonClock({date:'2026-12-05',time:'15:00',timezone:'Europe/Berlin',duration:60});
   check(utc?.start===berlin?.start&&utc?.minutes===60,'calendar timezone conversion differs');
   check(calendarElapsed(utc.start,utc.start-5000)===0&&calendarElapsed(utc.start,utc.start+600000)===600&&calendarElapsed(utc.start,utc.start+4200000)===4200,'early/late/overtime calendar clock wrong');
+  check(calendarTimerState(utc,utc.start+74*60000).running&&!calendarTimerState(utc,utc.start+74*60000).expired,'normal overtime must remain visible');
+  check(calendarTimerState(utc,utc.start+75*60000).expired&&!calendarTimerState(utc,utc.start+75*60000).running&&calendarTimerState(utc,utc.start+10*86400000).elapsed===4500,'stale calendar timer must stop at grace deadline');
   check(!calendarLessonClock({date:'2026-12-05',time:'17:00',timezone:'bad-zone',duration:60}),'invalid timezone must not fabricate a schedule');
   const start=new Date(Date.now()-10*60000),calendarLesson={date:start.toISOString().slice(0,10),time:start.toISOString().slice(11,16),timezone:'UTC',duration:60};
   for(const studentMode of [false,true]){
    mount(React.createElement(ExercisePreview,{key:'calendar-clock-'+studentMode,plan:liveTimerPlan,selected:'auto-timer',scopeKey:'calendar-clock-'+studentMode,liveSessionId:'calendar-clock-fixture',calendarLesson,studentMode,onBack:()=>{}}));
    const clock=await waitFor(()=>holder.querySelector('.pp-calendar-timer'),'calendar clock missing for '+studentMode);
    check(clock.querySelector('output').textContent.startsWith('10:')&&clock.dataset.timerRunning==='true'&&!clock.querySelector('button'),'calendar clock must include lateness and have no independent controls');
+  }
+  const oldStart=new Date(Date.now()-10*86400000),oldLesson={date:oldStart.toISOString().slice(0,10),time:oldStart.toISOString().slice(11,16),timezone:'UTC',duration:60};
+  for(const studentMode of [false,true]){
+   for(const historical of [false,true]){
+    mount(React.createElement(ExercisePreview,{key:'old-clock-'+studentMode+'-'+historical,plan:liveTimerPlan,selected:'auto-timer',scopeKey:'old-clock-'+studentMode+'-'+historical,liveSessionId:'old-clock-fixture',calendarLesson:historical?calendarLesson:oldLesson,studentMode,snapshotReadOnly:historical,onBack:()=>{}}));
+    await waitFor(()=>holder.querySelector('#activity'),'old lesson preview missing');
+    check(!holder.querySelector('.mb-preview-timer'),'timer must be hidden in expired or historical lesson: '+studentMode+' '+historical);
+   }
   }
   mount(React.createElement('div'));
  }
