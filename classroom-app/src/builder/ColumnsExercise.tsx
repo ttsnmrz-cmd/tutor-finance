@@ -2,7 +2,7 @@ import {AuthorHelp} from './AuthorHelp';
 import {useHomeworkGrade} from './homeworkGrading';
 import {ExerciseResetButton} from './ExerciseResetButton';
 import {isFreeColumns,setFreeColumnMode} from './choiceData';
-import {useLiveAnswer,seededShuffle,useShuffleSeed} from './liveAnswers';
+import {useLiveAnswer,seededShuffle,useShuffleSeed,useAnswerIntent} from './liveAnswers';
 import {useRef,useState} from 'react';
 import type {Block,Item} from '../planning/model';
 import {t} from '../i18n';
@@ -48,6 +48,7 @@ export function ColumnsEditor({block,onChange}:{block:Block;onChange:(b:Block)=>
  </div>;
 }
 export function ColumnsPreview({block,teacherHints=false}:{block:Block;teacherHints?:boolean}){
+ const submit=useAnswerIntent(block.id);
  const columns=(block as ColumnBlock).columns||[],words=(block.items as Word[]).filter(w=>w.prompt.trim()),free=isFreeColumns(block);
  const seed=useShuffleSeed(block.id);
  const [order]=useState(()=>seededShuffle(words.map(w=>w.columnWordId),seed));
@@ -58,7 +59,7 @@ export function ColumnsPreview({block,teacherHints=false}:{block:Block;teacherHi
  const resultFor=(word:Word)=>grade.enabled?grade.results?.[word.columnWordId]:answers[word.columnWordId]===undefined?'empty':answers[word.columnWordId]===word.expected?'correct':'incorrect';
  const showChecked=checked&&(localKeys||!!grade.results);
  async function checkAnswers(){if(!ready)return;if(!grade.enabled||await grade.check())setChecked(true);}
- function place(id:string,column?:string){if(!words.some(w=>w.columnWordId===id)||column&&!columns.some(c=>c.id===column))return;setAnswers(old=>{const next={...old};if(column)next[id]=column;else delete next[id];return next;});setChecked(false);setSelected(null);}
+ function place(id:string,column?:string){if(!words.some(w=>w.columnWordId===id)||column&&!columns.some(c=>c.id===column))return;submit(column?{kind:'set',field:'answers',item:id,value:column}:{kind:'remove',field:'answers',item:id},()=>setAnswers(old=>{const next={...old};if(column)next[id]=column;else delete next[id];return next;}));setChecked(false);setSelected(null);}
  function start(e:React.DragEvent,id:string){e.dataTransfer.setData('application/x-mec-column-word',JSON.stringify({nonce:nonce.current,id}));e.dataTransfer.effectAllowed='move';}
  function drop(e:React.DragEvent,column?:string){e.preventDefault();e.stopPropagation();try{const data=JSON.parse(e.dataTransfer.getData('application/x-mec-column-word'));if(data.nonce===nonce.current)place(data.id,column);}catch{}}
  const touch=useRef<{id:string;x:number;y:number;moving:boolean}|null>(null);
@@ -75,7 +76,7 @@ export function ColumnsPreview({block,teacherHints=false}:{block:Block;teacherHi
  <button className="mb-column-target-heading" aria-label={t('columns.placeInColumn')+' '+(index+1)+': '+column.title} onClick={()=>{if(selected)place(selected,column.id);}}><ChoiceLabelText text={column.title||t('columns.column')+' '+(index+1)} html={formatOf(column,'title',column.title)}/></button>
  <div className="mb-column-placed">{order.map(id=>words.find(w=>w.columnWordId===id)!).filter(w=>w&&answers[w.columnWordId]===column.id).map(chip)}</div>
  </section>)}</div>
- <div className="mb-inline-check">{free?<button type="button" className="mb-exercise-reset-button" onClick={()=>{setAnswers({});setSelected(null);setChecked(false);}}>{t('common.reset')}</button>:<><ExerciseResetButton available={ready}/><button className="primary" disabled={!ready||grade.busy} onClick={()=>void checkAnswers()}>{t('exercise.check')}</button>{showChecked&&<span role="status">{words.filter(w=>resultFor(w)==='correct').length} / {words.length} {t('exercise.correctCount')}</span>}</>}</div>
+ <div className="mb-inline-check">{free?<button type="button" className="mb-exercise-reset-button" onClick={()=>{submit({kind:'reset'},()=>setAnswers({}));setSelected(null);setChecked(false);}}>{t('common.reset')}</button>:<><ExerciseResetButton available={ready}/><button className="primary" disabled={!ready||grade.busy} onClick={()=>void checkAnswers()}>{t('exercise.check')}</button>{showChecked&&<span role="status">{words.filter(w=>resultFor(w)==='correct').length} / {words.length} {t('exercise.correctCount')}</span>}</>}</div>
  {grade.error&&<p role="alert" className="mb-help">{grade.error}</p>}
  </div>;
 }
