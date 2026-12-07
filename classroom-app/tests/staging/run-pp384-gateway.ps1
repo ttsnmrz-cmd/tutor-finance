@@ -89,7 +89,7 @@ COMMIT;
  $env:PP384_FIXTURE=@{teacherKey=$login.access_token;session=$session;snapshot=$snapshot;student=$student;token=$token} | ConvertTo-Json -Compress
  if($BrowserOnly){
   Write-Host 'PP384 staging: starting Chromium with real local PostgREST'
-  & docker run --rm --pull never --network pp-snapshot-acceptance_default --env PP384_FIXTURE --mount "type=bind,source=$root,target=/pp384,readonly" profiprofit-qa-284:latest sh -ec 'mkdir -p /tmp/pp384-browser; cp -R /pp384/src /pp384/tests /pp384/package.json /pp384/vite.config.ts /tmp/pp384-browser/; test -d /qa/classroom-app/node_modules; ln -s /qa/classroom-app/node_modules /tmp/pp384-browser/node_modules; cd /tmp/pp384-browser; node tests/staging/run-pp384-browser.mjs'
+  & docker run --rm --pull never --network pp-snapshot-acceptance_default --env PP384_FIXTURE --mount "type=bind,source=$root,target=/pp384,readonly" profiprofit-qa-284:latest sh -ec 'mkdir -p /tmp/pp384-browser; cp -R /pp384/src /pp384/tests /pp384/package.json /pp384/vite.config.ts /pp384/tsconfig.json /tmp/pp384-browser/; test -d /qa/classroom-app/node_modules; ln -s /qa/classroom-app/node_modules /tmp/pp384-browser/node_modules; cd /tmp/pp384-browser; node tests/staging/run-pp384-browser.mjs'
   if($LASTEXITCODE -ne 0){throw 'PP384 staging browser acceptance failed'}
  }else{
   Write-Host 'Running exact candidate transport against real local PostgREST...'
