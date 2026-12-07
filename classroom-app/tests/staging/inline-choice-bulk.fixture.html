@@ -43,6 +43,15 @@ try{
  flushSync(()=>button('Bulk Edit').click());change('[yes | no]');flushSync(()=>button('Manual Input').click());
  check(!input()&&document.querySelector('.mb-bulk-switch-notice'),'invalid draft must allow manual switch with visible notice');flushSync(()=>button('Bulk Edit').click());check(input()?.value==='[yes | no]','invalid draft not restored');
  change('New question [*yes0 | no0].');check(document.querySelector('.mb-bulk-switch-notice'),'format fallback warning missing above draft');flushSync(()=>button('Manual Input').click());check(!input()&&rowResult.content.includes('New question')&&rowResult.items[0].inlineChoiceId===rowIds[0]&&document.querySelector('.mb-bulk-switch-notice'),'format fallback did not apply or lost correct choice');
+
+ // Bulk mode does not represent image IDs: protect these from automatic replacement.
+ let assetResult=saved;
+ function AssetFixture(){const [value,setValue]=useState(saved);return React.createElement(InlineChoiceEditor,{block:value,onChange:next=>{assetResult=next;setValue(next)}});}
+ flushSync(()=>root.render(React.createElement(AssetFixture,{key:'asset-switch'})));flushSync(()=>button('Bulk Edit').click());
+ change('[*new | other]');
+ check(document.querySelector('.mb-bulk-switch-notice')?.textContent.includes('protect images'),'missing asset protection warning');
+ flushSync(()=>button('Manual Input').click());check(!input()&&assetResult===saved&&document.querySelector('.mb-bulk-switch-notice'),'asset risk blocked manual switch or removed content');
+ flushSync(()=>button('Bulk Edit').click());check(input().value==='[*new | other]','asset-risk draft not retained');
  mount(block);check(!document.querySelector('.mb-inline-bulk input[type=checkbox]'),'Markdown checkbox must not exist');change('**Read** ==carefully== [*one | two].');flushSync(()=>button('Apply').click());
  check(applied.items[0].expected==='one'&&applied.editorFormatting.content.html.includes('<strong>Read</strong>')&&applied.editorFormatting.content.html.includes('background-color'),'choice Markdown lost formatting or key');
  const marked=applied;mount(marked);check(input().value==='**Read** ==carefully== [*one | two].','formatted choice did not reopen as Markdown');flushSync(()=>button('Apply').click());check(applied===marked,'unchanged formatted exercise was rewritten');mount(marked);change(input().value.replace('Read','Study'));flushSync(()=>button('Apply').click());check(applied?.editorFormatting.content.html.includes('<strong>Study</strong>')&&applied.items[0].inlineChoiceId===marked.items[0].inlineChoiceId,'plain edit discarded formatting or answer identity');mount(marked);change('||[*one | two]||');check(button('Apply').disabled&&!button('Replace entire text'),'hidden choice allowed');
