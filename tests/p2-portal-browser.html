@@ -390,6 +390,16 @@ try{
   function checkDrawInsideHeader(label,rect,trigger){
    const header=compactHeader.getBoundingClientRect();
    check(getComputedStyle(tools).position==='static',theme+' '+label+' must stay in header flow');
+   const opaque=el=>{const color=getComputedStyle(el).backgroundColor;return /^rgb\(/.test(color)||/^rgba\([^)]*,\s*1\)$/.test(color);};
+   check(opaque(tools),theme+' '+label+' has transparent surface');
+   const toolbarBox=tools.parentElement.getBoundingClientRect();
+   check(rect.bottom<=toolbarBox.bottom+1&&rect.top>=toolbarBox.top-1,theme+' '+label+' exceeds measured toolbar height');
+   for(const tool of tools.querySelectorAll('button')){
+    if(!tool.getClientRects().length)continue;
+    const b=tool.getBoundingClientRect();
+    check(opaque(tool),theme+' '+label+' tool has transparent surface');
+    check(b.top>=header.top-1&&b.bottom<=header.bottom+1,theme+' '+label+' tool escapes header');
+   }
    check(rect.left>=header.left-1&&rect.right<=header.right+1&&rect.top>=header.top-1&&rect.bottom<=header.bottom+1,theme+' '+label+' escaped header');
    check(rect.bottom<=compactNotes.getBoundingClientRect().top+1,theme+' '+label+' overlays notes');
    if(Math.abs(rect.top-trigger.top)<10)check(rect.right<=trigger.left+1,theme+' '+label+' must expand left');
