@@ -10,7 +10,9 @@ export type AnswerIntent=BaseIntent&(
  {kind:'move';field:string;item:string|number;before:string|number|null;initial?:(string|number)[]}|
  {kind:'scalar';field:string;value:unknown}|
  {kind:'tile';field:'answers';item:string;tile:string;slot:number|null;size:number}|
- {kind:'reset'}
+ {kind:'reset'}|
+ {kind:'navigate'}|
+ {kind:'pass'}
 );
 export type QueuedAnswer={id:string;writer:string;sequence:number;predecessor:string|null;base:number;intent:AnswerIntent};
 export type SharedProgress={state:ProgressState;revision:number;completed:boolean};
@@ -34,7 +36,7 @@ function validRecord(x:unknown):x is QueuedAnswer{
  return validId(a.id)&&validId(a.writer)&&validRevision(a.sequence)&&a.sequence>0&&
   (a.predecessor===null||validId(a.predecessor))&&validRevision(a.base)&&
   !!a.intent&&typeof a.intent==='object'&&validId(a.intent.block)&&
-  ['set','remove','place','move','scalar','tile','reset'].includes(a.intent.kind);
+  ['set','remove','place','move','scalar','tile','reset','navigate','pass'].includes(a.intent.kind);
 }
 function validateProgress(value:SharedProgress){
  if(!value||!validRevision(value.revision)||typeof value.completed!=='boolean'||!value.state||
