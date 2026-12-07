@@ -714,5 +714,11 @@
   "exchange.importError.readFailure": "Wybierz ponownie plik JSON lub wklej jego zawartość.",
   "exchange.importError.saveFailure": "Sprawdź połączenie i załączniki multimedialne, a następnie ponów import. Jeśli problem nie ustąpi, skontaktuj się z pomocą techniczną.",
   "exchange.importError.closeFailure": "Spróbuj ponownie zamknąć import. Jeśli problem nie ustąpi, skontaktuj się z pomocą techniczną.",
-  "exchange.importError.technical": "Błąd walidacji"
+  "exchange.importError.technical": "Błąd walidacji",
+  "bulk.switch.format": "Zmiany zastosowano. Nie udało się zachować części formatowania.",
+  "bulk.switch.syntax": "Tryb ręczny pokazuje ostatnią poprawną wersję. Szkic pozostał w edycji zbiorczej.",
+  "bulk.switch.formatPreview": "Przejście do trybu ręcznego zastosuje zmiany; część formatowania może zostać utracona.",
+  "bulk.switch.assets": "Tryb ręczny otwarto bez usuwania obrazów i pól odpowiedzi. Zmiany pozostały w szkicu.",
+  "bulk.switch.assetsPreview": "Przełączenie jest dostępne. Zmiany pozostaną w szkicu, aby chronić obrazy i pola odpowiedzi.",
+  "bulk.switch.syntaxPreview": "Tryb ręczny jest dostępny. Po przełączeniu niedokończony szkic pozostanie w edycji zbiorczej."
 }

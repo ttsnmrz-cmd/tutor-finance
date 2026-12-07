@@ -681,7 +681,7 @@ test('remaining builder and bulk controls use shared typed system IDs',()=>{
     ]
   },
   "classroom-app/src/builder/TypedGapBulkEditor.tsx": {
-    "count": 21,
+    "count": 17,
     "ids": [
       "bulk.ambiguous",
       "bulk.unclosed",
@@ -693,20 +693,16 @@ test('remaining builder and bulk controls use shared typed system IDs',()=>{
       "bulk.edit",
       "bulk.gapHint",
       "inlineChoice.exerciseText",
-      "bulk.applyManual",
       "bulk.gapsFound",
       "bulk.line",
       "bulk.missingPlaceholders",
       "bulk.markerSafety",
-      "bulk.gapFormatUnsafe",
       "builder.preview",
-      "common.cancel",
-      "bulk.replaceGapConfirm",
-      "bulk.replaceText"
+      "common.cancel"
     ]
   },
   "classroom-app/src/builder/InlineChoiceBulkDialog.tsx": {
-    "count": 26,
+    "count": 25,
     "ids": [
       "bulk.exampleCopied",
       "bulk.copyManual",
@@ -725,7 +721,6 @@ test('remaining builder and bulk controls use shared typed system IDs',()=>{
       "bulk.item",
       "bulk.edit",
       "inlineChoice.exerciseText",
-      "bulk.applyManual",
       "bulk.choicesFound",
       "bulk.markerSafety",
       "bulk.choiceFormatUnsafe",
@@ -734,7 +729,18 @@ test('remaining builder and bulk controls use shared typed system IDs',()=>{
       "bulk.replaceText",
       "common.apply"
     ]
-  }
+  },
+  "classroom-app/src/builder/BulkSwitchNotice.tsx": {
+  "count": 6,
+  "ids": [
+    "bulk.switch.format",
+    "bulk.switch.syntax",
+    "bulk.switch.formatPreview",
+    "bulk.switch.assets",
+    "bulk.switch.assetsPreview",
+    "bulk.switch.syntaxPreview"
+  ]
+}
 };
  for(const [file,entry] of Object.entries(expected)){
   const src=read(file);

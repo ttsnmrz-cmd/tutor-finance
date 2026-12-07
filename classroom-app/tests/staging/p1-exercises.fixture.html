@@ -800,7 +800,9 @@ try{
   const reopened=holder.querySelector('.mb-inline-bulk textarea');
   flushSync(()=>{Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set.call(reopened,'Broken **answer');reopened.dispatchEvent(new InputEvent('input',{bubbles:true}));});
   flushSync(()=>button('Manual Input').click());
-  check(holder.querySelector('.mb-inline-bulk textarea')?.value==='Broken **answer','invalid draft lost on manual switch');
+  check(!holder.querySelector('.mb-inline-bulk textarea')&&holder.querySelector('.mb-bulk-switch-notice'),'invalid draft blocked manual switch');
+  flushSync(()=>button('Bulk Edit').click());
+  check(holder.querySelector('.mb-inline-bulk textarea')?.value==='Broken **answer','invalid draft lost on reopening bulk');
   flushSync(()=>button('Cancel').click());
   check(edited.items.length===2,'cancel modified saved answers');
  }
