@@ -10,6 +10,7 @@ on:
       - legacy/supabase/drafts/20261129_snapshot_progress_combined.sql
       - legacy/supabase/drafts/20261204_student_material_private_notes.sql
       - legacy/supabase/drafts/20261206_live_append_exercises.sql
+      - legacy/supabase/drafts/20261207_pp384_*.sql
       - .github/workflows/check-snapshot-progress.yml
 permissions:
   contents: read
@@ -44,6 +45,9 @@ jobs:
           "$chrome" --headless=new --no-sandbox --disable-dev-shm-usage --virtual-time-budget=45000 --dump-dom http://127.0.0.1:8769/tests/staging/snapshot-conflict.fixture.html > /tmp/snapshot-conflict.html
           grep -oE '<output id="result">[^<]*</output>' /tmp/snapshot-conflict.html
           grep -q '<output id="result">PASS' /tmp/snapshot-conflict.html
+          "$chrome" --headless=new --no-sandbox --disable-dev-shm-usage --virtual-time-budget=60000 --dump-dom http://127.0.0.1:8769/tests/staging/shared-answer-live.fixture.html > /tmp/shared-answer-live.html
+          grep -oE '<output id="result">[^<]*</output>' /tmp/shared-answer-live.html
+          grep -q '<output id="result">PASS' /tmp/shared-answer-live.html
           for fixture in full-lesson-exchange p1-exercises; do
             node tests/staging/run-exchange-auth.mjs "$chrome" "$fixture"
           done
