@@ -111,6 +111,7 @@ COMMIT;
 DROP FUNCTION IF EXISTS public.pp384_send_transport(uuid,uuid,uuid,uuid,uuid,bigint,uuid,uuid,bigint,jsonb,uuid);
 DROP FUNCTION IF EXISTS public.pp384_read_transport(uuid,uuid,uuid,uuid,uuid);
 DROP FUNCTION IF EXISTS public.pp384_enable_scope(uuid,uuid,uuid);
+DROP FUNCTION IF EXISTS public.pp384_require_platform_access();
 DROP FUNCTION IF EXISTS public.pp384_validate_intent(jsonb,jsonb);
 DROP FUNCTION IF EXISTS public.pp384_valid_index(jsonb,integer);
 DROP FUNCTION IF EXISTS public.pp384_apply_answer_op_internal(uuid,uuid,uuid,uuid,uuid,jsonb,boolean);
