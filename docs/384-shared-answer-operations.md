@@ -1,10 +1,18 @@
 # #384 — shared answer operations (draft contract)
 
-This PR contains the executable reference model and a private SQL implementation draft, NOT an activated production transport. The existing snapshot transport remains unchanged. Do not merge as a completed fix.
+This PR contains the executable reference model, private SQL implementation, durable client queue, and gated RPC adapter, NOT an activated production transport. The existing snapshot transport remains unchanged. Do not merge as a completed fix.
 
 ## Private SQL slice
 
 `legacy/supabase/drafts/20261207_pp384_private_answer_operations.sql` adds the atomic reducer, row-locked transaction, target revisions, conservative legacy-writer barrier and operation receipts (including superseded intents). Both functions and both tables are revoked from public, anon and authenticated. No client route calls them yet. The transaction reuses the actual snapshot access helper and rejects hidden/homework/unknown original blocks; effective appended material and per-type item/value validation are required before public activation. The replay boolean is trusted internal input only. Receipt retention and the legacy-writer cutover are also release blockers. PGlite tests install the existing progress schema and authorization from the repository, then exercise the draft SQL; they are not parallel PostgREST staging tests.
+
+## Gated transport slice
+
+`20261207_pp384_gated_answer_transport.sql` installs a per-session/snapshot/participant gate, private versioned read/send RPCs, server-issued 12-second permits bound to actor, writer, and observed revision, a causal predecessor chain, and an exact-anchor guard in the existing legacy writer. The migration grants no new client access and enables no scopes. Existing legacy scopes remain unchanged; enabling a synthetic scope takes an exclusive session lock. Permits are in memory only, and the first-attempt credential is discarded after uncertainty; replay never obtains a new permit. A short HTTP lease cannot prove physical network continuity, so the active UI must invalidate the adapter and queue credentials on offline/disconnect events, and real network tests must verify the fail-closed behavior. A permit is a bounded freshness capability, not a client-supplied online flag.
+
+The SQL validator currently supports typed gap, true/false, multiple choice, inline choice, matching, sort/free columns, image gaps/labeling and ordinary ordering operations, plus block reset. Unknown fields and other operation forms are rejected. Free fields, sentence/letter tile operations, other gap modes, transient selection/spoilers, and navigation integration remain explicit blockers; no activation in a real lesson is allowed before complete coverage. Appended blocks use the existing effective-material helper if installed. Receipts are capped per scope without forgetting IDs; retention policy and rollback still need acceptance. Same-writer predecessor replay can follow the writer's earlier accepted edits without masking peer writes; offline block reset stays conservative.
+
+`sharedAnswerQueue.ts` provides per-operation journals, serial dispatch and confirmed Check with generation invalidation. `sharedAnswerRpc.ts` maps that contract to the gated SQL RPCs and never requests a fresh credential during replay. The actual ExercisePreview context still uses the existing transport. New PGlite and adapter regressions exercise scope activation, legacy isolation, writer binding, expiration, causal replay, and denial after completion. These are not real browser/PostgREST staging acceptance.
 
 ## Current implementation findings
 - snapshotProgress.ts groups conflicts by block, submits whole snapshots through save_snapshot_progress and holds disputed local variants.
