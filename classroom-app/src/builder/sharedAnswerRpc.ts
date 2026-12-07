@@ -1,0 +1,55 @@
+// #384 RPC adapter for the gated transport. Not activated in ExercisePreview.
+// No credential is durable, and no retry can acquire a new permit for an old op.
+import type {SupabaseClient} from '@supabase/supabase-js';
+import type {AnswerAck,QueuedAnswer,SharedAnswerApi,SharedProgress} from './sharedAnswerQueue';
+type Scope={sessionId:string;snapshotId:string;studentId:string;accessToken?:string};
+type WireProgress=SharedProgress&{permit:string|null};
+const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export function createSharedAnswerRpc(supabase:Pick<SupabaseClient,'rpc'>,scope:Scope,writer:string){
+ if(!uuid.test(writer))throw Error('Invalid shared answer writer');
+ const args={p_session_id:scope.sessionId,p_snapshot_id:scope.snapshotId,p_student_id:scope.studentId,p_access_token:scope.accessToken??null};
+ let permit:{id:string;revision:number}|null=null,observed=-1,generation=0;
+ function disconnect(){permit=null;generation++;}
+ function observe(data:WireProgress,requestGeneration:number){
+  if(requestGeneration!==generation||!Number.isSafeInteger(data?.revision)||data.revision<observed)return;
+  observed=data.revision;
+  permit=!data.completed&&typeof data.permit==='string'&&uuid.test(data.permit)?{id:data.permit,revision:data.revision}:null;
+ }
+ function wireProgress(data:WireProgress):SharedProgress{
+  return {state:data.state,revision:data.revision,completed:data.completed};
+ }
+ const api:SharedAnswerApi={
+  async read(){
+   const requestGeneration=generation;
+   try{
+    const {data,error}=await supabase.rpc('pp384_read_transport',{...args,p_writer:writer});
+    if(error)throw error;
+    if(!data||typeof data!=='object')throw Error('Invalid transport response');
+    observe(data,requestGeneration);return wireProgress(data);
+   }catch(e){disconnect();throw e;}
+  },
+  async send(operation:QueuedAnswer,liveCredential?:string):Promise<AnswerAck>{
+   const requestGeneration=generation;
+   try{
+    // Do not request a permit here. In particular a recovered operation from
+    // another writer always travels without a live permit.
+    const {data,error}=await supabase.rpc('pp384_send_transport',{
+     ...args,p_writer:operation.writer,p_sequence:operation.sequence,p_predecessor:operation.predecessor,
+     p_operation_id:operation.id,p_base:operation.base,p_intent:operation.intent,
+     p_permit:operation.writer===writer&&liveCredential?liveCredential:null
+    });
+    if(error)throw error;
+    if(!data||typeof data!=='object'||data.operationId!==operation.id)throw Error('Invalid transport acknowledgement');
+    if(operation.writer===writer)observe(data,requestGeneration);
+    return {...wireProgress(data),operationId:data.operationId,outcome:data.outcome};
+   }catch(e){disconnect();throw e;}
+  }
+ };
+ return {api,disconnect,
+  credentialForNewEdit(base:number){
+   // The server checks its own expiration, actor and observed revision.
+   return permit?.revision===base?permit.id:undefined;
+  }
+ };
+}

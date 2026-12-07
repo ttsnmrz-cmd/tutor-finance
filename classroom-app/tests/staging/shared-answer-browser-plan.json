@@ -1,0 +1,86 @@
+{
+  "schemaVersion": 1,
+  "title": "PP384 synthetic browser lesson",
+  "duration": 15,
+  "stages": [
+    {
+      "id": "s",
+      "name": "Practice",
+      "homework": false
+    }
+  ],
+  "blocks": [
+    {
+      "stage": "s",
+      "instructions": "",
+      "objectives": [],
+      "role": "practice",
+      "scope": "lesson",
+      "minutes": 5,
+      "id": "first",
+      "type": "gaps",
+      "choiceMode": "typed",
+      "title": "Two answers",
+      "content": "I ____ ____.",
+      "items": [
+        {
+          "prompt": "",
+          "expected": "drink"
+        },
+        {
+          "prompt": "",
+          "expected": "tea"
+        }
+      ]
+    },
+    {
+      "stage": "s",
+      "instructions": "",
+      "objectives": [],
+      "role": "practice",
+      "scope": "lesson",
+      "minutes": 5,
+      "id": "second",
+      "type": "gaps",
+      "choiceMode": "typed",
+      "title": "Second exercise",
+      "content": "I ____ ____.",
+      "items": [
+        {
+          "prompt": "",
+          "expected": "drink"
+        },
+        {
+          "prompt": "",
+          "expected": "tea"
+        }
+      ]
+    },
+    {
+      "stage": "s",
+      "instructions": "",
+      "objectives": [],
+      "role": "practice",
+      "scope": "lesson",
+      "minutes": 5,
+      "id": "match",
+      "type": "matching",
+      "title": "Matching",
+      "content": "",
+      "items": [
+        {
+          "prompt": "Tea",
+          "expected": "Cup"
+        },
+        {
+          "prompt": "Milk",
+          "expected": "Glass"
+        },
+        {
+          "prompt": "Water",
+          "expected": "Bottle"
+        }
+      ]
+    }
+  ]
+}

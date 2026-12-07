@@ -68,7 +68,7 @@ export function createSnapshotProgress(supabase:Pick<SupabaseClient,'rpc'>,scope
  const teacher=!scope.accessToken;
  let baseline:ProgressState|null=null;
  let revision:number|null=null, pending:ProgressState|null=null, inFlight:ProgressState|null=null, running:Promise<void>|null=null, blocked=false,baselineKnown=true;
- let held=new Set<string>(),heldDraft:ProgressState|null=null,completed=false;
+ let held=new Set<string>(),heldDraft:ProgressState|null=null,completed=false,protocol:string|null=null;
  function observeCompletion(data:{status?:string}){
   if(data.status!=='completed'||completed)return;
   completed=true;onCompleted?.();
@@ -89,6 +89,7 @@ export function createSnapshotProgress(supabase:Pick<SupabaseClient,'rpc'>,scope
   const state:unknown=data?.state;
   if(!data||!Number.isSafeInteger(data.revision)||!validState(state))throw Error('Invalid progress response');
   revision=data.revision;
+  protocol=typeof data.protocol==='string'?data.protocol:null;
   baseline=state;
   observeCompletion(data);
   return state;
@@ -162,7 +163,7 @@ export function createSnapshotProgress(supabase:Pick<SupabaseClient,'rpc'>,scope
   if(heldDraft&&held.size){heldDraft=overlayGroups(state,heldDraft,held);journal();return heldDraft;}
   return state;
  }
- return {load,refresh,exportPending(){
+ return {load,refresh,protocol:()=>protocol,exportPending(){
   if(revision===null)return [];
   const records:unknown[]=[];
   try{
@@ -175,7 +176,7 @@ export function createSnapshotProgress(supabase:Pick<SupabaseClient,'rpc'>,scope
  },resume(){
   let saved:{revision:number;state:ProgressState;base?:ProgressState;held?:string[]}|null=null;
   try{saved=JSON.parse(storage?.getItem(key)||'null');}catch{}
-  if(!saved?.state||revision===null||!baseline||completed)return null;
+  if(!saved?.state||revision===null||!baseline||completed||protocol)return null;
   const known=onRebase&&Number.isSafeInteger(saved.revision)&&saved.revision>=0&&saved.revision<=revision&&validState(saved.base)&&validState(saved.state)&&Array.isArray(saved.held)&&saved.held.every(k=>typeof k==='string'&&(k.startsWith('block:')||k===positionGroup||k===passedGroup));
   if(known&&saved.base&&saved.held){
    held=new Set(saved.held);
@@ -187,6 +188,7 @@ export function createSnapshotProgress(supabase:Pick<SupabaseClient,'rpc'>,scope
   pending=saved.state;void flush();return saved.state;
  },enqueue(state:ProgressState){
   if(completed)return Promise.resolve();
+  if(protocol)throw Error('Shared answer protocol required');
   if(revision===null)throw Error('Load progress before saving');
   pending=structuredClone(state);
   // A stale render can enqueue before onRebase is reflected in the caller.

@@ -1,19 +1,39 @@
 import {createContext,useContext,useState,type Dispatch,type SetStateAction} from 'react';
+import type {AnswerIntent} from './sharedAnswerQueue';
 import type {VocabularySource} from './vocabularyCapture';
-export type LiveAnswerContextValue={vocabularySource?:VocabularySource;homeworkAssignmentId?:string;student:boolean;shuffleSeed?:string;enabled:boolean;review?:boolean;readOnly?:boolean;values:Record<string,unknown>;send:(key:string,value:unknown)=>void;reset?:(blockId:string)=>void};
+export type LiveAnswerContextValue={vocabularySource?:VocabularySource;homeworkAssignmentId?:string;student:boolean;shuffleSeed?:string;enabled:boolean;review?:boolean;readOnly?:boolean;values:Record<string,unknown>;send:(key:string,value:unknown)=>void;reset?:(blockId:string)=>void;submitIntent?:(intent:AnswerIntent)=>void;checkBlock?:(block:string)=>void;checkedBlocks?:ReadonlySet<string>};
 export const LiveAnswerBlock=createContext('');
 export const LiveAnswerContext=createContext<LiveAnswerContextValue|null>(null);
 export function useLiveAnswer<T>(key:string,initial:T|(()=>T)):[T,Dispatch<SetStateAction<T>>]{
  const context=useContext(LiveAnswerContext);
  const [local,setLocal]=useState(initial);
  const remote=context?.values[key];
- const value=context?.enabled&&remote!==undefined?remote as T:local;
+ const transient=context?.enabled&&!!context.submitIntent&&key.endsWith(':selected');
+ const gradeKey=context?.enabled&&!!context.submitIntent&&(key.endsWith(':checked')||key.endsWith(':imageGapChecked'));
+ const block=key.slice(0,key.lastIndexOf(':'));
+ const value=gradeKey?(context?.checkedBlocks?.has(block)??false) as T:!transient&&context?.enabled&&remote!==undefined?remote as T:local;
  const update:Dispatch<SetStateAction<T>>=next=>{
-   if(!context?.enabled){setLocal(next);return;}
+   if(!context?.enabled||transient){setLocal(next);return;}
+   if(context.submitIntent&&context.readOnly)return;
    const resolved=typeof next==='function'?(next as (old:T)=>T)(value):next;
+   if(gradeKey){if(resolved===true)context.checkBlock?.(block);return;}
+   if(context.submitIntent&&key.endsWith(':match-order'))return;
    context.send(key,resolved);
  };
  return [value,update];
+}
+
+type IntentWithoutBlock<T=AnswerIntent>=T extends AnswerIntent?Omit<T,'block'>:never;
+/** Explicit event intent in shared lessons; untouched fallback for preview/homework/legacy. */
+export function useAnswerIntent(block:string){
+ const context=useContext(LiveAnswerContext);
+ return (intent:IntentWithoutBlock,fallback:()=>void)=>{
+  if(context?.readOnly)return;
+  if(context?.enabled&&context.submitIntent){
+   const instructionScope=block.endsWith(':instructions');
+   context.submitIntent(instructionScope&&intent.kind==='scalar'?{...intent,block:block.slice(0,-':instructions'.length),field:'instructions:'+intent.field}:{...intent,block} as AnswerIntent);
+  }else fallback();
+ };
 }
 
 // Deterministic Fisher–Yates; both roles use the same session and exercise seed.

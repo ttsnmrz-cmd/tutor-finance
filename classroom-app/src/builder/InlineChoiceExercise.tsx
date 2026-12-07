@@ -3,7 +3,7 @@ import {trimEditorTail} from './trimEditorTail';
 import {formatEditorSafely,formattingInProgress,handleListLevelKey} from './safeEditorFormatting';
 import {insertRichClipboard,literalPasteKey} from './richClipboard';
 import {ExerciseResetButton} from './ExerciseResetButton';
-import {useLiveAnswer,seededShuffle,useShuffleSeed} from './liveAnswers';
+import {useLiveAnswer,seededShuffle,useShuffleSeed,useAnswerIntent} from './liveAnswers';
 import {TextImageTools} from './inlineImages';
 import {useEffect,useLayoutEffect,useRef,useState,Fragment} from 'react';
 import type {Block} from '../planning/model';
@@ -61,6 +61,7 @@ export function InlineChoiceEditor({block,onChange}:{block:Block;onChange:(b:Blo
 /** Shuffle only the displayed order. Stored options and answer indices stay unchanged. */
 
 export function InlineChoicePreview({block,teacherHints=false}:{block:Block;teacherHints?:boolean}){
+ const submit=useAnswerIntent(block.id);
  const [answers,setAnswers]=useLiveAnswer<Record<string,number>>(block.id+':answers',{}),[checked,setChecked]=useLiveAnswer(block.id+':checked',false);
  const items=entries(block);
  const seed=useShuffleSeed(block.id);
@@ -75,5 +76,5 @@ export function InlineChoicePreview({block,teacherHints=false}:{block:Block;teac
   return indices;
  };
  const ready=items.length>0&&items.every(i=>i.options?.length&&answerIndex(i)!==undefined);
- return <div className="mb-inline-preview"><div className="mb-inline-paragraph"><FormattedText text={block.content} html={formatOf(block,'content',block.content)} renderToken={id=>{const item=items.find(i=>i.inlineChoiceId===id);if(!item)return token(id);return <span className="mb-inline-group mb-teacher-hint-anchor" role="group" aria-label={t('inlineChoice.choose')+' '+(items.indexOf(item)+1)}>{displayed(item).map((originalIndex,position)=><Fragment key={originalIndex}>{position>0&&<span className="mb-inline-slash"> / </span>}<button className="mb-inline-answer-option" style={answers[id]===originalIndex&&!checked?{background:"#EEE6F8",color:"#4E2A84",border:"2px solid #9262CE",fontWeight:600}:undefined} aria-pressed={answers[id]===originalIndex} data-result={checked&&answers[id]===originalIndex?(originalIndex===answerIndex(item)?'correct':'incorrect'):undefined} onClick={()=>{setAnswers({...answers,[id]:originalIndex});setChecked(false);}}><ChoiceLabelText text={item.options?.[originalIndex]||''} html={formatOf(item,'option:'+originalIndex,item.options?.[originalIndex]||'')}/></button>{teacherHints&&originalIndex===answerIndex(item)&&<span className="mb-teacher-answer-hint" role="tooltip"><strong>{item.options?.[originalIndex]}</strong></span>}</Fragment>)}</span>;}}/></div><div className="mb-inline-check"><ExerciseResetButton available={ready}/><button className="primary" disabled={!ready} onClick={()=>setChecked(true)}>{t('exercise.check')}</button>{checked&&<span role="status">{items.filter(i=>answers[i.inlineChoiceId]===answerIndex(i)).length} / {items.length} {t('exercise.correctCount')}</span>}</div></div>;
+ return <div className="mb-inline-preview"><div className="mb-inline-paragraph"><FormattedText text={block.content} html={formatOf(block,'content',block.content)} renderToken={id=>{const item=items.find(i=>i.inlineChoiceId===id);if(!item)return token(id);return <span className="mb-inline-group mb-teacher-hint-anchor" role="group" aria-label={t('inlineChoice.choose')+' '+(items.indexOf(item)+1)}>{displayed(item).map((originalIndex,position)=><Fragment key={originalIndex}>{position>0&&<span className="mb-inline-slash"> / </span>}<button className="mb-inline-answer-option" style={answers[id]===originalIndex&&!checked?{background:"#EEE6F8",color:"#4E2A84",border:"2px solid #9262CE",fontWeight:600}:undefined} aria-pressed={answers[id]===originalIndex} data-result={checked&&answers[id]===originalIndex?(originalIndex===answerIndex(item)?'correct':'incorrect'):undefined} onClick={()=>{submit({kind:'set',field:'answers',item:id,value:originalIndex},()=>setAnswers(old=>({...old,[id]:originalIndex})));setChecked(false);}}><ChoiceLabelText text={item.options?.[originalIndex]||''} html={formatOf(item,'option:'+originalIndex,item.options?.[originalIndex]||'')}/></button>{teacherHints&&originalIndex===answerIndex(item)&&<span className="mb-teacher-answer-hint" role="tooltip"><strong>{item.options?.[originalIndex]}</strong></span>}</Fragment>)}</span>;}}/></div><div className="mb-inline-check"><ExerciseResetButton available={ready}/><button className="primary" disabled={!ready} onClick={()=>setChecked(true)}>{t('exercise.check')}</button>{checked&&<span role="status">{items.filter(i=>answers[i.inlineChoiceId]===answerIndex(i)).length} / {items.length} {t('exercise.correctCount')}</span>}</div></div>;
 }
