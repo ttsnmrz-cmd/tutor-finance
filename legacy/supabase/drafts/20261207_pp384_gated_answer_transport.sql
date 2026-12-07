@@ -75,25 +75,25 @@ DECLARE
  zones jsonb:=coalesce(p_block->'labelZones','[]'::jsonb);
  val jsonb:=p_intent->'value'; row_item jsonb; i jsonb; n integer;
  bank_count integer; valid boolean:=false; idx integer;
- field_id text; tile_count integer; tile_ids jsonb; has_options boolean; drag_bank boolean; gap_count integer;
+ field_id text; spoiler_key jsonb; spoiler_text text; tile_count integer; tile_ids jsonb; has_options boolean; drag_bank boolean; gap_count integer;
 BEGIN
  IF jsonb_typeof(p_intent) IS DISTINCT FROM 'object' OR p_intent->>'block' IS DISTINCT FROM p_block->>'id'
- OR kind IS NULL OR kind NOT IN ('set','remove','place','scalar','move','tile','reset')
+ OR kind IS NULL OR kind NOT IN ('set','remove','place','scalar','move','tile','reset','navigate','pass')
  OR octet_length(p_intent::text)>60000 THEN
   RAISE EXCEPTION 'Invalid answer intent' USING ERRCODE='22023';
  END IF;
  IF EXISTS(SELECT 1 FROM jsonb_object_keys(p_intent) k WHERE k NOT IN ('block','kind','field','item','value','exclusive','before','initial','tile','slot','size')) THEN
   RAISE EXCEPTION 'Unexpected answer intent field' USING ERRCODE='22023';
  END IF;
- IF kind='reset' THEN
-  IF p_intent= jsonb_build_object('block',p_block->>'id','kind','reset') THEN RETURN; END IF;
+ IF kind IN ('reset','navigate','pass') THEN
+  IF p_intent= jsonb_build_object('block',p_block->>'id','kind',kind) THEN RETURN; END IF;
   RAISE EXCEPTION 'Invalid reset intent' USING ERRCODE='22023';
  END IF;
  IF jsonb_typeof(items) IS DISTINCT FROM 'array' OR jsonb_typeof(zones) IS DISTINCT FROM 'array' THEN RAISE EXCEPTION 'Invalid material' USING ERRCODE='22023'; END IF;
  n:=jsonb_array_length(items);
  IF item ~ '^(0|[1-9][0-9]{0,8})$' THEN idx:=item::integer; END IF;
- IF f LIKE 'free-field:%' AND kind='scalar' THEN
-  field_id:=substring(f from 12);
+ IF (f LIKE 'free-field:%' OR f LIKE 'instructions:free-field:%') AND kind='scalar' THEN
+  field_id:=substring(f from 'free-field:(.*)$');
   -- Only visible authored formatting may introduce free answer fields.
   -- Match the complete quoted ID, not arbitrary occurrence in prose/notes.
   valid:=field_id ~ '^[a-fA-F0-9-]{36}$' AND jsonb_typeof(val)='string'
@@ -103,10 +103,26 @@ BEGIN
      UNION ALL SELECT e.key,e.value FROM jsonb_array_elements(items) x
       CROSS JOIN LATERAL jsonb_each(coalesce(x.value->'editorFormatting','{}'::jsonb)) e
     ) fmt
-    WHERE (fmt.key IN ('content','prompt','instructions','bank') OR fmt.key LIKE 'option:%')
+    WHERE (CASE WHEN f LIKE 'instructions:%' THEN fmt.key='instructions' ELSE (fmt.key IN ('content','prompt','expected','bank') OR fmt.key LIKE 'option:%') END)
       AND (position('data-answer-field="'||field_id||'"' in fmt.value->>'html')>0
        OR position('data-answer-field='||chr(39)||field_id||chr(39) in fmt.value->>'html')>0)
    );
+ ELSIF (f LIKE 'spoiler:%' OR f LIKE 'instructions:spoiler:%') AND kind='scalar' THEN
+  -- The existing spoiler key is JSON [authored text, ordinal]. Preserve it
+  -- for compatibility; do not allow arbitrary persisted presentation keys.
+  spoiler_key:=substring(f from 'spoiler:(.*)$')::jsonb;
+  IF jsonb_typeof(spoiler_key)='array' AND jsonb_array_length(spoiler_key)=2
+    AND jsonb_typeof(spoiler_key->0)='string' AND public.pp384_valid_index(spoiler_key->1,10000)
+    AND jsonb_typeof(val)='boolean' AND NOT(p_intent ? 'exclusive') THEN
+   spoiler_text:=spoiler_key->>0;
+   IF f LIKE 'instructions:%' THEN valid:=spoiler_text=coalesce(p_block->>'instructions','');
+   ELSE
+    valid:=spoiler_text=coalesce(p_block->>'content','') OR EXISTS(
+     SELECT 1 FROM jsonb_array_elements(items) x
+     WHERE spoiler_text IN (x.value->>'prompt',x.value->>'expected') OR EXISTS(
+      SELECT 1 FROM jsonb_array_elements(coalesce(x.value->'options','[]'::jsonb)) o WHERE o.value#>>'{}'=spoiler_text));
+   END IF;
+  END IF;
  ELSIF f='answers' AND typ='ranking' AND mode IN ('sentence','letters') AND kind='tile' THEN
   SELECT x.value INTO row_item FROM jsonb_array_elements(items) x
    WHERE x.value->>(CASE mode WHEN 'letters' THEN 'letterWordId' ELSE 'sentenceId' END)=item;
@@ -262,6 +278,7 @@ BEGIN
  WHERE m.id=p_snapshot_id AND m.session_id=p_session_id AND b.value->>'id'=p_intent->>'block'
  AND coalesce(b.value->>'hiddenFromStudent','false')<>'true' AND coalesce(b.value->>'scope','lesson')<>'homework';
  IF block IS NULL THEN RAISE EXCEPTION 'Answer target unavailable' USING ERRCODE='22023'; END IF;
+ IF p_intent->>'kind' IN ('navigate','pass') AND p_access_token IS NULL THEN RAISE EXCEPTION 'Student navigation only' USING ERRCODE='42501'; END IF;
  PERFORM public.pp384_validate_intent(block,p_intent);
  op:=p_intent||jsonb_build_object('base',p_base,'writer',p_writer,'sequence',p_sequence,'predecessor',p_predecessor);
  INSERT INTO public.live_snapshot_progress(session_id,snapshot_id,student_id,state)
