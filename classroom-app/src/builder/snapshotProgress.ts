@@ -185,7 +185,24 @@ export function createSnapshotProgress(supabase:Pick<SupabaseClient,'rpc'>,scope
   }
   if(saved.revision!==revision||!validState(saved.state)){blocked=true;baselineKnown=false;onStatus('conflict');return null;}
   pending=saved.state;void flush();return saved.state;
- },enqueue(state:ProgressState){if(completed)return Promise.resolve();if(revision===null)throw Error('Load progress before saving');pending=structuredClone(state);if(held.size)heldDraft=pending;journal();return flush();},
+ },enqueue(state:ProgressState){
+  if(completed)return Promise.resolve();
+  if(revision===null)throw Error('Load progress before saving');
+  pending=structuredClone(state);
+  // A stale render can enqueue before onRebase is reflected in the caller.
+  // Never interpret absent, unrelated server keys as deletions during a
+  // conflict. The UI's whole-exercise delete operation has a new reset epoch.
+  if(held.size&&baseline){
+   for(const [k,v] of Object.entries(baseline.answers)){
+    if(held.has(answerGroup(k))||Object.hasOwn(pending.answers,k))continue;
+    const reset=k.split(':',1)[0]+':reset-epoch';
+    if(Object.hasOwn(pending.answers,reset)&&!equal(pending.answers[reset],baseline.answers[reset]))continue;
+    pending.answers[k]=v;
+   }
+   heldDraft=pending;
+  }
+  journal();return flush();
+ },
  retry:flush,isCompleted:()=>completed,canResolveLocal:()=>!completed&&baselineKnown&&!!onRebase&&(held.size>0||blocked&&!!pending),
  async resolveLocal(){
   if(running)await running;
