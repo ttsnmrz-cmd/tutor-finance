@@ -156,14 +156,14 @@ REVOKE ALL ON FUNCTION public.pp384_reduce_answer_op(jsonb,jsonb,bigint,bigint,j
 
 -- Read appended material if the existing append migration is installed.
 CREATE FUNCTION public.pp384_effective_material(p_snapshot_id uuid,p_body jsonb)
-RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY INVOKER SET search_path='' AS $
+RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY INVOKER SET search_path='' AS $pp384$
 DECLARE result jsonb;
 BEGIN
  IF to_regprocedure('public.pp_live_effective_material(uuid,jsonb)') IS NULL THEN RETURN p_body; END IF;
  EXECUTE 'SELECT public.pp_live_effective_material($1,$2)' INTO result USING p_snapshot_id,p_body;
  RETURN result;
 END;
-$;
+$pp384$;
 REVOKE ALL ON FUNCTION public.pp384_effective_material(uuid,jsonb) FROM PUBLIC,anon,authenticated;
 
 -- Private transaction boundary, not a PostgREST RPC exposed to either role.
