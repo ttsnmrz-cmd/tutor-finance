@@ -2588,3 +2588,31 @@ html[data-theme] #student-live-material[data-compact-student-live]:not([data-mod
  }
  html[data-theme] #student-live-material[data-compact-student-live]:not([data-mode="homework"]) .pp-student-header-actions>[data-pp-live-status]{margin-inline-start:0!important;}
 }
+
+/* The shared design system loads after classroom-redesign.css. A fixed
+   36px toolbar height is valid only for the closed trigger, not wrapped tools. */
+html[data-theme] #student-live-material:is(#student-live-material[data-compact-student-live])>.app-header.pp-student-live-header{
+ height:auto!important;max-height:none!important;
+}
+html[data-theme] #student-live-material:is(#student-live-material[data-compact-student-live]) .pp-student-live-header #pointerToolbar{
+ height:auto!important;max-height:none!important;min-height:36px!important;align-content:center!important;
+}
+html[data-theme] #student-live-material:is(#student-live-material[data-compact-student-live]) .pp-student-live-header #pointerTools{
+ background:#fff!important;border:1px solid var(--pp-shell-border,#d9dce3)!important;border-radius:8px!important;
+ padding:2px!important;box-shadow:none!important;
+}
+html[data-theme="dark"] #student-live-material:is(#student-live-material[data-compact-student-live]) .pp-student-live-header #pointerTools{
+ background:#302a3b!important;border-color:#51475f!important;
+}
+html[data-theme] #student-live-material:is(#student-live-material[data-compact-student-live]) .pp-student-live-header #pointerTools button{
+ background:#fff!important;border:1px solid var(--pp-shell-border,#d9dce3)!important;
+}
+html[data-theme="dark"] #student-live-material:is(#student-live-material[data-compact-student-live]) .pp-student-live-header #pointerTools button{
+ background:#302a3b!important;border-color:#51475f!important;
+}
+html[data-theme] #student-live-material:is(#student-live-material[data-compact-student-live]) .pp-student-live-header #pointerTools button[aria-pressed=true]{
+ background:#e6daf5!important;color:#4e2a84!important;border-color:#7953a6!important;
+}
+html[data-theme="dark"] #student-live-material:is(#student-live-material[data-compact-student-live]) .pp-student-live-header #pointerTools button[aria-pressed=true]{
+ background:#51435f!important;color:#f4eef9!important;border-color:#b89add!important;
+}
