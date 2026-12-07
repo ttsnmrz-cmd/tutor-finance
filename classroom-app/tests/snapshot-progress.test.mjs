@@ -100,7 +100,7 @@ test('unacknowledged writes can be exported during flight and after reopening a 
  assert.equal(first.confirmedRevision(),7);
  const pending=first.enqueue(state('last unsaved answer'));
  assert.equal(first.confirmedRevision(),null);
- assert.deepEqual(first.exportPending(),[{revision:7,state:state('last unsaved answer')}]);
+ assert.deepEqual(first.exportPending(),[{revision:7,state:state('last unsaved answer'),base:state('confirmed'),held:[]}]);
  resolveWrite({error:{code:'42501'}});
  await pending;
  assert.equal(first.hasPending(),true);
@@ -108,14 +108,14 @@ test('unacknowledged writes can be exported during flight and after reopening a 
  const historical=createSnapshotProgress(api,scope,()=>{},journal);
  assert.deepEqual(await historical.load(),state('confirmed'));
  // Historical preview deliberately never calls resume(), retry() or enqueue().
- assert.deepEqual(historical.exportPending(),[{revision:7,state:state('last unsaved answer')}]);
+ assert.deepEqual(historical.exportPending(),[{revision:7,state:state('last unsaved answer'),base:state('confirmed'),held:[]}]);
  assert.equal(writeCalls,1);
  assert.equal(records.size,1);
  assert.ok(!JSON.stringify(historical.exportPending()).includes('secret-token'));
  const memoryOnly=createSnapshotProgress(api,scope,()=>{});
  await memoryOnly.load();
  await memoryOnly.enqueue(state('memory-only'));
- assert.deepEqual(memoryOnly.exportPending(),[{revision:7,state:state('memory-only')}]);
+ assert.deepEqual(memoryOnly.exportPending(),[{revision:7,state:state('memory-only'),base:state('confirmed'),held:[]}]);
 });
 
 test('transport hydrates before writes, retains conflicts and rejects stale refreshes', async () => {
@@ -201,6 +201,87 @@ test('reset and simultaneous exercise edit are not silently merged',()=>{
  const local={...base,answers:{'a:reset-epoch':'reset'}},remote={...base,answers:{'a:free-field:1':'new','a:free-field:2':'extra'}};
  assert.equal(mergeProgress(base,local,remote,true),null);
  assert.deepEqual(mergeProgress(base,local,remote,true,true).answers,{'a:reset-epoch':'reset'});
+});
+
+test('conflicting first image exercise does not block second exercise, navigation, refresh or reload',async()=>{
+ const initial={answers:{'first:placements':{0:{zone:'a',x:10,y:10}},'first:checked':false},position:'first',passed:[]};
+ const stored={revision:0,state:structuredClone(initial)},data=new Map();
+ const journal={getItem:k=>data.get(k)??null,setItem:(k,v)=>data.set(k,v),removeItem:k=>data.delete(k)};
+ const api={async rpc(name,args){
+  if(name==='get_snapshot_progress_with_status')return {data:structuredClone(stored)};
+  if(args.p_revision!==stored.revision)return {error:{code:'PT409'}};
+  const next=structuredClone(args.p_state);
+  if(!args.p_access_token){next.position=stored.state.position;next.passed=stored.state.passed;}
+  stored.state=next;return {data:++stored.revision};
+ }};
+ const scope={sessionId:'s',snapshotId:'m',studentId:'l'};
+ let teacherView=initial,studentView=initial;
+ const teacher=createSnapshotProgress(api,scope,()=>{},undefined,s=>teacherView=s);
+ const student=createSnapshotProgress(api,{...scope,accessToken:'token'},()=>{},journal,s=>studentView=s);
+ await Promise.all([teacher.load(),student.load()]);
+ const teacherPlacement={0:{zone:'b',x:30,y:30}};
+ const studentPlacement={0:{zone:'c',x:50,y:50}};
+ teacherView={...initial,answers:{...initial.answers,'first:placements':teacherPlacement}};
+ studentView={...initial,answers:{...initial.answers,'first:placements':studentPlacement}};
+ await teacher.enqueue(teacherView);
+ await student.enqueue(studentView);
+ assert.equal(student.hasIsolatedConflict(),true);
+ assert.equal(student.hasConflict('first'),true);assert.equal(student.hasConflict('second'),false);
+ assert.equal(student.hasPending(),true);assert.equal(student.hasWritesPending(),false);
+ assert.equal(student.confirmedRevision(),null);
+ assert.deepEqual(stored.state.answers['first:placements'],teacherPlacement);
+ const secondPlacement={1:{zone:'d',x:70,y:70}};
+ studentView={...studentView,answers:{...studentView.answers,'second:placements':secondPlacement,'second:checked':true},position:'second',passed:['first']};
+ await student.enqueue(studentView);
+ assert.deepEqual(stored.state.answers['second:placements'],secondPlacement);
+ assert.deepEqual(stored.state.answers['first:placements'],teacherPlacement);
+ assert.equal(stored.state.position,'second');assert.deepEqual(stored.state.passed,['first']);
+ teacherView=await teacher.refresh(()=>true);
+ assert.deepEqual(teacherView.answers['second:placements'],secondPlacement);
+ await teacher.enqueue({...teacherView,answers:{...teacherView.answers,'third:free-field:1':'teacher text'}});
+ studentView=await student.refresh(()=>true);
+ assert.deepEqual(studentView.answers['first:placements'],studentPlacement);
+ assert.equal(studentView.answers['third:free-field:1'],'teacher text');
+ // Reload after an additional remote revision; the known base permits safe replay.
+ await teacher.enqueue({...stored.state,answers:{...stored.state.answers,'fourth:free-field:1':'new remote text'}});
+ const reopened=createSnapshotProgress(api,{...scope,accessToken:'token'},()=>{},journal,()=>{});
+ await reopened.load();
+ const restored=reopened.resume();await reopened.retry();
+ assert.equal(reopened.hasIsolatedConflict(),true);
+ assert.equal(restored.answers['fourth:free-field:1'],'new remote text');
+ assert.deepEqual(restored.answers['first:placements'],studentPlacement);
+ assert.deepEqual(reopened.exportPending()[0].state.answers['first:placements'],studentPlacement);
+ assert.equal(await reopened.resolveLocal(),true);
+ assert.deepEqual(stored.state.answers['first:placements'],studentPlacement);
+ assert.deepEqual(stored.state.answers['second:placements'],secondPlacement);
+ assert.equal(stored.state.answers['third:free-field:1'],'teacher text');
+ assert.equal(stored.state.answers['fourth:free-field:1'],'new remote text');
+ assert.equal(reopened.hasPending(),false);assert.equal(data.size,0);
+});
+
+test('same-field conflict permits later text and reset of independent exercise, discard is explicit',async()=>{
+ const initial={answers:{'a:free-field:1':'old','b:free-field:1':'old'},position:'a',passed:[]};
+ let stored=structuredClone(initial),revision=0,view=initial;
+ const api={async rpc(name,args){
+  if(name==='get_snapshot_progress_with_status')return {data:{state:structuredClone(stored),revision}};
+  if(args.p_revision!==revision)return {error:{code:'PT409'}};
+  stored=structuredClone(args.p_state);return {data:++revision};
+ }};
+ const client=createSnapshotProgress(api,{sessionId:'s',snapshotId:'m',studentId:'l',accessToken:'token'},()=>{},undefined,s=>view=s);
+ await client.load();
+ stored={...initial,answers:{...initial.answers,'a:free-field:1':'remote'}};revision++;
+ await client.enqueue({...initial,answers:{...initial.answers,'a:free-field:1':'local'}});
+ await client.enqueue({...view,answers:{'a:free-field:1':'local more','b:reset-epoch':'reset','c:free-field:1':'next'},position:'c',passed:['a','b']});
+ assert.equal(stored.answers['a:free-field:1'],'remote');
+ assert.equal(stored.answers['b:free-field:1'],undefined);
+ assert.equal(stored.answers['b:reset-epoch'],'reset');
+ assert.equal(stored.answers['c:free-field:1'],'next');
+ assert.equal(client.hasConflict('b'),false);assert.equal(client.hasConflict('a'),true);
+ assert.equal(client.exportPending()[0].state.answers['a:free-field:1'],'local more');
+ const recovered=await client.recoverRemote();
+ assert.equal(recovered.answers['a:free-field:1'],'remote');
+ assert.equal(recovered.answers['c:free-field:1'],'next');
+ assert.equal(client.hasPending(),false);
 });
 
 const uuid = n => `00000000-0000-4000-8000-${String(n).padStart(12,'0')}`;

@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><title>Live exercise conflict regression</title>
+<style>.mb-image-label-stage{height:240px!important;min-height:240px!important}</style>
+<div id="target"></div><output id="result">PENDING</output>
+<script type="module">
+import React from 'react';
+import {createRoot} from 'react-dom/client';
+import {ExercisePreview} from '../../src/builder/ExercisePreview.tsx';
+import {setProfiProfitSupabase} from '../../src/supabase.ts';
+import {setLanguage} from '../../src/i18n.ts';
+
+const result=document.querySelector('#result'),query=new URLSearchParams(location.search),role=query.get('role');
+const image=(id,title)=>({id,stage:'s',type:'text',choiceMode:'image_labeling',title,instructions:'',content:'',items:[],objectives:[],role:'practice',scope:'lesson',minutes:5,
+ labelZones:[{id:id+'-left',answer:'left word',x:10,y:10,w:30,h:30,shape:'rectangle'},{id:id+'-right',answer:'right word',x:60,y:60,w:30,h:30,shape:'rectangle'}]});
+const plan={schemaVersion:1,title:'Two image exercises',stages:[{id:'s',name:'Practice',homework:false}],blocks:[image('first','First image'),image('second','Second image')]};
+const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+async function until(predicate,message,timeout=9000){const end=Date.now()+timeout;while(Date.now()<end){if(predicate())return;await sleep(40);}throw Error(message);}
+
+if(role){
+ setLanguage('en');
+ setProfiProfitSupabase({channel:topic=>parent.fixtureChannel(topic),removeChannel:async channel=>channel.close(),rpc:(name,payload)=>parent.fixtureRpc(role,name,payload)});
+ createRoot(document.querySelector('#target')).render(React.createElement(ExercisePreview,{
+  plan,selected:'first',onBack:()=>{},scopeKey:role==='student'?'student:conflict-session:conflict-snapshot:learner':'live-snapshot:conflict-snapshot:learner',studentMode:role==='student',liveSessionId:'conflict-session'
+ }));
+}else{
+ const channels=new Map(),events=new Map();
+ let state={revision:0,state:{answers:{},position:'first',passed:[]}},conflicts=0;
+ let releaseTeacher;const teacherSaved=new Promise(resolve=>{releaseTeacher=resolve;});
+ window.fixtureChannel=topic=>{
+  let callback,subscribed=false;const channel={on(_type,_filter,fn){callback=fn;return this;},
+   subscribe(fn){subscribed=true;if(!channels.has(topic))channels.set(topic,new Set());channels.get(topic).add(this);queueMicrotask(()=>fn?.('SUBSCRIBED'));return this;},
+   async send(message){for(const other of channels.get(topic)||[])if(other!==this)other.receive(message);return 'ok';},
+   receive(message){if(subscribed)queueMicrotask(()=>callback?.({payload:structuredClone(message.payload)}));},
+   close(){subscribed=false;channels.get(topic)?.delete(this);}};return channel;
+ };
+ window.fixtureRpc=async (who,name,p)=>{
+  if(name==='platform_live_topic')return {data:'platform-v1:'+who};
+  if(name==='platform_live_dispatch'){
+   const recipient=who==='teacher'?'student':'teacher',event_id=crypto.randomUUID();
+   events.set(event_id,{recipient,payload:{...structuredClone(p.p_payload),role:who,participant:who==='student'?'learner':null}});
+   for(const channel of channels.get('platform-v1:'+recipient+':'+p.p_event)||[])channel.receive({payload:{event_id}});
+   return {data:null};
+  }
+  if(name==='platform_live_receive'){const event=events.get(p.p_event_id);return {data:event?.recipient===who?event.payload:null};}
+  if(name==='get_teacher_calendar_session_notes')return {data:{plain:'',html:''}};
+  if(name==='get_snapshot_progress_with_status')return {data:{...structuredClone(state),status:'active'}};
+  if(name==='save_snapshot_progress'){
+   // Force both real React views to submit the first placement from revision 0.
+   if(who==='student'&&p.p_revision===0&&p.p_state.answers['first:placements'])await teacherSaved;
+   if(p.p_revision!==state.revision){conflicts++;return {error:{code:'PT409'}};}
+   const next=structuredClone(p.p_state);
+   if(who==='teacher'){next.position=state.state.position;next.passed=state.state.passed;}
+   state={revision:state.revision+1,state:next};
+   if(who==='teacher'&&next.answers['first:placements'])releaseTeacher();
+   return {data:state.revision};
+  }
+  throw Error('Unexpected RPC '+name);
+ };
+ const frame=who=>{const el=document.createElement('iframe');el.width='800';el.height='500';el.src=location.pathname+'?role='+who+(who==='student'?'&token=test-token':'');document.body.append(el);return el;};
+ const teacher=frame('teacher'),student=frame('student'),doc=f=>f.contentDocument;
+ const stage=f=>doc(f)?.querySelector('.mb-image-label-preview .mb-image-label-stage');
+ const step=(f,index)=>doc(f).querySelectorAll('.mb-preview-progress button')[index];
+ const active=(f,id)=>doc(f)?.querySelector('[data-preview-element="'+id+'"]');
+ const conflict=f=>doc(f)?.querySelector('.mb-snapshot-save-state')?.textContent.includes('Other activities continue syncing.');
+ const placed=f=>doc(f)?.querySelector('.mb-image-label-placed')?.textContent;
+ function drop(f,index,x,y){
+  const el=stage(f),rect=el.getBoundingClientRect(),win=f.contentWindow;
+  if(!rect.width||!rect.height)throw Error('Missing image stage geometry');
+  const dataTransfer=new win.DataTransfer();dataTransfer.setData('application/x-image-label-word',String(index));
+  el.dispatchEvent(new win.DragEvent('drop',{bubbles:true,cancelable:true,dataTransfer,clientX:rect.left+rect.width*x,clientY:rect.top+rect.height*y}));
+ }
+ try{
+  await until(()=>stage(teacher)&&stage(student),'Both roles did not hydrate');
+  drop(teacher,0,.2,.2);drop(student,0,.75,.75);
+  await until(()=>conflicts>0&&conflict(student),'Concurrent image placement did not isolate a conflict');
+  if(state.state.answers['first:placements']?.[0]?.zone!=='first-left')throw Error('Unresolved teacher answer was overwritten');
+  step(teacher,1).click();step(student,1).click();
+  await until(()=>active(teacher,'second')&&active(student,'second')&&stage(student),'Second image did not open');
+  drop(student,1,.75,.75);
+  await until(()=>state.state.answers['second:placements']?.[1]?.zone==='second-right'&&state.state.position==='second','Student second image and position did not save');
+  await until(()=>placed(teacher)==='right word','Teacher did not see student second image placement');
+  if(!conflict(student))throw Error('Unresolved first image draft vanished');
+  step(student,0).click();
+  await until(()=>active(student,'first')&&placed(student)==='left word','Local first image draft was lost');
+  if(!Object.keys(localStorage).some(k=>k.startsWith('pp-snapshot-pending:')&&localStorage.getItem(k).includes('first-right')))throw Error('Conflict is not durable');
+  result.textContent='PASS two React views: first image conflict, second placement and navigation saved, teacher sees answer, first draft retained';
+ }catch(error){result.textContent='FAIL '+error.message;}
+}
+</script>
