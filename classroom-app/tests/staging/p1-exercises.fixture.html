@@ -1206,8 +1206,16 @@ try{
  check(pointerToggle.classList.contains('mb-annotation-toggle')&&pointerToggle.querySelector('svg[aria-hidden="true"]')&&pointerToggle.textContent.trim()==='', 'Draw must render as a pen icon without text');
  check(pointerToggle.getBoundingClientRect().width===36&&pointerToggle.getBoundingClientRect().height===36,'Draw must be square 36px');
  check(pointerToggle.title===closedLabel&&pointerToggle.getAttribute('aria-label')===closedLabel&&pointerToggle.getAttribute('aria-expanded')==='false','Draw closed tooltip or accessibility missing');
+ const focusBeforeDraw=holder.querySelector('.mb-student-preview').dataset.focusMode;
  pointerToggle.click();
  await waitFor(()=>!pointerTools.hidden&&pointerTools.querySelectorAll('[data-tool]').length===4,'pointer toolbar did not expand');
+ check(holder.querySelector('.mb-student-preview').dataset.focusMode===focusBeforeDraw,'opening Draw changed header focus');
+ flushSync(()=>pointerTools.click());
+ check(holder.querySelector('.mb-student-preview').dataset.focusMode===focusBeforeDraw,'Draw toolbar background changed header focus');
+ flushSync(()=>pointerTools.querySelector('.annotation-tool-icons').click());
+ check(holder.querySelector('.mb-student-preview').dataset.focusMode===focusBeforeDraw,'Draw tool group changed header focus');
+ flushSync(()=>pointerTools.querySelector('[data-tool="pen"]').click());
+ check(holder.querySelector('.mb-student-preview').dataset.focusMode===focusBeforeDraw,'selecting pen changed header focus');
  const openLabel=document.documentElement.lang==='ru'?'Скрыть инструменты рисования':'Hide drawing tools';
  await waitFor(()=>pointerToggle.title===openLabel&&pointerToggle.getAttribute('aria-label')===openLabel&&pointerToggle.getAttribute('aria-expanded')==='true','Draw open tooltip or accessibility missing');
  check([...pointerTools.querySelectorAll('select')].every(el=>el.hidden||getComputedStyle(el).display==='none'),'Classroom must not expose a visible stroke width selector');
@@ -1218,6 +1226,7 @@ try{
  if(Math.abs(toolBounds.top-toggleBounds.top)<10)check(toolBounds.right<=toggleBounds.left+1,'tools must expand to the left of Pointer');
  pointerToggle.click();await waitFor(()=>pointerTools.hidden&&getComputedStyle(pointerTools).display==='none','pointer tools must collapse');
  await waitFor(()=>pointerToggle.title===closedLabel&&pointerToggle.getAttribute('aria-expanded')==='false','Draw close did not restore tooltip');
+ check(holder.querySelector('.mb-student-preview').dataset.focusMode===focusBeforeDraw,'closing Draw changed header focus');
  // Draw overlay is the actual event target; the hint must resolve the underlying card.
  second.scrollIntoView({block:'center'});const rect=second.getBoundingClientRect();
  const layer=document.querySelector('#annotationLayer');layer.classList.add('drawing');
