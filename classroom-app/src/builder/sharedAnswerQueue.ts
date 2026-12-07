@@ -23,7 +23,7 @@ export type SharedAnswerApi={
 export type AnswerJournal={list:()=>QueuedAnswer[];put:(operation:QueuedAnswer)=>void;remove:(id:string)=>void};
 export type QueueStatus='loading'|'saved'|'saving'|'offline'|'storage-error'|'completed';
 export type QueueView={confirmed:SharedProgress|null;pending:readonly QueuedAnswer[];status:QueueStatus};
-export type ConfirmedCheck={block:string;revision:number;answers:Record<string,unknown>};
+export type ConfirmedCheck={block:string;revision:number;generation:number;answers:Record<string,unknown>};
 
 const validId=(x:unknown):x is string=>typeof x==='string'&&/^[a-zA-Z0-9_-]{1,160}$/.test(x);
 const validRevision=(x:unknown):x is number=>typeof x==='number'&&Number.isSafeInteger(x)&&x>=0;
@@ -176,11 +176,11 @@ export function createSharedAnswerQueue(api:SharedAnswerApi,journal:AnswerJourna
    setStatus('saved');
    if(closed||pending.length||running||storageFault||status!=='saved'||confirmed.revision!==next.revision)return null;
    const answers=Object.fromEntries(Object.entries(next.state.answers).filter(([k])=>k.startsWith(block+':')));
-   return {block,revision:next.revision,answers:structuredClone(answers)};
+   return {block,revision:next.revision,generation,answers:structuredClone(answers)};
   }catch{disconnect();return null;}
  }
  return {load,enqueue,flush,refresh,check,disconnect,view,
-  isCheckCurrent(result:ConfirmedCheck){return !closed&&!storageFault&&!pending.length&&!running&&status==='saved'&&!!confirmed&&!confirmed.completed&&confirmed.revision===result.revision;},
+  isCheckCurrent(result:ConfirmedCheck){return !closed&&!storageFault&&!pending.length&&!running&&status==='saved'&&!!confirmed&&!confirmed.completed&&confirmed.revision===result.revision&&generation===result.generation;},
   close(){closed=true;credentials.clear();generation++;}
  };
 }
