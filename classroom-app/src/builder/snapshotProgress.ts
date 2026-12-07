@@ -82,15 +82,16 @@ export function createSnapshotProgress(supabase:Pick<SupabaseClient,'rpc'>,scope
    if(state)storage?.setItem(key,JSON.stringify(record(state)));else storage?.removeItem(key);
   }catch{/* The exit warning still protects in-memory pending edits. */}
  }
- async function load(){
+ async function load():Promise<ProgressState>{
   if(!supabase)throw Error('Supabase unavailable');
   const {data,error}=await supabase.rpc('get_snapshot_progress_with_status',args);
   if(error)throw error;
-  if(!data||!Number.isSafeInteger(data.revision)||!validState(data.state))throw Error('Invalid progress response');
+  const state:unknown=data?.state;
+  if(!data||!Number.isSafeInteger(data.revision)||!validState(state))throw Error('Invalid progress response');
   revision=data.revision;
-  baseline=data.state;
+  baseline=state;
   observeCompletion(data);
-  return baseline;
+  return state;
  }
  function adopt(base:ProgressState,local:ProgressState,remote:ProgressState,rev:number,preferLocal=false){
   const next=preferLocal&&!held.size
@@ -152,13 +153,14 @@ export function createSnapshotProgress(supabase:Pick<SupabaseClient,'rpc'>,scope
   const before=revision;
   const {data,error}=await supabase.rpc('get_snapshot_progress_with_status',args);
   if(error)throw error;
-  if(!data||!Number.isSafeInteger(data.revision)||!validState(data.state))throw Error('Invalid progress response');
+  const state:unknown=data?.state;
+  if(!data||!Number.isSafeInteger(data.revision)||!validState(state))throw Error('Invalid progress response');
   observeCompletion(data);
   if(completed||blocked||pending||running||revision!==before||!canApply())return null;
   if(data.revision<=before)return null;
-  revision=data.revision;baseline=data.state;
-  if(heldDraft&&held.size){heldDraft=overlayGroups(baseline,heldDraft,held);journal();return heldDraft;}
-  return baseline;
+  revision=data.revision;baseline=state;
+  if(heldDraft&&held.size){heldDraft=overlayGroups(state,heldDraft,held);journal();return heldDraft;}
+  return state;
  }
  return {load,refresh,exportPending(){
   if(revision===null)return [];
