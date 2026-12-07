@@ -2564,3 +2564,27 @@ html[data-theme] #student-live-material[data-compact-student-live] .pp-student-l
 .pp-language-select:focus-visible{outline:2px solid #8a64c2;outline-offset:2px;}
 html[data-theme="dark"] .pp-language-select{color-scheme:dark;background:var(--pp-dark-surface-raised,#393245);color:var(--pp-dark-text,#f4eef9);border-color:var(--pp-dark-border,#51475f);}
 .pp-student-language-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 12px;min-height:40px;font-size:inherit;}
+
+
+/* Learner lesson header: navigation and elapsed time beside the brand;
+   status and learning tools remain at the opposite end. The React portal
+   wrapper is layout-transparent so the non-interactive timer can be ordered
+   independently without moving or remounting its DOM node. */
+html[data-theme] #student-live-material[data-compact-student-live]:not([data-mode="homework"]) .pp-student-live-header .pp-student-header-actions{
+ flex:1 1 0!important;justify-content:flex-start!important;min-width:0!important;margin-left:0!important;
+}
+html[data-theme] #student-live-material[data-compact-student-live]:not([data-mode="homework"]) .pp-student-live-header [data-pp-live-actions]{
+ display:contents!important;
+}
+html[data-theme] #student-live-material[data-compact-student-live]:not([data-mode="homework"]) .pp-student-header-actions>.pp-student-return{order:0!important;flex:0 0 auto!important;}
+html[data-theme] #student-live-material[data-compact-student-live]:not([data-mode="homework"]) [data-pp-live-actions]>.pp-calendar-timer{order:1!important;flex:0 0 auto!important;margin:0!important;}
+html[data-theme] #student-live-material[data-compact-student-live]:not([data-mode="homework"]) .pp-student-header-actions>[data-pp-live-status]{order:2!important;margin-inline-start:auto!important;}
+html[data-theme] #student-live-material[data-compact-student-live]:not([data-mode="homework"]) .pp-student-header-actions>[data-pp-live-pointer]{order:3!important;}
+html[data-theme] #student-live-material[data-compact-student-live]:not([data-mode="homework"]) [data-pp-live-actions]>.mb-preview-vocabulary-button{order:4!important;flex:0 0 auto!important;}
+html[data-theme] #student-live-material[data-compact-student-live]:not([data-mode="homework"]) [data-pp-live-actions]>.mb-preview-notebook-button{order:5!important;flex:0 0 auto!important;}
+@media(max-width:780px){
+ html[data-theme] #student-live-material[data-compact-student-live]:not([data-mode="homework"]) .pp-student-live-header .pp-student-header-actions{
+  flex:1 1 100%!important;
+ }
+ html[data-theme] #student-live-material[data-compact-student-live]:not([data-mode="homework"]) .pp-student-header-actions>[data-pp-live-status]{margin-inline-start:0!important;}
+}
