@@ -2216,7 +2216,7 @@ function startPublicJoinPolling(studentId){
   if(!canPoll()||running)return;
   running=true;
   try{const {data,error}=await ppStudentRpc('get_public_student_live_status',{p_student_id:studentId});
-   if(!error&&Array.isArray(data)){const next=new Map(data.map(x=>[String(x.calendar_lesson_id),x]));publicLiveStatusReady=true;publicStudentLiveStatuses=next;renderPublicStudentCalendar();updatePublicJoinButton();}
+   if(!error&&Array.isArray(data)){const next=new Map(data.map(x=>[String(x.calendar_lesson_id),x]));for(const [calendarLessonId,row] of next){if(row.status!==publicStudentLiveStatuses.get(calendarLessonId)?.status&&['completed','cancelled','finished'].includes(row.status))window.dispatchEvent?.(new CustomEvent('classroom:lesson-timer-status',{detail:{calendarLessonId,status:row.status}}));}publicLiveStatusReady=true;publicStudentLiveStatuses=next;renderPublicStudentCalendar();updatePublicJoinButton();}
   }catch(e){console.warn('Live lesson status refresh failed',e);}
   finally{
    running=false;
@@ -2672,13 +2672,14 @@ function showPublicLessonMaterial(data,studentId,lessonId){
  function mountMaterial(next){
    overlay._classroomCleanup?.();
    const calendarLesson=publicStudentLessons.find(row=>String(row.id)===String(lessonId));
-   overlay._classroomCleanup=window.mountProfiProfitStudentLesson(host,next.plan,supabaseClient,next.session_id,Number(lessonId),next.snapshot_id,studentId,!!next.snapshot_id&&next.status!=='active',calendarLesson?{date:calendarLesson.date,time:calendarLesson.time,timezone:calendarLesson.timezone,duration:calendarLesson.duration}:undefined);
+   overlay._classroomCleanup=window.mountProfiProfitStudentLesson(host,next.plan,supabaseClient,next.session_id,Number(lessonId),next.snapshot_id,studentId,!!next.snapshot_id&&next.status!=='active',{date:calendarLesson?.date,time:calendarLesson?.time,timezone:calendarLesson?.timezone,duration:calendarLesson?.duration,calendarLessonId:lessonId,sessionStatus:next.status??publicStudentLiveStatuses.get(String(lessonId))?.status});
  }
  if(typeof window.mountProfiProfitStudentLesson==='function')mountMaterial(data);
  else{if(typeof ppShowContentSkeleton==='function')ppShowContentSkeleton(host,'lesson');else host.textContent='Loading Classroom…';let count=0;const wait=setInterval(()=>{if(!host.isConnected){clearInterval(wait);return;}if(typeof window.mountProfiProfitStudentLesson==='function'){clearInterval(wait);mountMaterial(data);}else if(++count>30){clearInterval(wait);host.textContent='Classroom is unavailable. Please refresh the page.';}},300);}
  const readMaterial=ppConditionalStudentReader('get_public_student_lesson_material',studentId,lessonId,ppLiveMaterialVersions.get(data));
  ppPollConnected(host,()=>readMaterial(next=>{
    if(!host.isConnected||typeof window.mountProfiProfitStudentLesson!=='function')return false;
+   if(next?.status&&['completed','cancelled','finished'].includes(next.status))window.dispatchEvent(new CustomEvent('classroom:lesson-timer-status',{detail:{sessionId:next.session_id,status:next.status}}));
    if(!next?.plan)return;
    const signature=JSON.stringify([next.session_id,next.snapshot_id,next.snapshot_id?next.status:null,next.plan]);
    if(signature===materialSignature)return;
