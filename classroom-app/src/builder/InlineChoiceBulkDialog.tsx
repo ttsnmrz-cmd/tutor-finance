@@ -50,6 +50,7 @@ export function InlineChoiceBulkDialog({block,onApply,onClose,renderPreview,exte
   manualSwitchRef.current=()=>{
    if(draft===original){onClose();return;}
    if(next){onApply(next);return;}
+   document.querySelector<HTMLElement>('.mb-inline-bulk [role="alert"]')?.scrollIntoView({block:'nearest'});
    // An invalid draft stays visible; only the explicit Cancel action discards it.
   };
   return ()=>{manualSwitchRef.current=null;};
@@ -71,11 +72,11 @@ export function InlineChoiceBulkDialog({block,onApply,onClose,renderPreview,exte
  return <section className="mb-inline-bulk" aria-label={t('bulk.edit')}>
   {!externalHelp&&<div className="mb-inline-bulk-top"><InlineChoiceSyntaxHelp/></div>}
   <textarea autoFocus rows={8} aria-label={t('inlineChoice.exerciseText')} aria-invalid={!!error||formattingInvalid} value={draft} onChange={e=>{setDraft(e.target.value);setPreview(false);}}/>
-  {manualSwitchRef&&<p className="mb-help">{t('bulk.applyManual')}</p>}
+  {manualSwitchRef&&<>{(needsReplacement)?<p className="mb-help" role="alert">{getLanguage()==='ru'?'Изменения пока не применены: сохранение исходного оформления невозможно. Исправьте текст или выберите «'+t('bulk.replaceText')+'» (оформление может быть потеряно).':getLanguage()==='pl'?'Zmiany nie zostały zastosowane: nie można zachować formatowania. Popraw tekst lub wybierz „'+t('bulk.replaceText')+'” (formatowanie może zostać utracone).':'Changes not applied: original formatting cannot be preserved. Revise the text or choose “'+t('bulk.replaceText')+'” (formatting may be lost).'}</p>:(error||formattingInvalid)?null:<p className="mb-help">{t('bulk.applyManual')}</p>}</>}
   <p role="status">{t('bulk.choicesFound')}: {parsed.count}</p>
   {error&&<p role="alert">{error}</p>}
   {formattingInvalid&&<p role="alert">{t('bulk.markerSafety')}</p>}
-  {needsReplacement&&<p className="mb-help">{t('bulk.choiceFormatUnsafe')}</p>}
+  {!manualSwitchRef&&needsReplacement&&<p role="alert" className="mb-help">{t('bulk.choiceFormatUnsafe')}</p>}
   <div className="mb-dialog-actions">
    <button type="button" disabled={!next} onClick={()=>setPreview(open=>!open)} aria-expanded={preview}>{t('builder.preview')}</button>
    <button type="button" onClick={onClose}>{t('common.cancel')}</button>
