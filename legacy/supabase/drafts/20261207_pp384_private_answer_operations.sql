@@ -8,6 +8,7 @@ CREATE TABLE public.pp384_answer_versions (
  revision bigint NOT NULL CHECK(revision>=0),
  barrier bigint NOT NULL CHECK(barrier>=0 AND barrier<=revision),
  targets jsonb NOT NULL DEFAULT '{}' CHECK(jsonb_typeof(targets)='object'),
+ target_writers jsonb NOT NULL DEFAULT '{}' CHECK(jsonb_typeof(target_writers)='object'),
  PRIMARY KEY(session_id,snapshot_id,student_id),
  FOREIGN KEY(session_id,snapshot_id,student_id)
   REFERENCES public.live_snapshot_progress(session_id,snapshot_id,student_id) ON DELETE CASCADE
@@ -167,6 +168,8 @@ DECLARE
  receipt public.pp384_answer_receipts%ROWTYPE;
  actor_role text:=CASE WHEN p_access_token IS NULL THEN 'teacher' ELSE 'student' END;
  result jsonb; outcome text; next_revision bigint;
+ effective_targets jsonb; actual_targets jsonb; entry record;
+ writer text:=p_op->>'writer'; sequence bigint;
 BEGIN
  PERFORM 1 FROM public.live_sessions WHERE id=p_session_id FOR SHARE;
  IF NOT public.access_snapshot_progress(p_session_id,p_snapshot_id,p_student_id,p_access_token,true)
@@ -174,8 +177,8 @@ BEGIN
  IF p_operation_id IS NULL OR p_op IS NULL OR p_replay IS NULL
  OR octet_length(p_op::text)>65536
  THEN RAISE EXCEPTION 'Invalid answer operation' USING ERRCODE='22023'; END IF;
- -- Current private slice accepts blocks in the original snapshot only.
- -- Public activation must resolve effective appended material and validate each item/value.
+ -- Original material check is preserved for the private core. A separately
+ -- installed protocol adapter supplies effective-material validation.
  IF NOT EXISTS(SELECT 1 FROM public.live_material_snapshots m
  CROSS JOIN LATERAL jsonb_array_elements(m.body->'blocks') b(value)
  WHERE m.id=p_snapshot_id AND m.session_id=p_session_id
@@ -202,15 +205,36 @@ BEGIN
  WHERE session_id=p_session_id AND snapshot_id=p_snapshot_id AND student_id=p_student_id FOR UPDATE;
  IF meta.revision<>progress.revision THEN
   -- A legacy writer changed the state without target metadata.
-  meta.barrier:=progress.revision; meta.targets:='{}'::jsonb;
+  meta.barrier:=progress.revision; meta.targets:='{}'::jsonb; meta.target_writers:='{}'::jsonb;
  END IF;
- result:=public.pp384_reduce_answer_op(progress.state,meta.targets,progress.revision,meta.barrier,p_op,p_replay);
+ effective_targets:=meta.targets; actual_targets:=meta.targets;
+ -- A validated predecessor chain may replay its own earlier accepted edits,
+ -- but never a target last written by a different writer. The wrapper validates
+ -- sequence, writer binding and predecessor receipt before invoking this core.
+ IF writer IS NOT NULL AND p_replay THEN
+  sequence:=(p_op->>'sequence')::bigint;
+  FOR entry IN SELECT * FROM jsonb_each(meta.target_writers) LOOP
+   IF entry.value->>'writer'=writer AND entry.value->>'actor'=actor_role
+   AND (entry.value->>'sequence')::bigint<sequence THEN
+    effective_targets:=jsonb_set(effective_targets,ARRAY[entry.key],to_jsonb(0),true);
+   END IF;
+  END LOOP;
+ END IF;
+ result:=public.pp384_reduce_answer_op(progress.state,effective_targets,progress.revision,meta.barrier,p_op,p_replay);
  outcome:=result->>'status'; next_revision:=(result->>'revision')::bigint;
  IF outcome='accepted' THEN
+  FOR entry IN SELECT * FROM jsonb_each(result->'targets') LOOP
+   IF (entry.value#>>'{}')::bigint=next_revision THEN
+    actual_targets:=jsonb_set(actual_targets,ARRAY[entry.key],entry.value,true);
+    IF writer IS NOT NULL THEN
+     meta.target_writers:=jsonb_set(meta.target_writers,ARRAY[entry.key],jsonb_build_object('writer',writer,'actor',actor_role,'sequence',(p_op->>'sequence')::bigint),true);
+    ELSE meta.target_writers:=meta.target_writers-entry.key; END IF;
+   END IF;
+  END LOOP;
   UPDATE public.live_snapshot_progress SET state=result->'state',revision=next_revision,updated_at=now()
   WHERE session_id=p_session_id AND snapshot_id=p_snapshot_id AND student_id=p_student_id;
  END IF;
- UPDATE public.pp384_answer_versions SET revision=next_revision,barrier=meta.barrier,targets=result->'targets'
+ UPDATE public.pp384_answer_versions SET revision=next_revision,barrier=meta.barrier,targets=actual_targets,target_writers=meta.target_writers
  WHERE session_id=p_session_id AND snapshot_id=p_snapshot_id AND student_id=p_student_id;
  INSERT INTO public.pp384_answer_receipts(session_id,snapshot_id,student_id,operation_id,actor,operation,outcome,revision)
  VALUES(p_session_id,p_snapshot_id,p_student_id,p_operation_id,actor_role,p_op,outcome,next_revision);
