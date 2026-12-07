@@ -253,3 +253,7 @@ html[data-theme="dark"] .mb-builder .mb-vocab-trainer .mb-vocab-trainer-modes>bu
 #pp-vocabulary-dialog .pp-vocabulary-toolbar-popover button span{width:14px;flex:none;text-align:center;}
 #pp-vocabulary-dialog .pp-vocabulary-preview-command .pp-vocabulary-icon:focus-visible,#pp-vocabulary-dialog .pp-vocabulary-toolbar-popover button:focus-visible{outline:2px solid #9262ce;outline-offset:1px;}
 @media(max-width:600px){#pp-vocabulary-dialog .pp-vocabulary-preview-command .pp-vocabulary-right-actions{flex:0 1 auto;}#pp-vocabulary-dialog .pp-vocabulary-preview-command .pp-vocabulary-filters{gap:4px;}#pp-vocabulary-dialog .pp-vocabulary-preview-command .pp-vocabulary-icon{width:34px!important;min-width:34px!important;}}
+
+/* Readable glyphs without enlarging the compact vocabulary controls. */
+#pp-vocabulary-dialog .pp-vocabulary-filters .pp-vocabulary-icon>svg{width:24px!important;height:24px!important;min-width:24px;min-height:24px;max-width:24px;max-height:24px;flex-shrink:0;}
+#pp-vocabulary-dialog .pp-vocabulary-filters .pp-vocabulary-add-menu,#pp-vocabulary-dialog .pp-vocabulary-top-row [data-vocabulary-close]{font-size:26px!important;line-height:1!important;}

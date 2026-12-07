@@ -25,6 +25,8 @@ if(new URLSearchParams(location.search).has('test')){
  const q=s=>document.querySelector(s),click=s=>{check(q(s),'missing '+s);flushSync(()=>q(s).click());};
  try{
   await wait(()=>q('.pp-vocabulary-add-menu'));
+  for(const name of ['sort-toggle','group-toggle','collapse-all']){const control=q('.pp-vocabulary-'+name),glyph=control.querySelector('svg'),r=glyph.getBoundingClientRect(),b=control.getBoundingClientRect();check(r.width>=23.5&&r.height>=23.5&&r.width<=b.width-2&&r.height<=b.height-2,'toolbar icon size '+name);check(b.width>=34&&b.width<=38&&b.height===38,'compact button dimensions '+name);}
+  for(const selector of ['.pp-vocabulary-add-menu','[data-vocabulary-close]'])check(parseFloat(getComputedStyle(q(selector)).fontSize)>=25,'add/close glyph too small');
   check(!q('.pp-vocabulary-preview-save')&&!q('.pp-vocabulary-add')&&!q('.pp-vocabulary-sort-toggle select'),'idle header not compact');
   const missing=q('input[aria-label="Practise ground crew"]');check(missing&&!missing.disabled&&missing.checked,'grouped incomplete word not selectable');
   click('.pp-vocabulary-group-practice');check(q('.pp-vocabulary-practice-warning')?.textContent.includes('1.')&&!q('.mb-vocab-flashcard'),'group practice did not validate missing translation');
