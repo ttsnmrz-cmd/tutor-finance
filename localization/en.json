@@ -714,5 +714,11 @@
   "exchange.importError.readFailure": "Choose the JSON file again or paste its contents.",
   "exchange.importError.saveFailure": "Check your connection and any media attachments, then retry Import. If the problem persists, contact support.",
   "exchange.importError.closeFailure": "Try closing the import again. If the problem persists, contact support.",
-  "exchange.importError.technical": "Validation error"
+  "exchange.importError.technical": "Validation error",
+  "bulk.switch.format": "Changes applied. Some original formatting could not be retained.",
+  "bulk.switch.syntax": "Manual Input shows the last valid version. Your unfinished draft is retained in Bulk Edit.",
+  "bulk.switch.formatPreview": "Manual Input will apply these changes; some original formatting may be lost.",
+  "bulk.switch.assets": "Manual Input opened without removing images or answer fields. Your changes remain in the Bulk Edit draft.",
+  "bulk.switch.assetsPreview": "Switching is available. To protect images and answer fields, changes will remain in the Bulk Edit draft.",
+  "bulk.switch.syntaxPreview": "Manual Input is available. If you switch now, this unfinished draft will remain in Bulk Edit."
 }

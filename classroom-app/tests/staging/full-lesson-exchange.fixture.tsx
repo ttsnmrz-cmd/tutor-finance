@@ -173,6 +173,45 @@ try{
  assert(spoiler,'Spoiler missing in table preview');
  spoiler!.click();await delay();
  assert(spoiler!.getAttribute('aria-pressed')==='true','Table spoiler must open on click');
+ // Legacy MARK import, editor save and reopen, with native and Markdown regressions.
+ const legacyPlain='Legacy bold native';
+ const legacy={...markdown,id:'legacy-mark-regression',content:legacyPlain,editorFormatting:{content:{plain:legacyPlain,html:'<mark id="unsafe" onclick="alert(1)" style="background-color:red" data-spoiler="true">Legacy <strong>bold</strong></mark> <span style="background-color:#F3DFAB">native</span>'}}};
+ const markdownHighlight={...markdown,id:'markdown-highlight-regression',content:'**Bold** ==word=='};
+ root.render(<ImportDialog kind="exercises" plan={saved!} initialStage={saved!.stages[0].id} onClose={()=>root.render(null)} onImport={async exchange=>{
+  if(exchange.kind!=='exercises')throw Error('wrong mode');
+  saved=appendExercises(saved!,saved!.stages[0].id,exchange.blocks);
+ }}/>);
+ await delay();
+ await fill({format:example.format,version:example.version,kind:'exercises',blocks:[legacy,markdownHighlight]});
+ assert(!button('Import')?.disabled,'Legacy highlight import rejected: '+(document.querySelector('[role=alert]')?.textContent||'no diagnostic'));
+ button('Import')!.click();await delay();
+ assert(button('Close'),'Legacy highlight import did not complete');
+ button('Close')!.click();await delay();
+ let legacyBlock=saved!.blocks.at(-2)!;
+ const mdBlock=saved!.blocks.at(-1)!;
+ assert(legacyBlock.content===legacyPlain,'Legacy plain text changed');
+ let legacyEdit:{plain:string;html:string}|undefined;
+ root.render(<RichTextField label="Legacy highlight" value={legacyBlock.content} html={formatOf(legacyBlock,'content',legacyBlock.content)} onChange={(plain,html)=>{legacyEdit={plain,html};}}/>);
+ await delay();
+ const legacyField=document.querySelector<HTMLElement>('.mb-rich-input')!;
+ legacyField.dispatchEvent(new Event('input',{bubbles:true}));await delay();
+ assert(legacyEdit?.plain===legacyPlain&&legacyEdit.html.includes('background-color'),'Editor save lost legacy highlight');
+ legacyBlock={...legacyBlock,content:legacyEdit!.plain,editorFormatting:{...legacyBlock.editorFormatting,content:legacyEdit!}};
+ localStorage.setItem('pp:exchange:legacy-mark',JSON.stringify(legacyBlock));
+ root.render(null);await delay();
+ legacyBlock=JSON.parse(localStorage.getItem('pp:exchange:legacy-mark')!);
+ localStorage.removeItem('pp:exchange:legacy-mark');
+ root.render(<>{[legacyBlock,mdBlock].map((block,i)=><div key={i}><section id={'highlight-builder-'+i}><RichTextField label="Highlight" value={block.content} html={formatOf(block,'content',block.content)} onChange={()=>{}}/></section><section id={'highlight-preview-'+i}><FormattedText text={block.content} html={formatOf(block,'content',block.content)}/></section></div>)}</>);
+ await delay();
+ for(const mode of ['builder','preview']){
+  const host=document.getElementById('highlight-'+mode+'-0')!;
+  const highlights=[...host.querySelectorAll<HTMLElement>('span')].filter(n=>n.style.backgroundColor==='rgb(243, 223, 171)');
+  assert(highlights.some(n=>n.textContent==='Legacy bold')&&highlights.some(n=>n.textContent==='native'),'Legacy or native highlight missing in '+mode);
+  assert(host.querySelector('strong')?.textContent==='bold','Nested bold missing in '+mode);
+  assert(!host.querySelector('mark,#unsafe,[onclick],[data-spoiler]'),'Unsafe legacy attributes survived in '+mode);
+  const mdHost=document.getElementById('highlight-'+mode+'-1')!;
+  assert(mdHost.querySelector('strong')?.textContent==='Bold'&&[...mdHost.querySelectorAll<HTMLElement>('span')].some(n=>n.textContent==='word'&&!!n.style.backgroundColor),'Markdown highlight or bold missing in '+mode);
+ }
  // Check semantic Markdown in both the editor and shared renderer.
  const semanticSource={...markdown,content:'> **Remember** this.\n\n---\n\nUse '+String.fromCharCode(96)+'a*b'+String.fromCharCode(96)+'.\n\n~~~js\n# Literal code\n**literal** <tag>\n~~~\n\n- [x] Read\n- [ ] Discuss'};
  const semantic=appendExercises(saved!,saved!.stages[0].id,[semanticSource]).blocks.at(-1)!;

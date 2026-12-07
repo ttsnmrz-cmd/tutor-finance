@@ -717,7 +717,13 @@
       "exchange.importError.readFailure": "Choose the JSON file again or paste its contents.",
       "exchange.importError.saveFailure": "Check your connection and any media attachments, then retry Import. If the problem persists, contact support.",
       "exchange.importError.closeFailure": "Try closing the import again. If the problem persists, contact support.",
-      "exchange.importError.technical": "Validation error"
+      "exchange.importError.technical": "Validation error",
+      "bulk.switch.format": "Changes applied. Some original formatting could not be retained.",
+      "bulk.switch.syntax": "Manual Input shows the last valid version. Your unfinished draft is retained in Bulk Edit.",
+      "bulk.switch.formatPreview": "Manual Input will apply these changes; some original formatting may be lost.",
+      "bulk.switch.assets": "Manual Input opened without removing images or answer fields. Your changes remain in the Bulk Edit draft.",
+      "bulk.switch.assetsPreview": "Switching is available. To protect images and answer fields, changes will remain in the Bulk Edit draft.",
+      "bulk.switch.syntaxPreview": "Manual Input is available. If you switch now, this unfinished draft will remain in Bulk Edit."
     },
     "ru": {
       "navigation.dashboard": "Главная",
@@ -1435,7 +1441,13 @@
       "exchange.importError.readFailure": "Выберите JSON-файл повторно или вставьте его содержимое.",
       "exchange.importError.saveFailure": "Проверьте подключение и медиафайлы, затем повторите импорт. Если проблема сохраняется, обратитесь в поддержку.",
       "exchange.importError.closeFailure": "Попробуйте закрыть импорт повторно. Если проблема сохраняется, обратитесь в поддержку.",
-      "exchange.importError.technical": "Ошибка проверки"
+      "exchange.importError.technical": "Ошибка проверки",
+      "bulk.switch.format": "Изменения применены. Часть исходного оформления не удалось сохранить.",
+      "bulk.switch.syntax": "В ручном вводе показана последняя корректная версия. Незавершённый черновик сохранён в массовом вводе.",
+      "bulk.switch.formatPreview": "При переходе изменения применятся. Часть оформления может потеряться.",
+      "bulk.switch.assets": "Ручной ввод открыт без удаления картинок и полей ответов. Изменения остались в черновике массового ввода.",
+      "bulk.switch.assetsPreview": "Переключение доступно. Чтобы не потерять картинки и поля ответов, изменения останутся в черновике массового ввода.",
+      "bulk.switch.syntaxPreview": "Ручной ввод доступен. При переходе незавершённый черновик останется в массовом вводе."
     },
     "pl": {
       "navigation.dashboard": "Pulpit",
@@ -2153,7 +2165,13 @@
       "exchange.importError.readFailure": "Wybierz ponownie plik JSON lub wklej jego zawartość.",
       "exchange.importError.saveFailure": "Sprawdź połączenie i załączniki multimedialne, a następnie ponów import. Jeśli problem nie ustąpi, skontaktuj się z pomocą techniczną.",
       "exchange.importError.closeFailure": "Spróbuj ponownie zamknąć import. Jeśli problem nie ustąpi, skontaktuj się z pomocą techniczną.",
-      "exchange.importError.technical": "Błąd walidacji"
+      "exchange.importError.technical": "Błąd walidacji",
+      "bulk.switch.format": "Zmiany zastosowano. Nie udało się zachować części formatowania.",
+      "bulk.switch.syntax": "Tryb ręczny pokazuje ostatnią poprawną wersję. Szkic pozostał w edycji zbiorczej.",
+      "bulk.switch.formatPreview": "Przejście do trybu ręcznego zastosuje zmiany; część formatowania może zostać utracona.",
+      "bulk.switch.assets": "Tryb ręczny otwarto bez usuwania obrazów i pól odpowiedzi. Zmiany pozostały w szkicu.",
+      "bulk.switch.assetsPreview": "Przełączenie jest dostępne. Zmiany pozostaną w szkicu, aby chronić obrazy i pola odpowiedzi.",
+      "bulk.switch.syntaxPreview": "Tryb ręczny jest dostępny. Po przełączeniu niedokończony szkic pozostanie w edycji zbiorczej."
     }
   };
   // END GENERATED SHARED MESSAGES

@@ -4,6 +4,8 @@ import {formatOf} from './textFormatting';
 import {getLanguage,t} from '../i18n';
 import {materializeInlineChoices,parseInlineChoices,serializeInlineChoices} from './inlineChoiceBulk';
 import {exportBulkMarkdown,formattedBulkBlock,resolveBulkMarkdown} from './bulkMarkdown';
+import {replaceInlineFormatting,losesEmbeddedContent} from './inlineChoiceBulkFormatting';
+import {bulkSwitchMessage,BulkSwitchNotice} from './BulkSwitchNotice';
 
 const syntax='[Option 1 | *Correct option | Option 3]';
 const example='We [go | *went | have gone] to the cinema yesterday.';
@@ -28,10 +30,10 @@ export function InlineChoiceSyntaxHelp(){
    </div>;
 }
 
-export function InlineChoiceBulkDialog({block,onApply,onClose,renderPreview,externalHelp=false,manualSwitchRef}:{manualSwitchRef?:MutableRefObject<(()=>void)|null>;externalHelp?:boolean;block:Block;onApply:(block:Block)=>void;onClose:()=>void;renderPreview:(block:Block)=>React.ReactNode}){
+export function InlineChoiceBulkDialog({block,onApply,onClose,renderPreview,externalHelp=false,manualSwitchRef,resumedDraft,onSuspend,onNotice}:{resumedDraft?:string;onSuspend?:(draft:string,reason:'syntax'|'assets')=>void;onNotice?:(message:string)=>void;manualSwitchRef?:MutableRefObject<(()=>void)|null>;externalHelp?:boolean;block:Block;onApply:(block:Block)=>void;onClose:()=>void;renderPreview:(block:Block)=>React.ReactNode}){
  const exported=useMemo(()=>exportBulkMarkdown(block,'choice'),[block]);
  const original=exported??serializeInlineChoices(block);
- const [draft,setDraft]=useState(()=>original);
+ const [draft,setDraft]=useState(()=>resumedDraft??original);
  const hasExisting=!!(block.content.trim()||block.items.length||/data-mec-image|data-answer-field|<table\b/i.test(formatOf(block,'content',block.content)||''));
  const [preview,setPreview]=useState(false);
  const ru=getLanguage()==='ru';
@@ -43,14 +45,19 @@ export function InlineChoiceBulkDialog({block,onApply,onClose,renderPreview,exte
  const next=useMemo(()=>unchanged?block:formatted?resolveBulkMarkdown(block,formatted,exported!==null):null,[block,unchanged,formatted,exported]);
  const formattingInvalid=!unchanged&&!!materialized&&!formatted;
  const needsReplacement=!!formatted&&!next;
+ const fallback=materialized?(formatted??replaceInlineFormatting(block,materialized)):null;
+ const switchCandidate=next??fallback;
+ const assetRisk=!!switchCandidate&&!unchanged&&losesEmbeddedContent(block,switchCandidate);
  // The Manual Input tab is another view of the same exercise. Commit valid
- // edits when switching; keep invalid or unsafe drafts visible until resolved.
+ // edits when switching; fall back to plain formatting or suspend invalid syntax.
  useLayoutEffect(()=>{
   if(!manualSwitchRef)return;
   manualSwitchRef.current=()=>{
    if(draft===original){onClose();return;}
+   if(assetRisk&&onSuspend){onSuspend(draft,'assets');return;}
    if(next){onApply(next);return;}
-   // An invalid draft stays visible; only the explicit Cancel action discards it.
+   if(materialized){onNotice?.(bulkSwitchMessage('format'));onApply(formatted??replaceInlineFormatting(block,materialized));return;}
+   if(onSuspend){onSuspend(draft,'syntax');return;}onClose();
   };
   return ()=>{manualSwitchRef.current=null;};
  });
@@ -70,16 +77,16 @@ export function InlineChoiceBulkDialog({block,onApply,onClose,renderPreview,exte
   '';
  return <section className="mb-inline-bulk" aria-label={t('bulk.edit')}>
   {!externalHelp&&<div className="mb-inline-bulk-top"><InlineChoiceSyntaxHelp/></div>}
+  {manualSwitchRef&&!unchanged&&(!next||assetRisk)&&<BulkSwitchNotice message={bulkSwitchMessage(assetRisk?'assetsPreview':materialized?'formatPreview':'syntaxPreview')+(error?' '+error:'')}/>}
   <textarea autoFocus rows={8} aria-label={t('inlineChoice.exerciseText')} aria-invalid={!!error||formattingInvalid} value={draft} onChange={e=>{setDraft(e.target.value);setPreview(false);}}/>
-  {manualSwitchRef&&<p className="mb-help">{t('bulk.applyManual')}</p>}
   <p role="status">{t('bulk.choicesFound')}: {parsed.count}</p>
-  {error&&<p role="alert">{error}</p>}
+  {!manualSwitchRef&&error&&<p role="alert">{error}</p>}
   {formattingInvalid&&<p role="alert">{t('bulk.markerSafety')}</p>}
-  {needsReplacement&&<p className="mb-help">{t('bulk.choiceFormatUnsafe')}</p>}
+  {!manualSwitchRef&&needsReplacement&&<p role="alert" className="mb-help">{t('bulk.choiceFormatUnsafe')}</p>}
   <div className="mb-dialog-actions">
    <button type="button" disabled={!next} onClick={()=>setPreview(open=>!open)} aria-expanded={preview}>{t('builder.preview')}</button>
    <button type="button" onClick={onClose}>{t('common.cancel')}</button>
-   {needsReplacement&&<button type="button" onClick={replaceEntire}>{t('bulk.replaceText')}</button>}
+   {!manualSwitchRef&&needsReplacement&&<button type="button" onClick={replaceEntire}>{t('bulk.replaceText')}</button>}
    {!manualSwitchRef&&<button type="button" className="primary" disabled={!next} onClick={()=>{if(next)onApply(next);}}>{t('common.apply')}</button>}
   </div>
   {preview&&next&&<section aria-label={t('builder.preview')} className="mb-inline-bulk-preview">{renderPreview(next)}</section>}
