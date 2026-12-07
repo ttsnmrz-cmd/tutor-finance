@@ -1,0 +1,272 @@
+// Optional, explicitly enabled integration. No network request on normal login.
+(function(){
+ const attemptKey='pp-google-calendar-attempt-v1',callbackKey='pp-google-calendar-callback-v1';
+ const proofPattern=/^[A-Za-z0-9_-]{43}$/;
+ const ttl=10*60*1000;
+ const read=(storage,key)=>{try{return JSON.parse(storage.getItem(key)||'null');}catch{return null;}};
+ const remove=(storage,key)=>{try{storage.removeItem(key);}catch{}};
+ const proof=()=>btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(32)))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+ const currentTeacher=()=>window.currentUser?.id||null;
+ const enabled=()=>window.PP_GOOGLE_CALENDAR_ENABLED===true;
+ const tr=id=>window.ppSharedMessage?.('calendarIntegration.'+id)||id;
+ const make=(tag,cls='',value='')=>{const el=document.createElement(tag);if(cls)el.className=cls;if(value)el.textContent=value;return el;};
+ function createController({root,actor=currentTeacher,call,storage=sessionStorage,navigate=url=>location.assign(url),confirm,confirmLinks=async()=>false,confirmImports=async()=>false,afterImport=async()=>{},now=()=>Date.now()}){
+  let teacher=null,status=null,calendars=null,events=null,mapping=null,selectedLinks=new Map(),selectedImports=new Map(),busy=false,error=null,notice=null,sequence=0,disposed=false;
+  const isCurrent=(id,seq)=>!disposed&&teacher===id&&actor()===id&&sequence===seq;
+  const setError=e=>{error=e?.code==='reconnect_required'?'reconnect':e?.code==='integration_not_enabled'?'disabled':e?.code==='invalid_or_expired_state'?'expired':['stale_calendar_generation','stale_link_review','stale_import_review'].includes(e?.code)?'stale':'failed';};
+  function render(){
+   if(disposed||!teacher||actor()!==teacher){root.replaceChildren();return;}
+   root.replaceChildren();
+   const heading=make('div','flex items-start justify-between gap-3 flex-wrap');
+   const left=make('div');
+   left.append(make('h3','text-lg font-bold',tr('title')),make('p','text-sm text-slate-500',tr('description')));
+   heading.append(left,make('span','text-xs font-semibold rounded-lg border px-2 py-1',tr(status?.mode==='google'?'googleMode':'nativeMode')));
+   root.append(heading);
+   const detail=make('p','text-sm text-slate-500',tr('previewOnly'));
+   root.append(detail);
+   if(error){const el=make('p','text-sm text-red-600',tr(error));el.setAttribute('role','alert');root.append(el);}
+   if(notice){const el=make('p','text-sm text-slate-500',tr(notice));el.setAttribute('role','status');root.append(el);}
+   if(busy){const el=make('p','text-sm text-slate-500',tr('loading'));el.setAttribute('role','status');root.append(el);}
+   const actions=make('div','flex items-center flex-wrap gap-3');
+   const add=(id,fn,primary=false)=>{
+    const b=make('button',(primary?'primary-btn ':'border ')+'rounded-xl px-3 py-2 text-sm font-semibold',tr(id));b.type='button';b.disabled=busy;b.dataset.calendarAction=id;b.addEventListener('click',fn);actions.append(b);
+   };
+   const setup=status?.setup;
+   if(!status){add('refresh',load);root.append(actions);return;}
+   if(setup==='not_started'||setup==='authorizing'){
+    add(setup==='authorizing'?'retryConnect':'connect',begin,true);
+    if(setup==='authorizing')add('disconnect',disconnect);
+   }else if(setup==='consented'){
+    add('loadCalendars',loadCalendars,true);add('disconnect',disconnect);
+   }else if(['authorized','review_ready','active'].includes(setup)){
+    add('loadMapping',loadMapping,true);add('loadEvents',loadEvents);add('disconnect',disconnect);
+   }
+   add('refresh',load);
+   root.append(actions);
+   if(calendars&&setup==='consented'){
+    if(!calendars.length){root.append(make('p','text-sm text-slate-500',tr('noCalendars')));}
+    else{
+     const label=make('label','block text-sm font-semibold',tr('selectCalendar'));
+     const select=make('select','soft-input mt-1 w-full rounded-xl px-3 py-2');
+     select.dataset.calendarPicker='true';select.disabled=busy;
+     const empty=make('option','',tr('chooseCalendar'));empty.value='';select.append(empty);
+     for(const c of calendars){const op=make('option','',c.title||c.id);op.value=c.id;select.append(op);}
+     const b=make('button','primary-btn rounded-xl px-3 py-2 text-sm font-semibold',tr('confirmCalendar'));
+     b.type='button';b.dataset.calendarAction='confirmCalendar';b.disabled=true;select.addEventListener('change',()=>b.disabled=busy||!select.value);
+     b.addEventListener('click',()=>selectCalendar(select.value));label.append(select);root.append(label,b);
+    }
+   }
+   if(mapping){
+    const fmt=new Intl.DateTimeFormat(window.getLanguage?.()||'en',{dateStyle:'medium',timeStyle:'short',...(typeof getTeacherTimezone==='function'?{timeZone:getTeacherTimezone()}:{})});
+    root.append(make('h4','text-sm font-semibold',tr('mappingTitle')+' ('+mapping.groups.length+')'),make('p','text-xs text-slate-500',tr('mappingHint')));
+    const names=new Map();for(const s of mapping.students)names.set(s.name,(names.get(s.name)||0)+1);
+    const toolbar=make('div','flex items-center flex-wrap gap-2');
+    const eligible=mapping.groups.flatMap(g=>g.occurrences).filter(e=>e.review);
+    const all=make('button','border rounded-xl px-3 py-1 text-sm',tr('selectMatches'));all.type='button';all.dataset.calendarAction='selectMatches';all.disabled=busy||!eligible.length;
+    const apply=make('button','primary-btn rounded-xl px-3 py-1 text-sm font-semibold');apply.type='button';apply.dataset.calendarAction='confirmLinks';
+    const update=()=>{apply.disabled=busy||!selectedLinks.size;apply.textContent=tr('confirmLinks')+' ('+selectedLinks.size+')';};
+    all.addEventListener('click',()=>{selectedLinks=new Map(eligible.slice(0,50).map(e=>[e.eventId,e.review]));render();});
+    apply.addEventListener('click',saveLinks);update();toolbar.append(all,apply);root.append(toolbar);
+    const imports=mapping.groups.flatMap(g=>g.occurrences).filter(e=>e.importReview);
+    const importAll=make('button','border rounded-xl px-3 py-1 text-sm',tr('selectImports'));importAll.type='button';importAll.dataset.calendarAction='selectImports';importAll.disabled=busy||!imports.length;
+    const importApply=make('button','primary-btn rounded-xl px-3 py-1 text-sm font-semibold');importApply.type='button';importApply.dataset.calendarAction='confirmImports';
+    const updateImports=()=>{importApply.disabled=busy||!selectedImports.size;importApply.textContent=tr('confirmImports')+' ('+selectedImports.size+')';};
+    importAll.addEventListener('click',()=>{selectedImports=new Map(imports.slice(0,50).map(e=>[e.eventId,e.importReview]));render();});
+    importApply.addEventListener('click',saveImports);updateImports();toolbar.append(importAll,importApply);
+    if(eligible.length>50||imports.length>50)root.append(make('p','text-xs text-slate-500',tr('linkLimit')));
+    const list=make('div','divide-y');
+    for(const g of mapping.groups){
+     const row=make('div','py-2 space-y-2');
+     const line=make('div','flex items-start justify-between gap-2 flex-wrap');
+     const text=make('div');text.append(make('div','text-sm font-semibold',g.title||tr('untitled')),make('div','text-xs text-slate-500',tr(g.kind==='series'?'series':'singleEvent')+' · '+g.count+' · '+fmt.format(g.firstStartMs)));
+     const state=make('span','text-xs text-slate-500',tr('mapping'+g.state[0].toUpperCase()+g.state.slice(1)));line.append(text,state);row.append(line);
+     const controls=make('div','flex items-center gap-3 flex-wrap');
+     const select=make('select','soft-input rounded-xl px-2 py-1 text-sm');
+     select.dataset.mappingId=g.googleId;select.setAttribute('aria-label',tr('chooseStudent'));select.disabled=busy||status?.mode!=='native'||status?.setup!=='authorized';
+     const empty=make('option','',tr('chooseStudent'));empty.value='';select.append(empty);
+     const ignored=make('option','',tr('ignoreEvent'));ignored.value='ignore';select.append(ignored);
+     for(const s of mapping.students){const option=make('option','',s.name+(names.get(s.name)>1?' · '+s.id.slice(-8):''));option.value='student:'+s.id;select.append(option);}
+     const original=g.state==='ignored'?'ignore':g.state==='mapped'?'student:'+g.studentId:'';
+     select.value=original;
+     const save=make('button','primary-btn rounded-xl px-3 py-1 text-sm font-semibold',tr('saveMapping'));save.type='button';save.dataset.mappingSave=g.googleId;save.disabled=true;
+     select.addEventListener('change',()=>save.disabled=busy||!select.value||select.value===original);
+     save.addEventListener('click',()=>saveMapping(g,select.value));controls.append(select,save);row.append(controls);
+     if(g.state==='mapped'){
+      const detail=make('div','text-xs text-slate-500 space-y-1');
+      for(const ev of g.occurrences){
+       const count=ev.candidateLessonIds.length;
+       const label=ev.importReview?tr('importNew')+' · '+tr('lessonPrice')+' '+ev.importReview.price:ev.lessonId&&['unchanged','review_update'].includes(ev.action)?tr('alreadyLinked')+' #'+ev.lessonId:ev.action==='conflict'||count>1?tr('candidateConflict'):ev.action==='review_link_or_import'?(count===1?tr('candidateFound')+' #'+ev.candidateLessonIds[0]:tr('candidateNone')):tr('candidateReview');
+       const text=fmt.format(ev.startMs)+' · '+label+' · '+tr(ev.meetState==='available'?'meetAvailable':'meetMissing');
+       if(ev.review||ev.importReview){
+        const line=make('label','flex items-center gap-2');const cb=make('input');cb.type='checkbox';cb.dataset.linkEvent=ev.eventId;
+        const selection=ev.review?selectedLinks:selectedImports;
+        cb.checked=selection.has(ev.eventId);cb.disabled=busy||status?.mode!=='native'||status?.setup!=='authorized';
+        cb.addEventListener('change',()=>{if(cb.checked){if(selection.size>=50){cb.checked=false;return;}selection.set(ev.eventId,ev.review||ev.importReview);}else selection.delete(ev.eventId);update();updateImports();});
+        line.append(cb,make('span','',text));detail.append(line);
+       }else detail.append(make('div','',text));
+      }
+      detail.className+=' max-h-64 overflow-y-auto';
+      row.append(detail);
+     }
+     list.append(row);
+    }
+    root.append(list);
+    if(!mapping.groups.length)root.append(make('p','text-sm text-slate-500',tr('noEvents')));
+   }
+   if(events){
+    root.append(make('h4','text-sm font-semibold',tr('events')+' ('+events.length+')'));
+    if(!events.length)root.append(make('p','text-sm text-slate-500',tr('noEvents')));
+    const list=make('div','divide-y max-h-80 overflow-y-auto');
+    const fmt=new Intl.DateTimeFormat(window.getLanguage?.()||'en',{dateStyle:'medium',timeStyle:'short',...(typeof getTeacherTimezone==='function'?{timeZone:getTeacherTimezone()}:{})});
+    for(const ev of events.slice(0,100)){
+     const row=make('div','flex flex-wrap justify-between items-center py-2 gap-2');
+     const name=make('div');name.append(make('div','text-sm font-semibold',ev.title||tr('untitled')),make('div','text-xs text-slate-500',fmt.format(ev.startMs)+' · '+ev.duration+' '+tr('minutes')));
+     row.append(name,make('span','text-xs text-slate-500',tr(ev.meetState==='available'?'meetAvailable':'meetMissing')));list.append(row);
+    }
+    root.append(list);
+    if(events.length>100)root.append(make('p','text-xs text-slate-500',tr('limited')));
+   }
+  }
+  async function run(fn){
+   if(busy||!teacher||actor()!==teacher||disposed)return;
+   const id=teacher,seq=++sequence;
+   const guard=()=>isCurrent(id,seq);
+   busy=true;error=null;notice=null;render();
+   try{await fn(guard,id);}catch(e){if(guard())setError(e);}finally{if(guard()){busy=false;render();}}
+  }
+  async function load(){
+   await run(async guard=>{const result=await call({action:'status'});if(guard()){status=result;calendars=null;events=null;mapping=null;selectedLinks.clear();selectedImports.clear();}});
+  }
+  async function begin(){
+   await run(async(guard,id)=>{
+    const browserProof=proof();
+    // Fail before requesting consent if storage is unavailable.
+    storage.setItem(attemptKey,JSON.stringify({teacherId:id,browserProof,createdAt:now()}));
+    remove(storage,callbackKey);
+    const r=await call({action:'begin',browserProof});
+    if(!guard())return;
+    const url=new URL(r.authorizeUrl);
+    const state=url.searchParams.get('state');
+    if(url.origin!=='https://accounts.google.com'||url.pathname!=='/o/oauth2/v2/auth'||!proofPattern.test(state||''))throw Error('Invalid authorization URL');
+    storage.setItem(attemptKey,JSON.stringify({teacherId:id,browserProof,state,createdAt:now()}));
+    navigate(url.href);
+   });
+  }
+  async function finish(){
+   const cb=read(storage,callbackKey);if(!cb)return false;
+   const attempt=read(storage,attemptKey);
+   // Consume in this browser before network. A replay, account switch or
+   // malformed/expired callback never reaches the Edge endpoint.
+   remove(storage,callbackKey);
+   if(!attempt||attempt.teacherId!==teacher||!proofPattern.test(attempt.browserProof||'')||!proofPattern.test(cb.state||'')||attempt.state!==cb.state||!Number.isFinite(attempt.createdAt)||now()-attempt.createdAt<0||now()-attempt.createdAt>ttl||(!cb.cancelled&&(typeof cb.code!=='string'||!cb.code||cb.code.length>8192))){
+    // Do not remove a pending attempt if an unrelated callback arrived.
+    await load();error='expired';render();return true;
+   }
+   remove(storage,attemptKey);
+   await run(async guard=>{
+    const action=cb.cancelled?'cancel':'finalize';
+    const result=await call({action,state:cb.state,browserProof:attempt.browserProof,...(!cb.cancelled?{code:cb.code}:{})});
+    if(guard()){status=result;notice=cb.cancelled?'cancelled':'consented';}
+   });
+   return true;
+  }
+  async function loadCalendars(){
+   await run(async guard=>{const r=await call({action:'calendars'});if(guard())calendars=Array.isArray(r.calendars)?r.calendars:[];});
+  }
+  async function selectCalendar(id){
+   if(!calendars?.some(c=>c.id===id))return;
+   await run(async guard=>{const r=await call({action:'select',calendarId:id});if(guard()){status=r;calendars=null;events=null;mapping=null;selectedLinks.clear();selectedImports.clear();notice='selected';}});
+  }
+  async function loadMapping(){
+   await run(async guard=>{const r=await call({action:'mapping'});if(guard()){mapping=r;selectedLinks.clear();selectedImports.clear();events=null;}});
+  }
+  async function saveMapping(group,value){
+   if(!mapping||!value||!mapping.groups.includes(group))return;
+   const ignored=value==='ignore',studentId=ignored?null:value.startsWith('student:')?value.slice(8):null;
+   if(!ignored&&!mapping.students.some(s=>s.id===studentId))return;
+   const generation=mapping.generation;
+   await run(async guard=>{
+    await call({action:'save_binding',kind:group.kind,googleId:group.googleId,studentId,ignored,generation});
+    if(!guard())return;
+    // The metadata save has committed. Do not retain the old generation even
+    // if refreshing the preview fails.
+    mapping=null;selectedLinks.clear();selectedImports.clear();notice='mappingSaved';
+    const r=await call({action:'mapping'});if(guard())mapping=r;selectedLinks.clear();selectedImports.clear();
+   });
+  }
+  async function saveLinks(){
+   if(!mapping||!selectedLinks.size||busy)return;
+   const id=teacher,generation=mapping.generation,choices=[...selectedLinks.values()];
+   if(!await confirmLinks(choices.length)||actor()!==id||teacher!==id||mapping?.generation!==generation)return;
+   await run(async guard=>{
+    await call({action:'confirm_links',confirmed:true,generation,choices});
+    if(!guard())return;
+    selectedLinks.clear();selectedImports.clear();mapping=null;selectedLinks.clear();selectedImports.clear();notice='linksSaved';
+    const r=await call({action:'mapping'});if(guard())mapping=r;selectedLinks.clear();selectedImports.clear();
+   });
+  }
+  async function saveImports(){
+   if(!mapping||!selectedImports.size||busy||status?.mode!=='native'||status?.setup!=='authorized')return;
+   const id=teacher,generation=mapping.generation,choices=[...selectedImports.values()];
+   if(!await confirmImports(choices.length)||actor()!==id||teacher!==id||mapping?.generation!==generation)return;
+   await run(async guard=>{
+    await call({action:'confirm_imports',confirmed:true,generation,choices});
+    if(!guard())return;
+    selectedImports.clear();selectedLinks.clear();mapping=null;notice='importsSaved';
+    // Reload native calendar only after successful commit. Failure to reload
+    // must not be interpreted as a failed import or trigger automatic retry.
+    try{await afterImport();}catch{if(guard())notice='importsReload';}
+    if(!guard())return;
+    const r=await call({action:'mapping'});if(guard())mapping=r;
+   });
+  }
+  async function loadEvents(){
+   await run(async guard=>{const r=await call({action:'events'});if(guard()){mapping=null;selectedLinks.clear();selectedImports.clear();events=(Array.isArray(r.events)?r.events:[]).filter(e=>Number.isFinite(e.startMs)&&Number.isFinite(e.duration)).sort((a,b)=>a.startMs-b.startMs);}});
+  }
+  async function disconnect(){
+   const id=teacher;
+   if(busy||!await confirm()||actor()!==id||teacher!==id)return;
+   await run(async guard=>{
+    const r=await call({action:'disconnect',confirmed:true});
+    if(guard()){remove(storage,attemptKey);remove(storage,callbackKey);status={mode:'native',setup:'not_started'};calendars=null;events=null;mapping=null;selectedLinks.clear();selectedImports.clear();notice=r.revoked===false?'revokeWarning':'disconnected';}
+   });
+  }
+  async function open(){
+   const id=actor();if(!id||disposed)return;
+   if(teacher!==id){sequence++;teacher=id;status=null;events=null;calendars=null;mapping=null;selectedLinks.clear();selectedImports.clear();busy=false;error=null;notice=null;}
+   render();
+   if(busy)return;
+   if(await finish())return;
+   await load();
+  }
+  function dispose(){disposed=true;sequence++;teacher=null;status=null;calendars=null;events=null;mapping=null;selectedLinks.clear();selectedImports.clear();root.replaceChildren();}
+  return {open,render,dispose};
+ }
+ let controller=null;
+ async function invoke(body){
+  const {data,error}=await supabaseClient.functions.invoke('google-calendar-connect',{body});
+  if(error){
+   let code='calendar_request_failed';
+   try{const response=await error.context?.json();if(typeof response?.code==='string')code=response.code;}catch{}
+   throw Object.assign(Error('Calendar integration request failed'),{code});
+  }
+  if(!data||typeof data!=='object')throw Error('Invalid calendar response');
+  return data;
+ }
+ window.ppGoogleCalendarOpen=function(){
+  const root=document.getElementById('pp-google-calendar-settings');
+  if(!root||!enabled()||!currentTeacher())return;
+  root.classList.remove('hidden');
+  if(!controller)controller=createController({root,call:invoke,afterImport:async()=>{await loadData();renderDashboard();renderWeek();renderDay();renderStudents();},confirmImports:async n=>await ppAskDialog(tr('confirmImports')+' ('+n+')',tr('importConfirmMessage'),[{value:'cancel',label:tr('cancel')},{value:'confirm',label:tr('confirmImports'),primary:true}])==='confirm',confirmLinks:async n=>await ppAskDialog(tr('confirmLinks')+' ('+n+')',tr('linkConfirmMessage'),[{value:'cancel',label:tr('cancel')},{value:'confirm',label:tr('confirmLinks'),primary:true}])==='confirm',confirm:async()=>await ppAskDialog(tr('disconnect'),tr('disconnectConfirm'),[{value:'cancel',label:tr('cancel')},{value:'confirm',label:tr('disconnect'),primary:true}])==='confirm'});
+  // Never block settings navigation or normal app startup.
+  void controller.open();
+ };
+ window.ppGoogleCalendarReset=function(){
+  controller?.dispose();controller=null;
+  document.getElementById('pp-google-calendar-settings')?.classList.add('hidden');
+  remove(sessionStorage,attemptKey);remove(sessionStorage,callbackKey);
+ };
+ window.addEventListener('profiprofit:language',()=>controller?.render());
+ // Export a dependency-injected controller for offline browser fixtures only.
+ window.ppCreateCalendarIntegration=createController;
+})();

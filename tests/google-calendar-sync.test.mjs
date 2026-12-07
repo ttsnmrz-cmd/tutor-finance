@@ -1,0 +1,45 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {planLinkedCalendarSync} from '../legacy/supabase/functions/_shared/google-calendar-sync.mjs';
+import {normalizeEvent} from '../legacy/supabase/functions/_shared/google-calendar-core.mjs';
+const scope={teacherId:'t',connectionId:'c',calendarId:'cal'};
+const now=Date.parse('2026-12-07T08:00:00Z');
+const start=Date.parse('2026-12-14T11:00:00Z');
+const date=ms=>({dateTime:new Date(ms).toISOString()});
+const original={id:'a',recurringEventId:'series',originalStartTime:date(start),start:date(start),end:date(start+3600000),status:'confirmed',etag:'v1',hangoutLink:'https://meet.google.com/abc-defg-hij'};
+const moved={...original,start:date(start+7200000),end:date(start+10800000),etag:'v2'};
+const lesson={id:'123',teacherId:'t',studentId:'s',startMs:start,duration:60,status:'pending',hasLiveSession:false};
+const link={...scope,eventId:'a',occurrenceKey:normalizeEvent(original).occurrenceKey,lessonId:'123',lastGoogleEtag:'v1',lastSyncedStartMs:start,lastSyncedDuration:60,meetUrl:original.hangoutLink};
+const binding={...scope,kind:'series',googleId:'series',studentId:'s',ignored:false};
+const context={...scope,now,events:[moved],lessons:[lesson],links:[link],bindings:[binding],students:[{id:'s',teacherId:'t'}]};
+const plan=extra=>planLinkedCalendarSync({...context,...extra});
+test('single occurrence moved, retains lesson identity; preview does not mutate or expose room',()=>{
+ const snapshot=JSON.stringify(context),[p]=plan();
+ assert.equal(p.action,'candidate_update');assert.equal(p.lessonId,'123');assert.equal(p.newStartMs,start+7200000);assert.equal(p.oldStartMs,start);
+ assert.equal(JSON.stringify(context),snapshot);assert.equal(JSON.stringify(p).includes('meet.google.com'),false);
+});
+test('unchanged, Meet-only revision, and duration change',()=>{
+ assert.equal(plan({events:[original]})[0].reason,'already_synced');
+ const [p]=plan({events:[{...original,etag:'v2',hangoutLink:undefined}]});assert.equal(p.action,'candidate_update');assert.equal(p.meetState,'missing');assert.equal(p.meetChanged,true);
+ assert.equal(plan({events:[{...original,etag:'v2',end:date(start+5400000)}]})[0].newDuration,90);
+});
+test('manual schedule edit or missing baseline cannot be overwritten',()=>{
+ assert.equal(plan({lessons:[{...lesson,startMs:start+60000}]})[0].reason,'local_schedule_changed');
+ assert.equal(plan({links:[{...link,lastSyncedStartMs:null}]})[0].reason,'missing_sync_baseline');
+ assert.equal(plan({events:[{...moved,etag:'v1'}]})[0].reason,'inconsistent_google_revision');
+});
+test('cancellation is review, omission is never cancellation',()=>{
+ assert.equal(plan({events:[{id:'a',status:'cancelled'}]})[0].action,'review_cancellation');
+ assert.equal(plan({events:[]})[0].reason,'event_not_in_window');
+ assert.equal(plan({events:[{...moved,id:'b',recurringEventId:'new-series'}]})[0].reason,'event_not_in_window');
+});
+test('live, past, completed and group lessons protected',()=>{
+ for(const patch of [{hasLiveSession:true},{status:'conducted'},{startMs:now},{groupId:'g'}])assert.equal(plan({lessons:[{...lesson,...patch}]})[0].action,'protected');
+});
+test('local and mapped Google collisions, foreign teachers and duplicate identity',()=>{
+ assert.equal(plan({lessons:[lesson,{...lesson,id:'124',startMs:start+7200000}]})[0].reason,'overlapping_lesson');
+ assert.equal(plan({lessons:[lesson,{...lesson,id:'124',teacherId:'other',startMs:start+7200000}]})[0].action,'candidate_update');
+ assert.equal(plan({events:[moved,{...moved,id:'b',recurringEventId:'other-series'}],bindings:[binding,{...binding,googleId:'other-series'}]})[0].reason,'overlapping_lesson');
+ assert.equal(plan({events:[moved,{...moved,id:'duplicate'}]})[0].reason,'duplicate_google_event');
+ assert.deepEqual(plan({links:[{...link,teacherId:'other'}]}),[]);
+});

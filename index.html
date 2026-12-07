@@ -251,6 +251,7 @@ html[data-theme="dark"] #lesson-modal .soft-input{border-color:#746b84!important
 <section id="tab-settings" class="hidden space-y-5">
   <div><h2 class="text-2xl font-bold">Настройки</h2><p class="text-sm text-slate-500 mt-1">Настройте ProfiProfit под свой часовой пояс и рабочий процесс.</p></div>
   <section class="app-card rounded-3xl p-5 md:p-6 space-y-3"><h3 class="text-lg font-bold">Инструкция по работе с ProfiProfit</h3><p class="text-sm text-slate-500">Материалы, интерактивные занятия, домашние задания, кабинет ученика, календарь и платежи.</p><button type="button" onclick="openHelp()" class="rounded-xl border px-4 py-2 text-sm font-semibold">Открыть инструкцию</button></section>
+  <section id="pp-google-calendar-settings" class="hidden app-card rounded-3xl p-5 md:p-6 space-y-3"></section>
   <section class="app-card rounded-3xl p-5 md:p-6 space-y-4">
     <div><h3 class="text-lg font-bold">Основные настройки</h3><p class="text-sm text-slate-500 mt-1">Эти параметры влияют на отображение расписания и сумм.</p></div>
     <div class="grid md:grid-cols-2 gap-4">
@@ -298,13 +299,14 @@ html[data-theme="dark"] #lesson-modal .soft-input{border-color:#746b84!important
 <script src="/legacy/js/students.js?v=20261205-shared-students"></script>
 <script src="/legacy/js/platform-access.js?v=20261206-extra-quotas"></script>
 <script src="/legacy/js/content-skeleton.js?v=20261205-single-startup"></script>
-<script src="/legacy/js/app.js?v=20261207-live-lifecycle-layout"></script>
+<script src="/legacy/js/app.js?v=20261207-google-calendar-preview"></script>
 <link rel="stylesheet" href="/legacy/classroom-assets/classroom.css?v=b7a3658ddd0f"><script defer src="/legacy/classroom-assets/classroom.js?v=b7a3658ddd0f" onload="loadIntegratedMaterials()" onerror="classroomAssetsFailed()"></script>
 <script src="/legacy/js/native-materials.js?v=1"></script>
 <script src="/legacy/js/lessons.js?v=20261202-telegram-dialog"></script>
 <script src="/legacy/js/calendar.js?v=20261205-shared-dashboard"></script>
 <script src="/legacy/js/calendar-live-entry.js?v=20261203-picker-price"></script>
-<script src="/legacy/js/i18n.js?v=20261207-join-disabled-hint"></script>
+<script src="/legacy/js/i18n.js?v=20261207-google-calendar-import"></script>
+<script src="/legacy/js/google-calendar-integration.js?v=20261207-import"></script>
 <!-- pages-trigger: routed-app-fix-20261122 -->
 <script src="/legacy/js/sidebar-toggle.js?v=20261205-rail"></script><script>
 function ppMobileMenu(force){const layout=document.querySelector('#teacher-app .native-layout'),button=document.getElementById('pp-mobile-menu');if(!layout||!button)return;const open=typeof force==='boolean'?force:!layout.classList.contains('pp-mobile-open');layout.classList.toggle('pp-mobile-open',open);if(open){document.getElementById('teacher-header')?.classList.remove('pp-mobile-profile');document.getElementById('profile-menu')?.classList.add('hidden');}button.setAttribute('aria-expanded',String(open));document.querySelectorAll('[data-builder-menu]').forEach(el=>el.setAttribute('aria-expanded',String(open)));}
