@@ -7,6 +7,7 @@ const uuid=n=>'00000000-0000-4000-8000-'+String(n).padStart(12,'0');
 const teacher=uuid(1),student=uuid(2),peer=uuid(3),session=uuid(4),snapshot=uuid(5),token=uuid(6),other=uuid(7);
 const source=await readFile(new URL('../../legacy/supabase/drafts/20261129_snapshot_progress_combined.sql',import.meta.url),'utf8');
 const candidate=await readFile(new URL('../../legacy/supabase/drafts/20261207_pp384_private_answer_operations.sql',import.meta.url),'utf8');
+const transportMigration=await readFile(new URL('../../legacy/supabase/drafts/20261207_pp384_gated_answer_transport.sql',import.meta.url),'utf8');
 
 test('private #384 SQL transaction: atomic edits, receipts, replay, permissions and completion',async t=>{
  const db=new PGlite(); t.after(()=>db.close());
@@ -30,7 +31,7 @@ test('private #384 SQL transaction: atomic edits, receipts, replay, permissions 
  INSERT INTO live_session_participants VALUES ('${session}','${student}'),('${session}','${peer}');
  INSERT INTO student_portal_access VALUES ('${student}','${teacher}','${token}');
  `);
- await db.query('INSERT INTO live_material_snapshots VALUES ($1,$2,$3,$4,null,$5)',[snapshot,session,teacher,uuid(8),{blocks:['gap','match','image','order'].map(id=>({id,scope:'lesson'})).concat([{id:'hidden',hiddenFromStudent:true},{id:'hw',scope:'homework'}])}]);
+ await db.query('INSERT INTO live_material_snapshots VALUES ($1,$2,$3,$4,null,$5)',[snapshot,session,teacher,uuid(8),{blocks:[{id:'gap',type:'gaps',choiceMode:'typed',items:[{},{},{},{}]},{id:'match',type:'matching',items:[{},{},{}]},{id:'image',type:'text',choiceMode:'image_labeling',labelZones:[{id:'zone',answer:'word'}],labelDistractors:['two','three','four']},{id:'order',type:'ranking',items:[{},{},{}]},{id:'hidden',hiddenFromStudent:true},{id:'hw',scope:'homework'}]}]);
  // Install the real repository progress schema, authorization and legacy writer.
  const start=source.indexOf('CREATE TABLE public.live_snapshot_progress (');
  const end=source.indexOf('CREATE TABLE public.live_snapshot_finish_ack (');
@@ -89,4 +90,67 @@ test('private #384 SQL transaction: atomic edits, receipts, replay, permissions 
  await db.query("UPDATE public.live_sessions SET status='completed' WHERE id=$1",[session]);
  await assert.rejects(apply(30,set(r.revision,'z','late')),/Progress unavailable/);
  assert.deepEqual((await get()).state,r.state);
+
+ // Gated transport is installed only after the private core. Exercise it as
+ // database owner; the actual roles cannot call it until explicit activation.
+ await db.exec(transportMigration);
+ for(const role of ['anon','authenticated']){
+  assert.equal(await query("SELECT has_function_privilege($1,'public.pp384_read_transport(uuid,uuid,uuid,uuid,uuid)','EXECUTE') AS value",[role]),false);
+  assert.equal(await query("SELECT has_function_privilege($1,'public.pp384_send_transport(uuid,uuid,uuid,uuid,uuid,bigint,uuid,uuid,bigint,jsonb,uuid)','EXECUTE') AS value",[role]),false);
+  assert.equal(await query("SELECT has_table_privilege($1,'public.pp384_live_permits','SELECT') AS value",[role]),false);
+ }
+ await db.query("UPDATE public.live_sessions SET status='active' WHERE id=$1",[session]);
+ const w1=uuid(101),w2=uuid(102),w3=uuid(103),w4=uuid(104),w5=uuid(105);
+ const read=(writer,key=token,learner=student)=>query('SELECT public.pp384_read_transport($1,$2,$3,$4,$5) AS value',[session,snapshot,learner,key,writer]);
+ const send=(writer,seq,previous,id,base,intent,permit=null,key=token,learner=student)=>query(
+  'SELECT public.pp384_send_transport($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) AS value',
+  [session,snapshot,learner,key,writer,seq,previous===null?null:uuid(previous),uuid(id),base,intent,permit]);
+ const intent=(item,value)=>({block:'gap',kind:'set',field:'answers',item,value});
+ await assert.rejects(read(w1),/not enabled/);
+ await query('SELECT public.pp384_enable_scope($1,$2,$3) AS value',[session,snapshot,student]);
+ await assert.rejects(read(w1,other),/Progress unavailable/);
+ await assert.rejects(read(w1,token,peer),/Progress unavailable/);
+ const initial=await read(w1),second=await read(w2,null),third=await read(w3);
+ assert.equal(initial.revision,second.revision);assert.ok(initial.permit&&second.permit);
+ assert.notEqual(initial.permit,second.permit);
+ await assert.rejects(query('SELECT public.save_snapshot_progress($1,$2,$3,$4,$5,$6) AS value',[session,snapshot,student,initial.revision,initial.state,token]),/Shared answer protocol required/);
+ const peerRead=await query('SELECT public.get_snapshot_progress($1,$2,$3,null) AS value',[session,snapshot,peer]);
+ assert.equal(await query('SELECT public.save_snapshot_progress($1,$2,$3,$4,$5,null) AS value',[session,snapshot,peer,peerRead.revision,peerRead.state]),1);
+ await assert.rejects(send(w1,1,null,110,initial.revision,intent('999','invalid'),initial.permit),/Unsupported or invalid/);
+ await assert.rejects(send(w1,2,null,110,initial.revision,intent('0','invalid'),initial.permit),/Missing operation predecessor/);
+ const first=await send(w1,1,null,111,initial.revision,intent('0','student first'),initial.permit);
+ assert.equal(first.outcome,'accepted');
+ const last=await send(w2,1,null,112,second.revision,intent('0','teacher last'),second.permit,null);
+ assert.equal(last.state.answers['gap:answers']['0'],'teacher last');assert.ok(last.permit);
+ const stale=await send(w3,1,null,113,third.revision,intent('0','old'),null);
+ assert.equal(stale.outcome,'superseded');assert.equal(stale.revision,last.revision);
+ const independent=await send(w3,2,113,114,third.revision,intent('1','offline independent'),null);
+ assert.equal(independent.outcome,'accepted');
+ const causal=await send(w3,3,114,115,third.revision,intent('1','offline followup'),null);
+ assert.equal(causal.outcome,'accepted');assert.equal(causal.state.answers['gap:answers']['1'],'offline followup');
+ const duplicate=await send(w3,3,114,115,third.revision,intent('1','offline followup'),null);
+ assert.equal(duplicate.duplicate,true);assert.equal(duplicate.revision,causal.revision);
+ const freshTeacher=await read(w2,null);
+ const peerEdit=await send(w2,2,112,116,freshTeacher.revision,intent('1','teacher newer'),freshTeacher.permit,null);
+ const blocked=await send(w3,4,115,117,third.revision,intent('1','offline stale after peer'),null);
+ assert.equal(blocked.outcome,'superseded');assert.equal(blocked.state.answers['gap:answers']['1'],'teacher newer');
+ // Borrowed and expired permits do not allow stale overwrites.
+ const borrowed=await send(w4,1,null,118,third.revision,intent('0','borrowed'),third.permit);
+ assert.equal(borrowed.outcome,'superseded');
+ const expiring=await read(w5);
+ const teacherNow=await read(w2,null);
+ const newer=await send(w2,3,116,119,teacherNow.revision,intent('2','new teacher'),teacherNow.permit,null);
+ await db.query("UPDATE public.pp384_live_permits SET expires_at=now()-interval '1 second' WHERE id=$1",[expiring.permit]);
+ const expired=await send(w5,1,null,120,expiring.revision,intent('2','expired'),expiring.permit);
+ assert.equal(expired.outcome,'superseded');assert.equal(expired.revision,newer.revision);
+ // A replayed reset cannot hide intervening peer writes even if the same
+ // writer later touched a different item in the block.
+ const ownAfterPeer=await send(w3,5,117,121,third.revision,intent('3','independent last'),null);
+ assert.equal(ownAfterPeer.outcome,'accepted');
+ const reset=await send(w3,6,121,122,third.revision,{block:'gap',kind:'reset'},null);
+ assert.equal(reset.outcome,'superseded');
+ assert.equal(reset.state.answers['gap:answers']['1'],'teacher newer');
+ await db.query("UPDATE public.live_sessions SET status='completed' WHERE id=$1",[session]);
+ assert.equal((await read(w1)).completed,true);
+ await assert.rejects(send(w1,2,111,123,reset.revision,intent('0','late'),null),/Progress unavailable/);
 });
