@@ -1,6 +1,6 @@
 import {AuthorHelp} from './AuthorHelp';
 import {ExerciseResetButton} from './ExerciseResetButton';
-import {useLiveAnswer,useShuffleSeed} from './liveAnswers';
+import {useLiveAnswer,useShuffleSeed,useAnswerIntent} from './liveAnswers';
 import {useRef,useState,useLayoutEffect} from 'react';
 import type {Block} from '../planning/model';
 import {ui,t} from '../i18n';
@@ -41,10 +41,11 @@ export function SentenceEditor({block,onChange}:{block:Block;onChange:(b:Block)=
  </>}</div>;
 }
 export function SentencePreview({block,variant='sentence',teacherHints=false}:{block:Block;variant?:'sentence'|'letters';teacherHints?:boolean}){
+ const submit=useAnswerIntent(block.id);
  const seed=useShuffleSeed(block.id);
  const items=block.items as SentenceItem[],nonce=useRef(crypto.randomUUID()),[shuffled]=useState(()=>Object.fromEntries(items.map(i=>[i.sentenceId,shuffledTiles(i.sentenceTiles,seed+':'+i.sentenceId)]))),[answers,setAnswers]=useLiveAnswer<Record<string,(string|null)[]>>(block.id+':answers',{}),[selected,setSelected]=useState<{sentence:string;tile:string}|null>(null),[checked,setChecked]=useLiveAnswer(block.id+':checked',false);
  function slots(item:SentenceItem){return answers[item.sentenceId]||item.sentenceTiles.map(()=>null);}
- function place(item:SentenceItem,id:string,index?:number){if(!item.sentenceTiles.some(t=>t.id===id)||index!==undefined&&(index<0||index>=item.sentenceTiles.length))return;setAnswers(old=>{const next=[...(old[item.sentenceId]||item.sentenceTiles.map(()=>null))],from=next.indexOf(id);if(index===undefined){if(from>=0)next[from]=null;}else{const other=next[index];if(from>=0)next[from]=other;next[index]=id;}return {...old,[item.sentenceId]:next};});setSelected(null);setChecked(false);}
+ function place(item:SentenceItem,id:string,index?:number){if(!item.sentenceTiles.some(t=>t.id===id)||index!==undefined&&(index<0||index>=item.sentenceTiles.length))return;submit({kind:'tile',field:'answers',item:item.sentenceId,tile:id,slot:index??null,size:item.sentenceTiles.length},()=>setAnswers(old=>{const next=[...(old[item.sentenceId]||item.sentenceTiles.map(()=>null))],from=next.indexOf(id);if(index===undefined){if(from>=0)next[from]=null;}else{const other=next[index];if(from>=0)next[from]=other;next[index]=id;}return {...old,[item.sentenceId]:next};}));setSelected(null);setChecked(false);}
  function start(e:React.DragEvent,item:SentenceItem,id:string){e.dataTransfer.setData('application/x-mec-sentence-tile',JSON.stringify({nonce:nonce.current,sentence:item.sentenceId,tile:id}));e.dataTransfer.effectAllowed='move';}
  function drop(e:React.DragEvent,item:SentenceItem,index?:number){e.preventDefault();e.stopPropagation();try{const d=JSON.parse(e.dataTransfer.getData('application/x-mec-sentence-tile'));if(d.nonce===nonce.current&&d.sentence===item.sentenceId)place(item,d.tile,index);}catch{}}
  const text=(item:SentenceItem,id:string|null)=>tileText(item.sentenceTiles.find(t=>t.id===id)||{id:'',parts:[]});
