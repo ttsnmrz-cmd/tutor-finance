@@ -8,15 +8,32 @@ import {labelMarkdown} from '../../src/builder/richClipboard.ts';
 import {PreviewNotes} from '../../src/builder/PreviewWorkspaceTools.tsx';
 import legacyAppSource from '../../../legacy/js/app.js?raw';
 import '../../../legacy/css/design-system.css';
+import '../../src/builder/preview-shared.css';
+import {FormattedText} from '../../src/builder/textFormatting.tsx';
 import {clipboardMarkup,plainTableMarkup} from '../../src/builder/richClipboard.ts';
 import {trimEditorTail} from '../../src/builder/trimEditorTail.ts';
 const host=document.querySelector('#target'),root=createRoot(host),check=(v,m)=>{if(!v)throw Error(m)};
 const html='<h1>Sentence structure</h1><table><thead><tr><th>Present Simple</th><th>Past Simple</th></tr></thead><tbody><tr><td>She works.</td><td>She worked.</td></tr></tbody></table><p><span style="font-weight:700">Important rule</span></p><p><span style="color:rgb(40,120,60)">Correct</span> <strong>work</strong></p><p>Does she <del>works</del>?</p><ul><li>Example</li></ul><script>window.bad=true<\/script><img src="bad"><span data-answer-field="12345678-1234-1234-1234-123456789012">text</span>';
 function paste(el,markup,text,literal=false){el.focus();const range=document.createRange();range.selectNodeContents(el);range.collapse(false);getSelection().removeAllRanges();getSelection().addRange(range);const data=new DataTransfer();if(markup)data.setData('text/html',markup);data.setData('text/plain',text);if(literal)el.dispatchEvent(new KeyboardEvent('keydown',{key:'V',ctrlKey:true,shiftKey:true,bubbles:true}));flushSync(()=>el.dispatchEvent(new ClipboardEvent('paste',{bubbles:true,cancelable:true,clipboardData:data}))); }
+function dragBorder(editor,table,x,delta){const y=table.getBoundingClientRect().top+12;for(const [type,clientX] of [['pointerdown',x],['pointermove',x+delta],['pointerup',x+delta]])flushSync(()=>editor.dispatchEvent(new PointerEvent(type,{bubbles:true,cancelable:true,pointerId:77,pointerType:'mouse',button:0,clientX,clientY:y})));}
+function spoiler(editor,element){editor.focus();const range=document.createRange();range.selectNodeContents(element);getSelection().removeAllRanges();getSelection().addRange(range);flushSync(()=>editor.dispatchEvent(new MouseEvent('mouseup',{bubbles:true})));flushSync(()=>host.querySelector('button[aria-label="Spoiler / Скрыть текст"]').click());}
 try{
+ host.classList.add('mb-builder');
  let saved;flushSync(()=>root.render(React.createElement(RichTextField,{label:'Text',value:'',onChange:(value,html)=>{saved={value,html}}})));
  paste(host.querySelector('.mb-rich-input'),html,'flat text');
  check(saved?.html.includes('<table')&&saved.html.includes('<th>Present Simple</th>'),'table lost');
+ const editor=host.querySelector('.mb-rich-input'),pastedTable=editor.querySelector('table'),columns=pastedTable.rows[0].cells;
+ const beforeWidth=pastedTable.getBoundingClientRect().width;
+ check(Math.abs(columns[0].getBoundingClientRect().width-columns[1].getBoundingClientRect().width)<2,'pasted table starts with unequal columns');
+ dragBorder(editor,pastedTable,columns[0].getBoundingClientRect().right,beforeWidth*.15);
+ check(saved.html.includes('data-column-widths')&&parseFloat(pastedTable.dataset.columnWidths)>60&&parseFloat(pastedTable.dataset.columnWidths)<70,'column drag not saved');
+ dragBorder(editor,pastedTable,pastedTable.getBoundingClientRect().right,-beforeWidth*.25);
+ check(Number(pastedTable.dataset.tableOuterWidth)>=70&&Number(pastedTable.dataset.tableOuterWidth)<=80&&saved.html.includes('data-table-outer-width'),'whole table resize not saved');
+ const resized={...saved};
+ flushSync(()=>root.render(React.createElement(FormattedText,{text:resized.value,html:resized.html})));
+ const rendered=host.querySelector('table');check(rendered.style.width===pastedTable.dataset.tableOuterWidth+'%'&&rendered.dataset.columnWidths===pastedTable.dataset.columnWidths,'preview lost table geometry');
+ flushSync(()=>root.render(React.createElement(RichTextField,{label:'Text',value:resized.value,html:resized.html,onChange:(value,html)=>{saved={value,html}}})));
+ check(host.querySelector('table').dataset.tableOuterWidth===rendered.dataset.tableOuterWidth,'reopened table lost width');
  check(saved.html.includes('<h1>Sentence structure</h1>')&&saved.html.includes('<strong>Important rule</strong>')&&saved.html.includes('<s>works</s>')&&saved.html.includes('<ul>'),'formatting lost');
  check(!saved.html.includes('data-answer-field')&&!saved.html.includes('<script')&&!saved.html.includes('<img')&&!window.bad,'unsafe markup imported');
  paste(host.querySelector('.mb-rich-input'),'','plain fallback');check(saved.value.includes('plain fallback'),'plain paste failed');
@@ -71,6 +88,7 @@ try{
  flushSync(()=>root.render(React.createElement(InlineChoiceEditor,{block,onChange:next=>{block=next}})));
  paste(host.querySelector('.mb-inline-editable'),'<p><b>Read this.</b></p><p>Second paragraph</p>','Read this. Second paragraph');check(block.editorFormatting?.content.html.includes('<b>Read this.</b>')&&block.content.includes('Second paragraph'),'inline rich paste lost');
  paste(host.querySelector('.mb-inline-editable'),'','**formatted text** [*one | two]');check(block.editorFormatting.content.html.includes('<strong>formatted text</strong>')&&block.content.includes('[*one | two]')&&!block.items.length,'manual Inline Choice parsed answer syntax or lost Markdown');
+ spoiler(host.querySelector('.mb-inline-editable'),host.querySelector('.mb-inline-editable b'));check(block.editorFormatting.content.html.includes('data-spoiler="true"'),'Inline Choice spoiler command lost');
  paste(host.querySelector('.mb-inline-editable'),'','**literal stars**',true);check(block.content.includes('**literal stars**'),'manual literal paste parsed Markdown');
  let gapSaved;
  const gapBlock={id:'gap-paste',type:'gaps',choiceMode:'typed',content:'Choose ____. ',items:[{prompt:'seat',expected:'seat',gapSize:'long'}]};
@@ -78,6 +96,7 @@ try{
  flushSync(()=>root.render(React.createElement(GapFixture)));
  paste(host.querySelector('.mb-gap-editable'),'','**Read** *carefully*');
  check(gapSaved?.editorFormatting.content.html.includes('<strong>Read</strong>')&&gapSaved.items.length===1&&gapSaved.items[0].expected==='seat'&&gapSaved.items[0].gapSize==='long','manual gap Markdown altered answer or metadata');
+ spoiler(host.querySelector('.mb-gap-editable'),host.querySelector('.mb-gap-editable strong'));check(gapSaved.editorFormatting.content.html.includes('data-spoiler="true"')&&gapSaved.items.length===1&&gapSaved.items[0].expected==='seat','Gap spoiler altered answer or failed');
  paste(host.querySelector('.mb-gap-editable'),'','**literal**',true);check(gapSaved.content.includes('**literal**'),'gap literal paste parsed Markdown');
  check(labelMarkdown('**word**')?.html==='<strong>word</strong>'&&!labelMarkdown('||hint||')&&!labelMarkdown('[link](https://example.com)'),'label restrictions failed');
  let label;
