@@ -1022,6 +1022,10 @@ html[data-theme="dark"] .mb-builder .mb-student-presence[data-present="true"] .m
 /* Presence follows Prompts and Hints; keep it ahead of the right-hand lesson controls. */
 .mb-builder.mb-student-preview .mb-preview-tools-row>.mb-teacher-hints-toggle{margin-right:0!important;order:1!important;}
 .mb-builder.mb-student-preview .mb-preview-tools-row>.mb-student-presence{order:1!important;margin-inline-end:auto;}
+/* Keep shared save status on the teacher tools row, after presence with
+   a deliberate gap. Only the fixed-width indicator consumes extra space. */
+.mb-builder.mb-student-preview .mb-preview-tools-row:has(>.mb-shared-sync)>.mb-student-presence{margin-inline-end:0;}
+.mb-builder.mb-student-preview .mb-preview-tools-row>.mb-shared-sync{order:1!important;margin-inline-start:8px;margin-inline-end:auto;cursor:default;}
 
 /* Empty teacher header surface toggles focus mode. Keyboard access remains. */
 .mb-builder.mb-student-preview .mb-preview-top[data-header-click-toggle="true"]{cursor:pointer}

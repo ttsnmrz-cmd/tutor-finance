@@ -95,6 +95,9 @@ if(role){
  try{
   await until(()=>inputs(teacher).length===2&&inputs(student).length===2&&status(teacher)&&status(student),'both shared views did not hydrate');
   const width=status(teacher).getBoundingClientRect().width;
+  const teacherStatus=status(teacher),presence=doc(teacher).querySelector('.mb-student-presence');
+  if(!presence||teacherStatus.parentElement!==presence.parentElement||presence.nextElementSibling!==teacherStatus||!teacherStatus.parentElement.matches('.mb-preview-tools-row'))throw Error('teacher sync indicator is not directly after presence in the tools row');
+  if(doc(teacher).querySelectorAll('.mb-shared-sync').length!==1||doc(teacher).querySelector('.mb-snapshot-toolbar .mb-shared-sync'))throw Error('duplicate or separate teacher sync row');
   // Independent items in the same exercise merge.
   type(teacher,0,'coffee');type(student,1,'tea');
   await until(()=>vals(teacher)==='coffee|tea'&&vals(student)==='coffee|tea','independent shared edits were lost');
