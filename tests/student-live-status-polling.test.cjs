@@ -1,0 +1,78 @@
+const assert=require('node:assert/strict');
+const {readFileSync}=require('node:fs');
+const {test}=require('node:test');
+const path=require('node:path');
+const root=path.join(__dirname,'..');
+const source=readFileSync(path.join(root,'legacy/js/app.js'),'utf8');
+// Original poller from 289de6eadc1f8ed4c7f18d0c4a5ac72e21d40d74. Keep it inline so shallow CI checkouts work.
+const originalPoller="let publicJoinPolling=false;\nfunction startPublicJoinPolling(studentId){\n if(publicJoinPolling)return;publicJoinPolling=true;\n async function refresh(){\n  try{const {data,error}=await ppStudentRpc('get_public_student_live_status',{p_student_id:studentId});\n   if(!error&&Array.isArray(data)){const next=new Map(data.map(x=>[String(x.calendar_lesson_id),x]));const changed=JSON.stringify([...next])!==JSON.stringify([...publicStudentLiveStatuses]);publicLiveStatusReady=true;publicStudentLiveStatuses=next;renderPublicStudentCalendar();updatePublicJoinButton();}\n  }catch(e){console.warn('Live lesson status refresh failed',e);}\n  finally{setTimeout(refresh,3000);}\n }\n setTimeout(refresh,3000);\n}\n";
+const start=source.indexOf('// Polling cadence only:'),end=source.indexOf('function studentPortalSidebar(',start);
+assert.ok(start>=0&&end>start,'polling section not found');
+const base=source.slice(0,start)+originalPoller+source.slice(end);
+function fixture(source,rows=[],initial=[]){
+ const take=(a,b)=>{const i=source.indexOf(a),j=source.indexOf(b,i+1);if(i<0||j<0)throw Error('Missing source section: '+a);return source.slice(i,j);};
+ const epoch=Date.parse('2026-12-07T12:00:00Z');
+ let now=epoch,seq=0,serverRows=initial,hold=null;
+ const timers=new Map(),calls=[],docEvents={},winEvents={},warnings=[];
+ const button={hidden:true,disabled:false},header={querySelector:s=>s==='.pp-student-join-skeleton'?null:button};
+ const doc={hidden:false,addEventListener:(type,fn)=>docEvents[type]=fn};
+ const win={addEventListener:(type,fn)=>winEvents[type]=fn,getLanguage:()=> 'en'};
+ const network={onLine:true};
+ class Clock extends Date{constructor(...a){super(...(a.length?a:[now]));}static now(){return now;}}
+ const flush=async()=>{for(let i=0;i<12;i++)await Promise.resolve();};
+ const env={
+  Date:Clock,document:doc,window:win,navigator:network,URLSearchParams:typeof URLSearchParams==='undefined'?class{constructor(s){this.params=new Map(s.slice(1).split('&').map(v=>v.split('=')));}has(k){return this.params.has(k);}get(k){return this.params.get(k)||null;}}:URLSearchParams,
+  console:{warn:(...a)=>warnings.push(a)},
+  location:{search:'?student=test-student&token=synthetic-token'},
+  supabaseClient:{rpc:async(name,args)=>{calls.push({at:now-epoch,name,args});if(hold)await hold;return {data:serverRows,error:null};}},
+  setTimeout:(fn,delay)=>{const id=++seq;timers.set(id,{fn,at:now+delay});return id;},
+  clearTimeout:id=>timers.delete(id),
+  ensureStudentQuickActions:()=>header,renderPublicStudentCalendar:()=>{},
+  publicStudentLessons:rows,publicStudentCalendarLessons:rows,publicStudentLiveStatuses:new Map(initial.map(x=>[String(x.calendar_lesson_id),x])),
+  publicStudent:{timezone:'UTC'},publicLiveStatusReady:true,publicQuickActionsLoading:false
+ };
+ const script=take('function isValidTimezone(','function getTeacherTimezone(')+
+ take('function dateTimePartsInTimezone(','function lessonDateTimeInTimezone(')+
+ take('function publicCalendarTimeStatus(','function renderPublicStudentCalendar(')+
+ take('const ppSecureStudentRpcNames=','async function initPublicStudent(')+
+ take('function updatePublicJoinButton(','function studentPortalSidebar(');
+ const api=new Function(...Object.keys(env),script+'\nreturn {start:startPublicJoinPolling,update:updatePublicJoinButton};')(...Object.values(env));
+ api.update();api.start('test-student');
+ return {calls,button,timers,warnings,
+  server:rows=>serverRows=rows,
+  hide:async value=>{doc.hidden=value;docEvents.visibilitychange?.();await flush();},
+  online:async value=>{network.onLine=value;winEvents[value?'online':'offline']?.();await flush();},
+  start:()=>api.start('test-student'),
+  block:()=>{let release;hold=new Promise(r=>release=r);return async()=>{hold=null;release();await flush();};},
+  advance:async ms=>{const target=now+ms;while(true){const next=[...timers].filter(([,t])=>t.at<=target).sort((a,b)=>a[1].at-b[1].at)[0];if(!next)break;const [id,t]=next;timers.delete(id);now=t.at;t.fn();await flush();}now=target;await flush();if(warnings.length)throw Error(String(warnings[0][1]));}
+ };
+}
+async function runCases(source,base,assert){
+ const row=(time,status='scheduled',id=1,timezone='UTC')=>({id,date:'2026-12-07',time,timezone,status,duration:60});
+ const live=(status='active',id=1,has_material=true)=>({calendar_lesson_id:id,status,has_material});
+ const far=[row('18:00')],old=fixture(base,far),idle=fixture(source,far);
+ await old.advance(180000);await idle.advance(180000);
+ assert.equal(old.calls.length,60,'baseline requests in 180 seconds');assert.equal(idle.calls.length,6,'idle requests in 180 seconds');
+ assert.ok(idle.calls.every(c=>c.name==='get_secure_student_live_status'&&c.args.p_access_token==='synthetic-token'&&!('p_student_id' in c.args)));
+ idle.start();await idle.advance(30000);assert.equal(idle.calls.length,7,'duplicate start must not add another poller');
+ const near=fixture(source,[row('12:10')],[live('ready',1,false)]);
+ assert.equal(near.button.hidden,true);near.server([live()]);
+ await near.advance(2999);assert.equal(near.button.hidden,true);
+ await near.advance(1);assert.equal(near.button.hidden,false);assert.equal(near.calls.length,1);
+ await near.advance(177000);assert.equal(near.calls.length,60,'near lesson remains fast');
+ const during=fixture(source,[row('11:30')]);await during.advance(9000);assert.equal(during.calls.length,3);
+ const active=fixture(source,far,[live('active',1,false)]);await active.advance(9000);assert.equal(active.calls.length,3,'active session remains fast even outside schedule');
+ active.server([live('completed')]);await active.advance(3000);assert.equal(active.calls.length,4);await active.advance(30000);assert.equal(active.calls.length,5,'completed distant lesson becomes idle');assert.equal(active.button.hidden,false,'historical completed material still accessible');
+ const boundary=fixture(source,[row('15:16','scheduled',1,'Europe/Minsk')]);await boundary.advance(59999);assert.equal(boundary.calls.length,1);await boundary.advance(1);assert.equal(boundary.calls.length,2,'enter fast window in lesson timezone');await boundary.advance(3000);assert.equal(boundary.calls.length,3);
+ const hidden=fixture(source,[row('12:10')]);await hidden.hide(true);await hidden.advance(180000);assert.equal(hidden.calls.length,0);hidden.server([live()]);await hidden.hide(false);assert.equal(hidden.calls.length,1);assert.equal(hidden.button.hidden,false,'visible tab refreshes Join immediately');
+ const offline=fixture(source,far);await offline.online(false);await offline.advance(180000);assert.equal(offline.calls.length,0);await offline.online(true);assert.equal(offline.calls.length,1,'online event refreshes immediately');await offline.hide(true);await offline.online(false);await offline.online(true);await offline.advance(30000);assert.equal(offline.calls.length,1,'reconnect in hidden tab stays paused');await offline.hide(false);assert.equal(offline.calls.length,2);
+ const busy=fixture(source,[row('12:10')]),release=busy.block();await busy.advance(3000);assert.equal(busy.calls.length,1);await busy.hide(true);await busy.hide(false);await busy.online(true);await busy.advance(30000);assert.equal(busy.calls.length,1,'no parallel RPCs');await release();assert.equal(busy.calls.length,2,'one queued refresh after in-flight response');assert.equal(busy.timers.size,1);
+ const ignored=fixture(source,[row('12:10','cancelled_free',1),row('12:10','cancelled_charge',2),row('12:10','rescheduled',3),row('11:00','completed',4)],[live('completed',4)]);
+ await ignored.advance(180000);assert.equal(ignored.calls.length,6,'cancelled/rescheduled/historical rows do not force fast polling');
+ const noMaterial=fixture(source,[row('12:10')]);noMaterial.server([live('active',1,false)]);await noMaterial.advance(3000);assert.equal(noMaterial.button.hidden,true,'active session without material still not joinable');
+ return {intervalSeconds:180,before:old.calls.length,after:6,near:near.calls.length,hidden:0,resumeImmediate:1,reconnectImmediate:1,checks:'all assertions passed'};
+}
+test('student live status cadence, access, visibility and reconnect (synthetic RPC)',async()=>{
+ const report=await runCases(source,base,assert);
+ console.log(JSON.stringify(report));
+});
