@@ -1,17 +1,18 @@
 import {ExerciseResetButton} from './ExerciseResetButton';
-import {useLiveAnswer,seededShuffle,useShuffleSeed,LiveAnswerContext} from './liveAnswers';
+import {useLiveAnswer,seededShuffle,useShuffleSeed,LiveAnswerContext,useAnswerIntent} from './liveAnswers';
 import {useState,useRef,useContext} from 'react';
 import {createOrderingStart,moveOrderingItem} from './orderingState';
 import type {Block} from '../planning/model';
 import {FormattedText,formatOf} from './textFormatting';
 import {t} from '../i18n';
 export function OrderingPreview({block,teacherHints=false}:{block:Block;teacherHints?:boolean}){
+ const submit=useAnswerIntent(block.id);
  const readOnly=!!useContext(LiveAnswerContext)?.readOnly;
  const seed=useShuffleSeed(block.id),free=block.freeOrdering===true;
  const initialOrder=()=>block.items.map((_,i)=>i);
  const [order,setOrder]=useLiveAnswer(block.id+':order',()=>{if(free)return initialOrder();return createOrderingStart(initialOrder(),attempt=>seededShuffle(initialOrder(),attempt?seed+':ordering:'+attempt:seed));}),[checked,setChecked]=useLiveAnswer(block.id+':checked',false),[dropAt,setDropAt]=useState<{index:number;after:boolean}|null>(null),[draggedItem,setDraggedItem]=useState<number|null>(null);
- function move(index:number,delta:number){if(readOnly)return;const to=index+delta;if(to<0||to>=order.length)return;const a=[...order];[a[index],a[to]]=[a[to],a[index]];setOrder(a);setChecked(false);}
- function reorder(from:number,target:number,after=false){if(readOnly)return;const next=moveOrderingItem(order,from,target,after);if(!next)return;setOrder(next);setChecked(false);}
+ function move(index:number,delta:number){if(readOnly)return;const to=index+delta;if(to<0||to>=order.length)return;const a=[...order];[a[index],a[to]]=[a[to],a[index]];submit({kind:'move',field:'order',item:order[index],before:a[to+1]??null,initial:order},()=>setOrder(a));setChecked(false);}
+ function reorder(from:number,target:number,after=false){if(readOnly)return;const next=moveOrderingItem(order,from,target,after);if(!next)return;submit({kind:'move',field:'order',item:order[from],before:next[next.indexOf(order[from])+1]??null,initial:order},()=>setOrder(next));setChecked(false);}
  const drag=useRef<{pointerId:number;item:number;x:number;y:number;moved:boolean}|null>(null),root=useRef<HTMLDivElement>(null);
  function touchTarget(x:number,y:number){const row=document.elementFromPoint(x,y)?.closest<HTMLElement>('[data-order-item]');if(!row||!root.current?.contains(row))return null;const index=order.indexOf(Number(row.dataset.orderItem));if(index<0)return null;const rect=row.getBoundingClientRect();return {index,after:y>rect.top+rect.height/2};}
  const correct=!free&&order.every((v,i)=>block.items[v]?.prompt===block.items[i]?.prompt);
@@ -30,5 +31,5 @@ export function OrderingPreview({block,teacherHints=false}:{block:Block;teacherH
  const target=touchTarget(e.clientX,e.clientY),from=order.indexOf(active.item);
  if(active.moved&&target&&from>=0)reorder(from,target.index,target.after);
  setDropAt(null);
- }} onPointerCancel={()=>{drag.current=null;setDraggedItem(null);setDropAt(null);}} onLostPointerCapture={()=>{drag.current=null;setDraggedItem(null);setDropAt(null);}} draggable={false}>⠿</span><span>{i+1}.</span>{teacherHints&&!free&&<span className="mb-order-correct-index" title="Правильный порядковый номер">{v+1}</span>}<div><FormattedText text={block.items[v].prompt} html={formatOf(block.items[v],'prompt',block.items[v].prompt)}/></div></div>)}<div className="mb-inline-check">{free?<button type="button" className="mb-exercise-reset-button" onClick={()=>{setOrder(initialOrder());setChecked(false);}}>{t('common.reset')}</button>:<><ExerciseResetButton available={!!order.length&&block.items.every(i=>i.prompt.trim())}/><button type="button" disabled={!order.length||block.items.some(i=>!i.prompt.trim())} onClick={()=>setChecked(true)}>{t('exercise.check')}</button>{checked&&<span role="status" data-result={correct?'correct':'incorrect'}>{correct?'✓ '+t('exercise.correct'):'× '+t('exercise.tryAgain')}</span>}</>}</div></div>;
+ }} onPointerCancel={()=>{drag.current=null;setDraggedItem(null);setDropAt(null);}} onLostPointerCapture={()=>{drag.current=null;setDraggedItem(null);setDropAt(null);}} draggable={false}>⠿</span><span>{i+1}.</span>{teacherHints&&!free&&<span className="mb-order-correct-index" title="Правильный порядковый номер">{v+1}</span>}<div><FormattedText text={block.items[v].prompt} html={formatOf(block.items[v],'prompt',block.items[v].prompt)}/></div></div>)}<div className="mb-inline-check">{free?<button type="button" className="mb-exercise-reset-button" onClick={()=>{submit({kind:'reset'},()=>setOrder(initialOrder()));setChecked(false);}}>{t('common.reset')}</button>:<><ExerciseResetButton available={!!order.length&&block.items.every(i=>i.prompt.trim())}/><button type="button" disabled={!order.length||block.items.some(i=>!i.prompt.trim())} onClick={()=>setChecked(true)}>{t('exercise.check')}</button>{checked&&<span role="status" data-result={correct?'correct':'incorrect'}>{correct?'✓ '+t('exercise.correct'):'× '+t('exercise.tryAgain')}</span>}</>}</div></div>;
 }
