@@ -12,7 +12,7 @@ export function mountPointer(options={}) {
  let geometryFrame=0,highlightTimer;
  // CSS Custom Highlight paints the background before the glyphs; no SVG overlay or DOM mutation.
  const highlightStyle=bidirectional&&supportsTextHighlight()?document.createElement('style'):null;
- if(highlightStyle){highlightStyle.textContent='::highlight(pp-temporary-text){background-color:rgba(246,207,38,.36)}';document.head.append(highlightStyle);}
+ if(highlightStyle){highlightStyle.textContent='::highlight(pp-temporary-text){background-color:#ffda47}html[data-theme="dark"] ::highlight(pp-temporary-text){background-color:#956000}';document.head.append(highlightStyle);}
  const clearTextHighlight=()=>{if(highlightStyle)CSS.highlights.delete(textHighlightName);};
  const geometryObserver=typeof ResizeObserver==='function'?new ResizeObserver(()=>{render(shape);refreshPeers();}):null;
  const canSend=()=>!options.drawingOnly&&(bidirectional||role==='teacher');
