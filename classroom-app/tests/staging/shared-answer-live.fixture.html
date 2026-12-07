@@ -1,0 +1,116 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>#384 shared live answers</title><div id="target"></div><output id="result">PENDING</output>
+<script type="module">
+import React from 'react';
+import {createRoot} from 'react-dom/client';
+import {ExercisePreview} from '../../src/builder/ExercisePreview.tsx';
+import {setProfiProfitSupabase} from '../../src/supabase.ts';
+import {setLanguage} from '../../src/i18n.ts';
+import {optimisticAnswerState} from '../../src/builder/sharedAnswerOptimistic.ts';
+import '../../src/builder/preview-shared.css';
+const role=new URLSearchParams(location.search).get('role'),result=document.querySelector('#result');
+const first={id:'first',stage:'s',type:'gaps',choiceMode:'typed',title:'Two answers',instructions:'',content:'I ____ ____.',items:[{prompt:'',expected:'drink'},{prompt:'',expected:'tea'}],objectives:[],role:'practice',scope:'lesson',minutes:5};
+const plan={schemaVersion:1,title:'Shared answer fixture',stages:[{id:'s',name:'Practice',homework:false}],blocks:[first,{...first,id:'second',title:'Second exercise'}]};
+const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+async function until(predicate,message,timeout=10000){const end=Date.now()+timeout;while(Date.now()<end){if(predicate())return;await sleep(35);}throw Error(message);}
+if(role){
+ setLanguage('en');window.confirm=()=>{throw Error('Unexpected manual confirmation');};
+ setProfiProfitSupabase({channel:topic=>parent.fixtureChannel(topic),removeChannel:async channel=>channel.close(),rpc:(name,payload)=>parent.fixtureRpc(role,name,payload)});
+ createRoot(document.querySelector('#target')).render(React.createElement(ExercisePreview,{plan,selected:'first',onBack:()=>{},scopeKey:role==='student'?'student:shared-session:shared-snapshot:learner':'live-snapshot:shared-snapshot:learner',studentMode:role==='student',liveSessionId:'shared-session'}));
+}else{
+ const channels=new Map(),events=new Map(),permits=new Map(),receipts=new Map(),versions=new Map(),offline=new Set();
+ const accepted=[],replayed=[];let legacyWrites=0,revision=0,state={answers:{},position:'first',passed:[]};
+ window.fixtureChannel=topic=>{
+  let callback,subscribed=false;const channel={on(_type,_filter,fn){callback=fn;return this;},subscribe(fn){subscribed=true;if(!channels.has(topic))channels.set(topic,new Set());channels.get(topic).add(this);queueMicrotask(()=>fn?.('SUBSCRIBED'));return this;},async send(message){for(const other of channels.get(topic)||[])if(other!==this)other.receive(message);return 'ok';},receive(message){if(subscribed)queueMicrotask(()=>callback?.({payload:structuredClone(message.payload)}));},close(){subscribed=false;channels.get(topic)?.delete(this);}};return channel;
+ };
+ function read(who,writer){const permit=crypto.randomUUID();permits.set(permit,{who,writer,revision});return {state:structuredClone(state),revision,completed:false,permit};}
+ window.fixtureRpc=async (who,name,p)=>{
+  if(name==='platform_live_topic')return {data:'platform-v1:'+who};
+  if(name==='platform_live_dispatch'){
+   const recipient=who==='teacher'?'student':'teacher',event_id=crypto.randomUUID();
+   events.set(event_id,{recipient,payload:{...structuredClone(p.p_payload),role:who,participant:who==='student'?'learner':null}});
+   for(const channel of channels.get('platform-v1:'+recipient+':'+p.p_event)||[])channel.receive({payload:{event_id}});
+   return {data:null};
+  }
+  if(name==='platform_live_receive'){const event=events.get(p.p_event_id);return {data:event?.recipient===who?event.payload:null};}
+  if(name==='get_teacher_calendar_session_notes')return {data:{plain:'',html:''}};
+  if(name==='get_snapshot_progress_with_status')return {data:{state:structuredClone(state),revision,status:'active',protocol:'shared-answers-v1'}};
+  if(name==='save_snapshot_progress'){legacyWrites++;return {error:{code:'PT409'}};}
+  if(name==='pp384_read_transport'){
+   if(offline.has(who))return {error:{code:'NETWORK'}};
+   return {data:read(who,p.p_writer)};
+  }
+  if(name==='pp384_send_transport'){
+   if(offline.has(who))return {error:{code:'NETWORK'}};
+   const i=p.p_intent,id=p.p_operation_id,writer=p.p_writer;
+   if(receipts.has(id))return {data:{...read(who,writer),operationId:id,outcome:receipts.get(id)}};
+   const permit=permits.get(p.p_permit),live=permit?.writer===writer&&permit?.who===who&&permit?.revision===p.p_base;
+   const target=i.block+':'+(i.field||i.kind)+':'+(i.item??'');
+   const stale=!live&&(versions.get(target)||0)>p.p_base;
+   const outcome=stale?'superseded':'accepted';
+   receipts.set(id,outcome);
+   if(!live)replayed.push({who,intent:i,outcome,permit:p.p_permit});
+   if(!stale){
+    state=optimisticAnswerState(state,[{id,writer,sequence:p.p_sequence,predecessor:p.p_predecessor,base:p.p_base,intent:i}],writer);
+    revision++;versions.set(target,revision);accepted.push({who,intent:i});
+   }
+   return {data:{...read(who,writer),operationId:id,outcome}};
+  }
+  throw Error('Unexpected RPC '+name);
+ };
+ const frame=who=>{const el=document.createElement('iframe');el.width='800';el.height='500';el.src=location.pathname+'?role='+who+(who==='student'?'&token=test-token':'');document.body.append(el);return el;};
+ const teacher=frame('teacher'),student=frame('student'),doc=f=>f.contentDocument;
+ const inputs=f=>[...doc(f).querySelectorAll('.mb-typed-gap-preview input')];
+ const vals=f=>inputs(f).map(x=>x.value).join('|');
+ const status=f=>doc(f).querySelector('.mb-shared-sync');
+ const check=f=>[...doc(f).querySelectorAll('.mb-inline-check button')].find(x=>x.textContent.trim()==='Check');
+ const grade=f=>[...doc(f).querySelectorAll('.mb-typed-answer')].map(e=>e.dataset.result||'').join('|');
+ const step=(f,index)=>doc(f).querySelectorAll('.mb-preview-progress button')[index];
+ function type(f,index,value){const input=inputs(f)[index],win=f.contentWindow;
+  Object.getOwnPropertyDescriptor(win.HTMLInputElement.prototype,'value').set.call(input,value);input.dispatchEvent(new win.InputEvent('input',{bubbles:true}));}
+ function network(f,who,down){if(down)offline.add(who);else offline.delete(who);f.contentWindow.dispatchEvent(new f.contentWindow.Event(down?'offline':'online'));}
+ try{
+  await until(()=>inputs(teacher).length===2&&inputs(student).length===2&&status(teacher)&&status(student),'both shared views did not hydrate');
+  const width=status(teacher).getBoundingClientRect().width;
+  // Independent items in the same exercise merge.
+  type(teacher,0,'drink');type(student,1,'tea');
+  await until(()=>vals(teacher)==='drink|tea'&&vals(student)==='drink|tea','independent shared edits were lost');
+  if(legacyWrites)throw Error('legacy whole snapshot writer invoked');
+  // Same target: last server-accepted online action wins.
+  type(teacher,0,'wrong');type(student,0,'drink');
+  await until(()=>state.answers['first:answers']?.[0]==='drink'&&accepted.filter(x=>x.intent.item==='0').length>=3,'same-item acceptance order failed');
+  await until(()=>vals(teacher)==='drink|tea','teacher did not observe last answer');
+  // Grade is based on a fresh read, and a later peer edit removes it.
+  check(teacher).click();
+  await until(()=>grade(teacher)==='correct|correct','fresh Check did not grade the current shared answers');
+  type(student,1,'wrong');
+  await until(()=>vals(teacher)==='drink|wrong'&&grade(teacher)==='|','new shared edit did not invalidate Check');
+  // Failed read is never a local grading fallback.
+  network(teacher,'teacher',true);check(teacher).click();
+  await until(()=>status(teacher)?.dataset.status==='check-error','failed Check did not report unavailable');
+  if(grade(teacher)!=='|')throw Error('offline Check graded stale answers');
+  if(status(teacher).getBoundingClientRect().width!==width)throw Error('status width changed');
+  network(teacher,'teacher',false);
+  await until(()=>status(teacher)?.dataset.status==='saved'||status(teacher)?.dataset.status==='check-error','teacher did not reconnect');
+  // Offline same-item draft cannot overwrite newer server answer after F5.
+  network(student,'student',true);type(student,0,'offline old');
+  await until(()=>doc(student).querySelector('[data-snapshot-unsaved]')&&Object.keys(localStorage).some(k=>k.startsWith('pp384-answer:')&&localStorage.getItem(k).includes('offline old')),'offline intent not durable');
+  type(teacher,0,'newer');
+  await until(()=>state.answers['first:answers']?.[0]==='newer','online teacher edit missing');
+  offline.delete('student');student.contentWindow.location.reload();
+  await until(()=>replayed.some(x=>x.who==='student'&&x.intent.value==='offline old'&&x.outcome==='superseded'&&x.permit===null),'recovered stale intent was not safely replayed');
+  await until(()=>vals(student)==='newer|wrong','reopened student displayed stale draft');
+  // Student navigation is separate; teacher remains on its own exercise.
+  step(student,1).click();
+  await until(()=>state.position==='second'&&doc(student).querySelector('[data-preview-element="second"]'),'student navigation not persisted');
+  if(!doc(teacher).querySelector('[data-preview-element="first"]'))throw Error('teacher position was overwritten');
+  step(student,0).click();
+  await until(()=>vals(student)==='newer|wrong'&&state.position==='first','student did not return');
+  const reset=[...doc(student).querySelectorAll('.mb-inline-check button')].find(x=>x.textContent.trim()==='Reset');
+  if(!reset)throw Error('reset action missing');reset.click();
+  await until(()=>vals(student)==='|'&&vals(teacher)==='|'&&!state.answers['first:answers'],'atomic reset did not sync');
+  for(const f of [teacher,student])if(/Save my changes|Download drafts|Load saved version/.test(doc(f).body.textContent)||doc(f).querySelector('dialog[open]'))throw Error('manual conflict UI appeared');
+  if(legacyWrites)throw Error('legacy whole snapshot write occurred');
+  result.textContent='PASS two React views: per-item merge, last online edit, fresh Check, invalidation, offline F5 replay, navigation, atomic reset and compact status';
+ }catch(error){result.textContent='FAIL '+error.message;}
+}
+</script>
