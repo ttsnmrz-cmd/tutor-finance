@@ -36,9 +36,9 @@ function fixture(source,rows=[],initial=[]){
  take('function publicCalendarTimeStatus(','function renderPublicStudentCalendar(')+
  take('const ppSecureStudentRpcNames=','async function initPublicStudent(')+
  take('function updatePublicJoinButton(','function studentPortalSidebar(');
- const api=new Function(...Object.keys(env),script+'\nreturn {start:startPublicJoinPolling,update:updatePublicJoinButton};')(...Object.values(env));
+ const api=new Function(...Object.keys(env),script+'\nreturn {start:startPublicJoinPolling,update:updatePublicJoinButton,join:ppCurrentJoinLesson,eligible:ppIsCurrentActiveLesson};')(...Object.values(env));
  api.update();api.start('test-student');
- return {calls,button,timers,warnings,
+ return {calls,button,timers,warnings,join:api.join,eligible:api.eligible,
   server:rows=>serverRows=rows,
   hide:async value=>{doc.hidden=value;docEvents.visibilitychange?.();await flush();},
   online:async value=>{network.onLine=value;winEvents[value?'online':'offline']?.();await flush();},
@@ -56,20 +56,25 @@ async function runCases(source,base,assert){
  assert.ok(idle.calls.every(c=>c.name==='get_secure_student_live_status'&&c.args.p_access_token==='synthetic-token'&&!('p_student_id' in c.args)));
  idle.start();await idle.advance(30000);assert.equal(idle.calls.length,7,'duplicate start must not add another poller');
  const near=fixture(source,[row('12:10')],[live('ready',1,false)]);
- assert.equal(near.button.hidden,true);near.server([live()]);
- await near.advance(2999);assert.equal(near.button.hidden,true);
- await near.advance(1);assert.equal(near.button.hidden,false);assert.equal(near.calls.length,1);
+ assert.equal(near.button.disabled,true);near.server([live()]);
+ await near.advance(2999);assert.equal(near.button.disabled,true);
+ await near.advance(1);assert.equal(near.button.disabled,false);assert.equal(near.calls.length,1);
  await near.advance(177000);assert.equal(near.calls.length,60,'near lesson remains fast');
  const during=fixture(source,[row('11:30')]);await during.advance(9000);assert.equal(during.calls.length,3);
  const active=fixture(source,far,[live('active',1,false)]);await active.advance(9000);assert.equal(active.calls.length,3,'active session remains fast even outside schedule');
- active.server([live('completed')]);await active.advance(3000);assert.equal(active.calls.length,4);await active.advance(30000);assert.equal(active.calls.length,5,'completed distant lesson becomes idle');assert.equal(active.button.hidden,false,'historical completed material still accessible');
+ active.server([live('completed')]);await active.advance(3000);assert.equal(active.calls.length,4);await active.advance(30000);assert.equal(active.calls.length,5,'completed distant lesson becomes idle');assert.equal(active.button.disabled,true,'completed material cannot be joined');assert.equal(active.button.hidden,false,'Join remains visible');
  const boundary=fixture(source,[row('15:16','scheduled',1,'Europe/Minsk')]);await boundary.advance(59999);assert.equal(boundary.calls.length,1);await boundary.advance(1);assert.equal(boundary.calls.length,2,'enter fast window in lesson timezone');await boundary.advance(3000);assert.equal(boundary.calls.length,3);
- const hidden=fixture(source,[row('12:10')]);await hidden.hide(true);await hidden.advance(180000);assert.equal(hidden.calls.length,0);hidden.server([live()]);await hidden.hide(false);assert.equal(hidden.calls.length,1);assert.equal(hidden.button.hidden,false,'visible tab refreshes Join immediately');
+ const hidden=fixture(source,[row('12:10')]);await hidden.hide(true);await hidden.advance(180000);assert.equal(hidden.calls.length,0);hidden.server([live()]);await hidden.hide(false);assert.equal(hidden.calls.length,1);assert.equal(hidden.button.disabled,false,'visible tab refreshes Join immediately');
  const offline=fixture(source,far);await offline.online(false);await offline.advance(180000);assert.equal(offline.calls.length,0);await offline.online(true);assert.equal(offline.calls.length,1,'online event refreshes immediately');await offline.hide(true);await offline.online(false);await offline.online(true);await offline.advance(30000);assert.equal(offline.calls.length,1,'reconnect in hidden tab stays paused');await offline.hide(false);assert.equal(offline.calls.length,2);
  const busy=fixture(source,[row('12:10')]),release=busy.block();await busy.advance(3000);assert.equal(busy.calls.length,1);await busy.hide(true);await busy.hide(false);await busy.online(true);await busy.advance(30000);assert.equal(busy.calls.length,1,'no parallel RPCs');await release();assert.equal(busy.calls.length,2,'one queued refresh after in-flight response');assert.equal(busy.timers.size,1);
  const ignored=fixture(source,[row('12:10','cancelled_free',1),row('12:10','cancelled_charge',2),row('12:10','rescheduled',3),row('11:00','completed',4)],[live('completed',4)]);
  await ignored.advance(180000);assert.equal(ignored.calls.length,6,'cancelled/rescheduled/historical rows do not force fast polling');
- const noMaterial=fixture(source,[row('12:10')]);noMaterial.server([live('active',1,false)]);await noMaterial.advance(3000);assert.equal(noMaterial.button.hidden,true,'active session without material still not joinable');
+ const noMaterial=fixture(source,[row('12:10')]);noMaterial.server([live('active',1,false)]);await noMaterial.advance(3000);assert.equal(noMaterial.button.disabled,true,'active session without material still not joinable');
+ const historical=fixture(source,[{...row('12:00','conducted',4),date:'2026-11-27'},row('12:10','scheduled',5)],[live('active',4),live('active',5)]);
+ assert.equal(historical.join()?.id,5,'old active session cannot beat current');assert.equal(historical.eligible(4),false);
+ historical.server([live('active',4),live('completed',5)]);await historical.advance(3000);assert.equal(historical.button.disabled,true,'no current active lesson means disabled Join');
+ const ongoing=fixture(source,[row('10:50')],[live()]);assert.equal(ongoing.button.disabled,false,'overtime within grace remains joinable');
+ const late=fixture(source,[row('10:40')],[live()]);assert.equal(late.button.disabled,true,'expired session cannot be joined');
  return {intervalSeconds:180,before:old.calls.length,after:6,near:near.calls.length,hidden:0,resumeImmediate:1,reconnectImmediate:1,checks:'all assertions passed'};
 }
 test('student live status cadence, access, visibility and reconnect (synthetic RPC)',async()=>{
