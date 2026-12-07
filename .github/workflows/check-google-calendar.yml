@@ -5,7 +5,7 @@ on:
     paths:
       - 'legacy/supabase/functions/_shared/google-calendar-*.mjs'
       - 'legacy/supabase/drafts/20261207_google_calendar_mapping.sql'
-      - 'tests/google-calendar-preview.test.mjs'
+      - 'tests/google-calendar-*.test.mjs'
       - '.github/workflows/check-google-calendar.yml'
 permissions:
   contents: read
@@ -17,4 +17,4 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --test tests/google-calendar-preview.test.mjs
+      - run: node --test tests/google-calendar-preview.test.mjs tests/google-calendar-mode.test.mjs tests/google-calendar-oauth.test.mjs
