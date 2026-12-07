@@ -1,0 +1,117 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>#384 shared live answers</title><div id="target"></div><output id="result">PENDING</output>
+<script type="module">
+import React from 'react';
+import {createRoot} from 'react-dom/client';
+import {ExercisePreview} from '../../src/builder/ExercisePreview.tsx';
+import {setProfiProfitSupabase} from '../../src/supabase.ts';
+import {setLanguage} from '../../src/i18n.ts';
+import plan from './shared-answer-browser-plan.json';
+import '../../src/builder/preview-shared.css';
+const role=new URLSearchParams(location.search).get('role'),result=document.querySelector('#result');
+const scope=await (await fetch('/__pp384/scope',{cache:'no-store'})).json();
+const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+async function until(predicate,message,timeout=10000){const end=Date.now()+timeout;while(Date.now()<end){if(predicate())return;await sleep(35);}throw Error(message);}
+if(role){
+ setLanguage('en');window.confirm=()=>{throw Error('Unexpected manual confirmation');};
+ setProfiProfitSupabase({channel:topic=>parent.fixtureChannel(topic),removeChannel:async channel=>channel.close(),rpc:(name,payload)=>parent.fixtureRpc(role,name,payload)});
+ createRoot(document.querySelector('#target')).render(React.createElement(ExercisePreview,{plan,selected:'first',onBack:()=>{},scopeKey:(role==='student'?'student:'+scope.session:'live-snapshot')+':'+scope.snapshot+':'+scope.student,studentMode:role==='student',liveSessionId:scope.session}));
+}else{
+ const channels=new Map(),events=new Map(),offline=new Set();
+ const accepted=[],replayed=[];let legacyWrites=0,state={answers:{},position:null,passed:[]},revision=-1;
+ window.fixtureChannel=topic=>{
+  let callback,subscribed=false;const channel={on(_type,_filter,fn){callback=fn;return this;},subscribe(fn){subscribed=true;if(!channels.has(topic))channels.set(topic,new Set());channels.get(topic).add(this);queueMicrotask(()=>fn?.('SUBSCRIBED'));return this;},async send(message){for(const other of channels.get(topic)||[])if(other!==this)other.receive(message);return 'ok';},receive(message){if(subscribed)queueMicrotask(()=>callback?.({payload:structuredClone(message.payload)}));},close(){subscribed=false;channels.get(topic)?.delete(this);}};return channel;
+ };
+ window.fixtureRpc=async (who,name,p)=>{
+  if(name==='platform_live_topic')return {data:'platform-v1:'+who};
+  if(name==='platform_live_dispatch'){
+   const recipient=who==='teacher'?'student':'teacher',event_id=crypto.randomUUID();
+   events.set(event_id,{recipient,payload:{...structuredClone(p.p_payload),role:who,participant:who==='student'?'learner':null}});
+   for(const channel of channels.get('platform-v1:'+recipient+':'+p.p_event)||[])channel.receive({payload:{event_id}});
+   return {data:null};
+  }
+  if(name==='platform_live_receive'){const event=events.get(p.p_event_id);return {data:event?.recipient===who?event.payload:null};}
+  if(name==='get_teacher_calendar_session_notes')return {data:{plain:'',html:''}};
+  if(name==='save_snapshot_progress'){legacyWrites++;throw Error('Legacy writer invoked');}
+  if(offline.has(who)&&name.startsWith('pp384_'))return {error:{code:'NETWORK'}};
+  const response=await fetch('/__pp384/rpc',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({who,name,payload:p})});
+  const result=await response.json();
+  if(result.data?.state&&result.data.revision>=revision){state=result.data.state;revision=result.data.revision;}
+  if(name==='pp384_send_transport'&&!result.error){
+   const record={who,intent:p.p_intent,outcome:result.data.outcome,permit:p.p_permit,revision:result.data.operationRevision};
+   if(record.outcome==='accepted')accepted.push(record);
+   if(!record.permit)replayed.push(record);
+  }
+  return result;
+ };
+ const frame=who=>{const el=document.createElement('iframe');el.width='800';el.height='500';el.src=location.pathname+'?role='+who+(who==='student'?'&token='+encodeURIComponent(scope.token):'');document.body.append(el);return el;};
+ const teacher=frame('teacher'),student=frame('student'),doc=f=>f.contentDocument;
+ const inputs=f=>[...doc(f).querySelectorAll('.mb-typed-gap-preview input')];
+ const vals=f=>inputs(f).map(x=>x.value).join('|');
+ const status=f=>doc(f).querySelector('.mb-shared-sync');
+ const check=f=>[...doc(f).querySelectorAll('.mb-inline-check button')].find(x=>x.textContent.trim()==='Check');
+ const grade=f=>[...doc(f).querySelectorAll('.mb-typed-answer')].map(e=>e.dataset.result||'').join('|');
+ const step=(f,index)=>doc(f).querySelectorAll('.mb-preview-progress button')[index];
+ function type(f,index,value){const input=inputs(f)[index],win=f.contentWindow;
+  Object.getOwnPropertyDescriptor(win.HTMLInputElement.prototype,'value').set.call(input,value);input.dispatchEvent(new win.InputEvent('input',{bubbles:true}));}
+ function network(f,who,down){if(down)offline.add(who);else offline.delete(who);f.contentWindow.dispatchEvent(new f.contentWindow.Event(down?'offline':'online'));}
+ try{
+  await until(()=>inputs(teacher).length===2&&inputs(student).length===2&&status(teacher)&&status(student),'both shared views did not hydrate');
+  const width=status(teacher).getBoundingClientRect().width;
+  // Independent items in the same exercise merge.
+  type(teacher,0,'coffee');type(student,1,'tea');
+  await until(()=>vals(teacher)==='coffee|tea'&&vals(student)==='coffee|tea','independent shared edits were lost');
+  if(legacyWrites)throw Error('legacy whole snapshot writer invoked');
+  // Same target: last server-accepted online action wins.
+  type(teacher,0,'wrong');type(student,0,'drink');
+  await until(()=>accepted.some(x=>x.intent.value==='wrong')&&accepted.some(x=>x.intent.value==='drink'),'both online same-item edits must be accepted');
+  const winner=accepted.filter(x=>['wrong','drink'].includes(x.intent.value)).sort((a,b)=>b.revision-a.revision)[0].intent.value;
+  await until(()=>vals(teacher)===winner+'|tea'&&vals(student)===winner+'|tea','views did not converge to actual database acceptance order');
+  if(winner!=='drink')type(student,0,'drink');
+  await until(()=>vals(teacher)==='drink|tea'&&vals(student)==='drink|tea'&&state.answers['first:answers']?.[0]==='drink','correct answer did not converge');
+  console.log('PASS real browser independent and parallel same-item actions');
+  // Grade is based on a fresh read, and a later peer edit removes it.
+  check(teacher).click();
+  await until(()=>grade(teacher)==='correct|correct','fresh Check did not grade the current shared answers');
+  type(student,1,'wrong');
+  await until(()=>vals(teacher)==='drink|wrong'&&grade(teacher)==='|','new shared edit did not invalidate Check');
+  // Failed read is never a local grading fallback.
+  network(teacher,'teacher',true);check(teacher).click();
+  await until(()=>status(teacher)?.dataset.status==='check-error','failed Check did not report unavailable');
+  if(grade(teacher)!=='|')throw Error('offline Check graded stale answers');
+  if(status(teacher).getBoundingClientRect().width!==width)throw Error('status width changed');
+  network(teacher,'teacher',false);
+  await until(()=>status(teacher)?.dataset.status==='saved'||status(teacher)?.dataset.status==='check-error','teacher did not reconnect');
+  // Offline same-item draft cannot overwrite newer server answer after F5.
+  network(student,'student',true);type(student,0,'offline old');
+  await until(()=>doc(student).querySelector('[data-snapshot-unsaved]')&&Object.keys(localStorage).some(k=>k.startsWith('pp384-answer:')&&localStorage.getItem(k).includes('offline old')),'offline intent not durable');
+  type(teacher,0,'newer');
+  await until(()=>state.answers['first:answers']?.[0]==='newer','online teacher edit missing');
+  offline.delete('student');student.contentWindow.location.reload();
+  await until(()=>replayed.some(x=>x.who==='student'&&x.intent.value==='offline old'&&x.outcome==='superseded'&&x.permit===null),'recovered stale intent was not safely replayed');
+  await until(()=>vals(student)==='newer|wrong','reopened student displayed stale draft');
+  console.log('PASS real browser fresh Check, invalidation, network error and F5');
+  // Student navigation is separate; teacher remains on its own exercise.
+  step(student,1).click();
+  await until(()=>state.position==='second'&&doc(student).querySelector('[data-preview-element="second"]'),'student navigation not persisted');
+  if(!doc(teacher).querySelector('[data-preview-element="first"]'))throw Error('teacher position was overwritten');
+  step(student,0).click();
+  await until(()=>vals(student)==='newer|wrong'&&state.position==='first','student did not return');
+  const reset=[...doc(student).querySelectorAll('.mb-inline-check button')].find(x=>x.textContent.trim()==='Reset');
+  if(!reset)throw Error('reset action missing');reset.click();
+  await until(()=>vals(student)==='|'&&vals(teacher)==='|'&&!state.answers['first:answers'],'atomic reset did not sync');
+  step(student,2).click();step(teacher,2).click();
+  const card=(f,side,id)=>doc(f).querySelector('[data-match-side="'+side+'"][data-match-id="'+id+'"]');
+  await until(()=>card(student,'left',0)&&card(teacher,'left',0),'Matching did not open for both roles');
+  card(student,'left',0).click();card(student,'right',0).click();
+  await until(()=>state.answers['match:answers']?.[0]===0&&card(teacher,'left',0)?.classList.contains('paired'),'student Matching operation not visible to teacher');
+  card(teacher,'left',1).click();card(teacher,'right',0).click();
+  await until(()=>state.answers['match:answers']?.[1]===0&&state.answers['match:answers']?.[0]===undefined&&card(student,'left',1)?.classList.contains('paired'),'exclusive destination did not move atomically');
+  doc(student).querySelector('[data-unlink-id="1"]').click();
+  await until(()=>state.answers['match:answers']?.[1]===undefined&&!card(teacher,'left',1)?.classList.contains('paired'),'unlink not synchronized');
+  console.log('PASS real browser navigation, reset and Matching');
+  for(const f of [teacher,student])if(/Save my changes|Download drafts|Load saved version/.test(doc(f).body.textContent)||doc(f).querySelector('dialog[open]'))throw Error('manual conflict UI appeared');
+  if(legacyWrites)throw Error('legacy whole snapshot write occurred');
+  result.textContent='PASS real PostgREST two React views: per-item merge, last online edit, fresh Check, invalidation, offline F5 replay, navigation, atomic reset and compact status and Matching';
+ }catch(error){result.textContent='FAIL '+error.message;}
+}
+</script>
