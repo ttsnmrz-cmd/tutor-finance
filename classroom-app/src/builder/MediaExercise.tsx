@@ -39,7 +39,7 @@ function Player({kind,source,label,syncId,renew}:{kind:'audio'|'video';source:Me
   }).catch(()=>{if(alive.current){resume.current=null;setRefreshFailed(true);}});
   return true;
  }
- function publish(){const el=player.current;if(!enabled||!el||resume.current||Date.now()<suppress.current)return;const next={paused:el.paused,position:el.currentTime,rate:el.playbackRate,at:Date.now()};applied.current=next;context?.send(key,next);}
+ function publish(){const el=player.current;if(!enabled||context?.readOnly||!el||resume.current||Date.now()<suppress.current)return;const next={paused:el.paused,position:el.currentTime,rate:el.playbackRate,at:Date.now()};applied.current=next;context?.send(key,next);}
  function apply(state:Playback){const el=player.current;if(!el||el.readyState===0||resume.current)return;
    if(refresh(false,!state.paused))return;
    if(!Number.isFinite(state.position)||!Number.isFinite(state.rate)||state.rate<=0||!Number.isFinite(state.at))return;
@@ -47,7 +47,7 @@ function Player({kind,source,label,syncId,renew}:{kind:'audio'|'video';source:Me
    const position=Math.max(0,state.position+(state.paused?0:Math.max(0,Date.now()-state.at)/1000*state.rate));
    if(Math.abs(el.currentTime-position)>.45)el.currentTime=Math.min(position,Number.isFinite(el.duration)?el.duration:position);
    if(el.playbackRate!==state.rate)el.playbackRate=state.rate;
-   if(state.paused){el.pause();setBlocked(false);}else if(el.paused){void el.play().then(()=>setBlocked(false)).catch(()=>setBlocked(true));}
+   if(state.paused||(Number.isFinite(el.duration)&&position>=el.duration)){el.pause();setBlocked(false);}else if(el.paused){void el.play().then(()=>setBlocked(false)).catch(()=>setBlocked(true));}
  }
  useEffect(()=>{if(!remote||remote===applied.current||resume.current)return;applied.current=remote;apply(remote);},[remote,src]);
  useEffect(()=>{if(!enabled||!remote||remote.paused||blocked)return;const id=setInterval(()=>{const el=player.current;if(el&&!el.paused&&Math.abs(el.currentTime-(remote.position+Math.max(0,Date.now()-remote.at)/1000*remote.rate))>1.2)apply(remote);},3000);return()=>clearInterval(id);},[enabled,remote,blocked]);

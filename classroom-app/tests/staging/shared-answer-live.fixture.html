@@ -39,6 +39,17 @@ if(role){
    if(offline.has(who))return {error:{code:'NETWORK'}};
    return {data:read(who,p.p_writer)};
   }
+  if(name==='pp384_publish_presentation'){
+   if(offline.has(who))return {error:{code:'NETWORK'}};
+   const permit=permits.get(p.p_permit);
+   if(permit?.who!==who||permit?.writer!==p.p_writer||permit?.revision!==p.p_base)return {error:{code:'PT409'}};
+   if(p.p_kind==='check'){
+    if(p.p_base!==revision)return {error:{code:'PT409'}};
+    state.answers[p.p_block+':checked']=true;state.answers[p.p_block+':imageGapChecked']=true;
+   }else if(p.p_kind==='media')state.answers[p.p_block+':media:'+p.p_media_id]={...p.p_value,at:Date.now()};
+   else throw Error('Invalid presentation');
+   revision++;return {data:{revision}};
+  }
   if(name==='pp384_send_transport'){
    if(offline.has(who))return {error:{code:'NETWORK'}};
    const i=p.p_intent,id=p.p_operation_id,writer=p.p_writer;
@@ -81,9 +92,9 @@ if(role){
   await until(()=>vals(teacher)==='drink|tea','teacher did not observe last answer');
   // Grade is based on a fresh read, and a later peer edit removes it.
   check(teacher).click();
-  await until(()=>grade(teacher)==='correct|correct','fresh Check did not grade the current shared answers');
+  await until(()=>grade(teacher)==='correct|correct'&&grade(student)==='correct|correct','teacher Check did not synchronize');
   type(student,1,'wrong');
-  await until(()=>vals(teacher)==='drink|wrong'&&grade(teacher)==='|','new shared edit did not invalidate Check');
+  await until(()=>vals(teacher)==='drink|wrong'&&grade(teacher)==='|'&&grade(student)==='|','new shared edit did not invalidate Check');
   // Failed read is never a local grading fallback.
   network(teacher,'teacher',true);check(teacher).click();
   await until(()=>status(teacher)?.dataset.status==='check-error','failed Check did not report unavailable');
@@ -91,6 +102,8 @@ if(role){
   if(status(teacher).getBoundingClientRect().width!==width)throw Error('status width changed');
   network(teacher,'teacher',false);
   await until(()=>status(teacher)?.dataset.status==='saved'||status(teacher)?.dataset.status==='check-error','teacher did not reconnect');
+  check(student).click();
+  await until(()=>grade(teacher)==='correct|incorrect'&&grade(student)==='correct|incorrect','student Check did not synchronize');
   // Offline same-item draft cannot overwrite newer server answer after F5.
   network(student,'student',true);type(student,0,'offline old');
   await until(()=>doc(student).querySelector('[data-snapshot-unsaved]')&&Object.keys(localStorage).some(k=>k.startsWith('pp384-answer:')&&localStorage.getItem(k).includes('offline old')),'offline intent not durable');
