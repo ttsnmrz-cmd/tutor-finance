@@ -10,10 +10,10 @@
  const enabled=()=>window.PP_GOOGLE_CALENDAR_ENABLED===true;
  const tr=id=>window.ppSharedMessage?.('calendarIntegration.'+id)||id;
  const make=(tag,cls='',value='')=>{const el=document.createElement(tag);if(cls)el.className=cls;if(value)el.textContent=value;return el;};
- function createController({root,actor=currentTeacher,call,storage=sessionStorage,navigate=url=>location.assign(url),confirm,confirmLinks=async()=>false,now=()=>Date.now()}){
-  let teacher=null,status=null,calendars=null,events=null,mapping=null,selectedLinks=new Map(),busy=false,error=null,notice=null,sequence=0,disposed=false;
+ function createController({root,actor=currentTeacher,call,storage=sessionStorage,navigate=url=>location.assign(url),confirm,confirmLinks=async()=>false,confirmImports=async()=>false,afterImport=async()=>{},now=()=>Date.now()}){
+  let teacher=null,status=null,calendars=null,events=null,mapping=null,selectedLinks=new Map(),selectedImports=new Map(),busy=false,error=null,notice=null,sequence=0,disposed=false;
   const isCurrent=(id,seq)=>!disposed&&teacher===id&&actor()===id&&sequence===seq;
-  const setError=e=>{error=e?.code==='reconnect_required'?'reconnect':e?.code==='integration_not_enabled'?'disabled':e?.code==='invalid_or_expired_state'?'expired':['stale_calendar_generation','stale_link_review'].includes(e?.code)?'stale':'failed';};
+  const setError=e=>{error=e?.code==='reconnect_required'?'reconnect':e?.code==='integration_not_enabled'?'disabled':e?.code==='invalid_or_expired_state'?'expired':['stale_calendar_generation','stale_link_review','stale_import_review'].includes(e?.code)?'stale':'failed';};
   function render(){
    if(disposed||!teacher||actor()!==teacher){root.replaceChildren();return;}
    root.replaceChildren();
@@ -67,7 +67,13 @@
     const update=()=>{apply.disabled=busy||!selectedLinks.size;apply.textContent=tr('confirmLinks')+' ('+selectedLinks.size+')';};
     all.addEventListener('click',()=>{selectedLinks=new Map(eligible.slice(0,50).map(e=>[e.eventId,e.review]));render();});
     apply.addEventListener('click',saveLinks);update();toolbar.append(all,apply);root.append(toolbar);
-    if(eligible.length>50)root.append(make('p','text-xs text-slate-500',tr('linkLimit')));
+    const imports=mapping.groups.flatMap(g=>g.occurrences).filter(e=>e.importReview);
+    const importAll=make('button','border rounded-xl px-3 py-1 text-sm',tr('selectImports'));importAll.type='button';importAll.dataset.calendarAction='selectImports';importAll.disabled=busy||!imports.length;
+    const importApply=make('button','primary-btn rounded-xl px-3 py-1 text-sm font-semibold');importApply.type='button';importApply.dataset.calendarAction='confirmImports';
+    const updateImports=()=>{importApply.disabled=busy||!selectedImports.size;importApply.textContent=tr('confirmImports')+' ('+selectedImports.size+')';};
+    importAll.addEventListener('click',()=>{selectedImports=new Map(imports.slice(0,50).map(e=>[e.eventId,e.importReview]));render();});
+    importApply.addEventListener('click',saveImports);updateImports();toolbar.append(importAll,importApply);
+    if(eligible.length>50||imports.length>50)root.append(make('p','text-xs text-slate-500',tr('linkLimit')));
     const list=make('div','divide-y');
     for(const g of mapping.groups){
      const row=make('div','py-2 space-y-2');
@@ -89,12 +95,13 @@
       const detail=make('div','text-xs text-slate-500 space-y-1');
       for(const ev of g.occurrences){
        const count=ev.candidateLessonIds.length;
-       const label=ev.lessonId&&['unchanged','review_update'].includes(ev.action)?tr('alreadyLinked')+' #'+ev.lessonId:ev.action==='conflict'||count>1?tr('candidateConflict'):ev.action==='review_link_or_import'?(count===1?tr('candidateFound')+' #'+ev.candidateLessonIds[0]:tr('candidateNone')):tr('candidateReview');
+       const label=ev.importReview?tr('importNew')+' · '+tr('lessonPrice')+' '+ev.importReview.price:ev.lessonId&&['unchanged','review_update'].includes(ev.action)?tr('alreadyLinked')+' #'+ev.lessonId:ev.action==='conflict'||count>1?tr('candidateConflict'):ev.action==='review_link_or_import'?(count===1?tr('candidateFound')+' #'+ev.candidateLessonIds[0]:tr('candidateNone')):tr('candidateReview');
        const text=fmt.format(ev.startMs)+' · '+label+' · '+tr(ev.meetState==='available'?'meetAvailable':'meetMissing');
-       if(ev.review){
+       if(ev.review||ev.importReview){
         const line=make('label','flex items-center gap-2');const cb=make('input');cb.type='checkbox';cb.dataset.linkEvent=ev.eventId;
-        cb.checked=selectedLinks.has(ev.eventId);cb.disabled=busy;
-        cb.addEventListener('change',()=>{if(cb.checked){if(selectedLinks.size>=50){cb.checked=false;return;}selectedLinks.set(ev.eventId,ev.review);}else selectedLinks.delete(ev.eventId);update();});
+        const selection=ev.review?selectedLinks:selectedImports;
+        cb.checked=selection.has(ev.eventId);cb.disabled=busy||status?.mode!=='native'||status?.setup!=='authorized';
+        cb.addEventListener('change',()=>{if(cb.checked){if(selection.size>=50){cb.checked=false;return;}selection.set(ev.eventId,ev.review||ev.importReview);}else selection.delete(ev.eventId);update();updateImports();});
         line.append(cb,make('span','',text));detail.append(line);
        }else detail.append(make('div','',text));
       }
@@ -128,7 +135,7 @@
    try{await fn(guard,id);}catch(e){if(guard())setError(e);}finally{if(guard()){busy=false;render();}}
   }
   async function load(){
-   await run(async guard=>{const result=await call({action:'status'});if(guard()){status=result;calendars=null;events=null;mapping=null;selectedLinks.clear();}});
+   await run(async guard=>{const result=await call({action:'status'});if(guard()){status=result;calendars=null;events=null;mapping=null;selectedLinks.clear();selectedImports.clear();}});
   }
   async function begin(){
    await run(async(guard,id)=>{
@@ -168,10 +175,10 @@
   }
   async function selectCalendar(id){
    if(!calendars?.some(c=>c.id===id))return;
-   await run(async guard=>{const r=await call({action:'select',calendarId:id});if(guard()){status=r;calendars=null;events=null;mapping=null;selectedLinks.clear();notice='selected';}});
+   await run(async guard=>{const r=await call({action:'select',calendarId:id});if(guard()){status=r;calendars=null;events=null;mapping=null;selectedLinks.clear();selectedImports.clear();notice='selected';}});
   }
   async function loadMapping(){
-   await run(async guard=>{const r=await call({action:'mapping'});if(guard()){mapping=r;selectedLinks.clear();events=null;}});
+   await run(async guard=>{const r=await call({action:'mapping'});if(guard()){mapping=r;selectedLinks.clear();selectedImports.clear();events=null;}});
   }
   async function saveMapping(group,value){
    if(!mapping||!value||!mapping.groups.includes(group))return;
@@ -183,8 +190,8 @@
     if(!guard())return;
     // The metadata save has committed. Do not retain the old generation even
     // if refreshing the preview fails.
-    mapping=null;selectedLinks.clear();notice='mappingSaved';
-    const r=await call({action:'mapping'});if(guard())mapping=r;selectedLinks.clear();
+    mapping=null;selectedLinks.clear();selectedImports.clear();notice='mappingSaved';
+    const r=await call({action:'mapping'});if(guard())mapping=r;selectedLinks.clear();selectedImports.clear();
    });
   }
   async function saveLinks(){
@@ -194,30 +201,45 @@
    await run(async guard=>{
     await call({action:'confirm_links',confirmed:true,generation,choices});
     if(!guard())return;
-    selectedLinks.clear();mapping=null;selectedLinks.clear();notice='linksSaved';
-    const r=await call({action:'mapping'});if(guard())mapping=r;selectedLinks.clear();
+    selectedLinks.clear();selectedImports.clear();mapping=null;selectedLinks.clear();selectedImports.clear();notice='linksSaved';
+    const r=await call({action:'mapping'});if(guard())mapping=r;selectedLinks.clear();selectedImports.clear();
+   });
+  }
+  async function saveImports(){
+   if(!mapping||!selectedImports.size||busy||status?.mode!=='native'||status?.setup!=='authorized')return;
+   const id=teacher,generation=mapping.generation,choices=[...selectedImports.values()];
+   if(!await confirmImports(choices.length)||actor()!==id||teacher!==id||mapping?.generation!==generation)return;
+   await run(async guard=>{
+    await call({action:'confirm_imports',confirmed:true,generation,choices});
+    if(!guard())return;
+    selectedImports.clear();selectedLinks.clear();mapping=null;notice='importsSaved';
+    // Reload native calendar only after successful commit. Failure to reload
+    // must not be interpreted as a failed import or trigger automatic retry.
+    try{await afterImport();}catch{if(guard())notice='importsReload';}
+    if(!guard())return;
+    const r=await call({action:'mapping'});if(guard())mapping=r;
    });
   }
   async function loadEvents(){
-   await run(async guard=>{const r=await call({action:'events'});if(guard()){mapping=null;selectedLinks.clear();events=(Array.isArray(r.events)?r.events:[]).filter(e=>Number.isFinite(e.startMs)&&Number.isFinite(e.duration)).sort((a,b)=>a.startMs-b.startMs);}});
+   await run(async guard=>{const r=await call({action:'events'});if(guard()){mapping=null;selectedLinks.clear();selectedImports.clear();events=(Array.isArray(r.events)?r.events:[]).filter(e=>Number.isFinite(e.startMs)&&Number.isFinite(e.duration)).sort((a,b)=>a.startMs-b.startMs);}});
   }
   async function disconnect(){
    const id=teacher;
    if(busy||!await confirm()||actor()!==id||teacher!==id)return;
    await run(async guard=>{
     const r=await call({action:'disconnect',confirmed:true});
-    if(guard()){remove(storage,attemptKey);remove(storage,callbackKey);status={mode:'native',setup:'not_started'};calendars=null;events=null;mapping=null;selectedLinks.clear();notice=r.revoked===false?'revokeWarning':'disconnected';}
+    if(guard()){remove(storage,attemptKey);remove(storage,callbackKey);status={mode:'native',setup:'not_started'};calendars=null;events=null;mapping=null;selectedLinks.clear();selectedImports.clear();notice=r.revoked===false?'revokeWarning':'disconnected';}
    });
   }
   async function open(){
    const id=actor();if(!id||disposed)return;
-   if(teacher!==id){sequence++;teacher=id;status=null;events=null;calendars=null;mapping=null;selectedLinks.clear();busy=false;error=null;notice=null;}
+   if(teacher!==id){sequence++;teacher=id;status=null;events=null;calendars=null;mapping=null;selectedLinks.clear();selectedImports.clear();busy=false;error=null;notice=null;}
    render();
    if(busy)return;
    if(await finish())return;
    await load();
   }
-  function dispose(){disposed=true;sequence++;teacher=null;status=null;calendars=null;events=null;mapping=null;selectedLinks.clear();root.replaceChildren();}
+  function dispose(){disposed=true;sequence++;teacher=null;status=null;calendars=null;events=null;mapping=null;selectedLinks.clear();selectedImports.clear();root.replaceChildren();}
   return {open,render,dispose};
  }
  let controller=null;
@@ -235,7 +257,7 @@
   const root=document.getElementById('pp-google-calendar-settings');
   if(!root||!enabled()||!currentTeacher())return;
   root.classList.remove('hidden');
-  if(!controller)controller=createController({root,call:invoke,confirmLinks:async n=>await ppAskDialog(tr('confirmLinks')+' ('+n+')',tr('linkConfirmMessage'),[{value:'cancel',label:tr('cancel')},{value:'confirm',label:tr('confirmLinks'),primary:true}])==='confirm',confirm:async()=>await ppAskDialog(tr('disconnect'),tr('disconnectConfirm'),[{value:'cancel',label:tr('cancel')},{value:'confirm',label:tr('disconnect'),primary:true}])==='confirm'});
+  if(!controller)controller=createController({root,call:invoke,afterImport:async()=>{await loadData();renderDashboard();renderWeek();renderDay();renderStudents();},confirmImports:async n=>await ppAskDialog(tr('confirmImports')+' ('+n+')',tr('importConfirmMessage'),[{value:'cancel',label:tr('cancel')},{value:'confirm',label:tr('confirmImports'),primary:true}])==='confirm',confirmLinks:async n=>await ppAskDialog(tr('confirmLinks')+' ('+n+')',tr('linkConfirmMessage'),[{value:'cancel',label:tr('cancel')},{value:'confirm',label:tr('confirmLinks'),primary:true}])==='confirm',confirm:async()=>await ppAskDialog(tr('disconnect'),tr('disconnectConfirm'),[{value:'cancel',label:tr('cancel')},{value:'confirm',label:tr('disconnect'),primary:true}])==='confirm'});
   // Never block settings navigation or normal app startup.
   void controller.open();
  };

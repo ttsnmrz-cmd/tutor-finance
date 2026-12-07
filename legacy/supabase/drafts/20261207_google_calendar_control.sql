@@ -21,6 +21,11 @@ DECLARE m google_calendar_private.teacher_calendar_mode;
  item jsonb;
  local_lesson public.lessons;
  local_start timestamptz;
+ import_student public.students;
+ imported_id bigint;
+ imported_series uuid;
+ import_start timestamptz;
+ import_duration integer;
 BEGIN
  IF p_teacher IS NULL OR jsonb_typeof(p_args)<>'object' THEN RAISE EXCEPTION 'Invalid request'; END IF;
  m:=google_calendar_private.lock_mode(p_teacher);
@@ -73,11 +78,11 @@ BEGIN
  ELSIF p_action='mapping_context' THEN
    IF m.setup NOT IN ('authorized','review_ready','active') OR m.connection_id IS NULL THEN RAISE EXCEPTION 'Calendar selection required'; END IF;
    RETURN jsonb_build_object(
-    'students',COALESCE((SELECT jsonb_agg(jsonb_build_object('id',s.id,'teacherId',s.teacher_id,'name',s.name,'archived',false)) FROM public.students s WHERE s.teacher_id=p_teacher AND s.archived IS NOT TRUE),'[]'::jsonb),
+    'students',COALESCE((SELECT jsonb_agg(jsonb_build_object('id',s.id,'teacherId',s.teacher_id,'name',s.name,'price',s.price::text,'archived',false)) FROM public.students s WHERE s.teacher_id=p_teacher AND s.archived IS NOT TRUE),'[]'::jsonb),
     'bindings',COALESCE((SELECT jsonb_agg(jsonb_build_object('teacherId',b.teacher_id,'connectionId',b.connection_id,'calendarId',b.calendar_id,'kind',b.kind,'googleId',b.google_id,'studentId',b.student_id,'ignored',b.ignored)) FROM google_calendar_private.bindings b WHERE b.teacher_id=p_teacher AND b.connection_id=m.connection_id),'[]'::jsonb),
     'links',COALESCE((SELECT jsonb_agg(jsonb_build_object('teacherId',k.teacher_id,'connectionId',k.connection_id,'calendarId',k.calendar_id,'eventId',k.google_event_id,'occurrenceKey',k.occurrence_key,'lessonId',k.lesson_id::text)) FROM google_calendar_private.lesson_links k WHERE k.teacher_id=p_teacher),'[]'::jsonb),
     'lessons',COALESCE((SELECT jsonb_agg(jsonb_build_object('id',l.id::text,'teacherId',l.teacher_id,'studentId',l.student_id,'startMs',CASE WHEN tz.name IS NOT NULL AND l.time::text ~ '^([01][0-9]|2[0-3]):[0-5][0-9](:[0-5][0-9])?$' THEN extract(epoch FROM ((l.date::date + l.time::time) AT TIME ZONE tz.name))*1000 ELSE NULL END,'duration',l.duration,'status',l.status,'groupId',l.group_id,'meetUrl',k.meet_url,'hasLiveSession',EXISTS(SELECT 1 FROM public.live_sessions ls WHERE ls.calendar_lesson_id=l.id AND ls.teacher_id=p_teacher)))
-      FROM public.lessons l LEFT JOIN pg_catalog.pg_timezone_names tz ON tz.name=l.timezone LEFT JOIN google_calendar_private.lesson_links k ON k.lesson_id=l.id AND k.teacher_id=p_teacher
+      FROM public.lessons l LEFT JOIN pg_catalog.pg_timezone_names tz ON tz.name=COALESCE(l.timezone,'Europe/Minsk') LEFT JOIN google_calendar_private.lesson_links k ON k.lesson_id=l.id AND k.teacher_id=p_teacher
       WHERE l.teacher_id=p_teacher AND (l.date::date BETWEEN current_date-2 AND current_date+62 OR k.connection_id=m.connection_id)),'[]'::jsonb)
    );
  ELSIF p_action='save_binding' THEN
@@ -116,6 +121,42 @@ BEGIN
      IF COALESCE(item->>'etag','')='' THEN RAISE EXCEPTION 'Missing Google revision'; END IF;
      INSERT INTO google_calendar_private.lesson_links(connection_id,teacher_id,calendar_id,google_event_id,occurrence_key,lesson_id,last_google_etag,meet_url)
      VALUES(m.connection_id,p_teacher,m.calendar_id,item->>'eventId',item->>'occurrenceKey',local_lesson.id,item->>'etag',item->>'meetUrl');
+   END LOOP;
+   UPDATE google_calendar_private.teacher_calendar_mode SET generation=generation+1 WHERE teacher_id=p_teacher;
+ ELSIF p_action='confirm_imports' THEN
+   IF m.mode<>'native' OR m.setup<>'authorized' OR m.connection_id IS NULL THEN RAISE EXCEPTION 'Import review not eligible'; END IF;
+   IF jsonb_typeof(p_args->'imports') IS DISTINCT FROM 'array' THEN RAISE EXCEPTION 'Invalid import review'; END IF;
+   IF jsonb_array_length(p_args->'imports') NOT BETWEEN 1 AND 50 THEN RAISE EXCEPTION 'Invalid import review'; END IF;
+   -- Serialize the bounded batch with existing native lesson writes. NOWAIT
+   -- fails safely instead of blocking the normal calendar behind a busy write.
+   LOCK TABLE public.lessons IN SHARE ROW EXCLUSIVE MODE NOWAIT;
+   FOR item IN SELECT value FROM jsonb_array_elements(p_args->'imports') ORDER BY (value->>'startMs')::numeric LOOP
+     SELECT * INTO import_student FROM public.students s WHERE s.id=(item->>'studentId')::uuid AND s.teacher_id=p_teacher AND s.archived IS NOT TRUE FOR UPDATE;
+     IF NOT FOUND OR import_student.price IS NULL OR import_student.price<0 OR import_student.price::text IS DISTINCT FROM item->>'price' THEN
+       RAISE EXCEPTION 'Stale student price' USING ERRCODE='40001';
+     END IF;
+     SELECT b.import_series_id INTO imported_series FROM google_calendar_private.bindings b WHERE b.teacher_id=p_teacher AND b.connection_id=m.connection_id AND b.kind=item->>'kind' AND b.google_id=item->>'googleId' AND b.student_id=import_student.id AND NOT b.ignored;
+     IF NOT FOUND THEN RAISE EXCEPTION 'Stale student mapping' USING ERRCODE='40001'; END IF;
+     import_start:=to_timestamp((item->>'startMs')::numeric/1000);
+     import_duration:=(item->>'duration')::integer;
+     IF import_start IS NULL OR import_start<=clock_timestamp() OR import_start>clock_timestamp()+interval '60 days' OR date_trunc('minute',import_start)<>import_start OR import_duration IS NULL OR import_duration NOT BETWEEN 1 AND 1440 OR COALESCE(item->>'etag','')='' THEN RAISE EXCEPTION 'Invalid import time'; END IF;
+     IF EXISTS(SELECT 1 FROM google_calendar_private.lesson_links k WHERE k.connection_id=m.connection_id AND (k.google_event_id=item->>'eventId' OR k.occurrence_key=item->>'occurrenceKey')) THEN RAISE EXCEPTION 'Already linked' USING ERRCODE='40001'; END IF;
+     -- Existing rows in nearby dates, including cancelled/group lessons, are
+     -- never overwritten. Invalid local time or duration also blocks import.
+     IF EXISTS(
+       SELECT 1 FROM public.lessons l
+       LEFT JOIN pg_catalog.pg_timezone_names tz ON tz.name=COALESCE(l.timezone,'Europe/Minsk')
+       CROSS JOIN LATERAL (SELECT CASE WHEN tz.name IS NOT NULL AND l.time::text ~ '^([01][0-9]|2[0-3]):[0-5][0-9](:[0-5][0-9])?$' THEN (l.date::date+l.time::time) AT TIME ZONE tz.name END AS starts) x
+       WHERE l.teacher_id=p_teacher AND l.date::date BETWEEN (import_start AT TIME ZONE 'UTC')::date-2 AND (import_start AT TIME ZONE 'UTC')::date+2
+       AND (x.starts IS NULL OR l.duration IS NULL OR l.duration<=0 OR (x.starts<import_start+make_interval(mins=>import_duration) AND import_start<x.starts+make_interval(mins=>l.duration::integer)))
+     ) THEN RAISE EXCEPTION 'Overlapping local lesson' USING ERRCODE='40001'; END IF;
+     -- Store the exact instant as UTC, avoiding ambiguous DST wall time.
+     -- Existing platform calendar converts it to the teacher/student timezone.
+     INSERT INTO public.lessons(teacher_id,student_id,student,series_id,date,time,timezone,price,status,duration)
+     VALUES(p_teacher,import_student.id,import_student.name,CASE WHEN item->>'kind'='series' THEN imported_series ELSE NULL END,(import_start AT TIME ZONE 'UTC')::date,to_char(import_start AT TIME ZONE 'UTC','HH24:MI'),'UTC',import_student.price,'pending',import_duration)
+     RETURNING id INTO imported_id;
+     INSERT INTO google_calendar_private.lesson_links(connection_id,teacher_id,calendar_id,google_event_id,occurrence_key,lesson_id,last_google_etag,meet_url)
+     VALUES(m.connection_id,p_teacher,m.calendar_id,item->>'eventId',item->>'occurrenceKey',imported_id,item->>'etag',item->>'meetUrl');
    END LOOP;
    UPDATE google_calendar_private.teacher_calendar_mode SET generation=generation+1 WHERE teacher_id=p_teacher;
  ELSIF p_action='disconnect' THEN

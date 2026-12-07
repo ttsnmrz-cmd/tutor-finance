@@ -726,7 +726,7 @@
   "calendarIntegration.description": "Подключите учебный календарь для просмотра занятий и ссылок Google Meet.",
   "calendarIntegration.nativeMode": "Календарь ProfiProfit",
   "calendarIntegration.googleMode": "Расписание из Google",
-  "calendarIntegration.previewOnly": "Только просмотр. Текущее расписание и финансы не изменятся.",
+  "calendarIntegration.previewOnly": "Проверьте перед применением. Существующие занятия и финансы защищены.",
   "calendarIntegration.refresh": "Обновить",
   "calendarIntegration.connect": "Подключить Google Calendar",
   "calendarIntegration.retryConnect": "Повторить подключение",
@@ -780,5 +780,12 @@
   "calendarIntegration.linkLimit": "До 50 совпадений за одно подтверждение.",
   "calendarIntegration.alreadyLinked": "Связано",
   "calendarIntegration.linksSaved": "Связи сохранены. Даты, стоимость и статусы занятий не изменены.",
-  "calendarIntegration.linkConfirmMessage": "Связать выбранные существующие занятия? Новые уроки не создаются, расписание и финансы не меняются."
+  "calendarIntegration.linkConfirmMessage": "Связать выбранные существующие занятия? Новые уроки не создаются, расписание и финансы не меняются.",
+  "calendarIntegration.selectImports": "Выбрать новые занятия",
+  "calendarIntegration.confirmImports": "Импортировать выбранные",
+  "calendarIntegration.importNew": "Новое занятие",
+  "calendarIntegration.lessonPrice": "Стоимость:",
+  "calendarIntegration.importsSaved": "Занятия импортированы как запланированные. Списаний нет.",
+  "calendarIntegration.importsReload": "Импорт сохранён. Обновите страницу для обновления календаря.",
+  "calendarIntegration.importConfirmMessage": "Создать выбранные будущие занятия по указанным ценам учеников? Оплаты и посещаемость не записываются. Существующие занятия не меняются."
 }

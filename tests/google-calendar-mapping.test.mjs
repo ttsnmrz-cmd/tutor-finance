@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {mappingPreview,validateMappingChoice,validateExistingLessonLinks} from '../legacy/supabase/functions/_shared/google-calendar-mapping.mjs';
+import {mappingPreview,validateMappingChoice,validateExistingLessonLinks,validateNewLessonImports} from '../legacy/supabase/functions/_shared/google-calendar-mapping.mjs';
 const scope={teacherId:'t',connectionId:'c',calendarId:'cal'};
 const now=Date.parse('2026-12-07T08:00:00Z');
 const students=[{id:'one',name:'Tim',teacherId:'t'},{id:'two',name:'Tim',teacherId:'t'},{id:'other',name:'Tim',teacherId:'other'},{id:'archived',name:'Tim',teacherId:'t',archived:true}];
@@ -50,4 +50,20 @@ test('confirmed links revalidate exact candidate and Google revision; use only s
  assert.throws(()=>validateExistingLessonLinks({context:{...context,lessons:[lesson,{...lesson,id:'456'}]},choices:[choice]}),/stale_link_review/);
  assert.throws(()=>validateExistingLessonLinks({context:{...context,links:[{...scope,eventId:google.id,occurrenceKey:choice.occurrenceKey,lessonId:'123'}]},choices:[choice]}),/stale_link_review/);
  assert.throws(()=>validateExistingLessonLinks({context:{...context,events:[{...google,etag:null}]},choices:[choice]}),/stale_link_review/);
+});
+
+test('new lesson import requires explicit review, stable price and event revision',()=>{
+ const google={...events[0],etag:'r1'};
+ const context={...scope,now,students:students.map(s=>({...s,price:'40.00'})),events:[google],bindings:[bind('series-a','one')],lessons:[]};
+ const review=mappingPreview(context).groups[0].occurrences[0].importReview;
+ assert.ok(review);assert.equal(review.price,'40.00');
+ assert.equal(validateNewLessonImports({context,choices:[{...review,meetUrl:'https://evil.example'}]})[0].meetUrl,'https://meet.google.com/abc-defg-hij');
+ assert.throws(()=>validateNewLessonImports({context:{...context,students:context.students.map(s=>({...s,price:'50.00'}))},choices:[review]}),/stale_import_review/);
+ assert.throws(()=>validateNewLessonImports({context:{...context,events:[{...google,etag:'r2'}]},choices:[review]}),/stale_import_review/);
+ assert.throws(()=>validateNewLessonImports({context,choices:[review,review]}),/invalid_import_selection/);
+ const l={id:'123',teacherId:'t',studentId:'two',startMs:review.startMs+1800000,duration:60,status:'pending',hasLiveSession:false};
+ assert.equal(mappingPreview({...context,lessons:[l]}).groups[0].occurrences[0].importReview,null);
+ assert.throws(()=>validateNewLessonImports({context:{...context,lessons:[l]},choices:[review]}),/stale_import_review/);
+ assert.equal(mappingPreview({...context,events:[google,{...google,id:'b',recurringEventId:'series-b'}],bindings:[bind('series-a','one'),bind('series-b','two')]}).groups[0].occurrences[0].importReview,null);
+ assert.equal(mappingPreview({...context,links:[{...scope,eventId:google.id,occurrenceKey:review.occurrenceKey,lessonId:'123'}],lessons:[{...l,studentId:'one',startMs:review.startMs}]}).groups[0].occurrences[0].importReview,null);
 });

@@ -60,6 +60,7 @@ CREATE TABLE google_calendar_private.bindings (
  google_id text NOT NULL CHECK(length(google_id)>0),
  student_id uuid REFERENCES public.students(id) ON DELETE CASCADE,
  ignored boolean NOT NULL DEFAULT false,
+ import_series_id uuid NOT NULL DEFAULT gen_random_uuid(),
  CHECK((ignored AND student_id IS NULL) OR (NOT ignored AND student_id IS NOT NULL)),
  PRIMARY KEY(connection_id,kind,google_id),
  FOREIGN KEY(connection_id,teacher_id,calendar_id) REFERENCES google_calendar_private.connections(id,teacher_id,calendar_id) ON DELETE CASCADE

@@ -726,7 +726,7 @@
   "calendarIntegration.description": "Połącz kalendarz zajęć, aby wyświetlić zajęcia i linki Google Meet.",
   "calendarIntegration.nativeMode": "Kalendarz ProfiProfit",
   "calendarIntegration.googleMode": "Harmonogram z Google",
-  "calendarIntegration.previewOnly": "Tylko podgląd. Obecny harmonogram i finanse nie zmienią się.",
+  "calendarIntegration.previewOnly": "Sprawdź przed zastosowaniem. Istniejące zajęcia i finanse są chronione.",
   "calendarIntegration.refresh": "Odśwież",
   "calendarIntegration.connect": "Połącz Kalendarz Google",
   "calendarIntegration.retryConnect": "Ponów połączenie",
@@ -780,5 +780,12 @@
   "calendarIntegration.linkLimit": "Do 50 dopasowań na jedno potwierdzenie.",
   "calendarIntegration.alreadyLinked": "Połączono",
   "calendarIntegration.linksSaved": "Powiązania zapisane. Daty, ceny i statusy zajęć bez zmian.",
-  "calendarIntegration.linkConfirmMessage": "Połączyć wybrane istniejące zajęcia? Nie powstaną nowe zajęcia, harmonogram i finanse pozostaną bez zmian."
+  "calendarIntegration.linkConfirmMessage": "Połączyć wybrane istniejące zajęcia? Nie powstaną nowe zajęcia, harmonogram i finanse pozostaną bez zmian.",
+  "calendarIntegration.selectImports": "Wybierz nowe zajęcia",
+  "calendarIntegration.confirmImports": "Importuj wybrane",
+  "calendarIntegration.importNew": "Nowe zajęcia",
+  "calendarIntegration.lessonPrice": "Cena:",
+  "calendarIntegration.importsSaved": "Zajęcia zaimportowano jako zaplanowane. Nie naliczono opłat.",
+  "calendarIntegration.importsReload": "Import zapisany. Odśwież stronę, aby zaktualizować kalendarz.",
+  "calendarIntegration.importConfirmMessage": "Utworzyć wybrane przyszłe zajęcia w pokazanych cenach uczniów? Płatności i obecność nie zostaną zapisane. Istniejące zajęcia pozostaną bez zmian."
 }
