@@ -17,7 +17,7 @@ if(role){
  createRoot(document.querySelector('#target')).render(React.createElement(ExercisePreview,{plan,selected:'first',onBack:()=>{},scopeKey:(role==='student'?'student:'+scope.session:'live-snapshot')+':'+scope.snapshot+':'+scope.student,studentMode:role==='student',liveSessionId:scope.session}));
 }else{
  const channels=new Map(),events=new Map(),offline=new Set();
- const accepted=[],replayed=[];let legacyWrites=0,state={answers:{},position:null,passed:[]},revision=-1;
+ const accepted=[],replayed=[],successfulReads={teacher:0,student:0};let legacyWrites=0,state={answers:{},position:null,passed:[]},revision=-1;
  window.fixtureChannel=topic=>{
   let callback,subscribed=false;const channel={on(_type,_filter,fn){callback=fn;return this;},subscribe(fn){subscribed=true;if(!channels.has(topic))channels.set(topic,new Set());channels.get(topic).add(this);queueMicrotask(()=>fn?.('SUBSCRIBED'));return this;},async send(message){for(const other of channels.get(topic)||[])if(other!==this)other.receive(message);return 'ok';},receive(message){if(subscribed)queueMicrotask(()=>callback?.({payload:structuredClone(message.payload)}));},close(){subscribed=false;channels.get(topic)?.delete(this);}};return channel;
  };
@@ -35,6 +35,7 @@ if(role){
   if(offline.has(who)&&name.startsWith('pp384_'))return {error:{code:'NETWORK'}};
   const response=await fetch('/__pp384/rpc',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({who,name,payload:p})});
   const result=await response.json();
+  if(name==='pp384_read_transport'&&!result.error)successfulReads[who]++;
   if(result.data?.state&&result.data.revision>=revision){state=result.data.state;revision=result.data.revision;}
   if(name==='pp384_send_transport'&&!result.error){
    const record={who,intent:p.p_intent,outcome:result.data.outcome,permit:p.p_permit,revision:result.data.operationRevision};
@@ -79,8 +80,10 @@ if(role){
   await until(()=>status(teacher)?.dataset.status==='check-error','failed Check did not report unavailable');
   if(grade(teacher)!=='|')throw Error('offline Check graded stale answers');
   if(status(teacher).getBoundingClientRect().width!==width)throw Error('status width changed');
+  const beforeReconnect=successfulReads.teacher;
   network(teacher,'teacher',false);
-  await until(()=>!doc(teacher).querySelector('[data-snapshot-unsaved]'),'teacher did not reconnect');
+  await until(()=>successfulReads.teacher>beforeReconnect&&!doc(teacher).querySelector('[data-snapshot-unsaved]'),'teacher did not reconnect');
+  await sleep(100);
   check(teacher).click();
   await until(()=>grade(teacher)==='correct|incorrect','teacher did not recover fresh Check after reconnect');
   // Offline same-item draft cannot overwrite newer server answer after F5.
