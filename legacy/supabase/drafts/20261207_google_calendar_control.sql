@@ -67,6 +67,30 @@ BEGIN
    ON CONFLICT(teacher_id,google_subject,calendar_id) DO NOTHING;
    SELECT id INTO STRICT cid FROM google_calendar_private.connections WHERE teacher_id=p_teacher AND google_subject=g.google_subject AND calendar_id=p_args->>'calendarId';
    UPDATE google_calendar_private.teacher_calendar_mode SET setup='authorized',connection_id=cid,calendar_id=p_args->>'calendarId',generation=generation+1 WHERE teacher_id=p_teacher;
+ ELSIF p_action='mapping_context' THEN
+   IF m.setup NOT IN ('authorized','review_ready','active') OR m.connection_id IS NULL THEN RAISE EXCEPTION 'Calendar selection required'; END IF;
+   RETURN jsonb_build_object(
+    'students',COALESCE((SELECT jsonb_agg(jsonb_build_object('id',s.id,'teacherId',s.teacher_id,'name',s.name,'archived',false)) FROM public.students s WHERE s.teacher_id=p_teacher AND s.archived IS NOT TRUE),'[]'::jsonb),
+    'bindings',COALESCE((SELECT jsonb_agg(jsonb_build_object('teacherId',b.teacher_id,'connectionId',b.connection_id,'calendarId',b.calendar_id,'kind',b.kind,'googleId',b.google_id,'studentId',b.student_id,'ignored',b.ignored)) FROM google_calendar_private.bindings b WHERE b.teacher_id=p_teacher AND b.connection_id=m.connection_id),'[]'::jsonb),
+    'links',COALESCE((SELECT jsonb_agg(jsonb_build_object('teacherId',k.teacher_id,'connectionId',k.connection_id,'calendarId',k.calendar_id,'eventId',k.google_event_id,'occurrenceKey',k.occurrence_key,'lessonId',k.lesson_id::text)) FROM google_calendar_private.lesson_links k WHERE k.teacher_id=p_teacher),'[]'::jsonb),
+    'lessons',COALESCE((SELECT jsonb_agg(jsonb_build_object('id',l.id::text,'teacherId',l.teacher_id,'studentId',l.student_id,'startMs',CASE WHEN tz.name IS NOT NULL AND l.time::text ~ '^([01][0-9]|2[0-3]):[0-5][0-9](:[0-5][0-9])?$' THEN extract(epoch FROM ((l.date::date + l.time::time) AT TIME ZONE tz.name))*1000 ELSE NULL END,'duration',l.duration,'status',l.status,'groupId',l.group_id,'meetUrl',k.meet_url,'hasLiveSession',EXISTS(SELECT 1 FROM public.live_sessions ls WHERE ls.calendar_lesson_id=l.id AND ls.teacher_id=p_teacher)))
+      FROM public.lessons l LEFT JOIN pg_catalog.pg_timezone_names tz ON tz.name=l.timezone LEFT JOIN google_calendar_private.lesson_links k ON k.lesson_id=l.id AND k.teacher_id=p_teacher
+      WHERE l.teacher_id=p_teacher AND (l.date::date BETWEEN current_date-2 AND current_date+62 OR k.connection_id=m.connection_id)),'[]'::jsonb)
+   );
+ ELSIF p_action='save_binding' THEN
+   -- The Edge route validates the identity against a fresh Google window.
+   -- Only the service can invoke this operation; owner trigger validates student.
+   IF m.mode<>'native' OR m.setup<>'authorized' OR m.connection_id IS NULL THEN RAISE EXCEPTION 'Mapping not eligible'; END IF;
+   IF jsonb_typeof(p_args->'ignored') IS DISTINCT FROM 'boolean' THEN RAISE EXCEPTION 'Invalid mapping'; END IF;
+   -- Once any lesson has been linked, do not silently reassign an existing
+   -- binding. Future explicit relinking will need a separate review flow.
+   IF EXISTS(SELECT 1 FROM google_calendar_private.lesson_links k WHERE k.connection_id=m.connection_id)
+     AND EXISTS(SELECT 1 FROM google_calendar_private.bindings b WHERE b.connection_id=m.connection_id AND b.kind=p_args->>'kind' AND b.google_id=p_args->>'googleId' AND (b.student_id IS DISTINCT FROM (p_args->>'studentId')::uuid OR b.ignored IS DISTINCT FROM (p_args->>'ignored')::boolean))
+   THEN RAISE EXCEPTION 'Existing linked schedule requires review'; END IF;
+   INSERT INTO google_calendar_private.bindings(connection_id,teacher_id,calendar_id,kind,google_id,student_id,ignored)
+   VALUES(m.connection_id,p_teacher,m.calendar_id,p_args->>'kind',p_args->>'googleId',(p_args->>'studentId')::uuid,(p_args->>'ignored')::boolean)
+   ON CONFLICT(connection_id,kind,google_id) DO UPDATE SET student_id=EXCLUDED.student_id,ignored=EXCLUDED.ignored;
+   UPDATE google_calendar_private.teacher_calendar_mode SET generation=generation+1 WHERE teacher_id=p_teacher;
  ELSIF p_action='disconnect' THEN
    -- Keep non-secret mappings/Meet links and core lessons untouched.
    DELETE FROM google_calendar_private.oauth_pending WHERE teacher_id=p_teacher;

@@ -11,7 +11,7 @@
  const tr=id=>window.ppSharedMessage?.('calendarIntegration.'+id)||id;
  const make=(tag,cls='',value='')=>{const el=document.createElement(tag);if(cls)el.className=cls;if(value)el.textContent=value;return el;};
  function createController({root,actor=currentTeacher,call,storage=sessionStorage,navigate=url=>location.assign(url),confirm,now=()=>Date.now()}){
-  let teacher=null,status=null,calendars=null,events=null,busy=false,error=null,notice=null,sequence=0,disposed=false;
+  let teacher=null,status=null,calendars=null,events=null,mapping=null,busy=false,error=null,notice=null,sequence=0,disposed=false;
   const isCurrent=(id,seq)=>!disposed&&teacher===id&&actor()===id&&sequence===seq;
   const setError=e=>{error=e?.code==='reconnect_required'?'reconnect':e?.code==='integration_not_enabled'?'disabled':e?.code==='invalid_or_expired_state'?'expired':e?.code==='stale_calendar_generation'?'stale':'failed';};
   function render(){
@@ -39,7 +39,7 @@
    }else if(setup==='consented'){
     add('loadCalendars',loadCalendars,true);add('disconnect',disconnect);
    }else if(['authorized','review_ready','active'].includes(setup)){
-    add('loadEvents',loadEvents,true);add('disconnect',disconnect);
+    add('loadMapping',loadMapping,true);add('loadEvents',loadEvents);add('disconnect',disconnect);
    }
    add('refresh',load);
    root.append(actions);
@@ -55,6 +55,42 @@
      b.type='button';b.dataset.calendarAction='confirmCalendar';b.disabled=true;select.addEventListener('change',()=>b.disabled=busy||!select.value);
      b.addEventListener('click',()=>selectCalendar(select.value));label.append(select);root.append(label,b);
     }
+   }
+   if(mapping){
+    const fmt=new Intl.DateTimeFormat(window.getLanguage?.()||'en',{dateStyle:'medium',timeStyle:'short',...(typeof getTeacherTimezone==='function'?{timeZone:getTeacherTimezone()}:{})});
+    root.append(make('h4','text-sm font-semibold',tr('mappingTitle')+' ('+mapping.groups.length+')'),make('p','text-xs text-slate-500',tr('mappingHint')));
+    const names=new Map();for(const s of mapping.students)names.set(s.name,(names.get(s.name)||0)+1);
+    const list=make('div','divide-y');
+    for(const g of mapping.groups){
+     const row=make('div','py-2 space-y-2');
+     const line=make('div','flex items-start justify-between gap-2 flex-wrap');
+     const text=make('div');text.append(make('div','text-sm font-semibold',g.title||tr('untitled')),make('div','text-xs text-slate-500',tr(g.kind==='series'?'series':'singleEvent')+' · '+g.count+' · '+fmt.format(g.firstStartMs)));
+     const state=make('span','text-xs text-slate-500',tr('mapping'+g.state[0].toUpperCase()+g.state.slice(1)));line.append(text,state);row.append(line);
+     const controls=make('div','flex items-center gap-3 flex-wrap');
+     const select=make('select','soft-input rounded-xl px-2 py-1 text-sm');
+     select.dataset.mappingId=g.googleId;select.setAttribute('aria-label',tr('chooseStudent'));select.disabled=busy||status?.mode!=='native'||status?.setup!=='authorized';
+     const empty=make('option','',tr('chooseStudent'));empty.value='';select.append(empty);
+     const ignored=make('option','',tr('ignoreEvent'));ignored.value='ignore';select.append(ignored);
+     for(const s of mapping.students){const option=make('option','',s.name+(names.get(s.name)>1?' · '+s.id.slice(-8):''));option.value='student:'+s.id;select.append(option);}
+     const original=g.state==='ignored'?'ignore':g.state==='mapped'?'student:'+g.studentId:'';
+     select.value=original;
+     const save=make('button','primary-btn rounded-xl px-3 py-1 text-sm font-semibold',tr('saveMapping'));save.type='button';save.dataset.mappingSave=g.googleId;save.disabled=true;
+     select.addEventListener('change',()=>save.disabled=busy||!select.value||select.value===original);
+     save.addEventListener('click',()=>saveMapping(g,select.value));controls.append(select,save);row.append(controls);
+     if(g.state==='mapped'){
+      const detail=make('div','text-xs text-slate-500 space-y-1');
+      for(const ev of g.occurrences.slice(0,4)){
+       const count=ev.candidateLessonIds.length;
+       const label=ev.action==='conflict'||count>1?tr('candidateConflict'):ev.action==='review_link_or_import'?(count===1?tr('candidateFound')+' #'+ev.candidateLessonIds[0]:tr('candidateNone')):tr('candidateReview');
+       detail.append(make('div','',fmt.format(ev.startMs)+' · '+label+' · '+tr(ev.meetState==='available'?'meetAvailable':'meetMissing')));
+      }
+      if(g.occurrences.length>4)detail.append(make('div','',tr('candidateSample')));
+      row.append(detail);
+     }
+     list.append(row);
+    }
+    root.append(list);
+    if(!mapping.groups.length)root.append(make('p','text-sm text-slate-500',tr('noEvents')));
    }
    if(events){
     root.append(make('h4','text-sm font-semibold',tr('events')+' ('+events.length+')'));
@@ -78,7 +114,7 @@
    try{await fn(guard,id);}catch(e){if(guard())setError(e);}finally{if(guard()){busy=false;render();}}
   }
   async function load(){
-   await run(async guard=>{const result=await call({action:'status'});if(guard()){status=result;calendars=null;events=null;}});
+   await run(async guard=>{const result=await call({action:'status'});if(guard()){status=result;calendars=null;events=null;mapping=null;}});
   }
   async function begin(){
    await run(async(guard,id)=>{
@@ -118,28 +154,45 @@
   }
   async function selectCalendar(id){
    if(!calendars?.some(c=>c.id===id))return;
-   await run(async guard=>{const r=await call({action:'select',calendarId:id});if(guard()){status=r;calendars=null;events=null;notice='selected';}});
+   await run(async guard=>{const r=await call({action:'select',calendarId:id});if(guard()){status=r;calendars=null;events=null;mapping=null;notice='selected';}});
+  }
+  async function loadMapping(){
+   await run(async guard=>{const r=await call({action:'mapping'});if(guard()){mapping=r;events=null;}});
+  }
+  async function saveMapping(group,value){
+   if(!mapping||!value||!mapping.groups.includes(group))return;
+   const ignored=value==='ignore',studentId=ignored?null:value.startsWith('student:')?value.slice(8):null;
+   if(!ignored&&!mapping.students.some(s=>s.id===studentId))return;
+   const generation=mapping.generation;
+   await run(async guard=>{
+    await call({action:'save_binding',kind:group.kind,googleId:group.googleId,studentId,ignored,generation});
+    if(!guard())return;
+    // The metadata save has committed. Do not retain the old generation even
+    // if refreshing the preview fails.
+    mapping=null;notice='mappingSaved';
+    const r=await call({action:'mapping'});if(guard())mapping=r;
+   });
   }
   async function loadEvents(){
-   await run(async guard=>{const r=await call({action:'events'});if(guard())events=(Array.isArray(r.events)?r.events:[]).filter(e=>Number.isFinite(e.startMs)&&Number.isFinite(e.duration)).sort((a,b)=>a.startMs-b.startMs);});
+   await run(async guard=>{const r=await call({action:'events'});if(guard()){mapping=null;events=(Array.isArray(r.events)?r.events:[]).filter(e=>Number.isFinite(e.startMs)&&Number.isFinite(e.duration)).sort((a,b)=>a.startMs-b.startMs);}});
   }
   async function disconnect(){
    const id=teacher;
    if(busy||!await confirm()||actor()!==id||teacher!==id)return;
    await run(async guard=>{
     const r=await call({action:'disconnect',confirmed:true});
-    if(guard()){remove(storage,attemptKey);remove(storage,callbackKey);status={mode:'native',setup:'not_started'};calendars=null;events=null;notice=r.revoked===false?'revokeWarning':'disconnected';}
+    if(guard()){remove(storage,attemptKey);remove(storage,callbackKey);status={mode:'native',setup:'not_started'};calendars=null;events=null;mapping=null;notice=r.revoked===false?'revokeWarning':'disconnected';}
    });
   }
   async function open(){
    const id=actor();if(!id||disposed)return;
-   if(teacher!==id){sequence++;teacher=id;status=null;events=null;calendars=null;busy=false;error=null;notice=null;}
+   if(teacher!==id){sequence++;teacher=id;status=null;events=null;calendars=null;mapping=null;busy=false;error=null;notice=null;}
    render();
    if(busy)return;
    if(await finish())return;
    await load();
   }
-  function dispose(){disposed=true;sequence++;teacher=null;status=null;calendars=null;events=null;root.replaceChildren();}
+  function dispose(){disposed=true;sequence++;teacher=null;status=null;calendars=null;events=null;mapping=null;root.replaceChildren();}
   return {open,render,dispose};
  }
  let controller=null;

@@ -5,6 +5,7 @@
  const root=document.getElementById('root'),result=document.getElementById('result');
  const check=(v,m)=>{if(!v)throw Error(m);};
  const memory=new Map(),storage={getItem:k=>memory.get(k)||null,setItem:(k,v)=>memory.set(k,v),removeItem:k=>memory.delete(k)};
+ let saved=null,generation=4;
  let teacher='t1',state={mode:'native',setup:'not_started'},calls=[],nav='',confirmed=true,now=1700000000000;
  const sampleState='a'.repeat(43),sampleProof='b'.repeat(43);
  const call=async b=>{
@@ -15,6 +16,8 @@
   if(b.action==='cancel'){state={mode:'native',setup:'not_started'};return state;}
   if(b.action==='calendars')return {calendars:[{id:'one',title:'<img src=x onerror=alert(1)> Teaching'}]};
   if(b.action==='select'){state={mode:'native',setup:'authorized'};return state;}
+  if(b.action==='mapping')return {generation,students:[{id:'one-12345678',name:'Timofey'},{id:'two-87654321',name:'Timofey'}],groups:[{kind:'series',googleId:'series-a',title:'Timofey',firstStartMs:now+60000,count:2,state:saved?'mapped':'unmapped',studentId:saved,occurrences:[{startMs:now+60000,candidateLessonIds:['123'],action:'review_link_or_import',meetState:'available'}]},{kind:'series',googleId:'series-b',title:'Timofey',firstStartMs:now+120000,count:1,state:'unmapped',studentId:null,occurrences:[]}]};
+  if(b.action==='save_binding'){check(b.generation===generation&&b.googleId==='series-a'&&b.studentId==='two-87654321'&&b.ignored===false,'explicit identity');saved=b.studentId;generation++;return {generation};}
   if(b.action==='events')return {events:[{title:'Timofey',startMs:now+60000,duration:60,meetState:'available'},{title:'Timofey',startMs:now+120000,duration:60,meetState:'available'}]};
   if(b.action==='disconnect'){state={mode:'native',setup:'not_started'};return {revoked:false};}
   throw Error('unexpected '+b.action);
@@ -30,7 +33,14 @@
  check(calls.filter(x=>x.action==='finalize').length===1,'callback exactly once');check(!storage.getItem('pp-google-calendar-attempt-v1'),'proof removed');
  await click('loadCalendars');check(root.querySelectorAll('img').length===0,'escaped calendar title');
  const select=root.querySelector('[data-calendar-picker]');select.value='one';select.dispatchEvent(new Event('change'));
- await click('confirmCalendar');await click('loadEvents');check(root.textContent.match(/Timofey/g)?.length===2,'two lesson occurrences');
+ await click('confirmCalendar');await click('loadMapping');
+ check(root.querySelectorAll('[data-mapping-id]').length===2,'two independent series');
+ const mappingSelect=root.querySelector('[data-mapping-id="series-a"]');check(mappingSelect.value==='','no implicit matching');
+ mappingSelect.value='student:two-87654321';mappingSelect.dispatchEvent(new Event('change'));
+ const save=root.querySelector('[data-mapping-save="series-a"]');check(!save.disabled,'explicit choice enables save');save.click();for(let i=0;i<30;i++)await Promise.resolve();
+ check(saved==='two-87654321'&&root.textContent.includes('#123'),'saved association and candidate preview');
+ check(root.querySelector('[data-mapping-id="series-b"]').value==='','second series stays unmapped');
+ await click('loadEvents');check(root.textContent.match(/Timofey/g)?.length===2,'two lesson occurrences');
  check(calls.every(x=>!['activate','apply','import'].includes(x.action)),'no mutations');
  confirmed=false;const before=calls.length;await click('disconnect');check(calls.length===before,'disconnect cancel');
  confirmed=true;await click('disconnect');check(root.textContent.includes('revokeWarning'),'local disconnect warning');
