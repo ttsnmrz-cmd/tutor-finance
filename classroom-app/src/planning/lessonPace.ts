@@ -57,7 +57,11 @@ export function paceClock(plan:PacePlan,elapsedSeconds:number,targetMinutes:numb
 }
 
 /** Calendar wall time is stored in the lesson's own timezone, not the viewer's. */
-export type CalendarLessonTiming={date?:unknown;time?:unknown;timezone?:unknown;duration?:unknown};
+export type CalendarLessonTiming={date?:unknown;time?:unknown;timezone?:unknown;duration?:unknown;calendarLessonId?:unknown;sessionStatus?:unknown};
+/** Completion is a lifecycle state, not an elapsed-time threshold. */
+export function lessonTimerVisible(autoStartAllowed:boolean,liveSessionId?:string,...statuses:unknown[]){
+ return !liveSessionId||(autoStartAllowed&&!statuses.some(status=>['completed','cancelled','finished'].includes(String(status??''))));
+}
 export function calendarLessonClock(lesson:CalendarLessonTiming|null|undefined){
  if(!lesson)return null;
  const date=String(lesson.date??'').match(/^(\d{4})-(\d{2})-(\d{2})$/),time=String(lesson.time??'').match(/^([01]?\d|2[0-3]):([0-5]\d)(?::[0-5]\d)?$/),minutes=Number(lesson.duration);
