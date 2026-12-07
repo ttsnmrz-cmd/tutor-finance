@@ -214,7 +214,8 @@ BEGIN
  IF writer IS NOT NULL AND p_replay THEN
   sequence:=(p_op->>'sequence')::bigint;
   FOR entry IN SELECT * FROM jsonb_each(meta.target_writers) LOOP
-   IF entry.value->>'writer'=writer AND entry.value->>'actor'=actor_role
+   IF entry.key<>jsonb_build_array(p_op->>'block','block')::text
+   AND entry.value->>'writer'=writer AND entry.value->>'actor'=actor_role
    AND (entry.value->>'sequence')::bigint<sequence THEN
     effective_targets:=jsonb_set(effective_targets,ARRAY[entry.key],to_jsonb(0),true);
    END IF;
