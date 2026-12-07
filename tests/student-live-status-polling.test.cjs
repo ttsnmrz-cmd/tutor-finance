@@ -1,13 +1,14 @@
 const assert=require('node:assert/strict');
 const {readFileSync}=require('node:fs');
 const {test}=require('node:test');
-const {execFileSync}=require('node:child_process');
 const path=require('node:path');
 const root=path.join(__dirname,'..');
 const source=readFileSync(path.join(root,'legacy/js/app.js'),'utf8');
-// Baseline is the original unmodified production source from the branch point.
-const baselineSha='289de6eadc1f8ed4c7f18d0c4a5ac72e21d40d74';
-const base=execFileSync('git',['show',baselineSha+':legacy/js/app.js'],{cwd:root,encoding:'utf8'});
+// Original poller from 289de6eadc1f8ed4c7f18d0c4a5ac72e21d40d74. Keep it inline so shallow CI checkouts work.
+const originalPoller="let publicJoinPolling=false;\nfunction startPublicJoinPolling(studentId){\n if(publicJoinPolling)return;publicJoinPolling=true;\n async function refresh(){\n  try{const {data,error}=await ppStudentRpc('get_public_student_live_status',{p_student_id:studentId});\n   if(!error&&Array.isArray(data)){const next=new Map(data.map(x=>[String(x.calendar_lesson_id),x]));const changed=JSON.stringify([...next])!==JSON.stringify([...publicStudentLiveStatuses]);publicLiveStatusReady=true;publicStudentLiveStatuses=next;renderPublicStudentCalendar();updatePublicJoinButton();}\n  }catch(e){console.warn('Live lesson status refresh failed',e);}\n  finally{setTimeout(refresh,3000);}\n }\n setTimeout(refresh,3000);\n}\n";
+const start=source.indexOf('// Polling cadence only:'),end=source.indexOf('function studentPortalSidebar(',start);
+assert.ok(start>=0&&end>start,'polling section not found');
+const base=source.slice(0,start)+originalPoller+source.slice(end);
 function fixture(source,rows=[],initial=[]){
  const take=(a,b)=>{const i=source.indexOf(a),j=source.indexOf(b,i+1);if(i<0||j<0)throw Error('Missing source section: '+a);return source.slice(i,j);};
  const epoch=Date.parse('2026-12-07T12:00:00Z');
