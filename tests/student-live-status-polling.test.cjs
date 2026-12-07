@@ -14,7 +14,7 @@ function fixture(source,rows=[],initial=[]){
  const epoch=Date.parse('2026-12-07T12:00:00Z');
  let now=epoch,seq=0,serverRows=initial,hold=null;
  const timers=new Map(),calls=[],docEvents={},winEvents={},warnings=[];
- const button={hidden:true,disabled:false},header={querySelector:s=>s==='.pp-student-join-skeleton'?null:button};
+ const button={hidden:true,disabled:false,setAttribute(){},removeAttribute(){},style:{setProperty(){},removeProperty(){}}},header={querySelector:s=>s==='.pp-student-join-skeleton'?null:button};
  const doc={hidden:false,addEventListener:(type,fn)=>docEvents[type]=fn};
  const win={addEventListener:(type,fn)=>winEvents[type]=fn,getLanguage:()=> 'en'};
  const network={onLine:true};
@@ -56,9 +56,9 @@ async function runCases(source,base,assert){
  assert.ok(idle.calls.every(c=>c.name==='get_secure_student_live_status'&&c.args.p_access_token==='synthetic-token'&&!('p_student_id' in c.args)));
  idle.start();await idle.advance(30000);assert.equal(idle.calls.length,7,'duplicate start must not add another poller');
  const near=fixture(source,[row('12:10')],[live('ready',1,false)]);
- assert.equal(near.button.disabled,true);near.server([live()]);
+ assert.equal(near.button.disabled,true);assert.match(near.button.title,/calendar/);near.server([live()]);
  await near.advance(2999);assert.equal(near.button.disabled,true);
- await near.advance(1);assert.equal(near.button.disabled,false);assert.equal(near.calls.length,1);
+ await near.advance(1);assert.equal(near.button.disabled,false);assert.equal(near.button.title,'');assert.equal(near.calls.length,1);
  await near.advance(177000);assert.equal(near.calls.length,60,'near lesson remains fast');
  const during=fixture(source,[row('11:30')]);await during.advance(9000);assert.equal(during.calls.length,3);
  const active=fixture(source,far,[live('active',1,false)]);await active.advance(9000);assert.equal(active.calls.length,3,'active session remains fast even outside schedule');
