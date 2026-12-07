@@ -154,6 +154,18 @@ END;
 $$;
 REVOKE ALL ON FUNCTION public.pp384_reduce_answer_op(jsonb,jsonb,bigint,bigint,jsonb,boolean) FROM PUBLIC,anon,authenticated;
 
+-- Read appended material if the existing append migration is installed.
+CREATE FUNCTION public.pp384_effective_material(p_snapshot_id uuid,p_body jsonb)
+RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY INVOKER SET search_path='' AS $
+DECLARE result jsonb;
+BEGIN
+ IF to_regprocedure('public.pp_live_effective_material(uuid,jsonb)') IS NULL THEN RETURN p_body; END IF;
+ EXECUTE 'SELECT public.pp_live_effective_material($1,$2)' INTO result USING p_snapshot_id,p_body;
+ RETURN result;
+END;
+$;
+REVOKE ALL ON FUNCTION public.pp384_effective_material(uuid,jsonb) FROM PUBLIC,anon,authenticated;
+
 -- Private transaction boundary, not a PostgREST RPC exposed to either role.
 -- Reuses the existing active-snapshot, participant, teacher and token checks.
 -- Existing full-state writers are detected with a replay barrier; activation
@@ -180,7 +192,7 @@ BEGIN
  -- Original material check is preserved for the private core. A separately
  -- installed protocol adapter supplies effective-material validation.
  IF NOT EXISTS(SELECT 1 FROM public.live_material_snapshots m
- CROSS JOIN LATERAL jsonb_array_elements(m.body->'blocks') b(value)
+ CROSS JOIN LATERAL jsonb_array_elements(public.pp384_effective_material(m.id,m.body)->'blocks') b(value)
  WHERE m.id=p_snapshot_id AND m.session_id=p_session_id
  AND b.value->>'id'=p_op->>'block' AND coalesce(b.value->>'hiddenFromStudent','false')<>'true'
  AND coalesce(b.value->>'scope','lesson')<>'homework')
