@@ -4,7 +4,25 @@ export type GameBlock=Block&{choiceMode:'game';game:BingoConfig};
 export type GameProgress={round:number;called:string[];teacherMarks:number[];studentMarks:number[]};
 export const defaultGame=():BingoConfig=>({kind:'bingo',pairs:[],size:3,mode:'words',goal:'line',listenOnly:true});
 export function isGame(block:Block):block is GameBlock{return block.type==='text'&&(block as Partial<GameBlock>).choiceMode==='game';}
-export function gameConfig(block:Block):BingoConfig{return (block as Partial<GameBlock>).game??defaultGame();}
+export function gameConfig(block:Block,includeBlank=false):BingoConfig{
+ const g=(block as Partial<GameBlock>).game??defaultGame();
+ // Manual input keeps its empty editing rows, but those rows are not game entries.
+ if(includeBlank||!validConfig(g,false))return g;
+ return {...g,pairs:g.pairs.filter(p=>p.some(v=>v.trim()))};
+}
+export function gameIssues(g:BingoConfig){
+ const required=g.size*g.size,missingWord:number[]=[],missingPicture:number[]=[],duplicate:number[]=[],seen=new Set<string>(),complete=new Set<string>();
+ if(!validConfig(g,false))return {required,count:0,missingWord,missingPicture,duplicate,invalid:true};
+ g.pairs.forEach((p,i)=>{
+  if(!p.some(v=>v.trim()))return;
+  const word=p[0].normalize('NFKC').trim().toLowerCase();
+  if(!word)missingWord.push(i+1);
+  if(g.mode==='pictures'&&!p[1].trim())missingPicture.push(i+1);
+  if(word){if(seen.has(word))duplicate.push(i+1);seen.add(word);}
+  if(word&&(g.mode==='words'||p[1].trim()))complete.add(word);
+ });
+ return {required,count:complete.size,missingWord,missingPicture,duplicate,invalid:false};
+}
 export function parsePairs(value:string):string[][]{return value.split(/\r?\n/).map(line=>{const [word,...picture]=line.split('|');return [word.trim(),picture.join('|').trim()];}).filter(p=>p.some(Boolean));}
 export function validConfig(value:unknown,ready=true):value is BingoConfig{
  if(!value||typeof value!=='object')return false;
