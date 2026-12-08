@@ -44,6 +44,11 @@ function ppHealthQuota(value, limit) {
   return {percent, status: percent >= 100 ? 'exceeded' : percent >= 80 ? 'critical' : percent >= 60 ? 'warning' : 'normal'};
 }
 
+function ppHealthPercent(percent) {
+  if(percent>0&&percent<0.1)return ppAdminTr('<0.1%','<0,1%');
+  return ppAdminFmt(Math.round(percent*10)/10)+'%';
+}
+
 function ppHealthStatus(row, kind, now) {
   const sample = Date.parse(row?.measured_at);
   const event = Date.parse(row?.event_at);
@@ -70,8 +75,11 @@ function ppHealthModel(data, [id,en,ru,kind,source], now = Date.now()) {
   const quota = source === 'usage' ? ppHealthQuota(row?.value,row?.quota) : null;
   const freshnessLimit = {backup_database:30 * 3600000, backup_weekly:8 * ppHealthDay}[id];
   const overdue = freshnessLimit && now - Date.parse(row?.event_at) > freshnessLimit;
-  const badgeStatus = state !== 'current' ? state : overdue ? 'overdue' : quota?.status;
-  return {id,label:ppAdminTr(en,ru),kind,source,row,state,quota,badgeStatus};
+  const knownStatus = overdue ? 'overdue' : quota?.status;
+  const previousPeriod = source==='usage' && Date.parse(row?.reset_at)<=now;
+  const knownProblem = state!=='unavailable' && ['warning','critical','exceeded','overdue'].includes(knownStatus);
+  const badgeStatus = state==='current' ? knownStatus : state==='stale'&&knownProblem ? knownStatus : state;
+  return {id,label:ppAdminTr(en,ru),kind,source,row,state,quota,badgeStatus,previousPeriod};
 }
 
 function ppHealthBytes(value,source) {
@@ -85,8 +93,14 @@ function ppHealthDateShort(value) {
   return new Date(value).toLocaleDateString(ppAdminEn()?'en-GB':'ru-RU',{day:'numeric',month:'short',year:'numeric'});
 }
 
-function ppHealthBadge(status) {
-  const badge = ppAdminEl('span','pp-health-status',ppAdminTr(...ppHealthLabels[status]));
+function ppHealthAlertText(m) {
+  const label=ppAdminTr(...ppHealthLabels[m.badgeStatus]);
+  if(m.state!=='stale'||m.badgeStatus==='stale')return label;
+  return label+' · '+(m.previousPeriod?ppAdminTr('previous period','прошлый период'):ppAdminTr('last known','по последнему замеру'));
+}
+
+function ppHealthBadge(status,label=ppAdminTr(...ppHealthLabels[status])) {
+  const badge = ppAdminEl('span','pp-health-status',label);
   badge.dataset.status = status;
   return badge;
 }
@@ -160,11 +174,13 @@ function ppHealthTrend(m,history,now=Date.now(),days=1) {
   const t=Date.parse(current.measured_at);
   const old=(history?.series?.[m.id]||[]).filter(p=>Date.parse(p.measured_at)<t && (!history?.server || p.measured_at.slice(0,10)!==current.measured_at.slice(0,10)));
   const points=[...old.filter(p=>Date.parse(p.measured_at)>=t-30*ppHealthDay),current];
-  // Daily history retains the existing 6–48h comparison window.
-  // Weekly/monthly samples must be near the chosen interval, not merely the oldest point.
+  // Prefer a near-daily baseline. If a day was missed, use the nearest
+  // earlier real sample within 30 days and always show the actual interval.
+  // Weekly/monthly selections retain their own comparison windows.
   const [min,max]=days===1?[6*3600000,48*3600000]:days===7?[6*ppHealthDay,8*ppHealthDay]:[27*ppHealthDay,33*ppHealthDay];
   const candidates=old.filter(p=>t-Date.parse(p.measured_at)>=min && t-Date.parse(p.measured_at)<=max);
-  const base=candidates.sort((a,b)=>Math.abs(t-Date.parse(a.measured_at)-days*ppHealthDay)-Math.abs(t-Date.parse(b.measured_at)-days*ppHealthDay))[0];
+  const base=candidates.sort((a,b)=>Math.abs(t-Date.parse(a.measured_at)-days*ppHealthDay)-Math.abs(t-Date.parse(b.measured_at)-days*ppHealthDay))[0]
+    || (days===1?points.slice(0,-1).reverse().find(p=>t-Date.parse(p.measured_at)>48*3600000):null);
   const counter=ppHealthPeriodMetrics.has(m.id);
   if (!base) return {status:'unavailable',points};
   if (counter && !ppHealthSamePeriod(current,base)) return {status:current.reset_at && base.reset_at && current.reset_at!==base.reset_at?'reset':'unavailable',points};
@@ -238,7 +254,7 @@ function ppHealthTrendDetails(m,format,history,days=1) {
     const entries=points.map(p=>{
       const i=all.findIndex(q=>q.measured_at===p.measured_at),previous=all[i-1];
       const hours=previous?(Date.parse(p.measured_at)-Date.parse(previous.measured_at))/3600000:0;
-      const delta=previous&&hours>=6&&hours<=48&&(!ppHealthPeriodMetrics.has(m.id)||(ppHealthSamePeriod(p,previous)&&p.value>=previous.value))?p.value-previous.value:null;
+      const delta=previous&&hours>=6&&(!ppHealthPeriodMetrics.has(m.id)||(ppHealthSamePeriod(p,previous)&&p.value>=previous.value))?p.value-previous.value:null;
       return {p,delta,hours};
     });
     const max=Math.max(1,...entries.map(x=>Math.abs(x.delta??0)));
@@ -333,19 +349,22 @@ function ppHealthRow(data,metric,history,days=1) {
   dd.append(ppAdminEl('strong','pp-health-number',observed));
   if (source === 'usage') {
     const line = ppAdminEl('div','pp-health-line');
-    const percent = quota && state !== 'unavailable' ? (quota.percent>0&&quota.percent<0.1?ppAdminTr('<0.1%','<0,1%'):ppAdminFmt(Math.floor(quota.percent*10)/10)+'%') : '—';
+    const percent = quota && state !== 'unavailable' ? ppHealthPercent(quota.percent) : '—';
     line.append(ppAdminEl('span','pp-health-limit',ppAdminTr('of','из')+' '+(ppHealthNumber(row?.quota)>0?format(row.quota):'—')),
       ppAdminEl('span','pp-health-percent',percent));
     dd.append(line);
     const bar = ppAdminEl('div','pp-health-progress'+(!quota||state==='unavailable'?' pp-health-empty-progress':''));
     bar.setAttribute('aria-hidden','true');
-    bar.dataset.status = state === 'current' ? quota?.status || 'unavailable' : state;
+    bar.dataset.status = state==='unavailable'?'unavailable':state==='stale'&&badgeStatus==='stale'?'stale':quota?.status||state;
     const fill = ppAdminEl('i');
     fill.style.width = (quota && state !== 'unavailable' ? Math.min(100,quota.percent) : 0)+'%';
     bar.append(fill);
     dd.append(bar);
   }
-  if (badgeStatus) dd.append(ppHealthBadge(badgeStatus));
+  if (badgeStatus) dd.append(ppHealthBadge(badgeStatus,ppHealthAlertText(m)));
+  if(state==='stale'&&badgeStatus!=='stale'){
+    dd.append(ppAdminEl('div','pp-admin-muted',ppAdminTr('Stale','Устарело')+' · '+ppAdminDate(row?.measured_at)));
+  }
   const info = ppAdminEl('details','pp-health-info');
   const summary = ppAdminEl('summary','','ⓘ');
   summary.setAttribute('aria-label',ppAdminTr('Details: ','Подробнее: ')+m.label);
@@ -393,8 +412,9 @@ function ppHealthOverview(data) {
   const metrics = ppHealthGroups.flatMap(g=>g[1]).concat([ppHealthFair]).map(m=>ppHealthModel(data,m));
   const problems = metrics.filter(m=>['critical','exceeded','overdue','warning'].includes(m.badgeStatus));
   const critical = problems.filter(m=>m.badgeStatus!=='warning');
+  const unknown = metrics.filter(m=>m.state==='stale'||m.state==='unavailable').length;
   alerts.dataset.severity = critical.length?'critical':problems.length?'warning':'normal';
-  const label=critical.length?ppAdminTr('Requires attention','Требует внимания'):problems.length?ppAdminTr('Warnings','Предупреждения'):ppAdminTr('No current quota or backup alerts','Нет актуальных предупреждений о квотах и копиях');
+  const label=critical.length?ppAdminTr('Requires attention','Требует внимания'):problems.length?ppAdminTr('Warnings','Предупреждения'):unknown?ppAdminTr('Incomplete monitoring data','Неполные данные мониторинга'):ppAdminTr('No current quota or backup alerts','Нет актуальных предупреждений о квотах и копиях');
   alerts.setAttribute('aria-label',label);
   const icon=ppAdminEl('span','pp-health-alert-icon',problems.length?'!':'i');
   icon.setAttribute('aria-hidden','true');icon.title=label;
@@ -402,10 +422,9 @@ function ppHealthOverview(data) {
   if(!problems.length)list.append(ppAdminEl('span','pp-health-alert-normal',label));
   alerts.append(icon);
   for (const m of [...critical,...problems.filter(m=>m.badgeStatus==='warning')]) {
-    const value = m.quota?' · '+ppAdminFmt(Math.floor(m.quota.percent*10)/10)+'%':'';
-    list.append(ppAdminEl('span','',m.label+value+' · '+ppAdminTr(...ppHealthLabels[m.badgeStatus])));
+    const value = m.quota?' · '+ppHealthPercent(m.quota.percent):'';
+    list.append(ppAdminEl('span','',m.label+value+' · '+ppHealthAlertText(m)));
   }
-  const unknown = metrics.filter(m=>m.state==='stale'||m.state==='unavailable').length;
   if (unknown) list.append(ppAdminEl('span','pp-admin-muted',ppAdminTr('Stale or unavailable: ','Устарело или нет данных: ')+unknown));
   alerts.append(list);
   const dl = ppAdminEl('dl','');
