@@ -41,7 +41,8 @@ export function PlannedGameEditor({block,onChange}:{block:Block;onChange:(b:Bloc
  function toggleSets(){const next=!setsOpen;setSetsOpen(next);if(next&&sets===null)void loadSets();}
  function useSet(set:VocabularySet){if(g.pairs.some(p=>p.some(v=>v.trim()))&&!window.confirm(t('game.replaceWords')))return;const pairs=structuredClone(set.pairs);patch({pairs});setRaw(serialize(pairs));setSetsOpen(false);}
  const issues=gameIssues(g),count=issues.count;
- const bulkRows=bulk?raw.split(/\r?\n/).flatMap((line,i)=>parsePairs(line).length?[i+1]:[]):undefined;
+ const parsedRows=bulk?raw.split(/\r?\n/).flatMap((line,i)=>parsePairs(line).length?[i+1]:[]):undefined;
+ const bulkRows=parsedRows?.length===g.pairs.length?parsedRows:undefined;
  return <section className="pp-game-editor">
   <div className="pp-game-settings">
    <label>{t('game.kind')}<select value="bingo" onChange={()=>{}}><option value="bingo">Bingo</option></select></label>
