@@ -3,6 +3,8 @@ import React from 'react';import {createRoot} from 'react-dom/client';import {fl
 import {PreviewNotes} from '../../src/builder/PreviewWorkspaceTools.tsx';
 import {flushLiveNotes,liveNoteDraftKey,createLiveNoteSaver} from '../../src/builder/liveNoteSaving.ts';
 import {setProfiProfitSupabase} from '../../src/supabase.ts';
+import {setLanguage} from '../../src/i18n.ts';
+setLanguage('en');
 const check=(v,m)=>{if(!v)throw Error(m)},sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const id='notes-fixture-'+crypto.randomUUID(),key=liveNoteDraftKey(id),root=createRoot(document.querySelector('#target'));
 let server={plain:'',html:''},writes=[],fail=false;
@@ -21,7 +23,7 @@ const type=value=>flushSync(()=>{field().textContent=value;field().dispatchEvent
 const enter=()=>field().dispatchEvent(new KeyboardEvent('keyup',{key:'Enter',bubbles:true}));
 async function until(fn,m){for(let i=0;i<200;i++){if(fn())return;await sleep(20);}throw Error(m);}
 try{
- mount();await until(()=>status()==='Saved','load failed');
+ mount();await until(()=>status()==='Saved','load failed: '+status());
  for(let i=1;i<=100;i++)type('x'.repeat(i));
  check(writes.length===0,'network write on typing');
  check(JSON.parse(localStorage.getItem(key)).note.plain.length===100,'local draft missing');
