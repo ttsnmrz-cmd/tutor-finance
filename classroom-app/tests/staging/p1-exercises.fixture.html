@@ -44,7 +44,7 @@ import {FolderDialog} from '../../src/materials/FolderDialog.tsx';
 import {SectionOverview} from '../../src/builder/SectionOverview.tsx';
 import {sectionDetails,stageMethodology} from '../../src/planning/sectionDetails.ts';
 import {lessonTiming,sectionTiming} from '../../src/planning/lessonTiming.ts';
-import {buildPacePlan,paceStatus,paceTrackPercent,calendarLessonClock,calendarElapsed} from '../../src/planning/lessonPace.ts';
+import {buildPacePlan,livePaceTiming,paceStatus,paceTrackPercent,calendarLessonClock,calendarElapsed} from '../../src/planning/lessonPace.ts';
 import {LessonPace} from '../../src/builder/LessonPace.tsx';
 import {LessonTimingSummary,SectionTimingEditor} from '../../src/builder/LessonTiming.tsx';
 import {importedPlan as importTimingPlan} from '../../src/exchange/model.ts';
@@ -108,6 +108,9 @@ try{
   check(paceTrackPercent(mismatched,10)===30&&paceTrackPercent(missingStage,10)===30,'clock must use exercise minutes, not missing stage budget or step count');
   check(paceTrackPercent(current,30)===50&&paceTrackPercent(current,60)===75&&paceTrackPercent(current,90)===75,'clock must stop before reserve, not rescale');
   const partial={...p,blocks:[a,{...b,minutes:0},c,d,reserve]};
+  const updated=livePaceTiming(partial,{...p,blocks:[{...a,title:'Changed source only'},b,c,d,{...reserve,minutes:99},{...b,id:'source-only',minutes:100}]});
+  check(updated.blocks.map(x=>x.id).join(',')===partial.blocks.map(x=>x.id).join(',')&&updated.blocks[0].title===a.title&&updated.blocks[1].minutes===b.minutes&&updated.blocks[4].minutes===reserve.minutes&&partial.blocks[1].minutes===0,'live timing must preserve snapshot structure, reserve and original values');
+  check(buildPacePlan(updated,groups,1,[]).clockWeights?.join(',')==='5,25,30,0','saved source timing did not restore exact clock');
   const partialPlan=buildPacePlan(partial,[[a],[partial.blocks[1],c],[d],[reserve]],0,[]);
   check(!partialPlan.clockWeights&&partialPlan.estimateWeights.join(',')==='1,2,1,0'&&partialPlan.clockIssue==='missing-minutes','partial estimates must be distinguished from exact timing');
   const mixedPlan=buildPacePlan(p,[[a,reserve],[b,c],[d]],0,[]);
