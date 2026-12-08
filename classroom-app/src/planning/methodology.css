@@ -58,7 +58,7 @@ html[data-theme=dark] .ml-dialog .pp-framework-option[data-selected=true],html[d
 @media(max-width:420px){.ml-dialog .pp-framework-footer .pp-framework-optout{flex-basis:100%}.pp-overview-top-actions{justify-content:flex-start;margin-inline-start:0}}
 
 /* Add exercise / section: keep controls within reach and remove stacked form whitespace. */
-dialog.mb-dialog.pp-stable-picker-dialog[open]{box-sizing:border-box;padding:16px;}
+dialog:is(.mb-dialog,.ml-dialog).pp-stable-picker-dialog[open]{box-sizing:border-box;padding:16px;}
 .pp-stable-picker-dialog .mb-dialog-heading{gap:8px;flex-wrap:wrap;align-items:center;}
 .pp-stable-picker-dialog form{display:grid!important;gap:10px!important;margin:12px 0 0!important;}
 .pp-stable-picker-dialog form>.mb-field{margin:0!important;gap:4px;}
@@ -67,7 +67,7 @@ dialog.mb-dialog.pp-stable-picker-dialog[open]{box-sizing:border-box;padding:16p
 .pp-stable-picker-dialog form>.mb-dialog-actions{margin-top:0;}
 
 /* Add exercise / section: a stable viewport-sized shell, with independent scroll areas. */
-dialog.mb-dialog.pp-stable-picker-dialog[open]{
+dialog:is(.mb-dialog,.ml-dialog).pp-stable-picker-dialog[open]{
  width:min(920px,calc(100vw - 32px))!important;max-width:calc(100vw - 32px)!important;
  height:min(660px,calc(100dvh - 28px))!important;max-height:calc(100dvh - 28px)!important;
  display:flex!important;flex-direction:column;overflow:hidden!important;padding:18px 22px!important;
@@ -75,7 +75,7 @@ dialog.mb-dialog.pp-stable-picker-dialog[open]{
 .pp-stable-picker-dialog>.mb-dialog-heading{flex:0 0 auto;}
 .pp-stable-picker-dialog>form{display:flex!important;flex-direction:column;flex:1 1 0;min-height:0;gap:10px!important;}
 .pp-stable-picker-dialog>form>.mb-field,.pp-stable-picker-dialog>form>.mb-dialog-actions,.pp-stable-picker-dialog>form>p[role=alert]{flex:0 0 auto;}
-dialog.mb-dialog.pp-stable-picker-dialog>form>.mb-dialog-actions{margin-top:0!important;}
+dialog:is(.mb-dialog,.ml-dialog).pp-stable-picker-dialog>form>.mb-dialog-actions{margin-top:0!important;}
 .pp-stable-picker-dialog>form>.pp-section-guide-layout{
  flex:1 1 0;min-height:0;display:grid;grid-template-columns:minmax(0,0.9fr) minmax(0,1.1fr);grid-template-rows:minmax(0,1fr);align-items:stretch;gap:16px;
 }
@@ -85,12 +85,12 @@ dialog.mb-dialog.pp-stable-picker-dialog>form>.mb-dialog-actions{margin-top:0!im
 .pp-stable-picker-dialog .pp-section-choice-list{grid-template-columns:minmax(0,1fr);padding:3px 6px 3px 3px;}
 .pp-stable-picker-dialog .pp-section-guide-layout>.pp-section-guide{padding:14px 16px;}
 @media(max-width:560px){
- dialog.mb-dialog.pp-stable-picker-dialog[open]{width:calc(100vw - 20px)!important;max-width:calc(100vw - 20px)!important;padding:12px!important;}
+ dialog:is(.mb-dialog,.ml-dialog).pp-stable-picker-dialog[open]{width:calc(100vw - 20px)!important;max-width:calc(100vw - 20px)!important;padding:12px!important;}
  .pp-stable-picker-dialog>form>.pp-section-guide-layout{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1.15fr) minmax(0,1fr);gap:8px;}
  .pp-stable-picker-dialog .pp-section-guide-layout>.pp-section-guide{padding:10px;}
 }
 @media(max-height:400px){
- dialog.mb-dialog.pp-stable-picker-dialog[open]{overflow-y:auto!important;scrollbar-gutter:stable;}
+ dialog:is(.mb-dialog,.ml-dialog).pp-stable-picker-dialog[open]{overflow-y:auto!important;scrollbar-gutter:stable;}
  .pp-stable-picker-dialog>form{flex:0 0 auto;min-height:280px;}
  .pp-stable-picker-dialog>form>.pp-section-guide-layout{min-height:160px;}
 }
@@ -116,3 +116,23 @@ dialog.mb-dialog.pp-stable-picker-dialog>form>.mb-dialog-actions{margin-top:0!im
 .pp-mini-link{width:30px;height:20px;}
 .pp-mini-player{display:flex;align-items:center;gap:8px;width:100%;min-width:0;}
 .pp-mini-track{flex:1;height:4px;background:var(--accent-soft,#eee7f6);border-radius:4px;}
+
+/* New Material shares the same stable picker shell, even with legacy library styles loaded. */
+.pp-new-material-dialog>.ml-dialog-heading{flex:0 0 auto;margin:0!important;}
+.pp-new-material-dialog>.ml-dialog-heading h2{font-size:21px;font-weight:700;margin:0;}
+dialog.ml-dialog.pp-new-material-dialog>form{margin:12px 0 0!important;gap:8px!important;}
+.pp-new-material-dialog>form>label,.pp-new-material-dialog>form>input,.pp-new-material-dialog>form>.ml-dialog-actions,.pp-new-material-dialog>form>p[role=alert]{flex:0 0 auto;}
+.pp-new-material-dialog>form>#ml-title{box-sizing:border-box;}
+/* Keep a normal two-column grid with independent scroll areas. */
+.pp-new-material-dialog>form>.pp-framework-picker{display:grid;min-width:0;padding:0;border:0;}
+.pp-new-material-dialog .pp-framework-options{align-content:start;}
+.pp-new-material-dialog .pp-framework-option{min-width:0;box-sizing:border-box;min-height:40px;transition:none!important;transform:none!important;animation:none!important;font-weight:600;}
+.pp-new-material-dialog .pp-framework-option:not([data-selected=true]):hover{background:var(--soft,var(--accent-soft,#eee7f6));}
+dialog.ml-dialog.pp-new-material-dialog input:is([type=radio],[type=checkbox]){appearance:auto!important;width:16px!important;height:16px!important;min-height:0!important;padding:0!important;flex:0 0 16px;margin:2px 0 0!important;}
+.pp-new-material-dialog .pp-framework-options>.pp-methodology-check{margin-top:8px;}
+.pp-new-material-dialog .pp-section-guide p{font-size:14px;line-height:1.45;}
+.pp-framework-stages{margin:0;padding-inline-start:20px;font-size:13px;line-height:1.5;}
+dialog.ml-dialog.pp-new-material-dialog .ml-dialog-actions{margin-top:0!important;}
+dialog.ml-dialog.pp-new-material-dialog .pp-dialog-action-pair>button{height:40px!important;min-height:40px!important;border-radius:12px!important;font-weight:650;font-size:14px;border:1px solid var(--line,#d9dce3)!important;background:var(--card,var(--card-bg,#fff))!important;color:var(--ink,var(--text-color,#1f242d))!important;}
+dialog.ml-dialog.pp-new-material-dialog .pp-dialog-action-pair>button.primary{background:#A66B00!important;color:#fff!important;border-color:#8C5900!important;}
+dialog.ml-dialog.pp-new-material-dialog .pp-dialog-action-pair>button:disabled{opacity:.5!important;}

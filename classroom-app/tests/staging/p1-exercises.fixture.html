@@ -328,8 +328,17 @@ try{
   check(!holder.querySelector('.pp-framework-picker'),'opted out prompt shown');
   flushSync(()=>holder.querySelector('.pp-framework-enable').click());
   check(holder.querySelector('.pp-framework-picker'),'cannot re-enable prompt');
+  const frameworkStyle=document.createElement('style');frameworkStyle.textContent=productionDialogCss;document.head.append(frameworkStyle);
+  const frameworkDialog=holder.querySelector('.pp-new-material-dialog'),frameworkList=frameworkDialog.querySelector('.pp-framework-options'),frameworkGuide=frameworkDialog.querySelector('.pp-section-guide'),frameworkFooter=frameworkDialog.querySelector('.ml-dialog-actions');
+  const box=el=>{const r=el.getBoundingClientRect();return [r.x,r.y,r.width,r.height];};
+  const fixed=[frameworkDialog,frameworkList,frameworkGuide,frameworkFooter].map(box);
+  check(Math.abs(fixed[0][2]-(innerWidth<=560?innerWidth-20:Math.min(920,innerWidth-32)))<2,'new material width not stable');
+  check(Math.abs(fixed[0][3]-Math.min(660,innerHeight-28))<2,'new material height not stable');
+  if(innerWidth>560)check(frameworkList.getBoundingClientRect().right<=frameworkGuide.getBoundingClientRect().left,'framework list must be on left');
+  check(!frameworkDialog.querySelector('.ml-dialog-heading button')&&frameworkFooter.getBoundingClientRect().bottom<=frameworkDialog.getBoundingClientRect().bottom,'footer must be visible');
   const radios=holder.querySelectorAll('input[name=lesson-framework]');
-  flushSync(()=>radios[1].click());
+  for(let i=0;i<radios.length;i++){flushSync(()=>radios[i].click());check(frameworkGuide.dataset.framework===frameworkOrder[i]&&frameworkGuide.querySelectorAll('strong').length>=3,'framework guidance missing');check([frameworkDialog,frameworkList,frameworkGuide,frameworkFooter].every((el,j)=>box(el).every((v,k)=>Math.abs(v-fixed[j][k])<1.1)),'framework selection resized shell');check(frameworkGuide.querySelectorAll('li').length===frameworkGuidance[frameworkOrder[i]].sections.length,'stage preview differs from generated plan');}
+  flushSync(()=>radios[1].click());frameworkStyle.remove();
   const title=holder.querySelector('#ml-title');
   // Set a real input value through React's native setter before submitting.
   const setter=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set;
