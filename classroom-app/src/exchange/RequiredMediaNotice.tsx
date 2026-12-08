@@ -1,11 +1,11 @@
 import type {Block} from '../planning/model';
-import type {ExchangeBlock,MediaRequest} from './model';
+import {repairLinkedMediaRequests,type MediaRequest} from './model';
 import {getLanguage} from '../i18n';
 import './exchange.css';
 
 /** A request is an instruction for the teacher, not a second upload field. */
 export function RequiredMediaNotice({block,target}:{block:Block;target:MediaRequest['target']}){
- const requests=(block as ExchangeBlock).mediaRequests?.filter(request=>request.target===target)||[];
+ const requests=repairLinkedMediaRequests(block).mediaRequests?.filter(request=>request.target===target)||[];
  if(!requests.length)return null;
  const ru=getLanguage()==='ru';
  return <aside className="pp-required-media" aria-label={ru?'Необходимые файлы':'Required files'}>
