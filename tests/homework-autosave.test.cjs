@@ -36,3 +36,12 @@ test('reverting to the original answer while a request is in flight keeps the dr
  assert.equal(d.read().answers.x,'A');release();await pending;
  assert.equal(d.read().base.x,'B');assert.equal(d.read().answers.x,'A');s.close();
 });
+
+test('ambiguous failed response does not erase a reverted draft or skip the next explicit save',async()=>{
+ const st=new Map(),storage={getItem:k=>st.get(k),setItem:(k,v)=>st.set(k,v),removeItem:k=>st.delete(k)},d=draft(storage,'a');
+ let reject,calls=0;
+ const s=make({base:{x:'A'},delay:1000,checkpoint:(b,a,f)=>d.write(b,a,f),report:()=>{},write:async()=>{if(++calls===1)await new Promise((_,r)=>reject=r);}});
+ s.update({x:'B'});const pending=s.flush();await wait(0);s.update({x:'A'});reject(Error('response lost'));await assert.rejects(pending);
+ assert.equal(d.read().answers.x,'A');assert.equal(s.dirty(),true);await s.flush();
+ assert.equal(calls,2);assert.equal(d.read(),null);
+});

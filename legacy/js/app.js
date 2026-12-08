@@ -3835,9 +3835,9 @@ function ppHomeworkDraft(storage,key){
  };
 }
 function ppCreateHomeworkSaver({base,initial=base,write,checkpoint,report,delay=ppHomeworkSaveDelay}){
- let confirmed=structuredClone(base),latest=structuredClone(initial),flight=null,timer=null,closed=false;
- const dirty=()=>!!flight||!ppHomeworkEqual(confirmed,latest);
- function store(){checkpoint(confirmed,latest,!!flight);}
+ let confirmed=structuredClone(base),latest=structuredClone(initial),flight=null,timer=null,closed=false,uncertain=false;
+ const dirty=()=>!!flight||uncertain||!ppHomeworkEqual(confirmed,latest);
+ function store(){checkpoint(confirmed,latest,!!flight||uncertain);}
  function cancel(){clearTimeout(timer);timer=null;}
  function schedule(){cancel();if(!closed&&dirty())timer=setTimeout(()=>{timer=null;void flush().catch(()=>{});},delay);}
  function update(next){
@@ -3849,11 +3849,11 @@ function ppCreateHomeworkSaver({base,initial=base,write,checkpoint,report,delay=
   // Wait for the current write instead of enqueuing stale snapshots.
   while(flight)await flight;
   if(closed)return;
-  if(!final&&ppHomeworkEqual(confirmed,latest)){store();report('saved');return;}
+  if(!final&&!uncertain&&ppHomeworkEqual(confirmed,latest)){store();report('saved');return;}
   const snapshot=structuredClone(latest);
-  const task=Promise.resolve().then(()=>write(snapshot,final)).then(()=>{confirmed=snapshot;});
+  const task=Promise.resolve().then(()=>write(snapshot,final)).then(()=>{confirmed=snapshot;uncertain=false;});
   flight=task;store();report('saving');
-  try{await task;}catch(e){cancel();report('error',e);throw e;}
+  try{await task;}catch(e){uncertain=true;cancel();report('error',e);throw e;}
   finally{if(flight===task)flight=null;store();}
   if(final){closed=true;cancel();report('submitted');return;}
   report(dirty()?'pending':'saved');
