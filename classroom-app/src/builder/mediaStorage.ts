@@ -3,8 +3,8 @@ import {MEDIA_MIME_TYPES as allowed,MAX_AUDIO_BYTES,MAX_VIDEO_BYTES} from '../pl
 import {supabase} from '../supabase';
 import {signedAssetSource,teacherClassroomAssetUrl} from './galleryStorage';
 export type MediaEntry={id:string;name:string;mime:string;kind:'audio'|'video';caption:string;storagePath?:string};
-export type MediaLink={id:string;url:string;kind:'audio'|'video';caption:string};
-export type YoutubeEntry={id:string;videoId:string;caption:string};
+export type MediaLink={id:string;url:string;kind:'audio'|'video';caption:string;exchangeRequestId?:string};
+export type YoutubeEntry={id:string;videoId:string;caption:string;exchangeRequestId?:string};
 const BUCKET='classroom-media';
 export function youtubeId(value:string):string|null{try{const u=new URL(value);if(u.protocol!=='https:'||u.username||u.password||u.port)return null;let id='';if(u.hostname==='youtu.be')id=u.pathname.slice(1).split('/')[0];else if(['youtube.com','www.youtube.com','m.youtube.com','youtube-nocookie.com','www.youtube-nocookie.com'].includes(u.hostname)){if(u.pathname==='/watch')id=u.searchParams.get('v')||'';else if(/^\/(embed|shorts|live)\//.test(u.pathname))id=u.pathname.split('/')[2];}return /^[A-Za-z0-9_-]{11}$/.test(id)?id:null;}catch{return null;}}
 export function mediaLink(value:string):{url:string;kind:'audio'|'video'}|null{try{const u=new URL(value);if(u.protocol!=='https:'||u.username||u.password)return null;const path=u.pathname.toLowerCase();const audio=/\.(mp3|wav|ogg|m4a|aac|flac|webm)$/.test(path),video=/\.(mp4|webm|ogv|ogg|mov|m4v)$/.test(path);if(!audio&&!video)return null;return {url:u.href,kind:video?'video':'audio'};}catch{return null;}}

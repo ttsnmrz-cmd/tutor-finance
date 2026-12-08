@@ -1,7 +1,7 @@
 import {readFileSync} from 'node:fs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {appendExercises,blockWarnings,importedPlan,parseExchange} from '../src/exchange/model.ts';
+import {appendExercises,blockWarnings,importedPlan,parseExchange,reconcileMediaRequests,repairLinkedMediaRequests} from '../src/exchange/model.ts';
 import {builderType} from '../src/builder/choiceData.ts';
 
 const raw=readFileSync(new URL('../../docs/profiprofit-exchange-v1.fixture.json',import.meta.url),'utf8');
@@ -499,4 +499,48 @@ test('teaching reference is a coherent 60-minute lesson with all required tags a
  assert.ok(homework.editorFormatting.content.html.includes('data-answer-size="multiline"'));
  const wire=JSON.stringify({format:'profiprofit-exchange',version:1,kind:'lesson',plan:imported});
  assert.deepEqual(parseExchange(wire).plan,JSON.parse(wire).plan);
+});
+
+test('external Drive/direct audio and YouTube links satisfy only matching media requests',()=>{
+ const base={...parseExchange(raw).plan.blocks.find(b=>b.id==='media'),content:'',mediaLinks:[],externalMedia:[],mediaFiles:[]};
+ const audio={id:'a',target:'media',kind:'audio',name:'Track 1',caption:'Listen',source:{textbook:'Book',track:'1'}};
+ const video={id:'v',target:'media',kind:'video',name:'Clip'};
+ const prev={...base,mediaRequests:[audio,video]};
+ const link={id:'drive',url:'https://drive.google.com/file/d/example/view',kind:'audio',caption:''};
+ const next=reconcileMediaRequests(prev,{...prev,externalMedia:[link]});
+ assert.deepEqual(next.mediaRequests,[video]);
+ assert.equal(next.externalMedia[0].caption,'Listen');
+ assert.equal(next.externalMedia[0].exchangeRequestId,'a');
+ assert.deepEqual(next.externalMedia[0].exchangeSource,audio.source);
+ assert.match(blockWarnings(next).join(),/Clip/);
+ assert.doesNotMatch(blockWarnings(next).join(),/Track 1/);
+ const done=reconcileMediaRequests(next,{...next,mediaLinks:[{id:'yt',videoId:'abcdefghijk',caption:'My caption'}]});
+ assert.deepEqual(done.mediaRequests,[]);
+ assert.equal(done.mediaLinks[0].caption,'My caption');
+ assert.deepEqual(blockWarnings(done),[]);
+ assert.deepEqual(prev.mediaRequests,[audio,video]);
+ const direct=reconcileMediaRequests(prev,{...prev,externalMedia:[{...link,url:'https://example.invalid/track.mp3'}]});
+ assert.deepEqual(direct.mediaRequests,[video]);
+});
+test('existing stale link is repaired without reupload; ambiguous requests stay visible',()=>{
+ const base={...parseExchange(raw).plan.blocks.find(b=>b.id==='media'),content:'',mediaLinks:[],mediaFiles:[]};
+ const request={id:'a',target:'media',kind:'audio',name:'Track 1'};
+ const link={id:'drive',url:'https://drive.google.com/file/d/example/view',kind:'audio',caption:''};
+ const old={...base,mediaRequests:[request],externalMedia:[link]};
+ assert.deepEqual(blockWarnings(old),[]);
+ assert.equal(old.mediaRequests.length,1);
+ const repaired=repairLinkedMediaRequests(old);
+ assert.deepEqual(repaired.mediaRequests,[]);
+ assert.equal(repaired.externalMedia[0].exchangeRequestId,'a');
+ assert.deepEqual(reconcileMediaRequests(old,{...old,title:'Updated'}).mediaRequests,[]);
+ const multiple={...old,mediaRequests:[request,{...request,id:'b',name:'Track 2'}]};
+ assert.equal(repairLinkedMediaRequests(multiple),multiple);
+ const newLink={...link,id:'new'};
+ const partial=reconcileMediaRequests({...multiple,externalMedia:[]},{...multiple,externalMedia:[newLink]});
+ assert.equal(partial.mediaRequests.length,1);
+ assert.equal(repairLinkedMediaRequests(partial),partial);
+ assert.equal(reconcileMediaRequests(partial,{...partial,title:'Again'}).mediaRequests.length,1);
+ const wrongKind={...old,externalMedia:[{...link,kind:'video'}]};
+ assert.match(blockWarnings(wrongKind).join(),/Track 1/);
+ assert.deepEqual(reconcileMediaRequests(wrongKind,old).mediaRequests,[]);
 });
