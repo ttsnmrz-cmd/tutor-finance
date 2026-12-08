@@ -163,13 +163,16 @@ const supabaseClient={supabaseUrl:'https://synthetic.invalid',rpc:async name=>{
   check(row('Log ingestion').querySelector('.pp-health-recorded-note').dataset.snapshotStatus==='exceeded','recorded alert lost');
   check(panel.querySelector('.pp-health-alerts').textContent.includes('Recorded snapshot'),'old alert not distinguished');
   check(row('Database quota').textContent.includes('provisioned disk'),'Pro disk confused with database bytes');
-  check(!row('Database quota').querySelector('.pp-health-progress'),'Pro disk must not have inferred usage bar');
+  check(!row('Database quota').querySelector('.pp-health-progress')&&row('Database quota').querySelector('.pp-health-number').textContent==='—','Pro disk must not have inferred usage bar or amount');
   check(row('Log query').textContent.includes('scales'),'Pro log query dynamic allowance not explained');
   const real={measured_at:now,observations:{egress_uncached:{value:3000000000,quota:250000000000,measured_at:now,reset_at:reset}}};
   const realMetric=ppHealthGroups[1][1].find(x=>x[0]==='egress_uncached');
   const realRow=ppHealthRow(real,realMetric,null,1,'Free','Pro');
   check(realRow.querySelector('.pp-health-percent').textContent==='1.2%'&&!realRow.querySelector('.pp-health-recorded-note'),'matching fresh quota not retained');
   check(realRow.querySelector('.pp-health-reference strong').textContent==='60%','alternative percentage incorrect');
+  const estimateOnly={measured_at:now,observations:{egress_uncached:{value:6000000000,quota:250000000000,measured_at:now,reset_at:reset}}};
+  const estimateOverview=ppHealthOverview(estimateOnly,'Free');
+  check(estimateOverview.querySelector('.pp-health-alerts').dataset.severity==='warning'&&estimateOverview.textContent.includes('Estimate 120%'),'estimated Free overage not surfaced separately');
   const offSelect=panel.querySelector('[data-health-compare]');offSelect.checked=false;offSelect.dispatchEvent(new Event('change'));
   check(!panel.querySelector('.pp-health-reference'),'reference remains when disabled');
   check(row('Uncached egress').querySelector('.pp-health-limit').textContent.includes('Pro'),'current plan changed after disabling comparison');
