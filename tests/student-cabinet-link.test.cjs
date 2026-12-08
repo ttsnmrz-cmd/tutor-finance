@@ -8,16 +8,17 @@ const root=path.resolve(__dirname,'..');
 const source=readFileSync(path.join(root,'legacy/js/students.js'),'utf8');
 const sampleId='10000000-0000-4000-8000-000000000001';
 const sampleToken='10000000-0000-4000-8000-000000000002';
-function fixture({issuerFails=false,copyFails=false}={}){
- const calls=[],clipboard=[],errors=[],prompts=[];
+function fixture({issuerFails=false,copyFails=false,locale='en'}={}){
+ const calls=[],clipboard=[],errors=[],prompts=[],alerts=[];
+ const messages=JSON.parse(readFileSync(path.join(root,'localization',locale+'.json'),'utf8'));
  const fields={'add-student-name':{value:'Test fixture'},'add-student-group':{value:''}};
  const context={
-  window:{addEventListener(){}},document:{addEventListener(){},documentElement:{lang:'en'},getElementById:id=>fields[id],
+  window:{addEventListener(){},ppSharedMessage:id=>messages[id]},esc:value=>String(value).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;'),document:{addEventListener(){},documentElement:{lang:locale},getElementById:id=>fields[id],
    createElement:()=>({style:{},focus(){},select(){},remove(){}}),body:{append(){}},execCommand:()=>false},
   localStorage:{getItem:()=>null},location:{origin:'https://example.invalid'},URL,
   navigator:{clipboard:{async writeText(value){if(copyFails)throw Error('clipboard');clipboard.push(value);}}},
   crypto:{randomUUID:()=>sampleId},headers:{},setTimeout:fn=>fn(),showError:e=>errors.push(e.message),
-  prompt:(_,value)=>prompts.push(value),alert(){},
+  prompt:(_,value)=>prompts.push(value),alert:value=>alerts.push(value),
   supabaseClient:{
    auth:{getUser:async()=>({data:{user:{id:'teacher'}}})},
    async rpc(name,args){
@@ -34,7 +35,7 @@ function fixture({issuerFails=false,copyFails=false}={}){
  vm.createContext(context);
  vm.runInContext(source,context);
  context.renderStudents=()=>calls.push(['render']);
- return {context,calls,clipboard,errors,prompts};
+ return {context,calls,clipboard,errors,prompts,alerts,messages};
 }
 test('existing student uses teacher RPC and copies token-only link without rotating',async()=>{
  const f=fixture();const button={disabled:false,innerHTML:'Student link'};
@@ -70,4 +71,17 @@ test('failed provisioning keeps the new student and renders a retry path',async(
  assert.equal(f.calls.filter(call=>call[0]==='insert').length,1);
  assert.deepEqual(f.calls.slice(-2),[['reload'],['render']]);
  assert.match(f.errors[0],/Student created.*Student link/);
+});
+
+test('student portal copy messages use shared RU EN PL strings without changing issued link',async()=>{
+ for(const locale of ['ru','en','pl']){
+  const f=fixture({locale});
+  await f.context.window.copyStudentLink(sampleId);
+  assert.deepEqual(f.alerts,[f.messages['students.portalLinkCopiedNotice']]);
+  assert.deepEqual(f.clipboard,['https://example.invalid/?token='+sampleToken]);
+  const bad=fixture({locale,issuerFails:true});await bad.context.window.copyStudentLink(sampleId);
+  assert.deepEqual(bad.errors,[bad.messages['students.portalLinkError']]);
+ }
+ assert.match(source,/data-student-message="students\.portalLink"/);
+ assert.match(source,/data-student-label="students\.copyPortalLink"/);
 });

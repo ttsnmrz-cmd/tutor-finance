@@ -723,5 +723,12 @@
   "bulk.switch.assetsPreview": "Przełączenie jest dostępne. Zmiany pozostaną w szkicu, aby chronić obrazy i pola odpowiedzi.",
   "bulk.switch.syntaxPreview": "Tryb ręczny jest dostępny. Po przełączeniu niedokończony szkic pozostanie w edycji zbiorczej.",
   "media.selectType": "Wybierz audio lub wideo",
-  "media.typeMismatch": "Wybierz plik lub link zgodny z wybranym typem multimediów."
+  "media.typeMismatch": "Wybierz plik lub link zgodny z wybranym typem multimediów.",
+  "students.portalLink": "Link dla ucznia",
+  "students.copyPortalLink": "Skopiuj link do panelu ucznia",
+  "students.portalLinkCopied": "Skopiowano",
+  "students.portalLinkCopiedNotice": "Link dla ucznia został skopiowany.",
+  "students.portalLinkManual": "Skopiuj bezpieczny link:",
+  "students.portalLinkError": "Nie udało się uzyskać bezpiecznego linku dla ucznia. Spróbuj ponownie.",
+  "students.portalLinkRetry": "Uczeń został dodany. Użyj przycisku „Link dla ucznia” na karcie ucznia, aby ponowić próbę utworzenia linku."
 }

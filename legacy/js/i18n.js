@@ -726,7 +726,14 @@
       "bulk.switch.assetsPreview": "Switching is available. To protect images and answer fields, changes will remain in the Bulk Edit draft.",
       "bulk.switch.syntaxPreview": "Manual Input is available. If you switch now, this unfinished draft will remain in Bulk Edit.",
       "media.selectType": "Choose audio or video",
-      "media.typeMismatch": "Choose a file or link matching the selected media type."
+      "media.typeMismatch": "Choose a file or link matching the selected media type.",
+      "students.portalLink": "Student link",
+      "students.copyPortalLink": "Copy student cabinet link",
+      "students.portalLinkCopied": "Copied",
+      "students.portalLinkCopiedNotice": "Student link copied.",
+      "students.portalLinkManual": "Copy the secure student link:",
+      "students.portalLinkError": "Could not get the secure student link. Try again.",
+      "students.portalLinkRetry": "Student created. Use Student link in the student card to retry issuing the link."
     },
     "ru": {
       "navigation.dashboard": "Главная",
@@ -1453,7 +1460,14 @@
       "bulk.switch.assetsPreview": "Переключение доступно. Чтобы не потерять картинки и поля ответов, изменения останутся в черновике массового ввода.",
       "bulk.switch.syntaxPreview": "Ручной ввод доступен. При переходе незавершённый черновик останется в массовом вводе.",
       "media.selectType": "Выберите аудио или видео",
-      "media.typeMismatch": "Выберите файл или ссылку, соответствующие выбранному типу медиа."
+      "media.typeMismatch": "Выберите файл или ссылку, соответствующие выбранному типу медиа.",
+      "students.portalLink": "Ссылка для ученика",
+      "students.copyPortalLink": "Копировать ссылку кабинета ученика",
+      "students.portalLinkCopied": "Скопировано",
+      "students.portalLinkCopiedNotice": "Ссылка для ученика скопирована.",
+      "students.portalLinkManual": "Скопируйте защищённую ссылку:",
+      "students.portalLinkError": "Не удалось получить защищённую ссылку ученика. Повторите попытку.",
+      "students.portalLinkRetry": "Ученик создан. Нажмите «Ссылка для ученика» в карточке ученика, чтобы повторить выдачу ссылки."
     },
     "pl": {
       "navigation.dashboard": "Pulpit",
@@ -2180,7 +2194,14 @@
       "bulk.switch.assetsPreview": "Przełączenie jest dostępne. Zmiany pozostaną w szkicu, aby chronić obrazy i pola odpowiedzi.",
       "bulk.switch.syntaxPreview": "Tryb ręczny jest dostępny. Po przełączeniu niedokończony szkic pozostanie w edycji zbiorczej.",
       "media.selectType": "Wybierz audio lub wideo",
-      "media.typeMismatch": "Wybierz plik lub link zgodny z wybranym typem multimediów."
+      "media.typeMismatch": "Wybierz plik lub link zgodny z wybranym typem multimediów.",
+      "students.portalLink": "Link dla ucznia",
+      "students.copyPortalLink": "Skopiuj link do panelu ucznia",
+      "students.portalLinkCopied": "Skopiowano",
+      "students.portalLinkCopiedNotice": "Link dla ucznia został skopiowany.",
+      "students.portalLinkManual": "Skopiuj bezpieczny link:",
+      "students.portalLinkError": "Nie udało się uzyskać bezpiecznego linku dla ucznia. Spróbuj ponownie.",
+      "students.portalLinkRetry": "Uczeń został dodany. Użyj przycisku „Link dla ucznia” na karcie ucznia, aby ponowić próbę utworzenia linku."
     }
   };
   // END GENERATED SHARED MESSAGES
