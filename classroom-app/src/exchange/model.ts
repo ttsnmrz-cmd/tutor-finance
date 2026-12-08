@@ -1,3 +1,4 @@
+import {isGame,validConfig,gameConfig} from '../builder/plannedGame.ts';
 import {normalizeExchangeContent,inlineExchangeMarkdown} from './inlineMarkdown.ts';
 import {IMAGE_MIME_TYPES,MEDIA_MIME_TYPES,MAX_IMAGE_BYTES,MAX_AUDIO_BYTES,MAX_VIDEO_BYTES,MAX_BLOCK_MEDIA_FILES,MAX_GALLERY_IMAGES,MAX_PACKAGE_BYTES,MAX_PACKAGE_MEDIA_BYTES,PACKAGE_LIMIT_MESSAGE} from '../planning/assetLimits.ts';
 import {blockTypes, type Block, type Plan} from '../planning/model.ts';
@@ -18,7 +19,7 @@ export type Exchange = {format:'profiprofit-exchange';version:1} & (
 );
 
 const modes:Partial<Record<Block['type'],string[]>> = {
- text:['inline','columns','free_columns','gallery','image_labeling','image_gap','vocabulary_list'],
+ text:['inline','columns','free_columns','gallery','image_labeling','image_gap','vocabulary_list','game'],
  questions:['single'], gaps:['typed'], ranking:['sentence','letters']
 };
 function record(value:unknown):value is Record<string,unknown>{
@@ -41,6 +42,7 @@ function validateBlocks(rows:unknown[]){
   const block=requireFields(row,path,['id','stage','title','type','instructions','content','role','scope'],['items','objectives'],['minutes']);
   const type=block.type as Block['type'];
   if(!blockTypes.includes(type)||(block.choiceMode!==undefined&&(typeof block.choiceMode!=='string'||!modes[type]?.includes(block.choiceMode))))throw Error(path+': unknown exercise type or mode');
+  if(block.choiceMode==='game'&&!validConfig(block.game,false))throw Error(path+': invalid game configuration');
   for(const key of ['teacherNote','legacyMediaCaption'])if(block[key]!==undefined&&typeof block[key]!=='string')throw Error(path+': invalid '+key);
   for(const key of ['hiddenFromStudent','joinPrevious','freeOrdering','mediaContentIsText'])if(block[key]!==undefined&&typeof block[key]!=='boolean')throw Error(path+': invalid '+key);
   if(block.labelDistractors!==undefined&&(!Array.isArray(block.labelDistractors)||block.labelDistractors.some(value=>typeof value!=='string')))throw Error(path+': invalid distractors');
@@ -185,6 +187,7 @@ export function blockWarnings(block:ExchangeBlock,ru=false):string[]{
  const label=(en:string,translated:string)=>ru?translated:en;
  const kind=builderType(block);
  const warnings=(repairLinkedMediaRequests(block).mediaRequests||[]).map(request=>label('Missing media: ','Нет медиафайла: ')+[request.name,...Object.values(request.source||{})].join(' · '));
+ if(isGame(block)&&!validConfig(gameConfig(block)))warnings.push(label('Complete the Bingo word set','Заполните набор слов Bingo'));
  const missing=block.items.some(item=>!item.expected?.trim());
  if((['matching','typed_gap','gaps','letters','columns'].includes(kind)&&(!block.items.length||missing))
   ||kind==='true_false'&&(!block.items.length||block.items.some(item=>!/^(true|false)$/i.test(item.expected?.trim()||'')))

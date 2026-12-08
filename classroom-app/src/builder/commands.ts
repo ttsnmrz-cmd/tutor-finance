@@ -1,3 +1,4 @@
+import {defaultGame,isGame} from './plannedGame';
 import {blankLetterWord} from './letterData';
 import {blankSentence} from './sentenceData';
 import {blankColumns,blankColumnWord} from './ColumnsExercise';
@@ -11,7 +12,7 @@ export function addSection(plan:Plan,name:string):{plan:Plan;section:Stage}{
 }
 export function addExercise(plan:Plan,stage:string,type:BuilderExerciseType,title:string):{plan:Plan;block:Block}{
  if(!plan.stages.some(s=>s.id===stage))throw Error('Choose an existing section.');
- const block:Block={id:crypto.randomUUID(),stage,type:type==='vocabulary_list'?'text':(type==='image_labeling'||type==='image_gap')?'text':type==='gallery'?'text':type==='typed_gap'?'gaps':type==='letters'?'ranking':type==='sentence'?'ranking':(type==='columns'||type==='free_columns')?'text':type==='inline_choice'?'text':type==='multiple_choice'?'questions':type,...(type==='vocabulary_list'?{choiceMode:'vocabulary_list',vocabularyWords:[],wordsPerColumn:5}:(type==='image_labeling'||type==='image_gap')?{choiceMode:type,labelZones:[],labelDistractors:[]}:type==='gallery'?{choiceMode:'gallery',galleryImages:[]}:type==='typed_gap'?{choiceMode:'typed'}:type==='letters'?{choiceMode:'letters'}:type==='sentence'?{choiceMode:'sentence'}:(type==='columns'||type==='free_columns')?{choiceMode:type,columns:blankColumns()}:type==='inline_choice'?{choiceMode:'inline'}:type==='multiple_choice'?{choiceMode:'single'}:{}),title,instructions:'',content:'',items:type==='letters'?[blankLetterWord()]:type==='sentence'?[blankSentence()]:type==='matching'?[{prompt:'',expected:''}]:type==='multiple_choice'?[blankChoiceQuestion()]:type==='true_false'?[blankStatement()]:type==='ranking'?[{prompt:''},{prompt:''}]:[],objectives:[],role:'practice',scope:plan.stages.find(s=>s.id===stage)?.homework?'homework':'lesson',minutes:0};
+ const block:Block={id:crypto.randomUUID(),stage,type:type==='game'?'text':type==='vocabulary_list'?'text':(type==='image_labeling'||type==='image_gap')?'text':type==='gallery'?'text':type==='typed_gap'?'gaps':type==='letters'?'ranking':type==='sentence'?'ranking':(type==='columns'||type==='free_columns')?'text':type==='inline_choice'?'text':type==='multiple_choice'?'questions':type,...(type==='game'?{choiceMode:'game',game:defaultGame()}:type==='vocabulary_list'?{choiceMode:'vocabulary_list',vocabularyWords:[],wordsPerColumn:5}:(type==='image_labeling'||type==='image_gap')?{choiceMode:type,labelZones:[],labelDistractors:[]}:type==='gallery'?{choiceMode:'gallery',galleryImages:[]}:type==='typed_gap'?{choiceMode:'typed'}:type==='letters'?{choiceMode:'letters'}:type==='sentence'?{choiceMode:'sentence'}:(type==='columns'||type==='free_columns')?{choiceMode:type,columns:blankColumns()}:type==='inline_choice'?{choiceMode:'inline'}:type==='multiple_choice'?{choiceMode:'single'}:{}),title,instructions:'',content:'',items:type==='letters'?[blankLetterWord()]:type==='sentence'?[blankSentence()]:type==='matching'?[{prompt:'',expected:''}]:type==='multiple_choice'?[blankChoiceQuestion()]:type==='true_false'?[blankStatement()]:type==='ranking'?[{prompt:''},{prompt:''}]:[],objectives:[],role:'practice',scope:plan.stages.find(s=>s.id===stage)?.homework?'homework':'lesson',minutes:0};
  if(type==='columns')block.items=[blankColumnWord((block as Block&{columns:{id:string}[]}).columns[0].id)];
  return {plan:{...plan,blocks:[...plan.blocks,block]},block};
 }
@@ -45,6 +46,7 @@ export function deleteExercise(plan:Plan,id:string):Plan{
 }
 // Describes existing legacy shapes only. No new interaction schema or conversion.
 export function exerciseLabel(b:Block):string{
+ if(isGame(b))return 'Game';
  if(isVocabularyList(b))return 'Vocabulary List';
  if(isImageGap(b))return 'Image Gap Fill';
  if(isImageLabeling(b))return 'Image Labeling';

@@ -8,6 +8,7 @@ const field=(label='')=><span className="pp-mini-field">{label||'\u00a0'}</span>
 const column=(title:string,word:string)=><span className="pp-mini-column"><b>{title}</b>{chip(word)}</span>;
 const picture=(kind:'gallery'|'gap'|'label')=><svg viewBox="0 0 120 62" className="pp-mini-picture" aria-hidden="true"><rect x="1" y="1" width="118" height="60" rx="5" fill="var(--soft,#eee7f6)" stroke="currentColor"/><circle cx="23" cy="14" r="6" fill="#d5aa45"/><path d="M3 57 30 25 48 43 70 17 117 57Z" fill="#8cae9c"/>{kind!=='gallery'&&<><path d="M70 17 88 8" stroke="currentColor"/><rect x="83" y="2" width="34" height="15" rx="3" fill="var(--card,#fff)" stroke="currentColor"/><text x="100" y="13" fontSize="10" textAnchor="middle" fill="currentColor">{kind==='gap'?'___':'1'}</text></>}</svg>;
 const examples:Record<BuilderExerciseType,()=>ReactNode>={
+ game:()=> <span className="pp-mini-row">{tiles(['cat','dog ✓','bird'])}{tiles(['fish','lion','frog'])}</span>,
  text:()=> <span>Could you help me, please?</span>,
  vocabulary_list:()=> <span className="pp-mini-row"><b>delay</b><span>/dɪˈleɪ/</span><span>♫</span><span>— late arrival</span></span>,
  matching:()=> <span className="pp-mini-row">{chip('delay')}<svg className="pp-mini-link" viewBox="0 0 42 22" aria-hidden="true"><path d="M2 11H40" stroke="currentColor" strokeDasharray="3 2"/></svg>{chip('late arrival')}</span>,
