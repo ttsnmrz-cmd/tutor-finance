@@ -57,15 +57,62 @@ html[data-theme=dark] .ml-dialog .pp-framework-option[data-selected=true],html[d
 .pp-overview-top-actions .pp-overview-add-top{white-space:nowrap;flex:0 0 auto}
 @media(max-width:420px){.ml-dialog .pp-framework-footer .pp-framework-optout{flex-basis:100%}.pp-overview-top-actions{justify-content:flex-start;margin-inline-start:0}}
 
-/* Add exercise: keep controls within reach and remove stacked form whitespace. */
-dialog.mb-dialog.pp-add-exercise-dialog[open]{box-sizing:border-box;padding:16px;}
-.pp-add-exercise-dialog .mb-dialog-heading{gap:8px;flex-wrap:wrap;align-items:center;}
-.pp-add-exercise-top-actions{display:flex;align-items:center;justify-content:flex-end;gap:6px;margin-inline-start:auto;flex-wrap:wrap;}
-.pp-add-exercise-dialog .mb-dialog-heading .pp-add-exercise-top-actions button{font:inherit;font-size:13px;font-weight:600;min-height:32px;padding:6px 12px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);}
-.pp-add-exercise-dialog .mb-dialog-heading .pp-add-exercise-top-actions button.primary{background:var(--accent,#a46d00);border-color:transparent;color:#fff;}
-.pp-add-exercise-dialog .mb-dialog-heading .pp-add-exercise-top-actions button:disabled{opacity:.5;}
-.pp-add-exercise-dialog form{display:grid!important;gap:10px!important;margin:12px 0 0!important;}
-.pp-add-exercise-dialog form>.mb-field{margin:0!important;gap:4px;}
-.pp-add-exercise-dialog form>.mb-field :is(input,select){padding:7px 10px;line-height:1.4;}
-.pp-add-exercise-dialog form>.pp-section-guide-layout{margin:0;}
-.pp-add-exercise-dialog form>.mb-dialog-actions{margin-top:0;}
+/* Add exercise / section: keep controls within reach and remove stacked form whitespace. */
+dialog.mb-dialog.pp-stable-picker-dialog[open]{box-sizing:border-box;padding:16px;}
+.pp-stable-picker-dialog .mb-dialog-heading{gap:8px;flex-wrap:wrap;align-items:center;}
+.pp-stable-picker-dialog form{display:grid!important;gap:10px!important;margin:12px 0 0!important;}
+.pp-stable-picker-dialog form>.mb-field{margin:0!important;gap:4px;}
+.pp-stable-picker-dialog form>.mb-field :is(input,select){padding:7px 10px;line-height:1.4;}
+.pp-stable-picker-dialog form>.pp-section-guide-layout{margin:0;}
+.pp-stable-picker-dialog form>.mb-dialog-actions{margin-top:0;}
+
+/* Add exercise / section: a stable viewport-sized shell, with independent scroll areas. */
+dialog.mb-dialog.pp-stable-picker-dialog[open]{
+ width:min(920px,calc(100vw - 32px))!important;max-width:calc(100vw - 32px)!important;
+ height:min(660px,calc(100dvh - 28px))!important;max-height:calc(100dvh - 28px)!important;
+ display:flex!important;flex-direction:column;overflow:hidden!important;padding:18px 22px!important;
+}
+.pp-stable-picker-dialog>.mb-dialog-heading{flex:0 0 auto;}
+.pp-stable-picker-dialog>form{display:flex!important;flex-direction:column;flex:1 1 0;min-height:0;gap:10px!important;}
+.pp-stable-picker-dialog>form>.mb-field,.pp-stable-picker-dialog>form>.mb-dialog-actions,.pp-stable-picker-dialog>form>p[role=alert]{flex:0 0 auto;}
+dialog.mb-dialog.pp-stable-picker-dialog>form>.mb-dialog-actions{margin-top:0!important;}
+.pp-stable-picker-dialog>form>.pp-section-guide-layout{
+ flex:1 1 0;min-height:0;display:grid;grid-template-columns:minmax(0,0.9fr) minmax(0,1.1fr);grid-template-rows:minmax(0,1fr);align-items:stretch;gap:16px;
+}
+.pp-stable-picker-dialog .pp-section-choice-list,.pp-stable-picker-dialog .pp-section-guide-layout>.pp-section-guide{
+ min-height:0;max-height:none;overflow-y:auto;overflow-x:hidden;scrollbar-gutter:stable;align-content:start;overscroll-behavior:contain;
+}
+.pp-stable-picker-dialog .pp-section-choice-list{grid-template-columns:minmax(0,1fr);padding:3px 6px 3px 3px;}
+.pp-stable-picker-dialog .pp-section-guide-layout>.pp-section-guide{padding:14px 16px;}
+@media(max-width:560px){
+ dialog.mb-dialog.pp-stable-picker-dialog[open]{width:calc(100vw - 20px)!important;max-width:calc(100vw - 20px)!important;padding:12px!important;}
+ .pp-stable-picker-dialog>form>.pp-section-guide-layout{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1.15fr) minmax(0,1fr);gap:8px;}
+ .pp-stable-picker-dialog .pp-section-guide-layout>.pp-section-guide{padding:10px;}
+}
+@media(max-height:400px){
+ dialog.mb-dialog.pp-stable-picker-dialog[open]{overflow-y:auto!important;scrollbar-gutter:stable;}
+ .pp-stable-picker-dialog>form{flex:0 0 auto;min-height:280px;}
+ .pp-stable-picker-dialog>form>.pp-section-guide-layout{min-height:160px;}
+}
+
+/* Custom section input lives in the scrollable guidance column, not in the shell. */
+.pp-add-section-dialog .pp-section-guide>.mb-field{margin:8px 0 0!important;gap:4px;min-width:0;}
+.pp-add-section-dialog .pp-section-guide>.mb-field>input{box-sizing:border-box;min-width:0;max-width:100%;}
+
+/* Hover must be paint-only: no button motion, resizing or guidance rerender. */
+.pp-stable-picker-dialog .pp-section-choice-list>button{transition:none!important;animation:none!important;transform:none!important;}
+.pp-stable-picker-dialog .pp-section-choice-list>button:not(.selected):hover{background:var(--soft,var(--accent-soft,#eee7f6))!important;}
+
+/* Static local examples within the existing fixed, independently scrolling guide. */
+.pp-exercise-mini-preview{display:grid;gap:6px;min-width:0;margin-top:8px;padding-top:9px;border-top:1px solid var(--line,#d9d4e4);}
+.pp-exercise-mini-preview>small{font-weight:600;}
+.pp-mini-example{display:flex;align-items:center;min-height:44px;padding:8px;box-sizing:border-box;border:1px solid var(--line,#d9d4e4);border-radius:8px;background:var(--card,var(--card-bg,#fff));font-size:12px;line-height:1.35;min-width:0;}
+.pp-mini-row{display:flex;align-items:center;gap:5px;flex-wrap:wrap;min-width:0;}
+.pp-mini-chip,.pp-mini-field{display:inline-flex;align-items:center;min-height:24px;padding:3px 7px;border:1px solid var(--line,#d9d4e4);border-radius:5px;background:var(--soft,var(--accent-soft,#eee7f6));box-sizing:border-box;}
+.pp-mini-field{min-width:48px;background:transparent;}
+.pp-mini-column{display:grid;gap:4px;padding:5px;border:1px dashed var(--line,#d9d4e4);border-radius:5px;min-width:0;}
+.pp-mini-column>b{font-size:11px;}
+.pp-mini-picture{width:105px;height:54px;max-width:100%;color:var(--muted,#746982);}
+.pp-mini-link{width:30px;height:20px;}
+.pp-mini-player{display:flex;align-items:center;gap:8px;width:100%;min-width:0;}
+.pp-mini-track{flex:1;height:4px;background:var(--accent-soft,#eee7f6);border-radius:4px;}
