@@ -131,3 +131,58 @@ test('journal is scoped by role and participant; acknowledging one record keeps 
  assert.deepEqual(teacher.list().map(x=>x.id),['b']);
  assert.deepEqual(student.list().map(x=>x.id),['c']);assert.deepEqual(other.list().map(x=>x.id),['d']);
 });
+
+
+// Web Locks stand-in: a live writer holds its exclusive draft lock until close.
+function memoryLocks(){
+ const held=new Set();
+ return {async request(name,options,callback){
+  if(held.has(name))return callback(null);
+  held.add(name);try{return await callback({name});}finally{held.delete(name);}
+ }};
+}
+test('100 adjacent text edits are optimistic and durable but send one final immutable operation',async()=>{
+ const storage=memoryStorage(),locks=memoryLocks(),journal=createAnswerJournal(storage,scope,locks),calls=[];
+ const q=setup({read:async()=>progress(1),send:async(op,permit)=>{calls.push({op,permit});return ack(op,2,{'gap:answers':{a:op.intent.value}});}},journal);
+ await q.load();
+ const first=q.enqueue(set('a','x'),'permit',true);
+ for(let i=2;i<=100;i++)assert.equal(q.enqueue(set('a','x'.repeat(i)),'permit',true),first);
+ assert.equal(calls.length,0);assert.equal(journal.list().length,0);
+ assert.equal(q.view().pending[0].intent.value.length,100);
+ assert.ok([...Array(storage.length)].some((_,i)=>storage.getItem(storage.key(i)).includes('x'.repeat(100))));
+ await q.flushReady();assert.equal(calls.length,0,'poll released text before idle');
+ await q.flush();
+ assert.equal(calls.length,1);assert.equal(calls[0].op.id,first);assert.equal(calls[0].op.intent.value.length,100);
+ assert.equal(calls[0].permit,'permit');assert.equal(storage.length,0);q.close();
+});
+test('text draft seals at action boundaries; peer cannot recover a living mutable writer',async()=>{
+ const storage=memoryStorage(),locks=memoryLocks(),journal=createAnswerJournal(storage,scope,locks),calls=[];
+ const api={read:async()=>progress(1),send:async(op,permit)=>{calls.push({op,permit});return ack(op,2);}};
+ const q=setup(api,journal);await q.load();
+ q.enqueue(set('a','a'),'permit',true);q.enqueue(set('a','ab'),'permit',true);
+ const other=setup(api,createAnswerJournal(storage,scope,locks),{writer:'other-tab'});
+ await other.load();assert.equal(calls.length,0,'peer replayed a live mutable draft');other.close();
+ q.enqueue({block:'gap',kind:'reset'},'permit');await q.flush();
+ assert.deepEqual(calls.map(x=>x.op.intent.kind),['set','reset']);
+ assert.equal(calls[0].op.intent.value,'ab');assert.equal(calls[1].op.predecessor,calls[0].op.id);q.close();
+});
+test('text idle delay and refresh recovery preserve original operation and no fresh permit',async()=>{
+ const storage=memoryStorage(),locks=memoryLocks(),journal=createAnswerJournal(storage,scope,locks),calls=[];
+ const api={read:async()=>progress(1),send:async(op,permit)=>{calls.push({op,permit});return ack(op,2);}};
+ const q=setup(api,journal);await q.load();q.enqueue(set('a','first'),'permit',true);
+ await new Promise(r=>setTimeout(r,1100));assert.equal(calls.length,1);
+ const id=q.enqueue(set('b','unsent'),'permit',true);q.close();
+ const recovered=setup(api,createAnswerJournal(storage,scope,locks),{writer:'reload-tab'});await recovered.load();
+ assert.equal(calls.length,2);assert.equal(calls[1].op.id,id);assert.equal(calls[1].permit,undefined);recovered.close();
+});
+test('abandoned staged text can recover without a live permit; changed revisions never coalesce',async()=>{
+ const storage=memoryStorage(),locks=memoryLocks(),journal=createAnswerJournal(storage,scope,locks),calls=[];
+ const stage=await journal.openStaging('crashed-tab');
+ stage.put({id:'crash-op',writer:'crashed-tab',sequence:1,predecessor:null,base:1,intent:set('a','draft')});stage.close();
+ let revision=2;
+ const q=setup({read:async()=>progress(revision),send:async(op,permit)=>{calls.push({op,permit});return ack(op,revision);}},journal);
+ await q.load();assert.equal(calls[0].op.id,'crash-op');assert.equal(calls[0].permit,undefined);
+ const a=q.enqueue(set('b','old base'),'permit-a',true);revision=3;await q.refresh();
+ const b=q.enqueue(set('b','new base'),'permit-b',true);assert.notEqual(a,b);await q.flush();
+ assert.deepEqual(calls.slice(1).map(x=>[x.op.base,x.op.intent.value]),[[2,'old base'],[3,'new base']]);q.close();
+});
