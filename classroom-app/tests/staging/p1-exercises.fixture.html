@@ -288,11 +288,26 @@ try{
   check(holder.querySelector('[data-type="video"][aria-pressed=true]'),'collapse removed current choice');
   mount(React.createElement('div'));
  }
+ // Shared authored italic emphasis must remain distinct from bold+italic.
+ {
+  const sample=document.createElement('div');sample.className='mb-builder';holder.append(sample);
+  for(const theme of ['light','dark']){
+   const old=document.documentElement.getAttribute('data-theme');document.documentElement.dataset.theme=theme;
+   for(const cls of ['mb-rich-input','mb-gap-editable','mb-inline-editable','mb-student-content','mb-inline-paragraph','mb-typed-gap-text','mb-teacher-note-text']){
+    sample.innerHTML='<div class="'+cls+'"><em>emphasis</em><strong><em>strong emphasis</em></strong><i>italic</i><span>plain</span></div>';
+    check(getComputedStyle(sample.querySelector('em')).fontWeight==='600'&&getComputedStyle(sample.querySelector('em')).fontStyle==='italic'&&getComputedStyle(sample.querySelector('i')).fontWeight==='600'&&getComputedStyle(sample.querySelector('strong em')).fontWeight==='700','shared italic weight missing: '+theme+' '+cls);
+   }
+   if(old===null)document.documentElement.removeAttribute('data-theme');else document.documentElement.setAttribute('data-theme',old);
+  }
+  sample.remove();
+ }
  // Guided planning is opt-in, non-destructive and uses stable canonical stage names.
  {
   for(const fw of frameworkOrder){
    const rec=sectionChoices(fw,false),all=sectionChoices(fw,true);
    check(rec.at(-1)==='Homework'&&all.at(-1)==='Homework','Homework not last in picker');
+   const expected=fw==='Custom'?['Warm-up / Lead-in','Review / Consolidation','Cool-down / Wrap-up','Homework']:frameworkGuidance[fw].sections;
+   check(rec.join('|')===expected.join('|')&&all.length>rec.length,'default section picker must stay scoped to the methodology');
    check(new Set(all).size===all.length&&rec.every(s=>all.includes(s)&&sectionGuidance[s]),'missing or duplicated guidance');
    const p=guidedBlankPlan(fw,true);
    check(p.framework===fw&&p.blocks.length===0,'new framework scaffold invalid');
@@ -1111,7 +1126,7 @@ try{
  const note=holder.querySelector('.mb-preview-teacher-note');
  check(note?.querySelector('svg')&&note.textContent==='Private teacher instructions','teacher note is not icon and text');
  const priorNoteTheme=document.documentElement.getAttribute('data-theme');
- for(const [theme,fill] of [['light','rgb(244, 245, 247)'],['dark','rgb(48, 42, 59)']]){
+ for(const [theme,fill] of [['light','rgb(238, 230, 248)'],['dark','rgb(73, 59, 89)']]){
   document.documentElement.dataset.theme=theme;
   check(getComputedStyle(note).backgroundColor===fill,theme+' teacher note background missing');
  }
@@ -1135,6 +1150,13 @@ try{
  mount(React.createElement(PrivateNoteEditorFixture));
  holder.querySelector('.mb-teacher-note-editor .mb-teacher-note-toggle').click();
  const noteField=await waitFor(()=>holder.querySelector('.mb-teacher-note-editor .mb-rich-input'),'private note editor missing');
+ const noteCard=noteField.closest('.mb-teacher-note-card');
+ const noteTheme=document.documentElement.getAttribute('data-theme');
+ for(const [theme,fill] of [['light','rgb(238, 230, 248)'],['dark','rgb(73, 59, 89)']]){
+  document.documentElement.dataset.theme=theme;
+  check(getComputedStyle(noteCard).backgroundColor===fill,theme+' Builder teacher note must match Preview');
+ }
+ if(noteTheme===null)document.documentElement.removeAttribute('data-theme');else document.documentElement.dataset.theme=noteTheme;
  check(noteField.querySelector('strong')?.textContent==='Private hint','note editor lost imported format');
  check(!noteField.querySelector('[data-answer-field]'),'private note editor retained answer marker');
  noteField.innerHTML='<strong>Updated private note</strong>';
