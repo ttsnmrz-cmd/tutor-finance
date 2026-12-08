@@ -1,5 +1,7 @@
 name: Check Google Calendar preview
 on:
+  push:
+    branches: [feature/403-google-calendar-preview]
   pull_request:
     branches: [refactor-modules]
     paths:
