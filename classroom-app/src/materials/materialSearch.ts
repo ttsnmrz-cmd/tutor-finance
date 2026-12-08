@@ -1,5 +1,4 @@
-import type {Plan} from '../planning/model';
-import type {LibraryPlan,MaterialSection} from './repository';
+import type {LibrarySummary,MaterialMetadata,MaterialSection} from './repository';
 
 export type SearchField='all'|'title'|'grammar'|'vocabulary'|'topic';
 export type MaterialFilters={field:SearchField;location:'library'|'folder';level:string;age:string;status:string};
@@ -7,30 +6,30 @@ export const defaultMaterialFilters:MaterialFilters={field:'all',location:'libra
 const norm=(value:string)=>value.normalize('NFKC').trim().toLocaleLowerCase();
 const textTags=(value:unknown)=>typeof value==='string'?value.split(/[,;\n]/).map(s=>s.trim()).filter(Boolean):[];
 const distinct=(values:string[])=>[...new Map(values.filter(s=>s.trim()).map(s=>[norm(s),s.trim()])).values()];
-export function materialTags(plan:Plan){
- const topics=(plan as Plan&{topicTags?:unknown}).topicTags;
+export function materialTags(plan:MaterialMetadata){
+ const topics=plan.topicTags;
  return {grammar:textTags(plan.grammar),vocabulary:textTags(plan.vocabulary),topic:Array.isArray(topics)?topics.filter((t):t is string=>typeof t==='string'&&!!t.trim()).map(t=>t.trim()):[]};
 }
-function searchableTags(plan:Plan,field:SearchField){
+function searchableTags(plan:MaterialMetadata,field:SearchField){
  const tags=materialTags(plan);
  return field==='title'?[]:field==='all'?distinct([...tags.grammar,...tags.vocabulary,...tags.topic]):distinct(tags[field]);
 }
 export type TagCategory='grammar'|'vocabulary'|'topic';
-export function categorizedMaterialTags(plan:Plan,query:string,field:SearchField){
+export function categorizedMaterialTags(plan:MaterialMetadata,query:string,field:SearchField){
  const groups=materialTags(plan),q=norm(query);
  return (['grammar','vocabulary','topic'] as const).flatMap(category=>distinct(groups[category]).map(tag=>({category,tag,match:!!q&&(field==='all'||field===category)&&norm(tag).includes(q)})));
 }
-export function matchingTags(plan:Plan,query:string,field:SearchField){
+export function matchingTags(plan:MaterialMetadata,query:string,field:SearchField){
  const q=norm(query);
  return q?searchableTags(plan,field).filter(t=>norm(t).includes(q)):[];
 }
-export function tagSuggestions(rows:LibraryPlan[],field:SearchField){
+export function tagSuggestions(rows:LibrarySummary[],field:SearchField){
  return distinct(rows.flatMap(row=>searchableTags(row.body,field))).sort((a,b)=>a.localeCompare(b));
 }
 export function hasMetadataFilters(f:MaterialFilters){return !!(f.level||f.age||f.status);}
 export function filterCount(f:MaterialFilters){return Number(f.field!=='all')+Number(f.location!=='library')+[f.level,f.age,f.status].filter(Boolean).length;}
 export function searchActive(query:string,f:MaterialFilters){return !!query.trim()||hasMetadataFilters(f);}
-export function matchesMaterial(plan:Plan,query:string,f:MaterialFilters){
+export function matchesMaterial(plan:MaterialMetadata,query:string,f:MaterialFilters){
  if(f.level&&norm(plan.cefr||'')!==norm(f.level))return false;
  if(f.age&&norm(plan.age||'')!==norm(f.age))return false;
  if(f.status&&(plan.readiness==='ready'?'ready':'draft')!==f.status)return false;

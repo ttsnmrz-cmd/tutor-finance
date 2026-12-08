@@ -1,7 +1,7 @@
 import {supabase} from '../supabase';
 import {blankPlan,isPlan} from '../planning/model';
 import type {Plan} from '../planning/model';
-import type {MaterialsRepository,MaterialSection,LibraryPlan} from './repository';
+import type {MaterialsRepository,MaterialSection,LibraryPlan,LibrarySummary,MaterialMetadata} from './repository';
 import type {VersionRow} from '../planning/api';
 
 export function createProductionRepository(user:string):MaterialsRepository {
@@ -9,9 +9,31 @@ export function createProductionRepository(user:string):MaterialsRepository {
  const fail=(error:{message:string;code?:string;status?:number}|null,status?:number)=>{if(error)throw Object.assign(Error(error.message),{code:error.code,status:error.status??status});};
  const check=async()=>{const {data,error}=await client().auth.getUser();fail(error);if(data.user?.id!==user)throw Object.assign(Error('Please sign in to ProfiProfit.'),{status:401});};
  const destination=async(parent:string|null)=>{if(!parent)return;const {data,error}=await client().from('material_sections').select('id').eq('teacher_id',user).eq('id',parent).maybeSingle();fail(error);if(!data)throw Error('Folder not found.');};
+ // Fetch compact projections in stable pages. PostgREST JSON paths do not
+ // transfer the underlying body. Never silently fall back to a full-library read.
+ const pageSize=500;
  return {
   recoveryKey:'profiprofit:builder:recovery:'+user,
   async sections(){await check();const {data,error,status}=await client().from('material_sections').select('id,teacher_id,parent_id,title,position,updated_at').eq('teacher_id',user).order('position');fail(error,status);return (data||[]) as MaterialSection[];},
+  async listMaterials(){
+   await check();
+   type Meta=Omit<LibrarySummary,'body'|'library_number'>&MaterialMetadata;
+   const rows:Meta[]=[],numbers=new Map<string,number>();
+   for(let offset=0;;offset+=pageSize){
+    const {data,error,status}=await client().from('teaching_lesson_plans').select('id,teacher_id,section_id,revision,updated_at,title:body->>title,cefr:body->>cefr,age:body->>age,readiness:body->>readiness,grammar:body->>grammar,vocabulary:body->>vocabulary,topicTags:body->topicTags').eq('teacher_id',user).order('id',{ascending:true}).range(offset,offset+pageSize-1);
+    fail(error,status);const page=(data||[]) as unknown as Meta[];rows.push(...page);if(page.length<pageSize)break;
+   }
+   for(let offset=0;;offset+=pageSize){
+    const {data,error,status}=await client().from('teacher_material_numbers').select('material_id,number').eq('teacher_id',user).order('material_id',{ascending:true}).range(offset,offset+pageSize-1);
+    fail(error,status);const page=data||[];for(const row of page)numbers.set(row.material_id,Number(row.number));if(page.length<pageSize)break;
+   }
+   return rows.map(({id,teacher_id,section_id,revision,updated_at,title,cefr,age,readiness,grammar,vocabulary,topicTags})=>({id,teacher_id,section_id,revision,updated_at,library_number:numbers.get(id),body:{title:title||'',cefr:cefr||'',age:age||'',readiness,grammar:grammar||'',vocabulary:vocabulary||'',topicTags:Array.isArray(topicTags)?topicTags:[]}}));
+  },
+  async loadMaterial(id){
+   await check();
+   const {data,error,status}=await client().from('teaching_lesson_plans').select('id,teacher_id,section_id,body,revision,updated_at').eq('teacher_id',user).eq('id',id).maybeSingle();
+   fail(error,status);if(data&&!isPlan(data.body))throw Error('Invalid lesson structure.');return data as LibraryPlan|null;
+  },
   async library(){await check();const [a,b]=await Promise.all([client().from('teaching_lesson_plans').select('id,teacher_id,section_id,body,revision,updated_at').eq('teacher_id',user).order('updated_at',{ascending:false}),client().from('teaching_lesson_versions').select('id,plan_id,title,body,published_at').eq('teacher_id',user).order('published_at',{ascending:false})]);fail(a.error,a.status);fail(b.error,b.status);const n=await client().from('teacher_material_numbers').select('material_id,number').eq('teacher_id',user);fail(n.error,n.status);const numbers=new Map((n.data||[]).map(row=>[row.material_id,Number(row.number)]));return {drafts:((a.data||[]) as LibraryPlan[]).map(row=>({...row,library_number:numbers.get(row.id)})),versions:(b.data||[]) as VersionRow[]};},
   async createFolder(title,parent){await check();await destination(parent);const {error}=await client().from('material_sections').insert({teacher_id:user,title:title.trim(),parent_id:parent,position:0});fail(error);},
   async renameFolder(id,title){await check();const {data,error}=await client().from('material_sections').update({title:title.trim()}).eq('teacher_id',user).eq('id',id).select('id').maybeSingle();fail(error);if(!data)throw Error('Folder not found.');},
