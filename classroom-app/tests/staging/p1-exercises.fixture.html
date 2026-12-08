@@ -28,6 +28,7 @@ import {ImageLabelingPreview,ImageLabelingEditor,ImageGapPreview} from '../../sr
 import {ColumnsEditor,ColumnsPreview,reconcileFreeWords} from '../../src/builder/ColumnsExercise.tsx';
 import {exerciseLabel,addExercise} from '../../src/builder/commands.ts';
 import {PlannedGameEditor,PlannedGamePreview,PlannedGameContext} from '../../src/builder/PlannedGameExercise.tsx';
+import {resizeBingoIcon} from '../../src/builder/bingoIconResize.ts';
 import {emptyProgress,boards,studentMark} from '../../src/builder/plannedGame.ts';
 import {canJoinExercise,orderedPreviewBlocks,groupPreviewBlocks} from '../../src/builder/exerciseGrouping.ts';
 import {switchBlockType} from '../../src/builder/typeConversion.ts';
@@ -1440,6 +1441,18 @@ try{
  check(!holder.querySelector('.pp-required-media')&&!blockWarnings(staleDrive).length,'old Drive attachment still warns');
  const existingType=holder.querySelector('.mb-drive-kind');
  check(existingType&&existingType.nextElementSibling.classList.contains('mb-drive-audio'),'existing Drive type must precede player');
+ // Thumbnail conversion must preserve aspect ratio and transparent backgrounds.
+ {
+  const c=document.createElement('canvas');c.width=240;c.height=120;
+  const ctx=c.getContext('2d');ctx.fillStyle='#ff0000';ctx.fillRect(60,30,120,60);
+  const png=await new Promise(resolve=>c.toBlob(resolve,'image/png'));
+  const icon=await resizeBingoIcon(new File([png],'test.png',{type:'image/png'}));
+  check(icon.size<=48*1024&&['image/webp','image/png'].includes(icon.type),'icon compression invalid');
+  const bitmap=await createImageBitmap(icon);
+  check(bitmap.width===100&&bitmap.height===50,'icon aspect ratio or 100px limit incorrect');
+  const out=document.createElement('canvas');out.width=100;out.height=50;const outCtx=out.getContext('2d');outCtx.drawImage(bitmap,0,0);bitmap.close();
+  check(outCtx.getImageData(0,0,1,1).data[3]===0,'icon transparency lost');
+ }
  // A planned Game is a normal block; only Bingo is offered, and its settings persist.
  {
   const created=addExercise(plan(base),'s','game','Secret Agent Bingo').block;
