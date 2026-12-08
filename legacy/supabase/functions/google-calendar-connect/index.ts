@@ -41,7 +41,7 @@ Deno.serve(async req=>{
  try{
   const status=await rpc("status");
   const generation=status.generation;
-  if(body.action==="status")return reply(status);
+  if(body.action==="status")return reply({...status,activationEnabled:env("GOOGLE_CALENDAR_ACTIVATION_ENABLED")==="true"});
   if(body.action==="native")return reply(await rpc("native",{generation}));
   if(body.action==="cancel"){
    const stateHash=await hashSecret(body.state),proofHash=await hashSecret(body.browserProof);

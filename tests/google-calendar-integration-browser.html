@@ -15,11 +15,13 @@
   if(b.action==='finalize'){state={mode:'native',setup:'consented'};return state;}
   if(b.action==='cancel'){state={mode:'native',setup:'not_started'};return state;}
   if(b.action==='calendars')return {calendars:[{id:'one',title:'<img src=x onerror=alert(1)> Teaching'}]};
-  if(b.action==='select'){state={mode:'native',setup:'authorized'};return state;}
+  if(b.action==='select'){state={mode:'native',setup:'authorized',activationEnabled:true};return state;}
   if(b.action==='mapping')return {generation,students:[{id:'one-12345678',name:'Timofey'},{id:'two-87654321',name:'Timofey'}],groups:[{kind:'series',googleId:'series-a',title:'Timofey',firstStartMs:now+60000,count:2,state:saved?'mapped':'unmapped',studentId:saved,occurrences:[{startMs:now+60000,eventId:'a',candidateLessonIds:linked?[]:['123'],action:linked?'unchanged':'review_link_or_import',lessonId:linked?'123':null,meetState:'available',review:saved&&!linked?{eventId:'a',lessonId:'123',studentId:saved,etag:'r1',startMs:now+60000,duration:60,occurrenceKey:'instance-a'}:null},{eventId:'new',startMs:now+3600000,duration:60,candidateLessonIds:[],action:imported?'unchanged':'review_link_or_import',lessonId:imported?'124':null,meetState:'available',importReview:saved&&!imported?{eventId:'new',studentId:saved,etag:'r2',startMs:now+3600000,duration:60,occurrenceKey:'instance-new',price:'40.00'}:null}]},{kind:'series',googleId:'series-b',title:'Timofey',firstStartMs:now+120000,count:1,state:'unmapped',studentId:null,occurrences:[]}]};
   if(b.action==='save_binding'){check(b.generation===generation&&b.googleId==='series-a'&&b.studentId==='two-87654321'&&b.ignored===false,'explicit identity');saved=b.studentId;generation++;return {generation};}
   if(b.action==='confirm_links'){check(b.confirmed&&b.generation===generation&&b.choices.length===1&&b.choices[0].lessonId==='123','explicit review');linked=true;generation++;return {generation,linked:1};}
   if(b.action==='confirm_imports'){check(b.confirmed&&b.generation===generation&&b.choices.length===1&&b.choices[0].price==='40.00','explicit import');imported=true;generation++;return {generation,imported:1};}
+  if(b.action==='activation_preview')return {generation,previewId:'a'.repeat(64),linked:2,eligibleChanges:0,unresolved:1,conflicts:0};
+  if(b.action==='activate'){check(b.confirmed&&b.generation===generation&&b.previewId==='a'.repeat(64),'explicit activation review');state={mode:'google',setup:'active'};return state;}
   if(b.action==='events')return {events:[{title:'Timofey',startMs:now+60000,duration:60,meetState:'available'},{title:'Timofey',startMs:now+120000,duration:60,meetState:'available'}]};
   if(b.action==='disconnect'){state={mode:'native',setup:'not_started'};return {revoked:false};}
   throw Error('unexpected '+b.action);
@@ -48,6 +50,7 @@
  confirmed=true;await click('confirmImports');check(imported&&root.textContent.includes('#124'),'imported after explicit confirmation');
  await click('loadEvents');check(root.textContent.match(/Timofey/g)?.length===2,'two lesson occurrences');
  check(calls.every(x=>!['activate','apply','import'].includes(x.action)),'no mutations');
+ await click('activationPreview');check(!calls.some(x=>x.action==='activate'),'preview is read only');await click('activateHybrid');check(state.mode==='google'&&root.textContent.includes('activationDone'),'explicit activation');
  confirmed=false;const before=calls.length;await click('disconnect');check(calls.length===before,'disconnect cancel');
  confirmed=true;await click('disconnect');check(root.textContent.includes('revokeWarning'),'local disconnect warning');
  storage.setItem('pp-google-calendar-attempt-v1',JSON.stringify({teacherId:'t1',browserProof:sampleProof,state:sampleState,createdAt:now}));
