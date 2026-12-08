@@ -95,3 +95,9 @@ html[data-theme="dark"] .mb-fillers{--filler-surface:#302a3d;--filler-soft:#3932
 .mb-fillers .mb-bingo-actions{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
 .mb-fillers .mb-bingo-actions .mb-bingo-restart{display:grid;place-items:center;width:36px;min-width:36px;padding:0!important;margin-left:auto}
 @container(max-width:520px){.mb-fillers .mb-bingo-draw-row,.mb-fillers .mb-bingo-draw-row:not(:has(.mb-bingo-draw-button)){grid-template-columns:minmax(0,1fr) auto}.mb-fillers .mb-bingo-draw-row:not(:has(.mb-bingo-draw-button)) .mb-bingo-current{grid-column:1;grid-row:1}.mb-fillers .mb-bingo-progress{grid-column:2;grid-row:1}}
+
+.mb-fillers .mb-bingo-board[data-picture-mode=true] .mb-bingo-cell{min-height:100px!important;font-size:44px!important;line-height:1.2}
+@container(max-width:520px){.mb-fillers .mb-bingo-board[data-picture-mode=true] .mb-bingo-cell{min-height:82px!important;font-size:36px!important}.mb-fillers .mb-bingo-board[data-picture-mode=true] .mb-bingo-cell img{height:64px!important}}
+@container(max-width:380px){.mb-fillers .mb-bingo-board[data-picture-mode=true] .mb-bingo-cell{min-height:64px!important;font-size:28px!important}.mb-fillers .mb-bingo-board[data-picture-mode=true] .mb-bingo-cell img{height:48px!important}}
+
+.mb-fillers .mb-bingo-lives{display:inline-flex;align-items:center;justify-content:flex-end;gap:3px;flex-wrap:wrap}
