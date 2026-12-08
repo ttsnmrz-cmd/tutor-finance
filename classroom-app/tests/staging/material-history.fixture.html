@@ -16,8 +16,8 @@ body.blocks=['First task','Second task','Third task'].map((title,i)=>({id:'ex'+i
 const drafts=[{id:'p1',teacher_id:user,section_id:'transport',body,revision:1,updated_at:'2026-11-29'}];
 const sections=[{id:'adults',teacher_id:user,parent_id:null,title:'Adults',position:0,updated_at:'2026-11-29'},{id:'transport',teacher_id:user,parent_id:'adults',title:'Transport',position:0,updated_at:'2026-11-29'}];
 function projected(row){const {body,...meta}=row;const {title,cefr,age,readiness,grammar,vocabulary,topicTags}=body;return {...meta,title,cefr,age,readiness,grammar,vocabulary,topicTags};}
-let bodyReads=[],metadataReads=0,versionReads=0;
-setProfiProfitSupabase({auth:{getUser:async()=>({data:{user:{id:user}},error:null})},from(name){let id,selection='';return {select(columns){selection=columns;return this},eq(column,value){if(column==='id')id=value;return this},order(){return this},range(){return this},async maybeSingle(){bodyReads.push(id);await new Promise(r=>setTimeout(r,150));return {data:drafts.find(row=>row.id===id)||null,error:null};},then(resolve){if(name==='teaching_lesson_plans'){if(!selection.includes('title:body->>title'))throw Error('full list requested');metadataReads++;}if(name==='teaching_lesson_versions')versionReads++;resolve({error:null,data:name==='teaching_lesson_plans'?drafts.map(projected):name==='material_sections'?sections:[]})}}}});
+let bodyReads=[],metadataReads=0,versionReads=0,bodyDelay=150;
+setProfiProfitSupabase({auth:{getUser:async()=>({data:{user:{id:user}},error:null})},from(name){let id,selection='';return {select(columns){selection=columns;return this},eq(column,value){if(column==='id')id=value;return this},order(){return this},range(){return this},async maybeSingle(){bodyReads.push(id);await new Promise(r=>setTimeout(r,bodyDelay));return {data:drafts.find(row=>row.id===id)||null,error:null};},then(resolve){if(name==='teaching_lesson_plans'){if(!selection.includes('title:body->>title'))throw Error('full list requested');metadataReads++;}if(name==='teaching_lesson_versions')versionReads++;resolve({error:null,data:name==='teaching_lesson_plans'?drafts.map(projected):name==='material_sections'?sections:[]})}}}});
 const host=document.querySelector('#target'),root=createRoot(host);root.render(React.createElement(MaterialsLibraryPreview,{user,onOld:()=>{}}));
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 async function waitFor(fn,msg){for(let i=0;i<200;i++){const value=fn();if(value)return value;await sleep(20)}throw Error(msg)}
@@ -64,7 +64,8 @@ try{
  await waitFor(()=>libraryBefore.querySelector('.ml-new-material-icon')?.getAttribute('aria-label')==='New Material','teacher library did not restore English');
  check(metadataReads>0&&bodyReads.length===0&&versionReads===0,'browsing fetched full bodies');
  (await waitFor(()=>item('Airport'),'material')).click();
- await waitFor(()=>host.querySelector('.ml-material-skeleton'),'opening material skeleton missing');
+ await waitFor(()=>host.querySelector('[data-material-opening]'),'fast open did not preserve the library');
+ check(item('Airport')&&host.querySelector('[data-material-opening]').inert&&!host.querySelector('.ml-material-skeleton'),'fast open flashed a skeleton or left the old workspace interactive');
  await waitFor(()=>row()?.dataset.mbBlock==='ex0'&&nav()?.exercise==='ex0','initial exercise recorded');check(bodyReads.join(',')==='p1'&&versionReads===0,'opening material fetched more than selected plan');
  host.querySelector('[data-mb-block="ex1"] .mb-select-exercise').click();
  await waitFor(()=>row()?.dataset.mbBlock==='ex1','second exercise');
@@ -232,7 +233,9 @@ try{
  exit.click();const discard=await waitFor(()=>document.querySelector('dialog.pp-app-dialog [data-choice="discard"]'),'discard choice missing');
  discard.click();await waitFor(()=>item('Airport'),'discard did not return to library');
  check(drafts[0].body.title==='Airport'&&drafts[0].revision===1,'discard changed saved material');
- item('Airport').click();await waitFor(()=>host.querySelector('.mb-crumb-material-title')?.value==='Airport','discarded changes recovered on reopen');
+ bodyDelay=1000;item('Airport').click();await waitFor(()=>host.querySelector('[data-material-opening]'),'slow open did not preserve list initially');
+ await waitFor(()=>host.querySelector('.ml-material-skeleton'),'slow material open must display delayed skeleton');
+ await waitFor(()=>host.querySelector('.mb-crumb-material-title')?.value==='Airport','discarded changes recovered on reopen');bodyDelay=150;
  reopened.unmount();sessionStorage.clear();history.replaceState(null,'',materialLink('missing'));
  const denied=createRoot(host);denied.render(React.createElement(MaterialsLibraryPreview,{user,onOld:()=>{}}));
  await waitFor(()=>host.querySelector('[role="alert"]')?.textContent.includes('access denied'),'unavailable material must report error');
