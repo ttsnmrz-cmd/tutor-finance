@@ -1975,5 +1975,5 @@ try{
   await waitFor(()=>structureList.scrollHeight<=structureList.clientHeight+1,'structure list is capped despite taller panel');
  }
  document.querySelector('#result').textContent='PASS P1: free ordering edit, copy, shared order, reset, normal grading, image teacher labels, homework active and review, aligned reset, text without reset, private note icon';
-}catch(e){document.querySelector('#result').textContent='FAIL '+e.message}
+}catch(e){document.querySelector('#result').textContent='FAIL '+e.message+' | '+String(e.stack||'').replace(/\s+/g,' ')}
 </script></html>
