@@ -27,3 +27,10 @@ test('local deletion suppression survives lesson cascade and rejects link insert
  for(const guard of ['BEFORE DELETE ON public.lessons','BEFORE INSERT OR UPDATE ON google_calendar_private.lesson_links','PRIMARY KEY(teacher_id,google_subject,calendar_id,occurrence_key)','ENABLE ROW LEVEL SECURITY','s.occurrence_key=NEW.occurrence_key OR s.google_event_id=NEW.google_event_id'])assert.ok(sql.includes(guard),guard);
  assert.doesNotMatch(sql,/REFERENCES public\.lessons/);
 });
+
+test('receipt migration keeps automatic mutations guarded and uses actor-scoped read/ack',()=>{
+ const sql=fs.readFileSync(new URL('../legacy/supabase/drafts/20261208_google_calendar_sync_receipts.sql',import.meta.url),'utf8');
+ for(const guard of ['UNIQUE(teacher_id,connection_id,generation)','ENABLE ROW LEVEL SECURITY','actor uuid:=auth.uid()','r.teacher_id=actor AND r.acknowledged_at IS NULL','WHERE teacher_id=actor AND acknowledged_at IS NULL','l.id IS NULL AS "lessonDeleted"','CREATE OR REPLACE FUNCTION public.pp_google_calendar_auto_schedule','CREATE OR REPLACE FUNCTION public.pp_google_calendar_auto_cancel'])assert.ok(sql.includes(guard),guard);
+ assert.equal((sql.match(/INSERT INTO google_calendar_private\.sync_receipts/g)||[]).length,2);
+ assert.doesNotMatch(sql,/lesson_id bigint NOT NULL REFERENCES public\.lessons/);
+});
