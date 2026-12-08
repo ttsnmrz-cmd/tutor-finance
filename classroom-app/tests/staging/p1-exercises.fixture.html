@@ -1509,6 +1509,20 @@ try{
   check(played[edited.id].studentMarks.includes(index)&&!played[other.id],'student turn not isolated');
   mount(React.createElement('div'));
  }
+ // Invalid Bingo entries must be actionable, without silently deleting the user's words.
+ {
+  const block=addExercise(plan(base),'s','game','Bingo validation').block;
+  const words=['lion','monkey','honey','nuts','parrot','egg','milk','rabbit','banana','honey'];
+  const initial={...block,game:{...block.game,pairs:words.map(word=>[word,''])}};
+  function ValidationFixture(){const [value,setValue]=useState(initial);return React.createElement(PlannedGameEditor,{block:value,onChange:setValue});}
+  mount(React.createElement(ValidationFixture));
+  check(holder.querySelector('.pp-game-validation')?.textContent.includes('Row 10 — honey: Duplicate word'),'duplicate word must identify exact entry');
+  check(holder.querySelectorAll('.pp-game-row input[aria-invalid="true"]').length===1,'duplicate field not marked');
+  const row=holder.querySelector('.pp-game-row[data-word-error="true"]');
+  flushSync(()=>row.querySelector('button').click());
+  check(!holder.querySelector('.pp-game-validation'),'validation error not cleared after correction');
+  mount(React.createElement('div'));
+ }
  // Exercise dialog must work with the actual production shell stylesheet, not just component CSS.
  const productionDialogStyle=document.createElement('style');productionDialogStyle.textContent=productionDialogCss;document.head.append(productionDialogStyle);
  // The single bottom action row stays visible and submits the selected title/type/section.
