@@ -1793,3 +1793,5 @@ dialog.pp-health-faq-dialog[open]{position:fixed!important;inset:0!important;mar
 .pp-health-reference[data-reference-status=warning] .pp-health-reference-progress i{background:var(--health-gold)}
 .pp-health-reference:is([data-reference-status=critical],[data-reference-status=exceeded]) .pp-health-reference-progress i{background:var(--health-critical)}
 .pp-health-reference-note{font-size:11px;line-height:1.35;color:var(--health-muted);overflow-wrap:anywhere}
+
+.pp-health-recorded-note{font-size:11px;line-height:1.35;color:var(--health-muted);overflow-wrap:anywhere}.pp-health-recorded-note:is([data-snapshot-status=critical],[data-snapshot-status=exceeded],[data-snapshot-status=warning]){color:var(--health-warning)}.pp-health-billing input[type=checkbox]{width:15px;height:15px;accent-color:var(--health-accent);margin:0}
