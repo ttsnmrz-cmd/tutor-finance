@@ -13,6 +13,7 @@ import {calendarLessonClock,calendarElapsed,lessonTimerVisible,type CalendarLess
 import {mountTextMarker,supportsTextHighlight} from '../blocks/pointer-engine.js';
 import {RichTextField} from './RichTextField';
 import {sanitizeHtml} from './textFormatting';
+import {createLiveNoteSaver,liveNoteDraftKey,readLiveNoteDraft,sameLiveNote,registerLiveNoteGuard,type LiveNote,type LiveNoteSaver,type LiveNoteDraft} from './liveNoteSaving';
 import {SelectionPopup} from './SelectionPopup';
 import {appendNotebookSelection} from './notebookQuickSave';
 
@@ -164,14 +165,80 @@ export function PreviewControls({activeId,scopeKey,onNotes,studentMode=false,liv
  const studentActions=<>{studentMode&&scheduledTimer}{studentMode&&notebookAvailable()&&typeof (window as NotebookBridge).ppOpenStudentVocabulary==='function'&&<StudentVocabularyButton showLabel={!!actionsTarget}/>} {studentMode&&notebookAvailable()&&<QuickNotebookButton/>}</>;
  return <>{pointerTarget&&createPortal(pointerControls,pointerTarget)}{actionsTarget&&createPortal(studentActions,actionsTarget)}<div className="mb-preview-controls" hidden={!!pointerTarget&&!!actionsTarget}>{!actionsTarget&&studentActions}{!pointerTarget&&pointerControls}{!studentMode&&(studentAway?<button type="button" className="mb-bring-here" disabled={!liveSessionId} title={liveSessionId?(document.documentElement.lang==='ru'?'Ученик на другом упражнении. Вернуть сюда?':'Student is on another exercise. Bring them here?'):t('live.followRequiresSession')} aria-label={document.documentElement.lang==='ru'?'Ученик на другом упражнении — вернуть сюда':'Student is on another exercise — bring here'} onClick={onBringHere}>↪ {t('live.bringHere')}</button>:<button className={followEnabled&&studentPositionKnown?'is-following':''} disabled={!liveSessionId} aria-pressed={followEnabled} title={liveSessionId?ui(followEnabled?'Student follows your exercise':'Follow me'):t('live.followRequiresSession')} onClick={onToggleFollow}>◉ {followEnabled&&!studentPositionKnown?(document.documentElement.lang==='ru'?'Ожидаем ученика…':'Waiting for student…'):ui(followEnabled?'Following':'Follow me')}</button>)}{!studentMode&&<button type="button" className={fillersOpen?'mb-fillers-toggle active':'mb-fillers-toggle'} aria-pressed={fillersOpen} onClick={onFillers}>🎲 {t('live.fillers')}</button>}{!studentMode&&showTimer&&(scheduledTimer||<div className="mb-preview-timer" data-timer-phase={timerPhase} data-timer-running={running?'true':'false'} title={document.documentElement.lang==='ru'?'Длительность урока: '+targetMinutes+' мин':'Lesson duration: '+targetMinutes+' min'}><output aria-label={t('settings.timer')}>{String(Math.floor(elapsed/60)).padStart(2,'0')}:{String(elapsed%60).padStart(2,'0')}</output><button type="button" onClick={toggleTimer}>{ui(running?'Pause':'Start')}</button><button type="button" onClick={resetTimer} title={t('common.reset')} aria-label={t('common.reset')}>↻</button></div>)}{!studentMode&&onBuilder&&<button type="button" className="mb-preview-back" onClick={onBuilder}>✎ {t('builder.back')}</button>}{!studentMode&&pacePlan&&paceTarget&&createPortal(<LessonPace key={paceScope} scope={paceScope} plan={pacePlan} elapsed={elapsed} targetMinutes={targetMinutes} running={running} embedded/>,paceTarget)}{!studentMode&&<button className="mb-notes-mobile-toggle" onClick={onNotes}><NotebookIcon/>{t('live.notes')}</button>}</div></>;
 }
-export function PreviewNotes({scopeKey,open,onClose,liveSessionId}:{liveSessionId?:string;scopeKey:string;open:boolean;onClose:()=>void}){
- const [note,setNote]=useState<{plain:string;html:string}>(()=>{try{const saved=JSON.parse(localStorage.getItem(scopeKey+':notes')||'null');if(saved&&typeof saved.plain==='string'&&typeof saved.html==='string')return {plain:saved.plain,html:sanitizeHtml(saved.html)};}catch{}return {plain:'',html:''};}),[error,setError]=useState(false),[toolbarHost,setToolbarHost]=useState<HTMLDivElement|null>(null);
- const [syncStatus,setSyncStatus]=useState('Loading…');
-
- const queue=useRef(Promise.resolve());
- const edited=useRef(false);
- useEffect(()=>{if(!liveSessionId)return;let active=true;edited.current=false;void (async()=>{const {data,error}=await supabase.rpc('get_teacher_calendar_session_notes',{p_session_id:liveSessionId});if(!active||edited.current)return;if(error){setSyncStatus('Could not load');return;}setNote({plain:data?.plain||'',html:sanitizeHtml(data?.html||'')});setSyncStatus('Saved');})();return()=>{active=false;};},[liveSessionId]);
- function save(plain:string,html:string){const next={plain,html:sanitizeHtml(html)};setNote(next);if(liveSessionId){edited.current=true;setSyncStatus('Saving…');const id=liveSessionId;queue.current=queue.current.catch(()=>{}).then(async()=>{const {error}=await supabase.rpc('save_calendar_session_notes',{p_session_id:id,p_plain:next.plain,p_html:next.html});setSyncStatus(error?'Could not save':'Saved');});return;}try{localStorage.setItem(scopeKey+':notes',JSON.stringify(next));setError(false);}catch{setError(true);}}
- useEffect(()=>{const append=(e:Event)=>{const text=(e as CustomEvent).detail?.text?.trim();if(!text)return;const separator=note.plain.trim()?'\\n':'';const plain=note.plain+separator+text;const html=note.html+'<div>'+text.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')+'</div>';save(plain,html);};window.addEventListener('classroom:append-live-note',append);return()=>window.removeEventListener('classroom:append-live-note',append);},[note.plain,note.html,liveSessionId,scopeKey]);
- return <aside className="mb-preview-notes" data-open={open} aria-label={t('live.notes')}><div className="mb-preview-notes-heading"><h2><NotebookIcon/>{document.documentElement.lang==='ru'?'Заметки':'Notes'}</h2><div ref={setToolbarHost} className="mb-notes-format-host"/><button className="mb-notes-mobile-close" aria-label={t('live.closeNotes')} onClick={onClose}>×</button></div><RichTextField toolbarRender={format=>toolbarHost?createPortal(<div className="mb-notes-format" role="toolbar" aria-label={t('format.toolbar')} onMouseDown={e=>e.preventDefault()}><button type="button" aria-label={t('format.bold')} title={t('format.bold')} onClick={()=>format('bold')}><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M7 12h6a4 4 0 0 0 0-8H7v16h7a4 4 0 0 0 0-8H7"/></svg></button><button type="button" aria-label={t('format.underline')} title={t('format.underline')} onClick={()=>format('underline')}><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M6 4v8a6 6 0 0 0 12 0V4M4 21h16"/></svg></button><button type="button" aria-label={t('format.bulletedList')} title={t('format.bulletedList')} onClick={()=>format('insertUnorderedList')}><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg></button><button type="button" aria-label="IPA" title="IPA" onClick={()=>format('insertIpa')}><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M9 4H5v16h4M15 4h4v16h-4"/></svg></button></div>,toolbarHost):null} label={t('live.notes')} hideLabel value={note.plain} html={note.html} onChange={save}/><span role="status">{ui(liveSessionId?syncStatus:error?'Could not save':'Saved locally')}</span></aside>;
+export function PreviewNotes({scopeKey,open,onClose,liveSessionId,readOnly=false}:{liveSessionId?:string;scopeKey:string;open:boolean;onClose:()=>void;readOnly?:boolean}){
+ const key=liveSessionId?liveNoteDraftKey(liveSessionId):scopeKey+':notes';
+ const [note,setNote]=useState<LiveNote>(()=>{try{const saved=liveSessionId?readLiveNoteDraft(key)?.note:JSON.parse(localStorage.getItem(key)||'null');if(saved&&typeof saved.plain==='string'&&typeof saved.html==='string')return {plain:saved.plain,html:sanitizeHtml(saved.html)};}catch{}return {plain:'',html:''};}),[error,setError]=useState(false),[toolbarHost,setToolbarHost]=useState<HTMLDivElement|null>(null);
+ const [syncStatus,setSyncStatus]=useState('Loading…'),[ready,setReady]=useState(!liveSessionId),[conflict,setConflict]=useState<LiveNoteDraft|null>(null),[loadAttempt,setLoadAttempt]=useState(0);
+ const saver=useRef<LiveNoteSaver|null>(null),aside=useRef<HTMLElement>(null),latest=useRef(note),remote=useRef<LiveNote|null>(null);
+ const locked=useRef(readOnly);locked.current=readOnly;
+ const ru=document.documentElement.lang==='ru';
+ function show(next:LiveNote){latest.current=next;setNote(next);}
+ function makeSaver(base:LiveNote,initial:LiveNote){
+  if(!liveSessionId||locked.current)return;
+  saver.current?.dispose();
+  saver.current=createLiveNoteSaver(key,base,initial,async next=>{
+   if(locked.current)throw Error('Lesson closed');
+   const {error}=await supabase.rpc('save_calendar_session_notes',{p_session_id:liveSessionId,p_plain:next.plain,p_html:next.html});
+   if(error)throw error;
+  },(state,localOK)=>{
+   setError(!localOK);
+   setSyncStatus(state==='saved'?'Saved':state==='pending'?'Pending save':state==='saving'?'Saving…':'Could not save');
+  });
+ }
+ useEffect(()=>{
+  if(!liveSessionId)return;
+  let active=true;setReady(false);setSyncStatus('Loading…');
+  void (async()=>{
+   try{
+    const {data,error}=await supabase.rpc('get_teacher_calendar_session_notes',{p_session_id:liveSessionId});
+    if(!active)return;
+    if(error)throw error;
+    const base={plain:data?.plain||'',html:sanitizeHtml(data?.html||'')};remote.current=base;
+    const draft=readLiveNoteDraft(key);
+    if(draft&&!sameLiveNote(draft.note,base)){
+     const safe={plain:draft.note.plain,html:sanitizeHtml(draft.note.html)};
+     show(safe);
+     if(locked.current||!sameLiveNote(draft.base,base)){setConflict({base:draft.base,note:safe});setSyncStatus('Could not save');return;}
+     makeSaver(base,safe);
+    }else{
+     show(base);
+     if(!locked.current)makeSaver(base,base);
+     else setSyncStatus('Saved');
+    }
+    setConflict(null);setReady(true);
+   }catch{if(active)setSyncStatus('Could not load');}
+  })();
+  return()=>{active=false;const current=saver.current;saver.current=null;if(current){void current.flush(true).finally(()=>current.dispose());}};
+ },[liveSessionId,key,loadAttempt]);
+ useEffect(()=>{
+  if(!liveSessionId||!aside.current)return;
+  const flush=()=>saver.current?saver.current.flush(true):Promise.resolve(!readLiveNoteDraft(key));
+  const unregister=registerLiveNoteGuard(aside.current,flush);
+  const warn=(e:BeforeUnloadEvent)=>{if(saver.current?.dirty()||readLiveNoteDraft(key)){e.preventDefault();e.returnValue='';}};
+  const hidden=()=>{if(document.visibilityState==='hidden'&&!locked.current)void saver.current?.flush();};
+  window.addEventListener('beforeunload',warn);document.addEventListener('visibilitychange',hidden);
+  return()=>{unregister();window.removeEventListener('beforeunload',warn);document.removeEventListener('visibilitychange',hidden);};
+ },[liveSessionId,key]);
+ function save(plain:string,html:string,immediate=false){
+  if(readOnly||liveSessionId&&(!ready||!saver.current))return;
+  const next={plain,html:sanitizeHtml(html)};
+  if(sameLiveNote(next,latest.current))return;
+  show(next);
+  if(liveSessionId){saver.current!.update(next);if(immediate)void saver.current!.flush();return;}
+  try{localStorage.setItem(key,JSON.stringify(next));setError(false);}catch{setError(true);}
+ }
+ useEffect(()=>{
+  const append=(e:Event)=>{const text=(e as CustomEvent).detail?.text?.trim();if(!text||readOnly||liveSessionId&&!ready)return;const previous=latest.current;const separator=previous.plain.trim()?'\n':'';const plain=previous.plain+separator+text;const html=previous.html+'<div>'+text.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')+'</div>';save(plain,html,true);};
+  window.addEventListener('classroom:append-live-note',append);return()=>window.removeEventListener('classroom:append-live-note',append);
+ },[liveSessionId,key,ready,readOnly]);
+ async function recover(useDraft:boolean){
+  if(!remote.current||!conflict)return;
+  if(!await confirmAction(ru?(useDraft?'Заменить серверные заметки локальным черновиком?':'Удалить локальный черновик и открыть серверные заметки?'):(useDraft?'Replace saved notes with the local draft?':'Discard local draft and open saved notes?')))return;
+  const base=remote.current,next=useDraft?conflict.note:base;
+  if(useDraft&&locked.current)return;
+  if(!useDraft){try{localStorage.removeItem(key);}catch{setError(true);return;}}
+  show(next);setConflict(null);setReady(true);
+  if(!locked.current){makeSaver(base,next);if(useDraft)void saver.current?.flush(true);}else setSyncStatus('Saved');
+ }
+ return <aside ref={aside} className="mb-preview-notes" data-open={open} data-live-note-guard={liveSessionId?'':undefined} onInput={e=>{const type=(e.nativeEvent as InputEvent).inputType;if((type==='insertParagraph'||type==='insertLineBreak')&&!((e.nativeEvent as InputEvent).isComposing))void saver.current?.flush();}} onKeyUp={e=>{if(e.key==='Enter'&&!e.nativeEvent.isComposing&&e.target instanceof Element&&e.target.closest('.mb-rich-input'))void saver.current?.flush();}} aria-label={t('live.notes')}><div className="mb-preview-notes-heading"><h2><NotebookIcon/>{document.documentElement.lang==='ru'?'Заметки':'Notes'}</h2><div ref={setToolbarHost} className="mb-notes-format-host"/><button className="mb-notes-mobile-close" aria-label={t('live.closeNotes')} onClick={()=>{void saver.current?.flush();onClose();}}>×</button></div><div style={{display:"contents"}} inert={readOnly||!ready||undefined}><RichTextField toolbarRender={format=>toolbarHost?createPortal(<div className="mb-notes-format" role="toolbar" aria-label={t('format.toolbar')} onMouseDown={e=>e.preventDefault()}><button type="button" aria-label={t('format.bold')} title={t('format.bold')} onClick={()=>format('bold')}><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M7 12h6a4 4 0 0 0 0-8H7v16h7a4 4 0 0 0 0-8H7"/></svg></button><button type="button" aria-label={t('format.underline')} title={t('format.underline')} onClick={()=>format('underline')}><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M6 4v8a6 6 0 0 0 12 0V4M4 21h16"/></svg></button><button type="button" aria-label={t('format.bulletedList')} title={t('format.bulletedList')} onClick={()=>format('insertUnorderedList')}><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg></button><button type="button" aria-label="IPA" title="IPA" onClick={()=>format('insertIpa')}><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M9 4H5v16h4M15 4h4v16h-4"/></svg></button></div>,toolbarHost):null} label={t('live.notes')} hideLabel value={note.plain} html={note.html} onChange={save}/></div><span role="status">{liveSessionId?(syncStatus==='Pending save'?(ru?'Черновик · Enter для сохранения':'Draft · Enter to save'):ui(syncStatus)):ui(error?'Could not save':'Saved locally')}</span>{error&&liveSessionId&&<span role="alert">{ru?'Локальное сохранение недоступно. Не закрывайте страницу.':'Local recovery unavailable. Keep this page open.'}</span>}{liveSessionId&&syncStatus==='Could not load'&&<button type="button" onClick={()=>setLoadAttempt(n=>n+1)}>{ru?'Повторить загрузку':'Retry loading'}</button>}{liveSessionId&&syncStatus==='Could not save'&&!conflict&&ready&&!readOnly&&<button type="button" onClick={()=>void saver.current?.flush(true)}>{ru?'Повторить сохранение':'Retry saving'}</button>}{conflict&&<div role="alert"><p>{ru?'Есть несохранённый черновик. Серверные заметки изменились или урок закрыт.':'An unsaved draft exists. Saved notes changed or the lesson is closed.'}</p><button type="button" onClick={()=>void navigator.clipboard.writeText(conflict.note.plain).catch(()=>{})}>{ru?'Копировать черновик':'Copy draft'}</button>{!readOnly&&<button type="button" onClick={()=>void recover(true)}>{ru?'Сохранить черновик вместо серверных заметок':'Replace saved notes with draft'}</button>}<button type="button" onClick={()=>void recover(false)}>{ru?'Открыть серверные заметки':'Open saved notes'}</button></div>}</aside>;
 }
