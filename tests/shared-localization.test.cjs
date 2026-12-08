@@ -788,7 +788,9 @@ test('all offered exercise types use shared locale labels, including screenshot 
   for(const locale of ['ru','pl'])assert.ok(catalogs[locale][id],locale+': '+label);
  }
  assert.equal(catalogs.ru['exerciseType.inlineChoice'],'Выбор в тексте');
- assert.equal(catalogs.ru['exerciseType.video'],'Видео / YouTube');
+ assert.equal(catalogs.ru['exerciseType.video'],'Аудио / Видео');
+ assert.equal(catalogs.en['exerciseType.video'],'Audio / Video');
+ assert.equal(catalogs.pl['exerciseType.video'],'Audio / Wideo');
  assert.equal(catalogs.ru['exerciseType.imageGap'],'Пропуски на картинке');
  const picker=read('classroom-app/src/builder/GuidedExercisePicker.tsx');
  assert.ok(picker.includes('localizedExerciseType(o.label)'));
