@@ -283,7 +283,7 @@ try{
   flushSync(()=>holder.querySelector('.pp-show-all-sections').click());
   check(holder.querySelectorAll('.pp-exercise-choice-list [data-type]').length===options.length,'not all exercise types available');
   flushSync(()=>holder.querySelector('[data-type="video"]').click());
-  check(picked==='video'&&holder.querySelector('.pp-section-guide h3').textContent.includes('Media'),'selected guidance did not update');
+  check(picked==='video'&&holder.querySelector('.pp-section-guide h3').textContent.includes('Audio / Video'),'selected guidance did not update');
   flushSync(()=>holder.querySelector('.pp-show-all-sections').click());
   check(holder.querySelector('[data-type="video"][aria-pressed=true]'),'collapse removed current choice');
   mount(React.createElement('div'));
