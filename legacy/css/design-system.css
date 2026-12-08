@@ -1769,7 +1769,7 @@ html[data-theme=dark] #teacher-app .native-sidebar .pp-health-sidebar-alert[data
 /* System Health: compact help trigger and scrollable, native accessible dialog. */
 .pp-health-header-actions .pp-health-faq-button{width:36px;min-width:36px;padding:0;display:grid;place-items:center;font-size:17px;font-weight:750;border-radius:50%}
 .pp-health-faq-dialog{width:min(720px,calc(100vw - 28px));max-height:min(82dvh,780px);padding:0;overflow:hidden}
-.pp-health-faq-dialog[open]{display:flex;flex-direction:column}
+dialog.pp-health-faq-dialog[open]{position:fixed!important;inset:0!important;margin:auto!important;transform:none!important;display:flex;flex-direction:column;max-width:calc(100vw - 28px);max-height:min(82dvh,780px)}
 .pp-health-faq-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 18px;border-bottom:1px solid var(--pp-shell-border,var(--border-color,#dedce6))}
 .pp-health-faq-head h2{font-size:18px;line-height:1.35}
 .pp-health-faq-close{flex:none;min-width:36px;min-height:36px;font-size:20px;line-height:1;padding:4px 8px}

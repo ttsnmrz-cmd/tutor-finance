@@ -4,7 +4,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>System Health browser regression</title>
 <link rel="stylesheet" href="../legacy/css/design-system.css">
-<style>.hidden{display:none!important}</style>
+<style>.hidden{display:none!important}*{margin:0}</style>
 <section id="tab-admin" class="hidden"><div id="platform-admin-content"></div></section>
 <section id="tab-system-health"><main id="platform-system-health-content"></main></section>
 <button data-platform-admin-sidebar>Administration</button><button data-platform-health-sidebar>System Health</button>
@@ -88,6 +88,8 @@ const supabaseClient={supabaseUrl:'https://synthetic.invalid',rpc:async name=>{
   faqButton.click();
   let faq=panel.querySelector('.pp-health-faq-dialog');
   check(faq?.open&&faq.querySelectorAll('details').length===10,'FAQ dialog/sections missing');
+  const faqRect=faq.getBoundingClientRect();
+  check(Math.abs(faqRect.left+faqRect.width/2-document.documentElement.clientWidth/2)<3&&Math.abs(faqRect.top+faqRect.height/2-document.documentElement.clientHeight/2)<3,'FAQ dialog not centered');
   check(faq.querySelector('details').open&&faq.textContent.includes('Log ingestion')&&faq.textContent.includes('30 hours'),'FAQ runbook missing');
   faq.querySelectorAll('details')[3].open=true;
   check(faq.querySelectorAll('details')[3].open,'FAQ details cannot expand');
