@@ -23,8 +23,8 @@ test('disabled, incomplete, unactivated, disconnected, revoked and stale workers
   const p=step({...input,...patch});assert.equal(p.state,'blocked');assert.equal(p.move,null);
  }
 });
-test('explicit cancellation and Meet change require review, missing event is not cancellation',()=>{
- for(const events of [[{id:'a',status:'cancelled'}],[{...moved,hangoutLink:'https://meet.google.com/abc-defg-hij'}],[]]){
+test('Meet change requires review, missing event is not cancellation',()=>{
+ for(const events of [[{...moved,hangoutLink:'https://meet.google.com/abc-defg-hij'}],[]]){
   const p=step({...input,context:{...context,events}});assert.equal(p.state,'idle');assert.equal(p.move,null);assert.equal(p.reviews.length,events.length?1:0);
  }
 });
@@ -36,4 +36,17 @@ test('local edits, collisions and protected lessons cannot be applied',()=>{
 test('already applied revision remains idle',()=>{
  const next={...context,lessons:[{...lesson,startMs:start+7200000,duration:90}],links:[{...link,lastGoogleEtag:'v2',lastSyncedStartMs:start+7200000,lastSyncedDuration:90}]};
  assert.equal(step({...input,context:next}).state,'idle');
+});
+
+test('explicit tombstone plans free cancellation without a charge decision; teacher overrides survive future sync',()=>{
+ const cancelled={...context,events:[{id:'a',status:'cancelled'}]};
+ const p=step({...input,context:cancelled});
+ assert.equal(p.state,'ready');assert.equal(p.move,null);assert.equal(p.cancel.lessonId,'1');assert.equal('status' in p.cancel,false);assert.equal('price' in p.cancel,false);
+ for(const status of ['cancelled_free','cancelled_charge','conducted']){
+  const next=step({...input,context:{...cancelled,lessons:[{...lesson,status}]}});
+  assert.equal(next.state,'idle');assert.equal(next.cancel,null);assert.equal(next.move,null);
+ }
+ for(const lessons of [[{...lesson,startMs:start+60000}],[{...lesson,hasLiveSession:true}],[{...lesson,startMs:now}]]){
+  assert.equal(step({...input,context:{...cancelled,lessons}}).cancel,null);
+ }
 });
