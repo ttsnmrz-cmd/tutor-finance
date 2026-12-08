@@ -1,6 +1,27 @@
 import type {Plan,Block} from './model';
 import {lessonTiming,minutesOf} from './lessonTiming';
 export type PacePlan={basis:'minutes'|'steps';duration:number;start:number;end:number;completed:number;state:'active'|'review'|'skipped'|'extra'|'finished';segments:number[];stepWeights:number[];clockWeights?:number[];estimateWeights?:number[];clockIssue?:'missing-minutes'|'mixed-group'|'incomplete-navigation';currentIndex:number};
+// Teacher-only projection for the live pace indicator. Never write these values
+// into the immutable snapshot or replace any content, order or answer IDs.
+export function livePaceTiming(snapshot:Plan,source:Plan|undefined):Plan{
+ if(!source)return snapshot;
+ const core=(plan:Plan,b:Block)=>!b.hiddenFromStudent&&b.scope!=='homework'&&b.scope!=='reserve'&&!plan.stages.some(s=>s.id===b.stage&&s.homework);
+ const valid=(n:unknown):n is number=>typeof n==='number'&&Number.isFinite(n)&&n>=0;
+ const sourceBlocks=new Map(source.blocks.map(b=>[b.id,b]));
+ const blocks=snapshot.blocks.map(b=>{
+  const fresh=sourceBlocks.get(b.id);
+  return fresh&&core(snapshot,b)&&core(source,fresh)&&valid(fresh.minutes)&&fresh.minutes!==b.minutes?{...b,minutes:fresh.minutes}:b;
+ });
+ const stages=snapshot.stages.map(stage=>{
+  const fresh=source.stages.find(s=>s.id===stage.id&&!s.homework);
+  if(!fresh||stage.homework||!valid(fresh.minutes))return stage;
+  // A new/moved/deleted source exercise must not change the snapshot's section budget.
+  const before=snapshot.blocks.filter(b=>b.stage===stage.id&&core(snapshot,b)).map(b=>b.id);
+  const after=new Set(source.blocks.filter(b=>b.stage===stage.id&&core(source,b)).map(b=>b.id));
+  return before.length===after.size&&before.every(id=>after.has(id))&&fresh.minutes!==stage.minutes?{...stage,minutes:fresh.minutes}:stage;
+ });
+ return {...snapshot,blocks,stages};
+}
 export function buildPacePlan(plan:Plan,groups:Block[][],index:number,passed:readonly string[],finished=false,extra=false):PacePlan|null{
  if(!groups[index]?.length)return null;
  const timing=lessonTiming(plan);
