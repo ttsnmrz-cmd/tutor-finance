@@ -1475,7 +1475,7 @@ try{
   check(played[edited.id].round===1&&played[edited.id].called.length===0,'restart failed');
   flushSync(()=>games[0].querySelector('.mb-bingo-draw-button').click());
   check(played[edited.id].called.length===1&&!played[other.id],'games share play state');
-  const word=played[edited.id].called[0],index=boards(edited.game,seed+':'+edited.id,0).student.findIndex(p=>p[0]===word);
+  const word=played[edited.id].called[0],index=boards(edited.game,seed+':'+edited.id,played[edited.id].round).student.findIndex(p=>p[0]===word);
   mount(React.createElement(GamePlayFixture,{key:'student',student:true}));
   const studentGame=holder.querySelector('.pp-planned-game');check(!studentGame.querySelector('.mb-bingo-draw-button,.mb-bingo-restart'),'student may draw or restart live game');
   flushSync(()=>studentGame.querySelectorAll('.mb-bingo-cell')[index].click());
