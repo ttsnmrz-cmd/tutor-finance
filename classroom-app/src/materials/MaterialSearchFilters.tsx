@@ -1,18 +1,17 @@
 import {getLanguage,ui} from '../i18n';
 import {defaultMaterialFilters,filterCount,tagSuggestions,categorizedMaterialTags,type MaterialFilters,type SearchField} from './materialSearch';
-import type {LibraryPlan} from './repository';
-import type {Plan} from '../planning/model';
+import type {LibrarySummary,MaterialMetadata} from './repository';
 const tr=(en:string,ru:string)=>getLanguage()==='en'?en:ru;
 export function SearchFilterButton({open,filters,onClick}:{open:boolean;filters:MaterialFilters;onClick:()=>void}){
  const count=filterCount(filters);
  return <button type="button" className="ml-search-filter-toggle" aria-label={tr('Filters','Фильтры')} aria-expanded={open} aria-controls="ml-search-filters" title={open?tr('Collapse filters','Свернуть фильтры'):tr('Show filters','Показать фильтры')} data-active={count>0||open} onClick={onClick}><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="9" cy="6" r="2" fill="var(--card)"/><circle cx="15" cy="12" r="2" fill="var(--card)"/><circle cx="9" cy="18" r="2" fill="var(--card)"/></svg><span className="ml-filter-label">{tr('Filters','Фильтры')}</span>{count>0&&<small>{count}</small>}<svg className="ml-filter-chevron" aria-hidden="true" width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round"><path d={open?'m4 10 4-4 4 4':'m4 6 4 4 4-4'}/></svg></button>;
 }
-export function SearchSuggestions({rows,field,query}:{rows:LibraryPlan[];field:SearchField;query:string}){
+export function SearchSuggestions({rows,field,query}:{rows:LibrarySummary[];field:SearchField;query:string}){
  const q=query.trim().toLocaleLowerCase();
  const tags=q?tagSuggestions(rows,field).filter(tag=>tag.toLocaleLowerCase().includes(q)).slice(0,30):[];
  return <datalist id="ml-search-tags">{tags.map(tag=><option key={tag} value={tag}/>)}</datalist>;
 }
-export function MaterialSearchFilters({filters,onChange,rows}:{filters:MaterialFilters;onChange:(value:MaterialFilters)=>void;rows:LibraryPlan[]}){
+export function MaterialSearchFilters({filters,onChange,rows}:{filters:MaterialFilters;onChange:(value:MaterialFilters)=>void;rows:LibrarySummary[]}){
  const patch=(p:Partial<MaterialFilters>)=>onChange({...filters,...p});
  const levels=[...new Set(['A1','A2','B1','B2','C1','C2',...rows.map(r=>r.body.cefr),filters.level].filter(Boolean))];
  const ages=[...new Set(['Kids','Teens','Adults','All ages',...rows.map(r=>r.body.age),filters.age].filter(Boolean))];
@@ -28,7 +27,7 @@ export function MaterialSearchFilters({filters,onChange,rows}:{filters:MaterialF
 
 /** Show saved metadata on every lesson, not just during a search. Matching
  * tags use the same normalized labels as the search engine. */
-export function MaterialListTags({plan,query,field}:{plan:Plan;query:string;field:SearchField}){
+export function MaterialListTags({plan,query,field}:{plan:MaterialMetadata;query:string;field:SearchField}){
  const tags=categorizedMaterialTags(plan,query,field);
  const labels={grammar:ui('Grammar tags'),vocabulary:ui('Vocabulary tags'),topic:ui('Topic tags')};
  if(!tags.length)return null;

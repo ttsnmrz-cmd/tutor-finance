@@ -2,6 +2,7 @@ import {isPlan} from '../planning/model';
 import type {Plan} from '../planning/model';
 import type {PlanRow} from '../planning/api';
 import type {StudioRepository} from '../materials/repository';
+import {loadMaterialRow} from '../materials/repository';
 
 // JSONB may reorder object keys; compare content rather than serialization order.
 function canonical(value:unknown):unknown{if(Array.isArray(value))return value.map(canonical);if(value&&typeof value==='object')return Object.fromEntries(Object.entries(value).sort(([a],[b])=>a.localeCompare(b)).map(([k,v])=>[k,canonical(v)]));return value;}
@@ -52,20 +53,20 @@ export class DraftController{
     this.notify({status:'saving',error:''});
     let saved:PlanRow;
     try{saved=await this.repository.savePlan(this.row.id,body,revision);}
-    catch(error){const current=(await this.repository.library()).drafts.find(r=>r.id===this.row.id);if(!current||current.revision<=revision||!sameBody(current.body,body))throw error;saved=current;}
+    catch(error){const current=await loadMaterialRow(this.repository,this.row.id);if(!current||current.revision<=revision||!sameBody(current.body,body))throw error;saved=current;}
     this.savedRow=structuredClone(saved);this.savedSequence=sequence;this.notify({revision:saved.revision,savedAt:saved.updated_at});
     // New typing during a save is rebased to the returned revision, never overwritten.
     if(this.dirty)this.recover();
     else{try{this.storage.removeItem(this.recoveryKey);}catch{}this.recoverySafe=true;}
    }
    this.notify({status:'saved',error:'',recovered:false});return true;
-  }catch(e){let conflict=false;try{const rows=await this.repository.library();const current=rows.drafts.find(r=>r.id===this.row.id);conflict=!current||current.revision!==this.state.revision;}catch{}
+  }catch(e){let conflict=false;try{const current=await loadMaterialRow(this.repository,this.row.id);conflict=!current||current.revision!==this.state.revision;}catch{}
    this.recover();this.notify({status:'error',error:conflict?'The saved revision has changed. Your recovery copy is kept.':(e as Error).message,conflict});return false;
   }
  }
  async refreshExternal(){
   if(this.flight)return;
-  try{const data=await this.repository.library(),r=data.drafts.find(r=>r.id===this.row.id);if(!r)throw Error('The saved draft is no longer available.');
+  try{const r=await loadMaterialRow(this.repository,this.row.id);if(!r)throw Error('The saved draft is no longer available.');
    if(this.flight)return;
    this.savedRow=structuredClone(r);
    if(r.revision!==this.state.revision){if(sameBody(r.body,this.state.body)){this.savedSequence=this.sequence;try{this.storage.removeItem(this.recoveryKey);}catch{}this.notify({revision:r.revision,savedAt:r.updated_at,status:'saved',error:'',conflict:false,recovered:false});return;}if(this.dirty){this.recover();this.notify({status:'error',error:'The saved revision has changed. Your recovery copy is kept.',conflict:true});}
@@ -73,7 +74,7 @@ export class DraftController{
   }catch(e){this.notify({status:'error',error:(e as Error).message});}
  }
  async reloadSaved(){
-  const data=await this.repository.library(),r=data.drafts.find(r=>r.id===this.row.id);if(!r)throw Error('The saved draft is no longer available.');
+  const r=await loadMaterialRow(this.repository,this.row.id);if(!r)throw Error('The saved draft is no longer available.');
   // Keep the user's explicit discarded/replaced recovery as an exportable local archive.
   if(this.dirty){this.storage.setItem(this.recoveryKey+':previous:'+crypto.randomUUID(),JSON.stringify({body:this.state.body,baseRevision:this.state.revision}));}
   clearTimeout(this.timer);this.sequence=0;this.savedSequence=0;this.storage.removeItem(this.recoveryKey);this.savedRow=structuredClone(r);

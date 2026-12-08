@@ -536,3 +536,6 @@ body:has([data-pp-app-loader]) .ml-restore-loading{visibility:hidden;}
 .ml-preview .ml-root-title-row>.ml-library-tabs{flex:1 1 auto;min-width:0;}
 .ml-preview .ml-root-title-row>.ml-library-actions{margin-inline-start:auto;}
 @container workspace (max-width:680px){.ml-preview .ml-root-title-row>.ml-library-tabs{order:1;flex:1 1 100%;justify-content:flex-start;margin-inline-start:0;}}
+
+/* Keep the material loading placeholder inside the workspace; reuse library skeleton tokens. */
+.ml-material-skeleton{min-height:320px;padding:12px;}.ml-material-skeleton-columns{display:grid;grid-template-columns:minmax(140px,1fr) minmax(0,3fr);gap:16px;}.ml-material-skeleton-columns>div{border:1px solid var(--line);border-radius:8px;padding:10px;}.ml-material-skeleton-columns>div:last-child .ml-skeleton-row span{width:72%;}@media(max-width:600px){.ml-material-skeleton-columns{grid-template-columns:1fr;}.ml-material-skeleton-columns>div:first-child{display:none;}}

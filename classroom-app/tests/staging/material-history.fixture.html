@@ -15,7 +15,9 @@ const body=blankPlan();body.title='Airport';const stage=body.stages[0].id;
 body.blocks=['First task','Second task','Third task'].map((title,i)=>({id:'ex'+i,stage,type:'text',title,content:'Read '+title,instructions:'',items:[],objectives:[],role:'practice',scope:'lesson',minutes:1}));
 const drafts=[{id:'p1',teacher_id:user,section_id:'transport',body,revision:1,updated_at:'2026-11-29'}];
 const sections=[{id:'adults',teacher_id:user,parent_id:null,title:'Adults',position:0,updated_at:'2026-11-29'},{id:'transport',teacher_id:user,parent_id:'adults',title:'Transport',position:0,updated_at:'2026-11-29'}];
-setProfiProfitSupabase({auth:{getUser:async()=>({data:{user:{id:user}},error:null})},from(name){return {select(){return this},eq(){return this},order(){return this},then(resolve){resolve({error:null,data:name==='teaching_lesson_plans'?drafts:name==='material_sections'?sections:[]})}}}});
+function projected(row){const {body,...meta}=row;const {title,cefr,age,readiness,grammar,vocabulary,topicTags}=body;return {...meta,title,cefr,age,readiness,grammar,vocabulary,topicTags};}
+let bodyReads=[],metadataReads=0,versionReads=0;
+setProfiProfitSupabase({auth:{getUser:async()=>({data:{user:{id:user}},error:null})},from(name){let id,selection='';return {select(columns){selection=columns;return this},eq(column,value){if(column==='id')id=value;return this},order(){return this},range(){return this},async maybeSingle(){bodyReads.push(id);await new Promise(r=>setTimeout(r,150));return {data:drafts.find(row=>row.id===id)||null,error:null};},then(resolve){if(name==='teaching_lesson_plans'){if(!selection.includes('title:body->>title'))throw Error('full list requested');metadataReads++;}if(name==='teaching_lesson_versions')versionReads++;resolve({error:null,data:name==='teaching_lesson_plans'?drafts.map(projected):name==='material_sections'?sections:[]})}}}});
 const host=document.querySelector('#target'),root=createRoot(host);root.render(React.createElement(MaterialsLibraryPreview,{user,onOld:()=>{}}));
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 async function waitFor(fn,msg){for(let i=0;i<200;i++){const value=fn();if(value)return value;await sleep(20)}throw Error(msg)}
@@ -60,8 +62,10 @@ try{
  check(host.querySelector('.ml-library-actions')===libraryBefore&&item('Airport'),'language change lost library folder');
  window.dispatchEvent(new CustomEvent('profiprofit:language',{detail:{language:'en'}}));
  await waitFor(()=>libraryBefore.querySelector('.ml-new-material-icon')?.getAttribute('aria-label')==='New Material','teacher library did not restore English');
+ check(metadataReads>0&&bodyReads.length===0&&versionReads===0,'browsing fetched full bodies');
  (await waitFor(()=>item('Airport'),'material')).click();
- await waitFor(()=>row()?.dataset.mbBlock==='ex0'&&nav()?.exercise==='ex0','initial exercise recorded');
+ await waitFor(()=>host.querySelector('.ml-material-skeleton'),'opening material skeleton missing');
+ await waitFor(()=>row()?.dataset.mbBlock==='ex0'&&nav()?.exercise==='ex0','initial exercise recorded');check(bodyReads.join(',')==='p1'&&versionReads===0,'opening material fetched more than selected plan');
  host.querySelector('[data-mb-block="ex1"] .mb-select-exercise').click();
  await waitFor(()=>row()?.dataset.mbBlock==='ex1','second exercise');
  const builder=host.querySelector('.mb-authoring');
