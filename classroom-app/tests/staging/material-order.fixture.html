@@ -151,9 +151,9 @@ try{
  checkTabs();
  const actions=host.querySelector('.ml-library-actions'),actionButtons=[...actions.querySelectorAll(':scope>button')];
  check(actionButtons.length===3&&actionButtons.every(b=>b.querySelector('svg')&&b.getAttribute('aria-label')===b.title&&b.textContent.trim()===''),'library actions must be accessible icon buttons');
- for(const button of actionButtons.slice(0,2)){button.click();await waitFor(()=>host.querySelector('dialog.ml-dialog[open]'),'create dialog did not open: '+button.title);check(host.querySelector('#ml-dialog-heading').textContent===button.title,'wrong create dialog');host.querySelector('.ml-dialog-heading button').click();await waitFor(()=>!host.querySelector('dialog.ml-dialog'),'create dialog did not close');}
+ for(const button of actionButtons.slice(0,2)){button.click();await waitFor(()=>host.querySelector('dialog.ml-dialog[open]'),'create dialog did not open: '+button.title);check(host.querySelector('#ml-dialog-heading').textContent===button.title,'wrong create dialog');const close=host.querySelector('dialog.ml-dialog .ml-dialog-actions button[type=button]');check(close&&close.textContent.trim()==='Cancel','missing bottom Cancel action');close.click();await waitFor(()=>!host.querySelector('dialog.ml-dialog'),'create dialog did not close');}
  tabs().lastElementChild.click();await waitFor(()=>host.querySelector('.ml-recent'),'recent materials did not open');checkTabs();
  tabs().firstElementChild.click();await waitFor(()=>names()==='Folder lesson','switching library tabs lost folder');checkTabs();
  document.querySelector('#result').textContent='PASS permanent material numbers, manual drag, folder isolation, global and subtree tag search, filters, suggestions, matching tags, card layout and compact library header';
-}catch(e){document.querySelector('#result').textContent='FAIL '+e.message}
+}catch(e){document.querySelector('#result').textContent='FAIL '+e.message+' | '+String(e.stack||'').replace(/\s+/g,' ')}
 </script></html>
