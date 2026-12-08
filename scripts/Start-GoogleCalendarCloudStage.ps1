@@ -19,7 +19,7 @@ if ($key -cnotmatch '^sb_publishable_[A-Za-z0-9_-]+$' -or $key -ceq $prodKey) { 
 $config = Replace-Required $config "const SUPABASE_URL = '[^']+';" "const SUPABASE_URL = '$stage';"
 $config = Replace-Required $config "const SUPABASE_KEY = '[^']+';" "const SUPABASE_KEY = '$key';"
 $config = Replace-Required $config "const AUTH_SITE_URL = '[^']+';" "const AUTH_SITE_URL = '$origin/';"
-$config += "`nwindow.PP_TEST_CONFIG=Object.freeze({url:SUPABASE_URL,key:SUPABASE_KEY});"
+$config += "`nwindow.PP_TEST_CONFIG=Object.freeze({url:SUPABASE_URL,key:SUPABASE_KEY}); window.PP_GOOGLE_CALENDAR_ENABLED=true;"
 $app = Replace-Required $app 'const supabaseClient = createClient\(\s*SUPABASE_URL,\s*SUPABASE_KEY\s*\);' 'const supabaseClient = createClient(SUPABASE_URL, SUPABASE_KEY, {auth:{storageKey:"pp-google-calendar-cloud-stage-v1"}});'
 $app = $app.Replace('https://ttsnmrz-cmd.github.io/tutor-finance/',"$origin/")
 $html = [IO.File]::ReadAllText((Join-Path $root 'index.html'))

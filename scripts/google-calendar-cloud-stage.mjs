@@ -17,7 +17,7 @@ const change=(src,regex,next)=>{if(!regex.test(src))throw Error('Expected stagin
 let configJs=change(config,/const SUPABASE_URL = '[^']+';/,'const SUPABASE_URL = '+JSON.stringify(stage)+';');
 configJs=change(configJs,/const SUPABASE_KEY = '[^']+';/,'const SUPABASE_KEY = '+JSON.stringify(key)+';');
 configJs=change(configJs,/const AUTH_SITE_URL = '[^']+';/,'const AUTH_SITE_URL = '+JSON.stringify(origin+'/')+';');
-configJs+='\nwindow.PP_TEST_CONFIG=Object.freeze({url:SUPABASE_URL,key:SUPABASE_KEY});\n';
+configJs+='\nwindow.PP_TEST_CONFIG=Object.freeze({url:SUPABASE_URL,key:SUPABASE_KEY}); window.PP_GOOGLE_CALENDAR_ENABLED=true;\n';
 let appJs=change(app,/const supabaseClient = createClient\(\s*SUPABASE_URL,\s*SUPABASE_KEY\s*\);/,'const supabaseClient = createClient(SUPABASE_URL, SUPABASE_KEY, {auth:{storageKey:"pp-google-calendar-cloud-stage-v1"}});');
 appJs=appJs.replaceAll('https://ttsnmrz-cmd.github.io/tutor-finance/',origin+'/');
 // Use the already-authorized fixture session. No CAPTCHA bypass or signup
