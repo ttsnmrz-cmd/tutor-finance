@@ -44,7 +44,7 @@ test('local and mapped Google collisions, foreign teachers and duplicate identit
  assert.deepEqual(plan({links:[{...link,teacherId:'other'}]}),[]);
 });
 
-test('manual pilot only approves a time move with unchanged duration, room and event ID',()=>{
+test('manual pilot rejects stale review, room or event identity changes',()=>{
  const review=manualMoveReviews(context)[0].review;
  assert.ok(review);
  assert.equal(validateManualMove(context,{...review,meetUrl:'https://evil.example'}).meetUrl,original.hangoutLink);
@@ -55,4 +55,25 @@ test('manual pilot only approves a time move with unchanged duration, room and e
  assert.throws(()=>validateManualMove(context,{...review,newStartMs:review.newStartMs+60000}),/stale_move_review/);
  assert.throws(()=>validateManualMove({...context,events:[{id:'a',status:'cancelled'}]},review),/stale_move_review/);
  assert.throws(()=>validateManualMove({...context,links:[{...link,lastGoogleEtag:'v2',lastSyncedStartMs:review.newStartMs}],lessons:[{...lesson,startMs:review.newStartMs}]},review),/stale_move_review/);
+});
+
+test('duration-only and combined edits are reviewed explicitly, no price in write payload',()=>{
+ for(const newStart of [start,start+7200000]){
+  const event={...original,etag:'v2',start:date(newStart),end:date(newStart+90*60000)};
+  const input={...context,events:[event],lessons:[{...lesson,price:'40.00'}]};
+  const review=manualMoveReviews(input)[0].review;
+  assert.ok(review);
+  assert.equal(review.oldDuration,60);assert.equal(review.newDuration,90);
+  assert.equal(review.newStartMs,newStart);
+  const write=validateManualMove(input,{...review,price:0});
+  assert.equal(write.newDuration,90);assert.equal('price' in write,false);
+  assert.throws(()=>validateManualMove(input,{...review,newDuration:120}),/stale_move_review/);
+  assert.throws(()=>validateManualMove({...input,lessons:[{...lesson,duration:75}]},review),/stale_move_review/);
+  assert.throws(()=>validateManualMove({...input,lessons:[lesson,{...lesson,id:'124',startMs:newStart+75*60000}]},review),/stale_move_review/);
+  const synced={...input,lessons:[{...lesson,startMs:newStart,duration:90}],links:[{...link,lastGoogleEtag:'v2',lastSyncedStartMs:newStart,lastSyncedDuration:90}]};
+  assert.equal(manualMoveReviews(synced)[0].reason,'already_synced');
+  assert.throws(()=>validateManualMove(synced,review),/stale_move_review/);
+ }
+ const shorter={...context,events:[{...original,etag:'v2',end:date(start+45*60000)}]};
+ assert.equal(manualMoveReviews(shorter)[0].review.newDuration,45);
 });

@@ -102,7 +102,7 @@ Deno.serve(async req=>{
     let move;
     try{move=validateManualMove(input,body.choice);}catch{return reply({code:"stale_move_review"},409);}
     // The RPC rechecks generation and saved baseline under locks.
-    const {data,error}=await db.rpc("pp_google_calendar_manual_move",{p_teacher:teacherId,p_generation:generation,p_move:move});
+    const {data,error}=await db.rpc("pp_google_calendar_manual_schedule",{p_teacher:teacherId,p_generation:generation,p_move:move});
     if(error)throw Error(["40001","55P03","23505"].includes(error.code)?"stale_calendar_generation":"calendar_store_failed");
     return reply(data);
    }
