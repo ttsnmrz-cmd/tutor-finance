@@ -1402,10 +1402,15 @@ try{
  let mediaDraft={...base,id:'media-kind-test',type:'video',content:'',items:[],externalMedia:[]};
  function MediaKindFixture(){const [block,setBlock]=useState(mediaDraft);return React.createElement(MediaEditor,{block,scope:'',onChange:next=>{mediaDraft=next;setBlock(next);}});}
  mount(React.createElement(MediaKindFixture));
- check(holder.querySelector('.mb-media-upload-button').disabled&&holder.querySelector('.mb-media-link-button').disabled,'media type must be chosen first');
+ check(holder.querySelectorAll('.mb-media-kind button').length===2&&!holder.querySelector('.mb-media-upload-button,.mb-media-link-button,.mb-media-add-row input,.mb-media-add-heading'),'initial media chooser must contain only Audio and Video buttons');
  const audioChoice=holder.querySelector('.mb-media-kind button');
  flushSync(()=>audioChoice.click());
  check(audioChoice.getAttribute('aria-pressed')==='true'&&!holder.querySelector('.mb-media-upload-button').disabled,'audio type must enable upload');
+ check(holder.querySelector('.mb-media-add-row input')?.placeholder==='Google Drive / MP3 / WAV','audio link hint missing');
+ const videoChoice=holder.querySelectorAll('.mb-media-kind button')[1];
+ flushSync(()=>videoChoice.click());
+ check(videoChoice.getAttribute('aria-pressed')==='true'&&holder.querySelector('.mb-media-add-row input')?.placeholder==='YouTube / Google Drive / MP4','video link hint missing');
+ flushSync(()=>audioChoice.click());
  const input=holder.querySelector('.mb-media-add-row input');
  flushSync(()=>{Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(input,driveShare);input.dispatchEvent(new Event('input',{bubbles:true}));});
  flushSync(()=>holder.querySelector('.mb-media-link-button').click());
@@ -1571,7 +1576,7 @@ try{
  }
  // Required attachments use the existing editor upload controls, not a second file input.
  const requiredCases=[
-  {type:'video',kind:'audio',target:'media',name:'Morning routine recording',control:'.mb-media-upload-button'},
+  {type:'video',kind:'audio',target:'media',name:'Morning routine recording',control:'.mb-media-kind button'},
   {type:'text',choiceMode:'gallery',kind:'image',target:'gallery',name:'Morning routine photos',control:'.mb-gallery-editor'},
   {type:'text',choiceMode:'image_labeling',kind:'image',target:'label',name:'Morning routine diagram',control:'.mb-image-label-toolbar'},
   {type:'text',choiceMode:'image_gap',kind:'image',target:'label',name:'Morning routine image',control:'.mb-image-label-toolbar'}

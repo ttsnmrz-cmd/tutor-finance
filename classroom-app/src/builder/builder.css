@@ -800,7 +800,6 @@ dialog.mb-media-picker .mb-media-upload-tip{color:var(--muted)}
 .mb-media-add-row{flex-wrap:wrap}
 .mb-media-kind{display:inline-flex;flex:none;gap:4px;align-items:center}
 .mb-builder .mb-media-kind button[aria-pressed="true"]{background:var(--purple);color:#fff;border-color:var(--purple)}
-.mb-media-kind-hint{margin:0 0 8px;font-size:12px;color:var(--muted)}
 .mb-drive-kind{display:flex;align-items:center;gap:8px;margin:0 0 10px;font-size:13px}
 .mb-drive-kind select{max-width:100%;font:inherit}
 .mb-youtube.mb-drive-audio{width:min(100%,720px);height:auto}
