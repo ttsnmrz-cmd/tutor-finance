@@ -1096,3 +1096,12 @@ html[data-theme] .mb-builder.mb-student-preview .mb-student-body:is([data-previe
 .mb-builder.mb-student-preview #pointerToolbar.pp-temporary-annotation-tools>.mb-annotation-toggle{display:inline-flex!important;align-items:center!important;justify-content:center!important;box-sizing:border-box!important;flex:0 0 36px!important;width:36px!important;min-width:36px!important;max-width:36px!important;height:36px!important;min-height:36px!important;padding:0!important;border-radius:8px!important;}
 #pointerToolbar.pp-temporary-annotation-tools>.mb-annotation-toggle[aria-pressed=true]{background:var(--accent-soft,#eee7f6)!important;color:var(--accent,#8065ac)!important;}
 .mb-preview-annotation.drawing{cursor:crosshair;touch-action:none;}
+
+/* A joined untitled exercise reads as a continuation of the preceding content.
+   Remove only the shared boundary; titled joins and independent steps retain their rhythm. */
+.mb-builder.mb-student-preview .mb-combined-element:has(+.mb-combined-element[data-joined-continuation="true"]){
+ padding-bottom:0!important;
+}
+.mb-builder.mb-student-preview .mb-combined-element+.mb-combined-element[data-joined-continuation="true"]{
+ margin-top:8px!important;padding-top:0!important;border-top:0!important;
+}

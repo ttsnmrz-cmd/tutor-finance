@@ -485,6 +485,20 @@ try{
   mount(React.createElement(ExercisePreview,{key:'cross-section-join',plan:edited,selected:second.id,scopeKey:'cross-section-join',onBack:()=>{}}));
   check(holder.querySelectorAll('[data-preview-element]').length===2,'joined exercises not rendered together');
   check(holder.querySelector('[data-preview-element="join-first"]')&&holder.querySelector('[data-preview-element="join-second"]'),'wrong exercises rendered together');
+  // Untitled continuations (including whitespace-only titles) remove only their own boundary.
+  const titled={...first,id:'join-titled',title:'New heading',joinPrevious:true};
+  const solo={...first,id:'join-solo',title:'',joinPrevious:false};
+  const compact={...edited,blocks:[{...first,title:'First heading'},{...second,title:'   ',joinPrevious:true},titled,solo]};
+  for(const studentMode of [false,true]){
+   mount(React.createElement(ExercisePreview,{key:'compact-join-'+studentMode,plan:compact,selected:first.id,scopeKey:'compact-join-'+studentMode,studentMode,onBack:()=>{}}));
+   const a=holder.querySelector('[data-preview-element="join-first"]'),b=holder.querySelector('[data-preview-element="join-second"]'),c=holder.querySelector('[data-preview-element="join-titled"]');
+   check(a&&b&&c&&b.dataset.joinedContinuation==='true'&&!a.dataset.joinedContinuation&&!c.dataset.joinedContinuation,'continuation must be limited to joined untitled blocks');
+   check(getComputedStyle(a).paddingBottom==='0px'&&getComputedStyle(b).paddingTop==='0px'&&getComputedStyle(b).marginTop==='8px'&&getComputedStyle(b).borderTopWidth==='0px','untitled boundary not compact');
+   check(getComputedStyle(c).borderTopWidth==='1px'&&parseFloat(getComputedStyle(c).marginTop)>8&&parseFloat(getComputedStyle(b).paddingBottom)>0,'titled join lost standard separation');
+   check(c.querySelector('h2')?.textContent==='New heading','titled join lost heading');
+   mount(React.createElement(ExercisePreview,{key:'solo-untitled-'+studentMode,plan:compact,selected:solo.id,scopeKey:'solo-untitled-'+studentMode,studentMode,onBack:()=>{}}));
+   const single=holder.querySelector('[data-preview-element="join-solo"]');check(single&&!single.dataset.joinedContinuation,'independent untitled exercise treated as continuation');
+  }
  }
 
  // Filled optional exercise text must be discoverable without opening the editor.
