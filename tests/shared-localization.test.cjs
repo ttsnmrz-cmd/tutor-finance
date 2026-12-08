@@ -784,7 +784,8 @@ test('all offered exercise types use shared locale labels, including screenshot 
  assert.ok(offered.length>=16);
  for(const label of offered)assert.ok(mapping[label],'missing '+label);
  for(const [label,id] of Object.entries(mapping)){
-  assert.equal(catalogs.en[id],label);
+  // Internal media recommendation key is retained for compatibility; the visible label includes audio.
+  assert.equal(catalogs.en[id],id==='exerciseType.video'?'Audio / Video':label);
   for(const locale of ['ru','pl'])assert.ok(catalogs[locale][id],locale+': '+label);
  }
  assert.equal(catalogs.ru['exerciseType.inlineChoice'],'Выбор в тексте');
