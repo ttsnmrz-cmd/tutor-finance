@@ -470,3 +470,9 @@ html[data-theme="dark"] .mb-builder :is(.mb-rich-input,.mb-gap-editable,.mb-inli
 .mb-shared-sync>span{display:inline-block;flex:0 0 7px;width:7px;height:7px;border-radius:50%;background:#359762}
 .mb-shared-sync[data-status="saving"]>span{background:#d39a34}
 .mb-shared-sync[data-status="error"]>span,.mb-shared-sync[data-status="check-error"]>span{background:#c95252}
+
+/* Authored emphasis is visually semibold in editors and lesson/homework previews.
+   Keep semantic italic markup and bold+italic distinct; do not restyle UI icons. */
+.mb-builder :is(.mb-rich-input,.mb-gap-editable,.mb-inline-editable,.mb-student-content,.mb-student-text,.mb-inline-paragraph,.mb-typed-gap-text,.mb-columns-existing,.mb-exercise-instructions,.mb-teacher-note-text,.mb-combined-element) :is(em,i){font-weight:600;font-style:italic;}
+.mb-builder :is(.mb-rich-input,.mb-gap-editable,.mb-inline-editable,.mb-student-content,.mb-student-text,.mb-inline-paragraph,.mb-typed-gap-text,.mb-columns-existing,.mb-exercise-instructions,.mb-teacher-note-text,.mb-combined-element) :is(b,strong) :is(em,i),
+.mb-builder :is(.mb-rich-input,.mb-gap-editable,.mb-inline-editable,.mb-student-content,.mb-student-text,.mb-inline-paragraph,.mb-typed-gap-text,.mb-columns-existing,.mb-exercise-instructions,.mb-teacher-note-text,.mb-combined-element) :is(em,i) :is(b,strong){font-weight:700;}
