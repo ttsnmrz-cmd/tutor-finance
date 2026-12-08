@@ -188,6 +188,9 @@ jobs:
           "$chrome" --headless=new --no-sandbox --disable-dev-shm-usage --virtual-time-budget=20000 --dump-dom http://127.0.0.1:8769/tests/staging/rich-clipboard.fixture.html > /tmp/rich-clipboard.html
           grep -oE '<output id="result">[^<]*</output>' /tmp/rich-clipboard.html
           grep -q '<output id="result">PASS' /tmp/rich-clipboard.html
+          "$chrome" --headless=new --no-sandbox --disable-dev-shm-usage --virtual-time-budget=20000 --dump-dom http://127.0.0.1:8769/tests/staging/live-note-saving.fixture.html > /tmp/live-note-saving.html
+          grep -oE '<output id="result">[^<]*</output>' /tmp/live-note-saving.html
+          grep -q '<output id="result">PASS' /tmp/live-note-saving.html
           "$chrome" --headless=new --no-sandbox --disable-dev-shm-usage --virtual-time-budget=20000 --dump-dom http://127.0.0.1:8769/tests/staging/inline-choice-bulk.fixture.html > /tmp/inline-choice-bulk.html
           grep -oE '<output id="result">[^<]*</output>' /tmp/inline-choice-bulk.html
           grep -q '<output id="result">PASS' /tmp/inline-choice-bulk.html

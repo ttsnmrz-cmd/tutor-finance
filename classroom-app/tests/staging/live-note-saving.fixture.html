@@ -1,0 +1,58 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Live notes batched saving</title><div id="target"></div><output id="result">PENDING</output><script type="module">
+import React from 'react';import {createRoot} from 'react-dom/client';import {flushSync} from 'react-dom';
+import {PreviewNotes} from '../../src/builder/PreviewWorkspaceTools.tsx';
+import {flushLiveNotes,liveNoteDraftKey,createLiveNoteSaver} from '../../src/builder/liveNoteSaving.ts';
+import {setProfiProfitSupabase} from '../../src/supabase.ts';
+import {setLanguage} from '../../src/i18n.ts';
+setLanguage('en');
+const check=(v,m)=>{if(!v)throw Error(m)},sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const id='notes-fixture-'+crypto.randomUUID(),key=liveNoteDraftKey(id),root=createRoot(document.querySelector('#target'));
+let server={plain:'',html:''},writes=[],fail=false;
+setProfiProfitSupabase({async rpc(name,p){
+ if(p.p_session_id!==id)throw Error('wrong session');
+ if(name==='get_teacher_calendar_session_notes')return {data:{...server}};
+ if(name!=='save_calendar_session_notes')throw Error('Unexpected RPC');
+ writes.push(p.p_plain);
+ if(fail)return {error:{code:'offline'}};
+ server={plain:p.p_plain,html:p.p_html};return {data:null};
+}});
+const field=()=>document.querySelector('.mb-rich-input'),status=()=>document.querySelector('.mb-preview-notes [role=status]')?.textContent;
+const mount=()=>flushSync(()=>root.render(React.createElement(PreviewNotes,{scopeKey:id,liveSessionId:id,open:true,onClose:()=>{}})));
+const unmount=()=>flushSync(()=>root.render(null));
+const type=value=>flushSync(()=>{field().textContent=value;field().dispatchEvent(new InputEvent('input',{bubbles:true,inputType:'insertText'}));});
+const enter=()=>field().dispatchEvent(new KeyboardEvent('keyup',{key:'Enter',bubbles:true}));
+async function until(fn,m){for(let i=0;i<200;i++){if(fn())return;await sleep(20);}throw Error(m);}
+try{
+ mount();await until(()=>status()==='Saved','load failed: '+status());
+ for(let i=1;i<=100;i++)type('x'.repeat(i));
+ check(writes.length===0,'network write on typing');
+ check(JSON.parse(localStorage.getItem(key)).note.plain.length===100,'local draft missing');
+ enter();await until(()=>writes.length===1&&status()==='Saved','Enter did not save');
+ check(writes[0].length===100&&!localStorage.getItem(key),'latest note not confirmed');
+ enter();await sleep(20);check(writes.length===1,'unchanged note resent');
+ type('after pause');await sleep(500);check(writes.length===1,'idle save premature');
+ await sleep(4600);await until(()=>writes.length===2&&status()==='Saved','idle save missing');
+ window.dispatchEvent(new CustomEvent('classroom:append-live-note',{detail:{text:'added phrase'}}));
+ await until(()=>writes.length===3&&status()==='Saved','To Notes did not save once');
+ type('finish now');check(await flushLiveNotes(),'finish guard failed');check(server.plain==='finish now'&&writes.length===4,'finish lost latest line');
+ fail=true;type('recover me');check(!await flushLiveNotes(),'failed write reported success');
+ check(localStorage.getItem(key)?.includes('recover me'),'failed save lost draft');
+ // Unmount while offline; keep the draft without further writes, then reopen with original server baseline.
+ unmount();await sleep(20);fail=false;mount();
+ await until(()=>field().textContent==='recover me'&&status()?.includes('Draft'),'recovery missing');
+ check(await flushLiveNotes(),'recovered save failed');check(server.plain==='recover me','wrong recovered text');
+ unmount();await sleep(20);
+ // Concurrent edits during a slow write: no intermediate queued documents.
+ let release;let submitted=[];
+ const k=key+':slow',empty={plain:'',html:''};
+ const saver=createLiveNoteSaver(k,empty,empty,async n=>{submitted.push(n.plain);if(submitted.length===1)await new Promise(r=>release=r);},()=>{},5000);
+ saver.update({plain:'first',html:'first'});const pending=saver.flush();await until(()=>release,'first request missing');
+ saver.update({plain:'second',html:'second'});saver.update({plain:'latest',html:'latest'});
+ const final=saver.flush(true),other=saver.flush(true);release();await pending;check(await final&&await other,'drain did not confirm latest');check(submitted.join('|')==='first|latest','intermediate edits queued');saver.dispose();
+ // Recovered draft must not silently overwrite a different server version.
+ localStorage.setItem(key,JSON.stringify({base:{plain:'old',html:'old'},note:{plain:'unsaved',html:'unsaved'}}));
+ const count=writes.length;mount();await until(()=>document.querySelector('.mb-preview-notes [role=alert]')?.textContent.includes('unsaved draft'),'conflict not displayed');
+ check(!await flushLiveNotes()&&writes.length===count,'conflicting recovery overwrote server');unmount();localStorage.removeItem(key);
+ document.querySelector('#result').textContent='PASS Live Notes batching, Enter, idle, append, finish guard, failed save and recovery';
+}catch(e){document.querySelector('#result').textContent='FAIL '+e.message;}
+</script>
