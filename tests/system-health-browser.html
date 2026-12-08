@@ -159,8 +159,17 @@ const supabaseClient={supabaseUrl:'https://synthetic.invalid',rpc:async name=>{
   check(row('Uncached egress').querySelector('.pp-health-reference').textContent.includes('Free'),'Free reference absent');
   check(row('Log ingestion').querySelector('.pp-health-progress').dataset.status==='exceeded','comparison masked existing alert');
   const select=panel.querySelector('[data-health-compare]');select.value='Pro';select.dispatchEvent(new Event('change'));
+  const proReference=row('Uncached egress').querySelector('.pp-health-reference');
+  check(proReference.querySelector('.pp-health-reference-progress i').style.width==='1.2%','Pro reference bar should use independent 250 GB quota');
+  check(proReference.querySelector('strong').textContent==='1.2%','Pro reference percentage');
+  check(row('Uncached egress').querySelector('.pp-health-limit').textContent.includes('Snapshot'),'actual snapshot label missing');
+  check(row('Uncached egress').querySelector('.pp-health-progress i').style.width==='60%','reference changed actual progress bar');
   check(row('Database quota').querySelector('.pp-health-reference').textContent.includes('provisioned disk'),'Pro disk confused with database bytes');
+  check(!row('Database quota').querySelector('.pp-health-reference-progress'),'Pro disk must not have inferred usage bar');
   check(row('Log query').querySelector('.pp-health-reference').title.includes('scales'),'Pro log query dynamic allowance not explained');
+  const offSelect=panel.querySelector('[data-health-compare]');offSelect.value='none';offSelect.dispatchEvent(new Event('change'));
+  check(!panel.querySelector('.pp-health-reference'),'reference remains when disabled');
+  check(row('Uncached egress').querySelector('.pp-health-progress i').style.width==='60%','actual bar changed after disabling comparison');
   check(healthCalls===beforeCompare,'comparison requested data');
   check(ppHealthRenewalDays('2026-12-16',new Date(2026,11,13,23,59))===3,'renewal date calculation');
   check(ppHealthBillingNormalize({plan:'Pro',renewal:'2026-02-31'}).renewal==='','invalid renewal date accepted');

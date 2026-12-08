@@ -390,15 +390,21 @@ function ppHealthComparisonLine(data,m,plan,format){
  if(!comparison)return null;
  const line=ppAdminEl('div','pp-health-reference');
  line.dataset.plan=plan;
- if(!comparison.limit){line.textContent=plan+' · '+comparison.note;return line;}
+ if(!comparison.limit){line.append(ppAdminEl('div','pp-health-reference-title',plan+' · '+ppAdminTr('Reference','Ориентир')),ppAdminEl('div','pp-health-reference-note',comparison.note));return line;}
  const valid=comparison.state!=='unavailable'&&comparison.quota;
  const pct=valid?ppHealthPercent(comparison.quota.percent):'—';
  line.dataset.referenceStatus=valid?comparison.quota.status:'unavailable';
- const label=plan+' · '+(m.id==='database_billing'&&valid?format(comparison.value)+' / ':'')+format(comparison.limit);
- line.append(ppAdminEl('span','',label),ppAdminEl('strong','',pct));
- const notes=[comparison.note,comparison.state==='stale'?ppAdminTr('Stale','Устарело'):''].filter(Boolean);
- if(notes.length)line.title=notes.join(' · ');
- if(notes.length)line.setAttribute('aria-label',label+' · '+pct+' · '+notes.join(' · '));
+ const label=plan+' · '+(m.id==='database_billing'&&valid?format(comparison.value)+' / ':ppAdminTr('of','из')+' ')+format(comparison.limit);
+ const head=ppAdminEl('div','pp-health-reference-head');
+ head.append(ppAdminEl('span','pp-health-reference-title',label),ppAdminEl('strong','',pct));
+ const bar=ppAdminEl('div','pp-health-reference-progress');
+ bar.setAttribute('aria-hidden','true');
+ const fill=ppAdminEl('i');
+ fill.style.width=(valid?Math.min(100,comparison.quota.percent):0)+'%';
+ bar.append(fill);line.append(head,bar);
+ const notes=[comparison.note,comparison.state==='stale'?ppAdminTr('Stale','Устарело'):comparison.state==='unavailable'?ppAdminTr('Unavailable','Нет данных'):''].filter(Boolean);
+ if(notes.length){line.title=notes.join(' · ');line.append(ppAdminEl('div','pp-health-reference-note',notes.join(' · ')));}
+ line.setAttribute('aria-label',ppAdminTr('Reference only','Справочно')+' · '+label+' · '+pct+(notes.length?' · '+notes.join(' · '):''));
  return line;
 }
 function ppHealthBillingBar(data,prefs){
@@ -420,7 +426,7 @@ function ppHealthBillingBar(data,prefs){
  const choose=(options,value)=>{const el=document.createElement('select');for(const [v,label] of options){const option=document.createElement('option');option.value=v;option.textContent=label;el.append(option);}el.value=value;return el;};
  const ref=choose([['none',ppAdminTr('Off','Выкл.')],['Free','Free'],['Pro','Pro']],prefs.compare);ref.dataset.healthCompare='true';
  compare.append(ref);
- const note=ppAdminEl('span','pp-admin-muted pp-health-billing-note',ppAdminTr('Recorded quotas and alerts remain unchanged. Reference comparison is not billing status.','Квоты и предупреждения по снимку не меняются. Сравнение — ориентир, не статус тарифа.'));
+ const note=ppAdminEl('span','pp-admin-muted pp-health-billing-note',ppAdminTr('Snapshot = recorded quota and real alerts. Second bar = reference plan only; not billing status.','Снимок — записанная квота и реальные алерты. Вторая шкала — только ориентир по тарифу, не статус биллинга.'));
  const settings=ppAdminEl('details','pp-health-billing-settings');
  const caption=ppAdminEl('summary','',ppAdminTr('Billing settings','Настройки тарифа'));
  const form=ppAdminEl('form','pp-health-billing-form');
@@ -554,7 +560,7 @@ function ppHealthRow(data,metric,history,days=1,compare='none') {
   if (source === 'usage') {
     const line = ppAdminEl('div','pp-health-line');
     const percent = quota && state !== 'unavailable' ? ppHealthPercent(quota.percent) : '—';
-    line.append(ppAdminEl('span','pp-health-limit',ppAdminTr('of','из')+' '+(ppHealthNumber(row?.quota)>0?format(row.quota):'—')),
+    line.append(ppAdminEl('span','pp-health-limit',(ppHealthPlanLimits[compare]?ppAdminTr('Snapshot · ','Снимок · '):'')+ppAdminTr('of','из')+' '+(ppHealthNumber(row?.quota)>0?format(row.quota):'—')),
       ppAdminEl('span','pp-health-percent',percent));
     dd.append(line);
     const bar = ppAdminEl('div','pp-health-progress'+(!quota||state==='unavailable'?' pp-health-empty-progress':''));

@@ -1782,3 +1782,14 @@ dialog.pp-health-faq-dialog[open]{position:fixed!important;inset:0!important;mar
 .pp-health-faq-links{display:flex;flex-wrap:wrap;gap:6px 14px;margin:10px 0 0;border-top:1px solid var(--pp-shell-border,var(--border-color,#dedce6));padding-top:10px}
 .pp-health-faq-links a{text-decoration:underline;color:inherit}
 .pp-health-faq-dialog :is(summary,button,a):focus-visible{outline:2px solid var(--pp-gold,#d99b26);outline-offset:2px}
+
+/* Reference comparison is explicitly secondary and never drives alert badges. */
+.pp-health-reference{display:grid;grid-template-columns:minmax(0,1fr);gap:3px;padding-top:7px;margin-top:5px;font-size:12px}
+.pp-health-reference-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.pp-health-reference-title{font-weight:600;color:inherit}
+.pp-health-reference strong{font-size:12px;font-weight:700}
+.pp-health-reference-progress{height:6px;border-radius:99px;background:var(--health-track);overflow:hidden;width:100%}
+.pp-health-reference-progress i{display:block;height:100%;border-radius:99px;background:var(--health-accent)}
+.pp-health-reference[data-reference-status=warning] .pp-health-reference-progress i{background:var(--health-gold)}
+.pp-health-reference:is([data-reference-status=critical],[data-reference-status=exceeded]) .pp-health-reference-progress i{background:var(--health-critical)}
+.pp-health-reference-note{font-size:11px;line-height:1.35;color:var(--health-muted);overflow-wrap:anywhere}
