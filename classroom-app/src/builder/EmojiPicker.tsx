@@ -1,4 +1,4 @@
-import {useEffect,useRef,useState} from 'react';
+import {useEffect,useLayoutEffect,useRef,useState} from 'react';
 import {emojiCatalog} from './emojiCatalog';
 import {t,useLanguage} from '../i18n';
 import type {SharedMessageId} from '../i18n/shared-messages.generated';
@@ -18,8 +18,28 @@ const emojiGlyph=(v:string)=><span style={{fontSize:28,lineHeight:1.2,display:'i
 export function EmojiPicker({word,value,onChange}:{word:string;value:string;onChange:(value:string)=>void}){
  const lang=useLanguage();
  const [open,setOpen]=useState(false),[search,setSearch]=useState(''),[category,setCategory]=useState('All'),[preview,setPreview]=useState(value.trim()),[limit,setLimit]=useState(120);
- const root=useRef<HTMLDivElement>(null),trigger=useRef<HTMLButtonElement>(null);
+ const root=useRef<HTMLDivElement>(null),trigger=useRef<HTMLButtonElement>(null),panel=useRef<HTMLDivElement>(null);
  useEffect(()=>{const timer=window.setTimeout(()=>setPreview(value.trim()),300);return()=>window.clearTimeout(timer);},[value]);
+ useLayoutEffect(()=>{
+  if(!open||!panel.current||!trigger.current)return;
+  const el=panel.current,anchor=trigger.current;
+  if(typeof el.showPopover==='function')el.showPopover();
+  function position(){
+   const rect=anchor.getBoundingClientRect(),width=Math.min(420,window.innerWidth-24),height=Math.min(520,window.innerHeight-24);
+   const left=Math.max(12,Math.min(rect.left,window.innerWidth-width-12));
+   const below=window.innerHeight-rect.bottom-12,above=rect.top-12;
+   const useBelow=below>=Math.min(height,el.offsetHeight)||below>=above;
+   const available=useBelow?below:above;
+   const maxHeight=Math.min(height,Math.max(120,available-6));
+   el.style.width=width+'px';el.style.maxHeight=maxHeight+'px';
+   el.style.left=left+'px';
+   el.style.top=Math.max(12,Math.min(useBelow?rect.bottom+6:rect.top-6-el.offsetHeight,window.innerHeight-el.offsetHeight-12))+'px';
+  }
+  position();
+  window.addEventListener('resize',position);
+  window.addEventListener('scroll',position,true);
+  return()=>{window.removeEventListener('resize',position);window.removeEventListener('scroll',position,true);if(typeof el.hidePopover==='function'&&el.matches(':popover-open'))el.hidePopover();};
+ },[open]);
  useEffect(()=>{
   if(!open)return;
   function outside(e:PointerEvent){if(e.target instanceof Node&&!root.current?.contains(e.target))setOpen(false);}
@@ -27,16 +47,16 @@ export function EmojiPicker({word,value,onChange}:{word:string;value:string;onCh
   document.addEventListener('pointerdown',outside,true);document.addEventListener('keydown',escape,true);
   return()=>{document.removeEventListener('pointerdown',outside,true);document.removeEventListener('keydown',escape,true);};
  },[open]);
- const suggested=entries.filter(e=>matches(word,e.search)).slice(0,6);
+ const suggested=entries.filter(e=>e.emoji!==value&&matches(word,e.search)).slice(0,6);
  const shown=open?entries.filter(e=>(category==='All'||e.group===category)&&(!search.trim()||matches(search,e.search))):[];
- function choose(v:string){onChange(v);setOpen(false);}
+ function choose(v:string){onChange(v);setOpen(false);trigger.current?.focus();}
  const buttonStyle={minHeight:44,minWidth:44,padding:4};
  return <div ref={root} className="vocab-emoji" style={{display:'grid',gap:5,minWidth:0}}>
   <div style={{display:'flex',gap:4,alignItems:'center',flexWrap:'wrap'}}>
    <button ref={trigger} type="button" aria-expanded={open} onClick={()=>{setOpen(!open);setSearch('');setLimit(120);}} title={t('game.emojiChoose')} aria-label={value?t('game.emojiChange'):t('game.emojiChoose')} data-picture-missing={!value||undefined} style={buttonStyle}>{value?(isImage(value)?(preview===value.trim()?<PictureThumbnail key={preview} src={preview}/>:emojiGlyph('🖼️')):emojiGlyph(value)):t('game.emojiChoose')} ▾</button>
    {suggested.map(e=><button type="button" key={e.emoji} title={e.keywords} aria-pressed={value===e.emoji} style={buttonStyle} onClick={()=>choose(e.emoji)}>{emojiGlyph(e.emoji)}</button>)}
   </div>
-  {open&&<div style={{border:'1px solid var(--line,#dfe3e8)',padding:8,borderRadius:8,display:'grid',gap:6,minWidth:0}}>
+  {open&&<div ref={panel} popover="manual" className="pp-emoji-popover" style={{position:'fixed',inset:'auto',margin:0,boxSizing:'border-box',border:'1px solid var(--line,#dfe3e8)',padding:10,borderRadius:10,display:'grid',gap:6,minWidth:0,overflowY:'auto',zIndex:10000,background:'var(--card,light-dark(#fff,#302a3d))',color:'var(--ink,light-dark(#24212b,#f0edf5))',boxShadow:'0 8px 28px #0003'}}>
    <input placeholder={t('game.emojiSearch')} aria-label={t('game.emojiSearch')} value={search} onChange={e=>{setSearch(e.target.value);setLimit(120);}}/>
    <select aria-label={t('game.emojiCategory')} value={category} onChange={e=>{setCategory(e.target.value);setLimit(120);}}>{categories.map(g=><option key={g} value={g}>{g==='Symbols'?({en:'Symbols',ru:'Символы',pl:'Symbole'}[lang]):g==='Flags'?({en:'Flags',ru:'Флаги',pl:'Flagi'}[lang]):t(categoryIds[g])}</option>)}</select>
    <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(48px,1fr))',gap:3,maxHeight:240,overflowY:'auto'}}>{shown.slice(0,limit).map((e,i)=><button type="button" key={i} title={e.keywords} aria-label={e.keywords} aria-pressed={value===e.emoji} style={buttonStyle} onClick={()=>choose(e.emoji)}>{emojiGlyph(e.emoji)}</button>)}</div>
