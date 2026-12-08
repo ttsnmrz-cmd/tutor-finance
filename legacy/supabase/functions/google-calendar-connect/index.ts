@@ -5,6 +5,7 @@ import {listTeachingCalendars} from "../_shared/google-calendar-list.mjs";
 import {listCalendarWindow} from "../_shared/google-calendar-reader.mjs";
 import {normalizeEvent} from "../_shared/google-calendar-core.mjs";
 import {manualCancellationReviews,validateManualMove,validateManualCancellation} from "../_shared/google-calendar-sync.mjs";
+import {runCalendarPilot} from "../_shared/google-calendar-pilot.mjs";
 import {activationReview} from "../_shared/google-calendar-activation.mjs";
 import {mappingPreview,validateMappingChoice,validateExistingLessonLinks,validateNewLessonImports} from "../_shared/google-calendar-mapping.mjs";
 const site=Deno.env.get("GOOGLE_CALENDAR_SITE_ORIGIN")||"";
@@ -75,6 +76,30 @@ Deno.serve(async req=>{
   if(body.action==="finalize"){
    const grant=await finishCalendarAuthorization({config,key,teacherId,state:body.state,browserProof:body.browserProof,code:body.code,signal,consumePending:async q=>rpc("consume",{generation,stateHash:q.stateHash,proofHash:q.proofHash})});
    return reply(await rpc("save_grant",{generation:grant.generation,googleSubject:grant.googleSubject,refreshBox:grant.refreshBox}));
+  }
+  if(body.action==="pilot_sync"){
+   if(env("GOOGLE_CALENDAR_PILOT_SYNC_ENABLED")!=="true"||status.mode!=="google"||status.setup!=="active"||!["ready","unavailable"].includes(status.health))return reply({code:"pilot_sync_not_eligible"},409);
+   if(typeof body.apply!=="boolean"||body.generation!==generation||(body.apply===true&&body.confirmed!==true))return reply({code:"stale_calendar_generation"},409);
+   const scoped={...status,teacherId};
+   const write=async(name:string,field:string,choice:unknown,expected:number)=>{
+    const {data,error}=await db.rpc(name,{p_teacher:teacherId,p_connection:status.connectionId,p_calendar:status.calendarId,p_generation:expected,[field]:choice});
+    if(error)throw Error(["40001","55P03","23505"].includes(error.code)?"stale_calendar_generation":"calendar_store_failed");
+    return data;
+   };
+   const result=await runCalendarPilot({enabled:true,apply:body.apply,current:scoped,ticket:scoped,
+    readEvents:async()=>{
+     const grant=await rpc("grant",{generation});
+     const accessToken=await refreshCalendarAccess({config,key,teacherId,googleSubject:grant.googleSubject,refreshBox:grant.refreshBox,signal});
+     if(accessToken.refreshBox!==grant.refreshBox)await rpc("rotate",{generation,googleSubject:grant.googleSubject,oldRefreshBox:grant.refreshBox,refreshBox:accessToken.refreshBox});
+     const start=new Date(),end=new Date(start.getTime()+60*86400000);
+     return listCalendarWindow({accessToken:accessToken.accessToken,calendarId:status.calendarId,timeMin:start.toISOString(),timeMax:end.toISOString(),signal});
+    },
+    readContext:()=>rpc("mapping_context",{generation}),
+    readCurrent:async()=>({...await rpc("status"),teacherId}),
+    writeMove:(move:unknown,g:number)=>write("pp_google_calendar_auto_schedule","p_move",move,g),
+    writeCancel:(cancel:unknown,g:number)=>write("pp_google_calendar_auto_cancel","p_cancel",cancel,g)
+   });
+   return reply(result);
   }
   if(!["calendars","select","events","mapping","sync_preview","activation_preview","activate","confirm_move","confirm_cancel","save_binding","confirm_links","confirm_imports"].includes(String(body.action)))return reply({code:"invalid_action"},400);
   if(body.action==="select"&&status.setup!=="consented")return reply({code:"calendar_selection_not_eligible"},409);
