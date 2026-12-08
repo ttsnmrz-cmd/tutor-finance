@@ -83,6 +83,26 @@ const supabaseClient={supabaseUrl:'https://synthetic.invalid',rpc:async name=>{
   check(adminCalls===0,'direct health route fetched teacher dashboard');
   await Promise.resolve();
   check(panel.querySelectorAll('.pp-health-card').length===4,'four cards');
+  const faqBefore=healthCalls;
+  const faqButton=panel.querySelector('.pp-health-faq-button');
+  faqButton.click();
+  let faq=panel.querySelector('.pp-health-faq-dialog');
+  check(faq?.open&&faq.querySelectorAll('details').length===10,'FAQ dialog/sections missing');
+  check(faq.querySelector('details').open&&faq.textContent.includes('Log ingestion')&&faq.textContent.includes('30 hours'),'FAQ runbook missing');
+  faq.querySelectorAll('details')[3].open=true;
+  check(faq.querySelectorAll('details')[3].open,'FAQ details cannot expand');
+  faq.querySelector('.pp-health-faq-close').click();
+  check(!faq.open,'FAQ cannot close');
+  await new Promise(resolve=>setTimeout(resolve,30));
+  check(!panel.querySelector('.pp-health-faq-dialog')&&document.activeElement===faqButton,'FAQ focus or cleanup failed');
+  language='ru';ppHealthRenderPage();
+  panel.querySelector('.pp-health-faq-button').click();
+  faq=panel.querySelector('.pp-health-faq-dialog');
+  check(faq.textContent.includes('С чего начать')&&faq.textContent.includes('Журналы'),'FAQ Russian translation missing');
+  faq.querySelector('.pp-health-faq-close').click();
+  await new Promise(resolve=>setTimeout(resolve,30));
+  language='en';ppHealthRenderPage();
+  check(healthCalls===faqBefore,'FAQ issued data requests');
   for(const state of ['warning','critical','exceeded','stale','overdue','unavailable']){
    check(panel.querySelector('[data-status="'+state+'"]'),'missing state: '+state);
   }

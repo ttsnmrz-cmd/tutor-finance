@@ -1765,3 +1765,20 @@ html[data-theme="dark"] .pp-shared-notes span[style*="color: rgb(78, 42, 132)"]:
 html[data-theme=dark] #teacher-app .native-sidebar .pp-health-sidebar-alert[data-severity=critical]{color:#ff8290!important}
 html[data-theme=dark] #teacher-app .native-sidebar .pp-health-sidebar-alert[data-severity=warning]{color:#ffcb6b!important}
 #teacher-app .native-sidebar .pp-health-sidebar-alert:focus-visible{outline:2px solid currentColor!important;outline-offset:-2px}
+
+/* System Health: compact help trigger and scrollable, native accessible dialog. */
+.pp-health-header-actions .pp-health-faq-button{width:36px;min-width:36px;padding:0;display:grid;place-items:center;font-size:17px;font-weight:750;border-radius:50%}
+.pp-health-faq-dialog{width:min(720px,calc(100vw - 28px));max-height:min(82dvh,780px);padding:0;overflow:hidden}
+.pp-health-faq-dialog[open]{display:flex;flex-direction:column}
+.pp-health-faq-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 18px;border-bottom:1px solid var(--pp-shell-border,var(--border-color,#dedce6))}
+.pp-health-faq-head h2{font-size:18px;line-height:1.35}
+.pp-health-faq-close{flex:none;min-width:36px;min-height:36px;font-size:20px;line-height:1;padding:4px 8px}
+.pp-health-faq-body{padding:10px 18px 16px;overflow:auto;min-height:0;overscroll-behavior:contain;font-size:13px;line-height:1.55}
+.pp-health-faq-intro{margin:0 0 10px;color:var(--muted,var(--text-secondary,#737987))}
+.pp-health-faq-section{border-top:1px solid var(--pp-shell-border,var(--border-color,#dedce6))}
+.pp-health-faq-section summary{padding:10px 0;cursor:pointer;font-weight:650}
+.pp-health-faq-section ul{padding:0 0 8px 18px;margin:0;list-style:disc}
+.pp-health-faq-section li{padding-left:2px;margin:0 0 7px;overflow-wrap:anywhere}
+.pp-health-faq-links{display:flex;flex-wrap:wrap;gap:6px 14px;margin:10px 0 0;border-top:1px solid var(--pp-shell-border,var(--border-color,#dedce6));padding-top:10px}
+.pp-health-faq-links a{text-decoration:underline;color:inherit}
+.pp-health-faq-dialog :is(summary,button,a):focus-visible{outline:2px solid var(--pp-gold,#d99b26);outline-offset:2px}

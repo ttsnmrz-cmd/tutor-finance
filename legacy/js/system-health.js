@@ -639,6 +639,252 @@ function ppHealthOverview(data) {
   return top;
 }
 
+
+/* Static operator guide: no requests, no mutations, no credentials. */
+const ppHealthFaqSections = [
+  {
+    "title": [
+      "Start here: daily check",
+      "С чего начать: ежедневная проверка"
+    ],
+    "rows": [
+      [
+        "1. Open System Health → Refresh. Read the top alert banner first, then the measurement date and billing reset on the affected metric.",
+        "1. Открой System Health → Обновить. Сначала посмотри верхний блок предупреждений, затем дату замера и дату сброса периода у проблемной метрики."
+      ],
+      [
+        "2. Open the metric history and compare 24 h / 7 d / 30 d. Is the growth sudden, sustained, or explained by a lesson, backup or release? Write down the value, timestamp and project.",
+        "2. Открой историю метрики и сравни 24 ч / 7 д / 30 д. Рост резкий, постоянный или объясняется уроком, бэкапом либо релизом? Запиши значение, время и проект."
+      ],
+      [
+        "3. In Supabase, verify the same organization and billing period in Usage/Billing; for project-specific investigation use the project's reports. Refresh does not itself fetch fresh provider billing observations.",
+        "3. В Supabase проверь ту же организацию и расчётный период в Usage/Billing; для диагностики конкретного проекта используй его отчёты. Обновить здесь не означает автоматически получить свежие биллинговые данные Supabase."
+      ],
+      [
+        "4. If there is a real problem, record a small reproducible scenario (idle, opening a page, lesson, backup) and compare before/after. Investigate on staging first; do not make a production change from one red number.",
+        "4. Если проблема реальна, зафиксируй короткий воспроизводимый сценарий (простой, открытие страницы, урок, бэкап) и сравни до/после. Сначала диагностика на staging; не меняй production из-за одного красного числа."
+      ]
+    ]
+  },
+  {
+    "title": [
+      "Colors, dates and sidebar icons",
+      "Цвета, даты и иконки в меню"
+    ],
+    "rows": [
+      [
+        "Below 60%: within quota; 60–<80%: warning; 80–<100%: critical; 100% or more: quota exceeded. These are ProfiProfit attention thresholds, not a guarantee of an outage or charge.",
+        "До 60% — в пределах квоты; 60–<80% — внимание; 80–<100% — критично; от 100% — квота превышена. Это пороги внимания ProfiProfit, а не гарантия сбоя или списания денег."
+      ],
+      [
+        "Stale means older than 48 hours or the recorded billing period has ended. A last-known red alert can remain visible; check the new Usage data before deciding it is still an overage. — means no data, not zero.",
+        "Устарело — замер старше 48 часов или записанный расчётный период закончился. Последний красный алерт может оставаться; проверь свежие Usage-данные, прежде чем считать превышение актуальным. — означает нет данных, а не ноль."
+      ],
+      [
+        "Triangle: quota/backup alert, unusual growth or unavailable check; card: invoice due within three days or date needs verification. Click to open System Health. Status is checked on admin sign-in/focus, at most once per 15 min, not continuously; the invoice date is checked locally.",
+        "Треугольник — квота, бэкап, необычный рост или недоступная проверка; карточка — до счёта три дня или меньше либо дату пора уточнить. Клик открывает System Health. Статус проверяется при входе/возврате во вкладку администратора не чаще раза в 15 мин, а не непрерывно; дата счёта проверяется локально."
+      ],
+      [
+        "No icon does not prove that everything is healthy. Check missing or stale observations and independent backup alerts.",
+        "Отсутствие иконки не гарантирует, что всё в порядке. Проверяй отсутствующие и устаревшие замеры и независимые алерты бэкапов."
+      ]
+    ]
+  },
+  {
+    "title": [
+      "Database and Storage",
+      "База данных и Storage"
+    ],
+    "rows": [
+      [
+        "Database size is current PostgreSQL size in the project (including tables and indexes); Database quota is the recorded billing metric. Free database size and Pro provisioned disk capacity are different measurements.",
+        "Размер БД — текущий размер PostgreSQL в проекте (включая таблицы и индексы); квота БД — записанная биллинговая метрика. Размер базы на Free и выделенный диск на Pro — разные показатели."
+      ],
+      [
+        "If DB grows unexpectedly, ask for a read-only table/index size breakdown, including cron.job_run_details, before touching anything. Old execution history may be large; use the approved retention policy and a reviewed maintenance plan. DELETE does not necessarily immediately shrink the database on disk.",
+        "Если БД неожиданно растёт, запроси диагностику размеров таблиц и индексов только на чтение, включая cron.job_run_details. История заданий может занимать много места; используй согласованную политику хранения и план обслуживания. DELETE не обязательно сразу уменьшает размер базы на диске."
+      ],
+      [
+        "Storage size is the sum of stored object metadata in the project, not the amount downloaded. Compare file counts, new uploads, duplicated media and unused files; confirm references and backup before any deletion. Storage quota is organization usage.",
+        "Размер Storage — сумма размеров сохранённых объектов проекта, а не скачанный трафик. Сравни число файлов, новые загрузки, дубли медиа и неиспользуемые файлы; проверь связи и бэкап перед удалением. Квота Storage относится к организации."
+      ]
+    ]
+  },
+  {
+    "title": [
+      "Egress: downloaded traffic",
+      "Egress: исходящий трафик"
+    ],
+    "rows": [
+      [
+        "Uncached egress is outgoing data not served as cached egress; cached egress is traffic served from cache. Both have separate recorded quotas. Traffic already consumed in a billing period cannot be undone by deleting files.",
+        "Uncached egress — исходящий трафик вне категории кешированного; Cached egress — трафик из кеша. У них отдельные квоты. Уже израсходованный за период трафик нельзя отменить удалением файлов."
+      ],
+      [
+        "Check Usage by project/service where available; compare lesson days, backup times, Storage, REST and Realtime. In browser DevTools → Network record a short idle scenario and one action, compare request count and transferred bytes, not just resource size. Do not share HAR files or auth headers.",
+        "В Usage проверь разбивку по проектам/сервисам, если доступна; сопоставь дни уроков, время бэкапов, Storage, REST и Realtime. В DevTools → Network запиши короткий простой и одно действие, сравни число запросов и transferred bytes, а не только размер ресурса. Не пересылай HAR и заголовки авторизации."
+      ],
+      [
+        "Fix the cause: unnecessary repeated requests, repeated media downloads, missing cache, full Storage backup diagnostics. Keep safe verified backups; do not disable them to reduce traffic. Measure the same scenario after the fix.",
+        "Исправляй причину: лишние повторные запросы, повторные скачивания медиа, отсутствие кеша, полные скачивания Storage при диагностике бэкапа. Не отключай проверенные бэкапы ради экономии трафика. Повтори тот же замер после исправления."
+      ]
+    ]
+  },
+  {
+    "title": [
+      "Logs, Edge Functions and API errors",
+      "Журналы, Edge Functions и ошибки API"
+    ],
+    "rows": [
+      [
+        "Log ingestion is the volume of logs written; Log query is the bytes scanned when reading logs. These are different metrics. Broad repeated log searches may make Log query worse; begin with narrow time ranges and filters, or existing aggregate counts.",
+        "Log ingestion — объём записанных журналов; Log query — объём данных, просмотренных при чтении журналов. Это разные метрики. Широкие повторные запросы логов могут ухудшить Log query; начни с узкого интервала и фильтров либо готовых агрегатов."
+      ],
+      [
+        "Edge invocations counts calls, not successful lessons. Compare per-function invocation and error counts, cron schedules, Telegram/webhooks and retry loops. A large number while no one is teaching needs attribution before changing schedules.",
+        "Edge invocations — вызовы функций, а не проведённые уроки. Сравни число вызовов и ошибок по функциям, расписания cron, Telegram/webhooks и повторные попытки. Много вызовов без уроков — повод выяснить источник, прежде чем менять расписание."
+      ],
+      [
+        "REST requests and Realtime requests are request counts for their supplied measurement window, not quota consumption. Server errors (5xx) are backend errors; inspect time, endpoint/function and status. Repeated errors affecting users are urgent even if all quotas are green.",
+        "REST requests и Realtime requests — число запросов за указанный интервал, а не расход квот. Server errors (5xx) — серверные ошибки; проверь время, endpoint/функцию и статус. Повторяющиеся ошибки у пользователей срочны даже при зелёных квотах."
+      ],
+      [
+        "Fix retry storms, duplicate scheduling or excessive debug output only after finding evidence. Keep necessary error reporting and audit logs. If a release caused the failure, use the reviewed rollback procedure rather than ad hoc SQL.",
+        "Устраняй циклические повторы, дубли расписаний или избыточный debug-вывод только после подтверждения. Сохраняй нужные ошибки и аудит. Если сбой вызвал релиз, используй проверенный откат, а не случайный SQL."
+      ]
+    ]
+  },
+  {
+    "title": [
+      "Realtime and active users",
+      "Realtime и активные пользователи"
+    ],
+    "rows": [
+      [
+        "Realtime messages counts messages; peak connections is the maximum concurrent connections in the period, not the number of messages or lessons. MAU counts distinct active users for the period. Peaks and unique counts are not additive daily consumption.",
+        "Realtime messages — количество сообщений; peak connections — максимальное число одновременных подключений за период, а не сообщения или уроки. MAU — уникальные активные пользователи за период. Пиковые значения и уникальных пользователей нельзя складывать по дням."
+      ],
+      [
+        "For unexpected traffic, compare teacher/student idle versus active lesson. Check duplicate subscriptions, reconnect loops, listeners left after leaving a lesson, and unnecessary polling; preserve Join lesson, synchronization and recovery after reconnect. Test both roles on staging.",
+        "При неожиданном росте сравни простой учителя/ученика и активный урок. Проверь дубли подписок, циклы переподключения, слушатели после выхода с урока и лишний polling; сохрани Join lesson, синхронизацию и восстановление связи. Проверь обе роли на staging."
+      ]
+    ]
+  },
+  {
+    "title": [
+      "History, forecasts and unusual growth",
+      "История, прогнозы и аномальный рост"
+    ],
+    "rows": [
+      [
+        "24 h / 7 d / 30 d compare real samples, not invented daily totals. Check the actual interval shown. A billing reset is a new period, not negative usage. The server archive keeps up to 90 UTC days; new verified observations populate quota history.",
+        "24 ч / 7 д / 30 д сравнивают реальные замеры, а не выдуманные дневные суммы. Смотри фактический интервал. Сброс биллинга — новый период, не отрицательный расход. Серверный архив хранит до 90 дней UTC; новые подтверждённые замеры пополняют историю квот."
+      ],
+      [
+        "Unusual growth is an estimate based on a rate at least 3× the recent median of at least three comparable intervals. A forecast is an estimate from comparable points, not a promise; peaks and MAU are not forecast. Missing history is not proof of stability.",
+        "Необычный рост — эвристика: скорость не менее чем в 3 раза выше недавней медианы минимум трёх сопоставимых интервалов. Прогноз — оценка по сопоставимым точкам, не обещание; пики и MAU не прогнозируются. Отсутствие истории не доказывает стабильность."
+      ],
+      [
+        "Export history if needed for investigation. The JSON is not a database backup. If server history is unavailable, the manual history controls allow loading/exporting a matching project archive; never mix projects.",
+        "Экспортируй историю при необходимости диагностики. JSON — не бэкап базы. Если серверная история недоступна, ручные кнопки позволяют загрузить/выгрузить архив того же проекта; не смешивай проекты."
+      ]
+    ]
+  },
+  {
+    "title": [
+      "Backups and recovery",
+      "Бэкапы и восстановление"
+    ],
+    "rows": [
+      [
+        "Daily database backup: attention after 30 hours since the last verified backup; full weekly backup: after eight days. Last verified restore is a separate recovery proof, not another backup. Check sample freshness too.",
+        "Ежедневный бэкап БД: просрочка после 30 часов с последней проверенной копии; недельный полный — после восьми дней. Последнее проверенное восстановление — отдельное подтверждение восстановления, а не ещё один бэкап. Проверяй свежесть замера."
+      ],
+      [
+        "If overdue: check Windows Task Scheduler → last run/result and backup log; then check Hetzner verified receipt/remote archive and independent Telegram alert. A local TAR or a successful upload alone does not prove a verified restore.",
+        "Если просрочено: проверь Windows Task Scheduler → последний запуск/результат и лог бэкапа; затем подтверждённую квитанцию Hetzner/удалённый архив и независимый алерт Telegram. Наличие локального TAR или успешная загрузка сами по себе не доказывают проверенное восстановление."
+      ],
+      [
+        "Do not delete the previous good copy, broaden permissions, expose tokens or repeatedly run full Storage diagnostics. Identify the failed phase (DB, API, Git, delivery or verification), fix that phase, use documented retry and verify the receipt. Restore tests go to an isolated database, never over production.",
+        "Не удаляй предыдущую хорошую копию, не расширяй права, не раскрывай токены и не запускай повторно полное скачивание Storage ради диагностики. Найди упавший этап (БД, API, Git, доставка или проверка), исправь его, используй документированный повтор и проверь квитанцию. Тест восстановления — только в изолированную БД, не поверх production."
+      ]
+    ]
+  },
+  {
+    "title": [
+      "Billing, Fair Use and returning to Free",
+      "Тариф, Fair Use и возврат на Free"
+    ],
+    "rows": [
+      [
+        "Billing settings are manually entered, stored in this browser for this admin/project, and do not change the actual subscription. Check the real organization plan, projects, estimated invoice and Spend Cap in Supabase Billing. Spend Cap is not a universal spending ceiling.",
+        "Billing settings вводятся вручную и сохраняются в этом браузере для администратора/проекта; они не меняют подписку. Проверь реальный тариф организации, проекты, оценку счёта и Spend Cap в Supabase Billing. Spend Cap не является универсальным пределом всех расходов."
+      ],
+      [
+        "Fair Use deadline is a separate provider notice, not the quota reset or invoice date. Verify the actual notice with Supabase; do not assume switching plan removed it.",
+        "Fair Use deadline — отдельное уведомление провайдера, а не сброс квоты и не дата счёта. Проверь актуальное уведомление в Supabase; смена тарифа не доказывает, что оно отменено."
+      ],
+      [
+        "Compare with Free is reference only, based on the displayed observations. Before downgrading, verify current organization/project limits, current and projected monthly usage, project count and feature differences, backup/restore coverage and expected next period. Leave headroom; one quiet day is not enough. Do not downgrade automatically.",
+        "Compare with Free — только ориентир на основе отображаемых замеров. Перед возвратом проверь реальные ограничения организации/проектов, текущий и прогнозный месячный расход, число проектов и отличия возможностей, покрытие бэкапов и восстановления, следующий период. Оставь запас; одного спокойного дня мало. Автоматически тариф не меняем."
+      ]
+    ]
+  },
+  {
+    "title": [
+      "What to send for troubleshooting",
+      "Что прислать для диагностики"
+    ],
+    "rows": [
+      [
+        "Metric name, value/quota, percent, measurement/reset date, project or organization, history delta, exact symptom and time, whether a lesson/backup/release was running, and a short Network count/bytes summary if relevant. Redact personal data, tokens, cookies, connection strings and lesson content.",
+        "Название метрики, значение/квота, процент, дата замера/сброса, проект или организация, изменение по истории, точный симптом и время, шёл ли урок/бэкап/релиз, при необходимости краткий Network-замер количества и байтов. Скрывай личные данные, токены, cookies, строки подключения и содержимое уроков."
+      ],
+      [
+        "Safe first actions: refresh once, check timestamps, compare same-period evidence, reproduce on staging, create a focused issue. Do not run destructive cleanup, disable protections, alter quotas or change billing merely to make the dashboard green.",
+        "Безопасные первые действия: один раз обновить, проверить даты, сравнить сопоставимые данные, воспроизвести на staging, создать отдельную задачу. Не запускай разрушительную очистку, не отключай защиту, не меняй квоты или тариф лишь ради зелёного экрана."
+      ]
+    ]
+  }
+];
+function ppHealthFaqButton(page){
+ const button=ppAdminEl('button','pp-admin-button pp-health-faq-button','?');
+ button.type='button';
+ const label=ppAdminTr('System Health FAQ','System Health — справка');
+ button.title=label;button.setAttribute('aria-label',label);
+ button.addEventListener('click',()=>{
+  if(!ppAdminAuthorized()||!page.isConnected||document.getElementById('tab-system-health')?.classList.contains('hidden'))return;
+  if(page.querySelector('.pp-health-faq-dialog'))return;
+  const dialog=ppAdminEl('dialog','pp-admin-dialog pp-health-faq-dialog');
+  dialog.setAttribute('aria-labelledby','pp-health-faq-title');
+  const head=ppAdminEl('header','pp-health-faq-head');
+  const title=ppAdminEl('h2','',label);title.id='pp-health-faq-title';
+  const close=ppAdminEl('button','pp-admin-button pp-health-faq-close','×');close.type='button';
+  close.setAttribute('aria-label',ppAdminTr('Close','Закрыть'));close.title=close.getAttribute('aria-label');
+  close.addEventListener('click',()=>dialog.close());
+  head.append(title,close);
+  const body=ppAdminEl('div','pp-health-faq-body');
+  body.append(ppAdminEl('p','pp-health-faq-intro',ppAdminTr('An operator guide: check the facts, find the cause, then fix it.','Памятка администратора: проверь факты, найди причину, затем исправляй.')));
+  for(const [index,section] of ppHealthFaqSections.entries()){
+   const detail=ppAdminEl('details','pp-health-faq-section');
+   detail.open=index===0;
+   detail.append(ppAdminEl('summary','',ppAdminTr(...section.title)));
+   const list=ppAdminEl('ul');
+   for(const pair of section.rows)list.append(ppAdminEl('li','',ppAdminTr(...pair)));
+   detail.append(list);body.append(detail);
+  }
+  const sources=ppAdminEl('p','pp-health-faq-links');
+  for(const [href,name] of [['https://supabase.com/dashboard/organizations',ppAdminTr('Supabase dashboard · Usage / Billing','Supabase · Usage / Billing')],['https://github.com/ttsnmrz-cmd/tutor-finance/issues/240','System Health #240'],['https://github.com/ttsnmrz-cmd/tutor-finance/issues/416',ppAdminTr('Capacity audit #416','Аудит нагрузки #416')],['https://github.com/ttsnmrz-cmd/tutor-finance/issues/370',ppAdminTr('Backup troubleshooting #370','Диагностика бэкапов #370')]]){
+   const link=ppAdminEl('a','',name);link.href=href;link.target='_blank';link.rel='noopener noreferrer';sources.append(link);
+  }
+  body.append(sources);dialog.append(head,body);page.append(dialog);
+  dialog.addEventListener('close',()=>{dialog.remove();if(button.isConnected)button.focus();},{once:true});
+  dialog.addEventListener('click',event=>{if(event.target===dialog){const rect=dialog.getBoundingClientRect();if(event.clientX<rect.left||event.clientX>rect.right||event.clientY<rect.top||event.clientY>rect.bottom)dialog.close();}});
+  dialog.showModal();close.focus();
+ });
+ return button;
+}
+
 function ppAdminRenderHealth(panel) {
   if(!ppAdminAuthorized()){panel.replaceChildren();return;}
   const snapshot = ppAdminState.health?.owner===window.currentUser.id?ppAdminState.health:null;
@@ -688,6 +934,7 @@ function ppAdminRenderHealth(panel) {
   header.setAttribute('aria-busy',String(!!snapshot?.loading));
   dashboard.append(ppHealthBillingBar(snapshot?.data,billing),ppHealthOverview(snapshot?.data),grid);
   const page=ppAdminEl('div','pp-health-page');
+  actions.append(ppHealthFaqButton(page));
   page.append(header,dashboard);
   page.addEventListener('click',event=>{
     if (!event.target.closest('.pp-health-info')) page.querySelectorAll('.pp-health-info[open]').forEach(x=>x.open=false);
