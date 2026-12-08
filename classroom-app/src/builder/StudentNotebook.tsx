@@ -3,7 +3,7 @@ import type {SupabaseClient} from '@supabase/supabase-js';
 import {RichTextField,ToolIcon} from './RichTextField';
 import {editableText,sanitizeHtml} from './textFormatting';
 import {useLanguage,t} from '../i18n';
-import {createNotebookQueue,type NotebookData} from './notebookQueue';
+import {createNotebookQueue,NOTEBOOK_SAVE_DELAY,type NotebookData,type NotebookDraft} from './notebookQueue';
 
 function plain(html:string){
  const el=document.createElement('div');
@@ -26,7 +26,23 @@ export function StudentNotebook({client,accessToken,onClose,initialText}:{client
  const activeEntry=useRef<HTMLElement>(null);
  useEffect(()=>{if(editing)activeEntry.current?.scrollIntoView({block:'nearest'});},[editing]);
  const [,render]=useReducer(value=>value+1,0);
- const [queue]=useState(()=>createNotebookQueue({
+ const [queue]=useState(()=>{
+  let recoveryKey:string|undefined;
+  const recovery={
+   async read():Promise<NotebookDraft[]>{
+    try{
+     // Never use the bearer token itself as a browser storage key.
+     const hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(accessToken));
+     recoveryKey='pp-notebook-draft:'+Array.from(new Uint8Array(hash),n=>n.toString(16).padStart(2,'0')).join('');
+     const drafts:unknown=JSON.parse(sessionStorage.getItem(recoveryKey)||'[]');
+     if(!Array.isArray(drafts))return [];
+     const html=(x:unknown)=>x===null||typeof x==='string';
+     return drafts.filter(d=>d?.base&&typeof d.base.entry_date==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(d.base.entry_date)&&Number.isSafeInteger(d.base.revision)&&d.base.revision>=0&&html(d.base.content_html)&&html(d.html)).map(d=>({base:{...d.base,content_html:d.base.content_html===null?null:sanitizeHtml(d.base.content_html)},html:d.html===null?null:sanitizeHtml(d.html)}));
+    }catch{return [];}
+   },
+   write(drafts:NotebookDraft[]){if(!recoveryKey)return;if(drafts.length)sessionStorage.setItem(recoveryKey,JSON.stringify(drafts));else sessionStorage.removeItem(recoveryKey);}
+  };
+  return createNotebookQueue({
   async read(){
    const {data,error}=await client.rpc('get_secure_student_notebook',{p_access_token:accessToken});
    if(error)throw error;
@@ -44,7 +60,8 @@ export function StudentNotebook({client,accessToken,onClose,initialText}:{client
    if(!Number.isSafeInteger(revision)||revision<=0)throw Error('Invalid notebook revision');
    return revision;
   },
- },render));
+ },render,recovery);
+ });
  const timer=useRef<ReturnType<typeof setTimeout>|null>(null);
  const mounted=useRef(false);
  const closingRef=useRef(false);
@@ -54,7 +71,8 @@ export function StudentNotebook({client,accessToken,onClose,initialText}:{client
   try{
    const day=await queue.load();
    if(mounted.current){setToday(day);setEditing(null);
-    if(pendingSelection.current){const paragraph=document.createElement('div');paragraph.textContent=pendingSelection.current;const previous=queue.snapshot().entries.find(entry=>entry.entry_date===day)?.content_html||'';change(day,previous+paragraph.outerHTML);pendingSelection.current='';setEditing(day);setSearch('');}
+    if(queue.hasUnsaved()&&queue.snapshot().status!=='conflict')scheduleSave();
+    if(pendingSelection.current){const paragraph=document.createElement('div');paragraph.textContent=pendingSelection.current;const previous=queue.snapshot().entries.find(entry=>entry.entry_date===day)?.content_html||'';change(day,previous+paragraph.outerHTML);void queue.flush();pendingSelection.current='';setEditing(day);setSearch('');}
    }
   }catch{if(mounted.current)setLoadingError(true);}
   finally{if(mounted.current)setLoading(false);}
@@ -65,10 +83,11 @@ export function StudentNotebook({client,accessToken,onClose,initialText}:{client
   window.addEventListener('beforeunload',warn);
   return()=>{mounted.current=false;if(timer.current)clearTimeout(timer.current);if(copyTimer.current)clearTimeout(copyTimer.current);window.removeEventListener('beforeunload',warn);};
  },[queue]);
+ function scheduleSave(){if(timer.current)clearTimeout(timer.current);timer.current=setTimeout(()=>{timer.current=null;if(queue.hasUnsaved())void queue.flush();},NOTEBOOK_SAVE_DELAY);}
+ function flushNow(){if(timer.current)clearTimeout(timer.current);timer.current=null;if(queue.hasUnsaved())void queue.flush();}
  function change(date:string,html:string|null){
   queue.change(date,html===null?null:sanitizeHtml(html));
-  if(timer.current)clearTimeout(timer.current);
-  timer.current=setTimeout(()=>void queue.flush(),650);
+  if(queue.hasUnsaved())scheduleSave();
  }
  async function close(){
   if(closingRef.current)return;
@@ -141,9 +160,9 @@ export function StudentNotebook({client,accessToken,onClose,initialText}:{client
     return <article key={date} ref={open?activeEntry:undefined}>
      <div className="mb-notebook-row">
       <time dateTime={date}>{date===today?t('calendar.today')+' · ':''}{dateLabel(date)}</time>
-      <button type="button" aria-pressed={open} title={open?t('common.done'):t('common.edit')} aria-label={open?t('common.done'):t('common.edit')} onClick={()=>setEditing(open?null:date)}><ToolIcon name={open?'check':'edit'}/></button>
+      <button type="button" aria-pressed={open} title={open?t('common.done'):t('common.edit')} aria-label={open?t('common.done'):t('common.edit')} onClick={()=>{if(editing)flushNow();setEditing(open?null:date);}}><ToolIcon name={open?'check':'edit'}/></button>
       {!!html&&<button type="button" title={copiedDate===date?t('common.copied'):t('common.copy')} aria-label={copiedDate===date?t('common.copied'):t('common.copy')} onClick={()=>void copy(html,date)}><ToolIcon name={copiedDate===date?'check':'copy'}/></button>}
-      {(!!html||entry.revision>0)&&<button type="button" title={t('common.delete')} aria-label={t('common.delete')} onClick={()=>{if(confirm(t('notebook.deleteConfirm'))){change(date,null);setEditing(null);}}} ><ToolIcon name="delete"/></button>}
+      {(!!html||entry.revision>0)&&<button type="button" title={t('common.delete')} aria-label={t('common.delete')} onClick={()=>{if(confirm(t('notebook.deleteConfirm'))){change(date,null);flushNow();setEditing(null);}}} ><ToolIcon name="delete"/></button>}
      </div>
      {open?<RichTextField label={t('portal.notebook')} hideLabel value={plain(html)} html={html}
       onChange={(_,next)=>{if(html||plain(next).trim())change(date,next);}}
@@ -152,7 +171,7 @@ export function StudentNotebook({client,accessToken,onClose,initialText}:{client
       </div>}/>:<div className="mb-notebook-entry mb-notebook-summary">{plain(html)}</div>}
     </article>;
    })}
-   <button type="button" className="primary mb-notebook-new" disabled={editing===today||loading||loadingError} onClick={()=>{setSearch('');setEditing(today);}}>{visible.some(entry=>entry.entry_date===today)?t('notebook.todayEntry'):t('notebook.newEntry')}</button>
+   <button type="button" className="primary mb-notebook-new" disabled={editing===today||loading||loadingError} onClick={()=>{if(editing)flushNow();setSearch('');setEditing(today);}}>{visible.some(entry=>entry.entry_date===today)?t('notebook.todayEntry'):t('notebook.newEntry')}</button>
   </div>}
  </section>;
 }
