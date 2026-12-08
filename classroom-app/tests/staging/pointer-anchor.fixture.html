@@ -123,6 +123,25 @@ try{
  document.querySelector('#pointerDone').click();check(!disabledPackets.includes('pointer'),'closing Draw emitted a cursor');
  window.removeEventListener('classroom:annotation',trackDisabled);disabledApi.destroy();
  check(!MOVING_POINTER_SYNC_ENABLED&&!allowsPointerEvent('pointer')&&allowsPointerEvent('annotations')&&allowsPointerEvent('annotations-preview'),'legacy cursor gate must preserve drawing');
- document.querySelector('#result').textContent='PASS semantic anchors, drawing-only cursor silence, marker and legacy transport gate';
+  // Transient mode publishes one 2-point line, no intermediate coordinates or old marks.
+ disabledPanel.querySelectorAll('select').forEach(el=>el.remove());
+ [...disabledPanel.querySelectorAll('button')].filter(el=>el.textContent==='Undo').forEach(el=>el.remove());
+ const transient=mountPointer({clip:true,bidirectional:true,fixedWidth:true,drawingOnly:true,temporaryOnly:true});
+ transient.setRole('teacher');transient.setActivity('exercise-a');
+ const delta=[];const trackDelta=e=>delta.push(e.detail);window.addEventListener('classroom:annotation',trackDelta);
+ document.querySelector('#drawingToolsToggle').click();
+ layer.style.pointerEvents='auto';
+ fire('pointerdown',bx2,by2);for(let i=1;i<=30;i++)fire('pointermove',bx2+i*2,by2);check(!delta.length,'intermediate line sent');
+ fire('pointerup',bx2+60,by2);
+ check(delta.length===1&&delta[0].type==='annotations'&&delta[0].payload.temporaryDelta===true&&delta[0].payload.shapes.length===1,'line must send a single delta');
+ const line=delta[0].payload.shapes[0];check(line.points.length===2&&line.tool==='underline'&&line.expiresAt-Date.now()>11000,'line must have two endpoints and 12-second expiry');
+ check(transient.highlightRange(selected)&&delta.length===2&&delta[1].payload.shapes.length===1,'marker must publish independently');
+ transient.setRole('student');transient.setRemoteShapes('teacher',[{...line,id:'short-line',expiresAt:Date.now()+100}],true);transient.setRemoteShapes('teacher',[{...delta[1].payload.shapes[0],id:'short-marker',expiresAt:Date.now()+250}],true);
+ check(layer.querySelectorAll('path').length>=2&&nativeHighlight()?.size,'delta merge lost previous line');
+ await new Promise(resolve=>setTimeout(resolve,150));check(layer.querySelectorAll('path').length===1,'remote line did not expire independently');
+ await new Promise(resolve=>setTimeout(resolve,150));check(layer.querySelectorAll('path').length===1,'marker expiry affected local line');
+ transient.setActivity('exercise-b');check(!layer.children.length&&!nativeHighlight(),'marks leaked to next exercise');
+ window.removeEventListener('classroom:annotation',trackDelta);transient.destroy();
+ document.querySelector('#result').textContent='PASS semantic anchors, cursor silence, transient two-point underline and marker deltas';
 }catch(e){document.querySelector('#result').textContent='FAIL '+e.message}
 </script></html>

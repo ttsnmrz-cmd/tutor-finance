@@ -12,7 +12,6 @@ import {LessonPace} from './LessonPace';
 import {calendarLessonClock,calendarElapsed,lessonTimerVisible,type CalendarLessonTiming,type PacePlan} from '../planning/lessonPace';
 import {mountPointer,supportsTextHighlight} from '../blocks/pointer-engine.js';
 import {captureTextHighlight} from '../blocks/pointer-anchor.js';
-import {compactAnnotationTools} from '../blocks/compactAnnotationTools';
 import {RichTextField} from './RichTextField';
 import {sanitizeHtml} from './textFormatting';
 import {SelectionPopup} from './SelectionPopup';
@@ -71,7 +70,7 @@ export function PreviewSelectionActions({studentMode=false,canHighlight=false}:{
 
 /** Adapter around the existing Pointer engine and LiveWorkspace manual timer algorithm. */
 export function PreviewControls({activeId,scopeKey,onNotes,studentMode=false,liveSessionId,followEnabled=false,studentAway=false,studentPositionKnown=true,onToggleFollow,onBringHere,onFillers,fillersOpen=false,onBuilder,durationMinutes=60,autoStartAllowed=true,pacePlan,paceScope='',paceTarget,calendarLesson}:{calendarLesson?:CalendarLessonTiming;paceTarget?:HTMLDivElement|null;pacePlan?:PacePlan|null;paceScope?:string;autoStartAllowed?:boolean;durationMinutes?:number;onBuilder?:()=>void;activeId:string;scopeKey:string;onNotes:()=>void;studentMode?:boolean;liveSessionId?:string;followEnabled?:boolean;studentAway?:boolean;studentPositionKnown?:boolean;onToggleFollow?:()=>void;onBringHere?:()=>void;onFillers?:()=>void;fillersOpen?:boolean}){
- const engine=useRef<(ReturnType<typeof mountPointer>&{destroy:()=>void})|null>(null),activity=useRef(activeId),drawings=useRef(new Map<string,unknown[]>());
+ const engine=useRef<(ReturnType<typeof mountPointer>&{destroy:()=>void})|null>(null),activity=useRef(activeId);
  const timer=useRef({seconds:0,started:0}),[manualElapsed,setElapsed]=useState(0),[manualRunning,setRunning]=useState(false),[clockNow,setClockNow]=useState(()=>Date.now());
  const timerKey=liveSessionId?'pp-live-lesson-timer:'+liveSessionId:scopeKey+':timer';
  const [calendarDuration,setCalendarDuration]=useState<{session:string;minutes:number;lesson:CalendarLessonTiming}|null>(null);
@@ -114,35 +113,35 @@ export function PreviewControls({activeId,scopeKey,onNotes,studentMode=false,liv
  const remaining=targetMinutes*60-elapsed;
  const timerPhase=remaining<=0?'expired':remaining<=300?'warning':'normal';
 
- const requestAnnotations=useRef<()=>void>(()=>{});
+ const [markerActive,setMarkerActive]=useState(false);
+ const markerRef=useRef(false);
+ function markerMode(value:boolean){markerRef.current=value;setMarkerActive(value);}
+ function markSelection(){const selection=getSelection();if(!selection?.rangeCount||selection.isCollapsed)return false;if(!engine.current?.highlightRange(selection.getRangeAt(0)))return false;selection.removeAllRanges();markerMode(false);return true;}
+ useEffect(()=>{const mark=(event:Event)=>{if(!markerRef.current)return;const root=document.getElementById('activity');if(event.target instanceof Node&&root?.contains(event.target))markSelection();};const cancel=(event:KeyboardEvent)=>{if(event.key==='Escape')markerMode(false);else if(event.key==='Shift')mark(event);};document.addEventListener('pointerup',mark);document.addEventListener('keyup',cancel);return()=>{document.removeEventListener('pointerup',mark);document.removeEventListener('keyup',cancel);};},[]);
  useEffect(()=>{
-  const api=mountPointer({clip:true,bidirectional:true,fixedWidth:true,drawingOnly:!!liveSessionId}) as ReturnType<typeof mountPointer>&{destroy:()=>void};
-  engine.current=api;api.setRole(studentMode?'student':'teacher');api.setActivity(activity.current,drawings.current.get(activity.current)||[]);
-  const compact=compactAnnotationTools(),sender=crypto.randomUUID(),role=studentMode?'student':'teacher';
+  const api=mountPointer({clip:true,bidirectional:true,fixedWidth:true,drawingOnly:true,temporaryOnly:true}) as ReturnType<typeof mountPointer>&{destroy:()=>void};
+  engine.current=api;api.setRole(studentMode?'student':'teacher');api.setActivity(activity.current,[]);
+  const sender=crypto.randomUUID(),role=studentMode?'student':'teacher';
   const parts=scopeKey.split(':'),snapshot=studentMode?(parts[0]==='student'&&parts[2]!=='legacy'?parts[2]:null):(parts[0]==='live-snapshot'?parts[1]:null),participant=studentMode?parts[3]:parts[2];
   const channel=liveSessionId?guardedClassroomChannel(liveSessionId,'pointer-sync',studentMode):null;
   let connected=false;
   const publish=(type:string,data:Record<string,unknown>)=>{if(connected&&channel)void channel.send({type:'broadcast',event:'pointer-sync',payload:{...data,type,sender,role,snapshot,participant}});};
-  const request=()=>publish('request-annotations',{activity:activity.current});
-  requestAnnotations.current=request;
   const receive=({payload}:{payload:any})=>{
    if(!payload||payload.sender===sender||typeof payload.sender!=='string'||payload.activity!==activity.current)return;
    if(snapshot&&payload.snapshot!==snapshot)return;
    if(payload.role!==(studentMode?'teacher':'student'))return;
    if(!studentMode&&snapshot&&payload.participant!==participant)return;
-   if(payload.type==='request-annotations'){publish('annotations',{activity:activity.current,shapes:drawings.current.get(activity.current)||[]});return;}
-   if(payload.type==='annotations'||payload.type==='annotations-preview')api.setRemoteShapes(payload.sender,Array.isArray(payload.shapes)?payload.shapes:[]);
+   if(payload.type==='annotations')api.setRemoteShapes(payload.sender,Array.isArray(payload.shapes)?payload.shapes:[],payload.temporaryDelta===true);
   };
-  channel?.on('broadcast',{event:'pointer-sync'},receive).subscribe(status=>{connected=status==='SUBSCRIBED';if(connected){request();publish('annotations',{activity:activity.current,shapes:drawings.current.get(activity.current)||[]});}});
+  channel?.on('broadcast',{event:'pointer-sync'},receive).subscribe(status=>{connected=status==='SUBSCRIBED';});
   const annotations=(e:Event)=>{
    const data=(e as CustomEvent).detail;if(!data?.payload||data.payload.activity!==activity.current)return;
-   if(data.type==='annotations')drawings.current.set(activity.current,data.payload.shapes);
-   if(['annotations','annotations-preview'].includes(data.type))publish(data.type,data.payload);
+   if(data.type==='annotations'&&data.payload.temporaryDelta===true)publish(data.type,data.payload);
   };
   window.addEventListener('classroom:annotation',annotations);
-  return()=>{connected=false;requestAnnotations.current=()=>{};window.removeEventListener('classroom:annotation',annotations);if(channel)channel.close();compact();api.destroy();engine.current=null;};
+  return()=>{connected=false;window.removeEventListener('classroom:annotation',annotations);if(channel)channel.close();api.destroy();engine.current=null;};
  },[liveSessionId,studentMode,scopeKey]);
- useEffect(()=>{activity.current=activeId;engine.current?.setActivity(activeId,drawings.current.get(activeId)||[]);requestAnnotations.current();},[activeId]);
+ useEffect(()=>{activity.current=activeId;markerMode(false);engine.current?.setActivity(activeId,[]);},[activeId]);
  useEffect(()=>{
   if(studentMode||calendarStart!==undefined)return;
   timer.current={seconds:0,started:0};
@@ -163,7 +162,7 @@ export function PreviewControls({activeId,scopeKey,onNotes,studentMode=false,liv
  function toggleTimer(){const t=timer.current;if(t.started){t.seconds+=Math.floor((Date.now()-t.started)/1000);t.started=0;}else t.started=Date.now();setElapsed(t.seconds);setRunning(!!t.started);try{localStorage.setItem(timerKey,JSON.stringify(t));}catch{}}
  const pointerTarget=studentMode?document.querySelector<HTMLElement>('#student-live-material[data-compact-student-live] [data-pp-live-pointer]'):null;
  const actionsTarget=studentMode?document.querySelector<HTMLElement>('#student-live-material[data-compact-student-live] [data-pp-live-actions]'):null;
- const pointerControls=<div id="pointerToolbar" className="mb-preview-pointer"><button type="button" className="mb-annotation-toggle" id={liveSessionId?"drawingToolsToggle":"pointerToggle"} aria-label={liveSessionId?(document.documentElement.lang==="ru"?"Рисование":"Draw"):t('live.pointer')} title={liveSessionId?(document.documentElement.lang==="ru"?"Рисование":"Draw"):t('live.pointer')} aria-pressed="false" aria-controls="pointerTools" aria-expanded="false"><svg aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="m13.5 6.5 4 4M4 20l4.8-1 11-11a2.8 2.8 0 0 0-4-4l-11 11L4 20Z"/></svg></button><div id="pointerTools" hidden><button id="drawToggle" aria-pressed="false">{t('live.draw')}</button><button id="clearMarks">{t('common.clear')}</button><button id="pointerDone">{t('common.done')}</button></div></div>;
+ const pointerControls=<div id="pointerToolbar" className="mb-preview-pointer pp-temporary-annotation-tools" data-marker-active={markerActive?'true':undefined}>{!studentMode&&<button type="button" className="mb-annotation-toggle" id="temporaryMarkerToggle" aria-label={t('format.highlight')} title={t('format.highlight')+' · 12 s'} aria-pressed={markerActive} disabled={!autoStartAllowed||!supportsTextHighlight()} onMouseDown={e=>e.preventDefault()} onClick={()=>{engine.current?.cancelDrawing();if(markerRef.current){markerMode(false);return;}if(!markSelection())markerMode(true);}}><svg aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="m8 15 8-11 5 4-8 11zM6 14l6 5-5 3H2z"/></svg></button>}<button type="button" className="mb-annotation-toggle" id="drawingToolsToggle" aria-label={t('format.underline')} title={t('format.underline')+' · 12 s'} aria-pressed="false" disabled={!autoStartAllowed} onClickCapture={()=>markerMode(false)}><svg aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d="M4 17h16"/></svg></button><div id="pointerTools" hidden><button id="drawToggle" aria-pressed="false" type="button"/><button id="clearMarks" type="button"/><button id="pointerDone" type="button"/></div></div>;
  const scheduledTimer=calendar&&<div className="mb-preview-timer pp-calendar-timer" data-timer-phase={timerPhase} data-timer-running={running?'true':'false'} title={document.documentElement.lang==='ru'?'Время от начала урока по расписанию · '+targetMinutes+' мин':'Time since scheduled lesson start · '+targetMinutes+' min'}><output aria-label={t('settings.timer')}>{String(Math.floor(elapsed/60)).padStart(2,'0')}:{String(elapsed%60).padStart(2,'0')}</output></div>;
  const studentActions=<>{studentMode&&scheduledTimer}{studentMode&&notebookAvailable()&&typeof (window as NotebookBridge).ppOpenStudentVocabulary==='function'&&<StudentVocabularyButton showLabel={!!actionsTarget}/>} {studentMode&&notebookAvailable()&&<QuickNotebookButton/>}</>;
  return <>{pointerTarget&&createPortal(pointerControls,pointerTarget)}{actionsTarget&&createPortal(studentActions,actionsTarget)}<div className="mb-preview-controls" hidden={!!pointerTarget&&!!actionsTarget}>{!actionsTarget&&studentActions}{!pointerTarget&&pointerControls}{!studentMode&&(studentAway?<button type="button" className="mb-bring-here" disabled={!liveSessionId} title={liveSessionId?(document.documentElement.lang==='ru'?'Ученик на другом упражнении. Вернуть сюда?':'Student is on another exercise. Bring them here?'):t('live.followRequiresSession')} aria-label={document.documentElement.lang==='ru'?'Ученик на другом упражнении — вернуть сюда':'Student is on another exercise — bring here'} onClick={onBringHere}>↪ {t('live.bringHere')}</button>:<button className={followEnabled&&studentPositionKnown?'is-following':''} disabled={!liveSessionId} aria-pressed={followEnabled} title={liveSessionId?ui(followEnabled?'Student follows your exercise':'Follow me'):t('live.followRequiresSession')} onClick={onToggleFollow}>◉ {followEnabled&&!studentPositionKnown?(document.documentElement.lang==='ru'?'Ожидаем ученика…':'Waiting for student…'):ui(followEnabled?'Following':'Follow me')}</button>)}{!studentMode&&<button type="button" className={fillersOpen?'mb-fillers-toggle active':'mb-fillers-toggle'} aria-pressed={fillersOpen} onClick={onFillers}>🎲 {t('live.fillers')}</button>}{!studentMode&&showTimer&&(scheduledTimer||<div className="mb-preview-timer" data-timer-phase={timerPhase} data-timer-running={running?'true':'false'} title={document.documentElement.lang==='ru'?'Длительность урока: '+targetMinutes+' мин':'Lesson duration: '+targetMinutes+' min'}><output aria-label={t('settings.timer')}>{String(Math.floor(elapsed/60)).padStart(2,'0')}:{String(elapsed%60).padStart(2,'0')}</output><button type="button" onClick={toggleTimer}>{ui(running?'Pause':'Start')}</button><button type="button" onClick={resetTimer} title={t('common.reset')} aria-label={t('common.reset')}>↻</button></div>)}{!studentMode&&onBuilder&&<button type="button" className="mb-preview-back" onClick={onBuilder}>✎ {t('builder.back')}</button>}{!studentMode&&pacePlan&&paceTarget&&createPortal(<LessonPace key={paceScope} scope={paceScope} plan={pacePlan} elapsed={elapsed} targetMinutes={targetMinutes} running={running} embedded/>,paceTarget)}{!studentMode&&<button className="mb-notes-mobile-toggle" onClick={onNotes}><NotebookIcon/>{t('live.notes')}</button>}</div>{createPortal(<><svg id="annotationLayer" className="mb-preview-annotation" aria-hidden="true" style={{position:"fixed",inset:0,width:"100vw",height:"100dvh",zIndex:100011}}/><div id="teacherPointer" className="mb-preview-pointer-dot" style={{position:"fixed",zIndex:100012,pointerEvents:'none'}} hidden/></>,document.body)}</>;
