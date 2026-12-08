@@ -1,13 +1,15 @@
 import {localizedExerciseType} from './exerciseTypeMessages';
-import {t} from '../i18n';
+import {t,useLanguage} from '../i18n';
 import type {Plan,Stage} from '../planning/model';
 import {lessonTiming,sectionTiming,minutesOf} from '../planning/lessonTiming';
 import {exerciseLabel} from './commands';
 import './lessonTiming.css';
 export function MinutesInput({value,onChange,label}:{value:number;onChange:(minutes:number)=>void;label:string}){
+ useLanguage();
  return <label className="pp-minutes-input"><span>{label}</span><input type="number" aria-label={label} min={0} step="any" inputMode="decimal" value={minutesOf(value)||''} placeholder="—" onChange={e=>{const n=e.target.value===''?0:Number(e.target.value);if(Number.isFinite(n)&&n>=0)onChange(n);}}/><span>{t('calendar.minutes')}</span></label>;
 }
 export function LessonTimingSummary({plan,onChange}:{plan:Plan;onChange?:(plan:Plan)=>void}){
+ useLanguage();
  const timing=lessonTiming(plan),unit=(' '+t('calendar.minutes'));
  const fmt=(n:number)=>String(Math.round(n*100)/100)+unit;
  const missing=timing.sections.some(s=>!s.planned||!s.count||s.untimed>0)||timing.unassigned>0;
@@ -22,6 +24,7 @@ export function LessonTimingSummary({plan,onChange}:{plan:Plan;onChange?:(plan:P
  </section>;
 }
 export function SectionTimingEditor({plan,section,onChange}:{plan:Plan;section:Stage;onChange:(minutes:number)=>void}){
+ useLanguage();
  const timing=sectionTiming(plan,section);
  return <section className="pp-timing-summary pp-stage-timing">
  <MinutesInput label={t('methodology.sectionBudget')} value={section.minutes} onChange={onChange}/>
