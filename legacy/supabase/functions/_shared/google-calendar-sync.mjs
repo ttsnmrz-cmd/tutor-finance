@@ -58,3 +58,30 @@ export function planLinkedCalendarSync(context){
  }
  return rows;
 }
+
+// Pilot: only one existing lesson's start may change. Duration, Meet and
+// event ID changes are deliberately left for a separate, reviewed slice.
+export function manualMoveReviews(context){
+ const proposals=planLinkedCalendarSync(context);
+ const scope=x=>x.teacherId===context.teacherId&&x.connectionId===context.connectionId&&x.calendarId===context.calendarId;
+ const events=context.events.map(normalizeEvent).filter(Boolean);
+ return proposals.map(p=>{
+  if(p.action!=='candidate_update'||p.oldStartMs===p.newStartMs||p.oldDuration!==p.newDuration||p.meetChanged)return p;
+  const link=context.links.find(l=>scope(l)&&String(l.lessonId)===p.lessonId);
+  const event=events.find(e=>e.eventId===link?.eventId&&e.occurrenceKey===link.occurrenceKey);
+  const lesson=context.lessons.find(l=>l.teacherId===context.teacherId&&String(l.id)===p.lessonId);
+  if(!event||!lesson||!link||event.etag===link.lastGoogleEtag)return p;
+  return {...p,review:{lessonId:p.lessonId,eventId:link.eventId,occurrenceKey:link.occurrenceKey,
+   studentId:lesson.studentId,oldEtag:link.lastGoogleEtag,newEtag:event.etag,
+   oldStartMs:p.oldStartMs,newStartMs:p.newStartMs,duration:p.oldDuration}};
+ });
+}
+export function validateManualMove(context,choice){
+ const fields=['lessonId','eventId','occurrenceKey','studentId','oldEtag','newEtag','oldStartMs','newStartMs','duration'];
+ if(!choice||typeof choice.lessonId!=='string')throw Error('stale_move_review');
+ const matches=manualMoveReviews(context).filter(p=>p.lessonId===choice.lessonId&&p.review);
+ if(matches.length!==1||fields.some(k=>choice[k]!==matches[0].review[k]))throw Error('stale_move_review');
+ const review=matches[0].review;
+ const event=context.events.map(normalizeEvent).find(e=>e&&e.eventId===review.eventId&&e.occurrenceKey===review.occurrenceKey);
+ return {...review,kind:event.bindingKind,googleId:event.bindingId,meetUrl:event.meetUrl};
+}

@@ -4,7 +4,7 @@ on:
     branches: [refactor-modules]
     paths:
       - 'legacy/supabase/functions/_shared/google-calendar-*.mjs'
-      - 'legacy/supabase/drafts/20261207_google_calendar_*.sql'
+      - 'legacy/supabase/drafts/*_google_calendar_*.sql'
       - 'legacy/supabase/functions/google-calendar-connect/**'
       - 'tests/google-calendar-*.test.mjs'
       - '.github/workflows/check-google-calendar.yml'

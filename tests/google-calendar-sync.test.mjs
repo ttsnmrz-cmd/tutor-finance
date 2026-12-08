@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {planLinkedCalendarSync} from '../legacy/supabase/functions/_shared/google-calendar-sync.mjs';
+import {planLinkedCalendarSync,manualMoveReviews,validateManualMove} from '../legacy/supabase/functions/_shared/google-calendar-sync.mjs';
 import {normalizeEvent} from '../legacy/supabase/functions/_shared/google-calendar-core.mjs';
 const scope={teacherId:'t',connectionId:'c',calendarId:'cal'};
 const now=Date.parse('2026-12-07T08:00:00Z');
@@ -42,4 +42,17 @@ test('local and mapped Google collisions, foreign teachers and duplicate identit
  assert.equal(plan({events:[moved,{...moved,id:'b',recurringEventId:'other-series'}],bindings:[binding,{...binding,googleId:'other-series'}]})[0].reason,'overlapping_lesson');
  assert.equal(plan({events:[moved,{...moved,id:'duplicate'}]})[0].reason,'duplicate_google_event');
  assert.deepEqual(plan({links:[{...link,teacherId:'other'}]}),[]);
+});
+
+test('manual pilot only approves a time move with unchanged duration, room and event ID',()=>{
+ const review=manualMoveReviews(context)[0].review;
+ assert.ok(review);
+ assert.equal(validateManualMove(context,{...review,meetUrl:'https://evil.example'}).meetUrl,original.hangoutLink);
+ for(const patch of [{etag:'v3'},{hangoutLink:undefined},{end:date(start+14400000)},{id:'different'}]){
+  assert.throws(()=>validateManualMove({...context,events:[{...moved,...patch}]},review),/stale_move_review/);
+ }
+ assert.throws(()=>validateManualMove({...context,lessons:[{...lesson,startMs:start+60000}]},review),/stale_move_review/);
+ assert.throws(()=>validateManualMove(context,{...review,newStartMs:review.newStartMs+60000}),/stale_move_review/);
+ assert.throws(()=>validateManualMove({...context,events:[{id:'a',status:'cancelled'}]},review),/stale_move_review/);
+ assert.throws(()=>validateManualMove({...context,links:[{...link,lastGoogleEtag:'v2',lastSyncedStartMs:review.newStartMs}],lessons:[{...lesson,startMs:review.newStartMs}]},review),/stale_move_review/);
 });
