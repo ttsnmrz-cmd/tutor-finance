@@ -1393,6 +1393,25 @@ try{
  flushSync(()=>drivePlay.click());
  check(holder.querySelector('iframe')?.getAttribute('src')===driveExpected,'Drive iframe URL incorrect');
  check(holder.querySelector('.mb-media-card p')?.textContent==='Drive caption','Drive caption missing');
+ const audioDrive={...driveBlock,externalMedia:[{...driveBlock.externalMedia[0],kind:'audio'}]};
+ mount(React.createElement(MediaPreview,{key:'drive-audio-preview',block:audioDrive,scope:''}));
+ const compact=holder.querySelector('.mb-drive-audio'),poster=compact.querySelector('button');
+ check(poster.getBoundingClientRect().height<=113&&compact.getBoundingClientRect().height<=113,'audio poster overflows its compact container');
+ flushSync(()=>poster.click());
+ check(compact.querySelector('iframe').getBoundingClientRect().height<=161&&compact.getBoundingClientRect().height<=161,'audio iframe overflows its compact container');
+ let mediaDraft={...base,id:'media-kind-test',type:'video',content:'',items:[],externalMedia:[]};
+ function MediaKindFixture(){const [block,setBlock]=useState(mediaDraft);return React.createElement(MediaEditor,{block,scope:'',onChange:next=>{mediaDraft=next;setBlock(next);}});}
+ mount(React.createElement(MediaKindFixture));
+ check(holder.querySelector('.mb-media-upload-button').disabled&&holder.querySelector('.mb-media-link-button').disabled,'media type must be chosen first');
+ const audioChoice=holder.querySelector('.mb-media-kind button');
+ flushSync(()=>audioChoice.click());
+ check(audioChoice.getAttribute('aria-pressed')==='true'&&!holder.querySelector('.mb-media-upload-button').disabled,'audio type must enable upload');
+ const input=holder.querySelector('.mb-media-add-row input');
+ flushSync(()=>{Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(input,driveShare);input.dispatchEvent(new Event('input',{bubbles:true}));});
+ flushSync(()=>holder.querySelector('.mb-media-link-button').click());
+ check(mediaDraft.externalMedia[0]?.kind==='audio','chosen audio type not persisted for Drive');
+ const existingType=holder.querySelector('.mb-drive-kind');
+ check(existingType&&existingType.nextElementSibling.classList.contains('mb-drive-audio'),'existing Drive type must precede player');
  // Typed homework uses the same authored prompt fallback as text gaps.
  const typedHomework={...typed,id:'typed-homework',content:'She __. They __.',items:[{prompt:'works'},{prompt:'work'}]};
  mount(React.createElement(ExercisePreview,{key:'typed-homework',plan:plan(typedHomework),selected:typedHomework.id,scopeKey:'homework:typed-homework',studentMode:true,homework:{answers:{'typed-homework:answers':{0:'WORKS.',1:'wrong'}},readOnly:false,onChange:()=>{}},onBack:()=>{}}));

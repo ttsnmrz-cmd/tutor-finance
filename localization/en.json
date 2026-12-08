@@ -721,5 +721,7 @@
   "bulk.switch.formatPreview": "Manual Input will apply these changes; some original formatting may be lost.",
   "bulk.switch.assets": "Manual Input opened without removing images or answer fields. Your changes remain in the Bulk Edit draft.",
   "bulk.switch.assetsPreview": "Switching is available. To protect images and answer fields, changes will remain in the Bulk Edit draft.",
-  "bulk.switch.syntaxPreview": "Manual Input is available. If you switch now, this unfinished draft will remain in Bulk Edit."
+  "bulk.switch.syntaxPreview": "Manual Input is available. If you switch now, this unfinished draft will remain in Bulk Edit.",
+  "media.selectType": "Choose audio or video",
+  "media.typeMismatch": "Choose a file or link matching the selected media type."
 }

@@ -723,7 +723,9 @@ export const sharedMessages = {
     "bulk.switch.formatPreview": "Manual Input will apply these changes; some original formatting may be lost.",
     "bulk.switch.assets": "Manual Input opened without removing images or answer fields. Your changes remain in the Bulk Edit draft.",
     "bulk.switch.assetsPreview": "Switching is available. To protect images and answer fields, changes will remain in the Bulk Edit draft.",
-    "bulk.switch.syntaxPreview": "Manual Input is available. If you switch now, this unfinished draft will remain in Bulk Edit."
+    "bulk.switch.syntaxPreview": "Manual Input is available. If you switch now, this unfinished draft will remain in Bulk Edit.",
+    "media.selectType": "Choose audio or video",
+    "media.typeMismatch": "Choose a file or link matching the selected media type."
   },
   "ru": {
     "navigation.dashboard": "Главная",
@@ -1448,7 +1450,9 @@ export const sharedMessages = {
     "bulk.switch.formatPreview": "При переходе изменения применятся. Часть оформления может потеряться.",
     "bulk.switch.assets": "Ручной ввод открыт без удаления картинок и полей ответов. Изменения остались в черновике массового ввода.",
     "bulk.switch.assetsPreview": "Переключение доступно. Чтобы не потерять картинки и поля ответов, изменения останутся в черновике массового ввода.",
-    "bulk.switch.syntaxPreview": "Ручной ввод доступен. При переходе незавершённый черновик останется в массовом вводе."
+    "bulk.switch.syntaxPreview": "Ручной ввод доступен. При переходе незавершённый черновик останется в массовом вводе.",
+    "media.selectType": "Выберите аудио или видео",
+    "media.typeMismatch": "Выберите файл или ссылку, соответствующие выбранному типу медиа."
   },
   "pl": {
     "navigation.dashboard": "Pulpit",
@@ -2173,7 +2177,9 @@ export const sharedMessages = {
     "bulk.switch.formatPreview": "Przejście do trybu ręcznego zastosuje zmiany; część formatowania może zostać utracona.",
     "bulk.switch.assets": "Tryb ręczny otwarto bez usuwania obrazów i pól odpowiedzi. Zmiany pozostały w szkicu.",
     "bulk.switch.assetsPreview": "Przełączenie jest dostępne. Zmiany pozostaną w szkicu, aby chronić obrazy i pola odpowiedzi.",
-    "bulk.switch.syntaxPreview": "Tryb ręczny jest dostępny. Po przełączeniu niedokończony szkic pozostanie w edycji zbiorczej."
+    "bulk.switch.syntaxPreview": "Tryb ręczny jest dostępny. Po przełączeniu niedokończony szkic pozostanie w edycji zbiorczej.",
+    "media.selectType": "Wybierz audio lub wideo",
+    "media.typeMismatch": "Wybierz plik lub link zgodny z wybranym typem multimediów."
   }
 } as const;
 export type SharedMessageId = keyof typeof sharedMessages.en;
