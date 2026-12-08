@@ -5,6 +5,7 @@ import {listTeachingCalendars} from "../_shared/google-calendar-list.mjs";
 import {listCalendarWindow} from "../_shared/google-calendar-reader.mjs";
 import {normalizeEvent} from "../_shared/google-calendar-core.mjs";
 import {manualCancellationReviews,validateManualMove,validateManualCancellation} from "../_shared/google-calendar-sync.mjs";
+import {activationReview} from "../_shared/google-calendar-activation.mjs";
 import {mappingPreview,validateMappingChoice,validateExistingLessonLinks,validateNewLessonImports} from "../_shared/google-calendar-mapping.mjs";
 const site=Deno.env.get("GOOGLE_CALENDAR_SITE_ORIGIN")||"";
 const cors={"Access-Control-Allow-Origin":site,"Access-Control-Allow-Headers":"authorization, x-client-info, apikey, content-type","Access-Control-Allow-Methods":"POST, OPTIONS","Vary":"Origin"};
@@ -75,29 +76,42 @@ Deno.serve(async req=>{
    const grant=await finishCalendarAuthorization({config,key,teacherId,state:body.state,browserProof:body.browserProof,code:body.code,signal,consumePending:async q=>rpc("consume",{generation,stateHash:q.stateHash,proofHash:q.proofHash})});
    return reply(await rpc("save_grant",{generation:grant.generation,googleSubject:grant.googleSubject,refreshBox:grant.refreshBox}));
   }
-  if(!["calendars","select","events","mapping","sync_preview","confirm_move","confirm_cancel","save_binding","confirm_links","confirm_imports"].includes(String(body.action)))return reply({code:"invalid_action"},400);
+  if(!["calendars","select","events","mapping","sync_preview","activation_preview","activate","confirm_move","confirm_cancel","save_binding","confirm_links","confirm_imports"].includes(String(body.action)))return reply({code:"invalid_action"},400);
   if(body.action==="select"&&status.setup!=="consented")return reply({code:"calendar_selection_not_eligible"},409);
-  if(["events","mapping","sync_preview","confirm_move","confirm_cancel","save_binding","confirm_links","confirm_imports"].includes(String(body.action))&&(!status.calendarId||!["authorized","review_ready","active"].includes(status.setup)))return reply({code:"calendar_not_selected"},409);
+  if(["events","mapping","sync_preview","activation_preview","activate","confirm_move","confirm_cancel","save_binding","confirm_links","confirm_imports"].includes(String(body.action))&&(!status.calendarId||!["authorized","review_ready","active"].includes(status.setup)))return reply({code:"calendar_not_selected"},409);
   if(["save_binding","confirm_links","confirm_imports"].includes(String(body.action))&&(body.generation!==generation||status.mode!=="native"||status.setup!=="authorized"))return reply({code:"stale_calendar_generation"},409);
   if(body.action==="confirm_move"&&(env("GOOGLE_CALENDAR_MANUAL_MOVE_ENABLED")!=="true"||status.mode!=="native"||status.setup!=="authorized"||body.confirmed!==true||body.generation!==generation))return reply({code:"move_not_eligible"},409);
   if(body.action==="confirm_cancel"&&(env("GOOGLE_CALENDAR_MANUAL_CANCEL_ENABLED")!=="true"||status.mode!=="native"||status.setup!=="authorized"||body.confirmed!==true||body.cancelStatus!=="cancelled_free"||body.generation!==generation))return reply({code:"cancel_not_eligible"},409);
+  if(["activation_preview","activate"].includes(String(body.action))){
+   if(env("GOOGLE_CALENDAR_ACTIVATION_ENABLED")!=="true"||status.mode!=="native"||status.setup!=="authorized")return reply({code:"activation_not_eligible"},409);
+   if(body.action==="activate"&&(body.confirmed!==true||body.generation!==generation||typeof body.previewId!=="string"))return reply({code:"stale_activation_review"},409);
+  }
   const grant=await rpc("grant",{generation});
   const accessToken=await refreshCalendarAccess({config,key,teacherId,googleSubject:grant.googleSubject,refreshBox:grant.refreshBox,signal});
   // Compare-and-swap only if Google rotated the refresh token. Reject an
   // in-flight operation after disconnect or grant replacement.
   if(accessToken.refreshBox!==grant.refreshBox)await rpc("rotate",{generation,googleSubject:grant.googleSubject,oldRefreshBox:grant.refreshBox,refreshBox:accessToken.refreshBox});
   const assertCurrent=async()=>{const current=await rpc("status");if(current.generation!==generation)throw Error("stale_calendar_generation");};
-  if(["events","mapping","sync_preview","confirm_move","confirm_cancel","save_binding","confirm_links","confirm_imports"].includes(String(body.action))){
+  if(["events","mapping","sync_preview","activation_preview","activate","confirm_move","confirm_cancel","save_binding","confirm_links","confirm_imports"].includes(String(body.action))){
    const start=new Date(),end=new Date(start.getTime()+60*86400000);
    const events=await listCalendarWindow({accessToken:accessToken.accessToken,calendarId:status.calendarId,timeMin:start.toISOString(),timeMax:end.toISOString(),signal});
    await assertCurrent();
    if(body.action==="events")return reply({events:events.map(normalizeEvent).filter(e=>e&&e.status==="confirmed"&&e.startMs>=start.getTime()),windowDays:60});
    const context=await rpc("mapping_context",{generation});
    // The database also rejects stale or suppressed links in the write transaction.
-   if(["mapping","save_binding","confirm_links","confirm_imports"].includes(String(body.action))){
+   if(["mapping","activation_preview","activate","save_binding","confirm_links","confirm_imports"].includes(String(body.action))){
     const {data:suppressions,error}=await db.rpc("pp_google_calendar_suppressions",{p_teacher:teacherId,p_connection:status.connectionId,p_calendar:status.calendarId,p_generation:generation});
     if(error||!Array.isArray(suppressions))throw Error("calendar_store_failed");
     context.suppressions=suppressions;
+   }
+   if(body.action==="activation_preview"||body.action==="activate"){
+    const review=await activationReview({...context,teacherId,connectionId:status.connectionId,calendarId:status.calendarId,events,now:Date.now()},generation);
+    await assertCurrent();
+    if(body.action==="activation_preview")return reply(review);
+    if(body.previewId!==review.previewId)return reply({code:"stale_activation_review"},409);
+    const {data,error}=await db.rpc("pp_google_calendar_activate",{p_teacher:teacherId,p_connection:status.connectionId,p_calendar:status.calendarId,p_generation:generation,p_preview:review.previewId});
+    if(error)throw Error(["40001","55P03","23505"].includes(error.code)?"stale_calendar_generation":"calendar_store_failed");
+    return reply(data);
    }
    if(body.action==="sync_preview"||body.action==="confirm_move"||body.action==="confirm_cancel"){
     const input={...context,teacherId,connectionId:status.connectionId,calendarId:status.calendarId,events,now:Date.now()};
