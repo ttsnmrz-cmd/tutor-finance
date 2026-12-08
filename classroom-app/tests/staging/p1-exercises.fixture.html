@@ -1126,7 +1126,7 @@ try{
  const note=holder.querySelector('.mb-preview-teacher-note');
  check(note?.querySelector('svg')&&note.textContent==='Private teacher instructions','teacher note is not icon and text');
  const priorNoteTheme=document.documentElement.getAttribute('data-theme');
- for(const [theme,fill] of [['light','rgb(244, 245, 247)'],['dark','rgb(48, 42, 59)']]){
+ for(const [theme,fill] of [['light','rgb(238, 230, 248)'],['dark','rgb(73, 59, 89)']]){
   document.documentElement.dataset.theme=theme;
   check(getComputedStyle(note).backgroundColor===fill,theme+' teacher note background missing');
  }
@@ -1150,6 +1150,13 @@ try{
  mount(React.createElement(PrivateNoteEditorFixture));
  holder.querySelector('.mb-teacher-note-editor .mb-teacher-note-toggle').click();
  const noteField=await waitFor(()=>holder.querySelector('.mb-teacher-note-editor .mb-rich-input'),'private note editor missing');
+ const noteCard=noteField.closest('.mb-teacher-note-card');
+ const noteTheme=document.documentElement.getAttribute('data-theme');
+ for(const [theme,fill] of [['light','rgb(238, 230, 248)'],['dark','rgb(73, 59, 89)']]){
+  document.documentElement.dataset.theme=theme;
+  check(getComputedStyle(noteCard).backgroundColor===fill,theme+' Builder teacher note must match Preview');
+ }
+ if(noteTheme===null)document.documentElement.removeAttribute('data-theme');else document.documentElement.dataset.theme=noteTheme;
  check(noteField.querySelector('strong')?.textContent==='Private hint','note editor lost imported format');
  check(!noteField.querySelector('[data-answer-field]'),'private note editor retained answer marker');
  noteField.innerHTML='<strong>Updated private note</strong>';
