@@ -67,7 +67,8 @@ const supabaseClient={supabaseUrl:'https://synthetic.invalid',rpc:async name=>{
    check(!shell.querySelector('button,a,input')&&!shell.textContent.includes('owner'),'startup shell must be neutral and noninteractive');
    shell.remove();
   }
-  const firstLoad=ppAdminLoadHealth();
+  localStorage.removeItem(ppHealthBillingKey());
+ const firstLoad=ppAdminLoadHealth();
   check(panel.querySelector('.pp-content-skeleton[data-kind="health"]'),'first load lacks local skeleton');
   check(!panel.querySelector('.pp-health-grid'),'unavailable metrics shown during initial load');
   await firstLoad;
@@ -122,6 +123,27 @@ const supabaseClient={supabaseUrl:'https://synthetic.invalid',rpc:async name=>{
   check(row('Log ingestion').querySelector('.pp-health-percent').textContent==='105%','over-limit percent lost');
   check(panel.querySelector('.pp-health-alerts').textContent.includes('Log ingestion'),'critical warning missing from overview');
   check(!panel.querySelector('.pp-health-alerts').textContent.includes('Realtime requests'),'stale metric incorrectly reported as a current critical warning');
+  // Compare reference quotas without rewriting real observations or making requests.
+  const beforeCompare=healthCalls;
+  const billing=panel.querySelector('.pp-health-billing');
+  billing.querySelector('summary').click();
+  const form=billing.querySelector('form');
+  form.elements.plan.value='Pro';form.elements.cost.value='35';form.elements.spend.value='on';form.elements.renewal.value='2030-01-02';
+  form.dispatchEvent(new Event('submit',{bubbles:true,cancelable:true}));
+  check(healthCalls===beforeCompare,'saving preferences queried Supabase');
+  check(ppHealthBillingRead().plan==='Pro'&&ppHealthBillingRead().compare==='Free','Pro must offer Free reference comparison');
+  check(panel.querySelector('.pp-health-billing-summary').textContent.includes('$35'),'monthly estimate missing');
+  check(row('Uncached egress').querySelector('.pp-health-percent').textContent==='60%','reported quota changed by comparison');
+  check(row('Uncached egress').querySelector('.pp-health-reference').textContent.includes('Free'),'Free reference absent');
+  check(row('Log ingestion').querySelector('.pp-health-progress').dataset.status==='exceeded','comparison masked existing alert');
+  const select=panel.querySelector('[data-health-compare]');select.value='Pro';select.dispatchEvent(new Event('change'));
+  check(row('Database quota').querySelector('.pp-health-reference').textContent.includes('provisioned disk'),'Pro disk confused with database bytes');
+  check(row('Log query').querySelector('.pp-health-reference').title.includes('scales'),'Pro log query dynamic allowance not explained');
+  check(healthCalls===beforeCompare,'comparison requested data');
+  check(ppHealthRenewalDays('2026-12-16',new Date(2026,11,13,23,59))===3,'renewal date calculation');
+  check(ppHealthBillingNormalize({plan:'Pro',renewal:'2026-02-31'}).renewal==='','invalid renewal date accepted');
+  const originalOwner=window.currentUser.id;window.currentUser.id='other-admin';check(ppHealthBillingRead().plan==='unknown','billing settings crossed account');window.currentUser.id=originalOwner;
+  localStorage.removeItem(ppHealthBillingKey());ppHealthRenderPage();
   const info=row('Uncached egress').querySelector('details');
   check(info.querySelector('.pp-health-tooltip').textContent.includes('Supabase Usage'),'source missing from tooltip');
   info.querySelector('summary').click();

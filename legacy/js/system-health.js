@@ -338,7 +338,115 @@ function ppHealthHistoryActions(snapshot) {
   return wrap;
 }
 
-function ppHealthRow(data,metric,history,days=1) {
+// Reference quotas, not a billing API or a replacement for recorded usage.
+ // Verified against https://supabase.com/pricing and manage-your-usage docs, 2026-12-08.
+const ppHealthPlanLimits={
+  Free:{database_billing:500e6,storage_billing:1e9,egress_uncached:5e9,egress_cached:5e9,logs_ingest:1e9,edge_invocations:500000,realtime_messages:2000000,log_query:100e9,realtime_peak_connections:200,monthly_active_users:50000},
+  Pro:{storage_billing:100e9,egress_uncached:250e9,egress_cached:250e9,logs_ingest:20e9,edge_invocations:2000000,realtime_messages:5000000,log_query:2000e9,realtime_peak_connections:500,monthly_active_users:100000}
+};
+function ppHealthBillingKey(){
+ const project=ppHealthProject(),owner=window.currentUser?.id;
+ return project&&owner?'pp:health:billing:v1:'+encodeURIComponent(project)+':'+encodeURIComponent(owner):null;
+}
+function ppHealthBillingNormalize(raw){
+ const plan=['Free','Pro'].includes(raw?.plan)?raw.plan:'unknown';
+ const compare=['Free','Pro'].includes(raw?.compare)?raw.compare:'none';
+ const cost=typeof raw?.cost==='number'&&Number.isFinite(raw.cost)&&raw.cost>=0&&raw.cost<=100000?raw.cost:null;
+ const date=typeof raw?.renewal==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(raw.renewal)&&Number.isFinite(Date.parse(raw.renewal+'T00:00:00Z'))&&new Date(raw.renewal+'T00:00:00Z').toISOString().slice(0,10)===raw.renewal?raw.renewal:'';
+ const spend=['on','off'].includes(raw?.spend)?raw.spend:'unknown';
+ return {plan,compare,cost,renewal:date,spend};
+}
+function ppHealthBillingRead(){
+ try{const key=ppHealthBillingKey();return ppHealthBillingNormalize(key?JSON.parse(localStorage.getItem(key)||'null'):null);}catch{return ppHealthBillingNormalize(null);}
+}
+function ppHealthBillingWrite(raw){
+ if(!ppAdminAuthorized())return false;
+ try{const key=ppHealthBillingKey();if(!key)return false;localStorage.setItem(key,JSON.stringify(ppHealthBillingNormalize(raw)));return true;}catch{return false;}
+}
+function ppHealthRenewalDays(date,now=new Date()){
+ if(!date)return null;
+ // Date-only billing reminder: compare local calendar dates, avoiding DST shifts.
+ const today=Date.UTC(now.getFullYear(),now.getMonth(),now.getDate());
+ return Math.round((Date.parse(date+'T00:00:00Z')-today)/ppHealthDay);
+}
+function ppHealthPlanComparison(data,m,plan){
+ if(!ppHealthPlanLimits[plan]||m.source!=='usage')return null;
+ if(m.id==='database_billing'){
+  if(plan==='Pro')return {note:ppAdminTr('8 GB provisioned disk / project; not database size','8 GB выделенного диска / проект; не размер БД')};
+  // Free size is a per-project database size quota. Use live project bytes,
+  // not a paid-plan disk-size or organization billing counter.
+  const value=ppHealthNumber(data?.database_bytes),limit=500e6;
+  const state=ppHealthStatus({value,measured_at:data?.measured_at},'bytes',Date.now());
+  return {value,limit,state,quota:ppHealthQuota(value,limit),note:ppAdminTr('Current project database size','Размер БД текущего проекта')};
+ }
+ const limit=ppHealthPlanLimits[plan][m.id];
+ if(!limit)return null;
+ const value=ppHealthNumber(m.row?.value);
+ return {value,limit,state:m.state,quota:ppHealthQuota(value,limit),
+  note:m.id==='log_query'&&plan==='Pro'?ppAdminTr('Base allowance; scales with log ingest','Базовая квота; растёт с объёмом журналов'):m.previousPeriod?ppAdminTr('Previous period','Прошлый период'):''};
+}
+function ppHealthComparisonLine(data,m,plan,format){
+ const comparison=ppHealthPlanComparison(data,m,plan);
+ if(!comparison)return null;
+ const line=ppAdminEl('div','pp-health-reference');
+ line.dataset.plan=plan;
+ if(!comparison.limit){line.textContent=plan+' · '+comparison.note;return line;}
+ const valid=comparison.state!=='unavailable'&&comparison.quota;
+ const pct=valid?ppHealthPercent(comparison.quota.percent):'—';
+ line.dataset.referenceStatus=valid?comparison.quota.status:'unavailable';
+ const label=plan+' · '+(m.id==='database_billing'&&valid?format(comparison.value)+' / ':'')+format(comparison.limit);
+ line.append(ppAdminEl('span','',label),ppAdminEl('strong','',pct));
+ const notes=[comparison.note,comparison.state==='stale'?ppAdminTr('Stale','Устарело'):''].filter(Boolean);
+ if(notes.length)line.title=notes.join(' · ');
+ if(notes.length)line.setAttribute('aria-label',label+' · '+pct+' · '+notes.join(' · '));
+ return line;
+}
+function ppHealthBillingBar(data,prefs){
+ const wrap=ppAdminEl('section','pp-health-billing');
+ const summary=ppAdminEl('div','pp-health-billing-summary');
+ const selected=prefs.plan==='unknown'?ppAdminTr('Plan not set','Тариф не указан'):prefs.plan;
+ summary.append(ppAdminEl('strong','',selected+(prefs.plan==='Pro'&&prefs.cost!==null?' · ~$'+ppAdminFmt(prefs.cost)+'/'+ppAdminTr('mo','мес.'):'') ));
+ if(prefs.plan==='Pro'){
+  const days=ppHealthRenewalDays(prefs.renewal);
+  const reminder=days===null?ppAdminTr('Set next invoice date','Укажи дату следующего счёта'):days<0?ppAdminTr('Verify next invoice date','Уточни дату следующего счёта'):days===0?ppAdminTr('Invoice today','Счёт сегодня'):ppAdminTr('Next invoice in ','До счёта ')+days+' '+ppAdminTr('d','дн.');
+  const msg=ppAdminEl('span','pp-health-billing-reminder',reminder);
+  if(days!==null&&days<=3)msg.dataset.due='true';
+  if(prefs.renewal)msg.title=prefs.renewal;
+  summary.append(msg);
+  if(prefs.spend!=='unknown')summary.append(ppAdminEl('span','pp-admin-muted','Spend Cap '+(prefs.spend==='on'?'ON':'OFF')));
+ }
+ const compare=ppAdminEl('label','pp-health-billing-field');
+ compare.append(ppAdminEl('span','',ppAdminTr('Compare with','Сравнить с')));
+ const choose=(options,value)=>{const el=document.createElement('select');for(const [v,label] of options){const option=document.createElement('option');option.value=v;option.textContent=label;el.append(option);}el.value=value;return el;};
+ const ref=choose([['none',ppAdminTr('Off','Выкл.')],['Free','Free'],['Pro','Pro']],prefs.compare);ref.dataset.healthCompare='true';
+ compare.append(ref);
+ const note=ppAdminEl('span','pp-admin-muted pp-health-billing-note',ppAdminTr('Recorded quotas and alerts remain unchanged. Reference comparison is not billing status.','Квоты и предупреждения по снимку не меняются. Сравнение — ориентир, не статус тарифа.'));
+ const settings=ppAdminEl('details','pp-health-billing-settings');
+ const caption=ppAdminEl('summary','',ppAdminTr('Billing settings','Настройки тарифа'));
+ const form=ppAdminEl('form','pp-health-billing-form');
+ const field=(title,input)=>{const label=ppAdminEl('label','pp-health-billing-field');label.append(ppAdminEl('span','',title),input);return label;};
+ const plan=choose([['unknown',ppAdminTr('Not set','Не указан')],['Free','Free'],['Pro','Pro']],prefs.plan);plan.name='plan';
+ const spend=choose([['unknown',ppAdminTr('Not checked','Не проверен')],['on','ON'],['off','OFF']],prefs.spend);spend.name='spend';
+ const cost=document.createElement('input');cost.type='number';cost.name='cost';cost.min='0';cost.max='100000';cost.step='0.01';cost.placeholder='35';cost.value=prefs.cost===null?'':String(prefs.cost);
+ const renewal=document.createElement('input');renewal.type='date';renewal.name='renewal';renewal.value=prefs.renewal;
+ form.append(field(ppAdminTr('Current plan (manual)','Текущий тариф (вручную)'),plan),field('Spend Cap',spend),field(ppAdminTr('Estimated USD / month','Оценка USD / мес.'),cost),field(ppAdminTr('Next invoice date (Billing)','Дата следующего счёта (Billing)'),renewal));
+ const explanation=ppAdminEl('p','pp-admin-muted',ppAdminTr('Saved in this browser only. Enter the estimate and date shown in Supabase Billing. No subscription changes or payment access.','Настройки сохраняются только в этом браузере. Введи оценку и дату из Supabase Billing. Подписку и оплату не меняем.'));
+ const link=ppAdminEl('a','','Supabase Billing');link.href='https://supabase.com/dashboard/organizations';link.target='_blank';link.rel='noopener noreferrer';
+ const save=ppAdminEl('button','pp-admin-button primary',ppAdminTr('Save','Сохранить'));save.type='submit';
+ const err=ppAdminEl('span','pp-admin-muted');err.setAttribute('role','status');
+ form.append(explanation,link,save,err);
+ function commit(next){
+  if(!ppHealthBillingWrite(next)){err.textContent=ppAdminTr('Could not save browser settings','Не удалось сохранить настройки браузера');settings.open=true;return;}
+  ppHealthRenderPage();
+ }
+ ref.addEventListener('change',()=>commit({...prefs,compare:ref.value}));
+ form.addEventListener('submit',event=>{event.preventDefault();if(!form.reportValidity())return;commit({plan:plan.value,compare:plan.value==='Pro'&&prefs.plan!=='Pro'&&prefs.compare==='none'?'Free':prefs.compare,cost:cost.value===''?null:Number(cost.value),renewal:renewal.value,spend:spend.value});});
+ settings.append(caption,form);wrap.append(summary,compare,settings);
+ if(prefs.compare!=='none'||prefs.plan==='Pro')wrap.append(note);
+ return wrap;
+}
+
+function ppHealthRow(data,metric,history,days=1,compare='none') {
   const m = ppHealthModel(data,metric);
   const {id,kind,source,row,state,quota,badgeStatus} = m;
   const format = kind === 'bytes' ? value=>ppHealthBytes(value,source) : ppAdminFmt;
@@ -362,6 +470,7 @@ function ppHealthRow(data,metric,history,days=1) {
     dd.append(bar);
   }
   if (badgeStatus) dd.append(ppHealthBadge(badgeStatus,ppHealthAlertText(m)));
+  const reference=ppHealthComparisonLine(data,m,compare,format);if(reference)dd.append(reference);
   if(state==='stale'&&badgeStatus!=='stale'){
     dd.append(ppAdminEl('div','pp-admin-muted',ppAdminTr('Stale','Устарело')+' · '+ppAdminDate(row?.measured_at)));
   }
@@ -450,12 +559,13 @@ function ppAdminRenderHealth(panel) {
   header.append(headingInfo,actions);
   const dashboard = ppAdminEl('div','pp-health-dashboard');
   const grid = ppAdminEl('div','pp-health-grid');
+  const billing=ppHealthBillingRead();
   for (const idx of [1,0,2,3]) {
     const [label,metrics] = ppHealthGroups[idx];
     const card = ppAdminEl('section','pp-admin-chart pp-health-card'+(idx===1?' quota':''));
     const list = ppAdminEl('dl','');
     const days=snapshot?.historyDays??1;
-    for (const metric of metrics) list.append(ppHealthRow(snapshot?.data,metric,snapshot?.history,days));
+    for (const metric of metrics) list.append(ppHealthRow(snapshot?.data,metric,snapshot?.history,days,billing.compare));
     const heading=ppAdminEl('h3','',ppAdminTr(...label));
     if(idx===1){
       const toolbar=ppAdminEl('div','pp-health-quota-heading'),period=ppAdminEl('div','pp-health-period');
@@ -480,7 +590,7 @@ function ppAdminRenderHealth(panel) {
   status.setAttribute('aria-live','polite');
   headingInfo.append(status);
   header.setAttribute('aria-busy',String(!!snapshot?.loading));
-  dashboard.append(ppHealthOverview(snapshot?.data),grid);
+  dashboard.append(ppHealthBillingBar(snapshot?.data,billing),ppHealthOverview(snapshot?.data),grid);
   const page=ppAdminEl('div','pp-health-page');
   page.append(header,dashboard);
   page.addEventListener('click',event=>{
