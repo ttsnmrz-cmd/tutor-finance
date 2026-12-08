@@ -672,6 +672,7 @@ function switchTab(t,options={}){
   if(t==='system-health')return loadPlatformSystemHealth();
   if(t==='materials')loadIntegratedMaterials();
   if(t==='settings')window.ppGoogleCalendarOpen?.();
+  if(options.history!==false&&['dashboard','students','settings'].includes(t))window.ppGoogleCalendarReceiptsCheck?.();
 }
 window.addEventListener('popstate',()=>{
   if(!document.getElementById('teacher-app')?.classList.contains('hidden')){
@@ -1907,6 +1908,7 @@ function loadPlatformSystemHealth(){
 }
 document.addEventListener('visibilitychange',()=>{
   if(document.visibilityState==='visible'){
+    window.ppGoogleCalendarReceiptsCheck?.();
     supabaseClient.auth.getSession().then(({data})=>{
       if(data?.session)supabaseClient.rpc('record_teacher_activity').then(()=>{}).catch(()=>{});
     }).catch(()=>{});
@@ -1994,6 +1996,7 @@ async function loginTeacher(){
     renderDay();
     renderStudents();
     }finally{release();}
+    window.ppGoogleCalendarReceiptsReady?.();
 
   }catch(e){
 
@@ -3398,6 +3401,7 @@ async function initApp(){
     renderDay();
     renderStudents();
     if(initialTab!=='materials')await switchTab(getTabFromPath(),{replace:true});
+    window.ppGoogleCalendarReceiptsReady?.();
 
   }catch(e){
 

@@ -261,7 +261,98 @@
   // Never block settings navigation or normal app startup.
   void controller.open();
  };
+ 
+ // One grouped receipt dialog, loaded only when the feature is enabled.
+ // No interval and no read acknowledgement on dismiss or rendering.
+ const receiptCopy={
+  en:{title:'Schedule updated',intro:'Google Calendar changes have been applied in ProfiProfit.',rescheduled:'Rescheduled',duration_changed:'Duration changed',cancelled_free:'Cancelled without charge',was:'Before',now:'After',minutes:'min',price:'Price at sync',unchanged:'Price unchanged',charge:'Current charge',deleted:'Deleted in ProfiProfit',later:'Later',ok:'Got it',edit:'Edit lesson',failed:'Could not acknowledge. Please try again.',pending:'Current status changed — open lesson for details.',more:'More changes may be available. Check again after acknowledging.',unknown:'Lesson'},
+  ru:{title:'Расписание обновлено',intro:'Изменения из Google Calendar применены в ProfiProfit.',rescheduled:'Перенесено',duration_changed:'Изменена длительность',cancelled_free:'Отменено без списания',was:'Было',now:'Стало',minutes:'мин',price:'Стоимость на момент синхронизации',unchanged:'Стоимость не изменилась',charge:'Текущее списание',deleted:'Удалено в ProfiProfit',later:'Позже',ok:'Понятно',edit:'Редактировать',failed:'Не удалось подтвердить. Попробуйте ещё раз.',pending:'Текущий статус изменён — откройте занятие.',more:'Возможно, есть ещё изменения. Проверьте после подтверждения.',unknown:'Занятие'},
+  pl:{title:'Harmonogram zaktualizowany',intro:'Zmiany z Google Calendar zostały zapisane w ProfiProfit.',rescheduled:'Przeniesiono',duration_changed:'Zmieniono czas trwania',cancelled_free:'Odwołano bez opłaty',was:'Przed',now:'Po',minutes:'min',price:'Cena w chwili synchronizacji',unchanged:'Cena bez zmian',charge:'Aktualna opłata',deleted:'Usunięto w ProfiProfit',later:'Później',ok:'Rozumiem',edit:'Edytuj lekcję',failed:'Nie udało się potwierdzić. Spróbuj ponownie.',pending:'Status uległ zmianie — otwórz lekcję.',more:'Mogą być dostępne kolejne zmiany. Sprawdź po potwierdzeniu.',unknown:'Lekcja'}
+ };
+ const receiptText=(language)=>receiptCopy[language]||receiptCopy.en;
+ function receiptLines(row,language,formatSlot,formatMoney){
+  const t=receiptText(language);
+  const title=(row.studentName||t.unknown)+' · '+(t[row.kind]||t.unknown);
+  const lines=[t.was+': '+formatSlot(row.oldStartMs)+' · '+row.oldDuration+' '+t.minutes];
+  if(row.kind!=='cancelled_free')lines.push(t.now+': '+formatSlot(row.newStartMs)+' · '+row.newDuration+' '+t.minutes,t.price+': '+formatMoney(row.originalPrice)+' · '+t.unchanged);
+  else if(row.lessonDeleted)lines.push(t.deleted);
+  else if(['cancelled_free','cancelled_charge'].includes(row.currentStatus))lines.push(t.charge+': '+formatMoney(row.currentStatus==='cancelled_charge'?row.currentPrice:0));
+  else lines.push(t.pending);
+  if(row.lessonDeleted&&row.kind!=='cancelled_free')lines.push(t.deleted);
+  return {title,lines};
+ }
+ let receiptOwner=null,receiptLast=0,receiptBusy=false,receiptEpoch=0,receiptDialog=null,receiptReady=false;
+ const receiptEligible=()=>enabled()&&receiptReady&&!!currentTeacher()&&document.visibilityState==='visible'&&
+  !document.getElementById('teacher-app')?.classList.contains('hidden')&&
+  ['dashboard','students','settings'].some(id=>{const el=document.getElementById('tab-'+id);return el&&!el.classList.contains('hidden');})&&
+  !document.querySelector('dialog[open], #lesson-modal:not(.hidden)');
+ function resetReceipts(){
+  receiptEpoch++;receiptOwner=null;receiptLast=0;receiptBusy=false;receiptReady=false;receiptDialog?.remove();receiptDialog=null;
+ }
+ function showReceipts(rows,actor,epoch){
+  const language=window.getLanguage?.()||'en',t=receiptText(language);
+  const fmtSlot=ms=>{try{return new Intl.DateTimeFormat({ru:'ru-RU',en:'en-GB',pl:'pl-PL'}[language]||'en-GB',{timeZone:getTeacherTimezone(),dateStyle:'medium',timeStyle:'short'}).format(new Date(ms));}catch{return '—';}};
+  const fmtMoney=value=>value==null?'—':money(value);
+  const d=make('dialog','pp-app-dialog mb-dialog');receiptDialog=d;d.style.maxWidth='min(540px, 94vw)';d.style.width='100%';
+  const h=make('h2','',t.title);d.setAttribute('aria-label',t.title);
+  const info=make('p','text-sm',t.intro+' ('+rows.length+')');
+  const list=make('div','grid gap-2');list.style.maxHeight='45vh';list.style.overflowY='auto';
+  const status=make('p','text-sm');status.setAttribute('role','alert');
+  const valid=()=>currentTeacher()===actor&&receiptEpoch===epoch&&receiptDialog===d;
+  const close=()=>{d.remove();if(receiptDialog===d)receiptDialog=null;};
+  for(const row of rows){
+   const item=make('div','border rounded-xl p-3');
+   const description=receiptLines(row,language,fmtSlot,fmtMoney);
+   item.append(make('strong','text-sm',description.title));
+   for(const line of description.lines)item.append(make('p','text-sm',line));
+   if(!row.lessonDeleted&&typeof row.lessonId==='string'){
+    const edit=make('button','text-xs font-semibold underline mt-1',t.edit);edit.type='button';
+    edit.onclick=()=>{if(!valid())return;close();if(typeof openEditLesson==='function')openEditLesson(row.lessonId);};
+    item.append(edit);
+   }
+   list.append(item);
+  }
+  const actions=make('div','mb-dialog-actions');
+  const later=make('button','',t.later);later.type='button';later.onclick=close;
+  const ok=make('button','primary',t.ok);ok.type='button';
+  let acknowledging=false;
+  ok.onclick=async()=>{
+   if(!valid()||acknowledging)return;
+   acknowledging=true;ok.disabled=true;later.disabled=true;status.textContent='';
+   try{
+    const {error}=await supabaseClient.rpc('pp_google_calendar_ack_receipts',{p_ids:rows.map(r=>r.id)});
+    if(error)throw error;
+    if(valid()){close();if(rows.length===100){receiptLast=0;void window.ppGoogleCalendarReceiptsCheck();}}
+   }catch{if(valid())status.textContent=t.failed;}
+   finally{acknowledging=false;ok.disabled=false;later.disabled=false;}
+  };
+  actions.append(later,ok);d.append(h,info,list,status,actions);document.body.append(d);
+  d.addEventListener('cancel',e=>{e.preventDefault();if(!acknowledging)close();});
+  try{d.showModal();ok.focus();}catch{close();}
+ }
+ window.ppGoogleCalendarReceiptsReady=()=>{receiptReady=true;void window.ppGoogleCalendarReceiptsCheck();};
+ window.ppGoogleCalendarReceiptsCheck=async function(){
+  if(!receiptEligible()||receiptBusy||receiptDialog)return;
+  const actor=currentTeacher();
+  if(receiptOwner!==actor){receiptOwner=actor;receiptLast=0;receiptEpoch++;}
+  if(Date.now()-receiptLast<60000)return;
+  receiptLast=Date.now();receiptBusy=true;
+  const epoch=receiptEpoch;
+  const valid=()=>currentTeacher()===actor&&receiptEpoch===epoch;
+  try{
+   const {data,error}=await supabaseClient.rpc('pp_google_calendar_unread_receipts',{p_limit:100});
+   if(error||!Array.isArray(data)||!data.length||!valid()||!receiptEligible())return;
+   await loadData();
+   if(!valid()||!receiptEligible())return;
+   renderDashboard();renderWeek();renderDay();renderStudents();
+   showReceipts(data.filter(r=>r&&typeof r.id==='string'&&['rescheduled','duration_changed','cancelled_free'].includes(r.kind)),actor,epoch);
+  }catch{/* Nonblocking: a failed read never acknowledges or changes lessons. */}
+  finally{if(receiptEpoch===epoch)receiptBusy=false;}
+ };
+ window.ppCalendarReceiptLines=receiptLines;
+
  window.ppGoogleCalendarReset=function(){
+  resetReceipts();
   controller?.dispose();controller=null;
   document.getElementById('pp-google-calendar-settings')?.classList.add('hidden');
   remove(sessionStorage,attemptKey);remove(sessionStorage,callbackKey);
