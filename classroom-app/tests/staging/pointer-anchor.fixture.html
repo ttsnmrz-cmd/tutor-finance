@@ -1,7 +1,8 @@
 <!doctype html><html lang="en"><meta charset="utf-8"><style>body{margin:0}#activity{width:360px;padding:20px;font:20px Arial}button{width:120px;height:40px}p{line-height:1.5}#activity.student{width:200px}#activity.student button{width:150px}</style>
 <div id="activity"><section data-preview-element="a"><aside class="mb-preview-teacher-note">Teacher only</aside><p>We need to discuss the airport connection tomorrow.</p><button data-match-side="left" data-match-id="1">Miss</button><button data-match-side="right" data-match-id="0">a flight</button></section></div><div id="pointerToolbar"><button id="pointerToggle">Pointer</button><div id="pointerTools" hidden><button id="drawToggle">Draw</button><button id="clearMarks">Clear</button><button id="pointerDone">Done</button></div></div><svg id="annotationLayer" style="position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none"></svg><div id="teacherPointer" style="position:fixed;width:8px;height:8px;pointer-events:none" hidden></div><output id="result">PENDING</output>
 <script type="module">
-import {mountPointer} from '../../src/blocks/pointer-engine.js';
+import {mountPointer,mountTextMarker} from '../../src/blocks/pointer-engine.js';
+import {allowsPointerEvent,MOVING_POINTER_SYNC_ENABLED} from '../../src/live/movingPointer.ts';
 import {capturePointerAnchor,resolvePointerAnchor,captureStrokeAnchor,resolveStrokeRect,captureTextHighlight,resolveTextHighlightRects} from '../../src/blocks/pointer-anchor.js';
 const root=document.querySelector('#activity'),block=root.querySelector('section'),check=(v,m)=>{if(!v)throw Error(m)};
 const center=el=>{const r=el.getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2]};
@@ -104,6 +105,39 @@ try{
  check(strokes.at(-1)?.length===4,'all four strokes must be preserved');
  window.removeEventListener('classroom:annotation',record);
  api.setActivity('exercise-b');check(layer.children.length===0&&!document.querySelector('.mb-remote-pointer-dot'),'marks or cursors leaked across exercises');api.destroy();check(!nativeHighlight(),'highlight survived engine destruction');
- document.querySelector('#result').textContent='PASS semantic pointer and separate participant drawings, clear, cursors and exercise isolation';
+ // Remount the real drawing-only live mode without cursor listeners or heartbeats.
+ const disabledPanel=document.querySelector('#pointerTools');
+ disabledPanel.querySelectorAll('select').forEach(el=>el.remove());
+ [...disabledPanel.querySelectorAll('button')].filter(el=>el.textContent==='Undo').forEach(el=>el.remove());
+ document.querySelector('#pointerToggle').id='drawingToolsToggle';
+ const disabledApi=mountPointer({clip:true,bidirectional:true,fixedWidth:true,drawingOnly:true});
+ disabledApi.setRole('teacher');disabledApi.setActivity('exercise-a');
+ const disabledPackets=[];const trackDisabled=e=>disabledPackets.push(e.detail.type);window.addEventListener('classroom:annotation',trackDisabled);
+ document.querySelector('#drawingToolsToggle').click();
+ button.dispatchEvent(new PointerEvent('pointermove',{bubbles:true,clientX:bx,clientY:by,pointerType:'mouse'}));
+ disabledApi.remotePointer({visible:true,anchor:a},'student');
+ await new Promise(resolve=>setTimeout(resolve,750));
+ check(!disabledPackets.includes('pointer')&&!document.querySelector('.mb-remote-pointer-dot'),'disabled cursor emitted or rendered');
+ const freshSelected=document.createRange();freshSelected.setStart(node,11);freshSelected.setEnd(node,41);
+ check(disabledApi.highlightRange(freshSelected)&&disabledPackets.includes('annotations'),'drawing-only mode lost text marker');
+ disabledApi.setShapes([shape]);check(layer.querySelector('path'),'drawing-only mode lost pen strokes');
+ document.querySelector('#pointerDone').click();check(!disabledPackets.includes('pointer'),'closing Draw emitted a cursor');
+ window.removeEventListener('classroom:annotation',trackDisabled);disabledApi.destroy();
+ check(!MOVING_POINTER_SYNC_ENABLED&&!allowsPointerEvent('pointer')&&allowsPointerEvent('annotations')&&allowsPointerEvent('annotations-preview'),'legacy cursor gate must preserve drawing');
+ // The marker-only engine uses semantic anchors with no drawing or pointer transport.
+ const transient=mountTextMarker();transient.setRole('teacher');transient.setActivity('exercise-a');
+ const delta=[];const trackDelta=e=>delta.push(e.detail);window.addEventListener('classroom:annotation',trackDelta);
+ check(transient.highlightRange(freshSelected)&&delta.length===1&&delta[0].payload.shapes.length===1&&delta[0].payload.shapes[0].points.length===0,'marker must publish exactly one semantic mark without coordinates');
+ const local=delta[0].payload.shapes[0];check(local.expiresAt-Date.now()>11000&&local.expiresAt-Date.now()<=12000,'marker expiry incorrect');
+ transient.setActivity('exercise-a');transient.setRole('student');
+ root.style.fontSize='28px';root.style.width='185px';
+ transient.setRemoteShapes('teacher',[{...local,expiresAt:Date.now()+100}]);
+ check(nativeHighlight()?.size&&[...nativeHighlight()].map(r=>r.toString()).join('')===local.semantic.quote,'different font size changed highlighted text');
+ transient.setRemoteShapes('teacher',[{...shape,expiresAt:Date.now()+250}]);check(!layer.children.length,'geometry-based marks must be ignored');
+ await new Promise(resolve=>setTimeout(resolve,150));check(!nativeHighlight(),'marker did not expire');
+ check(!transient.highlightRange(freshSelected)&&delta.length===1,'student cannot publish teacher marker');
+ transient.setActivity('exercise-b');check(!nativeHighlight(),'marks leaked across exercises');
+ window.removeEventListener('classroom:annotation',trackDelta);transient.destroy();
+ document.querySelector('#result').textContent='PASS semantic marker only, font-size independence, expiry and legacy cursor gate';
 }catch(e){document.querySelector('#result').textContent='FAIL '+e.message}
 </script></html>
