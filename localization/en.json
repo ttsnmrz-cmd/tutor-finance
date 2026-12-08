@@ -723,5 +723,12 @@
   "bulk.switch.assetsPreview": "Switching is available. To protect images and answer fields, changes will remain in the Bulk Edit draft.",
   "bulk.switch.syntaxPreview": "Manual Input is available. If you switch now, this unfinished draft will remain in Bulk Edit.",
   "media.selectType": "Choose audio or video",
-  "media.typeMismatch": "Choose a file or link matching the selected media type."
+  "media.typeMismatch": "Choose a file or link matching the selected media type.",
+  "students.portalLink": "Student link",
+  "students.copyPortalLink": "Copy student cabinet link",
+  "students.portalLinkCopied": "Copied",
+  "students.portalLinkCopiedNotice": "Student link copied.",
+  "students.portalLinkManual": "Copy the secure student link:",
+  "students.portalLinkError": "Could not get the secure student link. Try again.",
+  "students.portalLinkRetry": "Student created. Use Student link in the student card to retry issuing the link."
 }

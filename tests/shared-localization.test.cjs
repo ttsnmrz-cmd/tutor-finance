@@ -128,6 +128,9 @@ test('student and payment system messages use shared IDs without changing stored
   }
   const element={closest:s=>s==='#tab-students'?{}:null,getAttribute:s=>s==='data-student-message'?'students.balance':null};
   assert.equal(window.studentNode('Balance',{nodeType:3,parentElement:element}),catalogs[locale]['students.balance']);
+  const link={closest:s=>s==='#tab-students'?{}:null,getAttribute:s=>s==='data-student-message'?'students.portalLink':s==='data-student-label'?'students.copyPortalLink':null};
+  assert.equal(window.studentNode('Student link',{nodeType:3,parentElement:link}),catalogs[locale]['students.portalLink']);
+  assert.equal(window.studentNode('Copy student cabinet link',{...link,nodeType:1}),catalogs[locale]['students.copyPortalLink']);
  }
  assert.equal(window.studentKey('Private student name','unknown','pl'),'Private student name');
  assert.match(paymentSource,/pp-payment-operation:v2:/);

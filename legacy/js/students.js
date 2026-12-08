@@ -594,7 +594,7 @@ function renderNativeStudentDetail(){
   const st=studentStats(s);
   const id=esc(s.id);
   const tabs=[['overview','Overview','students.overview'],['lessons','Lessons','students.lessons'],['notes',document.documentElement.lang==='ru'?'Заметки':'Notes','students.notes'],['payments','Payments','students.payments'],['homework','Homework','students.homework']];
-  const head='<div class="native-selected-heading"><div class="native-student-identity"><span class="native-student-avatar">'+esc((s.name||'?').charAt(0).toUpperCase())+'</span><div><h2>'+esc(s.name)+'</h2><p>'+esc(studentGroup(s.id)?.name||(window.ppSharedMessage?.('students.individual')??'Individual student'))+'</p></div></div><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><button type="button" class="native-add-button" onclick="copyStudentLink(\''+id+'\',this)" title="Copy student cabinet link">⧉ Student link</button><div class="student-menu-wrap relative"><button type="button" class="native-student-edit" onclick="event.stopPropagation();toggleStudentMenu(\''+id+'\')" title="Student actions" aria-label="Student actions">✎</button><div id="menu-'+id+'" class="hidden absolute right-0 top-full z-30 bg-white border rounded-2xl shadow-xl p-2 w-56" style="min-width:220px"><button class="block w-full text-left px-3 py-2 rounded-xl hover:bg-slate-100" onclick="openStudentEdit(\''+id+'\',\'general\')">Edit student&#39;s info</button><button class="block w-full text-left px-3 py-2 rounded-xl hover:bg-slate-100" onclick="openStudentEdit(\''+id+'\',\'telegram\')">Edit Telegram settings</button><button class="block w-full text-left px-3 py-2 rounded-xl hover:bg-slate-100" onclick="this.parentElement.classList.add(\'hidden\');addToGroup(\''+id+'\')">Add to group</button><button class="block w-full text-left px-3 py-2 rounded-xl hover:bg-slate-100" onclick="this.parentElement.classList.add(\'hidden\');toggleArchive(\''+id+'\')">'+(s.archived?'Restore from archive':'Archive')+'</button><button class="block w-full text-left px-3 py-2 rounded-xl hover:bg-red-50 text-red-600" onclick="this.parentElement.classList.add(\'hidden\');removeStudent(\''+id+'\')">Delete student</button></div></div></div></div>';
+  const head='<div class="native-selected-heading"><div class="native-student-identity"><span class="native-student-avatar">'+esc((s.name||'?').charAt(0).toUpperCase())+'</span><div><h2>'+esc(s.name)+'</h2><p>'+esc(studentGroup(s.id)?.name||(window.ppSharedMessage?.('students.individual')??'Individual student'))+'</p></div></div><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><button type="button" class="native-add-button" onclick="copyStudentLink(\''+id+'\',this)" title="Copy student cabinet link" data-student-label="students.copyPortalLink"><span aria-hidden="true">⧉</span> <span data-student-message="students.portalLink">'+esc(studentPortalMessage('portalLink','Student link'))+'</span></button><div class="student-menu-wrap relative"><button type="button" class="native-student-edit" onclick="event.stopPropagation();toggleStudentMenu(\''+id+'\')" title="Student actions" aria-label="Student actions">✎</button><div id="menu-'+id+'" class="hidden absolute right-0 top-full z-30 bg-white border rounded-2xl shadow-xl p-2 w-56" style="min-width:220px"><button class="block w-full text-left px-3 py-2 rounded-xl hover:bg-slate-100" onclick="openStudentEdit(\''+id+'\',\'general\')">Edit student&#39;s info</button><button class="block w-full text-left px-3 py-2 rounded-xl hover:bg-slate-100" onclick="openStudentEdit(\''+id+'\',\'telegram\')">Edit Telegram settings</button><button class="block w-full text-left px-3 py-2 rounded-xl hover:bg-slate-100" onclick="this.parentElement.classList.add(\'hidden\');addToGroup(\''+id+'\')">Add to group</button><button class="block w-full text-left px-3 py-2 rounded-xl hover:bg-slate-100" onclick="this.parentElement.classList.add(\'hidden\');toggleArchive(\''+id+'\')">'+(s.archived?'Restore from archive':'Archive')+'</button><button class="block w-full text-left px-3 py-2 rounded-xl hover:bg-red-50 text-red-600" onclick="this.parentElement.classList.add(\'hidden\');removeStudent(\''+id+'\')">Delete student</button></div></div></div></div>';
   const nav='<div class="native-detail-tabs">'+tabs.map(([key,label,messageId])=>'<button type="button" class="'+(nativeStudentDetailTab===key?'is-active':'')+'" onclick="switchNativeStudentTab(\''+key+'\',this)">'+ '<span data-student-message="'+messageId+'">'+label+'</span></button>').join('')+'</div>';
   let content='';
   if(nativeStudentDetailTab==='overview'){
@@ -859,17 +859,18 @@ async function copyTelegramStudentLink(id){
   }
 }
 
+function studentPortalMessage(key,fallback){return window.ppSharedMessage?.('students.'+key)??fallback;}
+
 async function ensureStudentPortalToken(id){
   const {data,error}=await supabaseClient.rpc('issue_student_portal_token',{p_student_id:id,p_rotate:false});
   if(error||typeof data!=='string'||!/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(data)){
-    throw new Error(document.documentElement.lang==='ru'?'Не удалось получить защищённую ссылку ученика. Повторите попытку.':'Could not get the secure student link. Try again.');
+    throw new Error(studentPortalMessage('portalLinkError','Could not get the secure student link. Try again.'));
   }
   return data;
 }
 
 async function copyStudentLink(id,button){
   if(button?.disabled)return;
-  const ru=document.documentElement.lang==='ru';
   const old=button?.innerHTML;
   let copied=false;
   if(button)button.disabled=true;
@@ -887,11 +888,11 @@ async function copyStudentLink(id,button){
       try{field.focus();field.select();copied=document.execCommand('copy');}
       catch{}finally{field.remove();button?.focus();}
     }
-    if(!copied){prompt(ru?'Скопируйте защищённую ссылку:':'Copy the secure student link:',value);return;}
-    if(button)button.textContent=ru?'✓ Скопировано':'✓ Copied';
-    else alert(ru?'Ссылка для ученика скопирована.':'Student link copied.');
+    if(!copied){prompt(studentPortalMessage('portalLinkManual','Copy the secure student link:'),value);return;}
+    if(button)button.innerHTML='<span aria-hidden="true">✓</span> <span data-student-message="students.portalLinkCopied">'+esc(studentPortalMessage('portalLinkCopied','Copied'))+'</span>';
+    else alert(studentPortalMessage('portalLinkCopiedNotice','Student link copied.'));
   }catch{
-    showError(new Error(ru?'Не удалось получить защищённую ссылку ученика. Повторите попытку.':'Could not get the secure student link. Try again.'));
+    showError(new Error(studentPortalMessage('portalLinkError','Could not get the secure student link. Try again.')));
   }finally{
     if(button){
       const reset=()=>{button.innerHTML=old;button.disabled=false;};
@@ -1325,9 +1326,7 @@ async function addStudent(){
 
     try{await ensureStudentPortalToken(studentId);}
     catch{
-      showError(new Error(document.documentElement.lang==='ru'
-        ?'Ученик создан. Нажмите Student link в карточке ученика, чтобы повторить выдачу ссылки.'
-        :'Student created. Use Student link in the student card to retry issuing the link.'));
+      showError(new Error(studentPortalMessage('portalLinkRetry','Student created. Use Student link in the student card to retry issuing the link.')));
     }
 
     await loadData();
