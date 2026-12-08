@@ -1496,11 +1496,15 @@ try{
   function GamePlayFixture({student=false}){const [states,setStates]=useState(played);return React.createElement(PlannedGameContext.Provider,{value:{seed,live:true,student,readOnly:false,states,update:(id,next,turn)=>{played={...played,[id]:turn?studentMark(edited.game,seed+':'+id,played[id]||initial,turn):next};setStates(played);}}},React.createElement(PlannedGamePreview,{block:edited}),React.createElement(PlannedGamePreview,{block:other}));}
   mount(React.createElement(GamePlayFixture));
   const games=holder.querySelectorAll('.pp-planned-game');check(games.length===2&&games[0].querySelectorAll('.mb-bingo-cell').length===9,'planned game board not rendered');
+  const board=games[0].querySelector('.mb-bingo-board'),actions=games[0].querySelector('.mb-bingo-actions');
+  check(board.nextElementSibling===actions&&actions.querySelector('.mb-bingo-draw-button')&&actions.querySelector('.mb-bingo-restart[aria-label="New round"]'),'Bingo actions must follow the board with accessible restart');
+  flushSync(()=>actions.querySelector('.mb-bingo-restart').click());
+  check(played[edited.id].round===1&&played[edited.id].called.length===0,'restart failed');
   flushSync(()=>games[0].querySelector('.mb-bingo-draw-button').click());
   check(played[edited.id].called.length===1&&!played[other.id],'games share play state');
-  const word=played[edited.id].called[0],index=boards(edited.game,seed+':'+edited.id,0).student.findIndex(p=>p[0]===word);
+  const word=played[edited.id].called[0],index=boards(edited.game,seed+':'+edited.id,played[edited.id].round).student.findIndex(p=>p[0]===word);
   mount(React.createElement(GamePlayFixture,{key:'student',student:true}));
-  const studentGame=holder.querySelector('.pp-planned-game');check(!studentGame.querySelector('.mb-bingo-draw-button'),'student may draw live words');
+  const studentGame=holder.querySelector('.pp-planned-game');check(!studentGame.querySelector('.mb-bingo-draw-button,.mb-bingo-restart'),'student may draw or restart live game');
   flushSync(()=>studentGame.querySelectorAll('.mb-bingo-cell')[index].click());
   check(played[edited.id].studentMarks.includes(index)&&!played[other.id],'student turn not isolated');
   mount(React.createElement('div'));

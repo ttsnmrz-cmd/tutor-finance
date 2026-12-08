@@ -87,3 +87,11 @@ html[data-theme="dark"] .mb-fillers{--filler-surface:#302a3d;--filler-soft:#3932
 .mb-fillers .mb-bingo-history-words span{border:1px solid var(--filler-border);border-radius:6px;padding:3px 8px;color:var(--filler-ink);background:var(--filler-surface);}
 .mb-fillers .mb-bingo-complete{font-size:12px;text-align:right;color:var(--filler-muted);}
 @container(max-width:520px){.mb-fillers .mb-bingo-draw-row{grid-template-columns:minmax(0,1fr) minmax(0,1fr);}.mb-fillers .mb-bingo-progress{grid-column:2;grid-row:1;}.mb-fillers .mb-bingo-current{grid-column:1/-1;grid-row:2;}.mb-fillers .mb-bingo-draw-row:not(:has(.mb-bingo-draw-button)) .mb-bingo-current{grid-column:1;grid-row:1;}}
+
+/* Bingo controls stay directly below the board. */
+.mb-fillers .mb-bingo-draw-row{grid-template-columns:minmax(0,1fr) minmax(0,2fr) minmax(0,1fr)}
+.mb-fillers .mb-bingo-current{grid-column:2;grid-row:1}
+.mb-fillers .mb-bingo-progress{grid-column:3;grid-row:1}
+.mb-fillers .mb-bingo-actions{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.mb-fillers .mb-bingo-actions .mb-bingo-restart{display:grid;place-items:center;width:36px;min-width:36px;padding:0!important;margin-left:auto}
+@container(max-width:520px){.mb-fillers .mb-bingo-draw-row,.mb-fillers .mb-bingo-draw-row:not(:has(.mb-bingo-draw-button)){grid-template-columns:minmax(0,1fr) auto}.mb-fillers .mb-bingo-draw-row:not(:has(.mb-bingo-draw-button)) .mb-bingo-current{grid-column:1;grid-row:1}.mb-fillers .mb-bingo-progress{grid-column:2;grid-row:1}}
