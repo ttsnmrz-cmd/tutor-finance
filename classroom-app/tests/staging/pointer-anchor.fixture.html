@@ -118,7 +118,8 @@ try{
  disabledApi.remotePointer({visible:true,anchor:a},'student');
  await new Promise(resolve=>setTimeout(resolve,750));
  check(!disabledPackets.includes('pointer')&&!document.querySelector('.mb-remote-pointer-dot'),'disabled cursor emitted or rendered');
- check(disabledApi.highlightRange(selected)&&disabledPackets.includes('annotations'),'drawing-only mode lost text marker');
+ const freshSelected=document.createRange();freshSelected.setStart(node,11);freshSelected.setEnd(node,41);
+ check(disabledApi.highlightRange(freshSelected)&&disabledPackets.includes('annotations'),'drawing-only mode lost text marker');
  disabledApi.setShapes([shape]);check(layer.querySelector('path'),'drawing-only mode lost pen strokes');
  document.querySelector('#pointerDone').click();check(!disabledPackets.includes('pointer'),'closing Draw emitted a cursor');
  window.removeEventListener('classroom:annotation',trackDisabled);disabledApi.destroy();
@@ -135,7 +136,7 @@ try{
  fire('pointerup',bx2+60,by2);
  check(delta.length===1&&delta[0].type==='annotations'&&delta[0].payload.temporaryDelta===true&&delta[0].payload.shapes.length===1,'line must send a single delta');
  const line=delta[0].payload.shapes[0];check(line.points.length===2&&line.tool==='underline'&&line.expiresAt-Date.now()>11000,'line must have two endpoints and 12-second expiry');
- check(transient.highlightRange(selected)&&delta.length===2&&delta[1].payload.shapes.length===1,'marker must publish independently');
+ check(transient.highlightRange(freshSelected)&&delta.length===2&&delta[1].payload.shapes.length===1,'marker must publish independently');
  transient.setRole('student');transient.setRemoteShapes('teacher',[{...line,id:'short-line',expiresAt:Date.now()+100}],true);transient.setRemoteShapes('teacher',[{...delta[1].payload.shapes[0],id:'short-marker',expiresAt:Date.now()+250}],true);
  check(layer.querySelectorAll('path').length>=2&&nativeHighlight()?.size,'delta merge lost previous line');
  await new Promise(resolve=>setTimeout(resolve,150));check(layer.querySelectorAll('path').length===1,'remote line did not expire independently');

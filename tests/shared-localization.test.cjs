@@ -278,10 +278,7 @@ test('live workspace and preview toolbar use typed shared system labels',()=>{
   "classroom-app/src/builder/PreviewWorkspaceTools.tsx": [
     "live.pronounce",
     "live.sendToNotes",
-    "live.pointer",
-    "live.draw",
-    "common.clear",
-    "common.done",
+    "format.highlight",
     "settings.timer",
     "live.followRequiresSession",
     "live.bringHere",
