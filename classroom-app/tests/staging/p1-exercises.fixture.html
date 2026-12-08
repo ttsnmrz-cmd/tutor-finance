@@ -54,6 +54,7 @@ import {exerciseGuidance,recommendedExerciseOptions} from '../../src/planning/ex
 import '../../src/builder/builder.css';
 import '../../src/builder/preview-shared.css';
 import '../../src/builder/preview-layout.css';
+import productionDialogCss from '../../../legacy/css/classroom-redesign.css?raw';
 setLanguage('en');
 const holder=document.querySelector('#target'),root=createRoot(holder);
 const base={id:'ordering',stage:'s',type:'ranking',title:'Preferences',instructions:'',content:'',items:[{prompt:'SUVs'},{prompt:'Sedans'},{prompt:'Sports cars'}],objectives:[],role:'practice',scope:'lesson',minutes:5};
@@ -1403,6 +1404,8 @@ try{
  check(mediaDraft.externalMedia[0]?.kind==='audio','chosen audio type not persisted for Drive');
  const existingType=holder.querySelector('.mb-drive-kind');
  check(existingType&&existingType.nextElementSibling.classList.contains('mb-drive-audio'),'existing Drive type must precede player');
+ // Exercise dialog must work with the actual production shell stylesheet, not just component CSS.
+ const productionDialogStyle=document.createElement('style');productionDialogStyle.textContent=productionDialogCss;document.head.append(productionDialogStyle);
  // Both action rows use the same validated form and title/type/section state.
  let dialogSubmissions=[],dialogCancels=0;
  mount(React.createElement(BuilderDialog,{key:'compact-add-dialog',action:{kind:'exercise'},plan:plan(base),stage:'s',onClose:()=>dialogCancels++,onSubmit:(...args)=>{dialogSubmissions.push(args);return '';}}));
@@ -1414,6 +1417,9 @@ try{
  const rectOf=el=>{const r=el.getBoundingClientRect();return [r.x,r.y,r.width,r.height];};
  const sameRect=(a,b)=>a.every((n,i)=>Math.abs(n-b[i])<1.1);
  const stableDialog=rectOf(addDialog),stableList=rectOf(typeList),stableGuide=rectOf(guidePanel),stableFooter=rectOf(bottomActions);
+ const expectedDialogWidth=innerWidth<=560?innerWidth-20:Math.min(920,innerWidth-32);
+ check(Math.abs(stableDialog[2]-expectedDialogWidth)<2,'production shell overrode dialog width: '+stableDialog[2]+' expected '+expectedDialogWidth);
+ check(Math.abs(stableDialog[3]-Math.min(660,innerHeight-28))<2,'production shell overrode dialog height');
  if(innerWidth>560)check(typeList.getBoundingClientRect().right<=guidePanel.getBoundingClientRect().left,'exercise list must be on the left');
  check(bottomActions.getBoundingClientRect().bottom<=addDialog.getBoundingClientRect().bottom,'bottom actions outside dialog');
  check(getComputedStyle(addDialog).overflowY==='hidden'||innerHeight<=400,'outer dialog must not switch scrollbars');
@@ -1427,7 +1433,7 @@ try{
  check(dialogSubmissions.length===2&&JSON.stringify(dialogSubmissions[0])===JSON.stringify(dialogSubmissions[1])&&dialogSubmissions[0][0]==='New title','duplicated submit actions must share state');
  topActions.querySelector('button[type=button]').click();bottomActions.querySelector('button[type=button]').click();
  check(dialogCancels===2,'both cancel actions must work');
- mount(React.createElement('div'));
+ mount(React.createElement('div'));productionDialogStyle.remove();
  // Typed homework uses the same authored prompt fallback as text gaps.
  const typedHomework={...typed,id:'typed-homework',content:'She __. They __.',items:[{prompt:'works'},{prompt:'work'}]};
  mount(React.createElement(ExercisePreview,{key:'typed-homework',plan:plan(typedHomework),selected:typedHomework.id,scopeKey:'homework:typed-homework',studentMode:true,homework:{answers:{'typed-homework:answers':{0:'WORKS.',1:'wrong'}},readOnly:false,onChange:()=>{}},onBack:()=>{}}));

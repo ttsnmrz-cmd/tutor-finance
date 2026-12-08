@@ -72,13 +72,14 @@ dialog.mb-dialog.pp-add-exercise-dialog[open]{box-sizing:border-box;padding:16px
 
 /* Add exercise: a stable viewport-sized shell, with independent scroll areas. */
 dialog.mb-dialog.pp-add-exercise-dialog[open]{
- width:min(920px,calc(100vw - 32px));max-width:calc(100vw - 32px);
- height:min(660px,calc(100dvh - 28px));max-height:calc(100dvh - 28px);
- display:flex;flex-direction:column;overflow:hidden;padding:18px 22px;
+ width:min(920px,calc(100vw - 32px))!important;max-width:calc(100vw - 32px)!important;
+ height:min(660px,calc(100dvh - 28px))!important;max-height:calc(100dvh - 28px)!important;
+ display:flex!important;flex-direction:column;overflow:hidden!important;padding:18px 22px!important;
 }
 .pp-add-exercise-dialog>.mb-dialog-heading{flex:0 0 auto;}
 .pp-add-exercise-dialog>form{display:flex!important;flex-direction:column;flex:1 1 0;min-height:0;gap:10px!important;}
 .pp-add-exercise-dialog>form>.mb-field,.pp-add-exercise-dialog>form>.mb-dialog-actions,.pp-add-exercise-dialog>form>p[role=alert]{flex:0 0 auto;}
+dialog.mb-dialog.pp-add-exercise-dialog>form>.mb-dialog-actions{margin-top:0!important;}
 .pp-add-exercise-dialog>form>.pp-exercise-guide-layout{
  flex:1 1 0;min-height:0;display:grid;grid-template-columns:minmax(0,0.9fr) minmax(0,1.1fr);grid-template-rows:minmax(0,1fr);align-items:stretch;gap:16px;
 }
@@ -88,12 +89,12 @@ dialog.mb-dialog.pp-add-exercise-dialog[open]{
 .pp-add-exercise-dialog .pp-exercise-choice-list{grid-template-columns:minmax(0,1fr);padding:3px 6px 3px 3px;}
 .pp-add-exercise-dialog .pp-exercise-guide-layout>.pp-section-guide{padding:14px 16px;}
 @media(max-width:560px){
- dialog.mb-dialog.pp-add-exercise-dialog[open]{width:calc(100vw - 20px);max-width:calc(100vw - 20px);padding:12px;}
+ dialog.mb-dialog.pp-add-exercise-dialog[open]{width:calc(100vw - 20px)!important;max-width:calc(100vw - 20px)!important;padding:12px!important;}
  .pp-add-exercise-dialog>form>.pp-exercise-guide-layout{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1.15fr) minmax(0,1fr);gap:8px;}
  .pp-add-exercise-dialog .pp-exercise-guide-layout>.pp-section-guide{padding:10px;}
 }
 @media(max-height:400px){
- dialog.mb-dialog.pp-add-exercise-dialog[open]{overflow-y:auto;scrollbar-gutter:stable;}
+ dialog.mb-dialog.pp-add-exercise-dialog[open]{overflow-y:auto!important;scrollbar-gutter:stable;}
  .pp-add-exercise-dialog>form{flex:0 0 auto;min-height:280px;}
  .pp-add-exercise-dialog>form>.pp-exercise-guide-layout{min-height:160px;}
 }
