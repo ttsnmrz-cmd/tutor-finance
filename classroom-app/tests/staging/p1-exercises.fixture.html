@@ -255,6 +255,10 @@ try{
   const props={plan:p,section:stage,scope,options:[{type:'text',label:'Text / Reading'},{type:'video',label:'Media / YouTube'},{type:'gallery',label:'Image / Gallery'}],onAdd:type=>picked=type,onSelect:block=>selected=block.id};
   mount(React.createElement(SectionOverview,props));
   check(holder.querySelector('.pp-overview-guide').textContent.includes('Edinburgh'),'context example missing');
+  flushSync(()=>setLanguage('pl'));
+  check(holder.querySelector('.pp-overview-guide').textContent.includes(sectionGuidance['Context & Exposure'].aim[2])&&holder.querySelector('.pp-overview-guide').textContent.includes(sectionDetails['Context & Exposure'].steps[0][2])&&holder.querySelector('.pp-overview-guide').textContent.includes('Edinburgh'),'Polish overview or English sample missing');
+  check(JSON.stringify(p)===snapshot,'locale changed authored lesson');
+  flushSync(()=>setLanguage('en'));
   flushSync(()=>holder.querySelector('[data-recommended-type="text"]').click());
   check(picked==='text','recommended type not passed');
   flushSync(()=>holder.querySelector('[data-overview-exercise="overview-test"]').click());
@@ -288,6 +292,9 @@ try{
   for(const entry of options){flushSync(()=>holder.querySelector('.pp-exercise-choice-list [data-type="'+entry.type+'"]').click());const mini=holder.querySelector('.pp-exercise-mini-preview');check(mini?.dataset.previewType===entry.type&&(mini.querySelector('.pp-mini-example').textContent.trim()||mini.querySelector('svg')),'mini preview missing for '+entry.type);check(!mini.querySelector('button,input,select,iframe,audio,video,img'),'preview must be static and network-free');}
   flushSync(()=>holder.querySelector('[data-type="video"]').click());
   check(picked==='video'&&holder.querySelector('.pp-section-guide h3').textContent.includes('Audio / Video'),'selected guidance did not update');
+  flushSync(()=>setLanguage('pl'));
+  for(const entry of options){flushSync(()=>holder.querySelector('.pp-exercise-choice-list [data-type="'+entry.type+'"]').click());check(holder.querySelector('.pp-section-guide').textContent.includes(exerciseGuidance[entry.type].aim[2]),'Polish exercise guidance missing '+entry.type);}
+  flushSync(()=>setLanguage('en'));
   flushSync(()=>holder.querySelector('.pp-show-all-sections').click());
   check(holder.querySelector('[data-type="video"][aria-pressed=true]'),'collapse removed current choice');
   mount(React.createElement('div'));
@@ -1460,6 +1467,9 @@ try{
  check(sectionList.nextElementSibling===sectionGuide&&!sectionDialog.querySelector('.mb-dialog-heading button')&&sectionFooter.children.length===2,'section picker layout differs from exercise picker');
  check(Math.abs(rectOf(sectionDialog)[2]-expectedDialogWidth)<2&&Math.abs(rectOf(sectionDialog)[3]-Math.min(660,innerHeight-28))<2,'section picker dimensions differ from exercise picker');
  if(innerWidth>560)check(sectionList.getBoundingClientRect().right<=sectionGuide.getBoundingClientRect().left,'section list must be on left');
+ flushSync(()=>setLanguage('pl'));
+ check(sectionGuide.textContent.includes('Cel etapu')&&sectionList.textContent.includes('Praca domowa'),'Polish section picker not localized');
+ flushSync(()=>setLanguage('en'));
  const sectionGeometry=[sectionDialog,sectionList,sectionGuide,sectionFooter].map(rectOf);
  const checkSectionGeometry=()=>check([sectionDialog,sectionList,sectionGuide,sectionFooter].every((el,i)=>sameRect(rectOf(el),sectionGeometry[i])),'section selection resized dialog or footer');
  const showSections=sectionList.querySelector('.pp-show-all-sections');if(showSections)flushSync(()=>showSections.click());checkSectionGeometry();
