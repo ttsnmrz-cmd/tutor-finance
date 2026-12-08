@@ -1225,6 +1225,16 @@ try{
  await waitFor(()=>!floating()&&!holder.querySelector('.mb-teacher-answer-hint'),'turning hints off failed');
  hintToggle.click();await waitFor(()=>holder.querySelector('.mb-teacher-answer-hint'),'turning hints on failed');
  // The header has exactly two independent transient tools, no palette.
+ // Highlight is available from the header only, never from selected-text popup.
+ const popupText=holder.querySelector('[data-preview-element="match2"] h2')?.firstChild;
+ if(popupText?.nodeType===Node.TEXT_NODE&&popupText.textContent.trim()){
+  const range=document.createRange();range.selectNodeContents(popupText);
+  const selection=getSelection();selection.removeAllRanges();selection.addRange(range);
+  document.dispatchEvent(new Event('selectionchange'));
+  const popup=await waitFor(()=>document.querySelector('.mb-preview-selection-actions'),'selection popup missing');
+  check(!popup.querySelector('.mb-temporary-highlight')&&popup.querySelector('.mb-add-to-live-notes'),'popup must keep notes and omit marker');
+  selection.removeAllRanges();document.dispatchEvent(new Event('selectionchange'));
+ }
  const pointerToggle=holder.querySelector('#drawingToolsToggle'),pointerTools=holder.querySelector('#pointerTools'),markerToggle=holder.querySelector('#temporaryMarkerToggle');
  check(pointerTools.hidden&&markerToggle&&pointerToggle,'two transient annotation tools required');
  check(pointerToggle.querySelector('svg[aria-hidden="true"]')&&markerToggle.querySelector('svg[aria-hidden="true"]'),'annotation tools must be icon-only');
