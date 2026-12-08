@@ -1,7 +1,9 @@
 import type {Block} from '../planning/model.ts';
-export type BingoConfig={kind:'bingo';pairs:string[][];size:3|4|5;mode:'words'|'pictures';goal:'line'|'full';listenOnly:boolean};
+export type BingoConfig={kind:'bingo';pairs:string[][];size:3|4|5;mode:'words'|'pictures';goal:'line'|'full';listenOnly:boolean;hangman?:boolean};
 export type GameBlock=Block&{choiceMode:'game';game:BingoConfig};
-export type GameProgress={round:number;called:string[];teacherMarks:number[];studentMarks:number[]};
+export type GameProgress={round:number;called:string[];teacherMarks:number[];studentMarks:number[];studentMistakes?:number};
+export type GameTurn={round:number;index:number;marked:boolean;mistake?:true;calledCount?:number;attempt?:number};
+export const MAX_MISTAKES=9999;
 export const defaultGame=():BingoConfig=>({kind:'bingo',pairs:[],size:3,mode:'words',goal:'line',listenOnly:true});
 export function isGame(block:Block):block is GameBlock{return block.type==='text'&&(block as Partial<GameBlock>).choiceMode==='game';}
 export function gameConfig(block:Block,includeBlank=false):BingoConfig{
@@ -27,7 +29,7 @@ export function parsePairs(value:string):string[][]{return value.split(/\r?\n/).
 export function validConfig(value:unknown,ready=true):value is BingoConfig{
  if(!value||typeof value!=='object')return false;
  const g=value as BingoConfig;
- if(g.kind!=='bingo'||![3,4,5].includes(g.size)||!['words','pictures'].includes(g.mode)||!['line','full'].includes(g.goal)||typeof g.listenOnly!=='boolean'||!Array.isArray(g.pairs)||g.pairs.length>100)return false;
+ if(g.kind!=='bingo'||![3,4,5].includes(g.size)||!['words','pictures'].includes(g.mode)||!['line','full'].includes(g.goal)||typeof g.listenOnly!=='boolean'||(g.hangman!==undefined&&typeof g.hangman!=='boolean')||!Array.isArray(g.pairs)||g.pairs.length>100)return false;
  if(!g.pairs.every(p=>Array.isArray(p)&&p.length===2&&p.every(x=>typeof x==='string'&&x.length<=512)))return false;
  if(!ready)return true;
  return g.pairs.length>=g.size*g.size&&g.pairs.every(p=>p[0].trim()&&(g.mode==='words'||p[1].trim()))&&new Set(g.pairs.map(p=>p[0].normalize('NFKC').trim().toLowerCase())).size===g.pairs.length;
@@ -39,11 +41,18 @@ export function validProgress(g:BingoConfig,seed:string,value:unknown):value is 
  if(!value||typeof value!=='object'||!validConfig(g))return false;
  const p=value as GameProgress;
  if(!Number.isSafeInteger(p.round)||p.round<0||!Array.isArray(p.called)||p.called.length>g.pairs.length||new Set(p.called).size!==p.called.length||!p.called.every(w=>g.pairs.some(pair=>pair[0]===w)))return false;
+ if(p.studentMistakes!==undefined&&(!Number.isSafeInteger(p.studentMistakes)||p.studentMistakes<0||p.studentMistakes>MAX_MISTAKES||(!g.hangman&&p.studentMistakes!==0)))return false;
  const b=boards(g,seed,p.round);
  return (['teacher','student'] as const).every(role=>{const m=role==='teacher'?p.teacherMarks:p.studentMarks;return Array.isArray(m)&&m.length<=b[role].length&&new Set(m).size===m.length&&m.every(i=>Number.isInteger(i)&&i>=0&&i<b[role].length&&p.called.includes(b[role][i][0]));});
 }
-export function studentMark(g:BingoConfig,seed:string,p:GameProgress,turn:{round:number;index:number;marked:boolean}):GameProgress{
+export function studentMark(g:BingoConfig,seed:string,p:GameProgress,turn:GameTurn):GameProgress{
  if(turn.round!==p.round||typeof turn.marked!=='boolean'||!Number.isInteger(turn.index))return p;
- const word=boards(g,seed,p.round).student[turn.index]?.[0];if(!word||!p.called.includes(word))return p;
+ const word=boards(g,seed,p.round).student[turn.index]?.[0];if(!word)return p;
+ if(turn.mistake!==undefined){
+  const count=p.studentMistakes??0;
+  if(turn.mistake!==true||!g.hangman||!p.called.length||p.called.includes(word)||!turn.marked||turn.calledCount!==p.called.length||turn.attempt!==count+1||count>=MAX_MISTAKES)return p;
+  return {...p,studentMistakes:count+1};
+ }
+ if(!p.called.includes(word))return p;
  const marks=p.studentMarks.filter(i=>i!==turn.index);if(turn.marked)marks.push(turn.index);return {...p,studentMarks:marks};
 }
