@@ -539,3 +539,6 @@ body:has([data-pp-app-loader]) .ml-restore-loading{visibility:hidden;}
 
 /* Keep the material loading placeholder inside the workspace; reuse library skeleton tokens. */
 .ml-material-skeleton{min-height:320px;padding:12px;}.ml-material-skeleton-columns{display:grid;grid-template-columns:minmax(140px,1fr) minmax(0,3fr);gap:16px;}.ml-material-skeleton-columns>div{border:1px solid var(--line);border-radius:8px;padding:10px;}.ml-material-skeleton-columns>div:last-child .ml-skeleton-row span{width:72%;}@media(max-width:600px){.ml-material-skeleton-columns{grid-template-columns:1fr;}.ml-material-skeleton-columns>div:first-child{display:none;}}
+
+/* Avoid a flash of placeholders on short material reads. Only the pending workspace is inert. */
+.ml-preview[data-material-opening]{cursor:progress;}.ml-material-skeleton .ml-loading-skeleton{background:var(--card);border-radius:12px;padding:12px;}
