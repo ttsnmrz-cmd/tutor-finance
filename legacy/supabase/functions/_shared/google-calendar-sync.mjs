@@ -85,3 +85,37 @@ export function validateManualMove(context,choice){
  const event=context.events.map(normalizeEvent).find(e=>e&&e.eventId===review.eventId&&e.occurrenceKey===review.occurrenceKey);
  return {...review,kind:event.bindingKind,googleId:event.bindingId,meetUrl:event.meetUrl};
 }
+
+/** A cancellation tombstone may contain only an ID, never a fee decision.
+ * Review the original bound identity and unchanged local baseline. */
+export function manualCancellationReviews(context){
+ const scope=x=>x.teacherId===context.teacherId&&x.connectionId===context.connectionId&&x.calendarId===context.calendarId;
+ const events=context.events.map(normalizeEvent).filter(Boolean);
+ return manualMoveReviews(context).map(p=>{
+  if(p.action!=='review_cancellation')return p;
+  const link=context.links.find(l=>scope(l)&&String(l.lessonId)===p.lessonId);
+  const lesson=context.lessons.find(l=>l.teacherId===context.teacherId&&String(l.id)===p.lessonId);
+  if(!link||!lesson||!link.lastGoogleEtag||!validSlot(link.lastSyncedStartMs,link.lastSyncedDuration)||
+     lesson.startMs!==link.lastSyncedStartMs||lesson.duration!==link.lastSyncedDuration)return {...p,action:'conflict',reason:'local_schedule_changed'};
+  const matches=events.filter(e=>e.eventId===link.eventId||(e.occurrenceKey&&e.occurrenceKey===link.occurrenceKey));
+  if(matches.length!==1||matches[0].status!=='cancelled'||matches[0].eventId!==link.eventId||
+     (matches[0].occurrenceKey&&matches[0].occurrenceKey!==link.occurrenceKey))return {...p,action:'conflict',reason:'cancellation_identity_changed'};
+  let identity;
+  try{identity=JSON.parse(link.occurrenceKey);}catch{return {...p,action:'conflict',reason:'invalid_link_identity'};}
+  const kind=identity?.[0]==='instance'?'series':identity?.[0]==='event'?'event':null;
+  const googleId=identity?.[1];
+  if(!kind||typeof googleId!=='string'||(kind==='event'&&googleId!==link.eventId))return {...p,action:'conflict',reason:'invalid_link_identity'};
+  const bindings=context.bindings.filter(b=>scope(b)&&b.kind===kind&&b.googleId===googleId&&!b.ignored&&b.studentId===lesson.studentId);
+  if(bindings.length!==1)return {...p,action:'conflict',reason:'binding_missing'};
+  return {...p,cancelReview:{lessonId:p.lessonId,eventId:link.eventId,occurrenceKey:link.occurrenceKey,
+   studentId:lesson.studentId,oldEtag:link.lastGoogleEtag,oldStartMs:link.lastSyncedStartMs,
+   oldDuration:link.lastSyncedDuration,kind,googleId}};
+ });
+}
+export function validateManualCancellation(context,choice){
+ const fields=['lessonId','eventId','occurrenceKey','studentId','oldEtag','oldStartMs','oldDuration','kind','googleId'];
+ if(!choice||typeof choice.lessonId!=='string')throw Error('stale_cancel_review');
+ const matches=manualCancellationReviews(context).filter(p=>p.lessonId===choice.lessonId&&p.cancelReview);
+ if(matches.length!==1||fields.some(k=>choice[k]!==matches[0].cancelReview[k]))throw Error('stale_cancel_review');
+ return matches[0].cancelReview;
+}

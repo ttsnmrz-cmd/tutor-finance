@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {planLinkedCalendarSync,manualMoveReviews,validateManualMove} from '../legacy/supabase/functions/_shared/google-calendar-sync.mjs';
+import {planLinkedCalendarSync,manualMoveReviews,validateManualMove,manualCancellationReviews,validateManualCancellation} from '../legacy/supabase/functions/_shared/google-calendar-sync.mjs';
 import {normalizeEvent} from '../legacy/supabase/functions/_shared/google-calendar-core.mjs';
 const scope={teacherId:'t',connectionId:'c',calendarId:'cal'};
 const now=Date.parse('2026-12-07T08:00:00Z');
@@ -76,4 +76,15 @@ test('duration-only and combined edits are reviewed explicitly, no price in writ
  }
  const shorter={...context,events:[{...original,etag:'v2',end:date(start+45*60000)}]};
  assert.equal(manualMoveReviews(shorter)[0].review.newDuration,45);
+});
+
+test('only explicit same-event cancellation with unchanged local baseline has a free-cancel review',()=>{
+ const input={...context,events:[{id:'a',status:'cancelled'}]};
+ const review=manualCancellationReviews(input)[0].cancelReview;
+ assert.ok(review);assert.equal(review.googleId,'series');assert.equal(review.kind,'series');
+ assert.equal(validateManualCancellation(input,{...review,status:'cancelled_charge',price:99}).status,undefined);
+ for(const patch of [{events:[]},{events:[original]},{events:[{id:'different',status:'cancelled',recurringEventId:'series',originalStartTime:date(start)}]},{lessons:[{...lesson,startMs:start+60000}]},{lessons:[{...lesson,duration:90}]},{lessons:[{...lesson,status:'cancelled_free'}]},{lessons:[{...lesson,hasLiveSession:true}]},{bindings:[]},{bindings:[{...binding,studentId:'other'}]}]){
+  assert.throws(()=>validateManualCancellation({...input,...patch},review),/stale_cancel_review/);
+ }
+ assert.throws(()=>validateManualCancellation(input,{...review,oldDuration:90}),/stale_cancel_review/);
 });
