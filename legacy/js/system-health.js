@@ -446,6 +446,102 @@ function ppHealthBillingBar(data,prefs){
  return wrap;
 }
 
+
+/* Admin-only sidebar status. Small stored-observation read, no full resource scan. */
+let ppHealthSidebarSnapshot=null,ppHealthSidebarRequest=null,ppHealthSidebarTimer=null;
+const ppHealthSidebarRefreshMs=15*60*1000;
+function ppHealthSidebarReset(){
+ ppHealthSidebarSnapshot=null;ppHealthSidebarRequest=null;
+ if(ppHealthSidebarTimer!==null){clearTimeout(ppHealthSidebarTimer);ppHealthSidebarTimer=null;}
+ document.querySelector('[data-health-sidebar-alerts]')?.remove();
+}
+function ppHealthSidebarProblems(data,history,now=Date.now()){
+ const problems=[];
+ for(const metric of ppHealthGroups.flatMap(group=>group[1])){
+  let m=ppHealthModel(data,metric,now);
+  // Daily stored resources retain their own real sample time.
+  if(m.source==='postgres'||m.source==='storage'){
+   const point=history?.series?.[m.id]?.at(-1);
+   if(point&&ppHealthNumber(data?.[m.id])===null)m={...m,row:point,state:ppHealthStatus(point,m.kind,now)};
+  }
+  if(['warning','critical','exceeded','overdue'].includes(m.badgeStatus))problems.push({level:m.badgeStatus==='warning'?'warning':'critical',label:m.label+' · '+ppHealthAlertText(m)});
+  if(ppHealthHistoryIds.includes(m.id)&&ppHealthTrend(m,history,now,1).anomaly)problems.push({level:'warning',label:m.label+' · '+ppAdminTr('Unusual growth','Необычный рост')});
+ }
+ const fair=data?.observations?.fair_use;
+ if(Number.isFinite(Date.parse(fair?.event_at))&&Number.isFinite(Date.parse(fair?.measured_at))){
+  const left=Date.parse(fair.event_at)-now;
+  if(left<=3*ppHealthDay)problems.push({level:left<=0?'critical':'warning',label:ppAdminTr('Fair Use deadline','Срок Fair Use')+' · '+ppHealthDateShort(fair.event_at)+(ppHealthStatus(fair,'date',now)==='stale'?' · '+ppAdminTr('last known','по последнему замеру'):'')});
+ }
+ return problems;
+}
+function ppHealthSidebarRender(now=new Date()){
+ const old=document.querySelector('[data-health-sidebar-alerts]');
+ if(!ppAdminAuthorized()){old?.remove();return;}
+ const anchor=document.querySelector('[data-platform-admin-sidebar]');
+ if(!anchor||anchor.hidden){old?.remove();return;}
+ const owner=window.currentUser.id,s=ppHealthSidebarSnapshot?.owner===owner?ppHealthSidebarSnapshot:null;
+ const problems=s?.data?ppHealthSidebarProblems(s.data,s.history,now.getTime()):[];
+ const billing=ppHealthBillingRead(),days=billing.plan==='Pro'?ppHealthRenewalDays(billing.renewal,now):null;
+ const items=[];
+ if(problems.length)items.push({type:'health',level:problems.some(p=>p.level==='critical')?'critical':'warning',label:problems.map(p=>p.label).join('\n')+(s?.error?'\n'+ppAdminTr('Latest check failed','Последняя проверка не удалась'):'')});
+ else if(s?.error)items.push({type:'health',level:'unknown',label:ppAdminTr('Monitoring status unavailable','Статус мониторинга недоступен')});
+ if(days!==null&&days<=3)items.push({type:'billing',level:'warning',label:days<0?ppAdminTr('Verify next invoice date','Уточни дату следующего счёта'):days===0?ppAdminTr('Supabase invoice today','Счёт Supabase сегодня'):ppAdminTr('Supabase invoice in ','Счёт Supabase через ')+days+' '+ppAdminTr('d','дн.')});
+ if(!items.length){old?.remove();return;}
+ const wrap=old||ppAdminEl('div','pp-health-sidebar-alerts');
+ wrap.dataset.healthSidebarAlerts='true';
+ wrap.setAttribute('aria-label',ppAdminTr('System alerts','Системные предупреждения'));
+ const signature=JSON.stringify(items);
+ if(wrap.dataset.signature===signature)return;
+ wrap.dataset.signature=signature;wrap.replaceChildren();
+ for(const item of items){
+  const button=ppAdminEl('button','pp-health-sidebar-alert');
+  button.type='button';button.dataset.alertType=item.type;button.dataset.severity=item.level;
+  button.title=item.label;button.setAttribute('aria-label',item.label);
+  const icon=document.createElementNS('http://www.w3.org/2000/svg','svg');
+  icon.setAttribute('viewBox','0 0 24 24');icon.setAttribute('fill','none');icon.setAttribute('stroke','currentColor');icon.setAttribute('stroke-width','1.8');icon.setAttribute('stroke-linecap','round');icon.setAttribute('stroke-linejoin','round');icon.setAttribute('aria-hidden','true');
+  for(const d of item.type==='health'?['M10.3 3.9 2.4 18a2 2 0 0 0 1.7 3h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z','M12 9v4','M12 17h.01']:['M3 5h18v14H3z','M3 9h18','M7 15h3']){
+   const path=document.createElementNS('http://www.w3.org/2000/svg','path');path.setAttribute('d',d);icon.append(path);
+  }
+  button.append(icon);
+  button.addEventListener('click',()=>{if(!ppAdminAuthorized())return;const side=document.querySelector('[data-platform-health-sidebar]');if(side&&!side.hidden)side.click();});
+  wrap.append(button);
+ }
+ if(!old)anchor.before(wrap);
+}
+function ppHealthSidebarSchedule(){
+ if(ppHealthSidebarTimer!==null)clearTimeout(ppHealthSidebarTimer);
+ if(!ppAdminAuthorized()){ppHealthSidebarTimer=null;return;}
+ // Local-only calendar/backup age refresh at most once per minute; never calls RPC.
+ ppHealthSidebarTimer=setTimeout(()=>{ppHealthSidebarTimer=null;ppHealthSidebarRender();ppHealthSidebarSchedule();},60000);
+}
+function ppHealthSidebarAccept(data,history,owner){
+ if(!ppAdminAuthorized()||window.currentUser.id!==owner)return;
+ ppHealthSidebarSnapshot={owner,data,history,checkedAt:Date.now(),error:false};
+ ppHealthSidebarRender();ppHealthSidebarSchedule();
+}
+async function ppHealthSidebarRefresh(){
+ if(!ppAdminAuthorized())return;
+ const owner=window.currentUser.id;
+ ppHealthSidebarRender();ppHealthSidebarSchedule();
+ if(ppHealthSidebarRequest?.owner===owner||ppHealthSidebarSnapshot?.owner===owner&&Date.now()-ppHealthSidebarSnapshot.checkedAt<ppHealthSidebarRefreshMs)return;
+ const token={owner,startedAt:Date.now()};ppHealthSidebarRequest=token;
+ try{
+  const {data,error}=await supabaseClient.rpc('get_platform_health_sidebar');
+  if(error||!data?.observations)throw error||Error('Invalid alert snapshot');
+  if(ppHealthSidebarRequest!==token||!ppAdminAuthorized()||window.currentUser.id!==owner)return;
+  const history=data.daily_history?{...ppHealthHistoryNormalize({version:1,project:ppHealthProject(),series:data.daily_history},ppHealthProject()),server:true}:null;
+  // Do not replace a newer full snapshot received while this request was running.
+  if(ppHealthSidebarSnapshot?.checkedAt>token.startedAt)return;
+  ppHealthSidebarAccept(data,history,owner);
+ }catch(e){
+  if(ppHealthSidebarRequest!==token||!ppAdminAuthorized()||window.currentUser.id!==owner)return;
+  if(e?.code==='42501'||Number(e?.status)===401||Number(e?.status)===403){ppHealthSidebarReset();return;}
+  const previous=ppHealthSidebarSnapshot?.owner===owner?ppHealthSidebarSnapshot:null;
+  ppHealthSidebarSnapshot={...previous,owner,checkedAt:Date.now(),error:true};
+  ppHealthSidebarRender();
+ }finally{if(ppHealthSidebarRequest===token)ppHealthSidebarRequest=null;}
+}
+
 function ppHealthRow(data,metric,history,days=1,compare='none') {
   const m = ppHealthModel(data,metric);
   const {id,kind,source,row,state,quota,badgeStatus} = m;
@@ -617,6 +713,7 @@ function ppAdminRenderHealth(panel) {
 // Render the separate route, not the teacher-management dashboard. Never
 // render another account's cached observations or request data while hidden.
 function ppHealthRenderPage() {
+  ppHealthSidebarRender();
   const panel=document.getElementById('platform-system-health-content');
   if(!panel)return;
   if(!ppAdminAuthorized()){panel.replaceChildren();return;}
@@ -647,6 +744,7 @@ async function ppAdminLoadHealth(force = false) {
     }
     snapshot.data = data;
     snapshot.loadedAt = Date.now();
+    ppHealthSidebarAccept(data,snapshot.history,owner);
   } catch (error) {
     snapshot.error = true;
     if (error?.code === '42501' || Number(error?.status) === 401 || Number(error?.status) === 403) {
@@ -654,6 +752,7 @@ async function ppAdminLoadHealth(force = false) {
       snapshot.history = null;
       snapshot.historyExport = null;
       snapshot.loadedAt = null;
+      if(ppHealthSidebarSnapshot?.owner===owner)ppHealthSidebarReset();
     }
   } finally {
     snapshot.loading = false;

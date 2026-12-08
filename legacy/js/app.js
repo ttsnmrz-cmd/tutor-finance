@@ -1868,6 +1868,7 @@ async function initializePlatformMonitoring(){
   const side=document.querySelector('[data-platform-admin-sidebar]');if(side)side.hidden=!platformAdmin;
   const healthSide=document.querySelector('[data-platform-health-sidebar]');if(healthSide)healthSide.hidden=!platformAdmin;
   if(!platformAdmin&&typeof ppAdminReset==='function')ppAdminReset();
+  else if(platformAdmin&&typeof ppRefreshPlatformHealthAlerts==='function')void ppRefreshPlatformHealthAlerts();
   const menu=document.getElementById('profile-menu');
   if(menu){
     let entry=menu.querySelector('[data-platform-admin-entry]');
