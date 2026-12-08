@@ -55,6 +55,7 @@ import '../../src/builder/builder.css';
 import '../../src/builder/preview-shared.css';
 import '../../src/builder/preview-layout.css';
 import productionDialogCss from '../../../legacy/css/classroom-redesign.css?raw';
+import materialLibraryCss from '../../src/materials/materials-library.css?raw';
 setLanguage('en');
 const holder=document.querySelector('#target'),root=createRoot(holder);
 const base={id:'ordering',stage:'s',type:'ranking',title:'Preferences',instructions:'',content:'',items:[{prompt:'SUVs'},{prompt:'Sedans'},{prompt:'Sports cars'}],objectives:[],role:'practice',scope:'lesson',minutes:5};
@@ -254,6 +255,10 @@ try{
   const props={plan:p,section:stage,scope,options:[{type:'text',label:'Text / Reading'},{type:'video',label:'Media / YouTube'},{type:'gallery',label:'Image / Gallery'}],onAdd:type=>picked=type,onSelect:block=>selected=block.id};
   mount(React.createElement(SectionOverview,props));
   check(holder.querySelector('.pp-overview-guide').textContent.includes('Edinburgh'),'context example missing');
+  flushSync(()=>setLanguage('pl'));
+  check(holder.querySelector('.pp-overview-guide').textContent.includes(sectionGuidance['Context & Exposure'].aim[2])&&holder.querySelector('.pp-overview-guide').textContent.includes(sectionDetails['Context & Exposure'].steps[0][2])&&holder.querySelector('.pp-overview-guide').textContent.includes('Edinburgh'),'Polish overview or English sample missing');
+  check(JSON.stringify(p)===snapshot,'locale changed authored lesson');
+  flushSync(()=>setLanguage('en'));
   flushSync(()=>holder.querySelector('[data-recommended-type="text"]').click());
   check(picked==='text','recommended type not passed');
   flushSync(()=>holder.querySelector('[data-overview-exercise="overview-test"]').click());
@@ -287,6 +292,9 @@ try{
   for(const entry of options){flushSync(()=>holder.querySelector('.pp-exercise-choice-list [data-type="'+entry.type+'"]').click());const mini=holder.querySelector('.pp-exercise-mini-preview');check(mini?.dataset.previewType===entry.type&&(mini.querySelector('.pp-mini-example').textContent.trim()||mini.querySelector('svg')),'mini preview missing for '+entry.type);check(!mini.querySelector('button,input,select,iframe,audio,video,img'),'preview must be static and network-free');}
   flushSync(()=>holder.querySelector('[data-type="video"]').click());
   check(picked==='video'&&holder.querySelector('.pp-section-guide h3').textContent.includes('Audio / Video'),'selected guidance did not update');
+  flushSync(()=>setLanguage('pl'));
+  for(const entry of options){flushSync(()=>holder.querySelector('.pp-exercise-choice-list [data-type="'+entry.type+'"]').click());check(holder.querySelector('.pp-section-guide').textContent.includes(exerciseGuidance[entry.type].aim[2]),'Polish exercise guidance missing '+entry.type);}
+  flushSync(()=>setLanguage('en'));
   flushSync(()=>holder.querySelector('.pp-show-all-sections').click());
   check(holder.querySelector('[data-type="video"][aria-pressed=true]'),'collapse removed current choice');
   mount(React.createElement('div'));
@@ -306,6 +314,9 @@ try{
  }
  // Guided planning is opt-in, non-destructive and uses stable canonical stage names.
  {
+  check(Object.values(sectionGuidance).every(g=>[g.name,g.aim,g.how].every(p=>p.length===3&&p[2])),'missing Polish section guidance');
+  check(Object.values(sectionDetails).every(g=>[...g.steps,g.avoid,g.activity].every(p=>p.length===3&&p[2])),'missing Polish detailed guidance');
+  check(Object.values(exerciseGuidance).every(g=>[g.aim,g.when].every(p=>p.length===3&&p[2])),'missing Polish exercise guidance');
   for(const fw of frameworkOrder){
    const rec=sectionChoices(fw,false),all=sectionChoices(fw,true);
    check(rec.at(-1)==='Homework'&&all.at(-1)==='Homework','Homework not last in picker');
@@ -328,12 +339,29 @@ try{
   check(!holder.querySelector('.pp-framework-picker'),'opted out prompt shown');
   flushSync(()=>holder.querySelector('.pp-framework-enable').click());
   check(holder.querySelector('.pp-framework-picker'),'cannot re-enable prompt');
+  const frameworkStyle=document.createElement('style');frameworkStyle.textContent=materialLibraryCss+'\n'+productionDialogCss;document.head.append(frameworkStyle);
+  const frameworkDialog=holder.querySelector('.pp-new-material-dialog'),frameworkList=frameworkDialog.querySelector('.pp-framework-options'),frameworkGuide=frameworkDialog.querySelector('.pp-section-guide'),frameworkFooter=frameworkDialog.querySelector('.ml-dialog-actions');
+  const box=el=>{const r=el.getBoundingClientRect();return [r.x,r.y,r.width,r.height];};
+  const fixed=[frameworkDialog,frameworkList,frameworkGuide,frameworkFooter].map(box);
+  check(Math.abs(fixed[0][2]-(innerWidth<=560?innerWidth-20:Math.min(920,innerWidth-32)))<2,'new material width not stable');
+  check(Math.abs(fixed[0][3]-Math.min(660,innerHeight-28))<2,'new material height not stable');
+  if(innerWidth>560)check(frameworkList.getBoundingClientRect().right<=frameworkGuide.getBoundingClientRect().left,'framework list must be on left');
+  check(!frameworkDialog.querySelector('.ml-dialog-heading button')&&frameworkFooter.getBoundingClientRect().bottom<=frameworkDialog.getBoundingClientRect().bottom,'footer must be visible');
   const radios=holder.querySelectorAll('input[name=lesson-framework]');
-  flushSync(()=>radios[1].click());
+  for(let i=0;i<radios.length;i++){flushSync(()=>radios[i].click());check(frameworkGuide.dataset.framework===frameworkOrder[i]&&frameworkGuide.querySelectorAll('strong').length>=3,'framework guidance missing');check([frameworkDialog,frameworkList,frameworkGuide,frameworkFooter].every((el,j)=>box(el).every((v,k)=>Math.abs(v-fixed[j][k])<1.1)),'framework selection resized shell');check(frameworkGuide.querySelectorAll('li').length===frameworkGuidance[frameworkOrder[i]].sections.length,'stage preview differs from generated plan');}
+  flushSync(()=>setLanguage('pl'));
+  check(frameworkGuide.textContent.includes('Wskazówki metodyczne')&&frameworkGuide.textContent.includes('Kiedy stosować'),'Polish framework guidance missing');
+  for(let i=0;i<radios.length;i++){flushSync(()=>radios[i].click());check(frameworkGuide.textContent.includes(frameworkGuidance[frameworkOrder[i]].label[2]),'Polish framework title missing');}
+  flushSync(()=>setLanguage('en'));
+  flushSync(()=>radios[1].click());frameworkStyle.remove();
   const title=holder.querySelector('#ml-title');
+  const createButton=frameworkFooter.querySelector('button[type=submit]');
+  for(const [locale,message] of [['ru','Введите название.'],['en','Enter a title.'],['pl','Wpisz tytuł.']]){flushSync(()=>setLanguage(locale));flushSync(()=>createButton.click());check(!submitted&&title.getAttribute('aria-invalid')==='true'&&holder.querySelector('#ml-title-error').textContent===message&&document.activeElement===title,'missing title validation '+locale);}
+  flushSync(()=>setLanguage('en'));
   // Set a real input value through React's native setter before submitting.
   const setter=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set;
-  flushSync(()=>{setter.call(title,'Methodology fixture');title.dispatchEvent(new Event('input',{bubbles:true}));});
+  flushSync(()=>{setter.call(title,'   ');title.dispatchEvent(new Event('input',{bubbles:true}));});flushSync(()=>createButton.click());check(!submitted&&title.getAttribute('aria-invalid')==='true','whitespace title accepted');
+  flushSync(()=>{setter.call(title,'Methodology fixture');title.dispatchEvent(new Event('input',{bubbles:true}));});check(!title.hasAttribute('aria-invalid')&&!holder.querySelector('#ml-title-error').textContent,'title validation did not clear');
   flushSync(()=>holder.querySelector('form').dispatchEvent(new Event('submit',{bubbles:true,cancelable:true})));
   await waitFor(()=>submitted,'framework form not submitted');
   check(submitted.framework==='TTT'&&submitted.stages.some(s=>s.name==='Test 2'),'TTT draft not passed to repository');
@@ -1443,6 +1471,9 @@ try{
  check(sectionList.nextElementSibling===sectionGuide&&!sectionDialog.querySelector('.mb-dialog-heading button')&&sectionFooter.children.length===2,'section picker layout differs from exercise picker');
  check(Math.abs(rectOf(sectionDialog)[2]-expectedDialogWidth)<2&&Math.abs(rectOf(sectionDialog)[3]-Math.min(660,innerHeight-28))<2,'section picker dimensions differ from exercise picker');
  if(innerWidth>560)check(sectionList.getBoundingClientRect().right<=sectionGuide.getBoundingClientRect().left,'section list must be on left');
+ flushSync(()=>setLanguage('pl'));
+ check(sectionGuide.textContent.includes('Cel etapu')&&sectionList.textContent.includes('Praca domowa'),'Polish section picker not localized');
+ flushSync(()=>setLanguage('en'));
  const sectionGeometry=[sectionDialog,sectionList,sectionGuide,sectionFooter].map(rectOf);
  const checkSectionGeometry=()=>check([sectionDialog,sectionList,sectionGuide,sectionFooter].every((el,i)=>sameRect(rectOf(el),sectionGeometry[i])),'section selection resized dialog or footer');
  const showSections=sectionList.querySelector('.pp-show-all-sections');if(showSections)flushSync(()=>showSections.click());checkSectionGeometry();
@@ -1944,5 +1975,5 @@ try{
   await waitFor(()=>structureList.scrollHeight<=structureList.clientHeight+1,'structure list is capped despite taller panel');
  }
  document.querySelector('#result').textContent='PASS P1: free ordering edit, copy, shared order, reset, normal grading, image teacher labels, homework active and review, aligned reset, text without reset, private note icon';
-}catch(e){document.querySelector('#result').textContent='FAIL '+e.message}
+}catch(e){document.querySelector('#result').textContent='FAIL '+e.message+' | '+String(e.stack||'').replace(/\s+/g,' ')}
 </script></html>
