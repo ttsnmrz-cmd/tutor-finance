@@ -9,7 +9,7 @@ import {TeacherPrompts} from './TeacherPrompts';
 import {TextImageScope} from './inlineImages';
 import {VocabularyListPreview} from './VocabularyListExercise';
 import {PlannedGameContext,PlannedGamePreview} from './PlannedGameExercise';
-import {isGame,gameConfig,validConfig,validProgress,emptyProgress,studentMark,type GameProgress} from './plannedGame';
+import {isGame,gameConfig,validConfig,validProgress,emptyProgress,studentMark,type GameTurn,type GameProgress} from './plannedGame';
 import {MediaPreview} from './MediaExercise';
 import {OrderingPreview} from './OrderingExercise';
 import {ImageGapPreview,ImageLabelingPreview} from './ImageLabelingExercise';
@@ -424,11 +424,11 @@ function ExercisePreviewSession({plan,selected,onBack,onEditSource,onNavigate,on
  function gameProgress(id:string){const g=gameFor(id),p=gameRef.current[id];return g&&validProgress(g,gameSeed+':'+id,p)?p:emptyProgress();}
  function sendGame(payload:Record<string,unknown>){if(liveSessionId&&!snapshotReadOnly)void navChannel.current?.send({type:'broadcast',event:'lesson-navigation',payload:{...payload,snapshotId,studentId}});}
  function storeGame(id:string,p:GameProgress){const next={...gameRef.current,[id]:p};gameRef.current=next;setGameStates(next);try{sessionStorage.setItem(gameKey,JSON.stringify(next));}catch{}}
- function changeGame(id:string,next:GameProgress,turn?:{round:number;index:number;marked:boolean}){
+ function changeGame(id:string,next:GameProgress,turn?:GameTurn){
   if(snapshotReadOnly||studentFinishRequest.current||homework?.readOnly)return;
   const g=gameFor(id);if(!g||!validProgress(g,gameSeed+':'+id,next))return;
   if(liveSessionId&&studentMode){if(turn){storeGame(id,next);sendGame({type:'planned-game-turn',id,turn});}return;}
-  if(liveSessionId){const old=gameProgress(id);if(next.round===old.round)next={...next,studentMarks:old.studentMarks};}
+  if(liveSessionId){const old=gameProgress(id);if(next.round===old.round)next={...next,studentMarks:old.studentMarks,studentMistakes:old.studentMistakes};}
   storeGame(id,next);if(liveSessionId)sendGame({type:'planned-game-state',id,state:next});
  }
  function receiveGame(payload:any){
