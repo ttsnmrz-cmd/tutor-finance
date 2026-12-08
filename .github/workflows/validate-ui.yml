@@ -151,6 +151,7 @@ jobs:
           node tests/material-numbers.test.mjs
           node --test tests/legacy-lesson-package.test.mjs
           node --test tests/inline-choice-bulk.test.mjs
+          node --test tests/student-notebook.test.mjs
           node --test tests/student-vocabulary.test.mjs tests/vocabulary-source-persistence.test.mjs
           node --test tests/vocabulary-capture.test.mjs tests/vocabulary-groups.test.mjs
           node --test tests/lookup-ipa.test.mjs

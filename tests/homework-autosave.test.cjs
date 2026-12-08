@@ -27,3 +27,12 @@ test('homework local recovery preserves server baseline and ignores key ordering
  d.write({x:1,y:2},{y:2,x:1});assert.equal(d.read(),null);
  d.write({x:1},{x:2});assert.equal(d.read().base.x,1);assert.equal(d.read().answers.x,2);
 });
+
+test('reverting to the original answer while a request is in flight keeps the draft',async()=>{
+ const st=new Map(),storage={getItem:k=>st.get(k),setItem:(k,v)=>st.set(k,v),removeItem:k=>st.delete(k)},d=draft(storage,'a');
+ let release;
+ const s=make({base:{x:'A'},delay:1000,checkpoint:(b,a,f)=>d.write(b,a,f),report:()=>{},write:async()=>new Promise(r=>release=r)});
+ s.update({x:'B'});const pending=s.flush();await wait(0);s.update({x:'A'});
+ assert.equal(d.read().answers.x,'A');release();await pending;
+ assert.equal(d.read().base.x,'B');assert.equal(d.read().answers.x,'A');s.close();
+});
