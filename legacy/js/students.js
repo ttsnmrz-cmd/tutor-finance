@@ -218,8 +218,9 @@ function studentLessonAttendance(l,s){
 function studentLessonStatusText(l,s){
   const a=studentLessonAttendance(l,s);
   const now=dateTimePartsInTimezone(new Date(),getTeacherTimezone());
-  const lessonDate=String(l.date||'');
-  const lessonTime=String(l.time||'23:59').slice(0,5);
+  const slot=lessonDateTimeInTimezone(l,getTeacherTimezone());
+  const lessonDate=slot.date;
+  const lessonTime=slot.time;
   const isFuture=lessonDate>now.date||(lessonDate===now.date&&lessonTime>=now.time);
 
   if(a==='cancelled_charge')return isFuture?(window.ppSharedMessage?.('lessonStatus.cancelledCharge')??'Отменено — списать'):(window.ppSharedMessage?.('students.absentCharged')??'Не посетил, списать оплату');
@@ -338,13 +339,7 @@ function scrollStudentLessonsToNearest(studentId){
 
   if(!rows.length)return;
 
-  const now=new Date();
-  const today=localISO(now);
-
-  const nowTime=
-    String(now.getHours()).padStart(2,'0')+
-    ':'+
-    String(now.getMinutes()).padStart(2,'0');
+  const {date:today,time:nowTime}=dateTimePartsInTimezone(new Date(),getTeacherTimezone());
 
   let target=rows.find(
     r=>
@@ -369,17 +364,8 @@ function scrollStudentLessonsToNearest(studentId){
 }
 function studentDetail(s){
   const st=studentStats(s);
-  const today=localISO(new Date());
-
-  const lessonKey=l=>
-    String(l.date)+
-    (l.time
-      ?'T'+String(l.time).slice(0,5)
-      :'T23:59');
-
-  const allLessons=st.ls.slice().sort(
-    (a,b)=>lessonKey(a).localeCompare(lessonKey(b))
-  );
+  const timezone=getTeacherTimezone();
+  const allLessons=st.ls.slice().sort((a,b)=>lessonTimestamp(a)-lessonTimestamp(b));
 
   const topups=payments
     .filter(p=>String(p.student_id||'')===String(s.id))
@@ -389,17 +375,8 @@ function studentDetail(s){
 
   const lessonsHtml=allLessons.length
     ?allLessons.map(l=>{
-      const now=new Date();
-
-      const past=
-        String(l.date)<today||
-        (
-          String(l.date)===today&&
-          String(l.time||'23:59').slice(0,5)<
-          String(now.getHours()).padStart(2,'0')+
-          ':'+
-          String(now.getMinutes()).padStart(2,'0')
-        );
+      const slot=lessonDateTimeInTimezone(l,timezone);
+      const past=lessonTimestamp(l)<Date.now();
 
       const statusText=
         studentLessonStatusText(l,s);
@@ -417,14 +394,14 @@ function studentDetail(s){
             ?'line-through opacity-60'
             :''
         )+
-        '" data-lesson-date="'+esc(l.date)+
+        '" data-lesson-date="'+esc(slot.date)+
         '" data-lesson-time="'+
-        esc(String(l.time||'23:59').slice(0,5))+
+        esc(slot.time)+
         '"><div><span>'+
-        esc(l.date)+
+        esc(slot.date)+
         (
           l.time
-            ?' · '+esc(displayTime(l.time))
+            ?' · '+esc(displayTime(slot.time))
             :''
         )+
         '</span>'+
@@ -565,17 +542,20 @@ let nativeLessonDateFilter='all';
 let nativeLessonStatusFilter='all';
 function nativeStudentLessonRows(s,limit=Infinity,applyFilters=true){
   const st=studentStats(s);
-  const sorted=st.ls.slice().sort((a,b)=>(String(b.date||'')+' '+String(b.time||'')).localeCompare(String(a.date||'')+' '+String(a.time||'')));
-  const today=localISO(new Date());
+  const timezone=getTeacherTimezone();
+  const sorted=st.ls.slice().sort((a,b)=>lessonTimestamp(b)-lessonTimestamp(a));
+  const today=todayISOInTimezone(timezone);
   const filtered=sorted.filter(l=>{
-    if(!applyFilters)return String(l.date||'')<=today;
-    if(nativeLessonDateFilter==='past'&&String(l.date)>today)return false;
-    if(nativeLessonDateFilter==='upcoming'&&String(l.date)<today)return false;
+    const date=lessonDateTimeInTimezone(l,timezone).date;
+    if(!applyFilters)return date<=today;
+    if(nativeLessonDateFilter==='past'&&date>today)return false;
+    if(nativeLessonDateFilter==='upcoming'&&date<today)return false;
     if(nativeLessonStatusFilter!=='all'&&l.status!==nativeLessonStatusFilter)return false;
     return true;
   });
     return filtered.slice(0,limit).map(l=>{
-      const date=esc(l.date)+' · '+esc(displayTime(l.time||''));
+      const slot=lessonDateTimeInTimezone(l,timezone);
+      const date=esc(slot.date)+' · '+esc(displayTime(slot.time));
       const tail='<span>'+esc(l.comment||'—')+'</span><span class="native-history-status '+esc(studentLessonStatusClass(l,s))+'">'+esc(studentLessonStatusText(l,s))+'</span>'+studentLessonHistoryAmount(l,s);
       if(nativeStudentDetailTab==='lessons'&&l.status==='conducted'&&typeof lessonFeedbackRow==='function')return lessonFeedbackRow(l,s,date,tail);
       return '<button type="button" data-lesson-id="'+esc(l.id)+'" data-history-student="'+esc(s.id)+'" class="native-history-row" onclick="openCalendarLessonSummary(this.dataset.lessonId,{studentId:this.dataset.historyStudent,trigger:this})"><span>'+date+'</span>'+tail+'</button>';
@@ -611,8 +591,8 @@ function renderNativeStudentDetail(){
   const persistentStats='<div class="native-student-stats"><div><span><span data-student-message="students.balance">Balance</span></span><strong>'+money(st.bal)+'</strong></div><div><span><span data-student-message="students.received">Payments received</span></span><strong>'+money(st.income)+'</strong></div><div><span><span data-student-message="students.amountCharged">Amount charged</span></span><strong>'+money(st.expenses)+'</strong></div><div><span>'+(window.ppSharedMessage?.('students.completed')??homeworkText('Completed lessons','Проведённые занятия'))+'</span><strong>'+countConductedStudentLessons(st.ls)+'</strong></div></div>';
   panel.innerHTML=head+persistentStats+nav+'<div class="native-detail-body">'+content+'</div>';
   if(nativeStudentDetailTab==='lessons'&&nativeLessonDateFilter==='all'&&nativeLessonStatusFilter==='all'){
-    const today=localISO(new Date());
-    const last=st.ls.filter(l=>String(l.date||'')<=today&&['conducted','completed','cancelled_charge','cancelled_free'].includes(String(l.status||'').toLowerCase())).sort((a,b)=>(String(b.date||'')+' '+String(b.time||'')).localeCompare(String(a.date||'')+' '+String(a.time||'')))[0];
+    const timezone=getTeacherTimezone(),today=todayISOInTimezone(timezone);
+    const last=st.ls.filter(l=>lessonDateTimeInTimezone(l,timezone).date<=today&&['conducted','completed','cancelled_charge','cancelled_free'].includes(String(l.status||'').toLowerCase())).sort((a,b)=>lessonTimestamp(b)-lessonTimestamp(a))[0];
     const scroller=panel.querySelector('.native-history-scroll');
     const row=last&&Array.from(scroller?.querySelectorAll('[data-lesson-id]')||[]).find(el=>el.dataset.lessonId===String(last.id));
     if(row&&scroller)scroller.scrollTop=Math.max(0,row.offsetTop-scroller.offsetTop);

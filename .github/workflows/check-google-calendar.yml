@@ -20,4 +20,4 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --test tests/google-calendar-preview.test.mjs tests/google-calendar-mode.test.mjs tests/google-calendar-oauth.test.mjs tests/google-calendar-mapping.test.mjs tests/google-calendar-sync.test.mjs
+      - run: node --test tests/google-calendar-preview.test.mjs tests/google-calendar-mode.test.mjs tests/google-calendar-oauth.test.mjs tests/google-calendar-mapping.test.mjs tests/google-calendar-sync.test.mjs tests/google-calendar-history-timezone.test.mjs
