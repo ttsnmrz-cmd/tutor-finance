@@ -307,6 +307,9 @@ try{
  }
  // Guided planning is opt-in, non-destructive and uses stable canonical stage names.
  {
+  check(Object.values(sectionGuidance).every(g=>[g.name,g.aim,g.how].every(p=>p.length===3&&p[2])),'missing Polish section guidance');
+  check(Object.values(sectionDetails).every(g=>[...g.steps,g.avoid,g.activity].every(p=>p.length===3&&p[2])),'missing Polish detailed guidance');
+  check(Object.values(exerciseGuidance).every(g=>[g.aim,g.when].every(p=>p.length===3&&p[2])),'missing Polish exercise guidance');
   for(const fw of frameworkOrder){
    const rec=sectionChoices(fw,false),all=sectionChoices(fw,true);
    check(rec.at(-1)==='Homework'&&all.at(-1)==='Homework','Homework not last in picker');
@@ -339,6 +342,10 @@ try{
   check(!frameworkDialog.querySelector('.ml-dialog-heading button')&&frameworkFooter.getBoundingClientRect().bottom<=frameworkDialog.getBoundingClientRect().bottom,'footer must be visible');
   const radios=holder.querySelectorAll('input[name=lesson-framework]');
   for(let i=0;i<radios.length;i++){flushSync(()=>radios[i].click());check(frameworkGuide.dataset.framework===frameworkOrder[i]&&frameworkGuide.querySelectorAll('strong').length>=3,'framework guidance missing');check([frameworkDialog,frameworkList,frameworkGuide,frameworkFooter].every((el,j)=>box(el).every((v,k)=>Math.abs(v-fixed[j][k])<1.1)),'framework selection resized shell');check(frameworkGuide.querySelectorAll('li').length===frameworkGuidance[frameworkOrder[i]].sections.length,'stage preview differs from generated plan');}
+  flushSync(()=>setLanguage('pl'));
+  check(frameworkGuide.textContent.includes('Wskazówki metodyczne')&&frameworkGuide.textContent.includes('Kiedy stosować'),'Polish framework guidance missing');
+  for(let i=0;i<radios.length;i++){flushSync(()=>radios[i].click());check(frameworkGuide.textContent.includes(frameworkGuidance[frameworkOrder[i]].label[2]),'Polish framework title missing');}
+  flushSync(()=>setLanguage('en'));
   flushSync(()=>radios[1].click());frameworkStyle.remove();
   const title=holder.querySelector('#ml-title');
   // Set a real input value through React's native setter before submitting.

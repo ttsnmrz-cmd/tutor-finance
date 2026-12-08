@@ -1,13 +1,13 @@
 import {localizedExerciseType} from './exerciseTypeMessages';
 import {useState} from 'react';
-import {t,ui,useLanguage} from '../i18n';
+import {t,useLanguage} from '../i18n';
 import type {BuilderExerciseType} from './choiceData';
 import {TypeIcon,type ExerciseTypeOption} from './ExerciseTypeSelect';
 import {exerciseGuidance,recommendedExerciseOptions} from '../planning/exerciseGuidance';
 import {localized} from '../planning/methodology';
 import {ExerciseTypeMiniPreview} from './ExerciseTypeMiniPreview';
 export function GuidedExercisePicker({options,value,onChange,section,homework=false}:{options:ExerciseTypeOption[];value:BuilderExerciseType;onChange:(type:BuilderExerciseType)=>void;section:string;homework?:boolean}){
- const ru=useLanguage()==='ru';
+ const locale=useLanguage();
  const [expanded,setExpanded]=useState(false);
  const {recommended,other}=recommendedExerciseOptions(options,section,homework);
  const current=options.find(o=>o.type===value);
@@ -17,11 +17,11 @@ export function GuidedExercisePicker({options,value,onChange,section,homework=fa
  const additional=showOther?other:other.filter(o=>o.type===value);
  const option=(o:ExerciseTypeOption)=><button type="button" key={o.type} data-type={o.type} className={value===o.type?'selected':''} aria-pressed={value===o.type} onClick={()=>onChange(o.type)}><TypeIcon type={o.type}/><span>{localizedExerciseType(o.label)}</span></button>;
  return <div className="pp-section-guide-layout pp-exercise-guide-layout">
-  <div className="pp-section-choice-list pp-exercise-choice-list" role="group" aria-label={ui('Exercise type')}>
-   {recommended.length>0&&<><small>{ru?'Рекомендуемые для этого этапа':'Recommended for this stage'}</small>{recommended.map(option)}</>}
-   {additional.length>0&&<><small>{recommended.length?(ru?'Другие типы':'Other exercise types'):(ru?'Все типы упражнений':'All exercise types')}</small>{additional.map(option)}</>}
-   {recommended.length>0&&other.length>0&&<button type="button" className="pp-show-all-sections" aria-expanded={expanded} onClick={()=>setExpanded(v=>!v)}>{expanded?(ru?'Свернуть остальные':'Hide other types'):(ru?'Показать все типы':'Show all exercise types')}</button>}
+  <div className="pp-section-choice-list pp-exercise-choice-list" role="group" aria-label={t('exercise.type')}>
+   {recommended.length>0&&<><small>{t('methodology.recommendedForStage')}</small>{recommended.map(option)}</>}
+   {additional.length>0&&<><small>{recommended.length?(t('methodology.otherTypes')):(t('methodology.allTypes'))}</small>{additional.map(option)}</>}
+   {recommended.length>0&&other.length>0&&<button type="button" className="pp-show-all-sections" aria-expanded={expanded} onClick={()=>setExpanded(v=>!v)}>{expanded?(t('methodology.hideOtherTypes')):(t('methodology.showAllTypes'))}</button>}
   </div>
-  <aside className="pp-section-guide" aria-label={ru?'Методическая подсказка':'Methodology guide'}><small>{ru?'Методическая подсказка':'Methodology guide'}</small>{current&&detail&&<><h3>{localizedExerciseType(current.label)}</h3><strong>{ru?'Что тренирует':'Learning aim'}</strong><p>{localized(detail.aim,ru)}</p><strong>{ru?'Когда использовать':'When to use'}</strong><p>{localized(detail.when,ru)}</p><strong>{ru?'Пример':'Example'}</strong><p lang="en">{detail.example}</p><ExerciseTypeMiniPreview type={current.type} label={t('builder.preview')}/></>}</aside>
+  <aside className="pp-section-guide" aria-label={t('methodology.guide')}><small>{t('methodology.guide')}</small>{current&&detail&&<><h3>{localizedExerciseType(current.label)}</h3><strong>{t('methodology.learningAim')}</strong><p>{localized(detail.aim,locale)}</p><strong>{t('methodology.when')}</strong><p>{localized(detail.when,locale)}</p><strong>{t('methodology.example')}</strong><p lang="en">{detail.example}</p><ExerciseTypeMiniPreview type={current.type} label={t('builder.preview')}/></>}</aside>
  </div>;
 }
