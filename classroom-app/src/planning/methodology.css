@@ -98,3 +98,7 @@ dialog.mb-dialog.pp-stable-picker-dialog>form>.mb-dialog-actions{margin-top:0!im
 /* Custom section input lives in the scrollable guidance column, not in the shell. */
 .pp-add-section-dialog .pp-section-guide>.mb-field{margin:8px 0 0!important;gap:4px;min-width:0;}
 .pp-add-section-dialog .pp-section-guide>.mb-field>input{box-sizing:border-box;min-width:0;max-width:100%;}
+
+/* Hover must be paint-only: no button motion, resizing or guidance rerender. */
+.pp-stable-picker-dialog .pp-section-choice-list>button{transition:none!important;animation:none!important;transform:none!important;}
+.pp-stable-picker-dialog .pp-section-choice-list>button:not(.selected):hover{background:var(--soft,var(--accent-soft,#eee7f6))!important;}
