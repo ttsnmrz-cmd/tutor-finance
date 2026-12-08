@@ -1,7 +1,7 @@
 <!doctype html><html lang="en"><meta charset="utf-8"><style>body{margin:0}#activity{width:360px;padding:20px;font:20px Arial}button{width:120px;height:40px}p{line-height:1.5}#activity.student{width:200px}#activity.student button{width:150px}</style>
 <div id="activity"><section data-preview-element="a"><aside class="mb-preview-teacher-note">Teacher only</aside><p>We need to discuss the airport connection tomorrow.</p><button data-match-side="left" data-match-id="1">Miss</button><button data-match-side="right" data-match-id="0">a flight</button></section></div><div id="pointerToolbar"><button id="pointerToggle">Pointer</button><div id="pointerTools" hidden><button id="drawToggle">Draw</button><button id="clearMarks">Clear</button><button id="pointerDone">Done</button></div></div><svg id="annotationLayer" style="position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none"></svg><div id="teacherPointer" style="position:fixed;width:8px;height:8px;pointer-events:none" hidden></div><output id="result">PENDING</output>
 <script type="module">
-import {mountPointer} from '../../src/blocks/pointer-engine.js';
+import {mountPointer,mountTextMarker} from '../../src/blocks/pointer-engine.js';
 import {allowsPointerEvent,MOVING_POINTER_SYNC_ENABLED} from '../../src/live/movingPointer.ts';
 import {capturePointerAnchor,resolvePointerAnchor,captureStrokeAnchor,resolveStrokeRect,captureTextHighlight,resolveTextHighlightRects} from '../../src/blocks/pointer-anchor.js';
 const root=document.querySelector('#activity'),block=root.querySelector('section'),check=(v,m)=>{if(!v)throw Error(m)};
@@ -124,25 +124,20 @@ try{
  document.querySelector('#pointerDone').click();check(!disabledPackets.includes('pointer'),'closing Draw emitted a cursor');
  window.removeEventListener('classroom:annotation',trackDisabled);disabledApi.destroy();
  check(!MOVING_POINTER_SYNC_ENABLED&&!allowsPointerEvent('pointer')&&allowsPointerEvent('annotations')&&allowsPointerEvent('annotations-preview'),'legacy cursor gate must preserve drawing');
-  // Transient mode publishes one 2-point line, no intermediate coordinates or old marks.
- disabledPanel.querySelectorAll('select').forEach(el=>el.remove());
- [...disabledPanel.querySelectorAll('button')].filter(el=>el.textContent==='Undo').forEach(el=>el.remove());
- const transient=mountPointer({clip:true,bidirectional:true,fixedWidth:true,drawingOnly:true,temporaryOnly:true});
- transient.setRole('teacher');transient.setActivity('exercise-a');
+ // The marker-only engine uses semantic anchors with no drawing or pointer transport.
+ const transient=mountTextMarker();transient.setRole('teacher');transient.setActivity('exercise-a');
  const delta=[];const trackDelta=e=>delta.push(e.detail);window.addEventListener('classroom:annotation',trackDelta);
- document.querySelector('#drawingToolsToggle').click();
- layer.style.pointerEvents='auto';
- fire('pointerdown',bx2,by2);for(let i=1;i<=30;i++)fire('pointermove',bx2+i*2,by2);check(!delta.length,'intermediate line sent');
- fire('pointerup',bx2+60,by2);
- check(delta.length===1&&delta[0].type==='annotations'&&delta[0].payload.temporaryDelta===true&&delta[0].payload.shapes.length===1,'line must send a single delta');
- const line=delta[0].payload.shapes[0];check(line.points.length===2&&line.tool==='underline'&&line.expiresAt-Date.now()>11000,'line must have two endpoints and 12-second expiry');
- check(transient.highlightRange(freshSelected)&&delta.length===2&&delta[1].payload.shapes.length===1,'marker must publish independently');
- transient.setRole('student');transient.setRemoteShapes('teacher',[{...line,id:'short-line',expiresAt:Date.now()+100}],true);transient.setRemoteShapes('teacher',[{...delta[1].payload.shapes[0],id:'short-marker',expiresAt:Date.now()+250}],true);
- check(layer.querySelectorAll('path').length>=2&&nativeHighlight()?.size,'delta merge lost previous line');
- await new Promise(resolve=>setTimeout(resolve,150));check(layer.querySelectorAll('path').length===1,'remote line did not expire independently');
- await new Promise(resolve=>setTimeout(resolve,150));check(layer.querySelectorAll('path').length===1,'marker expiry affected local line');
- transient.setActivity('exercise-b');check(!layer.children.length&&!nativeHighlight(),'marks leaked to next exercise');
+ check(transient.highlightRange(freshSelected)&&delta.length===1&&delta[0].payload.shapes.length===1&&delta[0].payload.shapes[0].points.length===0,'marker must publish exactly one semantic mark without coordinates');
+ const local=delta[0].payload.shapes[0];check(local.expiresAt-Date.now()>11000&&local.expiresAt-Date.now()<=12000,'marker expiry incorrect');
+ transient.setActivity('exercise-a');transient.setRole('student');
+ root.style.fontSize='28px';root.style.width='185px';
+ transient.setRemoteShapes('teacher',[{...local,expiresAt:Date.now()+100}]);
+ check(nativeHighlight()?.size&&[...nativeHighlight()].map(r=>r.toString()).join('')===local.semantic.quote,'different font size changed highlighted text');
+ transient.setRemoteShapes('teacher',[{...shape,expiresAt:Date.now()+250}]);check(!layer.children.length,'geometry-based marks must be ignored');
+ await new Promise(resolve=>setTimeout(resolve,150));check(!nativeHighlight(),'marker did not expire');
+ check(!transient.highlightRange(freshSelected)&&delta.length===1,'student cannot publish teacher marker');
+ transient.setActivity('exercise-b');check(!nativeHighlight(),'marks leaked across exercises');
  window.removeEventListener('classroom:annotation',trackDelta);transient.destroy();
- document.querySelector('#result').textContent='PASS semantic anchors, cursor silence, transient two-point underline and marker deltas';
+ document.querySelector('#result').textContent='PASS semantic marker only, font-size independence, expiry and legacy cursor gate';
 }catch(e){document.querySelector('#result').textContent='FAIL '+e.message}
 </script></html>

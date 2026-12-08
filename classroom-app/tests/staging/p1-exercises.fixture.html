@@ -1235,25 +1235,14 @@ try{
   check(!popup.querySelector('.mb-temporary-highlight')&&popup.querySelector('.mb-add-to-live-notes'),'popup must keep notes and omit marker');
   selection.removeAllRanges();document.dispatchEvent(new Event('selectionchange'));
  }
- const pointerToggle=holder.querySelector('#drawingToolsToggle'),pointerTools=holder.querySelector('#pointerTools'),markerToggle=holder.querySelector('#temporaryMarkerToggle');
- check(pointerTools.hidden&&markerToggle&&pointerToggle,'two transient annotation tools required');
- check(pointerToggle.querySelector('svg[aria-hidden="true"]')&&markerToggle.querySelector('svg[aria-hidden="true"]'),'annotation tools must be icon-only');
- check(pointerToggle.getBoundingClientRect().width===36&&pointerToggle.getBoundingClientRect().height===36,'underline must be square 36px');
+ const markerToggle=holder.querySelector('#temporaryMarkerToggle');
+ check(markerToggle&&markerToggle.querySelector('svg[aria-hidden="true"]')&&!holder.querySelector('#drawingToolsToggle,#pointerToggle,#pointerTools')&&!document.querySelector('#annotationLayer'),'only text marker should remain');
+ check(markerToggle.getBoundingClientRect().width===36&&markerToggle.getBoundingClientRect().height===36,'marker must be square 36px');
  const focusBeforeDraw=holder.querySelector('.mb-student-preview').dataset.focusMode;
- pointerToggle.click();
- await waitFor(()=>pointerToggle.getAttribute('aria-pressed')==='true','underline did not activate');
- check(pointerTools.hidden&&getComputedStyle(pointerTools).display==='none','legacy drawing palette must never open');
- check(holder.querySelector('.mb-student-preview').dataset.focusMode===focusBeforeDraw,'underline changed header focus');
- markerToggle.click();await waitFor(()=>markerToggle.getAttribute('aria-pressed')==='true'&&pointerToggle.getAttribute('aria-pressed')==='false','marker must deactivate underline');
- pointerToggle.click();await waitFor(()=>pointerToggle.getAttribute('aria-pressed')==='true'&&markerToggle.getAttribute('aria-pressed')==='false','underline must deactivate marker');
- pointerToggle.click();await waitFor(()=>pointerToggle.getAttribute('aria-pressed')==='false','underline did not deactivate');
- check(holder.querySelector('.mb-student-preview').dataset.focusMode===focusBeforeDraw,'closing annotation mode changed header focus');
- // Draw overlay is the actual event target; the hint must resolve the underlying card.
- second.scrollIntoView({block:'center'});const rect=second.getBoundingClientRect();
- const layer=document.querySelector('#annotationLayer');layer.classList.add('drawing');
- layer.dispatchEvent(new PointerEvent('pointermove',{bubbles:true,pointerType:'mouse',clientX:rect.left+rect.width/2,clientY:rect.top+rect.height/2}));
- await waitFor(()=>floating()?.textContent==='Theft','drawing overlay prevented teacher hint');
- layer.classList.remove('drawing');
+ markerToggle.click();await waitFor(()=>markerToggle.getAttribute('aria-pressed')==='true','marker did not activate');
+ markerToggle.click();await waitFor(()=>markerToggle.getAttribute('aria-pressed')==='false','marker did not deactivate');
+ check(holder.querySelector('.mb-student-preview').dataset.focusMode===focusBeforeDraw,'marker changed header focus');
+ hover(second);await waitFor(()=>floating()?.textContent==='Theft','marker-only preview lost teacher hint');
  next();const field=await waitFor(()=>holder.querySelector('[data-preview-element="typed-live"] input'),'typed live field');
  hover(field);await waitFor(()=>floating()?.textContent==='work','typed live hint missing');
  button('Check').click();await waitFor(()=>field.closest('.mb-typed-answer')?.dataset.result==='empty','empty typed field status missing');
@@ -1596,12 +1585,12 @@ try{
   check(Math.abs(topNav.getBoundingClientRect().top-navTop+exerciseCard.scrollTop)<=2,'exercise top navigation is incorrectly pinned');
   check(Math.abs(lessonHeader.getBoundingClientRect().top-headerTop)<=2&&Math.abs(notesHeading.getBoundingClientRect().top-notesTop)<=2&&scrollY===pageTop,'teacher header or notes moved while exercise scrolled');
   check(getComputedStyle(exerciseCard).borderTopLeftRadius==='12px'&&getComputedStyle(exerciseCard).borderTopRightRadius==='12px','exercise lost rounded top corners');
-  const pointer=lessonHeader.querySelector('#drawingToolsToggle, #pointerToggle');
+  const pointer=lessonHeader.querySelector('#temporaryMarkerToggle');
   const hit=()=>{const r=pointer.getBoundingClientRect();const target=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);return target===pointer||pointer.contains(target);};
   check(hit(),'Pointer button is covered');
-  pointer.click();await waitFor(()=>pointer.getAttribute('aria-pressed')==='true','Underline did not activate while scrolled');
+  pointer.click();await waitFor(()=>pointer.getAttribute('aria-pressed')==='true','Marker did not activate while scrolled');
   check(hit(),'drawing layer covers Pointer');
-  pointer.click();await waitFor(()=>pointer.getAttribute('aria-pressed')==='false','Underline did not deactivate while scrolled');
+  pointer.click();await waitFor(()=>pointer.getAttribute('aria-pressed')==='false','Marker did not deactivate while scrolled');
   exerciseCard.scrollTop=exerciseCard.scrollHeight;
   await waitFor(()=>bottomNav.getBoundingClientRect().bottom<=exerciseCard.getBoundingClientRect().bottom+2,'bottom navigation inaccessible');
   check(bottomNav.children[1].classList.contains('mb-preview-progress'),'bottom progress bar missing');
