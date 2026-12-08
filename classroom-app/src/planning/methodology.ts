@@ -35,7 +35,8 @@ export const localized=(pair:Pair,ru:boolean)=>pair[ru?1:0];
 export function sectionChoices(framework:Framework,showAll:boolean){
  const recommended=frameworkGuidance[framework]?.sections??[];
  const all=Object.keys(sectionGuidance);
- const core=(recommended.length&&!showAll?recommended:[...new Set([...recommended,...all])]).filter(s=>s!=='Homework');
+ const defaults=recommended.length?recommended:['Warm-up / Lead-in','Review / Consolidation','Cool-down / Wrap-up','Homework'];
+ const core=(showAll?[...new Set([...defaults,...all])]:defaults).filter(s=>s!=='Homework');
  return [...core,'Homework'];
 }
 export function guidedBlankPlan(framework:Framework,auto:boolean):Plan{
