@@ -756,6 +756,7 @@ test('remaining builder and bulk controls use shared typed system IDs',()=>{
 test('all offered exercise types use shared locale labels, including screenshot regressions',()=>{
  const catalogs=Object.fromEntries(['ru','en','pl'].map(l=>[l,JSON.parse(read('localization/'+l+'.json'))]));
  const mapping={
+  "Game": "exerciseType.game",
   "Vocabulary List": "exerciseType.vocabulary",
   "Inline Choice": "exerciseType.inlineChoice",
   "Sort into Columns": "exerciseType.columns",
