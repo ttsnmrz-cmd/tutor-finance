@@ -58,7 +58,7 @@ html[data-theme=dark] .ml-dialog .pp-framework-option[data-selected=true],html[d
 @media(max-width:420px){.ml-dialog .pp-framework-footer .pp-framework-optout{flex-basis:100%}.pp-overview-top-actions{justify-content:flex-start;margin-inline-start:0}}
 
 /* Add exercise / section: keep controls within reach and remove stacked form whitespace. */
-dialog:is(.mb-dialog,.ml-dialog).pp-stable-picker-dialog[open]{box-sizing:border-box;padding:16px;}
+dialog:is(.mb-dialog,.ml-dialog).pp-stable-picker-dialog[open]{box-sizing:border-box!important;}
 .pp-stable-picker-dialog .mb-dialog-heading{gap:8px;flex-wrap:wrap;align-items:center;}
 .pp-stable-picker-dialog form{display:grid!important;gap:10px!important;margin:12px 0 0!important;}
 .pp-stable-picker-dialog form>.mb-field{margin:0!important;gap:4px;}
@@ -73,7 +73,7 @@ dialog:is(.mb-dialog,.ml-dialog).pp-stable-picker-dialog[open]{
  display:flex!important;flex-direction:column;overflow:hidden!important;padding:18px 22px!important;
 }
 .pp-stable-picker-dialog>.mb-dialog-heading{flex:0 0 auto;}
-.pp-stable-picker-dialog>form{display:flex!important;flex-direction:column;flex:1 1 0;min-height:0;gap:10px!important;}
+dialog:is(.mb-dialog,.ml-dialog).pp-stable-picker-dialog>form{display:flex!important;flex-direction:column;flex:1 1 0;min-height:0;gap:10px!important;}
 .pp-stable-picker-dialog>form>.mb-field,.pp-stable-picker-dialog>form>.mb-dialog-actions,.pp-stable-picker-dialog>form>p[role=alert]{flex:0 0 auto;}
 dialog:is(.mb-dialog,.ml-dialog).pp-stable-picker-dialog>form>.mb-dialog-actions{margin-top:0!important;}
 .pp-stable-picker-dialog>form>.pp-section-guide-layout{

@@ -55,6 +55,7 @@ import '../../src/builder/builder.css';
 import '../../src/builder/preview-shared.css';
 import '../../src/builder/preview-layout.css';
 import productionDialogCss from '../../../legacy/css/classroom-redesign.css?raw';
+import materialLibraryCss from '../../src/materials/materials-library.css?raw';
 setLanguage('en');
 const holder=document.querySelector('#target'),root=createRoot(holder);
 const base={id:'ordering',stage:'s',type:'ranking',title:'Preferences',instructions:'',content:'',items:[{prompt:'SUVs'},{prompt:'Sedans'},{prompt:'Sports cars'}],objectives:[],role:'practice',scope:'lesson',minutes:5};
@@ -328,7 +329,7 @@ try{
   check(!holder.querySelector('.pp-framework-picker'),'opted out prompt shown');
   flushSync(()=>holder.querySelector('.pp-framework-enable').click());
   check(holder.querySelector('.pp-framework-picker'),'cannot re-enable prompt');
-  const frameworkStyle=document.createElement('style');frameworkStyle.textContent=productionDialogCss;document.head.append(frameworkStyle);
+  const frameworkStyle=document.createElement('style');frameworkStyle.textContent=materialLibraryCss+'\n'+productionDialogCss;document.head.append(frameworkStyle);
   const frameworkDialog=holder.querySelector('.pp-new-material-dialog'),frameworkList=frameworkDialog.querySelector('.pp-framework-options'),frameworkGuide=frameworkDialog.querySelector('.pp-section-guide'),frameworkFooter=frameworkDialog.querySelector('.ml-dialog-actions');
   const box=el=>{const r=el.getBoundingClientRect();return [r.x,r.y,r.width,r.height];};
   const fixed=[frameworkDialog,frameworkList,frameworkGuide,frameworkFooter].map(box);
