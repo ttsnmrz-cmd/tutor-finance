@@ -596,7 +596,7 @@
       "exerciseType.sentence": "Build a Sentence",
       "exerciseType.typedGap": "Type the Missing Word",
       "exerciseType.letters": "Build a Word",
-      "exerciseType.video": "Media / YouTube",
+      "exerciseType.video": "Audio / Video",
       "exerciseType.gallery": "Image / Gallery",
       "exerciseType.imageGap": "Image Gap Fill",
       "exerciseType.imageLabeling": "Image Labeling",
@@ -724,7 +724,9 @@
       "bulk.switch.formatPreview": "Manual Input will apply these changes; some original formatting may be lost.",
       "bulk.switch.assets": "Manual Input opened without removing images or answer fields. Your changes remain in the Bulk Edit draft.",
       "bulk.switch.assetsPreview": "Switching is available. To protect images and answer fields, changes will remain in the Bulk Edit draft.",
-      "bulk.switch.syntaxPreview": "Manual Input is available. If you switch now, this unfinished draft will remain in Bulk Edit."
+      "bulk.switch.syntaxPreview": "Manual Input is available. If you switch now, this unfinished draft will remain in Bulk Edit.",
+      "media.selectType": "Choose audio or video",
+      "media.typeMismatch": "Choose a file or link matching the selected media type."
     },
     "ru": {
       "navigation.dashboard": "Главная",
@@ -1321,7 +1323,7 @@
       "exerciseType.sentence": "Составь предложение",
       "exerciseType.typedGap": "Вписать слово в пропуск",
       "exerciseType.letters": "Составь слово из букв",
-      "exerciseType.video": "Видео / YouTube",
+      "exerciseType.video": "Аудио / Видео",
       "exerciseType.gallery": "Картинка / Галерея",
       "exerciseType.imageGap": "Пропуски на картинке",
       "exerciseType.imageLabeling": "Подписи к картинке",
@@ -1449,7 +1451,9 @@
       "bulk.switch.formatPreview": "При переходе изменения применятся. Часть оформления может потеряться.",
       "bulk.switch.assets": "Ручной ввод открыт без удаления картинок и полей ответов. Изменения остались в черновике массового ввода.",
       "bulk.switch.assetsPreview": "Переключение доступно. Чтобы не потерять картинки и поля ответов, изменения останутся в черновике массового ввода.",
-      "bulk.switch.syntaxPreview": "Ручной ввод доступен. При переходе незавершённый черновик останется в массовом вводе."
+      "bulk.switch.syntaxPreview": "Ручной ввод доступен. При переходе незавершённый черновик останется в массовом вводе.",
+      "media.selectType": "Выберите аудио или видео",
+      "media.typeMismatch": "Выберите файл или ссылку, соответствующие выбранному типу медиа."
     },
     "pl": {
       "navigation.dashboard": "Pulpit",
@@ -2046,7 +2050,7 @@
       "exerciseType.sentence": "Ułóż zdanie",
       "exerciseType.typedGap": "Wpisz brakujące słowo",
       "exerciseType.letters": "Ułóż słowo z liter",
-      "exerciseType.video": "Wideo / YouTube",
+      "exerciseType.video": "Audio / Wideo",
       "exerciseType.gallery": "Obraz / Galeria",
       "exerciseType.imageGap": "Uzupełnianie luk na obrazie",
       "exerciseType.imageLabeling": "Podpisywanie obrazu",
@@ -2174,7 +2178,9 @@
       "bulk.switch.formatPreview": "Przejście do trybu ręcznego zastosuje zmiany; część formatowania może zostać utracona.",
       "bulk.switch.assets": "Tryb ręczny otwarto bez usuwania obrazów i pól odpowiedzi. Zmiany pozostały w szkicu.",
       "bulk.switch.assetsPreview": "Przełączenie jest dostępne. Zmiany pozostaną w szkicu, aby chronić obrazy i pola odpowiedzi.",
-      "bulk.switch.syntaxPreview": "Tryb ręczny jest dostępny. Po przełączeniu niedokończony szkic pozostanie w edycji zbiorczej."
+      "bulk.switch.syntaxPreview": "Tryb ręczny jest dostępny. Po przełączeniu niedokończony szkic pozostanie w edycji zbiorczej.",
+      "media.selectType": "Wybierz audio lub wideo",
+      "media.typeMismatch": "Wybierz plik lub link zgodny z wybranym typem multimediów."
     }
   };
   // END GENERATED SHARED MESSAGES

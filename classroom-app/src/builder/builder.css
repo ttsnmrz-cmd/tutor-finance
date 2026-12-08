@@ -795,3 +795,14 @@ dialog.mb-media-picker .mb-media-upload-requirements{display:grid;gap:9px;margin
 dialog.mb-media-picker .mb-media-upload-requirements p{margin:0;display:grid;gap:3px}
 dialog.mb-media-picker .mb-media-upload-requirements strong{font-size:13px;color:var(--ink)}
 dialog.mb-media-picker .mb-media-upload-tip{color:var(--muted)}
+
+/* Media type is chosen before upload or link entry; audio never inherits video geometry. */
+.mb-media-add-row{flex-wrap:wrap}
+.mb-media-kind{display:inline-flex;flex:none;gap:4px;align-items:center}
+.mb-builder .mb-media-kind button[aria-pressed="true"]{background:var(--purple);color:#fff;border-color:var(--purple)}
+.mb-drive-kind{display:flex;align-items:center;gap:8px;margin:0 0 10px;font-size:13px}
+.mb-drive-kind select{max-width:100%;font:inherit}
+.mb-youtube.mb-drive-audio{width:min(100%,720px);height:auto}
+.mb-drive-audio .mb-youtube-poster{aspect-ratio:auto!important;height:112px!important}
+.mb-drive-audio iframe{aspect-ratio:auto;height:160px}
+@container builder (max-width:620px){.mb-media-kind{order:0}.mb-media-upload-button{order:1}}

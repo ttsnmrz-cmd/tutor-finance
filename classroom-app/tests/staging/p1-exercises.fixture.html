@@ -49,6 +49,7 @@ import {LessonPace} from '../../src/builder/LessonPace.tsx';
 import {LessonTimingSummary,SectionTimingEditor} from '../../src/builder/LessonTiming.tsx';
 import {importedPlan as importTimingPlan} from '../../src/exchange/model.ts';
 import {GuidedExercisePicker} from '../../src/builder/GuidedExercisePicker.tsx';
+import {BuilderDialog} from '../../src/builder/MaterialBuilder.tsx';
 import {exerciseGuidance,recommendedExerciseOptions} from '../../src/planning/exerciseGuidance.ts';
 import '../../src/builder/builder.css';
 import '../../src/builder/preview-shared.css';
@@ -283,7 +284,7 @@ try{
   flushSync(()=>holder.querySelector('.pp-show-all-sections').click());
   check(holder.querySelectorAll('.pp-exercise-choice-list [data-type]').length===options.length,'not all exercise types available');
   flushSync(()=>holder.querySelector('[data-type="video"]').click());
-  check(picked==='video'&&holder.querySelector('.pp-section-guide h3').textContent.includes('Media'),'selected guidance did not update');
+  check(picked==='video'&&holder.querySelector('.pp-section-guide h3').textContent.includes('Audio / Video'),'selected guidance did not update');
   flushSync(()=>holder.querySelector('.pp-show-all-sections').click());
   check(holder.querySelector('[data-type="video"][aria-pressed=true]'),'collapse removed current choice');
   mount(React.createElement('div'));
@@ -1378,6 +1379,43 @@ try{
  flushSync(()=>drivePlay.click());
  check(holder.querySelector('iframe')?.getAttribute('src')===driveExpected,'Drive iframe URL incorrect');
  check(holder.querySelector('.mb-media-card p')?.textContent==='Drive caption','Drive caption missing');
+ const audioDrive={...driveBlock,externalMedia:[{...driveBlock.externalMedia[0],kind:'audio'}]};
+ mount(React.createElement(MediaPreview,{key:'drive-audio-preview',block:audioDrive,scope:''}));
+ const compact=holder.querySelector('.mb-drive-audio'),poster=compact.querySelector('button');
+ check(poster.getBoundingClientRect().height<=113&&compact.getBoundingClientRect().height<=113,'audio poster overflows its compact container');
+ flushSync(()=>poster.click());
+ check(compact.querySelector('iframe').getBoundingClientRect().height<=161&&compact.getBoundingClientRect().height<=161,'audio iframe overflows its compact container');
+ let mediaDraft={...base,id:'media-kind-test',type:'video',content:'',items:[],externalMedia:[]};
+ function MediaKindFixture(){const [block,setBlock]=useState(mediaDraft);return React.createElement(MediaEditor,{block,scope:'',onChange:next=>{mediaDraft=next;setBlock(next);}});}
+ mount(React.createElement(MediaKindFixture));
+ check(holder.querySelectorAll('.mb-media-kind button').length===2&&!holder.querySelector('.mb-media-upload-button,.mb-media-link-button,.mb-media-add-row input,.mb-media-add-heading'),'initial media chooser must contain only Audio and Video buttons');
+ const audioChoice=holder.querySelector('.mb-media-kind button');
+ flushSync(()=>audioChoice.click());
+ check(audioChoice.getAttribute('aria-pressed')==='true'&&!holder.querySelector('.mb-media-upload-button').disabled,'audio type must enable upload');
+ check(holder.querySelector('.mb-media-add-row input')?.placeholder==='Google Drive / MP3 / WAV','audio link hint missing');
+ const videoChoice=holder.querySelectorAll('.mb-media-kind button')[1];
+ flushSync(()=>videoChoice.click());
+ check(videoChoice.getAttribute('aria-pressed')==='true'&&holder.querySelector('.mb-media-add-row input')?.placeholder==='YouTube / Google Drive / MP4','video link hint missing');
+ flushSync(()=>audioChoice.click());
+ const input=holder.querySelector('.mb-media-add-row input');
+ flushSync(()=>{Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(input,driveShare);input.dispatchEvent(new Event('input',{bubbles:true}));});
+ flushSync(()=>holder.querySelector('.mb-media-link-button').click());
+ check(mediaDraft.externalMedia[0]?.kind==='audio','chosen audio type not persisted for Drive');
+ const existingType=holder.querySelector('.mb-drive-kind');
+ check(existingType&&existingType.nextElementSibling.classList.contains('mb-drive-audio'),'existing Drive type must precede player');
+ // Both action rows use the same validated form and title/type/section state.
+ let dialogSubmissions=[],dialogCancels=0;
+ mount(React.createElement(BuilderDialog,{key:'compact-add-dialog',action:{kind:'exercise'},plan:plan(base),stage:'s',onClose:()=>dialogCancels++,onSubmit:(...args)=>{dialogSubmissions.push(args);return '';}}));
+ const addDialog=await waitFor(()=>holder.querySelector('.pp-add-exercise-dialog[open]'),'add exercise dialog not open');
+ const topActions=addDialog.querySelector('.pp-add-exercise-top-actions'),bottomActions=addDialog.querySelector('.mb-dialog-actions');
+ check(topActions?.children.length===2&&bottomActions?.children.length===2,'both action rows required');
+ const titleInput=addDialog.querySelector('input');
+ flushSync(()=>{Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(titleInput,'New title');titleInput.dispatchEvent(new Event('input',{bubbles:true}));});
+ topActions.querySelector('button[type=submit]').click();bottomActions.querySelector('button[type=submit]').click();
+ check(dialogSubmissions.length===2&&JSON.stringify(dialogSubmissions[0])===JSON.stringify(dialogSubmissions[1])&&dialogSubmissions[0][0]==='New title','duplicated submit actions must share state');
+ topActions.querySelector('button[type=button]').click();bottomActions.querySelector('button[type=button]').click();
+ check(dialogCancels===2,'both cancel actions must work');
+ mount(React.createElement('div'));
  // Typed homework uses the same authored prompt fallback as text gaps.
  const typedHomework={...typed,id:'typed-homework',content:'She __. They __.',items:[{prompt:'works'},{prompt:'work'}]};
  mount(React.createElement(ExercisePreview,{key:'typed-homework',plan:plan(typedHomework),selected:typedHomework.id,scopeKey:'homework:typed-homework',studentMode:true,homework:{answers:{'typed-homework:answers':{0:'WORKS.',1:'wrong'}},readOnly:false,onChange:()=>{}},onBack:()=>{}}));
@@ -1537,7 +1575,7 @@ try{
  }
  // Required attachments use the existing editor upload controls, not a second file input.
  const requiredCases=[
-  {type:'video',kind:'audio',target:'media',name:'Morning routine recording',control:'.mb-media-upload-button'},
+  {type:'video',kind:'audio',target:'media',name:'Morning routine recording',control:'.mb-media-kind button'},
   {type:'text',choiceMode:'gallery',kind:'image',target:'gallery',name:'Morning routine photos',control:'.mb-gallery-editor'},
   {type:'text',choiceMode:'image_labeling',kind:'image',target:'label',name:'Morning routine diagram',control:'.mb-image-label-toolbar'},
   {type:'text',choiceMode:'image_gap',kind:'image',target:'label',name:'Morning routine image',control:'.mb-image-label-toolbar'}
