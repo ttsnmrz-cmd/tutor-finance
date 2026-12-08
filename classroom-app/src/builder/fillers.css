@@ -99,3 +99,5 @@ html[data-theme="dark"] .mb-fillers{--filler-surface:#302a3d;--filler-soft:#3932
 .mb-fillers .mb-bingo-board[data-picture-mode=true] .mb-bingo-cell{min-height:100px!important;font-size:44px!important;line-height:1.2}
 @container(max-width:520px){.mb-fillers .mb-bingo-board[data-picture-mode=true] .mb-bingo-cell{min-height:82px!important;font-size:36px!important}.mb-fillers .mb-bingo-board[data-picture-mode=true] .mb-bingo-cell img{height:64px!important}}
 @container(max-width:380px){.mb-fillers .mb-bingo-board[data-picture-mode=true] .mb-bingo-cell{min-height:64px!important;font-size:28px!important}.mb-fillers .mb-bingo-board[data-picture-mode=true] .mb-bingo-cell img{height:48px!important}}
+
+.mb-fillers .mb-bingo-lives{display:inline-flex;align-items:center;justify-content:flex-end;gap:3px;flex-wrap:wrap}
