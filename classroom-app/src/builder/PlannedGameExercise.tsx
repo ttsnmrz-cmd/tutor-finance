@@ -8,12 +8,18 @@ import {supabase} from '../supabase';
 import './planned-game-editor.css';
 import {FormattedText,formatOf} from './textFormatting';
 import {LiveAnswerContext} from './liveAnswers';
-import {boards,emptyProgress,gameConfig,parsePairs,validConfig,validProgress,type BingoConfig,type GameProgress,type GameBlock} from './plannedGame';
+import {boards,emptyProgress,gameConfig,gameIssues,parsePairs,validConfig,validProgress,type BingoConfig,type GameProgress,type GameBlock} from './plannedGame';
 import './fillers.css';
 export type PlannedGameContextValue={seed:string;live:boolean;student:boolean;readOnly:boolean;states:Record<string,GameProgress>;update:(id:string,next:GameProgress,turn?:{round:number;index:number;marked:boolean})=>void};
 export const PlannedGameContext=createContext<PlannedGameContextValue|null>(null);
+function GameValidation({config}:{config:BingoConfig}){
+ const lang=useLanguage(),issues=gameIssues(config);
+ if(issues.invalid)return <p className="mb-help" role="status">{t('game.invalid')}</p>;
+ const labels={en:{count:'Complete unique entries',word:'Missing word, rows',picture:'Missing picture, rows',duplicate:'Duplicate word, rows'},ru:{count:'Готовых уникальных слов',word:'Нет слова, строки',picture:'Нет картинки, строки',duplicate:'Повтор слова, строки'},pl:{count:'Gotowe unikalne słowa',word:'Brak słowa, wiersze',picture:'Brak obrazka, wiersze',duplicate:'Powtórzone słowo, wiersze'}}[lang];
+ return <div className="mb-help" role="status" style={{display:'grid',gap:4}}>{issues.count<issues.required&&<span>{labels.count}: {issues.count} / {issues.required}</span>}{issues.missingWord.length>0&&<span>{labels.word}: {issues.missingWord.join(', ')}</span>}{issues.missingPicture.length>0&&<span>{labels.picture}: {issues.missingPicture.join(', ')}</span>}{issues.duplicate.length>0&&<span>{labels.duplicate}: {issues.duplicate.join(', ')}</span>}</div>;
+}
 export function PlannedGameEditor({block,onChange}:{block:Block;onChange:(b:Block)=>void}){
- useLanguage();const g=gameConfig(block);
+ useLanguage();const g=gameConfig(block,true);
  const [bulk,setBulk]=useState(false),[raw,setRaw]=useState(''),[setsOpen,setSetsOpen]=useState(false),[sets,setSets]=useState<VocabularySet[]|null>(null),[loading,setLoading]=useState(false),[loadError,setLoadError]=useState(false);
  const loadingRef=useRef(false);
  const patch=(p:Partial<BingoConfig>)=>onChange({...block,game:{...g,...p}} as GameBlock);
@@ -29,7 +35,7 @@ export function PlannedGameEditor({block,onChange}:{block:Block;onChange:(b:Bloc
  }
  function toggleSets(){const next=!setsOpen;setSetsOpen(next);if(next&&sets===null)void loadSets();}
  function useSet(set:VocabularySet){if(g.pairs.some(p=>p.some(v=>v.trim()))&&!window.confirm(t('game.replaceWords')))return;const pairs=structuredClone(set.pairs);patch({pairs});setRaw(serialize(pairs));setSetsOpen(false);}
- const count=g.pairs.filter(p=>p[0].trim()).length;
+ const count=gameIssues(g).count;
  return <section className="pp-game-editor">
   <div className="pp-game-settings">
    <label>{t('game.kind')}<select value="bingo" onChange={()=>{}}><option value="bingo">Bingo</option></select></label>
@@ -46,7 +52,7 @@ export function PlannedGameEditor({block,onChange}:{block:Block;onChange:(b:Bloc
    <button type="button" className="pp-game-add-word" disabled={rows.length>=100} onClick={()=>patch({pairs:[...rows,['','']]})}>+ {t('vocabulary.addWord')}</button>
   </div>}
   <div className="pp-game-word-status"><small>{count} / {g.size*g.size} · {t('game.minWords')}: {g.size*g.size}</small><small>{t('game.lessonSetHint')}</small></div>
-  {!validConfig(g)&&<p className="mb-help" role="status">{t('game.invalid')}</p>}
+  {!validConfig(gameConfig(block))&&<GameValidation config={g}/>}
  </section>;
 }
 export function PlannedGamePreview({block}:{block:Block}){
@@ -56,7 +62,7 @@ export function PlannedGamePreview({block}:{block:Block}){
  const candidate=context?.states[block.id]??local;
  const p=validProgress(g,seed,candidate)?candidate:emptyProgress();
  const student=context?.student??answers?.student??false,live=context?.live??false,readOnly=context?.readOnly??answers?.readOnly??false;
- if(!validConfig(g))return <p role="status">{t('game.invalid')}</p>;
+ if(!validConfig(g))return <GameValidation config={gameConfig(block,true)}/>;
  const state:BingoState={...boards(g,seed,p.round),round:seed+':'+p.round,pool:g.pairs,size:g.size,mode:g.mode,goal:g.goal,listenOnly:g.listenOnly,called:p.called,teacherMarks:p.teacherMarks,studentMarks:p.studentMarks};
  function update(next:GameProgress,turn?:{round:number;index:number;marked:boolean}){if(readOnly)return;if(context)context.update(block.id,next,turn);else setLocal(next);}
  function change(next:BingoState){const progress={round:p.round,called:next.called||[],teacherMarks:next.teacherMarks,studentMarks:next.studentMarks};if(live&&student){const i=Array.from(new Set([...p.studentMarks,...next.studentMarks])).find(i=>p.studentMarks.includes(i)!==next.studentMarks.includes(i));if(i!==undefined)update(progress,{round:p.round,index:i,marked:next.studentMarks.includes(i)});}else update(progress);}
