@@ -99,7 +99,16 @@ if(role){
   if(!presence||teacherStatus.parentElement!==presence.parentElement||presence.nextElementSibling!==teacherStatus||!teacherStatus.parentElement.matches('.mb-preview-tools-row'))throw Error('teacher sync indicator is not directly after presence in the tools row');
   if(doc(teacher).querySelectorAll('.mb-shared-sync').length!==1||doc(teacher).querySelector('.mb-snapshot-toolbar .mb-shared-sync'))throw Error('duplicate or separate teacher sync row');
   // Independent items in the same exercise merge.
-  type(teacher,0,'coffee');type(student,1,'tea');
+  // Many successive edits in one field remain local until Enter.
+  const beforeText=accepted.length;
+  for(let i=1;i<=100;i++)type(teacher,0,'x'.repeat(i));
+  type(teacher,0,'coffee');
+  if(accepted.length!==beforeText)throw Error('text writes escaped the draft before Enter');
+  inputs(teacher)[0].dispatchEvent(new teacher.contentWindow.KeyboardEvent('keydown',{key:'Enter',bubbles:true}));
+  // Typed Gap retains its existing Enter-to-Check behavior.
+  await until(()=>state.answers['first:answers']?.[0]==='coffee','Enter failed to flush text');
+  if(accepted.length!==beforeText+1)throw Error('text was not coalesced into one operation');
+  type(student,1,'tea');
   await until(()=>vals(teacher)==='coffee|tea'&&vals(student)==='coffee|tea','independent shared edits were lost');
   if(legacyWrites)throw Error('legacy whole snapshot writer invoked');
   // Same target: last server-accepted online action wins.

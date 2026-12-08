@@ -1,7 +1,7 @@
 import {createContext,useContext,useState,type Dispatch,type SetStateAction} from 'react';
 import type {AnswerIntent} from './sharedAnswerQueue';
 import type {VocabularySource} from './vocabularyCapture';
-export type LiveAnswerContextValue={vocabularySource?:VocabularySource;homeworkAssignmentId?:string;student:boolean;shuffleSeed?:string;enabled:boolean;review?:boolean;readOnly?:boolean;values:Record<string,unknown>;send:(key:string,value:unknown)=>void;reset?:(blockId:string)=>void;submitIntent?:(intent:AnswerIntent)=>void;checkBlock?:(block:string)=>void;checkedBlocks?:ReadonlySet<string>};
+export type LiveAnswerContextValue={vocabularySource?:VocabularySource;homeworkAssignmentId?:string;student:boolean;shuffleSeed?:string;enabled:boolean;review?:boolean;readOnly?:boolean;values:Record<string,unknown>;send:(key:string,value:unknown)=>void;reset?:(blockId:string)=>void;submitIntent?:(intent:AnswerIntent,deferText?:boolean)=>void;checkBlock?:(block:string)=>void;checkedBlocks?:ReadonlySet<string>};
 export const LiveAnswerBlock=createContext('');
 export const LiveAnswerContext=createContext<LiveAnswerContextValue|null>(null);
 export function useLiveAnswer<T>(key:string,initial:T|(()=>T)):[T,Dispatch<SetStateAction<T>>]{
@@ -27,11 +27,11 @@ type IntentWithoutBlock<T=AnswerIntent>=T extends AnswerIntent?Omit<T,'block'>:n
 /** Explicit event intent in shared lessons; untouched fallback for preview/homework/legacy. */
 export function useAnswerIntent(block:string){
  const context=useContext(LiveAnswerContext);
- return (intent:IntentWithoutBlock,fallback:()=>void)=>{
+ return (intent:IntentWithoutBlock,fallback:()=>void,deferText=false)=>{
   if(context?.readOnly)return;
   if(context?.enabled&&context.submitIntent){
    const instructionScope=block.endsWith(':instructions');
-   context.submitIntent(instructionScope&&intent.kind==='scalar'?{...intent,block:block.slice(0,-':instructions'.length),field:'instructions:'+intent.field}:{...intent,block} as AnswerIntent);
+   context.submitIntent(instructionScope&&intent.kind==='scalar'?{...intent,block:block.slice(0,-':instructions'.length),field:'instructions:'+intent.field}:{...intent,block} as AnswerIntent,deferText);
   }else fallback();
  };
 }

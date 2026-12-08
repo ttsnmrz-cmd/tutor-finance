@@ -23,7 +23,8 @@ export type SharedAnswerApi={
  // A recovered or uncertain send has no credential. The server decides freshness.
  send:(operation:QueuedAnswer,liveCredential?:string)=>Promise<AnswerAck>;
 };
-export type AnswerJournal={list:()=>QueuedAnswer[];put:(operation:QueuedAnswer)=>void;remove:(id:string)=>void};
+type Staging={put:(operation:QueuedAnswer)=>void;seal:(operation:QueuedAnswer)=>void;close:()=>void};
+export type AnswerJournal={list:()=>QueuedAnswer[];put:(operation:QueuedAnswer)=>void;remove:(id:string)=>void;openStaging?:(writer:string)=>Promise<Staging|null>};
 export type QueueStatus='loading'|'saved'|'saving'|'offline'|'storage-error'|'completed';
 export type QueueView={confirmed:SharedProgress|null;pending:readonly QueuedAnswer[];status:QueueStatus};
 export type ConfirmedCheck={block:string;revision:number;generation:number;answers:Record<string,unknown>};
@@ -49,10 +50,50 @@ function validateProgress(value:SharedProgress){
 type StorageLike=Pick<Storage,'length'|'key'|'getItem'|'setItem'|'removeItem'>;
 // One immutable record per operation. An acknowledgement cannot erase another
 // tab's pending answer. The scope is role + session + snapshot + student, never token.
-export function createAnswerJournal(storage:StorageLike,scope:{sessionId:string;snapshotId:string;studentId:string;role:'teacher'|'student'}):AnswerJournal{
+export function createAnswerJournal(storage:StorageLike,scope:{sessionId:string;snapshotId:string;studentId:string;role:'teacher'|'student'},locks:Pick<LockManager,'request'>|undefined=typeof navigator==='undefined'?undefined:navigator.locks):AnswerJournal{
  const prefix='pp384-answer:'+JSON.stringify([scope.sessionId,scope.snapshotId,scope.studentId,scope.role])+':';
  const key=(id:string)=>prefix+id;
- return {
+ // Only an exclusive writer lock may mutate the unsent draft. Sealed journal
+ // records remain immutable. A reloading tab can recover a draft only after
+ // its original writer released the lock. Without Web Locks use immediate writes.
+ const stagePrefix='pp384-text-draft:'+JSON.stringify([scope.sessionId,scope.snapshotId,scope.studentId,scope.role])+':';
+ const stageKey=(writer:string)=>stagePrefix+writer;
+ function put(record:QueuedAnswer){
+   if(!validRecord(record))throw Error('Invalid durable answer operation');
+   const raw=JSON.stringify(record),previous=storage.getItem(key(record.id));
+   if(previous!==null&&previous!==raw)throw Error('Operation ID collision');
+   storage.setItem(key(record.id),raw);
+ }
+ function seal(record:QueuedAnswer){put(record);storage.removeItem(stageKey(record.writer));}
+ async function openStaging(writer:string):Promise<Staging|null>{
+   if(!locks)return null;
+   // Recover abandoned drafts with their original base, writer and predecessor;
+   // never manufacture a new live credential for recovered text.
+   const old:string[]=[];
+   for(let i=0;i<storage.length;i++){
+    const name=storage.key(i);if(name?.startsWith(stagePrefix)&&name!==stageKey(writer))old.push(name);
+   }
+   for(const name of old)await locks.request(name,{ifAvailable:true},lock=>{
+    if(!lock)return;
+    const raw=storage.getItem(name);if(raw===null)return;
+    const record:unknown=JSON.parse(raw);
+    if(!validRecord(record)||name!==stageKey(record.writer))throw Error('Invalid text answer draft');
+    seal(record);
+   });
+   return new Promise<Staging|null>((resolve,reject)=>{
+    void locks.request(stageKey(writer),{ifAvailable:true},lock=>{
+     if(!lock){resolve(null);return;}
+     return new Promise<void>(release=>{
+      resolve({
+       put(record){if(!validRecord(record)||record.writer!==writer)throw Error('Invalid staged answer');storage.setItem(stageKey(writer),JSON.stringify(record));},
+       seal(record){if(record.writer!==writer)throw Error('Invalid staged writer');seal(record);},
+       close:release
+      });
+     });
+    }).catch(reject);
+   });
+ }
+ return {openStaging,
   list(){
    const out:QueuedAnswer[]=[];
    for(let i=0;i<storage.length;i++){
@@ -65,12 +106,7 @@ export function createAnswerJournal(storage:StorageLike,scope:{sessionId:string;
    // Sequence is causal within each writer, not a cross-user time ordering.
    return out.sort((a,b)=>a.writer.localeCompare(b.writer)||a.sequence-b.sequence);
   },
-  put(record){
-   if(!validRecord(record))throw Error('Invalid durable answer operation');
-   const raw=JSON.stringify(record),previous=storage.getItem(key(record.id));
-   if(previous!==null&&previous!==raw)throw Error('Operation ID collision');
-   storage.setItem(key(record.id),raw);
-  },
+  put,
   remove(id){storage.removeItem(key(id));}
  };
 }
@@ -85,6 +121,19 @@ export function createSharedAnswerQueue(api:SharedAnswerApi,journal:AnswerJourna
  let status:QueueStatus='loading',running:Promise<void>|null=null,loading:Promise<void>|null=null;
  let sequence=0,predecessor:string|null=null,generation=0,storageFault=false,closed=false;
  const credentials=new Map<string,string>();
+ let staging:Staging|null=null,staged:QueuedAnswer|null=null,stageTimer:ReturnType<typeof setTimeout>|undefined,stageStarted=0;
+ const textTarget=(i:AnswerIntent)=>i.kind==='set'&&typeof i.value==='string'?JSON.stringify([i.block,i.field,i.item]):i.kind==='scalar'&&typeof i.value==='string'&&/^(instructions:)?free-field:/.test(i.field)?JSON.stringify([i.block,i.field]):null;
+ function releaseStage(){
+  clearTimeout(stageTimer);stageTimer=undefined;
+  if(!staged)return true;
+  try{staging!.seal(staged);staged=null;return true;}
+  catch{storageFault=true;setStatus('storage-error');return false;}
+ }
+ function scheduleStage(){
+  clearTimeout(stageTimer);
+  // One second after the last edit; cap continuous typing at three seconds.
+  stageTimer=setTimeout(()=>{if(releaseStage())void flushReady();},Math.max(0,Math.min(1000,3000-(Date.now()-stageStarted))));
+ }
  function view():QueueView{return {confirmed:confirmed?structuredClone(confirmed):null,pending:structuredClone(pending),status};}
  function notify(){options.onChange?.(view());}
  function setStatus(s:QueueStatus){status=s;notify();}
@@ -99,11 +148,11 @@ export function createSharedAnswerQueue(api:SharedAnswerApi,journal:AnswerJourna
  }
  function disconnect(){
   // Never reuse a live credential after an uncertain send or connection break.
-  credentials.clear();generation++;
+  credentials.clear();generation++;releaseStage();
   if(!closed&&!confirmed?.completed)setStatus(storageFault?'storage-error':'offline');
  }
  async function drain(){
-  while(!closed&&confirmed&&!confirmed.completed&&pending.length&&!storageFault){
+  while(!closed&&confirmed&&!confirmed.completed&&pending.length&&!storageFault&&pending[0].id!==staged?.id){
    const op=pending[0],credential=credentials.get(op.id);
    credentials.delete(op.id); // first attempt only, never persisted
    setStatus('saving');
@@ -119,15 +168,16 @@ export function createSharedAnswerQueue(api:SharedAnswerApi,journal:AnswerJourna
     notify();
    }catch{disconnect();return;}
   }
-  if(!closed)setStatus(confirmed?.completed?'completed':storageFault?'storage-error':pending.length?'offline':'saved');
+  if(!closed)setStatus(confirmed?.completed?'completed':storageFault?'storage-error':pending.length?(pending[0].id===staged?.id?'saving':'offline'):'saved');
  }
- function flush(){
-  if(!running&&!closed&&confirmed&&!confirmed.completed&&!storageFault&&pending.length){
+ function flushReady(){
+  if(!running&&!closed&&confirmed&&!confirmed.completed&&!storageFault&&pending.length&&pending[0].id!==staged?.id){
    // Defer start so synchronous callbacks cannot start a second drain.
    running=Promise.resolve().then(drain).finally(()=>{running=null;});
   }
   return running??Promise.resolve();
  }
+ function flush(){if(!releaseStage())return Promise.resolve();return flushReady();}
  function load(){
   if(loading)return loading;
   if(confirmed)return Promise.resolve();
@@ -137,6 +187,10 @@ export function createSharedAnswerQueue(api:SharedAnswerApi,journal:AnswerJourna
     if(closed)return;
     adopt(next);
     try{
+     // Browsers without lock support retain the old immediate-write path.
+     const opened=await journal.openStaging?.(writer);
+     if(closed){opened?.close();return;}
+     staging=opened??null;
      pending=journal.list().map(x=>structuredClone(x));
      if(pending.some(x=>x.writer===writer))throw Error('Writer must be unique for each queue lifetime');
     }catch{storageFault=true;setStatus('storage-error');return;}
@@ -146,15 +200,27 @@ export function createSharedAnswerQueue(api:SharedAnswerApi,journal:AnswerJourna
   }).finally(()=>{loading=null;});
   return loading;
  }
- function enqueue(intent:AnswerIntent,liveCredential?:string){
+ function enqueue(intent:AnswerIntent,liveCredential?:string,deferText=false){
   if(closed||!confirmed||confirmed.completed||storageFault)throw Error('Shared answer queue unavailable');
+  const target=deferText?textTarget(intent):null;
+  const batch=!!(staging&&target&&liveCredential&&status!=='offline');
+  // Never merge through another action, a changed confirmed revision, or
+  // a disconnected/expired credential boundary. Only the unsent tail is mutable.
+  if(batch&&staged&&staged.base===confirmed.revision&&textTarget(staged.intent)===target&&credentials.get(staged.id)===liveCredential){
+   if(JSON.stringify(staged.intent)===JSON.stringify(intent))return staged.id;
+   const next={...staged,intent:structuredClone(intent)};
+   try{staging!.put(next);}catch(e){storageFault=true;generation++;setStatus('storage-error');throw e;}
+   pending[pending.length-1]=next;staged=next;generation++;
+   setStatus('saving');scheduleStage();return next.id;
+  }
+  if(!releaseStage())throw Error('Could not seal text answer draft');
   const op:QueuedAnswer={id:newId(),writer,sequence:sequence+1,predecessor,base:confirmed.revision,intent:structuredClone(intent)};
   if(!validRecord(op))throw Error('Invalid answer operation');
-  // A journal error fails closed before dispatch; caller may retain the editor's draft.
-  try{journal.put(op);}catch(e){storageFault=true;generation++;setStatus('storage-error');throw e;}
+  try{if(batch)staging!.put(op);else journal.put(op);}catch(e){storageFault=true;generation++;setStatus('storage-error');throw e;}
   sequence=op.sequence;predecessor=op.id;pending.push(op);generation++;
   if(liveCredential&&status!=='offline')credentials.set(op.id,liveCredential);
-  setStatus('saving');void flush();return op.id;
+  if(batch){staged=op;stageStarted=Date.now();scheduleStage();}
+  setStatus('saving');void flushReady();return op.id;
  }
  async function refresh(){
   if(closed||!confirmed)return false;
@@ -182,8 +248,8 @@ export function createSharedAnswerQueue(api:SharedAnswerApi,journal:AnswerJourna
    return {block,revision:next.revision,generation,answers:structuredClone(answers)};
   }catch{disconnect();return null;}
  }
- return {load,enqueue,flush,refresh,check,disconnect,view,
+ return {load,enqueue,flush,flushReady,sealText:releaseStage,refresh,check,disconnect,view,
   isCheckCurrent(result:ConfirmedCheck){return !closed&&!storageFault&&!pending.length&&!running&&status==='saved'&&!!confirmed&&!confirmed.completed&&confirmed.revision===result.revision&&generation===result.generation;},
-  close(){closed=true;credentials.clear();generation++;}
+  close(){closed=true;credentials.clear();generation++;releaseStage();staging?.close();staging=null;}
  };
 }

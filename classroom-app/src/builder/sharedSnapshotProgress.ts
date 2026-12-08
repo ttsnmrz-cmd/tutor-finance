@@ -26,17 +26,18 @@ export function createSharedSnapshotProgress(supabase:Pick<SupabaseClient,'rpc'>
    if(view.confirmed.completed&&!done){done=true;onCompleted();}
   }
  }});
- function submit(intent:AnswerIntent){
+ function submit(intent:AnswerIntent,deferText=false){
   if(closed||done)return;
   const current=queue.view().confirmed;
   if(!current)return;
-  try{queue.enqueue(intent,rpc.credentialForNewEdit(current.revision));}
+  try{queue.enqueue(intent,rpc.credentialForNewEdit(current.revision),deferText);}
   catch{onStatus('error');}
  }
- async function retry(){
+ async function retry(force=true){
   if(closed||done)return;
   // Refresh first; recovery sends never receive a new credential.
-  if(await queue.refresh())await queue.flush();
+  if(force&&!queue.sealText())return;
+  if(await queue.refresh())await queue.flushReady();
  }
  function disconnect(){mediaGeneration++;rpc.disconnect();queue.disconnect();}
  return {
@@ -86,9 +87,9 @@ export function createSharedSnapshotProgress(supabase:Pick<SupabaseClient,'rpc'>
   },
   async refresh(canApply:()=>boolean){
    if(closed||done||!canApply())return null;
-   await retry();return null; // onChange applies the authoritative/optimistic state
+   await retry(false);return null; // onChange applies the authoritative/optimistic state
   },
-  retry,disconnect,
+  retry,disconnect,flushText:queue.flush,
   close(){closed=true;mediaGeneration++;rpc.disconnect();queue.close();},
   exportPending:()=>queue.view().pending as unknown[],
   confirmedRevision(){
