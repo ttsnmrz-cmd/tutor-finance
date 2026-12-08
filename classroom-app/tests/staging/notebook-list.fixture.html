@@ -24,7 +24,7 @@ const host=document.querySelector('#target');
 let root;
 const mount=(initialText)=>{closed=false;root=createRoot(host);root.render(React.createElement(StudentNotebook,{client,accessToken:'synthetic',initialText,onClose:()=>{closed=true;root.unmount()}}))};
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-async function waitFor(fn,message){for(let i=0;i<200;i++){const value=fn();if(value)return value;await sleep(20)}throw Error(message)}
+async function waitFor(fn,message){for(let i=0;i<450;i++){const value=fn();if(value)return value;await sleep(20)}throw Error(message)}
 const check=(v,m)=>{if(!v)throw Error(m)};
 const editor=()=>host.querySelector('.mb-rich-input');
 const add=()=>host.querySelector('.mb-notebook-new');
@@ -38,7 +38,8 @@ try{
  add().click();await waitFor(editor,'new editor');
  check(cards()[0].querySelector('time').dateTime===today,'today first');
  editor().innerHTML='<b>Saved new note</b>';editor().dispatchEvent(new InputEvent('input',{bubbles:true}));
- await waitFor(()=>writes===1,'autosave');
+ await sleep(1000);check(writes===0,'notebook autosaved before 5 seconds');
+ await waitFor(()=>writes===1,'autosave after idle');
  btn('Done').click();await waitFor(()=>!editor(),'done collapses editor');
  check(cards()[0].querySelector('.mb-notebook-summary').textContent==='Saved new note','compact summary');
  host.querySelector('[data-notebook-close]').click();await waitFor(()=>closed,'close');
@@ -68,12 +69,20 @@ try{
  const el=editor();el.focus();const range=document.createRange();range.selectNodeContents(el);range.collapse(false);getSelection().removeAllRanges();getSelection().addRange(range);
  const data=new DataTransfer();data.setData('text/plain','**Vocabulary** ==important== *seat*');
  el.dispatchEvent(new ClipboardEvent('paste',{bubbles:true,cancelable:true,clipboardData:data}));
- await waitFor(()=>entries[0]?.content_html?.includes('<strong>Vocabulary</strong>'),'Markdown notebook autosave');
+ await sleep(200);check(!entries.length,'Markdown sent before idle');
+ btn('Done').click();await waitFor(()=>entries[0]?.content_html?.includes('<strong>Vocabulary</strong>'),'Done flushes Markdown');
  check(entries[0].content_html.includes('background-color')&&entries[0].content_html.includes('<em>seat</em>'),'notebook Markdown styles lost');
  host.querySelector('[data-notebook-close]').click();await waitFor(()=>closed,'close Markdown notebook');
  mount();await waitFor(add,'reopen Markdown notebook');add().click();await waitFor(editor,'edit saved Markdown notebook');
  check(editor().querySelector('strong')?.textContent==='Vocabulary','Markdown notebook reopen lost format');
  host.querySelector('[data-notebook-close]').click();await waitFor(()=>closed,'close saved Markdown notebook');
- document.querySelector('#result').textContent='PASS notebook list: twenty entries, bottom action, save/reopen, edit and search';
+ // A forced unmount models a reload before the five-second timer fires.
+ mount();await waitFor(add,'recover mount');add().click();await waitFor(editor,'recover editor');
+ const before=writes;editor().innerHTML='<b>Unsaved draft</b>';editor().dispatchEvent(new InputEvent('input',{bubbles:true}));await sleep(100);
+ check(writes===before,'premature write before recovery');root.unmount();
+ mount();await waitFor(add,'recover reopen');check(cards()[0].textContent.includes('Unsaved draft'),'notebook draft lost on reload');
+ host.querySelector('[data-notebook-close]').click();await waitFor(()=>closed,'close flushes recovery');
+ check(entries[0].content_html.includes('Unsaved draft')&&writes===before+1,'recovered notebook not confirmed');
+ document.querySelector('#result').textContent='PASS notebook list, delayed autosave, Done/close flush and draft recovery';
 }catch(e){document.querySelector('#result').textContent='FAIL '+e.message}
 </script></html>

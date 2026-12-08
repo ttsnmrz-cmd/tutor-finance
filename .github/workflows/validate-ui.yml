@@ -66,6 +66,7 @@ jobs:
         shell: bash
         run: |
           node --test tests/localization-audit.test.cjs
+          node --test tests/homework-autosave.test.cjs
           if [ -n "$LOCALIZATION_BASE" ]; then
             node scripts/audit-localization.cjs --base "$LOCALIZATION_BASE"
           else
@@ -150,6 +151,7 @@ jobs:
           node tests/material-numbers.test.mjs
           node --test tests/legacy-lesson-package.test.mjs
           node --test tests/inline-choice-bulk.test.mjs
+          node --test tests/student-notebook.test.mjs
           node --test tests/student-vocabulary.test.mjs tests/vocabulary-source-persistence.test.mjs
           node --test tests/vocabulary-capture.test.mjs tests/vocabulary-groups.test.mjs
           node --test tests/lookup-ipa.test.mjs
@@ -165,7 +167,7 @@ jobs:
           "$chrome" --headless=new --no-sandbox --disable-dev-shm-usage --virtual-time-budget=20000 --dump-dom http://127.0.0.1:8769/tests/staging/notebook-quick-save.fixture.html > /tmp/notebook-quick-save.html
           grep -oE '<output id="result">[^<]*</output>' /tmp/notebook-quick-save.html
           grep -q '<output id="result">PASS' /tmp/notebook-quick-save.html
-          "$chrome" --headless=new --no-sandbox --disable-dev-shm-usage --virtual-time-budget=20000 --dump-dom http://127.0.0.1:8769/tests/staging/notebook-list.fixture.html > /tmp/notebook-list.html
+          "$chrome" --headless=new --no-sandbox --disable-dev-shm-usage --virtual-time-budget=40000 --dump-dom http://127.0.0.1:8769/tests/staging/notebook-list.fixture.html > /tmp/notebook-list.html
           grep -oE '<output id="result">[^<]*</output>' /tmp/notebook-list.html
           grep -q '<output id="result">PASS' /tmp/notebook-list.html
           node tests/staging/run-exchange-auth.mjs "$chrome" p1-exercises

@@ -122,3 +122,19 @@ test('SQL keeps raw access closed and isolates verified tokens, revisions and de
  await assert.rejects(()=>get(tokenB),{code:'42501'});
  assert.equal((await get(replacement)).entries[0].content_html,'new after deletion');
 });
+
+test('notebook recovers same-tab pending draft using its original revision',async()=>{
+ let drafts=[],remote=entry('old'),writes=[];
+ const recovery={read:async()=>structuredClone(drafts),write:value=>{drafts=structuredClone(value)}};
+ const api={read:async()=>read([remote]),write:async row=>{writes.push(row);assert.equal(row.revision,remote.revision);remote=entry(row.content_html,row.revision+1);return remote.revision;}};
+ let q=createNotebookQueue(api,()=>{},recovery);await q.load();
+ q.change(day,'a');q.change(day,'abc');
+ assert.equal(writes.length,0);assert.deepEqual(drafts,[{base:entry('old'),html:'abc'}]);
+ q=createNotebookQueue(api,()=>{},recovery);await q.load();
+ assert.equal(q.snapshot().entries[0].content_html,'abc');
+ assert.equal(await q.flush(),true);assert.deepEqual(writes,[entry('abc')]);assert.deepEqual(drafts,[]);
+ q.change(day,'local edit');remote=entry('other device',3);
+ q=createNotebookQueue(api,()=>{},recovery);await q.load();
+ assert.equal(q.snapshot().status,'conflict');assert.equal(await q.flush(),false);assert.equal(writes.length,1);
+ q.resolve(false);assert.equal(q.snapshot().entries[0].content_html,'other device');assert.deepEqual(drafts,[]);
+});
