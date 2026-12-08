@@ -109,3 +109,6 @@ Markdown is the default wherever authored rich text is accepted, without a separ
 - Switching to Manual Input must never be blocked. Apply valid edits with existing formatting where possible; if only visual formatting cannot be retained, apply the valid content and answer metadata without a confirmation step, with a prominent non-blocking notice next to the mode controls. If syntax is invalid or embedded images/answer fields would be lost, open the last valid manual version and retain the bulk draft for this editing session. Do not silently discard a draft or require an impossible action. Explicit Cancel discards it.
 
 - Compact icon-only controls must keep the glyph readable: prefer 24px pictograms with a clear stroke in 34–38px buttons. Enlarge the glyph, not the button or spacing, when readability is the issue.
+
+- Authored italic text uses semibold weight (600) in rich editors and teacher/student/homework previews, including callouts. Explicit bold + italic remains bold (700). Keep semantic Markdown/HTML and answer data unchanged; do not apply this rule to interface icons.
+- Add section defaults to the selected methodology; Custom shows a short list of common stages. Other methodology sections are opt-in via a collapsed Show all sections control. Custom section and Homework stay available; existing material structure is unchanged.
