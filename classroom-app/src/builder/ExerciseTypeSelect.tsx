@@ -6,6 +6,7 @@ import type {BuilderExerciseType} from './choiceData';
 
 // Shared line icons, independent of OS fonts and native option rendering.
 const paths:Record<BuilderExerciseType,string>={
+ game:'M3 5h18v14H3z M9 5v14 M15 5v14 M3 12h18 M5 8l2 2 2-3',
  sentence:'M2 5h5v4H2z M10 5h5v4h-5z M18 5h4v4h-4z M2 14h20 M2 18h14',
  letters:'M2 18 7 6l5 12 M4 14h6 M15 7h3a3 3 0 0 1 0 6h-3z M15 13h4a3 3 0 0 1 0 6h-4z',
  free_columns:'M3 3h7v18H3z M14 3h7v18h-7z M6 12h12 M15 9l3 3-3 3',
