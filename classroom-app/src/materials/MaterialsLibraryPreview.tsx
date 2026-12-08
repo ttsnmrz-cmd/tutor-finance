@@ -48,6 +48,10 @@ export function MaterialsLibraryPreview({user}:{user:string;onOld:()=>void}){
  const [snapshot,setSnapshot]=useState<{id:string;source_plan_id:string;body:LibraryPlan['body'];participants:string[];status?:string}|null>(null);
  const [snapshotLoading,setSnapshotLoading]=useState(false),[progressStudent,setProgressStudent]=useState('');
  const [materialLoading,setMaterialLoading]=useState(false),[paceSource,setPaceSource]=useState<Plan|undefined>();
+ function updateSummary(row:LibraryPlan){setDrafts(old=>{const current=old.find(x=>x.id===row.id);const summary=summarizeMaterial({...row,library_number:current?.library_number??row.library_number});return current?old.map(x=>x.id===row.id&&x.revision<=row.revision?summary:x):[...old,summary];});}
+ const snapshotRef=useRef(snapshot);snapshotRef.current=snapshot;
+ const [sourceEdit,setSourceEdit]=useState<{row:LibraryPlan;exercise?:string;snapshotId:string;sessionId:string;appendRevision?:number}|null>(null);
+ const sourceEditRef=useRef(sourceEdit);sourceEditRef.current=sourceEdit;
  const [materialSkeletonVisible,setMaterialSkeletonVisible]=useState(false);
  const keepLibraryWhileOpening=materialLoading&&!editor&&!snapshot&&!sourceEdit&&!initialRestore&&libraryState==='ready';
  useEffect(()=>{
@@ -58,10 +62,6 @@ export function MaterialsLibraryPreview({user}:{user:string;onOld:()=>void}){
   const timer=setTimeout(()=>setMaterialSkeletonVisible(true),650);
   return()=>{clearTimeout(timer);setMaterialSkeletonVisible(false);};
  },[keepLibraryWhileOpening]);
- function updateSummary(row:LibraryPlan){setDrafts(old=>{const current=old.find(x=>x.id===row.id);const summary=summarizeMaterial({...row,library_number:current?.library_number??row.library_number});return current?old.map(x=>x.id===row.id&&x.revision<=row.revision?summary:x):[...old,summary];});}
- const snapshotRef=useRef(snapshot);snapshotRef.current=snapshot;
- const [sourceEdit,setSourceEdit]=useState<{row:LibraryPlan;exercise?:string;snapshotId:string;sessionId:string;appendRevision?:number}|null>(null);
- const sourceEditRef=useRef(sourceEdit);sourceEditRef.current=sourceEdit;
  const sourceNavigation=useMemo<MaterialLocation|undefined>(()=>sourceEdit?{folder:sourceEdit.row.section_id,material:sourceEdit.row.id,exercise:sourceEdit.exercise,preview:false}:undefined,[sourceEdit]);
  const openingSource=useRef(false);
  const [participantNames,setParticipantNames]=useState<Record<string,string>>({});
