@@ -785,5 +785,6 @@
   "methodology.coreExercises": "Główne ćwiczenia: ",
   "methodology.untimed": " bez określonego czasu",
   "methodology.sectionMismatch": "Suma czasu ćwiczeń różni się od zaplanowanego czasu sekcji.",
-  "methodology.useTotal": "Użyj sumy czasu ćwiczeń"
+  "methodology.useTotal": "Użyj sumy czasu ćwiczeń",
+  "methodology.titleRequired": "Wpisz tytuł."
 }

@@ -788,7 +788,8 @@
       "methodology.coreExercises": "Core exercises: ",
       "methodology.untimed": " untimed",
       "methodology.sectionMismatch": "Exercise estimates differ from section budget.",
-      "methodology.useTotal": "Use exercise total"
+      "methodology.useTotal": "Use exercise total",
+      "methodology.titleRequired": "Enter a title."
     },
     "ru": {
       "navigation.dashboard": "Главная",
@@ -1577,7 +1578,8 @@
       "methodology.coreExercises": "Основные упражнения: ",
       "methodology.untimed": " без оценки",
       "methodology.sectionMismatch": "Сумма времени упражнений отличается от бюджета секции.",
-      "methodology.useTotal": "Использовать сумму упражнений"
+      "methodology.useTotal": "Использовать сумму упражнений",
+      "methodology.titleRequired": "Введите название."
     },
     "pl": {
       "navigation.dashboard": "Pulpit",
@@ -2366,7 +2368,8 @@
       "methodology.coreExercises": "Główne ćwiczenia: ",
       "methodology.untimed": " bez określonego czasu",
       "methodology.sectionMismatch": "Suma czasu ćwiczeń różni się od zaplanowanego czasu sekcji.",
-      "methodology.useTotal": "Użyj sumy czasu ćwiczeń"
+      "methodology.useTotal": "Użyj sumy czasu ćwiczeń",
+      "methodology.titleRequired": "Wpisz tytuł."
     }
   };
   // END GENERATED SHARED MESSAGES

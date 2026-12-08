@@ -355,9 +355,13 @@ try{
   flushSync(()=>setLanguage('en'));
   flushSync(()=>radios[1].click());frameworkStyle.remove();
   const title=holder.querySelector('#ml-title');
+  const createButton=frameworkFooter.querySelector('button[type=submit]');
+  for(const [locale,message] of [['ru','Введите название.'],['en','Enter a title.'],['pl','Wpisz tytuł.']]){flushSync(()=>setLanguage(locale));flushSync(()=>createButton.click());check(!submitted&&title.getAttribute('aria-invalid')==='true'&&holder.querySelector('#ml-title-error').textContent===message&&document.activeElement===title,'missing title validation '+locale);}
+  flushSync(()=>setLanguage('en'));
   // Set a real input value through React's native setter before submitting.
   const setter=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set;
-  flushSync(()=>{setter.call(title,'Methodology fixture');title.dispatchEvent(new Event('input',{bubbles:true}));});
+  flushSync(()=>{setter.call(title,'   ');title.dispatchEvent(new Event('input',{bubbles:true}));});flushSync(()=>createButton.click());check(!submitted&&title.getAttribute('aria-invalid')==='true','whitespace title accepted');
+  flushSync(()=>{setter.call(title,'Methodology fixture');title.dispatchEvent(new Event('input',{bubbles:true}));});check(!title.hasAttribute('aria-invalid')&&!holder.querySelector('#ml-title-error').textContent,'title validation did not clear');
   flushSync(()=>holder.querySelector('form').dispatchEvent(new Event('submit',{bubbles:true,cancelable:true})));
   await waitFor(()=>submitted,'framework form not submitted');
   check(submitted.framework==='TTT'&&submitted.stages.some(s=>s.name==='Test 2'),'TTT draft not passed to repository');

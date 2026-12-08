@@ -785,5 +785,6 @@
   "methodology.coreExercises": "Основные упражнения: ",
   "methodology.untimed": " без оценки",
   "methodology.sectionMismatch": "Сумма времени упражнений отличается от бюджета секции.",
-  "methodology.useTotal": "Использовать сумму упражнений"
+  "methodology.useTotal": "Использовать сумму упражнений",
+  "methodology.titleRequired": "Введите название."
 }
