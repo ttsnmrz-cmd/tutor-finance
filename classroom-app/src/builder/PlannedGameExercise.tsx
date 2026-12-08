@@ -12,11 +12,16 @@ import {boards,emptyProgress,gameConfig,gameIssues,parsePairs,validConfig,validP
 import './fillers.css';
 export type PlannedGameContextValue={seed:string;live:boolean;student:boolean;readOnly:boolean;states:Record<string,GameProgress>;update:(id:string,next:GameProgress,turn?:{round:number;index:number;marked:boolean})=>void};
 export const PlannedGameContext=createContext<PlannedGameContextValue|null>(null);
-function GameValidation({config}:{config:BingoConfig}){
+function GameValidation({config,rowNumbers}:{config:BingoConfig;rowNumbers?:number[]}){
  const lang=useLanguage(),issues=gameIssues(config);
  if(issues.invalid)return <p className="mb-help" role="status">{t('game.invalid')}</p>;
- const labels={en:{count:'Complete unique entries',word:'Missing word, rows',picture:'Missing picture, rows',duplicate:'Duplicate word, rows'},ru:{count:'Готовых уникальных слов',word:'Нет слова, строки',picture:'Нет картинки, строки',duplicate:'Повтор слова, строки'},pl:{count:'Gotowe unikalne słowa',word:'Brak słowa, wiersze',picture:'Brak obrazka, wiersze',duplicate:'Powtórzone słowo, wiersze'}}[lang];
- return <div className="mb-help" role="status" style={{display:'grid',gap:4}}>{issues.count<issues.required&&<span>{labels.count}: {issues.count} / {issues.required}</span>}{issues.missingWord.length>0&&<span>{labels.word}: {issues.missingWord.join(', ')}</span>}{issues.missingPicture.length>0&&<span>{labels.picture}: {issues.missingPicture.join(', ')}</span>}{issues.duplicate.length>0&&<span>{labels.duplicate}: {issues.duplicate.join(', ')}</span>}</div>;
+ const labels={en:{count:'Complete unique entries',row:'Row',word:'Missing word',picture:'Missing picture',duplicate:'Duplicate word'},ru:{count:'Готовых уникальных слов',row:'Строка',word:'Нет слова',picture:'Нет картинки',duplicate:'Повтор слова'},pl:{count:'Gotowe unikalne słowa',row:'Wiersz',word:'Brak słowa',picture:'Brak obrazka',duplicate:'Powtórzone słowo'}}[lang];
+ const problemRows=[...new Set([...issues.missingWord,...issues.missingPicture,...issues.duplicate])].sort((a,b)=>a-b);
+ return <div className="mb-help pp-game-validation" role="status">{issues.count<issues.required&&<span>{labels.count}: {issues.count} / {issues.required}</span>}{problemRows.map(n=>{
+  const word=config.pairs[n-1][0].trim();
+  const reasons=[issues.missingWord.includes(n)&&labels.word,issues.missingPicture.includes(n)&&labels.picture,issues.duplicate.includes(n)&&labels.duplicate].filter(Boolean).join('; ');
+  return <span key={n}>{labels.row} {rowNumbers?.[n-1]??n}{word?' — '+word:''}: {reasons}</span>;
+ })}</div>;
 }
 export function PlannedGameEditor({block,onChange}:{block:Block;onChange:(b:Block)=>void}){
  useLanguage();const g=gameConfig(block,true);
@@ -35,7 +40,8 @@ export function PlannedGameEditor({block,onChange}:{block:Block;onChange:(b:Bloc
  }
  function toggleSets(){const next=!setsOpen;setSetsOpen(next);if(next&&sets===null)void loadSets();}
  function useSet(set:VocabularySet){if(g.pairs.some(p=>p.some(v=>v.trim()))&&!window.confirm(t('game.replaceWords')))return;const pairs=structuredClone(set.pairs);patch({pairs});setRaw(serialize(pairs));setSetsOpen(false);}
- const count=gameIssues(g).count;
+ const issues=gameIssues(g),count=issues.count;
+ const bulkRows=bulk?raw.split(/\r?\n/).flatMap((line,i)=>parsePairs(line).length?[i+1]:[]):undefined;
  return <section className="pp-game-editor">
   <div className="pp-game-settings">
    <label>{t('game.kind')}<select value="bingo" onChange={()=>{}}><option value="bingo">Bingo</option></select></label>
@@ -48,11 +54,11 @@ export function PlannedGameEditor({block,onChange}:{block:Block;onChange:(b:Bloc
   {setsOpen&&<div className="pp-game-set-list">{loading?<small role="status">{t('common.loading')}</small>:loadError?<div role="alert">{t('game.setLoadError')} <button type="button" onClick={()=>void loadSets()}>{t('common.retry')}</button></div>:sets?.length?sets.map(set=><button type="button" key={set.id} onClick={()=>useSet(set)}><span>{set.name}</span><small>{set.pairs.length}</small></button>):<small>{t('game.noSets')}</small>}</div>}
   {bulk?<label className="mb-field pp-game-bulk">{t('game.wordList')}<textarea aria-label={t('game.wordList')} rows={8} placeholder={'panther\nhoney | 🍯\nlion | 🦁'} value={raw} onChange={e=>changeBulk(e.target.value)}/></label>:<div className="pp-game-rows" data-pictures={g.mode==='pictures'}>
    <div className="pp-game-row pp-game-row-heading"><span>#</span><strong>{t('vocabulary.word')}</strong>{g.mode==='pictures'&&<strong>{t('game.pictures')}</strong>}<span/></div>
-   {rows.map((p,i)=><div className="pp-game-row" key={i}><span>{i+1}.</span><input aria-label={t('vocabulary.word')+' '+(i+1)} value={p[0]} maxLength={512} onChange={e=>changeRow(i,0,e.target.value)}/>{g.mode==='pictures'&&<EmojiPicker word={p[0]} value={p[1]} onChange={v=>changeRow(i,1,v)}/>}<button type="button" aria-label={t('exercise.deleteItem')+' '+(i+1)} title={t('exercise.deleteItem')} onClick={()=>patch({pairs:rows.filter((_,j)=>i!==j)})}>×</button></div>)}
+   {rows.map((p,i)=><div className="pp-game-row" key={i} data-word-error={issues.missingWord.includes(i+1)||issues.duplicate.includes(i+1)||undefined} data-picture-error={issues.missingPicture.includes(i+1)||undefined}><span>{i+1}.</span><input aria-invalid={issues.missingWord.includes(i+1)||issues.duplicate.includes(i+1)||undefined} aria-label={t('vocabulary.word')+' '+(i+1)} value={p[0]} maxLength={512} onChange={e=>changeRow(i,0,e.target.value)}/>{g.mode==='pictures'&&<EmojiPicker word={p[0]} value={p[1]} onChange={v=>changeRow(i,1,v)}/>}<button type="button" aria-label={t('exercise.deleteItem')+' '+(i+1)} title={t('exercise.deleteItem')} onClick={()=>patch({pairs:rows.filter((_,j)=>i!==j)})}>×</button></div>)}
    <button type="button" className="pp-game-add-word" disabled={rows.length>=100} onClick={()=>patch({pairs:[...rows,['','']]})}>+ {t('vocabulary.addWord')}</button>
   </div>}
   <div className="pp-game-word-status"><small>{count} / {g.size*g.size} · {t('game.minWords')}: {g.size*g.size}</small><small>{t('game.lessonSetHint')}</small></div>
-  {!validConfig(gameConfig(block))&&<GameValidation config={g}/>}
+  {!validConfig(gameConfig(block))&&<GameValidation config={g} rowNumbers={bulkRows}/>}
  </section>;
 }
 export function PlannedGamePreview({block}:{block:Block}){
