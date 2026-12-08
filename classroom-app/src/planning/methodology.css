@@ -102,3 +102,17 @@ dialog.mb-dialog.pp-stable-picker-dialog>form>.mb-dialog-actions{margin-top:0!im
 /* Hover must be paint-only: no button motion, resizing or guidance rerender. */
 .pp-stable-picker-dialog .pp-section-choice-list>button{transition:none!important;animation:none!important;transform:none!important;}
 .pp-stable-picker-dialog .pp-section-choice-list>button:not(.selected):hover{background:var(--soft,var(--accent-soft,#eee7f6))!important;}
+
+/* Static local examples within the existing fixed, independently scrolling guide. */
+.pp-exercise-mini-preview{display:grid;gap:6px;min-width:0;margin-top:8px;padding-top:9px;border-top:1px solid var(--line,#d9d4e4);}
+.pp-exercise-mini-preview>small{font-weight:600;}
+.pp-mini-example{display:flex;align-items:center;min-height:44px;padding:8px;box-sizing:border-box;border:1px solid var(--line,#d9d4e4);border-radius:8px;background:var(--card,var(--card-bg,#fff));font-size:12px;line-height:1.35;min-width:0;}
+.pp-mini-row{display:flex;align-items:center;gap:5px;flex-wrap:wrap;min-width:0;}
+.pp-mini-chip,.pp-mini-field{display:inline-flex;align-items:center;min-height:24px;padding:3px 7px;border:1px solid var(--line,#d9d4e4);border-radius:5px;background:var(--soft,var(--accent-soft,#eee7f6));box-sizing:border-box;}
+.pp-mini-field{min-width:48px;background:transparent;}
+.pp-mini-column{display:grid;gap:4px;padding:5px;border:1px dashed var(--line,#d9d4e4);border-radius:5px;min-width:0;}
+.pp-mini-column>b{font-size:11px;}
+.pp-mini-picture{width:105px;height:54px;max-width:100%;color:var(--muted,#746982);}
+.pp-mini-link{width:30px;height:20px;}
+.pp-mini-player{display:flex;align-items:center;gap:8px;width:100%;min-width:0;}
+.pp-mini-track{flex:1;height:4px;background:var(--accent-soft,#eee7f6);border-radius:4px;}
