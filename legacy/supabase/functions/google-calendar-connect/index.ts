@@ -93,6 +93,12 @@ Deno.serve(async req=>{
    await assertCurrent();
    if(body.action==="events")return reply({events:events.map(normalizeEvent).filter(e=>e&&e.status==="confirmed"&&e.startMs>=start.getTime()),windowDays:60});
    const context=await rpc("mapping_context",{generation});
+   // The database also rejects stale or suppressed links in the write transaction.
+   if(["mapping","save_binding","confirm_links","confirm_imports"].includes(String(body.action))){
+    const {data:suppressions,error}=await db.rpc("pp_google_calendar_suppressions",{p_teacher:teacherId,p_connection:status.connectionId,p_calendar:status.calendarId,p_generation:generation});
+    if(error||!Array.isArray(suppressions))throw Error("calendar_store_failed");
+    context.suppressions=suppressions;
+   }
    if(body.action==="sync_preview"||body.action==="confirm_move"||body.action==="confirm_cancel"){
     const input={...context,teacherId,connectionId:status.connectionId,calendarId:status.calendarId,events,now:Date.now()};
     if(body.action==="sync_preview"){

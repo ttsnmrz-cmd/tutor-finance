@@ -67,3 +67,20 @@ test('new lesson import requires explicit review, stable price and event revisio
  assert.equal(mappingPreview({...context,events:[google,{...google,id:'b',recurringEventId:'series-b'}],bindings:[bind('series-a','one'),bind('series-b','two')]}).groups[0].occurrences[0].importReview,null);
  assert.equal(mappingPreview({...context,links:[{...scope,eventId:google.id,occurrenceKey:review.occurrenceKey,lessonId:'123'}],lessons:[{...l,studentId:'one',startMs:review.startMs}]}).groups[0].occurrences[0].importReview,null);
 });
+
+test('locally deleted occurrence is excluded from all import/link reviews, other series occurrences remain',()=>{
+ const google={...events[0],etag:'r1'},other={...events[2],etag:'r2'};
+ const context={...scope,now,students:students.map(s=>({...s,price:'40.00'})),events:[google,other],bindings:[bind('series-a','one')],lessons:[]};
+ const review=mappingPreview(context).groups[0].occurrences[0].importReview;
+ assert.ok(review);
+ const suppressed={...context,suppressions:[{eventId:google.id,occurrenceKey:review.occurrenceKey}]};
+ const rows=mappingPreview(suppressed).groups[0].occurrences;
+ assert.equal(rows.length,1);assert.equal(rows[0].eventId,other.id);assert.ok(rows[0].importReview);
+ assert.throws(()=>validateNewLessonImports({context:suppressed,choices:[review]}),/stale_import_review/);
+ const restored={...suppressed,events:[{...google,id:'restored-id'},other]};
+ assert.equal(mappingPreview(restored).groups[0].occurrences.length,1);
+ const local={id:'123',teacherId:'t',studentId:'one',startMs:review.startMs,duration:60,status:'pending',hasLiveSession:false};
+ const link=mappingPreview({...context,lessons:[local]}).groups[0].occurrences[0].review;
+ assert.ok(link);
+ assert.throws(()=>validateExistingLessonLinks({context:{...suppressed,lessons:[local]},choices:[link]}),/stale_link_review/);
+});

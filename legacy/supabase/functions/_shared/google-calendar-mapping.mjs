@@ -3,10 +3,11 @@ import {normalizeEvent,previewCalendar} from './google-calendar-core.mjs';
 const identity=(kind,id)=>JSON.stringify([kind,id]);
 const priceOK=v=>typeof v==='string'&&/^\d{1,12}(?:\.\d{1,8})?$/.test(v)&&Number.isFinite(Number(v));
 const overlaps=(a,ad,b,bd)=>a<b+bd*60000&&b<a+ad*60000;
-export function mappingPreview({teacherId,connectionId,calendarId,events,students=[],bindings=[],links=[],lessons=[],now=Date.now()}){
+export function mappingPreview({teacherId,connectionId,calendarId,events,students=[],bindings=[],links=[],lessons=[],suppressions=[],now=Date.now()}){
  const scope=x=>x.teacherId===teacherId&&x.connectionId===connectionId&&x.calendarId===calendarId;
  const owned=students.filter(s=>s.teacherId===teacherId&&!s.archived);
- const active=events.map(normalizeEvent).filter(e=>e&&e.status==='confirmed'&&e.startMs>now);
+ const suppressed=e=>suppressions.some(s=>s.eventId===e.eventId||s.occurrenceKey===e.occurrenceKey);
+ const active=events.map(normalizeEvent).filter(e=>e&&e.status==='confirmed'&&e.startMs>now&&!suppressed(e));
  const groups=new Map();
  for(const ev of active){
   const k=identity(ev.bindingKind,ev.bindingId);
@@ -15,7 +16,8 @@ export function mappingPreview({teacherId,connectionId,calendarId,events,student
   group.events.push(ev);
  }
  const mappedEvents=active.filter(e=>bindings.some(b=>scope(b)&&b.kind===e.bindingKind&&b.googleId===e.bindingId&&!b.ignored&&owned.some(s=>s.id===b.studentId)));
- const proposals=previewCalendar({teacherId,connectionId,calendarId,events,students:owned,bindings,links,lessons,now});
+ const visibleEvents=events.filter(raw=>{const e=normalizeEvent(raw);return !e||!suppressed(e);});
+ const proposals=previewCalendar({teacherId,connectionId,calendarId,events:visibleEvents,students:owned,bindings,links,lessons,now});
  const candidateUses=new Map();
  for(const p of proposals)for(const id of p.candidateLessonIds||[])candidateUses.set(String(id),(candidateUses.get(String(id))||0)+1);
  const output=[...groups.values()].map(g=>{

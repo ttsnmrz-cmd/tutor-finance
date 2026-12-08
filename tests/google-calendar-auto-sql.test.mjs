@@ -14,3 +14,16 @@ test('only schedule columns and sync baseline can be changed',()=>{
  assert.match(sql,/generation=generation\+1/);
  assert.doesNotMatch(sql,/INSERT INTO public\.lessons|DELETE FROM public\.lessons|cron\.schedule/);
 });
+
+test('automatic cancellation preserves all fields except status, and cannot charge or revive',()=>{
+ const sql=fs.readFileSync(new URL('../legacy/supabase/drafts/20261208_google_calendar_auto_cancel.sql',import.meta.url),'utf8');
+ for(const guard of ["m.mode<>'google'","m.setup<>'active'","m.generation IS DISTINCT FROM p_generation","m.connection_id IS DISTINCT FROM p_connection","c.access_status='blocked'","l.status IS DISTINCT FROM 'pending'","FROM PUBLIC,anon,authenticated","TO service_role"])assert.ok(sql.includes(guard),guard);
+ assert.match(sql,/UPDATE public\.lessons SET status='cancelled_free'/);
+ assert.ok(sql.includes("to_jsonb(updated_lesson)-'status' IS DISTINCT FROM to_jsonb(l)-'status'"));
+ assert.doesNotMatch(sql,/cancelled_charge|DELETE FROM public\.lessons|SET price=/);
+});
+test('local deletion suppression survives lesson cascade and rejects link inserts',()=>{
+ const sql=fs.readFileSync(new URL('../legacy/supabase/drafts/20261208_google_calendar_suppressions.sql',import.meta.url),'utf8');
+ for(const guard of ['BEFORE DELETE ON public.lessons','BEFORE INSERT OR UPDATE ON google_calendar_private.lesson_links','PRIMARY KEY(teacher_id,google_subject,calendar_id,occurrence_key)','ENABLE ROW LEVEL SECURITY','s.occurrence_key=NEW.occurrence_key OR s.google_event_id=NEW.google_event_id'])assert.ok(sql.includes(guard),guard);
+ assert.doesNotMatch(sql,/REFERENCES public\.lessons/);
+});
