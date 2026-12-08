@@ -88,13 +88,25 @@ if(role){
   const win=teacher.contentWindow;
   await until(()=>['teacher','student'].every(who=>channels.get('platform-v1:'+who+':pointer-sync')?.size),'Drawing channels did not subscribe');
   for(const frame of [teacher,student]){
-   if(doc(frame).querySelector('#pointerToggle')||!doc(frame).querySelector('#drawingToolsToggle'))throw Error('Live control must be Draw only');
+   if(doc(frame).querySelector('#pointerToggle,#drawingToolsToggle,#annotationLayer'))throw Error('Legacy drawing controls remain');
   }
-  doc(teacher).querySelector('#drawingToolsToggle').click();
+  const marker=doc(teacher).querySelector('#temporaryMarkerToggle');
+  if(!marker||doc(student).querySelector('#temporaryMarkerToggle'))throw Error('Marker must be teacher-only');
+  const textRoot=doc(teacher).querySelector('[data-preview-element="second"]');
+  const walker=doc(teacher).createTreeWalker(textRoot,win.NodeFilter.SHOW_TEXT);
+  let textNode;while(walker.nextNode()){const node=walker.currentNode;if(node.textContent.includes('tea.')&&!node.parentElement.closest('button,input,textarea,select')){textNode=node;break;}}
+  if(!textNode)throw Error('No shared text for marker');
+  const range=doc(teacher).createRange();const offset=textNode.textContent.indexOf('tea.');range.setStart(textNode,offset);range.setEnd(textNode,offset+4);
+  const selection=win.getSelection();selection.removeAllRanges();selection.addRange(range);
+  const before=[...events.values()].filter(e=>e.payload.type==='annotations').length;
+  marker.click();
+  await until(()=>student.contentWindow.CSS.highlights.get('pp-temporary-text')?.size,'learner did not see the selected text marker');
+  const received=[...student.contentWindow.CSS.highlights.get('pp-temporary-text')].map(r=>r.toString()).join('');
+  if(received!=='tea.')throw Error('learner marker selected the wrong text');
+  const sent=[...events.values()].filter(e=>e.payload.type==='annotations');
+  if(sent.length!==before+1||sent.at(-1).payload.shapes.length!==1||sent.at(-1).payload.shapes[0].points.length!==0)throw Error('marker must send one semantic event');
   win.dispatchEvent(new win.CustomEvent('classroom:annotation',{detail:{type:'pointer',payload:{activity:'second',point:[.5,.5],visible:true}}}));
-  win.dispatchEvent(new win.CustomEvent('classroom:annotation',{detail:{type:'annotations',payload:{activity:'second',shapes:[{id:'final',tool:'pen',width:2,anchor:[],semantic:{kind:'body',blockId:'second',blockIds:['second']},points:[[.2,.3],[.4,.4]]}]}}}));
-  await until(()=>doc(student).querySelector('#annotationLayer path'),'learner did not see the final drawing');
-  if([...events.values()].some(e=>e.payload.type==='pointer')||[...channels.keys()].some(topic=>topic.endsWith(':pointer-motion')))throw Error('Pointer motion was active');
+  if([...events.values()].some(e=>e.payload.type==='pointer'||e.payload.type==='annotations-preview')||[...channels.keys()].some(topic=>topic.endsWith(':pointer-motion')))throw Error('Pointer motion was active');
   step(student,0).click();
   await until(()=>selected(teacher,1)&&selected(student,0)&&!doc(student).querySelector('[data-snapshot-unsaved]'),'independent exercises did not settle');
   offline=true;
@@ -128,7 +140,7 @@ if(role){
   doc(teacherOnly).querySelector('dialog[open] [data-choice=ok]').click();
   await until(()=>status==='completed'&&window.fixtureFinished,'explicit server fallback failed');
   if(state.revision!==savedRevision||finishCalls!==2)throw Error('fallback changed server progress or finished twice');
-  result.textContent='PASS joint lesson: Follow me, Bring here, Draw, no Pointer traffic, offline cancellation, retry, reload, automatic finish and explicit offline fallback';
+  result.textContent='PASS joint lesson: Follow me, Bring here, text marker, no Pointer traffic, offline cancellation, retry, reload, automatic finish and explicit offline fallback';
  }catch(error){result.textContent='FAIL '+error.message;}
 }
 </script>
