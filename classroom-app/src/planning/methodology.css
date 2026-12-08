@@ -60,10 +60,6 @@ html[data-theme=dark] .ml-dialog .pp-framework-option[data-selected=true],html[d
 /* Add exercise: keep controls within reach and remove stacked form whitespace. */
 dialog.mb-dialog.pp-add-exercise-dialog[open]{box-sizing:border-box;padding:16px;}
 .pp-add-exercise-dialog .mb-dialog-heading{gap:8px;flex-wrap:wrap;align-items:center;}
-.pp-add-exercise-top-actions{display:flex;align-items:center;justify-content:flex-end;gap:6px;margin-inline-start:auto;flex-wrap:wrap;}
-.pp-add-exercise-dialog .mb-dialog-heading .pp-add-exercise-top-actions button{font:inherit;font-size:13px;font-weight:600;min-height:32px;padding:6px 12px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);}
-.pp-add-exercise-dialog .mb-dialog-heading .pp-add-exercise-top-actions button.primary{background:var(--accent,#a46d00);border-color:transparent;color:#fff;}
-.pp-add-exercise-dialog .mb-dialog-heading .pp-add-exercise-top-actions button:disabled{opacity:.5;}
 .pp-add-exercise-dialog form{display:grid!important;gap:10px!important;margin:12px 0 0!important;}
 .pp-add-exercise-dialog form>.mb-field{margin:0!important;gap:4px;}
 .pp-add-exercise-dialog form>.mb-field :is(input,select){padding:7px 10px;line-height:1.4;}

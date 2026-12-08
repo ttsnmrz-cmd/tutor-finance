@@ -1406,12 +1406,12 @@ try{
  check(existingType&&existingType.nextElementSibling.classList.contains('mb-drive-audio'),'existing Drive type must precede player');
  // Exercise dialog must work with the actual production shell stylesheet, not just component CSS.
  const productionDialogStyle=document.createElement('style');productionDialogStyle.textContent=productionDialogCss;document.head.append(productionDialogStyle);
- // Both action rows use the same validated form and title/type/section state.
+ // The single bottom action row stays visible and submits the selected title/type/section.
  let dialogSubmissions=[],dialogCancels=0;
  mount(React.createElement(BuilderDialog,{key:'compact-add-dialog',action:{kind:'exercise'},plan:plan(base),stage:'s',onClose:()=>dialogCancels++,onSubmit:(...args)=>{dialogSubmissions.push(args);return '';}}));
  const addDialog=await waitFor(()=>holder.querySelector('.pp-add-exercise-dialog[open]'),'add exercise dialog not open');
- const topActions=addDialog.querySelector('.pp-add-exercise-top-actions'),bottomActions=addDialog.querySelector('.mb-dialog-actions');
- check(topActions?.children.length===2&&bottomActions?.children.length===2,'both action rows required');
+ const bottomActions=addDialog.querySelector('.mb-dialog-actions');
+ check(!addDialog.querySelector('.mb-dialog-heading button')&&bottomActions?.children.length===2,'only the bottom action row should remain');
  const typeList=addDialog.querySelector('.pp-exercise-choice-list'),guidePanel=addDialog.querySelector('.pp-exercise-guide-layout>.pp-section-guide');
  check(typeList.nextElementSibling===guidePanel,'exercise list must precede methodology guide');
  const rectOf=el=>{const r=el.getBoundingClientRect();return [r.x,r.y,r.width,r.height];};
@@ -1429,10 +1429,10 @@ try{
 
  const titleInput=addDialog.querySelector('input');
  flushSync(()=>{Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(titleInput,'New title');titleInput.dispatchEvent(new Event('input',{bubbles:true}));});
- topActions.querySelector('button[type=submit]').click();bottomActions.querySelector('button[type=submit]').click();
- check(dialogSubmissions.length===2&&JSON.stringify(dialogSubmissions[0])===JSON.stringify(dialogSubmissions[1])&&dialogSubmissions[0][0]==='New title','duplicated submit actions must share state');
- topActions.querySelector('button[type=button]').click();bottomActions.querySelector('button[type=button]').click();
- check(dialogCancels===2,'both cancel actions must work');
+ bottomActions.querySelector('button[type=submit]').click();
+ check(dialogSubmissions.length===1&&dialogSubmissions[0][0]==='New title'&&dialogSubmissions[0][1]==='text'&&dialogSubmissions[0][2]==='s','bottom Create must submit title, type and destination');
+ bottomActions.querySelector('button[type=button]').click();
+ check(dialogCancels===1,'bottom Cancel must work');
  mount(React.createElement('div'));productionDialogStyle.remove();
  // Typed homework uses the same authored prompt fallback as text gaps.
  const typedHomework={...typed,id:'typed-homework',content:'She __. They __.',items:[{prompt:'works'},{prompt:'work'}]};
