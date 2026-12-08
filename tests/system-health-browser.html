@@ -97,7 +97,15 @@ const supabaseClient={supabaseUrl:'https://synthetic.invalid',rpc:async name=>{
   check(getComputedStyle(fairLabel).position==='static'&&fairLabel.getBoundingClientRect().width>0,'deadline label not visible');
   check(Math.abs((fairLabel.getBoundingClientRect().top+fairLabel.getBoundingClientRect().height/2)-(fairDate.getBoundingClientRect().top+fairDate.getBoundingClientRect().height/2))<3,'deadline not inline');
   const normal=ppHealthOverview({measured_at:now,observations:{}});
-  check(normal.querySelector('.pp-health-alert-icon').textContent==='i'&&normal.querySelector('.pp-health-alert-normal').textContent.includes('No current quota or backup alerts'),'normal state text missing');
+  check(normal.querySelector('.pp-health-alert-icon').textContent==='i'&&normal.querySelector('.pp-health-alert-normal').textContent.includes('Incomplete monitoring data'),'incomplete monitoring misleadingly shown as healthy');
+  const staleUsage={measured_at:now,observations:{logs_ingest:{value:2896000000,quota:1000000000,measured_at:past,reset_at:reset}}};
+  const staleOverview=ppHealthOverview(staleUsage);
+  check(staleOverview.querySelector('.pp-health-alerts').dataset.severity==='critical'&&staleOverview.textContent.includes('289.6%')&&staleOverview.textContent.includes('last known'),'stale exceeded quota hidden');
+  const staleRow=ppHealthRow(staleUsage,ppHealthGroups[1][1].find(x=>x[0]==='logs_ingest'));
+  check(staleRow.querySelector('.pp-health-progress').dataset.status==='exceeded'&&staleRow.textContent.includes('Stale')&&staleRow.textContent.includes(ppAdminDate(past)),'stale quota row missing warning or timestamp');
+  const oldPeriod=ppHealthOverview({measured_at:now,observations:{logs_ingest:{...staleUsage.observations.logs_ingest,reset_at:new Date(Date.parse(now)-86400000).toISOString()}}});
+  check(oldPeriod.textContent.includes('previous period'),'previous billing period presented as current overage');
+  check(ppHealthPercent(2.896/1*100)==='289.6%','quota percentage rounded incorrectly');
   if(innerWidth>=1200){
     const small=ppHealthOverview({measured_at:now,observations:{egress_uncached:{value:120,quota:100,measured_at:now,reset_at:reset},logs_ingest:{value:250,quota:100,measured_at:now,reset_at:reset},fair_use:{event_at:deadline,measured_at:now}}});
     panel.querySelector('.pp-health-dashboard').append(small);
@@ -221,6 +229,13 @@ const supabaseClient={supabaseUrl:'https://synthetic.invalid',rpc:async name=>{
   const longer=new Date(Date.parse(now)-39.6*3600000).toISOString();
   const longTrend=ppHealthTrendDetails(counter,ppAdminFmt,{series:{egress_uncached:[{measured_at:longer,value:30,quota:100,reset_at:new Date(reset).toISOString()}]}});
   check(longTrend.querySelector('.pp-health-history-point .pp-health-progress i')?.style.width==='100%','39.6h growth bar missing');
+  const gap=new Date(Date.parse(now)-48.5*3600000).toISOString();
+  const gapHistory={series:{egress_uncached:[{measured_at:gap,value:30,quota:100,reset_at:new Date(reset).toISOString()}]}};
+  const gapTrend=ppHealthTrend(counter,gapHistory);
+  check(gapTrend.delta===30&&gapTrend.hours===48.5,'48.5h fallback missing');
+  const gapDetail=ppHealthTrendDetails(counter,ppAdminFmt,gapHistory);
+  check(gapDetail.querySelector('.pp-health-history-point .pp-health-progress i')?.style.width==='100%','48.5h history bar missing');
+  check(ppHealthTrend(counter,{series:{egress_uncached:[{...gapHistory.series.egress_uncached[0],reset_at:'2029-12-01T00:00:00.000Z'}]}}).status==='reset','fallback crossed billing reset');
   const peak=ppHealthModel(snapshot.data,ppHealthGroups[1][1].find(x=>x[0]==='realtime_peak_connections'));
   check(ppHealthTrend(peak,{series:{realtime_peak_connections:[{measured_at:at,value:10,quota:200,reset_at:'2029-12-01T00:00:00.000Z'}]}}).status==='reset','peak reset compared');
   const clock=Date.parse(now);
