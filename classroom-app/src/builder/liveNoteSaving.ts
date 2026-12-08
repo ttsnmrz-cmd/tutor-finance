@@ -13,12 +13,13 @@ export function readLiveNoteDraft(key:string):LiveNoteDraft|null{
 }
 type State='saved'|'pending'|'saving'|'error';
 export function createLiveNoteSaver(key:string,base:LiveNote,initial:LiveNote,write:(note:LiveNote)=>Promise<void>,report:(state:State,localOK:boolean)=>void,delay=LIVE_NOTE_IDLE_MS){
- let confirmed=base,latest=initial,timer:ReturnType<typeof setTimeout>|undefined,flight:Promise<boolean>|null=null,disposed=false,localOK=true;
+ let confirmed=base,latest=initial,timer:ReturnType<typeof setTimeout>|undefined,flight:Promise<boolean>|null=null,disposed=false,localOK=true,lastStored:string|null=null;
  const dirty=()=>!!flight||!sameLiveNote(confirmed,latest);
  function store(){
   try{
-   if(sameLiveNote(confirmed,latest)&&!flight)localStorage.removeItem(key);
-   else localStorage.setItem(key,JSON.stringify({base:confirmed,note:latest}));
+   if(disposed&&localStorage.getItem(key)!==lastStored)return;
+   if(sameLiveNote(confirmed,latest)&&!flight){localStorage.removeItem(key);lastStored=null;}
+   else {lastStored=JSON.stringify({base:confirmed,note:latest});localStorage.setItem(key,lastStored);}
    localOK=true;
   }catch{localOK=false;}
  }
@@ -33,12 +34,12 @@ export function createLiveNoteSaver(key:string,base:LiveNote,initial:LiveNote,wr
  // A failed request retains its local draft; no automatic retry storm.
  async function flush(drain=false):Promise<boolean>{
   cancel();
-  if(flight){
+  while(flight){
    const ok=await flight;
    if(!ok)return false;
   }
+  if(disposed)return !dirty();
   if(sameLiveNote(confirmed,latest)){store();emit('saved');return true;}
-  if(disposed)return false;
   const sending=latest;
   const task=Promise.resolve().then(()=>write(sending)).then(()=>{confirmed=sending;return true;},()=>false);
   flight=task;

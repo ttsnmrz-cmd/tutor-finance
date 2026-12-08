@@ -35,7 +35,7 @@ try{
  type('finish now');check(await flushLiveNotes(),'finish guard failed');check(server.plain==='finish now'&&writes.length===4,'finish lost latest line');
  fail=true;type('recover me');check(!await flushLiveNotes(),'failed write reported success');
  check(localStorage.getItem(key)?.includes('recover me'),'failed save lost draft');
- // Unmount while offline; keep the draft, then reopen with original server baseline.
+ // Unmount while offline; keep the draft without further writes, then reopen with original server baseline.
  unmount();await sleep(20);fail=false;mount();
  await until(()=>field().textContent==='recover me'&&status()?.includes('Draft'),'recovery missing');
  check(await flushLiveNotes(),'recovered save failed');check(server.plain==='recover me','wrong recovered text');
@@ -46,7 +46,7 @@ try{
  const saver=createLiveNoteSaver(k,empty,empty,async n=>{submitted.push(n.plain);if(submitted.length===1)await new Promise(r=>release=r);},()=>{},5000);
  saver.update({plain:'first',html:'first'});const pending=saver.flush();await until(()=>release,'first request missing');
  saver.update({plain:'second',html:'second'});saver.update({plain:'latest',html:'latest'});
- const final=saver.flush(true);release();await pending;check(await final,'drain did not confirm latest');check(submitted.join('|')==='first|latest','intermediate edits queued');saver.dispose();
+ const final=saver.flush(true),other=saver.flush(true);release();await pending;check(await final&&await other,'drain did not confirm latest');check(submitted.join('|')==='first|latest','intermediate edits queued');saver.dispose();
  // Recovered draft must not silently overwrite a different server version.
  localStorage.setItem(key,JSON.stringify({base:{plain:'old',html:'old'},note:{plain:'unsaved',html:'unsaved'}}));
  const count=writes.length;mount();await until(()=>document.querySelector('.mb-preview-notes [role=alert]')?.textContent.includes('unsaved draft'),'conflict not displayed');
