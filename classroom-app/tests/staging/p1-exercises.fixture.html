@@ -1450,8 +1450,17 @@ try{
   const select=holder.querySelector('select');
   check(select.options.length===1&&select.value==='bingo','only Bingo should be available initially');
   const words=['panther','honey','lion','clown','fur','animal','nuts','dance','ride'];
-  const area=holder.querySelector('textarea');
+  const manual=holder.querySelector('.pp-game-rows'),toggle=holder.querySelectorAll('.pp-game-word-toolbar .mb-tf-buttons button');
+  check(manual&&toggle[0].getAttribute('aria-pressed')==='true'&&!holder.querySelector('textarea'),'game manual input must be default');
+  const input=manual.querySelector('input');flushSync(()=>{Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(input,'panther');input.dispatchEvent(new Event('input',{bubbles:true}));});
+  check(edited.game.pairs[0][0]==='panther','manual word not saved');
+  flushSync(()=>manual.querySelector('.pp-game-add-word').click());check(edited.game.pairs.length===2,'add word failed');
+  flushSync(()=>toggle[1].click());const area=holder.querySelector('textarea');check(area.value.startsWith('panther'),'bulk edit did not include manual words');
   flushSync(()=>{Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set.call(area,words.join('\n'));area.dispatchEvent(new Event('input',{bubbles:true}));});
+  flushSync(()=>toggle[0].click());check(holder.querySelectorAll('.pp-game-row input').length===9&&holder.querySelector('.pp-game-row input').value==='panther','bulk to manual sync failed');
+  flushSync(()=>holder.querySelector('.pp-game-add-word').click());
+  const last=holder.querySelectorAll('.pp-game-row:not(.pp-game-row-heading)');flushSync(()=>last[last.length-1].querySelector('button').click());
+  check(edited.game.pairs.length===9,'remove word failed');
   check(edited.game.pairs.length===9&&!blockWarnings(edited).length,'game words not saved or still warns');
   flushSync(()=>setLanguage('pl'));
   check(holder.textContent.includes('Typ gry'),'game UI not localized');flushSync(()=>setLanguage('en'));

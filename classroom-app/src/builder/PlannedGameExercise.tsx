@@ -1,8 +1,11 @@
-import {createContext,useContext,useState} from 'react';
+import {createContext,useContext,useState,useRef} from 'react';
 import {t,useLanguage} from '../i18n';
 import type {Block} from '../planning/model';
 import {Bingo,type BingoState} from './Bingo';
-import {VocabularySets} from './VocabularySets';
+import type {VocabularySet} from './VocabularySets';
+import {EmojiPicker} from './EmojiPicker';
+import {supabase} from '../supabase';
+import './planned-game-editor.css';
 import {FormattedText,formatOf} from './textFormatting';
 import {LiveAnswerContext} from './liveAnswers';
 import {boards,emptyProgress,gameConfig,parsePairs,validConfig,validProgress,type BingoConfig,type GameProgress,type GameBlock} from './plannedGame';
@@ -10,20 +13,40 @@ import './fillers.css';
 export type PlannedGameContextValue={seed:string;live:boolean;student:boolean;readOnly:boolean;states:Record<string,GameProgress>;update:(id:string,next:GameProgress,turn?:{round:number;index:number;marked:boolean})=>void};
 export const PlannedGameContext=createContext<PlannedGameContextValue|null>(null);
 export function PlannedGameEditor({block,onChange}:{block:Block;onChange:(b:Block)=>void}){
- useLanguage();const g=gameConfig(block),[sets,setSets]=useState(false),[raw,setRaw]=useState(()=>g.pairs.map(p=>p[0]+(p[1]?' | '+p[1]:'')).join('\n'));
+ useLanguage();const g=gameConfig(block);
+ const [bulk,setBulk]=useState(false),[raw,setRaw]=useState(''),[setsOpen,setSetsOpen]=useState(false),[sets,setSets]=useState<VocabularySet[]|null>(null),[loading,setLoading]=useState(false),[loadError,setLoadError]=useState(false);
+ const loadingRef=useRef(false);
  const patch=(p:Partial<BingoConfig>)=>onChange({...block,game:{...g,...p}} as GameBlock);
- return <section className="mb-fillers" style={{padding:0,display:'grid',gap:12}}>
- <label className="mb-field">{t('game.kind')}<select value="bingo" onChange={()=>{}}><option value="bingo">Bingo</option></select></label>
- <div className="mb-filler-settings" style={{display:'flex',gap:10,flexWrap:'wrap'}}>
- <label>{t('game.size')}<select value={g.size} onChange={e=>patch({size:Number(e.target.value) as BingoConfig['size']})}>{[3,4,5].map(n=><option key={n} value={n}>{n}×{n}</option>)}</select></label>
- <label>{t('game.mode')}<select value={g.mode} onChange={e=>patch({mode:e.target.value as BingoConfig['mode']})}><option value="words">{t('game.words')}</option><option value="pictures">{t('game.pictures')}</option></select></label>
- <label>{t('game.goal')}<select value={g.goal} onChange={e=>patch({goal:e.target.value as BingoConfig['goal']})}><option value="line">{t('game.line')}</option><option value="full">{t('game.full')}</option></select></label>
- <label><input type="checkbox" checked={g.listenOnly} onChange={e=>patch({listenOnly:e.target.checked})}/> {t('game.listen')}</label>
- <button type="button" onClick={()=>setSets(v=>!v)}>{t('game.sets')}</button></div>
- {sets&&<VocabularySets onPlay={set=>{const pairs=structuredClone(set.pairs);patch({pairs});setRaw(pairs.map(p=>p.join(' | ')).join('\n'));setSets(false);}}/>}
- <label className="mb-field">{t('game.wordList')}<textarea aria-label={t('game.wordList')} rows={6} value={raw} onChange={e=>{setRaw(e.target.value);patch({pairs:parsePairs(e.target.value)});}}/></label>
- <small>{g.pairs.length} / {g.size*g.size} · {t('game.minWords')}: {g.size*g.size}</small>
- {!validConfig(g)&&<p role="status">{t('game.invalid')}</p>}
+ const rows=g.pairs.length?g.pairs:[['','']];
+ const serialize=(pairs:string[][])=>pairs.map(p=>p[0]+(p[1]?' | '+p[1]:'')).join('\n');
+ function changeRow(index:number,field:number,value:string){patch({pairs:rows.map((p,i)=>i===index?p.map((v,j)=>j===field?value:v):p)});}
+ function openBulk(){setRaw(serialize(g.pairs));setBulk(true);}
+ function changeBulk(value:string){setRaw(value);patch({pairs:parsePairs(value)});}
+ async function loadSets(){
+  if(loadingRef.current)return;loadingRef.current=true;setLoading(true);setLoadError(false);
+  try{const {data,error}=await supabase.from('vocabulary_sets').select('id,name,pairs').order('name');if(error)throw error;setSets((data||[]) as VocabularySet[]);}
+  catch{setLoadError(true);}finally{loadingRef.current=false;setLoading(false);}
+ }
+ function toggleSets(){const next=!setsOpen;setSetsOpen(next);if(next&&sets===null)void loadSets();}
+ function useSet(set:VocabularySet){if(g.pairs.some(p=>p.some(v=>v.trim()))&&!window.confirm(t('game.replaceWords')))return;const pairs=structuredClone(set.pairs);patch({pairs});setRaw(serialize(pairs));setSetsOpen(false);}
+ const count=g.pairs.filter(p=>p[0].trim()).length;
+ return <section className="pp-game-editor">
+  <div className="pp-game-settings">
+   <label>{t('game.kind')}<select value="bingo" onChange={()=>{}}><option value="bingo">Bingo</option></select></label>
+   <label>{t('game.size')}<select value={g.size} onChange={e=>patch({size:Number(e.target.value) as BingoConfig['size']})}>{[3,4,5].map(n=><option key={n} value={n}>{n}×{n}</option>)}</select></label>
+   <label>{t('game.mode')}<select value={g.mode} onChange={e=>patch({mode:e.target.value as BingoConfig['mode']})}><option value="words">{t('game.words')}</option><option value="pictures">{t('game.pictures')}</option></select></label>
+   <label>{t('game.goal')}<select value={g.goal} onChange={e=>patch({goal:e.target.value as BingoConfig['goal']})}><option value="line">{t('game.line')}</option><option value="full">{t('game.full')}</option></select></label>
+   <label className="pp-game-listen"><input type="checkbox" checked={g.listenOnly} onChange={e=>patch({listenOnly:e.target.checked})}/> {t('game.listen')}</label>
+  </div>
+  <div className="pp-game-word-toolbar"><div className="mb-tf-buttons" role="group"><button type="button" aria-pressed={!bulk} onClick={()=>setBulk(false)}>{t('vocabulary.manual')}</button><button type="button" aria-pressed={bulk} onClick={()=>{if(!bulk)openBulk();}}>{t('vocabulary.bulk')}</button></div><button type="button" aria-expanded={setsOpen} onClick={toggleSets}>{t('game.sets')} {setsOpen?'▴':'▾'}</button></div>
+  {setsOpen&&<div className="pp-game-set-list">{loading?<small role="status">{t('common.loading')}</small>:loadError?<div role="alert">{t('game.setLoadError')} <button type="button" onClick={()=>void loadSets()}>{t('common.retry')}</button></div>:sets?.length?sets.map(set=><button type="button" key={set.id} onClick={()=>useSet(set)}><span>{set.name}</span><small>{set.pairs.length}</small></button>):<small>{t('game.noSets')}</small>}</div>}
+  {bulk?<label className="mb-field pp-game-bulk">{t('game.wordList')}<textarea aria-label={t('game.wordList')} rows={8} placeholder={'panther\nhoney | 🍯\nlion | 🦁'} value={raw} onChange={e=>changeBulk(e.target.value)}/></label>:<div className="pp-game-rows" data-pictures={g.mode==='pictures'}>
+   <div className="pp-game-row pp-game-row-heading"><span>#</span><strong>{t('vocabulary.word')}</strong>{g.mode==='pictures'&&<strong>{t('game.pictures')}</strong>}<span/></div>
+   {rows.map((p,i)=><div className="pp-game-row" key={i}><span>{i+1}.</span><input aria-label={t('vocabulary.word')+' '+(i+1)} value={p[0]} maxLength={512} onChange={e=>changeRow(i,0,e.target.value)}/>{g.mode==='pictures'&&<EmojiPicker word={p[0]} value={p[1]} onChange={v=>changeRow(i,1,v)}/>}<button type="button" aria-label={t('exercise.deleteItem')+' '+(i+1)} title={t('exercise.deleteItem')} onClick={()=>patch({pairs:rows.filter((_,j)=>i!==j)})}>×</button></div>)}
+   <button type="button" className="pp-game-add-word" disabled={rows.length>=100} onClick={()=>patch({pairs:[...rows,['','']]})}>+ {t('vocabulary.addWord')}</button>
+  </div>}
+  <div className="pp-game-word-status"><small>{count} / {g.size*g.size} · {t('game.minWords')}: {g.size*g.size}</small><small>{t('game.lessonSetHint')}</small></div>
+  {!validConfig(g)&&<p className="mb-help" role="status">{t('game.invalid')}</p>}
  </section>;
 }
 export function PlannedGamePreview({block}:{block:Block}){
