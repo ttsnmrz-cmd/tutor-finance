@@ -544,3 +544,5 @@ test('existing stale link is repaired without reupload; ambiguous requests stay 
  assert.match(blockWarnings(wrongKind).join(),/Track 1/);
  assert.deepEqual(reconcileMediaRequests(wrongKind,old).mediaRequests,[]);
 });
+
+ test('planned Game Bingo configuration survives Exchange import and copy',()=>{const {plan}=parseExchange(raw);const base=plan.blocks[0];const game={kind:'bingo',pairs:Array.from({length:9},(_,i)=>['word '+i,'']),size:3,mode:'words',goal:'line',listenOnly:true};const block={...base,type:'text',choiceMode:'game',game,items:[]};const value=parseExchange(JSON.stringify({format:'profiprofit-exchange',version:1,kind:'exercises',blocks:[block]}));assert.equal(builderType(value.blocks[0]),'game');assert.deepEqual(value.blocks[0].game,game);assert.deepEqual(blockWarnings(value.blocks[0]),[]);assert.deepEqual(appendExercises(plan,plan.stages[0].id,[block]).blocks.at(-1).game,game);assert.throws(()=>parseExchange(JSON.stringify({format:'profiprofit-exchange',version:1,kind:'exercises',blocks:[{...block,game:{...game,size:2}}]})),/game configuration/);});
