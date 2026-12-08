@@ -49,6 +49,7 @@ import {LessonPace} from '../../src/builder/LessonPace.tsx';
 import {LessonTimingSummary,SectionTimingEditor} from '../../src/builder/LessonTiming.tsx';
 import {importedPlan as importTimingPlan} from '../../src/exchange/model.ts';
 import {GuidedExercisePicker} from '../../src/builder/GuidedExercisePicker.tsx';
+import {BuilderDialog} from '../../src/builder/MaterialBuilder.tsx';
 import {exerciseGuidance,recommendedExerciseOptions} from '../../src/planning/exerciseGuidance.ts';
 import '../../src/builder/builder.css';
 import '../../src/builder/preview-shared.css';
@@ -283,7 +284,7 @@ try{
   flushSync(()=>holder.querySelector('.pp-show-all-sections').click());
   check(holder.querySelectorAll('.pp-exercise-choice-list [data-type]').length===options.length,'not all exercise types available');
   flushSync(()=>holder.querySelector('[data-type="video"]').click());
-  check(picked==='video'&&holder.querySelector('.pp-section-guide h3').textContent.includes('Media'),'selected guidance did not update');
+  check(picked==='video'&&holder.querySelector('.pp-section-guide h3').textContent.includes('Audio / Video'),'selected guidance did not update');
   flushSync(()=>holder.querySelector('.pp-show-all-sections').click());
   check(holder.querySelector('[data-type="video"][aria-pressed=true]'),'collapse removed current choice');
   mount(React.createElement('div'));
@@ -1417,6 +1418,19 @@ try{
  check(mediaDraft.externalMedia[0]?.kind==='audio','chosen audio type not persisted for Drive');
  const existingType=holder.querySelector('.mb-drive-kind');
  check(existingType&&existingType.nextElementSibling.classList.contains('mb-drive-audio'),'existing Drive type must precede player');
+ // Both action rows use the same validated form and title/type/section state.
+ let dialogSubmissions=[],dialogCancels=0;
+ mount(React.createElement(BuilderDialog,{key:'compact-add-dialog',action:{kind:'exercise'},plan:plan(base),stage:'s',onClose:()=>dialogCancels++,onSubmit:(...args)=>{dialogSubmissions.push(args);return '';}}));
+ const addDialog=await waitFor(()=>holder.querySelector('.pp-add-exercise-dialog[open]'),'add exercise dialog not open');
+ const topActions=addDialog.querySelector('.pp-add-exercise-top-actions'),bottomActions=addDialog.querySelector('.mb-dialog-actions');
+ check(topActions?.children.length===2&&bottomActions?.children.length===2,'both action rows required');
+ const titleInput=addDialog.querySelector('input');
+ flushSync(()=>{Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(titleInput,'New title');titleInput.dispatchEvent(new Event('input',{bubbles:true}));});
+ topActions.querySelector('button[type=submit]').click();bottomActions.querySelector('button[type=submit]').click();
+ check(dialogSubmissions.length===2&&JSON.stringify(dialogSubmissions[0])===JSON.stringify(dialogSubmissions[1])&&dialogSubmissions[0][0]==='New title','duplicated submit actions must share state');
+ topActions.querySelector('button[type=button]').click();bottomActions.querySelector('button[type=button]').click();
+ check(dialogCancels===2,'both cancel actions must work');
+ mount(React.createElement('div'));
  // Typed homework uses the same authored prompt fallback as text gaps.
  const typedHomework={...typed,id:'typed-homework',content:'She __. They __.',items:[{prompt:'works'},{prompt:'work'}]};
  mount(React.createElement(ExercisePreview,{key:'typed-homework',plan:plan(typedHomework),selected:typedHomework.id,scopeKey:'homework:typed-homework',studentMode:true,homework:{answers:{'typed-homework:answers':{0:'WORKS.',1:'wrong'}},readOnly:false,onChange:()=>{}},onBack:()=>{}}));
