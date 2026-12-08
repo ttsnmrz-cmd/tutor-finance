@@ -57,40 +57,44 @@ html[data-theme=dark] .ml-dialog .pp-framework-option[data-selected=true],html[d
 .pp-overview-top-actions .pp-overview-add-top{white-space:nowrap;flex:0 0 auto}
 @media(max-width:420px){.ml-dialog .pp-framework-footer .pp-framework-optout{flex-basis:100%}.pp-overview-top-actions{justify-content:flex-start;margin-inline-start:0}}
 
-/* Add exercise: keep controls within reach and remove stacked form whitespace. */
-dialog.mb-dialog.pp-add-exercise-dialog[open]{box-sizing:border-box;padding:16px;}
-.pp-add-exercise-dialog .mb-dialog-heading{gap:8px;flex-wrap:wrap;align-items:center;}
-.pp-add-exercise-dialog form{display:grid!important;gap:10px!important;margin:12px 0 0!important;}
-.pp-add-exercise-dialog form>.mb-field{margin:0!important;gap:4px;}
-.pp-add-exercise-dialog form>.mb-field :is(input,select){padding:7px 10px;line-height:1.4;}
-.pp-add-exercise-dialog form>.pp-section-guide-layout{margin:0;}
-.pp-add-exercise-dialog form>.mb-dialog-actions{margin-top:0;}
+/* Add exercise / section: keep controls within reach and remove stacked form whitespace. */
+dialog.mb-dialog.pp-stable-picker-dialog[open]{box-sizing:border-box;padding:16px;}
+.pp-stable-picker-dialog .mb-dialog-heading{gap:8px;flex-wrap:wrap;align-items:center;}
+.pp-stable-picker-dialog form{display:grid!important;gap:10px!important;margin:12px 0 0!important;}
+.pp-stable-picker-dialog form>.mb-field{margin:0!important;gap:4px;}
+.pp-stable-picker-dialog form>.mb-field :is(input,select){padding:7px 10px;line-height:1.4;}
+.pp-stable-picker-dialog form>.pp-section-guide-layout{margin:0;}
+.pp-stable-picker-dialog form>.mb-dialog-actions{margin-top:0;}
 
-/* Add exercise: a stable viewport-sized shell, with independent scroll areas. */
-dialog.mb-dialog.pp-add-exercise-dialog[open]{
+/* Add exercise / section: a stable viewport-sized shell, with independent scroll areas. */
+dialog.mb-dialog.pp-stable-picker-dialog[open]{
  width:min(920px,calc(100vw - 32px))!important;max-width:calc(100vw - 32px)!important;
  height:min(660px,calc(100dvh - 28px))!important;max-height:calc(100dvh - 28px)!important;
  display:flex!important;flex-direction:column;overflow:hidden!important;padding:18px 22px!important;
 }
-.pp-add-exercise-dialog>.mb-dialog-heading{flex:0 0 auto;}
-.pp-add-exercise-dialog>form{display:flex!important;flex-direction:column;flex:1 1 0;min-height:0;gap:10px!important;}
-.pp-add-exercise-dialog>form>.mb-field,.pp-add-exercise-dialog>form>.mb-dialog-actions,.pp-add-exercise-dialog>form>p[role=alert]{flex:0 0 auto;}
-dialog.mb-dialog.pp-add-exercise-dialog>form>.mb-dialog-actions{margin-top:0!important;}
-.pp-add-exercise-dialog>form>.pp-exercise-guide-layout{
+.pp-stable-picker-dialog>.mb-dialog-heading{flex:0 0 auto;}
+.pp-stable-picker-dialog>form{display:flex!important;flex-direction:column;flex:1 1 0;min-height:0;gap:10px!important;}
+.pp-stable-picker-dialog>form>.mb-field,.pp-stable-picker-dialog>form>.mb-dialog-actions,.pp-stable-picker-dialog>form>p[role=alert]{flex:0 0 auto;}
+dialog.mb-dialog.pp-stable-picker-dialog>form>.mb-dialog-actions{margin-top:0!important;}
+.pp-stable-picker-dialog>form>.pp-section-guide-layout{
  flex:1 1 0;min-height:0;display:grid;grid-template-columns:minmax(0,0.9fr) minmax(0,1.1fr);grid-template-rows:minmax(0,1fr);align-items:stretch;gap:16px;
 }
-.pp-add-exercise-dialog .pp-exercise-choice-list,.pp-add-exercise-dialog .pp-exercise-guide-layout>.pp-section-guide{
+.pp-stable-picker-dialog .pp-section-choice-list,.pp-stable-picker-dialog .pp-section-guide-layout>.pp-section-guide{
  min-height:0;max-height:none;overflow-y:auto;overflow-x:hidden;scrollbar-gutter:stable;align-content:start;overscroll-behavior:contain;
 }
-.pp-add-exercise-dialog .pp-exercise-choice-list{grid-template-columns:minmax(0,1fr);padding:3px 6px 3px 3px;}
-.pp-add-exercise-dialog .pp-exercise-guide-layout>.pp-section-guide{padding:14px 16px;}
+.pp-stable-picker-dialog .pp-section-choice-list{grid-template-columns:minmax(0,1fr);padding:3px 6px 3px 3px;}
+.pp-stable-picker-dialog .pp-section-guide-layout>.pp-section-guide{padding:14px 16px;}
 @media(max-width:560px){
- dialog.mb-dialog.pp-add-exercise-dialog[open]{width:calc(100vw - 20px)!important;max-width:calc(100vw - 20px)!important;padding:12px!important;}
- .pp-add-exercise-dialog>form>.pp-exercise-guide-layout{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1.15fr) minmax(0,1fr);gap:8px;}
- .pp-add-exercise-dialog .pp-exercise-guide-layout>.pp-section-guide{padding:10px;}
+ dialog.mb-dialog.pp-stable-picker-dialog[open]{width:calc(100vw - 20px)!important;max-width:calc(100vw - 20px)!important;padding:12px!important;}
+ .pp-stable-picker-dialog>form>.pp-section-guide-layout{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1.15fr) minmax(0,1fr);gap:8px;}
+ .pp-stable-picker-dialog .pp-section-guide-layout>.pp-section-guide{padding:10px;}
 }
 @media(max-height:400px){
- dialog.mb-dialog.pp-add-exercise-dialog[open]{overflow-y:auto!important;scrollbar-gutter:stable;}
- .pp-add-exercise-dialog>form{flex:0 0 auto;min-height:280px;}
- .pp-add-exercise-dialog>form>.pp-exercise-guide-layout{min-height:160px;}
+ dialog.mb-dialog.pp-stable-picker-dialog[open]{overflow-y:auto!important;scrollbar-gutter:stable;}
+ .pp-stable-picker-dialog>form{flex:0 0 auto;min-height:280px;}
+ .pp-stable-picker-dialog>form>.pp-section-guide-layout{min-height:160px;}
 }
+
+/* Custom section input lives in the scrollable guidance column, not in the shell. */
+.pp-add-section-dialog .pp-section-guide>.mb-field{margin:8px 0 0!important;gap:4px;min-width:0;}
+.pp-add-section-dialog .pp-section-guide>.mb-field>input{box-sizing:border-box;min-width:0;max-width:100%;}

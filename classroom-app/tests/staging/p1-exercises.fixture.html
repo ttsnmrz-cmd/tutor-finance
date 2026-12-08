@@ -1433,6 +1433,24 @@ try{
  check(dialogSubmissions.length===1&&dialogSubmissions[0][0]==='New title'&&dialogSubmissions[0][1]==='text'&&dialogSubmissions[0][2]==='s','bottom Create must submit title, type and destination');
  bottomActions.querySelector('button[type=button]').click();
  check(dialogCancels===1,'bottom Cancel must work');
+ mount(React.createElement('div'));
+ // Add section shares the same production shell; custom input must not resize either column.
+ let sectionSubmissions=[],sectionCancels=0;
+ mount(React.createElement(BuilderDialog,{key:'stable-add-section',action:{kind:'section'},plan:plan(base),stage:'s',onClose:()=>sectionCancels++,onSubmit:(...args)=>{sectionSubmissions.push(args);return '';}}));
+ const sectionDialog=await waitFor(()=>holder.querySelector('.pp-add-section-dialog[open]'),'add section dialog not open');
+ const sectionList=sectionDialog.querySelector('.pp-section-choice-list'),sectionGuide=sectionDialog.querySelector('.pp-section-guide'),sectionFooter=sectionDialog.querySelector('.mb-dialog-actions');
+ check(sectionList.nextElementSibling===sectionGuide&&!sectionDialog.querySelector('.mb-dialog-heading button')&&sectionFooter.children.length===2,'section picker layout differs from exercise picker');
+ check(Math.abs(rectOf(sectionDialog)[2]-expectedDialogWidth)<2&&Math.abs(rectOf(sectionDialog)[3]-Math.min(660,innerHeight-28))<2,'section picker dimensions differ from exercise picker');
+ if(innerWidth>560)check(sectionList.getBoundingClientRect().right<=sectionGuide.getBoundingClientRect().left,'section list must be on left');
+ const sectionGeometry=[sectionDialog,sectionList,sectionGuide,sectionFooter].map(rectOf);
+ const checkSectionGeometry=()=>check([sectionDialog,sectionList,sectionGuide,sectionFooter].every((el,i)=>sameRect(rectOf(el),sectionGeometry[i])),'section selection resized dialog or footer');
+ const showSections=sectionList.querySelector('.pp-show-all-sections');if(showSections)flushSync(()=>showSections.click());checkSectionGeometry();
+ for(const item of [...sectionList.querySelectorAll('button[aria-pressed]')].filter(el=>!el.hasAttribute('data-custom-section'))){flushSync(()=>item.dispatchEvent(new PointerEvent('pointerover',{bubbles:true,pointerType:'mouse'})));checkSectionGeometry();flushSync(()=>item.click());checkSectionGeometry();}
+ flushSync(()=>sectionList.querySelector('[data-custom-section]').click());checkSectionGeometry();
+ const customInput=sectionGuide.querySelector('input');check(customInput&&sectionFooter.querySelector('button[type=submit]').disabled,'custom name must be required inside guide');
+ flushSync(()=>{Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(customInput,'Custom practice');customInput.dispatchEvent(new Event('input',{bubbles:true}));});checkSectionGeometry();
+ sectionFooter.querySelector('button[type=submit]').click();check(sectionSubmissions.length===1&&sectionSubmissions[0][0]==='Custom practice','custom section not submitted');
+ sectionFooter.querySelector('button[type=button]').click();check(sectionCancels===1,'section Cancel did not work');
  mount(React.createElement('div'));productionDialogStyle.remove();
  // Typed homework uses the same authored prompt fallback as text gaps.
  const typedHomework={...typed,id:'typed-homework',content:'She __. They __.',items:[{prompt:'works'},{prompt:'work'}]};
