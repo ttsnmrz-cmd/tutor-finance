@@ -18,13 +18,18 @@ try{
   if(innerWidth>390)assert(Math.abs(timeBox.top-priceBox.top)<1&&priceBox.left>timeBox.right,theme+' lesson time and price must share a row');
   assert(lessonModal.querySelector('#edit-price').getBoundingClientRect().right<=lessonModal.getBoundingClientRect().right,theme+' price overflows modal');
   root.dataset.theme=theme;
-  for(const width of [390,700,1100]){
+  for(const width of [390,620,700,820,1100]){
    document.querySelector('.test-width').style.setProperty('--test-width',width+'px');
+   scroll.scrollLeft=0;
    assert(getComputedStyle(scroll).overflowX==='auto',theme+' horizontal overflow disabled');
    assert(getComputedStyle(scroll).overflowY==='auto',theme+' vertical overflow disabled');
-   if(width<980){assert(scroll.scrollWidth>scroll.clientWidth,theme+' grid does not overflow at '+width);scroll.scrollLeft=scroll.scrollWidth;assert(scroll.scrollLeft>0,theme+' scroll cannot move');const last=grid.lastElementChild.getBoundingClientRect();assert(last.right<=scroll.getBoundingClientRect().right+2,theme+' final day inaccessible');}
-   const first=grid.children[1].getBoundingClientRect(),last=grid.lastElementChild.getBoundingClientRect();
-   assert(Math.abs(first.top-last.top)<2&&first.width>=125,theme+' weekdays compressed or wrapped');
+   const client=scroll.clientWidth;
+   if(client<620){assert(scroll.scrollWidth>client,theme+' phone grid does not overflow at '+width);scroll.scrollLeft=scroll.scrollWidth;assert(scroll.scrollLeft>0,theme+' scroll cannot move');}
+   else assert(scroll.scrollWidth<=client+1,theme+' seven days must fit without horizontal scrolling at '+width+' actual '+client);
+   const first=grid.children[1].getBoundingClientRect(),saturday=grid.children[6].getBoundingClientRect(),last=grid.lastElementChild.getBoundingClientRect();
+   const bounds=scroll.getBoundingClientRect();
+   assert(saturday.left>=bounds.left-2&&saturday.right<=bounds.right+2&&last.right<=bounds.right+2,theme+' weekend inaccessible at '+width);
+   assert(Math.abs(first.top-last.top)<2&&first.width>=79,theme+' weekdays compressed or wrapped');
   }
   for(const input of document.querySelectorAll('.mb-typed-answer input,input.mb-free-answer-field')){
    const font=parseFloat(getComputedStyle(input).fontSize),height=input.getBoundingClientRect().height;
