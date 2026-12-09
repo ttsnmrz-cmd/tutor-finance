@@ -44,3 +44,17 @@ test('Bingo completion preserves final answer opportunity and ends only after ma
  assert.equal(bingoRoundComplete(called,g.pairs,card.filter(x=>x[0]!==last),[]),true);
  assert.equal(bingoRoundComplete([],g.pairs,card,[],emptyProgress(1).finished),false);
 });
+
+test('fifth mistake ends Bingo immediately, even before last draw; new round restores lives',()=>{
+ const config={...g,lives:true},seed='game-over',card=boards(config,seed,0).student;
+ const p={...emptyProgress(),called:[card[0][0]],studentMistakes:4};
+ const next=studentMark(config,seed,p,{round:0,index:1,marked:true,mistake:true,calledCount:1,attempt:5});
+ assert.equal(next.studentMistakes,5);
+ assert.equal(bingoRoundComplete(next.called,config.pairs,card,next.studentMarks,next.finished,next.studentMistakes),true);
+ assert.equal(studentMark(config,seed,next,{round:0,index:0,marked:true,calledCount:1}),next);
+ assert.equal(studentMark(config,seed,next,{round:0,index:2,marked:true,mistake:true,calledCount:1,attempt:6}),next);
+ assert.equal(validProgress(config,seed,next),true);
+ const fresh=emptyProgress(1);
+ assert.equal(bingoRoundComplete(fresh.called,config.pairs,card,fresh.studentMarks,fresh.finished,fresh.studentMistakes),false);
+ assert.equal(fresh.studentMistakes??0,0);
+});
