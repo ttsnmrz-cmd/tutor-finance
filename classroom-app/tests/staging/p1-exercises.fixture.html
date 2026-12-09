@@ -1534,6 +1534,9 @@ try{
   mount(React.createElement(GamePlayFixture,{key:'student',student:true}));
   const studentGame=holder.querySelector('.pp-planned-game');check(!studentGame.querySelector('.mb-bingo-draw-button,.mb-bingo-restart'),'student may draw or restart live game');
   check(studentGame.querySelectorAll('.mb-bingo-cell')[index].disabled,'student must start game first');
+  const startHint=studentGame.querySelector('.mb-bingo-start-hint'),startButton=studentGame.querySelector('.mb-bingo-start');
+  check(startHint&&startButton&&startHint.tagName!=='STRONG'&&parseFloat(getComputedStyle(startHint).fontSize)<=14,'start instruction must be compact secondary text');
+  check(getComputedStyle(startHint.parentElement).flexDirection==='column','start instruction must be below the button');
   flushSync(()=>studentGame.querySelector('.mb-bingo-start').click());
   flushSync(()=>studentGame.querySelectorAll('.mb-bingo-cell')[index].click());
   check(played[edited.id].studentMarks.includes(index)&&!played[other.id],'student turn not isolated');
@@ -1566,6 +1569,10 @@ try{
    const retry=await waitFor(()=>button('Try sound again'),'speech failure must show understandable retry');
    fail=false;flushSync(()=>retry.click());
    check(spoken.join(',')==='Ready,lion,honey,honey'&&!button('Try sound again'),'retry must speak current word');
+   fail=true;
+   mount(React.createElement(Bingo,{...props,key:'audio-teacher',studentMode:false,state:{...initial,called:['lion']}}));
+   const teacherError=await waitFor(()=>holder.querySelector('.mb-bingo-audio-error'),'teacher audio failure missing');
+   check(teacherError.textContent.includes('read the word aloud')&&!teacherError.textContent.includes('ask your teacher'),'teacher must not be told to ask their teacher');
   }finally{mount(React.createElement('div'));speechSynthesis.speak=originalSpeak;speechSynthesis.cancel=originalCancel;}
  }
  // Invalid Bingo entries must be actionable, without silently deleting the user's words.
