@@ -56,3 +56,6 @@ export function studentMark(g:BingoConfig,seed:string,p:GameProgress,turn:GameTu
  if(!p.called.includes(word))return p;
  const marks=p.studentMarks.filter(i=>i!==turn.index);if(turn.marked)marks.push(turn.index);return {...p,studentMarks:marks};
 }
+
+// The gateway overwrites role and studentId with authenticated sender identity.
+export function acceptsGameSender(payload:{role?:unknown;studentId?:unknown},studentMode:boolean,studentId:string|undefined){return studentMode?payload.role==='teacher'&&payload.studentId===null:payload.role==='student'&&!!studentId&&studentId!=='unknown'&&payload.studentId===studentId;}

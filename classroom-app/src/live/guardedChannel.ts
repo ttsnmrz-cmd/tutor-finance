@@ -53,7 +53,7 @@ export function guardedClassroomChannel(sessionId:string,event:LiveEvent,student
     if(closed||!connected)return 'error';
     const {error}=await supabase.rpc('platform_live_dispatch',{
      p_session_id:sessionId,p_token:token,p_event:event,p_payload:message.payload,
-     p_target:!studentMode&&target&&target!=='unknown'&&['live-answer','reset-exercise'].includes(String(message.payload.type))?target:null,
+     p_target:!studentMode&&target&&target!=='unknown'&&['live-answer','reset-exercise','planned-game-state'].includes(String(message.payload.type))?target:null,
     });
     return error?'error':'ok';
    }).catch(()=>'error');
