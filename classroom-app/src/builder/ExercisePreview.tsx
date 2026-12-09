@@ -9,7 +9,7 @@ import {TeacherPrompts} from './TeacherPrompts';
 import {TextImageScope} from './inlineImages';
 import {VocabularyListPreview} from './VocabularyListExercise';
 import {PlannedGameContext,PlannedGamePreview} from './PlannedGameExercise';
-import {isGame,gameConfig,validConfig,validProgress,emptyProgress,studentMark,acceptsGameSender,type GameTurn,type GameProgress} from './plannedGame';
+import {isGame,gameConfig,validConfig,validProgress,emptyProgress,studentMark,MAX_MISTAKES,acceptsGameSender,type GameTurn,type GameProgress} from './plannedGame';
 import {MediaPreview} from './MediaExercise';
 import {OrderingPreview} from './OrderingExercise';
 import {ImageGapPreview,ImageLabelingPreview} from './ImageLabelingExercise';
@@ -428,7 +428,7 @@ function ExercisePreviewSession({plan,selected,onBack,onEditSource,onNavigate,on
   if(snapshotReadOnly||studentFinishRequest.current||homework?.readOnly)return;
   const g=gameFor(id);if(!g||!validProgress(g,gameSeed+':'+id,next))return;
   if(liveSessionId&&studentMode){if(turn){storeGame(id,next);sendGame({type:'planned-game-turn',id,turn});}return;}
-  if(liveSessionId){const old=gameProgress(id);if(next.round===old.round)next={...next,studentMarks:old.studentMarks,studentMistakes:old.studentMistakes};}
+  if(liveSessionId){const old=gameProgress(id);if(next.round===old.round&&g.lives&&(old.studentMistakes??0)>=MAX_MISTAKES)return;if(next.round===old.round)next={...next,studentMarks:old.studentMarks,studentMistakes:old.studentMistakes};}
   storeGame(id,next);if(liveSessionId)sendGame({type:'planned-game-state',id,state:next});
  }
  function receiveGame(payload:any){

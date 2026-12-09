@@ -1,7 +1,7 @@
 import type {Block} from '../planning/model.ts';
 export type BingoConfig={kind:'bingo';pairs:string[][];size:3|4|5;mode:'words'|'pictures';goal:'line'|'full';listenOnly:boolean;lives?:boolean};
 export type GameBlock=Block&{choiceMode:'game';game:BingoConfig};
-export type GameProgress={round:number;called:string[];teacherMarks:number[];studentMarks:number[];studentMistakes?:number};
+export type GameProgress={round:number;called:string[];teacherMarks:number[];studentMarks:number[];studentMistakes?:number;finished?:boolean};
 export type GameTurn={round:number;index:number;marked:boolean;mistake?:true;calledCount?:number;attempt?:number};
 export const MAX_MISTAKES=5;
 export const defaultGame=():BingoConfig=>({kind:'bingo',pairs:[],size:3,mode:'words',goal:'line',listenOnly:true});
@@ -41,15 +41,25 @@ export function validProgress(g:BingoConfig,seed:string,value:unknown):value is 
  if(!value||typeof value!=='object'||!validConfig(g))return false;
  const p=value as GameProgress;
  if(!Number.isSafeInteger(p.round)||p.round<0||!Array.isArray(p.called)||p.called.length>g.pairs.length||new Set(p.called).size!==p.called.length||!p.called.every(w=>g.pairs.some(pair=>pair[0]===w)))return false;
+ if(p.finished!==undefined&&(typeof p.finished!=='boolean'||p.finished&&p.called.length!==g.pairs.length))return false;
  if(p.studentMistakes!==undefined&&(!Number.isSafeInteger(p.studentMistakes)||p.studentMistakes<0||p.studentMistakes>MAX_MISTAKES||(!g.lives&&p.studentMistakes!==0)))return false;
  const b=boards(g,seed,p.round);
  return (['teacher','student'] as const).every(role=>{const m=role==='teacher'?p.teacherMarks:p.studentMarks;return Array.isArray(m)&&m.length<=b[role].length&&new Set(m).size===m.length&&m.every(i=>Number.isInteger(i)&&i>=0&&i<b[role].length&&p.called.includes(b[role][i][0]));});
+}
+// A final draw remains answerable until matched, absent from the card, or explicitly ended.
+export function bingoRoundComplete(called:string[],pool:string[][],card:string[][],marks:number[],finished?:boolean,mistakes?:number){
+ if(mistakes!==undefined&&mistakes>=MAX_MISTAKES)return true;
+ if(!called.length||called.length!==pool.length)return false;
+ const index=card.findIndex(pair=>pair[0]===called[called.length-1]);
+ return !!finished||index<0||marks.includes(index);
 }
 // Only the latest draw can earn a new mark in any Bingo mode.
 export function canMarkBingoWord(called:string[],word:string){return called.length>0&&called[called.length-1]===word;}
 export function studentMark(g:BingoConfig,seed:string,p:GameProgress,turn:GameTurn):GameProgress{
  if(turn.round!==p.round||typeof turn.marked!=='boolean'||!Number.isInteger(turn.index))return p;
- const word=boards(g,seed,p.round).student[turn.index]?.[0];if(!word)return p;
+ const card=boards(g,seed,p.round).student;
+ if(bingoRoundComplete(p.called,g.pairs,card,p.studentMarks,p.finished,g.lives?p.studentMistakes:undefined))return p;
+ const word=card[turn.index]?.[0];if(!word)return p;
  const correct=canMarkBingoWord(p.called,word);
  if(turn.calledCount!==p.called.length)return p;
  if(turn.mistake!==undefined){
