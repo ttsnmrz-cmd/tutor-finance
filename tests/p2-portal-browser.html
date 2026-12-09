@@ -454,6 +454,11 @@ try{
   const sharedBounds=sharedStatus.getBoundingClientRect(),slotBounds=statusSlot.getBoundingClientRect(),labelBounds=sharedLabel.getBoundingClientRect();
   check(slotBounds.width>=132&&sharedBounds.width>=132&&labelBounds.width>40&&getComputedStyle(sharedLabel).clipPath==='none',theme+' shared save label hidden at '+innerWidth);
   check(labelBounds.left>=sharedBounds.left&&labelBounds.right<=sharedBounds.right+1&&sharedBounds.right<=innerWidth+2,theme+' shared save label clipped');
+  const sharedTimer=compactHeader.querySelector('.pp-calendar-timer').getBoundingClientRect();
+  check(precedes(sharedTimer,sharedBounds),theme+' shared save status must follow the timer');
+  check(getComputedStyle(statusSlot).marginInlineStart==='0px',theme+' shared status must not float away from timer');
+  if(Math.abs(sharedTimer.top+sharedTimer.height/2-sharedBounds.top-sharedBounds.height/2)<8)check(sharedBounds.left-sharedTimer.right<24,theme+' shared status detached from timer');
+  check(getComputedStyle(sharedStatus).fontSize==='12px',theme+' shared status font size mismatch');
   const sharedRects=stableControls.map(el=>el.getBoundingClientRect());
   sharedStatus.dataset.status='error';sharedStatus.dataset.retry='true';
   sharedStatus.innerHTML='<span aria-hidden="true"></span><button type="button" class="mb-sync-retry"><span class="mb-sync-retry-label">Нет синхронизации</span><span class="mb-sync-retry-action">Повторить</span></button>';

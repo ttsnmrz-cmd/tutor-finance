@@ -469,7 +469,7 @@ html[data-theme="dark"] .mb-builder :is(.mb-rich-input,.mb-gap-editable,.mb-inli
 }
 
 /* #384: the sync status occupies exactly the same space in every state. */
-.mb-shared-sync{display:inline-flex;align-items:center;gap:6px;flex:0 0 132px;width:132px;min-width:132px;max-width:132px;height:26px;box-sizing:border-box;font-size:11px;line-height:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--text-muted,currentColor)}
+.mb-shared-sync{display:inline-flex;align-items:center;gap:6px;flex:0 0 132px;width:132px;min-width:132px;max-width:132px;height:26px;box-sizing:border-box;font-size:12px;line-height:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--text-muted,currentColor)}
 /* Presence keeps its lamp; save status uses a distinct glyph in a fixed slot. */
 .mb-shared-sync>span:first-child{display:inline-flex;align-items:center;justify-content:center;flex:0 0 14px;width:14px;height:14px;color:#268348;font-size:14px;font-weight:700;line-height:1}
 .mb-shared-sync>span:first-child::before{content:"✓"}

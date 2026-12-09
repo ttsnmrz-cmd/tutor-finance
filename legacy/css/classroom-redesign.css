@@ -2573,7 +2573,7 @@ html[data-theme="dark"] .pp-language-select{color-scheme:dark;background:var(--p
 
 
 /* Learner lesson header: navigation and elapsed time beside the brand;
-   status and learning tools remain at the opposite end. The React portal
+   shared save status joins the timer; learning tools stay at the opposite end. The React portal
    wrapper is layout-transparent so the non-interactive timer can be ordered
    independently without moving or remounting its DOM node. */
 html[data-theme] #student-live-material[data-compact-student-live]:not([data-mode="homework"]) .pp-student-live-header .pp-student-header-actions{
@@ -2585,6 +2585,7 @@ html[data-theme] #student-live-material[data-compact-student-live]:not([data-mod
 html[data-theme] #student-live-material[data-compact-student-live]:not([data-mode="homework"]) .pp-student-header-actions>.pp-student-return{order:0!important;flex:0 0 auto!important;}
 html[data-theme] #student-live-material[data-compact-student-live]:not([data-mode="homework"]) [data-pp-live-actions]>.pp-calendar-timer{order:1!important;flex:0 0 auto!important;margin:0!important;}
 html[data-theme] #student-live-material[data-compact-student-live]:not([data-mode="homework"]) .pp-student-header-actions>[data-pp-live-status]{order:2!important;margin-inline-start:auto!important;}
+html[data-theme] #student-live-material[data-compact-student-live]:not([data-mode="homework"]) .pp-student-header-actions>[data-pp-live-status]:has(>.mb-shared-sync){margin-inline-start:0!important;margin-inline-end:auto!important;}
 html[data-theme] #student-live-material[data-compact-student-live]:not([data-mode="homework"]) .pp-student-header-actions>[data-pp-live-pointer]{order:3!important;}
 html[data-theme] #student-live-material[data-compact-student-live]:not([data-mode="homework"]) [data-pp-live-actions]>.mb-preview-vocabulary-button{order:4!important;flex:0 0 auto!important;}
 html[data-theme] #student-live-material[data-compact-student-live]:not([data-mode="homework"]) [data-pp-live-actions]>.mb-preview-notebook-button{order:5!important;flex:0 0 auto!important;}
