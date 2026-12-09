@@ -432,8 +432,10 @@ function ExercisePreviewSession({plan,selected,onBack,onEditSource,onNavigate,on
   storeGame(id,next);if(liveSessionId)sendGame({type:'planned-game-state',id,state:next});
  }
  function receiveGame(payload:any){
-  if(snapshotReadOnly||studentFinishRequest.current||payload.snapshotId!==snapshotId||payload.studentId!==studentId)return;
-  if(payload.type==='planned-game-request'&&!studentMode){for(const id of Object.keys(gameRef.current))if(gameFor(id))sendGame({type:'planned-game-state',id,state:gameProgress(id)});return;}
+  if(snapshotReadOnly||studentFinishRequest.current||payload.snapshotId!==snapshotId)return;
+  // The guarded RPC replaces studentId with the authenticated sender, not the recipient.
+  if(studentMode?(payload.role!=='teacher'||payload.studentId!==null):(payload.role!=='student'||payload.studentId!==studentId))return;
+  if(payload.type==='planned-game-request'&&!studentMode){for(const b of gamePlan.current.blocks)if(isGame(b)&&gameFor(b.id))sendGame({type:'planned-game-state',id:b.id,state:gameProgress(b.id)});return;}
   const id=payload.id;if(typeof id!=='string')return;const g=gameFor(id);if(!g)return;
   if(payload.type==='planned-game-state'&&studentMode&&validProgress(g,gameSeed+':'+id,payload.state)){storeGame(id,payload.state);}
   if(payload.type==='planned-game-turn'&&!studentMode&&payload.turn&&typeof payload.turn==='object'){const old=gameProgress(id),next=studentMark(g,gameSeed+':'+id,old,payload.turn);storeGame(id,next);sendGame({type:'planned-game-state',id,state:next});}
