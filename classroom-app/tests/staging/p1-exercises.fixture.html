@@ -182,7 +182,22 @@ try{
   const tools=header.querySelector('.mb-preview-tools-row'),logo=tools.querySelector('.mb-focus-brand');
   check(logo,'collapsed teacher header lost logo');
   const bounds=tools.getBoundingClientRect(),brandBounds=logo.getBoundingClientRect();
-  check(Math.abs(bounds.left-brandBounds.left)<=2,'collapsed logo is not anchored to left edge');
+  check(Math.abs(bounds.left-brandBounds.left)<=2,'collapsed logo is not anchored to left edge without menu');
+  // Simulate the shell menu in the standalone fixture. It must precede the
+  // logo without inserting a spacer between logo and the teaching controls.
+  const menu=document.createElement('button');menu.className='mb-builder-nav-toggle';menu.textContent='Menu';tools.prepend(menu);
+  const prompts=tools.querySelector('.mb-teacher-prompts-button'),controls=tools.querySelector('.mb-preview-controls');
+  check(prompts&&controls,'teaching controls missing');
+  for(const width of [1150,1800]){
+   tools.style.width=width+'px';
+   tools.style.maxWidth='none';
+   const menuRect=menu.getBoundingClientRect(),logoRect=logo.getBoundingClientRect(),promptsRect=prompts.getBoundingClientRect(),controlRect=controls.getBoundingClientRect();
+   check(Math.abs(menuRect.left-tools.getBoundingClientRect().left)<=2,'menu detached from left edge');
+   check(logoRect.left>=menuRect.right-1&&logoRect.left-menuRect.right<=16,'menu and logo separated');
+   check(promptsRect.left>=logoRect.right-1&&promptsRect.left-logoRect.right<=16,'logo and prompts separated');
+   check(controlRect.right>=tools.getBoundingClientRect().right-2,'lesson controls detached from right edge');
+  }
+  tools.style.removeProperty('width');tools.style.removeProperty('max-width');menu.remove();
 
   flushSync(()=>holder.querySelector('.mb-preview-timer button').click());
   check(holder.querySelector('.mb-student-preview').dataset.focusMode==='true','timer click toggled header');
