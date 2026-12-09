@@ -1596,6 +1596,31 @@ try{
    check(teacherError.textContent.includes('read the word aloud')&&!teacherError.textContent.includes('ask your teacher'),'teacher must not be told to ask their teacher');
   }finally{mount(React.createElement('div'));speechSynthesis.speak=originalSpeak;speechSynthesis.cancel=originalCancel;}
  }
+ // Round result is visible above the board, but the last draw remains answerable.
+ {
+  const pool=Array.from({length:9},(_,i)=>['word '+i,'']);
+  const initial=newBingo(pool,3,'words','full'),last=initial.student[8][0],called=[...pool.map(p=>p[0]).filter(w=>w!==last),last];
+  const baseState={...initial,called,studentMarks:[0,1,2,3,4,5,6]};
+  let state=baseState;
+  function RoundFixture({student=false,readOnly=false}){const [current,setCurrent]=useState(state);return React.createElement(Bingo,{state:current,studentMode:student,readOnly,showSettings:false,onChange:next=>{state=next;setCurrent(next);},onNewRound:()=>{state=newBingo(pool,3,'words','full');setCurrent(state);}});}
+  mount(React.createElement(RoundFixture,{key:'round-student',student:true}));
+  flushSync(()=>holder.querySelector('.mb-bingo-start').click());
+  check(!holder.querySelector('.mb-bingo-round-result')&&holder.querySelector('.mb-bingo-complete').textContent.includes('Last word'),'last word must remain playable');
+  flushSync(()=>holder.querySelectorAll('.mb-bingo-cell')[8].click());
+  check(holder.querySelector('.mb-bingo-round-result')?.textContent.includes('8 / 9'),'partial result missing after last answer');
+  check(holder.querySelectorAll('.mb-bingo-cell')[7].disabled,'finished board still editable');
+  mount(React.createElement(RoundFixture,{key:'round-teacher'}));
+  check(holder.querySelector('.mb-bingo-round-result')?.textContent.includes('8 / 9'),'teacher must see same student result');
+  flushSync(()=>holder.querySelector('.mb-bingo-new-round').click());
+  check(!holder.querySelector('.mb-bingo-round-result')&&state.called.length===0,'new round did not reset result');
+  state=baseState;
+  mount(React.createElement(RoundFixture,{key:'round-finish'}));
+  flushSync(()=>holder.querySelector('.mb-bingo-draw-button').click());
+  check(state.finished===true&&holder.querySelector('.mb-bingo-round-result')?.textContent.includes('7 / 9'),'teacher explicit finish missing');
+  mount(React.createElement(RoundFixture,{key:'round-history',readOnly:true}));
+  check(!holder.querySelector('.mb-bingo-new-round')&&holder.querySelector('.mb-bingo-round-result'),'historical result should be read-only');
+  mount(React.createElement('div'));
+ }
  // Invalid Bingo entries must be actionable, without silently deleting the user's words.
  {
   const block=addExercise(plan(base),'s','game','Bingo validation').block;
