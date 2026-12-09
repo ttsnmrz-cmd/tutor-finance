@@ -175,14 +175,55 @@ try{
   const prior=localStorage.getItem('pp-preview-focus:teacher:lesson');
   localStorage.setItem('pp-preview-focus:teacher:lesson','false');
   const b={...base,id:'header-click',type:'text',content:'Test header',items:[],minutes:0};
-  mount(React.createElement(ExercisePreview,{key:scope,plan:plan(b),selected:b.id,scopeKey:scope,onBack:()=>{}}));
+  let actionClicks=0;
+  const lessonActions=React.createElement(React.Fragment,null,
+   React.createElement('button',{className:'mb-snapshot-change',onClick:()=>actionClicks++},'Material'),
+   React.createElement('button',{className:'mb-snapshot-leave',onClick:()=>actionClicks++},'Leave'));
+  mount(React.createElement(ExercisePreview,{key:scope,plan:plan(b),selected:b.id,scopeKey:scope,onBack:()=>{},lessonActions}));
   const header=await waitFor(()=>holder.querySelector('[data-header-click-toggle="true"]'),'clickable header missing');
-  flushSync(()=>header.click());
-  check(holder.querySelector('.mb-student-preview').dataset.focusMode==='true','empty header click did not collapse');
+  const initialHeading=header.querySelector('.mb-preview-heading-row');
+  const lifecycle=header.querySelector('.mb-snapshot-toolbar');
+  const tools=header.querySelector('.mb-preview-tools-row');
+  check(initialHeading&&lifecycle&&tools,'expanded header levels missing');
+  check(initialHeading.nextElementSibling===lifecycle&&lifecycle.nextElementSibling===tools,'incorrect header level order');
+  flushSync(()=>initialHeading.click());
+  check(holder.querySelector('.mb-student-preview').dataset.focusMode!=='true','title row unexpectedly collapsed');
+  flushSync(()=>lifecycle.querySelector('.mb-snapshot-change').click());
+  check(actionClicks===1&&holder.querySelector('.mb-student-preview').dataset.focusMode!=='true','material action toggled focus');
+  flushSync(()=>tools.click());
+  check(holder.querySelector('.mb-student-preview').dataset.focusMode==='true','teaching toolbar background did not collapse');
+  check(!header.querySelector('.mb-snapshot-toolbar'),'lifecycle actions remain in focus mode');
+  const logo=tools.querySelector('.mb-focus-brand');
+  check(logo,'collapsed teacher header lost logo');
+  const bounds=tools.getBoundingClientRect(),brandBounds=logo.getBoundingClientRect();
+  check(Math.abs(bounds.left-brandBounds.left)<=2,'collapsed logo is not anchored to left edge without menu');
+  // Simulate the shell menu in the standalone fixture. It must precede the
+  // logo without inserting a spacer between logo and the teaching controls.
+  const menu=document.createElement('button');menu.className='mb-builder-nav-toggle';menu.textContent='Menu';tools.prepend(menu);
+  const prompts=tools.querySelector('.mb-teacher-prompts-button'),controls=tools.querySelector('.mb-preview-controls');
+  check(prompts&&controls,'teaching controls missing');
+  for(const width of [1150,1800]){
+   tools.style.width=width+'px';
+   tools.style.maxWidth='none';
+   const menuRect=menu.getBoundingClientRect(),logoRect=logo.getBoundingClientRect(),promptsRect=prompts.getBoundingClientRect(),controlRect=controls.getBoundingClientRect();
+   check(Math.abs(menuRect.left-tools.getBoundingClientRect().left)<=2,'menu detached from left edge');
+   check(logoRect.left>=menuRect.right-1&&logoRect.left-menuRect.right<=16,'menu and logo separated');
+   check(promptsRect.left>=logoRect.right-1&&promptsRect.left-logoRect.right<=16,'logo and prompts separated');
+   check(controlRect.right>=tools.getBoundingClientRect().right-2,'lesson controls detached from right edge');
+  }
+  tools.style.removeProperty('width');tools.style.removeProperty('max-width');menu.remove();
+
   flushSync(()=>holder.querySelector('.mb-preview-timer button').click());
   check(holder.querySelector('.mb-student-preview').dataset.focusMode==='true','timer click toggled header');
-  flushSync(()=>header.click());
-  check(holder.querySelector('.mb-student-preview').dataset.focusMode!=='true','empty header click did not expand');
+  flushSync(()=>tools.click());
+  check(holder.querySelector('.mb-student-preview').dataset.focusMode!=='true','teaching toolbar background did not expand');
+  const expanded=header.querySelector('.mb-preview-heading-row');
+  check(expanded&&getComputedStyle(expanded).display!=='none','expanded title did not return');
+  check(!header.querySelector('.mb-focus-brand'),'duplicate logo in expanded header');
+  check(header.querySelector('.mb-snapshot-toolbar'),'lifecycle buttons did not return');
+  check(getComputedStyle(header).flexDirection==='row','expanded title and actions cannot share a row');
+  check(tools.getBoundingClientRect().top>=expanded.getBoundingClientRect().bottom-1,'teaching tools must be below lesson title');
+
   mount(React.createElement('div'));
   localStorage.removeItem(scope+':timer');
   if(prior===null)localStorage.removeItem('pp-preview-focus:teacher:lesson');else localStorage.setItem('pp-preview-focus:teacher:lesson',prior);
