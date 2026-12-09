@@ -1,3 +1,4 @@
+import {validHintIcon} from '../planning/hintIcon.ts';
 import {isGame,validConfig,gameConfig} from '../builder/plannedGame.ts';
 import {normalizeExchangeContent,inlineExchangeMarkdown} from './inlineMarkdown.ts';
 import {IMAGE_MIME_TYPES,MEDIA_MIME_TYPES,MAX_IMAGE_BYTES,MAX_AUDIO_BYTES,MAX_VIDEO_BYTES,MAX_BLOCK_MEDIA_FILES,MAX_GALLERY_IMAGES,MAX_PACKAGE_BYTES,MAX_PACKAGE_MEDIA_BYTES,PACKAGE_LIMIT_MESSAGE} from '../planning/assetLimits.ts';
@@ -51,6 +52,7 @@ function validateBlocks(rows:unknown[]){
   if((block.objectives as unknown[]).some(id=>typeof id!=='string'))throw Error(path+'.objectives: expected IDs');
   for(const [i,item] of (block.items as unknown[]).entries()){
    const value=requireFields(item,path+'.items['+i+']',['prompt']);
+   if(value.hintIcon!==undefined&&!validHintIcon(value.hintIcon))throw Error(path+'.items['+i+']: invalid hintIcon');
    if(value.sentenceTiles!==undefined){
     if(!Array.isArray(value.sentenceTiles))throw Error(path+": invalid sentence tiles");
     for(const tile of value.sentenceTiles){const data=requireFields(tile,path+".sentenceTiles",["id"],["parts"]);if((data.parts as unknown[]).some(part=>typeof part!=="string"))throw Error(path+": invalid sentence tile text");}
