@@ -1751,6 +1751,27 @@ try{
  delete previewBody.dataset.previewTextSize;
  check(inlineRows.every(row=>Math.abs(parseFloat(getComputedStyle(row).lineHeight)-rhythm)<1&&parseFloat(getComputedStyle(row).marginTop)===0&&parseFloat(getComputedStyle(row).marginBottom)===0),'inline choice paragraph rhythm differs from soft line break: '+JSON.stringify({rhythm,rows:inlineRows.map(row=>{const style=getComputedStyle(row);return [style.lineHeight,style.marginTop,style.marginBottom,style.fontSize]})}));
  check(inlineRows[2].getBoundingClientRect().height>=rhythm-1,'intentional empty line collapsed');
+ // Ordinary Reading and instructions must keep a compact rhythm, including callout text.
+ {
+  const html='<p><strong>Read the story carefully.</strong><br>Then answer the questions.</p><p>Second paragraph.</p><div data-callout="remember"><p>Remember the rule.</p><ul><li>First example</li><li>Second example</li></ul></div><table><tbody><tr><td>Example</td></tr></tbody></table>';
+  for(const kind of ['mb-student-text','mb-student-instruction','mb-preview-text']){
+   mount(React.createElement('div',{className:'mb-builder mb-student-preview'},React.createElement('div',{className:'mb-student-body'},React.createElement('div',{className:'mb-combined-element'},React.createElement('div',{className:kind},React.createElement(FormattedText,{text:'Reading sample',html}))))));
+   const body=holder.querySelector('.mb-student-body'),reading=body.querySelector('.'+kind);
+   for(const width of [360,760,1024]){
+    body.style.width=width+'px';
+    for(const size of [100,120,140]){
+     body.dataset.previewTextSize=String(size);
+     for(const element of [reading,...reading.querySelectorAll('p,li,td,[data-callout]')]){
+      const style=getComputedStyle(element),ratio=parseFloat(style.lineHeight)/parseFloat(style.fontSize);
+      check(ratio>=1.4&&ratio<=1.6,'ordinary reading line spacing '+kind+' '+width+'px / '+size+'%: '+ratio);
+     }
+     const paragraphs=reading.querySelectorAll(':scope > p');
+     check(parseFloat(getComputedStyle(paragraphs[0]).marginBottom)===0,'extra paragraph bottom margin');
+     check(parseFloat(getComputedStyle(paragraphs[1]).marginTop)<=parseFloat(getComputedStyle(paragraphs[1]).fontSize)*.45,'extra paragraph gap');
+    }
+   }
+  }
+ }
  // Homework RPC removes expected, but authored gap prompts retain the word.
  const publicGap={...base,id:'public-gap',type:'gaps',content:'We __ home. They __ here.',items:[{prompt:'went',editorFormatting:{bank:{plain:'went',html:'<strong>went</strong>'}}},{prompt:'stayed'}]};
  let gapSaved={};
