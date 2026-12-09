@@ -1525,7 +1525,12 @@ try{
   mount(React.createElement(GamePlayFixture));
   const games=holder.querySelectorAll('.pp-planned-game');check(games.length===2&&games[0].querySelectorAll('.mb-bingo-cell').length===9,'planned game board not rendered');
   const board=games[0].querySelector('.mb-bingo-board'),actions=games[0].querySelector('.mb-bingo-actions');
-  check(board.nextElementSibling===actions&&actions.querySelector('.mb-bingo-draw-button')&&actions.querySelector('.mb-bingo-restart[aria-label="New round"]'),'Bingo actions must follow the board with accessible restart');
+  const drawButton=actions.querySelector('.mb-bingo-draw-button'),restartButton=actions.querySelector('.mb-bingo-restart[aria-label="New round"]');
+  check(actions.closest('.mb-bingo-draw')&&actions.compareDocumentPosition(board)&Node.DOCUMENT_POSITION_FOLLOWING,'Bingo controls must precede the board');
+  check(drawButton&&restartButton,'accessible controls missing');
+  const dr=drawButton.getBoundingClientRect(),rr=restartButton.getBoundingClientRect(),ir=restartButton.querySelector('svg').getBoundingClientRect();
+  check(Math.abs(rr.width-rr.height)<1&&Math.abs(dr.height-rr.height)<1&&Math.abs(dr.top-rr.top)<1,'restart must be square and aligned');
+  check(Math.abs((rr.left+rr.width/2)-(ir.left+ir.width/2))<1&&Math.abs((rr.top+rr.height/2)-(ir.top+ir.height/2))<1,'restart icon not centered');
   flushSync(()=>actions.querySelector('.mb-bingo-restart').click());
   check(played[edited.id].round===1&&played[edited.id].called.length===0,'restart failed');
   flushSync(()=>games[0].querySelector('.mb-bingo-draw-button').click());
