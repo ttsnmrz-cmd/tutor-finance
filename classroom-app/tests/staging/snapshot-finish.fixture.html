@@ -114,9 +114,12 @@ if(role){
   type(student,'drink');
   await until(()=>doc(student).querySelector('[data-snapshot-unsaved]'),'offline student draft missing');
   doc(teacher).querySelector('.mb-snapshot-finish-button').click();
-  await until(()=>doc(teacher).querySelector('dialog[open] [data-choice=cancel]'),'offline finish did not ask before using server progress',13000);
-  doc(teacher).querySelector('dialog[open] [data-choice=cancel]').click();
-  if(status!=='active'||finishCalls||ackCalls)throw Error('offline student was treated as saved');
+  await until(()=>doc(teacher).querySelector('dialog[open] [data-choice=cancel]'),'finish confirmation missing');
+  const dialog=doc(teacher).querySelector('dialog[open]');
+  if(dialog.querySelector('h2').textContent!=='Finish lesson?'||!dialog.textContent.includes('read-only')||!dialog.textContent.includes('browser'))throw Error('confirmation does not explain consequences');
+  if([...events.values()].some(e=>e.payload.type==='prepare')||finishCalls||ackCalls)throw Error('finish started before confirmation');
+  dialog.querySelector('[data-choice=cancel]').click();
+  if(status!=='active'||finishCalls||ackCalls)throw Error('cancelled finish changed lesson state');
   offline=false;
   await until(()=>!doc(student).querySelector('[inert]'),'student stayed locked after cancellation');
   const retry=doc(student).querySelector('.mb-snapshot-save-state button');if(!retry)throw Error('no actionable save warning');retry.click();
@@ -126,7 +129,10 @@ if(role){
   await until(()=>doc(student).querySelector('.mb-typed-gap-preview input')?.value==='drink','saved answer did not restore after reload');
   await until(()=>channels.get('platform-v1:student:finish-sync')?.size,'student did not resubscribe after reload');
   doc(teacher).querySelector('.mb-snapshot-finish-button').click();
-  await until(()=>status==='completed'&&window.fixtureFinished,'automatic finish did not complete',12000);
+  await until(()=>doc(teacher).querySelector('dialog[open] [data-choice=ok]'),'online finish confirmation missing');
+  doc(teacher).querySelector('dialog[open] [data-choice=ok]').click();
+  await until(()=>status==='completed'&&window.fixtureFinished,'confirmed online finish did not complete',12000);
+  if(doc(teacher).querySelector('dialog[open]'))throw Error('unexpected second finish dialog');
   if(!ackCalls||finishCalls!==1)throw Error('missing automatic acknowledgement or duplicate finish');
   const savedRevision=state.revision;
   student.remove();teacher.remove();
@@ -136,11 +142,13 @@ if(role){
   if(doc(teacherOnly).querySelector('[data-focus-mode="true"]'))doc(teacherOnly).querySelector('.mb-focus-toggle').click();
   await until(()=>doc(teacherOnly).querySelector('.mb-snapshot-finish-button'),'finish action missing after reopening');
   doc(teacherOnly).querySelector('.mb-snapshot-finish-button').click();
-  await until(()=>doc(teacherOnly).querySelector('dialog[open] [data-choice=ok]'),'closed student tab did not allow server fallback',13000);
+  await until(()=>doc(teacherOnly).querySelector('dialog[open] [data-choice=ok]'),'closed student tab finish confirmation missing');
+  if(doc(teacherOnly).querySelector('dialog[open] h2').textContent!=='Finish lesson?')throw Error('offline finish uses a different dialog');
   doc(teacherOnly).querySelector('dialog[open] [data-choice=ok]').click();
-  await until(()=>status==='completed'&&window.fixtureFinished,'explicit server fallback failed');
+  await until(()=>status==='completed'&&window.fixtureFinished,'confirmed offline fallback failed',14000);
+  if(doc(teacherOnly).querySelector('dialog[open]'))throw Error('offline fallback required a second confirmation');
   if(state.revision!==savedRevision||finishCalls!==2)throw Error('fallback changed server progress or finished twice');
-  result.textContent='PASS joint lesson: Follow me, Bring here, text marker, no Pointer traffic, offline cancellation, retry, reload, automatic finish and explicit offline fallback';
+  result.textContent='PASS joint lesson: Follow me, Bring here, text marker, no Pointer traffic, cancellation before saving, retry, reload, one-confirmation online and offline finish';
  }catch(error){result.textContent='FAIL '+error.message;}
 }
 </script>
