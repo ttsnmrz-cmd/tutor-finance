@@ -3841,9 +3841,13 @@ function ppCreateHomeworkSaver({base,initial=base,write,checkpoint,report,delay=
  function store(){checkpoint(confirmed,latest,!!flight||uncertain);}
  function cancel(){clearTimeout(timer);timer=null;}
  function schedule(){cancel();if(!closed&&dirty())timer=setTimeout(()=>{timer=null;void flush().catch(()=>{});},delay);}
- function update(next){
-  if(closed||ppHomeworkEqual(latest,next))return;
-  latest=structuredClone(next);store();report('pending');schedule();
+ function update(next,immediate=false){
+  if(closed)return;
+  if(!ppHomeworkEqual(latest,next)){
+   latest=structuredClone(next);store();report('pending');if(!immediate)schedule();
+  }
+  // Check also retries an unchanged answer document after a failed save.
+  if(immediate)return flush();
  }
  async function flush(final=false){
   cancel();
@@ -3911,7 +3915,7 @@ async function showPublicHomeworkMaterial(assignment,studentId){
  const warn=event=>{if(saver?.dirty()){event.preventDefault();event.returnValue='';}};
  if(saver)window.addEventListener('beforeunload',warn);
  function disposeSaver(){saver?.close();window.removeEventListener('beforeunload',warn);}
- function onChange(next){if(readOnly||busy)return;answers=next;saver?.update(next);}
+ function onChange(next,immediate=false){if(readOnly||busy)return;answers=next;const saving=saver?.update(next,immediate);if(saving)void saving.catch(()=>{});}
  back.onclick=async()=>{if(busy)return;busy=true;host.inert=true;try{await saver?.flush();disposeSaver();clearResume();cleanup?.();overlay.remove();switchPublicStudentTab('dashboard');void refreshPublicHomework(studentId);}catch(e){ppNotify(e.message||e);}finally{busy=false;host.inert=readOnly;}};
  submit.onclick=async()=>{if(busy||readOnly||!await ppConfirmAction((window.ppSharedMessage?.('homework.submitConfirm')??homeworkText('Submit this homework? You cannot edit it after submission.','Сдать работу? После сдачи редактирование будет недоступно.'))))return;if(busy||readOnly)return;busy=true;host.inert=true;submit.disabled=true;try{await saver.flush(true);clearResume();readOnly=true;disposeSaver();void refreshPublicHomework(studentId);const done=document.createElement('dialog');done.className='app-card';done.style.width='min(420px,92vw)';const heading=document.createElement('h2');heading.textContent=(window.ppSharedMessage?.('homework.submittedCheck')??homeworkText('✓ Homework submitted','✓ Домашняя работа сдана'));const message=document.createElement('p');message.textContent=(window.ppSharedMessage?.('homework.submitSuccess')??homeworkText('Your homework has been submitted successfully.','Домашняя работа успешно отправлена преподавателю.'));const finish=document.createElement('button');finish.type='button';finish.className='pp-student-join';finish.style.cssText='display:block;width:100%;margin-top:20px';finish.textContent=(window.ppSharedMessage?.('guide.closeLabel')??homeworkText('Close','Закрыть'));finish.onclick=()=>done.close();done.append(heading,message,finish);document.body.append(done);done.addEventListener('close',()=>{done.remove();cleanup?.();overlay.remove();},{once:true});submit.hidden=true;done.showModal();}catch(e){ppNotify(e.message||e);}finally{busy=false;host.inert=readOnly;submit.disabled=false;}};
  if(header){prepareAppHeader(header,'student');header.removeAttribute('id');header.classList.add('pp-student-live-header','student-brand-header');header.dataset.sharedHeader='1';header.querySelectorAll(':scope > button:not(.app-header-brand)').forEach(n=>n.remove());header.querySelectorAll('[id]').forEach(n=>n.removeAttribute('id'));header.querySelectorAll('[onclick]').forEach(n=>n.removeAttribute('onclick'));ppBindStudentDashboardLogo(header,()=>back.click());overlay.append(header);}

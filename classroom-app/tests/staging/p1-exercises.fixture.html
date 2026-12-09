@@ -1003,6 +1003,17 @@ try{
   check(correct?.textContent==='went','inline format lost in shuffled preview');
   flushSync(()=>correct.click());flushSync(()=>button('Check').click());
   check(holder.querySelector('[role="status"]').textContent.includes('1 / 1'),'formatted inline option failed grading');
+  const writes=[];
+  mount(React.createElement(ExercisePreview,{key:'inline-homework-check-save',plan:plan(saved),selected:saved.id,scopeKey:'homework:inline-check-save',studentMode:true,homework:{answers:{'previous:answers':{a:1}},readOnly:false,onChange:(answers,immediate)=>writes.push({answers,immediate})},onBack:()=>{}}));
+  const option=await waitFor(()=>holder.querySelector('.mb-inline-answer-option em')?.closest('button'),'homework inline option missing');
+  flushSync(()=>option.click());
+  check(writes.length>0&&writes.every(w=>!w.immediate),'ordinary choice bypassed debounce');
+  flushSync(()=>button('Check').click());
+  const checked=writes.at(-1);
+  check(checked?.immediate===true&&checked.answers[saved.id+':checked']===true&&checked.answers[saved.id+':answers']?.[id]===1&&checked.answers['previous:answers']?.a===1,'Check must immediately save full homework with latest selection');
+  flushSync(()=>button('Check').click());
+  check(writes.at(-1)?.immediate===true,'repeat Check must allow retry');
+
  }
  // Grammar role markup is safe, survives sanitizing and renders as a visible chip.
  {
