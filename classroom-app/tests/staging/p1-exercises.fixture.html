@@ -1621,6 +1621,24 @@ try{
   check(!holder.querySelector('.mb-bingo-new-round')&&holder.querySelector('.mb-bingo-round-result'),'historical result should be read-only');
   mount(React.createElement('div'));
  }
+ // Exhausting lives ends the round on both screens, even with words remaining.
+ {
+  const block=addExercise(plan(base),'s','game','Lives end').block;
+  const config={...block.game,lives:true,pairs:Array.from({length:9},(_,i)=>['word '+i,''])};
+  const game={...block,game:config},seed='lives-end',card=boards(config,seed+':'+game.id,0).student;
+  let progress={...emptyProgress(),called:[card[0][0]],studentMistakes:4};
+  function LivesEndFixture({student=false}){const [state,setState]=useState(progress);return React.createElement(PlannedGameContext.Provider,{value:{seed,live:true,student,readOnly:false,states:{[game.id]:state},update:(id,next,turn)=>{progress=turn?studentMark(config,seed+':'+id,progress,turn):next;setState(progress);}}},React.createElement(PlannedGamePreview,{block:game}));}
+  mount(React.createElement(LivesEndFixture,{key:'lives-end-student',student:true}));
+  flushSync(()=>holder.querySelector('.mb-bingo-start').click());
+  flushSync(()=>holder.querySelectorAll('.mb-bingo-cell')[1].click());
+  check(progress.studentMistakes===5&&holder.querySelector('.mb-bingo-round-result')?.textContent.includes('No lives left!'),'fifth mistake must end student round');
+  check(Array.from(holder.querySelectorAll('.mb-bingo-cell')).every(x=>x.disabled),'student cards must lock at zero lives');
+  mount(React.createElement(LivesEndFixture,{key:'lives-end-teacher'}));
+  check(holder.querySelector('.mb-bingo-new-round')&&holder.querySelector('.mb-bingo-round-result')?.textContent.includes('No lives left!'),'teacher must see same game over and new round action');
+  flushSync(()=>holder.querySelector('.mb-bingo-new-round').click());
+  check(progress.called.length===0&&(progress.studentMistakes??0)===0&&!holder.querySelector('.mb-bingo-round-result'),'new round must restore lives');
+  mount(React.createElement('div'));
+ }
  // Invalid Bingo entries must be actionable, without silently deleting the user's words.
  {
   const block=addExercise(plan(base),'s','game','Bingo validation').block;
