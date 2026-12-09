@@ -287,7 +287,7 @@ html:not([data-theme="dark"]) :is(#teacher-app,#student-public-view){
 #dashboard-calendar .native-timed-event .status{font-size:9px;padding:1px 5px}
 
 /* Prevent the last weekday from wrapping into a second grid row. */
-#dashboard-calendar .native-week-calendar{display:grid!important;grid-template-columns:60px repeat(7,minmax(0,1fr))!important;grid-template-rows:1fr!important;grid-auto-flow:column!important;min-width:980px!important;width:100%!important;align-items:stretch!important}
+#dashboard-calendar .native-week-calendar{display:grid!important;grid-template-columns:60px repeat(7,minmax(80px,1fr))!important;grid-template-rows:1fr!important;grid-auto-flow:column!important;min-width:620px!important;width:100%!important;align-items:stretch!important}
 #dashboard-calendar .native-week-head-spacer{grid-column:1!important;grid-row:1!important}
 #dashboard-calendar .native-week-calendar>.native-day{grid-row:1!important;min-width:0!important}
 #dashboard-calendar .native-week-calendar>.native-day:nth-child(2){grid-column:2!important}
@@ -1782,3 +1782,19 @@ dialog.pp-health-faq-dialog[open]{position:fixed!important;inset:0!important;mar
 .pp-health-faq-links{display:flex;flex-wrap:wrap;gap:6px 14px;margin:10px 0 0;border-top:1px solid var(--pp-shell-border,var(--border-color,#dedce6));padding-top:10px}
 .pp-health-faq-links a{text-decoration:underline;color:inherit}
 .pp-health-faq-dialog :is(summary,button,a):focus-visible{outline:2px solid var(--pp-gold,#d99b26);outline-offset:2px}
+
+/* Calendar width follows its panel, not the device viewport. Keep seven days
+   visible on tablets; only scroll horizontally below the readable minimum. */
+#teacher-app #dashboard-calendar .native-calendar-scroll{container:calendar-scroll / inline-size;display:block!important;box-sizing:border-box;width:100%!important;min-width:0!important;max-width:100%!important;overflow-x:auto!important;overflow-y:auto!important;touch-action:pan-x pan-y!important;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
+#teacher-app #dashboard-calendar .native-week-calendar{width:100%!important;min-width:620px!important;max-width:none!important;grid-template-columns:60px repeat(7,minmax(80px,1fr))!important;overflow:visible!important}
+#teacher-app #dashboard-calendar .native-week-calendar>.native-day{min-width:0!important;touch-action:pan-x pan-y!important}
+#teacher-app #dashboard-calendar .native-day-track{touch-action:pan-x pan-y!important}
+@container calendar-scroll (max-width:900px){
+ #teacher-app #dashboard-calendar .native-timed-event{padding:3px 4px!important;gap:2px!important}
+ #teacher-app #dashboard-calendar .native-timed-event .native-event-row:first-child{flex-direction:column;align-items:flex-start;gap:1px}
+ #teacher-app #dashboard-calendar .native-timed-event .calendar-event-title{width:100%;text-align:left}
+ #teacher-app #dashboard-calendar .native-timed-event :is(.calendar-event-time,.calendar-event-title){font-size:11px!important;line-height:1.15!important}
+ #teacher-app #dashboard-calendar .native-timed-event .native-event-row{gap:2px}
+ #teacher-app #dashboard-calendar .native-timed-event .calendar-event-meta{font-size:10px!important;line-height:1.15!important;flex-shrink:0}
+ #teacher-app #dashboard-calendar .native-timed-event .status{font-size:8px!important;padding:1px 2px!important;min-width:0;max-width:100%;flex:0 1 auto}
+}
