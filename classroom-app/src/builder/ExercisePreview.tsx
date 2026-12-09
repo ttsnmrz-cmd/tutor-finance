@@ -208,6 +208,16 @@ function ExercisePreviewSession({plan,selected,onBack,onEditSource,onNavigate,on
  const transport=useRef<ReturnType<typeof createSnapshotProgress>|ReturnType<typeof createSharedSnapshotProgress>|null>(null);
  const sharedTransport=useRef<ReturnType<typeof createSharedSnapshotProgress>|null>(null);
  const [sharedMode,setSharedMode]=useState(false),[checkedBlocks,setCheckedBlocks]=useState<ReadonlySet<string>>(new Set()),[checkUnavailable,setCheckUnavailable]=useState(false);
+ const [syncRetryBusy,setSyncRetryBusy]=useState(false);
+ const syncRetryLock=useRef<ReturnType<typeof createSharedSnapshotProgress>|null>(null);
+ async function retrySharedSync(){
+  const client=sharedTransport.current;
+  if(!client||syncRetryLock.current||snapshotReadOnly||finishLock.current||studentFinishRequest.current)return;
+  syncRetryLock.current=client;setSyncRetryBusy(true);
+  try{await client.retry();}
+  catch{if(sharedTransport.current===client)setProgressStatus('error');}
+  finally{if(syncRetryLock.current===client){syncRetryLock.current=null;setSyncRetryBusy(false);}}
+ }
  const lastState=useRef('');
  const finishingDrafts=useRef<unknown[]>([]);
  const ru=document.documentElement.lang==='ru';
@@ -280,7 +290,7 @@ function ExercisePreviewSession({plan,selected,onBack,onEditSource,onNavigate,on
  }
  useEffect(()=>{
   if(!serverEnabled||!liveSessionId||!snapshotId)return;
-  let alive=true;setHydrated(false);setLocalDraftAvailable(false);setProgressStatus('loading');setSharedMode(false);setCheckedBlocks(new Set());setCheckUnavailable(false);
+  let alive=true;setHydrated(false);setLocalDraftAvailable(false);setProgressStatus('loading');setSharedMode(false);setCheckedBlocks(new Set());setCheckUnavailable(false);syncRetryLock.current=null;setSyncRetryBusy(false);
   let storage:ProgressJournal|undefined;
   try{storage=createDurableProgressJournal(localStorage);}catch{}
   const scope={sessionId:liveSessionId,snapshotId,studentId,accessToken:token??undefined};
@@ -474,8 +484,15 @@ function ExercisePreviewSession({plan,selected,onBack,onEditSource,onNavigate,on
  if(snapshotMode&&!serverEnabled)return <div role="alert">{lessonActions}<p>{document.documentElement.lang==='ru'?'Для сохранения прогресса нужна актуальная персональная ссылка ученика.':'A current personal student link is required for saved progress.'}</p></div>;
  if(serverEnabled&&!hydrated)return <div role="status" className="mb-snapshot-toolbar">{lessonActions}{progressStatus==='load-error'?<button onClick={()=>setRetryLoad(x=>x+1)}>{document.documentElement.lang==='ru'?'Не удалось загрузить прогресс. Повторить':'Could not load progress. Retry'}</button>:document.documentElement.lang==='ru'?'Загрузка прогресса…':'Loading progress…'}</div>;
  const showSaveProblem=serverEnabled&&(snapshotReadOnly||!sharedMode&&(progressStatus==='error'||progressStatus==='conflict'));
- const sharedLabel=checkUnavailable?(ru?'Check недоступен':'Check unavailable'):progressStatus==='error'?(ru?'Нет синхронизации':'Not synced'):progressStatus==='saving'?(ru?'Сохранение…':'Syncing…'):(ru?'Сохранено':'Synced');
- const sharedIndicator=sharedMode&&!snapshotReadOnly?<span className="mb-shared-sync" data-status={checkUnavailable?'check-error':progressStatus} role="status" title={sharedLabel} aria-label={sharedLabel}><span aria-hidden="true"/>{sharedLabel}</span>:null;
+ const syncCopy={
+  ru:{saved:'Сохранено',saving:'Сохранение…',error:'Нет синхронизации',check:'Check недоступен',retry:'Повторить',retrying:'Повторяем…',help:'Не удалось синхронизировать ответы. Проверьте соединение и повторите. Не закрывайте страницу, пока сохранение не подтверждено.',checkHelp:'Не удалось проверить ответы. После восстановления связи нажмите Check в упражнении ещё раз.'},
+  en:{saved:'Synced',saving:'Syncing…',error:'Not synced',check:'Check unavailable',retry:'Retry',retrying:'Retrying…',help:'Could not sync answers. Check your connection and retry. Keep this page open until saving is confirmed.',checkHelp:'Could not check answers. Once connected, press Check in the exercise again.'},
+  pl:{saved:'Zapisano',saving:'Zapisywanie…',error:'Brak synchronizacji',check:'Sprawdzenie niedostępne',retry:'Ponów',retrying:'Ponawianie…',help:'Nie udało się zsynchronizować odpowiedzi. Sprawdź połączenie i ponów próbę. Nie zamykaj strony przed potwierdzeniem zapisu.',checkHelp:'Nie udało się sprawdzić odpowiedzi. Po odzyskaniu połączenia ponownie naciśnij przycisk sprawdzania w ćwiczeniu.'}
+ }[getLanguage()];
+ const syncFailed=progressStatus==='error'||progressStatus==='conflict';
+ const sharedLabel=checkUnavailable?syncCopy.check:syncFailed?syncCopy.error:progressStatus==='saving'?syncCopy.saving:syncCopy.saved;
+ const syncHelp=syncFailed?syncCopy.help+(checkUnavailable?' '+syncCopy.checkHelp:''):checkUnavailable?syncCopy.checkHelp:sharedLabel;
+ const sharedIndicator=sharedMode&&!snapshotReadOnly?<span className="mb-shared-sync" data-status={checkUnavailable?'check-error':syncFailed?'error':progressStatus} data-retry={syncFailed?'true':undefined} role="status" title={syncHelp}><span aria-hidden="true"/>{syncFailed?<button type="button" className="mb-sync-retry" aria-label={sharedLabel+' — '+syncCopy.retry+'. '+syncHelp} title={syncHelp} disabled={syncRetryBusy||finishBusy||finishPaused} onClick={()=>void retrySharedSync()}><span className="mb-sync-retry-label">{sharedLabel}</span><span className="mb-sync-retry-action">{syncRetryBusy?syncCopy.retrying:syncCopy.retry}</span></button>:<span className="mb-sync-label">{sharedLabel}</span>}</span>:null;
  const collapseLessonActions=!studentMode&&focusMode&&!homework&&!finishBusy&&!finishPaused;
  const showFinish=!studentMode&&serverEnabled&&hydrated&&!snapshotReadOnly;
  const showHeaderSaveProblem=showSaveProblem&&(!collapseLessonActions||!snapshotReadOnly||localDraftAvailable);
