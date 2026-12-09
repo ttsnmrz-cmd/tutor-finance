@@ -120,9 +120,12 @@ if(role){
   if([...events.values()].some(e=>e.payload.type==='prepare')||finishCalls||ackCalls)throw Error('finish started before confirmation');
   dialog.querySelector('[data-choice=cancel]').click();
   if(status!=='active'||finishCalls||ackCalls)throw Error('cancelled finish changed lesson state');
-  offline=false;
   await until(()=>!doc(student).querySelector('[inert]'),'student stayed locked after cancellation');
-  const retry=doc(student).querySelector('.mb-snapshot-save-state button');if(!retry)throw Error('no actionable save warning');retry.click();
+  // Cancelling before the prepare broadcast no longer forces an immediate
+  // student flush. Let the normal autosave actually fail while offline.
+  await until(()=>doc(student).querySelector('.mb-snapshot-save-state button'),'no actionable save warning after offline autosave',12000);
+  offline=false;
+  const retry=doc(student).querySelector('.mb-snapshot-save-state button');retry.click();
   await until(()=>state.revision>0&&!doc(student).querySelector('[data-snapshot-unsaved]'),'retry did not save answers');
   if(state.state.answers['first:answers']?.[0]!=='drink')throw Error('answer was lost');
   student.contentWindow.location.reload();
