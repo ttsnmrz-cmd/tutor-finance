@@ -172,6 +172,18 @@ function ExercisePreviewSession({plan,selected,onBack,onEditSource,onNavigate,on
  function goIndex(next:number){if(studentFinishRequest.current)return;const id=steps[next]?.[0]?.id;if(id&&next!==index){void sharedTransport.current?.flushText();onNavigate?.(id);setIndex(next);}}
  const safeIndex=Math.min(index,Math.max(0,steps.length-1)),block=steps[safeIndex]?.[0],stage=block?plan.stages.find(s=>s.id===block.stage):undefined;
  currentExercise.current=block?.id??null;
+ // A teacher navigation command takes time to reach the learner and return
+ // a position acknowledgement. Do not show a warning during that normal trip.
+ const [followSettling,setFollowSettling]=useState(false);
+ useLayoutEffect(()=>{
+  if(studentMode||!liveSessionId||!followEnabled||!block?.id){setFollowSettling(false);return;}
+  setFollowSettling(true);
+  const timer=window.setTimeout(()=>setFollowSettling(false),3000);
+  return()=>window.clearTimeout(timer);
+ },[studentMode,liveSessionId,followEnabled,block?.id]);
+ useLayoutEffect(()=>{
+  if(studentExercise===block?.id)setFollowSettling(false);
+ },[studentExercise,block?.id,followEnabled]);
  const [teacherPassed,setTeacherPassed]=useState<string[]>(()=>{if(progressKey&&!studentMode)try{const v=JSON.parse(sessionStorage.getItem(progressKey+':teacher-passed')||'[]');if(Array.isArray(v))return v.filter(x=>typeof x==='string');}catch{}return [];});
  useEffect(()=>{if(progressKey&&!studentMode)try{sessionStorage.setItem(progressKey+':teacher-passed',JSON.stringify(teacherPassed));}catch{}},[progressKey,studentMode,teacherPassed]);
  const [passedSteps,setPassedSteps]=useState<string[]>(()=>{if(progressKey)try{const v=JSON.parse(sessionStorage.getItem(progressKey+':passed')||'[]');if(Array.isArray(v))return v.filter(x=>typeof x==='string');}catch{}return [];});
@@ -480,7 +492,7 @@ function ExercisePreviewSession({plan,selected,onBack,onEditSource,onNavigate,on
   const backup={format:'profiprofit-snapshot-progress-drafts-v1',sessionId:liveSessionId,snapshotId,studentId,role:studentMode?'student':'teacher',drafts};
   const url=URL.createObjectURL(new Blob([JSON.stringify(backup,null,2)],{type:'application/json'}));const link=document.createElement('a');link.href=url;link.download='lesson-progress-drafts.json';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
  }
- const studentAway=!studentMode&&studentPresent&&!!studentExercise&&studentExercise!==block?.id;
+ const studentAway=!studentMode&&studentPresent&&!!studentExercise&&studentExercise!==block?.id&&!(followEnabled&&followSettling);
  if(snapshotMode&&!serverEnabled)return <div role="alert">{lessonActions}<p>{document.documentElement.lang==='ru'?'Для сохранения прогресса нужна актуальная персональная ссылка ученика.':'A current personal student link is required for saved progress.'}</p></div>;
  if(serverEnabled&&!hydrated)return <div role="status" className="mb-snapshot-toolbar">{lessonActions}{progressStatus==='load-error'?<button onClick={()=>setRetryLoad(x=>x+1)}>{document.documentElement.lang==='ru'?'Не удалось загрузить прогресс. Повторить':'Could not load progress. Retry'}</button>:document.documentElement.lang==='ru'?'Загрузка прогресса…':'Loading progress…'}</div>;
  const showSaveProblem=serverEnabled&&(snapshotReadOnly||!sharedMode&&(progressStatus==='error'||progressStatus==='conflict'));

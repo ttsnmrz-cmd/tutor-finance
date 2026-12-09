@@ -16,7 +16,7 @@ if(role){
  createRoot(document.querySelector('#target')).render(React.createElement(ExercisePreview,{plan,selected:'first',onBack:()=>{},scopeKey:role==='student'?'student:session:snapshot:learner':'live-snapshot:snapshot:learner',studentMode:role==='student',liveSessionId:'session',onFinished:()=>{parent.fixtureFinished=true;}}));
 }else{
  const channels=new Map(),events=new Map(),topicAttempts=new Map();
- let state={revision:0,state:{answers:{},position:null,passed:[]}},offline=false,status='active',ack=null,ackCalls=0,finishCalls=0;
+ let state={revision:0,state:{answers:{},position:null,passed:[]}},offline=false,status='active',ack=null,ackCalls=0,finishCalls=0,delayTeacherPosition=false,dropTeacherPosition=false;
  window.fixtureChannel=topic=>{
   let callback,subscribed=false;const channel={on(_type,_filter,fn){callback=fn;return this;},subscribe(fn){subscribed=true;if(!channels.has(topic))channels.set(topic,new Set());channels.get(topic).add(this);queueMicrotask(()=>fn?.('SUBSCRIBED'));return this;},async send(message){for(const other of channels.get(topic)||[])if(other!==this)other.receive(message);return 'ok';},receive(message){if(subscribed)queueMicrotask(()=>callback?.({payload:structuredClone(message.payload)}));},close(){subscribed=false;channels.get(topic)?.delete(this);}};return channel;
  };
@@ -28,6 +28,10 @@ if(role){
   }
   if(name==='platform_live_dispatch'){
    const recipient=who==='teacher'?'student':'teacher',event_id=crypto.randomUUID();
+   if(who==='teacher'&&p.p_payload.type==='teacher-position'){
+    if(dropTeacherPosition)return {data:null};
+    if(delayTeacherPosition)await sleep(800);
+   }
    events.set(event_id,{recipient,payload:{...structuredClone(p.p_payload),role:who,participant:who==='student'?'learner':null}});
    for(const channel of channels.get('platform-v1:'+recipient+':'+p.p_event)||[])channel.receive({payload:{event_id}});
    return {data:null};
@@ -77,9 +81,29 @@ if(role){
   if(doc(student).querySelector('.mb-snapshot-toolbar'))throw Error('ordinary student save toolbar was rendered');
   if(doc(teacher).querySelector('.mb-snapshot-save-state'))throw Error('ordinary teacher save status was rendered');
   await until(()=>doc(teacher)?.querySelector('[data-student-presence="online"]')||[...events.values()].some(e=>e.payload.type==='student-position'),'student position did not reach teacher');
+  await until(()=>doc(teacher).querySelector('.mb-student-presence[data-present="true"]'),'student presence did not become active');
   follow().click();
+  delayTeacherPosition=true;
   step(teacher,1).click();
+  await until(()=>selected(teacher,1),'teacher did not navigate');
+  if(doc(teacher).querySelector('.mb-bring-here'))throw Error('false warning immediately after teacher navigation');
+  await sleep(350);
+  if(doc(teacher).querySelector('.mb-bring-here'))throw Error('normal navigation delay produced a false warning');
   await until(()=>selected(student,1),'Follow me did not open the second exercise');
+  delayTeacherPosition=false;
+  await until(()=>!doc(teacher).querySelector('.mb-bring-here'),'warning remained after following');
+  dropTeacherPosition=true;
+  step(teacher,0).click();
+  await until(()=>selected(teacher,0),'teacher did not navigate back');
+  if(doc(teacher).querySelector('.mb-bring-here'))throw Error('warning appeared before grace expired');
+  await until(()=>doc(teacher).querySelector('.mb-bring-here'),'persistent mismatch did not show Bring here',6000);
+  dropTeacherPosition=false;
+  doc(teacher).querySelector('.mb-bring-here').click();
+  await until(()=>selected(student,0),'manual recovery failed');
+  await until(()=>follow(),'following did not recover');
+  step(teacher,1).click();
+  await until(()=>selected(student,1),'second exercise did not recover');
+  await until(()=>follow(),'following status did not recover');
   follow().click();
   step(student,0).click();
   await until(()=>doc(teacher).querySelector('.mb-bring-here'),'independent learner position not detected');
