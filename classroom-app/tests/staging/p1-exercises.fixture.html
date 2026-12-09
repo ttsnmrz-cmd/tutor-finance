@@ -19,7 +19,7 @@ import {VocabularyListEditor} from '../../src/builder/VocabularyListExercise.tsx
 import {InlineChoiceEditor,InlineChoicePreview} from '../../src/builder/InlineChoiceExercise.tsx';
 import {GapTextEditor} from '../../src/builder/GapTextEditor.tsx';
 import {RichTextField} from '../../src/builder/RichTextField.tsx';
-import {FormattedText} from '../../src/builder/textFormatting.tsx';
+import {FormattedText,sanitizeHtml} from '../../src/builder/textFormatting.tsx';
 import {TextImageScope} from '../../src/builder/inlineImages.tsx';
 import {saveLocalImages} from '../../src/builder/galleryStorage.ts';
 import {toggleTextSpoiler} from '../../src/builder/spoilerSelection.ts';
@@ -1004,9 +1004,18 @@ try{
   flushSync(()=>correct.click());flushSync(()=>button('Check').click());
   check(holder.querySelector('[role="status"]').textContent.includes('1 / 1'),'formatted inline option failed grading');
  }
+ // Grammar role markup is safe, survives sanitizing and renders as a visible chip.
+ {
+  const html='<span data-grammar-role="question" data-grammar-box="true" onclick="alert(1)" style="position:fixed">When</span> <span data-grammar-role="auxiliary">do</span> <span data-grammar-role="invalid" data-grammar-box="true">you</span>';
+  const safe=sanitizeHtml(html);
+  check(safe.includes('data-grammar-role="question"')&&safe.includes('data-grammar-box="true"')&&!safe.includes('onclick')&&!safe.includes('position:')&&!safe.includes('invalid'),'grammar sanitizer regression');
+  mount(React.createElement(FormattedText,{text:'When do you',html}));
+  const chip=holder.querySelector('[data-grammar-role="question"][data-grammar-box="true"]');
+  check(chip?.textContent==='When'&&getComputedStyle(chip).borderTopStyle==='solid'&&getComputedStyle(chip).color!==getComputedStyle(holder.querySelector('[data-grammar-role="auxiliary"]')).color,'grammar chip lost visual treatment');
+ }
  // Build a Word keeps spelling keys literal while displaying rich hints.
  {
-  const block={...base,id:'styled-letter-word',choiceMode:'letters',items:[{letterWordId:'letter-word',expected:'cat',prompt:'An animal',editorFormatting:{prompt:{plain:'An animal',html:'<strong>An animal</strong>'}}}]};
+  const block={...base,id:'styled-letter-word',choiceMode:'letters',items:[{letterWordId:'letter-word',hintIcon:'🐈‍⬛',expected:'cat',prompt:'An animal',editorFormatting:{prompt:{plain:'An animal',html:'<strong>An animal</strong>'}}}]};
   let saved=block;
   function WordFixture(){const [current,setCurrent]=useState(block);return React.createElement(LettersEditor,{block:current,onChange:next=>{saved=next;setCurrent(next);}});}
   mount(React.createElement(WordFixture));
@@ -1017,10 +1026,11 @@ try{
   mount(React.createElement(LettersPreview,{key:'styled-word-preview',block:saved}));
   check(holder.querySelector('.mb-letter-hint strong')?.textContent==='An animal','old word hint format missing in preview');
   check(holder.querySelectorAll('[data-sentence-token]').length===3,'word hint style altered letter count');
+  check(holder.querySelector('.mb-sentence-task-heading [data-hint-icon]')?.textContent==='🐈‍⬛','word hint icon missing');
  }
  // A sentence tile carries its format through editing, placement and grading.
  {
-  const block={...base,id:'styled-sentence',choiceMode:'sentence',items:[{sentenceId:'s1',prompt:'I work together',expected:'I work together',options:['I','work together'],sentenceTiles:[{id:'t1',parts:['I']},{id:'t2',parts:['work','together'],editorFormatting:{text:{plain:'work together',html:'<strong>work together</strong>'}}}]}]};
+  const block={...base,id:'styled-sentence',choiceMode:'sentence',items:[{sentenceId:'s1',hintIcon:'📺',prompt:'I work together',expected:'I work together',options:['I','work together'],sentenceTiles:[{id:'t1',parts:['I']},{id:'t2',parts:['work','together'],editorFormatting:{text:{plain:'work together',html:'<strong>work together</strong>'}}}]}]};
   let saved=block;
   function SentenceFixture(){const [current,setCurrent]=useState(block);return React.createElement(SentenceEditor,{block:current,onChange:next=>{saved=next;setCurrent(next);}});}
   mount(React.createElement(SentenceFixture));
@@ -1042,6 +1052,7 @@ try{
   const literal=pasteSentenceMarkdown(before,'I **literal** ','*today*','');
   check(literal.expected==='I **literal** today','paste reinterpreted existing literal text');
   mount(React.createElement(SentencePreview,{key:'styled-sentence-preview',block:saved}));
+  check(holder.querySelector('.mb-sentence-task-heading [data-hint-icon]')?.textContent==='📺'&&holder.querySelectorAll('[data-sentence-token]').length===2,'sentence hint icon missing or became a tile');
   const token=holder.querySelector('[data-sentence-token="t2"]');
   check(token?.querySelector('strong')?.textContent==='work together','old tile format missing in bank');
   flushSync(()=>token.click());

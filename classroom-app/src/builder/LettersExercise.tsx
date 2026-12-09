@@ -1,3 +1,4 @@
+import {validHintIcon} from '../planning/hintIcon';
 import {AuthorHelp} from './AuthorHelp';
 import {useState} from 'react';
 import type {Block} from '../planning/model';
@@ -16,7 +17,7 @@ export function LettersEditor({block,onChange}:{block:Block;onChange:(b:Block)=>
  
  <div className="mb-tf-buttons" role="group" style={{marginBottom:12}}><button type="button" aria-pressed={!bulk} onClick={()=>setBulk(false)}>{ru?'Ручной ввод':'Manual Input'}</button><button type="button" aria-pressed={bulk} onClick={()=>{if(!bulk){setDraft(items.map(i=>(i.expected||'')+(i.prompt?' | '+i.prompt:'')).join('\n'));setBulk(true);}}}>{ru?'Массовый ввод':'Bulk Edit'}</button><AuthorHelp text={t('letters.shuffleHint')}/></div>
  {bulk?<label className="mb-field">{ru?'Слово | подсказка (необязательно), по одному на строку':'Word | optional hint, one per line'}<textarea rows={8} value={draft} onChange={e=>sync(e.target.value)}/></label>:<>
- {items.map((item,index)=><div className="mb-letter-word-row" key={item.letterWordId}><span>{index+1}</span><CompactTextInput label={t('letters.word')+' '+(index+1)} placeholder={t('columns.enterWord')} value={item.expected||''} onChange={text=>update(item.letterWordId,'expected',text)}/><ChoiceLabelEditor plainOnly label={t('letters.hint')+' '+(index+1)} placeholder={t('letters.hint')} value={item.prompt} html={formatOf(item,'prompt',item.prompt)} onChange={(value,html)=>update(item.letterWordId,'prompt',value,html)}/><button aria-label={t('vocabulary.deleteWord')+' '+(index+1)} onClick={()=>{if(!(item.expected||item.prompt).trim()||confirm(t('columns.deleteWordConfirm')))onChange({...block,items:items.filter(i=>i.letterWordId!==item.letterWordId)});}}>×</button></div>)}
+ {items.map((item,index)=><div className="mb-letter-word-row" key={item.letterWordId}><span>{index+1}{validHintIcon(item.hintIcon)&&<span className="mb-sentence-hint-icon" data-hint-icon="true">{item.hintIcon}</span>}</span><CompactTextInput label={t('letters.word')+' '+(index+1)} placeholder={t('columns.enterWord')} value={item.expected||''} onChange={text=>update(item.letterWordId,'expected',text)}/><ChoiceLabelEditor plainOnly label={t('letters.hint')+' '+(index+1)} placeholder={t('letters.hint')} value={item.prompt} html={formatOf(item,'prompt',item.prompt)} onChange={(value,html)=>update(item.letterWordId,'prompt',value,html)}/><button aria-label={t('vocabulary.deleteWord')+' '+(index+1)} onClick={()=>{if(!(item.expected||item.prompt).trim()||confirm(t('columns.deleteWordConfirm')))onChange({...block,items:items.filter(i=>i.letterWordId!==item.letterWordId)});}}>×</button></div>)}
  <button className="mb-add-column" onClick={()=>onChange({...block,items:[...items,blankLetterWord()]})}>+ {t('vocabulary.addWord')}</button>
  </>}
  
