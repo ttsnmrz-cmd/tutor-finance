@@ -1109,19 +1109,24 @@ html[data-theme] .mb-builder.mb-student-preview .mb-student-body:is([data-previe
 #pointerToolbar.pp-temporary-annotation-tools>.mb-annotation-toggle[aria-pressed=true]{background:var(--accent-soft,#eee7f6)!important;color:var(--accent,#8065ac)!important;}
 .mb-preview-annotation.drawing{cursor:crosshair;touch-action:none;}
 
-/* Teacher lesson header: the title and tools share a row when space permits.
-   The status/action row remains separate so warnings never get squeezed. */
+/* Expanded teacher header: title + lifecycle actions, then teaching tools.
+   The global brand/profile header remains separate; focus mode keeps its
+   existing compact toolbar. Wrap long titles/actions rather than overlap. */
 .mb-builder.mb-student-preview[data-sticky-lesson-tools="true"]>.mb-preview-top{
  flex-direction:row!important;flex-wrap:wrap!important;align-items:center!important;gap:4px 12px!important;
 }
-.mb-builder.mb-student-preview[data-sticky-lesson-tools="true"]>.mb-preview-top>.mb-snapshot-toolbar{
- flex:1 0 100%;min-width:0;box-sizing:border-box;
-}
 .mb-builder.mb-student-preview[data-sticky-lesson-tools="true"]>.mb-preview-top>.mb-preview-heading-row{
- flex:1 1 280px;width:auto!important;min-width:0;min-height:40px!important;
+ flex:1 1 260px;width:auto!important;min-width:0;min-height:40px!important;
+}
+.mb-builder.mb-student-preview[data-sticky-lesson-tools="true"]>.mb-preview-top>.mb-snapshot-toolbar{
+ flex:0 1 auto;min-width:0;max-width:100%;box-sizing:border-box;justify-content:flex-end!important;padding-inline:0!important;
+}
+.mb-builder.mb-student-preview[data-sticky-lesson-tools="true"]>.mb-preview-top:not(:has(>.mb-preview-heading-row))>.mb-snapshot-toolbar,
+.mb-builder.mb-student-preview[data-sticky-lesson-tools="true"][data-focus-mode="true"]>.mb-preview-top>.mb-snapshot-toolbar{
+ flex:1 0 100%;justify-content:flex-start!important;
 }
 .mb-builder.mb-student-preview[data-sticky-lesson-tools="true"]>.mb-preview-top>.mb-preview-tools-row{
- flex:1 1 auto;width:auto!important;min-width:0;max-width:100%;min-height:40px!important;
+ flex:1 1 100%;width:100%!important;min-width:0;max-width:100%;min-height:40px!important;
 }
 .mb-builder.mb-student-preview[data-sticky-lesson-tools="true"][data-focus-mode="true"]>.mb-preview-top>.mb-preview-heading-row{
  display:none!important;
@@ -1149,5 +1154,6 @@ html[data-theme] .mb-builder.mb-student-preview .mb-student-body:is([data-previe
 @container (max-width:780px){
  .mb-builder.mb-student-preview[data-sticky-lesson-tools="true"]>.mb-preview-top>.mb-preview-heading-row,
  .mb-builder.mb-student-preview[data-sticky-lesson-tools="true"]>.mb-preview-top>.mb-preview-tools-row{flex-basis:100%;}
+ .mb-builder.mb-student-preview[data-sticky-lesson-tools="true"]>.mb-preview-top>.mb-snapshot-toolbar{flex:1 1 100%;justify-content:flex-start!important;}
  .mb-builder.mb-student-preview[data-sticky-lesson-tools="true"]>.mb-preview-top>.mb-preview-tools-row{justify-content:flex-start!important;}
 }
