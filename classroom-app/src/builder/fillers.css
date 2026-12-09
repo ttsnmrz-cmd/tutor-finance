@@ -101,3 +101,26 @@ html[data-theme="dark"] .mb-fillers{--filler-surface:#302a3d;--filler-soft:#3932
 @container(max-width:380px){.mb-fillers .mb-bingo-board[data-picture-mode=true] .mb-bingo-cell{min-height:64px!important;font-size:28px!important}.mb-fillers .mb-bingo-board[data-picture-mode=true] .mb-bingo-cell img{height:48px!important}}
 
 .mb-fillers .mb-bingo-lives{display:inline-flex;align-items:center;justify-content:flex-end;gap:3px;flex-wrap:wrap}
+
+/* Start instructions are secondary text, not the large drawn-word display. */
+.mb-fillers .mb-bingo-current[data-awaiting-start=true]{flex-direction:column;gap:4px;}
+.mb-fillers .mb-bingo-current .mb-bingo-start-hint{font-size:13px!important;font-weight:400;line-height:1.35;text-align:center;color:var(--filler-muted);}
+.mb-fillers .mb-bingo-current .mb-bingo-start{white-space:nowrap;max-width:100%;}
+.mb-fillers .mb-bingo-audio-error{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:6px;font-size:13px!important;line-height:1.35;color:var(--filler-muted);}
+.mb-fillers .mb-bingo-audio-error button{flex:none;}
+
+/* Keep the turn controls visible above the board, including narrow windows. */
+.mb-fillers .mb-bingo-draw-row[data-has-actions=true]{grid-template-columns:auto minmax(0,1fr) auto;align-items:center;}
+.mb-fillers .mb-bingo-draw-row[data-has-actions=true] .mb-bingo-actions{grid-column:1;grid-row:1;display:flex;flex-wrap:nowrap;justify-content:flex-start;align-items:center;gap:6px;min-width:0;}
+.mb-fillers .mb-bingo-draw-row[data-has-actions=true] .mb-bingo-current{grid-column:2;grid-row:1;}
+.mb-fillers .mb-bingo-draw-row[data-has-actions=true] .mb-bingo-progress{grid-column:3;grid-row:1;}
+.mb-fillers .mb-bingo-actions .mb-bingo-draw-button,.mb-fillers .mb-bingo-actions .mb-bingo-restart{box-sizing:border-box;height:36px!important;min-height:36px!important;max-height:36px;display:inline-flex;align-items:center;justify-content:center;line-height:1;flex:none;}
+.mb-fillers .mb-bingo-actions .mb-bingo-draw-button{padding:0 10px!important;}
+.mb-fillers .mb-bingo-actions .mb-bingo-restart{width:36px!important;min-width:36px!important;max-width:36px!important;padding:0!important;margin:0!important;}
+.mb-fillers .mb-bingo-actions .mb-bingo-restart svg{display:block;flex:none;margin:0;}
+@container(max-width:520px){
+ .mb-fillers .mb-bingo-draw-row[data-has-actions=true]{grid-template-columns:minmax(0,1fr) auto;}
+ .mb-fillers .mb-bingo-draw-row[data-has-actions=true] .mb-bingo-actions{grid-column:1;grid-row:1;}
+ .mb-fillers .mb-bingo-draw-row[data-has-actions=true] .mb-bingo-progress{grid-column:2;grid-row:1;}
+ .mb-fillers .mb-bingo-draw-row[data-has-actions=true] .mb-bingo-current{grid-column:1/-1;grid-row:2;}
+}
