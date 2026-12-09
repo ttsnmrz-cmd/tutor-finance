@@ -45,15 +45,21 @@ export function validProgress(g:BingoConfig,seed:string,value:unknown):value is 
  const b=boards(g,seed,p.round);
  return (['teacher','student'] as const).every(role=>{const m=role==='teacher'?p.teacherMarks:p.studentMarks;return Array.isArray(m)&&m.length<=b[role].length&&new Set(m).size===m.length&&m.every(i=>Number.isInteger(i)&&i>=0&&i<b[role].length&&p.called.includes(b[role][i][0]));});
 }
+// Classic Bingo can mark any called word; listening/lives require the current word.
+export function canMarkBingoWord(called:string[],word:string,strict:boolean){return strict?called.length>0&&called[called.length-1]===word:called.includes(word);}
 export function studentMark(g:BingoConfig,seed:string,p:GameProgress,turn:GameTurn):GameProgress{
  if(turn.round!==p.round||typeof turn.marked!=='boolean'||!Number.isInteger(turn.index))return p;
  const word=boards(g,seed,p.round).student[turn.index]?.[0];if(!word)return p;
+ const strict=g.listenOnly||!!g.lives;
+ const correct=canMarkBingoWord(p.called,word,strict);
+ if(strict&&turn.calledCount!==p.called.length)return p;
  if(turn.mistake!==undefined){
   const count=p.studentMistakes??0;
-  if(turn.mistake!==true||!g.lives||!p.called.length||p.called.includes(word)||!turn.marked||turn.calledCount!==p.called.length||turn.attempt!==count+1||count>=MAX_MISTAKES)return p;
+  if(turn.mistake!==true||!g.lives||!p.called.length||correct||p.studentMarks.includes(turn.index)||!turn.marked||turn.calledCount!==p.called.length||turn.attempt!==count+1||count>=MAX_MISTAKES)return p;
   return {...p,studentMistakes:count+1};
  }
- if(!p.called.includes(word))return p;
+ if(strict&&p.studentMarks.includes(turn.index))return p;
+ if(!correct||strict&&!turn.marked)return p;
  const marks=p.studentMarks.filter(i=>i!==turn.index);if(turn.marked)marks.push(turn.index);return {...p,studentMarks:marks};
 }
 
