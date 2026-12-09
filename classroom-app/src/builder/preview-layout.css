@@ -753,7 +753,7 @@ html[data-theme] .mb-builder.mb-student-preview .mb-preview-footer>button:is(.mb
 /* Inline choices: normalize paragraph and soft-break rhythm. The combined
    exercise selector outranks the generic rich-text paragraph spacing. */
 .mb-builder.mb-student-preview .mb-combined-element .mb-inline-preview .mb-inline-paragraph{
- line-height:2.35!important;
+ line-height:1.55!important;
 }
 .mb-builder.mb-student-preview .mb-combined-element .mb-inline-preview .mb-inline-paragraph :is(p,div:not([class]):not([data-callout]),li){
  font-size:inherit!important;
@@ -764,7 +764,7 @@ html[data-theme] .mb-builder.mb-student-preview .mb-preview-footer>button:is(.mb
  margin-block-end:0!important;
 }
 .mb-builder.mb-student-preview .mb-combined-element .mb-inline-preview .mb-inline-paragraph :is(p,div:not([class]):not([data-callout])):empty{
- min-height:2.35em;
+ min-height:1.55em;
 }
 /* Match the Builder breadcrumb; keep the material name in the path. */
 .mb-preview-breadcrumb .mb-builder-crumb-path{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0;max-width:100%;}
