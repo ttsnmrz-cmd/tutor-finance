@@ -11,9 +11,9 @@ test('optional Bingo lives count invalid student selections once and reset with 
 
 test('guarded Bingo uses authenticated sender, not recipient identity',()=>{assert.equal(acceptsGameSender({role:'teacher',studentId:null},true,'student-a'),true);assert.equal(acceptsGameSender({role:'teacher',studentId:'student-a'},true,'student-a'),false);assert.equal(acceptsGameSender({role:'student',studentId:'student-a'},false,'student-a'),true);assert.equal(acceptsGameSender({role:'student',studentId:'student-b'},false,'student-a'),false);assert.equal(acceptsGameSender({role:'student',studentId:'unknown'},false,'unknown'),false);});
 
-test('listening and lives require the latest word, including previously called distractors',()=>{
+test('all Bingo modes require the latest word, including previously called distractors',()=>{
  const seed='latest-word';
- for(const config of [{...g,listenOnly:true,lives:true},{...g,listenOnly:false,lives:true},{...g,listenOnly:true,lives:false}]){
+ for(const config of [{...g,listenOnly:true,lives:true},{...g,listenOnly:false,lives:true},{...g,listenOnly:true,lives:false},{...g,listenOnly:false,lives:false}]){
   const card=boards(config,seed,0).student;
   const old={...emptyProgress(),called:[card[0][0],card[1][0],card[2][0]],studentMarks:[0]};
   const turn={round:0,index:1,marked:true,calledCount:3};
@@ -28,7 +28,4 @@ test('listening and lives require the latest word, including previously called d
   assert.equal(correct.studentMistakes??0,error.studentMistakes??0);
   assert.equal(validProgress(config,seed,correct),true);
  }
- const classic={...g,listenOnly:false,lives:false},card=boards(classic,seed,0).student;
- const old={...emptyProgress(),called:[card[0][0],card[1][0]]};
- assert.deepEqual(studentMark(classic,seed,old,{round:0,index:0,marked:true}).studentMarks,[0]);
 });
