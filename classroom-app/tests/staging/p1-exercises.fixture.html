@@ -1540,6 +1540,22 @@ try{
   flushSync(()=>studentGame.querySelector('.mb-bingo-start').click());
   flushSync(()=>studentGame.querySelectorAll('.mb-bingo-cell')[index].click());
   check(played[edited.id].studentMarks.includes(index)&&!played[other.id],'student turn not isolated');
+  const strictBlock={...edited,game:{...edited.game,listenOnly:true,lives:true}};
+  const strictSeed='strict-fixture',strictCard=boards(strictBlock.game,strictSeed+':'+strictBlock.id,0).student;
+  let strictProgress={...emptyProgress(),called:[strictCard[0][0],strictCard[1][0],strictCard[2][0]]};
+  function StrictGameFixture(){const [progress,setProgress]=useState(strictProgress);return React.createElement(PlannedGameContext.Provider,{value:{seed:strictSeed,live:true,student:true,readOnly:false,states:{[strictBlock.id]:progress},update:(id,next,turn)=>{strictProgress=studentMark(strictBlock.game,strictSeed+':'+id,strictProgress,turn);setProgress(strictProgress);}}},React.createElement(PlannedGamePreview,{block:strictBlock}));}
+  mount(React.createElement(StrictGameFixture));
+  flushSync(()=>holder.querySelector('.mb-bingo-start').click());
+  const strictCells=()=>holder.querySelectorAll('.mb-bingo-cell');
+  flushSync(()=>strictCells()[0].click());
+  check(strictProgress.studentMistakes===1&&strictCells()[0].getAttribute('aria-pressed')==='false','previously drawn word must lose a heart without marking');
+  flushSync(()=>strictCells()[1].click());
+  check(strictProgress.studentMistakes===2&&strictCells()[1].getAttribute('aria-pressed')==='false','second previous word must also lose a heart');
+  flushSync(()=>strictCells()[2].click());
+  check(strictProgress.studentMarks.includes(2)&&strictProgress.studentMistakes===2,'current word must mark without losing a heart');
+  flushSync(()=>strictCells()[2].click());
+  check(strictProgress.studentMarks.includes(2)&&strictProgress.studentMistakes===2,'already marked cell must remain marked');
+
   const pictures={...edited,game:{...edited.game,mode:'pictures',pairs:edited.game.pairs.map(([word])=>[word,'🐱'])}};
   mount(React.createElement(PlannedGamePreview,{block:pictures}));
   const pictureCell=holder.querySelector('.mb-bingo-board[data-picture-mode="true"] .mb-bingo-cell');
