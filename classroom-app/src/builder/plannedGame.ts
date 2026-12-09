@@ -47,7 +47,8 @@ export function validProgress(g:BingoConfig,seed:string,value:unknown):value is 
  return (['teacher','student'] as const).every(role=>{const m=role==='teacher'?p.teacherMarks:p.studentMarks;return Array.isArray(m)&&m.length<=b[role].length&&new Set(m).size===m.length&&m.every(i=>Number.isInteger(i)&&i>=0&&i<b[role].length&&p.called.includes(b[role][i][0]));});
 }
 // A final draw remains answerable until matched, absent from the card, or explicitly ended.
-export function bingoRoundComplete(called:string[],pool:string[][],card:string[][],marks:number[],finished?:boolean){
+export function bingoRoundComplete(called:string[],pool:string[][],card:string[][],marks:number[],finished?:boolean,mistakes?:number){
+ if(mistakes!==undefined&&mistakes>=MAX_MISTAKES)return true;
  if(!called.length||called.length!==pool.length)return false;
  const index=card.findIndex(pair=>pair[0]===called[called.length-1]);
  return !!finished||index<0||marks.includes(index);
@@ -57,7 +58,7 @@ export function canMarkBingoWord(called:string[],word:string){return called.leng
 export function studentMark(g:BingoConfig,seed:string,p:GameProgress,turn:GameTurn):GameProgress{
  if(turn.round!==p.round||typeof turn.marked!=='boolean'||!Number.isInteger(turn.index))return p;
  const card=boards(g,seed,p.round).student;
- if(bingoRoundComplete(p.called,g.pairs,card,p.studentMarks,p.finished))return p;
+ if(bingoRoundComplete(p.called,g.pairs,card,p.studentMarks,p.finished,g.lives?p.studentMistakes:undefined))return p;
  const word=card[turn.index]?.[0];if(!word)return p;
  const correct=canMarkBingoWord(p.called,word);
  if(turn.calledCount!==p.called.length)return p;
