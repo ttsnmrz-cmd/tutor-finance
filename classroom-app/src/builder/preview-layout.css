@@ -168,6 +168,18 @@
 .mb-builder.mb-student-preview .mb-combined-element>h2{
  font-size:clamp(21px,1.65vw,27px)!important;line-height:1.3!important;margin:0 0 18px!important;
 }
+/* Plain reading/instructions use the same compact rhythm at every reading scale.
+   Answer-field paragraphs retain their separate spacing for interactive controls. */
+.mb-builder.mb-student-preview .mb-combined-element :is(.mb-student-text,.mb-student-instruction,.mb-preview-text):not(:has(.mb-preview-gap,.mb-free-answer-field)),
+.mb-builder.mb-student-preview .mb-combined-element :is(.mb-student-text,.mb-student-instruction,.mb-preview-text):not(:has(.mb-preview-gap,.mb-free-answer-field)) :is(p,div:not([class]),li,td,th){
+ line-height:1.55!important;
+}
+.mb-builder.mb-student-preview .mb-combined-element :is(.mb-student-text,.mb-student-instruction,.mb-preview-text):not(:has(.mb-preview-gap,.mb-free-answer-field)) :is(p,div:not([class]):not([data-callout])){
+ margin-block:0!important;
+}
+.mb-builder.mb-student-preview .mb-combined-element :is(.mb-student-text,.mb-student-instruction,.mb-preview-text):not(:has(.mb-preview-gap,.mb-free-answer-field)) :is(p,div:not([class]):not([data-callout])) + :is(p,div:not([class]):not([data-callout])){
+ margin-block-start:.4em!important;
+}
 /* Flex preview must reserve a stable Live Notes column, regardless of exercise length. */
 .mb-builder.mb-student-preview .mb-preview-workspace>.mb-student-card{
  flex:1 1 0%!important;min-width:0!important;width:0!important;
