@@ -448,6 +448,20 @@ try{
   verifyStatusGeometry('warning status');
   const warningRect=statusDetails.querySelector('.pp-live-status-popover').getBoundingClientRect();check(warningRect.width>100&&warningRect.left>=0&&warningRect.right<=innerWidth+2,theme+' warning popover clipped');
   statusSlot.replaceChildren();verifyStatusGeometry('removed status');
+  // Shared answer status keeps text and retry visible even at tablet widths.
+  statusSlot.innerHTML='<span class="mb-shared-sync" data-status="saved" role="status"><span aria-hidden="true"></span><span class="mb-sync-label">Сохранено</span></span>';
+  const sharedStatus=statusSlot.firstElementChild,sharedLabel=sharedStatus.querySelector('.mb-sync-label');
+  const sharedBounds=sharedStatus.getBoundingClientRect(),slotBounds=statusSlot.getBoundingClientRect(),labelBounds=sharedLabel.getBoundingClientRect();
+  check(slotBounds.width>=132&&sharedBounds.width>=132&&labelBounds.width>40&&getComputedStyle(sharedLabel).clipPath==='none',theme+' shared save label hidden at '+innerWidth);
+  check(labelBounds.left>=sharedBounds.left&&labelBounds.right<=sharedBounds.right+1&&sharedBounds.right<=innerWidth+2,theme+' shared save label clipped');
+  const sharedRects=stableControls.map(el=>el.getBoundingClientRect());
+  sharedStatus.dataset.status='error';sharedStatus.dataset.retry='true';
+  sharedStatus.innerHTML='<span aria-hidden="true"></span><button type="button" class="mb-sync-retry"><span class="mb-sync-retry-label">Нет синхронизации</span><span class="mb-sync-retry-action">Повторить</span></button>';
+  const retry=sharedStatus.querySelector('button'),retryText=retry.querySelector('.mb-sync-retry-action');
+  check(retry.getBoundingClientRect().width>40&&retryText.getBoundingClientRect().width>30&&getComputedStyle(retryText).clipPath==='none',theme+' shared retry hidden at '+innerWidth);
+  check(Math.abs(sharedStatus.getBoundingClientRect().width-sharedBounds.width)<2,theme+' shared retry changed slot width');
+  stableControls.forEach((el,i)=>{const rect=el.getBoundingClientRect();for(const key of ['left','top','width','height'])check(Math.abs(rect[key]-sharedRects[i][key])<2,theme+' shared retry moved '+i+' '+key);});
+  statusSlot.replaceChildren();verifyStatusGeometry('removed shared status');
   const learnerNavs=[...exerciseCard.querySelectorAll('.mb-lesson-navigation')];
   check(learnerNavs.length===2,theme+' learner requires two navigation bars inside the card');
   for(const nav of learnerNavs){

@@ -495,11 +495,3 @@ html[data-theme="dark"] .mb-shared-sync:is([data-status="error"],[data-status="c
 .mb-shared-sync>.mb-sync-retry:focus-visible{outline:2px solid currentColor;outline-offset:-2px}
 .mb-shared-sync>.mb-sync-retry:disabled{opacity:.65;cursor:wait}
 html[data-theme="dark"] .mb-shared-sync>.mb-sync-retry{color:#f59595!important}
-@media(max-width:1180px){
- #student-live-material[data-compact-student-live] [data-pp-live-status] .mb-shared-sync{flex:0 0 36px;width:36px;min-width:36px;max-width:36px;height:36px;justify-content:center;gap:0}
- #student-live-material[data-compact-student-live] [data-pp-live-status] .mb-sync-label{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
- #student-live-material[data-compact-student-live] [data-pp-live-status] .mb-shared-sync[data-retry="true"]>span:first-child{display:none}
- #student-live-material[data-compact-student-live] [data-pp-live-status] .mb-shared-sync>.mb-sync-retry{width:36px!important;height:36px!important;align-items:center}
- #student-live-material[data-compact-student-live] [data-pp-live-status] .mb-sync-retry>span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
- #student-live-material[data-compact-student-live] [data-pp-live-status] .mb-sync-retry::before{content:"↻";font-size:21px;font-weight:700;line-height:1}
-}

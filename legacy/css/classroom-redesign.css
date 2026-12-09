@@ -2491,6 +2491,12 @@ html[data-theme] #student-live-material[data-compact-student-live] .pp-student-l
 html[data-theme] #student-live-material[data-compact-student-live] .pp-student-live-header [data-pp-live-status]{
  flex:0 0 190px;width:190px;height:36px;min-width:0;display:flex;align-items:center;justify-content:flex-end;
 }
+/* Shared answer status must remain readable in narrow learner windows.
+   Keep the same slot for saved, saving and retry; only the legacy details
+   trigger may collapse to an icon. */
+html[data-theme] #student-live-material[data-compact-student-live] .pp-student-live-header [data-pp-live-status]:has(>.mb-shared-sync){
+ flex:0 0 132px;width:132px;min-width:132px;justify-content:flex-start;
+}
 html[data-theme] #student-live-material[data-compact-student-live] .pp-student-live-header .pp-live-status{
  width:100%;min-width:0;position:static;
 }
