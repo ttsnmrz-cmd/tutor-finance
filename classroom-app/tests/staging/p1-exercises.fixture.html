@@ -179,10 +179,20 @@ try{
   const header=await waitFor(()=>holder.querySelector('[data-header-click-toggle="true"]'),'clickable header missing');
   flushSync(()=>header.click());
   check(holder.querySelector('.mb-student-preview').dataset.focusMode==='true','empty header click did not collapse');
+  const tools=header.querySelector('.mb-preview-tools-row'),logo=tools.querySelector('.mb-focus-brand');
+  check(logo,'collapsed teacher header lost logo');
+  const bounds=tools.getBoundingClientRect(),brandBounds=logo.getBoundingClientRect();
+  check(Math.abs(bounds.left-brandBounds.left)<=2,'collapsed logo is not anchored to left edge');
+
   flushSync(()=>holder.querySelector('.mb-preview-timer button').click());
   check(holder.querySelector('.mb-student-preview').dataset.focusMode==='true','timer click toggled header');
   flushSync(()=>header.click());
   check(holder.querySelector('.mb-student-preview').dataset.focusMode!=='true','empty header click did not expand');
+  const expanded=header.querySelector('.mb-preview-heading-row');
+  check(expanded&&getComputedStyle(expanded).display!=='none','expanded title did not return');
+  check(!header.querySelector('.mb-focus-brand'),'duplicate logo in expanded header');
+  check(getComputedStyle(header).flexDirection==='row','expanded header forces unnecessary vertical rows');
+
   mount(React.createElement('div'));
   localStorage.removeItem(scope+':timer');
   if(prior===null)localStorage.removeItem('pp-preview-focus:teacher:lesson');else localStorage.setItem('pp-preview-focus:teacher:lesson',prior);
