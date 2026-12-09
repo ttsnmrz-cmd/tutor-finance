@@ -1,6 +1,6 @@
 import {localizedExerciseType} from './exerciseTypeMessages';
 import {guardedClassroomChannel} from '../live/guardedChannel';
-import {confirmAction} from '../ui/appDialog';
+import {appDialog,confirmAction} from '../ui/appDialog';
 import type {ReactNode} from 'react';
 import {createPortal} from 'react-dom';
 import {ExerciseResetButton} from './ExerciseResetButton';
@@ -216,10 +216,17 @@ function ExercisePreviewSession({plan,selected,onBack,onEditSource,onNavigate,on
   const progress=transport.current;
   if(!progress)return;
   finishLock.current=true;
-  setFinishBusy(true);
-  setFinishMessage('');
   let requestId:string|null=null,completed=false;
   try{
+   const copy={
+    ru:{title:'Завершить урок?',message:'Заметки и синхронизированные ответы будут сохранены. Занятие станет доступно только для просмотра. Если ученик уже отключился или потерял связь, в историю попадут только ответы, полученные сервером; остальные могут остаться в его браузере.',cancel:'Отмена',finish:'Завершить урок'},
+    en:{title:'Finish lesson?',message:'Notes and synced answers will be saved. The lesson will become read-only. If a student has left or lost connection, only answers received by the server will be included in the lesson history; other answers may remain in their browser.',cancel:'Cancel',finish:'Finish lesson'},
+    pl:{title:'Zakończyć lekcję?',message:'Notatki i zsynchronizowane odpowiedzi zostaną zapisane. Lekcja będzie dostępna tylko do odczytu. Jeśli uczeń wyszedł lub utracił połączenie, historia obejmie tylko odpowiedzi odebrane przez serwer; pozostałe mogą zostać w jego przeglądarce.',cancel:'Anuluj',finish:'Zakończ lekcję'}
+   }[getLanguage()];
+   if(await appDialog(copy.title,copy.message,[{value:'cancel',label:copy.cancel},{value:'ok',label:copy.finish,primary:true}])!=='ok')return;
+   if(transport.current!==progress)return;
+   setFinishBusy(true);
+   setFinishMessage('');
    if(!await flushLiveNotes(viewportRef.current)){setFinishMessage(ru?'Не удалось сохранить заметки. Повторите сохранение перед завершением урока.':'Could not save notes. Retry saving before finishing the lesson.');return;}
    if(progress.hasPending())await progress.retry();
    const revision=progress.confirmedRevision();
@@ -245,10 +252,8 @@ function ExercisePreviewSession({plan,selected,onBack,onEditSource,onNavigate,on
      await new Promise(resolve=>setTimeout(resolve,150));
     }
     const unconfirmed=ids.filter(id=>!replies.ready.has(id));
-    if(unconfirmed.length&&!await confirmAction(ru
-     ? 'Не все ученики подтвердили сохранение. Можно завершить урок по последним версиям на сервере. Несохранённые ответы могут остаться только в браузере ученика.'
-     : 'Some students have not confirmed saving. You can finish using the last versions on the server. Unsaved answers may remain only in the student’s browser.',
-     ru?'Завершить по серверному прогрессу?':'Finish with server progress?'))return;
+    // The initial confirmation explicitly covers the offline fallback.
+    // Keep revision checks and the server's acknowledgement contract intact.
     if(transport.current!==progress||finishReplies.current!==replies)throw {code:'PT409'};
     const {data:latest,error:latestError}=await supabase.rpc('get_snapshot_finish_state',{p_session_id:liveSessionId});
     if(latestError)throw latestError;
