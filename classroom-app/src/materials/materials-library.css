@@ -532,10 +532,22 @@ body:has([data-pp-app-loader]) .ml-restore-loading{visibility:hidden;}
 
 /* On the root page the heading already identifies the location. Keep library
    tabs in that same row; allow wrapping on narrower workspaces. */
-.ml-preview .ml-root-title-row{display:flex!important;flex-wrap:wrap!important;align-items:center!important;gap:8px 12px!important;}
-.ml-preview .ml-root-title-row>.ml-library-tabs{flex:1 1 auto;min-width:0;}
-.ml-preview .ml-root-title-row>.ml-library-actions{margin-inline-start:auto;}
-@container workspace (max-width:680px){.ml-preview .ml-root-title-row>.ml-library-tabs{order:1;flex:1 1 100%;justify-content:flex-start;margin-inline-start:0;}}
+/* Root header uses the available workspace width, not the browser viewport.
+   Never let the tabs and action icons squeeze the title into single letters. */
+.ml-preview .ml-root-title-row{display:grid!important;grid-template-columns:max-content minmax(0,1fr) max-content;grid-template-areas:"heading tabs actions";align-items:center!important;gap:8px 12px!important;}
+.ml-preview .ml-root-title-row>div:first-child{grid-area:heading;min-width:0;max-width:100%;}
+.ml-preview .ml-root-title-row h1{display:block;white-space:nowrap;overflow-wrap:normal;word-break:normal;}
+.ml-preview .ml-root-title-row>.ml-library-tabs{grid-area:tabs;min-width:0;max-width:100%;margin-inline-start:0;}
+.ml-preview .ml-root-title-row>.ml-library-actions{grid-area:actions;justify-self:end;margin-inline-start:0;}
+@container workspace (max-width:950px){
+ .ml-preview .ml-root-title-row{grid-template-columns:minmax(0,1fr) max-content;grid-template-areas:"heading actions" "tabs tabs";}
+ .ml-preview .ml-root-title-row>.ml-library-tabs{justify-content:flex-start;}
+}
+@container workspace (max-width:360px){
+ .ml-preview .ml-root-title-row{grid-template-columns:minmax(0,1fr);grid-template-areas:"heading" "actions" "tabs";}
+ .ml-preview .ml-root-title-row>.ml-library-actions{justify-self:start;}
+ .ml-preview .ml-root-title-row h1{white-space:normal;overflow-wrap:normal;}
+}
 
 /* Keep the material loading placeholder inside the workspace; reuse library skeleton tokens. */
 .ml-material-skeleton{min-height:320px;padding:12px;}.ml-material-skeleton-columns{display:grid;grid-template-columns:minmax(140px,1fr) minmax(0,3fr);gap:16px;}.ml-material-skeleton-columns>div{border:1px solid var(--line);border-radius:8px;padding:10px;}.ml-material-skeleton-columns>div:last-child .ml-skeleton-row span{width:72%;}@media(max-width:600px){.ml-material-skeleton-columns{grid-template-columns:1fr;}.ml-material-skeleton-columns>div:first-child{display:none;}}
