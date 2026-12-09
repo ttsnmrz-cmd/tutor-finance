@@ -124,3 +124,6 @@ html[data-theme="dark"] .mb-fillers{--filler-surface:#302a3d;--filler-soft:#3932
  .mb-fillers .mb-bingo-draw-row[data-has-actions=true] .mb-bingo-progress{grid-column:2;grid-row:1;}
  .mb-fillers .mb-bingo-draw-row[data-has-actions=true] .mb-bingo-current{grid-column:1/-1;grid-row:2;}
 }
+
+.mb-fillers .mb-bingo-round-result{display:flex;flex-direction:column;align-items:center;text-align:center;gap:4px;min-width:0;}
+.mb-fillers .mb-bingo-round-result span{font-size:13px!important;font-weight:400;line-height:1.35;color:var(--filler-muted);}
