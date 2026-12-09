@@ -78,7 +78,7 @@ export function PlannedGamePreview({block}:{block:Block}){
   if(readOnly||!g.lives||(!student&&live)||!p.called.length||(p.studentMistakes??0)>=MAX_MISTAKES)return;
   const count=p.studentMistakes??0;
   if(student){const turn:GameTurn={round:p.round,index,marked:true,mistake:true,calledCount:p.called.length,attempt:count+1};const next=studentMark(g,seed,p,turn);if(next!==p)update(next,turn);}
-  else if(!canMarkBingoWord(p.called,state.teacher[index]?.[0],g.listenOnly||!!g.lives))update({...p,studentMistakes:count+1});
+  else if(!canMarkBingoWord(p.called,state.teacher[index]?.[0]))update({...p,studentMistakes:count+1});
  }
  return <div className="mb-fillers pp-planned-game">{(block.content.trim()||formatOf(block,'content',block.content))&&<div className="mb-student-text"><FormattedText text={block.content} html={formatOf(block,'content',block.content)}/></div>}<Bingo state={state} studentMode={student} solo={!live} readOnly={readOnly} showSettings={false} mistakes={g.lives?(p.studentMistakes??0):undefined} onMistake={mistake} onNewRound={()=>update(emptyProgress(p.round+1))} onChange={change}/></div>;
 }
