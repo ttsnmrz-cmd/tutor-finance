@@ -1040,7 +1040,7 @@ html[data-theme="dark"] .mb-builder .mb-student-presence[data-present="true"] .m
 .mb-builder.mb-student-preview .mb-preview-tools-row>.mb-shared-sync{order:1!important;margin-inline-start:8px;margin-inline-end:auto;cursor:default;}
 
 /* Empty teacher header surface toggles focus mode. Keyboard access remains. */
-.mb-builder.mb-student-preview .mb-preview-top[data-header-click-toggle="true"]{cursor:pointer}
+.mb-builder.mb-student-preview .mb-preview-top[data-header-click-toggle="true"]>.mb-preview-tools-row{cursor:pointer}
 .mb-builder.mb-student-preview .mb-preview-top[data-header-click-toggle="true"] :is(button,input,select,textarea,a,label,[role="button"]){cursor:revert}
 .mb-builder.mb-student-preview .mb-preview-top[data-header-click-toggle="true"] .pp-header-keyboard-toggle,
 html[data-theme] #teacher-app .mb-builder.mb-student-preview .mb-preview-top .mb-preview-tools-row>button.pp-header-keyboard-toggle{
