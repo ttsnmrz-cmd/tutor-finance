@@ -223,6 +223,36 @@ function ppHealthDeltaFormat(m,value,format) {
   }
   return format(value);
 }
+// Plot only real measured values. Never join separate billing periods or
+// bridge a decreasing cumulative counter; the numeric history remains available.
+function ppHealthHistoryChart(m,points,format){
+ const rows=points.filter(p=>Number.isFinite(Date.parse(p.measured_at))&&Number.isFinite(p.value)).slice().sort((a,b)=>Date.parse(a.measured_at)-Date.parse(b.measured_at));
+ if(rows.length<2)return null;
+ const segments=[];
+ for(const point of rows){
+  const segment=segments.at(-1),prev=segment?.at(-1);
+  if(!prev||(ppHealthPeriodMetrics.has(m.id)&&(!ppHealthSamePeriod(prev,point)||point.value<prev.value)))segments.push([point]);else segment.push(point);
+ }
+ if(!segments.some(s=>s.length>=2))return null;
+ const minTime=Date.parse(rows[0].measured_at),maxTime=Date.parse(rows.at(-1).measured_at);
+ if(maxTime<=minTime)return null;
+ const high=Math.max(1,...rows.map(p=>p.value));
+ const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');
+ const el=(tag,attrs)=>{const n=document.createElementNS(ns,tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,String(v));return n;};
+ svg.setAttribute('viewBox','0 0 280 92');svg.setAttribute('role','img');
+ svg.setAttribute('aria-label',m.label+' · '+ppAdminTr('Recorded usage history','История фактических замеров')+' · '+rows.map(p=>ppAdminDate(p.measured_at)+': '+format(p.value)).join('; '));
+ const x=p=>5+270*(Date.parse(p.measured_at)-minTime)/(maxTime-minTime),y=p=>86-80*p.value/high;
+ for(const v of [6,46,86])svg.append(el('line',{x1:5,x2:275,y1:v,y2:v,stroke:'var(--health-border)','stroke-width':1}));
+ for(const segment of segments){
+  if(segment.length>=2)svg.append(el('polyline',{points:segment.map(p=>x(p)+','+y(p)).join(' '),fill:'none',stroke:'var(--health-accent)','stroke-width':2,'stroke-linecap':'round','stroke-linejoin':'round','data-history-series':'true'}));
+  for(const p of segment){const dot=el('circle',{cx:x(p),cy:y(p),r:2.6,fill:'var(--health-accent)'});const title=el('title',{});title.textContent=ppAdminDate(p.measured_at)+' · '+format(p.value);dot.append(title);svg.append(dot);}
+ }
+ const wrap=ppAdminEl('div','pp-health-history-chart');
+ const caption=ppAdminEl('div','pp-health-chart-caption');
+ caption.append(ppAdminEl('span','',ppAdminTr('Recorded usage','Фактические замеры')),ppAdminEl('strong','',format(high)));
+ const dates=ppAdminEl('div','pp-health-chart-caption');dates.append(ppAdminEl('span','',ppHealthDateShort(rows[0].measured_at)),ppAdminEl('span','',ppHealthDateShort(rows.at(-1).measured_at)));
+ wrap.append(caption,svg,dates);return wrap;
+}
 function ppHealthTrendDetails(m,format,history,days=1) {
   const now=Date.now(),trend=ppHealthTrend(m,history,now,days);
   const daily=days===1?trend:ppHealthTrend(m,history,now,1);
@@ -248,6 +278,7 @@ function ppHealthTrendDetails(m,format,history,days=1) {
     const points=trend.points.filter(p=>latest-Date.parse(p.measured_at)<=days*ppHealthDay);
     if(trend.base&&!points.some(p=>p.measured_at===trend.base.measured_at))points.unshift(trend.base);
     if(!points.length){list.append(ppAdminEl('p','pp-admin-muted',ppAdminTr('No comparable samples yet','Пока нет сопоставимых снимков')));return;}
+    const chart=ppHealthHistoryChart(m,points,format);if(chart)list.append(chart);
     // Compare adjacent verified observations, label their actual elapsed time.
     // Never compare across billing resets or decreasing period counters.
     const all=trend.points;
@@ -746,6 +777,7 @@ function ppHealthRow(data,metric,history,days=1,compare='none',plan='unknown') {
     const quickStatus=primaryState==='unavailable'||(current&&!current.limit)?'unavailable':isProblem?primary.status:primaryState==='stale'?'stale':primary?.status||badgeStatus||'normal';
     item.dataset.quickStatus=quickStatus;
     const flag=ppAdminEl('span','pp-health-quick-flag');flag.dataset.status=quickStatus;
+    if(primaryState==='stale')item.dataset.quickStale='true';
     const label=quickStatus==='unavailable'?ppAdminTr('No data','Нет данных'):isProblem?ppAdminTr(...ppHealthLabels[quickStatus])+(primaryState==='stale'?' · '+ppAdminTr('Stale','Устарело'):current&&!current.matches?' · '+ppAdminTr('Estimate','Расчёт'):''):quickStatus==='stale'?ppAdminTr('Stale','Устарело'):current&&!current.matches?ppAdminTr('Estimate','Расчёт'):'';
     flag.textContent=label;
     if(label)dd.insertBefore(flag,dd.querySelector('.pp-health-comparison-section'));
@@ -792,6 +824,7 @@ function ppHealthOverview(data,plan='unknown',fairCleared='') {
   const alertSummary=ppAdminEl('summary','pp-health-alert-summary');
   alertSummary.dataset.severity=alerts.dataset.severity;
   alertSummary.append(ppAdminEl('span','',hasWarnings?'⚠ '+(problems.length+estimates.length)+' '+ppAdminTr('warnings','предупр.'):ppAdminTr('Status','Статус')),ppAdminEl('span','pp-admin-muted',unknown?unknown+' '+ppAdminTr('stale / missing','устар. / нет данных'):''));
+  if(showFair)alertSummary.append(ppAdminEl('span','pp-health-fair-indicator','Fair Use · '+ppHealthDateShort(data.observations.fair_use.event_at)));
   disclosure.append(alertSummary,alerts);top.append(disclosure);
   if(showFair){
     const dl=ppAdminEl('dl','');

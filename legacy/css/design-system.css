@@ -1941,3 +1941,11 @@ html[data-theme="dark"] .pp-health-page{--health-primary-surface:#443650;--healt
 .pp-health-quick .pp-health-progress{margin:2px 0}
 .pp-health-quick .pp-health-reference-head{gap:3px 7px}
 @container(max-width:460px){.pp-health-card.quota dl{grid-template-columns:1fr}.pp-health-summary-panel>.pp-health-billing{flex-basis:100%}}
+
+.pp-health-history-chart{display:grid;gap:4px;padding:7px 0;margin:3px 0 5px;min-width:0}
+.pp-health-history-chart svg{display:block;width:100%;height:auto;max-height:130px;overflow:visible}
+.pp-health-chart-caption{display:flex;justify-content:space-between;align-items:baseline;gap:4px;flex-wrap:wrap;font-size:10px;color:var(--health-muted)}
+.pp-health-fair-indicator{font-size:10px;color:var(--health-muted)}
+.pp-health-quick .pp-health-card-details:not([open]){height:0;margin-top:-4px}
+.pp-health-quick:has(.pp-health-card-details[open]) .pp-health-comparison-section{border-radius:0;margin-bottom:0}
+.pp-health-quick .pp-health-card-details[open]{height:auto}

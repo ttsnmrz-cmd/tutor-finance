@@ -371,6 +371,12 @@ const supabaseClient={supabaseUrl:'https://synthetic.invalid',rpc:async name=>{
   const predicted=ppHealthTrend(measured,archive,clock);
   check(predicted.forecast && Date.parse(predicted.forecast)<Date.parse(period),'forecast missing');
   check(predicted.anomaly===true,'unusual growth missing');
+  const chart=ppHealthHistoryChart(measured,predicted.points,ppAdminFmt);
+  check(chart?.querySelectorAll('circle').length===5&&chart.querySelectorAll('polyline').length===1,'chart did not use measured points');
+  check(ppHealthHistoryChart(measured,[sample(1,35)],ppAdminFmt)===null,'chart fabricated history');
+  const splitChart=ppHealthHistoryChart(measured,[{...sample(4,5),reset_at:ts(3)},{...sample(3,10),reset_at:ts(3)},sample(2,30),sample(1,35)],ppAdminFmt);
+  check(splitChart?.querySelectorAll('polyline').length===2,'chart crossed billing reset');
+  check(ppHealthHistoryChart(measured,[sample(2,50),sample(1,20)],ppAdminFmt)===null,'chart crossed counter decrease');
   check(ppHealthTrend(measured,{series:{egress_uncached:[sample(1,35)]}},clock).forecast===undefined,'forecast from one baseline');
   const stale=ppHealthModel({measured_at:ts(3),database_bytes:512},metric,clock);
   check(ppHealthTrend(stale,{series:{database_bytes:[{measured_at:ts(4),value:1024}]}},clock).status==='unavailable','stale current compared');
