@@ -77,5 +77,5 @@ $a$||anchor;
  END IF;
 $a$||anchor;
  EXECUTE replace(original,anchor,replacement);
-END $;
+END $$;
 COMMIT;
