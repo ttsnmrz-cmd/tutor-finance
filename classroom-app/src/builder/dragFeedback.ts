@@ -6,9 +6,9 @@ export function useDragFeedback(){
  function clear(){ghost.current?.remove();ghost.current=null;}
  useEffect(()=>()=>{ghost.current?.remove();ghost.current=null;},[]);
  function create(source:HTMLElement,text:string){
-  clear();const el=document.createElement('span'),s=getComputedStyle(source);
+  clear();const el=document.createElement('span'),s=getComputedStyle(source),rect=source.getBoundingClientRect();
   el.className='mb-exercise-drag-feedback';el.setAttribute('aria-hidden','true');el.textContent=text;
-  Object.assign(el.style,{position:'fixed',zIndex:'2147483647',pointerEvents:'none',userSelect:'none',display:'inline-block',boxSizing:'border-box',fontFamily:s.fontFamily,fontSize:s.fontSize,fontWeight:s.fontWeight,lineHeight:'1.5',background:document.documentElement.dataset.theme==='dark'?'#514160':'#fff',color:document.documentElement.dataset.theme==='dark'?'#f7f0fc':'#292333',border:'2px solid #9277b5',borderRadius:'10px',padding:'6px 12px',boxShadow:'0 4px 12px #0004',whiteSpace:'normal',overflowWrap:'anywhere',maxWidth:'min(440px, 85vw)'});
+  Object.assign(el.style,{position:'fixed',zIndex:'2147483647',pointerEvents:'none',userSelect:'none',display:'inline-flex',alignItems:'center',justifyContent:'center',boxSizing:'border-box',fontFamily:s.fontFamily,fontSize:s.fontSize,fontWeight:s.fontWeight,lineHeight:s.lineHeight,background:document.documentElement.dataset.theme==='dark'?'#514160':'#fff',color:document.documentElement.dataset.theme==='dark'?'#f7f0fc':'#292333',border:'2px solid #9277b5',borderRadius:s.borderRadius,padding:s.padding,borderWidth:s.borderWidth,boxShadow:'0 4px 12px #0004',whiteSpace:'normal',overflowWrap:'anywhere',width:rect.width+'px',height:rect.height+'px',maxWidth:'none'});
   document.body.append(el);ghost.current=el;return el;
  }
  function position(el:HTMLElement,x:number,y:number){el.style.left=Math.max(0,Math.min(x-el.offsetWidth/2,window.innerWidth-el.offsetWidth-4))+'px';el.style.top=Math.max(0,Math.min(y-el.offsetHeight/2,window.innerHeight-el.offsetHeight-4))+'px';}
