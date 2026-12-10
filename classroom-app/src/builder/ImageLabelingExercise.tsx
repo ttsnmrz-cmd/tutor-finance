@@ -117,7 +117,7 @@ export function ImageLabelingPreview({block,scope,teacherHints=false}:{block:Blo
   Object.assign(el.style,{position:'fixed',zIndex:'2147483647',pointerEvents:'none',userSelect:'none',display:'inline-block',boxSizing:'border-box',fontFamily:style.fontFamily,fontSize:style.fontSize,fontWeight:style.fontWeight,lineHeight:'1.25',color:style.color,backgroundColor:style.backgroundColor==='rgba(0, 0, 0, 0)'?(document.documentElement.dataset.theme==='dark'?'#41354e':'#fff'):style.backgroundColor,border:'2px solid #9277b5',borderRadius:'10px',padding:'6px 12px',boxShadow:'0 4px 12px #0004',whiteSpace:'normal',maxWidth:'min(300px, 85vw)'});
   document.body.append(el);dragLabel.current=el;return el;
  }
- function positionDragLabel(el:HTMLElement,x:number,y:number){el.style.left=Math.max(0,Math.min(x+12,window.innerWidth-el.offsetWidth-4))+'px';el.style.top=Math.max(0,Math.min(y+12,window.innerHeight-el.offsetHeight-4))+'px';}
+ function positionDragLabel(el:HTMLElement,x:number,y:number){el.style.left=Math.max(0,Math.min(x-el.offsetWidth/2,window.innerWidth-el.offsetWidth-4))+'px';el.style.top=Math.max(0,Math.min(y-el.offsetHeight/2,window.innerHeight-el.offsetHeight-4))+'px';}
  function touchHandlers(index:number){
   return {
    onPointerDown(e:React.PointerEvent<HTMLButtonElement>){
@@ -152,7 +152,7 @@ export function ImageLabelingPreview({block,scope,teacherHints=false}:{block:Blo
   // Native drag image tracks the cursor even outside the image and does not intercept drops.
   const label=makeDragLabel(e.currentTarget);
   positionDragLabel(label,e.clientX,e.clientY);
-  e.dataTransfer.setDragImage(label,-12,-12);
+  e.dataTransfer.setDragImage(label,Math.round(label.offsetWidth/2),Math.round(label.offsetHeight/2));
   requestAnimationFrame(()=>{if(dragLabel.current===label)clearDragLabel();});
  }
  function endDrag(){dragged.current=null;clearDragLabel();}

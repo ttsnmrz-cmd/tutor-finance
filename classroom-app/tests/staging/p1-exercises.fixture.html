@@ -1231,7 +1231,7 @@ try{
   let ghost=null,offset=null;
   transfer.setDragImage=(el,x,y)=>{ghost=el;offset=[x,y];};
   flushSync(()=>tile.dispatchEvent(new DragEvent('dragstart',{bubbles:true,cancelable:true,dataTransfer:transfer,clientX:40,clientY:40})));
-  check(ghost?.textContent===tile.textContent&&ghost.isConnected&&getComputedStyle(ghost).pointerEvents==='none'&&offset?.[0]===-12,'image label drag preview missing or intercepts drop');
+  check(ghost?.textContent===tile.textContent&&ghost.isConnected&&getComputedStyle(ghost).pointerEvents==='none'&&offset?.[0]===Math.round(ghost.offsetWidth/2)&&offset?.[1]===Math.round(ghost.offsetHeight/2),'image label drag preview missing or intercepts drop');
   flushSync(()=>tile.dispatchEvent(new DragEvent('dragend',{bubbles:true,dataTransfer:transfer})));
   check(!document.querySelector('.mb-image-label-drag-preview')&&!holder.querySelector('.mb-image-label-placed'),'cancelled drag leaked preview or changed placement');
   tile.setPointerCapture=()=>{};

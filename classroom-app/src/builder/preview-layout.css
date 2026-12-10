@@ -1170,7 +1170,7 @@ html[data-theme] .mb-builder.mb-student-preview .mb-student-body:is([data-previe
 .mb-builder.mb-student-preview .mb-student-body .mb-choice-answer{margin-block-end:var(--pp-answer-row-gap)!important;}
 
 /* Full-width answer: separate text rhythm from control row. */
-.mb-builder.mb-student-preview .mb-student-body .mb-typed-gap-text .mb-typed-field-block{display:block!important;width:100%;max-width:100%;line-height:1!important;vertical-align:top!important;margin:0 0 1em!important;}
+.mb-builder.mb-student-preview .mb-student-body .mb-typed-gap-text .mb-typed-field-block{display:block!important;width:100%;max-width:100%;line-height:1!important;vertical-align:top!important;margin:.25em 0 1em!important;}
 .mb-builder.mb-student-preview .mb-student-body .mb-typed-gap-text .mb-typed-field-block .mb-typed-answer{margin-block:0!important;vertical-align:top!important;}
 .mb-builder.mb-student-preview .mb-student-body .mb-typed-gap-text :is(p,div:not([class]),li):has(>.mb-typed-field-block:only-child){line-height:1!important;}
 .mb-builder.mb-student-preview .mb-student-body .mb-typed-gap-text .mb-typed-field-block .mb-typed-answer textarea{line-height:1.5!important;}

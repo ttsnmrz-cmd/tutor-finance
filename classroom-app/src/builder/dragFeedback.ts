@@ -11,8 +11,8 @@ export function useDragFeedback(){
   Object.assign(el.style,{position:'fixed',zIndex:'2147483647',pointerEvents:'none',userSelect:'none',display:'inline-block',boxSizing:'border-box',fontFamily:s.fontFamily,fontSize:s.fontSize,fontWeight:s.fontWeight,lineHeight:'1.5',background:document.documentElement.dataset.theme==='dark'?'#514160':'#fff',color:document.documentElement.dataset.theme==='dark'?'#f7f0fc':'#292333',border:'2px solid #9277b5',borderRadius:'10px',padding:'6px 12px',boxShadow:'0 4px 12px #0004',whiteSpace:'normal',overflowWrap:'anywhere',maxWidth:'min(440px, 85vw)'});
   document.body.append(el);ghost.current=el;return el;
  }
- function position(el:HTMLElement,x:number,y:number){el.style.left=Math.max(0,Math.min(x+12,window.innerWidth-el.offsetWidth-4))+'px';el.style.top=Math.max(0,Math.min(y+12,window.innerHeight-el.offsetHeight-4))+'px';}
- function native(e:DragEvent,text:string){const el=create(e.currentTarget as HTMLElement,text);position(el,e.clientX,e.clientY);e.dataTransfer.setDragImage(el,-12,-12);requestAnimationFrame(()=>{if(ghost.current===el)clear();});}
+ function position(el:HTMLElement,x:number,y:number){el.style.left=Math.max(0,Math.min(x-el.offsetWidth/2,window.innerWidth-el.offsetWidth-4))+'px';el.style.top=Math.max(0,Math.min(y-el.offsetHeight/2,window.innerHeight-el.offsetHeight-4))+'px';}
+ function native(e:DragEvent,text:string){const el=create(e.currentTarget as HTMLElement,text);position(el,e.clientX,e.clientY);e.dataTransfer.setDragImage(el,Math.round(el.offsetWidth/2),Math.round(el.offsetHeight/2));requestAnimationFrame(()=>{if(ghost.current===el)clear();});}
  function move(source:HTMLElement,text:string,x:number,y:number){position(ghost.current||create(source,text),x,y);}
  return {native,move,clear};
 }

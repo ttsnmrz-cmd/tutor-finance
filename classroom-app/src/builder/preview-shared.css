@@ -529,3 +529,7 @@ html[data-theme] .mb-builder .mb-inline-preview .mb-inline-group .mb-inline-answ
 
 /* Keep the same heading separation in Manual Input and rich authoring. */
 .mb-builder :is(.mb-rich-input,.mb-gap-editable,.mb-inline-editable) :is(h1,h2,h3){margin-block-end:1em!important;}
+
+/* Gap size is a persistent selection, not just a hover outline. The portal lives outside .mb-builder. */
+.mb-selection-popup button.mb-gap-size-option[aria-pressed="true"]{background:#654493!important;border:2px solid #654493!important;color:#fff!important;box-shadow:none!important;}
+html[data-theme="dark"] .mb-selection-popup button.mb-gap-size-option[aria-pressed="true"]{background:#8A6BC2!important;border-color:#BFA6ED!important;color:#171020!important;}
