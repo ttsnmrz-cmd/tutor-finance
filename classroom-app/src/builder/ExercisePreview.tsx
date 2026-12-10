@@ -159,7 +159,11 @@ function ExercisePreviewSession({plan,selected,onBack,onEditSource,onNavigate,on
  const [paceTarget,setPaceTarget]=useState<HTMLDivElement|null>(null);
  function setFocusMode(update:(value:boolean)=>boolean){const next=update(focusMode);if(onFocusChange)onFocusChange(next);else setLocalFocus(next);}
  useEffect(()=>{if(compactStudentLive||focusOverride!==undefined)return;try{localStorage.setItem(focusKey,String(focusMode));}catch{}},[focusKey,focusMode,focusOverride,compactStudentLive]);
- const [notesOpen,setNotesOpen]=useState(false),[teacherHints,setTeacherHints]=useState(!studentMode);
+ const [notesOpen,setNotesOpen]=useState(false);
+ const hintsKey='pp-preview-teacher-hints:'+assetScope;
+ const [savedTeacherHints,setSavedTeacherHints]=useState(()=>{if(studentMode)return false;try{const saved=localStorage.getItem(hintsKey);if(saved==='false'||saved==='true')return saved==='true';}catch{}return true;});
+ const teacherHints=!studentMode&&savedTeacherHints;
+ function setTeacherHints(value:boolean){if(studentMode)return;setSavedTeacherHints(value);try{localStorage.setItem(hintsKey,String(value));}catch{}}
  const [studentNavOpen,setStudentNavOpen]=useState(false),[followEnabled,setFollowEnabled]=useState(false),[studentExercise,setStudentExercise]=useState<string|null>(null),[fillerOpen,setFillerOpen]=useState(false),[fillerState,setFillerState]=useState<FillerState>(initialFillerState);
  const latestStudentPosition=useRef(0);
  const lastPresence=useRef<number|null>(null);
