@@ -545,3 +545,9 @@ html[data-theme="dark"] .mb-selection-popup button.mb-gap-size-option[aria-press
  margin-block:0!important;
  padding-block:0!important;
 }
+
+/* Keep the source bank mounted after the last tile is placed in every exercise.
+   Reserve one row, not the height of every previous wrapped row. */
+.mb-builder .mb-drag-bank{box-sizing:border-box;min-height:60px;align-items:center;}
+.mb-builder .mb-image-label-bank.mb-drag-bank{padding:10px 12px;border:1px solid var(--line);border-radius:14px;}
+.mb-builder .mb-drag-bank>span.mb-drag-bank-empty{font-size:.85em;font-weight:400;line-height:1.5;color:var(--muted);background:transparent!important;border:0!important;padding:0!important;}

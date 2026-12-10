@@ -1207,8 +1207,24 @@ try{
   flushSync(()=>button('Check').click());
   check(holder.querySelector('.mb-inline-check [role="status"]').textContent.includes('1 / 1'),'styled sentence graded incorrectly');
   check(holder.querySelectorAll('.mb-sentence-slot[data-result="correct"]').length===2,'filled styling changed check result');
+  const bank=holder.querySelector('.mb-sentence-bank');
+  check(bank?.querySelector('.mb-drag-bank-empty')&&bank.getBoundingClientRect().height>0,'sentence bank disappeared after last tile');
+  flushSync(()=>holder.querySelector('[data-sentence-slot="0"]').click());
+  check(holder.querySelector('.mb-sentence-bank')===bank&&bank.querySelector('[data-sentence-token]')&&!bank.querySelector('.mb-drag-bank-empty'),'sentence bank failed to restore tile');
  }
  const image={...base,id:'image',type:'text',choiceMode:'image_labeling',labelZones:[{id:'z1',answer:'lion',x:0,y:0,w:40,h:40},{id:'z2',answer:'wolf',x:40,y:20,w:40,h:40}]};
+ {
+  const block={...image,id:'image-bank-persistence',choiceMode:'image_gap',imageGapMode:'drag'};
+  mount(React.createElement(ImageGapPreview,{key:block.id,block,scope:''}));
+  const bank=holder.querySelector('.mb-image-label-bank');
+  for(const [i,word] of ['lion','wolf'].entries()){
+   flushSync(()=>[...bank.querySelectorAll('button')].find(b=>b.textContent===word).click());
+   flushSync(()=>holder.querySelector('button[aria-label="Gap '+(i+1)+'"]').click());
+  }
+  check(holder.querySelector('.mb-image-label-bank')===bank&&bank.querySelector('.mb-drag-bank-empty')&&bank.getBoundingClientRect().height>0,'image gap bank disappeared');
+  flushSync(()=>holder.querySelector('button[aria-label="Gap 1"]').click());
+  check(bank.querySelector('button')?.textContent==='lion'&&!bank.querySelector('.mb-drag-bank-empty'),'image gap bank did not restore returned tile');
+ }
  function DistractorsFixture({gap=false}){const [current,setCurrent]=useState({...image,choiceMode:gap?'image_gap':'image_labeling',imageGapMode:'drag',labelDistractors:[]});return React.createElement(ImageLabelingEditor,{block:current,onChange:setCurrent,scope:''});}
  for(const gap of [false,true]){
   mount(React.createElement(DistractorsFixture,{key:'distractors:'+gap,gap}));
@@ -2020,6 +2036,14 @@ try{
  await waitFor(()=>holder.querySelector('[data-preview-gap="0"]')?.textContent==='went','public gap not filled');
  check(gapSaved['public-gap:placements']?.[0]!==undefined,'public gap answer not saved');
  check(holder.querySelector('[data-preview-gap="0"] strong')?.textContent==='went','gap placement lost bank formatting');
+ bank.querySelector('button').click();
+ await waitFor(()=>bank.querySelector('[aria-pressed=true]'),'last gap word not selected');
+ holder.querySelector('[data-preview-gap="1"]').click();
+ await waitFor(()=>bank.querySelector('.mb-drag-bank-empty'),'completed gap bank missing');
+ check(holder.querySelector('.mb-word-bank')===bank&&!bank.querySelector('button')&&bank.getBoundingClientRect().height>0,'completed gap bank disappeared');
+ holder.querySelector('[data-preview-gap="1"]').click();
+ await waitFor(()=>bank.querySelector('button'),'returned word did not reappear in same bank');
+ check(!bank.querySelector('.mb-drag-bank-empty'),'empty-bank status stale after return');
  button('Check').click();
  await waitFor(()=>holder.querySelector('[data-preview-gap="0"]')?.dataset.result==='correct','public gap check failed');
  mount(React.createElement(ExercisePreview,{key:'public-gap-review',plan:plan(publicGap),selected:publicGap.id,scopeKey:'homework:review:public-gap',studentMode:true,homework:{answers:gapSaved,readOnly:true,onChange:()=>{throw Error('review wrote gap answer')}},onBack:()=>{}}));
