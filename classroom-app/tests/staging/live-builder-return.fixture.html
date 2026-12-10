@@ -69,14 +69,16 @@ try{
  check(host.querySelector('.mb-structure-exercise.active')?.dataset.mbBlock==='ex1','Builder did not select live exercise');
  check(!host.querySelector('.ml-layout'),'Builder redirected to library');
  check(!host.querySelector('.ml-preview-bar'),'source notice occupies a separate row');
- check(host.querySelector('.mb-builder-toolbar .mb-mode-switch')?.title.includes('Timing updates the teacher’s pace indicator'),'original/snapshot distinction missing from return help');
+ check(host.querySelector('.mb-builder-toolbar .mb-apply-live')?.title.includes('Timing updates the teacher’s pace indicator'),'original/snapshot distinction missing from return help');
  host.querySelector('.mb-builder-settings-toggle').click();
  const minutes=await waitFor(()=>host.querySelector('.pp-minutes-input input[aria-label="First exercise"]'),'timing field missing');
  minutes.closest('details').open=true;minutes.closest('.pp-timing-details').open=true;
  Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(minutes,'30');minutes.dispatchEvent(new InputEvent('input',{bubbles:true}));
- await waitFor(()=>!host.querySelector('.mb-source-save')?.disabled,'timing change did not become saveable');
- host.querySelector('.mb-source-save').click();await waitFor(()=>row.body.blocks[0].minutes===30&&row.revision>2,'timing not saved');
- host.querySelector('.mb-mode-switch').click();
+ host.querySelector('.mb-builder-toolbar .mb-apply-live').click();
+ const unavailable=await waitFor(()=>document.querySelector('dialog.pp-app-dialog[open]'),'old schema warning missing');
+ check(unavailable.textContent.includes('does not support adding new exercises'),'old schema silently omitted exercise');
+ unavailable.querySelector('[data-choice="ok"]').click();
+ await waitFor(()=>row.body.blocks[0].minutes===30&&row.revision>2,'timing not saved');
  await waitFor(()=>current('ex1'),'return did not restore live exercise');
  await waitFor(()=>host.querySelector('.pp-pace-track-clock[data-clock-kind="exact"]'),'saved timing did not restore solid cursor');
  check(snapshot.body.blocks[0].minutes===0&&progress.revision===1&&progress.state.answers['ex0:answers'][0]==='student answer','timing changed snapshot or saved answer');
@@ -91,8 +93,8 @@ try{
  check(host.querySelector('.mb-builder-bottom-actions .mb-apply-live')?.title.includes('automatically saved to the original material'),'persistent source autosave not explained in footer help');
  const actions=where=>[...host.querySelectorAll(where+' button')].filter(b=>b.matches('.mb-source-save,.mb-mode-switch,.mb-builder-exit,.mb-apply-live')).map(b=>b.textContent.trim());
  const top=actions('.mb-builder-toolbar'),bottom=actions('.mb-builder-bottom-actions');
- check(top.length===3&&JSON.stringify(top)===JSON.stringify(bottom),'live toolbar and footer actions differ');
- check(top[0]==='Save material'&&top[2]==='Add to current lesson','ambiguous live action labels');
+ check(top.length===1&&JSON.stringify(top)===JSON.stringify(bottom),'live toolbar and footer must have one matching action');
+ check(top[0]==='Save and return to lesson','ambiguous live action label');
  check(!host.querySelector('.mb-save-add-exercise'),'ordinary add-exercise action shown in live source mode');
  host.querySelector('.mb-builder-bottom-actions .mb-apply-live').click();
  await waitFor(()=>current('ex1')&&host.querySelector('[aria-label="3. New exercise"]'),'new exercise not applied or current exercise lost');
@@ -107,12 +109,8 @@ try{
  host.querySelector('.mb-preview-back').click();
  await waitFor(()=>host.querySelector('.mb-builder-toolbar .mb-apply-live'),'Builder reopen missing');
  host.querySelector('.mb-builder-toolbar .mb-apply-live').click();
- const info=await waitFor(()=>document.querySelector('dialog.pp-app-dialog[open]'),'no-op notice missing');
- check(info.querySelector('h2')?.textContent==='Material saved','no-op incorrectly reported as error');
- check(info.textContent.includes('Homework, hidden exercises'),'excluded exercises not explained');
- info.querySelector('[data-choice="ok"]').click();
- await waitFor(()=>!host.querySelector('.mb-authoring[inert]'),'Builder did not unlock after notice');
- check(appendCalls===2&&host.querySelector('.mb-authoring'),'no-op did not preserve editor');
- root.unmount();document.querySelector('#result').textContent='PASS live Builder shared actions, informational no-op, Drive addition and conflict navigation';
+ await waitFor(()=>current('ex0')&&!host.querySelector('.mb-authoring'),'no-op must return to the same lesson');
+ check(appendCalls===1&&!document.querySelector('dialog.pp-app-dialog[open]'),'no-op must not append or display a redundant dialog');
+ root.unmount();document.querySelector('#result').textContent='PASS live Builder unified action, no-op return, legacy warning, Drive addition and conflict navigation';
 }catch(e){document.querySelector('#result').textContent='FAIL '+e.message;}
 </script></html>
