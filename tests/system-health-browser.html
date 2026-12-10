@@ -150,7 +150,16 @@ const supabaseClient={supabaseUrl:'https://synthetic.invalid',rpc:async name=>{
   const billing=panel.querySelector('.pp-health-billing');
   billing.querySelector('summary').click();
   const form=billing.querySelector('form');
-  form.elements.plan.value='Pro';form.elements.cost.value='35';form.elements.spend.value='on';form.elements.renewal.value='2030-01-02';
+  const spendToggle=form.querySelector('[data-health-spend]');
+  check(spendToggle.indeterminate&&form.elements.spend.value==='unknown','unknown Spend Cap not preserved');
+  spendToggle.click();
+  check(spendToggle.checked&&form.elements.spend.value==='on','Spend Cap toggle did not enable');
+  spendToggle.click();
+  check(!spendToggle.checked&&form.elements.spend.value==='off','Spend Cap toggle did not disable');
+  form.querySelector('.pp-health-spend-reset').click();
+  check(spendToggle.indeterminate&&form.elements.spend.value==='unknown','Spend Cap reset failed');
+  spendToggle.click();
+  form.elements.plan.value='Pro';form.elements.cost.value='35';form.elements.renewal.value='2030-01-02';
   form.dispatchEvent(new Event('submit',{bubbles:true,cancelable:true}));
   check(healthCalls===beforeCompare,'saving preferences queried Supabase');
   check(ppHealthBillingRead().plan==='Pro'&&ppHealthBillingRead().compare==='Free','Pro must offer Free reference comparison');
@@ -173,7 +182,8 @@ const supabaseClient={supabaseUrl:'https://synthetic.invalid',rpc:async name=>{
   const estimateOnly={measured_at:now,observations:{egress_uncached:{value:6000000000,quota:250000000000,measured_at:now,reset_at:reset}}};
   const estimateOverview=ppHealthOverview(estimateOnly,'Free');
   check(estimateOverview.querySelector('.pp-health-alerts').dataset.severity==='warning'&&estimateOverview.textContent.includes('Estimate 120%'),'estimated Free overage not surfaced separately');
-  const offSelect=panel.querySelector('[data-health-compare]');offSelect.checked=false;offSelect.dispatchEvent(new Event('change'));
+  check(ppHealthBillingRead().spend==='on','Spend Cap toggle not saved');
+  const offSelect=panel.querySelector('[data-health-compare]');check(offSelect.getAttribute('role')==='switch','compare is not a switch');offSelect.click();
   check(!panel.querySelector('.pp-health-reference'),'reference remains when disabled');
   check(row('Uncached egress').querySelector('.pp-health-limit').textContent.includes('Pro'),'current plan changed after disabling comparison');
   ppHealthBillingWrite({...ppHealthBillingRead(),plan:'Free',compare:true});ppHealthRenderPage();

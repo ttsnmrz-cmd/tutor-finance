@@ -433,21 +433,35 @@ function ppHealthBillingBar(data,prefs){
   summary.append(msg);
   if(prefs.spend!=='unknown')summary.append(ppAdminEl('span','pp-admin-muted','Spend Cap '+(prefs.spend==='on'?'ON':'OFF')));
  }
- const compare=ppAdminEl('label','pp-health-billing-field');
- compare.append(ppAdminEl('span','',ppAdminTr('Compare with','Сравнить с')));
+ const compare=ppAdminEl('label','pp-health-billing-field pp-health-toggle-field');
  const choose=(options,value)=>{const el=document.createElement('select');for(const [v,label] of options){const option=document.createElement('option');option.value=v;option.textContent=label;el.append(option);}el.value=value;return el;};
- const ref=ppAdminEl('input');ref.type='checkbox';ref.checked=prefs.compare!=='none';ref.disabled=prefs.plan==='unknown';ref.dataset.healthCompare='true';
- compare.replaceChildren(ref,ppAdminEl('span','',ppAdminTr('Compare plans','Сравнить тарифы')));
+ const ref=ppAdminEl('input','pp-health-toggle');ref.type='checkbox';ref.setAttribute('role','switch');ref.checked=prefs.compare!=='none';ref.disabled=prefs.plan==='unknown';ref.dataset.healthCompare='true';
+ compare.append(ppAdminEl('span','',ppAdminTr('Compare plans','Сравнить тарифы')),ref);
  const note=ppAdminEl('span','pp-admin-muted pp-health-billing-note',prefs.plan==='unknown'?ppAdminTr('Set the current plan in Billing settings to compare. Recorded snapshot shown.','Укажи текущий тариф в настройках для сравнения. Сейчас показан снимок.'):ppAdminTr('Top: current plan; estimated if not verified by matching fresh quota. Bottom: alternative plan. Snapshot warnings and forecasts use recorded quota.','Сверху — текущий тариф; расчёт, если свежая квота не совпадает. Снизу — другой тариф. Предупреждения по снимку и прогнозы используют записанную квоту.'));
  const settings=ppAdminEl('details','pp-health-billing-settings');
  const caption=ppAdminEl('summary','',ppAdminTr('Billing settings','Настройки тарифа'));
  const form=ppAdminEl('form','pp-health-billing-form');
  const field=(title,input)=>{const label=ppAdminEl('label','pp-health-billing-field');label.append(ppAdminEl('span','',title),input);return label;};
  const plan=choose([['unknown',ppAdminTr('Not set','Не указан')],['Free','Free'],['Pro','Pro']],prefs.plan);plan.name='plan';
- const spend=choose([['unknown',ppAdminTr('Not checked','Не проверен')],['on','ON'],['off','OFF']],prefs.spend);spend.name='spend';
+ const spend=ppAdminEl('input');spend.type='hidden';spend.name='spend';spend.value=prefs.spend;
+ const spendToggle=ppAdminEl('input','pp-health-toggle');spendToggle.type='checkbox';spendToggle.dataset.healthSpend='true';
+ const spendField=field('Spend Cap',spendToggle);spendField.classList.add('pp-health-toggle-field');
+ const spendGroup=ppAdminEl('div','pp-health-spend-field');
+ const spendStatus=ppAdminEl('span','pp-admin-muted pp-health-spend-status');spendStatus.setAttribute('aria-live','polite');
+ const spendReset=ppAdminEl('button','pp-health-spend-reset',ppAdminTr('Reset','Сбросить'));spendReset.type='button';spendReset.title=ppAdminTr('Mark Spend Cap as not checked','Отметить Spend Cap как непроверенный');spendReset.setAttribute('aria-label',spendReset.title);
+ function renderSpend(){
+  const unknown=spend.value==='unknown';
+  spendToggle.checked=spend.value==='on';spendToggle.indeterminate=unknown;
+  if(unknown)spendToggle.removeAttribute('role');else spendToggle.setAttribute('role','switch');
+  spendStatus.textContent=unknown?ppAdminTr('Not checked','Не проверен'):spend.value==='on'?'ON':'OFF';
+  spendReset.hidden=unknown;
+ }
+ spendToggle.addEventListener('change',()=>{spend.value=spendToggle.checked?'on':'off';renderSpend();});
+ spendReset.addEventListener('click',()=>{spend.value='unknown';renderSpend();spendToggle.focus();});
+ spendGroup.append(spendField,spendStatus,spendReset,spend);renderSpend();
  const cost=document.createElement('input');cost.type='number';cost.name='cost';cost.min='0';cost.max='100000';cost.step='0.01';cost.placeholder='35';cost.value=prefs.cost===null?'':String(prefs.cost);
  const renewal=document.createElement('input');renewal.type='date';renewal.name='renewal';renewal.value=prefs.renewal;
- form.append(field(ppAdminTr('Current plan (manual)','Текущий тариф (вручную)'),plan),field('Spend Cap',spend),field(ppAdminTr('Estimated USD / month','Оценка USD / мес.'),cost),field(ppAdminTr('Next invoice date (Billing)','Дата следующего счёта (Billing)'),renewal));
+ form.append(field(ppAdminTr('Current plan (manual)','Текущий тариф (вручную)'),plan),spendGroup,field(ppAdminTr('Estimated USD / month','Оценка USD / мес.'),cost),field(ppAdminTr('Next invoice date (Billing)','Дата следующего счёта (Billing)'),renewal));
  const explanation=ppAdminEl('p','pp-admin-muted',ppAdminTr('Saved in this browser only. Enter the estimate and date shown in Supabase Billing. No subscription changes or payment access.','Настройки сохраняются только в этом браузере. Введи оценку и дату из Supabase Billing. Подписку и оплату не меняем.'));
  const link=ppAdminEl('a','','Supabase Billing');link.href='https://supabase.com/dashboard/organizations';link.target='_blank';link.rel='noopener noreferrer';
  const save=ppAdminEl('button','pp-admin-button primary',ppAdminTr('Save','Сохранить'));save.type='submit';

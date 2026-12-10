@@ -1831,4 +1831,16 @@ html[data-theme] #teacher-app:has(#classroom-materials-root .mb-student-preview[
 .pp-health-reference:is([data-reference-status=critical],[data-reference-status=exceeded]) .pp-health-reference-progress i{background:var(--health-critical)}
 .pp-health-reference-note{font-size:11px;line-height:1.35;color:var(--health-muted);overflow-wrap:anywhere}
 
-.pp-health-recorded-note{font-size:11px;line-height:1.35;color:var(--health-muted);overflow-wrap:anywhere}.pp-health-recorded-note:is([data-snapshot-status=critical],[data-snapshot-status=exceeded],[data-snapshot-status=warning]){color:var(--health-warning)}.pp-health-billing input[type=checkbox]{width:15px;height:15px;accent-color:var(--health-accent);margin:0}
+.pp-health-recorded-note{font-size:11px;line-height:1.35;color:var(--health-muted);overflow-wrap:anywhere}.pp-health-recorded-note:is([data-snapshot-status=critical],[data-snapshot-status=exceeded],[data-snapshot-status=warning]){color:var(--health-warning)}.pp-health-billing input.pp-health-toggle[type=checkbox]{appearance:none;-webkit-appearance:none;display:inline-block;position:relative;flex:0 0 38px;width:38px;height:22px;border:1px solid var(--health-border);border-radius:999px;background:var(--health-track);margin:0;padding:0;cursor:pointer;vertical-align:middle;transition:background .16s ease,border-color .16s ease}
+.pp-health-billing input.pp-health-toggle::before{content:'';position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 3px #0004;transition:transform .16s ease}
+.pp-health-billing input.pp-health-toggle:checked{background:#299954;border-color:#299954}
+.pp-health-billing input.pp-health-toggle:checked::before{transform:translateX(16px)}
+.pp-health-billing input.pp-health-toggle:indeterminate::before{transform:translateX(8px)}
+.pp-health-billing input.pp-health-toggle:focus-visible{outline:2px solid var(--health-accent);outline-offset:3px}
+.pp-health-billing input.pp-health-toggle:disabled{opacity:.45;cursor:not-allowed}
+.pp-health-toggle-field,.pp-health-spend-field{display:inline-flex;align-items:center;gap:7px;flex-wrap:wrap}
+.pp-health-spend-status{font-size:11px}
+.pp-health-spend-reset{font:inherit;font-size:11px;text-decoration:underline;background:none;border:0;padding:2px;color:inherit;cursor:pointer}
+.pp-health-spend-reset[hidden]{display:none}
+.pp-health-spend-reset:focus-visible{outline:2px solid var(--health-accent);outline-offset:2px}
+@media(prefers-reduced-motion:reduce){.pp-health-billing input.pp-health-toggle,.pp-health-billing input.pp-health-toggle::before{transition:none}}
