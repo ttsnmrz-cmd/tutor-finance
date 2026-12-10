@@ -1,5 +1,6 @@
 import React from 'react';
 import {createRoot} from 'react-dom/client';
+import {flushSync} from 'react-dom';
 import type {SupabaseClient} from '@supabase/supabase-js';
 import {setProfiProfitSupabase} from './supabase';
 import {setLanguage,normalizeLanguage} from './i18n';
@@ -26,7 +27,7 @@ window.mountProfiProfitMaterials=(target,userId,client)=>{
  target.setAttribute('data-classroom-root','');
  target.classList.add('profiprofit-student-lesson');
  const root=createRoot(target);
- root.render(<React.StrictMode><ExercisePreview plan={plan} selected={plan.blocks?.[0]?.id||''} onBack={()=>{}} scopeKey={'student:'+(liveSessionId||crypto.randomUUID())+':'+(snapshotId||'legacy')+':'+(studentId||'unknown')} snapshotReadOnly={!!readOnly} calendarLesson={calendarLesson} studentMode assetScope={'public-image:'+JSON.stringify({studentId:new URLSearchParams(location.search).get('student'),lessonId})} liveSessionId={liveSessionId}/></React.StrictMode>);
+ flushSync(()=>root.render(<React.StrictMode><ExercisePreview plan={plan} selected={plan.blocks?.[0]?.id||''} onBack={()=>{}} scopeKey={'student:'+(liveSessionId||crypto.randomUUID())+':'+(snapshotId||'legacy')+':'+(studentId||'unknown')} snapshotReadOnly={!!readOnly} calendarLesson={calendarLesson} studentMode assetScope={'public-image:'+JSON.stringify({studentId:new URLSearchParams(location.search).get('student'),lessonId})} liveSessionId={liveSessionId}/></React.StrictMode>));
  const cleanupWidth=mountStudentNotesWidth(target);
  return ()=>{cleanupWidth();root.unmount();};
 };

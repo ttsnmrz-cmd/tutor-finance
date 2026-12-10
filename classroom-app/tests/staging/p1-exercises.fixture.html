@@ -58,6 +58,7 @@ import '../../src/builder/builder.css';
 import '../../src/builder/preview-shared.css';
 import '../../src/builder/preview-layout.css';
 import productionDialogCss from '../../../legacy/css/classroom-redesign.css?raw';
+import productionDesignCss from '../../../legacy/css/design-system.css?raw';
 import materialLibraryCss from '../../src/materials/materials-library.css?raw';
 setLanguage('en');
 const holder=document.querySelector('#target'),root=createRoot(holder);
@@ -333,7 +334,7 @@ try{
   check(!holder.querySelector('[data-type="video"]'),'other type should be collapsed');
   flushSync(()=>holder.querySelector('.pp-show-all-sections').click());
   check(holder.querySelectorAll('.pp-exercise-choice-list [data-type]').length===options.length,'not all exercise types available');
-  for(const entry of options){flushSync(()=>holder.querySelector('.pp-exercise-choice-list [data-type="'+entry.type+'"]').click());const mini=holder.querySelector('.pp-exercise-mini-preview');check(mini?.dataset.previewType===entry.type&&(mini.querySelector('.pp-mini-example').textContent.trim()||mini.querySelector('svg')),'mini preview missing for '+entry.type);check(!mini.querySelector('button,input,select,iframe,audio,video,img'),'preview must be static and network-free');}
+  for(const entry of options){flushSync(()=>holder.querySelector('.pp-exercise-choice-list [data-type="'+entry.type+'"]').click());const mini=holder.querySelector('.pp-exercise-mini-preview');check(mini?.dataset.previewType===entry.type&&(mini.querySelector('.pp-mini-example').textContent.trim()||mini.querySelector('svg')),'mini preview missing for '+entry.type);check(!mini.querySelector('button,input,select,iframe,audio,video,img'),'preview must be static and network-free');if(entry.type==='inline_choice'){check([...mini.querySelectorAll('.pp-mini-chip')].map(el=>el.textContent).join('|')==='have lived|lived'&&!mini.querySelector('.pp-mini-field')&&!mini.textContent.includes('▾'),'inline choice must illustrate both inline options, not dropdown');}}
   flushSync(()=>holder.querySelector('[data-type="video"]').click());
   check(picked==='video'&&holder.querySelector('.pp-section-guide h3').textContent.includes('Audio / Video'),'selected guidance did not update');
   flushSync(()=>setLanguage('pl'));
@@ -928,6 +929,7 @@ try{
  mount(React.createElement(OrderingPreview,{key:'normal',block:base,teacherHints:true}));
  await waitFor(()=>holder.querySelector('.mb-order-correct-index'),'normal teacher hints');
  check(order()!=='0,1,2'&&button('Check'),'normal mode unchanged');
+ check(!holder.querySelector('.mb-order-preview>.mb-help'),'repetitive ordering instructions visible');
  const columnsBlock={...base,id:'free-columns',type:'text',choiceMode:'free_columns',columns:[{id:'a',title:'Advantages'},{id:'b',title:'Disadvantages'}],items:[{columnWordId:'w1',prompt:'Comfort',expected:'a',editorFormatting:{prompt:{plain:'Comfort',html:'<strong>Comfort</strong>'}}},{columnWordId:'w2',prompt:'Cost'}]};
  let columnsSaved=structuredClone(columnsBlock);
  function ColumnsFixture(){const [block,setBlock]=useState(columnsBlock);return React.createElement(ExerciseEditor,{block,onChange:next=>{columnsSaved=next;setBlock(next)},onSave:()=>{},saveStatus:'saved',canJoinPrevious:true});}
@@ -961,6 +963,7 @@ try{
  check(switchBlockType(columnsBlock,'columns').items===columnsBlock.items,'type conversion must preserve column items');
  mount(React.createElement(ColumnsPreview,{key:'old-free-preview',block:columnsSaved,teacherHints:true}));
  await waitFor(()=>holder.querySelector('.mb-column-token'),'free columns preview');
+ check(!holder.querySelector('.mb-columns-preview>p.mb-help:not([role])'),'repetitive columns instructions visible');
  check(!button('Check')&&!holder.querySelector('.mb-teacher-answer-hint,[data-result]'),'free sorting must not grade or show hints');
  // Column headers and words keep their format when moved; grading still uses IDs.
  {
@@ -1019,6 +1022,46 @@ try{
   flushSync(()=>holder.querySelector('.mb-add-column').click());
   check(swaps().length===3&&moved.columns.length===4,'adding column must update adjacent swaps');
  }
+ // Manual authoring from ordinary selected text, then edit and bulk roundtrip.
+ {
+  const initial={...base,id:'inline-manual-create',type:'text',choiceMode:'inline',content:'We go home.\nWe go home.',items:[]};
+  let saved=initial;
+  function ManualInline(){const [block,setBlock]=useState(initial);return React.createElement(InlineChoiceEditor,{block,onChange:next=>{saved=next;setBlock(next);}});}
+  mount(React.createElement(ManualInline));
+  const editor=holder.querySelector('.mb-inline-editable');
+  const popupButton=label=>[...document.querySelectorAll('.mb-selection-popup button')].find(b=>b.textContent.trim()===label);
+  const typeValue=(field,value)=>flushSync(()=>{Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set.call(field,value);field.dispatchEvent(new InputEvent('input',{bubbles:true}));});
+  async function addChoice(){
+   const walker=document.createTreeWalker(editor,NodeFilter.SHOW_TEXT);let node;
+   while(node=walker.nextNode()){if(!node.parentElement.closest('[data-choice]')&&node.data.includes('go'))break;}
+   check(node,'manual source text missing');
+   editor.focus();const start=node.data.indexOf('go'),range=document.createRange();range.setStart(node,start);range.setEnd(node,start+2);
+   getSelection().removeAllRanges();getSelection().addRange(range);
+   flushSync(()=>editor.dispatchEvent(new MouseEvent('mouseup',{bubbles:true})));
+   const add=await waitFor(()=>document.querySelector('.mb-selection-popup button'),'manual add choice popup missing');
+   flushSync(()=>add.click());
+   const field=await waitFor(()=>document.querySelectorAll('.mb-inline-form textarea')[1],'manual second option missing');
+   check(document.querySelector('.mb-inline-form textarea').value==='go','selected text not prefilled');
+   field.focus();typeValue(field,'went');
+   flushSync(()=>popupButton('Save choices').click());
+  }
+  await addChoice();await addChoice();
+  const ids=saved.items.map(item=>item.inlineChoiceId);
+  check(ids.length===2&&new Set(ids).size===2,'manual repeated text must create independent choices');
+  check(saved.content==='We ⟦choice:'+ids[0]+'⟧ home.\nWe ⟦choice:'+ids[1]+'⟧ home.','manual creation changed surrounding text');
+  flushSync(()=>editor.querySelector('[data-choice]').click());
+  flushSync(()=>popupButton('Edit choices').click());
+  const second=await waitFor(()=>document.querySelectorAll('.mb-inline-form textarea')[1],'existing manual choice not editable');
+  second.focus();typeValue(second,'goes');
+  flushSync(()=>popupButton('Save choices').click());
+  check(saved.items.map(i=>i.inlineChoiceId).join('|')===ids.join('|'),'manual editing reordered choices');
+  check(saved.items[0].options.join('|')==='go|goes'&&saved.items[1].options.join('|')==='go|went','editing first choice changed another choice');
+  flushSync(()=>button('Bulk Edit').click());
+  const bulk=await waitFor(()=>holder.querySelector('.mb-inline-bulk textarea'),'bulk field missing after manual input');
+  check(bulk.value.includes('[*go | goes]')&&bulk.value.includes('[*go | went]'),'manual to bulk lost choices');
+  flushSync(()=>button('Manual Input').click());
+  check(editor.querySelectorAll('[data-choice]').length===2,'bulk to manual lost choices');
+ }
  // Inline option format follows the canonical option even in shuffled display.
  {
   const id='12345678-1234-4123-8123-123456789012';
@@ -1032,6 +1075,20 @@ try{
   flushSync(()=>editButton.click());
   const field=await waitFor(()=>document.querySelector('.mb-inline-form .mb-rich-input'),'formatted inline option editor missing');
   check(field.querySelector('strong')?.textContent==='went','inline option formatting missing in editor');
+  const plainOption=document.querySelector('.mb-inline-form textarea');
+  check(plainOption?.value==='go','plain option field missing');
+  const previousTheme=document.documentElement.getAttribute('data-theme');
+  try{
+   for(const theme of ['light','dark']){
+    document.documentElement.dataset.theme=theme;
+    for(const input of [plainOption,field]){
+     const style=getComputedStyle(input),popup=getComputedStyle(input.closest('.mb-selection-popup'));
+     check(input.getBoundingClientRect().width>100&&input.getBoundingClientRect().height>=36,theme+' inline option input collapsed');
+     check(style.borderTopWidth==='1px'&&style.borderTopStyle==='solid'&&style.backgroundColor!==popup.backgroundColor&&style.backgroundColor!=='rgba(0, 0, 0, 0)',theme+' inline option input lacks visible surface');
+    }
+   }
+  }finally{if(previousTheme===null)document.documentElement.removeAttribute('data-theme');else document.documentElement.setAttribute('data-theme',previousTheme);}
+
   const focusEvent=new MouseEvent('mousedown',{bubbles:true,cancelable:true});
   check(field.dispatchEvent(focusEvent)&&!focusEvent.defaultPrevented,'popup blocks rich option focus');
   flushSync(()=>{field.innerHTML='<em>went</em>';field.dispatchEvent(new Event('input',{bubbles:true}));});
@@ -1106,15 +1163,23 @@ try{
   check(literal.expected==='I **literal** today','paste reinterpreted existing literal text');
   mount(React.createElement(SentencePreview,{key:'styled-sentence-preview',block:saved}));
   check(holder.querySelector('.mb-sentence-task-heading [data-hint-icon]')?.textContent==='📺'&&holder.querySelectorAll('[data-sentence-token]').length===2,'sentence hint icon missing or became a tile');
+  check(!holder.querySelector('.mb-sentence-preview>p.mb-help'),'repetitive sentence instructions visible');
+  check(holder.querySelector('.mb-sentence-slots').dataset.answerFilled==='false','empty answer area marked filled');
   const token=holder.querySelector('[data-sentence-token="t2"]');
   check(token?.querySelector('strong')?.textContent==='work together','old tile format missing in bank');
   flushSync(()=>token.click());
   flushSync(()=>holder.querySelector('[data-sentence-slot="1"]').click());
   check(holder.querySelector('[data-sentence-slot="1"] strong')?.textContent==='work together','tile format lost on placement');
+  check(holder.querySelector('.mb-sentence-slots').dataset.answerFilled==='true'&&holder.querySelector('[data-sentence-slot="1"]').dataset.answerPlaced==='true','partial answer area not marked filled');
+  flushSync(()=>holder.querySelector('[data-sentence-slot="1"]').click());
+  check(holder.querySelector('.mb-sentence-slots').dataset.answerFilled==='false','returned tile leaves stale filled state');
+  flushSync(()=>holder.querySelector('[data-sentence-token="t2"]').click());
+  flushSync(()=>holder.querySelector('[data-sentence-slot="1"]').click());
   flushSync(()=>holder.querySelector('[data-sentence-token="t1"]').click());
   flushSync(()=>holder.querySelector('[data-sentence-slot="0"]').click());
   flushSync(()=>button('Check').click());
   check(holder.querySelector('.mb-inline-check [role="status"]').textContent.includes('1 / 1'),'styled sentence graded incorrectly');
+  check(holder.querySelectorAll('.mb-sentence-slot[data-result="correct"]').length===2,'filled styling changed check result');
  }
  const image={...base,id:'image',type:'text',choiceMode:'image_labeling',labelZones:[{id:'z1',answer:'lion',x:0,y:0,w:40,h:40},{id:'z2',answer:'wolf',x:40,y:20,w:40,h:40}]};
  function DistractorsFixture({gap=false}){const [current,setCurrent]=useState({...image,choiceMode:gap?'image_gap':'image_labeling',imageGapMode:'drag',labelDistractors:[]});return React.createElement(ImageLabelingEditor,{block:current,onChange:setCurrent,scope:''});}
@@ -1792,6 +1857,64 @@ try{
  delete previewBody.dataset.previewTextSize;
  check(inlineRows.every(row=>Math.abs(parseFloat(getComputedStyle(row).lineHeight)-rhythm)<1&&parseFloat(getComputedStyle(row).marginTop)===0&&parseFloat(getComputedStyle(row).marginBottom)===0),'inline choice paragraph rhythm differs from soft line break: '+JSON.stringify({rhythm,rows:inlineRows.map(row=>{const style=getComputedStyle(row);return [style.lineHeight,style.marginTop,style.marginBottom,style.fontSize]})}));
  check(inlineRows[2].getBoundingClientRect().height>=rhythm-1,'intentional empty line collapsed');
+ // Measure actual option boxes, not just the line-height of plain text.
+ {
+  const ids=['12345678-1234-4123-8123-123456789011','12345678-1234-4123-8123-123456789012'];
+  const content=ids.map(id=>'We ⟦choice:'+id+'⟧ home.').join('\n');
+  const block={...base,id:'inline-control-spacing',type:'text',choiceMode:'inline',content,items:ids.map(inlineChoiceId=>({inlineChoiceId,prompt:'go',options:['go','went'],expected:'go',choiceAnswerIndex:0}))};
+  const geometry=(root,selector)=>{
+   const boxes=[...root.querySelectorAll(selector)];
+   const a=boxes[0].getBoundingClientRect(),b=boxes[selector==='.mb-inline-answer-option'?2:1].getBoundingClientRect();
+   const em=parseFloat(getComputedStyle(boxes[0]).fontSize);
+   check(b.top-a.bottom>=em*.48,'consecutive inline choice boxes touch: '+JSON.stringify({gap:b.top-a.bottom,em}));
+   return [a.top,a.height,b.top,b.height];
+  };
+  mount(React.createElement(InlineChoiceEditor,{block,onChange:()=>{}}));
+  const editor=holder.querySelector('.mb-inline-editable');
+  geometry(editor,'.mb-inline-authored');
+  for(const embedded of [false,true]){
+   mount(React.createElement('div',{className:embedded?'mb-builder mb-student-preview':''},React.createElement('div',{className:'mb-student-body mb-combined-element'},React.createElement(InlineChoicePreview,{key:'spacing-'+embedded,block}))));
+   const body=holder.querySelector('.mb-student-body'),paragraph=body.querySelector('.mb-inline-paragraph');
+   for(const width of [360,760,1024]){
+    body.style.width=width+'px';
+    for(const size of [100,120,140]){
+     body.dataset.previewTextSize=String(size);
+     const options=paragraph.querySelectorAll('.mb-inline-answer-option');
+     const style=getComputedStyle(options[0]);
+     // Hint anchors are inline-flex; CSS blockifies their flex children.
+     // Accept that computed display only in a flex anchor, and still measure the actual gaps.
+     const groupStyle=getComputedStyle(options[0].closest('.mb-inline-group'));
+     const fullBox=['inline-block','inline flow-root'].includes(style.display)||(['inline-flex','flex'].includes(groupStyle.display)&&['block','flow-root'].includes(style.display));
+     check(fullBox,'inline choice must reserve its full box: '+JSON.stringify({display:style.display,group:groupStyle.display}));
+     check(parseFloat(style.marginTop)>=parseFloat(style.fontSize)*.27&&parseFloat(style.marginBottom)>=parseFloat(style.fontSize)*.27,'inline spacing overridden');
+     const before=geometry(paragraph,'.mb-inline-answer-option');
+     flushSync(()=>options[0].click());
+     const after=geometry(paragraph,'.mb-inline-answer-option');
+     check(getComputedStyle(options[0]).backgroundColor!==getComputedStyle(options[1]).backgroundColor,'selected inline choice needs a distinct solid fill');
+     check(before.every((v,i)=>Math.abs(v-after[i])<1),'selecting an inline option changes row height: '+JSON.stringify({embedded,width,size,before,after,border:getComputedStyle(options[0]).borderTopWidth,neutralBorder:getComputedStyle(options[1]).borderTopWidth}));
+    }
+   }
+  }
+ }
+ // Test the production host cascade, including authored violet text inside a selected option.
+ {
+  const sheet=document.createElement('style');sheet.textContent=productionDesignCss+'\n'+productionDialogCss;document.head.append(sheet);
+  const oldTheme=document.documentElement.getAttribute('data-theme');
+  try{
+   const id='12345678-1234-4123-8123-123456789011';
+   const block={...base,id:'inline-contrast',type:'text',choiceMode:'inline',content:'We ⟦choice:'+id+'⟧ home.',items:[{inlineChoiceId:id,prompt:'go',options:['go','went'],expected:'go',choiceAnswerIndex:0,editorFormatting:{'option:0':{plain:'go',html:'<span style="color:#4e2a84">go</span>'}}}]};
+   for(const theme of ['light','dark'])for(const host of ['teacher-app','student-live-material']){
+    document.documentElement.dataset.theme=theme;
+    mount(React.createElement('div',{id:host},React.createElement('div',{className:'mb-builder mb-student-preview'},React.createElement('div',{className:'mb-student-body mb-combined-element'},React.createElement(InlineChoicePreview,{key:theme+host,block})))));
+    const option=[...holder.querySelectorAll('.mb-inline-answer-option')].find(el=>el.textContent==='go');
+    flushSync(()=>option.click());
+    const style=getComputedStyle(option),label=option.querySelector('span');
+    check(style.backgroundColor===(theme==='light'?'rgb(101, 68, 147)':'rgb(138, 107, 194)'),'production host overrides selected fill: '+theme+' '+style.backgroundColor);
+    check(style.color===(theme==='light'?'rgb(255, 255, 255)':'rgb(23, 16, 32)'),'production host overrides selected ink: '+theme+' '+style.color);
+    if(label)check(getComputedStyle(label).color===style.color,'rich label overrides selected ink');
+   }
+  }finally{sheet.remove();if(oldTheme===null)document.documentElement.removeAttribute('data-theme');else document.documentElement.setAttribute('data-theme',oldTheme);}
+ }
  // Ordinary Reading and instructions must keep a compact rhythm, including callout text.
  {
   const html='<p><strong>Read the story carefully.</strong><br>Then answer the questions.</p><p>Second paragraph.</p><div data-callout="remember"><p>Remember the rule.</p><ul><li>First example</li><li>Second example</li></ul></div><table><tbody><tr><td>Example</td></tr></tbody></table>';

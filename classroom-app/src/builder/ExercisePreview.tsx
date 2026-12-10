@@ -4,6 +4,7 @@ import {appDialog,confirmAction} from '../ui/appDialog';
 import type {ReactNode} from 'react';
 import {createPortal} from 'react-dom';
 import {ExerciseResetButton} from './ExerciseResetButton';
+import {LoadingIndicator} from '../blocks/LoadingIndicator';
 import {mountTeacherHints} from './teacherHints';
 import {TeacherPrompts} from './TeacherPrompts';
 import {TextImageScope} from './inlineImages';
@@ -494,7 +495,10 @@ function ExercisePreviewSession({plan,selected,onBack,onEditSource,onNavigate,on
  }
  const studentAway=!studentMode&&studentPresent&&!!studentExercise&&studentExercise!==block?.id&&!(followEnabled&&followSettling);
  if(snapshotMode&&!serverEnabled)return <div role="alert">{lessonActions}<p>{document.documentElement.lang==='ru'?'Для сохранения прогресса нужна актуальная персональная ссылка ученика.':'A current personal student link is required for saved progress.'}</p></div>;
- if(serverEnabled&&!hydrated)return <div role="status" className="mb-snapshot-toolbar">{lessonActions}{progressStatus==='load-error'?<button onClick={()=>setRetryLoad(x=>x+1)}>{document.documentElement.lang==='ru'?'Не удалось загрузить прогресс. Повторить':'Could not load progress. Retry'}</button>:document.documentElement.lang==='ru'?'Загрузка прогресса…':'Loading progress…'}</div>;
+ if(serverEnabled&&!hydrated){
+  if(studentMode)return <div className="mb-student-lesson-loading" aria-busy={progressStatus!=='load-error'}>{progressStatus==='load-error'?<div role="alert"><button type="button" onClick={()=>setRetryLoad(x=>x+1)}>{{ru:'Не удалось загрузить урок. Повторить',en:'Could not load lesson. Retry',pl:'Nie udało się wczytać lekcji. Ponów'}[getLanguage()]}</button></div>:<><LoadingIndicator label="Loading"/><span aria-hidden="true">{{ru:'Обновляем урок…',en:'Updating lesson…',pl:'Aktualizowanie lekcji…'}[getLanguage()]}</span></>}</div>;
+  return <div role="status" className="mb-snapshot-toolbar">{lessonActions}{progressStatus==='load-error'?<button onClick={()=>setRetryLoad(x=>x+1)}>{document.documentElement.lang==='ru'?'Не удалось загрузить прогресс. Повторить':'Could not load progress. Retry'}</button>:document.documentElement.lang==='ru'?'Загрузка прогресса…':'Loading progress…'}</div>;
+ }
  const showSaveProblem=serverEnabled&&(snapshotReadOnly||!sharedMode&&(progressStatus==='error'||progressStatus==='conflict'));
  const syncCopy={
   ru:{saved:'Сохранено',saving:'Сохранение…',error:'Нет синхронизации',check:'Check недоступен',retry:'Повторить',retrying:'Повторяем…',help:'Не удалось синхронизировать ответы. Проверьте соединение и повторите. Не закрывайте страницу, пока сохранение не подтверждено.',checkHelp:'Не удалось проверить ответы. После восстановления связи нажмите Check в упражнении ещё раз.'},

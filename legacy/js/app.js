@@ -2704,7 +2704,7 @@ function showPublicLessonMaterial(data,studentId,lessonId){
    overlay._classroomCleanup=window.mountProfiProfitStudentLesson(host,next.plan,supabaseClient,next.session_id,Number(lessonId),next.snapshot_id,studentId,!!next.snapshot_id&&next.status!=='active',{date:calendarLesson?.date,time:calendarLesson?.time,timezone:calendarLesson?.timezone,duration:calendarLesson?.duration,calendarLessonId:lessonId,sessionStatus:next.status??publicStudentLiveStatuses.get(String(lessonId))?.status});
  }
  if(typeof window.mountProfiProfitStudentLesson==='function')mountMaterial(data);
- else{if(typeof ppShowContentSkeleton==='function')ppShowContentSkeleton(host,'lesson');else host.textContent='Loading Classroom…';let count=0;const wait=setInterval(()=>{if(!host.isConnected){clearInterval(wait);return;}if(typeof window.mountProfiProfitStudentLesson==='function'){clearInterval(wait);mountMaterial(data);}else if(++count>30){clearInterval(wait);host.textContent='Classroom is unavailable. Please refresh the page.';}},300);}
+ else{if(typeof ppShowContentSkeleton==='function')ppShowContentSkeleton(host,'lesson');else host.textContent='Loading Classroom…';let count=0;const wait=setInterval(()=>{if(!host.isConnected){clearInterval(wait);return;}if(typeof window.mountProfiProfitStudentLesson==='function'){clearInterval(wait);mountMaterial(data);}else if(++count>30){clearInterval(wait);host.textContent='Classroom is unavailable. Please refresh the page.';host.dataset.ppLessonUnavailable='true';host.setAttribute('role','alert');}},300);}
  const readMaterial=ppConditionalStudentReader('get_public_student_lesson_material',studentId,lessonId,ppLiveMaterialVersions.get(data));
  ppPollConnected(host,()=>readMaterial(next=>{
    if(!host.isConnected||typeof window.mountProfiProfitStudentLesson!=='function')return false;
@@ -3025,6 +3025,18 @@ function ppStudentRpc(name,args){
  if(name==='get_public_student_homework_material')return (async()=>{const result=await supabaseClient.rpc('get_secure_student_homework_practice_material',secureArgs);if(result.error?.code==='PGRST202'||result.error?.code==='42883')return supabaseClient.rpc(secureName,secureArgs);return result;})();
  return supabaseClient.rpc(secureName,secureArgs);
 }
+// Keep one neutral cover on a restored live route until React either renders the
+// lesson or presents its retryable error. No polling or network calls here.
+function ppWaitForStudentLessonSurface(overlay){
+ if(!overlay)return Promise.resolve();
+ return new Promise(resolve=>{
+  let done=false,timer;
+  const observer=new MutationObserver(check);
+  function finish(){if(done)return;done=true;observer.disconnect();clearTimeout(timer);resolve();}
+  function check(){if(!overlay.isConnected||overlay.querySelector('.mb-builder.mb-student-preview,.mb-student-lesson-loading [role="alert"],.pp-student-pointer [data-pp-lesson-unavailable],.pp-student-pointer [role="alert"]'))finish();}
+  observer.observe(overlay,{childList:true,subtree:true});timer=setTimeout(finish,30000);check();
+ });
+}
 async function initPublicStudent(){
   const params=new URLSearchParams(location.search);
   let id=params.get('student');
@@ -3037,7 +3049,11 @@ async function initPublicStudent(){
   const nameEl=document.getElementById('student-public-name');
   const errorEl=document.getElementById('student-public-error');
 
-  const loader=showAppLoadingOverlay('skeleton','student');
+  // A remembered active route is only a loading hint; authorization is still
+  // checked below before showing any student material.
+  let restoreLiveHint=false;
+  try{const saved=JSON.parse(sessionStorage.getItem('pp-student-live-lesson')||'null');restoreLiveHint=!!saved&&Number.isSafeInteger(saved.lessonId)&&(secure||saved.studentId===id);}catch{}
+  const loader=showAppLoadingOverlay(restoreLiveHint?'coins':'skeleton','student');
   publicQuickActionsLoading=true;
   publicLiveStatusReady=false;
   view.classList.remove('hidden');
@@ -3088,7 +3104,7 @@ async function initPublicStudent(){
     await refreshPublicHomework(id);
     updatePublicJoinButton();
     setPublicQuickActionsLoading(false);
-    loader.remove();
+    // Keep the neutral startup cover until the saved lesson/homework route is restored.
     await restorePublicHomework(id);
     // Restore an active lesson after a refresh, without requiring the student
     // to return to the dashboard or confirm joining again.
@@ -3098,11 +3114,15 @@ async function initPublicStudent(){
         const liveRow=publicStudentLiveStatuses.get(String(saved.lessonId));
         if(liveRow?.status==='active'&&ppIsCurrentActiveLesson(saved.lessonId)&&ppCanJoinProtectedLesson()){
           const resumed=await ppLoadStudentLiveMaterial({p_student_id:id,p_calendar_lesson_id:saved.lessonId});
-          if(!resumed.error&&resumed.data?.plan&&resumed.data.status==='active'&&ppIsCurrentActiveLesson(saved.lessonId))showPublicLessonMaterial(resumed.data,id,saved.lessonId);
+          if(!resumed.error&&resumed.data?.plan&&resumed.data.status==='active'&&ppIsCurrentActiveLesson(saved.lessonId)){
+            showPublicLessonMaterial(resumed.data,id,saved.lessonId);
+            await ppWaitForStudentLessonSurface(document.getElementById('student-live-material'));
+          }
           else sessionStorage.removeItem('pp-student-live-lesson');
         }else sessionStorage.removeItem('pp-student-live-lesson');
       }
     }catch(e){console.warn('Could not restore student lesson:',e);}
+    loader.remove();
     // UUID-only links retain their existing limited access. Never exchange a
     // public student ID for a private token or interrupt restored homework.
     if(!secure)void ppAskDialog(

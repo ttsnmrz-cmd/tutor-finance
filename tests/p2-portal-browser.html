@@ -347,7 +347,7 @@ try{
   if(theme==='dark'){
    const [normal,disabled]=contrast.querySelectorAll('.mb-navigation-arrow');
    check(getComputedStyle(normal).backgroundColor==='rgb(57, 50, 69)'&&getComputedStyle(disabled).backgroundColor==='rgb(48, 42, 59)','dark arrow surfaces: '+getComputedStyle(normal).backgroundColor+' / '+getComputedStyle(disabled).backgroundColor);
-   const expected=[['rgb(57, 50, 69)','rgb(240, 237, 245)'],['rgb(81, 67, 95)','rgb(240, 237, 245)'],['rgb(32, 63, 43)','rgb(162, 232, 182)'],['rgb(76, 41, 46)','rgb(255, 182, 182)']];
+   const expected=[['rgb(57, 50, 69)','rgb(240, 237, 245)'],['rgb(138, 107, 194)','rgb(23, 16, 32)'],['rgb(32, 63, 43)','rgb(162, 232, 182)'],['rgb(76, 41, 46)','rgb(255, 182, 182)']];
    [...contrast.querySelectorAll('.mb-inline-answer-option')].forEach((el,i)=>{const style=getComputedStyle(el);check(style.backgroundColor===expected[i][0]&&style.color===expected[i][1],'dark inline state '+i+' '+style.backgroundColor+' '+style.color);});
   }
   contrast.remove();
