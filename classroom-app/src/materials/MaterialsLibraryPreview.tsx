@@ -167,7 +167,7 @@ export function MaterialsLibraryPreview({user}:{user:string;onOld:()=>void}){
    const oldId=editing.exercise?(editing.identity[editing.exercise]||editing.exercise):undefined;
    const newId=editing.exercise?(committed.identity[editing.exercise]||editing.exercise):undefined;
    if(newId&&newId!==oldId&&material.body.blocks.some(b=>b.id===newId)){
-    try{sessionStorage.setItem('live-snapshot:'+material.id+':'+progressStudent+':exercise',newId);}catch{}
+    try{sessionStorage.setItem('pp-live-progress:'+editing.sessionId+':teacher:live-snapshot:'+material.id+':'+progressStudent+':exercise',newId);}catch{}
    }
    updateSummary({...editing.row,...saved});setPaceSource(material.body);
    setSnapshot(material);setProgressStudent(old=>material.participants.includes(old)?old:material.participants.length===1?material.participants[0]:'');
