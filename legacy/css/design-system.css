@@ -1895,3 +1895,49 @@ html[data-theme="dark"] .pp-health-page{--health-primary-surface:#443650;--healt
 .pp-health-fair-confirm input{flex:0 0 auto;accent-color:var(--health-accent)}
 @container (max-width:900px){.pp-health-summary-panel{grid-template-columns:minmax(0,1fr)}}
 @container (max-width:460px){.pp-health-billing-help .pp-health-billing-note{right:auto;left:0;width:min(230px,calc(100vw - 72px))}}
+
+/* Quick scan: fixed-height toolbar, detailed alerts only on demand. */
+.pp-health-summary-panel{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:8px 12px}
+.pp-health-summary-panel>.pp-health-billing{flex:1 1 540px;align-items:center}
+.pp-health-summary-panel>.pp-health-top{flex:0 1 auto;min-width:0;margin:0}
+.pp-health-summary-panel:has(.pp-health-billing-settings[open])>.pp-health-billing{flex-basis:100%}
+.pp-health-billing-summary{gap:10px 14px}
+.pp-health-plan-badge{display:inline-flex;align-items:center;justify-content:center;padding:5px 13px;border-radius:7px;background:var(--health-notice);color:var(--health-accent);font-size:15px;font-weight:750;border:1px solid var(--health-border)}
+.pp-health-plan-badge[data-plan=Pro]{background:var(--health-primary-surface);border-color:var(--health-accent)}
+.pp-health-billing-reminder{display:flex;align-items:baseline;gap:5px;flex-wrap:wrap}
+.pp-health-invoice-count{font-size:25px;line-height:1;font-weight:750;letter-spacing:-.5px}
+.pp-health-invoice-label{font-size:12px}
+.pp-health-billing-settings>.pp-health-settings-icon{list-style:none;display:grid;place-items:center;width:30px;height:30px;border-radius:7px;border:1px solid var(--health-border);font-size:20px;line-height:1}
+.pp-health-settings-icon::-webkit-details-marker{display:none}
+.pp-health-settings-icon:focus-visible,.pp-health-card-trigger:focus-visible,.pp-health-alert-summary:focus-visible{outline:2px solid var(--health-accent);outline-offset:2px}
+.pp-health-alert-disclosure{position:relative;min-width:0;max-width:100%}
+.pp-health-alert-summary{cursor:pointer;display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px;padding:6px 9px;border-radius:7px;border:1px solid var(--health-border);font-size:12px;list-style:none}
+.pp-health-alert-summary::-webkit-details-marker{display:none}
+.pp-health-alert-summary[data-severity=critical]{color:var(--health-critical);border-color:var(--health-critical)}
+.pp-health-alert-summary[data-severity=warning]{color:var(--health-warning)}
+.pp-health-alert-disclosure[open]{min-width:min(360px,100%);flex:1 1 100%}
+.pp-health-summary-panel:has(.pp-health-alert-disclosure[open])>.pp-health-top{flex:1 1 100%}
+.pp-health-alert-disclosure>.pp-health-alerts,.pp-health-alert-disclosure>.pp-health-fair{margin-top:5px}
+.pp-health-card.quota .pp-health-row.pp-health-quick{cursor:pointer;display:flex;flex-direction:column;align-self:start;min-height:0}
+.pp-health-quick>.pp-health-value{display:flex;flex-direction:column;gap:4px;flex:1}
+.pp-health-card.quota .pp-health-quick dt{min-height:22px}
+.pp-health-quick-flag{font-size:10px;color:var(--health-muted);line-height:1.2}
+.pp-health-quick-flag[data-status=warning]{color:var(--health-warning)}
+.pp-health-quick-flag:is([data-status=critical],[data-status=exceeded]){color:var(--health-critical);font-weight:700}
+.pp-health-quick .pp-health-comparison-section{margin-top:5px}
+.pp-health-quick .pp-health-card-details{cursor:default}
+.pp-health-card-trigger{position:absolute;top:7px;right:7px;display:grid;place-items:center;list-style:none;width:24px;height:24px;border-radius:6px;cursor:pointer;color:var(--health-muted);font-size:20px;line-height:1}
+.pp-health-card-trigger::-webkit-details-marker{display:none}
+.pp-health-card-details[open]>.pp-health-card-trigger{transform:rotate(180deg)}
+.pp-health-card-detail-body{display:grid;gap:9px;padding-top:9px;min-width:0;overflow-wrap:anywhere;cursor:auto}
+.pp-health-card-details:not([open])>.pp-health-card-detail-body{display:none}
+.pp-health-detail-group{border-top:1px solid var(--health-border);padding-top:7px;display:grid;gap:4px;font-size:12px;line-height:1.4}
+.pp-health-detail-group h4{font-size:12px;font-weight:700;margin:0 0 3px;color:var(--health-accent)}
+.pp-health-detail-group .pp-health-trend{border:0;padding:0;margin:0}
+.pp-health-quick .pp-health-comparison-section{border-radius:0 0 8px 8px}
+.pp-health-quick.pp-health-expanded .pp-health-comparison-section{border-radius:0;margin-bottom:0}
+.pp-health-quick:not(.pp-health-expanded) .pp-health-card-details{height:0}
+.pp-health-quick .pp-health-number{font-size:23px}
+.pp-health-quick .pp-health-progress{margin:2px 0}
+.pp-health-quick .pp-health-reference-head{gap:3px 7px}
+@container(max-width:460px){.pp-health-card.quota dl{grid-template-columns:1fr}.pp-health-summary-panel>.pp-health-billing{flex-basis:100%}}
