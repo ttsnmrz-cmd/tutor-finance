@@ -834,6 +834,8 @@
   "game.emojiPeople": "People",
   "game.emojiClothes": "Clothes",
   "game.emojiSports": "Sports",
-  "live.existingChangesSourceOnly": "Changes to existing exercises were saved to the library only; the current lesson keeps its original exercises and student answers. New visible exercises can still be added.",
-  "live.additionsUnavailableSourceOnly": "The material is saved, but this server does not support adding new exercises to an active lesson. Return to the lesson without adding them?"
+  "live.existingChangesSourceOnly": "Edits to existing exercises are saved to the library only. In this lesson, those exercises and the student's answers stay unchanged.",
+  "live.additionsUnavailableSourceOnly": "The material is saved. New exercises cannot be added to this lesson right now. Return without them?",
+  "live.continueEditing": "Continue editing",
+  "live.newExercisesWillBeAdded": "New visible exercises will be added if the lesson supports additions."
 }
