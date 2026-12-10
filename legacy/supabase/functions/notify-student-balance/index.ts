@@ -163,6 +163,10 @@ Deno.serve(async (req) => {
         const key = eventKey(lesson.id, member.student_id);
         if (processed.has(key)) { skipped++; continue; }
 
+        // An explicit nonpositive lesson or member price already fails the price check.
+        // Leave null prices to the existing student-price fallback.
+        if (member.price != null && Number(member.price) <= 0) { skipped++; continue; }
+
         const { data: student, error: studentError } = await db.from("students")
           .select("id,name,price,telegram_chat_id,telegram_notify_balance,archived,teacher_id")
           .eq("id", member.student_id)
