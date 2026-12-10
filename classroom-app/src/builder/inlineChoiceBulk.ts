@@ -70,13 +70,13 @@ export function materializeInlineChoices(block:Block,parts:(string|Choice)[]){
   const key=signature(item.options,answerIndex(item));
   const queue=previous.get(key)||[];queue.push(item);previous.set(key,queue);
  }
- const items:InlineItem[]=[];
+ const items:InlineItem[]=[],used=new Set<string>();
  const content=parts.map(part=>{
   if(typeof part==='string')return part;
   const old=previous.get(signature(part.options,part.correct))?.shift();
   const correct=part.options[part.correct];
-  const item=old||{inlineChoiceId:crypto.randomUUID(),prompt:correct,options:part.options,expected:correct,choiceAnswerIndex:part.correct};
-  items.push(item);return token(item.inlineChoiceId);
+  const item=old?(used.has(old.inlineChoiceId)?{...old,inlineChoiceId:crypto.randomUUID()}:old):{inlineChoiceId:crypto.randomUUID(),prompt:correct,options:part.options,expected:correct,choiceAnswerIndex:part.correct};
+  used.add(item.inlineChoiceId);items.push(item);return token(item.inlineChoiceId);
  }).join('');
  return {...block,content,items};
 }
