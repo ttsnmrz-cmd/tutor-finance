@@ -1233,6 +1233,17 @@ try{
   check(ghost?.textContent===tile.textContent&&ghost.isConnected&&getComputedStyle(ghost).pointerEvents==='none'&&offset?.[0]===-12,'image label drag preview missing or intercepts drop');
   flushSync(()=>tile.dispatchEvent(new DragEvent('dragend',{bubbles:true,dataTransfer:transfer})));
   check(!document.querySelector('.mb-image-label-drag-preview')&&!holder.querySelector('.mb-image-label-placed'),'cancelled drag leaked preview or changed placement');
+  tile.setPointerCapture=()=>{};
+  const pointer=(type,x,y)=>tile.dispatchEvent(new PointerEvent(type,{bubbles:true,cancelable:true,pointerType:'touch',pointerId:17,isPrimary:true,clientX:x,clientY:y}));
+  flushSync(()=>pointer('pointerdown',30,30));
+  flushSync(()=>pointer('pointermove',60,60));
+  const touchGhost=document.querySelector('.mb-image-label-drag-preview');
+  check(touchGhost?.textContent===tile.textContent,'touch drag preview missing');
+  const before=touchGhost.style.left;
+  flushSync(()=>pointer('pointermove',100,80));
+  check(touchGhost.style.left!==before,'touch preview did not follow pointer');
+  flushSync(()=>pointer('pointercancel',100,80));
+  check(!document.querySelector('.mb-image-label-drag-preview')&&!holder.querySelector('.mb-image-label-placed'),'touch cancellation changed answer or left preview');
  }
  // Rich zone labels keep their plain keys, geometry and bank indices.
  {

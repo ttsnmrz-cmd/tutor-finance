@@ -523,3 +523,6 @@ html[data-theme="dark"] .mb-student-lesson-loading{background:var(--card-bg,#2d2
 html[data-theme="dark"] .mb-builder .mb-inline-preview .mb-inline-group .mb-inline-answer-option[aria-pressed="true"]:not([data-result]){background:#8A6BC2!important;border-color:#BFA6ED!important;color:#171020!important;}
 /* A selected or graded option owns its text color, including rich labels. */
 html[data-theme] .mb-builder .mb-inline-preview .mb-inline-group .mb-inline-answer-option:is([aria-pressed="true"],[data-result]) :is(span,b,strong,i,em,u,s,del,a,mark,font){color:inherit!important;background-color:transparent!important;}
+
+/* Keep touch image-label drags captured by their existing pointer handlers. */
+.mb-builder :is(.mb-image-label-bank button,.mb-image-label-placed){touch-action:none;}

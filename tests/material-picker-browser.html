@@ -7,7 +7,9 @@ const folders=[{id:'a',title:'Adults',parent_id:null},{id:'b',title:'Transport',
 const plans=[{id:'p1',section_id:'c',body:{title:'Airport Nightmares',readiness:'ready'}},{id:'p2',section_id:'d',body:{title:'Animals'}},{id:'p3',section_id:null,body:{title:'Unfiled'}},{id:'p4',section_id:'missing',body:{title:'Orphan'}}];
 plans.push({id:'p5',section_id:'c',body:{title:'Zebra lesson'},updated_at:'2026-12-03'},{id:'p6',section_id:'c',body:{title:'Aardvark lesson'},updated_at:'2026-12-02'});
 const tables={live_sessions:{data:{id:'session',material_plan_id:'p1'}},teaching_lesson_plans:{data:plans},teaching_lesson_versions:{data:[]},material_sections:{data:folders},teacher_material_numbers:{data:[{material_id:'p1',number:3},{material_id:'p5',number:9},{material_id:'p6',number:1}]}};
-const calls=[];
+const calls=[],tabCalls=[],liveLaunches=[];
+window.switchTab=(tab)=>{tabCalls.push(tab);document.getElementById('tab-materials')?.classList.remove('hidden');};
+window.addEventListener('profiprofit:open-live-material',e=>liveLaunches.push(e.detail));
 const supabaseClient={auth:{getUser:async()=>({data:{user:{id:'teacher'}}})},from(name){const result={...tables[name],error:null};return {select(){return this},eq(){return this},order(){return this},maybeSingle(){return Promise.resolve(result)},single(){return Promise.resolve(result)},then(resolve){resolve(result)}}},rpc:async(name,args)=>{calls.push({name,args});return {data:'session',error:null}}};
 </script>
 <script src="../legacy/js/calendar-live-entry.js"></script>
@@ -52,7 +54,16 @@ const supabaseClient={auth:{getUser:async()=>({data:{user:{id:'teacher'}}})},fro
  plan('').click();check(select.value===''&&plan('').getAttribute('aria-pressed')==='true','no material selection');
  await openCalendarLivePicker();check(document.querySelectorAll('.pp-material-dropdown').length===1,'reopen avoids duplicate tree');
  document.documentElement.lang='ru';await openCalendarLivePicker();check(document.querySelector('#calendar-live-picker h2').textContent==='Начать занятие'&&document.querySelector('#calendar-live-confirm').textContent==='Продолжить'&&search().placeholder==='Поиск материала…','Russian dialog labels');
+ const materialTab=document.createElement('section');materialTab.id='tab-materials';materialTab.className='hidden';document.body.append(materialTab);
  await confirmCalendarLiveSession();check(calls.some(c=>c.name==='change_calendar_live_material'&&c.args.p_material_plan_id==='p1'),'selected plan passed to existing session RPC');
+ check(tabCalls.length===1&&tabCalls[0]==='materials','calendar entry must activate hidden materials tab');
+ check(liveLaunches.length===1&&liveLaunches[0].sessionId==='session','calendar entry must open the live session');
+ await openCalendarLivePicker('session');
+ select.value='p2';tables.live_sessions.data={id:'session',material_plan_id:'p2'};
+ await confirmCalendarLiveSession();
+ check(calls.some(c=>c.name==='change_calendar_live_material'&&c.args.p_material_plan_id==='p2'),'replacement material sent to existing session');
+ check(tabCalls.length===1,'material change must not reselect the visible materials tab (closes current classroom)');
+ check(liveLaunches.length===2&&liveLaunches[1].sessionId==='session'&&liveLaunches[1].materialId==='p2','replacement must open in the same live session');
  document.getElementById('result').textContent='PASS material tree: nested folders, search, selection, reopening and RPC argument';
 })().catch(e=>{document.getElementById('result').textContent='FAIL '+e.message});
 </script></html>
