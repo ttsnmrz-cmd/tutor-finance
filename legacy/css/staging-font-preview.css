@@ -1,0 +1,34 @@
+/* Temporary staging-only typography comparison; remove before release. */
+@font-face {
+ font-family:"Source Sans 3";
+ src:url("../fonts/SourceSans3-Variable.ttf") format("truetype");
+ font-style:normal;
+ font-weight:200 900;
+ font-display:swap;
+}
+@font-face {
+ font-family:"Source Sans 3";
+ src:url("../fonts/SourceSans3-Italic-Variable.ttf") format("truetype");
+ font-style:italic;
+ font-weight:200 900;
+ font-display:swap;
+}
+html[data-pp-font-preview="segoe"]{--pp-ui-font:"Segoe UI",-apple-system,BlinkMacSystemFont,Roboto,Helvetica,Arial,sans-serif;}
+html[data-pp-font-preview="onest"]{--pp-ui-font:Onest,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;}
+html[data-pp-font-preview="source"]{--pp-ui-font:"Source Sans 3",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;}
+#pp-font-preview{
+ position:fixed;bottom:12px;left:12px;z-index:1500;display:flex;align-items:center;gap:6px;
+ max-width:calc(100vw - 24px);box-sizing:border-box;padding:5px;
+ background:var(--card-bg,#fff);color:var(--text-color,#1f242d);
+ border:1px solid var(--border-color,#d9d9d9);border-radius:10px;
+ box-shadow:0 3px 14px #0002;font-size:12px;line-height:1.2;
+}
+#pp-font-preview button{
+ box-sizing:border-box;min-height:32px;padding:4px 8px;white-space:nowrap;cursor:pointer;
+ border:1px solid transparent;border-radius:6px;font-size:12px;font-weight:600;
+ color:inherit;background:transparent;
+}
+#pp-font-preview button[aria-pressed="true"]{background:#4E2A84;color:#fff;}
+#pp-font-preview button:focus-visible{outline:2px solid #D99B26;outline-offset:1px;}
+#pp-font-preview [data-font-options]{display:flex;flex-wrap:wrap;gap:3px;min-width:0;}
+#pp-font-preview [data-font-options][hidden]{display:none!important;}
