@@ -1149,7 +1149,8 @@ html[data-theme] .mb-builder.mb-student-preview .mb-student-body:is([data-previe
  margin-inline-end:0!important;
 }
 .mb-builder.mb-student-preview[data-sticky-lesson-tools="true"] .mb-preview-tools-row>.mb-preview-controls{
- margin-inline-start:auto!important;
+ flex:0 0 auto!important;max-width:100%;margin-inline-start:auto!important;margin-inline-end:0!important;
+ justify-content:flex-end!important;
 }
 @container (max-width:780px){
  .mb-builder.mb-student-preview[data-sticky-lesson-tools="true"]>.mb-preview-top>.mb-preview-heading-row,
