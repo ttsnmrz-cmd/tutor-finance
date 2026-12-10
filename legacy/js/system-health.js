@@ -801,6 +801,35 @@ function ppHealthRow(data,metric,history,days=1,compare='none',plan='unknown') {
       detail.open=!detail.open;
     });
     detail.addEventListener('toggle',()=>{item.classList.toggle('pp-health-expanded',detail.open);});
+  }else if(source!=='notice'){
+    // Keep resources, request counters and backup dates equally compact.
+    item.classList.add('pp-health-mini');
+    const detail=ppAdminEl('details','pp-health-card-details');
+    const trigger=ppAdminEl('summary','pp-health-card-trigger');
+    trigger.setAttribute('aria-label',ppAdminTr('Details: ','Подробнее: ')+m.label);
+    const body=ppAdminEl('div','pp-health-card-detail-body');
+    const group=(en,ru)=>{const section=ppAdminEl('section','pp-health-detail-group');section.append(ppAdminEl('h4','',ppAdminTr(en,ru)));body.append(section);return section;};
+    const measurement=group('Measurement','Замер');
+    while(tooltip.firstChild)measurement.append(tooltip.firstChild);
+    info.remove();
+    const status=group('Status','Состояние');
+    for(const n of [...dd.children])if(n.matches('.pp-health-status,.pp-admin-muted'))status.append(n);
+    const positiveErrors=id==='errors_5xx'&&state!=='unavailable'&&ppHealthNumber(row?.value)>0;
+    const visibleState=positiveErrors?'warning':badgeStatus||state;
+    item.dataset.quickStatus=visibleState;
+    if(positiveErrors)status.append(ppAdminEl('div','',ppAdminTr('Server errors recorded; inspect the affected window','Зафиксированы серверные ошибки; проверь интервал замера')));
+    if(['warning','critical','exceeded','overdue','stale'].includes(visibleState)){
+      const message=positiveErrors?ppAdminTr('Errors','Ошибки'):ppAdminTr(...ppHealthLabels[visibleState]);
+      const mini=ppAdminEl('span','pp-health-mini-state',message+(positiveErrors&&state==='stale'?' · '+ppAdminTr('Stale','Устарело'):''));
+      mini.dataset.status=visibleState;dd.append(mini);
+    }
+    if(!status.children[1])status.append(ppAdminEl('div','pp-admin-muted',state==='unavailable'?ppAdminTr('Unavailable','Нет данных'):state==='stale'?ppAdminTr('Stale','Устарело'):ppAdminTr('Measurement available','Замер доступен')));
+    if(trend){const hist=group('History','История');trend.open=true;hist.append(trend);}
+    detail.append(trigger,body);dd.append(detail);
+    item.addEventListener('click',event=>{
+      if(event.target.closest('button,a,input,select,summary,details')||window.getSelection()?.toString())return;
+      detail.open=!detail.open;
+    });
   }else if(trend)dd.append(trend);
   item.append(ppAdminEl('dt','',m.label),dd);
   return item;

@@ -112,6 +112,11 @@ const supabaseClient={supabaseUrl:'https://synthetic.invalid',rpc:async name=>{
   }
   check(row('REST requests').querySelector('strong').textContent==='0','measured zero lost');
   check(row('Server errors (5xx)').querySelector('strong').textContent==='—','unknown displayed as zero');
+  check(row('Server errors (5xx)').dataset.quickStatus==='unavailable','missing requests data not muted');
+  check(row('Last verified database backup').querySelector('.pp-health-mini-state').dataset.status==='overdue','overdue backup not visible in compact view');
+  const errorRow=ppHealthRow({observations:{errors_5xx:{value:3,measured_at:now}}},ppHealthGroups[2][1][2]);
+  check(errorRow.dataset.quickStatus==='warning'&&errorRow.querySelector('.pp-health-mini-state'),'nonzero server errors not visible');
+  check(!row('REST requests').querySelector('.pp-health-card-details').open,'request row not compact');
   check(row('Fair Use deadline').textContent.includes(ppAdminDate(deadline))&&!row('Fair Use deadline').textContent.includes(ppAdminDate(reset)),'deadline confused with reset');
   check(row('Uncached egress').textContent.includes(ppAdminDate(reset)),'missing reset');
   check(panel.querySelector('.pp-health-top [data-metric="fair_use"]'),'Fair Use not in overview');
@@ -250,7 +255,7 @@ const supabaseClient={supabaseUrl:'https://synthetic.invalid',rpc:async name=>{
   localStorage.removeItem(ppHealthBillingKey());ppHealthRenderPage();
   check(!alertWrap(),'empty sidebar alert group remained');
   ppHealthSidebarAccept(ppAdminState.health.data,ppAdminState.health.history,window.currentUser.id);
-  const info=row('Database size').querySelector('.pp-health-info');
+  const info=row('Fair Use deadline').querySelector('.pp-health-info');
   check(info.querySelector('.pp-health-tooltip').textContent.length>0,'source missing from tooltip');
   info.querySelector('summary').click();
   check(info.open,'tooltip did not open');
@@ -332,8 +337,12 @@ const supabaseClient={supabaseUrl:'https://synthetic.invalid',rpc:async name=>{
   check(historyStatus().dataset.historyState==='loaded','loaded status missing');
   const delta=row('Размер БД').querySelector('.pp-health-delta');
   check(delta.dataset.trend==='current'&&delta.textContent.includes('+512 B'),'binary delta missing');
-  delta.click();
-  check(delta.parentElement.open,'history not expandable');
+  const resourceRow=row('Размер БД'),resourceDetails=resourceRow.querySelector('.pp-health-card-details');
+  check(!resourceDetails.open,'resource row must start compact');
+  resourceRow.querySelector('dt').click();
+  check(resourceDetails.open&&delta.parentElement.open,'resource history not expandable');
+  resourceRow.querySelector('dt').click();
+  check(!resourceDetails.open,'resource row did not collapse');
   check(delta.parentElement.querySelectorAll('.pp-health-history-point').length===2,'history list missing samples');
   check(row('Некэшированный трафик').querySelector('.pp-health-delta').dataset.trend==='current','same period counter delta missing');
   const save=ppHealthHistorySave(snapshot.data,snapshot.history,project);
