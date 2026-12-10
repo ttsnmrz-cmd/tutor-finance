@@ -1,0 +1,59 @@
+name: Verify backup health delivery
+on:
+  pull_request:
+    branches: [refactor-modules]
+    paths:
+      - 'legacy/supabase/functions/backup-health-report/**'
+      - 'legacy/supabase/drafts/backup-health-report.sql'
+      - 'scripts/system-health-backup*.py'
+      - 'tests/backup-health-report.test.mjs'
+      - 'tests/test_backup_health_report.py'
+      - 'tests/sql/backup-health-report.sql'
+      - '.github/workflows/check-backup-health.yml'
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: local-test-only
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      PGHOST: 127.0.0.1
+      PGUSER: postgres
+      PGPASSWORD: local-test-only
+      PGDATABASE: postgres
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Signed HTTP handler
+        run: node --test tests/backup-health-report.test.mjs
+      - name: Receipt sender
+        run: python3 -m unittest discover -s tests -p test_backup_health_report.py
+      - name: Isolated PostgreSQL schema and permissions
+        shell: bash
+        run: |
+          set -euo pipefail
+          psql -v ON_ERROR_STOP=1 <<'SQL'
+          CREATE ROLE anon NOLOGIN;
+          CREATE ROLE authenticated NOLOGIN;
+          CREATE ROLE service_role NOLOGIN;
+          CREATE SCHEMA storage;
+          CREATE TABLE storage.objects(metadata jsonb);
+          CREATE FUNCTION public.platform_admin_is_admin() RETURNS boolean LANGUAGE sql AS 'SELECT false';
+          SQL
+          psql -v ON_ERROR_STOP=1 -f legacy/supabase/drafts/20261205_system_health.sql
+          psql -v ON_ERROR_STOP=1 -f legacy/supabase/drafts/backup-health-report.sql
+          psql -v ON_ERROR_STOP=1 -f tests/sql/backup-health-report.sql
