@@ -73,7 +73,7 @@ const order=()=>rows().map(x=>Number(x.dataset.orderItem)).join(',');
 const button=text=>[...holder.querySelectorAll('button')].find(x=>x.textContent.trim()===text);
 let saved=base;
 function Editor(){const [block,setBlock]=useState(base);return React.createElement(ExerciseEditor,{block,onChange:next=>{saved=next;setBlock(next)},onSave:()=>{},saveStatus:'saved'});}
-function reorder(){const source=rows()[0].querySelector('.mb-order-preview-grip');source.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowDown',bubbles:true,cancelable:true}));}
+function reorder(){const source=rows()[0];source.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowDown',bubbles:true,cancelable:true}));}
 let remoteWrites=[],remote={};
 function Shared({student=false}){const [values,setValues]=useState(remote);return React.createElement(LiveAnswerContext.Provider,{value:{student,enabled:true,shuffleSeed:'fixture',values,send:(key,value)=>{remote={...remote,[key]:value};remoteWrites.push([key,value]);setValues(remote)}}},React.createElement(OrderingPreview,{block:saved,teacherHints:!student}));}
 try{
@@ -423,7 +423,7 @@ try{
   const show=(block,instance,scopeKey=scope)=>mount(React.createElement(ExercisePreview,{key:instance,plan:plan(block),selected:block.id,scopeKey,onBack:()=>{}}));
   show(b,'first');
   await waitFor(()=>rows().length===6,'initial preview ordering');
-  const initial=order();flushSync(()=>rows()[1].querySelector('.mb-order-preview-grip').dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowUp',bubbles:true,cancelable:true})));
+  const initial=order();flushSync(()=>rows()[1].dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowUp',bubbles:true,cancelable:true})));
   const moved=order();check(moved!==initial,'preview move did not apply');
   await waitFor(()=>JSON.parse(sessionStorage.getItem(key)||'{}')[b.id]?.order?.join(',')===moved,'preview order not persisted');
   show(b,'reloaded');await waitFor(()=>rows().length===6,'reopened preview');
