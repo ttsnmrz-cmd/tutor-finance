@@ -1885,6 +1885,7 @@ try{
      const before=geometry(paragraph,'.mb-inline-answer-option');
      flushSync(()=>options[0].click());
      const after=geometry(paragraph,'.mb-inline-answer-option');
+     check(getComputedStyle(options[0]).backgroundColor!==getComputedStyle(options[1]).backgroundColor,'selected inline choice needs a distinct solid fill');
      check(before.every((v,i)=>Math.abs(v-after[i])<1),'selecting an inline option changes row height');
     }
    }

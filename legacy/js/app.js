@@ -3088,7 +3088,7 @@ async function initPublicStudent(){
     await refreshPublicHomework(id);
     updatePublicJoinButton();
     setPublicQuickActionsLoading(false);
-    loader.remove();
+    // Keep the neutral startup cover until the saved lesson/homework route is restored.
     await restorePublicHomework(id);
     // Restore an active lesson after a refresh, without requiring the student
     // to return to the dashboard or confirm joining again.
@@ -3103,6 +3103,7 @@ async function initPublicStudent(){
         }else sessionStorage.removeItem('pp-student-live-lesson');
       }
     }catch(e){console.warn('Could not restore student lesson:',e);}
+    loader.remove();
     // UUID-only links retain their existing limited access. Never exchange a
     // public student ID for a private token or interrupt restored homework.
     if(!secure)void ppAskDialog(

@@ -294,7 +294,7 @@ html[data-theme="dark"] .mb-builder .mb-free-answer-field{background:#292431!imp
 .mb-builder .mb-student-body .mb-typed-answer[data-result="correct"] :is(input,textarea){background:#E6F7EC!important;color:#17653A!important;border-color:#26965B!important;}
 .mb-builder .mb-student-body .mb-typed-answer[data-result="incorrect"] :is(input,textarea){background:#FDECEC!important;color:#9A2929!important;border-color:#D45656!important;}
 
-.mb-builder .mb-student-body .mb-inline-answer-option[aria-pressed="true"]:not([data-result]){background:#EEE6F8!important;color:#4E2A84!important;border:2px solid #9262CE!important;font-weight:600;}
+.mb-builder .mb-student-body .mb-inline-answer-option[aria-pressed="true"]:not([data-result]){background:#74539B!important;color:#fff!important;border:2px solid #74539B!important;font-weight:600;}
 
 /* Checked typed gaps use a single rounded answer outline. */
 .mb-builder .mb-student-body .mb-typed-answer[data-result]{border-radius:12px!important;}
@@ -314,7 +314,7 @@ html[data-theme="dark"] .mb-builder .mb-free-answer-field{background:#292431!imp
 .mb-builder .mb-student-body .mb-typed-answer[data-result="incorrect"]{border-color:#D45656!important;}
 
 .mb-builder .mb-inline-group .mb-inline-answer-option{color:var(--ink)!important;border:1px solid var(--line)!important;background:var(--card)!important;}
-.mb-builder .mb-inline-group .mb-inline-answer-option[aria-pressed="true"]:not([data-result]){color:#4E2A84!important;border-color:#9262CE!important;background:#EEE6F8!important;}
+.mb-builder .mb-inline-group .mb-inline-answer-option[aria-pressed="true"]:not([data-result]){color:#fff!important;border-color:#74539B!important;background:#74539B!important;}
 .mb-builder .mb-inline-group .mb-inline-answer-option[data-result="correct"]{color:#17653A!important;border-color:#26965B!important;background:#E6F7EC!important;}
 .mb-builder .mb-inline-group .mb-inline-answer-option[data-result="incorrect"]{color:#9A2929!important;border-color:#D45656!important;background:#FDECEC!important;}
 .mb-builder .mb-exercise-reset{display:flex;justify-content:flex-start;margin-top:8px;}
@@ -513,3 +513,11 @@ html[data-theme="dark"] .mb-shared-sync>.mb-sync-retry{color:#f59595!important}
  color:var(--pp-answer-selected-ink,#4e2a84)!important;
  border-color:var(--pp-answer-selected-line,#9262ce)!important;
 }
+
+/* A stable lesson-sized loading surface during progress hydration. The shell and
+   live notes stay mounted. Never show an interactive exercise before hydration. */
+.mb-student-lesson-loading{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;box-sizing:border-box;width:100%;min-height: min(65dvh,520px);padding:24px;color:var(--text-color,#393247);background:var(--card-bg,#fff);border-radius:var(--pp-panel-radius,12px);}
+.mb-student-lesson-loading>.page-loader{min-height:0;width:auto;}
+html[data-theme="dark"] .mb-student-lesson-loading{background:var(--card-bg,#2d2637);color:var(--text-color,#f0eafa);}
+/* Selected is deliberately distinct from the green/red graded states. */
+html[data-theme="dark"] .mb-builder .mb-inline-preview .mb-inline-group .mb-inline-answer-option[aria-pressed="true"]:not([data-result]){background:#8060B0!important;border-color:#C8A9EE!important;color:#fff!important;}
