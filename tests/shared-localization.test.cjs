@@ -183,6 +183,8 @@ test('materials and builder system controls use shared message IDs, not authored
     "materials.breadcrumbs",
     "builder.title",
     "builder.materialTitle",
+    "builder.lesson",
+    "calendar.minutes",
     "builder.preview",
     "builder.recovered",
     "builder.retrySave",

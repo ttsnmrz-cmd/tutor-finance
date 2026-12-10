@@ -80,3 +80,8 @@ html[data-theme="dark"] .mb-builder .mb-gap-editable [data-spoiler="true"]::befo
  .mb-authoring:not([data-focus-mode="true"])>.mb-builder-toolbar[data-builder-header-layout="two-row"] .mb-builder-breadcrumb{flex:1 1 100%;}
  .mb-authoring:not([data-focus-mode="true"])>.mb-builder-toolbar[data-builder-header-layout="two-row"] .mb-builder-header-actions{flex-wrap:wrap!important;}
 }
+
+/* Metadata is a subtitle inside the breadcrumb column, never a third panel. */
+.mb-authoring:not([data-focus-mode="true"])>.mb-builder-toolbar[data-builder-header-layout="two-row"] .mb-builder-breadcrumb{flex-direction:column;align-items:stretch!important;justify-content:center;gap:2px!important;}
+.mb-authoring:not([data-focus-mode="true"])>.mb-builder-toolbar[data-builder-header-layout="two-row"] .mb-builder-breadcrumb>.mb-builder-crumb-path{flex:0 1 auto;width:100%;}
+.mb-authoring:not([data-focus-mode="true"])>.mb-builder-toolbar[data-builder-header-layout="two-row"] .mb-builder-breadcrumb>.mb-builder-material-meta{display:flex;align-items:center;margin:0!important;padding:0!important;font-size:12px;line-height:1.35;color:var(--muted);gap:8px;}

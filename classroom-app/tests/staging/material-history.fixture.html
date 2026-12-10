@@ -117,7 +117,12 @@ try{
  await waitFor(()=>!builder.dataset.focusMode,'Builder header must expand');
  const crumb=builder.querySelector('.mb-builder-breadcrumb');
  check(crumb?.closest('.mb-builder-toolbar'),'expanded breadcrumbs must share the action row');
- check(!builder.querySelector(':scope>.mb-breadcrumb,.mb-builder-material-meta'),'expanded Builder has a redundant row');
+ check(!builder.querySelector(':scope>.mb-breadcrumb'),'expanded Builder has a redundant row');
+ const meta=crumb.querySelector('.mb-builder-material-meta'),navRow=crumb.querySelector('.mb-builder-crumb-path');
+ check(meta&&navRow&&meta.previousElementSibling===navRow,'metadata must be a subtitle within the breadcrumb column');
+ check(meta.querySelector('small')?.textContent.includes('B1')||/\d+/.test(meta.textContent),'lesson level/duration subtitle missing');
+ check(!/optional settings|необязательные настройки/i.test(meta.textContent),'optional settings text returned');
+ check(meta.getBoundingClientRect().top>=navRow.getBoundingClientRect().bottom-1,'metadata overlaps breadcrumbs');
  check(builder.querySelector('.mb-builder-toolbar .mb-manual-save')&&builder.querySelector('.mb-builder-toolbar .mb-mode-switch'),'expanded action row missing controls');
  if(innerWidth>=1000){const nav=crumb.getBoundingClientRect(),save=builder.querySelector('.mb-builder-toolbar .mb-manual-save').getBoundingClientRect();check(Math.abs(nav.top+nav.height/2-save.top-save.height/2)<=2,'breadcrumbs and Save are on different rows');}
  check(!builder.querySelector('.mb-builder-toolbar :is(.mb-structure-toggle,.mb-builder-settings-toggle,.mb-readiness-control)'),'material controls duplicated in top toolbar');
