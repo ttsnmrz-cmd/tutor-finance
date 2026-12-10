@@ -633,7 +633,7 @@ html[data-theme="dark"] .mb-builder .mb-sentence-preview .mb-sentence-task-statu
  box-sizing:border-box!important;min-height:var(--pp-gap-height,32px)!important;height:var(--pp-gap-height,32px)!important;padding:0!important;
 }
 .mb-builder.mb-student-preview .mb-student-body .mb-typed-gap-text :is([data-gap-size="short"],[data-gap-size="long"])>.mb-typed-answer>input{
- min-height:0!important;height:100%!important;padding:3px 6px!important;font-size:calc(17px * var(--pp-reading-scale,1))!important;
+ min-height:0!important;height:100%!important;padding:3px 6px!important;font-size:inherit!important;
 }
 .mb-builder.mb-student-preview .mb-student-body .mb-image-label-bank.mb-drag-bank{
  gap:var(--pp-answer-row-gap,.5em);padding:var(--pp-box-space,12px);

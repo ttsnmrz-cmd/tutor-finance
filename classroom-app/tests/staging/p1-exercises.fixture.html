@@ -2057,6 +2057,29 @@ try{
   const long=[...body.querySelectorAll('.mb-choice-answer')].find(el=>el.textContent.length>50);
   check(long&&long.getBoundingClientRect().height>body.querySelector('.mb-preview-gap').getBoundingClientRect().height&&long.scrollHeight<=long.clientHeight+1,'long answer clipped instead of wrapping');
  }
+ // Typed and free-answer fields inherit the local text size (not a fixed 17px).
+ {
+  const hostStyles=document.createElement('style');hostStyles.textContent=productionDialogCss;document.head.append(hostStyles);
+  const oldTheme=document.documentElement.getAttribute('data-theme');
+  try{
+   for(const host of ['teacher-app','student-live-material'])for(const theme of ['light','dark']){
+    document.documentElement.dataset.theme=theme;
+    const block={...base,id:'answer-font-parity',type:'gaps',choiceMode:'typed',content:'We ____ home. ____ ____',items:['walk','now','today'].map((expected,i)=>({prompt:expected,expected,gapSize:['short','long','multiline'][i]}))};
+    mount(React.createElement('div',{id:host},React.createElement('div',{className:'mb-builder mb-student-preview'},React.createElement('div',{className:'mb-student-body'},React.createElement('div',{className:'mb-combined-element'},React.createElement(ExercisePresentation,{block,teacherHints:false}),React.createElement('p',{className:'mb-student-text',style:{fontSize:'22px'}},'Answer ',React.createElement('input',{className:'mb-free-answer-field','data-answer-size':'short'}),React.createElement('input',{className:'mb-free-answer-field','data-answer-size':'long'}),React.createElement('textarea',{className:'mb-free-answer-field','data-answer-size':'multiline'})))))));
+    const body=holder.querySelector('.mb-student-body');
+    for(const scale of [100,120,140]){
+     body.dataset.previewTextSize=String(scale);
+     const fields=[...body.querySelectorAll('.mb-typed-answer input,.mb-typed-answer textarea,.mb-free-answer-field')];
+     check(fields.length===6,'font parity fields missing');
+     for(const field of fields){
+      const surrounding=field.closest('.mb-typed-gap-text,.mb-student-text');
+      const actual=parseFloat(getComputedStyle(field).fontSize),expected=parseFloat(getComputedStyle(surrounding).fontSize);
+      check(Math.abs(actual-expected)<.1,'answer font differs from text '+JSON.stringify({host,theme,scale,actual,expected}));
+     }
+    }
+   }
+  }finally{hostStyles.remove();if(oldTheme===null)document.documentElement.removeAttribute('data-theme');else document.documentElement.setAttribute('data-theme',oldTheme);}
+ }
  // Identical full-width typed exercises may differ in field height only.
  {
   const content='1. First sentence. ____\n2. Second sentence. ____\n3. Third sentence. ____';
