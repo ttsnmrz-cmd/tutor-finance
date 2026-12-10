@@ -2624,7 +2624,7 @@ html[data-theme="dark"] #student-live-material:is(#student-live-material[data-co
  background:#51435f!important;color:#f4eef9!important;border-color:#b89add!important;
 }
 
-html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .mb-builder .mb-typed-gap-text .mb-typed-field-block{display:block!important;line-height:1!important;margin:.25em 0 1em!important;}
+html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .mb-builder .mb-typed-gap-text .mb-typed-field-block{display:inline-block!important;box-sizing:border-box!important;width:100%;max-width:100%;line-height:1!important;vertical-align:middle!important;margin-block:var(--pp-item-half-space,.28em)!important;margin-inline:0!important;}
 html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .mb-builder .mb-typed-gap-text .mb-typed-field-block .mb-typed-answer{margin-block:0!important;}
 html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .mb-builder .mb-typed-gap-text :is(p,div:not([class]),li):has(>.mb-typed-field-block:only-child){line-height:1!important;}
 
