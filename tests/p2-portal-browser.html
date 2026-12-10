@@ -218,12 +218,19 @@ try{
    const compactPreview=previewTools.getBoundingClientRect();
    layout.classList.add('pp-mobile-open');
    check(getComputedStyle(sidebar).display==='flex'&&getComputedStyle(sidebar).position==='fixed',theme+' Preview navigation overlay did not open');
+   const adminEntries=document.createRange().createContextualFragment('<div class="pp-health-sidebar-alerts" data-health-sidebar-alerts><button class="pp-health-sidebar-alert">Warning</button></div><button data-native-tab="admin" data-platform-admin-sidebar>Administration</button><button data-native-tab="system-health" data-platform-health-sidebar>System Health</button>');
+   const adminNodes=[...adminEntries.children];sidebar.append(adminEntries);
+   check(adminNodes.every(el=>getComputedStyle(el).display==='none'&&el.getClientRects().length===0),theme+' lesson menu exposes admin links or alerts');
+   check(['dashboard','students','materials'].every(tab=>sidebar.querySelector('[data-native-tab="'+tab+'"]').getClientRects().length>0),theme+' lesson menu lost teaching navigation');
    check(Math.abs(previewTools.getBoundingClientRect().width-compactPreview.width)<=2,theme+' Preview navigation shifts toolbar');
    layout.classList.remove('pp-mobile-open');previewMenu.remove();previewLogo.remove();
    for(const key of ['top','left','right','height'])check(Math.abs(compactBuilder[key]-compactPreview[key])<=2,theme+' toolbar jumps on mode switch: '+key+' '+compactBuilder[key]+' / '+compactPreview[key]);
    previewSample.replaceWith(author);
    delete previewSample.dataset.focusMode;
    delete author.dataset.focusMode;author.prepend(breadcrumb);
+   layout.classList.add('pp-mobile-open');
+   check(adminNodes.every(el=>getComputedStyle(el).display!=='none'&&el.getClientRects().length>0),theme+' admin entries did not return outside lesson Preview');
+   layout.classList.remove('pp-mobile-open');adminNodes.forEach(el=>el.remove());
   }
 
   // Compare ordinary teacher workspace tabs without the full-width editor mounted.
