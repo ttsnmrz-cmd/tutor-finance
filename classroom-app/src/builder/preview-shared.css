@@ -168,8 +168,8 @@ html[data-theme="dark"] .mb-builder.mb-student-preview .mb-preview-pointer:has(#
    controls on consecutive lines. Do not insert extra paragraph breaks. */
 .mb-builder.mb-student-preview .mb-inline-preview .mb-inline-group .mb-inline-answer-option,
 .mb-builder .mb-inline-preview .mb-inline-group .mb-inline-answer-option{
- display:inline-block!important;box-sizing:border-box!important;min-height:0!important;height:auto!important;
- padding:2px 6px!important;line-height:1.25!important;vertical-align:middle!important;border-radius:6px!important;
+ display:inline-flex!important;align-items:center!important;justify-content:center!important;box-sizing:border-box!important;min-height:var(--pp-gap-height,32px)!important;height:auto!important;
+ padding:3px 6px!important;line-height:1.2!important;vertical-align:middle!important;border-radius:6px!important;
  margin:var(--pp-item-half-space) 0!important;font-size:inherit!important;max-width:100%;white-space:normal!important;border-width:2px!important;border-style:solid!important;font-weight:inherit!important;
 }
 .mb-builder .mb-inline-editable .mb-inline-authored{
@@ -591,3 +591,10 @@ html[data-theme="dark"] .mb-builder .mb-sentence-preview .mb-sentence-task{
 /* Gap Fill: same clear space between consecutive inline controls and bank tiles. */
 .mb-builder .mb-student-body .mb-word-bank.mb-drag-bank{gap:var(--pp-box-space);padding:var(--pp-box-space);margin-block-end:var(--pp-box-space);}
 .mb-builder.mb-student-preview .mb-student-body .mb-student-text .mb-preview-gap{margin-block:var(--pp-item-half-space)!important;}
+
+/* Match the text box geometry across short inline inputs, gaps and choices.
+   Keep the reading line around these controls independent of their inner text. */
+.mb-builder.mb-student-preview .mb-student-body .mb-inline-group{vertical-align:middle!important;}
+.mb-builder.mb-student-preview .mb-student-body .mb-typed-gap-text [data-gap-size="short"]{vertical-align:middle!important;margin-block:var(--pp-item-half-space)!important;}
+.mb-builder.mb-student-preview .mb-student-body .mb-typed-gap-text [data-gap-size="short"]>.mb-typed-answer{display:inline-flex!important;align-items:center!important;vertical-align:middle!important;margin-block:0!important;}
+.mb-builder.mb-student-preview .mb-student-body :is(.mb-inline-answer-option,.mb-choice-answer>span,.mb-sentence-token,.mb-sentence-slot,.mb-column-token,.mb-match-card,.mb-order-row>div) :is(span,p,div:not([class]),b,strong,i,em,u,s,del){line-height:1.2!important;}
