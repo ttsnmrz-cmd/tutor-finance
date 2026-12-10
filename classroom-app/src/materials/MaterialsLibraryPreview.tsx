@@ -3,7 +3,7 @@ import {defaultMaterialFilters,searchActive,folderScope,folderPath,matchesMateri
 import {MaterialSearchFilters,SearchFilterButton,SearchSuggestions,MaterialListTags} from './MaterialSearchFilters';
 import {ImportDialog,exchangeText} from "../exchange/ExchangeDialogs";
 import {importedPlan} from "../exchange/model";
-import {appDialog,requestDraftExit} from '../ui/appDialog';
+import {requestDraftExit} from '../ui/appDialog';
 import {useEffect,useMemo,useRef,useState} from 'react';
 import {ui,t,dateLocale,getLanguage,useLanguage} from '../i18n';
 import {VocabularySets} from '../builder/VocabularySets';
@@ -50,7 +50,8 @@ export function MaterialsLibraryPreview({user}:{user:string;onOld:()=>void}){
  const [materialLoading,setMaterialLoading]=useState(false),[paceSource,setPaceSource]=useState<Plan|undefined>();
  function updateSummary(row:LibraryPlan){setDrafts(old=>{const current=old.find(x=>x.id===row.id);const summary=summarizeMaterial({...row,library_number:current?.library_number??row.library_number});return current?old.map(x=>x.id===row.id&&x.revision<=row.revision?summary:x):[...old,summary];});}
  const snapshotRef=useRef(snapshot);snapshotRef.current=snapshot;
- const [sourceEdit,setSourceEdit]=useState<{row:LibraryPlan;exercise?:string;snapshotId:string;sessionId:string}|null>(null);
+ const [sourceEdit,setSourceEdit]=useState<{row:LibraryPlan;exercise?:string;snapshotId:string;sessionId:string;generation:number;operationId:string;identity:Record<string,string>}|null>(null);
+ const committedReturn=useRef<{saved:PlanRow;material:NonNullable<typeof snapshot>;identity:Record<string,string>}|null>(null);
  const sourceEditRef=useRef(sourceEdit);sourceEditRef.current=sourceEdit;
  const [materialSkeletonVisible,setMaterialSkeletonVisible]=useState(false);
  const keepLibraryWhileOpening=materialLoading&&!editor&&!snapshot&&!sourceEdit&&!initialRestore&&libraryState==='ready';
@@ -142,73 +143,60 @@ export function MaterialsLibraryPreview({user}:{user:string;onOld:()=>void}){
   const epoch=navigationEpoch.current;
   openingSource.current=true;setError('');
   try{
-   const row=await repo.loadMaterial(current.source_plan_id);
+   const [row,context]=await Promise.all([repo.loadMaterial(current.source_plan_id),supabase.rpc('get_live_revision_context',{p_session_id:session,p_snapshot_id:current.id})]);
    if(epoch!==navigationEpoch.current||snapshotRef.current?.id!==current.id)return;
    if(document.querySelector('[data-snapshot-unsaved]')){setError(t('live.builderProgressPending'));return;}
    if(!row)throw Error(t('live.builderSourceMissing'));
-   setSourceEdit({row,exercise:row.body.blocks.some(b=>b.id===exercise)?exercise:row.body.blocks[0]?.id,snapshotId:current.id,sessionId:session});
+   if(context.error)throw Error(context.error.message||t('live.builderLessonMissing'));
+   const c=context.data;
+   if(!Number.isInteger(c?.generation)||c.generation<0||c.sourceRevision!==row.revision||!c.identity||typeof c.identity!=='object'||Array.isArray(c.identity))throw Error(t('live.appendRevisionConflict'));
+   const sourceId=Object.entries(c.identity).find(([,id])=>id===exercise)?.[0]||exercise;
+   committedReturn.current=null;
+   setSourceEdit({row,exercise:row.body.blocks.some(b=>b.id===sourceId)?sourceId:row.body.blocks[0]?.id,snapshotId:current.id,sessionId:session,generation:c.generation,operationId:crypto.randomUUID(),identity:c.identity});
   }catch(e){if(epoch===navigationEpoch.current)setError((e as Error).message);}
   finally{openingSource.current=false;}
  }
- async function returnFromSource(saved:PlanRow,material?:NonNullable<typeof snapshot>){
+ function returnFromSource(saved:PlanRow){
   const editing=sourceEditRef.current;
-  if(!editing)throw Error(t('live.builderLessonMissing'));
-  const epoch=navigationEpoch.current;
-  if(!material){
-   const {data,error:rpcError}=await supabase.rpc('get_teacher_live_snapshot',{p_session_id:editing.sessionId});
-   if(rpcError)throw Error(rpcError.message);
-   material=data;
+  if(!editing)return;
+  const committed=committedReturn.current;
+  if(committed){
+   const material=committed.material;
+   // The live-only identity can change when an exercise is edited. Keep
+   // the teacher on the corresponding new version, not an arbitrary step.
+   const oldId=editing.exercise?(editing.identity[editing.exercise]||editing.exercise):undefined;
+   const newId=editing.exercise?(committed.identity[editing.exercise]||editing.exercise):undefined;
+   if(newId&&newId!==oldId&&material.body.blocks.some(b=>b.id===newId)){
+    try{sessionStorage.setItem('live-snapshot:'+material.id+':'+progressStudent+':exercise',newId);}catch{}
+   }
+   updateSummary({...editing.row,...saved});setPaceSource(material.body);
+   setSnapshot(material);setProgressStudent(old=>material.participants.includes(old)?old:material.participants.length===1?material.participants[0]:'');
   }
-  if(epoch!==navigationEpoch.current||sourceEditRef.current!==editing)throw Error(t('live.builderLessonMissing'));
-  if(!material?.id||material.id!==editing.snapshotId||material.source_plan_id!==saved.id||!material.body||!Array.isArray(material.participants))throw Error(t('live.appendRevisionConflict'));
-  updateSummary({...editing.row,...saved});setPaceSource(saved.body);
-  setSnapshot(material);setProgressStudent(old=>material!.participants.includes(old)?old:material!.participants.length===1?material!.participants[0]:'');
-  setSourceEdit(null);setError('');
+  committedReturn.current=null;setSourceEdit(null);setError('');
  }
- async function applyFromSource(saved:PlanRow){
+ async function applyFromSource(draft:PlanRow):Promise<PlanRow>{
   const editing=sourceEditRef.current;
-  if(!editing||saved.id!==editing.row.id)throw Error(t('live.builderLessonMissing'));
+  if(!editing||draft.id!==editing.row.id||draft.revision!==editing.row.revision)throw Error(t('live.builderLessonMissing'));
   const epoch=navigationEpoch.current;
-  const stillEditing=()=>epoch===navigationEpoch.current&&sourceEditRef.current===editing;
-  const readSnapshot=async()=>{
-   const {data,error:rpcError}=await supabase.rpc('get_teacher_live_snapshot',{p_session_id:editing.sessionId});
-   if(!stillEditing())throw Error(t('live.builderLessonMissing'));
-   if(rpcError)throw Error(rpcError.message);
-   if(!data?.id)throw Error(t('live.builderLessonMissing'));
-   if(data.id!==editing.snapshotId||data.source_plan_id!==saved.id||data.status!=='active'||!Array.isArray(data.body?.blocks)||!Array.isArray(data.body?.stages)||!Array.isArray(data.participants))throw Error(t('live.appendRevisionConflict'));
-   return data as NonNullable<typeof snapshot>;
-  };
-  const current=await readSnapshot();
-  const ids=new Set(current.body.blocks.map(b=>b.id));
-  const eligible=saved.body.blocks.filter(b=>!ids.has(b.id)&&b.scope!=='homework'&&!b.hiddenFromStudent&&!saved.body.stages.find(s=>s.id===b.stage)?.homework&&!current.body.stages.find(s=>s.id===b.stage)?.homework);
-  // Existing lesson answers refer to immutable exercise IDs/content. Timing is
-  // intentionally editable; other changes to existing blocks are source-only.
-  const comparable=(b:Plan['blocks'][number])=>{const {minutes,...rest}=b;return JSON.stringify(rest,(_key,value)=>value&&typeof value==='object'&&!Array.isArray(value)?Object.fromEntries(Object.entries(value).sort(([a],[b])=>a.localeCompare(b))):value);};
-  const sourceById=new Map(saved.body.blocks.map(b=>[b.id,b]));
-  const existingEdited=current.body.blocks.some(b=>{const next=sourceById.get(b.id);return !next||comparable(next)!==comparable(b);});
-  const notice=async(message:string)=>await appDialog(t('live.materialSaved'),message,[{value:'cancel',label:t('live.continueEditing')},{value:'ok',label:t('games.back'),primary:true}])==='ok';
-  if(existingEdited&&!await notice(t('live.existingChangesSourceOnly')+(eligible.length?' '+t('live.newExercisesWillBeAdded'):'')))return;
-  if(!stillEditing())throw Error(t('live.builderLessonMissing'));
-  if(!eligible.length){await returnFromSource(saved,current);return;}
-  // Re-read the generation on an explicit retry. The server still validates
-  // snapshot identity, generation and saved source revision atomically.
-  const revision=await supabase.rpc('get_live_append_revision',{p_session_id:editing.sessionId,p_snapshot_id:editing.snapshotId});
-  if(!stillEditing())throw Error(t('live.builderLessonMissing'));
-  if(revision.error?.code==='PGRST202'){
-   if(await notice(t('live.additionsUnavailableSourceOnly')))await returnFromSource(saved,current);
-   return;
+  const uncertain=(message:string)=>Object.assign(Error(message),{uncertain:true});
+  let response;
+  try{response=await supabase.rpc('save_live_material_revision',{
+   p_session_id:editing.sessionId,p_snapshot_id:editing.snapshotId,p_expected_generation:editing.generation,
+   p_source_revision:draft.revision,p_body:draft.body,p_operation_id:editing.operationId
+  });}catch(e){throw uncertain((e as Error).message||t('live.appendUnknownResult'));}
+  if(epoch!==navigationEpoch.current||sourceEditRef.current!==editing)throw uncertain(t('live.builderLessonMissing'));
+  if(response.error){
+   const code=response.error.code;
+   if(code==='PT409'||code==='42501'||code==='22023'||code==='PGRST202')throw Error(response.error.message||t('live.appendRevisionConflict'));
+   throw uncertain(response.error.message||t('live.appendUnknownResult'));
   }
-  if(revision.error)throw Error(revision.error.message);
-  if(!Number.isInteger(revision.data)||revision.data<0)throw Error(t('live.appendUnknownResult'));
-  const {data,error:rpcError}=await supabase.rpc('apply_live_added_exercises',{
-   p_session_id:editing.sessionId,p_snapshot_id:editing.snapshotId,p_expected_revision:revision.data,p_source_revision:saved.revision
-  });
-  if(!stillEditing())throw Error(t('live.builderLessonMissing'));
-  if(rpcError)throw Error(rpcError.code==='PT409'?t('live.appendRevisionConflict'):rpcError.message);
-  if(!data||!Number.isInteger(data.added)||!Number.isInteger(data.revision))throw Error(t('live.appendUnknownResult'));
-  const updated=await readSnapshot();
-  if(eligible.some(b=>!updated.body.blocks.some(next=>next.id===b.id)))throw Error(t('live.appendUnknownResult'));
-  await returnFromSource(saved,updated);
+  const data=response.data,material=data?.snapshot,saved=data?.source;
+  if(!saved||saved.id!==draft.id||!Number.isInteger(saved.revision)||saved.revision<draft.revision||!saved.body
+   ||material?.id!==editing.snapshotId||material.source_plan_id!==draft.id||material.status!=='active'||!Array.isArray(material.body?.blocks)||!Array.isArray(material.participants)
+   ||!data.identity||typeof data.identity!=='object'||Array.isArray(data.identity))
+   throw uncertain(t('live.appendUnknownResult'));
+  committedReturn.current={saved,material,identity:data.identity};
+  return saved as PlanRow;
  }
  function closeSnapshot(){navigationEpoch.current++;setMaterialLoading(false);setSnapshotLoading(false);setPaceSource(undefined);setSourceEdit(null);setSnapshot(null);setLivePreview(false);setLiveSessionId(undefined);rememberLocation(null);void load();}
  async function openEditor(row:LibrarySummary|LibraryPlan){
@@ -279,7 +267,7 @@ export function MaterialsLibraryPreview({user}:{user:string;onOld:()=>void}){
  if(snapshotLoading)return <section className="ml-preview local-materials-preview ml-builder-host" aria-busy="true"><div className="ml-restore-loading" role="status"><img className="ml-restore-logo" src="/legacy/ProfoProfit_logo%20svg.svg" alt="ProfiProfit"/><span>{getLanguage()==='en'?'Loading…':'Загрузка…'}</span></div></section>;
  if(sourceEdit&&snapshot?.id===sourceEdit.snapshotId&&liveSessionId===sourceEdit.sessionId){
   const row=sourceEdit.row;
-  return <section className="ml-preview local-materials-preview ml-builder-host">{error&&<p role="alert">{error}</p>}<MaterialBuilder key={row.id+':live-source'} row={row} repository={repo} folderTitle={sections.find(f=>f.id===row.section_id)?.title||t('navigation.materials')} liveSourceEdit navigation={sourceNavigation} onBack={saved=>void returnFromSource(saved).catch(e=>setError((e as Error).message))} onApplyLive={applyFromSource} onLegacy={()=>{}}/></section>;
+  return <section className="ml-preview local-materials-preview ml-builder-host">{error&&<p role="alert">{error}</p>}<MaterialBuilder key={row.id+':live-source'} row={row} repository={repo} folderTitle={sections.find(f=>f.id===row.section_id)?.title||t('navigation.materials')} liveSourceEdit liveRecoveryScope={sourceEdit.snapshotId} navigation={sourceNavigation} onBack={returnFromSource} onApplyLive={applyFromSource} onLegacy={()=>{}}/></section>;
  }
  if(snapshot&&liveSessionId){const leave=async()=>{if(await allowSnapshotExit())closeSnapshot();};return <section className="ml-preview local-materials-preview ml-builder-host">{error&&<p role="alert">{error}</p>}{!progressStudent&&<div className="ml-preview-bar"><button type="button" onClick={leave}>← {t('materials.leaveLesson')}</button></div>}{snapshot.participants.length>1&&<select aria-label={getLanguage()==='en'?'Student progress':'Прогресс ученика'} value={progressStudent} onChange={async event=>{const value=event.target.value;if(await allowSnapshotExit())setProgressStudent(value);}}><option value="">{getLanguage()==='en'?'Select student':'Выберите ученика'}</option>{snapshot.participants.map((id,i)=><option key={id} value={id}>{participantNames[id]||((getLanguage()==='en'?'Student':'Ученик')+' '+(i+1))}</option>)}</select>}{progressStudent?<ExercisePreview key={snapshot.id+':'+progressStudent} plan={snapshot.body} paceTimingSource={snapshot.status==='active'?paceSource:undefined} selected={snapshot.body.blocks[0]?.id||''} liveSessionId={liveSessionId} scopeKey={'live-snapshot:'+snapshot.id+':'+progressStudent} studentName={participantNames[progressStudent]} assetScope={repo.recoveryKey} lessonActions={<>{snapshot.status==='active'&&<button type="button" className="mb-snapshot-change" title={t('materials.changeMaterial')} aria-label={t('materials.changeMaterial')} onClick={async()=>{const host=window as Window & {openCalendarLivePicker?:(id:string)=>void};if(await allowSnapshotExit())host.openCalendarLivePicker?.(liveSessionId);}}>⇄ {({ru:'Материал',en:'Material',pl:'Materiał'}[getLanguage()])}</button>}{!document.querySelector('#teacher-app>.native-layout>.native-sidebar')&&<button type="button" className="mb-snapshot-leave" title={t('materials.leaveLesson')} aria-label={t('materials.leaveLesson')} onClick={leave}>← {({ru:'Выйти',en:'Leave',pl:'Wyjdź'}[getLanguage()])}</button>}</>} snapshotReadOnly={!!snapshot.status&&snapshot.status!=='active'} onFinished={()=>setSnapshot(current=>current?.id===snapshot.id?{...current,status:'completed'}:current)} onEditSource={snapshot.status==='active'?id=>void openSourceBuilder(id):null} onBack={leave}/>:<p role="status">{getLanguage()==='en'?'Select a participant to load saved progress.':'Выберите ученика, чтобы загрузить прогресс.'}</p>}</section>;}
  if(editor){const back=(saved?:PlanRow)=>{navigationEpoch.current++;if(saved)updateSummary({...editor,...saved});if(!livePreview){const next={folder:editor.section_id,material:null};record(next);setNavigation(next);setFolder(editor.section_id);}rememberLocation(null);setLivePreview(false);setLiveSessionId(undefined);setEditor(null);setLegacyEditor(false);void load();};const refreshBuilder=async()=>{const epoch=++navigationEpoch.current;setMaterialLoading(true);try{const row=await repo.loadMaterial(editor.id);if(epoch!==navigationEpoch.current)return;if(!row)throw Error('Material not found.');updateSummary(row);setEditor(row);setLegacyEditor(false);rememberLocation(editor.id,'builder');}catch(e){if(epoch===navigationEpoch.current)setError((e as Error).message);}finally{if(epoch===navigationEpoch.current)setMaterialLoading(false);}};return legacyEditor?<section className="ml-preview local-materials-preview"><div className="ml-preview-bar"><span className="ml-badge">{t('materials.connected')}</span><button onClick={()=>void refreshBuilder()}>{t('materials.backBuilder')}</button></div><LessonStudio key={editor.id} user={user} repository={repo} initialDraft={editor} onBack={()=>void refreshBuilder()}/></section>:<section className="ml-preview local-materials-preview ml-builder-host">{livePreview&&liveSessionId&&<div className="ml-preview-bar"><button onClick={async()=>{const host=window as Window & {openCalendarLivePicker?:(id:string)=>void};if(await allowSnapshotExit())host.openCalendarLivePicker?.(liveSessionId);}}>⇄ {t('materials.changeMaterial')}</button><button type="button" onClick={async()=>{if(await allowSnapshotExit())back();}}>← {t('materials.leaveLesson')}</button></div>}<MaterialBuilder key={editor.id+(livePreview?':live':'')} startInPreview={livePreview} liveSessionId={livePreview?liveSessionId:undefined} row={editor} repository={repo} folderTitle={sections.find(f=>f.id===editor.section_id)?.title||t('navigation.materials')} navigation={livePreview?undefined:navigation?.material===editor.id?navigation:undefined} onNavigate={livePreview?undefined:(exercise,preview,replace)=>{const next={folder:editor.section_id,material:editor.id,exercise,preview};record(next,replace);}} onBack={back} onLegacy={row=>{setEditor({...editor,...row});setLegacyEditor(true);rememberLocation(editor.id,'studio');}}/></section>;}
