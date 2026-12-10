@@ -1372,6 +1372,11 @@ html[data-theme] body :is(button,input[type="button"],input[type="submit"],[role
 @media(min-width:769px){#teacher-app>.native-layout:not(.pp-mobile-open)>.native-sidebar:has(>[data-platform-admin-sidebar]:not([hidden])){min-height:max(230px,calc(100dvh - 146px))!important;box-sizing:border-box;}}
 #teacher-app .native-sidebar [data-platform-admin-sidebar]:not([hidden]){border-top:1px solid var(--pp-shell-border,var(--border-color));}
 #teacher-app .native-sidebar [data-platform-admin-sidebar] .native-nav-text{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+/* Classroom lesson navigation is deliberately limited to teaching tasks.
+   Keep the real admin sidebar and its monitoring state intact. */
+html[data-theme] #teacher-app:has(#classroom-materials-root .mb-student-preview [data-builder-menu])>.native-layout.pp-mobile-open>.native-sidebar > :is([data-platform-admin-sidebar],[data-platform-health-sidebar],[data-health-sidebar-alerts]){
+ display:none!important;
+}
 /* Administration uses the same workspace tokens; no extra layout in other tabs. */
 #platform-admin-content,#platform-system-health-content{color:var(--ink,var(--text-color));font-size:14px;min-width:0;}
 .pp-admin-heading,.pp-admin-toolbar,.pp-admin-row,.pp-admin-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
