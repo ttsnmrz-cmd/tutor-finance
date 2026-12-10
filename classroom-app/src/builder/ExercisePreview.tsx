@@ -356,9 +356,25 @@ function ExercisePreviewSession({plan,selected,onBack,onEditSource,onNavigate,on
  const currentProgress=useRef<ProgressState>({answers:remoteAnswers,position:studentMode?(block?.id??null):null,passed:passedSteps});
  currentProgress.current={answers:remoteAnswers,position:studentMode?(block?.id??null):null,passed:passedSteps};
  useEffect(()=>{
-  if(!serverEnabled||!hydrated||snapshotReadOnly)return;
-  let alive=true;let timer:ReturnType<typeof setTimeout>;
+  if(!serverEnabled||!hydrated||snapshotReadOnly||finished)return;
+  let alive=true;
+  let running=false;
+  let catchUp=false;
+  let timer:ReturnType<typeof setTimeout>;
+  const canPoll=()=>alive&&!document.hidden&&navigator.onLine!==false;
+  const schedule=(delay:number)=>{
+   clearTimeout(timer);
+   if(canPoll()&&!running)timer=setTimeout(poll,delay);
+  };
+  const wake=()=>{
+   clearTimeout(timer);
+   catchUp=canPoll();
+   if(catchUp&&!running)schedule(0);
+  };
   const poll=async()=>{
+   if(!canPoll())return;
+   running=true;
+   catchUp=false;
    try{
     const client=transport.current;
     const before=JSON.stringify(currentProgress.current);
@@ -370,11 +386,20 @@ function ExercisePreviewSession({plan,selected,onBack,onEditSource,onNavigate,on
     lastState.current=JSON.stringify(state);
     setRemoteAnswers(state.answers);setPassedSteps(state.passed);
    }catch{/* Local save status remains authoritative; retry polling. */}
-   finally{if(alive)timer=setTimeout(poll,1500);}
+   finally{running=false;schedule(catchUp?0:1500);}
   };
-  timer=setTimeout(poll,1500);
-  return()=>{alive=false;clearTimeout(timer);};
- },[serverEnabled,hydrated,snapshotReadOnly]);
+  document.addEventListener('visibilitychange',wake);
+  window.addEventListener('online',wake);
+  window.addEventListener('offline',wake);
+  schedule(1500);
+  return()=>{
+   alive=false;
+   clearTimeout(timer);
+   document.removeEventListener('visibilitychange',wake);
+   window.removeEventListener('online',wake);
+   window.removeEventListener('offline',wake);
+  };
+ },[serverEnabled,hydrated,snapshotReadOnly,finished]);
  useEffect(()=>{if(!serverEnabled)return;const warn=(e:BeforeUnloadEvent)=>{if(transport.current?.hasPending()||finishingDrafts.current.length){e.preventDefault();e.returnValue='';}};window.addEventListener('beforeunload',warn);return()=>window.removeEventListener('beforeunload',warn);},[serverEnabled]);
  // A fresh completion request is acknowledged only after this student's local queue drains.
  useEffect(()=>{
