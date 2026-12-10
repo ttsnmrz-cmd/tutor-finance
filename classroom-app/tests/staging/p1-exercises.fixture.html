@@ -1224,6 +1224,16 @@ try{
  mount(React.createElement(ImageLabelingPreview,{key:'student-image',block:image,scope:'',teacherHints:false}));
  await waitFor(()=>holder.querySelector('.mb-image-label-bank'),'student image');
  check(!holder.querySelector('.mb-image-label-answer'),'teacher answer leaked to student');
+ {
+  const tile=holder.querySelector('.mb-image-label-bank button');
+  const transfer=new DataTransfer();
+  let ghost=null,offset=null;
+  transfer.setDragImage=(el,x,y)=>{ghost=el;offset=[x,y];};
+  flushSync(()=>tile.dispatchEvent(new DragEvent('dragstart',{bubbles:true,cancelable:true,dataTransfer:transfer,clientX:40,clientY:40})));
+  check(ghost?.textContent===tile.textContent&&ghost.isConnected&&getComputedStyle(ghost).pointerEvents==='none'&&offset?.[0]===-12,'image label drag preview missing or intercepts drop');
+  flushSync(()=>tile.dispatchEvent(new DragEvent('dragend',{bubbles:true,dataTransfer:transfer})));
+  check(!document.querySelector('.mb-image-label-drag-preview')&&!holder.querySelector('.mb-image-label-placed'),'cancelled drag leaked preview or changed placement');
+ }
  // Rich zone labels keep their plain keys, geometry and bank indices.
  {
   const block={...image,id:'styled-image',labelZones:[{...image.labelZones[0],editorFormatting:{bank:{plain:'lion',html:'<strong>lion</strong>'}}},image.labelZones[1]],labelDistractors:['cat','dog'],editorFormatting:{'distractor:0':{plain:'cat',html:'<em>cat</em>'}}};
@@ -1850,7 +1860,7 @@ try{
    previewBody.dataset.previewTextSize=String(size);
    const style=getComputedStyle(inlineRoot);
    const ratio=parseFloat(style.lineHeight)/parseFloat(style.fontSize);
-   check(ratio>=1.4&&ratio<=1.6,'inline reading rhythm at '+width+'px / '+size+'%: '+ratio);
+   check(Math.abs(ratio-1.5)<.03,'inline reading rhythm at '+width+'px / '+size+'%: '+ratio);
   }
  }
  previewBody.style.width=oldWidth;
@@ -1927,7 +1937,7 @@ try{
      body.dataset.previewTextSize=String(size);
      for(const element of [reading,...reading.querySelectorAll('p,li,td,[data-callout]')]){
       const style=getComputedStyle(element),ratio=parseFloat(style.lineHeight)/parseFloat(style.fontSize);
-      check(ratio>=1.4&&ratio<=1.6,'ordinary reading line spacing '+kind+' '+width+'px / '+size+'%: '+ratio);
+      check(Math.abs(ratio-1.5)<.03,'ordinary reading line spacing '+kind+' '+width+'px / '+size+'%: '+ratio);
      }
      const paragraphs=reading.querySelectorAll(':scope > p');
      check(parseFloat(getComputedStyle(paragraphs[0]).marginBottom)===0,'extra paragraph bottom margin');

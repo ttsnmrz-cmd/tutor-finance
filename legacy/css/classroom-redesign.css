@@ -1317,14 +1317,14 @@ html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .m
   background: var(--pp-raised) !important;
 }
 html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .mb-builder .mb-typed-gap-text {
-  line-height: max(1.9em, 2.25rem) !important;
+  line-height: var(--pp-reading-line,1.5) !important;
 }
 html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .mb-builder .mb-typed-gap-text :is(p,li) {
   line-height: inherit !important;
 }
 /* Keep a small gap between consecutive inline answer fields, including hard line breaks. */
 html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .mb-builder .mb-typed-gap-text .mb-teacher-hint-anchor {
-  margin-block: 3px !important;
+  margin-block: 0 !important;
 }
 
 /* Inset the lesson writing surface like Live Notes; only the input owns its border. */
@@ -1449,7 +1449,7 @@ html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .m
  box-sizing:border-box!important;display:inline-flex!important;align-items:center;justify-content:center;
  height:1.875rem!important;min-height:0!important;max-height:none!important;
  padding:2px 6px!important;font:inherit;line-height:1.2!important;vertical-align:middle!important;
- margin-block:.22em!important;
+ margin-block:.28em!important;
 }
 
 /* The teacher lesson shell must not clip the sticky notes ancestor. */
@@ -1831,8 +1831,8 @@ html[data-theme] .mb-builder.mb-student-preview .mb-preview-footer>button:is(.mb
 
 /* Match gap-fill reading rhythm in teacher Preview, live, and student Homework.
    The host reset must not compress consecutive list items or soft line breaks. */
-html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .mb-builder.mb-student-preview .mb-student-content:has(.mb-preview-gap) :is(.mb-student-text,ol,ul,li,p){line-height:2.2!important;}
-html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .mb-builder.mb-student-preview .mb-student-content:has(.mb-preview-gap) li+li{margin-block-start:4px!important;}
+html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .mb-builder.mb-student-preview .mb-student-content:has(.mb-preview-gap) :is(.mb-student-text,ol,ul,li,p){line-height:var(--pp-reading-line,1.5)!important;}
+html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .mb-builder.mb-student-preview .mb-student-content:has(.mb-preview-gap) li+li{margin-block-start:0!important;}
 
 /* Homework clones the shared student header without the live-header class.
    Keep the entire header above the exercise and sticky homework actions. */
