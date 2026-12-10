@@ -1937,6 +1937,22 @@ try{
    }
   }finally{sheet.remove();if(oldTheme===null)document.documentElement.removeAttribute('data-theme');else document.documentElement.setAttribute('data-theme',oldTheme);}
  }
+ // Backspace and Delete join standalone long-answer chips across Markdown list boundaries.
+ {
+  for(const backward of [true,false]){
+   const content='1. Translate this.\n____';
+   const block={...base,id:'join-gap-'+backward,type:'gaps',choiceMode:'typed',content,items:[{prompt:'Hello',expected:'Hello',gapSize:'long'}],editorFormatting:{content:{plain:content,html:'<ol><li>Translate this.</li></ol><p>____</p>'}}};
+   let saved=block;
+   mount(React.createElement(ExerciseEditor,{block,onChange:next=>{saved=next;},onSave:()=>{},saveStatus:'saved'}));
+   const editor=holder.querySelector('.mb-gap-editable'),chip=editor.querySelector('[data-gap]'),li=editor.querySelector('li'),p=chip.parentElement;
+   editor.focus();const range=document.createRange();
+   if(backward)range.setStart(p,Array.from(p.childNodes).indexOf(chip));else range.setStart(li.firstChild,li.firstChild.textContent.length);
+   range.collapse(true);const selection=getSelection();selection.removeAllRanges();selection.addRange(range);
+   flushSync(()=>editor.dispatchEvent(new KeyboardEvent('keydown',{key:backward?'Backspace':'Delete',bubbles:true,cancelable:true})));
+   check(li.contains(chip)&&!p.isConnected,'standalone gap was not joined to the numbered prompt');
+   check(saved.items.length===1&&saved.items[0].expected==='Hello'&&saved.items[0].gapSize==='long','joining changed answer or size');
+  }
+ }
  // Authored headings retain a separate gap after the heading, at every reading scale.
  {
   mount(React.createElement('div',{className:'mb-builder mb-student-preview'},React.createElement('div',{className:'mb-student-body'},React.createElement('div',{className:'mb-combined-element'},React.createElement('div',{className:'mb-typed-gap-text'},React.createElement('h2',null,'Translate'),React.createElement('p',null,'First sentence.'))))));

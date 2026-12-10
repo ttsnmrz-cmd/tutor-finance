@@ -46,6 +46,40 @@ export function GapTextEditor({block,onChange,hideFormatting=false}:{block:Block
   const node=caret.startContainer,offset=caret.startOffset;
   if(node.nodeType===Node.TEXT_NODE){const text=node.textContent||'',at=backward?offset-1:offset;if(at>=0&&at<text.length&&/[\r\n]/.test(text[at])){event.preventDefault();const r=caret.cloneRange();r.setStart(node,at);r.setEnd(node,at+1);r.deleteContents();const space=document.createTextNode(' ');r.insertNode(space);r.setStartAfter(space);r.collapse(true);sel.removeAllRanges();sel.addRange(r);commit();return;}}
   let adjacent:Node|null=node,boundary=offset;while(adjacent&&adjacent!==el){if(adjacent.nodeType===3){if(backward?boundary>0:boundary<(adjacent.textContent||'').length)break;}else if(backward?boundary>0:boundary<adjacent.childNodes.length){const child=adjacent.childNodes[backward?boundary-1:boundary];if(child instanceof HTMLBRElement){event.preventDefault();const space=document.createTextNode(' ');child.replaceWith(space);const r=document.createRange();r.setStartAfter(space);r.collapse(true);sel.removeAllRanges();sel.addRange(r);commit();return;}break;}const neighbor=backward?adjacent.previousSibling:adjacent.nextSibling;if(neighbor){if(neighbor instanceof HTMLBRElement){event.preventDefault();const space=document.createTextNode(' ');neighbor.replaceWith(space);const r=document.createRange();r.setStartAfter(space);r.collapse(true);sel.removeAllRanges();sel.addRange(r);commit();return;}break;}const parent:Node|null=adjacent.parentNode;if(!parent)break;boundary=Array.prototype.indexOf.call(parent.childNodes,adjacent)+(backward?0:1);adjacent=parent;}
+  // Markdown may split a numbered prompt and its full-width gap into an
+  // OL/LI followed by a separate P/DIV. Join only that adjacent pair, keeping
+  // the actual chip node, its ID, formatting and answer intact.
+  if(isTypedGap(block)){
+   const blockSelector='p,div,li';
+   const line=(node instanceof HTMLElement?node:node.parentElement)?.closest<HTMLElement>(blockSelector);
+   if(line&&line!==el&&el.contains(line)){
+    const edge=caret.cloneRange();edge.selectNodeContents(line);
+    if(backward)edge.setEnd(caret.startContainer,caret.startOffset);else edge.setStart(caret.startContainer,caret.startOffset);
+    const atEdge=!edge.toString().trim()&&!edge.cloneContents().querySelector('[data-gap],[data-mec-image],[data-answer-field]');
+    const gapOnly=(part:HTMLElement)=>{const chips=part.querySelectorAll<HTMLElement>('[data-gap]');if(chips.length!==1||part.querySelector('[data-mec-image],[data-answer-field],ol,ul,table,[data-callout]'))return false;const copy=part.cloneNode(true) as HTMLElement;copy.querySelector('[data-gap]')?.remove();const item=items.current.get(chips[0].dataset.gap||'');return !copy.textContent?.trim()&&!!item?.gapSize&&item.gapSize!=='short';};
+    function neighbor(part:HTMLElement,previous:boolean):HTMLElement|null{
+     let current:Node=part;
+     const sibling=(n:Node)=>previous?n.previousSibling:n.nextSibling;
+     while(current!==el){
+      let next=sibling(current);
+      while(next?.nodeType===Node.TEXT_NODE&&!next.textContent?.trim())next=sibling(next);
+      if(next){if(!(next instanceof HTMLElement))return null;if(next.matches('ol,ul')){const child=previous?next.lastElementChild:next.firstElementChild;return child instanceof HTMLElement&&child.tagName==='LI'?child:null;}return next.matches(blockSelector)?next:null;}
+      if(current.parentElement?.matches('ol,ul'))current=current.parentElement;else break;
+     }
+     return null;
+    }
+    const prompt=backward?neighbor(line,true):line,answer=backward?line:neighbor(line,false);
+    if(atEdge&&prompt&&answer&&prompt!==answer&&gapOnly(answer)&&!gapOnly(prompt)&&!prompt.querySelector('[data-gap],[data-mec-image],[data-answer-field],ol,ul,table,[data-callout]')&&prompt.textContent?.trim()&&prompt.closest('td,th,[data-callout]')===answer.closest('td,th,[data-callout]')){
+     event.preventDefault();
+     const join=document.createTextNode(' '),parent=answer.parentElement;
+     // A terminal BR in the prompt is a browser filler, not part of the gap.
+     if(prompt.lastChild instanceof HTMLBRElement)prompt.lastChild.remove();
+     prompt.append(join,...Array.from(answer.childNodes));answer.remove();
+     if(parent?.matches('ol,ul')&&!parent.children.length)parent.remove();
+     const r=document.createRange();r.setStartAfter(join);r.collapse(true);sel.removeAllRanges();sel.addRange(r);commit();return;
+    }
+   }
+  }
   let line:HTMLElement|null=node instanceof HTMLElement?node:node.parentElement;while(line&&line!==el&&!['DIV','P','LI','H1','H2','H3'].includes(line.tagName))line=line.parentElement;
   if(line&&line!==el){const edge=caret.cloneRange();edge.selectNodeContents(line);if(backward)edge.setEnd(caret.startContainer,caret.startOffset);else edge.setStart(caret.startContainer,caret.startOffset);if(!edge.toString()&&!edge.cloneContents().querySelector('[data-gap],[data-mec-image]')){const other=backward?line.previousSibling:line.nextSibling;if(other){event.preventDefault();const destination=backward&&other instanceof HTMLElement&&['DIV','P','LI','H1','H2','H3'].includes(other.tagName)?other:line;const join=document.createTextNode(' ');if(backward&&destination===other){destination.append(join,...Array.from(line.childNodes));line.remove();}else if(backward){line.before(join,...Array.from(line.childNodes));line.remove();}else{line.append(join);if(other instanceof HTMLElement&&['DIV','P','LI','H1','H2','H3'].includes(other.tagName)){line.append(...Array.from(other.childNodes));other.remove();}else line.append(other);}const r=document.createRange();r.setStartAfter(join);r.collapse(true);sel.removeAllRanges();sel.addRange(r);commit();return;}}}
   // At a soft-wrap/atomic boundary there is no line break to remove. Keep the gap.
