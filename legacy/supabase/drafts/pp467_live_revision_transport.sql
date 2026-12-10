@@ -60,5 +60,22 @@ BEGIN
  END IF;
 $a$||anchor;
  EXECUTE replace(original,anchor,replacement);
-END $$;
+ -- Old cached legacy clients must also be unable to restore retired IDs.
+ -- Preserve their existing permission, revision and protocol checks.
+ target:=to_regprocedure('public.save_snapshot_progress(uuid,uuid,uuid,bigint,jsonb,uuid)');
+ IF target IS NULL OR NOT EXISTS(SELECT 1 FROM pg_proc p WHERE p.oid=target AND p.prosecdef AND p.proowner=(SELECT oid FROM pg_roles WHERE rolname=current_user))
+ THEN RAISE EXCEPTION 'Unexpected legacy writer owner/security'; END IF;
+ original:=pg_get_functiondef(target);
+ anchor:=$a$ INSERT INTO public.live_snapshot_progress(session_id,snapshot_id,student_id,state)$a$;
+ IF length(original)-length(replace(original,anchor,''))<>length(anchor) THEN RAISE EXCEPTION 'Legacy progress writer source drift'; END IF;
+ replacement:=$a$ IF EXISTS(SELECT 1 FROM public.pp467_live_revisions WHERE snapshot_id=p_snapshot_id) THEN
+  p_state:=public.pp467_reconcile_progress(p_state,
+   (SELECT coalesce(jsonb_agg(x.value),'[]'::jsonb) FROM public.pp467_live_revisions r CROSS JOIN LATERAL jsonb_array_elements(r.retired) x(value) WHERE r.snapshot_id=p_snapshot_id),
+   (SELECT coalesce(jsonb_agg(b->>'id' ORDER BY ord),'[]'::jsonb)
+    FROM public.live_material_snapshots m CROSS JOIN LATERAL jsonb_array_elements(public.pp467_effective_material(m.id,m.body)->'blocks') WITH ORDINALITY AS x(b,ord)
+    WHERE m.id=p_snapshot_id AND coalesce(b->>'hiddenFromStudent','false')<>'true' AND coalesce(b->>'scope','lesson')<>'homework'));
+ END IF;
+$a$||anchor;
+ EXECUTE replace(original,anchor,replacement);
+END $;
 COMMIT;
