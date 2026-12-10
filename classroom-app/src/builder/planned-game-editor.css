@@ -1,0 +1,25 @@
+.pp-game-editor{display:grid;gap:12px;min-width:0}
+.pp-game-settings{display:flex;align-items:end;flex-wrap:wrap;gap:8px 12px}
+.pp-game-settings>label{display:grid;gap:4px;min-width:0;font-size:13px;font-weight:600}
+.pp-game-settings>label>select{min-height:36px;width:auto;max-width:100%;padding:5px 9px}
+.pp-game-settings>.pp-game-listen{display:flex;align-items:center;min-height:36px;gap:6px}
+.pp-game-listen input[type=checkbox]{width:16px!important;height:16px!important;min-height:0!important;margin:0!important}
+.pp-game-word-toolbar{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.pp-game-set-list{display:grid;gap:4px;max-height:200px;overflow:auto;scrollbar-gutter:stable;padding:8px;border:1px solid var(--line);border-radius:10px}
+.pp-game-set-list>button{display:flex;justify-content:space-between;align-items:center;text-align:left;gap:8px;min-height:34px}
+.pp-game-rows{display:grid;gap:5px}
+.pp-game-row{display:grid;grid-template-columns:24px minmax(0,1fr) 34px;gap:6px;align-items:center}
+.pp-game-rows[data-pictures=true] .pp-game-row{grid-template-columns:24px minmax(80px,1fr) minmax(100px,1fr) 34px}
+.pp-game-row-heading{font-size:13px;color:var(--muted)}
+.pp-game-row>span{font-size:12px;color:var(--muted);text-align:right}
+.pp-game-row>input{width:100%;min-width:0;box-sizing:border-box;min-height:36px;padding:6px 9px}
+.pp-game-row>button{width:34px;min-height:34px;padding:0!important}
+.pp-game-add-word{justify-self:start}
+.pp-game-bulk textarea{width:100%;box-sizing:border-box;resize:vertical}
+.pp-game-word-status{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;color:var(--muted)}
+.pp-game-editor .mb-help{margin:0}
+@media(max-width:500px){.pp-game-rows[data-pictures=true] .pp-game-row{grid-template-columns:20px minmax(60px,1fr) minmax(70px,1fr) 32px;gap:4px}}
+
+.pp-game-editor .pp-game-row[data-word-error=true]>input,.pp-game-editor .pp-game-row[data-picture-error=true] .vocab-emoji button[aria-expanded]{outline:1px solid #b42318;outline-offset:1px}
+.pp-game-validation{display:grid;gap:4px;color:#b42318;overflow-wrap:anywhere}
+html[data-theme="dark"] .pp-game-validation{color:#ffb4ad}

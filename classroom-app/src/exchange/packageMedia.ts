@@ -1,14 +1,15 @@
 import {MAX_PACKAGE_MEDIA_BYTES,PACKAGE_LIMIT_MESSAGE} from '../planning/assetLimits';
 import {classroomImageUrl, type GalleryImage} from '../builder/galleryStorage';
 import {mediaUrl, type MediaEntry} from '../builder/mediaStorage';
-import type {ExchangeBlock,MediaRequest} from './model';
+import {repairLinkedMediaRequests,type ExchangeBlock,type MediaRequest} from './model';
 
 export type PackagedFile={name:string;mime:string;base64:string};
 type Sourced={exchangeSource?:MediaRequest['source']};
 type MediaBlock=ExchangeBlock&{inlineMediaSources?:Record<string,MediaRequest['source']>;labelImage?:GalleryImage&Sourced;galleryImages?:(GalleryImage&Sourced)[];mediaFiles?:(MediaEntry&Sourced)[]};
 export type PackagedBlock=MediaBlock&{exchangeFiles?:Record<string,PackagedFile>};
 
-export async function packageBlock(block:MediaBlock,scope:string,budget:{remaining:number;includeFiles?:boolean}={remaining:MAX_PACKAGE_MEDIA_BYTES}):Promise<PackagedBlock>{
+export async function packageBlock(input:MediaBlock,scope:string,budget:{remaining:number;includeFiles?:boolean}={remaining:MAX_PACKAGE_MEDIA_BYTES}):Promise<PackagedBlock>{
+ const block=repairLinkedMediaRequests(input) as MediaBlock;
  const result:PackagedBlock=structuredClone(block);
  const requests=[...(block.mediaRequests||[])];
  const files:Record<string,PackagedFile>={};

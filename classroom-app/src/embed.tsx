@@ -31,7 +31,7 @@ window.mountProfiProfitMaterials=(target,userId,client)=>{
  return ()=>{cleanupWidth();root.unmount();};
 };
 
-type HomeworkOptions={id:string;answers:Record<string,unknown>;readOnly:boolean;onChange:(answers:Record<string,unknown>)=>void};
+type HomeworkOptions={id:string;answers:Record<string,unknown>;readOnly:boolean;onChange:(answers:Record<string,unknown>,immediate?:boolean)=>void};
 (window as Window & {mountProfiProfitHomework?:(target:HTMLElement,plan:Plan,client:SupabaseClient,options:HomeworkOptions)=>()=>void}).mountProfiProfitHomework=(target,plan,client,options)=>{
  setProfiProfitSupabase(client);
  target.setAttribute('data-classroom-root','');

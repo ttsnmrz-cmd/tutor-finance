@@ -34,6 +34,21 @@ try{
  let cancelledReads=0;try{await retryLibraryRead(async()=>{cancelledReads++;return true;},()=>false);throw Error('cancelled read ran');}catch(e){check(cancelledReads===0,'cancelled read retried');}
  check(!host.querySelector('.ml-breadcrumbs'),'duplicate root breadcrumb still visible');check(host.querySelector('.ml-root-title-row h1')?.textContent.trim()==='Materials','root heading missing');check(!host.querySelector('.ml-title-row h1 svg'),'decorative heading icon remains');check(host.querySelector('.ml-root-title-row>.ml-library-tabs')?.children.length===4,'root library controls missing');
  setLanguage('ru');await waitFor(()=>host.querySelector('.ml-root-title-row h1')?.textContent.trim()==='Материалы','Russian root title');
+ const workspace=host.querySelector('.ml-workspace'),header=host.querySelector('.ml-root-title-row'),heading=header.querySelector('h1'),oldStyle=workspace.getAttribute('style');
+ for(const width of [320,620,780,900,1100]){
+  workspace.style.setProperty('width',width+'px','important');workspace.style.setProperty('max-width','none','important');workspace.style.setProperty('box-sizing','border-box','important');
+  await sleep(30);
+  const titleRange=document.createRange();titleRange.selectNodeContents(heading);
+  const rects=[...titleRange.getClientRects()].filter(r=>r.width>0);
+  check(rects.length===1,'Russian materials title wraps at '+width);
+  const row=header.getBoundingClientRect();
+  for(const control of header.querySelectorAll('.ml-library-tabs>button,.ml-library-actions>button')){
+   const rect=control.getBoundingClientRect();
+   check(rect.right<=row.right+2&&rect.left>=row.left-2,'header control overflows at '+width);
+  }
+  if(width<=900)check(header.querySelector('.ml-library-tabs').getBoundingClientRect().top>=heading.getBoundingClientRect().bottom,'tabs must move below title at '+width);
+ }
+ if(oldStyle===null)workspace.removeAttribute('style');else workspace.setAttribute('style',oldStyle);
  setLanguage('en');await waitFor(()=>host.querySelector('.ml-root-title-row h1')?.textContent.trim()==='Materials','English root title');
  check(numbers()==='3.,2.,1.','permanent numbers');
  const first=host.querySelector('[data-material-row="a"]');

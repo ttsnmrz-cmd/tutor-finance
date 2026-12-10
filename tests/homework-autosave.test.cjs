@@ -45,3 +45,19 @@ test('ambiguous failed response does not erase a reverted draft or skip the next
  assert.equal(d.read().answers.x,'A');assert.equal(s.dirty(),true);await s.flush();
  assert.equal(calls,2);assert.equal(d.read(),null);
 });
+
+test('Check immediately saves whole homework including earlier exercises and checked state',async()=>{
+ const writes=[],s=make({base:{'first:answers':{a:1}},delay:60000,write:async(a,final)=>writes.push({a,final}),checkpoint:()=>{},report:()=>{}});
+ s.update({'first:answers':{a:1},'second:answers':{b:0}});
+ assert.equal(writes.length,0);
+ const checked={'first:answers':{a:1},'second:answers':{b:0},'second:checked':true};
+ await s.update(checked,true);
+ assert.deepEqual(writes,[{a:checked,final:false}]);assert.equal(s.dirty(),false);
+ await s.update(checked,true);assert.equal(writes.length,1);s.close();
+});
+test('repeating Check retries a failed immediate save without changing answers',async()=>{
+ const reports=[],writes=[],s=make({base:{},delay:60000,write:async(a)=>{writes.push(a);if(writes.length===1)throw Error('offline');},checkpoint:()=>{},report:v=>reports.push(v)});
+ const checked={'zoo:answers':{lion:1},'zoo:checked':true};
+ await assert.rejects(s.update(checked,true));assert.equal(s.dirty(),true);assert.equal(reports.at(-1),'error');
+ await s.update(checked,true);assert.equal(writes.length,2);assert.deepEqual(writes[1],checked);assert.equal(reports.at(-1),'saved');s.close();
+});

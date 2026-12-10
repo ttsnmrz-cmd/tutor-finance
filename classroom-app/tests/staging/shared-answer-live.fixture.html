@@ -94,7 +94,24 @@ if(role){
  function network(f,who,down){if(down)offline.add(who);else offline.delete(who);f.contentWindow.dispatchEvent(new f.contentWindow.Event(down?'offline':'online'));}
  try{
   await until(()=>inputs(teacher).length===2&&inputs(student).length===2&&status(teacher)&&status(student),'both shared views did not hydrate');
+  await until(()=>status(teacher)?.dataset.status==='saved'&&status(student)?.dataset.status==='saved','initial save status missing');
+  const syncGlyph=f=>f.contentWindow.getComputedStyle(status(f).querySelector('span'),'::before').content;
+  if(!syncGlyph(teacher).includes('✓')||!syncGlyph(student).includes('✓'))throw Error('saved status must use a checkmark instead of the presence lamp');
   const width=status(teacher).getBoundingClientRect().width;
+  // Manual sync recovery is available on either participant without reloading.
+  for(const [frame,who] of [[teacher,'teacher'],[student,'student']]){
+   const initialWidth=status(frame).getBoundingClientRect().width;
+   const retry=()=>status(frame)?.querySelector('.mb-sync-retry');
+   network(frame,who,true);
+   await until(()=>status(frame)?.dataset.status==='error'&&retry(),'offline sync retry missing for '+who);
+   if(status(frame).getBoundingClientRect().width!==initialWidth)throw Error('offline retry changed status width');
+   retry().click();
+   await until(()=>status(frame)?.dataset.status==='error'&&retry()&&!retry().disabled,'failed retry must remain actionable for '+who);
+   offline.delete(who); // Deliberately do not emit an online event.
+   retry().click();
+   await until(()=>status(frame)?.dataset.status==='saved'&&!retry(),'manual sync did not recover for '+who);
+   if(status(frame).getBoundingClientRect().width!==initialWidth)throw Error('manual recovery changed status width');
+  }
   const teacherStatus=status(teacher),presence=doc(teacher).querySelector('.mb-student-presence');
   if(!presence||teacherStatus.parentElement!==presence.parentElement||presence.nextElementSibling!==teacherStatus||!teacherStatus.parentElement.matches('.mb-preview-tools-row'))throw Error('teacher sync indicator is not directly after presence in the tools row');
   if(doc(teacher).querySelectorAll('.mb-shared-sync').length!==1||doc(teacher).querySelector('.mb-snapshot-toolbar .mb-shared-sync'))throw Error('duplicate or separate teacher sync row');
@@ -123,6 +140,7 @@ if(role){
   // Failed read is never a local grading fallback.
   network(teacher,'teacher',true);check(teacher).click();
   await until(()=>status(teacher)?.dataset.status==='check-error','failed Check did not report unavailable');
+  if(!syncGlyph(teacher).includes('!'))throw Error('failed Check must use a distinct warning glyph');
   if(grade(teacher)!=='|')throw Error('offline Check graded stale answers');
   if(status(teacher).getBoundingClientRect().width!==width)throw Error('status width changed');
   network(teacher,'teacher',false);

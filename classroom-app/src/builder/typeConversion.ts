@@ -1,3 +1,4 @@
+import {defaultGame,isGame} from './plannedGame';
 import {blankLetterWord} from './letterData';
 import {blankSentence} from './sentenceData';
 import {blankColumns,blankColumnWord} from './ColumnsExercise';
@@ -20,6 +21,8 @@ export function hasUnconvertedPairs(block:Block){return block.type==='gaps'&&!is
 
 function convertBlockType(block:Block,type:BuilderExerciseType):Block{
  if(type===builderType(block))return block;
+ if(type==='game')return {...block,type:'text',choiceMode:'game',game:defaultGame(),items:[]} as Block;
+ if(isGame(block)){const {game,choiceMode,...plain}=block;block=plain;}
  if(isVocabularyList(block))block={...block,choiceMode:undefined} as Block;
  if(isImageGap(block)||isImageLabeling(block))block={...block,choiceMode:undefined} as Block;
  if(isGallery(block))block={...block,choiceMode:undefined} as Block;

@@ -1,3 +1,5 @@
+import {validHintIcon} from '../planning/hintIcon.ts';
+import {isGame,validConfig,gameConfig} from '../builder/plannedGame.ts';
 import {normalizeExchangeContent,inlineExchangeMarkdown} from './inlineMarkdown.ts';
 import {IMAGE_MIME_TYPES,MEDIA_MIME_TYPES,MAX_IMAGE_BYTES,MAX_AUDIO_BYTES,MAX_VIDEO_BYTES,MAX_BLOCK_MEDIA_FILES,MAX_GALLERY_IMAGES,MAX_PACKAGE_BYTES,MAX_PACKAGE_MEDIA_BYTES,PACKAGE_LIMIT_MESSAGE} from '../planning/assetLimits.ts';
 import {blockTypes, type Block, type Plan} from '../planning/model.ts';
@@ -18,7 +20,7 @@ export type Exchange = {format:'profiprofit-exchange';version:1} & (
 );
 
 const modes:Partial<Record<Block['type'],string[]>> = {
- text:['inline','columns','free_columns','gallery','image_labeling','image_gap','vocabulary_list'],
+ text:['inline','columns','free_columns','gallery','image_labeling','image_gap','vocabulary_list','game'],
  questions:['single'], gaps:['typed'], ranking:['sentence','letters']
 };
 function record(value:unknown):value is Record<string,unknown>{
@@ -41,6 +43,7 @@ function validateBlocks(rows:unknown[]){
   const block=requireFields(row,path,['id','stage','title','type','instructions','content','role','scope'],['items','objectives'],['minutes']);
   const type=block.type as Block['type'];
   if(!blockTypes.includes(type)||(block.choiceMode!==undefined&&(typeof block.choiceMode!=='string'||!modes[type]?.includes(block.choiceMode))))throw Error(path+': unknown exercise type or mode');
+  if(block.choiceMode==='game'&&!validConfig(block.game,false))throw Error(path+': invalid game configuration');
   for(const key of ['teacherNote','legacyMediaCaption'])if(block[key]!==undefined&&typeof block[key]!=='string')throw Error(path+': invalid '+key);
   for(const key of ['hiddenFromStudent','joinPrevious','freeOrdering','mediaContentIsText'])if(block[key]!==undefined&&typeof block[key]!=='boolean')throw Error(path+': invalid '+key);
   if(block.labelDistractors!==undefined&&(!Array.isArray(block.labelDistractors)||block.labelDistractors.some(value=>typeof value!=='string')))throw Error(path+': invalid distractors');
@@ -49,6 +52,7 @@ function validateBlocks(rows:unknown[]){
   if((block.objectives as unknown[]).some(id=>typeof id!=='string'))throw Error(path+'.objectives: expected IDs');
   for(const [i,item] of (block.items as unknown[]).entries()){
    const value=requireFields(item,path+'.items['+i+']',['prompt']);
+   if(value.hintIcon!==undefined&&!validHintIcon(value.hintIcon))throw Error(path+'.items['+i+']: invalid hintIcon');
    if(value.sentenceTiles!==undefined){
     if(!Array.isArray(value.sentenceTiles))throw Error(path+": invalid sentence tiles");
     for(const tile of value.sentenceTiles){const data=requireFields(tile,path+".sentenceTiles",["id"],["parts"]);if((data.parts as unknown[]).some(part=>typeof part!=="string"))throw Error(path+": invalid sentence tile text");}
@@ -184,7 +188,8 @@ export function parseExchange(text:string):Exchange{
 export function blockWarnings(block:ExchangeBlock,ru=false):string[]{
  const label=(en:string,translated:string)=>ru?translated:en;
  const kind=builderType(block);
- const warnings=(block.mediaRequests||[]).map(request=>label('Missing media: ','Нет медиафайла: ')+[request.name,...Object.values(request.source||{})].join(' · '));
+ const warnings=(repairLinkedMediaRequests(block).mediaRequests||[]).map(request=>label('Missing media: ','Нет медиафайла: ')+[request.name,...Object.values(request.source||{})].join(' · '));
+ if(isGame(block)&&!validConfig(gameConfig(block)))warnings.push(label('Complete the Bingo word set','Заполните набор слов Bingo'));
  const missing=block.items.some(item=>!item.expected?.trim());
  if((['matching','typed_gap','gaps','letters','columns'].includes(kind)&&(!block.items.length||missing))
   ||kind==='true_false'&&(!block.items.length||block.items.some(item=>!/^(true|false)$/i.test(item.expected?.trim()||'')))
@@ -328,6 +333,34 @@ export function downloadExchange(content:{kind:'lesson';plan:Plan}|{kind:'exerci
  setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
 
+type LinkedAsset={id:string;caption:string;kind?:'audio'|'video';exchangeRequestId?:string;exchangeSource?:MediaRequest['source']};
+type LinkedBlock=ExchangeBlock&{externalMedia?:(LinkedAsset&{url:string;kind:'audio'|'video'})[];mediaLinks?:(LinkedAsset&{videoId:string})[]};
+function fulfillLinkedAsset<T extends LinkedAsset>(entry:T,request:MediaRequest):T{
+ return {...entry,caption:entry.caption||request.caption||'',exchangeRequestId:request.id,exchangeSource:request.source};
+}
+/** Recover old link attachments which predate request reconciliation.
+ * Only one unmarked link and one pending request of the same kind may be
+ * paired automatically. No network check or mutation is needed for display.
+ */
+export function repairLinkedMediaRequests(block:ExchangeBlock):ExchangeBlock{
+ const old=block as LinkedBlock;
+ if(!old.mediaRequests?.some(r=>r.target==='media'))return block;
+ const remaining=[...old.mediaRequests];
+ const links=[...(old.externalMedia||[]).map(entry=>({entry,kind:entry.kind,field:'externalMedia' as const})),...(old.mediaLinks||[]).map(entry=>({entry,kind:'video' as const,field:'mediaLinks' as const}))];
+ let result=old;
+ for(const kind of ['audio','video'] as const){
+  const pending=remaining.filter(r=>r.target==='media'&&r.kind===kind);
+  const candidates=links.filter(l=>l.kind===kind&&!l.entry.exchangeRequestId);
+  if(pending.length!==1||candidates.length!==1)continue;
+  const request=pending[0],candidate=candidates[0];
+  remaining.splice(remaining.indexOf(request),1);
+  result={...result};
+  if(candidate.field==='externalMedia')result.externalMedia=result.externalMedia!.map(entry=>entry.id===candidate.entry.id?fulfillLinkedAsset(entry,request):entry);
+  else result.mediaLinks=result.mediaLinks!.map(entry=>entry.id===candidate.entry.id?fulfillLinkedAsset(entry,request):entry);
+ }
+ return result===old?block:{...result,mediaRequests:remaining};
+}
+
 export function reconcileMediaRequests(previous:ExchangeBlock,next:ExchangeBlock):ExchangeBlock{
  const zones=(next as Block&{labelZones?:{answer:string}[]}).labelZones||[];
  const pending=next.labelPendingAnswers?.filter(answer=>!zones.some(zone=>zone.answer.trim()===answer.trim()));
@@ -336,7 +369,7 @@ export function reconcileMediaRequests(previous:ExchangeBlock,next:ExchangeBlock
  // An explicitly fulfilled request (e.g. an inline marker) is already reconciled.
  if(previous.mediaRequests?.some(request=>!next.mediaRequests?.some(remaining=>remaining.id===request.id)))return next;
  type Entry={id:string;kind?:string;name?:string;caption?:string;widthPercent?:number;exchangeSource?:MediaRequest['source']};
- type AssetBlock=ExchangeBlock&{labelImage?:Entry;galleryImages?:Entry[];mediaFiles?:Entry[]};
+ type AssetBlock=LinkedBlock&{labelImage?:Entry;galleryImages?:Entry[];mediaFiles?:Entry[]};
  const before=previous as AssetBlock;
  const after={...next} as AssetBlock;
  const remaining=[...next.mediaRequests];
@@ -352,6 +385,14 @@ export function reconcileMediaRequests(previous:ExchangeBlock,next:ExchangeBlock
  if(after.labelImage&&after.labelImage.id!==before.labelImage?.id)after.labelImage=added(after.labelImage,'label');
  if(after.galleryImages)after.galleryImages=after.galleryImages.map(entry=>before.galleryImages?.some(old=>old.id===entry.id)?entry:added(entry,'gallery'));
  if(after.mediaFiles)after.mediaFiles=after.mediaFiles.map(entry=>before.mediaFiles?.some(old=>old.id===entry.id)?entry:added(entry,'media'));
+ function attachLink<T extends LinkedAsset>(entry:T,kind:'audio'|'video'):T{
+  if(entry.exchangeRequestId)return entry;
+  const index=remaining.findIndex(request=>request.target==='media'&&request.kind===kind);
+  if(index<0)return entry;
+  return fulfillLinkedAsset(entry,remaining.splice(index,1)[0]);
+ }
+ if(after.externalMedia)after.externalMedia=after.externalMedia.map(entry=>before.externalMedia?.some(old=>old.id===entry.id&&old.kind===entry.kind)?entry:attachLink(entry,entry.kind));
+ if(after.mediaLinks)after.mediaLinks=after.mediaLinks.map(entry=>before.mediaLinks?.some(old=>old.id===entry.id)?entry:attachLink(entry,'video'));
  after.mediaRequests=remaining;
- return after;
+ return repairLinkedMediaRequests(after);
 }

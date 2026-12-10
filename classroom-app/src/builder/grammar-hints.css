@@ -1,0 +1,15 @@
+/* Semantic teaching markup only; no arbitrary CSS or editor palette. */
+[data-grammar-role="question"]{--grammar-color:#7546b9}
+[data-grammar-role="auxiliary"]{--grammar-color:#1769b2}
+[data-grammar-role="subject"]{--grammar-color:#13734c}
+[data-grammar-role="verb"]{--grammar-color:#9c5900}
+[data-grammar-role="object"]{--grammar-color:#a33865}
+[data-grammar-role="other"]{--grammar-color:currentColor}
+html[data-theme="dark"] [data-grammar-role="question"]{--grammar-color:#c4a4ff}
+html[data-theme="dark"] [data-grammar-role="auxiliary"]{--grammar-color:#8bc5ff}
+html[data-theme="dark"] [data-grammar-role="subject"]{--grammar-color:#81e0aa}
+html[data-theme="dark"] [data-grammar-role="verb"]{--grammar-color:#ffca76}
+html[data-theme="dark"] [data-grammar-role="object"]{--grammar-color:#f6a8c9}
+[data-grammar-role]{color:var(--grammar-color,currentColor);font-weight:600}
+[data-grammar-role][data-grammar-box="true"]{display:inline-block;border:1px solid currentColor;border-radius:8px;padding:.3em .55em;margin:.12em .12em .12em 0;max-width:100%;box-sizing:border-box;vertical-align:baseline}
+.mb-sentence-hint-icon{display:inline-flex;font-size:1.35em;line-height:1.3;align-items:center;margin-inline-start:.5em;vertical-align:middle}

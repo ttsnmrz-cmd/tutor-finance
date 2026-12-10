@@ -16,7 +16,7 @@ if(role){
  createRoot(document.querySelector('#target')).render(React.createElement(ExercisePreview,{plan,selected:'first',onBack:()=>{},scopeKey:role==='student'?'student:session:snapshot:learner':'live-snapshot:snapshot:learner',studentMode:role==='student',liveSessionId:'session',onFinished:()=>{parent.fixtureFinished=true;}}));
 }else{
  const channels=new Map(),events=new Map(),topicAttempts=new Map();
- let state={revision:0,state:{answers:{},position:null,passed:[]}},offline=false,status='active',ack=null,ackCalls=0,finishCalls=0;
+ let state={revision:0,state:{answers:{},position:null,passed:[]}},offline=false,status='active',ack=null,ackCalls=0,finishCalls=0,delayTeacherPosition=false,dropTeacherPosition=false;
  window.fixtureChannel=topic=>{
   let callback,subscribed=false;const channel={on(_type,_filter,fn){callback=fn;return this;},subscribe(fn){subscribed=true;if(!channels.has(topic))channels.set(topic,new Set());channels.get(topic).add(this);queueMicrotask(()=>fn?.('SUBSCRIBED'));return this;},async send(message){for(const other of channels.get(topic)||[])if(other!==this)other.receive(message);return 'ok';},receive(message){if(subscribed)queueMicrotask(()=>callback?.({payload:structuredClone(message.payload)}));},close(){subscribed=false;channels.get(topic)?.delete(this);}};return channel;
  };
@@ -28,6 +28,10 @@ if(role){
   }
   if(name==='platform_live_dispatch'){
    const recipient=who==='teacher'?'student':'teacher',event_id=crypto.randomUUID();
+   if(who==='teacher'&&p.p_payload.type==='teacher-position'){
+    if(dropTeacherPosition)return {data:null};
+    if(delayTeacherPosition)await sleep(800);
+   }
    events.set(event_id,{recipient,payload:{...structuredClone(p.p_payload),role:who,participant:who==='student'?'learner':null}});
    for(const channel of channels.get('platform-v1:'+recipient+':'+p.p_event)||[])channel.receive({payload:{event_id}});
    return {data:null};
@@ -77,9 +81,29 @@ if(role){
   if(doc(student).querySelector('.mb-snapshot-toolbar'))throw Error('ordinary student save toolbar was rendered');
   if(doc(teacher).querySelector('.mb-snapshot-save-state'))throw Error('ordinary teacher save status was rendered');
   await until(()=>doc(teacher)?.querySelector('[data-student-presence="online"]')||[...events.values()].some(e=>e.payload.type==='student-position'),'student position did not reach teacher');
+  await until(()=>doc(teacher).querySelector('.mb-student-presence[data-present="true"]'),'student presence did not become active');
   follow().click();
+  delayTeacherPosition=true;
   step(teacher,1).click();
+  await until(()=>selected(teacher,1),'teacher did not navigate');
+  if(doc(teacher).querySelector('.mb-bring-here'))throw Error('false warning immediately after teacher navigation');
+  await sleep(350);
+  if(doc(teacher).querySelector('.mb-bring-here'))throw Error('normal navigation delay produced a false warning');
   await until(()=>selected(student,1),'Follow me did not open the second exercise');
+  delayTeacherPosition=false;
+  await until(()=>!doc(teacher).querySelector('.mb-bring-here'),'warning remained after following');
+  dropTeacherPosition=true;
+  step(teacher,0).click();
+  await until(()=>selected(teacher,0),'teacher did not navigate back');
+  if(doc(teacher).querySelector('.mb-bring-here'))throw Error('warning appeared before grace expired');
+  await until(()=>doc(teacher).querySelector('.mb-bring-here'),'persistent mismatch did not show Bring here',6000);
+  dropTeacherPosition=false;
+  doc(teacher).querySelector('.mb-bring-here').click();
+  await until(()=>selected(student,0),'manual recovery failed');
+  await until(()=>follow(),'following did not recover');
+  step(teacher,1).click();
+  await until(()=>selected(student,1),'second exercise did not recover');
+  await until(()=>follow(),'following status did not recover');
   follow().click();
   step(student,0).click();
   await until(()=>doc(teacher).querySelector('.mb-bring-here'),'independent learner position not detected');
@@ -114,19 +138,28 @@ if(role){
   type(student,'drink');
   await until(()=>doc(student).querySelector('[data-snapshot-unsaved]'),'offline student draft missing');
   doc(teacher).querySelector('.mb-snapshot-finish-button').click();
-  await until(()=>doc(teacher).querySelector('dialog[open] [data-choice=cancel]'),'offline finish did not ask before using server progress',13000);
-  doc(teacher).querySelector('dialog[open] [data-choice=cancel]').click();
-  if(status!=='active'||finishCalls||ackCalls)throw Error('offline student was treated as saved');
-  offline=false;
+  await until(()=>doc(teacher).querySelector('dialog[open] [data-choice=cancel]'),'finish confirmation missing');
+  const dialog=doc(teacher).querySelector('dialog[open]');
+  if(dialog.querySelector('h2').textContent!=='Finish lesson?'||!dialog.textContent.includes('read-only')||!dialog.textContent.includes('browser'))throw Error('confirmation does not explain consequences');
+  if([...events.values()].some(e=>e.payload.type==='prepare')||finishCalls||ackCalls)throw Error('finish started before confirmation');
+  dialog.querySelector('[data-choice=cancel]').click();
+  if(status!=='active'||finishCalls||ackCalls)throw Error('cancelled finish changed lesson state');
   await until(()=>!doc(student).querySelector('[inert]'),'student stayed locked after cancellation');
-  const retry=doc(student).querySelector('.mb-snapshot-save-state button');if(!retry)throw Error('no actionable save warning');retry.click();
+  // Cancelling before the prepare broadcast no longer forces an immediate
+  // student flush. Let the normal autosave actually fail while offline.
+  await until(()=>doc(student).querySelector('.mb-snapshot-save-state button'),'no actionable save warning after offline autosave',12000);
+  offline=false;
+  const retry=doc(student).querySelector('.mb-snapshot-save-state button');retry.click();
   await until(()=>state.revision>0&&!doc(student).querySelector('[data-snapshot-unsaved]'),'retry did not save answers');
   if(state.state.answers['first:answers']?.[0]!=='drink')throw Error('answer was lost');
   student.contentWindow.location.reload();
   await until(()=>doc(student).querySelector('.mb-typed-gap-preview input')?.value==='drink','saved answer did not restore after reload');
   await until(()=>channels.get('platform-v1:student:finish-sync')?.size,'student did not resubscribe after reload');
   doc(teacher).querySelector('.mb-snapshot-finish-button').click();
-  await until(()=>status==='completed'&&window.fixtureFinished,'automatic finish did not complete',12000);
+  await until(()=>doc(teacher).querySelector('dialog[open] [data-choice=ok]'),'online finish confirmation missing');
+  doc(teacher).querySelector('dialog[open] [data-choice=ok]').click();
+  await until(()=>status==='completed'&&window.fixtureFinished,'confirmed online finish did not complete',12000);
+  if(doc(teacher).querySelector('dialog[open]'))throw Error('unexpected second finish dialog');
   if(!ackCalls||finishCalls!==1)throw Error('missing automatic acknowledgement or duplicate finish');
   const savedRevision=state.revision;
   student.remove();teacher.remove();
@@ -136,11 +169,13 @@ if(role){
   if(doc(teacherOnly).querySelector('[data-focus-mode="true"]'))doc(teacherOnly).querySelector('.mb-focus-toggle').click();
   await until(()=>doc(teacherOnly).querySelector('.mb-snapshot-finish-button'),'finish action missing after reopening');
   doc(teacherOnly).querySelector('.mb-snapshot-finish-button').click();
-  await until(()=>doc(teacherOnly).querySelector('dialog[open] [data-choice=ok]'),'closed student tab did not allow server fallback',13000);
+  await until(()=>doc(teacherOnly).querySelector('dialog[open] [data-choice=ok]'),'closed student tab finish confirmation missing');
+  if(doc(teacherOnly).querySelector('dialog[open] h2').textContent!=='Finish lesson?')throw Error('offline finish uses a different dialog');
   doc(teacherOnly).querySelector('dialog[open] [data-choice=ok]').click();
-  await until(()=>status==='completed'&&window.fixtureFinished,'explicit server fallback failed');
+  await until(()=>status==='completed'&&window.fixtureFinished,'confirmed offline fallback failed',14000);
+  if(doc(teacherOnly).querySelector('dialog[open]'))throw Error('offline fallback required a second confirmation');
   if(state.revision!==savedRevision||finishCalls!==2)throw Error('fallback changed server progress or finished twice');
-  result.textContent='PASS joint lesson: Follow me, Bring here, text marker, no Pointer traffic, offline cancellation, retry, reload, automatic finish and explicit offline fallback';
+  result.textContent='PASS joint lesson: Follow me, Bring here, text marker, no Pointer traffic, cancellation before saving, retry, reload, one-confirmation online and offline finish';
  }catch(error){result.textContent='FAIL '+error.message;}
 }
 </script>
