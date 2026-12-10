@@ -401,6 +401,13 @@ for(const withAppend of [false,true])test('#467 revised material reaches both re
  const answer={answers:{'a:answers':{'0':'discard'},'b:answers':{'0':'keep'}},position:'b',passed:['a','b']};
  await db.query('SELECT save_snapshot_progress($1,$2,$3,0,$4,$5)',[session,id,student,answer,token]);
  await db.exec('RESET ROLE');
+ // Reproduce Windows-imported PostgreSQL function bodies (CRLF preserved in prosrc).
+ // Check exact matching still works without weakening owner/security/source checks.
+ for(const sig of ['public.get_teacher_live_snapshot(uuid)','public.get_public_student_lesson_material(uuid,bigint)','public.previous_snapshot_state(uuid,uuid,uuid)','public.pp384_effective_material(uuid,jsonb)','public.pp384_send_transport(uuid,uuid,uuid,uuid,uuid,bigint,uuid,uuid,bigint,jsonb,uuid)','public.pp384_apply_answer_op_internal(uuid,uuid,uuid,uuid,uuid,jsonb,boolean)','public.save_snapshot_progress(uuid,uuid,uuid,bigint,jsonb,uuid)',...(withAppend?['public.apply_live_added_exercises(uuid,uuid,integer,integer)']:[])]){
+  const definition=await value('SELECT pg_get_functiondef($1::regprocedure) AS value',[sig]);
+  await db.exec(definition.replace(/\r?\n/g,'\r\n'));
+  assert.ok(await value('SELECT strpos(prosrc,chr(13))>0 AS value FROM pg_proc WHERE oid=$1::regprocedure',[sig]),'fixture must retain CRLF: '+sig);
+ }
  await db.exec(await readSql('pp467_live_revision_readers.sql'));
  await db.exec(await readSql('pp467_live_revision_transport.sql'));
  await db.exec(await readSql('pp467_live_revision_api.sql'));
