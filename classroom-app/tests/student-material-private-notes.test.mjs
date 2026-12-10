@@ -339,3 +339,96 @@ test('live additions keep immutable revisions, stable progress, conditional priv
  assert.equal((await read()).data??null,null);
  await assert.rejects(()=>progress(student,token),{code:'42501'});
 });
+
+for(const withAppend of [false,true])test('#467 revised material reaches both readers with privacy and conditional versions; append='+withAppend,async t=>{
+ const db=new PGlite();t.after(()=>db.close());
+ const value=async(sql,args=[])=>(await db.query(sql,args)).rows[0]?.value;
+ const role=async(name,subject='')=>{await db.exec('RESET ROLE');await db.query("SELECT set_config('request.jwt.claim.sub',$1,false)",[subject]);await db.exec('SET ROLE '+name);};
+ const original={schemaVersion:1,title:'Lesson',objectives:[],stages:[{id:'s',name:'Practice',homework:false}],blocks:[
+ {id:'a',stage:'s',type:'text',scope:'lesson',content:'Old typo',items:[],teacherNote:'PRIVATE_ORIGINAL'},
+ {id:'b',stage:'s',type:'text',scope:'lesson',content:'Keep',items:[]}
+ ]};
+ await db.exec(`
+ CREATE ROLE anon; CREATE ROLE authenticated;
+ CREATE SCHEMA auth;
+ CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE AS $$ SELECT nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$;
+ CREATE FUNCTION public.platform_teacher_access_mode() RETURNS text LANGUAGE sql STABLE AS $$ SELECT 'active'::text $$;
+ CREATE TABLE students(id uuid PRIMARY KEY,teacher_id uuid,archived boolean DEFAULT false);
+ CREATE TABLE lessons(id bigint PRIMARY KEY,teacher_id uuid,student_id uuid);
+ CREATE TABLE lesson_members(lesson_id bigint,student_id uuid);
+ CREATE TABLE live_sessions(id uuid PRIMARY KEY,calendar_lesson_id bigint,teacher_id uuid,status text,material_plan_id uuid,material_version_id uuid,started_at timestamptz,ended_at timestamptz,updated_at timestamptz);
+ CREATE TABLE live_session_participants(session_id uuid,student_id uuid,PRIMARY KEY(session_id,student_id));
+ CREATE TABLE teaching_lesson_plans(id uuid PRIMARY KEY,teacher_id uuid,revision integer,body jsonb,updated_at timestamptz);
+ CREATE TABLE teaching_lesson_versions(id uuid PRIMARY KEY,plan_id uuid,teacher_id uuid,body jsonb);
+ CREATE TABLE homework_assignments(id uuid,student_id uuid,teacher_id uuid,title text,status text,due_date date,instructions text,answers jsonb,teacher_feedback text,material_snapshot jsonb,unassigned_at timestamptz);
+ CREATE TABLE student_portal_access(student_id uuid,teacher_id uuid,access_token uuid);
+ INSERT INTO students VALUES ('${student}','${teacher}',false),('${other}','${teacher}',false);
+ INSERT INTO lessons VALUES (1,'${teacher}','${student}');
+ INSERT INTO live_sessions (id,calendar_lesson_id,teacher_id,status,material_plan_id,started_at) VALUES ('${session}',1,'${teacher}','active','${plan}',now());
+ INSERT INTO live_session_participants VALUES ('${session}','${student}');
+ INSERT INTO student_portal_access VALUES ('${student}','${teacher}','${token}'),('${other}','${teacher}','${otherToken}');
+ `);
+ await db.query('INSERT INTO teaching_lesson_plans VALUES ($1,$2,1,$3,now())',[plan,teacher,original]);
+ await db.exec(await readSql('20261129_snapshot_progress_combined.sql'));
+ await db.exec(homeworkReader);
+ await db.exec(`
+ CREATE FUNCTION public.get_secure_student_lesson_material(p_access_token uuid,p_calendar_lesson_id bigint) RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path='' AS $$ SELECT public.get_public_student_lesson_material(student_id,p_calendar_lesson_id) FROM public.student_portal_access WHERE access_token=p_access_token $$;
+ `);
+ await db.exec(await readSql('20261204_student_material_private_notes.sql'));
+ await db.exec((await readSql('20261203_conditional_classroom_reads.sql')).split('CREATE OR REPLACE FUNCTION public.get_public_calendar_notes(')[0]);
+ if(withAppend)await db.exec(await readSql('20261206_live_append_exercises.sql'));
+ await db.exec(await readSql('20261207_pp384_private_answer_operations.sql'));
+ await db.exec(await readSql('pp467_live_revision_core.sql'));
+ await db.exec(await readSql('pp467_live_revision_transaction.sql'));
+ const teacherRead=()=>value('SELECT get_teacher_live_snapshot($1) AS value',[session]);
+ const read=(key=token,version=null)=>value('SELECT get_secure_student_lesson_material($1,1,$2) AS value',[key,version]);
+ await role('authenticated',teacher);
+ await db.query('SELECT start_calendar_live_session($1)',[session]);
+ const id=(await teacherRead()).id;
+ let source=structuredClone(original),rev=1;
+ if(withAppend){
+  source.blocks.push({id:'extra',stage:'s',scope:'lesson',type:'text',content:'Appended',items:[]});
+  rev++;
+  await db.exec('RESET ROLE');await db.query('UPDATE teaching_lesson_plans SET body=$1,revision=$2',[source,rev]);
+  await role('authenticated',teacher);
+  assert.deepEqual(await value('SELECT apply_live_added_exercises($1,$2,0,$3) AS value',[session,id,rev]),{revision:1,added:1});
+ }
+ const beforeTeacher=await teacherRead();
+ await role('anon');
+ const before=await read();
+ const answer={answers:{'a:writing':'discard','b:writing':'keep'},position:'b',passed:['a','b']};
+ await db.query('SELECT save_snapshot_progress($1,$2,$3,0,$4,$5)',[session,id,student,answer,token]);
+ await db.exec('RESET ROLE');
+ await db.exec(await readSql('pp467_live_revision_readers.sql'));
+ await role('authenticated',teacher);
+ assert.deepEqual(await teacherRead(),beforeTeacher);
+ await role('anon');
+ assert.equal((await read(token,before.version)).changed,false);
+ await db.exec('RESET ROLE');
+ await db.query("SELECT set_config('request.jwt.claim.sub',$1,false)",[teacher]);
+ const edited=structuredClone(source);
+ edited.blocks[0].content='Corrected';edited.blocks[0].teacherNote='PRIVATE_REVISED';
+ edited.blocks.splice(1,0,{id:'new',stage:'s',type:'text',scope:'lesson',content:'New',items:[]});
+ edited.blocks.push({id:'hidden',stage:'s',scope:'lesson',type:'text',content:'PRIVATE_HIDDEN',items:[],hiddenFromStudent:true});
+ const result=await value('SELECT public.pp467_save_revision_private($1,$2,0,$3,$4,$5) AS value',[session,id,rev,edited,uuid(20)]);
+ assert.equal(result.generation,1);
+ const shared=await value('SELECT public.pp384_effective_material($1,body) AS value FROM live_material_snapshots WHERE id=$1',[id]);
+ await role('authenticated',teacher);
+ const updated=await teacherRead();
+ assert.equal(updated.id,id);
+ assert.deepEqual(updated.body,shared);
+ assert.deepEqual(updated.body.blocks.map(b=>b.content),edited.blocks.map(b=>b.content));
+ assert.notEqual(updated.body.blocks[0].id,'a');assert.equal(updated.body.blocks[2].id,'b');
+ if(withAppend)await assert.rejects(()=>db.query('SELECT apply_live_added_exercises($1,$2,1,$3)',[session,id,rev+1]),{code:'PT409'});
+ await role('anon');
+ const next=await read(token,before.version);
+ assert.equal(next.changed,true);assert.equal(next.data.snapshot_id,id);
+ assert.deepEqual(next.data.plan.blocks.map(b=>b.content),edited.blocks.filter(b=>!b.hiddenFromStudent).map(b=>b.content));
+ assert.doesNotMatch(JSON.stringify(next.data.plan),/PRIVATE_/);
+ assert.equal((await read(token,next.version)).changed,false);
+ assert.equal((await read(otherToken)).data??null,null);
+ assert.deepEqual(await value('SELECT get_snapshot_progress($1,$2,$3,$4) AS value',[session,id,student,token]),{revision:2,state:{answers:{'b:writing':'keep'},position:'b',passed:['b']}});
+ await assert.rejects(()=>db.query("SELECT public.pp467_effective_material($1,'{}')",[id]),{code:'42501'});
+ await db.exec('RESET ROLE');
+ assert.deepEqual(await value('SELECT body AS value FROM live_material_snapshots WHERE id=$1',[id]),original);
+});
