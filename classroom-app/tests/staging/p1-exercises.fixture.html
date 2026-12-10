@@ -1772,7 +1772,7 @@ try{
  await waitFor(()=>holder.querySelector('[data-statement="0"][data-result="correct"]'),'secure true false grading missing');
  check(holder.querySelector('[data-statement="1"][data-result="incorrect"]'),'secure true false incorrect result missing');
  history.replaceState(null,'',originalUrl);
- // Inline Choice uses the same spacing for soft breaks and separate paragraphs.
+ // Inline Choice keeps soft wraps compact while separating authored paragraphs and list items.
  mount(React.createElement('div',{className:'mb-builder mb-student-preview'},React.createElement('div',{className:'mb-combined-element mb-student-body'},React.createElement('div',{className:'mb-inline-preview'},React.createElement('div',{className:'mb-inline-paragraph',style:{fontSize:20}},React.createElement('p',null,'First',React.createElement('br'),'Second'),React.createElement('p',null,'Third'),React.createElement('p',null,React.createElement('br')),React.createElement('p',null,'Fourth'))))));
  const inlineRoot=holder.querySelector('.mb-inline-paragraph'),inlineRows=[...inlineRoot.querySelectorAll('p')];
  const rhythm=parseFloat(getComputedStyle(inlineRoot).lineHeight);
@@ -1790,8 +1790,33 @@ try{
  }
  previewBody.style.width=oldWidth;
  delete previewBody.dataset.previewTextSize;
- check(inlineRows.every(row=>Math.abs(parseFloat(getComputedStyle(row).lineHeight)-rhythm)<1&&parseFloat(getComputedStyle(row).marginTop)===0&&parseFloat(getComputedStyle(row).marginBottom)===0),'inline choice paragraph rhythm differs from soft line break: '+JSON.stringify({rhythm,rows:inlineRows.map(row=>{const style=getComputedStyle(row);return [style.lineHeight,style.marginTop,style.marginBottom,style.fontSize]})}));
+ check(inlineRows.every((row,i)=>{const style=getComputedStyle(row);return Math.abs(parseFloat(style.lineHeight)-rhythm)<1&&Math.abs(parseFloat(style.marginTop)-(i===0?0:parseFloat(style.fontSize)*.4))<1&&parseFloat(style.marginBottom)===0;}),'inline choice paragraphs need separate spacing without changing soft-break rhythm');
  check(inlineRows[2].getBoundingClientRect().height>=rhythm-1,'intentional empty line collapsed');
+ // Render a real ordered-list Inline Choice with wrapped option pills.
+ {
+  const ids=['12345678-1234-4123-8123-123456789011','12345678-1234-4123-8123-123456789012'];
+  const sentences=['I ⟦choice:'+ids[0]+'⟧ my former manager for eight years.','We ⟦choice:'+ids[1]+'⟧ for the client’s feedback since Monday.'];
+  const content=sentences.join('\n'),html='<ol>'+sentences.map(s=>'<li>'+s+'</li>').join('')+'</ol>';
+  const sample={...base,id:'inline-list-spacing',type:'text',choiceMode:'inline',content,editorFormatting:{content:{plain:content,html}},items:ids.map((id,i)=>({inlineChoiceId:id,prompt:'example',options:i?['have been waiting','have been waited']:['have known','have been knowing'],expected:i?'have been waiting':'have known',choiceAnswerIndex:0}))};
+  for(const studentMode of [false,true]){
+   mount(React.createElement(ExercisePreview,{key:'inline-list-spacing-'+studentMode,plan:plan(sample),selected:sample.id,scopeKey:'inline-list-spacing-'+studentMode,studentMode,onBack:()=>{}}));
+   const list=await waitFor(()=>holder.querySelector('.mb-inline-paragraph ol'),'real Inline Choice ordered list missing');
+   const body=list.closest('.mb-student-body');
+   for(const theme of ['light','dark']){
+    document.documentElement.dataset.theme=theme;
+    for(const width of [360,760,1024]){
+     body.style.width=width+'px';
+     for(const size of [100,120,140]){
+      body.dataset.previewTextSize=String(size);
+      const rows=[...list.children],first=rows[0],second=rows[1],style=getComputedStyle(second);
+      check(parseFloat(style.marginTop)>=parseFloat(style.fontSize)*.35,'numbered Inline Choice spacing missing '+theme+' '+width+' '+size);
+      check(second.getBoundingClientRect().top-first.getBoundingClientRect().bottom>=parseFloat(style.fontSize)*.3,'numbered Inline Choice rows overlap');
+     }
+    }
+   }
+   document.documentElement.dataset.theme='light';
+  }
+ }
  // Ordinary Reading and instructions must keep a compact rhythm, including callout text.
  {
   const html='<p><strong>Read the story carefully.</strong><br>Then answer the questions.</p><p>Second paragraph.</p><div data-callout="remember"><p>Remember the rule.</p><ul><li>First example</li><li>Second example</li></ul></div><table><tbody><tr><td>Example</td></tr></tbody></table>';
