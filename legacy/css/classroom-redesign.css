@@ -2657,13 +2657,13 @@ html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .m
 }
 html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .mb-builder.mb-student-preview .mb-student-body :is(.mb-order-row,.mb-choice-answer,.mb-columns-preview .mb-column-token,.mb-tf-preview .mb-tf-buttons>button){height:auto!important;max-height:none!important;}
 html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .mb-builder.mb-student-preview .mb-student-body .mb-order-preview{gap:var(--pp-answer-row-gap,.5em);}
-html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .mb-builder.mb-student-preview .mb-student-body .mb-order-row{gap:8px;}
+html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .mb-builder.mb-student-preview .mb-student-body .mb-order-row{gap:8px;padding-block:var(--pp-answer-padding-block,7px)!important;}
 html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .mb-builder.mb-student-preview .mb-student-body .mb-order-row>div{min-width:0;overflow-wrap:anywhere;}
-html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .mb-builder.mb-student-preview .mb-student-body .mb-choice-answer{gap:8px!important;margin-block-end:var(--pp-answer-row-gap,.5em)!important;}
+html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .mb-builder.mb-student-preview .mb-student-body .mb-choice-answer{gap:8px!important;margin-block-end:var(--pp-answer-row-gap,.5em)!important;padding-block:var(--pp-answer-padding-block,7px)!important;}
 html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .mb-builder.mb-student-preview .mb-student-body .mb-choice-answer input{width:18px!important;height:18px!important;flex-basis:18px!important;min-height:0!important;}
 html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .mb-builder.mb-student-preview .mb-student-body .mb-choice-answer>span{min-width:0;}
 html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .mb-builder.mb-student-preview .mb-student-body .mb-choice-student-question{margin-block-end:16px!important;padding-block:0!important;}
-html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .mb-builder.mb-student-preview .mb-student-body .mb-tf-statement-row{padding-block:4px!important;margin-block:0 var(--pp-answer-row-gap,.5em)!important;gap:8px;align-items:center;}
+html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .mb-builder.mb-student-preview .mb-student-body .mb-tf-statement-row{padding-block:var(--pp-answer-row-gap,.5em)!important;margin-block:0!important;gap:8px;align-items:center!important;}
 html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .mb-builder.mb-student-preview .mb-student-body .mb-tf-statement,
 html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .mb-builder.mb-student-preview .mb-student-body .mb-tf-statement :is(p,div:not([class]),li){line-height:1.4!important;}
 html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .mb-builder.mb-student-preview .mb-student-body .mb-tf-preview .mb-tf-buttons{margin:0!important;}
