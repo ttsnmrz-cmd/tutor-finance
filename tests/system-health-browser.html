@@ -169,6 +169,18 @@ const supabaseClient={supabaseUrl:'https://synthetic.invalid',rpc:async name=>{
   check(actualEgress.querySelector('.pp-health-percent').textContent==='<0.1%','current plan estimate percentage incorrect');
   check(actualEgress.querySelector('.pp-health-recorded-note').textContent.includes('60%'),'recorded quota lost');
   check(actualEgress.querySelector('.pp-health-reference').dataset.plan==='Free','opposite plan missing');
+  const lower=actualEgress.querySelector('.pp-health-comparison-section');
+  check(actualEgress.classList.contains('pp-health-split')&&lower.contains(actualEgress.querySelector('.pp-health-reference')),'comparison not in separate panel');
+  check(!lower.contains(actualEgress.querySelector('.pp-health-progress')),'primary bar moved into comparison');
+  check(lower.contains(actualEgress.querySelector('.pp-health-trend')),'history footer missing');
+  const initialTheme=document.documentElement.dataset.theme;
+  for(const theme of ['light','dark']){
+    document.documentElement.dataset.theme=theme;
+    check(getComputedStyle(lower).backgroundColor!==getComputedStyle(actualEgress).backgroundColor,'comparison background matches main card in '+theme);
+    const outer=actualEgress.getBoundingClientRect(),inner=lower.getBoundingClientRect();
+    check(inner.left>=outer.left-1&&inner.right<=outer.right+1&&inner.bottom<=outer.bottom+1,'comparison panel overflows in '+theme);
+  }
+  if(initialTheme===undefined)delete document.documentElement.dataset.theme;else document.documentElement.dataset.theme=initialTheme;
   check(row('Log ingestion').querySelector('.pp-health-recorded-note').dataset.snapshotStatus==='exceeded','recorded alert lost');
   check(panel.querySelector('.pp-health-alerts').textContent.includes('Recorded snapshot'),'old alert not distinguished');
   check(row('Database quota').textContent.includes('provisioned disk'),'Pro disk confused with database bytes');
@@ -184,7 +196,7 @@ const supabaseClient={supabaseUrl:'https://synthetic.invalid',rpc:async name=>{
   check(estimateOverview.querySelector('.pp-health-alerts').dataset.severity==='warning'&&estimateOverview.textContent.includes('Estimate 120%'),'estimated Free overage not surfaced separately');
   check(ppHealthBillingRead().spend==='on','Spend Cap toggle not saved');
   const offSelect=panel.querySelector('[data-health-compare]');check(offSelect.getAttribute('role')==='switch','compare is not a switch');offSelect.click();
-  check(!panel.querySelector('.pp-health-reference'),'reference remains when disabled');
+  check(!panel.querySelector('.pp-health-reference,.pp-health-comparison-section,.pp-health-split'),'reference or split remains when disabled');
   check(row('Uncached egress').querySelector('.pp-health-limit').textContent.includes('Pro'),'current plan changed after disabling comparison');
   ppHealthBillingWrite({...ppHealthBillingRead(),plan:'Free',compare:true});ppHealthRenderPage();
   check(row('Uncached egress').querySelector('.pp-health-limit').textContent.includes('Free')&&row('Uncached egress').querySelector('.pp-health-reference').dataset.plan==='Pro','plan reversal failed');

@@ -1844,3 +1844,16 @@ html[data-theme] #teacher-app:has(#classroom-materials-root .mb-student-preview[
 .pp-health-spend-reset[hidden]{display:none}
 .pp-health-spend-reset:focus-visible{outline:2px solid var(--health-accent);outline-offset:2px}
 @media(prefers-reduced-motion:reduce){.pp-health-billing input.pp-health-toggle,.pp-health-billing input.pp-health-toggle::before{transition:none}}
+
+/* Split quota cards: the alternative plan has a neutral contrasting surface.
+   History is a separate footer within the lower panel, not an alternate-plan forecast.
+   Avoid clipping the absolutely positioned information disclosure. */
+.pp-health-page{--health-comparison-surface:#eaf0f8}
+html[data-theme="dark"] .pp-health-page{--health-comparison-surface:#303d50}
+.pp-health-card.quota .pp-health-row.pp-health-split{--health-card-inset:11px;display:flex;flex-direction:column}
+.pp-health-card.quota .pp-health-split>.pp-health-value{display:flex;flex-direction:column;flex:1;min-width:0}
+.pp-health-split>.pp-health-value>.pp-health-status{align-self:flex-start}
+.pp-health-card.quota .pp-health-comparison-section{display:grid;gap:4px;min-width:0;margin: auto calc(-1 * var(--health-card-inset)) -9px;padding:8px var(--health-card-inset) 9px;background:var(--health-comparison-surface);border-top:1px solid var(--health-border);border-radius:0 0 8px 8px}
+.pp-health-card.quota .pp-health-comparison-section>.pp-health-reference{border:0;margin:0;padding:0;color:inherit}
+.pp-health-comparison-section>.pp-health-trend{margin-top:3px}
+@container (max-width:460px){.pp-health-card.quota .pp-health-row.pp-health-split{--health-card-inset:9px}}

@@ -624,7 +624,7 @@ function ppHealthRow(data,metric,history,days=1,compare='none',plan='unknown') {
     dd.append(bar);
   }
   if (badgeStatus&&(!current||current.matches)) dd.append(ppHealthBadge(badgeStatus,ppHealthAlertText(m)));
-  const reference=compare!==plan?ppHealthComparisonLine(data,m,compare,format):null;if(reference)dd.append(reference);
+  const reference=compare!==plan?ppHealthComparisonLine(data,m,compare,format):null;
   if(state==='stale'&&badgeStatus!=='stale'&&(!current||current.matches)){
     dd.append(ppAdminEl('div','pp-admin-muted',ppAdminTr('Stale','Устарело')+' · '+ppAdminDate(row?.measured_at)));
   }
@@ -663,7 +663,14 @@ function ppHealthRow(data,metric,history,days=1,compare='none',plan='unknown') {
   });
   // Details must be inside the description for valid dl markup.
   dd.append(info);
-  if(ppHealthHistoryIds.includes(id)) dd.append(ppHealthTrendDetails(m,format,history,days));
+  const trend=ppHealthHistoryIds.includes(id)?ppHealthTrendDetails(m,format,history,days):null;
+  if(reference){
+    item.classList.add('pp-health-split');
+    const lower=ppAdminEl('div','pp-health-comparison-section');
+    lower.append(reference);
+    if(trend)lower.append(trend);
+    dd.append(lower);
+  }else if(trend)dd.append(trend);
   item.append(ppAdminEl('dt','',m.label),dd);
   return item;
 }
