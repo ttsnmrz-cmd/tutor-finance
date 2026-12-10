@@ -266,6 +266,7 @@
    throw Object.assign(Error('Calendar integration request failed'),{code});
   }
   if(!data||typeof data!=='object')throw Error('Invalid calendar response');
+  if(['status','activate','disconnect'].includes(body.action)&&typeof data.mode==='string')window.ppGoogleCalendarAccessState?.(currentTeacher(),data);
   return data;
  }
  window.ppGoogleCalendarOpen=function(){
@@ -277,6 +278,58 @@
   void controller.open();
  };
  
+ // Foreground refresh uses the same server lease as the scheduled worker.
+ // Mode arrives with the existing access RPC; native accounts never invoke refresh.
+ const syncCopy={
+ en:{refresh:'Refresh Google Calendar',running:'Syncing…',fresh:'Updated',waiting:'Awaiting sync',offline:'Google unavailable · saved schedule',reconnect:'Reconnect Google Calendar',disabled:'Sync not running',dry:'Preview only'},
+ ru:{refresh:'Обновить Google Calendar',running:'Синхронизация…',fresh:'Обновлено',waiting:'Ожидает синхронизации',offline:'Google недоступен · сохранённое расписание',reconnect:'Переподключите Google Calendar',disabled:'Синхронизация не запущена',dry:'Тестовый просмотр'},
+ pl:{refresh:'Odśwież Kalendarz Google',running:'Synchronizacja…',fresh:'Zaktualizowano',waiting:'Oczekuje na synchronizację',offline:'Google niedostępny · zapisany harmonogram',reconnect:'Połącz ponownie Kalendarz Google',disabled:'Synchronizacja nie działa',dry:'Tylko podgląd'}
+ };
+ let syncOwner=null,syncMode=null,syncBusy=false,syncReady=false,syncEpoch=0,syncAttempt=0,syncRenderedGeneration=null,syncState=null;
+ const syncSafe=()=>enabled()&&syncReady&&currentTeacher()===syncOwner&&!!syncOwner&&document.visibilityState==='visible'&&
+  document.getElementById('teacher-main')?.classList.contains('hidden')===false&&
+  ['dashboard','students','settings'].some(id=>{const el=document.getElementById('tab-'+id);return el&&!el.classList.contains('hidden');})&&
+  !document.querySelector('dialog[open], #lesson-modal:not(.hidden)');
+ function renderSync(){
+  const root=document.getElementById('pp-google-calendar-sync');if(!root)return;
+  const show=enabled()&&!!syncOwner&&currentTeacher()===syncOwner&&syncMode?.mode==='google';root.classList.toggle('hidden',!show);if(!show)return;
+  const t=syncCopy[window.getLanguage?.()]||syncCopy.en;
+  const b=root.querySelector('button'),label=root.querySelector('[data-sync-label]');
+  if(b){b.disabled=syncBusy||syncMode.health==='reconnect_required';b.title=t.refresh;b.setAttribute('aria-label',t.refresh);}
+  if(label){
+   let message=syncBusy?t.running:syncMode.health==='reconnect_required'?t.reconnect:syncState==='disabled'?t.disabled:syncState==='dry'?t.dry:syncMode.health==='unavailable'||syncState==='error'?t.offline:t.waiting;
+   if(!syncBusy&&!['disabled','dry','error'].includes(syncState)&&syncMode.health==='ready'&&syncMode.lastSyncAt){const d=new Date(syncMode.lastSyncAt);if(Number.isFinite(d.getTime()))message=t.fresh+' '+new Intl.DateTimeFormat(window.getLanguage?.()||'en',{hour:'2-digit',minute:'2-digit',timeZone:getTeacherTimezone()}).format(d);}
+   label.textContent=message;
+  }
+ }
+ window.ppGoogleCalendarAccessState=function(owner,mode){
+  if(!enabled()||!owner)return;
+  if(syncOwner!==owner){syncEpoch++;syncOwner=owner;syncBusy=false;syncAttempt=0;syncRenderedGeneration=null;syncState=null;syncReady=false;}
+  if(mode&&typeof mode.mode==='string'){const previous=syncMode?.mode;syncMode=mode;if(previous!==mode.mode){syncAttempt=0;syncState=null;syncRenderedGeneration=null;}}
+  else if(!syncMode)syncMode={mode:'native'};
+  renderSync();
+ };
+ window.ppGoogleCalendarRefresh=async function(force=false){
+  if(!syncSafe()||syncMode?.mode!=='google'||syncBusy||syncMode.health==='reconnect_required')return;
+  const now=Date.now();if(now-syncAttempt<(force?15000:60000))return;
+  syncAttempt=now;syncBusy=true;syncState=null;renderSync();
+  const owner=syncOwner,epoch=syncEpoch,valid=()=>currentTeacher()===owner&&syncOwner===owner&&syncEpoch===epoch;
+  try{
+   const result=await invoke({action:'refresh_schedule',force:force===true});
+   if(!valid())return;
+   if(result.mode==='native'){syncMode={mode:'native'};return;}
+   syncMode={...syncMode,mode:result.mode,health:result.health,lastSyncAt:result.lastSyncAt,generation:result.generation};
+   syncState=result.state==='disabled'?'disabled':result.dryRun?'dry':null;
+   if(syncSafe()&&(result.applied>0||(Number.isSafeInteger(result.generation)&&result.generation!==syncRenderedGeneration))){
+    // Receipt check also refreshes data on unread changes. Keep this explicit
+    // refresh for already acknowledged changes or changes from another device.
+    await loadData();if(!valid()||!syncSafe())return;
+    renderDashboard();renderWeek();renderDay();renderStudents();syncRenderedGeneration=result.generation;
+   }
+   if(syncSafe()&&result.applied>0){receiptLast=0;void window.ppGoogleCalendarReceiptsCheck?.();}
+  }catch{if(valid())syncState='error';}
+  finally{if(valid()){syncBusy=false;renderSync();}}
+ };
  // One grouped receipt dialog, loaded only when the feature is enabled.
  // No interval and no read acknowledgement on dismiss or rendering.
  const receiptCopy={
@@ -345,7 +398,7 @@
   d.addEventListener('cancel',e=>{e.preventDefault();if(!acknowledging)close();});
   try{d.showModal();ok.focus();}catch{close();}
  }
- window.ppGoogleCalendarReceiptsReady=()=>{receiptReady=true;void window.ppGoogleCalendarReceiptsCheck();};
+ window.ppGoogleCalendarReceiptsReady=()=>{receiptReady=true;syncReady=true;syncRenderedGeneration=syncMode?.generation??null;renderSync();void window.ppGoogleCalendarRefresh();void window.ppGoogleCalendarReceiptsCheck();};
  window.ppGoogleCalendarReceiptsCheck=async function(){
   if(!receiptEligible()||receiptBusy||receiptDialog)return;
   const actor=currentTeacher();
@@ -367,12 +420,12 @@
  window.ppCalendarReceiptLines=receiptLines;
 
  window.ppGoogleCalendarReset=function(){
-  resetReceipts();
+  resetReceipts();syncEpoch++;syncOwner=null;syncMode=null;syncBusy=false;syncReady=false;syncAttempt=0;syncRenderedGeneration=null;syncState=null;renderSync();
   controller?.dispose();controller=null;
   document.getElementById('pp-google-calendar-settings')?.classList.add('hidden');
   remove(sessionStorage,attemptKey);remove(sessionStorage,callbackKey);
  };
- window.addEventListener('profiprofit:language',()=>controller?.render());
+ window.addEventListener('profiprofit:language',()=>{controller?.render();renderSync();});
  // Export a dependency-injected controller for offline browser fixtures only.
  window.ppCreateCalendarIntegration=createController;
 })();

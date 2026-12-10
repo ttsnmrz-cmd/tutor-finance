@@ -672,6 +672,7 @@ function switchTab(t,options={}){
   if(t==='system-health')return loadPlatformSystemHealth();
   if(t==='materials')loadIntegratedMaterials();
   if(t==='settings')window.ppGoogleCalendarOpen?.();
+  if(t==='dashboard')void window.ppGoogleCalendarRefresh?.();
   if(options.history!==false&&['dashboard','students','settings'].includes(t))window.ppGoogleCalendarReceiptsCheck?.();
 }
 window.addEventListener('popstate',()=>{
@@ -1908,6 +1909,7 @@ function loadPlatformSystemHealth(){
 }
 document.addEventListener('visibilitychange',()=>{
   if(document.visibilityState==='visible'){
+    void window.ppGoogleCalendarRefresh?.();
     window.ppGoogleCalendarReceiptsCheck?.();
     supabaseClient.auth.getSession().then(({data})=>{
       if(data?.session)supabaseClient.rpc('record_teacher_activity').then(()=>{}).catch(()=>{});
