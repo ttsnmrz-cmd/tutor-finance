@@ -532,7 +532,7 @@ test('exercise controls use shared typed system IDs',()=>{
     ]
   },
   "classroom-app/src/builder/ColumnsExercise.tsx": {
-    "count": 30,
+    "count": 29,
     "ids": [
       "columns.column",
       "columns.name",
@@ -545,7 +545,6 @@ test('exercise controls use shared typed system IDs',()=>{
       "vocabulary.addWord",
       "columns.addColumn",
       "columns.itemsPerLine",
-      "columns.dragHint",
       "columns.wordBank",
       "columns.allPlaced",
       "columns.returnToBank",
@@ -607,9 +606,8 @@ test('remaining builder and bulk controls use shared typed system IDs',()=>{
  const catalogs=Object.fromEntries(['ru','en','pl'].map(l=>[l,JSON.parse(read('localization/'+l+'.json'))]));
  const expected={
   "classroom-app/src/builder/OrderingExercise.tsx": {
-    "count": 5,
+    "count": 4,
     "ids": [
-      "ordering.dragHint",
       "common.reset",
       "exercise.check",
       "exercise.correct",
