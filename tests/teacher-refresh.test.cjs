@@ -108,10 +108,20 @@ test('teacher refresh selects skeleton from the start, not coins, and waits for 
  assert.equal(typeof resolveAccess,'function');assert.equal(f.elements['teacher-main'].classList.hidden,true);
  resolveAccess(true);await boot;assert.equal(f.elements['teacher-main'].classList.hidden,false);
 });
-test('student links use skeleton from the first request',()=>{
- const part=source.slice(source.indexOf('async function initPublicStudent(){'),source.indexOf('function resetTeacherLoginRoute('));
- assert.match(part,/showAppLoadingOverlay\('skeleton','student'\)/);
- assert.doesNotMatch(part,/showAppLoadingOverlay\(\)/);
+test('student startup selects a single appropriate loader before the first request',async()=>{
+ const part=source.slice(source.indexOf('async function initPublicStudent(){'),source.indexOf('// Finance values and payment history'));
+ for(const [search,saved,expected] of [
+  ['?token=student',null,'skeleton'],
+  ['?token=student',{studentId:'s',lessonId:1},'coins'],
+  ['?student=s',{studentId:'s',lessonId:1},'coins'],
+  ['?student=s',{studentId:'other',lessonId:1},'skeleton'],
+  ['?token=student',{studentId:'s',lessonId:'invalid'},'skeleton'],
+ ]){
+  const calls=[],element={classList:{remove(){}},textContent:''};
+  const ctx={URLSearchParams,location:{search},document:{getElementById:()=>element},sessionStorage:{getItem:()=>JSON.stringify(saved)},showAppLoadingOverlay:(mode,kind)=>{calls.push(['loader',mode,kind]);return{remove(){calls.push('removed')}}},ppStudentRpc:async()=>{calls.push('request');return{data:null}},setPublicQuickActionsLoading(){}};
+  await vm.runInNewContext(part+'\ninitPublicStudent()',ctx);
+  assert.deepEqual(calls,[['loader',expected,'student'],'request','removed']);
+ }
 });
 
 test('refresh keeps one startup loader through the first admin route request',async()=>{
@@ -123,8 +133,17 @@ test('refresh keeps one startup loader through the first admin route request',as
  assert.equal(typeof finish,'function');assert.ok(!f.calls.includes('loader removed'));
  finish();await boot;assert.deepEqual(f.calls,['loader removed']);
 });
-test('student startup never attaches a second content loader',()=>{
- const part=source.slice(source.indexOf('async function initPublicStudent(){'),source.indexOf('function resetTeacherLoginRoute('));
- assert.match(part,/showAppLoadingOverlay\('skeleton','student'\)/);
- assert.doesNotMatch(part,/loader\.attach/);
+test('student startup retains its original loader until the lesson surface is ready',async()=>{
+ const part=source.slice(source.indexOf('function ppWaitForStudentLessonSurface('),source.indexOf('async function initPublicStudent(){'));
+ let changed,ready=false,finished=false,disconnected=false;
+ const ctx={MutationObserver:class{constructor(fn){changed=fn}observe(){}disconnect(){disconnected=true}},setTimeout:()=>1,clearTimeout(){}};
+ vm.createContext(ctx);vm.runInContext(part,ctx);
+ const overlay={isConnected:true,querySelector:selector=>{assert.match(selector,/mb-builder\.mb-student-preview/);return ready?{}:null}};
+ const wait=ctx.ppWaitForStudentLessonSurface(overlay).then(()=>{finished=true});
+ await Promise.resolve();assert.equal(finished,false);
+ changed();await Promise.resolve();assert.equal(finished,false);
+ ready=true;changed();await wait;assert.equal(finished,true);assert.equal(disconnected,true);
+ const boot=source.slice(source.indexOf('async function initPublicStudent(){'),source.indexOf('// Finance values and payment history'));
+ assert.doesNotMatch(boot,/loader\.attach/);
+ assert.ok(boot.indexOf('await ppWaitForStudentLessonSurface(')<boot.indexOf('loader.remove()'));
 });

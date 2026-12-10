@@ -181,12 +181,10 @@ test('materials and builder system controls use shared message IDs, not authored
     "builder.draft",
     "builder.ready",
     "materials.breadcrumbs",
-    "materials.library",
     "builder.title",
     "builder.materialTitle",
     "builder.lesson",
     "calendar.minutes",
-    "builder.optionalSettings",
     "builder.preview",
     "builder.recovered",
     "builder.retrySave",
@@ -475,7 +473,7 @@ test('exercise controls use shared typed system IDs',()=>{
     ]
   },
   "classroom-app/src/builder/MultipleChoiceExercise.tsx": {
-    "count": 22,
+    "count": 21,
     "ids": [
       "choice.deleteAnswerConfirm",
       "choice.question",
@@ -489,8 +487,7 @@ test('exercise controls use shared typed system IDs',()=>{
       "choice.addQuestion",
       "choice.authorHint",
       "choice.multipleChoice",
-      "choice.selectAllCorrect",
-      "exercise.notFilled",
+       "exercise.notFilled",
       "choice.incomplete",
       "exercise.check",
       "exercise.correctCount"
@@ -532,7 +529,7 @@ test('exercise controls use shared typed system IDs',()=>{
     ]
   },
   "classroom-app/src/builder/ColumnsExercise.tsx": {
-    "count": 30,
+    "count": 29,
     "ids": [
       "columns.column",
       "columns.name",
@@ -545,7 +542,6 @@ test('exercise controls use shared typed system IDs',()=>{
       "vocabulary.addWord",
       "columns.addColumn",
       "columns.itemsPerLine",
-      "columns.dragHint",
       "columns.wordBank",
       "columns.allPlaced",
       "columns.returnToBank",
@@ -607,9 +603,8 @@ test('remaining builder and bulk controls use shared typed system IDs',()=>{
  const catalogs=Object.fromEntries(['ru','en','pl'].map(l=>[l,JSON.parse(read('localization/'+l+'.json'))]));
  const expected={
   "classroom-app/src/builder/OrderingExercise.tsx": {
-    "count": 5,
+    "count": 4,
     "ids": [
-      "ordering.dragHint",
       "common.reset",
       "exercise.check",
       "exercise.correct",

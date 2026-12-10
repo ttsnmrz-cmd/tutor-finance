@@ -1,3 +1,4 @@
+import {useDragFeedback} from './dragFeedback';
 import {ExerciseResetButton} from './ExerciseResetButton';
 import {useLiveAnswer,seededShuffle,useShuffleSeed,LiveAnswerContext,useAnswerIntent} from './liveAnswers';
 import {useState,useRef,useContext} from 'react';
@@ -6,6 +7,7 @@ import type {Block} from '../planning/model';
 import {FormattedText,formatOf} from './textFormatting';
 import {t} from '../i18n';
 export function OrderingPreview({block,teacherHints=false}:{block:Block;teacherHints?:boolean}){
+ const feedback=useDragFeedback();
  const submit=useAnswerIntent(block.id);
  const readOnly=!!useContext(LiveAnswerContext)?.readOnly;
  const seed=useShuffleSeed(block.id),free=block.freeOrdering===true;
@@ -16,7 +18,7 @@ export function OrderingPreview({block,teacherHints=false}:{block:Block;teacherH
  const drag=useRef<{pointerId:number;item:number;x:number;y:number;moved:boolean}|null>(null),root=useRef<HTMLDivElement>(null);
  function touchTarget(x:number,y:number){const row=document.elementFromPoint(x,y)?.closest<HTMLElement>('[data-order-item]');if(!row||!root.current?.contains(row))return null;const index=order.indexOf(Number(row.dataset.orderItem));if(index<0)return null;const rect=row.getBoundingClientRect();return {index,after:y>rect.top+rect.height/2};}
  const correct=!free&&order.every((v,i)=>block.items[v]?.prompt===block.items[i]?.prompt);
- return <div ref={root} className="mb-order-preview">{(block.content||formatOf(block,'content',block.content))&&<div className="mb-columns-existing"><FormattedText text={block.content} html={formatOf(block,'content',block.content)}/></div>}<p className="mb-help">{free?(document.documentElement.lang==='ru'?'Расположите элементы в выбранном вами порядке.':'Arrange the items in your preferred order.'):t('ordering.dragHint')}</p>{order.map((v,i)=><div className={"mb-order-row"+(draggedItem===v?" mb-order-dragging":"")+(dropAt?.index===i?(dropAt.after?" mb-drop-after":" mb-drop-before"):"")} key={v} data-order-item={v} data-result={!free&&checked?(v===i?'correct':'incorrect'):undefined}><span className="mb-order-preview-grip" style={{touchAction:"none"}} role="button" tabIndex={readOnly?-1:0} aria-disabled={readOnly} aria-label={document.documentElement.lang==='ru'?'Переместить элемент '+(i+1):'Move item '+(i+1)} title={document.documentElement.lang==='ru'?'Перетащите или используйте стрелки вверх и вниз':'Drag or use the up and down arrow keys'} onKeyDown={e=>{if(e.key==='ArrowUp'||e.key==='ArrowDown'){e.preventDefault();move(i,e.key==='ArrowUp'?-1:1);}}} onPointerDown={e=>{
+ return <div ref={root} className="mb-order-preview">{(block.content||formatOf(block,'content',block.content))&&<div className="mb-columns-existing"><FormattedText text={block.content} html={formatOf(block,'content',block.content)}/></div>}{order.map((v,i)=><div className={"mb-order-row"+(draggedItem===v?" mb-order-dragging":"")+(dropAt?.index===i?(dropAt.after?" mb-drop-after":" mb-drop-before"):"")} key={v} data-order-item={v} data-result={!free&&checked?(v===i?'correct':'incorrect'):undefined}><span className="mb-order-preview-grip" style={{touchAction:"none"}} role="button" tabIndex={readOnly?-1:0} aria-disabled={readOnly} aria-label={document.documentElement.lang==='ru'?'Переместить элемент '+(i+1):'Move item '+(i+1)} title={document.documentElement.lang==='ru'?'Перетащите или используйте стрелки вверх и вниз':'Drag or use the up and down arrow keys'} onKeyDown={e=>{if(e.key==='ArrowUp'||e.key==='ArrowDown'){e.preventDefault();move(i,e.key==='ArrowUp'?-1:1);}}} onPointerDown={e=>{
  if(readOnly||!e.isPrimary||e.button!==0)return;
  e.preventDefault();
  drag.current={pointerId:e.pointerId,item:v,x:e.clientX,y:e.clientY,moved:false};
@@ -24,12 +26,12 @@ export function OrderingPreview({block,teacherHints=false}:{block:Block;teacherH
  }} onPointerMove={e=>{
  const active=drag.current;if(!active||active.pointerId!==e.pointerId)return;
  if(Math.hypot(e.clientX-active.x,e.clientY-active.y)>=4)active.moved=true;
- if(active.moved)setDropAt(touchTarget(e.clientX,e.clientY));
+ if(active.moved){feedback.move(e.currentTarget.closest<HTMLElement>('.mb-order-row')||e.currentTarget,block.items[active.item]?.prompt||'',e.clientX,e.clientY);setDropAt(touchTarget(e.clientX,e.clientY));}
  }} onPointerUp={e=>{
  const active=drag.current;if(!active||active.pointerId!==e.pointerId)return;
- drag.current=null;setDraggedItem(null);
+ drag.current=null;setDraggedItem(null);feedback.clear();
  const target=touchTarget(e.clientX,e.clientY),from=order.indexOf(active.item);
  if(active.moved&&target&&from>=0)reorder(from,target.index,target.after);
  setDropAt(null);
- }} onPointerCancel={()=>{drag.current=null;setDraggedItem(null);setDropAt(null);}} onLostPointerCapture={()=>{drag.current=null;setDraggedItem(null);setDropAt(null);}} draggable={false}>⠿</span><span>{i+1}.</span>{teacherHints&&!free&&<span className="mb-order-correct-index" title="Правильный порядковый номер">{v+1}</span>}<div><FormattedText text={block.items[v].prompt} html={formatOf(block.items[v],'prompt',block.items[v].prompt)}/></div></div>)}<div className="mb-inline-check">{free?<button type="button" className="mb-exercise-reset-button" onClick={()=>{submit({kind:'reset'},()=>setOrder(initialOrder()));setChecked(false);}}>{t('common.reset')}</button>:<><ExerciseResetButton available={!!order.length&&block.items.every(i=>i.prompt.trim())}/><button type="button" disabled={!order.length||block.items.some(i=>!i.prompt.trim())} onClick={()=>setChecked(true)}>{t('exercise.check')}</button>{checked&&<span role="status" data-result={correct?'correct':'incorrect'}>{correct?'✓ '+t('exercise.correct'):'× '+t('exercise.tryAgain')}</span>}</>}</div></div>;
+ }} onPointerCancel={()=>{drag.current=null;setDraggedItem(null);setDropAt(null);feedback.clear();}} onLostPointerCapture={()=>{drag.current=null;setDraggedItem(null);setDropAt(null);feedback.clear();}} draggable={false}>⠿</span><span>{i+1}.</span>{teacherHints&&!free&&<span className="mb-order-correct-index" title="Правильный порядковый номер">{v+1}</span>}<div><FormattedText text={block.items[v].prompt} html={formatOf(block.items[v],'prompt',block.items[v].prompt)}/></div></div>)}<div className="mb-inline-check">{free?<button type="button" className="mb-exercise-reset-button" onClick={()=>{submit({kind:'reset'},()=>setOrder(initialOrder()));setChecked(false);}}>{t('common.reset')}</button>:<><ExerciseResetButton available={!!order.length&&block.items.every(i=>i.prompt.trim())}/><button type="button" disabled={!order.length||block.items.some(i=>!i.prompt.trim())} onClick={()=>setChecked(true)}>{t('exercise.check')}</button>{checked&&<span role="status" data-result={correct?'correct':'incorrect'}>{correct?'✓ '+t('exercise.correct'):'× '+t('exercise.tryAgain')}</span>}</>}</div></div>;
 }

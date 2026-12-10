@@ -1,3 +1,4 @@
+import {useDragFeedback} from './dragFeedback';
 import {ImageLoadingIndicator} from '../blocks/LoadingIndicator';
 import {RequiredMediaNotice} from '../exchange/RequiredMediaNotice';
 import {AuthorHelp} from './AuthorHelp';
@@ -105,6 +106,18 @@ export function ImageLabelingPreview({block,scope,teacherHints=false}:{block:Blo
  const seed=useShuffleSeed(block.id);
  const [order]=useState(()=>seededShuffle(words.map((_,i)=>i),seed)),[placed,setPlaced]=useLiveAnswer<Record<number,{x:number;y:number;zone:string|null}>>(block.id+':placements',{}),[selected,setSelected]=useLiveAnswer<number|null>(block.id+':selected',null),[checked,setChecked]=useLiveAnswer(block.id+':checked',false),stage=useRef<HTMLDivElement>(null),dragged=useRef<number|null>(null);
  const touch=useRef<{index:number;pointer:number;x:number;y:number}|null>(null),skipClick=useRef(false);
+ const dragLabel=useRef<HTMLElement|null>(null);
+ function clearDragLabel(){dragLabel.current?.remove();dragLabel.current=null;}
+ useEffect(()=>()=>{dragLabel.current?.remove();dragLabel.current=null;},[]);
+ function makeDragLabel(source:HTMLButtonElement){
+  clearDragLabel();
+  const el=document.createElement('span'),style=getComputedStyle(source);
+  el.className='mb-image-label-drag-preview';el.setAttribute('aria-hidden','true');
+  el.textContent=source.textContent||'';
+  Object.assign(el.style,{position:'fixed',zIndex:'2147483647',pointerEvents:'none',userSelect:'none',display:'inline-block',boxSizing:'border-box',fontFamily:style.fontFamily,fontSize:style.fontSize,fontWeight:style.fontWeight,lineHeight:'1.25',color:style.color,backgroundColor:style.backgroundColor==='rgba(0, 0, 0, 0)'?(document.documentElement.dataset.theme==='dark'?'#41354e':'#fff'):style.backgroundColor,border:'2px solid #9277b5',borderRadius:'10px',padding:'6px 12px',boxShadow:'0 4px 12px #0004',whiteSpace:'normal',maxWidth:'min(300px, 85vw)'});
+  document.body.append(el);dragLabel.current=el;return el;
+ }
+ function positionDragLabel(el:HTMLElement,x:number,y:number){el.style.left=Math.max(0,Math.min(x-el.offsetWidth/2,window.innerWidth-el.offsetWidth-4))+'px';el.style.top=Math.max(0,Math.min(y-el.offsetHeight/2,window.innerHeight-el.offsetHeight-4))+'px';}
  function touchHandlers(index:number){
   return {
    onPointerDown(e:React.PointerEvent<HTMLButtonElement>){
@@ -113,30 +126,47 @@ export function ImageLabelingPreview({block,scope,teacherHints=false}:{block:Blo
     touch.current={index,pointer:e.pointerId,x:e.clientX,y:e.clientY};
     e.currentTarget.setPointerCapture(e.pointerId);
    },
+   onPointerMove(e:React.PointerEvent<HTMLButtonElement>){
+    const active=touch.current;
+    if(!active||active.pointer!==e.pointerId||Math.hypot(e.clientX-active.x,e.clientY-active.y)<8&&!dragLabel.current)return;
+    const label=dragLabel.current||makeDragLabel(e.currentTarget);
+    positionDragLabel(label,e.clientX,e.clientY);
+   },
    onPointerUp(e:React.PointerEvent<HTMLButtonElement>){
     const active=touch.current;
     if(!active||active.pointer!==e.pointerId)return;
-    touch.current=null;
+    touch.current=null;clearDragLabel();
     if(Math.hypot(e.clientX-active.x,e.clientY-active.y)<8)return;
     skipClick.current=true;
     const rect=stage.current?.getBoundingClientRect();
     if(rect&&e.clientX>=rect.left&&e.clientX<=rect.right&&e.clientY>=rect.top&&e.clientY<=rect.bottom)place(active.index,e.clientX,e.clientY);
    },
-   onPointerCancel(){touch.current=null;},
+   onPointerCancel(){touch.current=null;clearDragLabel();},
+   onLostPointerCapture(){touch.current=null;clearDragLabel();},
   };
  }
  function tap(callback:()=>void){if(skipClick.current){skipClick.current=false;return;}callback();}
- function startDrag(e:React.DragEvent,index:number){dragged.current=index;e.dataTransfer.setData('application/x-image-label-word',String(index));e.dataTransfer.setData('text/plain',words[index]);e.dataTransfer.effectAllowed='move';}
- function drop(e:React.DragEvent){e.preventDefault();e.stopPropagation();const raw=e.dataTransfer.getData('application/x-image-label-word');const index=raw?Number(raw):dragged.current;dragged.current=null;if(index===null||!Number.isInteger(index)||index<0||index>=words.length)return;place(index,e.clientX,e.clientY);}
+ function startDrag(e:React.DragEvent<HTMLButtonElement>,index:number){
+  if(review){e.preventDefault();return;}
+  dragged.current=index;e.dataTransfer.setData('application/x-image-label-word',String(index));e.dataTransfer.setData('text/plain',words[index]);e.dataTransfer.effectAllowed='move';
+  // Native drag image tracks the cursor even outside the image and does not intercept drops.
+  const label=makeDragLabel(e.currentTarget);
+  positionDragLabel(label,e.clientX,e.clientY);
+  e.dataTransfer.setDragImage(label,Math.round(label.offsetWidth/2),Math.round(label.offsetHeight/2));
+  requestAnimationFrame(()=>{if(dragLabel.current===label)clearDragLabel();});
+ }
+ function endDrag(){dragged.current=null;clearDragLabel();}
+ function drop(e:React.DragEvent){e.preventDefault();e.stopPropagation();const raw=e.dataTransfer.getData('application/x-image-label-word');const index=raw?Number(raw):dragged.current;endDrag();if(index===null||!Number.isInteger(index)||index<0||index>=words.length)return;place(index,e.clientX,e.clientY);}
  function place(index:number,cx:number,cy:number){const rect=stage.current!.getBoundingClientRect(),x=clamp((cx-rect.left)/rect.width*100),y=clamp((cy-rect.top)/rect.height*100);const zone=zones.find(z=>{if(zoneShape(z)==='rectangle')return x>=z.x&&x<=z.x+z.w&&y>=z.y&&y<=z.y+z.h;const rx=z.w/2,ry=z.h/2;if(!rx||!ry)return false;return ((x-z.x-rx)/rx)**2+((y-z.y-ry)/ry)**2<=1;});const value={x,y,zone:zone?.id||null};submit({kind:'place',field:'placements',item:String(index),value,exclusive:'zone'},()=>setPlaced(old=>{const next={...old};if(zone)for(const k of Object.keys(next))if(next[+k].zone===zone.id)delete next[+k];next[index]=value;return next;}));setChecked(false);setSelected(null);}
  function returnToBank(index:number){submit({kind:'remove',field:'placements',item:String(index),exclusive:'zone'},()=>setPlaced(old=>{const next={...old};delete next[index];return next;}));setChecked(false);setSelected(null);}
  function correct(i:number){const z=zones.find(z=>z.id===placed[i]?.zone);return !!z&&typeof words[i]==='string'&&z.answer.trim().toLocaleLowerCase()===words[i].toLocaleLowerCase();}
- return <div className="mb-image-label-preview"><div ref={stage} className="mb-image-label-stage" style={{width:`${imageWidth(b)}%`,marginInline:"auto"}} onDragOver={e=>{e.preventDefault();e.stopPropagation();e.dataTransfer.dropEffect='move';}} onDrop={drop} onClick={e=>{if(selected!==null)place(selected,e.clientX,e.clientY);}}><Picture scope={scope} image={b.labelImage}/>{teacherHints&&zones.map((z,i)=><div key={z.id} className="mb-image-label-teacher-zone" data-shape={zoneShape(z)} style={{left:z.x+'%',top:z.y+'%',width:z.w+'%',height:z.h+'%'}}><span className="mb-image-label-answer" aria-label={(document.documentElement.lang==='ru'?'Правильный ответ ':'Correct answer ')+(i+1)+': '+z.answer}>{z.answer.trim()?<ChoiceLabelText text={z.answer.trim()} html={formatOf(z,'bank',z.answer.trim())}/>:i+1}</span></div>)}{Object.entries(placed).filter(([key])=>!!words[Number(key)]).map(([key,pos])=><button type="button" key={key} draggable {...touchHandlers(Number(key))} aria-label={'Return '+words[Number(key)]+' to word bank'} title="Click to return to word bank, or drag to another zone" onDragStart={e=>startDrag(e,Number(key))} onDragEnd={()=>{dragged.current=null;}} onClick={e=>{e.stopPropagation();tap(()=>returnToBank(Number(key)));}} className="mb-image-label-placed" data-result={(checked||review)?(correct(Number(key))?'correct':'incorrect'):undefined} style={{left:pos.x+'%',top:pos.y+'%'}}><ChoiceLabelText text={words[Number(key)]} html={bank[Number(key)]?.html}/></button>)}</div>
- <div className="mb-image-label-bank">{order.filter(i=>words[i]&&!placed[i]).map(i=><button key={i} type="button" draggable {...touchHandlers(i)} onDragStart={e=>startDrag(e,i)} onDragEnd={()=>{dragged.current=null;}} onClick={()=>tap(()=>setSelected(selected===i?null:i))} aria-pressed={selected===i}><ChoiceLabelText text={words[i]} html={bank[i]?.html}/></button>)}</div>
+ return <div className="mb-image-label-preview"><div ref={stage} className="mb-image-label-stage" style={{width:`${imageWidth(b)}%`,marginInline:"auto"}} onDragOver={e=>{e.preventDefault();e.stopPropagation();e.dataTransfer.dropEffect='move';}} onDrop={drop} onClick={e=>{if(selected!==null)place(selected,e.clientX,e.clientY);}}><Picture scope={scope} image={b.labelImage}/>{teacherHints&&zones.map((z,i)=><div key={z.id} className="mb-image-label-teacher-zone" data-shape={zoneShape(z)} style={{left:z.x+'%',top:z.y+'%',width:z.w+'%',height:z.h+'%'}}><span className="mb-image-label-answer" aria-label={(document.documentElement.lang==='ru'?'Правильный ответ ':'Correct answer ')+(i+1)+': '+z.answer}>{z.answer.trim()?<ChoiceLabelText text={z.answer.trim()} html={formatOf(z,'bank',z.answer.trim())}/>:i+1}</span></div>)}{Object.entries(placed).filter(([key])=>!!words[Number(key)]).map(([key,pos])=><button type="button" key={key} draggable {...touchHandlers(Number(key))} aria-label={'Return '+words[Number(key)]+' to word bank'} title="Click to return to word bank, or drag to another zone" onDragStart={e=>startDrag(e,Number(key))} onDragEnd={endDrag} onClick={e=>{e.stopPropagation();tap(()=>returnToBank(Number(key)));}} className="mb-image-label-placed" data-result={(checked||review)?(correct(Number(key))?'correct':'incorrect'):undefined} style={{left:pos.x+'%',top:pos.y+'%'}}><ChoiceLabelText text={words[Number(key)]} html={bank[Number(key)]?.html}/></button>)}</div>
+ <div className="mb-image-label-bank mb-drag-bank">{order.filter(i=>words[i]&&!placed[i]).map(i=><button key={i} type="button" draggable {...touchHandlers(i)} onDragStart={e=>startDrag(e,i)} onDragEnd={endDrag} onClick={()=>tap(()=>setSelected(selected===i?null:i))} aria-pressed={selected===i}><ChoiceLabelText text={words[i]} html={bank[i]?.html}/></button>)}{words.length>0&&!order.some(i=>words[i]&&!placed[i])&&<span className="mb-drag-bank-empty">{t('sentence.allPlaced')}</span>}</div>
  <div className="mb-image-label-actions" style={{display:"flex",alignItems:"center",justifyContent:"space-between",width:"100%",gap:12,marginTop:24}}><button type="button" className="mb-image-label-reset" style={{marginRight:"auto",backgroundColor:"#CDA13E",color:"#1F242D",borderColor:"#CDA13E"}} onClick={()=>{submit({kind:'reset'},()=>setPlaced({}));setChecked(false);setSelected(null);}}>{t('common.reset')}</button><span className="mb-image-label-score" style={{flex:"1 1 auto",textAlign:"center"}} role="status">{(checked||review)?new Set(Object.keys(placed).filter(k=>correct(Number(k))).map(k=>placed[Number(k)].zone)).size+" / "+zones.length+" "+t('exercise.correctCount'):""}</span><button type="button" className="mb-image-label-check" style={{marginLeft:"auto"}} onClick={()=>setChecked(true)}>{t('exercise.check')}</button></div></div>;
 }
 
 export function ImageGapPreview({block,scope,teacherHints=false}:{block:Block;scope:string;teacherHints?:boolean}){
+ const feedback=useDragFeedback();
  const submit=useAnswerIntent(block.id);
  const b=data(block),zones=b.labelZones||[],drag=b.imageGapMode==='drag';
  const bank=imageBank(b,true),words=bank.map(entry=>entry.text);
@@ -154,7 +184,7 @@ export function ImageGapPreview({block,scope,teacherHints=false}:{block:Block;sc
  function put(id:string,i:number){if(!Number.isInteger(i)||i<0||i>=words.length)return;submit({kind:'place',field:'imageGapPlaced',item:id,value:i,exclusive:'value'},()=>setPlaced(old=>{const next={...old};for(const k of Object.keys(next))if(next[k]===i)delete next[k];next[id]=i;return next;}));setSelected(null);setChecked(false);}
  function remove(id:string){submit({kind:'remove',field:'imageGapPlaced',item:id,exclusive:'value'},()=>setPlaced(old=>{const next={...old};delete next[id];return next;}));setChecked(false);}
  return <div className="mb-image-label-preview">
- {drag&&<div className="mb-image-label-bank">{order.filter(i=>words[i]&&!Object.values(placed).includes(i)).map(i=><button key={i} type="button" draggable aria-pressed={selected===i} onDragStart={e=>e.dataTransfer.setData('application/x-image-gap',String(i))} onClick={()=>setSelected(selected===i?null:i)}><ChoiceLabelText text={words[i]} html={bank[i]?.html}/></button>)}</div>}
+ {drag&&<div className="mb-image-label-bank mb-drag-bank">{order.filter(i=>words[i]&&!Object.values(placed).includes(i)).map(i=><button key={i} type="button" draggable aria-pressed={selected===i} onDragStart={e=>{e.dataTransfer.setData('application/x-image-gap',String(i));feedback.native(e,words[i]||'');}} onDragEnd={feedback.clear} onClick={()=>setSelected(selected===i?null:i)}><ChoiceLabelText text={words[i]} html={bank[i]?.html}/></button>)}{words.length>0&&!order.some(i=>words[i]&&!Object.values(placed).includes(i))&&<span className="mb-drag-bank-empty">{t('sentence.allPlaced')}</span>}</div>}
  <div ref={gapStage} className="mb-image-label-stage" style={{width:`${imageWidth(b)}%`,marginInline:"auto"}}><Picture scope={scope} image={b.labelImage}/>{zones.map((z,i)=>{const style={position:'absolute' as const,left:z.x+'%',top:z.y+'%',width:z.w+'%',height:z.h+'%',minWidth:0,minHeight:0,boxSizing:'border-box' as const,padding:'0 2px',margin:0,outline:'none',lineHeight:1,boxShadow:'none',fontFamily:'inherit',textAlign:'center' as const,fontWeight:500,overflow:'hidden',border:'1px solid '+(checked?(correct(z)?'#26965B':'#D45656'):'#9277b5'),borderRadius:3,background:checked?(correct(z)?'#E6F7EC':'#FDECEC'):'#f8f5ff',color:checked?(correct(z)?'#17653A':'#9A2929'):'#30204b',fontSize:Math.max(1,Math.min(32,(stageHeight*z.h/100-2)*0.78)),zIndex:2};return drag?<button key={z.id} type="button" style={style} title={teacherHints?`${i+1}. ${z.answer}`:undefined} aria-label={'Gap '+(i+1)} onDragOver={e=>e.preventDefault()} onDrop={e=>{e.preventDefault();const raw=e.dataTransfer.getData('application/x-image-gap');if(raw)put(z.id,Number(raw));}} onClick={()=>selected!==null?put(z.id,selected):remove(z.id)}>{value(z)?<ChoiceLabelText text={value(z)} html={bank[placed[z.id]]?.html}/>: '…'}</button>:<input key={z.id} style={style} aria-label={'Gap '+(i+1)} title={teacherHints?`${i+1}. ${z.answer}`:undefined} value={value(z)} autoComplete="off" spellCheck={false} autoCorrect="off" autoCapitalize="off" onFocus={e=>{e.currentTarget.style.boxShadow="inset 0 0 0 1px #7953a6";}} onBlur={e=>{e.currentTarget.style.boxShadow="none";}} onChange={e=>{const v=e.target.value;submit({kind:'set',field:'imageGapAnswers',item:z.id,value:v},()=>setAnswers(old=>({...old,[z.id]:v})),true);setChecked(false);}}/>;})}</div>
  <div className="mb-image-label-actions" style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:12,marginTop:16}}><button type="button" className="mb-image-label-reset" onClick={()=>{submit({kind:'reset'},()=>{setAnswers({});setPlaced({});});setSelected(null);setChecked(false);}}>{t('common.reset')}</button><span role="status">{checked?zones.filter(correct).length+' / '+zones.length+' '+t('exercise.correctCount'):''}</span><button type="button" className="mb-image-label-check" onClick={()=>setChecked(true)}>{t('exercise.check')}</button></div></div>;
 }

@@ -17,8 +17,8 @@ export class DraftController{
  private listeners=new Set<()=>void>();
  private sequence=0;private savedSequence=0;private timer:ReturnType<typeof setTimeout>|undefined;
  private flight:Promise<boolean>|null=null;private recoverySafe=true;
- constructor(readonly row:PlanRow,private repository:StudioRepository,private storage:Storage=localStorage,private delay=600){
-  this.recoveryKey=repository.recoveryKey+':builder:'+row.id;
+ constructor(readonly row:PlanRow,private repository:StudioRepository,private storage:Storage=localStorage,private delay=600,recoverySuffix=''){
+  this.recoveryKey=repository.recoveryKey+':builder:'+row.id+recoverySuffix;
   this.savedRow=structuredClone(row);
   this.state={body:structuredClone(row.body),revision:row.revision,status:'saved',error:'',savedAt:row.updated_at,recovered:false,conflict:false};
   try{const raw=this.storage.getItem(this.recoveryKey);if(raw){const r=JSON.parse(raw) as Recovery;if(r.schema!==1||r.id!==row.id||!isPlan(r.body))throw Error('Invalid recovery copy.');
@@ -88,6 +88,11 @@ export class DraftController{
   this.storage.removeItem(this.recoveryKey);
   const saved=this.savedRow;
   this.sequence=0;this.savedSequence=0;this.recoverySafe=true;
+  this.notify({body:structuredClone(saved.body),revision:saved.revision,savedAt:saved.updated_at,status:'saved',error:'',recovered:false,conflict:false});
+ }
+ acceptCommitted(saved:PlanRow){
+  this.savedRow=structuredClone(saved);this.savedSequence=this.sequence;this.recoverySafe=true;
+  try{this.storage.removeItem(this.recoveryKey);}catch{}
   this.notify({body:structuredClone(saved.body),revision:saved.revision,savedAt:saved.updated_at,status:'saved',error:'',recovered:false,conflict:false});
  }
  dispose(){clearTimeout(this.timer);this.checkpoint();this.listeners.clear();}

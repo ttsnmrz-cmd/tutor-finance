@@ -158,7 +158,10 @@ window.confirmCalendarLiveSession=async function(){
    sessionStorage.setItem('profiprofit:pending-live-material',JSON.stringify({sessionId:data,materialId}));
    if(typeof closeLessonModal==='function')closeLessonModal();
    else document.getElementById('lesson-modal')?.classList.add('hidden');
-   if(typeof switchTab==='function')switchTab('materials');
+   // Re-selecting the already visible Materials tab dispatches return-material-library
+   // and can close the active snapshot while the replacement is being opened.
+   const materialsTab=document.getElementById('tab-materials');
+   if(typeof switchTab==='function'&&(!materialsTab||materialsTab.classList.contains('hidden')))switchTab('materials');
    window.dispatchEvent(new CustomEvent('profiprofit:open-live-material',{detail:{sessionId:data,materialId}}));
   }else{
    status.textContent=tr('Lesson created. Choose a material to open it in ProfiProfit.','Сессия создана. Выберите материал, чтобы открыть его в ProfiProfit.');

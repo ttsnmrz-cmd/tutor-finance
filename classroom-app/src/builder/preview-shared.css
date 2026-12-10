@@ -161,9 +161,19 @@ html[data-theme="dark"] .mb-builder.mb-student-preview .mb-preview-pointer:has(#
  background:#fdecec!important;border:2px solid #d45656!important;color:#9a2929!important;box-shadow:none!important;
 }
 
-/* Compact inline choices: keep answer chips aligned with sentence text. */
-.mb-builder.mb-student-preview .mb-inline-preview .mb-inline-group button,
-.mb-builder .mb-inline-preview .mb-inline-group button{display:inline!important;min-height:0!important;height:auto!important;padding:2px 6px!important;line-height:1.25!important;vertical-align:baseline!important;border-radius:6px!important;margin:0!important;font-size:inherit!important;max-width:100%;white-space:normal!important}
+/* Inline choice controls participate in line layout as full boxes. Preserve
+   normal text rhythm, with roughly half an em of clear space between
+   controls on consecutive lines. Do not insert extra paragraph breaks. */
+.mb-builder.mb-student-preview .mb-inline-preview .mb-inline-group .mb-inline-answer-option,
+.mb-builder .mb-inline-preview .mb-inline-group .mb-inline-answer-option{
+ display:inline-block!important;box-sizing:border-box!important;min-height:0!important;height:auto!important;
+ padding:2px 6px!important;line-height:1.25!important;vertical-align:middle!important;border-radius:6px!important;
+ margin:0.28em 0!important;font-size:inherit!important;max-width:100%;white-space:normal!important;border-width:2px!important;border-style:solid!important;font-weight:inherit!important;
+}
+.mb-builder .mb-inline-editable .mb-inline-authored{
+ display:inline-block;box-sizing:border-box;vertical-align:middle;line-height:1.25;
+ margin-block:0.28em;max-width:100%;white-space:normal;overflow-wrap:anywhere;
+}
 
 /* Neutral True/False buttons in both embedded lesson views. */
 .mb-builder.mb-student-preview .mb-tf-preview .mb-tf-buttons button:not([data-result]):not(.mb-teacher-tf-correct){border:1px solid #b9bec8!important;border-radius:12px!important;background:transparent!important;min-width:64px;min-height:40px;}
@@ -284,7 +294,7 @@ html[data-theme="dark"] .mb-builder .mb-free-answer-field{background:#292431!imp
 .mb-builder .mb-student-body .mb-typed-answer[data-result="correct"] :is(input,textarea){background:#E6F7EC!important;color:#17653A!important;border-color:#26965B!important;}
 .mb-builder .mb-student-body .mb-typed-answer[data-result="incorrect"] :is(input,textarea){background:#FDECEC!important;color:#9A2929!important;border-color:#D45656!important;}
 
-.mb-builder .mb-student-body .mb-inline-answer-option[aria-pressed="true"]:not([data-result]){background:#EEE6F8!important;color:#4E2A84!important;border:2px solid #9262CE!important;font-weight:600;}
+.mb-builder .mb-student-body .mb-inline-answer-option[aria-pressed="true"]:not([data-result]){background:#654493!important;color:#fff!important;border-color:#654493!important;}
 
 /* Checked typed gaps use a single rounded answer outline. */
 .mb-builder .mb-student-body .mb-typed-answer[data-result]{border-radius:12px!important;}
@@ -303,8 +313,8 @@ html[data-theme="dark"] .mb-builder .mb-free-answer-field{background:#292431!imp
 .mb-builder .mb-student-body .mb-typed-answer[data-result="correct"]{border-color:#26965B!important;}
 .mb-builder .mb-student-body .mb-typed-answer[data-result="incorrect"]{border-color:#D45656!important;}
 
-.mb-builder .mb-inline-group .mb-inline-answer-option{color:var(--ink)!important;border:1px solid var(--line)!important;background:var(--card)!important;}
-.mb-builder .mb-inline-group .mb-inline-answer-option[aria-pressed="true"]:not([data-result]){color:#4E2A84!important;border-color:#9262CE!important;background:#EEE6F8!important;}
+.mb-builder .mb-inline-group .mb-inline-answer-option{color:var(--ink)!important;border:2px solid var(--line)!important;background:var(--card)!important;}
+.mb-builder .mb-inline-group .mb-inline-answer-option[aria-pressed="true"]:not([data-result]){color:#fff!important;border-color:#654493!important;background:#654493!important;}
 .mb-builder .mb-inline-group .mb-inline-answer-option[data-result="correct"]{color:#17653A!important;border-color:#26965B!important;background:#E6F7EC!important;}
 .mb-builder .mb-inline-group .mb-inline-answer-option[data-result="incorrect"]{color:#9A2929!important;border-color:#D45656!important;background:#FDECEC!important;}
 .mb-builder .mb-exercise-reset{display:flex;justify-content:flex-start;margin-top:8px;}
@@ -332,15 +342,7 @@ html[data-theme="dark"] .mb-builder{--pp-teacher-note-bg:#493B59;--pp-teacher-no
 .mb-builder .mb-matching-preview button.mb-match-unlink:focus-visible{outline:2px solid var(--purple,#4e2a84);outline-offset:2px;}
 .mb-builder .mb-matching-preview button.mb-match-unlink svg{pointer-events:none;display:block;}
 
-/* Inline controls reserve their full border-box height plus breathing room.
-   Keep the surrounding plain-text line-height unchanged. */
-.mb-builder .mb-student-body .mb-inline-group .mb-inline-answer-option{
- display:inline-block!important;
- box-sizing:border-box!important;
- border-width:2px!important;
- margin-block:0.22em!important;
- vertical-align:middle!important;
-}
+/* Neutral inline answer colors; control geometry is shared above. */
 .mb-builder .mb-student-body .mb-inline-group .mb-inline-answer-option:not([aria-pressed="true"]):not([data-result]){
  border-color:var(--line,#d9dce3)!important;
  background:var(--card,#fff)!important;
@@ -349,7 +351,7 @@ html[data-theme="dark"] .mb-builder{--pp-teacher-note-bg:#493B59;--pp-teacher-no
  vertical-align:middle!important;
 }
 .mb-builder .mb-student-body :is(.mb-preview-gap,.mb-typed-answer,input.mb-free-answer-field){
- margin-block:0.22em!important;
+ margin-block:0.28em!important;
 }
 
 /* A short success glow, without scaling or moving answer controls. */
@@ -495,3 +497,79 @@ html[data-theme="dark"] .mb-shared-sync:is([data-status="error"],[data-status="c
 .mb-shared-sync>.mb-sync-retry:focus-visible{outline:2px solid currentColor;outline-offset:-2px}
 .mb-shared-sync>.mb-sync-retry:disabled{opacity:.65;cursor:wait}
 html[data-theme="dark"] .mb-shared-sync>.mb-sync-retry{color:#f59595!important}
+
+/* Sentence/letter response area: clearly distinguish placed tiles from the bank.
+   Always reserve the same space; correctness colors remain on checked tiles. */
+.mb-builder .mb-sentence-slots{
+ box-sizing:border-box;border:1px solid var(--line,#d9dce3);border-radius:12px;padding:8px;min-width:0;
+ background:transparent;
+}
+.mb-builder .mb-sentence-slots[data-answer-filled="true"]{
+ border-color:var(--pp-answer-selected-line,#9262ce);
+ background:color-mix(in srgb,var(--pp-answer-selected-bg,#eee6f8) 44%,transparent);
+}
+.mb-builder .mb-sentence-slots .mb-sentence-slot[data-answer-placed="true"]:not([data-result]){
+ background:var(--pp-answer-selected-bg,#eee6f8)!important;
+ color:var(--pp-answer-selected-ink,#4e2a84)!important;
+ border-color:var(--pp-answer-selected-line,#9262ce)!important;
+}
+
+/* A stable lesson-sized loading surface during progress hydration. The shell and
+   live notes stay mounted. Never show an interactive exercise before hydration. */
+.mb-student-lesson-loading{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;box-sizing:border-box;width:100%;min-height: min(65dvh,520px);padding:24px;color:var(--text-color,#393247);background:var(--card-bg,#fff);border-radius:var(--pp-panel-radius,12px);}
+.mb-student-lesson-loading>.page-loader{min-height:0;width:auto;}
+html[data-theme="dark"] .mb-student-lesson-loading{background:var(--card-bg,#2d2637);color:var(--text-color,#f0eafa);}
+/* Selected is deliberately distinct from the green/red graded states. */
+html[data-theme="dark"] .mb-builder .mb-inline-preview .mb-inline-group .mb-inline-answer-option[aria-pressed="true"]:not([data-result]){background:#8A6BC2!important;border-color:#BFA6ED!important;color:#171020!important;}
+/* A selected or graded option owns its text color, including rich labels. */
+html[data-theme] .mb-builder .mb-inline-preview .mb-inline-group .mb-inline-answer-option:is([aria-pressed="true"],[data-result]) :is(span,b,strong,i,em,u,s,del,a,mark,font){color:inherit!important;background-color:transparent!important;}
+
+/* Keep touch image-label drags captured by their existing pointer handlers. */
+.mb-builder :is(.mb-image-label-bank button,.mb-image-label-placed){touch-action:none;}
+
+/* Keep the same heading separation in Manual Input and rich authoring. */
+.mb-builder :is(.mb-rich-input,.mb-gap-editable,.mb-inline-editable) :is(h1,h2,h3){margin-block-end:1em!important;}
+
+/* Gap size is a persistent selection, not just a hover outline. The portal lives outside .mb-builder. */
+.mb-selection-popup button.mb-gap-size-option[aria-pressed="true"]{background:#654493!important;border:2px solid #654493!important;color:#fff!important;box-shadow:none!important;}
+html[data-theme="dark"] .mb-selection-popup button.mb-gap-size-option[aria-pressed="true"]{background:#8A6BC2!important;border-color:#BFA6ED!important;color:#171020!important;}
+
+/* List formatting changes markers/indentation, not the reading rhythm.
+   Exercise editors only: keep notes, headings, tables and callout styling intact.
+   A deliberately empty row still consumes a full line. */
+.mb-builder :is(.mb-gap-editable,.mb-inline-editable,.mb-rich-input):not(.mb-preview-notes .mb-rich-input,.mb-student-notebook .mb-rich-input,.mb-teacher-note-text .mb-rich-input){
+ line-height:var(--pp-reading-line,2)!important;
+}
+.mb-builder :is(.mb-gap-editable,.mb-inline-editable,.mb-rich-input):not(.mb-preview-notes .mb-rich-input,.mb-student-notebook .mb-rich-input,.mb-teacher-note-text .mb-rich-input) :is(p,div:not([class]):not([data-callout]),ol,ul,li):not([data-callout], [data-callout] *, table *){
+ line-height:inherit!important;
+ margin-block:0!important;
+ padding-block:0!important;
+}
+
+/* Keep the source bank mounted after the last tile is placed in every exercise.
+   Reserve one row, not the height of every previous wrapped row. */
+.mb-builder .mb-drag-bank{box-sizing:border-box;min-height:60px;align-items:center;}
+.mb-builder .mb-image-label-bank.mb-drag-bank{padding:10px 12px;border:1px solid var(--line);border-radius:14px;}
+.mb-builder .mb-drag-bank>span.mb-drag-bank-empty{font-size:.85em;font-weight:400;line-height:1.5;color:var(--muted);background:transparent!important;border:0!important;padding:0!important;}
+
+/* Sentence and letter tiles use the same height token as Gap Fill.
+   Keep the answer bank mounted and allow genuinely long tiles to wrap. */
+.mb-builder .mb-sentence-preview :is(.mb-sentence-token,.mb-sentence-slot),
+.mb-builder.mb-student-preview .mb-student-body .mb-sentence-preview :is(.mb-sentence-token,.mb-sentence-slot){
+ box-sizing:border-box!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;
+ min-height:var(--pp-gap-height,32px)!important;height:auto!important;max-height:none!important;
+ padding:3px 10px!important;line-height:1.2!important;border-radius:11px!important;
+ font-size:calc(17px * var(--pp-reading-scale,1))!important;max-width:100%;white-space:normal!important;overflow-wrap:anywhere;
+}
+.mb-builder .mb-letters-preview :is(.mb-sentence-token,.mb-sentence-slot){
+ min-width:var(--pp-gap-height,32px);width:auto;padding-inline:6px!important;
+}
+.mb-builder .mb-letters-preview .mb-sentence-slot{width:var(--pp-gap-height,32px);}
+.mb-builder .mb-sentence-preview .mb-sentence-task{padding:10px;margin-bottom:10px;border-radius:12px;}
+.mb-builder .mb-sentence-preview .mb-sentence-task-heading{margin-bottom:6px;}
+.mb-builder .mb-sentence-preview :is(.mb-sentence-bank,.mb-sentence-slots){
+ box-sizing:border-box;padding:8px;gap:8px;align-items:center;border-radius:12px;
+ min-height:calc(var(--pp-gap-height,32px) + 18px);
+}
+.mb-builder .mb-sentence-preview .mb-sentence-bank{margin-bottom:8px;}
+.mb-builder .mb-sentence-preview .mb-sentence-slots>.mb-teacher-hint-anchor{display:inline-flex;align-items:center;min-width:0;max-width:100%;}

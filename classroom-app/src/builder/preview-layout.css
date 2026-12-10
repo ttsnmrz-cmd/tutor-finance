@@ -159,11 +159,11 @@
 .mb-builder.mb-student-preview .mb-student-body,
 .mb-builder.mb-student-preview .mb-student-content,
 .mb-builder.mb-student-preview .mb-combined-element{
- font-size:17px!important;line-height:1.55!important;
+ font-size:17px!important;line-height:var(--pp-reading-line,1.5)!important;
 }
 .mb-builder.mb-student-preview .mb-student-content p,
 .mb-builder.mb-student-preview .mb-combined-element p{
- margin-block:0 12px!important;line-height:1.55!important;
+ margin-block:0 12px!important;line-height:var(--pp-reading-line,1.5)!important;
 }
 .mb-builder.mb-student-preview .mb-combined-element>h2{
  font-size:clamp(21px,1.65vw,27px)!important;line-height:1.3!important;margin:0 0 18px!important;
@@ -172,7 +172,7 @@
    Answer-field paragraphs retain their separate spacing for interactive controls. */
 .mb-builder.mb-student-preview .mb-combined-element :is(.mb-student-text,.mb-student-instruction,.mb-preview-text):not(:has(.mb-preview-gap,.mb-free-answer-field)),
 .mb-builder.mb-student-preview .mb-combined-element :is(.mb-student-text,.mb-student-instruction,.mb-preview-text):not(:has(.mb-preview-gap,.mb-free-answer-field)) :is(p,div:not([class]),li,td,th){
- line-height:1.55!important;
+ line-height:var(--pp-reading-line,1.5)!important;
 }
 .mb-builder.mb-student-preview .mb-combined-element :is(.mb-student-text,.mb-student-instruction,.mb-preview-text):not(:has(.mb-preview-gap,.mb-free-answer-field)) :is(p,div:not([class]):not([data-callout])){
  margin-block:0!important;
@@ -765,7 +765,7 @@ html[data-theme] .mb-builder.mb-student-preview .mb-preview-footer>button:is(.mb
 /* Inline choices: normalize paragraph and soft-break rhythm. The combined
    exercise selector outranks the generic rich-text paragraph spacing. */
 .mb-builder.mb-student-preview .mb-combined-element .mb-inline-preview .mb-inline-paragraph{
- line-height:1.55!important;
+ line-height:var(--pp-reading-line,1.5)!important;
 }
 .mb-builder.mb-student-preview .mb-combined-element .mb-inline-preview .mb-inline-paragraph :is(p,div:not([class]):not([data-callout]),li){
  font-size:inherit!important;
@@ -1157,3 +1157,72 @@ html[data-theme] .mb-builder.mb-student-preview .mb-student-body:is([data-previe
  .mb-builder.mb-student-preview[data-sticky-lesson-tools="true"]>.mb-preview-top>.mb-snapshot-toolbar{flex:1 1 100%;justify-content:flex-start!important;}
  .mb-builder.mb-student-preview[data-sticky-lesson-tools="true"]>.mb-preview-top>.mb-preview-tools-row{justify-content:flex-start!important;}
 }
+
+/* Shared reading rhythm: only authored exercise content, not app chrome.
+   Inline controls reserve their own height and margins in normal line layout. */
+.mb-builder{--pp-reading-line:2;--pp-answer-row-gap:.5em;}
+.mb-builder.mb-student-preview .mb-student-body :is(.mb-student-content,.mb-student-instruction,.mb-student-text,.mb-preview-text,.mb-exercise-instructions,.mb-inline-paragraph,.mb-typed-gap-text,.mb-columns-existing,.mb-student-items,.mb-order-row,.mb-choice-answer,.mb-tf-statement,.mb-column-token,.mb-sentence-token,.mb-sentence-slot,.mb-match-card,.mb-preview-instruction),
+.mb-builder.mb-student-preview .mb-student-body :is(.mb-student-content,.mb-student-instruction,.mb-student-text,.mb-preview-text,.mb-exercise-instructions,.mb-inline-paragraph,.mb-typed-gap-text,.mb-columns-existing,.mb-student-items,.mb-order-row,.mb-choice-answer,.mb-tf-statement,.mb-column-token,.mb-sentence-token,.mb-sentence-slot,.mb-match-card,.mb-preview-instruction) :is(p,li,ol,ul,div:not([class]):not([data-callout]),td,th){line-height:var(--pp-reading-line)!important;}
+.mb-builder.mb-student-preview .mb-student-body :is(.mb-student-text,.mb-inline-paragraph,.mb-typed-gap-text) :is(p,li){margin-block:0!important;}
+.mb-builder.mb-student-preview .mb-student-body .mb-order-preview{display:grid;gap:var(--pp-answer-row-gap);}
+.mb-builder.mb-student-preview .mb-student-body .mb-order-preview .mb-order-row{margin-block:0!important;}
+.mb-builder.mb-student-preview .mb-student-body :is(.mb-choice-answer,.mb-column-placed){gap:var(--pp-answer-row-gap);}
+.mb-builder.mb-student-preview .mb-student-body .mb-choice-answer{margin-block-end:var(--pp-answer-row-gap)!important;}
+
+/* Full-width answer: separate text rhythm from control row. */
+.mb-builder.mb-student-preview .mb-student-body .mb-typed-gap-text .mb-typed-field-block{display:block!important;width:100%;max-width:100%;line-height:1!important;vertical-align:top!important;margin:.25em 0 1em!important;}
+.mb-builder.mb-student-preview .mb-student-body .mb-typed-gap-text .mb-typed-field-block .mb-typed-answer{margin-block:0!important;vertical-align:top!important;}
+.mb-builder.mb-student-preview .mb-student-body .mb-typed-gap-text :is(p,div:not([class]),li):has(>.mb-typed-field-block:only-child){line-height:1!important;}
+.mb-builder.mb-student-preview .mb-student-body .mb-typed-gap-text .mb-typed-field-block .mb-typed-answer textarea{line-height:1.5!important;}
+.mb-builder .mb-letters-preview .mb-sentence-task-heading{justify-content:flex-start;align-items:baseline;gap:8px;flex-wrap:wrap;}
+.mb-builder .mb-letters-preview .mb-sentence-task-heading .mb-letter-hint{margin:0;flex:1;min-width:0;line-height:1.5;}
+.mb-builder .mb-letters-preview .mb-sentence-task-heading>strong{flex:none;}
+.mb-builder.mb-student-preview .mb-choice-student-question{padding-block-start:0!important;}
+.mb-builder.mb-student-preview .mb-choice-student-question legend{margin-block-end:6px!important;}
+
+/* Authored headings need a distinct pause before their following text.
+   Do not delete author-entered blank lines or alter the shell toolbar. */
+.mb-builder.mb-student-preview .mb-student-body .mb-combined-element>h2,
+.mb-builder.mb-student-preview .mb-student-body :is(.mb-student-text,.mb-student-content,.mb-student-instruction,.mb-preview-text,.mb-inline-paragraph,.mb-typed-gap-text,.mb-columns-existing) :is(h1,h2,h3){margin-block-end:1em!important;}
+
+/* Full-width typed fields share one layout irrespective of the native element.
+   Outer spacing belongs only to the answer anchor, not to input or textarea. */
+.mb-builder.mb-student-preview .mb-student-body .mb-typed-gap-text .mb-typed-field-block>.mb-typed-answer{
+ display:flex!important;align-items:stretch!important;box-sizing:border-box!important;width:100%;min-width:0;margin:0!important;padding:0!important;
+}
+.mb-builder.mb-student-preview .mb-student-body .mb-typed-gap-text .mb-typed-field-block>.mb-typed-answer>:is(input,textarea){
+ display:block!important;box-sizing:border-box!important;flex:1 1 auto;min-width:0;max-width:100%;margin:0!important;vertical-align:top!important;
+}
+
+/* Interactive controls keep their own compact line-height, not prose spacing. */
+.mb-builder.mb-student-preview .mb-student-body .mb-combined-element .mb-sentence-preview :is(.mb-sentence-token,.mb-sentence-slot){line-height:1.2!important;font-size:calc(17px * var(--pp-reading-scale,1))!important;}
+
+/* Compact answer controls: share Gap Fill's minimum height, but let long
+   authored labels wrap. Reading passages and instructions keep their rhythm. */
+.mb-builder.mb-student-preview .mb-student-body :is(.mb-order-row,.mb-choice-answer,.mb-columns-preview .mb-column-token,.mb-tf-preview .mb-tf-buttons>button,.mb-matching-preview .mb-match-card){
+ box-sizing:border-box!important;min-height:var(--pp-gap-height,32px)!important;
+ padding:3px 10px!important;line-height:1.2!important;border-radius:11px!important;
+ font-size:calc(17px * var(--pp-reading-scale,1))!important;
+}
+.mb-builder.mb-student-preview .mb-student-body :is(.mb-order-row,.mb-choice-answer,.mb-columns-preview .mb-column-token,.mb-matching-preview .mb-match-card) :is(p,div:not([class]),li,ol,ul,td,th){
+ line-height:1.4!important;
+}
+.mb-builder.mb-student-preview .mb-student-body :is(.mb-order-row,.mb-choice-answer,.mb-columns-preview .mb-column-token,.mb-tf-preview .mb-tf-buttons>button){height:auto!important;max-height:none!important;}
+.mb-builder.mb-student-preview .mb-student-body .mb-order-preview{gap:6px;}
+.mb-builder.mb-student-preview .mb-student-body .mb-order-row{gap:8px;}
+.mb-builder.mb-student-preview .mb-student-body .mb-order-row>div{min-width:0;overflow-wrap:anywhere;}
+.mb-builder.mb-student-preview .mb-student-body .mb-choice-answer{gap:8px!important;margin-block-end:6px!important;}
+.mb-builder.mb-student-preview .mb-student-body .mb-choice-answer input{width:18px!important;height:18px!important;flex-basis:18px!important;min-height:0!important;}
+.mb-builder.mb-student-preview .mb-student-body .mb-choice-answer>span{min-width:0;}
+.mb-builder.mb-student-preview .mb-student-body .mb-choice-student-question{margin-block-end:16px!important;padding-block:0!important;}
+.mb-builder.mb-student-preview .mb-student-body .mb-tf-statement-row{padding-block:4px!important;gap:8px;align-items:center;}
+.mb-builder.mb-student-preview .mb-student-body .mb-tf-statement,
+.mb-builder.mb-student-preview .mb-student-body .mb-tf-statement :is(p,div:not([class]),li){line-height:1.4!important;}
+.mb-builder.mb-student-preview .mb-student-body .mb-tf-preview .mb-tf-buttons{margin:0!important;}
+.mb-builder.mb-student-preview .mb-student-body .mb-tf-preview .mb-tf-buttons>button{min-width:64px;}
+.mb-builder.mb-student-preview .mb-student-body .mb-tf-result{min-height:0;line-height:1.2;font-size:20px;}
+.mb-builder.mb-student-preview .mb-student-body .mb-columns-preview .mb-column-bank{padding:8px;gap:6px;margin-block:8px 10px;min-height:calc(var(--pp-gap-height,32px) + 18px);border-radius:12px;}
+.mb-builder.mb-student-preview .mb-student-body .mb-columns-preview .mb-column-target{padding:8px;border-radius:12px;}
+.mb-builder.mb-student-preview .mb-student-body .mb-columns-preview .mb-column-target-heading{padding:3px 6px!important;min-height:var(--pp-gap-height,32px);line-height:1.3!important;margin-bottom:6px;}
+.mb-builder.mb-student-preview .mb-student-body .mb-columns-preview .mb-column-placed{gap:6px;min-height:calc(2 * var(--pp-gap-height,32px) + 6px);}
+.mb-builder.mb-student-preview .mb-student-body .mb-matching-preview .mb-match-card{white-space:pre-wrap;overflow-wrap:anywhere;}
