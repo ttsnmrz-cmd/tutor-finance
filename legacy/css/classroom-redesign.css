@@ -2695,3 +2695,10 @@ html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .m
 html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .mb-builder.mb-student-preview .mb-student-body :is(p,li,div:not([class])):has(>.mb-free-answer-field[data-answer-size="short"]:only-child):not(table *)>.mb-free-answer-field[data-answer-size="short"]{
  margin-block-end:var(--pp-answer-row-gap,.5em)!important;
 }
+
+/* Answer typography follows the surrounding authored text at every zoom. */
+html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .mb-builder.mb-student-preview .mb-student-body .mb-typed-gap-text :is([data-gap-size],.mb-typed-answer),
+html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .mb-builder.mb-student-preview .mb-student-body .mb-typed-gap-text .mb-typed-answer>:is(input,textarea),
+html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .mb-builder.mb-student-preview .mb-student-body :is(input,textarea).mb-free-answer-field{
+ font-size:inherit!important;font-family:inherit!important;
+}

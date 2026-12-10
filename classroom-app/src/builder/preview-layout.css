@@ -1083,8 +1083,8 @@ html[data-theme] .mb-builder.mb-student-preview .mb-student-body:is([data-previe
 .mb-builder.mb-student-preview .mb-student-body:is([data-preview-text-size="120"],[data-preview-text-size="140"]) .mb-combined-element{
  font-size:calc(17px * var(--pp-reading-scale))!important;--pp-gap-height:calc(32px * var(--pp-reading-scale));
 }
-html[data-theme] .mb-builder.mb-student-preview .mb-student-body:is([data-preview-text-size="120"],[data-preview-text-size="140"]) .mb-combined-element :is(.mb-student-content,.mb-student-instruction,.mb-student-text,.mb-preview-text,.mb-order-row,.mb-column-token,.mb-word-bank>button,.mb-preview-gap,.mb-typed-answer input,.mb-typed-answer textarea,.mb-free-answer-field),
-.mb-builder.mb-student-preview .mb-student-body:is([data-preview-text-size="120"],[data-preview-text-size="140"]) .mb-combined-element :is(.mb-student-content,.mb-student-instruction,.mb-student-text,.mb-preview-text,.mb-order-row,.mb-column-token,.mb-word-bank>button,.mb-preview-gap,.mb-typed-answer input,.mb-typed-answer textarea,.mb-free-answer-field){
+html[data-theme] .mb-builder.mb-student-preview .mb-student-body:is([data-preview-text-size="120"],[data-preview-text-size="140"]) .mb-combined-element :is(.mb-student-content,.mb-student-instruction,.mb-student-text,.mb-preview-text,.mb-order-row,.mb-column-token,.mb-word-bank>button,.mb-preview-gap),
+.mb-builder.mb-student-preview .mb-student-body:is([data-preview-text-size="120"],[data-preview-text-size="140"]) .mb-combined-element :is(.mb-student-content,.mb-student-instruction,.mb-student-text,.mb-preview-text,.mb-order-row,.mb-column-token,.mb-word-bank>button,.mb-preview-gap){
  font-size:calc(17px * var(--pp-reading-scale))!important;
 }
 .mb-builder.mb-student-preview .mb-student-body:is([data-preview-text-size="120"],[data-preview-text-size="140"]) .mb-combined-element :is(.mb-inline-paragraph,.mb-typed-gap-text){font-size:calc(17px * var(--pp-reading-scale))!important}
@@ -1247,4 +1247,11 @@ html[data-theme] .mb-builder.mb-student-preview .mb-student-body:is([data-previe
 }
 .mb-builder.mb-student-preview .mb-student-body :is(p,li,div:not([class])):has(>.mb-free-answer-field[data-answer-size="short"]:only-child):not(table *)>.mb-free-answer-field[data-answer-size="short"]{
  margin-block-end:var(--pp-answer-row-gap,.5em)!important;
+}
+
+/* Answer typography follows the surrounding authored text at every zoom. */
+.mb-builder.mb-student-preview .mb-student-body .mb-typed-gap-text :is([data-gap-size],.mb-typed-answer),
+.mb-builder.mb-student-preview .mb-student-body .mb-typed-gap-text .mb-typed-answer>:is(input,textarea),
+.mb-builder.mb-student-preview .mb-student-body :is(input,textarea).mb-free-answer-field{
+ font-size:inherit!important;font-family:inherit!important;
 }
