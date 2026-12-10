@@ -150,9 +150,19 @@ const supabaseClient={supabaseUrl:'https://synthetic.invalid',rpc:async name=>{
   check(ppHealthPercent(2.896/1*100)==='289.6%','quota percentage rounded incorrectly');
   if(innerWidth>=1200){
     const small=ppHealthOverview({measured_at:now,observations:{egress_uncached:{value:120,quota:100,measured_at:now,reset_at:reset},logs_ingest:{value:250,quota:100,measured_at:now,reset_at:reset},fair_use:{event_at:deadline,measured_at:now}}});
-    panel.querySelector('.pp-health-dashboard').append(small);
-    check(small.querySelector('.pp-health-alerts').getBoundingClientRect().height<=42,'two-warning overview should fit compact row');
-    small.remove();
+    const testToolbar=ppAdminEl('div','pp-health-billing-toolbar');
+    testToolbar.append(small);
+    panel.querySelector('.pp-health-dashboard').append(testToolbar);
+    const disclosure=small.querySelector('.pp-health-alert-disclosure');
+    const summary=small.querySelector('.pp-health-alert-summary');
+    const alertBody=small.querySelector('.pp-health-alert-body');
+    const collapsedHeight=testToolbar.getBoundingClientRect().height;
+    check(summary.getBoundingClientRect().height<=42,'two-warning summary should fit compact row');
+    check(getComputedStyle(alertBody).display==='none','collapsed warning details visible');
+    disclosure.open=true;
+    check(Math.abs(testToolbar.getBoundingClientRect().height-collapsedHeight)<2,'warning details increased toolbar height');
+    check(alertBody.querySelector('.pp-health-freshness-group[data-freshness=missing]'),'missing diagnostics not available');
+    testToolbar.remove();
   }
   check(panel.querySelectorAll('.pp-health-card.quota [data-metric]').length===10,'quota grid metric count');
   check(row('Log query').querySelector('.pp-health-percent').textContent==='78.3%','log query quota');
