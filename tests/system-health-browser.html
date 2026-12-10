@@ -120,6 +120,17 @@ const supabaseClient={supabaseUrl:'https://synthetic.invalid',rpc:async name=>{
   check(getComputedStyle(fairLabel).position==='static'&&fairLabel.getBoundingClientRect().width>0,'deadline label not visible');
   check(Math.abs((fairLabel.getBoundingClientRect().top+fairLabel.getBoundingClientRect().height/2)-(fairDate.getBoundingClientRect().top+fairDate.getBoundingClientRect().height/2))<3,'deadline not inline');
   const normal=ppHealthOverview({measured_at:now,observations:{}});
+  check(!normal.querySelector('.pp-health-fair'),'empty Fair Use notice visible');
+  const fairData={observations:{fair_use:{event_at:deadline,measured_at:now}}};
+  const fairKey=ppHealthFairKey(fairData);
+  check(!!fairKey&&ppHealthFairVisible(fairData),'known Fair Use hidden');
+  check(!ppHealthOverview(fairData,'Pro',fairKey).querySelector('.pp-health-fair'),'acknowledged Fair Use still visible');
+  check(ppHealthOverview(fairData,'Pro').querySelector('.pp-health-fair'),'plan switch silently hid notice');
+  const updatedFair={observations:{fair_use:{event_at:deadline,measured_at:new Date(Date.parse(now)+1000).toISOString()}}};
+  check(ppHealthFairVisible(updatedFair,fairKey),'new Fair Use observation hidden by old acknowledgement');
+  const nearDeadline={observations:{fair_use:{event_at:new Date(Date.now()+3600000).toISOString(),measured_at:now}}};
+  check(ppHealthSidebarProblems(nearDeadline,null,Date.now(),'Pro').some(p=>p.label.includes('Fair Use')),'sidebar lost live Fair Use');
+  check(!ppHealthSidebarProblems(nearDeadline,null,Date.now(),'Pro',ppHealthFairKey(nearDeadline)).some(p=>p.label.includes('Fair Use')),'sidebar ignored confirmed closure');
   check(normal.querySelector('.pp-health-alert-icon').textContent==='i'&&normal.querySelector('.pp-health-alert-normal').textContent.includes('Incomplete monitoring data'),'incomplete monitoring misleadingly shown as healthy');
   const staleUsage={measured_at:now,observations:{logs_ingest:{value:2896000000,quota:1000000000,measured_at:past,reset_at:reset}}};
   const staleOverview=ppHealthOverview(staleUsage);
@@ -148,7 +159,7 @@ const supabaseClient={supabaseUrl:'https://synthetic.invalid',rpc:async name=>{
   // Compare reference quotas without rewriting real observations or making requests.
   const beforeCompare=healthCalls;
   const billing=panel.querySelector('.pp-health-billing');
-  billing.querySelector('summary').click();
+  billing.querySelector('.pp-health-billing-settings>summary').click();
   const form=billing.querySelector('form');
   const spendToggle=form.querySelector('[data-health-spend]');
   check(spendToggle.indeterminate&&form.elements.spend.value==='unknown','unknown Spend Cap not preserved');
@@ -159,10 +170,19 @@ const supabaseClient={supabaseUrl:'https://synthetic.invalid',rpc:async name=>{
   form.querySelector('.pp-health-spend-reset').click();
   check(spendToggle.indeterminate&&form.elements.spend.value==='unknown','Spend Cap reset failed');
   spendToggle.click();
-  form.elements.plan.value='Pro';form.elements.cost.value='35';form.elements.renewal.value='2030-01-02';
+  const planToggle=form.querySelector('[data-health-plan]');
+  check(planToggle.indeterminate&&form.elements.plan.value==='unknown','unknown plan not preserved');
+  planToggle.click();check(planToggle.checked&&form.elements.plan.value==='Pro','plan switch did not select Pro');
+  planToggle.click();check(!planToggle.checked&&form.elements.plan.value==='Free','plan switch did not select Free');
+  planToggle.click();
+  form.elements.cost.value='35';form.elements.renewal.value='2030-01-02';
+  check(billing.querySelector('.pp-health-billing-actions .pp-health-billing-link').target==='_blank','billing link must open separately');
+  check(!billing.querySelector('.pp-health-billing-help').open,'billing explanation takes permanent space');
+  check(billing.closest('.pp-health-summary-panel')?.querySelector('.pp-health-alerts'),'billing and alerts not grouped');
   form.dispatchEvent(new Event('submit',{bubbles:true,cancelable:true}));
   check(healthCalls===beforeCompare,'saving preferences queried Supabase');
   check(ppHealthBillingRead().plan==='Pro'&&ppHealthBillingRead().compare==='Free','Pro must offer Free reference comparison');
+  check(ppHealthBillingRead().fairCleared===''&&panel.querySelector('.pp-health-fair'),'saving Pro must not hide Fair Use');
   check(panel.querySelector('.pp-health-billing-summary').textContent.includes('$35'),'monthly estimate missing');
   const actualEgress=row('Uncached egress');
   check(actualEgress.querySelector('.pp-health-limit').textContent.includes('Pro'),'current plan not primary');

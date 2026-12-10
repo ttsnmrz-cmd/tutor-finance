@@ -354,7 +354,18 @@ function ppHealthBillingNormalize(raw){
  const cost=typeof raw?.cost==='number'&&Number.isFinite(raw.cost)&&raw.cost>=0&&raw.cost<=100000?raw.cost:null;
  const date=typeof raw?.renewal==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(raw.renewal)&&Number.isFinite(Date.parse(raw.renewal+'T00:00:00Z'))&&new Date(raw.renewal+'T00:00:00Z').toISOString().slice(0,10)===raw.renewal?raw.renewal:'';
  const spend=['on','off'].includes(raw?.spend)?raw.spend:'unknown';
- return {plan,compare,cost,renewal:date,spend};
+ const fairCleared=typeof raw?.fairCleared==='string'&&/^\d{1,15}:\d{1,15}$/.test(raw.fairCleared)?raw.fairCleared:'';
+ return {plan,compare,cost,renewal:date,spend,fairCleared};
+}
+// A manual acknowledgement applies only to the exact recorded provider notice.
+function ppHealthFairKey(data){
+ const row=data?.observations?.fair_use;
+ const event=Date.parse(row?.event_at),sample=Date.parse(row?.measured_at);
+ return Number.isFinite(event)&&Number.isFinite(sample)?event+':'+sample:'';
+}
+function ppHealthFairVisible(data,cleared=''){
+ const key=ppHealthFairKey(data);
+ return !!key&&key!==cleared;
 }
 function ppHealthBillingRead(){
  try{const key=ppHealthBillingKey();return ppHealthBillingNormalize(key?JSON.parse(localStorage.getItem(key)||'null'):null);}catch{return ppHealthBillingNormalize(null);}
@@ -434,15 +445,39 @@ function ppHealthBillingBar(data,prefs){
   if(prefs.spend!=='unknown')summary.append(ppAdminEl('span','pp-admin-muted','Spend Cap '+(prefs.spend==='on'?'ON':'OFF')));
  }
  const compare=ppAdminEl('label','pp-health-billing-field pp-health-toggle-field');
- const choose=(options,value)=>{const el=document.createElement('select');for(const [v,label] of options){const option=document.createElement('option');option.value=v;option.textContent=label;el.append(option);}el.value=value;return el;};
  const ref=ppAdminEl('input','pp-health-toggle');ref.type='checkbox';ref.setAttribute('role','switch');ref.checked=prefs.compare!=='none';ref.disabled=prefs.plan==='unknown';ref.dataset.healthCompare='true';
  compare.append(ppAdminEl('span','',ppAdminTr('Compare plans','Сравнить тарифы')),ref);
- const note=ppAdminEl('span','pp-admin-muted pp-health-billing-note',prefs.plan==='unknown'?ppAdminTr('Set the current plan in Billing settings to compare. Recorded snapshot shown.','Укажи текущий тариф в настройках для сравнения. Сейчас показан снимок.'):ppAdminTr('Top: current plan; estimated if not verified by matching fresh quota. Bottom: alternative plan. Snapshot warnings and forecasts use recorded quota.','Сверху — текущий тариф; расчёт, если свежая квота не совпадает. Снизу — другой тариф. Предупреждения по снимку и прогнозы используют записанную квоту.'));
+ const help=ppAdminEl('details','pp-health-billing-help');
+ const helpIcon=ppAdminEl('summary','','ⓘ');
+ helpIcon.setAttribute('aria-label',ppAdminTr('How billing comparison works','Как работает сравнение тарифов'));
+ const note=ppAdminEl('div','pp-health-billing-note',prefs.plan==='unknown'?ppAdminTr('Set the current plan in Billing settings to compare. Recorded snapshot shown.','Укажи текущий тариф в настройках для сравнения. Сейчас показан снимок.'):ppAdminTr('Top: current plan; estimated if not verified by matching fresh quota. Bottom: alternative plan. Snapshot warnings and forecasts use recorded quota.','Сверху — текущий тариф; расчёт, если свежая квота не совпадает. Снизу — другой тариф. Предупреждения по снимку и прогнозы используют записанную квоту.'));
+ helpIcon.title=note.textContent;
+ const explanation=ppAdminEl('p','pp-admin-muted',ppAdminTr('Saved in this browser only. Enter the estimate and date shown in Supabase Billing. No subscription changes or payment access.','Настройки сохраняются только в этом браузере. Введи оценку и дату из Supabase Billing. Подписку и оплату не меняем.'));
+ note.append(explanation);help.append(helpIcon,note);
+ help.addEventListener('keydown',event=>{if(event.key==='Escape'){help.open=false;helpIcon.focus();}});
  const settings=ppAdminEl('details','pp-health-billing-settings');
- const caption=ppAdminEl('summary','',ppAdminTr('Billing settings','Настройки тарифа'));
+ const caption=ppAdminEl('summary','',ppAdminTr('Settings','Настройки'));caption.title=ppAdminTr('Billing settings','Настройки тарифа');
  const form=ppAdminEl('form','pp-health-billing-form');
  const field=(title,input)=>{const label=ppAdminEl('label','pp-health-billing-field');label.append(ppAdminEl('span','',title),input);return label;};
- const plan=choose([['unknown',ppAdminTr('Not set','Не указан')],['Free','Free'],['Pro','Pro']],prefs.plan);plan.name='plan';
+ const plan=ppAdminEl('input');plan.type='hidden';plan.name='plan';plan.value=prefs.plan;
+ const planToggle=ppAdminEl('input','pp-health-toggle pp-health-plan-toggle');planToggle.type='checkbox';planToggle.dataset.healthPlan='true';
+ planToggle.setAttribute('aria-label',ppAdminTr('Current plan: Free or Pro (manual)','Текущий тариф: Free или Pro (вручную)'));
+ const planSwitch=ppAdminEl('label','pp-health-toggle-field pp-health-plan-switch');
+ const freeLabel=ppAdminEl('span','','Free'),proLabel=ppAdminEl('span','','Pro');
+ const planStatus=ppAdminEl('span','pp-admin-muted pp-health-plan-status');planStatus.setAttribute('aria-live','polite');
+ const planGroup=ppAdminEl('div','pp-health-plan-field');
+ function renderPlan(){
+  const unknown=plan.value==='unknown';
+  planToggle.checked=plan.value==='Pro';planToggle.indeterminate=unknown;
+  if(unknown)planToggle.removeAttribute('role');else planToggle.setAttribute('role','switch');
+  freeLabel.dataset.selected=String(plan.value==='Free');proLabel.dataset.selected=String(plan.value==='Pro');
+  planStatus.textContent=unknown?ppAdminTr('Not set','Не указан'):'';
+  planStatus.hidden=!unknown;
+ }
+ planToggle.addEventListener('change',()=>{plan.value=planToggle.checked?'Pro':'Free';renderPlan();});
+ planSwitch.append(freeLabel,planToggle,proLabel);
+ planGroup.append(ppAdminEl('span','',ppAdminTr('Current plan (manual)','Текущий тариф (вручную)')),planSwitch,planStatus,plan);
+ renderPlan();
  const spend=ppAdminEl('input');spend.type='hidden';spend.name='spend';spend.value=prefs.spend;
  const spendToggle=ppAdminEl('input','pp-health-toggle');spendToggle.type='checkbox';spendToggle.dataset.healthSpend='true';
  const spendField=field('Spend Cap',spendToggle);spendField.classList.add('pp-health-toggle-field');
@@ -461,20 +496,26 @@ function ppHealthBillingBar(data,prefs){
  spendGroup.append(spendField,spendStatus,spendReset,spend);renderSpend();
  const cost=document.createElement('input');cost.type='number';cost.name='cost';cost.min='0';cost.max='100000';cost.step='0.01';cost.placeholder='35';cost.value=prefs.cost===null?'':String(prefs.cost);
  const renewal=document.createElement('input');renewal.type='date';renewal.name='renewal';renewal.value=prefs.renewal;
- form.append(field(ppAdminTr('Current plan (manual)','Текущий тариф (вручную)'),plan),spendGroup,field(ppAdminTr('Estimated USD / month','Оценка USD / мес.'),cost),field(ppAdminTr('Next invoice date (Billing)','Дата следующего счёта (Billing)'),renewal));
- const explanation=ppAdminEl('p','pp-admin-muted',ppAdminTr('Saved in this browser only. Enter the estimate and date shown in Supabase Billing. No subscription changes or payment access.','Настройки сохраняются только в этом браузере. Введи оценку и дату из Supabase Billing. Подписку и оплату не меняем.'));
- const link=ppAdminEl('a','','Supabase Billing');link.href='https://supabase.com/dashboard/organizations';link.target='_blank';link.rel='noopener noreferrer';
+ form.append(planGroup,spendGroup,field(ppAdminTr('Estimated USD / month','Оценка USD / мес.'),cost),field(ppAdminTr('Next invoice date (Billing)','Дата следующего счёта (Billing)'),renewal));
+ const fairKey=ppHealthFairKey(data);
+ const fairAck=ppAdminEl('input');fairAck.type='checkbox';fairAck.dataset.healthFairAck='true';fairAck.checked=!!fairKey&&prefs.fairCleared===fairKey;
+ if(fairKey){
+  const fairField=ppAdminEl('label','pp-health-fair-confirm');
+  fairField.append(fairAck,ppAdminEl('span','',ppAdminTr('Supabase has confirmed closure of the recorded Fair Use notice','Supabase подтвердил закрытие уведомления Fair Use')+' · '+ppHealthDateShort(data.observations.fair_use.event_at)));
+  fairField.title=ppAdminTr('Only check after verifying in Supabase. Uncheck to show the recorded notice again. A new snapshot is not hidden.','Отмечай только после проверки в Supabase. Сними отметку, чтобы снова показать уведомление. Новый снимок не скрывается.');
+  form.append(fairField);
+ }
+ const link=ppAdminEl('a','pp-health-billing-link',ppAdminTr('Supabase billing ↗','Тариф и оплата Supabase ↗'));link.href='https://supabase.com/dashboard/organizations';link.target='_blank';link.rel='noopener noreferrer';link.title=ppAdminTr('Open Supabase dashboard, choose your organization and Billing','Открыть Supabase, выбрать организацию и Billing');
  const save=ppAdminEl('button','pp-admin-button primary',ppAdminTr('Save','Сохранить'));save.type='submit';
  const err=ppAdminEl('span','pp-admin-muted');err.setAttribute('role','status');
- form.append(explanation,link,save,err);
+ const actions=ppAdminEl('div','pp-health-billing-actions');actions.append(link,err,save);form.append(actions);
  function commit(next){
   if(!ppHealthBillingWrite(next)){err.textContent=ppAdminTr('Could not save browser settings','Не удалось сохранить настройки браузера');settings.open=true;return;}
   ppHealthRenderPage();
  }
  ref.addEventListener('change',()=>commit({...prefs,compare:ref.checked?(prefs.plan==='Pro'?'Free':'Pro'):'none'}));
- form.addEventListener('submit',event=>{event.preventDefault();if(!form.reportValidity())return;commit({plan:plan.value,compare:plan.value!=='unknown'&&prefs.plan==='unknown'?true:prefs.compare,cost:cost.value===''?null:Number(cost.value),renewal:renewal.value,spend:spend.value});});
- settings.append(caption,form);wrap.append(summary,compare,settings);
- wrap.append(note);
+ form.addEventListener('submit',event=>{event.preventDefault();if(!form.reportValidity())return;commit({...prefs,plan:plan.value,compare:plan.value!=='unknown'&&prefs.plan==='unknown'?true:prefs.compare,cost:cost.value===''?null:Number(cost.value),renewal:renewal.value,spend:spend.value,fairCleared:fairKey?(fairAck.checked?fairKey:''):prefs.fairCleared});});
+ settings.append(caption,form);wrap.append(summary,compare,help,settings);
  return wrap;
 }
 
@@ -487,7 +528,7 @@ function ppHealthSidebarReset(){
  if(ppHealthSidebarTimer!==null){clearTimeout(ppHealthSidebarTimer);ppHealthSidebarTimer=null;}
  document.querySelector('[data-health-sidebar-alerts]')?.remove();
 }
-function ppHealthSidebarProblems(data,history,now=Date.now(),plan='unknown'){
+function ppHealthSidebarProblems(data,history,now=Date.now(),plan='unknown',fairCleared=''){
  const problems=[];
  for(const metric of ppHealthGroups.flatMap(group=>group[1])){
   let m=ppHealthModel(data,metric,now);
@@ -505,7 +546,7 @@ function ppHealthSidebarProblems(data,history,now=Date.now(),plan='unknown'){
   if(ppHealthHistoryIds.includes(m.id)&&ppHealthTrend(m,history,now,1).anomaly)problems.push({level:'warning',label:m.label+' · '+ppAdminTr('Unusual growth','Необычный рост')});
  }
  const fair=data?.observations?.fair_use;
- if(Number.isFinite(Date.parse(fair?.event_at))&&Number.isFinite(Date.parse(fair?.measured_at))){
+ if(ppHealthFairVisible(data,fairCleared)){
   const left=Date.parse(fair.event_at)-now;
   if(left<=3*ppHealthDay)problems.push({level:left<=0?'critical':'warning',label:ppAdminTr('Fair Use deadline','Срок Fair Use')+' · '+ppHealthDateShort(fair.event_at)+(ppHealthStatus(fair,'date',now)==='stale'?' · '+ppAdminTr('last known','по последнему замеру'):'')});
  }
@@ -518,7 +559,7 @@ function ppHealthSidebarRender(now=new Date()){
  if(!anchor||anchor.hidden){old?.remove();return;}
  const owner=window.currentUser.id,s=ppHealthSidebarSnapshot?.owner===owner?ppHealthSidebarSnapshot:null;
  const billing=ppHealthBillingRead();
- const problems=s?.data?ppHealthSidebarProblems(s.data,s.history,now.getTime(),billing.plan):[];
+ const problems=s?.data?ppHealthSidebarProblems(s.data,s.history,now.getTime(),billing.plan,billing.fairCleared):[];
  const days=billing.plan==='Pro'?ppHealthRenewalDays(billing.renewal,now):null;
  const items=[];
  if(problems.length)items.push({type:'health',level:problems.some(p=>p.level==='critical')?'critical':'warning',label:problems.map(p=>p.label).join('\n')+(s?.error?'\n'+ppAdminTr('Latest check failed','Последняя проверка не удалась'):'')});
@@ -675,11 +716,12 @@ function ppHealthRow(data,metric,history,days=1,compare='none',plan='unknown') {
   return item;
 }
 
-function ppHealthOverview(data,plan='unknown') {
+function ppHealthOverview(data,plan='unknown',fairCleared='') {
   const top = ppAdminEl('div','pp-health-top');
   const alerts = ppAdminEl('section','pp-health-alerts');
   const fair = ppAdminEl('section','pp-health-fair');
-  const metrics = ppHealthGroups.flatMap(g=>g[1]).concat([ppHealthFair]).map(m=>ppHealthModel(data,m));
+  const showFair=ppHealthFairVisible(data,fairCleared);
+  const metrics = ppHealthGroups.flatMap(g=>g[1]).concat(showFair?[ppHealthFair]:[]).map(m=>ppHealthModel(data,m));
   const problems = metrics.filter(m=>['critical','exceeded','overdue','warning'].includes(m.badgeStatus));
   const snapshotOnly=m=>{const current=ppHealthCurrentPlan(data,m,plan);return !!current&&!current.matches;};
   const critical = problems.filter(m=>m.badgeStatus!=='warning'&&!snapshotOnly(m));
@@ -701,10 +743,12 @@ function ppHealthOverview(data,plan='unknown') {
   for(const {m,c} of estimates)list.append(ppAdminEl('span','',m.label+' · '+c.plan+' · '+ppAdminTr('Estimate','Расчёт')+' '+ppHealthPercent(c.quota.percent)+' · '+ppAdminTr('Verify current quota','Уточни текущую квоту')));
   if (unknown) list.append(ppAdminEl('span','pp-admin-muted',ppAdminTr('Stale or unavailable: ','Устарело или нет данных: ')+unknown));
   alerts.append(list);
-  const dl = ppAdminEl('dl','');
-  dl.append(ppHealthRow(data,ppHealthFair));
-  fair.append(dl);
-  top.append(alerts,fair);
+  top.append(alerts);
+  if(showFair){
+    const dl=ppAdminEl('dl','');
+    dl.append(ppHealthRow(data,ppHealthFair));
+    fair.append(dl);top.append(fair);
+  }
   return top;
 }
 
@@ -1001,7 +1045,9 @@ function ppAdminRenderHealth(panel) {
   status.setAttribute('aria-live','polite');
   headingInfo.append(status);
   header.setAttribute('aria-busy',String(!!snapshot?.loading));
-  dashboard.append(ppHealthBillingBar(snapshot?.data,billing),ppHealthOverview(snapshot?.data,billing.plan),grid);
+  const summaryPanel=ppAdminEl('div','pp-health-summary-panel');
+  summaryPanel.append(ppHealthBillingBar(snapshot?.data,billing),ppHealthOverview(snapshot?.data,billing.plan,billing.fairCleared));
+  dashboard.append(summaryPanel,grid);
   const page=ppAdminEl('div','pp-health-page');
   actions.append(ppHealthFaqButton(page));
   page.append(header,dashboard);

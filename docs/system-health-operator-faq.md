@@ -66,3 +66,5 @@ Static RU/EN in-app reference, accessed by the question-mark icon beside Refresh
 - Безопасные первые действия: один раз обновить, проверить даты, сравнить сопоставимые данные, воспроизвести на staging, создать отдельную задачу. Не запускай разрушительную очистку, не отключай защиту, не меняй квоты или тариф лишь ради зелёного экрана.
 
 Current-plan update: the first scale is the manually selected plan (estimated unless fresh matching fixed quota), the second is an optional opposite-plan reference. Recorded snapshot warning and date remain visible separately; history forecasts use recorded quota, not the estimate. The real provider plan is not verified by this UI.
+
+Fair Use notice is only shown when recorded. Pro does not automatically clear it. After checking Supabase, confirm closure in billing settings if applicable; this is a browser-local acknowledgement of that specific observation, not a provider-side action. Uncheck to restore the notice. New observations appear normally.
