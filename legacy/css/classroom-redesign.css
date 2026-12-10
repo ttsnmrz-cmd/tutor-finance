@@ -2627,3 +2627,11 @@ html[data-theme="dark"] #student-live-material:is(#student-live-material[data-co
 html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .mb-builder .mb-typed-gap-text .mb-typed-field-block{display:block!important;line-height:1!important;margin:.25em 0 1em!important;}
 html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .mb-builder .mb-typed-gap-text .mb-typed-field-block .mb-typed-answer{margin-block:0!important;}
 html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .mb-builder .mb-typed-gap-text :is(p,div:not([class]),li):has(>.mb-typed-field-block:only-child){line-height:1!important;}
+
+/* Do not let native input/textarea margins create different exercise rhythm. */
+html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .mb-builder.mb-student-preview .mb-student-body .mb-typed-gap-text .mb-typed-field-block>.mb-typed-answer{
+ display:flex!important;align-items:stretch!important;box-sizing:border-box!important;width:100%;min-width:0;margin:0!important;padding:0!important;
+}
+html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .mb-builder.mb-student-preview .mb-student-body .mb-typed-gap-text .mb-typed-field-block>.mb-typed-answer>:is(input,textarea){
+ display:block!important;box-sizing:border-box!important;flex:1 1 auto;min-width:0;max-width:100%;margin:0!important;vertical-align:top!important;
+}

@@ -1995,6 +1995,37 @@ try{
    check(saved.items.length===1&&saved.items[0].expected==='Hello'&&saved.items[0].gapSize==='long','joining changed answer or size');
   }
  }
+ // Identical full-width typed exercises may differ in field height only.
+ {
+  const content='1. First sentence. ____\n2. Second sentence. ____\n3. Third sentence. ____';
+  const html='<ol><li>First sentence. ____</li><li>Second sentence. ____</li><li>Third sentence. ____</li></ol>';
+  const measurements={};
+  for(const size of ['long','multiline']){
+   const block={...base,id:'full-width-spacing-'+size,type:'gaps',choiceMode:'typed',content,items:['one','two','three'].map(expected=>({prompt:expected,expected,gapSize:size})),editorFormatting:{content:{plain:content,html}}};
+   mount(React.createElement('div',{className:'mb-builder mb-student-preview'},React.createElement('div',{className:'mb-student-body'},React.createElement('div',{className:'mb-combined-element'},React.createElement(ExercisePresentation,{key:block.id,block,teacherHints:false})))));
+   const body=holder.querySelector('.mb-student-body'),rows=[...body.querySelectorAll('.mb-typed-gap-text li')];
+   check(rows.length===3,'full-width typed list rows missing');
+   measurements[size]={};
+   for(const width of [360,760]){
+    body.style.width=width+'px';
+    for(const scale of [100,120,140]){
+     body.dataset.previewTextSize=String(scale);
+     const fields=rows.map(row=>row.querySelector(size==='long'?'input':'textarea'));
+     check(fields.every(Boolean),'full-width typed fields missing');
+     const ranges=rows.map(row=>{const walk=document.createTreeWalker(row,NodeFilter.SHOW_TEXT);let node;while(node=walk.nextNode()){if(node.textContent.includes('sentence.')){const range=document.createRange();range.selectNodeContents(node);return range.getBoundingClientRect();}}throw Error('prompt text missing');});
+     const boxes=fields.map(field=>field.getBoundingClientRect());
+     const gaps=boxes.map((box,i)=>[box.top-ranges[i].bottom,i<boxes.length-1?ranges[i+1].top-box.bottom:null]);
+     for(const field of fields){const style=getComputedStyle(field);check(parseFloat(style.marginTop)===0&&parseFloat(style.marginBottom)===0,'native typed field margin returned');}
+     measurements[size][width+':'+scale]={gaps,height:boxes[0].height};
+    }
+   }
+  }
+  for(const key of Object.keys(measurements.long)){
+   const a=measurements.long[key],b=measurements.multiline[key];
+   check(b.height>a.height,'multiline field must be taller');
+   check(a.gaps.every((pair,i)=>pair.every((v,j)=>v===null||Math.abs(v-b.gaps[i][j])<=2)),'full-width input/textarea external spacing differs: '+JSON.stringify({key,a,b}));
+  }
+ }
  // Authored headings retain a separate gap after the heading, at every reading scale.
  {
   mount(React.createElement('div',{className:'mb-builder mb-student-preview'},React.createElement('div',{className:'mb-student-body'},React.createElement('div',{className:'mb-combined-element'},React.createElement('div',{className:'mb-typed-gap-text'},React.createElement('h2',null,'Translate'),React.createElement('p',null,'First sentence.'))))));
