@@ -212,6 +212,14 @@ const supabaseClient={supabaseUrl:'https://synthetic.invalid',rpc:async name=>{
   check(!actualEgress.querySelector('.pp-health-card-details').open,'card must start compact');
   check(actualEgress.querySelector('.pp-health-limit').contains(actualEgress.querySelector('.pp-health-number')),'primary amount not inline');
   check(!actualEgress.querySelector('.pp-health-card-trigger').textContent,'visible disclosure arrow');
+  const quotaInfo=actualEgress.querySelector('.pp-health-quick-indicator');
+  check(quotaInfo?.textContent==='ⓘ'&&quotaInfo.nextElementSibling?.classList.contains('pp-health-quick-tip'),'quota info tooltip missing');
+  quotaInfo.click();check(actualEgress.querySelector('.pp-health-card-details').open,'info click did not expand');
+  quotaInfo.click();check(!actualEgress.querySelector('.pp-health-card-details').open,'info click did not collapse');
+  const freshness=ppHealthOverview({measured_at:now,database_bytes:1,storage_bytes:1,observations:{egress_uncached:{value:1,quota:100,measured_at:past,reset_at:reset}}});
+  check(freshness.querySelector('.pp-health-freshness-count[data-freshness=stale]').textContent.startsWith('1 '),'stale count not separated');
+  check(freshness.querySelector('.pp-health-freshness-group[data-freshness=stale] .pp-health-freshness-row').textContent.includes('Uncached egress'),'stale metric missing from list');
+  check(freshness.querySelector('.pp-health-freshness-group[data-freshness=missing] .pp-health-freshness-row'),'missing metrics list absent');
   check(!actualEgress.querySelector('.pp-health-quick-flag'),'redundant calculation line');
   check(row('Database quota').dataset.quickStatus==='unavailable','missing disk data must be muted');
   actualEgress.querySelector('dt').click();check(actualEgress.querySelector('.pp-health-card-details').open,'card click did not expand');

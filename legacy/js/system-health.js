@@ -800,12 +800,13 @@ function ppHealthRow(data,metric,history,days=1,compare='none',plan='unknown') {
     item.dataset.quickStatus=quickStatus;
     if(primaryState==='stale')item.dataset.quickStale='true';
     const label=quickStatus==='unavailable'?ppAdminTr('No data','Нет данных'):isProblem?ppAdminTr(...ppHealthLabels[quickStatus]):quickStatus==='stale'?ppAdminTr('Stale','Устарело'):'';
-    if(label||primaryState==='stale'){
-      const flag=ppAdminEl('span','pp-health-quick-indicator');flag.dataset.status=quickStatus;
-      flag.title=[label,primaryState==='stale'&&quickStatus!=='stale'?ppAdminTr('Stale','Устарело'):''].filter(Boolean).join(' · ');
-      flag.setAttribute('role','img');flag.setAttribute('aria-label',flag.title);item.append(flag);
-    }
-    primaryLine.title=[label,current&&!current.matches?ppAdminTr('Estimate','Расчёт'):''].filter(Boolean).join(' · ');
+    const flag=ppAdminEl('button','pp-health-quick-indicator','ⓘ');flag.type='button';flag.dataset.status=quickStatus;
+    const hint=[label||ppAdminTr('Within quota','В пределах лимита'),primaryState==='stale'&&quickStatus!=='stale'?ppAdminTr('Stale','Устарело'):'',current&&!current.matches?ppAdminTr('Estimate','Расчёт'):'',row?.measured_at?ppAdminTr('Recorded','Замер')+': '+ppAdminDate(row.measured_at):'',ppAdminTr('Click for details','Нажми для подробностей')].filter(Boolean).join(' · ');
+    flag.setAttribute('aria-label',hint);flag.setAttribute('aria-expanded','false');
+    const tip=ppAdminEl('span','pp-health-quick-tip',hint);tip.setAttribute('aria-hidden','true');
+    flag.addEventListener('click',()=>{detail.open=!detail.open;});
+    detail.addEventListener('toggle',()=>flag.setAttribute('aria-expanded',String(detail.open)));
+    item.append(flag,tip);
     if(trend){const hist=group('History','История');trend.open=true;hist.append(trend);}
     detail.append(trigger,body);dd.append(detail);
     item.addEventListener('click',event=>{
@@ -857,7 +858,9 @@ function ppHealthOverview(data,plan='unknown',fairCleared='') {
   const snapshotOnly=m=>{const current=ppHealthCurrentPlan(data,m,plan);return !!current&&!current.matches;};
   const critical = problems.filter(m=>m.badgeStatus!=='warning'&&!snapshotOnly(m));
   const estimates=metrics.flatMap(m=>{const c=ppHealthCurrentPlan(data,m,plan);return c&&!c.matches&&c.state==='current'&&['warning','critical','exceeded'].includes(c.quota?.status)?[{m,c}]:[];});
-  const unknown = metrics.filter(m=>m.state==='stale'||m.state==='unavailable').length;
+  const staleMetrics=metrics.filter(m=>m.state==='stale');
+  const missingMetrics=metrics.filter(m=>m.state==='unavailable');
+  const unknown=staleMetrics.length+missingMetrics.length;
   const hasWarnings=problems.length||estimates.length;
   alerts.dataset.severity = critical.length?'critical':hasWarnings?'warning':'normal';
   const label=critical.length?ppAdminTr('Requires attention','Требует внимания'):hasWarnings?ppAdminTr('Warnings','Предупреждения'):unknown?ppAdminTr('Incomplete monitoring data','Неполные данные мониторинга'):ppAdminTr('No current quota or backup alerts','Нет актуальных предупреждений о квотах и копиях');
@@ -872,12 +875,27 @@ function ppHealthOverview(data,plan='unknown',fairCleared='') {
     list.append(ppAdminEl('span','',m.label+(snapshotOnly(m)?' · '+ppHealthSnapshotLabel(m)+' · '+ppAdminTr('Verify current quota','Уточни текущую квоту'):value+' · '+ppHealthAlertText(m))));
   }
   for(const {m,c} of estimates)list.append(ppAdminEl('span','',m.label+' · '+c.plan+' · '+ppAdminTr('Estimate','Расчёт')+' '+ppHealthPercent(c.quota.percent)+' · '+ppAdminTr('Verify current quota','Уточни текущую квоту')));
-  if (unknown) list.append(ppAdminEl('span','pp-admin-muted',ppAdminTr('Stale or unavailable: ','Устарело или нет данных: ')+unknown));
+  function freshnessGroup(items,kind,en,ru){
+    if(!items.length)return;
+    const group=ppAdminEl('section','pp-health-freshness-group');group.dataset.freshness=kind;
+    group.append(ppAdminEl('strong','',ppAdminTr(en,ru)+' · '+items.length));
+    for(const m of items){
+      const line=ppAdminEl('div','pp-health-freshness-row');
+      line.append(ppAdminEl('span','',m.label));
+      if(kind==='stale')line.append(ppAdminEl('small','',ppAdminDate(m.row?.measured_at)+(m.previousPeriod?' · '+ppAdminTr('Previous period','Прошлый период'):'')));
+      group.append(line);
+    }
+    list.append(group);
+  }
+  freshnessGroup(staleMetrics,'stale','Stale samples (>48 h or previous period)','Устаревшие замеры (48 ч или прошлый период)');
+  freshnessGroup(missingMetrics,'missing','No recorded data','Нет данных');
   alerts.append(list);
   const disclosure=ppAdminEl('details','pp-health-alert-disclosure');
   const alertSummary=ppAdminEl('summary','pp-health-alert-summary');
   alertSummary.dataset.severity=alerts.dataset.severity;
-  alertSummary.append(ppAdminEl('span','',hasWarnings?'⚠ '+(problems.length+estimates.length)+' '+ppAdminTr('warnings','предупр.'):ppAdminTr('Status','Статус')),ppAdminEl('span','pp-admin-muted',unknown?unknown+' '+ppAdminTr('stale / missing','устар. / нет данных'):''));
+  alertSummary.append(ppAdminEl('span','',hasWarnings?'⚠ '+(problems.length+estimates.length)+' '+ppAdminTr('warnings','предупр.'):ppAdminTr('Status','Статус')));
+  if(staleMetrics.length){const count=ppAdminEl('span','pp-health-freshness-count',staleMetrics.length+' '+ppAdminTr('stale','устар.'));count.dataset.freshness='stale';alertSummary.append(count);}
+  if(missingMetrics.length){const count=ppAdminEl('span','pp-health-freshness-count',missingMetrics.length+' '+ppAdminTr('missing','нет данных'));count.dataset.freshness='missing';alertSummary.append(count);}
   if(showFair)alertSummary.append(ppAdminEl('span','pp-health-fair-indicator','Fair Use · '+ppHealthDateShort(data.observations.fair_use.event_at)));
   const alertBody=ppAdminEl('div','pp-health-alert-body');
   alertBody.append(alerts);disclosure.append(alertSummary,alertBody);top.append(disclosure);
