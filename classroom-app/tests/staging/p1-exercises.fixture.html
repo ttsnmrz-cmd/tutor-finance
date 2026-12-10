@@ -1856,6 +1856,40 @@ try{
  delete previewBody.dataset.previewTextSize;
  check(inlineRows.every(row=>Math.abs(parseFloat(getComputedStyle(row).lineHeight)-rhythm)<1&&parseFloat(getComputedStyle(row).marginTop)===0&&parseFloat(getComputedStyle(row).marginBottom)===0),'inline choice paragraph rhythm differs from soft line break: '+JSON.stringify({rhythm,rows:inlineRows.map(row=>{const style=getComputedStyle(row);return [style.lineHeight,style.marginTop,style.marginBottom,style.fontSize]})}));
  check(inlineRows[2].getBoundingClientRect().height>=rhythm-1,'intentional empty line collapsed');
+ // Measure actual option boxes, not just the line-height of plain text.
+ {
+  const ids=['12345678-1234-4123-8123-123456789011','12345678-1234-4123-8123-123456789012'];
+  const content=ids.map(id=>'We ⟦choice:'+id+'⟧ home.').join('\n');
+  const block={...base,id:'inline-control-spacing',type:'text',choiceMode:'inline',content,items:ids.map(inlineChoiceId=>({inlineChoiceId,prompt:'go',options:['go','went'],expected:'go',choiceAnswerIndex:0}))};
+  const geometry=(root,selector)=>{
+   const boxes=[...root.querySelectorAll(selector)];
+   const a=boxes[0].getBoundingClientRect(),b=boxes[selector==='.mb-inline-answer-option'?2:1].getBoundingClientRect();
+   const em=parseFloat(getComputedStyle(boxes[0]).fontSize);
+   check(b.top-a.bottom>=em*.48,'consecutive inline choice boxes touch: '+JSON.stringify({gap:b.top-a.bottom,em}));
+   return [a.top,a.height,b.top,b.height];
+  };
+  mount(React.createElement(InlineChoiceEditor,{block,onChange:()=>{}}));
+  const editor=holder.querySelector('.mb-inline-editable');
+  geometry(editor,'.mb-inline-authored');
+  for(const embedded of [false,true]){
+   mount(React.createElement('div',{className:embedded?'mb-builder mb-student-preview':''},React.createElement('div',{className:'mb-student-body mb-combined-element'},React.createElement(InlineChoicePreview,{key:'spacing-'+embedded,block}))));
+   const body=holder.querySelector('.mb-student-body'),paragraph=body.querySelector('.mb-inline-paragraph');
+   for(const width of [360,760,1024]){
+    body.style.width=width+'px';
+    for(const size of [100,120,140]){
+     body.dataset.previewTextSize=String(size);
+     const options=paragraph.querySelectorAll('.mb-inline-answer-option');
+     const style=getComputedStyle(options[0]);
+     check(style.display==='inline-block'||style.display==='inline flow-root','inline choice must reserve its full box');
+     check(parseFloat(style.marginTop)>=parseFloat(style.fontSize)*.27&&parseFloat(style.marginBottom)>=parseFloat(style.fontSize)*.27,'inline spacing overridden');
+     const before=geometry(paragraph,'.mb-inline-answer-option');
+     flushSync(()=>options[0].click());
+     const after=geometry(paragraph,'.mb-inline-answer-option');
+     check(before.every((v,i)=>Math.abs(v-after[i])<1),'selecting an inline option changes row height');
+    }
+   }
+  }
+ }
  // Ordinary Reading and instructions must keep a compact rhythm, including callout text.
  {
   const html='<p><strong>Read the story carefully.</strong><br>Then answer the questions.</p><p>Second paragraph.</p><div data-callout="remember"><p>Remember the rule.</p><ul><li>First example</li><li>Second example</li></ul></div><table><tbody><tr><td>Example</td></tr></tbody></table>';
