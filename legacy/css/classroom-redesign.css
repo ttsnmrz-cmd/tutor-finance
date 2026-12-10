@@ -2623,3 +2623,12 @@ html[data-theme] #student-live-material:is(#student-live-material[data-compact-s
 html[data-theme="dark"] #student-live-material:is(#student-live-material[data-compact-student-live]) .pp-student-live-header #pointerTools button[aria-pressed=true]{
  background:#51435f!important;color:#f4eef9!important;border-color:#b89add!important;
 }
+
+/* Final teacher shell layout contract: the right tools remain anchored at every viewport. */
+html[data-theme] #teacher-app #classroom-materials-root .mb-builder.mb-student-preview[data-sticky-lesson-tools="true"]>.mb-preview-top>.mb-preview-tools-row{
+ display:flex!important;flex-wrap:wrap!important;justify-content:flex-start!important;width:100%!important;
+}
+html[data-theme] #teacher-app #classroom-materials-root .mb-builder.mb-student-preview[data-sticky-lesson-tools="true"]>.mb-preview-top>.mb-preview-tools-row>.mb-preview-controls{
+ display:flex!important;flex:0 0 auto!important;flex-wrap:wrap!important;justify-content:flex-end!important;
+ margin-left:auto!important;margin-right:0!important;margin-inline-start:auto!important;margin-inline-end:0!important;max-width:100%!important;
+}
