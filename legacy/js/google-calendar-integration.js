@@ -293,27 +293,38 @@
  function renderSync(){
   let root=document.getElementById('pp-google-calendar-sync');
   const show=enabled()&&!!syncOwner&&currentTeacher()===syncOwner&&syncMode?.mode==='google';
-  if(!root&&show){
-   // The app shell may rebuild the header, or serve an older cached HTML shell.
-   // Mount beside the actual week range; only hybrid teachers get a control.
-   const range=document.getElementById('week-range');
-   if(!range?.parentNode)return;
-   root=make('div','flex items-center gap-1 text-xs text-slate-500 mt-1');
+  if(!show){if(root){root.classList.add('hidden');root.style.display='none';}return;}
+  const range=document.getElementById('week-range');
+  if(!range?.parentNode)return;
+  // Keep the date and status on one non-wrapping line, even with an older HTML shell.
+  let line=document.getElementById('pp-calendar-date-line');
+  if(!line||range.parentNode!==line){
+   line=make('div','flex items-center gap-2 min-w-0');
+   line.id='pp-calendar-date-line';
+   range.insertAdjacentElement('beforebegin',line);
+   line.append(range);
+  }
+  line.style.cssText='display:flex;align-items:center;gap:8px;min-width:0;white-space:nowrap;';
+  range.style.whiteSpace='nowrap';range.style.flexShrink='0';
+  if(!root){
+   root=make('span');
    root.id='pp-google-calendar-sync';
-   const b=make('button','rounded-lg p-1 border','↻');b.type='button';
+   const b=make('button');b.type='button';
+   b.innerHTML='<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5"/><path d="M6 8a7 7 0 0 1 11-2l3 6M4 12l3 6a7 7 0 0 0 11-2"/></svg>';
    b.addEventListener('click',()=>void window.ppGoogleCalendarRefresh(true));
    const label=make('span');label.setAttribute('data-sync-label','');label.setAttribute('role','status');
-   root.append(b,label);range.insertAdjacentElement('afterend',root);
+   root.append(b,label);
   }
-  if(!root)return;
-  root.classList.toggle('hidden',!show);if(!show)return;
+  if(root.parentNode!==line)line.append(root);
+  root.className='inline-flex items-center gap-1 min-w-0 text-xs text-slate-400';
+  root.style.cssText='display:inline-flex;align-items:center;gap:4px;min-width:0;overflow:hidden;white-space:nowrap;';
   const t=syncCopy[window.getLanguage?.()]||syncCopy.en;
   const b=root.querySelector('button'),label=root.querySelector('[data-sync-label]');
-  if(b){b.disabled=syncBusy||syncMode.health==='reconnect_required';b.title=t.refresh;b.setAttribute('aria-label',t.refresh);}
+  if(b){b.className='inline-flex items-center justify-center shrink-0';b.style.cssText='border:0;background:transparent;padding:0;min-width:14px;height:16px;flex-shrink:0;color:inherit;';b.disabled=syncBusy||syncMode.health==='reconnect_required';b.title=t.refresh;b.setAttribute('aria-label',t.refresh);}
   if(label){
    let message=syncBusy?t.running:syncMode.health==='reconnect_required'?t.reconnect:syncState==='disabled'?t.disabled:syncState==='dry'?t.dry:syncMode.health==='unavailable'||syncState==='error'?t.offline:t.waiting;
    if(!syncBusy&&!['disabled','dry','error'].includes(syncState)&&syncMode.health==='ready'&&syncMode.lastSyncAt){const d=new Date(syncMode.lastSyncAt);if(Number.isFinite(d.getTime()))message=t.fresh+' '+new Intl.DateTimeFormat(window.getLanguage?.()||'en',{hour:'2-digit',minute:'2-digit',timeZone:getTeacherTimezone()}).format(d);}
-   label.textContent=message;
+   label.textContent=message;label.title=message;label.style.cssText='overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;';
   }
  }
  window.ppGoogleCalendarRenderSync=renderSync;

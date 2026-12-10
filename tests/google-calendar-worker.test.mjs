@@ -21,25 +21,25 @@ test('foreground and cron share targeted claim and same runner; native metadata 
 
 test('native foreground skips worker, uses existing access response, no interval',()=>{const ui=read('legacy/js/google-calendar-integration.js'),access=read('legacy/js/platform-access.js'),app=read('legacy/js/app.js');assert.ok(ui.includes("syncMode?.mode!=='google'"));assert.ok(ui.includes("action:'refresh_schedule'"));assert.ok(ui.includes("force?15000:60000"));assert.ok(access.includes("data?.calendarSync"));assert.ok(app.includes("if(t==='dashboard')void window.ppGoogleCalendarRefresh?.()"));assert.doesNotMatch(ui,/setInterval\(/);});
 
-test('sync indicator mounts on an older shell, is idempotent and stays hidden for native teachers',()=>{
+test('sync indicator mounts on an older shell, stays inline and is hidden for native teachers',()=>{
  const nodes=new Map();
  function el(tag){
   const flags=new Set(),children=[],attrs={};
-  return {tag,children,attrs,id:'',className:'',textContent:'',parentNode:{},disabled:false,
-   classList:{toggle:(k,on)=>on?flags.add(k):flags.delete(k),contains:k=>flags.has(k)},
-   setAttribute:(k,v)=>{attrs[k]=v;},addEventListener(){},append(...x){children.push(...x);},
+  return {tag,children,attrs,id:'',className:'',textContent:'',parentNode:{},disabled:false,style:{},
+   classList:{add:k=>flags.add(k),toggle:(k,on)=>on?flags.add(k):flags.delete(k),contains:k=>flags.has(k)},
+   setAttribute:(k,v)=>{attrs[k]=v;},addEventListener(){},append(...x){for(const c of x){children.push(c);c.parentNode=this;if(c.id)nodes.set(c.id,c);}},
    querySelector:q=>children.find(c=>q==='button'?c.tag==='button':q==='[data-sync-label]'&&Object.hasOwn(c.attrs,'data-sync-label')),
-   insertAdjacentElement:(where,x)=>{assert.equal(where,'afterend');nodes.set(x.id,x);}
+   insertAdjacentElement:(where,x)=>{assert.equal(where,'beforebegin');nodes.set(x.id,x);}
   };
  }
- const range=el('p');nodes.set('week-range',range);
+ const range=el('p');range.id='week-range';nodes.set(range.id,range);
  const window={PP_GOOGLE_CALENDAR_ENABLED:true,currentUser:{id:'teacher-a'},getLanguage:()=>'en',addEventListener(){}};
  vm.runInNewContext(read('legacy/js/google-calendar-integration.js'),{window,document:{getElementById:id=>nodes.get(id),createElement:el},Date,Intl});
  window.ppGoogleCalendarAccessState('teacher-a',{mode:'native'});
  assert.equal(nodes.has('pp-google-calendar-sync'),false);
  window.ppGoogleCalendarAccessState('teacher-a',{mode:'google',health:'ready'});
- const root=nodes.get('pp-google-calendar-sync');assert.ok(root);assert.equal(root.classList.contains('hidden'),false);
+ const root=nodes.get('pp-google-calendar-sync'),line=nodes.get('pp-calendar-date-line');assert.ok(root);assert.equal(root.parentNode,line);assert.equal(range.parentNode,line);assert.match(line.style.cssText,/white-space:nowrap/);assert.match(root.querySelector('button').style.cssText,/border:0/);
  window.ppGoogleCalendarRenderSync();assert.equal(nodes.get('pp-google-calendar-sync'),root);
  nodes.delete('pp-google-calendar-sync');window.ppGoogleCalendarRenderSync();assert.ok(nodes.get('pp-google-calendar-sync'));
- window.ppGoogleCalendarAccessState('teacher-a',{mode:'native'});assert.equal(nodes.get('pp-google-calendar-sync').classList.contains('hidden'),true);
+ window.ppGoogleCalendarAccessState('teacher-a',{mode:'native'});assert.equal(nodes.get('pp-google-calendar-sync').style.display,'none');
 });
