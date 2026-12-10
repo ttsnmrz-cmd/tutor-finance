@@ -453,13 +453,15 @@ function ppHealthComparisonLine(data,m,plan,format){
  if(!comparison)return null;
  const line=ppAdminEl('div','pp-health-reference');
  line.dataset.plan=plan;
- if(!comparison.limit){line.append(ppAdminEl('div','pp-health-reference-title',plan+' · — / 8 GB'),ppAdminEl('div','pp-health-reference-note',comparison.note));return line;}
+ if(!comparison.limit){line.dataset.referenceStatus='unavailable';const head=ppAdminEl('div','pp-health-reference-head');head.append(ppAdminEl('span','pp-health-reference-title',plan+' · — / 8 GB'),ppAdminEl('strong','','—'));line.append(head,ppAdminEl('div','pp-health-reference-note',comparison.note));return line;}
  const valid=comparison.state!=='unavailable'&&comparison.quota;
  const pct=valid?ppHealthPercent(comparison.quota.percent):'—';
  line.dataset.referenceStatus=valid?comparison.quota.status:'unavailable';
  const label=plan+' · '+(valid?format(comparison.value):'—')+' / '+format(comparison.limit);
  const head=ppAdminEl('div','pp-health-reference-head');
- head.append(ppAdminEl('span','pp-health-reference-title',label),ppAdminEl('strong','',pct));
+ const title=ppAdminEl('span','pp-health-reference-title');
+ title.append(ppAdminEl('span','pp-health-reference-plan',plan+' · '),ppAdminEl('b','pp-health-reference-amount',(valid?format(comparison.value):'—')+' / '+format(comparison.limit)));
+ head.append(title,ppAdminEl('strong','',pct));
  const bar=ppAdminEl('div','pp-health-reference-progress');
  bar.setAttribute('aria-hidden','true');
  const fill=ppAdminEl('i');
@@ -754,7 +756,7 @@ function ppHealthRow(data,metric,history,days=1,compare='none',plan='unknown') {
   if(source==='usage'){
     item.classList.add('pp-health-quick');
     const detail=ppAdminEl('details','pp-health-card-details');
-    const trigger=ppAdminEl('summary','pp-health-card-trigger','⌄');
+    const trigger=ppAdminEl('summary','pp-health-card-trigger');
     trigger.setAttribute('aria-label',ppAdminTr('Details: ','Подробнее: ')+m.label);
     trigger.title=trigger.getAttribute('aria-label');
     const body=ppAdminEl('div','pp-health-card-detail-body');
@@ -763,6 +765,13 @@ function ppHealthRow(data,metric,history,days=1,compare='none',plan='unknown') {
     while(tooltip.firstChild)measurement.append(tooltip.firstChild);
     info.remove();
     const statuses=group('Status & warnings','Состояние и предупреждения');
+    const primaryLine=dd.querySelector('.pp-health-line');
+    const primaryNumber=dd.querySelector('.pp-health-number');
+    const primaryLabel=primaryLine.querySelector('.pp-health-limit');
+    const shownPlan=current?plan:ppAdminTr('Snapshot','Снимок');
+    const shownLimit=current?(current.limit?format(current.limit):'8 GB'):(ppHealthNumber(row?.quota)>0?format(row.quota):'—');
+    primaryLabel.replaceChildren(ppAdminEl('span','pp-health-primary-plan',shownPlan+' · '),primaryNumber,ppAdminEl('span','pp-health-primary-quota',' / '+shownLimit));
+    if(!primaryLine.querySelector('.pp-health-percent'))primaryLine.append(ppAdminEl('span','pp-health-percent','—'));
     for(const n of [...dd.children])if(n.matches('.pp-health-reference-note,.pp-health-recorded-note,.pp-health-status,.pp-admin-muted'))statuses.append(n);
     if(reference){
       const alternate=ppHealthPlanComparison(data,m,compare);
@@ -777,11 +786,14 @@ function ppHealthRow(data,metric,history,days=1,compare='none',plan='unknown') {
     const isProblem=['warning','critical','exceeded'].includes(primary?.status);
     const quickStatus=primaryState==='unavailable'||(current&&!current.limit)?'unavailable':isProblem?primary.status:primaryState==='stale'?'stale':primary?.status||badgeStatus||'normal';
     item.dataset.quickStatus=quickStatus;
-    const flag=ppAdminEl('span','pp-health-quick-flag');flag.dataset.status=quickStatus;
     if(primaryState==='stale')item.dataset.quickStale='true';
-    const label=quickStatus==='unavailable'?ppAdminTr('No data','Нет данных'):isProblem?ppAdminTr(...ppHealthLabels[quickStatus])+(primaryState==='stale'?' · '+ppAdminTr('Stale','Устарело'):current&&!current.matches?' · '+ppAdminTr('Estimate','Расчёт'):''):quickStatus==='stale'?ppAdminTr('Stale','Устарело'):current&&!current.matches?ppAdminTr('Estimate','Расчёт'):'';
-    flag.textContent=label;
-    if(label)dd.insertBefore(flag,dd.querySelector('.pp-health-comparison-section'));
+    const label=quickStatus==='unavailable'?ppAdminTr('No data','Нет данных'):isProblem?ppAdminTr(...ppHealthLabels[quickStatus]):quickStatus==='stale'?ppAdminTr('Stale','Устарело'):'';
+    if(label||primaryState==='stale'){
+      const flag=ppAdminEl('span','pp-health-quick-indicator');flag.dataset.status=quickStatus;
+      flag.title=[label,primaryState==='stale'&&quickStatus!=='stale'?ppAdminTr('Stale','Устарело'):''].filter(Boolean).join(' · ');
+      flag.setAttribute('role','img');flag.setAttribute('aria-label',flag.title);item.append(flag);
+    }
+    primaryLine.title=[label,current&&!current.matches?ppAdminTr('Estimate','Расчёт'):''].filter(Boolean).join(' · ');
     if(trend){const hist=group('History','История');trend.open=true;hist.append(trend);}
     detail.append(trigger,body);dd.append(detail);
     item.addEventListener('click',event=>{

@@ -1949,3 +1949,28 @@ html[data-theme="dark"] .pp-health-page{--health-primary-surface:#443650;--healt
 .pp-health-quick .pp-health-card-details:not([open]){height:0;margin-top:-4px}
 .pp-health-quick:has(.pp-health-card-details[open]) .pp-health-comparison-section{border-radius:0;margin-bottom:0}
 .pp-health-quick .pp-health-card-details[open]{height:auto}
+
+/* Minimal quick view: two plan lines, no disclosure arrow or repeated amount. */
+.pp-health-card.quota .pp-health-quick dt{padding-right:14px;min-height:18px}
+.pp-health-quick>.pp-health-value>.pp-health-line{flex-wrap:nowrap;align-items:baseline;gap:6px;min-width:0}
+.pp-health-quick>.pp-health-value>.pp-health-line .pp-health-limit{font-size:14px;font-weight:650;color:var(--health-accent);min-width:0;overflow-wrap:anywhere}
+.pp-health-quick>.pp-health-value>.pp-health-line .pp-health-number{font-size:inherit;line-height:1.35;letter-spacing:0;font-weight:750;color:inherit}
+.pp-health-quick>.pp-health-value>.pp-health-line .pp-health-percent{font-size:14px;font-weight:750;flex:0 0 auto;white-space:nowrap}
+.pp-health-quick .pp-health-primary-quota{font-weight:550}
+.pp-health-quick .pp-health-reference-head{flex-wrap:nowrap;gap:6px}
+.pp-health-quick .pp-health-reference-title{font-size:12px;min-width:0;overflow-wrap:anywhere}
+.pp-health-quick .pp-health-reference-amount{font-weight:700}
+.pp-health-quick .pp-health-reference-head>strong{flex:0 0 auto;white-space:nowrap}
+.pp-health-quick[data-quick-status=unavailable]>.pp-health-value>.pp-health-line :is(.pp-health-limit,.pp-health-percent){color:var(--health-muted);opacity:.72}
+.pp-health-quick[data-quick-status=unavailable]>.pp-health-value>.pp-health-progress{opacity:.55}
+.pp-health-quick .pp-health-reference[data-reference-status=unavailable]{opacity:.68}
+.pp-health-quick[data-quick-status=warning]>.pp-health-value>.pp-health-line .pp-health-percent{color:var(--health-warning)}
+.pp-health-quick:is([data-quick-status=critical],[data-quick-status=exceeded])>.pp-health-value>.pp-health-line .pp-health-percent{color:var(--health-critical)}
+.pp-health-quick-indicator{position:absolute;top:15px;right:11px;width:7px;height:7px;border-radius:50%;background:var(--health-muted);opacity:.75}
+.pp-health-quick-indicator[data-status=unavailable]{display:none}
+.pp-health-quick-indicator[data-status=warning]{background:var(--health-warning)}
+.pp-health-quick-indicator:is([data-status=critical],[data-status=exceeded]){background:var(--health-critical)}
+.pp-health-quick .pp-health-card-trigger{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden;padding:0;top:0;left:0;right:auto;transform:none!important}
+.pp-health-card.quota .pp-health-quick:has(.pp-health-card-trigger:focus-visible){outline:2px solid var(--health-accent);outline-offset:2px}
+@media(hover:hover){.pp-health-card.quota .pp-health-quick:hover{border-color:var(--health-accent)}}
+.pp-health-quick .pp-health-comparison-section{margin-top:5px;padding-top:7px;padding-bottom:8px}
