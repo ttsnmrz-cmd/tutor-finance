@@ -111,10 +111,10 @@ export function ImageLabelingPreview({block,scope,teacherHints=false}:{block:Blo
  useEffect(()=>()=>{dragLabel.current?.remove();dragLabel.current=null;},[]);
  function makeDragLabel(source:HTMLButtonElement){
   clearDragLabel();
-  const el=document.createElement('span'),style=getComputedStyle(source);
+  const el=document.createElement('span'),style=getComputedStyle(source),rect=source.getBoundingClientRect();
   el.className='mb-image-label-drag-preview';el.setAttribute('aria-hidden','true');
   el.textContent=source.textContent||'';
-  Object.assign(el.style,{position:'fixed',zIndex:'2147483647',pointerEvents:'none',userSelect:'none',display:'inline-block',boxSizing:'border-box',fontFamily:style.fontFamily,fontSize:style.fontSize,fontWeight:style.fontWeight,lineHeight:'1.25',color:style.color,backgroundColor:style.backgroundColor==='rgba(0, 0, 0, 0)'?(document.documentElement.dataset.theme==='dark'?'#41354e':'#fff'):style.backgroundColor,border:'2px solid #9277b5',borderRadius:'10px',padding:'6px 12px',boxShadow:'0 4px 12px #0004',whiteSpace:'normal',maxWidth:'min(300px, 85vw)'});
+  Object.assign(el.style,{position:'fixed',zIndex:'2147483647',pointerEvents:'none',userSelect:'none',display:'inline-flex',alignItems:'center',justifyContent:'center',boxSizing:'border-box',fontFamily:style.fontFamily,fontSize:style.fontSize,fontWeight:style.fontWeight,lineHeight:style.lineHeight,color:style.color,backgroundColor:style.backgroundColor==='rgba(0, 0, 0, 0)'?(document.documentElement.dataset.theme==='dark'?'#41354e':'#fff'):style.backgroundColor,border:'2px solid #9277b5',borderRadius:style.borderRadius,padding:style.padding,borderWidth:style.borderWidth,boxShadow:'0 4px 12px #0004',whiteSpace:'normal',width:rect.width+'px',height:rect.height+'px',maxWidth:'none'});
   document.body.append(el);dragLabel.current=el;return el;
  }
  function positionDragLabel(el:HTMLElement,x:number,y:number){el.style.left=Math.max(0,Math.min(x-el.offsetWidth/2,window.innerWidth-el.offsetWidth-4))+'px';el.style.top=Math.max(0,Math.min(y-el.offsetHeight/2,window.innerHeight-el.offsetHeight-4))+'px';}
