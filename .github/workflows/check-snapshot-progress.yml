@@ -11,7 +11,7 @@ on:
       - legacy/supabase/drafts/20261204_student_material_private_notes.sql
       - legacy/supabase/drafts/20261206_live_append_exercises.sql
       - legacy/supabase/drafts/20261207_pp384_*.sql
-      - legacy/supabase/drafts/pp467_live_revision_core.sql
+      - legacy/supabase/drafts/pp467_live_revision_*.sql
       - .github/workflows/check-snapshot-progress.yml
 permissions:
   contents: read
@@ -31,7 +31,7 @@ jobs:
       - run: pnpm dlx ajv-cli@5.0.0 validate --spec=draft2020 --strict=false -s docs/profiprofit-exchange-v1.schema.json -d docs/profiprofit-exchange-v1.teaching.example.json
       - run: pnpm build
         working-directory: classroom-app
-      - run: node --test tests/snapshot-progress.test.mjs tests/full-lesson-exchange.test.mjs tests/student-material-private-notes.test.mjs tests/shared-answer-operation-contract.test.mjs tests/shared-answer-operations-sql.test.mjs tests/shared-answer-queue.test.mjs tests/shared-answer-rpc.test.mjs tests/live-revision-core.test.mjs
+      - run: node --test tests/snapshot-progress.test.mjs tests/full-lesson-exchange.test.mjs tests/student-material-private-notes.test.mjs tests/shared-answer-operation-contract.test.mjs tests/shared-answer-operations-sql.test.mjs tests/shared-answer-queue.test.mjs tests/shared-answer-rpc.test.mjs tests/live-revision-core.test.mjs tests/live-revision-transaction.test.mjs
         working-directory: classroom-app
       - run: |
           pnpm exec vite --host 127.0.0.1 --port 8769 --strictPort > /tmp/finish-vite.log 2>&1 &
