@@ -58,6 +58,7 @@ import '../../src/builder/builder.css';
 import '../../src/builder/preview-shared.css';
 import '../../src/builder/preview-layout.css';
 import productionDialogCss from '../../../legacy/css/classroom-redesign.css?raw';
+import productionDesignCss from '../../../legacy/css/design-system.css?raw';
 import materialLibraryCss from '../../src/materials/materials-library.css?raw';
 setLanguage('en');
 const holder=document.querySelector('#target'),root=createRoot(holder);
@@ -1890,6 +1891,25 @@ try{
     }
    }
   }
+ }
+ // Test the production host cascade, including authored violet text inside a selected option.
+ {
+  const sheet=document.createElement('style');sheet.textContent=productionDesignCss+'\n'+productionDialogCss;document.head.append(sheet);
+  const oldTheme=document.documentElement.getAttribute('data-theme');
+  try{
+   const id='12345678-1234-4123-8123-123456789011';
+   const block={...base,id:'inline-contrast',type:'text',choiceMode:'inline',content:'We ⟦choice:'+id+'⟧ home.',items:[{inlineChoiceId:id,prompt:'go',options:['go','went'],expected:'go',choiceAnswerIndex:0,editorFormatting:{'option:0':{plain:'go',html:'<span style="color:#4e2a84">go</span>'}}}]};
+   for(const theme of ['light','dark'])for(const host of ['teacher-app','student-live-material']){
+    document.documentElement.dataset.theme=theme;
+    mount(React.createElement('div',{id:host},React.createElement('div',{className:'mb-builder mb-student-preview'},React.createElement('div',{className:'mb-student-body mb-combined-element'},React.createElement(InlineChoicePreview,{key:theme+host,block})))));
+    const option=[...holder.querySelectorAll('.mb-inline-answer-option')].find(el=>el.textContent==='go');
+    flushSync(()=>option.click());
+    const style=getComputedStyle(option),label=option.querySelector('span');
+    check(style.backgroundColor===(theme==='light'?'rgb(101, 68, 147)':'rgb(138, 107, 194)'),'production host overrides selected fill: '+theme+' '+style.backgroundColor);
+    check(style.color===(theme==='light'?'rgb(255, 255, 255)':'rgb(23, 16, 32)'),'production host overrides selected ink: '+theme+' '+style.color);
+    if(label)check(getComputedStyle(label).color===style.color,'rich label overrides selected ink');
+   }
+  }finally{sheet.remove();if(oldTheme===null)document.documentElement.removeAttribute('data-theme');else document.documentElement.setAttribute('data-theme',oldTheme);}
  }
  // Ordinary Reading and instructions must keep a compact rhythm, including callout text.
  {
