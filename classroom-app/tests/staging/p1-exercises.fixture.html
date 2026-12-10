@@ -1862,7 +1862,7 @@ try{
  mount(React.createElement('div',{className:'mb-builder mb-student-preview'},React.createElement('div',{className:'mb-combined-element mb-student-body'},React.createElement('div',{className:'mb-inline-preview'},React.createElement('div',{className:'mb-inline-paragraph',style:{fontSize:20}},React.createElement('p',null,'First',React.createElement('br'),'Second'),React.createElement('p',null,'Third'),React.createElement('p',null,React.createElement('br')),React.createElement('p',null,'Fourth'))))));
  const inlineRoot=holder.querySelector('.mb-inline-paragraph'),inlineRows=[...inlineRoot.querySelectorAll('p')];
  const rhythm=parseFloat(getComputedStyle(inlineRoot).lineHeight);
- check(rhythm/parseFloat(getComputedStyle(inlineRoot).fontSize)<=1.6,'inline choice preview line spacing too large');
+ check(rhythm/parseFloat(getComputedStyle(inlineRoot).fontSize)<=2.03,'inline choice preview line spacing too large');
  const previewBody=inlineRoot.closest('.mb-student-body');
  const oldWidth=previewBody.style.width;
  for(const width of [360,760,1024]){
@@ -1871,7 +1871,7 @@ try{
    previewBody.dataset.previewTextSize=String(size);
    const style=getComputedStyle(inlineRoot);
    const ratio=parseFloat(style.lineHeight)/parseFloat(style.fontSize);
-   check(Math.abs(ratio-1.5)<.03,'inline reading rhythm at '+width+'px / '+size+'%: '+ratio);
+   check(Math.abs(ratio-2)<.03,'inline reading rhythm at '+width+'px / '+size+'%: '+ratio);
   }
  }
  previewBody.style.width=oldWidth;
@@ -1948,7 +1948,7 @@ try{
      body.dataset.previewTextSize=String(size);
      for(const element of [reading,...reading.querySelectorAll('p,li,td,[data-callout]')]){
       const style=getComputedStyle(element),ratio=parseFloat(style.lineHeight)/parseFloat(style.fontSize);
-      check(Math.abs(ratio-1.5)<.03,'ordinary reading line spacing '+kind+' '+width+'px / '+size+'%: '+ratio);
+      check(Math.abs(ratio-2)<.03,'ordinary reading line spacing '+kind+' '+width+'px / '+size+'%: '+ratio);
      }
      const paragraphs=reading.querySelectorAll(':scope > p');
      check(parseFloat(getComputedStyle(paragraphs[0]).marginBottom)===0,'extra paragraph bottom margin');

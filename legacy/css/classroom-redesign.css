@@ -2623,3 +2623,7 @@ html[data-theme] #student-live-material:is(#student-live-material[data-compact-s
 html[data-theme="dark"] #student-live-material:is(#student-live-material[data-compact-student-live]) .pp-student-live-header #pointerTools button[aria-pressed=true]{
  background:#51435f!important;color:#f4eef9!important;border-color:#b89add!important;
 }
+
+html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .mb-builder .mb-typed-gap-text .mb-typed-field-block{display:block!important;line-height:1!important;margin:0 0 .45em!important;}
+html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .mb-builder .mb-typed-gap-text .mb-typed-field-block .mb-typed-answer{margin-block:0!important;}
+html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .mb-builder .mb-typed-gap-text :is(p,div:not([class]),li):has(>.mb-typed-field-block:only-child){line-height:1!important;}
