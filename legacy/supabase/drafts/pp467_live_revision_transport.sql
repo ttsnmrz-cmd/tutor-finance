@@ -32,7 +32,7 @@ BEGIN
  target:=to_regprocedure('public.pp384_send_transport(uuid,uuid,uuid,uuid,uuid,bigint,uuid,uuid,bigint,jsonb,uuid)');
  IF target IS NULL OR NOT EXISTS(SELECT 1 FROM pg_proc p WHERE p.oid=target AND p.prosecdef AND p.proowner=(SELECT oid FROM pg_roles WHERE rolname=current_user))
  THEN RAISE EXCEPTION 'Unexpected transport owner/security'; END IF;
- original:=pg_get_functiondef(target);
+ original:=replace(pg_get_functiondef(target),chr(13),'');
  anchor:=$a$ IF block IS NULL THEN RAISE EXCEPTION 'Answer target unavailable' USING ERRCODE='22023'; END IF;$a$;
  IF length(original)-length(replace(original,anchor,''))<>length(anchor) THEN RAISE EXCEPTION 'Transport source drift'; END IF;
  -- Validate against the historical exercise before entering the original
@@ -43,7 +43,7 @@ BEGIN
  target:=to_regprocedure('public.pp384_apply_answer_op_internal(uuid,uuid,uuid,uuid,uuid,jsonb,boolean)');
  IF target IS NULL OR NOT EXISTS(SELECT 1 FROM pg_proc p WHERE p.oid=target AND NOT p.prosecdef AND p.proowner=(SELECT oid FROM pg_roles WHERE rolname=current_user))
  THEN RAISE EXCEPTION 'Unexpected answer writer owner/security'; END IF;
- original:=pg_get_functiondef(target);
+ original:=replace(pg_get_functiondef(target),chr(13),'');
  anchor:=$a$ THEN RAISE EXCEPTION 'Answer target unavailable' USING ERRCODE='22023'; END IF;$a$;
  IF length(original)-length(replace(original,anchor,''))<>length(anchor) THEN RAISE EXCEPTION 'Answer writer source drift'; END IF;
  original:=replace(original,anchor,$a$ AND public.pp467_retired_block(p_snapshot_id,p_op->>'block') IS NULL
@@ -65,7 +65,7 @@ $a$||anchor;
  target:=to_regprocedure('public.save_snapshot_progress(uuid,uuid,uuid,bigint,jsonb,uuid)');
  IF target IS NULL OR NOT EXISTS(SELECT 1 FROM pg_proc p WHERE p.oid=target AND p.prosecdef AND p.proowner=(SELECT oid FROM pg_roles WHERE rolname=current_user))
  THEN RAISE EXCEPTION 'Unexpected legacy writer owner/security'; END IF;
- original:=pg_get_functiondef(target);
+ original:=replace(pg_get_functiondef(target),chr(13),'');
  anchor:=$a$ INSERT INTO public.live_snapshot_progress(session_id,snapshot_id,student_id,state)$a$;
  IF length(original)-length(replace(original,anchor,''))<>length(anchor) THEN RAISE EXCEPTION 'Legacy progress writer source drift'; END IF;
  replacement:=$a$ IF EXISTS(SELECT 1 FROM public.pp467_live_revisions WHERE snapshot_id=p_snapshot_id) THEN
