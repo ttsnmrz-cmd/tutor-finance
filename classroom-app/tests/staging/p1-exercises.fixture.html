@@ -1034,6 +1034,20 @@ try{
   flushSync(()=>editButton.click());
   const field=await waitFor(()=>document.querySelector('.mb-inline-form .mb-rich-input'),'formatted inline option editor missing');
   check(field.querySelector('strong')?.textContent==='went','inline option formatting missing in editor');
+  const plainOption=document.querySelector('.mb-inline-form textarea');
+  check(plainOption?.value==='go','plain option field missing');
+  const previousTheme=document.documentElement.getAttribute('data-theme');
+  try{
+   for(const theme of ['light','dark']){
+    document.documentElement.dataset.theme=theme;
+    for(const input of [plainOption,field]){
+     const style=getComputedStyle(input),popup=getComputedStyle(input.closest('.mb-selection-popup'));
+     check(input.getBoundingClientRect().width>100&&input.getBoundingClientRect().height>=36,theme+' inline option input collapsed');
+     check(style.borderTopWidth==='1px'&&style.borderTopStyle==='solid'&&style.backgroundColor!==popup.backgroundColor&&style.backgroundColor!=='rgba(0, 0, 0, 0)',theme+' inline option input lacks visible surface');
+    }
+   }
+  }finally{if(previousTheme===null)document.documentElement.removeAttribute('data-theme');else document.documentElement.setAttribute('data-theme',previousTheme);}
+
   const focusEvent=new MouseEvent('mousedown',{bubbles:true,cancelable:true});
   check(field.dispatchEvent(focusEvent)&&!focusEvent.defaultPrevented,'popup blocks rich option focus');
   flushSync(()=>{field.innerHTML='<em>went</em>';field.dispatchEvent(new Event('input',{bubbles:true}));});
