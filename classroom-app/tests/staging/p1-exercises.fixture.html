@@ -23,7 +23,7 @@ import {FormattedText,sanitizeHtml} from '../../src/builder/textFormatting.tsx';
 import {TextImageScope} from '../../src/builder/inlineImages.tsx';
 import {saveLocalImages} from '../../src/builder/galleryStorage.ts';
 import {toggleTextSpoiler} from '../../src/builder/spoilerSelection.ts';
-import {ExercisePreview,TeacherNoteText} from '../../src/builder/ExercisePreview.tsx';
+import {ExercisePreview,ExercisePresentation,TeacherNoteText} from '../../src/builder/ExercisePreview.tsx';
 import {ImageLabelingPreview,ImageLabelingEditor,ImageGapPreview} from '../../src/builder/ImageLabelingExercise.tsx';
 import {ColumnsEditor,ColumnsPreview,reconcileFreeWords} from '../../src/builder/ColumnsExercise.tsx';
 import {exerciseLabel,addExercise} from '../../src/builder/commands.ts';
@@ -1158,6 +1158,12 @@ try{
   check(holder.querySelector('.mb-sentence-task-heading .mb-letter-hint'),'word hint must share the number row');
   check(holder.querySelectorAll('[data-sentence-token]').length===3,'word hint style altered letter count');
   check(holder.querySelector('.mb-sentence-task-heading [data-hint-icon]')?.textContent==='🐈‍⬛','word hint icon missing');
+  const instruction='Put the letters in order.';
+  const authored={...saved,type:'text',content:instruction,editorFormatting:{content:{plain:instruction,html:'<strong>'+instruction+'</strong>'}}};
+  mount(React.createElement(ExercisePresentation,{key:'word-full-presentation',block:authored}));
+  check(holder.textContent.split(instruction).length===2,'Build a Word renders authored instruction more than once');
+  check(holder.querySelector('.mb-letters-preview .mb-columns-existing strong')?.textContent===instruction,'Build a Word lost authored instruction formatting');
+  check(holder.querySelectorAll('[data-sentence-token]').length===3,'Build a Word full presentation lost letters');
  }
  // A sentence tile carries its format through editing, placement and grading.
  {

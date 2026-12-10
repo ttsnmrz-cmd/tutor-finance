@@ -96,7 +96,7 @@ export function ExercisePresentation({block,assetScope='',teacherHints=true}:{bl
  if(isImageLabeling(block))return <>{(block.content.trim()||formatOf(block,'content',block.content))&&<div className="mb-student-text"><FormattedText text={block.content} html={formatOf(block,'content',block.content)}/></div>}<ImageLabelingPreview key={block.id} block={block} scope={assetScope} teacherHints={teacherHints}/></>;
  if(isGallery(block))return <GalleryPreview key={block.id} block={block} scope={assetScope}/>;
  if(isTypedGap(block))return <TypedGapPreview key={block.id} block={block} teacherHints={teacherHints}/>;
- if(isLetters(block))return <>{(block.content.trim()||formatOf(block,'content',block.content))&&<div className="mb-student-text"><FormattedText text={block.content} html={formatOf(block,'content',block.content)}/></div>}<LettersPreview key={block.id} block={block} teacherHints={teacherHints}/></>;
+ if(isLetters(block))return <LettersPreview key={block.id} block={block} teacherHints={teacherHints}/>;
  if(isSentence(block))return <SentencePreview key={block.id} block={block} teacherHints={teacherHints}/>;
  if(isColumns(block))return <ColumnsPreview key={block.id} block={block} teacherHints={teacherHints}/>;
  if(isInlineChoice(block))return <InlineChoicePreview key={block.id} block={block} teacherHints={teacherHints}/>;

@@ -234,10 +234,10 @@ try{
    crumb.classList.add('mb-builder-breadcrumb');actions.prepend(crumb);
    brand.innerHTML='<button id="pp-mobile-menu">Menu</button><button class="app-header-brand">ProfiProfit</button><div class="app-header-actions"><button>Profile</button></div>';
    const globalMenu=brand.querySelector('#pp-mobile-menu');
-   check(getComputedStyle(globalMenu).display==='inline-flex'&&getComputedStyle(menuToggle).display==='none',theme+' expanded Builder menu not beside brand');
+   check(['inline-flex','flex'].includes(getComputedStyle(globalMenu).display)&&globalMenu.getBoundingClientRect().width>0&&getComputedStyle(menuToggle).display==='none',theme+' expanded Builder menu not beside brand: '+JSON.stringify({global:getComputedStyle(globalMenu).display,local:getComputedStyle(menuToggle).display,width:globalMenu.getBoundingClientRect().width}));
    check(globalMenu.getBoundingClientRect().right<=brand.querySelector('.app-header-brand').getBoundingClientRect().left+1,theme+' expanded menu overlaps logo');
    author.dataset.focusMode='true';
-   check(getComputedStyle(brand).display==='none'&&getComputedStyle(menuToggle).display==='inline-flex',theme+' compact Builder menu not restored');
+   check(getComputedStyle(brand).display==='none'&&['inline-flex','flex'].includes(getComputedStyle(menuToggle).display)&&menuToggle.getBoundingClientRect().width>0,theme+' compact Builder menu not restored');
    delete author.dataset.focusMode;
   }
   // Compare ordinary teacher workspace tabs without the full-width editor mounted.
