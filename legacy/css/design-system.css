@@ -1819,3 +1819,79 @@ html[data-theme] #teacher-app:has(#classroom-materials-root .mb-student-preview[
 html[data-theme] #teacher-app:has(#classroom-materials-root .mb-student-preview[data-sticky-lesson-tools="true"]:not([data-focus-mode="true"]) [data-builder-menu]) .mb-student-preview[data-sticky-lesson-tools="true"]:not([data-focus-mode="true"])>.mb-preview-top>.mb-preview-tools-row>.mb-builder-nav-toggle{
  display:none!important;
 }
+
+/* Reference comparison is explicitly secondary and never drives alert badges. */
+.pp-health-reference{display:grid;grid-template-columns:minmax(0,1fr);gap:3px;padding-top:7px;margin-top:5px;font-size:12px}
+.pp-health-reference-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.pp-health-reference-title{font-weight:600;color:inherit}
+.pp-health-reference strong{font-size:12px;font-weight:700}
+.pp-health-reference-progress{height:6px;border-radius:99px;background:var(--health-track);overflow:hidden;width:100%}
+.pp-health-reference-progress i{display:block;height:100%;border-radius:99px;background:var(--health-accent)}
+.pp-health-reference[data-reference-status=warning] .pp-health-reference-progress i{background:var(--health-gold)}
+.pp-health-reference:is([data-reference-status=critical],[data-reference-status=exceeded]) .pp-health-reference-progress i{background:var(--health-critical)}
+.pp-health-reference-note{font-size:11px;line-height:1.35;color:var(--health-muted);overflow-wrap:anywhere}
+
+.pp-health-recorded-note{font-size:11px;line-height:1.35;color:var(--health-muted);overflow-wrap:anywhere}.pp-health-recorded-note:is([data-snapshot-status=critical],[data-snapshot-status=exceeded],[data-snapshot-status=warning]){color:var(--health-warning)}.pp-health-billing input.pp-health-toggle[type=checkbox]{appearance:none;-webkit-appearance:none;display:inline-block;position:relative;flex:0 0 38px;width:38px;height:22px;border:1px solid var(--health-border);border-radius:999px;background:var(--health-track);margin:0;padding:0;cursor:pointer;vertical-align:middle;transition:background .16s ease,border-color .16s ease}
+.pp-health-billing input.pp-health-toggle::before{content:'';position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 3px #0004;transition:transform .16s ease}
+.pp-health-billing input.pp-health-toggle:checked{background:#299954;border-color:#299954}
+.pp-health-billing input.pp-health-toggle:checked::before{transform:translateX(16px)}
+.pp-health-billing input.pp-health-toggle:indeterminate::before{transform:translateX(8px)}
+.pp-health-billing input.pp-health-toggle:focus-visible{outline:2px solid var(--health-accent);outline-offset:3px}
+.pp-health-billing input.pp-health-toggle:disabled{opacity:.45;cursor:not-allowed}
+.pp-health-toggle-field,.pp-health-spend-field{display:inline-flex;align-items:center;gap:7px;flex-wrap:wrap}
+.pp-health-spend-status{font-size:11px}
+.pp-health-spend-reset{font:inherit;font-size:11px;text-decoration:underline;background:none;border:0;padding:2px;color:inherit;cursor:pointer}
+.pp-health-spend-reset[hidden]{display:none}
+.pp-health-spend-reset:focus-visible{outline:2px solid var(--health-accent);outline-offset:2px}
+@media(prefers-reduced-motion:reduce){.pp-health-billing input.pp-health-toggle,.pp-health-billing input.pp-health-toggle::before{transition:none}}
+
+/* Split quota cards: the alternative plan has a neutral contrasting surface.
+   History is a separate footer within the lower panel, not an alternate-plan forecast.
+   Avoid clipping the absolutely positioned information disclosure. */
+.pp-health-page{--health-primary-surface:#eee8f8;--health-comparison-surface:#f7f6f9}
+html[data-theme="dark"] .pp-health-page{--health-primary-surface:#443650;--health-comparison-surface:#2e2936}
+.pp-health-card.quota .pp-health-row.pp-health-split{--health-card-inset:11px;display:flex;flex-direction:column;background:var(--health-primary-surface)}
+.pp-health-split>.pp-health-value>.pp-health-line .pp-health-limit{font-size:13px;font-weight:650;color:var(--health-accent)}
+.pp-health-split>.pp-health-value>.pp-health-line .pp-health-percent{font-size:14px;font-weight:750}
+.pp-health-split>.pp-health-value>.pp-health-progress{height:8px}
+.pp-health-card.quota .pp-health-split>.pp-health-value{display:flex;flex-direction:column;flex:1;min-width:0}
+.pp-health-split>.pp-health-value>.pp-health-status{align-self:flex-start}
+.pp-health-card.quota .pp-health-comparison-section{display:grid;gap:4px;min-width:0;margin: auto calc(-1 * var(--health-card-inset)) -9px;padding:8px var(--health-card-inset) 9px;background:var(--health-comparison-surface);border-top:1px solid var(--health-border);border-radius:0 0 8px 8px}
+.pp-health-card.quota .pp-health-comparison-section>.pp-health-reference{border:0;margin:0;padding:0;color:var(--health-muted)}
+.pp-health-comparison-section .pp-health-reference-title{font-weight:550}
+.pp-health-comparison-section .pp-health-reference-progress{height:5px}
+.pp-health-comparison-section>.pp-health-trend{margin-top:3px}
+@container (max-width:460px){.pp-health-card.quota .pp-health-row.pp-health-split{--health-card-inset:9px}}
+
+/* Compact billing and alerts share one top-level surface. */
+.pp-health-summary-panel{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);align-items:start;gap:8px 12px;border:1px solid var(--health-border);border-radius:var(--pp-panel-radius,12px);background:var(--health-soft);padding:7px 10px;margin-bottom:12px;min-width:0}
+.pp-health-summary-panel:has(.pp-health-billing-settings[open]){grid-template-columns:minmax(0,1fr)}
+.pp-health-summary-panel>.pp-health-billing{border:0;background:transparent;padding:0;margin:0;gap:5px 8px;align-self:center}
+.pp-health-summary-panel>.pp-health-top{margin:0;display:flex;flex-wrap:wrap;gap:5px;align-items:center}
+.pp-health-summary-panel .pp-health-alerts{flex:1 1 220px;padding:5px 8px;border-radius:8px;min-height:32px}
+.pp-health-summary-panel .pp-health-fair{flex:0 1 auto;padding:5px 8px;border-radius:8px;min-height:32px}
+.pp-health-summary-panel .pp-health-billing-summary{flex:1 1 auto;gap:4px 8px}
+.pp-health-summary-panel .pp-health-billing-settings>summary{font-size:12px}
+.pp-health-summary-panel .pp-health-billing-settings[open]{border-top:1px solid var(--health-border);padding-top:6px}
+.pp-health-summary-panel .pp-health-billing-form{padding-top:7px;gap:7px 12px}
+.pp-health-plan-field{display:inline-flex;align-items:center;gap:7px;flex-wrap:wrap}
+.pp-health-plan-switch span{color:var(--health-muted)}
+.pp-health-plan-switch span[data-selected=true]{font-weight:700;color:var(--health-accent)}
+.pp-health-billing input.pp-health-plan-toggle:checked{background:#7861a0;border-color:#7861a0}
+.pp-health-billing input.pp-health-plan-toggle:not(:checked):not(:indeterminate){background:#7861a0;border-color:#7861a0}
+.pp-health-plan-status[hidden]{display:none}
+.pp-health-billing-help{position:relative;flex:0 0 auto;z-index:4}
+.pp-health-billing-help>summary{display:grid;place-items:center;list-style:none;cursor:pointer;width:22px;height:22px;border-radius:50%;font-weight:700;color:var(--health-muted)}
+.pp-health-billing-help>summary::-webkit-details-marker{display:none}
+.pp-health-billing-help>summary:hover{background:var(--health-track)}
+.pp-health-billing-help>summary:focus-visible{outline:2px solid var(--health-accent);outline-offset:2px}
+.pp-health-billing-help .pp-health-billing-note{position:absolute;right:0;top:calc(100% + 4px);z-index:8;width:270px;max-width:calc(100vw - 48px);background:var(--health-card);color:inherit;border:1px solid var(--health-border);border-radius:8px;padding:9px 11px;font-size:12px;line-height:1.45;box-shadow:0 3px 12px #0002;overflow-wrap:anywhere}
+.pp-health-billing-help .pp-health-billing-note p{margin:7px 0 0}
+.pp-health-billing-actions{flex:1 1 100%;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.pp-health-billing-actions .pp-admin-button{margin-inline-start:auto}
+.pp-health-billing-link{color:var(--health-accent);text-decoration:underline;text-underline-offset:2px;font-weight:600;cursor:pointer}
+.pp-health-billing-link:focus-visible{outline:2px solid var(--health-accent);outline-offset:2px}
+.pp-health-fair-confirm{flex:1 1 100%;display:flex;align-items:center;gap:7px;font-size:11px;color:var(--health-muted)}
+.pp-health-fair-confirm input{flex:0 0 auto;accent-color:var(--health-accent)}
+@container (max-width:900px){.pp-health-summary-panel{grid-template-columns:minmax(0,1fr)}}
+@container (max-width:460px){.pp-health-billing-help .pp-health-billing-note{right:auto;left:0;width:min(230px,calc(100vw - 72px))}}
