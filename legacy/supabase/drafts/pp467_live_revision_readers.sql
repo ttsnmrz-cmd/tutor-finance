@@ -43,7 +43,7 @@ BEGIN
  IF target IS NOT NULL THEN
   IF NOT EXISTS(SELECT 1 FROM pg_proc p WHERE p.oid=target AND NOT p.prosecdef AND p.proowner=(SELECT oid FROM pg_roles WHERE rolname=current_user))
   THEN RAISE EXCEPTION 'Unexpected #384 helper owner/security'; END IF;
-  original:=pg_get_functiondef(target);
+  original:=replace(pg_get_functiondef(target),chr(13),'');
   anchor:=$a$ IF to_regprocedure('public.pp_live_effective_material(uuid,jsonb)') IS NULL THEN RETURN p_body; END IF;
  EXECUTE 'SELECT public.pp_live_effective_material($1,$2)' INTO result USING p_snapshot_id,p_body;
  RETURN result;$a$;
@@ -55,7 +55,7 @@ BEGIN
  IF target IS NOT NULL THEN
   IF NOT EXISTS(SELECT 1 FROM pg_proc p WHERE p.oid=target AND p.prosecdef AND p.proowner=(SELECT oid FROM pg_roles WHERE rolname=current_user))
   THEN RAISE EXCEPTION 'Unexpected append writer owner/security'; END IF;
-  original:=pg_get_functiondef(target);
+  original:=replace(pg_get_functiondef(target),chr(13),'');
   anchor:=$a$ IF s.material_snapshot_id IS DISTINCT FROM p_snapshot_id THEN RAISE EXCEPTION 'Lesson material changed' USING ERRCODE='PT409'; END IF;$a$;
   IF length(original)-length(replace(original,anchor,''))<>length(anchor) THEN RAISE EXCEPTION 'Append writer source drift'; END IF;
   replacement:=anchor||chr(10)||$a$ IF EXISTS(SELECT 1 FROM public.pp467_live_revisions WHERE snapshot_id=p_snapshot_id) THEN RAISE EXCEPTION 'Refresh lesson editor' USING ERRCODE='PT409'; END IF;$a$;
