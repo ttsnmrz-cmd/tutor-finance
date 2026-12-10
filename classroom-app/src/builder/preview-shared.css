@@ -161,6 +161,8 @@ html[data-theme="dark"] .mb-builder.mb-student-preview .mb-preview-pointer:has(#
  background:#fdecec!important;border:2px solid #d45656!important;color:#9a2929!important;box-shadow:none!important;
 }
 
+/* Share the existing inline-choice reading interval with boxed exercise items. */
+.mb-builder{--pp-item-half-space:.28em;--pp-item-space:calc(2 * var(--pp-item-half-space));}
 /* Inline choice controls participate in line layout as full boxes. Preserve
    normal text rhythm, with roughly half an em of clear space between
    controls on consecutive lines. Do not insert extra paragraph breaks. */
@@ -168,11 +170,11 @@ html[data-theme="dark"] .mb-builder.mb-student-preview .mb-preview-pointer:has(#
 .mb-builder .mb-inline-preview .mb-inline-group .mb-inline-answer-option{
  display:inline-block!important;box-sizing:border-box!important;min-height:0!important;height:auto!important;
  padding:2px 6px!important;line-height:1.25!important;vertical-align:middle!important;border-radius:6px!important;
- margin:0.28em 0!important;font-size:inherit!important;max-width:100%;white-space:normal!important;border-width:2px!important;border-style:solid!important;font-weight:inherit!important;
+ margin:var(--pp-item-half-space) 0!important;font-size:inherit!important;max-width:100%;white-space:normal!important;border-width:2px!important;border-style:solid!important;font-weight:inherit!important;
 }
 .mb-builder .mb-inline-editable .mb-inline-authored{
  display:inline-block;box-sizing:border-box;vertical-align:middle;line-height:1.25;
- margin-block:0.28em;max-width:100%;white-space:normal;overflow-wrap:anywhere;
+ margin-block:var(--pp-item-half-space);max-width:100%;white-space:normal;overflow-wrap:anywhere;
 }
 
 /* Neutral True/False buttons in both embedded lesson views. */
@@ -565,11 +567,27 @@ html[data-theme="dark"] .mb-selection-popup button.mb-gap-size-option[aria-press
  min-width:var(--pp-gap-height,32px);width:auto;padding-inline:6px!important;
 }
 .mb-builder .mb-letters-preview .mb-sentence-slot{width:var(--pp-gap-height,32px);}
-.mb-builder .mb-sentence-preview .mb-sentence-task{padding:10px;margin-bottom:10px;border-radius:12px;}
-.mb-builder .mb-sentence-preview .mb-sentence-task-heading{margin-bottom:6px;}
-.mb-builder .mb-sentence-preview :is(.mb-sentence-bank,.mb-sentence-slots){
- box-sizing:border-box;padding:8px;gap:8px;align-items:center;border-radius:12px;
- min-height:calc(var(--pp-gap-height,32px) + 18px);
+.mb-builder .mb-sentence-preview .mb-sentence-task{
+ display:flex;flex-wrap:wrap;align-items:center;gap:var(--pp-item-space);
+ padding:var(--pp-item-space);margin-block:0 var(--pp-item-space);border-radius:12px;
+ background:color-mix(in srgb,var(--card-bg,#fff) 94%,var(--text-color,#393247));
 }
-.mb-builder .mb-sentence-preview .mb-sentence-bank{margin-bottom:8px;}
+.mb-builder .mb-sentence-preview .mb-sentence-task-heading{
+ display:flex;align-items:center;flex-wrap:wrap;gap:var(--pp-item-space);margin:0;min-width:0;max-width:100%;
+}
+.mb-builder .mb-sentence-preview .mb-letter-hint{color:var(--text-color,inherit);overflow-wrap:anywhere;}
+html[data-theme="dark"] .mb-builder .mb-sentence-preview .mb-sentence-task{
+ background:color-mix(in srgb,var(--card-bg,#2d2637) 94%,var(--text-color,#f0eafa));
+}
+.mb-builder .mb-sentence-preview .mb-sentence-slots{flex:1 1 12em;max-width:100%;}
+.mb-builder .mb-sentence-preview .mb-sentence-bank{flex:1 0 100%;max-width:100%;}
+.mb-builder .mb-sentence-preview :is(.mb-sentence-bank,.mb-sentence-slots){
+ box-sizing:border-box;padding:var(--pp-item-space);gap:var(--pp-item-space);align-items:center;border-radius:12px;
+ min-height:calc(var(--pp-gap-height,32px) + 2 * var(--pp-item-space) + 2px);
+}
+.mb-builder .mb-sentence-preview .mb-sentence-bank{margin:0;}
 .mb-builder .mb-sentence-preview .mb-sentence-slots>.mb-teacher-hint-anchor{display:inline-flex;align-items:center;min-width:0;max-width:100%;}
+
+/* Gap Fill: same clear space between consecutive inline controls and bank tiles. */
+.mb-builder .mb-student-body .mb-word-bank.mb-drag-bank{gap:var(--pp-item-space);padding:var(--pp-item-space);margin-block-end:var(--pp-item-space);}
+.mb-builder.mb-student-preview .mb-student-body .mb-student-text .mb-preview-gap{margin-block:var(--pp-item-half-space)!important;}
