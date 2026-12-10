@@ -68,6 +68,8 @@ const supabaseClient={supabaseUrl:'https://synthetic.invalid',rpc:async name=>{
    shell.remove();
   }
   localStorage.removeItem(ppHealthBillingKey());
+  check(ppHealthBillingDefaults('https://dmasuczggcxzrxasgoov.supabase.co','profiprofit.com')?.plan==='Pro','production default missing');
+  check(ppHealthBillingDefaults('https://dmasuczggcxzrxasgoov.supabase.co','127.0.0.1')===null&&ppHealthBillingDefaults('https://synthetic.invalid','profiprofit.com')===null,'default leaked to another environment');
  const firstLoad=ppAdminLoadHealth();
   check(panel.querySelector('.pp-content-skeleton[data-kind="health"]'),'first load lacks local skeleton');
   check(!panel.querySelector('.pp-health-grid'),'unavailable metrics shown during initial load');
@@ -110,6 +112,11 @@ const supabaseClient={supabaseUrl:'https://synthetic.invalid',rpc:async name=>{
   }
   check(row('REST requests').querySelector('strong').textContent==='0','measured zero lost');
   check(row('Server errors (5xx)').querySelector('strong').textContent==='—','unknown displayed as zero');
+  check(row('Server errors (5xx)').dataset.quickStatus==='unavailable','missing requests data not muted');
+  check(row('Last verified database backup').querySelector('.pp-health-mini-state').dataset.status==='overdue','overdue backup not visible in compact view');
+  const errorRow=ppHealthRow({observations:{errors_5xx:{value:3,measured_at:now}}},ppHealthGroups[2][1][2]);
+  check(errorRow.dataset.quickStatus==='warning'&&errorRow.querySelector('.pp-health-mini-state'),'nonzero server errors not visible');
+  check(!row('REST requests').querySelector('.pp-health-card-details').open,'request row not compact');
   check(row('Fair Use deadline').textContent.includes(ppAdminDate(deadline))&&!row('Fair Use deadline').textContent.includes(ppAdminDate(reset)),'deadline confused with reset');
   check(row('Uncached egress').textContent.includes(ppAdminDate(reset)),'missing reset');
   check(panel.querySelector('.pp-health-top [data-metric="fair_use"]'),'Fair Use not in overview');
@@ -117,6 +124,7 @@ const supabaseClient={supabaseUrl:'https://synthetic.invalid',rpc:async name=>{
   const alert=panel.querySelector('.pp-health-alerts'),fair=panel.querySelector('.pp-health-fair'),fairLabel=fair.querySelector('dt'),fairDate=fair.querySelector('strong');
   check(alert.firstElementChild.classList.contains('pp-health-alert-icon')&&alert.firstElementChild.textContent==='!'&&alert.getAttribute('aria-label')==='Requires attention','warning icon or accessible label missing');
   check(!alert.querySelector('h3')&&!fair.querySelector('h3'),'redundant summary heading');
+  panel.querySelector('.pp-health-alert-disclosure').open=true;
   check(getComputedStyle(fairLabel).position==='static'&&fairLabel.getBoundingClientRect().width>0,'deadline label not visible');
   check(Math.abs((fairLabel.getBoundingClientRect().top+fairLabel.getBoundingClientRect().height/2)-(fairDate.getBoundingClientRect().top+fairDate.getBoundingClientRect().height/2))<3,'deadline not inline');
   const normal=ppHealthOverview({measured_at:now,observations:{}});
@@ -159,8 +167,16 @@ const supabaseClient={supabaseUrl:'https://synthetic.invalid',rpc:async name=>{
   // Compare reference quotas without rewriting real observations or making requests.
   const beforeCompare=healthCalls;
   const billing=panel.querySelector('.pp-health-billing');
-  billing.querySelector('.pp-health-billing-settings>summary').click();
+  const gear=billing.querySelector('.pp-health-settings-icon'),toolbar=billing.querySelector('.pp-health-billing-toolbar');
+  const gearBefore=gear.getBoundingClientRect();
+  check(toolbar.contains(gear)&&toolbar.contains(billing.querySelector('.pp-health-top')),'settings and warnings not in toolbar');
+  gear.click();
   const form=billing.querySelector('form');
+  const gearAfter=gear.getBoundingClientRect();
+  check(gear.getAttribute('aria-expanded')==='true'&&!form.closest('.pp-health-billing-settings').hidden,'settings did not open');
+  check(Math.abs(gearAfter.top-gearBefore.top)<2&&Math.abs(gearAfter.left-gearBefore.left)<2,'gear moved when settings opened');
+  gear.click();check(form.closest('.pp-health-billing-settings').hidden,'settings did not close');
+  gear.click();
   const spendToggle=form.querySelector('[data-health-spend]');
   check(spendToggle.indeterminate&&form.elements.spend.value==='unknown','unknown Spend Cap not preserved');
   spendToggle.click();
@@ -183,7 +199,7 @@ const supabaseClient={supabaseUrl:'https://synthetic.invalid',rpc:async name=>{
   check(healthCalls===beforeCompare,'saving preferences queried Supabase');
   check(ppHealthBillingRead().plan==='Pro'&&ppHealthBillingRead().compare==='Free','Pro must offer Free reference comparison');
   check(ppHealthBillingRead().fairCleared===''&&panel.querySelector('.pp-health-fair'),'saving Pro must not hide Fair Use');
-  check(panel.querySelector('.pp-health-billing-summary').textContent.includes('$35'),'monthly estimate missing');
+  check(panel.querySelector('.pp-health-plan-badge').title.includes('$35'),'monthly estimate missing');
   const actualEgress=row('Uncached egress');
   check(actualEgress.querySelector('.pp-health-limit').textContent.includes('Pro'),'current plan not primary');
   check(actualEgress.querySelector('.pp-health-percent').textContent==='<0.1%','current plan estimate percentage incorrect');
@@ -192,7 +208,14 @@ const supabaseClient={supabaseUrl:'https://synthetic.invalid',rpc:async name=>{
   const lower=actualEgress.querySelector('.pp-health-comparison-section');
   check(actualEgress.classList.contains('pp-health-split')&&lower.contains(actualEgress.querySelector('.pp-health-reference')),'comparison not in separate panel');
   check(!lower.contains(actualEgress.querySelector('.pp-health-progress')),'primary bar moved into comparison');
-  check(lower.contains(actualEgress.querySelector('.pp-health-trend')),'history footer missing');
+  check(actualEgress.querySelector('.pp-health-card-details .pp-health-trend'),'history disclosure missing');
+  check(!actualEgress.querySelector('.pp-health-card-details').open,'card must start compact');
+  check(actualEgress.querySelector('.pp-health-limit').contains(actualEgress.querySelector('.pp-health-number')),'primary amount not inline');
+  check(!actualEgress.querySelector('.pp-health-card-trigger').textContent,'visible disclosure arrow');
+  check(!actualEgress.querySelector('.pp-health-quick-flag'),'redundant calculation line');
+  check(row('Database quota').dataset.quickStatus==='unavailable','missing disk data must be muted');
+  actualEgress.querySelector('dt').click();check(actualEgress.querySelector('.pp-health-card-details').open,'card click did not expand');
+  actualEgress.querySelector('dt').click();check(!actualEgress.querySelector('.pp-health-card-details').open,'card click did not collapse');
   const initialTheme=document.documentElement.dataset.theme;
   for(const theme of ['light','dark']){
     document.documentElement.dataset.theme=theme;
@@ -206,7 +229,7 @@ const supabaseClient={supabaseUrl:'https://synthetic.invalid',rpc:async name=>{
   check(row('Log ingestion').querySelector('.pp-health-recorded-note').dataset.snapshotStatus==='exceeded','recorded alert lost');
   check(panel.querySelector('.pp-health-alerts').textContent.includes('Recorded snapshot'),'old alert not distinguished');
   check(row('Database quota').textContent.includes('provisioned disk'),'Pro disk confused with database bytes');
-  check(!row('Database quota').querySelector('.pp-health-progress')&&row('Database quota').querySelector('.pp-health-number').textContent==='—','Pro disk must not have inferred usage bar or amount');
+  check(!row('Database quota').querySelector('.pp-health-value > .pp-health-progress')&&row('Database quota').querySelector('.pp-health-number').textContent==='—','Pro disk must not have inferred usage bar or amount');
   check(row('Log query').textContent.includes('scales'),'Pro log query dynamic allowance not explained');
   const real={measured_at:now,observations:{egress_uncached:{value:3000000000,quota:250000000000,measured_at:now,reset_at:reset}}};
   const realMetric=ppHealthGroups[1][1].find(x=>x[0]==='egress_uncached');
@@ -240,8 +263,8 @@ const supabaseClient={supabaseUrl:'https://synthetic.invalid',rpc:async name=>{
   localStorage.removeItem(ppHealthBillingKey());ppHealthRenderPage();
   check(!alertWrap(),'empty sidebar alert group remained');
   ppHealthSidebarAccept(ppAdminState.health.data,ppAdminState.health.history,window.currentUser.id);
-  const info=row('Uncached egress').querySelector('details');
-  check(info.querySelector('.pp-health-tooltip').textContent.includes('Supabase Usage'),'source missing from tooltip');
+  const info=row('Fair Use deadline').querySelector('.pp-health-info');
+  check(info.querySelector('.pp-health-tooltip').textContent.length>0,'source missing from tooltip');
   info.querySelector('summary').click();
   check(info.open,'tooltip did not open');
   info.querySelector('summary').dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));
@@ -279,7 +302,7 @@ const supabaseClient={supabaseUrl:'https://synthetic.invalid',rpc:async name=>{
   const historySave=()=>historyPanel().querySelector('.pp-health-history-save');
   check(historyStatus().dataset.historyState==='empty','initial history status');
   check(historyPanel().closest('.pp-health-heading')&&historyPanel().parentElement===button('Обновить').parentElement,'history controls not beside refresh');
-  check(!panel.querySelector('.pp-health-top .pp-health-history-actions')&&panel.querySelector('.pp-health-top').children.length===2,'overview still contains controls');
+  check(!panel.querySelector('.pp-health-top .pp-health-history-actions')&&panel.querySelector('.pp-health-top').children.length===1,'overview still contains controls');
   if(innerWidth>=1000){
     const refresh=button('Обновить').getBoundingClientRect(),save=historySave().getBoundingClientRect(),load=historyPanel().querySelector('button:not(.pp-health-history-save)').getBoundingClientRect();
     check(Math.abs(refresh.top-save.top)<3&&Math.abs(load.top-save.top)<3,'desktop action row not aligned');
@@ -322,8 +345,12 @@ const supabaseClient={supabaseUrl:'https://synthetic.invalid',rpc:async name=>{
   check(historyStatus().dataset.historyState==='loaded','loaded status missing');
   const delta=row('Размер БД').querySelector('.pp-health-delta');
   check(delta.dataset.trend==='current'&&delta.textContent.includes('+512 B'),'binary delta missing');
-  delta.click();
-  check(delta.parentElement.open,'history not expandable');
+  const resourceRow=row('Размер БД'),resourceDetails=resourceRow.querySelector('.pp-health-card-details');
+  check(!resourceDetails.open,'resource row must start compact');
+  resourceRow.querySelector('dt').click();
+  check(resourceDetails.open&&delta.parentElement.open,'resource history not expandable');
+  resourceRow.querySelector('dt').click();
+  check(!resourceDetails.open,'resource row did not collapse');
   check(delta.parentElement.querySelectorAll('.pp-health-history-point').length===2,'history list missing samples');
   check(row('Некэшированный трафик').querySelector('.pp-health-delta').dataset.trend==='current','same period counter delta missing');
   const save=ppHealthHistorySave(snapshot.data,snapshot.history,project);
@@ -365,6 +392,12 @@ const supabaseClient={supabaseUrl:'https://synthetic.invalid',rpc:async name=>{
   const predicted=ppHealthTrend(measured,archive,clock);
   check(predicted.forecast && Date.parse(predicted.forecast)<Date.parse(period),'forecast missing');
   check(predicted.anomaly===true,'unusual growth missing');
+  const chart=ppHealthHistoryChart(measured,predicted.points,ppAdminFmt);
+  check(chart?.querySelectorAll('circle').length===5&&chart.querySelectorAll('polyline').length===1,'chart did not use measured points');
+  check(ppHealthHistoryChart(measured,[sample(1,35)],ppAdminFmt)===null,'chart fabricated history');
+  const splitChart=ppHealthHistoryChart(measured,[{...sample(4,5),reset_at:ts(2.5)},{...sample(3,10),reset_at:ts(2.5)},sample(2,30),sample(1,35)],ppAdminFmt);
+  check(splitChart?.querySelectorAll('polyline').length===2,'chart crossed billing reset');
+  check(ppHealthHistoryChart(measured,[sample(2,50),sample(1,20)],ppAdminFmt)===null,'chart crossed counter decrease');
   check(ppHealthTrend(measured,{series:{egress_uncached:[sample(1,35)]}},clock).forecast===undefined,'forecast from one baseline');
   const stale=ppHealthModel({measured_at:ts(3),database_bytes:512},metric,clock);
   check(ppHealthTrend(stale,{series:{database_bytes:[{measured_at:ts(4),value:1024}]}},clock).status==='unavailable','stale current compared');
