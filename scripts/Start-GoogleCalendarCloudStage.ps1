@@ -1,7 +1,7 @@
 # Windows PowerShell 5.1, local-only. No Node or administrator required.
 $ErrorActionPreference = 'Stop'
 $root = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
-$origin = 'http://127.0.0.1:8792'
+$origin = 'http://127.0.0.1:8793'
 $stage = 'https://ffwhgvhdrsbyqcxtwris.supabase.co'
 $utf8 = New-Object System.Text.UTF8Encoding($false)
 function Replace-Required([string]$source,[string]$pattern,[string]$replacement) {
@@ -38,9 +38,9 @@ function Write-Response($stream,[int]$status,[string]$type,[byte[]]$bytes,[strin
     if (-not $headOnly -and $bytes.Length) { $stream.Write($bytes,0,$bytes.Length) }
     $stream.Flush()
 }
-$listener = New-Object System.Net.Sockets.TcpListener([Net.IPAddress]::Loopback,8792)
+$listener = New-Object System.Net.Sockets.TcpListener([Net.IPAddress]::Loopback,8793)
 try { $listener.Start() } catch {
-    throw 'Port 8792 is occupied. No process was stopped. Identify the old fixture first.'
+    throw 'Port 8793 is occupied. No process was stopped. Check the port owner; never stop the Schema Sync relay.'
 }
 Write-Host "Cloud staging full interface: $origin/dashboard" -ForegroundColor Green
 Write-Host 'Only staging Supabase network access. Ctrl+C to stop.'
@@ -70,14 +70,14 @@ try {
                 $status=403; $bytes=$utf8.GetBytes('Local staging only')
             } else {
                 $target = $Matches[2]
-                if (@($lines | Where-Object { $_ -match '^Host:\s*127\.0\.0\.1:8792\s*$' }).Count -ne 1) {
+                if (@($lines | Where-Object { $_ -match '^Host:\s*127\.0\.0\.1:8793\s*$' }).Count -ne 1) {
                     $status=403; $bytes=$utf8.GetBytes('Local staging only')
                 } else {
                     $url = [Uri]::new($target,[UriKind]::Relative)
                     $absolute = [Uri]::new([Uri]$origin,$url)
                     $pathname = [Uri]::UnescapeDataString($absolute.AbsolutePath).TrimEnd('/')
                     if (-not $pathname) { $pathname='/' }
-                    if ($absolute.Authority -ne '127.0.0.1:8792' -or $pathname.Contains('\') -or $pathname -match '(?:^|/)\.[^/]*(?:/|$)') {
+                    if ($absolute.Authority -ne '127.0.0.1:8793' -or $pathname.Contains('\') -or $pathname -match '(?:^|/)\.[^/]*(?:/|$)') {
                         $status=403; $bytes=$utf8.GetBytes('Invalid path')
                     } elseif ($pathname -ceq '/legacy/js/config.js') {
                         $status=200; $type=$mime['.js']; $bytes=$utf8.GetBytes($config)

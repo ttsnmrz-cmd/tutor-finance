@@ -5,7 +5,7 @@ import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {createInterface} from 'node:readline/promises';
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
-const origin='http://127.0.0.1:8792';
+const origin='http://127.0.0.1:8793';
 const stage='https://ffwhgvhdrsbyqcxtwris.supabase.co';
 const rl=createInterface({input:process.stdin,output:process.stdout});
 const key=(process.env.PP_STAGE_PUBLISHABLE_KEY||await rl.question('Cloud staging publishable key (sb_publishable_...): ')).trim();
@@ -31,7 +31,7 @@ const routes=new Set(['/','/dashboard','/students','/calendar','/payments','/mat
 const server=http.createServer(async(req,res)=>{
  res.setHeader('Cache-Control','no-store');res.setHeader('X-Content-Type-Options','nosniff');res.setHeader('Referrer-Policy','no-referrer');res.setHeader('Content-Security-Policy',csp);
  const send=(status,body,type='text/plain; charset=utf-8')=>{res.writeHead(status,{'Content-Type':type});res.end(body)};
- if(req.headers.host!=='127.0.0.1:8792'||!['GET','HEAD'].includes(req.method))return send(403,'Local staging only');
+ if(req.headers.host!=='127.0.0.1:8793'||!['GET','HEAD'].includes(req.method))return send(403,'Local staging only');
  try{
   const pathname=decodeURIComponent(new URL(req.url,origin).pathname).replace(/\/+$/,'')||'/';
   if(pathname==='/legacy/js/config.js')return send(200,configJs,mime['.js']);
@@ -50,5 +50,5 @@ const server=http.createServer(async(req,res)=>{
   return send(200,await fs.readFile(actual),type);
  }catch{return send(404,'Not found')}
 });
-server.on('error',e=>{console.error(e.code==='EADDRINUSE'?'Port 8792 is occupied. Stop only the old cloud fixture first.':e.message);process.exitCode=1;});
-server.listen(8792,'127.0.0.1',()=>console.log('Cloud staging full interface: '+origin+'/dashboard\nOnly staging Supabase network access. Ctrl+C to stop.'));
+server.on('error',e=>{console.error(e.code==='EADDRINUSE'?'Port 8793 is occupied. Check the port owner; never stop the Schema Sync relay.':e.message);process.exitCode=1;});
+server.listen(8793,'127.0.0.1',()=>console.log('Cloud staging full interface: '+origin+'/dashboard\nOnly staging Supabase network access. Ctrl+C to stop.'));
