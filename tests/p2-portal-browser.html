@@ -95,6 +95,20 @@ try{
   materials.append(styleFixture);
   const brand=document.createElement('header');brand.id='teacher-header';brand.className='app-header';document.querySelector('#teacher-app').prepend(brand);
   const buildTools=styleFixture.querySelector('.mb-builder-toolbar'),previewTools=styleFixture.querySelector('.mb-preview-top');
+  // Exercise the host stylesheet (including its viewport media queries), not
+  // only the standalone React CSS. Test both header states with a timer.
+  const lessonRow=previewTools.querySelector('.mb-preview-tools-row'),lessonControls=lessonRow.querySelector('.mb-preview-controls');
+  const originalControls=lessonControls.innerHTML;
+  const left=document.createElement('span');left.className='mb-student-presence';left.textContent='Student';lessonRow.prepend(left);
+  lessonControls.innerHTML='<button>Pointer</button><button>Follow me</button><button>Games</button><div class="mb-preview-timer">39:06</div><button class="mb-preview-back">Builder</button>';
+  const lessonShell=previewTools.closest('.mb-student-preview');
+  for(const focused of [false,true]){
+   lessonShell.toggleAttribute('data-focus-mode',focused);if(focused)lessonShell.dataset.focusMode='true';
+   const style=getComputedStyle(lessonControls);
+   check(style.justifyContent==='flex-end',theme+' host right controls lost right alignment at '+innerWidth);
+   check(Math.abs(lessonControls.getBoundingClientRect().right-lessonRow.getBoundingClientRect().right)<=3,theme+' host right controls detached at '+innerWidth+' focused='+focused);
+  }
+  delete lessonShell.dataset.focusMode;left.remove();lessonControls.innerHTML=originalControls;
   const buildButton=getComputedStyle(buildTools.querySelector('.mb-mode-switch')),previewButton=getComputedStyle(previewTools.querySelector('button'));
   for(const key of ['boxShadow','backgroundColor','borderTopColor'])check(buildButton[key]===previewButton[key],theme+' builder toolbar palette differs: '+key);
   check(buildButton.height==='40px'&&previewButton.height==='36px'&&previewButton.borderRadius==='8px'&&previewButton.fontSize==='13px'&&previewButton.fontWeight==='500',theme+' classroom header controls must be compact while editor controls remain unchanged');
