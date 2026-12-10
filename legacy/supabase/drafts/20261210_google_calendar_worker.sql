@@ -14,17 +14,17 @@ CREATE TABLE google_calendar_private.worker_state (
 );
 ALTER TABLE google_calendar_private.worker_state ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON google_calendar_private.worker_state FROM PUBLIC,anon,authenticated;
-CREATE FUNCTION public.pp_google_calendar_worker_claim()
+CREATE FUNCTION public.pp_google_calendar_worker_claim(p_teacher uuid DEFAULT NULL,p_force boolean DEFAULT false)
 RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$
 DECLARE m google_calendar_private.teacher_calendar_mode; token uuid:=gen_random_uuid(); ts timestamptz:=clock_timestamp();
 BEGIN
  -- Mode lock serializes claims; lease persists across external network I/O.
  SELECT t.* INTO m FROM google_calendar_private.teacher_calendar_mode t
  LEFT JOIN google_calendar_private.worker_state w ON w.teacher_id=t.teacher_id
- WHERE t.mode='google' AND t.setup='active' AND t.health IN ('ready','unavailable')
+ WHERE (p_teacher IS NULL OR t.teacher_id=p_teacher) AND t.mode='google' AND t.setup='active' AND t.health IN ('ready','unavailable')
  AND EXISTS(SELECT 1 FROM google_calendar_private.oauth_grants g JOIN google_calendar_private.connections c ON c.teacher_id=g.teacher_id AND c.google_subject=g.google_subject WHERE g.teacher_id=t.teacher_id AND c.id=t.connection_id)
  AND NOT EXISTS(SELECT 1 FROM public.platform_teacher_controls c WHERE c.teacher_id=t.teacher_id AND (c.access_status='blocked' OR (c.access_status='paused' AND (c.pause_until IS NULL OR c.pause_until>ts))))
- AND (w.teacher_id IS NULL OR (w.lease_until IS NULL OR w.lease_until<=ts) AND (w.connection_id<>t.connection_id OR w.next_run_at<=ts))
+ AND (w.teacher_id IS NULL OR (w.lease_until IS NULL OR w.lease_until<=ts) AND (w.connection_id<>t.connection_id OR w.next_run_at<=ts OR (p_teacher IS NOT NULL AND t.health='ready' AND (w.last_attempt_at IS NULL OR w.last_attempt_at<=ts-make_interval(secs=>CASE WHEN p_force THEN 15 ELSE 60 END)))))
  ORDER BY COALESCE(w.next_run_at,'-infinity'::timestamptz),t.teacher_id
  LIMIT 1 FOR UPDATE OF t SKIP LOCKED;
  IF NOT FOUND THEN RETURN NULL; END IF;
@@ -59,8 +59,21 @@ BEGIN
  END IF;
  RETURN true;
 END $$;
-REVOKE ALL ON FUNCTION public.pp_google_calendar_worker_claim() FROM PUBLIC,anon,authenticated;
+REVOKE ALL ON FUNCTION public.pp_google_calendar_worker_claim(uuid,boolean) FROM PUBLIC,anon,authenticated;
 REVOKE ALL ON FUNCTION public.pp_google_calendar_worker_finish(uuid,uuid,uuid,bigint,text,integer) FROM PUBLIC,anon,authenticated;
-GRANT EXECUTE ON FUNCTION public.pp_google_calendar_worker_claim() TO service_role;
+GRANT EXECUTE ON FUNCTION public.pp_google_calendar_worker_claim(uuid,boolean) TO service_role;
 GRANT EXECUTE ON FUNCTION public.pp_google_calendar_worker_finish(uuid,uuid,uuid,bigint,text,integer) TO service_role;
+-- Add metadata to the existing access response, without another client request.
+CREATE OR REPLACE FUNCTION public.get_platform_access_state()
+RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path='' AS $
+DECLARE m google_calendar_private.teacher_calendar_mode; access_mode text;
+BEGIN
+ IF auth.uid() IS NULL THEN RAISE EXCEPTION 'Authentication required' USING ERRCODE='42501'; END IF;
+ access_mode:=public.platform_teacher_access_mode();
+ SELECT * INTO m FROM google_calendar_private.teacher_calendar_mode WHERE teacher_id=auth.uid();
+ RETURN jsonb_build_object('access_status',access_mode,'is_admin',public.platform_admin_is_admin(),
+ 'calendarSync',CASE WHEN access_mode='active' AND m.mode='google' AND m.setup='active' THEN jsonb_build_object('mode','google','health',m.health,'lastSyncAt',m.last_sync_at,'generation',m.generation) ELSE jsonb_build_object('mode','native') END);
+END $;
+REVOKE ALL ON FUNCTION public.get_platform_access_state() FROM PUBLIC,anon;
+GRANT EXECUTE ON FUNCTION public.get_platform_access_state() TO authenticated;
 COMMIT;

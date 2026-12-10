@@ -8,10 +8,12 @@ test('worker SQL is private, lease guarded, bounded and does not install cron',(
  assert.doesNotMatch(s,/cron\.schedule|UPDATE public\.lessons|INSERT INTO public\.lessons/i);
 });
 test('worker checks separate secret and defaults to dry run before database access',()=>{
- const s=read('legacy/supabase/functions/google-calendar-worker/index.ts');
- assert.ok(s.indexOf('X-Calendar-Worker-Secret')<s.indexOf('const db=createClient'));
- assert.ok(s.indexOf('GOOGLE_CALENDAR_WORKER_ENABLED')<s.indexOf('const db=createClient'));
+ const s=read('legacy/supabase/functions/google-calendar-worker/index.ts');const shared=read('legacy/supabase/functions/_shared/google-calendar-worker.ts');
+ assert.ok(s.indexOf('X-Calendar-Worker-Secret')<s.indexOf('executeCalendarWorker({apply})'));
+ assert.ok(s.indexOf('GOOGLE_CALENDAR_WORKER_ENABLED')<s.indexOf('executeCalendarWorker({apply})'));
  assert.ok(s.includes('GOOGLE_CALENDAR_WORKER_APPLY_ENABLED')&&s.includes('==="true"'));
- assert.ok(s.includes('AbortSignal.timeout(20000)')&&s.includes('runCalendarPilot')&&s.includes('pp_google_calendar_worker_finish'));
+ assert.ok(shared.includes('AbortSignal.timeout(20000)')&&shared.includes('runCalendarPilot')&&shared.includes('pp_google_calendar_worker_finish'));
  assert.doesNotMatch(s,/console\.log|console\.error/);
 });
+
+test('foreground and cron share targeted claim and same runner; native metadata rides existing access RPC',()=>{const sql=read('legacy/supabase/drafts/20261210_google_calendar_worker.sql'),edge=read('legacy/supabase/functions/google-calendar-connect/index.ts'),shared=read('legacy/supabase/functions/_shared/google-calendar-worker.ts');for(const s of ['p_teacher IS NULL OR t.teacher_id=p_teacher','CASE WHEN p_force THEN 15 ELSE 60 END','calendarSync','get_platform_access_state'])assert.ok(sql.includes(s),s);assert.ok(edge.includes('executeCalendarWorker({teacherId,force:body.force'));assert.ok(edge.includes('use_shared_worker'));assert.ok(shared.includes('p_teacher:teacherId,p_force:force'));});

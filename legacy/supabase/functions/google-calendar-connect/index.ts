@@ -5,6 +5,7 @@ import {listTeachingCalendars} from "../_shared/google-calendar-list.mjs";
 import {listCalendarWindow} from "../_shared/google-calendar-reader.mjs";
 import {normalizeEvent} from "../_shared/google-calendar-core.mjs";
 import {manualCancellationReviews,validateManualMove,validateManualCancellation} from "../_shared/google-calendar-sync.mjs";
+import {executeCalendarWorker} from "../_shared/google-calendar-worker.ts";
 import {runCalendarPilot} from "../_shared/google-calendar-pilot.mjs";
 import {activationReview} from "../_shared/google-calendar-activation.mjs";
 import {mappingPreview,validateMappingChoice,validateExistingLessonLinks,validateNewLessonImports} from "../_shared/google-calendar-mapping.mjs";
@@ -43,6 +44,14 @@ Deno.serve(async req=>{
   const status=await rpc("status");
   const generation=status.generation;
   if(body.action==="status")return reply({...status,activationEnabled:env("GOOGLE_CALENDAR_ACTIVATION_ENABLED")==="true"});
+  if(body.action==="refresh_schedule"){
+   if(status.mode!=="google"||status.setup!=="active")return reply({state:"inactive",mode:"native"});
+   if(env("GOOGLE_CALENDAR_WORKER_ENABLED")!=="true")return reply({state:"disabled",mode:"google",health:status.health,lastSyncAt:status.lastSyncAt,generation});
+   if(typeof body.force!=="boolean")return reply({code:"invalid_request"},400);
+   const result=await executeCalendarWorker({teacherId,force:body.force,apply:env("GOOGLE_CALENDAR_WORKER_APPLY_ENABLED")==="true"});
+   const latest=await rpc("status");
+   return reply({...result,mode:latest.mode,health:latest.health,lastSyncAt:latest.lastSyncAt,generation:latest.generation});
+  }
   if(body.action==="native")return reply(await rpc("native",{generation}));
   if(body.action==="cancel"){
    const stateHash=await hashSecret(body.state),proofHash=await hashSecret(body.browserProof);
@@ -78,6 +87,7 @@ Deno.serve(async req=>{
    return reply(await rpc("save_grant",{generation:grant.generation,googleSubject:grant.googleSubject,refreshBox:grant.refreshBox}));
   }
   if(body.action==="pilot_sync"){
+   if(env("GOOGLE_CALENDAR_WORKER_ENABLED")==="true")return reply({code:"use_shared_worker"},409);
    if(env("GOOGLE_CALENDAR_PILOT_SYNC_ENABLED")!=="true"||status.mode!=="google"||status.setup!=="active"||!["ready","unavailable"].includes(status.health))return reply({code:"pilot_sync_not_eligible"},409);
    if(typeof body.apply!=="boolean"||body.generation!==generation||(body.apply===true&&body.confirmed!==true))return reply({code:"stale_calendar_generation"},409);
    const scoped={...status,teacherId};
