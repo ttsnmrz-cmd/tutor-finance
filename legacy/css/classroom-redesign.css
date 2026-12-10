@@ -2624,7 +2624,7 @@ html[data-theme="dark"] #student-live-material:is(#student-live-material[data-co
  background:#51435f!important;color:#f4eef9!important;border-color:#b89add!important;
 }
 
-html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .mb-builder .mb-typed-gap-text .mb-typed-field-block{display:inline-block!important;box-sizing:border-box!important;width:100%;max-width:100%;line-height:1!important;vertical-align:middle!important;margin-block:var(--pp-item-half-space,.28em)!important;margin-inline:0!important;}
+html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .mb-builder .mb-typed-gap-text .mb-typed-field-block{display:inline-block!important;box-sizing:border-box!important;width:100%;max-width:100%;line-height:1!important;vertical-align:middle!important;margin-block:var(--pp-item-half-space,.28em) var(--pp-answer-row-gap,.5em)!important;margin-inline:0!important;}
 html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .mb-builder .mb-typed-gap-text .mb-typed-field-block .mb-typed-answer{margin-block:0!important;}
 html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .mb-builder .mb-typed-gap-text :is(p,div:not([class]),li):has(>.mb-typed-field-block:only-child){line-height:1!important;}
 
@@ -2685,3 +2685,13 @@ html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .m
 
 /* Host styles must not distinguish the vertical spacing of list and prose rows. */
 html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .mb-builder.mb-student-preview .mb-student-body .mb-combined-element :is(.mb-student-text,.mb-student-instruction,.mb-preview-text,.mb-inline-paragraph,.mb-typed-gap-text,.mb-columns-existing,.mb-exercise-instructions) :is(p,div:not([class]),ol,ul,li):not([data-callout],[data-callout] *,table *){margin-block:0!important;padding-block:0!important;}
+
+/* A full-row answer needs a clear pause before the next prompt. Keep short
+   inline fields in the established reading rhythm, including inside tables. */
+html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .mb-builder.mb-student-preview .mb-student-body .mb-free-answer-field:is([data-answer-size="long"],[data-answer-size="multiline"]):not(table *){
+ margin-block:var(--pp-item-half-space,.28em) var(--pp-answer-row-gap,.5em)!important;
+ vertical-align:middle!important;
+}
+html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .mb-builder.mb-student-preview .mb-student-body :is(p,li,div:not([class])):has(>.mb-free-answer-field[data-answer-size="short"]:only-child):not(table *)>.mb-free-answer-field[data-answer-size="short"]{
+ margin-block-end:var(--pp-answer-row-gap,.5em)!important;
+}
