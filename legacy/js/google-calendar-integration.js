@@ -291,8 +291,22 @@
   ['dashboard','students','settings'].some(id=>{const el=document.getElementById('tab-'+id);return el&&!el.classList.contains('hidden');})&&
   !document.querySelector('dialog[open], #lesson-modal:not(.hidden)');
  function renderSync(){
-  const root=document.getElementById('pp-google-calendar-sync');if(!root)return;
-  const show=enabled()&&!!syncOwner&&currentTeacher()===syncOwner&&syncMode?.mode==='google';root.classList.toggle('hidden',!show);if(!show)return;
+  let root=document.getElementById('pp-google-calendar-sync');
+  const show=enabled()&&!!syncOwner&&currentTeacher()===syncOwner&&syncMode?.mode==='google';
+  if(!root&&show){
+   // The app shell may rebuild the header, or serve an older cached HTML shell.
+   // Mount beside the actual week range; only hybrid teachers get a control.
+   const range=document.getElementById('week-range');
+   if(!range?.parentNode)return;
+   root=make('div','flex items-center gap-1 text-xs text-slate-500 mt-1');
+   root.id='pp-google-calendar-sync';
+   const b=make('button','rounded-lg p-1 border','↻');b.type='button';
+   b.addEventListener('click',()=>void window.ppGoogleCalendarRefresh(true));
+   const label=make('span');label.setAttribute('data-sync-label','');label.setAttribute('role','status');
+   root.append(b,label);range.insertAdjacentElement('afterend',root);
+  }
+  if(!root)return;
+  root.classList.toggle('hidden',!show);if(!show)return;
   const t=syncCopy[window.getLanguage?.()]||syncCopy.en;
   const b=root.querySelector('button'),label=root.querySelector('[data-sync-label]');
   if(b){b.disabled=syncBusy||syncMode.health==='reconnect_required';b.title=t.refresh;b.setAttribute('aria-label',t.refresh);}
@@ -302,6 +316,7 @@
    label.textContent=message;
   }
  }
+ window.ppGoogleCalendarRenderSync=renderSync;
  window.ppGoogleCalendarAccessState=function(owner,mode){
   if(!enabled()||!owner)return;
   if(syncOwner!==owner){syncEpoch++;syncOwner=owner;syncBusy=false;syncAttempt=0;syncRenderedGeneration=null;syncState=null;syncReady=false;}

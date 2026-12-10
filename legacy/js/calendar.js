@@ -99,6 +99,7 @@ function renderWeek(){
   const days=Array.from({length:7},(_,i)=>{const d=new Date(start);d.setDate(d.getDate()+i);return d;});
   const range=document.getElementById('week-range');
   if(range)range.textContent=days[0].toLocaleDateString(lang,{day:'numeric',month:'short'})+' – '+days[6].toLocaleDateString(lang,{day:'numeric',month:'short',year:'numeric'});
+  window.ppGoogleCalendarRenderSync?.();
   const hourStart=7,hourEnd=23,pxPerHour=72;
   const dateLessons=lessons.map(l=>({...l,...lessonDateTimeInTimezone(l,getTeacherTimezone()),displayStatus:teacherCalendarTimeStatus(l)}));
   const weekKeys=new Set(days.map(d=>localISO(d)));

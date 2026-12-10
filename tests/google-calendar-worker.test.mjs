@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import vm from 'node:vm';
 const read=p=>fs.readFileSync(new URL('../'+p,import.meta.url),'utf8');
 test('worker SQL is private, lease guarded, bounded and does not install cron',()=>{
  const s=read('legacy/supabase/drafts/20261210_google_calendar_worker.sql');
@@ -19,3 +20,26 @@ test('worker checks separate secret and defaults to dry run before database acce
 test('foreground and cron share targeted claim and same runner; native metadata rides existing access RPC',()=>{const sql=read('legacy/supabase/drafts/20261210_google_calendar_worker.sql'),edge=read('legacy/supabase/functions/google-calendar-connect/index.ts'),shared=read('legacy/supabase/functions/_shared/google-calendar-worker.ts');for(const s of ['p_teacher IS NULL OR t.teacher_id=p_teacher','CASE WHEN p_force THEN 15 ELSE 60 END','calendarSync','get_platform_access_state'])assert.ok(sql.includes(s),s);assert.ok(edge.includes('executeCalendarWorker({teacherId,force:body.force'));assert.ok(edge.includes('use_shared_worker'));assert.ok(shared.includes('p_teacher:teacherId,p_force:force'));});
 
 test('native foreground skips worker, uses existing access response, no interval',()=>{const ui=read('legacy/js/google-calendar-integration.js'),access=read('legacy/js/platform-access.js'),app=read('legacy/js/app.js');assert.ok(ui.includes("syncMode?.mode!=='google'"));assert.ok(ui.includes("action:'refresh_schedule'"));assert.ok(ui.includes("force?15000:60000"));assert.ok(access.includes("data?.calendarSync"));assert.ok(app.includes("if(t==='dashboard')void window.ppGoogleCalendarRefresh?.()"));assert.doesNotMatch(ui,/setInterval\(/);});
+
+test('sync indicator mounts on an older shell, is idempotent and stays hidden for native teachers',()=>{
+ const nodes=new Map();
+ function el(tag){
+  const flags=new Set(),children=[],attrs={};
+  return {tag,children,attrs,id:'',className:'',textContent:'',parentNode:{},disabled:false,
+   classList:{toggle:(k,on)=>on?flags.add(k):flags.delete(k),contains:k=>flags.has(k)},
+   setAttribute:(k,v)=>{attrs[k]=v;},addEventListener(){},append(...x){children.push(...x);},
+   querySelector:q=>children.find(c=>q==='button'?c.tag==='button':q==='[data-sync-label]'&&Object.hasOwn(c.attrs,'data-sync-label')),
+   insertAdjacentElement:(where,x)=>{assert.equal(where,'afterend');nodes.set(x.id,x);}
+  };
+ }
+ const range=el('p');nodes.set('week-range',range);
+ const window={PP_GOOGLE_CALENDAR_ENABLED:true,currentUser:{id:'teacher-a'},getLanguage:()=>'en',addEventListener(){}};
+ vm.runInNewContext(read('legacy/js/google-calendar-integration.js'),{window,document:{getElementById:id=>nodes.get(id),createElement:el},Date,Intl});
+ window.ppGoogleCalendarAccessState('teacher-a',{mode:'native'});
+ assert.equal(nodes.has('pp-google-calendar-sync'),false);
+ window.ppGoogleCalendarAccessState('teacher-a',{mode:'google',health:'ready'});
+ const root=nodes.get('pp-google-calendar-sync');assert.ok(root);assert.equal(root.classList.contains('hidden'),false);
+ window.ppGoogleCalendarRenderSync();assert.equal(nodes.get('pp-google-calendar-sync'),root);
+ nodes.delete('pp-google-calendar-sync');window.ppGoogleCalendarRenderSync();assert.ok(nodes.get('pp-google-calendar-sync'));
+ window.ppGoogleCalendarAccessState('teacher-a',{mode:'native'});assert.equal(nodes.get('pp-google-calendar-sync').classList.contains('hidden'),true);
+});
