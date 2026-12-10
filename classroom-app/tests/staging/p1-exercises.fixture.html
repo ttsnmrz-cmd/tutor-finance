@@ -2050,7 +2050,7 @@ try{
    for(const selector of ['.mb-order-row','.mb-tf-buttons>button','.mb-choice-answer','.mb-column-token']){
     const controls=[...body.querySelectorAll(selector)].filter(el=>el.textContent.length<24);
     check(controls.length>0,'missing compact controls '+selector);
-    for(const control of controls){const h=control.getBoundingClientRect().height;check(h>=target-1&&h<=target+5,'compact row too tall or short '+selector+' '+size+': '+h+' vs '+target);}
+    for(const control of controls){const h=control.getBoundingClientRect().height,expected=selector==='.mb-column-token'?target:target*1.5;check(h>=expected-1&&h<=expected+5,'answer row too tall or short '+selector+' '+size+': '+h+' vs '+expected);}
    }
   }
   body.style.width='360px';
