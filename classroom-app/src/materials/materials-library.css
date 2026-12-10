@@ -217,7 +217,7 @@ dialog.ml-dialog .ml-dialog-actions .primary{background:#4E2A84!important;color:
 @media(max-width:760px){.ml-preview .ml-layout{grid-template-columns:180px minmax(0,1fr)!important;gap:8px!important}.ml-preview .ml-controls{flex-wrap:wrap!important}.ml-preview .ml-controls>input{width:100%!important}}
 
 /* Restore the original My English Classroom visual hierarchy in embedded ProfiProfit. */
-.ml-preview{--ink:#161238;--muted:#6B7280;--purple:#4E2A84;--soft:#EDE8F4;--line:#EDE8F4;--card:#fff;font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif!important;color:var(--ink)!important;font-size:14px!important}
+.ml-preview{--ink:#161238;--muted:#6B7280;--purple:#4E2A84;--soft:#EDE8F4;--line:#EDE8F4;--card:#fff;font-family:var(--pp-ui-font,"Source Sans 3",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif)!important;color:var(--ink)!important;font-size:14px!important}
 .ml-preview .ml-layout{grid-template-columns:310px minmax(0,1fr)!important;gap:18px!important;min-height:calc(100dvh - 190px)!important}
 .ml-preview .ml-folders{background:rgba(255,255,255,.94)!important;border:1px solid #EDE8F4!important;border-radius:20px!important;padding:20px 16px!important;box-shadow:0 3px 16px #35205b08!important}
 .ml-preview .ml-folders-heading h2{font-size:21px!important;font-weight:800!important;letter-spacing:-.5px!important;margin:0 0 18px!important;color:#171132!important}

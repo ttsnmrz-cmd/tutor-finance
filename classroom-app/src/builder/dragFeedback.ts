@@ -12,6 +12,8 @@ export function useDragFeedback(){
   // Ordering drags represent a full row, not a centered word tile.
   // Align the prompt with the original content column without copying teacher hints.
   if(source.matches('.mb-order-row')){
+   // Keep the underlying prompts and insertion line visible during a full-row drag.
+   el.style.opacity='0.45';
    const content=source.lastElementChild;
    const offset=content instanceof HTMLElement?content.getBoundingClientRect().left-rect.left:parseFloat(s.paddingLeft)||0;
    el.style.justifyContent='flex-start';
