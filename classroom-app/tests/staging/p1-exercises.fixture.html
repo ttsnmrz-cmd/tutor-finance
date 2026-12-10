@@ -735,6 +735,26 @@ try{
   }finally{document.execCommand=native;}
  }
 
+ // Manual editor: converting paragraphs to a list must preserve physical row spacing.
+ for(const mode of ['rich','typed','inline']){
+  const content='First sentence.\nSecond sentence.\nThird sentence.';
+  let block={...base,id:'list-rhythm-'+mode,type:mode==='typed'?'gaps':'text',choiceMode:mode==='rich'?undefined:mode==='typed'?'typed':'inline',content,items:[],editorFormatting:{content:{plain:content,html:'<div>First sentence.</div><div>Second sentence.</div><div>Third sentence.</div>'}}};
+  function ListRhythmFixture(){
+   const [current,setCurrent]=useState(block);
+   const change=next=>{block=next;setCurrent(next);};
+   return mode==='rich'?React.createElement(RichTextField,{label:'Text',value:current.content,html:current.editorFormatting.content.html,onChange:(value,html)=>change({...current,content:value,editorFormatting:{content:{plain:value,html}}})}):React.createElement(mode==='typed'?GapTextEditor:InlineChoiceEditor,{block:current,onChange:change});
+  }
+  mount(React.createElement(ListRhythmFixture,{key:'rhythm-'+mode}));
+  const field=holder.querySelector('.mb-inline-editable,.mb-gap-editable,.mb-rich-input');
+  const pitch=rows=>rows.slice(1).map((row,i)=>row.getBoundingClientRect().top-rows[i].getBoundingClientRect().top);
+  const original=pitch([...field.children]);
+  check(original.length===2,mode+' missing baseline rows');
+  for(const label of ['Numbered list','Bulleted list','Bulleted list']){
+   flushSync(()=>{field.focus();const range=document.createRange();range.selectNodeContents(field);const selection=getSelection();selection.removeAllRanges();selection.addRange(range);document.dispatchEvent(new Event('selectionchange'));holder.querySelector('.mb-format-toolbar [aria-label="'+label+'"]').click();});
+   const rows=[...field.querySelectorAll(':scope>ol>li,:scope>ul>li,:scope>div')],actual=pitch(rows);
+   check(actual.length===2&&actual.every((v,i)=>Math.abs(v-original[i])<=1),mode+' '+label+' changed row pitch: '+JSON.stringify({original,actual}));
+  }
+ }
  // Callout parity: exercise passage and collapsible Add text use the same commands.
  for(const mode of ['rich','inline','typed','gap','optional']){
   const id='a0000000-0000-4000-8000-000000000001';

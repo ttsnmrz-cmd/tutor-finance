@@ -533,3 +533,15 @@ html[data-theme] .mb-builder .mb-inline-preview .mb-inline-group .mb-inline-answ
 /* Gap size is a persistent selection, not just a hover outline. The portal lives outside .mb-builder. */
 .mb-selection-popup button.mb-gap-size-option[aria-pressed="true"]{background:#654493!important;border:2px solid #654493!important;color:#fff!important;box-shadow:none!important;}
 html[data-theme="dark"] .mb-selection-popup button.mb-gap-size-option[aria-pressed="true"]{background:#8A6BC2!important;border-color:#BFA6ED!important;color:#171020!important;}
+
+/* List formatting changes markers/indentation, not the reading rhythm.
+   Exercise editors only: keep notes, headings, tables and callout styling intact.
+   A deliberately empty row still consumes a full line. */
+.mb-builder :is(.mb-gap-editable,.mb-inline-editable,.mb-rich-input):not(.mb-preview-notes .mb-rich-input,.mb-student-notebook .mb-rich-input,.mb-teacher-note-text .mb-rich-input){
+ line-height:var(--pp-reading-line,2)!important;
+}
+.mb-builder :is(.mb-gap-editable,.mb-inline-editable,.mb-rich-input):not(.mb-preview-notes .mb-rich-input,.mb-student-notebook .mb-rich-input,.mb-teacher-note-text .mb-rich-input) :is(p,div:not([class]):not([data-callout]),ol,ul,li):not([data-callout], [data-callout] *, table *){
+ line-height:inherit!important;
+ margin-block:0!important;
+ padding-block:0!important;
+}
