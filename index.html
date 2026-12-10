@@ -30,7 +30,7 @@
 #student-public-view .pp-student-layout.sidebar-collapsed.native-layout{grid-template-columns:76px minmax(0,1fr)!important}
 #student-public-view .pp-student-layout>#student-public-content{min-width:0!important;width:100%!important}
 @media(max-width:780px){#student-public-view .pp-student-layout.native-layout{grid-template-columns:76px minmax(0,1fr)!important}}
-</style><link rel="stylesheet" href="/legacy/css/design-system.css?v=20261210-health-metric-help">
+</style><link rel="stylesheet" href="/legacy/css/design-system.css?v=20261210-shared-menu-anchor">
 <style>
 #pp-mobile-menu,.pp-mobile-profile-entry{display:none}
 @media(max-width:768px){
@@ -303,7 +303,7 @@ html[data-theme="dark"] #lesson-modal .soft-input{border-color:#746b84!important
 <script src="/legacy/js/i18n.js?v=20261208-student-portal-link"></script>
 <!-- pages-trigger: routed-app-fix-20261122 -->
 <script src="/legacy/js/sidebar-toggle.js?v=20261205-rail"></script><script>
-function ppMobileMenu(force,anchor){const layout=document.querySelector('#teacher-app .native-layout'),button=document.getElementById('pp-mobile-menu');if(!layout||!button)return;if(anchor&&document.querySelector('#classroom-materials-root .mb-student-preview [data-builder-menu]')){const r=anchor.getBoundingClientRect();const top=Math.min(r.bottom+6,Math.max(8,innerHeight-190));layout.style.setProperty('--pp-builder-nav-left',Math.max(8,Math.min(r.left,innerWidth-248))+'px');layout.style.setProperty('--pp-builder-nav-top',top+'px');layout.style.setProperty('--pp-builder-nav-height',Math.max(100,innerHeight-top-8)+'px');}const open=typeof force==='boolean'?force:!layout.classList.contains('pp-mobile-open');layout.classList.toggle('pp-mobile-open',open);if(open){document.getElementById('teacher-header')?.classList.remove('pp-mobile-profile');document.getElementById('profile-menu')?.classList.add('hidden');}button.setAttribute('aria-expanded',String(open));document.querySelectorAll('[data-builder-menu]').forEach(el=>el.setAttribute('aria-expanded',String(open)));}
+function ppMobileMenu(force,anchor){const layout=document.querySelector('#teacher-app .native-layout'),button=document.getElementById('pp-mobile-menu');if(!layout||!button)return;if(anchor&&document.querySelector('#classroom-materials-root :is(.mb-student-preview,.mb-authoring) [data-builder-menu]')){const r=anchor.getBoundingClientRect();const top=Math.min(r.bottom+6,Math.max(8,innerHeight-190));layout.style.setProperty('--pp-builder-nav-left',Math.max(8,Math.min(r.left,innerWidth-248))+'px');layout.style.setProperty('--pp-builder-nav-top',top+'px');layout.style.setProperty('--pp-builder-nav-height',Math.max(100,innerHeight-top-8)+'px');}const open=typeof force==='boolean'?force:!layout.classList.contains('pp-mobile-open');layout.classList.toggle('pp-mobile-open',open);if(open){document.getElementById('teacher-header')?.classList.remove('pp-mobile-profile');document.getElementById('profile-menu')?.classList.add('hidden');}button.setAttribute('aria-expanded',String(open));document.querySelectorAll('[data-builder-menu]').forEach(el=>el.setAttribute('aria-expanded',String(open)));}
 document.addEventListener('click',e=>{
  if(!(e.target instanceof Element))return;
  const trigger=e.target.closest('[data-builder-menu]');
@@ -319,7 +319,7 @@ document.addEventListener('click',e=>{
  }
  if(e.target.closest('#teacher-app .native-sidebar [data-native-tab]')||!e.target.closest('#pp-mobile-menu,#teacher-app .native-sidebar'))ppMobileMenu(false);
 });
-document.addEventListener('click',e=>{if(e.target instanceof Element&&!e.target.closest('.profile-menu-wrap,.pp-mobile-profile-entry')){document.getElementById('teacher-header')?.classList.remove('pp-mobile-profile');}});document.addEventListener('keydown',e=>{if(e.key==='Escape'){const trigger=document.querySelector('[data-builder-menu][aria-expanded="true"]');ppMobileMenu(false);trigger?.focus();document.getElementById('teacher-header')?.classList.remove('pp-mobile-profile');}});
+document.addEventListener('click',e=>{if(e.target instanceof Element&&!e.target.closest('.profile-menu-wrap,.pp-mobile-profile-entry')){document.getElementById('teacher-header')?.classList.remove('pp-mobile-profile');}});document.addEventListener('keydown',e=>{if(e.key==='Escape'){const trigger=[...document.querySelectorAll('#pp-mobile-menu[aria-expanded="true"],[data-builder-menu][aria-expanded="true"]')].find(el=>el.getClientRects().length);ppMobileMenu(false);trigger?.focus();document.getElementById('teacher-header')?.classList.remove('pp-mobile-profile');}});
 </script><script>
 document.addEventListener('pointerdown',function(e){
  if(!matchMedia('(max-width:768px)').matches||!(e.target instanceof Element))return;
