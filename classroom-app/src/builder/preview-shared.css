@@ -551,3 +551,25 @@ html[data-theme="dark"] .mb-selection-popup button.mb-gap-size-option[aria-press
 .mb-builder .mb-drag-bank{box-sizing:border-box;min-height:60px;align-items:center;}
 .mb-builder .mb-image-label-bank.mb-drag-bank{padding:10px 12px;border:1px solid var(--line);border-radius:14px;}
 .mb-builder .mb-drag-bank>span.mb-drag-bank-empty{font-size:.85em;font-weight:400;line-height:1.5;color:var(--muted);background:transparent!important;border:0!important;padding:0!important;}
+
+/* Sentence and letter tiles use the same height token as Gap Fill.
+   Keep the answer bank mounted and allow genuinely long tiles to wrap. */
+.mb-builder .mb-sentence-preview :is(.mb-sentence-token,.mb-sentence-slot),
+.mb-builder.mb-student-preview .mb-student-body .mb-sentence-preview :is(.mb-sentence-token,.mb-sentence-slot){
+ box-sizing:border-box!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;
+ min-height:var(--pp-gap-height,32px)!important;height:auto!important;max-height:none!important;
+ padding:3px 10px!important;line-height:1.2!important;border-radius:11px!important;
+ font-size:calc(17px * var(--pp-reading-scale,1))!important;max-width:100%;white-space:normal!important;overflow-wrap:anywhere;
+}
+.mb-builder .mb-letters-preview :is(.mb-sentence-token,.mb-sentence-slot){
+ min-width:var(--pp-gap-height,32px);width:auto;padding-inline:6px!important;
+}
+.mb-builder .mb-letters-preview .mb-sentence-slot{width:var(--pp-gap-height,32px);}
+.mb-builder .mb-sentence-preview .mb-sentence-task{padding:10px;margin-bottom:10px;border-radius:12px;}
+.mb-builder .mb-sentence-preview .mb-sentence-task-heading{margin-bottom:6px;}
+.mb-builder .mb-sentence-preview :is(.mb-sentence-bank,.mb-sentence-slots){
+ box-sizing:border-box;padding:8px;gap:8px;align-items:center;border-radius:12px;
+ min-height:calc(var(--pp-gap-height,32px) + 18px);
+}
+.mb-builder .mb-sentence-preview .mb-sentence-bank{margin-bottom:8px;}
+.mb-builder .mb-sentence-preview .mb-sentence-slots>.mb-teacher-hint-anchor{display:inline-flex;align-items:center;min-width:0;max-width:100%;}

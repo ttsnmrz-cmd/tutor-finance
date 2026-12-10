@@ -2013,6 +2013,27 @@ try{
   mount(React.createElement(ExercisePresentation,{key:'saved-size-preview',block:saved,teacherHints:false}));
   check(holder.querySelector('[data-gap-size="multiline"] textarea')&&holder.querySelector('[data-gap-size="long"] input'),'saved sizes disagree with actual rendered fields');
  }
+ // Single-line sentence and letter tiles match the Gap Fill height at every reading scale.
+ {
+  const gapBlock={...base,id:'tile-rhythm-gap',type:'gaps',content:'We ____ home.',items:[{prompt:'walk',expected:'walk'}]};
+  const sentenceBlock={...base,id:'tile-rhythm-sentence',type:'ranking',choiceMode:'sentence',items:[{sentenceId:'s1',prompt:'We walk',expected:'We walk',options:['We','walk'],sentenceTiles:[{id:'t1',parts:['We']},{id:'t2',parts:['walk']}]}]};
+  const letterBlock={...base,id:'tile-rhythm-word',type:'ranking',choiceMode:'letters',items:[{letterWordId:'w1',expected:'cat',prompt:'Animal'}]};
+  mount(React.createElement('div',{className:'mb-builder mb-student-preview'},React.createElement('div',{className:'mb-student-body'},[gapBlock,sentenceBlock,letterBlock].map(block=>React.createElement('div',{className:'mb-combined-element',key:block.id},React.createElement(ExercisePresentation,{block,teacherHints:false}))))));
+  const body=holder.querySelector('.mb-student-body');
+  for(const size of [100,120,140]){
+   body.dataset.previewTextSize=String(size);
+   const target=body.querySelector('.mb-preview-gap').getBoundingClientRect().height;
+   const controls=[...body.querySelectorAll('.mb-word-bank>button,.mb-sentence-token,.mb-sentence-slot')];
+   check(controls.length>=11,'tile height fixture missing controls');
+   for(const control of controls)check(Math.abs(control.getBoundingClientRect().height-target)<=1,'drag tile height mismatch '+size+' '+control.className+' '+control.getBoundingClientRect().height+' vs '+target);
+  }
+  const bank=body.querySelector('.mb-sentence-preview .mb-sentence-bank'),initial=bank.getBoundingClientRect().height;
+  for(const [id,i] of [['t1',0],['t2',1]]){
+   flushSync(()=>bank.querySelector('[data-sentence-token="'+id+'"]').click());
+   flushSync(()=>body.querySelector('.mb-sentence-preview [data-sentence-slot="'+i+'"]').click());
+  }
+  check(bank.querySelector('.mb-drag-bank-empty')&&Math.abs(bank.getBoundingClientRect().height-initial)<=1,'single-row bank must retain its height when empty');
+ }
  // Identical full-width typed exercises may differ in field height only.
  {
   const content='1. First sentence. ____\n2. Second sentence. ____\n3. Third sentence. ____';

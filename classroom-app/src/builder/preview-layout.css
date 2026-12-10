@@ -1166,7 +1166,7 @@ html[data-theme] .mb-builder.mb-student-preview .mb-student-body:is([data-previe
 .mb-builder.mb-student-preview .mb-student-body :is(.mb-student-text,.mb-inline-paragraph,.mb-typed-gap-text) :is(p,li){margin-block:0!important;}
 .mb-builder.mb-student-preview .mb-student-body .mb-order-preview{display:grid;gap:var(--pp-answer-row-gap);}
 .mb-builder.mb-student-preview .mb-student-body .mb-order-preview .mb-order-row{margin-block:0!important;}
-.mb-builder.mb-student-preview .mb-student-body :is(.mb-choice-answer,.mb-column-placed,.mb-sentence-slots){gap:var(--pp-answer-row-gap);}
+.mb-builder.mb-student-preview .mb-student-body :is(.mb-choice-answer,.mb-column-placed){gap:var(--pp-answer-row-gap);}
 .mb-builder.mb-student-preview .mb-student-body .mb-choice-answer{margin-block-end:var(--pp-answer-row-gap)!important;}
 
 /* Full-width answer: separate text rhythm from control row. */
@@ -1193,3 +1193,6 @@ html[data-theme] .mb-builder.mb-student-preview .mb-student-body:is([data-previe
 .mb-builder.mb-student-preview .mb-student-body .mb-typed-gap-text .mb-typed-field-block>.mb-typed-answer>:is(input,textarea){
  display:block!important;box-sizing:border-box!important;flex:1 1 auto;min-width:0;max-width:100%;margin:0!important;vertical-align:top!important;
 }
+
+/* Interactive controls keep their own compact line-height, not prose spacing. */
+.mb-builder.mb-student-preview .mb-student-body .mb-combined-element .mb-sentence-preview :is(.mb-sentence-token,.mb-sentence-slot){line-height:1.2!important;font-size:calc(17px * var(--pp-reading-scale,1))!important;}

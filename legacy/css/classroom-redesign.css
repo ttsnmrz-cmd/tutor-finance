@@ -2635,3 +2635,12 @@ html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .m
 html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .mb-builder.mb-student-preview .mb-student-body .mb-typed-gap-text .mb-typed-field-block>.mb-typed-answer>:is(input,textarea){
  display:block!important;box-sizing:border-box!important;flex:1 1 auto;min-width:0;max-width:100%;margin:0!important;vertical-align:top!important;
 }
+
+/* Native shell must not inflate sentence / letter controls above Gap Fill. */
+html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .mb-builder.mb-student-preview .mb-student-body .mb-sentence-preview :is(.mb-sentence-token,.mb-sentence-slot){
+ box-sizing:border-box!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;
+ min-height:var(--pp-gap-height,32px)!important;height:auto!important;max-height:none!important;
+ padding:3px 10px!important;line-height:1.2!important;border-radius:11px!important;
+ font-size:calc(17px * var(--pp-reading-scale,1))!important;white-space:normal!important;
+}
+html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .mb-builder.mb-student-preview .mb-student-body .mb-letters-preview :is(.mb-sentence-token,.mb-sentence-slot){padding-inline:6px!important;}
