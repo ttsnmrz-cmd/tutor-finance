@@ -554,3 +554,24 @@ body:has([data-pp-app-loader]) .ml-restore-loading{visibility:hidden;}
 
 /* Avoid a flash of placeholders on short material reads. Only the pending workspace is inert. */
 .ml-preview[data-material-opening]{cursor:progress;}.ml-material-skeleton .ml-loading-skeleton{background:var(--card);border-radius:12px;padding:12px;}
+
+/* Compact search toolbar: one icon for each action. The sort icon retains a
+   native select for keyboard access and platform menu behavior. */
+.ml-preview .ml-controls>.ml-search-input-wrap{flex:1 1 190px;}
+.ml-preview .ml-controls>:is(.ml-control-icon,.ml-search-filter-toggle){
+ position:relative!important;display:inline-flex!important;align-items:center;justify-content:center;
+ box-sizing:border-box!important;flex:0 0 42px!important;width:42px!important;min-width:42px!important;
+ height:42px!important;min-height:42px!important;padding:0!important;
+ border:1px solid var(--line)!important;border-radius:11px!important;background:var(--card)!important;color:var(--ink)!important;cursor:pointer;
+}
+.ml-preview .ml-controls>:is(.ml-control-icon,.ml-search-filter-toggle)>svg{width:20px;height:20px;flex:none;}
+.ml-preview .ml-controls>.ml-search-filter-toggle[data-active=true]{background:var(--soft)!important;color:var(--purple)!important;border-color:var(--purple)!important;}
+.ml-preview .ml-controls>.ml-search-filter-toggle>small{position:absolute;top:2px;right:3px;font-size:10px;line-height:1;pointer-events:none;}
+.ml-preview .ml-controls>:is(.ml-control-icon,.ml-search-filter-toggle):hover{background:var(--soft)!important;}
+.ml-preview .ml-controls>:is(.ml-control-icon,.ml-search-filter-toggle):focus-visible,.ml-preview .ml-controls>.ml-sort-icon:focus-within{outline:2px solid var(--purple);outline-offset:2px;}
+.ml-preview .ml-controls>.ml-sort-icon>select{
+ position:absolute!important;inset:0!important;display:block!important;box-sizing:border-box!important;
+ width:100%!important;min-width:0!important;max-width:none!important;height:100%!important;min-height:0!important;
+ padding:0!important;margin:0!important;opacity:0!important;cursor:pointer;
+}
+@media(max-width:550px){.ml-preview .ml-controls>.ml-search-input-wrap{flex:1 1 140px;}}
