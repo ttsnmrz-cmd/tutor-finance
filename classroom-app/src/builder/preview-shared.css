@@ -495,3 +495,19 @@ html[data-theme="dark"] .mb-shared-sync:is([data-status="error"],[data-status="c
 .mb-shared-sync>.mb-sync-retry:focus-visible{outline:2px solid currentColor;outline-offset:-2px}
 .mb-shared-sync>.mb-sync-retry:disabled{opacity:.65;cursor:wait}
 html[data-theme="dark"] .mb-shared-sync>.mb-sync-retry{color:#f59595!important}
+
+/* Sentence/letter response area: clearly distinguish placed tiles from the bank.
+   Always reserve the same space; correctness colors remain on checked tiles. */
+.mb-builder .mb-sentence-slots{
+ box-sizing:border-box;border:1px solid var(--line,#d9dce3);border-radius:12px;padding:8px;min-width:0;
+ background:transparent;
+}
+.mb-builder .mb-sentence-slots[data-answer-filled="true"]{
+ border-color:var(--pp-answer-selected-line,#9262ce);
+ background:color-mix(in srgb,var(--pp-answer-selected-bg,#eee6f8) 44%,transparent);
+}
+.mb-builder .mb-sentence-slots .mb-sentence-slot[data-answer-placed="true"]:not([data-result]){
+ background:var(--pp-answer-selected-bg,#eee6f8)!important;
+ color:var(--pp-answer-selected-ink,#4e2a84)!important;
+ border-color:var(--pp-answer-selected-line,#9262ce)!important;
+}
