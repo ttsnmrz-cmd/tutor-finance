@@ -65,7 +65,7 @@ GRANT EXECUTE ON FUNCTION public.pp_google_calendar_worker_claim(uuid,boolean) T
 GRANT EXECUTE ON FUNCTION public.pp_google_calendar_worker_finish(uuid,uuid,uuid,bigint,text,integer) TO service_role;
 -- Add metadata to the existing access response, without another client request.
 CREATE OR REPLACE FUNCTION public.get_platform_access_state()
-RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path='' AS $
+RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path='' AS $$
 DECLARE m google_calendar_private.teacher_calendar_mode; access_mode text;
 BEGIN
  IF auth.uid() IS NULL THEN RAISE EXCEPTION 'Authentication required' USING ERRCODE='42501'; END IF;
@@ -73,7 +73,7 @@ BEGIN
  SELECT * INTO m FROM google_calendar_private.teacher_calendar_mode WHERE teacher_id=auth.uid();
  RETURN jsonb_build_object('access_status',access_mode,'is_admin',public.platform_admin_is_admin(),
  'calendarSync',CASE WHEN access_mode='active' AND m.mode='google' AND m.setup='active' THEN jsonb_build_object('mode','google','health',m.health,'lastSyncAt',m.last_sync_at,'generation',m.generation) ELSE jsonb_build_object('mode','native') END);
-END $;
+END $$;
 REVOKE ALL ON FUNCTION public.get_platform_access_state() FROM PUBLIC,anon;
 GRANT EXECUTE ON FUNCTION public.get_platform_access_state() TO authenticated;
 COMMIT;
