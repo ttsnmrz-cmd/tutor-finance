@@ -55,6 +55,7 @@ import {GuidedExercisePicker} from '../../src/builder/GuidedExercisePicker.tsx';
 import {BuilderDialog} from '../../src/builder/MaterialBuilder.tsx';
 import {exerciseGuidance,recommendedExerciseOptions} from '../../src/planning/exerciseGuidance.ts';
 import '../../src/builder/builder.css';
+import onestUrl from '../../../legacy/fonts/Onest-Variable.ttf?url';
 import '../../src/builder/preview-shared.css';
 import '../../src/builder/preview-layout.css';
 import productionDialogCss from '../../../legacy/css/classroom-redesign.css?raw';
@@ -77,6 +78,12 @@ function reorder(){const source=rows()[0];source.dispatchEvent(new KeyboardEvent
 let remoteWrites=[],remote={};
 function Shared({student=false}){const [values,setValues]=useState(remote);return React.createElement(LiveAnswerContext.Provider,{value:{student,enabled:true,shuffleSeed:'fixture',values,send:(key,value)=>{remote={...remote,[key]:value};remoteWrites.push([key,value]);setValues(remote)}}},React.createElement(OrderingPreview,{block:saved,teacherHints:!student}));}
 try{
+ const onestFace=new FontFace('Onest','url('+onestUrl+')',{weight:'100 900',style:'normal'});
+ await onestFace.load();document.fonts.add(onestFace);
+ check(onestFace.status==='loaded','self-hosted Onest failed to load');
+ const sample=document.createElement('div');sample.className='mb-builder';sample.innerHTML='<div class="mb-student-text"><em>Урок · Lesson · Zajęcia</em></div>';document.body.append(sample);
+ const em=getComputedStyle(sample.querySelector('em'));
+ check(em.fontFamily.includes('Onest')&&em.fontStyle==='italic'&&Number(em.fontWeight)>=600,'Onest semibold italic missing');sample.remove();
  // Weighted teacher pace must not mistake navigation for completed work.
  {
   const block=(id,minutes,scope='lesson',extra={})=>({...base,id,minutes,scope,...extra});
