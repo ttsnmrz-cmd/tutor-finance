@@ -2036,3 +2036,11 @@ html[data-theme="dark"] .pp-health-page{--health-primary-surface:#443650;--healt
 .pp-health-freshness-row{display:flex;justify-content:space-between;align-items:baseline;gap:4px 8px;flex-wrap:wrap}
 .pp-health-freshness-row small{font-size:10px;font-weight:400}
 .pp-health-billing-toolbar .pp-health-alert-body{max-height:min(65vh,520px);overflow-y:auto;overscroll-behavior:contain}
+
+/* Keep each manual billing label immediately next to its control. */
+.pp-health-summary-panel .pp-health-billing-form{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:20px;align-items:center}
+.pp-health-billing-form>.pp-health-plan-field,.pp-health-billing-form>.pp-health-spend-field,.pp-health-billing-form>.pp-health-billing-field{justify-content:flex-start;gap:6px 9px}
+.pp-health-billing-form>.pp-health-spend-field>.pp-health-toggle-field{margin-right:0}
+.pp-health-spend-status[hidden]{display:none}
+.pp-health-billing-local-note{font-size:11px}
+@container(max-width:640px){.pp-health-summary-panel .pp-health-billing-form{grid-template-columns:minmax(0,1fr)}}

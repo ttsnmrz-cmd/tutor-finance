@@ -538,20 +538,19 @@ function ppHealthBillingBar(data,prefs,overview){
  renderPlan();
  const spend=ppAdminEl('input');spend.type='hidden';spend.name='spend';spend.value=prefs.spend;
  const spendToggle=ppAdminEl('input','pp-health-toggle');spendToggle.type='checkbox';spendToggle.dataset.healthSpend='true';
- const spendField=field('Spend Cap',spendToggle);spendField.classList.add('pp-health-toggle-field');
+ const spendField=field(ppAdminTr('Spend Cap','Лимит расходов (Spend Cap)'),spendToggle);spendField.classList.add('pp-health-toggle-field');
+ spendToggle.title=ppAdminTr('Recorded status only. Change the actual limit in Supabase Billing.','Только записанный статус. Сам лимит меняется в Supabase Billing.');
  const spendGroup=ppAdminEl('div','pp-health-spend-field');
  const spendStatus=ppAdminEl('span','pp-admin-muted pp-health-spend-status');spendStatus.setAttribute('aria-live','polite');
- const spendReset=ppAdminEl('button','pp-health-spend-reset',ppAdminTr('Reset','Сбросить'));spendReset.type='button';spendReset.title=ppAdminTr('Mark Spend Cap as not checked','Отметить Spend Cap как непроверенный');spendReset.setAttribute('aria-label',spendReset.title);
  function renderSpend(){
   const unknown=spend.value==='unknown';
   spendToggle.checked=spend.value==='on';spendToggle.indeterminate=unknown;
   if(unknown)spendToggle.removeAttribute('role');else spendToggle.setAttribute('role','switch');
-  spendStatus.textContent=unknown?ppAdminTr('Not checked','Не проверен'):spend.value==='on'?'ON':'OFF';
-  spendReset.hidden=unknown;
+  spendStatus.textContent=unknown?ppAdminTr('Not checked','Не проверен'):'';
+  spendStatus.hidden=!unknown;
  }
  spendToggle.addEventListener('change',()=>{spend.value=spendToggle.checked?'on':'off';renderSpend();});
- spendReset.addEventListener('click',()=>{spend.value='unknown';renderSpend();spendToggle.focus();});
- spendGroup.append(spendField,spendStatus,spendReset,spend);renderSpend();
+ spendGroup.append(spendField,spendStatus,spend);renderSpend();
  const cost=document.createElement('input');cost.type='number';cost.name='cost';cost.min='0';cost.max='100000';cost.step='0.01';cost.placeholder='35';cost.value=prefs.cost===null?'':String(prefs.cost);
  const renewal=document.createElement('input');renewal.type='date';renewal.name='renewal';renewal.value=prefs.renewal;
  form.append(planGroup,spendGroup,field(ppAdminTr('Estimated USD / month','Оценка USD / мес.'),cost),field(ppAdminTr('Next invoice date','Дата следующего счёта'),renewal));
@@ -566,7 +565,10 @@ function ppHealthBillingBar(data,prefs,overview){
  const link=ppAdminEl('a','pp-health-billing-link',ppAdminTr('Supabase billing ↗','Тариф и оплата Supabase ↗'));link.href='https://supabase.com/dashboard/organizations';link.target='_blank';link.rel='noopener noreferrer';link.title=ppAdminTr('Open Supabase dashboard, choose your organization and Billing','Открыть Supabase, выбрать организацию и Billing');
  const save=ppAdminEl('button','pp-admin-button primary',ppAdminTr('Save','Сохранить'));save.type='submit';
  const err=ppAdminEl('span','pp-admin-muted');err.setAttribute('role','status');
- const actions=ppAdminEl('div','pp-health-billing-actions');actions.append(link,err,save);form.append(actions);
+ const actions=ppAdminEl('div','pp-health-billing-actions');
+ const localNote=ppAdminEl('span','pp-admin-muted pp-health-billing-local-note',ppAdminTr('Display only · saved in this browser','Только отображение · сохраняется в браузере'));
+ localNote.title=ppAdminTr('These settings do not change your Supabase subscription or charges.','Эти настройки не изменяют подписку и оплату Supabase.');
+ actions.append(link,localNote,err,save);form.append(actions);
  function commit(next){
   if(!ppHealthBillingWrite(next)){err.textContent=ppAdminTr('Could not save browser settings','Не удалось сохранить настройки браузера');showSettings(true);return;}
   ppHealthRenderPage();

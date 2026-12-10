@@ -163,7 +163,8 @@ const supabaseClient={supabaseUrl:'https://synthetic.invalid',rpc:async name=>{
   check(row('Log ingestion').querySelector('.pp-health-progress i').style.width==='100%','over-limit bar not capped');
   check(row('Log ingestion').querySelector('.pp-health-percent').textContent==='105%','over-limit percent lost');
   check(panel.querySelector('.pp-health-alerts').textContent.includes('Log ingestion'),'critical warning missing from overview');
-  check(!panel.querySelector('.pp-health-alerts').textContent.includes('Realtime requests'),'stale metric incorrectly reported as a current critical warning');
+  check(![...panel.querySelector('.pp-health-alert-list').children].filter(n=>!n.matches('.pp-health-freshness-group')).some(n=>n.textContent.includes('Realtime requests')),'stale metric incorrectly reported as a current critical warning');
+  check(panel.querySelector('.pp-health-freshness-group[data-freshness=stale]').textContent.includes('Realtime requests'),'stale request missing from diagnostics');
   // Compare reference quotas without rewriting real observations or making requests.
   const beforeCompare=healthCalls;
   const billing=panel.querySelector('.pp-health-billing');
@@ -183,8 +184,8 @@ const supabaseClient={supabaseUrl:'https://synthetic.invalid',rpc:async name=>{
   check(spendToggle.checked&&form.elements.spend.value==='on','Spend Cap toggle did not enable');
   spendToggle.click();
   check(!spendToggle.checked&&form.elements.spend.value==='off','Spend Cap toggle did not disable');
-  form.querySelector('.pp-health-spend-reset').click();
-  check(spendToggle.indeterminate&&form.elements.spend.value==='unknown','Spend Cap reset failed');
+  check(!form.querySelector('.pp-health-spend-reset')&&form.querySelector('.pp-health-spend-status').hidden,'redundant reset or ON/OFF text visible');
+  check(form.querySelector('.pp-health-billing-local-note').textContent.includes('browser'),'manual display disclaimer missing');
   spendToggle.click();
   const planToggle=form.querySelector('[data-health-plan]');
   check(planToggle.indeterminate&&form.elements.plan.value==='unknown','unknown plan not preserved');
