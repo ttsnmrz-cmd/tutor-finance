@@ -55,6 +55,8 @@ import {GuidedExercisePicker} from '../../src/builder/GuidedExercisePicker.tsx';
 import {BuilderDialog} from '../../src/builder/MaterialBuilder.tsx';
 import {exerciseGuidance,recommendedExerciseOptions} from '../../src/planning/exerciseGuidance.ts';
 import '../../src/builder/builder.css';
+import sourceUrl from '../../../legacy/fonts/SourceSans3-Variable.ttf?url';
+import sourceItalicUrl from '../../../legacy/fonts/SourceSans3-Italic-Variable.ttf?url';
 import '../../src/builder/preview-shared.css';
 import '../../src/builder/preview-layout.css';
 import productionDialogCss from '../../../legacy/css/classroom-redesign.css?raw';
@@ -77,6 +79,13 @@ function reorder(){const source=rows()[0];source.dispatchEvent(new KeyboardEvent
 let remoteWrites=[],remote={};
 function Shared({student=false}){const [values,setValues]=useState(remote);return React.createElement(LiveAnswerContext.Provider,{value:{student,enabled:true,shuffleSeed:'fixture',values,send:(key,value)=>{remote={...remote,[key]:value};remoteWrites.push([key,value]);setValues(remote)}}},React.createElement(OrderingPreview,{block:saved,teacherHints:!student}));}
 try{
+ const sourceFace=new FontFace('Source Sans 3','url('+sourceUrl+')',{weight:'200 900',style:'normal'});
+ const sourceItalicFace=new FontFace('Source Sans 3','url('+sourceItalicUrl+')',{weight:'200 900',style:'italic'});
+ await Promise.all([sourceFace.load(),sourceItalicFace.load()]);document.fonts.add(sourceFace);document.fonts.add(sourceItalicFace);
+ check(sourceFace.status==='loaded'&&sourceItalicFace.status==='loaded','self-hosted Source Sans 3 regular/italic failed to load');
+ const sample=document.createElement('div');sample.className='mb-builder';sample.innerHTML='<div class="mb-student-text"><em>Урок · Lesson · Zajęcia</em></div>';document.body.append(sample);
+ const em=getComputedStyle(sample.querySelector('em'));
+ check(em.fontFamily.includes('Source Sans 3')&&em.fontStyle==='italic'&&Number(em.fontWeight)>=600,'Source Sans 3 semibold italic missing');sample.remove();
  // Weighted teacher pace must not mistake navigation for completed work.
  {
   const block=(id,minutes,scope='lesson',extra={})=>({...base,id,minutes,scope,...extra});

@@ -1,7 +1,7 @@
 /* ProfiProfit shared dashboard design system — teacher and student only.
    Classroom editor, modals, landing and lesson exercises are intentionally excluded. */
 :root {
-  --pp-ui-font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --pp-ui-font: "Source Sans 3",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
   --pp-ui-radius-header: 26px;
   --pp-ui-radius-panel: 24px;
   --pp-ui-radius-card: 16px;
@@ -21,7 +21,7 @@
 }
 :is(#teacher-app #teacher-header.app-header, #student-public-view .app-header.student-brand-header)
 .app-header-brand .text-2xl {
-  font-family: var(--pp-ui-font) !important;
+  font-family: var(--pp-brand-font,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif) !important;
 }
 /* Actual production DOM: .native-layout is a DIRECT child of #teacher-app.
    .native-workspace wraps the header only. */
@@ -1719,7 +1719,7 @@ html[data-theme="dark"] :is(.pp-content-skeleton,.pp-startup-skeleton){--pp-skel
 .pp-startup-header{display:flex;align-items:center;justify-content:space-between;min-height:76px;padding:12px 14px;border-radius:26px;margin-bottom:14px;gap:12px}
 .pp-startup-brand{display:flex;align-items:center;gap:12px;min-width:0}
 .pp-startup-brand img{width:50px;height:50px;flex:none}
-.pp-startup-name{font-family:var(--pp-ui-font,system-ui,sans-serif);font-size:24px;font-weight:700}
+.pp-startup-name{font-family:var(--pp-brand-font,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif);font-size:24px;font-weight:700}
 .pp-startup-profile,.pp-startup-nav-item{background:var(--pp-skeleton-fill);border-radius:var(--pp-control-radius,8px);width:40px;height:40px;flex:none}
 .pp-startup-layout{display:grid;grid-template-columns:70px minmax(0,1fr);gap:14px;align-items:start}
 .pp-startup-layout.pp-startup-student{grid-template-columns:minmax(0,1fr)}

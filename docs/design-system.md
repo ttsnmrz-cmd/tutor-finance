@@ -2,6 +2,12 @@
 
 **Initial visual contract — 5 December 2026.** This document records the approved palette and established UI conventions, not a claim that every legacy component already conforms. Apply across the product, including administration and System Health. New patterns and changes to approved standards require product-owner approval.
 
+## Typography (approved 11 December 2026)
+
+- Use self-hosted **Source Sans 3** as the default UI and learning-content font across teacher and student surfaces, landing page, materials, calendar, Classroom, authoring, homework and administration. Keep the existing logo assets and wordmark typography unchanged. Use the shared `--pp-ui-font` token.
+- The variable regular and italic faces supply weights 200–900 and support Latin and Cyrillic. Retain the approved semibold italic (600 + italic) using the native italic face. Preserve monospace for code and fallback for unsupported glyphs, including IPA as needed.
+- Keep existing font sizes, reading scale, line heights and control dimensions. Verify real font loading, RU/EN/PL, IPA, both themes, and wrapping at narrow widths before release. The SIL OFL 1.1 license is stored alongside the font.
+
 ## 1. Color and semantic use
 
 | Role | Value | Use |
