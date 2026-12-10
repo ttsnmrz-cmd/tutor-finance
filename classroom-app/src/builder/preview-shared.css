@@ -526,3 +526,6 @@ html[data-theme] .mb-builder .mb-inline-preview .mb-inline-group .mb-inline-answ
 
 /* Keep touch image-label drags captured by their existing pointer handlers. */
 .mb-builder :is(.mb-image-label-bank button,.mb-image-label-placed){touch-action:none;}
+
+/* Keep the same heading separation in Manual Input and rich authoring. */
+.mb-builder :is(.mb-rich-input,.mb-gap-editable,.mb-inline-editable) :is(h1,h2,h3){margin-block-end:1em!important;}

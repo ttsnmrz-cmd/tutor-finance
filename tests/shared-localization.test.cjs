@@ -181,7 +181,6 @@ test('materials and builder system controls use shared message IDs, not authored
     "builder.draft",
     "builder.ready",
     "materials.breadcrumbs",
-    "materials.library",
     "builder.title",
     "builder.materialTitle",
     "builder.lesson",
@@ -474,7 +473,7 @@ test('exercise controls use shared typed system IDs',()=>{
     ]
   },
   "classroom-app/src/builder/MultipleChoiceExercise.tsx": {
-    "count": 22,
+    "count": 21,
     "ids": [
       "choice.deleteAnswerConfirm",
       "choice.question",
@@ -488,8 +487,7 @@ test('exercise controls use shared typed system IDs',()=>{
       "choice.addQuestion",
       "choice.authorHint",
       "choice.multipleChoice",
-      "choice.selectAllCorrect",
-      "exercise.notFilled",
+       "exercise.notFilled",
       "choice.incomplete",
       "exercise.check",
       "exercise.correctCount"

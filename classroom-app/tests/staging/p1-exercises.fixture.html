@@ -1135,6 +1135,7 @@ try{
   flushSync(()=>button('Manual Input').click());check(saved===block,'opening word bulk modified existing data');
   mount(React.createElement(LettersPreview,{key:'styled-word-preview',block:saved}));
   check(holder.querySelector('.mb-letter-hint strong')?.textContent==='An animal','old word hint format missing in preview');
+  check(holder.querySelector('.mb-sentence-task-heading .mb-letter-hint'),'word hint must share the number row');
   check(holder.querySelectorAll('[data-sentence-token]').length===3,'word hint style altered letter count');
   check(holder.querySelector('.mb-sentence-task-heading [data-hint-icon]')?.textContent==='🐈‍⬛','word hint icon missing');
  }
@@ -1936,7 +1937,13 @@ try{
    }
   }finally{sheet.remove();if(oldTheme===null)document.documentElement.removeAttribute('data-theme');else document.documentElement.setAttribute('data-theme',oldTheme);}
  }
- // Ordinary Reading and instructions must keep a compact rhythm, including callout text.
+ // Authored headings retain a separate gap after the heading, at every reading scale.
+ {
+  mount(React.createElement('div',{className:'mb-builder mb-student-preview'},React.createElement('div',{className:'mb-student-body'},React.createElement('div',{className:'mb-combined-element'},React.createElement('div',{className:'mb-typed-gap-text'},React.createElement('h2',null,'Translate'),React.createElement('p',null,'First sentence.'))))));
+  const body=holder.querySelector('.mb-student-body'),heading=body.querySelector('h2');
+  for(const size of [100,120,140]){body.dataset.previewTextSize=String(size);const style=getComputedStyle(heading);check(parseFloat(style.marginBottom)>=parseFloat(style.fontSize)-1,'heading gap too small');}
+ }
+ // Ordinary Reading and instructions use the shared reading rhythm, including callout text.
  {
   const html='<p><strong>Read the story carefully.</strong><br>Then answer the questions.</p><p>Second paragraph.</p><div data-callout="remember"><p>Remember the rule.</p><ul><li>First example</li><li>Second example</li></ul></div><table><tbody><tr><td>Example</td></tr></tbody></table>';
   for(const kind of ['mb-student-text','mb-student-instruction','mb-preview-text']){
