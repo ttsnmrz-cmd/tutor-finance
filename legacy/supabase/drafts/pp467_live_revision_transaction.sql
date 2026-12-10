@@ -78,7 +78,7 @@ BEGIN
  IF NOT FOUND THEN RAISE EXCEPTION 'Source revision changed' USING ERRCODE='PT409'; END IF;
  -- Capture inherited state before switching the effective material, so a
  -- participant who has not yet written progress does not lose unrelated answers.
- IF changed AND jsonb_array_length(planned->'retired')>0
+ IF changed
  AND to_regprocedure('public.previous_snapshot_state(uuid,uuid,uuid)') IS NOT NULL THEN
   EXECUTE $q$INSERT INTO public.live_snapshot_progress(session_id,snapshot_id,student_id,state)
   SELECT $1,$2,lp.student_id,prior.state FROM public.live_session_participants lp
