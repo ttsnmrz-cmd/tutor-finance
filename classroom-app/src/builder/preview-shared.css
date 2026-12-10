@@ -125,7 +125,7 @@ html[data-theme="dark"] .mb-builder.mb-student-preview .mb-preview-pointer:has(#
 
 
 /* True/False: teacher hint mirrors inline gaps; result colors appear only after Check. */
-.mb-builder .mb-tf-preview .mb-tf-statement{align-items:baseline}
+.mb-builder .mb-tf-preview .mb-tf-statement{align-items:center!important}
 .mb-builder .mb-tf-preview .mb-tf-number{font:inherit!important;font-size:inherit!important;font-weight:400!important;color:#6b7280!important;line-height:inherit!important}
 .mb-builder .mb-tf-preview .mb-tf-buttons button.mb-teacher-tf-correct{
  background:var(--card)!important;color:var(--ink)!important;
@@ -579,8 +579,10 @@ html[data-theme="dark"] .mb-selection-popup button.mb-gap-size-option[aria-press
 html[data-theme="dark"] .mb-builder .mb-sentence-preview .mb-sentence-task{
  background:color-mix(in srgb,var(--card-bg,#2d2637) 94%,var(--text-color,#f0eafa));
 }
-.mb-builder .mb-sentence-preview .mb-sentence-slots{flex:1 1 12em;max-width:100%;}
-.mb-builder .mb-sentence-preview .mb-sentence-bank{flex:1 0 100%;max-width:100%;}
+.mb-builder .mb-sentence-preview .mb-sentence-slots{flex:1 1 100%;max-width:100%;}
+.mb-builder .mb-sentence-preview .mb-sentence-bank{flex:1 1 12em;max-width:100%;}
+.mb-builder .mb-letters-preview .mb-sentence-task-heading{flex:1 0 100%;}
+.mb-builder .mb-letters-preview .mb-sentence-bank{flex:1 1 100%;}
 .mb-builder .mb-sentence-preview :is(.mb-sentence-bank,.mb-sentence-slots){
  box-sizing:border-box;padding:var(--pp-box-space);gap:var(--pp-box-space);align-items:center;border-radius:12px;
  min-height:calc(var(--pp-gap-height,32px) + 2 * var(--pp-box-space) + 2px);
@@ -616,3 +618,6 @@ html[data-theme="dark"] .mb-builder .mb-sentence-preview .mb-sentence-task{
 }
 .mb-builder.mb-student-preview .mb-student-body .mb-image-label-bank>button :is(span,b,strong,i,em,u,s,del){line-height:1.2!important;}
 .mb-builder.mb-student-preview .mb-student-body input.mb-free-answer-field[data-answer-size="long"]{margin-inline:0!important;}
+
+/* More breathing room inside full answer cards, without enlarging inline gaps. */
+.mb-builder.mb-student-preview .mb-student-body :is(.mb-columns-preview .mb-column-token,.mb-matching-preview .mb-match-card){padding-block:var(--pp-answer-padding-block,7px)!important;}
