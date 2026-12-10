@@ -150,9 +150,19 @@ const supabaseClient={supabaseUrl:'https://synthetic.invalid',rpc:async name=>{
   check(ppHealthPercent(2.896/1*100)==='289.6%','quota percentage rounded incorrectly');
   if(innerWidth>=1200){
     const small=ppHealthOverview({measured_at:now,observations:{egress_uncached:{value:120,quota:100,measured_at:now,reset_at:reset},logs_ingest:{value:250,quota:100,measured_at:now,reset_at:reset},fair_use:{event_at:deadline,measured_at:now}}});
-    panel.querySelector('.pp-health-dashboard').append(small);
-    check(small.querySelector('.pp-health-alerts').getBoundingClientRect().height<=42,'two-warning overview should fit compact row');
-    small.remove();
+    const testToolbar=ppAdminEl('div','pp-health-billing-toolbar');
+    testToolbar.append(small);
+    panel.querySelector('.pp-health-dashboard').append(testToolbar);
+    const disclosure=small.querySelector('.pp-health-alert-disclosure');
+    const summary=small.querySelector('.pp-health-alert-summary');
+    const alertBody=small.querySelector('.pp-health-alert-body');
+    const collapsedHeight=testToolbar.getBoundingClientRect().height;
+    check(summary.getBoundingClientRect().height<=42,'two-warning summary should fit compact row');
+    check(getComputedStyle(alertBody).display==='none','collapsed warning details visible');
+    disclosure.open=true;
+    check(Math.abs(testToolbar.getBoundingClientRect().height-collapsedHeight)<2,'warning details increased toolbar height');
+    check(alertBody.querySelector('.pp-health-freshness-group[data-freshness=missing]'),'missing diagnostics not available');
+    testToolbar.remove();
   }
   check(panel.querySelectorAll('.pp-health-card.quota [data-metric]').length===10,'quota grid metric count');
   check(row('Log query').querySelector('.pp-health-percent').textContent==='78.3%','log query quota');
@@ -163,7 +173,8 @@ const supabaseClient={supabaseUrl:'https://synthetic.invalid',rpc:async name=>{
   check(row('Log ingestion').querySelector('.pp-health-progress i').style.width==='100%','over-limit bar not capped');
   check(row('Log ingestion').querySelector('.pp-health-percent').textContent==='105%','over-limit percent lost');
   check(panel.querySelector('.pp-health-alerts').textContent.includes('Log ingestion'),'critical warning missing from overview');
-  check(!panel.querySelector('.pp-health-alerts').textContent.includes('Realtime requests'),'stale metric incorrectly reported as a current critical warning');
+  check(![...panel.querySelector('.pp-health-alert-list').children].filter(n=>!n.matches('.pp-health-freshness-group')).some(n=>n.textContent.includes('Realtime requests')),'stale metric incorrectly reported as a current critical warning');
+  check(panel.querySelector('.pp-health-freshness-group[data-freshness=stale]').textContent.includes('Realtime requests'),'stale request missing from diagnostics');
   // Compare reference quotas without rewriting real observations or making requests.
   const beforeCompare=healthCalls;
   const billing=panel.querySelector('.pp-health-billing');
@@ -183,8 +194,8 @@ const supabaseClient={supabaseUrl:'https://synthetic.invalid',rpc:async name=>{
   check(spendToggle.checked&&form.elements.spend.value==='on','Spend Cap toggle did not enable');
   spendToggle.click();
   check(!spendToggle.checked&&form.elements.spend.value==='off','Spend Cap toggle did not disable');
-  form.querySelector('.pp-health-spend-reset').click();
-  check(spendToggle.indeterminate&&form.elements.spend.value==='unknown','Spend Cap reset failed');
+  check(!form.querySelector('.pp-health-spend-reset')&&form.querySelector('.pp-health-spend-status').hidden,'redundant reset or ON/OFF text visible');
+  check(form.querySelector('.pp-health-billing-local-note').textContent.includes('browser'),'manual display disclaimer missing');
   spendToggle.click();
   const planToggle=form.querySelector('[data-health-plan]');
   check(planToggle.indeterminate&&form.elements.plan.value==='unknown','unknown plan not preserved');
@@ -193,7 +204,11 @@ const supabaseClient={supabaseUrl:'https://synthetic.invalid',rpc:async name=>{
   planToggle.click();
   form.elements.cost.value='35';form.elements.renewal.value='2030-01-02';
   check(billing.querySelector('.pp-health-billing-actions .pp-health-billing-link').target==='_blank','billing link must open separately');
-  check(!billing.querySelector('.pp-health-billing-help').open,'billing explanation takes permanent space');
+  const quotaHelp=panel.querySelector('.pp-health-quota-heading .pp-health-billing-help');
+  check(quotaHelp&&!quotaHelp.open&&!billing.querySelector('.pp-health-billing-help'),'comparison help not beside quota title');
+  check(quotaHelp.querySelector('.pp-health-billing-note').textContent.includes('history comparison period'),'history selector meaning missing');
+  check(ppHealthGroups.flatMap(g=>g[1]).every(m=>ppHealthMetricDescriptions[m[0]]?.length===2),'metric descriptions incomplete');
+  check(row('Database size').querySelector('.pp-health-tip-description').textContent.includes('PostgreSQL'),'resource description missing');
   check(billing.closest('.pp-health-summary-panel')?.querySelector('.pp-health-alerts'),'billing and alerts not grouped');
   form.dispatchEvent(new Event('submit',{bubbles:true,cancelable:true}));
   check(healthCalls===beforeCompare,'saving preferences queried Supabase');
@@ -212,6 +227,15 @@ const supabaseClient={supabaseUrl:'https://synthetic.invalid',rpc:async name=>{
   check(!actualEgress.querySelector('.pp-health-card-details').open,'card must start compact');
   check(actualEgress.querySelector('.pp-health-limit').contains(actualEgress.querySelector('.pp-health-number')),'primary amount not inline');
   check(!actualEgress.querySelector('.pp-health-card-trigger').textContent,'visible disclosure arrow');
+  const quotaInfo=actualEgress.querySelector('.pp-health-quick-indicator');
+  check(quotaInfo?.textContent==='ⓘ'&&quotaInfo.nextElementSibling?.classList.contains('pp-health-quick-tip'),'quota info tooltip missing');
+  check(quotaInfo.nextElementSibling.querySelector('.pp-health-tip-description').textContent.includes('cache'),'quota description missing');
+  quotaInfo.click();check(actualEgress.querySelector('.pp-health-card-details').open,'info click did not expand');
+  quotaInfo.click();check(!actualEgress.querySelector('.pp-health-card-details').open,'info click did not collapse');
+  const freshness=ppHealthOverview({measured_at:now,database_bytes:1,storage_bytes:1,observations:{egress_uncached:{value:1,quota:100,measured_at:past,reset_at:reset}}});
+  check(freshness.querySelector('.pp-health-freshness-count[data-freshness=stale]').textContent.startsWith('1 '),'stale count not separated');
+  check(freshness.querySelector('.pp-health-freshness-group[data-freshness=stale] .pp-health-freshness-row').textContent.includes('Uncached egress'),'stale metric missing from list');
+  check(freshness.querySelector('.pp-health-freshness-group[data-freshness=missing] .pp-health-freshness-row'),'missing metrics list absent');
   check(!actualEgress.querySelector('.pp-health-quick-flag'),'redundant calculation line');
   check(row('Database quota').dataset.quickStatus==='unavailable','missing disk data must be muted');
   actualEgress.querySelector('dt').click();check(actualEgress.querySelector('.pp-health-card-details').open,'card click did not expand');
