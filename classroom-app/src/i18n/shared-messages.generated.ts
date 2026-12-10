@@ -836,8 +836,10 @@ export const sharedMessages = {
     "game.emojiPeople": "People",
     "game.emojiClothes": "Clothes",
     "game.emojiSports": "Sports",
-    "live.existingChangesSourceOnly": "Changes to existing exercises were saved to the library only; the current lesson keeps its original exercises and student answers. New visible exercises can still be added.",
-    "live.additionsUnavailableSourceOnly": "The material is saved, but this server does not support adding new exercises to an active lesson. Return to the lesson without adding them?"
+    "live.existingChangesSourceOnly": "Edits to existing exercises are saved to the library only. In this lesson, those exercises and the student's answers stay unchanged.",
+    "live.additionsUnavailableSourceOnly": "The material is saved. New exercises cannot be added to this lesson right now. Return without them?",
+    "live.continueEditing": "Continue editing",
+    "live.newExercisesWillBeAdded": "New visible exercises will be added if the lesson supports additions."
   },
   "ru": {
     "navigation.dashboard": "Главная",
@@ -1675,8 +1677,10 @@ export const sharedMessages = {
     "game.emojiPeople": "Люди",
     "game.emojiClothes": "Одежда",
     "game.emojiSports": "Спорт",
-    "live.existingChangesSourceOnly": "Изменения существующих упражнений сохранены только в библиотеке: текущий урок сохраняет исходные упражнения и ответы ученика. Новые видимые упражнения можно добавить.",
-    "live.additionsUnavailableSourceOnly": "Материал сохранён, но сервер пока не поддерживает добавление новых упражнений в активный урок. Вернуться к уроку без их добавления?"
+    "live.existingChangesSourceOnly": "Изменения существующих упражнений сохранены в библиотеке. В текущем уроке эти упражнения и ответы ученика останутся без изменений.",
+    "live.additionsUnavailableSourceOnly": "Материал сохранён. Сейчас добавить новые упражнения в текущий урок невозможно. Вернуться без них?",
+    "live.continueEditing": "Продолжить редактирование",
+    "live.newExercisesWillBeAdded": "Новые видимые упражнения будут добавлены, если урок поддерживает добавление."
   },
   "pl": {
     "navigation.dashboard": "Pulpit",
@@ -2514,8 +2518,10 @@ export const sharedMessages = {
     "game.emojiPeople": "Ludzie",
     "game.emojiClothes": "Ubrania",
     "game.emojiSports": "Sport",
-    "live.existingChangesSourceOnly": "Zmiany istniejących ćwiczeń zapisano tylko w bibliotece; trwająca lekcja zachowuje dotychczasowe ćwiczenia i odpowiedzi ucznia. Nowe widoczne ćwiczenia nadal można dodać.",
-    "live.additionsUnavailableSourceOnly": "Materiał zapisano, ale serwer nie obsługuje dodawania ćwiczeń do trwającej lekcji. Wrócić do lekcji bez ich dodawania?"
+    "live.existingChangesSourceOnly": "Zmiany istniejących ćwiczeń zapisano w bibliotece. W trwającej lekcji te ćwiczenia i odpowiedzi ucznia pozostaną bez zmian.",
+    "live.additionsUnavailableSourceOnly": "Materiał zapisano. Nie można teraz dodać nowych ćwiczeń do tej lekcji. Wrócić bez nich?",
+    "live.continueEditing": "Kontynuuj edycję",
+    "live.newExercisesWillBeAdded": "Nowe widoczne ćwiczenia zostaną dodane, jeśli lekcja obsługuje dodawanie."
   }
 } as const;
 export type SharedMessageId = keyof typeof sharedMessages.en;
