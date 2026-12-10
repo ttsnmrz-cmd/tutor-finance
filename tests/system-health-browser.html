@@ -177,6 +177,8 @@ const supabaseClient={supabaseUrl:'https://synthetic.invalid',rpc:async name=>{
   for(const theme of ['light','dark']){
     document.documentElement.dataset.theme=theme;
     check(getComputedStyle(lower).backgroundColor!==getComputedStyle(actualEgress).backgroundColor,'comparison background matches main card in '+theme);
+    check(parseFloat(getComputedStyle(actualEgress.querySelector('.pp-health-percent')).fontSize)>parseFloat(getComputedStyle(lower.querySelector('.pp-health-reference strong')).fontSize),'current plan percentage must be visually primary in '+theme);
+    check(actualEgress.querySelector('.pp-health-progress').getBoundingClientRect().height>lower.querySelector('.pp-health-reference-progress').getBoundingClientRect().height,'current plan bar must be thicker in '+theme);
     const outer=actualEgress.getBoundingClientRect(),inner=lower.getBoundingClientRect();
     check(inner.left>=outer.left-1&&inner.right<=outer.right+1&&inner.bottom<=outer.bottom+1,'comparison panel overflows in '+theme);
   }
