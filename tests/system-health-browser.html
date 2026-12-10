@@ -167,8 +167,16 @@ const supabaseClient={supabaseUrl:'https://synthetic.invalid',rpc:async name=>{
   // Compare reference quotas without rewriting real observations or making requests.
   const beforeCompare=healthCalls;
   const billing=panel.querySelector('.pp-health-billing');
-  billing.querySelector('.pp-health-billing-settings>summary').click();
+  const gear=billing.querySelector('.pp-health-settings-icon'),toolbar=billing.querySelector('.pp-health-billing-toolbar');
+  const gearBefore=gear.getBoundingClientRect();
+  check(toolbar.contains(gear)&&toolbar.contains(billing.querySelector('.pp-health-top')),'settings and warnings not in toolbar');
+  gear.click();
   const form=billing.querySelector('form');
+  const gearAfter=gear.getBoundingClientRect();
+  check(gear.getAttribute('aria-expanded')==='true'&&!form.closest('.pp-health-billing-settings').hidden,'settings did not open');
+  check(Math.abs(gearAfter.top-gearBefore.top)<2&&Math.abs(gearAfter.left-gearBefore.left)<2,'gear moved when settings opened');
+  gear.click();check(form.closest('.pp-health-billing-settings').hidden,'settings did not close');
+  gear.click();
   const spendToggle=form.querySelector('[data-health-spend]');
   check(spendToggle.indeterminate&&form.elements.spend.value==='unknown','unknown Spend Cap not preserved');
   spendToggle.click();
