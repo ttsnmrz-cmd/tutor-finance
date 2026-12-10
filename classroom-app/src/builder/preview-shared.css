@@ -149,6 +149,9 @@ html[data-theme="dark"] .mb-builder.mb-student-preview .mb-preview-pointer:has(#
 }
 .mb-builder :is(.mb-order-row,.mb-order-editor-item).mb-drop-before::before{top:-6px}
 .mb-builder :is(.mb-order-row,.mb-order-editor-item).mb-drop-after::after{bottom:-6px}
+/* A light violet insertion marker remains readable on dark lesson cards. */
+html[data-theme="dark"] .mb-builder .mb-order-row.mb-drop-before::before,
+html[data-theme="dark"] .mb-builder .mb-order-row.mb-drop-after::after{background:var(--pp-answer-selected-line,#c8a9ee);}
 .mb-builder :is(.mb-order-row,.mb-order-editor-item).mb-drop-before{box-shadow:0 -8px 16px rgba(78,42,132,.08)}
 .mb-builder :is(.mb-order-row,.mb-order-editor-item).mb-drop-after{box-shadow:0 8px 16px rgba(78,42,132,.08)}
 
