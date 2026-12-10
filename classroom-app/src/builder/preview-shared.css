@@ -582,7 +582,7 @@ html[data-theme="dark"] .mb-selection-popup button.mb-gap-size-option[aria-press
  color:var(--muted,var(--text-color,#686e7a));
 }
 .mb-builder .mb-sentence-preview .mb-sentence-task-body{
- display:grid;gap:var(--pp-box-space);min-width:0;padding:var(--pp-box-space);
+ display:grid;grid-template-columns:minmax(0,1fr) 24px;gap:var(--pp-box-space);min-width:0;padding:var(--pp-box-space);
  border:1px solid var(--line,#d9dce3);border-radius:12px;
  background:color-mix(in srgb,var(--card-bg,#fff) 94%,var(--text-color,#393247));
 }
@@ -593,7 +593,20 @@ html[data-theme="dark"] .mb-builder .mb-sentence-preview .mb-sentence-task-body{
  font-size:calc(18px * var(--pp-reading-scale,1));font-weight:600;line-height:1.4!important;
  color:var(--ink,var(--text-color,inherit))!important;overflow-wrap:anywhere;margin:0!important;
 }
-.mb-builder .mb-sentence-preview .mb-sentence-task-status{justify-self:end;font-size:.85em;}
+.mb-builder .mb-sentence-preview .mb-sentence-task-body>.mb-sentence-bank{grid-column:1;grid-row:1;}
+.mb-builder .mb-sentence-preview .mb-sentence-task-body>.mb-sentence-slots{grid-column:1/-1;grid-row:2;}
+.mb-builder .mb-sentence-preview .mb-sentence-task-body>.mb-letter-hint{grid-column:1;grid-row:1;}
+.mb-builder .mb-sentence-preview .mb-sentence-task-body:has(>.mb-letter-hint)>.mb-sentence-bank{grid-column:1/-1;grid-row:2;}
+.mb-builder .mb-sentence-preview .mb-sentence-task-body:has(>.mb-letter-hint)>.mb-sentence-slots{grid-row:3;}
+.mb-builder .mb-sentence-preview .mb-sentence-task-status{
+ grid-column:2;grid-row:1;align-self:start;justify-self:end;
+ display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;
+ width:24px;height:24px;font-size:20px;line-height:1;font-weight:600;color:var(--muted);
+}
+.mb-builder .mb-sentence-preview .mb-sentence-task-status[data-state="correct"]{color:#267343;}
+.mb-builder .mb-sentence-preview .mb-sentence-task-status[data-state="incorrect"]{color:#b33b42;}
+html[data-theme="dark"] .mb-builder .mb-sentence-preview .mb-sentence-task-status[data-state="correct"]{color:#93d6a5;}
+html[data-theme="dark"] .mb-builder .mb-sentence-preview .mb-sentence-task-status[data-state="incorrect"]{color:#f29ba2;}
 .mb-builder .mb-sentence-preview .mb-sentence-task :is(.mb-sentence-bank,.mb-sentence-slots){
  display:flex!important;flex-wrap:wrap!important;justify-content:flex-start!important;align-items:center;
  box-sizing:border-box;min-width:0;max-width:100%;width:100%;height:auto;
