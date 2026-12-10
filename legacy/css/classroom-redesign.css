@@ -1299,9 +1299,9 @@ html[data-theme="dark"] #teacher-app .mb-builder.mb-student-preview .mb-preview-
 
 /* Compact teacher toolbar: timer belongs to the right-hand tool group. */
 #teacher-app .mb-builder.mb-student-preview .mb-preview-tools-row:has(.mb-preview-timer){display:flex!important;flex-wrap:wrap!important;align-items:center;gap:8px 10px!important}
-#teacher-app .mb-preview-tools-row:has(.mb-preview-timer)>.mb-preview-controls{display:flex!important;flex-wrap:nowrap!important;align-items:center;justify-content:flex-end;margin-left:auto!important;max-width:100%;gap:8px}
+#teacher-app .mb-builder.mb-student-preview .mb-preview-tools-row:has(.mb-preview-timer)>.mb-preview-controls{display:flex!important;flex:0 0 auto!important;flex-wrap:wrap!important;align-items:center;justify-content:flex-end!important;margin-inline-start:auto!important;margin-inline-end:0!important;max-width:100%;gap:8px}
 #teacher-app .mb-preview-controls>.mb-preview-timer{flex:0 0 auto;flex-wrap:nowrap!important;white-space:nowrap;margin:0!important}
-@container (max-width:650px){#teacher-app .mb-preview-tools-row:has(.mb-preview-timer)>.mb-preview-controls{flex-wrap:wrap!important;justify-content:flex-end;width:100%}}
+@container (max-width:650px){#teacher-app .mb-builder.mb-student-preview .mb-preview-tools-row:has(.mb-preview-timer)>.mb-preview-controls{flex-wrap:wrap!important;justify-content:flex-end!important;width:100%!important}}
 
 /* Keep homework pagination visible even when the exercise content scrolls. */
 #student-live-material[data-mode="homework"] .mb-student-card>.mb-preview-footer{display:flex!important;flex-shrink:0!important}
