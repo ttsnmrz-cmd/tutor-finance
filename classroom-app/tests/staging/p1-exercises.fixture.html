@@ -1881,7 +1881,11 @@ try{
      body.dataset.previewTextSize=String(size);
      const options=paragraph.querySelectorAll('.mb-inline-answer-option');
      const style=getComputedStyle(options[0]);
-     check(style.display==='inline-block'||style.display==='inline flow-root','inline choice must reserve its full box');
+     // Hint anchors are inline-flex; CSS blockifies their flex children.
+     // Accept that computed display only in a flex anchor, and still measure the actual gaps.
+     const groupStyle=getComputedStyle(options[0].closest('.mb-inline-group'));
+     const fullBox=['inline-block','inline flow-root'].includes(style.display)||(['inline-flex','flex'].includes(groupStyle.display)&&['block','flow-root'].includes(style.display));
+     check(fullBox,'inline choice must reserve its full box: '+JSON.stringify({display:style.display,group:groupStyle.display}));
      check(parseFloat(style.marginTop)>=parseFloat(style.fontSize)*.27&&parseFloat(style.marginBottom)>=parseFloat(style.fontSize)*.27,'inline spacing overridden');
      const before=geometry(paragraph,'.mb-inline-answer-option');
      flushSync(()=>options[0].click());
