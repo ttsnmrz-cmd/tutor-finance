@@ -2029,7 +2029,7 @@ html[data-theme="dark"] .pp-health-page{--health-primary-surface:#443650;--healt
 .pp-health-quick-indicator:focus-visible+.pp-health-quick-tip{display:block}
 @media(hover:hover){.pp-health-quick-indicator:hover+.pp-health-quick-tip{display:block}}
 .pp-health-freshness-count{color:var(--health-muted);white-space:nowrap}
-.pp-health-freshness-count[data-freshness=stale]{color:var(--health-warning)}
+.pp-health-freshness-count[data-freshness=stale]{color:var(--health-muted)}
 .pp-health-freshness-group{display:grid;gap:4px;padding-top:7px;border-top:1px solid var(--health-border);font-size:11px;color:var(--health-muted)}
 .pp-health-freshness-group>strong{color:inherit;font-size:12px}
 .pp-health-freshness-group[data-freshness=stale]>strong{color:var(--health-warning)}

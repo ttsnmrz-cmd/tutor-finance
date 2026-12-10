@@ -142,7 +142,7 @@ const supabaseClient={supabaseUrl:'https://synthetic.invalid',rpc:async name=>{
   check(normal.querySelector('.pp-health-alert-icon').textContent==='i'&&normal.querySelector('.pp-health-alert-normal').textContent.includes('Incomplete monitoring data'),'incomplete monitoring misleadingly shown as healthy');
   const staleUsage={measured_at:now,observations:{logs_ingest:{value:2896000000,quota:1000000000,measured_at:past,reset_at:reset}}};
   const staleOverview=ppHealthOverview(staleUsage);
-  check(staleOverview.querySelector('.pp-health-alerts').dataset.severity==='critical'&&staleOverview.textContent.includes('289.6%')&&staleOverview.textContent.includes('last known'),'stale exceeded quota hidden');
+  check(staleOverview.querySelector('.pp-health-alerts').dataset.severity==='normal'&&staleOverview.textContent.includes('289.6%')&&staleOverview.textContent.includes('last known'),'stale quota must stay historical and neutral');
   const staleRow=ppHealthRow(staleUsage,ppHealthGroups[1][1].find(x=>x[0]==='logs_ingest'));
   check(staleRow.querySelector('.pp-health-progress').dataset.status==='exceeded'&&staleRow.textContent.includes('Stale')&&staleRow.textContent.includes(ppAdminDate(past)),'stale quota row missing warning or timestamp');
   const oldPeriod=ppHealthOverview({measured_at:now,observations:{logs_ingest:{...staleUsage.observations.logs_ingest,reset_at:new Date(Date.parse(now)-86400000).toISOString()}}});
@@ -251,7 +251,7 @@ const supabaseClient={supabaseUrl:'https://synthetic.invalid',rpc:async name=>{
   }
   if(initialTheme===undefined)delete document.documentElement.dataset.theme;else document.documentElement.dataset.theme=initialTheme;
   check(row('Log ingestion').querySelector('.pp-health-recorded-note').dataset.snapshotStatus==='exceeded','recorded alert lost');
-  check(panel.querySelector('.pp-health-alerts').textContent.includes('Recorded snapshot'),'old alert not distinguished');
+  check(!panel.querySelector('.pp-health-alerts').textContent.includes('Log ingestion'),'old Free alert leaked into Pro overview');
   check(row('Database quota').textContent.includes('provisioned disk'),'Pro disk confused with database bytes');
   check(!row('Database quota').querySelector('.pp-health-value > .pp-health-progress')&&row('Database quota').querySelector('.pp-health-number').textContent==='—','Pro disk must not have inferred usage bar or amount');
   check(row('Log query').textContent.includes('scales'),'Pro log query dynamic allowance not explained');
@@ -261,6 +261,18 @@ const supabaseClient={supabaseUrl:'https://synthetic.invalid',rpc:async name=>{
   check(realRow.querySelector('.pp-health-percent').textContent==='1.2%'&&!realRow.querySelector('.pp-health-recorded-note'),'matching fresh quota not retained');
   check(realRow.querySelector('.pp-health-reference strong').textContent==='60%','alternative percentage incorrect');
   const estimateOnly={measured_at:now,observations:{egress_uncached:{value:6000000000,quota:250000000000,measured_at:now,reset_at:reset}}};
+  // Current plan, not the alternative or stored historical limit, drives both alert surfaces.
+  const onlyFreeOver={observations:{logs_ingest:{value:2896000000,quota:1000000000,measured_at:now,reset_at:reset}}};
+  check(ppHealthSidebarProblems(onlyFreeOver,null,Date.now(),'Pro').length===0,'old Free overage raised Pro sidebar alarm');
+  check(ppHealthOverview(onlyFreeOver,'Pro').querySelector('.pp-health-alerts').dataset.severity==='normal','old Free overage raised Pro overview alarm');
+  check(ppHealthSidebarProblems(onlyFreeOver,null,Date.now(),'Free').some(p=>p.level==='critical'),'return to Free lost genuine quota alarm');
+  check(ppHealthSidebarProblems(staleUsage,null,Date.now(),'Pro').some(p=>p.level==='unknown')&&!ppHealthSidebarProblems(staleUsage,null,Date.now(),'Pro').some(p=>p.level!=='unknown'),'stale usage alarm not neutral');
+  const currentPro={observations:{logs_ingest:{value:16000000000,quota:20000000000,measured_at:now,reset_at:reset}}};
+  check(ppHealthSidebarProblems(currentPro,null,Date.now(),'Pro').some(p=>p.level==='critical')&&ppHealthOverview(currentPro,'Pro').querySelector('.pp-health-alerts').dataset.severity==='critical','fresh matching Pro 80% alarm lost');
+  const proWarning={observations:{logs_ingest:{...currentPro.observations.logs_ingest,value:12000000000}}};
+  check(ppHealthSidebarProblems(proWarning,null,Date.now(),'Pro').some(p=>p.level==='warning'),'fresh Pro 60% warning lost');
+  const backupRisk={observations:{...onlyFreeOver.observations,backup_database:{event_at:past,measured_at:now}}};
+  check(ppHealthSidebarProblems(backupRisk,null,Date.now(),'Pro').some(p=>p.level==='critical'&&p.label.includes('backup')),'Pro switch hid overdue backup');
   const estimateOverview=ppHealthOverview(estimateOnly,'Free');
   check(estimateOverview.querySelector('.pp-health-alerts').dataset.severity==='warning'&&estimateOverview.textContent.includes('Estimate 120%'),'estimated Free overage not surfaced separately');
   check(ppHealthBillingRead().spend==='on','Spend Cap toggle not saved');
