@@ -2034,6 +2034,29 @@ try{
   }
   check(bank.querySelector('.mb-drag-bank-empty')&&Math.abs(bank.getBoundingClientRect().height-initial)<=1,'single-row bank must retain its height when empty');
  }
+ // Compact single-line answer rows and long-text wrapping use one height standard.
+ {
+  const block={...base,id:'compact-choice',type:'text',choiceMode:'multiple_choice',items:[{prompt:'Choose.',options:['Yes','No','A much longer option that must wrap without clipping when the available width becomes narrow.'],expected:'Yes',choiceAnswerIndex:0}]};
+  const columns={...base,id:'compact-columns',type:'text',choiceMode:'free_columns',columns:[{id:'a',title:'A'},{id:'b',title:'B'}],items:[{columnWordId:'w1',prompt:'One',expected:'a'}]};
+  const tf={...base,id:'compact-tf',type:'true_false',items:[{prompt:'It is sunny.',expected:'True'}]};
+  const order={...base,id:'compact-order',items:[{prompt:'First'},{prompt:'Second'}]};
+  const gap={...base,id:'compact-gap',type:'gaps',content:'We ____ home.',items:[{prompt:'walk',expected:'walk'}]};
+  const previews=[[gap,ExercisePresentation],[order,OrderingPreview],[tf,TrueFalsePreview],[block,MultipleChoicePreview],[columns,ColumnsPreview]];
+  mount(React.createElement('div',{className:'mb-builder mb-student-preview'},React.createElement('div',{className:'mb-student-body'},previews.map(([block,Component])=>React.createElement('div',{className:'mb-combined-element',key:block.id},React.createElement(Component,{block,teacherHints:false}))))));
+  const body=holder.querySelector('.mb-student-body');
+  for(const size of [100,120,140]){
+   body.dataset.previewTextSize=String(size);
+   const target=body.querySelector('.mb-preview-gap').getBoundingClientRect().height;
+   for(const selector of ['.mb-order-row','.mb-tf-buttons>button','.mb-choice-answer','.mb-column-token']){
+    const controls=[...body.querySelectorAll(selector)].filter(el=>el.textContent.length<24);
+    check(controls.length>0,'missing compact controls '+selector);
+    for(const control of controls){const h=control.getBoundingClientRect().height;check(h>=target-1&&h<=target+5,'compact row too tall or short '+selector+' '+size+': '+h+' vs '+target);}
+   }
+  }
+  body.style.width='360px';
+  const long=[...body.querySelectorAll('.mb-choice-answer')].find(el=>el.textContent.length>50);
+  check(long&&long.getBoundingClientRect().height>body.querySelector('.mb-preview-gap').getBoundingClientRect().height&&long.scrollHeight<=long.clientHeight+1,'long answer clipped instead of wrapping');
+ }
  // Identical full-width typed exercises may differ in field height only.
  {
   const content='1. First sentence. ____\n2. Second sentence. ____\n3. Third sentence. ____';
