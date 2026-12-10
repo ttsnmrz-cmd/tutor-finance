@@ -13,7 +13,7 @@ const examples:Record<BuilderExerciseType,()=>ReactNode>={
  vocabulary_list:()=> <span className="pp-mini-row"><b>delay</b><span>/dɪˈleɪ/</span><span>♫</span><span>— late arrival</span></span>,
  matching:()=> <span className="pp-mini-row">{chip('delay')}<svg className="pp-mini-link" viewBox="0 0 42 22" aria-hidden="true"><path d="M2 11H40" stroke="currentColor" strokeDasharray="3 2"/></svg>{chip('late arrival')}</span>,
  multiple_choice:()=> <span className="pp-mini-row">☐ Could you…? <span>☐ Give me…</span></span>,
- inline_choice:()=> <span className="pp-mini-row">I {field('have lived ▾')} here since 2020.</span>,
+ inline_choice:()=> <span className="pp-mini-row"><span>I</span>{chip('have lived')}<span aria-hidden="true">/</span>{chip('lived')}<span>here since 2020.</span></span>,
  columns:()=> <span className="pp-mini-row">{column('Formal','Good morning')}{column('Informal','Hi!')}</span>,
  free_columns:()=> <span className="pp-mini-row">{column('Enjoy','Reading')}{column('Avoid','Running')}</span>,
  sentence:()=> tiles(['help','Could','me','you','?']),
