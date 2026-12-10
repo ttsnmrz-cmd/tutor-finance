@@ -205,13 +205,15 @@ try{
   }
   librarySurface.remove();
   const menuToggle=document.createElement('button');menuToggle.className='mb-builder-nav-toggle';menuToggle.dataset.builderMenu='';menuToggle.textContent='Menu';buildTools.prepend(menuToggle);
+  const topMenu=document.createElement('button');topMenu.id='pp-mobile-menu';topMenu.textContent='Menu';brand.prepend(topMenu);
   for(const collapsed of [false,true]){
    layout.classList.toggle('sidebar-collapsed',collapsed);
    const brandBox=brand.getBoundingClientRect(),bar=buildTools.getBoundingClientRect(),crumb=author.querySelector('.mb-breadcrumb').getBoundingClientRect();
    check(Math.abs(brandBox.right-bar.right)<=2&&Math.abs(brandBox.right-crumb.right)<=2,theme+' Builder right edge does not align');
    check(Math.abs(brandBox.left-bar.left)<=2&&Math.abs(crumb.left-bar.left)<=2,theme+' Builder does not fill page width');
    check(getComputedStyle(sidebar).display==='none',theme+' Builder reserves permanent navigation rail');
-   check(menuToggle.getBoundingClientRect().width===40,theme+' menu trigger size differs');
+   check(getComputedStyle(menuToggle).display==='none'&&topMenu.getBoundingClientRect().width===36,theme+' expanded Builder menu not in brand header');
+   check(topMenu.getBoundingClientRect().bottom<=brand.getBoundingClientRect().bottom,theme+' expanded Builder menu outside top header');
    layout.classList.add('pp-mobile-open');
    check(getComputedStyle(sidebar).display==='flex'&&getComputedStyle(sidebar).position==='fixed',theme+' navigation overlay did not open');
    check(getComputedStyle(sidebar.querySelector('.classroom-sidebar-toggle')).display==='none',theme+' desktop hit area visible in overlay');
@@ -222,18 +224,24 @@ try{
    layout.classList.remove('pp-mobile-open');
    const breadcrumb=author.querySelector('.mb-breadcrumb');breadcrumb.remove();author.dataset.focusMode='true';
    check(Math.abs(buildTools.getBoundingClientRect().left-brandBox.left)<=2&&Math.abs(buildTools.getBoundingClientRect().right-brandBox.right)<=2,theme+' collapsed Builder must fill page width');
+   check(getComputedStyle(topMenu).display==='none'&&menuToggle.getBoundingClientRect().width===40,theme+' focused Builder must use compact menu');
    const compactBuilder=buildTools.getBoundingClientRect();
    previewSample.dataset.focusMode='true';
    author.replaceWith(previewSample);
    const previewMenu=menuToggle.cloneNode(true);previewTools.querySelector('.mb-preview-tools-row').prepend(previewMenu);
    const previewLogo=document.createElement('img');previewLogo.className='mb-focus-brand';previewTools.querySelector('.mb-preview-tools-row').append(previewLogo);
    check(previewMenu.getBoundingClientRect().width===36&&previewLogo.getBoundingClientRect().width===40&&previewLogo.getBoundingClientRect().height===40,theme+' Preview menu or logo size differs');
+   check(getComputedStyle(topMenu).display==='none',theme+' focused Preview shows duplicate top menu');
    check(getComputedStyle(sidebar).display==='none',theme+' Preview reserves permanent navigation rail');
    const compactPreview=previewTools.getBoundingClientRect();
    layout.classList.add('pp-mobile-open');
    check(getComputedStyle(sidebar).display==='flex'&&getComputedStyle(sidebar).position==='fixed',theme+' Preview navigation overlay did not open');
    check(Math.abs(previewTools.getBoundingClientRect().width-compactPreview.width)<=2,theme+' Preview navigation shifts toolbar');
-   layout.classList.remove('pp-mobile-open');previewMenu.remove();previewLogo.remove();
+   layout.classList.remove('pp-mobile-open');
+   delete previewSample.dataset.focusMode;
+   check(getComputedStyle(previewMenu).display==='none'&&topMenu.getBoundingClientRect().width===36,theme+' expanded Preview menu differs from Builder');
+   previewSample.dataset.focusMode='true';
+   previewMenu.remove();previewLogo.remove();
    for(const key of ['top','left','right','height'])check(Math.abs(compactBuilder[key]-compactPreview[key])<=2,theme+' toolbar jumps on mode switch: '+key+' '+compactBuilder[key]+' / '+compactPreview[key]);
    previewSample.replaceWith(author);
    delete previewSample.dataset.focusMode;
@@ -241,7 +249,7 @@ try{
   }
 
   // Compare ordinary teacher workspace tabs without the full-width editor mounted.
-  layout.classList.remove('sidebar-collapsed');styleFixture.remove();
+  layout.classList.remove('sidebar-collapsed');topMenu.remove();styleFixture.remove();
   if(innerWidth>=769){
    const main=layout.querySelector('#teacher-main'),metrics=main.querySelector('#dashboard-cards');
    const oldMetricHtml=metrics.innerHTML,oldMetricClass=metrics.className;
