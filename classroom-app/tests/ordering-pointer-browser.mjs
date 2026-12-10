@@ -22,7 +22,7 @@ try{
   await call('Page.navigate',{url:'http://127.0.0.1:8769/tests/staging/ordering-pointer.fixture.html?'+mode});
   await waitFor(async()=>await evaluate("location.search==="+JSON.stringify('?'+mode)+" && document.querySelectorAll('[data-order-item]').length===7"));
   const initial=await order();
-  const points=await evaluate("(()=>{const rows=document.querySelectorAll('[data-order-item]'),a=rows[0].querySelector('.mb-order-preview-grip').getBoundingClientRect(),b=rows[3].getBoundingClientRect();return {x:a.x+a.width/2,y:a.y+a.height/2,tx:b.x+Math.min(100,b.width/2),ty:b.bottom-8}})()");
+  const points=await evaluate("(()=>{const rows=document.querySelectorAll('[data-order-item]'),a=rows[0].getBoundingClientRect(),b=rows[3].getBoundingClientRect();return {x:a.x+a.width/2,y:a.y+a.height/2,tx:b.x+Math.min(100,b.width/2),ty:b.bottom-8}})()");
   const {x,y,tx,ty}=points;
   await call('Input.dispatchMouseEvent',{type:'mouseMoved',x,y});
   await call('Input.dispatchMouseEvent',{type:'mousePressed',x,y,button:'left',buttons:1,clickCount:1});
