@@ -2064,3 +2064,25 @@ html[data-theme="dark"] .pp-health-page{--health-primary-surface:#443650;--healt
 /* Match the standalone renderer in the real teacher/student shell. */
 html:not([data-theme="dark"]) :is(#teacher-app,#student-live-material,.pp-homework-review) .mb-builder.mb-builder .mb-student-body .mb-inline-group button.mb-inline-answer-option[aria-pressed="true"]:not([data-result]){background:#654493!important;color:#fff!important;border-color:#654493!important;box-shadow:none!important;}
 html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .mb-builder.mb-builder .mb-student-body .mb-inline-group button.mb-inline-answer-option:is([aria-pressed="true"],[data-result]) :is(span,b,strong,i,em,u,s,del,a,mark,font){color:inherit!important;background-color:transparent!important;}
+
+/* Expanded authoring uses the same native menu anchor as expanded Preview.
+   Keep the compact Builder button mounted so the native navigation contract
+   still detects the workspace, but never render two visible triggers. */
+html[data-theme] #teacher-app:has(#classroom-materials-root .mb-authoring:not([data-focus-mode="true"])>.mb-builder-toolbar[data-builder-header-layout="two-row"]>[data-builder-menu]) #teacher-header{
+ justify-content:flex-start!important;
+}
+html[data-theme] #teacher-app:has(#classroom-materials-root .mb-authoring:not([data-focus-mode="true"])>.mb-builder-toolbar[data-builder-header-layout="two-row"]>[data-builder-menu]) #teacher-header #pp-mobile-menu{
+ display:inline-flex!important;align-items:center!important;justify-content:center!important;order:-110!important;
+ flex:0 0 36px!important;width:36px!important;min-width:36px!important;height:36px!important;min-height:36px!important;
+ padding:7px!important;border-radius:8px!important;color:var(--ink,#1f242d)!important;background:var(--pp-raised,#fff)!important;border:1px solid var(--pp-shell-border)!important;
+}
+html[data-theme="dark"] #teacher-app:has(#classroom-materials-root .mb-authoring:not([data-focus-mode="true"])>.mb-builder-toolbar[data-builder-header-layout="two-row"]>[data-builder-menu]) #teacher-header #pp-mobile-menu{
+ color:#f0edf5!important;background:#302a3b!important;
+}
+html[data-theme] #teacher-app:has(#classroom-materials-root .mb-authoring:not([data-focus-mode="true"])>.mb-builder-toolbar[data-builder-header-layout="two-row"]>[data-builder-menu]) #teacher-header>.app-header-brand{
+ order:-100!important;margin-inline:0 auto!important;
+}
+html[data-theme] #teacher-app:has(#teacher-header #pp-mobile-menu) #classroom-materials-root .mb-authoring:not([data-focus-mode="true"])>.mb-builder-toolbar[data-builder-header-layout="two-row"]>.mb-builder-nav-toggle{display:none!important;}
+html[data-theme] #teacher-app #classroom-materials-root .mb-authoring:not([data-focus-mode="true"])>.mb-builder-toolbar[data-builder-header-layout="two-row"] .mb-builder-breadcrumb{
+ background:transparent!important;padding:0!important;margin:0!important;border:0!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+}

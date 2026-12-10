@@ -226,6 +226,20 @@ try{
    delete author.dataset.focusMode;author.prepend(breadcrumb);
   }
 
+  // Actual expanded authoring contract: a single brand-row menu, with the
+  // editable breadcrumb next to Save/Preview in the second row.
+  {
+   const crumb=author.querySelector('.mb-breadcrumb'),actions=buildTools.querySelector('.mb-builder-actions');
+   buildTools.dataset.builderHeaderLayout='two-row';
+   crumb.classList.add('mb-builder-breadcrumb');actions.prepend(crumb);
+   brand.innerHTML='<button id="pp-mobile-menu">Menu</button><button class="app-header-brand">ProfiProfit</button><div class="app-header-actions"><button>Profile</button></div>';
+   const globalMenu=brand.querySelector('#pp-mobile-menu');
+   check(getComputedStyle(globalMenu).display==='inline-flex'&&getComputedStyle(menuToggle).display==='none',theme+' expanded Builder menu not beside brand');
+   check(globalMenu.getBoundingClientRect().right<=brand.querySelector('.app-header-brand').getBoundingClientRect().left+1,theme+' expanded menu overlaps logo');
+   author.dataset.focusMode='true';
+   check(getComputedStyle(brand).display==='none'&&getComputedStyle(menuToggle).display==='inline-flex',theme+' compact Builder menu not restored');
+   delete author.dataset.focusMode;
+  }
   // Compare ordinary teacher workspace tabs without the full-width editor mounted.
   layout.classList.remove('sidebar-collapsed');styleFixture.remove();
   if(innerWidth>=769){

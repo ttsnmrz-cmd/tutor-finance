@@ -61,3 +61,22 @@ html[data-theme="dark"] .mb-builder .mb-gap-editable [data-spoiler="true"]::befo
 .mb-builder-material-meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 2px;padding:0 16px;color:var(--muted);font-size:12px;line-height:1.35;}
 .mb-builder-material-meta small{font-size:inherit;}
 @container builder (max-width:620px){.mb-builder-crumb-path{flex-wrap:wrap;gap:4px 6px;}.mb-builder-crumb-path>input.mb-crumb-material-title{flex:1 1 100%;width:100%;font-size:15px!important;}.mb-builder-breadcrumb>.mb-mode-switch{align-self:flex-start;}.mb-builder-material-meta{padding-inline:8px;}}
+
+/* Expanded Builder: the shell owns the brand row; breadcrumbs and actions
+   share one surface underneath it. Compact Builder keeps its original toolbar. */
+.mb-authoring:not([data-focus-mode="true"])>.mb-builder-toolbar[data-builder-header-layout="two-row"]>.mb-builder-actions{
+ flex:1 1 0%!important;width:auto!important;min-width:0!important;flex-wrap:nowrap!important;gap:8px;
+}
+.mb-authoring:not([data-focus-mode="true"])>.mb-builder-toolbar[data-builder-header-layout="two-row"] .mb-builder-breadcrumb{
+ display:flex!important;flex:1 1 0%;min-width:0;align-items:center;gap:4px;
+ margin:0!important;padding:0!important;background:transparent!important;box-shadow:none!important;
+ backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+}
+.mb-authoring:not([data-focus-mode="true"])>.mb-builder-toolbar[data-builder-header-layout="two-row"] .mb-builder-crumb-path{flex-wrap:nowrap;min-width:0;}
+.mb-authoring:not([data-focus-mode="true"])>.mb-builder-toolbar[data-builder-header-layout="two-row"] .mb-crumb-material-title{flex:1 1 0%;width:0;min-width:0;}
+.mb-authoring:not([data-focus-mode="true"])>.mb-builder-toolbar[data-builder-header-layout="two-row"] .mb-builder-header-actions{flex:0 0 auto;flex-wrap:nowrap!important;}
+@container builder (max-width:620px){
+ .mb-authoring:not([data-focus-mode="true"])>.mb-builder-toolbar[data-builder-header-layout="two-row"]>.mb-builder-actions{flex-wrap:wrap!important;}
+ .mb-authoring:not([data-focus-mode="true"])>.mb-builder-toolbar[data-builder-header-layout="two-row"] .mb-builder-breadcrumb{flex:1 1 100%;}
+ .mb-authoring:not([data-focus-mode="true"])>.mb-builder-toolbar[data-builder-header-layout="two-row"] .mb-builder-header-actions{flex-wrap:wrap!important;}
+}

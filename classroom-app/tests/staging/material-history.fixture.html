@@ -115,9 +115,11 @@ try{
  check(previewButton.previousElementSibling.classList.contains('mb-manual-save'),'Preview must follow Save');
  if(builder.dataset.focusMode==='true')toggle.click();
  await waitFor(()=>!builder.dataset.focusMode,'Builder header must expand');
- const meta=builder.querySelector('.mb-builder-material-meta');
- check(!!meta,'expanded Builder metadata missing');
- check(meta.closest('.mb-builder-toolbar'),'lesson metadata created a separate header row');
+ const crumb=builder.querySelector('.mb-builder-breadcrumb');
+ check(crumb?.closest('.mb-builder-toolbar'),'expanded breadcrumbs must share the action row');
+ check(!builder.querySelector(':scope>.mb-breadcrumb,.mb-builder-material-meta'),'expanded Builder has a redundant row');
+ check(builder.querySelector('.mb-builder-toolbar .mb-manual-save')&&builder.querySelector('.mb-builder-toolbar .mb-mode-switch'),'expanded action row missing controls');
+ if(innerWidth>=1000){const nav=crumb.getBoundingClientRect(),save=builder.querySelector('.mb-builder-toolbar .mb-manual-save').getBoundingClientRect();check(Math.abs(nav.top+nav.height/2-save.top-save.height/2)<=2,'breadcrumbs and Save are on different rows');}
  check(!builder.querySelector('.mb-builder-toolbar :is(.mb-structure-toggle,.mb-builder-settings-toggle,.mb-readiness-control)'),'material controls duplicated in top toolbar');
 
  const header=builder.querySelector('.mb-builder-toolbar[data-header-click-toggle="true"]');
