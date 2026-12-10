@@ -68,6 +68,39 @@ const ppHealthSources = {
   monitor:['Hetzner verified receipts','Проверенные квитанции Hetzner'], recovery:['Recovery report','Отчёт о восстановлении'],
 };
 
+const ppHealthMetricDescriptions={
+ database_bytes:['Current PostgreSQL size in this project, including tables and indexes.','Текущий размер PostgreSQL в проекте, включая таблицы и индексы.'],
+ storage_bytes:['Total size of stored files in this project, not download traffic.','Общий размер сохранённых файлов проекта, а не трафик скачивания.'],
+ database_billing:['Billing allowance: database size on Free; allocated disk on Pro. These are different measures.','Биллинговая квота: размер БД на Free, выделенный диск на Pro. Это разные показатели.'],
+ storage_billing:['Storage occupied by files across the organization.','Объём файлов в Storage по организации.'],
+ egress_uncached:['Outgoing data transferred without using the cache.','Исходящий трафик без использования кеша.'],
+ egress_cached:['Outgoing data served from the cache.','Исходящий трафик, переданный из кеша.'],
+ logs_ingest:['Volume of system logs recorded during the billing period.','Объём записанных системных журналов за расчётный период.'],
+ log_query:['Volume of data scanned when querying logs, not the size of stored logs.','Объём данных, просканированных при чтении журналов, а не размер сохранённых логов.'],
+ edge_invocations:['Number of server-side Edge Function invocations.','Количество вызовов серверных Edge Functions.'],
+ realtime_messages:['Number of messages exchanged via Realtime.','Количество сообщений, переданных через Realtime.'],
+ realtime_peak_connections:['Maximum simultaneous Realtime connections during the period.','Максимальное число одновременных Realtime-подключений за период.'],
+ monthly_active_users:['Distinct active users during the monthly billing period.','Количество уникальных активных пользователей за расчётный месяц.'],
+ rest_requests:['Number of REST API requests in the recorded measurement window.','Количество запросов REST API за интервал замера.'],
+ realtime_requests:['Number of Realtime requests in the recorded measurement window.','Количество запросов Realtime за интервал замера.'],
+ errors_5xx:['Number of server-side HTTP 5xx errors in the recorded window.','Количество серверных ошибок HTTP 5xx за интервал замера.'],
+ backup_database:['Date of the latest verified database backup. Expected within 30 hours.','Дата последней проверенной копии БД. Ожидается не реже чем раз в 30 часов.'],
+ backup_weekly:['Date of the latest verified complete backup. Expected within eight days.','Дата последней проверенной полной копии. Ожидается не реже чем раз в восемь дней.'],
+ backup_restore:['Date of the latest confirmed restore test, not just archive creation.','Дата последней подтверждённой проверки восстановления, а не создания архива.'],
+ fair_use:['Deadline from the recorded Supabase Fair Use notice.','Срок из сохранённого уведомления Supabase о Fair Use.'],
+};
+function ppHealthMetricInfo(item,detail,m,status,description,extra=[]){
+ const flag=ppAdminEl('button','pp-health-quick-indicator','ⓘ');flag.type='button';flag.dataset.status=status;
+ const freshness=m.state==='unavailable'?ppAdminTr('No data','Нет данных'):m.state==='stale'?ppAdminTr('Stale sample','Устаревший замер'):ppAdminTr('Recorded sample','Сохранённый замер');
+ const summary=[freshness,m.row?.measured_at?ppAdminDate(m.row.measured_at):'',...extra].filter(Boolean).join(' · ');
+ flag.setAttribute('aria-label',[m.label,description,summary,ppAdminTr('Click for details','Нажми для подробностей')].join('. '));
+ flag.setAttribute('aria-expanded','false');
+ const tip=ppAdminEl('span','pp-health-quick-tip');tip.setAttribute('aria-hidden','true');
+ tip.append(ppAdminEl('span','pp-health-tip-description',description),ppAdminEl('span','pp-health-tip-status',summary));
+ flag.addEventListener('click',()=>{detail.open=!detail.open;});
+ detail.addEventListener('toggle',()=>flag.setAttribute('aria-expanded',String(detail.open)));
+ item.append(flag,tip);
+}
 function ppHealthModel(data, [id,en,ru,kind,source], now = Date.now()) {
   const live = source === 'postgres' || source === 'storage';
   const row = live ? {value:data?.[id], measured_at:data?.measured_at} : data?.observations?.[id];
@@ -472,6 +505,19 @@ function ppHealthComparisonLine(data,m,plan,format){
  line.setAttribute('aria-label',ppAdminTr('Reference only','Справочно')+' · '+label+' · '+pct+(notes.length?' · '+notes.join(' · '):''));
  return line;
 }
+function ppHealthQuotaHelp(prefs){
+ const help=ppAdminEl('details','pp-health-billing-help pp-health-quota-help');
+ const helpIcon=ppAdminEl('summary','','ⓘ');
+ helpIcon.setAttribute('aria-label',ppAdminTr('How billing comparison works','Как работает сравнение тарифов'));
+ const note=ppAdminEl('div','pp-health-billing-note',prefs.plan==='unknown'?ppAdminTr('Set the current plan in Billing settings to compare. Recorded snapshot shown.','Укажи текущий тариф в настройках для сравнения. Сейчас показан снимок.'):ppAdminTr('Top: current plan; estimated if not verified by matching fresh quota. Bottom: alternative plan. Snapshot warnings and forecasts use recorded quota.','Сверху — текущий тариф; расчёт, если свежая квота не совпадает. Снизу — другой тариф. Предупреждения по снимку и прогнозы используют записанную квоту.'));
+ const periodNote=ppAdminEl('p','pp-admin-muted',ppAdminTr('24 h / 7 d / 30 d select the history comparison period, not the billing allowance.','24 ч / 7 д / 30 д выбирают период сравнения истории, а не расчётный период квоты.'));note.append(periodNote);help.append(helpIcon,note);
+ help.addEventListener('pointerenter',event=>{if(event.pointerType==='mouse')help.open=true;});
+ help.addEventListener('pointerleave',event=>{if(event.pointerType==='mouse')help.open=false;});
+ helpIcon.addEventListener('click',event=>{if(event.detail>0&&help.matches(':hover')&&matchMedia('(hover:hover)').matches){event.preventDefault();help.open=true;}});
+ help.addEventListener('keydown',event=>{if(event.key==='Escape'){helpIcon.focus();help.open=false;}});
+
+ return help;
+}
 function ppHealthBillingBar(data,prefs,overview){
  const wrap=ppAdminEl('section','pp-health-billing');
  const toolbar=ppAdminEl('div','pp-health-billing-toolbar');
@@ -493,17 +539,6 @@ function ppHealthBillingBar(data,prefs,overview){
  const compare=ppAdminEl('label','pp-health-billing-field pp-health-toggle-field');
  const ref=ppAdminEl('input','pp-health-toggle');ref.type='checkbox';ref.setAttribute('role','switch');ref.checked=prefs.compare!=='none';ref.disabled=prefs.plan==='unknown';ref.dataset.healthCompare='true';
  compare.append(ppAdminEl('span','',ppAdminTr('Compare plans','Сравнить тарифы')),ref);
- const help=ppAdminEl('details','pp-health-billing-help');
- const helpIcon=ppAdminEl('summary','','ⓘ');
- helpIcon.setAttribute('aria-label',ppAdminTr('How billing comparison works','Как работает сравнение тарифов'));
- const note=ppAdminEl('div','pp-health-billing-note',prefs.plan==='unknown'?ppAdminTr('Set the current plan in Billing settings to compare. Recorded snapshot shown.','Укажи текущий тариф в настройках для сравнения. Сейчас показан снимок.'):ppAdminTr('Top: current plan; estimated if not verified by matching fresh quota. Bottom: alternative plan. Snapshot warnings and forecasts use recorded quota.','Сверху — текущий тариф; расчёт, если свежая квота не совпадает. Снизу — другой тариф. Предупреждения по снимку и прогнозы используют записанную квоту.'));
- helpIcon.title=note.textContent;
- const explanation=ppAdminEl('p','pp-admin-muted',ppAdminTr('Saved in this browser only. Enter the estimate and date shown in Supabase Billing. No subscription changes or payment access.','Настройки сохраняются только в этом браузере. Введи оценку и дату из Supabase Billing. Подписку и оплату не меняем.'));
- note.append(explanation);help.append(helpIcon,note);
- help.addEventListener('pointerenter',event=>{if(event.pointerType==='mouse')help.open=true;});
- help.addEventListener('pointerleave',event=>{if(event.pointerType==='mouse')help.open=false;});
- helpIcon.addEventListener('click',event=>{if(event.detail>0&&help.matches(':hover')&&matchMedia('(hover:hover)').matches){event.preventDefault();help.open=true;}});
- help.addEventListener('keydown',event=>{if(event.key==='Escape'){helpIcon.focus();help.open=false;}});
  const settings=ppAdminEl('div','pp-health-billing-settings');settings.id='pp-health-billing-settings';settings.hidden=true;
  const caption=ppAdminEl('button','pp-health-settings-icon');caption.type='button';caption.title=ppAdminTr('Billing settings','Настройки тарифа');caption.setAttribute('aria-label',caption.title);caption.setAttribute('aria-controls',settings.id);caption.setAttribute('aria-expanded','false');
  const gear=document.createElementNS('http://www.w3.org/2000/svg','svg');
@@ -513,7 +548,7 @@ function ppHealthBillingBar(data,prefs,overview){
  }
  caption.append(gear);
  function showSettings(open){settings.hidden=!open;caption.setAttribute('aria-expanded',String(open));}
- caption.addEventListener('click',()=>{showSettings(settings.hidden);if(overview)overview.querySelector('.pp-health-alert-disclosure').open=false;help.open=false;});
+ caption.addEventListener('click',()=>{showSettings(settings.hidden);if(overview)overview.querySelector('.pp-health-alert-disclosure').open=false;});
  const form=ppAdminEl('form','pp-health-billing-form');
  const field=(title,input)=>{const label=ppAdminEl('label','pp-health-billing-field');label.append(ppAdminEl('span','',title),input);return label;};
  const plan=ppAdminEl('input');plan.type='hidden';plan.name='plan';plan.value=prefs.plan;
@@ -577,7 +612,7 @@ function ppHealthBillingBar(data,prefs,overview){
  form.addEventListener('submit',event=>{event.preventDefault();if(!form.reportValidity())return;commit({...prefs,plan:plan.value,compare:plan.value!=='unknown'&&prefs.plan==='unknown'?true:prefs.compare,cost:cost.value===''?null:Number(cost.value),renewal:renewal.value,spend:spend.value,fairCleared:fairKey?(fairAck.checked?fairKey:''):prefs.fairCleared});});
  settings.append(form);toolbar.append(summary);
  if(overview)toolbar.append(overview);
- toolbar.append(compare,help,caption);wrap.append(toolbar,settings);
+ toolbar.append(compare,caption);wrap.append(toolbar,settings);
  return wrap;
 }
 
@@ -735,7 +770,8 @@ function ppHealthRow(data,metric,history,days=1,compare='none',plan='unknown') {
   const summary = ppAdminEl('summary','','ⓘ');
   summary.setAttribute('aria-label',ppAdminTr('Details: ','Подробнее: ')+m.label);
   const tooltip = ppAdminEl('div','pp-health-tooltip');
-  const facts = [ppAdminTr(...ppHealthSources[source]),ppAdminTr('Updated','Обновлено')+': '+ppAdminDate(row?.measured_at)];
+  const description=ppAdminTr(...ppHealthMetricDescriptions[id]);
+  const facts = [description,ppAdminTr(...ppHealthSources[source]),ppAdminTr('Updated','Обновлено')+': '+ppAdminDate(row?.measured_at)];
   if (source === 'usage') facts.push(ppAdminTr('Resets','Сброс')+': '+ppAdminDate(row?.reset_at),ppAdminTr('Recorded quota','Квота по снимку')+': '+(ppHealthNumber(row?.quota)>0?format(row.quota):'—'));
   if (kind === 'date') facts.push(ppAdminTr('Event','Дата события')+': '+ppAdminDate(row?.event_at));
   if (kind === 'bytes' && state !== 'unavailable' && ppHealthNumber(row?.value)!==null) facts.push(ppAdminFmt(row.value)+' B');
@@ -802,13 +838,7 @@ function ppHealthRow(data,metric,history,days=1,compare='none',plan='unknown') {
     item.dataset.quickStatus=quickStatus;
     if(primaryState==='stale')item.dataset.quickStale='true';
     const label=quickStatus==='unavailable'?ppAdminTr('No data','Нет данных'):isProblem?ppAdminTr(...ppHealthLabels[quickStatus]):quickStatus==='stale'?ppAdminTr('Stale','Устарело'):'';
-    const flag=ppAdminEl('button','pp-health-quick-indicator','ⓘ');flag.type='button';flag.dataset.status=quickStatus;
-    const hint=[label||ppAdminTr('Within quota','В пределах лимита'),primaryState==='stale'&&quickStatus!=='stale'?ppAdminTr('Stale','Устарело'):'',current&&!current.matches?ppAdminTr('Estimate','Расчёт'):'',row?.measured_at?ppAdminTr('Recorded','Замер')+': '+ppAdminDate(row.measured_at):'',ppAdminTr('Click for details','Нажми для подробностей')].filter(Boolean).join(' · ');
-    flag.setAttribute('aria-label',hint);flag.setAttribute('aria-expanded','false');
-    const tip=ppAdminEl('span','pp-health-quick-tip',hint);tip.setAttribute('aria-hidden','true');
-    flag.addEventListener('click',()=>{detail.open=!detail.open;});
-    detail.addEventListener('toggle',()=>flag.setAttribute('aria-expanded',String(detail.open)));
-    item.append(flag,tip);
+    ppHealthMetricInfo(item,detail,m,quickStatus,description,[label,current&&!current.matches&&current.limit?ppAdminTr('Estimate','Расчёт'):'']);
     if(trend){const hist=group('History','История');trend.open=true;hist.append(trend);}
     detail.append(trigger,body);dd.append(detail);
     item.addEventListener('click',event=>{
@@ -832,6 +862,7 @@ function ppHealthRow(data,metric,history,days=1,compare='none',plan='unknown') {
     const positiveErrors=id==='errors_5xx'&&state!=='unavailable'&&ppHealthNumber(row?.value)>0;
     const visibleState=positiveErrors?'warning':badgeStatus||state;
     item.dataset.quickStatus=visibleState;
+    ppHealthMetricInfo(item,detail,m,visibleState,description,[positiveErrors?ppAdminTr('Errors','Ошибки'):visibleState==='overdue'?ppAdminTr('Overdue','Просрочено'):'']);
     if(positiveErrors)status.append(ppAdminEl('div','',ppAdminTr('Server errors recorded; inspect the affected window','Зафиксированы серверные ошибки; проверь интервал замера')));
     if(['warning','critical','exceeded','overdue','stale'].includes(visibleState)){
       const message=positiveErrors?ppAdminTr('Errors','Ошибки'):ppAdminTr(...ppHealthLabels[visibleState]);
@@ -1191,7 +1222,8 @@ function ppAdminRenderHealth(panel) {
         b.dataset.days=String(value);b.setAttribute('aria-pressed',String(days===value));b.disabled=!snapshot;
         period.append(b);
       }
-      toolbar.append(heading,period);card.append(toolbar,list);
+      const headingGroup=ppAdminEl('div','pp-health-quota-title');headingGroup.append(heading,ppHealthQuotaHelp(billing));
+      toolbar.append(headingGroup,period);card.append(toolbar,list);
     }else card.append(heading,list);
     grid.append(card);
   }

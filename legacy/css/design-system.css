@@ -2044,3 +2044,19 @@ html[data-theme="dark"] .pp-health-page{--health-primary-surface:#443650;--healt
 .pp-health-spend-status[hidden]{display:none}
 .pp-health-billing-local-note{font-size:11px}
 @container(max-width:640px){.pp-health-summary-panel .pp-health-billing-form{grid-template-columns:minmax(0,1fr)}}
+
+/* Explain the metric without changing compact card height. */
+.pp-health-quota-title{display:flex;align-items:center;gap:4px;min-width:0}
+.pp-health-quota-title>h3{margin:0!important}
+.pp-health-quota-help .pp-health-billing-note{left:0;right:auto;width:280px;max-width:calc(100vw - 90px)}
+.pp-health-quota-help>summary{font-size:15px}
+.pp-health-quick-tip>.pp-health-tip-description,.pp-health-quick-tip>.pp-health-tip-status{display:block}
+.pp-health-tip-status{border-top:1px solid var(--health-border);margin-top:5px;padding-top:5px;color:var(--health-muted)}
+.pp-health-mini{padding-right:25px!important}
+.pp-health-mini>.pp-health-quick-indicator{position:absolute;top:6px;right:0;display:grid;place-items:center;width:20px;height:20px;padding:0;border:0;border-radius:4px;background:transparent;color:var(--health-muted);font:inherit;font-size:14px;cursor:pointer;line-height:1}
+.pp-health-mini>.pp-health-quick-indicator[data-status=unavailable]{display:grid;opacity:.65}
+.pp-health-mini>.pp-health-quick-indicator[data-status=warning]{background:transparent;color:var(--health-warning)}
+.pp-health-mini>.pp-health-quick-indicator:is([data-status=critical],[data-status=exceeded],[data-status=overdue]){background:transparent;color:var(--health-critical)}
+.pp-health-mini>.pp-health-quick-indicator:focus-visible{outline:2px solid var(--health-accent)}
+.pp-health-mini:first-child>.pp-health-quick-indicator{top:0}
+@container(max-width:460px){.pp-health-quota-help .pp-health-billing-note{left:0;right:auto;width:230px;max-width:calc(100vw - 100px)}}

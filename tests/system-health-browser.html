@@ -194,7 +194,11 @@ const supabaseClient={supabaseUrl:'https://synthetic.invalid',rpc:async name=>{
   planToggle.click();
   form.elements.cost.value='35';form.elements.renewal.value='2030-01-02';
   check(billing.querySelector('.pp-health-billing-actions .pp-health-billing-link').target==='_blank','billing link must open separately');
-  check(!billing.querySelector('.pp-health-billing-help').open,'billing explanation takes permanent space');
+  const quotaHelp=panel.querySelector('.pp-health-quota-heading .pp-health-billing-help');
+  check(quotaHelp&&!quotaHelp.open&&!billing.querySelector('.pp-health-billing-help'),'comparison help not beside quota title');
+  check(quotaHelp.querySelector('.pp-health-billing-note').textContent.includes('history comparison period'),'history selector meaning missing');
+  check(ppHealthGroups.flatMap(g=>g[1]).every(m=>ppHealthMetricDescriptions[m[0]]?.length===2),'metric descriptions incomplete');
+  check(row('Database size').querySelector('.pp-health-tip-description').textContent.includes('PostgreSQL'),'resource description missing');
   check(billing.closest('.pp-health-summary-panel')?.querySelector('.pp-health-alerts'),'billing and alerts not grouped');
   form.dispatchEvent(new Event('submit',{bubbles:true,cancelable:true}));
   check(healthCalls===beforeCompare,'saving preferences queried Supabase');
@@ -215,6 +219,7 @@ const supabaseClient={supabaseUrl:'https://synthetic.invalid',rpc:async name=>{
   check(!actualEgress.querySelector('.pp-health-card-trigger').textContent,'visible disclosure arrow');
   const quotaInfo=actualEgress.querySelector('.pp-health-quick-indicator');
   check(quotaInfo?.textContent==='ⓘ'&&quotaInfo.nextElementSibling?.classList.contains('pp-health-quick-tip'),'quota info tooltip missing');
+  check(quotaInfo.nextElementSibling.querySelector('.pp-health-tip-description').textContent.includes('cache'),'quota description missing');
   quotaInfo.click();check(actualEgress.querySelector('.pp-health-card-details').open,'info click did not expand');
   quotaInfo.click();check(!actualEgress.querySelector('.pp-health-card-details').open,'info click did not collapse');
   const freshness=ppHealthOverview({measured_at:now,database_bytes:1,storage_bytes:1,observations:{egress_uncached:{value:1,quota:100,measured_at:past,reset_at:reset}}});
