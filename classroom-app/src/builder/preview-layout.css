@@ -1081,14 +1081,14 @@ html[data-theme] .mb-builder.mb-student-preview .mb-preview-text-size>button[ari
 .mb-student-body[data-preview-text-size="140"]{--pp-reading-scale:1.4}
 html[data-theme] .mb-builder.mb-student-preview .mb-student-body:is([data-preview-text-size="120"],[data-preview-text-size="140"]) .mb-combined-element,
 .mb-builder.mb-student-preview .mb-student-body:is([data-preview-text-size="120"],[data-preview-text-size="140"]) .mb-combined-element{
- font-size:calc(17px * var(--pp-reading-scale))!important;--pp-gap-height:calc(30px * var(--pp-reading-scale));
+ font-size:calc(17px * var(--pp-reading-scale))!important;--pp-gap-height:calc(32px * var(--pp-reading-scale));
 }
 html[data-theme] .mb-builder.mb-student-preview .mb-student-body:is([data-preview-text-size="120"],[data-preview-text-size="140"]) .mb-combined-element :is(.mb-student-content,.mb-student-instruction,.mb-student-text,.mb-preview-text,.mb-order-row,.mb-column-token,.mb-word-bank>button,.mb-preview-gap,.mb-typed-answer input,.mb-typed-answer textarea,.mb-free-answer-field),
 .mb-builder.mb-student-preview .mb-student-body:is([data-preview-text-size="120"],[data-preview-text-size="140"]) .mb-combined-element :is(.mb-student-content,.mb-student-instruction,.mb-student-text,.mb-preview-text,.mb-order-row,.mb-column-token,.mb-word-bank>button,.mb-preview-gap,.mb-typed-answer input,.mb-typed-answer textarea,.mb-free-answer-field){
  font-size:calc(17px * var(--pp-reading-scale))!important;
 }
-.mb-builder.mb-student-preview .mb-student-body:is([data-preview-text-size="120"],[data-preview-text-size="140"]) .mb-combined-element :is(.mb-inline-paragraph,.mb-typed-gap-text){font-size:calc(clamp(17px,1.45vw,22px) * var(--pp-reading-scale))!important}
-.mb-builder.mb-student-preview .mb-student-body:is([data-preview-text-size="120"],[data-preview-text-size="140"]) .mb-combined-element :is(.mb-match-card,.mb-choice-answer,.mb-tf-statement,.mb-sentence-token,.mb-sentence-slot,.mb-column-target-heading,.mb-preview-instruction){font-size:calc(16px * var(--pp-reading-scale))!important;overflow-wrap:anywhere}
+.mb-builder.mb-student-preview .mb-student-body:is([data-preview-text-size="120"],[data-preview-text-size="140"]) .mb-combined-element :is(.mb-inline-paragraph,.mb-typed-gap-text){font-size:calc(17px * var(--pp-reading-scale))!important}
+.mb-builder.mb-student-preview .mb-student-body:is([data-preview-text-size="120"],[data-preview-text-size="140"]) .mb-combined-element :is(.mb-match-card,.mb-choice-answer,.mb-tf-statement,.mb-sentence-token,.mb-sentence-slot,.mb-column-target-heading,.mb-preview-instruction){font-size:calc(17px * var(--pp-reading-scale))!important;overflow-wrap:anywhere}
 .mb-builder.mb-student-preview .mb-student-body:is([data-preview-text-size="120"],[data-preview-text-size="140"]) .mb-combined-element .mb-choice-student-question legend{font-size:calc(20px * var(--pp-reading-scale))!important}
 .mb-builder.mb-student-preview .mb-student-body:is([data-preview-text-size="120"],[data-preview-text-size="140"]) .mb-combined-element h1{font-size:calc(clamp(25px,2.1vw,32px) * var(--pp-reading-scale))!important}
 .mb-builder.mb-student-preview .mb-student-body:is([data-preview-text-size="120"],[data-preview-text-size="140"]) .mb-combined-element h2:not(.mb-preview-instruction){font-size:calc(clamp(21px,1.65vw,27px) * var(--pp-reading-scale))!important}
