@@ -2097,3 +2097,13 @@ html[data-theme] #teacher-app #classroom-materials-root .mb-authoring>.mb-builde
 html[data-theme] #teacher-app #classroom-materials-root .mb-builder-breadcrumb .mb-builder-crumb-path>button:hover{text-decoration:underline;}
 html[data-theme] #teacher-app #classroom-materials-root .mb-builder-breadcrumb .mb-builder-crumb-path>button:focus-visible{outline:2px solid #9277b5!important;outline-offset:3px!important;}
 @media(max-width:620px){html[data-theme] #teacher-app #classroom-materials-root .mb-builder-breadcrumb .mb-builder-crumb-path>button,html[data-theme] #teacher-app #classroom-materials-root .mb-authoring>.mb-builder-toolbar[data-builder-header-layout="two-row"] .mb-builder-crumb-path>button{font-size:15px!important;}}
+
+/* Header parity: reuse the preview's 36px / 13px control hierarchy. */
+html[data-theme] #teacher-app #classroom-materials-root .mb-authoring>.mb-builder-toolbar .mb-builder-header-actions>button:is(.mb-manual-save,.mb-mode-switch),
+html[data-theme] #teacher-app #classroom-materials-root .mb-preview-breadcrumb[data-builder-header-layout="two-row"] .mb-preview-header-actions>.mb-header-mode-switch{
+ box-sizing:border-box!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;
+ height:36px!important;min-height:36px!important;border-radius:8px!important;font-size:13px!important;font-weight:500!important;line-height:1.2!important;padding:6px 12px!important;white-space:nowrap!important;margin:0!important;
+}
+html[data-theme] #teacher-app #classroom-materials-root .mb-preview-breadcrumb[data-builder-header-layout="two-row"]{display:flex!important;align-items:center!important;justify-content:space-between!important;flex-wrap:nowrap!important;min-height:70px!important;padding:12px 16px!important;gap:8px!important;}
+html[data-theme] #teacher-app #classroom-materials-root .mb-preview-breadcrumb[data-builder-header-layout="two-row"] .mb-preview-header-actions>.mb-header-mode-switch{background:#fff!important;color:#1f242d!important;border:1px solid #d9dce3!important;box-shadow:none!important;}
+html[data-theme="dark"] #teacher-app #classroom-materials-root .mb-preview-breadcrumb[data-builder-header-layout="two-row"] .mb-preview-header-actions>.mb-header-mode-switch{background:#302a3b!important;color:#f0edf5!important;border-color:#51475f!important;}

@@ -127,6 +127,7 @@ try{
  check(folderStyle.fontSize===titleStyle.fontSize&&folderStyle.fontWeight===titleStyle.fontWeight,'folder and material title typography differs');
  check(parseFloat(folderStyle.borderTopWidth)===0&&folderStyle.backgroundColor==='rgba(0, 0, 0, 0)'&&parseFloat(folderStyle.paddingLeft)===0,'breadcrumb folder looks like an action button');
  check(builder.querySelector('.mb-builder-toolbar .mb-manual-save')&&builder.querySelector('.mb-builder-toolbar .mb-mode-switch'),'expanded action row missing controls');
+ for(const control of builder.querySelectorAll('.mb-builder-header-actions>button:is(.mb-manual-save,.mb-mode-switch)'))check(control.getBoundingClientRect().height===36&&getComputedStyle(control).fontSize==='13px','Builder header button must match compact preview size');
  if(innerWidth>=1000){const nav=crumb.getBoundingClientRect(),save=builder.querySelector('.mb-builder-toolbar .mb-manual-save').getBoundingClientRect();check(Math.abs(nav.top+nav.height/2-save.top-save.height/2)<=2,'breadcrumbs and Save are on different rows');}
  check(!builder.querySelector('.mb-builder-toolbar :is(.mb-structure-toggle,.mb-builder-settings-toggle,.mb-readiness-control)'),'material controls duplicated in top toolbar');
 
@@ -207,6 +208,11 @@ try{
  await forward();await waitFor(()=>row()?.dataset.mbBlock==='ex1','Forward restores exercise');
  await forward();await waitFor(()=>host.querySelector('[data-preview-element="ex1"]'),'Forward restores preview');
  check(host.querySelector('.mb-preview-breadcrumb .mb-preview-material-crumb')?.textContent.trim()==='Airport','expanded preview material title missing');
+ const expandedBack=await waitFor(()=>host.querySelector('.mb-preview-breadcrumb .mb-preview-header-actions .mb-preview-back'),'expanded Builder switch must be in the breadcrumb row');
+ check(!host.querySelector('.mb-preview-controls>.mb-preview-back'),'duplicate expanded mode switch in teaching tools');
+ const backStyle=getComputedStyle(expandedBack);
+ check(expandedBack.getBoundingClientRect().height===36&&backStyle.fontSize==='13px','expanded mode switch geometry differs');
+ check(host.querySelector('.mb-preview-breadcrumb .mb-builder-material-meta'),'preview subtitle missing');
   check([...host.querySelectorAll('.mb-preview-breadcrumb .mb-builder-crumb-path button')].map(b=>b.textContent.trim()).join('|')==='Transport','Preview must show one actual parent folder');
  check(readMaterialLocation('other')===null,'history exposed across accounts');
  check(location.pathname==='/materials'&&new URLSearchParams(location.search).get('lesson')==='p1'&&new URLSearchParams(location.search).get('exercise')==='ex1'&&new URLSearchParams(location.search).get('preview')==='1','preview URL missing');

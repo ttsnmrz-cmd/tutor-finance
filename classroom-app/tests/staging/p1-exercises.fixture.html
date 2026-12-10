@@ -1995,6 +1995,24 @@ try{
    check(saved.items.length===1&&saved.items[0].expected==='Hello'&&saved.items[0].gapSize==='long','joining changed answer or size');
   }
  }
+ // The size icon and rendered field follow the exact saved item, including after switching.
+ {
+  const block={...base,id:'saved-gap-size',type:'gaps',choiceMode:'typed',content:'One __. Two __. Three __.',items:['short','long','multiline'].map((gapSize,i)=>({prompt:'answer '+i,expected:'answer '+i,gapSize}))};
+  let saved=block;
+  function SizeFixture(){const [current,setCurrent]=useState(block);return React.createElement(GapTextEditor,{block:current,onChange:next=>{saved=next;setCurrent(next);}});}
+  mount(React.createElement(SizeFixture));
+  const open=async(i)=>{flushSync(()=>holder.querySelectorAll('[data-gap]')[i].click());return await waitFor(()=>document.querySelector('.mb-selection-popup .mb-gap-size-option[aria-pressed="true"]'),'saved size selection missing');};
+  const expected=['Short','Long','Multiline'];
+  for(const i of [2,0,1,2]){
+   const active=await open(i);check(active.getAttribute('aria-label')===expected[i],'wrong saved field size: '+active.getAttribute('aria-label'));
+  }
+  flushSync(()=>document.querySelector('.mb-selection-popup .mb-gap-size-option[aria-label="Long"]').click());
+  check(saved.items[2].gapSize==='long'&&document.querySelector('.mb-gap-size-option[aria-pressed="true"]')?.getAttribute('aria-label')==='Long','switching field size did not update saved selection');
+  flushSync(()=>document.querySelector('.mb-selection-popup .mb-gap-size-option[aria-label="Multiline"]').click());
+  check(saved.items[2].gapSize==='multiline','multiline choice was not stored');
+  mount(React.createElement(ExercisePresentation,{key:'saved-size-preview',block:saved,teacherHints:false}));
+  check(holder.querySelector('[data-gap-size="multiline"] textarea')&&holder.querySelector('[data-gap-size="long"] input'),'saved sizes disagree with actual rendered fields');
+ }
  // Identical full-width typed exercises may differ in field height only.
  {
   const content='1. First sentence. ____\n2. Second sentence. ____\n3. Third sentence. ____';
