@@ -79,7 +79,7 @@ try{
  Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(minutes,'30');minutes.dispatchEvent(new InputEvent('input',{bubbles:true}));
  host.querySelector('.mb-builder-toolbar .mb-apply-live').click();
  const unavailable=await waitFor(()=>document.querySelector('dialog.pp-app-dialog[open]'),'old schema warning missing');
- check(unavailable.textContent.includes('does not support adding new exercises'),'old schema silently omitted exercise');
+ check(unavailable.textContent.includes('New exercises cannot be added'),'old schema silently omitted exercise');
  unavailable.querySelector('[data-choice="ok"]').click();
  await waitFor(()=>row.body.blocks[0].minutes===30&&row.revision>2,'timing not saved');
  await waitFor(()=>current('ex1'),'return did not restore live exercise');
@@ -120,8 +120,13 @@ try{
  await waitFor(()=>host.querySelector('.mb-builder-toolbar .mb-apply-live'),'Builder reopen for existing edit missing');
  host.querySelector('.mb-builder-toolbar .mb-apply-live').click();
  const sourceOnly=await waitFor(()=>document.querySelector('dialog.pp-app-dialog[open]'),'source-only edit warning missing');
- check(sourceOnly.textContent.includes('library only'),'existing edit incorrectly promised live application');
- sourceOnly.querySelector('[data-choice="ok"]').click();
+ check(sourceOnly.textContent.includes('library only')&&!sourceOnly.textContent.includes('New visible exercises'),'existing edit incorrectly promised live application or mentioned absent additions');
+ check(sourceOnly.querySelector('[data-choice="cancel"]').textContent==='Continue editing'&&sourceOnly.querySelector('[data-choice="ok"]').textContent==='Back to lesson','already saved dialog must not ask to save again');
+ sourceOnly.querySelector('[data-choice="cancel"]').click();
+ await waitFor(()=>host.querySelector('.mb-builder-toolbar .mb-apply-live:not(:disabled)')&&!host.querySelector('.mb-authoring[inert]'),'continue editing failed');
+ host.querySelector('.mb-builder-toolbar .mb-apply-live').click();
+ const confirmedSourceOnly=await waitFor(()=>document.querySelector('dialog.pp-app-dialog[open]'),'source-only warning not restored');
+ confirmedSourceOnly.querySelector('[data-choice="ok"]').click();
  await waitFor(()=>current('ex0')&&input()?.value==='student answer','source-only edit did not preserve answer');
  check(snapshot.body.blocks[0].content==='I __ tea.'&&appendCalls===1,'existing exercise was modified or append unnecessarily called');
  // The server can commit an addition while its response is lost. Retry must
