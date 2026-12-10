@@ -2547,7 +2547,7 @@ html[data-theme] #student-live-material[data-compact-student-live] .pp-student-l
  html[data-theme] #student-live-material[data-compact-student-live] .pp-student-live-header [data-pp-live-status]{flex:0 0 36px;width:36px;}
  #student-live-material .pp-live-status>summary{justify-content:center!important;padding:0!important;}
  #student-live-material .pp-live-status>summary>span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);}
- /* Keep wrapped groups aligned at the start; no detached right-aligned rows. */
+ /* Keep the student group at the start; teacher lesson actions stay anchored right. */
  html[data-theme] #student-live-material[data-compact-student-live] .pp-student-live-header .pp-student-header-actions{
   justify-content:flex-start!important;
  }
@@ -2556,7 +2556,7 @@ html[data-theme] #student-live-material[data-compact-student-live] .pp-student-l
  }
  html[data-theme] #teacher-app .mb-builder.mb-student-preview .mb-preview-tools-row>.mb-preview-controls,
  html[data-theme] #teacher-app .mb-builder.mb-student-preview .mb-preview-tools-row:has(.mb-preview-timer)>.mb-preview-controls{
-  justify-content:flex-start!important;flex-wrap:wrap!important;margin-left:0!important;gap:6px!important;max-width:100%!important;
+  justify-content:flex-end!important;flex:0 0 auto!important;flex-wrap:wrap!important;margin-inline-start:auto!important;margin-inline-end:0!important;gap:6px!important;max-width:100%!important;
  }
  html[data-theme] #teacher-app .mb-builder.mb-student-preview .mb-preview-tools-row>.mb-teacher-hints-toggle,
  html[data-theme] #teacher-app .mb-builder.mb-student-preview .mb-preview-tools-row>.mb-student-presence,
