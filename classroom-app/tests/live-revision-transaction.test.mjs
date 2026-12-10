@@ -1,0 +1,56 @@
+import assert from 'node:assert/strict';
+import {test} from 'node:test';
+import {readFile} from 'node:fs/promises';
+import {PGlite} from '@electric-sql/pglite';
+const sql=await readFile(new URL('../../legacy/supabase/drafts/pp467_live_revision_transaction.sql',import.meta.url),'utf8');
+const core=await readFile(new URL('../../legacy/supabase/drafts/pp467_live_revision_core.sql',import.meta.url),'utf8');
+const uuid=n=>'00000000-0000-4000-8000-'+String(n).padStart(12,'0');
+test('#467 private transaction: clean return, atomic source/revision, receipts, conflict and permissions',async t=>{
+ const db=new PGlite();t.after(()=>db.close());
+ const teacher=uuid(1),student=uuid(2),session=uuid(3),snapshot=uuid(4),source=uuid(5),other=uuid(6);
+ const body={schemaVersion:1,title:'Lesson',objectives:[],stages:[{id:'one'}],blocks:[{id:'a',stage:'one',content:'Old'},{id:'b',stage:'one',content:'Keep'}]};
+ const progress={answers:{'a:answers':{0:'old'},'b:answers':{0:'keep'}},position:'b',passed:['a','b']};
+ await db.exec(`
+ CREATE ROLE anon; CREATE ROLE authenticated;
+ CREATE SCHEMA auth;
+ CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE AS $$SELECT nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;
+ CREATE FUNCTION public.platform_teacher_access_mode() RETURNS text LANGUAGE sql STABLE AS $$SELECT 'active'::text$$;
+ CREATE TABLE public.live_sessions(id uuid PRIMARY KEY,teacher_id uuid,status text,material_snapshot_id uuid,started_at timestamptz);
+ CREATE TABLE public.live_material_snapshots(id uuid PRIMARY KEY,session_id uuid,teacher_id uuid,source_plan_id uuid,body jsonb,UNIQUE(session_id,id));
+ CREATE TABLE public.teaching_lesson_plans(id uuid PRIMARY KEY,teacher_id uuid,body jsonb,revision integer,updated_at timestamptz);
+ CREATE TABLE public.live_snapshot_progress(session_id uuid,snapshot_id uuid,student_id uuid,state jsonb,revision bigint,updated_at timestamptz);
+ `);
+ await db.exec(core);await db.exec(sql);
+ await db.query("SELECT set_config('request.jwt.claim.sub',$1,false)",[teacher]);
+ await db.query("INSERT INTO live_sessions VALUES($1,$2,'active',$3,now())",[session,teacher,snapshot]);
+ await db.query("INSERT INTO live_material_snapshots VALUES($1,$2,$3,$4,$5)",[snapshot,session,teacher,source,body]);
+ await db.query("INSERT INTO teaching_lesson_plans VALUES($1,$2,$3,1,now())",[source,teacher,body]);
+ await db.query("INSERT INTO live_snapshot_progress VALUES($1,$2,$3,$4,7,now())",[session,snapshot,student,progress]);
+ const value=async(sql,params=[]) => (await db.query(sql,params)).rows[0].value;
+ const save=(plan,gen=0,rev=1,op=uuid(10))=>value('SELECT public.pp467_save_revision_private($1,$2,$3,$4,$5::jsonb,$6) value',[session,snapshot,gen,rev,plan,op]);
+ assert.deepEqual(await save(body),{generation:0,sourceRevision:1,duplicate:false});
+ const edited=structuredClone(body);edited.blocks[0].content='Corrected';edited.blocks.splice(1,0,{id:'c',stage:'one',content:'New'});
+ assert.deepEqual(await save(edited),{generation:1,sourceRevision:2,duplicate:false});
+ assert.deepEqual(await save(edited),{generation:1,sourceRevision:2,duplicate:true});
+ assert.deepEqual(await value('SELECT body value FROM teaching_lesson_plans'),edited);
+ assert.deepEqual(await value('SELECT body value FROM live_material_snapshots'),body);
+ assert.deepEqual(await value('SELECT state value FROM live_snapshot_progress'),{answers:{'b:answers':{0:'keep'}},position:'b',passed:['b']});
+ assert.equal(Number(await value('SELECT revision value FROM live_snapshot_progress')),8);
+ assert.equal(Number(await value('SELECT count(*) value FROM pp467_live_revisions')),1);
+ assert.deepEqual(await value("SELECT effective_body->'blocks'->1->>'content' value FROM pp467_live_revisions"),'New');
+ await assert.rejects(()=>save({...edited,title:'Different'}),{code:'22023'});
+ await assert.rejects(()=>save({...edited,title:'Different'},0,1,uuid(11)),{code:'PT409'});
+ // An invalid material does not mutate source or progress.
+ await assert.rejects(()=>save({...edited,blocks:[edited.blocks[0],edited.blocks[0]]},1,2,uuid(12)),{code:'22023'});
+ assert.equal(Number(await value('SELECT revision value FROM teaching_lesson_plans')),2);
+ // A failure after the source UPDATE rolls back the entire statement.
+ await db.exec("ALTER TABLE pp467_live_revisions ADD CONSTRAINT fixture_failure CHECK(generation<2)");
+ await assert.rejects(()=>save({...edited,title:'Rejected'},1,2,uuid(13)),{code:'23514'});
+ assert.equal(Number(await value('SELECT revision value FROM teaching_lesson_plans')),2);
+ assert.equal(Number(await value('SELECT count(*) value FROM pp467_live_revisions')),1);
+ await db.query("SELECT set_config('request.jwt.claim.sub',$1,false)",[other]);
+ await assert.rejects(()=>save(edited,1,2,uuid(14)),{code:'42501'});
+ await db.exec('SET ROLE authenticated');
+ await assert.rejects(()=>save(edited,1,2,uuid(15)),{code:'42501'});
+ await db.exec('RESET ROLE');
+});
