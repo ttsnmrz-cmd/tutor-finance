@@ -1021,6 +1021,46 @@ try{
   flushSync(()=>holder.querySelector('.mb-add-column').click());
   check(swaps().length===3&&moved.columns.length===4,'adding column must update adjacent swaps');
  }
+ // Manual authoring from ordinary selected text, then edit and bulk roundtrip.
+ {
+  const initial={...base,id:'inline-manual-create',type:'text',choiceMode:'inline',content:'We go home.\nWe go home.',items:[]};
+  let saved=initial;
+  function ManualInline(){const [block,setBlock]=useState(initial);return React.createElement(InlineChoiceEditor,{block,onChange:next=>{saved=next;setBlock(next);}});}
+  mount(React.createElement(ManualInline));
+  const editor=holder.querySelector('.mb-inline-editable');
+  const popupButton=label=>[...document.querySelectorAll('.mb-selection-popup button')].find(b=>b.textContent.trim()===label);
+  const typeValue=(field,value)=>flushSync(()=>{Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set.call(field,value);field.dispatchEvent(new InputEvent('input',{bubbles:true}));});
+  async function addChoice(){
+   const walker=document.createTreeWalker(editor,NodeFilter.SHOW_TEXT);let node;
+   while(node=walker.nextNode()){if(!node.parentElement.closest('[data-choice]')&&node.data.includes('go'))break;}
+   check(node,'manual source text missing');
+   editor.focus();const start=node.data.indexOf('go'),range=document.createRange();range.setStart(node,start);range.setEnd(node,start+2);
+   getSelection().removeAllRanges();getSelection().addRange(range);
+   flushSync(()=>editor.dispatchEvent(new MouseEvent('mouseup',{bubbles:true})));
+   const add=await waitFor(()=>document.querySelector('.mb-selection-popup button'),'manual add choice popup missing');
+   flushSync(()=>add.click());
+   const field=await waitFor(()=>document.querySelectorAll('.mb-inline-form textarea')[1],'manual second option missing');
+   check(document.querySelector('.mb-inline-form textarea').value==='go','selected text not prefilled');
+   field.focus();typeValue(field,'went');
+   flushSync(()=>popupButton('Save choices').click());
+  }
+  await addChoice();await addChoice();
+  const ids=saved.items.map(item=>item.inlineChoiceId);
+  check(ids.length===2&&new Set(ids).size===2,'manual repeated text must create independent choices');
+  check(saved.content==='We ⟦choice:'+ids[0]+'⟧ home.\nWe ⟦choice:'+ids[1]+'⟧ home.','manual creation changed surrounding text');
+  flushSync(()=>editor.querySelector('[data-choice]').click());
+  flushSync(()=>popupButton('Edit choices').click());
+  const second=await waitFor(()=>document.querySelectorAll('.mb-inline-form textarea')[1],'existing manual choice not editable');
+  second.focus();typeValue(second,'goes');
+  flushSync(()=>popupButton('Save choices').click());
+  check(saved.items.map(i=>i.inlineChoiceId).join('|')===ids.join('|'),'manual editing reordered choices');
+  check(saved.items[0].options.join('|')==='go|goes'&&saved.items[1].options.join('|')==='go|went','editing first choice changed another choice');
+  flushSync(()=>button('Bulk Edit').click());
+  const bulk=await waitFor(()=>holder.querySelector('.mb-inline-bulk textarea'),'bulk field missing after manual input');
+  check(bulk.value.includes('[*go | goes]')&&bulk.value.includes('[*go | went]'),'manual to bulk lost choices');
+  flushSync(()=>button('Manual Input').click());
+  check(editor.querySelectorAll('[data-choice]').length===2,'bulk to manual lost choices');
+ }
  // Inline option format follows the canonical option even in shuffled display.
  {
   const id='12345678-1234-4123-8123-123456789012';
