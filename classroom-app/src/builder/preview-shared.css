@@ -120,7 +120,7 @@ html[data-theme="dark"] .mb-builder.mb-student-preview .mb-preview-pointer:has(#
 /* IPA-safe font fallback for lesson content. Keep UI typography unchanged while ensuring
    phonetic symbols render in builder, teacher preview and student preview. */
 :is(.mb-builder,.mb-student-preview,.live-shell) :is(.mb-rich-input,.mb-student-content,.mb-student-instruction,.mb-student-items,.mb-combined-element,.mb-preview-text,.mb-gallery,.mb-media,.live-exercise,.live-notes){
-  font-family:Arial,"Segoe UI","Noto Sans","DejaVu Sans","Lucida Sans Unicode",sans-serif;
+  font-family:var(--pp-ui-font,Onest,"Segoe UI","Noto Sans","DejaVu Sans","Lucida Sans Unicode",sans-serif);
 }
 
 
@@ -658,3 +658,7 @@ html[data-theme="dark"] .mb-builder .mb-sentence-preview .mb-sentence-task-statu
 .mb-builder .mb-columns-preview .mb-column-token:active{cursor:grabbing!important;}
 .mb-builder .mb-order-preview .mb-order-row[aria-disabled="false"]{user-select:none;}
 .mb-builder .mb-order-preview .mb-order-row:focus-visible{outline:2px solid #d99b26!important;outline-offset:2px;}
+
+/* Onest supplies real variable weights; the browser synthesizes oblique for
+   authored italic, preserving the approved semibold-italic treatment. */
+.mb-builder :is(.mb-rich-input,.mb-gap-editable,.mb-student-content,.mb-student-text,.mb-inline-paragraph,.mb-typed-gap-text,.mb-combined-element) :is(em,i){font-synthesis:style;}
