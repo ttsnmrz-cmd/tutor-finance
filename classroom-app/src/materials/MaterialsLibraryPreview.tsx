@@ -50,7 +50,7 @@ export function MaterialsLibraryPreview({user}:{user:string;onOld:()=>void}){
  const [materialLoading,setMaterialLoading]=useState(false),[paceSource,setPaceSource]=useState<Plan|undefined>();
  function updateSummary(row:LibraryPlan){setDrafts(old=>{const current=old.find(x=>x.id===row.id);const summary=summarizeMaterial({...row,library_number:current?.library_number??row.library_number});return current?old.map(x=>x.id===row.id&&x.revision<=row.revision?summary:x):[...old,summary];});}
  const snapshotRef=useRef(snapshot);snapshotRef.current=snapshot;
- const [sourceEdit,setSourceEdit]=useState<{row:LibraryPlan;exercise?:string;snapshotId:string;sessionId:string;appendRevision?:number}|null>(null);
+ const [sourceEdit,setSourceEdit]=useState<{row:LibraryPlan;exercise?:string;snapshotId:string;sessionId:string}|null>(null);
  const sourceEditRef=useRef(sourceEdit);sourceEditRef.current=sourceEdit;
  const [materialSkeletonVisible,setMaterialSkeletonVisible]=useState(false);
  const keepLibraryWhileOpening=materialLoading&&!editor&&!snapshot&&!sourceEdit&&!initialRestore&&libraryState==='ready';
@@ -142,13 +142,11 @@ export function MaterialsLibraryPreview({user}:{user:string;onOld:()=>void}){
   const epoch=navigationEpoch.current;
   openingSource.current=true;setError('');
   try{
-   const [row,revisionResult]=await Promise.all([repo.loadMaterial(current.source_plan_id),supabase.rpc('get_live_append_revision',{p_session_id:session,p_snapshot_id:current.id})]);
+   const row=await repo.loadMaterial(current.source_plan_id);
    if(epoch!==navigationEpoch.current||snapshotRef.current?.id!==current.id)return;
-   // Old deployments remain usable until the additive migration is installed.
-   const appendRevision=!revisionResult.error&&Number.isInteger(revisionResult.data)&&revisionResult.data>=0?Number(revisionResult.data):undefined;
    if(document.querySelector('[data-snapshot-unsaved]')){setError(t('live.builderProgressPending'));return;}
    if(!row)throw Error(t('live.builderSourceMissing'));
-   setSourceEdit({row,exercise:row.body.blocks.some(b=>b.id===exercise)?exercise:row.body.blocks[0]?.id,snapshotId:current.id,sessionId:session,appendRevision});
+   setSourceEdit({row,exercise:row.body.blocks.some(b=>b.id===exercise)?exercise:row.body.blocks[0]?.id,snapshotId:current.id,sessionId:session});
   }catch(e){if(epoch===navigationEpoch.current)setError((e as Error).message);}
   finally{openingSource.current=false;}
  }
@@ -174,8 +172,9 @@ export function MaterialsLibraryPreview({user}:{user:string;onOld:()=>void}){
   const stillEditing=()=>epoch===navigationEpoch.current&&sourceEditRef.current===editing;
   const readSnapshot=async()=>{
    const {data,error:rpcError}=await supabase.rpc('get_teacher_live_snapshot',{p_session_id:editing.sessionId});
-   if(!stillEditing()||!data?.id&& !rpcError)throw Error(t('live.builderLessonMissing'));
+   if(!stillEditing())throw Error(t('live.builderLessonMissing'));
    if(rpcError)throw Error(rpcError.message);
+   if(!data?.id)throw Error(t('live.builderLessonMissing'));
    if(data.id!==editing.snapshotId||data.source_plan_id!==saved.id||data.status!=='active'||!Array.isArray(data.body?.blocks)||!Array.isArray(data.body?.stages)||!Array.isArray(data.participants))throw Error(t('live.appendRevisionConflict'));
    return data as NonNullable<typeof snapshot>;
   };
@@ -184,8 +183,9 @@ export function MaterialsLibraryPreview({user}:{user:string;onOld:()=>void}){
   const eligible=saved.body.blocks.filter(b=>!ids.has(b.id)&&b.scope!=='homework'&&!b.hiddenFromStudent&&!saved.body.stages.find(s=>s.id===b.stage)?.homework&&!current.body.stages.find(s=>s.id===b.stage)?.homework);
   // Existing lesson answers refer to immutable exercise IDs/content. Timing is
   // intentionally editable; other changes to existing blocks are source-only.
-  const comparable=(b:Plan['blocks'][number])=>{const {minutes,...rest}=b;return JSON.stringify(rest);};
-  const existingEdited=editing.row.body.blocks.some(b=>ids.has(b.id)&&(!saved.body.blocks.some(next=>next.id===b.id&&comparable(next)===comparable(b))));
+  const comparable=(b:Plan['blocks'][number])=>{const {minutes,...rest}=b;return JSON.stringify(rest,(_key,value)=>value&&typeof value==='object'&&!Array.isArray(value)?Object.fromEntries(Object.entries(value).sort(([a],[b])=>a.localeCompare(b))):value);};
+  const sourceById=new Map(saved.body.blocks.map(b=>[b.id,b]));
+  const existingEdited=current.body.blocks.some(b=>{const next=sourceById.get(b.id);return !next||comparable(next)!==comparable(b);});
   const notice=async(message:string)=>await appDialog(t('live.materialSaved'),message,[{value:'cancel',label:t('common.cancel')},{value:'ok',label:t('live.applyAdditions'),primary:true}])==='ok';
   if(existingEdited&&!await notice(t('live.existingChangesSourceOnly')))return;
   if(!stillEditing())throw Error(t('live.builderLessonMissing'));
