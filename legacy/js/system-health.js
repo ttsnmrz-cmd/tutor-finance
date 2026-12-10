@@ -453,14 +453,14 @@ function ppHealthRenewalDays(date,now=new Date()){
  const today=Date.UTC(now.getFullYear(),now.getMonth(),now.getDate());
  return Math.round((Date.parse(date+'T00:00:00Z')-today)/ppHealthDay);
 }
-function ppHealthPlanComparison(data,m,plan){
+function ppHealthPlanComparison(data,m,plan,now=Date.now()){
  if(!ppHealthPlanLimits[plan]||m.source!=='usage')return null;
  if(m.id==='database_billing'){
   if(plan==='Pro')return {note:ppAdminTr('8 GB provisioned disk / project; not database size','8 GB выделенного диска / проект; не размер БД')};
   // Free size is a per-project database size quota. Use live project bytes,
   // not a paid-plan disk-size or organization billing counter.
   const value=ppHealthNumber(data?.database_bytes),limit=500e6;
-  const state=ppHealthStatus({value,measured_at:data?.measured_at},'bytes',Date.now());
+  const state=ppHealthStatus({value,measured_at:data?.measured_at},'bytes',now);
   return {value,limit,state,quota:ppHealthQuota(value,limit),note:ppAdminTr('Current project database size','Размер БД текущего проекта')};
  }
  const limit=ppHealthPlanLimits[plan][m.id];
@@ -471,8 +471,8 @@ function ppHealthPlanComparison(data,m,plan){
 }
 // The snapshot does not contain a plan ID. Matching a fresh fixed allowance
 // supports the displayed quota, not independent confirmation of the subscription.
-function ppHealthCurrentPlan(data,m,plan){
- const comparison=ppHealthPlanComparison(data,m,plan);
+function ppHealthCurrentPlan(data,m,plan,now=Date.now()){
+ const comparison=ppHealthPlanComparison(data,m,plan,now);
  if(!comparison)return null;
  const matches=!!comparison.limit&&m.state==='current'&&comparison.state==='current'&&m.row?.quota===comparison.limit&&m.row?.value===comparison.value&&!(plan==='Pro'&&m.id==='log_query');
  return {...comparison,plan,matches};
@@ -509,7 +509,7 @@ function ppHealthQuotaHelp(prefs){
  const help=ppAdminEl('details','pp-health-billing-help pp-health-quota-help');
  const helpIcon=ppAdminEl('summary','','ⓘ');
  helpIcon.setAttribute('aria-label',ppAdminTr('How billing comparison works','Как работает сравнение тарифов'));
- const note=ppAdminEl('div','pp-health-billing-note',prefs.plan==='unknown'?ppAdminTr('Set the current plan in Billing settings to compare. Recorded snapshot shown.','Укажи текущий тариф в настройках для сравнения. Сейчас показан снимок.'):ppAdminTr('Top: current plan; estimated if not verified by matching fresh quota. Bottom: alternative plan. Snapshot warnings and forecasts use recorded quota.','Сверху — текущий тариф; расчёт, если свежая квота не совпадает. Снизу — другой тариф. Предупреждения по снимку и прогнозы используют записанную квоту.'));
+ const note=ppAdminEl('div','pp-health-billing-note',prefs.plan==='unknown'?ppAdminTr('Set the current plan in Billing settings to compare. Recorded snapshot shown.','Укажи текущий тариф в настройках для сравнения. Сейчас показан снимок.'):ppAdminTr('Top: current plan; estimated if not verified by matching fresh quota. Bottom: alternative plan. Current alerts use the selected plan; history and forecasts use recorded quota.','Сверху — текущий тариф; расчёт, если свежая квота не совпадает. Снизу — другой тариф. Актуальные предупреждения используют выбранный тариф; история и прогнозы — записанную квоту.'));
  const periodNote=ppAdminEl('p','pp-admin-muted',ppAdminTr('24 h / 7 d / 30 d select the history comparison period, not the billing allowance.','24 ч / 7 д / 30 д выбирают период сравнения истории, а не расчётный период квоты.'));note.append(periodNote);help.append(helpIcon,note);
  help.addEventListener('pointerenter',event=>{if(event.pointerType==='mouse')help.open=true;});
  help.addEventListener('pointerleave',event=>{if(event.pointerType==='mouse')help.open=false;});
@@ -625,6 +625,27 @@ function ppHealthSidebarReset(){
  if(ppHealthSidebarTimer!==null){clearTimeout(ppHealthSidebarTimer);ppHealthSidebarTimer=null;}
  document.querySelector('[data-health-sidebar-alerts]')?.remove();
 }
+// The same alert decision drives the sidebar and overview. Historical quota
+// badges remain in the metric details and never trigger a current-plan alarm.
+function ppHealthMetricProblem(data,m,plan,now=Date.now()){
+ const isProblem=status=>['warning','critical','exceeded','overdue'].includes(status);
+ if(m.source!=='usage'){
+  return isProblem(m.badgeStatus)?{level:m.badgeStatus==='warning'?'warning':'critical',label:m.label+' · '+ppHealthAlertText(m)}:null;
+ }
+ const current=ppHealthCurrentPlan(data,m,plan,now);
+ const state=current?.state||m.state;
+ if(state==='stale'){
+  return {level:'unknown',label:m.label+' · '+ppAdminTr('Stale sample; refresh Usage','Устаревший замер; обнови Usage')};
+ }
+ if(state!=='current')return null;
+ const quota=current?current.quota:m.quota;
+ if(!quota||!isProblem(quota.status))return null;
+ const estimated=!!current&&!current.matches;
+ const label=m.label+' · '+(estimated?plan+' · '+ppAdminTr('Estimate','Расчёт')+' '+ppHealthPercent(quota.percent)+' · '+ppAdminTr('Verify current quota','Уточни текущую квоту'):ppHealthPercent(quota.percent)+' · '+ppAdminTr(...ppHealthLabels[quota.status]));
+ // Reference limits are not provider-confirmed allowances. A risk on the
+ // selected plan is actionable, but never a confirmed critical overage.
+ return {level:estimated||quota.status==='warning'?'warning':'critical',label};
+}
 function ppHealthSidebarProblems(data,history,now=Date.now(),plan='unknown',fairCleared=''){
  const problems=[];
  for(const metric of ppHealthGroups.flatMap(group=>group[1])){
@@ -634,12 +655,8 @@ function ppHealthSidebarProblems(data,history,now=Date.now(),plan='unknown',fair
    const point=history?.series?.[m.id]?.at(-1);
    if(point&&ppHealthNumber(data?.[m.id])===null)m={...m,row:point,state:ppHealthStatus(point,m.kind,now)};
   }
-  if(['warning','critical','exceeded','overdue'].includes(m.badgeStatus)){
-   const current=ppHealthCurrentPlan(data,m,plan),snapshotOnly=!!current&&!current.matches;
-   problems.push({level:snapshotOnly||m.badgeStatus==='warning'?'warning':'critical',label:m.label+' · '+(snapshotOnly?ppHealthSnapshotLabel(m)+' · '+ppAdminTr('Verify current quota','Уточни текущую квоту'):ppHealthAlertText(m))});
-  }
-  const estimate=ppHealthCurrentPlan(data,m,plan);
-  if(estimate&&!estimate.matches&&estimate.state==='current'&&['warning','critical','exceeded'].includes(estimate.quota?.status))problems.push({level:'warning',label:m.label+' · '+plan+' · '+ppAdminTr('Estimate','Расчёт')+' '+ppHealthPercent(estimate.quota.percent)+' · '+ppAdminTr('Verify current quota','Уточни текущую квоту')});
+  const problem=ppHealthMetricProblem(data,m,plan,now);
+  if(problem)problems.push(problem);
   if(ppHealthHistoryIds.includes(m.id)&&ppHealthTrend(m,history,now,1).anomaly)problems.push({level:'warning',label:m.label+' · '+ppAdminTr('Unusual growth','Необычный рост')});
  }
  const fair=data?.observations?.fair_use;
@@ -659,7 +676,7 @@ function ppHealthSidebarRender(now=new Date()){
  const problems=s?.data?ppHealthSidebarProblems(s.data,s.history,now.getTime(),billing.plan,billing.fairCleared):[];
  const days=billing.plan==='Pro'?ppHealthRenewalDays(billing.renewal,now):null;
  const items=[];
- if(problems.length)items.push({type:'health',level:problems.some(p=>p.level==='critical')?'critical':'warning',label:problems.map(p=>p.label).join('\n')+(s?.error?'\n'+ppAdminTr('Latest check failed','Последняя проверка не удалась'):'')});
+ if(problems.length)items.push({type:'health',level:problems.some(p=>p.level==='critical')?'critical':problems.some(p=>p.level==='warning')?'warning':'unknown',label:problems.map(p=>p.label).join('\n')+(s?.error?'\n'+ppAdminTr('Latest check failed','Последняя проверка не удалась'):'')});
  else if(s?.error)items.push({type:'health',level:'unknown',label:ppAdminTr('Monitoring status unavailable','Статус мониторинга недоступен')});
  if(days!==null&&days<=3)items.push({type:'billing',level:'warning',label:days<0?ppAdminTr('Verify next invoice date','Уточни дату следующего счёта'):days===0?ppAdminTr('Supabase invoice today','Счёт Supabase сегодня'):ppAdminTr('Supabase invoice in ','Счёт Supabase через ')+days+' '+ppAdminTr('d','дн.')});
  if(!items.length){old?.remove();return;}
@@ -887,14 +904,12 @@ function ppHealthOverview(data,plan='unknown',fairCleared='') {
   const fair = ppAdminEl('section','pp-health-fair');
   const showFair=ppHealthFairVisible(data,fairCleared);
   const metrics = ppHealthGroups.flatMap(g=>g[1]).concat(showFair?[ppHealthFair]:[]).map(m=>ppHealthModel(data,m));
-  const problems = metrics.filter(m=>['critical','exceeded','overdue','warning'].includes(m.badgeStatus));
-  const snapshotOnly=m=>{const current=ppHealthCurrentPlan(data,m,plan);return !!current&&!current.matches;};
-  const critical = problems.filter(m=>m.badgeStatus!=='warning'&&!snapshotOnly(m));
-  const estimates=metrics.flatMap(m=>{const c=ppHealthCurrentPlan(data,m,plan);return c&&!c.matches&&c.state==='current'&&['warning','critical','exceeded'].includes(c.quota?.status)?[{m,c}]:[];});
+  const problems=metrics.map(m=>ppHealthMetricProblem(data,m,plan)).filter(p=>p&&p.level!=='unknown');
+  const critical=problems.filter(p=>p.level==='critical');
   const staleMetrics=metrics.filter(m=>m.state==='stale');
   const missingMetrics=metrics.filter(m=>m.state==='unavailable');
   const unknown=staleMetrics.length+missingMetrics.length;
-  const hasWarnings=problems.length||estimates.length;
+  const hasWarnings=problems.length>0;
   alerts.dataset.severity = critical.length?'critical':hasWarnings?'warning':'normal';
   const label=critical.length?ppAdminTr('Requires attention','Требует внимания'):hasWarnings?ppAdminTr('Warnings','Предупреждения'):unknown?ppAdminTr('Incomplete monitoring data','Неполные данные мониторинга'):ppAdminTr('No current quota or backup alerts','Нет актуальных предупреждений о квотах и копиях');
   alerts.setAttribute('aria-label',label);
@@ -903,11 +918,7 @@ function ppHealthOverview(data,plan='unknown',fairCleared='') {
   const list = ppAdminEl('div','pp-health-alert-list');
   if(!hasWarnings)list.append(ppAdminEl('span','pp-health-alert-normal',label));
   alerts.append(icon);
-  for (const m of [...critical,...problems.filter(m=>!critical.includes(m))]) {
-    const value = m.quota?' · '+ppHealthPercent(m.quota.percent):'';
-    list.append(ppAdminEl('span','',m.label+(snapshotOnly(m)?' · '+ppHealthSnapshotLabel(m)+' · '+ppAdminTr('Verify current quota','Уточни текущую квоту'):value+' · '+ppHealthAlertText(m))));
-  }
-  for(const {m,c} of estimates)list.append(ppAdminEl('span','',m.label+' · '+c.plan+' · '+ppAdminTr('Estimate','Расчёт')+' '+ppHealthPercent(c.quota.percent)+' · '+ppAdminTr('Verify current quota','Уточни текущую квоту')));
+  for(const problem of [...critical,...problems.filter(p=>p.level!=='critical')])list.append(ppAdminEl('span','',problem.label));
   function freshnessGroup(items,kind,en,ru){
     if(!items.length)return;
     const group=ppAdminEl('section','pp-health-freshness-group');group.dataset.freshness=kind;
@@ -915,7 +926,7 @@ function ppHealthOverview(data,plan='unknown',fairCleared='') {
     for(const m of items){
       const line=ppAdminEl('div','pp-health-freshness-row');
       line.append(ppAdminEl('span','',m.label));
-      if(kind==='stale')line.append(ppAdminEl('small','',ppAdminDate(m.row?.measured_at)+(m.previousPeriod?' · '+ppAdminTr('Previous period','Прошлый период'):'')));
+      if(kind==='stale')line.append(ppAdminEl('small','',m.source==='usage'?ppHealthSnapshotLabel(m):ppAdminDate(m.row?.measured_at)));
       group.append(line);
     }
     list.append(group);
@@ -926,7 +937,7 @@ function ppHealthOverview(data,plan='unknown',fairCleared='') {
   const disclosure=ppAdminEl('details','pp-health-alert-disclosure');
   const alertSummary=ppAdminEl('summary','pp-health-alert-summary');
   alertSummary.dataset.severity=alerts.dataset.severity;
-  alertSummary.append(ppAdminEl('span','',hasWarnings?'⚠ '+(problems.length+estimates.length)+' '+ppAdminTr('warnings','предупр.'):ppAdminTr('Status','Статус')));
+  alertSummary.append(ppAdminEl('span','',hasWarnings?'⚠ '+problems.length+' '+ppAdminTr('warnings','предупр.'):ppAdminTr('Status','Статус')));
   if(staleMetrics.length){const count=ppAdminEl('span','pp-health-freshness-count',staleMetrics.length+' '+ppAdminTr('stale','устар.'));count.dataset.freshness='stale';alertSummary.append(count);}
   if(missingMetrics.length){const count=ppAdminEl('span','pp-health-freshness-count',missingMetrics.length+' '+ppAdminTr('missing','нет данных'));count.dataset.freshness='missing';alertSummary.append(count);}
   if(showFair)alertSummary.append(ppAdminEl('span','pp-health-fair-indicator','Fair Use · '+ppHealthDateShort(data.observations.fair_use.event_at)));
@@ -978,8 +989,8 @@ const ppHealthFaqSections = [
         "До 60% — в пределах квоты; 60–<80% — внимание; 80–<100% — критично; от 100% — квота превышена. Это пороги внимания ProfiProfit, а не гарантия сбоя или списания денег."
       ],
       [
-        "Stale means older than 48 hours or the recorded billing period has ended. A last-known red alert can remain visible; check the new Usage data before deciding it is still an overage. — means no data, not zero.",
-        "Устарело — замер старше 48 часов или записанный расчётный период закончился. Последний красный алерт может оставаться; проверь свежие Usage-данные, прежде чем считать превышение актуальным. — означает нет данных, а не ноль."
+        "Stale means older than 48 hours or the recorded billing period has ended. Historical quota warnings remain in details; stale Usage is a neutral refresh reminder, not a current overage. — means no data, not zero.",
+        "Устарело — замер старше 48 часов или записанный расчётный период закончился. Старые предупреждения остаются в деталях; устаревшие Usage-данные — нейтральное напоминание об обновлении, а не актуальное превышение. — означает нет данных, а не ноль."
       ],
       [
         "Triangle: quota/backup alert, unusual growth or unavailable check; card: invoice due within three days or date needs verification. Click to open System Health. Status is checked on admin sign-in/focus, at most once per 15 min, not continuously; the invoice date is checked locally.",
