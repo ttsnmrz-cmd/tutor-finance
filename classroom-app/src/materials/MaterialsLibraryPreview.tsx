@@ -186,8 +186,8 @@ export function MaterialsLibraryPreview({user}:{user:string;onOld:()=>void}){
   const comparable=(b:Plan['blocks'][number])=>{const {minutes,...rest}=b;return JSON.stringify(rest,(_key,value)=>value&&typeof value==='object'&&!Array.isArray(value)?Object.fromEntries(Object.entries(value).sort(([a],[b])=>a.localeCompare(b))):value);};
   const sourceById=new Map(saved.body.blocks.map(b=>[b.id,b]));
   const existingEdited=current.body.blocks.some(b=>{const next=sourceById.get(b.id);return !next||comparable(next)!==comparable(b);});
-  const notice=async(message:string)=>await appDialog(t('live.materialSaved'),message,[{value:'cancel',label:t('common.cancel')},{value:'ok',label:t('live.applyAdditions'),primary:true}])==='ok';
-  if(existingEdited&&!await notice(t('live.existingChangesSourceOnly')))return;
+  const notice=async(message:string)=>await appDialog(t('live.materialSaved'),message,[{value:'cancel',label:t('live.continueEditing')},{value:'ok',label:t('games.back'),primary:true}])==='ok';
+  if(existingEdited&&!await notice(t('live.existingChangesSourceOnly')+(eligible.length?' '+t('live.newExercisesWillBeAdded'):'')))return;
   if(!stillEditing())throw Error(t('live.builderLessonMissing'));
   if(!eligible.length){await returnFromSource(saved,current);return;}
   // Re-read the generation on an explicit retry. The server still validates
