@@ -647,3 +647,14 @@ html[data-theme="dark"] .mb-builder .mb-sentence-preview .mb-sentence-task-statu
 
 /* More breathing room inside full answer cards, without enlarging inline gaps. */
 .mb-builder.mb-student-preview .mb-student-body :is(.mb-columns-preview .mb-column-token,.mb-matching-preview .mb-match-card){padding-block:var(--pp-answer-padding-block,7px)!important;}
+
+/* Entire answer tiles and ordering rows are drag targets; no decorative grips. */
+.mb-builder .mb-order-preview .mb-order-row[aria-disabled="false"],
+.mb-builder .mb-sentence-preview .mb-sentence-token,
+.mb-builder .mb-sentence-preview .mb-sentence-slot[draggable="true"],
+.mb-builder .mb-columns-preview .mb-column-token{cursor:grab!important;}
+.mb-builder .mb-order-preview .mb-order-row.mb-order-dragging,
+.mb-builder .mb-sentence-preview .mb-sentence-token:active,
+.mb-builder .mb-columns-preview .mb-column-token:active{cursor:grabbing!important;}
+.mb-builder .mb-order-preview .mb-order-row[aria-disabled="false"]{user-select:none;}
+.mb-builder .mb-order-preview .mb-order-row:focus-visible{outline:2px solid #d99b26!important;outline-offset:2px;}
