@@ -22,7 +22,7 @@ let appJs=change(app,/const supabaseClient = createClient\(\s*SUPABASE_URL,\s*SU
 appJs=appJs.replaceAll('https://ttsnmrz-cmd.github.io/tutor-finance/',origin+'/');
 // Existing staging teacher login only; server authentication remains mandatory.
 // Requires staging CAPTCHA already disabled. Registration is not rewritten.
-appJs=change(appJs,/if\(!turnstileRegisterToken\)\{\s*renderTurnstileWidget\(\);\s*errorEl\.textContent='Подтвердите проверку Cloudflare и дождитесь её завершения\.';\s*return;\s*\}\s*(const loginLoader=)/,'$1');
+appJs=change(appJs,/if\(!turnstileRegisterToken\)\{\s*renderTurnstileWidget\(\);\s*errorEl\.textContent='[^'\r\n]*';\s*return;\s*\}\s*(const loginLoader=)/,'$1');
 appJs=change(appJs,/(signInWithPassword\(\{\s*email,\s*password),\s*options:\{captchaToken:turnstileRegisterToken\}/,'$1');
 const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.mjs':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.svg':'image/svg+xml','.png':'image/png','.jpg':'image/jpeg','.webp':'image/webp','.woff2':'font/woff2','.json':'application/json','.ico':'image/x-icon'};
 const csp="default-src 'self'; connect-src 'self' "+stage+" wss://ffwhgvhdrsbyqcxtwris.supabase.co; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.jsdelivr.net; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: "+stage+"; media-src 'self' blob: "+stage+"; frame-src 'self' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'";

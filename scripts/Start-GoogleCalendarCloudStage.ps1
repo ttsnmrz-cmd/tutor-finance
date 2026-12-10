@@ -24,7 +24,7 @@ $app = Replace-Required $app 'const supabaseClient = createClient\(\s*SUPABASE_U
 $app = $app.Replace('https://ttsnmrz-cmd.github.io/tutor-finance/',"$origin/")
 # Existing staging teacher login only. Server password authentication stays mandatory.
 # Cloud staging CAPTCHA must already be disabled; do not rewrite registration.
-$app = Replace-Required $app 'if\(!turnstileRegisterToken\)\{\s*renderTurnstileWidget\(\);\s*errorEl\.textContent=''Подтвердите проверку Cloudflare и дождитесь её завершения\.'';\s*return;\s*\}\s*(const loginLoader=)' '$1'
+$app = Replace-Required $app 'if\(!turnstileRegisterToken\)\{\s*renderTurnstileWidget\(\);\s*errorEl\.textContent=''[^''\r\n]*'';\s*return;\s*\}\s*(const loginLoader=)' '$1'
 $app = Replace-Required $app '(signInWithPassword\(\{\s*email,\s*password),\s*options:\{captchaToken:turnstileRegisterToken\}' '$1'
 $html = [IO.File]::ReadAllText((Join-Path $root 'index.html'))
 $banner = '<div style="position:fixed;right:8px;bottom:8px;z-index:2147483640;padding:4px 10px;background:#a16207;color:white;font:12px system-ui;border-radius:4px;pointer-events:none">CLOUD STAGING - TEST DATA ONLY</div>'
