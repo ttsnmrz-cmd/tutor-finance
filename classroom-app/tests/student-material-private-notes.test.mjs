@@ -345,8 +345,8 @@ for(const withAppend of [false,true])test('#467 revised material reaches both re
  const value=async(sql,args=[])=>(await db.query(sql,args)).rows[0]?.value;
  const role=async(name,subject='')=>{await db.exec('RESET ROLE');await db.query("SELECT set_config('request.jwt.claim.sub',$1,false)",[subject]);await db.exec('SET ROLE '+name);};
  const original={schemaVersion:1,title:'Lesson',objectives:[],stages:[{id:'s',name:'Practice',homework:false}],blocks:[
- {id:'a',stage:'s',type:'text',scope:'lesson',content:'Old typo',items:[],teacherNote:'PRIVATE_ORIGINAL'},
- {id:'b',stage:'s',type:'text',scope:'lesson',content:'Keep',items:[]}
+ {id:'a',stage:'s',type:'gaps',choiceMode:'typed',scope:'lesson',content:'Old typo',items:[{expected:'one'}],teacherNote:'PRIVATE_ORIGINAL'},
+ {id:'b',stage:'s',type:'gaps',choiceMode:'typed',scope:'lesson',content:'Keep',items:[{expected:'two'}]}
  ]};
  await db.exec(`
  CREATE ROLE anon; CREATE ROLE authenticated;
@@ -378,6 +378,8 @@ for(const withAppend of [false,true])test('#467 revised material reaches both re
  await db.exec((await readSql('20261203_conditional_classroom_reads.sql')).split('CREATE OR REPLACE FUNCTION public.get_public_calendar_notes(')[0]);
  if(withAppend)await db.exec(await readSql('20261206_live_append_exercises.sql'));
  await db.exec(await readSql('20261207_pp384_private_answer_operations.sql'));
+ await db.exec(await readFile(new URL('../../legacy/supabase/migrations/20261204_snapshot_progress_completion_status.sql',import.meta.url),'utf8'));
+ await db.exec(await readSql('20261207_pp384_gated_answer_transport.sql'));
  await db.exec(await readSql('pp467_live_revision_core.sql'));
  await db.exec(await readSql('pp467_live_revision_transaction.sql'));
  const teacherRead=()=>value('SELECT get_teacher_live_snapshot($1) AS value',[session]);
@@ -396,10 +398,17 @@ for(const withAppend of [false,true])test('#467 revised material reaches both re
  const beforeTeacher=await teacherRead();
  await role('anon');
  const before=await read();
- const answer={answers:{'a:writing':'discard','b:writing':'keep'},position:'b',passed:['a','b']};
+ const answer={answers:{'a:answers':{'0':'discard'},'b:answers':{'0':'keep'}},position:'b',passed:['a','b']};
  await db.query('SELECT save_snapshot_progress($1,$2,$3,0,$4,$5)',[session,id,student,answer,token]);
  await db.exec('RESET ROLE');
  await db.exec(await readSql('pp467_live_revision_readers.sql'));
+ await db.exec(await readSql('pp467_live_revision_transport.sql'));
+ await db.query('SELECT pp384_enable_scope($1,$2,$3)',[session,id,student]);
+ const writer=uuid(21),op1=uuid(22),op2=uuid(23),op3=uuid(24),op4=uuid(25);
+ const send=(seq,prev,op,base,block,valueText,permit=null)=>value('SELECT pp384_send_transport($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) AS value',[session,id,student,token,writer,seq,prev,op,base,{block,kind:'set',field:'answers',item:'0',value:valueText},permit]);
+ const initial=await value('SELECT pp384_read_transport($1,$2,$3,$4,$5) AS value',[session,id,student,token,writer]);
+ const accepted=await send(1,null,op1,initial.revision,'a','saved before revision',initial.permit);
+ assert.equal(accepted.outcome,'accepted');
  await role('authenticated',teacher);
  assert.deepEqual(await teacherRead(),beforeTeacher);
  await role('anon');
@@ -427,8 +436,19 @@ for(const withAppend of [false,true])test('#467 revised material reaches both re
  assert.doesNotMatch(JSON.stringify(next.data.plan),/PRIVATE_/);
  assert.equal((await read(token,next.version)).changed,false);
  assert.equal((await read(otherToken)).data??null,null);
- assert.deepEqual(await value('SELECT get_snapshot_progress($1,$2,$3,$4) AS value',[session,id,student,token]),{revision:2,state:{answers:{'b:writing':'keep'},position:'b',passed:['b']}});
+ assert.deepEqual(await value('SELECT get_snapshot_progress($1,$2,$3,$4) AS value',[session,id,student,token]),{revision:3,state:{answers:{'b:answers':{'0':'keep'}},position:'b',passed:['b']}});
  await assert.rejects(()=>db.query("SELECT public.pp467_effective_material($1,'{}')",[id]),{code:'42501'});
  await db.exec('RESET ROLE');
+ // The old answer may have committed before the revision or arrive later.
+ // Both must drain safely; the subsequent independent pending answer survives.
+ const duplicate=await send(1,null,op1,initial.revision,'a','saved before revision');
+ assert.equal(duplicate.duplicate,true);assert.equal(duplicate.state.answers['a:answers'],undefined);
+ const stale=await send(2,op1,op2,accepted.revision,'a','late old edit',accepted.permit);
+ assert.equal(stale.outcome,'superseded');assert.equal(stale.revision,3);
+ const staleRetry=await send(2,op1,op2,accepted.revision,'a','late old edit');
+ assert.equal(staleRetry.duplicate,true);assert.equal(staleRetry.outcome,'superseded');
+ const independent=await send(3,op2,op3,accepted.revision,'b','late independent edit');
+ assert.equal(independent.outcome,'accepted');assert.deepEqual(independent.state.answers,{'b:answers':{'0':'late independent edit'}});
+ await assert.rejects(()=>send(4,op3,op4,independent.revision,'unknown','invalid'),{code:'22023'});
  assert.deepEqual(await value('SELECT body AS value FROM live_material_snapshots WHERE id=$1',[id]),original);
 });
