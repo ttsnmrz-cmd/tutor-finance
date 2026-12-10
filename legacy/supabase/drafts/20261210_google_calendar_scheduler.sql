@@ -27,6 +27,8 @@ RETURNS bigint LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $dispatch
 DECLARE token text; rid bigint; ts timestamptz:=clock_timestamp();
 BEGIN
  IF p_project_url IS NULL OR p_project_url !~ '^https://[a-z0-9]{20}[.]supabase[.]co$' THEN RAISE EXCEPTION 'Invalid project URL'; END IF;
+ -- Fail closed on hosted pg_net queue grants. Never place a token in a public queue.
+ IF has_table_privilege('anon','net.http_request_queue','SELECT') OR has_table_privilege('authenticated','net.http_request_queue','SELECT') THEN RAISE EXCEPTION 'Unsafe pg_net queue grants'; END IF;
  -- Cron tick may overlap an operator invocation. Serialize dispatch only;
  -- the independently held teacher lease protects the actual work.
  IF NOT pg_try_advisory_xact_lock(403,20261210) THEN RETURN NULL; END IF;

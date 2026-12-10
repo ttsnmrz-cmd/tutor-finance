@@ -5,7 +5,7 @@ const env=(k:string)=>Deno.env.get(k)||"";
 const reply=(body:unknown,status=200)=>new Response(JSON.stringify(body),{status,headers:{"Content-Type":"application/json","Cache-Control":"no-store"}});
 async function authorizeDispatch(req:Request){
  const token=req.headers.get("X-Calendar-Worker-Token")||"";
- if(!/^[a-f0-9]{64}$/.test(token))return false;
+ if(!/^[0-9]{10}\.[a-f0-9]{64}\.[a-f0-9]{64}$/.test(token))return false;
  const url=env("SUPABASE_URL"),key=env("SUPABASE_SERVICE_ROLE_KEY");if(!url||!key)return false;
  const db=createClient(url,key,{auth:{persistSession:false,autoRefreshToken:false}});
  const {data,error}=await db.rpc("pp_google_calendar_worker_authorize",{p_token:token});
