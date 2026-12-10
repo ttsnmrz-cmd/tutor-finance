@@ -31,6 +31,7 @@ DECLARE
  source public.teaching_lesson_plans%ROWTYPE; previous public.pp467_live_revisions%ROWTYPE;
  receipt public.pp467_live_revisions%ROWTYPE; effective jsonb; mapping jsonb; planned jsonb;
  next_ids jsonb; generation integer; changed boolean;
+ progress_row record; next_state jsonb; next_progress_revision bigint;
 BEGIN
  IF auth.uid() IS NULL OR public.platform_teacher_access_mode() IS DISTINCT FROM 'active'
  THEN RAISE EXCEPTION 'Teacher account unavailable' USING ERRCODE='42501'; END IF;
@@ -75,19 +76,42 @@ BEGIN
  UPDATE public.teaching_lesson_plans SET body=p_body,revision=revision+1,updated_at=now()
  WHERE id=source.id AND teacher_id=s.teacher_id AND revision=p_source_revision RETURNING * INTO source;
  IF NOT FOUND THEN RAISE EXCEPTION 'Source revision changed' USING ERRCODE='PT409'; END IF;
+ -- Capture inherited state before switching the effective material, so a
+ -- participant who has not yet written progress does not lose unrelated answers.
+ IF changed AND jsonb_array_length(planned->'retired')>0
+ AND to_regprocedure('public.previous_snapshot_state(uuid,uuid,uuid)') IS NOT NULL THEN
+  EXECUTE $q$INSERT INTO public.live_snapshot_progress(session_id,snapshot_id,student_id,state)
+  SELECT $1,$2,lp.student_id,prior.state FROM public.live_session_participants lp
+  CROSS JOIN LATERAL (SELECT public.previous_snapshot_state($1,$2,lp.student_id) AS state) prior
+  WHERE lp.session_id=$1 AND prior.state IS NOT NULL
+  ON CONFLICT DO NOTHING$q$ USING s.id,m.id;
+ END IF;
  INSERT INTO public.pp467_live_revisions(session_id,snapshot_id,generation,operation_id,source_base_revision,source_revision,requested_body,effective_body,identity_map,retired)
  VALUES(s.id,m.id,generation+1,p_operation_id,p_source_revision,source.revision,p_body,planned->'body',planned->'identity',planned->'retired');
  IF changed AND jsonb_array_length(planned->'retired')>0 THEN
   SELECT coalesce(jsonb_agg(b->>'id' ORDER BY ord),'[]'::jsonb) INTO next_ids
   FROM jsonb_array_elements(planned->'body'->'blocks') WITH ORDINALITY AS x(b,ord)
   WHERE coalesce(b->>'hiddenFromStudent','false')<>'true' AND coalesce(b->>'scope','lesson')<>'homework';
-  -- For already persisted progress only; inherited state and protocol metadata
-  -- need separate integration checks before the writer can be exposed.
-  UPDATE public.live_snapshot_progress p
-  SET state=public.pp467_reconcile_progress(p.state,planned->'retired',next_ids),
-   revision=p.revision+1,updated_at=now()
-  WHERE p.session_id=s.id AND p.snapshot_id=m.id
-   AND p.state IS DISTINCT FROM public.pp467_reconcile_progress(p.state,planned->'retired',next_ids);
+  FOR progress_row IN SELECT p.student_id,p.state,p.revision FROM public.live_snapshot_progress p
+   WHERE p.session_id=s.id AND p.snapshot_id=m.id FOR UPDATE
+  LOOP
+   next_state:=public.pp467_reconcile_progress(progress_row.state,planned->'retired',next_ids);
+   IF next_state IS NOT DISTINCT FROM progress_row.state THEN CONTINUE; END IF;
+   next_progress_revision:=progress_row.revision+1;
+   UPDATE public.live_snapshot_progress SET state=next_state,revision=next_progress_revision,updated_at=now()
+   WHERE session_id=s.id AND snapshot_id=m.id AND student_id=progress_row.student_id;
+   -- This is a scoped server-side reset, not an unknown legacy writer.
+   -- Keep target versions and causal chains for unchanged exercises. Old
+   -- operations for retired IDs are acknowledged by the transport candidate.
+   IF to_regclass('public.pp384_answer_versions') IS NOT NULL THEN
+    EXECUTE $q$UPDATE public.pp384_answer_versions SET revision=$4,
+     targets=CASE WHEN $6 THEN jsonb_set(targets,ARRAY[jsonb_build_array('navigation','position')::text],to_jsonb($4::bigint),true) ELSE targets END,
+     target_writers=CASE WHEN $6 THEN target_writers-jsonb_build_array('navigation','position')::text ELSE target_writers END
+     WHERE session_id=$1 AND snapshot_id=$2 AND student_id=$3 AND revision=$5$q$
+    USING s.id,m.id,progress_row.student_id,next_progress_revision,progress_row.revision,
+     (next_state->'position' IS DISTINCT FROM progress_row.state->'position');
+   END IF;
+  END LOOP;
  END IF;
  RETURN jsonb_build_object('generation',generation+1,'sourceRevision',source.revision,'duplicate',false);
 END;
