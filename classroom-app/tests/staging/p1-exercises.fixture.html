@@ -1159,7 +1159,7 @@ try{
   check(holder.querySelectorAll('[data-sentence-token]').length===3,'word hint style altered letter count');
   check(holder.querySelector('.mb-sentence-task-heading [data-hint-icon]')?.textContent==='🐈‍⬛','word hint icon missing');
   const instruction='Put the letters in order.';
-  const authored={...saved,type:'text',content:instruction,editorFormatting:{content:{plain:instruction,html:'<strong>'+instruction+'</strong>'}}};
+  const authored={...saved,type:'ranking',content:instruction,editorFormatting:{content:{plain:instruction,html:'<strong>'+instruction+'</strong>'}}};
   mount(React.createElement(ExercisePresentation,{key:'word-full-presentation',block:authored}));
   check(holder.textContent.split(instruction).length===2,'Build a Word renders authored instruction more than once');
   check(holder.querySelector('.mb-letters-preview .mb-columns-existing strong')?.textContent===instruction,'Build a Word lost authored instruction formatting');

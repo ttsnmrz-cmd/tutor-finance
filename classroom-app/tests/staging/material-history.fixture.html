@@ -123,6 +123,9 @@ try{
  check(meta.querySelector('small')?.textContent.includes('B1')||/\d+/.test(meta.textContent),'lesson level/duration subtitle missing');
  check(!/optional settings|необязательные настройки/i.test(meta.textContent),'optional settings text returned');
  check(meta.getBoundingClientRect().top>=navRow.getBoundingClientRect().bottom-1,'metadata overlaps breadcrumbs');
+ const folderStyle=getComputedStyle(navRow.querySelector('button')),titleStyle=getComputedStyle(navRow.querySelector('input'));
+ check(folderStyle.fontSize===titleStyle.fontSize&&folderStyle.fontWeight===titleStyle.fontWeight,'folder and material title typography differs');
+ check(parseFloat(folderStyle.borderTopWidth)===0&&folderStyle.backgroundColor==='rgba(0, 0, 0, 0)'&&parseFloat(folderStyle.paddingLeft)===0,'breadcrumb folder looks like an action button');
  check(builder.querySelector('.mb-builder-toolbar .mb-manual-save')&&builder.querySelector('.mb-builder-toolbar .mb-mode-switch'),'expanded action row missing controls');
  if(innerWidth>=1000){const nav=crumb.getBoundingClientRect(),save=builder.querySelector('.mb-builder-toolbar .mb-manual-save').getBoundingClientRect();check(Math.abs(nav.top+nav.height/2-save.top-save.height/2)<=2,'breadcrumbs and Save are on different rows');}
  check(!builder.querySelector('.mb-builder-toolbar :is(.mb-structure-toggle,.mb-builder-settings-toggle,.mb-readiness-control)'),'material controls duplicated in top toolbar');

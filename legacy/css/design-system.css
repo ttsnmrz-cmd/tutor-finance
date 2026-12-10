@@ -2086,3 +2086,14 @@ html[data-theme] #teacher-app:has(#teacher-header #pp-mobile-menu) #classroom-ma
 html[data-theme] #teacher-app #classroom-materials-root .mb-authoring:not([data-focus-mode="true"])>.mb-builder-toolbar[data-builder-header-layout="two-row"] .mb-builder-breadcrumb{
  background:transparent!important;padding:0!important;margin:0!important;border:0!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
 }
+
+/* Breadcrumb navigation is a text link, never a toolbar action button. */
+html[data-theme] #teacher-app #classroom-materials-root .mb-builder-breadcrumb .mb-builder-crumb-path>button,
+html[data-theme] #teacher-app #classroom-materials-root .mb-authoring>.mb-builder-toolbar[data-builder-header-layout="two-row"] .mb-builder-crumb-path>button{
+ background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important;margin:0!important;
+ min-height:30px!important;height:auto!important;min-width:0!important;width:auto!important;border-radius:0!important;
+ font-size:16px!important;font-weight:700!important;line-height:1.3!important;letter-spacing:-.2px!important;color:inherit!important;
+}
+html[data-theme] #teacher-app #classroom-materials-root .mb-builder-breadcrumb .mb-builder-crumb-path>button:hover{text-decoration:underline;}
+html[data-theme] #teacher-app #classroom-materials-root .mb-builder-breadcrumb .mb-builder-crumb-path>button:focus-visible{outline:2px solid #9277b5!important;outline-offset:3px!important;}
+@media(max-width:620px){html[data-theme] #teacher-app #classroom-materials-root .mb-builder-breadcrumb .mb-builder-crumb-path>button,html[data-theme] #teacher-app #classroom-materials-root .mb-authoring>.mb-builder-toolbar[data-builder-header-layout="two-row"] .mb-builder-crumb-path>button{font-size:15px!important;}}
