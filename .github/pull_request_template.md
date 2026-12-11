@@ -28,6 +28,10 @@
 
 <!-- For bug fixes, link the regression test or explain concretely why the check was not automated. Where feasible, record a failing run before the fix and a passing run after it. -->
 
+## GitHub Hygiene
+
+<!-- Link the tracking issue, overlapping or superseded PRs, and any branch that must remain for staging, release, or recovery. Identify follow-up work and the intended branch disposition after merge. Before retiring a branch, verify its exact HEAD and dependencies under the GitHub hygiene rules in AGENTS.md. -->
+
 ## Definition of Done
 
 - [ ] Affected modules and neighboring contracts reviewed.
