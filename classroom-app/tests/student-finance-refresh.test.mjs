@@ -40,7 +40,7 @@ test('student initial loader covers header and all initial quick actions, includ
  resolveHomework();await run;
  assert.deepEqual(events.slice(3,7),['homework ready','join ready','actions false','loader removed']);
  assert.equal(context.publicLiveStatusReady,true);
- assert.equal(nodes.get('public-error')?.textContent||'','');
+ assert.equal(nodes.get('student-public-error')?.textContent,'');
  assert.ok(events.includes('outdated link notice'),'outdated student link must notify without breaking initial load');
 });
 test('unknown initial live status reserves a non-interactive placeholder until a successful result',()=>{
