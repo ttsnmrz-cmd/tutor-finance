@@ -1399,6 +1399,7 @@ try{
  holder.querySelector('.mb-teacher-note-editor .mb-teacher-note-toggle').click();
  const noteField=await waitFor(()=>holder.querySelector('.mb-teacher-note-editor .mb-rich-input'),'private note editor missing');
  const noteCard=noteField.closest('.mb-teacher-note-card');
+ check(!noteCard.querySelector('.mb-format-toolbar,[role=toolbar]'),'private note must not show formatting toolbar');
  const noteTheme=document.documentElement.getAttribute('data-theme');
  for(const [theme,fill] of [['light','rgb(238, 230, 248)'],['dark','rgb(73, 59, 89)']]){
   document.documentElement.dataset.theme=theme;
