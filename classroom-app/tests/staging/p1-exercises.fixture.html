@@ -1754,12 +1754,14 @@ try{
    speechSynthesis.cancel=()=>{};
    speechSynthesis.speak=u=>{spoken.push(u.text);if(fail)u.onerror?.({error:'not-allowed'});else u.onstart?.({});};
    const pool=['lion','honey','panther','clown','fur','animal','nuts','dance','ride'].map(w=>[w,'']);
-   const initial=newBingo(pool),props={studentMode:true,showSettings:false,onChange:()=>{}};
+   const readiness=[];
+   const initial=newBingo(pool),props={studentMode:true,showSettings:false,onChange:()=>{},onStartedChange:value=>readiness.push(value)};
    const show=state=>mount(React.createElement(Bingo,{...props,key:'audio-student',state}));
    show(initial);
    check(holder.querySelector('.mb-bingo-start')?.textContent.includes('Start game')&&spoken.length===0,'Start game required before drawing');
    flushSync(()=>holder.querySelector('.mb-bingo-start').click());
    check(spoken.join(',')==='Ready'&&!holder.querySelector('.mb-bingo-start'),'Start game must activate speech and enable board');
+   check(readiness.at(-1)===true&&!holder.querySelector('.mb-bingo-ready-status'),'Start game must signal readiness without displaying teacher indicator to student');
    show({...initial,called:['lion']});
    await waitFor(()=>spoken.includes('lion'),'teacher draw must speak automatically');
    show({...initial,called:['lion'],studentMarks:[0]});
@@ -1771,8 +1773,14 @@ try{
    check(spoken.join(',')==='Ready,lion,honey,honey'&&!button('Try sound again'),'retry must speak current word');
    fail=true;
    mount(React.createElement(Bingo,{...props,key:'audio-teacher',studentMode:false,state:{...initial,called:['lion']}}));
+   check(readiness.at(-1)===false,'leaving Bingo must clear local readiness');
    const teacherError=await waitFor(()=>holder.querySelector('.mb-bingo-audio-error'),'teacher audio failure missing');
    check(teacherError.textContent.includes('read the word aloud')&&!teacherError.textContent.includes('ask your teacher'),'teacher must not be told to ask their teacher');
+   const showTeacher=(ready,extra={})=>mount(React.createElement(Bingo,{...props,key:'ready-teacher',studentMode:false,state:initial,studentReady:ready,...extra}));
+   showTeacher(false);check(holder.querySelector('.mb-bingo-ready-status')?.dataset.ready==='false','teacher waiting indicator missing');
+   showTeacher(true);check(holder.querySelector('.mb-bingo-ready-status')?.dataset.ready==='true'&&holder.querySelector('.mb-bingo-ready-status')?.textContent.includes('Student ready'),'teacher ready indicator missing');
+   showTeacher(true,{solo:true});check(!holder.querySelector('.mb-bingo-ready-status'),'solo preview should not display readiness');
+   showTeacher(true,{readOnly:true});check(!holder.querySelector('.mb-bingo-ready-status'),'historical review should not display readiness');
   }finally{mount(React.createElement('div'));speechSynthesis.speak=originalSpeak;speechSynthesis.cancel=originalCancel;}
  }
  // Round result is visible above the board, but the last draw remains answerable.
