@@ -162,7 +162,18 @@ function touch(source,target){
  check(holder.querySelectorAll('.mb-bingo-lives svg').length===5,'live filler lives missing');
  const observedCell=holder.querySelector('.mb-bingo-cell') as HTMLButtonElement;
  check(observedCell.textContent?.includes('two')&&observedCell.disabled&&observedCell.getAttribute('aria-pressed')==='true','filler teacher must see student card and mark');
- mount(<FillersPanel key="student-bingo" studentMode state={bingoState}/>);
+ let learnerBingo=bingoState,learnerReady=false;
+ mount(<FillersPanel key="student-bingo" live studentMode state={learnerBingo} onState={next=>{learnerBingo=next;}} onBingoStartedChange={(round,ready)=>{if(round===bingoState.bingo.round)learnerReady=ready;}}/>);
+ const beginBingo=await until(()=>holder.querySelector('.mb-bingo-start'),'filler Start game missing');
+ beginBingo.click();
+ await until(()=>learnerReady&&holder.querySelector('.mb-bingo-current')?.textContent.includes('Listen!'),'filler start did not report readiness');
+ check(holder.querySelectorAll('.mb-bingo-lives svg[fill="#dc4655"]').length===5,'student must start with five lives');
+ (holder.querySelector('.mb-bingo-cell') as HTMLButtonElement).click();
+ await until(()=>learnerBingo.bingo.studentMistakes===1,'wrong filler answer did not deduct a life');
+ mount(<FillersPanel key="teacher-filler-mistake" live state={learnerBingo} bingoReadyRound={learnerBingo.bingo.round}/>);
+ await until(()=>holder.querySelectorAll('.mb-bingo-lives svg[fill="#dc4655"]').length===4,'teacher did not see lost life');
+ mount(<FillersPanel key="student-bingo-after-check" studentMode state={bingoState}/>);
+ (await until(()=>holder.querySelector('.mb-bingo-start'),'student start missing')).click();
  await until(()=>holder.querySelector('.mb-bingo-current')?.textContent.includes('Listen!'),'listen-only student prompt missing');
  check(!holder.querySelector('.mb-bingo-history,.mb-bingo-listen,.mb-bingo-draw-button'),'listen-only student must not see word history or teacher controls');
 
