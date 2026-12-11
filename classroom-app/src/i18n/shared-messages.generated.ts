@@ -835,7 +835,14 @@ export const sharedMessages = {
     "game.emojiNature": "Nature",
     "game.emojiPeople": "People",
     "game.emojiClothes": "Clothes",
-    "game.emojiSports": "Sports"
+    "game.emojiSports": "Sports",
+    "homework.showCompleted": "Show completed",
+    "homework.noActive": "No active homework",
+    "homework.choose": "Choose homework",
+    "homework.materialAndSection": "Material and section",
+    "homework.noEligibleMaterials": "No saved Homework sections with exercises",
+    "homework.noMatchingMaterials": "No matching materials.",
+    "homework.selectedMaterial": "Selected: "
   },
   "ru": {
     "navigation.dashboard": "Главная",
@@ -1672,7 +1679,14 @@ export const sharedMessages = {
     "game.emojiNature": "Природа",
     "game.emojiPeople": "Люди",
     "game.emojiClothes": "Одежда",
-    "game.emojiSports": "Спорт"
+    "game.emojiSports": "Спорт",
+    "homework.showCompleted": "Показать выполненные",
+    "homework.noActive": "Нет невыполненных заданий",
+    "homework.choose": "Выберите задание",
+    "homework.materialAndSection": "Материал и секция",
+    "homework.noEligibleMaterials": "Нет сохранённых секций Homework с упражнениями",
+    "homework.noMatchingMaterials": "Материалы не найдены.",
+    "homework.selectedMaterial": "Выбрано: "
   },
   "pl": {
     "navigation.dashboard": "Pulpit",
@@ -2509,7 +2523,14 @@ export const sharedMessages = {
     "game.emojiNature": "Przyroda",
     "game.emojiPeople": "Ludzie",
     "game.emojiClothes": "Ubrania",
-    "game.emojiSports": "Sport"
+    "game.emojiSports": "Sport",
+    "homework.showCompleted": "Pokaż ukończone",
+    "homework.noActive": "Brak aktywnych zadań domowych",
+    "homework.choose": "Wybierz zadanie domowe",
+    "homework.materialAndSection": "Materiał i sekcja",
+    "homework.noEligibleMaterials": "Brak zapisanych sekcji z zadaniami domowymi",
+    "homework.noMatchingMaterials": "Nie znaleziono materiałów.",
+    "homework.selectedMaterial": "Wybrano: "
   }
 } as const;
 export type SharedMessageId = keyof typeof sharedMessages.en;
