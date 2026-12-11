@@ -1,7 +1,6 @@
 // Original inline vector artwork. No system emoji font, external request or new dependency.
-import {useState} from 'react';
 export function monsterKind(value:string):'noun'|'verb'|null{
- const match=value.trim().match(/^👾\uFE0F?\s*(Noun|Verb)(?:\s+Monster)?$/i);
+ const match=(value||'').trim().match(/^👾\uFE0F?\s*(Noun|Verb)(?:\s+Monster)?$/i);
  return match?match[1].toLowerCase() as 'noun'|'verb':null;
 }
 export function ColumnMonster({kind,title}:{kind:'noun'|'verb';title:string}){
@@ -12,11 +11,9 @@ export function ColumnMonster({kind,title}:{kind:'noun'|'verb';title:string}){
   </svg><span>{title.replace(/^👾\uFE0F?\s*/, '')}</span>
  </span>;
 }
-export function GamePicture({value}:{value:string}){
- const [failed,setFailed]=useState(false);
- const symbol=value.trim().replace(/\uFE0F/g,'');
+export function GamePicture({value}:{value?:string}){
+ const symbol=(value||'').trim().replace(/\uFE0F/g,'');
  if(symbol==='🎴'||symbol==='🖼')return <svg data-game-picture="postcard" aria-hidden="true" viewBox="0 0 84 84" width="72" height="72" style={{display:'inline-block',verticalAlign:'middle',maxWidth:'100%'}}><rect x="15" y="5" width="54" height="74" rx="8" fill="#DF3C74"/><rect x="21" y="11" width="42" height="62" rx="4" fill="#F28CA3"/><circle cx="42" cy="30" r="12" fill="#FFF2CD"/><path d="M21 64 35 46 46 59 54 49 63 63V73H21Z" fill="#554775"/><path d="M21 73 38 60 49 68 63 57V73Z" fill="#302C54"/></svg>;
- if(/^https:\/\//i.test(value)&&!failed)return <img src={value} alt="" onError={()=>setFailed(true)} style={{width:'100%',height:84,objectFit:'contain'}}/>;
- if(failed)return <span aria-label="Image unavailable" role="img"><svg viewBox="0 0 32 32" width="40" height="40" aria-hidden="true"><rect x="3" y="5" width="26" height="22" rx="4" fill="none" stroke="currentColor" strokeWidth="2"/><circle cx="11" cy="12" r="3" fill="currentColor"/><path d="m5 24 8-8 5 5 5-7 5 10" fill="none" stroke="currentColor" strokeWidth="2"/></svg></span>;
+ if(value&&/^https:\/\//i.test(value))return <img src={value} alt="" style={{width:'100%',height:84,objectFit:'contain'}}/>;
  return <>{value}</>;
 }
