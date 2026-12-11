@@ -343,10 +343,9 @@ html[data-theme="dark"] .mb-builder{--pp-teacher-note-bg:#493B59;--pp-teacher-no
 .mb-builder.mb-student-preview .mb-combined-element .mb-preview-teacher-note-foldable{display:block;min-width:0;padding:0!important;margin:0 0 12px!important;font-size:16px!important;line-height:1.4;border:1px solid var(--pp-teacher-note-border);border-radius:var(--pp-control-radius,8px)}
 .mb-builder.mb-student-preview .mb-preview-teacher-note-foldable>button.mb-preview-teacher-note-toggle{box-sizing:border-box;display:block!important;width:100%!important;min-width:0!important;min-height:36px!important;height:auto!important;max-height:none!important;margin:0!important;padding:8px 12px!important;border:0!important;border-radius:inherit;background:transparent!important;color:inherit!important;font-family:inherit!important;font-size:16px!important;font-weight:400!important;line-height:1.4!important;text-align:start;white-space:normal!important;box-shadow:none!important;cursor:pointer}
 .mb-builder .mb-preview-teacher-note-heading{display:flex;align-items:center;gap:10px;min-width:0}
-.mb-builder .mb-preview-teacher-note-chevron{flex:none;color:var(--pp-teacher-note-icon);font-size:12px}
-.mb-builder .mb-preview-teacher-note-heading>strong{flex:none;font-size:inherit!important;font-weight:650!important}
+.mb-builder .mb-preview-teacher-note-heading>.mb-teacher-note-icon{display:inline-flex;flex:0 0 21px;align-self:flex-start;color:var(--pp-teacher-note-icon);margin-top:1px}
 .mb-builder .mb-preview-teacher-note-heading>.mb-teacher-note-summary{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;opacity:.76;font-weight:400!important}
-.mb-builder .mb-preview-teacher-note-toggle>.mb-teacher-note-text{display:block;min-width:0;padding:6px 0 2px 18px;font-size:16px!important;font-weight:400!important;white-space:pre-wrap;overflow-wrap:anywhere}
+.mb-builder .mb-preview-teacher-note-heading>.mb-teacher-note-text{display:block;flex:1;min-width:0;font-size:16px!important;font-weight:400!important;white-space:pre-wrap;overflow-wrap:anywhere}
 .mb-builder .mb-preview-teacher-note-toggle:focus-visible{outline:2px solid var(--pp-teacher-note-icon)!important;outline-offset:2px}
 @media(hover:hover){.mb-builder .mb-preview-teacher-note-toggle:hover{background:color-mix(in srgb,var(--pp-teacher-note-icon) 6%,transparent)!important}}
 
