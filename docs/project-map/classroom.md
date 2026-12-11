@@ -18,3 +18,7 @@
 
 - Начните с [classroom-mount.test.cjs](../../tests/classroom-mount.test.cjs), [classroom-reserve-library.test.cjs](../../tests/classroom-reserve-library.test.cjs) и [student-live-link.test.cjs](../../tests/student-live-link.test.cjs). Для двух ролей и сброса/завершения есть [браузерные фикстуры](../../classroom-app/tests/staging).
 - При изменениях монтирования или статуса проверьте календарь, кабинет ученика, конструктор, домашнюю работу и завершённые уроки. Учитывайте старые вкладки и уже открытые занятия. Для текущих ограничений нагрузки см. [#416](https://github.com/ttsnmrz-cmd/tutor-finance/issues/416).
+
+В staging-кандидате [#488](https://github.com/ttsnmrz-cmd/tutor-finance/pull/488) Teacher Notes раскрываются локально, без интерактивных ответов и без передачи текста ученику. Предпросмотр ограничивает ширину содержимого и сохраняет три размера чтения; требуется визуальная проверка после сборки.
+
+Staging integration #469 + #488: live source edit has Cancel and Save and return to lesson, atomic source + effective material RPC (`save_live_material_revision`) after five staged SQL prerequisites. Changed exercise content receives fresh live-only ID and resets that exercise's progress; unrelated IDs and answers remain. Original snapshot remains immutable. No SQL applied by Git merge. Verify two roles, stale operations, finish, and previously accepted homework/Bingo/preview/transfer behavior before production. Existing #328 additive path is not a fallback for revision editing.

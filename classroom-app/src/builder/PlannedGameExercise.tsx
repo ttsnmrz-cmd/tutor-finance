@@ -1,4 +1,4 @@
-import {createContext,useContext,useState,useRef} from 'react';
+import {createContext,useContext,useState,useRef,useCallback} from 'react';
 import {t,useLanguage} from '../i18n';
 import type {Block} from '../planning/model';
 import {Bingo,type BingoState} from './Bingo';
@@ -10,14 +10,14 @@ import {FormattedText,formatOf} from './textFormatting';
 import {LiveAnswerContext} from './liveAnswers';
 import {boards,emptyProgress,gameConfig,gameIssues,parsePairs,validConfig,validProgress,studentMark,canMarkBingoWord,MAX_MISTAKES,type GameTurn,type BingoConfig,type GameProgress,type GameBlock} from './plannedGame';
 import './fillers.css';
-export type PlannedGameContextValue={seed:string;live:boolean;student:boolean;readOnly:boolean;states:Record<string,GameProgress>;update:(id:string,next:GameProgress,turn?:GameTurn)=>void};
+export type PlannedGameContextValue={seed:string;live:boolean;student:boolean;readOnly:boolean;states:Record<string,GameProgress>;readyIds?:readonly string[];setReady?:(id:string,ready:boolean)=>void;update:(id:string,next:GameProgress,turn?:GameTurn)=>void};
 export const PlannedGameContext=createContext<PlannedGameContextValue|null>(null);
 function GameValidation({config,rowNumbers}:{config:BingoConfig;rowNumbers?:number[]}){
  const lang=useLanguage(),issues=gameIssues(config);
  if(issues.invalid)return <p className="mb-help" role="status">{t('game.invalid')}</p>;
- const labels={en:{count:'Complete unique entries',row:'Row',word:'Missing word',picture:'Missing picture',duplicate:'Duplicate word'},ru:{count:'Готовых уникальных слов',row:'Строка',word:'Нет слова',picture:'Нет картинки',duplicate:'Повтор слова'},pl:{count:'Gotowe unikalne słowa',row:'Wiersz',word:'Brak słowa',picture:'Brak obrazka',duplicate:'Powtórzone słowo'}}[lang];
+ const labels={en:{row:'Row',word:'Missing word',picture:'Missing picture',duplicate:'Duplicate word'},ru:{row:'Строка',word:'Нет слова',picture:'Нет картинки',duplicate:'Повтор слова'},pl:{row:'Wiersz',word:'Brak słowa',picture:'Brak obrazka',duplicate:'Powtórzone słowo'}}[lang];
  const problemRows=[...new Set([...issues.missingWord,...issues.missingPicture,...issues.duplicate])].sort((a,b)=>a-b);
- return <div className="mb-help pp-game-validation" role="status">{issues.count<issues.required&&<span>{labels.count}: {issues.count} / {issues.required}</span>}{problemRows.map(n=>{
+ return <div className="mb-help pp-game-validation" role="status">{issues.count<issues.required&&<span>{t('game.addMinimumWords').replace('{count}',String(issues.required))} ({issues.count} / {issues.required})</span>}{problemRows.map(n=>{
   const word=config.pairs[n-1][0].trim();
   const reasons=[issues.missingWord.includes(n)&&labels.word,issues.missingPicture.includes(n)&&labels.picture,issues.duplicate.includes(n)&&labels.duplicate].filter(Boolean).join('; ');
   return <span key={n}>{labels.row} {rowNumbers?.[n-1]??n}{word?' — '+word:''}: {reasons}</span>;
@@ -70,7 +70,17 @@ export function PlannedGamePreview({block}:{block:Block}){
  const candidate=context?.states[block.id]??local;
  const p=validProgress(g,seed,candidate)?candidate:emptyProgress();
  const student=context?.student??answers?.student??false,live=context?.live??false,readOnly=context?.readOnly??answers?.readOnly??false;
- if(!validConfig(g))return <GameValidation config={gameConfig(block,true)}/>;
+ const setReady=context?.setReady;
+ const onStartedChange=useCallback((ready:boolean)=>setReady?.(block.id,ready),[setReady,block.id]);
+ // Readiness and structural validity are different checks; an incomplete BingoConfig is still a BingoConfig.
+ if(!Boolean(validConfig(g))){
+  if(!validConfig(g,false))return <GameValidation config={g}/>;
+  const issues=gameIssues(g),seen=new Set<string>();
+  const entries=g.pairs.filter(([word,picture])=>{const key=word.normalize('NFKC').trim().toLowerCase();if(!key||seen.has(key)||(g.mode==='pictures'&&!picture.trim()))return false;seen.add(key);return true;});
+  const card=Array.from({length:issues.required},(_,i)=>entries[i]??['—','']);
+  const incomplete:BingoState={round:seed+':incomplete',pool:entries,size:g.size,mode:g.mode,goal:g.goal,listenOnly:g.listenOnly,teacher:card,student:card,teacherMarks:[],studentMarks:[],called:[]};
+  return <div className="mb-fillers pp-planned-game">{(block.content.trim()||formatOf(block,'content',block.content))&&<div className="mb-student-text"><FormattedText text={block.content} html={formatOf(block,'content',block.content)}/></div>}<GameValidation config={gameConfig(block,true)}/><Bingo state={incomplete} studentMode={student} solo={!live} readOnly incomplete showSettings={false} mistakes={g.lives?0:undefined} onChange={()=>{}}/></div>;
+ }
  const state:BingoState={...boards(g,seed,p.round),round:seed+':'+p.round,pool:g.pairs,size:g.size,mode:g.mode,goal:g.goal,listenOnly:g.listenOnly,called:p.called,teacherMarks:p.teacherMarks,studentMarks:p.studentMarks,finished:p.finished};
  function update(next:GameProgress,turn?:GameTurn){if(readOnly)return;if(context)context.update(block.id,next,turn);else setLocal(next);}
  function change(next:BingoState){const progress={...p,called:next.called||[],teacherMarks:next.teacherMarks,studentMarks:next.studentMarks,finished:next.finished};if(live&&student){const i=Array.from(new Set([...p.studentMarks,...next.studentMarks])).find(i=>p.studentMarks.includes(i)!==next.studentMarks.includes(i));if(i!==undefined)update(progress,{round:p.round,index:i,marked:next.studentMarks.includes(i),calledCount:p.called.length});}else update(progress);}
@@ -80,5 +90,5 @@ export function PlannedGamePreview({block}:{block:Block}){
   if(student){const turn:GameTurn={round:p.round,index,marked:true,mistake:true,calledCount:p.called.length,attempt:count+1};const next=studentMark(g,seed,p,turn);if(next!==p)update(next,turn);}
   else if(!canMarkBingoWord(p.called,state.teacher[index]?.[0]))update({...p,studentMistakes:count+1});
  }
- return <div className="mb-fillers pp-planned-game">{(block.content.trim()||formatOf(block,'content',block.content))&&<div className="mb-student-text"><FormattedText text={block.content} html={formatOf(block,'content',block.content)}/></div>}<Bingo state={state} studentMode={student} solo={!live} readOnly={readOnly} showSettings={false} mistakes={g.lives?(p.studentMistakes??0):undefined} onMistake={mistake} onNewRound={()=>update(emptyProgress(p.round+1))} onChange={change}/></div>;
+ return <div className="mb-fillers pp-planned-game">{(block.content.trim()||formatOf(block,'content',block.content))&&<div className="mb-student-text"><FormattedText text={block.content} html={formatOf(block,'content',block.content)}/></div>}<Bingo state={state} studentMode={student} solo={!live} readOnly={readOnly} showSettings={false} mirrorStudent={live&&!student} studentReady={live&&!student&&!readOnly?!!context?.readyIds?.includes(block.id):undefined} onStartedChange={onStartedChange} mistakes={g.lives?(p.studentMistakes??0):undefined} onMistake={mistake} onNewRound={()=>update(emptyProgress(p.round+1))} onChange={change}/></div>;
 }

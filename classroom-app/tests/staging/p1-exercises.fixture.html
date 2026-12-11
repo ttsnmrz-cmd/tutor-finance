@@ -39,7 +39,7 @@ import {SentenceEditor,SentencePreview} from '../../src/builder/SentenceExercise
 import {reconcileSentenceBulk,serializeSentenceBulk,pasteSentenceMarkdown} from '../../src/builder/sentenceBulkMarkdown.ts';
 import {LettersEditor,LettersPreview} from '../../src/builder/LettersExercise.tsx';
 import {LiveAnswerContext} from '../../src/builder/liveAnswers.tsx';
-import {copyExercise,deleteSection} from '../../src/builder/commands.ts';
+import {copyExercise,copyExerciseToStage,deleteSection} from '../../src/builder/commands.ts';
 import {MultipleChoicePreview} from '../../src/builder/MultipleChoiceExercise.tsx';
 import {seededShuffle} from '../../src/builder/liveAnswers.tsx';
 import {frameworkOrder,frameworkGuidance,sectionChoices,guidedBlankPlan,sectionGuidance,readFrameworkPrompt,writeFrameworkPrompt} from '../../src/planning/methodology.ts';
@@ -945,6 +945,15 @@ try{
  check(!holder.querySelector('.mb-free-order-setting + .mb-help'),'ordering help should not occupy a row');
  toggle.click();await waitFor(()=>saved.freeOrdering===true,'setting was not saved');
  check(copyExercise(plan(saved),saved.id,'Copy').block.freeOrdering===true,'copy lost mode');
+ const lessonStage={...plan(saved).stages[0],id:'transfer-lesson',homework:false};
+ const homeworkStage={...lessonStage,id:'transfer-homework',homework:true};
+ const originalHomework={...saved,stage:homeworkStage.id,scope:'homework',joinPrevious:true};
+ const originalBody=JSON.stringify(originalHomework);
+ const lessonCopy=copyExerciseToStage(originalHomework,lessonStage);
+ check(lessonCopy.id!==originalHomework.id&&lessonCopy.stage===lessonStage.id&&lessonCopy.scope==='lesson'&&lessonCopy.joinPrevious===false,'homework transfer copy kept homework scope or join');
+ const homeworkCopy=copyExerciseToStage(lessonCopy,homeworkStage);
+ check(homeworkCopy.id!==lessonCopy.id&&homeworkCopy.stage===homeworkStage.id&&homeworkCopy.scope==='homework','lesson transfer copy kept lesson scope');
+ check(JSON.stringify(originalHomework)===originalBody&&lessonCopy.freeOrdering===originalHomework.freeOrdering,'transfer mutated original or lost exercise mode');
  mount(React.createElement(Shared,{key:'teacher'}));
  await waitFor(()=>rows().length===3,'ordering rows');
  check(order()==='0,1,2'&&!button('Check')&&!holder.querySelector('.mb-order-correct-index'),'free mode should not shuffle or grade');
@@ -1026,6 +1035,15 @@ try{
   const placement=holder.querySelector('[data-column-drop="a"] [data-word-id="w1"]');
   mount(React.createElement(ColumnsPreview,{key:'styled-columns-preview',block:{...edited,columns:[...edited.columns].reverse()}}));
   check(holder.querySelector('[data-column-drop="a"] [data-word-id="w1"]')===placement,'column reorder remounted the placed answer or moved it to another column');
+ }
+ // Device-independent artwork preserves the original column IDs and words.
+ {
+  const monsters={...columnsSaved,id:'monster-columns',columns:[{id:'a',title:'👾 Noun'},{id:'b',title:'👾 Verb'}]};
+  mount(React.createElement(ColumnsPreview,{key:'monster-columns',block:monsters}));
+  check(holder.querySelector('[data-column-drop="a"] [data-game-monster="noun"] svg')&&holder.querySelector('[data-column-drop="b"] [data-game-monster="verb"] svg'),'distinct vector monsters missing');
+  check(holder.querySelector('[data-column-drop="a"] .mb-column-target-heading').textContent==='Noun','monster title not preserved');
+  mount(React.createElement(Bingo,{key:'postcard-bingo',state:{...newBingo([['card','🎴']],1,'pictures','full'),teacher:[['card','🎴']],student:[['card','🎴']]},solo:true,onChange:()=>{}}));
+  check(holder.querySelector('.mb-bingo-cell svg[data-game-picture="postcard"]'),'postcard still depends on system emoji');
  }
  // Each adjacent boundary has a swap in both free authoring modes.
  {
@@ -1338,6 +1356,38 @@ try{
  mount(React.createElement(ExercisePreview,{key:'review',plan:plan(saved),selected:saved.id,scopeKey:'homework:review:fixture',studentMode:true,homework:{answers:{'ordering:order':[2,0,1]},readOnly:true,onChange:()=>{throw Error('review wrote answers')}},onBack:()=>{}}));
  await waitFor(()=>rows().length===3&&order()==='2,0,1','review does not restore actual order');
  check(rows()[0].closest('[inert]')&&!button('Check'),'review remains readonly and ungraded');
+ // ExercisePreview itself (not hand-built DOM) inside the production review shell.
+ {
+  const priorTheme=document.documentElement.getAttribute('data-theme');
+  const sheet=document.createElement('style');sheet.textContent=productionDesignCss+'\n'+productionDialogCss;document.head.append(sheet);
+  const review=document.createElement('dialog');review.className='app-card pp-homework-review';
+  review.innerHTML='<header class="pp-homework-heading"><h2>Homework review</h2><div class="pp-homework-review-actions"><button>Close</button><button>Return for correction</button><button>Mark as reviewed</button></div></header><div class="pp-homework-content profiprofit-student-lesson" data-classroom-root></div>';
+  document.body.append(review);review.showModal();
+  const host=review.querySelector('.pp-homework-content'),reviewRoot=createRoot(host);
+  const reviewPlan={...plan(saved),blocks:[{...saved,title:'Saved order'}, {...saved,id:'next-review',title:'Next review exercise'}]};
+  try{
+   flushSync(()=>reviewRoot.render(React.createElement(ExercisePreview,{plan:reviewPlan,selected:saved.id,scopeKey:'homework:review:geometry',studentMode:true,homework:{answers:{'ordering:order':[2,0,1]},readOnly:true,onChange:()=>{throw Error('review wrote answers')}},onBack:()=>{}})));
+   await waitFor(()=>host.querySelector('.mb-order-row'),'real teacher review failed to mount');
+   for(const theme of ['light','dark']){
+    document.documentElement.dataset.theme=theme;
+    for(const width of [Math.min(900,innerWidth-24),Math.min(400,innerWidth-24)]){
+     review.style.setProperty('width',width+'px','important');
+     const outer=host.getBoundingClientRect(),body=host.querySelector('.mb-student-body'),rect=body.getBoundingClientRect();
+     check(outer.width>200&&rect.width>=outer.width-36&&rect.height>100,theme+' actual teacher review collapsed '+width+' '+rect.width+'×'+rect.height);
+     const cardRect=body.closest('.mb-student-card').getBoundingClientRect(),leftInset=rect.left-cardRect.left,rightInset=cardRect.right-rect.right;
+     check(leftInset>=8&&rightInset>=8&&Math.abs(leftInset-rightInset)<=2,theme+' review body insets not symmetric '+leftInset+' / '+rightInset);
+     const reader=body.querySelector('.mb-preview-text-size').getBoundingClientRect();
+     check(reader.right<=rect.right-8&&reader.left>=rect.left+8,theme+' review reader control outside inset');
+     const buttonStyles=[...review.querySelectorAll('.pp-homework-review-actions>button')].map(b=>getComputedStyle(b));
+     check(buttonStyles.every(s=>s.fontSize===buttonStyles[0].fontSize&&s.fontWeight===buttonStyles[0].fontWeight&&s.fontFamily===buttonStyles[0].fontFamily),theme+' inconsistent review button typography');
+     const bars=[...host.querySelectorAll('.mb-preview-footer')];check(bars.length===2&&bars.every(bar=>bar.getBoundingClientRect().width>200&&bar.getBoundingClientRect().height>0&&bar.getBoundingClientRect().bottom<=outer.bottom+2),theme+' actual teacher review navigation clipped');
+    }
+   }
+   const next=host.querySelector('.mb-preview-footer > button.mb-student-next:not(:disabled)');check(next,'review Next button missing or disabled');
+   flushSync(()=>next.click());await waitFor(()=>host.querySelector('[data-preview-element="next-review"]'),'real review navigation did not advance');
+  }finally{flushSync(()=>reviewRoot.unmount());review.close();review.remove();sheet.remove();if(priorTheme===null)document.documentElement.removeAttribute('data-theme');else document.documentElement.setAttribute('data-theme',priorTheme);}
+ }
+
  const typed={...base,id:'typed',type:'gaps',choiceMode:'typed',content:'I __ every day.',items:[{prompt:'',expected:'work'}],teacherNote:'Private teacher instructions'};
  let resetWrites=[];
  mount(React.createElement(ExercisePreview,{key:'teacher-actions',plan:plan(typed),selected:typed.id,scopeKey:'teacher-actions',homework:{answers:{'typed:answers':{0:'work'}},readOnly:false,onChange:next=>resetWrites.push(next)},onBack:()=>{}}));
@@ -1359,7 +1409,17 @@ try{
  const bar=reset.parentElement.getBoundingClientRect(),sr=score.getBoundingClientRect();
  check(Math.abs((sr.left+sr.right)/2-(bar.left+bar.right)/2)<2,'score not centered');
  const note=holder.querySelector('.mb-preview-teacher-note');
- check(note?.querySelector('svg')&&note.textContent==='Private teacher instructions','teacher note is not icon and text');
+ const noteToggle=note?.querySelector('.mb-preview-teacher-note-toggle');
+ check(noteToggle?.getAttribute('aria-expanded')==='false'&&note.querySelector('.mb-teacher-note-summary')?.textContent==='Private teacher instructions'&&!note.querySelector('.mb-teacher-note-text'),'teacher note must start collapsed with summary');
+ check(getComputedStyle(noteToggle).fontSize==='16px','teacher note text must remain smaller than exercise text');
+ check(Math.abs(noteToggle.getBoundingClientRect().width-note.getBoundingClientRect().width)<=3,'entire note row must be clickable');
+ flushSync(()=>noteToggle.click());
+ check(noteToggle.getAttribute('aria-expanded')==='true'&&note.querySelector('.mb-teacher-note-text')?.textContent==='Private teacher instructions','teacher note did not expand');
+ flushSync(()=>noteToggle.click());
+ check(noteToggle.getAttribute('aria-expanded')==='false'&&!note.querySelector('.mb-teacher-note-text'),'teacher note did not collapse');
+ const noteBody=note.closest('.mb-student-body'),originalNoteScale=noteBody.dataset.previewTextSize;
+ for(const size of ['100','120','140']){noteBody.dataset.previewTextSize=size;check(getComputedStyle(noteToggle).fontSize==='16px',size+' note incorrectly follows exercise font scale');}
+ noteBody.dataset.previewTextSize=originalNoteScale;
  const priorNoteTheme=document.documentElement.getAttribute('data-theme');
  for(const [theme,fill] of [['light','rgb(238, 230, 248)'],['dark','rgb(73, 59, 89)']]){
   document.documentElement.dataset.theme=theme;
@@ -1374,18 +1434,22 @@ try{
  const richNote={...plain,id:'rich-note',teacherNote:'Private hint hidden answer □',editorFormatting:{teacherNote:{plain:'Private hint hidden answer □',html:'<strong>Private hint</strong> <span data-spoiler="true">hidden answer</span> <span data-answer-field="12345678-1234-4123-8123-123456789012">□</span>'}}};
  let noteWrites=0;
  mount(React.createElement(LiveAnswerContext.Provider,{value:{student:false,enabled:true,values:{},send:()=>{noteWrites++;}}},React.createElement(TeacherNoteText,{block:richNote})));
- check(holder.querySelector('.mb-teacher-note-text strong')?.textContent==='Private hint','rich teacher note formatting missing');
- check(!holder.querySelector('input,textarea,[data-answer-field]'),'private note contains an answer input');
- const noteSpoiler=holder.querySelector('button[aria-label="Reveal spoiler"]');
- check(noteSpoiler,'private note spoiler missing');
- noteSpoiler.click();await waitFor(()=>noteSpoiler.getAttribute('aria-pressed')==='true','private spoiler did not open locally');
- check(noteWrites===0,'private note spoiler leaked into shared answers');
+ const richToggle=holder.querySelector('.mb-preview-teacher-note-toggle');
+ check(richToggle?.getAttribute('aria-expanded')==='false','rich note not initially collapsed');
+ flushSync(()=>richToggle.click());
+ check(holder.querySelector('.mb-teacher-note-text')?.textContent===richNote.teacherNote,'plain note lost text');
+ check(!holder.querySelector('.mb-teacher-note-text :is(strong,b,em,i,a,button,input,textarea,[data-answer-field],[data-spoiler])'),'private note rendered rich formatting or interactive controls');
+ flushSync(()=>richToggle.click());
+ check(noteWrites===0,'private note disclosure leaked into shared answers');
+ mount(React.createElement(TeacherNoteText,{block:{...richNote,teacherNote:'   '}}));
+ check(!holder.querySelector('.mb-preview-teacher-note'),'empty private note renders a card');
  let editedNote=richNote;
  function PrivateNoteEditorFixture(){const [block,setBlock]=useState(richNote);return React.createElement(ExerciseEditor,{block,onChange:next=>{editedNote=next;setBlock(next);},onSave:()=>{},saveStatus:'saved'});}
  mount(React.createElement(PrivateNoteEditorFixture));
  holder.querySelector('.mb-teacher-note-editor .mb-teacher-note-toggle').click();
  const noteField=await waitFor(()=>holder.querySelector('.mb-teacher-note-editor .mb-rich-input'),'private note editor missing');
  const noteCard=noteField.closest('.mb-teacher-note-card');
+ check(!noteCard.querySelector('.mb-format-toolbar,[role=toolbar]'),'private note must not show formatting toolbar');
  const noteTheme=document.documentElement.getAttribute('data-theme');
  for(const [theme,fill] of [['light','rgb(238, 230, 248)'],['dark','rgb(73, 59, 89)']]){
   document.documentElement.dataset.theme=theme;
@@ -1724,6 +1788,14 @@ try{
   flushSync(()=>studentGame.querySelector('.mb-bingo-start').click());
   flushSync(()=>studentGame.querySelectorAll('.mb-bingo-cell')[index].click());
   check(played[edited.id].studentMarks.includes(index)&&!played[other.id],'student turn not isolated');
+  const studentCells=[...studentGame.querySelectorAll('.mb-bingo-cell')].map(cell=>({text:cell.textContent,pressed:cell.getAttribute('aria-pressed')}));
+  mount(React.createElement(GamePlayFixture,{key:'teacher-mirror'}));
+  const mirror=holder.querySelector('.pp-planned-game .mb-bingo-board');
+  check(mirror.dataset.observing==='true','live teacher must observe student board');
+  const mirrorCells=[...mirror.querySelectorAll('.mb-bingo-cell')];
+  check(JSON.stringify(mirrorCells.map(cell=>({text:cell.textContent,pressed:cell.getAttribute('aria-pressed')})))===JSON.stringify(studentCells),'teacher and student boards or marks differ');
+  check(mirrorCells.every(cell=>cell.disabled)&&mirrorCells[index].getAttribute('aria-pressed')==='true','teacher must see marks but cannot change them');
+  const prior=JSON.stringify(played);flushSync(()=>mirrorCells[(index+1)%mirrorCells.length].click());check(JSON.stringify(played)===prior,'teacher observation mutated marks');
   const strictBlock={...edited,game:{...edited.game,listenOnly:true,lives:true}};
   const strictSeed='strict-fixture',strictCard=boards(strictBlock.game,strictSeed+':'+strictBlock.id,0).student;
   let strictProgress={...emptyProgress(),called:[strictCard[0][0],strictCard[1][0],strictCard[2][0]]};
@@ -1754,12 +1826,14 @@ try{
    speechSynthesis.cancel=()=>{};
    speechSynthesis.speak=u=>{spoken.push(u.text);if(fail)u.onerror?.({error:'not-allowed'});else u.onstart?.({});};
    const pool=['lion','honey','panther','clown','fur','animal','nuts','dance','ride'].map(w=>[w,'']);
-   const initial=newBingo(pool),props={studentMode:true,showSettings:false,onChange:()=>{}};
+   const readiness=[];
+   const initial=newBingo(pool),props={studentMode:true,showSettings:false,onChange:()=>{},onStartedChange:value=>readiness.push(value)};
    const show=state=>mount(React.createElement(Bingo,{...props,key:'audio-student',state}));
    show(initial);
    check(holder.querySelector('.mb-bingo-start')?.textContent.includes('Start game')&&spoken.length===0,'Start game required before drawing');
    flushSync(()=>holder.querySelector('.mb-bingo-start').click());
    check(spoken.join(',')==='Ready'&&!holder.querySelector('.mb-bingo-start'),'Start game must activate speech and enable board');
+   check(readiness.at(-1)===true&&!holder.querySelector('.mb-bingo-ready-status'),'Start game must signal readiness without displaying teacher indicator to student');
    show({...initial,called:['lion']});
    await waitFor(()=>spoken.includes('lion'),'teacher draw must speak automatically');
    show({...initial,called:['lion'],studentMarks:[0]});
@@ -1771,8 +1845,23 @@ try{
    check(spoken.join(',')==='Ready,lion,honey,honey'&&!button('Try sound again'),'retry must speak current word');
    fail=true;
    mount(React.createElement(Bingo,{...props,key:'audio-teacher',studentMode:false,state:{...initial,called:['lion']}}));
+   check(readiness.at(-1)===false,'leaving Bingo must clear local readiness');
    const teacherError=await waitFor(()=>holder.querySelector('.mb-bingo-audio-error'),'teacher audio failure missing');
    check(teacherError.textContent.includes('read the word aloud')&&!teacherError.textContent.includes('ask your teacher'),'teacher must not be told to ask their teacher');
+   const showTeacher=(ready,extra={})=>mount(React.createElement(Bingo,{...props,key:'ready-teacher',studentMode:false,state:initial,studentReady:ready,...extra}));
+   showTeacher(false);check(holder.querySelector('.mb-bingo-ready-status')?.dataset.ready==='false','teacher waiting indicator missing');
+   showTeacher(true);check(holder.querySelector('.mb-bingo-ready-status')?.dataset.ready==='true'&&holder.querySelector('.mb-bingo-ready-status')?.textContent.includes('Student ready'),'teacher ready indicator missing');
+   showTeacher(true,{solo:true});check(!holder.querySelector('.mb-bingo-ready-status'),'solo preview should not display readiness');
+   showTeacher(true,{readOnly:true});check(!holder.querySelector('.mb-bingo-ready-status'),'historical review should not display readiness');
+   // A silent speech engine may never invoke onstart/onerror; offer the same manual retry.
+   speechSynthesis.speak=()=>{};
+   mount(React.createElement(Bingo,{...props,key:'silent-engine',state:initial}));
+   flushSync(()=>holder.querySelector('.mb-bingo-start').click());
+   await sleep(4200);
+   check(button('Try sound again'),'silent speech engine must show retry');
+   speechSynthesis.speak=u=>{spoken.push(u.text);u.onstart?.({});};
+   flushSync(()=>button('Try sound again').click());
+   check(!button('Try sound again')&&spoken.at(-1)==='Ready','silent engine retry did not recover');
   }finally{mount(React.createElement('div'));speechSynthesis.speak=originalSpeak;speechSynthesis.cancel=originalCancel;}
  }
  // Round result is visible above the board, but the last draw remains answerable.
@@ -1830,6 +1919,10 @@ try{
   const row=holder.querySelector('.pp-game-row[data-word-error="true"]');
   flushSync(()=>row.querySelector('button').click());
   check(!holder.querySelector('.pp-game-validation'),'validation error not cleared after correction');
+  mount(React.createElement(PlannedGamePreview,{key:'incomplete-bingo',block:{...block,game:{...block.game,pairs:words.slice(0,3).map(word=>[word,''])}}}));
+  check(holder.querySelector('.pp-game-validation')?.textContent.includes('Add at least 9 words')&&holder.querySelectorAll('.mb-bingo-cell').length===9,'incomplete Bingo must show minimum and full grid');
+  check([...holder.querySelectorAll('.mb-bingo-cell')].every(cell=>cell.disabled)&&!holder.querySelector('.mb-bingo-start,.mb-bingo-draw-button'),'incomplete Bingo must not start or mark cards');
+  check([...holder.querySelectorAll('.mb-bingo-cell')].filter(cell=>cell.textContent==='—').length===6,'incomplete Bingo missing empty slots');
   mount(React.createElement('div'));
  }
  // Exercise dialog must work with the actual production shell stylesheet, not just component CSS.
@@ -2120,6 +2213,24 @@ try{
      const paragraphs=reading.querySelectorAll(':scope > p');
      check(parseFloat(getComputedStyle(paragraphs[0]).marginBottom)===0,'extra paragraph bottom margin');
      check(parseFloat(getComputedStyle(paragraphs[1]).marginTop)<=parseFloat(getComputedStyle(paragraphs[1]).fontSize)*.45,'extra paragraph gap');
+    }
+   }
+  }
+ }
+ // All authored preview surfaces reserve room inside the content for list markers.
+ {
+  for(const kind of ['mb-student-text','mb-student-instruction','mb-preview-text','mb-inline-paragraph','mb-typed-gap-text']){
+   mount(React.createElement('div',{className:'mb-builder mb-student-preview'},React.createElement('div',{className:'mb-student-body'},React.createElement('div',{className:'mb-combined-element'},React.createElement('div',{className:kind},React.createElement('p',null,'Listen and note:'),React.createElement('ul',null,React.createElement('li',null,'The departure time ',React.createElement('input',{className:'mb-preview-gap',size:5})),React.createElement('li',null,'Alternative transport')),React.createElement('ol',null,React.createElement('li',null,'First answer')))))));
+   const body=holder.querySelector('.mb-student-body'),reading=body.querySelector('.'+kind);
+   for(const width of [360,760]){
+    body.style.width=width+'px';
+    for(const scale of [100,140]){
+     body.dataset.previewTextSize=String(scale);
+     for(const list of reading.querySelectorAll('ul,ol')){
+      const style=getComputedStyle(list),li=list.querySelector('li'),ls=getComputedStyle(li);
+      check(style.listStylePosition==='outside'&&parseFloat(style.paddingInlineStart)>=parseFloat(style.fontSize),'list marker gutter missing '+kind);
+      check(ls.display==='list-item'&&li.getBoundingClientRect().left-reading.getBoundingClientRect().left>=parseFloat(style.fontSize)-1,'list text/marker gutter outside content '+kind);
+     }
     }
    }
   }
@@ -2453,7 +2564,8 @@ try{
  }
  // Presence must be fresh, scoped to the current snapshot and participant, and teacher-only.
  {
-  const block={...base,id:'presence-exercise',type:'text',content:'Presence test',items:[]};
+  const gameBlock=addExercise(plan(base),'s','game','Presence test').block;
+  const block={...gameBlock,id:'presence-exercise',game:{...gameBlock.game,pairs:Array.from({length:9},(_,i)=>['word '+i,''])}};
   const session='presence-fixture',snapshot='presence-snapshot',student='presence-student';
   const topic='platform-v1:presence-fixture',events=new Map();
   setProfiProfitSupabase({...liveSupabaseMock,rpc:async(name,args)=>{
@@ -2466,17 +2578,24 @@ try{
   const status=await waitFor(()=>holder.querySelector('.mb-student-presence'),'student presence missing');
   check(status.dataset.present==='false'&&status.textContent.includes('Fixture student'),'saved position must not imply presence');
   const ch=await waitFor(()=>channels.find(c=>c.name===topic+':lesson-navigation'),'guarded presence channel missing');
-  const emit=(s,id)=>{
+  const ready=()=>holder.querySelector('.mb-bingo-ready-status')?.dataset.ready;
+  check(ready()==='false','saved position must not imply Bingo readiness');
+  const emit=(s,id,bingoReadyIds=[],role='student',exerciseId=block.id)=>{
    const event_id=crypto.randomUUID();
-   events.set(event_id,{type:'student-position',exerciseId:block.id,snapshotId:s,studentId:id});
+   events.set(event_id,{type:'student-position',exerciseId,snapshotId:s,studentId:id,role,bingoReadyIds});
    ch.handlers['lesson-navigation']({payload:{event_id}});
   };
   ch.handlers['lesson-navigation']({payload:{event_id:'unavailable'}});
-  emit('other-snapshot',student);emit(snapshot,'other-student');await sleep(50);
-  check(status.dataset.present==='false','wrong participant or snapshot marked online');
+  emit('other-snapshot',student,[block.id]);emit(snapshot,'other-student',[block.id]);await sleep(50);
+  check(status.dataset.present==='false'&&ready()==='false','wrong participant or snapshot marked online or ready');
   emit(snapshot,student);await waitFor(()=>status.dataset.present==='true','matching heartbeat did not mark online');
+  emit(snapshot,student,[block.id],'teacher');await sleep(50);check(ready()==='false','wrong actor role marked Bingo ready');
+  emit(snapshot,student,[block.id],'student','other-exercise');await sleep(50);check(ready()==='false','wrong exercise marked Bingo ready');
+  emit(snapshot,student,[block.id]);await waitFor(()=>ready()==='true','authenticated current game readiness missing');
+  emit(snapshot,student,[]);await waitFor(()=>ready()==='false','readiness not cleared by next heartbeat');
+  emit(snapshot,student,[block.id]);await waitFor(()=>ready()==='true','readiness did not recover');
   const originalNow=Date.now;
-  try{Date.now=()=>originalNow()+13000;await waitFor(()=>status.dataset.present==='false','stale heartbeat stayed online');}
+  try{Date.now=()=>originalNow()+13000;await waitFor(()=>status.dataset.present==='false'&&ready()==='false','stale heartbeat stayed online or ready');}
   finally{Date.now=originalNow;}
   emit(snapshot,student);await waitFor(()=>status.dataset.present==='true','presence did not recover');
   mount(React.createElement(ExercisePreview,{key:'presence-preview-only',plan:plan(block),selected:block.id,scopeKey:'presence-preview-only',onBack:()=>{}}));

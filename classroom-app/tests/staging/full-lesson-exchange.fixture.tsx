@@ -13,6 +13,7 @@ import {createRoot} from 'react-dom/client';
 import {ImportDialog} from '../../src/exchange/ExchangeDialogs';
 import {importedPlan,appendExercises,type Exchange} from '../../src/exchange/model';
 import type {Plan} from '../../src/planning/model';
+import {addSection} from '../../src/builder/commands';
 import example from '../../../docs/profiprofit-exchange-v1.fixture.json';
 
 setLanguage('en');
@@ -78,6 +79,30 @@ try{
  assert(saved!.blocks.at(-1)!.scope==='homework','Expected homework scope');
  button('Close')!.click();
  await delay();
+ // Empty Custom material: validation and section creation share the same import.
+ let empty:Plan={...saved!,framework:'Custom',stages:[],blocks:[]};
+ let attempts=0,applied=false;
+ const exercisePackage={format:example.format,version:example.version,kind:'exercises',blocks:example.plan.blocks.slice(0,2)};
+ const showEmpty=()=>root.render(<ImportDialog kind="exercises" plan={empty} onClose={()=>root.render(null)} onImport={async (exchange,stage,name)=>{
+  if(exchange.kind!=='exercises')throw Error('wrong mode');
+  if(!applied){assert(name==='Homework'&&!stage,'new section name must reach import');const created=addSection(empty,name!);empty=appendExercises(created.plan,created.section.id,exchange.blocks);applied=true;}
+  if(++attempts===1)throw Error('Simulated save failure');
+ }}/>);
+ showEmpty();await delay();await fill(exercisePackage);
+ const nameField=document.querySelector<HTMLInputElement>('.pp-exchange-section input[type=text]')!;
+ assert(nameField&&!document.querySelector('.pp-exchange-section select'),'empty Custom material must show new section field');
+ button('Import')!.click();await delay();
+ assert(!attempts&&nameField.getAttribute('aria-invalid')==='true'&&document.activeElement===nameField,'blank section must explain error before writing');
+ const typeName=(value:string)=>{Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value')!.set!.call(nameField,value);nameField.dispatchEvent(new Event('input',{bubbles:true}));};
+ typeName('Homework');await delay();
+ assert(document.querySelector('textarea')?.value.includes('exercises')&&!nameField.hasAttribute('aria-invalid'),'section entry must preserve validated JSON');
+ button('Cancel')!.click();await delay();assert(empty.stages.length===0&&empty.blocks.length===0,'cancel must not create an empty section');
+ showEmpty();await delay();await fill(exercisePackage);
+ const nextName=document.querySelector<HTMLInputElement>('.pp-exchange-section input[type=text]')!;
+ Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value')!.set!.call(nextName,'Homework');nextName.dispatchEvent(new Event('input',{bubbles:true}));await delay();
+ button('Import')!.click();await delay();assert(attempts===1&&empty.stages.length===1&&empty.blocks.length===2,'first save must create one section and append exercises');
+ button('Import')!.click();await delay();assert(attempts===2&&empty.stages.length===1&&empty.blocks.length===2&&empty.blocks.every(b=>b.stage===empty.stages[0].id&&b.scope==='homework'),'retry must not duplicate section or exercises');
+ button('Close')!.click();await delay();
  const image='data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
  const uploaded:string[]=[];
  const removed:string[]=[];

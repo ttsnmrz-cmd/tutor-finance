@@ -8,6 +8,7 @@ import {useRef,useState} from 'react';
 import type {Block,Item} from '../planning/model';
 import {t} from '../i18n';
 import {ChoiceLabelEditor} from './ChoiceLabelEditor';
+import {ColumnMonster,monsterKind} from './gameIllustrations';
 import {FormattedText,formatOf,formatPatch,ChoiceLabelText} from './textFormatting';
 import {bulkLabel,reconcileBulkLabels} from './structuredBulkMarkdown';
 
@@ -74,7 +75,7 @@ export function ColumnsPreview({block,teacherHints=false}:{block:Block;teacherHi
  {(block.content.trim()||/data-mec-image/.test(formatOf(block,'content',block.content)||''))&&<div className="mb-columns-existing" style={{margin:0,padding:0,minHeight:0}}><FormattedText text={block.content} html={formatOf(block,'content',block.content)}/></div>}
  <div className="mb-column-bank mb-drag-bank" data-column-drop="bank" style={overTarget==="bank"?{outline:"2px solid #D99B26"}:undefined} aria-label={t('columns.wordBank')} onDragOver={e=>e.preventDefault()} onDrop={e=>drop(e)}>{order.map(id=>words.find(w=>w.columnWordId===id)!).filter(w=>w&&answers[w.columnWordId]===undefined).map(chip)}{!words.some(w=>answers[w.columnWordId]===undefined)&&<span className="mb-drag-bank-empty">{t('columns.allPlaced')}</span>}{selected&&answers[selected]!==undefined&&<button onClick={()=>place(selected)}>{t('columns.returnToBank')}</button>}</div>
  <div className="mb-columns-grid">{columns.map((column,index)=><section className="mb-column-target" data-column-drop={column.id} style={overTarget===column.id?{outline:"2px solid #D99B26"}:undefined} key={column.id} onDragOver={e=>e.preventDefault()} onDrop={e=>drop(e,column.id)}>
- <button className="mb-column-target-heading" aria-label={t('columns.placeInColumn')+' '+(index+1)+': '+column.title} onClick={()=>{if(selected)place(selected,column.id);}}><ChoiceLabelText text={column.title||t('columns.column')+' '+(index+1)} html={formatOf(column,'title',column.title)}/></button>
+ <button className="mb-column-target-heading" aria-label={t('columns.placeInColumn')+' '+(index+1)+': '+column.title} onClick={()=>{if(selected)place(selected,column.id);}}>{monsterKind(column.title)&&!formatOf(column,'title',column.title)?<ColumnMonster kind={monsterKind(column.title)!} title={column.title}/>:<ChoiceLabelText text={column.title||t('columns.column')+' '+(index+1)} html={formatOf(column,'title',column.title)}/>}</button>
  <div className="mb-column-placed">{order.map(id=>words.find(w=>w.columnWordId===id)!).filter(w=>w&&answers[w.columnWordId]===column.id).map(chip)}</div>
  </section>)}</div>
  <div className="mb-inline-check">{free?<button type="button" className="mb-exercise-reset-button" onClick={()=>{submit({kind:'reset'},()=>setAnswers({}));setSelected(null);setChecked(false);}}>{t('common.reset')}</button>:<><ExerciseResetButton available={ready}/><button className="primary" disabled={!ready||grade.busy} onClick={()=>void checkAnswers()}>{t('exercise.check')}</button>{showChecked&&<span role="status">{words.filter(w=>resultFor(w)==='correct').length} / {words.length} {t('exercise.correctCount')}</span>}</>}</div>

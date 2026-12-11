@@ -24,7 +24,7 @@ function ImportError({failure}:{failure:ImportFailure}){
  return <div className="pp-import-error"><div role="alert">{title&&<strong>{title}</strong>}<p>{hint}</p>{phase!=='kind'&&<small className="pp-import-diagnostic">{message}</small>}</div>{repair&&<div className="pp-import-error-actions"><button type="button" onClick={()=>void copy()}><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></svg>{t('exchange.importError.copy')}</button>{copyState==='copied'&&<small role="status">{t('exchange.importError.copied')}</small>}</div>}{repair&&copyState==='manual'&&<label>{t('exchange.importError.manualCopy')}<textarea readOnly rows={4} value={prompt} onFocus={event=>event.currentTarget.select()}/></label>}</div>;
 }
 
-type Props={kind:'lesson'|'exercises';plan?:Plan;initialStage?:string;onClose:()=>void;onImport:(value:Exchange,stage:string)=>Promise<void>};
+type Props={kind:'lesson'|'exercises';plan?:Plan;initialStage?:string;onClose:()=>void;onImport:(value:Exchange,stage:string,newSectionName?:string)=>Promise<void>};
 export function ImportDialog({kind,plan,initialStage,onClose,onImport}:Props){
  const dialog=useRef<HTMLDialogElement>(null);
  const lock=useRef(false);
@@ -33,7 +33,13 @@ export function ImportDialog({kind,plan,initialStage,onClose,onImport}:Props){
  const prepared=useRef<Exchange|undefined>(undefined);
  const [text,setText]=useState('');
  const [value,setValue]=useState<Exchange>();
- const [stage,setStage]=useState(initialStage||plan?.stages[0]?.id||'');
+ const [stage,setStage]=useState(plan?.stages.some(s=>s.id===initialStage)?initialStage!:plan?.stages[0]?.id||'');
+ const [newSection,setNewSection]=useState(kind==='exercises'&&!plan?.stages.length);
+ const [sectionName,setSectionName]=useState('');
+ const sectionInput=useRef<HTMLInputElement>(null);
+ const [sectionError,setSectionError]=useState(false);
+ const creatingSection=newSection||!plan?.stages.length;
+ useLanguage();
  const [files,setFiles]=useState<Record<string,File|undefined>>({});
  const [chooseLater,setChooseLater]=useState(false);
  const [error,setError]=useState<ImportFailure>();
@@ -45,7 +51,7 @@ export function ImportDialog({kind,plan,initialStage,onClose,onImport}:Props){
  const warningsFor=(block:ExchangeBlock)=>blockWarnings(block,getLanguage()==="ru");
  const blockFile=(key:string)=>requests.some(entry=>entry.key===key&&!!(entry.block as PackagedBlock).exchangeFiles?.[entry.request.id]);
  const missingCount=requests.filter(({key})=>!files[key]&&!blockFile(key)).length;
- const canImport=!!value&&(kind!=='exercises'||!!stage)&&(!missingCount||chooseLater);
+ const canImport=!!value&&(kind!=='exercises'||creatingSection||!!plan?.stages.some(s=>s.id===stage))&&(!missingCount||chooseLater);
  function check(){
   prepared.current=undefined;
   decoded.current.clear();
@@ -61,6 +67,9 @@ export function ImportDialog({kind,plan,initialStage,onClose,onImport}:Props){
  }
  async function save(){
   if(!value||!canImport||lock.current)return;
+  if(kind==='exercises'&&creatingSection&&!sectionName.trim()){
+   setSectionError(true);sectionInput.current?.focus();return;
+  }
   lock.current=true;
   setError(undefined);
   setProgress(exchangeText('Preparing import…','Подготовка импорта…'));
@@ -87,7 +96,7 @@ export function ImportDialog({kind,plan,initialStage,onClose,onImport}:Props){
    const completed=requests.length-target.reduce((count,block)=>count+(block.mediaRequests?.length||0),0);
    setProgress(exchangeText('Saving…','Сохранение…'));
    uploads.beginSave();
-   await onImport(next,stage);
+   await onImport(next,stage,kind==='exercises'&&creatingSection?sectionName.trim():undefined);
    setReport(exchangeText('Imported exercises: ','Импортировано упражнений: ')+target.length+exchangeText('. Media files skipped: ','. Пропущено файлов: ')+(requests.length-completed));
   }catch(error){setError({phase:'save',message:(error as Error).message});}
   finally{lock.current=false;setProgress('');}
@@ -109,7 +118,13 @@ export function ImportDialog({kind,plan,initialStage,onClose,onImport}:Props){
     try{if(file.size>MAX_PACKAGE_BYTES)throw Error(PACKAGE_LIMIT_MESSAGE);setText(await file.text());}catch(error){setText('');setError({phase:'read',message:(error as Error).message});}
    }}/></label>
    <label>{exchangeText('Or paste JSON','Или вставьте JSON')}<textarea value={text} rows={5} onChange={event=>{setText(event.target.value);setValue(undefined);setChooseLater(false);setError(undefined);}}/></label>
-   {kind==='exercises'&&<label>{exchangeText('Section','Секция')}<select value={stage} onChange={event=>setStage(event.target.value)}>{plan?.stages.map(section=><option key={section.id} value={section.id}>{section.name}</option>)}</select></label>}
+   {kind==='exercises'&&<div className="pp-exchange-section">
+    {!!plan?.stages.length&&<div className="pp-exchange-section-row">
+     <label>{t('builder.destinationSection')}<select disabled={creatingSection} value={stage} onChange={event=>setStage(event.target.value)}>{plan.stages.map(section=><option key={section.id} value={section.id}>{section.name}</option>)}</select></label>
+     <button type="button" aria-expanded={creatingSection} onClick={()=>{setNewSection(v=>!v);setSectionError(false);if(!creatingSection)requestAnimationFrame(()=>sectionInput.current?.focus());}}>{creatingSection?t('common.cancel'):'+ '+t('builder.addSection')}</button>
+    </div>}
+    {creatingSection&&<label>{t('builder.sectionName')}<input ref={sectionInput} type="text" maxLength={160} value={sectionName} aria-invalid={sectionError||undefined} placeholder={t('builder.enterSectionName')} onChange={event=>{setSectionName(event.target.value);setSectionError(false);}}/>{sectionError&&<small role="alert">{t('builder.enterSectionName')}</small>}</label>}
+   </div>}
    <button type="button" onClick={check} disabled={!text.trim()}>{exchangeText('Validate','Проверить')}</button>
    {value&&<p role="status">{exchangeText('Exercises checked: ','Проверено упражнений: ')}{blocks.length}</p>}
    {value&&blocks.some(block=>warningsFor(block).length>0)&&<ul>{blocks.flatMap(block=>warningsFor(block).map((warning,index)=><li key={block.id+index}>{block.title||block.type} · {warning}</li>))}</ul>}

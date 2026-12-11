@@ -34,3 +34,5 @@
 - Режимы и редактирование: [Inline Choice Bulk](../../classroom-app/tests/inline-choice-bulk.test.mjs), [Ordering](../../classroom-app/tests/ordering-state.test.mjs), [Bingo](../../classroom-app/tests/planned-game.test.mjs), [браузерная фикстура упражнений](../../classroom-app/tests/staging/p1-exercises.fixture.html).
 - Проверка и ответы: [SQL домашней работы](../../tests/sql/homework-grading.sql), [контракт операций](../../classroom-app/tests/shared-answer-operation-contract.test.mjs), [сохранение прогресса](../../classroom-app/tests/snapshot-progress.test.mjs).
 - При изменении типа проверьте конструктор, предпросмотр, Classroom обеих ролей, домашнюю работу и существующие сохранённые блоки. Особое внимание — перестановке ключей при изменении ID, смене типа, скрытым ключам, отсутствующим вложениям и восстановлению старого ответа.
+
+Staging-кандидат [#488](https://github.com/ttsnmrz-cmd/tutor-finance/pull/488): Bingo с недостаточным количеством слов показывает недоступные карточки и локализованную подсказку о минимуме; отдельные проверки охватывают корректные наборы, дубликаты, звук, готовность ученика и зеркальное поле.

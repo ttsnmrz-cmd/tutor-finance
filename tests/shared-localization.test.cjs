@@ -181,6 +181,7 @@ test('materials and builder system controls use shared message IDs, not authored
     "builder.draft",
     "builder.ready",
     "materials.breadcrumbs",
+    "live.applyAdditionsHint",
     "builder.title",
     "builder.materialTitle",
     "builder.lesson",

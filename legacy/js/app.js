@@ -3847,18 +3847,22 @@ async function refreshPublicHomework(studentId){
   button.textContent=(window.ppSharedMessage?.('students.homework')??homeworkText('Homework','Домашняя работа'))+(count?' ('+count+')':'');
  }catch(e){console.warn('Homework list unavailable',e);}
 }
+function ppFilterHomeworkRows(rows,showCompleted=false){return rows.filter(r=>showCompleted||r.status!=='reviewed');}
 async function openPublicHomeworkList(studentId){
  const dialog=document.createElement('dialog');dialog.className='app-card';dialog.style.cssText='width:min(640px,94vw);max-height:85vh;overflow:auto;background:var(--card-bg);color:var(--text-color)';
  const title=document.createElement('h2');title.textContent=(window.ppSharedMessage?.('students.homework')??homeworkText('Homework','Домашняя работа'));
  const close=document.createElement('button');close.type='button';close.className='pp-student-return';close.textContent=(window.ppSharedMessage?.('guide.closeLabel')??homeworkText('Close','Закрыть'));close.onclick=()=>dialog.close();
  const list=document.createElement('div');if(typeof ppShowContentSkeleton==='function')ppShowContentSkeleton(list,'list');else list.textContent=(window.ppSharedMessage?.('common.loading')??homeworkText('Loading…','Загрузка…'));
- const headingRow=document.createElement('div');headingRow.className='pp-student-dialog-heading';headingRow.style.cssText='display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px';title.style.margin='0';close.style.fontSize='14px';headingRow.append(title,close);dialog.append(headingRow,list);document.body.append(dialog);dialog.addEventListener('close',()=>dialog.remove(),{once:true});dialog.showModal();
+ const headingRow=document.createElement('div');headingRow.className='pp-student-dialog-heading';headingRow.style.cssText='display:flex;align-items:center;justify-content:space-between;gap:8px 12px;flex-wrap:wrap;margin-bottom:12px';title.style.margin='0';close.style.fontSize='14px';
+ const filterLabel=document.createElement('label');filterLabel.className='pp-homework-completed-filter';const filter=document.createElement('input');filter.type='checkbox';filter.disabled=true;const filterText=document.createElement('span');filterText.textContent=window.ppSharedMessage?.('homework.showCompleted')??homeworkText('Show completed','Показать выполненные');filterLabel.append(filter,filterText);headingRow.append(title,filterLabel,close);dialog.append(headingRow,list);document.body.append(dialog);dialog.addEventListener('close',()=>dialog.remove(),{once:true});dialog.showModal();
  try{
   const {data,error}=await ppStudentRpc('get_public_student_homework',{p_student_id:studentId});if(error)throw error;
   if(!dialog.isConnected)return;
   list.replaceChildren();
   const labels={assigned:(window.ppSharedMessage?.('homework.assigned')??homeworkText('Assigned','Назначено')),in_progress:(window.ppSharedMessage?.('homework.inProgress')??homeworkText('In progress','В процессе')),submitted:(window.ppSharedMessage?.('homework.submitted')??homeworkText('Submitted','Сдано')),reviewed:(window.ppSharedMessage?.('homework.reviewed')??homeworkText('Reviewed','Проверено')),returned:(window.ppSharedMessage?.('homework.returned')??homeworkText('Returned','На исправлении'))};
-  for(const row of Array.isArray(data)?data:[]){
+  const rows=Array.isArray(data)?data:[];
+  function renderHomeworkRows(){list.replaceChildren();
+  for(const row of ppFilterHomeworkRows(rows,filter.checked)){
    const card=document.createElement('div');card.className='student-theme-panel';card.style.cssText='padding:12px;margin:10px 0';
    const heading=document.createElement('h3');heading.textContent=row.title;
    const meta=document.createElement('p');meta.textContent=(labels[row.status]||row.status)+(row.due_date?' · '+(window.ppSharedMessage?.('homework.due')??homeworkText('Due: ','До: '))+row.due_date:'');
@@ -3867,7 +3871,15 @@ async function openPublicHomeworkList(studentId){
    open.onclick=async()=>{open.disabled=true;try{const {data:assignment,error}=await ppStudentRpc('get_public_student_homework_material',{p_student_id:studentId,p_assignment_id:row.id});if(error)throw error;if(!assignment?.plan)throw Error((window.ppSharedMessage?.('homework.unavailable')??homeworkText('Homework unavailable','Задание недоступно')));if(!dialog.isConnected)return;dialog.close();await showPublicHomeworkMaterial(assignment,studentId);}catch(e){ppNotify(e.message||e);}finally{open.disabled=false;}};
    card.append(heading);if(row.status!=='assigned')card.append(meta);if(row.instructions)card.append(note);card.append(open);list.append(card);
   }
-  if(!list.children.length)list.textContent=(window.ppSharedMessage?.('homework.empty')??homeworkText('No homework assigned','Нет домашних заданий'));
+  if(!list.children.length){
+   if(rows.length&&rows.every(row=>row.status==='reviewed')){
+    const celebration=document.createElement('div');celebration.className='pp-homework-celebration';celebration.setAttribute('role','status');
+    celebration.innerHTML='<svg viewBox="0 0 160 110" aria-hidden="true" focusable="false"><circle cx="80" cy="55" r="36" fill="#7953A6" opacity=".12"/><circle cx="80" cy="55" r="29" fill="#299764" opacity=".15"/><circle cx="80" cy="55" r="23" fill="#299764"/><path d="M68 55 L77 64 L93 46" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><g fill="#D99B26"><rect x="29" y="32" width="5" height="10" rx="2" transform="rotate(-30 29 32)"/><rect x="118" y="22" width="5" height="10" rx="2" transform="rotate(32 118 22)"/><rect x="107" y="94" width="5" height="10" rx="2" transform="rotate(-35 107 94)"/></g><g fill="#9674CA"><rect x="130" y="68" width="5" height="10" rx="2" transform="rotate(35 130 68)"/><rect x="41" y="84" width="5" height="10" rx="2" transform="rotate(20 41 84)"/><rect x="65" y="11" width="5" height="10" rx="2" transform="rotate(-20 65 11)"/></g><path d="M25 57h10 M30 52v10 M120 43h10 M125 38v10" stroke="#D99B26" stroke-width="2.5" stroke-linecap="round"/><circle cx="48" cy="20" r="3" fill="#299764"/><circle cx="113" cy="82" r="3" fill="#299764"/></svg>';
+    const message=document.createElement('strong');message.textContent=window.ppSharedMessage?.('homework.noActive')??homeworkText('All homework completed!','Все задания выполнены!');celebration.append(message);list.append(celebration);
+   }else list.textContent=window.ppSharedMessage?.('homework.empty')??homeworkText('No homework assigned','Нет домашних заданий');
+  }
+  }
+  filter.disabled=false;filter.onchange=renderHomeworkRows;renderHomeworkRows();
   void refreshPublicHomework(studentId);
  }catch(e){list.textContent=(window.ppSharedMessage?.('homework.loadFailed')??homeworkText('Unable to load homework: ','Не удалось загрузить задания: '))+(e.message||e);}
 }

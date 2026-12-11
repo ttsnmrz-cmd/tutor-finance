@@ -58,7 +58,13 @@ const edit=(value,text)=>{const d=dialog();const select=d.querySelector('select'
   first.click();await wait(()=>dialog()?.querySelector('#pp-feedback-text')?.disabled===false&&dialog()?.querySelector('.pp-feedback-notes')?.textContent===notesPlain);
   check(dialog().querySelector('.pp-feedback-notes strong')?.textContent===notesPlain,'formatted notes');
   check(dialog().textContent.includes('Historical title'),'historical title');
+  edit('','Слова\n[pænθə]');
+  click('Save feedback');
+  check(writes===0&&dialog().open&&dialog().querySelector('select').getAttribute('aria-invalid')==='true'&&document.activeElement===dialog().querySelector('select'),'invalid save must explain and focus missing outcome without writes');
+  check(dialog().querySelector('.pp-feedback-status').textContent==='Select a lesson outcome first.'&&dialog().querySelector('#pp-feedback-text').value==='Слова\n[pænθə]','validation message or draft missing');
+  click('Copy feedback');check(copied===''&&writes===0,'invalid copy must not copy or save');
   edit('partially_completed','Слова\n[pænθə]');
+  check(!dialog().querySelector('select').hasAttribute('aria-invalid')&&!dialog().querySelector('.pp-feedback-status').textContent,'correcting outcome must clear error');
   click('Cancel');check(dialog().open&&dialog().textContent.includes('Unsaved changes'),'discard guard');
   edit('partially_completed','Слова\n[pænθə]');
   saveFailure=true;click('Save feedback');await wait(()=>dialog().textContent.includes('Could not save feedback'));
@@ -79,7 +85,9 @@ const edit=(value,text)=>{const d=dialog();const select=d.querySelector('select'
   click('Discard changes');await wait(()=>!dialog()?.open);check(saved.outcome==='partially_completed','discard mutated data');
   document.documentElement.lang='ru';document.documentElement.dataset.theme='dark';notesFailure=true;
   first.click();await wait(()=>dialog()?.textContent.includes('Не удалось загрузить заметки урока.'));
-  check([...dialog().querySelectorAll('button')].find(b=>b.textContent==='Копировать отзыв').disabled,'copy allowed on notes failure');
+  const previousCopy=copied;click('Копировать отзыв');check(copied===previousCopy&&dialog().querySelector('.pp-feedback-status').textContent.includes('Заметки урока недоступны'),'copy on notes failure must explain instead of silently disabling');
+  edit('','Черновик');click('Сохранить отзыв');check(dialog().querySelector('.pp-feedback-status').textContent==='Выберите результат занятия.'&&writes===2,'RU validation must prevent write');
+  edit('partially_completed',saved.teacher_feedback);
   notesFailure=false;notesPlain='';click('Повторить загрузку заметок');await wait(()=>dialog()?.textContent.includes('Нет заметок к уроку'));
   check(dialog().getBoundingClientRect().width<=innerWidth,'modal exceeds viewport');
   edit('completed_as_planned','');click('Сохранить отзыв');await wait(()=>!dialog()?.open);check(saved.teacher_feedback===''&&writes===3,'optional blank or unexpected write');

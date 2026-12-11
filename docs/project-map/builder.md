@@ -16,3 +16,7 @@
 
 - Проверки: [полный обмен](../../classroom-app/tests/full-lesson-exchange.test.mjs), [старые пакеты](../../classroom-app/tests/legacy-lesson-package.test.mjs), [Inline Choice](../../classroom-app/tests/inline-choice-bulk.test.mjs), [история](../../classroom-app/tests/staging/material-history.fixture.html), [обновление медиа](../../classroom-app/tests/staging/media-renew.fixture.html).
 - Проверьте повторный импорт после экспорта, закрытые медиа, восстановление после ошибки сохранения и открытие ранее сохранённого материала. Соседи: Classroom и его синхронизация, домашнее задание, выбор материала из календаря. Ограничения переносимости файлов и примеры ошибок перечислены в [документации обмена](../full-lesson-import-export.md).
+
+Staging #502: при копировании упражнения в другую секцию/материал назначение `scope` определяется целевой секцией (Homework или Lesson), копия получает новый ID, `joinPrevious` сбрасывается, исходное упражнение не изменяется. Проверка в браузерной фикстуре. Обновление уже добавленного упражнения в текущем снимке требует отдельного защищённого контракта.
+
+#488/#469: Copy to in live Builder opens a destination-section dialog within the current material, with no copy or server write until explicit confirmation / transactional save respectively. Cross-material transfers remain available from the ordinary library Builder; they are not part of the live atomic transaction.
