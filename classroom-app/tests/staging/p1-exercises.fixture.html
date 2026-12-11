@@ -1368,7 +1368,7 @@ try{
      const bars=[...host.querySelectorAll('.mb-preview-footer')];check(bars.length===2&&bars.every(bar=>bar.getBoundingClientRect().width>200&&bar.getBoundingClientRect().height>0&&bar.getBoundingClientRect().bottom<=outer.bottom+2),theme+' actual teacher review navigation clipped');
     }
    }
-   const next=host.querySelector('.mb-preview-footer .primary');check(next,'review Next button missing');
+   const next=host.querySelector('.mb-preview-footer > button.mb-student-next:not(:disabled)');check(next,'review Next button missing or disabled');
    flushSync(()=>next.click());await waitFor(()=>host.querySelector('[data-preview-element="next-review"]'),'real review navigation did not advance');
   }finally{flushSync(()=>reviewRoot.unmount());review.close();review.remove();sheet.remove();if(priorTheme===null)document.documentElement.removeAttribute('data-theme');else document.documentElement.setAttribute('data-theme',priorTheme);}
  }
