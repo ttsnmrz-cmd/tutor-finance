@@ -836,7 +836,9 @@
       "game.emojiNature": "Nature",
       "game.emojiPeople": "People",
       "game.emojiClothes": "Clothes",
-      "game.emojiSports": "Sports"
+      "game.emojiSports": "Sports",
+      "game.studentReady": "Student ready",
+      "game.studentNotReady": "Waiting for student"
     },
     "ru": {
       "navigation.dashboard": "Главная",
@@ -1673,7 +1675,9 @@
       "game.emojiNature": "Природа",
       "game.emojiPeople": "Люди",
       "game.emojiClothes": "Одежда",
-      "game.emojiSports": "Спорт"
+      "game.emojiSports": "Спорт",
+      "game.studentReady": "Ученик готов",
+      "game.studentNotReady": "Ждём ученика"
     },
     "pl": {
       "navigation.dashboard": "Pulpit",
@@ -2510,7 +2514,9 @@
       "game.emojiNature": "Przyroda",
       "game.emojiPeople": "Ludzie",
       "game.emojiClothes": "Ubrania",
-      "game.emojiSports": "Sport"
+      "game.emojiSports": "Sport",
+      "game.studentReady": "Uczeń gotowy",
+      "game.studentNotReady": "Czekamy na ucznia"
     }
   };
   // END GENERATED SHARED MESSAGES
