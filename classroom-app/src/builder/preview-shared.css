@@ -343,10 +343,9 @@ html[data-theme="dark"] .mb-builder{--pp-teacher-note-bg:#493B59;--pp-teacher-no
 .mb-builder.mb-student-preview .mb-combined-element .mb-preview-teacher-note-foldable{display:block;min-width:0;padding:0!important;margin:0 0 12px!important;font-size:16px!important;line-height:1.4;border:1px solid var(--pp-teacher-note-border);border-radius:var(--pp-control-radius,8px)}
 .mb-builder.mb-student-preview .mb-preview-teacher-note-foldable>button.mb-preview-teacher-note-toggle{box-sizing:border-box;display:block!important;width:100%!important;min-width:0!important;min-height:36px!important;height:auto!important;max-height:none!important;margin:0!important;padding:8px 12px!important;border:0!important;border-radius:inherit;background:transparent!important;color:inherit!important;font-family:inherit!important;font-size:16px!important;font-weight:400!important;line-height:1.4!important;text-align:start;white-space:normal!important;box-shadow:none!important;cursor:pointer}
 .mb-builder .mb-preview-teacher-note-heading{display:flex;align-items:center;gap:10px;min-width:0}
-.mb-builder .mb-preview-teacher-note-chevron{flex:none;color:var(--pp-teacher-note-icon);font-size:12px}
-.mb-builder .mb-preview-teacher-note-heading>strong{flex:none;font-size:inherit!important;font-weight:650!important}
+.mb-builder .mb-preview-teacher-note-heading>.mb-teacher-note-icon{display:inline-flex;flex:0 0 21px;align-self:flex-start;color:var(--pp-teacher-note-icon);margin-top:1px}
 .mb-builder .mb-preview-teacher-note-heading>.mb-teacher-note-summary{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;opacity:.76;font-weight:400!important}
-.mb-builder .mb-preview-teacher-note-toggle>.mb-teacher-note-text{display:block;min-width:0;padding:6px 0 2px 18px;font-size:16px!important;font-weight:400!important;white-space:pre-wrap;overflow-wrap:anywhere}
+.mb-builder .mb-preview-teacher-note-heading>.mb-teacher-note-text{display:block;flex:1;min-width:0;font-size:16px!important;font-weight:400!important;white-space:pre-wrap;overflow-wrap:anywhere}
 .mb-builder .mb-preview-teacher-note-toggle:focus-visible{outline:2px solid var(--pp-teacher-note-icon)!important;outline-offset:2px}
 @media(hover:hover){.mb-builder .mb-preview-teacher-note-toggle:hover{background:color-mix(in srgb,var(--pp-teacher-note-icon) 6%,transparent)!important}}
 
@@ -674,3 +673,22 @@ html[data-theme="dark"] .mb-builder .mb-sentence-preview .mb-sentence-task-statu
 .mb-builder .mb-order-preview .mb-order-row:focus-visible{outline:2px solid #d99b26!important;outline-offset:2px;}
 
 /* Native Source Sans 3 italic is loaded with the same variable weight range. */
+/* Compact private-note toolbar and static rich disclosure. */
+.mb-builder .mb-teacher-note-format{display:flex;align-items:center;flex-wrap:wrap;gap:2px;margin:0 0 4px;}
+.mb-builder .mb-teacher-note-format>button{display:inline-flex!important;align-items:center;justify-content:center;min-width:28px!important;min-height:28px!important;padding:3px 5px!important;border:0!important;background:transparent!important;color:inherit!important;box-shadow:none!important;}
+.mb-builder .mb-teacher-note-format>button>svg{width:18px;height:18px;}
+.mb-builder .mb-teacher-note-format>button:hover{background:color-mix(in srgb,var(--pp-teacher-note-icon) 12%,transparent)!important;}
+.mb-builder .mb-teacher-note-format>button:focus-visible{outline:2px solid var(--pp-teacher-note-icon)!important;}
+.mb-builder.mb-student-preview .mb-preview-teacher-note-foldable[data-note-expanded=true]{position:relative;}
+.mb-builder.mb-student-preview .mb-preview-teacher-note-foldable[data-note-expanded=true]>button.mb-preview-teacher-note-toggle{position:absolute;inset:0;z-index:1;height:100%!important;display:flex!important;align-items:flex-start!important;}
+.mb-builder.mb-student-preview .mb-preview-teacher-note-foldable>.mb-teacher-note-text{display:block;min-width:0;padding:8px 12px 8px 43px;font-size:16px!important;font-weight:400!important;line-height:1.4!important;white-space:pre-wrap;overflow-wrap:anywhere;}
+.mb-builder.mb-student-preview .mb-preview-teacher-note-foldable>.mb-teacher-note-rich{white-space:normal;}
+.mb-builder.mb-student-preview .mb-teacher-note-rich :is(ol,ul){margin-block:0!important;padding-inline-start:1.8em!important;list-style-position:outside!important;}
+.mb-builder.mb-student-preview .mb-teacher-note-rich li{margin-block:0!important;padding-block:0!important;line-height:1.4!important;display:list-item!important;}
+.mb-builder.mb-student-preview .mb-teacher-note-rich li :is(p,div){margin-block:0!important;padding-block:0!important;line-height:inherit!important;}
+.mb-builder.mb-student-preview .mb-teacher-note-rich>p{margin-block:0 6px!important;}
+
+/* Match the visible tile boundary in both reading modes; never recolor placed answers. */
+html[data-theme="dark"] .mb-builder.mb-student-preview .mb-student-body .mb-sentence-preview .mb-sentence-bank button.mb-sentence-token{
+ border:1px solid #82738f!important;
+}

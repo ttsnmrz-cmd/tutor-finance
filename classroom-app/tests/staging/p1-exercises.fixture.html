@@ -19,7 +19,7 @@ import {VocabularyListEditor} from '../../src/builder/VocabularyListExercise.tsx
 import {InlineChoiceEditor,InlineChoicePreview} from '../../src/builder/InlineChoiceExercise.tsx';
 import {GapTextEditor} from '../../src/builder/GapTextEditor.tsx';
 import {RichTextField} from '../../src/builder/RichTextField.tsx';
-import {FormattedText,sanitizeHtml} from '../../src/builder/textFormatting.tsx';
+import {FormattedText,sanitizeHtml,editableText,teacherNoteDisplayText} from '../../src/builder/textFormatting.tsx';
 import {TextImageScope} from '../../src/builder/inlineImages.tsx';
 import {saveLocalImages} from '../../src/builder/galleryStorage.ts';
 import {toggleTextSpoiler} from '../../src/builder/spoilerSelection.ts';
@@ -1409,11 +1409,14 @@ try{
  const note=holder.querySelector('.mb-preview-teacher-note');
  const noteToggle=note?.querySelector('.mb-preview-teacher-note-toggle');
  check(noteToggle?.getAttribute('aria-expanded')==='false'&&note.querySelector('.mb-teacher-note-summary')?.textContent==='Private teacher instructions'&&!note.querySelector('.mb-teacher-note-text'),'teacher note must start collapsed with summary');
+ check(noteToggle.querySelector('.mb-teacher-note-icon svg')&&!noteToggle.querySelector('.mb-preview-teacher-note-chevron,strong')&&noteToggle.getAttribute('aria-label'),'teacher note must use original icon without visible label or chevron');
+ check(noteToggle.textContent==='Private teacher instructions','collapsed teacher note must contain only authored summary');
  check(getComputedStyle(noteToggle).fontSize==='16px','teacher note text must remain smaller than exercise text');
  check(holder.querySelectorAll('.mb-preview-teacher-note').length===1&&!note.querySelector('.mb-preview-teacher-note'),'nested teacher note card');
  check(Math.abs(noteToggle.getBoundingClientRect().width-note.getBoundingClientRect().width)<=3,'entire note row must be clickable');
  flushSync(()=>noteToggle.click());
  check(noteToggle.getAttribute('aria-expanded')==='true'&&note.querySelector('.mb-teacher-note-text')?.textContent==='Private teacher instructions','teacher note did not expand');
+ check(noteToggle.querySelector('.mb-teacher-note-icon svg')&&note.querySelector('.mb-teacher-note-text')?.textContent==='Private teacher instructions','expanded note must retain icon and full text only');
  flushSync(()=>noteToggle.click());
  check(noteToggle.getAttribute('aria-expanded')==='false'&&!note.querySelector('.mb-teacher-note-text'),'teacher note did not collapse');
  const noteBody=note.closest('.mb-student-body'),originalNoteScale=noteBody.dataset.previewTextSize;
@@ -1437,18 +1440,42 @@ try{
  check(richToggle?.getAttribute('aria-expanded')==='false','rich note not initially collapsed');
  flushSync(()=>richToggle.click());
  check(holder.querySelector('.mb-teacher-note-text')?.textContent===richNote.teacherNote,'plain note lost text');
- check(!holder.querySelector('.mb-teacher-note-text :is(strong,b,em,i,a,button,input,textarea,[data-answer-field],[data-spoiler])'),'private note rendered rich formatting or interactive controls');
+ check(holder.querySelector('.mb-teacher-note-text strong')?.textContent==='Private hint'&&!holder.querySelector('.mb-teacher-note-text :is(a,button,input,textarea,[data-answer-field],[data-spoiler])'),'private note lost formatting or rendered interactive controls');
  flushSync(()=>richToggle.click());
  check(noteWrites===0,'private note disclosure leaked into shared answers');
  mount(React.createElement(TeacherNoteText,{block:{...richNote,teacherNote:'   '}}));
  check(!holder.querySelector('.mb-preview-teacher-note'),'empty private note renders a card');
+ // Reproduce rich clipboard lists with nested paragraph wrappers and HTML indentation.
+ {
+  const html='<ol>\n  <li><p>Could you tell me how to get to the city centre, please?</p></li>\n  <li><p>Has the last train already left?</p></li>\n  <li><p>Where is the nearest taxi rank?</p></li>\n</ol>';
+  const source=document.createElement('div');source.innerHTML=html;
+  const raw=editableText(source),expected='1. Could you tell me how to get to the city centre, please?\n2. Has the last train already left?\n3. Where is the nearest taxi rank?';
+  check(teacherNoteDisplayText(raw,html)===expected,'copied ordered note lost markers or gained blank lines');
+  check(teacherNoteDisplayText('plain\n\nparagraph')==='plain\n\nparagraph','plain note lost deliberate paragraph spacing');
+  check(teacherNoteDisplayText('unused','<ul><li>one<ul><li>nested</li></ul></li><li>two</li></ul>')==='• one\n  • nested\n• two','nested note list lost structure');
+  const copied={...richNote,teacherNote:raw,editorFormatting:{teacherNote:{plain:raw,html}}};
+  mount(React.createElement(TeacherNoteText,{block:copied}));
+  flushSync(()=>holder.querySelector('.mb-preview-teacher-note-toggle').click());
+  check([...holder.querySelectorAll('.mb-teacher-note-text ol>li')].map(li=>li.textContent).join('\n')===expected.split('\n').map(line=>line.replace(/^\d+\. /,'')).join('\n'),'existing stored note not rendered as semantic list');
+  const legacy={...plain,teacherNote:'1.\nFirst question?\n2.\nSecond question?'};
+  mount(React.createElement(TeacherNoteText,{key:'legacy-separated-note',block:legacy}));
+  flushSync(()=>holder.querySelector('.mb-preview-teacher-note-toggle').click());
+  check([...holder.querySelectorAll('.mb-teacher-note-text ol>li')].map(li=>li.textContent).join('|')==='First question?|Second question?','legacy separated markers not repaired');
+  check(copied.teacherNote===raw&&copied.editorFormatting.teacherNote.html===html,'preview rewrote saved note');
+ }
  let editedNote=richNote;
  function PrivateNoteEditorFixture(){const [block,setBlock]=useState(richNote);return React.createElement(ExerciseEditor,{block,onChange:next=>{editedNote=next;setBlock(next);},onSave:()=>{},saveStatus:'saved'});}
  mount(React.createElement(PrivateNoteEditorFixture));
  holder.querySelector('.mb-teacher-note-editor .mb-teacher-note-toggle').click();
  const noteField=await waitFor(()=>holder.querySelector('.mb-teacher-note-editor .mb-rich-input'),'private note editor missing');
  const noteCard=noteField.closest('.mb-teacher-note-card');
- check(!noteCard.querySelector('.mb-format-toolbar,[role=toolbar]'),'private note must not show formatting toolbar');
+ const meta=noteCard.closest('.mb-exercise-meta-row'),heading=meta.previousElementSibling;
+ check(parseFloat(getComputedStyle(heading).marginBottom)===8&&parseFloat(getComputedStyle(meta).marginBottom)===8,'teacher note row needs equal outer spacing');
+ check(noteCard.querySelectorAll('.mb-teacher-note-format button').length===5&&!noteCard.querySelector('.mb-format-toolbar'),'private note needs only compact five-button toolbar');
+ const noteToolbar=noteCard.querySelector('.mb-teacher-note-format'),noteHeading=noteCard.querySelector('.mb-teacher-note-heading');
+ check(parseFloat(getComputedStyle(noteField.closest('.mb-rich-field')).marginTop)===0,'private note inherits full editor top margin');
+ const noteToolbarGap=noteToolbar.getBoundingClientRect().top-noteHeading.getBoundingClientRect().bottom;
+ check(noteToolbarGap>=0&&noteToolbarGap<=6,'private note toolbar must sit directly below heading');
  const noteTheme=document.documentElement.getAttribute('data-theme');
  for(const [theme,fill] of [['light','rgb(238, 230, 248)'],['dark','rgb(73, 59, 89)']]){
   document.documentElement.dataset.theme=theme;
@@ -1562,6 +1589,86 @@ try{
  textSize.querySelector('button[aria-label="100%"]').click();await waitFor(()=>body.dataset.previewTextSize==='100','reset reading size');
  learner.querySelector('.mb-lesson-navigation .mb-preview-progress button').click();
  await waitFor(()=>holder.querySelector('[data-preview-element="match1"]'),'student progress navigation lost');
+ // Vocabulary List uses the same exercise heading as other types, before authored Add Text.
+ {
+  const vocab={...base,id:'vocab-title-order',type:'text',choiceMode:'vocabulary_list',title:'Airport Transfers',content:'Listen and repeat.',items:[],vocabularyWords:[{word:'taxi rank',ipa:'[tæksi ræŋk]',translation:'taxi stand'}],editorFormatting:{content:{plain:'Listen and repeat.',html:'<strong>Listen and repeat.</strong>'}}};
+  for(const studentMode of [false,true]){
+   mount(React.createElement(ExercisePreview,{key:'vocab-title-'+studentMode,plan:plan(vocab),selected:vocab.id,scopeKey:'vocab-title-'+studentMode,studentMode,onBack:()=>{}}));
+   const part=await waitFor(()=>holder.querySelector('[data-preview-element="vocab-title-order"]'),'vocabulary preview missing');
+   const title=part.querySelector(':scope > h2.mb-preview-instruction'),instructions=part.querySelector('.mb-student-text'),actions=part.querySelector('.mb-vocab-trainer-launch');
+   check(title?.textContent===vocab.title&&part.querySelectorAll('h2.mb-preview-instruction').length===1,'vocabulary title must be a single common heading');
+   check(title===part.firstElementChild&&Boolean(title.compareDocumentPosition(instructions)&Node.DOCUMENT_POSITION_FOLLOWING),'vocabulary Add Text precedes title');
+   check(instructions.querySelector('strong')?.textContent===vocab.content,'vocabulary Add Text lost formatting');
+   check(Boolean(instructions.compareDocumentPosition(actions)&Node.DOCUMENT_POSITION_FOLLOWING),'vocabulary actions precede instructions');
+   const body=part.closest('.mb-student-body'),scale=body.querySelector('.mb-preview-text-size');
+   for(const width of [360,760]){
+    body.style.width=width+'px';
+    for(const size of [100,120,140]){
+     body.dataset.previewTextSize=String(size);
+     const tr=title.getBoundingClientRect(),ar=scale.getBoundingClientRect();
+     check(Math.abs(tr.top-ar.top)<=20,'vocabulary title not on reading size row');
+     check(parseFloat(getComputedStyle(title).paddingInlineEnd)>=ar.width-2,'title lacks reading size clearance');
+    }
+   }
+   flushSync(()=>actions.querySelector('button.primary').click());
+   check(part.querySelector('.mb-vocab-trainer')&&title===part.querySelector(':scope > h2'),'vocabulary trainer lost exercise title');
+   flushSync(()=>actions.querySelector('button.primary').click());
+   check(part.querySelector('.mb-vocab-columns'),'return to vocabulary list failed');
+  }
+  const untitled={...vocab,title:''};
+  mount(React.createElement(ExercisePreview,{key:'untitled-vocab',plan:plan(untitled),selected:untitled.id,scopeKey:'untitled-vocab',onBack:()=>{}}));
+  check(!holder.querySelector('.mb-combined-element h2.mb-preview-instruction')&&holder.querySelector('.mb-vocab-trainer-launch button.primary'),'untitled vocabulary lost actions or gained heading');
+ }
+ // Common exercise chrome follows Builder order even when a private note exists.
+ {
+  const noteText='Private script for teacher only';
+  const spacingGame=addExercise(plan(base),'s','game','Bingo title spacing').block;
+  const cases=[
+   {...spacingGame,id:'heading-bingo',content:'Listen and mark the called words.',game:{...spacingGame.game,pairs:Array.from({length:9},(_,i)=>['word '+i,''])}},
+   {...base,id:'heading-media',type:'video',title:'Listening — The Last Train',content:'Listen to the announcement.',items:[],externalMedia:[{id:'audio-heading',kind:'audio',url:'https://example.invalid/audio.mp3',caption:''}],mediaContentIsText:true},
+   {...m2,id:'heading-match',content:'Match the phrases.'},
+   {...typed,id:'heading-gaps',title:'Complete the sentences'},
+   {...base,id:'heading-vocab',type:'text',choiceMode:'vocabulary_list',title:'Airport Transfers',content:'Listen and repeat.',items:[],vocabularyWords:[{word:'taxi rank',ipa:'',translation:'taxi stand'}]}
+  ];
+  for(const sample of cases){
+   const exercise={...sample,teacherNote:noteText};
+   for(const studentMode of [false,true]){
+    mount(React.createElement(ExercisePreview,{key:exercise.id+studentMode,plan:plan(exercise),selected:exercise.id,scopeKey:exercise.id+studentMode,studentMode,onBack:()=>{}}));
+    const part=await waitFor(()=>holder.querySelector('[data-preview-element="'+exercise.id+'"]'),'exercise heading fixture missing');
+    const heading=part.querySelector(':scope > h2.mb-preview-instruction'),note=part.querySelector(':scope > .mb-preview-teacher-note');
+    check(heading?.textContent===exercise.title&&heading===part.firstElementChild,'title not first: '+exercise.id);
+    if(studentMode){check(!note&&!part.textContent.includes(noteText),'private note leaked: '+exercise.id);}
+    else{
+     check(note===heading.nextElementSibling&&note.querySelector('.mb-teacher-note-summary')?.textContent===noteText,'teacher note not immediately after title: '+exercise.id);
+     const toggle=note.querySelector('button');
+     flushSync(()=>toggle.click());
+     check(heading===part.firstElementChild&&note.querySelector('.mb-teacher-note-text')?.textContent===noteText,'expanded note displaced heading: '+exercise.id);
+     flushSync(()=>toggle.click());
+    }
+    const body=part.closest('.mb-student-body'),scale=body.querySelector('.mb-preview-text-size');
+    for(const width of [360,760]){
+     body.style.width=width+'px';
+     for(const size of [100,120,140]){
+      body.dataset.previewTextSize=String(size);
+      check(Math.abs(heading.getBoundingClientRect().top-scale.getBoundingClientRect().top)<=20,'title not on A/A/A row: '+exercise.id);
+      const next=heading.nextElementSibling;
+      const titleGap=next.getBoundingClientRect().top-heading.getBoundingClientRect().bottom;
+      check(Math.abs(titleGap-18)<=2,'inconsistent title-to-content spacing: '+exercise.id+' '+titleGap);
+      if(!note&&exercise.id==='heading-bingo'){
+       const game=part.querySelector('.pp-planned-game'),instruction=game.querySelector('.mb-student-text');
+       check(parseFloat(getComputedStyle(game).paddingTop)===0,'embedded Bingo inherited filler top padding');
+       check(Math.abs(instruction.getBoundingClientRect().top-heading.getBoundingClientRect().bottom-18)<=2,'Bingo instruction has extra title gap');
+      }
+     }
+    }
+   }
+  }
+  const untitled={...cases.find(sample=>sample.id==='heading-media'),id:'heading-no-title',title:'',teacherNote:noteText};
+  mount(React.createElement(ExercisePreview,{key:untitled.id,plan:plan(untitled),selected:untitled.id,scopeKey:untitled.id,onBack:()=>{}}));
+  const part=await waitFor(()=>holder.querySelector('[data-preview-element="heading-no-title"]'),'untitled media missing');
+  check(!part.querySelector('h2.mb-preview-instruction')&&part.firstElementChild?.classList.contains('mb-preview-teacher-note'),'titleless exercise gained heading or lost note');
+  check(part.querySelector('.mb-media-preview'),'untitled media content missing');
+ }
  // Typed gaps accept case, optional final periods and whitespace, but not changed words or internal punctuation.
  const normalized={...typed,id:'normalized-typed',content:'__ / __ / __ / __ / __ / __ / __ / __',items:['Have been.','have left','works','can\'t','U.S. airport','work','Be ready.','what?'].map(expected=>({prompt:'',expected}))};
  const normalizedAnswers={0:'  HAVE   BEEN  ',1:' Have Left.  ',2:'work',3:'cant',4:'US airport',5:'   ',6:'be ready .',7:'what'};
@@ -2099,6 +2206,13 @@ try{
    check(controls.length>=11,'tile height fixture missing controls');
    for(const control of controls)check(Math.abs(control.getBoundingClientRect().height-target)<=1,'drag tile height mismatch '+size+' '+control.className+' '+control.getBoundingClientRect().height+' vs '+target);
   }
+  const tileTheme=document.documentElement.getAttribute('data-theme');
+  document.documentElement.dataset.theme='dark';
+  for(const selector of ['.mb-sentence-preview:not(.mb-letters-preview) .mb-sentence-bank .mb-sentence-token','.mb-letters-preview .mb-sentence-bank .mb-sentence-token']){
+   const tokens=[...body.querySelectorAll(selector)];check(tokens.length>0,'dark tile fixture missing '+selector);
+   for(const token of tokens){const style=getComputedStyle(token);check(style.borderTopStyle==='solid'&&style.borderTopWidth==='1px'&&style.borderTopColor==='rgb(130, 115, 143)','dark bank tile outline missing '+selector);}
+  }
+  if(tileTheme===null)document.documentElement.removeAttribute('data-theme');else document.documentElement.dataset.theme=tileTheme;
   const bank=body.querySelector('.mb-sentence-preview .mb-sentence-bank'),initial=bank.getBoundingClientRect().height;
   for(const [id,i] of [['t1',0],['t2',1]]){
    flushSync(()=>bank.querySelector('[data-sentence-token="'+id+'"]').click());

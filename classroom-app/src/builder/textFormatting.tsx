@@ -42,6 +42,82 @@ export function sanitizeTeacherNoteHtml(html:string){
  template.content.querySelectorAll('[data-answer-field]').forEach(node=>node.replaceWith(document.createTextNode(node.textContent||'□')));
  return template.innerHTML;
 }
+// Private note preview is plain text, but HTML retains the list structure that
+// editableText intentionally omits. Project it without mutating stored data.
+export function teacherNoteDisplayText(value:string,html?:string):string{
+ if(!html)return value.trim();
+ const template=document.createElement('template');template.innerHTML=sanitizeTeacherNoteHtml(html);
+ if(!template.content.querySelector('ol,ul,li,p,div,br,h1,h2,h3,blockquote,pre,table'))return value.trim();
+ let out='';
+ const line=()=>{out=out.replace(/[ \t]+$/,'');if(out&&!out.endsWith('\n'))out+='\n';};
+ const read=(node:Node,depth=0)=>{
+  if(node.nodeType===3){
+   const text=(node.textContent||'').replace(/\s+/g,' ');
+   if(!text.trim()){if(out&&!/[\s]$/.test(out))out+=' ';return;}
+   out+=!out||out.endsWith('\n')?text.trimStart():text;return;
+  }
+  if(!(node instanceof HTMLElement))return;
+  const tag=node.tagName;
+  if(tag==='BR'){out=out.replace(/[ \t]+$/,'')+'\n';return;}
+  if(tag==='OL'||tag==='UL'){
+   line();let index=0;
+   for(const item of Array.from(node.children)){
+    if(item.tagName!=='LI'){read(item,depth);continue;}
+    line();index++;
+    out+='  '.repeat(depth)+(tag==='OL'?index+'. ':'• ');
+    // Paragraph wrappers in a copied list item must not separate the marker
+    // from its first sentence. Nested lists still get their own line.
+    for(const child of Array.from(item.childNodes)){
+     if(child instanceof HTMLElement&&['P','DIV'].includes(child.tagName)){
+      if(out.trimEnd().endsWith(tag==='OL'?index+'.':'•'))Array.from(child.childNodes).forEach(n=>read(n,depth+1));
+      else read(child,depth+1);
+     }else read(child,depth+1);
+    }
+    line();
+   }
+   return;
+  }
+  if(tag==='PRE'){line();out+=node.textContent||'';line();return;}
+  const block=['P','DIV','LI','H1','H2','H3','BLOCKQUOTE','TR'].includes(tag);
+  if(block)line();
+  const before=out;
+  Array.from(node.childNodes).forEach(n=>read(n,depth));
+  if(tag==='TD'||tag==='TH')out+=' ';
+  if(block){if(out===before&&out.endsWith('\n'))out+='\n';else line();}
+ };
+ Array.from(template.content.childNodes).forEach(n=>read(n));
+ return out.replace(/[ \t]+\n/g,'\n').replace(/\n{3,}/g,'\n\n').trim()||value.trim();
+}
+// Static, sanitized teacher-only presentation: never instantiate shared-answer widgets.
+export function teacherNotePreviewHtml(value:string,html?:string):string|undefined{
+ const template=document.createElement('template');template.innerHTML=html?sanitizeTeacherNoteHtml(html):'';
+ // Recover old literal numbered lists (including a number on its own line).
+ // Do not rewrite the saved note or guess missing markers.
+ if(!template.content.querySelector('ol,ul')){
+  const text=teacherNoteDisplayText(value,html).replace(/^([ \t]*\d+[.)])[ \t]*\n[ \t]*/gm,'$1 ');
+  const lines=text.split('\n').filter(line=>line.trim());
+  const items=lines.map(line=>line.match(/^\s*(\d+)[.)][ \t]+(.+)$/));
+  if(items.length>1&&items.every(Boolean)){
+   const list=document.createElement('ol');
+   for(const match of items){const li=document.createElement('li');li.value=Number(match![1]);li.textContent=match![2];list.append(li);}
+   return list.outerHTML;
+  }
+ }
+ if(!html)return undefined;
+ const allowed=new Set(['B','STRONG','I','EM','U','S','STRIKE','P','DIV','BR','OL','UL','LI','SPAN','CODE','PRE','SUP','SUB','BLOCKQUOTE','H1','H2','H3','TABLE','TBODY','THEAD','TR','TD','TH','HR']);
+ for(const el of Array.from(template.content.querySelectorAll('*'))){
+  if(!allowed.has(el.tagName)){el.replaceWith(...Array.from(el.childNodes));continue;}
+  for(const attr of Array.from(el.attributes))el.removeAttribute(attr.name);
+ }
+ // Ignore clipboard indentation between list items; preserve author text inside.
+ for(const list of Array.from(template.content.querySelectorAll('ol,ul'))){
+  for(const child of Array.from(list.childNodes))if(child.nodeType===3&&!child.textContent?.trim())child.remove();
+ }
+ for(const item of Array.from(template.content.querySelectorAll('li'))){
+  while(item.firstChild&&(item.firstChild.nodeType===3&&!item.firstChild.textContent?.trim()||item.firstChild instanceof HTMLElement&&(item.firstChild.tagName==='BR'||['P','DIV'].includes(item.firstChild.tagName)&&!item.firstChild.textContent?.trim()&&!item.firstChild.querySelector('ol,ul'))))item.firstChild.remove();
+ }
+ return template.innerHTML;
+}
 export function editableText(root:Node):string{function read(n:Node):string{if(n.nodeType===3)return n.textContent||'';if(!(n instanceof HTMLElement))return '';if(n.dataset.answerField)return '□';if(n.dataset.mecImage)return '';if(n.dataset.gap)return '____';if(n.tagName==='BR')return '\n';if(n.tagName==='HR')return '\n---\n';const text=Array.from(n.childNodes).map(read).join('');return ['DIV','P','LI','H1','H2','H3','TR','TD','TH','BLOCKQUOTE','PRE'].includes(n.tagName)&&n!==root?'\n'+text:text;}return Array.from(root.childNodes).map(read).join('');}
 export function storedHtml(el:HTMLElement){const clone=el.cloneNode(true) as HTMLElement;clone.querySelectorAll('[data-gap]').forEach(n=>n.replaceWith(document.createTextNode('____')));return sanitizeHtml(clone.innerHTML);}
 function Spoiler({children,answerKey}:{children:ReactNode;answerKey:string}){const block=useContext(LiveAnswerBlock);const review=useContext(LiveAnswerContext)?.review===true;const submit=useAnswerIntent(block);const [savedOpen,setSavedOpen]=useLiveAnswer(block+':spoiler:'+answerKey,false);const [reviewOpen,setReviewOpen]=useState(false);const open=review?reviewOpen:savedOpen;return <button className="mb-text-spoiler" data-review-spoiler={review||undefined} type="button" aria-label={open?'Hide spoiler':'Reveal spoiler'} aria-pressed={open} onClick={event=>{if(review){event.stopPropagation();setReviewOpen(v=>!v);}else submit({kind:'scalar',field:'spoiler:'+answerKey,value:!open},()=>setSavedOpen(v=>!v));}} style={{display:'inline',font:'inherit',lineHeight:'inherit',padding:'0 3px',borderRadius:4,border:'none',cursor:'pointer',background:open?'transparent':'#514765',color:open?'inherit':'transparent',textShadow:open?'none':'0 0 9px #c8bed9',verticalAlign:'baseline'}}>{children}</button>;}

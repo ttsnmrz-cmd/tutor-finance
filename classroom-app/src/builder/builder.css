@@ -568,12 +568,15 @@ html[data-theme="dark"] .mb-text-image-menu .mb-image-menu-actions>.mb-image-rem
 .pp-homework-assign-dialog .pp-homework-assigned-result button.primary{background:var(--pp-action-mustard,#A66B00)!important;color:var(--pp-action-mustard-ink,#fff)!important;border-color:var(--pp-action-mustard,#A66B00)!important;}
 
 /* Shared compact exercise controls: note on the left, join on the right. */
-.mb-builder .mb-editor>.mb-editor-heading{margin-bottom:4px!important;}
-.mb-builder .mb-editor>.mb-exercise-meta-row{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:0 0 4px;min-width:0;}
+.mb-builder .mb-editor>.mb-editor-heading{margin-bottom:8px!important;}
+.mb-builder .mb-editor>.mb-exercise-meta-row{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:0 0 8px;min-width:0;}
 .mb-builder .mb-exercise-meta-row>.mb-teacher-note-editor{flex:1 1 200px;min-width:0;margin:0!important;padding:0!important;}
 .mb-builder .mb-exercise-meta-row>.mb-join-previous{margin:0 0 0 auto!important;min-height:28px;align-items:center;}
 .mb-builder .mb-exercise-meta-row .mb-foldable-note:not(.is-open){margin:0!important;}
-.mb-builder .mb-exercise-meta-row .mb-foldable-note.is-open{margin:0 0 6px;}
+.mb-builder .mb-exercise-meta-row .mb-foldable-note.is-open{margin:0;}
+/* Private note heading and compact toolbar must not inherit full editor margins. */
+.mb-builder .mb-teacher-note-editor .mb-foldable-note.is-open>.mb-teacher-note-heading{margin-bottom:4px;}
+.mb-builder .mb-teacher-note-editor .mb-foldable-note.is-open>.mb-rich-field.compact{margin:0;}
 .mb-builder .mb-editor>.mb-optional-exercise-content{margin:0!important;padding:0!important;}
 /* Optional exercise text shares the teacher note card's theme and compact summary. */
 .mb-builder .mb-editor .mb-exercise-text-card{min-width:0;margin:0 0 6px;}
