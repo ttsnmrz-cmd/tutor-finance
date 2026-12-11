@@ -143,7 +143,7 @@ function renderMaterialDropdown(select,sections,plans,order,{homeworkSections=nu
   if(q&&!plans.some(matches)){const msg=document.createElement('p');msg.textContent=(homeworkSections&&window.ppSharedMessage?.('homework.noMatchingMaterials'))||tr('No matching materials.','Материалы не найдены.');tree.append(msg);}
   updateSelection();
  }
- search.addEventListener('input',render);root.append(search,tree,current);select.hidden=true;select.style.display='none';select.after(root);render();
+ search.addEventListener('input',render);if(homeworkSections)search.addEventListener('keydown',e=>{if(e.key==='Enter')e.preventDefault();});root.append(search,tree,current);select.hidden=true;select.style.display='none';select.after(root);render();
 }
 window.ppMaterialPicker={order:materialPickerOrder,render:renderMaterialDropdown};
 window.confirmCalendarLiveSession=async function(){
