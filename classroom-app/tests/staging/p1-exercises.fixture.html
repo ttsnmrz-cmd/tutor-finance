@@ -1458,7 +1458,7 @@ try{
   flushSync(()=>holder.querySelector('.mb-preview-teacher-note-toggle').click());
   check([...holder.querySelectorAll('.mb-teacher-note-text ol>li')].map(li=>li.textContent).join('\n')===expected.split('\n').map(line=>line.replace(/^\d+\. /,'')).join('\n'),'existing stored note not rendered as semantic list');
   const legacy={...plain,teacherNote:'1.\nFirst question?\n2.\nSecond question?'};
-  mount(React.createElement(TeacherNoteText,{block:legacy}));
+  mount(React.createElement(TeacherNoteText,{key:'legacy-separated-note',block:legacy}));
   flushSync(()=>holder.querySelector('.mb-preview-teacher-note-toggle').click());
   check([...holder.querySelectorAll('.mb-teacher-note-text ol>li')].map(li=>li.textContent).join('|')==='First question?|Second question?','legacy separated markers not repaired');
   check(copied.teacherNote===raw&&copied.editorFormatting.teacherNote.html===html,'preview rewrote saved note');
