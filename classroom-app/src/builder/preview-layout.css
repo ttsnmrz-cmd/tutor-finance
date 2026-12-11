@@ -1093,7 +1093,7 @@ html[data-theme] .mb-builder.mb-student-preview .mb-student-body:is([data-previe
 .mb-builder.mb-student-preview .mb-student-body:is([data-preview-text-size="120"],[data-preview-text-size="140"]) .mb-combined-element h1{font-size:calc(clamp(25px,2.1vw,32px) * var(--pp-reading-scale))!important}
 .mb-builder.mb-student-preview .mb-student-body:is([data-preview-text-size="120"],[data-preview-text-size="140"]) .mb-combined-element h2:not(.mb-preview-instruction){font-size:calc(clamp(21px,1.65vw,27px) * var(--pp-reading-scale))!important}
 .mb-builder.mb-student-preview .mb-student-body:is([data-preview-text-size="120"],[data-preview-text-size="140"]) .mb-combined-element h3{font-size:calc(20px * var(--pp-reading-scale))!important}
-.mb-builder.mb-student-preview .mb-student-body:is([data-preview-text-size="120"],[data-preview-text-size="140"]) .mb-combined-element :is(.mb-check-actions,.mb-inline-check,.mb-image-label-actions,.mb-preview-teacher-note,.mb-vocab-trainer-toolbar,.mb-vocab-trainer-progress){font-size:17px!important}
+.mb-builder.mb-student-preview .mb-student-body:is([data-preview-text-size="120"],[data-preview-text-size="140"]) .mb-combined-element :is(.mb-check-actions,.mb-inline-check,.mb-image-label-actions,.mb-vocab-trainer-toolbar,.mb-vocab-trainer-progress){font-size:17px!important}
 @media(max-width:700px){.mb-builder.mb-student-preview .mb-student-body:is([data-preview-text-size="120"],[data-preview-text-size="140"]) .mb-combined-element .mb-preview-instruction{font-size:calc(15px * var(--pp-reading-scale))!important}}
 
 .mb-builder.mb-student-preview .mb-student-body:has(>.mb-preview-text-size){position:relative}
