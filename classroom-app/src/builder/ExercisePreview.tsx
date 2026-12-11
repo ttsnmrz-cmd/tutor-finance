@@ -602,9 +602,8 @@ export function TeacherNoteText({block}:{block:Block}){
  const value=block.teacherNote?.trim()||'';
  if(!value)return null;
  return <aside className="mb-preview-teacher-note mb-preview-teacher-note-foldable" aria-label={t('exercise.teacherNote')}>
-  <button type="button" className="mb-preview-teacher-note-toggle mb-teacher-note-toggle" aria-expanded={open} onClick={()=>setOpen(v=>!v)}>
-   <span className="mb-preview-teacher-note-heading"><span className="mb-preview-teacher-note-chevron" aria-hidden="true">{open?'▾':'▸'}</span><strong>{t('exercise.teacherNote')}</strong>{!open&&<span className="mb-teacher-note-summary">{value.replace(/\s+/g,' ')}</span>}</span>
-   {open&&<span className="mb-teacher-note-text">{value}</span>}
+  <button type="button" className="mb-preview-teacher-note-toggle mb-teacher-note-toggle" aria-expanded={open} aria-label={t('exercise.teacherNote')} title={t('exercise.teacherNote')} onClick={()=>setOpen(v=>!v)}>
+   <span className="mb-preview-teacher-note-heading"><span className="mb-teacher-note-icon" aria-hidden="true"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M8 3h13v13h-9M15 7h3m-3 4h3M3 21v-4a4 4 0 0 1 4-4h5l4-4"/><circle cx="7" cy="8" r="3"/></svg></span>{open?<span className="mb-teacher-note-text">{value}</span>:<span className="mb-teacher-note-summary">{value.replace(/\s+/g,' ')}</span>}</span>
   </button>
  </aside>;
 }

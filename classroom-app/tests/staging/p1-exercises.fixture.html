@@ -1409,11 +1409,14 @@ try{
  const note=holder.querySelector('.mb-preview-teacher-note');
  const noteToggle=note?.querySelector('.mb-preview-teacher-note-toggle');
  check(noteToggle?.getAttribute('aria-expanded')==='false'&&note.querySelector('.mb-teacher-note-summary')?.textContent==='Private teacher instructions'&&!note.querySelector('.mb-teacher-note-text'),'teacher note must start collapsed with summary');
+ check(noteToggle.querySelector('.mb-teacher-note-icon svg')&&!noteToggle.querySelector('.mb-preview-teacher-note-chevron,strong')&&noteToggle.getAttribute('aria-label'),'teacher note must use original icon without visible label or chevron');
+ check(noteToggle.textContent==='Private teacher instructions','collapsed teacher note must contain only authored summary');
  check(getComputedStyle(noteToggle).fontSize==='16px','teacher note text must remain smaller than exercise text');
  check(holder.querySelectorAll('.mb-preview-teacher-note').length===1&&!note.querySelector('.mb-preview-teacher-note'),'nested teacher note card');
  check(Math.abs(noteToggle.getBoundingClientRect().width-note.getBoundingClientRect().width)<=3,'entire note row must be clickable');
  flushSync(()=>noteToggle.click());
  check(noteToggle.getAttribute('aria-expanded')==='true'&&note.querySelector('.mb-teacher-note-text')?.textContent==='Private teacher instructions','teacher note did not expand');
+ check(noteToggle.querySelector('.mb-teacher-note-icon svg')&&noteToggle.textContent==='Private teacher instructions','expanded note must retain icon and full text only');
  flushSync(()=>noteToggle.click());
  check(noteToggle.getAttribute('aria-expanded')==='false'&&!note.querySelector('.mb-teacher-note-text'),'teacher note did not collapse');
  const noteBody=note.closest('.mb-student-body'),originalNoteScale=noteBody.dataset.previewTextSize;
