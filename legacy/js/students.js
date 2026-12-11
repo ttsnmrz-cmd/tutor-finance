@@ -1612,7 +1612,12 @@ async function openNativeHomeworkReview(studentId,assignmentId){
   title.textContent=row.title+' › '+tr('Homework review','Проверка домашней работы');
   feedback.value=row.teacher_feedback||'';const canAccept=row.status==='submitted',canReturn=['submitted','reviewed'].includes(row.status);feedback.readOnly=!canReturn;
   accept.disabled=!canAccept;sendBack.disabled=!canReturn;accept.hidden=!canAccept;sendBack.hidden=!canReturn;
-  const plan={...row.material_snapshot,stages:row.material_snapshot.stages.map(s=>({...s,homework:false}))};
+  let displayPlan=row.material_snapshot;
+  // Only the owner's authorized display projection can overlay formatting.
+  // Older database deployments keep the original snapshot; never lose review access.
+  try{const display=await supabaseClient.rpc('get_teacher_homework_display_plan',{p_assignment_id:row.id});if(!display.error&&Array.isArray(display.data?.blocks)&&Array.isArray(display.data?.stages))displayPlan=display.data;else if(display.error&&display.error.code!=='PGRST202'&&display.error.code!=='42883')console.warn('Homework display projection unavailable',display.error.message);}catch(e){console.warn('Homework display projection unavailable',e);}
+  if(!d.isConnected)return;
+  const plan={...displayPlan,stages:displayPlan.stages.map(s=>({...s,homework:false}))};
   let attempts=0;
   function mount(){if(!host.isConnected)return;if(typeof window.mountProfiProfitHomework==='function'){host.replaceChildren();cleanup=window.mountProfiProfitHomework(host,plan,supabaseClient,{id:'review:'+row.id,answers:row.answers||{},readOnly:true,onChange:()=>{}});}else if(++attempts<30)setTimeout(mount,300);else host.textContent=tr('Classroom unavailable','Редактор недоступен');}
   mount();

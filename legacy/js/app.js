@@ -3077,7 +3077,7 @@ function ppStudentRpc(name,args){
  if(!secureName)throw new Error('Unsupported student operation');
  const {p_student_id,...rest}=args;
  const secureArgs={...rest,p_access_token:params.get('token')};
- if(name==='get_public_student_homework_material')return (async()=>{const result=await supabaseClient.rpc('get_secure_student_homework_practice_material',secureArgs);if(result.error?.code==='PGRST202'||result.error?.code==='42883')return supabaseClient.rpc(secureName,secureArgs);return result;})();
+ if(name==='get_public_student_homework_material')return (async()=>{const missing=result=>result.error?.code==='PGRST202'||result.error?.code==='42883';const display=await supabaseClient.rpc('get_secure_student_homework_display_material',secureArgs);if(!missing(display))return display;const result=await supabaseClient.rpc('get_secure_student_homework_practice_material',secureArgs);if(missing(result))return supabaseClient.rpc(secureName,secureArgs);return result;})();
  return supabaseClient.rpc(secureName,secureArgs);
 }
 async function initPublicStudent(){
