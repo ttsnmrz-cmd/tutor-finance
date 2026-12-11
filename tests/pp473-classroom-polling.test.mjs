@@ -86,7 +86,7 @@ test('stop both overlay readers without rearming in-flight requests',async()=>{
 
 test('late material and notes responses cannot change the finished student overlay',async()=>{
  const start=app.indexOf('function showPublicLessonMaterial(');
- const end=app.indexOf('const ppLiveMaterialVersions',start);
+ const end=app.indexOf('function ppPollConnected(',start);
  const requests=new Map(),pollers=[];
  const nodes=[];
  function node(){
@@ -106,8 +106,7 @@ test('late material and notes responses cannot change the finished student overl
   createAppHeader:()=>null,prepareAppHeader(){},
   ppLessonNotesIcon:node,homeworkText:en=>en,bindStudentLiveNotesViewport:()=>()=>{},
   ppNotesCopyButton:node,publicStudentLessons:[],publicStudentLiveStatuses:new Map(),
-  ppLiveMaterialVersions:new WeakMap(),supabaseClient:{},
-  ppConditionalStudentReader:name=>accept=>new Promise(resolve=>requests.set(name,value=>resolve(accept(value)))),
+  supabaseClient:{},ppStudentRpc:name=>new Promise(resolve=>requests.set(name,resolve)),
   ppPollConnected:(_element,refresh)=>{const poller={refresh,stopped:false};pollers.push(poller);return()=>{poller.stopped=true;};},
   renderSharedLessonNotes(){noteWrites++;},
   window:{dispatchEvent(){terminalEvents++;},mountProfiProfitStudentLesson(...args){mounts++;finish=args.at(-1);return()=>{};}},
@@ -116,11 +115,58 @@ test('late material and notes responses cannot change the finished student overl
  run({session_id:'active',snapshot_id:'snapshot',status:'active',plan:{title:'Original'}},'student',1);
  const reads=pollers.map(poller=>poller.refresh());
  finish();
- assert.deepEqual(pollers.map(poller=>poller.stopped),[true,true]);
- requests.get('get_public_calendar_notes')({html:'Late notes'});
- requests.get('get_public_student_lesson_material')({session_id:'active',snapshot_id:'snapshot',status:'active',plan:{title:'Late revision'}});
- assert.deepEqual(await Promise.all(reads),[false,false]);
+ assert.deepEqual(pollers.map(poller=>poller.stopped),[true]);
+ requests.get('get_public_student_live_resources')({data:{
+  notes:{changed:true,version:'n1',data:{html:'Late notes'}},
+  material:{changed:true,version:'m1',data:{session_id:'active',snapshot_id:'snapshot',status:'active',plan:{title:'Late revision'}}},
+ }});
+ await Promise.all(reads);
  assert.equal(mounts,1);
  assert.equal(noteWrites,0);
  assert.equal(terminalEvents,1);
+});
+
+function resourceReaders(rpc){
+ const start=app.indexOf('function ppMissingConditionalRpc(');
+ const end=app.indexOf('function ppPollConnected(',start);
+ return new Function('ppStudentRpc',app.slice(start,end)+'\nreturn {ppConditionalStudentReader,ppStudentLiveResourcesReader};')(rpc);
+}
+test('batch sends and accepts separate versions, including when a draft blocks a material update',async()=>{
+ const calls=[],rendered=[];
+ const replies=[
+  {notes:{changed:true,version:'n1',data:'notes'},material:{changed:true,version:'m1',data:'blocked material'}},
+  {notes:{changed:false,version:'n1'},material:{changed:true,version:'m1',data:'accepted material'}},
+  {notes:{changed:true,version:'n2',data:'new notes'},material:{changed:false,version:'m1'}},
+ ];
+ const api=resourceReaders(async(name,args)=>{calls.push([name,args]);return {data:replies.shift()};});
+ const material=api.ppConditionalStudentReader('material','student',42,'m0');
+ const notes=api.ppConditionalStudentReader('notes','student',42);
+ const refresh=api.ppStudentLiveResourcesReader('student',42,material,value=>{rendered.push(value);return value!=='blocked material';},notes,value=>rendered.push(value));
+ for(let step=0;step<3;step++)await refresh();
+ assert.deepEqual(calls.map(([name,args])=>[name,args.p_material_version,args.p_notes_version]),[
+  ['get_public_student_live_resources','m0',null],
+  ['get_public_student_live_resources','m0','n1'],
+  ['get_public_student_live_resources','m1','n1'],
+ ]);
+ assert.deepEqual(rendered,['notes','blocked material','accepted material','new notes']);
+ assert.equal(notes.version,'n2');
+ assert.equal(material.version,'m1');
+});
+
+test('missing combined endpoint is skipped on future ticks and an unavailable resource does not block the other',async()=>{
+ const calls=[],rendered=[];
+ const api=resourceReaders(async name=>{
+  calls.push(name);
+  if(name==='get_public_student_live_resources')return {error:{code:'PGRST202'}};
+  if(name==='material')return {error:{code:'XX000'}};
+  return {data:{changed:true,version:'n'+calls.length,data:'notes'}};
+ });
+ const material=api.ppConditionalStudentReader('material','student',42,'m0');
+ const notes=api.ppConditionalStudentReader('notes','student',42);
+ const refresh=api.ppStudentLiveResourcesReader('student',42,material,()=>assert.fail('material must not render'),notes,value=>rendered.push(value));
+ await refresh();
+ await refresh();
+ assert.deepEqual(calls,['get_public_student_live_resources','notes','material','notes','material']);
+ assert.deepEqual(rendered,['notes','notes']);
+ assert.equal(material.version,'m0');
 });
