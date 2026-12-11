@@ -2711,3 +2711,16 @@ html[data-theme] dialog.pp-homework-review[open]>.pp-homework-content>.mb-builde
 html[data-theme] dialog.pp-homework-review[open] .mb-builder.mb-student-preview .mb-student-card>.mb-student-body{flex:1 1 0!important;min-height:0!important;max-height:none!important;overflow:auto!important;overscroll-behavior:contain}
 html[data-theme] dialog.pp-homework-review[open] .mb-student-card>.mb-preview-footer{flex:0 0 auto!important;position:static!important;margin-top:0!important}
 html[data-theme] dialog.pp-homework-review[open] .mb-student-card>.mb-preview-footer:has(.mb-preview-progress>button:nth-child(2)){display:grid!important;grid-template-columns:36px minmax(0,1fr) 36px!important;align-items:center!important}
+
+/* Homework history: reserve space for date and status; long titles must never overlap them. */
+.pp-homework-list-row{display:flex;gap:8px;align-items:center;min-width:0;container:pp-homework-list-row / inline-size}
+#teacher-app #native-student-detail .native-history-row.pp-homework-row{display:grid!important;grid-template-columns:minmax(0,1fr) max-content minmax(0,112px)!important;gap:12px!important;align-items:center!important;text-align:left!important;flex:1 1 0;min-width:0!important;width:auto!important;padding:12px!important;box-sizing:border-box}
+#teacher-app #native-student-detail .pp-homework-row>.pp-homework-title{min-width:0!important;white-space:normal!important;overflow-wrap:anywhere;text-align:start!important}
+#teacher-app #native-student-detail .pp-homework-row>.pp-homework-date{display:block!important;white-space:nowrap!important;text-align:end!important;overflow-wrap:normal!important;font-variant-numeric:tabular-nums}
+#teacher-app #native-student-detail .pp-homework-row>.pp-homework-state{min-width:0!important;max-width:100%;box-sizing:border-box;text-align:center;white-space:normal!important;overflow-wrap:anywhere}
+.pp-homework-list-row>[data-manage]{flex:0 0 auto}
+@container pp-homework-list-row (max-width: 470px){
+ #teacher-app #native-student-detail .native-history-row.pp-homework-row{grid-template-columns:minmax(0,1fr) auto!important;gap:6px 12px!important}
+ #teacher-app #native-student-detail .pp-homework-row>.pp-homework-title{grid-column:1 / -1}
+ #teacher-app #native-student-detail .pp-homework-row>.pp-homework-date{text-align:start!important}
+}
