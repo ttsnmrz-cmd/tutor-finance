@@ -1,0 +1,32 @@
+name: Check homework Telegram notifications
+on:
+  pull_request:
+    paths:
+      - 'legacy/supabase/drafts/20261211_homework_telegram_notifications.sql'
+      - 'legacy/supabase/functions/notify-homework/**'
+      - 'tests/homework-notification.test.mjs'
+      - 'tests/sql/homework-telegram-notifications.sql'
+      - '.github/workflows/check-homework-notifications.yml'
+jobs:
+  notifications:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: test-only
+          POSTGRES_DB: homework_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: node --test tests/homework-notification.test.mjs
+      - run: node scripts/generate-localization.cjs --check
+      - run: psql -h 127.0.0.1 -U postgres -d homework_test -f tests/sql/homework-telegram-notifications.sql
+        env:
+          PGPASSWORD: test-only
