@@ -31,6 +31,7 @@ on:
       - 'scripts/generate-localization.cjs'
       - 'scripts/audit-localization.cjs'
       - 'tests/localization-audit.test.cjs'
+      - 'tests/pp473-classroom-polling.test.mjs'
       - 'legacy/js/**'
       - 'legacy/supabase/functions/**'
       - 'index.html'
@@ -67,6 +68,7 @@ jobs:
         run: |
           node --test tests/localization-audit.test.cjs
           node --test tests/homework-autosave.test.cjs
+          node --test tests/pp473-classroom-polling.test.mjs
           if [ -n "$LOCALIZATION_BASE" ]; then
             node scripts/audit-localization.cjs --base "$LOCALIZATION_BASE"
           else
@@ -149,7 +151,7 @@ jobs:
           grep -q '<output id="result">PASS' /tmp/p2-portal-tablet-portrait.html
           cd classroom-app
           node tests/material-numbers.test.mjs
-          node --test tests/legacy-lesson-package.test.mjs tests/pp473-classroom-polling.test.mjs
+          node --test tests/legacy-lesson-package.test.mjs
           node --test tests/inline-choice-bulk.test.mjs
           node --test tests/student-notebook.test.mjs
           node --test tests/student-vocabulary.test.mjs tests/vocabulary-source-persistence.test.mjs
