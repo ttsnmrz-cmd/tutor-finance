@@ -833,5 +833,12 @@
   "game.emojiNature": "Природа",
   "game.emojiPeople": "Люди",
   "game.emojiClothes": "Одежда",
-  "game.emojiSports": "Спорт"
+  "game.emojiSports": "Спорт",
+  "homework.showCompleted": "Показать выполненные",
+  "homework.noActive": "Нет невыполненных заданий",
+  "homework.choose": "Выберите задание",
+  "homework.materialAndSection": "Материал и секция",
+  "homework.noEligibleMaterials": "Нет сохранённых секций Homework с упражнениями",
+  "homework.noMatchingMaterials": "Материалы не найдены.",
+  "homework.selectedMaterial": "Выбрано: "
 }
