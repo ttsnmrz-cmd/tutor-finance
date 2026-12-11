@@ -1248,3 +1248,27 @@ html[data-theme] .mb-builder.mb-student-preview .mb-student-body:is([data-previe
 .mb-builder.mb-student-preview .mb-student-body :is(p,li,div:not([class])):has(>.mb-free-answer-field[data-answer-size="short"]:only-child):not(table *)>.mb-free-answer-field[data-answer-size="short"]{
  margin-block-end:var(--pp-answer-row-gap,.5em)!important;
 }
+
+/* Staging visual QA: keep exercise intrinsic widths from widening the workspace.
+   Keep the reading-size control visible; retain existing Notes resize/overlay behavior. */
+.mb-builder.mb-student-preview[data-lesson-inner-scroll="true"]{
+ min-inline-size:0!important;max-inline-size:100%!important;box-sizing:border-box!important;
+}
+.mb-builder.mb-student-preview[data-lesson-inner-scroll="true"]>.mb-preview-workspace{
+ min-inline-size:0!important;max-inline-size:100%!important;box-sizing:border-box!important;
+}
+.mb-builder.mb-student-preview[data-lesson-inner-scroll="true"]>.mb-preview-workspace>.mb-student-card{
+ flex:1 1 0%!important;min-inline-size:0!important;max-inline-size:100%!important;
+}
+.mb-builder.mb-student-preview[data-lesson-inner-scroll="true"] .mb-student-card>.mb-student-body{
+ align-self:stretch!important;min-inline-size:0!important;width:auto!important;box-sizing:border-box!important;
+}
+.mb-builder.mb-student-preview .mb-student-body :is(.mb-combined-element,.mb-exercise-presentation,.mb-columns-preview,.mb-columns-grid,.mb-column-target,.mb-column-placed,.mb-column-bank){
+ min-inline-size:0!important;max-inline-size:100%;box-sizing:border-box;
+}
+.mb-builder.mb-student-preview .mb-student-body :is(.mb-column-token,.mb-column-target-heading){
+ min-inline-size:0!important;max-inline-size:100%!important;white-space:normal!important;overflow-wrap:anywhere;box-sizing:border-box;
+}
+.mb-builder.mb-student-preview .mb-student-body>.mb-preview-text-size{
+ box-sizing:border-box;max-inline-size:calc(100% - 24px);flex-wrap:nowrap;
+}
