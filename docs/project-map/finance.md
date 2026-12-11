@@ -9,6 +9,10 @@
 - `create_payment_once` принимает ключ операции в области преподавателя. Ключ хранится для повторной попытки, браузер координирует повтор между вкладками, БД проверяет владельца, ученика и уникальность. RLS и триггеры ограничивают и прямую запись. Правила неоднозначной доставки, отмены ключа и повтора описаны в [регламенте оплат](../payment-rollout.md).
 - [notify-payment](../../legacy/supabase/functions/notify-payment), [notify-student-balance](../../legacy/supabase/functions/notify-student-balance) и [telegram-student-bot](../../legacy/supabase/functions/telegram-student-bot) обслуживают уведомления. [Миграция состояния Telegram-баланса](../../legacy/supabase/migrations/020_telegram_balance_state.sql) хранит состояние, нужное для устранения повторных уведомлений.
 
+## В разработке: событийный баланс
+
+[#497](https://github.com/ttsnmrz-cmd/tutor-finance/issues/497) добавляет закрытую очередь для уведомлений о балансе. Первый SQL-срез фиксирует изменение урока и состава, ставит в очередь ограниченную выборку старых незавершённых пар и проверяет срок аренды при подтверждении. См. [статус и эксплуатационные границы кандидата](../pp497-balance-event-queue.md). Production продолжает использовать минутный обработчик #472.
+
 ## Проверки и риски
 
 - Проверки: [создание оплаты](../../tests/payment-creation.test.cjs), [Postgres](../../tests/payment-postgres.test.cjs), [уведомления](../../tests/payment-notification.test.cjs), [повторы](../../tests/telegram-balance-dedupe.test.mjs), [нулевая и отрицательная цена](../../tests/pp416-balance-nonpositive-price.test.mjs), [обновление финансов кабинета](../../classroom-app/tests/student-finance-refresh.test.mjs).
