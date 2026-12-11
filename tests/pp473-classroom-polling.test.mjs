@@ -83,3 +83,44 @@ test('stop both overlay readers without rearming in-flight requests',async()=>{
  assert.equal(reads,1);
  assert.equal(env.pending(),0);
 });
+
+test('late material and notes responses cannot change the finished student overlay',async()=>{
+ const start=app.indexOf('function showPublicLessonMaterial(');
+ const end=app.indexOf('const ppLiveMaterialVersions',start);
+ const requests=new Map(),pollers=[];
+ const nodes=[];
+ function node(){
+  const item={isConnected:true,style:{cssText:''},dataset:{},children:[],
+   append(...children){this.children.push(...children);},
+   setAttribute(){},addEventListener(){},replaceWith(other){this.replacement=other;},
+   replaceChildren(){this.children=[];},querySelector(){return null;},
+   classList:{add(){}}};
+  nodes.push(item);
+  return item;
+ }
+ let finish,mounts=0,noteWrites=0,terminalEvents=0;
+ const globals={
+  ppIsCurrentActiveLesson:()=>true,ppCanJoinProtectedLesson:()=>true,ensureStudentPortalLayout(){},
+  sessionStorage:{removeItem(){}},
+  document:{getElementById:()=>null,querySelector:()=>null,createElement:node,createTextNode:v=>v,body:node()},
+  createAppHeader:()=>null,prepareAppHeader(){},
+  ppLessonNotesIcon:node,homeworkText:en=>en,bindStudentLiveNotesViewport:()=>()=>{},
+  ppNotesCopyButton:node,publicStudentLessons:[],publicStudentLiveStatuses:new Map(),
+  ppLiveMaterialVersions:new WeakMap(),supabaseClient:{},
+  ppConditionalStudentReader:name=>accept=>new Promise(resolve=>requests.set(name,value=>resolve(accept(value)))),
+  ppPollConnected:(_element,refresh)=>{const poller={refresh,stopped:false};pollers.push(poller);return()=>{poller.stopped=true;};},
+  renderSharedLessonNotes(){noteWrites++;},
+  window:{dispatchEvent(){terminalEvents++;},mountProfiProfitStudentLesson(...args){mounts++;finish=args.at(-1);return()=>{};}},
+ };
+ const run=new Function(...Object.keys(globals),app.slice(start,end)+'\nreturn showPublicLessonMaterial;')(...Object.values(globals));
+ run({session_id:'active',snapshot_id:'snapshot',status:'active',plan:{title:'Original'}},'student',1);
+ const reads=pollers.map(poller=>poller.refresh());
+ finish();
+ assert.deepEqual(pollers.map(poller=>poller.stopped),[true,true]);
+ requests.get('get_public_calendar_notes')({html:'Late notes'});
+ requests.get('get_public_student_lesson_material')({session_id:'active',snapshot_id:'snapshot',status:'active',plan:{title:'Late revision'}});
+ assert.deepEqual(await Promise.all(reads),[false,false]);
+ assert.equal(mounts,1);
+ assert.equal(noteWrites,0);
+ assert.equal(terminalEvents,1);
+});
