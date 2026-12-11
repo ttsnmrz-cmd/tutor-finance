@@ -61,3 +61,13 @@ test('repeating Check retries a failed immediate save without changing answers',
  await assert.rejects(s.update(checked,true));assert.equal(s.dirty(),true);assert.equal(reports.at(-1),'error');
  await s.update(checked,true);assert.equal(writes.length,2);assert.deepEqual(writes[1],checked);assert.equal(reports.at(-1),'saved');s.close();
 });
+
+ test('completed homework filter hides only reviewed; returned and submitted remain visible',()=>{
+ const filterSource=source.slice(source.indexOf('function ppFilterHomeworkRows('),source.indexOf('async function openPublicHomeworkList('));
+ const filter=vm.runInNewContext(filterSource+';ppFilterHomeworkRows');
+ const rows=['assigned','in_progress','submitted','reviewed','returned'].map(status=>({status}));
+ assert.deepEqual(filter(rows).map(r=>r.status),['assigned','in_progress','submitted','returned']);
+ assert.deepEqual(filter(rows,true).map(r=>r.status),rows.map(r=>r.status));
+ assert.equal(filter([{status:'reviewed'}]).length,0);
+ assert.equal(rows.length,5);
+ });

@@ -833,5 +833,12 @@
   "game.emojiNature": "Nature",
   "game.emojiPeople": "People",
   "game.emojiClothes": "Clothes",
-  "game.emojiSports": "Sports"
+  "game.emojiSports": "Sports",
+  "homework.showCompleted": "Show completed",
+  "homework.noActive": "No active homework",
+  "homework.choose": "Choose homework",
+  "homework.materialAndSection": "Material and section",
+  "homework.noEligibleMaterials": "No saved Homework sections with exercises",
+  "homework.noMatchingMaterials": "No matching materials.",
+  "homework.selectedMaterial": "Selected: "
 }

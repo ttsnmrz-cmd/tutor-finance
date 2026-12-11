@@ -119,3 +119,8 @@ Markdown is the default wherever authored rich text is accepted, without a separ
 - Authored italic text uses semibold weight (600) in rich editors and teacher/student/homework previews, including callouts. Explicit bold + italic remains bold (700). Keep semantic Markdown/HTML and answer data unchanged; do not apply this rule to interface icons.
 - Add section defaults to the selected methodology; Custom shows a short list of common stages. Other methodology sections are opt-in via a collapsed Show all sections control. Custom section and Homework stay available; existing material structure is unchanged.
 - Private Teacher note cards use the same dedicated lilac surface in Builder and teacher Preview (including live lessons and homework review), with a violet note icon. Light: #EEE6F8; dark: #493B59. Ordinary exercise content remains neutral. Student visibility and private-data projection must remain unchanged.
+
+### Material selection and homework history (approved 11 December 2026)
+
+- Material selection for calendar lessons and assigning homework uses the same searchable, scroll-bounded folder tree, library order and material numbers. The assignment variant exposes only materials with eligible homework sections and preserves separate section identity and exercise selection. Never substitute a device-native flat list for this hierarchy.
+- In the student homework list, Show completed is off by default. Only reviewed assignments are hidden; submitted work awaiting review and returned work remain visible. Toggling displays all fetched assignments without another network request or a status/data mutation.

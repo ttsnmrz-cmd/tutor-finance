@@ -53,6 +53,20 @@ const supabaseClient={auth:{getUser:async()=>({data:{user:{id:'teacher'}}})},fro
  await openCalendarLivePicker();check(document.querySelectorAll('.pp-material-dropdown').length===1,'reopen avoids duplicate tree');
  document.documentElement.lang='ru';await openCalendarLivePicker();check(document.querySelector('#calendar-live-picker h2').textContent==='Начать занятие'&&document.querySelector('#calendar-live-confirm').textContent==='Продолжить'&&search().placeholder==='Поиск материала…','Russian dialog labels');
  await confirmCalendarLiveSession();check(calls.some(c=>c.name==='change_calendar_live_material'&&c.args.p_material_plan_id==='p1'),'selected plan passed to existing session RPC');
+ const assignment=document.createElement('dialog');assignment.className='pp-homework-assign';const input=document.createElement('select');assignment.append(input);document.body.append(assignment);assignment.showModal();
+ const eligible=new Map([['p1',[{id:'s1',name:'Homework 1'},{id:'s2',name:'Homework 2'}]],['p2',[{id:'s3',name:'Animals practice'}]]]);
+ input.append(new Option('Choose homework',''));for(const [id,stages] of eligible)for(const stage of stages)input.append(new Option(stage.name,JSON.stringify([id,stage.id])));
+ const eligiblePlans=plans.filter(p=>eligible.has(p.id)).map(p=>({...p,library_number:p.id==='p1'?3:undefined}));
+ ppMaterialPicker.render(input,folders,eligiblePlans,ppMaterialPicker.order('teacher',eligiblePlans),{homeworkSections:eligible});
+ const hwTree=assignment.querySelector('.pp-material-tree'),hwSearch=assignment.querySelector('input[type=search]');
+ check(input.hidden&&hwTree&&!hwTree.textContent.includes('Empty')&&!hwTree.textContent.includes('Unfiled'),'homework picker hides ineligible materials and empty folders');
+ check(!hwTree.querySelector('[data-plan-id=""]'),'no empty material choice for homework');
+ hwSearch.value='Homework 2';hwSearch.dispatchEvent(new Event('input',{bubbles:true}));
+ const option=[...hwTree.querySelectorAll('[data-plan-id]')].find(b=>b.dataset.planId===JSON.stringify(['p1','s2']));
+ check(visible(option)&&hwTree.textContent.includes('3. Airport Nightmares')&&!hwTree.textContent.includes('Animals practice'),'homework search preserves folder and material number');
+ let changes=0;input.onchange=()=>changes++;option.click();check(input.value===JSON.stringify(['p1','s2'])&&changes===1,'section identity and change event preserved');
+ hwSearch.value='';hwSearch.dispatchEvent(new Event('input',{bubbles:true}));check(visible([...hwTree.querySelectorAll('[data-plan-id]')].find(b=>b.dataset.planId===input.value)),'selected homework ancestors remain open');
+ assignment.close();assignment.remove();
  document.getElementById('result').textContent='PASS material tree: nested folders, search, selection, reopening and RPC argument';
 })().catch(e=>{document.getElementById('result').textContent='FAIL '+e.message});
 </script></html>
