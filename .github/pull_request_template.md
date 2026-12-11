@@ -32,6 +32,8 @@
 
 <!-- Link the tracking issue, overlapping or superseded PRs, and any branch that must remain for staging, release, or recovery. Identify follow-up work and the intended branch disposition after merge. Before retiring a branch, verify its exact HEAD and dependencies under the GitHub hygiene rules in AGENTS.md. -->
 
+<!-- At completion, verify all acceptance criteria and update the linked issue with the evidence and current status. Record remaining requirements and keep partially implemented issues open. For a combined release, update all related issues and PRs. Close an issue only when every acceptance criterion is confirmed. -->
+
 ## Definition of Done
 
 - [ ] Affected modules and neighboring contracts reviewed.
