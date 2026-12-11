@@ -151,3 +151,5 @@ Markdown is the default wherever authored rich text is accepted, without a separ
 - Shared exercise title spacing: use an 18px gap after the title to the next visible block (private Teacher Note, instructions or exercise content), with no placeholder for an absent note. Embedded planned Bingo has no additional top padding from its standalone Fillers wrapper. Keep reading-size control clearance, standalone Fillers, authored paragraph rhythm and existing note-to-content spacing unchanged.
 
 - Expanded Builder Teacher Note: compact toolbar starts 4px below its heading; the private rich-field wrapper has no outer vertical margins. Keep the 8px outer spacing around the note row and leave the input and toolbar control sizes unchanged.
+
+- Build a Sentence and Build a Word: unplaced draggable bank tiles retain a visible 1px solid boundary in dark mode (#82738F). Preserve the shared tile height, empty dashed slots, selected/placed answer and correctness styling; applies in teacher and student Preview/Classroom.

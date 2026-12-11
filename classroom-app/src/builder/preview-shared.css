@@ -687,3 +687,8 @@ html[data-theme="dark"] .mb-builder .mb-sentence-preview .mb-sentence-task-statu
 .mb-builder.mb-student-preview .mb-teacher-note-rich li{margin-block:0!important;padding-block:0!important;line-height:1.4!important;display:list-item!important;}
 .mb-builder.mb-student-preview .mb-teacher-note-rich li :is(p,div){margin-block:0!important;padding-block:0!important;line-height:inherit!important;}
 .mb-builder.mb-student-preview .mb-teacher-note-rich>p{margin-block:0 6px!important;}
+
+/* Match the visible tile boundary in both reading modes; never recolor placed answers. */
+html[data-theme="dark"] .mb-builder.mb-student-preview .mb-student-body .mb-sentence-preview .mb-sentence-bank button.mb-sentence-token{
+ border:1px solid #82738f!important;
+}

@@ -2236,6 +2236,13 @@ try{
    check(controls.length>=11,'tile height fixture missing controls');
    for(const control of controls)check(Math.abs(control.getBoundingClientRect().height-target)<=1,'drag tile height mismatch '+size+' '+control.className+' '+control.getBoundingClientRect().height+' vs '+target);
   }
+  const tileTheme=document.documentElement.getAttribute('data-theme');
+  document.documentElement.dataset.theme='dark';
+  for(const selector of ['.mb-sentence-preview:not(.mb-letters-preview) .mb-sentence-bank .mb-sentence-token','.mb-letters-preview .mb-sentence-bank .mb-sentence-token']){
+   const tokens=[...body.querySelectorAll(selector)];check(tokens.length>0,'dark tile fixture missing '+selector);
+   for(const token of tokens){const style=getComputedStyle(token);check(style.borderTopStyle==='solid'&&style.borderTopWidth==='1px'&&style.borderTopColor==='rgb(130, 115, 143)','dark bank tile outline missing '+selector);}
+  }
+  if(tileTheme===null)document.documentElement.removeAttribute('data-theme');else document.documentElement.dataset.theme=tileTheme;
   const bank=body.querySelector('.mb-sentence-preview .mb-sentence-bank'),initial=bank.getBoundingClientRect().height;
   for(const [id,i] of [['t1',0],['t2',1]]){
    flushSync(()=>bank.querySelector('[data-sentence-token="'+id+'"]').click());
