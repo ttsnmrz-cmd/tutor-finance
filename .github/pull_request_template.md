@@ -24,13 +24,15 @@
 
 ## Testing & Regression
 
-<!-- Record checks run, outcomes and remaining gaps. -->
+<!-- List the affected user flows and checks actually run. Include the outcome, environment (static, mock/fixture, or isolated test backend) and limitations. Static analysis does not substitute for checking user behavior. -->
+
+<!-- For bug fixes, link the regression test or explain concretely why the check was not automated. Where feasible, record a failing run before the fix and a passing run after it. -->
 
 ## Definition of Done
 
 - [ ] Affected modules and neighboring contracts reviewed.
 - [ ] Documentation updated or no-change reason recorded.
-- [ ] Relevant tests and regressions checked.
+- [ ] Affected user flows and relevant regressions checked, with actual results and limitations recorded.
 - [ ] Documentation reviewed before merging a functional change.
 
 ## Deployment status
