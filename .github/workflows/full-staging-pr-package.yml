@@ -1,0 +1,104 @@
+name: Build isolated staging PR package
+on:
+  push:
+    branches: [feature/local-staging-301-auth]
+    paths: ['.github/workflows/full-staging-pr-package.yml']
+permissions:
+  contents: read
+  pull-requests: read
+  checks: read
+  actions: read
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      STAGE_PR: '329'
+      STAGE_SHA: '3753d09379a8cf1fcf12b33e14943d5f5616ee0f'
+      STAGE_BASE: '25f651ba2db5675d6409ae24ec87d50f201288d0'
+    steps:
+      - name: Verify reviewed PR identity and successful checks
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/pulls/$STAGE_PR" > /tmp/pp-pr.json
+          gh api "repos/$GITHUB_REPOSITORY/branches/refactor-modules" > /tmp/pp-base.json
+          gh api "repos/$GITHUB_REPOSITORY/commits/$STAGE_SHA/check-runs?per_page=100" > /tmp/pp-checks.json
+          gh api "repos/$GITHUB_REPOSITORY/pulls/$STAGE_PR/files?per_page=100" > /tmp/pp-files.json
+          python3 - <<'PY'
+          import json, os
+          def load(name): return json.load(open('/tmp/pp-'+name+'.json'))
+          p=load('pr'); b=load('base'); c=load('checks'); files=load('files')
+          sha=os.environ['STAGE_SHA']; base=os.environ['STAGE_BASE']; repo=os.environ['GITHUB_REPOSITORY']
+          assert p['state']=='open' and not p['merged']
+          assert p['head']['repo']['full_name']==repo and p['base']['repo']['full_name']==repo
+          assert p['head']['sha']==sha and p['base']['ref']=='refactor-modules' and p['base']['sha']==base and b['commit']['sha']==base
+          assert p['changed_files']==len(files)==11
+          assert {f['filename'] for f in files}=={
+              "classroom-app/src/builder/ExercisePreview.tsx",
+              "classroom-app/src/builder/MaterialBuilder.tsx",
+              "classroom-app/src/live/materialSwitch.ts",
+              "classroom-app/src/materials/MaterialsLibraryPreview.tsx",
+              "classroom-app/tests/snapshot-progress.test.mjs",
+              "classroom-app/tests/staging/p1-exercises.fixture.html",
+              "classroom-app/tests/staging/snapshot-finish.fixture.html",
+              "classroom-app/tests/staging/snapshot-progress.fixture.html",
+              "legacy/js/calendar-live-entry.js",
+              "legacy/supabase/drafts/20261205_apply_active_lesson_revision.sql",
+              "legacy/supabase/drafts/20261205_live_material_switch_guard.sql"}
+          checks=c['check_runs']
+          assert c['total_count']==len(checks)
+          assert {'verify','build'} <= {x['name'] for x in checks}
+          assert all(x['head_sha']==sha and x['status']=='completed' and x['conclusion']=='success' for x in checks)
+          print('PASS: exact reviewed open PR, base and checks')
+          PY
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.STAGE_SHA }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Rebuild reviewed Classroom source
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$STAGE_SHA"
+          corepack enable
+          corepack prepare pnpm@10.29.3 --activate
+          cd classroom-app
+          pnpm install --frozen-lockfile
+          pnpm build
+      - name: Package website only
+        run: |
+          python3 - <<'PY'
+          import pathlib as P, shutil, hashlib, json, os, re, subprocess
+          root=P.Path('staging-package'); root.mkdir()
+          sha=os.environ['STAGE_SHA']
+          paths=["404.html","index.html","legacy/ProfiProfit-logo-dark.svg","legacy/ProfoProfit_logo svg.svg","legacy/ProfoProfit_logo.svg","legacy/classroom-assets/classroom.css","legacy/classroom-assets/classroom.js","legacy/css/classroom-redesign.css","legacy/css/design-system.css","legacy/css/landing-approved.css","legacy/css/style.css","legacy/favicon-contrast.svg","legacy/js/app.js","legacy/js/calendar-live-entry.js","legacy/js/calendar.js","legacy/js/config.js","legacy/js/content-skeleton.js","legacy/js/i18n.js","legacy/js/lesson-feedback.js","legacy/js/lessons.js","legacy/js/native-live-notes.js","legacy/js/native-materials.js","legacy/js/payment-creation.js","legacy/js/platform-access.js","legacy/js/platform-admin.js","legacy/js/sidebar-toggle.js","legacy/js/students.js","legacy/js/system-health.js","legacy/logo-dark.svg","legacy/logo-silver-light.svg","legacy/logo.png"]
+          assert len(paths)==31
+          for p in paths:
+              src=P.Path(p); dst=root/p
+              assert src.is_file() and not src.is_symlink()
+              dst.parent.mkdir(parents=True,exist_ok=True)
+              shutil.copyfile(src,dst)
+          for p in ('legacy/classroom-assets/classroom.js','legacy/classroom-assets/classroom.css'):
+              assert (root/p).stat().st_size>10000
+          files=[{'path':p,'sha256':hashlib.sha256((root/p).read_bytes()).hexdigest()} for p in sorted(paths)]
+          (root/'package-manifest.json').write_text(json.dumps({'pr':int(os.environ['STAGE_PR']),'sha':sha,'base':os.environ['STAGE_BASE'],'files':files},indent=2))
+          print('PASS: rebuilt website package; no source, database, or credentials included')
+          PY
+      - name: Recheck PR after build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(gh api "repos/$GITHUB_REPOSITORY/pulls/$STAGE_PR" --jq '.head.sha')" = "$STAGE_SHA"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/pulls/$STAGE_PR" --jq '.state')" = open
+          test "$(gh api "repos/$GITHUB_REPOSITORY/branches/refactor-modules" --jq '.commit.sha')" = "$STAGE_BASE"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: profiprofit-stage-pr329-3753d09379a8
+          path: staging-package/
+          if-no-files-found: error
+          retention-days: 7
