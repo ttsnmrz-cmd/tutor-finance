@@ -1347,6 +1347,32 @@ try{
  mount(React.createElement(ExercisePreview,{key:'review',plan:plan(saved),selected:saved.id,scopeKey:'homework:review:fixture',studentMode:true,homework:{answers:{'ordering:order':[2,0,1]},readOnly:true,onChange:()=>{throw Error('review wrote answers')}},onBack:()=>{}}));
  await waitFor(()=>rows().length===3&&order()==='2,0,1','review does not restore actual order');
  check(rows()[0].closest('[inert]')&&!button('Check'),'review remains readonly and ungraded');
+ // ExercisePreview itself (not hand-built DOM) inside the production review shell.
+ {
+  const priorTheme=document.documentElement.getAttribute('data-theme');
+  const sheet=document.createElement('style');sheet.textContent=productionDesignCss+'\n'+productionDialogCss;document.head.append(sheet);
+  const review=document.createElement('dialog');review.className='app-card pp-homework-review';
+  review.innerHTML='<header class="pp-homework-heading">Homework review<button>Close</button></header><div class="pp-homework-content profiprofit-student-lesson" data-classroom-root></div><footer class="pp-homework-toolbar"><textarea>Feedback</textarea><div class="pp-homework-review-actions"><button>Return for correction</button></div></footer>';
+  document.body.append(review);review.showModal();
+  const host=review.querySelector('.pp-homework-content'),reviewRoot=createRoot(host);
+  const reviewPlan={...plan(saved),blocks:[{...saved,title:'Saved order'}, {...saved,id:'next-review',title:'Next review exercise'}]};
+  try{
+   flushSync(()=>reviewRoot.render(React.createElement(ExercisePreview,{plan:reviewPlan,selected:saved.id,scopeKey:'homework:review:geometry',studentMode:true,homework:{answers:{'ordering:order':[2,0,1]},readOnly:true,onChange:()=>{throw Error('review wrote answers')}},onBack:()=>{}})));
+   await waitFor(()=>host.querySelector('.mb-order-row'),'real teacher review failed to mount');
+   for(const theme of ['light','dark']){
+    document.documentElement.dataset.theme=theme;
+    for(const width of [Math.min(900,innerWidth-24),Math.min(400,innerWidth-24)]){
+     review.style.setProperty('width',width+'px','important');
+     const outer=host.getBoundingClientRect(),body=host.querySelector('.mb-student-body'),rect=body.getBoundingClientRect();
+     check(outer.width>200&&rect.width>=outer.width-24&&rect.height>100,theme+' actual teacher review collapsed '+width+' '+rect.width+'×'+rect.height);
+     const bars=[...host.querySelectorAll('.mb-preview-footer')];check(bars.length===2&&bars.every(bar=>bar.getBoundingClientRect().width>200&&bar.getBoundingClientRect().height>0&&bar.getBoundingClientRect().bottom<=outer.bottom+2),theme+' actual teacher review navigation clipped');
+    }
+   }
+   const next=host.querySelector('.mb-preview-footer .primary');check(next,'review Next button missing');
+   flushSync(()=>next.click());await waitFor(()=>host.querySelector('[data-preview-element="next-review"]'),'real review navigation did not advance');
+  }finally{flushSync(()=>reviewRoot.unmount());review.close();review.remove();sheet.remove();if(priorTheme===null)document.documentElement.removeAttribute('data-theme');else document.documentElement.setAttribute('data-theme',priorTheme);}
+ }
+
  const typed={...base,id:'typed',type:'gaps',choiceMode:'typed',content:'I __ every day.',items:[{prompt:'',expected:'work'}],teacherNote:'Private teacher instructions'};
  let resetWrites=[];
  mount(React.createElement(ExercisePreview,{key:'teacher-actions',plan:plan(typed),selected:typed.id,scopeKey:'teacher-actions',homework:{answers:{'typed:answers':{0:'work'}},readOnly:false,onChange:next=>resetWrites.push(next)},onBack:()=>{}}));
