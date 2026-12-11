@@ -1615,7 +1615,9 @@ try{
  // Common exercise chrome follows Builder order even when a private note exists.
  {
   const noteText='Private script for teacher only';
+  const spacingGame=addExercise(plan(base),'s','game','Bingo title spacing').block;
   const cases=[
+   {...spacingGame,id:'heading-bingo',content:'Listen and mark the called words.',game:{...spacingGame.game,pairs:Array.from({length:9},(_,i)=>['word '+i,''])}},
    {...base,id:'heading-media',type:'video',title:'Listening — The Last Train',content:'Listen to the announcement.',items:[],externalMedia:[{id:'audio-heading',kind:'audio',url:'https://example.invalid/audio.mp3',caption:''}],mediaContentIsText:true},
    {...m2,id:'heading-match',content:'Match the phrases.'},
    {...typed,id:'heading-gaps',title:'Complete the sentences'},
@@ -1642,12 +1644,19 @@ try{
      for(const size of [100,120,140]){
       body.dataset.previewTextSize=String(size);
       check(Math.abs(heading.getBoundingClientRect().top-scale.getBoundingClientRect().top)<=20,'title not on A/A/A row: '+exercise.id);
-      if(note)check(note.getBoundingClientRect().top>=heading.getBoundingClientRect().bottom-1,'note overlaps heading: '+exercise.id);
+      const next=heading.nextElementSibling;
+      const titleGap=next.getBoundingClientRect().top-heading.getBoundingClientRect().bottom;
+      check(Math.abs(titleGap-18)<=2,'inconsistent title-to-content spacing: '+exercise.id+' '+titleGap);
+      if(!note&&exercise.id==='heading-bingo'){
+       const game=part.querySelector('.pp-planned-game'),instruction=game.querySelector('.mb-student-text');
+       check(parseFloat(getComputedStyle(game).paddingTop)===0,'embedded Bingo inherited filler top padding');
+       check(Math.abs(instruction.getBoundingClientRect().top-heading.getBoundingClientRect().bottom-18)<=2,'Bingo instruction has extra title gap');
+      }
      }
     }
    }
   }
-  const untitled={...cases[0],id:'heading-no-title',title:'',teacherNote:noteText};
+  const untitled={...cases.find(sample=>sample.id==='heading-media'),id:'heading-no-title',title:'',teacherNote:noteText};
   mount(React.createElement(ExercisePreview,{key:untitled.id,plan:plan(untitled),selected:untitled.id,scopeKey:untitled.id,onBack:()=>{}}));
   const part=await waitFor(()=>holder.querySelector('[data-preview-element="heading-no-title"]'),'untitled media missing');
   check(!part.querySelector('h2.mb-preview-instruction')&&part.firstElementChild?.classList.contains('mb-preview-teacher-note'),'titleless exercise gained heading or lost note');
