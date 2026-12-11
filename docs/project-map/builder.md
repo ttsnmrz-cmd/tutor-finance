@@ -10,6 +10,8 @@
 
 ## Правила, сохранение и проверки
 
+См. [справочник типов упражнений](exercise-types.md) для связки идентификаторов, редакторов, рендереров, форматов ответов и проверок.
+
 Основной список использует метаданные и подгружает полное тело по ID. Восстановление черновика ограничено открываемым планом. См. [ленивую загрузку](../material-library-lazy-loading.md), [draftController](../../classroom-app/src/builder/draftController.ts) и [useDraftAutosave](../../classroom-app/src/builder/useDraftAutosave.ts). Авторские материалы и используемый в занятии снимок имеют отдельные версии. При изменении данных упражнений учитывайте старые форматы и стабильность идентификаторов. Для массового редактирования см. [Inline Choice](../inline-choice-bulk-edit.md), для старых сортировок — [совместимость колонок](../column-sorting-compatibility.md).
 
 - Проверки: [полный обмен](../../classroom-app/tests/full-lesson-exchange.test.mjs), [старые пакеты](../../classroom-app/tests/legacy-lesson-package.test.mjs), [Inline Choice](../../classroom-app/tests/inline-choice-bulk.test.mjs), [история](../../classroom-app/tests/staging/material-history.fixture.html), [обновление медиа](../../classroom-app/tests/staging/media-renew.fixture.html).

@@ -14,3 +14,7 @@
 
 - Проверки: [статус и время](../../tests/calendar-time-status-browser.html), [отображение ответов](../../tests/calendar-answer-layout-browser.html), [выбор материала](../../tests/material-picker-browser.html), [правила цены](../../classroom-app/tests/lesson-price-status.test.mjs), [Telegram-диалог расписания](../../classroom-app/tests/telegram-schedule-dialog.test.mjs).
 - Риски и открытые задачи: границы суток и смена зоны, пересечение ручного завершения с фоновым, уведомления при переносе и старые вкладки. Изменения нагрузки ведутся в [#416](https://github.com/ttsnmrz-cmd/tutor-finance/issues/416). Соседи: Classroom, синхронизация и автозавершение, кабинет ученика, баланс и Telegram.
+
+## Google Calendar
+
+Интеграция с Google Calendar — отдельное направление в разработке. Её статус в этой карте — разработка. Разделы выше описывают календарь ProfiProfit в production baseline.
