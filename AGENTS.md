@@ -10,6 +10,8 @@ For all agents and contributors, the Definition of Done for every functional PR 
 
 Use the [shared PR template](.github/pull_request_template.md), including when opening a PR through the API. In **Documentation Impact**, name the relevant map sections and link the documents updated, or provide a concrete reason why the existing documentation remains accurate. A small fix can use a one-line reason. Do not edit Markdown solely to satisfy CI.
 
+For every bug fix, add or extend a regression test, or state the concrete reason why an automated test is unavailable. Where feasible, verify that the test fails against the old behavior and passes with the fix. For functional changes, exercise the affected user flows through their normal entry points. Report the checks actually run, outcomes, environment type and limitations. Distinguish static checks and mocked tests from observed user behavior.
+
 Complete documentation review before merging a functional PR. Reviewers check that the map matches the implemented behavior and that any no-change reason is sound.
 
 ## UI changes
