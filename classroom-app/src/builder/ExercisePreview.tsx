@@ -341,11 +341,10 @@ function ExercisePreviewSession({plan,selected,onBack,onEditSource,onNavigate,on
     saved=await next.load();if(!alive)return;
    }else setProgressStatus('saved');
    const state=snapshotReadOnly||client.isCompleted()?saved:client.resume()??saved;const storedDrafts=client.exportPending().map(draft=>JSON.stringify(draft));finishingDrafts.current=finishingDrafts.current.filter(draft=>!storedDrafts.includes(JSON.stringify(draft)));setLocalDraftAvailable(finishingDrafts.current.length>0||storedDrafts.length>0);const found=steps.findIndex(group=>group.some(b=>b.id===state.position));const next=studentMode?(found>=0?found:0):index;if(!studentMode)setStudentExercise(state.position??null);setRemoteAnswers(state.answers);setPassedSteps(state.passed);setIndex(next);lastState.current=JSON.stringify({answers:state.answers,position:studentMode?(steps[next]?.[0]?.id??null):null,passed:state.passed});setHydrated(true);}).catch(()=>{if(alive)setProgressStatus('load-error');});
-  const reconnect=()=>{if(!snapshotReadOnly&&(sharedTransport.current||client.hasPending()))void client.retry();};
   const disconnect=()=>sharedTransport.current?.disconnect();
-  const visibility=()=>{if(document.hidden)disconnect();else reconnect();};
-  window.addEventListener('online',reconnect);window.addEventListener('offline',disconnect);document.addEventListener('visibilitychange',visibility);
-  return()=>{alive=false;sharedTransport.current?.close();sharedTransport.current=null;transport.current=null;window.removeEventListener('online',reconnect);window.removeEventListener('offline',disconnect);document.removeEventListener('visibilitychange',visibility);};
+  const visibility=()=>{if(document.hidden)disconnect();};
+  window.addEventListener('offline',disconnect);document.addEventListener('visibilitychange',visibility);
+  return()=>{alive=false;sharedTransport.current?.close();sharedTransport.current=null;transport.current=null;window.removeEventListener('offline',disconnect);document.removeEventListener('visibilitychange',visibility);};
  },[serverEnabled,liveSessionId,snapshotId,studentId,token,retryLoad,snapshotReadOnly]);
  useLayoutEffect(()=>{
   if(!serverEnabled||!hydrated||snapshotReadOnly)return;
@@ -374,9 +373,14 @@ function ExercisePreviewSession({plan,selected,onBack,onEditSource,onNavigate,on
   const poll=async()=>{
    if(!canPoll())return;
    running=true;
+   const recovering=catchUp;
    catchUp=false;
    try{
     const client=transport.current;
+    if(recovering&&client&&(sharedTransport.current||client.hasPending())){
+     await client.retry();
+     if(sharedTransport.current===client||!canPoll())return;
+    }
     const before=JSON.stringify(currentProgress.current);
     const next=await client?.refresh(()=>alive&&client===transport.current&&before===lastState.current&&before===JSON.stringify(currentProgress.current));
     if(!alive||!next||client!==transport.current)return;
