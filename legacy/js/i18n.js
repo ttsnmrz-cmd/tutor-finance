@@ -836,7 +836,8 @@
       "game.emojiNature": "Nature",
       "game.emojiPeople": "People",
       "game.emojiClothes": "Clothes",
-      "game.emojiSports": "Sports"
+      "game.emojiSports": "Sports",
+      "students.notifyHomework": "Homework notifications"
     },
     "ru": {
       "navigation.dashboard": "Главная",
@@ -1673,7 +1674,8 @@
       "game.emojiNature": "Природа",
       "game.emojiPeople": "Люди",
       "game.emojiClothes": "Одежда",
-      "game.emojiSports": "Спорт"
+      "game.emojiSports": "Спорт",
+      "students.notifyHomework": "Уведомления о домашних заданиях"
     },
     "pl": {
       "navigation.dashboard": "Pulpit",
@@ -2510,7 +2512,8 @@
       "game.emojiNature": "Przyroda",
       "game.emojiPeople": "Ludzie",
       "game.emojiClothes": "Ubrania",
-      "game.emojiSports": "Sport"
+      "game.emojiSports": "Sport",
+      "students.notifyHomework": "Powiadomienia o pracy domowej"
     }
   };
   // END GENERATED SHARED MESSAGES
@@ -2712,6 +2715,7 @@
   }
   function translateForNode(value,node){
     const el=node?.nodeType===1?node:node?.parentElement;
+    if(node?.nodeType===3&&el?.closest('#student-modal')&&el.getAttribute?.('data-homework-notify-message')==='students.notifyHomework')return translateStudentKey(value,'students.notifyHomework');
     if(el?.closest('#tab-students')){
       const id=el.getAttribute?.(node?.nodeType===3?'data-student-message':'data-student-label');
       if(id)return translateStudentKey(value,id);

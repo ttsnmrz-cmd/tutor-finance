@@ -684,6 +684,7 @@ async function openStudentEdit(id,tab='general'){
   document.getElementById('student-notify-10m').checked=s.telegram_notify_10m!==false;
   document.getElementById('student-notify-changes').checked=s.telegram_notify_changes===true;
   document.getElementById('student-notify-payments').checked=s.telegram_notify_payments===true;
+  document.getElementById('student-notify-homework').checked=s.telegram_notify_homework===true;
   document.getElementById('student-notify-balance').checked=s.telegram_notify_balance!==false;
 
   const connected=!!s.telegram_chat_id;
@@ -738,6 +739,7 @@ async function saveStudent(){
     const telegram_notify_10m=document.getElementById('student-notify-10m').checked;
     const telegram_notify_changes=document.getElementById('student-notify-changes').checked;
     const telegram_notify_payments=document.getElementById('student-notify-payments').checked;
+    const telegram_notify_homework=document.getElementById('student-notify-homework').checked;
     const telegram_notify_balance=document.getElementById('student-notify-balance').checked;
 
     if(!s||!name)return;
@@ -790,6 +792,7 @@ async function saveStudent(){
           telegram_notify_10m,
           telegram_notify_changes,
           telegram_notify_payments,
+          telegram_notify_homework,
           telegram_notify_balance,
           timezone
         })
