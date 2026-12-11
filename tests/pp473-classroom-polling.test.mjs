@@ -170,3 +170,5 @@ test('missing combined endpoint is skipped on future ticks and an unavailable re
  assert.deepEqual(rendered,['notes','notes']);
  assert.equal(material.version,'m0');
 });
+
+// CI path-filter verification.
