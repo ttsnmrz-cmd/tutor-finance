@@ -72,7 +72,8 @@ export function PlannedGamePreview({block}:{block:Block}){
  const student=context?.student??answers?.student??false,live=context?.live??false,readOnly=context?.readOnly??answers?.readOnly??false;
  const setReady=context?.setReady;
  const onStartedChange=useCallback((ready:boolean)=>setReady?.(block.id,ready),[setReady,block.id]);
- if(!validConfig(g)){
+ // Readiness and structural validity are different checks; an incomplete BingoConfig is still a BingoConfig.
+ if(!Boolean(validConfig(g))){
   if(!validConfig(g,false))return <GameValidation config={g}/>;
   const issues=gameIssues(g),seen=new Set<string>();
   const entries=g.pairs.filter(([word,picture])=>{const key=word.normalize('NFKC').trim().toLowerCase();if(!key||seen.has(key)||(g.mode==='pictures'&&!picture.trim()))return false;seen.add(key);return true;});
