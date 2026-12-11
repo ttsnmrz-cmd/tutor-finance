@@ -11,7 +11,8 @@ import '../../src/builder/preview-layout.css';
 const user='live-builder-fixture',session='session',student='learner',snapshotId='snapshot';
 const body=blankPlan();body.title='Airport';const stage=body.stages[0].id;
 const first={id:'ex0',stage,type:'gaps',choiceMode:'typed',title:'First exercise',content:'I __ tea.',instructions:'',items:[{prompt:'',expected:'drink'}],objectives:[],role:'practice',scope:'lesson',minutes:0};
-body.blocks=[first,{...first,id:'ex1',title:'Second exercise',minutes:30}];
+body.stages.push({...body.stages[0],id:'hw-stage',name:'Homework',homework:true});
+body.blocks=[first,{...first,id:'ex1',title:'Second exercise',minutes:30},{...first,id:'hw-copy-source',stage:'hw-stage',scope:'homework',title:'Homework copy source'}];
 const video={...first,id:'ex2',minutes:5,type:'video',choiceMode:undefined,title:'New exercise',content:'Watch the video.',items:[],externalMedia:[{id:'drive-media',kind:'video',url:'https://drive.google.com/file/d/DriveFixture123/view',caption:''}]};
 const source=structuredClone(body);
 const row={id:'p1',teacher_id:user,section_id:null,body:source,revision:2,updated_at:'2026-12-06'};
@@ -101,6 +102,25 @@ try{
  host.querySelector('.mb-builder-toolbar .mb-apply-live').click();
  await waitFor(()=>current('ex1')&&!host.querySelector('.mb-authoring'),'clean return failed');
  check(row.revision===2&&generation===0&&tableWrites===0&&!document.querySelector('dialog.pp-app-dialog[open]'),'clean return wrote material or displayed a popup');
+ // Copy to selects a destination before creating anything; cancel the dialog is a no-op.
+ host.querySelector('.mb-preview-back').click();await waitFor(()=>host.querySelector('.mb-authoring'),'reopen missing');
+ const hw=await waitFor(()=>host.querySelector('[data-mb-block="hw-copy-source"]'),'homework exercise missing');
+ hw.querySelector('.mb-more').click();
+ const openCopy=await waitFor(()=>[...document.querySelectorAll('button')].find(b=>b.textContent.trim()==='Copy to…'),'copy menu missing');openCopy.click();
+ let dialog=await waitFor(()=>document.querySelector('dialog.mb-dialog[open]'),'destination dialog missing');
+ check(host.querySelectorAll('[data-mb-block]').length===3,'opening Copy to created a copy');
+ dialog.querySelector('.mb-dialog-actions button[type=button]').click();
+ await waitFor(()=>!document.querySelector('dialog.mb-dialog[open]'),'copy dialog did not close');
+ check(host.querySelectorAll('[data-mb-block]').length===3,'cancel copy created an exercise');
+ hw.querySelector('.mb-more').click();
+ (await waitFor(()=>[...document.querySelectorAll('button')].find(b=>b.textContent.trim()==='Copy to…'),'copy menu missing')).click();
+ dialog=await waitFor(()=>document.querySelector('dialog.mb-dialog[open]'),'destination dialog missing');
+ dialog.querySelector('select').value=stage;dialog.querySelector('select').dispatchEvent(new Event('change',{bubbles:true}));
+ dialog.querySelector('button[type=submit]').click();
+ await waitFor(()=>host.querySelectorAll('[data-mb-block]').length===4,'confirmed copy missing');
+ check([...host.querySelectorAll('[data-mb-stage="'+stage+'"][data-mb-block]')].some(b=>b.dataset.mbBlock!=='ex0'&&b.dataset.mbBlock!=='ex1'),'copy not in destination');
+ check(row.body.blocks.length===3&&tableWrites===0,'copy wrote library before save');
+ host.querySelector('.mb-builder-toolbar .mb-live-cancel').click();await waitFor(()=>current('ex1')&&!host.querySelector('.mb-authoring'),'copy cancel did not return');
  // Cancel discards a real edit without writing either copy.
  host.querySelector('.mb-preview-back').click();await waitFor(()=>host.querySelector('.mb-authoring'),'reopen missing');
  if(!title())host.querySelector('.mb-builder-focus-toggle').click();
