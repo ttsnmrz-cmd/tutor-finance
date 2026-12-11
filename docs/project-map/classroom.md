@@ -1,0 +1,20 @@
+# Classroom
+
+Преподаватель открывает занятие из кабинета или календаря, выбирает материал и участника, ведёт занятие и завершает его. Ученик открывает своё занятие, выполняет упражнения, видит заметки и обновления материала. Завершённый урок доступен для просмотра сохранённого состояния.
+
+## Точки входа и компоненты
+
+- [calendar-live-entry.js](../../legacy/js/calendar-live-entry.js) связывает календарь с запуском Classroom. [app.js](../../legacy/js/app.js) содержит оболочку преподавателя и ученика, `loadIntegratedMaterials` и монтирование студенческого материала.
+- [embed.tsx](../../classroom-app/src/embed.tsx) экспортирует `mountProfiProfitMaterials` и `mountProfiProfitStudentLesson`. [LiveWorkspace](../../classroom-app/src/live/LiveWorkspace.tsx) обслуживает работу преподавателя. [ExercisePreview](../../classroom-app/src/builder/ExercisePreview.tsx) разделяется между режимами.
+- [native-live-notes.js](../../legacy/js/native-live-notes.js), [liveNoteSaving.ts](../../classroom-app/src/builder/liveNoteSaving.ts) и [lesson-pointer.js](../../classroom-app/src/live/lesson-pointer.js) — заметки и указатель. [live/api.ts](../../classroom-app/src/live/api.ts) — доступ к серверным операциям занятия.
+
+## Данные и правила
+
+Сессия занятия связывает материал, преподавателя и участника. Снимок хранит содержание, прогресс записывается в рамках снимка и участника. Базовые точки входа SQL находятся в [миграции запуска и статуса](../../legacy/supabase/migrations/026_live_session_start_and_student_status.sql), [публичном чтении материала](../../legacy/supabase/migrations/027_public_student_lesson_material.sql) и [чтении заметок](../../legacy/supabase/migrations/028_public_live_notes.sql). Для правил доступа и ограничений см. [снимки и прогресс](../snapshot-progress-rollout.md). При проверке RLS и RPC учитывайте связь преподаватель–ученик, действующую сессию и авторизованный маршрут ученика. Закрытое медиа обслуживает [student-material-image](../../legacy/supabase/functions/student-material-image).
+
+Изменение авторского материала и обновление занятия имеют разные последствия. Действие добавления на занятии ограничено новыми видимыми упражнениями без домашней работы. Правила добавления и гонок с завершением описаны в [#328](../live-append-exercises-rollout.md). Завершение с сохранением прогресса и запланированная обработка описаны в [регламенте](../offline-lesson-finish-rollout.md). Опрос, локальные черновики и Realtime описаны в [синхронизации](synchronization.md).
+
+## Проверки и риски
+
+- Начните с [classroom-mount.test.cjs](../../tests/classroom-mount.test.cjs), [classroom-reserve-library.test.cjs](../../tests/classroom-reserve-library.test.cjs) и [student-live-link.test.cjs](../../tests/student-live-link.test.cjs). Для двух ролей и сброса/завершения есть [браузерные фикстуры](../../classroom-app/tests/staging).
+- При изменениях монтирования или статуса проверьте календарь, кабинет ученика, конструктор, домашнюю работу и завершённые уроки. Учитывайте старые вкладки и уже открытые занятия. Для текущих ограничений нагрузки см. [#416](https://github.com/ttsnmrz-cmd/tutor-finance/issues/416).

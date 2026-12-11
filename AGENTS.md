@@ -2,6 +2,12 @@
 
 These instructions apply to human and AI contributors working in this repository. Read the relevant source files and current approved specification before making changes.
 
+## Project map
+
+Start with [the ProfiProfit project map](docs/project-map/README.md). Before working on a task, read only the map sections relevant to the change and any affected module boundaries identified there. Follow links to the applicable source, tests and approved specifications. Check the mapped baseline against the target environment when release status matters.
+
+For all agents and contributors, the Definition of Done for every functional PR includes updating the corresponding project-map sections in that PR. Update neighboring sections when a shared contract, entry point or verification path changes.
+
 ## UI changes
 
 Before changing any interface, read [ProfiProfit Design System](docs/design-system.md). Treat it as the shared visual contract for the teacher dashboard, student cabinet, Classroom, lesson builder, homework, administration and System Health.
