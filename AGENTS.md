@@ -14,6 +14,14 @@ For every bug fix, add or extend a regression test, or state the concrete reason
 
 Complete documentation review before merging a functional PR. Reviewers check that the map matches the implemented behavior and that any no-change reason is sound.
 
+## GitHub hygiene
+
+- Open a PR when it has a clear scope and target branch. Use draft status while implementation or acceptance work remains. Link the tracking issue, dependent PRs and any branches needed after merge. Keep stacked and staging dependencies explicit, and record whether a head branch can be retired after merge or should be retained.
+- Before closing a delivered or superseded PR, compare its acceptance criteria and remaining changes with the current base. Account for work delivered through squash, cherry-pick or a combined release. Preserve active work and any unique changes. Add a closing comment linking to the replacement or evidence. Report repository and production status separately.
+- When completing a task, verify every acceptance criterion and update the linked issue with the evidence and current status. Keep partially implemented issues open and record the remaining requirements. For a combined release, update every related issue and PR with what shipped and what remains. Close an issue only after confirming that all its acceptance criteria are met.
+- Before retiring a remote branch, confirm that no active PR, task, release or recovery process relies on it. Preserve default, protected, active staging, release and recovery refs. For an approved cleanup, record the exact branch name and HEAD SHA, related PR, reason, and recovery command in the internal manifest. Verify the commit is reachable from the current base and use an explicit expected-HEAD lease. Work in small batches, skip ambiguous or changed refs, and verify the resulting refs and unchanged base after each batch.
+- Keep sensitive working notes and recovery manifests in internal documentation. Use public issue and PR descriptions for scope, dependencies and verified outcomes.
+
 ## UI changes
 
 Before changing any interface, read [ProfiProfit Design System](docs/design-system.md). Treat it as the shared visual contract for the teacher dashboard, student cabinet, Classroom, lesson builder, homework, administration and System Health.
