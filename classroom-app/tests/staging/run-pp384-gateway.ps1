@@ -29,7 +29,7 @@ function Sql([string]$query){
 }
 Write-Host 'PP384 preflight: Auth ready; checking SQL and capturing rollback definitions'
 # Refuse to overwrite any existing #384 candidate installation.
-$existing=Sql "SELECT to_regclass('public.pp384_answer_versions') IS NOT NULL OR to_regclass('public.pp384_enabled_scopes') IS NOT NULL OR to_regclass('public.pp384_rollout_teachers') IS NOT NULL OR to_regprocedure('public.pp384_send_transport(uuid,uuid,uuid,uuid,uuid,bigint,uuid,uuid,bigint,jsonb,uuid)') IS NOT NULL;"
+$existing=Sql "SELECT to_regclass('public.pp384_answer_versions') IS NOT NULL OR to_regclass('public.pp384_enabled_scopes') IS NOT NULL OR to_regclass('public.pp384_rollout_teachers') IS NOT NULL OR to_regprocedure('public.pp384_send_transport(uuid,uuid,uuid,uuid,uuid,bigint,uuid,uuid,bigint,jsonb,uuid)') IS NOT NULL OR to_regprocedure('public.pp384_publish_presentation(uuid,uuid,uuid,uuid,uuid,bigint,uuid,text,text,text,jsonb)') IS NOT NULL;"
 if(($existing -join '').Trim() -ne 'f'){throw 'Existing #384 staging candidate detected; do not overwrite it'}
 $oldWriter=(Sql "SELECT pg_get_functiondef('public.save_snapshot_progress(uuid,uuid,uuid,bigint,jsonb,uuid)'::regprocedure);") -join "`n"
 $oldReader=(Sql "SELECT pg_get_functiondef('public.get_snapshot_progress_with_status(uuid,uuid,uuid,uuid)'::regprocedure);") -join "`n"
@@ -52,7 +52,10 @@ try{
  $migrationStarted=$true
  $null=Sql (Get-Content -Raw -LiteralPath $privateSql)
  $null=Sql (Get-Content -Raw -LiteralPath $gatedSql)
- if($BrowserOnly){$null=Sql (Get-Content -Raw -LiteralPath (Join-Path $repoRoot 'legacy\supabase\drafts\20261207_pp384_rollout.sql'))}
+ if($BrowserOnly){
+  $null=Sql (Get-Content -Raw -LiteralPath (Join-Path $repoRoot 'legacy\supabase\drafts\20261207_pp384_rollout.sql'))
+  $null=Sql (Get-Content -Raw -LiteralPath (Join-Path $repoRoot 'legacy\supabase\drafts\20261207_pp384_shared_presentation.sql'))
+ }
  # Only the isolated synthetic gateway gets EXECUTE. No production grants.
  $null=Sql @'
 BEGIN;
@@ -138,6 +141,7 @@ DROP FUNCTION IF EXISTS public.pp384_rollout_participant_lock();
 DROP FUNCTION IF EXISTS public.pp384_rollout_participant_trigger();
 DROP TABLE IF EXISTS public.pp384_rollout_sessions;
 DROP TABLE IF EXISTS public.pp384_rollout_teachers;
+DROP FUNCTION IF EXISTS public.pp384_publish_presentation(uuid,uuid,uuid,uuid,uuid,bigint,uuid,text,text,text,jsonb);
 DROP FUNCTION IF EXISTS public.pp384_send_transport(uuid,uuid,uuid,uuid,uuid,bigint,uuid,uuid,bigint,jsonb,uuid);
 DROP FUNCTION IF EXISTS public.pp384_read_transport(uuid,uuid,uuid,uuid,uuid);
 DROP FUNCTION IF EXISTS public.pp384_enable_scope(uuid,uuid,uuid);
@@ -156,7 +160,7 @@ NOTIFY pgrst, 'reload schema';
 COMMIT;
 '@
   $null=Sql $restore
-  $restored=Sql "SELECT to_regclass('public.pp384_answer_versions') IS NULL AND to_regclass('public.pp384_enabled_scopes') IS NULL AND to_regclass('public.pp384_rollout_teachers') IS NULL;"
+  $restored=Sql "SELECT to_regclass('public.pp384_answer_versions') IS NULL AND to_regclass('public.pp384_enabled_scopes') IS NULL AND to_regclass('public.pp384_rollout_teachers') IS NULL AND to_regprocedure('public.pp384_publish_presentation(uuid,uuid,uuid,uuid,uuid,bigint,uuid,text,text,text,jsonb)') IS NULL;"
   if(($restored -join '').Trim() -ne 't'){throw 'Candidate rollback verification failed'}
   Write-Host 'PASS isolated candidate SQL rollback'
  }

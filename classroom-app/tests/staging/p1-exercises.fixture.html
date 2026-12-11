@@ -2217,6 +2217,24 @@ try{
    }
   }
  }
+ // All authored preview surfaces reserve room inside the content for list markers.
+ {
+  for(const kind of ['mb-student-text','mb-student-instruction','mb-preview-text','mb-inline-paragraph','mb-typed-gap-text']){
+   mount(React.createElement('div',{className:'mb-builder mb-student-preview'},React.createElement('div',{className:'mb-student-body'},React.createElement('div',{className:'mb-combined-element'},React.createElement('div',{className:kind},React.createElement('p',null,'Listen and note:'),React.createElement('ul',null,React.createElement('li',null,'The departure time ',React.createElement('input',{className:'mb-preview-gap',size:5})),React.createElement('li',null,'Alternative transport')),React.createElement('ol',null,React.createElement('li',null,'First answer')))))));
+   const body=holder.querySelector('.mb-student-body'),reading=body.querySelector('.'+kind);
+   for(const width of [360,760]){
+    body.style.width=width+'px';
+    for(const scale of [100,140]){
+     body.dataset.previewTextSize=String(scale);
+     for(const list of reading.querySelectorAll('ul,ol')){
+      const style=getComputedStyle(list),li=list.querySelector('li'),ls=getComputedStyle(li);
+      check(style.listStylePosition==='outside'&&parseFloat(style.paddingInlineStart)>=parseFloat(style.fontSize),'list marker gutter missing '+kind);
+      check(ls.display==='list-item'&&li.getBoundingClientRect().left-reading.getBoundingClientRect().left>=parseFloat(style.fontSize)-1,'list text/marker gutter outside content '+kind);
+     }
+    }
+   }
+  }
+ }
  // Homework RPC removes expected, but authored gap prompts retain the word.
  const publicGap={...base,id:'public-gap',type:'gaps',content:'We __ home. They __ here.',items:[{prompt:'went',editorFormatting:{bank:{plain:'went',html:'<strong>went</strong>'}}},{prompt:'stayed'}]};
  let gapSaved={};

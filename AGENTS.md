@@ -2,11 +2,25 @@
 
 These instructions apply to human and AI contributors working in this repository. Read the relevant source files and current approved specification before making changes.
 
-## Project map
+## Project map and Definition of Done
 
-Start with [the ProfiProfit project map](docs/project-map/README.md). Before working on a task, read only the map sections relevant to the change and any affected module boundaries identified there. Follow links to the applicable source, tests and approved specifications. Check the mapped baseline against the target environment when release status matters.
+Before starting a task, use the [ProfiProfit project map](docs/project-map/README.md) to identify affected modules and their boundaries. Read the relevant sections, applicable source, tests and approved specifications. Check the mapped baseline against the target environment when release status matters.
 
-For all agents and contributors, the Definition of Done for every functional PR includes updating the corresponding project-map sections in that PR. Update neighboring sections when a shared contract, entry point or verification path changes.
+For all agents and contributors, the Definition of Done for every functional PR includes keeping the relevant documentation current in that PR. Cover changes to functionality, business rules, architecture, contracts, entry points, RPCs, database schema, synchronization, security and performance. Check neighboring map sections, the [Design System](docs/design-system.md) and the [Localization Contract](docs/localization.md) for impact.
+
+Use the [shared PR template](.github/pull_request_template.md), including when opening a PR through the API. In **Documentation Impact**, name the relevant map sections and link the documents updated, or provide a concrete reason why the existing documentation remains accurate. A small fix can use a one-line reason. Do not edit Markdown solely to satisfy CI.
+
+For every bug fix, add or extend a regression test, or state the concrete reason why an automated test is unavailable. Where feasible, verify that the test fails against the old behavior and passes with the fix. For functional changes, exercise the affected user flows through their normal entry points. Report the checks actually run, outcomes, environment type and limitations. Distinguish static checks and mocked tests from observed user behavior.
+
+Complete documentation review before merging a functional PR. Reviewers check that the map matches the implemented behavior and that any no-change reason is sound.
+
+## GitHub hygiene
+
+- Open a PR when it has a clear scope and target branch. Use draft status while implementation or acceptance work remains. Link the tracking issue, dependent PRs and any branches needed after merge. Keep stacked and staging dependencies explicit, and record whether a head branch can be retired after merge or should be retained.
+- Before closing a delivered or superseded PR, compare its acceptance criteria and remaining changes with the current base. Account for work delivered through squash, cherry-pick or a combined release. Preserve active work and any unique changes. Add a closing comment linking to the replacement or evidence. Report repository and production status separately.
+- When completing a task, verify every acceptance criterion and update the linked issue with the evidence and current status. Keep partially implemented issues open and record the remaining requirements. For a combined release, update every related issue and PR with what shipped and what remains. Close an issue only after confirming that all its acceptance criteria are met.
+- Before retiring a remote branch, confirm that no active PR, task, release or recovery process relies on it. Preserve default, protected, active staging, release and recovery refs. For an approved cleanup, record the exact branch name and HEAD SHA, related PR, reason, and recovery command in the internal manifest. Verify the commit is reachable from the current base and use an explicit expected-HEAD lease. Work in small batches, skip ambiguous or changed refs, and verify the resulting refs and unchanged base after each batch.
+- Keep sensitive working notes and recovery manifests in internal documentation. Use public issue and PR descriptions for scope, dependencies and verified outcomes.
 
 ## UI changes
 

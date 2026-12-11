@@ -141,3 +141,5 @@ Markdown is the default wherever authored rich text is accepted, without a separ
 - Homework review: the exercise scrollport must stretch inside symmetric horizontal insets, including the reading-scale selector. Review and return-dialog action buttons share font family, size and weight without changing their action roles. The student list shows a compact decorative success illustration only when all existing assignments are reviewed, not for an empty assignment history.
 
 - Live Builder (#469, staging integration): Cancel and Save and return to lesson in both action rows; no separate source save. Cancel discards unsaved live draft; successful transactional save returns without a popup. Uncertain commit keeps the draft and allows retry. Preserve two-row header and preview control geometry from #488.
+
+- Authored exercise lists: reserve an internal 1.8em marker gutter with outside-positioned markers across reading, instructions, typed/inline gaps and teacher notes. Callout icon gutters remain independent; answer field sizing unchanged. #488 staging visual QA pending.
