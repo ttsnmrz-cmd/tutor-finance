@@ -2461,7 +2461,8 @@ try{
  }
  // Presence must be fresh, scoped to the current snapshot and participant, and teacher-only.
  {
-  const block={...base,id:'presence-exercise',type:'text',content:'Presence test',items:[]};
+  const gameBlock=addExercise(plan(base),'s','game','Presence test').block;
+  const block={...gameBlock,id:'presence-exercise',game:{...gameBlock.game,pairs:Array.from({length:9},(_,i)=>['word '+i,''])}};
   const session='presence-fixture',snapshot='presence-snapshot',student='presence-student';
   const topic='platform-v1:presence-fixture',events=new Map();
   setProfiProfitSupabase({...liveSupabaseMock,rpc:async(name,args)=>{
@@ -2474,17 +2475,24 @@ try{
   const status=await waitFor(()=>holder.querySelector('.mb-student-presence'),'student presence missing');
   check(status.dataset.present==='false'&&status.textContent.includes('Fixture student'),'saved position must not imply presence');
   const ch=await waitFor(()=>channels.find(c=>c.name===topic+':lesson-navigation'),'guarded presence channel missing');
-  const emit=(s,id)=>{
+  const ready=()=>holder.querySelector('.mb-bingo-ready-status')?.dataset.ready;
+  check(ready()==='false','saved position must not imply Bingo readiness');
+  const emit=(s,id,bingoReadyIds=[],role='student',exerciseId=block.id)=>{
    const event_id=crypto.randomUUID();
-   events.set(event_id,{type:'student-position',exerciseId:block.id,snapshotId:s,studentId:id});
+   events.set(event_id,{type:'student-position',exerciseId,snapshotId:s,studentId:id,role,bingoReadyIds});
    ch.handlers['lesson-navigation']({payload:{event_id}});
   };
   ch.handlers['lesson-navigation']({payload:{event_id:'unavailable'}});
-  emit('other-snapshot',student);emit(snapshot,'other-student');await sleep(50);
-  check(status.dataset.present==='false','wrong participant or snapshot marked online');
+  emit('other-snapshot',student,[block.id]);emit(snapshot,'other-student',[block.id]);await sleep(50);
+  check(status.dataset.present==='false'&&ready()==='false','wrong participant or snapshot marked online or ready');
   emit(snapshot,student);await waitFor(()=>status.dataset.present==='true','matching heartbeat did not mark online');
+  emit(snapshot,student,[block.id],'teacher');await sleep(50);check(ready()==='false','wrong actor role marked Bingo ready');
+  emit(snapshot,student,[block.id],'student','other-exercise');await sleep(50);check(ready()==='false','wrong exercise marked Bingo ready');
+  emit(snapshot,student,[block.id]);await waitFor(()=>ready()==='true','authenticated current game readiness missing');
+  emit(snapshot,student,[]);await waitFor(()=>ready()==='false','readiness not cleared by next heartbeat');
+  emit(snapshot,student,[block.id]);await waitFor(()=>ready()==='true','readiness did not recover');
   const originalNow=Date.now;
-  try{Date.now=()=>originalNow()+13000;await waitFor(()=>status.dataset.present==='false','stale heartbeat stayed online');}
+  try{Date.now=()=>originalNow()+13000;await waitFor(()=>status.dataset.present==='false'&&ready()==='false','stale heartbeat stayed online or ready');}
   finally{Date.now=originalNow;}
   emit(snapshot,student);await waitFor(()=>status.dataset.present==='true','presence did not recover');
   mount(React.createElement(ExercisePreview,{key:'presence-preview-only',plan:plan(block),selected:block.id,scopeKey:'presence-preview-only',onBack:()=>{}}));
