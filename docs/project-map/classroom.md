@@ -18,3 +18,5 @@
 
 - Начните с [classroom-mount.test.cjs](../../tests/classroom-mount.test.cjs), [classroom-reserve-library.test.cjs](../../tests/classroom-reserve-library.test.cjs) и [student-live-link.test.cjs](../../tests/student-live-link.test.cjs). Для двух ролей и сброса/завершения есть [браузерные фикстуры](../../classroom-app/tests/staging).
 - При изменениях монтирования или статуса проверьте календарь, кабинет ученика, конструктор, домашнюю работу и завершённые уроки. Учитывайте старые вкладки и уже открытые занятия. Для текущих ограничений нагрузки см. [#416](https://github.com/ttsnmrz-cmd/tutor-finance/issues/416).
+
+В staging-кандидате [#488](https://github.com/ttsnmrz-cmd/tutor-finance/pull/488) Teacher Notes раскрываются локально, без интерактивных ответов и без передачи текста ученику. Предпросмотр ограничивает ширину содержимого и сохраняет три размера чтения; требуется визуальная проверка после сборки.

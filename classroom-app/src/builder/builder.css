@@ -456,10 +456,10 @@ dialog.mb-image-upload .mb-image-upload-tab{margin:0 0 12px}
 /* Keep adjacent typed gap fields visually separated. */
 .mb-builder .mb-typed-gap-text input{margin-left:4px!important;margin-right:4px!important}
 
-/* Restore list markers removed by host resets in authored and rendered text. */
-.mb-builder :is(.mb-inline-editable,.mb-inline-paragraph,.mb-rich-input,.mb-gap-editable,.mb-typed-gap-text,.mb-student-content) ol{list-style:decimal outside!important;padding-inline-start:1.8em!important}
-.mb-builder :is(.mb-inline-editable,.mb-inline-paragraph,.mb-rich-input,.mb-gap-editable,.mb-typed-gap-text,.mb-student-content) ul{list-style:disc outside!important;padding-inline-start:1.8em!important}
-.mb-builder :is(.mb-inline-editable,.mb-inline-paragraph,.mb-rich-input,.mb-gap-editable,.mb-typed-gap-text,.mb-student-content) li{display:list-item!important;list-style:inherit!important}
+/* Restore list markers and reserve an internal hanging indent in all authored text surfaces. Callout rules retain their separate icon gutter. */
+.mb-builder :is(.mb-inline-editable,.mb-inline-paragraph,.mb-rich-input,.mb-gap-editable,.mb-typed-gap-text,.mb-student-content,.mb-student-text,.mb-student-instruction,.mb-preview-text,.mb-exercise-instructions,.mb-columns-existing,.mb-teacher-note-text) ol{list-style:decimal outside!important;padding-inline-start:1.8em!important}
+.mb-builder :is(.mb-inline-editable,.mb-inline-paragraph,.mb-rich-input,.mb-gap-editable,.mb-typed-gap-text,.mb-student-content,.mb-student-text,.mb-student-instruction,.mb-preview-text,.mb-exercise-instructions,.mb-columns-existing,.mb-teacher-note-text) ul{list-style:disc outside!important;padding-inline-start:1.8em!important}
+.mb-builder :is(.mb-inline-editable,.mb-inline-paragraph,.mb-rich-input,.mb-gap-editable,.mb-typed-gap-text,.mb-student-content,.mb-student-text,.mb-student-instruction,.mb-preview-text,.mb-exercise-instructions,.mb-columns-existing,.mb-teacher-note-text) li{display:list-item!important;list-style:inherit!important}
 
 /* Shared spacing for editor mode switchers, not True/False answer controls. */
 .mb-builder .mb-tf-buttons[role="group"]{margin-bottom:12px;}

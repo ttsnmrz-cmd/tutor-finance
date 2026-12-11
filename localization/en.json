@@ -833,5 +833,19 @@
   "game.emojiNature": "Nature",
   "game.emojiPeople": "People",
   "game.emojiClothes": "Clothes",
-  "game.emojiSports": "Sports"
+  "game.emojiSports": "Sports",
+  "homework.showCompleted": "Show completed",
+  "homework.noActive": "All homework completed!",
+  "homework.choose": "Choose homework",
+  "homework.materialAndSection": "Material and section",
+  "homework.noEligibleMaterials": "No saved Homework sections with exercises",
+  "homework.noMatchingMaterials": "No matching materials.",
+  "homework.selectedMaterial": "Selected: ",
+  "feedback.outcomeRequired": "Select a lesson outcome first.",
+  "feedback.notesRequiredForCopy": "Lesson notes are unavailable. Select Retry notes, then copy again.",
+  "homework.markReviewed": "Mark as reviewed",
+  "homework.returnCorrection": "Return for correction",
+  "homework.optionalComment": "Optional comment",
+  "homework.returnWithoutComment": "Return without comment",
+  "homework.saveAndSend": "Save and send"
 }
