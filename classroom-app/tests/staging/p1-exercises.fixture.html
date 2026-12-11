@@ -39,7 +39,7 @@ import {SentenceEditor,SentencePreview} from '../../src/builder/SentenceExercise
 import {reconcileSentenceBulk,serializeSentenceBulk,pasteSentenceMarkdown} from '../../src/builder/sentenceBulkMarkdown.ts';
 import {LettersEditor,LettersPreview} from '../../src/builder/LettersExercise.tsx';
 import {LiveAnswerContext} from '../../src/builder/liveAnswers.tsx';
-import {copyExercise,deleteSection} from '../../src/builder/commands.ts';
+import {copyExercise,copyExerciseToStage,deleteSection} from '../../src/builder/commands.ts';
 import {MultipleChoicePreview} from '../../src/builder/MultipleChoiceExercise.tsx';
 import {seededShuffle} from '../../src/builder/liveAnswers.tsx';
 import {frameworkOrder,frameworkGuidance,sectionChoices,guidedBlankPlan,sectionGuidance,readFrameworkPrompt,writeFrameworkPrompt} from '../../src/planning/methodology.ts';
@@ -945,6 +945,15 @@ try{
  check(!holder.querySelector('.mb-free-order-setting + .mb-help'),'ordering help should not occupy a row');
  toggle.click();await waitFor(()=>saved.freeOrdering===true,'setting was not saved');
  check(copyExercise(plan(saved),saved.id,'Copy').block.freeOrdering===true,'copy lost mode');
+ const lessonStage={...plan(saved).stages[0],id:'transfer-lesson',homework:false};
+ const homeworkStage={...lessonStage,id:'transfer-homework',homework:true};
+ const originalHomework={...saved,stage:homeworkStage.id,scope:'homework',joinPrevious:true};
+ const originalBody=JSON.stringify(originalHomework);
+ const lessonCopy=copyExerciseToStage(originalHomework,lessonStage);
+ check(lessonCopy.id!==originalHomework.id&&lessonCopy.stage===lessonStage.id&&lessonCopy.scope==='lesson'&&lessonCopy.joinPrevious===false,'homework transfer copy kept homework scope or join');
+ const homeworkCopy=copyExerciseToStage(lessonCopy,homeworkStage);
+ check(homeworkCopy.id!==lessonCopy.id&&homeworkCopy.stage===homeworkStage.id&&homeworkCopy.scope==='homework','lesson transfer copy kept lesson scope');
+ check(JSON.stringify(originalHomework)===originalBody&&lessonCopy.freeOrdering===originalHomework.freeOrdering,'transfer mutated original or lost exercise mode');
  mount(React.createElement(Shared,{key:'teacher'}));
  await waitFor(()=>rows().length===3,'ordering rows');
  check(order()==='0,1,2'&&!button('Check')&&!holder.querySelector('.mb-order-correct-index'),'free mode should not shuffle or grade');

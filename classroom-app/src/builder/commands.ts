@@ -21,6 +21,11 @@ export function copyExercise(plan:Plan,id:string,title:string):{plan:Plan;block:
  const block={...structuredClone(plan.blocks[index]),id:crypto.randomUUID(),title};
  const blocks=[...plan.blocks];blocks.splice(index+1,0,block);return {plan:{...plan,blocks},block};
 }
+// A transferred copy belongs to its destination section, never the source scope.
+export function copyExerciseToStage(original:Block,stage:Stage):Block{
+ const copied={...structuredClone(original),id:crypto.randomUUID(),stage:stage.id,scope:(stage.homework?'homework':'lesson') as Block['scope'],joinPrevious:false};
+ return copied;
+}
 export function moveExercise(plan:Plan,id:string,stage:string,before?:string):Plan{
  const block=plan.blocks.find(b=>b.id===id);if(!block)throw Error('Exercise not found.');
  if(!plan.stages.some(s=>s.id===stage))throw Error('Choose an existing section.');
