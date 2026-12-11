@@ -2733,3 +2733,17 @@ html[data-theme] dialog.pp-homework-review[open] .mb-student-card>.mb-preview-fo
  #teacher-app #native-student-detail .pp-homework-row>.pp-homework-title{grid-column:1 / -1}
  #teacher-app #native-student-detail .pp-homework-row>.pp-homework-date{text-align:start!important}
 }
+
+/* Teacher review actions share the header; feedback uses a separate compact dialog. */
+.pp-homework-review .pp-homework-heading{flex-wrap:wrap}
+.pp-homework-review .pp-homework-heading>h2{flex:1 1 200px;overflow-wrap:anywhere}
+.pp-homework-review .pp-homework-review-actions{margin:0;flex:0 1 auto;min-width:0;align-items:center}
+.pp-homework-review .pp-homework-review-status{flex:1 0 100%;margin:0;overflow-wrap:anywhere}
+.pp-homework-review .pp-homework-review-status:empty,.pp-homework-return-dialog [role=status]:empty,.pp-homework-return-dialog button[hidden]{display:none!important}
+dialog.pp-homework-return-dialog{box-sizing:border-box;width:min(560px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto;padding:20px;border-radius:12px;background:var(--card-bg);color:var(--text-color);border:1px solid var(--pp-shell-border)}
+.pp-homework-return-dialog h3{margin:0 0 12px}
+.pp-homework-return-dialog label{display:grid;gap:6px}
+.pp-homework-return-dialog textarea{display:block;width:100%;min-height:100px;box-sizing:border-box;resize:vertical}
+.pp-homework-return-actions{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;margin-top:12px}
+.pp-homework-return-actions button{min-width:0;white-space:normal}
+@media(max-width:600px){.pp-homework-review .pp-homework-review-actions{flex:1 1 100%;justify-content:flex-end}}

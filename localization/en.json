@@ -835,7 +835,7 @@
   "game.emojiClothes": "Clothes",
   "game.emojiSports": "Sports",
   "homework.showCompleted": "Show completed",
-  "homework.noActive": "No active homework",
+  "homework.noActive": "All homework completed!",
   "homework.choose": "Choose homework",
   "homework.materialAndSection": "Material and section",
   "homework.noEligibleMaterials": "No saved Homework sections with exercises",
@@ -844,5 +844,12 @@
   "game.studentReady": "Student ready",
   "game.studentNotReady": "Waiting for student",
   "feedback.outcomeRequired": "Select a lesson outcome first.",
-  "feedback.notesRequiredForCopy": "Lesson notes are unavailable. Select Retry notes, then copy again."
+  "feedback.notesRequiredForCopy": "Lesson notes are unavailable. Select Retry notes, then copy again.",
+  "homework.markReviewed": "Mark as reviewed",
+  "homework.returnCorrection": "Return for correction",
+  "homework.optionalComment": "Optional comment",
+  "homework.returnWithoutComment": "Return without comment",
+  "homework.saveAndSend": "Save and send",
+  "game.addMinimumWords": "Add at least {count} words",
+  "game.incompletePreview": "Game preview — not ready yet"
 }

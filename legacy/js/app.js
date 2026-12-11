@@ -3816,7 +3816,7 @@ async function openPublicHomeworkList(studentId){
    open.onclick=async()=>{open.disabled=true;try{const {data:assignment,error}=await ppStudentRpc('get_public_student_homework_material',{p_student_id:studentId,p_assignment_id:row.id});if(error)throw error;if(!assignment?.plan)throw Error((window.ppSharedMessage?.('homework.unavailable')??homeworkText('Homework unavailable','Задание недоступно')));if(!dialog.isConnected)return;dialog.close();await showPublicHomeworkMaterial(assignment,studentId);}catch(e){ppNotify(e.message||e);}finally{open.disabled=false;}};
    card.append(heading);if(row.status!=='assigned')card.append(meta);if(row.instructions)card.append(note);card.append(open);list.append(card);
   }
-  if(!list.children.length)list.textContent=rows.length?(window.ppSharedMessage?.('homework.noActive')??homeworkText('No active homework','Нет невыполненных заданий')):(window.ppSharedMessage?.('homework.empty')??homeworkText('No homework assigned','Нет домашних заданий'));
+  if(!list.children.length)list.textContent=rows.length?(window.ppSharedMessage?.('homework.noActive')??homeworkText('All homework completed!','Все задания выполнены!')):(window.ppSharedMessage?.('homework.empty')??homeworkText('No homework assigned','Нет домашних заданий'));
   }
   filter.disabled=false;filter.onchange=renderHomeworkRows;renderHomeworkRows();
   void refreshPublicHomework(studentId);

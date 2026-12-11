@@ -15,9 +15,9 @@ export const PlannedGameContext=createContext<PlannedGameContextValue|null>(null
 function GameValidation({config,rowNumbers}:{config:BingoConfig;rowNumbers?:number[]}){
  const lang=useLanguage(),issues=gameIssues(config);
  if(issues.invalid)return <p className="mb-help" role="status">{t('game.invalid')}</p>;
- const labels={en:{count:'Complete unique entries',row:'Row',word:'Missing word',picture:'Missing picture',duplicate:'Duplicate word'},ru:{count:'Готовых уникальных слов',row:'Строка',word:'Нет слова',picture:'Нет картинки',duplicate:'Повтор слова'},pl:{count:'Gotowe unikalne słowa',row:'Wiersz',word:'Brak słowa',picture:'Brak obrazka',duplicate:'Powtórzone słowo'}}[lang];
+ const labels={en:{row:'Row',word:'Missing word',picture:'Missing picture',duplicate:'Duplicate word'},ru:{row:'Строка',word:'Нет слова',picture:'Нет картинки',duplicate:'Повтор слова'},pl:{row:'Wiersz',word:'Brak słowa',picture:'Brak obrazka',duplicate:'Powtórzone słowo'}}[lang];
  const problemRows=[...new Set([...issues.missingWord,...issues.missingPicture,...issues.duplicate])].sort((a,b)=>a-b);
- return <div className="mb-help pp-game-validation" role="status">{issues.count<issues.required&&<span>{labels.count}: {issues.count} / {issues.required}</span>}{problemRows.map(n=>{
+ return <div className="mb-help pp-game-validation" role="status">{issues.count<issues.required&&<span>{t('game.addMinimumWords').replace('{count}',String(issues.required))} ({issues.count} / {issues.required})</span>}{problemRows.map(n=>{
   const word=config.pairs[n-1][0].trim();
   const reasons=[issues.missingWord.includes(n)&&labels.word,issues.missingPicture.includes(n)&&labels.picture,issues.duplicate.includes(n)&&labels.duplicate].filter(Boolean).join('; ');
   return <span key={n}>{labels.row} {rowNumbers?.[n-1]??n}{word?' — '+word:''}: {reasons}</span>;
@@ -72,7 +72,14 @@ export function PlannedGamePreview({block}:{block:Block}){
  const student=context?.student??answers?.student??false,live=context?.live??false,readOnly=context?.readOnly??answers?.readOnly??false;
  const setReady=context?.setReady;
  const onStartedChange=useCallback((ready:boolean)=>setReady?.(block.id,ready),[setReady,block.id]);
- if(!validConfig(g))return <GameValidation config={gameConfig(block,true)}/>;
+ if(!validConfig(g)){
+  if(!validConfig(g,false))return <GameValidation config={g}/>;
+  const issues=gameIssues(g),seen=new Set<string>();
+  const entries=g.pairs.filter(([word,picture])=>{const key=word.normalize('NFKC').trim().toLowerCase();if(!key||seen.has(key)||(g.mode==='pictures'&&!picture.trim()))return false;seen.add(key);return true;});
+  const card=Array.from({length:issues.required},(_,i)=>entries[i]??['—','']);
+  const incomplete:BingoState={round:seed+':incomplete',pool:entries,size:g.size,mode:g.mode,goal:g.goal,listenOnly:g.listenOnly,teacher:card,student:card,teacherMarks:[],studentMarks:[],called:[]};
+  return <div className="mb-fillers pp-planned-game">{(block.content.trim()||formatOf(block,'content',block.content))&&<div className="mb-student-text"><FormattedText text={block.content} html={formatOf(block,'content',block.content)}/></div>}<GameValidation config={gameConfig(block,true)}/><Bingo state={incomplete} studentMode={student} solo={!live} readOnly incomplete showSettings={false} mistakes={g.lives?0:undefined} onChange={()=>{}}/></div>;
+ }
  const state:BingoState={...boards(g,seed,p.round),round:seed+':'+p.round,pool:g.pairs,size:g.size,mode:g.mode,goal:g.goal,listenOnly:g.listenOnly,called:p.called,teacherMarks:p.teacherMarks,studentMarks:p.studentMarks,finished:p.finished};
  function update(next:GameProgress,turn?:GameTurn){if(readOnly)return;if(context)context.update(block.id,next,turn);else setLocal(next);}
  function change(next:BingoState){const progress={...p,called:next.called||[],teacherMarks:next.teacherMarks,studentMarks:next.studentMarks,finished:next.finished};if(live&&student){const i=Array.from(new Set([...p.studentMarks,...next.studentMarks])).find(i=>p.studentMarks.includes(i)!==next.studentMarks.includes(i));if(i!==undefined)update(progress,{round:p.round,index:i,marked:next.studentMarks.includes(i),calledCount:p.called.length});}else update(progress);}

@@ -837,7 +837,7 @@ export const sharedMessages = {
     "game.emojiClothes": "Clothes",
     "game.emojiSports": "Sports",
     "homework.showCompleted": "Show completed",
-    "homework.noActive": "No active homework",
+    "homework.noActive": "All homework completed!",
     "homework.choose": "Choose homework",
     "homework.materialAndSection": "Material and section",
     "homework.noEligibleMaterials": "No saved Homework sections with exercises",
@@ -846,7 +846,14 @@ export const sharedMessages = {
     "game.studentReady": "Student ready",
     "game.studentNotReady": "Waiting for student",
     "feedback.outcomeRequired": "Select a lesson outcome first.",
-    "feedback.notesRequiredForCopy": "Lesson notes are unavailable. Select Retry notes, then copy again."
+    "feedback.notesRequiredForCopy": "Lesson notes are unavailable. Select Retry notes, then copy again.",
+    "homework.markReviewed": "Mark as reviewed",
+    "homework.returnCorrection": "Return for correction",
+    "homework.optionalComment": "Optional comment",
+    "homework.returnWithoutComment": "Return without comment",
+    "homework.saveAndSend": "Save and send",
+    "game.addMinimumWords": "Add at least {count} words",
+    "game.incompletePreview": "Game preview — not ready yet"
   },
   "ru": {
     "navigation.dashboard": "Главная",
@@ -1685,7 +1692,7 @@ export const sharedMessages = {
     "game.emojiClothes": "Одежда",
     "game.emojiSports": "Спорт",
     "homework.showCompleted": "Показать выполненные",
-    "homework.noActive": "Нет невыполненных заданий",
+    "homework.noActive": "Все задания выполнены!",
     "homework.choose": "Выберите задание",
     "homework.materialAndSection": "Материал и секция",
     "homework.noEligibleMaterials": "Нет сохранённых секций Homework с упражнениями",
@@ -1694,7 +1701,14 @@ export const sharedMessages = {
     "game.studentReady": "Ученик готов",
     "game.studentNotReady": "Ждём ученика",
     "feedback.outcomeRequired": "Выберите результат занятия.",
-    "feedback.notesRequiredForCopy": "Заметки урока недоступны. Повторите загрузку заметок, затем копирование."
+    "feedback.notesRequiredForCopy": "Заметки урока недоступны. Повторите загрузку заметок, затем копирование.",
+    "homework.markReviewed": "Принять работу",
+    "homework.returnCorrection": "Вернуть на исправление",
+    "homework.optionalComment": "Необязательный комментарий",
+    "homework.returnWithoutComment": "Вернуть без комментария",
+    "homework.saveAndSend": "Сохранить и отправить",
+    "game.addMinimumWords": "Добавьте минимум {count} слов",
+    "game.incompletePreview": "Предпросмотр — игра ещё не готова"
   },
   "pl": {
     "navigation.dashboard": "Pulpit",
@@ -2533,7 +2547,7 @@ export const sharedMessages = {
     "game.emojiClothes": "Ubrania",
     "game.emojiSports": "Sport",
     "homework.showCompleted": "Pokaż ukończone",
-    "homework.noActive": "Brak aktywnych zadań domowych",
+    "homework.noActive": "Wszystkie zadania wykonane!",
     "homework.choose": "Wybierz zadanie domowe",
     "homework.materialAndSection": "Materiał i sekcja",
     "homework.noEligibleMaterials": "Brak zapisanych sekcji z zadaniami domowymi",
@@ -2542,7 +2556,14 @@ export const sharedMessages = {
     "game.studentReady": "Uczeń gotowy",
     "game.studentNotReady": "Czekamy na ucznia",
     "feedback.outcomeRequired": "Najpierw wybierz wynik zajęć.",
-    "feedback.notesRequiredForCopy": "Notatki z zajęć są niedostępne. Ponów wczytywanie notatek, a następnie kopiowanie."
+    "feedback.notesRequiredForCopy": "Notatki z zajęć są niedostępne. Ponów wczytywanie notatek, a następnie kopiowanie.",
+    "homework.markReviewed": "Oznacz jako sprawdzone",
+    "homework.returnCorrection": "Zwróć do poprawy",
+    "homework.optionalComment": "Opcjonalny komentarz",
+    "homework.returnWithoutComment": "Zwróć bez komentarza",
+    "homework.saveAndSend": "Zapisz i wyślij",
+    "game.addMinimumWords": "Dodaj co najmniej {count} słów",
+    "game.incompletePreview": "Podgląd — gra nie jest jeszcze gotowa"
   }
 } as const;
 export type SharedMessageId = keyof typeof sharedMessages.en;

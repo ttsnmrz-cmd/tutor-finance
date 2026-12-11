@@ -835,7 +835,7 @@
   "game.emojiClothes": "Ubrania",
   "game.emojiSports": "Sport",
   "homework.showCompleted": "Pokaż ukończone",
-  "homework.noActive": "Brak aktywnych zadań domowych",
+  "homework.noActive": "Wszystkie zadania wykonane!",
   "homework.choose": "Wybierz zadanie domowe",
   "homework.materialAndSection": "Materiał i sekcja",
   "homework.noEligibleMaterials": "Brak zapisanych sekcji z zadaniami domowymi",
@@ -844,5 +844,12 @@
   "game.studentReady": "Uczeń gotowy",
   "game.studentNotReady": "Czekamy na ucznia",
   "feedback.outcomeRequired": "Najpierw wybierz wynik zajęć.",
-  "feedback.notesRequiredForCopy": "Notatki z zajęć są niedostępne. Ponów wczytywanie notatek, a następnie kopiowanie."
+  "feedback.notesRequiredForCopy": "Notatki z zajęć są niedostępne. Ponów wczytywanie notatek, a następnie kopiowanie.",
+  "homework.markReviewed": "Oznacz jako sprawdzone",
+  "homework.returnCorrection": "Zwróć do poprawy",
+  "homework.optionalComment": "Opcjonalny komentarz",
+  "homework.returnWithoutComment": "Zwróć bez komentarza",
+  "homework.saveAndSend": "Zapisz i wyślij",
+  "game.addMinimumWords": "Dodaj co najmniej {count} słów",
+  "game.incompletePreview": "Podgląd — gra nie jest jeszcze gotowa"
 }
