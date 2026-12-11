@@ -673,3 +673,17 @@ html[data-theme="dark"] .mb-builder .mb-sentence-preview .mb-sentence-task-statu
 .mb-builder .mb-order-preview .mb-order-row:focus-visible{outline:2px solid #d99b26!important;outline-offset:2px;}
 
 /* Native Source Sans 3 italic is loaded with the same variable weight range. */
+/* Compact private-note toolbar and static rich disclosure. */
+.mb-builder .mb-teacher-note-format{display:flex;align-items:center;flex-wrap:wrap;gap:2px;margin:0 0 4px;}
+.mb-builder .mb-teacher-note-format>button{display:inline-flex!important;align-items:center;justify-content:center;min-width:28px!important;min-height:28px!important;padding:3px 5px!important;border:0!important;background:transparent!important;color:inherit!important;box-shadow:none!important;}
+.mb-builder .mb-teacher-note-format>button>svg{width:18px;height:18px;}
+.mb-builder .mb-teacher-note-format>button:hover{background:color-mix(in srgb,var(--pp-teacher-note-icon) 12%,transparent)!important;}
+.mb-builder .mb-teacher-note-format>button:focus-visible{outline:2px solid var(--pp-teacher-note-icon)!important;}
+.mb-builder.mb-student-preview .mb-preview-teacher-note-foldable[data-note-expanded=true]{position:relative;}
+.mb-builder.mb-student-preview .mb-preview-teacher-note-foldable[data-note-expanded=true]>button.mb-preview-teacher-note-toggle{position:absolute;inset:0;z-index:1;height:100%!important;display:flex!important;align-items:flex-start!important;}
+.mb-builder.mb-student-preview .mb-preview-teacher-note-foldable>.mb-teacher-note-text{display:block;min-width:0;padding:8px 12px 8px 43px;font-size:16px!important;font-weight:400!important;line-height:1.4!important;white-space:pre-wrap;overflow-wrap:anywhere;}
+.mb-builder.mb-student-preview .mb-preview-teacher-note-foldable>.mb-teacher-note-rich{white-space:normal;}
+.mb-builder.mb-student-preview .mb-teacher-note-rich :is(ol,ul){margin-block:0!important;padding-inline-start:1.8em!important;list-style-position:outside!important;}
+.mb-builder.mb-student-preview .mb-teacher-note-rich li{margin-block:0!important;padding-block:0!important;line-height:1.4!important;display:list-item!important;}
+.mb-builder.mb-student-preview .mb-teacher-note-rich li :is(p,div){margin-block:0!important;padding-block:0!important;line-height:inherit!important;}
+.mb-builder.mb-student-preview .mb-teacher-note-rich>p{margin-block:0 6px!important;}

@@ -1417,7 +1417,7 @@ try{
  check(Math.abs(noteToggle.getBoundingClientRect().width-note.getBoundingClientRect().width)<=3,'entire note row must be clickable');
  flushSync(()=>noteToggle.click());
  check(noteToggle.getAttribute('aria-expanded')==='true'&&note.querySelector('.mb-teacher-note-text')?.textContent==='Private teacher instructions','teacher note did not expand');
- check(noteToggle.querySelector('.mb-teacher-note-icon svg')&&noteToggle.textContent==='Private teacher instructions','expanded note must retain icon and full text only');
+ check(noteToggle.querySelector('.mb-teacher-note-icon svg')&&note.querySelector('.mb-teacher-note-text')?.textContent==='Private teacher instructions','expanded note must retain icon and full text only');
  flushSync(()=>noteToggle.click());
  check(noteToggle.getAttribute('aria-expanded')==='false'&&!note.querySelector('.mb-teacher-note-text'),'teacher note did not collapse');
  const noteBody=note.closest('.mb-student-body'),originalNoteScale=noteBody.dataset.previewTextSize;
@@ -1441,7 +1441,7 @@ try{
  check(richToggle?.getAttribute('aria-expanded')==='false','rich note not initially collapsed');
  flushSync(()=>richToggle.click());
  check(holder.querySelector('.mb-teacher-note-text')?.textContent===richNote.teacherNote,'plain note lost text');
- check(!holder.querySelector('.mb-teacher-note-text :is(strong,b,em,i,a,button,input,textarea,[data-answer-field],[data-spoiler])'),'private note rendered rich formatting or interactive controls');
+ check(holder.querySelector('.mb-teacher-note-text strong')?.textContent==='Private hint'&&!holder.querySelector('.mb-teacher-note-text :is(a,button,input,textarea,[data-answer-field],[data-spoiler])'),'private note lost formatting or rendered interactive controls');
  flushSync(()=>richToggle.click());
  check(noteWrites===0,'private note disclosure leaked into shared answers');
  mount(React.createElement(TeacherNoteText,{block:{...richNote,teacherNote:'   '}}));
@@ -1457,7 +1457,11 @@ try{
   const copied={...richNote,teacherNote:raw,editorFormatting:{teacherNote:{plain:raw,html}}};
   mount(React.createElement(TeacherNoteText,{block:copied}));
   flushSync(()=>holder.querySelector('.mb-preview-teacher-note-toggle').click());
-  check(holder.querySelector('.mb-teacher-note-text').textContent===expected,'existing stored note not repaired in preview');
+  check([...holder.querySelectorAll('.mb-teacher-note-text ol>li')].map(li=>li.textContent).join('\n')===expected.split('\n').map(line=>line.replace(/^\d+\. /,'')).join('\n'),'existing stored note not rendered as semantic list');
+  const legacy={...plain,teacherNote:'1.\nFirst question?\n2.\nSecond question?'};
+  mount(React.createElement(TeacherNoteText,{block:legacy}));
+  flushSync(()=>holder.querySelector('.mb-preview-teacher-note-toggle').click());
+  check([...holder.querySelectorAll('.mb-teacher-note-text ol>li')].map(li=>li.textContent).join('|')==='First question?|Second question?','legacy separated markers not repaired');
   check(copied.teacherNote===raw&&copied.editorFormatting.teacherNote.html===html,'preview rewrote saved note');
  }
  let editedNote=richNote;
@@ -1468,7 +1472,7 @@ try{
  const noteCard=noteField.closest('.mb-teacher-note-card');
  const meta=noteCard.closest('.mb-exercise-meta-row'),heading=meta.previousElementSibling;
  check(parseFloat(getComputedStyle(heading).marginBottom)===8&&parseFloat(getComputedStyle(meta).marginBottom)===8,'teacher note row needs equal outer spacing');
- check(!noteCard.querySelector('.mb-format-toolbar,[role=toolbar]'),'private note must not show formatting toolbar');
+ check(noteCard.querySelectorAll('.mb-teacher-note-format button').length===5&&!noteCard.querySelector('.mb-format-toolbar'),'private note needs only compact five-button toolbar');
  const noteTheme=document.documentElement.getAttribute('data-theme');
  for(const [theme,fill] of [['light','rgb(238, 230, 248)'],['dark','rgb(73, 59, 89)']]){
   document.documentElement.dataset.theme=theme;
