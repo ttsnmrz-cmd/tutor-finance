@@ -845,7 +845,9 @@
       "homework.noMatchingMaterials": "No matching materials.",
       "homework.selectedMaterial": "Selected: ",
       "game.studentReady": "Student ready",
-      "game.studentNotReady": "Waiting for student"
+      "game.studentNotReady": "Waiting for student",
+      "feedback.outcomeRequired": "Select a lesson outcome first.",
+      "feedback.notesRequiredForCopy": "Lesson notes are unavailable. Select Retry notes, then copy again."
     },
     "ru": {
       "navigation.dashboard": "Главная",
@@ -1691,7 +1693,9 @@
       "homework.noMatchingMaterials": "Материалы не найдены.",
       "homework.selectedMaterial": "Выбрано: ",
       "game.studentReady": "Ученик готов",
-      "game.studentNotReady": "Ждём ученика"
+      "game.studentNotReady": "Ждём ученика",
+      "feedback.outcomeRequired": "Выберите результат занятия.",
+      "feedback.notesRequiredForCopy": "Заметки урока недоступны. Повторите загрузку заметок, затем копирование."
     },
     "pl": {
       "navigation.dashboard": "Pulpit",
@@ -2537,7 +2541,9 @@
       "homework.noMatchingMaterials": "Nie znaleziono materiałów.",
       "homework.selectedMaterial": "Wybrano: ",
       "game.studentReady": "Uczeń gotowy",
-      "game.studentNotReady": "Czekamy na ucznia"
+      "game.studentNotReady": "Czekamy na ucznia",
+      "feedback.outcomeRequired": "Najpierw wybierz wynik zajęć.",
+      "feedback.notesRequiredForCopy": "Notatki z zajęć są niedostępne. Ponów wczytywanie notatek, a następnie kopiowanie."
     }
   };
   // END GENERATED SHARED MESSAGES

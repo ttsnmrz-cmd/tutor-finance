@@ -842,5 +842,7 @@
   "homework.noMatchingMaterials": "Материалы не найдены.",
   "homework.selectedMaterial": "Выбрано: ",
   "game.studentReady": "Ученик готов",
-  "game.studentNotReady": "Ждём ученика"
+  "game.studentNotReady": "Ждём ученика",
+  "feedback.outcomeRequired": "Выберите результат занятия.",
+  "feedback.notesRequiredForCopy": "Заметки урока недоступны. Повторите загрузку заметок, затем копирование."
 }

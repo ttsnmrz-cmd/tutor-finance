@@ -842,5 +842,7 @@
   "homework.noMatchingMaterials": "Nie znaleziono materiałów.",
   "homework.selectedMaterial": "Wybrano: ",
   "game.studentReady": "Uczeń gotowy",
-  "game.studentNotReady": "Czekamy na ucznia"
+  "game.studentNotReady": "Czekamy na ucznia",
+  "feedback.outcomeRequired": "Najpierw wybierz wynik zajęć.",
+  "feedback.notesRequiredForCopy": "Notatki z zajęć są niedostępne. Ponów wczytywanie notatek, a następnie kopiowanie."
 }
