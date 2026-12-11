@@ -2717,7 +2717,7 @@ html[data-theme] dialog.pp-homework-review[open]>.pp-homework-content>.mb-builde
  overflow:hidden!important;margin:0!important;
 }
 html[data-theme] dialog.pp-homework-review[open]>.pp-homework-content>.mb-builder.mb-student-preview{padding:0!important;gap:0!important}
-html[data-theme] dialog.pp-homework-review[open] .mb-builder.mb-student-preview .mb-student-card>.mb-student-body{flex:1 1 0!important;align-self:stretch!important;width:100%!important;min-width:0!important;min-height:0!important;max-height:none!important;box-sizing:border-box!important;overflow:auto!important;overscroll-behavior:contain}
+html[data-theme] dialog.pp-homework-review[open] .mb-builder.mb-student-preview .mb-student-card>.mb-student-body{flex:1 1 0!important;align-self:stretch!important;width:auto!important;min-width:0!important;min-height:0!important;max-height:none!important;box-sizing:border-box!important;overflow:auto!important;overscroll-behavior:contain}
 html[data-theme] dialog.pp-homework-review[open] .mb-student-card>.mb-preview-footer{flex:0 0 auto!important;position:static!important;margin-top:0!important}
 html[data-theme] dialog.pp-homework-review[open] .mb-student-card>.mb-preview-footer:has(.mb-preview-progress>button:nth-child(2)){display:grid!important;grid-template-columns:36px minmax(0,1fr) 36px!important;align-items:center!important}
 
@@ -2747,3 +2747,11 @@ dialog.pp-homework-return-dialog{box-sizing:border-box;width:min(560px,calc(100v
 .pp-homework-return-actions{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;margin-top:12px}
 .pp-homework-return-actions button{min-width:0;white-space:normal}
 @media(max-width:600px){.pp-homework-review .pp-homework-review-actions{flex:1 1 100%;justify-content:flex-end}}
+
+/* Homework review: the inner body stretches inside its existing symmetric margins, not 100% plus margins. */
+html[data-theme] dialog.pp-homework-review[open] .mb-builder.mb-student-preview .mb-student-card>.mb-student-body{margin-inline:var(--pp-review-inset,16px)!important;max-width:none!important;}
+@media(max-width:700px){html[data-theme] dialog.pp-homework-review[open] .mb-builder.mb-student-preview .mb-student-card>.mb-student-body{margin-inline:10px!important;}}
+html[data-theme] dialog.pp-homework-review[open] .pp-homework-review-actions>button,html[data-theme] dialog.pp-homework-return-dialog[open] .pp-homework-return-actions>button{font-family:var(--pp-ui-font,inherit)!important;font-size:16px!important;font-weight:600!important;line-height:1.2!important;min-height:var(--pp-control-size,36px)!important;}
+.pp-homework-celebration{display:grid;justify-items:center;gap:8px;padding:24px 12px 28px;text-align:center;color:inherit;}
+.pp-homework-celebration svg{width:128px;height:96px;max-width:100%;display:block;}
+.pp-homework-celebration strong{font-size:20px;line-height:1.3;}

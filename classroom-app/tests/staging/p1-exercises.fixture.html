@@ -1364,7 +1364,13 @@ try{
     for(const width of [Math.min(900,innerWidth-24),Math.min(400,innerWidth-24)]){
      review.style.setProperty('width',width+'px','important');
      const outer=host.getBoundingClientRect(),body=host.querySelector('.mb-student-body'),rect=body.getBoundingClientRect();
-     check(outer.width>200&&rect.width>=outer.width-24&&rect.height>100,theme+' actual teacher review collapsed '+width+' '+rect.width+'×'+rect.height);
+     check(outer.width>200&&rect.width>=outer.width-36&&rect.height>100,theme+' actual teacher review collapsed '+width+' '+rect.width+'×'+rect.height);
+     const cardRect=body.closest('.mb-student-card').getBoundingClientRect(),leftInset=rect.left-cardRect.left,rightInset=cardRect.right-rect.right;
+     check(leftInset>=8&&rightInset>=8&&Math.abs(leftInset-rightInset)<=2,theme+' review body insets not symmetric '+leftInset+' / '+rightInset);
+     const reader=body.querySelector('.mb-preview-text-size').getBoundingClientRect();
+     check(reader.right<=rect.right-8&&reader.left>=rect.left+8,theme+' review reader control outside inset');
+     const buttonStyles=[...review.querySelectorAll('.pp-homework-review-actions>button')].map(b=>getComputedStyle(b));
+     check(buttonStyles.every(s=>s.fontSize===buttonStyles[0].fontSize&&s.fontWeight===buttonStyles[0].fontWeight&&s.fontFamily===buttonStyles[0].fontFamily),theme+' inconsistent review button typography');
      const bars=[...host.querySelectorAll('.mb-preview-footer')];check(bars.length===2&&bars.every(bar=>bar.getBoundingClientRect().width>200&&bar.getBoundingClientRect().height>0&&bar.getBoundingClientRect().bottom<=outer.bottom+2),theme+' actual teacher review navigation clipped');
     }
    }

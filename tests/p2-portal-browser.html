@@ -518,7 +518,9 @@ try{
   const reviewBody=review.querySelector('.mb-student-body'),reviewBars=[...review.querySelectorAll('.mb-preview-footer')],reviewHost=review.querySelector('.pp-homework-content');
   const reviewBounds=reviewHost.getBoundingClientRect();
   check(!review.querySelector('textarea,.pp-homework-toolbar')&&review.querySelectorAll('.pp-homework-heading button').length===3,theme+' teacher review actions must be in header only');
-  for(const node of review.querySelectorAll('.mb-student-preview,.mb-preview-workspace,.mb-student-card,.mb-student-body'))check(node.getBoundingClientRect().width>=reviewBounds.width-24,theme+' teacher review child width collapsed');
+  for(const node of review.querySelectorAll('.mb-student-preview,.mb-preview-workspace,.mb-student-card'))check(node.getBoundingClientRect().width>=reviewBounds.width-24,theme+' teacher review child width collapsed');
+  const reviewCardBounds=reviewBody.closest('.mb-student-card').getBoundingClientRect(),reviewBodyBounds=reviewBody.getBoundingClientRect(),reviewLeft=reviewBodyBounds.left-reviewCardBounds.left,reviewRight=reviewCardBounds.right-reviewBodyBounds.right;
+  check(reviewLeft>=8&&reviewRight>=8&&Math.abs(reviewLeft-reviewRight)<=2&&reviewBodyBounds.width>=reviewBounds.width-36,theme+' teacher review inset/width regression');
   check(reviewBody.getBoundingClientRect().height>Math.max(100,reviewBounds.height-200),theme+' teacher review exercise collapsed instead of filling the available height');
   check(reviewBars.every(bar=>getComputedStyle(bar).display!=='none'&&bar.getBoundingClientRect().height>0&&bar.getBoundingClientRect().top>=reviewBounds.top-2&&bar.getBoundingClientRect().bottom<=reviewBounds.bottom+2),theme+' teacher review navigation not visible');
   const reviewPositions=reviewBars.map(bar=>bar.getBoundingClientRect().top);

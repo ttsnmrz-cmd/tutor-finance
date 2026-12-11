@@ -3871,7 +3871,13 @@ async function openPublicHomeworkList(studentId){
    open.onclick=async()=>{open.disabled=true;try{const {data:assignment,error}=await ppStudentRpc('get_public_student_homework_material',{p_student_id:studentId,p_assignment_id:row.id});if(error)throw error;if(!assignment?.plan)throw Error((window.ppSharedMessage?.('homework.unavailable')??homeworkText('Homework unavailable','Задание недоступно')));if(!dialog.isConnected)return;dialog.close();await showPublicHomeworkMaterial(assignment,studentId);}catch(e){ppNotify(e.message||e);}finally{open.disabled=false;}};
    card.append(heading);if(row.status!=='assigned')card.append(meta);if(row.instructions)card.append(note);card.append(open);list.append(card);
   }
-  if(!list.children.length)list.textContent=rows.length?(window.ppSharedMessage?.('homework.noActive')??homeworkText('All homework completed!','Все задания выполнены!')):(window.ppSharedMessage?.('homework.empty')??homeworkText('No homework assigned','Нет домашних заданий'));
+  if(!list.children.length){
+   if(rows.length&&rows.every(row=>row.status==='reviewed')){
+    const celebration=document.createElement('div');celebration.className='pp-homework-celebration';celebration.setAttribute('role','status');
+    celebration.innerHTML='<svg viewBox="0 0 160 110" aria-hidden="true" focusable="false"><circle cx="80" cy="55" r="36" fill="#7953A6" opacity=".12"/><circle cx="80" cy="55" r="29" fill="#299764" opacity=".15"/><circle cx="80" cy="55" r="23" fill="#299764"/><path d="M68 55 L77 64 L93 46" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><g fill="#D99B26"><rect x="29" y="32" width="5" height="10" rx="2" transform="rotate(-30 29 32)"/><rect x="118" y="22" width="5" height="10" rx="2" transform="rotate(32 118 22)"/><rect x="107" y="94" width="5" height="10" rx="2" transform="rotate(-35 107 94)"/></g><g fill="#9674CA"><rect x="130" y="68" width="5" height="10" rx="2" transform="rotate(35 130 68)"/><rect x="41" y="84" width="5" height="10" rx="2" transform="rotate(20 41 84)"/><rect x="65" y="11" width="5" height="10" rx="2" transform="rotate(-20 65 11)"/></g><path d="M25 57h10 M30 52v10 M120 43h10 M125 38v10" stroke="#D99B26" stroke-width="2.5" stroke-linecap="round"/><circle cx="48" cy="20" r="3" fill="#299764"/><circle cx="113" cy="82" r="3" fill="#299764"/></svg>';
+    const message=document.createElement('strong');message.textContent=window.ppSharedMessage?.('homework.noActive')??homeworkText('All homework completed!','Все задания выполнены!');celebration.append(message);list.append(celebration);
+   }else list.textContent=window.ppSharedMessage?.('homework.empty')??homeworkText('No homework assigned','Нет домашних заданий');
+  }
   }
   filter.disabled=false;filter.onchange=renderHomeworkRows;renderHomeworkRows();
   void refreshPublicHomework(studentId);
