@@ -2,11 +2,15 @@
 
 These instructions apply to human and AI contributors working in this repository. Read the relevant source files and current approved specification before making changes.
 
-## Project map
+## Project map and Definition of Done
 
-Start with [the ProfiProfit project map](docs/project-map/README.md). Before working on a task, read only the map sections relevant to the change and any affected module boundaries identified there. Follow links to the applicable source, tests and approved specifications. Check the mapped baseline against the target environment when release status matters.
+Before starting a task, use the [ProfiProfit project map](docs/project-map/README.md) to identify affected modules and their boundaries. Read the relevant sections, applicable source, tests and approved specifications. Check the mapped baseline against the target environment when release status matters.
 
-For all agents and contributors, the Definition of Done for every functional PR includes updating the corresponding project-map sections in that PR. Update neighboring sections when a shared contract, entry point or verification path changes.
+For all agents and contributors, the Definition of Done for every functional PR includes keeping the relevant documentation current in that PR. Cover changes to functionality, business rules, architecture, contracts, entry points, RPCs, database schema, synchronization, security and performance. Check neighboring map sections, the [Design System](docs/design-system.md) and the [Localization Contract](docs/localization.md) for impact.
+
+Use the [shared PR template](.github/pull_request_template.md), including when opening a PR through the API. In **Documentation Impact**, name the relevant map sections and link the documents updated, or provide a concrete reason why the existing documentation remains accurate. A small fix can use a one-line reason. Do not edit Markdown solely to satisfy CI.
+
+Complete documentation review before merging a functional PR. Reviewers check that the map matches the implemented behavior and that any no-change reason is sound.
 
 ## UI changes
 
