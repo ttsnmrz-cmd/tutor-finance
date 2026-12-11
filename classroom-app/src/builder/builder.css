@@ -574,6 +574,9 @@ html[data-theme="dark"] .mb-text-image-menu .mb-image-menu-actions>.mb-image-rem
 .mb-builder .mb-exercise-meta-row>.mb-join-previous{margin:0 0 0 auto!important;min-height:28px;align-items:center;}
 .mb-builder .mb-exercise-meta-row .mb-foldable-note:not(.is-open){margin:0!important;}
 .mb-builder .mb-exercise-meta-row .mb-foldable-note.is-open{margin:0;}
+/* Private note heading and compact toolbar must not inherit full editor margins. */
+.mb-builder .mb-teacher-note-editor .mb-foldable-note.is-open>.mb-teacher-note-heading{margin-bottom:4px;}
+.mb-builder .mb-teacher-note-editor .mb-foldable-note.is-open>.mb-rich-field.compact{margin:0;}
 .mb-builder .mb-editor>.mb-optional-exercise-content{margin:0!important;padding:0!important;}
 /* Optional exercise text shares the teacher note card's theme and compact summary. */
 .mb-builder .mb-editor .mb-exercise-text-card{min-width:0;margin:0 0 6px;}

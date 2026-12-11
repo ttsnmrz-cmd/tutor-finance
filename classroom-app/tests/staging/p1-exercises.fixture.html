@@ -1473,6 +1473,10 @@ try{
  const meta=noteCard.closest('.mb-exercise-meta-row'),heading=meta.previousElementSibling;
  check(parseFloat(getComputedStyle(heading).marginBottom)===8&&parseFloat(getComputedStyle(meta).marginBottom)===8,'teacher note row needs equal outer spacing');
  check(noteCard.querySelectorAll('.mb-teacher-note-format button').length===5&&!noteCard.querySelector('.mb-format-toolbar'),'private note needs only compact five-button toolbar');
+ const noteToolbar=noteCard.querySelector('.mb-teacher-note-format'),noteHeading=noteCard.querySelector('.mb-teacher-note-heading');
+ check(parseFloat(getComputedStyle(noteField.closest('.mb-rich-field')).marginTop)===0,'private note inherits full editor top margin');
+ const noteToolbarGap=noteToolbar.getBoundingClientRect().top-noteHeading.getBoundingClientRect().bottom;
+ check(noteToolbarGap>=0&&noteToolbarGap<=6,'private note toolbar must sit directly below heading');
  const noteTheme=document.documentElement.getAttribute('data-theme');
  for(const [theme,fill] of [['light','rgb(238, 230, 248)'],['dark','rgb(73, 59, 89)']]){
   document.documentElement.dataset.theme=theme;
