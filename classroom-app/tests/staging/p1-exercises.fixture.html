@@ -1027,6 +1027,15 @@ try{
   mount(React.createElement(ColumnsPreview,{key:'styled-columns-preview',block:{...edited,columns:[...edited.columns].reverse()}}));
   check(holder.querySelector('[data-column-drop="a"] [data-word-id="w1"]')===placement,'column reorder remounted the placed answer or moved it to another column');
  }
+ // Device-independent artwork preserves the original column IDs and words.
+ {
+  const monsters={...columnsSaved,id:'monster-columns',columns:[{id:'a',title:'👾 Noun'},{id:'b',title:'👾 Verb'}]};
+  mount(React.createElement(ColumnsPreview,{key:'monster-columns',block:monsters}));
+  check(holder.querySelector('[data-column-drop="a"] [data-game-monster="noun"] svg')&&holder.querySelector('[data-column-drop="b"] [data-game-monster="verb"] svg'),'distinct vector monsters missing');
+  check(holder.querySelector('[data-column-drop="a"] .mb-column-target-heading').textContent==='Noun','monster title not preserved');
+  mount(React.createElement(Bingo,{key:'postcard-bingo',state:{...newBingo([['card','🎴']],1,'pictures','full'),teacher:[['card','🎴']],student:[['card','🎴']]},solo:true,onChange:()=>{}}));
+  check(holder.querySelector('.mb-bingo-cell svg[data-game-picture="postcard"]'),'postcard still depends on system emoji');
+ }
  // Each adjacent boundary has a swap in both free authoring modes.
  {
   const four={...columnsSaved,choiceMode:'free_columns',columns:[{id:'a',title:'A'},{id:'b',title:'B'},{id:'c',title:'C'},{id:'d',title:'D'}]};let moved=four;

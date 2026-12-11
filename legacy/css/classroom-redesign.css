@@ -2703,12 +2703,21 @@ dialog.app-card .pp-homework-completed-filter>input[type=checkbox]{appearance:au
 dialog.app-card .pp-homework-completed-filter>span{display:inline;white-space:nowrap;line-height:1.3}
 @media(max-width:440px){dialog.app-card .pp-student-dialog-heading label.pp-homework-completed-filter{order:3;margin-inline-start:0!important;flex-basis:100%}}
 
-/* Teacher review: assign the full remaining dialog height to the exercise. */
-html[data-theme] dialog.pp-homework-review[open]>.pp-homework-content{display:flex!important;flex:1 1 0!important;flex-direction:column!important;align-items:stretch!important;overflow:hidden!important;min-height:0!important}
-html[data-theme] dialog.pp-homework-review[open]>.pp-homework-content>.mb-builder.mb-student-preview{display:flex!important;flex:1 1 0!important;flex-direction:column!important;min-height:0!important;height:100%!important;max-height:none!important;overflow:hidden!important;box-sizing:border-box!important}
-html[data-theme] dialog.pp-homework-review[open]>.pp-homework-content>.mb-builder.mb-student-preview>.mb-preview-workspace{display:grid!important;grid-template-rows:minmax(0,1fr)!important;grid-template-columns:minmax(0,1fr)!important;flex:1 1 0!important;min-height:0!important;height:100%!important;max-height:none!important;align-items:stretch!important;overflow:hidden!important}
-html[data-theme] dialog.pp-homework-review[open]>.pp-homework-content>.mb-builder.mb-student-preview>.mb-preview-workspace>.mb-student-card{display:flex!important;flex-direction:column!important;align-self:stretch!important;height:100%!important;min-height:0!important;max-height:none!important;overflow:hidden!important;box-sizing:border-box!important}
-html[data-theme] dialog.pp-homework-review[open] .mb-builder.mb-student-preview .mb-student-card>.mb-student-body{flex:1 1 0!important;min-height:0!important;max-height:none!important;overflow:auto!important;overscroll-behavior:contain}
+/* Teacher review: one definite-width flex chain, one vertical exercise scrollport.
+   Inline-size containment on the React root must not shrink its intrinsic width.
+   Avoid nested percentage heights and grid tracks in this dialog. */
+html[data-theme] dialog.pp-homework-review[open]>.pp-homework-content,
+html[data-theme] dialog.pp-homework-review[open]>.pp-homework-content>.mb-builder.mb-student-preview,
+html[data-theme] dialog.pp-homework-review[open]>.pp-homework-content>.mb-builder.mb-student-preview>.mb-preview-workspace,
+html[data-theme] dialog.pp-homework-review[open]>.pp-homework-content>.mb-builder.mb-student-preview>.mb-preview-workspace>.mb-student-card{
+ display:flex!important;flex:1 1 0!important;flex-direction:column!important;
+ align-self:stretch!important;align-items:stretch!important;box-sizing:border-box!important;
+ width:100%!important;min-width:0!important;max-width:100%!important;
+ height:auto!important;min-height:0!important;max-height:none!important;
+ overflow:hidden!important;margin:0!important;
+}
+html[data-theme] dialog.pp-homework-review[open]>.pp-homework-content>.mb-builder.mb-student-preview{padding:0!important;gap:0!important}
+html[data-theme] dialog.pp-homework-review[open] .mb-builder.mb-student-preview .mb-student-card>.mb-student-body{flex:1 1 0!important;align-self:stretch!important;width:100%!important;min-width:0!important;min-height:0!important;max-height:none!important;box-sizing:border-box!important;overflow:auto!important;overscroll-behavior:contain}
 html[data-theme] dialog.pp-homework-review[open] .mb-student-card>.mb-preview-footer{flex:0 0 auto!important;position:static!important;margin-top:0!important}
 html[data-theme] dialog.pp-homework-review[open] .mb-student-card>.mb-preview-footer:has(.mb-preview-progress>button:nth-child(2)){display:grid!important;grid-template-columns:36px minmax(0,1fr) 36px!important;align-items:center!important}
 

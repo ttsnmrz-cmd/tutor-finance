@@ -517,6 +517,7 @@ try{
   document.body.append(review);review.showModal();
   const reviewBody=review.querySelector('.mb-student-body'),reviewBars=[...review.querySelectorAll('.mb-preview-footer')],reviewHost=review.querySelector('.pp-homework-content');
   const reviewBounds=reviewHost.getBoundingClientRect();
+  for(const node of review.querySelectorAll('.mb-student-preview,.mb-preview-workspace,.mb-student-card,.mb-student-body'))check(node.getBoundingClientRect().width>=reviewBounds.width-24,theme+' teacher review child width collapsed');
   check(reviewBody.getBoundingClientRect().height>Math.max(100,reviewBounds.height-200),theme+' teacher review exercise collapsed instead of filling the available height');
   check(reviewBars.every(bar=>getComputedStyle(bar).display!=='none'&&bar.getBoundingClientRect().height>0&&bar.getBoundingClientRect().top>=reviewBounds.top-2&&bar.getBoundingClientRect().bottom<=reviewBounds.bottom+2),theme+' teacher review navigation not visible');
   const reviewPositions=reviewBars.map(bar=>bar.getBoundingClientRect().top);
