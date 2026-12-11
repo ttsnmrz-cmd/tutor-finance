@@ -341,11 +341,10 @@ function ExercisePreviewSession({plan,selected,onBack,onEditSource,onNavigate,on
     saved=await next.load();if(!alive)return;
    }else setProgressStatus('saved');
    const state=snapshotReadOnly||client.isCompleted()?saved:client.resume()??saved;const storedDrafts=client.exportPending().map(draft=>JSON.stringify(draft));finishingDrafts.current=finishingDrafts.current.filter(draft=>!storedDrafts.includes(JSON.stringify(draft)));setLocalDraftAvailable(finishingDrafts.current.length>0||storedDrafts.length>0);const found=steps.findIndex(group=>group.some(b=>b.id===state.position));const next=studentMode?(found>=0?found:0):index;if(!studentMode)setStudentExercise(state.position??null);setRemoteAnswers(state.answers);setPassedSteps(state.passed);setIndex(next);lastState.current=JSON.stringify({answers:state.answers,position:studentMode?(steps[next]?.[0]?.id??null):null,passed:state.passed});setHydrated(true);}).catch(()=>{if(alive)setProgressStatus('load-error');});
-  const reconnect=()=>{if(!snapshotReadOnly&&(sharedTransport.current||client.hasPending()))void client.retry();};
   const disconnect=()=>sharedTransport.current?.disconnect();
-  const visibility=()=>{if(document.hidden)disconnect();else reconnect();};
-  window.addEventListener('online',reconnect);window.addEventListener('offline',disconnect);document.addEventListener('visibilitychange',visibility);
-  return()=>{alive=false;sharedTransport.current?.close();sharedTransport.current=null;transport.current=null;window.removeEventListener('online',reconnect);window.removeEventListener('offline',disconnect);document.removeEventListener('visibilitychange',visibility);};
+  const visibility=()=>{if(document.hidden)disconnect();};
+  window.addEventListener('offline',disconnect);document.addEventListener('visibilitychange',visibility);
+  return()=>{alive=false;sharedTransport.current?.close();sharedTransport.current=null;transport.current=null;window.removeEventListener('offline',disconnect);document.removeEventListener('visibilitychange',visibility);};
  },[serverEnabled,liveSessionId,snapshotId,studentId,token,retryLoad,snapshotReadOnly]);
  useLayoutEffect(()=>{
   if(!serverEnabled||!hydrated||snapshotReadOnly)return;
@@ -356,11 +355,32 @@ function ExercisePreviewSession({plan,selected,onBack,onEditSource,onNavigate,on
  const currentProgress=useRef<ProgressState>({answers:remoteAnswers,position:studentMode?(block?.id??null):null,passed:passedSteps});
  currentProgress.current={answers:remoteAnswers,position:studentMode?(block?.id??null):null,passed:passedSteps};
  useEffect(()=>{
-  if(!serverEnabled||!hydrated||snapshotReadOnly)return;
-  let alive=true;let timer:ReturnType<typeof setTimeout>;
+  if(!serverEnabled||!hydrated||snapshotReadOnly||finished)return;
+  let alive=true;
+  let running=false;
+  let catchUp=false;
+  let timer:ReturnType<typeof setTimeout>;
+  const canPoll=()=>alive&&!document.hidden&&navigator.onLine!==false;
+  const schedule=(delay:number)=>{
+   clearTimeout(timer);
+   if(canPoll()&&!running)timer=setTimeout(poll,delay);
+  };
+  const wake=()=>{
+   clearTimeout(timer);
+   catchUp=canPoll();
+   if(catchUp&&!running)schedule(0);
+  };
   const poll=async()=>{
+   if(!canPoll())return;
+   running=true;
+   const recovering=catchUp;
+   catchUp=false;
    try{
     const client=transport.current;
+    if(recovering&&client&&(sharedTransport.current||client.hasPending())){
+     await client.retry();
+     if(sharedTransport.current===client||!canPoll())return;
+    }
     const before=JSON.stringify(currentProgress.current);
     const next=await client?.refresh(()=>alive&&client===transport.current&&before===lastState.current&&before===JSON.stringify(currentProgress.current));
     if(!alive||!next||client!==transport.current)return;
@@ -370,11 +390,20 @@ function ExercisePreviewSession({plan,selected,onBack,onEditSource,onNavigate,on
     lastState.current=JSON.stringify(state);
     setRemoteAnswers(state.answers);setPassedSteps(state.passed);
    }catch{/* Local save status remains authoritative; retry polling. */}
-   finally{if(alive)timer=setTimeout(poll,1500);}
+   finally{running=false;schedule(catchUp?0:1500);}
   };
-  timer=setTimeout(poll,1500);
-  return()=>{alive=false;clearTimeout(timer);};
- },[serverEnabled,hydrated,snapshotReadOnly]);
+  document.addEventListener('visibilitychange',wake);
+  window.addEventListener('online',wake);
+  window.addEventListener('offline',wake);
+  schedule(1500);
+  return()=>{
+   alive=false;
+   clearTimeout(timer);
+   document.removeEventListener('visibilitychange',wake);
+   window.removeEventListener('online',wake);
+   window.removeEventListener('offline',wake);
+  };
+ },[serverEnabled,hydrated,snapshotReadOnly,finished]);
  useEffect(()=>{if(!serverEnabled)return;const warn=(e:BeforeUnloadEvent)=>{if(transport.current?.hasPending()||finishingDrafts.current.length){e.preventDefault();e.returnValue='';}};window.addEventListener('beforeunload',warn);return()=>window.removeEventListener('beforeunload',warn);},[serverEnabled]);
  // A fresh completion request is acknowledged only after this student's local queue drains.
  useEffect(()=>{
