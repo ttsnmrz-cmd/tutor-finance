@@ -86,8 +86,8 @@ function renderMaterialDropdown(select,sections,plans,order,{homeworkSections=nu
  select.parentElement.querySelector('.pp-material-dropdown')?.remove();
  const en=document.documentElement.lang!=='ru',tr=(enText,ruText)=>en?enText:ruText;
  const root=document.createElement('div');root.className='pp-material-dropdown';
- const search=document.createElement('input');search.type='search';search.placeholder=tr('Search materials…','Поиск материала…');search.setAttribute('aria-label',search.placeholder);
- const tree=document.createElement('div');tree.className='pp-material-tree';tree.setAttribute('role','group');tree.setAttribute('aria-label',tr('Material library','Библиотека материалов'));
+ const search=document.createElement('input');search.type='search';search.placeholder=(homeworkSections&&window.ppSharedMessage?.('materials.searchPlaceholder'))||tr('Search materials…','Поиск материала…');search.setAttribute('aria-label',search.placeholder);
+ const tree=document.createElement('div');tree.className='pp-material-tree';tree.setAttribute('role','group');tree.setAttribute('aria-label',(homeworkSections&&window.ppSharedMessage?.('materials.library'))||tr('Material library','Библиотека материалов'));
  const current=document.createElement('div');current.className='pp-material-current';current.setAttribute('role','status');
  const expanded=new Set(),expandedMaterials=new Set(),folders=new Map(sections.map(f=>[String(f.id),f]));
  const planIdFor=value=>{if(!homeworkSections)return value;try{return String(JSON.parse(value)[0]);}catch{return '';}};
@@ -102,14 +102,14 @@ function renderMaterialDropdown(select,sections,plans,order,{homeworkSections=nu
  openAncestors(select.value);
  const titleOf=p=>p.body?.title||tr('Untitled','Без названия');
  function choose(id){if(!options.has(id))return;select.value=id;openAncestors(id);select.dispatchEvent(new Event('change',{bubbles:true}));updateSelection();}
- function updateSelection(){for(const b of tree.querySelectorAll('[data-plan-id]'))b.setAttribute('aria-pressed',String(b.dataset.planId===select.value));current.textContent=tr('Selected: ','Выбрано: ')+(select.value?(options.get(select.value)?.text||''):(homeworkSections?options.get('')?.text||'':tr('No material','Без материала')));}
+ function updateSelection(){for(const b of tree.querySelectorAll('[data-plan-id]'))b.setAttribute('aria-pressed',String(b.dataset.planId===select.value));current.textContent=((homeworkSections&&window.ppSharedMessage?.('homework.selectedMaterial'))||tr('Selected: ','Выбрано: '))+(select.value?(options.get(select.value)?.text||''):(homeworkSections?options.get('')?.text||'':tr('No material','Без материала')));}
  function material(parent,p,section=null){
   const expandable=!!(homeworkSections&&p&&!section);
   const id=section?JSON.stringify([p.id,section.id]):p?String(p.id):'',b=document.createElement('button');b.type='button';b.className=expandable?'pp-material-tree-toggle':'pp-material-tree-option';if(!expandable)b.dataset.planId=id;
   const spacer=document.createElement('span');spacer.className='pp-material-tree-chevron';spacer.setAttribute('aria-hidden','true');
   const icon=document.createElement('span');icon.className='pp-material-tree-icon';icon.setAttribute('aria-hidden','true');icon.innerHTML=p?'<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h6"/></svg>':'<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="7"/></svg>';
-  const label=document.createElement('span');label.className='pp-material-tree-title';label.textContent=section?section.name||'Homework':p?(p.library_number===undefined?'':p.library_number+'. ')+titleOf(p):tr('No material (choose later)','Без материала (выбрать позже)');b.append(spacer,icon,label);
-  if(p&&!section){const badge=document.createElement('span');badge.className='pp-material-tree-badge';badge.textContent=p.body?.readiness==='ready'?tr('Ready','Готово'):tr('Draft','Черновик');b.append(badge);}
+  const label=document.createElement('span');label.className='pp-material-tree-title';label.textContent=section?section.name||window.ppSharedMessage?.('students.homework')||tr('Homework','Домашняя работа'):p?(p.library_number===undefined?'':p.library_number+'. ')+titleOf(p):tr('No material (choose later)','Без материала (выбрать позже)');b.append(spacer,icon,label);
+  if(p&&!section){const badge=document.createElement('span');badge.className='pp-material-tree-badge';badge.textContent=p.body?.readiness==='ready'?((homeworkSections&&window.ppSharedMessage?.('builder.ready'))||tr('Ready','Готово')):((homeworkSections&&window.ppSharedMessage?.('builder.draft'))||tr('Draft','Черновик'));b.append(badge);}
   if(expandable){
    const group=document.createElement('div'),content=document.createElement('div');group.className='pp-material-tree-folder';content.className='pp-material-tree-children';
    const setOpen=open=>{content.hidden=!open;b.setAttribute('aria-expanded',String(open));spacer.textContent=open?'⌄':'›';};
@@ -140,7 +140,7 @@ function renderMaterialDropdown(select,sections,plans,order,{homeworkSections=nu
   for(const f of children.get('')||[])visit(tree,f);
   for(const f of sections)if(!visited.has(String(f.id)))visit(tree,f);
   for(const p of planByFolder.get('')||[])if(matches(p))material(tree,p);
-  if(q&&!plans.some(matches)){const msg=document.createElement('p');msg.textContent=tr('No matching materials.','Материалы не найдены.');tree.append(msg);}
+  if(q&&!plans.some(matches)){const msg=document.createElement('p');msg.textContent=(homeworkSections&&window.ppSharedMessage?.('homework.noMatchingMaterials'))||tr('No matching materials.','Материалы не найдены.');tree.append(msg);}
   updateSelection();
  }
  search.addEventListener('input',render);root.append(search,tree,current);select.hidden=true;select.style.display='none';select.after(root);render();
