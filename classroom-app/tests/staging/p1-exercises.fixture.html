@@ -1592,6 +1592,47 @@ try{
   mount(React.createElement(ExercisePreview,{key:'untitled-vocab',plan:plan(untitled),selected:untitled.id,scopeKey:'untitled-vocab',onBack:()=>{}}));
   check(!holder.querySelector('.mb-combined-element h2.mb-preview-instruction')&&holder.querySelector('.mb-vocab-trainer-launch button.primary'),'untitled vocabulary lost actions or gained heading');
  }
+ // Common exercise chrome follows Builder order even when a private note exists.
+ {
+  const noteText='Private script for teacher only';
+  const cases=[
+   {...base,id:'heading-media',type:'video',title:'Listening — The Last Train',content:'Listen to the announcement.',items:[],externalMedia:[{id:'audio-heading',kind:'audio',url:'https://example.invalid/audio.mp3',caption:''}],mediaContentIsText:true},
+   {...m2,id:'heading-match',content:'Match the phrases.'},
+   {...typed,id:'heading-gaps',title:'Complete the sentences'},
+   {...base,id:'heading-vocab',type:'text',choiceMode:'vocabulary_list',title:'Airport Transfers',content:'Listen and repeat.',items:[],vocabularyWords:[{word:'taxi rank',ipa:'',translation:'taxi stand'}]}
+  ];
+  for(const sample of cases){
+   const exercise={...sample,teacherNote:noteText};
+   for(const studentMode of [false,true]){
+    mount(React.createElement(ExercisePreview,{key:exercise.id+studentMode,plan:plan(exercise),selected:exercise.id,scopeKey:exercise.id+studentMode,studentMode,onBack:()=>{}}));
+    const part=await waitFor(()=>holder.querySelector('[data-preview-element="'+exercise.id+'"]'),'exercise heading fixture missing');
+    const heading=part.querySelector(':scope > h2.mb-preview-instruction'),note=part.querySelector(':scope > .mb-preview-teacher-note');
+    check(heading?.textContent===exercise.title&&heading===part.firstElementChild,'title not first: '+exercise.id);
+    if(studentMode){check(!note&&!part.textContent.includes(noteText),'private note leaked: '+exercise.id);}
+    else{
+     check(note===heading.nextElementSibling&&note.querySelector('.mb-teacher-note-summary')?.textContent===noteText,'teacher note not immediately after title: '+exercise.id);
+     const toggle=note.querySelector('button');
+     flushSync(()=>toggle.click());
+     check(heading===part.firstElementChild&&note.querySelector('.mb-teacher-note-text')?.textContent===noteText,'expanded note displaced heading: '+exercise.id);
+     flushSync(()=>toggle.click());
+    }
+    const body=part.closest('.mb-student-body'),scale=body.querySelector('.mb-preview-text-size');
+    for(const width of [360,760]){
+     body.style.width=width+'px';
+     for(const size of [100,120,140]){
+      body.dataset.previewTextSize=String(size);
+      check(Math.abs(heading.getBoundingClientRect().top-scale.getBoundingClientRect().top)<=20,'title not on A/A/A row: '+exercise.id);
+      if(note)check(note.getBoundingClientRect().top>=heading.getBoundingClientRect().bottom-1,'note overlaps heading: '+exercise.id);
+     }
+    }
+   }
+  }
+  const untitled={...cases[0],id:'heading-no-title',title:'',teacherNote:noteText};
+  mount(React.createElement(ExercisePreview,{key:untitled.id,plan:plan(untitled),selected:untitled.id,scopeKey:untitled.id,onBack:()=>{}}));
+  const part=await waitFor(()=>holder.querySelector('[data-preview-element="heading-no-title"]'),'untitled media missing');
+  check(!part.querySelector('h2.mb-preview-instruction')&&part.firstElementChild?.classList.contains('mb-preview-teacher-note'),'titleless exercise gained heading or lost note');
+  check(part.querySelector('.mb-media-preview'),'untitled media content missing');
+ }
  // Typed gaps accept case, optional final periods and whitespace, but not changed words or internal punctuation.
  const normalized={...typed,id:'normalized-typed',content:'__ / __ / __ / __ / __ / __ / __ / __',items:['Have been.','have left','works','can\'t','U.S. airport','work','Be ready.','what?'].map(expected=>({prompt:'',expected}))};
  const normalizedAnswers={0:'  HAVE   BEEN  ',1:' Have Left.  ',2:'work',3:'cant',4:'US airport',5:'   ',6:'be ready .',7:'what'};
