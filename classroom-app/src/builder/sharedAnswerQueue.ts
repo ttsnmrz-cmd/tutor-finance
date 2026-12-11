@@ -248,7 +248,7 @@ export function createSharedAnswerQueue(api:SharedAnswerApi,journal:AnswerJourna
    return {block,revision:next.revision,generation,answers:structuredClone(answers)};
   }catch{disconnect();return null;}
  }
- return {load,enqueue,flush,flushReady,sealText:releaseStage,refresh,check,disconnect,view,
+ return {observedRevision:()=>confirmed?.revision??null,load,enqueue,flush,flushReady,sealText:releaseStage,refresh,check,disconnect,view,
   isCheckCurrent(result:ConfirmedCheck){return !closed&&!storageFault&&!pending.length&&!running&&status==='saved'&&!!confirmed&&!confirmed.completed&&confirmed.revision===result.revision&&generation===result.generation;},
   close(){closed=true;credentials.clear();generation++;releaseStage();staging?.close();staging=null;}
  };

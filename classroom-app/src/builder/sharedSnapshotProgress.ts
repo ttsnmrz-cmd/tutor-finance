@@ -41,6 +41,7 @@ export function createSharedSnapshotProgress(supabase:Pick<SupabaseClient,'rpc'>
  }
  function disconnect(){mediaGeneration++;rpc.disconnect();queue.disconnect();}
  return {
+  observedRevision:queue.observedRevision,
   protocol:()=> 'shared-answers-v1',
   async load(){
    await queue.load();

@@ -166,6 +166,8 @@ function ExercisePreviewSession({plan,selected,onBack,onEditSource,onNavigate,on
  function setTeacherHints(value:boolean){if(studentMode)return;setSavedTeacherHints(value);try{localStorage.setItem(hintsKey,String(value));}catch{}}
  const [studentNavOpen,setStudentNavOpen]=useState(false),[followEnabled,setFollowEnabled]=useState(false),[studentExercise,setStudentExercise]=useState<string|null>(null),[fillerOpen,setFillerOpen]=useState(false),[fillerState,setFillerState]=useState<FillerState>(initialFillerState);
  const latestStudentPosition=useRef(0);
+ const notifySavedPosition=useRef<(()=>void)|null>(null);
+ const onStudentRevision=useRef<((revision:number|null)=>void)|null>(null);
  const lastPresence=useRef<number|null>(null);
  const [studentPresent,setStudentPresent]=useState(false);
  const currentExercise=useRef<string|null>(null);
@@ -313,7 +315,11 @@ function ExercisePreviewSession({plan,selected,onBack,onEditSource,onNavigate,on
   let storage:ProgressJournal|undefined;
   try{storage=createDurableProgressJournal(localStorage);}catch{}
   const scope={sessionId:liveSessionId,snapshotId,studentId,accessToken:token??undefined};
-  const onStatus=(status:'saving'|'saved'|'error'|'conflict')=>{if(alive)setProgressStatus(status);};
+  const onStatus=(status:'saving'|'saved'|'error'|'conflict')=>{
+   if(!alive)return;
+   setProgressStatus(status);
+   if(studentMode&&status==='saved')notifySavedPosition.current?.();
+  };
   const onRebase=(state:ProgressState)=>{
    if(!alive)return;
    const found=steps.findIndex(group=>group.some(b=>b.id===state.position));
@@ -359,6 +365,8 @@ function ExercisePreviewSession({plan,selected,onBack,onEditSource,onNavigate,on
   let alive=true;
   let running=false;
   let catchUp=false;
+  let hintedDuringRead=false;
+  let lastVersionedPosition=0;
   let timer:ReturnType<typeof setTimeout>;
   const canPoll=()=>alive&&!document.hidden&&navigator.onLine!==false;
   const schedule=(delay:number)=>{
@@ -370,9 +378,20 @@ function ExercisePreviewSession({plan,selected,onBack,onEditSource,onNavigate,on
    catchUp=canPoll();
    if(catchUp&&!running)schedule(0);
   };
+  onStudentRevision.current=revision=>{
+   if(studentMode)return;
+   lastVersionedPosition=revision===null?0:Date.now();
+   if(!canPoll())return;
+   if(revision===null)return;
+   const observed=transport.current?.observedRevision();
+   if(observed==null||revision<=observed)return;
+   if(running)hintedDuringRead=true;
+   else schedule(0);
+  };
   const poll=async()=>{
    if(!canPoll())return;
    running=true;
+   hintedDuringRead=false;
    const recovering=catchUp;
    catchUp=false;
    try{
@@ -390,7 +409,13 @@ function ExercisePreviewSession({plan,selected,onBack,onEditSource,onNavigate,on
     lastState.current=JSON.stringify(state);
     setRemoteAnswers(state.answers);setPassedSteps(state.passed);
    }catch{/* Local save status remains authoritative; retry polling. */}
-   finally{running=false;schedule(catchUp?0:1500);}
+   finally{
+    running=false;
+    const peerHasHints=lastVersionedPosition>0&&Date.now()-lastVersionedPosition<8000;
+    // Shared progress polling also renews the writer's short-lived permit.
+    const interval=peerHasHints&&!sharedTransport.current?4000:1500;
+    schedule(catchUp||hintedDuringRead?0:interval);
+   }
   };
   document.addEventListener('visibilitychange',wake);
   window.addEventListener('online',wake);
@@ -399,6 +424,7 @@ function ExercisePreviewSession({plan,selected,onBack,onEditSource,onNavigate,on
   return()=>{
    alive=false;
    clearTimeout(timer);
+   onStudentRevision.current=null;
    document.removeEventListener('visibilitychange',wake);
    window.removeEventListener('online',wake);
    window.removeEventListener('offline',wake);
@@ -506,8 +532,34 @@ function ExercisePreviewSession({plan,selected,onBack,onEditSource,onNavigate,on
  useEffect(()=>{if(studentMode&&liveSessionId&&!snapshotReadOnly&&block&&isGame(block))sendGame({type:'planned-game-request'});},[block?.id,studentMode,liveSessionId,snapshotReadOnly]);
  const sendAnswer=useCallback((key:string,value:unknown)=>{if(studentFinishRequest.current||snapshotReadOnly)return;if(sharedTransport.current){if(/^[^:]+:media:[^:]+$/.test(key))sharedTransport.current.publishMedia(key,value);return;}if(homework){if(homework.readOnly)return;const next={...homeworkAnswers.current,[key]:value};homeworkAnswers.current=next;setRemoteAnswers(next);homework.onChange(next,value===true&&/:(?:checked|imageGapChecked)$/.test(key));return;}setRemoteAnswers(old=>({...old,[key]:value}));if(!snapshotMode&&navChannel.current)void navChannel.current.send({type:'broadcast',event:'lesson-navigation',payload:{type:'live-answer',key,value}});},[homework,snapshotMode,snapshotReadOnly]);
  useEffect(()=>{followRef.current=followEnabled;},[followEnabled]);
- useEffect(()=>{if(!liveSessionId||snapshotReadOnly||(snapshotMode&&!hydrated))return;const channel=guardedClassroomChannel(liveSessionId,'lesson-navigation',studentMode,studentId);navChannel.current=channel;let connected=false;lastPresence.current=null;setStudentPresent(false);const publishPosition=()=>{if(connected&&currentExercise.current)void channel.send({type:'broadcast',event:'lesson-navigation',payload:{type:'student-position',exerciseId:currentExercise.current,snapshotId,studentId}});};channel.on('broadcast',{event:'lesson-navigation'},({payload})=>{if(!payload)return;if(typeof payload.type==='string'&&payload.type.startsWith('planned-game-')){receiveGame(payload);return;}if(snapshotMode&&payload.snapshotId&&payload.snapshotId!==snapshotId)return;if(studentMode&&payload.type==='request-student-position'){publishPosition();return;}if(!snapshotMode&&payload.type==='reset-exercise'&&typeof payload.id==='string'&&typeof payload.epoch==='string'){setRemoteAnswers(old=>({...Object.fromEntries(Object.entries(old).filter(([k])=>!k.startsWith(payload.id+':'))),[payload.id+':reset-epoch']:payload.epoch}));return;}if(!snapshotMode&&payload.type==='live-answer'&&typeof payload.key==='string'){setRemoteAnswers(old=>({...old,[payload.key]:payload.value}));return;}if(studentMode&&!studentFinishRequest.current&&payload.type==='teacher-position'&&payload.exerciseId&&payload.force!==false){setFillerOpen(false);const next=steps.findIndex(group=>group.some(b=>b.id===payload.exerciseId));if(next>=0)setIndex(next);}else if(studentMode&&payload.type==='filler'){setFillerState(payload.state||initialFillerState);setFillerOpen(!!payload.open);}else if(!studentMode&&payload.type==='bingo-turn'){setFillerState(old=>old.kind==='bingo'&&old.bingo&&payload.state?.bingo?.round===old.bingo.round?{...old,bingo:{...old.bingo,studentMarks:payload.state.bingo.studentMarks}}:old);}else if(!studentMode&&payload.type==='memory-turn'&&followRef.current){setFillerState(old=>{if(old.kind!=='memory'||!old.memory||!payload.state?.memory)return old;return {...old,memory:payload.state.memory};});}else if(!studentMode&&payload.type==='student-position'&&payload.exerciseId&&(!snapshotMode||payload.studentId===studentId)){latestStudentPosition.current=Date.now();setStudentExercise(payload.exerciseId);if(connected&&(!snapshotMode||(payload.snapshotId===snapshotId&&payload.studentId===studentId))){lastPresence.current=Date.now();setStudentPresent(true);}}}).subscribe(status=>{connected=status==='SUBSCRIBED';if(!connected){lastPresence.current=null;setStudentPresent(false);return;}if(studentMode){publishPosition();if(gamePlan.current.blocks.some(isGame))sendGame({type:'planned-game-request'});}else void channel.send({type:'broadcast',event:'lesson-navigation',payload:{type:'request-student-position',snapshotId}});});const heartbeat=studentMode?window.setInterval(publishPosition,2500):undefined;return()=>{connected=false;lastPresence.current=null;if(heartbeat!==undefined)window.clearInterval(heartbeat);navChannel.current=null;channel.close();};},[liveSessionId,studentMode,steps.length,snapshotMode,hydrated,snapshotReadOnly,snapshotId,studentId]);
- useEffect(()=>{if(snapshotMode&&!hydrated)return;const exerciseId=steps[safeIndex]?.[0]?.id;if(!exerciseId)return;if(progressKey)try{sessionStorage.setItem(progressKey+':exercise',exerciseId);}catch{}if(studentMode){try{if(!progressKey)sessionStorage.setItem(scopeKey+':exercise',exerciseId);}catch{}if(navChannel.current)void navChannel.current.send({type:'broadcast',event:'lesson-navigation',payload:{type:'student-position',exerciseId,snapshotId,studentId}});}else if(followEnabled&&navChannel.current){void navChannel.current.send({type:'broadcast',event:'lesson-navigation',payload:{type:'teacher-position',exerciseId,force:true,snapshotId}});}},[safeIndex,studentMode,scopeKey,steps.length,followEnabled,progressKey,hydrated,snapshotMode]);
+ useEffect(()=>{if(!liveSessionId||snapshotReadOnly||(snapshotMode&&!hydrated))return;const channel=guardedClassroomChannel(liveSessionId,'lesson-navigation',studentMode,studentId);navChannel.current=channel;let connected=false;lastPresence.current=null;setStudentPresent(false);
+  let sendingPosition=false;
+  let sentRevision:number|null=null;
+  let lastPositionAt=-Infinity;
+  let revisionTimer:ReturnType<typeof setTimeout>|undefined;
+  const publishPosition=()=>{
+   clearTimeout(revisionTimer);
+   revisionTimer=undefined;
+   if(!connected||sendingPosition||!currentExercise.current)return;
+   sendingPosition=true;
+   sentRevision=transport.current?.observedRevision()??null;
+   lastPositionAt=performance.now();
+   void channel.send({type:'broadcast',event:'lesson-navigation',payload:{
+    type:'student-position',exerciseId:currentExercise.current,snapshotId,studentId,progressRevision:sentRevision
+   }}).finally(()=>{
+    sendingPosition=false;
+    if(connected&&sentRevision!==(transport.current?.observedRevision()??null))notifySavedPosition.current?.();
+   });
+  };
+  if(studentMode)notifySavedPosition.current=()=>{
+   if(!connected||sendingPosition||revisionTimer!==undefined||sentRevision===(transport.current?.observedRevision()??null))return;
+   // Collapse bursts of acknowledged edits into the newest revision.
+   revisionTimer=setTimeout(publishPosition,Math.max(0,400-(performance.now()-lastPositionAt)));
+  };
+  channel.on('broadcast',{event:'lesson-navigation'},({payload})=>{if(!payload)return;if(typeof payload.type==='string'&&payload.type.startsWith('planned-game-')){receiveGame(payload);return;}if(snapshotMode&&payload.snapshotId&&payload.snapshotId!==snapshotId)return;if(studentMode&&payload.type==='request-student-position'){publishPosition();return;}if(!snapshotMode&&payload.type==='reset-exercise'&&typeof payload.id==='string'&&typeof payload.epoch==='string'){setRemoteAnswers(old=>({...Object.fromEntries(Object.entries(old).filter(([k])=>!k.startsWith(payload.id+':'))),[payload.id+':reset-epoch']:payload.epoch}));return;}if(!snapshotMode&&payload.type==='live-answer'&&typeof payload.key==='string'){setRemoteAnswers(old=>({...old,[payload.key]:payload.value}));return;}if(studentMode&&!studentFinishRequest.current&&payload.type==='teacher-position'&&payload.exerciseId&&payload.force!==false){setFillerOpen(false);const next=steps.findIndex(group=>group.some(b=>b.id===payload.exerciseId));if(next>=0)setIndex(next);}else if(studentMode&&payload.type==='filler'){setFillerState(payload.state||initialFillerState);setFillerOpen(!!payload.open);}else if(!studentMode&&payload.type==='bingo-turn'){setFillerState(old=>old.kind==='bingo'&&old.bingo&&payload.state?.bingo?.round===old.bingo.round?{...old,bingo:{...old.bingo,studentMarks:payload.state.bingo.studentMarks}}:old);}else if(!studentMode&&payload.type==='memory-turn'&&followRef.current){setFillerState(old=>{if(old.kind!=='memory'||!old.memory||!payload.state?.memory)return old;return {...old,memory:payload.state.memory};});}else if(!studentMode&&payload.type==='student-position'&&payload.exerciseId&&(!snapshotMode||payload.studentId===studentId)){latestStudentPosition.current=Date.now();setStudentExercise(payload.exerciseId);if(connected&&(!snapshotMode||(payload.snapshotId===snapshotId&&payload.studentId===studentId))){lastPresence.current=Date.now();setStudentPresent(true);
+     if(snapshotMode)onStudentRevision.current?.(Number.isSafeInteger(payload.progressRevision)&&payload.progressRevision>=0?payload.progressRevision:null);}}}).subscribe(status=>{connected=status==='SUBSCRIBED';if(!connected){lastPresence.current=null;setStudentPresent(false);onStudentRevision.current?.(null);return;}if(studentMode){publishPosition();if(gamePlan.current.blocks.some(isGame))sendGame({type:'planned-game-request'});}else void channel.send({type:'broadcast',event:'lesson-navigation',payload:{type:'request-student-position',snapshotId}});});const heartbeat=studentMode?window.setInterval(()=>{if(performance.now()-lastPositionAt>=1000)publishPosition();},snapshotMode?4000:2500):undefined;
+  return()=>{connected=false;notifySavedPosition.current=null;clearTimeout(revisionTimer);lastPresence.current=null;if(heartbeat!==undefined)window.clearInterval(heartbeat);navChannel.current=null;channel.close();};},[liveSessionId,studentMode,steps.length,snapshotMode,hydrated,snapshotReadOnly,snapshotId,studentId]);
+ useEffect(()=>{if(snapshotMode&&!hydrated)return;const exerciseId=steps[safeIndex]?.[0]?.id;if(!exerciseId)return;if(progressKey)try{sessionStorage.setItem(progressKey+':exercise',exerciseId);}catch{}if(studentMode){try{if(!progressKey)sessionStorage.setItem(scopeKey+':exercise',exerciseId);}catch{}if(navChannel.current)void navChannel.current.send({type:'broadcast',event:'lesson-navigation',payload:{type:'student-position',exerciseId,snapshotId,studentId,progressRevision:transport.current?.observedRevision()??null}});}else if(followEnabled&&navChannel.current){void navChannel.current.send({type:'broadcast',event:'lesson-navigation',payload:{type:'teacher-position',exerciseId,force:true,snapshotId}});}},[safeIndex,studentMode,scopeKey,steps.length,followEnabled,progressKey,hydrated,snapshotMode]);
  function bringStudentHere(){const exerciseId=steps[safeIndex]?.[0]?.id;if(!exerciseId||!navChannel.current)return;void navChannel.current.send({type:'broadcast',event:'lesson-navigation',payload:{type:'teacher-position',exerciseId,force:true,snapshotId}});}
  function syncFiller(open:boolean,state=fillerState){if(navChannel.current)void navChannel.current.send({type:'broadcast',event:'lesson-navigation',payload:{type:'filler',open,state}});}
  useEffect(()=>{if(!studentMode&&fillerOpen&&(fillerState.kind==='memory'||fillerState.kind==='bingo'))syncFiller(true,fillerState);},[fillerState,fillerOpen,followEnabled,studentMode]);

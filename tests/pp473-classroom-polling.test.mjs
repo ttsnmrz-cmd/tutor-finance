@@ -42,7 +42,7 @@ for(const studentMode of [true,false]){
   let pending=true;
   const client={hasPending:()=>pending,retry:async()=>{retries++;},hasWritesPending:()=>pending,refresh:async allow=>{assert.equal(allow(),true);reads++;return {...state,answers:{fromServer:'value'}};}};
   let dispose;
-  env.run(effectSource,{useEffect:fn=>{dispose=fn();},serverEnabled:true,hydrated:true,snapshotReadOnly:false,finished:false,transport:{current:client},sharedTransport:{current:null},currentProgress:{current:state},lastState:{current:JSON.stringify(state)},studentMode,latestStudentPosition:{current:0},setStudentExercise:()=>{},setRemoteAnswers:()=>applied++,setPassedSteps:()=>{}});
+  env.run(effectSource,{onStudentRevision:{current:null},useEffect:fn=>{dispose=fn();},serverEnabled:true,hydrated:true,snapshotReadOnly:false,finished:false,transport:{current:client},sharedTransport:{current:null},currentProgress:{current:state},lastState:{current:JSON.stringify(state)},studentMode,latestStudentPosition:{current:0},setStudentExercise:()=>{},setRemoteAnswers:()=>applied++,setPassedSteps:()=>{}});
   // The actual effect hands cleanup to React.
   void dispose;
   await env.advance(1500);
@@ -67,6 +67,29 @@ for(const studentMode of [true,false]){
   assert.equal(reads,3);
  });
 }
+test('teacher reads immediately on a new learner revision and reconciles missed hints',async()=>{
+ const env=environment(),hint={current:null};
+ const state={answers:{},position:null,passed:[]};
+ let serverRevision=1,observed=1,reads=0,dispose;
+ const client={observedRevision:()=>observed,hasPending:()=>false,hasWritesPending:()=>false,refresh:async()=>{reads++;observed=serverRevision;return state;}};
+ env.run(effectSource,{useEffect:fn=>{dispose=fn();},onStudentRevision:hint,serverEnabled:true,hydrated:true,snapshotReadOnly:false,finished:false,transport:{current:client},sharedTransport:{current:null},currentProgress:{current:state},lastState:{current:JSON.stringify(state)},studentMode:false,latestStudentPosition:{current:0},setStudentExercise:()=>{},setRemoteAnswers:()=>{},setPassedSteps:()=>{}});
+ hint.current(1);
+ await env.advance(4500);
+ assert.equal(reads,1);
+ serverRevision=2;hint.current(2);hint.current(2);
+ await env.advance(0);
+ assert.equal(observed,2);assert.equal(reads,2);
+ hint.current(1);hint.current(2);
+ await env.advance(0);
+ assert.equal(reads,2);
+ serverRevision=3;
+ await env.advance(4000);
+ assert.equal(observed,3);
+ env.visible(false);serverRevision=4;hint.current(4);
+ await env.advance(10000);assert.equal(observed,3);
+ env.visible(true);await env.advance(0);assert.equal(observed,4);
+ dispose();assert.equal(hint.current,null);
+});
 test('stop both overlay readers without rearming in-flight requests',async()=>{
  const env=environment();
  const poll=env.run(timerSource+'\nreturn ppPollConnected;');
