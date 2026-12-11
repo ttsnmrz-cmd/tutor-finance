@@ -860,7 +860,7 @@ html[data-theme="light"] :is(dialog.mb-dialog,dialog.ml-dialog) :is(input,select
 [data-classroom-root] .mb-preview-top button{min-height:32px!important;padding:6px 10px!important}
 [data-classroom-root] .mb-preview-workspace{margin:0!important;gap:12px!important}
 [data-classroom-root] .mb-student-body{padding:18px 24px!important}
-[data-classroom-root] .mb-preview-teacher-note{margin:0 0 16px!important;padding:12px 16px!important}
+[data-classroom-root] .mb-preview-teacher-note:not(.mb-preview-teacher-note-foldable){margin:0 0 16px!important;padding:12px 16px!important}
 [data-classroom-root] .mb-preview-footer{padding:8px 14px!important}
 @media(max-width:700px){[data-classroom-root] .mb-student-body{padding:12px!important}[data-classroom-root] .mb-preview-heading-row h1{font-size:17px!important}}
 

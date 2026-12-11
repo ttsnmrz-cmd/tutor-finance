@@ -32,7 +32,7 @@ test('student initial loader covers header and all initial quick actions, includ
   ppLoadAppearance:async()=>{},ensureStudentPortalLayout:()=>events.push('header ready'),
   openStudentCabinet:async()=>events.push('cabinet ready'),refreshPublicHomework:async()=>{events.push('homework pending');await homework;events.push('homework ready');},
   updatePublicJoinButton:()=>events.push('join ready'),setPublicQuickActionsLoading:value=>events.push('actions '+value),
-  restorePublicHomework:async()=>{},sessionStorage:{getItem:()=>null},console
+  restorePublicHomework:async()=>{},sessionStorage:{getItem:()=>null},homeworkText:en=>en,ppAskDialog:async()=>{events.push('outdated link notice');return 'ok';},console
  };
  const run=runInNewContext(init+';initPublicStudent',context)();
  for(let i=0;i<20&&!events.includes('homework pending');i++)await Promise.resolve();
@@ -40,6 +40,8 @@ test('student initial loader covers header and all initial quick actions, includ
  resolveHomework();await run;
  assert.deepEqual(events.slice(3,7),['homework ready','join ready','actions false','loader removed']);
  assert.equal(context.publicLiveStatusReady,true);
+ assert.equal(nodes.get('public-error')?.textContent||'','');
+ assert.ok(events.includes('outdated link notice'),'outdated student link must notify without breaking initial load');
 });
 test('unknown initial live status reserves a non-interactive placeholder until a successful result',()=>{
  const update=source.slice(source.indexOf('function updatePublicJoinButton(){'),source.indexOf('let publicJoinPolling=false;'));
