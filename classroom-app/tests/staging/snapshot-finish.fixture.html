@@ -16,6 +16,7 @@ if(role){
  createRoot(document.querySelector('#target')).render(React.createElement(ExercisePreview,{plan,selected:'first',onBack:()=>{},scopeKey:role==='student'?'student:session:snapshot:learner':'live-snapshot:snapshot:learner',studentMode:role==='student',liveSessionId:'session',onFinished:()=>{parent.fixtureFinished=true;}}));
 }else{
  const channels=new Map(),events=new Map(),topicAttempts=new Map();
+ let teacherReads=0;
  let state={revision:0,state:{answers:{},position:null,passed:[]}},offline=false,status='active',ack=null,ackCalls=0,finishCalls=0,delayTeacherPosition=false,dropTeacherPosition=false;
  window.fixtureChannel=topic=>{
   let callback,subscribed=false;const channel={on(_type,_filter,fn){callback=fn;return this;},subscribe(fn){subscribed=true;if(!channels.has(topic))channels.set(topic,new Set());channels.get(topic).add(this);queueMicrotask(()=>fn?.('SUBSCRIBED'));return this;},async send(message){for(const other of channels.get(topic)||[])if(other!==this)other.receive(message);return 'ok';},receive(message){if(subscribed)queueMicrotask(()=>callback?.({payload:structuredClone(message.payload)}));},close(){subscribed=false;channels.get(topic)?.delete(this);}};return channel;
@@ -41,7 +42,7 @@ if(role){
    return {data:event?.recipient===who?event.payload:null};
   }
   if(name==='get_teacher_calendar_session_notes')return {data:{plain:'',html:''}};
-  if(name==='get_snapshot_progress_with_status')return {data:{...structuredClone(state),status}};
+  if(name==='get_snapshot_progress_with_status'){if(who==='teacher')teacherReads++;return {data:{...structuredClone(state),status}};}
   if(name==='save_snapshot_progress'){
    if(offline&&who==='student')return {error:{code:'offline'}};
    if(status!=='active'||p.p_revision!==state.revision)return {error:{code:'PT409'}};
@@ -82,6 +83,16 @@ if(role){
   if(doc(teacher).querySelector('.mb-snapshot-save-state'))throw Error('ordinary teacher save status was rendered');
   await until(()=>doc(teacher)?.querySelector('[data-student-presence="online"]')||[...events.values()].some(e=>e.payload.type==='student-position'),'student position did not reach teacher');
   await until(()=>doc(teacher).querySelector('.mb-student-presence[data-present="true"]'),'student presence did not become active');
+  const beforeIdle=teacherReads;
+  await sleep(6500);
+  const idleReads=teacherReads-beforeIdle;
+  if(idleReads>2||idleReads<1)throw Error('Unexpected teacher progress reads in 6.5s of idle time: '+idleReads);
+  const beforeEdit=teacherReads;
+  await until(()=>teacherReads>beforeEdit,'no recovery poll while idle');
+  const editAt=performance.now();
+  type(student,'live');
+  await until(()=>doc(teacher).querySelector('.mb-typed-gap-preview input')?.value==='live','teacher missed the saved answer',1300);
+  window.fixtureSyncMeasurement={idleReads,editToDisplayMs:Math.round(performance.now()-editAt)};
   follow().click();
   delayTeacherPosition=true;
   step(teacher,1).click();
@@ -175,7 +186,7 @@ if(role){
   await until(()=>status==='completed'&&window.fixtureFinished,'confirmed offline fallback failed',14000);
   if(doc(teacherOnly).querySelector('dialog[open]'))throw Error('offline fallback required a second confirmation');
   if(state.revision!==savedRevision||finishCalls!==2)throw Error('fallback changed server progress or finished twice');
-  result.textContent='PASS joint lesson: Follow me, Bring here, text marker, no Pointer traffic, cancellation before saving, retry, reload, one-confirmation online and offline finish';
+  result.textContent='PASS '+JSON.stringify(window.fixtureSyncMeasurement)+' joint lesson: Follow me, Bring here, text marker, no Pointer traffic, cancellation before saving, retry, reload, one-confirmation online and offline finish';
  }catch(error){result.textContent='FAIL '+error.message;}
 }
 </script>

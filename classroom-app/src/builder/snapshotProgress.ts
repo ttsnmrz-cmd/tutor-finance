@@ -163,7 +163,7 @@ export function createSnapshotProgress(supabase:Pick<SupabaseClient,'rpc'>,scope
   if(heldDraft&&held.size){heldDraft=overlayGroups(state,heldDraft,held);journal();return heldDraft;}
   return state;
  }
- return {load,refresh,protocol:()=>protocol,exportPending(){
+ return {load,refresh,observedRevision:()=>revision,protocol:()=>protocol,exportPending(){
   if(revision===null)return [];
   const records:unknown[]=[];
   try{
