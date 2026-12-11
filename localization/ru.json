@@ -840,5 +840,7 @@
   "homework.materialAndSection": "Материал и секция",
   "homework.noEligibleMaterials": "Нет сохранённых секций Homework с упражнениями",
   "homework.noMatchingMaterials": "Материалы не найдены.",
-  "homework.selectedMaterial": "Выбрано: "
+  "homework.selectedMaterial": "Выбрано: ",
+  "game.studentReady": "Ученик готов",
+  "game.studentNotReady": "Ждём ученика"
 }

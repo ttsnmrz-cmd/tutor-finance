@@ -840,5 +840,7 @@
   "homework.materialAndSection": "Material and section",
   "homework.noEligibleMaterials": "No saved Homework sections with exercises",
   "homework.noMatchingMaterials": "No matching materials.",
-  "homework.selectedMaterial": "Selected: "
+  "homework.selectedMaterial": "Selected: ",
+  "game.studentReady": "Student ready",
+  "game.studentNotReady": "Waiting for student"
 }

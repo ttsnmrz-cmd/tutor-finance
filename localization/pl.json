@@ -840,5 +840,7 @@
   "homework.materialAndSection": "Materiał i sekcja",
   "homework.noEligibleMaterials": "Brak zapisanych sekcji z zadaniami domowymi",
   "homework.noMatchingMaterials": "Nie znaleziono materiałów.",
-  "homework.selectedMaterial": "Wybrano: "
+  "homework.selectedMaterial": "Wybrano: ",
+  "game.studentReady": "Uczeń gotowy",
+  "game.studentNotReady": "Czekamy na ucznia"
 }

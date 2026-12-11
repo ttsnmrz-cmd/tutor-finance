@@ -843,7 +843,9 @@
       "homework.materialAndSection": "Material and section",
       "homework.noEligibleMaterials": "No saved Homework sections with exercises",
       "homework.noMatchingMaterials": "No matching materials.",
-      "homework.selectedMaterial": "Selected: "
+      "homework.selectedMaterial": "Selected: ",
+      "game.studentReady": "Student ready",
+      "game.studentNotReady": "Waiting for student"
     },
     "ru": {
       "navigation.dashboard": "Главная",
@@ -1687,7 +1689,9 @@
       "homework.materialAndSection": "Материал и секция",
       "homework.noEligibleMaterials": "Нет сохранённых секций Homework с упражнениями",
       "homework.noMatchingMaterials": "Материалы не найдены.",
-      "homework.selectedMaterial": "Выбрано: "
+      "homework.selectedMaterial": "Выбрано: ",
+      "game.studentReady": "Ученик готов",
+      "game.studentNotReady": "Ждём ученика"
     },
     "pl": {
       "navigation.dashboard": "Pulpit",
@@ -2531,7 +2535,9 @@
       "homework.materialAndSection": "Materiał i sekcja",
       "homework.noEligibleMaterials": "Brak zapisanych sekcji z zadaniami domowymi",
       "homework.noMatchingMaterials": "Nie znaleziono materiałów.",
-      "homework.selectedMaterial": "Wybrano: "
+      "homework.selectedMaterial": "Wybrano: ",
+      "game.studentReady": "Uczeń gotowy",
+      "game.studentNotReady": "Czekamy na ucznia"
     }
   };
   // END GENERATED SHARED MESSAGES
