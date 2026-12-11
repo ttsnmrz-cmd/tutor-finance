@@ -32,7 +32,7 @@ import {PreviewControls,PreviewNotes,PreviewSelectionActions} from './PreviewWor
 import {flushLiveNotes} from './liveNoteSaving';
 import {NotesWidthHandle} from './NotesWidthHandle';
 import {ui,t,useLanguage,getLanguage} from '../i18n';
-import {FormattedText,formatOf,ChoiceLabelText,teacherNoteDisplayText} from './textFormatting';
+import {FormattedText,formatOf,ChoiceLabelText,teacherNoteDisplayText,teacherNotePreviewHtml} from './textFormatting';
 import {exerciseLabel} from './commands';
 import {orderedPreviewBlocks,groupPreviewBlocks} from './exerciseGrouping';
 import {buildPacePlan,livePaceTiming,type CalendarLessonTiming} from '../planning/lessonPace';
@@ -596,15 +596,18 @@ export function ExerciseInstructions({block}:{block:Block}){
  </div>;
 }
 
-/** Teacher-only, local disclosure. Use canonical plain text; never render answer controls or write shared state. */
+/** Teacher-only local disclosure. Static sanitized formatting; no answer controls or shared writes. */
 export function TeacherNoteText({block}:{block:Block}){
  const [open,setOpen]=useState(false);
  const raw=block.teacherNote||'';
- const value=teacherNoteDisplayText(raw,formatOf(block,'teacherNote',raw));
+ const html=formatOf(block,'teacherNote',raw);
+ const value=teacherNoteDisplayText(raw,html);
+ const rich=open?teacherNotePreviewHtml(raw,html):undefined;
  if(!value)return null;
- return <aside className="mb-preview-teacher-note mb-preview-teacher-note-foldable" aria-label={t('exercise.teacherNote')}>
+ return <aside className="mb-preview-teacher-note mb-preview-teacher-note-foldable" data-note-expanded={open?'true':undefined} aria-label={t('exercise.teacherNote')}>
   <button type="button" className="mb-preview-teacher-note-toggle mb-teacher-note-toggle" aria-expanded={open} aria-label={t('exercise.teacherNote')} title={t('exercise.teacherNote')} onClick={()=>setOpen(v=>!v)}>
-   <span className="mb-preview-teacher-note-heading"><span className="mb-teacher-note-icon" aria-hidden="true"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M8 3h13v13h-9M15 7h3m-3 4h3M3 21v-4a4 4 0 0 1 4-4h5l4-4"/><circle cx="7" cy="8" r="3"/></svg></span>{open?<span className="mb-teacher-note-text">{value}</span>:<span className="mb-teacher-note-summary">{value.replace(/\s+/g,' ')}</span>}</span>
+   <span className="mb-preview-teacher-note-heading"><span className="mb-teacher-note-icon" aria-hidden="true"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M8 3h13v13h-9M15 7h3m-3 4h3M3 21v-4a4 4 0 0 1 4-4h5l4-4"/><circle cx="7" cy="8" r="3"/></svg></span>{!open&&<span className="mb-teacher-note-summary">{value.replace(/\s+/g,' ')}</span>}</span>
   </button>
+  {open&&(rich!==undefined?<div className="mb-teacher-note-text mb-teacher-note-rich" dangerouslySetInnerHTML={{__html:rich}}/>:<div className="mb-teacher-note-text">{value}</div>)}
  </aside>;
 }
