@@ -542,7 +542,7 @@ try{
     check(title.bottom<=date.top+1||title.right<=date.left+1,theme+' homework title overlaps date');
     check(row.scrollWidth<=row.clientWidth+1,theme+' homework row horizontal overflow');
    }
-   check(Math.abs(rows[0].children[1].getBoundingClientRect().right-rows[1].children[1].getBoundingClientRect().right)<2,theme+' homework dates misaligned');
+   const edge=hwHistory.getBoundingClientRect().width<=470?'left':'right';check(Math.abs(rows[0].children[1].getBoundingClientRect()[edge]-rows[1].children[1].getBoundingClientRect()[edge])<2,theme+' homework dates misaligned');
   }
   hwHistory.remove();
   const history=document.createElement('section');history.id='student-portal-lessons';history.innerHTML='<h2 hidden>Lessons & Notes</h2><div class="pp-history-split"><section data-history-column="lessons"><header class="pp-history-column-heading"><h3 class="text-xl font-bold">Lessons</h3></header><div class="pp-history-list"><button class="pp-student-lesson-row"><strong class="pp-note-title">Material title</strong><small class="pp-history-date">30 November 2026</small></button></div></section><section data-history-column="notes"><header class="pp-history-column-heading"><h3 class="text-xl font-bold"><svg class="pp-lesson-notes-icon" width="18" height="18"></svg>Teacher Notes</h3></header><div class="pp-history-list"><button class="pp-student-lesson-row"><strong class="pp-note-title">Material title</strong><small class="pp-history-excerpt">A long note that can be opened in full</small></button></div></section></div>';document.body.append(history);
