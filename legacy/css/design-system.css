@@ -7,8 +7,8 @@
   --pp-ui-radius-card: 16px;
   --pp-ui-radius-control: 12px;
   --pp-ui-gap: 16px;
-  --pp-ui-accent:#D99B26;
-  --pp-ui-accent-hover:#C48918;
+  --pp-ui-accent:var(--pp-action-mustard,#A66B00);
+  --pp-ui-accent-hover:var(--pp-action-mustard-hover,#8C5900);
   --pp-ui-focus:#a98fc5;
   --pp-ui-input-border:#e1d9e9;
 }
@@ -228,7 +228,7 @@ html[data-theme="dark"] #student-live-material .app-header.pp-student-live-heade
 }
 html:not([data-theme="dark"]) #teacher-app :is(.primary-btn,button[data-variant="primary"]) {
  background:var(--pp-ui-accent)!important;
- color:#1F242D!important;
+ color:var(--pp-action-mustard-ink,#fff)!important;
  border-color:var(--pp-ui-accent)!important;
 }
 html:not([data-theme="dark"]) #teacher-app :is(.primary-btn,button[data-variant="primary"]):hover {

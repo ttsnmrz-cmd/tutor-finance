@@ -1348,7 +1348,7 @@ try{
  check(Math.abs(reset.getBoundingClientRect().top-checkButton.getBoundingClientRect().top)<1,'reset and check not on same axis');
  for(const theme of ['light','dark']){
   document.documentElement.dataset.theme=theme;
-  check(getComputedStyle(reset).backgroundColor==='rgb(148, 100, 20)',theme+' reset not mustard');
+  check(getComputedStyle(reset).backgroundColor==='rgb(166, 107, 0)'&&getComputedStyle(reset).color==='rgb(255, 255, 255)',theme+' reset not approved mustard with white text');
   check(getComputedStyle(checkButton).backgroundColor==='rgb(78, 42, 132)',theme+' check not violet');
   const bar=reset.parentElement.getBoundingClientRect(),rr=reset.getBoundingClientRect(),cr=checkButton.getBoundingClientRect();
   check(Math.abs(rr.left-bar.left)<2&&Math.abs(cr.right-bar.right)<2,theme+' actions not at stable edges');

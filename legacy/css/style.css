@@ -22,8 +22,11 @@
   --text-color:#1F242D;
   --text-secondary:#6B7280;
   --primary-color:#4E2A84;
-  --cta-color:#D99B26;
-  --cta-hover:#C48918;
+  --pp-action-mustard:#A66B00;
+  --pp-action-mustard-hover:#8C5900;
+  --pp-action-mustard-ink:#fff;
+  --cta-color:var(--pp-action-mustard);
+  --cta-hover:var(--pp-action-mustard-hover);
   --primary-hover:#3D2169;
   --accent-soft:#F0F1F4;
   --border-color:#d9d9d9;
