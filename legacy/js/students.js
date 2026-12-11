@@ -1549,7 +1549,7 @@ async function renderNativeHomework(studentId){
  try{
   const rows=await db('/homework_assignments?select=id,title,status,assigned_at,instructions,material_plan_id,section_id,material_snapshot&unassigned_at=is.null&student_id=eq.'+encodeURIComponent(studentId)+'&order=assigned_at.desc',{headers});
   if(!panel.isConnected)return;
-  panel.innerHTML='<div class="native-section-heading"><h3>'+tr('Homework','Домашняя работа')+'</h3><button type="button" class="native-add-button" style="color:#fff!important" data-assign>+ '+tr('Assign homework','Назначить')+'</button></div><div class="native-history-scroll">'+(rows.map(r=>'<div style="display:flex;gap:8px;align-items:center"><button style="flex:1" type="button" data-homework-id="'+esc(r.id)+'" class="native-history-row pp-homework-row" style="display:grid!important;grid-template-columns:minmax(0,1fr) auto auto!important;gap:12px!important;text-align:left!important;align-items:center!important;padding:12px!important"><strong style="text-align:left;overflow-wrap:anywhere">'+esc(r.title)+'</strong><span>'+esc(String(r.assigned_at).slice(0,10))+'</span><span style="justify-self:end;font-size:11px;font-weight:600;padding:3px 8px;border:1px solid currentColor;border-radius:7px;color:'+({assigned:'#96701d',in_progress:'#7860ae',submitted:'#3978ad',reviewed:'#36834f',returned:'#bd6445'}[r.status]||'inherit')+'">'+esc(({assigned:tr('Assigned','Назначено'),in_progress:tr('In progress','В процессе'),submitted:tr('Submitted','Сдано'),reviewed:tr('Reviewed','Проверено'),returned:tr('Returned','На исправлении')})[r.status]||r.status)+'</span></button><button type="button" data-manage="'+esc(r.id)+'">⋯</button></div>').join('')||'<p class="native-history-empty">'+tr('No homework assigned','Нет домашних заданий')+'</p>')+'</div>';
+  panel.innerHTML='<div class="native-section-heading"><h3>'+tr('Homework','Домашняя работа')+'</h3><button type="button" class="native-add-button" style="color:#fff!important" data-assign>+ '+tr('Assign homework','Назначить')+'</button></div><div class="native-history-scroll">'+(rows.map(r=>'<div class="pp-homework-list-row"><button type="button" data-homework-id="'+esc(r.id)+'" class="native-history-row pp-homework-row"><strong class="pp-homework-title">'+esc(r.title)+'</strong><span class="pp-homework-date">'+esc(String(r.assigned_at).slice(0,10))+'</span><span class="pp-homework-state" style="justify-self:end;font-size:11px;font-weight:600;padding:3px 8px;border:1px solid currentColor;border-radius:7px;color:'+({assigned:'#96701d',in_progress:'#7860ae',submitted:'#3978ad',reviewed:'#36834f',returned:'#bd6445'}[r.status]||'inherit')+'">'+esc(({assigned:tr('Assigned','Назначено'),in_progress:tr('In progress','В процессе'),submitted:tr('Submitted','Сдано'),reviewed:tr('Reviewed','Проверено'),returned:tr('Returned','На исправлении')})[r.status]||r.status)+'</span></button><button type="button" data-manage="'+esc(r.id)+'">⋯</button></div>').join('')||'<p class="native-history-empty">'+tr('No homework assigned','Нет домашних заданий')+'</p>')+'</div>';
   panel.querySelector('[data-assign]').onclick=()=>openNativeHomeworkAssign(studentId);
   panel.querySelectorAll('[data-manage]').forEach(b=>b.onclick=()=>openHomeworkManage(studentId,rows.find(r=>r.id===b.dataset.manage))); 
   panel.querySelectorAll('[data-homework-id]').forEach(b=>b.onclick=()=>openNativeHomeworkReview(studentId,b.dataset.homeworkId));
@@ -1558,15 +1558,27 @@ async function renderNativeHomework(studentId){
 async function openNativeHomeworkAssign(studentId){
  const ru=document.documentElement.lang==='ru',tr=(en,rus)=>ru?rus:en;
  const d=document.createElement('dialog');d.className='app-card pp-homework-assign';d.style.cssText='margin:auto;box-sizing:border-box;max-height:90vh;overflow-y:auto;width:min(540px,92vw);padding:20px;border:1px solid var(--border-color);border-radius:18px;background:var(--card-bg);color:var(--text-color)';
- d.innerHTML='<style>.pp-homework-assign [data-exercises],.pp-homework-manage [data-blocks]{max-height: min(36vh,320px);overflow-y:auto;min-height:0}.pp-homework-assign [data-exercises] label,.pp-homework-manage [data-blocks] label{display:flex!important;flex-direction:row!important;align-items:flex-start!important;gap:10px!important;padding:5px 0!important;line-height:1.4!important}.pp-homework-assign input[type=checkbox],.pp-homework-manage input[type=checkbox]{appearance:auto!important;width:18px!important;height:18px!important;min-width:18px!important;min-height:18px!important;max-width:18px!important;max-height:18px!important;flex:0 0 18px!important;padding:0!important;margin:2px 0 0!important;accent-color:#7953a6!important}.pp-homework-assign h3,.pp-homework-assign [role=status]{margin:0}.pp-homework-assign [role=status]:empty{display:none}.pp-homework-assign textarea{min-height:64px;max-height:18vh;box-sizing:border-box}.pp-homework-assign [data-exercises]:empty{display:none}</style><form style="display:grid;gap:10px"><h3>'+tr('Assign homework','Назначить домашнюю работу')+'</h3><label>'+tr('Material and section','Материал и секция')+'<select required style="display:block;width:100%" name="section"><option value="">'+tr('Loading…','Загрузка…')+'</option></select></label><div data-exercises></div><label>'+tr('Comment','Комментарий')+'<textarea style="display:block;width:100%" name="comment"></textarea></label><p role="status"></p><div style="display:flex;justify-content:space-between"><button type="button" data-cancel>'+tr('Cancel','Отмена')+'</button><button type="submit" class="native-add-button" disabled>'+tr('Assign','Назначить')+'</button></div></form>';
+ d.innerHTML='<style>.pp-homework-assign [data-exercises],.pp-homework-manage [data-blocks]{max-height: min(36vh,320px);overflow-y:auto;min-height:0}.pp-homework-assign [data-exercises] label,.pp-homework-manage [data-blocks] label{display:flex!important;flex-direction:row!important;align-items:flex-start!important;gap:10px!important;padding:5px 0!important;line-height:1.4!important}.pp-homework-assign input[type=checkbox],.pp-homework-manage input[type=checkbox]{appearance:auto!important;width:18px!important;height:18px!important;min-width:18px!important;min-height:18px!important;max-width:18px!important;max-height:18px!important;flex:0 0 18px!important;padding:0!important;margin:2px 0 0!important;accent-color:#7953a6!important}.pp-homework-assign h3,.pp-homework-assign [role=status]{margin:0}.pp-homework-assign [role=status]:empty{display:none}.pp-homework-assign textarea{min-height:64px;max-height:18vh;box-sizing:border-box}.pp-homework-assign [data-exercises]:empty{display:none}</style><form style="display:grid;gap:10px"><h3>'+tr('Assign homework','Назначить домашнюю работу')+'</h3><div><label for="pp-homework-section">'+(window.ppSharedMessage?.('homework.materialAndSection')??tr('Material and section','Материал и секция'))+'</label><select id="pp-homework-section" required style="display:block;width:100%" name="section"><option value="">'+tr('Loading…','Загрузка…')+'</option></select></div><div data-exercises></div><label>'+tr('Comment','Комментарий')+'<textarea style="display:block;width:100%" name="comment"></textarea></label><p role="status"></p><div style="display:flex;justify-content:space-between"><button type="button" data-cancel>'+tr('Cancel','Отмена')+'</button><button type="submit" class="native-add-button" disabled>'+tr('Assign','Назначить')+'</button></div></form>';
  document.body.append(d);d.addEventListener('close',()=>d.remove());d.showModal();
  const form=d.querySelector('form'),select=form.elements.section,submit=form.querySelector('[type=submit]'),status=form.querySelector('[role=status]');
  form.querySelector('[data-cancel]').onclick=()=>d.close();
  try{
- const plans=await db('/teaching_lesson_plans?select=id,body',{headers});
- select.replaceChildren(new Option(tr('Choose homework','Выберите задание'),''));
- for(const p of plans)for(const s of p.body?.stages||[])if(s.homework&&(p.body.blocks||[]).some(b=>b.stage===s.id&&!b.hiddenFromStudent))select.add(new Option(p.body.title+' · '+s.name,JSON.stringify([p.id,s.id])));
- if(select.options.length===1)status.textContent=tr('No saved Homework sections with exercises','Нет сохранённых секций Homework с упражнениями');
+ const {data:{user},error:authError}=await supabaseClient.auth.getUser();if(authError||!user)throw Error(authError?.message||tr('Sign in as a teacher.','Войдите в аккаунт преподавателя.'));
+ const [planResult,folderResult,numberResult]=await Promise.all([
+  supabaseClient.from('teaching_lesson_plans').select('id,body,section_id,updated_at').eq('teacher_id',user.id),
+  supabaseClient.from('material_sections').select('id,title,parent_id,position').eq('teacher_id',user.id).order('position'),
+  supabaseClient.from('teacher_material_numbers').select('material_id,number').eq('teacher_id',user.id)
+ ]);
+ for(const r of [planResult,folderResult,numberResult])if(r.error)throw r.error;
+ if(!d.isConnected)return;
+ const numbers=new Map((numberResult.data||[]).map(r=>[String(r.material_id),Number(r.number)]));
+ const all=(planResult.data||[]).map(p=>({...p,library_number:numbers.get(String(p.id))}));
+ const homeworkSections=new Map();
+ select.replaceChildren(new Option(window.ppSharedMessage?.('homework.choose')??tr('Choose homework','Выберите задание'),''));
+ for(const p of all){const eligible=(p.body?.stages||[]).filter(s=>s.homework&&(p.body.blocks||[]).some(b=>b.stage===s.id&&!b.hiddenFromStudent));if(eligible.length)homeworkSections.set(String(p.id),eligible);for(const s of eligible)select.add(new Option(p.body.title+' · '+s.name,JSON.stringify([p.id,s.id])));}
+ const plans=all.filter(p=>homeworkSections.has(String(p.id)));
+ if(plans.length)window.ppMaterialPicker.render(select,folderResult.data||[],plans,window.ppMaterialPicker.order(user.id,all),{homeworkSections});
+ if(select.options.length===1)status.textContent=window.ppSharedMessage?.('homework.noEligibleMaterials')??tr('No saved Homework sections with exercises','Нет сохранённых секций Homework с упражнениями');
  select.onchange=async()=>{submit.disabled=true;const box=form.querySelector('[data-exercises]');box.replaceChildren();if(!select.value)return;const value=select.value,[plan,section]=JSON.parse(value);try{const assigned=await homeworkRpc('get_assigned_homework_exercises',{p_student_id:studentId,p_plan_id:plan});if(select.value!==value)return;for(const b of plans.find(p=>p.id===plan).body.blocks.filter(b=>b.stage===section&&!b.hiddenFromStudent)){const hits=assigned.filter(x=>x.exercise_id===b.id),locked=hits.some(x=>x.status!=='reviewed');const label=document.createElement('label'),input=document.createElement('input');input.type='checkbox';input.value=b.id;input.disabled=locked;input.checked=!hits.length;label.style.display='block';label.append(input,' '+(b.title||b.type||b.id)+(locked?' · '+tr('Already assigned','Уже назначено'):hits.length?' · '+tr('Reviewed','Проверено'):''));box.append(label);}const refresh=()=>submit.disabled=!box.querySelector('input:checked');box.onchange=refresh;refresh();}catch(e){status.textContent=String(e.message||e);}};
  }catch(e){status.textContent=String(e.message||e);}
  form.onsubmit=async e=>{e.preventDefault();if(!select.value||submit.disabled)return;submit.disabled=true;try{const [plan,section]=JSON.parse(select.value);await homeworkRpc('assign_homework_selected',{p_student_id:studentId,p_plan_id:plan,p_section_id:section,p_exercise_ids:[...form.querySelectorAll('[data-exercises] input:checked')].map(x=>x.value),p_instructions:form.elements.comment.value});d.close();if(String(nativeSelectedStudentId)===String(studentId)&&nativeStudentDetailTab==='homework')renderNativeHomework(studentId);}catch(err){status.textContent=String(err.message||err);submit.disabled=false;}};
@@ -1596,31 +1608,65 @@ async function openNativeHomeworkReview(studentId,assignmentId){
  const title=document.createElement('h2');title.textContent=tr('Homework review','Проверка домашней работы');
  const close=document.createElement('button');close.type='button';close.className='pp-student-return';close.textContent=tr('Close','Закрыть');close.onclick=()=>d.close();
  const host=document.createElement('div');host.className='pp-homework-content';host.textContent=tr('Loading…','Загрузка…');
- const feedback=document.createElement('textarea');feedback.placeholder=tr('Teacher feedback','Комментарий преподавателя');
- const status=document.createElement('p');status.setAttribute('role','status');
+ const status=document.createElement('p');status.className='pp-homework-review-status';status.setAttribute('role','status');
+ const msg=(id,en,ru)=>window.ppSharedMessage?.(id)??tr(en,ru);
  const actions=document.createElement('div');actions.className='pp-homework-review-actions';
  const accept=document.createElement('button'),sendBack=document.createElement('button');
  for(const b of [accept,sendBack]){b.type='button';b.className='native-add-button';b.disabled=true;}
- accept.textContent=tr('Mark as reviewed','Принять работу');sendBack.textContent=tr('Return for correction','Вернуть на исправление');
- const header=document.createElement('header');header.style.cssText='display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px';title.style.cssText='margin:0;min-width:0;font-size:18px;font-weight:700';close.style.cssText='flex:none;margin:0';header.append(title,close);
+ accept.textContent=msg('homework.markReviewed','Mark as reviewed','Принять работу');sendBack.textContent=msg('homework.returnCorrection','Return for correction','Вернуть на исправление');
+ const header=document.createElement('header');header.style.cssText='display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px';title.style.cssText='margin:0;min-width:0;font-size:18px;font-weight:700';close.style.cssText='flex:none;margin:0';header.append(title,actions,status);
  const style=document.createElement('style');style.textContent='.pp-homework-review .mb-preview-top{display:none!important}.pp-homework-review .mb-preview-workspace{padding-top:0!important;margin-top:0!important}.pp-homework-review .mb-student-preview{padding:0!important;min-height:0!important;gap:0!important}';
- d.classList.add('pp-homework-review');header.className='pp-homework-heading';const footer=document.createElement('footer');footer.className='pp-homework-toolbar';actions.append(sendBack,accept);footer.append(feedback,status,actions);d.append(style,header,host,footer);document.body.append(d);
+ d.classList.add('pp-homework-review');header.className='pp-homework-heading';actions.append(close,sendBack,accept);d.append(style,header,host);document.body.append(d);
  let cleanup;d.addEventListener('close',()=>{cleanup?.();d.remove();},{once:true});d.showModal();
  try{
   const rows=await db('/homework_assignments?select=id,title,status,material_snapshot,answers,teacher_feedback&student_id=eq.'+encodeURIComponent(studentId)+'&id=eq.'+encodeURIComponent(assignmentId),{headers});
   const row=rows?.[0];if(!row)throw Error(tr('Homework not found','Задание не найдено'));if(!d.isConnected)return;
   title.textContent=row.title+' › '+tr('Homework review','Проверка домашней работы');
-  feedback.value=row.teacher_feedback||'';const canAccept=row.status==='submitted',canReturn=['submitted','reviewed'].includes(row.status);feedback.readOnly=!canReturn;
+  const canAccept=row.status==='submitted',canReturn=['submitted','reviewed'].includes(row.status);
   accept.disabled=!canAccept;sendBack.disabled=!canReturn;accept.hidden=!canAccept;sendBack.hidden=!canReturn;
   const plan={...row.material_snapshot,stages:row.material_snapshot.stages.map(s=>({...s,homework:false}))};
   let attempts=0;
   function mount(){if(!host.isConnected)return;if(typeof window.mountProfiProfitHomework==='function'){host.replaceChildren();cleanup=window.mountProfiProfitHomework(host,plan,supabaseClient,{id:'review:'+row.id,answers:row.answers||{},readOnly:true,onChange:()=>{}});}else if(++attempts<30)setTimeout(mount,300);else host.textContent=tr('Classroom unavailable','Редактор недоступен');}
   mount();
-  async function review(returned){
-   accept.disabled=sendBack.disabled=true;
-   try{await db('/rpc/review_homework',{method:'POST',headers:{...headers,'Content-Type':'application/json'},body:JSON.stringify({p_assignment_id:row.id,p_feedback:feedback.value,p_return:returned})});d.close();if(String(nativeSelectedStudentId)===String(studentId)&&nativeStudentDetailTab==='homework')void renderNativeHomework(studentId);}
-   catch(e){status.textContent=String(e.message||e);accept.disabled=!canAccept;sendBack.disabled=!canReturn;}
+  let busy=false;
+  d.addEventListener('cancel',e=>{if(busy)e.preventDefault();});
+  async function review(returned,feedback=''){
+   if(busy||!d.open||(returned?!canReturn:!canAccept))return false;
+   busy=true;status.textContent='';accept.disabled=sendBack.disabled=close.disabled=true;
+   try{await db('/rpc/review_homework',{method:'POST',headers:{...headers,'Content-Type':'application/json'},body:JSON.stringify({p_assignment_id:row.id,p_feedback:feedback,p_return:returned})});return true;}
+   finally{busy=false;accept.disabled=!canAccept;sendBack.disabled=!canReturn;close.disabled=false;}
   }
-  accept.onclick=()=>review(false);sendBack.onclick=()=>review(true);
+  function finishReview(){d.close();if(String(nativeSelectedStudentId)===String(studentId)&&nativeStudentDetailTab==='homework')void renderNativeHomework(studentId);}
+  accept.onclick=async()=>{try{if(await review(false,row.teacher_feedback||''))finishReview();}catch(e){status.textContent=String(e.message||e);}};
+  sendBack.onclick=()=>{
+   if(busy||!canReturn)return;
+   const popup=document.createElement('dialog');popup.className='app-card pp-homework-return-dialog';
+   const heading=document.createElement('h3');heading.textContent=msg('homework.returnCorrection','Return for correction','Вернуть на исправление');
+   const label=document.createElement('label');label.textContent=msg('homework.feedback','Teacher feedback','Комментарий преподавателя');
+   const input=document.createElement('textarea');input.rows=4;input.placeholder=msg('homework.optionalComment','Optional comment','Необязательный комментарий');label.append(input);
+   const error=document.createElement('p');error.setAttribute('role','status');
+   const buttons=document.createElement('div');buttons.className='pp-homework-return-actions';
+   const cancel=document.createElement('button'),without=document.createElement('button'),send=document.createElement('button');
+   for(const b of [cancel,without,send])b.type='button';
+   cancel.className='pp-student-return';without.className=send.className='native-add-button';
+   cancel.textContent=msg('common.cancel','Cancel','Отмена');
+   without.textContent=msg('homework.returnWithoutComment','Return without comment','Вернуть без комментария');
+   send.textContent=msg('homework.saveAndSend','Save and send','Сохранить и отправить');
+   function sync(){const has=!!input.value.trim();without.hidden=has;send.hidden=!has;}
+   input.oninput=sync;sync();buttons.append(cancel,without,send);popup.append(heading,label,error,buttons);document.body.append(popup);
+   popup.addEventListener('close',()=>popup.remove(),{once:true});
+   popup.addEventListener('cancel',e=>{if(busy)e.preventDefault();});
+   cancel.onclick=()=>{if(!busy)popup.close();};
+   async function submit(comment){
+    if(busy)return;
+    cancel.disabled=without.disabled=send.disabled=input.disabled=true;error.textContent='';
+    try{if(await review(true,comment)){popup.close();finishReview();}}
+    catch(e){error.textContent=String(e.message||e);}
+    finally{cancel.disabled=without.disabled=send.disabled=input.disabled=false;}
+   }
+   without.onclick=()=>{if(!input.value.trim())void submit('');};
+   send.onclick=()=>{if(input.value.trim())void submit(input.value.trim());};
+   popup.showModal();input.focus();
+  };
  }catch(e){host.textContent=String(e.message||e);}
 }

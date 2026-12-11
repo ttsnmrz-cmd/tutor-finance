@@ -32,7 +32,7 @@ import {PreviewControls,PreviewNotes,PreviewSelectionActions} from './PreviewWor
 import {flushLiveNotes} from './liveNoteSaving';
 import {NotesWidthHandle} from './NotesWidthHandle';
 import {ui,t,useLanguage,getLanguage} from '../i18n';
-import {FormattedText,formatOf,sanitizeTeacherNoteHtml,ChoiceLabelText} from './textFormatting';
+import {FormattedText,formatOf,ChoiceLabelText} from './textFormatting';
 import {exerciseLabel} from './commands';
 import {orderedPreviewBlocks,groupPreviewBlocks} from './exerciseGrouping';
 import {buildPacePlan,livePaceTiming,type CalendarLessonTiming} from '../planning/lessonPace';
@@ -596,10 +596,15 @@ export function ExerciseInstructions({block}:{block:Block}){
  </div>;
 }
 
-/** Never attach teacher-only spoilers or inputs to the shared live answer transport. */
+/** Teacher-only, local disclosure. Use canonical plain text; never render answer controls or write shared state. */
 export function TeacherNoteText({block}:{block:Block}){
- const value=block.teacherNote||'',html=formatOf(block,'teacherNote',value);
- return <div className="mb-teacher-note-text" style={{minWidth:0,flex:1,whiteSpace:'pre-wrap',overflowWrap:'anywhere'}}>
-  <LiveAnswerContext.Provider value={null}><LiveAnswerBlock.Provider value=""><FormattedText text={value} html={html?sanitizeTeacherNoteHtml(html):undefined}/></LiveAnswerBlock.Provider></LiveAnswerContext.Provider>
- </div>;
+ const [open,setOpen]=useState(false);
+ const value=block.teacherNote?.trim()||'';
+ if(!value)return null;
+ return <aside className="mb-preview-teacher-note mb-preview-teacher-note-foldable" aria-label={t('exercise.teacherNote')}>
+  <button type="button" className="mb-preview-teacher-note-toggle mb-teacher-note-toggle" aria-expanded={open} onClick={()=>setOpen(v=>!v)}>
+   <span className="mb-preview-teacher-note-heading"><span className="mb-preview-teacher-note-chevron" aria-hidden="true">{open?'▾':'▸'}</span><strong>{t('exercise.teacherNote')}</strong>{!open&&<span className="mb-teacher-note-summary">{value.replace(/\s+/g,' ')}</span>}</span>
+   {open&&<span className="mb-teacher-note-text">{value}</span>}
+  </button>
+ </aside>;
 }

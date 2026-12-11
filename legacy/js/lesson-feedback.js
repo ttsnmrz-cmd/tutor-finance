@@ -65,13 +65,13 @@ async function openLessonFeedback(lessonId,studentId,trigger){
  const meta=el('p',studentLabel+' · '+historyDateLabel(lesson.date)+' · '+displayTime(lesson.time||''),'pp-feedback-meta');
  const titleLine=el('div','','pp-feedback-meta');titleLine.hidden=true;
  const outcomeLabel=el('label',feedbackTr('Lesson outcome','Результат занятия'));outcomeLabel.htmlFor='pp-feedback-outcome';
- const outcome=el('select');outcome.id='pp-feedback-outcome';outcome.append(new Option(feedbackTr('Select outcome','Выберите результат'),''));
+ const outcome=el('select');outcome.id='pp-feedback-outcome';outcome.required=true;outcome.setAttribute('aria-describedby','pp-feedback-validation');outcome.append(new Option(feedbackTr('Select outcome','Выберите результат'),''));
  for(const [key,label] of feedbackOutcomes())outcome.append(new Option(label,key));
  const notesHeading=el('h3',feedbackTr('Lesson notes','Заметки урока'));
  const notes=el('div',feedbackTr('Loading notes…','Загрузка заметок…'),'pp-feedback-notes');notes.setAttribute('aria-live','polite');
  const teacherLabel=el('label',feedbackTr('Teacher feedback (optional)','Отзыв преподавателя (необязательно)'));teacherLabel.htmlFor='pp-feedback-text';
  const input=el('textarea');input.id='pp-feedback-text';input.rows=5;input.placeholder=feedbackTr('What worked, difficulties, pace, ideas for next time…','Что получилось, трудности, темп, идеи для следующего урока…');
- const status=el('p','','pp-feedback-status');status.setAttribute('role','status');status.style.minHeight='1.4em';
+ const status=el('p','','pp-feedback-status');status.id='pp-feedback-validation';status.setAttribute('role','status');status.setAttribute('aria-live','polite');status.style.minHeight='1.4em';
  const actions=el('div',undefined,'mb-dialog-actions');
  const btn=(label,primary=false)=>{const b=el('button',label,primary?'primary':undefined);b.type='button';return b;};
  const copy=btn(feedbackTr('Copy feedback','Копировать отзыв')),cancel=btn(feedbackTr('Cancel','Отмена')),save=btn(feedbackTr('Save feedback','Сохранить отзыв'),true),retry=btn(feedbackTr('Retry notes','Повторить загрузку заметок'));
@@ -79,8 +79,14 @@ async function openLessonFeedback(lessonId,studentId,trigger){
  let teacherId=null,initial=null,loaded=false,busy=false,notesBusy=false,notesOk=false,notePlain='',materialTitle='',discard=false,closed=false;
  const dirty=()=>loaded&&initial&&(outcome.value!==initial.outcome||input.value!==initial.teacher_feedback);
  const beforeUnload=e=>{if(dirty()||busy){e.preventDefault();e.returnValue='';}};
- const controls=()=>{outcome.disabled=!loaded||busy;input.disabled=!loaded||busy;save.disabled=!loaded||busy||!outcome.value;copy.disabled=!loaded||busy||notesBusy||!notesOk||!outcome.value;cancel.disabled=busy;retry.disabled=notesBusy||busy;};
- const message=(text)=>{status.textContent=text;};
+ const controls=()=>{outcome.disabled=!loaded||busy;input.disabled=!loaded||busy;save.disabled=!loaded||busy;copy.disabled=!loaded||busy||notesBusy;cancel.disabled=busy;retry.disabled=notesBusy||busy;};
+ const message=(text,error=false)=>{status.textContent=text;if(error)status.dataset.error='true';else delete status.dataset.error;};
+ function validateOutcome(){
+  if(feedbackOutcomes().some(([key])=>key===outcome.value)){outcome.removeAttribute('aria-invalid');return true;}
+  outcome.setAttribute('aria-invalid','true');
+  message(window.ppSharedMessage?.('feedback.outcomeRequired')??feedbackTr('Select a lesson outcome first.','Выберите результат занятия.'),true);
+  outcome.focus();return false;
+ }
  function closeRequested(){
   if(busy)return;
   if(dirty()&&!discard){discard=true;message(feedbackTr('Unsaved changes. Select Discard changes to close, or continue editing.','Есть несохранённые изменения. Нажмите «Не сохранять», чтобы закрыть, или продолжите редактирование.'));cancel.textContent=feedbackTr('Discard changes','Не сохранять');return;}
@@ -88,7 +94,7 @@ async function openLessonFeedback(lessonId,studentId,trigger){
  }
  d.addEventListener('cancel',e=>{e.preventDefault();closeRequested();});
  d.addEventListener('close',()=>{closed=true;window.removeEventListener('beforeunload',beforeUnload);d.remove();trigger?.focus();},{once:true});
- const changed=()=>{discard=false;cancel.textContent=feedbackTr('Cancel','Отмена');message('');controls();};
+ const changed=()=>{discard=false;cancel.textContent=feedbackTr('Cancel','Отмена');if(outcome.value)outcome.removeAttribute('aria-invalid');if(outcome.getAttribute('aria-invalid')!=='true')message('');controls();};
  outcome.onchange=changed;input.oninput=changed;cancel.onclick=closeRequested;
  window.addEventListener('beforeunload',beforeUnload);controls();
  try{d.showModal();}catch(e){window.removeEventListener('beforeunload',beforeUnload);d.remove();return;}
@@ -116,19 +122,20 @@ async function openLessonFeedback(lessonId,studentId,trigger){
  }
  retry.onclick=()=>void refreshNotes();
  save.onclick=async()=>{
-  if(!loaded||busy||!outcome.value)return;busy=true;controls();message(feedbackTr('Saving…','Сохранение…'));
+  if(!loaded||busy||!validateOutcome())return;busy=true;controls();message(feedbackTr('Saving…','Сохранение…'));
   try{
    const values={teacher_id:teacherId,lesson_id:lessonId,outcome:outcome.value,teacher_feedback:input.value};
    const {error}=await supabaseClient.from('lesson_feedback').upsert(values,{onConflict:'lesson_id'});if(error)throw error;
    initial={outcome:values.outcome,teacher_feedback:values.teacher_feedback};busy=false;
    for(const b of document.querySelectorAll('[data-feedback-lesson]'))if(b.dataset.feedbackLesson===String(lessonId))setLessonFeedbackBadge(b,true);
    d.close();
-  }catch(e){message(feedbackTr('Could not save feedback. Your text is retained. ','Не удалось сохранить отзыв. Ваш текст сохранён в поле. ')+(e?.message||''));}
+  }catch(e){message(feedbackTr('Could not save feedback. Your text is retained. ','Не удалось сохранить отзыв. Ваш текст сохранён в поле. ')+(e?.message||''),true);}
   finally{busy=false;if(!closed)controls();}
  };
  copy.onclick=async()=>{
-  if(!loaded||busy||notesBusy||!notesOk||!outcome.value)return;
-  if(!await refreshNotes({quiet:true})||!notesOk||closed){if(!closed)message(feedbackTr('Cannot copy until lesson notes are loaded.','Для копирования необходимо загрузить заметки урока.'));return;}
+  if(!loaded||busy||notesBusy||!validateOutcome())return;
+  if(!notesOk){message(window.ppSharedMessage?.('feedback.notesRequiredForCopy')??feedbackTr('Lesson notes are unavailable. Select Retry notes, then copy again.','Заметки урока недоступны. Повторите загрузку заметок, затем копирование.'),true);return;}
+  if(!await refreshNotes({quiet:true})||!notesOk||closed){if(!closed)message(feedbackTr('Cannot copy until lesson notes are loaded.','Для копирования необходимо загрузить заметки урока.'),true);return;}
   const values={student:studentLabel,date:lesson.date,time:displayTime(lesson.time||''),title:materialTitle,outcome:outcome.selectedOptions[0].textContent,notes:notePlain,feedback:input.value};
   const plain=lessonFeedbackPlain(values);
   try{

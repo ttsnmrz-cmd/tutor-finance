@@ -1443,7 +1443,11 @@ html[data-theme] dialog.pp-lesson-feedback{box-sizing:border-box;width:min(620px
 .pp-lesson-feedback :is(select,textarea){display:block;width:100%;box-sizing:border-box;border:1px solid var(--pp-shell-border);border-radius:8px;padding:9px 10px;background:var(--pp-modal-input);color:var(--text-color);font:inherit;}
 .pp-lesson-feedback textarea{min-height:105px;resize:vertical;}
 .pp-lesson-feedback .pp-feedback-notes{max-height:220px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;border:1px solid var(--pp-shell-border);border-radius:8px;background:var(--pp-modal-input);padding:10px;font-size:14px;}
-.pp-lesson-feedback .pp-feedback-status{font-size:13px;margin:8px 0;white-space:pre-wrap;}
+.pp-lesson-feedback .pp-feedback-status{font-size:13px;margin:8px 0;white-space:pre-wrap;overflow-wrap:anywhere;}
+.pp-lesson-feedback .pp-feedback-status[data-error=true]{color:#a52a38;font-weight:600;}
+.pp-lesson-feedback select[aria-invalid=true]{border-color:#b73535!important;outline:1px solid #b73535;}
+html[data-theme=dark] .pp-lesson-feedback .pp-feedback-status[data-error=true]{color:#ffb6b6;}
+html[data-theme=dark] .pp-lesson-feedback select[aria-invalid=true]{border-color:#d97575!important;outline-color:#d97575;}
 .pp-lesson-feedback .mb-dialog-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;margin-top:12px;}
 .pp-lesson-feedback .mb-dialog-actions button{min-height:40px;padding:8px 14px;border-radius:12px;}
 .pp-lesson-feedback .mb-dialog-actions button.primary{background:#A66B00!important;color:white!important;border-color:#8C5900!important;box-shadow:var(--pp-gold-rest-shadow)!important;}

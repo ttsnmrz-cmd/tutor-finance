@@ -833,5 +833,19 @@
   "game.emojiNature": "Природа",
   "game.emojiPeople": "Люди",
   "game.emojiClothes": "Одежда",
-  "game.emojiSports": "Спорт"
+  "game.emojiSports": "Спорт",
+  "homework.showCompleted": "Показать выполненные",
+  "homework.noActive": "Все задания выполнены!",
+  "homework.choose": "Выберите задание",
+  "homework.materialAndSection": "Материал и секция",
+  "homework.noEligibleMaterials": "Нет сохранённых секций Homework с упражнениями",
+  "homework.noMatchingMaterials": "Материалы не найдены.",
+  "homework.selectedMaterial": "Выбрано: ",
+  "feedback.outcomeRequired": "Выберите результат занятия.",
+  "feedback.notesRequiredForCopy": "Заметки урока недоступны. Повторите загрузку заметок, затем копирование.",
+  "homework.markReviewed": "Принять работу",
+  "homework.returnCorrection": "Вернуть на исправление",
+  "homework.optionalComment": "Необязательный комментарий",
+  "homework.returnWithoutComment": "Вернуть без комментария",
+  "homework.saveAndSend": "Сохранить и отправить"
 }
