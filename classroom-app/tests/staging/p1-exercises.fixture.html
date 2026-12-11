@@ -1562,6 +1562,36 @@ try{
  textSize.querySelector('button[aria-label="100%"]').click();await waitFor(()=>body.dataset.previewTextSize==='100','reset reading size');
  learner.querySelector('.mb-lesson-navigation .mb-preview-progress button').click();
  await waitFor(()=>holder.querySelector('[data-preview-element="match1"]'),'student progress navigation lost');
+ // Vocabulary List uses the same exercise heading as other types, before authored Add Text.
+ {
+  const vocab={...base,id:'vocab-title-order',type:'text',choiceMode:'vocabulary_list',title:'Airport Transfers',content:'Listen and repeat.',items:[],vocabularyWords:[{word:'taxi rank',ipa:'[tæksi ræŋk]',translation:'taxi stand'}],editorFormatting:{content:{plain:'Listen and repeat.',html:'<strong>Listen and repeat.</strong>'}}};
+  for(const studentMode of [false,true]){
+   mount(React.createElement(ExercisePreview,{key:'vocab-title-'+studentMode,plan:plan(vocab),selected:vocab.id,scopeKey:'vocab-title-'+studentMode,studentMode,onBack:()=>{}}));
+   const part=await waitFor(()=>holder.querySelector('[data-preview-element="vocab-title-order"]'),'vocabulary preview missing');
+   const title=part.querySelector(':scope > h2.mb-preview-instruction'),instructions=part.querySelector('.mb-student-text'),actions=part.querySelector('.mb-vocab-trainer-launch');
+   check(title?.textContent===vocab.title&&part.querySelectorAll('h2.mb-preview-instruction').length===1,'vocabulary title must be a single common heading');
+   check(title===part.firstElementChild&&Boolean(title.compareDocumentPosition(instructions)&Node.DOCUMENT_POSITION_FOLLOWING),'vocabulary Add Text precedes title');
+   check(instructions.querySelector('strong')?.textContent===vocab.content,'vocabulary Add Text lost formatting');
+   check(Boolean(instructions.compareDocumentPosition(actions)&Node.DOCUMENT_POSITION_FOLLOWING),'vocabulary actions precede instructions');
+   const body=part.closest('.mb-student-body'),scale=body.querySelector('.mb-preview-text-size');
+   for(const width of [360,760]){
+    body.style.width=width+'px';
+    for(const size of [100,120,140]){
+     body.dataset.previewTextSize=String(size);
+     const tr=title.getBoundingClientRect(),ar=scale.getBoundingClientRect();
+     check(Math.abs(tr.top-ar.top)<=20,'vocabulary title not on reading size row');
+     check(parseFloat(getComputedStyle(title).paddingInlineEnd)>=ar.width-2,'title lacks reading size clearance');
+    }
+   }
+   flushSync(()=>actions.querySelector('button.primary').click());
+   check(part.querySelector('.mb-vocab-trainer')&&title===part.querySelector(':scope > h2'),'vocabulary trainer lost exercise title');
+   flushSync(()=>actions.querySelector('button.primary').click());
+   check(part.querySelector('.mb-vocab-columns'),'return to vocabulary list failed');
+  }
+  const untitled={...vocab,title:''};
+  mount(React.createElement(ExercisePreview,{key:'untitled-vocab',plan:plan(untitled),selected:untitled.id,scopeKey:'untitled-vocab',onBack:()=>{}}));
+  check(!holder.querySelector('.mb-combined-element h2.mb-preview-instruction')&&holder.querySelector('.mb-vocab-trainer-launch button.primary'),'untitled vocabulary lost actions or gained heading');
+ }
  // Typed gaps accept case, optional final periods and whitespace, but not changed words or internal punctuation.
  const normalized={...typed,id:'normalized-typed',content:'__ / __ / __ / __ / __ / __ / __ / __',items:['Have been.','have left','works','can\'t','U.S. airport','work','Be ready.','what?'].map(expected=>({prompt:'',expected}))};
  const normalizedAnswers={0:'  HAVE   BEEN  ',1:' Have Left.  ',2:'work',3:'cant',4:'US airport',5:'   ',6:'be ready .',7:'what'};

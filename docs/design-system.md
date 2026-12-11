@@ -140,3 +140,5 @@ Markdown is the default wherever authored rich text is accepted, without a separ
 
 
 - Authored exercise lists: reserve an internal 1.8em marker gutter with outside-positioned markers across reading, instructions, typed/inline gaps and teacher notes. Callout icon gutters remain independent; answer field sizing unchanged. Owner accepted marker alignment in #488; split release requires CI.
+
+- Vocabulary List follows the shared Preview exercise heading: title on the reading-size row, authored Add Text below, then vocabulary practice/import controls and word cards. No duplicated title or authored data rewrite. Titleless blocks remain titleless. (#519)
