@@ -1,0 +1,20 @@
+# Календарь
+
+Преподаватель планирует разовые и повторяющиеся занятия, меняет время и статус, открывает карточку ученика или запускает Classroom с выбранным материалом. Кабинет ученика отражает доступные ему занятия и историю. Отображение посещаемости, цены и времени связано с данными расписания.
+
+## Точки входа, данные и фоновые задачи
+
+- [calendar.js](../../legacy/js/calendar.js) рендерит календарь, карточки и ответы по уроку. [lessons.js](../../legacy/js/lessons.js) работает с формами занятий и настройками напоминаний. [calendar-live-entry.js](../../legacy/js/calendar-live-entry.js) открывает выбор материала и совместную работу. [app.js](../../legacy/js/app.js) соединяет данные расписания и кабинетов.
+- `lessons`, `students` и `payments` связаны через данные CRM и область преподавателя. [Ограничения между аккаунтами](../../legacy/supabase/migrations/004_harden_cross_tenant_relations.sql) и [финансовые связи по student ID](../../legacy/supabase/migrations/015_student_id_financial_links.sql) задают серверную границу. [Миграции времени](../../legacy/supabase/migrations/010_lesson_timezones.sql) и [серий](../../legacy/supabase/migrations/018_lesson_series_id.sql) объясняют соответствующие поля.
+- Фоновая обработка описана в [автозавершении](../../legacy/supabase/migrations/046_auto_complete_lessons.sql) и [планировщике завершения снимков](../../legacy/supabase/migrations/20261204_schedule_snapshot_finish.sql). Уведомления обслуживают [notify-lesson-change](../../legacy/supabase/functions/notify-lesson-change) и [notify-lesson-reminders](../../legacy/supabase/functions/notify-lesson-reminders). [Миграция старта и статуса](../../legacy/supabase/migrations/026_live_session_start_and_student_status.sql) связывает расписание с Classroom. Время фоновых задач сверяйте по окружению.
+
+## Что проверить при изменениях
+
+Сохраняйте границы серии, часовой пояс урока, историю ответов и раздельную обработку статуса и цены. Проверьте обновление календаря и кабинета после переноса, а также запуск правильного занятия, выбор ученика, преподавателя и материала. Для обратной связи смотрите [lesson-feedback.js](../../legacy/js/lesson-feedback.js) и [SQL-проверку](../../tests/sql/lesson-feedback.sql).
+
+- Проверки: [статус и время](../../tests/calendar-time-status-browser.html), [отображение ответов](../../tests/calendar-answer-layout-browser.html), [выбор материала](../../tests/material-picker-browser.html), [правила цены](../../classroom-app/tests/lesson-price-status.test.mjs), [Telegram-диалог расписания](../../classroom-app/tests/telegram-schedule-dialog.test.mjs).
+- Риски и открытые задачи: границы суток и смена зоны, пересечение ручного завершения с фоновым, уведомления при переносе и старые вкладки. Изменения нагрузки ведутся в [#416](https://github.com/ttsnmrz-cmd/tutor-finance/issues/416). Соседи: Classroom, синхронизация и автозавершение, кабинет ученика, баланс и Telegram.
+
+## Google Calendar
+
+Интеграция с Google Calendar — отдельное направление в разработке. Её статус в этой карте — разработка. Разделы выше описывают календарь ProfiProfit в production baseline.

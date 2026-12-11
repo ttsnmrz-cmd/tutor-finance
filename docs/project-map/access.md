@@ -1,0 +1,15 @@
+# Доступ и администрирование
+
+Преподаватель входит в свой кабинет, получает доступ в рамках статуса аккаунта и выпускает ссылку ученику. У администратора есть каталог и настройки преподавателей, история и вход в System Health.
+
+## Точки входа и данные
+
+- Старт приложения и Auth находятся в [index.html](../../index.html), [config.js](../../legacy/js/config.js) и [app.js](../../legacy/js/app.js). [platform-access.js](../../legacy/js/platform-access.js) вызывает `get_platform_access_state`. [students.js](../../legacy/js/students.js) вызывает `issue_student_portal_token`.
+- [platform-admin.js](../../legacy/js/platform-admin.js) загружает панель и каталог через `get_platform_admin_dashboard` и версионированные RPC. Изменения аккаунта идут через `platform_admin_update_teacher`. Приглашения и уведомления регистрируются в сценариях [platform-admin-invite](../../legacy/supabase/functions/platform-admin-invite) и [notify-platform-registrations](../../legacy/supabase/functions/notify-platform-registrations).
+- См. [SQL панели](../../legacy/supabase/drafts/20261202_platform_administration.sql), [документацию каталога](../platform-admin-directory.md) и [RPC-инвентарь](../platform-administration-rpc-inventory.md) для схем и доступа. Грант исполнения RPC и проверка прав внутри функции — отдельные границы. Для scoped таблиц и тем Realtime проверяйте RLS, привязку к владельцу и отзыв доступа.
+- Для регистрации см. [#416 registration gate](../pp416-registration-gate.md). У инвентаря RPC собственная дата, а no-hook указан в нём как эксперимент. Для текущих разрешений нужна сверка с целевой средой.
+
+## Проверки и риски
+
+- Проверки: [доступ и администрирование](../../tests/platform-admin.test.cjs), [каталог SQL](../../tests/sql/platform-administration-directory.sql), [права Live SQL](../../tests/sql/platform-administration-live.sql), [регистрация](../../classroom-app/tests/pp416-registration-gate.test.mjs) и [ссылка ученика](../../tests/student-cabinet-link.test.cjs).
+- Проверьте другой аккаунт, блокировку, отзыв или смену токена, повторную регистрацию, отдельный административный доступ, актуализацию состояния текущей вкладки и Realtime. Соседи: кабинет ученика, Classroom, финансы, эксплуатация. Открытая проверка совместимости публичных UUID/PIN путей отмечена в [RPC-инвентаре](../platform-administration-rpc-inventory.md).

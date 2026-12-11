@@ -2630,6 +2630,7 @@ function showPublicLessonMaterial(data,studentId,lessonId){
  ensureStudentPortalLayout();
  let overlay=document.getElementById('student-live-material');
  if(!overlay){overlay=document.createElement('div');overlay.id='student-live-material';overlay.style.cssText='position:fixed;inset:0;z-index:99999;background:#f4f5f7;overflow:auto';document.body.append(overlay);}
+ overlay._liveReadCleanup?.();
  overlay._classroomCleanup?.();
  overlay._classroomCleanup=null;
  overlay._notesViewportCleanup?.();overlay._notesViewportCleanup=null;
@@ -2652,7 +2653,7 @@ function showPublicLessonMaterial(data,studentId,lessonId){
    const back=document.createElement('button');
    back.type='button';back.className='pp-student-return';
    back.textContent='← Back to dashboard';
-   back.addEventListener('click',async()=>{if(overlay.querySelector('[data-snapshot-unsaved]')&&!await ppConfirmAction(homeworkText('Progress has not been saved. Leave and discard unsaved changes?','Прогресс ещё не сохранён. Выйти и потерять несохранённые изменения?')))return;sessionStorage.removeItem('pp-student-live-lesson');overlay._classroomCleanup?.();overlay._notesViewportCleanup?.();overlay.remove();switchPublicStudentTab('dashboard');});
+   back.addEventListener('click',async()=>{if(overlay.querySelector('[data-snapshot-unsaved]')&&!await ppConfirmAction(homeworkText('Progress has not been saved. Leave and discard unsaved changes?','Прогресс ещё не сохранён. Выйти и потерять несохранённые изменения?')))return;sessionStorage.removeItem('pp-student-live-lesson');overlay._liveReadCleanup?.();overlay._classroomCleanup?.();overlay._notesViewportCleanup?.();overlay.remove();switchPublicStudentTab('dashboard');});
    let actions=header.querySelector('.pp-student-header-actions');
    if(!actions){actions=document.createElement('div');actions.className='app-header-actions pp-student-header-actions';header.append(actions);}
    actions.replaceChildren(back);
@@ -2680,9 +2681,21 @@ function showPublicLessonMaterial(data,studentId,lessonId){
  noteArea.replaceWith(richNotes);
  notesTitle.style.cssText+=';display:flex;align-items:center;justify-content:space-between';notesTitle.append(ppNotesCopyButton(richNotes));
  let previousNotes=null,notesPulseTimer;
+ let stopResources=()=>{},readsStopped=false;
+ const terminalStatus=status=>['completed','cancelled','finished'].includes(status);
+ const stopLiveReads=()=>{readsStopped=true;stopResources();};
+ let reportedTerminalStatus;
+ function reportTerminalStatus(sessionId,status){
+   const key=JSON.stringify([sessionId,status]);
+   if(reportedTerminalStatus===key)return;
+   reportedTerminalStatus=key;
+   sessionStorage.removeItem('pp-student-live-lesson');
+   window.dispatchEvent(new CustomEvent('classroom:lesson-timer-status',{detail:{sessionId,status}}));
+ }
  const readNotes=ppConditionalStudentReader('get_public_calendar_notes',studentId,lessonId);
- ppPollConnected(richNotes,()=>readNotes(value=>{
-   if(!richNotes.isConnected)return false;
+ const initiallyFinished=terminalStatus(data.status);
+ const acceptNotes=value=>{
+   if((readsStopped&&!initiallyFinished)||!richNotes.isConnected)return false;
    const next=JSON.stringify([String(value?.html||''),String(value?.plain||'')]);
    if(next===previousNotes)return;
    const changed=previousNotes!==null;
@@ -2694,38 +2707,46 @@ function showPublicLessonMaterial(data,studentId,lessonId){
      clearTimeout(notesPulseTimer);delete notes.dataset.notesUpdated;void notes.offsetWidth;notes.dataset.notesUpdated='true';
      notesPulseTimer=setTimeout(()=>delete notes.dataset.notesUpdated,2000);
    }
- }),0);
+ };
+ if(initiallyFinished)void readNotes.refresh(acceptNotes).catch(()=>{});
 
  let materialSignature=JSON.stringify([data.session_id,data.snapshot_id,data.snapshot_id?data.status:null,data.plan]);
  let materialContent=JSON.stringify([data.session_id,data.snapshot_id,data.plan]);
  function mountMaterial(next){
    overlay._classroomCleanup?.();
+   if(terminalStatus(next.status))stopLiveReads();
    const calendarLesson=publicStudentLessons.find(row=>String(row.id)===String(lessonId));
-   overlay._classroomCleanup=window.mountProfiProfitStudentLesson(host,next.plan,supabaseClient,next.session_id,Number(lessonId),next.snapshot_id,studentId,!!next.snapshot_id&&next.status!=='active',{date:calendarLesson?.date,time:calendarLesson?.time,timezone:calendarLesson?.timezone,duration:calendarLesson?.duration,calendarLessonId:lessonId,sessionStatus:next.status??publicStudentLiveStatuses.get(String(lessonId))?.status});
+   overlay._classroomCleanup=window.mountProfiProfitStudentLesson(host,next.plan,supabaseClient,next.session_id,Number(lessonId),next.snapshot_id,studentId,!!next.snapshot_id&&next.status!=='active',{date:calendarLesson?.date,time:calendarLesson?.time,timezone:calendarLesson?.timezone,duration:calendarLesson?.duration,calendarLessonId:lessonId,sessionStatus:next.status??publicStudentLiveStatuses.get(String(lessonId))?.status},()=>{
+     if(!host.isConnected)return;
+     reportTerminalStatus(next.session_id,'completed');
+     stopLiveReads();
+   });
  }
  if(typeof window.mountProfiProfitStudentLesson==='function')mountMaterial(data);
  else{if(typeof ppShowContentSkeleton==='function')ppShowContentSkeleton(host,'lesson');else host.textContent='Loading Classroom…';let count=0;const wait=setInterval(()=>{if(!host.isConnected){clearInterval(wait);return;}if(typeof window.mountProfiProfitStudentLesson==='function'){clearInterval(wait);mountMaterial(data);}else if(++count>30){clearInterval(wait);host.textContent='Classroom is unavailable. Please refresh the page.';}},300);}
  const readMaterial=ppConditionalStudentReader('get_public_student_lesson_material',studentId,lessonId,ppLiveMaterialVersions.get(data));
- ppPollConnected(host,()=>readMaterial(next=>{
-   if(!host.isConnected||typeof window.mountProfiProfitStudentLesson!=='function')return false;
-   if(next?.status&&['completed','cancelled','finished'].includes(next.status)){
-    sessionStorage.removeItem('pp-student-live-lesson');
-    window.dispatchEvent(new CustomEvent('classroom:lesson-timer-status',{detail:{sessionId:next.session_id,status:next.status}}));
-   }
-   if(!next?.plan)return;
+ const acceptMaterial=next=>{
+   if(readsStopped||!host.isConnected||typeof window.mountProfiProfitStudentLesson!=='function')return false;
+   if(terminalStatus(next?.status))reportTerminalStatus(next.session_id,next.status);
+   if(!next?.plan){if(terminalStatus(next?.status))stopLiveReads();return;}
    const signature=JSON.stringify([next.session_id,next.snapshot_id,next.snapshot_id?next.status:null,next.plan]);
    if(signature===materialSignature)return;
    const content=JSON.stringify([next.session_id,next.snapshot_id,next.plan]);
    // The mounted snapshot keeps its draft and handles completion itself.
    if(next.status==='completed'&&materialContent===content&&host.querySelector('[data-snapshot-readonly]')){
-     materialSignature=signature;return;
+     materialSignature=signature;stopLiveReads();return;
    }
    // Do not acknowledge a new revision until pending answers can be retained.
    if(host.querySelector('[data-snapshot-unsaved]'))return false;
    sessionStorage.removeItem('student:'+next.session_id+':exercise');
    mountMaterial(next);
    materialSignature=signature;materialContent=content;
- }));
+ };
+ if(!initiallyFinished&&!readsStopped){
+   const refresh=ppStudentLiveResourcesReader(studentId,lessonId,readMaterial,acceptMaterial,readNotes,acceptNotes);
+   stopResources=ppPollConnected(host,refresh,0);
+ }
+ overlay._liveReadCleanup=stopLiveReads;
 }
 
 const ppLiveMaterialVersions=new WeakMap();
@@ -2743,39 +2764,72 @@ async function ppLoadStudentLiveMaterial(args){
 function ppConditionalStudentReader(name,studentId,lessonId,initialVersion=null){
  const args={p_student_id:studentId,p_calendar_lesson_id:lessonId};
  let version=initialVersion, conditional=true;
- return async function read(accept){
+ function accept(result,render){
+   if(result.changed&&render(result.data)!==false)version=result.version;
+ }
+ async function refresh(render){
    if(conditional){
      const result=await ppStudentRpc(name,{...args,p_if_version:version});
      if(ppMissingConditionalRpc(result.error))conditional=false;
      else{
        if(result.error)throw result.error;
-       if(result.data.changed&&accept(result.data.data)!==false)version=result.data.version;
+       accept(result.data,render);
        return;
      }
    }
    const result=await ppStudentRpc(name,args);
    if(result.error)throw result.error;
-   accept(result.data);
+   render(result.data);
+ }
+ return {get version(){return version;},accept,refresh};
+}
+
+function ppStudentLiveResourcesReader(studentId,lessonId,material,renderMaterial,notes,renderNotes){
+ const args={p_student_id:studentId,p_calendar_lesson_id:lessonId};
+ let combined=true;
+ return async function refresh(){
+   if(combined){
+     // An RPC removed during rollback falls back for the life of this overlay.
+     const {data,error}=await ppStudentRpc('get_public_student_live_resources',{
+       ...args,p_material_version:material.version,p_notes_version:notes.version
+     });
+     if(ppMissingConditionalRpc(error))combined=false;
+     else if(!error){
+       // Render the last notes before applying a terminal material response.
+       try{notes.accept(data.notes,renderNotes);}
+       finally{material.accept(data.material,renderMaterial);}
+       return;
+     }else if(!error.code||error.code==='42501'||error.code.startsWith('PGRST')){
+       throw error;
+     }
+     // On a resource-specific SQL error the other resource can still advance.
+   }
+   const results=await Promise.allSettled([notes.refresh(renderNotes),material.refresh(renderMaterial)]);
+   if(results.every(result=>result.status==='rejected'))throw results[0].reason;
  };
 }
 
 function ppPollConnected(element,refresh,initialDelay=1500){
- let timer,running=false,failures=0;
+ let timer,running=false,failures=0,disposed=false;
  function schedule(delay){
    clearTimeout(timer);
+   if(disposed)return;
    if(element.isConnected)timer=setTimeout(tick,delay);
    else dispose();
  }
  function dispose(){
+   disposed=true;
    clearTimeout(timer);
    window.removeEventListener('online',wake);
    document.removeEventListener('visibilitychange',wake);
  }
  function wake(){
+   if(disposed)return;
    if(!element.isConnected){dispose();return;}
    if(!document.hidden&&!running)schedule(0);
  }
  async function tick(){
+   if(disposed)return;
    if(!element.isConnected){dispose();return;}
    if(document.hidden||navigator.onLine===false){schedule(1500);return;}
    running=true;
@@ -2786,6 +2840,7 @@ function ppPollConnected(element,refresh,initialDelay=1500){
  window.addEventListener('online',wake);
  document.addEventListener('visibilitychange',wake);
  schedule(initialDelay);
+ return dispose;
 }
 
 function ppNotesCopyButton(body){
@@ -3014,7 +3069,7 @@ function showAppLoadingOverlay(mode='coins',kind='dashboard'){
   return {attach(host,kind){if(!host||typeof ppBeginContentLoading!=='function')return;releaseContent?.();releaseContent=ppBeginContentLoading(host,kind);loader.remove();},remove(){loader.remove();releaseContent?.();releaseContent=null;}};
 }
 
-const ppSecureStudentRpcNames={"get_public_student_cabinet":"get_secure_student_cabinet","get_public_calendar_notes":"get_secure_calendar_notes","get_public_student_homework":"get_secure_student_homework","get_public_student_homework_material":"get_secure_student_homework_material","get_public_student_lesson_material":"get_secure_student_lesson_material","get_public_student_live_status":"get_secure_student_live_status","get_student_appearance":"get_secure_student_appearance","save_public_student_homework":"save_secure_student_homework","save_student_appearance":"save_secure_student_appearance"};
+const ppSecureStudentRpcNames={"get_public_student_cabinet":"get_secure_student_cabinet","get_public_calendar_notes":"get_secure_calendar_notes","get_public_student_homework":"get_secure_student_homework","get_public_student_homework_material":"get_secure_student_homework_material","get_public_student_lesson_material":"get_secure_student_lesson_material","get_public_student_live_resources":"get_secure_student_live_resources","get_public_student_live_status":"get_secure_student_live_status","get_student_appearance":"get_secure_student_appearance","save_public_student_homework":"save_secure_student_homework","save_student_appearance":"save_secure_student_appearance"};
 function ppStudentRpc(name,args){
  const params=new URLSearchParams(location.search);
  if(!params.has('token'))return supabaseClient.rpc(name,args);

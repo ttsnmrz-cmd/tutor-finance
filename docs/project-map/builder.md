@@ -1,0 +1,18 @@
+# Конструктор, материалы и обмен
+
+Преподаватель находит урок в библиотеке, открывает черновик, редактирует структуру и упражнения, проверяет предпросмотр, импортирует или экспортирует материал. Из открытого занятия исходник можно редактировать с последующим явным добавлением новых упражнений по [правилам Classroom](classroom.md).
+
+## Точки входа и данные
+
+- [embed.tsx](../../classroom-app/src/embed.tsx) монтирует библиотеку. [MaterialsLibraryPreview](../../classroom-app/src/materials/MaterialsLibraryPreview.tsx) отвечает за поиск и выбор, [LessonStudio](../../classroom-app/src/planning/LessonStudio.tsx) за план, [MaterialBuilder](../../classroom-app/src/builder/MaterialBuilder.tsx) и [ExerciseEditor](../../classroom-app/src/builder/ExerciseEditor.tsx) за редактирование. [ExercisePreview](../../classroom-app/src/builder/ExercisePreview.tsx) используется и при показе ученику.
+- [productionRepository.ts](../../classroom-app/src/materials/productionRepository.ts) работает с `teaching_lesson_plans`, `teaching_lesson_versions`, `material_sections`, `teacher_material_numbers`. Доступ к авторским материалам ограничивает область преподавателя. Для проверки доступа см. [права клиента](../../legacy/supabase/migrations/20261129_material_client_privileges.sql) и [хранилище Classroom](../../legacy/supabase/migrations/029_classroom_media_storage.sql). Границы API просмотра учеником описаны в [Classroom](classroom.md).
+- [ExchangeDialogs](../../classroom-app/src/exchange/ExchangeDialogs.tsx), [model.ts](../../classroom-app/src/exchange/model.ts) и [packageMedia.ts](../../classroom-app/src/exchange/packageMedia.ts) ведут обмен, валидацию и упаковку медиа. Формат и совместимость описаны в [контракте импорта и экспорта](../full-lesson-import-export.md). [student-material-image](../../legacy/supabase/functions/student-material-image) обслуживает ученический доступ к закрытому медиа.
+
+## Правила, сохранение и проверки
+
+См. [справочник типов упражнений](exercise-types.md) для связки идентификаторов, редакторов, рендереров, форматов ответов и проверок.
+
+Основной список использует метаданные и подгружает полное тело по ID. Восстановление черновика ограничено открываемым планом. См. [ленивую загрузку](../material-library-lazy-loading.md), [draftController](../../classroom-app/src/builder/draftController.ts) и [useDraftAutosave](../../classroom-app/src/builder/useDraftAutosave.ts). Авторские материалы и используемый в занятии снимок имеют отдельные версии. При изменении данных упражнений учитывайте старые форматы и стабильность идентификаторов. Для массового редактирования см. [Inline Choice](../inline-choice-bulk-edit.md), для старых сортировок — [совместимость колонок](../column-sorting-compatibility.md).
+
+- Проверки: [полный обмен](../../classroom-app/tests/full-lesson-exchange.test.mjs), [старые пакеты](../../classroom-app/tests/legacy-lesson-package.test.mjs), [Inline Choice](../../classroom-app/tests/inline-choice-bulk.test.mjs), [история](../../classroom-app/tests/staging/material-history.fixture.html), [обновление медиа](../../classroom-app/tests/staging/media-renew.fixture.html).
+- Проверьте повторный импорт после экспорта, закрытые медиа, восстановление после ошибки сохранения и открытие ранее сохранённого материала. Соседи: Classroom и его синхронизация, домашнее задание, выбор материала из календаря. Ограничения переносимости файлов и примеры ошибок перечислены в [документации обмена](../full-lesson-import-export.md).

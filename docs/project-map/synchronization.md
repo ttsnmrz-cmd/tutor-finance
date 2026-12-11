@@ -1,0 +1,18 @@
+# Синхронизация Classroom
+
+Преподаватель и ученик видят актуальный материал и совместный прогресс. Позиция, указатель и присутствие имеют отдельные каналы от сохранения ответов. Возобновление после перезагрузки и завершение занятия проверяются в обеих ролях.
+
+| Поток | Клиент и сервер |
+| --- | --- |
+| Материал и Live Notes | [app.js](../../legacy/js/app.js) опрашивает `get_public_student_live_resources` или `get_secure_student_live_resources` каждые 1,5 с в активном студенческом контейнере. Версии независимы. История читает заметки один раз. [Контракт #491](../pp416-student-live-resources.md) и [SQL](../../legacy/supabase/drafts/20261211_pp416_student_live_resources.sql) описывают авторизацию и короткий ответ при совпадении версий. |
+| Снимок и ответы | [snapshotProgress.ts](../../classroom-app/src/builder/snapshotProgress.ts) связывает scoped progress с `get_snapshot_progress` / `save_snapshot_progress`; варианты доступа определяет роль. [durableProgressJournal.ts](../../classroom-app/src/builder/durableProgressJournal.ts) хранит неподтверждённые правки в браузере. [Регламент](../snapshot-progress-rollout.md) описывает ревизии, RLS и локальное восстановление. |
+| Операции ответа в разрешённых областях | [sharedSnapshotProgress.ts](../../classroom-app/src/builder/sharedSnapshotProgress.ts), [sharedAnswerQueue.ts](../../classroom-app/src/builder/sharedAnswerQueue.ts), [sharedAnswerRpc.ts](../../classroom-app/src/builder/sharedAnswerRpc.ts). Закрытые таблицы ревизий и квитанций обслуживаются проверяемыми RPC. [Документ #384](../384-shared-answer-operations.md) содержит стадии разработки и условия активации. Доступность транспорта проверяйте для конкретной сессии, снимка и участника. |
+| Навигация и присутствие | [guardedChannel.ts](../../classroom-app/src/live/guardedChannel.ts), [useSessionNavigation.ts](../../classroom-app/src/live/useSessionNavigation.ts). Приватный Realtime Broadcast и RPC `platform_live_dispatch` / `platform_live_receive` проверяют разрешения. Исследование штатного интервала 2,5 с и истечения присутствия опубликовано отдельно. [#493](https://github.com/ttsnmrz-cmd/tutor-finance/issues/493) |
+
+## Правила и проверка изменений
+
+При несохранённых ответах студенческий контейнер удерживает принятую версию материала. Правки из локального журнала восстанавливаются после авторизации области. Для Check в транспорте операций используются подтверждённые ответы. Сохраняйте привязку к роли, участнику и снимку, защиту от повторов и завершение таймеров. При смене транспорта или политик Realtime проверяйте изменение материала на занятии, домашнюю работу, выход из вкладки, старый клиент, параллельные вкладки, Reset, гонку Finish и потерю ответа RPC. Отдельная Edge Function для объединённого чтения в #492 отсутствует, чтение выполняется SQL RPC.
+
+Существующие проверки: [snapshot-progress](../../classroom-app/tests/snapshot-progress.test.mjs), [очередь операций](../../classroom-app/tests/shared-answer-queue.test.mjs), [SQL операций](../../classroom-app/tests/shared-answer-operations-sql.test.mjs), [регрессия опроса #473](../../tests/pp473-classroom-polling.test.mjs), [двухролевой шлюз #384](../../classroom-app/tests/staging/run-pp384-gateway.ps1). В [контрольной точке #473](../pp473-classroom-polling-checkpoint.md) описан экспериментальный срез. Статус выпуска уточняйте по последующим записям. Проба 4 с остаётся экспериментом, а P0 по нагрузке отслеживается в [#416](https://github.com/ttsnmrz-cmd/tutor-finance/issues/416).
+
+В staging-кандидате [#488](https://github.com/ttsnmrz-cmd/tutor-finance/pull/488) готовность ученика к Bingo передаётся вместе с существующим сообщением позиции; это эфемерный UI-статус, а не новый сохраняемый ответ или дополнительный RPC.
