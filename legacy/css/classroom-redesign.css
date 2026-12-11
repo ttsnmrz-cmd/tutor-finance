@@ -1092,7 +1092,7 @@ html[data-pp-teacher-wallpaper] .pp-homework-review::backdrop{background:var(--b
 .pp-homework-review .pp-homework-heading{margin:0!important}
 .pp-homework-review .pp-homework-content{flex:1 1 0;min-height:0;overflow:auto;overscroll-behavior:contain}
 .pp-homework-review .pp-homework-content :is(.mb-student-preview,.mb-preview-workspace,.mb-student-card){height:auto!important;min-height:0!important;max-height:none!important;overflow:visible!important}
-.pp-homework-review .mb-student-card > .mb-preview-footer:first-child,.pp-homework-review .mb-preview-footer:has(.mb-preview-progress > button:only-child){display:none!important}
+.pp-homework-review .mb-preview-footer:has(.mb-preview-progress > button:only-child){display:none!important}
 .pp-homework-review .pp-homework-toolbar textarea{display:block;width:100%;box-sizing:border-box;min-height:48px;max-height:20dvh;resize:vertical}
 .pp-homework-review .pp-homework-toolbar [role="status"]:empty,.pp-homework-review button[hidden]{display:none!important}
 .pp-homework-review-actions{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;margin-top:8px}
@@ -2700,3 +2700,10 @@ html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .m
 :is(#calendar-live-picker,.pp-homework-assign).pp-homework-assign .pp-material-tree{max-height:min(32dvh,320px)}
 .pp-homework-completed-filter{display:inline-flex;align-items:center;gap:6px;margin-inline-start:auto;font-size:14px;cursor:pointer}
 .pp-homework-completed-filter input[type=checkbox]{appearance:auto;width:18px;height:18px;flex:0 0 18px;accent-color:var(--pp-violet-active-border,#7953a0);margin:0}
+
+/* Teacher homework review: navigation stays in view while the exercise scrolls. */
+html[data-theme] dialog.pp-homework-review[open] .pp-homework-content{display:flex;flex-direction:column;overflow:hidden!important;min-height:0}
+html[data-theme] dialog.pp-homework-review[open] .pp-homework-content :is(.mb-builder.mb-student-preview,.mb-preview-workspace,.mb-student-card){flex:1 1 0!important;min-height:0!important;height:auto!important;max-height:none!important;overflow:hidden!important;box-sizing:border-box}
+html[data-theme] dialog.pp-homework-review[open] .mb-student-card>.mb-student-body{flex:1 1 0!important;min-height:0!important;max-height:none!important;overflow:auto!important;overscroll-behavior:contain}
+html[data-theme] dialog.pp-homework-review[open] .mb-student-card>.mb-preview-footer{flex:0 0 auto!important;position:static!important;margin-top:0!important}
+html[data-theme] dialog.pp-homework-review[open] .mb-student-card>.mb-preview-footer:has(.mb-preview-progress>button:nth-child(2)){display:grid!important;grid-template-columns:36px minmax(0,1fr) 36px!important;align-items:center!important}
