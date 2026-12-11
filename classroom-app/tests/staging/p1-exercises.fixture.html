@@ -1724,6 +1724,14 @@ try{
   flushSync(()=>studentGame.querySelector('.mb-bingo-start').click());
   flushSync(()=>studentGame.querySelectorAll('.mb-bingo-cell')[index].click());
   check(played[edited.id].studentMarks.includes(index)&&!played[other.id],'student turn not isolated');
+  const studentCells=[...studentGame.querySelectorAll('.mb-bingo-cell')].map(cell=>({text:cell.textContent,pressed:cell.getAttribute('aria-pressed')}));
+  mount(React.createElement(GamePlayFixture,{key:'teacher-mirror'}));
+  const mirror=holder.querySelector('.pp-planned-game .mb-bingo-board');
+  check(mirror.dataset.observing==='true','live teacher must observe student board');
+  const mirrorCells=[...mirror.querySelectorAll('.mb-bingo-cell')];
+  check(JSON.stringify(mirrorCells.map(cell=>({text:cell.textContent,pressed:cell.getAttribute('aria-pressed')})))===JSON.stringify(studentCells),'teacher and student boards or marks differ');
+  check(mirrorCells.every(cell=>cell.disabled)&&mirrorCells[index].getAttribute('aria-pressed')==='true','teacher must see marks but cannot change them');
+  const prior=JSON.stringify(played);flushSync(()=>mirrorCells[(index+1)%mirrorCells.length].click());check(JSON.stringify(played)===prior,'teacher observation mutated marks');
   const strictBlock={...edited,game:{...edited.game,listenOnly:true,lives:true}};
   const strictSeed='strict-fixture',strictCard=boards(strictBlock.game,strictSeed+':'+strictBlock.id,0).student;
   let strictProgress={...emptyProgress(),called:[strictCard[0][0],strictCard[1][0],strictCard[2][0]]};
@@ -1754,12 +1762,14 @@ try{
    speechSynthesis.cancel=()=>{};
    speechSynthesis.speak=u=>{spoken.push(u.text);if(fail)u.onerror?.({error:'not-allowed'});else u.onstart?.({});};
    const pool=['lion','honey','panther','clown','fur','animal','nuts','dance','ride'].map(w=>[w,'']);
-   const initial=newBingo(pool),props={studentMode:true,showSettings:false,onChange:()=>{}};
+   const readiness=[];
+   const initial=newBingo(pool),props={studentMode:true,showSettings:false,onChange:()=>{},onStartedChange:value=>readiness.push(value)};
    const show=state=>mount(React.createElement(Bingo,{...props,key:'audio-student',state}));
    show(initial);
    check(holder.querySelector('.mb-bingo-start')?.textContent.includes('Start game')&&spoken.length===0,'Start game required before drawing');
    flushSync(()=>holder.querySelector('.mb-bingo-start').click());
    check(spoken.join(',')==='Ready'&&!holder.querySelector('.mb-bingo-start'),'Start game must activate speech and enable board');
+   check(readiness.at(-1)===true&&!holder.querySelector('.mb-bingo-ready-status'),'Start game must signal readiness without displaying teacher indicator to student');
    show({...initial,called:['lion']});
    await waitFor(()=>spoken.includes('lion'),'teacher draw must speak automatically');
    show({...initial,called:['lion'],studentMarks:[0]});
@@ -1771,8 +1781,23 @@ try{
    check(spoken.join(',')==='Ready,lion,honey,honey'&&!button('Try sound again'),'retry must speak current word');
    fail=true;
    mount(React.createElement(Bingo,{...props,key:'audio-teacher',studentMode:false,state:{...initial,called:['lion']}}));
+   check(readiness.at(-1)===false,'leaving Bingo must clear local readiness');
    const teacherError=await waitFor(()=>holder.querySelector('.mb-bingo-audio-error'),'teacher audio failure missing');
    check(teacherError.textContent.includes('read the word aloud')&&!teacherError.textContent.includes('ask your teacher'),'teacher must not be told to ask their teacher');
+   const showTeacher=(ready,extra={})=>mount(React.createElement(Bingo,{...props,key:'ready-teacher',studentMode:false,state:initial,studentReady:ready,...extra}));
+   showTeacher(false);check(holder.querySelector('.mb-bingo-ready-status')?.dataset.ready==='false','teacher waiting indicator missing');
+   showTeacher(true);check(holder.querySelector('.mb-bingo-ready-status')?.dataset.ready==='true'&&holder.querySelector('.mb-bingo-ready-status')?.textContent.includes('Student ready'),'teacher ready indicator missing');
+   showTeacher(true,{solo:true});check(!holder.querySelector('.mb-bingo-ready-status'),'solo preview should not display readiness');
+   showTeacher(true,{readOnly:true});check(!holder.querySelector('.mb-bingo-ready-status'),'historical review should not display readiness');
+   // A silent speech engine may never invoke onstart/onerror; offer the same manual retry.
+   speechSynthesis.speak=()=>{};
+   mount(React.createElement(Bingo,{...props,key:'silent-engine',state:initial}));
+   flushSync(()=>holder.querySelector('.mb-bingo-start').click());
+   await sleep(4200);
+   check(button('Try sound again'),'silent speech engine must show retry');
+   speechSynthesis.speak=u=>{spoken.push(u.text);u.onstart?.({});};
+   flushSync(()=>button('Try sound again').click());
+   check(!button('Try sound again')&&spoken.at(-1)==='Ready','silent engine retry did not recover');
   }finally{mount(React.createElement('div'));speechSynthesis.speak=originalSpeak;speechSynthesis.cancel=originalCancel;}
  }
  // Round result is visible above the board, but the last draw remains answerable.
@@ -2453,7 +2478,8 @@ try{
  }
  // Presence must be fresh, scoped to the current snapshot and participant, and teacher-only.
  {
-  const block={...base,id:'presence-exercise',type:'text',content:'Presence test',items:[]};
+  const gameBlock=addExercise(plan(base),'s','game','Presence test').block;
+  const block={...gameBlock,id:'presence-exercise',game:{...gameBlock.game,pairs:Array.from({length:9},(_,i)=>['word '+i,''])}};
   const session='presence-fixture',snapshot='presence-snapshot',student='presence-student';
   const topic='platform-v1:presence-fixture',events=new Map();
   setProfiProfitSupabase({...liveSupabaseMock,rpc:async(name,args)=>{
@@ -2466,17 +2492,24 @@ try{
   const status=await waitFor(()=>holder.querySelector('.mb-student-presence'),'student presence missing');
   check(status.dataset.present==='false'&&status.textContent.includes('Fixture student'),'saved position must not imply presence');
   const ch=await waitFor(()=>channels.find(c=>c.name===topic+':lesson-navigation'),'guarded presence channel missing');
-  const emit=(s,id)=>{
+  const ready=()=>holder.querySelector('.mb-bingo-ready-status')?.dataset.ready;
+  check(ready()==='false','saved position must not imply Bingo readiness');
+  const emit=(s,id,bingoReadyIds=[],role='student',exerciseId=block.id)=>{
    const event_id=crypto.randomUUID();
-   events.set(event_id,{type:'student-position',exerciseId:block.id,snapshotId:s,studentId:id});
+   events.set(event_id,{type:'student-position',exerciseId,snapshotId:s,studentId:id,role,bingoReadyIds});
    ch.handlers['lesson-navigation']({payload:{event_id}});
   };
   ch.handlers['lesson-navigation']({payload:{event_id:'unavailable'}});
-  emit('other-snapshot',student);emit(snapshot,'other-student');await sleep(50);
-  check(status.dataset.present==='false','wrong participant or snapshot marked online');
+  emit('other-snapshot',student,[block.id]);emit(snapshot,'other-student',[block.id]);await sleep(50);
+  check(status.dataset.present==='false'&&ready()==='false','wrong participant or snapshot marked online or ready');
   emit(snapshot,student);await waitFor(()=>status.dataset.present==='true','matching heartbeat did not mark online');
+  emit(snapshot,student,[block.id],'teacher');await sleep(50);check(ready()==='false','wrong actor role marked Bingo ready');
+  emit(snapshot,student,[block.id],'student','other-exercise');await sleep(50);check(ready()==='false','wrong exercise marked Bingo ready');
+  emit(snapshot,student,[block.id]);await waitFor(()=>ready()==='true','authenticated current game readiness missing');
+  emit(snapshot,student,[]);await waitFor(()=>ready()==='false','readiness not cleared by next heartbeat');
+  emit(snapshot,student,[block.id]);await waitFor(()=>ready()==='true','readiness did not recover');
   const originalNow=Date.now;
-  try{Date.now=()=>originalNow()+13000;await waitFor(()=>status.dataset.present==='false','stale heartbeat stayed online');}
+  try{Date.now=()=>originalNow()+13000;await waitFor(()=>status.dataset.present==='false'&&ready()==='false','stale heartbeat stayed online or ready');}
   finally{Date.now=originalNow;}
   emit(snapshot,student);await waitFor(()=>status.dataset.present==='true','presence did not recover');
   mount(React.createElement(ExercisePreview,{key:'presence-preview-only',plan:plan(block),selected:block.id,scopeKey:'presence-preview-only',onBack:()=>{}}));

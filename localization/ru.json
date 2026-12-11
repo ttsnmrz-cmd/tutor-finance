@@ -833,5 +833,7 @@
   "game.emojiNature": "Природа",
   "game.emojiPeople": "Люди",
   "game.emojiClothes": "Одежда",
-  "game.emojiSports": "Спорт"
+  "game.emojiSports": "Спорт",
+  "game.studentReady": "Ученик готов",
+  "game.studentNotReady": "Ждём ученика"
 }

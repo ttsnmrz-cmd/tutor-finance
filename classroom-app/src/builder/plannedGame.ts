@@ -74,3 +74,9 @@ export function studentMark(g:BingoConfig,seed:string,p:GameProgress,turn:GameTu
 
 // The gateway overwrites role and studentId with authenticated sender identity.
 export function acceptsGameSender(payload:{role?:unknown;studentId?:unknown},studentMode:boolean,studentId:string|undefined){return studentMode?payload.role==='teacher'&&payload.studentId===null:payload.role==='student'&&!!studentId&&studentId!=='unknown'&&payload.studentId===studentId;}
+
+// Only accept readiness for game blocks in the authenticated student's reported exercise group.
+export function readBingoReadyIds(value:unknown,allowed:readonly string[]):string[]{
+ if(!Array.isArray(value)||!value.every(id=>typeof id==='string'))return [];
+ const ready=new Set(value);return allowed.filter(id=>ready.has(id));
+}
