@@ -1724,6 +1724,14 @@ try{
   flushSync(()=>studentGame.querySelector('.mb-bingo-start').click());
   flushSync(()=>studentGame.querySelectorAll('.mb-bingo-cell')[index].click());
   check(played[edited.id].studentMarks.includes(index)&&!played[other.id],'student turn not isolated');
+  const studentCells=[...studentGame.querySelectorAll('.mb-bingo-cell')].map(cell=>({text:cell.textContent,pressed:cell.getAttribute('aria-pressed')}));
+  mount(React.createElement(GamePlayFixture,{key:'teacher-mirror'}));
+  const mirror=holder.querySelector('.pp-planned-game .mb-bingo-board');
+  check(mirror.dataset.observing==='true','live teacher must observe student board');
+  const mirrorCells=[...mirror.querySelectorAll('.mb-bingo-cell')];
+  check(JSON.stringify(mirrorCells.map(cell=>({text:cell.textContent,pressed:cell.getAttribute('aria-pressed')})))===JSON.stringify(studentCells),'teacher and student boards or marks differ');
+  check(mirrorCells.every(cell=>cell.disabled)&&mirrorCells[index].getAttribute('aria-pressed')==='true','teacher must see marks but cannot change them');
+  const prior=JSON.stringify(played);flushSync(()=>mirrorCells[(index+1)%mirrorCells.length].click());check(JSON.stringify(played)===prior,'teacher observation mutated marks');
   const strictBlock={...edited,game:{...edited.game,listenOnly:true,lives:true}};
   const strictSeed='strict-fixture',strictCard=boards(strictBlock.game,strictSeed+':'+strictBlock.id,0).student;
   let strictProgress={...emptyProgress(),called:[strictCard[0][0],strictCard[1][0],strictCard[2][0]]};
@@ -1781,6 +1789,15 @@ try{
    showTeacher(true);check(holder.querySelector('.mb-bingo-ready-status')?.dataset.ready==='true'&&holder.querySelector('.mb-bingo-ready-status')?.textContent.includes('Student ready'),'teacher ready indicator missing');
    showTeacher(true,{solo:true});check(!holder.querySelector('.mb-bingo-ready-status'),'solo preview should not display readiness');
    showTeacher(true,{readOnly:true});check(!holder.querySelector('.mb-bingo-ready-status'),'historical review should not display readiness');
+   // A silent speech engine may never invoke onstart/onerror; offer the same manual retry.
+   speechSynthesis.speak=()=>{};
+   mount(React.createElement(Bingo,{...props,key:'silent-engine',state:initial}));
+   flushSync(()=>holder.querySelector('.mb-bingo-start').click());
+   await sleep(4200);
+   check(button('Try sound again'),'silent speech engine must show retry');
+   speechSynthesis.speak=u=>{spoken.push(u.text);u.onstart?.({});};
+   flushSync(()=>button('Try sound again').click());
+   check(!button('Try sound again')&&spoken.at(-1)==='Ready','silent engine retry did not recover');
   }finally{mount(React.createElement('div'));speechSynthesis.speak=originalSpeak;speechSynthesis.cancel=originalCancel;}
  }
  // Round result is visible above the board, but the last draw remains answerable.
