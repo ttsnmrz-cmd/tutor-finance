@@ -19,7 +19,7 @@ import {VocabularyListEditor} from '../../src/builder/VocabularyListExercise.tsx
 import {InlineChoiceEditor,InlineChoicePreview} from '../../src/builder/InlineChoiceExercise.tsx';
 import {GapTextEditor} from '../../src/builder/GapTextEditor.tsx';
 import {RichTextField} from '../../src/builder/RichTextField.tsx';
-import {FormattedText,sanitizeHtml} from '../../src/builder/textFormatting.tsx';
+import {FormattedText,sanitizeHtml,editableText,teacherNoteDisplayText} from '../../src/builder/textFormatting.tsx';
 import {TextImageScope} from '../../src/builder/inlineImages.tsx';
 import {saveLocalImages} from '../../src/builder/galleryStorage.ts';
 import {toggleTextSpoiler} from '../../src/builder/spoilerSelection.ts';
@@ -1445,12 +1445,28 @@ try{
  check(noteWrites===0,'private note disclosure leaked into shared answers');
  mount(React.createElement(TeacherNoteText,{block:{...richNote,teacherNote:'   '}}));
  check(!holder.querySelector('.mb-preview-teacher-note'),'empty private note renders a card');
+ // Reproduce rich clipboard lists with nested paragraph wrappers and HTML indentation.
+ {
+  const html='<ol>\n  <li><p>Could you tell me how to get to the city centre, please?</p></li>\n  <li><p>Has the last train already left?</p></li>\n  <li><p>Where is the nearest taxi rank?</p></li>\n</ol>';
+  const source=document.createElement('div');source.innerHTML=html;
+  const raw=editableText(source),expected='1. Could you tell me how to get to the city centre, please?\n2. Has the last train already left?\n3. Where is the nearest taxi rank?';
+  check(teacherNoteDisplayText(raw,html)===expected,'copied ordered note lost markers or gained blank lines');
+  check(teacherNoteDisplayText('plain\n\nparagraph')==='plain\n\nparagraph','plain note lost deliberate paragraph spacing');
+  check(teacherNoteDisplayText('unused','<ul><li>one<ul><li>nested</li></ul></li><li>two</li></ul>')==='• one\n  • nested\n• two','nested note list lost structure');
+  const copied={...richNote,teacherNote:raw,editorFormatting:{teacherNote:{plain:raw,html}}};
+  mount(React.createElement(TeacherNoteText,{block:copied}));
+  flushSync(()=>holder.querySelector('.mb-preview-teacher-note-toggle').click());
+  check(holder.querySelector('.mb-teacher-note-text').textContent===expected,'existing stored note not repaired in preview');
+  check(copied.teacherNote===raw&&copied.editorFormatting.teacherNote.html===html,'preview rewrote saved note');
+ }
  let editedNote=richNote;
  function PrivateNoteEditorFixture(){const [block,setBlock]=useState(richNote);return React.createElement(ExerciseEditor,{block,onChange:next=>{editedNote=next;setBlock(next);},onSave:()=>{},saveStatus:'saved'});}
  mount(React.createElement(PrivateNoteEditorFixture));
  holder.querySelector('.mb-teacher-note-editor .mb-teacher-note-toggle').click();
  const noteField=await waitFor(()=>holder.querySelector('.mb-teacher-note-editor .mb-rich-input'),'private note editor missing');
  const noteCard=noteField.closest('.mb-teacher-note-card');
+ const meta=noteCard.closest('.mb-exercise-meta-row'),heading=meta.previousElementSibling;
+ check(parseFloat(getComputedStyle(heading).marginBottom)===8&&parseFloat(getComputedStyle(meta).marginBottom)===8,'teacher note row needs equal outer spacing');
  check(!noteCard.querySelector('.mb-format-toolbar,[role=toolbar]'),'private note must not show formatting toolbar');
  const noteTheme=document.documentElement.getAttribute('data-theme');
  for(const [theme,fill] of [['light','rgb(238, 230, 248)'],['dark','rgb(73, 59, 89)']]){

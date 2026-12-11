@@ -32,7 +32,7 @@ import {PreviewControls,PreviewNotes,PreviewSelectionActions} from './PreviewWor
 import {flushLiveNotes} from './liveNoteSaving';
 import {NotesWidthHandle} from './NotesWidthHandle';
 import {ui,t,useLanguage,getLanguage} from '../i18n';
-import {FormattedText,formatOf,ChoiceLabelText} from './textFormatting';
+import {FormattedText,formatOf,ChoiceLabelText,teacherNoteDisplayText} from './textFormatting';
 import {exerciseLabel} from './commands';
 import {orderedPreviewBlocks,groupPreviewBlocks} from './exerciseGrouping';
 import {buildPacePlan,livePaceTiming,type CalendarLessonTiming} from '../planning/lessonPace';
@@ -599,7 +599,8 @@ export function ExerciseInstructions({block}:{block:Block}){
 /** Teacher-only, local disclosure. Use canonical plain text; never render answer controls or write shared state. */
 export function TeacherNoteText({block}:{block:Block}){
  const [open,setOpen]=useState(false);
- const value=block.teacherNote?.trim()||'';
+ const raw=block.teacherNote||'';
+ const value=teacherNoteDisplayText(raw,formatOf(block,'teacherNote',raw));
  if(!value)return null;
  return <aside className="mb-preview-teacher-note mb-preview-teacher-note-foldable" aria-label={t('exercise.teacherNote')}>
   <button type="button" className="mb-preview-teacher-note-toggle mb-teacher-note-toggle" aria-expanded={open} aria-label={t('exercise.teacherNote')} title={t('exercise.teacherNote')} onClick={()=>setOpen(v=>!v)}>
