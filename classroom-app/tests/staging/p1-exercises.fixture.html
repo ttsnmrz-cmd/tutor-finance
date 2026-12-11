@@ -1359,7 +1359,17 @@ try{
  const bar=reset.parentElement.getBoundingClientRect(),sr=score.getBoundingClientRect();
  check(Math.abs((sr.left+sr.right)/2-(bar.left+bar.right)/2)<2,'score not centered');
  const note=holder.querySelector('.mb-preview-teacher-note');
- check(note?.querySelector('svg')&&note.textContent==='Private teacher instructions','teacher note is not icon and text');
+ const noteToggle=note?.querySelector('.mb-preview-teacher-note-toggle');
+ check(noteToggle?.getAttribute('aria-expanded')==='false'&&note.querySelector('.mb-teacher-note-summary')?.textContent==='Private teacher instructions'&&!note.querySelector('.mb-teacher-note-text'),'teacher note must start collapsed with summary');
+ check(getComputedStyle(noteToggle).fontSize==='16px','teacher note text must remain smaller than exercise text');
+ check(Math.abs(noteToggle.getBoundingClientRect().width-note.getBoundingClientRect().width)<=3,'entire note row must be clickable');
+ flushSync(()=>noteToggle.click());
+ check(noteToggle.getAttribute('aria-expanded')==='true'&&note.querySelector('.mb-teacher-note-text')?.textContent==='Private teacher instructions','teacher note did not expand');
+ flushSync(()=>noteToggle.click());
+ check(noteToggle.getAttribute('aria-expanded')==='false'&&!note.querySelector('.mb-teacher-note-text'),'teacher note did not collapse');
+ const noteBody=note.closest('.mb-student-body'),originalNoteScale=noteBody.dataset.previewTextSize;
+ for(const size of ['100','120','140']){noteBody.dataset.previewTextSize=size;check(getComputedStyle(noteToggle).fontSize==='16px',size+' note incorrectly follows exercise font scale');}
+ noteBody.dataset.previewTextSize=originalNoteScale;
  const priorNoteTheme=document.documentElement.getAttribute('data-theme');
  for(const [theme,fill] of [['light','rgb(238, 230, 248)'],['dark','rgb(73, 59, 89)']]){
   document.documentElement.dataset.theme=theme;
@@ -1374,12 +1384,15 @@ try{
  const richNote={...plain,id:'rich-note',teacherNote:'Private hint hidden answer □',editorFormatting:{teacherNote:{plain:'Private hint hidden answer □',html:'<strong>Private hint</strong> <span data-spoiler="true">hidden answer</span> <span data-answer-field="12345678-1234-4123-8123-123456789012">□</span>'}}};
  let noteWrites=0;
  mount(React.createElement(LiveAnswerContext.Provider,{value:{student:false,enabled:true,values:{},send:()=>{noteWrites++;}}},React.createElement(TeacherNoteText,{block:richNote})));
- check(holder.querySelector('.mb-teacher-note-text strong')?.textContent==='Private hint','rich teacher note formatting missing');
- check(!holder.querySelector('input,textarea,[data-answer-field]'),'private note contains an answer input');
- const noteSpoiler=holder.querySelector('button[aria-label="Reveal spoiler"]');
- check(noteSpoiler,'private note spoiler missing');
- noteSpoiler.click();await waitFor(()=>noteSpoiler.getAttribute('aria-pressed')==='true','private spoiler did not open locally');
- check(noteWrites===0,'private note spoiler leaked into shared answers');
+ const richToggle=holder.querySelector('.mb-preview-teacher-note-toggle');
+ check(richToggle?.getAttribute('aria-expanded')==='false','rich note not initially collapsed');
+ flushSync(()=>richToggle.click());
+ check(holder.querySelector('.mb-teacher-note-text')?.textContent===richNote.teacherNote,'plain note lost text');
+ check(!holder.querySelector('.mb-teacher-note-text :is(strong,b,em,i,a,button,input,textarea,[data-answer-field],[data-spoiler])'),'private note rendered rich formatting or interactive controls');
+ flushSync(()=>richToggle.click());
+ check(noteWrites===0,'private note disclosure leaked into shared answers');
+ mount(React.createElement(TeacherNoteText,{block:{...richNote,teacherNote:'   '}}));
+ check(!holder.querySelector('.mb-preview-teacher-note'),'empty private note renders a card');
  let editedNote=richNote;
  function PrivateNoteEditorFixture(){const [block,setBlock]=useState(richNote);return React.createElement(ExerciseEditor,{block,onChange:next=>{editedNote=next;setBlock(next);},onSave:()=>{},saveStatus:'saved'});}
  mount(React.createElement(PrivateNoteEditorFixture));
