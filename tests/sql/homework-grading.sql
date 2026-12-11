@@ -1,10 +1,10 @@
 \set ON_ERROR_STOP on
 -- Run ONLY against a disposable, empty database.
-DO $
+DO $regression_setup$
 BEGIN
  IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname='anon') THEN CREATE ROLE anon NOLOGIN; END IF;
  IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname='authenticated') THEN CREATE ROLE authenticated NOLOGIN; END IF;
-END $;
+END $regression_setup$;
 CREATE TABLE public.students(id uuid PRIMARY KEY,teacher_id uuid NOT NULL,archived boolean NOT NULL DEFAULT false);
 CREATE TABLE public.student_portal_access(student_id uuid,teacher_id uuid,access_token uuid);
 CREATE TABLE public.homework_assignments(id uuid PRIMARY KEY,student_id uuid,teacher_id uuid,status text,material_snapshot jsonb,answers jsonb);
