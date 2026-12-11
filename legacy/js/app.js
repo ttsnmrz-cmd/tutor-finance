@@ -3792,6 +3792,7 @@ async function refreshPublicHomework(studentId){
   button.textContent=(window.ppSharedMessage?.('students.homework')??homeworkText('Homework','Домашняя работа'))+(count?' ('+count+')':'');
  }catch(e){console.warn('Homework list unavailable',e);}
 }
+function ppFilterHomeworkRows(rows,showCompleted=false){return rows.filter(r=>showCompleted||r.status!=='reviewed');}
 async function openPublicHomeworkList(studentId){
  const dialog=document.createElement('dialog');dialog.className='app-card';dialog.style.cssText='width:min(640px,94vw);max-height:85vh;overflow:auto;background:var(--card-bg);color:var(--text-color)';
  const title=document.createElement('h2');title.textContent=(window.ppSharedMessage?.('students.homework')??homeworkText('Homework','Домашняя работа'));
@@ -3806,7 +3807,7 @@ async function openPublicHomeworkList(studentId){
   const labels={assigned:(window.ppSharedMessage?.('homework.assigned')??homeworkText('Assigned','Назначено')),in_progress:(window.ppSharedMessage?.('homework.inProgress')??homeworkText('In progress','В процессе')),submitted:(window.ppSharedMessage?.('homework.submitted')??homeworkText('Submitted','Сдано')),reviewed:(window.ppSharedMessage?.('homework.reviewed')??homeworkText('Reviewed','Проверено')),returned:(window.ppSharedMessage?.('homework.returned')??homeworkText('Returned','На исправлении'))};
   const rows=Array.isArray(data)?data:[];
   function renderHomeworkRows(){list.replaceChildren();
-  for(const row of rows.filter(r=>filter.checked||r.status!=='reviewed')){
+  for(const row of ppFilterHomeworkRows(rows,filter.checked)){
    const card=document.createElement('div');card.className='student-theme-panel';card.style.cssText='padding:12px;margin:10px 0';
    const heading=document.createElement('h3');heading.textContent=row.title;
    const meta=document.createElement('p');meta.textContent=(labels[row.status]||row.status)+(row.due_date?' · '+(window.ppSharedMessage?.('homework.due')??homeworkText('Due: ','До: '))+row.due_date:'');
