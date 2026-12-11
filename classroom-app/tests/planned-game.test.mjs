@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {acceptsGameSender,defaultGame,gameConfig,gameIssues,boards,emptyProgress,validConfig,validProgress,studentMark,bingoRoundComplete,parsePairs} from '../src/builder/plannedGame.ts';
+import {acceptsGameSender,acceptsGameProgress,defaultGame,gameConfig,gameIssues,boards,emptyProgress,validConfig,validProgress,studentMark,bingoRoundComplete,parsePairs} from '../src/builder/plannedGame.ts';
 const g={...defaultGame(),pairs:Array.from({length:9},(_,i)=>['word '+i,''])};
 test('planned Bingo configuration, deterministic boards and separate game identities',()=>{assert.equal(validConfig(g),true);assert.equal(validConfig({...g,pairs:g.pairs.slice(0,8)}),false);assert.equal(validConfig({...g,pairs:[...g.pairs,['word 1','']]}),false);assert.deepEqual(parsePairs('cat | 🐱\ndog'),[['cat','🐱'],['dog','']]);assert.deepEqual(boards(g,'lesson:one',0),boards(g,'lesson:one',0));assert.notDeepEqual(boards(g,'lesson:one',0),boards(g,'lesson:two',0));assert.notDeepEqual(boards(g,'lesson:one',0),boards(g,'lesson:one',1));});
 test('student marks only called cells in current round and cannot change teacher marks',()=>{const seed='lesson:one',word=boards(g,seed,0).student[0][0];const old={...emptyProgress(),called:[word]};assert.equal(validProgress(g,seed,old),true);const turn={round:0,index:0,marked:true,calledCount:1};const next=studentMark(g,seed,old,turn);assert.deepEqual(next.studentMarks,[0]);assert.deepEqual(next.teacherMarks,[]);assert.equal(validProgress(g,seed,next),true);assert.equal(studentMark(g,seed,old,{...turn,index:1}),old);assert.equal(studentMark(g,seed,old,{...turn,round:1}),old);assert.equal(studentMark(g,seed,next,{...turn,marked:false}),next);});
@@ -57,4 +57,14 @@ test('fifth mistake ends Bingo immediately, even before last draw; new round res
  const fresh=emptyProgress(1);
  assert.equal(bingoRoundComplete(fresh.called,config.pairs,card,fresh.studentMarks,fresh.finished,fresh.studentMistakes),false);
  assert.equal(fresh.studentMistakes??0,0);
+});
+
+test('delayed game states cannot rewind the spoken word or resurrect a round',()=>{
+ const first={...emptyProgress(),called:['word 0']},second={...first,called:['word 0','word 1']};
+ assert.equal(acceptsGameProgress(second,first),false);
+ assert.equal(acceptsGameProgress(first,second),true);
+ assert.equal(acceptsGameProgress(second,{...second,called:['word 0','word 2']}),false);
+ assert.equal(acceptsGameProgress(second,{...second,studentMistakes:1}),true);
+ assert.equal(acceptsGameProgress(second,emptyProgress(1)),true);
+ assert.equal(acceptsGameProgress(emptyProgress(1),second),false);
 });

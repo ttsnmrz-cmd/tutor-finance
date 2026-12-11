@@ -47,9 +47,9 @@ function speak(word:string){
 }
 function enableSound(){setStarted(true);setAudioStatus('ready');if(last)spoken.current=key;speak(last||'Ready');}
 useEffect(()=>{
- if(readOnly||awaitingStart||complete||!last||spoken.current===key)return;
+ if(!studentMode||readOnly||awaitingStart||complete||!last||spoken.current===key)return;
  spoken.current=key;speak(last);
-},[key,last,readOnly,awaitingStart,complete]);
+},[key,last,studentMode,readOnly,awaitingStart,complete]);
 function draw(){if(readOnly||complete||!remaining.length)return;const word=remaining[Math.floor(Math.random()*remaining.length)][0];spoken.current=s.round+':'+(called.length+1);speak(word);onChange({...s,called:[...called,word]});}
 const observing=mirrorStudent&&!studentMode&&!solo;
 const marks=studentMode||observing?s.studentMarks:s.teacherMarks,card=studentMode||observing?s.student:s.teacher;

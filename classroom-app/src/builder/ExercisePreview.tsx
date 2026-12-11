@@ -11,7 +11,7 @@ import {TeacherPrompts} from './TeacherPrompts';
 import {TextImageScope} from './inlineImages';
 import {VocabularyListPreview} from './VocabularyListExercise';
 import {PlannedGameContext,PlannedGamePreview} from './PlannedGameExercise';
-import {isGame,gameConfig,validConfig,validProgress,emptyProgress,studentMark,MAX_MISTAKES,acceptsGameSender,readBingoReadyIds,type GameTurn,type GameProgress} from './plannedGame';
+import {isGame,gameConfig,validConfig,validProgress,emptyProgress,studentMark,MAX_MISTAKES,acceptsGameSender,acceptsGameProgress,readBingoReadyIds,type GameTurn,type GameProgress} from './plannedGame';
 import {MediaPreview} from './MediaExercise';
 import {OrderingPreview} from './OrderingExercise';
 import {ImageGapPreview,ImageLabelingPreview} from './ImageLabelingExercise';
@@ -507,7 +507,7 @@ function ExercisePreviewSession({plan,selected,onBack,onEditSource,onNavigate,on
   if(!acceptsGameSender(payload,studentMode,studentId))return;
   if(payload.type==='planned-game-request'&&!studentMode){for(const b of gamePlan.current.blocks)if(isGame(b)&&gameFor(b.id))sendGame({type:'planned-game-state',id:b.id,state:gameProgress(b.id)});return;}
   const id=payload.id;if(typeof id!=='string')return;const g=gameFor(id);if(!g)return;
-  if(payload.type==='planned-game-state'&&studentMode&&validProgress(g,gameSeed+':'+id,payload.state)){storeGame(id,payload.state);}
+  if(payload.type==='planned-game-state'&&studentMode&&validProgress(g,gameSeed+':'+id,payload.state)&&acceptsGameProgress(gameProgress(id),payload.state)){storeGame(id,payload.state);}
   if(payload.type==='planned-game-turn'&&!studentMode&&payload.turn&&typeof payload.turn==='object'){const old=gameProgress(id),next=studentMark(g,gameSeed+':'+id,old,payload.turn);storeGame(id,next);sendGame({type:'planned-game-state',id,state:next});}
  }
  useEffect(()=>{if(studentMode&&liveSessionId&&!snapshotReadOnly&&block&&isGame(block))sendGame({type:'planned-game-request'});},[block?.id,studentMode,liveSessionId,snapshotReadOnly]);

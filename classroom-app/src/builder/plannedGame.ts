@@ -46,6 +46,12 @@ export function validProgress(g:BingoConfig,seed:string,value:unknown):value is 
  const b=boards(g,seed,p.round);
  return (['teacher','student'] as const).every(role=>{const m=role==='teacher'?p.teacherMarks:p.studentMarks;return Array.isArray(m)&&m.length<=b[role].length&&new Set(m).size===m.length&&m.every(i=>Number.isInteger(i)&&i>=0&&i<b[role].length&&p.called.includes(b[role][i][0]));});
 }
+// A delayed state packet must not rewind the active draw or revive an old round.
+// Equal draw counts are accepted so the teacher can acknowledge/correct an optimistic turn.
+export function acceptsGameProgress(current:GameProgress,next:GameProgress):boolean{
+ if(next.round!==current.round)return next.round>current.round;
+ return next.called.length>=current.called.length&&current.called.every((word,i)=>word===next.called[i])&&(!current.finished||next.finished===true);
+}
 // A final draw remains answerable until matched, absent from the card, or explicitly ended.
 export function bingoRoundComplete(called:string[],pool:string[][],card:string[][],marks:number[],finished?:boolean,mistakes?:number){
  if(mistakes!==undefined&&mistakes>=MAX_MISTAKES)return true;
