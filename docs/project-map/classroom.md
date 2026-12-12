@@ -30,3 +30,5 @@
 - Candidate #518 phase A: ordinary local teacher Builder Preview shows explicit reserve exercises and can simulate adding their authored minutes. Live Classroom and student reads/writes are unchanged. Phase B must use an authenticated snapshot-local reveal operation and server-side visibility, preserve original order and progress, and verify old-client, finish, and group participant behavior before release. See #518.
 
 - #518 correction: Hidden is archived from lesson flow; only explicit Reserve is teacher-visible and eligible for future session-local reveal. No automatic reclassification. Phase A only simulates inclusion in Builder Preview; live reveal and server privacy verification remain outstanding.
+
+- #518 phase B: private server candidate only, not enabled. Reveal is snapshot-local, stable live IDs and authored order preserved; effective timing adds reserve minutes exactly once; booking and source unchanged. The #467 raw material revision remains authoritative; changed live identity requires a new reveal. No user-facing live action until installed authorization and two-participant synchronization are verified.
