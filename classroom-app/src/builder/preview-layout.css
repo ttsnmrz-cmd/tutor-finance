@@ -1281,3 +1281,6 @@ html[data-theme] .mb-builder.mb-student-preview .mb-student-body:is([data-previe
 .mb-builder.mb-student-preview .mb-student-body>.mb-preview-text-size{
  box-sizing:border-box;max-inline-size:calc(100% - 24px);flex-wrap:nowrap;
 }
+
+/* Saved lesson status belongs beside the logo, not in a separate toolbar row. */
+.mb-builder.mb-student-preview .mb-preview-tools-row>.mb-snapshot-readonly-inline{order:-90!important;flex:0 1 auto;min-width:0;max-width:100%;margin:0!important;cursor:default;}

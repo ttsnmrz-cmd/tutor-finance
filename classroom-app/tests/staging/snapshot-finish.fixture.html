@@ -3,6 +3,8 @@
 import React from 'react';
 import {createRoot} from 'react-dom/client';
 import {ExercisePreview} from '../../src/builder/ExercisePreview.tsx';
+import '../../src/builder/builder.css';
+import '../../src/builder/preview-layout.css';
 import {setProfiProfitSupabase} from '../../src/supabase.ts';
 import {setLanguage} from '../../src/i18n.ts';
 const role=new URLSearchParams(location.search).get('role'),result=document.querySelector('#result');
@@ -171,6 +173,7 @@ if(role){
   await until(()=>!doc(teacher).querySelector('.mb-bring-here,[data-lesson-follow]'),'live follow controls remain after confirmed finish');
   await until(()=>doc(teacher).querySelector('.mb-snapshot-readonly-pill'),'read-only badge missing after finish');
   const pill=doc(teacher).querySelector('.mb-snapshot-readonly-pill');
+  if(!pill.closest('.mb-preview-tools-row')||doc(teacher).querySelector('.mb-snapshot-toolbar'))throw Error('saved status must share teaching tools row without an empty lifecycle row');
   if(pill.textContent.trim()!=='Read only'||!pill.querySelector('svg')||doc(teacher).querySelector('.mb-snapshot-finish-button'))throw Error('read-only badge or active finish state incorrect');
   for(const theme of ['light','dark']){
    doc(teacher).documentElement.dataset.theme=theme;
@@ -179,7 +182,8 @@ if(role){
   }
   doc(teacher).documentElement.dataset.theme='light';
   doc(teacher).querySelector('.mb-focus-toggle').click();
-  await until(()=>doc(teacher).querySelector('[data-focus-mode="true"]')&&doc(teacher).querySelector('.mb-snapshot-readonly-pill'),'read-only status must stay visible with collapsed header');
+  await until(()=>doc(teacher).querySelector('[data-focus-mode="true"]')&&doc(teacher).querySelector('.mb-preview-tools-row .mb-snapshot-readonly-pill'),'read-only status must stay on logo row with collapsed header');
+  if(doc(teacher).querySelector('.mb-snapshot-toolbar'))throw Error('collapsed read-only header must not reserve a separate status row');
   if(!ackCalls||finishCalls!==1)throw Error('missing automatic acknowledgement or duplicate finish');
   const savedRevision=state.revision;
   student.remove();teacher.remove();
