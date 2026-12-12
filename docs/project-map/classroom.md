@@ -34,3 +34,5 @@
 - #518 phase B: private server candidate only, not enabled. Reveal is snapshot-local, stable live IDs and authored order preserved; effective timing adds reserve minutes exactly once; booking and source unchanged. The #467 raw material revision remains authoritative; changed live identity requires a new reveal. No user-facing live action until installed authorization and two-participant synchronization are verified.
 
 - Candidate live teacher reveal button and in-place student reserve-only material update are wired behind the explicit server capability. No production grants. Preserve calendar timer target independently of the projected workload; pending reserve stays teacher-only and read-only. Reopening historical material omits unused reserves. CI and actual two-participant staging acceptance pending.
+
+- #518 live navigation: after successful Reveal, Bring here is automatic and Follow remains enabled; walking past a still-private reserve does not change Follow. The learner may navigate to the revealed ID only after the authorized material update. No change to source visibility or database installation for this UI refinement.
