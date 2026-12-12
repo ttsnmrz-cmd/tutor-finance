@@ -108,7 +108,7 @@ function setLessonDate(v){const input=document.getElementById('edit-date');if(!i
 function toggleLessonDatePicker(){const box=document.getElementById('lesson-date-picker');if(!box)return;if(box.classList.contains('hidden')){const p=lessonDateParts(document.getElementById('edit-date').value);if(!lessonDatePickerMonth)lessonDatePickerMonth=new Date(p.y||new Date().getFullYear(),(p.m||new Date().getMonth()+1)-1,1);renderLessonDatePicker();box.classList.remove('hidden');}else box.classList.add('hidden');}
 function closeLessonDatePicker(){document.getElementById('lesson-date-picker')?.classList.add('hidden');}
 function changeLessonDateMonth(n){if(!lessonDatePickerMonth)lessonDatePickerMonth=new Date();lessonDatePickerMonth.setMonth(lessonDatePickerMonth.getMonth()+n);renderLessonDatePicker();}
-function chooseLessonDate(v){setLessonDate(v);closeLessonDatePicker();}
+function chooseLessonDate(v){setLessonDate(v);clearCorrectedLessonField('lesson-date-display');closeLessonDatePicker();}
 function selectLessonDateToday(){const n=new Date();chooseLessonDate(lessonDateISO(n.getFullYear(),n.getMonth()+1,n.getDate()));}
 function renderLessonDatePicker(){const me=document.getElementById('lesson-date-month'),de=document.getElementById('lesson-date-days'),we=document.getElementById('lesson-date-weekdays');if(!me||!de||!we||!lessonDatePickerMonth)return;const lang=lessonDateLocale(),y=lessonDatePickerMonth.getFullYear(),m=lessonDatePickerMonth.getMonth();me.textContent=lessonDatePickerMonth.toLocaleDateString(lang,{month:'long',year:'numeric'});we.innerHTML=(lang==='en-US'?['Mon','Tue','Wed','Thu','Fri','Sat','Sun']:['Пн','Вт','Ср','Чт','Пт','Сб','Вс']).map(x=>'<span>'+x+'</span>').join('');const off=(new Date(y,m,1).getDay()+6)%7,cnt=new Date(y,m+1,0).getDate(),prev=new Date(y,m,0).getDate(),sel=document.getElementById('edit-date').value,now=new Date();let out='';for(let i=0;i<42;i++){let d,mm,yy,other=false;if(i<off){d=prev-off+i+1;mm=m===0?12:m;yy=m===0?y-1:y;other=true;}else if(i>=off+cnt){d=i-off-cnt+1;mm=m===11?1:m+2;yy=m===11?y+1:y;other=true;}else{d=i-off+1;mm=m+1;yy=y;}const key=lessonDateISO(yy,mm,d),today=yy===now.getFullYear()&&mm===now.getMonth()+1&&d===now.getDate();out+='<button type="button" class="lesson-date-cell'+(other?' is-outside':'')+(key===sel?' is-selected':'')+(today?' is-today':'')+'" onclick="chooseLessonDate(\''+key+'\')">'+d+'</button>';}de.innerHTML=out;document.getElementById('lesson-date-today').textContent=lang==='en-US'?'Today':'Сегодня';document.getElementById('lesson-date-close').textContent=lang==='en-US'?'Done':'Готово';}
 function openNewLessonForDate(date,time='11:00'){
@@ -198,6 +198,7 @@ function openNewLessonForDate(date,time='11:00'){
     'lesson-group-members'
   )?.classList.add('hidden');
 
+  resetLessonValidation();
   showModal('lesson-modal');
 }
 function openEditLesson(id){
@@ -356,6 +357,7 @@ const total=parts.reduce(
     'lesson-modal-title'
   ).textContent='Редактировать занятие';
 
+  resetLessonValidation();
   showModal('lesson-modal');
 }
 function priceOptions(value){
@@ -580,10 +582,41 @@ async function saveGroupChargeExceptions(l){
     );
   }
 }
+
+function lessonValidationFields(){
+ const lang=(typeof getLanguage==='function'?getLanguage():document.documentElement.lang)||'ru';
+ const msg=(en,ru,pl)=>lang==='en'?en:lang==='pl'?pl:ru;
+ const fields=[
+  {id:'edit-student',valid:el=>!!el.value,message:msg('Select a student or group.','Выберите ученика или группу.','Wybierz ucznia lub grupę.')},
+  {id:'lesson-date-display',valid:()=>!!document.getElementById('edit-date')?.value,message:msg('Select a date.','Выберите дату.','Wybierz datę.')},
+  {id:'edit-duration',valid:el=>Number.isFinite(Number(el.value))&&Number(el.value)>0,message:msg('Enter a duration greater than zero.','Укажите длительность больше нуля.','Wpisz czas trwania większy od zera.')}
+ ];
+ return fields.map(field=>({...field,el:document.getElementById(field.id)})).filter(field=>field.el);
+}
+function setLessonFieldError(field,visible){
+ const el=field.el,id=field.id+'-validation';
+ let note=document.getElementById(id);
+ const described=(el.getAttribute('aria-describedby')||'').split(/\s+/).filter(x=>x&&x!==id);
+ if(visible){
+  if(!note){note=document.createElement('span');note.id=id;note.className='pp-lesson-field-error';note.setAttribute('role','alert');(field.id==='edit-duration'?el.parentElement:el).insertAdjacentElement('afterend',note);}
+  note.textContent=field.message;el.setAttribute('aria-invalid','true');described.push(id);
+ }else{note?.remove();el.removeAttribute('aria-invalid');}
+ if(described.length)el.setAttribute('aria-describedby',described.join(' '));else el.removeAttribute('aria-describedby');
+}
+function resetLessonValidation(){for(const field of lessonValidationFields())setLessonFieldError(field,false);}
+function clearCorrectedLessonField(id){const field=lessonValidationFields().find(x=>x.id===id);if(field&&field.el.getAttribute('aria-invalid')==='true'&&field.valid(field.el))setLessonFieldError(field,false);}
+function validateLessonForm(){
+ let first=null;
+ for(const field of lessonValidationFields()){const invalid=!field.valid(field.el);setLessonFieldError(field,invalid);if(invalid&&!first)first=field.el;}
+ if(first){first.focus();return false;}return true;
+}
+document.addEventListener('input',event=>{if(event.target?.closest?.('#lesson-modal'))clearCorrectedLessonField(event.target.id);});
+document.addEventListener('change',event=>{if(event.target?.closest?.('#lesson-modal'))clearCorrectedLessonField(event.target.id);});
+
 let lessonSaveInProgress=false;
 
 async function saveLesson(scope='one'){
-  if(lessonSaveInProgress)return;
+  if(lessonSaveInProgress||!validateLessonForm())return;
   lessonSaveInProgress=true;
   const saveButton=document.getElementById('save-lesson-btn');
   const originalButtonText=saveButton?.textContent||'Сохранить';
@@ -611,18 +644,7 @@ async function saveLesson(scope='one'){
     const comment=
       document.getElementById('edit-comment').value.trim()||null;
 
-    if(
-      !studentValue||
-      !date||
-      !Number.isFinite(duration)||
-      duration<=0
-    ){
-      return showError(
-        new Error(
-          'Заполните ученика, дату и длительность'
-        )
-      );
-    }
+    if(!studentValue||!date||!Number.isFinite(duration)||duration<=0)return;
 
     const {data:userData,error:userError}=
       await supabaseClient.auth.getUser();

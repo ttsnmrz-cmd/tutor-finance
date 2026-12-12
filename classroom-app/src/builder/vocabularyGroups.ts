@@ -16,7 +16,9 @@ export function sortPreviewRows<T extends PreviewWord>(rows:readonly PreviewRow<
    return !a.w.word.trim()?-1:1;
   }
   const x=timestamp(meta[wordKey(a.w.word)]?.addedAt),y=timestamp(meta[wordKey(b.w.word)]?.addedAt);
-  const c=x===undefined&&y===undefined?a.i-b.i:x===undefined?-1:y===undefined?1:x-y||a.i-b.i;
+  // Equal known timestamps identify an atomic import batch: keep its stored order in both chronological views.
+  if(x!==undefined&&x===y)return a.i-b.i;
+  const c=x===undefined&&y===undefined?a.i-b.i:x===undefined?-1:y===undefined?1:x-y;
   return sort==='newest'?-c:c;
  });
 }

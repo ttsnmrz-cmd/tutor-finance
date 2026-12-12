@@ -14,6 +14,9 @@ import {ImportDialog} from '../../src/exchange/ExchangeDialogs';
 import {importedPlan,appendExercises,type Exchange} from '../../src/exchange/model';
 import type {Plan} from '../../src/planning/model';
 import {addSection} from '../../src/builder/commands';
+import {MaterialBuilder} from '../../src/builder/MaterialBuilder';
+import type {PlanRow} from '../../src/planning/api';
+import type {StudioRepository} from '../../src/materials/repository';
 import example from '../../../docs/profiprofit-exchange-v1.fixture.json';
 
 setLanguage('en');
@@ -39,6 +42,8 @@ try{
   imports++;
  }}/>);
  await delay();
+ const stepOrder=()=>[...document.querySelectorAll('[data-import-step]')].map(e=>e.getAttribute('data-import-step')).join(',');
+ assert(stepOrder()==='1,2,3,4','lesson import needs four numbered steps');
  const bad={...example,plan:{...example.plan,blocks:example.plan.blocks.map((block,i)=>i===0?{...block,mediaRequests:[{id:'mismatch',kind:'video',target:'media',name:'Video'}]}:block)}};
  await fill(bad);
  assert(button('Import')?.disabled&&document.querySelector('[role=alert]')?.textContent?.includes('An attachment does not match the exercise type.')&&document.querySelector('[role=alert]')?.textContent?.includes('blocks[0]: media request does not match the exercise'),'Invalid media needs explanation and original diagnostic');
@@ -48,6 +53,7 @@ try{
  if(clipboardDescriptor)Object.defineProperty(navigator,'clipboard',clipboardDescriptor);else Reflect.deleteProperty(navigator,'clipboard');
  await fill({...example,kind:'exercises',blocks:example.plan.blocks,plan:undefined});assert(document.querySelector('[role=alert]')?.textContent?.includes('Choose the import option')&&!button('Copy error for ChatGPT'),'Wrong import kind needs local remedy');
  await fill(example);
+ assert(stepOrder()==='1,2,3,4'&&document.querySelector('.pp-import-validation-result')&&document.querySelector('.pp-import-missing'),'missing media must keep four steps and show validation summary');
  assert(!document.querySelector('.pp-import-error'),'A corrected file must clear the old error');
  assert(button('Import')?.disabled,'Import must be disabled until missing attachments are deferred');
  assert(!button('Skip all')&&!button('Skip')&&document.querySelectorAll('.pp-exchange-choose-later').length===1,'Only one choose-later control is allowed');
@@ -73,6 +79,7 @@ try{
  }}/>);
  await delay();
  await fill({format:example.format,version:example.version,kind:'exercises',blocks:example.plan.blocks.slice(0,2)});
+ assert(stepOrder()==='1,2,3'&&!document.querySelector('.pp-exchange-request')&&document.querySelector('.pp-import-validation-result'),'no missing media must omit attachment step and renumber import');
  button('Import')!.click();
  await delay();
  assert(saved!.blocks.length===21,'Expected appended exercises');
@@ -83,26 +90,53 @@ try{
  let empty:Plan={...saved!,framework:'Custom',stages:[],blocks:[]};
  let attempts=0,applied=false;
  const exercisePackage={format:example.format,version:example.version,kind:'exercises',blocks:example.plan.blocks.slice(0,2)};
- const showEmpty=()=>root.render(<ImportDialog kind="exercises" plan={empty} onClose={()=>root.render(null)} onImport={async (exchange,stage,name)=>{
+ const showEmpty=()=>root.render(<ImportDialog kind="exercises" plan={empty} onClose={()=>root.render(null)} onImport={async (exchange,stage,name,homework)=>{
   if(exchange.kind!=='exercises')throw Error('wrong mode');
-  if(!applied){assert(name==='Homework'&&!stage,'new section name must reach import');const created=addSection(empty,name!);empty=appendExercises(created.plan,created.section.id,exchange.blocks);applied=true;}
+  if(!applied){assert(name==='Homework'&&!stage&&homework===true,'standard Homework must reach import as explicit scope');const created=addSection(empty,name!,homework);empty=appendExercises(created.plan,created.section.id,exchange.blocks);applied=true;}
   if(++attempts===1)throw Error('Simulated save failure');
  }}/>);
- showEmpty();await delay();await fill(exercisePackage);
+ showEmpty();await delay();assert(stepOrder()==='1,2,3,4','exercise import needs four numbered steps');await fill(exercisePackage);
+ const selectKind=(value:string)=>{const select=document.querySelector<HTMLSelectElement>('.pp-exchange-section select')!;select.value=value;select.dispatchEvent(new Event('change',{bubbles:true}));};
+ const kindField=document.querySelector<HTMLSelectElement>('.pp-exchange-section select')!;
+ assert(kindField&&Array.from(kindField.options).some(o=>o.value==='Homework')&&!document.querySelector('.pp-exchange-section input[type=text]'),'empty material must offer standard and custom sections');
+ button('Import')!.click();await delay();assert(!attempts&&kindField.getAttribute('aria-invalid')==='true'&&document.activeElement===kindField,'missing section type must explain error before writing');
+ selectKind('__custom__');await delay();
  const nameField=document.querySelector<HTMLInputElement>('.pp-exchange-section input[type=text]')!;
- assert(nameField&&!document.querySelector('.pp-exchange-section select'),'empty Custom material must show new section field');
  button('Import')!.click();await delay();
- assert(!attempts&&nameField.getAttribute('aria-invalid')==='true'&&document.activeElement===nameField,'blank section must explain error before writing');
+ assert(!attempts&&nameField.getAttribute('aria-invalid')==='true'&&document.activeElement===nameField,'blank custom section must explain error before writing');
  const typeName=(value:string)=>{Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value')!.set!.call(nameField,value);nameField.dispatchEvent(new Event('input',{bubbles:true}));};
- typeName('Homework');await delay();
+ typeName('Grammar review');await delay();
  assert(document.querySelector('textarea')?.value.includes('exercises')&&!nameField.hasAttribute('aria-invalid'),'section entry must preserve validated JSON');
  button('Cancel')!.click();await delay();assert(empty.stages.length===0&&empty.blocks.length===0,'cancel must not create an empty section');
  showEmpty();await delay();await fill(exercisePackage);
- const nextName=document.querySelector<HTMLInputElement>('.pp-exchange-section input[type=text]')!;
- Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value')!.set!.call(nextName,'Homework');nextName.dispatchEvent(new Event('input',{bubbles:true}));await delay();
+ selectKind('Homework');await delay();
+ assert(!document.querySelector('.pp-exchange-section input[type=text]')&&document.querySelector('.pp-exchange-section [role=status]')?.textContent?.includes('not shown during the lesson'),'Homework must not ask for a custom name');
+ const custom=addSection(empty,'Homework',false);assert(!custom.section.homework&&appendExercises(custom.plan,custom.section.id,example.plan.blocks.slice(0,1) as Plan['blocks']).blocks[0].scope==='lesson','custom name must not determine homework scope');
  button('Import')!.click();await delay();assert(attempts===1&&empty.stages.length===1&&empty.blocks.length===2,'first save must create one section and append exercises');
  button('Import')!.click();await delay();assert(attempts===2&&empty.stages.length===1&&empty.blocks.length===2&&empty.blocks.every(b=>b.stage===empty.stages[0].id&&b.scope==='homework'),'retry must not duplicate section or exercises');
  button('Close')!.click();await delay();
+ // Actual Builder entry point: retain generated IDs across retry, select the first
+ // imported exercise only after a successful save, in normal and live-source editing.
+ for(const live of [false,true]){
+  const body:Plan={...saved!,stages:saved!.stages.slice(0,1),blocks:saved!.blocks.filter(b=>b.stage===saved!.stages[0].id).slice(0,1)};
+  assert(body.blocks.length===1,'fixture requires an existing exercise');
+  let row:PlanRow={id:crypto.randomUUID(),teacher_id:'teacher-test',body,revision:1,updated_at:new Date().toISOString()};
+  let writes=0,nav='',failure=true;
+  const repository:StudioRepository={recoveryKey:'import-selection-'+row.id,library:async()=>({drafts:[row],versions:[]}),loadMaterial:async()=>row,savePlan:async(_id,next,revision)=>{writes++;if(failure)throw Error('Simulated save failure');row={...row,body:structuredClone(next),revision:revision+1};return row;}};
+  root.render(<MaterialBuilder key={row.id} row={row} repository={repository} folderTitle="Test" onBack={()=>{}} onLegacy={()=>{}} liveSourceEdit={live} onNavigate={live?undefined:id=>{nav=id;}}/>);
+  await delay();
+  document.querySelector<HTMLButtonElement>('.mb-import-action')!.click();await delay();
+  await fill(exercisePackage);
+  button('Import')!.click();await delay();
+  assert(writes===1&&row.body.blocks.length===1&&document.querySelector('.pp-import-error'),'failed Builder import must not navigate or persist');
+  failure=false;button('Import')!.click();await delay();
+  assert(writes===2&&row.body.blocks.length===3,'retry must persist the same two imported exercises once');
+  const first=row.body.blocks[1];
+  button('Close')!.click();await delay();
+  assert(document.querySelector('.mb-structure-exercise.active')?.getAttribute('data-mb-block')===first.id,'Builder must open first imported exercise');
+  assert(live||nav===first.id,'normal Builder navigation must follow first imported exercise');
+  root.render(null);await delay();
+ }
  const image='data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
  const uploaded:string[]=[];
  const removed:string[]=[];
