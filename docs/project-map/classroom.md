@@ -22,3 +22,5 @@
 В staging-кандидате [#488](https://github.com/ttsnmrz-cmd/tutor-finance/pull/488) Teacher Notes раскрываются локально, без интерактивных ответов и без передачи текста ученику. Предпросмотр ограничивает ширину содержимого и сохраняет три размера чтения; требуется визуальная проверка после сборки.
 
 - Кандидат #521: успешное завершение снимка и перевод связанного pending-занятия в conducted атомарны после установки [SQL](../../legacy/supabase/drafts/20261212_finish_calendar_status.sql). Проверки ревизий и доступа прежние; автоматическая обработка также не должна оставлять новый завершённый снимок с pending. Проверить реальный gateway, повторы и гонки с отменой/cron до выпуска.
+
+- Staging candidate #467/#469 integrates live revision Save and return on top of current Finish and read-only routing. Preserve the active snapshot ID, apply effective material revision, return to corresponding exercise. Changed/retired exercises may receive new identities and their obsolete answers are removed; unchanged exercises retain progress. Cancel does not mutate source or lesson. Not deployed.
