@@ -510,8 +510,8 @@ test('SQL snapshots, legacy reads, authorization, conflicts, and material versio
   await assert.rejects(()=>save(original.id,3,state('historical overwrite'),replacement),{code:'42501'});
   await db.exec(`
     RESET ROLE;
-    ALTER TABLE lessons ADD COLUMN date date, ADD COLUMN time text, ADD COLUMN timezone text,
-      ADD COLUMN duration integer, ADD COLUMN status text;
+    -- Date, duration and status already exist for the early-finish regression.
+    ALTER TABLE lessons ADD COLUMN time text, ADD COLUMN timezone text;
     CREATE SCHEMA cron;
     CREATE FUNCTION cron.schedule(text,text,text) RETURNS bigint LANGUAGE sql AS 'SELECT 1::bigint';
     UPDATE lessons SET date=current_date-1,time='23:99',timezone='UTC',duration=45,status='conducted' WHERE id=2;
