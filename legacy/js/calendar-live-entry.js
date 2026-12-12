@@ -21,26 +21,63 @@ if(typeof oldEdit==='function')window.openEditLesson=function(...args){const res
 const oldNew=window.openNewLesson;
 if(typeof oldNew==='function')window.openNewLesson=function(...args){const result=oldNew.apply(this,args);sync();return result;};
 window.closeCalendarLivePicker=function(){if(!pending)modal()?.classList.add('hidden');};
+function launchCalendarMaterial(sessionId,materialId){
+ const detail=materialId?{sessionId,materialId}:{sessionId};
+ modal()?.classList.add('hidden');
+ sessionStorage.setItem('profiprofit:pending-live-material',JSON.stringify(detail));
+ if(typeof closeLessonModal==='function')closeLessonModal();
+ else document.getElementById('lesson-modal')?.classList.add('hidden');
+ if(typeof switchTab==='function')switchTab('materials');
+ window.dispatchEvent(new CustomEvent('profiprofit:open-live-material',{detail}));
+}
+function notifyCalendarEntry(en,ru,pl){
+ const message=({ru,pl,en})[document.documentElement.lang]||en;
+ if(typeof ppNotify==='function')return ppNotify(message);
+ window.alert(message);
+}
 window.openCalendarLivePicker=async function(sessionId=null){
+ if(pending)return;
  changingSession=typeof sessionId==='string'?sessionId:null;
  const id=document.getElementById('edit-id')?.value;
- if((!id&&!changingSession)||pending)return;
+ if(!id&&!changingSession)return;
  const picker=modal(),select=document.getElementById('calendar-live-material'),status=document.getElementById('calendar-live-status');
  if(!picker||!select||!status)return;
- localizePicker(picker);picker.classList.remove('hidden');status.textContent=tr('Loading materials…','Загружаем материалы…');select.hidden=false;select.style.removeProperty('display');select.replaceChildren();select.parentElement.querySelector('.pp-material-dropdown')?.remove();document.getElementById('calendar-live-confirm').disabled=true;
+ // Resolve the session BEFORE displaying the picker; historical lessons need no library queries.
+ pending=true;
+ const trigger=button(),confirm=document.getElementById('calendar-live-confirm');
+ if(trigger)trigger.disabled=true;
+ if(confirm)confirm.disabled=true;
+ picker.classList.add('hidden');
  try{
   const {data:{user},error:authError}=await supabaseClient.auth.getUser();
   if(authError||!user)throw Error(tr('Sign in as a teacher.','Войдите в аккаунт преподавателя.'));
-  const [session,plans,versions,folders,numbers]=await Promise.all([
-   supabaseClient.from('live_sessions').select('id,material_plan_id,material_version_id,status').eq(changingSession?'id':'calendar_lesson_id',changingSession||id).maybeSingle(),
+  const [session,calendar]=await Promise.all([
+   supabaseClient.from('live_sessions').select('id,material_plan_id,material_version_id,material_snapshot_id,status').eq(changingSession?'id':'calendar_lesson_id',changingSession||id).maybeSingle(),
+   changingSession?Promise.resolve({data:null,error:null}):supabaseClient.from('lessons').select('id,status').eq('id',id).maybeSingle()
+  ]);
+  if(session.error)throw session.error;
+  if(calendar.error)throw calendar.error;
+  const existing=session.data;
+  if(!changingSession&&!calendar.data)throw Error(tr('Lesson not found.','Занятие не найдено.'));
+  const completedCalendar=['conducted','completed'].includes(calendar.data?.status);
+  if(existing?.status==='completed'||completedCalendar){
+   if(existing?.material_snapshot_id&&['completed','active'].includes(existing.status)){
+    // No material ID fallback: this route must load the actual lesson snapshot,
+    // never the current editable library material.
+    launchCalendarMaterial(existing.id);return;
+   }
+   await notifyCalendarEntry('No saved Classroom lesson is available for this calendar entry.','Для этого занятия нет сохранённого урока Classroom.','Dla tego terminu nie ma zapisanej lekcji Classroom.');
+   return;
+  }
+  localizePicker(picker);picker.classList.remove('hidden');status.textContent=tr('Loading materials…','Загружаем материалы…');select.hidden=false;select.disabled=false;select.style.removeProperty('display');select.replaceChildren();select.parentElement.querySelector('.pp-material-dropdown')?.remove();
+  picker.dataset.sessionId='';picker.dataset.completedMaterial='';picker.dataset.versions='{}';
+  const [plans,versions,folders,numbers]=await Promise.all([
    supabaseClient.from('teaching_lesson_plans').select('id,body,section_id,updated_at').eq('teacher_id',user.id),
    supabaseClient.from('teaching_lesson_versions').select('id,plan_id,published_at').eq('teacher_id',user.id).order('published_at',{ascending:false}),
    supabaseClient.from('material_sections').select('id,title,parent_id,position').eq('teacher_id',user.id).order('position'),
    supabaseClient.from('teacher_material_numbers').select('material_id,number').eq('teacher_id',user.id)
   ]);
-  for(const r of [session,plans,versions,folders,numbers])if(r.error)throw r.error;
-  const existing=session.data;
-  picker.dataset.completedMaterial=existing?.status==='completed'?existing.material_plan_id||'':'';
+  for(const r of [plans,versions,folders,numbers])if(r.error)throw r.error;
   select.append(new Option(tr('No material (choose later)','Без материала (выбрать позже)'),''));
   const latest=new Map();
   for(const v of versions.data||[])if(!latest.has(v.plan_id))latest.set(v.plan_id,v.id);
@@ -64,7 +101,11 @@ window.openCalendarLivePicker=async function(sessionId=null){
   document.getElementById('calendar-live-confirm').disabled=false;
   status.textContent=picker.dataset.completedMaterial?tr('Open the saved lesson in view-only mode.','Откройте сохранённый урок в режиме просмотра.'):'';
   picker.dataset.versions=JSON.stringify(Object.fromEntries(latest));
- }catch(e){status.textContent=tr('Error: ','Ошибка: ')+(e.message||e);document.getElementById('calendar-live-confirm').disabled=true;}
+ }catch(e){
+  if(picker.classList.contains('hidden'))await notifyCalendarEntry('Could not open lesson: '+(e.message||e),'Не удалось открыть занятие: '+(e.message||e),'Nie udało się otworzyć lekcji: '+(e.message||e));
+  else status.textContent=tr('Error: ','Ошибка: ')+(e.message||e);
+  if(confirm)confirm.disabled=true;
+ }finally{pending=false;if(trigger)trigger.disabled=false;}
 };
 // Read the same account-scoped preferences and ordering rules as the Materials library.
 // No writes to the library preferences; new arrivals are ranked first in manual mode.
@@ -165,11 +206,7 @@ window.confirmCalendarLiveSession=async function(){
   if(sessionError)throw sessionError;
   const materialId=completedMaterial||session?.material_plan_id||plan;
   if(materialId){
-   sessionStorage.setItem('profiprofit:pending-live-material',JSON.stringify({sessionId:data,materialId}));
-   if(typeof closeLessonModal==='function')closeLessonModal();
-   else document.getElementById('lesson-modal')?.classList.add('hidden');
-   if(typeof switchTab==='function')switchTab('materials');
-   window.dispatchEvent(new CustomEvent('profiprofit:open-live-material',{detail:{sessionId:data,materialId}}));
+   launchCalendarMaterial(data,materialId);
   }else{
    status.textContent=tr('Lesson created. Choose a material to open it in ProfiProfit.','Сессия создана. Выберите материал, чтобы открыть его в ProfiProfit.');
    picker.classList.remove('hidden');

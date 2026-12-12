@@ -6,9 +6,11 @@
 const folders=[{id:'a',title:'Adults',parent_id:null},{id:'b',title:'Transport',parent_id:'a'},{id:'c',title:'Air travel',parent_id:'b'},{id:'d',title:'Children',parent_id:null},{id:'e',title:'Empty',parent_id:null}];
 const plans=[{id:'p1',section_id:'c',body:{title:'Airport Nightmares',readiness:'ready'}},{id:'p2',section_id:'d',body:{title:'Animals'}},{id:'p3',section_id:null,body:{title:'Unfiled'}},{id:'p4',section_id:'missing',body:{title:'Orphan'}}];
 plans.push({id:'p5',section_id:'c',body:{title:'Zebra lesson'},updated_at:'2026-12-03'},{id:'p6',section_id:'c',body:{title:'Aardvark lesson'},updated_at:'2026-12-02'});
-const tables={live_sessions:{data:{id:'session',material_plan_id:'p1'}},teaching_lesson_plans:{data:plans},teaching_lesson_versions:{data:[]},material_sections:{data:folders},teacher_material_numbers:{data:[{material_id:'p1',number:3},{material_id:'p5',number:9},{material_id:'p6',number:1}]}};
-const calls=[];
-const supabaseClient={auth:{getUser:async()=>({data:{user:{id:'teacher'}}})},from(name){const result={...tables[name],error:null};return {select(){return this},eq(){return this},order(){return this},maybeSingle(){return Promise.resolve(result)},single(){return Promise.resolve(result)},then(resolve){resolve(result)}}},rpc:async(name,args)=>{calls.push({name,args});return {data:'session',error:null}}};
+const tables={lessons:{data:{id:42,status:'pending'}},live_sessions:{data:{id:'session',material_plan_id:'p1',status:'active'}},teaching_lesson_plans:{data:plans},teaching_lesson_versions:{data:[]},material_sections:{data:folders},teacher_material_numbers:{data:[{material_id:'p1',number:3},{material_id:'p5',number:9},{material_id:'p6',number:1}]}};
+const calls=[],reads=[],notices=[],launches=[];
+function ppNotify(message){notices.push(message);return Promise.resolve();}
+window.addEventListener('profiprofit:open-live-material',e=>launches.push(e.detail));
+const supabaseClient={auth:{getUser:async()=>({data:{user:{id:'teacher'}}})},from(name){reads.push(name);const result={...tables[name],error:null};return {select(){return this},eq(){return this},order(){return this},maybeSingle(){return Promise.resolve(result)},single(){return Promise.resolve(result)},then(resolve){resolve(result)}}},rpc:async(name,args)=>{calls.push({name,args});return {data:'session',error:null}}};
 </script>
 <link rel="stylesheet" href="../legacy/css/design-system.css"><script src="../legacy/js/lessons.js"></script>
 <script src="../legacy/js/calendar-live-entry.js"></script>
@@ -54,6 +56,22 @@ const supabaseClient={auth:{getUser:async()=>({data:{user:{id:'teacher'}}})},fro
  await openCalendarLivePicker();check(document.querySelectorAll('.pp-material-dropdown').length===1,'reopen avoids duplicate tree');
  document.documentElement.lang='ru';await openCalendarLivePicker();check(document.querySelector('#calendar-live-picker h2').textContent==='Начать занятие'&&document.querySelector('#calendar-live-confirm').textContent==='Продолжить'&&search().placeholder==='Поиск материала…','Russian dialog labels');
  await confirmCalendarLiveSession();check(calls.some(c=>c.name==='change_calendar_live_material'&&c.args.p_material_plan_id==='p1'),'selected plan passed to existing session RPC');
+ document.documentElement.lang='en';
+ const picker=document.getElementById('calendar-live-picker'),beforeRPC=calls.length,beforeLaunch=launches.length;
+ tables.live_sessions.data={id:'saved-session',material_plan_id:'deleted-source',material_snapshot_id:'snapshot',status:'completed'};
+ tables.lessons.data.status='conducted';reads.length=0;
+ const opening=openCalendarLivePicker();check(picker.classList.contains('hidden'),'completed entry must never flash picker');await opening;
+ check(picker.classList.contains('hidden')&&launches.length===beforeLaunch+1&&launches.at(-1).sessionId==='saved-session'&&!launches.at(-1).materialId,'completed snapshot must open directly without library fallback');
+ check(calls.length===beforeRPC&&reads.every(name=>['live_sessions','lessons'].includes(name)),'completed entry must not query library or mutate session');
+ tables.lessons.data.status='pending';await openCalendarLivePicker();check(launches.length===beforeLaunch+2,'completed session takes priority over stale calendar status');
+ tables.lessons.data.status='conducted';tables.live_sessions.data=null;await openCalendarLivePicker();
+ check(notices.at(-1).includes('No saved Classroom lesson')&&picker.classList.contains('hidden')&&calls.length===beforeRPC,'completed calendar entry without session must not start a new lesson');
+ tables.live_sessions.data={id:'old-session',material_plan_id:'p1',status:'completed'};await openCalendarLivePicker();
+ check(notices.length===2&&launches.length===beforeLaunch+2,'completed entry without snapshot must not open editable library material');
+ tables.live_sessions.data={id:'still-active',material_plan_id:'p1',material_snapshot_id:'snapshot',status:'active'};await openCalendarLivePicker();
+ check(launches.at(-1).sessionId==='still-active'&&calls.length===beforeRPC,'calendar auto-completed while Classroom active must resume actual snapshot without mutation');
+ tables.lessons.data.status='pending';await openCalendarLivePicker();
+ check(!picker.classList.contains('hidden')&&search(),'ordinary active entry retains material picker');closeCalendarLivePicker();
  const assignment=document.createElement('dialog');assignment.className='pp-homework-assign';const input=document.createElement('select');assignment.append(input);document.body.append(assignment);assignment.showModal();
  const eligible=new Map([['p1',[{id:'s1',name:'Homework 1'},{id:'s2',name:'Homework 2'}]],['p2',[{id:'s3',name:'Animals practice'}]]]);
  input.append(new Option('Choose homework',''));for(const [id,stages] of eligible)for(const stage of stages)input.append(new Option(stage.name,JSON.stringify([id,stage.id])));
