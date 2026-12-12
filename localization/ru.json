@@ -847,5 +847,8 @@
   "homework.returnCorrection": "Вернуть на исправление",
   "homework.optionalComment": "Необязательный комментарий",
   "homework.returnWithoutComment": "Вернуть без комментария",
-  "homework.saveAndSend": "Сохранить и отправить"
+  "homework.saveAndSend": "Сохранить и отправить",
+  "builder.reserveTeacherOnly": "Резерв · только преподавателю",
+  "builder.reservePreviewInclude": "Включить в предпросмотр",
+  "builder.reservePreviewHint": "Добавить резерв к расчётному времени предпросмотра. Исходный материал и доступ ученика не меняются."
 }

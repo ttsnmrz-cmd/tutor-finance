@@ -26,3 +26,5 @@ Staging #502: при копировании упражнения в другую
 - Copy/Move exercise: use the calendar-style searchable destination tree with material numbers and expanded current-folder ancestors. Selection loads the destination stages through the existing repository; no changes to copy/move save semantics or access.
 
 - Copy/Move exercise supports creating the destination section inline (including a material with no stages). Standard methodology choices/custom name; Homework sets homework scope. New section and transferred exercise are prepared as one destination revision; stable IDs prevent duplicates on retry; cross-material Move still saves the destination before removing the source. Existing-section transfer remains unchanged.
+
+- Candidate #518 phase A: local teacher Builder Preview includes hidden/reserve exercises at authored positions (never inferred from title). Each reserve is its own preview step. Include in preview only projects timing in memory; no library write, live visibility or homework change. Reopening resets simulated inclusion.

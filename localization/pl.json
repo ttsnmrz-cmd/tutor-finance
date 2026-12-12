@@ -847,5 +847,8 @@
   "homework.returnCorrection": "Zwróć do poprawy",
   "homework.optionalComment": "Opcjonalny komentarz",
   "homework.returnWithoutComment": "Zwróć bez komentarza",
-  "homework.saveAndSend": "Zapisz i wyślij"
+  "homework.saveAndSend": "Zapisz i wyślij",
+  "builder.reserveTeacherOnly": "Rezerwa · tylko dla nauczyciela",
+  "builder.reservePreviewInclude": "Uwzględnij w podglądzie",
+  "builder.reservePreviewHint": "Uwzględnij rezerwę w czasie podglądu. Materiał źródłowy i dostęp ucznia pozostają bez zmian."
 }

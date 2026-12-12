@@ -847,5 +847,8 @@
   "homework.returnCorrection": "Return for correction",
   "homework.optionalComment": "Optional comment",
   "homework.returnWithoutComment": "Return without comment",
-  "homework.saveAndSend": "Save and send"
+  "homework.saveAndSend": "Save and send",
+  "builder.reserveTeacherOnly": "Reserve · teacher only",
+  "builder.reservePreviewInclude": "Include in preview",
+  "builder.reservePreviewHint": "Simulate including this reserve in the preview workload. The reusable material and student access are unchanged."
 }

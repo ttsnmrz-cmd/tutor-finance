@@ -849,7 +849,10 @@ export const sharedMessages = {
     "homework.returnCorrection": "Return for correction",
     "homework.optionalComment": "Optional comment",
     "homework.returnWithoutComment": "Return without comment",
-    "homework.saveAndSend": "Save and send"
+    "homework.saveAndSend": "Save and send",
+    "builder.reserveTeacherOnly": "Reserve · teacher only",
+    "builder.reservePreviewInclude": "Include in preview",
+    "builder.reservePreviewHint": "Simulate including this reserve in the preview workload. The reusable material and student access are unchanged."
   },
   "ru": {
     "navigation.dashboard": "Главная",
@@ -1700,7 +1703,10 @@ export const sharedMessages = {
     "homework.returnCorrection": "Вернуть на исправление",
     "homework.optionalComment": "Необязательный комментарий",
     "homework.returnWithoutComment": "Вернуть без комментария",
-    "homework.saveAndSend": "Сохранить и отправить"
+    "homework.saveAndSend": "Сохранить и отправить",
+    "builder.reserveTeacherOnly": "Резерв · только преподавателю",
+    "builder.reservePreviewInclude": "Включить в предпросмотр",
+    "builder.reservePreviewHint": "Добавить резерв к расчётному времени предпросмотра. Исходный материал и доступ ученика не меняются."
   },
   "pl": {
     "navigation.dashboard": "Pulpit",
@@ -2551,7 +2557,10 @@ export const sharedMessages = {
     "homework.returnCorrection": "Zwróć do poprawy",
     "homework.optionalComment": "Opcjonalny komentarz",
     "homework.returnWithoutComment": "Zwróć bez komentarza",
-    "homework.saveAndSend": "Zapisz i wyślij"
+    "homework.saveAndSend": "Zapisz i wyślij",
+    "builder.reserveTeacherOnly": "Rezerwa · tylko dla nauczyciela",
+    "builder.reservePreviewInclude": "Uwzględnij w podglądzie",
+    "builder.reservePreviewHint": "Uwzględnij rezerwę w czasie podglądu. Materiał źródłowy i dostęp ucznia pozostają bez zmian."
   }
 } as const;
 export type SharedMessageId = keyof typeof sharedMessages.en;

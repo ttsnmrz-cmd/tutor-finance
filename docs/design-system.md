@@ -180,3 +180,5 @@ Markdown is the default wherever authored rich text is accepted, without a separ
 - Copy/Move exercise destination dialog uses the same compact searchable folder/document tree styles as Start lesson and homework selection. Open/closed amber folder icons, aligned document icons, material numbers and violet selected row; no separate chevrons or primary-colored material cards. Keep destination section and final action unchanged.
 
 - Copy/Move destination rows use the dialog foreground in dark and light themes. Add section is a compact secondary action beside Destination section; choose a method stage or custom title, without a second modal. Save the new section with the copied/moved exercise only on final confirmation; Cancel makes no changes.
+
+- Candidate #518 local teacher preview: reserve title and teacher-only label use readable muted theme text, reserve navigation dots have a dashed boundary, and compact Include in preview action reuses ordinary secondary button. Included reserve returns to ordinary styling. The local simulation does not reveal anything to a student or modify the source. Real live Show to student is a separate server-backed phase.
