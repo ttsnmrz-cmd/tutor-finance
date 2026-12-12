@@ -36,3 +36,5 @@
 - При изменении типа проверьте конструктор, предпросмотр, Classroom обеих ролей, домашнюю работу и существующие сохранённые блоки. Особое внимание — перестановке ключей при изменении ID, смене типа, скрытым ключам, отсутствующим вложениям и восстановлению старого ответа.
 
 Общий порядок в Preview/Classroom: заголовок упражнения (на одной строке с A/A/A для первого упражнения группы), затем Teacher Note только преподавателю, затем Add Text и содержимое упражнения. Vocabulary List не дублирует заголовок. Если заголовок отсутствует, новый не создаётся. (#519)
+
+- Sort into Columns candidate (#undefined): repair a deterministic seeded permutation only when its category runs exceed two (or the minimum feasible bound for strongly uneven categories). Stable word IDs and stored answers are unchanged; recompute from current items on revision changes. Free Sorting and homework/review retain the existing key-independent permutation to avoid exposing hidden keys. Both live roles must run the same client version; verify with a two-role session before release.
