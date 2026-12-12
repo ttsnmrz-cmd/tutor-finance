@@ -7,8 +7,10 @@ const folders=[{id:'a',title:'Adults',parent_id:null},{id:'b',title:'Transport',
 const plans=[{id:'p1',section_id:'c',body:{title:'Airport Nightmares',readiness:'ready'}},{id:'p2',section_id:'d',body:{title:'Animals'}},{id:'p3',section_id:null,body:{title:'Unfiled'}},{id:'p4',section_id:'missing',body:{title:'Orphan'}}];
 plans.push({id:'p5',section_id:'c',body:{title:'Zebra lesson'},updated_at:'2026-12-03'},{id:'p6',section_id:'c',body:{title:'Aardvark lesson'},updated_at:'2026-12-02'});
 const tables={live_sessions:{data:{id:'session',material_plan_id:'p1'}},teaching_lesson_plans:{data:plans},teaching_lesson_versions:{data:[]},material_sections:{data:folders},teacher_material_numbers:{data:[{material_id:'p1',number:3},{material_id:'p5',number:9},{material_id:'p6',number:1}]}};
-const calls=[];
-const supabaseClient={auth:{getUser:async()=>({data:{user:{id:'teacher'}}})},from(name){const result={...tables[name],error:null};return {select(){return this},eq(){return this},order(){return this},maybeSingle(){return Promise.resolve(result)},single(){return Promise.resolve(result)},then(resolve){resolve(result)}}},rpc:async(name,args)=>{calls.push({name,args});return {data:'session',error:null}}};
+const calls=[],reads=[],notices=[],opened=[];
+function ppNotify(message){notices.push(message);}
+window.addEventListener('profiprofit:open-live-material',e=>opened.push(e.detail));
+const supabaseClient={auth:{getUser:async()=>({data:{user:{id:'teacher'}}})},from(name){reads.push(name);const result={...tables[name],error:null};return {select(){return this},eq(){return this},order(){return this},maybeSingle(){return Promise.resolve(result)},single(){return Promise.resolve(result)},then(resolve){resolve(result)}}},rpc:async(name,args)=>{calls.push({name,args});return {data:'session',error:null}}};
 </script>
 <link rel="stylesheet" href="../legacy/css/design-system.css"><script src="../legacy/js/lessons.js"></script>
 <script src="../legacy/js/calendar-live-entry.js"></script>
@@ -54,6 +56,17 @@ const supabaseClient={auth:{getUser:async()=>({data:{user:{id:'teacher'}}})},fro
  await openCalendarLivePicker();check(document.querySelectorAll('.pp-material-dropdown').length===1,'reopen avoids duplicate tree');
  document.documentElement.lang='ru';await openCalendarLivePicker();check(document.querySelector('#calendar-live-picker h2').textContent==='Начать занятие'&&document.querySelector('#calendar-live-confirm').textContent==='Продолжить'&&search().placeholder==='Поиск материала…','Russian dialog labels');
  await confirmCalendarLiveSession();check(calls.some(c=>c.name==='change_calendar_live_material'&&c.args.p_material_plan_id==='p1'),'selected plan passed to existing session RPC');
+ // Completed lesson opens its immutable snapshot without loading the library or mutating a session.
+ const initialCalls=calls.length,initialReads=reads.length,initialOpened=opened.length;
+ tables.live_sessions.data={id:'saved-session',material_plan_id:'deleted-from-library',material_snapshot_id:'snapshot',status:'completed'};
+ await openCalendarLivePicker(null,{status:'conducted'});
+ check(opened.length===initialOpened+1&&opened.at(-1).sessionId==='saved-session','direct saved lesson launch');
+ check(reads.slice(initialReads).join()==='live_sessions'&&calls.length===initialCalls,'completed open must not fetch library or mutate');
+ check(document.getElementById('calendar-live-picker').classList.contains('hidden'),'completed picker must stay hidden');
+ tables.live_sessions.data=null;
+ await openCalendarLivePicker(null,{status:'conducted'});
+ check(notices.length===1&&opened.length===initialOpened+1&&calls.length===initialCalls,'completed without snapshot must not start a new session');
+ tables.live_sessions.data={id:'session',material_plan_id:'p1'};
  const assignment=document.createElement('dialog');assignment.className='pp-homework-assign';const input=document.createElement('select');assignment.append(input);document.body.append(assignment);assignment.showModal();
  const eligible=new Map([['p1',[{id:'s1',name:'Homework 1'},{id:'s2',name:'Homework 2'}]],['p2',[{id:'s3',name:'Animals practice'}]]]);
  input.append(new Option('Choose homework',''));for(const [id,stages] of eligible)for(const stage of stages)input.append(new Option(stage.name,JSON.stringify([id,stage.id])));

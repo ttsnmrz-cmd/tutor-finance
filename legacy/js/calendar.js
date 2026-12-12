@@ -295,7 +295,7 @@ function openCalendarLessonSummary(id,context){
    }catch{if(d.isConnected){feedbackAction.textContent=(window.ppSharedMessage?.('calendar.feedbackError')??tr('Could not load feedback','Не удалось загрузить отзыв'));}}
   })();
  }
- action(student?(window.ppSharedMessage?.('calendar.goToLesson')??tr('▶ Go to lesson','▶ Перейти к занятию')):l.status==='conducted'?(window.ppSharedMessage?.('calendar.openLesson')??tr('▶ Open lesson','▶ Открыть занятие')):(window.ppSharedMessage?.('calendar.goToLesson')??tr('▶ Go to lesson','▶ Перейти к занятию')),!feedbackAvailable,()=>{d.close();openEditLesson(id);document.getElementById('lesson-modal')?.classList.add('hidden');window.openCalendarLivePicker();});
+ action(student?(window.ppSharedMessage?.('calendar.goToLesson')??tr('▶ Go to lesson','▶ Перейти к занятию')):l.status==='conducted'?(window.ppSharedMessage?.('calendar.openLesson')??tr('▶ Open lesson','▶ Открыть занятие')):(window.ppSharedMessage?.('calendar.goToLesson')??tr('▶ Go to lesson','▶ Перейти к занятию')),!feedbackAvailable,()=>{d.close();openEditLesson(id);document.getElementById('lesson-modal')?.classList.add('hidden');window.openCalendarLivePicker(null,l);});
  action((window.ppSharedMessage?.('calendar.editLesson')??tr('Edit lesson','Редактировать занятие')),false,()=>{d.close();openEditLesson(id);});
  d.addEventListener('close',()=>d.remove(),{once:true});document.body.append(d);d.showModal();
 }

@@ -21,25 +21,49 @@ if(typeof oldEdit==='function')window.openEditLesson=function(...args){const res
 const oldNew=window.openNewLesson;
 if(typeof oldNew==='function')window.openNewLesson=function(...args){const result=oldNew.apply(this,args);sync();return result;};
 window.closeCalendarLivePicker=function(){if(!pending)modal()?.classList.add('hidden');};
-window.openCalendarLivePicker=async function(sessionId=null){
+function openSavedSession(session){
+ const detail={sessionId:session.id,materialId:session.material_plan_id};
+ modal()?.classList.add('hidden');
+ sessionStorage.setItem('profiprofit:pending-live-material',JSON.stringify(detail));
+ if(typeof closeLessonModal==='function')closeLessonModal();
+ else document.getElementById('lesson-modal')?.classList.add('hidden');
+ if(typeof switchTab==='function')switchTab('materials');
+ window.dispatchEvent(new CustomEvent('profiprofit:open-live-material',{detail}));
+}
+window.openCalendarLivePicker=async function(sessionId=null,calendarLesson=null){
  changingSession=typeof sessionId==='string'?sessionId:null;
  const id=document.getElementById('edit-id')?.value;
  if((!id&&!changingSession)||pending)return;
  const picker=modal(),select=document.getElementById('calendar-live-material'),status=document.getElementById('calendar-live-status');
  if(!picker||!select||!status)return;
+ const knownLesson=calendarLesson||(typeof lessons!=='undefined'&&Array.isArray(lessons)?lessons.find(l=>String(l.id)===String(id)):null);
+ const completedCalendar=!changingSession&&['conducted','completed'].includes(knownLesson?.status);
+ // Check the actual session before showing the picker or reading the library.
+ pending=true;
+ let existing;
+ try{
+  const {data,error}=await supabaseClient.from('live_sessions').select('id,material_plan_id,material_version_id,status,material_snapshot_id').eq(changingSession?'id':'calendar_lesson_id',changingSession||id).maybeSingle();
+  if(error)throw error;
+  existing=data;
+  if(existing?.status==='completed'||completedCalendar){
+   if(existing?.status==='completed'&&existing.material_snapshot_id&&existing.material_plan_id){openSavedSession(existing);return;}
+   picker.classList.add('hidden');
+   await ppNotify(tr('No saved lesson is available.','Сохранённый урок недоступен.'));
+   return;
+  }
+ }catch(e){picker.classList.add('hidden');await ppNotify(tr('Could not open lesson: ','Не удалось открыть занятие: ')+(e.message||e));return;}
+ finally{pending=false;}
  localizePicker(picker);picker.classList.remove('hidden');status.textContent=tr('Loading materials…','Загружаем материалы…');select.hidden=false;select.style.removeProperty('display');select.replaceChildren();select.parentElement.querySelector('.pp-material-dropdown')?.remove();document.getElementById('calendar-live-confirm').disabled=true;
  try{
   const {data:{user},error:authError}=await supabaseClient.auth.getUser();
   if(authError||!user)throw Error(tr('Sign in as a teacher.','Войдите в аккаунт преподавателя.'));
-  const [session,plans,versions,folders,numbers]=await Promise.all([
-   supabaseClient.from('live_sessions').select('id,material_plan_id,material_version_id,status').eq(changingSession?'id':'calendar_lesson_id',changingSession||id).maybeSingle(),
+  const [plans,versions,folders,numbers]=await Promise.all([
    supabaseClient.from('teaching_lesson_plans').select('id,body,section_id,updated_at').eq('teacher_id',user.id),
    supabaseClient.from('teaching_lesson_versions').select('id,plan_id,published_at').eq('teacher_id',user.id).order('published_at',{ascending:false}),
    supabaseClient.from('material_sections').select('id,title,parent_id,position').eq('teacher_id',user.id).order('position'),
    supabaseClient.from('teacher_material_numbers').select('material_id,number').eq('teacher_id',user.id)
   ]);
-  for(const r of [session,plans,versions,folders,numbers])if(r.error)throw r.error;
-  const existing=session.data;
+  for(const r of [plans,versions,folders,numbers])if(r.error)throw r.error;
   picker.dataset.completedMaterial=existing?.status==='completed'?existing.material_plan_id||'':'';
   select.append(new Option(tr('No material (choose later)','Без материала (выбрать позже)'),''));
   const latest=new Map();
