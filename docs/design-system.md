@@ -169,3 +169,5 @@ Markdown is the default wherever authored rich text is accepted, without a separ
 - Completed student Classroom: render the same Saved lesson / Read only lock pill directly in the existing header status slot, not a details/info popover; allow wrapping on narrow screens and retain visible draft warnings. Active synchronization controls unchanged.
 
 - Candidate live-source Builder: two actions Cancel and Save and return to lesson in header and footer. Existing two-row header is preserved. Cancel discards the local draft; primary action commits and returns. Disable Cancel during save or unresolved acknowledgment. Normal material Builder actions unchanged.
+
+- Weekly teacher calendar timed cards: three separate rows — time, full-width left-aligned student/group name, price and status together. Compact typography for cards below 64px; preserve scheduled geometry, ellipsis and full name title. Both themes; no status logic changes.
