@@ -83,23 +83,28 @@ try{
  let empty:Plan={...saved!,framework:'Custom',stages:[],blocks:[]};
  let attempts=0,applied=false;
  const exercisePackage={format:example.format,version:example.version,kind:'exercises',blocks:example.plan.blocks.slice(0,2)};
- const showEmpty=()=>root.render(<ImportDialog kind="exercises" plan={empty} onClose={()=>root.render(null)} onImport={async (exchange,stage,name)=>{
+ const showEmpty=()=>root.render(<ImportDialog kind="exercises" plan={empty} onClose={()=>root.render(null)} onImport={async (exchange,stage,name,homework)=>{
   if(exchange.kind!=='exercises')throw Error('wrong mode');
-  if(!applied){assert(name==='Homework'&&!stage,'new section name must reach import');const created=addSection(empty,name!);empty=appendExercises(created.plan,created.section.id,exchange.blocks);applied=true;}
+  if(!applied){assert(name==='Homework'&&!stage&&homework===true,'standard Homework must reach import as explicit scope');const created=addSection(empty,name!,homework);empty=appendExercises(created.plan,created.section.id,exchange.blocks);applied=true;}
   if(++attempts===1)throw Error('Simulated save failure');
  }}/>);
  showEmpty();await delay();await fill(exercisePackage);
+ const selectKind=(value:string)=>{const select=document.querySelector<HTMLSelectElement>('.pp-exchange-section select')!;select.value=value;select.dispatchEvent(new Event('change',{bubbles:true}));};
+ const kindField=document.querySelector<HTMLSelectElement>('.pp-exchange-section select')!;
+ assert(kindField&&Array.from(kindField.options).some(o=>o.value==='Homework')&&!document.querySelector('.pp-exchange-section input[type=text]'),'empty material must offer standard and custom sections');
+ button('Import')!.click();await delay();assert(!attempts&&kindField.getAttribute('aria-invalid')==='true'&&document.activeElement===kindField,'missing section type must explain error before writing');
+ selectKind('__custom__');await delay();
  const nameField=document.querySelector<HTMLInputElement>('.pp-exchange-section input[type=text]')!;
- assert(nameField&&!document.querySelector('.pp-exchange-section select'),'empty Custom material must show new section field');
  button('Import')!.click();await delay();
- assert(!attempts&&nameField.getAttribute('aria-invalid')==='true'&&document.activeElement===nameField,'blank section must explain error before writing');
+ assert(!attempts&&nameField.getAttribute('aria-invalid')==='true'&&document.activeElement===nameField,'blank custom section must explain error before writing');
  const typeName=(value:string)=>{Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value')!.set!.call(nameField,value);nameField.dispatchEvent(new Event('input',{bubbles:true}));};
- typeName('Homework');await delay();
+ typeName('Grammar review');await delay();
  assert(document.querySelector('textarea')?.value.includes('exercises')&&!nameField.hasAttribute('aria-invalid'),'section entry must preserve validated JSON');
  button('Cancel')!.click();await delay();assert(empty.stages.length===0&&empty.blocks.length===0,'cancel must not create an empty section');
  showEmpty();await delay();await fill(exercisePackage);
- const nextName=document.querySelector<HTMLInputElement>('.pp-exchange-section input[type=text]')!;
- Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value')!.set!.call(nextName,'Homework');nextName.dispatchEvent(new Event('input',{bubbles:true}));await delay();
+ selectKind('Homework');await delay();
+ assert(!document.querySelector('.pp-exchange-section input[type=text]')&&document.querySelector('.pp-exchange-section [role=status]')?.textContent?.includes('not shown during the lesson'),'Homework must not ask for a custom name');
+ const custom=addSection(empty,'Homework',false);assert(!custom.section.homework&&appendExercises(custom.plan,custom.section.id,example.plan.blocks.slice(0,1) as Plan['blocks']).blocks[0].scope==='lesson','custom name must not determine homework scope');
  button('Import')!.click();await delay();assert(attempts===1&&empty.stages.length===1&&empty.blocks.length===2,'first save must create one section and append exercises');
  button('Import')!.click();await delay();assert(attempts===2&&empty.stages.length===1&&empty.blocks.length===2&&empty.blocks.every(b=>b.stage===empty.stages[0].id&&b.scope==='homework'),'retry must not duplicate section or exercises');
  button('Close')!.click();await delay();
