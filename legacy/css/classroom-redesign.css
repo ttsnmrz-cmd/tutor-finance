@@ -2770,3 +2770,11 @@ html[data-theme] #student-live-material[data-compact-student-live] .pp-student-l
 .mb-transfer-dialog .pp-material-tree button:hover:not(:disabled){background:var(--pp-violet-active-bg,#7953b022)!important}
 .mb-transfer-dialog .pp-material-tree button[aria-pressed=true]{border-color:var(--pp-violet-active-border,#9575c4)!important;background:var(--pp-violet-active-bg,#7953b033)!important}
 .mb-transfer-dialog .pp-material-tree .pp-material-tree-title{font-weight:500}
+
+/* Match transfer tree text to the dialog's own theme rather than the legacy app foreground. */
+html[data-theme="dark"] dialog.mb-transfer-dialog .pp-material-tree :is(.pp-material-tree-option,.pp-material-tree-toggle){color:#f0eafa!important}
+html[data-theme="light"] dialog.mb-transfer-dialog .pp-material-tree :is(.pp-material-tree-option,.pp-material-tree-toggle){color:#1f242d!important}
+.mb-transfer-dialog .mb-transfer-section{display:grid;gap:6px;margin-top:12px;min-width:0}
+.mb-transfer-dialog .mb-transfer-section-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:13px;font-weight:600}
+.mb-transfer-dialog .mb-transfer-section .mb-field{margin:0}
+.mb-transfer-dialog .mb-transfer-section-heading .mb-transfer-add-section{width:auto!important;min-height:32px!important;padding:4px 8px!important;background:transparent!important;color:inherit!important;border:1px solid var(--border-color,#827a9066)!important;border-radius:7px!important;font-size:13px!important}
