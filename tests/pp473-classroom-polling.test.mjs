@@ -98,7 +98,7 @@ test('late material and notes responses cannot change the finished student overl
   nodes.push(item);
   return item;
  }
- let finish,mounts=0,noteWrites=0,terminalEvents=0;
+ let finish,mounts=0,noteWrites=0,terminalEvents=0,calendarUpdates=0,joinUpdates=0;
  const globals={
   ppIsCurrentActiveLesson:()=>true,ppCanJoinProtectedLesson:()=>true,ensureStudentPortalLayout(){},
   sessionStorage:{removeItem(){}},
@@ -106,6 +106,7 @@ test('late material and notes responses cannot change the finished student overl
   createAppHeader:()=>null,prepareAppHeader(){},
   ppLessonNotesIcon:node,homeworkText:en=>en,bindStudentLiveNotesViewport:()=>()=>{},
   ppNotesCopyButton:node,publicStudentLessons:[],publicStudentLiveStatuses:new Map(),
+  renderPublicStudentCalendar(){calendarUpdates++;},updatePublicJoinButton(){joinUpdates++;},
   supabaseClient:{},ppStudentRpc:name=>new Promise(resolve=>requests.set(name,resolve)),
   ppPollConnected:(_element,refresh)=>{const poller={refresh,stopped:false};pollers.push(poller);return()=>{poller.stopped=true;};},
   renderSharedLessonNotes(){noteWrites++;},
@@ -124,6 +125,8 @@ test('late material and notes responses cannot change the finished student overl
  assert.equal(mounts,1);
  assert.equal(noteWrites,0);
  assert.equal(terminalEvents,1);
+ assert.equal(calendarUpdates,1);assert.equal(joinUpdates,1);
+ assert.equal(globals.publicStudentLiveStatuses.get('1').status,'completed');
 });
 
 function resourceReaders(rpc){
