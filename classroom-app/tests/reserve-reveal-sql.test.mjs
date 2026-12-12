@@ -32,7 +32,7 @@ test('PP518 private candidate: scope, timing, idempotency, legacy guard and revi
  DECLARE result jsonb; BEGIN SELECT effective_body INTO result FROM public.pp467_live_revisions WHERE snapshot_id=p_snapshot_id ORDER BY generation DESC LIMIT 1;
  IF FOUND THEN RETURN result; END IF; RETURN public.pp_live_effective_material(p_snapshot_id,p_original); END $$;
  -- Minimal revision fixture mirrors the exact two installed lookup anchors.
- CREATE FUNCTION public.pp467_save_revision_private(p_session_id uuid,p_snapshot_id uuid,p_expected_generation integer,p_source_revision integer,p_body jsonb,p_operation_id uuid) RETURNS jsonb LANGUAGE plpgsql AS $
+ CREATE FUNCTION public.pp467_save_revision_private(p_session_id uuid,p_snapshot_id uuid,p_expected_generation integer,p_source_revision integer,p_body jsonb,p_operation_id uuid) RETURNS jsonb LANGUAGE plpgsql AS $$
  DECLARE planned jsonb:=jsonb_build_object('body',p_body); m record; next_ids jsonb;
  BEGIN
  SELECT id INTO m FROM public.live_material_snapshots WHERE id=p_snapshot_id;
@@ -40,8 +40,8 @@ test('PP518 private candidate: scope, timing, idempotency, legacy guard and revi
  FROM jsonb_array_elements(planned->'body'->'blocks') WITH ORDINALITY AS x(b,ord)
  WHERE coalesce(b->>'hiddenFromStudent','false')<>'true' AND coalesce(b->>'scope','lesson')<>'homework';
  RETURN next_ids;
- END $;
- CREATE FUNCTION public.pp467_retired_block(p_snapshot_id uuid,p_block_id text) RETURNS jsonb LANGUAGE plpgsql STABLE AS $
+ END $$;
+ CREATE FUNCTION public.pp467_retired_block(p_snapshot_id uuid,p_block_id text) RETURNS jsonb LANGUAGE plpgsql STABLE AS $$
  DECLARE result jsonb; base_body jsonb;
  BEGIN
  SELECT body INTO base_body FROM public.live_material_snapshots WHERE id=p_snapshot_id;
@@ -49,9 +49,9 @@ test('PP518 private candidate: scope, timing, idempotency, legacy guard and revi
  WHERE b->>'id'=p_block_id AND coalesce(b->>'hiddenFromStudent','false')<>'true'
  AND coalesce(b->>'scope','lesson')<>'homework';
  RETURN result;
- END $;
- CREATE FUNCTION public.get_teacher_live_snapshot(p_session_id uuid) RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER AS $
- SELECT jsonb_build_object('id',s.material_snapshot_id,'status',s.status,'participants','[]'::jsonb) FROM public.live_sessions s WHERE s.id=p_session_id AND s.teacher_id=auth.uid() $;
+ END $$;
+ CREATE FUNCTION public.get_teacher_live_snapshot(p_session_id uuid) RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER AS $$
+ SELECT jsonb_build_object('id',s.material_snapshot_id,'status',s.status,'participants','[]'::jsonb) FROM public.live_sessions s WHERE s.id=p_session_id AND s.teacher_id=auth.uid() $$;
  CREATE FUNCTION public.previous_snapshot_state(p_session_id uuid,p_snapshot_id uuid,p_student_id uuid) RETURNS jsonb LANGUAGE sql STABLE AS $$
  SELECT CASE WHEN p_student_id='${otherStudent}'::uuid THEN '{"answers":{"a:answer":"inherited"},"position":"a","passed":[]}'::jsonb END $$;
  -- Minimal legacy writer fixture deliberately retains the exact installed guard anchor.

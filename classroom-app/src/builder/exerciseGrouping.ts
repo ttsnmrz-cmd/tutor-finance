@@ -22,7 +22,7 @@ export function groupPreviewBlocks(plan:Plan,ordered:Block[],teacherReservePrevi
  const steps:Block[][]=[];
  for(const block of ordered){
   const last=steps[steps.length-1];
-  if(last&&(!teacherReservePreview||(!isReserveExercise(plan,block)&&!isReserveExercise(plan,last[last.length-1])))&&(block as Block&{joinPrevious?:boolean}).joinPrevious&&mayJoin(plan,last[last.length-1],block))last.push(block);
+  if(last&&(!teacherReservePreview||(!isReserveExercise(plan,block)&&!isReserveExercise(plan,last[last.length-1])))&&!block.reserveRevealedForLesson&&!last[last.length-1].reserveRevealedForLesson&&(block as Block&{joinPrevious?:boolean}).joinPrevious&&mayJoin(plan,last[last.length-1],block))last.push(block);
   else steps.push([block]);
  }
  return steps;
