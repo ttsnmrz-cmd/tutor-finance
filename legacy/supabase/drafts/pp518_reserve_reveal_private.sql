@@ -112,6 +112,28 @@ BEGIN
  EXECUTE replace(src,anchor,'PERFORM public.pp518_reject_pending_progress(p_snapshot_id,p_state);'||chr(10)||' '||anchor);
 END $patch$;
 
+-- The installed #467 writer compares raw revisions, which is correct. Its
+-- fallback list for a replaced/deleted current exercise must, however, include
+-- previously revealed reserves. Also project the old body in the retired-ID
+-- lookup so late #384 operations for an edited revealed block are superseded.
+DO $revision_compat$
+DECLARE item record; src text;
+BEGIN
+ FOR item IN SELECT * FROM (VALUES
+ ('public.pp467_save_revision_private(uuid,uuid,integer,integer,jsonb,uuid)',
+  $a$FROM jsonb_array_elements(planned->'body'->'blocks') WITH ORDINALITY AS x(b,ord)$a$,
+  $a$FROM jsonb_array_elements(public.pp518_project_reserves(m.id,planned->'body')->'blocks') WITH ORDINALITY AS x(b,ord)$a$),
+ ('public.pp467_retired_block(uuid,text)',
+  $a$FROM jsonb_array_elements(base_body->'blocks') b$a$,
+  $a$FROM jsonb_array_elements(public.pp518_project_reserves(p_snapshot_id,base_body)->'blocks') b$a$)
+ ) a(signature,anchor,replacement) LOOP
+  src:=pg_get_functiondef(item.signature::regprocedure);
+  IF (length(src)-length(replace(src,item.anchor,'')))/length(item.anchor)<>1
+   OR strpos(src,'pp518_')>0 THEN RAISE EXCEPTION 'PP518 incompatible revision reader: %',item.signature; END IF;
+  EXECUTE replace(src,item.anchor,item.replacement);
+ END LOOP;
+END $revision_compat$;
+
 -- Private candidate: owner-authenticated current snapshot only. Session row
 -- lock serializes reveal with Finish, revision writer and answer writes.
 -- No source write, no progress reset, no extra polling, no public grant.
@@ -138,9 +160,9 @@ BEGIN
  -- Capture already-inherited state before the visible body changes. A
  -- participant without existing progress must not lose unrelated answers.
  INSERT INTO public.live_snapshot_progress(session_id,snapshot_id,student_id,state)
- SELECT s.id,m.id,lp.student_id,prior.state FROM public.live_session_participants lp
+ SELECT s.id,m.id,lp.student_id,coalesce(prior.state,'{"answers":{},"position":null,"passed":[]}'::jsonb) FROM public.live_session_participants lp
  CROSS JOIN LATERAL (SELECT public.previous_snapshot_state(s.id,m.id,lp.student_id) AS state) prior
- WHERE lp.session_id=s.id AND prior.state IS NOT NULL ON CONFLICT DO NOTHING;
+ WHERE lp.session_id=s.id ON CONFLICT DO NOTHING;
  -- Fail closed on pre-existing impossible/forged answers for a pending
  -- reserve rather than expose them on reveal or silently erase progress.
  IF EXISTS(SELECT 1 FROM public.live_snapshot_progress p WHERE p.session_id=s.id AND p.snapshot_id=m.id

@@ -31,6 +31,25 @@ test('PP518 private candidate: scope, timing, idempotency, legacy guard and revi
  CREATE FUNCTION public.pp467_effective_material(p_snapshot_id uuid,p_original jsonb) RETURNS jsonb LANGUAGE plpgsql STABLE AS $$
  DECLARE result jsonb; BEGIN SELECT effective_body INTO result FROM public.pp467_live_revisions WHERE snapshot_id=p_snapshot_id ORDER BY generation DESC LIMIT 1;
  IF FOUND THEN RETURN result; END IF; RETURN public.pp_live_effective_material(p_snapshot_id,p_original); END $$;
+ -- Minimal revision fixture mirrors the exact two installed lookup anchors.
+ CREATE FUNCTION public.pp467_save_revision_private(p_session_id uuid,p_snapshot_id uuid,p_expected_generation integer,p_source_revision integer,p_body jsonb,p_operation_id uuid) RETURNS jsonb LANGUAGE plpgsql AS $
+ DECLARE planned jsonb:=jsonb_build_object('body',p_body); m record; next_ids jsonb;
+ BEGIN
+ SELECT id INTO m FROM public.live_material_snapshots WHERE id=p_snapshot_id;
+ SELECT coalesce(jsonb_agg(b->>'id' ORDER BY ord),'[]'::jsonb) INTO next_ids
+ FROM jsonb_array_elements(planned->'body'->'blocks') WITH ORDINALITY AS x(b,ord)
+ WHERE coalesce(b->>'hiddenFromStudent','false')<>'true' AND coalesce(b->>'scope','lesson')<>'homework';
+ RETURN next_ids;
+ END $;
+ CREATE FUNCTION public.pp467_retired_block(p_snapshot_id uuid,p_block_id text) RETURNS jsonb LANGUAGE plpgsql STABLE AS $
+ DECLARE result jsonb; base_body jsonb;
+ BEGIN
+ SELECT body INTO base_body FROM public.live_material_snapshots WHERE id=p_snapshot_id;
+ SELECT b INTO result FROM jsonb_array_elements(base_body->'blocks') b
+ WHERE b->>'id'=p_block_id AND coalesce(b->>'hiddenFromStudent','false')<>'true'
+ AND coalesce(b->>'scope','lesson')<>'homework';
+ RETURN result;
+ END $;
  CREATE FUNCTION public.previous_snapshot_state(p_session_id uuid,p_snapshot_id uuid,p_student_id uuid) RETURNS jsonb LANGUAGE sql STABLE AS $$
  SELECT CASE WHEN p_student_id='${otherStudent}'::uuid THEN '{"answers":{"a:answer":"inherited"},"position":"a","passed":[]}'::jsonb END $$;
  -- Minimal legacy writer fixture deliberately retains the exact installed guard anchor.
@@ -54,6 +73,7 @@ test('PP518 private candidate: scope, timing, idempotency, legacy guard and revi
   assert.equal(await one("SELECT has_table_privilege($1,'public.pp518_revealed_reserves','SELECT') AS value",[role]),false);
  }
  assert.deepEqual(await studentView(),['a','b']);
+ assert.equal(await one('SELECT public.pp467_retired_block($1,$2) AS value',[snapshot,'reserve']),null);
  await auth(peer);await assert.rejects(reveal(),/Active lesson unavailable/);
  await auth('');await assert.rejects(reveal(),/Teacher account unavailable/);
  await auth(teacher);await one("SELECT set_config('pp518.mode','paused',false) AS value");await assert.rejects(reveal(),/Teacher account unavailable/);
@@ -69,6 +89,9 @@ test('PP518 private candidate: scope, timing, idempotency, legacy guard and revi
  assert.equal(first.body.blocks[1].reserveRevealedForLesson,true);
  assert.deepEqual(await studentView(),['a','reserve','b']);
  assert.equal((await reveal()).duplicate,true);assert.equal((await effective()).duration,14);
+ assert.equal((await one('SELECT public.pp467_retired_block($1,$2) AS value',[snapshot,'reserve'])).reserveRevealedForLesson,true);
+ assert.equal(await one('SELECT public.pp467_retired_block($1,$2) AS value',[snapshot,'second']),null);
+ assert.deepEqual(await one('SELECT public.pp467_save_revision_private($1,$2,0,1,$3,$4) AS value',[session,snapshot,base,uuid(10)]),['a','reserve','b']);
  assert.deepEqual(await studentView(nextSnapshot),['a','b']);
  assert.equal((await effective(nextSnapshot)).duration,10);
  assert.deepEqual(await one('SELECT body AS value FROM public.live_material_snapshots WHERE id=$1',[snapshot]),base);
