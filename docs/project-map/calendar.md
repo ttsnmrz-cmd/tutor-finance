@@ -30,3 +30,5 @@
 - Teacher weekly grid cards display time, student/group name, and price + status on three rows, with smaller typography for short lessons. No changes to duration geometry, status calculation, or finance.
 
 - Weekly calendar follow-up: time uses secondary ink; completed display status uses a quieter surface and title without reducing opacity or disabling actions; the current day has a lavender column/header highlight matching the existing current-hour accent and refreshes with the teacher timezone. The first row includes a hidden, compact source-icon slot for the future Google Calendar integration; only a verified linked event may reveal it once the integration provides the contract. No new data, requests, translations or status/finance changes.
+
+- Lesson create/edit dialog uses a single 12px row gap between visible sections, including student, date/time, status, comment, recurrence and actions. Hidden optional rows do not introduce spacing; input dimensions and scheduling logic are unchanged.

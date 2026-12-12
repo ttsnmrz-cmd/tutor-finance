@@ -530,3 +530,11 @@ header h1,#student-public-view h1{letter-spacing:-.04em}
 
 /* Preserve existing logo wordmarks; image/SVG logo files stay unchanged. */
 :is(.app-header-brand .text-2xl,.mb-builder-brand-name,.pp-startup-name,.lp-nav .text-xl){font-family:var(--pp-brand-font)!important;}
+
+/* Lesson create/edit: one vertical rhythm, independent of inline labels and
+   hidden optional rows. Keep existing input sizes and responsive columns. */
+#lesson-modal>.app-card{display:flex;flex-direction:column;gap:12px;}
+#lesson-modal>.app-card>*{flex-shrink:0;margin-block:0!important;}
+#lesson-modal>.app-card>label,#lesson-modal .lesson-time-price-row>div>label,#lesson-modal #lesson-date-picker-wrap>label{display:block;}
+#lesson-modal>.app-card>label>select,#lesson-modal>.app-card>label>textarea{display:block;}
+#lesson-modal>.app-card>div:last-child{padding-top:0!important;}
