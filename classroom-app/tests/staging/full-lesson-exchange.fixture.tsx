@@ -39,6 +39,8 @@ try{
   imports++;
  }}/>);
  await delay();
+ const stepOrder=()=>[...document.querySelectorAll('[data-import-step]')].map(e=>e.getAttribute('data-import-step')).join(',');
+ assert(stepOrder()==='1,2,3,4','lesson import needs four numbered steps');
  const bad={...example,plan:{...example.plan,blocks:example.plan.blocks.map((block,i)=>i===0?{...block,mediaRequests:[{id:'mismatch',kind:'video',target:'media',name:'Video'}]}:block)}};
  await fill(bad);
  assert(button('Import')?.disabled&&document.querySelector('[role=alert]')?.textContent?.includes('An attachment does not match the exercise type.')&&document.querySelector('[role=alert]')?.textContent?.includes('blocks[0]: media request does not match the exercise'),'Invalid media needs explanation and original diagnostic');
@@ -88,7 +90,7 @@ try{
   if(!applied){assert(name==='Homework'&&!stage&&homework===true,'standard Homework must reach import as explicit scope');const created=addSection(empty,name!,homework);empty=appendExercises(created.plan,created.section.id,exchange.blocks);applied=true;}
   if(++attempts===1)throw Error('Simulated save failure');
  }}/>);
- showEmpty();await delay();await fill(exercisePackage);
+ showEmpty();await delay();assert(stepOrder()==='1,2,3,4','exercise import needs four numbered steps');await fill(exercisePackage);
  const selectKind=(value:string)=>{const select=document.querySelector<HTMLSelectElement>('.pp-exchange-section select')!;select.value=value;select.dispatchEvent(new Event('change',{bubbles:true}));};
  const kindField=document.querySelector<HTMLSelectElement>('.pp-exchange-section select')!;
  assert(kindField&&Array.from(kindField.options).some(o=>o.value==='Homework')&&!document.querySelector('.pp-exchange-section input[type=text]'),'empty material must offer standard and custom sections');
