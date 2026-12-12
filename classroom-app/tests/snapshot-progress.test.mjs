@@ -299,6 +299,7 @@ const draft = {
 const versionBody = {...draft, title:'Published'};
 const migration = await readFile(new URL('../../legacy/supabase/drafts/20261129_snapshot_progress_combined.sql', import.meta.url), 'utf8');
 const offlineFinishMigration=await readFile(new URL('../../legacy/supabase/migrations/20261204_finish_with_saved_progress.sql',import.meta.url),'utf8');
+const calendarFinishMigration=await readFile(new URL('../../legacy/supabase/drafts/20261212_finish_calendar_status.sql',import.meta.url),'utf8');
 const scheduledFinishMigration=await readFile(new URL('../../legacy/supabase/migrations/20261204_schedule_snapshot_finish.sql',import.meta.url),'utf8');
 const completionStatusMigration=await readFile(new URL('../../legacy/supabase/migrations/20261204_snapshot_progress_completion_status.sql',import.meta.url),'utf8');
 const oldReader = await readFile(new URL('../../legacy/supabase/migrations/027_public_student_lesson_material.sql', import.meta.url), 'utf8');
@@ -313,7 +314,7 @@ test('SQL snapshots, legacy reads, authorization, conflicts, and material versio
     CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE AS
     $$ SELECT nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$;
     CREATE TABLE students(id uuid PRIMARY KEY, teacher_id uuid, archived boolean DEFAULT false);
-    CREATE TABLE lessons(id bigint PRIMARY KEY, teacher_id uuid, student_id uuid);
+    CREATE TABLE lessons(id bigint PRIMARY KEY, teacher_id uuid, student_id uuid, status text DEFAULT 'pending', price numeric DEFAULT 25, duration int DEFAULT 60, date date DEFAULT '2099-01-01');
     CREATE TABLE lesson_members(lesson_id bigint, student_id uuid);
     CREATE TABLE live_sessions(id uuid PRIMARY KEY, calendar_lesson_id bigint, teacher_id uuid,
       status text, material_plan_id uuid, material_version_id uuid, started_at timestamptz, ended_at timestamptz, updated_at timestamptz);
@@ -342,6 +343,7 @@ test('SQL snapshots, legacy reads, authorization, conflicts, and material versio
   `);
   await db.exec(migration);
   await db.exec(offlineFinishMigration);
+  await db.exec(calendarFinishMigration);
   await db.exec(completionStatusMigration);
 
   const read = (key = token) => value('SELECT get_secure_student_lesson_material($1,1) AS value',[key]);
@@ -457,12 +459,16 @@ test('SQL snapshots, legacy reads, authorization, conflicts, and material versio
   await finish(original.id,finalReview.revisions);
   const afterFinish=await finishState();
   assert.equal(afterFinish.status,'completed');
+  await db.exec('RESET ROLE');
+  assert.deepEqual((await db.query('SELECT status,price::int,duration FROM lessons WHERE id=1')).rows,[{status:'conducted',price:25,duration:60}]);
+  await auth('authenticated',teacher);
   await finish(original.id,finalReview.revisions);
   await assert.rejects(()=>db.query('SELECT start_calendar_live_session($1)',[session]));
   await assert.rejects(()=>change(null));
   const nextSession = uuid(10), nextSnapshot = uuid(11), editedSnapshot = uuid(12);
   await db.exec('RESET ROLE');
   await db.query("UPDATE live_sessions SET status='active' WHERE id=$1",[session]);
+  await db.query("UPDATE lessons SET status='pending' WHERE id=1");
   await db.query('DELETE FROM live_snapshot_finish_ack WHERE session_id=$1 AND student_id=$2',[session,peer]);
   const finishSaved=(revisions,missing)=>db.query('SELECT finish_calendar_live_session_with_saved_progress($1,$2,$3,$4)',[session,original.id,revisions,missing]);
   await auth('anon');
@@ -476,6 +482,7 @@ test('SQL snapshots, legacy reads, authorization, conflicts, and material versio
   await finishSaved(finalReview.revisions,[peer]);
   assert.equal((await finishState()).status,'completed');
   await db.exec('RESET ROLE');
+  assert.equal(await value('SELECT status AS value FROM lessons WHERE id=1'),'conducted');
   const ended=await value('SELECT ended_at IS NOT NULL AS value FROM live_sessions WHERE id=$1',[session]);
   assert.equal(ended,true);
   await db.query("UPDATE live_sessions SET started_at='2026-11-29' WHERE id=$1",[session]);
@@ -539,4 +546,24 @@ test('SQL snapshots, legacy reads, authorization, conflicts, and material versio
   await assert.rejects(()=>db.query('SELECT save_snapshot_progress($1,$2,$3,1,$4,$5)',[
     nextSession,nextSnapshot,student,state('late draft'),replacement
   ]),{code:'42501'});
+});
+
+
+test('linked calendar completion is atomic, scoped, idempotent and does not backfill', async t=>{
+ const db=new PGlite();t.after(()=>db.close());
+ await db.exec(`CREATE ROLE anon; CREATE ROLE authenticated;
+ CREATE TABLE lessons(id bigint PRIMARY KEY,teacher_id uuid,status text,price numeric,duration int);
+ CREATE TABLE live_sessions(id int PRIMARY KEY,calendar_lesson_id bigint,teacher_id uuid,status text,ended_at timestamptz,material_snapshot_id uuid);
+ INSERT INTO lessons VALUES (1,'${teacher}','pending',30,60),(2,'${teacher}','cancelled_free',40,45),(3,'${otherTeacher}','pending',50,90),(4,'${teacher}','pending',60,30),(5,'${teacher}','pending',70,50),(6,'${teacher}','conducted',80,70);
+ INSERT INTO live_sessions SELECT id,id,'${teacher}',CASE WHEN id=4 THEN 'completed' ELSE 'active' END,NULL,CASE WHEN id=5 THEN NULL ELSE '${version}'::uuid END FROM lessons;
+ `);
+ await db.exec(calendarFinishMigration);
+ await db.exec("BEGIN; UPDATE live_sessions SET status='completed',ended_at=now() WHERE id=1; ROLLBACK;");
+ assert.equal((await db.query('SELECT status FROM lessons WHERE id=1')).rows[0].status,'pending');
+ await db.exec("UPDATE live_sessions SET status='completed',ended_at=now();");
+ assert.deepEqual((await db.query('SELECT status FROM lessons ORDER BY id')).rows.map(r=>r.status),['conducted','cancelled_free','pending','pending','pending','conducted']);
+ assert.deepEqual((await db.query('SELECT price::int,duration FROM lessons WHERE id=1')).rows,[{price:30,duration:60}]);
+ await db.exec("UPDATE lessons SET status='cancelled_charge' WHERE id=1; UPDATE live_sessions SET status='completed' WHERE id=1;");
+ assert.equal((await db.query('SELECT status FROM lessons WHERE id=1')).rows[0].status,'cancelled_charge');
+ assert.equal((await db.query("SELECT has_function_privilege('authenticated','public.pp_finish_linked_calendar_lesson()','EXECUTE') AS allowed")).rows[0].allowed,false);
 });
