@@ -150,3 +150,6 @@ Markdown is the default wherever authored rich text is accepted, without a separ
 - Expanded Builder Teacher Note: compact toolbar starts 4px below its heading; the private rich-field wrapper has no outer vertical margins. Keep the 8px outer spacing around the note row and leave the input and toolbar control sizes unchanged.
 
 - Build a Sentence and Build a Word: unplaced draggable bank tiles retain a visible 1px solid boundary in dark mode (#82738F). Preserve the shared tile height, empty dashed slots, selected/placed answer and correctness styling; applies in teacher and student Preview/Classroom.
+
+- Completed lessons hide both Bring here and Follow me; neither may send navigation after completion or during the finish transaction. Active lesson and ordinary material Preview behavior is unchanged outside that state.
+- Vocabulary List actions appear together on the right, Add to My Vocabulary then Practise words, with compact spacing and wrapping on narrow screens. Newest/oldest vocabulary sorting preserves stored order inside a batch with the same known addition timestamp; explicit alphabetical sorting remains available.

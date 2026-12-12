@@ -160,6 +160,7 @@ if(role){
   doc(teacher).querySelector('dialog[open] [data-choice=ok]').click();
   await until(()=>status==='completed'&&window.fixtureFinished,'confirmed online finish did not complete',12000);
   if(doc(teacher).querySelector('dialog[open]'))throw Error('unexpected second finish dialog');
+  await until(()=>!doc(teacher).querySelector('.mb-bring-here,[data-lesson-follow]'),'live follow controls remain after confirmed finish');
   if(!ackCalls||finishCalls!==1)throw Error('missing automatic acknowledgement or duplicate finish');
   const savedRevision=state.revision;
   student.remove();teacher.remove();
@@ -174,6 +175,7 @@ if(role){
   doc(teacherOnly).querySelector('dialog[open] [data-choice=ok]').click();
   await until(()=>status==='completed'&&window.fixtureFinished,'confirmed offline fallback failed',14000);
   if(doc(teacherOnly).querySelector('dialog[open]'))throw Error('offline fallback required a second confirmation');
+  await until(()=>!doc(teacherOnly).querySelector('.mb-bring-here,[data-lesson-follow]'),'live follow controls remain after offline finish');
   if(state.revision!==savedRevision||finishCalls!==2)throw Error('fallback changed server progress or finished twice');
   result.textContent='PASS joint lesson: Follow me, Bring here, text marker, no Pointer traffic, cancellation before saving, retry, reload, one-confirmation online and offline finish';
  }catch(error){result.textContent='FAIL '+error.message;}

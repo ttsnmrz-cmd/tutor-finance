@@ -32,3 +32,12 @@ test('server metadata accepts actual ISO dates and normalizes word keys',()=>{
  assert.throws(()=>parseVocabularyGrouping({seat:{sources:[{...a,date:'bad'}]}}),/Invalid vocabulary source/);
  assert.equal(Object.getPrototypeOf(parsed),null);
 });
+
+test('newest batches retain the original vocabulary list order for equal timestamps',()=>{
+ const words=['older','queue','promise','bargain','newer'].map((word,i)=>({i,w:{word,ipa:'',translation:'t'}}));
+ const metadata=Object.fromEntries(words.map(({w,i})=>[w.word,{addedAt:i===0?'2026-12-01T10:00:00Z':i===4?'2026-12-05T10:00:00Z':'2026-12-04T10:00:00Z',sources:[a]}]));
+ const newest=sortPreviewRows(words,metadata,'newest');
+ assert.deepEqual(newest.map(r=>r.w.word),['newer','queue','promise','bargain','older']);
+ assert.deepEqual(groupPreviewRows(newest,metadata,'newest')[0].rows.map(r=>r.w.word),['newer','queue','promise','bargain','older']);
+ assert.deepEqual(sortPreviewRows(words,metadata,'oldest').map(r=>r.w.word),['older','queue','promise','bargain','newer']);
+});
