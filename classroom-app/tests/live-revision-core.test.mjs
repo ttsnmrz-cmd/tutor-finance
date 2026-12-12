@@ -28,9 +28,9 @@ test('#467 core: source order, stable unchanged exercises, scoped reset, no ID r
  assert.deepEqual(result.body.blocks.map(b=>b.id),['a','new','ab'].map(id=>result.identity[id]));
  assert.deepEqual(result.body.blocks.map(b=>b.content),edited.blocks.map(b=>b.content));
  assert.equal(edited.blocks[0].id,'a'); // source unchanged
- const state={answers:{'a:answers':{0:'old'},'a:checked':true,'ab:answers':{0:'keep'},'c:answers':{},'outside:answers':{0:'keep'}},passed:['a','ab','c'],position:'ab',other:{notes:'unchanged'}};
+ const state={answers:{'a:answers':{0:'old'},'a:checked':true,'a:check-feedback':{version:1,dirty:{answers:{0:true}}},'ab:answers':{0:'keep'},'ab:check-feedback':{version:1,dirty:{}},'c:answers':{},'outside:answers':{0:'keep'}},passed:['a','ab','c'],position:'ab',other:{notes:'unchanged'}};
  const progress=await clear(state,result.retired,result.body.blocks.map(b=>b.id));
- assert.deepEqual(progress,{...state,answers:{'ab:answers':{0:'keep'},'outside:answers':{0:'keep'}},passed:['ab']});
+ assert.deepEqual(progress,{...state,answers:{'ab:answers':{0:'keep'},'ab:check-feedback':{version:1,dirty:{}},'outside:answers':{0:'keep'}},passed:['ab']});
  const retry=await plan(result.body,edited,result.identity);
  assert.deepEqual(retry,result.body?{body:result.body,identity:result.identity,retired:[]}:null);
  const reordered=structuredClone(edited);reordered.blocks.reverse();
