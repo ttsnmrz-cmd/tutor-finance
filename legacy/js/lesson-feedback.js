@@ -89,14 +89,18 @@ async function openLessonFeedback(lessonId,studentId,trigger,options={}){
   message(window.ppSharedMessage?.('feedback.outcomeRequired')??feedbackTr('Select a lesson outcome first.','Выберите результат занятия.'),true);
   outcome.focus();return false;
  }
+ function finishDialogExit(){
+  if(closed)return;closed=true;window.removeEventListener('beforeunload',beforeUnload);d.remove();if(postFinish)options.onExit();else trigger?.focus();
+ }
+ function closeFeedback(){d.close();if(postFinish)finishDialogExit();}
  function closeRequested(){
   if(busy)return;
-  if(postFinish){d.close();return;}
+  if(postFinish){closeFeedback();return;}
   if(dirty()&&!discard){discard=true;message(feedbackTr('Unsaved changes. Select Discard changes to close, or continue editing.','Есть несохранённые изменения. Нажмите «Не сохранять», чтобы закрыть, или продолжите редактирование.'));cancel.textContent=feedbackTr('Discard changes','Не сохранять');return;}
   d.close();
  }
  d.addEventListener('cancel',e=>{e.preventDefault();closeRequested();});
- d.addEventListener('close',()=>{closed=true;window.removeEventListener('beforeunload',beforeUnload);d.remove();if(postFinish)options.onExit();else trigger?.focus();},{once:true});
+ d.addEventListener('close',finishDialogExit,{once:true});
  const changed=()=>{discard=false;cancel.textContent=postFinish?laterLabel:feedbackTr('Cancel','Отмена');if(outcome.value)outcome.removeAttribute('aria-invalid');if(outcome.getAttribute('aria-invalid')!=='true')message('');controls();};
  outcome.onchange=changed;input.oninput=changed;cancel.onclick=closeRequested;
  window.addEventListener('beforeunload',beforeUnload);controls();
@@ -131,7 +135,7 @@ async function openLessonFeedback(lessonId,studentId,trigger,options={}){
    const {error}=await supabaseClient.from('lesson_feedback').upsert(values,{onConflict:'lesson_id'});if(error)throw error;
    initial={outcome:values.outcome,teacher_feedback:values.teacher_feedback};busy=false;
    for(const b of document.querySelectorAll('[data-feedback-lesson]'))if(b.dataset.feedbackLesson===String(lessonId))setLessonFeedbackBadge(b,true);
-   d.close();
+   closeFeedback();
   }catch(e){message(feedbackTr('Could not save feedback. Your text is retained. ','Не удалось сохранить отзыв. Ваш текст сохранён в поле. ')+(e?.message||''),true);}
   finally{busy=false;if(!closed)controls();}
  };
@@ -166,9 +170,11 @@ function returnToCalendarAfterLesson(){
 }
 async function openFinishedLessonFeedback(sessionId,studentId){
  const {data:session,error}=await supabaseClient.from('live_sessions').select('calendar_lesson_id,status').eq('id',sessionId).single();
- if(error||session?.status!=='completed'||session.calendar_lesson_id==null)return false;
- const {data:lesson,error:lessonError}=await supabaseClient.from('lessons').select('id,student,student_id,group_id,date,time,status').eq('id',session.calendar_lesson_id).single();
- if(lessonError||lesson?.status!=='conducted'||!students.some(s=>String(s.id)===String(studentId)))return false;
+ if(error)throw error;
+ if(session?.status!=='completed'||session.calendar_lesson_id==null){console.warn('Feedback unavailable: session not completed or no calendar link');return false;}
+ const {data:lesson,error:lessonError}=await supabaseClient.from('lessons').select('id,student_id,group_id,date,time,status').eq('id',session.calendar_lesson_id).single();
+ if(lessonError)throw lessonError;
+ if(lesson?.status!=='conducted'||!students.some(s=>String(s.id)===String(studentId))){console.warn('Feedback unavailable: calendar status or student unavailable',lesson?.status);return false;}
  // The existing dialog is shown synchronously before its first network await.
  void openLessonFeedback(String(lesson.id),studentId,null,{lesson,onExit:returnToCalendarAfterLesson});
  return !!document.querySelector('dialog.pp-lesson-feedback[open]');

@@ -10,6 +10,10 @@ const students=[{id:'student',name:'Synthetic'}],lessons=[{id:1,student_id:'stud
 const studentStats=()=>({ls:lessons}),historyDateLabel=v=>v,historyMaterialTitle=v=>String(v||'');
 const lessonTitle=l=>l.group_id?'Synthetic group':'Synthetic',lessonPriceTotal=()=>20,money=v=>String(v),getTeacherTimezone=()=> 'UTC',lessonDateTimeInTimezone=l=>l,dateAtLocalNoon=d=>new Date(d+'T12:00:00'),statusLabels={conducted:'Conducted'},statusClass={conducted:'green'},studentsForLesson=l=>l.group_id?students:[];
 const renderSharedLessonNotes=(target,data)=>{const strong=document.createElement('strong');strong.textContent=data.plain;target.append(strong);};
+let returnedToCalendar=0;
+function switchTab(tab){if(tab==='calendar')returnedToCalendar++;}
+async function loadData(){}
+function renderDashboard(){}function renderWeek(){}function renderDay(){}function renderStudents(){}
 let nativeSelectedStudentId='student',saved=null,eligible=true,notesFailure=false,saveFailure=false,notesPlain='queue [kjuː]',copied='',richWrites=0,notesGate=null,writes=0,summary=null;
 window.getLanguage=()=>document.documentElement.lang;
 function openEditLesson(){}
@@ -17,7 +21,7 @@ const supabaseClient={
  auth:{getUser:async()=>({data:{user:{id:'teacher'}}})},
  rpc:async(name,p)=>name==='get_lesson_feedback_eligible_ids'?{data:eligible?p.p_lesson_ids.filter(x=>x==='1'):[]}:{data:'Historical title'},
  from(table){
-  const q={select(){return q},eq(){return q},in(){return Promise.resolve({data:saved?[{lesson_id:1}]:[]})},
+  const q={select(columns){if(table==='lessons'&&columns.split(',').includes('student'))throw Error('Unknown lessons.student column');return q},eq(){return q},async single(){return {data:table==='live_sessions'?{calendar_lesson_id:1,status:'completed'}:table==='lessons'?lessons[0]:null}},in(){return Promise.resolve({data:saved?[{lesson_id:1}]:[]})},
    async maybeSingle(){if(table==='calendar_live_notes'){if(notesGate)await notesGate;return notesFailure?{error:{message:'Offline'}}:{data:notesPlain?{plain:notesPlain,html:'',title:''}:null};}return {data:saved}},
    async upsert(values){writes++;if(table!=='lesson_feedback')throw Error('unexpected write');if(saveFailure)return {error:{message:'Offline'}};saved={...values};return {error:null}}
   };return q;
@@ -103,6 +107,9 @@ const edit=(value,text)=>{const d=dialog();const select=d.querySelector('select'
   void openLessonFeedback(1,'student',null,{lesson:lessons[0],onExit:()=>{returned++;}});
   await wait(()=>dialog()?.querySelector('#pp-feedback-text')?.disabled===false);
   click('Write later');await wait(()=>returned===2&&!dialog()?.open);check(writes===4,'write later must return without feedback write');
+  check(await openFinishedLessonFeedback('session','student'),'confirmed finish must open actual feedback');
+  await wait(()=>dialog()?.querySelector('#pp-feedback-text')?.disabled===false);
+  click('Write later');await wait(()=>returnedToCalendar===1&&!dialog()?.open);check(writes===4,'host write later must not write feedback');
   result.textContent='PASS calendar/history parity, feedback eligibility, group label, notes, save failure, reopen, copy, discard, RU/dark, blank feedback and post-finish actions';
  }catch(e){result.textContent='FAIL '+e.message;}
 })();
