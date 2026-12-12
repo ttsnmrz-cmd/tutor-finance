@@ -60,7 +60,7 @@ export function ColumnsPreview({block,teacherHints=false}:{block:Block;teacherHi
  const ordinary=free||!localKeys||seed.startsWith('homework:');
  const order=useMemo(()=>{
   const shuffled=seededShuffle((block.items as Word[]).filter(w=>w.prompt.trim()),seed);
-  return (ordinary?shuffled:spreadColumnGroups(shuffled,w=>w.expected)).map(w=>w.columnWordId);
+  return (ordinary?shuffled:spreadColumnGroups(shuffled,w=>w.expected??'')).map(w=>w.columnWordId);
  },[block.items,seed,ordinary]);
  const [answers,setAnswers]=useLiveAnswer<Record<string,string>>(block.id+':answers',{}),[selected,setSelected]=useLiveAnswer<string|null>(block.id+':selected',null),[checked,setChecked]=useLiveAnswer(block.id+':checked',false),nonce=useRef(crypto.randomUUID());
  const grade=useHomeworkGrade(block.id,answers,!free&&!localKeys);
