@@ -90,7 +90,7 @@ Deno.serve(async (req) => {
       .select("id,name,telegram_chat_id,telegram_notify_changes")
       .eq("teacher_id", user.id).in("id", studentIds);
     if (error) {
-      console.error("Deleted-series students lookup failed", error);
+      console.error("Deleted-series students lookup failed");
       return jsonResponse({ ok: true, results: [...invalid, { sent: 0, failed: 1, skipped_count: 0, error: "students_lookup_failed" }] });
     }
     const results = [...invalid];
@@ -126,7 +126,7 @@ Deno.serve(async (req) => {
         await send(student.telegram_chat_id, `${message}\n\nPersonal account / Личный кабинет: ${cabinet}`);
         results.push({ student_id: studentId, sent: 1, failed: 0, skipped_count: 0, recipients: 1, lessons: dates.length });
       } catch (e) {
-        console.error("Consolidated deletion notification failed", studentId, e);
+        console.error("Consolidated deletion notification failed");
         results.push({ student_id: studentId, sent: 0, failed: 1, skipped_count: 0, recipients: 1, lessons: dates.length });
       }
     }
@@ -149,7 +149,7 @@ Deno.serve(async (req) => {
       const { data, error } = await db.from("students").select("id,name,telegram_chat_id,telegram_notify_changes")
         .eq("teacher_id", user.id).in("id", item.student_ids);
       if (error) {
-        console.error("Deleted-lesson students lookup failed", item.id, error);
+        console.error("Deleted-lesson students lookup failed");
         results.push({ lesson_id: item.id, sent: 0, failed: 1, skipped_count: 0, error: "students_lookup_failed" });
         continue;
       }
@@ -159,7 +159,7 @@ Deno.serve(async (req) => {
       const { data, error } = await db.from("lessons").select("id,student,student_id,group_id,date,time,timezone,teacher_id,status")
         .eq("id", item.id).eq("teacher_id", user.id).maybeSingle();
       if (error) {
-        console.error("Lesson lookup failed", item.id, error);
+        console.error("Lesson lookup failed");
         results.push({ lesson_id: item.id, sent: 0, failed: 1, skipped_count: 0, error: "lesson_lookup_failed" });
         continue;
       }
@@ -171,7 +171,7 @@ Deno.serve(async (req) => {
       if (lesson.group_id) {
         const { data: members, error: membersError } = await db.from("lesson_members").select("student_id,charged").eq("lesson_id", lesson.id).eq("teacher_id", user.id);
         if (membersError) {
-          console.error("Lesson members lookup failed", lesson.id, membersError);
+          console.error("Lesson members lookup failed");
           results.push({ lesson_id: item.id, sent: 0, failed: 1, skipped_count: 0, error: "lesson_members_lookup_failed" });
           continue;
         }
@@ -186,7 +186,7 @@ Deno.serve(async (req) => {
         const { data: students, error: studentsError } = await db.from("students").select("id,name,telegram_chat_id,telegram_notify_changes")
           .eq("teacher_id", user.id).in("id", memberIds);
         if (studentsError) {
-          console.error("Group students lookup failed", lesson.id, studentsError);
+          console.error("Group students lookup failed");
           results.push({ lesson_id: item.id, sent: 0, failed: 1, skipped_count: 0, error: "students_lookup_failed" });
           continue;
         }
@@ -195,7 +195,7 @@ Deno.serve(async (req) => {
         const { data: students, error: studentsError } = await db.from("students").select("id,name,telegram_chat_id,telegram_notify_changes")
           .eq("teacher_id", user.id).eq("id", lesson.student_id);
         if (studentsError) {
-          console.error("Student lookup failed", lesson.id, studentsError);
+          console.error("Student lookup failed");
           results.push({ lesson_id: item.id, sent: 0, failed: 1, skipped_count: 0, error: "students_lookup_failed" });
           continue;
         }
@@ -243,7 +243,7 @@ Deno.serve(async (req) => {
         sent++;
       } catch (e) {
         failed++;
-        console.error("Notification failed", lesson.id, student.id, e);
+        console.error("Notification failed");
       }
     }
     results.push({ lesson_id: lesson.id, sent, failed, skipped_count, recipients: recipients.length });
