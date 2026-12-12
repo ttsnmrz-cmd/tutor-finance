@@ -20,8 +20,36 @@ revoke all on pp_balance_queue.events from public, anon, authenticated, service_
 create index balance_events_due on pp_balance_queue.events (available_at, lesson_id)
   include (expires_at);
 
--- Compare with zonedTimestamp in the worker before any delivery. PostgreSQL
--- and JavaScript can disambiguate DST transitions differently.
+-- Match the existing Edge conversion, including its four correction steps
+-- for ambiguous or nonexistent wall-clock times. Offset choice matters at DST.
+create function pp_balance_queue.lesson_due(p_date date,p_time text,p_zone text,p_duration integer)
+returns timestamptz language plpgsql stable set search_path = pg_catalog
+as $$
+declare
+  clock_text text := replace(left(coalesce(nullif(p_time,''),'11:00'),5),'.',':');
+  zone_name text := coalesce(nullif(p_zone,''),'Europe/Minsk');
+  target timestamp;
+  guess timestamptz;
+  correction interval;
+begin
+  if p_date is null or clock_text !~ '^[0-9]{0,2}:[0-9]{0,2}$' then
+    return 'infinity';
+  end if;
+  target := p_date::timestamp
+    + make_interval(hours => coalesce(nullif(split_part(clock_text,':',1),'')::int,0),
+                     mins => coalesce(nullif(split_part(clock_text,':',2),'')::int,0));
+  guess := target at time zone 'UTC';
+  for i in 1..4 loop
+    correction := target - date_trunc('minute',guess at time zone zone_name);
+    exit when correction = interval '0';
+    guess := guess + correction;
+  end loop;
+  return guess + make_interval(mins => greatest(1,coalesce(nullif(p_duration,0),60))) + interval '5 minutes';
+exception when invalid_parameter_value then
+  -- Keep the event visible for correction; never dispatch it early.
+  return 'infinity';
+end
+$$;
 create function pp_balance_queue.schedule_lesson(p_lesson_id bigint)
 returns void
 language plpgsql security definer set search_path = pg_catalog
@@ -48,21 +76,19 @@ begin
     return;
   end if;
 
-  -- Wake at the earliest UTC date on which the old date window could include
-  -- the lesson. The worker must defer to the exact legacy computed deadline.
-  due := (lesson.date - 1)::timestamp at time zone 'UTC';
+  due := pp_balance_queue.lesson_due(lesson.date,lesson.time,lesson.timezone,lesson.duration);
 
   if not exists (
     select 1
       from (
-        select lesson.student_id as student_id where lesson.group_id is null
+        select lesson.student_id as student_id, lesson.price as price where lesson.group_id is null
         union all
-        select m.student_id from public.lesson_members m
+        select m.student_id, m.price from public.lesson_members m
          where m.lesson_id = p_lesson_id and lesson.group_id is not null
            and m.charged is distinct from false
            and m.attendance_status is distinct from 'cancelled_free'
       ) as members
-     where members.student_id is not null
+     where members.student_id is not null and (members.price is null or members.price > 0)
        and not exists (
          select 1 from public.telegram_balance_processed_events p
           where p.lesson_id = p_lesson_id and p.student_id = members.student_id

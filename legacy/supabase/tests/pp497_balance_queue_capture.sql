@@ -11,10 +11,10 @@ create table public.telegram_balance_processed_events (
 );
 insert into public.lessons (id,student_id,date,status,price)
 values
- (1,'00000000-0000-0000-0000-000000000001',current_date,'conducted',20),
- (2,'00000000-0000-0000-0000-000000000001',current_date,'conducted',20),
+ (1,'00000000-0000-0000-0000-000000000001',current_date - 1,'conducted',20),
+ (2,'00000000-0000-0000-0000-000000000001',current_date - 1,'conducted',20),
  (3,'00000000-0000-0000-0000-000000000001',current_date - 6,'conducted',20),
- (4,'00000000-0000-0000-0000-000000000001',current_date,'pending',20);
+ (4,'00000000-0000-0000-0000-000000000001',current_date - 1,'pending',20);
 insert into public.telegram_balance_processed_events
 values (2,'00000000-0000-0000-0000-000000000001');
 \ir ../drafts/20261211_pp497_balance_queue_capture.sql
@@ -61,7 +61,7 @@ do $$ begin
  if pp_balance_queue.has_due_work() then raise exception 'Capture survived transaction rollback'; end if;
 end $$;
 
-insert into public.lessons(id,group_id,date,status) values (5,500,current_date,'conducted');
+insert into public.lessons(id,group_id,date,status) values (5,500,current_date - 1,'conducted');
 insert into public.lesson_members values (5,'00000000-0000-0000-0000-000000000005',null,true,null);
 do $$ begin
  if not exists (select 1 from pp_balance_queue.events where lesson_id=5)
@@ -72,6 +72,31 @@ do $$ begin
  if pp_balance_queue.has_due_work() then raise exception 'Cancelled member left due event'; end if;
 end $$;
 
+
+-- Fixed legacy-clock vectors cover defaults, midnight and both DST directions.
+do $$
+begin
+ if pp_balance_queue.lesson_due('2026-03-29','02:30','Europe/Berlin',30) <> '2026-03-29 02:05Z'::timestamptz
+ or pp_balance_queue.lesson_due('2026-10-25','02:30','Europe/Berlin',30) <> '2026-10-25 02:05Z'::timestamptz
+ or pp_balance_queue.lesson_due('2026-01-01','23.55','UTC',10) <> '2026-01-02 00:10Z'::timestamptz
+ or pp_balance_queue.lesson_due('2026-01-01',null,null,0) <> '2026-01-01 09:05Z'::timestamptz
+ or pp_balance_queue.lesson_due('2026-01-01','11:00','Invalid/Zone',60) <> 'infinity'::timestamptz
+ then raise exception 'Lesson due mismatch'; end if;
+end $$;
+
+insert into public.lessons (id,student_id,date,time,timezone,status,price)
+values(6,'00000000-0000-0000-0000-000000000001',current_date + 1,'22:00','UTC','conducted',0);
+do $$ begin
+ if exists(select from pp_balance_queue.events where lesson_id=6) then raise exception 'Zero price entered queue'; end if;
+ update public.lessons set price=-1 where id=6;
+ if exists(select from pp_balance_queue.events where lesson_id=6) then raise exception 'Negative price entered queue'; end if;
+ update public.lessons set price=null where id=6;
+ if not exists(select from pp_balance_queue.events where lesson_id=6) or pp_balance_queue.has_due_work()
+ then raise exception 'NULL fallback or future gate failed'; end if;
+ update public.lessons set price=20,date=current_date-1 where id=6;
+ if not pp_balance_queue.has_due_work() then raise exception 'Corrected price/date not due'; end if;
+ delete from public.lessons where id=6;
+end $$;
 -- Removing capture must leave shipped receipts intact.
 drop trigger pp_balance_queue_member_capture on public.lesson_members;
 drop trigger pp_balance_queue_lesson_capture on public.lessons;
