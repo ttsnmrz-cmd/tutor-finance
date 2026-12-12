@@ -96,7 +96,14 @@ const edit=(value,text)=>{const d=dialog();const select=d.querySelector('select'
   summaryFeedback().click();await wait(()=>dialog()?.querySelector('#pp-feedback-text')?.disabled===false);
   check(dialog().querySelector('.pp-feedback-meta').textContent.includes('Synthetic group'),'group feedback mislabeled as individual');
   click('Отмена');await wait(()=>!dialog()?.open);
-  result.textContent='PASS calendar/history parity, feedback eligibility, group label, notes, save failure, reopen, copy, discard, RU/dark, blank feedback';
+  document.documentElement.lang='en';let returned=0;
+  void openLessonFeedback(1,'student',null,{lesson:lessons[0],onExit:()=>{returned++;}});
+  await wait(()=>dialog()?.querySelector('#pp-feedback-text')?.disabled===false);
+  edit('completed_as_planned','Post-finish note');click('Save feedback');await wait(()=>returned===1&&!dialog()?.open);check(saved.teacher_feedback==='Post-finish note'&&writes===4,'post-finish save must persist and return');
+  void openLessonFeedback(1,'student',null,{lesson:lessons[0],onExit:()=>{returned++;}});
+  await wait(()=>dialog()?.querySelector('#pp-feedback-text')?.disabled===false);
+  click('Write later');await wait(()=>returned===2&&!dialog()?.open);check(writes===4,'write later must return without feedback write');
+  result.textContent='PASS calendar/history parity, feedback eligibility, group label, notes, save failure, reopen, copy, discard, RU/dark, blank feedback and post-finish actions';
  }catch(e){result.textContent='FAIL '+e.message;}
 })();
 </script></html>

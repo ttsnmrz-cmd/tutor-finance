@@ -158,8 +158,10 @@ if(role){
   doc(teacher).querySelector('.mb-snapshot-finish-button').click();
   await until(()=>doc(teacher).querySelector('dialog[open] [data-choice=ok]'),'online finish confirmation missing');
   doc(teacher).querySelector('dialog[open] [data-choice=ok]').click();
+  await until(()=>doc(teacher).querySelector('dialog.pp-finish-lesson-loader[open]'),'blocking finish loader missing');
+  const loader=doc(teacher).querySelector('dialog.pp-finish-lesson-loader');const escape=new teacher.contentWindow.Event('cancel',{cancelable:true});loader.dispatchEvent(escape);if(!escape.defaultPrevented)throw Error('finish loader allows dismissal');
   await until(()=>status==='completed'&&window.fixtureFinished,'confirmed online finish did not complete',12000);
-  if(doc(teacher).querySelector('dialog[open]'))throw Error('unexpected second finish dialog');
+  await until(()=>!doc(teacher).querySelector('dialog[open]'),'finish loader remained after completion');
   await until(()=>!doc(teacher).querySelector('.mb-bring-here,[data-lesson-follow]'),'live follow controls remain after confirmed finish');
   if(!ackCalls||finishCalls!==1)throw Error('missing automatic acknowledgement or duplicate finish');
   const savedRevision=state.revision;
@@ -174,7 +176,7 @@ if(role){
   if(doc(teacherOnly).querySelector('dialog[open] h2').textContent!=='Finish lesson?')throw Error('offline finish uses a different dialog');
   doc(teacherOnly).querySelector('dialog[open] [data-choice=ok]').click();
   await until(()=>status==='completed'&&window.fixtureFinished,'confirmed offline fallback failed',14000);
-  if(doc(teacherOnly).querySelector('dialog[open]'))throw Error('offline fallback required a second confirmation');
+  await until(()=>!doc(teacherOnly).querySelector('dialog[open]'),'offline finish loader remained after completion');
   await until(()=>!doc(teacherOnly).querySelector('.mb-bring-here,[data-lesson-follow]'),'live follow controls remain after offline finish');
   if(state.revision!==savedRevision||finishCalls!==2)throw Error('fallback changed server progress or finished twice');
   result.textContent='PASS joint lesson: Follow me, Bring here, text marker, no Pointer traffic, cancellation before saving, retry, reload, one-confirmation online and offline finish';
