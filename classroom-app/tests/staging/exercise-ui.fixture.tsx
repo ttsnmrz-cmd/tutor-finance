@@ -312,8 +312,11 @@ function touch(source,target){
  const pending=await until(()=>holder.querySelector('[data-preview-element="optional"][data-preview-reserve="true"]'),'hidden reserve not available in teacher preview');
  check(holder.querySelectorAll('.mb-preview-progress button[data-preview-reserve=true]').length===4,'both reserve navigation markers missing');
  check(pending.textContent.includes('Optional A')&&pending.querySelector('.mb-reserve-preview-include'),'teacher-only reserve action missing');
+ check(pending.closest('.mb-student-body')?.getAttribute('data-reserve-pending')==='true','reserve body does not carry pending surface state');
+ check(pending.querySelector('.mb-reserve-preview-include')?.textContent==='Show to student','reserve action label missing');
  pending.querySelector<HTMLButtonElement>('.mb-reserve-preview-include').click();
  await until(()=>holder.querySelector('[data-preview-element="optional"]:not([data-preview-reserve])'),'include changed current exercise or did not clear pending style');
+ check(!holder.querySelector('.mb-student-body[data-reserve-pending=true]'),'included reserve retained pending surface state');
  check(JSON.stringify(reservePlan)===sourceBefore,'include wrote source');
  mount(<ExercisePreview key="reserve-preview-reopen" plan={reservePlan} selected="optional" scopeKey="fixture:preview-workspace:reserve-reopen" onBack={()=>{}}/>);
  await until(()=>holder.querySelector('[data-preview-element="optional"][data-preview-reserve="true"]'),'local preview inclusion persisted unexpectedly');

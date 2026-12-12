@@ -849,7 +849,7 @@
   "homework.returnWithoutComment": "Вернуть без комментария",
   "homework.saveAndSend": "Сохранить и отправить",
   "builder.reserveTeacherOnly": "Резерв · только преподавателю",
-  "builder.reservePreviewInclude": "Включить в предпросмотр",
+  "builder.reservePreviewInclude": "Показать студенту",
   "builder.reservePreviewHint": "Добавить резерв к расчётному времени предпросмотра. Исходный материал и доступ ученика не меняются.",
   "structure.visibilityVisible": "Видимое",
   "structure.visibilityHidden": "Скрытое",

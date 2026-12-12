@@ -101,6 +101,8 @@ html[data-theme] body .mb-structure-floating-menu>button:focus-visible{outline:2
 .mb-builder .mb-structure-exercise .mb-visibility-icon[data-visibility=reserve]{color:#a66b00}
 html[data-theme=dark] .mb-builder .mb-structure-exercise .mb-visibility-icon[data-visibility=reserve]{color:#e1ac50}
 .mb-builder .mb-structure-exercise.mb-reserve-exercise:not(.active) .mb-select-exercise{color:var(--muted)}
-.mb-structure-floating-menu .mb-visibility-option{display:flex;align-items:center;gap:8px;text-align:start}
-.mb-structure-floating-menu .mb-visibility-option span:first-of-type{flex:1}
+html[data-theme] body .mb-structure-floating-menu>button.mb-visibility-option{display:flex;align-items:center;gap:8px;text-align:start;white-space:nowrap;overflow-wrap:normal}
+.mb-structure-floating-menu .mb-visibility-option>svg{flex:0 0 17px}
+.mb-structure-floating-menu .mb-visibility-option>span:first-of-type{flex:1;min-width:0;white-space:normal;overflow-wrap:anywhere}
+.mb-structure-floating-menu .mb-visibility-option>.mb-visibility-check{flex:0 0 14px;text-align:center;margin-inline-start:4px}
 .mb-structure-floating-menu .mb-visibility-option[aria-checked=true]{font-weight:700}

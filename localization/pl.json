@@ -849,7 +849,7 @@
   "homework.returnWithoutComment": "Zwróć bez komentarza",
   "homework.saveAndSend": "Zapisz i wyślij",
   "builder.reserveTeacherOnly": "Rezerwa · tylko dla nauczyciela",
-  "builder.reservePreviewInclude": "Uwzględnij w podglądzie",
+  "builder.reservePreviewInclude": "Pokaż uczniowi",
   "builder.reservePreviewHint": "Uwzględnij rezerwę w czasie podglądu. Materiał źródłowy i dostęp ucznia pozostają bez zmian.",
   "structure.visibilityVisible": "Widoczne",
   "structure.visibilityHidden": "Ukryte",
