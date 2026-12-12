@@ -177,3 +177,5 @@ Markdown is the default wherever authored rich text is accepted, without a separ
 - Candidate #527: after Check, unchanged evaluated answers retain their existing correct/incorrect colors; edited units return to the ordinary neutral selection/placement style until Check is explicitly repeated. Do not mark new answers correct automatically. Hide stale overall score; Reset removes feedback. Preserve read-only historical review and explicit teacher hints. This is a shared behavior across graded renderers, not new colors.
 
 - Teacher calendar create/edit dialog: use one 12px vertical gap between visible form rows, with full-width field labels as blocks; optional hidden rows take no space. Preserve date/time column layout, control dimensions and recurring controls. Footer follows the same rhythm.
+
+- Text / Reading authoring: clicking an existing answer-field marker explicitly selects it with a violet outline. Short / Long / Multiline changes the selected marker in place, retaining its stable answer ID and neighboring text. Clicking ordinary text restores insertion behavior. The selection indicator is editor-only and never stored or shown to the student.

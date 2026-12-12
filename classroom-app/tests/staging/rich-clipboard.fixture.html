@@ -84,6 +84,30 @@ try{
  if(originalTheme===null)document.documentElement.removeAttribute('data-theme');else document.documentElement.setAttribute('data-theme',originalTheme);
  renderSharedNotes(history,{plain:'Plain historical note'});check(history.textContent==='Plain historical note','legacy plain history lost');
  history.remove();
+ // Free answer markers are non-editable: clicking the chip must select its ID,
+ // not the adjacent browser caret. The size toolbar must update in place.
+ const ids=['12345678-1234-1234-1234-123456789012','12345678-1234-1234-1234-123456789013'];
+ const marker=id=>'<span data-answer-field="'+id+'" data-answer-size="short" contenteditable="false">□</span>';
+ let fieldSaved={value:'Question □\nSecond □',html:'<ol><li>Question '+marker(ids[0])+'</li><li>Second '+marker(ids[1])+'</li></ol>'};
+ const renderFields=()=>flushSync(()=>root.render(React.createElement(RichTextField,{key:'fields',label:'Text',...fieldSaved,onChange:(value,html)=>{fieldSaved={value,html}}})));
+ renderFields();
+ const fieldEditor=host.querySelector('.mb-rich-input'),fields=()=>[...fieldEditor.querySelectorAll('[data-answer-field]')];
+ const chooseSize=label=>{flushSync(()=>host.querySelector('button[aria-label="Insert answer field"]').click());const option=[...host.querySelectorAll('.mb-answer-size-menu button')].find(x=>x.textContent.trim()===label);check(option,'size menu missing '+label);flushSync(()=>option.click());};
+ fieldEditor.focus();const adjacent=document.createRange();adjacent.setStartAfter(fields()[0]);adjacent.collapse(true);getSelection().removeAllRanges();getSelection().addRange(adjacent);
+ flushSync(()=>fields()[0].click());check(fields()[0].dataset.answerSelected==='true','clicked field not selected');
+ chooseSize('Long');check(fields().length===2&&fields()[0].dataset.answerSize==='long'&&fields()[1].dataset.answerSize==='short','resizing first field inserted or altered another');
+ chooseSize('Multiline');check(fields()[0].dataset.answerSize==='multiline','repeated resize lost selection');
+ flushSync(()=>fields()[1].click());chooseSize('Long');check(fields()[1].dataset.answerSize==='long'&&fields()[0].dataset.answerSize==='multiline','second field resize changed wrong target');
+ check(!fieldSaved.html.includes('data-answer-selected')&&ids.every(id=>fieldSaved.html.includes(id)),'transient selection persisted or ID lost');
+ const textNode=fieldEditor.querySelector('li').firstChild;
+ flushSync(()=>fieldEditor.querySelector('li').dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,pointerType:'mouse'})));
+ const atText=document.createRange();atText.setStart(textNode,0);atText.collapse(true);getSelection().removeAllRanges();getSelection().addRange(atText);
+ flushSync(()=>fieldEditor.dispatchEvent(new MouseEvent('mouseup',{bubbles:true})));chooseSize('Short');
+ check(fields().length===3&&fields()[1].dataset.answerField===ids[0],'ordinary insertion reused selected field');
+ flushSync(()=>root.render(null));renderFields();
+ check(host.querySelector('[data-answer-field="'+ids[0]+'"]').dataset.answerSize==='multiline'&&host.querySelectorAll('[data-answer-field]').length===3,'reopened field sizes or IDs lost');
+ flushSync(()=>root.render(React.createElement(FormattedText,{text:fieldSaved.value,html:fieldSaved.html})));
+ check(host.querySelectorAll('.mb-free-answer-field').length===3&&host.querySelector('textarea[data-answer-size="multiline"]')&&host.querySelector('input[data-answer-size="long"]'),'preview field sizes not preserved');
  let block={id:'inline',type:'text',content:'',items:[],choiceMode:'inline'};
  flushSync(()=>root.render(React.createElement(InlineChoiceEditor,{block,onChange:next=>{block=next}})));
  paste(host.querySelector('.mb-inline-editable'),'<p><b>Read this.</b></p><p>Second paragraph</p>','Read this. Second paragraph');check(block.editorFormatting?.content.html.includes('<b>Read this.</b>')&&block.content.includes('Second paragraph'),'inline rich paste lost');
