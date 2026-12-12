@@ -12,7 +12,8 @@ create table public.lesson_members (
  price numeric, charged boolean, attendance_status text
 );
 create table public.telegram_balance_notifications (
- lesson_id bigint, student_id uuid, recipient_type text, primary key(lesson_id,student_id,recipient_type)
+ id uuid default gen_random_uuid(), lesson_id bigint, student_id uuid, teacher_id uuid,
+ recipient_type text, notification_type text, balance numeric, remaining_lessons integer, primary key(lesson_id,student_id,recipient_type)
 );
 create table public.telegram_balance_processed_events (
  lesson_id bigint, student_id uuid, primary key (lesson_id,student_id)
@@ -193,7 +194,51 @@ end $$;
 select count(*) filter(where status='succeeded') as cron_successful_ticks,
        (select count(*) from public.dispatch_probe) as enqueue_count
 from cron.job_run_details;
+delete from public.lessons where id=11;
 \endif
+
+create table public.telegram_student_balance_state (
+ student_id uuid,teacher_id uuid,last_state text,last_balance numeric,updated_at timestamptz,
+ primary key(student_id,teacher_id)
+);
+\ir ../drafts/20261212_pp497_balance_queue_worker.sql
+do $$
+declare
+  student constant uuid := '00000000-0000-0000-0000-000000000001';
+  teacher constant uuid := '00000000-0000-0000-0000-000000000099';
+  job record;
+  student_attempt uuid;
+  teacher_attempt uuid;
+begin
+  insert into public.lessons (id,student_id,date,status,price)
+  values(12,student,current_date-1,'conducted',20),(13,student,current_date-1,'conducted',20);
+  select * into job from public.pp497_claim();
+  if not found or job.lesson_id not in (12,13) then raise exception 'Queue claim failed'; end if;
+  if exists(select from public.pp497_claim()) or pp_balance_queue.has_due_work() then
+    raise exception 'Parallel worker not blocked';
+  end if;
+  student_attempt := public.pp497_begin_delivery(job.lesson_id,job.version,job.lease_token,student,teacher,'student','empty',0,0);
+  teacher_attempt := public.pp497_begin_delivery(job.lesson_id,job.version,job.lease_token,student,teacher,'teacher','empty',0,0);
+  if student_attempt is null or teacher_attempt is null then raise exception 'Reservation failed'; end if;
+  if not public.pp497_resolve_delivery(teacher_attempt,'rejected') then raise exception 'Known reject not recorded'; end if;
+  if (select count(*) from public.telegram_balance_notifications where lesson_id=job.lesson_id) <> 1
+     or not exists(select from public.telegram_balance_notifications where lesson_id=job.lesson_id and recipient_type='student')
+  then raise exception 'Legacy rollback receipt invariant failed'; end if;
+  if public.pp497_begin_delivery(job.lesson_id,job.version,job.lease_token,student,teacher,'student','empty',0,0) is not null then
+    raise exception 'Unknown send was re-reserved';
+  end if;
+  if not public.pp497_complete_member(job.lesson_id,job.version,job.lease_token,student,teacher,'empty:0',0)
+    then raise exception 'Member state not recorded'; end if;
+  if not public.pp497_finish(job.lesson_id,job.version,job.lease_token,false)
+    then raise exception 'Worker slot not released'; end if;
+  if not pp_balance_queue.has_due_work() then raise exception 'Second event did not wake'; end if;
+  if has_function_privilege('anon','public.pp497_claim()','execute') then raise exception 'Worker API exposed'; end if;
+end $$;
+drop function public.pp497_claim(),public.pp497_finish(bigint,uuid,uuid,boolean),
+  public.pp497_begin_delivery(bigint,uuid,uuid,uuid,uuid,text,text,numeric,integer),
+  public.pp497_resolve_delivery(uuid,text),public.pp497_complete_member(bigint,uuid,uuid,uuid,uuid,text,numeric);
+-- Keep the original receipt and the receipt bridged from the queue.
+delete from public.telegram_balance_processed_events where lesson_id in (12,13);
 
 -- Removing capture must leave shipped receipts intact.
 drop trigger pp_balance_queue_student_price_capture on public.students;
@@ -203,4 +248,6 @@ drop schema pp_balance_queue cascade;
 do $$ begin
  if (select count(*) from public.telegram_balance_processed_events) <> 1
  then raise exception 'Rollback changed receipts'; end if;
+ if not exists(select from public.telegram_balance_notifications where lesson_id in (12,13) and recipient_type='student')
+ then raise exception 'Rollback removed unknown delivery protection'; end if;
 end $$;
