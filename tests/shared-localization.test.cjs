@@ -654,8 +654,9 @@ test('remaining builder and bulk controls use shared typed system IDs',()=>{
     "ids": [
       "structure.hidden",
       "live.exerciseActions",
-      "structure.show",
-      "structure.hide",
+      "structure.visibilityVisible",
+      "structure.visibilityHidden",
+      "structure.visibilityReserve",
       "structure.assignSection",
       "structure.copyTo",
       "structure.moveTo",
