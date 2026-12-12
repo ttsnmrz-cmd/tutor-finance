@@ -14,6 +14,9 @@ import {ImportDialog} from '../../src/exchange/ExchangeDialogs';
 import {importedPlan,appendExercises,type Exchange} from '../../src/exchange/model';
 import type {Plan} from '../../src/planning/model';
 import {addSection} from '../../src/builder/commands';
+import {MaterialBuilder} from '../../src/builder/MaterialBuilder';
+import type {PlanRow} from '../../src/planning/api';
+import type {StudioRepository} from '../../src/materials/repository';
 import example from '../../../docs/profiprofit-exchange-v1.fixture.json';
 
 setLanguage('en');
@@ -112,6 +115,28 @@ try{
  button('Import')!.click();await delay();assert(attempts===1&&empty.stages.length===1&&empty.blocks.length===2,'first save must create one section and append exercises');
  button('Import')!.click();await delay();assert(attempts===2&&empty.stages.length===1&&empty.blocks.length===2&&empty.blocks.every(b=>b.stage===empty.stages[0].id&&b.scope==='homework'),'retry must not duplicate section or exercises');
  button('Close')!.click();await delay();
+ // Actual Builder entry point: retain generated IDs across retry, select the first
+ // imported exercise only after a successful save, in normal and live-source editing.
+ for(const live of [false,true]){
+  const body:Plan={...saved!,stages:saved!.stages.slice(0,1),blocks:saved!.blocks.filter(b=>b.stage===saved!.stages[0].id).slice(0,1)};
+  assert(body.blocks.length===1,'fixture requires an existing exercise');
+  let row:PlanRow={id:crypto.randomUUID(),teacher_id:'teacher-test',body,revision:1,updated_at:new Date().toISOString()};
+  let writes=0,nav='',failure=true;
+  const repository:StudioRepository={recoveryKey:'import-selection-'+row.id,library:async()=>({drafts:[row],versions:[]}),loadMaterial:async()=>row,savePlan:async(_id,next,revision)=>{writes++;if(failure)throw Error('Simulated save failure');row={...row,body:structuredClone(next),revision:revision+1};return row;}};
+  root.render(<MaterialBuilder key={row.id} row={row} repository={repository} folderTitle="Test" onBack={()=>{}} onLegacy={()=>{}} liveSourceEdit={live} onNavigate={live?undefined:id=>{nav=id;}}/>);
+  await delay();
+  document.querySelector<HTMLButtonElement>('.mb-import-action')!.click();await delay();
+  await fill(exercisePackage);
+  button('Import')!.click();await delay();
+  assert(writes===1&&row.body.blocks.length===1&&document.querySelector('.pp-import-error'),'failed Builder import must not navigate or persist');
+  failure=false;button('Import')!.click();await delay();
+  assert(writes===2&&row.body.blocks.length===3,'retry must persist the same two imported exercises once');
+  const first=row.body.blocks[1];
+  button('Close')!.click();await delay();
+  assert(document.querySelector('.mb-structure-exercise.active')?.getAttribute('data-mb-block')===first.id,'Builder must open first imported exercise');
+  assert(live||nav===first.id,'normal Builder navigation must follow first imported exercise');
+  root.render(null);await delay();
+ }
  const image='data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
  const uploaded:string[]=[];
  const removed:string[]=[];
