@@ -4,7 +4,8 @@ import {useHomeworkGrade} from './homeworkGrading';
 import {ExerciseResetButton} from './ExerciseResetButton';
 import {isFreeColumns,setFreeColumnMode} from './choiceData';
 import {useLiveAnswer,seededShuffle,useShuffleSeed,useAnswerIntent} from './liveAnswers';
-import {useRef,useState} from 'react';
+import {useMemo,useRef,useState} from 'react';
+import {spreadColumnGroups} from './columnShuffle';
 import type {Block,Item} from '../planning/model';
 import {t} from '../i18n';
 import {ChoiceLabelEditor} from './ChoiceLabelEditor';
@@ -54,9 +55,14 @@ export function ColumnsPreview({block,teacherHints=false}:{block:Block;teacherHi
  const submit=useAnswerIntent(block.id);
  const columns=(block as ColumnBlock).columns||[],words=(block.items as Word[]).filter(w=>w.prompt.trim()),free=isFreeColumns(block);
  const seed=useShuffleSeed(block.id);
- const [order]=useState(()=>seededShuffle(words.map(w=>w.columnWordId),seed));
- const [answers,setAnswers]=useLiveAnswer<Record<string,string>>(block.id+':answers',{}),[selected,setSelected]=useLiveAnswer<string|null>(block.id+':selected',null),[checked,setChecked]=useLiveAnswer(block.id+':checked',false),nonce=useRef(crypto.randomUUID());
  const localKeys=words.every(w=>columns.some(c=>c.id===w.expected));
+ // Keep protected homework/review ordering independent of the hidden answer key.
+ const ordinary=free||!localKeys||seed.startsWith('homework:');
+ const order=useMemo(()=>{
+  const shuffled=seededShuffle((block.items as Word[]).filter(w=>w.prompt.trim()),seed);
+  return (ordinary?shuffled:spreadColumnGroups(shuffled,w=>w.expected??'')).map(w=>w.columnWordId);
+ },[block.items,seed,ordinary]);
+ const [answers,setAnswers]=useLiveAnswer<Record<string,string>>(block.id+':answers',{}),[selected,setSelected]=useLiveAnswer<string|null>(block.id+':selected',null),[checked,setChecked]=useLiveAnswer(block.id+':checked',false),nonce=useRef(crypto.randomUUID());
  const grade=useHomeworkGrade(block.id,answers,!free&&!localKeys);
  const ready=columns.length>=2&&columns.every(c=>!!c.title.trim())&&words.length>0&&(localKeys||grade.enabled);
  const resultFor=(word:Word)=>grade.enabled?grade.results?.[word.columnWordId]:answers[word.columnWordId]===undefined?'empty':answers[word.columnWordId]===word.expected?'correct':'incorrect';
