@@ -200,12 +200,15 @@ test('private #384 SQL transaction: atomic edits, receipts, replay, permissions 
  assert.deepEqual(current.state.answers['drag:placements'],{'0':2});
  // Shared presentation hotfix, both roles, stale Check, independent edits and media.
  await db.exec(await readFile(new URL('../../legacy/supabase/drafts/20261207_pp384_shared_presentation.sql',import.meta.url),'utf8'));
+ await db.exec(await readFile(new URL('../../legacy/supabase/drafts/pp527_persistent_check_feedback.sql',import.meta.url),'utf8'));
+ for(const role of ['anon','authenticated'])assert.equal(await query("SELECT has_function_privilege($1,'public.pp527_retain_check_feedback(jsonb,jsonb,text,text)','EXECUTE') AS value",[role]),false);
  const publish=(writer,observed,block,kind='check',id=null,value=null,key=token,learner=student)=>query(
   'SELECT public.pp384_publish_presentation($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) AS value',
   [session,snapshot,learner,key,writer,observed.revision,observed.permit,block,kind,id,value]);
  const studentView=await read(w6),teacherView=await read(w2,null);
  await publish(w6,studentView,'gap');
  assert.equal((await read(w2,null)).state.answers['gap:checked'],true);
+ assert.deepEqual((await read(w2,null)).state.answers['gap:check-feedback'],{version:1,dirty:{}});
  await assert.rejects(publish(w2,teacherView,'gap','check',null,null,null),/Check revision changed/);
  await publish(w2,await read(w2,null),'match','check',null,null,null);
  assert.equal((await read(w6)).state.answers['match:checked'],true);
@@ -226,6 +229,7 @@ test('private #384 SQL transaction: atomic edits, receipts, replay, permissions 
  let editBase=await read(w6);
  current=await send(w6,13,151,152,editBase.revision,intent('0','after check'),editBase.permit);
  assert.equal(current.state.answers['gap:checked'],undefined);
+ assert.deepEqual(current.state.answers['gap:check-feedback'],{version:1,dirty:{answers:{'0':true}}});
  assert.equal(current.state.answers['match:checked'],true);
  assert.equal(current.state.answers['media:media:audio1'].paused,true);
  await db.query("UPDATE public.live_sessions SET status='completed' WHERE id=$1",[session]);
