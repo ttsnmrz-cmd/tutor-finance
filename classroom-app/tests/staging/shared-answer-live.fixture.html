@@ -5,6 +5,7 @@ import {createRoot} from 'react-dom/client';
 import {ExercisePreview} from '../../src/builder/ExercisePreview.tsx';
 import {setProfiProfitSupabase} from '../../src/supabase.ts';
 import {setLanguage} from '../../src/i18n.ts';
+import {beginCheckFeedback} from '../../src/builder/checkFeedback.ts';
 import {optimisticAnswerState} from '../../src/builder/sharedAnswerOptimistic.ts';
 import '../../src/builder/preview-shared.css';
 const role=new URLSearchParams(location.search).get('role'),result=document.querySelector('#result');
@@ -58,7 +59,7 @@ if(role){
    if(permit?.who!==who||permit?.writer!==p.p_writer||permit?.revision!==p.p_base)return {error:{code:'PT409'}};
    if(p.p_kind==='check'){
     if(p.p_base!==revision)return {error:{code:'PT409'}};
-    state.answers[p.p_block+':checked']=true;state.answers[p.p_block+':imageGapChecked']=true;
+    state.answers[p.p_block+':checked']=true;state.answers[p.p_block+':imageGapChecked']=true;state.answers=beginCheckFeedback(state.answers,p.p_block);
    }else if(p.p_kind==='media'){state.answers[p.p_block+':media:'+p.p_media_id]={...p.p_value,at:Date.now()};mediaCommands.push({who,value:p.p_value});}
    else throw Error('Invalid presentation');
    revision++;return {data:{revision}};
@@ -136,12 +137,12 @@ if(role){
   check(teacher).click();
   await until(()=>grade(teacher)==='correct|correct'&&grade(student)==='correct|correct','teacher Check did not synchronize');
   type(student,1,'wrong');
-  await until(()=>vals(teacher)==='drink|wrong'&&grade(teacher)==='|'&&grade(student)==='|','new shared edit did not invalidate Check');
+  await until(()=>vals(teacher)==='drink|wrong'&&grade(teacher)==='correct|'&&grade(student)==='correct|','shared edit did not retain only unchanged unit feedback');
   // Failed read is never a local grading fallback.
   network(teacher,'teacher',true);check(teacher).click();
   await until(()=>status(teacher)?.dataset.status==='check-error','failed Check did not report unavailable');
   if(!syncGlyph(teacher).includes('!'))throw Error('failed Check must use a distinct warning glyph');
-  if(grade(teacher)!=='|')throw Error('offline Check graded stale answers');
+  if(grade(teacher)!=='correct|')throw Error('offline Check graded stale answers');
   if(status(teacher).getBoundingClientRect().width!==width)throw Error('status width changed');
   network(teacher,'teacher',false);
   await until(()=>status(teacher)?.dataset.status==='saved'||status(teacher)?.dataset.status==='check-error','teacher did not reconnect');

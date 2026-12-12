@@ -174,3 +174,5 @@ Markdown is the default wherever authored rich text is accepted, without a separ
 
 - Weekly teacher calendar: time, full-width left-aligned name, price and status on three rows, compact short cards, muted time and subdued completed state without disabling clicks. Highlight today's column/header in teacher timezone; hidden optional source icon slot for future verified Google Calendar linkage. Preserve slot geometry and status logic.
 - Shared material picker: amber open/closed folder icon replaces redundant chevron, alignment and aria-expanded preserved.
+
+- Candidate #527: after Check, unchanged evaluated answers retain their correct/incorrect colors; edited units return to neutral until explicitly checked again. Hide stale overall score; Reset removes feedback. Preserve historical review and teacher hints.
