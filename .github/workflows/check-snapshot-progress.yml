@@ -49,6 +49,9 @@ jobs:
           "$chrome" --headless=new --no-sandbox --disable-dev-shm-usage --virtual-time-budget=60000 --dump-dom http://127.0.0.1:8769/tests/staging/shared-answer-live.fixture.html > /tmp/shared-answer-live.html
           grep -oE '<output id="result">[^<]*</output>' /tmp/shared-answer-live.html
           grep -q '<output id="result">PASS' /tmp/shared-answer-live.html
+          "$chrome" --headless=new --no-sandbox --disable-dev-shm-usage --virtual-time-budget=45000 --dump-dom http://127.0.0.1:8769/tests/staging/reserve-follow.fixture.html > /tmp/reserve-follow.html
+          grep -oE '<output id="result">[^<]*</output>' /tmp/reserve-follow.html
+          grep -q '<output id="result">PASS' /tmp/reserve-follow.html
           for fixture in full-lesson-exchange p1-exercises; do
             node tests/staging/run-exchange-auth.mjs "$chrome" "$fixture"
           done
