@@ -105,6 +105,8 @@ try{
  const popupRect=sizePopup().closest('.mb-selection-popup').getBoundingClientRect();check(popupRect.width<140&&popupRect.left>=0&&popupRect.right<=innerWidth,'popup not compact or outside viewport');
  check(getSelection().isCollapsed,'marker selection must not paint native blue text');const shortWidth=fields()[0].getBoundingClientRect().width;directSize('long');check(fields()[0].getBoundingClientRect().width>shortWidth,'long field did not visibly resize');check(fields().length===2&&fields()[0].dataset.answerSize==='long'&&fields()[1].dataset.answerSize==='short','resizing first field inserted or altered another');
  check(sizePopup()?.querySelector('[data-field-size=long]').getAttribute('aria-pressed')==='true','popup active size not updated');
+ directSize('short');check(fields()[0].dataset.answerSize==='short'&&Math.abs(fields()[0].getBoundingClientRect().width-shortWidth)<2,'short size did not restore original width');
+ directSize('long');
  directSize('multiline');check(fields()[0].getBoundingClientRect().height>=84,'multiline field did not visibly resize');check(fields()[0].dataset.answerSize==='multiline','repeated resize lost selection');
  flushSync(()=>fields()[1].click());directSize('long');check(fields()[1].dataset.answerSize==='long'&&fields()[0].dataset.answerSize==='multiline','second field resize changed wrong target');
  flushSync(()=>document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true})));check(!sizePopup()&&!fields()[1].hasAttribute('data-answer-selected'),'Escape did not dismiss selection');

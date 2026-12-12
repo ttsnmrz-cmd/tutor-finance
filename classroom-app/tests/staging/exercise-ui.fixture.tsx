@@ -5,6 +5,8 @@ import {ExercisePreview} from '../../src/builder/ExercisePreview';
 import {GapTextEditor} from '../../src/builder/GapTextEditor';
 import {ExerciseTypeSelect} from '../../src/builder/ExerciseTypeSelect';
 import {ExerciseEditor} from '../../src/builder/ExerciseEditor';
+import {LessonTimingSummary} from '../../src/builder/LessonTiming';
+import {blankPlan,type Plan,type Block,type Stage} from '../../src/planning/model';
 import {ImageLabelingPreview} from '../../src/builder/ImageLabelingExercise';
 import {OrderingPreview} from '../../src/builder/OrderingExercise';
 import {TeacherPrompts} from '../../src/builder/TeacherPrompts';
@@ -205,5 +207,39 @@ function touch(source,target){
  dialogMenu.querySelector('[data-type="multiple_choice"]').click();
  check(picked==='multiple_choice'&&dialog.open,'select must not close parent dialog');
  dialogRoot.unmount();dialog.close();dialog.remove();
- document.getElementById('result').textContent='PASS tables, gaps, review, navigation and pointer touch';
+ // Exercise timing warning must be visible before opening individual sections.
+ const timingStage=(id:string,minutes:number,homework=false):Stage=>({id,name:id,purpose:'',minutes,notes:'',reflection:false,homework});
+ const timingBlock=(id:string,stage:string,minutes:number,scope:Block['scope']='lesson',hiddenFromStudent=false):Block=>({...base,id,stage,minutes,scope,hiddenFromStudent,type:'text',role:'practice'});
+ const timingPlan:Plan={...blankPlan(),duration:30,stages:[timingStage('Balanced',5),timingStage('Too short',5),timingStage('Too long',8),timingStage('Missing exercise time',5),timingStage('Missing budget',0),timingStage('Empty core section',0),timingStage('Homework',7,true),timingStage('Reserve only',0),timingStage('Hidden only',0)],blocks:[timingBlock('a','Balanced',5),timingBlock('b','Too short',7),timingBlock('c','Too long',3),timingBlock('d','Missing exercise time',5),timingBlock('e','Missing exercise time',0),timingBlock('f','Missing budget',2),timingBlock('g','Homework',0,'homework'),timingBlock('h','Reserve only',0,'reserve'),timingBlock('i','Hidden only',0,'lesson',true)]};
+ mount(<LessonTimingSummary plan={timingPlan} onChange={()=>{}}/>);
+ const timingDetails=await until(()=>holder.querySelector<HTMLDetailsElement>('.pp-timing-details'),'lesson timing editor missing');
+ timingDetails.open=true;
+ const timingRows=()=>[...holder.querySelectorAll<HTMLDetailsElement>('.pp-timing-stage')];
+ const flagged=()=>timingRows().filter(row=>row.querySelector('summary .pp-timing-stage-warning')).map(row=>row.querySelector('summary')?.textContent?.split(' · ')[0]);
+ check(timingRows().every(row=>!row.open),'stage warnings must not require expanding sections');
+ check(flagged().join('|')==='Too short|Too long|Missing exercise time|Missing budget|Empty core section','warning disagrees with core timing or flags excluded sections');
+ check(timingRows()[1].querySelector('.pp-timing-stage-warning')?.getAttribute('title')?.includes('7'),'warning must include actual minutes');
+ const corrected={...timingPlan,blocks:timingPlan.blocks.map(b=>b.id==='b'?{...b,minutes:5}:b)};
+ mount(<LessonTimingSummary plan={corrected} onChange={()=>{}}/>);
+ await until(()=>!flagged().includes('Too short'),'warning did not clear after correction');
+ // ExerciseEditor (not just the standalone rich field) persists all three sizes.
+ const fieldId='12345678-1234-1234-1234-123456789014',fieldPlain='Translate □';
+ const fieldBlock:Block={...base,id:'resize-fixture',type:'text',role:'practice',content:fieldPlain,editorFormatting:{content:{plain:fieldPlain,html:'Translate <span data-answer-field="'+fieldId+'" data-answer-size="short" contenteditable="false">□</span>'}}} as Block;
+ let resizeSaved=fieldBlock;
+ function ResizeFixture(){const [block,setBlock]=useState(fieldBlock);return <ExerciseEditor block={block} onChange={next=>{resizeSaved=next;setBlock(next);}} onSave={()=>{}} saveStatus="Saved"/>;}
+ mount(<ResizeFixture/>);
+ const marker=()=>holder.querySelector<HTMLElement>('[data-answer-field="'+fieldId+'"]');
+ const freeField=await until(marker,'editor free answer marker missing');
+ freeField.click();
+ for(const size of ['long','multiline','short']){
+  const option=await until(()=>document.querySelector<HTMLButtonElement>('.mb-answer-marker-size-popup [data-field-size="'+size+'"]'),'size option '+size+' missing');
+  option.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,cancelable:true,pointerType:'mouse'}));
+  option.dispatchEvent(new MouseEvent('mousedown',{bubbles:true,cancelable:true}));
+  option.click();
+  await until(()=>marker()?.dataset.answerSize===size,'actual exercise editor did not apply '+size);
+  check(holder.querySelectorAll('[data-answer-field]').length===1&&marker()?.dataset.answerField===fieldId,'size change replaced or duplicated field ID');
+  check((resizeSaved as Block & {editorFormatting?:{content?:{html:string}}}).editorFormatting?.content?.html.includes('data-answer-size="'+size+'"'),'size change not persisted');
+ }
+ document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));
+ document.getElementById('result').textContent='PASS tables, gaps, review, navigation, pointer touch, timing warnings and free answer field sizing';
 })().catch(e=>{document.getElementById('result').textContent='FAIL '+e.message;});

@@ -22,3 +22,5 @@ Staging #502: при копировании упражнения в другую
 - После успешного импорта упражнений Builder открывает первое добавленное упражнение по его новому ID, раскрывает целевую секцию и синхронизирует навигацию. То же поведение при редактировании исходника из Classroom. При ошибке сохранения сохраняются те же ID для повтора без дублирования; переход происходит только после подтверждения сохранения.
 
 - Staging candidate #467/#469: when editing the source from an active lesson, show Cancel and Save and return to lesson in both action areas. Keep edits/imported blocks in a snapshot-scoped local draft until the transactional save; Cancel discards without writing. Import still selects the first new block and supports explicit Homework scope. Ordinary Builder unchanged. Requires five revision SQL drafts and two-participant staging acceptance; not yet production behavior.
+
+- Lesson timing section headers use the existing core section timing calculation to expose missing-time/budget mismatch alerts without expanding sections. Alerts update as minutes change; excluded stages remain unmarked. No changes to timing calculation, stored values or exchange format.
