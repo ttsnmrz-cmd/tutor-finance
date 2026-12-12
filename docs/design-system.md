@@ -180,4 +180,4 @@ Markdown is the default wherever authored rich text is accepted, without a separ
 
 - Text / Reading authoring: clicking an existing answer-field marker explicitly selects it with a violet outline. Short / Long / Multiline changes the selected marker in place, retaining its stable answer ID and neighboring text. Clicking ordinary text restores insertion behavior. The selection indicator is editor-only and never stored or shown to the student.
 
-- Selected Text / Reading answer marker: show a compact Short / Long / Multiline row below the formatting toolbar, only while a marker is selected. The controls resize the existing ID directly and show its active size; native text selection is collapsed so only the violet editor outline remains. Clicking text dismisses the controls.
+- Selected Text / Reading answer marker: reuse the existing Type Missing Word floating SelectionPopup next to the field, with only three size icons, active state and accessible labels. No extra toolbar row or layout shift. Outside click and Escape dismiss it; the same answer ID is resized directly.

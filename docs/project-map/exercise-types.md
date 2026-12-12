@@ -43,4 +43,4 @@
 
 - Free answer fields in rich text: existing markers can be selected by clicking their surface, independently of the browser caret. The size menu edits the selected marker ID rather than inserting another. The sanitized HTML retains only the original ID and size, not the editor selection attribute; preview and saved answers use the same ID.
 
-- Authoring follow-up: selected free answer markers expose direct size controls outside the editable surface. Resize updates the selected ID without relying on selection restoration or a hover menu; the stored HTML and preview share the original stable ID.
+- Authoring follow-up: selected free answer markers use the existing floating SelectionPopup with three size icons near the marker. No additional toolbar row. Size changes preserve the stable ID, and the popup is dismissed by outside click or Escape.
