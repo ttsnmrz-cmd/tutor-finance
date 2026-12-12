@@ -5,6 +5,7 @@ import {blankColumns,blankColumnWord} from './ColumnsExercise';
 import {blankStatement} from './TrueFalseExercise';
 import {isImageGap,isVocabularyList,isMultipleChoice,isInlineChoice,isColumns,isSentence,isTypedGap,isLetters,isGallery,isImageLabeling,blankChoiceQuestion,type BuilderExerciseType} from './choiceData';
 import type {Block,Plan,Stage} from '../planning/model';
+import {transferVisibility} from '../planning/reservePreview';
 
 export function addSection(plan:Plan,name:string,homework=name.trim().toLowerCase()==='homework'):{plan:Plan;section:Stage}{
  const section:Stage={id:crypto.randomUUID(),name,purpose:'',minutes:0,notes:'',reflection:false,homework};
@@ -12,7 +13,7 @@ export function addSection(plan:Plan,name:string,homework=name.trim().toLowerCas
 }
 export function addExercise(plan:Plan,stage:string,type:BuilderExerciseType,title:string):{plan:Plan;block:Block}{
  if(!plan.stages.some(s=>s.id===stage))throw Error('Choose an existing section.');
- const block:Block={id:crypto.randomUUID(),stage,type:type==='game'?'text':type==='vocabulary_list'?'text':(type==='image_labeling'||type==='image_gap')?'text':type==='gallery'?'text':type==='typed_gap'?'gaps':type==='letters'?'ranking':type==='sentence'?'ranking':(type==='columns'||type==='free_columns')?'text':type==='inline_choice'?'text':type==='multiple_choice'?'questions':type,...(type==='game'?{choiceMode:'game',game:defaultGame()}:type==='vocabulary_list'?{choiceMode:'vocabulary_list',vocabularyWords:[],wordsPerColumn:5}:(type==='image_labeling'||type==='image_gap')?{choiceMode:type,labelZones:[],labelDistractors:[]}:type==='gallery'?{choiceMode:'gallery',galleryImages:[]}:type==='typed_gap'?{choiceMode:'typed'}:type==='letters'?{choiceMode:'letters'}:type==='sentence'?{choiceMode:'sentence'}:(type==='columns'||type==='free_columns')?{choiceMode:type,columns:blankColumns()}:type==='inline_choice'?{choiceMode:'inline'}:type==='multiple_choice'?{choiceMode:'single'}:{}),title,instructions:'',content:'',items:type==='letters'?[blankLetterWord()]:type==='sentence'?[blankSentence()]:type==='matching'?[{prompt:'',expected:''}]:type==='multiple_choice'?[blankChoiceQuestion()]:type==='true_false'?[blankStatement()]:type==='ranking'?[{prompt:''},{prompt:''}]:[],objectives:[],role:'practice',scope:plan.stages.find(s=>s.id===stage)?.homework?'homework':'lesson',minutes:0};
+ const block:Block={id:crypto.randomUUID(),stage,type:type==='game'?'text':type==='vocabulary_list'?'text':(type==='image_labeling'||type==='image_gap')?'text':type==='gallery'?'text':type==='typed_gap'?'gaps':type==='letters'?'ranking':type==='sentence'?'ranking':(type==='columns'||type==='free_columns')?'text':type==='inline_choice'?'text':type==='multiple_choice'?'questions':type,...(type==='game'?{choiceMode:'game',game:defaultGame()}:type==='vocabulary_list'?{choiceMode:'vocabulary_list',vocabularyWords:[],wordsPerColumn:5}:(type==='image_labeling'||type==='image_gap')?{choiceMode:type,labelZones:[],labelDistractors:[]}:type==='gallery'?{choiceMode:'gallery',galleryImages:[]}:type==='typed_gap'?{choiceMode:'typed'}:type==='letters'?{choiceMode:'letters'}:type==='sentence'?{choiceMode:'sentence'}:(type==='columns'||type==='free_columns')?{choiceMode:type,columns:blankColumns()}:type==='inline_choice'?{choiceMode:'inline'}:type==='multiple_choice'?{choiceMode:'single'}:{}),title,instructions:'',content:'',items:type==='letters'?[blankLetterWord()]:type==='sentence'?[blankSentence()]:type==='matching'?[{prompt:'',expected:''}]:type==='multiple_choice'?[blankChoiceQuestion()]:type==='true_false'?[blankStatement()]:type==='ranking'?[{prompt:''},{prompt:''}]:[],objectives:[],role:'practice',...transferVisibility(block,!!plan.stages.find(s=>s.id===stage)?.homework),minutes:0};
  if(type==='columns')block.items=[blankColumnWord((block as Block&{columns:{id:string}[]}).columns[0].id)];
  return {plan:{...plan,blocks:[...plan.blocks,block]},block};
 }
@@ -23,7 +24,7 @@ export function copyExercise(plan:Plan,id:string,title:string):{plan:Plan;block:
 }
 // A transferred copy belongs to its destination section, never the source scope.
 export function copyExerciseToStage(original:Block,stage:Stage):Block{
- const copied={...structuredClone(original),id:crypto.randomUUID(),stage:stage.id,scope:(stage.homework?'homework':'lesson') as Block['scope'],joinPrevious:false};
+ const copied={...structuredClone(original),id:crypto.randomUUID(),stage:stage.id,...transferVisibility(original,stage.homework),joinPrevious:false};
  return copied;
 }
 export function moveExercise(plan:Plan,id:string,stage:string,before?:string):Plan{
@@ -75,7 +76,7 @@ export function deleteSection(plan:Plan,id:string,destination?:string,deleteCont
  const contents=plan.blocks.filter(b=>b.stage===id);
  if(contents.length&&!target&&!deleteContents)throw Error('Choose a destination or confirm deletion of exercises.');
  const remaining=plan.blocks.filter(b=>b.stage!==id);
- const moved=target?contents.map((b,i)=>({...b,stage:target.id,scope:(target.homework?'homework':'lesson') as Block['scope'],joinPrevious:i===0?false:(b as Block&{joinPrevious?:boolean}).joinPrevious})):[];
+ const moved=target?contents.map((b,i)=>({...b,stage:target.id,...transferVisibility(b,target.homework),joinPrevious:i===0?false:(b as Block&{joinPrevious?:boolean}).joinPrevious})):[];
  return {...plan,stages:plan.stages.filter(s=>s.id!==id),blocks:[...remaining,...moved]};
 }
 

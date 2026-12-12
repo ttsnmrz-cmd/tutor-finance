@@ -45,7 +45,7 @@ function validateBlocks(rows:unknown[]){
   if(!blockTypes.includes(type)||(block.choiceMode!==undefined&&(typeof block.choiceMode!=='string'||!modes[type]?.includes(block.choiceMode))))throw Error(path+': unknown exercise type or mode');
   if(block.choiceMode==='game'&&!validConfig(block.game,false))throw Error(path+': invalid game configuration');
   for(const key of ['teacherNote','legacyMediaCaption'])if(block[key]!==undefined&&typeof block[key]!=='string')throw Error(path+': invalid '+key);
-  for(const key of ['hiddenFromStudent','joinPrevious','freeOrdering','mediaContentIsText'])if(block[key]!==undefined&&typeof block[key]!=='boolean')throw Error(path+': invalid '+key);
+  for(const key of ['hiddenFromStudent','reserveForLesson','joinPrevious','freeOrdering','mediaContentIsText'])if(block[key]!==undefined&&typeof block[key]!=='boolean')throw Error(path+': invalid '+key);
   if(block.labelDistractors!==undefined&&(!Array.isArray(block.labelDistractors)||block.labelDistractors.some(value=>typeof value!=='string')))throw Error(path+': invalid distractors');
   if(block.imageGapMode!==undefined&&(block.imageGapMode!=='type'&&block.imageGapMode!=='drag'))throw Error(path+': invalid image gap mode');
   if(!['presentation','practice','assessment'].includes(String(block.role))||!['lesson','homework','reserve'].includes(String(block.scope)))throw Error(path+': unknown role or scope');
@@ -315,7 +315,7 @@ export function appendExercises(plan:Plan,stageId:string,blocks:Block[]):Plan{
  const stage=plan.stages.find(stage=>stage.id===stageId);
  if(!stage)throw Error('Select an existing section');
  return {...plan,blocks:[...plan.blocks,...blocks.map((block,index)=>({...remapBlock(block),
-  id:crypto.randomUUID(),stage:stageId,objectives:[],scope:stage.homework?'homework' as const:block.scope==='homework'?'lesson' as const:block.scope,
+  id:crypto.randomUUID(),stage:stageId,objectives:[],scope:stage.homework?'homework' as const:block.scope==='homework'?'lesson' as const:block.scope,reserveForLesson:stage.homework?false:block.reserveForLesson,
   ...(index===0||blocks[index-1].stage!==block.stage?{joinPrevious:false}:{})
  }))]};
 }
