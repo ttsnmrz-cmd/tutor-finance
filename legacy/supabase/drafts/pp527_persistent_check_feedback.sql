@@ -46,9 +46,9 @@ BEGIN
  EXECUTE replace(original,anchor,replacement);
  target:='public.pp384_publish_presentation(uuid,uuid,uuid,uuid,uuid,bigint,uuid,text,text,text,jsonb)'::regprocedure;
  original:=pg_get_functiondef(target);
- anchor:=$a$   answers:=jsonb_set(answers,ARRAY[p_block||':imageGapChecked'],'true'::jsonb,true);$a$;
+ anchor:=$a$answers:=jsonb_set(answers,ARRAY[p_block||':imageGapChecked'],'true'::jsonb,true);$a$;
  replacement:=anchor||$a$
-   answers:=jsonb_set(answers,ARRAY[p_block||':check-feedback'],'{"version":1,"dirty":{}}'::jsonb,true);$a$;
+  answers:=jsonb_set(answers,ARRAY[p_block||':check-feedback'],'{"version":1,"dirty":{}}'::jsonb,true);$a$;
  IF length(original)-length(replace(original,anchor,''))<>length(anchor) THEN RAISE EXCEPTION 'Check feedback: publisher source drift'; END IF;
  EXECUTE replace(original,anchor,replacement);
 END;
