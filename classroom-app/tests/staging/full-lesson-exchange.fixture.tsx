@@ -50,6 +50,7 @@ try{
  if(clipboardDescriptor)Object.defineProperty(navigator,'clipboard',clipboardDescriptor);else Reflect.deleteProperty(navigator,'clipboard');
  await fill({...example,kind:'exercises',blocks:example.plan.blocks,plan:undefined});assert(document.querySelector('[role=alert]')?.textContent?.includes('Choose the import option')&&!button('Copy error for ChatGPT'),'Wrong import kind needs local remedy');
  await fill(example);
+ assert(stepOrder()==='1,2,3,4'&&document.querySelector('.pp-import-validation-result')&&document.querySelector('.pp-import-missing'),'missing media must keep four steps and show validation summary');
  assert(!document.querySelector('.pp-import-error'),'A corrected file must clear the old error');
  assert(button('Import')?.disabled,'Import must be disabled until missing attachments are deferred');
  assert(!button('Skip all')&&!button('Skip')&&document.querySelectorAll('.pp-exchange-choose-later').length===1,'Only one choose-later control is allowed');
@@ -75,6 +76,7 @@ try{
  }}/>);
  await delay();
  await fill({format:example.format,version:example.version,kind:'exercises',blocks:example.plan.blocks.slice(0,2)});
+ assert(stepOrder()==='1,2,3'&&!document.querySelector('.pp-exchange-request')&&document.querySelector('.pp-import-validation-result'),'no missing media must omit attachment step and renumber import');
  button('Import')!.click();
  await delay();
  assert(saved!.blocks.length===21,'Expected appended exercises');

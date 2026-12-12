@@ -25,7 +25,7 @@ function ImportError({failure}:{failure:ImportFailure}){
  return <div className="pp-import-error"><div role="alert">{title&&<strong>{title}</strong>}<p>{hint}</p>{phase!=='kind'&&<small className="pp-import-diagnostic">{message}</small>}</div>{repair&&<div className="pp-import-error-actions"><button type="button" onClick={()=>void copy()}><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></svg>{t('exchange.importError.copy')}</button>{copyState==='copied'&&<small role="status">{t('exchange.importError.copied')}</small>}</div>}{repair&&copyState==='manual'&&<label>{t('exchange.importError.manualCopy')}<textarea readOnly rows={4} value={prompt} onFocus={event=>event.currentTarget.select()}/></label>}</div>;
 }
 
-function ImportStep({number,children}:{number:number;children:import('react').ReactNode}){return <h3 className="pp-import-step" data-import-step={number}><span>{number}.</span>{children}</h3>;}
+function ImportStep({number,children}:{number:number;children:import('react').ReactNode}){return <h3 className="pp-import-step" data-import-step={number}><span>{number}</span>{children}</h3>;}
 type Props={kind:'lesson'|'exercises';plan?:Plan;initialStage?:string;onClose:()=>void;onImport:(value:Exchange,stage:string,newSectionName?:string,newSectionHomework?:boolean)=>Promise<void>};
 export function ImportDialog({kind,plan,initialStage,onClose,onImport}:Props){
  const dialog=useRef<HTMLDialogElement>(null);
@@ -53,6 +53,8 @@ export function ImportDialog({kind,plan,initialStage,onClose,onImport}:Props){
  const steps={en:['Upload file or paste JSON','Validate','Attach media (optional)','Import'],ru:['Загрузить файл или вставить JSON','Проверить','Прикрепить медиа (необязательно)','Импортировать'],pl:['Wczytaj plik lub wklej JSON','Sprawdź','Dodaj multimedia (opcjonalnie)','Importuj']}[locale];
  const mediaHint={en:'Validate the JSON to see which media files are missing.',ru:'Проверьте JSON, чтобы увидеть недостающие медиафайлы.',pl:'Sprawdź JSON, aby zobaczyć brakujące multimedia.'}[locale];
  const mediaReady={en:'No additional media files needed.',ru:'Дополнительные медиафайлы не нужны.',pl:'Nie potrzeba dodatkowych multimediów.'}[locale];
+ const missingLabel={en:'Missing media',ru:'Недостающие медиа',pl:'Brakujące multimedia'}[locale];
+ const validatedLabel={en:'Validated',ru:'Проверено',pl:'Sprawdzono'}[locale];
  const homeworkHint={en:'Homework is not shown during the lesson.',ru:'Домашнее задание не показывается во время урока.',pl:'Praca domowa nie jest wyświetlana podczas lekcji.'}[locale];
  const customHint={en:'Custom sections are included in the lesson.',ru:'Пользовательская секция включается в урок.',pl:'Sekcje niestandardowe są częścią lekcji.'}[locale];
  const [files,setFiles]=useState<Record<string,File|undefined>>({});
@@ -66,6 +68,8 @@ export function ImportDialog({kind,plan,initialStage,onClose,onImport}:Props){
  const warningsFor=(block:ExchangeBlock)=>blockWarnings(block,getLanguage()==="ru");
  const blockFile=(key:string)=>requests.some(entry=>entry.key===key&&!!(entry.block as PackagedBlock).exchangeFiles?.[entry.request.id]);
  const missingCount=requests.filter(({key})=>!files[key]&&!blockFile(key)).length;
+ // Keep media controls visible after attaching a previously missing file, so it can be replaced.
+ const showMedia=!value||requests.some(({key})=>!blockFile(key));
  const canImport=!!value&&(kind!=='exercises'||creatingSection||!!plan?.stages.some(s=>s.id===stage))&&(!missingCount||chooseLater);
  function check(){
   prepared.current=undefined;
@@ -135,18 +139,20 @@ export function ImportDialog({kind,plan,initialStage,onClose,onImport}:Props){
    }}/></label>
    <label>{exchangeText('Or paste JSON','Или вставьте JSON')}<textarea value={text} rows={5} onChange={event=>{setText(event.target.value);setValue(undefined);setChooseLater(false);setError(undefined);}}/></label>
    <ImportStep number={2}>{steps[1]}</ImportStep>
-   <button type="button" onClick={check} disabled={!text.trim()}>{exchangeText('Validate','Проверить')}</button>
-   {value&&<p role="status">{exchangeText('Exercises checked: ','Проверено упражнений: ')}{blocks.length}</p>}
-   {value&&blocks.some(block=>warningsFor(block).length>0)&&<ul>{blocks.flatMap(block=>warningsFor(block).map((warning,index)=><li key={block.id+index}>{block.title||block.type} · {warning}</li>))}</ul>}
+   <button type="button" className="pp-import-validate" onClick={check} disabled={!text.trim()}>{exchangeText('Validate','Проверить')}</button>
+   {value&&<div className="pp-import-validation-result" role="status"><div className="pp-import-validated"><strong>✓ {validatedLabel}</strong><span>{exchangeText('Exercises checked: ','Проверено упражнений: ')}{blocks.length}</span></div>{missingCount>0?<span className="pp-import-missing">{missingLabel}: {missingCount}</span>:<small>{mediaReady}</small>}</div>}
+   {value&&blocks.some(block=>warningsFor(block).length>0)&&<ul className="pp-import-warnings">{blocks.flatMap(block=>warningsFor(block).map((warning,index)=><li key={block.id+index}><strong>{block.title||block.type}</strong><span>{warning}</span></li>))}</ul>}
+   {showMedia&&<>
    <ImportStep number={3}>{steps[2]}</ImportStep>
-   {!value?<small>{mediaHint}</small>:!missingCount&&<small>{mediaReady}</small>}
+   {!value&&<small className="pp-import-hint">{mediaHint}</small>}
    {requests.map(({key,request})=><div key={key} className="pp-exchange-request">
     <strong>{request.name}{(blockFile(key)&&!files[key])?exchangeText(' · Included in package',' · В пакете'):''}</strong>
     {request.source&&<small>{Object.values(request.source).join(' · ')}</small>}
     <input aria-label={request.name} type="file" accept={request.kind+'/*'} onChange={event=>{const file=event.target.files?.[0];setFiles(old=>({...old,[key]:file}));if(!file)setChooseLater(false);}}/>
    </div>)}
    {missingCount>0&&<div className="pp-exchange-defer"><button type="button" className="pp-exchange-choose-later" aria-pressed={chooseLater} onClick={()=>setChooseLater(current=>!current)}>{chooseLater?'✓ ':''}{exchangeText("I'll choose later","Выберу позже")}</button><small>{chooseLater?exchangeText('The remaining files can be attached in the editor.','Оставшиеся файлы можно прикрепить в редакторе.'):exchangeText('Attach the remaining files or choose them later.','Прикрепите оставшиеся файлы или выберите их позже.')}</small></div>}
-   <ImportStep number={4}>{steps[3]}</ImportStep>
+   </>}
+   <ImportStep number={showMedia?4:3}>{steps[3]}</ImportStep>
    {kind==='exercises'&&<div className="pp-exchange-section">
     {!!plan?.stages.length&&<div className="pp-exchange-section-row">
      <label>{t('builder.destinationSection')}<select disabled={creatingSection} value={stage} onChange={event=>setStage(event.target.value)}>{plan.stages.map(section=><option key={section.id} value={section.id}>{section.name}{section.homework&&section.name!=='Homework'?' · '+localized(sectionGuidance.Homework.name,locale):''}</option>)}</select></label>
