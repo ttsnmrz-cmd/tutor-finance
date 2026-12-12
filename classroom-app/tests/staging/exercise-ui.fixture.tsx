@@ -2,6 +2,7 @@ import React,{useState} from 'react';
 import {createRoot} from 'react-dom/client';
 import {setLanguage} from '../../src/i18n';
 import {ExercisePreview} from '../../src/builder/ExercisePreview';
+import {TransferDialog} from '../../src/builder/MaterialBuilder';
 import {GapTextEditor} from '../../src/builder/GapTextEditor';
 import {ExerciseTypeSelect} from '../../src/builder/ExerciseTypeSelect';
 import {ExerciseEditor} from '../../src/builder/ExerciseEditor';
@@ -241,5 +242,26 @@ function touch(source,target){
   check((resizeSaved as Block & {editorFormatting?:{content?:{html:string}}}).editorFormatting?.content?.html.includes('data-answer-size="'+size+'"'),'size change not persisted');
  }
  document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));
- document.getElementById('result').textContent='PASS tables, gaps, review, navigation, pointer touch, timing warnings and free answer field sizing';
+ // Transfer uses the same folder/document icon and selection semantics as Start lesson.
+ const transferPlan={...timingPlan,title:'Current lesson'};
+ const transferRow={id:'current',teacher_id:'fixture',revision:1,updated_at:'2026-12-12',body:transferPlan,section_id:'child',library_number:12};
+ const otherRow={...transferRow,id:'other',body:{...transferPlan,title:'Other lesson'},section_id:null,library_number:5};
+ const transferFolders=[{id:'parent',teacher_id:'fixture',parent_id:null,title:'Adults',position:0,updated_at:'2026-12-12'},{id:'child',teacher_id:'fixture',parent_id:'parent',title:'B2-C1',position:0,updated_at:'2026-12-12'}];
+ const repo={recoveryKey:'fixture-transfer',library:async()=>({drafts:[transferRow,otherRow],versions:[]}),listMaterials:async()=>[transferRow,otherRow],sections:async()=>transferFolders,loadMaterial:async id=>id==='current'?transferRow:otherRow,savePlan:async()=>transferRow};
+ let transferTarget='';
+ mount(<TransferDialog repository={repo} currentId="current" move={false} onClose={()=>{}} onTransfer={async(row,stage)=>{transferTarget=row.id+':'+stage;}}/>);
+ const dialog=await until(()=>holder.querySelector<HTMLDialogElement>('.mb-transfer-dialog[open]'),'transfer dialog missing');
+ const current=await until(()=>dialog.querySelector<HTMLButtonElement>('[data-plan-id="current"]'),'current folder ancestors not expanded');
+ check(dialog.querySelectorAll('[data-folder-state="open"]').length===2,'current folder icons not expanded');
+ check(current.querySelector('.pp-material-tree-icon svg')&&!current.classList.contains('primary')&&current.textContent.includes('12. Current lesson'),'material icon or library number missing');
+ current.click();await until(()=>dialog.querySelector('.mb-field select'),'destination stages not loaded');
+ check(current.getAttribute('aria-pressed')==='true','selected material must use pressed state');
+ const search=dialog.querySelector<HTMLInputElement>('input[type=search]');
+ Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value')?.set?.call(search,'Other lesson');
+ search.dispatchEvent(new Event('input',{bubbles:true}));
+ await until(()=>!dialog.querySelector('[data-plan-id="current"]')&&dialog.querySelector('[data-plan-id="other"]'),'transfer search did not filter nested materials');
+ dialog.querySelector<HTMLButtonElement>('[data-plan-id="other"]').click();
+ await until(()=>dialog.querySelector('[data-plan-id="other"][aria-pressed="true"]')&&!dialog.querySelector<HTMLButtonElement>('.mb-dialog-actions .primary').disabled,'destination selection not ready');
+ dialog.querySelector<HTMLButtonElement>('.mb-dialog-actions .primary').click();await until(()=>transferTarget.startsWith('other:'),'transfer target changed');
+ document.getElementById('result').textContent='PASS tables, gaps, review, navigation, pointer touch, timing warnings, free answer field sizing and transfer picker';
 })().catch(e=>{document.getElementById('result').textContent='FAIL '+e.message;});
