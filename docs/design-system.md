@@ -171,3 +171,6 @@ Markdown is the default wherever authored rich text is accepted, without a separ
 - Teacher calendar create/edit dialog: consistent 12px gap between visible rows, no extra footer gap; keep control dimensions and date/time columns.
 - Text / Reading: click a free-answer field to open the existing floating SelectionPopup with three size icons, active state and accessible labels. Resize in place with stable ID; outside click/Escape dismisses, no extra toolbar row or layout shift.
 - Lesson timing: collapsed core section headings show an amber warning icon for missing timing or mismatched exercise totals. Tooltip explains the problem and actual/planned totals where applicable. Excluded homework, reserve-only and hidden-only sections do not receive warnings.
+
+- Weekly teacher calendar: time, full-width left-aligned name, price and status on three rows, compact short cards, muted time and subdued completed state without disabling clicks. Highlight today's column/header in teacher timezone; hidden optional source icon slot for future verified Google Calendar linkage. Preserve slot geometry and status logic.
+- Shared material picker: amber open/closed folder icon replaces redundant chevron, alignment and aria-expanded preserved.
