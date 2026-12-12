@@ -149,9 +149,10 @@ function renderMaterialDropdown(select,sections,plans,order,{homeworkSections=nu
   const id=section?JSON.stringify([p.id,section.id]):p?String(p.id):'',b=document.createElement('button');b.type='button';b.className=expandable?'pp-material-tree-toggle':'pp-material-tree-option';if(!expandable)b.dataset.planId=id;
   const spacer=document.createElement('span');spacer.className='pp-material-tree-chevron';spacer.setAttribute('aria-hidden','true');
   const icon=document.createElement('span');icon.className='pp-material-tree-icon';icon.setAttribute('aria-hidden','true');icon.innerHTML=p?'<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h6"/></svg>':'<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="7"/></svg>';
-  const label=document.createElement('span');label.className='pp-material-tree-title';label.textContent=section?section.name||window.ppSharedMessage?.('students.homework')||tr('Homework','Домашняя работа'):p?(p.library_number===undefined?'':p.library_number+'. ')+titleOf(p):tr('No material (choose later)','Без материала (выбрать позже)');b.append(spacer,icon,label);
+  const label=document.createElement('span');label.className='pp-material-tree-title';label.textContent=section?section.name||window.ppSharedMessage?.('students.homework')||tr('Homework','Домашняя работа'):p?(p.library_number===undefined?'':p.library_number+'. ')+titleOf(p):tr('No material (choose later)','Без материала (выбрать позже)');b.append(icon,label);
   if(p&&!section){const badge=document.createElement('span');badge.className='pp-material-tree-badge';badge.textContent=p.body?.readiness==='ready'?((homeworkSections&&window.ppSharedMessage?.('builder.ready'))||tr('Ready','Готово')):((homeworkSections&&window.ppSharedMessage?.('builder.draft'))||tr('Draft','Черновик'));b.append(badge);}
   if(expandable){
+   b.append(spacer);
    const group=document.createElement('div'),content=document.createElement('div');group.className='pp-material-tree-folder';content.className='pp-material-tree-children';
    const setOpen=open=>{content.hidden=!open;b.setAttribute('aria-expanded',String(open));spacer.textContent=open?'⌄':'›';};
    setOpen(!!search.value.trim()||expandedMaterials.has(id));
@@ -169,13 +170,17 @@ function renderMaterialDropdown(select,sections,plans,order,{homeworkSections=nu
    const id=String(f.id);if(visited.has(id)||((q||homeworkSections)&&!matchingFolders.has(id)))return;visited.add(id);
    const group=document.createElement('div');group.className='pp-material-tree-folder';
    const toggle=document.createElement('button');toggle.type='button';toggle.className='pp-material-tree-toggle';toggle.setAttribute('aria-expanded',String(!!q||expanded.has(id)));
-   const arrow=document.createElement('span');arrow.className='pp-material-tree-chevron';arrow.setAttribute('aria-hidden','true');arrow.textContent=!!q||expanded.has(id)?'⌄':'›';
-   const folderIcon=document.createElement('span');folderIcon.className='pp-material-folder-icon';folderIcon.setAttribute('aria-hidden','true');folderIcon.innerHTML='<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>';
-   const label=document.createElement('span');label.textContent=f.title;toggle.append(arrow,folderIcon,label);group.append(toggle);
+   const folderIcon=document.createElement('span');folderIcon.className='pp-material-folder-icon';folderIcon.setAttribute('aria-hidden','true');
+   const setFolderIcon=open=>{
+    folderIcon.dataset.folderState=open?'open':'closed';
+    folderIcon.innerHTML='<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">'+(open?'<path d="M3 17V7a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v1"/><path d="M5 11h15a1 1 0 0 1 1 1.3l-2 5.5a2 2 0 0 1-1.9 1.2H5a2 2 0 0 1-1.9-2.7l1-4.5A1 1 0 0 1 5 11z"/>':'<path d="M3 7a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>')+'</svg>';
+   };
+   setFolderIcon(!!q||expanded.has(id));
+   const label=document.createElement('span');label.textContent=f.title;toggle.append(folderIcon,label);group.append(toggle);
    const content=document.createElement('div');content.className='pp-material-tree-children';content.hidden=!(q||expanded.has(id));
    for(const sub of children.get(id)||[])visit(content,sub);
    for(const p of planByFolder.get(id)||[])if(matches(p))material(content,p);
-   toggle.onclick=()=>{if(q)return;const open=!expanded.has(id);if(open)expanded.add(id);else expanded.delete(id);content.hidden=!open;toggle.setAttribute('aria-expanded',String(open));arrow.textContent=open?'⌄':'›';};
+   toggle.onclick=()=>{if(q)return;const open=!expanded.has(id);if(open)expanded.add(id);else expanded.delete(id);content.hidden=!open;toggle.setAttribute('aria-expanded',String(open));setFolderIcon(open);};
    group.append(content);parent.append(group);
   }
   for(const f of children.get('')||[])visit(tree,f);

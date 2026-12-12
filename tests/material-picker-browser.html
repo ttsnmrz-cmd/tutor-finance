@@ -45,9 +45,11 @@ const supabaseClient={auth:{getUser:async()=>({data:{user:{id:'teacher'}}})},fro
  check(document.querySelector('#calendar-live-status').textContent==='','duplicate normal status');
  check(Math.abs(folder('Children').querySelector('.pp-material-folder-icon').getBoundingClientRect().left-plan('p3').querySelector('.pp-material-tree-icon').getBoundingClientRect().left)<1,'root folder and material icon columns must align');
  check(plan('p1').getAttribute('aria-pressed')==='true','selection state');
- folder('Adults').click();check(!visible(plan('p1')),'collapse subtree');
- folder('Adults').click();check(visible(plan('p1')),'expand subtree');
- find('animals');check(visible(plan('p2'))&&!plan('p1')&&visible(folder('Children')),'filtered tree');
+ const folderState=name=>folder(name).querySelector('.pp-material-folder-icon').dataset.folderState;
+ check(folderState('Adults')==='open'&&folderState('Children')==='closed'&&!folder('Adults').querySelector('.pp-material-tree-chevron'),'folder icon replaces redundant arrow');
+ folder('Adults').click();check(!visible(plan('p1'))&&folderState('Adults')==='closed'&&folder('Adults').getAttribute('aria-expanded')==='false','collapse subtree and close folder icon');
+ folder('Adults').click();check(visible(plan('p1'))&&folderState('Adults')==='open'&&folder('Adults').getAttribute('aria-expanded')==='true','expand subtree and open folder icon');
+ find('animals');check(visible(plan('p2'))&&!plan('p1')&&visible(folder('Children'))&&folderState('Children')==='open','filtered tree opens matching folder icon');
  plan('p2').click();check(select.value==='p2','select correct id');
  find('');check(visible(plan('p2')),'selected branch stays open after clearing search');
  find('impossible');check(!plan('p2')&&document.querySelector('.pp-material-tree').textContent.includes('No matching'),'empty result');
