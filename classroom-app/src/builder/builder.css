@@ -809,3 +809,12 @@ dialog.mb-media-picker .mb-media-upload-tip{color:var(--muted)}
 .mb-drive-audio .mb-youtube-poster{aspect-ratio:auto!important;height:112px!important}
 .mb-drive-audio iframe{aspect-ratio:auto;height:160px}
 @container builder (max-width:620px){.mb-media-kind{order:0}.mb-media-upload-button{order:1}}
+
+/* #518: local teacher reserve preview; never use CSS as a student access boundary. */
+.mb-builder.mb-student-preview .mb-reserve-preview-bar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin:6px 0 12px;color:var(--muted,#62616e);font-size:13px;font-weight:600;min-width:0}
+.mb-builder.mb-student-preview .mb-reserve-preview-include{min-height:32px;padding:4px 10px;width:auto;max-width:100%;white-space:normal}
+.mb-builder.mb-student-preview .mb-combined-element[data-preview-reserve=true]>.mb-preview-instruction{color:var(--muted,#62616e)!important}
+html[data-theme=dark] .mb-builder.mb-student-preview .mb-combined-element[data-preview-reserve=true]>.mb-preview-instruction,html[data-theme=dark] .mb-builder.mb-student-preview .mb-reserve-preview-bar{color:#b9afc7!important}
+.mb-builder.mb-student-preview .mb-preview-progress button[data-preview-reserve=true]{border:1px dashed currentColor!important;background:transparent!important;color:var(--muted,#62616e)!important}
+.mb-builder.mb-student-preview .mb-preview-progress button[data-preview-reserve=true].current{border:2px solid var(--purple,#7953b0)!important}
+html[data-theme=dark] .mb-builder.mb-student-preview .mb-preview-progress button[data-preview-reserve=true]{color:#b9afc7!important}
