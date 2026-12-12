@@ -45,6 +45,11 @@ BEGIN
     ANALYZE live_sessions;
 END $$;
 
+\if :{?long_ready_bench}
+\ir pp529_snapshot_ready_benchmark.sql
+\quit
+\endif
+
 DO $test$
 DECLARE base_result jsonb; candidate_result jsonb; state_sql text;
         baseline_sql text; candidate_sql text; reference timestamptz;
