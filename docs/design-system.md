@@ -153,3 +153,5 @@ Markdown is the default wherever authored rich text is accepted, without a separ
 
 - Completed lessons hide both Bring here and Follow me; neither may send navigation after completion or during the finish transaction. Active lesson and ordinary material Preview behavior is unchanged outside that state.
 - Vocabulary List actions appear together on the right, Add to My Vocabulary then Practise words, with compact spacing and wrapping on narrow screens. Newest/oldest vocabulary sorting preserves stored order inside a batch with the same known addition timestamp; explicit alphabetical sorting remains available.
+
+- Calendar New/Edit lesson: apply the same inline validation contract as lesson feedback. Keep Save clickable; show a localized error directly below each invalid required student/group, date or duration field, focus the first invalid control and clear individual errors on correction. No toast behind the modal; no request before valid input. Clear validation on reopening, and support both themes.
