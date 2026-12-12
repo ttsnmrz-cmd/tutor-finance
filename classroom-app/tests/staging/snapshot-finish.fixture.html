@@ -77,6 +77,12 @@ if(role){
    teacherDoc.querySelector('.mb-focus-toggle').click();
   }
   await until(()=>teacherDoc.querySelector('.mb-snapshot-finish-button'),'expanded header did not restore finish action');
+  const finishStyle=()=>teacher.contentWindow.getComputedStyle(teacherDoc.querySelector('.mb-snapshot-finish-button'));
+  for(const theme of ['light','dark']){
+   teacherDoc.documentElement.dataset.theme=theme;
+   if(finishStyle().backgroundColor!=='rgb(78, 42, 132)'||finishStyle().color!=='rgb(255, 255, 255)')throw Error('Finish must be filled brand violet with white text in '+theme);
+  }
+  teacherDoc.documentElement.dataset.theme='light';
   await until(()=>['teacher','student'].every(who=>channels.get('platform-v1:'+who+':finish-sync')?.size),'subscriptions did not recover after the first network failure');
   if(doc(student).querySelector('.mb-snapshot-toolbar'))throw Error('ordinary student save toolbar was rendered');
   if(doc(teacher).querySelector('.mb-snapshot-save-state'))throw Error('ordinary teacher save status was rendered');
@@ -163,6 +169,17 @@ if(role){
   await until(()=>status==='completed'&&window.fixtureFinished,'confirmed online finish did not complete',12000);
   await until(()=>!doc(teacher).querySelector('dialog[open]'),'finish loader remained after completion');
   await until(()=>!doc(teacher).querySelector('.mb-bring-here,[data-lesson-follow]'),'live follow controls remain after confirmed finish');
+  await until(()=>doc(teacher).querySelector('.mb-snapshot-readonly-pill'),'read-only badge missing after finish');
+  const pill=doc(teacher).querySelector('.mb-snapshot-readonly-pill');
+  if(pill.textContent.trim()!=='Read only'||!pill.querySelector('svg')||doc(teacher).querySelector('.mb-snapshot-finish-button'))throw Error('read-only badge or active finish state incorrect');
+  for(const theme of ['light','dark']){
+   doc(teacher).documentElement.dataset.theme=theme;
+   const style=teacher.contentWindow.getComputedStyle(pill);
+   if(style.backgroundColor!==(theme==='dark'?'rgb(73, 59, 89)':'rgb(238, 230, 248)'))throw Error('read-only badge theme incorrect');
+  }
+  doc(teacher).documentElement.dataset.theme='light';
+  doc(teacher).querySelector('.mb-focus-toggle').click();
+  await until(()=>doc(teacher).querySelector('[data-focus-mode="true"]')&&doc(teacher).querySelector('.mb-snapshot-readonly-pill'),'read-only status must stay visible with collapsed header');
   if(!ackCalls||finishCalls!==1)throw Error('missing automatic acknowledgement or duplicate finish');
   const savedRevision=state.revision;
   student.remove();teacher.remove();
