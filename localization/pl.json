@@ -850,5 +850,8 @@
   "homework.saveAndSend": "Zapisz i wyślij",
   "builder.reserveTeacherOnly": "Rezerwa · tylko dla nauczyciela",
   "builder.reservePreviewInclude": "Uwzględnij w podglądzie",
-  "builder.reservePreviewHint": "Uwzględnij rezerwę w czasie podglądu. Materiał źródłowy i dostęp ucznia pozostają bez zmian."
+  "builder.reservePreviewHint": "Uwzględnij rezerwę w czasie podglądu. Materiał źródłowy i dostęp ucznia pozostają bez zmian.",
+  "structure.visibilityVisible": "Widoczne",
+  "structure.visibilityHidden": "Ukryte",
+  "structure.visibilityReserve": "Rezerwa"
 }

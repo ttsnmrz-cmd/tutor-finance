@@ -853,7 +853,10 @@
       "homework.saveAndSend": "Save and send",
       "builder.reserveTeacherOnly": "Reserve · teacher only",
       "builder.reservePreviewInclude": "Include in preview",
-      "builder.reservePreviewHint": "Simulate including this reserve in the preview workload. The reusable material and student access are unchanged."
+      "builder.reservePreviewHint": "Simulate including this reserve in the preview workload. The reusable material and student access are unchanged.",
+      "structure.visibilityVisible": "Visible",
+      "structure.visibilityHidden": "Hidden",
+      "structure.visibilityReserve": "Reserve"
     },
     "ru": {
       "navigation.dashboard": "Главная",
@@ -1707,7 +1710,10 @@
       "homework.saveAndSend": "Сохранить и отправить",
       "builder.reserveTeacherOnly": "Резерв · только преподавателю",
       "builder.reservePreviewInclude": "Включить в предпросмотр",
-      "builder.reservePreviewHint": "Добавить резерв к расчётному времени предпросмотра. Исходный материал и доступ ученика не меняются."
+      "builder.reservePreviewHint": "Добавить резерв к расчётному времени предпросмотра. Исходный материал и доступ ученика не меняются.",
+      "structure.visibilityVisible": "Видимое",
+      "structure.visibilityHidden": "Скрытое",
+      "structure.visibilityReserve": "Резерв"
     },
     "pl": {
       "navigation.dashboard": "Pulpit",
@@ -2561,7 +2567,10 @@
       "homework.saveAndSend": "Zapisz i wyślij",
       "builder.reserveTeacherOnly": "Rezerwa · tylko dla nauczyciela",
       "builder.reservePreviewInclude": "Uwzględnij w podglądzie",
-      "builder.reservePreviewHint": "Uwzględnij rezerwę w czasie podglądu. Materiał źródłowy i dostęp ucznia pozostają bez zmian."
+      "builder.reservePreviewHint": "Uwzględnij rezerwę w czasie podglądu. Materiał źródłowy i dostęp ucznia pozostają bez zmian.",
+      "structure.visibilityVisible": "Widoczne",
+      "structure.visibilityHidden": "Ukryte",
+      "structure.visibilityReserve": "Rezerwa"
     }
   };
   // END GENERATED SHARED MESSAGES
