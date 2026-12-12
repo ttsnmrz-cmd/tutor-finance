@@ -78,3 +78,20 @@ export function deleteSection(plan:Plan,id:string,destination?:string,deleteCont
  const moved=target?contents.map((b,i)=>({...b,stage:target.id,scope:(target.homework?'homework':'lesson') as Block['scope'],joinPrevious:i===0?false:(b as Block&{joinPrevious?:boolean}).joinPrevious})):[];
  return {...plan,stages:plan.stages.filter(s=>s.id!==id),blocks:[...remaining,...moved]};
 }
+
+// A new destination and its exercise are saved in one plan revision. IDs are
+// allocated by the dialog once, so a save retry cannot duplicate either.
+export type TransferSection={id:string;copyId:string;name:string;homework:boolean};
+export function prepareNewSectionTransfer(plan:Plan,original:Block,target:TransferSection,moveWithin:boolean):Plan{
+ const name=target.name.trim();if(!name||name.length>160)throw Error('Choose a section name.');
+ const existing=plan.stages.find(s=>s.id===target.id);
+ if(existing&&(existing.name!==name||!!existing.homework!==target.homework))throw Error('Destination changed. Reopen the dialog.');
+ const section:Stage=existing??{id:target.id,name,purpose:'',minutes:0,notes:'',reflection:false,homework:target.homework};
+ const current=existing?plan:{...plan,stages:[...plan.stages,section]};
+ const id=moveWithin?original.id:target.copyId;
+ const stored=current.blocks.find(b=>b.id===id);
+ if(stored?.stage===target.id)return current;
+ if(moveWithin)return moveExercise(current,original.id,section.id);
+ if(stored)throw Error('Destination changed. Reopen the dialog.');
+ return {...current,blocks:[...current.blocks,{...copyExerciseToStage(original,section),id}]};
+}

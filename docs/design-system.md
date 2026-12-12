@@ -178,3 +178,5 @@ Markdown is the default wherever authored rich text is accepted, without a separ
 - Candidate #527: after Check, unchanged evaluated answers retain their correct/incorrect colors; edited units return to neutral until explicitly checked again. Hide stale overall score; Reset removes feedback. Preserve historical review and teacher hints.
 
 - Copy/Move exercise destination dialog uses the same compact searchable folder/document tree styles as Start lesson and homework selection. Open/closed amber folder icons, aligned document icons, material numbers and violet selected row; no separate chevrons or primary-colored material cards. Keep destination section and final action unchanged.
+
+- Copy/Move destination rows use the dialog foreground in dark and light themes. Add section is a compact secondary action beside Destination section; choose a method stage or custom title, without a second modal. Save the new section with the copied/moved exercise only on final confirmation; Cancel makes no changes.

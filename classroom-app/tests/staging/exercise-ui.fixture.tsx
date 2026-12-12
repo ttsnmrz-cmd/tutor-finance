@@ -3,6 +3,8 @@ import {createRoot} from 'react-dom/client';
 import {setLanguage} from '../../src/i18n';
 import {ExercisePreview} from '../../src/builder/ExercisePreview';
 import {TransferDialog} from '../../src/builder/MaterialBuilder';
+import {prepareNewSectionTransfer,type TransferSection} from '../../src/builder/commands';
+
 import {GapTextEditor} from '../../src/builder/GapTextEditor';
 import {ExerciseTypeSelect} from '../../src/builder/ExerciseTypeSelect';
 import {ExerciseEditor} from '../../src/builder/ExerciseEditor';
@@ -248,8 +250,8 @@ function touch(source,target){
  const otherRow={...transferRow,id:'other',body:{...transferPlan,title:'Other lesson'},section_id:null,library_number:5};
  const transferFolders=[{id:'parent',teacher_id:'fixture',parent_id:null,title:'Adults',position:0,updated_at:'2026-12-12'},{id:'child',teacher_id:'fixture',parent_id:'parent',title:'B2-C1',position:0,updated_at:'2026-12-12'}];
  const repo={recoveryKey:'fixture-transfer',library:async()=>({drafts:[transferRow,otherRow],versions:[]}),listMaterials:async()=>[transferRow,otherRow],sections:async()=>transferFolders,loadMaterial:async id=>id==='current'?transferRow:otherRow,savePlan:async()=>transferRow};
- let transferTarget='';
- mount(<TransferDialog repository={repo} currentId="current" move={false} onClose={()=>{}} onTransfer={async(row,stage)=>{transferTarget=row.id+':'+stage;}}/>);
+ let transferTarget='',newTransfer:TransferSection|undefined;
+ mount(<TransferDialog repository={repo} currentId="current" move={false} onClose={()=>{}} onTransfer={async(row,stage,newSection)=>{transferTarget=row.id+':'+stage;newTransfer=newSection;}}/>);
  const dialog=await until(()=>holder.querySelector<HTMLDialogElement>('.mb-transfer-dialog[open]'),'transfer dialog missing');
  const current=await until(()=>dialog.querySelector<HTMLButtonElement>('[data-plan-id="current"]'),'current folder ancestors not expanded');
  check(dialog.querySelectorAll('[data-folder-state="open"]').length===2,'current folder icons not expanded');
@@ -263,5 +265,23 @@ function touch(source,target){
  dialog.querySelector<HTMLButtonElement>('[data-plan-id="other"]').click();
  await until(()=>dialog.querySelector('[data-plan-id="other"][aria-pressed="true"]')&&!dialog.querySelector<HTMLButtonElement>('.mb-dialog-actions .primary').disabled,'destination selection not ready');
  dialog.querySelector<HTMLButtonElement>('.mb-dialog-actions .primary').click();await until(()=>transferTarget.startsWith('other:'),'transfer target changed');
- document.getElementById('result').textContent='PASS tables, gaps, review, navigation, pointer touch, timing warnings, free answer field sizing and transfer picker';
+ // Theme foreground comes from the actual dialog skin, not the legacy global text token.
+ await import('../../../legacy/css/classroom-redesign.css');
+ document.documentElement.dataset.theme='dark';
+ check(getComputedStyle(dialog.querySelector('[data-plan-id="other"]')).color==='rgb(240, 234, 250)','dark transfer row foreground unreadable');
+ document.documentElement.dataset.theme='light';
+ check(getComputedStyle(dialog.querySelector('[data-plan-id="other"]')).color==='rgb(31, 36, 45)','light transfer row foreground unreadable');
+ dialog.querySelector<HTMLButtonElement>('.mb-transfer-add-section').click();
+ const sectionSelect=await until(()=>dialog.querySelector<HTMLSelectElement>('#mb-transfer-stage option[value="Homework"]')&&dialog.querySelector<HTMLSelectElement>('#mb-transfer-stage'),'new section choice missing');
+ sectionSelect.value='Homework';sectionSelect.dispatchEvent(new Event('change',{bubbles:true}));
+ await until(()=>!dialog.querySelector<HTMLButtonElement>('.mb-dialog-actions .primary').disabled,'new section cannot be selected');
+ dialog.querySelector<HTMLButtonElement>('.mb-dialog-actions .primary').click();
+ await until(()=>newTransfer?.homework,'new section descriptor not passed');
+ const original=transferPlan.blocks[0],target=newTransfer!;
+ const copied=prepareNewSectionTransfer(transferPlan,original,target,false);
+ check(copied.stages.some(s=>s.id===target.id&&s.homework)&&copied.blocks.some(b=>b.id===target.copyId&&b.stage===target.id&&b.scope==='homework'),'new homework section and exercise not saved together');
+ check(prepareNewSectionTransfer(copied,original,target,false)===copied,'retry duplicated section or exercise');
+ const moved=prepareNewSectionTransfer(transferPlan,original,target,true);
+ check(moved.blocks.length===transferPlan.blocks.length&&moved.blocks.find(b=>b.id===original.id)?.stage===target.id,'move into new section lost original identity');
+ document.getElementById('result').textContent='PASS tables, gaps, review, navigation, pointer touch, timing warnings, free answer field sizing, transfer picker and new section';
 })().catch(e=>{document.getElementById('result').textContent='FAIL '+e.message;});
