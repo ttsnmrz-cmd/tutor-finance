@@ -3,8 +3,9 @@ import {AuthorHelp} from './AuthorHelp';
 import {useHomeworkGrade} from './homeworkGrading';
 import {ExerciseResetButton} from './ExerciseResetButton';
 import {isFreeColumns,setFreeColumnMode} from './choiceData';
-import {useLiveAnswer,seededShuffle,useShuffleSeed,useAnswerIntent} from './liveAnswers';
-import {useRef,useState} from 'react';
+import {useLiveAnswer,seededShuffle,useShuffleSeed,useAnswerIntent,useCheckedUnit} from './liveAnswers';
+import {useMemo,useRef,useState} from 'react';
+import {spreadColumnGroups} from './columnShuffle';
 import type {Block,Item} from '../planning/model';
 import {t} from '../i18n';
 import {ChoiceLabelEditor} from './ChoiceLabelEditor';
@@ -54,9 +55,15 @@ export function ColumnsPreview({block,teacherHints=false}:{block:Block;teacherHi
  const submit=useAnswerIntent(block.id);
  const columns=(block as ColumnBlock).columns||[],words=(block.items as Word[]).filter(w=>w.prompt.trim()),free=isFreeColumns(block);
  const seed=useShuffleSeed(block.id);
- const [order]=useState(()=>seededShuffle(words.map(w=>w.columnWordId),seed));
- const [answers,setAnswers]=useLiveAnswer<Record<string,string>>(block.id+':answers',{}),[selected,setSelected]=useLiveAnswer<string|null>(block.id+':selected',null),[checked,setChecked]=useLiveAnswer(block.id+':checked',false),nonce=useRef(crypto.randomUUID());
  const localKeys=words.every(w=>columns.some(c=>c.id===w.expected));
+ // Keep protected homework/review ordering independent of the hidden answer key.
+ const ordinary=free||!localKeys||seed.startsWith('homework:');
+ const order=useMemo(()=>{
+  const shuffled=seededShuffle((block.items as Word[]).filter(w=>w.prompt.trim()),seed);
+  return (ordinary?shuffled:spreadColumnGroups(shuffled,w=>w.expected??'')).map(w=>w.columnWordId);
+ },[block.items,seed,ordinary]);
+ const [answers,setAnswers]=useLiveAnswer<Record<string,string>>(block.id+':answers',{}),[selected,setSelected]=useLiveAnswer<string|null>(block.id+':selected',null),[checked,setChecked]=useLiveAnswer(block.id+':checked',false),nonce=useRef(crypto.randomUUID());
+ const unitChecked=useCheckedUnit(block.id,'answers',checked);
  const grade=useHomeworkGrade(block.id,answers,!free&&!localKeys);
  const ready=columns.length>=2&&columns.every(c=>!!c.title.trim())&&words.length>0&&(localKeys||grade.enabled);
  const resultFor=(word:Word)=>grade.enabled?grade.results?.[word.columnWordId]:answers[word.columnWordId]===undefined?'empty':answers[word.columnWordId]===word.expected?'correct':'incorrect';
@@ -69,8 +76,8 @@ export function ColumnsPreview({block,teacherHints=false}:{block:Block;teacherHi
  function touchMove(e:React.PointerEvent<HTMLButtonElement>){const t=touch.current;if(!t)return;if(Math.hypot(e.clientX-t.x,e.clientY-t.y)>8)t.moving=true;if(t.moving){feedback.move(e.currentTarget,words.find(w=>w.columnWordId===t.id)?.prompt||'',e.clientX,e.clientY);const target=document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-column-drop]');setOverTarget(target?.getAttribute('data-column-drop')??null);}}
  const [overTarget,setOverTarget]=useState<string|null>(null);
  function touchEnd(e:React.PointerEvent<HTMLButtonElement>){const t=touch.current;touch.current=null;setOverTarget(null);feedback.clear();if(!t?.moving)return;const target=document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-column-drop]');if(target){const col=target.getAttribute('data-column-drop');place(t.id,col==='bank'?undefined:col||undefined);} }
- function chip(word:Word){const id=word.columnWordId,placed=answers[id],result=!free&&showChecked?resultFor(word):undefined;
- return <button key={id} className="mb-column-token mb-teacher-hint-anchor" data-word-id={id} data-result={result} aria-pressed={selected===id} draggable style={{touchAction:"none"}} onPointerDown={e=>{if(e.pointerType==="mouse")return;touch.current={id,x:e.clientX,y:e.clientY,moving:false};e.currentTarget.setPointerCapture(e.pointerId);}} onPointerMove={touchMove} onPointerUp={touchEnd} onPointerCancel={()=>{touch.current=null;setOverTarget(null);feedback.clear();}} onLostPointerCapture={()=>{touch.current=null;setOverTarget(null);feedback.clear();}} onDragStart={e=>start(e,id)} onDragEnd={feedback.clear} onClick={()=>setSelected(selected===id?null:id)}><ChoiceLabelText text={word.prompt} html={formatOf(word,'prompt',word.prompt)}/>{!free&&teacherHints&&<span className="mb-teacher-answer-hint" role="tooltip"><strong>{columns.find(column=>column.id===word.expected)?.title||'?'}</strong></span>}{!free&&showChecked&&placed&&result&&<span aria-hidden="true">{result==='correct'?' ✓':' ×'}</span>}</button>;}
+ function chip(word:Word){const id=word.columnWordId,placed=answers[id],result=!free&&unitChecked(id)&&(localKeys||!!grade.results)?resultFor(word):undefined;
+ return <button key={id} className="mb-column-token mb-teacher-hint-anchor" data-word-id={id} data-result={result} aria-pressed={selected===id} draggable style={{touchAction:"none"}} onPointerDown={e=>{if(e.pointerType==="mouse")return;touch.current={id,x:e.clientX,y:e.clientY,moving:false};e.currentTarget.setPointerCapture(e.pointerId);}} onPointerMove={touchMove} onPointerUp={touchEnd} onPointerCancel={()=>{touch.current=null;setOverTarget(null);feedback.clear();}} onLostPointerCapture={()=>{touch.current=null;setOverTarget(null);feedback.clear();}} onDragStart={e=>start(e,id)} onDragEnd={feedback.clear} onClick={()=>setSelected(selected===id?null:id)}><ChoiceLabelText text={word.prompt} html={formatOf(word,'prompt',word.prompt)}/>{!free&&teacherHints&&<span className="mb-teacher-answer-hint" role="tooltip"><strong>{columns.find(column=>column.id===word.expected)?.title||'?'}</strong></span>}{!free&&placed&&result&&<span aria-hidden="true">{result==='correct'?' ✓':' ×'}</span>}</button>;}
  return <div className="mb-columns-preview" role="group" aria-label={t('columns.dragHint')} style={{gap:12,marginTop:0,paddingTop:0}}>
  {(block.content.trim()||/data-mec-image/.test(formatOf(block,'content',block.content)||''))&&<div className="mb-columns-existing" style={{margin:0,padding:0,minHeight:0}}><FormattedText text={block.content} html={formatOf(block,'content',block.content)}/></div>}
  <div className="mb-column-bank mb-drag-bank" data-column-drop="bank" style={overTarget==="bank"?{outline:"2px solid #D99B26"}:undefined} aria-label={t('columns.wordBank')} onDragOver={e=>e.preventDefault()} onDrop={e=>drop(e)}>{order.map(id=>words.find(w=>w.columnWordId===id)!).filter(w=>w&&answers[w.columnWordId]===undefined).map(chip)}{!words.some(w=>answers[w.columnWordId]===undefined)&&<span className="mb-drag-bank-empty">{t('columns.allPlaced')}</span>}{selected&&answers[selected]!==undefined&&<button onClick={()=>place(selected)}>{t('columns.returnToBank')}</button>}</div>
