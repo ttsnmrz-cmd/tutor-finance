@@ -22,3 +22,5 @@ Staging #502: при копировании упражнения в другую
 - После успешного импорта упражнений Builder открывает первое добавленное упражнение по его новому ID, раскрывает целевую секцию и синхронизирует навигацию. То же поведение при редактировании исходника из Classroom. При ошибке сохранения сохраняются те же ID для повтора без дублирования; переход происходит только после подтверждения сохранения.
 
 - Lesson timing section headers expose missing-time/budget mismatch alerts using the existing core timing calculation. No change to stored timing or expansion state.
+
+- Copy/Move exercise: use the calendar-style searchable destination tree with material numbers and expanded current-folder ancestors. Selection loads the destination stages through the existing repository; no changes to copy/move save semantics or access.
