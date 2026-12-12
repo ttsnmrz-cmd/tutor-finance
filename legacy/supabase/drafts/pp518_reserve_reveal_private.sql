@@ -176,3 +176,22 @@ REVOKE ALL ON FUNCTION public.pp518_is_reserve(jsonb,jsonb),public.pp518_minutes
  public.pp518_project_reserves(uuid,jsonb),public.pp518_state_mentions(jsonb,text),
  public.pp518_reject_pending_progress(uuid,jsonb),public.pp518_reveal_private(uuid,uuid,text)
  FROM PUBLIC,anon,authenticated;
+
+-- Candidate public boundary. The explicit local-staging grant is a separate
+-- step; normal clients cannot invoke this until the access tests pass.
+CREATE FUNCTION public.pp518_reveal_reserve(p_session_id uuid,p_snapshot_id uuid,p_block_id text)
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path TO '' AS $f$
+BEGIN
+ RETURN public.pp518_reveal_private(p_session_id,p_snapshot_id,p_block_id);
+END $f$;
+REVOKE ALL ON FUNCTION public.pp518_reveal_reserve(uuid,uuid,text) FROM PUBLIC,anon,authenticated;
+
+DO $capability$
+DECLARE src text; anchor constant text:=$a$'status',s.status,'participants'$a$;
+BEGIN
+ src:=pg_get_functiondef('public.get_teacher_live_snapshot(uuid)'::regprocedure);
+ IF (length(src)-length(replace(src,anchor,'')))/length(anchor)<>1 OR strpos(src,'pp518_')>0
+ THEN RAISE EXCEPTION 'PP518 incompatible teacher snapshot reader'; END IF;
+ EXECUTE replace(src,anchor,$a$'status',s.status,'reserve_reveal_enabled',
+   pg_catalog.has_function_privilege('authenticated','public.pp518_reveal_reserve(uuid,uuid,text)','EXECUTE'),'participants'$a$);
+END $capability$;

@@ -50,6 +50,8 @@ test('PP518 private candidate: scope, timing, idempotency, legacy guard and revi
  AND coalesce(b->>'scope','lesson')<>'homework';
  RETURN result;
  END $;
+ CREATE FUNCTION public.get_teacher_live_snapshot(p_session_id uuid) RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER AS $
+ SELECT jsonb_build_object('id',s.material_snapshot_id,'status',s.status,'participants','[]'::jsonb) FROM public.live_sessions s WHERE s.id=p_session_id AND s.teacher_id=auth.uid() $;
  CREATE FUNCTION public.previous_snapshot_state(p_session_id uuid,p_snapshot_id uuid,p_student_id uuid) RETURNS jsonb LANGUAGE sql STABLE AS $$
  SELECT CASE WHEN p_student_id='${otherStudent}'::uuid THEN '{"answers":{"a:answer":"inherited"},"position":"a","passed":[]}'::jsonb END $$;
  -- Minimal legacy writer fixture deliberately retains the exact installed guard anchor.
@@ -70,13 +72,18 @@ test('PP518 private candidate: scope, timing, idempotency, legacy guard and revi
  const studentView=async(mid=snapshot)=>(await effective(mid)).blocks.filter(b=>!b.hiddenFromStudent).map(b=>b.id);
  for(const role of ['anon','authenticated']){
   assert.equal(await one("SELECT has_function_privilege($1,'public.pp518_reveal_private(uuid,uuid,text)','EXECUTE') AS value",[role]),false);
+  assert.equal(await one("SELECT has_function_privilege($1,'public.pp518_reveal_reserve(uuid,uuid,text)','EXECUTE') AS value",[role]),false);
   assert.equal(await one("SELECT has_table_privilege($1,'public.pp518_revealed_reserves','SELECT') AS value",[role]),false);
  }
  assert.deepEqual(await studentView(),['a','b']);
  assert.equal(await one('SELECT public.pp467_retired_block($1,$2) AS value',[snapshot,'reserve']),null);
  await auth(peer);await assert.rejects(reveal(),/Active lesson unavailable/);
  await auth('');await assert.rejects(reveal(),/Teacher account unavailable/);
- await auth(teacher);await one("SELECT set_config('pp518.mode','paused',false) AS value");await assert.rejects(reveal(),/Teacher account unavailable/);
+ await auth(teacher);assert.equal((await one('SELECT public.get_teacher_live_snapshot($1) AS value',[session])).reserve_reveal_enabled,false);
+ await db.exec('GRANT EXECUTE ON FUNCTION public.pp518_reveal_reserve(uuid,uuid,text) TO authenticated');
+ assert.equal((await one('SELECT public.get_teacher_live_snapshot($1) AS value',[session])).reserve_reveal_enabled,true);
+ await db.exec('REVOKE EXECUTE ON FUNCTION public.pp518_reveal_reserve(uuid,uuid,text) FROM authenticated');
+ await one("SELECT set_config('pp518.mode','paused',false) AS value");await assert.rejects(reveal(),/Teacher account unavailable/);
  await one("SELECT set_config('pp518.mode','active',false) AS value");
  await assert.rejects(reveal('reserve',session,nextSnapshot),/Material changed/);
  for(const id of ['hidden','hw','a','missing'])await assert.rejects(reveal(id),/Reserve target unavailable/);
