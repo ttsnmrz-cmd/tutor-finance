@@ -22,6 +22,13 @@ Complete documentation review before merging a functional PR. Reviewers check th
 - Before retiring a remote branch, confirm that no active PR, task, release or recovery process relies on it. Preserve default, protected, active staging, release and recovery refs. For an approved cleanup, record the exact branch name and HEAD SHA, related PR, reason, and recovery command in the internal manifest. Verify the commit is reachable from the current base and use an explicit expected-HEAD lease. Work in small batches, skip ambiguous or changed refs, and verify the resulting refs and unchanged base after each batch.
 - Keep sensitive working notes and recovery manifests in internal documentation. Use public issue and PR descriptions for scope, dependencies and verified outcomes.
 
+## Trello acceptance and task closure
+
+- For all agents, owner acceptance of the completed task (for example, “всё ок”, “все ок”, “принято”, or “green” in the context of final acceptance) is also the instruction to update its corresponding card on the ProfiProfit | Product Backlog board in Trello (https://trello.com/b/PODvYED1/profiprofit-product-backlog). No separate reminder or confirmation to update Trello is needed.
+- Identify the matching card by its GitHub issue/PR reference or unambiguous task link. When all acceptance criteria and any required authorized release checks are complete, move the card to `Done · Принято` and mark it complete where supported. Keep the card and its history; do not archive or delete it. Record the linked GitHub issue/PR and concise verified outcome, and update the corresponding GitHub issue under the existing GitHub hygiene rules. For combined releases, update all accepted related cards individually.
+- An acknowledgement of a proposal, a partial fix, a staging checkpoint or an intermediate test does not close the overall task. If a production release is still required, keep the card open until the separately authorized release and verification are complete. Owner acceptance never bypasses staging or explicit production approval.
+- Verify the updated Trello status and report it alongside GitHub status. If the Trello integration is unavailable, the card cannot be identified uniquely, or the update fails, explicitly report that closure is pending; never claim it was completed or close unrelated cards. Reconcile the pending update once access is available.
+
 ## UI changes
 
 Before changing any interface, read [ProfiProfit Design System](docs/design-system.md). Treat it as the shared visual contract for the teacher dashboard, student cabinet, Classroom, lesson builder, homework, administration and System Health.
