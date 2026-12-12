@@ -314,9 +314,13 @@ function touch(source,target){
  check(pending.textContent.includes('Optional A')&&pending.querySelector('.mb-reserve-preview-include'),'teacher-only reserve action missing');
  check(pending.closest('.mb-student-body')?.getAttribute('data-reserve-pending')==='true','reserve body does not carry pending surface state');
  check(pending.querySelector('.mb-reserve-preview-include')?.textContent==='Show to student','reserve action label missing');
+ check(pending.querySelector('.mb-reserve-preview-include svg path'),'reserve action puzzle icon missing');
+ check([...pending.children].filter(el=>!el.classList.contains('mb-reserve-preview-bar')).every(el=>Number(getComputedStyle(el).opacity)===.52),'pending reserve content not uniformly faded');
+ check(getComputedStyle(pending.querySelector('.mb-reserve-preview-bar')!).opacity==='1'&&getComputedStyle(pending.querySelector('.mb-reserve-preview-include')!).opacity==='1','reserve action unintentionally faded');
  pending.querySelector<HTMLButtonElement>('.mb-reserve-preview-include').click();
  await until(()=>holder.querySelector('[data-preview-element="optional"]:not([data-preview-reserve])'),'include changed current exercise or did not clear pending style');
  check(!holder.querySelector('.mb-student-body[data-reserve-pending=true]'),'included reserve retained pending surface state');
+ check(getComputedStyle(holder.querySelector('[data-preview-element="optional"]>.mb-preview-instruction')!).opacity==='1','included reserve title remained faded');
  check(JSON.stringify(reservePlan)===sourceBefore,'include wrote source');
  mount(<ExercisePreview key="reserve-preview-reopen" plan={reservePlan} selected="optional" scopeKey="fixture:preview-workspace:reserve-reopen" onBack={()=>{}}/>);
  await until(()=>holder.querySelector('[data-preview-element="optional"][data-preview-reserve="true"]'),'local preview inclusion persisted unexpectedly');

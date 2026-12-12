@@ -814,11 +814,13 @@ dialog.mb-media-picker .mb-media-upload-tip{color:var(--muted)}
 .mb-builder.mb-student-preview .mb-reserve-preview-bar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin:6px 0 12px;color:var(--muted,#62616e);font-size:13px;font-weight:600;min-width:0}
 .mb-builder.mb-student-preview .mb-student-body[data-reserve-pending=true]{background:color-mix(in srgb,var(--card,#fff) 90%,var(--ink,#252235) 10%)}
 .mb-builder.mb-student-preview .mb-reserve-preview-bar>span{white-space:nowrap}
-.mb-builder.mb-student-preview .mb-reserve-preview-bar .mb-reserve-preview-include{min-height:32px;padding:4px 12px;width:auto;max-width:100%;white-space:normal;background:var(--pp-action-mustard,#A66B00)!important;border-color:var(--pp-action-mustard,#A66B00)!important;color:var(--pp-action-mustard-ink,#fff)!important}
+.mb-builder.mb-student-preview .mb-reserve-preview-bar .mb-reserve-preview-include{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:32px;padding:4px 12px;width:auto;max-width:100%;white-space:normal;background:var(--pp-action-mustard,#A66B00)!important;border-color:var(--pp-action-mustard,#A66B00)!important;color:var(--pp-action-mustard-ink,#fff)!important}
 .mb-builder.mb-student-preview .mb-reserve-preview-bar .mb-reserve-preview-include:hover{background:var(--pp-action-mustard-hover,#8C5900)!important;border-color:var(--pp-action-mustard-hover,#8C5900)!important}
 .mb-builder.mb-student-preview .mb-reserve-preview-bar .mb-reserve-preview-include:focus-visible{outline:2px solid var(--pp-control-focus-ring,#7953a6);outline-offset:2px}
-.mb-builder.mb-student-preview .mb-combined-element[data-preview-reserve=true]>.mb-preview-instruction{color:var(--muted,#62616e)!important}
-html[data-theme=dark] .mb-builder.mb-student-preview .mb-combined-element[data-preview-reserve=true]>.mb-preview-instruction,html[data-theme=dark] .mb-builder.mb-student-preview .mb-reserve-preview-bar{color:#b9afc7!important}
+/* Fade all authored content and exercise controls, but never the reserve action or navigation. */
+.mb-builder.mb-student-preview .mb-combined-element[data-preview-reserve=true]>:not(.mb-reserve-preview-bar){opacity:.52;filter:saturate(.35)}
+.mb-builder.mb-student-preview .mb-reserve-preview-bar .mb-reserve-preview-include>svg{flex:0 0 17px}
+html[data-theme=dark] .mb-builder.mb-student-preview .mb-reserve-preview-bar{color:#b9afc7!important}
 .mb-builder.mb-student-preview .mb-preview-progress button[data-preview-reserve=true]{border:1px dashed currentColor!important;background:transparent!important;color:var(--muted,#62616e)!important}
 .mb-builder.mb-student-preview .mb-preview-progress button[data-preview-reserve=true].current{border:2px solid var(--purple,#7953b0)!important}
 html[data-theme=dark] .mb-builder.mb-student-preview .mb-preview-progress button[data-preview-reserve=true]{color:#b9afc7!important}

@@ -6,6 +6,7 @@ import {useLayoutEffect,useRef,useState,type ReactNode} from 'react';
 import type {Block,Plan} from '../planning/model';
 import {ui,t} from '../i18n';
 import {exerciseVisibility,type ExerciseVisibility} from '../planning/reservePreview';
+import {ReserveIcon} from './ReserveIcon';
 import './materialStructureDnd.css';
 
 type Drag={kind:'section'|'exercise';id:string};
@@ -19,7 +20,7 @@ type Props={
  onAssignHomework:(stage:string)=>void;
 };
 
-function VisibilityIcon({value}:{value:ExerciseVisibility}){return <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">{value==='reserve'?<path d="M3 5h6V4a3 3 0 0 1 6 0v1h6v5h-1a3 3 0 0 0 0 6h1v5h-6v-1a3 3 0 0 0-6 0v1H3v-6h1a3 3 0 0 0 0-6H3Z"/>:value==='hidden'?<><path d="m3 3 18 18M10.6 10.6a2 2 0 0 0 2.8 2.8M9 5.4A10 10 0 0 1 12 5c6 0 10 7 10 7a17 17 0 0 1-3.1 3.8M6.1 6.1C3.5 8.1 2 12 2 12s4 7 10 7a10 10 0 0 0 4.1-.9"/></>:<><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></>}</svg>;}
+function VisibilityIcon({value}:{value:ExerciseVisibility}){if(value==='reserve')return <ReserveIcon/>;return <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">{value==='hidden'?<><path d="m3 3 18 18M10.6 10.6a2 2 0 0 0 2.8 2.8M9 5.4A10 10 0 0 1 12 5c6 0 10 7 10 7a17 17 0 0 1-3.1 3.8M6.1 6.1C3.5 8.1 2 12 2 12s4 7 10 7a10 10 0 0 0 4.1-.9"/></>:<><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></>}</svg>;}
 function Grip(){return <svg aria-hidden="true" width="14" height="20" viewBox="0 0 14 20" fill="currentColor"><circle cx="4" cy="5" r="1.4"/><circle cx="10" cy="5" r="1.4"/><circle cx="4" cy="10" r="1.4"/><circle cx="10" cy="10" r="1.4"/><circle cx="4" cy="15" r="1.4"/><circle cx="10" cy="15" r="1.4"/></svg>;}
 
 /** Mount action menus outside the scrolling structure panel so neither edge can clip them. */
