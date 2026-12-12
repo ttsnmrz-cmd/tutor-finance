@@ -6,8 +6,8 @@ import {blankStatement} from './TrueFalseExercise';
 import {isImageGap,isVocabularyList,isMultipleChoice,isInlineChoice,isColumns,isSentence,isTypedGap,isLetters,isGallery,isImageLabeling,blankChoiceQuestion,type BuilderExerciseType} from './choiceData';
 import type {Block,Plan,Stage} from '../planning/model';
 
-export function addSection(plan:Plan,name:string):{plan:Plan;section:Stage}{
- const section:Stage={id:crypto.randomUUID(),name,purpose:'',minutes:0,notes:'',reflection:false,homework:name.trim().toLowerCase()==='homework'};
+export function addSection(plan:Plan,name:string,homework=name.trim().toLowerCase()==='homework'):{plan:Plan;section:Stage}{
+ const section:Stage={id:crypto.randomUUID(),name,purpose:'',minutes:0,notes:'',reflection:false,homework};
  return {plan:{...plan,stages:[...plan.stages,section]},section};
 }
 export function addExercise(plan:Plan,stage:string,type:BuilderExerciseType,title:string):{plan:Plan;block:Block}{

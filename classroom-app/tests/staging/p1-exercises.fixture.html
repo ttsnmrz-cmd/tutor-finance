@@ -1615,6 +1615,18 @@ try{
    flushSync(()=>actions.querySelector('button.primary').click());
    check(part.querySelector('.mb-vocab-columns'),'return to vocabulary list failed');
   }
+  const beforeVocabularyUrl=location.href;
+  try{
+   history.replaceState(null,'',location.pathname+'?token=00000000-0000-4000-8000-000000000033');
+   mount(React.createElement(ExercisePreview,{key:'vocab-student-actions',plan:plan(vocab),selected:vocab.id,scopeKey:'vocab-student-actions',studentMode:true,onBack:()=>{}}));
+   const actions=await waitFor(()=>holder.querySelector('.mb-vocab-trainer-launch:has(.mb-vocab-import)'),'student vocabulary import button missing');
+   const body=actions.closest('.mb-student-body');
+   body.style.width='760px';
+   const add=actions.querySelector('.mb-vocab-import').getBoundingClientRect(),practice=actions.querySelector('button.primary').getBoundingClientRect(),row=actions.getBoundingClientRect();
+   check(Math.abs(add.top-practice.top)<=2&&practice.left-add.right>=0&&practice.left-add.right<=12&&Math.abs(row.right-practice.right)<=2,'student vocabulary buttons must be adjacent and right aligned');
+   body.style.width='360px';
+   check(actions.scrollWidth<=actions.clientWidth+1,'student vocabulary buttons overflow on mobile');
+  }finally{history.replaceState(null,'',beforeVocabularyUrl);}
   const untitled={...vocab,title:''};
   mount(React.createElement(ExercisePreview,{key:'untitled-vocab',plan:plan(untitled),selected:untitled.id,scopeKey:'untitled-vocab',onBack:()=>{}}));
   check(!holder.querySelector('.mb-combined-element h2.mb-preview-instruction')&&holder.querySelector('.mb-vocab-trainer-launch button.primary'),'untitled vocabulary lost actions or gained heading');

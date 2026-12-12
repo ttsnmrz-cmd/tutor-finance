@@ -204,7 +204,7 @@ html[data-theme=dark] #pp-vocabulary-dialog .pp-vocabulary-ipa-lookup[data-missi
 #pp-vocabulary-dialog .pp-vocabulary-ipa-error{position:absolute;inset-inline-end:39px;top:50%;transform:translateY(-50%);z-index:3;white-space:nowrap;pointer-events:none;background:var(--card-bg,#fff);border:1px solid var(--line,#ddd);border-radius:5px;padding:3px 6px;font-size:12px;line-height:1.2;color:#ad777c;}
 html[data-theme=dark] #pp-vocabulary-dialog .pp-vocabulary-ipa-error{color:#ffb4ab;}
 
-.mb-builder .mb-vocab-trainer-launch{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px;}
+ .mb-builder .mb-vocab-trainer-launch{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap;margin-bottom:12px;}
 .mb-builder .mb-vocab-trainer-launch>.mb-preview-instruction{margin:0;min-width:0;flex:1 1 auto;}
 .mb-builder .mb-vocab-trainer-launch>button.primary{margin-inline-start:auto;min-height:40px;padding:8px 16px!important;border-radius:10px!important;background:#4e2a84!important;color:#fff!important;border:1px solid #4e2a84!important;font-weight:650;cursor:pointer;}
 

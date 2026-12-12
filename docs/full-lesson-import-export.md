@@ -127,3 +127,5 @@ Could you **recline** (откинуть) your seat?
 Ученические API-проекции исключают приватные заметки, резервные копии преобразований и служебные метаданные импорта (`mediaRequests`, `inlineMediaSources`, `exchangeFiles`). Действительные медиафайлы и маркеры в видимом материале сохраняются. Полная информация об источниках остаётся в материалах преподавателя и в его экспорте.
 
 В редакторе вложенность маркированных и нумерованных списков меняется кнопками Increase/Decrease list indent или Tab / Shift+Tab внутри пункта списка. Если переход на другой уровень невозможен, Tab сохраняет обычную навигацию по элементам интерфейса.
+
+After a successful exercise import, the Builder selects the first newly appended block by its generated ID and expands the destination section. Failed saves retain the existing pending batch for retry without generating new IDs. Applies to ordinary and live-source Builder; does not itself append to the current live snapshot.

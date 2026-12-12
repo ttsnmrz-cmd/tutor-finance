@@ -2755,3 +2755,9 @@ html[data-theme] dialog.pp-homework-review[open] .pp-homework-review-actions>but
 .pp-homework-celebration{display:grid;justify-items:center;gap:8px;padding:24px 12px 28px;text-align:center;color:inherit;}
 .pp-homework-celebration svg{width:128px;height:96px;max-width:100%;display:block;}
 .pp-homework-celebration strong{font-size:20px;line-height:1.3;}
+
+/* Completed lessons use the visible shared status label, not a collapsed info disclosure. */
+html[data-theme] #student-live-material[data-compact-student-live] .pp-student-live-header [data-pp-live-status]:has(>.pp-live-readonly-status){flex:0 1 auto!important;width:auto!important;min-width:0!important;height:auto!important;max-width:100%;margin-inline-start:0!important;margin-inline-end:auto!important;justify-content:flex-start;}
+#student-live-material .pp-live-readonly-status,#student-live-material .pp-live-readonly-status :is(.mb-snapshot-toolbar,.mb-snapshot-save-state){display:flex;align-items:center;flex-wrap:wrap;gap:6px;min-width:0;max-width:100%;font-size:12px;}
+#student-live-material .pp-live-readonly-status [role=alert]{flex-basis:100%;overflow-wrap:anywhere;}
+#student-live-material .pp-live-readonly-status [role=alert] button{min-height:32px;max-width:100%;white-space:normal;}

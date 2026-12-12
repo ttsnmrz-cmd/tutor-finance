@@ -36,9 +36,9 @@ function fixture(source,rows=[],initial=[]){
  take('function publicCalendarTimeStatus(','function renderPublicStudentCalendar(')+
  take('const ppSecureStudentRpcNames=','async function initPublicStudent(')+
  take('function updatePublicJoinButton(','function studentPortalSidebar(');
- const api=new Function(...Object.keys(env),script+'\nreturn {start:startPublicJoinPolling,update:updatePublicJoinButton,join:ppCurrentJoinLesson,eligible:ppIsCurrentActiveLesson};')(...Object.values(env));
+ const api=new Function(...Object.keys(env),script+'\nreturn {start:startPublicJoinPolling,update:updatePublicJoinButton,join:ppCurrentJoinLesson,eligible:ppIsCurrentActiveLesson,status:publicCalendarTimeStatus};')(...Object.values(env));
  api.update();api.start('test-student');
- return {calls,button,timers,warnings,join:api.join,eligible:api.eligible,
+ return {calls,button,timers,warnings,join:api.join,eligible:api.eligible,status:api.status,
   server:rows=>serverRows=rows,
   hide:async value=>{doc.hidden=value;docEvents.visibilitychange?.();await flush();},
   online:async value=>{network.onLine=value;winEvents[value?'online':'offline']?.();await flush();},
@@ -60,6 +60,12 @@ async function runCases(source,base,assert){
  await near.advance(2999);assert.equal(near.button.disabled,true);
  await near.advance(1);assert.equal(near.button.disabled,false);assert.equal(near.button.title,'');assert.equal(near.calls.length,1);
  await near.advance(177000);assert.equal(near.calls.length,60,'near lesson remains fast');
+ const terminal=fixture(source,[row('12:10','conducted'),row('11:30','pending',2),row('12:30','pending',3),row('11:30','cancelled_free',4)],[live('completed',2),live('completed',3),live('completed',4)]);
+ assert.equal(terminal.status(row('12:10','conducted')),'conducted','early persisted completion must win over time');
+ assert.equal(terminal.status(row('11:30','conducted')),'conducted','persisted completion during scheduled interval must win');
+ assert.equal(terminal.status(row('11:30','pending',2)),'conducted','confirmed live completion overrides stale pending display');
+ assert.equal(terminal.status(row('12:30','pending',3)),'conducted','early live completion overrides stale future display');
+ assert.equal(terminal.status(row('11:30','cancelled_free',4)),'cancelled_free','explicit cancellation retains priority');
  const during=fixture(source,[row('11:30')]);await during.advance(9000);assert.equal(during.calls.length,3);
  const active=fixture(source,far,[live('active',1,false)]);await active.advance(9000);assert.equal(active.calls.length,3,'active session remains fast even outside schedule');
  active.server([live('completed')]);await active.advance(3000);assert.equal(active.calls.length,4);await active.advance(30000);assert.equal(active.calls.length,5,'completed distant lesson becomes idle');assert.equal(active.button.disabled,true,'completed material cannot be joined');assert.equal(active.button.hidden,false,'Join remains visible');
