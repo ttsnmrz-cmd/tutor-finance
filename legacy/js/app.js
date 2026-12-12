@@ -2689,6 +2689,11 @@ function showPublicLessonMaterial(data,studentId,lessonId){
    const key=JSON.stringify([sessionId,status]);
    if(reportedTerminalStatus===key)return;
    reportedTerminalStatus=key;
+   if(status==='completed'){
+     const id=String(lessonId),previous=publicStudentLiveStatuses.get(id);
+     publicStudentLiveStatuses.set(id,{...previous,calendar_lesson_id:lessonId,status:'completed',has_material:true});
+     renderPublicStudentCalendar();updatePublicJoinButton();
+   }
    sessionStorage.removeItem('pp-student-live-lesson');
    window.dispatchEvent(new CustomEvent('classroom:lesson-timer-status',{detail:{sessionId,status}}));
  }
@@ -2982,14 +2987,18 @@ function changePublicStudentWeek(offset){
 }
 
 function publicCalendarTimeStatus(l){
- if(!['pending','scheduled','conducted','completed'].includes(l.status))return l.status;
+ // Persisted terminal calendar status takes precedence over the planned time.
+ if(['conducted','completed'].includes(l.status))return 'conducted';
+ if(!['pending','scheduled'].includes(l.status))return l.status;
+ // A confirmed live completion may arrive before the cached calendar row refreshes.
+ if(publicStudentLiveStatuses.get(String(l.id))?.status==='completed')return 'conducted';
  const now=dateTimePartsInTimezone(new Date(),isValidTimezone(publicStudent?.timezone)?publicStudent.timezone:'Europe/Minsk');
  const stamp=(date,time)=>Date.parse(date+'T'+String(time||'00:00').slice(0,5)+':00Z');
  const start=stamp(l.date,l.time),current=stamp(now.date,now.time);
  if(!Number.isFinite(start)||!Number.isFinite(current))return l.status;
  if(current>=start+Number(l.duration||60)*60000)return 'conducted';
  if(current>=start)return 'in_progress';
- return ['conducted','completed'].includes(l.status)?l.status:'scheduled';
+ return 'scheduled';
 }
 function renderPublicStudentCalendar(lessonRows){
   if(Array.isArray(lessonRows))publicStudentCalendarLessons=lessonRows;

@@ -13,6 +13,7 @@ const plan={schemaVersion:1,title:'Fixture',stages:[{id:'s',name:'Practice',home
 const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 async function until(predicate,message,timeout=5000){const end=Date.now()+timeout;while(Date.now()<end){if(predicate())return;await sleep(40);}throw Error(message);}
 if(role){
+ if(role==='student'){const target=document.querySelector('#target');const shell=document.createElement('div');shell.id='student-live-material';shell.dataset.compactStudentLive='true';shell.innerHTML='<header class="pp-student-live-header"><div data-pp-live-status></div></header>';document.body.append(shell);shell.append(target);}
  setLanguage('en');window.confirm=()=>{throw Error('Unexpected manual confirmation');};
  setProfiProfitSupabase({channel:topic=>parent.fixtureChannel(topic),removeChannel:async channel=>channel.close(),rpc:(name,payload)=>parent.fixtureRpc(role,name,payload)});
  createRoot(document.querySelector('#target')).render(React.createElement(ExercisePreview,{plan,selected:'first',onBack:()=>{},scopeKey:role==='student'?'student:session:snapshot:learner':'live-snapshot:snapshot:learner',studentMode:role==='student',liveSessionId:'session',onFinished:()=>{parent.fixtureFinished=true;}}));
@@ -185,6 +186,8 @@ if(role){
   await until(()=>doc(teacher).querySelector('[data-focus-mode="true"]')&&doc(teacher).querySelector('.mb-preview-tools-row .mb-snapshot-readonly-pill'),'read-only status must stay on logo row with collapsed header');
   if(doc(teacher).querySelector('.mb-snapshot-toolbar'))throw Error('collapsed read-only header must not reserve a separate status row');
   if(!ackCalls||finishCalls!==1)throw Error('missing automatic acknowledgement or duplicate finish');
+  await until(()=>doc(student).querySelector('[data-pp-live-status] .pp-live-readonly-status .mb-snapshot-readonly-pill'),'student completed label must be visible directly in header',12000);
+  if(doc(student).querySelector('[data-pp-live-status] details'))throw Error('student read-only status must not use a disclosure');
   const savedRevision=state.revision;
   student.remove();teacher.remove();
   status='active';window.fixtureFinished=false;ack=null;
