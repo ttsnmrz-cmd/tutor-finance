@@ -13,3 +13,5 @@
 
 - Проверки: [доступ и администрирование](../../tests/platform-admin.test.cjs), [каталог SQL](../../tests/sql/platform-administration-directory.sql), [права Live SQL](../../tests/sql/platform-administration-live.sql), [регистрация](../../classroom-app/tests/pp416-registration-gate.test.mjs) и [ссылка ученика](../../tests/student-cabinet-link.test.cjs).
 - Проверьте другой аккаунт, блокировку, отзыв или смену токена, повторную регистрацию, отдельный административный доступ, актуализацию состояния текущей вкладки и Realtime. Соседи: кабинет ученика, Classroom, финансы, эксплуатация. Открытая проверка совместимости публичных UUID/PIN путей отмечена в [RPC-инвентаре](../platform-administration-rpc-inventory.md).
+
+- Candidate #467/#469: revision private functions are not exposed to anon/authenticated; public context and save RPC require authorized active teacher and owned live session. Staging SQL review and live authorization regression required before production.
