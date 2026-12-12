@@ -65,6 +65,7 @@ function ppRefreshCalendarTimeBadges(){
   const state=teacherCalendarTimeStatus(lesson);
   badge.className='status '+teacherCalendarStatusClass(state);
   badge.textContent=teacherCalendarStatusLabel(state);
+  badge.closest('.native-timed-event')?.classList.toggle('is-completed',state==='conducted');
  }
 }
 let ppCurrentHourTimer;
@@ -77,6 +78,9 @@ function ppHighlightCurrentHour(){
  const active=hour>=7&&hour<23&&Array.from(c.querySelectorAll('.native-day-track')).some(t=>t.dataset.date===today);
  const top=(hour-7)*72;
  for(const track of c.querySelectorAll('.native-day-track')){
+  const isToday=track.dataset.date===today;
+  track.classList.toggle('is-today-column',isToday);
+  track.parentElement?.querySelector('.calendar-day-heading')?.classList.toggle('is-today',isToday);
   let band=track.querySelector('.pp-current-hour-band');
   if(!active){band?.remove();continue;}
   if(!band){band=document.createElement('div');band.className='pp-current-hour-band';band.setAttribute('aria-hidden','true');band.style.cssText='position:absolute;left:0;right:0;height:72px;box-sizing:border-box;pointer-events:none;background:rgba(137,105,192,.16);border-top:1px solid rgba(137,105,192,.65);border-bottom:1px solid rgba(137,105,192,.65)';track.prepend(band);}
@@ -121,9 +125,9 @@ function renderWeek(){
       const height=Math.max(48,Math.min(180,Number(l.duration||60)*pxPerHour/60-4));
       const comment=String(l.comment||'').trim();
       const cancelled=['rescheduled','cancelled_charge','cancelled_free'].includes(l.status);
-      return '<button type="button" style="top:'+top+'px;height:'+height+'px" onclick="openCalendarLessonSummary(\''+esc(l.id)+'\')" class="calendar-event-card native-timed-event '+(height<64?'is-short ':'')+(cancelled?'is-cancelled':'')+'"><strong class="calendar-event-time">'+esc(displayTime(l.time))+'</strong><strong class="calendar-event-title" title="'+esc(lessonTitle(l))+'">'+esc(lessonTitle(l))+'</strong><span class="native-event-row native-event-details"><span class="calendar-event-meta">'+money(['cancelled_free','rescheduled'].includes(l.status)?0:lessonPriceTotal(l))+'</span><span data-calendar-status-id="'+esc(l.id)+'" class="status '+teacherCalendarStatusClass(l.displayStatus)+'">'+teacherCalendarStatusLabel(l.displayStatus)+'</span></span>'+(comment?'<span class="native-event-comment" title="'+esc(comment)+'">'+esc(comment)+'</span>':'')+'</button>';
+      return '<button type="button" style="top:'+top+'px;height:'+height+'px" onclick="openCalendarLessonSummary(\''+esc(l.id)+'\')" class="calendar-event-card native-timed-event '+(height<64?'is-short ':'')+(l.displayStatus==='conducted'?'is-completed ':'')+(cancelled?'is-cancelled':'')+'"><span class="native-event-time-row"><strong class="calendar-event-time">'+esc(displayTime(l.time))+'</strong><span class="calendar-event-source" hidden></span></span><strong class="calendar-event-title" title="'+esc(lessonTitle(l))+'">'+esc(lessonTitle(l))+'</strong><span class="native-event-row native-event-details"><span class="calendar-event-meta">'+money(['cancelled_free','rescheduled'].includes(l.status)?0:lessonPriceTotal(l))+'</span><span data-calendar-status-id="'+esc(l.id)+'" class="status '+teacherCalendarStatusClass(l.displayStatus)+'">'+teacherCalendarStatusLabel(l.displayStatus)+'</span></span>'+(comment?'<span class="native-event-comment" title="'+esc(comment)+'">'+esc(comment)+'</span>':'')+'</button>';
     }).join('');
-    return '<div class="native-day"><button type="button" class="calendar-day-heading '+(isToday?'is-today':'')+'" onclick="selectDay(\''+key+'\')"><span class="calendar-weekday">'+d.toLocaleDateString(lang,{weekday:'short'}).replace('.','')+'</span><span class="calendar-day-number">'+d.getDate()+'</span></button><div class="native-day-track" data-date="'+key+'" onclick="createLessonFromCalendarSlot(event,this)" style="height:'+((hourEnd-hourStart)*pxPerHour)+'px">'+cards+'</div></div>';
+    return '<div class="native-day"><button type="button" class="calendar-day-heading '+(isToday?'is-today':'')+'" onclick="selectDay(\''+key+'\')"><span class="calendar-weekday">'+d.toLocaleDateString(lang,{weekday:'short'}).replace('.','')+'</span><span class="calendar-day-number">'+d.getDate()+'</span></button><div class="native-day-track'+(isToday?' is-today-column':'')+'" data-date="'+key+'" onclick="createLessonFromCalendarSlot(event,this)" style="height:'+((hourEnd-hourStart)*pxPerHour)+'px">'+cards+'</div></div>';
   }).join('');
   c.className='native-week-calendar';
   c.innerHTML='<div class="native-week-head-spacer"></div>'+columns;

@@ -2120,13 +2120,36 @@ html[data-theme=dark] #lesson-modal [aria-invalid=true]{border-color:#d97575!imp
 
 /* Weekly teacher calendar: time, full-width name, price + status. Keep slot geometry. */
 #teacher-app #dashboard-calendar .native-timed-event{padding:4px 6px!important;gap:2px!important;justify-content:flex-start;box-sizing:border-box}
-#teacher-app #dashboard-calendar .native-timed-event>.calendar-event-time,
+#teacher-app #dashboard-calendar .native-timed-event>.native-event-time-row,
 #teacher-app #dashboard-calendar .native-timed-event>.calendar-event-title{display:block;width:100%;min-width:0;flex:0 0 auto;text-align:left;line-height:1.15!important;font-size:12px!important;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #teacher-app #dashboard-calendar .native-timed-event>.native-event-details{display:flex;flex-direction:row;align-items:center;justify-content:space-between;flex:0 0 auto;gap:3px;min-width:0;width:100%;line-height:1.15}
 #teacher-app #dashboard-calendar .native-timed-event .calendar-event-meta{flex:0 0 auto;font-size:10px!important;line-height:1.15!important}
 #teacher-app #dashboard-calendar .native-timed-event .status{max-width:100%;min-width:0;flex:0 1 auto;font-size:9px!important;line-height:1.15!important;padding:1px 4px!important;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #teacher-app #dashboard-calendar .native-timed-event.is-short{padding:2px 4px!important;gap:1px!important}
-#teacher-app #dashboard-calendar .native-timed-event.is-short>:is(.calendar-event-time,.calendar-event-title){font-size:10px!important;line-height:1.1!important}
+#teacher-app #dashboard-calendar .native-timed-event.is-short>:is(.native-event-time-row,.calendar-event-title){font-size:10px!important;line-height:1.1!important}
 #teacher-app #dashboard-calendar .native-timed-event.is-short .calendar-event-meta{font-size:9px!important}
 #teacher-app #dashboard-calendar .native-timed-event.is-short .status{font-size:8px!important;padding:1px 2px!important}
 #teacher-app #dashboard-calendar .native-timed-event.is-short .native-event-comment{display:none!important}
+
+/* Weekly calendar: secondary time, optional source icon, quieter completed cards and today column. */
+#teacher-app #dashboard-calendar .native-timed-event>.native-event-time-row{display:flex;align-items:center;justify-content:space-between;gap:3px;overflow:visible}
+#teacher-app #dashboard-calendar .native-timed-event .calendar-event-time{flex:0 1 auto;min-width:0;font-size:inherit!important;line-height:inherit!important;font-weight:650!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#teacher-app #dashboard-calendar .native-timed-event:not(.is-cancelled) .calendar-event-time,
+html[data-theme="dark"] #teacher-app #dashboard-calendar .native-timed-event:not(.is-cancelled) .calendar-event-time{color:#665b73!important}
+#teacher-app #dashboard-calendar .calendar-event-source{flex:0 0 auto;align-items:center;justify-content:center;width:12px;height:12px;line-height:1}
+#teacher-app #dashboard-calendar .calendar-event-source:not([hidden]){display:inline-flex}
+#teacher-app #dashboard-calendar .calendar-event-source[hidden]{display:none!important}
+#teacher-app #dashboard-calendar .calendar-event-source svg{width:100%;height:100%;display:block}
+#teacher-app #dashboard-calendar .native-timed-event.is-short .calendar-event-source{width:10px;height:10px}
+#teacher-app #dashboard-calendar .native-timed-event.is-completed:not(.is-cancelled),
+html[data-theme="dark"] #teacher-app #dashboard-calendar .native-timed-event.is-completed:not(.is-cancelled){background:#f0f3f1!important;border-left-color:#9bb8a4!important}
+#teacher-app #dashboard-calendar .native-timed-event.is-completed:not(.is-cancelled) .calendar-event-title,
+html[data-theme="dark"] #teacher-app #dashboard-calendar .native-timed-event.is-completed:not(.is-cancelled) .calendar-event-title{color:#51465c!important}
+#teacher-app #dashboard-calendar .native-day-track.is-today-column,
+html[data-theme="dark"] #teacher-app #dashboard-calendar .native-day-track.is-today-column{background-color:rgba(137,105,192,.12)!important;box-shadow:inset 1px 0 rgba(137,105,192,.28),inset -1px 0 rgba(137,105,192,.28)}
+html[data-theme="dark"] #teacher-app #dashboard-calendar .native-day-track.is-today-column{background-color:#40334f!important}
+#teacher-app #dashboard-calendar .calendar-day-heading.is-today,
+html[data-theme="dark"] #teacher-app #dashboard-calendar .calendar-day-heading.is-today{background-color:#eee8f5!important}
+html[data-theme="dark"] #teacher-app #dashboard-calendar .calendar-day-heading.is-today{background-color:#48385d!important}
+#teacher-app #dashboard-calendar .calendar-day-heading.is-today .calendar-day-number,
+html[data-theme="dark"] #teacher-app #dashboard-calendar .calendar-day-heading.is-today .calendar-day-number{background:#72539f;color:#fff!important}
