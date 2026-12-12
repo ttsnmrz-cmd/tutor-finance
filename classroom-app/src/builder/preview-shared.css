@@ -702,3 +702,10 @@ dialog.pp-finish-lesson-loader::backdrop{background:rgba(20,16,30,.48);}
 /* Explicit author selection; transient attribute is stripped by sanitizeHtml. */
 .mb-builder .mb-rich-input [data-answer-field]{cursor:pointer;}
 .mb-builder .mb-rich-input [data-answer-field][data-answer-selected="true"]{outline:2px solid #9262CE;outline-offset:1px;background:rgba(146,98,206,.12);}
+
+/* Selected answer marker: direct size buttons outside contentEditable, no
+   dependency on the formatting menu or browser text selection. */
+.mb-builder .mb-selected-answer-sizes{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin:0 0 8px;padding:4px 8px;border:1px solid var(--line,#ded6e8);border-radius:8px;font-size:13px;color:var(--ink,#30213e);background:var(--card,#fff);}
+.mb-builder .mb-selected-answer-sizes>button{width:auto;min-height:28px;padding:3px 9px;border:1px solid var(--line,#ded6e8);border-radius:6px;font-size:13px;font-weight:600;background:transparent;color:inherit;}
+.mb-builder .mb-selected-answer-sizes>button[aria-pressed=true]{border-color:#9262CE;background:rgba(146,98,206,.16);}
+.mb-builder .mb-rich-input [data-answer-selected=true]::selection{background:transparent;color:transparent;}
