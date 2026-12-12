@@ -1,4 +1,5 @@
 import {createContext,useContext,useState,type Dispatch,type SetStateAction} from 'react';
+import {unitWasChecked} from './checkFeedback';
 import type {AnswerIntent} from './sharedAnswerQueue';
 import type {VocabularySource} from './vocabularyCapture';
 export type LiveAnswerContextValue={vocabularySource?:VocabularySource;homeworkAssignmentId?:string;student:boolean;shuffleSeed?:string;enabled:boolean;review?:boolean;readOnly?:boolean;values:Record<string,unknown>;send:(key:string,value:unknown)=>void;reset?:(blockId:string)=>void;submitIntent?:(intent:AnswerIntent,deferText?:boolean)=>void;checkBlock?:(block:string)=>void;checkedBlocks?:ReadonlySet<string>};
@@ -23,6 +24,12 @@ export function useLiveAnswer<T>(key:string,initial:T|(()=>T)):[T,Dispatch<SetSt
  return [value,update];
 }
 
+/** Per-unit feedback survives edits to other units; full Check flag controls the score. */
+export function useCheckedUnit(block:string,field:string,checked:boolean){
+ const context=useContext(LiveAnswerContext);
+ return (unit:string|number)=>unitWasChecked(context?.values||{},block,field,unit,checked);
+}
+
 type IntentWithoutBlock<T=AnswerIntent>=T extends AnswerIntent?Omit<T,'block'>:never;
 /** Explicit event intent in shared lessons; untouched fallback for preview/homework/legacy. */
 export function useAnswerIntent(block:string){
@@ -32,7 +39,8 @@ export function useAnswerIntent(block:string){
   if(context?.enabled&&context.submitIntent){
    const instructionScope=block.endsWith(':instructions');
    context.submitIntent(instructionScope&&intent.kind==='scalar'?{...intent,block:block.slice(0,-':instructions'.length),field:'instructions:'+intent.field}:{...intent,block} as AnswerIntent,deferText);
-  }else fallback();
+  }else if(intent.kind==='reset'&&context?.enabled&&context.reset)context.reset(block);
+  else fallback();
  };
 }
 

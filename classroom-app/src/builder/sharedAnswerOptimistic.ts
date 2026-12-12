@@ -1,3 +1,4 @@
+import {retainCheckFeedback} from './checkFeedback';
 import type {ProgressState} from './snapshotProgress';
 import type {AnswerIntent,QueuedAnswer} from './sharedAnswerQueue';
 
@@ -11,18 +12,19 @@ export function optimisticAnswerState(confirmed:ProgressState,pending:readonly Q
   const i:AnswerIntent=op.intent,b=i.block,a=state.answers;
   if(i.kind==='navigate'){state.position=b;continue;}
   if(i.kind==='pass'){if(!state.passed.includes(b))state.passed.push(b);continue;}
+  const before={...a};
   delete a[b+':checked'];delete a[b+':imageGapChecked'];
   if(i.kind==='reset'){
    for(const k of Object.keys(a))if(k.startsWith(b+':'))delete a[k];
    a[b+':reset-epoch']=op.id;continue;
   }
   const key=b+':'+i.field;
-  if(i.kind==='scalar'){a[key]=i.value;continue;}
+  if(i.kind==='scalar'){a[key]=i.value;state.answers=retainCheckFeedback(before,a,b,i.field);delete state.answers[b+':checked'];delete state.answers[b+':imageGapChecked'];continue;}
   if(i.kind==='move'){
    const source=a[key]??i.initial;
    if(!Array.isArray(source)||!source.includes(i.item)||i.before!==null&&!source.includes(i.before)||i.before===i.item)continue;
    const seq=source.filter(x=>x!==i.item),index=i.before===null?seq.length:seq.indexOf(i.before);
-   seq.splice(index,0,i.item);a[key]=seq;continue;
+   seq.splice(index,0,i.item);a[key]=seq;state.answers=retainCheckFeedback(before,a,b,i.field);delete state.answers[b+':checked'];delete state.answers[b+':imageGapChecked'];continue;
   }
   const old=a[key];
   const map:Record<string,unknown>=old&&typeof old==='object'&&!Array.isArray(old)?{...old as Record<string,unknown>}:{};
@@ -41,10 +43,11 @@ export function optimisticAnswerState(confirmed:ProgressState,pending:readonly Q
    map[i.item]=i.value;
   }else map[i.item]=i.value;
   a[key]=map;
+  state.answers=retainCheckFeedback(before,a,b,i.field);delete state.answers[b+':checked'];delete state.answers[b+':imageGapChecked'];
   if((i.kind==='place'||i.kind==='remove')&&i.exclusive==='value'&&i.field==='answers'){
    const order=a[b+':match-order'];
    const next=(Array.isArray(order)?order:[]).filter(x=>Object.hasOwn(map,String(x))&&String(x)!==i.item);
-   if(i.kind==='place')next.push(Number(i.item));a[b+':match-order']=next;
+   if(i.kind==='place')next.push(Number(i.item));state.answers[b+':match-order']=next;
   }
  }
  return state;
