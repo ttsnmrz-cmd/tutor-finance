@@ -201,7 +201,7 @@ test('private #384 SQL transaction: atomic edits, receipts, replay, permissions 
  // Shared presentation hotfix, both roles, stale Check, independent edits and media.
  await db.exec(await readFile(new URL('../../legacy/supabase/drafts/20261207_pp384_shared_presentation.sql',import.meta.url),'utf8'));
  await db.exec(await readFile(new URL('../../legacy/supabase/drafts/pp527_persistent_check_feedback.sql',import.meta.url),'utf8'));
- for(const role of ['anon','authenticated'])assert.equal(await query("SELECT has_function_privilege($1,'public.pp527_retain_check_feedback(jsonb,jsonb,text,text)','EXECUTE') AS value",[role]),false);
+ for(const role of ['anon','authenticated'])assert.equal(await query("SELECT has_function_privilege($1,'public.pp527_retain_check_feedback(jsonb,jsonb,text,text,text)','EXECUTE') AS value",[role]),false);
  const publish=(writer,observed,block,kind='check',id=null,value=null,key=token,learner=student)=>query(
   'SELECT public.pp384_publish_presentation($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) AS value',
   [session,snapshot,learner,key,writer,observed.revision,observed.permit,block,kind,id,value]);

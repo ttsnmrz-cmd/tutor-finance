@@ -37,3 +37,9 @@ test('whole ordering sequence is a single unit',()=>{
  assert.equal(checked(next,'$sequence','order'),false);
  assert.equal(next['b:checked'],false);
 });
+
+test('coalesced shared text edit returning to original value remains neutral',()=>{
+ const s=write({'b:answers':{a:'tea',b:'coffee'}},'b:checked',true);
+ const next=retainCheckFeedback(s,{'b:answers':{a:'tea',b:'coffee'}},'b','answers','a');
+ assert.equal(checked(next,'a'),false);assert.equal(checked(next,'b'),true);
+});

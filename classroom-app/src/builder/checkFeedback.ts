@@ -28,12 +28,15 @@ function equal(a:unknown,b:unknown):boolean{
 }
 /** Invalidate all changed units, including displaced items. Never restore a
  * dirty unit merely because its answer was changed back. */
-export function retainCheckFeedback(before:Values,after:Values,block:string,field:string):Values{
+export function retainCheckFeedback(before:Values,after:Values,block:string,field:string,touched?:string):Values{
  if(!fields.has(field))return after;
  const feedback=read(before,block);if(!feedback)return after;
  const a=before[block+':'+field],b=after[block+':'+field];
  const x=map(a),y=map(b);
  const changed=field==='order'?(equal(a,b)?[]:['$sequence']):Array.from(new Set([...Object.keys(x),...Object.keys(y)])).filter(k=>Object.hasOwn(x,k)!==Object.hasOwn(y,k)||!equal(x[k],y[k]));
+ // A coalesced shared set is an explicit edit even if its final value
+ // matches the confirmed value. Never restore its previous feedback.
+ if(touched!==undefined&&!changed.includes(touched))changed.push(touched);
  const dirty={...feedback.dirty,[field]:{...map(feedback.dirty[field]),...Object.fromEntries(changed.map(k=>[k,true]))}};
  return {...after,[key(block)]:{version:1,dirty},...(changed.length?Object.fromEntries(flags.map(f=>[block+':'+f,false])):{})};
 }

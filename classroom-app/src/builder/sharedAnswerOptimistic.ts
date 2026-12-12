@@ -43,7 +43,7 @@ export function optimisticAnswerState(confirmed:ProgressState,pending:readonly Q
    map[i.item]=i.value;
   }else map[i.item]=i.value;
   a[key]=map;
-  state.answers=retainCheckFeedback(before,a,b,i.field);delete state.answers[b+':checked'];delete state.answers[b+':imageGapChecked'];
+  state.answers=retainCheckFeedback(before,a,b,i.field,i.kind==='set'?i.item:undefined);delete state.answers[b+':checked'];delete state.answers[b+':imageGapChecked'];
   if((i.kind==='place'||i.kind==='remove')&&i.exclusive==='value'&&i.field==='answers'){
    const order=a[b+':match-order'];
    const next=(Array.isArray(order)?order:[]).filter(x=>Object.hasOwn(map,String(x))&&String(x)!==i.item);

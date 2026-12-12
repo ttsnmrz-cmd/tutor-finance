@@ -37,6 +37,12 @@ export function useAnswerIntent(block:string){
  return (intent:IntentWithoutBlock,fallback:()=>void,deferText=false)=>{
   if(context?.readOnly)return;
   if(context?.enabled&&context.submitIntent){
+   // Do not enqueue an unchanged choice; text coalescing still records
+   // a real edit that returns to the confirmed value before flush.
+   if(intent.kind==='set'){
+    const current=context.values[block+':'+intent.field];
+    if(current&&typeof current==='object'&&!Array.isArray(current)&&Object.hasOwn(current,intent.item)&&JSON.stringify((current as Record<string,unknown>)[intent.item])===JSON.stringify(intent.value))return;
+   }
    const instructionScope=block.endsWith(':instructions');
    context.submitIntent(instructionScope&&intent.kind==='scalar'?{...intent,block:block.slice(0,-':instructions'.length),field:'instructions:'+intent.field}:{...intent,block} as AnswerIntent,deferText);
   }else if(intent.kind==='reset'&&context?.enabled&&context.reset)context.reset(block);

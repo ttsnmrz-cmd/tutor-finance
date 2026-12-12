@@ -2,7 +2,7 @@
 -- reducer and publisher definitions (including parallel compatible changes).
 BEGIN;
 SET LOCAL lock_timeout='5s';
-CREATE FUNCTION public.pp527_retain_check_feedback(p_before jsonb,p_after jsonb,p_block text,p_field text)
+CREATE FUNCTION public.pp527_retain_check_feedback(p_before jsonb,p_after jsonb,p_block text,p_field text,p_touched text)
 RETURNS jsonb LANGUAGE plpgsql IMMUTABLE SECURITY INVOKER SET search_path='' AS $$
 DECLARE
  meta jsonb:=p_before->(p_block||':check-feedback');
@@ -29,18 +29,19 @@ BEGIN
    dirty:=jsonb_set(dirty,ARRAY[item],'true'::jsonb,true);
   END LOOP;
  END IF;
+ IF p_touched IS NOT NULL THEN dirty:=jsonb_set(dirty,ARRAY[p_touched],'true'::jsonb,true); END IF;
  meta:=jsonb_set(meta,ARRAY['dirty',p_field],dirty,true);
  RETURN jsonb_set(p_after,ARRAY[p_block||':check-feedback'],meta,true);
 END;
 $$;
-REVOKE ALL ON FUNCTION public.pp527_retain_check_feedback(jsonb,jsonb,text,text) FROM PUBLIC,anon,authenticated;
+REVOKE ALL ON FUNCTION public.pp527_retain_check_feedback(jsonb,jsonb,text,text,text) FROM PUBLIC,anon,authenticated;
 DO $patch$
 DECLARE target regprocedure; original text; anchor text; replacement text;
 BEGIN
  target:='public.pp384_reduce_answer_op(jsonb,jsonb,bigint,bigint,jsonb,boolean)'::regprocedure;
  original:=pg_get_functiondef(target);
  anchor:=$a$ IF kind NOT IN ('navigate','pass') THEN answers:=answers-(b||':checked')-(b||':imageGapChecked'); END IF;$a$;
- replacement:=$a$ IF kind NOT IN ('navigate','pass','reset') THEN answers:=public.pp527_retain_check_feedback(original_state->'answers',answers,b,f); END IF;
+ replacement:=$a$ IF kind NOT IN ('navigate','pass','reset') THEN answers:=public.pp527_retain_check_feedback(original_state->'answers',answers,b,f,CASE WHEN kind='set' THEN item END); END IF;
  IF kind NOT IN ('navigate','pass') THEN answers:=answers-(b||':checked')-(b||':imageGapChecked'); END IF;$a$;
  IF length(original)-length(replace(original,anchor,''))<>length(anchor) THEN RAISE EXCEPTION 'Check feedback: reducer source drift'; END IF;
  EXECUTE replace(original,anchor,replacement);
