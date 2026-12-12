@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { stripTypeScriptTypes } from 'node:module';
 import { test } from 'node:test';
 
-const source=readFileSync(new URL('../legacy/supabase/functions/notify-student-balance/index.ts',import.meta.url),'utf8').replace(/^import .*;\r?\n/m,'');
+const source=readFileSync(new URL('../legacy/supabase/functions/notify-student-balance/index.ts',import.meta.url),'utf8').replace(/\r\n/g,'\n').replace(/^import .*;\n/m,'');
 const prior=source.replace(/        \/\/ An explicit nonpositive lesson or member price[^\n]*\n[^\n]*\n[^\n]*\n\n/,'');
 assert.notEqual(source,prior);
 const start=new Date('2026-12-10T12:00Z').valueOf();

@@ -1,10 +1,18 @@
+create table public.students(id uuid primary key, teacher_id uuid not null, price numeric);
+insert into public.students values
+ ('00000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000099',20),
+ ('00000000-0000-0000-0000-000000000005','00000000-0000-0000-0000-000000000099',20);
+
 create table public.lessons (
- id bigint primary key, student_id uuid, group_id bigint, teacher_id uuid,
+ id bigint primary key, student_id uuid, group_id bigint, teacher_id uuid default '00000000-0000-0000-0000-000000000099',
  date date, time text, duration int, timezone text, status text, price numeric
 );
 create table public.lesson_members (
  lesson_id bigint references public.lessons(id) on delete cascade, student_id uuid,
  price numeric, charged boolean, attendance_status text
+);
+create table public.telegram_balance_notifications (
+ lesson_id bigint, student_id uuid, recipient_type text, primary key(lesson_id,student_id,recipient_type)
 );
 create table public.telegram_balance_processed_events (
  lesson_id bigint, student_id uuid, primary key (lesson_id,student_id)
@@ -97,7 +105,98 @@ do $$ begin
  if not pp_balance_queue.has_due_work() then raise exception 'Corrected price/date not due'; end if;
  delete from public.lessons where id=6;
 end $$;
+insert into public.lessons(id,student_id,date,status)
+values (8,'00000000-0000-0000-0000-000000000001',current_date-1,'conducted');
+do $$
+begin
+  update public.students set price=0 where id='00000000-0000-0000-0000-000000000001';
+  if exists(select from pp_balance_queue.events where lesson_id=8) then
+    raise exception 'Nonpositive fallback was queued';
+  end if;
+  update public.students set price=25 where id='00000000-0000-0000-0000-000000000001';
+  if not exists(select from pp_balance_queue.event_status where lesson_id=8 and status='ready') then
+    raise exception 'Corrected student price was not captured';
+  end if;
+  update pp_balance_queue.events set expires_at=statement_timestamp()-interval '1 second' where lesson_id=8;
+  if not exists(select from pp_balance_queue.event_status where lesson_id=8 and status='expired')
+     or pp_balance_queue.has_due_work() then raise exception 'Expired row is not observable or can dispatch'; end if;
+end $$;
+
+-- Count enqueue calls, with no network or credentials in the fixture.
+create table public.dispatch_probe(calls integer);
+do $$
+declare command text := 'insert into public.dispatch_probe values (1)';
+begin
+ if pp_balance_queue.dispatch_due(command) then raise exception 'Expired-only tick enqueued'; end if;
+ insert into public.lessons (id,student_id,date,time,timezone,status,price)
+ values(10,'00000000-0000-0000-0000-000000000001',current_date+1,'23:00','UTC','conducted',20);
+ if pp_balance_queue.dispatch_due(command) then raise exception 'Future-only tick enqueued'; end if;
+ update public.lessons set date=current_date-1 where id=10;
+ if not pp_balance_queue.dispatch_due(command) then raise exception 'Ready tick did not enqueue'; end if;
+ perform pp_balance_queue.claim_next();
+ if pp_balance_queue.dispatch_due(command) then raise exception 'Leased-only tick enqueued'; end if;
+ update pp_balance_queue.events set lease_until=statement_timestamp()-interval '1 second' where lesson_id=10;
+ if not pp_balance_queue.dispatch_due(command) then raise exception 'Expired lease did not wake dispatcher'; end if;
+ if (select count(*) from public.dispatch_probe) <> 2 then raise exception 'Wrong enqueue count'; end if;
+ if has_function_privilege('service_role','pp_balance_queue.dispatch_due(text)','execute')
+ or has_function_privilege('anon','pp_balance_queue.dispatch_due(text)','execute') then raise exception 'Dispatcher exposed to API'; end if;
+end $$;
+
+do $$
+declare
+  student constant uuid := '00000000-0000-0000-0000-000000000001';
+  lease record;
+  student_attempt uuid;
+  teacher_attempt uuid;
+  retry_attempt uuid;
+begin
+  select * into lease from pp_balance_queue.claim_next();
+  student_attempt := pp_balance_queue.begin_delivery(10,lease.version,lease.lease_token,student,'student');
+  teacher_attempt := pp_balance_queue.begin_delivery(10,lease.version,lease.lease_token,student,'teacher');
+  if student_attempt is null or teacher_attempt is null then raise exception 'Missing per-recipient reservation'; end if;
+  if not pp_balance_queue.resolve_delivery(teacher_attempt,'rejected') then raise exception 'Cannot mark known rejection'; end if;
+  update pp_balance_queue.events set lease_until=statement_timestamp()-interval '1 second' where lesson_id=10;
+  select * into lease from pp_balance_queue.claim_next();
+  if pp_balance_queue.begin_delivery(10,lease.version,lease.lease_token,student,'student') is not null then
+    raise exception 'Ambiguous send was retried';
+  end if;
+  retry_attempt := pp_balance_queue.begin_delivery(10,lease.version,lease.lease_token,student,'teacher');
+  if retry_attempt is null or retry_attempt=teacher_attempt
+     or pp_balance_queue.resolve_delivery(teacher_attempt,'confirmed') then raise exception 'Retry attempt not fenced'; end if;
+  if not pp_balance_queue.resolve_delivery(student_attempt,'confirmed')
+     or not pp_balance_queue.resolve_delivery(retry_attempt,'confirmed') then raise exception 'Cannot acknowledge current attempts'; end if;
+  if pp_balance_queue.begin_delivery(10,lease.version,lease.lease_token,student,'teacher') is not null then
+    raise exception 'Confirmed send was retried';
+  end if;
+end $$;
+
+\if :{?test_cron}
+create extension pg_cron;
+delete from public.lessons where id=10;
+truncate public.dispatch_probe;
+select cron.schedule('pp497-isolated-test','1 second',
+  $$select pp_balance_queue.dispatch_due('insert into public.dispatch_probe values (1)')$$);
+select pg_sleep(4.2);
+do $$ begin
+  if (select count(*) from cron.job_run_details where status='succeeded') < 2
+     or exists(select from public.dispatch_probe)
+  then raise exception 'Cron did not run clean empty ticks'; end if;
+end $$;
+insert into public.lessons (id,student_id,date,status,price)
+values(11,'00000000-0000-0000-0000-000000000001',current_date-1,'conducted',20);
+select pg_sleep(2.2);
+select cron.unschedule('pp497-isolated-test');
+do $$ begin
+  if not exists(select from public.dispatch_probe)
+  then raise exception 'Cron did not dispatch ready work'; end if;
+end $$;
+select count(*) filter(where status='succeeded') as cron_successful_ticks,
+       (select count(*) from public.dispatch_probe) as enqueue_count
+from cron.job_run_details;
+\endif
+
 -- Removing capture must leave shipped receipts intact.
+drop trigger pp_balance_queue_student_price_capture on public.students;
 drop trigger pp_balance_queue_member_capture on public.lesson_members;
 drop trigger pp_balance_queue_lesson_capture on public.lessons;
 drop schema pp_balance_queue cascade;
