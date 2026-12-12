@@ -106,3 +106,9 @@
 .mb-selection-popup .mb-inline-option-row :is(input:not([type="radio"]),textarea,.mb-rich-input[contenteditable="true"]):focus{
  border-color:#9262ce!important;box-shadow:0 0 0 2px #9262ce44!important;
 }
+
+/* Free-answer field sizes reuse the compact typed-gap selection surface. */
+.mb-selection-popup:has(.mb-answer-marker-size-popup){padding:4px!important;}
+.mb-selection-popup .mb-answer-marker-size-popup{display:flex;align-items:center;gap:4px;}
+.mb-selection-popup .mb-answer-marker-size-popup>button{display:grid;place-items:center;box-sizing:border-box;width:32px!important;min-width:32px!important;height:32px!important;min-height:32px!important;padding:4px!important;border:1px solid currentColor;border-radius:8px;}
+.mb-selection-popup .mb-answer-marker-size-popup>button[aria-pressed=true]{border:2px solid #B59ADD;background:rgba(146,98,206,.16);}

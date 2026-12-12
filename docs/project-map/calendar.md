@@ -24,3 +24,5 @@
 - После явного завершения Classroom преподавателем открывается отзыв для реального calendar_lesson_id подтверждённой сессии. «Сохранить отзыв» и «Напишу позже» возвращают в календарь; второй вариант не создаёт отзыв. Сохранение урока и отзыва остаются независимыми, автоматическое завершение не открывает модальное окно.
 
 - Кандидат #521: [серверная синхронизация завершения](../../legacy/supabase/drafts/20261212_finish_calendar_status.sql) переводит связанный pending-урок в conducted при успешном active → completed снимка Classroom в той же транзакции, независимо от запланированного начала/конца. Сохраняются тариф, длительность и отмены. Старые расхождения не исправляются массово. До применения SQL в staging и проверки обеих ролей это не выпущенное поведение.
+
+- Lesson create/edit dialog uses a single 12px vertical gap between visible form sections. Hidden optional rows do not introduce spacing; scheduling logic is unchanged.
