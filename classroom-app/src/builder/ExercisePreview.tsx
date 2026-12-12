@@ -302,6 +302,8 @@ function ExercisePreviewSession({plan,selected,onBack,onEditSource,onNavigate,on
     if(error)throw error;
    }
    completed=true;
+   // Release the student before entering the post-finish UI or disposing the channel.
+   if(requestId){void finishChannel.current?.send({type:'broadcast',event:'finish-sync',payload:{type:'completed',id:requestId}});requestId=null;}
    setFinished(true);
    // Notify the host after the confirmed write, never during the prepare phase.
    try{await onFinished?.(true);}catch(error){console.warn('Post-finish feedback:',error);}
