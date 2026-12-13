@@ -44,8 +44,11 @@ try{
  check();await until(()=>log.length===1,'ordinary snapshot success missing');
  verify(log[0]==='success'&&state.answers['gap:checked']===true&&writes===initial+1,'success must follow existing save');
  check();await until(()=>log.length===2,'repeat explicit Check missing');verify(writes===initial+1,'repeat Check added a write');
- enter('eat');await until(()=>state.answers['gap:answers']?.[0]==='eat','edit not saved');
- fail=true;const beforeFailure=writes;check();await until(()=>writes>beforeFailure,'failed Check did not attempt existing save');await sleep(100);
+ enter('eat');await until(()=>state.answers['gap:answers']?.[0]==='eat'&&state.answers['gap:checked']===false&&!target.querySelector('[data-snapshot-unsaved]'),'edit and grade invalidation not confirmed');
+ // The mock server mutates state synchronously before the client consumes its
+ // acknowledgement. Exercise failure only after that previous save has settled.
+ await sleep(100);
+ fail=true;const beforeFailure=writes;check();await until(()=>writes>beforeFailure,'failed Check did not attempt existing save; writes='+writes+' baseline='+JSON.stringify(state.answers));await sleep(100);
  verify(log.length===2,'failed save played sound');
  fail=false;window.dispatchEvent(new Event('online'));await until(()=>state.answers['gap:checked']===true,'existing recovery did not save');await sleep(100);
  verify(log.length===2,'recovery replayed cue');
