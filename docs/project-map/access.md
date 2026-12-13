@@ -13,3 +13,5 @@
 
 - Проверки: [доступ и администрирование](../../tests/platform-admin.test.cjs), [каталог SQL](../../tests/sql/platform-administration-directory.sql), [права Live SQL](../../tests/sql/platform-administration-live.sql), [регистрация](../../classroom-app/tests/pp416-registration-gate.test.mjs) и [ссылка ученика](../../tests/student-cabinet-link.test.cjs).
 - Проверьте другой аккаунт, блокировку, отзыв или смену токена, повторную регистрацию, отдельный административный доступ, актуализацию состояния текущей вкладки и Realtime. Соседи: кабинет ученика, Classroom, финансы, эксплуатация. Открытая проверка совместимости публичных UUID/PIN путей отмечена в [RPC-инвентаре](../platform-administration-rpc-inventory.md).
+
+**[#467 release candidate](../pp467-release.md)** Only an active teacher owning the current session can load revision context or save. Both APIs require authenticated access. Revision storage has RLS enabled and no client privileges. Private helpers have no anon or authenticated EXECUTE.

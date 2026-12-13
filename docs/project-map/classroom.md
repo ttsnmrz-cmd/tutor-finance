@@ -26,3 +26,5 @@
 ## Автоматическое завершение snapshot-сессий
 
 [#529](https://github.com/ttsnmrz-cmd/tutor-finance/issues/529) в production выполняет ранний отсев будущих сессий в том же SQL-операторе. Для наступившего срока или неопределённости остаётся исходная проверка часового пояса и завершение с прежними триггерами. [Проверки, ограничения и откат](../pp529-snapshot-deadline.md). Изолированный staging подтвердил совместимость с минутным cron, триггером #521 и действующим поведением Realtime. SQL опубликован через [#531](https://github.com/ttsnmrz-cmd/tutor-finance/pull/531). Приёмка первого естественного автоматического завершения остаётся открытой. Отзыв доступа для уже открытых Realtime-подписок ведётся отдельно в [#474](https://github.com/ttsnmrz-cmd/tutor-finance/issues/474).
+
+**[#467 release candidate](../pp467-release.md)** Save and return preserves the active snapshot. Unchanged exercises keep their identities, answers and Check feedback. Replacing or removing an exercise retires its live identity and clears obsolete progress. Late operations on retired IDs are superseded.

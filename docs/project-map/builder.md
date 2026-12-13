@@ -26,3 +26,5 @@ Staging #502: при копировании упражнения в другую
 - Copy/Move exercise: use the calendar-style searchable destination tree with material numbers and expanded current-folder ancestors. Selection loads the destination stages through the existing repository; no changes to copy/move save semantics or access.
 
 - Copy/Move exercise supports creating the destination section inline (including a material with no stages). Standard methodology choices/custom name; Homework sets homework scope. New section and transferred exercise are prepared as one destination revision; stable IDs prevent duplicates on retry; cross-material Move still saves the destination before removing the source. Existing-section transfer remains unchanged.
+
+**[#467 release candidate](../pp467-release.md)** During a lesson, edits and imported blocks stay in a local snapshot-scoped draft. Cancel discards it. Save and return to lesson commits one revision. Normal Builder autosave and the current Copy/Move picker remain available in their existing contexts.
