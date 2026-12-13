@@ -51,6 +51,9 @@ jobs:
           "$chrome" --headless=new --no-sandbox --disable-dev-shm-usage --virtual-time-budget=30000 --dump-dom http://127.0.0.1:8769/tests/staging/check-sound-homework.fixture.html > /tmp/check-sound-homework.html
           grep -oE '<output id="result">[^<]*</output>' /tmp/check-sound-homework.html
           grep -q '<output id="result">PASS' /tmp/check-sound-homework.html
+          "$chrome" --headless=new --no-sandbox --disable-dev-shm-usage --virtual-time-budget=30000 --dump-dom http://127.0.0.1:8769/tests/staging/check-sound-snapshot.fixture.html > /tmp/check-sound-snapshot.html
+          grep -oE '<output id="result">[^<]*</output>' /tmp/check-sound-snapshot.html
+          grep -q '<output id="result">PASS' /tmp/check-sound-snapshot.html
           for fixture in full-lesson-exchange p1-exercises; do
             node tests/staging/run-exchange-auth.mjs "$chrome" "$fixture"
           done

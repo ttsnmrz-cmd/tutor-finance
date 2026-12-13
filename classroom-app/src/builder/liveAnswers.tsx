@@ -3,7 +3,7 @@ import {unitWasChecked} from './checkFeedback';
 import type {AnswerIntent} from './sharedAnswerQueue';
 import type {createCheckSoundController} from './checkSoundPolicy';
 import type {VocabularySource} from './vocabularyCapture';
-export type LiveAnswerContextValue={vocabularySource?:VocabularySource;homeworkAssignmentId?:string;student:boolean;shuffleSeed?:string;enabled:boolean;review?:boolean;readOnly?:boolean;values:Record<string,unknown>;send:(key:string,value:unknown)=>void;reset?:(blockId:string)=>void;submitIntent?:(intent:AnswerIntent,deferText?:boolean)=>void;checkBlock?:(block:string,expectedSignature?:string)=>Promise<boolean>|void;checkSound?:ReturnType<typeof createCheckSoundController>;checkedBlocks?:ReadonlySet<string>};
+export type LiveAnswerContextValue={vocabularySource?:VocabularySource;homeworkAssignmentId?:string;student:boolean;shuffleSeed?:string;enabled:boolean;review?:boolean;readOnly?:boolean;values:Record<string,unknown>;send:(key:string,value:unknown)=>void;reset?:(blockId:string)=>void;submitIntent?:(intent:AnswerIntent,deferText?:boolean)=>void;checkBlock?:(block:string,expectedSignature?:string)=>Promise<boolean>|void;confirmLocalCheck?:(block:string,signature:string,setChecked:()=>void)=>Promise<boolean>;checkSound?:ReturnType<typeof createCheckSoundController>;checkedBlocks?:ReadonlySet<string>};
 export const LiveAnswerBlock=createContext('');
 export const LiveAnswerContext=createContext<LiveAnswerContextValue|null>(null);
 export function useLiveAnswer<T>(key:string,initial:T|(()=>T)):[T,Dispatch<SetStateAction<T>>]{

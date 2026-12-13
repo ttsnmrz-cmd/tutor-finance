@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {checkSoundsAllowed,cueForGrade,cueForScore,checkAnswerSignature,createCheckSoundController} from '../src/builder/checkSoundPolicy.ts';
+import {checkSoundsAllowed,cueForGrade,cueForScore,checkAnswerSignature,confirmedSnapshotCheck,createCheckSoundController} from '../src/builder/checkSoundPolicy.ts';
 import {readFileSync} from 'node:fs';
 
 test('only editable Kids student view with sound enabled is eligible',()=>{
@@ -54,4 +54,13 @@ test('answer signature is stable across grade flags, selections and ordering of 
  assert.equal(checkAnswerSignature(a,'a'),checkAnswerSignature(b,'a'));
  assert.notEqual(checkAnswerSignature(a,'a'),checkAnswerSignature({...b,'a:answers':{x:2,z:2}},'a'));
  assert.notEqual(checkAnswerSignature(a,'a'),checkAnswerSignature({...b,'a:reset-epoch':'new'},'a'));
+});
+
+test('legacy snapshot cue requires a matching confirmed Check baseline',()=>{
+ const local={'a:answers':{0:'drink'}},signature=checkAnswerSignature(local,'a');
+ assert.equal(confirmedSnapshotCheck(null,'a',signature),false);
+ assert.equal(confirmedSnapshotCheck(local,'a',signature),false);
+ assert.equal(confirmedSnapshotCheck({...local,'a:checked':true},'a',signature),true);
+ assert.equal(confirmedSnapshotCheck({...local,'a:imageGapChecked':true},'a',signature),true);
+ assert.equal(confirmedSnapshotCheck({'a:answers':{0:'eat'},'a:checked':true},'a',signature),false);
 });

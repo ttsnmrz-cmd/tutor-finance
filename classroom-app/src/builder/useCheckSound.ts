@@ -28,6 +28,8 @@ export function useCheckSound(block:string){
   const signature=checkAnswerSignature(context.values,block),ticket=begin();
   if(context.checkBlock){
    void Promise.resolve(context.checkBlock(block,signature)).then(ok=>ticket?.finish(ok&&current(signature)?cue:null),()=>ticket?.cancel());
+  }else if(context.confirmLocalCheck){
+   void context.confirmLocalCheck(block,signature,setChecked).then(ok=>ticket?.finish(ok&&current(signature)?cue:null),()=>ticket?.cancel());
   }else{
    setChecked();
    ticket?.finish(cue);

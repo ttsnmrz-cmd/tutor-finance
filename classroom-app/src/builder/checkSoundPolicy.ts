@@ -58,3 +58,8 @@ function canonical(value:unknown):unknown{
 export function checkAnswerSignature(values:Record<string,unknown>,block:string){
  return JSON.stringify(canonical(Object.fromEntries(Object.entries(values).filter(([k])=>k.startsWith(block+':')&&isCheckAnswerField(k.slice(block.length+1))))));
 }
+
+/** Snapshot fallback: use only an already confirmed, unchanged Check state. */
+export function confirmedSnapshotCheck(values:Record<string,unknown>|null,block:string,signature:string){
+ return !!values&&(values[block+':checked']===true||values[block+':imageGapChecked']===true)&&checkAnswerSignature(values,block)===signature;
+}

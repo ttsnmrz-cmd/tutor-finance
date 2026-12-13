@@ -1,0 +1,60 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>#457 ordinary live snapshot sounds</title>
+<div id="student-live-material" data-compact-student-live><header><div data-pp-live-pointer></div><div data-pp-live-actions></div></header><div id="target"></div></div><output id="result">PENDING</output>
+<script type="module">
+import React from 'react';
+import {createRoot} from 'react-dom/client';
+import {flushSync} from 'react-dom';
+import {ExercisePreview} from '../../src/builder/ExercisePreview.tsx';
+import {setProfiProfitSupabase} from '../../src/supabase.ts';
+import {setLanguage} from '../../src/i18n.ts';
+import {installCheckSoundMock} from './check-sound-mock.js';
+import '../../src/builder/preview-shared.css';
+const log=[],out=document.querySelector('#result'),target=document.querySelector('#target'),muteKey='pp-kids-check-muted:v1';
+localStorage.removeItem(muteKey);setLanguage('en');installCheckSoundMock(log);
+history.replaceState(null,'',location.pathname+'?token=fixture-only');
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+async function until(fn,msg){const end=Date.now()+6000;while(Date.now()<end){if(fn())return;await sleep(25);}throw Error(msg);}
+function verify(ok,msg){if(!ok)throw Error(msg);}
+const first={id:'gap',stage:'s',type:'gaps',choiceMode:'typed',title:'Type a word',instructions:'',content:'I ____ tea.',items:[{prompt:'',expected:'drink'}],objectives:[],role:'practice',scope:'lesson',minutes:1};
+const base={schemaVersion:1,title:'Snapshot fixture',cefr:'A1',age:'Kids',duration:1,framework:'Custom',vocabulary:'',grammar:'',outcomes:'',objectives:[],stages:[{id:'s',name:'Practice',homework:false,minutes:1}],blocks:[first]};
+let state,revision=0,writes=0,fail=false,root;
+const channel={on(){return this;},subscribe(fn){queueMicrotask(()=>fn?.('SUBSCRIBED'));return this;},send:async()=> 'ok',close(){}};
+setProfiProfitSupabase({channel:()=>channel,removeChannel:async()=>{},rpc:async(name,p)=>{
+ if(name==='platform_live_topic')return {data:'fixture-topic'};
+ if(name==='platform_live_dispatch'||name==='platform_live_receive')return {data:null};
+ if(name==='get_snapshot_progress_with_status')return {data:{state:structuredClone(state),revision,status:'active'}};
+ if(name==='save_snapshot_progress'){writes++;if(fail)return {error:{code:'NETWORK'}};state=structuredClone(p.p_state);return {data:++revision};}
+ throw Error('Unexpected RPC '+name);
+}});
+function mount(age='Kids',readOnly=false){
+ if(root)flushSync(()=>root.unmount());
+ state={answers:{'gap:answers':{0:'drink'}},position:'gap',passed:[]};revision=0;fail=false;
+ root=createRoot(target);
+ const id=crypto.randomUUID();
+ flushSync(()=>root.render(React.createElement(ExercisePreview,{plan:{...base,age},selected:'gap',onBack:()=>{},scopeKey:'student:'+id+':snapshot:learner',liveSessionId:id,studentMode:true,snapshotReadOnly:readOnly})));
+}
+const input=()=>target.querySelector('.mb-typed-gap-preview input');
+const button=()=>[...target.querySelectorAll('button')].find(x=>x.textContent.trim()==='Check');
+const mute=()=>document.querySelector('[data-pp-live-actions] .mb-check-sound-toggle');
+function enter(value){Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(input(),value);flushSync(()=>input().dispatchEvent(new InputEvent('input',{bubbles:true})));}
+const check=()=>flushSync(()=>button().click());
+try{
+ mount();await until(()=>input()?.value==='drink'&&mute(),'ordinary snapshot Kids header control absent');
+ verify(log.length===0,'opening lesson played');const initial=writes;
+ check();await until(()=>log.length===1,'ordinary snapshot success missing');
+ verify(log[0]==='success'&&state.answers['gap:checked']===true&&writes===initial+1,'success must follow existing save');
+ check();await until(()=>log.length===2,'repeat explicit Check missing');verify(writes===initial+1,'repeat Check added a write');
+ enter('eat');await until(()=>state.answers['gap:answers']?.[0]==='eat','edit not saved');
+ fail=true;const beforeFailure=writes;check();await until(()=>writes>beforeFailure,'failed Check did not attempt existing save');await sleep(100);
+ verify(log.length===2,'failed save played sound');
+ fail=false;window.dispatchEvent(new Event('online'));await until(()=>state.answers['gap:checked']===true,'existing recovery did not save');await sleep(100);
+ verify(log.length===2,'recovery replayed cue');
+ check();await until(()=>log.length===3,'mixed result missing');verify(log[2]==='try-again','wrong mixed cue');
+ flushSync(()=>mute().click());check();await sleep(100);verify(log.length===3,'muted Check played');
+ flushSync(()=>mute().click());
+ mount('Adults');await until(input,'Adults did not hydrate');verify(!mute(),'Adults sound control shown');check();await sleep(100);verify(log.length===3,'Adults played');
+ mount('Kids',true);await until(input,'historical view did not hydrate');verify(!mute(),'read-only sound control shown');await sleep(100);verify(log.length===3,'read-only played');
+ flushSync(()=>root.unmount());localStorage.removeItem(muteKey);
+ out.textContent='PASS ordinary snapshot student header, confirmed save, repeat without extra write, failure, recovery, mute and adult/read-only silence';
+}catch(e){out.textContent='FAIL '+e.message;}
+</script>
