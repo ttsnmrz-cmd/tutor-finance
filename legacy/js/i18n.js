@@ -854,7 +854,9 @@
       "live.existingChangesSourceOnly": "Edits to existing exercises are saved to the library only. In this lesson, those exercises and the student's answers stay unchanged.",
       "live.additionsUnavailableSourceOnly": "The material is saved. New exercises cannot be added to this lesson right now. Return without them?",
       "live.continueEditing": "Continue editing",
-      "live.newExercisesWillBeAdded": "New visible exercises will be added if the lesson supports additions."
+      "live.newExercisesWillBeAdded": "New visible exercises will be added if the lesson supports additions.",
+      "legal.privacy": "Privacy Policy",
+      "legal.terms": "Terms of Service"
     },
     "ru": {
       "navigation.dashboard": "Главная",
@@ -1709,7 +1711,9 @@
       "live.existingChangesSourceOnly": "Изменения существующих упражнений сохранены в библиотеке. В текущем уроке эти упражнения и ответы ученика останутся без изменений.",
       "live.additionsUnavailableSourceOnly": "Материал сохранён. Сейчас добавить новые упражнения в текущий урок невозможно. Вернуться без них?",
       "live.continueEditing": "Продолжить редактирование",
-      "live.newExercisesWillBeAdded": "Новые видимые упражнения будут добавлены, если урок поддерживает добавление."
+      "live.newExercisesWillBeAdded": "Новые видимые упражнения будут добавлены, если урок поддерживает добавление.",
+      "legal.privacy": "Политика конфиденциальности",
+      "legal.terms": "Условия использования"
     },
     "pl": {
       "navigation.dashboard": "Pulpit",
@@ -2564,7 +2568,9 @@
       "live.existingChangesSourceOnly": "Zmiany istniejących ćwiczeń zapisano w bibliotece. W trwającej lekcji te ćwiczenia i odpowiedzi ucznia pozostaną bez zmian.",
       "live.additionsUnavailableSourceOnly": "Materiał zapisano. Nie można teraz dodać nowych ćwiczeń do tej lekcji. Wrócić bez nich?",
       "live.continueEditing": "Kontynuuj edycję",
-      "live.newExercisesWillBeAdded": "Nowe widoczne ćwiczenia zostaną dodane, jeśli lekcja obsługuje dodawanie."
+      "live.newExercisesWillBeAdded": "Nowe widoczne ćwiczenia zostaną dodane, jeśli lekcja obsługuje dodawanie.",
+      "legal.privacy": "Polityka prywatności",
+      "legal.terms": "Regulamin"
     }
   };
   // END GENERATED SHARED MESSAGES
@@ -2777,6 +2783,14 @@
     if(el?.closest('#help-modal')){
       const id=node?.nodeType===1?el.getAttribute?.('data-guide-aria'):el.getAttribute?.('data-guide-message');
       return translateGuideText(value,id);
+    }
+    // Public legal link labels are scoped to the landing footer, not user content.
+    if(node?.nodeType===3&&el?.closest('#landing-page .lp-footer')){
+      const id=el.getAttribute?.('data-legal-message');
+      if((id==='legal.privacy'||id==='legal.terms')&&typeof value==='string'){
+        const trimmed=value.trim();
+        if(trimmed)return value.replace(trimmed,()=>sharedMessage(id,language));
+      }
     }
     // Pilot stable IDs only on known navigation controls; never on authored titles.
     if(typeof value==='string'){

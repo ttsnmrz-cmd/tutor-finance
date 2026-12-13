@@ -15,3 +15,7 @@
 - Проверьте другой аккаунт, блокировку, отзыв или смену токена, повторную регистрацию, отдельный административный доступ, актуализацию состояния текущей вкладки и Realtime. Соседи: кабинет ученика, Classroom, финансы, эксплуатация. Открытая проверка совместимости публичных UUID/PIN путей отмечена в [RPC-инвентаре](../platform-administration-rpc-inventory.md).
 
 **[#467 release candidate](../pp467-release.md)** Only an active teacher owning the current session can load revision context or save. Both APIs require authenticated access. Revision storage has RLS enabled and no client privileges. Private helpers have no anon or authenticated EXECUTE.
+
+## Публичные юридические страницы
+
+[Privacy Policy](../../privacy.html) и [Terms of Service](../../terms.html) — самостоятельные публичные документы на EN/RU/PL. Главная страница и route fallback содержат одинаковые ссылки в footer; подписи используют общие ключи `legal.privacy` и `legal.terms` (EN/RU/PL). Документы описывают текущий ограниченный бесплатный доступ, не активируют подписки, автоматическое удаление или интеграцию Google Calendar. Запросы о данных и закрытии аккаунтов направляются оператору по указанному email; будущая автоматизация — [#546](https://github.com/ttsnmrz-cmd/tutor-finance/issues/546). Проверка Google Branding и правовых оснований трансграничной обработки остаётся в [#544](https://github.com/ttsnmrz-cmd/tutor-finance/issues/544).

@@ -851,5 +851,7 @@
   "live.existingChangesSourceOnly": "Edits to existing exercises are saved to the library only. In this lesson, those exercises and the student's answers stay unchanged.",
   "live.additionsUnavailableSourceOnly": "The material is saved. New exercises cannot be added to this lesson right now. Return without them?",
   "live.continueEditing": "Continue editing",
-  "live.newExercisesWillBeAdded": "New visible exercises will be added if the lesson supports additions."
+  "live.newExercisesWillBeAdded": "New visible exercises will be added if the lesson supports additions.",
+  "legal.privacy": "Privacy Policy",
+  "legal.terms": "Terms of Service"
 }

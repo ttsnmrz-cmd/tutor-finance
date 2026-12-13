@@ -851,5 +851,7 @@
   "live.existingChangesSourceOnly": "Zmiany istniejących ćwiczeń zapisano w bibliotece. W trwającej lekcji te ćwiczenia i odpowiedzi ucznia pozostaną bez zmian.",
   "live.additionsUnavailableSourceOnly": "Materiał zapisano. Nie można teraz dodać nowych ćwiczeń do tej lekcji. Wrócić bez nich?",
   "live.continueEditing": "Kontynuuj edycję",
-  "live.newExercisesWillBeAdded": "Nowe widoczne ćwiczenia zostaną dodane, jeśli lekcja obsługuje dodawanie."
+  "live.newExercisesWillBeAdded": "Nowe widoczne ćwiczenia zostaną dodane, jeśli lekcja obsługuje dodawanie.",
+  "legal.privacy": "Polityka prywatności",
+  "legal.terms": "Regulamin"
 }
