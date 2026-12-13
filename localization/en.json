@@ -847,5 +847,7 @@
   "homework.returnCorrection": "Return for correction",
   "homework.optionalComment": "Optional comment",
   "homework.returnWithoutComment": "Return without comment",
-  "homework.saveAndSend": "Save and send"
+  "homework.saveAndSend": "Save and send",
+  "legal.privacy": "Privacy Policy",
+  "legal.terms": "Terms of Service"
 }

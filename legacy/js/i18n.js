@@ -850,7 +850,9 @@
       "homework.returnCorrection": "Return for correction",
       "homework.optionalComment": "Optional comment",
       "homework.returnWithoutComment": "Return without comment",
-      "homework.saveAndSend": "Save and send"
+      "homework.saveAndSend": "Save and send",
+      "legal.privacy": "Privacy Policy",
+      "legal.terms": "Terms of Service"
     },
     "ru": {
       "navigation.dashboard": "Главная",
@@ -1701,7 +1703,9 @@
       "homework.returnCorrection": "Вернуть на исправление",
       "homework.optionalComment": "Необязательный комментарий",
       "homework.returnWithoutComment": "Вернуть без комментария",
-      "homework.saveAndSend": "Сохранить и отправить"
+      "homework.saveAndSend": "Сохранить и отправить",
+      "legal.privacy": "Политика конфиденциальности",
+      "legal.terms": "Условия использования"
     },
     "pl": {
       "navigation.dashboard": "Pulpit",
@@ -2552,7 +2556,9 @@
       "homework.returnCorrection": "Zwróć do poprawy",
       "homework.optionalComment": "Opcjonalny komentarz",
       "homework.returnWithoutComment": "Zwróć bez komentarza",
-      "homework.saveAndSend": "Zapisz i wyślij"
+      "homework.saveAndSend": "Zapisz i wyślij",
+      "legal.privacy": "Polityka prywatności",
+      "legal.terms": "Regulamin"
     }
   };
   // END GENERATED SHARED MESSAGES
@@ -2765,6 +2771,14 @@
     if(el?.closest('#help-modal')){
       const id=node?.nodeType===1?el.getAttribute?.('data-guide-aria'):el.getAttribute?.('data-guide-message');
       return translateGuideText(value,id);
+    }
+    // Public legal link labels are scoped to the landing footer, not user content.
+    if(node?.nodeType===3&&el?.closest('#landing-page .lp-footer')){
+      const id=el.getAttribute?.('data-legal-message');
+      if((id==='legal.privacy'||id==='legal.terms')&&typeof value==='string'){
+        const trimmed=value.trim();
+        if(trimmed)return value.replace(trimmed,()=>sharedMessage(id,language));
+      }
     }
     // Pilot stable IDs only on known navigation controls; never on authored titles.
     if(typeof value==='string'){
