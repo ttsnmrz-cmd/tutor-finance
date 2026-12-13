@@ -276,6 +276,8 @@ const supabaseClient={supabaseUrl:'https://synthetic.invalid',rpc:async name=>{
    check(!ppHealthSidebarProblems(sample,null,Date.now(),'Pro').some(p=>['warning','critical'].includes(p.level)),'unverified Pro sample raised sidebar quota alarm');
    check(ppHealthOverview(sample,'Pro').querySelector('.pp-health-alerts').dataset.severity==='normal','unverified Pro sample raised overview quota alarm');
   }
+  check(ppHealthRow(proUnverified,ppHealthGroups[1][1].find(m=>m[0]==='logs_ingest'),null,1,'none','Pro')
+    .querySelector('.pp-health-progress').dataset.status==='unavailable','unverified Pro estimate rendered as a quota warning');
   const proWarning={observations:{logs_ingest:{...currentPro.observations.logs_ingest,value:12000000000}}};
   check(ppHealthSidebarProblems(proWarning,null,Date.now(),'Pro').some(p=>p.level==='warning'),'fresh Pro 60% warning lost');
   const backupRisk={observations:{...onlyFreeOver.observations,backup_database:{event_at:past,measured_at:now}}};

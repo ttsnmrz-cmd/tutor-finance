@@ -474,7 +474,9 @@ function ppHealthPlanComparison(data,m,plan,now=Date.now()){
 function ppHealthCurrentPlan(data,m,plan,now=Date.now()){
  const comparison=ppHealthPlanComparison(data,m,plan,now);
  if(!comparison)return null;
- const matches=!!comparison.limit&&m.state==='current'&&comparison.state==='current'&&m.row?.quota===comparison.limit&&m.row?.value===comparison.value&&!(plan==='Pro'&&m.id==='log_query');
+ const sample=ppHealthTimestamp(m.row?.measured_at),reset=ppHealthTimestamp(m.row?.reset_at);
+ const verifiedPro=plan!=='Pro'||(m.id!=='log_query'&&sample&&reset&&Date.parse(sample)<=now&&Date.parse(reset)>now);
+ const matches=!!(verifiedPro&&comparison.limit&&m.state==='current'&&comparison.state==='current'&&m.row?.quota===comparison.limit&&m.row?.value===comparison.value);
  return {...comparison,plan,matches};
 }
 function ppHealthSnapshotLabel(m){
@@ -638,9 +640,9 @@ function ppHealthMetricProblem(data,m,plan,now=Date.now()){
   return {level:'unknown',label:m.label+' · '+ppAdminTr('Stale sample; refresh Usage','Устаревший замер; обнови Usage')};
  }
  if(state!=='current')return null;
- const reset=ppHealthTimestamp(m.row?.reset_at);
- const sample=ppHealthTimestamp(m.row?.measured_at);
- if(plan==='Pro'&&(!current?.matches||!reset||!sample||Date.parse(sample)>now||Date.parse(reset)<=now))return null;
+
+
+ if(plan==='Pro'&&!current?.matches)return null;
  const quota=current?current.quota:m.quota;
  if(!quota||!isProblem(quota.status))return null;
  const estimated=!!current&&!current.matches;
@@ -758,12 +760,12 @@ function ppHealthRow(data,metric,history,days=1,compare='none',plan='unknown') {
     }else{
       line.append(ppAdminEl('span','pp-health-limit',plan+' · '+ppAdminTr('of','из')+' '+format(current.limit)),ppAdminEl('span','pp-health-percent',valid?ppHealthPercent(current.quota.percent):'—'));
       const bar=ppAdminEl('div','pp-health-progress'+(!valid?' pp-health-empty-progress':''));
-      bar.dataset.status=valid?current.quota.status:'unavailable';bar.setAttribute('aria-hidden','true');
+      bar.dataset.status=valid&&plan!=='Pro'?current.quota.status:'unavailable';bar.setAttribute('aria-hidden','true');
       const fill=ppAdminEl('i');fill.style.width=(valid?Math.min(100,current.quota.percent):0)+'%';bar.append(fill);
       dd.append(line,bar);
       const note=[ppAdminTr('Estimate','Расчёт'),current.note,current.state==='stale'?ppAdminTr('Stale sample','Устаревший замер'):current.state==='unavailable'?ppAdminTr('Unavailable','Нет данных'):''].filter(Boolean).join(' · ');
       dd.append(ppAdminEl('div','pp-health-reference-note',note));
-      if(valid)dd.append(ppHealthBadge(current.quota.status,ppAdminTr('Estimate: ','Расчёт: ')+ppAdminTr(...ppHealthLabels[current.quota.status])));
+      if(valid&&plan!=='Pro')dd.append(ppHealthBadge(current.quota.status,ppAdminTr('Estimate: ','Расчёт: ')+ppAdminTr(...ppHealthLabels[current.quota.status])));
     }
     const snapshot=ppAdminEl('div','pp-health-recorded-note',ppHealthSnapshotLabel(m)+(state!=='unavailable'?' · '+observed:'')+(ppHealthNumber(row?.quota)>0?' '+ppAdminTr('of','из')+' '+format(row.quota):''));
     snapshot.dataset.snapshotStatus=m.badgeStatus||'unavailable';dd.append(snapshot);
