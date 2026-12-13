@@ -19,3 +19,5 @@
 ## Публичные юридические страницы
 
 [Privacy Policy](../../privacy.html) и [Terms of Service](../../terms.html) — самостоятельные публичные документы на EN/RU/PL. Главная страница и route fallback содержат одинаковые ссылки в footer; подписи используют общие ключи `legal.privacy` и `legal.terms` (EN/RU/PL). Документы описывают текущий ограниченный бесплатный доступ, не активируют подписки, автоматическое удаление или интеграцию Google Calendar. Запросы о данных и закрытии аккаунтов направляются оператору по указанному email; будущая автоматизация — [#546](https://github.com/ttsnmrz-cmd/tutor-finance/issues/546). Проверка Google Branding и правовых оснований трансграничной обработки остаётся в [#544](https://github.com/ttsnmrz-cmd/tutor-finance/issues/544).
+
+[#518 production](../pp518-acceptance.md) · Only authenticated callers can execute pp518_reveal_reserve. The active teacher must own the live session and match its current snapshot. RLS protects pp518_revealed_reserves. Client roles cannot read or write receipts directly or execute private helpers.

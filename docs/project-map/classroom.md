@@ -29,12 +29,12 @@
 
 **[#467 · production 2026-12-13](../pp467-release.md)** Save and return preserves the active snapshot. Unchanged exercises keep their identities, answers and Check feedback. Replacing or removing an exercise retires its live identity and clears obsolete progress. Late operations on retired IDs are superseded.
 
-- Candidate #518 phase A: ordinary local teacher Builder Preview shows explicit reserve exercises and can simulate adding their authored minutes. Live Classroom and student reads/writes are unchanged. Phase B must use an authenticated snapshot-local reveal operation and server-side visibility, preserve original order and progress, and verify old-client, finish, and group participant behavior before release. See #518.
+- #518 Builder Preview: ordinary local teacher Builder Preview shows explicit reserve exercises and can simulate adding their authored minutes. Preview never changes a live lesson.
 
-- #518 correction: Hidden is archived from lesson flow; only explicit Reserve is teacher-visible and eligible for future session-local reveal. No automatic reclassification. Phase A only simulates inclusion in Builder Preview; live reveal and server privacy verification remain outstanding.
+- #518 correction: Hidden is archived from lesson flow; only explicit Reserve is teacher-visible and eligible for session-local reveal. No automatic reclassification. Builder Preview only simulates inclusion.
 
-- #518 phase B: private server candidate only, not enabled. Reveal is snapshot-local, stable live IDs and authored order preserved; effective timing adds reserve minutes exactly once; booking and source unchanged. The #467 raw material revision remains authoritative; changed live identity requires a new reveal. No user-facing live action until installed authorization and two-participant synchronization are verified.
+- [#518 production](../pp518-acceptance.md) · 2026-12-13. Reveal is snapshot-local, stable live IDs and authored order preserved; effective timing adds reserve minutes exactly once; booking and source unchanged. The #467 raw material revision remains authoritative; changed live identity requires a new reveal.
 
-- Candidate live teacher reveal button and in-place student reserve-only material update are wired behind the explicit server capability. No production grants. Preserve calendar timer target independently of the projected workload; pending reserve stays teacher-only and read-only. Reopening historical material omits unused reserves. CI and actual two-participant staging acceptance pending.
+- Live teacher reveal button and in-place student reserve-only material update are wired behind the explicit server capability. Preserve calendar timer target independently of the projected workload; pending reserve stays teacher-only and read-only. Reopening historical material omits unused reserves.
 
 - #518 live navigation: after successful Reveal, Bring here is automatic and Follow remains enabled; walking past a still-private reserve does not change Follow. The learner may navigate to the revealed ID only after the authorized material update. No change to source visibility or database installation for this UI refinement.
