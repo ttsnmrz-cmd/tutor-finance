@@ -26,3 +26,5 @@
 ## Автоматическое завершение snapshot-сессий
 
 [#529](https://github.com/ttsnmrz-cmd/tutor-finance/issues/529) в production выполняет ранний отсев будущих сессий в том же SQL-операторе. Для наступившего срока или неопределённости остаётся исходная проверка часового пояса и завершение с прежними триггерами. [Проверки, ограничения и откат](../pp529-snapshot-deadline.md). Изолированный staging подтвердил совместимость с минутным cron, триггером #521 и действующим поведением Realtime. SQL опубликован через [#531](https://github.com/ttsnmrz-cmd/tutor-finance/pull/531). Приёмка первого естественного автоматического завершения остаётся открытой. Отзыв доступа для уже открытых Realtime-подписок ведётся отдельно в [#474](https://github.com/ttsnmrz-cmd/tutor-finance/issues/474).
+
+- Candidate #457: Kids-only student-local Check audio, using bundled original cues and a compact local mute preference. Draft implementation gates shared live and editable homework; old live transports without confirmed Check contract remain silent. No sound from navigation, historical state or teacher checks. Real staging audio/UI acceptance remains required.

@@ -1,0 +1,60 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>#457 Kids homework sounds</title><div id="target"></div><output id="result">PENDING</output>
+<script type="module">
+import React from 'react';
+import {createRoot} from 'react-dom/client';
+import {flushSync} from 'react-dom';
+import {ExercisePreview} from '../../src/builder/ExercisePreview.tsx';
+import {setProfiProfitSupabase} from '../../src/supabase.ts';
+import {setLanguage} from '../../src/i18n.ts';
+import {installCheckSoundMock} from './check-sound-mock.js';
+const log=[],out=document.querySelector('#result'),target=document.querySelector('#target'),muteKey='pp-kids-check-muted:v1';
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+async function until(fn,message){const end=Date.now()+5000;while(Date.now()<end){if(fn())return;await sleep(25);}throw Error(message);}
+const verify=(ok,msg)=>{if(!ok)throw Error(msg);};
+localStorage.removeItem(muteKey);setLanguage('en');installCheckSoundMock(log);
+history.replaceState(null,'',location.pathname+'?token=fixture-only');
+const typed={id:'gap',stage:'s',type:'gaps',choiceMode:'typed',title:'Type a word',instructions:'',content:'I ____ tea.',items:[{prompt:'',expected:'drink'}],objectives:[],role:'practice',scope:'lesson',minutes:1};
+const truth={...typed,id:'tf',type:'true_false',title:'True or false',content:'',items:[{prompt:'Tea is a drink.'},{prompt:'Tea is a car.'}]};
+const base={schemaVersion:1,title:'Homework fixture',cefr:'A1',age:'Kids',duration:1,framework:'Custom',vocabulary:'',grammar:'',outcomes:'',objectives:[],stages:[{id:'s',name:'Practice',homework:false,minutes:1}],blocks:[typed]};
+let fail=false,partial=false,rpcCount=0,root;
+setProfiProfitSupabase({rpc:async(name,p)=>{
+ if(name!=='check_secure_student_homework')throw Error('Unexpected RPC '+name);
+ rpcCount++;
+ if(fail)return {error:{message:'Offline'}};
+ const a=p.p_answers||{},grade={};
+ for(const [id,key] of [['0','True'],['1','False']])grade[id]=a[id]===undefined?'empty':a[id]===key?'correct':'incorrect';
+ return {data:partial?{'0':grade['0']}:grade};
+}});
+function mount(age,blocks,answers={},readOnly=false){
+ if(root)flushSync(()=>root.unmount());
+ root=createRoot(target);
+ const id=crypto.randomUUID();
+ flushSync(()=>root.render(React.createElement(ExercisePreview,{plan:{...base,age,blocks},selected:blocks[0].id,onBack:()=>{},scopeKey:'homework:'+id,studentMode:true,homework:{id,answers,readOnly,onChange(){}}})));
+}
+const button=()=>[...target.querySelectorAll('button')].find(x=>x.textContent.trim()==='Check');
+const mute=()=>target.querySelector('.mb-check-sound-toggle');
+function enter(value){const input=target.querySelector('.mb-typed-gap-preview input');Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(input,value);flushSync(()=>input.dispatchEvent(new InputEvent('input',{bubbles:true})));}
+const check=()=>flushSync(()=>button().click());
+try{
+ mount('Kids',[typed],{'gap:answers':{0:'drink'},'gap:checked':true});
+ await sleep(100);verify(log.length===0,'restored grade played');verify(!!mute(),'Kids control missing');
+ check();await until(()=>log.length===1,'correct local homework cue missing');verify(log[0]==='success','wrong correct cue');
+ check();await until(()=>log.length===2,'repeat local homework cue missing');
+ enter('eat');check();await until(()=>log.length===3,'wrong-answer cue missing');verify(log[2]==='try-again','wrong retry cue');
+ enter('');check();await until(()=>log.length===4,'empty-answer cue missing');verify(log[3]==='try-again','wrong empty cue');
+ flushSync(()=>mute().click());check();await sleep(100);verify(log.length===4,'muted local grade played');
+ mount('Kids',[typed],{'gap:answers':{0:'drink'}});verify(mute().getAttribute('aria-pressed')==='false','mute was not remembered');check();await sleep(100);verify(log.length===4,'restored mute played');
+ flushSync(()=>mute().click());
+ mount('Adults',[typed],{'gap:answers':{0:'drink'}});verify(!mute(),'Adults control shown');check();await sleep(100);verify(log.length===4,'Adults grade played');
+ mount('Kids',[typed],{'gap:answers':{0:'drink'},'gap:checked':true},true);verify(!mute(),'read-only control shown');await sleep(100);verify(log.length===4,'read-only grade played');
+ mount('Kids',[truth],{'tf:answers':{0:'True',1:'False'}});
+ check();await until(()=>log.length===5,'protected homework success cue missing');verify(log[4]==='success'&&rpcCount===1,'protected result/RPC count mismatch');
+ fail=true;check();await until(()=>rpcCount===2&&!!target.querySelector('[role=alert]'),'failed grade not reported');await sleep(100);verify(log.length===5,'failed server grade played');
+ fail=false;partial=true;check();await until(()=>rpcCount===3&&!button().disabled,'partial grade did not complete');await sleep(100);verify(log.length===5,'incomplete server response played');
+ partial=false;
+ const second=[...target.querySelectorAll('.mb-tf-statement-row')][1];flushSync(()=>[...second.querySelectorAll('button')].find(x=>x.textContent.trim()==='True').click());
+ check();await until(()=>log.length===6,'protected mixed-result cue missing');verify(log[5]==='try-again'&&rpcCount===4,'protected mixed grade mismatch');
+ flushSync(()=>root.unmount());localStorage.removeItem(muteKey);
+ out.textContent='PASS real homework renderer with mocked audio/RPC: local, protected, mute, adult silence, restore, read-only and error';
+}catch(e){out.textContent='FAIL '+e.message;}
+</script>
