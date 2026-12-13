@@ -27,6 +27,8 @@
 
 [#529](https://github.com/ttsnmrz-cmd/tutor-finance/issues/529) в production выполняет ранний отсев будущих сессий в том же SQL-операторе. Для наступившего срока или неопределённости остаётся исходная проверка часового пояса и завершение с прежними триггерами. [Проверки, ограничения и откат](../pp529-snapshot-deadline.md). Изолированный staging подтвердил совместимость с минутным cron, триггером #521 и действующим поведением Realtime. SQL опубликован через [#531](https://github.com/ttsnmrz-cmd/tutor-finance/pull/531). Приёмка первого естественного автоматического завершения остаётся открытой. Отзыв доступа для уже открытых Realtime-подписок ведётся отдельно в [#474](https://github.com/ttsnmrz-cmd/tutor-finance/issues/474).
 
+**[#467 · production 2026-12-13](../pp467-release.md)** Save and return preserves the active snapshot. Unchanged exercises keep their identities, answers and Check feedback. Replacing or removing an exercise retires its live identity and clears obsolete progress. Late operations on retired IDs are superseded.
+
 - Candidate #518 phase A: ordinary local teacher Builder Preview shows explicit reserve exercises and can simulate adding their authored minutes. Live Classroom and student reads/writes are unchanged. Phase B must use an authenticated snapshot-local reveal operation and server-side visibility, preserve original order and progress, and verify old-client, finish, and group participant behavior before release. See #518.
 
 - #518 correction: Hidden is archived from lesson flow; only explicit Reserve is teacher-visible and eligible for future session-local reveal. No automatic reclassification. Phase A only simulates inclusion in Builder Preview; live reveal and server privacy verification remain outstanding.

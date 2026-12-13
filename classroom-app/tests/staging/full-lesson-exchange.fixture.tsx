@@ -116,25 +116,34 @@ try{
  button('Import')!.click();await delay();assert(attempts===2&&empty.stages.length===1&&empty.blocks.length===2&&empty.blocks.every(b=>b.stage===empty.stages[0].id&&b.scope==='homework'),'retry must not duplicate section or exercises');
  button('Close')!.click();await delay();
  // Actual Builder entry point: retain generated IDs across retry, select the first
- // imported exercise only after a successful save, in normal and live-source editing.
+ // imported exercise after confirmed ordinary save or live-source draft checkpoint.
  for(const live of [false,true]){
   const body:Plan={...saved!,stages:saved!.stages.slice(0,1),blocks:saved!.blocks.filter(b=>b.stage===saved!.stages[0].id).slice(0,1)};
   assert(body.blocks.length===1,'fixture requires an existing exercise');
   let row:PlanRow={id:crypto.randomUUID(),teacher_id:'teacher-test',body,revision:1,updated_at:new Date().toISOString()};
   let writes=0,nav='',failure=true;
   const repository:StudioRepository={recoveryKey:'import-selection-'+row.id,library:async()=>({drafts:[row],versions:[]}),loadMaterial:async()=>row,savePlan:async(_id,next,revision)=>{writes++;if(failure)throw Error('Simulated save failure');row={...row,body:structuredClone(next),revision:revision+1};return row;}};
-  root.render(<MaterialBuilder key={row.id} row={row} repository={repository} folderTitle="Test" onBack={()=>{}} onLegacy={()=>{}} liveSourceEdit={live} onNavigate={live?undefined:id=>{nav=id;}}/>);
+  root.render(<MaterialBuilder key={row.id} row={row} repository={repository} folderTitle="Test" onBack={()=>{}} onLegacy={()=>{}} liveSourceEdit={live} liveRecoveryScope="test-snapshot" onApplyLive={live?async draft=>{writes++;row={...draft,revision:draft.revision+1};return row;}:undefined} onNavigate={live?undefined:id=>{nav=id;}}/>);
   await delay();
   document.querySelector<HTMLButtonElement>('.mb-import-action')!.click();await delay();
   await fill(exercisePackage);
   button('Import')!.click();await delay();
-  assert(writes===1&&row.body.blocks.length===1&&document.querySelector('.pp-import-error'),'failed Builder import must not navigate or persist');
-  failure=false;button('Import')!.click();await delay();
-  assert(writes===2&&row.body.blocks.length===3,'retry must persist the same two imported exercises once');
-  const first=row.body.blocks[1];
-  button('Close')!.click();await delay();
-  assert(document.querySelector('.mb-structure-exercise.active')?.getAttribute('data-mb-block')===first.id,'Builder must open first imported exercise');
-  assert(live||nav===first.id,'normal Builder navigation must follow first imported exercise');
+  if(live){
+   assert(writes===0&&row.body.blocks.length===1&&!document.querySelector('.pp-import-error'),'live import must not commit source before Save and return');
+   button('Close')!.click();await delay();
+   const selectedId=document.querySelector('.mb-structure-exercise.active')?.getAttribute('data-mb-block');
+   assert(selectedId&&selectedId!==body.blocks[0].id,'live import opens first new exercise');
+   document.querySelector<HTMLButtonElement>('.mb-builder-toolbar .mb-apply-live')!.click();await delay();
+   assert(writes===1&&row.body.blocks.length===3&&row.body.blocks[1].id===selectedId,'live Save and return must commit imported batch once');
+  }else{
+   assert(writes===1&&row.body.blocks.length===1&&document.querySelector('.pp-import-error'),'failed Builder import must not navigate or persist');
+   failure=false;button('Import')!.click();await delay();
+   assert(writes===2&&row.body.blocks.length===3,'retry must persist the same two imported exercises once');
+   const first=row.body.blocks[1];
+   button('Close')!.click();await delay();
+   assert(document.querySelector('.mb-structure-exercise.active')?.getAttribute('data-mb-block')===first.id,'Builder must open first imported exercise');
+   assert(nav===first.id,'normal Builder navigation must follow first imported exercise');
+  }
   root.render(null);await delay();
  }
  const image='data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';

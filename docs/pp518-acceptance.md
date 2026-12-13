@@ -1,6 +1,10 @@
 # Приёмка #518 · 13 декабря 2026
 
-## Итог повторной приёмки
+## После выпуска #467
+
+База 88ea701 содержит #467 и юридические страницы #544 и #545. В Builder сохранены локальный черновик, ограничения живого редактирования и три режима видимости #518. Объединены словари и проверки CI. На отдельной копии с SQL релиза #467 проверены установка #518 с выключенным Reveal и pp518-installed.sql после локального включения. TypeScript и затронутые тесты локализации и SQL прошли. Итоговый SHA и CI см. в PR #541. Production #518 не установлен.
+
+## Предыдущая приёмка
 
 Проверенный функциональный SHA `fec0df77239cdf7928d5f84fc78d8cbd435ee7e2` в [PR #541](https://github.com/ttsnmrz-cmd/tutor-finance/pull/541). [Документация](https://github.com/ttsnmrz-cmd/tutor-finance/actions/runs/49110085664), [HTML](https://github.com/ttsnmrz-cmd/tutor-finance/actions/runs/49110085717), [Classroom UI](https://github.com/ttsnmrz-cmd/tutor-finance/actions/runs/49110085707) и [Snapshot progress](https://github.com/ttsnmrz-cmd/tutor-finance/actions/runs/49110085694) успешно завершены. Итоговый SHA документации и его CI указаны в описании PR. Следующие результаты заменяют прежние FAIL и BLOCKED ниже. Ранее принятые проверки без изменений остаются в силе.
 

@@ -17,6 +17,8 @@
 
 - Candidate #527: block-scoped check-feedback metadata records dirty answer units at the confirmed revision; optimistic rendering mirrors the diff without granting a grade. Legacy whole-check flags still invalidate as before. Reset removes block-prefixed data. No new API or polling. Guarded SQL draft must be verified on isolated staging against installed reducer/publisher definitions; #467 compatibility remains a separate release requirement.
 
+**[#467 · production 2026-12-13](../pp467-release.md)** The client uses get_live_revision_context and save_live_material_revision with source revision, generation and operation ID. A retry reconciles the receipt. Keep the draft until acknowledgment. Student material and Live Notes continue through #491. No polling changes.
+
 - #518 phase A is local-only; no new RPC, polling, channel or changes to current material/progress readers. Live reveal is explicitly not implemented. Before phase B inspect deployed snapshot readers (including secure/legacy conditional resource readers), answer authorization, media/grade paths, effective material revision contracts (#328/#467), and finish locking. No client-only hiding as an access control; reveal must be idempotent and preserve source/answer IDs and position.
 
 - #518 phase A explicit reserve uses the pre-existing hidden flag for compatibility, plus reserveForLesson and scope. No server grant or reader change. Phase B must independently prove student payloads and answer/media access omit hidden AND reserve blocks; do not infer privacy from legacy client filtering.
