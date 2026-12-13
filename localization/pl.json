@@ -847,5 +847,7 @@
   "homework.returnCorrection": "Zwróć do poprawy",
   "homework.optionalComment": "Opcjonalny komentarz",
   "homework.returnWithoutComment": "Zwróć bez komentarza",
-  "homework.saveAndSend": "Zapisz i wyślij"
+  "homework.saveAndSend": "Zapisz i wyślij",
+  "legal.privacy": "Polityka prywatności",
+  "legal.terms": "Regulamin"
 }
