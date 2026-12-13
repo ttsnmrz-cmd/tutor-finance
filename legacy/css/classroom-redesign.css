@@ -860,7 +860,7 @@ html[data-theme="light"] :is(dialog.mb-dialog,dialog.ml-dialog) :is(input,select
 [data-classroom-root] .mb-preview-top button{min-height:32px!important;padding:6px 10px!important}
 [data-classroom-root] .mb-preview-workspace{margin:0!important;gap:12px!important}
 [data-classroom-root] .mb-student-body{padding:18px 24px!important}
-[data-classroom-root] .mb-preview-teacher-note{margin:0 0 16px!important;padding:12px 16px!important}
+[data-classroom-root] .mb-preview-teacher-note:not(.mb-preview-teacher-note-foldable){margin:0 0 16px!important;padding:12px 16px!important}
 [data-classroom-root] .mb-preview-footer{padding:8px 14px!important}
 @media(max-width:700px){[data-classroom-root] .mb-student-body{padding:12px!important}[data-classroom-root] .mb-preview-heading-row h1{font-size:17px!important}}
 
@@ -1092,7 +1092,7 @@ html[data-pp-teacher-wallpaper] .pp-homework-review::backdrop{background:var(--b
 .pp-homework-review .pp-homework-heading{margin:0!important}
 .pp-homework-review .pp-homework-content{flex:1 1 0;min-height:0;overflow:auto;overscroll-behavior:contain}
 .pp-homework-review .pp-homework-content :is(.mb-student-preview,.mb-preview-workspace,.mb-student-card){height:auto!important;min-height:0!important;max-height:none!important;overflow:visible!important}
-.pp-homework-review .mb-student-card > .mb-preview-footer:first-child,.pp-homework-review .mb-preview-footer:has(.mb-preview-progress > button:only-child){display:none!important}
+.pp-homework-review .mb-preview-footer:has(.mb-preview-progress > button:only-child){display:none!important}
 .pp-homework-review .pp-homework-toolbar textarea{display:block;width:100%;box-sizing:border-box;min-height:48px;max-height:20dvh;resize:vertical}
 .pp-homework-review .pp-homework-toolbar [role="status"]:empty,.pp-homework-review button[hidden]{display:none!important}
 .pp-homework-review-actions{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;margin-top:8px}
@@ -1317,14 +1317,14 @@ html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .m
   background: var(--pp-raised) !important;
 }
 html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .mb-builder .mb-typed-gap-text {
-  line-height: max(1.9em, 2.25rem) !important;
+  line-height: var(--pp-reading-line,1.5) !important;
 }
 html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .mb-builder .mb-typed-gap-text :is(p,li) {
   line-height: inherit !important;
 }
 /* Keep a small gap between consecutive inline answer fields, including hard line breaks. */
 html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .mb-builder .mb-typed-gap-text .mb-teacher-hint-anchor {
-  margin-block: 3px !important;
+  margin-block: 0 !important;
 }
 
 /* Inset the lesson writing surface like Live Notes; only the input owns its border. */
@@ -1400,25 +1400,25 @@ html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .m
 .mb-selection-popup button:focus-visible {outline:2px solid #D99B26;outline-offset:2px;}
 
 /* Searchable material selection inside the start-lesson dialog. */
-#calendar-live-picker .pp-material-dropdown{display:grid;gap:8px;width:100%;min-width:0}
-#calendar-live-picker .pp-material-dropdown input[type=search]{box-sizing:border-box;width:100%;min-height:42px;padding:8px 12px;border:1px solid var(--border-color,#827a9066);border-radius:10px;background:var(--card-bg,#fff);color:var(--text-color,#1f242d)}
-#calendar-live-picker .pp-material-tree{max-height:min(46dvh,410px);overflow:auto;overscroll-behavior:contain;border:1px solid var(--border-color,#827a9066);border-radius:10px;padding:8px;min-width:0}
-#calendar-live-picker .pp-material-tree button{display:flex;align-items:center;gap:8px;width:100%;min-width:0;min-height:36px;padding:7px 8px;text-align:start;border:1px solid transparent;border-radius:7px;color:var(--text-color,#1f242d);background:transparent;font-size:14px}
-#calendar-live-picker .pp-material-tree button:hover{background:#7953b022}
-#calendar-live-picker .pp-material-tree button:focus-visible{outline:2px solid #D99B26;outline-offset:-2px}
-#calendar-live-picker .pp-material-tree button[aria-pressed=true]{border-color:#9575c4;background:#7953b033}
-#calendar-live-picker .pp-material-tree-toggle{font-weight:600}
-#calendar-live-picker .pp-material-tree-children{padding-inline-start:14px;border-inline-start:1px solid var(--border-color,#827a9066);margin-inline-start:8px}
-#calendar-live-picker .pp-material-tree-children[hidden]{display:none!important}
-#calendar-live-picker .pp-material-tree-title{flex:1;min-width:0;overflow-wrap:anywhere}
-#calendar-live-picker .pp-material-tree-badge{flex:none;font-size:11px;padding:2px 6px;border:1px solid var(--border-color,#827a9066);border-radius:6px}
-#calendar-live-picker .pp-material-folder-icon{color:#D99B26}
-#calendar-live-picker .pp-material-tree-option{margin:0}
-#calendar-live-picker .pp-material-tree :is(.pp-material-tree-icon,.pp-material-folder-icon){display:inline-flex;align-items:center;justify-content:center;flex:0 0 17px;width:17px;height:17px}
-#calendar-live-picker .pp-material-tree-chevron{display:inline-flex;align-items:center;justify-content:center;flex:0 0 12px;width:12px;line-height:1}
-#calendar-live-picker .pp-material-tree-toggle,#calendar-live-picker .pp-material-tree-option{min-height:32px!important;padding:5px 8px!important;gap:6px!important}
-#calendar-live-picker .pp-material-tree button[aria-pressed=true]{border-color:var(--pp-violet-active-border,#9575c4);background:var(--pp-violet-active-bg,#7953b033)}
-#calendar-live-picker .pp-material-current{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+:is(#calendar-live-picker,.pp-homework-assign,.mb-transfer-dialog) .pp-material-dropdown{display:grid;gap:8px;width:100%;min-width:0}
+:is(#calendar-live-picker,.pp-homework-assign,.mb-transfer-dialog) .pp-material-dropdown input[type=search]{box-sizing:border-box;width:100%;min-height:42px;padding:8px 12px;border:1px solid var(--border-color,#827a9066);border-radius:10px;background:var(--card-bg,#fff);color:var(--text-color,#1f242d)}
+:is(#calendar-live-picker,.pp-homework-assign,.mb-transfer-dialog) .pp-material-tree{max-height:min(46dvh,410px);overflow:auto;overscroll-behavior:contain;border:1px solid var(--border-color,#827a9066);border-radius:10px;padding:8px;min-width:0}
+:is(#calendar-live-picker,.pp-homework-assign,.mb-transfer-dialog) .pp-material-tree button{display:flex;align-items:center;gap:8px;width:100%;min-width:0;min-height:36px;padding:7px 8px;text-align:start;border:1px solid transparent;border-radius:7px;color:var(--text-color,#1f242d);background:transparent;font-size:14px}
+:is(#calendar-live-picker,.pp-homework-assign,.mb-transfer-dialog) .pp-material-tree button:hover{background:#7953b022}
+:is(#calendar-live-picker,.pp-homework-assign,.mb-transfer-dialog) .pp-material-tree button:focus-visible{outline:2px solid #D99B26;outline-offset:-2px}
+:is(#calendar-live-picker,.pp-homework-assign,.mb-transfer-dialog) .pp-material-tree button[aria-pressed=true]{border-color:#9575c4;background:#7953b033}
+:is(#calendar-live-picker,.pp-homework-assign,.mb-transfer-dialog) .pp-material-tree-toggle{font-weight:600}
+:is(#calendar-live-picker,.pp-homework-assign,.mb-transfer-dialog) .pp-material-tree-children{padding-inline-start:14px;border-inline-start:1px solid var(--border-color,#827a9066);margin-inline-start:8px}
+:is(#calendar-live-picker,.pp-homework-assign,.mb-transfer-dialog) .pp-material-tree-children[hidden]{display:none!important}
+:is(#calendar-live-picker,.pp-homework-assign,.mb-transfer-dialog) .pp-material-tree-title{flex:1;min-width:0;overflow-wrap:anywhere}
+:is(#calendar-live-picker,.pp-homework-assign,.mb-transfer-dialog) .pp-material-tree-badge{flex:none;font-size:11px;padding:2px 6px;border:1px solid var(--border-color,#827a9066);border-radius:6px}
+:is(#calendar-live-picker,.pp-homework-assign,.mb-transfer-dialog) .pp-material-folder-icon{color:#D99B26}
+:is(#calendar-live-picker,.pp-homework-assign,.mb-transfer-dialog) .pp-material-tree-option{margin:0}
+:is(#calendar-live-picker,.pp-homework-assign,.mb-transfer-dialog) .pp-material-tree :is(.pp-material-tree-icon,.pp-material-folder-icon){display:inline-flex;align-items:center;justify-content:center;flex:0 0 17px;width:17px;height:17px}
+:is(#calendar-live-picker,.pp-homework-assign,.mb-transfer-dialog) .pp-material-tree-chevron{display:inline-flex;align-items:center;justify-content:center;flex:0 0 12px;width:12px;line-height:1}
+:is(#calendar-live-picker,.pp-homework-assign,.mb-transfer-dialog) .pp-material-tree-toggle,:is(#calendar-live-picker,.pp-homework-assign,.mb-transfer-dialog) .pp-material-tree-option{min-height:32px!important;padding:5px 8px!important;gap:6px!important}
+:is(#calendar-live-picker,.pp-homework-assign,.mb-transfer-dialog) .pp-material-tree button[aria-pressed=true]{border-color:var(--pp-violet-active-border,#9575c4);background:var(--pp-violet-active-bg,#7953b033)}
+:is(#calendar-live-picker,.pp-homework-assign,.mb-transfer-dialog) .pp-material-current{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 #calendar-live-picker #calendar-live-status:empty{display:none!important}
 #calendar-live-picker>.app-card{padding:16px!important}
 #calendar-live-picker>.app-card>*+*{margin-top:10px!important}
@@ -1431,8 +1431,8 @@ html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .m
 #calendar-live-picker:not(.hidden){display:flex;align-items:center;justify-content:center;overflow:auto}
 #calendar-live-picker>.app-card{margin:0!important;max-width: min(660px,100%);max-height:calc(100dvh - 32px);overflow-y:auto;box-sizing:border-box;background:#F4F5F7!important}
 html[data-theme="dark"] #calendar-live-picker>.app-card{background:#211D2D!important}
-#calendar-live-picker .pp-material-tree-toggle>span:last-child{min-width:0;overflow-wrap:anywhere}
-#calendar-live-picker .pp-material-tree-toggle>span:not(:last-child){flex:none}
+:is(#calendar-live-picker,.pp-homework-assign,.mb-transfer-dialog) .pp-material-tree-toggle>span:last-child{min-width:0;overflow-wrap:anywhere}
+:is(#calendar-live-picker,.pp-homework-assign,.mb-transfer-dialog) .pp-material-tree-toggle>span:not(:last-child){flex:none}
 
 /* Public landing owns its background and viewport; dashboard padding and wallpaper do not apply. */
 #teacher-app:has(#landing-page:not(.hidden))>.native-workspace{width:100%!important;max-width:none!important;margin:0!important;padding:0!important;background:transparent!important}
@@ -1449,7 +1449,7 @@ html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .m
  box-sizing:border-box!important;display:inline-flex!important;align-items:center;justify-content:center;
  height:1.875rem!important;min-height:0!important;max-height:none!important;
  padding:2px 6px!important;font:inherit;line-height:1.2!important;vertical-align:middle!important;
- margin-block:.22em!important;
+ margin-block:.28em!important;
 }
 
 /* The teacher lesson shell must not clip the sticky notes ancestor. */
@@ -1831,8 +1831,8 @@ html[data-theme] .mb-builder.mb-student-preview .mb-preview-footer>button:is(.mb
 
 /* Match gap-fill reading rhythm in teacher Preview, live, and student Homework.
    The host reset must not compress consecutive list items or soft line breaks. */
-html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .mb-builder.mb-student-preview .mb-student-content:has(.mb-preview-gap) :is(.mb-student-text,ol,ul,li,p){line-height:2.2!important;}
-html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .mb-builder.mb-student-preview .mb-student-content:has(.mb-preview-gap) li+li{margin-block-start:4px!important;}
+html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .mb-builder.mb-student-preview .mb-student-content:has(.mb-preview-gap) :is(.mb-student-text,ol,ul,li,p){line-height:var(--pp-reading-line,1.5)!important;}
+html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .mb-builder.mb-student-preview .mb-student-content:has(.mb-preview-gap) li+li{margin-block-start:0!important;}
 
 /* Homework clones the shared student header without the live-header class.
    Keep the entire header above the exercise and sticky homework actions. */
@@ -1871,7 +1871,7 @@ html[data-theme] #teacher-app #classroom-materials-root .mb-authoring>.mb-builde
 html[data-theme] #teacher-app .mb-authoring .mb-builder-toolbar>.mb-builder-actions{
  min-height:46px;gap:8px!important;flex:1 1 auto;min-width:0;
 }
-html[data-theme] #teacher-app .mb-authoring .mb-builder-toolbar .mb-builder-actions :is(button,select){
+html[data-theme] #teacher-app .mb-authoring .mb-builder-toolbar .mb-builder-actions :is(button,select):not(.mb-builder-crumb-path *){
  padding:8px 14px!important;white-space:nowrap;box-sizing:border-box!important;
 }
 html[data-theme] #teacher-app .mb-authoring .mb-builder-toolbar .mb-builder-actions :is(.mb-manual-save,.mb-apply-live){
@@ -2547,7 +2547,7 @@ html[data-theme] #student-live-material[data-compact-student-live] .pp-student-l
  html[data-theme] #student-live-material[data-compact-student-live] .pp-student-live-header [data-pp-live-status]{flex:0 0 36px;width:36px;}
  #student-live-material .pp-live-status>summary{justify-content:center!important;padding:0!important;}
  #student-live-material .pp-live-status>summary>span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);}
- /* Keep wrapped groups aligned at the start; no detached right-aligned rows. */
+ /* Student actions align at the start; teacher lesson actions stay at the right even when wrapped. */
  html[data-theme] #student-live-material[data-compact-student-live] .pp-student-live-header .pp-student-header-actions{
   justify-content:flex-start!important;
  }
@@ -2556,7 +2556,7 @@ html[data-theme] #student-live-material[data-compact-student-live] .pp-student-l
  }
  html[data-theme] #teacher-app .mb-builder.mb-student-preview .mb-preview-tools-row>.mb-preview-controls,
  html[data-theme] #teacher-app .mb-builder.mb-student-preview .mb-preview-tools-row:has(.mb-preview-timer)>.mb-preview-controls{
-  justify-content:flex-start!important;flex-wrap:wrap!important;margin-left:0!important;gap:6px!important;max-width:100%!important;
+  justify-content:flex-end!important;flex-wrap:wrap!important;margin-inline-start:auto!important;margin-inline-end:0!important;gap:6px!important;max-width:100%!important;
  }
  html[data-theme] #teacher-app .mb-builder.mb-student-preview .mb-preview-tools-row>.mb-teacher-hints-toggle,
  html[data-theme] #teacher-app .mb-builder.mb-student-preview .mb-preview-tools-row>.mb-student-presence,
@@ -2623,3 +2623,158 @@ html[data-theme] #student-live-material:is(#student-live-material[data-compact-s
 html[data-theme="dark"] #student-live-material:is(#student-live-material[data-compact-student-live]) .pp-student-live-header #pointerTools button[aria-pressed=true]{
  background:#51435f!important;color:#f4eef9!important;border-color:#b89add!important;
 }
+
+html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .mb-builder .mb-typed-gap-text .mb-typed-field-block{display:inline-block!important;box-sizing:border-box!important;width:100%;max-width:100%;line-height:1!important;vertical-align:middle!important;margin-block:var(--pp-item-half-space,.28em) var(--pp-answer-row-gap,.5em)!important;margin-inline:0!important;}
+html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .mb-builder .mb-typed-gap-text .mb-typed-field-block .mb-typed-answer{margin-block:0!important;}
+html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .mb-builder .mb-typed-gap-text :is(p,div:not([class]),li):has(>.mb-typed-field-block:only-child){line-height:1!important;}
+
+/* Do not let native input/textarea margins create different exercise rhythm. */
+html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .mb-builder.mb-student-preview .mb-student-body .mb-typed-gap-text .mb-typed-field-block>.mb-typed-answer{
+ display:flex!important;align-items:stretch!important;box-sizing:border-box!important;width:100%;min-width:0;margin:0!important;padding:0!important;
+}
+html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .mb-builder.mb-student-preview .mb-student-body .mb-typed-gap-text .mb-typed-field-block>.mb-typed-answer>:is(input,textarea){
+ display:block!important;box-sizing:border-box!important;flex:1 1 auto;min-width:0;max-width:100%;margin:0!important;vertical-align:top!important;
+}
+
+/* Native shell must not inflate sentence / letter controls above Gap Fill. */
+html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .mb-builder.mb-student-preview .mb-student-body .mb-sentence-preview :is(.mb-sentence-token,.mb-sentence-slot){
+ box-sizing:border-box!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;
+ min-height:var(--pp-gap-height,32px)!important;height:auto!important;max-height:none!important;
+ padding:3px 10px!important;line-height:1.2!important;border-radius:11px!important;
+ font-size:calc(17px * var(--pp-reading-scale,1))!important;white-space:normal!important;
+}
+html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .mb-builder.mb-student-preview .mb-student-body .mb-letters-preview :is(.mb-sentence-token,.mb-sentence-slot){padding-inline:6px!important;}
+
+/* Compact answer controls: share Gap Fill's minimum height, but let long
+   authored labels wrap. Reading passages and instructions keep their rhythm. */
+html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .mb-builder.mb-student-preview .mb-student-body :is(.mb-order-row,.mb-choice-answer,.mb-columns-preview .mb-column-token,.mb-tf-preview .mb-tf-buttons>button,.mb-matching-preview .mb-match-card){
+ box-sizing:border-box!important;min-height:var(--pp-gap-height,32px)!important;
+ padding:3px 10px!important;line-height:1.2!important;border-radius:11px!important;
+ font-size:calc(17px * var(--pp-reading-scale,1))!important;
+}
+html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .mb-builder.mb-student-preview .mb-student-body :is(.mb-order-row,.mb-choice-answer,.mb-columns-preview .mb-column-token,.mb-matching-preview .mb-match-card) :is(p,div:not([class]),li,ol,ul,td,th){
+ line-height:1.4!important;
+}
+html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .mb-builder.mb-student-preview .mb-student-body :is(.mb-order-row,.mb-choice-answer,.mb-columns-preview .mb-column-token,.mb-tf-preview .mb-tf-buttons>button){height:auto!important;max-height:none!important;}
+html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .mb-builder.mb-student-preview .mb-student-body .mb-order-preview{gap:var(--pp-answer-row-gap,.5em);}
+html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .mb-builder.mb-student-preview .mb-student-body .mb-order-row{gap:8px;padding-block:var(--pp-answer-padding-block,7px)!important;}
+html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .mb-builder.mb-student-preview .mb-student-body .mb-order-row>div{min-width:0;overflow-wrap:anywhere;}
+html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .mb-builder.mb-student-preview .mb-student-body .mb-choice-answer{gap:8px!important;margin-block-end:var(--pp-answer-row-gap,.5em)!important;padding-block:var(--pp-answer-padding-block,7px)!important;}
+html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .mb-builder.mb-student-preview .mb-student-body .mb-choice-answer input{width:18px!important;height:18px!important;flex-basis:18px!important;min-height:0!important;}
+html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .mb-builder.mb-student-preview .mb-student-body .mb-choice-answer>span{min-width:0;}
+html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .mb-builder.mb-student-preview .mb-student-body .mb-choice-student-question{margin-block-end:16px!important;padding-block:0!important;}
+html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .mb-builder.mb-student-preview .mb-student-body .mb-tf-statement-row{padding-block:var(--pp-answer-row-gap,.5em)!important;margin-block:0!important;gap:8px;align-items:center!important;}
+html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .mb-builder.mb-student-preview .mb-student-body .mb-tf-statement,
+html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .mb-builder.mb-student-preview .mb-student-body .mb-tf-statement :is(p,div:not([class]),li){line-height:1.4!important;}
+html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .mb-builder.mb-student-preview .mb-student-body .mb-tf-preview .mb-tf-buttons{margin:0!important;}
+html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .mb-builder.mb-student-preview .mb-student-body .mb-tf-preview .mb-tf-buttons>button{min-width:64px;}
+html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .mb-builder.mb-student-preview .mb-student-body .mb-tf-result{min-height:0;line-height:1.2;font-size:20px;}
+html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .mb-builder.mb-student-preview .mb-student-body .mb-columns-preview .mb-column-bank{padding:8px;gap:6px;margin-block:8px 10px;min-height:calc(var(--pp-gap-height,32px) + 18px);border-radius:12px;}
+html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .mb-builder.mb-student-preview .mb-student-body .mb-columns-preview .mb-column-target{padding:8px;border-radius:12px;}
+html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .mb-builder.mb-student-preview .mb-student-body .mb-columns-preview .mb-column-target-heading{padding:3px 6px!important;min-height:var(--pp-gap-height,32px);line-height:1.3!important;margin-bottom:6px;}
+html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .mb-builder.mb-student-preview .mb-student-body .mb-columns-preview .mb-column-placed{gap:var(--pp-answer-row-gap,.5em);min-height:calc(2 * var(--pp-gap-height,32px) + var(--pp-answer-row-gap,.5em));}
+html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .mb-builder.mb-student-preview .mb-student-body .mb-matching-preview .mb-match-card{white-space:pre-wrap;overflow-wrap:anywhere;}
+
+/* Spacious standalone answers; keep inline gaps, build tiles and column tokens compact. */
+html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .mb-builder.mb-student-preview .mb-student-body :is(.mb-order-row,.mb-choice-answer,.mb-matching-preview .mb-match-card,.mb-tf-preview .mb-tf-buttons>button){
+ box-sizing:border-box!important;min-height:calc(1.5 * var(--pp-gap-height,32px))!important;
+ height:auto!important;align-items:center!important;
+}
+html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .mb-builder.mb-student-preview .mb-student-body .mb-matching-preview .mb-matching-paired-grid .mb-match-card{height:100%!important;}
+html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .mb-builder.mb-student-preview .mb-student-body .mb-tf-statement-row{box-sizing:border-box!important;min-height:calc(1.5 * var(--pp-gap-height,32px) + 2 * var(--pp-answer-row-gap,.5em))!important;align-items:center!important;}
+
+/* Host styles must not distinguish the vertical spacing of list and prose rows. */
+html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .mb-builder.mb-student-preview .mb-student-body .mb-combined-element :is(.mb-student-text,.mb-student-instruction,.mb-preview-text,.mb-inline-paragraph,.mb-typed-gap-text,.mb-columns-existing,.mb-exercise-instructions) :is(p,div:not([class]),ol,ul,li):not([data-callout],[data-callout] *,table *){margin-block:0!important;padding-block:0!important;}
+
+/* A full-row answer needs a clear pause before the next prompt. Keep short
+   inline fields in the established reading rhythm, including inside tables. */
+html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .mb-builder.mb-student-preview .mb-student-body .mb-free-answer-field:is([data-answer-size="long"],[data-answer-size="multiline"]):not(table *){
+ margin-block:var(--pp-item-half-space,.28em) var(--pp-answer-row-gap,.5em)!important;
+ vertical-align:middle!important;
+}
+html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .mb-builder.mb-student-preview .mb-student-body :is(p,li,div:not([class])):has(>.mb-free-answer-field[data-answer-size="short"]:only-child):not(table *)>.mb-free-answer-field[data-answer-size="short"]{
+ margin-block-end:var(--pp-answer-row-gap,.5em)!important;
+}
+
+/* Reuse the material tree in the assignment dialog; keep its scroll inside the dialog. */
+:is(#calendar-live-picker,.pp-homework-assign).pp-homework-assign .pp-material-tree{max-height:min(32dvh,320px)}
+dialog.app-card .pp-student-dialog-heading label.pp-homework-completed-filter{display:inline-flex!important;flex-direction:row!important;align-items:center!important;justify-content:flex-start!important;gap:6px!important;margin:0 0 0 auto!important;padding:0!important;width:auto!important;min-width:0;font-size:14px;line-height:1.3;cursor:pointer}
+dialog.app-card .pp-homework-completed-filter>input[type=checkbox]{appearance:auto!important;display:inline-block!important;width:16px!important;height:16px!important;min-height:0!important;flex:0 0 16px!important;accent-color:var(--pp-violet-active-border,#7953a0);margin:0!important;padding:0!important}
+dialog.app-card .pp-homework-completed-filter>span{display:inline;white-space:nowrap;line-height:1.3}
+@media(max-width:440px){dialog.app-card .pp-student-dialog-heading label.pp-homework-completed-filter{order:3;margin-inline-start:0!important;flex-basis:100%}}
+
+/* Teacher review: one definite-width flex chain, one vertical exercise scrollport.
+   Inline-size containment on the React root must not shrink its intrinsic width.
+   Avoid nested percentage heights and grid tracks in this dialog. */
+html[data-theme] dialog.pp-homework-review[open]>.pp-homework-content,
+html[data-theme] dialog.pp-homework-review[open]>.pp-homework-content>.mb-builder.mb-student-preview,
+html[data-theme] dialog.pp-homework-review[open]>.pp-homework-content>.mb-builder.mb-student-preview>.mb-preview-workspace,
+html[data-theme] dialog.pp-homework-review[open]>.pp-homework-content>.mb-builder.mb-student-preview>.mb-preview-workspace>.mb-student-card{
+ display:flex!important;flex:1 1 0!important;flex-direction:column!important;
+ align-self:stretch!important;align-items:stretch!important;box-sizing:border-box!important;
+ width:100%!important;min-width:0!important;max-width:100%!important;
+ height:auto!important;min-height:0!important;max-height:none!important;
+ overflow:hidden!important;margin:0!important;
+}
+html[data-theme] dialog.pp-homework-review[open]>.pp-homework-content>.mb-builder.mb-student-preview{padding:0!important;gap:0!important}
+html[data-theme] dialog.pp-homework-review[open] .mb-builder.mb-student-preview .mb-student-card>.mb-student-body{flex:1 1 0!important;align-self:stretch!important;width:auto!important;min-width:0!important;min-height:0!important;max-height:none!important;box-sizing:border-box!important;overflow:auto!important;overscroll-behavior:contain}
+html[data-theme] dialog.pp-homework-review[open] .mb-student-card>.mb-preview-footer{flex:0 0 auto!important;position:static!important;margin-top:0!important}
+html[data-theme] dialog.pp-homework-review[open] .mb-student-card>.mb-preview-footer:has(.mb-preview-progress>button:nth-child(2)){display:grid!important;grid-template-columns:36px minmax(0,1fr) 36px!important;align-items:center!important}
+
+/* Homework history: reserve space for date and status; long titles must never overlap them. */
+.pp-homework-list-row{display:flex;gap:8px;align-items:center;min-width:0;container:pp-homework-list-row / inline-size}
+#teacher-app #native-student-detail .native-history-row.pp-homework-row{display:grid!important;grid-template-columns:minmax(0,1fr) max-content minmax(0,112px)!important;gap:12px!important;align-items:center!important;text-align:left!important;flex:1 1 0;min-width:0!important;width:auto!important;padding:12px!important;box-sizing:border-box}
+#teacher-app #native-student-detail .pp-homework-row>.pp-homework-title{min-width:0!important;white-space:normal!important;overflow-wrap:anywhere;text-align:start!important}
+#teacher-app #native-student-detail .pp-homework-row>.pp-homework-date{display:block!important;white-space:nowrap!important;text-align:end!important;overflow-wrap:normal!important;font-variant-numeric:tabular-nums}
+#teacher-app #native-student-detail .pp-homework-row>.pp-homework-state{min-width:0!important;max-width:100%;box-sizing:border-box;text-align:center;white-space:normal!important;overflow-wrap:anywhere}
+.pp-homework-list-row>[data-manage]{flex:0 0 auto}
+@container pp-homework-list-row (max-width: 470px){
+ #teacher-app #native-student-detail .native-history-row.pp-homework-row{grid-template-columns:minmax(0,1fr) auto!important;gap:6px 12px!important}
+ #teacher-app #native-student-detail .pp-homework-row>.pp-homework-title{grid-column:1 / -1}
+ #teacher-app #native-student-detail .pp-homework-row>.pp-homework-date{text-align:start!important}
+}
+
+/* Teacher review actions share the header; feedback uses a separate compact dialog. */
+.pp-homework-review .pp-homework-heading{flex-wrap:wrap}
+.pp-homework-review .pp-homework-heading>h2{flex:1 1 200px;overflow-wrap:anywhere}
+.pp-homework-review .pp-homework-review-actions{margin:0;flex:0 1 auto;min-width:0;align-items:center}
+.pp-homework-review .pp-homework-review-status{flex:1 0 100%;margin:0;overflow-wrap:anywhere}
+.pp-homework-review .pp-homework-review-status:empty,.pp-homework-return-dialog [role=status]:empty,.pp-homework-return-dialog button[hidden]{display:none!important}
+dialog.pp-homework-return-dialog{box-sizing:border-box;width:min(560px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto;padding:20px;border-radius:12px;background:var(--card-bg);color:var(--text-color);border:1px solid var(--pp-shell-border)}
+.pp-homework-return-dialog h3{margin:0 0 12px}
+.pp-homework-return-dialog label{display:grid;gap:6px}
+.pp-homework-return-dialog textarea{display:block;width:100%;min-height:100px;box-sizing:border-box;resize:vertical}
+.pp-homework-return-actions{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;margin-top:12px}
+.pp-homework-return-actions button{min-width:0;white-space:normal}
+@media(max-width:600px){.pp-homework-review .pp-homework-review-actions{flex:1 1 100%;justify-content:flex-end}}
+
+/* Homework review: the inner body stretches inside its existing symmetric margins, not 100% plus margins. */
+html[data-theme] dialog.pp-homework-review[open] .mb-builder.mb-student-preview .mb-student-card>.mb-student-body{margin-inline:var(--pp-review-inset,16px)!important;max-width:none!important;}
+@media(max-width:700px){html[data-theme] dialog.pp-homework-review[open] .mb-builder.mb-student-preview .mb-student-card>.mb-student-body{margin-inline:10px!important;}}
+html[data-theme] dialog.pp-homework-review[open] .pp-homework-review-actions>button,html[data-theme] dialog.pp-homework-return-dialog[open] .pp-homework-return-actions>button{font-family:var(--pp-ui-font,inherit)!important;font-size:16px!important;font-weight:600!important;line-height:1.2!important;min-height:var(--pp-control-size,36px)!important;}
+.pp-homework-celebration{display:grid;justify-items:center;gap:8px;padding:24px 12px 28px;text-align:center;color:inherit;}
+.pp-homework-celebration svg{width:128px;height:96px;max-width:100%;display:block;}
+.pp-homework-celebration strong{font-size:20px;line-height:1.3;}
+
+/* Completed lessons use the visible shared status label, not a collapsed info disclosure. */
+html[data-theme] #student-live-material[data-compact-student-live] .pp-student-live-header [data-pp-live-status]:has(>.pp-live-readonly-status){flex:0 1 auto!important;width:auto!important;min-width:0!important;height:auto!important;max-width:100%;margin-inline-start:0!important;margin-inline-end:auto!important;justify-content:flex-start;}
+#student-live-material .pp-live-readonly-status,#student-live-material .pp-live-readonly-status :is(.mb-snapshot-toolbar,.mb-snapshot-save-state){display:flex;align-items:center;flex-wrap:wrap;gap:6px;min-width:0;max-width:100%;font-size:12px;}
+#student-live-material .pp-live-readonly-status [role=alert]{flex-basis:100%;overflow-wrap:anywhere;}
+#student-live-material .pp-live-readonly-status [role=alert] button{min-height:32px;max-width:100%;white-space:normal;}
+
+/* Exercise transfer shares the calendar/homework material tree. */
+.mb-transfer-dialog .pp-material-dropdown{margin-top:12px}
+.mb-transfer-dialog .mb-transfer-material-label{font-size:13px;font-weight:600}
+.mb-transfer-dialog .pp-material-tree :is(.pp-material-tree-option,.pp-material-tree-toggle){box-sizing:border-box;font-family:inherit;font-weight:500;box-shadow:none!important;text-align:start!important;white-space:normal!important;height:auto!important;line-height:1.35!important;margin:0!important;background:transparent!important;border:1px solid transparent!important;color:var(--text-color,var(--ink))!important;border-radius:7px!important}
+.mb-transfer-dialog .pp-material-tree .pp-material-tree-toggle{font-weight:600}
+.mb-transfer-dialog .pp-material-tree button:hover:not(:disabled){background:var(--pp-violet-active-bg,#7953b022)!important}
+.mb-transfer-dialog .pp-material-tree button[aria-pressed=true]{border-color:var(--pp-violet-active-border,#9575c4)!important;background:var(--pp-violet-active-bg,#7953b033)!important}
+.mb-transfer-dialog .pp-material-tree .pp-material-tree-title{font-weight:500}
+
+/* Match transfer tree text to the dialog's own theme rather than the legacy app foreground. */
+html[data-theme="dark"] dialog.mb-transfer-dialog .pp-material-tree :is(.pp-material-tree-option,.pp-material-tree-toggle){color:#f0eafa!important}
+html[data-theme="light"] dialog.mb-transfer-dialog .pp-material-tree :is(.pp-material-tree-option,.pp-material-tree-toggle){color:#1f242d!important}
+.mb-transfer-dialog .mb-transfer-section{display:grid;gap:6px;margin-top:12px;min-width:0}
+.mb-transfer-dialog .mb-transfer-section-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:13px;font-weight:600}
+.mb-transfer-dialog .mb-transfer-section .mb-field{margin:0}
+.mb-transfer-dialog .mb-transfer-section-heading .mb-transfer-add-section{width:auto!important;min-height:32px!important;padding:4px 8px!important;background:transparent!important;color:inherit!important;border:1px solid var(--border-color,#827a9066)!important;border-radius:7px!important;font-size:13px!important}

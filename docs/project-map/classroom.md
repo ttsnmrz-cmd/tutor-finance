@@ -1,0 +1,40 @@
+# Classroom
+
+Преподаватель открывает занятие из кабинета или календаря, выбирает материал и участника, ведёт занятие и завершает его. Ученик открывает своё занятие, выполняет упражнения, видит заметки и обновления материала. Завершённый урок доступен для просмотра сохранённого состояния.
+
+## Точки входа и компоненты
+
+- [calendar-live-entry.js](../../legacy/js/calendar-live-entry.js) связывает календарь с запуском Classroom. [app.js](../../legacy/js/app.js) содержит оболочку преподавателя и ученика, `loadIntegratedMaterials` и монтирование студенческого материала.
+- [embed.tsx](../../classroom-app/src/embed.tsx) экспортирует `mountProfiProfitMaterials` и `mountProfiProfitStudentLesson`. [LiveWorkspace](../../classroom-app/src/live/LiveWorkspace.tsx) обслуживает работу преподавателя. [ExercisePreview](../../classroom-app/src/builder/ExercisePreview.tsx) разделяется между режимами.
+- [native-live-notes.js](../../legacy/js/native-live-notes.js), [liveNoteSaving.ts](../../classroom-app/src/builder/liveNoteSaving.ts) и [lesson-pointer.js](../../classroom-app/src/live/lesson-pointer.js) — заметки и указатель. [live/api.ts](../../classroom-app/src/live/api.ts) — доступ к серверным операциям занятия.
+
+## Данные и правила
+
+Сессия занятия связывает материал, преподавателя и участника. Снимок хранит содержание, прогресс записывается в рамках снимка и участника. Базовые точки входа SQL находятся в [миграции запуска и статуса](../../legacy/supabase/migrations/026_live_session_start_and_student_status.sql), [публичном чтении материала](../../legacy/supabase/migrations/027_public_student_lesson_material.sql) и [чтении заметок](../../legacy/supabase/migrations/028_public_live_notes.sql). Для правил доступа и ограничений см. [снимки и прогресс](../snapshot-progress-rollout.md). При проверке RLS и RPC учитывайте связь преподаватель–ученик, действующую сессию и авторизованный маршрут ученика. Закрытое медиа обслуживает [student-material-image](../../legacy/supabase/functions/student-material-image).
+
+Изменение авторского материала и обновление занятия имеют разные последствия. Действие добавления на занятии ограничено новыми видимыми упражнениями без домашней работы. Правила добавления и гонок с завершением описаны в [#328](../live-append-exercises-rollout.md). Завершение с сохранением прогресса и запланированная обработка описаны в [регламенте](../offline-lesson-finish-rollout.md). Опрос, локальные черновики и Realtime описаны в [синхронизации](synchronization.md).
+
+## Проверки и риски
+
+- Начните с [classroom-mount.test.cjs](../../tests/classroom-mount.test.cjs), [classroom-reserve-library.test.cjs](../../tests/classroom-reserve-library.test.cjs) и [student-live-link.test.cjs](../../tests/student-live-link.test.cjs). Для двух ролей и сброса/завершения есть [браузерные фикстуры](../../classroom-app/tests/staging).
+- При изменениях монтирования или статуса проверьте календарь, кабинет ученика, конструктор, домашнюю работу и завершённые уроки. Учитывайте старые вкладки и уже открытые занятия. Для текущих ограничений нагрузки см. [#416](https://github.com/ttsnmrz-cmd/tutor-finance/issues/416).
+
+В staging-кандидате [#488](https://github.com/ttsnmrz-cmd/tutor-finance/pull/488) Teacher Notes раскрываются локально, без интерактивных ответов и без передачи текста ученику. Предпросмотр ограничивает ширину содержимого и сохраняет три размера чтения; требуется визуальная проверка после сборки.
+
+- Кандидат #521: успешное завершение снимка и перевод связанного pending-занятия в conducted атомарны после установки [SQL](../../legacy/supabase/drafts/20261212_finish_calendar_status.sql). Проверки ревизий и доступа прежние; автоматическая обработка также не должна оставлять новый завершённый снимок с pending. Проверить реальный gateway, повторы и гонки с отменой/cron до выпуска.
+
+## Автоматическое завершение snapshot-сессий
+
+[#529](https://github.com/ttsnmrz-cmd/tutor-finance/issues/529) в production выполняет ранний отсев будущих сессий в том же SQL-операторе. Для наступившего срока или неопределённости остаётся исходная проверка часового пояса и завершение с прежними триггерами. [Проверки, ограничения и откат](../pp529-snapshot-deadline.md). Изолированный staging подтвердил совместимость с минутным cron, триггером #521 и действующим поведением Realtime. SQL опубликован через [#531](https://github.com/ttsnmrz-cmd/tutor-finance/pull/531). Приёмка первого естественного автоматического завершения остаётся открытой. Отзыв доступа для уже открытых Realtime-подписок ведётся отдельно в [#474](https://github.com/ttsnmrz-cmd/tutor-finance/issues/474).
+
+**[#467 · production 2026-12-13](../pp467-release.md)** Save and return preserves the active snapshot. Unchanged exercises keep their identities, answers and Check feedback. Replacing or removing an exercise retires its live identity and clears obsolete progress. Late operations on retired IDs are superseded.
+
+- #518 Builder Preview: ordinary local teacher Builder Preview shows explicit reserve exercises and can simulate adding their authored minutes. Preview never changes a live lesson.
+
+- #518 correction: Hidden is archived from lesson flow; only explicit Reserve is teacher-visible and eligible for session-local reveal. No automatic reclassification. Builder Preview only simulates inclusion.
+
+- [#518 production](../pp518-acceptance.md) · 2026-12-13. Reveal is snapshot-local, stable live IDs and authored order preserved; effective timing adds reserve minutes exactly once; booking and source unchanged. The #467 raw material revision remains authoritative; changed live identity requires a new reveal.
+
+- Live teacher reveal button and in-place student reserve-only material update are wired behind the explicit server capability. Preserve calendar timer target independently of the projected workload; pending reserve stays teacher-only and read-only. Reopening historical material omits unused reserves.
+
+- #518 live navigation: after successful Reveal, Bring here is automatic and Follow remains enabled; walking past a still-private reserve does not change Follow. The learner may navigate to the revealed ID only after the authorized material update. No change to source visibility or database installation for this UI refinement.

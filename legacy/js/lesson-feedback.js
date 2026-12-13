@@ -53,11 +53,13 @@ async function loadLessonFeedbackBadges(root,studentId){
 function lessonFeedbackPlain({student,date,time,title,outcome,notes,feedback}){
  return [feedbackTr('Student','Ученик')+': '+student,feedbackTr('Date','Дата')+': '+date+' '+time,...(title?[feedbackTr('Lesson','Урок')+': '+title]:[]),feedbackTr('Lesson outcome','Результат занятия')+': '+outcome,'',feedbackTr('Lesson notes','Заметки урока')+':',notes||feedbackTr('No lesson notes','Нет заметок к уроку'),'',feedbackTr('Teacher feedback','Отзыв преподавателя')+':',feedback].join('\n');
 }
-async function openLessonFeedback(lessonId,studentId,trigger){
+async function openLessonFeedback(lessonId,studentId,trigger,options={}){
  if(document.querySelector('dialog.pp-lesson-feedback[open]'))return;
  const student=students.find(s=>String(s.id)===String(studentId));
- const lesson=student&&studentStats(student).ls.find(l=>String(l.id)===String(lessonId)&&l.status==='conducted');
- if(!lesson)return;
+ const lesson=student&&(options.lesson||studentStats(student).ls.find(l=>String(l.id)===String(lessonId)&&l.status==='conducted'));
+ if(!lesson||String(lesson.id)!==String(lessonId)||lesson.status!=='conducted')return;
+ const postFinish=typeof options.onExit==='function';
+ const laterLabel=({en:'Write later',ru:'Напишу позже',pl:'Napiszę później'})[window.getLanguage?.()||document.documentElement.lang]||'Write later';
  const d=document.createElement('dialog');d.className='pp-app-dialog mb-dialog pp-lesson-feedback';
  const el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;};
  const h=el('h2',feedbackTr('Lesson feedback','Отзыв о занятии'));h.id='pp-feedback-heading';d.setAttribute('aria-labelledby',h.id);
@@ -65,30 +67,41 @@ async function openLessonFeedback(lessonId,studentId,trigger){
  const meta=el('p',studentLabel+' · '+historyDateLabel(lesson.date)+' · '+displayTime(lesson.time||''),'pp-feedback-meta');
  const titleLine=el('div','','pp-feedback-meta');titleLine.hidden=true;
  const outcomeLabel=el('label',feedbackTr('Lesson outcome','Результат занятия'));outcomeLabel.htmlFor='pp-feedback-outcome';
- const outcome=el('select');outcome.id='pp-feedback-outcome';outcome.append(new Option(feedbackTr('Select outcome','Выберите результат'),''));
+ const outcome=el('select');outcome.id='pp-feedback-outcome';outcome.required=true;outcome.setAttribute('aria-describedby','pp-feedback-validation');outcome.append(new Option(feedbackTr('Select outcome','Выберите результат'),''));
  for(const [key,label] of feedbackOutcomes())outcome.append(new Option(label,key));
  const notesHeading=el('h3',feedbackTr('Lesson notes','Заметки урока'));
  const notes=el('div',feedbackTr('Loading notes…','Загрузка заметок…'),'pp-feedback-notes');notes.setAttribute('aria-live','polite');
  const teacherLabel=el('label',feedbackTr('Teacher feedback (optional)','Отзыв преподавателя (необязательно)'));teacherLabel.htmlFor='pp-feedback-text';
  const input=el('textarea');input.id='pp-feedback-text';input.rows=5;input.placeholder=feedbackTr('What worked, difficulties, pace, ideas for next time…','Что получилось, трудности, темп, идеи для следующего урока…');
- const status=el('p','','pp-feedback-status');status.setAttribute('role','status');status.style.minHeight='1.4em';
+ const status=el('p','','pp-feedback-status');status.id='pp-feedback-validation';status.setAttribute('role','status');status.setAttribute('aria-live','polite');status.style.minHeight='1.4em';
  const actions=el('div',undefined,'mb-dialog-actions');
  const btn=(label,primary=false)=>{const b=el('button',label,primary?'primary':undefined);b.type='button';return b;};
- const copy=btn(feedbackTr('Copy feedback','Копировать отзыв')),cancel=btn(feedbackTr('Cancel','Отмена')),save=btn(feedbackTr('Save feedback','Сохранить отзыв'),true),retry=btn(feedbackTr('Retry notes','Повторить загрузку заметок'));
+ const copy=btn(feedbackTr('Copy feedback','Копировать отзыв')),cancel=btn(postFinish?laterLabel:feedbackTr('Cancel','Отмена')),save=btn(feedbackTr('Save feedback','Сохранить отзыв'),true),retry=btn(feedbackTr('Retry notes','Повторить загрузку заметок'));
  retry.hidden=true;actions.append(retry,copy,cancel,save);d.append(h,meta,titleLine,outcomeLabel,outcome,notesHeading,notes,teacherLabel,input,status,actions);document.body.append(d);
  let teacherId=null,initial=null,loaded=false,busy=false,notesBusy=false,notesOk=false,notePlain='',materialTitle='',discard=false,closed=false;
  const dirty=()=>loaded&&initial&&(outcome.value!==initial.outcome||input.value!==initial.teacher_feedback);
  const beforeUnload=e=>{if(dirty()||busy){e.preventDefault();e.returnValue='';}};
- const controls=()=>{outcome.disabled=!loaded||busy;input.disabled=!loaded||busy;save.disabled=!loaded||busy||!outcome.value;copy.disabled=!loaded||busy||notesBusy||!notesOk||!outcome.value;cancel.disabled=busy;retry.disabled=notesBusy||busy;};
- const message=(text)=>{status.textContent=text;};
+ const controls=()=>{outcome.disabled=!loaded||busy;input.disabled=!loaded||busy;save.disabled=!loaded||busy;copy.disabled=!loaded||busy||notesBusy;cancel.disabled=busy;retry.disabled=notesBusy||busy;};
+ const message=(text,error=false)=>{status.textContent=text;if(error)status.dataset.error='true';else delete status.dataset.error;};
+ function validateOutcome(){
+  if(feedbackOutcomes().some(([key])=>key===outcome.value)){outcome.removeAttribute('aria-invalid');return true;}
+  outcome.setAttribute('aria-invalid','true');
+  message(window.ppSharedMessage?.('feedback.outcomeRequired')??feedbackTr('Select a lesson outcome first.','Выберите результат занятия.'),true);
+  outcome.focus();return false;
+ }
+ function finishDialogExit(){
+  if(closed)return;closed=true;window.removeEventListener('beforeunload',beforeUnload);d.remove();if(postFinish)options.onExit();else trigger?.focus();
+ }
+ function closeFeedback(){d.close();if(postFinish)finishDialogExit();}
  function closeRequested(){
   if(busy)return;
+  if(postFinish){closeFeedback();return;}
   if(dirty()&&!discard){discard=true;message(feedbackTr('Unsaved changes. Select Discard changes to close, or continue editing.','Есть несохранённые изменения. Нажмите «Не сохранять», чтобы закрыть, или продолжите редактирование.'));cancel.textContent=feedbackTr('Discard changes','Не сохранять');return;}
   d.close();
  }
  d.addEventListener('cancel',e=>{e.preventDefault();closeRequested();});
- d.addEventListener('close',()=>{closed=true;window.removeEventListener('beforeunload',beforeUnload);d.remove();trigger?.focus();},{once:true});
- const changed=()=>{discard=false;cancel.textContent=feedbackTr('Cancel','Отмена');message('');controls();};
+ d.addEventListener('close',finishDialogExit,{once:true});
+ const changed=()=>{discard=false;cancel.textContent=postFinish?laterLabel:feedbackTr('Cancel','Отмена');if(outcome.value)outcome.removeAttribute('aria-invalid');if(outcome.getAttribute('aria-invalid')!=='true')message('');controls();};
  outcome.onchange=changed;input.oninput=changed;cancel.onclick=closeRequested;
  window.addEventListener('beforeunload',beforeUnload);controls();
  try{d.showModal();}catch(e){window.removeEventListener('beforeunload',beforeUnload);d.remove();return;}
@@ -116,19 +129,20 @@ async function openLessonFeedback(lessonId,studentId,trigger){
  }
  retry.onclick=()=>void refreshNotes();
  save.onclick=async()=>{
-  if(!loaded||busy||!outcome.value)return;busy=true;controls();message(feedbackTr('Saving…','Сохранение…'));
+  if(!loaded||busy||!validateOutcome())return;busy=true;controls();message(feedbackTr('Saving…','Сохранение…'));
   try{
    const values={teacher_id:teacherId,lesson_id:lessonId,outcome:outcome.value,teacher_feedback:input.value};
    const {error}=await supabaseClient.from('lesson_feedback').upsert(values,{onConflict:'lesson_id'});if(error)throw error;
    initial={outcome:values.outcome,teacher_feedback:values.teacher_feedback};busy=false;
    for(const b of document.querySelectorAll('[data-feedback-lesson]'))if(b.dataset.feedbackLesson===String(lessonId))setLessonFeedbackBadge(b,true);
-   d.close();
-  }catch(e){message(feedbackTr('Could not save feedback. Your text is retained. ','Не удалось сохранить отзыв. Ваш текст сохранён в поле. ')+(e?.message||''));}
+   closeFeedback();
+  }catch(e){message(feedbackTr('Could not save feedback. Your text is retained. ','Не удалось сохранить отзыв. Ваш текст сохранён в поле. ')+(e?.message||''),true);}
   finally{busy=false;if(!closed)controls();}
  };
  copy.onclick=async()=>{
-  if(!loaded||busy||notesBusy||!notesOk||!outcome.value)return;
-  if(!await refreshNotes({quiet:true})||!notesOk||closed){if(!closed)message(feedbackTr('Cannot copy until lesson notes are loaded.','Для копирования необходимо загрузить заметки урока.'));return;}
+  if(!loaded||busy||notesBusy||!validateOutcome())return;
+  if(!notesOk){message(window.ppSharedMessage?.('feedback.notesRequiredForCopy')??feedbackTr('Lesson notes are unavailable. Select Retry notes, then copy again.','Заметки урока недоступны. Повторите загрузку заметок, затем копирование.'),true);return;}
+  if(!await refreshNotes({quiet:true})||!notesOk||closed){if(!closed)message(feedbackTr('Cannot copy until lesson notes are loaded.','Для копирования необходимо загрузить заметки урока.'),true);return;}
   const values={student:studentLabel,date:lesson.date,time:displayTime(lesson.time||''),title:materialTitle,outcome:outcome.selectedOptions[0].textContent,notes:notePlain,feedback:input.value};
   const plain=lessonFeedbackPlain(values);
   try{
@@ -146,4 +160,22 @@ async function openLessonFeedback(lessonId,studentId,trigger){
   initial={outcome:data?.outcome||'',teacher_feedback:data?.teacher_feedback||''};outcome.value=initial.outcome;input.value=initial.teacher_feedback;loaded=true;controls();
   await refreshNotes();
  }catch(e){if(!closed){notes.textContent=feedbackTr('Feedback could not be loaded.','Не удалось загрузить отзыв.');message(feedbackTr('Close and reopen to retry.','Закройте и откройте окно повторно.'));}}
+}
+
+// Called only after the teacher's explicit, confirmed Classroom completion.
+// Resolve the real calendar lesson; never guess by date or material title.
+function returnToCalendarAfterLesson(){
+ switchTab('calendar');
+ void loadData().then(()=>{renderDashboard();renderWeek();renderDay();renderStudents();}).catch(error=>console.warn('Calendar refresh after lesson:',error));
+}
+async function openFinishedLessonFeedback(sessionId,studentId){
+ const {data:session,error}=await supabaseClient.from('live_sessions').select('calendar_lesson_id,status').eq('id',sessionId).single();
+ if(error)throw error;
+ if(session?.status!=='completed'||session.calendar_lesson_id==null){console.warn('Feedback unavailable: session not completed or no calendar link');return false;}
+ const {data:lesson,error:lessonError}=await supabaseClient.from('lessons').select('id,student_id,group_id,date,time,status').eq('id',session.calendar_lesson_id).single();
+ if(lessonError)throw lessonError;
+ if(lesson?.status!=='conducted'||!students.some(s=>String(s.id)===String(studentId))){console.warn('Feedback unavailable: calendar status or student unavailable',lesson?.status);return false;}
+ // The existing dialog is shown synchronously before its first network await.
+ void openLessonFeedback(String(lesson.id),studentId,null,{lesson,onExit:returnToCalendarAfterLesson});
+ return !!document.querySelector('dialog.pp-lesson-feedback[open]');
 }

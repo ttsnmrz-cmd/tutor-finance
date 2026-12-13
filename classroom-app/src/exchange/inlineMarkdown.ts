@@ -108,7 +108,7 @@ function pipeCells(line:string):string[]|undefined{
  return cells.length>=2&&cells.length<=50?cells:undefined;
 }
 
-export function blockExchangeMarkdown(source:string):RichEntry|undefined{
+export function blockExchangeMarkdown(source:string,joinStandaloneGaps=false):RichEntry|undefined{
  const lines=source.replace(/\r\n?/g,'\n').split('\n');
  // Rectangular standalone TSV (e.g. pasted spreadsheet cells). Avoid treating
  // indented prose or a mixed-content exercise as a table.
@@ -144,6 +144,11 @@ export function blockExchangeMarkdown(source:string):RichEntry|undefined{
    if(!item||item.indent!==indent||item.ordered!==ordered)break;
    const task=!ordered?/^\[([ xX])\][ \t]+(.+)$/.exec(item.text):null;
    const content=inline(task?(task[1]===' '?'☐ ':'☑ ')+task[2]:item.text);let plain=content.plain,html=content.html;i++;
+   // A standalone answer marker immediately following a numbered prompt is
+   // part of that list item for full-width typed answers, not a new block.
+   if(joinStandaloneGaps&&ordered&&!/_{2,}/.test(item.text)&&!protectedLines.has(i)&&/^\s*_{2,}\s*$/.test(lines[i]??'')){
+    const marker=lines[i].trim();plain+=' '+marker;html+=' '+marker;i++;
+   }
    const nested=listItem(lines[i]??'');
    if(depth<8&&nested&&nested.indent>indent&&!protectedLines.has(i)){
     const child=readList(i,nested.indent,nested.ordered,depth+1);
@@ -215,7 +220,9 @@ export function normalizeExchangeContent<T extends {content:string;instructions?
  for(const field of ['content','instructions','teacherNote'] as const){
   const value=result[field];
   if(typeof value!=='string'||result.editorFormatting?.[field]!==undefined||/^https?:\/\/\S+$/i.test(value.trim()))continue;
-  const rich=blockExchangeMarkdown(value);
+  const typed=result as typeof result&{type?:string;choiceMode?:string;items?:{gapSize?:string}[]};
+  const fullWidth=field==='content'&&typed.type==='gaps'&&typed.choiceMode==='typed'&&!!typed.items?.length&&typed.items.every(item=>item.gapSize==='long'||item.gapSize==='multiline');
+  const rich=blockExchangeMarkdown(value,fullWidth);
   if(!rich)continue;
   result={...result,[field]:rich.plain,editorFormatting:{...result.editorFormatting,[field]:rich}};
  }

@@ -8,6 +8,7 @@ const supabaseUrl = Deno.env.get("SUPABASE_URL");
 const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
 const cronSecret = Deno.env.get("LESSON_REMINDERS_CRON_SECRET");
 const deliveryEnabled = Deno.env.get("ENABLE_TELEGRAM_LESSON_REMINDERS") === "true";
+const queueEnabled = Deno.env.get("BALANCE_QUEUE_ENABLED") === "true";
 const CHARGE_STATUSES = new Set(["conducted", "cancelled_charge"]);
 
 function zonedTimestamp(date: string, time: string, timezone: string): number {
@@ -67,14 +68,21 @@ async function loadProcessedEvents(db: any, lessons: any[]): Promise<Set<string>
   return processed;
 }
 
-async function sendTelegram(chatId: string | number, text: string) {
+async function sendTelegram(chatId: string | number, text: string, queued = false) {
   const response = await fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ chat_id: chatId, text, disable_web_page_preview: true }),
+    ...(queued ? { signal: AbortSignal.timeout(10000) } : {}),
   });
   const result = await response.json().catch(() => ({}));
-  if (!response.ok || !result.ok) throw new Error("Telegram sendMessage failed");
+  if (!response.ok || !result.ok) {
+    // A provider error document with a definitive 4xx rejection is retryable.
+    // Timeouts, proxy errors and lost acknowledgements are ambiguous.
+    const rejected = queued && response.status >= 400 && response.status < 500 &&
+      response.status !== 408 && result.ok === false && result.error_code === response.status;
+    throw Object.assign(new Error("Telegram sendMessage failed"), { rejected });
+  }
 }
 
 function classify(balance: number, price: number) {
@@ -115,19 +123,33 @@ Deno.serve(async (req) => {
     return new Response("Unauthorized", { status: 401 });
   }
 
+  const queueRequest = req.headers.get("x-balance-mode") === "queue";
+  if (queueRequest !== queueEnabled) return new Response("Worker mode conflict", { status: 409 });
+
   const db = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false } });
   const now = Date.now();
   const from = new Date(now - 4 * 86400000).toISOString().slice(0, 10);
   const to = new Date(now + 1 * 86400000).toISOString().slice(0, 10);
 
+  let job: { lesson_id: number; version: string; lease_token: string } | undefined;
+  let retryJob = true;
   try {
-    const candidates = await fetchAll(
+    if (queueRequest) {
+      // Dry run must never consume the queue or reserve a delivery.
+      if (!deliveryEnabled) return new Response("Queue delivery disabled", { status: 503 });
+      const { data, error } = await db.rpc("pp497_claim");
+      if (error) throw error;
+      job = data?.[0];
+      if (!job) return Response.json({ ok: true, considered: 0 });
+    }
+    const candidateQuery =
       db.from("lessons")
         .select("id,student_id,student,date,time,timezone,duration,status,group_id,teacher_id,price")
         .in("status", ["conducted", "cancelled_charge"])
         .gte("date", from).lte("date", to)
-        .order("date", { ascending: true }).order("id", { ascending: true })
-    );
+        .order("date", { ascending: true }).order("id", { ascending: true });
+    const candidates = await fetchAll(job ? candidateQuery.eq("id", job.lesson_id) : candidateQuery);
+    const stopBy = now + 80000;
 
     let considered = 0;
     let sent = 0;
@@ -159,9 +181,14 @@ Deno.serve(async (req) => {
       }
 
       for (const member of members) {
+        if (job && Date.now() >= stopBy) { errors.push("queue-budget"); break; }
         considered++;
         const key = eventKey(lesson.id, member.student_id);
         if (processed.has(key)) { skipped++; continue; }
+
+        // An explicit nonpositive lesson or member price already fails the price check.
+        // Leave null prices to the existing student-price fallback.
+        if (member.price != null && Number(member.price) <= 0) { skipped++; continue; }
 
         const { data: student, error: studentError } = await db.from("students")
           .select("id,name,price,telegram_chat_id,telegram_notify_balance,archived,teacher_id")
@@ -202,7 +229,7 @@ Deno.serve(async (req) => {
 
         // Claim this lesson/student event once. Old lessons are never replayed on
         // every cron tick, even when the student's current balance is unchanged.
-        const { data: eventClaim, error: eventError } = await db.from("telegram_balance_processed_events")
+        const { data: eventClaim, error: eventError } = job ? { data: true, error: null } : await db.from("telegram_balance_processed_events")
           .upsert({ lesson_id: lesson.id, student_id: student.id },
             { onConflict: "lesson_id,student_id", ignoreDuplicates: true })
           .select("lesson_id")
@@ -221,15 +248,26 @@ Deno.serve(async (req) => {
           .eq("teacher_id", lesson.teacher_id)
           .maybeSingle();
         if (stateReadError) {
-          await db.from("telegram_balance_processed_events").delete()
+          if (!job) await db.from("telegram_balance_processed_events").delete()
             .eq("lesson_id", lesson.id).eq("student_id", student.id);
           errors.push(`state-read:${student.id}`);
           continue;
         }
 
+        const recordProcessed = async (updateState = false) => {
+          if (!job) return;
+          const result = await db.rpc("pp497_complete_member", {
+            p_lesson_id: lesson.id, p_version: job.version, p_token: job.lease_token,
+            p_student_id: student.id, p_teacher_id: lesson.teacher_id,
+            p_state: updateState ? stateKey : null, p_balance: balance,
+          });
+          if (result.error || !result.data) errors.push("queue-processed");
+        };
+
         // Same warning state means no repeat. A balance above the threshold
         // resets the state so a later drop can notify again.
         if ((previousState?.last_state || "ok") === stateKey) {
+          await recordProcessed();
           skipped++;
           continue;
         }
@@ -248,6 +286,10 @@ Deno.serve(async (req) => {
           recipients.push({ type: "teacher", chatId: teacher.telegram_chat_id });
         }
         if (!state || !recipients.length) {
+          if (job) {
+            if (!teacherError) await recordProcessed(true);
+            continue;
+          }
           const { error: stateSaveError } = await db.from("telegram_student_balance_state")
             .upsert({
               student_id: student.id,
@@ -262,10 +304,37 @@ Deno.serve(async (req) => {
         }
 
         const message = notificationText(student.name || "Ученик", balance, price, state, student.id);
-        let deliveryFailed = false;
+        let deliveryFailed = !!job && !!teacherError;
         for (const recipient of recipients) {
           if (!deliveryEnabled) {
             dryRun++;
+            continue;
+          }
+
+          if (job) {
+            if (Date.now() >= stopBy) { deliveryFailed = true; break; }
+            const { data: attempt, error } = await db.rpc("pp497_begin_delivery", {
+              p_lesson_id: lesson.id, p_version: job.version, p_token: job.lease_token,
+              p_student_id: student.id, p_teacher_id: lesson.teacher_id,
+              p_recipient: recipient.type, p_kind: state.type,
+              p_balance: balance, p_remaining: state.remaining,
+            });
+            if (error) { deliveryFailed = true; errors.push("queue-delivery-reservation"); continue; }
+            if (!attempt) continue;
+            try {
+              await sendTelegram(recipient.chatId, message, true);
+            } catch (error) {
+              if ((error as { rejected?: boolean })?.rejected) {
+                const rejected = await db.rpc("pp497_resolve_delivery", { p_attempt: attempt, p_outcome: "rejected" });
+                if (rejected.error || !rejected.data) errors.push("queue-rejection-ack");
+                deliveryFailed = true;
+              }
+              // Unknown retains its legacy receipt and is never retried automatically.
+              continue;
+            }
+            sent++;
+            const ack = await db.rpc("pp497_resolve_delivery", { p_attempt: attempt, p_outcome: "confirmed" });
+            if (ack.error || !ack.data) errors.push("queue-send-ack");
             continue;
           }
 
@@ -301,8 +370,11 @@ Deno.serve(async (req) => {
         }
 
         if (deliveryFailed) {
+          if (job) { errors.push("queue-delivery-retry"); continue; }
           await db.from("telegram_balance_processed_events").delete()
             .eq("lesson_id", lesson.id).eq("student_id", student.id);
+        } else if (job) {
+          await recordProcessed(true);
         } else {
           const { error: stateSaveError } = await db.from("telegram_student_balance_state")
             .upsert({
@@ -317,6 +389,7 @@ Deno.serve(async (req) => {
       }
     }
 
+    retryJob = errors.length > 0;
     return new Response(JSON.stringify({
       ok: true, delivery_enabled: deliveryEnabled, considered, sent, dry_run: dryRun, skipped, errors,
     }), { headers: { "Content-Type": "application/json" } });
@@ -325,5 +398,16 @@ Deno.serve(async (req) => {
     return new Response(JSON.stringify({ ok: false, error: "Balance notification job failed" }), {
       status: 500, headers: { "Content-Type": "application/json" },
     });
+  } finally {
+    if (job) {
+      try {
+        const { error } = await db.rpc("pp497_finish", {
+          p_lesson_id: job.lesson_id, p_version: job.version, p_token: job.lease_token, p_retry: retryJob,
+        });
+        if (error) console.error("Balance queue completion failed");
+      } catch {
+        console.error("Balance queue completion failed");
+      }
+    }
   }
 });

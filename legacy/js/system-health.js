@@ -638,6 +638,9 @@ function ppHealthMetricProblem(data,m,plan,now=Date.now()){
   return {level:'unknown',label:m.label+' · '+ppAdminTr('Stale sample; refresh Usage','Устаревший замер; обнови Usage')};
  }
  if(state!=='current')return null;
+ const reset=ppHealthTimestamp(m.row?.reset_at);
+ const sample=ppHealthTimestamp(m.row?.measured_at);
+ if(plan==='Pro'&&(!current?.matches||!reset||!sample||Date.parse(sample)>now||Date.parse(reset)<=now))return null;
  const quota=current?current.quota:m.quota;
  if(!quota||!isProblem(quota.status))return null;
  const estimated=!!current&&!current.matches;

@@ -2,6 +2,12 @@
 
 **Initial visual contract — 5 December 2026.** This document records the approved palette and established UI conventions, not a claim that every legacy component already conforms. Apply across the product, including administration and System Health. New patterns and changes to approved standards require product-owner approval.
 
+## Typography (approved 11 December 2026)
+
+- Use self-hosted **Source Sans 3** as the default UI and learning-content font across teacher and student surfaces, landing page, materials, calendar, Classroom, authoring, homework and administration. Keep the existing logo assets and wordmark typography unchanged. Use the shared `--pp-ui-font` token.
+- The variable regular and italic faces supply weights 200–900 and support Latin and Cyrillic. Retain the approved semibold italic (600 + italic) using the native italic face. Preserve monospace for code and fallback for unsupported glyphs, including IPA as needed.
+- Keep existing font sizes, reading scale, line heights and control dimensions. Verify real font loading, RU/EN/PL, IPA, both themes, and wrapping at narrow widths before release. The SIL OFL 1.1 license is stored alongside the font.
+
 ## 1. Color and semantic use
 
 | Role | Value | Use |
@@ -112,4 +118,71 @@ Markdown is the default wherever authored rich text is accepted, without a separ
 
 - Authored italic text uses semibold weight (600) in rich editors and teacher/student/homework previews, including callouts. Explicit bold + italic remains bold (700). Keep semantic Markdown/HTML and answer data unchanged; do not apply this rule to interface icons.
 - Add section defaults to the selected methodology; Custom shows a short list of common stages. Other methodology sections are opt-in via a collapsed Show all sections control. Custom section and Homework stay available; existing material structure is unchanged.
-- Private Teacher note cards use the same dedicated lilac surface in Builder and teacher Preview (including live lessons and homework review), with a violet note icon. Light: #EEE6F8; dark: #493B59. Ordinary exercise content remains neutral. Student visibility and private-data projection must remain unchanged.
+- Private Teacher note cards use the same dedicated lilac surface in Builder and teacher Preview (including live lessons wherever teacher notes are available). Light: #EEE6F8; dark: #493B59. Ordinary exercise content remains neutral. Preview shows a compact full-width disclosure, closed by default, with the original violet teacher-note SVG icon followed directly by a one-line ellipsized summary, no visible label or chevron (localized accessible label and tooltip retained). Expanded text starts beside the same icon. Clicking anywhere on the card expands/collapses the static sanitized note, preserving bold, underline and semantic lists; never render interactive links, answer controls or shared answer state. Use 16px note text independent of exercise reading scale. Empty notes have no Preview card. Keep stored rich formatting and editing behavior unchanged in Builder. Student visibility and private-data projection must remain unchanged.
+
+### Material selection and homework history (approved 11 December 2026)
+
+- Material selection for calendar lessons and assigning homework uses the same searchable, scroll-bounded folder tree, library order and material numbers. The assignment variant exposes only materials with eligible homework sections and preserves separate section identity and exercise selection. Never substitute a device-native flat list for this hierarchy.
+- In the student homework list, Show completed is off by default. Only reviewed assignments are hidden; submitted work awaiting review and returned work remain visible. Toggling displays all fetched assignments without another network request or a status/data mutation.
+
+
+
+- Staging acceptance 11 December: teacher homework review uses a definite full-width flex chain, including the inline-size-contained preview root; only the exercise body is a scrollport. Explicit 👾 Noun / 👾 Verb column headers use bundled original vectors rather than device emoji; all other existing authored labels and answer IDs are unchanged.
+- Staging acceptance 11 December: teacher homework review fills the available viewport between heading and feedback; both navigation bars remain visible and only the exercise scrolls. Show completed checkbox and text form a compact horizontal control. Teacher note authoring uses a compact five-button toolbar (bold, underline, bulleted list, numbered list, IPA), retaining previously stored rich content.
+
+- Form validation: keep primary Save/Submit actions clickable when editable input is incomplete or invalid. On activation, validate before any write, show a specific localized message, identify and focus the first invalid field, preserve entered values, and clear the error when corrected. Explain known length/format limits explicitly; do not invent limits. Reserve disabled actions for actual loading, in-flight operations, permissions or genuinely unavailable prerequisites, with an understandable reason. Do not remove authorization, duplicate-submit or server-side validation guards. Apply to feedback first; migrate other forms incrementally with regression tests.
+
+- Exercise import into a material without sections offers the section name directly in the existing dialog. Existing materials can also choose Add section beside the destination selector. Create the section with the shared builder command in the same plan update as the imported exercises, never before Import; preserve validated JSON and media selections and do not duplicate the section or exercises on save retry. Cancel before Import creates nothing.
+
+- Teacher homework review: Close, Return for correction and Mark as reviewed share the header (respect existing status permissions). No permanent feedback footer. Return opens a modal with an optional comment and a single contextual send action; cancellation does not write, errors preserve input, duplicate submissions are guarded.
+
+- Homework review: the exercise scrollport must stretch inside symmetric horizontal insets, including the reading-scale selector. Review and return-dialog action buttons share font family, size and weight without changing their action roles. The student list shows a compact decorative success illustration only when all existing assignments are reviewed, not for an empty assignment history.
+
+
+- Authored exercise lists: reserve an internal 1.8em marker gutter with outside-positioned markers across reading, instructions, typed/inline gaps and teacher notes. Callout icon gutters remain independent; answer field sizing unchanged. Owner accepted marker alignment in #488; split release requires CI.
+
+- Shared exercise hierarchy in Builder and Preview/Classroom: authored title first (in Preview, aligned with the A/A/A reading-size row for the first exercise in the group), then optional teacher-only note, then authored Add Text/instructions, then exercise content and controls. Applies to every exercise type, including Vocabulary List and media. Joined exercises retain their own titles and notes in order. Never fabricate missing titles; titleless blocks retain safe clearance for reading-size controls. Teacher notes remain hidden from students. No duplicated title or authored data rewrite. (#519)
+
+- Teacher Note expanded preview renders semantic lists and nesting from matching sanitized saved HTML, including ChatGPT clipboard lists; no artificial blank lines from nested paragraph wrappers. Legacy literal numbered lists with standalone marker lines are recovered for display. Existing notes are projected without rewriting storage; plain-only notes retain their line breaks. Builder note/join row has equal 8px spacing above and below. (#519)
+
+- Shared exercise title spacing: use an 18px gap after the title to the next visible block (private Teacher Note, instructions or exercise content), with no placeholder for an absent note. Embedded planned Bingo has no additional top padding from its standalone Fillers wrapper. Keep reading-size control clearance, standalone Fillers, authored paragraph rhythm and existing note-to-content spacing unchanged.
+
+- Expanded Builder Teacher Note: compact toolbar starts 4px below its heading; the private rich-field wrapper has no outer vertical margins. Keep the 8px outer spacing around the note row and leave the input and toolbar control sizes unchanged.
+
+- Build a Sentence and Build a Word: unplaced draggable bank tiles retain a visible 1px solid boundary in dark mode (#82738F). Preserve the shared tile height, empty dashed slots, selected/placed answer and correctness styling; applies in teacher and student Preview/Classroom.
+
+- Completed lessons hide both Bring here and Follow me; neither may send navigation after completion or during the finish transaction. Active lesson and ordinary material Preview behavior is unchanged outside that state.
+- Vocabulary List actions appear together on the right, Add to My Vocabulary then Practise words, with compact spacing and wrapping on narrow screens. Newest/oldest vocabulary sorting preserves stored order inside a batch with the same known addition timestamp; explicit alphabetical sorting remains available.
+
+- Calendar New/Edit lesson: apply the same inline validation contract as lesson feedback. Keep Save clickable; show a localized error directly below each invalid required student/group, date or duration field, focus the first invalid control and clear individual errors on correction. No toast behind the modal; no request before valid input. Clear validation on reopening, and support both themes.
+
+- Explicit teacher Finish lesson: preserve the safety confirmation and existing answer/notes flush and revision checks. After confirmation use a non-dismissible modal loader across the whole screen instead of an inline Finishing label. On confirmed completion open the existing Lesson Feedback dialog directly; Save feedback and Write later both return to the calendar, with no feedback write for Write later. Failures before completion unlock the screen for retry; feedback failures after completion must not imply the lesson failed or require finishing again. Historical feedback entry keeps its existing behavior.
+
+- Import exercises → Add Section: use the same standard methodology choices as Builder, including Homework, and a separate Custom section option. Ask for a name only for Custom; pass the homework flag explicitly from the selected type, not from its translated label or user-entered name. Existing sections retain their stored flag. Homework is excluded from regular lesson navigation and eligible for homework assignment. Validate the choice before import; cancellation and save retry remain non-duplicating.
+
+- Import lesson and Import exercises share four compact numbered headings in one dialog: 1 upload file or paste JSON, 2 validate, 3 attach media (optional), 4 import (destination section belongs here for exercise import). Before validation show the media hint; when no extra media is needed say so. Existing validation, optional media deferral, cancellation and save retry behavior remain unchanged.
+
+- Import visual hierarchy: filled violet step number chips, prominent violet Validate action, compact green validation result, amber missing-media count and warnings, distinct highlighted media deferral. After successful validation with no missing external attachments omit the media step and renumber Import to 3. If attachments were required, retain their controls even after selection so files can be replaced. Both themes, same layout for lessons and exercises.
+
+- Finish toolbar visual polish: use the existing filled brand violet (#4E2A84) with white text, existing dark-violet hover and compact toolbar geometry. In completed snapshot views, preserve the Saved lesson caption and show a distinct lilac Read only pill with a lock icon (light #EEE6F8, dark #493B59), also in collapsed teacher headers. Keep warning/draft recovery text and existing read-only restrictions. RU/EN/PL label; no lifecycle or SQL changes.
+- Teacher saved-lesson status sits directly after the focus-mode logo on the teaching-tools row, also when expanded. No separate lifecycle toolbar row for a normal read-only lesson. Local unsaved-draft warnings and download actions retain their own visible space; student status placement is unchanged. Responsive wrapping remains available.
+- Completed student Classroom: render the same Saved lesson / Read only lock pill directly in the existing header status slot, not a details/info popover; allow wrapping on narrow screens and retain visible draft warnings. Active synchronization controls unchanged.
+
+- Teacher calendar create/edit dialog: consistent 12px gap between visible rows, no extra footer gap; keep control dimensions and date/time columns.
+- Text / Reading: click a free-answer field to open the existing floating SelectionPopup with three size icons, active state and accessible labels. Resize in place with stable ID; outside click/Escape dismisses, no extra toolbar row or layout shift.
+- Lesson timing: collapsed core section headings show an amber warning icon for missing timing or mismatched exercise totals. Tooltip explains the problem and actual/planned totals where applicable. Excluded homework, reserve-only and hidden-only sections do not receive warnings.
+
+- Weekly teacher calendar: time, full-width left-aligned name, price and status on three rows, compact short cards, muted time and subdued completed state without disabling clicks. Highlight today's column/header in teacher timezone; hidden optional source icon slot for future verified Google Calendar linkage. Preserve slot geometry and status logic.
+- Shared material picker: amber open/closed folder icon replaces redundant chevron, alignment and aria-expanded preserved.
+
+- Candidate #527: after Check, unchanged evaluated answers retain their correct/incorrect colors; edited units return to neutral until explicitly checked again. Hide stale overall score; Reset removes feedback. Preserve historical review and teacher hints.
+
+- Copy/Move exercise destination dialog uses the same compact searchable folder/document tree styles as Start lesson and homework selection. Open/closed amber folder icons, aligned document icons, material numbers and violet selected row; no separate chevrons or primary-colored material cards. Keep destination section and final action unchanged.
+
+- Copy/Move destination rows use the dialog foreground in dark and light themes. Add section is a compact secondary action beside Destination section; choose a method stage or custom title, without a second modal. Save the new section with the copied/moved exercise only on final confirmation; Cancel makes no changes.
+
+**[#467 · production 2026-12-13](pp467-release.md)** In live source editing, the existing two-row header and footer each use Cancel and the primary Save and return to lesson action. Pending or unconfirmed saves disable Cancel. Regular Builder actions stay unchanged.
+
+- Candidate #518 local teacher preview: reserve exercise body uses a neutral theme-derived muted surface and strong but readable dimming of all exercise content (title, teacher note, text, tiles, columns and controls) at 52% opacity with reduced saturation. The compact Reserve · minutes label, navigation and approved filled mustard Show to student action remain at full opacity. The action reuses the same outline puzzle icon as Material Structure. The tooltip explains the local simulation in Builder Preview: no student access or source changes. Included reserve returns to ordinary styling. Real live Show to student is a separate server-backed phase.
+
+- #518 Material structure: three mutually exclusive states. Visible has ordinary styling; Hidden has muted text and eye-off; Reserve has muted text and an amber outline puzzle-piece icon. Visibility menu rows align icon, label and selected check on one line where space permits. Right-align compact state icon before actions; active row remains readable. No reserve option in homework. Hidden is absent from teacher lesson preview; explicit Reserve only receives dashed navigation and the simulated Show to student action.

@@ -546,3 +546,13 @@ test('existing stale link is repaired without reupload; ambiguous requests stay 
 });
 
  test('planned Game Bingo configuration survives Exchange import and copy',()=>{const {plan}=parseExchange(raw);const base=plan.blocks[0];const game={kind:'bingo',pairs:Array.from({length:9},(_,i)=>['word '+i,'']),size:3,mode:'words',goal:'line',listenOnly:true};const block={...base,type:'text',choiceMode:'game',game,items:[]};const value=parseExchange(JSON.stringify({format:'profiprofit-exchange',version:1,kind:'exercises',blocks:[block]}));assert.equal(builderType(value.blocks[0]),'game');assert.deepEqual(value.blocks[0].game,game);assert.deepEqual(blockWarnings(value.blocks[0]),[]);assert.deepEqual(appendExercises(plan,plan.stages[0].id,[block]).blocks.at(-1).game,game);assert.throws(()=>parseExchange(JSON.stringify({format:'profiprofit-exchange',version:1,kind:'exercises',blocks:[{...block,game:{...game,size:2}}]})),/game configuration/);});
+
+ test('full-width typed gaps on separate lines remain in one numbered list',()=>{
+ const {plan}=parseExchange(raw);const base=plan.blocks[0];
+ for(const size of ['long','multiline']){
+ const block={...base,id:'numbered-translation',type:'gaps',choiceMode:'typed',content:'**Translate.**\n1. First sentence.\n____\n2. Second sentence.\n____\n3. Third sentence.\n____',items:['one','two','three'].map(expected=>({prompt:expected,expected,gapSize:size}))};delete block.editorFormatting;
+ const result=appendExercises(plan,plan.stages[0].id,[block]).blocks.at(-1),html=result.editorFormatting.content.html;
+ assert.ok(html.includes('<ol><li>First sentence. ____</li><li>Second sentence. ____</li><li>Third sentence. ____</li></ol>'),html);
+ assert.deepEqual(result.items,block.items);
+ }
+ });

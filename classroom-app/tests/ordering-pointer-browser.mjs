@@ -22,12 +22,14 @@ try{
   await call('Page.navigate',{url:'http://127.0.0.1:8769/tests/staging/ordering-pointer.fixture.html?'+mode});
   await waitFor(async()=>await evaluate("location.search==="+JSON.stringify('?'+mode)+" && document.querySelectorAll('[data-order-item]').length===7"));
   const initial=await order();
-  const points=await evaluate("(()=>{const rows=document.querySelectorAll('[data-order-item]'),a=rows[0].querySelector('.mb-order-preview-grip').getBoundingClientRect(),b=rows[3].getBoundingClientRect();return {x:a.x+a.width/2,y:a.y+a.height/2,tx:b.x+Math.min(100,b.width/2),ty:b.bottom-8}})()");
+  const points=await evaluate("(()=>{const rows=document.querySelectorAll('[data-order-item]'),a=rows[0].getBoundingClientRect(),b=rows[3].getBoundingClientRect();return {x:a.x+a.width/2,y:a.y+a.height/2,tx:b.x+Math.min(100,b.width/2),ty:b.bottom-8}})()");
   const {x,y,tx,ty}=points;
   await call('Input.dispatchMouseEvent',{type:'mouseMoved',x,y});
   await call('Input.dispatchMouseEvent',{type:'mousePressed',x,y,button:'left',buttons:1,clickCount:1});
   for(let i=1;i<=12;i++)await call('Input.dispatchMouseEvent',{type:'mouseMoved',x:x+(tx-x)*i/12,y:y+(ty-y)*i/12,button:'left',buttons:1});
   assert.equal(await evaluate("document.querySelectorAll('.mb-drop-after').length"),1,mode+' missing drop indicator');
+  assert.equal(await evaluate("(()=>{const ghost=document.querySelector('.mb-exercise-drag-feedback');if(!ghost)return false;const s=getComputedStyle(ghost);return Number(s.opacity)===0.45&&s.pointerEvents==='none';})()"),true,mode+' dragged copy must be translucent and not intercept hit testing');
+  assert.equal(await evaluate("(()=>{const marker=document.querySelector('.mb-drop-after');const s=getComputedStyle(marker,'::after');return parseFloat(s.height)>=3&&s.content!=='none'&&s.pointerEvents==='none';})()"),true,mode+' insertion marker missing');
   assert.deepEqual(await evaluate("Array.from(document.querySelectorAll('.mb-order-dragging'),el=>Number(el.dataset.orderItem))"),[initial[0]],mode+' dragged item not highlighted');
   assert.equal(await evaluate("getComputedStyle(document.querySelector('.mb-order-dragging')).boxShadow.includes('inset')"),true,mode+' pressed effect missing');
   await call('Input.dispatchMouseEvent',{type:'mouseReleased',x:tx,y:ty,button:'left',buttons:0,clickCount:1});
@@ -35,6 +37,7 @@ try{
   await waitFor(async()=>JSON.stringify(await order())===JSON.stringify(expected));
   assert.deepEqual(await evaluate("JSON.parse(document.querySelector('#saved').textContent)['ordering-pointer:order']"),expected,mode+' did not persist reordered answer to shared state');
   assert.equal(await evaluate("document.querySelectorAll('.mb-drop-after,.mb-drop-before,.mb-order-dragging').length"),0);
+  assert.equal(await evaluate("document.querySelectorAll('.mb-exercise-drag-feedback').length"),0,mode+' drag ghost not cleared');
  }
  console.log('PASS: trusted Chrome mouse input reorders both free and scored exercises');
 

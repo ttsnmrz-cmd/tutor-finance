@@ -13,23 +13,46 @@ const body=blankPlan();body.title='Airport';const stage=body.stages[0].id;
 const first={id:'ex0',stage,type:'gaps',choiceMode:'typed',title:'First exercise',content:'I __ tea.',instructions:'',items:[{prompt:'',expected:'drink'}],objectives:[],role:'practice',scope:'lesson',minutes:0};
 body.blocks=[first,{...first,id:'ex1',title:'Second exercise',minutes:30}];
 const video={...first,id:'ex2',minutes:5,type:'video',choiceMode:undefined,title:'New exercise',content:'Watch the video.',items:[],externalMedia:[{id:'drive-media',kind:'video',url:'https://drive.google.com/file/d/DriveFixture123/view',caption:''}]};
-const source={...body,blocks:[...body.blocks,video]};
+const source=structuredClone(body);
 const row={id:'p1',teacher_id:user,section_id:null,body:source,revision:2,updated_at:'2026-12-06'};
 const snapshot={id:snapshotId,source_plan_id:'p1',body,participants:[student],status:'active'};
-let progress={revision:0,state:{answers:{},position:'ex0',passed:[]}},conflictOnce=true,migrationAvailable=false,appendCalls=0,appendRevision=0;
+let progress={revision:0,state:{answers:{},position:'ex0',passed:[]}},conflictOnce=true,saveCalls=0,generation=0,failAfterSaveOnce=false,identity={},receipts=new Map(),tableWrites=0;
 setLanguage('en');sessionStorage.clear();
 sessionStorage.setItem('profiprofit:pending-live-material',JSON.stringify({materialId:'p1',sessionId:session}));
 function projected(row){const {body,...meta}=row;const {title,cefr,age,readiness,grammar,vocabulary,topicTags}=body;return {...meta,title,cefr,age,readiness,grammar,vocabulary,topicTags};}
 setProfiProfitSupabase({
  auth:{getUser:async()=>({data:{user:{id:user}},error:null})},
- from(name){let pending,id,selection='';return {select(columns){selection=columns;return this},eq(column,value){if(column==='id')id=value;return this},order(){return this},range(){return this},in(){return this},update(data){check(name==='teaching_lesson_plans','unexpected table update');pending=data;return this;},maybeSingle(){if(pending){Object.assign(row,structuredClone(pending));return Promise.resolve({data:structuredClone(row),error:null});}return Promise.resolve({data:name==='teaching_lesson_plans'&&id===row.id?structuredClone(row):null,error:null})},then(resolve){resolve({error:null,data:name==='teaching_lesson_plans'?[projected(structuredClone(row))]:name==='students'?[{id:student,name:'Learner'}]:[]})}}},
+ from(name){let pending,id,selection='';return {select(columns){selection=columns;return this},eq(column,value){if(column==='id')id=value;return this},order(){return this},range(){return this},in(){return this},update(data){check(name==='teaching_lesson_plans','unexpected table update');pending=data;return this;},maybeSingle(){if(pending){tableWrites++;Object.assign(row,structuredClone(pending));return Promise.resolve({data:structuredClone(row),error:null});}return Promise.resolve({data:name==='teaching_lesson_plans'&&id===row.id?structuredClone(row):null,error:null})},then(resolve){resolve({error:null,data:name==='teaching_lesson_plans'?[projected(structuredClone(row))]:name==='students'?[{id:student,name:'Learner'}]:[]})}}},
  async rpc(name,args){
   if(name==='get_teacher_live_snapshot')return {data:structuredClone(snapshot),error:null};
-  if(name==='get_live_append_revision')return migrationAvailable?{data:appendRevision,error:null}:{error:{code:'PGRST202'}};
-  if(name==='apply_live_added_exercises'){
-   appendCalls++;check(args.p_session_id===session&&args.p_snapshot_id===snapshotId&&args.p_source_revision===row.revision&&args.p_expected_revision===appendRevision,'wrong apply identity or revision');
-   if(appendRevision>0)return {data:{revision:appendRevision,added:0},error:null};
-   snapshot.body={...snapshot.body,blocks:[...snapshot.body.blocks,video]};appendRevision++;return {data:{revision:appendRevision,added:1},error:null};
+  if(name==='get_live_revision_context')return {data:{generation,sourceRevision:row.revision,identity},error:null};
+  if(name==='save_live_material_revision'){
+   saveCalls++;
+   const prior=receipts.get(args.p_operation_id);
+   if(prior)return {data:structuredClone(prior),error:null};
+   check(args.p_session_id===session&&args.p_snapshot_id===snapshotId&&args.p_source_revision===row.revision&&args.p_expected_generation===generation,'wrong save identity or revision');
+   const draft=structuredClone(args.p_body);
+   if(JSON.stringify(draft)!==JSON.stringify(row.body)){
+    const oldById=new Map(row.body.blocks.map(b=>[b.id,b])),nextIds={},retired=[];
+    const comparable=b=>{const {stage,minutes,...rest}=b;return JSON.stringify(rest);};
+    const blocks=draft.blocks.map(b=>{
+     const prior=oldById.get(b.id),oldId=identity[b.id]||b.id;
+     const id=!prior||comparable(prior)===comparable(b)?oldId:oldId+'-revised';
+     if(prior&&id!==oldId)retired.push(oldId);
+     nextIds[b.id]=id;return {...b,id};
+    });
+    for(const prior of row.body.blocks)if(!nextIds[prior.id])retired.push(identity[prior.id]||prior.id);
+    row.body=draft;row.revision++;generation++;identity=nextIds;
+    snapshot.body={...draft,blocks};
+    if(retired.length){
+     progress.state.answers=Object.fromEntries(Object.entries(progress.state.answers).filter(([k])=>!retired.includes(k.split(':')[0])));
+     progress.state.passed=progress.state.passed.filter(id=>!retired.includes(id));progress.revision++;
+    }
+   }
+   const data={generation,sourceRevision:row.revision,source:structuredClone(row),snapshot:structuredClone(snapshot),identity:structuredClone(identity)};
+   receipts.set(args.p_operation_id,data);
+   if(failAfterSaveOnce){failAfterSaveOnce=false;return {error:{message:'Lost save acknowledgement'}};}
+   return {data:structuredClone(data),error:null};
   }
   if(name==='get_snapshot_progress_with_status')return {data:{...structuredClone(progress),status:'active'},error:null};
   if(name==='save_snapshot_progress'){
@@ -69,50 +92,46 @@ try{
  check(host.querySelector('.mb-structure-exercise.active')?.dataset.mbBlock==='ex1','Builder did not select live exercise');
  check(!host.querySelector('.ml-layout'),'Builder redirected to library');
  check(!host.querySelector('.ml-preview-bar'),'source notice occupies a separate row');
- check(host.querySelector('.mb-builder-toolbar .mb-mode-switch')?.title.includes('Timing updates the teacher’s pace indicator'),'original/snapshot distinction missing from return help');
+ const actions=where=>[...host.querySelectorAll(where+' button')].filter(b=>b.matches('.mb-source-save,.mb-mode-switch,.mb-builder-exit,.mb-apply-live')).map(b=>b.textContent.trim());
+ check(JSON.stringify(actions('.mb-builder-toolbar'))===JSON.stringify(['Cancel','Save and return to lesson']),'wrong toolbar actions');
+ check(JSON.stringify(actions('.mb-builder-toolbar'))===JSON.stringify(actions('.mb-builder-bottom-actions')),'footer differs');
+ const setInput=(el,v)=>{Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(el,v);el.dispatchEvent(new InputEvent('input',{bubbles:true}));};
+ const title=()=>host.querySelector('.mb-crumb-material-title');
+ // Clean return from the same active snapshot.
+ host.querySelector('.mb-builder-toolbar .mb-apply-live').click();
+ await waitFor(()=>current('ex1')&&!host.querySelector('.mb-authoring'),'clean return failed');
+ check(row.revision===2&&generation===0&&tableWrites===0&&!document.querySelector('dialog.pp-app-dialog[open]'),'clean return wrote material or displayed a popup');
+ // Cancel discards a real edit without writing either copy.
+ host.querySelector('.mb-preview-back').click();await waitFor(()=>host.querySelector('.mb-authoring'),'reopen missing');
+ if(!title())host.querySelector('.mb-builder-focus-toggle').click();
+ setInput(await waitFor(title,'title input missing'),'Discard me');
+ await sleep(700);
+ check(row.body.title==='Airport'&&saveCalls===1&&tableWrites===0,'draft wrote to library');
+ host.querySelector('.mb-builder-toolbar .mb-live-cancel').click();
+ await waitFor(()=>current('ex1')&&!host.querySelector('.mb-authoring'),'cancel did not return');
+ check(row.body.title==='Airport'&&snapshot.body.title==='Airport'&&row.revision===2,'cancel modified material');
+ // Timing and metadata changes commit in one RPC, not a preliminary table update.
+ host.querySelector('.mb-preview-back').click();await waitFor(()=>host.querySelector('.mb-authoring'),'reopen missing');
  host.querySelector('.mb-builder-settings-toggle').click();
  const minutes=await waitFor(()=>host.querySelector('.pp-minutes-input input[aria-label="First exercise"]'),'timing field missing');
- minutes.closest('details').open=true;minutes.closest('.pp-timing-details').open=true;
- Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(minutes,'30');minutes.dispatchEvent(new InputEvent('input',{bubbles:true}));
- await waitFor(()=>!host.querySelector('.mb-source-save')?.disabled,'timing change did not become saveable');
- host.querySelector('.mb-source-save').click();await waitFor(()=>row.body.blocks[0].minutes===30&&row.revision>2,'timing not saved');
- host.querySelector('.mb-mode-switch').click();
- await waitFor(()=>current('ex1'),'return did not restore live exercise');
- await waitFor(()=>host.querySelector('.pp-pace-track-clock[data-clock-kind="exact"]'),'saved timing did not restore solid cursor');
- check(snapshot.body.blocks[0].minutes===0&&progress.revision===1&&progress.state.answers['ex0:answers'][0]==='student answer','timing changed snapshot or saved answer');
- check(!host.querySelector('.ml-layout'),'return redirected to library');
- check(!host.querySelector('[aria-label="3. New exercise"]'),'original material was silently applied');
- check(JSON.parse(sessionStorage.getItem('profiprofit:classroom:location:'+user)).sessionId===session,'session was lost');
- migrationAvailable=true;
- host.querySelector('.mb-preview-back').click();
- await waitFor(()=>host.querySelector('.mb-apply-live'),'apply action not available after migration');
- check(!host.querySelector('.ml-preview-bar'),'live additions notice occupies a separate row');
- check(host.querySelector('.mb-builder-toolbar .mb-apply-live')?.title.includes('Existing exercises stay unchanged'),'additive scope not explained in button help');
- check(host.querySelector('.mb-builder-bottom-actions .mb-apply-live')?.title.includes('automatically saved to the original material'),'persistent source autosave not explained in footer help');
- const actions=where=>[...host.querySelectorAll(where+' button')].filter(b=>b.matches('.mb-source-save,.mb-mode-switch,.mb-builder-exit,.mb-apply-live')).map(b=>b.textContent.trim());
- const top=actions('.mb-builder-toolbar'),bottom=actions('.mb-builder-bottom-actions');
- check(top.length===3&&JSON.stringify(top)===JSON.stringify(bottom),'live toolbar and footer actions differ');
- check(top[0]==='Save material'&&top[2]==='Add to current lesson','ambiguous live action labels');
- check(!host.querySelector('.mb-save-add-exercise'),'ordinary add-exercise action shown in live source mode');
- host.querySelector('.mb-builder-bottom-actions .mb-apply-live').click();
- await waitFor(()=>current('ex1')&&host.querySelector('[aria-label="3. New exercise"]'),'new exercise not applied or current exercise lost');
- check(appendCalls===1,'apply action did not run exactly once');
- check(progress.revision===1&&progress.state.answers['ex0:answers'][0]==='student answer','existing answer changed during apply');
- host.querySelector('.mb-student-next').click();
- await waitFor(()=>current('ex2')&&host.querySelector('.mb-media-preview .mb-youtube button'),'new Drive exercise did not render');
- host.querySelector('.mb-student-previous').click();await waitFor(()=>current('ex1'),'previous after append');
- host.querySelector('.mb-student-previous').click();
- await waitFor(()=>current('ex0')&&input()?.value==='student answer','old answer not restored after append');
- check(JSON.parse(sessionStorage.getItem('profiprofit:classroom:location:'+user)).sessionId===session,'active session was replaced');
- host.querySelector('.mb-preview-back').click();
- await waitFor(()=>host.querySelector('.mb-builder-toolbar .mb-apply-live'),'Builder reopen missing');
+ minutes.closest('details').open=true;minutes.closest('.pp-timing-details').open=true;setInput(minutes,'30');
  host.querySelector('.mb-builder-toolbar .mb-apply-live').click();
- const info=await waitFor(()=>document.querySelector('dialog.pp-app-dialog[open]'),'no-op notice missing');
- check(info.querySelector('h2')?.textContent==='Material saved','no-op incorrectly reported as error');
- check(info.textContent.includes('Homework, hidden exercises'),'excluded exercises not explained');
- info.querySelector('[data-choice="ok"]').click();
- await waitFor(()=>!host.querySelector('.mb-authoring[inert]'),'Builder did not unlock after notice');
- check(appendCalls===2&&host.querySelector('.mb-authoring'),'no-op did not preserve editor');
- root.unmount();document.querySelector('#result').textContent='PASS live Builder shared actions, informational no-op, Drive addition and conflict navigation';
+ await waitFor(()=>current('ex1')&&row.body.blocks[0].minutes===30,'save did not return');
+ check(snapshot.body.blocks[0].minutes===30&&progress.state.answers['ex0:answers'][0]==='student answer'&&tableWrites===0,'timing reset unrelated answer or pre-saved library');
+ check(!document.querySelector('dialog.pp-app-dialog[open]'),'successful save displayed popup');
+ // A lost response must retry the same operation, not duplicate revision.
+ host.querySelector('.mb-preview-back').click();await waitFor(()=>host.querySelector('.mb-authoring'),'reopen for retry missing');
+ if(!title())host.querySelector('.mb-builder-focus-toggle').click();
+ setInput(await waitFor(title,'title missing'),'Revised title');failAfterSaveOnce=true;
+ host.querySelector('.mb-builder-toolbar .mb-apply-live').click();
+ await waitFor(()=>host.querySelector('.mb-error')?.textContent.includes('Lost save acknowledgement'),'uncertain save not reported');
+ check(host.querySelector('.mb-builder-toolbar .mb-live-cancel').disabled,'cancel after uncertain save falsely allowed');
+ await waitFor(()=>host.querySelector('.mb-builder-toolbar .mb-apply-live:not(:disabled)'),'retry unavailable');
+ host.querySelector('.mb-builder-toolbar .mb-apply-live').click();
+ await waitFor(()=>current('ex1')&&!host.querySelector('.mb-authoring'),'retry failed');
+ check(row.body.title==='Revised title'&&generation===2&&row.revision===4&&tableWrites===0,'retry duplicated revision or wrote via legacy path');
+ check(progress.state.answers['ex0:answers'][0]==='student answer','unrelated answer lost');
+ check(JSON.parse(sessionStorage.getItem('profiprofit:classroom:location:'+user)).sessionId===session,'session was lost');
+ root.unmount();document.querySelector('#result').textContent='PASS live Builder two actions, local Cancel, atomic save, timing, conflict navigation and idempotent retry';
 }catch(e){document.querySelector('#result').textContent='FAIL '+e.message;}
 </script></html>

@@ -5,6 +5,8 @@ import {exerciseLabel} from './commands';
 import {useLayoutEffect,useRef,useState,type ReactNode} from 'react';
 import type {Block,Plan} from '../planning/model';
 import {ui,t} from '../i18n';
+import {exerciseVisibility,type ExerciseVisibility} from '../planning/reservePreview';
+import {ReserveIcon} from './ReserveIcon';
 import './materialStructureDnd.css';
 
 type Drag={kind:'section'|'exercise';id:string};
@@ -14,10 +16,11 @@ type Props={
  onMenu:(id:string|null)=>void;onToggle:(id:string)=>void;onSelect:(b:Block)=>void;
  onDeleteSection?:(id:string)=>void;onSection:(id:string)=>void;onRename:(id:string)=>void;onEditPrompts:(id:string)=>void;onAddSection:()=>void;
  onAddExercise:(stage:string)=>void;onCopyLink?:(id:string)=>void;onCopy:(id:string)=>void;onMove:(id:string)=>void;
- onDelete:(id:string)=>void;onToggleStudentVisibility:(id:string)=>void;onDrop:(drag:Drag,stage:string,before?:string)=>void;
- onAssignHomework:(stage:string)=>void;
+ onDelete:(id:string)=>void;onVisibilityChange:(id:string,value:ExerciseVisibility)=>void;onDrop:(drag:Drag,stage:string,before?:string)=>void;
+ onAssignHomework:(stage:string)=>void;liveEditing?:boolean;
 };
 
+function VisibilityIcon({value}:{value:ExerciseVisibility}){if(value==='reserve')return <ReserveIcon/>;return <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">{value==='hidden'?<><path d="m3 3 18 18M10.6 10.6a2 2 0 0 0 2.8 2.8M9 5.4A10 10 0 0 1 12 5c6 0 10 7 10 7a17 17 0 0 1-3.1 3.8M6.1 6.1C3.5 8.1 2 12 2 12s4 7 10 7a10 10 0 0 0 4.1-.9"/></>:<><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></>}</svg>;}
 function Grip(){return <svg aria-hidden="true" width="14" height="20" viewBox="0 0 14 20" fill="currentColor"><circle cx="4" cy="5" r="1.4"/><circle cx="10" cy="5" r="1.4"/><circle cx="4" cy="10" r="1.4"/><circle cx="10" cy="10" r="1.4"/><circle cx="4" cy="15" r="1.4"/><circle cx="10" cy="15" r="1.4"/></svg>;}
 
 /** Mount action menus outside the scrolling structure panel so neither edge can clip them. */
@@ -61,7 +64,7 @@ function ExerciseWarning({id,warnings}:{id:string;warnings:string[]}){
  return <><button type="button" className="pp-exchange-warning" aria-label={warnings.join('. ')} aria-describedby={position?tooltipId:undefined} onPointerEnter={e=>show(e.currentTarget)} onPointerLeave={()=>setPosition(null)} onFocus={e=>show(e.currentTarget)} onBlur={()=>setPosition(null)} onKeyDown={e=>{if(e.key==='Escape')setPosition(null);}}><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5m0 4h.01"/></svg></button>{position&&createPortal(<div id={tooltipId} role="tooltip" className="pp-exercise-warning-tooltip" style={position}>{warnings.map((message,i)=><div key={i}>{message}</div>)}</div>,document.body)}</>;
 }
 
-export function MaterialStructure({plan,active,section,collapsed,menu,onMenu,onToggle,onSelect,onSection,onRename,onDeleteSection,onEditPrompts,onAddSection,onAddExercise,onCopyLink,onCopy,onMove,onDelete,onToggleStudentVisibility,onDrop,onAssignHomework}:Props){
+export function MaterialStructure({plan,active,section,collapsed,menu,onMenu,onToggle,onSelect,onSection,onRename,onDeleteSection,onEditPrompts,onAddSection,onAddExercise,onCopyLink,onCopy,onMove,onDelete,onVisibilityChange,onDrop,onAssignHomework,liveEditing=false}:Props){
  const listRef=useRef<HTMLDivElement>(null);
  useLayoutEffect(()=>{
   const list=listRef.current;if(!list||!active)return;
@@ -125,12 +128,14 @@ export function MaterialStructure({plan,active,section,collapsed,menu,onMenu,onT
  };}
  function exercise(b:Block){
   const target='exercise:'+b.id;
+  const visibility=exerciseVisibility(plan,b),homework=b.scope==='homework'||!!plan.stages.find(s=>s.id===b.stage)?.homework;
   const warnings=blockWarnings(b,document.documentElement.lang.startsWith("ru"));
-  return <div className={'mb-structure-exercise'+(active===b.id?' active':'')+(b.hiddenFromStudent?' mb-hidden-exercise':'')} key={b.id} data-mb-stage={b.stage} data-mb-block={b.id} data-drop-target={dropTarget===target?'true':undefined} onDragOver={e=>allow(e,target,'exercise')} onDrop={e=>drop(e,b.stage,b.id,'exercise')}>
+  return <div className={'mb-structure-exercise'+(active===b.id?' active':'')+(visibility==='hidden'?' mb-hidden-exercise':visibility==='reserve'?' mb-reserve-exercise':'')} key={b.id} data-mb-stage={b.stage} data-mb-block={b.id} data-exercise-visibility={visibility} data-drop-target={dropTarget===target?'true':undefined} onDragOver={e=>allow(e,target,'exercise')} onDrop={e=>drop(e,b.stage,b.id,'exercise')}>
    <button type="button" className="mb-drag" {...touchHandlers({kind:'exercise',id:b.id})} title={'Drag exercise: '+b.title} aria-label={'Drag exercise: '+b.title}><Grip/></button>
-   {b.hiddenFromStudent&&<span className="mb-hidden-eye" title={t('structure.hidden')} aria-label={t('structure.hidden')}>◉̸</span>}<button className="mb-select-exercise" aria-current={active===b.id?'step':undefined} title={b.title.trim()||localizedExerciseType(exerciseLabel(b))} onClick={()=>onSelect(b)}><span aria-hidden="true">{numbers.get(b.id)}.</span><span>{b.title.trim()||localizedExerciseType(exerciseLabel(b))}</span></button>
+   <button className="mb-select-exercise" aria-current={active===b.id?'step':undefined} title={b.title.trim()||localizedExerciseType(exerciseLabel(b))} onClick={()=>onSelect(b)}><span aria-hidden="true">{numbers.get(b.id)}.</span><span>{b.title.trim()||localizedExerciseType(exerciseLabel(b))}</span></button>
+   {visibility!=='visible'&&<span className="mb-visibility-icon" data-visibility={visibility} role="img" title={(visibility==='reserve'?t('structure.visibilityReserve'):t('structure.hidden'))} aria-label={(visibility==='reserve'?t('structure.visibilityReserve'):t('structure.hidden'))}><VisibilityIcon value={visibility}/></span>}
    {warnings.length>0&&<ExerciseWarning id={b.id} warnings={warnings}/>}
-   <StructureActions label={t('live.exerciseActions')+' '+b.title} open={menu===b.id} onToggle={()=>onMenu(menu===b.id?null:b.id)}><button onClick={()=>onToggleStudentVisibility(b.id)}>{b.hiddenFromStudent?'◉ '+t('structure.show'):'◉̸ '+t('structure.hide')}</button>{!b.hiddenFromStudent&&plan.stages.some(s=>s.id===b.stage&&s.homework)&&<button onClick={()=>onAssignHomework(b.stage)}>{t('structure.assignSection')}</button>}{onCopyLink&&<button type="button" onClick={()=>onCopyLink(b.id)}>{document.documentElement.lang==='ru'?'Копировать ссылку':'Copy link'}</button>}<button onClick={()=>onCopy(b.id)}>{t('structure.copyTo')}</button><button onClick={()=>onMove(b.id)}>{t('structure.moveTo')}</button><button onClick={()=>onDelete(b.id)}>{t('common.delete')}</button></StructureActions>
+   <StructureActions label={t('live.exerciseActions')+' '+b.title} open={menu===b.id} onToggle={()=>onMenu(menu===b.id?null:b.id)}>{(homework?(['visible','hidden'] as const):(['visible','hidden','reserve'] as const)).map(value=><button key={value} type="button" className="mb-visibility-option" role="menuitemradio" aria-checked={visibility===value} onClick={()=>onVisibilityChange(b.id,value)}><VisibilityIcon value={value}/><span>{value==='visible'?t('structure.visibilityVisible'):value==='hidden'?t('structure.visibilityHidden'):t('structure.visibilityReserve')}</span>{visibility===value&&<span className="mb-visibility-check" aria-hidden="true">✓</span>}</button>)}{!liveEditing&&!b.hiddenFromStudent&&plan.stages.some(s=>s.id===b.stage&&s.homework)&&<button onClick={()=>onAssignHomework(b.stage)}>{t('structure.assignSection')}</button>}{onCopyLink&&<button type="button" onClick={()=>onCopyLink(b.id)}>{document.documentElement.lang==='ru'?'Копировать ссылку':'Copy link'}</button>}<button onClick={()=>onCopy(b.id)}>{t('structure.copyTo')}</button><button onClick={()=>onMove(b.id)}>{t('structure.moveTo')}</button><button onClick={()=>onDelete(b.id)}>{t('common.delete')}</button></StructureActions>
   </div>;
  }
  return <aside className="mb-structure" aria-label={t('structure.title')}>
@@ -144,7 +149,7 @@ export function MaterialStructure({plan,active,section,collapsed,menu,onMenu,onT
       <button className="mb-chevron" aria-label={ui(collapsed.has(s.id)?'Expand section':'Collapse section')+' '+s.name} aria-expanded={!collapsed.has(s.id)} onClick={()=>onToggle(s.id)}><svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8"><path d={collapsed.has(s.id)?'m6 4 4 4-4 4':'m4 6 4 4 4-4'}/></svg></button>
       <button className="mb-select-section" title={s.name} aria-current={section===s.id&&!active?'true':undefined} onClick={()=>onSection(s.id)}><span>{s.name||t('structure.untitled')}</span></button>
       <span className="mb-stage-count" aria-label={t('structure.created')}>{plan.blocks.filter(b=>b.stage===s.id).length}{typeof (s as unknown as {plannedTotal?:number}).plannedTotal==='number'?'/'+(s as unknown as {plannedTotal:number}).plannedTotal:''}</span>
-      <StructureActions label={t('structure.sectionActions')+' '+s.name} open={menu===s.id} onToggle={()=>onMenu(menu===s.id?null:s.id)}><button onClick={()=>onRename(s.id)}>{t('structure.rename')}</button><button onClick={()=>onEditPrompts(s.id)}>{document.documentElement.lang==='ru'?'Редактировать фразы преподавателя':"Edit teacher's prompts"}</button>{s.homework&&<button onClick={()=>onAssignHomework(s.id)}>{t('structure.assignHomework')}</button>}{onDeleteSection&&<button style={{color:'#B86B70'}} onClick={()=>onDeleteSection(s.id)}>{document.documentElement.lang==='ru'?'Удалить секцию':'Delete section'}</button>}</StructureActions>
+      <StructureActions label={t('structure.sectionActions')+' '+s.name} open={menu===s.id} onToggle={()=>onMenu(menu===s.id?null:s.id)}><button onClick={()=>onRename(s.id)}>{t('structure.rename')}</button>{!liveEditing&&<button onClick={()=>onEditPrompts(s.id)}>{document.documentElement.lang==='ru'?'Редактировать фразы преподавателя':"Edit teacher's prompts"}</button>}{!liveEditing&&s.homework&&<button onClick={()=>onAssignHomework(s.id)}>{t('structure.assignHomework')}</button>}{onDeleteSection&&<button style={{color:'#B86B70'}} onClick={()=>onDeleteSection(s.id)}>{document.documentElement.lang==='ru'?'Удалить секцию':'Delete section'}</button>}</StructureActions>
      </div>
      {!collapsed.has(s.id)&&<>
       {plan.blocks.filter(b=>b.stage===s.id).map(exercise)}

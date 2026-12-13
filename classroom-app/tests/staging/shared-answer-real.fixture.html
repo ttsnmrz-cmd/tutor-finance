@@ -99,6 +99,14 @@ if(role){
   step(student,1).click();
   await until(()=>state.position==='second'&&doc(student).querySelector('[data-preview-element="second"]'),'student navigation not persisted');
   if(!doc(teacher).querySelector('[data-preview-element="first"]'))throw Error('teacher position was overwritten');
+  type(student,0,'drink');
+  type(student,1,'tea');
+  await until(()=>state.answers['second:answers']?.[0]==='drink'&&state.answers['second:answers']?.[1]==='tea','second exercise answers were not saved after reload');
+  step(teacher,1).click();
+  await until(()=>vals(teacher)==='drink|tea','teacher did not see the saved second exercise answers');
+  check(teacher).click();
+  await until(()=>grade(teacher)==='correct|correct','teacher could not check the saved second exercise answers');
+  step(teacher,0).click();
   step(student,0).click();
   await until(()=>vals(student)==='newer|wrong'&&state.position==='first','student did not return');
   const reset=[...doc(student).querySelectorAll('.mb-inline-check button')].find(x=>x.textContent.trim()==='Reset');

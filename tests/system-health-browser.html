@@ -269,6 +269,13 @@ const supabaseClient={supabaseUrl:'https://synthetic.invalid',rpc:async name=>{
   check(ppHealthSidebarProblems(staleUsage,null,Date.now(),'Pro').some(p=>p.level==='unknown')&&!ppHealthSidebarProblems(staleUsage,null,Date.now(),'Pro').some(p=>p.level!=='unknown'),'stale usage alarm not neutral');
   const currentPro={observations:{logs_ingest:{value:16000000000,quota:20000000000,measured_at:now,reset_at:reset}}};
   check(ppHealthSidebarProblems(currentPro,null,Date.now(),'Pro').some(p=>p.level==='critical')&&ppHealthOverview(currentPro,'Pro').querySelector('.pp-health-alerts').dataset.severity==='critical','fresh matching Pro 80% alarm lost');
+  const proUnverified={observations:{logs_ingest:{...currentPro.observations.logs_ingest,quota:1000000000}}};
+  const proMissingPeriod={observations:{logs_ingest:{...currentPro.observations.logs_ingest,reset_at:null}}};
+  const proFuture={observations:{logs_ingest:{...currentPro.observations.logs_ingest,measured_at:new Date(Date.parse(now)+3600000).toISOString()}}};
+  for(const sample of [proUnverified,proMissingPeriod,proFuture]){
+   check(!ppHealthSidebarProblems(sample,null,Date.now(),'Pro').some(p=>['warning','critical'].includes(p.level)),'unverified Pro sample raised sidebar quota alarm');
+   check(ppHealthOverview(sample,'Pro').querySelector('.pp-health-alerts').dataset.severity==='normal','unverified Pro sample raised overview quota alarm');
+  }
   const proWarning={observations:{logs_ingest:{...currentPro.observations.logs_ingest,value:12000000000}}};
   check(ppHealthSidebarProblems(proWarning,null,Date.now(),'Pro').some(p=>p.level==='warning'),'fresh Pro 60% warning lost');
   const backupRisk={observations:{...onlyFreeOver.observations,backup_database:{event_at:past,measured_at:now}}};

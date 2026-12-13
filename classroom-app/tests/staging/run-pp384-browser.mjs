@@ -8,12 +8,13 @@ import assert from 'node:assert/strict';
 const f=JSON.parse(process.env.PP384_FIXTURE||'null');
 assert.ok(f?.teacherKey&&f?.session&&f?.snapshot&&f?.student&&f?.token,'Missing isolated fixture');
 const base='http://rest:3000/rpc/';
-const allowed=new Set(['get_snapshot_progress_with_status','pp384_read_transport','pp384_send_transport']);
+const allowed=new Set(['get_snapshot_progress_with_status','pp384_read_transport','pp384_send_transport','pp384_publish_presentation']);
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 async function gateway(who,name,payload){
  assert.ok(allowed.has(name)&&['student','teacher'].includes(who),'Unexpected fixture RPC');
  assert.equal(payload.p_session_id,f.session);assert.equal(payload.p_snapshot_id,f.snapshot);assert.equal(payload.p_student_id,f.student);
  assert.equal(payload.p_access_token??null,who==='student'?f.token:null);
+ if(name==='pp384_publish_presentation')assert.equal(payload.p_kind,'check');
  const res=await fetch(base+name,{method:'POST',headers:{'Content-Type':'application/json',...(who==='teacher'?{Authorization:'Bearer '+f.teacherKey}:{})},body:JSON.stringify(payload),signal:AbortSignal.timeout(8000)});
  const raw=await res.text(),data=raw?JSON.parse(raw):null;
  if(!res.ok){

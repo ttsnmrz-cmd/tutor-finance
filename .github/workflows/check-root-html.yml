@@ -5,12 +5,14 @@ on:
     paths:
       - index.html
       - 404.html
+      - legacy/index.html
       - .github/workflows/check-root-html.yml
   push:
     branches: [refactor-modules]
     paths:
       - index.html
       - 404.html
+      - legacy/index.html
       - .github/workflows/check-root-html.yml
 
 permissions:
@@ -28,3 +30,18 @@ jobs:
             echo "::error::Root index.html and 404.html must be byte-for-byte identical."
             exit 1
           fi
+
+      - name: Verify local external script paths in entry pages
+        run: |
+          node <<'NODE'
+          const fs = require('node:fs');
+          for (const file of ['index.html', '404.html', 'legacy/index.html']) {
+            const html = fs.readFileSync(file, 'utf8');
+            const scripts = [...html.matchAll(/<script\b[^>]*\bsrc=["']([^"']+)["']/gi)].map(m => m[1]);
+            if (!scripts.some(src => src.split('?')[0] === '/legacy/js/calendar-live-entry.js')) throw Error(file + ': calendar entry script missing');
+            for (const src of scripts.filter(src => src.startsWith('/') && !src.startsWith('//'))) {
+              const path = decodeURIComponent(src.split(/[?#]/)[0].slice(1));
+              if (!fs.existsSync(path)) throw Error(file + ': missing local script ' + src);
+            }
+          }
+          NODE

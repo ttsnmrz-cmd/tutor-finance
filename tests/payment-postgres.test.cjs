@@ -1,5 +1,5 @@
 // Real PostgreSQL integration, isolated NEW database, synthetic rows only.
-// Requires the stopped/isolated DR database container to be started with cron OFF.
+// Use a disposable network-disabled container or the existing isolated test setup.
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const {spawnSync,spawn}=require('node:child_process');
@@ -32,6 +32,11 @@ test('PostgreSQL migration, isolation, concurrency and unchanged historical rows
   if(localPsql){
     assert.match(localPort||'',/^5[0-9]{4}$/);
     assert.equal(sql("SELECT current_setting('pp_test.isolated',true);",'postgres'),'on');
+  }else if(container==='pp-regression-qa-pg'){
+    const mode=spawnSync(docker,['inspect','--format','{{.HostConfig.NetworkMode}}',container],{encoding:'utf8'});
+    assert.equal(mode.status,0,mode.stderr);
+    assert.equal(mode.stdout.trim(),'none');
+    assert.equal(sql('SHOW cron.launch_active_jobs;','postgres'),'off');
   }else{
     assert.equal(sql('SHOW cron.launch_active_jobs;','postgres'),'off');
     assert.equal(sql('SELECT count(*) FROM cron.job WHERE active;','postgres'),'0');
@@ -67,6 +72,8 @@ test('PostgreSQL migration, isolation, concurrency and unchanged historical rows
   const ids=results.map(r=>r.split('\n')[0]);assert.equal(new Set(ids).size,1);
   assert.equal(sql(`SELECT count(*) FROM payments WHERE operation_id='${OP}';`),'1');
   const retry=sql(`${auth()}SELECT (${call()}).id;`);assert.equal(retry,ids[0]);
+  assert.equal(sql(`${auth()}SELECT count(*),sum(amount) FROM payments WHERE student_id='${S}';`),'2|57.50');
+  assert.equal(sql(`${auth(B)}SELECT count(*),sum(amount) FROM payments;`),'0|');
   const second=sql(`${auth()}SELECT (${call('30000000-0000-4000-8000-000000000002')}).id;`);
   assert.notEqual(second,ids[0]);
   assert.equal(sql(`SELECT count(*) FROM payments WHERE amount=40 AND student_id='${S}';`),'2');

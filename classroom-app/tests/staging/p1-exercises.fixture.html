@@ -19,11 +19,11 @@ import {VocabularyListEditor} from '../../src/builder/VocabularyListExercise.tsx
 import {InlineChoiceEditor,InlineChoicePreview} from '../../src/builder/InlineChoiceExercise.tsx';
 import {GapTextEditor} from '../../src/builder/GapTextEditor.tsx';
 import {RichTextField} from '../../src/builder/RichTextField.tsx';
-import {FormattedText,sanitizeHtml} from '../../src/builder/textFormatting.tsx';
+import {FormattedText,sanitizeHtml,editableText,teacherNoteDisplayText} from '../../src/builder/textFormatting.tsx';
 import {TextImageScope} from '../../src/builder/inlineImages.tsx';
 import {saveLocalImages} from '../../src/builder/galleryStorage.ts';
 import {toggleTextSpoiler} from '../../src/builder/spoilerSelection.ts';
-import {ExercisePreview,TeacherNoteText} from '../../src/builder/ExercisePreview.tsx';
+import {ExercisePreview,ExercisePresentation,TeacherNoteText} from '../../src/builder/ExercisePreview.tsx';
 import {ImageLabelingPreview,ImageLabelingEditor,ImageGapPreview} from '../../src/builder/ImageLabelingExercise.tsx';
 import {ColumnsEditor,ColumnsPreview,reconcileFreeWords} from '../../src/builder/ColumnsExercise.tsx';
 import {exerciseLabel,addExercise} from '../../src/builder/commands.ts';
@@ -39,7 +39,7 @@ import {SentenceEditor,SentencePreview} from '../../src/builder/SentenceExercise
 import {reconcileSentenceBulk,serializeSentenceBulk,pasteSentenceMarkdown} from '../../src/builder/sentenceBulkMarkdown.ts';
 import {LettersEditor,LettersPreview} from '../../src/builder/LettersExercise.tsx';
 import {LiveAnswerContext} from '../../src/builder/liveAnswers.tsx';
-import {copyExercise,deleteSection} from '../../src/builder/commands.ts';
+import {copyExercise,copyExerciseToStage,deleteSection} from '../../src/builder/commands.ts';
 import {MultipleChoicePreview} from '../../src/builder/MultipleChoiceExercise.tsx';
 import {seededShuffle} from '../../src/builder/liveAnswers.tsx';
 import {frameworkOrder,frameworkGuidance,sectionChoices,guidedBlankPlan,sectionGuidance,readFrameworkPrompt,writeFrameworkPrompt} from '../../src/planning/methodology.ts';
@@ -55,9 +55,12 @@ import {GuidedExercisePicker} from '../../src/builder/GuidedExercisePicker.tsx';
 import {BuilderDialog} from '../../src/builder/MaterialBuilder.tsx';
 import {exerciseGuidance,recommendedExerciseOptions} from '../../src/planning/exerciseGuidance.ts';
 import '../../src/builder/builder.css';
+import sourceUrl from '../../../legacy/fonts/SourceSans3-Variable.ttf?url';
+import sourceItalicUrl from '../../../legacy/fonts/SourceSans3-Italic-Variable.ttf?url';
 import '../../src/builder/preview-shared.css';
 import '../../src/builder/preview-layout.css';
 import productionDialogCss from '../../../legacy/css/classroom-redesign.css?raw';
+import productionDesignCss from '../../../legacy/css/design-system.css?raw';
 import materialLibraryCss from '../../src/materials/materials-library.css?raw';
 setLanguage('en');
 const holder=document.querySelector('#target'),root=createRoot(holder);
@@ -72,10 +75,17 @@ const order=()=>rows().map(x=>Number(x.dataset.orderItem)).join(',');
 const button=text=>[...holder.querySelectorAll('button')].find(x=>x.textContent.trim()===text);
 let saved=base;
 function Editor(){const [block,setBlock]=useState(base);return React.createElement(ExerciseEditor,{block,onChange:next=>{saved=next;setBlock(next)},onSave:()=>{},saveStatus:'saved'});}
-function reorder(){const source=rows()[0].querySelector('.mb-order-preview-grip');source.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowDown',bubbles:true,cancelable:true}));}
+function reorder(){const source=rows()[0];source.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowDown',bubbles:true,cancelable:true}));}
 let remoteWrites=[],remote={};
 function Shared({student=false}){const [values,setValues]=useState(remote);return React.createElement(LiveAnswerContext.Provider,{value:{student,enabled:true,shuffleSeed:'fixture',values,send:(key,value)=>{remote={...remote,[key]:value};remoteWrites.push([key,value]);setValues(remote)}}},React.createElement(OrderingPreview,{block:saved,teacherHints:!student}));}
 try{
+ const sourceFace=new FontFace('Source Sans 3','url('+sourceUrl+')',{weight:'200 900',style:'normal'});
+ const sourceItalicFace=new FontFace('Source Sans 3','url('+sourceItalicUrl+')',{weight:'200 900',style:'italic'});
+ await Promise.all([sourceFace.load(),sourceItalicFace.load()]);document.fonts.add(sourceFace);document.fonts.add(sourceItalicFace);
+ check(sourceFace.status==='loaded'&&sourceItalicFace.status==='loaded','self-hosted Source Sans 3 regular/italic failed to load');
+ const sample=document.createElement('div');sample.className='mb-builder';sample.innerHTML='<div class="mb-student-text"><em>Урок · Lesson · Zajęcia</em></div>';document.body.append(sample);
+ const em=getComputedStyle(sample.querySelector('em'));
+ check(em.fontFamily.includes('Source Sans 3')&&em.fontStyle==='italic'&&Number(em.fontWeight)>=600,'Source Sans 3 semibold italic missing');sample.remove();
  // Weighted teacher pace must not mistake navigation for completed work.
  {
   const block=(id,minutes,scope='lesson',extra={})=>({...base,id,minutes,scope,...extra});
@@ -333,7 +343,7 @@ try{
   check(!holder.querySelector('[data-type="video"]'),'other type should be collapsed');
   flushSync(()=>holder.querySelector('.pp-show-all-sections').click());
   check(holder.querySelectorAll('.pp-exercise-choice-list [data-type]').length===options.length,'not all exercise types available');
-  for(const entry of options){flushSync(()=>holder.querySelector('.pp-exercise-choice-list [data-type="'+entry.type+'"]').click());const mini=holder.querySelector('.pp-exercise-mini-preview');check(mini?.dataset.previewType===entry.type&&(mini.querySelector('.pp-mini-example').textContent.trim()||mini.querySelector('svg')),'mini preview missing for '+entry.type);check(!mini.querySelector('button,input,select,iframe,audio,video,img'),'preview must be static and network-free');}
+  for(const entry of options){flushSync(()=>holder.querySelector('.pp-exercise-choice-list [data-type="'+entry.type+'"]').click());const mini=holder.querySelector('.pp-exercise-mini-preview');check(mini?.dataset.previewType===entry.type&&(mini.querySelector('.pp-mini-example').textContent.trim()||mini.querySelector('svg')),'mini preview missing for '+entry.type);check(!mini.querySelector('button,input,select,iframe,audio,video,img'),'preview must be static and network-free');if(entry.type==='inline_choice'){check([...mini.querySelectorAll('.pp-mini-chip')].map(el=>el.textContent).join('|')==='have lived|lived'&&!mini.querySelector('.pp-mini-field')&&!mini.textContent.includes('▾'),'inline choice must illustrate both inline options, not dropdown');}}
   flushSync(()=>holder.querySelector('[data-type="video"]').click());
   check(picked==='video'&&holder.querySelector('.pp-section-guide h3').textContent.includes('Audio / Video'),'selected guidance did not update');
   flushSync(()=>setLanguage('pl'));
@@ -422,7 +432,7 @@ try{
   const show=(block,instance,scopeKey=scope)=>mount(React.createElement(ExercisePreview,{key:instance,plan:plan(block),selected:block.id,scopeKey,onBack:()=>{}}));
   show(b,'first');
   await waitFor(()=>rows().length===6,'initial preview ordering');
-  const initial=order();flushSync(()=>rows()[1].querySelector('.mb-order-preview-grip').dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowUp',bubbles:true,cancelable:true})));
+  const initial=order();flushSync(()=>rows()[1].dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowUp',bubbles:true,cancelable:true})));
   const moved=order();check(moved!==initial,'preview move did not apply');
   await waitFor(()=>JSON.parse(sessionStorage.getItem(key)||'{}')[b.id]?.order?.join(',')===moved,'preview order not persisted');
   show(b,'reloaded');await waitFor(()=>rows().length===6,'reopened preview');
@@ -734,6 +744,26 @@ try{
   }finally{document.execCommand=native;}
  }
 
+ // Manual editor: converting paragraphs to a list must preserve physical row spacing.
+ for(const mode of ['rich','typed','inline']){
+  const content='First sentence.\nSecond sentence.\nThird sentence.';
+  let block={...base,id:'list-rhythm-'+mode,type:mode==='typed'?'gaps':'text',choiceMode:mode==='rich'?undefined:mode==='typed'?'typed':'inline',content,items:[],editorFormatting:{content:{plain:content,html:'<div>First sentence.</div><div>Second sentence.</div><div>Third sentence.</div>'}}};
+  function ListRhythmFixture(){
+   const [current,setCurrent]=useState(block);
+   const change=next=>{block=next;setCurrent(next);};
+   return mode==='rich'?React.createElement(RichTextField,{label:'Text',value:current.content,html:current.editorFormatting.content.html,onChange:(value,html)=>change({...current,content:value,editorFormatting:{content:{plain:value,html}}})}):React.createElement(mode==='typed'?GapTextEditor:InlineChoiceEditor,{block:current,onChange:change});
+  }
+  mount(React.createElement(ListRhythmFixture,{key:'rhythm-'+mode}));
+  const field=holder.querySelector('.mb-inline-editable,.mb-gap-editable,.mb-rich-input');
+  const pitch=rows=>rows.slice(1).map((row,i)=>row.getBoundingClientRect().top-rows[i].getBoundingClientRect().top);
+  const original=pitch([...field.children]);
+  check(original.length===2,mode+' missing baseline rows');
+  for(const label of ['Numbered list','Bulleted list','Bulleted list']){
+   flushSync(()=>{field.focus();const range=document.createRange();range.selectNodeContents(field);const selection=getSelection();selection.removeAllRanges();selection.addRange(range);document.dispatchEvent(new Event('selectionchange'));holder.querySelector('.mb-format-toolbar [aria-label="'+label+'"]').click();});
+   const rows=[...field.querySelectorAll(':scope>ol>li,:scope>ul>li,:scope>div')],actual=pitch(rows);
+   check(actual.length===2&&actual.every((v,i)=>Math.abs(v-original[i])<=1),mode+' '+label+' changed row pitch: '+JSON.stringify({original,actual}));
+  }
+ }
  // Callout parity: exercise passage and collapsible Add text use the same commands.
  for(const mode of ['rich','inline','typed','gap','optional']){
   const id='a0000000-0000-4000-8000-000000000001';
@@ -827,7 +857,7 @@ try{
   check(edited.items[1].prompt==='__Third__'&&!edited.items[1].editorFormatting,'Ordering must not parse Markdown');
   mount(React.createElement(OrderingPreview,{block:edited}));
   check(holder.querySelector('[data-order-item="0"] em')?.textContent==='Second','Ordering preview lost style');
-  const grip=holder.querySelector('[data-order-item="0"] .mb-order-preview-grip');
+  const grip=holder.querySelector('[data-order-item="0"]');
   flushSync(()=>grip.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowDown',bubbles:true})));
   check(holder.querySelectorAll('[data-order-item]')[1].dataset.orderItem==='0'&&holder.querySelector('[data-order-item="0"] em')?.textContent==='Second','Ordering move lost styled item');
  }
@@ -915,6 +945,15 @@ try{
  check(!holder.querySelector('.mb-free-order-setting + .mb-help'),'ordering help should not occupy a row');
  toggle.click();await waitFor(()=>saved.freeOrdering===true,'setting was not saved');
  check(copyExercise(plan(saved),saved.id,'Copy').block.freeOrdering===true,'copy lost mode');
+ const lessonStage={...plan(saved).stages[0],id:'transfer-lesson',homework:false};
+ const homeworkStage={...lessonStage,id:'transfer-homework',homework:true};
+ const originalHomework={...saved,stage:homeworkStage.id,scope:'homework',joinPrevious:true};
+ const originalBody=JSON.stringify(originalHomework);
+ const lessonCopy=copyExerciseToStage(originalHomework,lessonStage);
+ check(lessonCopy.id!==originalHomework.id&&lessonCopy.stage===lessonStage.id&&lessonCopy.scope==='lesson'&&lessonCopy.joinPrevious===false,'homework transfer copy kept homework scope or join');
+ const homeworkCopy=copyExerciseToStage(lessonCopy,homeworkStage);
+ check(homeworkCopy.id!==lessonCopy.id&&homeworkCopy.stage===homeworkStage.id&&homeworkCopy.scope==='homework','lesson transfer copy kept lesson scope');
+ check(JSON.stringify(originalHomework)===originalBody&&lessonCopy.freeOrdering===originalHomework.freeOrdering,'transfer mutated original or lost exercise mode');
  mount(React.createElement(Shared,{key:'teacher'}));
  await waitFor(()=>rows().length===3,'ordering rows');
  check(order()==='0,1,2'&&!button('Check')&&!holder.querySelector('.mb-order-correct-index'),'free mode should not shuffle or grade');
@@ -928,6 +967,7 @@ try{
  mount(React.createElement(OrderingPreview,{key:'normal',block:base,teacherHints:true}));
  await waitFor(()=>holder.querySelector('.mb-order-correct-index'),'normal teacher hints');
  check(order()!=='0,1,2'&&button('Check'),'normal mode unchanged');
+ check(!holder.querySelector('.mb-order-preview>.mb-help'),'repetitive ordering instructions visible');
  const columnsBlock={...base,id:'free-columns',type:'text',choiceMode:'free_columns',columns:[{id:'a',title:'Advantages'},{id:'b',title:'Disadvantages'}],items:[{columnWordId:'w1',prompt:'Comfort',expected:'a',editorFormatting:{prompt:{plain:'Comfort',html:'<strong>Comfort</strong>'}}},{columnWordId:'w2',prompt:'Cost'}]};
  let columnsSaved=structuredClone(columnsBlock);
  function ColumnsFixture(){const [block,setBlock]=useState(columnsBlock);return React.createElement(ExerciseEditor,{block,onChange:next=>{columnsSaved=next;setBlock(next)},onSave:()=>{},saveStatus:'saved',canJoinPrevious:true});}
@@ -961,6 +1001,7 @@ try{
  check(switchBlockType(columnsBlock,'columns').items===columnsBlock.items,'type conversion must preserve column items');
  mount(React.createElement(ColumnsPreview,{key:'old-free-preview',block:columnsSaved,teacherHints:true}));
  await waitFor(()=>holder.querySelector('.mb-column-token'),'free columns preview');
+ check(!holder.querySelector('.mb-columns-preview>p.mb-help:not([role])'),'repetitive columns instructions visible');
  check(!button('Check')&&!holder.querySelector('.mb-teacher-answer-hint,[data-result]'),'free sorting must not grade or show hints');
  // Column headers and words keep their format when moved; grading still uses IDs.
  {
@@ -995,6 +1036,13 @@ try{
   mount(React.createElement(ColumnsPreview,{key:'styled-columns-preview',block:{...edited,columns:[...edited.columns].reverse()}}));
   check(holder.querySelector('[data-column-drop="a"] [data-word-id="w1"]')===placement,'column reorder remounted the placed answer or moved it to another column');
  }
+ // Device-independent artwork preserves the original column IDs and words.
+ {
+  const monsters={...columnsSaved,id:'monster-columns',columns:[{id:'a',title:'👾 Noun'},{id:'b',title:'👾 Verb'}]};
+  mount(React.createElement(ColumnsPreview,{key:'monster-columns',block:monsters}));
+  check(holder.querySelector('[data-column-drop="a"] [data-game-monster="noun"] svg')&&holder.querySelector('[data-column-drop="b"] [data-game-monster="verb"] svg'),'distinct vector monsters missing');
+  check(holder.querySelector('[data-column-drop="a"] .mb-column-target-heading').textContent==='Noun','monster title not preserved');
+ }
  // Each adjacent boundary has a swap in both free authoring modes.
  {
   const four={...columnsSaved,choiceMode:'free_columns',columns:[{id:'a',title:'A'},{id:'b',title:'B'},{id:'c',title:'C'},{id:'d',title:'D'}]};let moved=four;
@@ -1019,6 +1067,46 @@ try{
   flushSync(()=>holder.querySelector('.mb-add-column').click());
   check(swaps().length===3&&moved.columns.length===4,'adding column must update adjacent swaps');
  }
+ // Manual authoring from ordinary selected text, then edit and bulk roundtrip.
+ {
+  const initial={...base,id:'inline-manual-create',type:'text',choiceMode:'inline',content:'We go home.\nWe go home.',items:[]};
+  let saved=initial;
+  function ManualInline(){const [block,setBlock]=useState(initial);return React.createElement(InlineChoiceEditor,{block,onChange:next=>{saved=next;setBlock(next);}});}
+  mount(React.createElement(ManualInline));
+  const editor=holder.querySelector('.mb-inline-editable');
+  const popupButton=label=>[...document.querySelectorAll('.mb-selection-popup button')].find(b=>b.textContent.trim()===label);
+  const typeValue=(field,value)=>flushSync(()=>{Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set.call(field,value);field.dispatchEvent(new InputEvent('input',{bubbles:true}));});
+  async function addChoice(){
+   const walker=document.createTreeWalker(editor,NodeFilter.SHOW_TEXT);let node;
+   while(node=walker.nextNode()){if(!node.parentElement.closest('[data-choice]')&&node.data.includes('go'))break;}
+   check(node,'manual source text missing');
+   editor.focus();const start=node.data.indexOf('go'),range=document.createRange();range.setStart(node,start);range.setEnd(node,start+2);
+   getSelection().removeAllRanges();getSelection().addRange(range);
+   flushSync(()=>editor.dispatchEvent(new MouseEvent('mouseup',{bubbles:true})));
+   const add=await waitFor(()=>document.querySelector('.mb-selection-popup button'),'manual add choice popup missing');
+   flushSync(()=>add.click());
+   const field=await waitFor(()=>document.querySelectorAll('.mb-inline-form textarea')[1],'manual second option missing');
+   check(document.querySelector('.mb-inline-form textarea').value==='go','selected text not prefilled');
+   field.focus();typeValue(field,'went');
+   flushSync(()=>popupButton('Save choices').click());
+  }
+  await addChoice();await addChoice();
+  const ids=saved.items.map(item=>item.inlineChoiceId);
+  check(ids.length===2&&new Set(ids).size===2,'manual repeated text must create independent choices');
+  check(saved.content==='We ⟦choice:'+ids[0]+'⟧ home.\nWe ⟦choice:'+ids[1]+'⟧ home.','manual creation changed surrounding text');
+  flushSync(()=>editor.querySelector('[data-choice]').click());
+  flushSync(()=>popupButton('Edit choices').click());
+  const second=await waitFor(()=>document.querySelectorAll('.mb-inline-form textarea')[1],'existing manual choice not editable');
+  second.focus();typeValue(second,'goes');
+  flushSync(()=>popupButton('Save choices').click());
+  check(saved.items.map(i=>i.inlineChoiceId).join('|')===ids.join('|'),'manual editing reordered choices');
+  check(saved.items[0].options.join('|')==='go|goes'&&saved.items[1].options.join('|')==='go|went','editing first choice changed another choice');
+  flushSync(()=>button('Bulk Edit').click());
+  const bulk=await waitFor(()=>holder.querySelector('.mb-inline-bulk textarea'),'bulk field missing after manual input');
+  check(bulk.value.includes('[*go | goes]')&&bulk.value.includes('[*go | went]'),'manual to bulk lost choices');
+  flushSync(()=>button('Manual Input').click());
+  check(editor.querySelectorAll('[data-choice]').length===2,'bulk to manual lost choices');
+ }
  // Inline option format follows the canonical option even in shuffled display.
  {
   const id='12345678-1234-4123-8123-123456789012';
@@ -1032,6 +1120,20 @@ try{
   flushSync(()=>editButton.click());
   const field=await waitFor(()=>document.querySelector('.mb-inline-form .mb-rich-input'),'formatted inline option editor missing');
   check(field.querySelector('strong')?.textContent==='went','inline option formatting missing in editor');
+  const plainOption=document.querySelector('.mb-inline-form textarea');
+  check(plainOption?.value==='go','plain option field missing');
+  const previousTheme=document.documentElement.getAttribute('data-theme');
+  try{
+   for(const theme of ['light','dark']){
+    document.documentElement.dataset.theme=theme;
+    for(const input of [plainOption,field]){
+     const style=getComputedStyle(input),popup=getComputedStyle(input.closest('.mb-selection-popup'));
+     check(input.getBoundingClientRect().width>100&&input.getBoundingClientRect().height>=36,theme+' inline option input collapsed');
+     check(style.borderTopWidth==='1px'&&style.borderTopStyle==='solid'&&style.backgroundColor!==popup.backgroundColor&&style.backgroundColor!=='rgba(0, 0, 0, 0)',theme+' inline option input lacks visible surface');
+    }
+   }
+  }finally{if(previousTheme===null)document.documentElement.removeAttribute('data-theme');else document.documentElement.setAttribute('data-theme',previousTheme);}
+
   const focusEvent=new MouseEvent('mousedown',{bubbles:true,cancelable:true});
   check(field.dispatchEvent(focusEvent)&&!focusEvent.defaultPrevented,'popup blocks rich option focus');
   flushSync(()=>{field.innerHTML='<em>went</em>';field.dispatchEvent(new Event('input',{bubbles:true}));});
@@ -1078,8 +1180,15 @@ try{
   flushSync(()=>button('Manual Input').click());check(saved===block,'opening word bulk modified existing data');
   mount(React.createElement(LettersPreview,{key:'styled-word-preview',block:saved}));
   check(holder.querySelector('.mb-letter-hint strong')?.textContent==='An animal','old word hint format missing in preview');
+  check(holder.querySelector('.mb-sentence-task-body > .mb-letter-hint'),'word hint must be inside the card above letters');
   check(holder.querySelectorAll('[data-sentence-token]').length===3,'word hint style altered letter count');
   check(holder.querySelector('.mb-sentence-task-heading [data-hint-icon]')?.textContent==='🐈‍⬛','word hint icon missing');
+  const instruction='Put the letters in order.';
+  const authored={...saved,type:'ranking',content:instruction,editorFormatting:{content:{plain:instruction,html:'<strong>'+instruction+'</strong>'}}};
+  mount(React.createElement(ExercisePresentation,{key:'word-full-presentation',block:authored}));
+  check(holder.textContent.split(instruction).length===2,'Build a Word renders authored instruction more than once');
+  check(holder.querySelector('.mb-letters-preview .mb-columns-existing strong')?.textContent===instruction,'Build a Word lost authored instruction formatting');
+  check(holder.querySelectorAll('[data-sentence-token]').length===3,'Build a Word full presentation lost letters');
  }
  // A sentence tile carries its format through editing, placement and grading.
  {
@@ -1106,17 +1215,41 @@ try{
   check(literal.expected==='I **literal** today','paste reinterpreted existing literal text');
   mount(React.createElement(SentencePreview,{key:'styled-sentence-preview',block:saved}));
   check(holder.querySelector('.mb-sentence-task-heading [data-hint-icon]')?.textContent==='📺'&&holder.querySelectorAll('[data-sentence-token]').length===2,'sentence hint icon missing or became a tile');
+  check(!holder.querySelector('.mb-sentence-preview>p.mb-help'),'repetitive sentence instructions visible');
+  check(holder.querySelector('.mb-sentence-slots').dataset.answerFilled==='false','empty answer area marked filled');
   const token=holder.querySelector('[data-sentence-token="t2"]');
   check(token?.querySelector('strong')?.textContent==='work together','old tile format missing in bank');
   flushSync(()=>token.click());
   flushSync(()=>holder.querySelector('[data-sentence-slot="1"]').click());
   check(holder.querySelector('[data-sentence-slot="1"] strong')?.textContent==='work together','tile format lost on placement');
+  check(holder.querySelector('.mb-sentence-slots').dataset.answerFilled==='true'&&holder.querySelector('[data-sentence-slot="1"]').dataset.answerPlaced==='true','partial answer area not marked filled');
+  flushSync(()=>holder.querySelector('[data-sentence-slot="1"]').click());
+  check(holder.querySelector('.mb-sentence-slots').dataset.answerFilled==='false','returned tile leaves stale filled state');
+  flushSync(()=>holder.querySelector('[data-sentence-token="t2"]').click());
+  flushSync(()=>holder.querySelector('[data-sentence-slot="1"]').click());
   flushSync(()=>holder.querySelector('[data-sentence-token="t1"]').click());
   flushSync(()=>holder.querySelector('[data-sentence-slot="0"]').click());
   flushSync(()=>button('Check').click());
   check(holder.querySelector('.mb-inline-check [role="status"]').textContent.includes('1 / 1'),'styled sentence graded incorrectly');
+  check(holder.querySelectorAll('.mb-sentence-slot[data-result="correct"]').length===2,'filled styling changed check result');
+  const bank=holder.querySelector('.mb-sentence-bank');
+  check(bank?.querySelector('.mb-drag-bank-empty')&&bank.getBoundingClientRect().height>0,'sentence bank disappeared after last tile');
+  flushSync(()=>holder.querySelector('[data-sentence-slot="0"]').click());
+  check(holder.querySelector('.mb-sentence-bank')===bank&&bank.querySelector('[data-sentence-token]')&&!bank.querySelector('.mb-drag-bank-empty'),'sentence bank failed to restore tile');
  }
  const image={...base,id:'image',type:'text',choiceMode:'image_labeling',labelZones:[{id:'z1',answer:'lion',x:0,y:0,w:40,h:40},{id:'z2',answer:'wolf',x:40,y:20,w:40,h:40}]};
+ {
+  const block={...image,id:'image-bank-persistence',choiceMode:'image_gap',imageGapMode:'drag'};
+  mount(React.createElement(ImageGapPreview,{key:block.id,block,scope:''}));
+  const bank=holder.querySelector('.mb-image-label-bank');
+  for(const [i,word] of ['lion','wolf'].entries()){
+   flushSync(()=>[...bank.querySelectorAll('button')].find(b=>b.textContent===word).click());
+   flushSync(()=>holder.querySelector('button[aria-label="Gap '+(i+1)+'"]').click());
+  }
+  check(holder.querySelector('.mb-image-label-bank')===bank&&bank.querySelector('.mb-drag-bank-empty')&&bank.getBoundingClientRect().height>0,'image gap bank disappeared');
+  flushSync(()=>holder.querySelector('button[aria-label="Gap 1"]').click());
+  check(bank.querySelector('button')?.textContent==='lion'&&!bank.querySelector('.mb-drag-bank-empty'),'image gap bank did not restore returned tile');
+ }
  function DistractorsFixture({gap=false}){const [current,setCurrent]=useState({...image,choiceMode:gap?'image_gap':'image_labeling',imageGapMode:'drag',labelDistractors:[]});return React.createElement(ImageLabelingEditor,{block:current,onChange:setCurrent,scope:''});}
  for(const gap of [false,true]){
   mount(React.createElement(DistractorsFixture,{key:'distractors:'+gap,gap}));
@@ -1159,6 +1292,27 @@ try{
  mount(React.createElement(ImageLabelingPreview,{key:'student-image',block:image,scope:'',teacherHints:false}));
  await waitFor(()=>holder.querySelector('.mb-image-label-bank'),'student image');
  check(!holder.querySelector('.mb-image-label-answer'),'teacher answer leaked to student');
+ {
+  const tile=holder.querySelector('.mb-image-label-bank button');
+  const transfer=new DataTransfer();
+  let ghost=null,offset=null;
+  transfer.setDragImage=(el,x,y)=>{ghost=el;offset=[x,y];};
+  flushSync(()=>tile.dispatchEvent(new DragEvent('dragstart',{bubbles:true,cancelable:true,dataTransfer:transfer,clientX:40,clientY:40})));
+  check(ghost?.textContent===tile.textContent&&ghost.isConnected&&getComputedStyle(ghost).pointerEvents==='none'&&offset?.[0]===Math.round(ghost.offsetWidth/2)&&offset?.[1]===Math.round(ghost.offsetHeight/2),'image label drag preview missing or intercepts drop');
+  flushSync(()=>tile.dispatchEvent(new DragEvent('dragend',{bubbles:true,dataTransfer:transfer})));
+  check(!document.querySelector('.mb-image-label-drag-preview')&&!holder.querySelector('.mb-image-label-placed'),'cancelled drag leaked preview or changed placement');
+  tile.setPointerCapture=()=>{};
+  const pointer=(type,x,y)=>tile.dispatchEvent(new PointerEvent(type,{bubbles:true,cancelable:true,pointerType:'touch',pointerId:17,isPrimary:true,clientX:x,clientY:y}));
+  flushSync(()=>pointer('pointerdown',30,30));
+  flushSync(()=>pointer('pointermove',60,60));
+  const touchGhost=document.querySelector('.mb-image-label-drag-preview');
+  check(touchGhost?.textContent===tile.textContent,'touch drag preview missing');
+  const before=touchGhost.style.left;
+  flushSync(()=>pointer('pointermove',100,80));
+  check(touchGhost.style.left!==before,'touch preview did not follow pointer');
+  flushSync(()=>pointer('pointercancel',100,80));
+  check(!document.querySelector('.mb-image-label-drag-preview')&&!holder.querySelector('.mb-image-label-placed'),'touch cancellation changed answer or left preview');
+ }
  // Rich zone labels keep their plain keys, geometry and bank indices.
  {
   const block={...image,id:'styled-image',labelZones:[{...image.labelZones[0],editorFormatting:{bank:{plain:'lion',html:'<strong>lion</strong>'}}},image.labelZones[1]],labelDistractors:['cat','dog'],editorFormatting:{'distractor:0':{plain:'cat',html:'<em>cat</em>'}}};
@@ -1200,6 +1354,38 @@ try{
  mount(React.createElement(ExercisePreview,{key:'review',plan:plan(saved),selected:saved.id,scopeKey:'homework:review:fixture',studentMode:true,homework:{answers:{'ordering:order':[2,0,1]},readOnly:true,onChange:()=>{throw Error('review wrote answers')}},onBack:()=>{}}));
  await waitFor(()=>rows().length===3&&order()==='2,0,1','review does not restore actual order');
  check(rows()[0].closest('[inert]')&&!button('Check'),'review remains readonly and ungraded');
+ // ExercisePreview itself (not hand-built DOM) inside the production review shell.
+ {
+  const priorTheme=document.documentElement.getAttribute('data-theme');
+  const sheet=document.createElement('style');sheet.textContent=productionDesignCss+'\n'+productionDialogCss;document.head.append(sheet);
+  const review=document.createElement('dialog');review.className='app-card pp-homework-review';
+  review.innerHTML='<header class="pp-homework-heading"><h2>Homework review</h2><div class="pp-homework-review-actions"><button>Close</button><button>Return for correction</button><button>Mark as reviewed</button></div></header><div class="pp-homework-content profiprofit-student-lesson" data-classroom-root></div>';
+  document.body.append(review);review.showModal();
+  const host=review.querySelector('.pp-homework-content'),reviewRoot=createRoot(host);
+  const reviewPlan={...plan(saved),blocks:[{...saved,title:'Saved order'}, {...saved,id:'next-review',title:'Next review exercise'}]};
+  try{
+   flushSync(()=>reviewRoot.render(React.createElement(ExercisePreview,{plan:reviewPlan,selected:saved.id,scopeKey:'homework:review:geometry',studentMode:true,homework:{answers:{'ordering:order':[2,0,1]},readOnly:true,onChange:()=>{throw Error('review wrote answers')}},onBack:()=>{}})));
+   await waitFor(()=>host.querySelector('.mb-order-row'),'real teacher review failed to mount');
+   for(const theme of ['light','dark']){
+    document.documentElement.dataset.theme=theme;
+    for(const width of [Math.min(900,innerWidth-24),Math.min(400,innerWidth-24)]){
+     review.style.setProperty('width',width+'px','important');
+     const outer=host.getBoundingClientRect(),body=host.querySelector('.mb-student-body'),rect=body.getBoundingClientRect();
+     check(outer.width>200&&rect.width>=outer.width-36&&rect.height>100,theme+' actual teacher review collapsed '+width+' '+rect.width+'×'+rect.height);
+     const cardRect=body.closest('.mb-student-card').getBoundingClientRect(),leftInset=rect.left-cardRect.left,rightInset=cardRect.right-rect.right;
+     check(leftInset>=8&&rightInset>=8&&Math.abs(leftInset-rightInset)<=2,theme+' review body insets not symmetric '+leftInset+' / '+rightInset);
+     const reader=body.querySelector('.mb-preview-text-size').getBoundingClientRect();
+     check(reader.right<=rect.right-8&&reader.left>=rect.left+8,theme+' review reader control outside inset');
+     const buttonStyles=[...review.querySelectorAll('.pp-homework-review-actions>button')].map(b=>getComputedStyle(b));
+     check(buttonStyles.every(s=>s.fontSize===buttonStyles[0].fontSize&&s.fontWeight===buttonStyles[0].fontWeight&&s.fontFamily===buttonStyles[0].fontFamily),theme+' inconsistent review button typography');
+     const bars=[...host.querySelectorAll('.mb-preview-footer')];check(bars.length===2&&bars.every(bar=>bar.getBoundingClientRect().width>200&&bar.getBoundingClientRect().height>0&&bar.getBoundingClientRect().bottom<=outer.bottom+2),theme+' actual teacher review navigation clipped');
+    }
+   }
+   const next=host.querySelector('.mb-preview-footer > button.mb-student-next:not(:disabled)');check(next,'review Next button missing or disabled');
+   flushSync(()=>next.click());await waitFor(()=>host.querySelector('[data-preview-element="next-review"]'),'real review navigation did not advance');
+  }finally{flushSync(()=>reviewRoot.unmount());review.close();review.remove();sheet.remove();if(priorTheme===null)document.documentElement.removeAttribute('data-theme');else document.documentElement.setAttribute('data-theme',priorTheme);}
+ }
+
  const typed={...base,id:'typed',type:'gaps',choiceMode:'typed',content:'I __ every day.',items:[{prompt:'',expected:'work'}],teacherNote:'Private teacher instructions'};
  let resetWrites=[];
  mount(React.createElement(ExercisePreview,{key:'teacher-actions',plan:plan(typed),selected:typed.id,scopeKey:'teacher-actions',homework:{answers:{'typed:answers':{0:'work'}},readOnly:false,onChange:next=>resetWrites.push(next)},onBack:()=>{}}));
@@ -1221,7 +1407,21 @@ try{
  const bar=reset.parentElement.getBoundingClientRect(),sr=score.getBoundingClientRect();
  check(Math.abs((sr.left+sr.right)/2-(bar.left+bar.right)/2)<2,'score not centered');
  const note=holder.querySelector('.mb-preview-teacher-note');
- check(note?.querySelector('svg')&&note.textContent==='Private teacher instructions','teacher note is not icon and text');
+ const noteToggle=note?.querySelector('.mb-preview-teacher-note-toggle');
+ check(noteToggle?.getAttribute('aria-expanded')==='false'&&note.querySelector('.mb-teacher-note-summary')?.textContent==='Private teacher instructions'&&!note.querySelector('.mb-teacher-note-text'),'teacher note must start collapsed with summary');
+ check(noteToggle.querySelector('.mb-teacher-note-icon svg')&&!noteToggle.querySelector('.mb-preview-teacher-note-chevron,strong')&&noteToggle.getAttribute('aria-label'),'teacher note must use original icon without visible label or chevron');
+ check(noteToggle.textContent==='Private teacher instructions','collapsed teacher note must contain only authored summary');
+ check(getComputedStyle(noteToggle).fontSize==='16px','teacher note text must remain smaller than exercise text');
+ check(holder.querySelectorAll('.mb-preview-teacher-note').length===1&&!note.querySelector('.mb-preview-teacher-note'),'nested teacher note card');
+ check(Math.abs(noteToggle.getBoundingClientRect().width-note.getBoundingClientRect().width)<=3,'entire note row must be clickable');
+ flushSync(()=>noteToggle.click());
+ check(noteToggle.getAttribute('aria-expanded')==='true'&&note.querySelector('.mb-teacher-note-text')?.textContent==='Private teacher instructions','teacher note did not expand');
+ check(noteToggle.querySelector('.mb-teacher-note-icon svg')&&note.querySelector('.mb-teacher-note-text')?.textContent==='Private teacher instructions','expanded note must retain icon and full text only');
+ flushSync(()=>noteToggle.click());
+ check(noteToggle.getAttribute('aria-expanded')==='false'&&!note.querySelector('.mb-teacher-note-text'),'teacher note did not collapse');
+ const noteBody=note.closest('.mb-student-body'),originalNoteScale=noteBody.dataset.previewTextSize;
+ for(const size of ['100','120','140']){noteBody.dataset.previewTextSize=size;check(getComputedStyle(noteToggle).fontSize==='16px',size+' note incorrectly follows exercise font scale');}
+ noteBody.dataset.previewTextSize=originalNoteScale;
  const priorNoteTheme=document.documentElement.getAttribute('data-theme');
  for(const [theme,fill] of [['light','rgb(238, 230, 248)'],['dark','rgb(73, 59, 89)']]){
   document.documentElement.dataset.theme=theme;
@@ -1236,18 +1436,46 @@ try{
  const richNote={...plain,id:'rich-note',teacherNote:'Private hint hidden answer □',editorFormatting:{teacherNote:{plain:'Private hint hidden answer □',html:'<strong>Private hint</strong> <span data-spoiler="true">hidden answer</span> <span data-answer-field="12345678-1234-4123-8123-123456789012">□</span>'}}};
  let noteWrites=0;
  mount(React.createElement(LiveAnswerContext.Provider,{value:{student:false,enabled:true,values:{},send:()=>{noteWrites++;}}},React.createElement(TeacherNoteText,{block:richNote})));
- check(holder.querySelector('.mb-teacher-note-text strong')?.textContent==='Private hint','rich teacher note formatting missing');
- check(!holder.querySelector('input,textarea,[data-answer-field]'),'private note contains an answer input');
- const noteSpoiler=holder.querySelector('button[aria-label="Reveal spoiler"]');
- check(noteSpoiler,'private note spoiler missing');
- noteSpoiler.click();await waitFor(()=>noteSpoiler.getAttribute('aria-pressed')==='true','private spoiler did not open locally');
- check(noteWrites===0,'private note spoiler leaked into shared answers');
+ const richToggle=holder.querySelector('.mb-preview-teacher-note-toggle');
+ check(richToggle?.getAttribute('aria-expanded')==='false','rich note not initially collapsed');
+ flushSync(()=>richToggle.click());
+ check(holder.querySelector('.mb-teacher-note-text')?.textContent===richNote.teacherNote,'plain note lost text');
+ check(holder.querySelector('.mb-teacher-note-text strong')?.textContent==='Private hint'&&!holder.querySelector('.mb-teacher-note-text :is(a,button,input,textarea,[data-answer-field],[data-spoiler])'),'private note lost formatting or rendered interactive controls');
+ flushSync(()=>richToggle.click());
+ check(noteWrites===0,'private note disclosure leaked into shared answers');
+ mount(React.createElement(TeacherNoteText,{block:{...richNote,teacherNote:'   '}}));
+ check(!holder.querySelector('.mb-preview-teacher-note'),'empty private note renders a card');
+ // Reproduce rich clipboard lists with nested paragraph wrappers and HTML indentation.
+ {
+  const html='<ol>\n  <li><p>Could you tell me how to get to the city centre, please?</p></li>\n  <li><p>Has the last train already left?</p></li>\n  <li><p>Where is the nearest taxi rank?</p></li>\n</ol>';
+  const source=document.createElement('div');source.innerHTML=html;
+  const raw=editableText(source),expected='1. Could you tell me how to get to the city centre, please?\n2. Has the last train already left?\n3. Where is the nearest taxi rank?';
+  check(teacherNoteDisplayText(raw,html)===expected,'copied ordered note lost markers or gained blank lines');
+  check(teacherNoteDisplayText('plain\n\nparagraph')==='plain\n\nparagraph','plain note lost deliberate paragraph spacing');
+  check(teacherNoteDisplayText('unused','<ul><li>one<ul><li>nested</li></ul></li><li>two</li></ul>')==='• one\n  • nested\n• two','nested note list lost structure');
+  const copied={...richNote,teacherNote:raw,editorFormatting:{teacherNote:{plain:raw,html}}};
+  mount(React.createElement(TeacherNoteText,{block:copied}));
+  flushSync(()=>holder.querySelector('.mb-preview-teacher-note-toggle').click());
+  check([...holder.querySelectorAll('.mb-teacher-note-text ol>li')].map(li=>li.textContent).join('\n')===expected.split('\n').map(line=>line.replace(/^\d+\. /,'')).join('\n'),'existing stored note not rendered as semantic list');
+  const legacy={...plain,teacherNote:'1.\nFirst question?\n2.\nSecond question?'};
+  mount(React.createElement(TeacherNoteText,{key:'legacy-separated-note',block:legacy}));
+  flushSync(()=>holder.querySelector('.mb-preview-teacher-note-toggle').click());
+  check([...holder.querySelectorAll('.mb-teacher-note-text ol>li')].map(li=>li.textContent).join('|')==='First question?|Second question?','legacy separated markers not repaired');
+  check(copied.teacherNote===raw&&copied.editorFormatting.teacherNote.html===html,'preview rewrote saved note');
+ }
  let editedNote=richNote;
  function PrivateNoteEditorFixture(){const [block,setBlock]=useState(richNote);return React.createElement(ExerciseEditor,{block,onChange:next=>{editedNote=next;setBlock(next);},onSave:()=>{},saveStatus:'saved'});}
  mount(React.createElement(PrivateNoteEditorFixture));
  holder.querySelector('.mb-teacher-note-editor .mb-teacher-note-toggle').click();
  const noteField=await waitFor(()=>holder.querySelector('.mb-teacher-note-editor .mb-rich-input'),'private note editor missing');
  const noteCard=noteField.closest('.mb-teacher-note-card');
+ const meta=noteCard.closest('.mb-exercise-meta-row'),heading=meta.previousElementSibling;
+ check(parseFloat(getComputedStyle(heading).marginBottom)===8&&parseFloat(getComputedStyle(meta).marginBottom)===8,'teacher note row needs equal outer spacing');
+ check(noteCard.querySelectorAll('.mb-teacher-note-format button').length===5&&!noteCard.querySelector('.mb-format-toolbar'),'private note needs only compact five-button toolbar');
+ const noteToolbar=noteCard.querySelector('.mb-teacher-note-format'),noteHeading=noteCard.querySelector('.mb-teacher-note-heading');
+ check(parseFloat(getComputedStyle(noteField.closest('.mb-rich-field')).marginTop)===0,'private note inherits full editor top margin');
+ const noteToolbarGap=noteToolbar.getBoundingClientRect().top-noteHeading.getBoundingClientRect().bottom;
+ check(noteToolbarGap>=0&&noteToolbarGap<=6,'private note toolbar must sit directly below heading');
  const noteTheme=document.documentElement.getAttribute('data-theme');
  for(const [theme,fill] of [['light','rgb(238, 230, 248)'],['dark','rgb(73, 59, 89)']]){
   document.documentElement.dataset.theme=theme;
@@ -1361,6 +1589,98 @@ try{
  textSize.querySelector('button[aria-label="100%"]').click();await waitFor(()=>body.dataset.previewTextSize==='100','reset reading size');
  learner.querySelector('.mb-lesson-navigation .mb-preview-progress button').click();
  await waitFor(()=>holder.querySelector('[data-preview-element="match1"]'),'student progress navigation lost');
+ // Vocabulary List uses the same exercise heading as other types, before authored Add Text.
+ {
+  const vocab={...base,id:'vocab-title-order',type:'text',choiceMode:'vocabulary_list',title:'Airport Transfers',content:'Listen and repeat.',items:[],vocabularyWords:[{word:'taxi rank',ipa:'[tæksi ræŋk]',translation:'taxi stand'}],editorFormatting:{content:{plain:'Listen and repeat.',html:'<strong>Listen and repeat.</strong>'}}};
+  for(const studentMode of [false,true]){
+   mount(React.createElement(ExercisePreview,{key:'vocab-title-'+studentMode,plan:plan(vocab),selected:vocab.id,scopeKey:'vocab-title-'+studentMode,studentMode,onBack:()=>{}}));
+   const part=await waitFor(()=>holder.querySelector('[data-preview-element="vocab-title-order"]'),'vocabulary preview missing');
+   const title=part.querySelector(':scope > h2.mb-preview-instruction'),instructions=part.querySelector('.mb-student-text'),actions=part.querySelector('.mb-vocab-trainer-launch');
+   check(title?.textContent===vocab.title&&part.querySelectorAll('h2.mb-preview-instruction').length===1,'vocabulary title must be a single common heading');
+   check(title===part.firstElementChild&&Boolean(title.compareDocumentPosition(instructions)&Node.DOCUMENT_POSITION_FOLLOWING),'vocabulary Add Text precedes title');
+   check(instructions.querySelector('strong')?.textContent===vocab.content,'vocabulary Add Text lost formatting');
+   check(Boolean(instructions.compareDocumentPosition(actions)&Node.DOCUMENT_POSITION_FOLLOWING),'vocabulary actions precede instructions');
+   const body=part.closest('.mb-student-body'),scale=body.querySelector('.mb-preview-text-size');
+   for(const width of [360,760]){
+    body.style.width=width+'px';
+    for(const size of [100,120,140]){
+     body.dataset.previewTextSize=String(size);
+     const tr=title.getBoundingClientRect(),ar=scale.getBoundingClientRect();
+     check(Math.abs(tr.top-ar.top)<=20,'vocabulary title not on reading size row');
+     check(parseFloat(getComputedStyle(title).paddingInlineEnd)>=ar.width-2,'title lacks reading size clearance');
+    }
+   }
+   flushSync(()=>actions.querySelector('button.primary').click());
+   check(part.querySelector('.mb-vocab-trainer')&&title===part.querySelector(':scope > h2'),'vocabulary trainer lost exercise title');
+   flushSync(()=>actions.querySelector('button.primary').click());
+   check(part.querySelector('.mb-vocab-columns'),'return to vocabulary list failed');
+  }
+  const beforeVocabularyUrl=location.href;
+  try{
+   history.replaceState(null,'',location.pathname+'?token=00000000-0000-4000-8000-000000000033');
+   mount(React.createElement(ExercisePreview,{key:'vocab-student-actions',plan:plan(vocab),selected:vocab.id,scopeKey:'vocab-student-actions',studentMode:true,onBack:()=>{}}));
+   const actions=await waitFor(()=>holder.querySelector('.mb-vocab-trainer-launch:has(.mb-vocab-import)'),'student vocabulary import button missing');
+   const body=actions.closest('.mb-student-body');
+   body.style.width='760px';
+   const add=actions.querySelector('.mb-vocab-import').getBoundingClientRect(),practice=actions.querySelector('button.primary').getBoundingClientRect(),row=actions.getBoundingClientRect();
+   check(Math.abs(add.top-practice.top)<=2&&practice.left-add.right>=0&&practice.left-add.right<=12&&Math.abs(row.right-practice.right)<=2,'student vocabulary buttons must be adjacent and right aligned');
+   body.style.width='360px';
+   check(actions.scrollWidth<=actions.clientWidth+1,'student vocabulary buttons overflow on mobile');
+  }finally{history.replaceState(null,'',beforeVocabularyUrl);}
+  const untitled={...vocab,title:''};
+  mount(React.createElement(ExercisePreview,{key:'untitled-vocab',plan:plan(untitled),selected:untitled.id,scopeKey:'untitled-vocab',onBack:()=>{}}));
+  check(!holder.querySelector('.mb-combined-element h2.mb-preview-instruction')&&holder.querySelector('.mb-vocab-trainer-launch button.primary'),'untitled vocabulary lost actions or gained heading');
+ }
+ // Common exercise chrome follows Builder order even when a private note exists.
+ {
+  const noteText='Private script for teacher only';
+  const spacingGame=addExercise(plan(base),'s','game','Bingo title spacing').block;
+  const cases=[
+   {...spacingGame,id:'heading-bingo',content:'Listen and mark the called words.',game:{...spacingGame.game,pairs:Array.from({length:9},(_,i)=>['word '+i,''])}},
+   {...base,id:'heading-media',type:'video',title:'Listening — The Last Train',content:'Listen to the announcement.',items:[],externalMedia:[{id:'audio-heading',kind:'audio',url:'https://example.invalid/audio.mp3',caption:''}],mediaContentIsText:true},
+   {...m2,id:'heading-match',content:'Match the phrases.'},
+   {...typed,id:'heading-gaps',title:'Complete the sentences'},
+   {...base,id:'heading-vocab',type:'text',choiceMode:'vocabulary_list',title:'Airport Transfers',content:'Listen and repeat.',items:[],vocabularyWords:[{word:'taxi rank',ipa:'',translation:'taxi stand'}]}
+  ];
+  for(const sample of cases){
+   const exercise={...sample,teacherNote:noteText};
+   for(const studentMode of [false,true]){
+    mount(React.createElement(ExercisePreview,{key:exercise.id+studentMode,plan:plan(exercise),selected:exercise.id,scopeKey:exercise.id+studentMode,studentMode,onBack:()=>{}}));
+    const part=await waitFor(()=>holder.querySelector('[data-preview-element="'+exercise.id+'"]'),'exercise heading fixture missing');
+    const heading=part.querySelector(':scope > h2.mb-preview-instruction'),note=part.querySelector(':scope > .mb-preview-teacher-note');
+    check(heading?.textContent===exercise.title&&heading===part.firstElementChild,'title not first: '+exercise.id);
+    if(studentMode){check(!note&&!part.textContent.includes(noteText),'private note leaked: '+exercise.id);}
+    else{
+     check(note===heading.nextElementSibling&&note.querySelector('.mb-teacher-note-summary')?.textContent===noteText,'teacher note not immediately after title: '+exercise.id);
+     const toggle=note.querySelector('button');
+     flushSync(()=>toggle.click());
+     check(heading===part.firstElementChild&&note.querySelector('.mb-teacher-note-text')?.textContent===noteText,'expanded note displaced heading: '+exercise.id);
+     flushSync(()=>toggle.click());
+    }
+    const body=part.closest('.mb-student-body'),scale=body.querySelector('.mb-preview-text-size');
+    for(const width of [360,760]){
+     body.style.width=width+'px';
+     for(const size of [100,120,140]){
+      body.dataset.previewTextSize=String(size);
+      check(Math.abs(heading.getBoundingClientRect().top-scale.getBoundingClientRect().top)<=20,'title not on A/A/A row: '+exercise.id);
+      const next=heading.nextElementSibling;
+      const titleGap=next.getBoundingClientRect().top-heading.getBoundingClientRect().bottom;
+      check(Math.abs(titleGap-18)<=2,'inconsistent title-to-content spacing: '+exercise.id+' '+titleGap);
+      if(!note&&exercise.id==='heading-bingo'){
+       const game=part.querySelector('.pp-planned-game'),instruction=game.querySelector('.mb-student-text');
+       check(parseFloat(getComputedStyle(game).paddingTop)===0,'embedded Bingo inherited filler top padding');
+       check(Math.abs(instruction.getBoundingClientRect().top-heading.getBoundingClientRect().bottom-18)<=2,'Bingo instruction has extra title gap');
+      }
+     }
+    }
+   }
+  }
+  const untitled={...cases.find(sample=>sample.id==='heading-media'),id:'heading-no-title',title:'',teacherNote:noteText};
+  mount(React.createElement(ExercisePreview,{key:untitled.id,plan:plan(untitled),selected:untitled.id,scopeKey:untitled.id,onBack:()=>{}}));
+  const part=await waitFor(()=>holder.querySelector('[data-preview-element="heading-no-title"]'),'untitled media missing');
+  check(!part.querySelector('h2.mb-preview-instruction')&&part.firstElementChild?.classList.contains('mb-preview-teacher-note'),'titleless exercise gained heading or lost note');
+  check(part.querySelector('.mb-media-preview'),'untitled media content missing');
+ }
  // Typed gaps accept case, optional final periods and whitespace, but not changed words or internal punctuation.
  const normalized={...typed,id:'normalized-typed',content:'__ / __ / __ / __ / __ / __ / __ / __',items:['Have been.','have left','works','can\'t','U.S. airport','work','Be ready.','what?'].map(expected=>({prompt:'',expected}))};
  const normalizedAnswers={0:'  HAVE   BEEN  ',1:' Have Left.  ',2:'work',3:'cant',4:'US airport',5:'   ',6:'be ready .',7:'what'};
@@ -1776,7 +2096,7 @@ try{
  mount(React.createElement('div',{className:'mb-builder mb-student-preview'},React.createElement('div',{className:'mb-combined-element mb-student-body'},React.createElement('div',{className:'mb-inline-preview'},React.createElement('div',{className:'mb-inline-paragraph',style:{fontSize:20}},React.createElement('p',null,'First',React.createElement('br'),'Second'),React.createElement('p',null,'Third'),React.createElement('p',null,React.createElement('br')),React.createElement('p',null,'Fourth'))))));
  const inlineRoot=holder.querySelector('.mb-inline-paragraph'),inlineRows=[...inlineRoot.querySelectorAll('p')];
  const rhythm=parseFloat(getComputedStyle(inlineRoot).lineHeight);
- check(rhythm/parseFloat(getComputedStyle(inlineRoot).fontSize)<=1.6,'inline choice preview line spacing too large');
+ check(rhythm/parseFloat(getComputedStyle(inlineRoot).fontSize)<=2.03,'inline choice preview line spacing too large');
  const previewBody=inlineRoot.closest('.mb-student-body');
  const oldWidth=previewBody.style.width;
  for(const width of [360,760,1024]){
@@ -1785,14 +2105,194 @@ try{
    previewBody.dataset.previewTextSize=String(size);
    const style=getComputedStyle(inlineRoot);
    const ratio=parseFloat(style.lineHeight)/parseFloat(style.fontSize);
-   check(ratio>=1.4&&ratio<=1.6,'inline reading rhythm at '+width+'px / '+size+'%: '+ratio);
+   check(Math.abs(ratio-2)<.03,'inline reading rhythm at '+width+'px / '+size+'%: '+ratio);
   }
  }
  previewBody.style.width=oldWidth;
  delete previewBody.dataset.previewTextSize;
  check(inlineRows.every(row=>Math.abs(parseFloat(getComputedStyle(row).lineHeight)-rhythm)<1&&parseFloat(getComputedStyle(row).marginTop)===0&&parseFloat(getComputedStyle(row).marginBottom)===0),'inline choice paragraph rhythm differs from soft line break: '+JSON.stringify({rhythm,rows:inlineRows.map(row=>{const style=getComputedStyle(row);return [style.lineHeight,style.marginTop,style.marginBottom,style.fontSize]})}));
  check(inlineRows[2].getBoundingClientRect().height>=rhythm-1,'intentional empty line collapsed');
- // Ordinary Reading and instructions must keep a compact rhythm, including callout text.
+ // Measure actual option boxes, not just the line-height of plain text.
+ {
+  const ids=['12345678-1234-4123-8123-123456789011','12345678-1234-4123-8123-123456789012'];
+  const content=ids.map(id=>'We ⟦choice:'+id+'⟧ home.').join('\n');
+  const block={...base,id:'inline-control-spacing',type:'text',choiceMode:'inline',content,items:ids.map(inlineChoiceId=>({inlineChoiceId,prompt:'go',options:['go','went'],expected:'go',choiceAnswerIndex:0}))};
+  const geometry=(root,selector)=>{
+   const boxes=[...root.querySelectorAll(selector)];
+   const a=boxes[0].getBoundingClientRect(),b=boxes[selector==='.mb-inline-answer-option'?2:1].getBoundingClientRect();
+   const em=parseFloat(getComputedStyle(boxes[0]).fontSize);
+   check(b.top-a.bottom>=em*.48,'consecutive inline choice boxes touch: '+JSON.stringify({gap:b.top-a.bottom,em}));
+   return [a.top,a.height,b.top,b.height];
+  };
+  mount(React.createElement(InlineChoiceEditor,{block,onChange:()=>{}}));
+  const editor=holder.querySelector('.mb-inline-editable');
+  geometry(editor,'.mb-inline-authored');
+  for(const embedded of [false,true]){
+   mount(React.createElement('div',{className:embedded?'mb-builder mb-student-preview':''},React.createElement('div',{className:'mb-student-body mb-combined-element'},React.createElement(InlineChoicePreview,{key:'spacing-'+embedded,block}))));
+   const body=holder.querySelector('.mb-student-body'),paragraph=body.querySelector('.mb-inline-paragraph');
+   for(const width of [360,760,1024]){
+    body.style.width=width+'px';
+    for(const size of [100,120,140]){
+     body.dataset.previewTextSize=String(size);
+     const options=paragraph.querySelectorAll('.mb-inline-answer-option');
+     const style=getComputedStyle(options[0]);
+     // Hint anchors are inline-flex; CSS blockifies their flex children.
+     // Accept that computed display only in a flex anchor, and still measure the actual gaps.
+     const groupStyle=getComputedStyle(options[0].closest('.mb-inline-group'));
+     const fullBox=['inline-block','inline flow-root','inline-flex'].includes(style.display)||(['inline-flex','flex'].includes(groupStyle.display)&&['block','flow-root','flex'].includes(style.display));
+     check(fullBox,'inline choice must reserve its full box: '+JSON.stringify({display:style.display,group:groupStyle.display}));
+     check(parseFloat(style.marginTop)>=parseFloat(style.fontSize)*.27&&parseFloat(style.marginBottom)>=parseFloat(style.fontSize)*.27,'inline spacing overridden');
+     const before=geometry(paragraph,'.mb-inline-answer-option');
+     flushSync(()=>options[0].click());
+     const after=geometry(paragraph,'.mb-inline-answer-option');
+     check(getComputedStyle(options[0]).backgroundColor!==getComputedStyle(options[1]).backgroundColor,'selected inline choice needs a distinct solid fill');
+     check(before.every((v,i)=>Math.abs(v-after[i])<1),'selecting an inline option changes row height: '+JSON.stringify({embedded,width,size,before,after,border:getComputedStyle(options[0]).borderTopWidth,neutralBorder:getComputedStyle(options[1]).borderTopWidth}));
+    }
+   }
+  }
+ }
+ // Test the production host cascade, including authored violet text inside a selected option.
+ {
+  const sheet=document.createElement('style');sheet.textContent=productionDesignCss+'\n'+productionDialogCss;document.head.append(sheet);
+  const oldTheme=document.documentElement.getAttribute('data-theme');
+  try{
+   const id='12345678-1234-4123-8123-123456789011';
+   const block={...base,id:'inline-contrast',type:'text',choiceMode:'inline',content:'We ⟦choice:'+id+'⟧ home.',items:[{inlineChoiceId:id,prompt:'go',options:['go','went'],expected:'go',choiceAnswerIndex:0,editorFormatting:{'option:0':{plain:'go',html:'<span style="color:#4e2a84">go</span>'}}}]};
+   for(const theme of ['light','dark'])for(const host of ['teacher-app','student-live-material']){
+    document.documentElement.dataset.theme=theme;
+    mount(React.createElement('div',{id:host},React.createElement('div',{className:'mb-builder mb-student-preview'},React.createElement('div',{className:'mb-student-body mb-combined-element'},React.createElement(InlineChoicePreview,{key:theme+host,block})))));
+    const option=[...holder.querySelectorAll('.mb-inline-answer-option')].find(el=>el.textContent==='go');
+    flushSync(()=>option.click());
+    const style=getComputedStyle(option),label=option.querySelector('span');
+    check(style.backgroundColor===(theme==='light'?'rgb(101, 68, 147)':'rgb(138, 107, 194)'),'production host overrides selected fill: '+theme+' '+style.backgroundColor);
+    check(style.color===(theme==='light'?'rgb(255, 255, 255)':'rgb(23, 16, 32)'),'production host overrides selected ink: '+theme+' '+style.color);
+    if(label)check(getComputedStyle(label).color===style.color,'rich label overrides selected ink');
+   }
+  }finally{sheet.remove();if(oldTheme===null)document.documentElement.removeAttribute('data-theme');else document.documentElement.setAttribute('data-theme',oldTheme);}
+ }
+ // Backspace and Delete join standalone long-answer chips across Markdown list boundaries.
+ {
+  for(const backward of [true,false]){
+   const content='1. Translate this.\n____';
+   const block={...base,id:'join-gap-'+backward,type:'gaps',choiceMode:'typed',content,items:[{prompt:'Hello',expected:'Hello',gapSize:'long'}],editorFormatting:{content:{plain:content,html:'<ol><li>Translate this.</li></ol><p>____</p>'}}};
+   let saved=block;
+   mount(React.createElement(ExerciseEditor,{block,onChange:next=>{saved=next;},onSave:()=>{},saveStatus:'saved'}));
+   const editor=holder.querySelector('.mb-gap-editable'),chip=editor.querySelector('[data-gap]'),li=editor.querySelector('li'),p=chip.parentElement;
+   editor.focus();const range=document.createRange();
+   if(backward)range.setStart(p,Array.from(p.childNodes).indexOf(chip));else range.setStart(li.firstChild,li.firstChild.textContent.length);
+   range.collapse(true);const selection=getSelection();selection.removeAllRanges();selection.addRange(range);
+   flushSync(()=>editor.dispatchEvent(new KeyboardEvent('keydown',{key:backward?'Backspace':'Delete',bubbles:true,cancelable:true})));
+   check(li.contains(chip)&&!p.isConnected,'standalone gap was not joined to the numbered prompt');
+   check(saved.items.length===1&&saved.items[0].expected==='Hello'&&saved.items[0].gapSize==='long','joining changed answer or size');
+  }
+ }
+ // The size icon and rendered field follow the exact saved item, including after switching.
+ {
+  const block={...base,id:'saved-gap-size',type:'gaps',choiceMode:'typed',content:'One __. Two __. Three __.',items:['short','long','multiline'].map((gapSize,i)=>({prompt:'answer '+i,expected:'answer '+i,gapSize}))};
+  let saved=block;
+  function SizeFixture(){const [current,setCurrent]=useState(block);return React.createElement(GapTextEditor,{block:current,onChange:next=>{saved=next;setCurrent(next);}});}
+  mount(React.createElement(SizeFixture));
+  const open=async(i)=>{flushSync(()=>holder.querySelectorAll('[data-gap]')[i].click());return await waitFor(()=>document.querySelector('.mb-selection-popup .mb-gap-size-option[aria-pressed="true"]'),'saved size selection missing');};
+  const expected=['Short','Long','Multiline'];
+  for(const i of [2,0,1,2]){
+   const active=await open(i);check(active.getAttribute('aria-label')===expected[i],'wrong saved field size: '+active.getAttribute('aria-label'));
+  }
+  flushSync(()=>document.querySelector('.mb-selection-popup .mb-gap-size-option[aria-label="Long"]').click());
+  check(saved.items[2].gapSize==='long'&&document.querySelector('.mb-gap-size-option[aria-pressed="true"]')?.getAttribute('aria-label')==='Long','switching field size did not update saved selection');
+  flushSync(()=>document.querySelector('.mb-selection-popup .mb-gap-size-option[aria-label="Multiline"]').click());
+  check(saved.items[2].gapSize==='multiline','multiline choice was not stored');
+  mount(React.createElement(ExercisePresentation,{key:'saved-size-preview',block:saved,teacherHints:false}));
+  check(holder.querySelector('[data-gap-size="multiline"] textarea')&&holder.querySelector('[data-gap-size="long"] input'),'saved sizes disagree with actual rendered fields');
+ }
+ // Single-line sentence and letter tiles match the Gap Fill height at every reading scale.
+ {
+  const gapBlock={...base,id:'tile-rhythm-gap',type:'gaps',content:'We ____ home.',items:[{prompt:'walk',expected:'walk'}]};
+  const sentenceBlock={...base,id:'tile-rhythm-sentence',type:'ranking',choiceMode:'sentence',items:[{sentenceId:'s1',prompt:'We walk',expected:'We walk',options:['We','walk'],sentenceTiles:[{id:'t1',parts:['We']},{id:'t2',parts:['walk']}]}]};
+  const letterBlock={...base,id:'tile-rhythm-word',type:'ranking',choiceMode:'letters',items:[{letterWordId:'w1',expected:'cat',prompt:'Animal'}]};
+  mount(React.createElement('div',{className:'mb-builder mb-student-preview'},React.createElement('div',{className:'mb-student-body'},[gapBlock,sentenceBlock,letterBlock].map(block=>React.createElement('div',{className:'mb-combined-element',key:block.id},React.createElement(ExercisePresentation,{block,teacherHints:false}))))));
+  const body=holder.querySelector('.mb-student-body');
+  for(const size of [100,120,140]){
+   body.dataset.previewTextSize=String(size);
+   const target=body.querySelector('.mb-preview-gap').getBoundingClientRect().height;
+   const controls=[...body.querySelectorAll('.mb-word-bank>button,.mb-sentence-token,.mb-sentence-slot')];
+   check(controls.length>=11,'tile height fixture missing controls');
+   for(const control of controls)check(Math.abs(control.getBoundingClientRect().height-target)<=1,'drag tile height mismatch '+size+' '+control.className+' '+control.getBoundingClientRect().height+' vs '+target);
+  }
+  const tileTheme=document.documentElement.getAttribute('data-theme');
+  document.documentElement.dataset.theme='dark';
+  for(const selector of ['.mb-sentence-preview:not(.mb-letters-preview) .mb-sentence-bank .mb-sentence-token','.mb-letters-preview .mb-sentence-bank .mb-sentence-token']){
+   const tokens=[...body.querySelectorAll(selector)];check(tokens.length>0,'dark tile fixture missing '+selector);
+   for(const token of tokens){const style=getComputedStyle(token);check(style.borderTopStyle==='solid'&&style.borderTopWidth==='1px'&&style.borderTopColor==='rgb(130, 115, 143)','dark bank tile outline missing '+selector);}
+  }
+  if(tileTheme===null)document.documentElement.removeAttribute('data-theme');else document.documentElement.dataset.theme=tileTheme;
+  const bank=body.querySelector('.mb-sentence-preview .mb-sentence-bank'),initial=bank.getBoundingClientRect().height;
+  for(const [id,i] of [['t1',0],['t2',1]]){
+   flushSync(()=>bank.querySelector('[data-sentence-token="'+id+'"]').click());
+   flushSync(()=>body.querySelector('.mb-sentence-preview [data-sentence-slot="'+i+'"]').click());
+  }
+  check(bank.querySelector('.mb-drag-bank-empty')&&Math.abs(bank.getBoundingClientRect().height-initial)<=1,'single-row bank must retain its height when empty');
+ }
+ // Compact single-line answer rows and long-text wrapping use one height standard.
+ {
+  const block={...base,id:'compact-choice',type:'text',choiceMode:'multiple_choice',items:[{prompt:'Choose.',options:['Yes','No','A much longer option that must wrap without clipping when the available width becomes narrow.'],expected:'Yes',choiceAnswerIndex:0}]};
+  const columns={...base,id:'compact-columns',type:'text',choiceMode:'free_columns',columns:[{id:'a',title:'A'},{id:'b',title:'B'}],items:[{columnWordId:'w1',prompt:'One',expected:'a'}]};
+  const tf={...base,id:'compact-tf',type:'true_false',items:[{prompt:'It is sunny.',expected:'True'}]};
+  const order={...base,id:'compact-order',items:[{prompt:'First'},{prompt:'Second'}]};
+  const gap={...base,id:'compact-gap',type:'gaps',content:'We ____ home.',items:[{prompt:'walk',expected:'walk'}]};
+  const previews=[[gap,ExercisePresentation],[order,OrderingPreview],[tf,TrueFalsePreview],[block,MultipleChoicePreview],[columns,ColumnsPreview]];
+  mount(React.createElement('div',{className:'mb-builder mb-student-preview'},React.createElement('div',{className:'mb-student-body'},previews.map(([block,Component])=>React.createElement('div',{className:'mb-combined-element',key:block.id},React.createElement(Component,{block,teacherHints:false}))))));
+  const body=holder.querySelector('.mb-student-body');
+  for(const size of [100,120,140]){
+   body.dataset.previewTextSize=String(size);
+   const target=body.querySelector('.mb-preview-gap').getBoundingClientRect().height;
+   for(const selector of ['.mb-order-row','.mb-tf-buttons>button','.mb-choice-answer','.mb-column-token']){
+    const controls=[...body.querySelectorAll(selector)].filter(el=>el.textContent.length<24);
+    check(controls.length>0,'missing compact controls '+selector);
+    for(const control of controls){const h=control.getBoundingClientRect().height,expected=selector==='.mb-column-token'?target:target*1.5;check(h>=expected-1&&h<=expected+5,'answer row too tall or short '+selector+' '+size+': '+h+' vs '+expected);}
+   }
+  }
+  body.style.width='360px';
+  const long=[...body.querySelectorAll('.mb-choice-answer')].find(el=>el.textContent.length>50);
+  check(long&&long.getBoundingClientRect().height>body.querySelector('.mb-preview-gap').getBoundingClientRect().height&&long.scrollHeight<=long.clientHeight+1,'long answer clipped instead of wrapping');
+ }
+ // Identical full-width typed exercises may differ in field height only.
+ {
+  const content='1. First sentence. ____\n2. Second sentence. ____\n3. Third sentence. ____';
+  const html='<ol><li>First sentence. ____</li><li>Second sentence. ____</li><li>Third sentence. ____</li></ol>';
+  const measurements={};
+  for(const size of ['long','multiline']){
+   const block={...base,id:'full-width-spacing-'+size,type:'gaps',choiceMode:'typed',content,items:['one','two','three'].map(expected=>({prompt:expected,expected,gapSize:size})),editorFormatting:{content:{plain:content,html}}};
+   mount(React.createElement('div',{className:'mb-builder mb-student-preview'},React.createElement('div',{className:'mb-student-body'},React.createElement('div',{className:'mb-combined-element'},React.createElement(ExercisePresentation,{key:block.id,block,teacherHints:false})))));
+   const body=holder.querySelector('.mb-student-body'),rows=[...body.querySelectorAll('.mb-typed-gap-text li')];
+   check(rows.length===3,'full-width typed list rows missing');
+   measurements[size]={};
+   for(const width of [360,760]){
+    body.style.width=width+'px';
+    for(const scale of [100,120,140]){
+     body.dataset.previewTextSize=String(scale);
+     const fields=rows.map(row=>row.querySelector(size==='long'?'input':'textarea'));
+     check(fields.every(Boolean),'full-width typed fields missing');
+     const ranges=rows.map(row=>{const walk=document.createTreeWalker(row,NodeFilter.SHOW_TEXT);let node;while(node=walk.nextNode()){if(node.textContent.includes('sentence.')){const range=document.createRange();range.selectNodeContents(node);return range.getBoundingClientRect();}}throw Error('prompt text missing');});
+     const boxes=fields.map(field=>field.getBoundingClientRect());
+     const gaps=boxes.map((box,i)=>[box.top-ranges[i].bottom,i<boxes.length-1?ranges[i+1].top-box.bottom:null]);
+     for(const field of fields){const style=getComputedStyle(field);check(parseFloat(style.marginTop)===0&&parseFloat(style.marginBottom)===0,'native typed field margin returned');}
+     measurements[size][width+':'+scale]={gaps,height:boxes[0].height};
+    }
+   }
+  }
+  for(const key of Object.keys(measurements.long)){
+   const a=measurements.long[key],b=measurements.multiline[key];
+   check(b.height>a.height,'multiline field must be taller');
+   check(a.gaps.every((pair,i)=>pair.every((v,j)=>v===null||Math.abs(v-b.gaps[i][j])<=2)),'full-width input/textarea external spacing differs: '+JSON.stringify({key,a,b}));
+  }
+ }
+ // Authored headings retain a separate gap after the heading, at every reading scale.
+ {
+  mount(React.createElement('div',{className:'mb-builder mb-student-preview'},React.createElement('div',{className:'mb-student-body'},React.createElement('div',{className:'mb-combined-element'},React.createElement('div',{className:'mb-typed-gap-text'},React.createElement('h2',null,'Translate'),React.createElement('p',null,'First sentence.'))))));
+  const body=holder.querySelector('.mb-student-body'),heading=body.querySelector('h2');
+  for(const size of [100,120,140]){body.dataset.previewTextSize=String(size);const style=getComputedStyle(heading);check(parseFloat(style.marginBottom)>=parseFloat(style.fontSize)-1,'heading gap too small');}
+ }
+ // Ordinary Reading and instructions use the shared reading rhythm, including callout text.
  {
   const html='<p><strong>Read the story carefully.</strong><br>Then answer the questions.</p><p>Second paragraph.</p><div data-callout="remember"><p>Remember the rule.</p><ul><li>First example</li><li>Second example</li></ul></div><table><tbody><tr><td>Example</td></tr></tbody></table>';
   for(const kind of ['mb-student-text','mb-student-instruction','mb-preview-text']){
@@ -1804,11 +2304,29 @@ try{
      body.dataset.previewTextSize=String(size);
      for(const element of [reading,...reading.querySelectorAll('p,li,td,[data-callout]')]){
       const style=getComputedStyle(element),ratio=parseFloat(style.lineHeight)/parseFloat(style.fontSize);
-      check(ratio>=1.4&&ratio<=1.6,'ordinary reading line spacing '+kind+' '+width+'px / '+size+'%: '+ratio);
+      check(Math.abs(ratio-2)<.03,'ordinary reading line spacing '+kind+' '+width+'px / '+size+'%: '+ratio);
      }
      const paragraphs=reading.querySelectorAll(':scope > p');
      check(parseFloat(getComputedStyle(paragraphs[0]).marginBottom)===0,'extra paragraph bottom margin');
      check(parseFloat(getComputedStyle(paragraphs[1]).marginTop)<=parseFloat(getComputedStyle(paragraphs[1]).fontSize)*.45,'extra paragraph gap');
+    }
+   }
+  }
+ }
+ // All authored preview surfaces reserve room inside the content for list markers.
+ {
+  for(const kind of ['mb-student-text','mb-student-instruction','mb-preview-text','mb-inline-paragraph','mb-typed-gap-text']){
+   mount(React.createElement('div',{className:'mb-builder mb-student-preview'},React.createElement('div',{className:'mb-student-body'},React.createElement('div',{className:'mb-combined-element'},React.createElement('div',{className:kind},React.createElement('p',null,'Listen and note:'),React.createElement('ul',null,React.createElement('li',null,'The departure time ',React.createElement('input',{className:'mb-preview-gap',size:5})),React.createElement('li',null,'Alternative transport')),React.createElement('ol',null,React.createElement('li',null,'First answer')))))));
+   const body=holder.querySelector('.mb-student-body'),reading=body.querySelector('.'+kind);
+   for(const width of [360,760]){
+    body.style.width=width+'px';
+    for(const scale of [100,140]){
+     body.dataset.previewTextSize=String(scale);
+     for(const list of reading.querySelectorAll('ul,ol')){
+      const style=getComputedStyle(list),li=list.querySelector('li'),ls=getComputedStyle(li);
+      check(style.listStylePosition==='outside'&&parseFloat(style.paddingInlineStart)>=parseFloat(style.fontSize),'list marker gutter missing '+kind);
+      check(ls.display==='list-item'&&li.getBoundingClientRect().left-reading.getBoundingClientRect().left>=parseFloat(style.fontSize)-1,'list text/marker gutter outside content '+kind);
+     }
     }
    }
   }
@@ -1827,6 +2345,14 @@ try{
  await waitFor(()=>holder.querySelector('[data-preview-gap="0"]')?.textContent==='went','public gap not filled');
  check(gapSaved['public-gap:placements']?.[0]!==undefined,'public gap answer not saved');
  check(holder.querySelector('[data-preview-gap="0"] strong')?.textContent==='went','gap placement lost bank formatting');
+ bank.querySelector('button').click();
+ await waitFor(()=>bank.querySelector('[aria-pressed=true]'),'last gap word not selected');
+ holder.querySelector('[data-preview-gap="1"]').click();
+ await waitFor(()=>bank.querySelector('.mb-drag-bank-empty'),'completed gap bank missing');
+ check(holder.querySelector('.mb-word-bank')===bank&&!bank.querySelector('button')&&bank.getBoundingClientRect().height>0,'completed gap bank disappeared');
+ holder.querySelector('[data-preview-gap="1"]').click();
+ await waitFor(()=>bank.querySelector('button'),'returned word did not reappear in same bank');
+ check(!bank.querySelector('.mb-drag-bank-empty'),'empty-bank status stale after return');
  button('Check').click();
  await waitFor(()=>holder.querySelector('[data-preview-gap="0"]')?.dataset.result==='correct','public gap check failed');
  mount(React.createElement(ExercisePreview,{key:'public-gap-review',plan:plan(publicGap),selected:publicGap.id,scopeKey:'homework:review:public-gap',studentMode:true,homework:{answers:gapSaved,readOnly:true,onChange:()=>{throw Error('review wrote gap answer')}},onBack:()=>{}}));

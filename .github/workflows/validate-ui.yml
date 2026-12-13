@@ -31,6 +31,7 @@ on:
       - 'scripts/generate-localization.cjs'
       - 'scripts/audit-localization.cjs'
       - 'tests/localization-audit.test.cjs'
+      - 'tests/pp473-classroom-polling.test.mjs'
       - 'legacy/js/**'
       - 'legacy/supabase/functions/**'
       - 'index.html'
@@ -67,6 +68,7 @@ jobs:
         run: |
           node --test tests/localization-audit.test.cjs
           node --test tests/homework-autosave.test.cjs
+          node --test tests/pp473-classroom-polling.test.mjs
           if [ -n "$LOCALIZATION_BASE" ]; then
             node scripts/audit-localization.cjs --base "$LOCALIZATION_BASE"
           else
@@ -156,7 +158,7 @@ jobs:
           node --test tests/vocabulary-capture.test.mjs tests/vocabulary-groups.test.mjs
           node --test tests/lookup-ipa.test.mjs
           node --test tests/lesson-feedback.test.mjs
-          node --test tests/lesson-price-status.test.mjs tests/telegram-schedule-dialog.test.mjs tests/student-finance-refresh.test.mjs tests/ordering-state.test.mjs tests/filler-question-defaults.test.mjs
+          node --test tests/lesson-price-status.test.mjs tests/telegram-schedule-dialog.test.mjs tests/student-finance-refresh.test.mjs tests/ordering-state.test.mjs tests/column-shuffle.test.mjs tests/filler-question-defaults.test.mjs
           pnpm exec vite --host 127.0.0.1 --port 8769 --strictPort >/tmp/notebook-vite.log 2>&1 &
           server=$!
           trap 'kill "$server" 2>/dev/null || true' EXIT

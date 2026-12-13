@@ -7,6 +7,8 @@ import {MaterialsLibraryPreview} from './materials/MaterialsLibraryPreview';
 import {ExercisePreview} from './builder/ExercisePreview';
 import {mountStudentNotesWidth} from './builder/NotesWidthHandle';
 import type {Plan} from './planning/model';
+import {isReserveOnlyStudentUpdate} from './planning/reserveStudentUpdate';
+type StudentLessonCleanup=(()=>void)&{updateReservePlan?:(next:Plan)=>boolean};
 declare global {interface Window {mountProfiProfitMaterials?: (target:HTMLElement,userId:string,client:SupabaseClient)=>()=>void}}
 window.mountProfiProfitMaterials=(target,userId,client)=>{
  setProfiProfitSupabase(client);
@@ -21,14 +23,19 @@ window.mountProfiProfitMaterials=(target,userId,client)=>{
 
 // Reuse the same interactive exercise renderer for the public student cabinet.
 // Student data is provided by the scoped public RPC, never by teacher repository access.
-(window as Window & {mountProfiProfitStudentLesson?:(target:HTMLElement,plan:Plan,client:SupabaseClient,liveSessionId?:string,lessonId?:number,snapshotId?:string,studentId?:string,readOnly?:boolean,calendarLesson?:import('./planning/lessonPace').CalendarLessonTiming)=>()=>void}).mountProfiProfitStudentLesson=(target,plan,client,liveSessionId,lessonId,snapshotId,studentId,readOnly,calendarLesson)=>{
+(window as Window & {mountProfiProfitStudentLesson?:(target:HTMLElement,plan:Plan,client:SupabaseClient,liveSessionId?:string,lessonId?:number,snapshotId?:string,studentId?:string,readOnly?:boolean,calendarLesson?:import('./planning/lessonPace').CalendarLessonTiming,onFinished?:()=>void)=>StudentLessonCleanup}).mountProfiProfitStudentLesson=(target,plan,client,liveSessionId,lessonId,snapshotId,studentId,readOnly,calendarLesson,onFinished)=>{
  setProfiProfitSupabase(client);
  target.setAttribute('data-classroom-root','');
  target.classList.add('profiprofit-student-lesson');
  const root=createRoot(target);
- root.render(<React.StrictMode><ExercisePreview plan={plan} selected={plan.blocks?.[0]?.id||''} onBack={()=>{}} scopeKey={'student:'+(liveSessionId||crypto.randomUUID())+':'+(snapshotId||'legacy')+':'+(studentId||'unknown')} snapshotReadOnly={!!readOnly} calendarLesson={calendarLesson} studentMode assetScope={'public-image:'+JSON.stringify({studentId:new URLSearchParams(location.search).get('student'),lessonId})} liveSessionId={liveSessionId}/></React.StrictMode>);
+ let currentPlan=plan,closed=false;
+ const scope='student:'+(liveSessionId||crypto.randomUUID())+':'+(snapshotId||'legacy')+':'+(studentId||'unknown');
+ const render=()=>root.render(<React.StrictMode><ExercisePreview plan={currentPlan} selected={plan.blocks?.[0]?.id||''} onBack={()=>{}} scopeKey={scope} snapshotReadOnly={!!readOnly} calendarLesson={calendarLesson} onFinished={onFinished} studentMode assetScope={'public-image:'+JSON.stringify({studentId:new URLSearchParams(location.search).get('student'),lessonId})} liveSessionId={liveSessionId}/></React.StrictMode>);
+ render();
  const cleanupWidth=mountStudentNotesWidth(target);
- return ()=>{cleanupWidth();root.unmount();};
+ const cleanup:StudentLessonCleanup=()=>{closed=true;cleanupWidth();root.unmount();};
+ cleanup.updateReservePlan=next=>{if(closed||readOnly||!snapshotId||!liveSessionId||!isReserveOnlyStudentUpdate(currentPlan,next))return false;currentPlan=next;render();return true;};
+ return cleanup;
 };
 
 type HomeworkOptions={id:string;answers:Record<string,unknown>;readOnly:boolean;onChange:(answers:Record<string,unknown>,immediate?:boolean)=>void};

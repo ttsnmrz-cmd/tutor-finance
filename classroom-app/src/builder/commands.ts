@@ -5,9 +5,10 @@ import {blankColumns,blankColumnWord} from './ColumnsExercise';
 import {blankStatement} from './TrueFalseExercise';
 import {isImageGap,isVocabularyList,isMultipleChoice,isInlineChoice,isColumns,isSentence,isTypedGap,isLetters,isGallery,isImageLabeling,blankChoiceQuestion,type BuilderExerciseType} from './choiceData';
 import type {Block,Plan,Stage} from '../planning/model';
+import {transferVisibility} from '../planning/reservePreview';
 
-export function addSection(plan:Plan,name:string):{plan:Plan;section:Stage}{
- const section:Stage={id:crypto.randomUUID(),name,purpose:'',minutes:0,notes:'',reflection:false,homework:name.trim().toLowerCase()==='homework'};
+export function addSection(plan:Plan,name:string,homework=name.trim().toLowerCase()==='homework'):{plan:Plan;section:Stage}{
+ const section:Stage={id:crypto.randomUUID(),name,purpose:'',minutes:0,notes:'',reflection:false,homework};
  return {plan:{...plan,stages:[...plan.stages,section]},section};
 }
 export function addExercise(plan:Plan,stage:string,type:BuilderExerciseType,title:string):{plan:Plan;block:Block}{
@@ -21,6 +22,11 @@ export function copyExercise(plan:Plan,id:string,title:string):{plan:Plan;block:
  const block={...structuredClone(plan.blocks[index]),id:crypto.randomUUID(),title};
  const blocks=[...plan.blocks];blocks.splice(index+1,0,block);return {plan:{...plan,blocks},block};
 }
+// A transferred copy belongs to its destination section, never the source scope.
+export function copyExerciseToStage(original:Block,stage:Stage):Block{
+ const copied={...structuredClone(original),id:crypto.randomUUID(),stage:stage.id,...transferVisibility(original,stage.homework),joinPrevious:false};
+ return copied;
+}
 export function moveExercise(plan:Plan,id:string,stage:string,before?:string):Plan{
  const block=plan.blocks.find(b=>b.id===id);if(!block)throw Error('Exercise not found.');
  if(!plan.stages.some(s=>s.id===stage))throw Error('Choose an existing section.');
@@ -29,7 +35,7 @@ export function moveExercise(plan:Plan,id:string,stage:string,before?:string):Pl
  let index=blocks.length;
  if(before){index=blocks.findIndex(b=>b.id===before&&b.stage===stage);if(index<0)throw Error('Invalid move destination.');}
  else{for(let i=blocks.length-1;i>=0;i--)if(blocks[i].stage===stage){index=i+1;break;}}
- blocks.splice(index,0,{...block,stage,scope:plan.stages.find(s=>s.id===stage)?.homework?'homework':'lesson'});return {...plan,blocks};
+ blocks.splice(index,0,{...block,stage,...transferVisibility(block,!!plan.stages.find(s=>s.id===stage)?.homework)});return {...plan,blocks};
 }
 export function reorderSection(plan:Plan,id:string,before?:string):Plan{
  if(id===before)return plan;
@@ -70,6 +76,23 @@ export function deleteSection(plan:Plan,id:string,destination?:string,deleteCont
  const contents=plan.blocks.filter(b=>b.stage===id);
  if(contents.length&&!target&&!deleteContents)throw Error('Choose a destination or confirm deletion of exercises.');
  const remaining=plan.blocks.filter(b=>b.stage!==id);
- const moved=target?contents.map((b,i)=>({...b,stage:target.id,scope:(target.homework?'homework':'lesson') as Block['scope'],joinPrevious:i===0?false:(b as Block&{joinPrevious?:boolean}).joinPrevious})):[];
+ const moved=target?contents.map((b,i)=>({...b,stage:target.id,...transferVisibility(b,target.homework),joinPrevious:i===0?false:(b as Block&{joinPrevious?:boolean}).joinPrevious})):[];
  return {...plan,stages:plan.stages.filter(s=>s.id!==id),blocks:[...remaining,...moved]};
+}
+
+// A new destination and its exercise are saved in one plan revision. IDs are
+// allocated by the dialog once, so a save retry cannot duplicate either.
+export type TransferSection={id:string;copyId:string;name:string;homework:boolean};
+export function prepareNewSectionTransfer(plan:Plan,original:Block,target:TransferSection,moveWithin:boolean):Plan{
+ const name=target.name.trim();if(!name||name.length>160)throw Error('Choose a section name.');
+ const existing=plan.stages.find(s=>s.id===target.id);
+ if(existing&&(existing.name!==name||!!existing.homework!==target.homework))throw Error('Destination changed. Reopen the dialog.');
+ const section:Stage=existing??{id:target.id,name,purpose:'',minutes:0,notes:'',reflection:false,homework:target.homework};
+ const current=existing?plan:{...plan,stages:[...plan.stages,section]};
+ const id=moveWithin?original.id:target.copyId;
+ const stored=current.blocks.find(b=>b.id===id);
+ if(stored?.stage===target.id)return current;
+ if(moveWithin)return moveExercise(current,original.id,section.id);
+ if(stored)throw Error('Destination changed. Reopen the dialog.');
+ return {...current,blocks:[...current.blocks,{...copyExerciseToStage(original,section),id}]};
 }
