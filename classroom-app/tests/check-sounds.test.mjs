@@ -1,0 +1,45 @@
+import assert from 'node:assert/strict';
+import {test} from 'node:test';
+import {checkSoundsAllowed,cueForGrade,createCheckSoundController} from '../src/builder/checkSoundPolicy.ts';
+import {readFileSync} from 'node:fs';
+
+test('only editable Kids student view with sound enabled is eligible',()=>{
+ assert.equal(checkSoundsAllowed('Kids',true,false,false),true);
+ for(const age of ['Adults','Teens','All ages',undefined])assert.equal(checkSoundsAllowed(age,true,false,false),false);
+ assert.equal(checkSoundsAllowed('Kids',false,false,false),false);
+ assert.equal(checkSoundsAllowed('Kids',true,true,false),false);
+ assert.equal(checkSoundsAllowed('Kids',true,false,true),false);
+});
+test('complete existing grade only, with gentle retry for incorrect or empty units',()=>{
+ assert.equal(cueForGrade(['correct','correct'],2),'success');
+ assert.equal(cueForGrade(['correct','incorrect'],2),'try-again');
+ assert.equal(cueForGrade(['empty'],1),'try-again');
+ for(const [units,count] of [[[],0],[['correct'],2],[['unknown'],1],[['correct'],0]])assert.equal(cueForGrade(units,count),null);
+});
+test('one sound per explicit action; repeat action permitted; no restored/unsolicited playback',()=>{
+ let allowed=true;const log=[];
+ const controller=createCheckSoundController({prepare:()=>log.push('prepare'),play:cue=>log.push(cue)},()=>allowed);
+ assert.deepEqual(log,[]);
+ const first=controller.begin();first.finish('success');first.finish('try-again');
+ const second=controller.begin();second.finish('success');
+ const failed=controller.begin();failed.finish(null);
+ const stale=controller.begin();controller.invalidate();stale.finish('success');
+ const superseded=controller.begin();const newer=controller.begin();superseded.finish('success');newer.cancel();newer.finish('success');
+ const muted=controller.begin();allowed=false;muted.finish('success');
+ const disabled=controller.begin();allowed=true;disabled.finish('success');
+ assert.deepEqual(log.filter(x=>x!=='prepare'),['success','success']);
+});
+test('playback failures are non-blocking',async()=>{
+ const controller=createCheckSoundController({prepare(){throw Error('blocked');},play(){return Promise.reject(Error('blocked'));}},()=>true);
+ assert.doesNotThrow(()=>controller.begin().finish('success'));
+ await Promise.resolve();
+});
+test('bundled original WAVs are small, mono PCM and short',()=>{
+ for(const name of ['success','try-again']){
+  const b=readFileSync(new URL('../src/builder/check-sounds/'+name+'.wav',import.meta.url));
+  assert.equal(b.toString('ascii',0,4),'RIFF');assert.equal(b.toString('ascii',8,12),'WAVE');
+  assert.equal(b.readUInt16LE(20),1);assert.equal(b.readUInt16LE(22),1);assert.equal(b.readUInt16LE(34),16);
+  assert.equal(b.readUInt32LE(40),b.length-44);assert.ok(b.length<50000);
+  assert.ok((b.length-44)/b.readUInt32LE(28)<2);
+ }
+});

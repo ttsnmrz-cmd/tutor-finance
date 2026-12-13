@@ -1,0 +1,13 @@
+# Original check feedback sounds — #457
+
+These two mono PCM WAV files were synthesized specifically for ProfiProfit: a short group-clap-like noise burst (1.35 s) and a gentle rising two-tone cue (0.58 s). No third-party recordings, samples, melodies or Discord assets are used. Original project assets, supplied for unrestricted use, modification and distribution within and with ProfiProfit; no third-party attribution or licensing obligation. Owner should listen to the synthetic applause before approving the asset.
+
+This is the audio foundation only, not a released feature. `checkSoundPolicy.ts` gates explicit local attempts, `browserCheckSound.ts` plays embedded audio. No app entry point imports these modules yet.
+
+## Remaining integration and acceptance
+- Verify canonical `Plan.age === 'Kids'` (MaterialSettings) survives student live snapshots, revisions and assigned homework. Unknown/missing age stays silent; do not infer it from student identity or CEFR.
+- Wire a stable per-session controller and compact mute control in ExercisePreview, using existing neutral toolbar style and shared EN/RU/PL localization IDs. Remember mute locally; cancel in-flight attempts and stop player on mute/navigation/answer edit/unmount/finish. Do not persist tickets.
+- Wire explicit Check handlers to existing grade calculations for every graded renderer. Reuse existing result semantics, never parse DOM or add a new answer key or grading rules. Free sorting/order, ungraded blocks, and empty/malformed grade results remain silent.
+- Shared Classroom: `sharedSnapshotProgress.check` currently returns no confirmed result. Extend its return contract to expose the accepted explicit Check outcome only after successful presentation publish and validated refresh; guard role, freshness, concurrency, completion and stale answers. Use the already-authorized confirmed answers with the same renderer grading logic. Do not trigger on onChecks, rebase or polling; no new RPC.
+- Protected homework: `useHomeworkGrade.check` already verifies signature/generation and server result. Return/forward the complete existing grade from that explicit check only, with expected units and current grade validation; no answer keys, no sound on error. Local-key homework and legacy Classroom paths must preserve established grading/persistence semantics.
+- Do not merge until automated coverage and actual student live/homework staging verification pass, including repeated deliberate Check, mute, adult silence, F5, reconnect, late/duplicate delivery, network failure, Chrome and mobile, and light/dark RU/EN/PL control behavior.
