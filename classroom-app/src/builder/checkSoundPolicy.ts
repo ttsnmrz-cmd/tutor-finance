@@ -41,3 +41,20 @@ export function createCheckSoundController(player:Player,allowed:()=>boolean){
   invalidate(){generation++;}
  };
 }
+
+/** Existing renderer score, not a second answer evaluator. */
+export function cueForScore(score:number,total:number):CheckCue|null{
+ if(!Number.isSafeInteger(total)||total<=0||!Number.isSafeInteger(score)||score<0||score>total)return null;
+ return score===total?'success':'try-again';
+}
+const answerFields=new Set(['answers','placements','order','imageGapAnswers','imageGapPlaced','reset-epoch']);
+export function isCheckAnswerField(field:string){return answerFields.has(field);}
+function canonical(value:unknown):unknown{
+ if(Array.isArray(value))return value.map(canonical);
+ if(value!==null&&typeof value==='object')return Object.fromEntries(Object.entries(value).sort(([a],[b])=>a<b?-1:a>b?1:0).map(([k,v])=>[k,canonical(v)]));
+ return value;
+}
+/** Ignore presentation flags and selection, bind to the clicked answers. */
+export function checkAnswerSignature(values:Record<string,unknown>,block:string){
+ return JSON.stringify(canonical(Object.fromEntries(Object.entries(values).filter(([k])=>k.startsWith(block+':')&&isCheckAnswerField(k.slice(block.length+1))))));
+}

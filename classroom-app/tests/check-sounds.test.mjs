@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {checkSoundsAllowed,cueForGrade,createCheckSoundController} from '../src/builder/checkSoundPolicy.ts';
+import {checkSoundsAllowed,cueForGrade,cueForScore,checkAnswerSignature,createCheckSoundController} from '../src/builder/checkSoundPolicy.ts';
 import {readFileSync} from 'node:fs';
 
 test('only editable Kids student view with sound enabled is eligible',()=>{
@@ -42,4 +42,16 @@ test('bundled original WAVs are small, mono PCM and short',()=>{
   assert.equal(b.readUInt32LE(40),b.length-44);assert.ok(b.length<50000);
   assert.ok((b.length-44)/b.readUInt32LE(28)<2);
  }
+});
+
+test('score cue uses exactly the established full count',()=>{
+ assert.equal(cueForScore(4,4),'success');assert.equal(cueForScore(0,4),'try-again');
+ for(const args of [[0,0],[5,4],[-1,4],[NaN,4]])assert.equal(cueForScore(...args),null);
+});
+test('answer signature is stable across grade flags, selections and ordering of object keys',()=>{
+ const a={'a:answers':{z:2,x:1},'a:checked':false,'a:selected':1,'b:answers':{x:9}};
+ const b={'a:checked':true,'a:answers':{x:1,z:2},'a:check-feedback':{version:1},'a:selected':2};
+ assert.equal(checkAnswerSignature(a,'a'),checkAnswerSignature(b,'a'));
+ assert.notEqual(checkAnswerSignature(a,'a'),checkAnswerSignature({...b,'a:answers':{x:2,z:2}},'a'));
+ assert.notEqual(checkAnswerSignature(a,'a'),checkAnswerSignature({...b,'a:reset-epoch':'new'},'a'));
 });
