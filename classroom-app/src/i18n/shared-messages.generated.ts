@@ -851,7 +851,9 @@ export const sharedMessages = {
     "homework.returnWithoutComment": "Return without comment",
     "homework.saveAndSend": "Save and send",
     "legal.privacy": "Privacy Policy",
-    "legal.terms": "Terms of Service"
+    "legal.terms": "Terms of Service",
+    "exercise.enableCheckSound": "Enable check sounds",
+    "exercise.muteCheckSound": "Mute check sounds"
   },
   "ru": {
     "navigation.dashboard": "Главная",
@@ -1704,7 +1706,9 @@ export const sharedMessages = {
     "homework.returnWithoutComment": "Вернуть без комментария",
     "homework.saveAndSend": "Сохранить и отправить",
     "legal.privacy": "Политика конфиденциальности",
-    "legal.terms": "Условия использования"
+    "legal.terms": "Условия использования",
+    "exercise.enableCheckSound": "Включить звуки проверки",
+    "exercise.muteCheckSound": "Выключить звуки проверки"
   },
   "pl": {
     "navigation.dashboard": "Pulpit",
@@ -2557,7 +2561,9 @@ export const sharedMessages = {
     "homework.returnWithoutComment": "Zwróć bez komentarza",
     "homework.saveAndSend": "Zapisz i wyślij",
     "legal.privacy": "Polityka prywatności",
-    "legal.terms": "Regulamin"
+    "legal.terms": "Regulamin",
+    "exercise.enableCheckSound": "Włącz dźwięki sprawdzania",
+    "exercise.muteCheckSound": "Wycisz dźwięki sprawdzania"
   }
 } as const;
 export type SharedMessageId = keyof typeof sharedMessages.en;

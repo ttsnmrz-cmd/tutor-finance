@@ -1284,3 +1284,7 @@ html[data-theme] .mb-builder.mb-student-preview .mb-student-body:is([data-previe
 
 /* Saved lesson status belongs beside the logo, not in a separate toolbar row. */
 .mb-builder.mb-student-preview .mb-preview-tools-row>.mb-snapshot-readonly-inline{order:-90!important;flex:0 1 auto;min-width:0;max-width:100%;margin:0!important;cursor:default;}
+
+/* Check sound: same neutral student toolbar family, compact icon-only. */
+button.mb-check-sound-toggle{box-sizing:border-box;flex:0 0 40px;width:40px!important;min-width:40px!important;max-width:40px!important;height:40px!important;min-height:40px!important;padding:0!important;display:inline-flex!important;align-items:center;justify-content:center;line-height:1;border-radius:12px!important;}
+button.mb-check-sound-toggle svg{width:20px;height:20px;flex:none;}

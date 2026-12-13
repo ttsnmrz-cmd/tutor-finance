@@ -30,7 +30,7 @@ jobs:
       - run: pnpm dlx ajv-cli@5.0.0 validate --spec=draft2020 --strict=false -s docs/profiprofit-exchange-v1.schema.json -d docs/profiprofit-exchange-v1.teaching.example.json
       - run: pnpm build
         working-directory: classroom-app
-      - run: node --test tests/snapshot-progress.test.mjs tests/full-lesson-exchange.test.mjs tests/student-material-private-notes.test.mjs tests/shared-answer-operation-contract.test.mjs tests/shared-answer-operations-sql.test.mjs tests/shared-answer-queue.test.mjs tests/shared-answer-rpc.test.mjs tests/check-feedback.test.mjs
+      - run: node --test tests/snapshot-progress.test.mjs tests/full-lesson-exchange.test.mjs tests/student-material-private-notes.test.mjs tests/shared-answer-operation-contract.test.mjs tests/shared-answer-operations-sql.test.mjs tests/shared-answer-queue.test.mjs tests/shared-answer-rpc.test.mjs tests/check-feedback.test.mjs tests/check-sounds.test.mjs
         working-directory: classroom-app
       - run: |
           pnpm exec vite --host 127.0.0.1 --port 8769 --strictPort > /tmp/finish-vite.log 2>&1 &
@@ -48,6 +48,12 @@ jobs:
           "$chrome" --headless=new --no-sandbox --disable-dev-shm-usage --virtual-time-budget=60000 --dump-dom http://127.0.0.1:8769/tests/staging/shared-answer-live.fixture.html > /tmp/shared-answer-live.html
           grep -oE '<output id="result">[^<]*</output>' /tmp/shared-answer-live.html
           grep -q '<output id="result">PASS' /tmp/shared-answer-live.html
+          "$chrome" --headless=new --no-sandbox --disable-dev-shm-usage --virtual-time-budget=30000 --dump-dom http://127.0.0.1:8769/tests/staging/check-sound-homework.fixture.html > /tmp/check-sound-homework.html
+          grep -oE '<output id="result">[^<]*</output>' /tmp/check-sound-homework.html
+          grep -q '<output id="result">PASS' /tmp/check-sound-homework.html
+          "$chrome" --headless=new --no-sandbox --disable-dev-shm-usage --virtual-time-budget=30000 --dump-dom http://127.0.0.1:8769/tests/staging/check-sound-snapshot.fixture.html > /tmp/check-sound-snapshot.html
+          grep -oE '<output id="result">[^<]*</output>' /tmp/check-sound-snapshot.html
+          grep -q '<output id="result">PASS' /tmp/check-sound-snapshot.html
           for fixture in full-lesson-exchange p1-exercises; do
             node tests/staging/run-exchange-auth.mjs "$chrome" "$fixture"
           done

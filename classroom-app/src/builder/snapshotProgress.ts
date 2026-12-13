@@ -217,6 +217,9 @@ export function createSnapshotProgress(supabase:Pick<SupabaseClient,'rpc'>,scope
   if(running)await running;const state=await load();if(completed)return state;
   pending=null;heldDraft=null;held.clear();blocked=false;baselineKnown=true;journal();onStatus('saved');return state;
  },
+ // Audio may observe an existing write, never start a retry or a new RPC.
+ waitForCurrentSave:()=>running??Promise.resolve(),
+ confirmedAnswers:()=>completed||blocked||held.size||pending||running||inFlight?null:baseline?.answers??null,
  confirmedRevision:()=>blocked||held.size||pending!==null||running!==null?null:revision,
  hasConflict:(blockId?:string)=>blocked||(blockId?held.has('block:'+blockId):held.size>0),
  hasIsolatedConflict:()=>!blocked&&held.size>0,

@@ -849,5 +849,7 @@
   "homework.returnWithoutComment": "Zwróć bez komentarza",
   "homework.saveAndSend": "Zapisz i wyślij",
   "legal.privacy": "Polityka prywatności",
-  "legal.terms": "Regulamin"
+  "legal.terms": "Regulamin",
+  "exercise.enableCheckSound": "Włącz dźwięki sprawdzania",
+  "exercise.muteCheckSound": "Wycisz dźwięki sprawdzania"
 }

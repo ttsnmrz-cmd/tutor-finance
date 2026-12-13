@@ -23,3 +23,5 @@ Staging #488, повторная визуальная проверка: внут
 - Словарь: при сортировке по дате слова одной партии с одинаковой известной датой добавления сохраняют порядок исходного массива. Между партиями действует выбранное направление сортировки; сортировка A–Z не меняется. Старые записи без даты и слова, добавленные ранее из других источников, не пересортировываются на сервере.
 
 - Статус проведённого занятия в календаре ученика имеет приоритет над запланированным временем. Подтверждённое завершение из существующего live-status RPC или открытого Classroom обновляет отображение даже при устаревшей строке календаря; отмены сохраняют приоритет. Финансы по-прежнему используют серверные записи, дополнительные опросы не добавляются. В завершённом Classroom статус виден прямо в шапке без раскрытия.
+
+- Candidate #457: editable Kids homework uses student-local Check cues, with a browser-local mute preference. Protected True/False and Columns use the same validated server grade returned for the explicit request. No audio on restore/review, no new persistence or RPC. Local-key grade is independent of the existing save receipt.

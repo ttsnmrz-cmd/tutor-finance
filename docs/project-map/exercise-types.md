@@ -41,3 +41,5 @@
 
 - Candidate #526: deterministic category-aware shuffle repairs runs above two (or the feasible bound for uneven categories), retaining stable IDs. Free Sorting and protected homework/review retain key-independent order.
 - Candidate #527: retain last explicit Check marks on unchanged units; edited units and displaced pairs become neutral. Multiple Choice checks the entire question, ordering the entire sequence. Reset clears feedback. Protected homework displays only server-returned grades for the same answer; no new answer keys exposed. Verify all renderers and both live roles before rollout.
+
+- Candidate #457: explicit Check handlers pass the existing score/count (or complete protected homework RPC grade) into a common sound policy (both live roles, student-local homework). Free/ungraded modes stay silent; no new grading/key exposure. Typed Gap Enter uses the same explicit handler. Verify every graded renderer on staging.

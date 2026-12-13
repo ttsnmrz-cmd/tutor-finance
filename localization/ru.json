@@ -849,5 +849,7 @@
   "homework.returnWithoutComment": "Вернуть без комментария",
   "homework.saveAndSend": "Сохранить и отправить",
   "legal.privacy": "Политика конфиденциальности",
-  "legal.terms": "Условия использования"
+  "legal.terms": "Условия использования",
+  "exercise.enableCheckSound": "Включить звуки проверки",
+  "exercise.muteCheckSound": "Выключить звуки проверки"
 }

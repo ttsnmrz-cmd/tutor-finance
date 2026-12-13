@@ -2,6 +2,7 @@ import type {SupabaseClient} from '@supabase/supabase-js';
 import type {ProgressState} from './snapshotProgress';
 import {createAnswerJournal,createSharedAnswerQueue,type AnswerIntent} from './sharedAnswerQueue';
 import {createSharedAnswerRpc} from './sharedAnswerRpc';
+import {checkAnswerSignature} from './checkSoundPolicy';
 import {optimisticAnswerState} from './sharedAnswerOptimistic';
 
 type Scope={sessionId:string;snapshotId:string;studentId:string;accessToken?:string};
@@ -49,17 +50,24 @@ export function createSharedSnapshotProgress(supabase:Pick<SupabaseClient,'rpc'>
   },
   resume:()=>display,
   submit,
-  async check(block:string){
-   if(closed||done)return;
+  async check(block:string,expectedSignature?:string):Promise<boolean>{
+   if(closed||done)return false;
    const result=await queue.check(block);
-   if(closed||done)return;
-   if(!result||!queue.isCheckCurrent(result)){onCheckUnavailable();return;}
+   if(closed||done)return false;
+   if(!result||!queue.isCheckCurrent(result)){onCheckUnavailable();return false;}
    const credential=rpc.credentialForNewEdit(result.revision);
-   if(!credential){onCheckUnavailable();return;}
+   if(!credential){onCheckUnavailable();return false;}
    try{
     await rpc.publishPresentation(result.revision,credential,block,'check');
-    if(!closed&&!await queue.refresh())onCheckUnavailable();
-   }catch{if(!closed){onCheckUnavailable();void queue.refresh();}}
+    if(closed)return false;
+    if(!await queue.refresh()){onCheckUnavailable();return false;}
+    if(expectedSignature===undefined||closed||done)return false;
+    const view=queue.view(),confirmed=view.confirmed;
+    if(!confirmed||confirmed.completed||view.status!=='saved'||view.pending.length)return false;
+    const answers=confirmed.state.answers;
+    return (answers[block+':checked']===true||answers[block+':imageGapChecked']===true)&&
+     checkAnswerSignature(result.answers,block)===expectedSignature&&checkAnswerSignature(answers,block)===expectedSignature;
+   }catch{if(!closed){onCheckUnavailable();void queue.refresh();}return false;}
   },
   publishMedia(key:string,value:unknown){
    if(closed||done)return;
