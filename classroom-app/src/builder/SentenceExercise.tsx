@@ -1,3 +1,4 @@
+import {useCheckSound} from './useCheckSound';
 import {useDragFeedback} from './dragFeedback';
 import {validHintIcon} from '../planning/hintIcon';
 import {AuthorHelp} from './AuthorHelp';
@@ -54,6 +55,7 @@ export function SentencePreview({block,variant='sentence',teacherHints=false}:{b
  function drop(e:React.DragEvent,item:SentenceItem,index?:number){e.preventDefault();e.stopPropagation();try{const d=JSON.parse(e.dataTransfer.getData('application/x-mec-sentence-tile'));if(d.nonce===nonce.current&&d.sentence===item.sentenceId)place(item,d.tile,index);}catch{}}
  const text=(item:SentenceItem,id:string|null)=>tileText(item.sentenceTiles.find(t=>t.id===id)||{id:'',parts:[]});
  const display=(item:SentenceItem,id:string)=>{const tile=item.sentenceTiles.find(t=>t.id===id),value=text(item,id);return variant==='letters'?value:<ChoiceLabelText text={value} html={tile?formatOf(tile,'text',value):undefined}/>;};
+ const checkSound=useCheckSound(block.id);
  const correct=(item:SentenceItem)=>slots(item).every((id,index)=>id!==null&&text(item,id)===tileText(item.sentenceTiles[index]));
  const ready=(variant!=='letters'||items.every(i=>!(/\s/.test((i.expected||'').trim()))))&&items.length>0&&items.every(i=>i.sentenceTiles.length>0&&i.sentenceTiles.every(t=>tileText(t).trim().length>0));
  return <div className={'mb-sentence-preview'+(variant==='letters'?' mb-letters-preview':'')}>
@@ -70,6 +72,6 @@ export function SentencePreview({block,variant='sentence',teacherHints=false}:{b
  <span className="mb-sentence-task-status" role="status" data-state={unitChecked(item.sentenceId)?(slots(item).some(id=>!id)?'empty':correct(item)?'correct':'incorrect'):undefined} aria-label={unitChecked(item.sentenceId)?(slots(item).some(id=>!id)?t('exercise.notFilled'):correct(item)?t('exercise.correct'):t('exercise.tryAgain')):undefined} title={unitChecked(item.sentenceId)?(slots(item).some(id=>!id)?t('exercise.notFilled'):correct(item)?t('exercise.correct'):t('exercise.tryAgain')):undefined}>{unitChecked(item.sentenceId)?(slots(item).some(id=>!id)?'—':correct(item)?'✓':'×'):''}</span>
  </div>
  </section>)}
- <div className="mb-inline-check"><ExerciseResetButton available={ready}/><button className="primary" disabled={!ready} onClick={()=>setChecked(true)}>{t('exercise.check')}</button>{checked&&<span role="status">{items.filter(correct).length} / {items.length} {t('exercise.correctCount')}</span>}</div>
+ <div className="mb-inline-check"><ExerciseResetButton available={ready}/><button className="primary" disabled={!ready} onClick={()=>checkSound.local(()=>setChecked(true),items.filter(correct).length,items.length)}>{t('exercise.check')}</button>{checked&&<span role="status">{items.filter(correct).length} / {items.length} {t('exercise.correctCount')}</span>}</div>
  </div>;
 }

@@ -1,3 +1,4 @@
+import {useCheckSound} from './useCheckSound';
 import {useDragFeedback} from './dragFeedback';
 import {localizedExerciseType} from './exerciseTypeMessages';
 import {guardedClassroomChannel} from '../live/guardedChannel';
@@ -81,6 +82,7 @@ export function ExercisePresentation({block,assetScope='',teacherHints=true}:{bl
  const canCheck=block.type==='gaps'&&words.length>0&&total===block.items.length&&block.items.every((_,i)=>!!gapExpected(i).trim());
  const normalized=(value:string)=>value.normalize('NFKC').trim().replace(/\s+/g,' ').toLocaleLowerCase();
  const correct=(index:number)=>placements[index]!==undefined&&typeof words[placements[index]]==='string'&&normalized(words[placements[index]])===normalized(gapExpected(index));
+ const checkSound=useCheckSound(block.id);
  const score=block.items.reduce((n,_,i)=>n+(correct(i)?1:0),0);
  function place(token:number,index:number){if(!Number.isInteger(token)||token<0||token>=words.length)return;setChecked(false);submit({kind:'place',field:'placements',item:String(index),value:token,exclusive:'value'},()=>setPlacements(old=>{const next={...old};Object.keys(next).forEach(k=>{if(next[+k]===token)delete next[+k];});next[index]=token;return next;}));setSelectedWord(null);}
  const feedback=useDragFeedback();
@@ -111,7 +113,7 @@ export function ExercisePresentation({block,assetScope='',teacherHints=true}:{bl
   {block.type==='gaps'?<div className="mb-student-text"><FormattedText text={block.content} html={formatOf(block,'content',block.content)} gaps dropdown={mode.startsWith('Dropdown')} renderGap={slot}/></div>:<div className="mb-student-text"><FormattedText text={block.content} html={formatOf(block,'content',block.content)}/></div>}
   {block.type==='gaps'&&gaps.length===1&&block.items.map((it,i)=><p key={i}>{sentence(it)}{!/_{2,}/.test(it.prompt)&&slot(fallbackIndex++)}</p>)}
   {block.type!=='gaps'&&block.items.length>0&&<div className="mb-student-items">{block.items.map((it,i)=><div key={i}><span className="mb-item-number">{i+1}</span><p><FormattedText text={it.prompt} html={formatOf(it,'prompt',it.prompt)}/></p>{['matching','true_false'].includes(block.type)&&<span className="mb-preview-choice">{ui('Choose…')} <span aria-hidden="true">⌄</span></span>}{block.type==='writing'&&<div className="mb-writing-space"/>}</div>)}</div>}
-  {canCheck&&<div className="mb-check-actions"><ExerciseResetButton/><button type="button" onClick={()=>setChecked(true)}>{ui('Check')}</button><span role="status">{checked?score+' / '+total+' '+ui('correct'):''}</span></div>}
+  {canCheck&&<div className="mb-check-actions"><ExerciseResetButton/><button type="button" onClick={()=>checkSound.local(()=>setChecked(true),score,total)}>{ui('Check')}</button><span role="status">{checked?score+' / '+total+' '+ui('correct'):''}</span></div>}
  </div>;
 }
 function ReviewExercise({readOnly,children}:{readOnly:boolean;children:React.ReactNode}){

@@ -1,3 +1,4 @@
+import {useCheckSound} from './useCheckSound';
 import {AuthorHelp} from './AuthorHelp';
 import {ExerciseResetButton} from './ExerciseResetButton';
 import {LiveAnswerContext,useLiveAnswer,seededShuffle,useShuffleSeed,useAnswerIntent,useCheckedUnit} from './liveAnswers';
@@ -54,6 +55,7 @@ export function MatchingPreview({block,teacherHints=false}:{block:Block;teacherH
  const pairedOrder=[...new Set([...(Array.isArray(matchOrder)?matchOrder:[]),...order.left])].filter(id=>order.left.includes(id)&&matches[id]!==undefined&&order.right.includes(matches[id]));
  const norm=(text:string)=>text.normalize('NFKC').trim().replace(/\s+/g,' ').toLocaleLowerCase();
  const correct=(id:number)=>matches[id]!==undefined&&norm(block.items[matches[id]]?.expected||'')===norm(block.items[id].expected||'');
+ const checkSound=useCheckSound(block.id);
  const score=valid.reduce((n,{id})=>n+(correct(id)?1:0),0);
  function link(right:number){if(readOnly||selected===null)return;const left=selected;if(matches[left]===right){setSelected(null);return;}const next={...matches};for(const k of Object.keys(next))if(next[+k]===right)delete next[+k];next[left]=right;submit({kind:'place',field:'answers',item:String(left),value:right,exclusive:'value'},()=>{setMatchOrder([...pairedOrder.filter(id=>id!==left&&next[id]!==undefined),left]);setMatches(next);});setSelected(null);setChecked(false);}
  function unlink(left:number){if(readOnly)return;submit({kind:'remove',field:'answers',item:String(left),exclusive:'value'},()=>{setMatchOrder(pairedOrder.filter(id=>id!==left));setMatches(old=>{const next={...old};delete next[left];return next;});});setSelected(null);}
@@ -65,6 +67,6 @@ export function MatchingPreview({block,teacherHints=false}:{block:Block;teacherH
  <div className="mb-matching-columns mb-matching-paired-grid" style={{display:'grid',gridTemplateColumns:'minmax(0,1fr) 32px minmax(0,1fr)',alignItems:'stretch',columnGap:6,rowGap:'var(--pp-answer-row-gap,.5em)',marginBottom:order.left.some(id=>matches[id]!==undefined)?10:0}}>{pairedOrder.map(id=><div key={'pair:'+id} style={{display:'contents'}}>{card(id,'left')}{readOnly?<span aria-hidden="true"/>:<button type="button" className="mb-match-unlink" data-unlink-id={id} title={unlinkLabel} aria-label={unlinkLabel+': '+block.items[id].prompt} onClick={()=>unlink(id)}><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M10 13.5 8.5 15a4 4 0 0 1-5.7-5.7l3-3a4 4 0 0 1 5.7 0"/><path d="m14 10.5 1.5-1.5a4 4 0 0 1 5.7 5.7l-3 3a4 4 0 0 1-5.7 0"/><path d="m3 3 3 3m12 12 3 3M9 2l1 3m4 14 1 3"/></svg></button>}{card(matches[id],'right')}</div>)}</div>
  <div className="mb-matching-columns mb-matching-paired-grid" style={{display:"grid",gridTemplateColumns:"minmax(0,1fr) 32px minmax(0,1fr)",alignItems:"stretch",columnGap:6,rowGap:"var(--pp-answer-row-gap,.5em)"}}>{order.left.filter(id=>matches[id]===undefined||!order.right.includes(matches[id])).map((id,i)=>{const right=order.right.filter(r=>!order.left.some(left=>matches[left]===r))[i];return <div key={"free:"+id} style={{display:"contents"}}>{card(id,"left")}<span aria-hidden="true"/>{right!==undefined?card(right,"right"):<span/>}</div>;})}</div>
  {valid.length<block.items.length&&<p className="mb-help">{t('matching.incomplete')}</p>}
- <div className="mb-check-actions"><ExerciseResetButton available={!!valid.length}/><button type="button" disabled={!valid.length} onClick={()=>setChecked(true)}>{t('exercise.check')}</button><span role="status">{checked?score+' / '+valid.length+' '+t('exercise.correctCount'):''}</span></div>
+ <div className="mb-check-actions"><ExerciseResetButton available={!!valid.length}/><button type="button" disabled={!valid.length} onClick={()=>checkSound.local(()=>setChecked(true),score,valid.length)}>{t('exercise.check')}</button><span role="status">{checked?score+' / '+valid.length+' '+t('exercise.correctCount'):''}</span></div>
  </section>;
 }

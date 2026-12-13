@@ -1,3 +1,4 @@
+import {useCheckSound} from './useCheckSound';
 import {useDragFeedback} from './dragFeedback';
 import {AuthorHelp} from './AuthorHelp';
 import {useHomeworkGrade} from './homeworkGrading';
@@ -68,7 +69,8 @@ export function ColumnsPreview({block,teacherHints=false}:{block:Block;teacherHi
  const ready=columns.length>=2&&columns.every(c=>!!c.title.trim())&&words.length>0&&(localKeys||grade.enabled);
  const resultFor=(word:Word)=>grade.enabled?grade.results?.[word.columnWordId]:answers[word.columnWordId]===undefined?'empty':answers[word.columnWordId]===word.expected?'correct':'incorrect';
  const showChecked=checked&&(localKeys||!!grade.results);
- async function checkAnswers(){if(!ready)return;if(!grade.enabled||await grade.check())setChecked(true);}
+ const checkSound=useCheckSound(block.id);
+ async function checkAnswers(){if(!ready)return;if(grade.enabled)await checkSound.server(()=>setChecked(true),grade.checkGrade,words.map(w=>w.columnWordId));else checkSound.local(()=>setChecked(true),words.filter(w=>resultFor(w)==='correct').length,words.length);}
  function place(id:string,column?:string){if(!words.some(w=>w.columnWordId===id)||column&&!columns.some(c=>c.id===column))return;submit(column?{kind:'set',field:'answers',item:id,value:column}:{kind:'remove',field:'answers',item:id},()=>setAnswers(old=>{const next={...old};if(column)next[id]=column;else delete next[id];return next;}));setChecked(false);setSelected(null);}
  function start(e:React.DragEvent,id:string){e.dataTransfer.setData('application/x-mec-column-word',JSON.stringify({nonce:nonce.current,id}));e.dataTransfer.effectAllowed='move';feedback.native(e,words.find(w=>w.columnWordId===id)?.prompt||'');}
  function drop(e:React.DragEvent,column?:string){e.preventDefault();e.stopPropagation();try{const data=JSON.parse(e.dataTransfer.getData('application/x-mec-column-word'));if(data.nonce===nonce.current)place(data.id,column);}catch{}}
