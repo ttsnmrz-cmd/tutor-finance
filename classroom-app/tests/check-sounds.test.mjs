@@ -34,14 +34,14 @@ test('playback failures are non-blocking',async()=>{
  assert.doesNotThrow(()=>controller.begin().finish('success'));
  await Promise.resolve();
 });
-test('bundled original WAVs are small, mono PCM and short',()=>{
- for(const name of ['success','try-again']){
-  const b=readFileSync(new URL('../src/builder/check-sounds/'+name+'.wav',import.meta.url));
-  assert.equal(b.toString('ascii',0,4),'RIFF');assert.equal(b.toString('ascii',8,12),'WAVE');
-  assert.equal(b.readUInt16LE(20),1);assert.equal(b.readUInt16LE(22),1);assert.equal(b.readUInt16LE(34),16);
-  assert.equal(b.readUInt32LE(40),b.length-44);assert.ok(b.length<50000);
-  assert.ok((b.length-44)/b.readUInt32LE(28)<2);
- }
+test('bundled cues are compact and use the accepted recording and original retry WAV',()=>{
+ const applause=readFileSync(new URL('../src/builder/check-sounds/success.mp3',import.meta.url));
+ assert.equal(applause.toString('ascii',0,3),'ID3');assert.equal(applause.length,4400);
+ const b=readFileSync(new URL('../src/builder/check-sounds/try-again.wav',import.meta.url));
+ assert.equal(b.toString('ascii',0,4),'RIFF');assert.equal(b.toString('ascii',8,12),'WAVE');
+ assert.equal(b.readUInt16LE(20),1);assert.equal(b.readUInt16LE(22),1);assert.equal(b.readUInt16LE(34),16);
+ assert.equal(b.readUInt32LE(40),b.length-44);assert.ok(b.length<50000);
+ assert.ok((b.length-44)/b.readUInt32LE(28)<2);
 });
 
 test('score cue uses exactly the established full count',()=>{

@@ -1,10 +1,10 @@
-import success from './check-sounds/success.wav?inline';
+import success from './check-sounds/success.mp3?inline';
 import retry from './check-sounds/try-again.wav?inline';
 import type {CheckCue} from './checkSoundPolicy';
 
 const source:Record<CheckCue,string>={success,'try-again':retry};
 
-/** The two original PCM WAV assets are embedded by Vite. Web Audio is
+/** The short licensed MP3 and original PCM WAV are embedded by Vite. Web Audio is
  * unlocked synchronously inside the learner gesture, before asynchronous
  * grading. No external URL, network audio fetch or Supabase call. */
 export function createBrowserCheckSound(){
