@@ -180,3 +180,5 @@ Markdown is the default wherever authored rich text is accepted, without a separ
 - Copy/Move exercise destination dialog uses the same compact searchable folder/document tree styles as Start lesson and homework selection. Open/closed amber folder icons, aligned document icons, material numbers and violet selected row; no separate chevrons or primary-colored material cards. Keep destination section and final action unchanged.
 
 - Copy/Move destination rows use the dialog foreground in dark and light themes. Add section is a compact secondary action beside Destination section; choose a method stage or custom title, without a second modal. Save the new section with the copied/moved exercise only on final confirmation; Cancel makes no changes.
+
+**[#467 release candidate](pp467-release.md)** In live source editing, the existing two-row header and footer each use Cancel and the primary Save and return to lesson action. Pending or unconfirmed saves disable Cancel. Regular Builder actions stay unchanged.
