@@ -50,6 +50,10 @@ BEGIN
  JOIN public.pp518_revealed_reserves r ON r.snapshot_id=p_snapshot_id AND r.block_id=b->>'id'
  WHERE public.pp518_is_reserve(p_body,b);
  IF ids IS NULL THEN RETURN p_body; END IF;
+ -- A receipt identifies exactly one block. Never unhide a sibling with the same ID.
+ IF EXISTS (SELECT 1 FROM jsonb_array_elements(p_body->'blocks') b
+   WHERE b->>'id'=ANY(ids) GROUP BY b->>'id' HAVING count(*)>1)
+ THEN RAISE EXCEPTION 'Ambiguous reserve ID' USING ERRCODE='22023'; END IF;
  SELECT jsonb_agg(CASE WHEN b->>'id'=ANY(ids)
   THEN b||'{"scope":"lesson","hiddenFromStudent":false,"reserveForLesson":false,"reserveRevealedForLesson":true,"joinPrevious":false}'::jsonb
   ELSE b END ORDER BY ord) INTO new_blocks
@@ -151,8 +155,11 @@ BEGIN
  IF s.material_snapshot_id IS DISTINCT FROM p_snapshot_id THEN RAISE EXCEPTION 'Material changed' USING ERRCODE='PT409'; END IF;
  SELECT * INTO STRICT m FROM public.live_material_snapshots WHERE id=p_snapshot_id AND session_id=s.id AND teacher_id=s.teacher_id;
  body:=public.pp467_effective_material(m.id,m.body);
- SELECT b INTO target FROM jsonb_array_elements(body->'blocks') b WHERE b->>'id'=p_block_id;
- IF target IS NULL THEN RAISE EXCEPTION 'Reserve target unavailable' USING ERRCODE='22023'; END IF;
+ BEGIN
+  SELECT b INTO STRICT target FROM jsonb_array_elements(body->'blocks') b WHERE b->>'id'=p_block_id;
+ EXCEPTION WHEN no_data_found OR too_many_rows THEN
+  RAISE EXCEPTION 'Reserve target unavailable' USING ERRCODE='22023';
+ END;
  IF EXISTS(SELECT 1 FROM public.pp518_revealed_reserves WHERE snapshot_id=m.id AND block_id=p_block_id)
   AND target->'reserveRevealedForLesson'='true'::jsonb
  THEN RETURN jsonb_build_object('duplicate',true,'snapshotId',m.id,'body',body); END IF;
