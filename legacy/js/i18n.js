@@ -856,7 +856,13 @@
       "live.continueEditing": "Continue editing",
       "live.newExercisesWillBeAdded": "New visible exercises will be added if the lesson supports additions.",
       "legal.privacy": "Privacy Policy",
-      "legal.terms": "Terms of Service"
+      "legal.terms": "Terms of Service",
+      "builder.reserveTeacherOnly": "Reserve · teacher only",
+      "builder.reservePreviewInclude": "Show to student",
+      "builder.reservePreviewHint": "Simulate including this reserve in the preview workload. The reusable material and student access are unchanged.",
+      "structure.visibilityVisible": "Visible",
+      "structure.visibilityHidden": "Hidden",
+      "structure.visibilityReserve": "Reserve"
     },
     "ru": {
       "navigation.dashboard": "Главная",
@@ -1713,7 +1719,13 @@
       "live.continueEditing": "Продолжить редактирование",
       "live.newExercisesWillBeAdded": "Новые видимые упражнения будут добавлены, если урок поддерживает добавление.",
       "legal.privacy": "Политика конфиденциальности",
-      "legal.terms": "Условия использования"
+      "legal.terms": "Условия использования",
+      "builder.reserveTeacherOnly": "Резерв · только преподавателю",
+      "builder.reservePreviewInclude": "Показать студенту",
+      "builder.reservePreviewHint": "Добавить резерв к расчётному времени предпросмотра. Исходный материал и доступ ученика не меняются.",
+      "structure.visibilityVisible": "Видимое",
+      "structure.visibilityHidden": "Скрытое",
+      "structure.visibilityReserve": "Резерв"
     },
     "pl": {
       "navigation.dashboard": "Pulpit",
@@ -2570,7 +2582,13 @@
       "live.continueEditing": "Kontynuuj edycję",
       "live.newExercisesWillBeAdded": "Nowe widoczne ćwiczenia zostaną dodane, jeśli lekcja obsługuje dodawanie.",
       "legal.privacy": "Polityka prywatności",
-      "legal.terms": "Regulamin"
+      "legal.terms": "Regulamin",
+      "builder.reserveTeacherOnly": "Rezerwa · tylko dla nauczyciela",
+      "builder.reservePreviewInclude": "Pokaż uczniowi",
+      "builder.reservePreviewHint": "Uwzględnij rezerwę w czasie podglądu. Materiał źródłowy i dostęp ucznia pozostają bez zmian.",
+      "structure.visibilityVisible": "Widoczne",
+      "structure.visibilityHidden": "Ukryte",
+      "structure.visibilityReserve": "Rezerwa"
     }
   };
   // END GENERATED SHARED MESSAGES

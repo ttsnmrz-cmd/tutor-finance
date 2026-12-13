@@ -2717,8 +2717,10 @@ function showPublicLessonMaterial(data,studentId,lessonId){
 
  let materialSignature=JSON.stringify([data.session_id,data.snapshot_id,data.snapshot_id?data.status:null,data.plan]);
  let materialContent=JSON.stringify([data.session_id,data.snapshot_id,data.plan]);
+ let mountedSnapshot=data.snapshot_id,mountedSession=data.session_id;
  function mountMaterial(next){
    overlay._classroomCleanup?.();
+   mountedSnapshot=next.snapshot_id;mountedSession=next.session_id;
    if(terminalStatus(next.status))stopLiveReads();
    const calendarLesson=publicStudentLessons.find(row=>String(row.id)===String(lessonId));
    overlay._classroomCleanup=window.mountProfiProfitStudentLesson(host,next.plan,supabaseClient,next.session_id,Number(lessonId),next.snapshot_id,studentId,!!next.snapshot_id&&next.status!=='active',{date:calendarLesson?.date,time:calendarLesson?.time,timezone:calendarLesson?.timezone,duration:calendarLesson?.duration,calendarLessonId:lessonId,sessionStatus:next.status??publicStudentLiveStatuses.get(String(lessonId))?.status},()=>{
@@ -2741,7 +2743,11 @@ function showPublicLessonMaterial(data,studentId,lessonId){
    if(next.status==='completed'&&materialContent===content&&host.querySelector('[data-snapshot-readonly]')){
      materialSignature=signature;stopLiveReads();return;
    }
-   // Do not acknowledge a new revision until pending answers can be retained.
+   // Reserve-only insertion is safe even with pending answers: keep the mounted transport.
+   if(next.status==='active'&&next.snapshot_id&&next.snapshot_id===mountedSnapshot&&next.session_id===mountedSession&&overlay._classroomCleanup?.updateReservePlan?.(next.plan)){
+     materialSignature=signature;materialContent=content;return;
+   }
+   // Do not acknowledge an ordinary revision until pending answers can be retained.
    if(host.querySelector('[data-snapshot-unsaved]'))return false;
    sessionStorage.removeItem('student:'+next.session_id+':exercise');
    mountMaterial(next);

@@ -853,5 +853,11 @@
   "live.continueEditing": "Kontynuuj edycję",
   "live.newExercisesWillBeAdded": "Nowe widoczne ćwiczenia zostaną dodane, jeśli lekcja obsługuje dodawanie.",
   "legal.privacy": "Polityka prywatności",
-  "legal.terms": "Regulamin"
+  "legal.terms": "Regulamin",
+  "builder.reserveTeacherOnly": "Rezerwa · tylko dla nauczyciela",
+  "builder.reservePreviewInclude": "Pokaż uczniowi",
+  "builder.reservePreviewHint": "Uwzględnij rezerwę w czasie podglądu. Materiał źródłowy i dostęp ucznia pozostają bez zmian.",
+  "structure.visibilityVisible": "Widoczne",
+  "structure.visibilityHidden": "Ukryte",
+  "structure.visibilityReserve": "Rezerwa"
 }

@@ -1,0 +1,98 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>#518 Reserve Follow</title><div id="target"></div><output id="result">PENDING</output>
+<script type="module">
+import React,{useState} from 'react';
+import {createRoot} from 'react-dom/client';
+import {ExercisePreview} from '../../src/builder/ExercisePreview.tsx';
+import {setProfiProfitSupabase} from '../../src/supabase.ts';
+import {setLanguage} from '../../src/i18n.ts';
+const role=new URLSearchParams(location.search).get('role'),result=document.querySelector('#result');
+const block=(id,pending=false)=>({id,stage:'s',type:'text',title:id,instructions:'',content:id,items:[],objectives:[],role:'practice',scope:pending?'reserve':'lesson',minutes:5,...(pending?{reserveForLesson:true,hiddenFromStudent:true}:{})});
+const base={schemaVersion:1,title:'Reserve navigation fixture',duration:15,stages:[{id:'s',name:'Practice',homework:false,minutes:15}],blocks:[block('first'),block('skip',true),block('second'),block('optional',true),block('third')]};
+const studentPlan=p=>({...p,blocks:p.blocks.filter(b=>!b.hiddenFromStudent)});
+const reveal=(p,id)=>({...p,duration:p.duration+5,stages:p.stages.map(s=>({...s,minutes:s.minutes+5})),blocks:p.blocks.map(b=>b.id===id?{...b,hiddenFromStudent:false,reserveForLesson:false,reserveRevealedForLesson:true,scope:'lesson',joinPrevious:false}:b)});
+const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+async function until(predicate,message,timeout=9000){const end=Date.now()+timeout;while(Date.now()<end){if(predicate())return;await sleep(35);}throw Error(message);}
+const check=(condition,message)=>{if(!condition)throw Error(message);};
+if(role){
+ setLanguage('en');
+ setProfiProfitSupabase({channel:topic=>parent.fixtureChannel(topic),removeChannel:async channel=>channel.close(),rpc:(name,payload)=>parent.fixtureRpc(role,name,payload)});
+ function App(){
+  const [plan,setPlan]=useState(role==='teacher'?base:studentPlan(base));
+  window.applyFixturePlan=setPlan;
+  return React.createElement(ExercisePreview,{plan,selected:'first',onBack:()=>{},scopeKey:role==='student'?'student:reserve-session:reserve-snapshot:learner':'live-snapshot:reserve-snapshot:learner',studentMode:role==='student',liveSessionId:'reserve-session',onRevealReserve:role==='teacher'?async id=>{setPlan(parent.confirmFixtureReveal(id));}:undefined});
+ }
+ createRoot(document.querySelector('#target')).render(React.createElement(App));
+}else{
+ const channels=new Map(),events=new Map(),dispatches=[];
+ let teacherPlan=base,revision=0,state={answers:{},position:'first',passed:[]};
+ window.confirmFixtureReveal=id=>{teacherPlan=reveal(teacherPlan,id);return teacherPlan;};
+ window.fixtureChannel=topic=>{
+  let callback,subscribed=false;const channel={on(_type,_filter,fn){callback=fn;return this;},subscribe(fn){subscribed=true;if(!channels.has(topic))channels.set(topic,new Set());channels.get(topic).add(this);queueMicrotask(()=>fn?.('SUBSCRIBED'));return this;},receive(message){if(subscribed)queueMicrotask(()=>callback?.({payload:structuredClone(message.payload)}));},close(){subscribed=false;channels.get(topic)?.delete(this);}};return channel;
+ };
+ window.fixtureRpc=async (who,name,p)=>{
+  if(name==='platform_live_topic')return {data:'platform-v1:'+who};
+  if(name==='platform_live_dispatch'){
+   const recipient=who==='teacher'?'student':'teacher',event_id=crypto.randomUUID();
+   const payload={...structuredClone(p.p_payload),role:who,participant:who==='student'?'learner':null,studentId:who==='student'?'learner':null};
+   dispatches.push({who,...payload});events.set(event_id,{recipient,payload});
+   for(const channel of channels.get('platform-v1:'+recipient+':'+p.p_event)||[])channel.receive({payload:{event_id}});
+   return {data:null};
+  }
+  if(name==='platform_live_receive'){const event=events.get(p.p_event_id);return {data:event?.recipient===who?event.payload:null};}
+  if(name==='get_teacher_calendar_session_notes')return {data:{plain:'',html:''}};
+  if(name==='get_snapshot_progress_with_status')return {data:{state:structuredClone(state),revision,status:'active'}};
+  if(name==='save_snapshot_progress'){
+   if(p.p_revision!==revision)return {error:{code:'PT409'}};
+   const next=structuredClone(p.p_state);
+   if(who==='teacher'){next.position=state.position;next.passed=state.passed;}
+   state=next;revision++;return {data:revision};
+  }
+  throw Error('Unexpected RPC '+name);
+ };
+ const frame=who=>{const el=document.createElement('iframe');el.width='800';el.height='500';el.src=location.pathname+'?role='+who+(who==='student'?'&token=test-token':'');document.body.append(el);return el;};
+ const teacher=frame('teacher'),student=frame('student'),doc=f=>f.contentDocument;
+ const current=f=>doc(f).querySelector('[data-preview-element]')?.getAttribute('data-preview-element');
+ const step=(f,index)=>doc(f).querySelectorAll('.mb-preview-progress button')[index];
+ const follow=()=>doc(teacher).querySelector('[data-lesson-follow]');
+ const sent=id=>dispatches.filter(e=>e.who==='teacher'&&e.type==='teacher-position'&&e.exerciseId===id);
+ try{
+  await until(()=>current(teacher)==='first'&&current(student)==='first'&&follow(),'both live views did not hydrate');
+  follow().click();
+  await until(()=>follow()?.getAttribute('aria-pressed')==='true','could not enable Follow');
+  step(teacher,1).click();
+  await until(()=>current(teacher)==='skip','teacher could not visit pending reserve');
+  await sleep(250);
+  check(current(student)==='first'&&sent('skip').length===0,'pending reserve leaked a navigation command');
+  step(teacher,2).click();
+  await until(()=>current(student)==='second','Follow was lost while skipping pending reserve');
+  await until(()=>follow()?.getAttribute('aria-pressed')==='true','Follow state not retained');
+  follow().click();
+  await until(()=>follow()?.getAttribute('aria-pressed')==='false','could not disable Follow');
+  step(teacher,3).click();
+  await until(()=>current(teacher)==='optional','second reserve missing');
+  check(current(student)==='second'&&sent('optional').length===0,'unrevealed target navigated');
+  doc(teacher).querySelector('.mb-reserve-preview-include').click();
+  await until(()=>sent('optional').some(e=>e.reserveReveal===true),'confirmed reveal did not automatically bring student');
+  await sleep(200); // The broadcast deliberately precedes the material update.
+  check(current(student)==='second'&&!doc(student).querySelector('[data-preview-element="optional"]'),'student navigated before material authorization');
+  student.contentWindow.applyFixturePlan(studentPlan(teacherPlan));
+  await until(()=>current(student)==='optional','early reveal navigation was lost before material arrived');
+  await until(()=>follow()?.getAttribute('aria-pressed')==='true','reveal did not enable Follow');
+  step(teacher,4).click();
+  await until(()=>current(student)==='third','Follow after reveal did not advance to ordinary exercise');
+  // A later teacher command cancels an early reveal navigation, rather than
+  // jumping back when the delayed material finally arrives.
+  step(teacher,1).click();
+  await until(()=>current(teacher)==='skip','first reserve unavailable');
+  doc(teacher).querySelector('.mb-reserve-preview-include').click();
+  await until(()=>sent('skip').some(e=>e.reserveReveal===true),'second reveal command missing');
+  step(teacher,4).click();
+  await until(()=>sent('third').length>=2,'superseding navigation missing');
+  await sleep(150);
+  student.contentWindow.applyFixturePlan(studentPlan(teacherPlan));
+  await until(()=>doc(student).querySelectorAll('.mb-preview-progress button').length===10,'second material update missing');
+  check(current(student)==='third','stale reveal command overrode newer navigation');
+  result.textContent='PASS automatic Bring after reveal, early event, Follow across skip, superseding navigation';
+ }catch(error){result.textContent='FAIL '+error.message;}
+}
+</script>

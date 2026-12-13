@@ -853,5 +853,11 @@
   "live.continueEditing": "Продолжить редактирование",
   "live.newExercisesWillBeAdded": "Новые видимые упражнения будут добавлены, если урок поддерживает добавление.",
   "legal.privacy": "Политика конфиденциальности",
-  "legal.terms": "Условия использования"
+  "legal.terms": "Условия использования",
+  "builder.reserveTeacherOnly": "Резерв · только преподавателю",
+  "builder.reservePreviewInclude": "Показать студенту",
+  "builder.reservePreviewHint": "Добавить резерв к расчётному времени предпросмотра. Исходный материал и доступ ученика не меняются.",
+  "structure.visibilityVisible": "Видимое",
+  "structure.visibilityHidden": "Скрытое",
+  "structure.visibilityReserve": "Резерв"
 }

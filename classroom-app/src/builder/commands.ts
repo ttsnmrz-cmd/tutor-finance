@@ -5,6 +5,7 @@ import {blankColumns,blankColumnWord} from './ColumnsExercise';
 import {blankStatement} from './TrueFalseExercise';
 import {isImageGap,isVocabularyList,isMultipleChoice,isInlineChoice,isColumns,isSentence,isTypedGap,isLetters,isGallery,isImageLabeling,blankChoiceQuestion,type BuilderExerciseType} from './choiceData';
 import type {Block,Plan,Stage} from '../planning/model';
+import {transferVisibility} from '../planning/reservePreview';
 
 export function addSection(plan:Plan,name:string,homework=name.trim().toLowerCase()==='homework'):{plan:Plan;section:Stage}{
  const section:Stage={id:crypto.randomUUID(),name,purpose:'',minutes:0,notes:'',reflection:false,homework};
@@ -23,7 +24,7 @@ export function copyExercise(plan:Plan,id:string,title:string):{plan:Plan;block:
 }
 // A transferred copy belongs to its destination section, never the source scope.
 export function copyExerciseToStage(original:Block,stage:Stage):Block{
- const copied={...structuredClone(original),id:crypto.randomUUID(),stage:stage.id,scope:(stage.homework?'homework':'lesson') as Block['scope'],joinPrevious:false};
+ const copied={...structuredClone(original),id:crypto.randomUUID(),stage:stage.id,...transferVisibility(original,stage.homework),joinPrevious:false};
  return copied;
 }
 export function moveExercise(plan:Plan,id:string,stage:string,before?:string):Plan{
@@ -34,7 +35,7 @@ export function moveExercise(plan:Plan,id:string,stage:string,before?:string):Pl
  let index=blocks.length;
  if(before){index=blocks.findIndex(b=>b.id===before&&b.stage===stage);if(index<0)throw Error('Invalid move destination.');}
  else{for(let i=blocks.length-1;i>=0;i--)if(blocks[i].stage===stage){index=i+1;break;}}
- blocks.splice(index,0,{...block,stage,scope:plan.stages.find(s=>s.id===stage)?.homework?'homework':'lesson'});return {...plan,blocks};
+ blocks.splice(index,0,{...block,stage,...transferVisibility(block,!!plan.stages.find(s=>s.id===stage)?.homework)});return {...plan,blocks};
 }
 export function reorderSection(plan:Plan,id:string,before?:string):Plan{
  if(id===before)return plan;
@@ -75,7 +76,7 @@ export function deleteSection(plan:Plan,id:string,destination?:string,deleteCont
  const contents=plan.blocks.filter(b=>b.stage===id);
  if(contents.length&&!target&&!deleteContents)throw Error('Choose a destination or confirm deletion of exercises.');
  const remaining=plan.blocks.filter(b=>b.stage!==id);
- const moved=target?contents.map((b,i)=>({...b,stage:target.id,scope:(target.homework?'homework':'lesson') as Block['scope'],joinPrevious:i===0?false:(b as Block&{joinPrevious?:boolean}).joinPrevious})):[];
+ const moved=target?contents.map((b,i)=>({...b,stage:target.id,...transferVisibility(b,target.homework),joinPrevious:i===0?false:(b as Block&{joinPrevious?:boolean}).joinPrevious})):[];
  return {...plan,stages:plan.stages.filter(s=>s.id!==id),blocks:[...remaining,...moved]};
 }
 

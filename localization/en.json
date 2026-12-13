@@ -853,5 +853,11 @@
   "live.continueEditing": "Continue editing",
   "live.newExercisesWillBeAdded": "New visible exercises will be added if the lesson supports additions.",
   "legal.privacy": "Privacy Policy",
-  "legal.terms": "Terms of Service"
+  "legal.terms": "Terms of Service",
+  "builder.reserveTeacherOnly": "Reserve · teacher only",
+  "builder.reservePreviewInclude": "Show to student",
+  "builder.reservePreviewHint": "Simulate including this reserve in the preview workload. The reusable material and student access are unchanged.",
+  "structure.visibilityVisible": "Visible",
+  "structure.visibilityHidden": "Hidden",
+  "structure.visibilityReserve": "Reserve"
 }
