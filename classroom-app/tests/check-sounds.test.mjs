@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {checkSoundsAllowed,cueForGrade,cueForScore,checkAnswerSignature,confirmedSnapshotCheck,createCheckSoundController} from '../src/builder/checkSoundPolicy.ts';
+import {checkSoundsAllowed,cueForGrade,cueForScore,checkAnswerSignature,confirmedSnapshotCheck,createCheckSoundController,readCheckSoundEvent} from '../src/builder/checkSoundPolicy.ts';
 import {readFileSync} from 'node:fs';
 
 test('only editable Kids student view with sound enabled is eligible',()=>{
@@ -63,4 +63,19 @@ test('legacy snapshot cue requires a matching confirmed Check baseline',()=>{
  assert.equal(confirmedSnapshotCheck({...local,'a:checked':true},'a',signature),true);
  assert.equal(confirmedSnapshotCheck({...local,'a:imageGapChecked':true},'a',signature),true);
  assert.equal(confirmedSnapshotCheck({'a:answers':{0:'eat'},'a:checked':true},'a',signature),false);
+});
+
+test('muting local playback does not suppress confirmed peer feedback',()=>{
+ let muted=true;const local=[],peer=[];
+ const c=createCheckSoundController({prepare(){},play:cue=>local.push(cue)},()=>!muted,(cue,block)=>peer.push([cue,block]),()=>true);
+ c.begin('a').finish('success');assert.deepEqual(local,[]);assert.deepEqual(peer,[['success','a']]);
+ muted=false;c.begin('a').finish('try-again');assert.deepEqual(local,['try-again']);assert.deepEqual(peer,[['success','a'],['try-again','a']]);
+ const pending=c.begin('b');c.invalidate();pending.finish('success');assert.equal(peer.length,2);
+});
+test('peer cue is fresh, typed and consumed once',()=>{
+ const seen=new Set(),now=100000,event={id:'12345678-1234-1234-1234-123456789012',block:'a',cue:'success',at:now};
+ assert.equal(readCheckSoundEvent({...event,cue:'other'},now,seen),null);
+ assert.equal(readCheckSoundEvent({...event,at:now-11000},now,seen),null);
+ assert.deepEqual(readCheckSoundEvent(event,now,seen),event);
+ assert.equal(readCheckSoundEvent(event,now,seen),null);
 });

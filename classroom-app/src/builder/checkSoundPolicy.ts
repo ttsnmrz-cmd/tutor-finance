@@ -2,8 +2,8 @@
 export type CheckCue='success'|'try-again';
 export type CheckUnit='correct'|'incorrect'|'empty';
 
-export function checkSoundsAllowed(age:string|undefined,student:boolean,readOnly:boolean,muted:boolean){
- return age==='Kids'&&student&&!readOnly&&!muted;
+export function checkSoundsAllowed(age:string|undefined,eligibleRole:boolean,readOnly:boolean,muted:boolean){
+ return age==='Kids'&&eligibleRole&&!readOnly&&!muted;
 }
 
 /** Call with the complete existing grade, never inferred DOM marks or a partial response. */
@@ -19,21 +19,22 @@ type Attempt={finish:(cue:CheckCue|null)=>void;cancel:()=>void};
 /** A ticket belongs to one explicit local Check. A newer action or invalidation
  * (navigation, editing, unmount, mute) must cancel the old ticket.
  * No ticket is persisted or reconstructed from synchronized/restored grades. */
-export function createCheckSoundController(player:Player,allowed:()=>boolean){
+export function createCheckSoundController(player:Player,allowed:()=>boolean,onConfirmed?:(cue:CheckCue,block?:string)=>void,eligible:()=>boolean=allowed){
  let generation=0;
- function isAllowed(){try{return allowed();}catch{return false;}}
+ function permitted(test:()=>boolean){try{return test();}catch{return false;}}
  return {
-  begin():Attempt{
+  begin(block?:string):Attempt{
    const id=++generation;
    let finished=false;
-   const enabled=isAllowed();
-   if(enabled)try{player.prepare();}catch{/* Sound is optional. */}
+   const enabled=permitted(eligible),local=enabled&&permitted(allowed);
+   if(local)try{player.prepare();}catch{/* Sound is optional. */}
    return {
     finish(cue){
      if(finished)return;
      finished=true;
-     if(!enabled||id!==generation||!cue||!isAllowed())return;
-     try{void Promise.resolve(player.play(cue)).catch(()=>{});}catch{/* Never block Check. */}
+     if(!enabled||id!==generation||!cue||!permitted(eligible))return;
+     try{onConfirmed?.(cue,block);}catch{/* Peer feedback is optional. */}
+     if(local&&permitted(allowed))try{void Promise.resolve(player.play(cue)).catch(()=>{});}catch{/* Never block Check. */}
     },
     cancel(){finished=true;}
    };
@@ -62,4 +63,17 @@ export function checkAnswerSignature(values:Record<string,unknown>,block:string)
 /** Snapshot fallback: use only an already confirmed, unchanged Check state. */
 export function confirmedSnapshotCheck(values:Record<string,unknown>|null,block:string,signature:string){
  return !!values&&(values[block+':checked']===true||values[block+':imageGapChecked']===true)&&checkAnswerSignature(values,block)===signature;
+}
+
+// Ephemeral audio-only envelope inside the existing authorized, targeted
+// live-answer channel. It is not a persisted answer or a grade authority.
+export const CHECK_SOUND_EVENT_KEY='__pp_check_sound_v1';
+export type CheckSoundEvent={id:string;block:string;cue:CheckCue;at:number};
+export function readCheckSoundEvent(value:unknown,now:number,seen:Set<string>):CheckSoundEvent|null{
+ if(!value||typeof value!=='object')return null;
+ const v=value as Partial<CheckSoundEvent>;
+ if(typeof v.id!=='string'||v.id.length!==36||typeof v.block!=='string'||!v.block||v.block.length>128||
+  (v.cue!=='success'&&v.cue!=='try-again')||typeof v.at!=='number'||!Number.isFinite(v.at)||Math.abs(now-v.at)>10000||seen.has(v.id))return null;
+ seen.add(v.id);if(seen.size>256)seen.delete(seen.values().next().value!);
+ return v as CheckSoundEvent;
 }

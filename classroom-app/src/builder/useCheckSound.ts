@@ -15,7 +15,7 @@ export function useCheckSound(block:string){
  useLayoutEffect(()=>()=>{pending.current?.cancel();pending.current=null;},[block]);
  function begin(){
   pending.current?.cancel();
-  const ticket=context?.checkSound?.begin()??null;
+  const ticket=context?.checkSound?.begin(block)??null;
   pending.current=ticket;
   return ticket;
  }
