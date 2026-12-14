@@ -1,0 +1,56 @@
+<!doctype html><html lang="en" data-theme="light"><meta charset="utf-8"><title>Structure whole-panel reorder</title><div id="target" class="mb-builder" style="width:330px"></div><output id="result">PENDING</output>
+<script type="module">
+import React,{useState} from 'react';
+import {createRoot} from 'react-dom/client';
+import {flushSync} from 'react-dom';
+import {MaterialStructure} from '../../src/builder/MaterialStructure.tsx';
+import {blankPlan} from '../../src/planning/model.ts';
+import {moveExercise,reorderSection} from '../../src/builder/commands.ts';
+import '../../src/builder/builder.css';
+const host=document.querySelector('#target'),check=(v,m)=>{if(!v)throw Error(m)},sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const base=blankPlan(),st=base.stages[0];
+base.stages=[{...st,id:'s1',name:'First stage'},{...st,id:'s2',name:'Second stage'},{...st,id:'s3',name:'Third stage'}];
+base.blocks=[['a','s1'],['b','s1'],['c','s2']].map(([id,stage])=>({id,stage,type:'text',title:'Exercise '+id,content:'Read this.',instructions:'',items:[],objectives:[],role:'practice',scope:'lesson',minutes:1}));
+let changes=0,selects=0,sections=0;
+function App(){
+ const [plan,setPlan]=useState(base),[active,setActive]=useState(''),[section,setSection]=useState('s1'),[collapsed,setCollapsed]=useState(new Set()),[menu,setMenu]=useState(null);
+ return React.createElement(MaterialStructure,{plan,active,section,collapsed,menu,onMenu:setMenu,onToggle:id=>setCollapsed(old=>{const n=new Set(old);n.has(id)?n.delete(id):n.add(id);return n}),onSelect:b=>{selects++;setActive(b.id);setSection(b.stage)},onSection:id=>{sections++;setSection(id);setActive('')},onDrop:(d,target,before)=>{changes++;setPlan(old=>d.kind==='section'?reorderSection(old,d.id,target):moveExercise(old,d.id,target,before))},onRename:()=>{},onEditPrompts:()=>{},onAddSection:()=>{},onAddExercise:()=>{},onCopy:()=>{},onMove:()=>{},onDelete:()=>{},onVisibilityChange:()=>{},onAssignHomework:()=>{}});
+}
+const root=createRoot(host);flushSync(()=>root.render(React.createElement(App)));
+const row=id=>host.querySelector('[data-structure-drag-id="'+id+'"]');
+const list=host.querySelector('.mb-structure-list');list.style.maxHeight='none';
+const order=()=>[...host.querySelectorAll('.mb-section-row')].map(e=>e.dataset.mbStage).join(',');
+const exerciseOrder=stage=>[...host.querySelectorAll('.mb-structure-exercise[data-mb-stage="'+stage+'"]')].map(e=>e.dataset.mbBlock).join(',');
+function point(el){const r=el.getBoundingClientRect();return [r.left+Math.min(40,r.width/2),r.top+r.height/2]}
+function mouse(el,type,x,y){const e=new PointerEvent(type,{bubbles:true,cancelable:true,isPrimary:true,pointerType:'mouse',pointerId:1,button:0,buttons:type==='pointerup'?0:1,clientX:x,clientY:y});el.dispatchEvent(e);return e}
+function touch(el,type,x,y){const t=new Touch({identifier:4,target:el,clientX:x,clientY:y}),e=new TouchEvent(type,{bubbles:true,cancelable:true,touches:type==='touchend'?[]:[t],changedTouches:[t]});el.dispatchEvent(e);return e}
+function click(el){const e=new MouseEvent('click',{bubbles:true,cancelable:true,detail:1});el.dispatchEvent(e);return e}
+async function drag(from,to,isTouch=false){
+ const el=row(from),button=el.querySelector('.mb-select-exercise,.mb-select-section'),target=row(to),[sx,sy]=point(button),[x,y]=point(target);
+ if(isTouch){touch(button,'touchstart',sx,sy);await sleep(420);check(el.dataset.structureDragging==='true','hold failed');flushSync(()=>touch(button,'touchmove',x,y));}
+ else{mouse(button,'pointerdown',sx,sy);check(!el.dataset.structureDragging,'pointerdown immediately activated drag');flushSync(()=>mouse(button,'pointermove',x,y));}
+ check(target.dataset.dropTarget==='true','insertion marker missing '+from+' -> '+to);
+ flushSync(()=>isTouch?touch(button,'touchend',x,y):mouse(button,'pointerup',x,y));
+ check(click(button).defaultPrevented,'post-drag click not suppressed');
+ check(!host.querySelector('[data-structure-dragging]'),'drag state not cleared');
+}
+try{
+ check(!host.querySelector('.mb-drag'),'visible grips remain');
+ check(row('exercise:a').querySelector('.mb-select-exercise span').textContent==='1.','exercise numbers changed');
+ const a=row('exercise:a').querySelector('.mb-select-exercise'),[ax,ay]=point(a);
+ mouse(a,'pointerdown',ax,ay);mouse(a,'pointerup',ax,ay);flushSync(()=>click(a));check(selects===1&&changes===0,'normal click lost');
+ const chevron=row('section:s1').querySelector('.mb-chevron'),[cx,cy]=point(chevron);
+ mouse(chevron,'pointerdown',cx,cy);mouse(chevron,'pointermove',cx,cy+100);mouse(chevron,'pointerup',cx,cy+100);flushSync(()=>click(chevron));check(!row('exercise:a')&&changes===0,'section chevron started drag or failed collapse');flushSync(()=>click(chevron));check(!!row('exercise:a'),'section expand failed');
+ const more=row('section:s2').querySelector('.mb-more'),[mx,my]=point(more);
+ mouse(more,'pointerdown',mx,my);mouse(more,'pointermove',mx,my+80);mouse(more,'pointerup',mx,my+80);flushSync(()=>click(more));check(document.querySelector('.mb-structure-floating-menu')&&changes===0,'menu started drag or failed open');flushSync(()=>click(more));
+ await drag('exercise:b','exercise:a');check(exerciseOrder('s1')==='b,a'&&selects===1,'exercise reorder failed or selected unexpectedly');
+ await drag('section:s3','section:s1');check(order()==='s3,s1,s2'&&sections===0,'section reorder failed');
+ await drag('exercise:a','exercise:c',true);check(exerciseOrder('s2')==='a,c','cross-section touch reorder failed');
+ const b=row('exercise:b'),[bx,by]=point(b);touch(b,'touchstart',bx,by);const swipe=touch(b,'touchmove',bx,by+40);await sleep(420);check(!swipe.defaultPrevented&&!b.dataset.structureDragging,'ordinary swipe captured');touch(b,'touchend',bx,by+40);
+ const count=changes,source=row('exercise:c'),[sx,sy]=point(source);mouse(source,'pointerdown',sx,sy);flushSync(()=>mouse(source,'pointermove',sx+10,sy+10));flushSync(()=>mouse(source,'pointerup',innerWidth-1,innerHeight-1));click(source);check(changes===count,'outside drop mutated plan');
+ const key=(id,key)=>flushSync(()=>row(id).querySelector('.mb-select-exercise,.mb-select-section').dispatchEvent(new KeyboardEvent('keydown',{key,altKey:true,bubbles:true,cancelable:true})));
+ key('section:s3','ArrowDown');check(order()==='s1,s3,s2','keyboard section reorder failed');
+ key('exercise:c','ArrowUp');check(exerciseOrder('s2')==='c,a','keyboard exercise reorder failed');
+ document.querySelector('#result').textContent='PASS whole-panel exercise and section reorder, normal clicks, disclosure, menus, touch hold/swipe, cancel and keyboard';
+}catch(e){document.querySelector('#result').textContent='FAIL '+e.message}
+</script></html>

@@ -6,14 +6,6 @@
 }
 .mb-builder .mb-structure-heading .mb-add-section:hover,
 .mb-builder .mb-structure-heading .mb-add-section:focus-visible{border-color:var(--purple);background:var(--card)}
-.mb-builder .mb-structure .mb-drag{
- flex:0 0 18px;width:18px;min-width:18px;min-height:30px;padding:0;
- display:grid;place-items:center;cursor:grab;touch-action:none;
- border:0;background:transparent;color:var(--muted);opacity:.55;
-}
-.mb-builder .mb-structure .mb-drag:hover,
-.mb-builder .mb-structure .mb-drag:focus-visible{opacity:1;color:var(--purple)}
-.mb-builder .mb-structure .mb-drag:active{cursor:grabbing}
 .mb-builder .mb-structure-exercise{margin-left:12px}
 .mb-builder .mb-structure-exercise[data-drop-target="true"]{
  outline:2px solid var(--purple);outline-offset:-1px;background:var(--soft);
@@ -48,16 +40,6 @@
 html[data-theme="dark"] .mb-builder .mb-structure .mb-menu{background:var(--pp-raised,#30283b)!important;}
 .mb-builder .mb-hidden-eye{display:inline-flex;align-items:center;justify-content:center;flex:0 0 18px;font-size:13px;color:var(--muted)}
 .mb-builder .mb-structure-exercise.mb-hidden-exercise .mb-select-exercise{color:var(--muted)}
-
-/* Keep the drag hit area stable, reveal the grip only on hover/focus. */
-@media (hover:hover) and (pointer:fine){
- .mb-builder .mb-structure .mb-drag{opacity:0;transition:opacity .15s ease,color .15s ease}
- .mb-builder .mb-structure .mb-section-row:hover .mb-drag,
- .mb-builder .mb-structure .mb-structure-exercise:hover .mb-drag,
- .mb-builder .mb-structure .mb-drag:hover,
- .mb-builder .mb-structure .mb-drag:focus-visible,
- .mb-builder .mb-structure .mb-drag:active{opacity:1}
-}
 
 /* Explicit insertion marker above the target row, including active exercises. */
 .mb-builder .mb-structure :is(.mb-structure-exercise,.mb-section-row)[data-drop-target="true"] {
@@ -106,3 +88,15 @@ html[data-theme] body .mb-structure-floating-menu>button.mb-visibility-option{di
 .mb-structure-floating-menu .mb-visibility-option>span:first-of-type{flex:1;min-width:0;white-space:normal;overflow-wrap:anywhere}
 .mb-structure-floating-menu .mb-visibility-option>.mb-visibility-check{flex:0 0 14px;text-align:center;margin-inline-start:4px}
 .mb-structure-floating-menu .mb-visibility-option[aria-checked=true]{font-weight:700}
+
+/* Whole-row reorder, without a dedicated grip. The selection buttons and
+   section chevron still receive ordinary clicks. Touch swipes stay native. */
+.mb-builder .mb-structure [data-structure-drag-id]{
+ cursor:grab;user-select:none;-webkit-touch-callout:none;touch-action:pan-y;
+}
+.mb-builder .mb-structure [data-structure-drag-id] :is(.mb-select-exercise,.mb-select-section){cursor:grab;}
+.mb-builder .mb-structure [data-structure-drag-id] :is(.mb-more,.mb-chevron,.pp-exchange-warning){cursor:pointer;}
+.mb-builder .mb-structure [data-structure-dragging=true]{opacity:.65;cursor:grabbing;}
+.mb-builder .mb-structure [data-structure-dragging=true] :is(.mb-select-exercise,.mb-select-section){cursor:grabbing;}
+.mb-builder .mb-structure .mb-section-row[data-structure-drag-id]{padding-inline-start:6px;}
+.mb-builder .mb-structure .mb-structure-exercise[data-structure-drag-id]{padding-inline-start:8px;}
