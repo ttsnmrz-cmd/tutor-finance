@@ -1607,26 +1607,67 @@ async function openNativeHomeworkReview(studentId,assignmentId){
  const d=document.createElement('dialog');d.className='app-card';d.style.width='calc(100vw - 24px)';
  const title=document.createElement('h2');title.textContent=tr('Homework review','Проверка домашней работы');
  const close=document.createElement('button');close.type='button';close.className='pp-student-return';close.textContent=tr('Close','Закрыть');close.onclick=()=>d.close();
- const host=document.createElement('div');host.className='pp-homework-content';host.textContent=tr('Loading…','Загрузка…');
+ const host=document.createElement('div');host.className='pp-homework-content';
  const status=document.createElement('p');status.className='pp-homework-review-status';status.setAttribute('role','status');
  const msg=(id,en,ru)=>window.ppSharedMessage?.(id)??tr(en,ru);
+ const message=document.createElement('p');message.setAttribute('role','status');
+ const showMessage=(text,error=false)=>{message.hidden=false;message.setAttribute('role',error?'alert':'status');message.textContent=text;};
+ const renderError=()=>showMessage(msg('homework.classroomUnavailable','Could not display homework. Refresh the page.','Не удалось показать задание. Обновите страницу.'),true);
+ showMessage(msg('common.loading','Loading…','Загрузка…'));
  const actions=document.createElement('div');actions.className='pp-homework-review-actions';
  const accept=document.createElement('button'),sendBack=document.createElement('button');
  for(const b of [accept,sendBack]){b.type='button';b.className='native-add-button';b.disabled=true;}
  accept.textContent=msg('homework.markReviewed','Mark as reviewed','Принять работу');sendBack.textContent=msg('homework.returnCorrection','Return for correction','Вернуть на исправление');
  const header=document.createElement('header');header.style.cssText='display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px';title.style.cssText='margin:0;min-width:0;font-size:18px;font-weight:700';close.style.cssText='flex:none;margin:0';header.append(title,actions,status);
- const style=document.createElement('style');style.textContent='.pp-homework-review .mb-preview-top{display:none!important}.pp-homework-review .mb-preview-workspace{padding-top:0!important;margin-top:0!important}.pp-homework-review .mb-student-preview{padding:0!important;min-height:0!important;gap:0!important}';
- d.classList.add('pp-homework-review');header.className='pp-homework-heading';actions.append(close,sendBack,accept);d.append(style,header,host);document.body.append(d);
- let cleanup;d.addEventListener('close',()=>{cleanup?.();d.remove();},{once:true});d.showModal();
+ const style=document.createElement('style');style.textContent='.pp-homework-review .mb-homework-readonly,.pp-homework-review .mb-preview-top{display:none!important}.pp-homework-review .mb-preview-workspace{padding-top:0!important;margin-top:0!important}.pp-homework-review .mb-student-preview{padding:0!important;min-height:0!important;gap:0!important}';
+ d.classList.add('pp-homework-review');header.className='pp-homework-heading';actions.append(close,sendBack,accept);d.append(style,header,message,host);document.body.append(d);
+ let cleanup,observer,waitTimer;d.addEventListener('close',()=>{clearTimeout(waitTimer);observer?.disconnect();cleanup?.();d.remove();},{once:true});d.showModal();
  try{
   const rows=await db('/homework_assignments?select=id,title,status,material_snapshot,answers,teacher_feedback&student_id=eq.'+encodeURIComponent(studentId)+'&id=eq.'+encodeURIComponent(assignmentId),{headers});
-  const row=rows?.[0];if(!row)throw Error(tr('Homework not found','Задание не найдено'));if(!d.isConnected)return;
+  const row=rows?.[0];if(!row)throw Error(tr('Homework not found','Задание не найдено'));if(!d.open)return;
   title.textContent=row.title+' › '+tr('Homework review','Проверка домашней работы');
   const canAccept=row.status==='submitted',canReturn=['submitted','reviewed'].includes(row.status);
   accept.disabled=!canAccept;sendBack.disabled=!canReturn;accept.hidden=!canAccept;sendBack.hidden=!canReturn;
-  const plan={...row.material_snapshot,stages:row.material_snapshot.stages.map(s=>({...s,homework:false}))};
+  const states={assigned:['homework.assigned','Assigned','Назначено'],in_progress:['homework.inProgress','In progress','В работе'],submitted:['homework.submitted','Submitted','Сдано']};
+  const state=states[row.status];
+  if(state){const badge=document.createElement('span');badge.className='pp-homework-review-state';badge.textContent=msg(...state);title.after(badge);}
+  const snapshot=row.material_snapshot;
+  const empty=()=>showMessage(msg('homework.reviewEmpty','This assignment has no exercises.','В задании нет упражнений.'));
+  if(!Array.isArray(snapshot?.stages)){renderError();return;}
+  if(snapshot.stages.length===0&&snapshot.blocks==null){empty();return;}
+  if(!Array.isArray(snapshot.blocks)){renderError();return;}
+  const plan={...snapshot,stages:snapshot.stages.map(stage=>({...stage,homework:false}))};
+  const hasExercise=plan.blocks.some(block=>block&&!block.hiddenFromStudent&&
+   (block.scope!=='homework'||plan.stages.some(stage=>stage.id===block.stage)));
+  if(!hasExercise){empty();return;}
   let attempts=0;
-  function mount(){if(!host.isConnected)return;if(typeof window.mountProfiProfitHomework==='function'){host.replaceChildren();cleanup=window.mountProfiProfitHomework(host,plan,supabaseClient,{id:'review:'+row.id,answers:row.answers||{},readOnly:true,onChange:()=>{}});}else if(++attempts<30)setTimeout(mount,300);else host.textContent=tr('Classroom unavailable','Редактор недоступен');}
+  function mount(){
+   if(!d.open)return;
+   if(typeof window.mountProfiProfitHomework!=='function'){
+    if(++attempts<30)waitTimer=setTimeout(mount,300);
+    else renderError();
+    return;
+   }
+   observer=new MutationObserver(()=>{
+    if(host.querySelector('[data-preview-element]')){
+     clearTimeout(waitTimer);
+     message.hidden=true;
+    }else{
+     clearTimeout(waitTimer);
+     waitTimer=setTimeout(renderError,3000);
+    }
+   });
+   observer.observe(host,{childList:true,subtree:true});
+   waitTimer=setTimeout(renderError,3000);
+   try{
+    cleanup=window.mountProfiProfitHomework(host,plan,supabaseClient,{id:'review:'+row.id,answers:row.answers||{},readOnly:true,onChange:()=>{}});
+   }catch(error){
+    clearTimeout(waitTimer);
+    observer.disconnect();
+    console.error('Homework review could not render',error);
+    renderError();
+   }
+  }
   mount();
   let busy=false;
   d.addEventListener('cancel',e=>{if(busy)e.preventDefault();});
@@ -1668,5 +1709,5 @@ async function openNativeHomeworkReview(studentId,assignmentId){
    send.onclick=()=>{if(input.value.trim())void submit(input.value.trim());};
    popup.showModal();input.focus();
   };
- }catch(e){host.textContent=String(e.message||e);}
+ }catch(e){showMessage(String(e.message||e),true);}
 }

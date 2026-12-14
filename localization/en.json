@@ -863,5 +863,6 @@
   "homework.telegram.label": "Homework on Telegram",
   "homework.telegram.auto": "Profile language",
   "homework.telegram.off": "Off",
-  "homework.telegram.saved": "Telegram settings saved"
+  "homework.telegram.saved": "Telegram settings saved",
+  "homework.reviewEmpty": "This assignment has no exercises."
 }

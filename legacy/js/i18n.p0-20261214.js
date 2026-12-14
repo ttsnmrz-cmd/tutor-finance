@@ -866,7 +866,8 @@
       "homework.telegram.label": "Homework on Telegram",
       "homework.telegram.auto": "Profile language",
       "homework.telegram.off": "Off",
-      "homework.telegram.saved": "Telegram settings saved"
+      "homework.telegram.saved": "Telegram settings saved",
+      "homework.reviewEmpty": "This assignment has no exercises."
     },
     "ru": {
       "navigation.dashboard": "Главная",
@@ -1733,7 +1734,8 @@
       "homework.telegram.label": "Домашние задания в Telegram",
       "homework.telegram.auto": "Язык профиля",
       "homework.telegram.off": "Отключить",
-      "homework.telegram.saved": "Настройки Telegram сохранены"
+      "homework.telegram.saved": "Настройки Telegram сохранены",
+      "homework.reviewEmpty": "В задании нет упражнений."
     },
     "pl": {
       "navigation.dashboard": "Pulpit",
@@ -2600,7 +2602,8 @@
       "homework.telegram.label": "Prace domowe w Telegramie",
       "homework.telegram.auto": "Język profilu",
       "homework.telegram.off": "Wyłącz",
-      "homework.telegram.saved": "Zapisano ustawienia Telegrama"
+      "homework.telegram.saved": "Zapisano ustawienia Telegrama",
+      "homework.reviewEmpty": "To zadanie nie zawiera ćwiczeń."
     }
   };
   // END GENERATED SHARED MESSAGES
