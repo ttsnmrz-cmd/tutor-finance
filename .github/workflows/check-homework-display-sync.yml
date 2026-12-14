@@ -1,0 +1,28 @@
+name: Check homework display sync SQL
+on:
+  pull_request:
+    paths:
+      - 'legacy/supabase/drafts/20261201_homework_display_sync.sql'
+      - 'tests/sql/homework-display-sync.sql'
+      - '.github/workflows/check-homework-display-sync.yml'
+jobs:
+  homework-display-sql:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: test-only
+          POSTGRES_DB: homework_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: psql -h 127.0.0.1 -U postgres -d homework_test -f tests/sql/homework-display-sync.sql
+        env:
+          PGPASSWORD: test-only
