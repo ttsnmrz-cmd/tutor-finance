@@ -65,8 +65,11 @@
     const header=d.querySelector('.pp-student-live-header');assert(w.getComputedStyle(header).display!=='grid',tag+' tablet retains existing learner header');
    }
   }else if(role!=='student'){assert(w.getComputedStyle(d.querySelector('.mb-preview-controls')).display!=='contents',tag+' desktop toolbar unchanged');assert(w.getComputedStyle(d.querySelector('.mb-mobile-tools-toggle')).display==='none',tag+' no desktop disclosure');const follow=d.querySelector('[data-lesson-follow]');follow.classList.add('mb-mobile-follow-unavailable');follow.disabled=true;assert(w.getComputedStyle(follow).display==='none',tag+' unavailable Follow leaked to desktop');}
+  // Body insets are compact through 700px; the two-column action
+  // grid is a separate, phone-only breakpoint at 430px.
+  if(width<=700)assert(style.marginLeft==='4px'&&style.paddingLeft==='8px',tag+' compact body inset');
+  else assert(style.marginLeft!=='4px',tag+' mobile inset leaked to desktop');
   if(width<=430){
-   assert(style.marginLeft==='4px'&&style.paddingLeft==='8px',tag+' mobile body inset');
    for(const button of body.querySelectorAll('.mb-inline-check>button,.mb-image-label-actions>button')){
     const cs=w.getComputedStyle(button), r=button.getBoundingClientRect();
     assert(cs.whiteSpace==='normal'&&r.height>=44,tag+' touch/wrap '+button.textContent);
@@ -77,8 +80,6 @@
     assert(score.bottom<=reset.top+1&&Math.abs(reset.top-check.top)<=1,tag+' '+bar.className+' score/action rows: '+JSON.stringify({scoreBottom:score.bottom,resetTop:reset.top,checkTop:check.top,grid:w.getComputedStyle(bar).gridTemplateColumns}));
     assert(reset.right<=check.left+1,tag+' overlapping actions');
    }
-  }else{
-   assert(style.marginLeft!=='4px',tag+' mobile inset leaked to desktop/tablet');
   }
   checked++;frame.remove();
  }
