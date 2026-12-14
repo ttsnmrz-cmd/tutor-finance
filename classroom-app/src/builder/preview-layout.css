@@ -1284,3 +1284,11 @@ html[data-theme] .mb-builder.mb-student-preview .mb-student-body:is([data-previe
 
 /* Saved lesson status belongs beside the logo, not in a separate toolbar row. */
 .mb-builder.mb-student-preview .mb-preview-tools-row>.mb-snapshot-readonly-inline{order:-90!important;flex:0 1 auto;min-width:0;max-width:100%;margin:0!important;cursor:default;}
+
+/* The host enables the disclosure only in its narrow live toolbar. In
+   standalone previews and desktop the new trigger must not occupy a slot. */
+.mb-builder.mb-student-preview :is(.mb-mobile-tools-toggle,.mb-mobile-follow-unavailable){display:none!important;}
+@media(max-width:700px){
+ .mb-builder.mb-student-preview[data-lesson-inner-scroll="true"]:not([data-homework-mode="true"]):not([data-homework-review="true"]) .mb-fillers .mb-bingo .mb-bingo-board[data-size]:not([data-picture-mode="true"])>button.mb-bingo-cell{min-height:48px!important;height:auto!important;padding:5px!important;}
+ .mb-builder.mb-student-preview[data-lesson-inner-scroll="true"]:not([data-homework-mode="true"]):not([data-homework-review="true"]) .mb-fillers .mb-bingo .mb-bingo-board[data-size][data-picture-mode="true"]>button.mb-bingo-cell{min-height:64px!important;height:auto!important;padding:4px!important;}
+}

@@ -67,6 +67,27 @@ try{
  await waitFor(()=>host.querySelector('[data-material-opening]'),'fast open did not preserve the library');
  check(item('Airport')&&host.querySelector('[data-material-opening]').inert&&!host.querySelector('.ml-material-skeleton'),'fast open flashed a skeleton or left the old workspace interactive');
  await waitFor(()=>row()?.dataset.mbBlock==='ex0'&&nav()?.exercise==='ex0','initial exercise recorded');check(bodyReads.join(',')==='p1'&&versionReads===0,'opening material fetched more than selected plan');
+ if(new URLSearchParams(location.search).has('mobile-preview')){
+  check(matchMedia('(max-width:700px)').matches,'mobile fixture needs narrow viewport');
+  const pref='pp-preview-focus:teacher:lesson';
+  const builder=host.querySelector('.mb-authoring');
+  if(builder.dataset.focusMode==='true')builder.querySelector('.mb-builder-focus-toggle').click();
+  await waitFor(()=>!builder.dataset.focusMode,'initial expanded Builder');
+  check(localStorage.getItem(pref)==='false','desktop focus preference not expanded before test');
+  builder.querySelector('.mb-mode-switch').click();
+  const preview=await waitFor(()=>host.querySelector('.mb-student-preview[data-focus-mode="true"]'),'mobile Preview did not enter compact header');
+  check(!host.querySelector('.mb-preview-breadcrumb'),'duplicate Preview breadcrumb remains');
+  check(preview.querySelector('.mb-focus-brand'),'mobile Preview logo missing');
+  check(!preview.querySelector('.pp-header-keyboard-toggle'),'locked mobile Preview exposes inactive header switch');
+  const tools=preview.querySelector('.mb-mobile-tools-toggle');
+  check(tools&&tools.getAttribute('aria-expanded')==='false','overflow not initially closed');
+  tools.click();await waitFor(()=>tools.getAttribute('aria-expanded')==='true','mobile overflow did not open');
+  const back=preview.querySelector('.mb-preview-controls>.mb-preview-back');
+  check(back&&!host.querySelector('.mb-preview-header-actions'),'Builder did not return to overflow toolbar');
+  back.click();await waitFor(()=>host.querySelector('.mb-authoring'),'Builder return from compact Preview failed');
+  check(localStorage.getItem(pref)==='false'&&!host.querySelector('.mb-authoring').dataset.focusMode,'mobile Preview changed Builder/desktop focus preference');
+  document.querySelector('#result').textContent='PASS compact local Preview, no duplicate breadcrumb, Builder return, desktop focus preference preserved';
+ }else{
  host.querySelector('[data-mb-block="ex1"] .mb-select-exercise').click();
  await waitFor(()=>row()?.dataset.mbBlock==='ex1','second exercise');
  const builder=host.querySelector('.mb-authoring');
@@ -259,5 +280,6 @@ try{
  await waitFor(()=>host.querySelector('[role="alert"]')?.textContent.includes('access denied'),'unavailable material must report error');
  check(!host.querySelector('.mb-builder'),'unavailable material opened an editor');
  document.querySelector('#result').textContent='PASS browser history: root, folders, material, exercise, preview, Back and Forward';
+ }
 }catch(e){document.querySelector('#result').textContent='FAIL '+e.message}
 </script></html>

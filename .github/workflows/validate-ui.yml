@@ -47,6 +47,7 @@ on:
       - 'tests/teacher-refresh.test.cjs'
       - 'tests/teacher-appearance.test.cjs'
       - 'tests/material-picker-browser.html'
+      - 'tests/classroom-mobile-layout-browser.html'
       - '.github/workflows/validate-ui.yml'
 permissions:
   contents: read
@@ -117,6 +118,18 @@ jobs:
           node --test tests/shared-localization.test.cjs
           node --test tests/classroom-mount.test.cjs tests/classroom-reserve-library.test.cjs tests/teacher-appearance.test.cjs tests/teacher-refresh.test.cjs tests/login-appearance.test.cjs tests/teacher-guide-locale.test.cjs
           chrome=$(command -v google-chrome || command -v chromium)
+          python3 -m http.server 8781 --bind 127.0.0.1 >/tmp/mobile-fixture-server.log 2>&1 &
+          mobile_server=$!
+          trap 'kill "$mobile_server" 2>/dev/null || true' EXIT
+          for i in {1..30}; do
+            if curl -fsS http://127.0.0.1:8781/tests/classroom-mobile-layout-browser.html >/dev/null; then break; fi
+            sleep 1
+          done
+          "$chrome" --headless=new --no-sandbox --disable-dev-shm-usage --virtual-time-budget=30000 --dump-dom http://127.0.0.1:8781/tests/classroom-mobile-layout-browser.html > /tmp/classroom-mobile-layout.html
+          grep -oE '<output id="result">[^<]*</output>' /tmp/classroom-mobile-layout.html
+          grep -q '<output id="result">PASS' /tmp/classroom-mobile-layout.html
+          kill "$mobile_server"
+          trap - EXIT
           "$chrome" --headless=new --no-sandbox --disable-dev-shm-usage --virtual-time-budget=10000 --dump-dom "file://$PWD/tests/material-picker-browser.html" > /tmp/material-picker.html
           grep -oE '<output id="result">[^<]*</output>' /tmp/material-picker.html
           grep -q '<output id="result">PASS' /tmp/material-picker.html
@@ -204,6 +217,9 @@ jobs:
           "$chrome" --headless=new --no-sandbox --disable-dev-shm-usage --virtual-time-budget=30000 --window-size=1280,900 --dump-dom http://127.0.0.1:8769/tests/staging/material-history.fixture.html > /tmp/material-history.html
           grep -oE '<output id="result">[^<]*</output>' /tmp/material-history.html
           grep -q '<output id="result">PASS' /tmp/material-history.html
+          "$chrome" --headless=new --no-sandbox --disable-dev-shm-usage --virtual-time-budget=30000 --window-size=390,844 --dump-dom 'http://127.0.0.1:8769/tests/staging/material-history.fixture.html?mobile-preview=1' > /tmp/material-mobile-preview.html
+          grep -oE '<output id="result">[^<]*</output>' /tmp/material-mobile-preview.html
+          grep -q '<output id="result">PASS' /tmp/material-mobile-preview.html
           "$chrome" --headless=new --no-sandbox --disable-dev-shm-usage --virtual-time-budget=20000 --window-size=1280,900 --dump-dom http://127.0.0.1:8769/tests/staging/live-builder-return.fixture.html > /tmp/live-builder-return.html
           grep -oE '<output id="result">[^<]*</output>' /tmp/live-builder-return.html
           grep -q '<output id="result">PASS' /tmp/live-builder-return.html
