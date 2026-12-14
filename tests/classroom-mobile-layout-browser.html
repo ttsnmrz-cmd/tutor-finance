@@ -11,7 +11,7 @@
  const links=styles.map(css=>'<style>'+css+'</style>').join('');
  const labels=[['Reset','Check'],['Сбросить ответы','Проверить ответы'],['Zresetuj odpowiedzi','Sprawdź odpowiedzi']];
  let checked=0;
- for(const width of [320,390,430,800,1280])for(const theme of ['light','dark'])for(const role of ['preview','teacher','student']){
+ for(const width of [320,390,430,600,800,1280])for(const theme of ['light','dark'])for(const role of ['preview','teacher','student']){
   const frame=document.createElement('iframe');frame.style.cssText='display:block;width:'+width+'px;height:680px;border:0';
   const actions=labels.map(([reset,check])=>'<div class="mb-inline-check"><button class="mb-exercise-reset-button">'+reset+'</button><span role="status">2 / 3</span><button>'+check+'</button></div><div class="mb-image-label-actions" style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:16px"><button class="mb-image-label-reset">'+reset+'</button><span role="status">2 / 3</span><button class="mb-image-label-check">'+check+'</button></div>').join('');
   const toolbar=role==='student'?'':'<div class="mb-preview-top"><div class="mb-preview-tools-row" data-mobile-tools-open="false"><button class="mb-builder-nav-toggle">Menu</button><button class="mb-focus-brand">PP</button><button class="mb-mobile-tools-toggle" aria-expanded="false">…</button><div><button class="mb-teacher-prompts-button">Prompts</button></div><label class="mb-teacher-hints-toggle"><input type="checkbox"> Hints</label><span class="mb-student-presence"><span class="mb-presence-dot"></span><span class="mb-presence-name">Local Staging Student</span></span><div class="mb-preview-controls"><div id="pointerToolbar"><button id="pointerToggle">✎</button></div><button data-lesson-follow="true">Follow me</button><button class="mb-fillers-toggle">Fillers</button><div class="mb-preview-timer"><output>00:00</output>'+ (role==='preview'?'<button>Start</button><button>↻</button>':'') +'</div><button class="mb-preview-back">Builder</button><button class="mb-notes-mobile-toggle">Live Notes</button></div></div></div>';
@@ -53,7 +53,7 @@
     toolbar.dataset.mobileToolsOpen='true';more.setAttribute('aria-expanded','true');
     for(const selector of secondary)assert(toolbar.querySelector(selector).getBoundingClientRect().height>0,tag+' expanded tool '+selector);
     toolbar.dataset.mobileToolsOpen='false';more.setAttribute('aria-expanded','false');
-   }else{
+   }else if(width<=550){
     const header=d.querySelector('.pp-student-live-header'),hr=header.getBoundingClientRect();
     const nodes=['.app-header-brand','.pp-student-return','.pp-calendar-timer','[data-pp-live-pointer]','.mb-preview-vocabulary-button','.mb-preview-notebook-button'].map(s=>header.querySelector(s));
     assert(w.getComputedStyle(header).display==='grid',tag+' learner toolbar grid');
@@ -61,6 +61,8 @@
     for(const r of rects)assert(r.width>0&&r.left>=hr.left-1&&r.right<=hr.right+1&&Math.abs(r.top-rects[0].top)<=8,tag+' learner toolbar overflow or extra row '+JSON.stringify(rects.map(r=>[r.left,r.right,r.top])));
     for(let i=1;i<rects.length;i++)assert(rects[i-1].right<=rects[i].left+1,tag+' learner toolbar overlapping');
     assert(w.getComputedStyle(nodes[4]).fontSize==='0px'&&w.getComputedStyle(nodes[5]).fontSize==='0px',tag+' learner tools not compact');
+   }else{
+    const header=d.querySelector('.pp-student-live-header');assert(w.getComputedStyle(header).display!=='grid',tag+' tablet retains existing learner header');
    }
   }else if(role!=='student'){assert(w.getComputedStyle(d.querySelector('.mb-preview-controls')).display!=='contents',tag+' desktop toolbar unchanged');assert(w.getComputedStyle(d.querySelector('.mb-mobile-tools-toggle')).display==='none',tag+' no desktop disclosure');const follow=d.querySelector('[data-lesson-follow]');follow.classList.add('mb-mobile-follow-unavailable');follow.disabled=true;assert(w.getComputedStyle(follow).display==='none',tag+' unavailable Follow leaked to desktop');}
   if(width<=430){

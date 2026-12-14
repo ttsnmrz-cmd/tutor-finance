@@ -2949,7 +2949,7 @@ html[data-theme="light"] dialog.mb-transfer-dialog .pp-material-tree :is(.pp-mat
 /* Learner's live header: fixed slots for compact icon actions.
    Portal children stay mounted; errors and read-only state remain readable.
    Homework keeps its own header. */
-@media(max-width:700px){
+@media(max-width:550px){
  html[data-theme] #student-live-material:is(#student-live-material[data-compact-student-live]):not([data-mode="homework"])>.app-header.pp-student-live-header{
   display:grid!important;grid-template-columns:40px 36px minmax(48px,1fr) repeat(3,36px)!important;
   grid-auto-rows:auto;align-items:center!important;justify-content:stretch!important;
