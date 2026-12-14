@@ -43,10 +43,25 @@ try{
   check(rects.length===1,'Russian materials title wraps at '+width);
   const row=header.getBoundingClientRect();
   for(const control of header.querySelectorAll('.ml-library-tabs>button,.ml-library-actions>button')){
+   if(!control.getClientRects().length)continue;
    const rect=control.getBoundingClientRect();
    check(rect.right<=row.right+2&&rect.left>=row.left-2,'header control overflows at '+width);
   }
-  if(width<=900)check(header.querySelector('.ml-library-tabs').getBoundingClientRect().top>=heading.getBoundingClientRect().bottom,'tabs must move below title at '+width);
+  const toggle=header.querySelector('.ml-mobile-library-tools'),visible=el=>!!el.getClientRects().length;
+  if(width===320){
+   check(visible(toggle)&&!visible(header.querySelector('.ml-library-tabs'))&&!visible(workspace.querySelector('.ml-controls')),'mobile secondary tools not collapsed');
+   check(!visible(header.querySelector('.ml-new-folder-icon')),'new folder still in primary row');
+   const primary=[heading,header.querySelector('.ml-new-material-icon'),header.querySelector('.ml-import-icon'),toggle];
+   const bounds=primary.map(el=>el.getBoundingClientRect());
+   for(let i=1;i<bounds.length;i++)check(bounds[i-1].right<=bounds[i].left+1&&Math.abs((bounds[i].top+bounds[i].bottom-bounds[0].top-bounds[0].bottom)/2)<=4,'mobile primary controls overlap or wrap');
+   check(!visible(workspace.querySelector('[data-material-kind="material"] time'))&&!visible(workspace.querySelector('[data-material-kind="material"] .ml-status')),'mobile metadata still visible');
+   check(visible(workspace.querySelector('[data-material-kind="material"] strong'))&&visible(workspace.querySelector('[data-material-kind="material"] .ml-dots')),'mobile title or row actions lost');
+   flushSync(()=>toggle.click());check(toggle.getAttribute('aria-expanded')==='true'&&visible(workspace.querySelector('.ml-controls'))&&visible(header.querySelector('.ml-library-tabs'))&&visible(header.querySelector('.ml-new-folder-icon')),'mobile tools not revealed');
+   document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));await waitFor(()=>toggle.getAttribute('aria-expanded')==='false','Escape did not close mobile tools');
+  }else{
+   check(!visible(toggle)&&visible(header.querySelector('.ml-library-tabs'))&&visible(workspace.querySelector('.ml-controls')),'desktop controls changed');
+   if(width<=900)check(header.querySelector('.ml-library-tabs').getBoundingClientRect().top>=heading.getBoundingClientRect().bottom,'tabs must move below title at '+width);
+  }
  }
  if(oldStyle===null)workspace.removeAttribute('style');else workspace.setAttribute('style',oldStyle);
  setLanguage('en');await waitFor(()=>host.querySelector('.ml-root-title-row h1')?.textContent.trim()==='Materials','English root title');
@@ -180,7 +195,7 @@ try{
  const tabs=()=>host.querySelector('.ml-library-tabs');
  const checkTabs=()=>{check(tabs()?.children.length===4,'library sections missing');check(tabs().parentElement.classList.contains('ml-library-topline')&&tabs().parentElement.querySelector('.ml-breadcrumbs'),'library tabs are not beside breadcrumbs');check(tabs().closest('.ml-workspace'),'library tabs are outside workspace');check([...tabs().children].filter(b=>b.getAttribute('aria-pressed')==='true').length===1,'active library section missing');};
  checkTabs();
- const actions=host.querySelector('.ml-library-actions'),actionButtons=[...actions.querySelectorAll(':scope>button')];
+ const actions=host.querySelector('.ml-library-actions'),actionButtons=[...actions.querySelectorAll(':scope>button:not(.ml-mobile-library-tools)')];
  check(actionButtons.length===3&&actionButtons.every(b=>b.querySelector('svg')&&b.getAttribute('aria-label')===b.title&&b.textContent.trim()===''),'library actions must be accessible icon buttons');
  for(const button of actionButtons.slice(0,2)){button.click();await waitFor(()=>host.querySelector('dialog.ml-dialog[open]'),'create dialog did not open: '+button.title);check(host.querySelector('#ml-dialog-heading').textContent===button.title,'wrong create dialog');const close=host.querySelector('dialog.ml-dialog .ml-dialog-actions button[type=button]');check(close&&close.textContent.trim()==='Cancel','missing bottom Cancel action');close.click();await waitFor(()=>!host.querySelector('dialog.ml-dialog'),'create dialog did not close');}
  tabs().lastElementChild.click();await waitFor(()=>host.querySelector('.ml-recent'),'recent materials did not open');checkTabs();

@@ -572,3 +572,50 @@ body:has([data-pp-app-loader]) .ml-restore-loading{visibility:hidden;}
 @container workspace (max-width:550px){
  .ml-preview .ml-items:not(.ml-grid) .ml-item-open strong{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere;}
 }
+
+/* Compact phone library. Keep the existing desktop DOM and all handlers;
+   only collapse secondary tools within a narrow library workspace. */
+.ml-preview .ml-library-browse .ml-library-actions>.ml-mobile-library-tools{display:none!important;}
+@container workspace (max-width:550px){
+ .ml-preview .ml-library-browse>.ml-title-row{
+  display:grid!important;grid-template-columns:minmax(0,1fr) repeat(3,36px)!important;
+  grid-template-areas:none!important;grid-auto-rows:auto;align-items:center!important;gap:6px!important;
+  margin:0 0 8px!important;
+ }
+ .ml-preview .ml-library-browse>.ml-title-row>div:first-child{grid-area:1/1/2/2!important;min-width:0;}
+ .ml-preview .ml-library-browse>.ml-title-row h1{font-size:21px!important;line-height:1.15!important;white-space:normal;overflow-wrap:anywhere;}
+ .ml-preview .ml-library-browse>.ml-title-row>div:first-child>p{display:none!important;}
+ .ml-preview .ml-library-browse>.ml-title-row>.ml-library-actions{display:contents!important;}
+ .ml-preview .ml-library-browse .ml-library-actions>.ml-new-material-icon{grid-area:1/2/2/3;}
+ .ml-preview .ml-library-browse .ml-library-actions>.ml-import-icon{grid-area:1/3/2/4;}
+ .ml-preview .ml-library-browse .ml-library-actions>.ml-mobile-library-tools{
+  display:inline-flex!important;grid-area:1/4/2/5;position:relative;
+ }
+ .ml-preview .ml-library-browse .ml-mobile-library-tools[aria-expanded=true]{background:var(--soft)!important;color:var(--purple)!important;border-color:var(--purple)!important;}
+ .ml-preview .ml-library-browse .ml-mobile-library-tools[data-active=true]::after{
+  content:'';position:absolute;inset:4px 4px auto auto;width:7px;height:7px;border-radius:50%;background:var(--purple);
+ }
+ .ml-preview .ml-library-browse[data-library-tools-open=false]>:is(.ml-library-topline,.ml-controls,.ml-search-filters,.ml-search-summary),
+ .ml-preview .ml-library-browse[data-library-tools-open=false]>.ml-title-row>.ml-library-tabs,
+ .ml-preview .ml-library-browse[data-library-tools-open=false] .ml-library-actions>:is(.ml-new-folder-icon,.ml-current-folder-actions){display:none!important;}
+ .ml-preview .ml-library-browse[data-library-tools-open=true] .ml-library-actions>.ml-new-folder-icon{grid-area:2/1/3/2;justify-self:start;}
+ .ml-preview .ml-library-browse[data-library-tools-open=true] .ml-library-actions>.ml-current-folder-actions{grid-area:2/4/3/5;justify-self:end;}
+ .ml-preview .ml-library-browse[data-library-tools-open=true]>.ml-title-row>.ml-library-tabs{
+  grid-area:3/1/4/5!important;justify-content:flex-start!important;margin:0!important;
+ }
+ .ml-preview .ml-library-browse>.ml-controls{margin:0 0 8px!important;gap:6px!important;}
+ .ml-preview .ml-library-browse>.ml-controls>.ml-search-input-wrap{flex:1 1 100%;min-width:0;}
+ /* In list view, devote the full row to identifying the lesson. Its action
+    menu remains accessible, while metadata is retained in the data model. */
+ .ml-preview .ml-library-browse .ml-list-head{display:none!important;}
+ .ml-preview .ml-library-browse .ml-items:not(.ml-grid)>.ml-item{
+  grid-template-columns:minmax(0,1fr) 28px!important;grid-template-rows:auto!important;
+  min-height:44px!important;padding:8px 9px!important;gap:6px!important;align-items:center!important;
+ }
+ .ml-preview .ml-library-browse .ml-items:not(.ml-grid)>.ml-item>.ml-item-open{
+  grid-area:1/1/2/2!important;min-width:0;min-height:28px!important;
+ }
+ .ml-preview .ml-library-browse .ml-items:not(.ml-grid)>.ml-item>:is(time,span){display:none!important;}
+ .ml-preview .ml-library-browse .ml-items:not(.ml-grid)>.ml-item>.ml-menu-wrap{grid-area:1/2/2/3!important;align-self:center;}
+ .ml-preview .ml-library-browse .ml-items:not(.ml-grid)>.ml-item[data-material-kind=folder] .ml-material-details>small:not(.ml-search-path){display:none!important;}
+}
