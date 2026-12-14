@@ -287,14 +287,26 @@ function isValidTimezone(timezone){
 function getTeacherTimezone(){
   return isValidTimezone(teacherTimezone)?teacherTimezone:'Europe/Minsk';
 }
+function translateHomeworkSettings(){
+ document.querySelectorAll('[data-hw-label]').forEach(el=>{
+  const key=el.dataset.hwLabel;
+  el.textContent=window.ppSharedMessage?.(key==='save'?'settings.save':'homework.telegram.'+key)||el.textContent;
+ });
+}
+window.addEventListener('profiprofit:language',translateHomeworkSettings);
+window.addEventListener('DOMContentLoaded',translateHomeworkSettings);
+
 async function loadTeacherTimezone(userId){
   teacherTimezoneUserId=userId||null;
   let timezone='Europe/Minsk';
+  const notice=document.getElementById('homework-tg');
+  if(notice)notice.value='auto';
   if(userId){
-    const rows=await db('/profiles?id=eq.'+encodeURIComponent(userId)+'&select=id,name,timezone,telegram_username,telegram_chat_id,telegram_link_token,telegram_connected_at');
+    const rows=await db('/profiles?id=eq.'+encodeURIComponent(userId)+'&select=id,name,timezone,homework_telegram,telegram_username,telegram_chat_id,telegram_link_token,telegram_connected_at');
     if(Array.isArray(rows)&&rows[0]){
       if(isValidTimezone(rows[0].timezone))timezone=rows[0].timezone;
       window.teacherProfile=rows[0];
+      if(notice)notice.value=rows[0].homework_telegram||'auto';
       window.currentTeacherName=String(rows[0].name||'').trim();
       const nameInput=document.getElementById('teacher-display-name');
       if(nameInput)nameInput.value=window.currentTeacherName;
@@ -367,23 +379,26 @@ async function saveTeacherDisplayName(){
   }catch(e){showError(e);}
 }
 
-async function saveTeacherTelegramUsername(){
+async function saveTeacherTelegramUsername(noticesOnly=false){
   try{
     const input=document.getElementById('teacher-telegram-username');
     const username=String(input?.value||'').trim().replace(/^@/,'');
-    if(username&&!/^[A-Za-z0-9_]{5,32}$/.test(username)){
+    if(!noticesOnly&&username&&!/^[A-Za-z0-9_]{5,32}$/.test(username)){
       throw new Error('Укажи Telegram username: от 5 до 32 символов, латинские буквы, цифры и _.');
     }
     const {data:{user},error}=await supabaseClient.auth.getUser();
     if(error)throw error;
     if(!user?.id)throw new Error('Войдите в аккаунт, чтобы сохранить Telegram.');
+    const preference=document.getElementById('homework-tg')?.value;
+    if(noticesOnly&&!preference)return;
+    const changes=noticesOnly?{homework_telegram:preference}:{telegram_username:username||null};
     await db('/profiles?on_conflict=id',{
       method:'POST',
       headers:{...headers,Prefer:'resolution=merge-duplicates,return=minimal'},
-      body:JSON.stringify({id:user.id,telegram_username:username||null})
+      body:JSON.stringify({id:user.id,...changes})
     });
-    if(input)input.value=username?'@'+username:'';
-    ppNotify('Контакт для учеников сохранён.');
+    if(!noticesOnly&&input)input.value=username?'@'+username:'';
+    ppNotify(window.ppSharedMessage('homework.telegram.saved'));
   }catch(e){showError(e);}
 }
 async function setTeacherTimezone(timezone){
@@ -1975,6 +1990,8 @@ async function loginTeacher(){
     await ppRestoreTeacherAppearance(data.session.user);
     if(window.currentUser?.id!==data.session.user.id)return;
     const loginTab=resetTeacherLoginRoute(data.session.user.id);
+    await loadTeacherTimezone(data.session.user.id);
+    if(window.currentUser?.id!==data.session.user.id)return;
     document.getElementById('landing-page')?.classList.add('hidden');
     document.getElementById('teacher-app')?.classList.remove('hidden');
     document.getElementById('teacher-header')?.classList.remove('hidden');
@@ -1993,6 +2010,7 @@ async function loginTeacher(){
     renderWeek();
     renderDay();
     renderStudents();
+    openHomeworkLink();
     }finally{release();}
 
   }catch(e){
@@ -2006,11 +2024,14 @@ async function loginTeacher(){
 }
 async function loginWithGoogle(){
 
+  const review = homeworkReviewIds(new URL(location.href));
+  const redirect = new URL(location.pathname, location.origin);
+  if(review)redirect.searchParams.set('hwReview',review.join('.'));
   const { error } =
     await supabaseClient.auth.signInWithOAuth({
       provider: 'google',
       options: {
-        redirectTo:   'https://ttsnmrz-cmd.github.io/tutor-finance/'
+        redirectTo: review ? redirect.href : 'https://ttsnmrz-cmd.github.io/tutor-finance/'
       }
     });
 
@@ -3337,6 +3358,21 @@ async function openStudentCabinet(){
 }
 
   // A fresh sign-in starts at the dashboard unless the user opened a private material link.
+function homeworkReviewIds(url){
+ const parts=url.searchParams.get('hwReview')?.split('.');
+ return parts?.length===2&&parts.every(id=>/^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(id))?parts:null;
+}
+
+function openHomeworkLink(){
+ const url=new URL(location.href);
+ const parts=homeworkReviewIds(url);
+ if(!parts)return;
+ url.searchParams.delete('hwReview');
+ history.replaceState(history.state,'',url);
+ if(students.some(s=>s.id===parts[0]))void openNativeHomeworkReview(...parts);
+ else ppNotify(window.ppSharedMessage('homework.unavailable'));
+}
+
 function resetTeacherLoginRoute(userId){
  try{
   sessionStorage.removeItem('profiprofit:classroom:location:'+userId);
@@ -3347,6 +3383,7 @@ function resetTeacherLoginRoute(userId){
  if(location.pathname.replace(/\/+$/,'')===TAB_PATHS.materials&&params.get('lesson')?.trim()&&!params.has('student')&&!params.has('token')){
   history.replaceState({tab:'materials'},'',location.href);return 'materials';
  }
+ if(params.has('hwReview'))return 'dashboard';
  history.replaceState({tab:'dashboard'},'',TAB_PATHS.dashboard);return 'dashboard';
 }
 function showTeacherLanding(){
@@ -3468,6 +3505,7 @@ async function initApp(){
     renderDay();
     renderStudents();
     if(initialTab!=='materials')await switchTab(getTabFromPath(),{replace:true});
+    openHomeworkLink();
 
   }catch(e){
 

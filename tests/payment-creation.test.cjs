@@ -124,9 +124,9 @@ test('RU pending label and invalid input release the form without POST',async()=
 test('remaining HTML entry points load versioned payment helper before students and app',()=>{
   for(const name of ['index.html','404.html','legacy/index.html','legacy/404.html']){
     const html=fs.readFileSync(path.join(root,name),'utf8');
-    const helper=html.indexOf('js/payment-creation.js?v=');
-    const students=html.indexOf('js/students.js?v=');
-    const app=html.indexOf('js/app.js?v=');
+    const helper=html.search(/js\/payment-creation(?:\.p0-\d{8})?\.js\?v=/);
+    const students=html.search(/js\/students(?:\.p0-\d{8})?\.js\?v=/);
+    const app=html.search(/js\/app(?:\.p0-\d{8})?\.js\?v=/);
     assert.ok(helper>=0&&helper<students&&students<app, name);
   }
   assert.ok(!studentSource.includes("const createdPayments=await db("));

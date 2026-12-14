@@ -861,7 +861,11 @@ export const sharedMessages = {
     "builder.reservePreviewHint": "Simulate including this reserve in the preview workload. The reusable material and student access are unchanged.",
     "structure.visibilityVisible": "Visible",
     "structure.visibilityHidden": "Hidden",
-    "structure.visibilityReserve": "Reserve"
+    "structure.visibilityReserve": "Reserve",
+    "homework.telegram.label": "Homework on Telegram",
+    "homework.telegram.auto": "Profile language",
+    "homework.telegram.off": "Off",
+    "homework.telegram.saved": "Telegram settings saved"
   },
   "ru": {
     "navigation.dashboard": "Главная",
@@ -1724,7 +1728,11 @@ export const sharedMessages = {
     "builder.reservePreviewHint": "Добавить резерв к расчётному времени предпросмотра. Исходный материал и доступ ученика не меняются.",
     "structure.visibilityVisible": "Видимое",
     "structure.visibilityHidden": "Скрытое",
-    "structure.visibilityReserve": "Резерв"
+    "structure.visibilityReserve": "Резерв",
+    "homework.telegram.label": "Домашние задания в Telegram",
+    "homework.telegram.auto": "Язык профиля",
+    "homework.telegram.off": "Отключить",
+    "homework.telegram.saved": "Настройки Telegram сохранены"
   },
   "pl": {
     "navigation.dashboard": "Pulpit",
@@ -2587,7 +2595,11 @@ export const sharedMessages = {
     "builder.reservePreviewHint": "Uwzględnij rezerwę w czasie podglądu. Materiał źródłowy i dostęp ucznia pozostają bez zmian.",
     "structure.visibilityVisible": "Widoczne",
     "structure.visibilityHidden": "Ukryte",
-    "structure.visibilityReserve": "Rezerwa"
+    "structure.visibilityReserve": "Rezerwa",
+    "homework.telegram.label": "Prace domowe w Telegramie",
+    "homework.telegram.auto": "Język profilu",
+    "homework.telegram.off": "Wyłącz",
+    "homework.telegram.saved": "Zapisano ustawienia Telegrama"
   }
 } as const;
 export type SharedMessageId = keyof typeof sharedMessages.en;

@@ -38,7 +38,7 @@ jobs:
           for (const file of ['index.html', '404.html', 'legacy/index.html']) {
             const html = fs.readFileSync(file, 'utf8');
             const scripts = [...html.matchAll(/<script\b[^>]*\bsrc=["']([^"']+)["']/gi)].map(m => m[1]);
-            if (!scripts.some(src => src.split('?')[0] === '/legacy/js/calendar-live-entry.js')) throw Error(file + ': calendar entry script missing');
+            if (!scripts.some(src => /^\/legacy\/js\/calendar-live-entry(?:\.p0-\d{8})?\.js$/.test(src.split('?')[0]))) throw Error(file + ': calendar entry script missing');
             for (const src of scripts.filter(src => src.startsWith('/') && !src.startsWith('//'))) {
               const path = decodeURIComponent(src.split(/[?#]/)[0].slice(1));
               if (!fs.existsSync(path)) throw Error(file + ': missing local script ' + src);
