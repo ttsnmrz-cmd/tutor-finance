@@ -3,32 +3,40 @@
 type Callbacks={root:()=>HTMLElement|null;start:(id:string)=>void;move:(x:number,y:number)=>void;finish:(x:number,y:number)=>void;cancel:()=>void};
 type Gesture={row:HTMLElement;id:string;pointerId:number;kind:'pointer'|'touch';x:number;y:number;active:boolean};
 const THRESHOLD=8,HOLD_MS=350;
-export function bindMaterialPanelDrag(cb:Callbacks){
+type PanelOptions={selector:string;exclude:string;id:(row:HTMLElement)=>string;draggingAttribute:string};
+const materialOptions:PanelOptions={
+ selector:'[data-material-row][data-material-reorderable="true"]',
+ exclude:'.ml-menu-wrap,input,select,textarea,a,[contenteditable=true]',
+ id:row=>row.dataset.materialRow!,
+ draggingAttribute:'data-material-dragging'
+};
+export function bindMaterialPanelDrag(cb:Callbacks){return bindPanelDrag(cb,materialOptions);}
+export function bindPanelDrag(cb:Callbacks,options:PanelOptions){
  let gesture:Gesture|null=null,hold:number|undefined,ignoreClickUntil=0;
  const rowAt=(target:EventTarget|null)=>{
-  if(!(target instanceof Element)||target.closest('.ml-menu-wrap,input,select,textarea,a,[contenteditable=true]'))return null;
-  const row=target.closest<HTMLElement>('[data-material-row][data-material-reorderable="true"]');
+  if(!(target instanceof Element)||target.closest(options.exclude))return null;
+  const row=target.closest<HTMLElement>(options.selector);
   return row&&cb.root()?.contains(row)&&!row.closest('[inert]')?row:null;
  };
  const clearHold=()=>{if(hold!==undefined){window.clearTimeout(hold);hold=undefined;}};
  function clear(notify=true){
   clearHold();const old=gesture;gesture=null;
-  if(old?.active){old.row.removeAttribute('data-material-dragging');if(notify)cb.cancel();}
+  if(old?.active){old.row.removeAttribute(options.draggingAttribute);if(notify)cb.cancel();}
  }
  function activate(){
   const g=gesture;
   if(!g||g.active)return;
-  if(!g.row.isConnected||!cb.root()?.contains(g.row)||g.row.dataset.materialReorderable!=='true'){clear();return;}
-  g.active=true;g.row.dataset.materialDragging='true';cb.start(g.id);
+  if(!g.row.isConnected||!cb.root()?.contains(g.row)||!g.row.matches(options.selector)||!!g.row.closest('[inert]')){clear();return;}
+  g.active=true;g.row.setAttribute(options.draggingAttribute,'true');cb.start(g.id);
  }
  function begin(row:HTMLElement,id:number,kind:Gesture['kind'],x:number,y:number){
-  clear();gesture={row,id:row.dataset.materialRow!,pointerId:id,kind,x,y,active:false};
+  clear();gesture={row,id:options.id(row),pointerId:id,kind,x,y,active:false};
   if(kind==='touch')hold=window.setTimeout(activate,HOLD_MS);
  }
  function finish(x:number,y:number){
   const g=gesture;clearHold();gesture=null;
   if(!g?.active)return;
-  g.row.removeAttribute('data-material-dragging');ignoreClickUntil=performance.now()+500;cb.finish(x,y);
+  g.row.removeAttribute(options.draggingAttribute);ignoreClickUntil=performance.now()+500;cb.finish(x,y);
  }
  const distance=(x:number,y:number,g:Gesture)=>Math.hypot(x-g.x,y-g.y);
  function pointerDown(e:PointerEvent){if(e.pointerType==='touch'||!e.isPrimary||e.button!==0)return;const row=rowAt(e.target);if(row)begin(row,e.pointerId,'pointer',e.clientX,e.clientY);}
