@@ -1,0 +1,118 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Live Bingo staging regression</title><div id="target"></div><output id="result">PENDING</output>
+<script type="module">
+import React from 'react';
+import {createRoot} from 'react-dom/client';
+import {ExercisePreview} from '../../src/builder/ExercisePreview.tsx';
+import {setProfiProfitSupabase} from '../../src/supabase.ts';
+import {setLanguage} from '../../src/i18n.ts';
+const role=new URLSearchParams(location.search).get('role'),result=document.querySelector('#result');
+const block=(id,pending=false)=>({id,stage:'s',type:'text',title:id,instructions:'',content:id,items:[],objectives:[],role:'practice',scope:pending?'reserve':'lesson',minutes:5,...(pending?{reserveForLesson:true,hiddenFromStudent:true}:{})});
+const base={schemaVersion:1,title:'Live Bingo fixture',duration:15,stages:[{id:'s',name:'Practice',homework:false,minutes:15}],blocks:[block('first'),block('skip',true),block('second'),block('optional',true),block('third')]};
+
+const game={...block('bingo'),choiceMode:'game',game:{kind:'bingo',pairs:Array.from({length:9},(_,i)=>['word '+i,'']),size:3,mode:'words',goal:'full',listenOnly:false,lives:true}};
+base.blocks=[game];
+const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+async function until(predicate,message,timeout=9000){const end=Date.now()+timeout;while(Date.now()<end){const value=predicate();if(value)return value;await sleep(35);}throw Error(message);}
+const check=(condition,message)=>{if(!condition)throw Error(message);};
+if(role){
+ setLanguage('en');
+ setProfiProfitSupabase({channel:topic=>parent.fixtureChannel(topic),removeChannel:async channel=>channel.close(),rpc:(name,payload)=>parent.fixtureRpc(role,name,payload)});
+
+ window.speechWords=[];
+ Object.defineProperty(window,'speechSynthesis',{value:{cancel(){},speak(utterance){window.speechWords.push(utterance.text);utterance.onstart?.();}}});
+ createRoot(document.querySelector('#target')).render(React.createElement(ExercisePreview,{
+  plan:base,selected:'bingo',onBack:()=>{},scopeKey:role==='student'?'student:bingo-session:bingo-snapshot:learner':'live-snapshot:bingo-snapshot:learner',
+  studentMode:role==='student',liveSessionId:'bingo-session'
+ }));
+}else{
+ const channels=new Map(),events=new Map(),dispatches=[];
+ let teacherPlan=base,revision=0,state={answers:{},position:'first',passed:[]};
+ window.confirmFixtureReveal=id=>{teacherPlan=reveal(teacherPlan,id);return teacherPlan;};
+ window.fixtureChannel=topic=>{
+  let callback,subscribed=false;const channel={on(_type,_filter,fn){callback=fn;return this;},subscribe(fn){subscribed=true;if(!channels.has(topic))channels.set(topic,new Set());channels.get(topic).add(this);queueMicrotask(()=>fn?.('SUBSCRIBED'));return this;},receive(message){if(subscribed)queueMicrotask(()=>callback?.({payload:structuredClone(message.payload)}));},close(){subscribed=false;channels.get(topic)?.delete(this);}};return channel;
+ };
+ window.fixtureRpc=async (who,name,p)=>{
+  if(name==='platform_live_topic')return {data:'platform-v1:'+who};
+  if(name==='platform_live_dispatch'){
+   const recipient=who==='teacher'?'student':'teacher',event_id=crypto.randomUUID();
+   const payload={...structuredClone(p.p_payload),role:who,participant:who==='student'?'learner':null,studentId:who==='student'?'learner':null};
+   dispatches.push({who,...payload});events.set(event_id,{recipient,payload});
+   for(const channel of channels.get('platform-v1:'+recipient+':'+p.p_event)||[])channel.receive({payload:{event_id}});
+   return {data:null};
+  }
+  if(name==='platform_live_receive'){const event=events.get(p.p_event_id);return {data:event?.recipient===who?event.payload:null};}
+  if(name==='get_teacher_calendar_session_notes')return {data:{plain:'',html:''}};
+  if(name==='get_snapshot_progress_with_status')return {data:{state:structuredClone(state),revision,status:'active'}};
+  if(name==='save_snapshot_progress'){
+   if(p.p_revision!==revision)return {error:{code:'PT409'}};
+   const next=structuredClone(p.p_state);
+   if(who==='teacher'){next.position=state.position;next.passed=state.passed;}
+   state=next;revision++;return {data:revision};
+  }
+  throw Error('Unexpected RPC '+name);
+ };
+ const frame=who=>{const el=document.createElement('iframe');el.width='800';el.height='500';el.src=location.pathname+'?role='+who+(who==='student'?'&token=test-token':'');document.body.append(el);return el;};
+ const teacher=frame('teacher'),student=frame('student'),doc=f=>f.contentDocument;
+
+ const find=(frame,selector)=>doc(frame).querySelector(selector);
+ const cells=frame=>[...doc(frame).querySelectorAll('.mb-bingo-cell')];
+ const board=frame=>cells(frame).map(cell=>[cell.textContent,cell.getAttribute('aria-pressed')]);
+ const ready=()=>find(teacher,'.mb-bingo-ready-status')?.dataset.ready;
+ const click=(frame,selector)=>{const button=find(frame,selector);check(button,'missing '+selector);button.click();};
+ const draw=()=>click(teacher,'.mb-bingo-draw-button');
+ const drawWord=()=>find(student,'.mb-bingo-current strong')?.textContent;
+ const start=async()=>{
+  await until(()=>ready()==='false'&&find(student,'.mb-bingo-start'),'start and waiting status missing');
+  click(student,'.mb-bingo-start');
+  await until(()=>ready()==='true','ready heartbeat missing');
+  check(JSON.stringify(board(student))===JSON.stringify(board(teacher)),'mirrored board does not match');
+  check(cells(teacher).every(cell=>cell.disabled),'mirrored board is interactive');
+ };
+ const call=async()=>{
+  const previous=teacher.contentWindow.speechWords.length;
+  draw();
+  await until(()=>teacher.contentWindow.speechWords.length>previous&&student.contentWindow.speechWords.at(-1)===teacher.contentWindow.speechWords.at(-1),'draw not spoken in both roles');
+  return drawWord();
+ };
+ const mark=async(word)=>{
+  const cell=cells(student).find(cell=>cell.textContent===word);
+  check(cell,'drawn word missing on student board');
+  cell.click();
+  await until(()=>JSON.stringify(board(student))===JSON.stringify(board(teacher))&&board(teacher).some(([text,marked])=>text===word+' ✓'&&marked==='true'),'mark did not reach mirror');
+ };
+ const finish=async(word)=>{
+  for(let i=0;i<5;i++){
+   const wrong=cells(student).find(cell=>!cell.disabled&&cell.getAttribute('aria-pressed')==='false'&&cell.textContent!==word);
+   check(wrong,'wrong unmarked cell missing');
+   wrong.click();
+   await until(()=>i===4?find(teacher,'.mb-bingo-round-result')&&find(student,'.mb-bingo-round-result'):[teacher,student].every(frame=>find(frame,'.mb-bingo-lives')?.getAttribute('aria-label').endsWith((4-i)+' / 5')),'hearts did not update on both sides');
+   await sleep(100);
+  }
+  check(cells(student).every(cell=>cell.disabled),'student board still active');
+  click(teacher,'.mb-bingo-new-round');
+  await until(()=>!find(student,'.mb-bingo-round-result')&&!board(student).some(([,pressed])=>pressed==='true'),'New round did not reset student board');
+ };
+ try{
+  await start();
+  await mark(await call());
+  student.contentWindow.location.reload();
+  await start();
+  check(board(student).some(([,pressed])=>pressed==='true'),'planned mark lost on reconnect');
+  await finish(await call());
+  click(teacher,'.mb-fillers-toggle');
+  const picker=await until(()=>find(teacher,'.mb-filler-picker'),'Fillers picker missing');
+  picker.value='bingo';picker.dispatchEvent(new teacher.contentWindow.Event('change',{bubbles:true}));
+  await start();
+  // Filler draws from a larger pool than a card. Draw until one of its cells appears.
+  let word=await call();
+  for(let i=0;i<24&&!cells(student).some(cell=>cell.textContent===word);i++)word=await call();
+  await mark(word);
+  student.contentWindow.location.reload();
+  await start();
+  check(board(student).some(([,pressed])=>pressed==='true'),'Filler mark lost on reconnect');
+  await finish(await call());
+  check(dispatches.filter(e=>e.type==='student-position').every(e=>e.who==='student'),'unexpected readiness sender');
+  result.textContent='PASS planned and Filler Bingo in two connected views: readiness, mirrored board, marks, speech calls, reconnect, hearts, game over and New round';
+ }catch(error){result.textContent='FAIL '+error.message;}
+}
+</script>

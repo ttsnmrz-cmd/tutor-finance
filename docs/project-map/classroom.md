@@ -38,3 +38,5 @@
 - Live teacher reveal button and in-place student reserve-only material update are wired behind the explicit server capability. Preserve calendar timer target independently of the projected workload; pending reserve stays teacher-only and read-only. Reopening historical material omits unused reserves.
 
 - #518 live navigation: after successful Reveal, Bring here is automatic and Follow remains enabled; walking past a still-private reserve does not change Follow. The learner may navigate to the revealed ID only after the authorized material update. No change to source visibility or database installation for this UI refinement.
+
+Живой Bingo в отдельном кандидате на основе [#487](https://github.com/ttsnmrz-cmd/tutor-finance/pull/487) и игровых исправлений [#488](https://github.com/ttsnmrz-cmd/tutor-finance/pull/488). В planned и Filler Bingo преподаватель видит готовность ученика, его поле и отметки. Управление жеребьёвкой и новым раундом остаётся у преподавателя.

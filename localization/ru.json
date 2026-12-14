@@ -868,5 +868,7 @@
   "vocabulary.incompletePracticeTitle": "Не все слова готовы к тренировке",
   "vocabulary.skipMissingTranslations": "У {missing} из {total} выбранных слов нет перевода. Эти слова не будут показаны в тренировке.",
   "vocabulary.noTranslatedWords": "У выбранных слов нет перевода. Добавьте хотя бы один перевод перед тренировкой.",
-  "vocabulary.startEligiblePractice": "Начать тренировку ({count})"
+  "vocabulary.startEligiblePractice": "Начать тренировку ({count})",
+  "game.studentReady": "Ученик готов",
+  "game.studentNotReady": "Ждём ученика"
 }

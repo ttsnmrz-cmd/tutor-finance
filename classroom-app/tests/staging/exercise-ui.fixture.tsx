@@ -164,6 +164,13 @@ function touch(source,target){
  const history=holder.querySelector('.mb-bingo-history'),board=holder.querySelector('.mb-bingo-cell').parentElement;
  check(!history.open&&!!(board.compareDocumentPosition(history)&Node.DOCUMENT_POSITION_FOLLOWING),'history must be collapsed below board');
  history.open=true;check(history.querySelector('.mb-bingo-history-words').textContent==='one','history word missing');
+ const observedBingo={...bingoState,bingo:{...bingoState.bingo,called:['one','two'],studentMarks:[0]}};
+ mount(<FillersPanel key="teacher-live-bingo" live state={observedBingo} bingoReadyRound={observedBingo.bingo.round}/>);
+ await until(()=>holder.querySelector('.mb-bingo-board[data-observing=true]'),'live filler teacher must observe student board');
+ check(holder.querySelector('.mb-bingo-ready-status')?.getAttribute('data-ready')==='true','live filler ready indicator missing');
+ check(holder.querySelectorAll('.mb-bingo-lives svg').length===5,'live filler lives missing');
+ const observedCell=holder.querySelector('.mb-bingo-cell') as HTMLButtonElement;
+ check(observedCell.textContent?.includes('two')&&observedCell.disabled&&observedCell.getAttribute('aria-pressed')==='true','filler teacher must see student card and mark');
  mount(<FillersPanel key="student-bingo" studentMode state={bingoState}/>);
  await until(()=>holder.querySelector('.mb-bingo-current')?.textContent.includes('Listen!'),'listen-only student prompt missing');
  check(!holder.querySelector('.mb-bingo-history,.mb-bingo-listen,.mb-bingo-draw-button'),'listen-only student must not see word history or teacher controls');

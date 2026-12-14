@@ -868,5 +868,7 @@
   "vocabulary.incompletePracticeTitle": "Not all words are ready for practice",
   "vocabulary.skipMissingTranslations": "{missing} of {total} selected words have no translation. These words will not be shown during practice.",
   "vocabulary.noTranslatedWords": "None of the selected words have a translation. Add at least one translation before practising.",
-  "vocabulary.startEligiblePractice": "Start practice ({count})"
+  "vocabulary.startEligiblePractice": "Start practice ({count})",
+  "game.studentReady": "Student ready",
+  "game.studentNotReady": "Waiting for student"
 }
