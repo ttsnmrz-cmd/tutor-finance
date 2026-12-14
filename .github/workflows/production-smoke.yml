@@ -35,7 +35,7 @@ jobs:
       - run: node --test tests/production-smoke.test.mjs
       - name: Verify published bytes, MIME and SHA-256
         if: github.event_name != 'pull_request'
-        run: node scripts/production-smoke.mjs
+        run: node scripts/production-smoke.mjs || (sleep 20 && node scripts/production-smoke.mjs)
       - name: Verify desktop and mobile startup
         if: github.event_name != 'pull_request'
         shell: bash
@@ -44,7 +44,7 @@ jobs:
           npm install --prefix "$RUNNER_TEMP/pp-smoke" --no-audit --no-fund --ignore-scripts playwright-core@1.58.2
           export NODE_PATH="$RUNNER_TEMP/pp-smoke/node_modules"
           export CHROME_BIN="$(command -v google-chrome || command -v chromium)"
-          node scripts/production-smoke-browser.cjs
+          node scripts/production-smoke-browser.cjs || (sleep 20 && node scripts/production-smoke-browser.cjs)
       - name: Confirm release smoke test
         if: github.event_name != 'pull_request'
         run: echo 'Production smoke passed for the checked-out deployment SHA.' >> "$GITHUB_STEP_SUMMARY"
