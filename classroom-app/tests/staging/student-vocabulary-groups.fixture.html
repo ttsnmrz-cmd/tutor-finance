@@ -29,8 +29,16 @@ if(new URLSearchParams(location.search).has('test')){
   for(const selector of ['.pp-vocabulary-add-menu','[data-vocabulary-close]'])check(parseFloat(getComputedStyle(q(selector)).fontSize)>=25,'add/close glyph too small');
   check(!q('.pp-vocabulary-preview-save')&&!q('.pp-vocabulary-add')&&!q('.pp-vocabulary-sort-toggle select'),'idle header not compact');
   const missing=q('input[aria-label="Practise ground crew"]');check(missing&&!missing.disabled&&missing.checked,'grouped incomplete word not selectable');
-  click('.pp-vocabulary-group-practice');check(q('.pp-vocabulary-practice-warning')?.textContent.includes('1.')&&!q('.mb-vocab-flashcard'),'group practice did not validate missing translation');
-  click('input[aria-label="Practise ground crew"]');check(!q('.pp-vocabulary-practice-warning'),'group warning not cleared');
+  localStorage.setItem('pp-vocab-trainer-card-count','5');
+  const groupButton=title=>[...document.querySelectorAll('.pp-vocabulary-group')].find(x=>x.querySelector('.pp-vocabulary-group-name').textContent.includes(title))?.querySelector('.pp-vocabulary-group-practice');
+  const groupClick=title=>{check(groupButton(title),'missing group '+title);flushSync(()=>groupButton(title).click());};
+  groupClick('Flight vocabulary');check(q('dialog.pp-app-dialog[open]')?.textContent.includes('1 of 3 selected words')&&!q('.mb-vocab-flashcard'),'group mixed confirmation');
+  click('dialog [data-choice="cancel"]');await wait(()=>!q('dialog.pp-app-dialog'));await new Promise(r=>setTimeout(r,0));check(missing.checked&&revision===1,'cancel preserves selection');
+  groupClick('Flight vocabulary');check(q('dialog [data-choice="start"]').textContent==='Start practice (2)','group eligible count');click('dialog [data-choice="start"]');await wait(()=>q('.mb-vocab-flashcard'));
+  check([...document.querySelectorAll('.mb-vocab-flashcard-prompt')].map(x=>x.textContent).sort().join('|')==='jet lag|stranded','only translated group words');
+  click('.pp-vocabulary-back');groupClick('At the Airport');check(!q('dialog.pp-app-dialog'),'incomplete outside group must not block');await wait(()=>q('.mb-vocab-flashcard'));
+  check([...document.querySelectorAll('.mb-vocab-flashcard-prompt')].map(x=>x.textContent).sort().join('|')==='boarding pass|tarmac','group scope reset');
+  click('.pp-vocabulary-back');click('input[aria-label="Practise ground crew"]');
   click('.pp-vocabulary-sort-toggle');check(q('#pp-vocabulary-sort-options'),'sort popover');
   click('#pp-vocabulary-sort-options button:nth-child(3)');check(!q('#pp-vocabulary-sort-options'),'sort should close');
   click('.pp-vocabulary-group-toggle');check(!q('.pp-vocabulary-group'),'flat view');

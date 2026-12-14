@@ -864,5 +864,9 @@
   "homework.telegram.auto": "Profile language",
   "homework.telegram.off": "Off",
   "homework.telegram.saved": "Telegram settings saved",
-  "homework.reviewEmpty": "This assignment has no exercises."
+  "homework.reviewEmpty": "This assignment has no exercises.",
+  "vocabulary.incompletePracticeTitle": "Not all words are ready for practice",
+  "vocabulary.skipMissingTranslations": "{missing} of {total} selected words have no translation. These words will not be shown during practice.",
+  "vocabulary.noTranslatedWords": "None of the selected words have a translation. Add at least one translation before practising.",
+  "vocabulary.startEligiblePractice": "Start practice ({count})"
 }
