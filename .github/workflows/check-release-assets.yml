@@ -1,0 +1,25 @@
+name: Check release asset synchronization
+on:
+  pull_request:
+    branches: [refactor-modules]
+    paths:
+      - 'scripts/sync-release-assets.mjs'
+      - 'tests/sync-release-assets.test.mjs'
+      - '.github/workflows/check-release-assets.yml'
+      - '.github/workflows/stage-classroom-assets.yml'
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/sync-release-assets.test.mjs
+      - name: Exercise synchronization on repository checkout without publishing
+        run: |
+          node scripts/sync-release-assets.mjs
+          node scripts/sync-release-assets.mjs --check
+          git diff --stat

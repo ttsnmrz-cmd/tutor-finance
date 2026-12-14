@@ -5,6 +5,14 @@ on:
     paths:
       - 'classroom-app/**'
       - '.github/workflows/stage-classroom-assets.yml'
+      - 'legacy/js/**'
+      - 'legacy/css/**'
+      - 'localization/**'
+      - 'scripts/sync-release-assets.mjs'
+      - 'scripts/generate-localization.cjs'
+      - 'index.html'
+      - '404.html'
+      - 'legacy/index.html'
   workflow_dispatch:
 concurrency:
   group: classroom-stage-${{ github.ref }}
@@ -46,6 +54,8 @@ jobs:
           assert layout.count('#student-live-material') == 1, 'Review new student-only preview rules'
           print('Teacher and student share ExercisePreview and its CSS.')
           PY
+      - name: Test release asset synchronization
+        run: node --test tests/sync-release-assets.test.mjs
       - name: Confirm embedded assets
         run: |
           test -s legacy/classroom-assets/classroom.js
@@ -57,36 +67,19 @@ jobs:
           source_sha=$(git rev-parse HEAD)
           tmp=$(mktemp -d)
           cp legacy/classroom-assets/classroom.{js,css} "$tmp/"
-          version_assets() {
-          python3 - <<'PY'
-          from pathlib import Path
-          import re
-          import subprocess
-          import os
-          version = os.environ['CLASSROOM_SOURCE_SHA'][:12]
-          for filename in ('index.html', '404.html'):
-              path = Path(filename)
-              if not path.exists():
-                  continue
-              html = path.read_text()
-              updated = re.sub(r'(/legacy/classroom-assets/classroom\.(?:js|css)\?v=)[^"\s<>]+', lambda m: m.group(1) + version, html)
-              if updated == html and 'classroom-assets/classroom.' not in html:
-                  raise SystemExit(f'Classroom assets not referenced in {filename}')
-              path.write_text(updated)
-          PY
-          }
           for attempt in 1 2 3 4 5; do
             git fetch origin ${{ github.ref_name }}
             git reset --hard origin/${{ github.ref_name }}
-            if ! git diff --quiet "$source_sha" HEAD -- classroom-app; then
+            if ! git diff --quiet "$source_sha" HEAD -- classroom-app scripts/sync-release-assets.mjs scripts/generate-localization.cjs .github/workflows/stage-classroom-assets.yml; then
               echo 'Newer Classroom source detected; queued build will publish it.'
               exit 0
             fi
             cp "$tmp"/classroom.{js,css} legacy/classroom-assets/
-            export CLASSROOM_SOURCE_SHA="$source_sha"
-            version_assets
+            node scripts/generate-localization.cjs --check
+            node scripts/sync-release-assets.mjs
+            node scripts/sync-release-assets.mjs --check
             git add -f legacy/classroom-assets/classroom.js legacy/classroom-assets/classroom.css
-            git add index.html 404.html
+            git add -A -- legacy/classroom-assets legacy/js legacy/css index.html 404.html legacy/index.html
             if git diff --cached --quiet; then exit 0; fi
             git commit -m 'build: stage verified Classroom bundle'
             if git push origin HEAD:${{ github.ref_name }}; then exit 0; fi
