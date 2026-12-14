@@ -864,5 +864,9 @@
   "homework.telegram.auto": "Język profilu",
   "homework.telegram.off": "Wyłącz",
   "homework.telegram.saved": "Zapisano ustawienia Telegrama",
-  "homework.reviewEmpty": "To zadanie nie zawiera ćwiczeń."
+  "homework.reviewEmpty": "To zadanie nie zawiera ćwiczeń.",
+  "vocabulary.incompletePracticeTitle": "Nie wszystkie słowa są gotowe do ćwiczenia",
+  "vocabulary.skipMissingTranslations": "Brak tłumaczenia dla {missing} z {total} wybranych słów. Te słowa nie pojawią się w ćwiczeniu.",
+  "vocabulary.noTranslatedWords": "Żadne z wybranych słów nie ma tłumaczenia. Dodaj co najmniej jedno tłumaczenie przed ćwiczeniem.",
+  "vocabulary.startEligiblePractice": "Rozpocznij ćwiczenie ({count})"
 }

@@ -1,5 +1,5 @@
 <!doctype html><html lang="en" data-theme="light"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>#99 — My Vocabulary local preview</title>
-<link rel="stylesheet" href="../../../legacy/css/design-system.css"><link rel="stylesheet" href="../../../legacy/css/style.css">
+<link rel="stylesheet" href="../../../legacy/css/classroom-redesign.css"><link rel="stylesheet" href="../../../legacy/css/design-system.css"><link rel="stylesheet" href="../../../legacy/css/style.css">
 <style>body{margin:0;padding:16px;background:var(--bg,#f4f1f8);color:var(--ink,#24212b);font:14px system-ui}html[data-theme=dark] body{background:#211c2b;color:#eee}#preview-controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 auto 12px;max-width:1008px}#pp-vocabulary-dialog{position:relative!important;inset:auto!important;margin:0 auto!important;transform:none!important;display:flex!important;max-height:calc(100vh - 100px)!important;background:var(--card-bg,#fff);color:var(--ink,#222);border-radius:10px;padding:12px;box-sizing:border-box}html[data-theme=dark] #pp-vocabulary-dialog{background:#302a3b;color:#eee;--soft:#413451;--ink:#eee;--card-bg:#302a3b;--line:#685a7a}#pp-vocabulary-dialog .pp-vocabulary-host{min-height:0;max-height:100%;width:100%;display:flex;flex-direction:column}#preview-controls select,#preview-controls button{font:inherit;padding:5px 8px}</style>
 </head><body><div id="preview-controls"><strong>#99 · Local preview · synthetic data only</strong><label>Language <select id="lang"><option>en</option><option>ru</option><option>pl</option></select></label><button id="theme">Light / dark</button><button id="reset">Reset mock data</button><output id="result"></output></div><div id="pp-vocabulary-dialog"><div id="target" style="width:100%;min-height:0"></div></div>
 <script type="module">
@@ -28,9 +28,35 @@ if(new URLSearchParams(location.search).has('test')){
   for(const name of ['sort-toggle','group-toggle','collapse-all']){const control=q('.pp-vocabulary-'+name),glyph=control.querySelector('svg'),r=glyph.getBoundingClientRect(),b=control.getBoundingClientRect();check(r.width>=23.5&&r.height>=23.5&&r.width<=b.width-2&&r.height<=b.height-2,'toolbar icon size '+name);check(b.width>=34&&b.width<=38&&b.height===38,'compact button dimensions '+name);}
   for(const selector of ['.pp-vocabulary-add-menu','[data-vocabulary-close]'])check(parseFloat(getComputedStyle(q(selector)).fontSize)>=25,'add/close glyph too small');
   check(!q('.pp-vocabulary-preview-save')&&!q('.pp-vocabulary-add')&&!q('.pp-vocabulary-sort-toggle select'),'idle header not compact');
+  const aligned=()=>{
+   const start=q('.pp-vocabulary-start'),filters=q('.pp-vocabulary-filters');
+   const group=q('.pp-vocabulary-group-practice');
+   if(!start||!group)return false;
+   const a=start.getBoundingClientRect(),b=group.getBoundingClientRect(),f=filters.getBoundingClientRect();
+   return Math.abs(a.right-b.right)<=2&&f.left<a.left&&f.right<=a.right;
+  };
+  await wait(aligned);
+  const alignmentDialog=q('#pp-vocabulary-dialog');
+  for(const width of [720,390,300]){
+   alignmentDialog.style.setProperty('width',width+'px','important');
+   for(const locale of ['en','ru','pl']){
+    flushSync(()=>setLanguage(locale));
+    await wait(aligned);
+    check(q('.pp-vocabulary-command-row').scrollWidth<=q('.pp-vocabulary-command-row').clientWidth+1,'practice command overflow '+width+' '+locale);
+   }
+  }
+  alignmentDialog.style.removeProperty('width');flushSync(()=>setLanguage('en'));await wait(aligned);
   const missing=q('input[aria-label="Practise ground crew"]');check(missing&&!missing.disabled&&missing.checked,'grouped incomplete word not selectable');
-  click('.pp-vocabulary-group-practice');check(q('.pp-vocabulary-practice-warning')?.textContent.includes('1.')&&!q('.mb-vocab-flashcard'),'group practice did not validate missing translation');
-  click('input[aria-label="Practise ground crew"]');check(!q('.pp-vocabulary-practice-warning'),'group warning not cleared');
+  localStorage.setItem('pp-vocab-trainer-card-count','5');
+  const groupButton=title=>[...document.querySelectorAll('.pp-vocabulary-group')].find(x=>x.querySelector('.pp-vocabulary-group-name').textContent.includes(title))?.querySelector('.pp-vocabulary-group-practice');
+  const groupClick=title=>{check(groupButton(title),'missing group '+title);flushSync(()=>groupButton(title).click());};
+  groupClick('Flight vocabulary');check(q('dialog.pp-app-dialog[open]')?.textContent.includes('1 of 3 selected words')&&!q('.mb-vocab-flashcard'),'group mixed confirmation');
+  click('dialog [data-choice="cancel"]');await wait(()=>!q('dialog.pp-app-dialog'));await new Promise(r=>setTimeout(r,0));check(missing.checked&&revision===1,'cancel preserves selection');
+  groupClick('Flight vocabulary');check(q('dialog [data-choice="start"]').textContent==='Start practice (2)','group eligible count');click('dialog [data-choice="start"]');await wait(()=>q('.mb-vocab-flashcard'));
+  check([...document.querySelectorAll('.mb-vocab-flashcard-prompt')].map(x=>x.textContent).sort().join('|')==='jet lag|stranded','only translated group words');
+  click('.pp-vocabulary-back');groupClick('At the Airport');check(!q('dialog.pp-app-dialog'),'incomplete outside group must not block');await wait(()=>q('.mb-vocab-flashcard'));
+  check([...document.querySelectorAll('.mb-vocab-flashcard-prompt')].map(x=>x.textContent).sort().join('|')==='boarding pass|tarmac','group scope reset');
+  click('.pp-vocabulary-back');click('input[aria-label="Practise ground crew"]');
   click('.pp-vocabulary-sort-toggle');check(q('#pp-vocabulary-sort-options'),'sort popover');
   click('#pp-vocabulary-sort-options button:nth-child(3)');check(!q('#pp-vocabulary-sort-options'),'sort should close');
   click('.pp-vocabulary-group-toggle');check(!q('.pp-vocabulary-group'),'flat view');
@@ -50,10 +76,30 @@ if(new URLSearchParams(location.search).has('test')){
   click('.pp-vocabulary-add-menu');check(q('#pp-vocabulary-add-options'),'add popover');
   click('#pp-vocabulary-add-options button:nth-child(2)');check(q('textarea')&&q('.pp-vocabulary-back'),'bulk and return');
   const input=q('textarea');flushSync(()=>{Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set.call(input,'test | translation');input.dispatchEvent(new Event('input',{bubbles:true}));});
-  check(q('.pp-vocabulary-preview-save'),'dirty save missing');click('.pp-vocabulary-preview-save');
+  check(q('.pp-vocabulary-preview-save'),'dirty save missing');
+  // Exercise the real legacy shell rule that used to constrain text Save to 36px.
+  const dialog=q('#pp-vocabulary-dialog');
+  for(const width of [720,390,300]){
+   dialog.style.setProperty('width',width+'px','important');
+   for(const theme of ['light','dark']){
+    document.documentElement.dataset.theme=theme;
+    for(const locale of ['en','ru','pl']){
+     flushSync(()=>setLanguage(locale));
+     const save=q('.pp-vocabulary-preview-save'),close=q('[data-vocabulary-close]'),row=q('.pp-vocabulary-top-row');
+     const range=document.createRange();range.selectNodeContents(save);
+     const label=range.getBoundingClientRect(),box=save.getBoundingClientRect(),end=close.getBoundingClientRect(),frame=row.getBoundingClientRect();
+     const desc=width+' '+theme+' '+locale;
+     check(label.left>=box.left+6&&label.right<=box.right-6&&label.top>=box.top&&label.bottom<=box.bottom,'Save label clipped '+desc);
+     check(box.left>=frame.left-1&&end.right<=frame.right+1&&Math.abs(box.top+box.height/2-(end.top+end.height/2))<2&&box.right<=end.left,'Save/close pair overflows '+desc);
+     check(row.scrollWidth<=row.clientWidth+1,'title row overflow '+desc);
+    }
+   }
+  }
+  dialog.style.removeProperty('width');document.documentElement.dataset.theme='light';flushSync(()=>setLanguage('en'));
+  click('.pp-vocabulary-preview-save');
   await wait(()=>revision===2&&!q('.pp-vocabulary-preview-save')&&q('.pp-vocabulary-add-menu'));
   click('.pp-vocabulary-add-menu');click('#pp-vocabulary-add-options button:first-child');check(q('.pp-vocabulary-preview-save'),'new blank not dirty');
-  q('#result').textContent='PASS compact vocabulary toolbar, sorting, group toggle, collapse/expand all, selection and filtered groups, bulk save and add';
+  q('#result').textContent='PASS compact vocabulary toolbar, sorting, group toggle, collapse/expand all, selection and filtered groups, bulk save and add, responsive Save and aligned practice with legacy shell RU/EN/PL light/dark';
  }catch(e){q('#result').textContent='FAIL '+e.message;}
 }
 </script></body></html>

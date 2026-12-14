@@ -1,9 +1,10 @@
 import {t,useLanguage} from '../i18n';
-import {useEffect,useRef,useState} from 'react';
+import {useEffect,useLayoutEffect,useRef,useState} from 'react';
 import type {SupabaseClient} from '@supabase/supabase-js';
 import {VocabularyTrainer} from './VocabularyListExercise';
 import {lookupIpa,formatIpa} from './lookupIpa';
 import './vocabulary-list.css';
+import {appDialog} from '../ui/appDialog';
 import {groupPreviewRows,sortPreviewRows,previewGroupLabels,parseVocabularyGrouping,type PreviewGrouping} from './vocabularyGroups';
 import {vocabularyGroupsUnavailable} from './vocabularyCapture';
 
@@ -31,9 +32,10 @@ export function StudentVocabulary({client,token,onClose,previewGrouping}:{client
  const grouping=previewGrouping??serverGrouping;
  const [grouped,setGrouped]=useState(!!previewGrouping),[collapsed,setCollapsed]=useState<Set<string>>(new Set());
  const [practiceScope,setPracticeScope]=useState<Set<string>|null>(null);
- const [practiceWarning,setPracticeWarning]=useState<number|null>(null);
+ const practicePending=useRef(false);
  const [toolbarMenu,setToolbarMenu]=useState<'sort'|'add'|null>(null);
  const toolbarRef=useRef<HTMLDivElement>(null);
+ const practiceCommandRef=useRef<HTMLDivElement>(null),tableRef=useRef<HTMLDivElement>(null);
  useEffect(()=>{
   if(!toolbarMenu)return;
   const dismiss=(e:PointerEvent)=>{if(!toolbarRef.current?.contains(e.target as Node))setToolbarMenu(null);};
@@ -48,6 +50,14 @@ export function StudentVocabulary({client,token,onClose,previewGrouping}:{client
  useEffect(()=>{if(!lookupError)return;const timer=window.setTimeout(()=>setLookupError(null),2500);return()=>window.clearTimeout(timer);},[lookupError]);
  const alive=useRef(true);
  const dirty=!!saved&&(!!bulk.trim()||JSON.stringify(rows)!==JSON.stringify(saved.words));
+ // Align the global practice action with group actions, including a non-overlay table scrollbar.
+ useLayoutEffect(()=>{
+  const table=tableRef.current,command=practiceCommandRef.current;
+  if(mode!=='manual'||!table||!command)return;
+  const align=()=>command.style.setProperty('--pp-vocabulary-scrollbar',Math.max(0,table.offsetWidth-table.clientWidth)+'px');
+  align();const observer=new ResizeObserver(align);observer.observe(table);
+  return()=>observer.disconnect();
+ },[mode,saved]);
  async function readDictionary(){
   if(!previewGrouping){
    const {data,error}=await client.rpc('get_secure_student_vocabulary_groups',{p_access_token:token});
@@ -73,10 +83,34 @@ export function StudentVocabulary({client,token,onClose,previewGrouping}:{client
   catch{if(alive.current)setError(t('vocabulary.saveUnconfirmed'));return false;}
   finally{if(alive.current)setBusy(false);}
  }
- async function startPractice(scope?:Set<string>){if(busy)return;const selected=ready.filter(w=>!scope||scope.has(key(w.word)));if(!selected.length)return;if(bulk.trim()){setPracticeWarning(null);setError(t('vocabulary.applyBulkFirst'));return;}const missing=selected.filter(w=>!w.translation.trim()).length;if(missing){setPracticeWarning(missing);return;}setPracticeWarning(null);if(await save()){setPracticeScope(scope||null);setMode('train');}}
- function addWord(){setPracticeWarning(null);setMode('manual');setGrouped(false);setSearch('');setSort('newest');setRows(old=>[...old,blank()]);requestAnimationFrame(()=>{const table=document.querySelector('.pp-vocabulary-table');if(table){table.scrollTop=0;(table.querySelector('.mb-vocab-fields:not(.pp-vocabulary-column-head) input[aria-label^="word "]') as HTMLInputElement|null)?.focus();}});}
+ async function startPractice(scope?:Set<string>){
+  if(busy||practicePending.current)return;
+  const selected=ready.filter(w=>!scope||scope.has(key(w.word)));
+  if(!selected.length)return;
+  if(bulk.trim()){setError(t('vocabulary.applyBulkFirst'));return;}
+  const eligible=selected.filter(w=>w.translation.trim());
+  const missing=selected.length-eligible.length;
+  practicePending.current=true;
+  try{
+   if(missing){
+    const title=t('vocabulary.incompletePracticeTitle');
+    if(!eligible.length){
+     await appDialog(title,t('vocabulary.noTranslatedWords'),[{value:'cancel',label:t('portal.vocabulary'),primary:true}]);
+     return;
+    }
+    const message=t('vocabulary.skipMissingTranslations').replace('{missing}',String(missing)).replace('{total}',String(selected.length));
+    const choice=await appDialog(title,message,[{value:'cancel',label:t('common.cancel')},{value:'start',label:t('vocabulary.startEligiblePractice').replace('{count}',String(eligible.length)),primary:true}]);
+    if(choice!=='start'||!alive.current)return;
+   }
+   if(alive.current&&await save()){
+    setPracticeScope(new Set(eligible.map(w=>key(w.word))));
+    setMode('train');
+   }
+  }finally{practicePending.current=false;}
+ }
+ function addWord(){setMode('manual');setGrouped(false);setSearch('');setSort('newest');setRows(old=>[...old,blank()]);requestAnimationFrame(()=>{const table=document.querySelector('.pp-vocabulary-table');if(table){table.scrollTop=0;(table.querySelector('.mb-vocab-fields:not(.pp-vocabulary-column-head) input[aria-label^="word "]') as HTMLInputElement|null)?.focus();}});}
  function close(){if(busy)return;if((dirty||bulk.trim())&&!confirm(t('common.closeUnsaved')))return;onClose();}
- function patch(i:number,k:keyof PersonalWord,value:string){setPracticeWarning(null);setRows(old=>old.map((w,j)=>i===j?{...w,[k]:value}:w));}
+ function patch(i:number,k:keyof PersonalWord,value:string){setRows(old=>old.map((w,j)=>i===j?{...w,[k]:value}:w));}
  async function findPronunciation(i:number){
   const word=rows[i]?.word.trim();if(!word||busy||lookupRef.current)return;
   lookupRef.current=true;setLookupWord(word);setLookupError(null);
@@ -92,24 +126,20 @@ export function StudentVocabulary({client,token,onClose,previewGrouping}:{client
  const collapseLabel=allGroupsCollapsed?groupLabels.expandAll:groupLabels.collapseAll;
  const learnable=rows.filter(w=>w.word.trim());
  const ready=learnable.filter(w=>!excluded.has(key(w.word)));
- const practiceWords=practiceScope?ready.filter(w=>practiceScope.has(key(w.word))):ready;
+ const practiceWords=ready.filter(w=>w.translation.trim()&&(!practiceScope||practiceScope.has(key(w.word))));
  const visibleLearnable=visible.filter(({w})=>w.word.trim()).map(({w})=>key(w.word));
  const allVisible=visibleLearnable.length>0&&visibleLearnable.every(k=>!excluded.has(k));
  const someVisible=visibleLearnable.some(k=>!excluded.has(k));
- function chooseKeys(keys:string[],checked:boolean){setPracticeWarning(null);setExcluded(old=>{const next=new Set(old);for(const k of keys)if(checked)next.delete(k);else next.add(k);return next;});}
+ function chooseKeys(keys:string[],checked:boolean){setExcluded(old=>{const next=new Set(old);for(const k of keys)if(checked)next.delete(k);else next.add(k);return next;});}
  function chooseVisible(checked:boolean){chooseKeys(visibleLearnable,checked);}
- function chooseWord(word:string,checked:boolean){setPracticeWarning(null);setExcluded(old=>{const next=new Set(old);if(checked)next.delete(key(word));else next.add(key(word));return next;});}
+ function chooseWord(word:string,checked:boolean){setExcluded(old=>{const next=new Set(old);if(checked)next.delete(key(word));else next.add(key(word));return next;});}
  const renderRow=({w,i}:{w:PersonalWord;i:number})=><div className="mb-vocab-fields" key={i}><span className="pp-vocabulary-word-select"><input type="checkbox" aria-label={t('vocabulary.practice')+' '+w.word} title={!w.translation.trim()?t('vocabulary.addTranslationHint'):undefined} disabled={!w.word.trim()||busy} checked={!!w.word.trim()&&!excluded.has(key(w.word))} onChange={e=>chooseWord(w.word,e.target.checked)}/></span><input aria-label={'word '+(i+1)} value={w.word} maxLength={300} disabled={busy} onChange={e=>patch(i,'word',e.target.value)}/>
  <div className="pp-vocabulary-pronunciation"><input aria-label={'ipa '+(i+1)} value={w.ipa} placeholder={t('vocabulary.pronunciation')} maxLength={500} disabled={busy} onChange={e=>patch(i,'ipa',e.target.value)}/>{!!w.word.trim()&&!w.ipa.trim()&&<button type="button" className="pp-vocabulary-ipa-lookup" data-missing={!!w.word.trim()&&!w.ipa.trim()} data-loading={lookupWord===w.word.trim()} title={t('vocabulary.findPronunciation')} aria-label={t('vocabulary.findPronunciationFor')+w.word} disabled={busy||lookupWord!==null||!w.word.trim()||!!w.ipa.trim()} onClick={()=>void findPronunciation(i)}><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="10" cy="10" r="6"/><path d="m15 15 5 5"/></svg></button>}{lookupError?.word===w.word.trim()&&!w.ipa.trim()&&<span className="pp-vocabulary-ipa-error" role="alert">{lookupError.message}</span>}</div>
- <input aria-label={'translation '+(i+1)} value={w.translation} placeholder={t('vocabulary.addTranslation')} maxLength={500} disabled={busy} onChange={e=>patch(i,'translation',e.target.value)}/><button type="button" disabled={busy} aria-label={t('vocabulary.deleteWord')} onClick={()=>{setPracticeWarning(null);setRows(old=>old.filter((_,j)=>i!==j));}}>×</button></div>;
+ <input aria-label={'translation '+(i+1)} value={w.translation} placeholder={t('vocabulary.addTranslation')} maxLength={500} disabled={busy} onChange={e=>patch(i,'translation',e.target.value)}/><button type="button" disabled={busy} aria-label={t('vocabulary.deleteWord')} onClick={()=>{setRows(old=>old.filter((_,j)=>i!==j));}}>×</button></div>;
  return <section className="mb-builder pp-vocabulary-host" data-vocabulary-mode={mode}>
  <header className="pp-vocabulary-heading pp-vocabulary-compact-header">
- <div className="pp-vocabulary-top-row"><h2>{t('portal.vocabulary')}</h2>{saved&&<span role="status" className="pp-vocabulary-save-state" data-state={busy?'busy':dirty?'dirty':'saved'} title={dirty?t('common.unsavedChanges'):t('common.saved')}>{busy?t('common.working'):dirty?t('common.unsaved'):t('common.savedCheck')}</span>}{saved&&dirty&&mode!=='train'&&<button type="button" className="primary pp-vocabulary-preview-save" disabled={busy} onClick={()=>void save()}>{t('settings.save')}</button>}<button data-vocabulary-close type="button" disabled={busy} onClick={close} aria-label={t('guide.closeLabel')}>×</button></div>
- {saved&&<div className="pp-vocabulary-command-row pp-vocabulary-preview-command">
-  <div className="pp-vocabulary-header-actions mb-tf-buttons">
-   {mode!=='manual'&&<button type="button" className="pp-vocabulary-back" disabled={busy} onClick={()=>{setToolbarMenu(null);setMode('manual');}} title={grouping?groupLabels.back:t('portal.vocabulary')}>← {grouping?groupLabels.back:t('portal.vocabulary')}</button>}
-   {mode==='manual'&&<button type="button" className="primary pp-vocabulary-start" disabled={!ready.length||busy} onClick={()=>{setToolbarMenu(null);void startPractice();}}><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="m8 5 12 7-12 7z"/></svg> {grouping?groupLabels.shortPractice:t('vocabulary.practice')} ({ready.length})</button>}
-  </div>
+ <div className="pp-vocabulary-top-row"><h2>{t('portal.vocabulary')}</h2>{saved&&<span role="status" className="pp-vocabulary-save-state" data-state={busy?'busy':dirty?'dirty':'saved'} title={dirty?t('common.unsavedChanges'):t('common.saved')}>{busy?t('common.working'):dirty?t('common.unsaved'):t('common.savedCheck')}</span>}<div className="pp-vocabulary-title-actions">{saved&&dirty&&mode!=='train'&&<button type="button" className="primary pp-vocabulary-preview-save" disabled={busy} onClick={()=>void save()}>{t('settings.save')}</button>}<button data-vocabulary-close type="button" disabled={busy} onClick={close} aria-label={t('guide.closeLabel')}>×</button></div></div>
+ {saved&&<div ref={practiceCommandRef} className={"pp-vocabulary-command-row pp-vocabulary-preview-command"+(mode==='manual'&&grouping&&grouped?' pp-vocabulary-aligned-practice':'')}>
   {mode==='manual'&&<div className="pp-vocabulary-right-actions" ref={toolbarRef}>
    <div className="pp-vocabulary-filters">
     <input aria-label={t('common.search')} placeholder={t('common.search')} value={search} onChange={e=>{setToolbarMenu(null);setSearch(e.target.value);}}/>
@@ -125,18 +155,21 @@ export function StudentVocabulary({client,token,onClose,previewGrouping}:{client
      <button type="button" className="pp-vocabulary-icon pp-vocabulary-add-menu" title={grouping?groupLabels.addMenu:t('common.add')} aria-label={grouping?groupLabels.addMenu:t('common.add')} aria-expanded={toolbarMenu==='add'} aria-controls="pp-vocabulary-add-options" disabled={busy} onClick={()=>setToolbarMenu(v=>v==='add'?null:'add')}>+</button>
      {toolbarMenu==='add'&&<div id="pp-vocabulary-add-options" className="pp-vocabulary-toolbar-popover" role="group" aria-label={grouping?groupLabels.addMenu:t('common.add')}>
       <button type="button" onClick={()=>{setToolbarMenu(null);addWord();}}><span aria-hidden="true">+</span>{t('vocabulary.addWord')}</button>
-      <button type="button" onClick={()=>{setToolbarMenu(null);setPracticeWarning(null);setMode('bulk');}}><span aria-hidden="true">≡</span>{t('vocabulary.bulk')}</button>
+      <button type="button" onClick={()=>{setToolbarMenu(null);setMode('bulk');}}><span aria-hidden="true">≡</span>{t('vocabulary.bulk')}</button>
      </div>}
     </div>
    </div>
   </div>}
+  <div className="pp-vocabulary-header-actions mb-tf-buttons">
+   {mode!=='manual'&&<button type="button" className="pp-vocabulary-back" disabled={busy} onClick={()=>{setToolbarMenu(null);setPracticeScope(null);setMode('manual');}} title={grouping?groupLabels.back:t('portal.vocabulary')}>← {grouping?groupLabels.back:t('portal.vocabulary')}</button>}
+   {mode==='manual'&&<button type="button" className="primary pp-vocabulary-start" disabled={!ready.length||busy} onClick={()=>{setToolbarMenu(null);void startPractice();}}><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="m8 5 12 7-12 7z"/></svg> {grouping?groupLabels.shortPractice:t('vocabulary.practice')} ({ready.length})</button>}
+  </div>
  </div>}
 
  </header>
  {error&&<p role="alert" className="pp-vocabulary-error">{error}</p>}
- {practiceWarning!==null&&mode==='manual'&&<p role="alert" className="pp-vocabulary-error pp-vocabulary-practice-warning">{t('vocabulary.missingTranslations').replace('{count}',String(practiceWarning))}</p>}
  {!saved?<>{busy?<p role="status">{t('common.loading')}</p>:<button type="button" onClick={()=>void load()}>{t('common.retry')}</button>}</>:<>
- {mode==='manual'&&<><div className="pp-vocabulary-table">
+ {mode==='manual'&&<><div className="pp-vocabulary-table" ref={tableRef}>
  <div className="mb-vocab-fields pp-vocabulary-column-head"><input type="checkbox" className="pp-vocabulary-select-all" aria-label={t('vocabulary.selectVisible')} title={allVisible?t('vocabulary.deselectVisible'):t('vocabulary.selectVisible')} aria-checked={someVisible&&!allVisible?'mixed':allVisible} checked={allVisible} ref={el=>{if(el)el.indeterminate=someVisible&&!allVisible;}} disabled={busy||!visibleLearnable.length} onChange={()=>chooseVisible(!allVisible)}/><strong>{t('vocabulary.word')}</strong><strong>{t('vocabulary.pronunciation')}</strong><strong>{t('vocabulary.translation')}</strong><span/></div>
  {!rows.length&&<p className="pp-vocabulary-empty">{t('vocabulary.empty')}</p>}
  {grouping&&grouped?groups.map(group=>{
