@@ -7,18 +7,25 @@
  const links=['../legacy/css/style.css','../legacy/classroom-assets/classroom.css','../legacy/css/classroom-redesign.css','../legacy/css/design-system.css'].map(p=>'<link rel="stylesheet" href="'+new URL(p,location.href).href+'">').join('');
  const labels=[['Reset','Check'],['Сбросить ответы','Проверить ответы'],['Zresetuj odpowiedzi','Sprawdź odpowiedzi']];
  let checked=0;
- for(const width of [320,390,430,800,1280])for(const theme of ['light','dark'])for(const role of ['teacher','student']){
+ for(const width of [320,390,430,800,1280])for(const theme of ['light','dark'])for(const role of ['preview','teacher','student']){
   const frame=document.createElement('iframe');frame.style.cssText='display:block;width:'+width+'px;height:680px;border:0';
   const actions=labels.map(([reset,check])=>'<div class="mb-inline-check"><button class="mb-exercise-reset-button">'+reset+'</button><span role="status">2 / 3</span><button>'+check+'</button></div><div class="mb-image-label-actions" style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:16px"><button class="mb-image-label-reset">'+reset+'</button><span role="status">2 / 3</span><button class="mb-image-label-check">'+check+'</button></div>').join('');
-  const lesson='<div class="mb-builder mb-student-preview" data-lesson-inner-scroll="true" style="--mb-inner-lesson-height:500px"><div class="mb-preview-workspace"><article class="mb-student-card"><div class="mb-student-body">'+actions+'</div></article></div></div>';
-  const host=role==='teacher'?'<div id="teacher-app"><div id="classroom-materials-root" data-classroom-root>'+lesson+'</div></div>':'<div id="student-live-material" data-compact-student-live>'+lesson+'</div>';
+  const toolbar=role==='student'?'':'<div class="mb-preview-top"><div class="mb-preview-tools-row"><button class="mb-builder-nav-toggle">Menu</button><button class="mb-teacher-prompts-button">Prompts</button><label class="mb-teacher-hints-toggle"><input type="checkbox"> Hints</label><div class="mb-preview-controls"><button data-lesson-follow="true">Follow me</button><button class="mb-fillers-toggle">Fillers</button><div class="mb-preview-timer"><output>00:00</output><button>Start</button><button>↻</button></div><button class="mb-preview-back">Builder</button><button class="mb-notes-mobile-toggle">Live Notes</button></div></div></div>';
+  const bingo='<div class="mb-fillers"><div class="mb-bingo"><div class="mb-bingo-board" data-size="3" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr))"><button class="mb-bingo-cell" style="min-height:72px">book</button><button class="mb-bingo-cell" style="min-height:72px">tree</button><button class="mb-bingo-cell" style="min-height:72px">fish</button></div></div></div>';
+  const lesson='<div class="mb-builder mb-student-preview" data-lesson-inner-scroll="true" style="--mb-inner-lesson-height:500px">'+toolbar+'<div class="mb-preview-workspace"><article class="mb-student-card"><div class="mb-student-body">'+actions+bingo+'</div></article></div></div>';
+  const host=role!=='student'?'<div id="teacher-app"><div id="classroom-materials-root" data-classroom-root>'+lesson+'</div></div>':'<div id="student-live-material" data-compact-student-live>'+lesson+'</div>';
   await new Promise(resolve=>{frame.onload=resolve;frame.srcdoc='<!doctype html><html data-theme="'+theme+'"><head>'+links+'<style>body{margin:0}</style></head><body>'+host+'</body></html>';document.body.append(frame)});
   const d=frame.contentDocument,w=frame.contentWindow,body=d.querySelector('.mb-student-body'),tag=width+' '+theme+' '+role;
   assert(w.innerWidth===width,tag+' viewport mismatch');
   const style=w.getComputedStyle(body);
+  if(width<=700){
+   assert(style.borderTopWidth==='0px',tag+' duplicate exercise border');
+   assert(w.getComputedStyle(body.querySelector('.mb-bingo-cell')).minHeight==='48px',tag+' compact Bingo tiles');
+   if(role!=='student')assert(w.getComputedStyle(d.querySelector('.mb-preview-controls')).display==='contents',tag+' shared teacher/preview toolbar');
+  }else if(role!=='student')assert(w.getComputedStyle(d.querySelector('.mb-preview-controls')).display!=='contents',tag+' desktop toolbar unchanged');
   if(width<=430){
    assert(style.marginLeft==='4px'&&style.paddingLeft==='8px',tag+' mobile body inset');
-   for(const button of body.querySelectorAll('button')){
+   for(const button of body.querySelectorAll('.mb-inline-check>button,.mb-image-label-actions>button')){
     const cs=w.getComputedStyle(button), r=button.getBoundingClientRect();
     assert(cs.whiteSpace==='normal'&&r.height>=44,tag+' touch/wrap '+button.textContent);
     assert(button.scrollWidth<=button.clientWidth+1,tag+' clipped button '+button.textContent);

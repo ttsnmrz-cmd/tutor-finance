@@ -2820,3 +2820,60 @@ html[data-theme="light"] dialog.mb-transfer-dialog .pp-material-tree :is(.pp-mat
  }
  html[data-theme] :is(#teacher-app,#student-live-material) .mb-builder.mb-student-preview[data-lesson-inner-scroll="true"]:not([data-homework-mode="true"]):not([data-homework-review="true"]) .mb-student-body :is(.mb-inline-check,.mb-check-actions,.mb-image-label-actions):has(>[role="status"])>button{grid-row:2!important;}
 }
+
+/* Mobile lesson workspace: local Builder Preview and both live roles use
+   innerLessonScroll. Keep the existing single exercise scrollport and all
+   actions; remove duplicate chrome without changing desktop or homework. */
+@media(max-width:700px){
+ html[data-theme] #teacher-app:has(.mb-builder.mb-student-preview[data-lesson-inner-scroll="true"]:not([data-homework-mode="true"]):not([data-homework-review="true"])) :is(.native-workspace,#tab-materials>.app-card,#classroom-materials-root,.ml-builder-host):has(.mb-student-preview){
+  padding-inline:4px!important;
+ }
+ html[data-theme] :is(#teacher-app,#student-live-material) .mb-builder.mb-student-preview[data-lesson-inner-scroll="true"]:not([data-homework-mode="true"]):not([data-homework-review="true"]){
+  padding-inline:0!important;padding-block-end:0!important;gap:4px!important;
+ }
+ html[data-theme] :is(#teacher-app,#student-live-material) .mb-builder.mb-student-preview[data-lesson-inner-scroll="true"]:not([data-homework-mode="true"]):not([data-homework-review="true"])>.mb-preview-workspace{gap:4px!important;padding:0!important;}
+ html[data-theme] :is(#teacher-app,#student-live-material) .mb-builder.mb-student-preview[data-lesson-inner-scroll="true"]:not([data-homework-mode="true"]):not([data-homework-review="true"])>.mb-preview-workspace>.mb-student-card>.mb-student-body{
+  margin:4px!important;padding:8px!important;border:0!important;box-shadow:none!important;
+  background:transparent!important;overflow:visible!important;
+ }
+ html[data-theme] :is(#teacher-app,#student-live-material) .mb-builder.mb-student-preview[data-lesson-inner-scroll="true"]:not([data-homework-mode="true"]):not([data-homework-review="true"]) .mb-student-card>.mb-preview-footer{padding:4px 6px!important;gap:6px!important;}
+ html[data-theme] :is(#teacher-app,#student-live-material) .mb-builder.mb-student-preview[data-lesson-inner-scroll="true"]:not([data-homework-mode="true"]):not([data-homework-review="true"]) .mb-student-body .mb-combined-element:not(:has(>.mb-preview-instruction:first-child)){
+  padding-inline:0!important;
+ }
+ html[data-theme] :is(#teacher-app,#student-live-material) .mb-builder.mb-student-preview[data-lesson-inner-scroll="true"]:not([data-homework-mode="true"]):not([data-homework-review="true"]) .mb-student-body .mb-exercise-presentation{padding-inline:0!important;min-width:0!important;}
+ html[data-theme] :is(#teacher-app,#student-live-material) .mb-builder.mb-student-preview[data-lesson-inner-scroll="true"]:not([data-homework-mode="true"]):not([data-homework-review="true"]) :is(.mb-bingo,.mb-bingo-board){gap:6px!important;min-width:0!important;max-width:100%!important;}
+ html[data-theme] :is(#teacher-app,#student-live-material) .mb-builder.mb-student-preview[data-lesson-inner-scroll="true"]:not([data-homework-mode="true"]):not([data-homework-review="true"]) .mb-fillers .mb-bingo-draw{padding:6px!important;gap:4px!important;}
+ html[data-theme] :is(#teacher-app,#student-live-material) .mb-builder.mb-student-preview[data-lesson-inner-scroll="true"]:not([data-homework-mode="true"]):not([data-homework-review="true"]) .mb-fillers .mb-bingo-current strong{font-size:clamp(16px,4.4vw,20px)!important;}
+ html[data-theme] :is(#teacher-app,#student-live-material) .mb-builder.mb-student-preview[data-lesson-inner-scroll="true"]:not([data-homework-mode="true"]):not([data-homework-review="true"]) .mb-fillers .mb-bingo-board:not([data-picture-mode="true"]) .mb-bingo-cell{
+  min-height:48px!important;height:auto!important;padding:5px!important;line-height:1.2!important;
+ }
+ html[data-theme] :is(#teacher-app,#student-live-material) .mb-builder.mb-student-preview[data-lesson-inner-scroll="true"]:not([data-homework-mode="true"]):not([data-homework-review="true"]) .mb-fillers .mb-bingo-board[data-picture-mode="true"] .mb-bingo-cell{
+  min-height:64px!important;height:auto!important;padding:4px!important;font-size:28px!important;
+ }
+ html[data-theme] :is(#teacher-app,#student-live-material) .mb-builder.mb-student-preview[data-lesson-inner-scroll="true"]:not([data-homework-mode="true"]):not([data-homework-review="true"]) .mb-fillers .mb-bingo-board[data-picture-mode="true"] .mb-bingo-cell img{height:48px!important;max-width:100%;}
+ html[data-theme] :is(#teacher-app,#student-live-material) .mb-builder.mb-student-preview[data-lesson-inner-scroll="true"]:not([data-homework-mode="true"]):not([data-homework-review="true"]) .mb-fillers .mb-bingo-lives{gap:2px!important;}
+ html[data-theme] :is(#teacher-app,#student-live-material) .mb-builder.mb-student-preview[data-lesson-inner-scroll="true"]:not([data-homework-mode="true"]):not([data-homework-review="true"]) .mb-fillers .mb-bingo-lives svg{width:16px;height:16px;}
+ html[data-theme] :is(#teacher-app,#student-live-material) .mb-builder.mb-student-preview[data-lesson-inner-scroll="true"]:not([data-homework-mode="true"]):not([data-homework-review="true"]) .mb-fillers .mb-bingo-draw-row[data-has-actions="true"]{
+  grid-template-columns:minmax(0,1fr) minmax(0,auto)!important;gap:4px!important;
+ }
+ html[data-theme] :is(#teacher-app,#student-live-material) .mb-builder.mb-student-preview[data-lesson-inner-scroll="true"]:not([data-homework-mode="true"]):not([data-homework-review="true"]) .mb-fillers .mb-bingo-draw-row[data-has-actions="true"] .mb-bingo-actions{grid-column:1;grid-row:1;flex-wrap:wrap!important;gap:4px!important;}
+ html[data-theme] :is(#teacher-app,#student-live-material) .mb-builder.mb-student-preview[data-lesson-inner-scroll="true"]:not([data-homework-mode="true"]):not([data-homework-review="true"]) .mb-fillers .mb-bingo-draw-row[data-has-actions="true"] .mb-bingo-progress{grid-column:2;grid-row:1;min-width:0;max-width:100%;}
+ html[data-theme] :is(#teacher-app,#student-live-material) .mb-builder.mb-student-preview[data-lesson-inner-scroll="true"]:not([data-homework-mode="true"]):not([data-homework-review="true"]) .mb-fillers .mb-bingo-draw-row[data-has-actions="true"] .mb-bingo-current{grid-column:1/-1;grid-row:2;}
+ html[data-theme] :is(#teacher-app,#student-live-material) .mb-builder.mb-student-preview[data-lesson-inner-scroll="true"]:not([data-homework-mode="true"]):not([data-homework-review="true"]) .mb-fillers .mb-bingo-actions .mb-bingo-draw-button{white-space:normal!important;height:auto!important;max-height:none!important;min-height:36px!important;max-width:100%!important;flex:0 1 auto!important;overflow-wrap:anywhere;}
+ /* Flatten the redundant teacher flex subgroup only at narrow widths:
+    no clipped horizontal scroller, no duplicate buttons or event handlers. */
+ html[data-theme] #teacher-app .mb-builder.mb-student-preview[data-lesson-inner-scroll="true"]:not([data-homework-mode="true"]):not([data-homework-review="true"]) .mb-preview-top>.mb-preview-tools-row{
+  display:flex!important;flex-wrap:wrap!important;align-items:center!important;justify-content:flex-start!important;gap:4px!important;
+ }
+ html[data-theme] #teacher-app .mb-builder.mb-student-preview[data-lesson-inner-scroll="true"]:not([data-homework-mode="true"]):not([data-homework-review="true"]) .mb-preview-top>.mb-preview-tools-row>.mb-preview-controls:not([hidden]){
+  display:contents!important;
+ }
+ html[data-theme] #teacher-app .mb-builder.mb-student-preview[data-lesson-inner-scroll="true"]:not([data-homework-mode="true"]):not([data-homework-review="true"]) .mb-preview-top .mb-preview-tools-row :is(.mb-teacher-prompts-button,.mb-teacher-hints-toggle,.mb-preview-controls>button){
+  font-size:12px!important;min-width:0!important;max-width:100%!important;height:auto!important;min-height:36px!important;padding:5px 8px!important;white-space:normal!important;overflow-wrap:anywhere;line-height:1.2!important;
+ }
+ html[data-theme] #teacher-app .mb-builder.mb-student-preview[data-lesson-inner-scroll="true"]:not([data-homework-mode="true"]):not([data-homework-review="true"]) .mb-preview-tools-row .mb-preview-controls>.mb-preview-timer{
+  min-height:36px!important;height:auto!important;max-width:100%!important;padding:3px 6px!important;gap:4px!important;
+ }
+ html[data-theme] #teacher-app .mb-builder.mb-student-preview[data-lesson-inner-scroll="true"]:not([data-homework-mode="true"]):not([data-homework-review="true"]) .mb-preview-tools-row .mb-preview-timer>button{min-width:32px!important;min-height:30px!important;padding:4px 6px!important;}
+ html[data-theme] #teacher-app .mb-builder.mb-student-preview[data-lesson-inner-scroll="true"]:not([data-homework-mode="true"]):not([data-homework-review="true"]) .mb-preview-tools-row .mb-preview-timer>output{font-size:14px!important;}
+}
