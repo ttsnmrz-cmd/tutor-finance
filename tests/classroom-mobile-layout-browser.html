@@ -32,6 +32,14 @@
     for(const r of primary)assert(r.width>0&&Math.abs((r.top+r.bottom)/2-(primary[0].top+primary[0].bottom)/2)<=5,tag+' primary row '+JSON.stringify(primary.map(x=>[x.left,x.top,x.width,x.height])));
     for(let i=1;i<primary.length;i++)assert(primary[i-1].right<=primary[i].left+1,tag+' overlapping primary controls');
     assert(follow.getBoundingClientRect().width===36&&w.getComputedStyle(follow).fontSize==='0px',tag+' Follow not icon size');
+    assert(presence.getBoundingClientRect().left-value.getBoundingClientRect().right<=20,tag+' presence not beside timer');
+    follow.classList.add('mb-mobile-follow-unavailable');follow.disabled=true;
+    assert(follow.getBoundingClientRect().width===36&&follow.disabled,tag+' unavailable Follow vanished');
+    follow.classList.remove('mb-mobile-follow-unavailable');follow.disabled=false;
+    follow.classList.add('mb-bring-here');follow.removeAttribute('data-lesson-follow');
+    assert(follow.getBoundingClientRect().width===54&&follow.getBoundingClientRect().height===54&&w.getComputedStyle(follow,'::before').fontSize==='30px',tag+' Bring here not enlarged');
+    assert(follow.getBoundingClientRect().right<=more.getBoundingClientRect().left+1,tag+' Bring overlaps menu');
+    follow.classList.remove('mb-bring-here');follow.setAttribute('data-lesson-follow','true');
     assert(presence.getBoundingClientRect().width===16&&w.getComputedStyle(presence.querySelector('.mb-presence-name')).clipPath!=='none',tag+' presence not lamp only');
     if(theme==='dark')assert(w.getComputedStyle(more).backgroundColor==='rgb(48, 42, 59)',tag+' dark overflow button');
     const secondary=['.mb-teacher-prompts-button','.mb-teacher-hints-toggle','.mb-fillers-toggle','.mb-preview-back','.mb-notes-mobile-toggle','#pointerToolbar'];if(role==='preview')secondary.push('.mb-preview-timer>button:first-of-type','.mb-preview-timer>button:last-of-type');
@@ -48,7 +56,7 @@
     for(let i=1;i<rects.length;i++)assert(rects[i-1].right<=rects[i].left+1,tag+' learner toolbar overlapping');
     assert(w.getComputedStyle(nodes[4]).fontSize==='0px'&&w.getComputedStyle(nodes[5]).fontSize==='0px',tag+' learner tools not compact');
    }
-  }else if(role!=='student'){assert(w.getComputedStyle(d.querySelector('.mb-preview-controls')).display!=='contents',tag+' desktop toolbar unchanged');assert(w.getComputedStyle(d.querySelector('.mb-mobile-tools-toggle')).display==='none',tag+' no desktop disclosure');}
+  }else if(role!=='student'){assert(w.getComputedStyle(d.querySelector('.mb-preview-controls')).display!=='contents',tag+' desktop toolbar unchanged');assert(w.getComputedStyle(d.querySelector('.mb-mobile-tools-toggle')).display==='none',tag+' no desktop disclosure');const follow=d.querySelector('[data-lesson-follow]');follow.classList.add('mb-mobile-follow-unavailable');follow.disabled=true;assert(w.getComputedStyle(follow).display==='none',tag+' unavailable Follow leaked to desktop');}
   if(width<=430){
    assert(style.marginLeft==='4px'&&style.paddingLeft==='8px',tag+' mobile body inset');
    for(const button of body.querySelectorAll('.mb-inline-check>button,.mb-image-label-actions>button')){
