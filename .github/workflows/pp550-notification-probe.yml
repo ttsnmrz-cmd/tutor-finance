@@ -1,0 +1,36 @@
+name: Isolated production smoke notification probe
+on:
+  push:
+    branches: [codex/pp550-notification-probe]
+permissions: {}
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Simulate failed verification without contacting production
+        run: exit 1
+
+  notify:
+    name: Notify owner of failed release verification
+    needs: verify
+    if: failure() && needs.verify.result == 'failure'
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    permissions:
+      issues: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      OWNER: ${{ github.repository_owner }}
+      RELEASE_SHA: ${{ github.event_name == 'deployment_status' && github.event.deployment.sha || github.sha }}
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+    steps:
+      - name: Report failed smoke to owner
+        shell: bash
+        run: |
+          set -euo pipefail
+          title="[TEST] Isolated Production smoke failure for ${RELEASE_SHA}"
+          existing="$(gh issue list --state open --search "in:title \"${title}\"" --json number,title --jq '.[].number')"
+          if [[ -z "$existing" ]]; then
+            gh issue create --assignee "$OWNER" --title "$title" --body "@${OWNER} This is a deliberately failing isolated notification test. Production is unaffected. See ${RUN_URL} for the failed check."
+          fi
