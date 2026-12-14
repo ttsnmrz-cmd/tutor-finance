@@ -20,10 +20,14 @@ jobs:
       github.event_name == 'pull_request' ||
       (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/refactor-modules') ||
       (github.event_name == 'deployment_status' &&
-       github.event.deployment_status.state == 'success' &&
-       github.event.deployment.environment == 'github-pages')
+       github.event.deployment_status.state == 'in_progress' &&
+       github.event.deployment.environment == 'github-pages' &&
+       github.event.deployment.ref == 'refactor-modules')
     runs-on: ubuntu-latest
     timeout-minutes: 8
+    permissions:
+      contents: read
+      deployments: read
     steps:
       - uses: actions/checkout@v4
         with:
@@ -40,6 +44,27 @@ jobs:
           [[ "$DEPLOYED_SHA" =~ ^[0-9a-f]{40}$ ]]
           [[ "$(git rev-parse HEAD)" == "$DEPLOYED_SHA" ]]
           printf 'GitHub Pages deployment %s · checked SHA `%s`\n' "$DEPLOYMENT_ID" "$DEPLOYED_SHA" >> "$GITHUB_STEP_SUMMARY"
+      - name: Wait for this Pages deployment to succeed
+        if: github.event_name == 'deployment_status'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DEPLOYMENT_ID: ${{ github.event.deployment.id }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$DEPLOYMENT_ID" =~ ^[0-9]+$ ]]
+          for attempt in {1..18}; do
+            state="$(gh api "repos/${GITHUB_REPOSITORY}/deployments/${DEPLOYMENT_ID}/statuses?per_page=1" --jq '.[0].state // "pending"')"
+            case "$state" in
+              success) exit 0 ;;
+              failure|error|inactive)
+                echo "::error::Pages deployment ${DEPLOYMENT_ID} ended with status ${state}."
+                exit 1 ;;
+            esac
+            if [[ "$attempt" -lt 18 ]]; then sleep 10; fi
+          done
+          echo "::error::Pages deployment ${DEPLOYMENT_ID} did not reach success in time."
+          exit 1
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
