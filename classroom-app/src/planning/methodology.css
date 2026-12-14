@@ -143,3 +143,11 @@ dialog.ml-dialog.pp-new-material-dialog .pp-dialog-action-pair>button:disabled{o
 .pp-material-title-error{display:block;min-height:18px;font-size:13px;line-height:18px;color:#b42318;}
 dialog.ml-dialog .pp-material-title-field>input[aria-invalid=true]{border-color:#b42318!important;outline:1px solid #b42318!important;}
 html[data-theme=dark] .pp-material-title-error{color:#ffaaa4;}
+
+/* Existing exercise cards share the library drag gesture; suggested types
+   remain ordinary add buttons. Reordering does not open the editor. */
+.mb-builder .pp-overview-existing [data-overview-reorderable=true]{cursor:grab;user-select:none;-webkit-touch-callout:none;touch-action:pan-y;position:relative;}
+.mb-builder .pp-overview-existing [data-overview-dragging=true]{opacity:.65;cursor:grabbing;}
+.mb-builder .pp-overview-existing [data-overview-drop]{outline:2px solid var(--purple,#7953a6);outline-offset:-2px;}
+.mb-builder .pp-overview-existing [data-overview-drop]::after{content:'';position:absolute;inset:auto 4px;top:-3px;height:3px;background:#a78bfa;border-radius:3px;pointer-events:none;}
+.mb-builder .pp-overview-existing [data-overview-drop=after]::after{top:auto;bottom:-3px;}

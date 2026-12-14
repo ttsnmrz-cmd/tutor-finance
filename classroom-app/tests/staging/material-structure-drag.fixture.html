@@ -4,6 +4,7 @@ import React,{useState} from 'react';
 import {createRoot} from 'react-dom/client';
 import {flushSync} from 'react-dom';
 import {MaterialStructure} from '../../src/builder/MaterialStructure.tsx';
+import {SectionOverview} from '../../src/builder/SectionOverview.tsx';
 import {blankPlan} from '../../src/planning/model.ts';
 import {moveExercise,reorderSection} from '../../src/builder/commands.ts';
 import '../../src/builder/builder.css';
@@ -55,6 +56,23 @@ try{
  const key=(id,key)=>flushSync(()=>row(id).querySelector('.mb-select-exercise,.mb-select-section').dispatchEvent(new KeyboardEvent('keydown',{key,altKey:true,bubbles:true,cancelable:true})));
  key('section:s3','ArrowDown');check(order()==='s1,s3,s2','keyboard section reorder failed');
  key('exercise:c','ArrowUp');check(exerciseOrder('s2')==='c,a','keyboard exercise reorder failed');
- document.querySelector('#result').textContent='PASS whole-panel exercise and section reorder, normal clicks, disclosure, menus, touch hold/swipe, cancel and keyboard';
+ flushSync(()=>root.unmount());
+ const overviewRoot=createRoot(host);let overviewChanges=0,overviewSelects=0;
+ const op={...base,blocks:base.blocks.map(b=>({...b,stage:'s1'}))};
+ function Overview(){
+  const [plan,setPlan]=useState(op);
+  return React.createElement(SectionOverview,{plan,section:plan.stages[0],scope:'drag-fixture',options:[],onAdd:()=>{},onSelect:()=>overviewSelects++,onReorder:(id,before)=>{overviewChanges++;setPlan(old=>moveExercise(old,id,'s1',before))}});
+ }
+ flushSync(()=>overviewRoot.render(React.createElement(Overview)));
+ const toggle=host.querySelector('.pp-overview-toggle');if(toggle.getAttribute('aria-expanded')==='true')flushSync(()=>toggle.click());
+ const card=id=>host.querySelector('[data-overview-exercise="'+id+'"]'),cards=()=>[...host.querySelectorAll('[data-overview-exercise]')].map(e=>e.dataset.overviewExercise).join(',');
+ const first=card('a'),last=card('c'),[fx,fy]=point(first);const rect=last.getBoundingClientRect(),tx=rect.left+rect.width/2,ty=rect.bottom-4;
+ mouse(first,'pointerdown',fx,fy);flushSync(()=>mouse(first,'pointermove',tx,ty));
+ check(last.dataset.overviewDrop==='after','overview drop marker missing');
+ flushSync(()=>mouse(first,'pointerup',tx,ty));check(click(first).defaultPrevented&&cards()==='b,c,a'&&overviewSelects===0,'overview drag failed or opened editor');
+ flushSync(()=>card('a').dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowUp',altKey:true,bubbles:true,cancelable:true})));
+ check(cards()==='b,a,c'&&overviewChanges===2,'overview keyboard reorder failed');
+ flushSync(()=>click(card('b')));check(overviewSelects===1,'overview ordinary selection lost');
+ document.querySelector('#result').textContent='PASS whole-panel exercise and section reorder, overview cards, normal clicks, disclosure, menus, touch hold/swipe, cancel and keyboard';
 }catch(e){document.querySelector('#result').textContent='FAIL '+e.message}
 </script></html>
