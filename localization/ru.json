@@ -863,5 +863,6 @@
   "homework.telegram.label": "Домашние задания в Telegram",
   "homework.telegram.auto": "Язык профиля",
   "homework.telegram.off": "Отключить",
-  "homework.telegram.saved": "Настройки Telegram сохранены"
+  "homework.telegram.saved": "Настройки Telegram сохранены",
+  "homework.reviewEmpty": "В задании нет упражнений."
 }

@@ -865,7 +865,8 @@ export const sharedMessages = {
     "homework.telegram.label": "Homework on Telegram",
     "homework.telegram.auto": "Profile language",
     "homework.telegram.off": "Off",
-    "homework.telegram.saved": "Telegram settings saved"
+    "homework.telegram.saved": "Telegram settings saved",
+    "homework.reviewEmpty": "This assignment has no exercises."
   },
   "ru": {
     "navigation.dashboard": "Главная",
@@ -1732,7 +1733,8 @@ export const sharedMessages = {
     "homework.telegram.label": "Домашние задания в Telegram",
     "homework.telegram.auto": "Язык профиля",
     "homework.telegram.off": "Отключить",
-    "homework.telegram.saved": "Настройки Telegram сохранены"
+    "homework.telegram.saved": "Настройки Telegram сохранены",
+    "homework.reviewEmpty": "В задании нет упражнений."
   },
   "pl": {
     "navigation.dashboard": "Pulpit",
@@ -2599,7 +2601,8 @@ export const sharedMessages = {
     "homework.telegram.label": "Prace domowe w Telegramie",
     "homework.telegram.auto": "Język profilu",
     "homework.telegram.off": "Wyłącz",
-    "homework.telegram.saved": "Zapisano ustawienia Telegrama"
+    "homework.telegram.saved": "Zapisano ustawienia Telegrama",
+    "homework.reviewEmpty": "To zadanie nie zawiera ćwiczeń."
   }
 } as const;
 export type SharedMessageId = keyof typeof sharedMessages.en;
