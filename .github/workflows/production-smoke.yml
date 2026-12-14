@@ -1,0 +1,86 @@
+name: Production smoke test
+
+on:
+  deployment_status:
+  workflow_dispatch:
+  pull_request:
+    branches: [refactor-modules]
+    paths:
+      - '.github/workflows/production-smoke.yml'
+      - 'scripts/production-smoke*'
+      - 'tests/production-smoke.test.mjs'
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Verify published release
+    if: >-
+      github.event_name == 'pull_request' ||
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/refactor-modules') ||
+      (github.event_name == 'deployment_status' &&
+       github.event.deployment_status.state == 'success' &&
+       github.event.deployment.environment == 'github-pages')
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'deployment_status' && github.event.deployment.sha || github.sha }}
+          persist-credentials: false
+      - name: Confirm checkout matches the Pages deployment
+        if: github.event_name == 'deployment_status'
+        env:
+          DEPLOYED_SHA: ${{ github.event.deployment.sha }}
+          DEPLOYMENT_ID: ${{ github.event.deployment.id }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$DEPLOYED_SHA" =~ ^[0-9a-f]{40}$ ]]
+          [[ "$(git rev-parse HEAD)" == "$DEPLOYED_SHA" ]]
+          printf 'GitHub Pages deployment %s · checked SHA `%s`\n' "$DEPLOYMENT_ID" "$DEPLOYED_SHA" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/production-smoke.test.mjs
+      - name: Verify published bytes, MIME and SHA-256
+        if: github.event_name != 'pull_request'
+        run: node scripts/production-smoke.mjs || (sleep 20 && node scripts/production-smoke.mjs)
+      - name: Verify desktop and mobile startup
+        if: github.event_name != 'pull_request'
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm install --prefix "$RUNNER_TEMP/pp-smoke" --no-audit --no-fund --ignore-scripts playwright-core@1.58.2
+          export NODE_PATH="$RUNNER_TEMP/pp-smoke/node_modules"
+          export CHROME_BIN="$(command -v google-chrome || command -v chromium)"
+          node scripts/production-smoke-browser.cjs || (sleep 20 && node scripts/production-smoke-browser.cjs)
+      - name: Confirm release smoke test
+        if: github.event_name != 'pull_request'
+        run: echo 'Production smoke passed for the checked-out deployment SHA.' >> "$GITHUB_STEP_SUMMARY"
+
+  notify:
+    name: Notify owner of failed release verification
+    needs: verify
+    if: failure() && github.event_name != 'pull_request' && needs.verify.result == 'failure'
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    permissions:
+      issues: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      OWNER: ${{ github.repository_owner }}
+      RELEASE_SHA: ${{ github.event_name == 'deployment_status' && github.event.deployment.sha || github.sha }}
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+    steps:
+      - name: Report failed smoke to owner
+        shell: bash
+        run: |
+          set -euo pipefail
+          title="Production smoke failed for ${RELEASE_SHA}"
+          existing="$(gh issue list --state open --search "in:title \"${title}\"" --json number,title --jq '.[].number')"
+          if [[ -z "$existing" ]]; then
+            gh issue create --assignee "$OWNER" --title "$title" --body "@${OWNER} The release is not verified. See ${RUN_URL} for the failed check."
+          fi

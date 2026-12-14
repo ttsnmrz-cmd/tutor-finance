@@ -46,3 +46,5 @@ Follow [the shared localization migration contract](docs/localization.md). Use s
 - Do not publish production changes, grant new access or modify production data/credentials without explicit owner approval.
 - Never commit secrets, personal data or production backup content. Keep security checks server-side.
 
+
+- A successful GitHub Pages deployment is provisional. Record the release as verified only after the [production smoke test](docs/project-map/regression-testing.md#после-публикации-github-pages) passes for that deployment SHA. On failure, stop further releases and notify the owner. Any rollback requires the applicable approval.
