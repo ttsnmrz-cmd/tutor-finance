@@ -24,8 +24,8 @@ const host=document.querySelector('#target');let root=createRoot(host);
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 async function waitFor(fn,msg){for(let i=0;i<200;i++){if(fn())return;await sleep(20)}throw Error(msg)}
 const check=(v,m)=>{if(!v)throw Error(m)};
-const names=()=>[...host.querySelectorAll('.ml-item-open:has(.ml-material-number) strong')].map(e=>e.textContent).join(',');
-const numbers=()=>[...host.querySelectorAll('.ml-material-number')].map(e=>e.textContent).join(',');
+const names=()=>[...host.querySelectorAll('[data-material-kind="material"] .ml-item-open strong')].map(e=>e.textContent).join(',');
+const numbers=()=>[...host.querySelectorAll('[data-material-kind="material"]')].map(e=>e.dataset.materialNumber?e.dataset.materialNumber+'.':'—').join(',');
 const mount=()=>flushSync(()=>root.render(React.createElement(MaterialsLibraryPreview,{user,onOld:()=>{}})));
 const reopen=()=>{flushSync(()=>root.unmount());root=createRoot(host);mount()};
 try{
@@ -50,7 +50,7 @@ try{
  }
  if(oldStyle===null)workspace.removeAttribute('style');else workspace.setAttribute('style',oldStyle);
  setLanguage('en');await waitFor(()=>host.querySelector('.ml-root-title-row h1')?.textContent.trim()==='Materials','English root title');
- check(numbers()==='3.,2.,1.','permanent numbers');
+ check(numbers()==='3.,2.,1.','permanent sort numbers');check(!host.querySelector('.ml-material-number,.ml-material-grip'),'old visible number or grip');
  const first=host.querySelector('[data-material-row="a"]');
  check(first.querySelector('.ml-level-badge')?.textContent==='B1','level badge missing');
  check([...first.querySelectorAll('.ml-material-tag')].map(e=>e.textContent).join(',')==='Modal verbs,Present Simple','saved tags not visible when browsing');
@@ -72,8 +72,21 @@ try{
  Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(search,'Second');search.dispatchEvent(new InputEvent('input',{bubbles:true}));
  await waitFor(()=>names()==='Second','filter material');check(numbers()==='2.','search renumbered material');
  reopen();await waitFor(()=>names()==='Fourth,Third,Second,First','reopen retains sort');
- const pointerDrag=async(grip,target,type='mouse',after=false)=>{check(grip.draggable===false,'native browser dragging still enabled');target.scrollIntoView({block:'center'});grip.setPointerCapture=()=>{};const start=grip.getBoundingClientRect(),end=target.getBoundingClientRect();const grid=target.parentElement.classList.contains('ml-grid');const x=grid?(after?end.right-8:end.left+8):end.left+end.width/2,y=grid?end.top+end.height/2:(after?end.bottom-4:end.top+4);const event=(name,clientX,clientY,buttons)=>new PointerEvent(name,{bubbles:true,cancelable:true,isPrimary:true,pointerType:type,pointerId:1,button:0,buttons,clientX,clientY});flushSync(()=>grip.dispatchEvent(event('pointerdown',start.left+start.width/2,start.top+start.height/2,1)));flushSync(()=>grip.dispatchEvent(event('pointermove',x,y,1)));await waitFor(()=>target.dataset.materialDrop===(after?'after':'before'),'missing insertion indicator '+type+' on '+target.dataset.materialRow+'; hit '+(document.elementFromPoint(x,y)?.closest('[data-material-row]')?.dataset.materialRow||'none'));grip.dispatchEvent(event('pointerup',x,y,0));};
- const grip=host.querySelector('[data-material-row="a"] .ml-material-grip'),target=host.querySelector('[data-material-row="d"]');
+ const pointerDrag=async(panel,target,type='mouse',after=false)=>{
+  target.scrollIntoView({block:'center'});
+  const start=panel.getBoundingClientRect(),end=target.getBoundingClientRect(),grid=target.parentElement.classList.contains('ml-grid');
+  const sx=start.left+Math.min(30,start.width/2),sy=start.top+start.height/2;
+  const x=grid?(after?end.right-8:end.left+8):end.left+end.width/2,y=grid?end.top+end.height/2:(after?end.bottom-4:end.top+4);
+  const event=(name,clientX,clientY,buttons)=>new PointerEvent(name,{bubbles:true,cancelable:true,isPrimary:true,pointerType:'mouse',pointerId:1,button:0,buttons,clientX,clientY});
+  const touch=(name,clientX,clientY)=>{const t=new Touch({identifier:1,target:panel,clientX,clientY});return new TouchEvent(name,{bubbles:true,cancelable:true,touches:name==='touchend'?[]:[t],changedTouches:[t]});};
+  if(type==='touch'){panel.dispatchEvent(touch('touchstart',sx,sy));await sleep(420);check(panel.dataset.materialDragging==='true','hold did not activate');flushSync(()=>panel.dispatchEvent(touch('touchmove',x,y)));}
+  else{panel.dispatchEvent(event('pointerdown',sx,sy,1));check(!panel.dataset.materialDragging,'tap immediately activated drag');flushSync(()=>panel.dispatchEvent(event('pointermove',x,y,1)));}
+  await waitFor(()=>target.dataset.materialDrop===(after?'after':'before'),'missing insertion indicator '+type+' on '+target.dataset.materialRow);
+  if(type==='touch')panel.dispatchEvent(touch('touchend',x,y));else panel.dispatchEvent(event('pointerup',x,y,0));
+  const click=new MouseEvent('click',{bubbles:true,cancelable:true,detail:1});panel.querySelector('.ml-item-open').dispatchEvent(click);
+  check(click.defaultPrevented,'drag opened material');
+ };
+ const grip=host.querySelector('[data-material-row="a"]'),target=host.querySelector('[data-material-row="d"]');
  await pointerDrag(grip,target);
  await waitFor(()=>names()==='First,Fourth,Third,Second','manual drag reorder');
  check(numbers()==='1.,4.,3.,2.'&&sort().value==='manual','drag changed permanent numbers or did not enter manual mode');
@@ -96,17 +109,20 @@ try{
 
  changeSort('number-desc');await waitFor(()=>names()==='Fourth,Third,Second,First','return to number sort');
 
- const folderGrip=host.querySelector('[data-material-row="folder2"] .ml-material-grip'),folderTarget=host.querySelector('[data-material-row="folder"]');
+ const folderGrip=host.querySelector('[data-material-row="folder2"]'),folderTarget=host.querySelector('[data-material-row="folder"]');
  await pointerDrag(folderGrip,folderTarget);
  const folderFirst=()=>host.querySelector('.ml-item-open')?.title==='Second folder';
  await waitFor(folderFirst,'folder reorder');
  reopen();await waitFor(folderFirst,'folder order after reload');
  changeSort('name');await waitFor(()=>sort().value==='name','name sort selected');check(folderFirst(),'manual folder order lost in name sort');
- check(getComputedStyle(host.querySelector('[data-material-row="folder2"] .ml-material-grip')).opacity!=='0','folder drag handle hidden');
- await pointerDrag(host.querySelector('[data-material-row="folder2"] .ml-material-grip'),host.querySelector('[data-material-row="folder"]'),'touch',true);
+ check(host.querySelector('[data-material-row="folder2"]').dataset.materialReorderable==='true','folder panel not reorderable');
+ await pointerDrag(host.querySelector('[data-material-row="folder2"]'),host.querySelector('[data-material-row="folder"]'),'touch',true);
  await waitFor(()=>!folderFirst(),'touch folder reorder');
- await pointerDrag(host.querySelector('[data-material-row="folder2"] .ml-material-grip'),host.querySelector('[data-material-row="folder"]'),'mouse');
+ await pointerDrag(host.querySelector('[data-material-row="folder2"]'),host.querySelector('[data-material-row="folder"]'),'mouse');
  await waitFor(folderFirst,'mouse folder reorder again');
+ const firstFolder=host.querySelector('[data-material-row="folder2"]'),touch=(type,y)=>{const t=new Touch({identifier:3,target:firstFolder,clientX:40,clientY:y});return new TouchEvent(type,{bubbles:true,cancelable:true,touches:type==='touchend'?[]:[t],changedTouches:[t]});};
+ firstFolder.dispatchEvent(touch('touchstart',30));const swipe=touch('touchmove',60);firstFolder.dispatchEvent(swipe);await sleep(420);check(!swipe.defaultPrevented&&!firstFolder.dataset.materialDragging,'ordinary swipe captured by reorder');firstFolder.dispatchEvent(touch('touchend',60));
+ firstFolder.querySelector('.ml-item-open').dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowDown',altKey:true,bubbles:true,cancelable:true}));await waitFor(()=>!folderFirst(),'keyboard reorder down');firstFolder.querySelector('.ml-item-open').dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowUp',altKey:true,bubbles:true,cancelable:true}));await waitFor(folderFirst,'keyboard reorder up');
  host.querySelector('.ml-item-open[title="Folder"]').click();await waitFor(()=>names()==='Folder lesson','folder navigation');check(numbers()==='1.','folder numbering');
  check(host.querySelector('.ml-breadcrumbs')?.textContent.includes('Materials')&&host.querySelector('.ml-breadcrumbs')?.textContent.includes('Folder'),'folder breadcrumbs lost');
  const setQuery=value=>{const input=host.querySelector('input[aria-label="Search materials"]');Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(input,value);input.dispatchEvent(new InputEvent('input',{bubbles:true}));};
@@ -121,7 +137,7 @@ try{
  check(vocabTag&&topicTag&&getComputedStyle(vocabTag).backgroundColor!==getComputedStyle(topicTag).backgroundColor,'category colors missing');
  check(host.querySelectorAll('[data-material-row="f2"] .ml-material-tag[data-category="grammar"]').length===1&&host.querySelectorAll('[data-material-row="f2"] .ml-material-tag[data-category="topic"]').length===2,'duplicate label across categories was lost');
  check([...host.querySelectorAll('.ml-search-path')].some(e=>e.textContent==='Folder / Nested'),'folder path missing');
- check(!host.querySelector('.ml-material-grip'),'search permits reordering');
+ check(!host.querySelector('[data-material-reorderable=true]'),'search permits reordering');
  check([...host.querySelectorAll('#ml-search-tags option')].some(o=>o.value==='Transport'),'tag suggestion missing');
  host.querySelector('.ml-search-filter-toggle').click();await waitFor(()=>host.querySelector('#ml-search-filters'),'filters did not open');
  choose('Search in','vocabulary');await waitFor(()=>names()==='Folder lesson','field filter mismatch');
@@ -140,22 +156,22 @@ try{
  const reset=host.querySelector('.ml-search-reset');const filterPanel=reset.parentElement;check(filterPanel.querySelectorAll('select').length===5&&!filterPanel.querySelector('select[aria-label="Duration"]'),'duration filter still present');check(reset===filterPanel.lastElementChild&&reset.querySelector('svg')&&reset.textContent.trim()===''&&reset.getAttribute('aria-label')==='Reset filters','reset must be an accessible trailing icon');if(filterPanel.clientWidth>=750){const status=filterPanel.querySelector('select[aria-label="Status"]');check(Math.abs(reset.getBoundingClientRect().bottom-status.getBoundingClientRect().bottom)<=2,'reset uses an extra row');}reset.click();await waitFor(()=>names().includes('First'),'reset filters');check(reset.disabled,'reset should be disabled with default filters');
  setQuery('');await waitFor(()=>names()==='Folder lesson','clearing query should restore folder browsing');
  choose('Status','ready');await waitFor(()=>names()==='Folder lesson','metadata-only filter');
- check(!host.querySelector('.ml-material-grip'),'metadata filter permits reordering');
+ check(!host.querySelector('[data-material-reorderable=true]'),'metadata filter permits reordering');
  choose('Student age group','Kids');await waitFor(()=>names()==='','age/status combined filter not applied');
  choose('Student age group','Adults');await waitFor(()=>names()==='Folder lesson','age/status combined filter');
- host.querySelector('.ml-search-summary button').click();await waitFor(()=>names()==='Folder lesson'&&host.querySelector('.ml-material-grip')&&!host.querySelector('#ml-search-filters')&&!host.querySelector('.ml-search-summary'),'close search did not restore ordinary browsing');
+ host.querySelector('.ml-search-summary button').click();await waitFor(()=>names()==='Folder lesson'&&host.querySelector('[data-material-reorderable=true]')&&!host.querySelector('#ml-search-filters')&&!host.querySelector('.ml-search-summary'),'close search did not restore ordinary browsing');
  check(host.querySelector('[data-material-row="f1"] .ml-level-badge')?.textContent==='B2','level badge lost after closing search');
  check(host.querySelectorAll('[data-material-row="f1"] .ml-material-tag').length===2,'tags lost after closing search');
  // Cards have their own header, full-width tags and a stable metadata footer.
  host.querySelector('button[aria-label="Card view"]').click();
  await waitFor(()=>host.querySelector('.ml-grid'),'card view missing');
  check(!host.querySelector('.ml-list-head'),'table headings visible in card view');
- const card=host.querySelector('[data-material-row="f1"]'),openCard=card.querySelector('.ml-item-open'),cardTitle=card.querySelector('strong'),cardTags=card.querySelector('.ml-material-tags'),cardFooter=card.querySelector('time'),cardMenu=card.querySelector('.ml-menu-wrap'),cardGrip=card.querySelector('.ml-material-grip');
+ const card=host.querySelector('[data-material-row="f1"]'),openCard=card.querySelector('.ml-item-open'),cardTitle=card.querySelector('strong'),cardTags=card.querySelector('.ml-material-tags'),cardFooter=card.querySelector('time'),cardMenu=card.querySelector('.ml-menu-wrap'),cardGrip=card;
  check(getComputedStyle(cardTitle).whiteSpace==='normal'&&getComputedStyle(cardTitle).textOverflow!=='ellipsis','card title still truncates');
  check(Math.abs(cardTags.getBoundingClientRect().width-openCard.getBoundingClientRect().width)<=2,'card tags are squeezed by icon or number');
  check(Math.abs(openCard.getBoundingClientRect().left-cardTags.getBoundingClientRect().left)<=2,'card tags do not start at full-width left edge');
  check(cardFooter.getBoundingClientRect().top>=cardTags.getBoundingClientRect().bottom&&cardMenu.getBoundingClientRect().top>=cardTags.getBoundingClientRect().bottom,'card metadata overlaps lesson tags');
- check(cardGrip.getBoundingClientRect().top<cardTags.getBoundingClientRect().top,'card grip not in header');
+ check(cardGrip.dataset.materialReorderable==='true'&&!card.querySelector('.ml-material-grip,.ml-material-number'),'card not whole-panel reorderable');
  check(card.querySelector('.ml-level-badge').textContent==='B2'&&card.querySelector('.ml-status').textContent==='Ready','card metadata missing');
  check(card.querySelector('[data-category="vocabulary"]')&&card.querySelector('[data-category="topic"]')&&!card.querySelector('[data-category="grammar"]'),'card tag categories missing');
  host.querySelector('button[aria-label="List view"]').click();
