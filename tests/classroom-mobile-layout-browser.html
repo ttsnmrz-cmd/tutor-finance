@@ -29,6 +29,10 @@
     assert(w.getComputedStyle(more).display!=='none'&&Math.abs(nav.getBoundingClientRect().top-more.getBoundingClientRect().top)<=5,tag+' first row menu/more');
     assert(Math.abs(timer.getBoundingClientRect().top-more.getBoundingClientRect().top)<=5,tag+' timer row');
     assert(follow.getBoundingClientRect().top>=more.getBoundingClientRect().bottom-1,tag+' follow row');
+    const presence=toolbar.querySelector('.mb-student-presence');
+    assert(follow.getBoundingClientRect().width<=133,tag+' Follow button stretched');
+    assert(presence.getBoundingClientRect().right<=follow.getBoundingClientRect().left+1,tag+' presence/follow overlap');
+    if(theme==='dark')assert(w.getComputedStyle(more).backgroundColor==='rgb(48, 42, 59)',tag+' dark overflow button');
     const secondary=['.mb-teacher-prompts-button','.mb-teacher-hints-toggle','.mb-fillers-toggle','.mb-preview-back','.mb-notes-mobile-toggle'];
     for(const selector of secondary)assert(toolbar.querySelector(selector).getBoundingClientRect().height===0,tag+' closed tool '+selector);
     toolbar.dataset.mobileToolsOpen='true';more.setAttribute('aria-expanded','true');
