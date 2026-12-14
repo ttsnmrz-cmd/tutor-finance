@@ -2920,3 +2920,39 @@ html[data-theme="light"] dialog.mb-transfer-dialog .pp-material-tree :is(.pp-mat
  html[data-theme] #teacher-app .mb-builder.mb-student-preview[data-lesson-inner-scroll="true"]:not([data-homework-mode="true"]):not([data-homework-review="true"]) .mb-preview-top>.mb-preview-tools-row[data-mobile-tools-open][data-mobile-tools-open="true"] .mb-preview-controls>.mb-notes-mobile-toggle{grid-row:7!important;grid-column:1/-1!important;width:100%!important;}
  html[data-theme] #teacher-app .mb-builder.mb-student-preview[data-lesson-inner-scroll="true"]:not([data-homework-mode="true"]):not([data-homework-review="true"]) .mb-preview-top>.mb-preview-tools-row[data-mobile-tools-open][data-mobile-tools-open="true"] .mb-preview-controls>:is(.mb-fillers-toggle,.mb-preview-back,.mb-notes-mobile-toggle){height:auto!important;min-height:36px!important;margin:0!important;white-space:normal!important;}
 }
+
+/* Learner's live header: fixed slots for compact icon actions.
+   Portal children stay mounted; errors and read-only state remain readable.
+   Homework keeps its own header. */
+@media(max-width:700px){
+ html[data-theme] #student-live-material:is(#student-live-material[data-compact-student-live]):not([data-mode="homework"])>.app-header.pp-student-live-header{
+  display:grid!important;grid-template-columns:40px 36px minmax(48px,1fr) repeat(3,36px)!important;
+  grid-auto-rows:auto;align-items:center!important;justify-content:stretch!important;
+  gap:4px!important;padding:6px!important;min-width:0!important;max-width:100%!important;
+  height:auto!important;min-height:0!important;overflow:visible!important;
+ }
+ html[data-theme] #student-live-material:is(#student-live-material[data-compact-student-live]):not([data-mode="homework"])>.app-header.pp-student-live-header>.app-header-brand{grid-row:1!important;grid-column:1!important;width:40px!important;min-width:0!important;max-width:40px!important;padding:0!important;margin:0!important;justify-content:center!important;}
+ html[data-theme] #student-live-material:is(#student-live-material[data-compact-student-live]):not([data-mode="homework"])>.app-header.pp-student-live-header>.app-header-brand img{max-width:36px!important;width:36px!important;height:36px!important;flex-basis:36px!important;}
+ html[data-theme] #student-live-material:is(#student-live-material[data-compact-student-live]):not([data-mode="homework"])>.app-header.pp-student-live-header>.app-header-brand :is(.text-sm,.text-2xl){display:none!important;}
+ html[data-theme] #student-live-material:is(#student-live-material[data-compact-student-live]):not([data-mode="homework"])>.app-header.pp-student-live-header>.pp-student-header-actions,html[data-theme] #student-live-material:is(#student-live-material[data-compact-student-live]):not([data-mode="homework"])>.app-header.pp-student-live-header [data-pp-live-actions]{display:contents!important;}
+ html[data-theme] #student-live-material:is(#student-live-material[data-compact-student-live]):not([data-mode="homework"])>.app-header.pp-student-live-header .pp-student-return{grid-row:1!important;grid-column:2!important;}
+ html[data-theme] #student-live-material:is(#student-live-material[data-compact-student-live]):not([data-mode="homework"])>.app-header.pp-student-live-header [data-pp-live-actions]>.pp-calendar-timer{grid-row:1!important;grid-column:3!important;min-width:0!important;max-width:100%!important;padding:0 2px!important;justify-content:center!important;}
+ html[data-theme] #student-live-material:is(#student-live-material[data-compact-student-live]):not([data-mode="homework"])>.app-header.pp-student-live-header [data-pp-live-actions]>.pp-calendar-timer>output{font-size:14px!important;}
+ html[data-theme] #student-live-material:is(#student-live-material[data-compact-student-live]):not([data-mode="homework"])>.app-header.pp-student-live-header [data-pp-live-pointer]{grid-row:1!important;grid-column:4!important;min-width:0!important;margin:0!important;justify-self:center!important;}
+ html[data-theme] #student-live-material:is(#student-live-material[data-compact-student-live]):not([data-mode="homework"])>.app-header.pp-student-live-header [data-pp-live-pointer] #pointerToolbar{width:36px!important;min-width:36px!important;max-width:36px!important;padding:0!important;}
+ html[data-theme] #student-live-material:is(#student-live-material[data-compact-student-live]):not([data-mode="homework"])>.app-header.pp-student-live-header [data-pp-live-actions]>.mb-preview-vocabulary-button{grid-row:1!important;grid-column:5!important;}
+ html[data-theme] #student-live-material:is(#student-live-material[data-compact-student-live]):not([data-mode="homework"])>.app-header.pp-student-live-header [data-pp-live-actions]>.mb-preview-notebook-button{grid-row:1!important;grid-column:6!important;}
+ html[data-theme] #student-live-material:is(#student-live-material[data-compact-student-live]):not([data-mode="homework"])>.app-header.pp-student-live-header :is(.pp-student-return,.mb-preview-vocabulary-button,.mb-preview-notebook-button){
+  box-sizing:border-box!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;
+  width:36px!important;min-width:36px!important;max-width:36px!important;height:36px!important;min-height:36px!important;
+  padding:0!important;margin:0!important;gap:0!important;font-size:0!important;white-space:nowrap!important;
+ }
+ html[data-theme] #student-live-material:is(#student-live-material[data-compact-student-live]):not([data-mode="homework"])>.app-header.pp-student-live-header .pp-student-return::before{content:'←';font-size:20px!important;line-height:1!important;}
+ html[data-theme] #student-live-material:is(#student-live-material[data-compact-student-live]):not([data-mode="homework"])>.app-header.pp-student-live-header .mb-preview-vocabulary-button>span{display:none!important;}
+ html[data-theme] #student-live-material:is(#student-live-material[data-compact-student-live]):not([data-mode="homework"])>.app-header.pp-student-live-header :is(.mb-preview-vocabulary-button,.mb-preview-notebook-button)>svg{width:20px!important;height:20px!important;flex:0 0 20px!important;}
+ html[data-theme] #student-live-material:is(#student-live-material[data-compact-student-live]):not([data-mode="homework"])>.app-header.pp-student-live-header [data-pp-live-status]{grid-column:1/-1!important;grid-row:2!important;min-width:0!important;max-width:100%!important;margin:0!important;justify-self:start!important;}
+ html[data-theme] #student-live-material:is(#student-live-material[data-compact-student-live]):not([data-mode="homework"])>.app-header.pp-student-live-header [data-pp-live-status]:empty{display:none!important;}
+ html[data-theme] #student-live-material:is(#student-live-material[data-compact-student-live]):not([data-mode="homework"])>.app-header.pp-student-live-header [data-pp-live-actions]>.mb-notebook-quick-error{grid-column:1/-1!important;grid-row:3!important;min-width:0;max-width:100%;overflow-wrap:anywhere;}
+ html[data-theme] #student-live-material:is(#student-live-material[data-compact-student-live]):not([data-mode="homework"]) .mb-builder.mb-student-preview[data-lesson-inner-scroll="true"]:not([data-homework-mode="true"]):not([data-homework-review="true"]) .mb-fillers .mb-bingo .mb-bingo-board[data-size]:not([data-picture-mode="true"])>button.mb-bingo-cell{min-height:48px!important;height:auto!important;padding:5px!important;}
+ html[data-theme] #student-live-material:is(#student-live-material[data-compact-student-live]):not([data-mode="homework"]) .mb-builder.mb-student-preview[data-lesson-inner-scroll="true"]:not([data-homework-mode="true"]):not([data-homework-review="true"]) .mb-fillers .mb-bingo .mb-bingo-board[data-size][data-picture-mode="true"]>button.mb-bingo-cell{min-height:64px!important;height:auto!important;padding:4px!important;}
+}

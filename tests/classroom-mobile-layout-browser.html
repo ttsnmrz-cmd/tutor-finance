@@ -13,7 +13,8 @@
   const toolbar=role==='student'?'':'<div class="mb-preview-top"><div class="mb-preview-tools-row" data-mobile-tools-open="false"><button class="mb-builder-nav-toggle">Menu</button><button class="mb-focus-brand">PP</button><button class="mb-mobile-tools-toggle" aria-expanded="false">…</button><div><button class="mb-teacher-prompts-button">Prompts</button></div><label class="mb-teacher-hints-toggle"><input type="checkbox"> Hints</label><span class="mb-student-presence"><span class="mb-presence-name">Local Staging Student</span></span><div class="mb-preview-controls"><div id="pointerToolbar"><button id="pointerToggle">✎</button></div><button data-lesson-follow="true">Follow me</button><button class="mb-fillers-toggle">Fillers</button><div class="mb-preview-timer"><output>00:00</output><button>Start</button><button>↻</button></div><button class="mb-preview-back">Builder</button><button class="mb-notes-mobile-toggle">Live Notes</button></div></div></div>';
   const bingo='<div class="mb-fillers"><div class="mb-bingo"><div class="mb-bingo-board" data-size="3" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr))"><button class="mb-bingo-cell" style="min-height:72px">book</button><button class="mb-bingo-cell" style="min-height:72px">tree</button><button class="mb-bingo-cell" style="min-height:72px">fish</button></div></div></div>';
   const lesson='<div class="mb-builder mb-student-preview" data-lesson-inner-scroll="true" style="--mb-inner-lesson-height:500px">'+toolbar+'<div class="mb-preview-workspace"><article class="mb-student-card"><div class="mb-student-body">'+actions+bingo+'</div></article></div></div>';
-  const host=role!=='student'?'<div id="teacher-app"><div id="classroom-materials-root" data-classroom-root>'+lesson+'</div></div>':'<div id="student-live-material" data-compact-student-live>'+lesson+'</div>';
+  const studentHeader='<header class="app-header pp-student-live-header"><button class="app-header-brand">PP</button><div class="app-header-actions pp-student-header-actions"><button class="pp-student-return">← В кабинет</button><div data-pp-live-status></div><div data-pp-live-pointer><div id="pointerToolbar"><button id="pointerToggle">✎</button></div></div><div data-pp-live-actions><div class="pp-calendar-timer"><output>63:29</output></div><button class="mb-preview-vocabulary-button" aria-label="Мой словарь"><svg width="20" height="20"></svg><span>Мой словарь</span></button><button class="mb-preview-notebook-button"><svg width="20" height="20"></svg> Мой блокнот</button></div></div></header>';
+  const host=role!=='student'?'<div id="teacher-app"><div id="classroom-materials-root" data-classroom-root>'+lesson+'</div></div>':'<div id="student-live-material" data-compact-student-live>'+studentHeader+lesson+'</div>';
   await new Promise(resolve=>{frame.onload=resolve;frame.srcdoc='<!doctype html><html data-theme="'+theme+'"><head>'+links+'<style>body{margin:0}</style></head><body>'+host+'</body></html>';document.body.append(frame)});
   const d=frame.contentDocument,w=frame.contentWindow,body=d.querySelector('.mb-student-body'),tag=width+' '+theme+' '+role;
   assert(w.innerWidth===width,tag+' viewport mismatch');
@@ -33,6 +34,14 @@
     toolbar.dataset.mobileToolsOpen='true';more.setAttribute('aria-expanded','true');
     for(const selector of secondary)assert(toolbar.querySelector(selector).getBoundingClientRect().height>0,tag+' expanded tool '+selector);
     toolbar.dataset.mobileToolsOpen='false';more.setAttribute('aria-expanded','false');
+   }else{
+    const header=d.querySelector('.pp-student-live-header'),hr=header.getBoundingClientRect();
+    const nodes=['.app-header-brand','.pp-student-return','.pp-calendar-timer','[data-pp-live-pointer]','.mb-preview-vocabulary-button','.mb-preview-notebook-button'].map(s=>header.querySelector(s));
+    assert(w.getComputedStyle(header).display==='grid',tag+' learner toolbar grid');
+    const rects=nodes.map(n=>n.getBoundingClientRect());
+    for(const r of rects)assert(r.width>0&&r.left>=hr.left-1&&r.right<=hr.right+1&&Math.abs(r.top-rects[0].top)<=8,tag+' learner toolbar overflow or extra row '+JSON.stringify(rects.map(r=>[r.left,r.right,r.top])));
+    for(let i=1;i<rects.length;i++)assert(rects[i-1].right<=rects[i].left+1,tag+' learner toolbar overlapping');
+    assert(w.getComputedStyle(nodes[4]).fontSize==='0px'&&w.getComputedStyle(nodes[5]).fontSize==='0px',tag+' learner tools not compact');
    }
   }else if(role!=='student'){assert(w.getComputedStyle(d.querySelector('.mb-preview-controls')).display!=='contents',tag+' desktop toolbar unchanged');assert(w.getComputedStyle(d.querySelector('.mb-mobile-tools-toggle')).display==='none',tag+' no desktop disclosure');}
   if(width<=430){
