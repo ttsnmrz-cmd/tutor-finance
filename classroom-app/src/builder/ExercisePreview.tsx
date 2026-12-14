@@ -521,6 +521,7 @@ function ExercisePreviewSession({plan,selected,onBack,onEditSource,onNavigate,on
  const gameSeed=liveSessionId||scopeKey,gameKey='pp-planned-games:v1:'+scopeKey;
  const [gameStates,setGameStates]=useState<Record<string,GameProgress>>(()=>{try{const raw=JSON.parse(sessionStorage.getItem(gameKey)||'{}');return raw&&typeof raw==='object'&&!Array.isArray(raw)?raw:{};}catch{return {};}});
  const gameRef=useRef(gameStates);gameRef.current=gameStates;
+ const pendingGameMarks=useRef(new Map<string,GameTurn>());
  // Readiness is ephemeral UI state, piggybacked on the existing position heartbeat.
  const localBingoReady=useRef(new Set<string>());
  const [remoteBingoReady,setRemoteBingoReady]=useState<string[]>([]);
@@ -533,12 +534,26 @@ function ExercisePreviewSession({plan,selected,onBack,onEditSource,onNavigate,on
  const gamePlan=useRef(plan);gamePlan.current=plan;
  function gameFor(id:string){const b=gamePlan.current.blocks.find(b=>b.id===id&&isGame(b)&&(!liveSessionId||!b.hiddenFromStudent));const g=b&&gameConfig(b);return g&&validConfig(g)?g:null;}
  function gameProgress(id:string){const g=gameFor(id),p=gameRef.current[id];return g&&validProgress(g,gameSeed+':'+id,p)?p:emptyProgress();}
- function sendGame(payload:Record<string,unknown>){if(liveSessionId&&!snapshotReadOnly)void navChannel.current?.send({type:'broadcast',event:'lesson-navigation',payload:{...payload,snapshotId,studentId}});}
+ function sendGame(payload:Record<string,unknown>){if(liveSessionId&&!snapshotReadOnly)return navChannel.current?.send({type:'broadcast',event:'lesson-navigation',payload:{...payload,snapshotId,studentId}});}
  function storeGame(id:string,p:GameProgress){const next={...gameRef.current,[id]:p};gameRef.current=next;setGameStates(next);try{sessionStorage.setItem(gameKey,JSON.stringify(next));}catch{}}
  function changeGame(id:string,next:GameProgress,turn?:GameTurn){
   if(snapshotReadOnly||studentFinishRequest.current||homework?.readOnly)return;
   const g=gameFor(id);if(!g||!validProgress(g,gameSeed+':'+id,next))return;
-  if(liveSessionId&&studentMode){if(turn){storeGame(id,next);sendGame({type:'planned-game-turn',id,turn});}return;}
+  if(liveSessionId&&studentMode){
+   if(!turn)return;
+   storeGame(id,next);
+   const delivery=sendGame({type:'planned-game-turn',id,turn});
+   if(!turn.mistake){
+    pendingGameMarks.current.set(id,turn);
+    void Promise.resolve(delivery).then(status=>{
+     if(status==='ok'||pendingGameMarks.current.get(id)!==turn)return;
+     pendingGameMarks.current.delete(id);
+     const current=gameProgress(id);
+     storeGame(id,{...current,studentMarks:current.studentMarks.filter(index=>index!==turn.index)});
+    });
+   }
+   return;
+  }
   if(liveSessionId){const old=gameProgress(id);if(next.round===old.round&&g.lives&&(old.studentMistakes??0)>=MAX_MISTAKES)return;if(next.round===old.round)next={...next,studentMarks:old.studentMarks,studentMistakes:old.studentMistakes};}
   storeGame(id,next);if(liveSessionId)sendGame({type:'planned-game-state',id,state:next});
  }
@@ -548,7 +563,17 @@ function ExercisePreviewSession({plan,selected,onBack,onEditSource,onNavigate,on
   if(!acceptsGameSender(payload,studentMode,studentId))return;
   if(payload.type==='planned-game-request'&&!studentMode){for(const b of gamePlan.current.blocks)if(isGame(b)&&gameFor(b.id))sendGame({type:'planned-game-state',id:b.id,state:gameProgress(b.id)});return;}
   const id=payload.id;if(typeof id!=='string')return;const g=gameFor(id);if(!g)return;
-  if(payload.type==='planned-game-state'&&studentMode&&validProgress(g,gameSeed+':'+id,payload.state)&&acceptsGameProgress(gameProgress(id),payload.state)){storeGame(id,payload.state);}
+  if(payload.type==='planned-game-state'&&studentMode&&validProgress(g,gameSeed+':'+id,payload.state)&&acceptsGameProgress(gameProgress(id),payload.state)){
+   const state=payload.state,pending=pendingGameMarks.current.get(id);
+   // A delayed copy of the same draw can arrive before the teacher acknowledges the mark.
+   if(pending&&pending.round===state.round&&pending.calledCount===state.called.length&&!state.finished
+    &&(state.studentMistakes??0)<MAX_MISTAKES&&!state.studentMarks.includes(pending.index)){
+    storeGame(id,{...state,studentMarks:[...state.studentMarks,pending.index]});
+   }else{
+    pendingGameMarks.current.delete(id);
+    storeGame(id,state);
+   }
+  }
   if(payload.type==='planned-game-turn'&&!studentMode&&payload.turn&&typeof payload.turn==='object'){const old=gameProgress(id),next=studentMark(g,gameSeed+':'+id,old,payload.turn);storeGame(id,next);sendGame({type:'planned-game-state',id,state:next});}
  }
  useEffect(()=>{if(studentMode&&liveSessionId&&!snapshotReadOnly&&block&&isGame(block))sendGame({type:'planned-game-request'});},[block?.id,studentMode,liveSessionId,snapshotReadOnly]);
