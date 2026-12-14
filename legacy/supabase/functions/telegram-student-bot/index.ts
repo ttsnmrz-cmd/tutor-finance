@@ -24,7 +24,7 @@ async function sendMessage(chatId: number, text: string): Promise<number> {
   });
   const result = await response.json().catch(() => ({}));
   if (!response.ok || !result.ok) {
-    console.error("Telegram sendMessage failed", result);
+    console.error("Telegram sendMessage failed");
     throw new Error("Telegram sendMessage failed");
   }
   return Number(result.result?.message_id);
@@ -120,7 +120,7 @@ Deno.serve(async (req) => {
         teacher_chat_id: teacher.telegram_chat_id, support_message_id: teacherMessageId
       });
       if (ticketError) {
-        console.error("Support message mapping insert failed", ticketError.message);
+        console.error("Support message mapping insert failed");
         await sendMessage(chatId, "Your message reached support, but reply tracking failed. Please try again later. / Сообщение отправлено, но возникла ошибка ответа. Попробуй позже.");
         return new Response("ok");
       }
@@ -137,11 +137,11 @@ Deno.serve(async (req) => {
   if(payload.startsWith("teacher_")){
     const token=payload.slice("teacher_".length);
     const {data:teacher,error:teacherError}=await db.from("profiles").select("id,telegram_chat_id").eq("telegram_link_token",token).maybeSingle();
-    if(teacherError){console.error("Teacher lookup failed",teacherError.message);await sendMessage(chatId,"Не удалось проверить ссылку. Попробуй позже.");return new Response("ok");}
+    if(teacherError){console.error("Teacher lookup failed");await sendMessage(chatId,"Не удалось проверить ссылку. Попробуй позже.");return new Response("ok");}
     if(!teacher){await sendMessage(chatId,"Ссылка подключения недействительна. Создай новую в настройках ProfiProfit.");return new Response("ok");}
     if(teacher.telegram_chat_id&&Number(teacher.telegram_chat_id)!==Number(chatId)){await sendMessage(chatId,"К Telegram уже подключён другой аккаунт. Создай новую ссылку в настройках ProfiProfit, если нужно сменить аккаунт.");return new Response("ok");}
     const {error:updateTeacherError}=await db.from("profiles").update({telegram_chat_id:chatId,telegram_connected_at:new Date().toISOString()}).eq("id",teacher.id).eq("telegram_link_token",token);
-    if(updateTeacherError){console.error("Teacher connection update failed",updateTeacherError.message);await sendMessage(chatId,"Не удалось подключить Telegram. Попробуй создать новую ссылку.");return new Response("ok");}
+    if(updateTeacherError){console.error("Teacher connection update failed");await sendMessage(chatId,"Не удалось подключить Telegram. Попробуй создать новую ссылку.");return new Response("ok");}
     await sendMessage(chatId,"Готово! ✅ Telegram преподавателя подключён к ProfiProfit. Здесь будут приходить уведомления, когда соответствующие функции будут включены.");
     return new Response("ok");
   }
@@ -153,7 +153,7 @@ Deno.serve(async (req) => {
     .maybeSingle();
 
   if (error) {
-    console.error("Student lookup failed", error.message);
+    console.error("Student lookup failed");
     await sendMessage(chatId, "Не удалось проверить ссылку. Попробуй позже. / We couldn't verify this link. Please try again later.");
     return new Response("ok");
   }
@@ -175,7 +175,7 @@ Deno.serve(async (req) => {
     .eq("telegram_link_token", payload);
 
   if (updateError) {
-    console.error("Student connection update failed", updateError.message);
+    console.error("Student connection update failed");
     await sendMessage(chatId, "Не удалось подключить Telegram. Попробуй создать новую ссылку. / We couldn't connect Telegram. Please create a new link.");
     return new Response("ok");
   }

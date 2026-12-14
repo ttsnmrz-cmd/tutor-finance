@@ -365,7 +365,7 @@ Deno.serve(async (req) => {
             await db.from("telegram_balance_notifications").delete().eq("id", claim.id);
             errors.push(`send:${lesson.id}:${student.id}:${recipient.type}`);
             deliveryFailed = true;
-            console.error("Balance notification delivery failed", error);
+            console.error("Balance notification delivery failed");
           }
         }
 
@@ -394,7 +394,7 @@ Deno.serve(async (req) => {
       ok: true, delivery_enabled: deliveryEnabled, considered, sent, dry_run: dryRun, skipped, errors,
     }), { headers: { "Content-Type": "application/json" } });
   } catch (error) {
-    console.error("Balance notification job failed", error);
+    console.error("Balance notification job failed");
     return new Response(JSON.stringify({ ok: false, error: "Balance notification job failed" }), {
       status: 500, headers: { "Content-Type": "application/json" },
     });

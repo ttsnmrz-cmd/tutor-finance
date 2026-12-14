@@ -89,7 +89,7 @@ Deno.serve(async (req) => {
     .lte("date", to);
 
   if (lessonsError) {
-    console.error("Lesson query failed", lessonsError.message);
+    console.error("Lesson query failed");
     return new Response("Lesson query failed", { status: 500 });
   }
 
@@ -162,7 +162,7 @@ Deno.serve(async (req) => {
       const teacherText = teacherReminderText(type, (recipients ?? []).map((student: any) => student.name));
       if (!deliveryEnabled) {
         dryRun++;
-        console.log("DRY RUN teacher reminder", { lesson_id: lesson.id, type, text: teacherText });
+        console.log("DRY RUN teacher reminder");
       } else {
         const { data: claim, error: claimError } = await db
           .from("telegram_teacher_lesson_reminders")
@@ -179,7 +179,7 @@ Deno.serve(async (req) => {
             await db.from("telegram_teacher_lesson_reminders")
               .delete().eq("lesson_id", lesson.id).eq("reminder_type", type);
             errors.push(`teacher-send:${lesson.id}`);
-            console.error("Teacher Telegram delivery failed", error);
+            console.error("Teacher Telegram delivery failed");
           }
         }
       }
@@ -229,7 +229,7 @@ Deno.serve(async (req) => {
         if (!deliveryEnabled) {
           dryRun++;
           await db.from("telegram_teacher_lesson_debt_reminders").delete().eq("id", claim.id);
-          console.log("DRY RUN teacher debt warning", { lesson_id: lesson.id, student_id: student.id, text: debtText });
+          console.log("DRY RUN teacher debt warning");
           continue;
         }
         try {
@@ -238,7 +238,7 @@ Deno.serve(async (req) => {
         } catch (error) {
           await db.from("telegram_teacher_lesson_debt_reminders").delete().eq("id", claim.id);
           errors.push(`debt-send:${lesson.id}:${student.id}`);
-          console.error("Teacher debt warning failed", error);
+          console.error("Teacher debt warning failed");
         }
       }
     }
@@ -251,7 +251,7 @@ Deno.serve(async (req) => {
       const text = reminderText(type, start, student.timezone || timezone) + (type === '10m' ? `${meet ? `\n\nGoogle Meet: ${meet}` : ''}\n\nProfiProfit: https://profiprofit.com/?student=${encodeURIComponent(student.id)}` : '');
       if (!deliveryEnabled) {
         dryRun++;
-        console.log("DRY RUN reminder", { lesson_id: lesson.id, student_id: student.id, type });
+        console.log("DRY RUN reminder");
         continue;
       }
 
@@ -278,7 +278,7 @@ Deno.serve(async (req) => {
           .eq("student_id", student.id)
           .eq("reminder_type", type);
         errors.push(`send:${lesson.id}:${student.id}`);
-        console.error("Telegram delivery failed", error);
+        console.error("Telegram delivery failed");
       }
     }
   }
