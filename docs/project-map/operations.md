@@ -13,3 +13,5 @@
 
 - Проверки: [панель в браузере](../../tests/system-health-browser.html), [история SQL](../../tests/sql/system-health-history.sql), [виджет SQL](../../tests/sql/system-health-sidebar.sql), [приём отчёта](../../tests/backup-health-report.test.mjs), [отправитель](../../tests/test_backup_health_report.py).
 - Проверьте доступ обычного преподавателя и администратора, неизвестные и устаревшие метрики, повторную доставку, даты суточной и недельной копий и отдельную дату восстановления. Соседи: права администратора, релизный процесс и открытые задачи по [нагрузке #416](https://github.com/ttsnmrz-cmd/tutor-finance/issues/416).
+
+- [Telegram для администраторов бэкапов](../backup-telegram-admin-group.md) описывает установленные отправители Windows и Hetzner, разделение событий, групповой и личный маршруты и проверку без запуска бэкапа.
