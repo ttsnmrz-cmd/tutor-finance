@@ -32,6 +32,12 @@ begin
  update public.homework_assignments set status='returned' where id=h;
  perform public.save_public_student_homework(s,h,'{}',true);
  if (select count(*) from homework_private.events where assignment=h and state='pending')<>1 then raise exception 'New event missing'; end if;
-end $;
-select 'three events' as verified;
+ perform set_config('request.jwt.claim.sub',t::text,true);
+ set local role authenticated;
+ if (select count(*) from public.homework_assignments where id=h and student_id=s)<>1 then raise exception 'Owner cannot open assignment'; end if;
+ perform set_config('request.jwt.claim.sub',gen_random_uuid()::text,true);
+ if exists(select from public.homework_assignments where id=h and student_id=s) then raise exception 'Other teacher can open assignment'; end if;
+ reset role;
+end $$;
+select 'delivery reset and teacher access verified' as verified;
 rollback;
