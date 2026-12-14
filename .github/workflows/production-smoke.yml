@@ -27,8 +27,19 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.deployment.sha || github.sha }}
+          ref: ${{ github.event_name == 'deployment_status' && github.event.deployment.sha || github.sha }}
           persist-credentials: false
+      - name: Confirm checkout matches the Pages deployment
+        if: github.event_name == 'deployment_status'
+        env:
+          DEPLOYED_SHA: ${{ github.event.deployment.sha }}
+          DEPLOYMENT_ID: ${{ github.event.deployment.id }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$DEPLOYED_SHA" =~ ^[0-9a-f]{40}$ ]]
+          [[ "$(git rev-parse HEAD)" == "$DEPLOYED_SHA" ]]
+          printf 'GitHub Pages deployment %s · checked SHA `%s`\n' "$DEPLOYMENT_ID" "$DEPLOYED_SHA" >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -61,7 +72,7 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
       OWNER: ${{ github.repository_owner }}
-      RELEASE_SHA: ${{ github.event.deployment.sha || github.sha }}
+      RELEASE_SHA: ${{ github.event_name == 'deployment_status' && github.event.deployment.sha || github.sha }}
       RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
     steps:
       - name: Report failed smoke to owner
