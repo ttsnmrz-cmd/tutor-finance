@@ -183,6 +183,7 @@ function ExercisePreviewSession({plan,selected,onBack,onEditSource,onNavigate,on
  function setFocusMode(update:(value:boolean)=>boolean){const next=update(focusMode);if(onFocusChange)onFocusChange(next);else setLocalFocus(next);}
  useEffect(()=>{if(compactStudentLive||focusOverride!==undefined)return;try{localStorage.setItem(focusKey,String(focusMode));}catch{}},[focusKey,focusMode,focusOverride,compactStudentLive]);
  const [notesOpen,setNotesOpen]=useState(false);
+ const [mobileToolsOpen,setMobileToolsOpen]=useState(false);
  const hintsKey='pp-preview-teacher-hints:'+assetScope;
  const [savedTeacherHints,setSavedTeacherHints]=useState(()=>{if(studentMode)return false;try{const saved=localStorage.getItem(hintsKey);if(saved==='false'||saved==='true')return saved==='true';}catch{}return true;});
  const teacherHints=!studentMode&&savedTeacherHints;
@@ -595,6 +596,22 @@ function ExercisePreviewSession({plan,selected,onBack,onEditSource,onNavigate,on
  useEffect(()=>{if(!studentMode&&fillerOpen&&(fillerState.kind==='memory'||fillerState.kind==='bingo'))syncFiller(true,fillerState);},[fillerState,fillerOpen,followEnabled,studentMode]);
  function toggleFiller(){void sharedTransport.current?.flushText();const next=!fillerOpen;setFillerOpen(next);syncFiller(next);}
  const viewportRef=useRef<HTMLElement>(null);
+ // Mobile teacher disclosure keeps the original mounted controls and their state.
+ useEffect(()=>{
+  if(!mobileToolsOpen)return;
+  const closeOutside=(event:PointerEvent)=>{
+   const toolbar=viewportRef.current?.querySelector('.mb-preview-tools-row');
+   if(event.target instanceof Node&&!toolbar?.contains(event.target))setMobileToolsOpen(false);
+  };
+  const closeEscape=(event:KeyboardEvent)=>{
+   if(event.key!=='Escape'||!window.matchMedia('(max-width:700px)').matches)return;
+   setMobileToolsOpen(false);
+   viewportRef.current?.querySelector<HTMLButtonElement>('.mb-mobile-tools-toggle')?.focus();
+  };
+  document.addEventListener('pointerdown',closeOutside);
+  document.addEventListener('keydown',closeEscape);
+  return()=>{document.removeEventListener('pointerdown',closeOutside);document.removeEventListener('keydown',closeEscape);};
+ },[mobileToolsOpen]);
  useEffect(()=>{const el=viewportRef.current;if(!el||!sharedMode)return;textFlushGuards.set(el,async()=>{await sharedTransport.current?.flushText();});return()=>{textFlushGuards.delete(el);};},[sharedMode]);
  useLayoutEffect(()=>{const root=viewportRef.current;if(!root||studentMode||!teacherHints||fillerOpen)return;return mountTeacherHints(root);},[studentMode,teacherHints,block?.id,fillerOpen]);
  useEffect(()=>{
@@ -650,9 +667,10 @@ function ExercisePreviewSession({plan,selected,onBack,onEditSource,onNavigate,on
     {studentMode&&!homework&&<PreviewControls autoStartAllowed={!snapshotReadOnly} durationMinutes={timerDuration} activeId={block?.id||'empty'} scopeKey={scopeKey} studentMode={studentMode} liveSessionId={liveSessionId} onNotes={()=>setNotesOpen(true)} followEnabled={followEnabled} studentAway={studentAway} studentPositionKnown={studentPresent&&!!studentExercise} onToggleFollow={()=>{const next=!followEnabled;setFollowEnabled(next);if(next)bringStudentHere();}} onBringHere={()=>{setFollowEnabled(true);bringStudentHere();}} onFillers={toggleFiller} fillersOpen={fillerOpen}/>}
    </div>}
    {!studentMode&&snapshotToolbar}
-   {!studentMode&&<div className="mb-preview-tools-row" title={!homework?ui(focusMode?"Show header":"Hide header"):undefined}>{document.querySelector('#teacher-app>.native-layout>.native-sidebar')&&<button type="button" className="mb-builder-nav-toggle" data-builder-menu aria-label={ru?'Меню':'Menu'} aria-haspopup="true" aria-expanded={document.querySelector('#teacher-app>.native-layout')?.classList.contains('pp-mobile-open')||false} title={ru?'Меню':'Menu'}><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>}
+   {!studentMode&&<div className="mb-preview-tools-row" data-mobile-tools-open={!homework&&!scopeKey.startsWith("homework:review:")?String(mobileToolsOpen):undefined} title={!homework?ui(focusMode?"Show header":"Hide header"):undefined}>{document.querySelector('#teacher-app>.native-layout>.native-sidebar')&&<button type="button" className="mb-builder-nav-toggle" data-builder-menu aria-label={ru?'Меню':'Menu'} aria-haspopup="true" aria-expanded={document.querySelector('#teacher-app>.native-layout')?.classList.contains('pp-mobile-open')||false} title={ru?'Меню':'Menu'}><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>}
     {focusMode&&!homework&&<button type="button" className="mb-focus-brand pp-dashboard-logo" aria-label={ru?'На главную':'Back to dashboard'} title={ru?'На главную':'Back to dashboard'} style={{width:40,height:40,flex:'0 0 40px',order:-100}} onClick={async()=>{const home=document.querySelector<HTMLButtonElement>('#teacher-header .app-header-brand,#nav-dashboard');if(home)home.click();else if(await allowSnapshotExit(viewportRef.current))onBack(block?.id);}}><img src="/legacy/ProfoProfit_logo%20svg.svg" alt="ProfiProfit" width={40} height={40}/></button>}
     {!homework&&<button type="button" className="mb-focus-toggle pp-header-keyboard-toggle" aria-pressed={focusMode} aria-label={ui(focusMode?"Show header":"Hide header")} onClick={()=>setFocusMode(v=>!v)}>{ui(focusMode?"Show header":"Hide header")}</button>}
+    {!homework&&<button type="button" className="mb-mobile-tools-toggle" aria-expanded={mobileToolsOpen} aria-label={t('live.exerciseActions')} title={t('live.exerciseActions')} onClick={()=>setMobileToolsOpen(v=>!v)}><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg></button>}
     {!studentMode&&serverEnabled&&snapshotReadOnly&&<div className="mb-snapshot-save-state mb-snapshot-readonly-inline" role="status">{readOnlyLabel}</div>}
     {!studentMode&&<TeacherPrompts key={stage?.name||''} scope={assetScope} section={stage?.name||''}/>}
     {!studentMode&&<label className="mb-teacher-hints-toggle"><input type="checkbox" checked={teacherHints} onChange={e=>setTeacherHints(e.target.checked)}/> {ru?'Подсказки':'Hints'}</label>}
