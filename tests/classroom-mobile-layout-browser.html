@@ -9,7 +9,7 @@
  let checked=0;
  for(const width of [320,390,430,800,1280])for(const theme of ['light','dark'])for(const role of ['teacher','student']){
   const frame=document.createElement('iframe');frame.style.cssText='display:block;width:'+width+'px;height:680px;border:0';
-  const actions=labels.map(([reset,check])=>'<div class="mb-inline-check"><button class="mb-exercise-reset-button">'+reset+'</button><span role="status">2 / 3</span><button>'+check+'</button></div><div class="mb-image-label-actions"><button class="mb-image-label-reset">'+reset+'</button><span class="mb-image-label-score">2 / 3</span><button class="mb-image-label-check">'+check+'</button></div>').join('');
+  const actions=labels.map(([reset,check])=>'<div class="mb-inline-check"><button class="mb-exercise-reset-button">'+reset+'</button><span role="status">2 / 3</span><button>'+check+'</button></div><div class="mb-image-label-actions" style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:16px"><button class="mb-image-label-reset">'+reset+'</button><span role="status">2 / 3</span><button class="mb-image-label-check">'+check+'</button></div>').join('');
   const lesson='<div class="mb-builder mb-student-preview" data-lesson-inner-scroll="true" style="--mb-inner-lesson-height:500px"><div class="mb-preview-workspace"><article class="mb-student-card"><div class="mb-student-body">'+actions+'</div></article></div></div>';
   const host=role==='teacher'?'<div id="teacher-app"><div id="classroom-materials-root" data-classroom-root>'+lesson+'</div></div>':'<div id="student-live-material" data-compact-student-live>'+lesson+'</div>';
   await new Promise(resolve=>{frame.onload=resolve;frame.srcdoc='<!doctype html><html data-theme="'+theme+'"><head>'+links+'<style>body{margin:0}</style></head><body>'+host+'</body></html>';document.body.append(frame)});
@@ -23,9 +23,9 @@
     assert(cs.whiteSpace==='normal'&&r.height>=44,tag+' touch/wrap '+button.textContent);
     assert(button.scrollWidth<=button.clientWidth+1,tag+' clipped button '+button.textContent);
    }
-   for(const bar of body.querySelectorAll('.mb-image-label-actions')){
-    const score=bar.querySelector('.mb-image-label-score').getBoundingClientRect(), reset=bar.querySelector('.mb-image-label-reset').getBoundingClientRect(), check=bar.querySelector('.mb-image-label-check').getBoundingClientRect();
-    assert(score.bottom<=reset.top+1&&Math.abs(reset.top-check.top)<=1,tag+' image score/action rows');
+   for(const bar of body.querySelectorAll('.mb-image-label-actions,.mb-inline-check')){
+    const score=bar.querySelector('[role="status"]').getBoundingClientRect(), reset=bar.querySelector('button:first-of-type').getBoundingClientRect(), check=bar.querySelector('button:last-of-type').getBoundingClientRect();
+    assert(score.bottom<=reset.top+1&&Math.abs(reset.top-check.top)<=1,tag+' '+bar.className+' score/action rows: '+JSON.stringify({scoreBottom:score.bottom,resetTop:reset.top,checkTop:check.top,grid:w.getComputedStyle(bar).gridTemplateColumns}));
     assert(reset.right<=check.left+1,tag+' overlapping actions');
    }
   }else{
