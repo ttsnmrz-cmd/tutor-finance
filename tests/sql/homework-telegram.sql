@@ -25,6 +25,13 @@ begin
  perform public.save_public_student_homework(s,h,'{}',true);
  select count(*) into n from homework_private.events where assignment=h;
  if n<>3 or (select count(*) from homework_private.events where assignment=h and status='submitted')<>2 then raise exception 'Unexpected event count %',n; end if;
-end $$;
+ delete from homework_private.delivery where only_assignment=h;
+ insert into homework_private.delivery(edge_origin,web_origin,only_teacher,only_assignment)
+ values('https://aaaaaaaaaaaaaaaaaaaa.supabase.co','https://example.test',t,h);
+ if exists(select from homework_private.events where assignment=h and state='pending') then raise exception 'Old tickets remain claimable'; end if;
+ update public.homework_assignments set status='returned' where id=h;
+ perform public.save_public_student_homework(s,h,'{}',true);
+ if (select count(*) from homework_private.events where assignment=h and state='pending')<>1 then raise exception 'New event missing'; end if;
+end $;
 select 'three events' as verified;
 rollback;

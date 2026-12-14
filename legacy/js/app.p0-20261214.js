@@ -1990,8 +1990,8 @@ async function loginTeacher(){
     await ppRestoreTeacherAppearance(data.session.user);
     if(window.currentUser?.id!==data.session.user.id)return;
     const loginTab=resetTeacherLoginRoute(data.session.user.id);
-    const homeworkNotice=document.getElementById('homework-tg');
-    if(homeworkNotice)homeworkNotice.value='';
+    await loadTeacherTimezone(data.session.user.id);
+    if(window.currentUser?.id!==data.session.user.id)return;
     document.getElementById('landing-page')?.classList.add('hidden');
     document.getElementById('teacher-app')?.classList.remove('hidden');
     document.getElementById('teacher-header')?.classList.remove('hidden');
