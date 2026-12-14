@@ -1,5 +1,5 @@
 import {t,useLanguage} from '../i18n';
-import {useEffect,useRef,useState} from 'react';
+import {useEffect,useLayoutEffect,useRef,useState} from 'react';
 import type {SupabaseClient} from '@supabase/supabase-js';
 import {VocabularyTrainer} from './VocabularyListExercise';
 import {lookupIpa,formatIpa} from './lookupIpa';
@@ -35,6 +35,7 @@ export function StudentVocabulary({client,token,onClose,previewGrouping}:{client
  const practicePending=useRef(false);
  const [toolbarMenu,setToolbarMenu]=useState<'sort'|'add'|null>(null);
  const toolbarRef=useRef<HTMLDivElement>(null);
+ const practiceCommandRef=useRef<HTMLDivElement>(null),tableRef=useRef<HTMLDivElement>(null);
  useEffect(()=>{
   if(!toolbarMenu)return;
   const dismiss=(e:PointerEvent)=>{if(!toolbarRef.current?.contains(e.target as Node))setToolbarMenu(null);};
@@ -49,6 +50,14 @@ export function StudentVocabulary({client,token,onClose,previewGrouping}:{client
  useEffect(()=>{if(!lookupError)return;const timer=window.setTimeout(()=>setLookupError(null),2500);return()=>window.clearTimeout(timer);},[lookupError]);
  const alive=useRef(true);
  const dirty=!!saved&&(!!bulk.trim()||JSON.stringify(rows)!==JSON.stringify(saved.words));
+ // Align the global practice action with group actions, including a non-overlay table scrollbar.
+ useLayoutEffect(()=>{
+  const table=tableRef.current,command=practiceCommandRef.current;
+  if(mode!=='manual'||!table||!command)return;
+  const align=()=>command.style.setProperty('--pp-vocabulary-scrollbar',Math.max(0,table.offsetWidth-table.clientWidth)+'px');
+  align();const observer=new ResizeObserver(align);observer.observe(table);
+  return()=>observer.disconnect();
+ },[mode,saved]);
  async function readDictionary(){
   if(!previewGrouping){
    const {data,error}=await client.rpc('get_secure_student_vocabulary_groups',{p_access_token:token});
@@ -130,11 +139,7 @@ export function StudentVocabulary({client,token,onClose,previewGrouping}:{client
  return <section className="mb-builder pp-vocabulary-host" data-vocabulary-mode={mode}>
  <header className="pp-vocabulary-heading pp-vocabulary-compact-header">
  <div className="pp-vocabulary-top-row"><h2>{t('portal.vocabulary')}</h2>{saved&&<span role="status" className="pp-vocabulary-save-state" data-state={busy?'busy':dirty?'dirty':'saved'} title={dirty?t('common.unsavedChanges'):t('common.saved')}>{busy?t('common.working'):dirty?t('common.unsaved'):t('common.savedCheck')}</span>}<div className="pp-vocabulary-title-actions">{saved&&dirty&&mode!=='train'&&<button type="button" className="primary pp-vocabulary-preview-save" disabled={busy} onClick={()=>void save()}>{t('settings.save')}</button>}<button data-vocabulary-close type="button" disabled={busy} onClick={close} aria-label={t('guide.closeLabel')}>×</button></div></div>
- {saved&&<div className="pp-vocabulary-command-row pp-vocabulary-preview-command">
-  <div className="pp-vocabulary-header-actions mb-tf-buttons">
-   {mode!=='manual'&&<button type="button" className="pp-vocabulary-back" disabled={busy} onClick={()=>{setToolbarMenu(null);setPracticeScope(null);setMode('manual');}} title={grouping?groupLabels.back:t('portal.vocabulary')}>← {grouping?groupLabels.back:t('portal.vocabulary')}</button>}
-   {mode==='manual'&&<button type="button" className="primary pp-vocabulary-start" disabled={!ready.length||busy} onClick={()=>{setToolbarMenu(null);void startPractice();}}><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="m8 5 12 7-12 7z"/></svg> {grouping?groupLabels.shortPractice:t('vocabulary.practice')} ({ready.length})</button>}
-  </div>
+ {saved&&<div ref={practiceCommandRef} className={"pp-vocabulary-command-row pp-vocabulary-preview-command"+(mode==='manual'&&grouping&&grouped?' pp-vocabulary-aligned-practice':'')}>
   {mode==='manual'&&<div className="pp-vocabulary-right-actions" ref={toolbarRef}>
    <div className="pp-vocabulary-filters">
     <input aria-label={t('common.search')} placeholder={t('common.search')} value={search} onChange={e=>{setToolbarMenu(null);setSearch(e.target.value);}}/>
@@ -155,12 +160,16 @@ export function StudentVocabulary({client,token,onClose,previewGrouping}:{client
     </div>
    </div>
   </div>}
+  <div className="pp-vocabulary-header-actions mb-tf-buttons">
+   {mode!=='manual'&&<button type="button" className="pp-vocabulary-back" disabled={busy} onClick={()=>{setToolbarMenu(null);setPracticeScope(null);setMode('manual');}} title={grouping?groupLabels.back:t('portal.vocabulary')}>← {grouping?groupLabels.back:t('portal.vocabulary')}</button>}
+   {mode==='manual'&&<button type="button" className="primary pp-vocabulary-start" disabled={!ready.length||busy} onClick={()=>{setToolbarMenu(null);void startPractice();}}><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="m8 5 12 7-12 7z"/></svg> {grouping?groupLabels.shortPractice:t('vocabulary.practice')} ({ready.length})</button>}
+  </div>
  </div>}
 
  </header>
  {error&&<p role="alert" className="pp-vocabulary-error">{error}</p>}
  {!saved?<>{busy?<p role="status">{t('common.loading')}</p>:<button type="button" onClick={()=>void load()}>{t('common.retry')}</button>}</>:<>
- {mode==='manual'&&<><div className="pp-vocabulary-table">
+ {mode==='manual'&&<><div className="pp-vocabulary-table" ref={tableRef}>
  <div className="mb-vocab-fields pp-vocabulary-column-head"><input type="checkbox" className="pp-vocabulary-select-all" aria-label={t('vocabulary.selectVisible')} title={allVisible?t('vocabulary.deselectVisible'):t('vocabulary.selectVisible')} aria-checked={someVisible&&!allVisible?'mixed':allVisible} checked={allVisible} ref={el=>{if(el)el.indeterminate=someVisible&&!allVisible;}} disabled={busy||!visibleLearnable.length} onChange={()=>chooseVisible(!allVisible)}/><strong>{t('vocabulary.word')}</strong><strong>{t('vocabulary.pronunciation')}</strong><strong>{t('vocabulary.translation')}</strong><span/></div>
  {!rows.length&&<p className="pp-vocabulary-empty">{t('vocabulary.empty')}</p>}
  {grouping&&grouped?groups.map(group=>{

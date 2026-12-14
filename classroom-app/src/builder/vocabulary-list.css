@@ -262,3 +262,12 @@ html[data-theme="dark"] .mb-builder .mb-vocab-trainer .mb-vocab-trainer-modes>bu
 /* Readable glyphs without enlarging the compact vocabulary controls. */
 #pp-vocabulary-dialog .pp-vocabulary-filters .pp-vocabulary-icon>svg{width:24px!important;height:24px!important;min-width:24px;min-height:24px;max-width:24px;max-height:24px;flex-shrink:0;}
 #pp-vocabulary-dialog .pp-vocabulary-filters .pp-vocabulary-add-menu,#pp-vocabulary-dialog .pp-vocabulary-top-row [data-vocabulary-close]{font-size:26px!important;line-height:1!important;}
+
+/* Search and filters lead the command row; practice actions share the right edge. */
+#pp-vocabulary-dialog .pp-vocabulary-preview-command .pp-vocabulary-right-actions{margin-inline-start:0;justify-content:flex-start;max-width:100%;}
+#pp-vocabulary-dialog .pp-vocabulary-preview-command .pp-vocabulary-header-actions:has(.pp-vocabulary-start){margin-inline-start:auto!important;flex:0 0 auto;max-width:100%;}
+#pp-vocabulary-dialog .pp-vocabulary-aligned-practice{box-sizing:border-box;padding-inline-end:calc(5px + var(--pp-vocabulary-scrollbar,0px));}
+#pp-vocabulary-dialog .pp-vocabulary-preview-command .pp-vocabulary-menu-anchor:has(.pp-vocabulary-sort-toggle) .pp-vocabulary-toolbar-popover{inset-inline-start:0;inset-inline-end:auto;}
+@media(max-width:600px){
+ #pp-vocabulary-dialog .pp-vocabulary-preview-command .pp-vocabulary-filters{flex-wrap:wrap!important;max-width:100%;}
+}

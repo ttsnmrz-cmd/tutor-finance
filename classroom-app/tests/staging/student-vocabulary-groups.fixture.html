@@ -28,6 +28,24 @@ if(new URLSearchParams(location.search).has('test')){
   for(const name of ['sort-toggle','group-toggle','collapse-all']){const control=q('.pp-vocabulary-'+name),glyph=control.querySelector('svg'),r=glyph.getBoundingClientRect(),b=control.getBoundingClientRect();check(r.width>=23.5&&r.height>=23.5&&r.width<=b.width-2&&r.height<=b.height-2,'toolbar icon size '+name);check(b.width>=34&&b.width<=38&&b.height===38,'compact button dimensions '+name);}
   for(const selector of ['.pp-vocabulary-add-menu','[data-vocabulary-close]'])check(parseFloat(getComputedStyle(q(selector)).fontSize)>=25,'add/close glyph too small');
   check(!q('.pp-vocabulary-preview-save')&&!q('.pp-vocabulary-add')&&!q('.pp-vocabulary-sort-toggle select'),'idle header not compact');
+  const aligned=()=>{
+   const start=q('.pp-vocabulary-start'),filters=q('.pp-vocabulary-filters');
+   const group=q('.pp-vocabulary-group-practice');
+   if(!start||!group)return false;
+   const a=start.getBoundingClientRect(),b=group.getBoundingClientRect(),f=filters.getBoundingClientRect();
+   return Math.abs(a.right-b.right)<=2&&f.left<a.left&&f.right<=a.right;
+  };
+  await wait(aligned);
+  const alignmentDialog=q('#pp-vocabulary-dialog');
+  for(const width of [720,390,300]){
+   alignmentDialog.style.setProperty('width',width+'px','important');
+   for(const locale of ['en','ru','pl']){
+    flushSync(()=>setLanguage(locale));
+    await wait(aligned);
+    check(q('.pp-vocabulary-command-row').scrollWidth<=q('.pp-vocabulary-command-row').clientWidth+1,'practice command overflow '+width+' '+locale);
+   }
+  }
+  alignmentDialog.style.removeProperty('width');flushSync(()=>setLanguage('en'));await wait(aligned);
   const missing=q('input[aria-label="Practise ground crew"]');check(missing&&!missing.disabled&&missing.checked,'grouped incomplete word not selectable');
   localStorage.setItem('pp-vocab-trainer-card-count','5');
   const groupButton=title=>[...document.querySelectorAll('.pp-vocabulary-group')].find(x=>x.querySelector('.pp-vocabulary-group-name').textContent.includes(title))?.querySelector('.pp-vocabulary-group-practice');
@@ -81,7 +99,7 @@ if(new URLSearchParams(location.search).has('test')){
   click('.pp-vocabulary-preview-save');
   await wait(()=>revision===2&&!q('.pp-vocabulary-preview-save')&&q('.pp-vocabulary-add-menu'));
   click('.pp-vocabulary-add-menu');click('#pp-vocabulary-add-options button:first-child');check(q('.pp-vocabulary-preview-save'),'new blank not dirty');
-  q('#result').textContent='PASS compact vocabulary toolbar, sorting, group toggle, collapse/expand all, selection and filtered groups, bulk save and add, responsive Save with legacy shell RU/EN/PL light/dark';
+  q('#result').textContent='PASS compact vocabulary toolbar, sorting, group toggle, collapse/expand all, selection and filtered groups, bulk save and add, responsive Save and aligned practice with legacy shell RU/EN/PL light/dark';
  }catch(e){q('#result').textContent='FAIL '+e.message;}
 }
 </script></body></html>
