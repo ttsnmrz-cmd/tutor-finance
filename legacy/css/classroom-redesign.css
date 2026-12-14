@@ -2836,7 +2836,7 @@ html[data-theme="light"] dialog.mb-transfer-dialog .pp-material-tree :is(.pp-mat
   margin:4px!important;padding:8px!important;border:0!important;box-shadow:none!important;
   background:transparent!important;overflow:visible!important;
  }
- html[data-theme] :is(#teacher-app,#student-live-material) .mb-builder.mb-student-preview[data-lesson-inner-scroll="true"]:not([data-homework-mode="true"]):not([data-homework-review="true"]) .mb-student-card>.mb-preview-footer{padding:4px 6px!important;gap:6px!important;}
+ html[data-theme] #teacher-app .mb-builder.mb-student-preview[data-lesson-inner-scroll="true"]:not([data-homework-mode="true"]):not([data-homework-review="true"]) .mb-student-card>.mb-preview-footer{padding:4px 6px!important;gap:6px!important;}
  html[data-theme] :is(#teacher-app,#student-live-material) .mb-builder.mb-student-preview[data-lesson-inner-scroll="true"]:not([data-homework-mode="true"]):not([data-homework-review="true"]) .mb-student-body .mb-combined-element:not(:has(>.mb-preview-instruction:first-child)){
   padding-inline:0!important;
  }
