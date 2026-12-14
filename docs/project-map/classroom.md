@@ -42,3 +42,7 @@
 Live Bingo выделен в самостоятельный релиз на основе [#487](https://github.com/ttsnmrz-cmd/tutor-finance/pull/487) и игровых исправлений [#488](https://github.com/ttsnmrz-cmd/tutor-finance/pull/488). В planned и Filler Bingo преподаватель видит готовность ученика, его поле и отметки. Управление жеребьёвкой и новым раундом остаётся у преподавателя.
 
 Владелец подтвердил приёмку [Live Bingo #562](https://github.com/ttsnmrz-cmd/tutor-finance/pull/562) 14 декабря 2026 года, 10/10, включая фактический звук у обеих ролей. Принятый исходный коммит — `0751e04a893e4828a39830fa4878506f70b919c8`. Проблема [навигации Homework при 390 px](https://github.com/ttsnmrz-cmd/tutor-finance/issues/563) отслеживается отдельно.
+
+## Mobile Classroom — first responsive slice (draft)
+
+[Mobile redesign card](https://trello.com/c/uaL86Pex): at viewport widths up to 700 CSS px, the inner-scroll lesson view retains all actions with smaller content insets and wrapping Reset/Check controls (minimum 44 px). At widths up to 430 px the image-label score occupies a separate row above its two actions. The host CSS is shared by teacher and student; homework and desktop/tablet layouts are outside this first slice. The existing header collapse and navigation handlers are unchanged. [Synthetic CSS browser regression](../../tests/classroom-mobile-layout-browser.html) covers narrow widths, both themes, both roles and three sets of button labels; real mobile and full staging acceptance remain required. Secondary toolbar menu and scroll redesign are follow-up scope.

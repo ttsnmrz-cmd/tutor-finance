@@ -47,6 +47,7 @@ on:
       - 'tests/teacher-refresh.test.cjs'
       - 'tests/teacher-appearance.test.cjs'
       - 'tests/material-picker-browser.html'
+      - 'tests/classroom-mobile-layout-browser.html'
       - '.github/workflows/validate-ui.yml'
 permissions:
   contents: read
@@ -117,6 +118,9 @@ jobs:
           node --test tests/shared-localization.test.cjs
           node --test tests/classroom-mount.test.cjs tests/classroom-reserve-library.test.cjs tests/teacher-appearance.test.cjs tests/teacher-refresh.test.cjs tests/login-appearance.test.cjs tests/teacher-guide-locale.test.cjs
           chrome=$(command -v google-chrome || command -v chromium)
+          "$chrome" --headless=new --no-sandbox --disable-dev-shm-usage --virtual-time-budget=20000 --dump-dom "file://$PWD/tests/classroom-mobile-layout-browser.html" > /tmp/classroom-mobile-layout.html
+          grep -oE '<output id="result">[^<]*</output>' /tmp/classroom-mobile-layout.html
+          grep -q '<output id="result">PASS' /tmp/classroom-mobile-layout.html
           "$chrome" --headless=new --no-sandbox --disable-dev-shm-usage --virtual-time-budget=10000 --dump-dom "file://$PWD/tests/material-picker-browser.html" > /tmp/material-picker.html
           grep -oE '<output id="result">[^<]*</output>' /tmp/material-picker.html
           grep -q '<output id="result">PASS' /tmp/material-picker.html

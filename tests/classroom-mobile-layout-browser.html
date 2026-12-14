@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><title>Mobile Classroom layout regression</title>
+<output id="result">RUNNING</output>
+<script>
+(async()=>{
+ const result=document.querySelector('#result'), assert=(x,m)=>{if(!x)throw Error(m)};
+ const links=['../legacy/css/style.css','../legacy/classroom-assets/classroom.css','../legacy/css/classroom-redesign.css','../legacy/css/design-system.css'].map(p=>'<link rel="stylesheet" href="'+new URL(p,location.href).href+'">').join('');
+ const labels=[['Reset','Check'],['Сбросить ответы','Проверить ответы'],['Zresetuj odpowiedzi','Sprawdź odpowiedzi']];
+ let checked=0;
+ for(const width of [320,390,430,800,1280])for(const theme of ['light','dark'])for(const role of ['teacher','student']){
+  const frame=document.createElement('iframe');frame.style.cssText='display:block;width:'+width+'px;height:680px;border:0';
+  const actions=labels.map(([reset,check])=>'<div class="mb-inline-check"><button class="mb-exercise-reset-button">'+reset+'</button><span role="status">2 / 3</span><button>'+check+'</button></div><div class="mb-image-label-actions"><button class="mb-image-label-reset">'+reset+'</button><span class="mb-image-label-score">2 / 3</span><button class="mb-image-label-check">'+check+'</button></div>').join('');
+  const lesson='<div class="mb-builder mb-student-preview" data-lesson-inner-scroll="true" style="--mb-inner-lesson-height:500px"><div class="mb-preview-workspace"><article class="mb-student-card"><div class="mb-student-body">'+actions+'</div></article></div></div>';
+  const host=role==='teacher'?'<div id="teacher-app"><div id="classroom-materials-root" data-classroom-root>'+lesson+'</div></div>':'<div id="student-live-material" data-compact-student-live>'+lesson+'</div>';
+  await new Promise(resolve=>{frame.onload=resolve;frame.srcdoc='<!doctype html><html data-theme="'+theme+'"><head>'+links+'<style>body{margin:0}</style></head><body>'+host+'</body></html>';document.body.append(frame)});
+  const d=frame.contentDocument,w=frame.contentWindow,body=d.querySelector('.mb-student-body'),tag=width+' '+theme+' '+role;
+  assert(w.innerWidth===width,tag+' viewport mismatch');
+  const style=w.getComputedStyle(body);
+  if(width<=430){
+   assert(style.marginLeft==='4px'&&style.paddingLeft==='8px',tag+' mobile body inset');
+   for(const button of body.querySelectorAll('button')){
+    const cs=w.getComputedStyle(button), r=button.getBoundingClientRect();
+    assert(cs.whiteSpace==='normal'&&r.height>=44,tag+' touch/wrap '+button.textContent);
+    assert(button.scrollWidth<=button.clientWidth+1,tag+' clipped button '+button.textContent);
+   }
+   for(const bar of body.querySelectorAll('.mb-image-label-actions')){
+    const score=bar.querySelector('.mb-image-label-score').getBoundingClientRect(), reset=bar.querySelector('.mb-image-label-reset').getBoundingClientRect(), check=bar.querySelector('.mb-image-label-check').getBoundingClientRect();
+    assert(score.bottom<=reset.top+1&&Math.abs(reset.top-check.top)<=1,tag+' image score/action rows');
+    assert(reset.right<=check.left+1,tag+' overlapping actions');
+   }
+  }else{
+   assert(style.marginLeft!=='4px',tag+' mobile inset leaked to desktop/tablet');
+  }
+  checked++;frame.remove();
+ }
+ result.textContent='PASS '+checked+' viewport/theme/role cases (synthetic DOM, real CSS)';
+})().catch(error=>document.querySelector('#result').textContent='FAIL '+error.message);
+</script></html>
