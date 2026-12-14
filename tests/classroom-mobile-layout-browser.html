@@ -4,7 +4,11 @@
 <script>
 (async()=>{
  const result=document.querySelector('#result'), assert=(x,m)=>{if(!x)throw Error(m)};
- const links=['../legacy/css/style.css','../legacy/classroom-assets/classroom.css','../legacy/css/classroom-redesign.css','../legacy/css/design-system.css'].map(p=>'<link rel="stylesheet" href="'+new URL(p,location.href).href+'">').join('');
+ // Fetch the same shipped styles once before constructing any frame. Inline
+ // them synchronously in every case to remove file/iframe stylesheet races.
+ const paths=['../legacy/css/style.css','../legacy/classroom-assets/classroom.css','../legacy/css/classroom-redesign.css','../legacy/css/design-system.css'];
+ const styles=await Promise.all(paths.map(async p=>{const r=await fetch(p);assert(r.ok,'missing stylesheet '+p);return r.text();}));
+ const links=styles.map(css=>'<style>'+css+'</style>').join('');
  const labels=[['Reset','Check'],['Сбросить ответы','Проверить ответы'],['Zresetuj odpowiedzi','Sprawdź odpowiedzi']];
  let checked=0;
  for(const width of [320,390,430,800,1280])for(const theme of ['light','dark'])for(const role of ['preview','teacher','student']){
@@ -18,6 +22,8 @@
   await new Promise(resolve=>{frame.onload=resolve;frame.srcdoc='<!doctype html><html data-theme="'+theme+'"><head>'+links+'<style>body{margin:0}</style></head><body>'+host+'</body></html>';document.body.append(frame)});
   const d=frame.contentDocument,w=frame.contentWindow,body=d.querySelector('.mb-student-body'),tag=width+' '+theme+' '+role;
   assert(w.innerWidth===width,tag+' viewport mismatch');
+  // Flush layout before taking computed styles from the embedded viewport.
+  void d.documentElement.offsetWidth;
   const style=w.getComputedStyle(body);
   if(width<=700){
    assert(style.borderTopWidth==='0px',tag+' duplicate exercise border');
