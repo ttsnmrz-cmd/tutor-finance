@@ -26,9 +26,13 @@ function mouse(el,type,x,y){const e=new PointerEvent(type,{bubbles:true,cancelab
 function touch(el,type,x,y){const t=new Touch({identifier:4,target:el,clientX:x,clientY:y}),e=new TouchEvent(type,{bubbles:true,cancelable:true,touches:type==='touchend'?[]:[t],changedTouches:[t]});el.dispatchEvent(e);return e}
 function click(el){const e=new MouseEvent('click',{bubbles:true,cancelable:true,detail:1});el.dispatchEvent(e);return e}
 async function drag(from,to,isTouch=false){
- const el=row(from),button=el.querySelector('.mb-select-exercise,.mb-select-section'),target=row(to),[sx,sy]=point(button),[x,y]=point(target);
- if(isTouch){touch(button,'touchstart',sx,sy);await sleep(420);check(el.dataset.structureDragging==='true','hold failed');flushSync(()=>touch(button,'touchmove',x,y));}
- else{mouse(button,'pointerdown',sx,sy);check(!el.dataset.structureDragging,'pointerdown immediately activated drag');flushSync(()=>mouse(button,'pointermove',x,y));}
+ const el=row(from),button=el.querySelector('.mb-select-exercise,.mb-select-section'),target=row(to),[sx,sy]=point(button);
+ if(isTouch){touch(button,'touchstart',sx,sy);await sleep(420);check(el.dataset.structureDragging==='true','hold failed');}
+ else{mouse(button,'pointerdown',sx,sy);check(!el.dataset.structureDragging,'pointerdown immediately activated drag');flushSync(()=>mouse(button,'pointermove',sx+10,sy));}
+ // Activation inserts end-of-section targets; measure after layout changes.
+ target.scrollIntoView({block:'nearest'});
+ const [x,y]=point(target);
+ flushSync(()=>isTouch?touch(button,'touchmove',x,y):mouse(button,'pointermove',x,y));
  check(target.dataset.dropTarget==='true','insertion marker missing '+from+' -> '+to);
  flushSync(()=>isTouch?touch(button,'touchend',x,y):mouse(button,'pointerup',x,y));
  check(click(button).defaultPrevented,'post-drag click not suppressed');
