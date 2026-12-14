@@ -871,7 +871,9 @@
       "vocabulary.incompletePracticeTitle": "Not all words are ready for practice",
       "vocabulary.skipMissingTranslations": "{missing} of {total} selected words have no translation. These words will not be shown during practice.",
       "vocabulary.noTranslatedWords": "None of the selected words have a translation. Add at least one translation before practising.",
-      "vocabulary.startEligiblePractice": "Start practice ({count})"
+      "vocabulary.startEligiblePractice": "Start practice ({count})",
+      "game.studentReady": "Student ready",
+      "game.studentNotReady": "Waiting for student"
     },
     "ru": {
       "navigation.dashboard": "Главная",
@@ -1743,7 +1745,9 @@
       "vocabulary.incompletePracticeTitle": "Не все слова готовы к тренировке",
       "vocabulary.skipMissingTranslations": "У {missing} из {total} выбранных слов нет перевода. Эти слова не будут показаны в тренировке.",
       "vocabulary.noTranslatedWords": "У выбранных слов нет перевода. Добавьте хотя бы один перевод перед тренировкой.",
-      "vocabulary.startEligiblePractice": "Начать тренировку ({count})"
+      "vocabulary.startEligiblePractice": "Начать тренировку ({count})",
+      "game.studentReady": "Ученик готов",
+      "game.studentNotReady": "Ждём ученика"
     },
     "pl": {
       "navigation.dashboard": "Pulpit",
@@ -2615,7 +2619,9 @@
       "vocabulary.incompletePracticeTitle": "Nie wszystkie słowa są gotowe do ćwiczenia",
       "vocabulary.skipMissingTranslations": "Brak tłumaczenia dla {missing} z {total} wybranych słów. Te słowa nie pojawią się w ćwiczeniu.",
       "vocabulary.noTranslatedWords": "Żadne z wybranych słów nie ma tłumaczenia. Dodaj co najmniej jedno tłumaczenie przed ćwiczeniem.",
-      "vocabulary.startEligiblePractice": "Rozpocznij ćwiczenie ({count})"
+      "vocabulary.startEligiblePractice": "Rozpocznij ćwiczenie ({count})",
+      "game.studentReady": "Uczeń gotowy",
+      "game.studentNotReady": "Czekamy na ucznia"
     }
   };
   // END GENERATED SHARED MESSAGES
