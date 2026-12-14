@@ -859,5 +859,9 @@
   "builder.reservePreviewHint": "Добавить резерв к расчётному времени предпросмотра. Исходный материал и доступ ученика не меняются.",
   "structure.visibilityVisible": "Видимое",
   "structure.visibilityHidden": "Скрытое",
-  "structure.visibilityReserve": "Резерв"
+  "structure.visibilityReserve": "Резерв",
+  "homework.telegram.label": "Домашние задания в Telegram",
+  "homework.telegram.auto": "Язык профиля",
+  "homework.telegram.off": "Отключить",
+  "homework.telegram.saved": "Настройки Telegram сохранены"
 }

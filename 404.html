@@ -266,6 +266,15 @@ html[data-theme="dark"] #lesson-modal .soft-input{border-color:#746b84!important
   </section>
   <section class="app-card rounded-3xl p-5 md:p-6 space-y-4">
     <div><div class="flex items-center justify-between gap-3"><h3 class="text-lg font-bold">Telegram преподавателя</h3><span id="teacher-telegram-status" class="text-sm font-semibold text-amber-600">Проверяем…</span></div><p class="text-sm text-slate-500 mt-1">Подключите Telegram преподавателя для личных уведомлений ProfiProfit. Подключение бота и указание контактного username для учеников — разные настройки.</p></div>
+    <label class="block text-sm font-semibold"><span data-hw-label="label">Homework on Telegram</span>
+      <select id="homework-tg" class="soft-input w-full rounded-xl px-3 py-2">
+        <option value="" disabled selected>—</option>
+        <option value="auto" data-hw-label="auto">Profile language</option>
+        <option value="ru">Русский</option><option value="en">English</option><option value="pl">Polski</option>
+        <option value="off" data-hw-label="off">Off</option>
+      </select>
+    </label>
+    <button type="button" class="primary-btn rounded-xl px-4 py-2 font-semibold" onclick="saveTeacherTelegramUsername(true)" data-hw-label="save">Save</button>
     <div class="space-y-2"><button id="teacher-telegram-connect" type="button" onclick="createTeacherTelegramLink()" class="primary-btn rounded-xl px-4 py-2 font-semibold">Создать ссылку подключения</button><div class="flex gap-2"><input id="teacher-telegram-link" readonly class="soft-input hidden min-w-0 flex-1 rounded-xl px-3 py-2 text-xs"><button type="button" onclick="copyTeacherTelegramLink()" class="rounded-xl border px-4 py-2 text-sm font-semibold">Скопировать ссылку</button></div><p class="text-xs text-slate-500">1. Создайте ссылку. 2. Откройте её в Telegram. 3. Нажмите Start. После этого проверьте статус подключения в настройках.</p></div>
   </section>
   <section class="app-card rounded-3xl p-5 md:p-6 space-y-3">
@@ -294,13 +303,13 @@ html[data-theme="dark"] #lesson-modal .soft-input{border-color:#746b84!important
 <script src="/legacy/js/students.p0-20261214.js?v=20261211-review-header"></script>
 <script src="/legacy/js/platform-access.js?v=20261213-pro-quota-alerts"></script>
 <script src="/legacy/js/content-skeleton.js?v=20261205-single-startup"></script>
-<script src="/legacy/js/app.p0-20261214.js?v=20261212-student-completed"></script>
+<script src="/legacy/js/app.p0-20261214.js?v=20261214-hw90"></script>
 <link rel="stylesheet" href="/legacy/classroom-assets/classroom.css?v=95ebe659d364"><script defer src="/legacy/classroom-assets/classroom.p0-20261214.js?v=95ebe659d364" onload="loadIntegratedMaterials()" onerror="classroomAssetsFailed()"></script>
 <script src="/legacy/js/native-materials.js?v=1"></script>
 <script src="/legacy/js/lessons.js?v=20261212-inline-validation"></script>
 <script src="/legacy/js/calendar.js?v=20261212-calendar-polish"></script>
 <script src="/legacy/js/calendar-live-entry.p0-20261214.js?v=20261212-folder-icons"></script>
-<script src="/legacy/js/i18n.p0-20261214.js?v=20261213-reserve-467"></script>
+<script src="/legacy/js/i18n.p0-20261214.js?v=20261214-hw90"></script>
 <!-- pages-trigger: routed-app-fix-20261122 -->
 <script src="/legacy/js/sidebar-toggle.js?v=20261205-rail"></script><script>
 function ppMobileMenu(force,anchor){const layout=document.querySelector('#teacher-app .native-layout'),button=document.getElementById('pp-mobile-menu');if(!layout||!button)return;if(anchor&&document.querySelector('#classroom-materials-root .mb-student-preview [data-builder-menu]')){const r=anchor.getBoundingClientRect();const top=Math.min(r.bottom+6,Math.max(8,innerHeight-190));layout.style.setProperty('--pp-builder-nav-left',Math.max(8,Math.min(r.left,innerWidth-248))+'px');layout.style.setProperty('--pp-builder-nav-top',top+'px');layout.style.setProperty('--pp-builder-nav-height',Math.max(100,innerHeight-top-8)+'px');}const open=typeof force==='boolean'?force:!layout.classList.contains('pp-mobile-open');layout.classList.toggle('pp-mobile-open',open);if(open){document.getElementById('teacher-header')?.classList.remove('pp-mobile-profile');document.getElementById('profile-menu')?.classList.add('hidden');}button.setAttribute('aria-expanded',String(open));document.querySelectorAll('[data-builder-menu]').forEach(el=>el.setAttribute('aria-expanded',String(open)));}
