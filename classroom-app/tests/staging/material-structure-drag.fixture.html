@@ -36,7 +36,12 @@ async function drag(from,to,isTouch=false){
  flushSync(()=>isTouch?touch(button,'touchmove',x,y):mouse(button,'pointermove',x,y));
  check(target.dataset.dropTarget==='true','insertion marker missing '+from+' -> '+to);
  flushSync(()=>isTouch?touch(button,'touchend',x,y):mouse(button,'pointerup',x,y));
- check(click(button).defaultPrevented,'post-drag click not suppressed');
+ // Moving across stages remounts the row. A real click is delivered to
+ // a connected element, never to the detached pre-drop button.
+ const current=row(from)?.querySelector('.mb-select-exercise,.mb-select-section');
+ check(current?.isConnected,'moved row missing '+from);
+ const prior=selects+sections;
+ check(click(current).defaultPrevented&&selects+sections===prior,'post-drag click not suppressed '+from+' -> '+to);
  check(!host.querySelector('[data-structure-dragging]'),'drag state not cleared');
 }
 try{
