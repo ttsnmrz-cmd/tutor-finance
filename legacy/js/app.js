@@ -2024,11 +2024,14 @@ async function loginTeacher(){
 }
 async function loginWithGoogle(){
 
+  const review = homeworkReviewIds(new URL(location.href));
+  const redirect = new URL(location.pathname, location.origin);
+  if(review)redirect.searchParams.set('hwReview',review.join('.'));
   const { error } =
     await supabaseClient.auth.signInWithOAuth({
       provider: 'google',
       options: {
-        redirectTo:   'https://ttsnmrz-cmd.github.io/tutor-finance/'
+        redirectTo: review ? redirect.href : 'https://ttsnmrz-cmd.github.io/tutor-finance/'
       }
     });
 
@@ -3355,13 +3358,19 @@ async function openStudentCabinet(){
 }
 
   // A fresh sign-in starts at the dashboard unless the user opened a private material link.
+function homeworkReviewIds(url){
+ const parts=url.searchParams.get('hwReview')?.split('.');
+ return parts?.length===2&&parts.every(id=>/^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(id))?parts:null;
+}
+
 function openHomeworkLink(){
  const url=new URL(location.href);
- const parts=url.searchParams.get('hwReview')?.split('.');
- if(parts?.length!==2||!parts.every(id=>/^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(id)))return;
+ const parts=homeworkReviewIds(url);
+ if(!parts)return;
  url.searchParams.delete('hwReview');
  history.replaceState(history.state,'',url);
  if(students.some(s=>s.id===parts[0]))void openNativeHomeworkReview(...parts);
+ else ppNotify(window.ppSharedMessage('homework.unavailable'));
 }
 
 function resetTeacherLoginRoute(userId){
