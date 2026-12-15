@@ -271,3 +271,13 @@ html[data-theme="dark"] .mb-builder .mb-vocab-trainer .mb-vocab-trainer-modes>bu
 @media(max-width:600px){
  #pp-vocabulary-dialog .pp-vocabulary-preview-command .pp-vocabulary-filters{flex-wrap:wrap!important;max-width:100%;}
 }
+
+/* The learning workspace keeps its exercise mounted beneath the same dictionary dialog. */
+#pp-vocabulary-dialog[data-vocabulary-workspace=true]{position:fixed!important;inset:0 0 0 auto!important;margin:0!important;width:min(760px,68vw)!important;max-width:100vw!important;height:100dvh!important;max-height:100dvh!important;border-radius:16px 0 0 16px!important;}
+#pp-vocabulary-dialog[data-vocabulary-quick=true]{position:fixed!important;inset:0!important;margin:auto!important;width:min(440px,calc(100vw - 24px))!important;max-width:calc(100vw - 24px)!important;height:auto!important;max-height:calc(100dvh - 24px)!important;overflow:auto!important;border-radius:16px!important;}
+#pp-vocabulary-dialog[data-vocabulary-quick=true]>[data-classroom-root]{height:auto!important;overflow:visible!important;}
+#pp-vocabulary-dialog .pp-vocabulary-quick-form form{display:grid;gap:12px;padding:12px 4px;}
+#pp-vocabulary-dialog .pp-vocabulary-quick-form label{display:grid;gap:5px;font-weight:600;min-width:0;}
+#pp-vocabulary-dialog .pp-vocabulary-quick-form input{width:100%;min-width:0;box-sizing:border-box;}
+#pp-vocabulary-dialog .pp-vocabulary-quick-actions{display:flex;justify-content:flex-end;gap:8px;}
+@media(max-width:768px){#pp-vocabulary-dialog[data-vocabulary-workspace=true]{inset:auto 0 0!important;margin:0!important;width:100%!important;max-width:100%!important;height:min(78dvh,740px)!important;max-height:90dvh!important;border-radius:16px 16px 0 0!important;padding-bottom:max(14px,env(safe-area-inset-bottom))!important;}#pp-vocabulary-dialog[data-vocabulary-quick=true]{inset:auto 0 0!important;margin:0!important;width:100%!important;max-width:100%!important;height:auto!important;max-height:90dvh!important;border-radius:16px 16px 0 0!important;}}

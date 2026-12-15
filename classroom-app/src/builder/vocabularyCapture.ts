@@ -83,3 +83,38 @@ export async function importVocabularyWords(client:SupabaseClient,token:string,i
  }
  throw Error('Vocabulary revision conflict');
 }
+
+/** Save one explicitly edited selection to the existing dictionary, keeping its source.
+ * Source import preserves existing nonempty fields; an explicit translation edit uses
+ * the existing optimistic revision guard and never overwrites a concurrent edit. */
+export async function saveSelectedVocabulary(client:SupabaseClient,token:string,selection:string,translation:string,baseline:string,source?:VocabularySource,lookup=lookupIpa):Promise<void>{
+ const word=selection.trim().replace(/\s+/g,' '),desired=translation.trim(),expected=baseline.trim();
+ if(!token||!word||word.length>300||desired.length>500)throw Error('Invalid vocabulary selection');
+ const key=(value:string)=>value.trim().toLowerCase();
+ async function read(){
+  const {data,error}=await client.rpc('get_secure_student_vocabulary',{p_access_token:token});
+  if(error)throw error;
+  if(!Array.isArray(data?.words)||!Number.isSafeInteger(Number(data.revision)))throw Error('Invalid vocabulary response');
+  return {words:data.words as Word[],revision:Number(data.revision)};
+ }
+ const before=await read(),found=before.words.find(w=>key(w.word)===key(word));
+ const old=found?.translation.trim()||'';
+ if(old!==expected&&old!==desired)throw Error('Vocabulary revision conflict');
+ let ipa=found?.ipa||'';
+ if(!ipa.trim()){
+  const controller=new AbortController();let timer:ReturnType<typeof setTimeout>|undefined;
+  try{ipa=formatIpa(await Promise.race([lookup(word,true,controller.signal),new Promise<string>(resolve=>{timer=setTimeout(()=>{controller.abort();resolve('');},7500);})]));}
+  catch{}finally{clearTimeout(timer);controller.abort();}
+ }
+ // An import cannot replace an existing translation, but records the current lesson/homework source.
+ // Do not refill an existing translation that another device may have cleared.
+ await importVocabularyWords(client,token,[{word,ipa:ipa.length<=500?ipa:'',translation:old?'':desired}],source);
+ const latest=await read(),current=latest.words.find(w=>key(w.word)===key(word));
+ if(!current)throw Error('Save not confirmed');
+ if(current.translation.trim()===desired)return;
+ if(current.translation.trim()!==expected)throw Error('Vocabulary revision conflict');
+ const words=latest.words.map(w=>key(w.word)===key(word)?{...w,translation:desired}:w);
+ const {data,error}=await client.rpc('save_secure_student_vocabulary',{p_access_token:token,p_words:words,p_expected_revision:latest.revision});
+ if(error)throw error;
+ if(!Number.isSafeInteger(Number(data))||Number(data)<=latest.revision)throw Error('Save not confirmed');
+}
