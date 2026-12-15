@@ -75,6 +75,10 @@ def compile_entry(entry, levels):
             gloss_index[norm(gloss)].add(i)
     linked = [list(s.get("translations", [])) for s in senses]
     unmatched = 0
+    # English Wiktionary often attaches translations to a free-text translation
+    # heading, not a particular dictionary sense. Preserve that source heading
+    # verbatim as context, never infer which definition belongs to it.
+    contexts = collections.defaultdict(list)
     for item in entry.get("translations", []):
         if (item.get("lang_code") or item.get("code")) not in LANGS:
             continue
@@ -86,6 +90,8 @@ def compile_entry(entry, levels):
             linked[0].append(item)
         else:
             unmatched += 1
+            if clean(item.get("word", "")):
+                contexts[label].append(item)
     rows = []
     for sense, links in zip(senses, linked):
         gs = glosses(sense)
@@ -93,8 +99,20 @@ def compile_entry(entry, levels):
         identity = json.dumps([norm(word), pos, entry.get("etymology_number"), gs], ensure_ascii=False, separators=(",", ":"))
         tid = "wkt:" + hashlib.sha256(identity.encode()).hexdigest()[:32]
         tx = translations(links)
-        rows.append({"id": tid, "word": word, "pos": pos, "definition": gs[-1],
+        rows.append({"id": tid, "word": word, "pos": pos, "kind": "definition",
+                     "definition": gs[-1], "context": "",
                      "ipa": british_ipa(entry), "translations": {k: sorted(v) for k,v in tx.items()},
+                     "levels": sorted(levels, key=LEVELS.index)})
+    for label, items in sorted(contexts.items()):
+        tx = translations(items)
+        if not any(tx.values()):
+            continue
+        identity = json.dumps([norm(word), pos, entry.get("etymology_number"), "translation-context", label], ensure_ascii=False, separators=(",", ":"))
+        tid = "wkt-context:" + hashlib.sha256(identity.encode()).hexdigest()[:32]
+        rows.append({"id": tid, "word": word, "pos": pos,
+                     "kind": "translation_context" if label else "translation_only",
+                     "definition": "", "context": label, "ipa": british_ipa(entry),
+                     "translations": {k: sorted(v) for k,v in tx.items()},
                      "levels": sorted(levels, key=LEVELS.index)})
     return rows, unmatched
 
@@ -131,7 +149,7 @@ def compile_dictionary(source, profile_paths, out, extras=()):
     shards = collections.defaultdict(dict)
     for word, items in sorted(rows.items()):
         bucket = hashlib.sha256(word.encode()).hexdigest()[:3]
-        shards[bucket][word] = sorted(items.values(), key=lambda row: row["id"])
+        shards[bucket][word] = sorted(items.values(), key=lambda row: ({"definition": 0, "translation_context": 1, "translation_only": 2}[row["kind"]], row["id"]))
     sizes = []
     for bucket, words in sorted(shards.items()):
         data = json.dumps(words, ensure_ascii=False, separators=(",", ":")).encode()
@@ -140,18 +158,23 @@ def compile_dictionary(source, profile_paths, out, extras=()):
     level_stats = {}
     for level in LEVELS:
         keys = {(w, p) for (w, p), ls in profile.items() if level in ls}
-        found = [(w,p) for w,p in keys if any(r["pos"] == p for r in rows.get(w, {}).values())]
+        found = [(w,p) for w,p in keys if any(r["pos"] == p and r["kind"] == "definition" for r in rows.get(w, {}).values())]
         counts = {"profile_word_pos": len(keys), "matched": len(found)}
         for lang in LANGS:
-            counts[lang] = sum(any(r["pos"] == p and r["translations"][lang] for r in rows[w].values()) for w,p in found)
+            counts[lang] = sum(any(r["pos"] == p and r["translations"][lang] and r["kind"] == "definition" for r in rows[w].values()) for w,p in found)
+            counts[lang + "_with_context"] = sum(any(r["pos"] == p and r["translations"][lang] and r["kind"] != "translation_only" for r in rows.get(w, {}).values()) for w,p in keys)
+            counts[lang + "_any"] = sum(any(r["pos"] == p and r["translations"][lang] for r in rows.get(w, {}).values()) for w,p in keys)
         counts["british_ipa"] = sum(any(r["pos"] == p and r["ipa"] for r in rows[w].values()) for w,p in found)
         level_stats[level] = counts
-    stats = {"format": 1, "sources": SOURCES, "words": len(rows),
-             "senses": sum(len(x) for x in rows.values()), "unlinked_ru_pl_translations": unmatched,
+    stats = {"format": 2, "sources": SOURCES, "words": len(rows),
+             "senses": sum(r["kind"] == "definition" for items in rows.values() for r in items.values()),
+             "translation_context_groups": sum(r["kind"] == "translation_context" for items in rows.values() for r in items.values()),
+             "translation_only_groups": sum(r["kind"] == "translation_only" for items in rows.values() for r in items.values()),
+             "unlinked_ru_pl_translations": unmatched,
              "shards": len(sizes), "bytes": sum(sizes), "largest_shard_bytes": max(sizes),
              "coverage_by_level": level_stats, "extra_words_found": {w: norm(w) in rows for w in extras}}
     (out / "manifest.json").write_text(json.dumps(stats, ensure_ascii=False, indent=2)+"\n", encoding="utf-8")
-    (out / "ATTRIBUTION.txt").write_text("Audit candidate only. Do not serve in production before license and quality review.\n"+SOURCES["attribution"]+"\nDictionary source: "+SOURCES["dictionary"]+"\nWiktionary article source: https://en.wiktionary.org/wiki/<headword> (authors and history on each article).\nTerms: "+SOURCES["license"]+"\nCC BY-SA 4.0: https://creativecommons.org/licenses/by-sa/4.0/\nCEFR sources and terms: "+SOURCES["cefr"]+"\nModifications: filtered headwords, normalized keys, selected definitions, UK IPA and explicitly aligned translations; level metadata joined by headword/POS; hashed/sharded output. No examples/audio.\n", encoding="utf-8")
+    (out / "ATTRIBUTION.txt").write_text("Audit candidate only. Do not serve in production before license and quality review.\n"+SOURCES["attribution"]+"\nDictionary source: "+SOURCES["dictionary"]+"\nWiktionary article source: https://en.wiktionary.org/wiki/<headword> (authors and history on each article).\nTerms: "+SOURCES["license"]+"\nCC BY-SA 4.0: https://creativecommons.org/licenses/by-sa/4.0/\nCEFR sources and terms: "+SOURCES["cefr"]+"\nModifications: filtered headwords, normalized keys, selected definitions, UK IPA, explicitly aligned translations and separately labelled translation contexts; level metadata joined by headword/POS; hashed/sharded output. No examples/audio.\n", encoding="utf-8")
     return stats
 
 if __name__ == "__main__":
