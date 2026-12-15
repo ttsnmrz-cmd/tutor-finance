@@ -1,7 +1,7 @@
 import {t,useLanguage} from '../i18n';
 import {useEffect,useLayoutEffect,useRef,useState} from 'react';
 import type {SupabaseClient} from '@supabase/supabase-js';
-import {VocabularyTrainer} from './VocabularyListExercise';
+import {VocabularyTrainer,speak} from './VocabularyListExercise';
 import {lookupIpa,formatIpa} from './lookupIpa';
 import './vocabulary-list.css';
 import {appDialog} from '../ui/appDialog';
@@ -63,7 +63,9 @@ export function StudentVocabulary({client,token,onClose,previewGrouping,initialW
   return()=>observer.disconnect();
  },[mode,saved]);
  async function readDictionary(){
-  if(!previewGrouping){
+  // Quick add only needs the private word document and revision, not source metadata.
+  // Use the ordinary token-scoped reader directly; never bypass a failed authorization.
+  if(!quickWord&&!previewGrouping){
    const {data,error}=await client.rpc('get_secure_student_vocabulary_groups',{p_access_token:token});
    if(!error){if(!Number.isSafeInteger(Number(data?.revision))||!Array.isArray(data?.words))throw Error('Invalid response');return {dictionary:{revision:Number(data.revision),words:data.words as PersonalWord[]},metadata:parseVocabularyGrouping(data.metadata)};}
    if(!vocabularyGroupsUnavailable(error))throw error;
@@ -72,7 +74,7 @@ export function StudentVocabulary({client,token,onClose,previewGrouping,initialW
   if(error)throw error;if(!Number.isSafeInteger(Number(data?.revision))||!Array.isArray(data?.words))throw Error('Invalid response');
   return {dictionary:{revision:Number(data.revision),words:data.words as PersonalWord[]},metadata:null};
  }
- async function load(){setBusy(true);setError('');try{const {dictionary,metadata}=await readDictionary();if(alive.current){setSaved(dictionary);setRows(dictionary.words);setServerGrouping(metadata);setGrouped(!!(previewGrouping??metadata));if(quickWord){const existing=dictionary.words.find(w=>key(w.word)===key(quickWord));const translation=existing?.translation||'';setQuickTranslation(translation);setQuickBaseline(translation);setQuickIpa(existing?.ipa||'');}}}catch{if(alive.current)setError(t('vocabulary.loadFailed'));}finally{if(alive.current)setBusy(false);}}
+ async function load(){setBusy(true);setError('');try{const {dictionary,metadata}=await readDictionary();if(alive.current){setSaved(dictionary);setRows(dictionary.words);setServerGrouping(metadata);setGrouped(!!(previewGrouping??metadata));if(quickWord){const existing=dictionary.words.find(w=>key(w.word)===key(quickWord));const translation=existing?.translation||'';setQuickTranslation(translation);setQuickBaseline(translation);setQuickIpa(existing?.ipa||'');}}}catch(failure){if(alive.current){const code=(failure as {code?:unknown})?.code;console.warn('[ProfiProfit vocabulary] load failed',quickWord?'quick':'full',typeof code==='string'&&/^[A-Z0-9]{5,8}$/.test(code)?code:'CLIENT_OR_RESPONSE');setError(t('vocabulary.loadFailed'));}}finally{if(alive.current)setBusy(false);}}
  useEffect(()=>{alive.current=true;void load();return()=>{alive.current=false;};},[token]);
  useEffect(()=>{
   if(!quickWord||!saved)return;
@@ -163,7 +165,7 @@ export function StudentVocabulary({client,token,onClose,previewGrouping,initialW
   {error&&<p role="alert" className="pp-vocabulary-error">{error}</p>}
   {!saved?(busy?<p role="status">{t('common.loading')}</p>:<button type="button" onClick={()=>void load()}>{t('common.retry')}</button>):<form onSubmit={e=>{e.preventDefault();void saveQuick();}}>
    <label>{t('vocabulary.word')}<input value={quickWord} readOnly aria-label={t('vocabulary.word')}/></label>
-   <label>{t('vocabulary.pronunciation')}<input value={quickIpa} readOnly aria-label={t('vocabulary.pronunciation')} placeholder={quickIpaLoading?t('common.loading'):t('common.notFound')}/></label>
+   <div className="pp-vocabulary-quick-pronunciation"><label htmlFor="pp-quick-vocabulary-ipa">{t('vocabulary.pronunciation')}</label><div className="pp-vocabulary-quick-ipa-row"><input id="pp-quick-vocabulary-ipa" value={quickIpa} readOnly aria-label={t('vocabulary.pronunciation')} placeholder={quickIpaLoading?t('common.loading'):t('common.notFound')}/><button type="button" className="pp-vocabulary-quick-listen" aria-label={t('live.pronounce')+': '+quickWord} title={t('live.pronounce')} disabled={busy||!window.speechSynthesis||typeof window.SpeechSynthesisUtterance!=='function'} onClick={()=>speak(quickWord)}><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M11 5 6 9H3v6h3l5 4zM15 9a4 4 0 0 1 0 6M18 6a8 8 0 0 1 0 12"/></svg></button></div></div>
    <label>{t('vocabulary.translation')}<input autoFocus value={quickTranslation} onChange={e=>setQuickTranslation(e.target.value)} maxLength={500} placeholder={t('vocabulary.addTranslation')} disabled={busy}/></label>
    <div className="pp-vocabulary-quick-actions"><button type="button" disabled={busy} onClick={close}>{t('common.cancel')}</button><button type="submit" className="primary" disabled={busy}>{busy?t('common.working'):t('settings.save')}</button></div>
   </form>}
