@@ -33,6 +33,13 @@ class VocabularyReferenceTests(unittest.TestCase):
         rows, missed = compiler.compile_entry(entry, set())
         self.assertEqual(missed, 3)
         self.assertTrue(all(not r["translations"]["pl"] for r in rows))
+    def test_filtered_sense_does_not_make_ambiguous_translation_unique(self):
+        entry = self.entry()
+        entry["senses"] = [{"glosses": ["begin flight"]}, {"glosses": ["begin flight"], "tags": ["alt-of"]}]
+        rows, missed = compiler.compile_entry(entry, set())
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(missed, 3)
+        self.assertEqual(rows[0]["translations"], {"ru": [], "pl": []})
     def test_no_us_as_british(self):
         entry = self.entry()
         entry["sounds"] = [{"ipa": "/us/", "tags": ["US"]}]

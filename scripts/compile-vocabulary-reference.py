@@ -65,9 +65,12 @@ def compile_entry(entry, levels):
     pos = clean(entry.get("pos", ""), 40)
     if entry.get("lang_code") != "en" or not word or not pos:
         return [], 0
-    senses = [s for s in entry.get("senses", []) if glosses(s) and not set(s.get("tags", [])) & {"form-of", "alt-of", "no-gloss"}]
+    all_senses = entry.get("senses", [])
+    selected = [i for i, s in enumerate(all_senses) if glosses(s) and not set(s.get("tags", [])) & {"form-of", "alt-of", "no-gloss"}]
+    senses = [all_senses[i] for i in selected]
+    positions = {original: filtered for filtered, original in enumerate(selected)}
     gloss_index = collections.defaultdict(set)
-    for i, sense in enumerate(senses):
+    for i, sense in enumerate(all_senses):
         for gloss in glosses(sense):
             gloss_index[norm(gloss)].add(i)
     linked = [list(s.get("translations", [])) for s in senses]
@@ -77,9 +80,9 @@ def compile_entry(entry, levels):
             continue
         label = clean(item.get("sense", ""))
         matches = gloss_index.get(norm(label), set())
-        if len(matches) == 1:
-            linked[next(iter(matches))].append(item)
-        elif not label and len(senses) == 1:
+        if len(matches) == 1 and next(iter(matches)) in positions:
+            linked[positions[next(iter(matches))]].append(item)
+        elif not label and len(all_senses) == 1 and len(senses) == 1:
             linked[0].append(item)
         else:
             unmatched += 1
@@ -148,6 +151,7 @@ def compile_dictionary(source, profile_paths, out, extras=()):
              "shards": len(sizes), "bytes": sum(sizes), "largest_shard_bytes": max(sizes),
              "coverage_by_level": level_stats, "extra_words_found": {w: norm(w) in rows for w in extras}}
     (out / "manifest.json").write_text(json.dumps(stats, ensure_ascii=False, indent=2)+"\n", encoding="utf-8")
+    (out / "ATTRIBUTION.txt").write_text("Audit candidate only. Do not serve in production before license and quality review.\n"+SOURCES["attribution"]+"\nDictionary source: "+SOURCES["dictionary"]+"\nWiktionary article source: https://en.wiktionary.org/wiki/<headword> (authors and history on each article).\nTerms: "+SOURCES["license"]+"\nCC BY-SA 4.0: https://creativecommons.org/licenses/by-sa/4.0/\nCEFR sources and terms: "+SOURCES["cefr"]+"\nModifications: filtered headwords, normalized keys, selected definitions, UK IPA and explicitly aligned translations; level metadata joined by headword/POS; hashed/sharded output. No examples/audio.\n", encoding="utf-8")
     return stats
 
 if __name__ == "__main__":
