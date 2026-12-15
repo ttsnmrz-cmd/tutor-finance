@@ -5,7 +5,7 @@ export type TranslationLanguage='ru'|'pl'|'en';
 export type Meaning={id:string;ipa:string;translation:string;definition:string;example:string;pos:string;level:string;language:string;sourceSenseId:string};
 type LegacyWord={word:string;ipa:string;translation:string};
 export type MeaningDocument={revision:number;words:LegacyWord[];meaningGroups:Record<string,Meaning[]>;nativeLanguage?:TranslationLanguage|null};
-export type ReferenceRow={id:string;word:string;pos:string;kind:'definition'|'translation_context'|'translation_only';definition:string;context:string;ipa:string;translations:{ru:string[];pl:string[]};levels:string[]};
+export type ReferenceRow={id:string;word:string;pos:string;kind:'definition'|'translation_context'|'translation_only';definition:string;context:string;ipa:string;translations:{ru:string[];pl:string[]};levels:string[];example?:string};
 export type Suggestion={key:string;context:string;meaning:Omit<Meaning,'id'>};
 export const wordKey=(s:string)=>s.trim().toLowerCase();
 export const referenceKey=(s:string)=>wordKey(s.normalize('NFC')).replace(/\s+/gu,' ').replaceAll('ß','ss').replaceAll('ς','σ');
@@ -44,7 +44,7 @@ export function suggestions(rows:ReferenceRow[],language:TranslationLanguage):Su
   const translations=language==='en'?[]:row.translations[language];
   const values=translations.length?translations:row.kind==='definition'?['']:[];
   for(const translation of values){
-   const meaning={ipa:row.ipa,translation,definition:row.kind==='definition'?row.definition:'',example:'',pos:row.pos,level:row.levels.length===1?row.levels[0]:'',language,sourceSenseId:row.id};
+   const meaning={ipa:row.ipa,translation,definition:row.kind==='definition'?row.definition:'',example:row.kind==='definition'?(row.example??''):'',pos:row.pos,level:row.levels.length===1?row.levels[0]:'',language,sourceSenseId:row.id};
    result.push({key:JSON.stringify([row.id,language,translation]),context:row.kind==='translation_context'?row.context:'',meaning});
   }
  }
@@ -63,7 +63,7 @@ export function parseReferenceRows(data:unknown,word:string):ReferenceRow[]{
  const rows=data[k];if(!Array.isArray(rows)||rows.length>3000)throw Error('Invalid reference rows');
  const ids=new Set<string>();
  for(const r of rows){
-  if(!object(r)||!string(r.id,200)||!r.id||ids.has(r.id)||!string(r.word,300)||referenceKey(r.word)!==k||!string(r.pos,80)||!string(r.ipa,500)||!string(r.definition,2000)||!string(r.context,2000)||!['definition','translation_context','translation_only'].includes(String(r.kind))||!object(r.translations)||!['ru','pl'].every(l=>Array.isArray((r.translations as Record<string,unknown>)[l])&&((r.translations as Record<string,unknown>)[l] as unknown[]).every(v=>string(v,500)))||!Array.isArray(r.levels)||!r.levels.every(l=>typeof l==='string'&&validLevel(l))||r.kind!=='definition'&&r.definition!=='')throw Error('Invalid reference row');
+  if(!object(r)||!string(r.id,200)||!r.id||ids.has(r.id)||!string(r.word,300)||referenceKey(r.word)!==k||!string(r.pos,80)||!string(r.ipa,500)||!string(r.definition,2000)||!string(r.context,2000)||r.example!==undefined&&(!string(r.example,2000)||r.kind!=='definition'&&r.example!=='')||!['definition','translation_context','translation_only'].includes(String(r.kind))||!object(r.translations)||!['ru','pl'].every(l=>Array.isArray((r.translations as Record<string,unknown>)[l])&&((r.translations as Record<string,unknown>)[l] as unknown[]).every(v=>string(v,500)))||!Array.isArray(r.levels)||!r.levels.every(l=>typeof l==='string'&&validLevel(l))||r.kind!=='definition'&&r.definition!=='')throw Error('Invalid reference row');
   ids.add(r.id);
  }
  return rows as ReferenceRow[];
