@@ -9,6 +9,10 @@
 - Данные `homework_assignments` хранят назначение, ответы и состояние проверки. Точки входа начинаются с [схемы назначений](../../legacy/supabase/migrations/042_homework_assignments.sql), [сохранения и отправки](../../legacy/supabase/migrations/044_homework_save_submit.sql) и [проверки](../../legacy/supabase/migrations/045_homework_review.sql). `save_secure_student_homework` и `check_secure_student_homework` работают через scoped RPC. Для закрытых вложений см. [student-material-image](../../legacy/supabase/functions/student-material-image).
 - Для записей тетради и словаря используются токенные `get_secure_student_notebook`, `save_secure_student_notebook_entry`, `get_secure_student_vocabulary` и `save_secure_student_vocabulary`. RLS и права обёрток разбираются в [регламенте тетради](../student-notebook-rollout.md). Группы и происхождение записей описаны в [группах словаря](../vocabulary-groups-preview.md) и [сохранении источника](../vocabulary-source-persistence-rollout.md). Для активации ориентируйтесь на сверенный релиз и флаги, поскольку часть документов сохраняет инструкции для staging.
 
+## Словарь V1 — хранение отдельных значений (draft)
+
+[Контракт и этапы активации](../vocabulary-meanings-v2-rollout.md): одна существующая приватная запись словаря, дополнительная структура значений, прежняя ревизия и токенная авторизация. Старые записи не мигрируются и не удаляются. Старые клиенты видят первое значение; изменения обогащённых записей защищены от потери данных. Реализация пока SQL-кандидат с изолированными тестами, без включения в UI или production.
+
 ## Сохранение и смежные проверки
 
 Автосохранение домашнего задания учитывает переход в отправленное/проверенное состояние. Тетрадь различает ревизии, текст при ошибке остаётся в открытом интерфейсе. Опрос статуса кабинета и чтение ресурсов открытого урока находятся на разных путях. См. [синхронизацию](synchronization.md).
