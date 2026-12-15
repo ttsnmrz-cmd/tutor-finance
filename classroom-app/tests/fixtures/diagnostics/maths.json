@@ -1,0 +1,64 @@
+{
+  "schema": "profiprofit-diagnostic",
+  "version": 1,
+  "test": {
+    "title": "Fractions and geometry",
+    "language": "en",
+    "explanationLanguage": "en",
+    "catalogId": "fixture-math",
+    "difficultyId": "intro-fractions",
+    "topics": [
+      {
+        "id": "fractions",
+        "number": "A",
+        "title": "Equivalent fractions",
+        "rule": "Multiply the numerator and denominator by the same nonzero integer.",
+        "example": "2/3 = 4/6.",
+        "source": "ProfiProfit original QA fixture"
+      },
+      {
+        "id": "area",
+        "number": "B",
+        "title": "Rectangle area",
+        "rule": "Multiply width by height.",
+        "example": "3 × 5 = 15 square units.",
+        "source": "ProfiProfit original QA fixture"
+      }
+    ],
+    "exercises": [
+      {
+        "id": "fractions",
+        "number": "A",
+        "prompt": "Show equivalent forms.",
+        "topicIds": [
+          "fractions"
+        ],
+        "units": [
+          {
+            "id": "m1",
+            "number": "A.i",
+            "prompt": "Give a fraction equal to one half from the examples 2/4 and 3/6.",
+            "kind": "text",
+            "key": {
+              "provenance": "teacher-verified",
+              "accepted": [
+                "2/4",
+                "3/6"
+              ],
+              "caseSensitive": true,
+              "ignorePunctuation": false,
+              "ignoreDiacritics": false
+            }
+          },
+          {
+            "id": "m2",
+            "number": "A.ii",
+            "prompt": "Explain why multiplying numerator and denominator by the same nonzero integer preserves the value.",
+            "kind": "manual",
+            "explanation": "Look for scaling by a factor equal to 1."
+          }
+        ]
+      }
+    ]
+  }
+}

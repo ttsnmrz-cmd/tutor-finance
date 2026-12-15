@@ -1,0 +1,57 @@
+{
+  "schema": "profiprofit-diagnostic",
+  "version": 1,
+  "test": {
+    "title": "Polski B2 · Składnia zdań złożonych",
+    "language": "pl",
+    "explanationLanguage": "pl",
+    "catalogId": "fixture-pl",
+    "difficultyId": "B2",
+    "topics": [
+      {
+        "id": "marks",
+        "number": "4",
+        "title": "Polskie znaki",
+        "rule": "W standardowym zapisie zachowuj polskie znaki.",
+        "example": "Źródło bije za lasem.",
+        "source": "ProfiProfit original QA fixture"
+      },
+      {
+        "id": "reason",
+        "number": "5",
+        "title": "Spójniki przyczynowe",
+        "rule": "Powód można wprowadzić spójnikiem bo albo ponieważ.",
+        "example": "Wracam, ponieważ pada.",
+        "source": "ProfiProfit original QA fixture"
+      }
+    ],
+    "exercises": [
+      {
+        "id": "syntax",
+        "number": "5",
+        "prompt": "Uzupełnij zdanie spójnikiem.",
+        "topicIds": [
+          "reason"
+        ],
+        "units": [
+          {
+            "id": "p3",
+            "number": "5a",
+            "prompt": "Posiedzenie odroczono, ___ zabrakło kworum.",
+            "kind": "text",
+            "key": {
+              "provenance": "teacher-verified",
+              "accepted": [
+                "ponieważ",
+                "gdyż"
+              ],
+              "caseSensitive": false,
+              "ignorePunctuation": false,
+              "ignoreDiacritics": false
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

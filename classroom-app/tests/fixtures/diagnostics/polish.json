@@ -1,0 +1,75 @@
+{
+  "schema": "profiprofit-diagnostic",
+  "version": 1,
+  "test": {
+    "title": "Polski B1 · Pisownia i składnia",
+    "language": "pl",
+    "explanationLanguage": "pl",
+    "catalogId": "fixture-pl",
+    "difficultyId": "B1",
+    "topics": [
+      {
+        "id": "marks",
+        "number": "4",
+        "title": "Polskie znaki",
+        "rule": "W standardowym zapisie zachowuj polskie znaki.",
+        "example": "Źródło bije za lasem.",
+        "source": "ProfiProfit original QA fixture"
+      },
+      {
+        "id": "reason",
+        "number": "5",
+        "title": "Spójniki przyczynowe",
+        "rule": "Powód można wprowadzić spójnikiem bo albo ponieważ.",
+        "example": "Wracam, ponieważ pada.",
+        "source": "ProfiProfit original QA fixture"
+      }
+    ],
+    "exercises": [
+      {
+        "id": "spelling",
+        "number": "4",
+        "prompt": "Uzupełnij tekst.",
+        "topicIds": [
+          "marks"
+        ],
+        "units": [
+          {
+            "id": "p1",
+            "number": "4a",
+            "prompt": "Za lasem bije ___ (źródło).",
+            "kind": "text",
+            "key": {
+              "provenance": "teacher-verified",
+              "accepted": [
+                "źródło"
+              ],
+              "caseSensitive": false,
+              "ignorePunctuation": false,
+              "ignoreDiacritics": false
+            }
+          },
+          {
+            "id": "p2",
+            "number": "4b",
+            "prompt": "Zostałem w domu, ___ padało.",
+            "kind": "text",
+            "topicIds": [
+              "reason"
+            ],
+            "key": {
+              "provenance": "teacher-verified",
+              "accepted": [
+                "bo",
+                "ponieważ"
+              ],
+              "caseSensitive": false,
+              "ignorePunctuation": true,
+              "ignoreDiacritics": false
+            }
+          }
+        ]
+      }
+    ]
+  }
+}
