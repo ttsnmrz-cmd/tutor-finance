@@ -873,7 +873,14 @@
       "vocabulary.noTranslatedWords": "None of the selected words have a translation. Add at least one translation before practising.",
       "vocabulary.startEligiblePractice": "Start practice ({count})",
       "game.studentReady": "Student ready",
-      "game.studentNotReady": "Waiting for student"
+      "game.studentNotReady": "Waiting for student",
+      "exchange.import.detectedFormat": "Detected format:",
+      "exchange.import.fullLesson": "full lesson",
+      "exchange.import.exercises": "exercises",
+      "exchange.import.extractExercises": "Only exercises will be added to the selected section. The current lesson will not be replaced.",
+      "exchange.import.scopeWarning": "The selected section changes the homework/lesson scope of some exercises. Confirm the destination to continue.",
+      "exchange.import.confirmDestination": "Import into this section",
+      "exchange.import.chooseExistingSection": "Choose existing section"
     },
     "ru": {
       "navigation.dashboard": "Главная",
@@ -1747,7 +1754,14 @@
       "vocabulary.noTranslatedWords": "У выбранных слов нет перевода. Добавьте хотя бы один перевод перед тренировкой.",
       "vocabulary.startEligiblePractice": "Начать тренировку ({count})",
       "game.studentReady": "Ученик готов",
-      "game.studentNotReady": "Ждём ученика"
+      "game.studentNotReady": "Ждём ученика",
+      "exchange.import.detectedFormat": "Распознан формат:",
+      "exchange.import.fullLesson": "целый урок",
+      "exchange.import.exercises": "упражнения",
+      "exchange.import.extractExercises": "В выбранную секцию будут добавлены только упражнения. Текущий урок не будет заменён.",
+      "exchange.import.scopeWarning": "Выбранная секция изменит назначение некоторых упражнений (урок / домашняя работа). Подтвердите назначение, чтобы продолжить.",
+      "exchange.import.confirmDestination": "Импортировать в эту секцию",
+      "exchange.import.chooseExistingSection": "Выбрать существующую секцию"
     },
     "pl": {
       "navigation.dashboard": "Pulpit",
@@ -2621,7 +2635,14 @@
       "vocabulary.noTranslatedWords": "Żadne z wybranych słów nie ma tłumaczenia. Dodaj co najmniej jedno tłumaczenie przed ćwiczeniem.",
       "vocabulary.startEligiblePractice": "Rozpocznij ćwiczenie ({count})",
       "game.studentReady": "Uczeń gotowy",
-      "game.studentNotReady": "Czekamy na ucznia"
+      "game.studentNotReady": "Czekamy na ucznia",
+      "exchange.import.detectedFormat": "Wykryty format:",
+      "exchange.import.fullLesson": "cała lekcja",
+      "exchange.import.exercises": "ćwiczenia",
+      "exchange.import.extractExercises": "Tylko ćwiczenia zostaną dodane do wybranej sekcji. Bieżąca lekcja nie zostanie zastąpiona.",
+      "exchange.import.scopeWarning": "Wybrana sekcja zmieni przeznaczenie części ćwiczeń (lekcja / praca domowa). Potwierdź miejsce docelowe.",
+      "exchange.import.confirmDestination": "Importuj do tej sekcji",
+      "exchange.import.chooseExistingSection": "Wybierz istniejącą sekcję"
     }
   };
   // END GENERATED SHARED MESSAGES
