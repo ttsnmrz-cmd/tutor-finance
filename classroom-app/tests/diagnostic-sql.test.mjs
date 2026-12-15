@@ -30,7 +30,7 @@ test('diagnostic RPCs use snapshot grading, scoped access, and durable isolated 
   `);
   const notebook = repoFile('legacy/supabase/drafts/20261129_secure_student_notebook.sql');
   await db.exec(notebook.slice(notebook.indexOf('CREATE FUNCTION public.notebook_token_student'),notebook.indexOf('CREATE FUNCTION public.get_secure_student_notebook')));
-  await db.exec(repoFile('legacy/supabase/migrations/20261215120000_diagnostic_tests.sql'));
+  await db.exec(repoFile('legacy/supabase/migrations/20261215201542_diagnostic_tests.sql'));
 
   const counters={calls:0,requestBytes:0,responseBytes:0};
   const actor = async(role,id='')=>{
