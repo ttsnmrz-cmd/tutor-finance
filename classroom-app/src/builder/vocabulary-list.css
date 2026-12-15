@@ -308,3 +308,17 @@ html[data-theme="dark"] .mb-builder .mb-vocab-trainer .mb-vocab-trainer-modes>bu
 .pp-vocabulary-v2-list .pp-vocabulary-v2-option input{width:18px;height:18px;min-height:0;}
 .pp-vocabulary-v2-list .pp-vocabulary-v2-option span span{display:block;overflow-wrap:anywhere;}
 .pp-vocabulary-sense-cue{overflow-wrap:anywhere;}
+
+/* Owner compact V1 acceptance: one scrollport, POS headings and no repeated metadata controls. */
+#pp-vocabulary-dialog .pp-vocabulary-v2 form{gap:8px;padding:8px 2px;}
+#pp-vocabulary-dialog .pp-vocabulary-v2 .pp-vocabulary-v2-suggestions{max-height:none;overflow:visible;gap:8px;}
+#pp-vocabulary-dialog .pp-vocabulary-pos-group{display:grid;gap:2px;min-width:0;}
+#pp-vocabulary-dialog .pp-vocabulary-pos-group h3{margin:4px 0 2px;font-size:12px;font-weight:600;opacity:.8;text-transform:none;}
+#pp-vocabulary-dialog .pp-vocabulary-v2 .pp-vocabulary-v2-option{border:0;border-bottom:1px solid var(--line);border-radius:0;padding:5px 2px;font-weight:400;gap:7px;}
+#pp-vocabulary-dialog .pp-vocabulary-v2 .pp-vocabulary-v2-option strong{font-weight:600;}
+#pp-vocabulary-dialog .pp-vocabulary-v2 .pp-vocabulary-v2-card{gap:5px;padding:7px;}
+#pp-vocabulary-dialog .pp-vocabulary-v2-card .pp-vocabulary-v2-controls{flex-wrap:nowrap;align-items:center;}
+#pp-vocabulary-dialog .pp-vocabulary-v2-card .pp-vocabulary-v2-controls input{flex:1;min-width:0;}
+#pp-vocabulary-dialog .pp-vocabulary-v2-card textarea{width:100%;min-width:0;box-sizing:border-box;resize:vertical;min-height:32px;line-height:1.35;padding:6px 8px;}
+#pp-vocabulary-dialog .pp-vocabulary-v2-ipa{flex-wrap:nowrap;}
+#pp-vocabulary-dialog .pp-vocabulary-v2-sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;}

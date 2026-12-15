@@ -4,7 +4,7 @@ import type {VocabularySource} from './vocabularyCapture';
 export type TranslationLanguage='ru'|'pl'|'en';
 export type Meaning={id:string;ipa:string;translation:string;definition:string;example:string;pos:string;level:string;language:string;sourceSenseId:string};
 type LegacyWord={word:string;ipa:string;translation:string};
-export type MeaningDocument={revision:number;words:LegacyWord[];meaningGroups:Record<string,Meaning[]>};
+export type MeaningDocument={revision:number;words:LegacyWord[];meaningGroups:Record<string,Meaning[]>;nativeLanguage?:TranslationLanguage|null};
 export type ReferenceRow={id:string;word:string;pos:string;kind:'definition'|'translation_context'|'translation_only';definition:string;context:string;ipa:string;translations:{ru:string[];pl:string[]};levels:string[]};
 export type Suggestion={key:string;context:string;meaning:Omit<Meaning,'id'>};
 export const wordKey=(s:string)=>s.trim().toLowerCase();
@@ -29,7 +29,8 @@ export function parseMeaningDocument(value:unknown):MeaningDocument{
   for(const m of g){if(ids.has(m.id))throw Error('Duplicate meaning ID');ids.add(m.id);}
   groups[k]=g.map(m=>({...m}));
  }
- return {revision:Number(value.revision),words,meaningGroups:groups};
+ const nativeLanguage=value.nativeLanguage;if(nativeLanguage!==undefined&&nativeLanguage!==null&&!['ru','pl','en'].includes(String(nativeLanguage)))throw Error('Invalid native language');
+ return {revision:Number(value.revision),words,meaningGroups:groups,...(nativeLanguage===undefined?{}:{nativeLanguage:nativeLanguage as TranslationLanguage|null})};
 }
 export function initialMeanings(doc:MeaningDocument,word:string):Meaning[]{
  const k=wordKey(word),group=Object.hasOwn(doc.meaningGroups,k)?doc.meaningGroups[k]:undefined;if(group)return group.map(m=>({...m}));
@@ -48,6 +49,13 @@ export function suggestions(rows:ReferenceRow[],language:TranslationLanguage):Su
   }
  }
  return result;
+}
+/** Translate only to the learner's configured language; unconfigured profiles use English definitions. */
+export function profileTranslationLanguage(doc:MeaningDocument|null):TranslationLanguage{return doc?.nativeLanguage??'en';}
+export function groupSuggestionsByPos(items:Suggestion[]){
+ const groups=new Map<string,Suggestion[]>();
+ for(const item of items){const pos=item.meaning.pos.trim();const group=groups.get(pos)??[];group.push(item);groups.set(pos,group);}
+ return [...groups].map(([pos,items])=>({pos,items}));
 }
 export function parseReferenceRows(data:unknown,word:string):ReferenceRow[]{
  if(!object(data))throw Error('Invalid reference shard');
