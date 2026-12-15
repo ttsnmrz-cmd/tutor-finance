@@ -870,5 +870,12 @@
   "vocabulary.noTranslatedWords": "Żadne z wybranych słów nie ma tłumaczenia. Dodaj co najmniej jedno tłumaczenie przed ćwiczeniem.",
   "vocabulary.startEligiblePractice": "Rozpocznij ćwiczenie ({count})",
   "game.studentReady": "Uczeń gotowy",
-  "game.studentNotReady": "Czekamy na ucznia"
+  "game.studentNotReady": "Czekamy na ucznia",
+  "exchange.import.detectedFormat": "Wykryty format:",
+  "exchange.import.fullLesson": "cała lekcja",
+  "exchange.import.exercises": "ćwiczenia",
+  "exchange.import.extractExercises": "Tylko ćwiczenia zostaną dodane do wybranej sekcji. Bieżąca lekcja nie zostanie zastąpiona.",
+  "exchange.import.scopeWarning": "Wybrana sekcja zmieni przeznaczenie części ćwiczeń (lekcja / praca domowa). Potwierdź miejsce docelowe.",
+  "exchange.import.confirmDestination": "Importuj do tej sekcji",
+  "exchange.import.chooseExistingSection": "Wybierz istniejącą sekcję"
 }
