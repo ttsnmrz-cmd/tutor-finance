@@ -886,5 +886,11 @@
   "vocabulary.ownMeaning": "Свой вариант",
   "vocabulary.duplicateMeanings": "Повторяющиеся значения. Измените или удалите дубликаты.",
   "vocabulary.otherDrafts": "Сохранить это выражение и закрыть несохранённые черновики других выражений?",
-  "vocabulary.bulkProtected": "Пропустить слова с отдельными значениями ({count})? Их можно изменить отдельно, чтобы сохранить все значения."
+  "vocabulary.bulkProtected": "Пропустить слова с отдельными значениями ({count})? Их можно изменить отдельно, чтобы сохранить все значения.",
+  "students.nativeLanguage": "Родной язык",
+  "students.nativeLanguageUnset": "Не указан (объяснения на английском)",
+  "students.nativeLanguageRu": "Русский",
+  "students.nativeLanguagePl": "Польский",
+  "students.nativeLanguageEn": "Английский",
+  "vocabulary.otherMeanings": "Другие значения"
 }

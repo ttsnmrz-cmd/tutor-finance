@@ -888,7 +888,13 @@ export const sharedMessages = {
     "vocabulary.ownMeaning": "Own meaning",
     "vocabulary.duplicateMeanings": "Duplicate meanings. Edit or remove duplicates.",
     "vocabulary.otherDrafts": "Save this expression and discard unsaved drafts for other expressions?",
-    "vocabulary.bulkProtected": "Skip {count} words that already have separate meanings? Edit them individually to protect your saved meanings."
+    "vocabulary.bulkProtected": "Skip {count} words that already have separate meanings? Edit them individually to protect your saved meanings.",
+    "students.nativeLanguage": "Native language",
+    "students.nativeLanguageUnset": "Not set (English definitions)",
+    "students.nativeLanguageRu": "Russian",
+    "students.nativeLanguagePl": "Polish",
+    "students.nativeLanguageEn": "English",
+    "vocabulary.otherMeanings": "Other meanings"
   },
   "ru": {
     "navigation.dashboard": "Главная",
@@ -1778,7 +1784,13 @@ export const sharedMessages = {
     "vocabulary.ownMeaning": "Свой вариант",
     "vocabulary.duplicateMeanings": "Повторяющиеся значения. Измените или удалите дубликаты.",
     "vocabulary.otherDrafts": "Сохранить это выражение и закрыть несохранённые черновики других выражений?",
-    "vocabulary.bulkProtected": "Пропустить слова с отдельными значениями ({count})? Их можно изменить отдельно, чтобы сохранить все значения."
+    "vocabulary.bulkProtected": "Пропустить слова с отдельными значениями ({count})? Их можно изменить отдельно, чтобы сохранить все значения.",
+    "students.nativeLanguage": "Родной язык",
+    "students.nativeLanguageUnset": "Не указан (объяснения на английском)",
+    "students.nativeLanguageRu": "Русский",
+    "students.nativeLanguagePl": "Польский",
+    "students.nativeLanguageEn": "Английский",
+    "vocabulary.otherMeanings": "Другие значения"
   },
   "pl": {
     "navigation.dashboard": "Pulpit",
@@ -2668,7 +2680,13 @@ export const sharedMessages = {
     "vocabulary.ownMeaning": "Własne znaczenie",
     "vocabulary.duplicateMeanings": "Powtarzające się znaczenia. Zmień lub usuń duplikaty.",
     "vocabulary.otherDrafts": "Zapisać to wyrażenie i odrzucić niezapisane wersje innych wyrażeń?",
-    "vocabulary.bulkProtected": "Pominąć słowa z osobnymi znaczeniami ({count})? Edytuj je osobno, aby zachować znaczenia."
+    "vocabulary.bulkProtected": "Pominąć słowa z osobnymi znaczeniami ({count})? Edytuj je osobno, aby zachować znaczenia.",
+    "students.nativeLanguage": "Język ojczysty",
+    "students.nativeLanguageUnset": "Nie ustawiono (definicje po angielsku)",
+    "students.nativeLanguageRu": "Rosyjski",
+    "students.nativeLanguagePl": "Polski",
+    "students.nativeLanguageEn": "Angielski",
+    "vocabulary.otherMeanings": "Inne znaczenia"
   }
 } as const;
 export type SharedMessageId = keyof typeof sharedMessages.en;

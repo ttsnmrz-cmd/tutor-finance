@@ -886,5 +886,11 @@
   "vocabulary.ownMeaning": "Own meaning",
   "vocabulary.duplicateMeanings": "Duplicate meanings. Edit or remove duplicates.",
   "vocabulary.otherDrafts": "Save this expression and discard unsaved drafts for other expressions?",
-  "vocabulary.bulkProtected": "Skip {count} words that already have separate meanings? Edit them individually to protect your saved meanings."
+  "vocabulary.bulkProtected": "Skip {count} words that already have separate meanings? Edit them individually to protect your saved meanings.",
+  "students.nativeLanguage": "Native language",
+  "students.nativeLanguageUnset": "Not set (English definitions)",
+  "students.nativeLanguageRu": "Russian",
+  "students.nativeLanguagePl": "Polish",
+  "students.nativeLanguageEn": "English",
+  "vocabulary.otherMeanings": "Other meanings"
 }
