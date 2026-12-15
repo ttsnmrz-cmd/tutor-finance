@@ -103,3 +103,31 @@ test('vocabulary meaning groups preserve legacy rows, access, revision and sourc
  await assert.rejects(()=>get(ta),{code:'42501'});
  await assert.rejects(()=>save(ta,'take off',[custom],8),{code:'42501'});
 });
+
+test('student native language preference is token-scoped, nullable, and leaves vocabulary unchanged',async t=>{
+ const db=new PGlite();t.after(()=>db.close());
+ const a=id(101),b=id(102),teacher=id(103),ta=id(104),tb=id(105);
+ await db.exec(`
+ CREATE ROLE anon;CREATE ROLE authenticated;
+ CREATE TABLE public.students(id uuid PRIMARY KEY,teacher_id uuid,archived boolean DEFAULT false);
+ CREATE TABLE public.student_portal_access(student_id uuid,teacher_id uuid,access_token uuid);
+ CREATE TABLE public.student_vocabulary_documents(student_id uuid PRIMARY KEY,words jsonb NOT NULL DEFAULT '[]',meaning_groups jsonb NOT NULL DEFAULT '{}',revision bigint NOT NULL DEFAULT 0);
+ ALTER TABLE public.student_vocabulary_documents ENABLE ROW LEVEL SECURITY;
+ INSERT INTO public.students VALUES ('${a}','${teacher}',false),('${b}','${teacher}',false);
+ INSERT INTO public.student_portal_access VALUES ('${a}','${teacher}','${ta}'),('${b}','${teacher}','${tb}');
+ INSERT INTO public.student_vocabulary_documents VALUES ('${a}','[{"word":"morning","ipa":"","translation":"утро"}]','{}',4);
+ `);
+ const original=await sql('20261129_secure_student_notebook.sql');
+ const start=original.indexOf('CREATE FUNCTION public.notebook_token_student('),end=original.indexOf('CREATE FUNCTION public.get_secure_student_notebook(',start);
+ assert.ok(start>=0&&end>start);await db.exec(original.slice(start,end));
+ await db.exec(`CREATE FUNCTION public.get_secure_student_vocabulary_v2(p_access_token uuid) RETURNS jsonb LANGUAGE sql SECURITY DEFINER SET search_path='' AS $$ SELECT '{}'::jsonb $$;
+ REVOKE ALL ON FUNCTION public.get_secure_student_vocabulary_v2(uuid) FROM PUBLIC;
+ GRANT EXECUTE ON FUNCTION public.get_secure_student_vocabulary_v2(uuid) TO anon,authenticated;`);
+ await db.exec(await sql('20261215_student_native_language.sql'));
+ const get=async token=>(await db.query('SELECT get_secure_student_vocabulary_v2($1) AS value',[token])).rows[0].value;
+ await db.exec('SET ROLE anon');assert.equal((await get(ta)).nativeLanguage,null);await assert.rejects(()=>get(id(999)),{code:'42501'});await db.exec('RESET ROLE');
+ await db.query("UPDATE public.students SET native_language='ru' WHERE id=$1",[a]);await db.query("UPDATE public.students SET native_language='pl' WHERE id=$1",[b]);
+ await assert.rejects(()=>db.query("UPDATE public.students SET native_language='xx' WHERE id=$1",[a]),{code:'23514'});
+ await db.exec('SET ROLE anon');assert.deepEqual(await get(ta),{words:[{word:'morning',ipa:'',translation:'утро'}],meaningGroups:{},revision:4,nativeLanguage:'ru'});assert.deepEqual(await get(tb),{words:[],meaningGroups:{},revision:0,nativeLanguage:'pl'});await assert.rejects(()=>db.query("UPDATE public.students SET native_language='en'"),{code:'42501'});await db.exec('RESET ROLE');
+ await db.query('UPDATE public.students SET archived=true WHERE id=$1',[a]);await db.exec('SET ROLE authenticated');await assert.rejects(()=>get(ta),{code:'42501'});
+});
