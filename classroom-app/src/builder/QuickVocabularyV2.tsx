@@ -13,7 +13,7 @@ const fresh=():Draft=>({cards:[],chosen:Object.create(null),dirty:false,ipaOverr
 function ExampleText({example,word}:{example:string;word:string}){
  const value=word.trim();
  if(!value)return <em>{example}</em>;
- const escaped=value.replace(/[.*+?^${}()|[\]\\]/g,'\\const fresh=():Draft=>({cards:[],chosen:Object.create(null),dirty:false,ipaOverride:null});');
+ const escaped=value.replace(/[.*+?^${}()|[\]\\]/g,match=>'\\'+match);
  const parts=example.split(new RegExp('(?<![\\p{L}\\p{N}])('+escaped+')(?![\\p{L}\\p{N}])','giu'));
  return <em>{parts.map((part,i)=>i%2?<strong key={i}>{part}</strong>:part)}</em>;
 }
