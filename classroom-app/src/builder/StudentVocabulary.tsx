@@ -50,8 +50,10 @@ export function StudentVocabulary({client,token,onClose,previewGrouping,initialW
  useEffect(()=>{if(!lookupError)return;const timer=window.setTimeout(()=>setLookupError(null),2500);return()=>window.clearTimeout(timer);},[lookupError]);
  const alive=useRef(true);
  const quickWord=initialWord?.trim().replace(/\s+/g,' ')||'';
- const [quickTranslation,setQuickTranslation]=useState(''),[quickBaseline,setQuickBaseline]=useState(''),[quickSaved,setQuickSaved]=useState(false);
- const dirty=!!saved&&(quickWord?(!quickSaved&&quickTranslation!==quickBaseline):!!bulk.trim()||JSON.stringify(rows)!==JSON.stringify(saved.words));
+ const [quickTranslation,setQuickTranslation]=useState(''),[quickBaseline,setQuickBaseline]=useState('');
+ const [quickIpa,setQuickIpa]=useState(''),[quickIpaLoading,setQuickIpaLoading]=useState(false);
+ const quickIpaPromise=useRef<Promise<string>|null>(null);
+ const dirty=!!saved&&(quickWord?(quickTranslation!==quickBaseline):!!bulk.trim()||JSON.stringify(rows)!==JSON.stringify(saved.words));
  // Align the global practice action with group actions, including a non-overlay table scrollbar.
  useLayoutEffect(()=>{
   const table=tableRef.current,command=practiceCommandRef.current;
@@ -70,8 +72,19 @@ export function StudentVocabulary({client,token,onClose,previewGrouping,initialW
   if(error)throw error;if(!Number.isSafeInteger(Number(data?.revision))||!Array.isArray(data?.words))throw Error('Invalid response');
   return {dictionary:{revision:Number(data.revision),words:data.words as PersonalWord[]},metadata:null};
  }
- async function load(){setBusy(true);setError('');try{const {dictionary,metadata}=await readDictionary();if(alive.current){setSaved(dictionary);setRows(dictionary.words);setServerGrouping(metadata);setGrouped(!!(previewGrouping??metadata));if(quickWord){const existing=dictionary.words.find(w=>key(w.word)===key(quickWord));const translation=existing?.translation||'';setQuickTranslation(translation);setQuickBaseline(translation);setQuickSaved(false);}}}catch{if(alive.current)setError(t('vocabulary.loadFailed'));}finally{if(alive.current)setBusy(false);}}
+ async function load(){setBusy(true);setError('');try{const {dictionary,metadata}=await readDictionary();if(alive.current){setSaved(dictionary);setRows(dictionary.words);setServerGrouping(metadata);setGrouped(!!(previewGrouping??metadata));if(quickWord){const existing=dictionary.words.find(w=>key(w.word)===key(quickWord));const translation=existing?.translation||'';setQuickTranslation(translation);setQuickBaseline(translation);setQuickIpa(existing?.ipa||'');}}}catch{if(alive.current)setError(t('vocabulary.loadFailed'));}finally{if(alive.current)setBusy(false);}}
  useEffect(()=>{alive.current=true;void load();return()=>{alive.current=false;};},[token]);
+ useEffect(()=>{
+  if(!quickWord||!saved)return;
+  const existing=saved.words.find(w=>key(w.word)===key(quickWord))?.ipa||'';
+  if(existing.trim()){quickIpaPromise.current=Promise.resolve(existing);setQuickIpa(existing);setQuickIpaLoading(false);return;}
+  const controller=new AbortController();let active=true;let timer:ReturnType<typeof setTimeout>;
+  setQuickIpaLoading(true);
+  const pending=Promise.race([lookupIpa(quickWord,true,controller.signal),new Promise<string>(resolve=>{timer=setTimeout(()=>{controller.abort();resolve('');},7500);})]).then(value=>{const ipa=formatIpa(value);return ipa.length<=500?ipa:'';}).catch(()=>'').finally(()=>{clearTimeout(timer);controller.abort();});
+  quickIpaPromise.current=pending;
+  void pending.then(ipa=>{if(active){setQuickIpa(ipa);setQuickIpaLoading(false);}});
+  return()=>{active=false;controller.abort();};
+ },[quickWord,saved]);
  useEffect(()=>{if(!dirty&&!busy&&!bulk.trim())return;const warn=(e:BeforeUnloadEvent)=>{e.preventDefault();e.returnValue='';};window.addEventListener('beforeunload',warn);return()=>window.removeEventListener('beforeunload',warn);},[dirty,busy,bulk]);
  async function save():Promise<boolean>{
   if(!saved||busy)return false;
@@ -111,9 +124,9 @@ export function StudentVocabulary({client,token,onClose,previewGrouping,initialW
   }finally{practicePending.current=false;}
  }
  async function saveQuick(){
-  if(!saved||busy||quickSaved||!quickWord)return;
+  if(!saved||busy||!quickWord)return;
   setBusy(true);setError('');
-  try{await saveSelectedVocabulary(client,token,quickWord,quickTranslation,quickBaseline,source);if(alive.current){setQuickSaved(true);setQuickBaseline(quickTranslation);}}
+  try{await saveSelectedVocabulary(client,token,quickWord,quickTranslation,quickBaseline,source,quickIpaPromise.current?()=>quickIpaPromise.current!:lookupIpa);if(alive.current)onClose();}
   catch{if(alive.current)setError(t('vocabulary.saveUnconfirmed'));}
   finally{if(alive.current)setBusy(false);}
  }
@@ -150,8 +163,9 @@ export function StudentVocabulary({client,token,onClose,previewGrouping,initialW
   {error&&<p role="alert" className="pp-vocabulary-error">{error}</p>}
   {!saved?(busy?<p role="status">{t('common.loading')}</p>:<button type="button" onClick={()=>void load()}>{t('common.retry')}</button>):<form onSubmit={e=>{e.preventDefault();void saveQuick();}}>
    <label>{t('vocabulary.word')}<input value={quickWord} readOnly aria-label={t('vocabulary.word')}/></label>
-   <label>{t('vocabulary.translation')}<input autoFocus value={quickTranslation} onChange={e=>setQuickTranslation(e.target.value)} maxLength={500} placeholder={t('vocabulary.addTranslation')} disabled={busy||quickSaved}/></label>
-   {quickSaved?<><p role="status">{t('common.savedCheck')}</p><button type="button" className="primary" onClick={close}>{t('guide.closeLabel')}</button></>:<div className="pp-vocabulary-quick-actions"><button type="button" disabled={busy} onClick={close}>{t('common.cancel')}</button><button type="submit" className="primary" disabled={busy}>{busy?t('common.working'):t('settings.save')}</button></div>}
+   <label>{t('vocabulary.pronunciation')}<input value={quickIpa} readOnly aria-label={t('vocabulary.pronunciation')} placeholder={quickIpaLoading?t('common.loading'):t('common.notFound')}/></label>
+   <label>{t('vocabulary.translation')}<input autoFocus value={quickTranslation} onChange={e=>setQuickTranslation(e.target.value)} maxLength={500} placeholder={t('vocabulary.addTranslation')} disabled={busy}/></label>
+   <div className="pp-vocabulary-quick-actions"><button type="button" disabled={busy} onClick={close}>{t('common.cancel')}</button><button type="submit" className="primary" disabled={busy}>{busy?t('common.working'):t('settings.save')}</button></div>
   </form>}
  </section>;
  return <section className="mb-builder pp-vocabulary-host" data-vocabulary-mode={mode}>
