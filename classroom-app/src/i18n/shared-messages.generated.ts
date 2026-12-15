@@ -872,7 +872,22 @@ export const sharedMessages = {
     "vocabulary.noTranslatedWords": "None of the selected words have a translation. Add at least one translation before practising.",
     "vocabulary.startEligiblePractice": "Start practice ({count})",
     "game.studentReady": "Student ready",
-    "game.studentNotReady": "Waiting for student"
+    "game.studentNotReady": "Waiting for student",
+    "vocabulary.translationLanguage": "Translation language",
+    "vocabulary.referenceUnavailable": "Reference unavailable. You can add your own meaning.",
+    "vocabulary.referenceEmpty": "No suggestions. Add your own meaning.",
+    "vocabulary.chooseMeanings": "Choose meanings",
+    "vocabulary.inDictionary": "In dictionary",
+    "vocabulary.sourceContext": "Source context",
+    "vocabulary.moreMeanings": "More meanings",
+    "vocabulary.meaning": "Meaning",
+    "vocabulary.removeMeaning": "Remove meaning",
+    "vocabulary.englishDefinition": "English definition",
+    "vocabulary.example": "Example",
+    "vocabulary.partOfSpeech": "Part of speech",
+    "vocabulary.ownMeaning": "Own meaning",
+    "vocabulary.duplicateMeanings": "Duplicate meanings. Edit or remove duplicates.",
+    "vocabulary.otherDrafts": "Save this expression and discard unsaved drafts for other expressions?"
   },
   "ru": {
     "navigation.dashboard": "Главная",
@@ -1746,7 +1761,22 @@ export const sharedMessages = {
     "vocabulary.noTranslatedWords": "У выбранных слов нет перевода. Добавьте хотя бы один перевод перед тренировкой.",
     "vocabulary.startEligiblePractice": "Начать тренировку ({count})",
     "game.studentReady": "Ученик готов",
-    "game.studentNotReady": "Ждём ученика"
+    "game.studentNotReady": "Ждём ученика",
+    "vocabulary.translationLanguage": "Язык перевода",
+    "vocabulary.referenceUnavailable": "Справочник недоступен. Можно добавить своё значение.",
+    "vocabulary.referenceEmpty": "Нет подсказок. Добавьте своё значение.",
+    "vocabulary.chooseMeanings": "Выберите значения",
+    "vocabulary.inDictionary": "В словаре",
+    "vocabulary.sourceContext": "Контекст из словаря",
+    "vocabulary.moreMeanings": "Ещё значения",
+    "vocabulary.meaning": "Значение",
+    "vocabulary.removeMeaning": "Удалить значение",
+    "vocabulary.englishDefinition": "Объяснение на английском",
+    "vocabulary.example": "Пример",
+    "vocabulary.partOfSpeech": "Часть речи",
+    "vocabulary.ownMeaning": "Свой вариант",
+    "vocabulary.duplicateMeanings": "Повторяющиеся значения. Измените или удалите дубликаты.",
+    "vocabulary.otherDrafts": "Сохранить это выражение и закрыть несохранённые черновики других выражений?"
   },
   "pl": {
     "navigation.dashboard": "Pulpit",
@@ -2620,7 +2650,22 @@ export const sharedMessages = {
     "vocabulary.noTranslatedWords": "Żadne z wybranych słów nie ma tłumaczenia. Dodaj co najmniej jedno tłumaczenie przed ćwiczeniem.",
     "vocabulary.startEligiblePractice": "Rozpocznij ćwiczenie ({count})",
     "game.studentReady": "Uczeń gotowy",
-    "game.studentNotReady": "Czekamy na ucznia"
+    "game.studentNotReady": "Czekamy na ucznia",
+    "vocabulary.translationLanguage": "Język tłumaczenia",
+    "vocabulary.referenceUnavailable": "Słownik niedostępny. Możesz dodać własne znaczenie.",
+    "vocabulary.referenceEmpty": "Brak podpowiedzi. Dodaj własne znaczenie.",
+    "vocabulary.chooseMeanings": "Wybierz znaczenia",
+    "vocabulary.inDictionary": "W słowniku",
+    "vocabulary.sourceContext": "Kontekst ze słownika",
+    "vocabulary.moreMeanings": "Więcej znaczeń",
+    "vocabulary.meaning": "Znaczenie",
+    "vocabulary.removeMeaning": "Usuń znaczenie",
+    "vocabulary.englishDefinition": "Definicja po angielsku",
+    "vocabulary.example": "Przykład",
+    "vocabulary.partOfSpeech": "Część mowy",
+    "vocabulary.ownMeaning": "Własne znaczenie",
+    "vocabulary.duplicateMeanings": "Powtarzające się znaczenia. Zmień lub usuń duplikaty.",
+    "vocabulary.otherDrafts": "Zapisać to wyrażenie i odrzucić niezapisane wersje innych wyrażeń?"
   }
 } as const;
 export type SharedMessageId = keyof typeof sharedMessages.en;
