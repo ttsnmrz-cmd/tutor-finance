@@ -135,7 +135,7 @@ export async function saveLegacyBulk(client:SupabaseClient,token:string,doc:Mean
 
 /** Display only: keep the original transcription in storage and never double-wrap it. */
 export function displayVocabularyIpa(ipa:string):string{
- const value=ipa.trim();
+ const value=ipa.trim().replace(/ɹ/g,'r').replace(/ɛ/g,'e').replace(/\./g,'').replace(/[͜͡]/g,'');
  if(!value)return '';
  if(value.startsWith('[')&&value.endsWith(']'))return value;
  if(value.startsWith('/')&&value.endsWith('/')){

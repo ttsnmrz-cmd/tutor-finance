@@ -16,5 +16,5 @@ export function VocabularyV2Workspace({client,token,initialWord,source,lookup,on
   return()=>{if(previous===null)dialog.removeAttribute('data-vocabulary-quick');else dialog.setAttribute('data-vocabulary-quick',previous);};
  },[word]);
  function finish(saved:boolean){if(launchedQuick){onClose();return;}if(saved)setRefresh(n=>n+1);setWord(null);}
- return word!==null?<QuickVocabularyV2 key={word} client={client} token={token} initialWord={word} fullEdit={!launchedQuick&&!!word.trim()} source={launchedQuick?source:undefined} lookup={lookup} onClose={()=>finish(false)} onSaved={()=>finish(true)}/>:<PersonalVocabularyV2 key={refresh} client={client} token={token} onClose={onClose} onEdit={setWord}/>;
+ return word!==null?<QuickVocabularyV2 key={word} client={client} token={token} initialWord={word} fullEdit={!launchedQuick&&!!word.trim()} source={launchedQuick?source:undefined} lookup={lookup} onClose={()=>finish(false)} onSaved={()=>finish(true)}/>:<PersonalVocabularyV2 key={refresh} client={client} token={token} onClose={onClose} onEdit={setWord} lookup={lookup}/>;
 }
