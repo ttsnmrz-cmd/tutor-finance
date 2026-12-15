@@ -472,3 +472,6 @@ html[data-theme="dark"] .mb-builder .mb-vocab-trainer .mb-vocab-trainer-modes>bu
 #pp-vocabulary-dialog .pp-vocabulary-v2-ipa-cell input{flex:1 1 0;width:0!important;min-width:0!important;}
 #pp-vocabulary-dialog .pp-vocabulary-v2-ipa-cell button.pp-vocabulary-ipa-lookup{position:static!important;display:grid!important;place-items:center;flex:0 0 28px;width:28px!important;min-width:28px!important;height:32px!important;min-height:32px!important;padding:0!important;}
 #pp-vocabulary-dialog .pp-vocabulary-v2-ipa-cell small{flex:1 0 100%;font-size:11px;overflow-wrap:anywhere;}
+
+/* One visible row per word; multi-meaning cells open the existing editor. */
+#pp-vocabulary-dialog .pp-vocabulary-v2-list :is(.pp-vocabulary-v2-inline-ipa,.pp-vocabulary-v2-inline-translation)[readonly]{cursor:pointer;}
