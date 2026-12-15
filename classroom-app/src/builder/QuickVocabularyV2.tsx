@@ -24,6 +24,7 @@ function IpaField({value,onChange,disabled,className}:{value:string;onChange:(va
 export function QuickVocabularyV2({client,token,initialWord,source,lookup,onClose,onSaved,fullEdit=false}:Props){
  useLanguage();
  const [word,setWord]=useState(initialWord),key=wordKey(word);
+ const [initialReady,setInitialReady]=useState(()=>!wordKey(initialWord));
  const [doc,setDoc]=useState<MeaningDocument|null>(null),[readAttempt,retryRead]=useState(0),[loadError,setLoadError]=useState(false);
  const language=profileTranslationLanguage(doc);
  const [drafts,setDrafts]=useState<Record<string,Draft>>(()=>Object.create(null));
@@ -82,6 +83,11 @@ export function QuickVocabularyV2({client,token,initialWord,source,lookup,onClos
   const card=blankMeaning(language,draft.ipaOverride??ipaHint);
   setDrafts(old=>{const current=old[key];if(!current||current.cards.length)return old;return {...old,[key]:{...current,cards:[card],customId:card.id}};});
  },[fullEdit,noMatch,draft,key,language,ipaHint]);
+ useEffect(()=>{
+  if(initialReady||!doc||!draft||pending)return;
+  if(!fullEdit&&noMatch&&!draft.cards.length)return; // Wait for the auto-opened manual field as well.
+  setInitialReady(true);
+ },[initialReady,doc,draft,pending,fullEdit,noMatch]);
  function change(fn:(d:Draft)=>Draft){if(!draft||busy)return;setDrafts(old=>({...old,[key]:{...fn(old[key]),dirty:true}}));setError('');}
  function edit(id:string,field:Exclude<keyof Meaning,'id'|'sourceSenseId'>,value:string){change(d=>({...d,cards:d.cards.map(c=>c.id===id?{...c,[field]:value}:c)}));}
  function select(o:Suggestion,checked:boolean){
@@ -106,7 +112,7 @@ export function QuickVocabularyV2({client,token,initialWord,source,lookup,onClos
  }
  return <section className="mb-builder pp-vocabulary-host pp-vocabulary-quick-form pp-vocabulary-v2" data-vocabulary-mode="quick" data-v2-full-edit={fullEdit}>
  <header className="pp-vocabulary-heading pp-vocabulary-compact-header"><div className="pp-vocabulary-top-row"><h2>{t('vocabulary.addWord')}</h2><div className="pp-vocabulary-title-actions"><button data-vocabulary-close type="button" disabled={busy} onClick={close} aria-label={t('guide.closeLabel')}>×</button></div></div></header>
- {!doc?(loadError?<><p role="alert">{t('vocabulary.loadFailed')}</p><button type="button" onClick={()=>retryRead(n=>n+1)}>{t('common.retry')}</button></>:<p role="status">{t('common.loading')}</p>):<form onSubmit={e=>{e.preventDefault();void save();}} onKeyDown={e=>{if(e.key==='Enter'&&(e.nativeEvent.isComposing||e.nativeEvent.keyCode===229||pending))e.preventDefault();}}>
+ {!doc||!initialReady?(loadError?<><p role="alert">{t('vocabulary.loadFailed')}</p><button type="button" onClick={()=>retryRead(n=>n+1)}>{t('common.retry')}</button></>:<div className="pp-vocabulary-v2-loading" role="status" aria-live="polite" data-v2-initial-loading><span className="pp-vocabulary-v2-spinner" aria-hidden="true"/><span>{t('common.loading')}</span></div>):<form onSubmit={e=>{e.preventDefault();void save();}} onKeyDown={e=>{if(e.key==='Enter'&&(e.nativeEvent.isComposing||e.nativeEvent.keyCode===229||pending))e.preventDefault();}}>
   <div className="pp-vocabulary-v2-top-fields"><label><span className="pp-vocabulary-v2-sr-only">{t('vocabulary.word')}</span><input data-v2-word aria-label={t('vocabulary.word')} placeholder={t('vocabulary.word')} autoFocus value={word} maxLength={300} disabled={busy} onChange={e=>{const next=e.target.value;if(wordKey(next)!==key){setResult({key:wordKey(next),state:'loading',rows:[]});setEditingId(null);setExampleFor(null);}setWord(next);setError('');}}/></label>
   <div className="pp-vocabulary-v2-controls pp-vocabulary-v2-ipa"><label><IpaField className="pp-vocabulary-v2-main-ipa" value={commonIpa} disabled={busy||!draft||differentIpa} onChange={ipa=>change(d=>({...d,ipaOverride:ipa,cards:d.cards.map(c=>({...c,ipa}))}))}/></label><button type="button" disabled={!key||busy||!window.speechSynthesis||typeof window.SpeechSynthesisUtterance!=='function'} title={t('live.pronounce')} aria-label={t('live.pronounce')+': '+word} onClick={()=>pronounceBritish(word)}><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M11 5 6 9H3v6h3l5 4zM15 9a4 4 0 0 1 0 6M18 6a8 8 0 0 1 0 12"/></svg></button></div></div>
   {pending?<p role="status">{t('common.loading')}</p>:key&&result.state==='error'?<div role="status">{t('vocabulary.referenceUnavailable')} <button type="button" disabled={busy} onClick={()=>{setResult({key,state:'loading',rows:[]});retryLookup(n=>n+1);}}>{t('common.retry')}</button></div>:noMatch?<p role="status">{t(fullEdit?'vocabulary.referenceEmpty':'vocabulary.translationNotFound')}</p>:null}

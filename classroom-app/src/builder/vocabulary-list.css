@@ -475,3 +475,9 @@ html[data-theme="dark"] .mb-builder .mb-vocab-trainer .mb-vocab-trainer-modes>bu
 
 /* One visible row per word; multi-meaning cells open the existing editor. */
 #pp-vocabulary-dialog .pp-vocabulary-v2-list :is(.pp-vocabulary-v2-inline-ipa,.pp-vocabulary-v2-inline-translation)[readonly]{cursor:pointer;}
+
+/* Initial vocabulary load: render a single compact status instead of incomplete fields. */
+.pp-vocabulary-v2-loading{display:flex;align-items:center;justify-content:center;gap:10px;min-height:84px;padding:12px;box-sizing:border-box;font-size:14px;color:var(--ink,#211a2d);}
+.pp-vocabulary-v2-spinner{width:22px;height:22px;box-sizing:border-box;border:2px solid var(--line,#d9dce3);border-top-color:#9262ce;border-radius:50%;animation:pp-vocabulary-v2-spin .8s linear infinite;}
+@keyframes pp-vocabulary-v2-spin{to{transform:rotate(360deg);}}
+@media(prefers-reduced-motion:reduce){.pp-vocabulary-v2-spinner{animation:none;}}
