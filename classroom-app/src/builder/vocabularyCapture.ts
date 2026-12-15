@@ -107,7 +107,8 @@ export async function saveSelectedVocabulary(client:SupabaseClient,token:string,
   catch{}finally{clearTimeout(timer);controller.abort();}
  }
  // An import cannot replace an existing translation, but records the current lesson/homework source.
- await importVocabularyWords(client,token,[{word,ipa:ipa.length<=500?ipa:'',translation:desired}],source);
+ // Do not refill an existing translation that another device may have cleared.
+ await importVocabularyWords(client,token,[{word,ipa:ipa.length<=500?ipa:'',translation:old?'':desired}],source);
  const latest=await read(),current=latest.words.find(w=>key(w.word)===key(word));
  if(!current)throw Error('Save not confirmed');
  if(current.translation.trim()===desired)return;
