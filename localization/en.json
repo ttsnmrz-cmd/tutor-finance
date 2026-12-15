@@ -870,5 +870,20 @@
   "vocabulary.noTranslatedWords": "None of the selected words have a translation. Add at least one translation before practising.",
   "vocabulary.startEligiblePractice": "Start practice ({count})",
   "game.studentReady": "Student ready",
-  "game.studentNotReady": "Waiting for student"
+  "game.studentNotReady": "Waiting for student",
+  "vocabulary.translationLanguage": "Translation language",
+  "vocabulary.referenceUnavailable": "Reference unavailable. You can add your own meaning.",
+  "vocabulary.referenceEmpty": "No suggestions. Add your own meaning.",
+  "vocabulary.chooseMeanings": "Choose meanings",
+  "vocabulary.inDictionary": "In dictionary",
+  "vocabulary.sourceContext": "Source context",
+  "vocabulary.moreMeanings": "More meanings",
+  "vocabulary.meaning": "Meaning",
+  "vocabulary.removeMeaning": "Remove meaning",
+  "vocabulary.englishDefinition": "English definition",
+  "vocabulary.example": "Example",
+  "vocabulary.partOfSpeech": "Part of speech",
+  "vocabulary.ownMeaning": "Own meaning",
+  "vocabulary.duplicateMeanings": "Duplicate meanings. Edit or remove duplicates.",
+  "vocabulary.otherDrafts": "Save this expression and discard unsaved drafts for other expressions?"
 }

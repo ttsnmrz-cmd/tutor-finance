@@ -167,7 +167,7 @@ jobs:
           node --test tests/legacy-lesson-package.test.mjs
           node --test tests/inline-choice-bulk.test.mjs
           node --test tests/student-notebook.test.mjs
-          node --test tests/student-vocabulary.test.mjs tests/vocabulary-source-persistence.test.mjs
+          node --test tests/student-vocabulary.test.mjs tests/vocabulary-source-persistence.test.mjs tests/vocabulary-meanings.test.mjs tests/vocabulary-meaning-model.test.mjs tests/vocabulary-meaning-practice.test.mjs
           node --test tests/vocabulary-capture.test.mjs tests/vocabulary-groups.test.mjs
           node --test tests/lookup-ipa.test.mjs
           node --test tests/lesson-feedback.test.mjs
@@ -193,6 +193,12 @@ jobs:
           "$chrome" --headless=new --no-sandbox --disable-dev-shm-usage --virtual-time-budget=20000 --dump-dom 'http://127.0.0.1:8769/tests/staging/student-vocabulary-groups.fixture.html?test=1' > /tmp/student-vocabulary-groups.html
           grep -oE '<output id="result">[^<]*</output>' /tmp/student-vocabulary-groups.html
           grep -q '<output id="result">PASS' /tmp/student-vocabulary-groups.html
+          "$chrome" --headless=new --no-sandbox --disable-dev-shm-usage --virtual-time-budget=40000 --dump-dom http://127.0.0.1:8769/tests/staging/quick-vocabulary-v2.fixture.html > /tmp/quick-vocabulary-v2.html
+          grep -oE '<output id="result">[^<]*</output>' /tmp/quick-vocabulary-v2.html
+          grep -q '<output id="result">PASS' /tmp/quick-vocabulary-v2.html
+          "$chrome" --headless=new --no-sandbox --disable-dev-shm-usage --virtual-time-budget=40000 --dump-dom http://127.0.0.1:8769/tests/staging/personal-vocabulary-v2.fixture.html > /tmp/personal-vocabulary-v2.html
+          grep -oE '<output id="result">[^<]*</output>' /tmp/personal-vocabulary-v2.html
+          grep -q '<output id="result">PASS' /tmp/personal-vocabulary-v2.html
           "$chrome" --headless=new --no-sandbox --disable-dev-shm-usage --virtual-time-budget=20000 --dump-dom http://127.0.0.1:8769/tests/staging/vocabulary-trainer.fixture.html > /tmp/vocabulary-trainer.html
           grep -oE '<output id="result">[^<]*</output>' /tmp/vocabulary-trainer.html
           grep -q '<output id="result">PASS' /tmp/vocabulary-trainer.html

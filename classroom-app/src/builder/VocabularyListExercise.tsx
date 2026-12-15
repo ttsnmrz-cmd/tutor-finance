@@ -1,7 +1,8 @@
 import type {Block} from '../planning/model';
 import {useState,useRef,useEffect,useContext,useLayoutEffect,type ReactNode} from 'react';
 import {lookupIpa,formatIpa} from './lookupIpa';
-import {ui} from '../i18n';
+import {ui,t} from '../i18n';
+import {eligiblePracticeIndices,practiceContent,type PracticeCard,type PracticeDirection} from './vocabularyMeaningPractice';
 import './vocabulary-list.css';
 import {LiveAnswerContext} from './liveAnswers';
 import {supabase} from '../supabase';
@@ -127,10 +128,12 @@ const cardCounts=[1,3,5,10] as const;
 type CardCount=typeof cardCounts[number];
 const cardCountKey='pp-vocab-trainer-card-count';
 function savedCardCount():CardCount{try{const n=Number(localStorage.getItem(cardCountKey));if(cardCounts.includes(n as CardCount))return n as CardCount;}catch{}return 5;}
-export function VocabularyTrainer({words}:{words:Word[]}){
+export function VocabularyTrainer({words,meaningMode=false}:{words:PracticeCard[];meaningMode?:boolean}){
  const ru=document.documentElement.lang==='ru',tr=(en:string,rus:string)=>ru?rus:en;
- const [direction,setDirection]=useState<'en'|'ru'>('en');
- const [deck,setDeck]=useState(()=>words.map((_,i)=>i));
+ const initialDirection:PracticeDirection=meaningMode&&!eligiblePracticeIndices(words,'en').length?'definition':'en';
+ const [direction,setDirection]=useState<PracticeDirection>(initialDirection);
+ const idsFor=(d:PracticeDirection)=>meaningMode?eligiblePracticeIndices(words,d):words.map((_,i)=>i);
+ const [deck,setDeck]=useState(()=>idsFor(initialDirection));
  const [count,setCount]=useState<CardCount>(savedCardCount);
  const [index,setIndex]=useState(0),[revealed,setRevealed]=useState<Record<number,boolean>>({}),[grades,setGrades]=useState<Record<number,boolean>>({});
  const batch=deck.slice(index,index+count),finished=index>=deck.length;
@@ -149,11 +152,12 @@ export function VocabularyTrainer({words}:{words:Word[]}){
   setIndex(i=>Math.min(deck.length,i+batch.length));
  }
  function changeCount(value:CardCount){setCount(value);try{localStorage.setItem(cardCountKey,String(value));}catch{}}
- if(!words.length)return null;
+ if(!words.length||!deck.length)return null;
  return <section className="mb-vocab-trainer" data-card-count={count} aria-label={tr('Vocabulary trainer','Тренажёр слов')}>
   <div className="mb-vocab-trainer-toolbar"><div className="mb-vocab-trainer-modes" role="group" aria-label={tr('Practice direction','Направление тренировки')}>
-   <button type="button" aria-pressed={direction==='en'} onClick={()=>{if(direction!=='en')start(words.map((_,i)=>i),'en');}}>EN → {tr('Translation','Перевод')}</button>
-   <button type="button" aria-pressed={direction==='ru'} onClick={()=>{if(direction!=='ru')start(words.map((_,i)=>i),'ru');}}>{tr('Translation','Перевод')} → EN</button>
+   <button type="button" aria-pressed={direction==='en'} disabled={!idsFor('en').length} onClick={()=>{if(direction!=='en')start(idsFor('en'),'en');}}>EN → {tr('Translation','Перевод')}</button>
+   <button type="button" aria-pressed={direction==='ru'} disabled={!idsFor('ru').length} onClick={()=>{if(direction!=='ru')start(idsFor('ru'),'ru');}}>{tr('Translation','Перевод')} → EN</button>
+   {meaningMode&&<><button type="button" aria-pressed={direction==='definition'} disabled={!idsFor('definition').length} onClick={()=>{if(direction!=='definition')start(idsFor('definition'),'definition');}}>{t('vocabulary.englishDefinition')} → EN</button><button type="button" aria-pressed={direction==='explain'} disabled={!idsFor('explain').length} onClick={()=>{if(direction!=='explain')start(idsFor('explain'),'explain');}}>EN → {t('vocabulary.englishDefinition')}</button></>}
   </div>
   <div className="mb-vocab-trainer-settings"><label>{tr('Cards per batch','Карточек за раз')} <select aria-label={tr('Cards per batch','Карточек за раз')} value={count} onChange={e=>{const n=Number(e.target.value) as CardCount;if(cardCounts.includes(n))changeCount(n);}}>{cardCounts.map(n=><option key={n} value={n}>{n}</option>)}</select></label></div></div>
   <div className="mb-vocab-trainer-progress"><div className="mb-vocab-progress-track" role="progressbar" aria-valuenow={graded} aria-valuemax={deck.length} aria-valuemin={0}><span style={{width:(graded/deck.length*100)+"%"}}/></div><span role="status">{graded} / {deck.length}</span></div>
@@ -161,13 +165,13 @@ export function VocabularyTrainer({words}:{words:Word[]}){
    <h3>{tr('Round complete','Раунд завершён')}</h3>
    <p>{tr('Known','Знаю')}: <strong>{known}</strong> · {tr('Repeat','Повторить')}: <strong>{missed.length}</strong></p>
    {missed.length>0&&<button type="button" className="primary" onClick={()=>start(missed)}>{tr('Practise missed words','Повторить незнакомые слова')}</button>}
-   <button type="button" onClick={()=>start(words.map((_,i)=>i))}>{tr('Start again','Начать заново')}</button>
+   <button type="button" onClick={()=>start(idsFor(direction))}>{tr('Start again','Начать заново')}</button>
   </div>:<>
    <div className="mb-vocab-card-grid" style={{'--mb-vocab-count':count} as React.CSSProperties}>
-    {batch.map(id=>{const current=words[id],open=!!revealed[id],done=Object.prototype.hasOwnProperty.call(grades,id),englishPrimary=direction==='en';return <article key={id} className="mb-vocab-flashcard" data-grade={done?(grades[id]?'known':'repeat'):undefined}>
-     <div className="mb-vocab-flashcard-audio">{(direction==='en'||open)&&<button type="button" className="mb-vocab-listen" aria-label={tr('Listen','Прослушать')+': '+current.word} onClick={()=>speak(current.word)}><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M11 5 6 9H3v6h3l5 4zM15 9a4 4 0 0 1 0 6M18 6a8 8 0 0 1 0 12"/></svg> <span>{tr('Listen','Прослушать')}</span></button>}</div>
-     <FittedVocabularySlot kind="prompt" contentKey={JSON.stringify([direction,current.word,current.translation,current.ipa])}><button type="button" className="mb-vocab-flashcard-prompt" aria-expanded={open} onClick={()=>setRevealed(old=>({...old,[id]:!old[id]}))}>{direction==='en'?current.word:current.translation}</button>{englishPrimary&&current.ipa&&<span className="mb-vocab-card-ipa">{formatIpa(current.ipa)}</span>}</FittedVocabularySlot>
-     <FittedVocabularySlot kind="answer" contentKey={JSON.stringify([open,direction,current.word,current.translation,current.ipa])}>{open&&<div className="mb-vocab-flashcard-answer"><strong>{direction==='en'?current.translation:current.word}</strong>{direction==='ru'&&current.ipa&&<span className="mb-vocab-card-ipa">{formatIpa(current.ipa)}</span>}</div>}</FittedVocabularySlot>
+    {batch.map(id=>{const current=words[id],open=!!revealed[id],done=Object.prototype.hasOwnProperty.call(grades,id),content=practiceContent(current,direction),englishPrimary=content.englishPrompt;return <article key={current.id??id} className="mb-vocab-flashcard" data-grade={done?(grades[id]?'known':'repeat'):undefined}>
+     <div className="mb-vocab-flashcard-audio">{(englishPrimary||open)&&<button type="button" className="mb-vocab-listen" aria-label={tr('Listen','Прослушать')+': '+current.word} onClick={()=>speak(current.word)}><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M11 5 6 9H3v6h3l5 4zM15 9a4 4 0 0 1 0 6M18 6a8 8 0 0 1 0 12"/></svg> <span>{tr('Listen','Прослушать')}</span></button>}</div>
+     <FittedVocabularySlot kind="prompt" contentKey={JSON.stringify([direction,content.prompt,content.cue,current.ipa])}><button type="button" className="mb-vocab-flashcard-prompt" aria-expanded={open} onClick={()=>setRevealed(old=>({...old,[id]:!old[id]}))}>{content.prompt}</button>{meaningMode&&content.cue&&<span className="mb-vocab-card-ipa pp-vocabulary-sense-cue">{content.cue}</span>}{englishPrimary&&current.ipa&&<span className="mb-vocab-card-ipa">{formatIpa(current.ipa)}</span>}</FittedVocabularySlot>
+     <FittedVocabularySlot kind="answer" contentKey={JSON.stringify([open,direction,content.answer,current.ipa])}>{open&&<div className="mb-vocab-flashcard-answer"><strong>{content.answer}</strong>{content.englishAnswer&&current.ipa&&<span className="mb-vocab-card-ipa">{formatIpa(current.ipa)}</span>}</div>}</FittedVocabularySlot>
      <div className="mb-vocab-card-actions">{done?<span className="mb-vocab-card-status">{grades[id]?tr('✓ Known','✓ Знаю'):tr('↻ Repeat','↻ Повторить')}</span>:<div className="mb-vocab-trainer-actions" data-revealed={open}>{open&&<button type="button" onClick={()=>grade(id,false)}>{tr('Repeat','Повторить')}</button>}<button type="button" className="primary mb-vocab-reveal" onClick={()=>{if(open)grade(id,true);else setRevealed(old=>({...old,[id]:true}));}}>{open?tr('I know it','Знаю'):tr('Show answer','Показать ответ')}</button></div>}</div>
     </article>;})}
    </div>

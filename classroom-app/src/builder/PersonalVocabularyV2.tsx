@@ -1,0 +1,59 @@
+import {useEffect,useState} from 'react';
+import type {SupabaseClient} from '@supabase/supabase-js';
+import {t,useLanguage} from '../i18n';
+import {VocabularyTrainer} from './VocabularyListExercise';
+import {parseVocabularyGrouping,groupPreviewRows,sortPreviewRows,previewGroupLabels,type PreviewGrouping,type PreviewSort} from './vocabularyGroups';
+import {readMeaningDocument,type MeaningDocument} from './vocabularyMeaningModel';
+import {personalPracticeGroups,selectedPracticeCards,type PersonalPracticeCard,type PersonalPracticeGroup} from './vocabularyMeaningPractice';
+import {pronounceBritish} from './pronounceBritish';
+import './vocabulary-list.css';
+
+type Snapshot={doc:MeaningDocument;metadata:PreviewGrouping};
+/** Metadata remains word-level. Never pair a stale source snapshot with newer meanings. */
+export async function readPersonalVocabularySnapshot(client:SupabaseClient,token:string):Promise<Snapshot>{
+ for(let attempt=0;attempt<2;attempt++){
+  const doc=await readMeaningDocument(client,token);
+  const {data,error}=await client.rpc('get_secure_student_vocabulary_groups',{p_access_token:token});
+  if(error)throw error;
+  if(!Number.isSafeInteger(Number(data?.revision))||!Array.isArray(data?.words))throw Error('Invalid vocabulary metadata');
+  if(Number(data.revision)!==doc.revision)continue;
+  if(JSON.stringify(data.words)!==JSON.stringify(doc.words)){
+   // JSON object property order may differ. Compare the three known fields.
+   if(data.words.length!==doc.words.length||doc.words.some((w,i)=>w.word!==data.words[i]?.word||w.ipa!==data.words[i]?.ipa||w.translation!==data.words[i]?.translation))throw Error('Inconsistent vocabulary snapshot');
+  }
+  return {doc,metadata:parseVocabularyGrouping(data.metadata)};
+ }
+ throw Error('Vocabulary revision conflict');
+}
+type Props={client:SupabaseClient;token:string;onClose:()=>void;onEdit:(word:string)=>void};
+/** Isolated candidate list. No production mount until bulk editing and real staging checks. */
+export function PersonalVocabularyV2({client,token,onClose,onEdit}:Props){
+ const labels=previewGroupLabels[useLanguage()];
+ const [snapshot,setSnapshot]=useState<Snapshot|null>(null),[error,setError]=useState(false),[attempt,retry]=useState(0);
+ const [search,setSearch]=useState(''),[grouped,setGrouped]=useState(true),[sort,setSort]=useState<PreviewSort>('newest');
+ const [excluded,setExcluded]=useState<Set<string>>(new Set()),[collapsed,setCollapsed]=useState<Set<string>>(new Set());
+ const [training,setTraining]=useState<PersonalPracticeCard[]|null>(null);
+ useEffect(()=>{let active=true;setSnapshot(null);setError(false);setExcluded(new Set());setTraining(null);void readPersonalVocabularySnapshot(client,token).then(s=>{if(active)setSnapshot(s);},()=>{if(active)setError(true);});return()=>{active=false;};},[client,token,attempt]);
+ const groups=snapshot?personalPracticeGroups(snapshot.doc):[];
+ const searchKey=search.trim().toLowerCase();
+ const visible=groups.filter(g=>!searchKey||g.cards.some(c=>[c.word,c.ipa,c.translation,c.definition,c.example,c.pos].join(' ').toLowerCase().includes(searchKey)));
+ const rows=snapshot?sortPreviewRows(visible.map((g,i)=>({i,w:{word:g.word,ipa:g.cards[0]?.ipa||'',translation:g.cards[0]?.translation||'',group:g}})),snapshot.metadata,sort):[];
+ const sources=snapshot&&grouped?groupPreviewRows(rows,snapshot.metadata,sort):[];
+ const selected=new Set(groups.flatMap(g=>g.cards.map(c=>c.id)).filter(id=>!excluded.has(id)));
+ const activeCards=selectedPracticeCards(groups,selected);
+ const ids=(gs:PersonalPracticeGroup[])=>[...new Set(gs.flatMap(g=>g.cards.map(c=>c.id)))];
+ function choose(values:string[],checked:boolean){setExcluded(old=>{const next=new Set(old);for(const id of values)checked?next.delete(id):next.add(id);return next;});}
+ function launch(gs:PersonalPracticeGroup[]){const cards=selectedPracticeCards(gs,selected);if(cards.length)setTraining(cards);}
+ function renderGroup(g:PersonalPracticeGroup){
+  return <section className="pp-vocabulary-v2-word-group" key={g.key}><div className="pp-vocabulary-v2-word-heading"><strong>{g.word}</strong><button type="button" disabled={!window.speechSynthesis||typeof window.SpeechSynthesisUtterance!=='function'} aria-label={t('live.pronounce')+': '+g.word} onClick={()=>pronounceBritish(g.word)}>🔊</button><button type="button" onClick={()=>onEdit(g.word)}>{t('vocabulary.meaning')} ({g.cards.length})</button></div>
+  {g.cards.map(c=><label key={c.id} className="pp-vocabulary-v2-option"><input type="checkbox" checked={selected.has(c.id)} onChange={e=>choose([c.id],e.target.checked)}/><span>{c.ipa&&<small>{c.ipa} </small>}<strong>{c.translation||c.definition||'—'}</strong>{c.translation&&c.definition&&<span>{c.definition}</span>}{c.example&&<small>{c.example}</small>}{c.pos&&<small> · {c.pos}</small>}</span></label>)}</section>;
+ }
+ return <section className="mb-builder pp-vocabulary-host pp-vocabulary-v2-list">
+ <header className="pp-vocabulary-heading pp-vocabulary-compact-header"><div className="pp-vocabulary-top-row"><h2>{t('portal.vocabulary')}</h2><div className="pp-vocabulary-title-actions"><button data-vocabulary-close type="button" onClick={onClose} aria-label={t('guide.closeLabel')}>×</button></div></div></header>
+ {!snapshot?(error?<><p role="alert">{t('vocabulary.loadFailed')}</p><button type="button" onClick={()=>retry(n=>n+1)}>{t('common.retry')}</button></>:<p role="status">{t('common.loading')}</p>):training?<><button type="button" onClick={()=>setTraining(null)}>{labels.back}</button><VocabularyTrainer key={JSON.stringify(training)} words={training} meaningMode/></>:<>
+  <div className="pp-vocabulary-v2-controls"><input aria-label={t('common.search')} placeholder={t('common.search')} value={search} onChange={e=>setSearch(e.target.value)}/><button type="button" aria-pressed={grouped} onClick={()=>setGrouped(v=>!v)}>{labels.byLesson}</button><button type="button" onClick={()=>onEdit('')}>+ {t('vocabulary.addWord')}</button><button type="button" className="primary" disabled={!activeCards.length} onClick={()=>launch(groups)}>{t('vocabulary.practiceWords')} ({activeCards.length})</button></div>
+  <div className="pp-vocabulary-v2-controls"><button type="button" onClick={()=>choose(ids(visible),true)}>{t('vocabulary.selectVisible')}</button><button type="button" onClick={()=>choose(ids(visible),false)}>{t('vocabulary.deselectVisible')}</button><label>{t('vocabulary.sort')}<select value={sort} onChange={e=>setSort(e.target.value as PreviewSort)}><option value="newest">↓</option><option value="oldest">↑</option><option value="alphabetical">A–Z</option></select></label></div>
+  {!groups.length?<p>{t('vocabulary.empty')}</p>:!visible.length?<p>{labels.noResults}</p>:grouped?sources.map(source=>{const gs=source.rows.map(r=>r.w.group),values=ids(gs),all=values.every(id=>selected.has(id)),some=values.some(id=>selected.has(id)),isClosed=collapsed.has(source.id);return <div className="pp-vocabulary-group" key={source.id}><div className="pp-vocabulary-group-head"><input type="checkbox" aria-label={labels.select+' '+(source.source?.title||labels.other)} checked={all} ref={el=>{if(el)el.indeterminate=some&&!all;}} onChange={()=>choose(values,!all)}/><button type="button" className="pp-vocabulary-group-name" aria-expanded={!isClosed} onClick={()=>setCollapsed(old=>{const next=new Set(old);if(next.has(source.id))next.delete(source.id);else next.add(source.id);return next;})}>{isClosed?'▸':'▾'} {source.source?.title||labels.other}</button><button type="button" disabled={!selectedPracticeCards(gs,selected).length} onClick={()=>launch(gs)}>{labels.practice}</button></div>{!isClosed&&gs.map(renderGroup)}</div>;}):rows.map(r=>renderGroup(r.w.group))}
+ </>}
+ </section>;
+}
