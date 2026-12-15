@@ -73,15 +73,16 @@ export function ImportDialog({kind,plan,initialStage,onClose,onImport}:Props){
  // Keep media controls visible after attaching a previously missing file, so it can be replaced.
  const showMedia=!value||requests.some(({key})=>!blockFile(key));
  const destinationHomework=creatingSection?newSectionHomework:!!plan?.stages.find(s=>s.id===stage)?.homework;
- const scopeMismatch=kind==='exercises'&&sourceKind==='lesson'&&!!value&&blocks.some(block=>(block.scope==='homework')!==destinationHomework);
+ const mixedScope=blocks.some(block=>block.scope==='homework')&&blocks.some(block=>block.scope!=='homework');
+ const scopeMismatch=kind==='exercises'&&(sourceKind==='lesson'||mixedScope)&&!!value&&blocks.some(block=>(block.scope==='homework')!==destinationHomework);
  const canImport=!!value&&(kind!=='exercises'||creatingSection||!!plan?.stages.some(s=>s.id===stage))&&(!missingCount||chooseLater)&&(!scopeMismatch||confirmScope);
- const detectedLabel={en:'Detected format: ',ru:'Распознан формат: ',pl:'Wykryty format: '}[locale];
- const lessonLabel={en:'full lesson',ru:'целый урок',pl:'cała lekcja'}[locale];
- const exercisesLabel={en:'exercises',ru:'упражнения',pl:'ćwiczenia'}[locale];
- const extractionHint={en:'Only exercises will be added to the selected section. The current lesson will not be replaced.',ru:'В выбранную секцию будут добавлены только упражнения. Текущий урок не будет заменён.',pl:'Tylko ćwiczenia zostaną dodane do wybranej sekcji. Bieżąca lekcja nie zostanie zastąpiona.'}[locale];
- const scopeHint={en:'The selected section changes the homework/lesson scope of some exercises. Confirm the destination to continue.',ru:'Выбранная секция изменит назначение некоторых упражнений (урок / домашняя работа). Подтвердите назначение, чтобы продолжить.',pl:'Wybrana sekcja zmieni przeznaczenie części ćwiczeń (lekcja / praca domowa). Potwierdź miejsce docelowe.'}[locale];
- const scopeConfirm={en:'Import into this section',ru:'Импортировать в эту секцию',pl:'Importuj do tej sekcji'}[locale];
- const existingSectionLabel={en:'Choose existing section',ru:'Выбрать существующую секцию',pl:'Wybierz istniejącą sekcję'}[locale];
+ const detectedLabel=t('exchange.import.detectedFormat');
+ const lessonLabel=t('exchange.import.fullLesson');
+ const exercisesLabel=t('exchange.import.exercises');
+ const extractionHint=t('exchange.import.extractExercises');
+ const scopeHint=t('exchange.import.scopeWarning');
+ const scopeConfirm=t('exchange.import.confirmDestination');
+ const existingSectionLabel=t('exchange.import.chooseExistingSection');
  function check(){
   prepared.current=undefined;
   decoded.current.clear();
@@ -164,7 +165,7 @@ export function ImportDialog({kind,plan,initialStage,onClose,onImport}:Props){
    <ImportStep number={2}>{steps[1]}</ImportStep>
    <button type="button" className="pp-import-validate" onClick={check} disabled={!text.trim()}>{exchangeText('Validate','Проверить')}</button>
    {error&&(error.phase==='validation'||error.phase==='kind'||error.phase==='read')&&<ImportError key={error.phase+':'+error.message} failure={error}/>}
-   {value&&<div className="pp-import-validation-result" role="status"><div className="pp-import-validated"><strong>✓ {validatedLabel}</strong><span>{exchangeText('Exercises checked: ','Проверено упражнений: ')}{blocks.length}</span>{sourceKind&&<span>{detectedLabel}{sourceKind==='lesson'?lessonLabel:exercisesLabel}</span>}</div>{missingCount>0?<span className="pp-import-missing">{missingLabel}: {missingCount}</span>:<small>{mediaReady}</small>}</div>}
+   {value&&<div className="pp-import-validation-result" role="status"><div className="pp-import-validated"><strong>✓ {validatedLabel}</strong><span>{exchangeText('Exercises checked: ','Проверено упражнений: ')}{blocks.length}</span>{sourceKind&&<span>{detectedLabel}{' '}{sourceKind==='lesson'?lessonLabel:exercisesLabel}</span>}</div>{missingCount>0?<span className="pp-import-missing">{missingLabel}: {missingCount}</span>:<small>{mediaReady}</small>}</div>}
    {kind==='exercises'&&value&&sourceKind==='lesson'&&<small className="pp-import-hint">{extractionHint}</small>}
    {value&&blocks.some(block=>warningsFor(block).length>0)&&<ul className="pp-import-warnings">{blocks.flatMap(block=>warningsFor(block).map((warning,index)=><li key={block.id+index}><strong>{block.title||block.type}</strong><span>{warning}</span></li>))}</ul>}
    {showMedia&&<>
