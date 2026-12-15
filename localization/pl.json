@@ -870,5 +870,20 @@
   "vocabulary.noTranslatedWords": "Żadne z wybranych słów nie ma tłumaczenia. Dodaj co najmniej jedno tłumaczenie przed ćwiczeniem.",
   "vocabulary.startEligiblePractice": "Rozpocznij ćwiczenie ({count})",
   "game.studentReady": "Uczeń gotowy",
-  "game.studentNotReady": "Czekamy na ucznia"
+  "game.studentNotReady": "Czekamy na ucznia",
+  "vocabulary.translationLanguage": "Język tłumaczenia",
+  "vocabulary.referenceUnavailable": "Słownik niedostępny. Możesz dodać własne znaczenie.",
+  "vocabulary.referenceEmpty": "Brak podpowiedzi. Dodaj własne znaczenie.",
+  "vocabulary.chooseMeanings": "Wybierz znaczenia",
+  "vocabulary.inDictionary": "W słowniku",
+  "vocabulary.sourceContext": "Kontekst ze słownika",
+  "vocabulary.moreMeanings": "Więcej znaczeń",
+  "vocabulary.meaning": "Znaczenie",
+  "vocabulary.removeMeaning": "Usuń znaczenie",
+  "vocabulary.englishDefinition": "Definicja po angielsku",
+  "vocabulary.example": "Przykład",
+  "vocabulary.partOfSpeech": "Część mowy",
+  "vocabulary.ownMeaning": "Własne znaczenie",
+  "vocabulary.duplicateMeanings": "Powtarzające się znaczenia. Zmień lub usuń duplikaty.",
+  "vocabulary.otherDrafts": "Zapisać to wyrażenie i odrzucić niezapisane wersje innych wyrażeń?"
 }
