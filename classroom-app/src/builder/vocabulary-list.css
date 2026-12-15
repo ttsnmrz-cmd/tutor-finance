@@ -352,3 +352,15 @@ html[data-theme="dark"] .mb-builder .mb-vocab-trainer .mb-vocab-trainer-modes>bu
 #pp-vocabulary-dialog .pp-vocabulary-v2-card-grid>*{min-width:0;max-width:100%;}
 #pp-vocabulary-dialog .pp-vocabulary-v2-card .pp-vocabulary-v2-example{font-style:italic;}
 .pp-vocabulary-v2-list .pp-vocabulary-v2-example-text{display:block;font-style:italic;overflow-wrap:anywhere;}
+
+/* Selected reference meanings are inline; only one explicitly expanded editor. */
+#pp-vocabulary-dialog .pp-vocabulary-v2-entry{min-width:0;border-bottom:1px solid var(--line);padding:3px 0;}
+#pp-vocabulary-dialog .pp-vocabulary-v2-entry-head{display:flex;align-items:flex-start;gap:4px;}
+#pp-vocabulary-dialog .pp-vocabulary-v2 .pp-vocabulary-v2-entry .pp-vocabulary-v2-option{flex:1;min-width:0;border:0;padding:4px 2px;}
+#pp-vocabulary-dialog .pp-vocabulary-v2 .pp-vocabulary-v2-edit{display:grid;place-items:center;flex:none;width:32px!important;min-width:32px!important;min-height:32px!important;padding:0!important;background:transparent!important;color:inherit!important;box-shadow:none!important;}
+#pp-vocabulary-dialog .pp-vocabulary-v2-entry[data-v2-selected=true] .pp-vocabulary-v2-option strong{font-weight:700;}
+#pp-vocabulary-dialog .pp-vocabulary-v2-entry .pp-vocabulary-v2-card{margin:0 0 5px 24px;padding:4px;border:0;}
+#pp-vocabulary-dialog .pp-vocabulary-v2-entry .pp-vocabulary-v2-card-grid input,#pp-vocabulary-dialog .pp-vocabulary-v2-entry .pp-vocabulary-v2-card-grid textarea{min-width:0;width:100%;box-sizing:border-box;}
+#pp-vocabulary-dialog .pp-vocabulary-v2-add-example{justify-self:start;grid-column:1/-1;background:transparent!important;box-shadow:none!important;color:inherit!important;padding:3px 7px!important;min-height:28px!important;font-size:12px!important;}
+#pp-vocabulary-dialog .pp-vocabulary-v2-entry .pp-vocabulary-v2-example-text{font-style:italic;opacity:.85;}
+@container (min-width:480px){#pp-vocabulary-dialog .pp-vocabulary-v2 .pp-vocabulary-pos-group .pp-vocabulary-v2-entry.pp-vocabulary-v2-option-wide{grid-column:1/-1;}}
