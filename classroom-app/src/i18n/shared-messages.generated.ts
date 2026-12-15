@@ -894,7 +894,8 @@ export const sharedMessages = {
     "students.nativeLanguageRu": "Russian",
     "students.nativeLanguagePl": "Polish",
     "students.nativeLanguageEn": "English",
-    "vocabulary.otherMeanings": "Other meanings"
+    "vocabulary.otherMeanings": "Other meanings",
+    "vocabulary.translationNotFound": "Translation not found. Add your own meaning."
   },
   "ru": {
     "navigation.dashboard": "Главная",
@@ -1790,7 +1791,8 @@ export const sharedMessages = {
     "students.nativeLanguageRu": "Русский",
     "students.nativeLanguagePl": "Польский",
     "students.nativeLanguageEn": "Английский",
-    "vocabulary.otherMeanings": "Другие значения"
+    "vocabulary.otherMeanings": "Другие значения",
+    "vocabulary.translationNotFound": "Перевод не найден. Добавьте своё значение."
   },
   "pl": {
     "navigation.dashboard": "Pulpit",
@@ -2686,7 +2688,8 @@ export const sharedMessages = {
     "students.nativeLanguageRu": "Rosyjski",
     "students.nativeLanguagePl": "Polski",
     "students.nativeLanguageEn": "Angielski",
-    "vocabulary.otherMeanings": "Inne znaczenia"
+    "vocabulary.otherMeanings": "Inne znaczenia",
+    "vocabulary.translationNotFound": "Nie znaleziono tłumaczenia. Dodaj własne znaczenie."
   }
 } as const;
 export type SharedMessageId = keyof typeof sharedMessages.en;

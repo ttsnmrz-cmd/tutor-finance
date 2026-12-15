@@ -892,5 +892,6 @@
   "students.nativeLanguageRu": "Rosyjski",
   "students.nativeLanguagePl": "Polski",
   "students.nativeLanguageEn": "Angielski",
-  "vocabulary.otherMeanings": "Inne znaczenia"
+  "vocabulary.otherMeanings": "Inne znaczenia",
+  "vocabulary.translationNotFound": "Nie znaleziono tłumaczenia. Dodaj własne znaczenie."
 }
