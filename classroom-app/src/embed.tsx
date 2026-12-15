@@ -8,6 +8,8 @@ import {ExercisePreview} from './builder/ExercisePreview';
 import {mountStudentNotesWidth} from './builder/NotesWidthHandle';
 import type {Plan} from './planning/model';
 import {isReserveOnlyStudentUpdate} from './planning/reserveStudentUpdate';
+import {StudentTests} from './diagnostics/StudentTests';
+import {TeacherProgress} from './diagnostics/TeacherProgress';
 type StudentLessonCleanup=(()=>void)&{updateReservePlan?:(next:Plan)=>boolean};
 declare global {interface Window {mountProfiProfitMaterials?: (target:HTMLElement,userId:string,client:SupabaseClient)=>()=>void}}
 window.mountProfiProfitMaterials=(target,userId,client)=>{
@@ -46,6 +48,25 @@ type HomeworkOptions={id:string;answers:Record<string,unknown>;readOnly:boolean;
  setLanguage(normalizeLanguage(localStorage.getItem('profiprofit-language')));
  const root=createRoot(target);
  root.render(<ExercisePreview plan={plan} selected={plan.blocks?.[0]?.id||''} onBack={()=>{}} scopeKey={'homework:'+options.id} studentMode assetScope={options.id.startsWith('review:')?'':'public-image:'+JSON.stringify({studentId:new URLSearchParams(location.search).get('student'),assignmentId:options.id})} homework={options}/>);
+ return ()=>root.unmount();
+};
+
+declare global {
+ interface Window {
+  mountProfiProfitStudentTests?: (target:HTMLElement,client:SupabaseClient,token:string,storageKey:string,resumeId:string|undefined,onClose:()=>void)=>()=>void;
+  mountProfiProfitDiagnosticProgress?: (target:HTMLElement,studentId:string,client:SupabaseClient)=>()=>void;
+ }
+}
+window.mountProfiProfitStudentTests=(target,client,token,storageKey,resumeId,onClose)=>{
+ setLanguage(normalizeLanguage(document.documentElement.lang));
+ const root=createRoot(target);
+ root.render(<StudentTests client={client} token={token} storageKey={storageKey} resumeId={resumeId} onClose={onClose}/>);
+ return ()=>root.unmount();
+};
+window.mountProfiProfitDiagnosticProgress=(target,studentId,client)=>{
+ setLanguage(normalizeLanguage(document.documentElement.lang));
+ const root=createRoot(target);
+ root.render(<TeacherProgress client={client} studentId={studentId}/>);
  return ()=>root.unmount();
 };
 
