@@ -1,0 +1,150 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import test from 'node:test';
+import {PGlite} from '@electric-sql/pglite';
+
+const repoFile = path=>readFileSync(new URL('../../'+path,import.meta.url),'utf8');
+const fixture = name=>JSON.parse(readFileSync(new URL(`./fixtures/diagnostics/${name}.json`,import.meta.url),'utf8'));
+const uuid = n=>`00000000-0000-4000-8000-${String(n).padStart(12,'0')}`;
+
+test('diagnostic RPCs use snapshot grading, scoped access, and durable isolated attempts',async context=>{
+  const db = new PGlite();
+  context.after(()=>db.close());
+  const [teacher,peer,student,other,token,otherToken,packId,requestId] = Array.from({length:8},(_,i)=>uuid(i+1));
+  await db.exec(`
+    create role anon;
+    create role authenticated;
+    create schema auth;
+    create table auth.users(id uuid primary key);
+    create function auth.uid() returns uuid language sql stable as $$
+      select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid
+    $$;
+    create table public.students(id uuid primary key,teacher_id uuid references auth.users(id),archived boolean default false);
+    create table public.student_portal_access(student_id uuid references public.students(id) on delete cascade,teacher_id uuid,access_token uuid unique);
+    create function public.platform_teacher_access_mode() returns text language sql stable as $$
+      select coalesce(nullif(current_setting('diagnostic.test_mode',true),''),'active')
+    $$;
+    insert into auth.users values ('${teacher}'),('${peer}');
+    insert into public.students values ('${student}','${teacher}'),('${other}','${peer}');
+    insert into public.student_portal_access values ('${student}','${teacher}','${token}'),('${other}','${peer}','${otherToken}');
+  `);
+  const notebook = repoFile('legacy/supabase/drafts/20261129_secure_student_notebook.sql');
+  await db.exec(notebook.slice(notebook.indexOf('CREATE FUNCTION public.notebook_token_student'),notebook.indexOf('CREATE FUNCTION public.get_secure_student_notebook')));
+  await db.exec(repoFile('legacy/supabase/migrations/20261215120000_diagnostic_tests.sql'));
+
+  const counters={calls:0,requestBytes:0,responseBytes:0};
+  const actor = async(role,id='')=>{
+    await db.exec('reset role');
+    await db.query("select set_config('request.jwt.claim.sub',$1,false)",[id]);
+    if(role) await db.exec('set role '+role);
+  };
+  const rpc = async(kind,args)=>{
+    counters.calls++;
+    counters.requestBytes+=Buffer.byteLength(JSON.stringify(kind==='teacher'?
+      {p_action:args[0],p_id:args[1],p_student_id:args[2],p_payload:args[3]}:
+      {p_action:args[0],p_access_token:args[1],p_id:args[2],p_payload:args[3]}));
+    const sql = kind==='teacher'?
+      'select public.diagnostic_teacher($1,$2,$3,$4) value':'select public.diagnostic_student($1,$2,$3,$4) value';
+    const value=(await db.query(sql,args)).rows[0].value;
+    counters.responseBytes+=Buffer.byteLength(JSON.stringify(value));
+    return value;
+  };
+  const teacherRpc=(action,id=null,studentId=null,payload=null)=>rpc('teacher',[action,id,studentId,payload]);
+  const studentRpc=(action,id=null,payload=null,bearer=token)=>rpc('student',[action,bearer,id,payload]);
+  const denied=error=>error.code==='42501';
+  const conflict=error=>error.code==='PT409';
+  const packageV1=fixture('polish');
+  const created={revision:0,package:packageV1};
+
+  await actor('authenticated',teacher);
+  const saved=await teacherRpc('save',packId,null,created);
+  assert.equal(saved.revision,1);
+  assert.equal((await teacherRpc('save',packId,null,created)).revision,1);
+  const assigned=await teacherRpc('assign',packId,student,{requestId,revision:1});
+
+  await actor('authenticated',peer);
+  assert.deepEqual(await teacherRpc('list'),[]);
+  await assert.rejects(teacherRpc('get',packId),denied);
+  await assert.rejects(teacherRpc('history',null,student),denied);
+  await assert.rejects(db.query('select package from diagnostic_private.materials'),denied);
+  await actor('anon');
+  await assert.rejects(teacherRpc('list'),denied);
+  assert.deepEqual(await studentRpc('list',null,null,otherToken),[]);
+  await assert.rejects(studentRpc('open',assigned.id,null,otherToken),denied);
+  const opened=await studentRpc('open',assigned.id);
+  assert.equal(opened.status,'in_progress');
+  assert.deepEqual(opened.answers,{});
+  assert.doesNotMatch(JSON.stringify(opened),/accepted|provenance|topicIds|Spójniki przyczynowe|private|"p1"|"p2"/);
+  const [first,second]=opened.exercises[0].units.map(unit=>unit.id);
+  const answers={[first]:' Z\u0301RO\u0301DŁO  ',[second]:'PONIEWAŻ！'};
+  const stored=await studentRpc('save',assigned.id,{revision:0,answers});
+  assert.equal(stored.revision,1);
+  assert.deepEqual((await studentRpc('open',assigned.id)).answers,answers);
+  assert.equal((await studentRpc('save',assigned.id,{revision:0,answers})).revision,1);
+  await assert.rejects(studentRpc('save',assigned.id,{revision:0,answers:{}}),conflict);
+
+  await actor('authenticated',teacher);
+  const packageV2=structuredClone(packageV1);
+  packageV2.test.exercises[0].units[0].key.accepted=['zmiana'];
+  assert.equal((await teacherRpc('save',packId,null,{revision:1,package:packageV2})).revision,2);
+  await assert.rejects(teacherRpc('save',packId,null,{revision:1,package:packageV1}),conflict);
+  await assert.rejects(teacherRpc('assign',packId,student,{requestId:uuid(20),revision:1}),conflict);
+  assert.equal((await teacherRpc('assign',packId,student,{requestId,revision:1})).id,assigned.id);
+  await db.query("select set_config('diagnostic.test_mode','paused',false)");
+  await assert.rejects(teacherRpc('save',packId,null,{revision:2,package:packageV2}),denied);
+  await db.query("select set_config('diagnostic.test_mode','blocked',false)");
+  await assert.rejects(teacherRpc('get',packId),denied);
+  await db.query("select set_config('diagnostic.test_mode','active',false)");
+
+  await actor('anon');
+  const submitted=await studentRpc('submit',assigned.id,{revision:1,answers});
+  assert.deepEqual(submitted.stats,{correct:2,incorrect:0,unanswered:0,manual:0,total:2});
+  assert.deepEqual(await studentRpc('submit',assigned.id,{revision:0,answers:{}}),submitted);
+  assert.equal((await studentRpc('open',assigned.id)).answers,undefined);
+  await assert.rejects(studentRpc('save',assigned.id,{revision:2,answers:{}}),conflict);
+  const repeat=await studentRpc('retry',assigned.id);
+  assert.notEqual(repeat.id,assigned.id);
+  assert.deepEqual(await studentRpc('retry',assigned.id),repeat);
+  assert.equal((await studentRpc('open',repeat.id)).attemptNumber,2);
+
+  await actor('authenticated',teacher);
+  const result=await teacherRpc('result',assigned.id,student);
+  assert.equal(result.units[0].id,'p1');
+  assert.deepEqual(result.units[0].accepted,['źródło']);
+  const material=uuid(21);
+  await teacherRpc('save',material,null,{revision:0,package:fixture('english')});
+  const english=await teacherRpc('assign',material,student,{requestId:uuid(22),revision:1});
+  const mathsMaterial=uuid(23);
+  await teacherRpc('save',mathsMaterial,null,{revision:0,package:fixture('maths')});
+  const maths=await teacherRpc('assign',mathsMaterial,student,{requestId:uuid(24),revision:1});
+  await actor('anon');
+  const englishUnits=(await studentRpc('open',english.id)).exercises[0].units;
+  assert.notEqual(englishUnits[0].options[1].id,'walked');
+  const englishSubmission=await studentRpc('submit',english.id,{revision:0,answers:{
+    [englishUnits[0].id]:englishUnits[0].options[1].id,[englishUnits[1].id]:englishUnits[1].options[1].id,
+  }});
+  assert.deepEqual(englishSubmission.stats,{correct:1,incorrect:1,unanswered:1,manual:0,total:3});
+  const mathsUnits=(await studentRpc('open',maths.id)).exercises[0].units;
+  const mathsSubmission=await studentRpc('submit',maths.id,{revision:0,answers:{[mathsUnits[0].id]:'3/6',[mathsUnits[1].id]:'Same scaling.'}});
+  assert.equal(mathsSubmission.status,'submitted');
+  assert.equal(mathsSubmission.stats.manual,1);
+  await actor('authenticated',teacher);
+  const reviewed=await teacherRpc('review',maths.id,student,{m2:'correct'});
+  assert.equal(reviewed.status,'completed');
+  assert.deepEqual(await teacherRpc('review',maths.id,student,{m2:'correct'}),reviewed);
+  const history=await teacherRpc('history',null,student);
+  const topics=history.find(row=>row.id===english.id).topics;
+  assert.equal(topics.find(row=>row.id==='past').total,3);
+  assert.equal(topics.find(row=>row.id==='past').unanswered,1);
+  assert.equal(topics.find(row=>row.id==='questions').incorrect,1);
+  assert.equal(history.find(row=>row.id===maths.id).topics.find(row=>row.id==='area').total,0);
+
+  await actor(null);
+  const {rows:[size]}=await db.query(`select
+    (select coalesce(sum(pg_column_size(t)),0) from diagnostic_private.materials t) materials,
+    (select coalesce(sum(pg_column_size(t)),0) from diagnostic_private.assignments t) assignments,
+    (select coalesce(sum(pg_column_size(t)),0) from diagnostic_private.attempts t) attempts`);
+  context.diagnostic(JSON.stringify({...counters,rowBytes:size}));
+  await db.query('delete from public.students where id=$1',[student]);
+  assert.equal((await db.query('select count(*)::int as count from diagnostic_private.attempts')).rows[0].count,0);
+});
