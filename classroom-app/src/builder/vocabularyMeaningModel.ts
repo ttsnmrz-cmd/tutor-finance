@@ -38,10 +38,12 @@ export function initialMeanings(doc:MeaningDocument,word:string):Meaning[]{
  return old?[{...blankMeaning('',old.ipa),translation:old.translation}]:[];
 }
 export function meaningKey(m:Pick<Meaning,'language'|'translation'|'definition'|'pos'>){return JSON.stringify([m.language,m.translation.trim().toLowerCase(),m.definition.trim().toLowerCase(),m.pos.trim().toLowerCase()]);}
+/** Remove Russian dictionary stress marks, not the letters ё/й or Polish diacritics. */
+export function plainTranslation(value:string):string{return value.normalize('NFC').replace(/(\p{Script=Cyrillic})\u0301/gu,'$1');}
 export function suggestions(rows:ReferenceRow[],language:TranslationLanguage):Suggestion[]{
  const result:Suggestion[]=[];
  for(const row of rows){
-  const translations=language==='en'?[]:row.translations[language];
+  const translations=language==='en'?[]:[...new Set(row.translations[language].map(plainTranslation).filter(v=>v.trim()))];
   const values=translations.length?translations:row.kind==='definition'?['']:[];
   for(const translation of values){
    const meaning={ipa:row.ipa,translation,definition:row.kind==='definition'?row.definition:'',example:row.kind==='definition'?(row.example??''):'',pos:row.pos,level:row.levels.length===1?row.levels[0]:'',language,sourceSenseId:row.id};

@@ -421,3 +421,13 @@ html[data-theme="dark"] .mb-builder .mb-vocab-trainer .mb-vocab-trainer-modes>bu
 #pp-vocabulary-dialog .pp-vocabulary-v2-profile-hint{font-size:12px;font-weight:400;line-height:1.35;opacity:.85;}
 
 #pp-vocabulary-dialog .pp-vocabulary-host.pp-vocabulary-v2 .pp-vocabulary-v2-entry .pp-vocabulary-v2-option .pp-vocabulary-v2-example-text strong{font-weight:650!important;}
+
+/* Compact IPA control and readable English sense explanation. Keep POS at 12px. */
+#pp-vocabulary-dialog .pp-vocabulary-v2 .pp-vocabulary-v2-top-fields>.pp-vocabulary-v2-ipa{display:flex;justify-content:flex-start;align-items:center;gap:6px;max-width:100%;}
+#pp-vocabulary-dialog .pp-vocabulary-v2 .pp-vocabulary-v2-top-fields .pp-vocabulary-v2-ipa label{flex:0 1 190px;max-width:calc(100% - 42px);}
+#pp-vocabulary-dialog .pp-vocabulary-host.pp-vocabulary-v2 .pp-vocabulary-v2-top-fields input.pp-vocabulary-v2-main-ipa{box-sizing:border-box!important;min-height:34px!important;height:34px!important;padding:5px 8px!important;font-size:15px!important;}
+#pp-vocabulary-dialog .pp-vocabulary-host.pp-vocabulary-v2 .pp-vocabulary-v2-top-fields .pp-vocabulary-v2-ipa button:not(.mb-vocab-flashcard-prompt){box-sizing:border-box!important;flex:0 0 36px!important;min-width:36px!important;width:36px!important;min-height:36px!important;height:36px!important;padding:0!important;}
+#pp-vocabulary-dialog .pp-vocabulary-v2-ipa button svg{width:21px!important;height:21px!important;flex:none;}
+#pp-vocabulary-dialog .pp-vocabulary-v2-sense-title{font-size:15px;line-height:1.45;opacity:1;}
+#pp-vocabulary-dialog .pp-vocabulary-v2-sense-title .pp-vocabulary-v2-pos{font-size:12px;opacity:.8;}
+#pp-vocabulary-dialog .pp-vocabulary-v2-definition-text{font-size:15px;line-height:1.45;}

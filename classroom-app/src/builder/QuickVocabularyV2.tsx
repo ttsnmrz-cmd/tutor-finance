@@ -3,7 +3,7 @@ import type {SupabaseClient} from '@supabase/supabase-js';
 import {t,useLanguage} from '../i18n';
 import {pronounceBritish} from './pronounceBritish';
 import type {VocabularySource} from './vocabularyCapture';
-import {blankMeaning,initialMeanings,meaningKey,readMeaningDocument,saveMeaningGroup,suggestions,wordKey,type Meaning,type MeaningDocument,type ReferenceRow,profileTranslationLanguage,displayVocabularyIpa,type Suggestion} from './vocabularyMeaningModel';
+import {blankMeaning,initialMeanings,meaningKey,readMeaningDocument,saveMeaningGroup,suggestions,wordKey,type Meaning,type MeaningDocument,type ReferenceRow,profileTranslationLanguage,displayVocabularyIpa,plainTranslation,type Suggestion} from './vocabularyMeaningModel';
 import './vocabulary-list.css';
 
 type Props={client:SupabaseClient;token:string;initialWord:string;source?:VocabularySource;lookup:(word:string,signal:AbortSignal)=>Promise<ReferenceRow[]>;onClose:()=>void;onSaved?:()=>void};
@@ -49,20 +49,22 @@ export function QuickVocabularyV2({client,token,initialWord,source,lookup,onClos
  const options=result.key===key&&result.state==='ready'?suggestions(result.rows,language):[];
  const ranked=[...options.filter(o=>o.meaning.translation),...options.filter(o=>!o.meaning.translation)];
  // Limit initial display by source sense, never split a sense's translation alternatives.
- const senseIds=[...new Set(ranked.map(o=>o.meaning.sourceSenseId))];
+ // For a translation dictionary, do not offer fresh English-only senses. Preserve existing cards; English profiles still use definitions.
+ const displayOptions=language==='en'?ranked:ranked.filter(o=>!!o.meaning.translation.trim());
+ const senseIds=[...new Set(displayOptions.map(o=>o.meaning.sourceSenseId))];
  const shownSenses=new Set(showAll?senseIds:senseIds.slice(0,5));
- const visible=ranked.filter(o=>shownSenses.has(o.meaning.sourceSenseId));
+ const visible=displayOptions.filter(o=>shownSenses.has(o.meaning.sourceSenseId));
  // A selected meaning occupies its original reference row, never a second editor above it.
  const linked=new Map<string,Meaning>(),claimed=new Set<string>();
  for(const o of ranked){const c=cards.find(c=>c.id===draft?.chosen[o.key]);if(c&&!claimed.has(c.id)){linked.set(o.key,c);claimed.add(c.id);}}
- for(const o of ranked){if(linked.has(o.key))continue;const c=cards.find(c=>!claimed.has(c.id)&&(meaningKey(c)===meaningKey(o.meaning)||!!c.sourceSenseId&&c.sourceSenseId===o.meaning.sourceSenseId&&c.language===o.meaning.language&&c.translation.trim().toLowerCase()===o.meaning.translation.trim().toLowerCase()));if(c){linked.set(o.key,c);claimed.add(c.id);}}
+ for(const o of ranked){if(linked.has(o.key))continue;const c=cards.find(c=>!claimed.has(c.id)&&(meaningKey(c)===meaningKey(o.meaning)||!!c.sourceSenseId&&c.sourceSenseId===o.meaning.sourceSenseId&&c.language===o.meaning.language&&plainTranslation(c.translation).trim().toLowerCase()===plainTranslation(o.meaning.translation).trim().toLowerCase()));if(c){linked.set(o.key,c);claimed.add(c.id);}}
  type Entry={key:string;card?:Meaning;option?:Suggestion};
  const groups=new Map<string,Map<string,Entry[]>>();
  const append=(pos:string,row:Entry)=>{const senses=groups.get(pos)??new Map<string,Entry[]>();const sense=row.option?.meaning.sourceSenseId||'personal:'+row.card!.id;const items=senses.get(sense)??[];items.push(row);senses.set(sense,items);groups.set(pos,senses);};
  for(const c of cards)if(!claimed.has(c.id))append(c.pos,{key:'personal:'+c.id,card:c});
  const shown=new Set(visible.map(o=>o.key));
  for(const o of ranked){const card=linked.get(o.key);if(card||shown.has(o.key))append(card?.pos||o.meaning.pos,{key:o.key,card,option:o});}
- const remaining=new Set(ranked.filter(o=>!shown.has(o.key)&&!linked.has(o.key)).map(o=>o.meaning.sourceSenseId)).size;
+ const remaining=new Set(displayOptions.filter(o=>!shown.has(o.key)&&!linked.has(o.key)).map(o=>o.meaning.sourceSenseId)).size;
  const dirty=Object.values(drafts).some(d=>d.dirty);
  const duplicates=new Set(cards.map(meaningKey)).size!==cards.length;
  const complete=cards.length>0&&cards.every(c=>!!(c.translation.trim()||c.definition.trim()));
@@ -97,7 +99,7 @@ export function QuickVocabularyV2({client,token,initialWord,source,lookup,onClos
  {!doc?(loadError?<><p role="alert">{t('vocabulary.loadFailed')}</p><button type="button" onClick={()=>retryRead(n=>n+1)}>{t('common.retry')}</button></>:<p role="status">{t('common.loading')}</p>):<form onSubmit={e=>{e.preventDefault();void save();}} onKeyDown={e=>{if(e.key==='Enter'&&(e.nativeEvent.isComposing||e.nativeEvent.keyCode===229||pending))e.preventDefault();}}>
   <div className="pp-vocabulary-v2-top-fields"><label><span className="pp-vocabulary-v2-sr-only">{t('vocabulary.word')}</span><input data-v2-word aria-label={t('vocabulary.word')} placeholder={t('vocabulary.word')} autoFocus value={word} maxLength={300} disabled={busy} onChange={e=>{const next=e.target.value;if(wordKey(next)!==key){setResult({key:wordKey(next),state:'loading',rows:[]});setEditingId(null);setExampleFor(null);}setWord(next);setError('');}}/></label>
   <div className="pp-vocabulary-v2-controls pp-vocabulary-v2-ipa"><label><IpaField className="pp-vocabulary-v2-main-ipa" value={commonIpa} disabled={busy||!draft||differentIpa} onChange={ipa=>change(d=>({...d,ipaOverride:ipa,cards:d.cards.map(c=>({...c,ipa}))}))}/></label><button type="button" disabled={!key||busy||!window.speechSynthesis||typeof window.SpeechSynthesisUtterance!=='function'} title={t('live.pronounce')} aria-label={t('live.pronounce')+': '+word} onClick={()=>pronounceBritish(word)}><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M11 5 6 9H3v6h3l5 4zM15 9a4 4 0 0 1 0 6M18 6a8 8 0 0 1 0 12"/></svg></button></div></div>
-  {pending?<p role="status">{t('common.loading')}</p>:key&&result.state==='error'?<div role="status">{t('vocabulary.referenceUnavailable')} <button type="button" disabled={busy} onClick={()=>{setResult({key,state:'loading',rows:[]});retryLookup(n=>n+1);}}>{t('common.retry')}</button></div>:key&&!options.length?<p role="status">{t('vocabulary.referenceEmpty')}</p>:null}
+  {pending?<p role="status">{t('common.loading')}</p>:key&&result.state==='error'?<div role="status">{t('vocabulary.referenceUnavailable')} <button type="button" disabled={busy} onClick={()=>{setResult({key,state:'loading',rows:[]});retryLookup(n=>n+1);}}>{t('common.retry')}</button></div>:key&&!displayOptions.length?<p role="status">{t('vocabulary.referenceEmpty')}</p>:null}
   {doc.nativeLanguage==null&&<small className="pp-vocabulary-v2-profile-hint" role="status">{t('students.nativeLanguage')}: {t('students.nativeLanguageUnset')}</small>}
   {!!groups.size&&<div className="pp-vocabulary-v2-suggestions" aria-label={t('vocabulary.chooseMeanings')}>{[...groups].map(([pos,senses])=><section className="pp-vocabulary-pos-group" key={pos} data-v2-pos={pos}>{[...senses].map(([sense,items])=>{
    const first=items[0],source=first.option,gloss=source?(source.meaning.definition||source.context):first.card?.definition||'';
@@ -105,7 +107,7 @@ export function QuickVocabularyV2({client,token,initialWord,source,lookup,onClos
    return <div key={sense} className="pp-vocabulary-v2-sense" data-v2-sense={sense}>
     {(pos||translated&&gloss)&&<div className="pp-vocabulary-v2-sense-title">{pos&&<span className="pp-vocabulary-v2-pos">{pos}</span>}{pos&&translated&&gloss&&<span aria-hidden="true"> | </span>}{translated&&gloss&&<em>{gloss}</em>}</div>}
     <div className="pp-vocabulary-v2-sense-choices">{items.map(({key:entryKey,card:c,option:o})=>{
-   const m=c??o!.meaning,expanded=!!c&&editingId===c.id,context=o?.context??'',title=m.translation||m.definition||context||t('vocabulary.ownMeaning');
+   const m=c??o!.meaning,expanded=!!c&&editingId===c.id,context=o?.context??'',title=plainTranslation(m.translation)||m.definition||context||t('vocabulary.ownMeaning');
    return <div key={entryKey} className={'pp-vocabulary-v2-entry'+(expanded?' pp-vocabulary-v2-option-wide':'')} data-v2-selected={!!c}>
     <div className="pp-vocabulary-v2-entry-head"><label className="pp-vocabulary-v2-option"><input type="checkbox" aria-label={title} checked={!!c} disabled={busy||!draft||!c&&cards.length>=50} onChange={e=>{if(c)remove(c.id);else if(o)select(o,e.target.checked);}}/><span>{!expanded&&<><strong className={m.translation?'pp-vocabulary-v2-translation-text':'pp-vocabulary-v2-definition-text'}>{title}</strong>{m.translation&&m.definition&&m.definition!==gloss&&<span className="pp-vocabulary-v2-definition-text"><em>{m.definition}</em></span>}{m.example&&<span className="pp-vocabulary-v2-example-text"><ExampleText example={m.example} word={word}/></span>}</>}</span></label>
     {c&&<button type="button" className="pp-vocabulary-v2-edit" data-v2-edit aria-expanded={expanded} disabled={busy} title={t(expanded?'common.done':'common.edit')} aria-label={t(expanded?'common.done':'common.edit')+': '+title} onClick={()=>{if(!expanded&&o&&!draft?.chosen[o.key])change(d=>({...d,chosen:{...d.chosen,[o.key]:c.id}}));setEditingId(expanded?null:c.id);setExampleFor(null);}}>{expanded?'✓':<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z"/></svg>}</button>}</div>
