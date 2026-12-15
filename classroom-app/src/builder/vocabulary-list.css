@@ -281,3 +281,15 @@ html[data-theme="dark"] .mb-builder .mb-vocab-trainer .mb-vocab-trainer-modes>bu
 #pp-vocabulary-dialog .pp-vocabulary-quick-form input{width:100%;min-width:0;box-sizing:border-box;}
 #pp-vocabulary-dialog .pp-vocabulary-quick-actions{display:flex;justify-content:flex-end;gap:8px;}
 @media(max-width:768px){#pp-vocabulary-dialog[data-vocabulary-workspace=true]{inset:auto 0 0!important;margin:0!important;width:100%!important;max-width:100%!important;height:min(78dvh,740px)!important;max-height:90dvh!important;border-radius:16px 16px 0 0!important;padding-bottom:max(14px,env(safe-area-inset-bottom))!important;}#pp-vocabulary-dialog[data-vocabulary-quick=true]{inset:auto 0 0!important;margin:0!important;width:100%!important;max-width:100%!important;height:auto!important;max-height:90dvh!important;border-radius:16px 16px 0 0!important;}}
+
+/* Vocabulary V2 fixture: compact editor with the existing dialog controls. */
+#pp-vocabulary-dialog:has(.pp-vocabulary-v2){height:fit-content!important;min-height:0!important;max-height:90dvh!important;overflow:auto!important;}
+#pp-vocabulary-dialog:has(.pp-vocabulary-v2)>[data-classroom-root],#pp-vocabulary-dialog .pp-vocabulary-v2{height:auto!important;min-height:0!important;max-height:none!important;overflow:visible!important;}
+#pp-vocabulary-dialog .pp-vocabulary-v2-controls{display:flex;align-items:end;gap:8px;flex-wrap:wrap;}
+#pp-vocabulary-dialog .pp-vocabulary-v2-controls label{flex:1 1 100px;min-width:0;}
+#pp-vocabulary-dialog .pp-vocabulary-v2-suggestions{display:grid;gap:6px;max-height:32dvh;overflow:auto;}
+#pp-vocabulary-dialog .pp-vocabulary-v2-option{display:grid!important;grid-template-columns:20px minmax(0,1fr);align-items:start;gap:8px;border:1px solid var(--line);border-radius:8px;padding:8px;cursor:pointer;}
+#pp-vocabulary-dialog .pp-vocabulary-v2-option input{width:18px!important;height:18px!important;min-height:0!important;margin:3px 0 0;}
+#pp-vocabulary-dialog .pp-vocabulary-v2-option span span,#pp-vocabulary-dialog .pp-vocabulary-v2-option span small:last-child{display:block;font-weight:400;overflow-wrap:anywhere;}
+#pp-vocabulary-dialog .pp-vocabulary-v2-card{display:grid;gap:8px;border:1px solid var(--line);border-radius:8px;padding:8px;min-width:0;margin:0;}
+#pp-vocabulary-dialog .pp-vocabulary-v2-custom{justify-self:start;}
