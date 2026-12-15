@@ -63,10 +63,11 @@ import {StudentNotebook} from './builder/StudentNotebook';
 (window as Window&{ppNotebookInClassroomToolbar?:boolean}).ppNotebookInClassroomToolbar=true;
 
 import {StudentVocabulary} from './builder/StudentVocabulary';
-(window as Window&{mountProfiProfitVocabulary?:(target:HTMLElement,token:string,client:SupabaseClient,onClose:()=>void)=>()=>void}).mountProfiProfitVocabulary=(target,token,client,onClose)=>{
+import type {VocabularySource} from './builder/vocabularyCapture';
+(window as Window&{mountProfiProfitVocabulary?:(target:HTMLElement,token:string,client:SupabaseClient,onClose:()=>void,initialWord?:string,source?:VocabularySource)=>()=>void}).mountProfiProfitVocabulary=(target,token,client,onClose,initialWord,source)=>{
  setLanguage(normalizeLanguage(localStorage.getItem('profiprofit-language')));
  target.setAttribute('data-classroom-root','');const root=createRoot(target);
- root.render(<StudentVocabulary client={client} token={token} onClose={onClose}/>);return ()=>root.unmount();
+ root.render(<StudentVocabulary client={client} token={token} onClose={onClose} initialWord={initialWord} source={source}/>);return ()=>root.unmount();
 };
 
 import {captureVocabularyWord} from './builder/vocabularyCapture';
