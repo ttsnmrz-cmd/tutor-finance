@@ -42,4 +42,5 @@ jobs:
           chrome=$(command -v google-chrome || command -v chromium)
           "$chrome" --headless=new --no-sandbox --disable-dev-shm-usage --virtual-time-budget=40000 --dump-dom 'http://127.0.0.1:8769/tests/staging/integrated-vocabulary-v2.fixture.html?real=1' > /tmp/real-corpus.html
           grep -oE '<output id="result">[^<]*</output>' /tmp/real-corpus.html
+          grep -oE '<output id="reference-coverage">[^<]*</output>' /tmp/real-corpus.html
           grep -q '<output id="result">PASS integrated vocabulary real corpus' /tmp/real-corpus.html
