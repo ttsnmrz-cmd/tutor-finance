@@ -1,0 +1,21 @@
+[data-classroom-root] .pp-diagnostic{min-width:0;max-width:100%;overflow-wrap:anywhere;font-family:var(--pp-ui-font,inherit)}
+[data-classroom-root] .pp-diagnostic-stack{display:grid;align-content:start;gap:12px;min-width:0}
+[data-classroom-root] .pp-diagnostic h2,[data-classroom-root] .pp-diagnostic h3,[data-classroom-root] .pp-diagnostic h4,[data-classroom-root] .pp-diagnostic p{margin:0}
+[data-classroom-root] .pp-diagnostic-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px;min-width:0}
+[data-classroom-root] .pp-diagnostic-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:8px}
+[data-classroom-root] .pp-diagnostic-field{display:grid;gap:4px;min-width:0}
+[data-classroom-root] .pp-diagnostic-field :is(input,textarea,select){max-width:100%;width:100%;min-width:0;box-sizing:border-box;font:inherit;color:inherit;background:var(--card-bg);border:1px solid var(--border-color);border-radius:8px;padding:5px 8px}
+[data-classroom-root] .pp-diagnostic button{max-width:100%;white-space:normal;text-align:start}
+[data-classroom-root] .pp-diagnostic-primary{background:var(--pp-action-mustard,#a66b00);color:#fff;border-color:transparent}
+[data-classroom-root] .pp-diagnostic-primary:hover{background:var(--pp-action-mustard-hover,#8c5900)}
+[data-classroom-root] .pp-diagnostic button:focus-visible,[data-classroom-root] .pp-diagnostic summary:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+[data-classroom-root] .pp-diagnostic fieldset{margin:0;padding:8px;min-width:0;border:1px solid var(--border-color);border-radius:8px}
+[data-classroom-root] .pp-diagnostic .pp-diagnostic-editor{border:0;padding:0;display:grid;gap:12px}
+[data-classroom-root] .pp-diagnostic-checks{display:flex;flex-wrap:wrap;gap:4px 12px}
+[data-classroom-root] .pp-diagnostic-section{padding:8px 12px;border:1px solid var(--border-color);border-radius:8px;min-width:0}
+[data-classroom-root] .pp-diagnostic-section summary{cursor:pointer}
+[data-classroom-root] .pp-diagnostic-section[open]>:not(summary){margin-block-start:8px}
+[data-classroom-root] .pp-diagnostic-score{display:flex;flex-wrap:wrap;gap:6px 16px;margin:6px 0}
+[data-classroom-root] .pp-diagnostic-score dd,[data-classroom-root] .pp-diagnostic-details dd{margin:0;font-weight:600;white-space:pre-wrap}
+[data-classroom-root] .pp-diagnostic-details{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 10px}
+[data-classroom-root] .pp-diagnostic-issues{margin-block:0;padding-inline-start:24px}

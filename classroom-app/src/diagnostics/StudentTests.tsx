@@ -189,7 +189,7 @@ export function StudentTests({client,token,storageKey,resumeId,onClose}:Props){
  function retake(id:string){
   return perform('retry',async()=>{
    const result=await rpc<{id:string}>('retry',id);
-   if(alive.current)receive(await rpc<OpenAttempt>('open',result.id),null);
+   if(alive.current)receive(await rpc<OpenAttempt>('open',result.id),readDraft(storageKey,result.id));
   });
  }
 

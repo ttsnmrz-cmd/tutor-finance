@@ -4,6 +4,8 @@
 
 ## Точки входа и доступ
 
+В защищённом кабинете доступен раздел Tests. В карточке ученика преподаватель видит результаты и историю в Learning progress. См. [контракты диагностики](diagnostics.md).
+
 - [app.js](../../legacy/js/app.js) загружает кабинет, статус занятия и домашние задания. [embed.tsx](../../classroom-app/src/embed.tsx) подключает упражнения, [StudentNotebook](../../classroom-app/src/builder/StudentNotebook.tsx) и [StudentVocabulary](../../classroom-app/src/builder/StudentVocabulary.tsx).
 - `get_secure_student_cabinet` проверяет токен; совместимость со старым кабинетом ведёт `get_public_student_cabinet`. У защищённого доступа токен связывает ученика с преподавателем. Права и белый список полей описаны в [миграциях кабинета](../../legacy/supabase/migrations/016_public_cabinet_by_student_id.sql), [списке разрешённых полей](../../legacy/supabase/migrations/017_public_cabinet_student_fields_whitelist.sql) и [инвентаре RPC](../platform-administration-rpc-inventory.md).
 - Данные `homework_assignments` хранят назначение, ответы и состояние проверки. Точки входа начинаются с [схемы назначений](../../legacy/supabase/migrations/042_homework_assignments.sql), [сохранения и отправки](../../legacy/supabase/migrations/044_homework_save_submit.sql) и [проверки](../../legacy/supabase/migrations/045_homework_review.sql). `save_secure_student_homework` и `check_secure_student_homework` работают через scoped RPC. Для закрытых вложений см. [student-material-image](../../legacy/supabase/functions/student-material-image).

@@ -65,9 +65,10 @@ window.mountProfiProfitStudentTests=(target,client,token,storageKey,resumeId,onC
 };
 window.mountProfiProfitDiagnosticProgress=(target,studentId,client)=>{
  setLanguage(normalizeLanguage(document.documentElement.lang));
+ target.setAttribute('data-classroom-root','');
  const root=createRoot(target);
  root.render(<TeacherProgress client={client} studentId={studentId}/>);
- return ()=>root.unmount();
+ return ()=>{root.unmount();target.removeAttribute('data-classroom-root');};
 };
 
 import {StudentNotebook} from './builder/StudentNotebook';

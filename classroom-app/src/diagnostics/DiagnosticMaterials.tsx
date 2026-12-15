@@ -1,0 +1,307 @@
+import {useEffect,useRef,useState,type ReactNode} from 'react';
+import {t} from '../i18n';
+import {supabase} from '../supabase';
+import {appDialog,type DraftExitDetail} from '../ui/appDialog';
+import {
+  inspectDiagnostic,newDiagnostic,parseDiagnostic,provenances,serializeDiagnostic,unitKinds,
+  type DiagnosticIssue,type DiagnosticPackage,type DiagnosticTest,type AnswerKey,type Topic,type Unit,type Exercise,type UnitKind,
+} from './model';
+import {diagnosticTeacher,downloadDiagnostic,type MaterialSummary,type SavedDiagnostic} from './teacherApi';
+import './diagnostics.css';
+
+const nextNumber = (rows:{number:string}[]) => {
+  const used = new Set(rows.map(row=>row.number));
+  let number = rows.length+1;
+  while (used.has(String(number))) number++;
+  return String(number);
+};
+const makeKey = ():AnswerKey=>({provenance:'teacher-verified',accepted:[],caseSensitive:true,ignorePunctuation:false,ignoreDiacritics:false});
+const makeUnit = (number:string):Unit=>({id:crypto.randomUUID(),number,prompt:'',kind:'text',key:makeKey()});
+const makeOptions = ()=>Array.from({length:2},()=>({id:crypto.randomUUID(),label:''}));
+const isChoice = (kind:UnitKind)=>kind==='choice'||kind==='inline-choice';
+const kindLabels = {choice:'diagnostic.choice','inline-choice':'diagnostic.inlineChoice',text:'diagnostic.text',manual:'diagnostic.manual'} as const;
+const provenanceLabels = {official:'diagnostic.official','AI-generated':'diagnostic.aiGenerated','teacher-verified':'diagnostic.teacherVerified'} as const;
+const issueLabels = {
+  invalid:'diagnostic.invalid',duplicate:'diagnostic.duplicate',reference:'diagnostic.reference',
+  unclassified:'diagnostic.unclassified',unverified:'diagnostic.unverified',noTopics:'diagnostic.noTopics',
+} as const;
+const confirmDiscard = async ()=>await appDialog(t('diagnostic.materials'),t('diagnostic.discard'),[
+  {value:'cancel',label:t('common.cancel')},{value:'discard',label:t('diagnostic.remove'),primary:true},
+])==='discard';
+
+function Field({label,value,onChange,multiline=false}:{label:string;value:string;onChange:(value:string)=>void;multiline?:boolean}) {
+  return <label className="pp-diagnostic-field">{label}{multiline?
+    <textarea rows={2} value={value} onChange={event=>onChange(event.target.value)}/>:
+    <input value={value} onChange={event=>onChange(event.target.value)}/>}</label>;
+}
+
+function Topics({catalog,selected,onChange}:{catalog:Topic[];selected:string[];onChange:(values:string[])=>void}) {
+  if (!catalog.length) return null;
+  return <fieldset className="pp-diagnostic-checks"><legend>{t('diagnostic.topics')}</legend>
+    {catalog.map((topic,i)=><label key={topic.id}><input type="checkbox" checked={selected.includes(topic.id)} onChange={event=>
+      onChange(event.target.checked?[...selected,topic.id]:selected.filter(id=>id!==topic.id))}/>
+      {topic.number||i+1} {topic.title}</label>)}
+  </fieldset>;
+}
+
+function Issues({issues}:{issues:DiagnosticIssue[]}) {
+  if (!issues.length) return null;
+  return <ul className="pp-diagnostic-issues">{issues.map(({path,code},i)=><li key={i}>{t(issueLabels[code])} <code>{path}</code></li>)}</ul>;
+}
+
+function UnitEditor({unit,catalog,inherited,onChange,onRemove}:{unit:Unit;catalog:Topic[];inherited:string[];onChange:(unit:Unit)=>void;onRemove:()=>void}) {
+  const update = (patch:Partial<Unit>)=>onChange({...unit,...patch});
+  const choice = isChoice(unit.kind);
+  const key = unit.key;
+  return <details className="pp-diagnostic-section">
+    <summary>{unit.number} {unit.prompt||t('diagnostic.unit')} · {t(kindLabels[unit.kind])}</summary>
+    <div className="pp-diagnostic-fields">
+      <Field label={t('diagnostic.number')} value={unit.number} onChange={number=>update({number})}/>
+      <label className="pp-diagnostic-field">{t('diagnostic.kind')}<select value={unit.kind} onChange={event=>{
+        const kind = event.target.value as UnitKind;
+        const sameGrading = isChoice(kind)&&choice;
+        update({kind,options:isChoice(kind)?unit.options??makeOptions():undefined,
+          key:kind==='manual'?undefined:sameGrading?unit.key:makeKey()});
+      }}>{unitKinds.map(kind=><option key={kind} value={kind}>{t(kindLabels[kind])}</option>)}</select></label>
+    </div>
+    <Field label={t('diagnostic.prompt')} value={unit.prompt} onChange={prompt=>update({prompt})} multiline/>
+    <label><input type="checkbox" checked={unit.topicIds===undefined} onChange={event=>update({topicIds:event.target.checked?undefined:[...inherited]})}/> {t('diagnostic.inheritTopics')}</label>
+    {unit.topicIds!==undefined&&<Topics catalog={catalog} selected={unit.topicIds} onChange={topicIds=>update({topicIds})}/>}
+    {key&&<div className="pp-diagnostic-stack">
+      <label className="pp-diagnostic-field">{t('diagnostic.provenance')}<select value={key.provenance} onChange={event=>update({key:{...key,provenance:event.target.value as AnswerKey['provenance']}})}>
+        {provenances.map(value=><option key={value} value={value}>{t(provenanceLabels[value])}</option>)}
+      </select></label>
+      {choice?<fieldset><legend>{t('diagnostic.options')}</legend>
+        {(unit.options??[]).map((option,i)=><div className="pp-diagnostic-actions" key={option.id}>
+          <label><input type="checkbox" checked={key.accepted.includes(option.id)} onChange={event=>update({key:{...key,accepted:event.target.checked?
+            [...key.accepted,option.id]:key.accepted.filter(id=>id!==option.id)}})}/> {t('diagnostic.accepted')}</label>
+          <Field label={t('diagnostic.option')+' '+(i+1)} value={option.label} onChange={label=>update({options:unit.options?.map(entry=>entry.id===option.id?{...entry,label}:entry)})}/>
+          <button type="button" onClick={()=>update({options:unit.options?.filter(entry=>entry.id!==option.id),key:{...key,accepted:key.accepted.filter(id=>id!==option.id)}})}>{t('diagnostic.remove')}</button>
+        </div>)}
+        <button type="button" onClick={()=>update({options:[...(unit.options??[]),{id:crypto.randomUUID(),label:''}]})}>{t('diagnostic.addOption')}</button>
+      </fieldset>:<>
+        <AnswerFields key={unit.id} answerKey={key} onChange={key=>update({key})}/>
+        <div className="pp-diagnostic-actions">
+          {(['caseSensitive','ignorePunctuation','ignoreDiacritics'] as const).map(rule=><label key={rule}>
+            <input type="checkbox" checked={key[rule]} onChange={event=>update({key:{...key,[rule]:event.target.checked}})}/> {t(`diagnostic.${rule}`)}
+          </label>)}
+        </div>
+      </>}
+    </div>}
+    <Field label={t('diagnostic.explanation')} value={unit.explanation??''} onChange={explanation=>update({explanation})} multiline/>
+    <button type="button" onClick={onRemove}>{t('diagnostic.removeUnit')}</button>
+  </details>;
+}
+
+function AnswerFields({answerKey,onChange}:{answerKey:AnswerKey;onChange:(key:AnswerKey)=>void}) {
+  return <fieldset><legend>{t('diagnostic.acceptedAnswers')}</legend>
+    {answerKey.accepted.map((answer,i)=><div className="pp-diagnostic-actions" key={i}>
+      <Field label={t('diagnostic.answer')+' '+(i+1)} value={answer} onChange={value=>onChange({...answerKey,accepted:answerKey.accepted.map((entry,j)=>i===j?value:entry)})}/>
+      <button type="button" onClick={()=>onChange({...answerKey,accepted:answerKey.accepted.filter((_,j)=>i!==j)})}>{t('diagnostic.remove')}</button>
+    </div>)}
+    <button type="button" onClick={()=>onChange({...answerKey,accepted:[...answerKey.accepted,'']})}>{t('diagnostic.addAnswer')}</button>
+  </fieldset>;
+}
+
+function Editor({test,onChange}:{test:DiagnosticTest;onChange:(test:DiagnosticTest)=>void}) {
+  const update = (patch:Partial<DiagnosticTest>)=>onChange({...test,...patch});
+  const editTopic = (next:Topic)=>update({topics:test.topics.map(topic=>topic.id===next.id?next:topic)});
+  const editExercise = (next:Exercise)=>update({exercises:test.exercises.map(exercise=>exercise.id===next.id?next:exercise)});
+  const removeTopic = (id:string)=>{
+    const filter = (ids:string[])=>ids.filter(value=>value!==id);
+    update({topics:test.topics.filter(topic=>topic.id!==id),exercises:test.exercises.map(exercise=>({...exercise,topicIds:filter(exercise.topicIds),
+      units:exercise.units.map(unit=>unit.topicIds===undefined?unit:{...unit,topicIds:filter(unit.topicIds)})}))});
+  };
+  return <>
+    <div className="pp-diagnostic-fields">
+      {(['title','language','explanationLanguage','catalogId','difficultyId'] as const).map(field=><Field key={field}
+        label={t(`diagnostic.${field}`)} value={test[field]} onChange={value=>update({[field]:value})}/>)}
+    </div>
+    <section className="pp-diagnostic-stack">
+      <div className="pp-diagnostic-actions"><h3>{t('diagnostic.topics')}</h3><button type="button" onClick={()=>update({topics:[...test.topics,
+        {id:crypto.randomUUID(),number:nextNumber(test.topics),title:'',rule:'',example:'',source:''}]})}>{t('diagnostic.addTopic')}</button></div>
+      {test.topics.map(topic=><details key={topic.id} className="pp-diagnostic-section">
+        <summary>{topic.number} {topic.title||t('diagnostic.topic')}</summary>
+        <div className="pp-diagnostic-fields">{(['number','title','rule','example','source'] as const).map(field=><Field key={field} label={t(`diagnostic.${field}`)}
+          value={topic[field]} onChange={value=>editTopic({...topic,[field]:value})}/>)}</div>
+        <button type="button" onClick={()=>removeTopic(topic.id)}>{t('diagnostic.removeTopic')}</button>
+      </details>)}
+    </section>
+    <section className="pp-diagnostic-stack">
+      <div className="pp-diagnostic-actions"><h3>{t('diagnostic.exercises')}</h3><button type="button" onClick={()=>update({exercises:[...test.exercises,
+        {id:crypto.randomUUID(),number:nextNumber(test.exercises),prompt:'',topicIds:[],units:[makeUnit('1')]}]})}>{t('diagnostic.addExercise')}</button></div>
+      {test.exercises.map(exercise=><details key={exercise.id} className="pp-diagnostic-section">
+        <summary>{exercise.number} {exercise.prompt||t('diagnostic.exercise')}</summary>
+        <Field label={t('diagnostic.number')} value={exercise.number} onChange={number=>editExercise({...exercise,number})}/>
+        <Field label={t('diagnostic.prompt')} value={exercise.prompt} onChange={prompt=>editExercise({...exercise,prompt})} multiline/>
+        <Topics catalog={test.topics} selected={exercise.topicIds} onChange={topicIds=>editExercise({...exercise,topicIds})}/>
+        <div className="pp-diagnostic-stack">{exercise.units.map(unit=><UnitEditor key={unit.id} unit={unit} inherited={exercise.topicIds}
+          catalog={test.topics} onChange={next=>editExercise({...exercise,units:exercise.units.map(entry=>entry.id===next.id?next:entry)})}
+          onRemove={()=>editExercise({...exercise,units:exercise.units.filter(entry=>entry.id!==unit.id)})}/>)}</div>
+        <div className="pp-diagnostic-actions">
+          <button type="button" onClick={()=>editExercise({...exercise,units:[...exercise.units,makeUnit(nextNumber(exercise.units))]})}>{t('diagnostic.addUnit')}</button>
+          <button type="button" onClick={()=>update({exercises:test.exercises.filter(entry=>entry.id!==exercise.id)})}>{t('diagnostic.removeExercise')}</button>
+        </div>
+      </details>)}
+    </section>
+  </>;
+}
+
+function Assignment({id,revision,user}:{id:string;revision:number;user:string}) {
+  const [students,setStudents] = useState<{id:string;name:string}[]|null>(null);
+  const [student,setStudent] = useState('');
+  const [message,setMessage] = useState('');
+  const [busy,setBusy] = useState(false);
+  const request = useRef<string|null>(null);
+  useEffect(()=>{
+    let active = true;
+    void supabase.from('students').select('id,name').eq('teacher_id',user).eq('archived',false).order('name').then(({data,error})=>{
+      if (!active) return;
+      if (error) setMessage(t('diagnostic.studentFailed'));
+      else setStudents(data??[]);
+    });
+    return ()=>{active=false;};
+  },[user]);
+  return <form className="pp-diagnostic-actions" onSubmit={async event=>{
+    event.preventDefault();
+    if (busy||!student) return;
+    setBusy(true);
+    setMessage('');
+    request.current ??= crypto.randomUUID();
+    try {
+      await diagnosticTeacher(supabase,'assign',{p_id:id,p_student_id:student,p_payload:{requestId:request.current,revision}});
+      setMessage(t('diagnostic.assignedSuccess'));
+      setStudent('');
+      request.current=null;
+    } catch (error) {
+      setMessage(t((error as {code?:string})?.code==='PT409'?'diagnostic.materialConflict':'diagnostic.studentFailed'));
+    }
+    finally {setBusy(false);}
+  }}>
+    <label className="pp-diagnostic-field">{t('diagnostic.student')}<select disabled={busy||!students?.length} value={student} onChange={event=>{
+      setStudent(event.target.value);request.current=null;
+    }}><option value="">{t(students?.length===0?'diagnostic.noStudents':'diagnostic.chooseStudent')}</option>
+      {students?.map(row=><option key={row.id} value={row.id}>{row.name}</option>)}</select></label>
+    <button type="submit" disabled={busy||!student}>{t('diagnostic.assign')}</button>
+    <span role="status">{message}</span>
+  </form>;
+}
+
+export function DiagnosticMaterials({user}:{user:string}) {
+  const [rows,setRows] = useState<MaterialSummary[]|null>(null);
+  const [draft,setDraft] = useState<SavedDiagnostic|null>(null);
+  const [dirty,setDirty] = useState(false);
+  const [showIssues,setShowIssues] = useState(false);
+  const [importOpen,setImportOpen] = useState(false);
+  const [json,setJson] = useState('');
+  const [importErrors,setImportErrors] = useState<DiagnosticIssue[]>([]);
+  const [busy,setBusy] = useState(false);
+  const [message,setMessage] = useState('');
+  const [loadVersion,reload] = useState(0);
+  useEffect(()=>{
+    if (!dirty) return;
+    const request = (event:Event)=>{
+      (event as CustomEvent<DraftExitDetail>).detail.waitUntil(busy?Promise.resolve(false):confirmDiscard());
+    };
+    const beforeUnload = (event:BeforeUnloadEvent)=>{event.preventDefault();};
+    window.addEventListener('profiprofit:resolve-draft-exit',request);
+    window.addEventListener('beforeunload',beforeUnload);
+    return ()=>{
+      window.removeEventListener('profiprofit:resolve-draft-exit',request);
+      window.removeEventListener('beforeunload',beforeUnload);
+    };
+  },[dirty,busy]);
+  useEffect(()=>{
+    let active=true;
+    void diagnosticTeacher<MaterialSummary[]>(supabase,'list').then(value=>{if(active)setRows(value);},()=>{
+      if(active)setMessage(t('diagnostic.studentFailed'));
+    });
+    return ()=>{active=false;};
+  },[user,loadVersion]);
+  const start = (value:DiagnosticPackage)=>{
+    setDraft({id:crypto.randomUUID(),revision:0,package:value});
+    setDirty(true);
+    setShowIssues(false);
+    setMessage('');
+  };
+  const act = async (action:()=>Promise<void>)=>{
+    if (busy) return;
+    setBusy(true);
+    setMessage('');
+    try {await action();}
+    catch (error) {setMessage(t((error as {code?:string})?.code==='PT409'?'diagnostic.materialConflict':'diagnostic.studentFailed'));}
+    finally {setBusy(false);}
+  };
+  const edit = (test:DiagnosticTest)=>{
+    setDraft(previous=>previous&&({...previous,package:{...previous.package,test}}));
+    setDirty(true);
+  };
+  const validation = draft&&inspectDiagnostic(draft.package);
+  const doImport = (input:string)=>{
+    const parsed = parseDiagnostic(input);
+    setImportErrors(parsed.errors);
+    if (!parsed.package) return;
+    start(parsed.package);
+    setImportOpen(false);
+    setJson('');
+  };
+  let body:ReactNode;
+  if (draft) body=<>
+    <div className="pp-diagnostic-actions">
+      <button type="button" disabled={busy} onClick={async()=>{if(!dirty||await confirmDiscard()){setDraft(null);setDirty(false);setMessage('');}}}>{t('diagnostic.backToMaterials')}</button>
+      <button type="button" disabled={busy} onClick={()=>{
+        setShowIssues(true);
+        if (!validation?.package) return;
+        void act(async()=>{
+          const saved = await diagnosticTeacher<SavedDiagnostic>(supabase,'save',{
+            p_id:draft.id,p_payload:{revision:draft.revision,package:draft.package},
+          });
+          setDraft(saved);
+          setDirty(false);
+          setMessage(t('diagnostic.saved'));
+          setRows(previous=>[{id:saved.id,title:saved.package.test.title,updatedAt:new Date().toISOString()},
+            ...(previous??[]).filter(row=>row.id!==saved.id)]);
+        });
+      }}>{t('diagnostic.save')}</button>
+      <button type="button" onClick={()=>{
+        if (!validation?.package) {setShowIssues(true);return;}
+        downloadDiagnostic(serializeDiagnostic(validation.package),'profiprofit-diagnostic.json');
+      }}>{t('diagnostic.export')}</button>
+    </div>
+    {validation&&<Issues issues={[...(showIssues?validation.errors:[]),...validation.warnings]}/>}
+    <fieldset className="pp-diagnostic-editor" disabled={busy}><Editor test={draft.package.test} onChange={edit}/></fieldset>
+    {!dirty&&<Assignment key={draft.id+':'+draft.revision} id={draft.id} revision={draft.revision} user={user}/>}
+  </>;
+  else body=<>
+    <div className="pp-diagnostic-actions">
+      <button type="button" className="pp-diagnostic-primary" aria-expanded={importOpen} onClick={()=>{setImportOpen(!importOpen);setImportErrors([]);}}>{t('diagnostic.import')}</button>
+      <button type="button" onClick={()=>{start(newDiagnostic());setImportOpen(false);}}>{t('diagnostic.manualInput')}</button>
+    </div>
+    {importOpen&&<form className="pp-diagnostic-stack" onSubmit={event=>{event.preventDefault();doImport(json);}}>
+      <label className="pp-diagnostic-field">{t('diagnostic.json')}<textarea rows={8} value={json} onChange={event=>setJson(event.target.value)}/></label>
+      <div className="pp-diagnostic-actions">
+        <label className="pp-diagnostic-field">{t('diagnostic.file')}<input type="file" accept=".json,application/json" onChange={event=>{
+          const file=event.target.files?.[0];
+          if (!file) return;
+          if (file.size>256*1024) {setImportErrors([{path:'$',code:'invalid'}]);return;}
+          void file.text().then(value=>{setJson(value);setImportErrors([]);},()=>setImportErrors([{path:'$',code:'invalid'}]));
+        }}/></label>
+        <button type="submit">{t('diagnostic.import')}</button>
+      </div>
+      <Issues issues={importErrors}/>
+    </form>}
+    {rows===null&&!message&&<p role="status">{t('common.loading')}</p>}
+    {rows===null&&message&&<button type="button" onClick={()=>{setMessage('');reload(value=>value+1);}}>{t('diagnostic.tryAgain')}</button>}
+    {rows?.length===0&&<p>{t('diagnostic.empty')}</p>}
+    <div className="pp-diagnostic-stack">{rows?.map(row=><button type="button" disabled={busy} key={row.id} onClick={()=>void act(async()=>{
+      setDraft(await diagnosticTeacher<SavedDiagnostic>(supabase,'get',{p_id:row.id}));
+      setDirty(false);
+      setShowIssues(false);
+    })}>{row.title}</button>)}</div>
+  </>;
+  return <section className="pp-diagnostic pp-diagnostic-stack" aria-busy={busy||undefined}>
+    <h2>{t('diagnostic.materials')}</h2>
+    {message&&<p role="status">{message}</p>}
+    {body}
+  </section>;
+}
