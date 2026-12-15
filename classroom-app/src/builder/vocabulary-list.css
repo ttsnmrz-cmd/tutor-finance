@@ -338,7 +338,17 @@ html[data-theme="dark"] .mb-builder .mb-vocab-trainer .mb-vocab-trainer-modes>bu
  #pp-vocabulary-dialog .pp-vocabulary-v2-top-fields{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);}
  #pp-vocabulary-dialog .pp-vocabulary-v2 .pp-vocabulary-pos-group{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:12px;align-items:start;}
  #pp-vocabulary-dialog .pp-vocabulary-v2 .pp-vocabulary-pos-group h3,#pp-vocabulary-dialog .pp-vocabulary-v2 .pp-vocabulary-pos-group .pp-vocabulary-v2-option-wide{grid-column:1/-1;}
- #pp-vocabulary-dialog .pp-vocabulary-v2 .pp-vocabulary-v2-card{grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);align-items:start;}
+ #pp-vocabulary-dialog .pp-vocabulary-v2 .pp-vocabulary-v2-card-grid{grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);align-items:start;}
  #pp-vocabulary-dialog .pp-vocabulary-v2-card .pp-vocabulary-v2-example,#pp-vocabulary-dialog .pp-vocabulary-v2-card .pp-vocabulary-v2-meaning-ipa{grid-column:1/-1;}
 }
 @media(max-width:768px){#pp-vocabulary-dialog[data-vocabulary-quick=true]:has(.pp-vocabulary-v2){width:100%!important;max-width:100%!important;}}
+
+/* Dictionary-entry typography, not labelled form fields. */
+#pp-vocabulary-dialog .pp-vocabulary-v2-top-fields [data-v2-word]{font-size:22px!important;font-weight:700!important;line-height:1.2;min-height:44px;}
+#pp-vocabulary-dialog .pp-vocabulary-v2-top-fields .pp-vocabulary-v2-main-ipa{font-size:16px!important;font-weight:400!important;min-height:44px;}
+#pp-vocabulary-dialog .pp-vocabulary-v2-top-fields .pp-vocabulary-v2-ipa button{min-height:44px;}
+#pp-vocabulary-dialog .pp-vocabulary-v2 .pp-vocabulary-v2-card{display:block;}
+#pp-vocabulary-dialog .pp-vocabulary-v2-card-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:5px;min-width:0;}
+#pp-vocabulary-dialog .pp-vocabulary-v2-card-grid>*{min-width:0;max-width:100%;}
+#pp-vocabulary-dialog .pp-vocabulary-v2-card .pp-vocabulary-v2-example{font-style:italic;}
+.pp-vocabulary-v2-list .pp-vocabulary-v2-example-text{display:block;font-style:italic;overflow-wrap:anywhere;}

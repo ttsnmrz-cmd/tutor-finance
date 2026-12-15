@@ -130,3 +130,15 @@ export async function saveLegacyBulk(client:SupabaseClient,token:string,doc:Mean
  if(data===null||!Number.isSafeInteger(Number(data))||Number(data)<=doc.revision)throw Error('Save not confirmed');
  return {...result,revision:Number(data)};
 }
+
+/** Display only: keep the original transcription in storage and never double-wrap it. */
+export function displayVocabularyIpa(ipa:string):string{
+ const value=ipa.trim();
+ if(!value)return '';
+ if(value.startsWith('[')&&value.endsWith(']'))return value;
+ if(value.startsWith('/')&&value.endsWith('/')){
+  const converted=value.replace(/\/([^/]+)\//gu,'[$1]');
+  if(converted.startsWith('[')&&converted.endsWith(']'))return converted;
+ }
+ return '['+value+']';
+}
