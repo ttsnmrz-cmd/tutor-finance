@@ -72,3 +72,8 @@ html[data-theme=dark] .pp-exchange-dialog{--pp-import-accent:#ad89e3;--pp-import
 .pp-exchange-dialog .pp-exchange-defer>button.pp-exchange-choose-later{background:#f3dfab!important;color:#684300!important;}
 html[data-theme=dark] .pp-exchange-dialog .pp-exchange-defer>button.pp-exchange-choose-later{background:#6b4e20!important;color:#fff0c8!important;}
 .pp-exchange-dialog .pp-exchange-defer>button.pp-exchange-choose-later[aria-pressed=true]{background:#936000!important;color:#fff!important;}
+
+/* Validation diagnostics beside the action, with semantic contrast in both themes. */
+.pp-exchange-dialog .pp-import-error{color:#982b32;background:#fceced;border-inline-start:3px solid currentColor;border-radius:6px;padding:8px 10px;}
+html[data-theme=dark] .pp-exchange-dialog .pp-import-error{color:#ffb4ba;background:#48292e;}
+.pp-exchange-dialog .pp-import-scope-warning{display:grid;gap:6px;background:var(--pp-import-warn-bg);color:var(--pp-import-warn);padding:8px 10px;border-radius:6px;}

@@ -870,5 +870,12 @@
   "vocabulary.noTranslatedWords": "У выбранных слов нет перевода. Добавьте хотя бы один перевод перед тренировкой.",
   "vocabulary.startEligiblePractice": "Начать тренировку ({count})",
   "game.studentReady": "Ученик готов",
-  "game.studentNotReady": "Ждём ученика"
+  "game.studentNotReady": "Ждём ученика",
+  "exchange.import.detectedFormat": "Распознан формат:",
+  "exchange.import.fullLesson": "целый урок",
+  "exchange.import.exercises": "упражнения",
+  "exchange.import.extractExercises": "В выбранную секцию будут добавлены только упражнения. Текущий урок не будет заменён.",
+  "exchange.import.scopeWarning": "Выбранная секция изменит назначение некоторых упражнений (урок / домашняя работа). Подтвердите назначение, чтобы продолжить.",
+  "exchange.import.confirmDestination": "Импортировать в эту секцию",
+  "exchange.import.chooseExistingSection": "Выбрать существующую секцию"
 }

@@ -870,5 +870,12 @@
   "vocabulary.noTranslatedWords": "None of the selected words have a translation. Add at least one translation before practising.",
   "vocabulary.startEligiblePractice": "Start practice ({count})",
   "game.studentReady": "Student ready",
-  "game.studentNotReady": "Waiting for student"
+  "game.studentNotReady": "Waiting for student",
+  "exchange.import.detectedFormat": "Detected format:",
+  "exchange.import.fullLesson": "full lesson",
+  "exchange.import.exercises": "exercises",
+  "exchange.import.extractExercises": "Only exercises will be added to the selected section. The current lesson will not be replaced.",
+  "exchange.import.scopeWarning": "The selected section changes the homework/lesson scope of some exercises. Confirm the destination to continue.",
+  "exchange.import.confirmDestination": "Import into this section",
+  "exchange.import.chooseExistingSection": "Choose existing section"
 }

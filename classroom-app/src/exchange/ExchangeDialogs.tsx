@@ -35,6 +35,8 @@ export function ImportDialog({kind,plan,initialStage,onClose,onImport}:Props){
  const prepared=useRef<Exchange|undefined>(undefined);
  const [text,setText]=useState('');
  const [value,setValue]=useState<Exchange>();
+ const [sourceKind,setSourceKind]=useState<Exchange['kind']>();
+ const [confirmScope,setConfirmScope]=useState(false);
  const [stage,setStage]=useState(plan?.stages.some(s=>s.id===initialStage)?initialStage!:plan?.stages[0]?.id||'');
  const [newSection,setNewSection]=useState(kind==='exercises'&&!plan?.stages.length);
  const [sectionName,setSectionName]=useState('');
@@ -70,18 +72,40 @@ export function ImportDialog({kind,plan,initialStage,onClose,onImport}:Props){
  const missingCount=requests.filter(({key})=>!files[key]&&!blockFile(key)).length;
  // Keep media controls visible after attaching a previously missing file, so it can be replaced.
  const showMedia=!value||requests.some(({key})=>!blockFile(key));
- const canImport=!!value&&(kind!=='exercises'||creatingSection||!!plan?.stages.some(s=>s.id===stage))&&(!missingCount||chooseLater);
+ const destinationHomework=creatingSection?newSectionHomework:!!plan?.stages.find(s=>s.id===stage)?.homework;
+ const mixedScope=blocks.some(block=>block.scope==='homework')&&blocks.some(block=>block.scope!=='homework');
+ const scopeMismatch=kind==='exercises'&&(sourceKind==='lesson'||mixedScope)&&!!value&&blocks.some(block=>(block.scope==='homework')!==destinationHomework);
+ const canImport=!!value&&(kind!=='exercises'||creatingSection||!!plan?.stages.some(s=>s.id===stage))&&(!missingCount||chooseLater)&&(!scopeMismatch||confirmScope);
+ const detectedLabel=t('exchange.import.detectedFormat');
+ const lessonLabel=t('exchange.import.fullLesson');
+ const exercisesLabel=t('exchange.import.exercises');
+ const extractionHint=t('exchange.import.extractExercises');
+ const scopeHint=t('exchange.import.scopeWarning');
+ const scopeConfirm=t('exchange.import.confirmDestination');
+ const existingSectionLabel=t('exchange.import.chooseExistingSection');
  function check(){
   prepared.current=undefined;
   decoded.current.clear();
   setValue(undefined);
+  setSourceKind(undefined);
+  setConfirmScope(false);
   setFiles({});
   setChooseLater(false);
   setError(undefined);
   try{
    const next=parseExchange(text);
-   if(next.kind!==kind){setError({phase:'kind',message:'Wrong import kind'});return;}
-   setValue(next);
+   setSourceKind(next.kind);
+   if(kind==='lesson'&&next.kind!=='lesson'){setError({phase:'kind',message:'Wrong import kind'});return;}
+   if(kind==='exercises'){
+    const imported=next.kind==='lesson'?next.plan.blocks.map(block=>next.plan.stages.find(section=>section.id===block.stage)?.homework?{...block,scope:'homework' as const}:block):next.blocks;
+    if(!imported.length)throw Error('Expected at least one exercise');
+    if(imported.every(block=>block.scope==='homework')){
+     const homework=plan?.stages.find(section=>section.id===stage&&section.homework)||plan?.stages.find(section=>section.homework);
+     if(homework){setStage(homework.id);setNewSection(false);}else{setNewSection(true);setSectionKind('Homework');}
+     setSectionError(false);
+    }
+    setValue({format:next.format,version:next.version,kind:'exercises',blocks:imported});
+   }else setValue(next);
   }catch(error){setError({phase:'validation',message:(error as Error).message});}
  }
  async function save(){
@@ -134,13 +158,15 @@ export function ImportDialog({kind,plan,initialStage,onClose,onImport}:Props){
    <label>{exchangeText('JSON file','Файл JSON')}<input type="file" accept=".json,application/json" onChange={async event=>{
     const file=event.target.files?.[0];
     if(!file)return;
-    setValue(undefined);setChooseLater(false);setError(undefined);
+    setValue(undefined);setSourceKind(undefined);setConfirmScope(false);setChooseLater(false);setError(undefined);
     try{if(file.size>MAX_PACKAGE_BYTES)throw Error(PACKAGE_LIMIT_MESSAGE);setText(await file.text());}catch(error){setText('');setError({phase:'read',message:(error as Error).message});}
    }}/></label>
-   <label>{exchangeText('Or paste JSON','Или вставьте JSON')}<textarea value={text} rows={5} onChange={event=>{setText(event.target.value);setValue(undefined);setChooseLater(false);setError(undefined);}}/></label>
+   <label>{exchangeText('Or paste JSON','Или вставьте JSON')}<textarea value={text} rows={5} onChange={event=>{setText(event.target.value);setValue(undefined);setSourceKind(undefined);setConfirmScope(false);setChooseLater(false);setError(undefined);}}/></label>
    <ImportStep number={2}>{steps[1]}</ImportStep>
    <button type="button" className="pp-import-validate" onClick={check} disabled={!text.trim()}>{exchangeText('Validate','Проверить')}</button>
-   {value&&<div className="pp-import-validation-result" role="status"><div className="pp-import-validated"><strong>✓ {validatedLabel}</strong><span>{exchangeText('Exercises checked: ','Проверено упражнений: ')}{blocks.length}</span></div>{missingCount>0?<span className="pp-import-missing">{missingLabel}: {missingCount}</span>:<small>{mediaReady}</small>}</div>}
+   {error&&(error.phase==='validation'||error.phase==='kind'||error.phase==='read')&&<ImportError key={error.phase+':'+error.message} failure={error}/>}
+   {value&&<div className="pp-import-validation-result" role="status"><div className="pp-import-validated"><strong>✓ {validatedLabel}</strong><span>{exchangeText('Exercises checked: ','Проверено упражнений: ')}{blocks.length}</span>{sourceKind&&<span>{detectedLabel}{' '}{sourceKind==='lesson'?lessonLabel:exercisesLabel}</span>}</div>{missingCount>0?<span className="pp-import-missing">{missingLabel}: {missingCount}</span>:<small>{mediaReady}</small>}</div>}
+   {kind==='exercises'&&value&&sourceKind==='lesson'&&<small className="pp-import-hint">{extractionHint}</small>}
    {value&&blocks.some(block=>warningsFor(block).length>0)&&<ul className="pp-import-warnings">{blocks.flatMap(block=>warningsFor(block).map((warning,index)=><li key={block.id+index}><strong>{block.title||block.type}</strong><span>{warning}</span></li>))}</ul>}
    {showMedia&&<>
    <ImportStep number={3}>{steps[2]}</ImportStep>
@@ -155,11 +181,11 @@ export function ImportDialog({kind,plan,initialStage,onClose,onImport}:Props){
    <ImportStep number={showMedia?4:3}>{steps[3]}</ImportStep>
    {kind==='exercises'&&<div className="pp-exchange-section">
     {!!plan?.stages.length&&<div className="pp-exchange-section-row">
-     <label>{t('builder.destinationSection')}<select disabled={creatingSection} value={stage} onChange={event=>setStage(event.target.value)}>{plan.stages.map(section=><option key={section.id} value={section.id}>{section.name}{section.homework&&section.name!=='Homework'?' · '+localized(sectionGuidance.Homework.name,locale):''}</option>)}</select></label>
-     <button type="button" aria-expanded={creatingSection} onClick={()=>{setNewSection(v=>!v);setSectionError(false);if(!creatingSection)requestAnimationFrame(()=>sectionType.current?.focus());}}>{creatingSection?t('common.cancel'):'+ '+t('builder.addSection')}</button>
+     <label>{t('builder.destinationSection')}<select disabled={creatingSection} value={stage} onChange={event=>{setStage(event.target.value);setConfirmScope(false);}}>{plan.stages.map(section=><option key={section.id} value={section.id}>{section.name}{section.homework&&section.name!=='Homework'?' · '+localized(sectionGuidance.Homework.name,locale):''}</option>)}</select></label>
+     <button type="button" aria-expanded={creatingSection} onClick={()=>{setNewSection(v=>!v);setSectionError(false);setConfirmScope(false);if(!creatingSection)requestAnimationFrame(()=>sectionType.current?.focus());}}>{creatingSection?existingSectionLabel:'+ '+t('builder.addSection')}</button>
     </div>}
     {creatingSection&&<>
-     <label>{typeLabel}<select ref={sectionType} value={sectionKind} aria-invalid={sectionError&&!sectionKind||undefined} onChange={event=>{setSectionKind(event.target.value);setSectionError(false);if(event.target.value==='__custom__')requestAnimationFrame(()=>sectionInput.current?.focus());}}>
+     <label>{typeLabel}<select ref={sectionType} value={sectionKind} aria-invalid={sectionError&&!sectionKind||undefined} onChange={event=>{setSectionKind(event.target.value);setSectionError(false);setConfirmScope(false);if(event.target.value==='__custom__')requestAnimationFrame(()=>sectionInput.current?.focus());}}>
       <option value="">{chooseType}</option>
       {choices.map(name=><option key={name} value={name}>{localized(sectionGuidance[name].name,locale)}</option>)}
       <option value="__custom__">＋ {t('builder.customSection')}</option>
@@ -167,9 +193,10 @@ export function ImportDialog({kind,plan,initialStage,onClose,onImport}:Props){
      {newSectionHomework&&<small role="status">{homeworkHint}</small>}
      {customSection&&<label>{t('builder.sectionName')}<input ref={sectionInput} type="text" maxLength={160} value={sectionName} aria-invalid={sectionError||undefined} placeholder={t('builder.enterSectionName')} onChange={event=>{setSectionName(event.target.value);setSectionError(false);}}/>{sectionError&&<small role="alert">{t('builder.enterSectionName')}</small>}<small>{customHint}</small></label>}
     </>}
+    {scopeMismatch&&(!creatingSection||!!newSectionName)&&<div className="pp-import-scope-warning"><small>{scopeHint}</small><label><input type="checkbox" checked={confirmScope} onChange={event=>setConfirmScope(event.target.checked)}/> {scopeConfirm}</label></div>}
    </div>}
   </fieldset>}
-  {error&&<ImportError key={error.phase+':'+error.message} failure={error}/>}
+  {error&&(error.phase==='save'||error.phase==='close')&&<ImportError key={error.phase+':'+error.message} failure={error}/>}
   {progress&&<p role="status">{progress}</p>}
   {report&&<p role="status">{report}</p>}
   <footer className="mb-dialog-actions">

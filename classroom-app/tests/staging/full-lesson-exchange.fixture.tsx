@@ -86,6 +86,32 @@ try{
  assert(saved!.blocks.at(-1)!.scope==='homework','Expected homework scope');
  button('Close')!.click();
  await delay();
+ // A complete lesson containing only homework is accepted in the exercises dialog.
+ const homeworkOnly=structuredClone(example);
+ homeworkOnly.plan.blocks=homeworkOnly.plan.blocks.slice(0,2).map(block=>({...block,scope:'homework' as const}));
+ const targetPlan:Plan={...saved!,stages:saved!.stages.filter(section=>!section.homework),blocks:saved!.blocks.filter(block=>block.scope!=='homework')};
+ let smartImported=0;
+ root.render(<ImportDialog kind="exercises" plan={targetPlan} initialStage={targetPlan.stages[0].id} onClose={()=>root.render(null)} onImport={async (exchange,stage,name,homework)=>{
+  assert(exchange.kind==='exercises'&&exchange.blocks.length===2,'full lesson must be converted into an exercise batch');
+  assert(name==='Homework'&&homework===true,'homework-only import must suggest a new Homework section');
+  smartImported++;
+ }}/>);
+ await delay();await fill(homeworkOnly);
+ assert(document.querySelector('.pp-import-validation-result')?.textContent?.includes('full lesson'),'detected lesson format must be visible after validation');
+ assert(document.querySelector<HTMLSelectElement>('.pp-exchange-section select:last-of-type')!==null,'destination controls must remain visible');
+ assert(!button('Import')?.disabled,'homework-only full lesson must be ready to append');
+ button('Import')!.click();await delay();assert(smartImported===1,'smart import must save once');
+ button('Close')!.click();await delay();
+ // A mixed full lesson cannot silently change homework scope.
+ const mixed=structuredClone(homeworkOnly);
+ mixed.plan.blocks[0].scope='lesson';
+ mixed.plan.stages=mixed.plan.stages.map(section=>({...section,homework:false}));
+ root.render(<ImportDialog kind="exercises" plan={targetPlan} initialStage={targetPlan.stages[0].id} onClose={()=>root.render(null)} onImport={async()=>{}}/>);
+ await delay();await fill(mixed);
+ assert(button('Import')?.disabled&&document.querySelector('.pp-import-scope-warning'),'scope-changing full-lesson import needs confirmation');
+ document.querySelector<HTMLInputElement>('.pp-import-scope-warning input')!.click();await delay();
+ assert(!button('Import')?.disabled,'confirmation must enable the chosen scope');
+ button('Cancel')!.click();await delay();
  // Empty Custom material: validation and section creation share the same import.
  let empty:Plan={...saved!,framework:'Custom',stages:[],blocks:[]};
  let attempts=0,applied=false;
