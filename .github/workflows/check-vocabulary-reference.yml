@@ -1,0 +1,49 @@
+name: Vocabulary reference data checks
+on:
+  pull_request:
+    branches: [refactor-modules]
+    paths:
+      - 'scripts/compile-vocabulary-reference.py'
+      - 'tests/test_vocabulary_reference.py'
+      - '.github/workflows/check-vocabulary-reference.yml'
+  workflow_dispatch:
+    inputs:
+      audit_full_dump:
+        description: 'Download the ~2.9 GB compressed source and build a private audit artifact'
+        type: boolean
+        default: false
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 -m unittest discover -s tests -p test_vocabulary_reference.py
+  audit:
+    if: github.event_name == 'workflow_dispatch' && inputs.audit_full_dump
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch public reference data (no learner data)
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/pp-reference"
+          cd "$RUNNER_TEMP/pp-reference"
+          curl -fL --retry 2 --max-time 1200 -o source.jsonl.gz https://kaikki.org/dictionary/raw-wiktextract-data.jsonl.gz
+          curl -fL --retry 2 -o cefr.csv https://raw.githubusercontent.com/openlanguageprofiles/olp-en-cefrj/master/cefrj-vocabulary-profile-1.5.csv
+          curl -fL --retry 2 -o advanced.csv https://raw.githubusercontent.com/openlanguageprofiles/olp-en-cefrj/master/octanove-vocabulary-profile-c1c2-1.0.csv
+          sha256sum source.jsonl.gz cefr.csv advanced.csv > input-sha256.txt
+      - name: Compile filtered dictionary and measure coverage
+        run: |
+          set -euo pipefail
+          d="$RUNNER_TEMP/pp-reference"
+          python3 scripts/compile-vocabulary-reference.py --source "$d/source.jsonl.gz" --profile "$d/cefr.csv" --profile "$d/advanced.csv" --extra issue --extra 'take off' --extra 'pick up' --extra 'in charge of' --out "$d/candidate"
+          cp "$d/input-sha256.txt" "$d/candidate/"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vocabulary-reference-audit
+          path: ${{ runner.temp }}/pp-reference/candidate/
+          retention-days: 7
