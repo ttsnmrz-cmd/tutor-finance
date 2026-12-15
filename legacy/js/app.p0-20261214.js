@@ -4026,7 +4026,7 @@ async function showPublicHomeworkMaterial(assignment,studentId){
  const overlay=document.createElement('div');overlay.id='student-live-material';overlay.dataset.compactStudentLive='true';overlay.dataset.mode='homework';overlay.style.cssText='position:fixed;inset:0;z-index:99999;background:var(--card-bg);overflow:auto';
  const source=document.querySelector('#student-public-view .app-header[data-shared-header="1"]');
  const header=source?source.cloneNode(true):createAppHeader('student');
- const back=document.createElement('button');back.type='button';back.className='pp-student-return';back.textContent=(window.ppSharedMessage?.('portal.backArrow')??homeworkText('← Back to dashboard','← В кабинет'));back.classList.add('pp-homework-close');back.setAttribute('aria-label',(window.ppSharedMessage?.('portal.back')??homeworkText('Back to dashboard','В кабинет')));back.title=back.getAttribute('aria-label');
+ const back=document.createElement('button');back.type='button';back.className='pp-student-return';back.textContent=(window.ppSharedMessage?.('portal.back')??homeworkText('Back to dashboard','В кабинет'));back.classList.add('pp-homework-close');back.setAttribute('aria-label',(window.ppSharedMessage?.('portal.back')??homeworkText('Back to dashboard','В кабинет')));back.title=back.getAttribute('aria-label');
  let cleanup,busy=false;
  let answers=recovered,readOnly=readOnlyAssignment;
  const status=document.createElement('span');
