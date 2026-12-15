@@ -281,3 +281,9 @@ html[data-theme="dark"] .mb-builder .mb-vocab-trainer .mb-vocab-trainer-modes>bu
 #pp-vocabulary-dialog .pp-vocabulary-quick-form input{width:100%;min-width:0;box-sizing:border-box;}
 #pp-vocabulary-dialog .pp-vocabulary-quick-actions{display:flex;justify-content:flex-end;gap:8px;}
 @media(max-width:768px){#pp-vocabulary-dialog[data-vocabulary-workspace=true]:not([data-vocabulary-quick=true]){inset:auto 0 0!important;margin:0!important;width:100%!important;max-width:100%!important;height:min(78dvh,740px)!important;max-height:90dvh!important;border-radius:16px 16px 0 0!important;padding-bottom:max(14px,env(safe-area-inset-bottom))!important;}#pp-vocabulary-dialog[data-vocabulary-quick=true]{inset:auto 0 0!important;margin:0!important;width:100%!important;max-width:100%!important;height:fit-content!important;min-height:0!important;max-height:90dvh!important;border-radius:16px 16px 0 0!important;}}
+
+/* Quick add: the same UK pronunciation action as the vocabulary trainer. */
+#pp-vocabulary-dialog .pp-vocabulary-quick-pronunciation{display:grid;gap:5px;min-width:0;}
+#pp-vocabulary-dialog .pp-vocabulary-quick-ipa-row{display:flex;align-items:stretch;gap:6px;min-width:0;}
+#pp-vocabulary-dialog .pp-vocabulary-quick-ipa-row input{flex:1 1 0;min-width:0;width:0;}
+#pp-vocabulary-dialog .pp-vocabulary-quick-ipa-row .pp-vocabulary-quick-listen{display:grid!important;place-items:center;flex:0 0 42px;width:42px!important;min-width:42px!important;min-height:36px!important;padding:0!important;box-sizing:border-box;}

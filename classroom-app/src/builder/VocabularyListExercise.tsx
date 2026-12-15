@@ -9,7 +9,7 @@ import {importVocabularyWords} from './vocabularyCapture';
 type Word={word:string;ipa:string;translation:string};
 type VocabularyBlock=Block&{vocabularyWords?:Word[];wordsPerColumn?:number};
 const blank=()=>({word:'',ipa:'',translation:''});
-function speak(word:string){if(!window.speechSynthesis)return;const u=new SpeechSynthesisUtterance(word);u.lang='en-GB';const voice=speechSynthesis.getVoices().find(v=>v.lang==='en-GB');if(voice)u.voice=voice;speechSynthesis.cancel();speechSynthesis.speak(u);}
+export function speak(word:string){if(!window.speechSynthesis||typeof window.SpeechSynthesisUtterance!=='function')return;const u=new SpeechSynthesisUtterance(word);u.lang='en-GB';const voice=speechSynthesis.getVoices().find(v=>v.lang==='en-GB');if(voice)u.voice=voice;speechSynthesis.cancel();speechSynthesis.speak(u);}
 export function VocabularyListEditor({block,onChange}:{block:Block;onChange:(b:Block)=>void}){
  const b=block as VocabularyBlock,words=b.vocabularyWords?.length?b.vocabularyWords:[blank()],[bulk,setBulk]=useState(''),[bulkMode,setBulkMode]=useState(false);const ru=document.documentElement.lang==='ru';
  const latest=useRef({b,onChange});latest.current={b,onChange};
