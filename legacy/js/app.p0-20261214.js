@@ -2165,6 +2165,15 @@ function ppOpenVocabulary(initialWord,source){
  if(typeof window.mountProfiProfitVocabulary!=='function'){ppNotify((window.ppSharedMessage?.('portal.vocabularyUnavailable')??homeworkText('Vocabulary unavailable. Refresh the page.','Словарь недоступен. Обновите страницу.')));return false;}
  const dialog=document.createElement('dialog');dialog.id='pp-vocabulary-dialog';dialog.className='app-card';const selected=typeof initialWord==='string'?initialWord.trim().replace(/\s+/g,' '):'';if(selected.length>300)return false;dialog.setAttribute('aria-label',window.ppSharedMessage?.('portal.vocabulary')??homeworkText('My Vocabulary','Мой словарь'));if(document.getElementById('student-live-material'))dialog.dataset.vocabularyWorkspace='true';if(selected)dialog.dataset.vocabularyQuick='true';const host=document.createElement('div');dialog.append(host);document.body.append(dialog);
  let cleanup;dialog.addEventListener('cancel',e=>{e.preventDefault();host.querySelector('[data-vocabulary-close]')?.click();});
+ if(dialog.dataset.vocabularyWorkspace==='true'&&!selected){
+  // Native modal backdrop events target the dialog. Ignore clicks inside the
+  // panel and gestures that began inside it; use the existing dirty/busy guard.
+  const outside=e=>{const r=dialog.getBoundingClientRect();return e.target===dialog&&(e.clientX<r.left||e.clientX>=r.right||e.clientY<r.top||e.clientY>=r.bottom);};
+  let backdropDown=false;
+  dialog.addEventListener('pointerdown',e=>{backdropDown=e.button===0&&outside(e);});
+  dialog.addEventListener('pointercancel',()=>{backdropDown=false;});
+  dialog.addEventListener('click',e=>{const dismiss=backdropDown&&outside(e);backdropDown=false;if(dismiss)host.querySelector('[data-vocabulary-close]')?.click();});
+ }
  dialog.addEventListener('close',()=>{cleanup?.();dialog.remove();},{once:true});
  cleanup=window.mountProfiProfitVocabulary(host,token,supabaseClient,()=>dialog.close(),selected||undefined,selected?source:undefined);dialog.showModal();return true;
 }
