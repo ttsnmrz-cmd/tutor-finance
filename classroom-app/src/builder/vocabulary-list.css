@@ -431,3 +431,10 @@ html[data-theme="dark"] .mb-builder .mb-vocab-trainer .mb-vocab-trainer-modes>bu
 #pp-vocabulary-dialog .pp-vocabulary-v2-sense-title{font-size:15px;line-height:1.45;opacity:1;}
 #pp-vocabulary-dialog .pp-vocabulary-v2-sense-title .pp-vocabulary-v2-pos{font-size:12px;opacity:.8;}
 #pp-vocabulary-dialog .pp-vocabulary-v2-definition-text{font-size:15px;line-height:1.45;}
+
+/* Quick add is selection-only; full meaning editing is explicitly opened from My Vocabulary. */
+#pp-vocabulary-dialog .pp-vocabulary-host.pp-vocabulary-v2[data-v2-full-edit=false] .pp-vocabulary-v2-option{grid-template-columns:14px minmax(0,1fr);gap:6px;min-height:28px;}
+#pp-vocabulary-dialog .pp-vocabulary-host.pp-vocabulary-v2[data-v2-full-edit=false] .pp-vocabulary-v2-option input[type=checkbox]{appearance:auto!important;box-sizing:border-box!important;width:14px!important;min-width:14px!important;max-width:14px!important;height:14px!important;min-height:14px!important;max-height:14px!important;padding:0!important;margin:0!important;}
+#pp-vocabulary-dialog .pp-vocabulary-v2[data-v2-full-edit=false] .pp-vocabulary-v2-entry:has(.pp-vocabulary-v2-custom-input){display:flex;align-items:center;gap:6px;flex-basis:100%;}
+#pp-vocabulary-dialog .pp-vocabulary-v2[data-v2-full-edit=false] .pp-vocabulary-v2-entry:has(.pp-vocabulary-v2-custom-input) .pp-vocabulary-v2-entry-head{flex:0 0 20px;min-width:0;}
+#pp-vocabulary-dialog .pp-vocabulary-host.pp-vocabulary-v2 input.pp-vocabulary-v2-custom-input{flex:1;min-width:0;width:100%;font-weight:400!important;min-height:34px!important;padding:6px 8px!important;}

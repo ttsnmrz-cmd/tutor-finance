@@ -6,7 +6,7 @@ import type {VocabularySource} from './vocabularyCapture';
 import {blankMeaning,initialMeanings,meaningKey,readMeaningDocument,saveMeaningGroup,suggestions,wordKey,type Meaning,type MeaningDocument,type ReferenceRow,profileTranslationLanguage,displayVocabularyIpa,plainTranslation,type Suggestion} from './vocabularyMeaningModel';
 import './vocabulary-list.css';
 
-type Props={client:SupabaseClient;token:string;initialWord:string;source?:VocabularySource;lookup:(word:string,signal:AbortSignal)=>Promise<ReferenceRow[]>;onClose:()=>void;onSaved?:()=>void};
+type Props={client:SupabaseClient;token:string;initialWord:string;source?:VocabularySource;lookup:(word:string,signal:AbortSignal)=>Promise<ReferenceRow[]>;onClose:()=>void;onSaved?:()=>void;fullEdit?:boolean};
 type Draft={cards:Meaning[];chosen:Record<string,string>;dirty:boolean;ipaOverride:string|null};
 type Result={key:string;state:'loading'|'ready'|'error';rows:ReferenceRow[]};
 const fresh=():Draft=>({cards:[],chosen:Object.create(null),dirty:false,ipaOverride:null});
@@ -21,7 +21,7 @@ function IpaField({value,onChange,disabled,className}:{value:string;onChange:(va
  const [editing,setEditing]=useState(false);
  return <input className={className} aria-label={t('vocabulary.pronunciation')} placeholder="[IPA]" value={editing?value:displayVocabularyIpa(value)} maxLength={500} disabled={disabled} onFocus={()=>setEditing(true)} onBlur={()=>setEditing(false)} onChange={e=>onChange(e.target.value)}/>;
 }
-export function QuickVocabularyV2({client,token,initialWord,source,lookup,onClose,onSaved}:Props){
+export function QuickVocabularyV2({client,token,initialWord,source,lookup,onClose,onSaved,fullEdit=false}:Props){
  useLanguage();
  const [word,setWord]=useState(initialWord),key=wordKey(word);
  const [doc,setDoc]=useState<MeaningDocument|null>(null),[readAttempt,retryRead]=useState(0),[loadError,setLoadError]=useState(false);
@@ -70,8 +70,9 @@ export function QuickVocabularyV2({client,token,initialWord,source,lookup,onClos
  const complete=cards.length>0&&cards.every(c=>!!(c.translation.trim()||c.definition.trim()));
  const canSave=!!doc&&!!draft&&!!key&&!pending&&!busy&&complete&&cards.length<=50&&!duplicates;
  const ipaHint=result.key===key&&result.state==='ready'?result.rows.find(r=>r.ipa)?.ipa||'':'';
- const differentIpa=new Set(cards.map(c=>c.ipa)).size>1;
- const commonIpa=draft?.ipaOverride??(differentIpa?'':cards[0]?.ipa||ipaHint);
+ const knownIpas=[...new Set(cards.map(c=>c.ipa.trim()).filter(Boolean))];
+ const differentIpa=knownIpas.length>1;
+ const commonIpa=draft?.ipaOverride??(differentIpa?'':knownIpas[0]||ipaHint);
  function change(fn:(d:Draft)=>Draft){if(!draft||busy)return;setDrafts(old=>({...old,[key]:{...fn(old[key]),dirty:true}}));setError('');}
  function edit(id:string,field:Exclude<keyof Meaning,'id'|'sourceSenseId'>,value:string){change(d=>({...d,cards:d.cards.map(c=>c.id===id?{...c,[field]:value}:c)}));}
  function select(o:Suggestion,checked:boolean){
@@ -82,7 +83,7 @@ export function QuickVocabularyV2({client,token,initialWord,source,lookup,onClos
    return {...d,chosen:{...d.chosen,[o.key]:card.id},cards:[...d.cards,card]};
   });
  }
- function add(){if(!draft||cards.length>=50)return;const card=blankMeaning(language,draft.ipaOverride??ipaHint);change(d=>({...d,cards:[...d.cards,card]}));setEditingId(card.id);setExampleFor(null);}
+ function add(){if(!draft||cards.length>=50||!fullEdit&&cards.some(c=>c.id===editingId&&!c.translation.trim()))return;const card=blankMeaning(language,draft.ipaOverride??ipaHint);change(d=>({...d,cards:[...d.cards,card]}));setEditingId(card.id);setExampleFor(null);}
  function remove(id:string){change(d=>({...d,cards:d.cards.filter(c=>c.id!==id),chosen:Object.fromEntries(Object.entries(d.chosen).filter(([,v])=>v!==id))}));if(editingId===id)setEditingId(null);}
  function close(){if(saving.current)return;if(dirty&&!confirm(t('common.closeUnsaved')))return;onClose();}
  useEffect(()=>{if(!dirty&&!busy)return;const warn=(e:BeforeUnloadEvent)=>{e.preventDefault();e.returnValue='';};window.addEventListener('beforeunload',warn);return()=>window.removeEventListener('beforeunload',warn);},[dirty,busy]);
@@ -94,7 +95,7 @@ export function QuickVocabularyV2({client,token,initialWord,source,lookup,onClos
   catch{if(mounted.current)setError(t('vocabulary.saveUnconfirmed'));}
   finally{saving.current=false;if(mounted.current)setBusy(false);}
  }
- return <section className="mb-builder pp-vocabulary-host pp-vocabulary-quick-form pp-vocabulary-v2" data-vocabulary-mode="quick">
+ return <section className="mb-builder pp-vocabulary-host pp-vocabulary-quick-form pp-vocabulary-v2" data-vocabulary-mode="quick" data-v2-full-edit={fullEdit}>
  <header className="pp-vocabulary-heading pp-vocabulary-compact-header"><div className="pp-vocabulary-top-row"><h2>{t('vocabulary.addWord')}</h2><div className="pp-vocabulary-title-actions"><button data-vocabulary-close type="button" disabled={busy} onClick={close} aria-label={t('guide.closeLabel')}>×</button></div></div></header>
  {!doc?(loadError?<><p role="alert">{t('vocabulary.loadFailed')}</p><button type="button" onClick={()=>retryRead(n=>n+1)}>{t('common.retry')}</button></>:<p role="status">{t('common.loading')}</p>):<form onSubmit={e=>{e.preventDefault();void save();}} onKeyDown={e=>{if(e.key==='Enter'&&(e.nativeEvent.isComposing||e.nativeEvent.keyCode===229||pending))e.preventDefault();}}>
   <div className="pp-vocabulary-v2-top-fields"><label><span className="pp-vocabulary-v2-sr-only">{t('vocabulary.word')}</span><input data-v2-word aria-label={t('vocabulary.word')} placeholder={t('vocabulary.word')} autoFocus value={word} maxLength={300} disabled={busy} onChange={e=>{const next=e.target.value;if(wordKey(next)!==key){setResult({key:wordKey(next),state:'loading',rows:[]});setEditingId(null);setExampleFor(null);}setWord(next);setError('');}}/></label>
@@ -110,13 +111,14 @@ export function QuickVocabularyV2({client,token,initialWord,source,lookup,onClos
    const m=c??o!.meaning,expanded=!!c&&editingId===c.id,context=o?.context??'',title=plainTranslation(m.translation)||m.definition||context||t('vocabulary.ownMeaning');
    return <div key={entryKey} className={'pp-vocabulary-v2-entry'+(expanded?' pp-vocabulary-v2-option-wide':'')} data-v2-selected={!!c}>
     <div className="pp-vocabulary-v2-entry-head"><label className="pp-vocabulary-v2-option"><input type="checkbox" aria-label={title} checked={!!c} disabled={busy||!draft||!c&&cards.length>=50} onChange={e=>{if(c)remove(c.id);else if(o)select(o,e.target.checked);}}/><span>{!expanded&&<><strong className={m.translation?'pp-vocabulary-v2-translation-text':'pp-vocabulary-v2-definition-text'}>{title}</strong>{m.translation&&m.definition&&m.definition!==gloss&&<span className="pp-vocabulary-v2-definition-text"><em>{m.definition}</em></span>}{m.example&&<span className="pp-vocabulary-v2-example-text"><ExampleText example={m.example} word={word}/></span>}</>}</span></label>
-    {c&&<button type="button" className="pp-vocabulary-v2-edit" data-v2-edit aria-expanded={expanded} disabled={busy} title={t(expanded?'common.done':'common.edit')} aria-label={t(expanded?'common.done':'common.edit')+': '+title} onClick={()=>{if(!expanded&&o&&!draft?.chosen[o.key])change(d=>({...d,chosen:{...d.chosen,[o.key]:c.id}}));setEditingId(expanded?null:c.id);setExampleFor(null);}}>{expanded?'✓':<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z"/></svg>}</button>}</div>
-    {c&&expanded&&<fieldset className="pp-vocabulary-v2-card"><legend className="pp-vocabulary-v2-sr-only">{t('vocabulary.meaning')}</legend><div className="pp-vocabulary-v2-card-grid"><input data-v2-translation aria-label={t('vocabulary.translation')} placeholder={t('vocabulary.translation')} value={c.translation} maxLength={500} disabled={busy} onChange={e=>edit(c.id,'translation',e.target.value)}/><textarea data-v2-definition aria-label={t('vocabulary.englishDefinition')} placeholder={t('vocabulary.englishDefinition')} rows={Math.min(4,Math.max(1,Math.ceil(c.definition.length/30)))} value={c.definition} maxLength={2000} disabled={busy} onChange={e=>edit(c.id,'definition',e.target.value)}/>{differentIpa&&<IpaField className="pp-vocabulary-v2-meaning-ipa" value={c.ipa} disabled={busy} onChange={value=>edit(c.id,'ipa',value)}/>}
+    {fullEdit&&c&&<button type="button" className="pp-vocabulary-v2-edit" data-v2-edit aria-expanded={expanded} disabled={busy} title={t(expanded?'common.done':'common.edit')} aria-label={t(expanded?'common.done':'common.edit')+': '+title} onClick={()=>{if(!expanded&&o&&!draft?.chosen[o.key])change(d=>({...d,chosen:{...d.chosen,[o.key]:c.id}}));setEditingId(expanded?null:c.id);setExampleFor(null);}}>{expanded?'✓':<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z"/></svg>}</button>}</div>
+    {!fullEdit&&c&&expanded&&<input className="pp-vocabulary-v2-custom-input" data-v2-translation autoFocus aria-label={t('vocabulary.translation')} placeholder={t('vocabulary.translation')} value={c.translation} maxLength={500} disabled={busy} onChange={e=>edit(c.id,'translation',e.target.value)}/>}
+    {fullEdit&&c&&expanded&&<fieldset className="pp-vocabulary-v2-card"><legend className="pp-vocabulary-v2-sr-only">{t('vocabulary.meaning')}</legend><div className="pp-vocabulary-v2-card-grid"><input data-v2-translation aria-label={t('vocabulary.translation')} placeholder={t('vocabulary.translation')} value={c.translation} maxLength={500} disabled={busy} onChange={e=>edit(c.id,'translation',e.target.value)}/><textarea data-v2-definition aria-label={t('vocabulary.englishDefinition')} placeholder={t('vocabulary.englishDefinition')} rows={Math.min(4,Math.max(1,Math.ceil(c.definition.length/30)))} value={c.definition} maxLength={2000} disabled={busy} onChange={e=>edit(c.id,'definition',e.target.value)}/>{differentIpa&&<IpaField className="pp-vocabulary-v2-meaning-ipa" value={c.ipa} disabled={busy} onChange={value=>edit(c.id,'ipa',value)}/>}
     {c.example||exampleFor===c.id?<textarea className="pp-vocabulary-v2-example" aria-label={t('vocabulary.example')} placeholder={t('vocabulary.example')} rows={Math.min(3,Math.max(1,Math.ceil(c.example.length/45)))} value={c.example} maxLength={2000} disabled={busy} onChange={e=>edit(c.id,'example',e.target.value)}/>:<button type="button" className="pp-vocabulary-v2-add-example" disabled={busy} onClick={()=>setExampleFor(c.id)}>+ {t('vocabulary.example')}</button>}</div></fieldset>}
    </div>;
   })}</div></div>;
  })}</section>)}{remaining>0&&!showAll&&<button type="button" className="pp-vocabulary-v2-more" onClick={()=>setShowAll(true)}>{t('vocabulary.moreMeanings')} ({remaining})</button>}</div>}
-  <button type="button" className="pp-vocabulary-v2-custom" disabled={busy||!draft||cards.length>=50} onClick={add}>+ {t('vocabulary.ownMeaning')}</button>
+  <button type="button" className="pp-vocabulary-v2-custom" disabled={busy||!draft||cards.length>=50||!fullEdit&&cards.some(c=>c.id===editingId&&!c.translation.trim())} onClick={add}>+ {t('vocabulary.ownMeaning')}</button>
   {key&&!pending&&!complete&&<small className="pp-vocabulary-v2-selection-hint" role="status">{t('vocabulary.chooseMeanings')} · {t('vocabulary.addTranslationHint')}</small>}
   {duplicates&&<p role="alert">{t('vocabulary.duplicateMeanings')}</p>}
   {error&&<p role="alert" className="pp-vocabulary-error">{error}</p>}
