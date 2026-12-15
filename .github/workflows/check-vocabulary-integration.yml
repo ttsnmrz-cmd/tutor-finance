@@ -1,0 +1,45 @@
+name: Vocabulary V1 real corpus integration
+on:
+  pull_request:
+    branches: [refactor-modules]
+    paths:
+      - 'classroom-app/**'
+      - 'scripts/verify-vocabulary-reference-v2.py'
+      - '.github/workflows/check-vocabulary-integration.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  integration:
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'staging/vocabulary-v1-integrated-20261215'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: vocabulary-reference-audit
+          run-id: 49585856604
+          github-token: ${{ github.token }}
+          path: classroom-app/tests/staging/reference-v2
+      - run: python3 scripts/verify-vocabulary-reference-v2.py --directory classroom-app/tests/staging/reference-v2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: corepack enable && corepack prepare pnpm@10.29.3 --activate
+      - run: cd classroom-app && pnpm install --frozen-lockfile
+      - name: Real static corpus with synthetic personal RPCs
+        run: |
+          set -euo pipefail
+          cd classroom-app
+          pnpm exec vite --host 127.0.0.1 --port 8769 --strictPort >/tmp/vocabulary-vite.log 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          for i in {1..30}; do
+            if curl -fsS http://127.0.0.1:8769/tests/staging/integrated-vocabulary-v2.fixture.html >/dev/null; then break; fi
+            sleep 1
+          done
+          chrome=$(command -v google-chrome || command -v chromium)
+          "$chrome" --headless=new --no-sandbox --disable-dev-shm-usage --virtual-time-budget=40000 --dump-dom 'http://127.0.0.1:8769/tests/staging/integrated-vocabulary-v2.fixture.html?real=1' > /tmp/real-corpus.html
+          grep -oE '<output id="result">[^<]*</output>' /tmp/real-corpus.html
+          grep -q '<output id="result">PASS integrated vocabulary real corpus' /tmp/real-corpus.html
