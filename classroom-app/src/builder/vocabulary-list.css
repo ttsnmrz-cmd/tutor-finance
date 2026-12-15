@@ -382,3 +382,13 @@ html[data-theme="dark"] .mb-builder .mb-vocab-trainer .mb-vocab-trainer-modes>bu
 #pp-vocabulary-dialog .pp-vocabulary-v2-list .pp-vocabulary-v2-word-icon{display:grid!important;place-items:center;flex:none;width:36px!important;min-width:36px!important;max-width:36px!important;height:36px!important;min-height:36px!important;padding:0!important;}
 #pp-vocabulary-dialog .pp-vocabulary-v2-list .pp-vocabulary-v2-word-icon svg{flex:none;}
 @media(max-width:600px){#pp-vocabulary-dialog .pp-vocabulary-v2-list .pp-vocabulary-group-practice{max-width:92px!important;}}
+
+/* Outrank the legacy host button:not(...) rule, regardless of stylesheet order.
+   Keep the icon full-size within a compact target; legacy padding shrank the SVG. */
+#pp-vocabulary-dialog .pp-vocabulary-host.pp-vocabulary-v2-list button.pp-vocabulary-group-name:not(.mb-vocab-flashcard-prompt){font-weight:400!important;padding:3px 4px!important;}
+#pp-vocabulary-dialog .pp-vocabulary-host.pp-vocabulary-v2-list button.pp-vocabulary-group-practice:not(.mb-vocab-flashcard-prompt){font-weight:400!important;padding:4px 7px!important;}
+#pp-vocabulary-dialog .pp-vocabulary-host.pp-vocabulary-v2-list .pp-vocabulary-v2-controls>button:not(.primary):not(.mb-vocab-flashcard-prompt){font-weight:400!important;}
+#pp-vocabulary-dialog .pp-vocabulary-host :is(button.pp-vocabulary-v2-edit,button.pp-vocabulary-v2-word-icon):not(.mb-vocab-flashcard-prompt){display:grid!important;place-items:center;box-sizing:border-box!important;width:36px!important;min-width:36px!important;max-width:36px!important;height:36px!important;min-height:36px!important;max-height:36px!important;padding:0!important;gap:0!important;flex:0 0 36px!important;}
+#pp-vocabulary-dialog .pp-vocabulary-host :is(.pp-vocabulary-v2-edit,.pp-vocabulary-v2-word-icon)>svg{width:24px!important;height:24px!important;min-width:24px!important;min-height:24px!important;max-width:24px!important;max-height:24px!important;display:block;flex:none;}
+#pp-vocabulary-dialog .pp-vocabulary-host.pp-vocabulary-v2 .pp-vocabulary-pos-group h3,#pp-vocabulary-dialog .pp-vocabulary-host.pp-vocabulary-v2 .pp-vocabulary-v2-entry .pp-vocabulary-v2-option,#pp-vocabulary-dialog .pp-vocabulary-host.pp-vocabulary-v2 .pp-vocabulary-v2-entry .pp-vocabulary-v2-option strong{font-weight:400!important;}
+#pp-vocabulary-dialog .pp-vocabulary-host.pp-vocabulary-v2 .pp-vocabulary-v2-entry .pp-vocabulary-v2-card-grid :is(input,textarea){font-weight:400!important;}
