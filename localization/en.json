@@ -885,5 +885,6 @@
   "vocabulary.partOfSpeech": "Part of speech",
   "vocabulary.ownMeaning": "Own meaning",
   "vocabulary.duplicateMeanings": "Duplicate meanings. Edit or remove duplicates.",
-  "vocabulary.otherDrafts": "Save this expression and discard unsaved drafts for other expressions?"
+  "vocabulary.otherDrafts": "Save this expression and discard unsaved drafts for other expressions?",
+  "vocabulary.bulkProtected": "Skip {count} words that already have separate meanings? Edit them individually to protect your saved meanings."
 }

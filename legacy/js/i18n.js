@@ -888,7 +888,8 @@
       "vocabulary.partOfSpeech": "Part of speech",
       "vocabulary.ownMeaning": "Own meaning",
       "vocabulary.duplicateMeanings": "Duplicate meanings. Edit or remove duplicates.",
-      "vocabulary.otherDrafts": "Save this expression and discard unsaved drafts for other expressions?"
+      "vocabulary.otherDrafts": "Save this expression and discard unsaved drafts for other expressions?",
+      "vocabulary.bulkProtected": "Skip {count} words that already have separate meanings? Edit them individually to protect your saved meanings."
     },
     "ru": {
       "navigation.dashboard": "Главная",
@@ -1777,7 +1778,8 @@
       "vocabulary.partOfSpeech": "Часть речи",
       "vocabulary.ownMeaning": "Свой вариант",
       "vocabulary.duplicateMeanings": "Повторяющиеся значения. Измените или удалите дубликаты.",
-      "vocabulary.otherDrafts": "Сохранить это выражение и закрыть несохранённые черновики других выражений?"
+      "vocabulary.otherDrafts": "Сохранить это выражение и закрыть несохранённые черновики других выражений?",
+      "vocabulary.bulkProtected": "Пропустить слова с отдельными значениями ({count})? Их можно изменить отдельно, чтобы сохранить все значения."
     },
     "pl": {
       "navigation.dashboard": "Pulpit",
@@ -2666,7 +2668,8 @@
       "vocabulary.partOfSpeech": "Część mowy",
       "vocabulary.ownMeaning": "Własne znaczenie",
       "vocabulary.duplicateMeanings": "Powtarzające się znaczenia. Zmień lub usuń duplikaty.",
-      "vocabulary.otherDrafts": "Zapisać to wyrażenie i odrzucić niezapisane wersje innych wyrażeń?"
+      "vocabulary.otherDrafts": "Zapisać to wyrażenie i odrzucić niezapisane wersje innych wyrażeń?",
+      "vocabulary.bulkProtected": "Pominąć słowa z osobnymi znaczeniami ({count})? Edytuj je osobno, aby zachować znaczenia."
     }
   };
   // END GENERATED SHARED MESSAGES

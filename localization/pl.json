@@ -885,5 +885,6 @@
   "vocabulary.partOfSpeech": "Część mowy",
   "vocabulary.ownMeaning": "Własne znaczenie",
   "vocabulary.duplicateMeanings": "Powtarzające się znaczenia. Zmień lub usuń duplikaty.",
-  "vocabulary.otherDrafts": "Zapisać to wyrażenie i odrzucić niezapisane wersje innych wyrażeń?"
+  "vocabulary.otherDrafts": "Zapisać to wyrażenie i odrzucić niezapisane wersje innych wyrażeń?",
+  "vocabulary.bulkProtected": "Pominąć słowa z osobnymi znaczeniami ({count})? Edytuj je osobno, aby zachować znaczenia."
 }
