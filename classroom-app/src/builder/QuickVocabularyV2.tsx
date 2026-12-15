@@ -6,11 +6,11 @@ import type {VocabularySource} from './vocabularyCapture';
 import {blankMeaning,initialMeanings,meaningKey,readMeaningDocument,saveMeaningGroup,suggestions,wordKey,type Meaning,type MeaningDocument,type ReferenceRow,type TranslationLanguage,type Suggestion} from './vocabularyMeaningModel';
 import './vocabulary-list.css';
 
-type Props={client:SupabaseClient;token:string;initialWord:string;source?:VocabularySource;lookup:(word:string,signal:AbortSignal)=>Promise<ReferenceRow[]>;onClose:()=>void};
+type Props={client:SupabaseClient;token:string;initialWord:string;source?:VocabularySource;lookup:(word:string,signal:AbortSignal)=>Promise<ReferenceRow[]>;onClose:()=>void;onSaved?:()=>void};
 type Draft={cards:Meaning[];chosen:Record<string,string>;dirty:boolean;ipaOverride:string|null};
 type Result={key:string;state:'loading'|'ready'|'error';rows:ReferenceRow[]};
 const fresh=():Draft=>({cards:[],chosen:Object.create(null),dirty:false,ipaOverride:null});
-export function QuickVocabularyV2({client,token,initialWord,source,lookup,onClose}:Props){
+export function QuickVocabularyV2({client,token,initialWord,source,lookup,onClose,onSaved}:Props){
  const locale=useLanguage(),[language,setLanguage]=useState<TranslationLanguage>(locale==='pl'?'pl':locale==='ru'?'ru':'en');
  const [word,setWord]=useState(initialWord),key=wordKey(word);
  const [doc,setDoc]=useState<MeaningDocument|null>(null),[readAttempt,retryRead]=useState(0),[loadError,setLoadError]=useState(false);
@@ -61,7 +61,7 @@ export function QuickVocabularyV2({client,token,initialWord,source,lookup,onClos
   if(!canSave||!doc||saving.current)return;
   if(Object.entries(drafts).some(([k,d])=>k!==key&&d.dirty)&&!confirm(t('vocabulary.otherDrafts')))return;
   saving.current=true;setBusy(true);setError('');
-  try{await saveMeaningGroup(client,token,word,cards,doc.revision,source);if(mounted.current)onClose();}
+  try{await saveMeaningGroup(client,token,word,cards,doc.revision,source);if(mounted.current)(onSaved??onClose)();}
   catch{if(mounted.current)setError(t('vocabulary.saveUnconfirmed'));}
   finally{saving.current=false;if(mounted.current)setBusy(false);}
  }
