@@ -91,3 +91,34 @@ export async function saveMeaningGroup(client:SupabaseClient,token:string,word:s
  if(data===null||!Number.isSafeInteger(Number(data))||Number(data)<revision)throw Error('Save not confirmed');
  return Number(data);
 }
+
+/** Explicit deletion is separate from quick-add save; no accidental empty group. */
+export async function deleteMeaningGroup(client:SupabaseClient,token:string,word:string,revision:number){
+ if(!word.trim()||!Number.isSafeInteger(revision)||revision<0)throw Error('Invalid deletion');
+ const {data,error}=await client.rpc('save_secure_student_vocabulary_meanings',{p_access_token:token,p_word:word,p_meanings:[],p_expected_revision:revision,p_source_kind:null,p_source_ref:null,p_snapshot_id:null});
+ if(error)throw error;
+ if(data===null||!Number.isSafeInteger(Number(data))||Number(data)<=revision)throw Error('Delete not confirmed');
+ return Number(data);
+}
+/** Keep the old bulk-import contract for simple cards. Never modify a rich projection. */
+export function mergeLegacyBulk(doc:MeaningDocument,incoming:LegacyWord[]){
+ const words=doc.words.map(w=>({...w})),positions=new Map(words.map((w,i)=>[wordKey(w.word),i]));
+ let protectedWords=0;const skipped=new Set<string>();
+ for(const w of incoming){
+  const k=wordKey(w.word);if(!k||w.word.length>300||w.ipa.length>500||w.translation.length>500)throw Error('Invalid bulk entry');
+  if(Object.hasOwn(doc.meaningGroups,k)){if(!skipped.has(k)){skipped.add(k);protectedWords++;}continue;}
+  const i=positions.get(k);
+  if(i===undefined){positions.set(k,words.length);words.push({...w});}
+  else{const old=words[i];words[i]={...old,ipa:old.ipa||w.ipa,translation:old.translation||w.translation};}
+ }
+ if(words.length>1000)throw Error('Vocabulary limit');
+ return {words,protectedWords};
+}
+export async function saveLegacyBulk(client:SupabaseClient,token:string,doc:MeaningDocument,incoming:LegacyWord[]){
+ const result=mergeLegacyBulk(doc,incoming);
+ if(JSON.stringify(result.words)===JSON.stringify(doc.words))return {...result,revision:doc.revision};
+ const {data,error}=await client.rpc('save_secure_student_vocabulary',{p_access_token:token,p_words:result.words,p_expected_revision:doc.revision});
+ if(error)throw error;
+ if(data===null||!Number.isSafeInteger(Number(data))||Number(data)<=doc.revision)throw Error('Save not confirmed');
+ return {...result,revision:Number(data)};
+}
