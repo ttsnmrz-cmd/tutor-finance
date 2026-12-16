@@ -1,0 +1,602 @@
+{
+  "schema": "profiprofit-diagnostic",
+  "version": 1,
+  "test": {
+    "title": "Polski B1 · Razem wracamy do zasad",
+    "language": "pl",
+    "explanationLanguage": "pl",
+    "catalogId": "polish-acceptance-2026",
+    "difficultyId": "B1",
+    "topics": [
+      {
+        "id": "past",
+        "number": "1",
+        "title": "Czas przeszły",
+        "rule": "Końcówkę czasu przeszłego dobiera się do osoby i rodzaju podmiotu.",
+        "example": "Ona czytała, a on czytał.",
+        "source": "Autorski materiał syntetyczny do przyjęcia staging"
+      },
+      {
+        "id": "destination",
+        "number": "2",
+        "title": "Przyimki kierunku do i na",
+        "rule": "Używamy do m.in. z nazwami budynków, a na z nazwami wydarzeń i niektórych miejsc.",
+        "example": "Idziemy do kina, a jutro na koncert.",
+        "source": "Autorski materiał syntetyczny do przyjęcia staging"
+      },
+      {
+        "id": "agreement",
+        "number": "3",
+        "title": "Zgodność rodzaju przymiotnika",
+        "rule": "Przymiotnik ma ten sam rodzaj co określany rzeczownik.",
+        "example": "nowa torba, nowy plecak",
+        "source": "Autorski materiał syntetyczny do przyjęcia staging"
+      },
+      {
+        "id": "instrumental",
+        "number": "4",
+        "title": "Narzędnik po interesować się",
+        "rule": "Czasownik interesować się łączy się z narzędnikiem.",
+        "example": "Interesuję się muzyką.",
+        "source": "Autorski materiał syntetyczny do przyjęcia staging"
+      },
+      {
+        "id": "diacritics",
+        "number": "5",
+        "title": "Polskie znaki diakrytyczne",
+        "rule": "Litery ł i l oraz ó i o zapisują różne formy wyrazów.",
+        "example": "Piszemy wróciła, a nie wrocila.",
+        "source": "Autorski materiał syntetyczny do przyjęcia staging"
+      }
+    ],
+    "exercises": [
+      {
+        "id": "exercise-I",
+        "number": "I",
+        "prompt": "Zapisz czasowniki w czasie przeszłym.",
+        "topicIds": [
+          "past"
+        ],
+        "sentences": [
+          {
+            "number": "I.1",
+            "prompt": "Wczoraj moja siostra __ (ugotować) zupę."
+          },
+          {
+            "number": "I.2",
+            "prompt": "Moja koleżanka przez godzinę __ (czytać) gazetę."
+          },
+          {
+            "number": "I.3",
+            "prompt": "Mój brat rano __ (naprawić) rower."
+          },
+          {
+            "number": "I.4",
+            "prompt": "Moja sąsiadka __ (upiec) ciasto w niedzielę."
+          },
+          {
+            "number": "I.5",
+            "prompt": "W zeszłym tygodniu mój dziadek __ (kupić) radio."
+          },
+          {
+            "number": "I.6",
+            "prompt": "Po obiedzie mój tata __ (obejrzeć) film."
+          },
+          {
+            "number": "I.7",
+            "prompt": "Moja mama __ (otworzyć) dwa okna."
+          },
+          {
+            "number": "I.8",
+            "prompt": "Mój kolega wieczorem __ (wysłać) list."
+          }
+        ],
+        "units": [
+          {
+            "id": "gap-I.1",
+            "number": "I.1",
+            "prompt": "Wczoraj moja siostra __ (ugotować) zupę.",
+            "kind": "text",
+            "key": {
+              "provenance": "teacher-verified",
+              "accepted": [
+                "ugotowała"
+              ],
+              "caseSensitive": false,
+              "ignorePunctuation": false,
+              "ignoreDiacritics": false
+            }
+          },
+          {
+            "id": "gap-I.2",
+            "number": "I.2",
+            "prompt": "Moja koleżanka przez godzinę __ (czytać) gazetę.",
+            "kind": "text",
+            "key": {
+              "provenance": "teacher-verified",
+              "accepted": [
+                "czytała"
+              ],
+              "caseSensitive": false,
+              "ignorePunctuation": false,
+              "ignoreDiacritics": false
+            }
+          },
+          {
+            "id": "gap-I.3",
+            "number": "I.3",
+            "prompt": "Mój brat rano __ (naprawić) rower.",
+            "kind": "text",
+            "key": {
+              "provenance": "teacher-verified",
+              "accepted": [
+                "naprawił"
+              ],
+              "caseSensitive": false,
+              "ignorePunctuation": false,
+              "ignoreDiacritics": false
+            }
+          },
+          {
+            "id": "gap-I.4",
+            "number": "I.4",
+            "prompt": "Moja sąsiadka __ (upiec) ciasto w niedzielę.",
+            "kind": "text",
+            "key": {
+              "provenance": "teacher-verified",
+              "accepted": [
+                "upiekła"
+              ],
+              "caseSensitive": false,
+              "ignorePunctuation": false,
+              "ignoreDiacritics": false
+            }
+          },
+          {
+            "id": "gap-I.5",
+            "number": "I.5",
+            "prompt": "W zeszłym tygodniu mój dziadek __ (kupić) radio.",
+            "kind": "text",
+            "key": {
+              "provenance": "teacher-verified",
+              "accepted": [
+                "kupił"
+              ],
+              "caseSensitive": false,
+              "ignorePunctuation": false,
+              "ignoreDiacritics": false
+            }
+          },
+          {
+            "id": "gap-I.6",
+            "number": "I.6",
+            "prompt": "Po obiedzie mój tata __ (obejrzeć) film.",
+            "kind": "text",
+            "key": {
+              "provenance": "teacher-verified",
+              "accepted": [
+                "obejrzał"
+              ],
+              "caseSensitive": false,
+              "ignorePunctuation": false,
+              "ignoreDiacritics": false
+            }
+          },
+          {
+            "id": "gap-I.7",
+            "number": "I.7",
+            "prompt": "Moja mama __ (otworzyć) dwa okna.",
+            "kind": "text",
+            "key": {
+              "provenance": "teacher-verified",
+              "accepted": [
+                "otworzyła"
+              ],
+              "caseSensitive": false,
+              "ignorePunctuation": false,
+              "ignoreDiacritics": false
+            }
+          },
+          {
+            "id": "gap-I.8",
+            "number": "I.8",
+            "prompt": "Mój kolega wieczorem __ (wysłać) list.",
+            "kind": "text",
+            "key": {
+              "provenance": "teacher-verified",
+              "accepted": [
+                "wysłał"
+              ],
+              "caseSensitive": false,
+              "ignorePunctuation": false,
+              "ignoreDiacritics": false
+            }
+          }
+        ]
+      },
+      {
+        "id": "exercise-II",
+        "number": "II",
+        "prompt": "Uzupełnij zdania. W nawiasie podano wyraz lub wybór, gdy jest potrzebny.",
+        "topicIds": [
+          "past"
+        ],
+        "sentences": [
+          {
+            "number": "II.1",
+            "prompt": "Po szkole idę __ biblioteki (do / na).",
+            "topicIds": [
+              "destination"
+            ]
+          },
+          {
+            "number": "II.2",
+            "prompt": "To __ (mały) torba.",
+            "topicIds": [
+              "agreement"
+            ]
+          },
+          {
+            "number": "II.3",
+            "prompt": "Interesuję się __ (muzyka).",
+            "topicIds": [
+              "instrumental"
+            ]
+          },
+          {
+            "number": "II.4",
+            "prompt": "W sobotę idziemy __ koncert (do / na).",
+            "topicIds": [
+              "destination"
+            ]
+          },
+          {
+            "number": "II.5",
+            "prompt": "W szafie stoi __ (nowy) lustro.",
+            "topicIds": [
+              "agreement"
+            ]
+          },
+          {
+            "number": "II.6",
+            "prompt": "Moja siostra interesuje się __ (historia).",
+            "topicIds": [
+              "instrumental"
+            ]
+          },
+          {
+            "number": "II.7",
+            "prompt": "Wczoraj moja ciocia __ (przyjechać) pociągiem."
+          },
+          {
+            "number": "II.8",
+            "prompt": "Wieczorem pójdę __ kina (do / na).",
+            "topicIds": [
+              "destination"
+            ]
+          }
+        ],
+        "units": [
+          {
+            "id": "gap-II.1",
+            "number": "II.1",
+            "prompt": "Po szkole idę __ biblioteki (do / na).",
+            "kind": "text",
+            "key": {
+              "provenance": "teacher-verified",
+              "accepted": [
+                "do"
+              ],
+              "caseSensitive": false,
+              "ignorePunctuation": false,
+              "ignoreDiacritics": false
+            }
+          },
+          {
+            "id": "gap-II.2",
+            "number": "II.2",
+            "prompt": "To __ (mały) torba.",
+            "kind": "text",
+            "key": {
+              "provenance": "teacher-verified",
+              "accepted": [
+                "mała"
+              ],
+              "caseSensitive": false,
+              "ignorePunctuation": false,
+              "ignoreDiacritics": false
+            }
+          },
+          {
+            "id": "gap-II.3",
+            "number": "II.3",
+            "prompt": "Interesuję się __ (muzyka).",
+            "kind": "text",
+            "key": {
+              "provenance": "teacher-verified",
+              "accepted": [
+                "muzyką"
+              ],
+              "caseSensitive": false,
+              "ignorePunctuation": false,
+              "ignoreDiacritics": false
+            }
+          },
+          {
+            "id": "gap-II.4",
+            "number": "II.4",
+            "prompt": "W sobotę idziemy __ koncert (do / na).",
+            "kind": "text",
+            "key": {
+              "provenance": "teacher-verified",
+              "accepted": [
+                "na"
+              ],
+              "caseSensitive": false,
+              "ignorePunctuation": false,
+              "ignoreDiacritics": false
+            }
+          },
+          {
+            "id": "gap-II.5",
+            "number": "II.5",
+            "prompt": "W szafie stoi __ (nowy) lustro.",
+            "kind": "text",
+            "key": {
+              "provenance": "teacher-verified",
+              "accepted": [
+                "nowe"
+              ],
+              "caseSensitive": false,
+              "ignorePunctuation": false,
+              "ignoreDiacritics": false
+            }
+          },
+          {
+            "id": "gap-II.6",
+            "number": "II.6",
+            "prompt": "Moja siostra interesuje się __ (historia).",
+            "kind": "text",
+            "key": {
+              "provenance": "teacher-verified",
+              "accepted": [
+                "historią"
+              ],
+              "caseSensitive": false,
+              "ignorePunctuation": false,
+              "ignoreDiacritics": false
+            }
+          },
+          {
+            "id": "gap-II.7",
+            "number": "II.7",
+            "prompt": "Wczoraj moja ciocia __ (przyjechać) pociągiem.",
+            "kind": "text",
+            "key": {
+              "provenance": "teacher-verified",
+              "accepted": [
+                "przyjechała"
+              ],
+              "caseSensitive": false,
+              "ignorePunctuation": false,
+              "ignoreDiacritics": false
+            }
+          },
+          {
+            "id": "gap-II.8",
+            "number": "II.8",
+            "prompt": "Wieczorem pójdę __ kina (do / na).",
+            "kind": "text",
+            "key": {
+              "provenance": "teacher-verified",
+              "accepted": [
+                "do"
+              ],
+              "caseSensitive": false,
+              "ignorePunctuation": false,
+              "ignoreDiacritics": false
+            }
+          }
+        ]
+      },
+      {
+        "id": "exercise-III",
+        "number": "III",
+        "prompt": "Zapisz czasowniki w czasie przeszłym. Zwróć uwagę na polskie znaki.",
+        "topicIds": [
+          "past"
+        ],
+        "sentences": [
+          {
+            "number": "III.1",
+            "prompt": "Wczoraj moja siostra __ (wejść) do sali, __ (uczyć się) i __ (wrócić) przed kolacją."
+          },
+          {
+            "number": "III.2",
+            "prompt": "Moja babcia __ (zrobić) herbatę."
+          },
+          {
+            "number": "III.3",
+            "prompt": "Mój wujek rano __ (wstać) o szóstej."
+          },
+          {
+            "number": "III.4",
+            "prompt": "Moja koleżanka __ (znaleźć) klucz pod stołem."
+          },
+          {
+            "number": "III.5",
+            "prompt": "Moja ciocia __ (położyć) gazetę na biurku."
+          },
+          {
+            "number": "III.6",
+            "prompt": "Mój sąsiad __ (zamknąć) bramę."
+          },
+          {
+            "number": "III.7",
+            "prompt": "Mój brat __ (włączyć) światło."
+          },
+          {
+            "number": "III.8",
+            "prompt": "Moja koleżanka __ (wziąć) parasol."
+          }
+        ],
+        "units": [
+          {
+            "id": "gap-III.1a",
+            "number": "III.1a",
+            "prompt": "wejść",
+            "kind": "text",
+            "key": {
+              "provenance": "teacher-verified",
+              "accepted": [
+                "weszła"
+              ],
+              "caseSensitive": false,
+              "ignorePunctuation": false,
+              "ignoreDiacritics": false
+            }
+          },
+          {
+            "id": "gap-III.1b",
+            "number": "III.1b",
+            "prompt": "uczyć się",
+            "kind": "text",
+            "topicIds": [
+              "past",
+              "diacritics"
+            ],
+            "key": {
+              "provenance": "teacher-verified",
+              "accepted": [
+                "uczyła się"
+              ],
+              "caseSensitive": false,
+              "ignorePunctuation": false,
+              "ignoreDiacritics": false
+            }
+          },
+          {
+            "id": "gap-III.1c",
+            "number": "III.1c",
+            "prompt": "wrócić",
+            "kind": "text",
+            "key": {
+              "provenance": "teacher-verified",
+              "accepted": [
+                "wróciła"
+              ],
+              "caseSensitive": false,
+              "ignorePunctuation": false,
+              "ignoreDiacritics": false
+            }
+          },
+          {
+            "id": "gap-III.2",
+            "number": "III.2",
+            "prompt": "Moja babcia __ (zrobić) herbatę.",
+            "kind": "text",
+            "key": {
+              "provenance": "teacher-verified",
+              "accepted": [
+                "zrobiła"
+              ],
+              "caseSensitive": false,
+              "ignorePunctuation": false,
+              "ignoreDiacritics": false
+            }
+          },
+          {
+            "id": "gap-III.3",
+            "number": "III.3",
+            "prompt": "Mój wujek rano __ (wstać) o szóstej.",
+            "kind": "text",
+            "key": {
+              "provenance": "teacher-verified",
+              "accepted": [
+                "wstał"
+              ],
+              "caseSensitive": false,
+              "ignorePunctuation": false,
+              "ignoreDiacritics": false
+            }
+          },
+          {
+            "id": "gap-III.4",
+            "number": "III.4",
+            "prompt": "Moja koleżanka __ (znaleźć) klucz pod stołem.",
+            "kind": "text",
+            "key": {
+              "provenance": "teacher-verified",
+              "accepted": [
+                "znalazła"
+              ],
+              "caseSensitive": false,
+              "ignorePunctuation": false,
+              "ignoreDiacritics": false
+            }
+          },
+          {
+            "id": "gap-III.5",
+            "number": "III.5",
+            "prompt": "Moja ciocia __ (położyć) gazetę na biurku.",
+            "kind": "text",
+            "key": {
+              "provenance": "teacher-verified",
+              "accepted": [
+                "położyła"
+              ],
+              "caseSensitive": false,
+              "ignorePunctuation": false,
+              "ignoreDiacritics": false
+            }
+          },
+          {
+            "id": "gap-III.6",
+            "number": "III.6",
+            "prompt": "Mój sąsiad __ (zamknąć) bramę.",
+            "kind": "text",
+            "key": {
+              "provenance": "teacher-verified",
+              "accepted": [
+                "zamknął"
+              ],
+              "caseSensitive": false,
+              "ignorePunctuation": false,
+              "ignoreDiacritics": false
+            }
+          },
+          {
+            "id": "gap-III.7",
+            "number": "III.7",
+            "prompt": "Mój brat __ (włączyć) światło.",
+            "kind": "text",
+            "key": {
+              "provenance": "teacher-verified",
+              "accepted": [
+                "włączył"
+              ],
+              "caseSensitive": false,
+              "ignorePunctuation": false,
+              "ignoreDiacritics": false
+            }
+          },
+          {
+            "id": "gap-III.8",
+            "number": "III.8",
+            "prompt": "Moja koleżanka __ (wziąć) parasol.",
+            "kind": "text",
+            "key": {
+              "provenance": "teacher-verified",
+              "accepted": [
+                "wzięła"
+              ],
+              "caseSensitive": false,
+              "ignorePunctuation": false,
+              "ignoreDiacritics": false
+            }
+          }
+        ]
+      }
+    ]
+  }
+}
