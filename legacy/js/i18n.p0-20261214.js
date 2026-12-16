@@ -3207,7 +3207,7 @@
     return trimmed?value.replace(trimmed,()=>sharedMessage(id,locale)):value;
   }
   function translateStudentKey(value,id,locale=language){
-    if(typeof value!=='string'||typeof id!=='string'||! /^(students|navigation)\./.test(id)||!Object.hasOwn(sharedMessages.en,id))return value;
+    if(typeof value!=='string'||typeof id!=='string'||(id!=='diagnostic.progress'&&! /^(students|navigation)\./.test(id))||!Object.hasOwn(sharedMessages.en,id))return value;
     const trimmed=value.trim();
     return trimmed?value.replace(trimmed,()=>sharedMessage(id,locale)):value;
   }
