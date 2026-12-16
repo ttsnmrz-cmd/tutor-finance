@@ -98,3 +98,14 @@
 #pp-student-tests-dialog .pp-tests-omissions{color:#963333;max-block-size:35dvh;overflow:auto}
 html[data-theme=dark] #pp-student-tests-dialog .pp-tests-omissions{color:#ffb6b6}
 #pp-student-tests-dialog .pp-tests-omissions ul{padding-inline-start:20px;margin-block:4px}
+
+/* Inline Choice: same visible option group as Classroom, without early grading. */
+#pp-student-tests-dialog .pp-tests-inline-choice{display:inline;white-space:normal;vertical-align:baseline}
+#pp-student-tests-dialog .pp-tests-inline-choice-item{display:inline}
+#pp-student-tests-dialog .pp-tests-inline-choice .mb-inline-answer-option{display:inline-block;width:auto;max-width:100%;min-height:32px;padding:3px 8px;white-space:normal;vertical-align:middle;font:inherit;line-height:1.2;color:var(--text-color);background:var(--card-bg);border:1px solid var(--border-color);border-radius:6px;box-shadow:none}
+#pp-student-tests-dialog .pp-tests-inline-choice .mb-inline-answer-option[aria-pressed=true]{color:#fff;background:#654493;border-color:#654493}
+html[data-theme=dark] #pp-student-tests-dialog .pp-tests-inline-choice .mb-inline-answer-option{background:#393245;color:#f0edf5;border-color:#655673}
+html[data-theme=dark] #pp-student-tests-dialog .pp-tests-inline-choice .mb-inline-answer-option[aria-pressed=true]{background:#8a6bc2;color:#171020;border-color:#bfa6ed}
+#pp-student-tests-dialog .pp-tests-inline-choice[data-missing=true]{padding:0;border:0}
+#pp-student-tests-dialog .pp-tests-inline-choice[data-missing=true] .mb-inline-answer-option{border-color:#c63d3d}
+@media(max-width:600px){#pp-student-tests-dialog .pp-tests-inline-choice .mb-inline-answer-option{min-height:44px}}

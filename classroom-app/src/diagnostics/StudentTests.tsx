@@ -246,11 +246,21 @@ export function StudentTests({client,token,storageKey,resumeId,onClose}:Props){
  const exercises=attempt?.exercises??[];
  const selected=exercises.find(group=>group.id===draft?.question||group.units.some(unit=>unit.id===draft?.question))??exercises[0];
  const valueFor=(unit:Unit)=>draft&&Object.hasOwn(draft.answers,unit.id)?draft.answers[unit.id]:'';
+ function inlineChoice(unit:Unit){
+  const answer=valueFor(unit);
+  return <span className="mb-inline-group pp-tests-inline-choice" role="group" aria-label={t('inlineChoice.choose')+' '+unit.number} data-missing={flaggedAttempt===attempt?.id&&!answer.trim()}>
+   {unit.options?.map((option,index)=><span className="pp-tests-inline-choice-item" key={option.id}>
+    {index>0&&<span className="mb-inline-slash" aria-hidden="true"> / </span>}
+    <button type="button" className="mb-inline-answer-option" aria-pressed={answer===option.id} onClick={()=>update(unit.id,answer===option.id?'':option.id)}>{option.label}</button>
+   </span>)}
+  </span>;
+ }
  function gapText(prompt:string,units:Unit[],number?:string){
   return <p className="mb-typed-gap-text pp-tests-inline-gaps">{number&&<strong>{number} </strong>}
    <FormattedText text={prompt} gaps renderGap={index=>{
     const unit=units[index];
     if(!unit)return '__';
+    if(unit.kind==='inline-choice'&&unit.options?.length)return inlineChoice(unit);
     const value=valueFor(unit);
     return <span className="mb-typed-answer"><input aria-label={t('gaps.answerSpace')+' '+unit.number} aria-invalid={flaggedAttempt===attempt?.id&&!value.trim()} title={unit.prompt}
      autoComplete="off" autoCapitalize="off" spellCheck={false} maxLength={4000}
@@ -260,14 +270,12 @@ export function StudentTests({client,token,storageKey,resumeId,onClose}:Props){
  }
  function unitField(unit:Unit){
   const answer=valueFor(unit);
+  if(unit.kind==='inline-choice'&&unit.options?.length)return <div key={unit.id}>
+   {gapCount(unit.prompt)===1?gapText(unit.prompt,[unit],unit.number):<p><strong>{unit.number}</strong> <FormattedText text={unit.prompt}/> {inlineChoice(unit)}</p>}
+  </div>;
   return <div key={unit.id} data-missing={flaggedAttempt===attempt?.id&&!answer.trim()}>
    <p><strong>{unit.number}</strong> {unit.prompt}</p>
-   {unit.kind==='inline-choice'&&unit.options?.length
-    ?<label>{t('diagnostic.studentAnswer')}<select value={answer} onChange={event=>update(unit.id,event.target.value)}>
-     <option value="">{t('inlineChoice.choose')}</option>
-     {unit.options.map(option=><option key={option.id} value={option.id}>{option.label}</option>)}
-    </select></label>
-    :unit.options?.length
+   {unit.options?.length
     ?<>{unit.options.map(option=><label key={option.id} className="pp-tests-option">
      <input type="radio" name={'diagnostic-choice-'+unit.id} checked={answer===option.id} onChange={()=>update(unit.id,option.id)}/>{option.label}
     </label>)}{answer&&<button type="button" className="pp-student-return" onClick={()=>update(unit.id,'')}>{t('common.clear')}</button>}</>

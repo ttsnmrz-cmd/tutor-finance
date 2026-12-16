@@ -44,7 +44,8 @@ const client={async rpc(name:string,args:{p_action:string;p_access_token:string;
  if(action==='open'){
   if(row.status==='assigned'){row.status='in_progress';saveMock();}
   const {answers,...shared}=row;
-  return reply(row.status==='completed'?{...shared,stats,reviewTopics}:{...shared,answers,exercises});
+  const visibleExercises=row.id==='inline-choice'?[{id:'choice-ex',number:'1',prompt:'Choose the correct option.',units:[{id:'choice-1',number:'1.1',kind:'inline-choice',prompt:"I'm tired. __ to bed now.",options:[{id:'go',label:'I go'},{id:'going',label:"I'm going"}]}]}]:exercises;
+  return reply(row.status==='completed'?{...shared,stats,reviewTopics}:{...shared,answers,exercises:visibleExercises});
  }
  if(action==='retry'){
   check(row.status==='completed','A retake requires a completed attempt');
@@ -175,6 +176,19 @@ try{
   render('synthetic-student-B','fixture:studentB');
   await until(()=>host.textContent?.includes(t('diagnostic.studentEmpty')));
   check(!host.textContent?.includes('Polski'),'Second cabinet cannot see the previous attempt');
+  const choiceRow:Row={id:'inline-choice',title:'Inline Choice',status:'assigned',revision:0,attemptNumber:1,answers:{}};
+  server.push(choiceRow);
+  render(token,scope+':inline',choiceRow.id);
+  const option=await until(()=>host.querySelector<HTMLButtonElement>('.pp-tests-inline-choice .mb-inline-answer-option:last-child'));
+  const options=Array.from(host.querySelectorAll<HTMLButtonElement>('.pp-tests-inline-choice button'));
+  check(options.length===2&&!host.querySelector('select'),'Both inline alternatives are visible without a dropdown');
+  check(option.closest('p')?.textContent?.includes("I'm tired. I go / I'm going to bed now."),'Choices occupy the gap inside the original sentence');
+  finishSave=undefined;
+  options[1].click();
+  await until(()=>options[1].getAttribute('aria-pressed')==='true');
+  check(!options[1].hasAttribute('data-result'),'Selection does not reveal the correct answer');
+  (await until(()=>finishSave))();
+  await until(()=>choiceRow.answers['choice-1']==='going');
   output.textContent='PASS diagnostic student refresh, submission, retake, RU/EN/PL, dark, 390px, account change; '+calls.length+' mocked RPCs, '+bytes+' response bytes after reload';
  }
 }catch(error){

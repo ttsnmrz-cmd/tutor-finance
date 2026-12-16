@@ -64,7 +64,8 @@ function responseLines(units:ResultUnit[],prompt:string):ResponseLine[] {
       lines.push({prompt:sentence,units:group,inline:true});
       offset+=count;
     }else{
-      lines.push({prompt:sentence??unit.prompt,units:[unit],inline:false});
+      const text=sentence??unit.prompt;
+      lines.push({prompt:text,units:[unit],inline:gapCount(text)===1});
       offset++;
     }
   }
