@@ -71,7 +71,7 @@ const submit={p_id:assigned.id,p_payload:{revision:checkpoint.revision,answers}}
 const responses=await Promise.all([student('submit',submit),student('submit',submit)]);
 const result=expect(responses[0],200);
 assert.deepEqual(expect(responses[1],200),result);
-assert.deepEqual(result.stats,{correct:2,incorrect:0,unanswered:0,manual:0,total:2});
+assert.deepEqual(result.stats,{correct:2,total:2});
 const review=expect(await teacher('result',{p_id:assigned.id,p_student_id:config.student}),200);
 assert.equal(review.units[0].accepted[0],'źródło');
 const again=expect(await student('retry',{p_id:assigned.id}),200);

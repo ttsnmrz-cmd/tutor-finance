@@ -63,6 +63,7 @@ test('only successfully opened legacy student links warn after homework restorat
    ppLoadAppearance:async()=>{},ensureStudentPortalLayout(){},openStudentCabinet:async()=>{},
    refreshPublicHomework:async()=>{},updatePublicJoinButton(){},setPublicQuickActionsLoading(){},
    restorePublicHomework:async()=>{events.push('homework-restored');},
+   ppRefreshStudentTests:async()=>{events.push('tests-availability');},
    ppOpenStudentTests:async restore=>{if(restore)events.push('tests-restored');},
    homeworkText:(en,ru)=>lang==='en'?en:ru,
    ppAskDialog:(title,message,choices,cancel)=>{events.push('notice');notices.push({title,message,choices,cancel});return Promise.resolve('ok');}
@@ -70,6 +71,7 @@ test('only successfully opened legacy student links warn after homework restorat
   vm.createContext(context);vm.runInContext(code,context);await context.initPublicStudent();
   assert.equal(notices.length,warn?1:0,route);
   assert.equal(events.includes('tests-restored'),valid&&url.searchParams.has('token'),route);
+  assert.equal(events.includes('tests-availability'),valid&&url.searchParams.has('token'),route);
   if(warn){
    assert.ok(events.indexOf('homework-restored')<events.indexOf('notice'));
    assert.ok(events.indexOf('loader-removed')<events.indexOf('notice'));

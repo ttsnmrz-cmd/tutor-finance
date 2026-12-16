@@ -1,17 +1,22 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import test from 'node:test';
-import {hasInlineTextGaps,inspectDiagnostic,normalizeAnswer,parseDiagnostic,revisionPackage,serializeDiagnostic,topicTimeline,weakTopic} from '../src/diagnostics/model.ts';
+import {hasInlineTextGaps,inspectDiagnostic,normalizeAnswer,parseDiagnostic,revisionPackage,rulesToReview,serializeDiagnostic,topicTimeline} from '../src/diagnostics/model.ts';
 
 const fixture = name=>JSON.parse(readFileSync(new URL(`./fixtures/diagnostics/${name}.json`,import.meta.url),'utf8'));
 
-for (const name of ['english','polish','polishB2','maths','polish-context']) {
+for (const name of ['english','polish','polishB2','maths','polish-context','polish-acceptance']) {
   test(`${name} Diagnostic Exchange roundtrip preserves authored content and stable IDs`,()=>{
     const value = fixture(name);
     assert.deepEqual(parseDiagnostic(serializeDiagnostic(value)),{package:value,errors:[],warnings:[]});
   });
 }
 
+test('rules to review use incorrect answers and the scored sample, never unanswered alone',()=>{
+  const topic=(id,incorrect,correct,unanswered)=>({id,incorrect,correct,unanswered,manual:0,total:correct+incorrect+unanswered});
+  const input=[topic('skips',0,1,6),topic('small',1,0,9),topic('large',1,3,0),topic('two',2,1,0)];
+  assert.deepEqual(rulesToReview(input).map(t=>t.id),['two','large','small']);
+});
 test('one continuous passage maps its markers to the ordered Polish units',()=>{
   const [exercise]=fixture('polish-context').test.exercises;
   assert.ok(hasInlineTextGaps(exercise));
@@ -70,8 +75,6 @@ test('progress series only combines completed checks with the same stable scope 
     base,
   ];
   assert.deepEqual(topicTimeline(history).map(group=>group.points.map(point=>point.attemptId)),[['a','g'],['b'],['c'],['e']]);
-  assert.equal(weakTopic(stats),true);
-  assert.equal(weakTopic({...stats,correct:0}),false);
 });
 
 test('revision export uses local topic references and excludes account data and learner answers',()=>{

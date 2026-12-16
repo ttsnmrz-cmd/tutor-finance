@@ -17,7 +17,8 @@ const server:Row[]=JSON.parse(sessionStorage.getItem('mock:tests')??'null')??[
  {id:'test1',title:'Polski',status:'assigned',revision:0,attemptNumber:1,answers:{}}
 ];
 const calls:string[]=JSON.parse(sessionStorage.getItem('mock:calls')??'[]');
-const stats={correct:1,incorrect:1,unanswered:1,manual:0,total:3};
+const stats={correct:1,total:3};
+const reviewTopics=['Czas przeszły'];
 const saveMock=()=>sessionStorage.setItem('mock:tests',JSON.stringify(server));
 let bytes=0;
 const client={async rpc(name:string,args:{p_action:string;p_access_token:string;p_id:string;p_payload:{revision:number;answers:Record<string,string>}}){
@@ -35,7 +36,7 @@ const client={async rpc(name:string,args:{p_action:string;p_access_token:string;
  if(action==='open'){
   if(row.status==='assigned'){row.status='in_progress';saveMock();}
   const {answers,...shared}=row;
-  return reply(row.status==='completed'?{...shared,stats}:{...shared,answers,exercises});
+  return reply(row.status==='completed'?{...shared,stats,reviewTopics}:{...shared,answers,exercises});
  }
  if(action==='retry'){
   check(row.status==='completed','A retake requires a completed attempt');
@@ -49,7 +50,7 @@ const client={async rpc(name:string,args:{p_action:string;p_access_token:string;
  row.answers=args.p_payload.answers;
  if(action==='submit')row.status='completed';
  saveMock();
- return reply({id:row.id,status:row.status,revision:row.revision,stats:action==='submit'?stats:undefined});
+ return reply({id:row.id,status:row.status,revision:row.revision,...(action==='submit'?{stats,reviewTopics}:{})});
  }} as unknown as SupabaseClient;
 
 function check(test:unknown,message:string):asserts test{
@@ -82,8 +83,8 @@ try{
   check(gaps().every(field=>field.parentElement?.parentElement===gaps()[0].parentElement?.parentElement),'All inputs belong to one paragraph');
   check(gaps()[0].closest('p')?.textContent===exercises[0].prompt.replaceAll('__',''),'The original text surrounds the inputs');
   typeAnswer(gaps()[0],'poszła');
-  (await until(()=>button('2'))).click();
-  await until(()=>document.activeElement===gaps()[1]);
+  check(!host.querySelector('.pp-tests-question-nav'),'A single exercise must not show navigation per gap');
+  check(!host.textContent?.includes(reviewTopics[0]),'Before completion the review topic must be hidden');
   typeAnswer(gaps()[1],'przeczytał');
   await until(()=>JSON.parse(sessionStorage.getItem(scope+':draft:test1')??'null')?.answers?.g2==='przeczytał');
   check(!calls.includes('save'),'Reload must occur before the autosave delay');
@@ -96,9 +97,11 @@ try{
   await until(()=>gaps().map(input=>input.value).join('|')==='poszła|przeczytał|');
   (await until(()=>button(t('diagnostic.studentSubmit')))).click();
   await until(()=>host.textContent?.includes(t('diagnostic.studentConfirm')));
-  const confirm=()=>Array.from(host.querySelectorAll('section button')).find(node=>node.closest('section')!==host.firstElementChild&&node.textContent===t('diagnostic.studentSubmit')) as HTMLButtonElement|undefined;
-  const submit=await until(confirm);
+  check(!button(t('diagnostic.studentSubmit')),'Original submit control must not be duplicated');
+  const submit=await until(()=>button(t('diagnostic.confirmSubmit')));
   submit.click();
+  await until(()=>host.textContent?.includes('1 out of 3')&&host.textContent.includes(reviewTopics[0]));
+  check(!host.textContent?.includes(t('diagnostic.studentIncorrect')),'Detailed score must stay in the teacher report');
   submit.click();
   (await until(()=>button(t('diagnostic.studentRetake')))).click();
   await until(()=>gaps().length===3);

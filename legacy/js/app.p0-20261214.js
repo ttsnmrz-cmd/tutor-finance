@@ -2178,6 +2178,23 @@ function ppOpenVocabulary(initialWord,source){
  cleanup=window.mountProfiProfitVocabulary(host,token,supabaseClient,()=>dialog.close(),selected||undefined,selected?source:undefined);dialog.showModal();return true;
 }
 window.ppOpenStudentVocabulary=ppOpenVocabulary;
+let ppAssignedTestsToken=null,ppTestsLookupToken=null;
+async function ppRefreshStudentTests(){
+ const token=new URLSearchParams(location.search).get('token');
+ if(!publicStudent||!token||token===ppAssignedTestsToken||token===ppTestsLookupToken)return;
+ ppTestsLookupToken=token;
+ try{
+  const {data,error}=await supabaseClient.rpc('diagnostic_student',{p_action:'has_assignments',p_access_token:token});
+  if(!error&&data===true&&new URLSearchParams(location.search).get('token')===token){
+   ppAssignedTestsToken=token;
+   ensureStudentQuickActions();
+  }
+ }catch(error){console.warn('Student test availability unavailable:',error?.message);}
+ finally{if(ppTestsLookupToken===token)ppTestsLookupToken=null;}
+}
+document.addEventListener('visibilitychange',()=>{
+ if(document.visibilityState==='visible'&&!publicQuickActionsLoading)void ppRefreshStudentTests();
+});
 async function ppOpenStudentTests(restore=false){
  const token=new URLSearchParams(location.search).get('token');
  if(!token||!publicStudent||document.getElementById('pp-student-tests-dialog'))return;
@@ -2223,7 +2240,7 @@ function ensureStudentQuickActions(){
  if(!meet.hidden)meet.href=url.href;else meet.removeAttribute('href');
  if(ppCanOpenNotebook()){let notebook=bar.querySelector('.pp-notebook-button');if(!notebook){notebook=ppNotebookButton();notebook.style.marginInlineStart='auto';bar.append(notebook);}ppNotebookButtonLabel(notebook);let vocabulary=bar.querySelector('.pp-vocabulary-button');if(!vocabulary){vocabulary=ppVocabularyButton();bar.insertBefore(vocabulary,notebook);notebook.style.marginInlineStart='0';vocabulary.style.marginInlineStart='auto';}ppVocabularyLabel(vocabulary);}
  let tests=bar.querySelector('.pp-student-tests-action');
- if(new URLSearchParams(location.search).has('token')){
+ if(ppAssignedTestsToken&&new URLSearchParams(location.search).get('token')===ppAssignedTestsToken){
   if(!tests){
    tests=document.createElement('button');
    tests.type='button';
@@ -3247,7 +3264,10 @@ async function initPublicStudent(){
         }else sessionStorage.removeItem('pp-student-live-lesson');
       }
     }catch(e){console.warn('Could not restore student lesson:',e);}
-    if(secure)void ppOpenStudentTests(true);
+    if(secure){
+      void ppRefreshStudentTests();
+      void ppOpenStudentTests(true);
+    }
     // UUID-only links retain their existing limited access. Never exchange a
     // public student ID for a private token or interrupt restored homework.
     if(!secure)void ppAskDialog(

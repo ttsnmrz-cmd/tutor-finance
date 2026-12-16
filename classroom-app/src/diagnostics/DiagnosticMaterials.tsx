@@ -3,7 +3,7 @@ import {t} from '../i18n';
 import {supabase} from '../supabase';
 import {appDialog,type DraftExitDetail} from '../ui/appDialog';
 import {
-  inspectDiagnostic,newDiagnostic,parseDiagnostic,provenances,serializeDiagnostic,unitKinds,
+  gapCount,inspectDiagnostic,newDiagnostic,parseDiagnostic,provenances,serializeDiagnostic,unitKinds,
   type DiagnosticIssue,type DiagnosticPackage,type DiagnosticTest,type AnswerKey,type Topic,type Unit,type Exercise,type UnitKind,
 } from './model';
 import {diagnosticTeacher,downloadDiagnostic,type MaterialSummary,type SavedDiagnostic} from './teacherApi';
@@ -110,6 +110,7 @@ function Editor({test,onChange}:{test:DiagnosticTest;onChange:(test:DiagnosticTe
   const removeTopic = (id:string)=>{
     const filter = (ids:string[])=>ids.filter(value=>value!==id);
     update({topics:test.topics.filter(topic=>topic.id!==id),exercises:test.exercises.map(exercise=>({...exercise,topicIds:filter(exercise.topicIds),
+      sentences:exercise.sentences?.map(sentence=>sentence.topicIds===undefined?sentence:{...sentence,topicIds:filter(sentence.topicIds)}),
       units:exercise.units.map(unit=>unit.topicIds===undefined?unit:{...unit,topicIds:filter(unit.topicIds)})}))});
   };
   return <>
@@ -130,20 +131,39 @@ function Editor({test,onChange}:{test:DiagnosticTest;onChange:(test:DiagnosticTe
     <section className="pp-diagnostic-stack">
       <div className="pp-diagnostic-actions"><h3>{t('diagnostic.exercises')}</h3><button type="button" onClick={()=>update({exercises:[...test.exercises,
         {id:crypto.randomUUID(),number:nextNumber(test.exercises),prompt:'',topicIds:[],units:[makeUnit('1')]}]})}>{t('diagnostic.addExercise')}</button></div>
-      {test.exercises.map(exercise=><details key={exercise.id} className="pp-diagnostic-section">
+      {test.exercises.map(exercise=>{
+        const sentences=exercise.sentences??[];
+        const inherited=sentences.flatMap(sentence=>Array.from({length:Math.min(gapCount(sentence.prompt),exercise.units.length)},
+          ()=>sentence.topicIds??exercise.topicIds));
+        return <details key={exercise.id} className="pp-diagnostic-section">
         <summary>{exercise.number} {exercise.prompt||t('diagnostic.exercise')}</summary>
         <Field label={t('diagnostic.number')} value={exercise.number} onChange={number=>editExercise({...exercise,number})}/>
         <Field label={t('diagnostic.prompt')} value={exercise.prompt} onChange={prompt=>editExercise({...exercise,prompt})} multiline/>
         {exercise.units.length>0&&exercise.units.every(unit=>unit.kind==='text')&&<p>{t('diagnostic.inlineGapsHint')}</p>}
         <Topics catalog={test.topics} selected={exercise.topicIds} onChange={topicIds=>editExercise({...exercise,topicIds})}/>
-        <div className="pp-diagnostic-stack">{exercise.units.map(unit=><UnitEditor key={unit.id} unit={unit} inherited={exercise.topicIds}
+        {sentences.map((sentence,index)=>{
+          const edit=(patch:Partial<typeof sentence>)=>editExercise({...exercise,sentences:sentences.map((row,i)=>i===index?{...row,...patch}:row)});
+          return <fieldset key={index} className="pp-diagnostic-stack">
+            <legend>{t('diagnostic.sentence')} {sentence.number}</legend>
+            <Field label={t('diagnostic.number')} value={sentence.number} onChange={number=>edit({number})}/>
+            <Field label={t('diagnostic.prompt')} value={sentence.prompt} onChange={prompt=>edit({prompt})} multiline/>
+            <label><input type="checkbox" checked={sentence.topicIds===undefined} onChange={event=>edit({topicIds:event.target.checked?undefined:[...exercise.topicIds]})}/> {t('diagnostic.inheritTopics')}</label>
+            {sentence.topicIds!==undefined&&<Topics catalog={test.topics} selected={sentence.topicIds} onChange={topicIds=>edit({topicIds})}/>}
+            <div><button type="button" onClick={()=>{
+              const next=sentences.filter((_,i)=>i!==index);
+              editExercise({...exercise,sentences:next.length?next:undefined});
+            }}>{t('diagnostic.remove')}</button></div>
+          </fieldset>;
+        })}
+        <div className="pp-diagnostic-stack">{exercise.units.map((unit,index)=><UnitEditor key={unit.id} unit={unit} inherited={inherited[index]??exercise.topicIds}
           catalog={test.topics} onChange={next=>editExercise({...exercise,units:exercise.units.map(entry=>entry.id===next.id?next:entry)})}
           onRemove={()=>editExercise({...exercise,units:exercise.units.filter(entry=>entry.id!==unit.id)})}/>)}</div>
         <div className="pp-diagnostic-actions">
+          <button type="button" onClick={()=>editExercise({...exercise,sentences:[...sentences,{number:nextNumber(sentences),prompt:''}]})}>{t('diagnostic.addSentence')}</button>
           <button type="button" onClick={()=>editExercise({...exercise,units:[...exercise.units,makeUnit(nextNumber(exercise.units))]})}>{t('diagnostic.addUnit')}</button>
           <button type="button" onClick={()=>update({exercises:test.exercises.filter(entry=>entry.id!==exercise.id)})}>{t('diagnostic.removeExercise')}</button>
         </div>
-      </details>)}
+      </details>;})}
     </section>
   </>;
 }

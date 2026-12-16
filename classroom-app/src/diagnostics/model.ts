@@ -7,7 +7,8 @@ export type Option = {id:string;label:string};
 export type Topic = {id:string;number:string;title:string;rule:string;example:string;source:string};
 export type AnswerKey = {provenance:Provenance;accepted:string[];caseSensitive:boolean;ignorePunctuation:boolean;ignoreDiacritics:boolean};
 export type Unit = {id:string;number:string;prompt:string;kind:UnitKind;topicIds?:string[];options?:Option[];key?:AnswerKey;explanation?:string};
-export type Exercise = {id:string;number:string;prompt:string;topicIds:string[];units:Unit[]};
+export type Sentence = {number:string;prompt:string;topicIds?:string[]};
+export type Exercise = {id:string;number:string;prompt:string;topicIds:string[];sentences?:Sentence[];units:Unit[]};
 export type DiagnosticTest = {title:string;language:string;explanationLanguage:string;catalogId:string;difficultyId:string;topics:Topic[];exercises:Exercise[]};
 export type DiagnosticPackage = {schema:typeof diagnosticSchema;version:1;test:DiagnosticTest};
 export type DiagnosticStatus = 'assigned'|'in_progress'|'submitted'|'completed';
@@ -16,6 +17,7 @@ export type Stats = Record<Grade|'total',number>;
 export type TopicResult = Topic & Stats;
 export type ResultUnit = Pick<Unit,'id'|'number'|'prompt'|'options'|'explanation'> & {
   exerciseRef?:number;
+  sentencePrompt?:string;
   topicIds:string[];status:Grade;answer:string|null;accepted:string[];
 };
 export type TopicSummary = Pick<TopicResult,'id'|'number'|'title'> & Stats;
@@ -35,7 +37,8 @@ const keys = {
   root:['schema','version','test'],
   test:['title','language','explanationLanguage','catalogId','difficultyId','topics','exercises'],
   topic:['id','number','title','rule','example','source'],
-  exercise:['id','number','prompt','topicIds','units'],
+  exercise:['id','number','prompt','topicIds','sentences','units'],
+  sentence:['number','prompt','topicIds'],
   unit:['id','number','prompt','kind','topicIds','options','key','explanation'],
   key:['provenance','accepted','caseSensitive','ignorePunctuation','ignoreDiacritics'],
   option:['id','label'],
@@ -121,16 +124,32 @@ export function inspectDiagnostic(value:unknown):{package:DiagnosticPackage|null
     string(exercise.prompt,path+'.prompt',5000,false);
     const inherited = references(exercise.topicIds,path+'.topicIds');
     const unitNumbers = new Set<string>();
-    asArray(exercise.units,path+'.units',1,100).forEach((value,j)=>{
+    const units=asArray(exercise.units,path+'.units',1,100);
+    const sentenceTopics:number[]=[];
+    const sentenceNumbers=new Set<string>();
+    if (exercise.sentences!==undefined) {
+      asArray(exercise.sentences,path+'.sentences',1,100).forEach((value,j)=>{
+        const loc=`${path}.sentences[${j}]`;
+        const sentence=asObject(value,loc,keys.sentence);
+        number(sentence.number,loc+'.number',sentenceNumbers);
+        const count=gapCount(string(sentence.prompt,loc+'.prompt'));
+        const topics=sentence.topicIds===undefined?inherited:references(sentence.topicIds,loc+'.topicIds');
+        if (!count) issue(loc+'.prompt');
+        for(let i=0;i<count&&sentenceTopics.length<=units.length;i++) sentenceTopics.push(topics);
+      });
+      if (sentenceTopics.length!==units.length) issue(path+'.sentences');
+    }
+    units.forEach((value,j)=>{
       const loc = `${path}.units[${j}]`;
       const unit = asObject(value,loc,keys.unit);
       id(unit.id,loc+'.id',unitIds);
       number(unit.number,loc+'.number',unitNumbers);
       string(unit.prompt,loc+'.prompt');
       if (unit.explanation!==undefined) string(unit.explanation,loc+'.explanation',2000,false);
-      if (!(unit.topicIds===undefined?inherited:references(unit.topicIds,loc+'.topicIds'))) warnings.push({path:loc,code:'unclassified'});
+      if (!(unit.topicIds===undefined?(sentenceTopics[j]??inherited):references(unit.topicIds,loc+'.topicIds'))) warnings.push({path:loc,code:'unclassified'});
       const choice = unit.kind==='choice'||unit.kind==='inline-choice';
       if (!unitKinds.includes(unit.kind as UnitKind)) issue(loc+'.kind');
+      if (exercise.sentences!==undefined&&unit.kind!=='text') issue(loc+'.kind');
       const optionIds = new Set<string>(), labels = new Set<string>();
       if (choice) asArray(unit.options,loc+'.options',2,20).forEach((value,k)=>{
         const optionPath = `${loc}.options[${k}]`;
@@ -193,13 +212,16 @@ export function topicTimeline(history:AttemptSummary[]) {
   return [...groups.values()].map(group=>({...group,points:group.points.sort((a,b)=>a.date.localeCompare(b.date))}));
 }
 
-export function weakTopic(topic:Stats) {
-  return topic.correct+topic.incorrect>=2 && topic.incorrect>0 && topic.correct*100<(topic.correct+topic.incorrect)*70;
-}
-
 export function hasInlineTextGaps(exercise:{prompt:string;units:{kind:UnitKind}[]}) {
   return exercise.units.length>0&&exercise.units.every(unit=>unit.kind==='text')
-    && (exercise.prompt.match(/_{2,}/g)?.length??0)===exercise.units.length;
+    && gapCount(exercise.prompt)===exercise.units.length;
+}
+
+export const gapCount=(prompt:string)=>prompt.match(/_{2,}/g)?.length??0;
+
+export function rulesToReview<T extends Stats>(topics:T[]) {
+  return topics.filter(topic=>topic.incorrect>0).sort((a,b)=>
+    b.incorrect-a.incorrect||(b.correct+b.incorrect)-(a.correct+a.incorrect));
 }
 
 export function revisionPackage(result:DiagnosticResult) {
@@ -219,7 +241,7 @@ export function revisionPackage(result:DiagnosticResult) {
     })),
     errors:errors.map(unit=>({
       number:unit.number,status:unit.status,topicRefs:unit.topicIds.map(id=>topicRefs.get(id)),
-      prompt:unit.prompt,accepted:unit.accepted.map(answer=>display(unit,answer)),
+      prompt:unit.sentencePrompt??unit.prompt,accepted:unit.accepted.map(answer=>display(unit,answer)),
       ...(unit.exerciseRef!==undefined&&exerciseRefs.has(unit.exerciseRef)?{exerciseRef:exerciseRefs.get(unit.exerciseRef)}:{}),
     })),
   };

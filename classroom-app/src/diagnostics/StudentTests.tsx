@@ -2,17 +2,17 @@ import {useEffect,useRef,useState} from 'react';
 import type {SupabaseClient} from '@supabase/supabase-js';
 import {dateLocale,t,useLanguage} from '../i18n';
 import {FormattedText} from '../builder/textFormatting';
-import {hasInlineTextGaps} from './model';
+import {gapCount,hasInlineTextGaps} from './model';
 import './studentTests.css';
 
 type Status='assigned'|'in_progress'|'submitted'|'completed';
-type Stats={correct:number;incorrect:number;unanswered:number;manual:number;total:number};
+type Stats={correct:number;total:number};
 type Summary={id:string;title:string;status:Status;attemptNumber:number;assignedAt?:string;stats?:Stats};
 type Answers=Record<string,string>;
 type Unit={id:string;number:string;prompt:string;kind:'choice'|'inline-choice'|'text'|'manual';options?:{id:string;label:string}[]};
-type Exercise={id:string;number:string;prompt:string;units:Unit[]};
-type OpenAttempt=Summary&{revision:number;exercises?:Exercise[];answers?:Answers};
-type Checkpoint=Pick<OpenAttempt,'id'|'status'|'revision'|'stats'>;
+type Exercise={id:string;number:string;prompt:string;sentences?:{number:string;prompt:string}[];units:Unit[]};
+type OpenAttempt=Summary&{revision:number;exercises?:Exercise[];answers?:Answers;reviewTopics?:string[]};
+type Checkpoint=Pick<OpenAttempt,'id'|'status'|'revision'|'stats'|'reviewTopics'>;
 type Draft={id:string;revision:number;answers:Answers;pending?:Answers;question:string};
 type Props={client:SupabaseClient;token:string;storageKey:string;resumeId?:string;onClose:()=>void};
 type Action='list'|'open'|'save'|'submit'|'retry';
@@ -95,7 +95,7 @@ export function StudentTests({client,token,storageKey,resumeId,onClose}:Props){
   const acknowledged=!!current?.pending&&sameAnswers(current.pending,server);
   const matchingAnswers=!!current&&sameAnswers(current.answers,server);
   const mismatch=active&&!!current&&!matchingRevision&&!acknowledged&&!matchingAnswers;
-  const question=current?.question??row.exercises?.[0]?.units[0]?.id??'';
+  const question=current?.question??row.exercises?.[0]?.id??'';
   const next=active?{id:row.id,revision:mismatch?current!.revision:row.revision,answers:current?.answers??server,question}:null;
   setConflict(mismatch);
   replace(row,next);
@@ -173,15 +173,16 @@ export function StudentTests({client,token,storageKey,resumeId,onClose}:Props){
   setError(false);
   await list();
  }
- function update(question:string,answer?:string){
+ function navigate(question:string){
+  const {attempt:row,draft:current}=live.current;
+  if(row&&current)replace(row,{...current,question});
+ }
+ function update(unitId:string,answer:string){
   const {attempt:row,draft:current}=live.current;
   if(!row||!current)return;
-  const next={...current,question};
-  if(answer!==undefined){
-   next.answers={...current.answers,[question]:answer};
-   if(!answer)delete next.answers[question];
-  }
-  replace(row,next);
+  const answers={...current.answers,[unitId]:answer};
+  if(!answer)delete answers[unitId];
+  replace(row,{...current,answers});
  }
  function resolve(useLocal:boolean){
   if(!attempt||!draft)return;
@@ -195,10 +196,44 @@ export function StudentTests({client,token,storageKey,resumeId,onClose}:Props){
   });
  }
 
- const questions=attempt?.exercises?.flatMap(group=>group.units.map(unit=>({group,unit})))??[];
- const selected=questions.find(item=>item.unit.id===draft?.question)??questions[0];
- const inlineGaps=selected&&hasInlineTextGaps(selected.group);
- const answer=selected&&draft&&Object.hasOwn(draft.answers,selected.unit.id)?draft.answers[selected.unit.id]:'';
+ const exercises=attempt?.exercises??[];
+ const selected=exercises.find(group=>group.id===draft?.question||group.units.some(unit=>unit.id===draft?.question))??exercises[0];
+ const valueFor=(unit:Unit)=>draft&&Object.hasOwn(draft.answers,unit.id)?draft.answers[unit.id]:'';
+ function gapText(prompt:string,units:Unit[],number?:string){
+  return <p className="mb-typed-gap-text pp-tests-inline-gaps">{number&&<strong>{number} </strong>}
+   <FormattedText text={prompt} gaps renderGap={index=>{
+    const unit=units[index];
+    if(!unit)return '__';
+    const value=valueFor(unit);
+    return <span className="mb-typed-answer"><input aria-label={t('gaps.answerSpace')+' '+unit.number} title={unit.prompt}
+     autoComplete="off" autoCapitalize="off" spellCheck={false} maxLength={4000}
+     style={{width:Math.min(24,Math.max(8,value.length+2))+'ch'}} value={value}
+     onChange={event=>update(unit.id,event.target.value)}/></span>;
+   }}/></p>;
+ }
+ function unitField(unit:Unit){
+  const answer=valueFor(unit);
+  return <div key={unit.id}>
+   <p><strong>{unit.number}</strong> {unit.prompt}</p>
+   {unit.kind==='inline-choice'&&unit.options?.length
+    ?<label>{t('diagnostic.studentAnswer')}<select value={answer} onChange={event=>update(unit.id,event.target.value)}>
+     <option value="">{t('inlineChoice.choose')}</option>
+     {unit.options.map(option=><option key={option.id} value={option.id}>{option.label}</option>)}
+    </select></label>
+    :unit.options?.length
+    ?<>{unit.options.map(option=><label key={option.id} className="pp-tests-option">
+     <input type="radio" name={'diagnostic-choice-'+unit.id} checked={answer===option.id} onChange={()=>update(unit.id,option.id)}/>{option.label}
+    </label>)}{answer&&<button type="button" className="pp-student-return" onClick={()=>update(unit.id,'')}>{t('common.clear')}</button>}</>
+    :<label>{t('diagnostic.studentAnswer')}<textarea value={answer} maxLength={4000} rows={3} onChange={event=>update(unit.id,event.target.value)}/></label>}
+  </div>;
+ }
+ let offset=0;
+ const sentenceFields=selected?.sentences?.map(sentence=>{
+  const end=offset+gapCount(sentence.prompt);
+  const units=selected.units.slice(offset,end);
+  offset=end;
+  return <div key={sentence.number}>{gapText(sentence.prompt,units,sentence.number)}</div>;
+ });
  const canLeave=busy===null&&!confirm;
  return <section className="pp-student-tests" aria-busy={!!busy}>
   <header className="pp-tests-row">
@@ -224,12 +259,12 @@ export function StudentTests({client,token,storageKey,resumeId,onClose}:Props){
    </li>)}
   </ul>}
   {attempt&&<p>{statusName(attempt.status)} · {t('diagnostic.studentAttempt')} {attempt.attemptNumber}</p>}
-  {attempt?.stats&&!editable(attempt)&&<ul className="pp-tests-row pp-tests-list">
-   <li>{t('diagnostic.studentCorrect')} {attempt.stats.correct}/{attempt.stats.total}</li>
-   <li>{t('diagnostic.studentIncorrect')} {attempt.stats.incorrect}</li>
-   <li>{t('diagnostic.studentUnanswered')} {attempt.stats.unanswered}</li>
-   {!!attempt.stats.manual&&<li>{t('diagnostic.studentManual')} {attempt.stats.manual}</li>}
-  </ul>}
+  {attempt?.status==='completed'&&attempt.stats&&<p>{t('diagnostic.studentCorrect')} {t('diagnostic.correctOutOf')
+   .replace('{correct}',attempt.stats.correct.toLocaleString(dateLocale())).replace('{total}',attempt.stats.total.toLocaleString(dateLocale()))}</p>}
+  {attempt?.status==='completed'&&!!attempt.reviewTopics?.length&&<section>
+   <h3>{t('diagnostic.whatToReview')}</h3>
+   <ul>{attempt.reviewTopics.map((topic,index)=><li key={index}>{topic}</li>)}</ul>
+  </section>}
   {attempt?.status==='completed'&&<div><button type="button" className="pp-student-join" disabled={!!busy} onClick={()=>void retake(attempt.id)}>{t('diagnostic.studentRetake')}</button></div>}
   {conflict&&<div className="pp-tests-row">
    <p role="alert">{t('diagnostic.studentConflict')}</p>
@@ -237,48 +272,24 @@ export function StudentTests({client,token,storageKey,resumeId,onClose}:Props){
    <button type="button" className="pp-student-return" onClick={()=>resolve(false)}>{t('diagnostic.studentUseServer')}</button>
   </div>}
   {selected&&editable(attempt)&&<div inert={confirm||conflict||busy==='submit'}>
-   <nav className="pp-tests-row pp-tests-question-nav" aria-label={t('diagnostic.studentQuestions')}>
-    {questions.map(({unit},index)=><button type="button" key={unit.id} className="pp-student-return"
-     aria-label={t('diagnostic.studentQuestion')+' '+(index+1).toLocaleString(dateLocale())}
-     aria-current={unit.id===selected.unit.id?'step':undefined} onClick={()=>{
-      update(unit.id);
-      requestAnimationFrame(()=>document.getElementById('pp-test-gap-'+unit.id)?.focus());
-     }}>{index+1}</button>)}
-   </nav>
-   {inlineGaps?<fieldset key={selected.group.id}>
-    <legend>{selected.group.number}</legend>
-    <p className="mb-typed-gap-text pp-tests-inline-gaps"><FormattedText text={selected.group.prompt} gaps renderGap={index=>{
-     const unit=selected.group.units[index];
-     const value=draft?.answers[unit.id]??'';
-     return <span className="mb-typed-answer"><input id={'pp-test-gap-'+unit.id}
-      aria-label={t('gaps.answerSpace')+' '+unit.number} title={unit.prompt}
-      autoComplete="off" autoCapitalize="off" spellCheck={false} maxLength={4000}
-      style={{width:Math.min(24,Math.max(8,value.length+2))+'ch'}}
-      value={value} onFocus={()=>{if(draft?.question!==unit.id)update(unit.id);}}
-      onChange={event=>update(unit.id,event.target.value)}/></span>;
-    }}/></p>
-   </fieldset>:<fieldset key={selected.unit.id}>
-    <legend>{[selected.group.number,selected.unit.number].filter(Boolean).join(' · ')}</legend>
-    {selected.group.prompt&&<p>{selected.group.prompt}</p>}
-    {selected.unit.prompt&&<p>{selected.unit.prompt}</p>}
-    {selected.unit.kind==='inline-choice'&&selected.unit.options?.length
-     ?<label>{t('diagnostic.studentAnswer')}<select value={answer} onChange={event=>update(selected.unit.id,event.target.value)}>
-      <option value="">{t('inlineChoice.choose')}</option>
-      {selected.unit.options.map(option=><option key={option.id} value={option.id}>{option.label}</option>)}
-     </select></label>
-     :selected.unit.options?.length
-     ?<>{selected.unit.options.map(option=><label key={option.id} className="pp-tests-option">
-      <input type="radio" name="diagnostic-choice" checked={answer===option.id} onChange={()=>update(selected.unit.id,option.id)}/>{option.label}
-     </label>)}{answer&&<button type="button" className="pp-student-return" onClick={()=>update(selected.unit.id,'')}>{t('common.clear')}</button>}</>
-     :<label>{t('diagnostic.studentAnswer')}<textarea value={answer} maxLength={4000} rows={3} onChange={event=>update(selected.unit.id,event.target.value)}/></label>}
-   </fieldset>}
-   <button type="button" className="pp-student-join" ref={submitButton} disabled={!!busy} onClick={()=>setConfirm(true)}>{t('diagnostic.studentSubmit')}</button>
+   {exercises.length>1&&<nav className="pp-tests-row pp-tests-question-nav" aria-label={t('diagnostic.exercises')}>
+    {exercises.map(group=><button type="button" key={group.id} className="pp-student-return"
+     aria-current={group.id===selected.id?'step':undefined} onClick={()=>navigate(group.id)}>{t('diagnostic.exercise')} {group.number}</button>)}
+   </nav>}
+   <fieldset key={selected.id}>
+    <legend>{t('diagnostic.exercise')} {selected.number}</legend>
+    {hasInlineTextGaps(selected)&&!selected.sentences?gapText(selected.prompt,selected.units):<>
+     {selected.prompt&&<p>{selected.prompt}</p>}
+     {sentenceFields??selected.units.map(unitField)}
+    </>}
+   </fieldset>
+   {!confirm&&<button type="button" className="pp-student-join" ref={submitButton} disabled={!!busy} onClick={()=>setConfirm(true)}>{t('diagnostic.studentSubmit')}</button>}
   </div>}
   {confirm&&<section aria-label={t('diagnostic.studentSubmit')}>
    <p>{t('diagnostic.studentConfirm')}</p>
    <div className="pp-tests-row">
     <button type="button" className="pp-student-return" data-tests-cancel-confirm ref={confirmation} disabled={!!busy} onClick={cancelConfirmation}>{t('common.cancel')}</button>
-    <button type="button" className="pp-student-join" disabled={!!busy} onClick={()=>void checkpoint(true)}>{t('diagnostic.studentSubmit')}</button>
+    <button type="button" className="pp-student-join" disabled={!!busy} onClick={()=>void checkpoint(true)}>{t('diagnostic.confirmSubmit')}</button>
    </div>
   </section>}
  </section>;

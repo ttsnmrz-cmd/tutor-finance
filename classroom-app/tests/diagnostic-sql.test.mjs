@@ -32,6 +32,7 @@ test('diagnostic RPCs use snapshot grading, scoped access, and durable isolated 
   await db.exec(notebook.slice(notebook.indexOf('CREATE FUNCTION public.notebook_token_student'),notebook.indexOf('CREATE FUNCTION public.get_secure_student_notebook')));
   await db.exec(repoFile('legacy/supabase/migrations/20261215201542_diagnostic_tests.sql'));
   await db.exec(repoFile('legacy/supabase/migrations/20261216095823_diagnostic_exercise_context.sql'));
+  await db.exec(repoFile('legacy/supabase/migrations/20261216105554_diagnostic_sentence_review.sql'));
 
   const counters={calls:0,requestBytes:0,responseBytes:0};
   const actor = async(role,id='')=>{
@@ -69,6 +70,8 @@ test('diagnostic RPCs use snapshot grading, scoped access, and durable isolated 
   await assert.rejects(teacherRpc('history',null,student),denied);
   await assert.rejects(db.query('select package from diagnostic_private.materials'),denied);
   await actor('anon');
+  assert.equal(await studentRpc('has_assignments',null,null,otherToken),false);
+  assert.equal(await studentRpc('has_assignments'),true);
   await assert.rejects(teacherRpc('list'),denied);
   assert.deepEqual(await studentRpc('list',null,null,otherToken),[]);
   await assert.rejects(studentRpc('open',assigned.id,null,otherToken),denied);
@@ -99,7 +102,8 @@ test('diagnostic RPCs use snapshot grading, scoped access, and durable isolated 
 
   await actor('anon');
   const submitted=await studentRpc('submit',assigned.id,{revision:1,answers});
-  assert.deepEqual(submitted.stats,{correct:2,incorrect:0,unanswered:0,manual:0,total:2});
+  assert.deepEqual(submitted.stats,{correct:2,total:2});
+  assert.deepEqual(submitted.reviewTopics,[]);
   assert.deepEqual(await studentRpc('submit',assigned.id,{revision:0,answers:{}}),submitted);
   assert.equal((await studentRpc('open',assigned.id)).answers,undefined);
   await assert.rejects(studentRpc('save',assigned.id,{revision:2,answers:{}}),conflict);
@@ -124,11 +128,12 @@ test('diagnostic RPCs use snapshot grading, scoped access, and durable isolated 
   const englishSubmission=await studentRpc('submit',english.id,{revision:0,answers:{
     [englishUnits[0].id]:englishUnits[0].options[1].id,[englishUnits[1].id]:englishUnits[1].options[1].id,
   }});
-  assert.deepEqual(englishSubmission.stats,{correct:1,incorrect:1,unanswered:1,manual:0,total:3});
+  assert.deepEqual(englishSubmission.stats,{correct:1,total:3});
   const mathsUnits=(await studentRpc('open',maths.id)).exercises[0].units;
   const mathsSubmission=await studentRpc('submit',maths.id,{revision:0,answers:{[mathsUnits[0].id]:'3/6',[mathsUnits[1].id]:'Same scaling.'}});
   assert.equal(mathsSubmission.status,'submitted');
-  assert.equal(mathsSubmission.stats.manual,1);
+  assert.equal(mathsSubmission.stats,undefined);
+  assert.equal(mathsSubmission.reviewTopics,undefined);
   await actor('authenticated',teacher);
   const reviewed=await teacherRpc('review',maths.id,student,{m2:'correct'});
   assert.equal(reviewed.status,'completed');
@@ -143,6 +148,37 @@ test('diagnostic RPCs use snapshot grading, scoped access, and durable isolated 
   assert.equal(topics.find(row=>row.id==='past').unanswered,1);
   assert.equal(topics.find(row=>row.id==='questions').incorrect,1);
   assert.equal(history.find(row=>row.id===maths.id).topics.find(row=>row.id==='area').total,0);
+
+  const long=fixture('polish-acceptance'),longMaterial=uuid(40);
+  const bad=structuredClone(long);
+  bad.test.exercises[0].sentences[0].prompt+=' __';
+  await assert.rejects(teacherRpc('save',longMaterial,null,{revision:0,package:bad}),error=>error.code==='22023');
+  await teacherRpc('save',longMaterial,null,{revision:0,package:long});
+  const assignment=await teacherRpc('assign',longMaterial,student,{requestId:uuid(41),revision:1});
+  await actor('anon');
+  const publicLong=await studentRpc('open',assignment.id);
+  assert.equal(publicLong.exercises.length,3);
+  assert.equal(publicLong.exercises[2].sentences[0].number,'III.1');
+  assert.doesNotMatch(JSON.stringify(publicLong),/topicIds|reviewTopics|accepted|Czas przeszły/);
+  const wrong={'I.2':'czytał','II.1':'na','II.2':'mały','III.1b':'uczyla się'};
+  const skipped=new Set(['I.4','II.3']);
+  const responses=Object.fromEntries(publicLong.exercises.flatMap((group,i)=>group.units.flatMap((unit,j)=>
+    skipped.has(unit.number)?[]:[[unit.id,wrong[unit.number]??long.test.exercises[i].units[j].key.accepted[0]]])));
+  const completed=await studentRpc('submit',assignment.id,{revision:0,answers:responses});
+  assert.deepEqual(completed.stats,{correct:20,total:26});
+  const expected=['Czas przeszły','Przyimki kierunku do i na','Zgodność rodzaju przymiotnika','Polskie znaki diakrytyczne'];
+  assert.deepEqual(completed.reviewTopics,expected);
+  assert.deepEqual((await studentRpc('open',assignment.id)).reviewTopics,expected);
+  const list=await studentRpc('list');
+  assert.equal(list.find(item=>item.id===assignment.id).status,'completed');
+  assert.doesNotMatch(JSON.stringify(list),/reviewTopics|accepted/);
+  await actor('authenticated',teacher);
+  const longResult=await teacherRpc('result',assignment.id,student);
+  assert.deepEqual(longResult.stats,{correct:20,incorrect:4,unanswered:2,manual:0,total:26});
+  assert.deepEqual(longResult.topics.map(({id,incorrect,correct,total})=>[id,incorrect,correct+incorrect,total]),[
+    ['past',2,18,19],['destination',1,3,3],['agreement',1,2,2],['instrumental',0,1,2],['diacritics',1,1,1],
+  ]);
+  assert.deepEqual(longResult.units.find(item=>item.number==='III.1b').topicIds,['past','diacritics']);
 
   await actor(null);
   const {rows:[size]}=await db.query(`select

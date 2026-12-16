@@ -20,6 +20,21 @@
 
 Детальная проекция проверялась с [миграцией контекста упражнения](../legacy/supabase/migrations/20261216095823_diagnostic_exercise_context.sql), установленной в staging под той же версией. Точечные регрессии PGlite и Chrome с мок RPC запускались отдельно. Браузерный сценарий подключал компоненты к staging через локальную тестовую оболочку.
 
+## Демонстрация по итогам приёмки
+
+[Польский B1](../classroom-app/tests/fixtures/diagnostics/polish-acceptance.json): 24 предложения в трёх упражнениях, 26 проверяемых пропусков. Упражнение I проверяет одну тему. Упражнение II чередует правила по предложениям. В III.1 три пропуска, средний связан с прошедшим временем и диакритикой. [Короткий пример](../classroom-app/tests/fixtures/diagnostics/polish-context.json) остаётся технической регрессией.
+
+Контрольный сценарий задан до прогона. Оставить I.4 и II.3 пустыми. Ввести неверные I.2 `czytał`, II.1 `na`, II.2 `mały`, III.1b `uczyla się`. В остальные поля ввести сверенные ответы из демонстрационного JSON. Ожидается **20 из 26**, четыре ошибки и два пропуска. Ожидаемый список повторения в обеих ролях:
+
+| Правило | Ошибок | Проверено / назначено |
+| --- | ---: | ---: |
+| Czas przeszły | 2 | 18 / 19 |
+| Przyimki kierunku do i na | 1 | 3 / 3 |
+| Zgodność rodzaju przymiotnika | 1 | 2 / 2 |
+| Polskie znaki diakrytyczne | 1 | 1 / 1 |
+
+`Narzędnik po interesować się` остаётся в остальных правилах преподавателя с выборкой 1 / 2 и без ошибок. Ошибка III.1b входит в общий итог один раз и отражается в двух правилах.
+
 ## Запуск проверки
 
 Используйте Node 22.18+ и зависимости из lockfile. Из `classroom-app` выполните `pnpm install --frozen-lockfile`, затем `pnpm build`. Для установки на Windows с ограниченными ссылками можно использовать `--node-linker=hoisted`. Сборка по умолчанию пишет в `legacy/classroom-assets`. Для сборки вне публикуемого каталога передайте Vite собственный `--outDir`. Из корня репозитория `node scripts/sync-release-assets.mjs --check` проверяет согласованность поставляемых файлов оболочки.
@@ -34,8 +49,9 @@ node tests/staging/run-exchange-auth.mjs "/path/to/chrome" diagnostic-student 39
 2. Для нового изолированного окружения установите отсутствующие миграции по порядку:
    1. [20261215201542_diagnostic_tests.sql](../legacy/supabase/migrations/20261215201542_diagnostic_tests.sql)
    2. [20261216095823_diagnostic_exercise_context.sql](../legacy/supabase/migrations/20261216095823_diagnostic_exercise_context.sql)
+   3. [20261216105554_diagnostic_sentence_review.sql](../legacy/supabase/migrations/20261216105554_diagnostic_sentence_review.sql)
 
-   В существующем `profiprofit-staging` обе версии зарегистрированы. При проверке пропустите их повторное применение.
+   В существующем `profiprofit-staging` все три версии зарегистрированы. При проверке пропустите их повторное применение.
 3. Направьте обычную оболочку ProfiProfit на изолированный проект по [карте окружений](project-map/architecture.md).
 4. Запустите [diagnostic-staging.sql](../tests/sql/diagnostic-staging.sql) пользователем с правом `SET ROLE`. Сценарий использует синтетические записи и откатывает их.
 

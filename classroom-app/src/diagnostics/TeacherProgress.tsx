@@ -1,7 +1,7 @@
 import {useEffect,useState} from 'react';
 import type {SupabaseClient} from '@supabase/supabase-js';
 import {dateLocale,t,useLanguage} from '../i18n';
-import {revisionPackage,topicTimeline,weakTopic,type AttemptSummary,type DiagnosticResult,type Grade,type Stats} from './model';
+import {revisionPackage,rulesToReview,topicTimeline,type AttemptSummary,type DiagnosticResult,type Grade,type Stats} from './model';
 import {diagnosticTeacher,downloadDiagnostic} from './teacherApi';
 import './diagnostics.css';
 
@@ -50,25 +50,32 @@ function Revision({result}:{result:DiagnosticResult}) {
 }
 
 function Result({client,result,onUpdate}:{client:SupabaseClient;result:DiagnosticResult;onUpdate:(result:DiagnosticResult)=>void}) {
-  const [weak,setWeak] = useState(false);
   const [review,setReview] = useState<Record<string,'correct'|'incorrect'>>({});
   const [busy,setBusy] = useState(false);
   const [error,setError] = useState(false);
   const topics = result.topics??[];
+  const reviewTopics=rulesToReview(topics);
+  const otherTopics=topics.filter(topic=>!topic.incorrect);
   return <article className="pp-diagnostic-stack">
     <h3>{result.title} · {t('diagnostic.studentAttempt')} {result.attemptNumber}</h3>
-    {result.stats&&<Score stats={result.stats} overall/>}
     <section className="pp-diagnostic-stack">
-      <div className="pp-diagnostic-actions"><h4>{t('diagnostic.topics')}</h4>
-        <label><input type="checkbox" checked={weak} onChange={event=>setWeak(event.target.checked)}/> {t('diagnostic.weakTopics')}</label>
-      </div>
-      <p>{t('diagnostic.weakCriteria')}</p>
-      {topics.filter(topic=>!weak||weakTopic(topic)).map(topic=><details key={topic.id} className="pp-diagnostic-section">
-        <summary>{topic.number} {topic.title} · {topic.total?topic.total:t('diagnostic.untested')}</summary>
-        {topic.total>0&&<Score stats={topic}/>}
+      <h4>{t('diagnostic.whatToReview')}</h4>
+      {reviewTopics.length===0&&<p>{t('diagnostic.noReviewTopics')}</p>}
+      {reviewTopics.map(topic=><details key={topic.id} className="pp-diagnostic-section">
+        <summary>{topic.title} · {t('diagnostic.studentIncorrect')} {topic.incorrect} · {t('diagnostic.sample')} {topic.correct+topic.incorrect} / {topic.total}</summary>
+        <Score stats={topic}/>
         <TopicNotes topic={topic}/>
       </details>)}
+      {!!otherTopics.length&&<details className="pp-diagnostic-section">
+        <summary>{t('diagnostic.otherTopics')}</summary>
+        {otherTopics.map(topic=><details key={topic.id} className="pp-diagnostic-section">
+          <summary>{topic.title} · {topic.total?t('diagnostic.sample')+' '+(topic.correct+topic.incorrect)+' / '+topic.total:t('diagnostic.untested')}</summary>
+          {topic.total>0&&<Score stats={topic}/>}
+          <TopicNotes topic={topic}/>
+        </details>)}
+      </details>}
     </section>
+    {result.stats&&<Score stats={result.stats} overall/>}
     <form className="pp-diagnostic-stack" onSubmit={async event=>{
       event.preventDefault();
       if (busy||!Object.keys(review).length) return;
@@ -86,8 +93,9 @@ function Result({client,result,onUpdate}:{client:SupabaseClient;result:Diagnosti
         const display = (answer:string)=>unit.options?.find(option=>option.id===answer)?.label??answer;
         const graded = unit.status!=='manual'||result.status!=='submitted';
         return <details key={unit.id} className="pp-diagnostic-section">
-          <summary>{unit.number} {unit.prompt} · {t(gradeMessages[unit.status])}</summary>
+          <summary>{unit.number} · {t(gradeMessages[unit.status])}</summary>
           <dl className="pp-diagnostic-details">
+            <dt>{t('diagnostic.prompt')}</dt><dd>{unit.sentencePrompt??unit.prompt}</dd>
             <dt>{t('diagnostic.studentResponse')}</dt><dd>{unit.answer?display(unit.answer):'—'}</dd>
             <dt>{t('diagnostic.acceptedAnswers')}</dt><dd>{unit.accepted?.map(display).join(' · ')||'—'}</dd>
             {unit.explanation&&<><dt>{t('diagnostic.explanation')}</dt><dd>{unit.explanation}</dd></>}
