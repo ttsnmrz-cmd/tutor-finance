@@ -256,7 +256,7 @@ export function StudentTests({client,token,storageKey,resumeId,onClose}:Props){
   </span>;
  }
  function gapText(prompt:string,units:Unit[],number?:string){
-  return <p className="mb-typed-gap-text pp-tests-inline-gaps">{number&&<strong>{number} </strong>}
+  return <p className="mb-typed-gap-text pp-tests-inline-gaps">{number&&<span className="pp-tests-number">{number} </span>}
    <FormattedText text={prompt} gaps renderGap={index=>{
     const unit=units[index];
     if(!unit)return '__';
@@ -271,10 +271,10 @@ export function StudentTests({client,token,storageKey,resumeId,onClose}:Props){
  function unitField(unit:Unit){
   const answer=valueFor(unit);
   if(unit.kind==='inline-choice'&&unit.options?.length)return <div key={unit.id}>
-   {gapCount(unit.prompt)===1?gapText(unit.prompt,[unit],unit.number):<p><strong>{unit.number}</strong> <FormattedText text={unit.prompt}/> {inlineChoice(unit)}</p>}
+   {gapCount(unit.prompt)===1?gapText(unit.prompt,[unit],unit.number):<p><span className="pp-tests-number">{unit.number}</span> <FormattedText text={unit.prompt}/> {inlineChoice(unit)}</p>}
   </div>;
   return <div key={unit.id} data-missing={flaggedAttempt===attempt?.id&&!answer.trim()}>
-   <p><strong>{unit.number}</strong> {unit.prompt}</p>
+   <p><span className="pp-tests-number">{unit.number}</span> {unit.prompt}</p>
    {unit.options?.length
     ?<>{unit.options.map(option=><label key={option.id} className="pp-tests-option">
      <input type="radio" name={'diagnostic-choice-'+unit.id} checked={answer===option.id} onChange={()=>update(unit.id,option.id)}/>{option.label}
