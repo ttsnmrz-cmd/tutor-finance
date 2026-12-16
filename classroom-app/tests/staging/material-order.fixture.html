@@ -18,8 +18,12 @@ let drafts=[plan('a','First','2026-11-27'),plan('b','Second','2026-11-28'),plan(
  const nested=plan('f2','Nested lesson','2026-11-29','nested');nested.body={...nested.body,grammar:'Modal verbs',topicTags:['Transport','Modal verbs'],cefr:'B1',duration:60};drafts.push(nested);
 const sections=[{id:'folder',teacher_id:user,parent_id:null,title:'Folder',position:0,updated_at:'2026-11-29'},{id:'folder2',teacher_id:user,parent_id:null,title:'Second folder',position:1,updated_at:'2026-11-29'},{id:'nested',teacher_id:user,parent_id:'folder',title:'Nested',position:0,updated_at:'2026-11-29'}];
 function projected(row){const {body,...meta}=row;const {title,cefr,age,readiness,grammar,vocabulary,topicTags}=body;return {...meta,title,cefr,age,readiness,grammar,vocabulary,topicTags};}
-let transientFailures=1,sectionReads=0,bodyReads=0,versionReads=0,metadataReads=0;
-setProfiProfitSupabase({auth:{getUser:async()=>({data:{user:{id:user}},error:null})},from(name){let selection='';return {select(columns){selection=columns;return this},eq(){return this},order(){return this},range(){return this},then(resolve){if(name==='material_sections'){sectionReads++;if(transientFailures-->0){resolve({error:{message:'Temporary service failure'},status:503,data:null});return;}}if(name==='teaching_lesson_plans'){if(!selection.includes('title:body->>title'))bodyReads++;else metadataReads++;}if(name==='teaching_lesson_versions')versionReads++;resolve({error:null,data:name==='teaching_lesson_plans'?[...drafts].map(projected):name==='material_sections'?sections:name==='teacher_material_numbers'?drafts.map(d=>({material_id:d.id,number:assigned[d.id]})):[]})}}}});
+let transientFailures=1,sectionReads=0,bodyReads=0,versionReads=0,metadataReads=0,diagnosticReads=0;
+setProfiProfitSupabase({auth:{getUser:async()=>({data:{user:{id:user}},error:null})},async rpc(name,args){
+ check(name==='diagnostic_teacher'&&args.p_action==='list','Unexpected library RPC');
+ diagnosticReads++;
+ return {data:[],error:null};
+},from(name){let selection='';return {select(columns){selection=columns;return this},eq(){return this},order(){return this},range(){return this},then(resolve){if(name==='material_sections'){sectionReads++;if(transientFailures-->0){resolve({error:{message:'Temporary service failure'},status:503,data:null});return;}}if(name==='teaching_lesson_plans'){if(!selection.includes('title:body->>title'))bodyReads++;else metadataReads++;}if(name==='teaching_lesson_versions')versionReads++;resolve({error:null,data:name==='teaching_lesson_plans'?[...drafts].map(projected):name==='material_sections'?sections:name==='teacher_material_numbers'?drafts.map(d=>({material_id:d.id,number:assigned[d.id]})):[]})}}}});
 const host=document.querySelector('#target');let root=createRoot(host);
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 async function waitFor(fn,msg){for(let i=0;i<200;i++){if(fn())return;await sleep(20)}throw Error(msg)}
@@ -32,7 +36,15 @@ try{
  mount();check(host.querySelector('.ml-loading-skeleton')&&!host.querySelector('.ml-empty'),'initial loading showed empty folder');await waitFor(()=>names()==='Third,Second,First','initial newest number first');check(!host.querySelector('.ml-loading-skeleton'),'loading skeleton did not disappear');check(metadataReads>0&&bodyReads===0&&versionReads===0,'library loaded complete plans or published versions');check(sectionReads===2&&!host.querySelector('.ml-empty'),'transient section failure did not recover automatically');
  let deniedReads=0;try{await retryLibraryRead(async()=>{deniedReads++;throw Object.assign(Error('Forbidden'),{status:403});},()=>true);throw Error('permission failure swallowed');}catch(e){check(e.message==='Forbidden'&&deniedReads===1,'permission failure retried');}
  let cancelledReads=0;try{await retryLibraryRead(async()=>{cancelledReads++;return true;},()=>false);throw Error('cancelled read ran');}catch(e){check(cancelledReads===0,'cancelled read retried');}
- check(!host.querySelector('.ml-breadcrumbs'),'duplicate root breadcrumb still visible');check(host.querySelector('.ml-root-title-row h1')?.textContent.trim()==='Materials','root heading missing');check(!host.querySelector('.ml-title-row h1 svg'),'decorative heading icon remains');check(host.querySelector('.ml-root-title-row>.ml-library-tabs')?.children.length===4,'root library controls missing');
+ check(!host.querySelector('.ml-breadcrumbs'),'duplicate root breadcrumb still visible');check(host.querySelector('.ml-root-title-row h1')?.textContent.trim()==='Materials','root heading missing');check(!host.querySelector('.ml-title-row h1 svg'),'decorative heading icon remains');
+ const rootTabs=[...host.querySelectorAll('.ml-root-title-row>.ml-library-tabs>button')];
+ check(rootTabs.map(tab=>tab.textContent.trim()).join('|')==='Lessons|Vocabulary Sets|Fillers|Recently edited|Diagnostic tests','root library controls missing');
+ check(diagnosticReads===0,'Lessons loaded diagnostic data');
+ rootTabs.at(-1).click();
+ await waitFor(()=>host.querySelector('.pp-diagnostic')?.textContent.includes('No diagnostic tests yet'),'diagnostics did not open');
+ check(diagnosticReads===1,'Opening diagnostics should fetch its list once');
+ host.querySelector('.ml-breadcrumbs button').click();
+ await waitFor(()=>names()==='Third,Second,First','return from diagnostics lost the lessons list');
  setLanguage('ru');await waitFor(()=>host.querySelector('.ml-root-title-row h1')?.textContent.trim()==='Материалы','Russian root title');
  const workspace=host.querySelector('.ml-workspace'),header=host.querySelector('.ml-root-title-row'),heading=header.querySelector('h1'),oldStyle=workspace.getAttribute('style');
  for(const width of [320,620,780,900,1100]){
@@ -193,13 +205,14 @@ try{
  await waitFor(()=>host.querySelector('.ml-list-head')&&!host.querySelector('.ml-grid'),'list view did not restore headings');
  // Navigation belongs in the breadcrumb row, not a separate external toolbar.
  const tabs=()=>host.querySelector('.ml-library-tabs');
- const checkTabs=()=>{check(tabs()?.children.length===4,'library sections missing');check(tabs().parentElement.classList.contains('ml-library-topline')&&tabs().parentElement.querySelector('.ml-breadcrumbs'),'library tabs are not beside breadcrumbs');check(tabs().closest('.ml-workspace'),'library tabs are outside workspace');check([...tabs().children].filter(b=>b.getAttribute('aria-pressed')==='true').length===1,'active library section missing');};
+ const sectionTab=label=>[...tabs().children].find(button=>button.textContent.trim()===label);
+ const checkTabs=()=>{check(['Lessons','Vocabulary Sets','Fillers','Recently edited','Diagnostic tests'].every(sectionTab),'library sections missing');check(tabs().parentElement.classList.contains('ml-library-topline')&&tabs().parentElement.querySelector('.ml-breadcrumbs'),'library tabs are not beside breadcrumbs');check(tabs().closest('.ml-workspace'),'library tabs are outside workspace');check([...tabs().children].filter(b=>b.getAttribute('aria-pressed')==='true').length===1,'active library section missing');};
  checkTabs();
  const actions=host.querySelector('.ml-library-actions'),actionButtons=[...actions.querySelectorAll(':scope>button:not(.ml-mobile-library-tools)')];
  check(actionButtons.length===3&&actionButtons.every(b=>b.querySelector('svg')&&b.getAttribute('aria-label')===b.title&&b.textContent.trim()===''),'library actions must be accessible icon buttons');
  for(const button of actionButtons.slice(0,2)){button.click();await waitFor(()=>host.querySelector('dialog.ml-dialog[open]'),'create dialog did not open: '+button.title);check(host.querySelector('#ml-dialog-heading').textContent===button.title,'wrong create dialog');const close=host.querySelector('dialog.ml-dialog .ml-dialog-actions button[type=button]');check(close&&close.textContent.trim()==='Cancel','missing bottom Cancel action');close.click();await waitFor(()=>!host.querySelector('dialog.ml-dialog'),'create dialog did not close');}
- tabs().lastElementChild.click();await waitFor(()=>host.querySelector('.ml-recent'),'recent materials did not open');checkTabs();
- tabs().firstElementChild.click();await waitFor(()=>names()==='Folder lesson','switching library tabs lost folder');checkTabs();
+ sectionTab('Recently edited').click();await waitFor(()=>host.querySelector('.ml-recent'),'recent materials did not open');checkTabs();
+ sectionTab('Lessons').click();await waitFor(()=>names()==='Folder lesson','switching library tabs lost folder');checkTabs();
  document.querySelector('#result').textContent='PASS permanent material numbers, manual drag, folder isolation, global and subtree tag search, filters, suggestions, matching tags, card layout and compact library header';
 }catch(e){document.querySelector('#result').textContent='FAIL '+e.message+' | '+String(e.stack||'').replace(/\s+/g,' ')}
 </script></html>
