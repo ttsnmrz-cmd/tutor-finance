@@ -30,7 +30,14 @@ node tests/staging/run-exchange-auth.mjs "/path/to/chrome" diagnostic-teacher 12
 node tests/staging/run-exchange-auth.mjs "/path/to/chrome" diagnostic-student 390
 ```
 
-Для изолированного staging проверьте наличие `public.notebook_token_student(uuid)` и `public.platform_teacher_access_mode()`. Примените [миграцию диагностики](../legacy/supabase/migrations/20261215201542_diagnostic_tests.sql) через согласованный путь миграций staging. Направьте локальную оболочку на изолированный проект по [карте окружений](project-map/architecture.md). Запустите [diagnostic-staging.sql](../tests/sql/diagnostic-staging.sql) пользователем с правом `SET ROLE`. Сценарий использует синтетические записи и откатывает их.
+1. В изолированном staging проверьте наличие `public.notebook_token_student(uuid)` и `public.platform_teacher_access_mode()` и сверьте журнал миграций проекта.
+2. Для нового изолированного окружения установите отсутствующие миграции по порядку:
+   1. [20261215201542_diagnostic_tests.sql](../legacy/supabase/migrations/20261215201542_diagnostic_tests.sql)
+   2. [20261216095823_diagnostic_exercise_context.sql](../legacy/supabase/migrations/20261216095823_diagnostic_exercise_context.sql)
+
+   В существующем `profiprofit-staging` обе версии зарегистрированы. При проверке пропустите их повторное применение.
+3. Направьте обычную оболочку ProfiProfit на изолированный проект по [карте окружений](project-map/architecture.md).
+4. Запустите [diagnostic-staging.sql](../tests/sql/diagnostic-staging.sql) пользователем с правом `SET ROLE`. Сценарий использует синтетические записи и откатывает их.
 
 В `profiprofit-staging` миграция зарегистрирована как `20261215201542 diagnostic_tests` через Supabase Management API. PostgreSQL 17.12 подтвердил доступ двух ролей, межаккаунтный отказ, отсутствие ключей, сохранение, повторный Submit и ретейк, изменение исходника и каскадное удаление. Advisors сообщили о намеренно закрытых RLS-таблицах без прямых политик, доступности защищённых RPC в назначенных ролях и индексе без накопленной статистики.
 
