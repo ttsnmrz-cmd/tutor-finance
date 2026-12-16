@@ -16,7 +16,7 @@
 [data-classroom-root] .pp-diagnostic-section summary{cursor:pointer}
 [data-classroom-root] .pp-diagnostic-section[open]>:not(summary){margin-block-start:8px}
 [data-classroom-root] .pp-diagnostic-issues{margin-block:0;padding-inline-start:24px}
-#native-student-detail:has(#native-diagnostic-progress) .native-student-stats{display:none}
+#teacher-app #native-student-detail:has(#native-diagnostic-progress) .native-student-stats{display:none!important}
 #native-student-detail:has(#native-diagnostic-progress) .native-detail-tabs{flex-wrap:wrap;column-gap:4px;row-gap:0}
 #native-student-detail:has(#native-diagnostic-progress) .native-detail-tabs button{padding-inline:10px;max-inline-size:100%;white-space:normal}
 [data-classroom-root] .pp-diagnostic-progress>h3{font-size:1.125rem;font-weight:700}
