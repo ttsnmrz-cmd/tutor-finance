@@ -128,7 +128,7 @@
   "diagnostic.revision": "Pakiet powtórkowy dla AI",
   "diagnostic.revisionPrivacy": "Przed udostępnieniem w usłudze zewnętrznej sprawdź tekst pod kątem danych osobowych.",
   "diagnostic.revisionPreview": "Podejrzyj pakiet",
-  "diagnostic.revisionPrompt": "Poproś ChatGPT o utworzenie lekcji ProfiProfit Exchange v1 z sekcją Homework na podstawie pakietu. Sprawdź treść i zaimportuj ją w Materials.",
+  "diagnostic.revisionPrompt": "Pobierz instrukcję z danymi diagnostycznymi i dołącz ją w czacie AI. W Materiałach importuj tylko nowy JSON lekcji utworzonej przez AI, a nie instrukcję.",
   "diagnostic.weakTopics": "Pokaż tematy do powtórki",
   "diagnostic.weakCriteria": "Filtr obejmuje tematy z co najmniej dwiema ocenionymi odpowiedziami i trafnością poniżej 70%. Interpretuj wyniki z uwzględnieniem wielkości próby.",
   "diagnostic.untested": "Niesprawdzony",

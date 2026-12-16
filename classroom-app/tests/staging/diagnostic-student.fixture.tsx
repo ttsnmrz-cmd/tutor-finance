@@ -184,6 +184,7 @@ try{
   const options=Array.from(host.querySelectorAll<HTMLButtonElement>('.pp-tests-inline-choice button'));
   check(options.length===2&&!host.querySelector('select'),'Both inline alternatives are visible without a dropdown');
   check(host.querySelector('.pp-tests-number')?.tagName==='SPAN','Sentence numbers use regular text, not strong emphasis');
+  check(host.querySelector('.pp-tests-number')?.textContent?.trim()==='1','Repeated exercise prefix is omitted from visible sentence number');
   check(option.closest('p')?.textContent?.includes("I'm tired. I go / I'm going to bed now."),'Choices occupy the gap inside the original sentence');
   finishSave=undefined;
   options[1].click();

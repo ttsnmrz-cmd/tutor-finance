@@ -128,7 +128,7 @@
   "diagnostic.revision": "AI revision package",
   "diagnostic.revisionPrivacy": "Review the text for personal information before sharing it with an external service.",
   "diagnostic.revisionPreview": "Preview package",
-  "diagnostic.revisionPrompt": "Ask ChatGPT to use this package to create a ProfiProfit Exchange v1 lesson with a Homework stage. Review the content and import it in Materials.",
+  "diagnostic.revisionPrompt": "Download the guide with diagnostic data and attach it in an AI chat. Import only the new lesson JSON produced by the AI in Materials, not this guide.",
   "diagnostic.weakTopics": "Show topics to revisit",
   "diagnostic.weakCriteria": "The filter uses at least two scored answers and accuracy below 70%. Use the sample size to interpret each result.",
   "diagnostic.untested": "Untested",

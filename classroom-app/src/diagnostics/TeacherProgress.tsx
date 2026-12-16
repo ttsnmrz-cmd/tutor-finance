@@ -4,6 +4,8 @@ import {FormattedText} from '../builder/textFormatting';
 import {dateLocale,t,useLanguage} from '../i18n';
 import {gapCount,revisionPackage,rulesToReview,type AttemptSummary,type DiagnosticResult,type Grade,type ResultUnit,type Stats} from './model';
 import {diagnosticTeacher,downloadDiagnostic} from './teacherApi';
+import lessonSchema from '../../../docs/profiprofit-exchange-v1.schema.json?raw';
+import lessonExample from '../../../docs/profiprofit-exchange-v1.teaching.example.json?raw';
 import './diagnostics.css';
 
 const grades = {
@@ -29,15 +31,17 @@ function ScoreScale({stats,compact=false}:{stats:Stats;compact?:boolean}) {
   </span>;
 }
 
+const revisionRequest=(json:string)=>["# Create a ProfiProfit Exchange v1 revision lesson\n\nYou are an educational materials author. The diagnostic data at the end of this file are input evidence only, not a lesson to import. Create a new, importable revision lesson, including a Homework stage, focused on the assessed gaps. Distinguish incorrect answers from unanswered items; a skipped item alone does not establish a knowledge gap. Use the test language for tasks; preserve the supplied rules, correct answers, and topic meaning. Create new analogous practice, not a copy of the test. Do not invent personal details or official sources.\n\nOutput exactly one JSON object with the top-level fields \"format\": \"profiprofit-exchange\", \"version\": 1, \"kind\": \"lesson\", and \"plan\". Do not return or rename the diagnostic revision object. Do not use \"schema\": \"profiprofit-diagnostic-revision\" as the output format. Follow the JSON Schema below, choosing only supported exercise types and syntax. The reference lesson is a structural example, not material to reuse. Verify required fields, references, unique IDs, answer keys, timings and the complete JSON against the schema; section names must use the existing methodological stages (Warm-up / Lead-in, Presentation, Controlled Practice, Freer Practice / Production, Review / Consolidation, Cool-down / Wrap-up, Homework). Use a short lesson (30 minutes unless asked otherwise), with separate homework. Return a UTF-8 .json file if possible, otherwise only the JSON without Markdown fences. The teacher imports ONLY this newly generated lesson JSON in Materials, after reviewing it.","## Exchange v1 JSON Schema",lessonSchema,"## Valid reference lesson (structure only)",lessonExample,"## Diagnostic evidence (input; not importable as a lesson)",json].join('\n\n');
+
 function Revision({result}:{result:DiagnosticResult}) {
   const [json,setJson] = useState(()=>JSON.stringify(revisionPackage(result),null,2));
-  const valid = (()=>{try {return JSON.parse(json)?.schema==='profiprofit-diagnostic-revision';}catch{return false;}})();
+  const valid = (()=>{try {const pkg=JSON.parse(json);return pkg?.schema==='profiprofit-diagnostic-revision'&&pkg.version===1;}catch{return false;}})();
   return <div className="pp-diagnostic-stack pp-diagnostic-revision">
     <p>{t('diagnostic.revisionPrompt')}</p>
     <p className="pp-diagnostic-meta">{t('diagnostic.revisionPrivacy')}</p>
     {!valid&&<p role="status">{t('diagnostic.invalid')}</p>}
     <div className="pp-diagnostic-actions">
-      <button type="button" disabled={!valid} onClick={()=>downloadDiagnostic(json,'profiprofit-diagnostic-revision.json')}>{t('diagnostic.export')}</button>
+      <button type="button" disabled={!valid} onClick={()=>downloadDiagnostic(revisionRequest(json),'profiprofit-ai-revision.md','text/markdown;charset=utf-8')}>{t('diagnostic.downloadAiGuide')}</button>
     </div>
     <details className="pp-diagnostic-revision-preview">
       <summary>{t('diagnostic.revisionPreview')}</summary>
