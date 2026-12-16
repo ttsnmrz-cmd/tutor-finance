@@ -91,6 +91,8 @@
   "diagnostic.statusAssigned": "Przypisano",
   "diagnostic.statusInProgress": "W trakcie",
   "diagnostic.statusSubmitted": "Oddano",
+  "diagnostic.correctOutOf": "{correct} z {total}",
+  "diagnostic.inlineGapsHint": "W tekście wstaw __ w miejscu każdej luki. Dodaj po jednym polu tekstowym na każdą lukę, w kolejności tekstu.",
   "diagnostic.score": "Trafność ocenionych odpowiedzi",
   "diagnostic.sample": "Oceniono / łącznie",
   "diagnostic.revision": "Pakiet powtórkowy dla AI",

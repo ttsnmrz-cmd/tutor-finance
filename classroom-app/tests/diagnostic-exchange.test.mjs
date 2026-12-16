@@ -1,16 +1,24 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import test from 'node:test';
-import {inspectDiagnostic,normalizeAnswer,parseDiagnostic,revisionPackage,serializeDiagnostic,topicTimeline,weakTopic} from '../src/diagnostics/model.ts';
+import {hasInlineTextGaps,inspectDiagnostic,normalizeAnswer,parseDiagnostic,revisionPackage,serializeDiagnostic,topicTimeline,weakTopic} from '../src/diagnostics/model.ts';
 
 const fixture = name=>JSON.parse(readFileSync(new URL(`./fixtures/diagnostics/${name}.json`,import.meta.url),'utf8'));
 
-for (const name of ['english','polish','polishB2','maths']) {
+for (const name of ['english','polish','polishB2','maths','polish-context']) {
   test(`${name} Diagnostic Exchange roundtrip preserves authored content and stable IDs`,()=>{
     const value = fixture(name);
     assert.deepEqual(parseDiagnostic(serializeDiagnostic(value)),{package:value,errors:[],warnings:[]});
   });
 }
+
+test('one continuous passage maps its markers to the ordered Polish units',()=>{
+  const [exercise]=fixture('polish-context').test.exercises;
+  assert.ok(hasInlineTextGaps(exercise));
+  assert.equal(hasInlineTextGaps({...exercise,prompt:'Wczoraj __ (pójść).'}),false);
+  assert.equal(hasInlineTextGaps({...exercise,units:[...exercise.units.slice(0,2),{kind:'manual'}]}),false);
+  assert.deepEqual(exercise.units.map(unit=>unit.id),['g1','g2','g3']);
+});
 
 test('diagnostic parser flags unknown topics, repeated stable IDs, ambiguous answers and leaked fields',()=>{
   const value = fixture('english');

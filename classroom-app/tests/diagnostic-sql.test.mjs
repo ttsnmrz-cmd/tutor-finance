@@ -31,6 +31,7 @@ test('diagnostic RPCs use snapshot grading, scoped access, and durable isolated 
   const notebook = repoFile('legacy/supabase/drafts/20261129_secure_student_notebook.sql');
   await db.exec(notebook.slice(notebook.indexOf('CREATE FUNCTION public.notebook_token_student'),notebook.indexOf('CREATE FUNCTION public.get_secure_student_notebook')));
   await db.exec(repoFile('legacy/supabase/migrations/20261215201542_diagnostic_tests.sql'));
+  await db.exec(repoFile('legacy/supabase/migrations/20261216095823_diagnostic_exercise_context.sql'));
 
   const counters={calls:0,requestBytes:0,responseBytes:0};
   const actor = async(role,id='')=>{
@@ -133,6 +134,10 @@ test('diagnostic RPCs use snapshot grading, scoped access, and durable isolated 
   assert.equal(reviewed.status,'completed');
   assert.deepEqual(await teacherRpc('review',maths.id,student,{m2:'correct'}),reviewed);
   const history=await teacherRpc('history',null,student);
+  assert.ok(history.every(row=>!Object.hasOwn(row,'exercises')));
+  const englishResult=await teacherRpc('result',english.id,student);
+  assert.deepEqual(englishResult.exercises,[{ref:1,prompt:fixture('english').test.exercises[0].prompt}]);
+  assert.deepEqual(englishResult.units.map(unit=>unit.exerciseRef),[1,1,1]);
   const topics=history.find(row=>row.id===english.id).topics;
   assert.equal(topics.find(row=>row.id==='past').total,3);
   assert.equal(topics.find(row=>row.id==='past').unanswered,1);

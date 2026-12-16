@@ -27,6 +27,7 @@
  border-radius: var(--pp-control-radius, 12px);
 }
 .pp-student-tests fieldset > p { white-space: pre-wrap; }
+.pp-tests-inline-gaps input { max-width: 100%; }
 .pp-tests-option { display: flex; gap: 8px; align-items: baseline; }
 .pp-tests-option input { width: auto; margin: 0; }
 .pp-student-tests textarea { display: block; width: 100%; box-sizing: border-box; }

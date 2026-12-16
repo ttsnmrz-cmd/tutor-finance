@@ -4,18 +4,21 @@ import {DiagnosticMaterials} from '../../src/diagnostics/DiagnosticMaterials';
 import {TeacherProgress} from '../../src/diagnostics/TeacherProgress';
 import {setLanguage,t} from '../../src/i18n';
 import {setProfiProfitSupabase} from '../../src/supabase';
-import example from '../fixtures/diagnostics/english.json';
+import example from '../fixtures/diagnostics/polish-context.json';
 
 const host=document.querySelector<HTMLElement>('#root')!;
 const output=document.querySelector<HTMLOutputElement>('#result')!;
 const root=createRoot(host);
 const calls:string[]=[];
-const stats={correct:0,incorrect:1,unanswered:0,manual:0,total:1};
-const topic={...example.test.topics[0],...stats};
+const stats={correct:1,incorrect:0,unanswered:9,manual:0,total:10};
+const exercise=example.test.exercises[0];
+const topic={...example.test.topics[0],correct:1,incorrect:0,unanswered:2,manual:0,total:3};
 const attempt={
   id:'result',title:example.test.title,status:'completed',attemptNumber:1,assignedAt:'2026-12-10',completedAt:'2026-12-11',
-  stats,topics:[topic],catalogId:'fixture-en',difficultyId:'intro',language:'en',
-  units:[{id:'one',number:'1a',prompt:'Complete the sentence.',topicIds:[topic.id],status:'incorrect',answer:'private fixture answer',accepted:['walked']}],
+  stats,topics:[topic],catalogId:example.test.catalogId,difficultyId:'B1',language:'pl',
+  exercises:[{ref:1,prompt:exercise.prompt}],
+  units:exercise.units.slice(1).map(unit=>({id:unit.id,number:unit.number,prompt:unit.prompt,exerciseRef:1,
+    topicIds:[topic.id],status:'unanswered',answer:null,accepted:unit.key.accepted,explanation:'private fixture note'})),
 };
 const students={select:()=>students,eq:()=>students,order:async()=>({data:[{id:'student',name:'Synthetic student'}],error:null})};
 const client={
@@ -56,7 +59,7 @@ try{
   enter(await until(()=>host.querySelector('textarea')),JSON.stringify(example));
   (await until(()=>host.querySelector<HTMLButtonElement>('button[type=submit]'))).click();
   await until(()=>host.querySelector<HTMLInputElement>('input')?.value===example.test.title);
-  const exerciseSummary=(await until(()=>Array.from(host.querySelectorAll('summary')).find(node=>node.textContent?.includes('Complete each sentence'))));
+  const exerciseSummary=(await until(()=>Array.from(host.querySelectorAll('summary')).find(node=>node.textContent?.includes(exercise.prompt))));
   exerciseSummary.click();
   (await until(()=>Array.from(exerciseSummary.parentElement!.querySelectorAll('summary')).find(node=>node.textContent?.includes('1a')))).click();
   const inherit=(await until(()=>Array.from(host.querySelectorAll('label')).find(node=>node.textContent?.includes(t('diagnostic.inheritTopics')))));
@@ -71,11 +74,16 @@ try{
   await until(()=>host.textContent?.includes(t('diagnostic.assignedSuccess')));
   root.render(<TeacherProgress client={client} studentId="student"/>);
   (await until(()=>button(example.test.title))).click();
+  const overall=await until(()=>host.querySelector('article > .pp-diagnostic-score'));
+  check(overall.textContent?.includes('1 out of 10')&&!overall.textContent.includes('%'),'Overall score must include unanswered gaps in its denominator');
+  check(overall.textContent?.includes('Unanswered9')&&overall.textContent.includes('Awaiting review0'),'Omissions and manual review must have separate counts');
   (await until(()=>Array.from(host.querySelectorAll('summary')).find(node=>node.textContent===t('diagnostic.revision')))).click();
   (await until(()=>button(t('diagnostic.revisionPreview')))).click();
   const revision=await until(()=>host.querySelector('textarea'));
-  check(!revision.value.includes('private fixture answer'),'Free-form response appears in revision export');
-  check(JSON.parse(revision.value).errors.length===1,'Incorrect answer missing from revision export');
+  check(!revision.value.includes('private fixture note'),'Private notes appear in revision export');
+  const exported=JSON.parse(revision.value);
+  check(exported.exercises.length===1&&exported.exercises[0].prompt===exercise.prompt,'The exercise prompt must appear once');
+  check(exported.errors.length===2&&exported.errors.every(entry=>entry.exerciseRef===exported.exercises[0].ref),'Both gaps must refer to the same context');
   check(!revision.readOnly,'Preview must allow redaction');
   for(const key of ['ru','pl','en'] as const){
     setLanguage(key);

@@ -1,6 +1,8 @@
 import {useEffect,useRef,useState} from 'react';
 import type {SupabaseClient} from '@supabase/supabase-js';
 import {dateLocale,t,useLanguage} from '../i18n';
+import {FormattedText} from '../builder/textFormatting';
+import {hasInlineTextGaps} from './model';
 import './studentTests.css';
 
 type Status='assigned'|'in_progress'|'submitted'|'completed';
@@ -195,6 +197,7 @@ export function StudentTests({client,token,storageKey,resumeId,onClose}:Props){
 
  const questions=attempt?.exercises?.flatMap(group=>group.units.map(unit=>({group,unit})))??[];
  const selected=questions.find(item=>item.unit.id===draft?.question)??questions[0];
+ const inlineGaps=selected&&hasInlineTextGaps(selected.group);
  const answer=selected&&draft&&Object.hasOwn(draft.answers,selected.unit.id)?draft.answers[selected.unit.id]:'';
  const canLeave=busy===null&&!confirm;
  return <section className="pp-student-tests" aria-busy={!!busy}>
@@ -237,9 +240,24 @@ export function StudentTests({client,token,storageKey,resumeId,onClose}:Props){
    <nav className="pp-tests-row pp-tests-question-nav" aria-label={t('diagnostic.studentQuestions')}>
     {questions.map(({unit},index)=><button type="button" key={unit.id} className="pp-student-return"
      aria-label={t('diagnostic.studentQuestion')+' '+(index+1).toLocaleString(dateLocale())}
-     aria-current={unit.id===selected.unit.id?'step':undefined} onClick={()=>update(unit.id)}>{index+1}</button>)}
+     aria-current={unit.id===selected.unit.id?'step':undefined} onClick={()=>{
+      update(unit.id);
+      requestAnimationFrame(()=>document.getElementById('pp-test-gap-'+unit.id)?.focus());
+     }}>{index+1}</button>)}
    </nav>
-   <fieldset key={selected.unit.id}>
+   {inlineGaps?<fieldset key={selected.group.id}>
+    <legend>{selected.group.number}</legend>
+    <p className="mb-typed-gap-text pp-tests-inline-gaps"><FormattedText text={selected.group.prompt} gaps renderGap={index=>{
+     const unit=selected.group.units[index];
+     const value=draft?.answers[unit.id]??'';
+     return <span className="mb-typed-answer"><input id={'pp-test-gap-'+unit.id}
+      aria-label={t('gaps.answerSpace')+' '+unit.number} title={unit.prompt}
+      autoComplete="off" autoCapitalize="off" spellCheck={false} maxLength={4000}
+      style={{width:Math.min(24,Math.max(8,value.length+2))+'ch'}}
+      value={value} onFocus={()=>{if(draft?.question!==unit.id)update(unit.id);}}
+      onChange={event=>update(unit.id,event.target.value)}/></span>;
+    }}/></p>
+   </fieldset>:<fieldset key={selected.unit.id}>
     <legend>{[selected.group.number,selected.unit.number].filter(Boolean).join(' · ')}</legend>
     {selected.group.prompt&&<p>{selected.group.prompt}</p>}
     {selected.unit.prompt&&<p>{selected.unit.prompt}</p>}
@@ -253,7 +271,7 @@ export function StudentTests({client,token,storageKey,resumeId,onClose}:Props){
       <input type="radio" name="diagnostic-choice" checked={answer===option.id} onChange={()=>update(selected.unit.id,option.id)}/>{option.label}
      </label>)}{answer&&<button type="button" className="pp-student-return" onClick={()=>update(selected.unit.id,'')}>{t('common.clear')}</button>}</>
      :<label>{t('diagnostic.studentAnswer')}<textarea value={answer} maxLength={4000} rows={3} onChange={event=>update(selected.unit.id,event.target.value)}/></label>}
-   </fieldset>
+   </fieldset>}
    <button type="button" className="pp-student-join" ref={submitButton} disabled={!!busy} onClick={()=>setConfirm(true)}>{t('diagnostic.studentSubmit')}</button>
   </div>}
   {confirm&&<section aria-label={t('diagnostic.studentSubmit')}>

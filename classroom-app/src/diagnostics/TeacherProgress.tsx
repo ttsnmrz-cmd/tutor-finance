@@ -18,12 +18,15 @@ const age = (date:string)=>new Intl.RelativeTimeFormat(dateLocale(),{numeric:'au
   Math.min(0,-Math.floor((Date.now()-new Date(date).getTime())/86_400_000)),'day',
 );
 
-function Score({stats}:{stats:Stats}) {
+function Score({stats,overall=false}:{stats:Stats;overall?:boolean}) {
   const scored = stats.correct+stats.incorrect;
   return <dl className="pp-diagnostic-score">
-    <div><dt>{t('diagnostic.score')}</dt><dd>{scored?new Intl.NumberFormat(dateLocale(),{style:'percent',maximumFractionDigits:0}).format(stats.correct/scored):'—'}</dd></div>
-    <div><dt>{t('diagnostic.sample')}</dt><dd>{scored} / {stats.total}</dd></div>
-    {(Object.keys(gradeMessages) as Grade[]).map(grade=><div key={grade}><dt>{t(gradeMessages[grade])}</dt><dd>{stats[grade]}</dd></div>)}
+    {overall?<div><dt>{t('diagnostic.studentCorrect')}</dt><dd>{t('diagnostic.correctOutOf')
+      .replace('{correct}',stats.correct.toLocaleString(dateLocale())).replace('{total}',stats.total.toLocaleString(dateLocale()))}</dd></div>:<>
+      <div><dt>{t('diagnostic.score')}</dt><dd>{scored?new Intl.NumberFormat(dateLocale(),{style:'percent',maximumFractionDigits:0}).format(stats.correct/scored):'—'}</dd></div>
+      <div><dt>{t('diagnostic.sample')}</dt><dd>{scored} / {stats.total}</dd></div>
+    </>}
+    {(Object.keys(gradeMessages) as Grade[]).filter(grade=>!overall||grade!=='correct').map(grade=><div key={grade}><dt>{t(gradeMessages[grade])}</dt><dd>{stats[grade]}</dd></div>)}
   </dl>;
 }
 
@@ -54,7 +57,7 @@ function Result({client,result,onUpdate}:{client:SupabaseClient;result:Diagnosti
   const topics = result.topics??[];
   return <article className="pp-diagnostic-stack">
     <h3>{result.title} · {t('diagnostic.studentAttempt')} {result.attemptNumber}</h3>
-    {result.stats&&<Score stats={result.stats}/>}
+    {result.stats&&<Score stats={result.stats} overall/>}
     <section className="pp-diagnostic-stack">
       <div className="pp-diagnostic-actions"><h4>{t('diagnostic.topics')}</h4>
         <label><input type="checkbox" checked={weak} onChange={event=>setWeak(event.target.checked)}/> {t('diagnostic.weakTopics')}</label>

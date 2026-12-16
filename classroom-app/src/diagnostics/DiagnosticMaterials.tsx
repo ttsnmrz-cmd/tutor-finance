@@ -134,6 +134,7 @@ function Editor({test,onChange}:{test:DiagnosticTest;onChange:(test:DiagnosticTe
         <summary>{exercise.number} {exercise.prompt||t('diagnostic.exercise')}</summary>
         <Field label={t('diagnostic.number')} value={exercise.number} onChange={number=>editExercise({...exercise,number})}/>
         <Field label={t('diagnostic.prompt')} value={exercise.prompt} onChange={prompt=>editExercise({...exercise,prompt})} multiline/>
+        {exercise.units.length>0&&exercise.units.every(unit=>unit.kind==='text')&&<p>{t('diagnostic.inlineGapsHint')}</p>}
         <Topics catalog={test.topics} selected={exercise.topicIds} onChange={topicIds=>editExercise({...exercise,topicIds})}/>
         <div className="pp-diagnostic-stack">{exercise.units.map(unit=><UnitEditor key={unit.id} unit={unit} inherited={exercise.topicIds}
           catalog={test.topics} onChange={next=>editExercise({...exercise,units:exercise.units.map(entry=>entry.id===next.id?next:entry)})}

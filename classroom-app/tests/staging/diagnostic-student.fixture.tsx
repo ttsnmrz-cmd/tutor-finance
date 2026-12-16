@@ -2,22 +2,22 @@ import {createRoot} from 'react-dom/client';
 import type {SupabaseClient} from '@supabase/supabase-js';
 import {StudentTests} from '../../src/diagnostics/StudentTests';
 import {setLanguage,t} from '../../src/i18n';
+import example from '../fixtures/diagnostics/polish-context.json';
 
 const output=document.getElementById('result')!;
 const host=document.getElementById('root')!;
 const root=createRoot(host);
 const scope='fixture:studentA';
 const token='synthetic-student-A';
-const exercises=[{id:'ex',number:'1',prompt:'Wybierz lub wpisz odpowiedź.',units:[
- {id:'choice',number:'a',prompt:'Następny dzień po środzie',kind:'choice',options:[{id:'x',label:'czwartek'},{id:'y',label:'piątek'}]},
- {id:'text',number:'b',prompt:'Państwo ze stolicą w Warszawie',kind:'text'}
-]}];
+const exercises=example.test.exercises.map(({id,number,prompt,units})=>({
+ id,number,prompt,units:units.map(({id,number,prompt,kind})=>({id,number,prompt,kind})),
+}));
 type Row={id:string;title:string;status:'assigned'|'in_progress'|'completed';revision:number;attemptNumber:number;answers:Record<string,string>};
 const server:Row[]=JSON.parse(sessionStorage.getItem('mock:tests')??'null')??[
  {id:'test1',title:'Polski',status:'assigned',revision:0,attemptNumber:1,answers:{}}
 ];
 const calls:string[]=JSON.parse(sessionStorage.getItem('mock:calls')??'[]');
-const stats={correct:1,incorrect:1,unanswered:0,manual:0,total:2};
+const stats={correct:1,incorrect:1,unanswered:1,manual:0,total:3};
 const saveMock=()=>sessionStorage.setItem('mock:tests',JSON.stringify(server));
 let bytes=0;
 const client={async rpc(name:string,args:{p_action:string;p_access_token:string;p_id:string;p_payload:{revision:number;answers:Record<string,string>}}){
@@ -67,9 +67,9 @@ const button=(text:string)=>Array.from(host.querySelectorAll('button')).find(nod
 function render(account=token,key=scope,resumeId?:string){
  root.render(<StudentTests key={key} client={client} token={account} storageKey={key} resumeId={resumeId} onClose={()=>{}}/>);
 }
-function typeAnswer(value:string){
- const textbox=host.querySelector('textarea')!;
- Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value')?.set?.call(textbox,value);
+function gaps(){return Array.from(host.querySelectorAll<HTMLInputElement>('.pp-tests-inline-gaps input'));}
+function typeAnswer(textbox:HTMLInputElement,value:string){
+ Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value')?.set?.call(textbox,value);
  textbox.dispatchEvent(new Event('input',{bubbles:true}));
 }
 
@@ -78,11 +78,14 @@ try{
  if(!sessionStorage.getItem('fixture:reloaded')){
   render();
   (await until(()=>button(t('diagnostic.studentStart')))).click();
-  (await until(()=>host.querySelector<HTMLInputElement>('input[type=radio]'))).click();
+  await until(()=>gaps().length===3);
+  check(gaps().every(field=>field.parentElement?.parentElement===gaps()[0].parentElement?.parentElement),'All inputs belong to one paragraph');
+  check(gaps()[0].closest('p')?.textContent===exercises[0].prompt.replaceAll('__',''),'The original text surrounds the inputs');
+  typeAnswer(gaps()[0],'poszła');
   (await until(()=>button('2'))).click();
-  await until(()=>host.querySelector('textarea'));
-  typeAnswer('Polskę');
-  await until(()=>JSON.parse(sessionStorage.getItem(scope+':draft:test1')??'null')?.answers?.text==='Polskę');
+  await until(()=>document.activeElement===gaps()[1]);
+  typeAnswer(gaps()[1],'przeczytał');
+  await until(()=>JSON.parse(sessionStorage.getItem(scope+':draft:test1')??'null')?.answers?.g2==='przeczytał');
   check(!calls.includes('save'),'Reload must occur before the autosave delay');
   sessionStorage.setItem('fixture:reloaded','1');
   location.reload();
@@ -90,9 +93,7 @@ try{
   const resumeId=sessionStorage.getItem(scope+':open')??undefined;
   check(resumeId==='test1','The local secure scope remembers the active attempt');
   render(token,scope,resumeId);
-  await until(()=>host.querySelector('textarea')?.value==='Polskę');
-  (await until(()=>button('1'))).click();
-  await until(()=>host.querySelector<HTMLInputElement>('input[type=radio]')?.checked);
+  await until(()=>gaps().map(input=>input.value).join('|')==='poszła|przeczytał|');
   (await until(()=>button(t('diagnostic.studentSubmit')))).click();
   await until(()=>host.textContent?.includes(t('diagnostic.studentConfirm')));
   const confirm=()=>Array.from(host.querySelectorAll('section button')).find(node=>node.closest('section')!==host.firstElementChild&&node.textContent===t('diagnostic.studentSubmit')) as HTMLButtonElement|undefined;
@@ -100,9 +101,9 @@ try{
   submit.click();
   submit.click();
   (await until(()=>button(t('diagnostic.studentRetake')))).click();
-  await until(()=>host.querySelector<HTMLInputElement>('input[type=radio]'));
-  check(!host.querySelector<HTMLInputElement>('input[type=radio]')!.checked,'New attempt starts without earlier answers');
-  check(server[0].answers.text==='Polskę'&&server[0].answers.choice==='x','Submit receives both author-unit IDs and exact Unicode answer');
+  await until(()=>gaps().length===3);
+  check(gaps().every(input=>input.value===''),'New attempt starts without earlier answers');
+  check(server[0].answers.g1==='poszła'&&server[0].answers.g2==='przeczytał'&&!server[0].answers.g3,'Submit preserves separate Unicode responses and the omitted gap');
   check(calls.filter(action=>action==='submit').length===1,'The UI only issued one submit');
   check(!sessionStorage.getItem(scope+':draft:test1'),'Completed attempt has no local draft');
   setLanguage('ru');

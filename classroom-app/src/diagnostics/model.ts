@@ -15,6 +15,7 @@ export type Grade = 'correct'|'incorrect'|'unanswered'|'manual';
 export type Stats = Record<Grade|'total',number>;
 export type TopicResult = Topic & Stats;
 export type ResultUnit = Pick<Unit,'id'|'number'|'prompt'|'options'|'explanation'> & {
+  exerciseRef?:number;
   topicIds:string[];status:Grade;answer:string|null;accepted:string[];
 };
 export type TopicSummary = Pick<TopicResult,'id'|'number'|'title'> & Stats;
@@ -22,7 +23,9 @@ export type AttemptSummary = {
   id:string;title:string;status:DiagnosticStatus;attemptNumber:number;assignedAt:string;completedAt:string|null;
   stats:Stats|null;topics:TopicSummary[]|null;language:string;catalogId:string;difficultyId:string;
 };
-export type DiagnosticResult = Omit<AttemptSummary,'topics'> & {topics:TopicResult[];units:ResultUnit[]};
+export type DiagnosticResult = Omit<AttemptSummary,'topics'> & {
+  topics:TopicResult[];units:ResultUnit[];exercises?:{ref:number;prompt:string}[];
+};
 export type DiagnosticIssue = {path:string;code:'invalid'|'duplicate'|'reference'|'unclassified'|'unverified'|'noTopics'};
 
 const stableId = /^[a-zA-Z0-9][a-zA-Z0-9._:-]{0,79}$/;
@@ -194,20 +197,30 @@ export function weakTopic(topic:Stats) {
   return topic.correct+topic.incorrect>=2 && topic.incorrect>0 && topic.correct*100<(topic.correct+topic.incorrect)*70;
 }
 
+export function hasInlineTextGaps(exercise:{prompt:string;units:{kind:UnitKind}[]}) {
+  return exercise.units.length>0&&exercise.units.every(unit=>unit.kind==='text')
+    && (exercise.prompt.match(/_{2,}/g)?.length??0)===exercise.units.length;
+}
+
 export function revisionPackage(result:DiagnosticResult) {
   const errors = result.units.filter(unit=>unit.status==='incorrect'||unit.status==='unanswered');
+  const affected = new Set(errors.map(unit=>unit.exerciseRef));
+  const exercises = (result.exercises??[]).filter(exercise=>affected.has(exercise.ref)&&exercise.prompt.trim());
+  const exerciseRefs = new Map(exercises.map((exercise,i)=>[exercise.ref,`e${i+1}`]));
   const topicRefs = new Map((result.topics??[]).map((topic,i)=>[topic.id,`t${i+1}`]));
   const display = (unit:ResultUnit,answer:string) => unit.options?.find(option=>option.id===answer)?.label??answer;
   return {
     schema:'profiprofit-diagnostic-revision',version:1,
     testLanguage:result.language,
     stats:result.stats,
+    exercises:exercises.map(({ref,prompt})=>({ref:exerciseRefs.get(ref),prompt})),
     topics:(result.topics??[]).map(({id,title,rule,example,source,total,correct,incorrect,unanswered,manual})=>({
       ref:topicRefs.get(id),title,rule,example,source,total,correct,incorrect,unanswered,manual,
     })),
     errors:errors.map(unit=>({
       number:unit.number,status:unit.status,topicRefs:unit.topicIds.map(id=>topicRefs.get(id)),
       prompt:unit.prompt,accepted:unit.accepted.map(answer=>display(unit,answer)),
+      ...(unit.exerciseRef!==undefined&&exerciseRefs.has(unit.exerciseRef)?{exerciseRef:exerciseRefs.get(unit.exerciseRef)}:{}),
     })),
   };
 }

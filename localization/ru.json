@@ -91,6 +91,8 @@
   "diagnostic.statusAssigned": "Назначено",
   "diagnostic.statusInProgress": "В процессе",
   "diagnostic.statusSubmitted": "Сдано",
+  "diagnostic.correctOutOf": "{correct} из {total}",
+  "diagnostic.inlineGapsHint": "Для связного текста поставьте __ в местах пропусков. Добавьте по одному полю с вводом на каждый пропуск в порядке текста.",
   "diagnostic.score": "Точность проверенных ответов",
   "diagnostic.sample": "Проверено / всего",
   "diagnostic.revision": "Пакет для повторения с ИИ",
