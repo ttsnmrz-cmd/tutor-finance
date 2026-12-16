@@ -1,0 +1,39 @@
+name: Build diagnostics staging artifact
+on:
+  push:
+    branches:
+      - stage-build-diagnostics-579-20261217
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 84cb8e9cb928d2bea60c62add46587bef4e43e29
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: corepack enable && corepack prepare pnpm@10.29.3 --activate
+      - name: Build exact reviewed SHA
+        run: |
+          test "$(git rev-parse HEAD)" = "84cb8e9cb928d2bea60c62add46587bef4e43e29"
+          node scripts/generate-localization.cjs --check
+          cd classroom-app
+          pnpm install --frozen-lockfile
+          pnpm build
+      - name: Package assets
+        run: |
+          mkdir -p /tmp/diagnostics-assets
+          cp legacy/classroom-assets/classroom.js legacy/classroom-assets/classroom.css legacy/js/i18n.js /tmp/diagnostics-assets/
+          printf '%s\n' "84cb8e9cb928d2bea60c62add46587bef4e43e29" > /tmp/diagnostics-assets/source-sha.txt
+          cd /tmp/diagnostics-assets
+          sha256sum classroom.js classroom.css i18n.js source-sha.txt > SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: diagnostics-stage-579
+          path: /tmp/diagnostics-assets/
+          retention-days: 1
+          if-no-files-found: error
