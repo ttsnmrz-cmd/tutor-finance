@@ -303,6 +303,7 @@ export function StudentTests({client,token,storageKey,resumeId,onClose}:Props){
  return <section className="pp-student-tests" data-view={view}>
   <header className="pp-tests-heading" inert={confirm}>
    <div className="pp-tests-row pp-tests-heading-actions">
+    {attempt?.status==='completed'&&<button type="button" className="pp-student-return pp-tests-retake" disabled={!!busy} onClick={()=>void retake(attempt.id)}>{t('diagnostic.studentRetake')} <span aria-hidden="true">↻</span></button>}
     {attempt&&<button type="button" className="pp-student-return" disabled={!canLeave} onClick={()=>void leave(false)}>‹ {t('diagnostic.studentBack')}</button>}
     <button type="button" data-tests-close className="pp-student-return pp-tests-close" aria-label={t('guide.closeLabel')} disabled={!canLeave} onClick={()=>void leave(true)}>×</button>
    </div>
@@ -310,13 +311,13 @@ export function StudentTests({client,token,storageKey,resumeId,onClose}:Props){
    {attempt&&<div className="pp-tests-row pp-tests-meta">
     <p>{statusName(attempt.status)} · {t('diagnostic.studentAttempt')} {attempt.attemptNumber}</p>
     <span role="status">{view==='exercise'&&saveStatus?t(saveStatus):''}</span>
-    {attempt.status==='completed'&&<button type="button" className="pp-student-return pp-tests-retake" disabled={!!busy} onClick={()=>void retake(attempt.id)}>{t('diagnostic.studentRetake')} <span aria-hidden="true">↻</span></button>}
    </div>}
    {selected&&view==='exercise'&&exercises.length>1&&<nav className="pp-tests-step-nav" aria-label={t('diagnostic.exercises')}>
     <NavigationArrow direction="previous" disabled={activeIndex<=0||conflict} onClick={()=>navigate(exercises[activeIndex-1].id)}/>
     <div className="pp-tests-step-track" role="group" aria-label={(activeIndex+1)+' / '+exercises.length}>
      {exercises.map((group,index)=><button type="button" key={group.id} className={index===activeIndex?'current':group.units.length>0&&group.units.every(unit=>valueFor(unit).trim())?'passed':flaggedAttempt===attempt?.id?'missing':''} aria-current={index===activeIndex?'step':undefined} aria-label={t('diagnostic.exercise')+' '+group.number} title={t('diagnostic.exercise')+' '+group.number} disabled={conflict} onClick={()=>navigate(group.id)}/>)}
     </div>
+    <span className="pp-tests-step-count" aria-hidden="true">{activeIndex+1}/{exercises.length}</span>
     <NavigationArrow direction="next" disabled={activeIndex>=exercises.length-1||conflict} onClick={()=>navigate(exercises[activeIndex+1].id)}/>
    </nav>}
   </header>

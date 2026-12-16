@@ -50,7 +50,7 @@
 
 - **text**: ответ вводится текстом, accepted содержит допустимые строки ответа.
 - **choice**: выбор одного варианта; options содержит объекты id и label; accepted содержит ID всех действительно допустимых вариантов, а не их подписи.
-- **inline-choice**: выбор в пропуске; options и accepted по тем же правилам.
+- **inline-choice**: выбор в пропуске; options и accepted по тем же правилам. Для каждого предложения создайте отдельную unit с kind = "inline-choice", поместите ровно один маркер __ в unit.prompt (например, "I'm tired. __ to bed now."). В options задайте id и label каждого варианта (например, "go" / "I go", "going" / "I'm going"), а в key.accepted — ID правильного варианта (например, ["going"]). Не используйте exercise.sentences для inline-choice: этот режим предназначен для текстовых пропусков.
 - **manual**: ответ оценивает преподаватель; поля key и options отсутствуют.
 - Для choice и inline-choice параметры key строго: caseSensitive = true, ignorePunctuation = false, ignoreDiacritics = false.
 - explanation — необязательное пояснение преподавателю на языке пояснений. Не раскрывайте правильный ответ в видимом ученику prompt.
