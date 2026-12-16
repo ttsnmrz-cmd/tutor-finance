@@ -193,9 +193,10 @@ export function TeacherProgress({client,studentId}:{client:SupabaseClient;studen
   }
 
   const titles=[...new Set(history?.map(attempt=>attempt.title))];
-  const attempts=history?.filter(attempt=>!testFilter||attempt.title===testFilter);
+  const attempts=history?.filter(attempt=>!testFilter||attempt.title===testFilter)
+    .sort((a,b)=>Number(b.status==='completed')-Number(a.status==='completed'));
   const formatDate=new Intl.DateTimeFormat(dateLocale(),{day:'2-digit',month:'2-digit',year:'numeric'});
-  return <section className="pp-diagnostic pp-diagnostic-stack">
+  return <section className="pp-diagnostic pp-diagnostic-stack pp-diagnostic-progress">
     <h3>{t('diagnostic.progress')}</h3>
     <div className="pp-diagnostic-filters">
       <select aria-label={t('diagnostic.allDirections')} title={t('diagnostic.directionsUnavailable')} disabled>

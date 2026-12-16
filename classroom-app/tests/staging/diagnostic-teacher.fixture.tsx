@@ -32,7 +32,7 @@ const client={
     if(action==='list')return {data:[],error:null};
     if(action==='save')return {data:{id:args.p_id,revision:1,package:args.p_payload.package},error:null};
     if(action==='assign'){check(args.p_payload.revision===1,'Assignment is pinned to the displayed revision');return {data:{id:'result'},error:null};}
-    if(action==='history')return {data:[attempt,active,{...active,id:'other',title:'Second test'}],error:null};
+    if(action==='history')return {data:[active,attempt,{...active,id:'other',title:'Second test'}],error:null};
     if(action==='result')return {data:attempt,error:null};
     throw Error('Unexpected action '+action);
   },
@@ -84,7 +84,10 @@ try{
   await until(()=>host.textContent?.includes(t('diagnostic.assignedSuccess')));
   root.render(<TeacherProgress client={client} studentId="student"/>);
   const completed=await until(()=>host.querySelector('.pp-diagnostic-history-row'));
-  check(completed.textContent?.includes('1 out of 3'),'Overall score includes unanswered gaps');
+  check(completed.textContent?.includes('1 out of 3'),'Completed attempt appears before the active one and its score includes unanswered gaps');
+  const reviewList=completed.querySelector('.pp-diagnostic-review-list')!;
+  check(getComputedStyle(reviewList).listStyleType==='disc','The rules use visible list markers');
+  check(Number(getComputedStyle(completed.querySelector('h4')!).fontWeight)>=600,'The test name leads each row');
   check(completed.textContent?.includes(topic.title)&&!host.querySelector('details'),'History shows the rules without nested disclosures');
   check(!calls.includes('result'),'History must use summaries alone');
   const testFilter=await until(()=>host.querySelector<HTMLSelectElement>('select[aria-label="All tests"]'));
