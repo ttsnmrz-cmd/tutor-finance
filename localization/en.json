@@ -1009,5 +1009,7 @@
   "vocabulary.noTranslatedWords": "None of the selected words have a translation. Add at least one translation before practising.",
   "vocabulary.startEligiblePractice": "Start practice ({count})",
   "game.studentReady": "Student ready",
-  "game.studentNotReady": "Waiting for student"
+  "game.studentNotReady": "Waiting for student",
+  "diagnostic.hideCompleted": "Hide completed",
+  "diagnostic.noUnfinishedTests": "No unfinished tests."
 }

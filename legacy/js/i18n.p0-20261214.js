@@ -1012,7 +1012,9 @@
       "vocabulary.noTranslatedWords": "None of the selected words have a translation. Add at least one translation before practising.",
       "vocabulary.startEligiblePractice": "Start practice ({count})",
       "game.studentReady": "Student ready",
-      "game.studentNotReady": "Waiting for student"
+      "game.studentNotReady": "Waiting for student",
+      "diagnostic.hideCompleted": "Hide completed",
+      "diagnostic.noUnfinishedTests": "No unfinished tests."
     },
     "ru": {
       "diagnostic.allDirections": "Все направления",
@@ -2025,7 +2027,9 @@
       "vocabulary.noTranslatedWords": "У выбранных слов нет перевода. Добавьте хотя бы один перевод перед тренировкой.",
       "vocabulary.startEligiblePractice": "Начать тренировку ({count})",
       "game.studentReady": "Ученик готов",
-      "game.studentNotReady": "Ждём ученика"
+      "game.studentNotReady": "Ждём ученика",
+      "diagnostic.hideCompleted": "Спрятать пройденные",
+      "diagnostic.noUnfinishedTests": "Нет незавершённых тестов."
     },
     "pl": {
       "diagnostic.allDirections": "Wszystkie obszary",
@@ -3038,7 +3042,9 @@
       "vocabulary.noTranslatedWords": "Żadne z wybranych słów nie ma tłumaczenia. Dodaj co najmniej jedno tłumaczenie przed ćwiczeniem.",
       "vocabulary.startEligiblePractice": "Rozpocznij ćwiczenie ({count})",
       "game.studentReady": "Uczeń gotowy",
-      "game.studentNotReady": "Czekamy na ucznia"
+      "game.studentNotReady": "Czekamy na ucznia",
+      "diagnostic.hideCompleted": "Ukryj ukończone",
+      "diagnostic.noUnfinishedTests": "Brak nieukończonych testów."
     }
   };
   // END GENERATED SHARED MESSAGES

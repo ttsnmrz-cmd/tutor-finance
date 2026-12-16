@@ -2342,3 +2342,9 @@ html[data-theme=dark] #teacher-app #native-student-detail .pp-diagnostic-dialog 
 #teacher-app #native-student-detail .pp-diagnostic-revision-preview[open] .pp-diagnostic-field {
   margin-block-start: 5px;
 }
+
+/* Tests are a secondary student action, aligned with the notebook and homework. */
+@media(min-width:601px){
+ #student-public-view .pp-student-quick-actions > .pp-student-tests-action{margin-inline-start:auto!important}
+ #student-public-view .pp-student-quick-actions:has(> .pp-student-tests-action) > :is(.pp-vocabulary-button,.pp-notebook-button){margin-inline-start:0!important}
+}

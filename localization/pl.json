@@ -1009,5 +1009,7 @@
   "vocabulary.noTranslatedWords": "Żadne z wybranych słów nie ma tłumaczenia. Dodaj co najmniej jedno tłumaczenie przed ćwiczeniem.",
   "vocabulary.startEligiblePractice": "Rozpocznij ćwiczenie ({count})",
   "game.studentReady": "Uczeń gotowy",
-  "game.studentNotReady": "Czekamy na ucznia"
+  "game.studentNotReady": "Czekamy na ucznia",
+  "diagnostic.hideCompleted": "Ukryj ukończone",
+  "diagnostic.noUnfinishedTests": "Brak nieukończonych testów."
 }

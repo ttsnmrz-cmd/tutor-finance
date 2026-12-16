@@ -115,7 +115,7 @@ try{
   check(gaps().every(field=>field.parentElement?.parentElement===gaps()[0].parentElement?.parentElement),'All inputs belong to one paragraph');
   check(gaps()[0].closest('p')?.textContent===exercises[0].prompt.replaceAll('__',''),'The original text surrounds the inputs');
   typeAnswer(gaps()[0],'poszła');
-  check(host.querySelector('.pp-tests-step-nav strong')?.textContent==='1/1','Navigation shows the exercise position, not individual gaps');
+  check(!host.querySelector('.pp-tests-step-nav'),'A single exercise does not need previous and next navigation');
   check(!host.textContent?.includes(reviewTopics[0]),'Before completion the review topic must be hidden');
   typeAnswer(gaps()[1],'przeczytał');
   await until(()=>JSON.parse(sessionStorage.getItem(scope+':draft:test1')??'null')?.answers?.g2==='przeczytał');

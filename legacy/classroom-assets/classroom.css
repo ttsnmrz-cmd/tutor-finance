@@ -72,3 +72,8 @@ html[data-theme=dark] #pp-student-tests-dialog .pp-tests-inline-choice .mb-inlin
 #pp-student-tests-dialog .pp-tests-inline-choice[data-missing=true]{padding:0;border:0}
 #pp-student-tests-dialog .pp-tests-inline-choice[data-missing=true] .mb-inline-answer-option{border-color:#c63d3d}
 @media(max-width:600px){#pp-student-tests-dialog .pp-tests-inline-choice .mb-inline-answer-option{min-height:44px}}
+
+[data-classroom-root] .pp-diagnostic-history-controls{display:flex;justify-content:flex-end;align-items:center;margin-block:0 2px}
+[data-classroom-root] .pp-diagnostic-hide-completed{display:inline-flex;align-items:center;gap:8px;cursor:pointer;font-size:.9rem}
+[data-classroom-root] .pp-diagnostic-hide-completed input[type=checkbox]{appearance:auto;width:16px!important;height:16px!important;min-width:16px!important;min-height:16px!important;margin:0!important;padding:0!important;accent-color:var(--pp-violet-state-fg,#654493)}
+[data-classroom-root] .pp-diagnostic-dialog form>section:first-child:has(.pp-diagnostic-topic-row){margin-block-end:10px}

@@ -104,6 +104,10 @@ function Responses({client,result,mode,onUpdate}:{client:SupabaseClient;result:D
     } catch {setError(true);}
     finally {setBusy(false);}
   }}>
+    {!onlyErrors&&result.topics.length>0&&<section>
+      <h4>{t('diagnostic.topics')}</h4>
+      <ul className="pp-diagnostic-review-list">{result.topics.map(topic=><li className="pp-diagnostic-topic-row" key={topic.id}><span>{topic.title}</span><ScoreScale stats={topic} compact/></li>)}</ul>
+    </section>}
     {onlyErrors&&!result.units.some(display)&&<p>{t('diagnostic.noIncorrectAnswers')}</p>}
     {[...groups].filter(([,units])=>units.some(display)).map(([ref,units])=>{
       const prompt=result.exercises?.find(exercise=>exercise.ref===ref)?.prompt??'';
@@ -146,10 +150,7 @@ function Responses({client,result,mode,onUpdate}:{client:SupabaseClient;result:D
       <button type="submit" disabled={busy||!Object.keys(review).length}>{t('diagnostic.saveReview')}</button>
       {error&&<span role="alert">{t('diagnostic.studentFailed')}</span>}
     </div>}
-    {!onlyErrors&&result.topics.length>0&&<section>
-      <h4>{t('diagnostic.topics')}</h4>
-      <ul className="pp-diagnostic-review-list">{result.topics.map(topic=><li className="pp-diagnostic-topic-row" key={topic.id}><span>{topic.title}</span><ScoreScale stats={topic} compact/></li>)}</ul>
-    </section>}
+
   </form>;
 }
 
@@ -159,7 +160,7 @@ export function TeacherProgress({client,studentId}:{client:SupabaseClient;studen
   const [result,setResult] = useState<DiagnosticResult|null>(null);
   const [selection,setSelection] = useState<AttemptSummary|null>(null);
   const [mode,setMode] = useState<Mode>('all');
-  const [testFilter,setTestFilter] = useState('');
+  const [hideCompleted,setHideCompleted] = useState(false);
   const [failed,setFailed] = useState(false);
   const [resultFailed,setResultFailed] = useState(false);
   const [historyReload,setHistoryReload] = useState(0);
@@ -201,24 +202,18 @@ export function TeacherProgress({client,studentId}:{client:SupabaseClient;studen
     requestAnimationFrame(()=>trigger.current?.focus());
   }
 
-  const titles=[...new Set(history?.map(attempt=>attempt.title))];
-  const attempts=history?.filter(attempt=>!testFilter||attempt.title===testFilter)
+  const attempts=history?.filter(attempt=>!hideCompleted||attempt.status!=='completed')
     .sort((a,b)=>Number(b.status==='completed')-Number(a.status==='completed'));
   const formatDate=new Intl.DateTimeFormat(dateLocale(),{day:'2-digit',month:'2-digit',year:'numeric'});
   return <section className="pp-diagnostic pp-diagnostic-stack pp-diagnostic-progress">
     <h3>{t('diagnostic.progress')}</h3>
-    <div className="pp-diagnostic-filters">
-      <select aria-label={t('diagnostic.allDirections')} title={t('diagnostic.directionsUnavailable')} disabled>
-        <option>{t('diagnostic.allDirections')}</option>
-      </select>
-      <select aria-label={t('diagnostic.allTests')} value={testFilter} onChange={event=>setTestFilter(event.target.value)}>
-        <option value="">{t('diagnostic.allTests')}</option>
-        {titles.map(title=><option key={title} value={title}>{title}</option>)}
-      </select>
-    </div>
+    {!!history?.length&&<div className="pp-diagnostic-history-controls">
+      <label className="pp-diagnostic-hide-completed"><input type="checkbox" role="switch" checked={hideCompleted} onChange={event=>setHideCompleted(event.target.checked)}/>{t('diagnostic.hideCompleted')}</label>
+    </div>}
     {failed&&<div role="alert">{t('diagnostic.studentFailed')} <button type="button" onClick={()=>{setFailed(false);setHistoryReload(v=>v+1);}}>{t('diagnostic.tryAgain')}</button></div>}
     {history===null&&!failed&&<p role="status">{t('common.loading')}</p>}
     {history?.length===0&&<p>{t('diagnostic.studentEmpty')}</p>}
+    {!!history?.length&&!attempts?.length&&<p>{t('diagnostic.noUnfinishedTests')}</p>}
     {!!attempts?.length&&<ul className="pp-diagnostic-attempts">{attempts.map(attempt=>{
       const started=attempt.status==='submitted'||attempt.status==='completed';
       const topics=rulesToReview(attempt.topics??[]);

@@ -310,7 +310,7 @@ export function StudentTests({client,token,storageKey,resumeId,onClose}:Props){
     <p>{statusName(attempt.status)} · {t('diagnostic.studentAttempt')} {attempt.attemptNumber}</p>
     <span role="status">{view==='exercise'&&saveStatus?t(saveStatus):''}</span>
    </div>}
-   {selected&&view==='exercise'&&<nav className="pp-tests-step-nav" aria-label={t('diagnostic.exercises')}>
+   {selected&&view==='exercise'&&exercises.length>1&&<nav className="pp-tests-step-nav" aria-label={t('diagnostic.exercises')}>
     <button type="button" className="pp-student-return" disabled={activeIndex<=0||conflict} onClick={()=>navigate(exercises[activeIndex-1].id)}>‹ {t('diagnostic.studentPrevious')}</button>
     <strong aria-label={t('diagnostic.exercise')+' '+(activeIndex+1)+' / '+exercises.length}>{activeIndex+1}/{exercises.length}</strong>
     <button type="button" className="pp-student-return" disabled={activeIndex>=exercises.length-1||conflict} onClick={()=>navigate(exercises[activeIndex+1].id)}>{t('diagnostic.studentNext')} ›</button>
