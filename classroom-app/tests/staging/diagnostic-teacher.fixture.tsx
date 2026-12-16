@@ -129,10 +129,15 @@ try{
   check(exported.exercises.length===1&&exported.exercises[0].prompt===exercise.prompt,'The exercise prompt must appear once');
   check(exported.errors.length===2&&exported.errors.every(entry=>entry.exerciseRef===exported.exercises[0].ref),'Both gaps must refer to the same context');
   check(!revision.readOnly,'Preview must allow redaction');
-  (await until(()=>button(t('diagnostic.downloadAiGuide')))).click();
-  check(downloaded?.type==='text/markdown;charset=utf-8','Revision downloads a Markdown guide, not importable diagnostic JSON');
-  const request=await downloaded!.text();
-  check(request.includes('Exchange v1 JSON Schema')&&request.includes('Valid reference lesson')&&request.includes('"format": "profiprofit-exchange"')&&request.includes(revision.value),'AI request contains schema, lesson example and edited evidence');
+  downloaded=undefined;
+  URL.createObjectURL=(blob:Blob)=>{downloaded=blob;return createObjectURL(blob);};
+  try{
+    (await until(()=>button(t('diagnostic.downloadAiGuide')))).click();
+  }finally{URL.createObjectURL=createObjectURL;}
+  const revisionBlob=downloaded as Blob|undefined;
+  check(revisionBlob?.type==='text/markdown;charset=utf-8','Revision downloads a fresh Markdown guide, not importable diagnostic JSON');
+  const request=await revisionBlob.text();
+  check(request.includes('Exchange v1 JSON Schema')&&request.includes('Valid reference lesson')&&request.includes('MANDATORY ProfiProfit exercise formatting')&&request.includes('⟦choice:a1⟧')&&request.includes('"format": "profiprofit-exchange"')&&request.includes(revision.value),'AI request contains schema, lesson example and edited evidence');
   for(const key of ['ru','pl','en'] as const){
     setLanguage(key);
     await until(()=>host.querySelector('h3')?.textContent===t('diagnostic.progress'));
