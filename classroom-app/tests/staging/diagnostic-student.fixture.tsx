@@ -83,8 +83,30 @@ function typeAnswer(textbox:HTMLInputElement,value:string){
  textbox.dispatchEvent(new Event('input',{bubbles:true}));
 }
 
+function checkQuickActions(){
+ const cabinet=document.createElement('section');
+ cabinet.id='student-public-view';
+ cabinet.innerHTML='<div class="pp-student-quick-actions"><button class="pp-student-join pp-student-enter-lesson">Join lesson</button><button class="pp-student-join pp-student-tests-action">Tests</button><button class="pp-student-join pp-student-homework">Homework</button></div>';
+ document.body.append(cabinet);
+ const [join,tests,homework]=cabinet.querySelectorAll('button');
+ for(const theme of ['light','dark']){
+  document.documentElement.dataset.theme=theme;
+  check(getComputedStyle(join).backgroundColor!==getComputedStyle(tests).backgroundColor,'Join lesson is the primary quick action');
+  check(getComputedStyle(tests).backgroundColor===getComputedStyle(homework).backgroundColor,'Tests use the secondary action surface');
+  if(innerWidth<=600){
+   join.disabled=true;
+   check(join.getBoundingClientRect().width===join.parentElement!.getBoundingClientRect().width,'Join lesson retains the full first row while unavailable');
+   check(tests.getBoundingClientRect().top>=join.getBoundingClientRect().bottom,'Tests are below Join lesson on mobile');
+   join.disabled=false;
+  }
+ }
+ delete document.documentElement.dataset.theme;
+ cabinet.remove();
+}
+
 try{
  setLanguage('en');
+ checkQuickActions();
  if(!sessionStorage.getItem('fixture:reloaded')){
   render();
   (await until(()=>button(t('diagnostic.studentStart')))).click();

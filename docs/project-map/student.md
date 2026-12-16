@@ -4,7 +4,7 @@
 
 ## Точки входа и доступ
 
-В защищённом кабинете доступен раздел Tests. В карточке ученика преподаватель видит результаты и историю в Learning progress. См. [контракты диагностики](diagnostics.md).
+«Перейти на занятие» — основное действие в защищённом кабинете. На телефоне кнопка занимает первый ряд, а тесты и остальные действия отображаются ниже в нейтральном оформлении. Вход доступен во время активного занятия. В карточке ученика преподаватель видит результаты и историю в Learning progress. См. [контракты диагностики](diagnostics.md).
 
 - [app.js](../../legacy/js/app.js) загружает кабинет, статус занятия и домашние задания. [embed.tsx](../../classroom-app/src/embed.tsx) подключает упражнения, [StudentNotebook](../../classroom-app/src/builder/StudentNotebook.tsx) и [StudentVocabulary](../../classroom-app/src/builder/StudentVocabulary.tsx).
 - `get_secure_student_cabinet` проверяет токен; совместимость со старым кабинетом ведёт `get_public_student_cabinet`. У защищённого доступа токен связывает ученика с преподавателем. Права и белый список полей описаны в [миграциях кабинета](../../legacy/supabase/migrations/016_public_cabinet_by_student_id.sql), [списке разрешённых полей](../../legacy/supabase/migrations/017_public_cabinet_student_fields_whitelist.sql) и [инвентаре RPC](../platform-administration-rpc-inventory.md).

@@ -2256,8 +2256,8 @@ function ensureStudentQuickActions(){
 function updatePublicJoinButton(){
  const header=ensureStudentQuickActions();
  if(!header)return;
- let button=header.querySelector('.pp-student-join:not(.pp-student-homework):not(.pp-student-meet):not(.pp-notebook-button):not(.pp-vocabulary-button):not(.pp-student-tests-action)');
- if(!button){button=document.createElement('button');button.type='button';button.className='pp-student-join';header.prepend(button);}
+ let button=header.querySelector('.pp-student-enter-lesson');
+ if(!button){button=document.createElement('button');button.type='button';button.className='pp-student-join pp-student-enter-lesson';header.prepend(button);}
  const lesson=ppCurrentJoinLesson();
  button.hidden=!publicLiveStatusReady&&!lesson;
  button.disabled=!lesson||!!button._ppJoining;
