@@ -7,6 +7,7 @@ import {
   type DiagnosticIssue,type DiagnosticPackage,type DiagnosticTest,type AnswerKey,type Topic,type Unit,type Exercise,type UnitKind,
 } from './model';
 import {diagnosticTeacher,downloadDiagnostic,type MaterialSummary,type SavedDiagnostic} from './teacherApi';
+import aiGuide from '../../../docs/diagnostic-ai-guide.md?raw';
 import './diagnostics.css';
 
 const nextNumber = (rows:{number:string}[]) => {
@@ -296,6 +297,7 @@ export function DiagnosticMaterials({user}:{user:string}) {
   else body=<>
     <div className="pp-diagnostic-actions">
       <button type="button" className="pp-diagnostic-primary" aria-expanded={importOpen} onClick={()=>{setImportOpen(!importOpen);setImportErrors([]);}}>{t('diagnostic.import')}</button>
+      <button type="button" onClick={()=>downloadDiagnostic(aiGuide,'profiprofit-diagnostic-ai-guide.md','text/markdown;charset=utf-8')}>{t('diagnostic.downloadAiGuide')}</button>
       <button type="button" onClick={()=>{start(newDiagnostic());setImportOpen(false);}}>{t('diagnostic.manualInput')}</button>
     </div>
     {importOpen&&<form className="pp-diagnostic-stack" onSubmit={event=>{event.preventDefault();doImport(json);}}>

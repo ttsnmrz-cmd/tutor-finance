@@ -20,13 +20,13 @@ const age = (date:string)=>new Intl.RelativeTimeFormat(dateLocale(),{numeric:'au
 
 function Score({stats,overall=false}:{stats:Stats;overall?:boolean}) {
   const scored = stats.correct+stats.incorrect;
-  return <dl className="pp-diagnostic-score">
+  return <dl className="pp-diagnostic-score" data-overall={overall||undefined}>
     {overall?<div><dt>{t('diagnostic.studentCorrect')}</dt><dd>{t('diagnostic.correctOutOf')
       .replace('{correct}',stats.correct.toLocaleString(dateLocale())).replace('{total}',stats.total.toLocaleString(dateLocale()))}</dd></div>:<>
       <div><dt>{t('diagnostic.score')}</dt><dd>{scored?new Intl.NumberFormat(dateLocale(),{style:'percent',maximumFractionDigits:0}).format(stats.correct/scored):'—'}</dd></div>
       <div><dt>{t('diagnostic.sample')}</dt><dd>{scored} / {stats.total}</dd></div>
     </>}
-    {(Object.keys(gradeMessages) as Grade[]).filter(grade=>!overall||grade!=='correct').map(grade=><div key={grade}><dt>{t(gradeMessages[grade])}</dt><dd>{stats[grade]}</dd></div>)}
+    {(Object.keys(gradeMessages) as Grade[]).filter(grade=>!overall||grade!=='correct'&&(grade!=='manual'||!!stats.manual)).map(grade=><div key={grade}><dt>{t(gradeMessages[grade])}</dt><dd>{stats[grade]}</dd></div>)}
   </dl>;
 }
 
@@ -56,16 +56,21 @@ function Result({client,result,onUpdate}:{client:SupabaseClient;result:Diagnosti
   const topics = result.topics??[];
   const reviewTopics=rulesToReview(topics);
   const otherTopics=topics.filter(topic=>!topic.incorrect);
-  return <article className="pp-diagnostic-stack">
-    <h3>{result.title} · {t('diagnostic.studentAttempt')} {result.attemptNumber}</h3>
+  return <article className="pp-diagnostic-stack pp-diagnostic-result">
+    <header>
+      <h3>{result.title}</h3>
+      <p className="pp-diagnostic-meta">{t(statusMessages[result.status])} · {t('diagnostic.studentAttempt')} {result.attemptNumber} · <time>{formatDate(result.completedAt??result.assignedAt)}</time></p>
+    </header>
+    {result.stats&&<Score stats={result.stats} overall/>}
     <section className="pp-diagnostic-stack">
       <h4>{t('diagnostic.whatToReview')}</h4>
       {reviewTopics.length===0&&<p>{t('diagnostic.noReviewTopics')}</p>}
       {reviewTopics.map(topic=><details key={topic.id} className="pp-diagnostic-section">
-        <summary>{topic.title} · {t('diagnostic.studentIncorrect')} {topic.incorrect} · {t('diagnostic.sample')} {topic.correct+topic.incorrect} / {topic.total}</summary>
+        <summary><strong>{topic.title}</strong> <span className="pp-diagnostic-meta">{t('diagnostic.studentIncorrect')} {topic.incorrect} · {t('diagnostic.sample')} {topic.correct+topic.incorrect} / {topic.total}</span></summary>
         <Score stats={topic}/>
         <TopicNotes topic={topic}/>
       </details>)}
+      {!!reviewTopics.length&&<p className="pp-diagnostic-meta">{t('diagnostic.sharedTopicErrors')}</p>}
       {!!otherTopics.length&&<details className="pp-diagnostic-section">
         <summary>{t('diagnostic.otherTopics')}</summary>
         {otherTopics.map(topic=><details key={topic.id} className="pp-diagnostic-section">
@@ -75,7 +80,8 @@ function Result({client,result,onUpdate}:{client:SupabaseClient;result:Diagnosti
         </details>)}
       </details>}
     </section>
-    {result.stats&&<Score stats={result.stats} overall/>}
+    <details className="pp-diagnostic-section">
+    <summary>{t('diagnostic.unitResults')}</summary>
     <form className="pp-diagnostic-stack" onSubmit={async event=>{
       event.preventDefault();
       if (busy||!Object.keys(review).length) return;
@@ -88,7 +94,6 @@ function Result({client,result,onUpdate}:{client:SupabaseClient;result:Diagnosti
       } catch {setError(true);}
       finally {setBusy(false);}
     }}>
-      <h4>{t('diagnostic.unitResults')}</h4>
       {(result.units??[]).map(unit=>{
         const display = (answer:string)=>unit.options?.find(option=>option.id===answer)?.label??answer;
         const graded = unit.status!=='manual'||result.status!=='submitted';
@@ -124,6 +129,7 @@ function Result({client,result,onUpdate}:{client:SupabaseClient;result:Diagnosti
         {error&&<span role="alert">{t('diagnostic.studentFailed')}</span>}
       </div>}
     </form>
+    </details>
     {result.status==='completed'&&<Revision result={result}/>}
   </article>;
 }
@@ -164,15 +170,18 @@ export function TeacherProgress({client,studentId}:{client:SupabaseClient;studen
     {failed&&<div role="alert">{t('diagnostic.studentFailed')} <button type="button" onClick={()=>{setFailed(false);setReload(v=>v+1);}}>{t('diagnostic.tryAgain')}</button></div>}
     {history===null&&!failed&&<p role="status">{t('common.loading')}</p>}
     {history?.length===0&&<p>{t('diagnostic.studentEmpty')}</p>}
-    <div className="pp-diagnostic-stack">{history?.map(attempt=>{
-      const label = <>{attempt.title} · {t('diagnostic.studentAttempt')} {attempt.attemptNumber} · {t(statusMessages[attempt.status])} · {formatDate(attempt.completedAt??attempt.assignedAt)}</>;
-      return attempt.status==='submitted'||attempt.status==='completed'?
-        <button key={attempt.id} type="button" aria-pressed={selection===attempt.id} onClick={()=>{
+    {!!history?.length&&<ul className="pp-diagnostic-attempts">{history.map(attempt=>
+      <li key={attempt.id}>
+        {attempt.status==='submitted'||attempt.status==='completed'?
+        <button type="button" aria-pressed={selection===attempt.id} onClick={()=>{
           if (selection===attempt.id&&!resultFailed) return;
           if (selection===attempt.id) setReload(v=>v+1);
           setResult(null);setResultFailed(false);setSelection(attempt.id);
-        }}>{label}</button>:<div key={attempt.id}>{label}</div>;
-    })}</div>
+        }}>{attempt.title} · {t('diagnostic.studentAttempt')} {attempt.attemptNumber}</button>:
+        <strong>{attempt.title} · {t('diagnostic.studentAttempt')} {attempt.attemptNumber}</strong>}
+        <span className="pp-diagnostic-meta">{t(statusMessages[attempt.status])} · {formatDate(attempt.completedAt??attempt.assignedAt)}</span>
+      </li>)}
+    </ul>}
     {resultFailed&&<p role="alert">{t('diagnostic.studentFailed')}</p>}
     {selection&&!result&&!resultFailed&&<p role="status">{t('common.loading')}</p>}
     {result&&<Result key={result.id} client={client} result={result} onUpdate={next=>{
@@ -180,6 +189,7 @@ export function TeacherProgress({client,studentId}:{client:SupabaseClient;studen
       setHistory(previous=>previous?.map(row=>row.id===next.id?next:row)??null);
     }}/>}
     {!!history?.length&&<section className="pp-diagnostic-stack"><h4>{t('diagnostic.timeline')}</h4>
+      {history.length===1&&<p className="pp-diagnostic-meta">{formatDate(history[0].assignedAt)} · {t('diagnostic.firstAttempt')}</p>}
       {topicTimeline(history).map(group=><details key={group.key} className="pp-diagnostic-section">
         <summary>{group.topic.title} · {group.language} · {group.difficultyId}</summary>
         <ol className="pp-diagnostic-stack">{group.points.map(point=><li key={point.attemptId}>

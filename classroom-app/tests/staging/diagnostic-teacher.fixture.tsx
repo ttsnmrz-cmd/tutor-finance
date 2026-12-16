@@ -5,6 +5,7 @@ import {TeacherProgress} from '../../src/diagnostics/TeacherProgress';
 import {setLanguage,t} from '../../src/i18n';
 import {setProfiProfitSupabase} from '../../src/supabase';
 import example from '../fixtures/diagnostics/polish-context.json';
+import {parseDiagnostic} from '../../src/diagnostics/model';
 
 const host=document.querySelector<HTMLElement>('#root')!;
 const output=document.querySelector<HTMLOutputElement>('#result')!;
@@ -55,6 +56,14 @@ try{
   setProfiProfitSupabase(client);
   setLanguage('en');
   root.render(<DiagnosticMaterials user="teacher"/>);
+  let downloaded:Blob|undefined;
+  const createObjectURL=URL.createObjectURL;
+  URL.createObjectURL=(blob:Blob)=>{downloaded=blob;return createObjectURL(blob);};
+  (await until(()=>button(t('diagnostic.downloadAiGuide')))).click();
+  URL.createObjectURL=createObjectURL;
+  check(downloaded?.type==='text/markdown;charset=utf-8','The guide is downloaded as Markdown');
+  const guideExample=(await downloaded.text()).match(/```json\s+([\s\S]+?)```/)?.[1];
+  check(guideExample&&parseDiagnostic(guideExample).package,'The guide uses an importable Diagnostic Exchange example');
   (await until(()=>button(t('diagnostic.import')))).click();
   enter(await until(()=>host.querySelector('textarea')),JSON.stringify(example));
   (await until(()=>host.querySelector<HTMLButtonElement>('button[type=submit]'))).click();
@@ -76,7 +85,9 @@ try{
   (await until(()=>button(example.test.title))).click();
   const overall=await until(()=>host.querySelector('article > .pp-diagnostic-score'));
   check(overall.textContent?.includes('1 out of 10')&&!overall.textContent.includes('%'),'Overall score must include unanswered gaps in its denominator');
-  check(overall.textContent?.includes('Unanswered9')&&overall.textContent.includes('Awaiting review0'),'Omissions and manual review must have separate counts');
+  check(overall.textContent?.includes('Unanswered9'),'Omissions must be shown separately');
+  check(overall.nextElementSibling?.querySelector('h4')?.textContent===t('diagnostic.whatToReview'),'The result leads into topics for review');
+  check(Array.from(host.querySelectorAll('summary')).some(node=>node.textContent===t('diagnostic.unitResults')&&!(node.parentElement as HTMLDetailsElement).open),'Answer breakdown starts collapsed');
   (await until(()=>Array.from(host.querySelectorAll('summary')).find(node=>node.textContent===t('diagnostic.revision')))).click();
   (await until(()=>button(t('diagnostic.revisionPreview')))).click();
   const revision=await until(()=>host.querySelector('textarea'));

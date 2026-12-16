@@ -1,4 +1,5 @@
 import {createRoot} from 'react-dom/client';
+import '../../../legacy/css/classroom-redesign.css';
 import type {SupabaseClient} from '@supabase/supabase-js';
 import {StudentTests} from '../../src/diagnostics/StudentTests';
 import {setLanguage,t} from '../../src/i18n';
@@ -7,6 +8,12 @@ import example from '../fixtures/diagnostics/polish-context.json';
 const output=document.getElementById('result')!;
 const host=document.getElementById('root')!;
 const root=createRoot(host);
+const dialog=document.createElement('dialog');
+dialog.id='pp-student-tests-dialog';
+dialog.className='app-card';
+host.before(dialog);
+dialog.append(host);
+dialog.showModal();
 const scope='fixture:studentA';
 const token='synthetic-student-A';
 const exercises=example.test.exercises.map(({id,number,prompt,units})=>({
@@ -21,6 +28,7 @@ const stats={correct:1,total:3};
 const reviewTopics=['Czas przeszły'];
 const saveMock=()=>sessionStorage.setItem('mock:tests',JSON.stringify(server));
 let bytes=0;
+let finishSave:(()=>void)|undefined;
 const client={async rpc(name:string,args:{p_action:string;p_access_token:string;p_id:string;p_payload:{revision:number;answers:Record<string,string>}}){
  check(name==='diagnostic_student','Only diagnostic RPC is used');
  const action=args.p_action;
@@ -46,6 +54,7 @@ const client={async rpc(name:string,args:{p_action:string;p_access_token:string;
   return reply({id:retry.id});
  }
  if(args.p_payload.revision!==row.revision)return {data:null,error:{code:'PT409'}};
+ if(action==='save')await new Promise<void>(resolve=>{finishSave=resolve;});
  row.revision++;
  row.answers=args.p_payload.answers;
  if(action==='submit')row.status='completed';
@@ -57,14 +66,14 @@ function check(test:unknown,message:string):asserts test{
  if(!test)throw Error(message);
 }
 async function until<T>(query:()=>T|undefined|null|false):Promise<T>{
- for(let attempt=0;attempt<120;attempt++){
+ for(let attempt=0;attempt<160;attempt++){
   const result=query();
   if(result)return result;
   await new Promise(resolve=>setTimeout(resolve,25));
  }
  throw Error('Timed out waiting for the student UI');
 }
-const button=(text:string)=>Array.from(host.querySelectorAll('button')).find(node=>!node.disabled&&node.textContent===text);
+const button=(text:string)=>Array.from(host.querySelectorAll('button')).find(node=>!node.disabled&&(node.textContent===text||node.textContent===text+' ↻'));
 function render(account=token,key=scope,resumeId?:string){
  root.render(<StudentTests key={key} client={client} token={account} storageKey={key} resumeId={resumeId} onClose={()=>{}}/>);
 }
@@ -95,9 +104,30 @@ try{
   check(resumeId==='test1','The local secure scope remembers the active attempt');
   render(token,scope,resumeId);
   await until(()=>gaps().map(input=>input.value).join('|')==='poszła|przeczytał|');
+  check(!host.textContent?.includes(t('diagnostic.studentSaved')),'Restored local draft is not yet confirmed');
+  if(innerWidth<=600&&visualViewport){
+   const field=gaps()[2];
+   field.focus();
+   Object.defineProperty(visualViewport,'height',{configurable:true,value:245});
+   visualViewport.dispatchEvent(new Event('resize'));
+   await until(()=>dialog.getBoundingClientRect().height<=246);
+   const footer=host.querySelector('footer')!.getBoundingClientRect();
+   check(field.getBoundingClientRect().bottom<=footer.top,'Bottom panel must not cover the focused gap when the visible area shrinks');
+   check(footer.bottom<=245&&dialog.scrollWidth<=dialog.clientWidth,'Bottom panel fits in the visible area without horizontal overflow');
+   Reflect.deleteProperty(visualViewport,'height');
+   visualViewport.dispatchEvent(new Event('resize'));
+  }
+  const acknowledge=await until(()=>finishSave);
+  check(host.textContent?.includes(t('diagnostic.studentSaving'))&&!host.textContent?.includes(t('diagnostic.studentSaved')),'Pending RPC cannot confirm a save');
+  acknowledge();
+  await until(()=>host.textContent?.includes(t('diagnostic.studentSaved')));
   (await until(()=>button(t('diagnostic.studentSubmit')))).click();
   await until(()=>host.textContent?.includes(t('diagnostic.studentConfirm')));
   check(!button(t('diagnostic.studentSubmit')),'Original submit control must not be duplicated');
+  check(host.querySelectorAll('.pp-tests-confirm[open]').length===1,'Only one confirmation may open');
+  (await until(()=>button(t('diagnostic.studentReturnToTest')))).click();
+  await until(()=>document.activeElement===button(t('diagnostic.studentSubmit')));
+  button(t('diagnostic.studentSubmit'))!.click();
   const submit=await until(()=>button(t('diagnostic.confirmSubmit')));
   submit.click();
   await until(()=>host.textContent?.includes('1 out of 3')&&host.textContent.includes(reviewTopics[0]));

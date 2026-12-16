@@ -1,34 +1,85 @@
-#pp-student-tests-dialog {
- width: min(760px, 94vw);
- max-height: 88dvh;
+#pp-student-tests-dialog[open] {
+ width: min(680px, 94vw);
+ max-height: 88dvh !important;
  margin: auto;
- padding: clamp(12px, 3vw, 20px);
+ padding: 0 !important;
  box-sizing: border-box;
- overflow: auto;
+ overflow: hidden !important;
  color: var(--text-color);
  background: var(--card-bg);
 }
-.pp-student-tests { display: grid; gap: 12px; overflow-wrap: anywhere; }
-.pp-student-tests h2, .pp-student-tests p, .pp-tests-list { margin: 0; }
+#pp-student-tests-dialog:has([data-view="exercise"]) { width: min(880px, 94vw); }
+.pp-student-tests { display: flex; flex-direction: column; max-height: 88dvh; overflow-wrap: anywhere; }
+#pp-student-tests-dialog .pp-student-tests :is(h2,h3,p,.pp-tests-list) { margin: 0; }
+.pp-tests-heading, .pp-tests-body, .pp-tests-footer { padding-inline: clamp(12px, 3vw, 24px); }
+.pp-tests-heading { display: grid; gap: 6px; flex: none; padding-block-start: 10px; }
 .pp-tests-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
-.pp-student-tests header, .pp-tests-list > .pp-tests-row { justify-content: space-between; }
-.pp-tests-list { list-style: none; padding: 0; }
-.pp-tests-list > li { padding: 8px 0; }
-.pp-tests-list > li + li { border-top: 1px solid var(--border-color); }
-.pp-tests-row.pp-tests-list > li { border-top: 0; }
-.pp-tests-question-nav button[aria-current="step"] { outline: 2px solid currentColor; outline-offset: -3px; }
-.pp-student-tests fieldset {
- display: grid;
- gap: 8px;
- min-inline-size: 0;
- margin: 12px 0;
- padding: 12px;
- border: 1px solid var(--border-color);
- border-radius: var(--pp-control-radius, 12px);
+.pp-tests-heading-actions .pp-tests-close { margin-inline-start: auto; font-size: 1.4rem; }
+#pp-student-tests-dialog :is(.pp-tests-heading-actions,.pp-tests-footer) .pp-student-return,
+#pp-student-tests-dialog .pp-tests-question-nav button {
+ background: transparent;
+ border: 1px solid transparent;
+ color: inherit;
+ box-shadow: none;
 }
+.pp-student-tests[data-view="list"] .pp-tests-heading { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+.pp-student-tests[data-view="list"] h2 { grid-area: 1 / 1; }
+.pp-student-tests[data-view="list"] .pp-tests-heading-actions { grid-area: 1 / 2; }
+.pp-tests-meta { font-size: .875em; color: var(--text-secondary, var(--text-color)); }
+.pp-tests-meta [role="status"] { margin-inline-start: auto; }
+.pp-tests-body { display: grid; align-content: start; gap: 16px; flex: 1 1 auto; min-height: 0; overflow: auto; overscroll-behavior: contain; padding-block: 12px 20px; }
+.pp-tests-list { list-style: none; padding: 0; }
+.pp-tests-list > li { padding-block: 10px; justify-content: space-between; border-top: 1px solid var(--border-color); }
+.pp-tests-list > li > div { flex: 1 1 12em; }
+.pp-tests-question-nav { display: flex; overflow: auto hidden; gap: 4px; border-bottom: 1px solid var(--border-color); }
+#pp-student-tests-dialog .pp-tests-question-nav button { flex: 0 0 auto; padding: 8px 12px; font: inherit; border-radius: 0; border-bottom: 2px solid transparent; }
+#pp-student-tests-dialog .pp-tests-question-nav button[aria-current="step"] { border-bottom-color: var(--pp-violet-active-border, currentColor); font-weight: 700; }
+.pp-student-tests fieldset { display: grid; gap: 10px; min-inline-size: 0; margin: 0; padding: 0; border: 0; }
+.pp-student-tests fieldset > legend { padding: 0; margin-bottom: 6px; font-weight: 700; }
+.pp-student-tests:has(.pp-tests-question-nav) legend { position: absolute; clip-path: inset(50%); }
 .pp-student-tests fieldset > p { white-space: pre-wrap; }
-.pp-tests-inline-gaps input { max-width: 100%; }
+#pp-student-tests-dialog .pp-tests-inline-gaps input { max-width: 100%; min-height: 34px; padding: 4px 8px !important; scroll-margin-block: 8px; }
 .pp-tests-option { display: flex; gap: 8px; align-items: baseline; }
 .pp-tests-option input { width: auto; margin: 0; }
 .pp-student-tests textarea { display: block; width: 100%; box-sizing: border-box; }
 .pp-student-tests button:disabled { opacity: .6; cursor: default; }
+.pp-tests-footer { flex: none; border-top: 1px solid var(--border-color); justify-content: space-between; padding-block: 8px max(8px, env(safe-area-inset-bottom)); }
+.pp-tests-score { display: grid; text-align: center; padding-block: 8px; }
+.pp-tests-score strong { font-size: clamp(2rem, 5vw, 2.5rem); line-height: 1.15; }
+.pp-tests-confirm {
+ width: min(420px, 94vw);
+ max-height: min(88dvh, var(--pp-tests-height, 88dvh));
+ margin: auto;
+ box-sizing: border-box;
+ padding: 16px;
+ background: var(--card-bg);
+ color: var(--text-color);
+ border: 1px solid var(--border-color);
+ border-radius: var(--pp-control-radius, 12px);
+}
+.pp-tests-confirm[open] { display: grid; gap: 12px; }
+.pp-tests-confirm::backdrop { background: rgb(0 0 0 / .45); }
+@media (max-width: 600px) {
+ #pp-student-tests-dialog[open]:has([data-view="exercise"], [data-view="result"]) {
+  position: fixed;
+  inset: var(--pp-tests-top, 0) 0 auto !important;
+  margin: 0 !important;
+  width: 100%;
+  max-width: none !important;
+  height: var(--pp-tests-height, 100dvh) !important;
+  max-height: none !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+ }
+ #pp-student-tests-dialog > div:has([data-view="exercise"], [data-view="result"]) { height: 100%; }
+ .pp-student-tests:not([data-view="list"]) { height: 100%; max-height: none; padding-top: env(safe-area-inset-top); box-sizing: border-box; }
+ #pp-student-tests-dialog .pp-student-tests button { min-height: 44px; }
+ #pp-student-tests-dialog .pp-tests-inline-gaps input { min-height: 44px; font-size: max(16px, 1em); }
+ .pp-tests-list > li > div { flex-basis: 100%; }
+ .pp-tests-meta [role="status"] { margin-inline-start: 0; }
+ .pp-tests-meta [role="status"]:empty { display: none; }
+ .pp-tests-question-nav button span { display: none; }
+ .pp-student-tests:has(.pp-tests-question-nav) legend { position: static; clip-path: none; }
+ .pp-tests-footer { column-gap: 8px; row-gap: 2px; }
+ .pp-tests-footer > .pp-student-join { margin-inline-start: auto; }
+}

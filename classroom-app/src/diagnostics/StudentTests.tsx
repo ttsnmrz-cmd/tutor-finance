@@ -7,7 +7,7 @@ import './studentTests.css';
 
 type Status='assigned'|'in_progress'|'submitted'|'completed';
 type Stats={correct:number;total:number};
-type Summary={id:string;title:string;status:Status;attemptNumber:number;assignedAt?:string;stats?:Stats};
+type Summary={id:string;title:string;status:Status;attemptNumber:number;assignedAt?:string;completedAt?:string;stats?:Stats};
 type Answers=Record<string,string>;
 type Unit={id:string;number:string;prompt:string;kind:'choice'|'inline-choice'|'text'|'manual';options?:{id:string;label:string}[]};
 type Exercise={id:string;number:string;prompt:string;sentences?:{number:string;prompt:string}[];units:Unit[]};
@@ -34,7 +34,7 @@ function remember(key:string,suffix:string,value:string|null){
  }catch{return false;}
 }
 function statusName(status:Status){
- const ids={assigned:'homework.assigned',in_progress:'homework.inProgress',submitted:'homework.submitted',completed:'diagnostic.studentCompleted'} as const;
+ const ids={assigned:'homework.assigned',in_progress:'homework.inProgress',submitted:'diagnostic.studentSubmitted',completed:'diagnostic.studentCompleted'} as const;
  return t(ids[status]);
 }
 const editable=(attempt:OpenAttempt|null)=>attempt?.status==='in_progress';
@@ -45,14 +45,16 @@ export function StudentTests({client,token,storageKey,resumeId,onClose}:Props){
  const [attempt,setAttempt]=useState<OpenAttempt|null>(null);
  const [draft,setDraft]=useState<Draft|null>(null);
  const [busy,setBusy]=useState<Action|null>(null);
- const [error,setError]=useState(false);
+ const [error,setError]=useState<Action|null>(null);
+ const [savedConfirmed,setSavedConfirmed]=useState(false);
  const [conflict,setConflict]=useState(false);
  const [confirm,setConfirm]=useState(false);
  const live=useRef({attempt,draft});
  const operation=useRef<Action|null>(null);
  const alive=useRef(false);
  const editor=useRef<HTMLHeadingElement>(null);
- const confirmation=useRef<HTMLButtonElement>(null);
+ const body=useRef<HTMLDivElement>(null);
+ const confirmation=useRef<HTMLDialogElement>(null);
  const submitButton=useRef<HTMLButtonElement>(null);
  const failedAction=useRef<()=>void>(()=>{});
 
@@ -74,12 +76,12 @@ export function StudentTests({client,token,storageKey,resumeId,onClose}:Props){
   operation.current=action;
   failedAction.current=()=>{void perform(action,run);};
   setBusy(action);
-  setError(false);
+  setError(null);
   try{
    await run();
    return alive.current;
   }catch{
-   if(alive.current)setError(true);
+   if(alive.current)setError(action);
    return false;
   }finally{
    operation.current=null;
@@ -98,6 +100,7 @@ export function StudentTests({client,token,storageKey,resumeId,onClose}:Props){
   const question=current?.question??row.exercises?.[0]?.id??'';
   const next=active?{id:row.id,revision:mismatch?current!.revision:row.revision,answers:current?.answers??server,question}:null;
   setConflict(mismatch);
+  setSavedConfirmed(active&&Object.keys(server).length>0&&(!current||matchingAnswers));
   replace(row,next);
   remember(storageKey,':open',row.id);
   setRows(items=>items?.map(item=>item.id===row.id?{...item,status:row.status,stats:row.stats}:item)??null);
@@ -116,12 +119,50 @@ export function StudentTests({client,token,storageKey,resumeId,onClose}:Props){
   void (resumeId?open(resumeId):list());
   return ()=>{alive.current=false;};
  },[]);
- useEffect(()=>{if(attempt?.id)editor.current?.focus();},[attempt?.id]);
- useEffect(()=>{if(confirm)confirmation.current?.focus();},[confirm]);
+ useEffect(()=>{if(attempt?.id)editor.current?.focus();},[attempt?.id,attempt?.status]);
+ useEffect(()=>{
+  const dialog=confirmation.current;
+  if(!confirm||!dialog)return;
+  dialog.showModal();
+  return ()=>dialog.close();
+ },[confirm]);
+ useEffect(()=>{
+  if(!attempt)return;
+  const viewport=window.visualViewport;
+  const dialog=body.current?.closest('#pp-student-tests-dialog') as HTMLDialogElement|null;
+  if(!viewport||!dialog)return;
+  const mobile=matchMedia('(max-width: 600px)');
+  let frame=0;
+  function resize(){
+   cancelAnimationFrame(frame);
+   frame=requestAnimationFrame(()=>{
+    if(!mobile.matches||!viewport||!dialog)return;
+    dialog.style.setProperty('--pp-tests-height',viewport.height+'px');
+    dialog.style.setProperty('--pp-tests-top',viewport.offsetTop+'px');
+    const scroll=body.current;
+    const field=document.activeElement;
+    if(viewport.height>=window.innerHeight||!scroll||!(field instanceof HTMLElement)||!scroll.contains(field)||!field.matches('input, textarea, select'))return;
+    const area=scroll.getBoundingClientRect();
+    const bounds=field.getBoundingClientRect();
+    if(bounds.bottom>area.bottom-8)scroll.scrollTop+=bounds.bottom-area.bottom+8;
+    else if(bounds.top<area.top+8)scroll.scrollTop-=area.top+8-bounds.top;
+   });
+  }
+  resize();
+  viewport.addEventListener('resize',resize);
+  viewport.addEventListener('scroll',resize);
+  return ()=>{
+   cancelAnimationFrame(frame);
+   viewport.removeEventListener('resize',resize);
+   viewport.removeEventListener('scroll',resize);
+   dialog.style.removeProperty('--pp-tests-height');
+   dialog.style.removeProperty('--pp-tests-top');
+  };
+ },[attempt?.id]);
 
  function cancelConfirmation(){
   setConfirm(false);
-  setError(false);
+  if(error==='submit')setError(null);
   requestAnimationFrame(()=>submitButton.current?.focus());
  }
 
@@ -144,6 +185,7 @@ export function StudentTests({client,token,storageKey,resumeId,onClose}:Props){
    const updated={...current,...result,answers:working.answers};
    const latest=live.current.draft??working;
    replace(updated,editable(updated)?{...latest,revision:result.revision,pending:undefined}:null);
+   if(!final)setSavedConfirmed(true);
    setRows(items=>items?.map(item=>item.id===updated.id?{...item,status:updated.status,stats:updated.stats}:item)??null);
    if(final)setConfirm(false);
   });
@@ -170,12 +212,15 @@ export function StudentTests({client,token,storageKey,resumeId,onClose}:Props){
   setDraft(null);
   setConflict(false);
   setConfirm(false);
-  setError(false);
+  setError(null);
   await list();
  }
  function navigate(question:string){
   const {attempt:row,draft:current}=live.current;
-  if(row&&current)replace(row,{...current,question});
+  if(row&&current){
+   replace(row,{...current,question});
+   body.current?.scrollTo(0,0);
+  }
  }
  function update(unitId:string,answer:string){
   const {attempt:row,draft:current}=live.current;
@@ -235,62 +280,91 @@ export function StudentTests({client,token,storageKey,resumeId,onClose}:Props){
   return <div key={sentence.number}>{gapText(sentence.prompt,units,sentence.number)}</div>;
  });
  const canLeave=busy===null&&!confirm;
- return <section className="pp-student-tests" aria-busy={!!busy}>
-  <header className="pp-tests-row">
-   <h2 id="pp-student-tests-title" ref={editor} tabIndex={-1}>{attempt?.title??t('diagnostic.studentTests')}</h2>
-   <div className="pp-tests-row">
-    {attempt&&<button type="button" className="pp-student-return" disabled={!canLeave} onClick={()=>void leave(false)}>{t('diagnostic.studentBack')}</button>}
-    <button type="button" data-tests-close className="pp-student-return" disabled={!canLeave} onClick={()=>void leave(true)}>{t('guide.closeLabel')}</button>
+ const view=!attempt?'list':editable(attempt)?'exercise':'result';
+ const activeIndex=selected?exercises.indexOf(selected):-1;
+ const total=exercises.reduce((count,group)=>count+group.units.length,0);
+ const filled=exercises.reduce((count,group)=>count+group.units.filter(unit=>valueFor(unit).trim()).length,0);
+ const gapsOnly=exercises.every(group=>group.sentences?.length||hasInlineTextGaps(group));
+ const progress=t(gapsOnly?'diagnostic.studentFilledFields':'diagnostic.studentAnswered')
+  .replace('{filled}',filled.toLocaleString(dateLocale())).replace('{total}',total.toLocaleString(dateLocale()));
+ const finished=(row:Summary)=>row.status==='completed'||row.status==='submitted';
+ const rowDate=(row:Summary)=>row.completedAt??row.assignedAt??'';
+ const orderedRows=rows?.slice().sort((a,b)=>Number(finished(a))-Number(finished(b))||rowDate(b).localeCompare(rowDate(a)));
+ const saveStatus=busy==='save'?'diagnostic.studentSaving':!dirty&&!busy&&!error&&!conflict&&savedConfirmed?'diagnostic.studentSaved':null;
+ return <section className="pp-student-tests" data-view={view}>
+  <header className="pp-tests-heading" inert={confirm}>
+   <div className="pp-tests-row pp-tests-heading-actions">
+    {attempt&&<button type="button" className="pp-student-return" disabled={!canLeave} onClick={()=>void leave(false)}>‹ {t('diagnostic.studentBack')}</button>}
+    <button type="button" data-tests-close className="pp-student-return pp-tests-close" aria-label={t('guide.closeLabel')} disabled={!canLeave} onClick={()=>void leave(true)}>×</button>
    </div>
+   <h2 id="pp-student-tests-title" ref={editor} tabIndex={-1}>{attempt?.title??t('diagnostic.studentTests')}</h2>
+   {attempt&&<div className="pp-tests-row pp-tests-meta">
+    <p>{statusName(attempt.status)} · {t('diagnostic.studentAttempt')} {attempt.attemptNumber}</p>
+    <span role="status">{view==='exercise'&&saveStatus?t(saveStatus):''}</span>
+   </div>}
+   {selected&&view==='exercise'&&exercises.length>1&&<nav className="pp-tests-question-nav" aria-label={t('diagnostic.exercises')}>
+    {exercises.map(group=><button type="button" key={group.id} aria-label={t('diagnostic.exercise')+' '+group.number}
+     aria-current={group.id===selected.id?'step':undefined} onClick={()=>navigate(group.id)}><span>{t('diagnostic.exercise')} </span>{group.number}</button>)}
+   </nav>}
   </header>
-  {busy&&<p role="status">{t(busy==='save'?'diagnostic.studentSaved':'common.working')}</p>}
-  {error&&<div className="pp-tests-row">
-   <p role="alert">{t('diagnostic.studentFailed')}</p>
+  <div className="pp-tests-body" ref={body} inert={confirm}>
+  {busy&&busy!=='save'&&busy!=='submit'&&<p role="status">{t('common.working')}</p>}
+  {error&&error!=='submit'&&<div className="pp-tests-row">
+   <p role="alert">{t(error==='save'?'diagnostic.studentSaveFailed':'diagnostic.studentFailed')}</p>
    <button type="button" className="pp-student-return" disabled={!!busy} onClick={()=>failedAction.current()}>{t('common.retry')}</button>
    {!attempt&&resumeId&&!rows&&<button type="button" className="pp-student-return" onClick={()=>void leave(false)}>{t('diagnostic.studentBack')}</button>}
   </div>}
-  {!attempt&&rows&&<ul className="pp-tests-list">
-   {!rows.length&&<li>{t('diagnostic.studentEmpty')}</li>}
-   {rows.map(row=><li key={row.id} className="pp-tests-row">
-    <div><strong>{row.title}</strong><div>{statusName(row.status)} · {t('diagnostic.studentAttempt')} {row.attemptNumber}{row.assignedAt&&<> · <time dateTime={row.assignedAt}>{new Date(row.assignedAt).toLocaleDateString(dateLocale())}</time></>}</div></div>
-    <button type="button" className="pp-student-return" disabled={!!busy} onClick={()=>void open(row.id)}>
-     {row.status==='assigned'?t('diagnostic.studentStart'):row.status==='in_progress'?t('diagnostic.studentContinue'):statusName(row.status)}
+  {!attempt&&orderedRows&&<ul className="pp-tests-list">
+   {!orderedRows.length&&<li>{t('diagnostic.studentEmpty')}</li>}
+   {orderedRows.map(row=><li key={row.id} className="pp-tests-row">
+    <div><strong>{row.title}</strong><div className="pp-tests-meta">{statusName(row.status)} · {t('diagnostic.studentAttempt')} {row.attemptNumber}{rowDate(row)&&<> · <time dateTime={rowDate(row)}>{new Date(rowDate(row)).toLocaleDateString(dateLocale())}</time></>}</div></div>
+    <button type="button" className={finished(row)?'pp-student-return':'pp-student-join'} disabled={!!busy} onClick={()=>void open(row.id)}>
+     {row.status==='assigned'?t('diagnostic.studentStart'):row.status==='in_progress'?t('diagnostic.studentContinue'):
+      <>{t(row.status==='completed'?'diagnostic.studentViewResult':'diagnostic.studentViewStatus')} <span aria-hidden="true">→</span></>}
     </button>
    </li>)}
   </ul>}
-  {attempt&&<p>{statusName(attempt.status)} · {t('diagnostic.studentAttempt')} {attempt.attemptNumber}</p>}
-  {attempt?.status==='completed'&&attempt.stats&&<p>{t('diagnostic.studentCorrect')} {t('diagnostic.correctOutOf')
-   .replace('{correct}',attempt.stats.correct.toLocaleString(dateLocale())).replace('{total}',attempt.stats.total.toLocaleString(dateLocale()))}</p>}
-  {attempt?.status==='completed'&&!!attempt.reviewTopics?.length&&<section>
+  {attempt?.status==='submitted'&&<p>{t('diagnostic.studentAwaitingReview')}</p>}
+  {attempt?.status==='completed'&&attempt.stats&&<div className="pp-tests-score">
+   <strong>{t('diagnostic.correctOutOf').replace('{correct}',attempt.stats.correct.toLocaleString(dateLocale())).replace('{total}',attempt.stats.total.toLocaleString(dateLocale()))}</strong>
+   <p>{t('diagnostic.studentCorrect')}</p>
+  </div>}
+  {attempt?.status==='completed'&&<section>
    <h3>{t('diagnostic.whatToReview')}</h3>
-   <ul>{attempt.reviewTopics.map((topic,index)=><li key={index}>{topic}</li>)}</ul>
+   {attempt.reviewTopics?.length?<ul>{attempt.reviewTopics.map((topic,index)=><li key={index}>{topic}</li>)}</ul>:<p>{t('diagnostic.noReviewTopics')}</p>}
   </section>}
-  {attempt?.status==='completed'&&<div><button type="button" className="pp-student-join" disabled={!!busy} onClick={()=>void retake(attempt.id)}>{t('diagnostic.studentRetake')}</button></div>}
+  {attempt?.status==='completed'&&<div><button type="button" className="pp-student-return" disabled={!!busy} onClick={()=>void retake(attempt.id)}>{t('diagnostic.studentRetake')} <span aria-hidden="true">↻</span></button></div>}
   {conflict&&<div className="pp-tests-row">
    <p role="alert">{t('diagnostic.studentConflict')}</p>
    <button type="button" className="pp-student-return" onClick={()=>resolve(true)}>{t('diagnostic.studentUseLocal')}</button>
    <button type="button" className="pp-student-return" onClick={()=>resolve(false)}>{t('diagnostic.studentUseServer')}</button>
   </div>}
-  {selected&&editable(attempt)&&<div inert={confirm||conflict||busy==='submit'}>
-   {exercises.length>1&&<nav className="pp-tests-row pp-tests-question-nav" aria-label={t('diagnostic.exercises')}>
-    {exercises.map(group=><button type="button" key={group.id} className="pp-student-return"
-     aria-current={group.id===selected.id?'step':undefined} onClick={()=>navigate(group.id)}>{t('diagnostic.exercise')} {group.number}</button>)}
-   </nav>}
-   <fieldset key={selected.id}>
+  {selected&&view==='exercise'&&<fieldset key={selected.id} inert={conflict}>
     <legend>{t('diagnostic.exercise')} {selected.number}</legend>
     {hasInlineTextGaps(selected)&&!selected.sentences?gapText(selected.prompt,selected.units):<>
      {selected.prompt&&<p>{selected.prompt}</p>}
      {sentenceFields??selected.units.map(unitField)}
     </>}
-   </fieldset>
-   {!confirm&&<button type="button" className="pp-student-join" ref={submitButton} disabled={!!busy} onClick={()=>setConfirm(true)}>{t('diagnostic.studentSubmit')}</button>}
-  </div>}
-  {confirm&&<section aria-label={t('diagnostic.studentSubmit')}>
-   <p>{t('diagnostic.studentConfirm')}</p>
+  </fieldset>}
+  </div>
+  {selected&&view==='exercise'&&<footer className="pp-tests-row pp-tests-footer" inert={confirm||conflict}>
    <div className="pp-tests-row">
-    <button type="button" className="pp-student-return" data-tests-cancel-confirm ref={confirmation} disabled={!!busy} onClick={cancelConfirmation}>{t('common.cancel')}</button>
+    {activeIndex>0&&<button type="button" className="pp-student-return" onClick={()=>navigate(exercises[activeIndex-1].id)}>‹ {t('diagnostic.studentPrevious')}</button>}
+    {activeIndex<exercises.length-1&&<button type="button" className="pp-student-return" onClick={()=>navigate(exercises[activeIndex+1].id)}>{t('diagnostic.studentNext')} ›</button>}
+   </div>
+   <p>{progress}</p>
+   {!confirm&&<button type="button" className="pp-student-join" ref={submitButton} disabled={!!busy} onClick={()=>setConfirm(true)}>{t('diagnostic.studentSubmit')}</button>}
+  </footer>}
+  {confirm&&<dialog ref={confirmation} className="pp-tests-confirm" aria-labelledby="pp-tests-confirm-title" aria-describedby="pp-tests-confirm-text"
+   onCancel={event=>{event.preventDefault();event.stopPropagation();if(!operation.current)cancelConfirmation();}}>
+   <h3 id="pp-tests-confirm-title">{t('diagnostic.studentSubmitTitle')}</h3>
+   <p id="pp-tests-confirm-text">{t('diagnostic.studentConfirm')}</p>
+   {total>filled&&<p>{t('diagnostic.studentUnanswered')}: {(total-filled).toLocaleString(dateLocale())}</p>}
+   {error==='submit'&&<p role="alert">{t('diagnostic.studentFailed')}</p>}
+   <div className="pp-tests-row">
+    <button type="button" className="pp-student-return" data-tests-cancel-confirm disabled={!!busy} onClick={cancelConfirmation}>{t('diagnostic.studentReturnToTest')}</button>
     <button type="button" className="pp-student-join" disabled={!!busy} onClick={()=>void checkpoint(true)}>{t('diagnostic.confirmSubmit')}</button>
    </div>
-  </section>}
+  </dialog>}
  </section>;
 }

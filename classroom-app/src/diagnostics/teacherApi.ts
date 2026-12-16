@@ -12,8 +12,8 @@ export async function diagnosticTeacher<T>(client:SupabaseClient,action:string,a
   return data as T;
 }
 
-export function downloadDiagnostic(json:string, filename:string) {
-  const url = URL.createObjectURL(new Blob([json],{type:'application/json'}));
+export function downloadDiagnostic(content:string, filename:string, type='application/json') {
+  const url = URL.createObjectURL(new Blob([content],{type}));
   const link = document.createElement('a');
   link.href = url;
   link.download = filename;
