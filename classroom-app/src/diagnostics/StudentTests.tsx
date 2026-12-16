@@ -356,6 +356,12 @@ export function StudentTests({client,token,storageKey,resumeId,onClose}:Props){
    {!confirm&&<button type="button" className="pp-student-join" ref={submitButton} disabled={!!busy} onClick={()=>setConfirm(true)}>{t('diagnostic.studentSubmit')}</button>}
   </footer>}
   {confirm&&<dialog ref={confirmation} className="pp-tests-confirm" aria-labelledby="pp-tests-confirm-title" aria-describedby="pp-tests-confirm-text"
+   onKeyDown={event=>{
+    if(event.key!=='Escape')return;
+    event.preventDefault();
+    event.stopPropagation();
+    if(!operation.current)cancelConfirmation();
+   }}
    onCancel={event=>{event.preventDefault();event.stopPropagation();if(!operation.current)cancelConfirmation();}}>
    <h3 id="pp-tests-confirm-title">{t('diagnostic.studentSubmitTitle')}</h3>
    <p id="pp-tests-confirm-text">{t('diagnostic.studentConfirm')}</p>

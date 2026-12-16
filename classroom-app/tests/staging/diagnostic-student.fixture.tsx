@@ -125,7 +125,9 @@ try{
   await until(()=>host.textContent?.includes(t('diagnostic.studentConfirm')));
   check(!button(t('diagnostic.studentSubmit')),'Original submit control must not be duplicated');
   check(host.querySelectorAll('.pp-tests-confirm[open]').length===1,'Only one confirmation may open');
-  (await until(()=>button(t('diagnostic.studentReturnToTest')))).click();
+  const cancel=await until(()=>button(t('diagnostic.studentReturnToTest')));
+  const escape=new KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true});
+  check(!cancel.dispatchEvent(escape),'Escape is handled by the confirmation before the outer dialog');
   await until(()=>document.activeElement===button(t('diagnostic.studentSubmit')));
   button(t('diagnostic.studentSubmit'))!.click();
   const submit=await until(()=>button(t('diagnostic.confirmSubmit')));
