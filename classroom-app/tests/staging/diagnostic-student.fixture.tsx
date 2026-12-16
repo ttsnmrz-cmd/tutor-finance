@@ -44,7 +44,7 @@ const client={async rpc(name:string,args:{p_action:string;p_access_token:string;
  if(action==='open'){
   if(row.status==='assigned'){row.status='in_progress';saveMock();}
   const {answers,...shared}=row;
-  const visibleExercises=row.id==='inline-choice'?[{id:'choice-ex',number:'1',prompt:'Choose the correct option.',units:[{id:'choice-1',number:'1.1',kind:'inline-choice',prompt:"I'm tired. __ to bed now.",options:[{id:'go',label:'I go'},{id:'going',label:"I'm going"}]}]}]:exercises;
+  const visibleExercises=row.id==='inline-choice'?[{id:'choice-ex',number:'1',prompt:'Choose the correct option.',units:[{id:'choice-1',number:'1.1',kind:'inline-choice',prompt:"I'm tired. __ to bed now.",options:[{id:'go',label:'I go'},{id:'going',label:"I'm going"}]}]},{id:'choice-ex-2',number:'2',prompt:'Complete the sentence.',units:[{id:'choice-2',number:'2.1',kind:'text',prompt:'We meet __.'}]}]:exercises;
   return reply(row.status==='completed'?{...shared,stats,reviewTopics}:{...shared,answers,exercises:visibleExercises});
  }
  if(action==='retry'){
@@ -159,6 +159,7 @@ try{
   await until(()=>host.textContent?.includes('1 out of 3')&&host.textContent.includes(reviewTopics[0]));
   check(!host.textContent?.includes(t('diagnostic.studentIncorrect')),'Detailed score must stay in the teacher report');
   submit.click();
+  check(!!host.querySelector('.pp-tests-review')&&!!host.querySelector('.pp-tests-heading .pp-tests-retake'),'Review is highlighted and retake stays in the heading');
   (await until(()=>button(t('diagnostic.studentRetake')))).click();
   await until(()=>gaps().length===3);
   check(gaps().every(input=>input.value===''),'New attempt starts without earlier answers');
@@ -190,6 +191,12 @@ try{
   check(!options[1].hasAttribute('data-result'),'Selection does not reveal the correct answer');
   (await until(()=>finishSave))();
   await until(()=>choiceRow.answers['choice-1']==='going');
+  const steps=Array.from(host.querySelectorAll<HTMLButtonElement>('.pp-tests-step-track>button'));
+  check(steps.length===2&&steps[0].getAttribute('aria-current')==='step','One clickable segment per exercise');
+  steps[1].click();
+  await until(()=>host.querySelector('.pp-tests-step-track>button.passed')&&host.querySelector('.pp-tests-step-track>button:nth-child(2)[aria-current=step]'));
+  (await until(()=>host.querySelector<HTMLButtonElement>('.pp-tests-step-nav .mb-student-previous'))).click();
+  await until(()=>host.querySelector('.pp-tests-step-track>button:first-child[aria-current=step]'));
   output.textContent='PASS diagnostic student refresh, submission, retake, RU/EN/PL, dark, 390px, account change; '+calls.length+' mocked RPCs, '+bytes+' response bytes after reload';
  }
 }catch(error){

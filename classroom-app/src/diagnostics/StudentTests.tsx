@@ -2,6 +2,7 @@ import {useEffect,useRef,useState} from 'react';
 import type {SupabaseClient} from '@supabase/supabase-js';
 import {dateLocale,t,useLanguage} from '../i18n';
 import {FormattedText} from '../builder/textFormatting';
+import {NavigationArrow} from '../builder/ExercisePreview';
 import {gapCount,hasInlineTextGaps} from './model';
 import './studentTests.css';
 
@@ -309,11 +310,14 @@ export function StudentTests({client,token,storageKey,resumeId,onClose}:Props){
    {attempt&&<div className="pp-tests-row pp-tests-meta">
     <p>{statusName(attempt.status)} · {t('diagnostic.studentAttempt')} {attempt.attemptNumber}</p>
     <span role="status">{view==='exercise'&&saveStatus?t(saveStatus):''}</span>
+    {attempt.status==='completed'&&<button type="button" className="pp-student-return pp-tests-retake" disabled={!!busy} onClick={()=>void retake(attempt.id)}>{t('diagnostic.studentRetake')} <span aria-hidden="true">↻</span></button>}
    </div>}
    {selected&&view==='exercise'&&exercises.length>1&&<nav className="pp-tests-step-nav" aria-label={t('diagnostic.exercises')}>
-    <button type="button" className="pp-student-return" disabled={activeIndex<=0||conflict} onClick={()=>navigate(exercises[activeIndex-1].id)}>‹ {t('diagnostic.studentPrevious')}</button>
-    <strong aria-label={t('diagnostic.exercise')+' '+(activeIndex+1)+' / '+exercises.length}>{activeIndex+1}/{exercises.length}</strong>
-    <button type="button" className="pp-student-return" disabled={activeIndex>=exercises.length-1||conflict} onClick={()=>navigate(exercises[activeIndex+1].id)}>{t('diagnostic.studentNext')} ›</button>
+    <NavigationArrow direction="previous" disabled={activeIndex<=0||conflict} onClick={()=>navigate(exercises[activeIndex-1].id)}/>
+    <div className="pp-tests-step-track" role="group" aria-label={(activeIndex+1)+' / '+exercises.length}>
+     {exercises.map((group,index)=><button type="button" key={group.id} className={index===activeIndex?'current':group.units.length>0&&group.units.every(unit=>valueFor(unit).trim())?'passed':flaggedAttempt===attempt?.id?'missing':''} aria-current={index===activeIndex?'step':undefined} aria-label={t('diagnostic.exercise')+' '+group.number} title={t('diagnostic.exercise')+' '+group.number} disabled={conflict} onClick={()=>navigate(group.id)}/>)}
+    </div>
+    <NavigationArrow direction="next" disabled={activeIndex>=exercises.length-1||conflict} onClick={()=>navigate(exercises[activeIndex+1].id)}/>
    </nav>}
   </header>
   <div className="pp-tests-body" ref={body} inert={confirm}>
@@ -338,11 +342,10 @@ export function StudentTests({client,token,storageKey,resumeId,onClose}:Props){
    <strong>{t('diagnostic.correctOutOf').replace('{correct}',attempt.stats.correct.toLocaleString(dateLocale())).replace('{total}',attempt.stats.total.toLocaleString(dateLocale()))}</strong>
    <p>{t('diagnostic.studentCorrect')}</p>
   </div>}
-  {attempt?.status==='completed'&&<section>
+  {attempt?.status==='completed'&&<section className="pp-tests-review">
    <h3>{t('diagnostic.whatToReview')}</h3>
    {attempt.reviewTopics?.length?<ul>{attempt.reviewTopics.map((topic,index)=><li key={index}>{topic}</li>)}</ul>:<p>{t('diagnostic.noReviewTopics')}</p>}
   </section>}
-  {attempt?.status==='completed'&&<div><button type="button" className="pp-student-return" disabled={!!busy} onClick={()=>void retake(attempt.id)}>{t('diagnostic.studentRetake')} <span aria-hidden="true">↻</span></button></div>}
   {conflict&&<div className="pp-tests-row">
    <p role="alert">{t('diagnostic.studentConflict')}</p>
    <button type="button" className="pp-student-return" onClick={()=>resolve(true)}>{t('diagnostic.studentUseLocal')}</button>
