@@ -20,16 +20,19 @@ const displayAnswer = (unit:ResultUnit,value:string)=>unit.options?.find(option=
 type Mode='all'|'errors'|'revision';
 
 function Revision({result}:{result:DiagnosticResult}) {
-  const [json,setJson] = useState(()=>JSON.stringify(revisionPackage(result)));
+  const [json,setJson] = useState(()=>JSON.stringify(revisionPackage(result),null,2));
   const valid = (()=>{try {return JSON.parse(json)?.schema==='profiprofit-diagnostic-revision';}catch{return false;}})();
-  return <div className="pp-diagnostic-stack">
-    <p>{t('diagnostic.revisionPrivacy')}</p>
-    <label className="pp-diagnostic-field">{t('diagnostic.revision')}<textarea value={json} rows={8} onChange={event=>setJson(event.target.value)}/></label>
+  return <div className="pp-diagnostic-stack pp-diagnostic-revision">
+    <p>{t('diagnostic.revisionPrompt')}</p>
+    <p className="pp-diagnostic-meta">{t('diagnostic.revisionPrivacy')}</p>
     {!valid&&<p role="status">{t('diagnostic.invalid')}</p>}
     <div className="pp-diagnostic-actions">
       <button type="button" disabled={!valid} onClick={()=>downloadDiagnostic(json,'profiprofit-diagnostic-revision.json')}>{t('diagnostic.export')}</button>
     </div>
-    <p>{t('diagnostic.revisionPrompt')}</p>
+    <details className="pp-diagnostic-revision-preview">
+      <summary>{t('diagnostic.revisionPreview')}</summary>
+      <label className="pp-diagnostic-field">{t('diagnostic.revision')}<textarea value={json} rows={8} onChange={event=>setJson(event.target.value)}/></label>
+    </details>
   </div>;
 }
 
@@ -60,9 +63,9 @@ function responseLines(units:ResultUnit[],prompt:string):ResponseLine[] {
 
 function Answer({unit}:{unit:ResultUnit}) {
   const label=t(grades[unit.status]);
-  const answer=unit.answer?displayAnswer(unit,unit.answer):label;
-  return <span className="pp-diagnostic-answer" data-grade={unit.status}>[{answer}{gradeMark[unit.status]}
-    {unit.answer&&<span className="pp-diagnostic-sr"> · {label}</span>}]
+  const answer=unit.status==='unanswered'?'':unit.answer?displayAnswer(unit,unit.answer):label;
+  return <span className="pp-diagnostic-answer" data-grade={unit.status}>{answer}{gradeMark[unit.status]}
+    {(unit.answer||unit.status==='unanswered')&&<span className="pp-diagnostic-sr">{label}</span>}
   </span>;
 }
 

@@ -98,7 +98,10 @@ try{
   (await until(()=>button(t('diagnostic.viewTest')))).click();
   const response=await until(()=>host.querySelector('.pp-diagnostic-dialog[open] .pp-diagnostic-response'));
   check(response.querySelectorAll('.pp-diagnostic-answer').length===3&&response.textContent?.includes('do biblioteki'),'All three outcomes are shown inside their exercise text');
-  check(response.textContent?.includes('1a, 1b, 1c')&&response.querySelector('[data-grade="unanswered"]'),'Original response numbers and unanswered status are visible');
+  check(response.textContent?.includes('1a, 1b, 1c')&&response.querySelector('[data-grade="unanswered"]'),'Original response numbers and unanswered status remain available');
+  const omission=response.querySelector('[data-grade="unanswered"]')!;
+  check(omission.querySelector('.pp-diagnostic-sr')?.textContent===t('diagnostic.studentUnanswered')&&omission.textContent===t('diagnostic.studentUnanswered'),'A blank answer has only its accessible label');
+  check(!response.querySelector('[data-grade="correct"]')?.textContent?.includes('[')&&!response.querySelector('[data-grade="incorrect"]')?.textContent?.includes('['),'Displayed answers do not have square brackets');
   (await until(()=>Array.from(host.querySelectorAll<HTMLButtonElement>('.pp-diagnostic-dialog button')).find(node=>node.textContent===t('diagnostic.onlyErrors')))).click();
   await until(()=>response.querySelectorAll('.pp-diagnostic-answer').length===1);
   check(response.textContent?.includes('1b')&&response.textContent.includes('do biblioteki')&&response.textContent.includes('przeczytała'),'Errors retain their number, context and accepted answer');
@@ -106,7 +109,11 @@ try{
   host.querySelector<HTMLButtonElement>('.pp-diagnostic-dialog-heading button')!.click();
   await until(()=>!host.querySelector('.pp-diagnostic-dialog'));
   (await until(()=>button(t('diagnostic.prepareRevision')))).click();
+  const preview=await until(()=>host.querySelector<HTMLDetailsElement>('.pp-diagnostic-revision-preview'));
+  check(!preview.open,'The technical preview is collapsed initially');
+  preview.open=true;
   const revision=await until(()=>host.querySelector('textarea'));
+  check(revision.value.startsWith('{\n  "schema"'),'The JSON is formatted for editing');
   check(!revision.value.includes('private fixture note'),'Private notes appear in revision export');
   const exported=JSON.parse(revision.value);
   check(exported.exercises.length===1&&exported.exercises[0].prompt===exercise.prompt,'The exercise prompt must appear once');
