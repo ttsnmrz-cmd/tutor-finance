@@ -1,4 +1,13 @@
 {
+  "diagnostic.allDirections": "Wszystkie obszary",
+  "diagnostic.directionsUnavailable": "Obecny format testu nie ma pola obszaru.",
+  "diagnostic.allTests": "Wszystkie testy",
+  "diagnostic.viewTest": "Zobacz test",
+  "diagnostic.onlyErrors": "Tylko błędy",
+  "diagnostic.allAnswers": "Wszystkie odpowiedzi",
+  "diagnostic.prepareRevision": "Przygotuj powtórkę z AI",
+  "diagnostic.correctAnswer": "Poprawna odpowiedź:",
+  "diagnostic.noIncorrectAnswers": "Brak błędnych odpowiedzi.",
   "diagnostic.studentTests": "Testy",
   "diagnostic.studentEmpty": "Brak przypisanych testów",
   "diagnostic.studentCompleted": "Ukończono",

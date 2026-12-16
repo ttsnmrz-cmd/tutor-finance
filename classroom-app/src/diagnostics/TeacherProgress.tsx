@@ -1,202 +1,255 @@
-import {useEffect,useState} from 'react';
+import {Fragment,useEffect,useRef,useState} from 'react';
 import type {SupabaseClient} from '@supabase/supabase-js';
+import {FormattedText} from '../builder/textFormatting';
 import {dateLocale,t,useLanguage} from '../i18n';
-import {revisionPackage,rulesToReview,topicTimeline,type AttemptSummary,type DiagnosticResult,type Grade,type Stats} from './model';
+import {gapCount,revisionPackage,rulesToReview,type AttemptSummary,type DiagnosticResult,type Grade,type ResultUnit,type Stats} from './model';
 import {diagnosticTeacher,downloadDiagnostic} from './teacherApi';
 import './diagnostics.css';
 
-const gradeMessages = {
+const grades = {
   correct:'diagnostic.studentCorrect',incorrect:'diagnostic.studentIncorrect',
   unanswered:'diagnostic.studentUnanswered',manual:'diagnostic.studentManual',
 } as const;
-const statusMessages = {
-  assigned:'diagnostic.statusAssigned',in_progress:'diagnostic.statusInProgress',
-  submitted:'diagnostic.statusSubmitted',completed:'diagnostic.studentCompleted',
+const gradeMark:Record<Grade,string> = {correct:' ✓',incorrect:' ✗',unanswered:'',manual:''};
+const statuses = {
+  assigned:'diagnostic.statusAssigned',in_progress:'homework.inProgress',submitted:'diagnostic.studentSubmitted',
 } as const;
-const formatDate = (date:string)=>new Intl.DateTimeFormat(dateLocale(),{dateStyle:'medium',timeStyle:'short'}).format(new Date(date));
-const age = (date:string)=>new Intl.RelativeTimeFormat(dateLocale(),{numeric:'auto'}).format(
-  Math.min(0,-Math.floor((Date.now()-new Date(date).getTime())/86_400_000)),'day',
-);
-
-function Score({stats,overall=false}:{stats:Stats;overall?:boolean}) {
-  const scored = stats.correct+stats.incorrect;
-  return <dl className="pp-diagnostic-score" data-overall={overall||undefined}>
-    {overall?<div><dt>{t('diagnostic.studentCorrect')}</dt><dd>{t('diagnostic.correctOutOf')
-      .replace('{correct}',stats.correct.toLocaleString(dateLocale())).replace('{total}',stats.total.toLocaleString(dateLocale()))}</dd></div>:<>
-      <div><dt>{t('diagnostic.score')}</dt><dd>{scored?new Intl.NumberFormat(dateLocale(),{style:'percent',maximumFractionDigits:0}).format(stats.correct/scored):'—'}</dd></div>
-      <div><dt>{t('diagnostic.sample')}</dt><dd>{scored} / {stats.total}</dd></div>
-    </>}
-    {(Object.keys(gradeMessages) as Grade[]).filter(grade=>!overall||grade!=='correct'&&(grade!=='manual'||!!stats.manual)).map(grade=><div key={grade}><dt>{t(gradeMessages[grade])}</dt><dd>{stats[grade]}</dd></div>)}
-  </dl>;
-}
+const score = ({correct,total}:Stats)=>t('diagnostic.correctOutOf')
+  .replace('{correct}',correct.toLocaleString(dateLocale())).replace('{total}',total.toLocaleString(dateLocale()));
+const displayAnswer = (unit:ResultUnit,value:string)=>unit.options?.find(option=>option.id===value)?.label??value;
+type Mode='all'|'errors'|'revision';
 
 function Revision({result}:{result:DiagnosticResult}) {
-  const [preview,setPreview] = useState(false);
   const [json,setJson] = useState(()=>JSON.stringify(revisionPackage(result)));
   const valid = (()=>{try {return JSON.parse(json)?.schema==='profiprofit-diagnostic-revision';}catch{return false;}})();
-  return <details className="pp-diagnostic-section">
-    <summary>{t('diagnostic.revision')}</summary>
+  return <div className="pp-diagnostic-stack">
     <p>{t('diagnostic.revisionPrivacy')}</p>
+    <label className="pp-diagnostic-field">{t('diagnostic.revision')}<textarea value={json} rows={8} onChange={event=>setJson(event.target.value)}/></label>
+    {!valid&&<p role="status">{t('diagnostic.invalid')}</p>}
     <div className="pp-diagnostic-actions">
-      <button type="button" aria-expanded={preview} onClick={()=>setPreview(!preview)}>{t('diagnostic.revisionPreview')}</button>
-      <button type="button" disabled={!preview||!valid} onClick={()=>downloadDiagnostic(json,'profiprofit-diagnostic-revision.json')}>{t('diagnostic.export')}</button>
+      <button type="button" disabled={!valid} onClick={()=>downloadDiagnostic(json,'profiprofit-diagnostic-revision.json')}>{t('diagnostic.export')}</button>
     </div>
-    {preview&&<>
-      <label className="pp-diagnostic-field">{t('diagnostic.revision')}<textarea value={json} rows={8} onChange={event=>setJson(event.target.value)}/></label>
-      {!valid&&<p role="status">{t('diagnostic.invalid')}</p>}
-      <p>{t('diagnostic.revisionPrompt')}</p>
-    </>}
-  </details>;
+    <p>{t('diagnostic.revisionPrompt')}</p>
+  </div>;
 }
 
-function Result({client,result,onUpdate}:{client:SupabaseClient;result:DiagnosticResult;onUpdate:(result:DiagnosticResult)=>void}) {
+type ResponseLine={prompt:string;units:ResultUnit[];inline:boolean};
+
+function responseLines(units:ResultUnit[],prompt:string):ResponseLine[] {
+  // The result returns sentence text per gap in scoring order. Consume one
+  // sentence's markers at a time, even when consecutive sentences repeat.
+  if (!units.some(unit=>unit.sentencePrompt)&&prompt&&gapCount(prompt)===units.length&&units.every(unit=>!unit.options?.length)) {
+    return [{prompt,units,inline:true}];
+  }
+  const lines:ResponseLine[]=[];
+  for(let offset=0;offset<units.length;){
+    const unit=units[offset];
+    const sentence=unit.sentencePrompt;
+    const count=sentence?gapCount(sentence):0;
+    const group=units.slice(offset,offset+count);
+    if(sentence&&count&&group.length===count&&group.every(gap=>gap.sentencePrompt===sentence)){
+      lines.push({prompt:sentence,units:group,inline:true});
+      offset+=count;
+    }else{
+      lines.push({prompt:sentence??unit.prompt,units:[unit],inline:false});
+      offset++;
+    }
+  }
+  return lines;
+}
+
+function Answer({unit}:{unit:ResultUnit}) {
+  const label=t(grades[unit.status]);
+  const answer=unit.answer?displayAnswer(unit,unit.answer):label;
+  return <span className="pp-diagnostic-answer" data-grade={unit.status}>[{answer}{gradeMark[unit.status]}
+    {unit.answer&&<span className="pp-diagnostic-sr"> · {label}</span>}]
+  </span>;
+}
+
+function Responses({client,result,mode,onUpdate}:{client:SupabaseClient;result:DiagnosticResult;mode:Mode;onUpdate:(result:DiagnosticResult)=>void}) {
   const [review,setReview] = useState<Record<string,'correct'|'incorrect'>>({});
   const [busy,setBusy] = useState(false);
   const [error,setError] = useState(false);
-  const topics = result.topics??[];
-  const reviewTopics=rulesToReview(topics);
-  const otherTopics=topics.filter(topic=>!topic.incorrect);
-  return <article className="pp-diagnostic-stack pp-diagnostic-result">
-    <header>
-      <h3>{result.title}</h3>
-      <p className="pp-diagnostic-meta">{t(statusMessages[result.status])} · {t('diagnostic.studentAttempt')} {result.attemptNumber} · <time>{formatDate(result.completedAt??result.assignedAt)}</time></p>
-    </header>
-    {result.stats&&<Score stats={result.stats} overall/>}
-    <section className="pp-diagnostic-stack">
-      <h4>{t('diagnostic.whatToReview')}</h4>
-      {reviewTopics.length===0&&<p>{t('diagnostic.noReviewTopics')}</p>}
-      {reviewTopics.map(topic=><details key={topic.id} className="pp-diagnostic-section">
-        <summary><strong>{topic.title}</strong> <span className="pp-diagnostic-meta">{t('diagnostic.studentIncorrect')} {topic.incorrect} · {t('diagnostic.sample')} {topic.correct+topic.incorrect} / {topic.total}</span></summary>
-        <Score stats={topic}/>
-        <TopicNotes topic={topic}/>
-      </details>)}
-      {!!reviewTopics.length&&<p className="pp-diagnostic-meta">{t('diagnostic.sharedTopicErrors')}</p>}
-      {!!otherTopics.length&&<details className="pp-diagnostic-section">
-        <summary>{t('diagnostic.otherTopics')}</summary>
-        {otherTopics.map(topic=><details key={topic.id} className="pp-diagnostic-section">
-          <summary>{topic.title} · {topic.total?t('diagnostic.sample')+' '+(topic.correct+topic.incorrect)+' / '+topic.total:t('diagnostic.untested')}</summary>
-          {topic.total>0&&<Score stats={topic}/>}
-          <TopicNotes topic={topic}/>
-        </details>)}
-      </details>}
-    </section>
-    <details className="pp-diagnostic-section">
-    <summary>{t('diagnostic.unitResults')}</summary>
-    <form className="pp-diagnostic-stack" onSubmit={async event=>{
-      event.preventDefault();
-      if (busy||!Object.keys(review).length) return;
-      setBusy(true);
-      setError(false);
-      try {
-        const next = await diagnosticTeacher<DiagnosticResult>(client,'review',{p_id:result.id,p_payload:review});
-        setReview({});
-        onUpdate(next);
-      } catch {setError(true);}
-      finally {setBusy(false);}
-    }}>
-      {(result.units??[]).map(unit=>{
-        const display = (answer:string)=>unit.options?.find(option=>option.id===answer)?.label??answer;
-        const graded = unit.status!=='manual'||result.status!=='submitted';
-        return <details key={unit.id} className="pp-diagnostic-section">
-          <summary>{unit.number} · {t(gradeMessages[unit.status])}</summary>
-          <dl className="pp-diagnostic-details">
-            <dt>{t('diagnostic.prompt')}</dt><dd>{unit.sentencePrompt??unit.prompt}</dd>
-            <dt>{t('diagnostic.studentResponse')}</dt><dd>{unit.answer?display(unit.answer):'—'}</dd>
-            <dt>{t('diagnostic.acceptedAnswers')}</dt><dd>{unit.accepted?.map(display).join(' · ')||'—'}</dd>
-            {unit.explanation&&<><dt>{t('diagnostic.explanation')}</dt><dd>{unit.explanation}</dd></>}
-          </dl>
-          {topics.filter(topic=>unit.topicIds.includes(topic.id)).map(topic=><div key={topic.id}>
-            <strong>{topic.number} {topic.title}</strong><TopicNotes topic={topic}/>
-          </div>)}
-          {!graded&&<label className="pp-diagnostic-field">{t('diagnostic.reviewDecision')}<select value={review[unit.id]??''}
-            onChange={event=>{
-              const value = event.target.value;
-              setReview(previous=>{
-                const next = {...previous};
-                if (value==='correct'||value==='incorrect') next[unit.id]=value;
-                else delete next[unit.id];
-                return next;
-              });
-            }}>
-            <option value="">{t('diagnostic.studentManual')}</option>
-            <option value="correct">{t('diagnostic.studentCorrect')}</option>
-            <option value="incorrect">{t('diagnostic.studentIncorrect')}</option>
-          </select></label>}
-        </details>;
-      })}
-      {result.status==='submitted'&&<div className="pp-diagnostic-actions">
-        <button type="submit" disabled={busy||!Object.keys(review).length}>{t('diagnostic.saveReview')}</button>
-        {error&&<span role="alert">{t('diagnostic.studentFailed')}</span>}
-      </div>}
-    </form>
-    </details>
-    {result.status==='completed'&&<Revision result={result}/>}
-  </article>;
-}
-
-function TopicNotes({topic}:{topic:{rule:string;example:string;source:string}}) {
-  return <dl className="pp-diagnostic-details">
-    <dt>{t('diagnostic.rule')}</dt><dd>{topic.rule}</dd>
-    <dt>{t('diagnostic.example')}</dt><dd>{topic.example}</dd>
-    <dt>{t('diagnostic.source')}</dt><dd>{topic.source}</dd>
-  </dl>;
+  const onlyErrors=mode==='errors';
+  const display=(unit:ResultUnit)=>!onlyErrors||unit.status==='incorrect';
+  const groups=new Map<number|undefined,ResultUnit[]>();
+  for (const unit of result.units) {
+    const group=groups.get(unit.exerciseRef)??[];
+    group.push(unit);
+    groups.set(unit.exerciseRef,group);
+  }
+  return <form className="pp-diagnostic-stack" onSubmit={async event=>{
+    event.preventDefault();
+    if (busy||!Object.keys(review).length) return;
+    setBusy(true);
+    setError(false);
+    try {
+      const next = await diagnosticTeacher<DiagnosticResult>(client,'review',{p_id:result.id,p_payload:review});
+      setReview({});
+      onUpdate(next);
+    } catch {setError(true);}
+    finally {setBusy(false);}
+  }}>
+    {onlyErrors&&!result.units.some(display)&&<p>{t('diagnostic.noIncorrectAnswers')}</p>}
+    {[...groups].filter(([,units])=>units.some(display)).map(([ref,units])=>{
+      const prompt=result.exercises?.find(exercise=>exercise.ref===ref)?.prompt??'';
+      const lines=responseLines(units,prompt);
+      return <section className="pp-diagnostic-stack" key={ref??'units'}>
+        {ref!==undefined&&<h4>{t('diagnostic.exercise')} {ref}</h4>}
+        {prompt&&lines[0]?.prompt!==prompt&&<p><FormattedText text={prompt}/></p>}
+        {lines.filter(line=>line.units.some(display)).map(line=>{
+          const visible=line.units.filter(display);
+          return <div className="pp-diagnostic-response" key={line.units[0].id}>
+            <p><strong>{visible.map(unit=>unit.number).join(', ')} </strong>
+              {line.inline?<FormattedText text={line.prompt} gaps renderGap={index=>{
+                const unit=line.units[index];
+                return unit&&display(unit)?<Answer unit={unit}/>:'__';
+              }}/>:<><FormattedText text={line.prompt}/> <Answer unit={visible[0]}/></>}
+            </p>
+            {visible.map(unit=><Fragment key={unit.id}>
+              {unit.status==='incorrect'&&unit.accepted.length>0&&<p className="pp-diagnostic-response-note">
+                {visible.length>1&&<strong>{unit.number} </strong>}
+                {t('diagnostic.correctAnswer')}{' '}{unit.accepted.map(answer=>displayAnswer(unit,answer)).join(' · ')}
+              </p>}
+              {unit.status==='incorrect'&&unit.explanation&&<p className="pp-diagnostic-response-note">{unit.explanation}</p>}
+              {unit.status==='manual'&&result.status==='submitted'&&<label className="pp-diagnostic-field">{t('diagnostic.reviewDecision')}<select
+                disabled={busy} value={review[unit.id]??''} onChange={event=>{
+                  const value=event.target.value;
+                  setReview(previous=>{
+                    const next={...previous};
+                    if(value==='correct'||value==='incorrect')next[unit.id]=value;
+                    else delete next[unit.id];
+                    return next;
+                  });
+                }}>
+                <option value="">{t('diagnostic.studentManual')}</option>
+                <option value="correct">{t(grades.correct)}</option>
+                <option value="incorrect">{t(grades.incorrect)}</option>
+              </select></label>}
+            </Fragment>)}
+          </div>;
+        })}
+      </section>;
+    })}
+    {!onlyErrors&&result.status==='submitted'&&<div className="pp-diagnostic-actions">
+      <button type="submit" disabled={busy||!Object.keys(review).length}>{t('diagnostic.saveReview')}</button>
+      {error&&<span role="alert">{t('diagnostic.studentFailed')}</span>}
+    </div>}
+    {!onlyErrors&&result.topics.length>0&&<section>
+      <h4>{t('diagnostic.topics')}</h4>
+      <ul className="pp-diagnostic-review-list">{result.topics.map(topic=><li key={topic.id}>
+        {topic.title} · {t(grades.incorrect)} {topic.incorrect} · {t('diagnostic.sample')} {topic.correct+topic.incorrect} / {topic.total}
+      </li>)}</ul>
+    </section>}
+  </form>;
 }
 
 export function TeacherProgress({client,studentId}:{client:SupabaseClient;studentId:string}) {
   useLanguage();
   const [history,setHistory] = useState<AttemptSummary[]|null>(null);
   const [result,setResult] = useState<DiagnosticResult|null>(null);
-  const [selection,setSelection] = useState<string|null>(null);
+  const [selection,setSelection] = useState<AttemptSummary|null>(null);
+  const [mode,setMode] = useState<Mode>('all');
+  const [testFilter,setTestFilter] = useState('');
   const [failed,setFailed] = useState(false);
   const [resultFailed,setResultFailed] = useState(false);
-  const [reload,setReload] = useState(0);
+  const [historyReload,setHistoryReload] = useState(0);
+  const [resultReload,setResultReload] = useState(0);
+  const dialog=useRef<HTMLDialogElement>(null);
+  const trigger=useRef<HTMLButtonElement|null>(null);
+  const selectedId=selection?.id;
   useEffect(()=>{
     let active=true;
     void diagnosticTeacher<AttemptSummary[]>(client,'history',{p_student_id:studentId}).then(
       value=>{if(active)setHistory(value);},()=>{if(active)setFailed(true);},
     );
     return ()=>{active=false;};
-  },[client,studentId,reload]);
+  },[client,studentId,historyReload]);
   useEffect(()=>{
-    if (!selection) return;
+    if (!selectedId) return;
     let active=true;
-    void diagnosticTeacher<DiagnosticResult>(client,'result',{p_id:selection,p_student_id:studentId}).then(
+    void diagnosticTeacher<DiagnosticResult>(client,'result',{p_id:selectedId,p_student_id:studentId}).then(
       value=>{if(active)setResult(value);},()=>{if(active)setResultFailed(true);},
     );
     return ()=>{active=false;};
-  },[client,studentId,selection,reload]);
+  },[client,studentId,selectedId,resultReload]);
+  useEffect(()=>{
+    const modal=dialog.current;
+    if(!modal||!selectedId)return;
+    modal.showModal();
+    return ()=>modal.close();
+  },[selectedId]);
+
+  function open(attempt:AttemptSummary,nextMode:Mode,button:HTMLButtonElement){
+    trigger.current=button;
+    setResult(null);
+    setResultFailed(false);
+    setSelection(attempt);
+    setMode(nextMode);
+  }
+  function close(){
+    setSelection(null);
+    requestAnimationFrame(()=>trigger.current?.focus());
+  }
+
+  const titles=[...new Set(history?.map(attempt=>attempt.title))];
+  const attempts=history?.filter(attempt=>!testFilter||attempt.title===testFilter);
+  const formatDate=new Intl.DateTimeFormat(dateLocale(),{day:'2-digit',month:'2-digit',year:'numeric'});
   return <section className="pp-diagnostic pp-diagnostic-stack">
     <h3>{t('diagnostic.progress')}</h3>
-    {failed&&<div role="alert">{t('diagnostic.studentFailed')} <button type="button" onClick={()=>{setFailed(false);setReload(v=>v+1);}}>{t('diagnostic.tryAgain')}</button></div>}
+    <div className="pp-diagnostic-filters">
+      <select aria-label={t('diagnostic.allDirections')} title={t('diagnostic.directionsUnavailable')} disabled>
+        <option>{t('diagnostic.allDirections')}</option>
+      </select>
+      <select aria-label={t('diagnostic.allTests')} value={testFilter} onChange={event=>setTestFilter(event.target.value)}>
+        <option value="">{t('diagnostic.allTests')}</option>
+        {titles.map(title=><option key={title} value={title}>{title}</option>)}
+      </select>
+    </div>
+    {failed&&<div role="alert">{t('diagnostic.studentFailed')} <button type="button" onClick={()=>{setFailed(false);setHistoryReload(v=>v+1);}}>{t('diagnostic.tryAgain')}</button></div>}
     {history===null&&!failed&&<p role="status">{t('common.loading')}</p>}
     {history?.length===0&&<p>{t('diagnostic.studentEmpty')}</p>}
-    {!!history?.length&&<ul className="pp-diagnostic-attempts">{history.map(attempt=>
-      <li key={attempt.id}>
-        {attempt.status==='submitted'||attempt.status==='completed'?
-        <button type="button" aria-pressed={selection===attempt.id} onClick={()=>{
-          if (selection===attempt.id&&!resultFailed) return;
-          if (selection===attempt.id) setReload(v=>v+1);
-          setResult(null);setResultFailed(false);setSelection(attempt.id);
-        }}>{attempt.title} · {t('diagnostic.studentAttempt')} {attempt.attemptNumber}</button>:
-        <strong>{attempt.title} · {t('diagnostic.studentAttempt')} {attempt.attemptNumber}</strong>}
-        <span className="pp-diagnostic-meta">{t(statusMessages[attempt.status])} · {formatDate(attempt.completedAt??attempt.assignedAt)}</span>
-      </li>)}
-    </ul>}
-    {resultFailed&&<p role="alert">{t('diagnostic.studentFailed')}</p>}
-    {selection&&!result&&!resultFailed&&<p role="status">{t('common.loading')}</p>}
-    {result&&<Result key={result.id} client={client} result={result} onUpdate={next=>{
-      setResult(next);
-      setHistory(previous=>previous?.map(row=>row.id===next.id?next:row)??null);
-    }}/>}
-    {!!history?.length&&<section className="pp-diagnostic-stack"><h4>{t('diagnostic.timeline')}</h4>
-      {history.length===1&&<p className="pp-diagnostic-meta">{formatDate(history[0].assignedAt)} · {t('diagnostic.firstAttempt')}</p>}
-      {topicTimeline(history).map(group=><details key={group.key} className="pp-diagnostic-section">
-        <summary>{group.topic.title} · {group.language} · {group.difficultyId}</summary>
-        <ol className="pp-diagnostic-stack">{group.points.map(point=><li key={point.attemptId}>
-          <time dateTime={point.date}>{formatDate(point.date)}</time> · {age(point.date)}
-          <Score stats={point.stats}/>
-        </li>)}</ol>
-      </details>)}
-    </section>}
+    {!!attempts?.length&&<ul className="pp-diagnostic-attempts">{attempts.map(attempt=>{
+      const started=attempt.status==='submitted'||attempt.status==='completed';
+      const topics=rulesToReview(attempt.topics??[]);
+      const date=attempt.completedAt??attempt.assignedAt;
+      return <li key={attempt.id}>
+        <article className="pp-diagnostic-history-row">
+          <header><h4>{attempt.title}</h4>{attempt.stats&&started&&<strong className="pp-diagnostic-history-score">{score(attempt.stats)}</strong>}</header>
+          <p className="pp-diagnostic-meta"><time dateTime={date}>{formatDate.format(new Date(date))}</time> · {t('diagnostic.studentAttempt')} {attempt.attemptNumber}</p>
+          {attempt.status!=='completed'&&<p>{t(statuses[attempt.status])}</p>}
+          {topics.length>0&&started&&<div>
+            <strong>{t('diagnostic.whatToReview')}:</strong>
+            <ul className="pp-diagnostic-review-list">{topics.map(topic=><li key={topic.id}>{topic.title}</li>)}</ul>
+          </div>}
+          {started&&<div className="pp-diagnostic-actions">
+            <button type="button" onClick={event=>open(attempt,'all',event.currentTarget)}>{t('diagnostic.viewTest')}</button>
+            {attempt.status==='completed'&&<>
+              <button type="button" onClick={event=>open(attempt,'errors',event.currentTarget)}>{t('diagnostic.onlyErrors')}</button>
+              <button type="button" onClick={event=>open(attempt,'revision',event.currentTarget)}>{t('diagnostic.prepareRevision')}</button>
+            </>}
+          </div>}
+        </article>
+      </li>;
+    })}</ul>}
+    {selection&&<dialog className="pp-diagnostic-dialog" ref={dialog} aria-labelledby="pp-diagnostic-dialog-title"
+      onCancel={event=>{event.preventDefault();close();}}>
+      <div className="pp-diagnostic-stack">
+        <header className="pp-diagnostic-dialog-heading">
+          <h3 id="pp-diagnostic-dialog-title">{mode==='revision'?t('diagnostic.prepareRevision'):selection.title}</h3>
+          <button type="button" aria-label={t('guide.closeLabel')} onClick={close}>×</button>
+        </header>
+        {mode!=='revision'&&<div className="pp-diagnostic-actions">
+          <button type="button" aria-pressed={mode==='all'} onClick={()=>setMode('all')}>{t('diagnostic.allAnswers')}</button>
+          <button type="button" aria-pressed={mode==='errors'} onClick={()=>setMode('errors')}>{t('diagnostic.onlyErrors')}</button>
+        </div>}
+        {resultFailed&&<div role="alert">{t('diagnostic.studentFailed')} <button type="button" onClick={()=>{setResultFailed(false);setResultReload(v=>v+1);}}>{t('diagnostic.tryAgain')}</button></div>}
+        {!result&&!resultFailed&&<p role="status">{t('common.loading')}</p>}
+        {result&&(mode==='revision'?<Revision result={result}/>:<Responses client={client} result={result} mode={mode} onUpdate={next=>{
+          setResult(next);
+          setHistory(previous=>previous?.map(row=>row.id===next.id?next:row)??null);
+        }}/>)}
+      </div>
+    </dialog>}
   </section>;
 }

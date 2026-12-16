@@ -11,16 +11,17 @@ const host=document.querySelector<HTMLElement>('#root')!;
 const output=document.querySelector<HTMLOutputElement>('#result')!;
 const root=createRoot(host);
 const calls:string[]=[];
-const stats={correct:1,incorrect:0,unanswered:9,manual:0,total:10};
+const stats={correct:1,incorrect:1,unanswered:1,manual:0,total:3};
 const exercise=example.test.exercises[0];
-const topic={...example.test.topics[0],correct:1,incorrect:0,unanswered:2,manual:0,total:3};
+const topic={...example.test.topics[0],...stats};
 const attempt={
   id:'result',title:example.test.title,status:'completed',attemptNumber:1,assignedAt:'2026-12-10',completedAt:'2026-12-11',
   stats,topics:[topic],catalogId:example.test.catalogId,difficultyId:'B1',language:'pl',
   exercises:[{ref:1,prompt:exercise.prompt}],
-  units:exercise.units.slice(1).map(unit=>({id:unit.id,number:unit.number,prompt:unit.prompt,exerciseRef:1,
-    topicIds:[topic.id],status:'unanswered',answer:null,accepted:unit.key.accepted,explanation:'private fixture note'})),
+  units:exercise.units.map((unit,index)=>({id:unit.id,number:unit.number,prompt:unit.prompt,exerciseRef:1,
+    topicIds:[topic.id],status:['correct','incorrect','unanswered'][index],answer:['poszła','przeczytał',null][index],accepted:unit.key.accepted,explanation:'private fixture note'})),
 };
+const active={...attempt,id:'active',status:'in_progress',attemptNumber:2,completedAt:null,stats:null,topics:[]};
 const students={select:()=>students,eq:()=>students,order:async()=>({data:[{id:'student',name:'Synthetic student'}],error:null})};
 const client={
   from:(table:string)=>{check(table==='students','Unexpected table read');return students;},
@@ -31,7 +32,7 @@ const client={
     if(action==='list')return {data:[],error:null};
     if(action==='save')return {data:{id:args.p_id,revision:1,package:args.p_payload.package},error:null};
     if(action==='assign'){check(args.p_payload.revision===1,'Assignment is pinned to the displayed revision');return {data:{id:'result'},error:null};}
-    if(action==='history')return {data:[attempt],error:null};
+    if(action==='history')return {data:[attempt,active,{...active,id:'other',title:'Second test'}],error:null};
     if(action==='result')return {data:attempt,error:null};
     throw Error('Unexpected action '+action);
   },
@@ -82,14 +83,26 @@ try{
   (await until(()=>button(t('diagnostic.assign')))).click();
   await until(()=>host.textContent?.includes(t('diagnostic.assignedSuccess')));
   root.render(<TeacherProgress client={client} studentId="student"/>);
-  (await until(()=>button(example.test.title))).click();
-  const overall=await until(()=>host.querySelector('article > .pp-diagnostic-score'));
-  check(overall.textContent?.includes('1 out of 10')&&!overall.textContent.includes('%'),'Overall score must include unanswered gaps in its denominator');
-  check(overall.textContent?.includes('Unanswered9'),'Omissions must be shown separately');
-  check(overall.nextElementSibling?.querySelector('h4')?.textContent===t('diagnostic.whatToReview'),'The result leads into topics for review');
-  check(Array.from(host.querySelectorAll('summary')).some(node=>node.textContent===t('diagnostic.unitResults')&&!(node.parentElement as HTMLDetailsElement).open),'Answer breakdown starts collapsed');
-  (await until(()=>Array.from(host.querySelectorAll('summary')).find(node=>node.textContent===t('diagnostic.revision')))).click();
-  (await until(()=>button(t('diagnostic.revisionPreview')))).click();
+  const completed=await until(()=>host.querySelector('.pp-diagnostic-history-row'));
+  check(completed.textContent?.includes('1 out of 3'),'Overall score includes unanswered gaps');
+  check(completed.textContent?.includes(topic.title)&&!host.querySelector('details'),'History shows the rules without nested disclosures');
+  check(!calls.includes('result'),'History must use summaries alone');
+  const testFilter=await until(()=>host.querySelector<HTMLSelectElement>('select[aria-label="All tests"]'));
+  testFilter.value=example.test.title;
+  testFilter.dispatchEvent(new Event('change',{bubbles:true}));
+  await until(()=>host.querySelectorAll('.pp-diagnostic-history-row').length===2);
+  check(host.querySelector<HTMLSelectElement>('select[aria-label="All directions"]')?.disabled,'Directions are unavailable without a source field');
+  (await until(()=>button(t('diagnostic.viewTest')))).click();
+  const response=await until(()=>host.querySelector('.pp-diagnostic-dialog[open] .pp-diagnostic-response'));
+  check(response.querySelectorAll('.pp-diagnostic-answer').length===3&&response.textContent?.includes('do biblioteki'),'All three outcomes are shown inside their exercise text');
+  check(response.textContent?.includes('1a, 1b, 1c')&&response.querySelector('[data-grade="unanswered"]'),'Original response numbers and unanswered status are visible');
+  (await until(()=>Array.from(host.querySelectorAll<HTMLButtonElement>('.pp-diagnostic-dialog button')).find(node=>node.textContent===t('diagnostic.onlyErrors')))).click();
+  await until(()=>response.querySelectorAll('.pp-diagnostic-answer').length===1);
+  check(response.textContent?.includes('1b')&&response.textContent.includes('do biblioteki')&&response.textContent.includes('przeczytała'),'Errors retain their number, context and accepted answer');
+  check(!response.textContent?.includes('poszła')&&!response.textContent?.includes(t('diagnostic.studentUnanswered')),'Correct answers and omissions are excluded from the error view');
+  host.querySelector<HTMLButtonElement>('.pp-diagnostic-dialog-heading button')!.click();
+  await until(()=>!host.querySelector('.pp-diagnostic-dialog'));
+  (await until(()=>button(t('diagnostic.prepareRevision')))).click();
   const revision=await until(()=>host.querySelector('textarea'));
   check(!revision.value.includes('private fixture note'),'Private notes appear in revision export');
   const exported=JSON.parse(revision.value);
@@ -104,7 +117,7 @@ try{
       fit();
     }
   }
-  check(calls.join(',')==='list,save,assign,history,result','Unexpected request count or order');
+  check(calls.join(',')==='list,save,assign,history,result,result','Unexpected request count or order');
   output.textContent=`PASS · teacher fixture · ${innerWidth}px · ${calls.length} mocked RPCs · EN/RU/PL`;
 }catch(error){
   output.textContent='FAIL · '+(error instanceof Error?error.stack:String(error));

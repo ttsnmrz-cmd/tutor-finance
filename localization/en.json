@@ -1,4 +1,13 @@
 {
+  "diagnostic.allDirections": "All directions",
+  "diagnostic.directionsUnavailable": "The current test format has no direction field.",
+  "diagnostic.allTests": "All tests",
+  "diagnostic.viewTest": "View test",
+  "diagnostic.onlyErrors": "Only errors",
+  "diagnostic.allAnswers": "All answers",
+  "diagnostic.prepareRevision": "Prepare AI revision",
+  "diagnostic.correctAnswer": "Correct answer:",
+  "diagnostic.noIncorrectAnswers": "No incorrect answers.",
   "diagnostic.studentTests": "Tests",
   "diagnostic.studentEmpty": "No tests assigned",
   "diagnostic.studentCompleted": "Completed",

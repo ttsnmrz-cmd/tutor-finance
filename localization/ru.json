@@ -1,4 +1,13 @@
 {
+  "diagnostic.allDirections": "Все направления",
+  "diagnostic.directionsUnavailable": "В текущем формате теста нет поля направления.",
+  "diagnostic.allTests": "Все тесты",
+  "diagnostic.viewTest": "Посмотреть тест",
+  "diagnostic.onlyErrors": "Только ошибки",
+  "diagnostic.allAnswers": "Все ответы",
+  "diagnostic.prepareRevision": "Подготовить повторение с ИИ",
+  "diagnostic.correctAnswer": "Правильный ответ:",
+  "diagnostic.noIncorrectAnswers": "Ошибок нет.",
   "diagnostic.studentTests": "Тесты",
   "diagnostic.studentEmpty": "Нет назначенных тестов",
   "diagnostic.studentCompleted": "Завершено",
