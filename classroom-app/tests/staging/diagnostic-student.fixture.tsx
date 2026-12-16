@@ -114,7 +114,7 @@ try{
   check(gaps().every(field=>field.parentElement?.parentElement===gaps()[0].parentElement?.parentElement),'All inputs belong to one paragraph');
   check(gaps()[0].closest('p')?.textContent===exercises[0].prompt.replaceAll('__',''),'The original text surrounds the inputs');
   typeAnswer(gaps()[0],'poszła');
-  check(!host.querySelector('.pp-tests-question-nav'),'A single exercise must not show navigation per gap');
+  check(host.querySelector('.pp-tests-step-nav strong')?.textContent==='1/1','Navigation shows the exercise position, not individual gaps');
   check(!host.textContent?.includes(reviewTopics[0]),'Before completion the review topic must be hidden');
   typeAnswer(gaps()[1],'przeczytał');
   await until(()=>JSON.parse(sessionStorage.getItem(scope+':draft:test1')??'null')?.answers?.g2==='przeczytał');
@@ -147,6 +147,7 @@ try{
   await until(()=>host.textContent?.includes(t('diagnostic.studentConfirm')));
   check(!button(t('diagnostic.studentSubmit')),'Original submit control must not be duplicated');
   check(host.querySelectorAll('.pp-tests-confirm[open]').length===1,'Only one confirmation may open');
+  check(host.querySelector('.pp-tests-omissions')?.textContent?.includes(exercises[0].units[2].number)&&gaps().some(field=>field.getAttribute('aria-invalid')==='true'),'Unanswered gaps are listed and highlighted before final submission');
   const cancel=await until(()=>button(t('diagnostic.studentReturnToTest')));
   const escape=new KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true});
   check(!cancel.dispatchEvent(escape),'Escape is handled by the confirmation before the outer dialog');

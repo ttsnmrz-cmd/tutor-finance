@@ -1,5 +1,5 @@
 import {useEffect,useRef,useState,type ReactNode} from 'react';
-import {t} from '../i18n';
+import {dateLocale,t} from '../i18n';
 import {supabase} from '../supabase';
 import {appDialog,type DraftExitDetail} from '../ui/appDialog';
 import {
@@ -115,7 +115,7 @@ function Editor({test,onChange}:{test:DiagnosticTest;onChange:(test:DiagnosticTe
       units:exercise.units.map(unit=>unit.topicIds===undefined?unit:{...unit,topicIds:filter(unit.topicIds)})}))});
   };
   return <>
-    <div className="pp-diagnostic-fields">
+    <div className="pp-diagnostic-fields pp-diagnostic-metadata">
       {(['title','language','explanationLanguage','catalogId','difficultyId'] as const).map(field=><Field key={field}
         label={t(`diagnostic.${field}`)} value={test[field]} onChange={value=>update({[field]:value})}/>)}
     </div>
@@ -125,7 +125,7 @@ function Editor({test,onChange}:{test:DiagnosticTest;onChange:(test:DiagnosticTe
       {test.topics.map(topic=><details key={topic.id} className="pp-diagnostic-section">
         <summary>{topic.number} {topic.title||t('diagnostic.topic')}</summary>
         <div className="pp-diagnostic-fields">{(['number','title','rule','example','source'] as const).map(field=><Field key={field} label={t(`diagnostic.${field}`)}
-          value={topic[field]} onChange={value=>editTopic({...topic,[field]:value})}/>)}</div>
+          value={topic[field]} multiline={field==='rule'||field==='example'||field==='source'} onChange={value=>editTopic({...topic,[field]:value})}/>)}</div>
         <button type="button" onClick={()=>removeTopic(topic.id)}>{t('diagnostic.removeTopic')}</button>
       </details>)}
     </section>
@@ -316,13 +316,13 @@ export function DiagnosticMaterials({user}:{user:string}) {
     {rows===null&&!message&&<p role="status">{t('common.loading')}</p>}
     {rows===null&&message&&<button type="button" onClick={()=>{setMessage('');reload(value=>value+1);}}>{t('diagnostic.tryAgain')}</button>}
     {rows?.length===0&&<p>{t('diagnostic.empty')}</p>}
-    <div className="pp-diagnostic-stack">{rows?.map(row=><button type="button" disabled={busy} key={row.id} onClick={()=>void act(async()=>{
+    <div className="pp-diagnostic-material-list">{rows?.map(row=><button type="button" disabled={busy} key={row.id} onClick={()=>void act(async()=>{
       setDraft(await diagnosticTeacher<SavedDiagnostic>(supabase,'get',{p_id:row.id}));
       setDirty(false);
       setShowIssues(false);
-    })}>{row.title}</button>)}</div>
+    })}><strong>{row.title}</strong><time dateTime={row.updatedAt}>{new Date(row.updatedAt).toLocaleDateString(dateLocale())}</time><span aria-hidden="true">›</span></button>)}</div>
   </>;
-  return <section className="pp-diagnostic pp-diagnostic-stack" aria-busy={busy||undefined}>
+  return <section className="pp-diagnostic pp-diagnostic-stack pp-diagnostic-materials" aria-busy={busy||undefined}>
     <h2>{t('diagnostic.materials')}</h2>
     {message&&<p role="status">{message}</p>}
     {body}

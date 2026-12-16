@@ -2154,41 +2154,31 @@ html[data-theme="dark"] #teacher-app #dashboard-calendar .calendar-day-heading.i
 #teacher-app #dashboard-calendar .calendar-day-heading.is-today .calendar-day-number,
 html[data-theme="dark"] #teacher-app #dashboard-calendar .calendar-day-heading.is-today .calendar-day-number{background:#72539f;color:#fff!important}
 
-/* Student detail and diagnostic history: size navigation by the card, not the viewport.
-   Keep the same six destinations in every tab, without an orphaned last tab. */
+/* Compact, wrapping navigation in the student detail card. */
 html[data-theme] #teacher-app #native-student-detail {
-  container: pp-student-detail / inline-size;
   min-inline-size: 0;
   max-inline-size: 100%;
   box-sizing: border-box;
 }
 html[data-theme] #teacher-app #native-student-detail .native-detail-tabs {
-  display: grid !important;
-  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-  gap: 2px !important;
+  display: flex !important;
+  flex-wrap: wrap !important;
+  justify-content: flex-start !important;
+  gap: 4px !important;
   margin-block: 12px 14px;
   min-inline-size: 0;
   inline-size: 100%;
 }
 html[data-theme] #teacher-app #native-student-detail .native-detail-tabs button {
+  flex: 0 0 auto !important;
   min-inline-size: 0 !important;
-  inline-size: 100% !important;
+  inline-size: auto !important;
   max-inline-size: 100%;
-  padding: 8px 5px !important;
-  min-block-size: 40px;
+  padding: 8px 10px !important;
+  min-block-size: 36px;
   white-space: normal !important;
   overflow-wrap: anywhere;
   line-height: 1.2;
-}
-@container pp-student-detail (min-width: 380px) {
-  html[data-theme] #teacher-app #native-student-detail .native-detail-tabs {
-    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
-  }
-}
-@container pp-student-detail (min-width: 690px) {
-  html[data-theme] #teacher-app #native-student-detail .native-detail-tabs {
-    grid-template-columns: repeat(6, minmax(0, 1fr)) !important;
-  }
 }
 /* The active tab already names the section: keep its heading for assistive technology. */
 #teacher-app #native-student-detail .pp-diagnostic-progress > h3 {

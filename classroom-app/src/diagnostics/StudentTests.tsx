@@ -49,6 +49,7 @@ export function StudentTests({client,token,storageKey,resumeId,onClose}:Props){
  const [savedConfirmed,setSavedConfirmed]=useState(false);
  const [conflict,setConflict]=useState(false);
  const [confirm,setConfirm]=useState(false);
+ const [flaggedAttempt,setFlaggedAttempt]=useState<string|null>(null);
  const live=useRef({attempt,draft});
  const operation=useRef<Action|null>(null);
  const alive=useRef(false);
@@ -100,6 +101,7 @@ export function StudentTests({client,token,storageKey,resumeId,onClose}:Props){
   const question=current?.question??row.exercises?.[0]?.id??'';
   const next=active?{id:row.id,revision:mismatch?current!.revision:row.revision,answers:current?.answers??server,question}:null;
   setConflict(mismatch);
+  setFlaggedAttempt(null);
   setSavedConfirmed(active&&Object.keys(server).length>0&&(!current||matchingAnswers));
   replace(row,next);
   remember(storageKey,':open',row.id);
@@ -250,7 +252,7 @@ export function StudentTests({client,token,storageKey,resumeId,onClose}:Props){
     const unit=units[index];
     if(!unit)return '__';
     const value=valueFor(unit);
-    return <span className="mb-typed-answer"><input aria-label={t('gaps.answerSpace')+' '+unit.number} title={unit.prompt}
+    return <span className="mb-typed-answer"><input aria-label={t('gaps.answerSpace')+' '+unit.number} aria-invalid={flaggedAttempt===attempt?.id&&!value.trim()} title={unit.prompt}
      autoComplete="off" autoCapitalize="off" spellCheck={false} maxLength={4000}
      style={{width:Math.min(24,Math.max(8,value.length+2))+'ch'}} value={value}
      onChange={event=>update(unit.id,event.target.value)}/></span>;
@@ -258,7 +260,7 @@ export function StudentTests({client,token,storageKey,resumeId,onClose}:Props){
  }
  function unitField(unit:Unit){
   const answer=valueFor(unit);
-  return <div key={unit.id}>
+  return <div key={unit.id} data-missing={flaggedAttempt===attempt?.id&&!answer.trim()}>
    <p><strong>{unit.number}</strong> {unit.prompt}</p>
    {unit.kind==='inline-choice'&&unit.options?.length
     ?<label>{t('diagnostic.studentAnswer')}<select value={answer} onChange={event=>update(unit.id,event.target.value)}>
@@ -284,9 +286,7 @@ export function StudentTests({client,token,storageKey,resumeId,onClose}:Props){
  const activeIndex=selected?exercises.indexOf(selected):-1;
  const total=exercises.reduce((count,group)=>count+group.units.length,0);
  const filled=exercises.reduce((count,group)=>count+group.units.filter(unit=>valueFor(unit).trim()).length,0);
- const gapsOnly=exercises.every(group=>group.sentences?.length||hasInlineTextGaps(group));
- const progress=t(gapsOnly?'diagnostic.studentFilledFields':'diagnostic.studentAnswered')
-  .replace('{filled}',filled.toLocaleString(dateLocale())).replace('{total}',total.toLocaleString(dateLocale()));
+ const omissions=exercises.map(group=>({number:group.number,units:group.units.filter(unit=>!valueFor(unit).trim())})).filter(group=>group.units.length);
  const finished=(row:Summary)=>row.status==='completed'||row.status==='submitted';
  const rowDate=(row:Summary)=>row.completedAt??row.assignedAt??'';
  const orderedRows=rows?.slice().sort((a,b)=>Number(finished(a))-Number(finished(b))||rowDate(b).localeCompare(rowDate(a)));
@@ -302,9 +302,10 @@ export function StudentTests({client,token,storageKey,resumeId,onClose}:Props){
     <p>{statusName(attempt.status)} · {t('diagnostic.studentAttempt')} {attempt.attemptNumber}</p>
     <span role="status">{view==='exercise'&&saveStatus?t(saveStatus):''}</span>
    </div>}
-   {selected&&view==='exercise'&&exercises.length>1&&<nav className="pp-tests-question-nav" aria-label={t('diagnostic.exercises')}>
-    {exercises.map(group=><button type="button" key={group.id} aria-label={t('diagnostic.exercise')+' '+group.number}
-     aria-current={group.id===selected.id?'step':undefined} onClick={()=>navigate(group.id)}><span>{t('diagnostic.exercise')} </span>{group.number}</button>)}
+   {selected&&view==='exercise'&&<nav className="pp-tests-step-nav" aria-label={t('diagnostic.exercises')}>
+    <button type="button" className="pp-student-return" disabled={activeIndex<=0||conflict} onClick={()=>navigate(exercises[activeIndex-1].id)}>‹ {t('diagnostic.studentPrevious')}</button>
+    <strong aria-label={t('diagnostic.exercise')+' '+(activeIndex+1)+' / '+exercises.length}>{activeIndex+1}/{exercises.length}</strong>
+    <button type="button" className="pp-student-return" disabled={activeIndex>=exercises.length-1||conflict} onClick={()=>navigate(exercises[activeIndex+1].id)}>{t('diagnostic.studentNext')} ›</button>
    </nav>}
   </header>
   <div className="pp-tests-body" ref={body} inert={confirm}>
@@ -342,18 +343,13 @@ export function StudentTests({client,token,storageKey,resumeId,onClose}:Props){
   {selected&&view==='exercise'&&<fieldset key={selected.id} inert={conflict}>
     <legend>{t('diagnostic.exercise')} {selected.number}</legend>
     {hasInlineTextGaps(selected)&&!selected.sentences?gapText(selected.prompt,selected.units):<>
-     {selected.prompt&&<p>{selected.prompt}</p>}
+     {selected.prompt&&<p className="pp-tests-instruction">{selected.prompt}</p>}
      {sentenceFields??selected.units.map(unitField)}
     </>}
   </fieldset>}
   </div>
   {selected&&view==='exercise'&&<footer className="pp-tests-row pp-tests-footer" inert={confirm||conflict}>
-   <div className="pp-tests-row">
-    {activeIndex>0&&<button type="button" className="pp-student-return" onClick={()=>navigate(exercises[activeIndex-1].id)}>‹ {t('diagnostic.studentPrevious')}</button>}
-    {activeIndex<exercises.length-1&&<button type="button" className="pp-student-return" onClick={()=>navigate(exercises[activeIndex+1].id)}>{t('diagnostic.studentNext')} ›</button>}
-   </div>
-   <p>{progress}</p>
-   {!confirm&&<button type="button" className="pp-student-join" ref={submitButton} disabled={!!busy} onClick={()=>setConfirm(true)}>{t('diagnostic.studentSubmit')}</button>}
+   {!confirm&&<button type="button" className="pp-student-join" ref={submitButton} disabled={!!busy} onClick={()=>{setFlaggedAttempt(attempt?.id??null);setConfirm(true);}}>{t('diagnostic.studentSubmit')}</button>}
   </footer>}
   {confirm&&<dialog ref={confirmation} className="pp-tests-confirm" aria-labelledby="pp-tests-confirm-title" aria-describedby="pp-tests-confirm-text"
    onKeyDown={event=>{
@@ -365,7 +361,10 @@ export function StudentTests({client,token,storageKey,resumeId,onClose}:Props){
    onCancel={event=>{event.preventDefault();event.stopPropagation();if(!operation.current)cancelConfirmation();}}>
    <h3 id="pp-tests-confirm-title">{t('diagnostic.studentSubmitTitle')}</h3>
    <p id="pp-tests-confirm-text">{t('diagnostic.studentConfirm')}</p>
-   {total>filled&&<p>{t('diagnostic.studentUnanswered')}: {(total-filled).toLocaleString(dateLocale())}</p>}
+   {total>filled&&<div className="pp-tests-omissions" role="status">
+    <strong>{t('diagnostic.studentUnanswered')}: {total-filled}</strong>
+    <ul>{omissions.map(group=><li key={group.number}>{t('diagnostic.exercise')} {group.number}: {group.units.map(unit=>unit.number).join(', ')}</li>)}</ul>
+   </div>}
    {error==='submit'&&<p role="alert">{t('diagnostic.studentFailed')}</p>}
    <div className="pp-tests-row">
     <button type="button" className="pp-student-return" data-tests-cancel-confirm disabled={!!busy} onClick={cancelConfirmation}>{t('diagnostic.studentReturnToTest')}</button>

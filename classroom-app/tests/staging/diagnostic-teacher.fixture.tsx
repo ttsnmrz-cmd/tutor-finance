@@ -88,7 +88,12 @@ try{
   const reviewList=completed.querySelector('.pp-diagnostic-review-list')!;
   check(getComputedStyle(reviewList).listStyleType==='disc','The rules use visible list markers');
   check(Number(getComputedStyle(completed.querySelector('h4')!).fontWeight)>=600,'The test name leads each row');
-  check(completed.textContent?.includes(topic.title)&&!host.querySelector('details'),'History shows the rules without nested disclosures');
+  const disclosure=completed.querySelector<HTMLDetailsElement>('.pp-diagnostic-review-disclosure')!;
+  check(disclosure&&!disclosure.open,'Review topics are collapsed by default');
+  disclosure.querySelector('summary')!.click();
+  check(disclosure.open&&reviewList.textContent?.includes(topic.title),'Review topics open without fetching another result');
+  disclosure.querySelector('summary')!.click();
+  check(completed.querySelectorAll('.pp-diagnostic-scale-track > span').length===3,'Score scale distinguishes correct, incorrect and omitted units');
   check(!calls.includes('result'),'History must use summaries alone');
   const testFilter=await until(()=>host.querySelector<HTMLSelectElement>('select[aria-label="All tests"]'));
   testFilter.value=example.test.title;
@@ -101,7 +106,8 @@ try{
   check(response.textContent?.includes('1a, 1b, 1c')&&response.querySelector('[data-grade="unanswered"]'),'Original response numbers and unanswered status remain available');
   const omission=response.querySelector('[data-grade="unanswered"]')!;
   check(omission.querySelector('.pp-diagnostic-sr')?.textContent===t('diagnostic.studentUnanswered')&&omission.textContent===t('diagnostic.studentUnanswered'),'A blank answer has only its accessible label');
-  check(!response.querySelector('[data-grade="correct"]')?.textContent?.includes('[')&&!response.querySelector('[data-grade="incorrect"]')?.textContent?.includes('['),'Displayed answers do not have square brackets');
+  check(!response.querySelector('[data-grade="correct"]')?.textContent?.includes('✓')&&!response.querySelector('[data-grade="incorrect"]')?.textContent?.includes('✗'),'Answer labels do not duplicate status marks');
+  check(response.getAttribute('data-incorrect')==='true'&&response.querySelector('.pp-diagnostic-correction')?.textContent?.includes('przeczytała'),'Wrong sentence is marked and correction appears inline');
   (await until(()=>Array.from(host.querySelectorAll<HTMLButtonElement>('.pp-diagnostic-dialog button')).find(node=>node.textContent===t('diagnostic.onlyErrors')))).click();
   await until(()=>response.querySelectorAll('.pp-diagnostic-answer').length===1);
   check(response.textContent?.includes('1b')&&response.textContent.includes('do biblioteki')&&response.textContent.includes('przeczytała'),'Errors retain their number, context and accepted answer');
