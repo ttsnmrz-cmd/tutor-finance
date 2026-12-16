@@ -94,3 +94,23 @@ html[data-theme=dark] [data-classroom-root] .pp-diagnostic-answer[data-grade=inc
 [data-classroom-root] .pp-diagnostic-hide-completed{display:inline-flex;align-items:center;gap:8px;cursor:pointer;font-size:.9rem}
 [data-classroom-root] .pp-diagnostic-hide-completed input[type=checkbox]{appearance:auto;width:16px!important;height:16px!important;min-width:16px!important;min-height:16px!important;margin:0!important;padding:0!important;accent-color:var(--pp-violet-state-fg,#654493)}
 [data-classroom-root] .pp-diagnostic-dialog form>section:first-child:has(.pp-diagnostic-topic-row){margin-block-end:10px}
+
+/* Diagnostic authoring: the editable exercises are the main content, with catalog/settings on demand. */
+[data-classroom-root] .pp-diagnostic-materials .pp-diagnostic-toolbar{justify-content:space-between;align-items:center;padding-block-end:8px;border-bottom:1px solid var(--border-color)}
+[data-classroom-root] .pp-diagnostic-toolbar-right{margin-inline-start:auto}
+[data-classroom-root] .pp-diagnostic-materials .pp-diagnostic-actions button:disabled{opacity:.55;cursor:not-allowed}
+[data-classroom-root] .pp-diagnostic-materials .pp-diagnostic-assignment{align-items:flex-end;gap:8px 12px}
+[data-classroom-root] .pp-diagnostic-assignment .pp-diagnostic-field{min-inline-size:min(100%,200px);max-inline-size:100%}
+[data-classroom-root] .pp-diagnostic-section-heading{justify-content:space-between}
+[data-classroom-root] .pp-diagnostic-disclosure,[data-classroom-root] .pp-diagnostic-topic-picker{min-inline-size:0;border-bottom:1px solid var(--border-color);padding-block:6px}
+[data-classroom-root] .pp-diagnostic-disclosure>summary,[data-classroom-root] .pp-diagnostic-topic-picker>summary{cursor:pointer;font-weight:600;min-block-size:32px;align-content:center}
+[data-classroom-root] .pp-diagnostic-disclosure[open]>:not(summary),[data-classroom-root] .pp-diagnostic-topic-picker[open]>:not(summary){margin-block-start:6px}
+[data-classroom-root] .pp-diagnostic-topic-catalog .pp-diagnostic-section:not([open]){border:0;border-bottom:1px solid var(--border-color);border-radius:0;padding:5px 0}
+[data-classroom-root] .pp-diagnostic-topic-catalog>.pp-diagnostic-stack{gap:4px}
+[data-classroom-root] .pp-diagnostic-topic-basics{grid-template-columns:minmax(70px,100px) minmax(0,1fr)}
+[data-classroom-root] .pp-diagnostic-topic-picker .pp-diagnostic-checks{max-block-size:16rem;overflow:auto}
+@media(max-width:600px){
+ [data-classroom-root] .pp-diagnostic-toolbar-right{margin-inline-start:0}
+ [data-classroom-root] .pp-diagnostic-materials .pp-diagnostic-toolbar{justify-content:flex-start}
+ [data-classroom-root] .pp-diagnostic-topic-basics{grid-template-columns:minmax(56px,80px) minmax(0,1fr)}
+}

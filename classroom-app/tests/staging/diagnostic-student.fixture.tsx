@@ -44,7 +44,7 @@ const client={async rpc(name:string,args:{p_action:string;p_access_token:string;
  if(action==='open'){
   if(row.status==='assigned'){row.status='in_progress';saveMock();}
   const {answers,...shared}=row;
-  const visibleExercises=row.id==='inline-choice'?[{id:'choice-ex',number:'1',prompt:'Choose the correct option.',units:[{id:'choice-1',number:'1.1',kind:'inline-choice',prompt:"I'm tired. __ to bed now.",options:[{id:'go',label:'I go'},{id:'going',label:"I'm going"}]}]},{id:'choice-ex-2',number:'2',prompt:'Complete the sentence.',units:[{id:'choice-2',number:'2.1',kind:'text',prompt:'We meet __.'}]}]:exercises;
+  const visibleExercises=row.id==='inline-choice'?[{id:'choice-ex',number:'1',prompt:'Choose the correct option.',units:[{id:'choice-1',number:'1.1',kind:'inline-choice',prompt:"I'm tired. __ to bed now.",options:[{id:'go',label:'I go'},{id:'going',label:"I'm going"}]}]},{id:'choice-ex-2',number:'2',prompt:'Complete the sentence.',units:[{id:'choice-2',number:'2.1.',kind:'text',prompt:'We meet __.'}]}]:exercises;
   return reply(row.status==='completed'?{...shared,stats,reviewTopics}:{...shared,answers,exercises:visibleExercises});
  }
  if(action==='retry'){
@@ -140,9 +140,15 @@ try{
    Reflect.deleteProperty(visualViewport,'height');
    visualViewport.dispatchEvent(new Event('resize'));
   }
+  // Explicit save uses the existing checkpoint RPC and returns to the list only after acknowledgement.
+  (await until(()=>button(t('diagnostic.studentSaveProgress')))).click();
   const acknowledge=await until(()=>finishSave);
   check(host.textContent?.includes(t('diagnostic.studentSaving'))&&!host.textContent?.includes(t('diagnostic.studentSaved')),'Pending RPC cannot confirm a save');
+  check(gaps().length===3,'Failed or pending progress must not close the editor');
   acknowledge();
+  (await until(()=>button(t('diagnostic.studentContinue')))).click();
+  await until(()=>gaps().map(input=>input.value).join('|')==='poszła|przeczytał|');
+  check(!calls.includes('submit'),'Save progress does not submit the test');
   await until(()=>host.textContent?.includes(t('diagnostic.studentSaved')));
   (await until(()=>button(t('diagnostic.studentSubmit')))).click();
   await until(()=>host.textContent?.includes(t('diagnostic.studentConfirm')));
@@ -160,7 +166,12 @@ try{
   check(!host.textContent?.includes(t('diagnostic.studentIncorrect')),'Detailed score must stay in the teacher report');
   submit.click();
   check(!!host.querySelector('.pp-tests-review')&&!!host.querySelector('.pp-tests-heading .pp-tests-retake'),'Review is highlighted and retake stays in the heading');
+  const retryCount=calls.filter(action=>action==='retry').length;
   (await until(()=>button(t('diagnostic.studentRetake')))).click();
+  (await until(()=>button(t('common.cancel')))).click();
+  check(calls.filter(action=>action==='retry').length===retryCount,'Cancelling a retake does not change results');
+  (await until(()=>button(t('diagnostic.studentRetake')))).click();
+  (await until(()=>button(t('diagnostic.studentRetakeStart')))).click();
   await until(()=>gaps().length===3);
   check(gaps().every(input=>input.value===''),'New attempt starts without earlier answers');
   check(server[0].answers.g1==='poszła'&&server[0].answers.g2==='przeczytał'&&!server[0].answers.g3,'Submit preserves separate Unicode responses and the omitted gap');
@@ -184,7 +195,7 @@ try{
   const options=Array.from(host.querySelectorAll<HTMLButtonElement>('.pp-tests-inline-choice button'));
   check(options.length===2&&!host.querySelector('select'),'Both inline alternatives are visible without a dropdown');
   check(host.querySelector('.pp-tests-number')?.tagName==='SPAN','Sentence numbers use regular text, not strong emphasis');
-  check(host.querySelector('.pp-tests-number')?.textContent?.trim()==='1','Repeated exercise prefix is omitted from visible sentence number');
+  check(host.querySelector('.pp-tests-number')?.textContent?.trim()==='1.','Repeated exercise prefix is omitted and display punctuation is added');
   check(option.closest('p')?.textContent?.includes("I'm tired. I go / I'm going to bed now."),'Choices occupy the gap inside the original sentence');
   finishSave=undefined;
   options[1].click();
@@ -196,6 +207,7 @@ try{
   check(steps.length===2&&steps[0].getAttribute('aria-current')==='step','One clickable segment per exercise');
   steps[1].click();
   await until(()=>host.querySelector('.pp-tests-step-track>button.passed')&&host.querySelector('.pp-tests-step-track>button:nth-child(2)[aria-current=step]'));
+  check(host.querySelector('.pp-tests-number')?.textContent?.trim()==='1.','Existing punctuation is not duplicated');
   (await until(()=>host.querySelector<HTMLButtonElement>('.pp-tests-step-nav .mb-student-previous'))).click();
   await until(()=>host.querySelector('.pp-tests-step-track>button:first-child[aria-current=step]'));
   output.textContent='PASS diagnostic student refresh, submission, retake, RU/EN/PL, dark, 390px, account change; '+calls.length+' mocked RPCs, '+bytes+' response bytes after reload';

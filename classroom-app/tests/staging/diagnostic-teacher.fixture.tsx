@@ -30,7 +30,10 @@ const client={
     const action=args.p_action;
     calls.push(action);
     if(action==='list')return {data:[],error:null};
-    if(action==='save')return {data:{id:args.p_id,revision:1,package:args.p_payload.package},error:null};
+    if(action==='save'){
+      check((args.p_payload.package as typeof example).test.topics[0].rule.endsWith(' (reviewed)'),'Rule changes are saved in the original catalog');
+      return {data:{id:args.p_id,revision:1,package:args.p_payload.package},error:null};
+    }
     if(action==='assign'){check(args.p_payload.revision===1,'Assignment is pinned to the displayed revision');return {data:{id:'result'},error:null};}
     if(action==='history')return {data:[active,attempt,{...active,id:'other',title:'Second test'}],error:null};
     if(action==='result')return {data:attempt,error:null};
@@ -69,6 +72,20 @@ try{
   enter(await until(()=>host.querySelector('textarea')),JSON.stringify(example));
   (await until(()=>host.querySelector<HTMLButtonElement>('button[type=submit]'))).click();
   await until(()=>host.querySelector<HTMLInputElement>('input')?.value===example.test.title);
+  const catalog=await until(()=>host.querySelector<HTMLDetailsElement>('.pp-diagnostic-topic-catalog'));
+  const exercisesSection=host.querySelector('.pp-diagnostic-exercise-list')!;
+  check(!catalog.open&&Boolean(exercisesSection.compareDocumentPosition(catalog)&Node.DOCUMENT_POSITION_FOLLOWING),'Exercises precede the collapsed topic catalog');
+  catalog.querySelector('summary')!.click();
+  const topicEditor=catalog.querySelector<HTMLDetailsElement>('.pp-diagnostic-section')!;
+  topicEditor.querySelector('summary')!.click();
+  const rule=topicEditor.querySelector<HTMLTextAreaElement>('.pp-diagnostic-topic-basics textarea')!;
+  check(rule.value===example.test.topics[0].rule,'Existing rule remains available for editing');
+  enter(rule,rule.value+' (reviewed)');
+  const details=topicEditor.querySelector<HTMLDetailsElement>('.pp-diagnostic-disclosure')!;
+  check(!details.open,'Example and source do not crowd the basic rule editor');
+  details.querySelector('summary')!.click();
+  check(details.querySelectorAll('textarea').length===2,'Required example and source fields remain editable');
+  catalog.querySelector('summary')!.click();
   const exerciseSummary=(await until(()=>Array.from(host.querySelectorAll('summary')).find(node=>node.textContent?.includes(exercise.prompt))));
   exerciseSummary.click();
   (await until(()=>Array.from(exerciseSummary.parentElement!.querySelectorAll('summary')).find(node=>node.textContent?.includes('1a')))).click();

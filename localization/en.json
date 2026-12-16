@@ -108,7 +108,7 @@
   "diagnostic.chooseStudent": "Choose a student",
   "diagnostic.assign": "Assign test",
   "diagnostic.discard": "Discard unsaved changes?",
-  "diagnostic.backToMaterials": "Back to diagnostic tests",
+  "diagnostic.backToMaterials": "Back to tests",
   "diagnostic.saved": "Test saved",
   "diagnostic.save": "Save test",
   "diagnostic.export": "Download JSON",
@@ -1011,5 +1011,10 @@
   "game.studentReady": "Student ready",
   "game.studentNotReady": "Waiting for student",
   "diagnostic.hideCompleted": "Hide completed",
-  "diagnostic.noUnfinishedTests": "No unfinished tests."
+  "diagnostic.noUnfinishedTests": "No unfinished tests.",
+  "diagnostic.testSettings": "Test settings",
+  "diagnostic.topicDetails": "Example and source",
+  "diagnostic.studentSaveProgress": "Save progress",
+  "diagnostic.studentRetakeConfirm": "Start again with empty answers? Previous results stay in your history. If a repeat attempt is already underway, its saved progress will open.",
+  "diagnostic.studentRetakeStart": "Start again"
 }
