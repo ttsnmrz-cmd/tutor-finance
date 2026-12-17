@@ -92,10 +92,11 @@ import type {VocabularySource} from './builder/vocabularyCapture';
 (window as Window&{mountProfiProfitVocabulary?:(target:HTMLElement,token:string,client:SupabaseClient,onClose:()=>void,initialWord?:string,source?:VocabularySource)=>()=>void}).mountProfiProfitVocabulary=(target,token,client,onClose,initialWord,source)=>{
  setLanguage(normalizeLanguage(localStorage.getItem('profiprofit-language')));
  target.setAttribute('data-classroom-root','');const root=createRoot(target);
+ const production=location.origin==='https://profiprofit.com'&&(client as unknown as {supabaseUrl?:string}).supabaseUrl?.replace(/\/$/,'')==='https://dmasuczggcxzrxasgoov.supabase.co';
  const localV2=localVocabularyV2Enabled(import.meta.env.VITE_PP_VOCABULARY_V2_STAGING,location.origin,(client as unknown as {supabaseUrl?:string}).supabaseUrl,location.pathname);
- if(localV2){
+ if(production||localV2){
   const pages=location.origin==='https://ttsnmrz-cmd.github.io';
-  const english=createReferenceLookup(pages?'/profiprofit-staging/vocabulary/en-v2-01/':'/vocabulary-reference/v2-3120bec/');
+  const english=createReferenceLookup(production?'/vocabulary-reference/en-v2-01/':pages?'/profiprofit-staging/vocabulary/en-v2-01/':'/vocabulary-reference/v2-3120bec/');
   const polish=pages?createReferenceLookup('/profiprofit-staging/vocabulary/sample/'):null;
   const lookup=(word:string,signal:AbortSignal,study?:string|null)=>
    (study==='pl'&&polish?polish:english)(word,signal);
