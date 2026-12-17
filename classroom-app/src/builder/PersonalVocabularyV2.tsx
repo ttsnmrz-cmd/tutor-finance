@@ -6,6 +6,7 @@ import {parseVocabularyGrouping,groupPreviewRows,sortPreviewRows,previewGroupLab
 import {displayVocabularyIpa,plainTranslation,readMeaningDocument,deleteMeaningGroup,mergeLegacyBulk,saveLegacyBulk,initialMeanings,saveMeaningGroup,meaningKey,type Meaning,type MeaningDocument,type ReferenceRow} from './vocabularyMeaningModel';
 import {parseVocabularyBulk} from './StudentVocabulary';
 import {personalPracticeGroups,selectedPracticeCards,type PersonalPracticeCard,type PersonalPracticeGroup} from './vocabularyMeaningPractice';
+import {studyRows} from './vocabularyMeaningModel';
 import {pronounceBritish} from './pronounceBritish';
 import './vocabulary-list.css';
 
@@ -63,8 +64,9 @@ export function PersonalVocabularyV2({client,token,onClose,onEdit,lookup}:Props)
   let timer:ReturnType<typeof setTimeout>|undefined;
   try{const rows=await Promise.race([lookup(g.word,controller.signal),new Promise<ReferenceRow[]>((_,reject)=>{timer=setTimeout(()=>{controller.abort();reject(Error('timeout'));},8000);})]);
    if(!alive.current||controller.signal.aborted)return;
-   const ipa=rows.find(row=>!!row.ipa.trim())?.ipa;
-   if(ipa){setEdits(old=>{const group=Object.hasOwn(old,g.key)?old[g.key]:initialMeanings(snapshot.doc,g.key);const distinct=[...new Set(rows.map(row=>row.ipa.trim()).filter(Boolean))];const next=group.map(m=>{if(m.ipa.trim())return m;const exact=rows.find(row=>row.id===m.sourceSenseId&&row.ipa.trim())?.ipa;const found=exact||(distinct.length===1?ipa:'');return found?{...m,ipa:found}:m;});if(next.every((m,i)=>m===group[i]))return old;return {...old,[g.key]:next};});}else setIpaError(id);
+   const matching=studyRows(rows,snapshot.doc.learningLanguage);
+   const ipa=matching.find(row=>!!row.ipa.trim())?.ipa;
+   if(ipa){setEdits(old=>{const group=Object.hasOwn(old,g.key)?old[g.key]:initialMeanings(snapshot.doc,g.key);const distinct=[...new Set(matching.map(row=>row.ipa.trim()).filter(Boolean))];const next=group.map(m=>{if(m.ipa.trim())return m;const exact=rows.find(row=>row.id===m.sourceSenseId&&row.ipa.trim())?.ipa;const found=exact||(distinct.length===1?ipa:'');return found?{...m,ipa:found}:m;});if(next.every((m,i)=>m===group[i]))return old;return {...old,[g.key]:next};});}else setIpaError(id);
   }catch{if(alive.current&&ipaRequest.current===controller)setIpaError(id);}
   finally{clearTimeout(timer);if(ipaRequest.current===controller){ipaRequest.current=null;if(alive.current)setIpaPending(null);}}
  }
@@ -105,7 +107,7 @@ export function PersonalVocabularyV2({client,token,onClose,onEdit,lookup}:Props)
     <div className="pp-vocabulary-v2-table-translation"><input className="pp-vocabulary-v2-inline-translation pp-vocabulary-v2-meaning-text" aria-label={t('vocabulary.translation')+' '+g.word} placeholder={t('vocabulary.addTranslation')} value={multi?combined:plainTranslation(m.translation)} readOnly={multi} title={multi?combined:undefined} maxLength={multi?undefined:500} disabled={busy||multi&&(dirty||ipaPending!==null)} onClick={multi?openEdit:undefined} onKeyDown={multi?e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openEdit();}}:undefined} onChange={e=>{if(!multi)inlineEdit(g,0,'translation',e.target.value);}}/>
      {!multi&&(m.definition||m.example)&&<details className="pp-vocabulary-v2-inline-details"><summary>{m.definition||m.example}</summary><textarea rows={2} aria-label={t('vocabulary.englishDefinition')+' '+g.word} value={m.definition} maxLength={2000} disabled={busy} onChange={e=>inlineEdit(g,0,'definition',e.target.value)}/><textarea rows={2} aria-label={t('vocabulary.example')+' '+g.word} value={m.example} maxLength={2000} disabled={busy} onChange={e=>inlineEdit(g,0,'example',e.target.value)}/></details>}
     </div>
-    <div className="pp-vocabulary-v2-table-actions"><button type="button" disabled={!window.speechSynthesis||typeof window.SpeechSynthesisUtterance!=='function'} aria-label={t('live.pronounce')+': '+g.word} onClick={()=>pronounceBritish(g.word)} className="pp-vocabulary-v2-word-icon" title={t('live.pronounce')}><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M11 5 6 9H3v6h3l5 4zM15 9a4 4 0 0 1 0 6M18 6a8 8 0 0 1 0 12"/></svg></button><button type="button" className="pp-vocabulary-v2-word-icon" disabled={busy||ipaPending!==null||dirty} data-v2-delete-word aria-label={t('vocabulary.deleteWord')+': '+g.word} onClick={()=>void remove(g)}>×</button></div>
+    <div className="pp-vocabulary-v2-table-actions"><button type="button" disabled={!window.speechSynthesis||typeof window.SpeechSynthesisUtterance!=='function'} aria-label={t('live.pronounce')+': '+g.word} onClick={()=>pronounceBritish(g.word,snapshot?.doc.learningLanguage)} className="pp-vocabulary-v2-word-icon" title={t('live.pronounce')}><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M11 5 6 9H3v6h3l5 4zM15 9a4 4 0 0 1 0 6M18 6a8 8 0 0 1 0 12"/></svg></button><button type="button" className="pp-vocabulary-v2-word-icon" disabled={busy||ipaPending!==null||dirty} data-v2-delete-word aria-label={t('vocabulary.deleteWord')+': '+g.word} onClick={()=>void remove(g)}>×</button></div>
    </div></section>;
  }
  return <section className="mb-builder pp-vocabulary-host pp-vocabulary-v2-list">

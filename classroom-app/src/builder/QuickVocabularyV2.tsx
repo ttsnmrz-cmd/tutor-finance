@@ -3,7 +3,7 @@ import type {SupabaseClient} from '@supabase/supabase-js';
 import {t,useLanguage} from '../i18n';
 import {pronounceBritish} from './pronounceBritish';
 import type {VocabularySource} from './vocabularyCapture';
-import {blankMeaning,initialMeanings,meaningKey,readMeaningDocument,saveMeaningGroup,suggestions,wordKey,type Meaning,type MeaningDocument,type ReferenceRow,profileTranslationLanguage,displayVocabularyIpa,plainTranslation,type Suggestion} from './vocabularyMeaningModel';
+import {studyRows,blankMeaning,initialMeanings,meaningKey,readMeaningDocument,saveMeaningGroup,suggestions,wordKey,type Meaning,type MeaningDocument,type ReferenceRow,profileTranslationLanguage,displayVocabularyIpa,plainTranslation,type Suggestion} from './vocabularyMeaningModel';
 import './vocabulary-list.css';
 
 type Props={client:SupabaseClient;token:string;initialWord:string;source?:VocabularySource;lookup:(word:string,signal:AbortSignal)=>Promise<ReferenceRow[]>;onClose:()=>void;onSaved?:()=>void;fullEdit?:boolean};
@@ -49,7 +49,7 @@ export function QuickVocabularyV2({client,token,initialWord,source,lookup,onClos
  const cards=draft?.cards??[];
  const activeEditor=fullEdit?editingId:draft?.customId??null;
  const pending=!!key&&(result.key!==key||result.state==='loading');
- const options=result.key===key&&result.state==='ready'?suggestions(result.rows,language):[];
+ const options=result.key===key&&result.state==='ready'?suggestions(studyRows(result.rows,doc?.learningLanguage),language):[];
  const ranked=[...options.filter(o=>o.meaning.translation),...options.filter(o=>!o.meaning.translation)];
  // Limit initial display by source sense, never split a sense's translation alternatives.
  // For a translation dictionary, do not offer fresh English-only senses. Preserve existing cards; English profiles still use definitions.
@@ -72,7 +72,7 @@ export function QuickVocabularyV2({client,token,initialWord,source,lookup,onClos
  const duplicates=new Set(cards.map(meaningKey)).size!==cards.length;
  const complete=cards.length>0&&cards.every(c=>!!(c.translation.trim()||c.definition.trim()));
  const canSave=!!doc&&!!draft&&!!key&&!pending&&!busy&&complete&&cards.length<=50&&!duplicates;
- const ipaHint=result.key===key&&result.state==='ready'?result.rows.find(r=>r.ipa)?.ipa||'':'';
+ const ipaHint=result.key===key&&result.state==='ready'?studyRows(result.rows,doc?.learningLanguage).find(r=>r.ipa)?.ipa||'':'';
  const knownIpas=[...new Set(cards.map(c=>c.ipa.trim()).filter(Boolean))];
  const differentIpa=knownIpas.length>1;
  const commonIpa=draft?.ipaOverride??(differentIpa?'':knownIpas[0]||ipaHint);
@@ -114,7 +114,7 @@ export function QuickVocabularyV2({client,token,initialWord,source,lookup,onClos
  <header className="pp-vocabulary-heading pp-vocabulary-compact-header"><div className="pp-vocabulary-top-row"><h2>{t('vocabulary.addWord')}</h2><div className="pp-vocabulary-title-actions"><button data-vocabulary-close type="button" disabled={busy} onClick={close} aria-label={t('guide.closeLabel')}>×</button></div></div></header>
  {!doc||!initialReady?(loadError?<><p role="alert">{t('vocabulary.loadFailed')}</p><button type="button" onClick={()=>retryRead(n=>n+1)}>{t('common.retry')}</button></>:<div className="pp-vocabulary-v2-loading" role="status" aria-live="polite" data-v2-initial-loading><span className="pp-vocabulary-v2-spinner" aria-hidden="true"/><span>{t('common.loading')}</span></div>):<form onSubmit={e=>{e.preventDefault();void save();}} onKeyDown={e=>{if(e.key==='Enter'&&(e.nativeEvent.isComposing||e.nativeEvent.keyCode===229||pending))e.preventDefault();}}>
   <div className="pp-vocabulary-v2-top-fields"><label><span className="pp-vocabulary-v2-sr-only">{t('vocabulary.word')}</span><input data-v2-word aria-label={t('vocabulary.word')} placeholder={t('vocabulary.word')} autoFocus value={word} maxLength={300} disabled={busy} onChange={e=>{const next=e.target.value;if(wordKey(next)!==key){setResult({key:wordKey(next),state:'loading',rows:[]});setEditingId(null);setExampleFor(null);}setWord(next);setError('');}}/></label>
-  <div className="pp-vocabulary-v2-controls pp-vocabulary-v2-ipa"><label><IpaField className="pp-vocabulary-v2-main-ipa" value={commonIpa} disabled={busy||!draft||differentIpa} onChange={ipa=>change(d=>({...d,ipaOverride:ipa,cards:d.cards.map(c=>({...c,ipa}))}))}/></label><button type="button" disabled={!key||busy||!window.speechSynthesis||typeof window.SpeechSynthesisUtterance!=='function'} title={t('live.pronounce')} aria-label={t('live.pronounce')+': '+word} onClick={()=>pronounceBritish(word)}><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M11 5 6 9H3v6h3l5 4zM15 9a4 4 0 0 1 0 6M18 6a8 8 0 0 1 0 12"/></svg></button></div></div>
+  <div className="pp-vocabulary-v2-controls pp-vocabulary-v2-ipa"><label><IpaField className="pp-vocabulary-v2-main-ipa" value={commonIpa} disabled={busy||!draft||differentIpa} onChange={ipa=>change(d=>({...d,ipaOverride:ipa,cards:d.cards.map(c=>({...c,ipa}))}))}/></label><button type="button" disabled={!key||busy||!window.speechSynthesis||typeof window.SpeechSynthesisUtterance!=='function'} title={t('live.pronounce')} aria-label={t('live.pronounce')+': '+word} onClick={()=>pronounceBritish(word,doc?.learningLanguage)}><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M11 5 6 9H3v6h3l5 4zM15 9a4 4 0 0 1 0 6M18 6a8 8 0 0 1 0 12"/></svg></button></div></div>
   {pending?<p role="status">{t('common.loading')}</p>:key&&result.state==='error'?<div role="status">{t('vocabulary.referenceUnavailable')} <button type="button" disabled={busy} onClick={()=>{setResult({key,state:'loading',rows:[]});retryLookup(n=>n+1);}}>{t('common.retry')}</button></div>:noMatch?<p role="status">{t(fullEdit?'vocabulary.referenceEmpty':'vocabulary.translationNotFound')}</p>:null}
   {doc.nativeLanguage==null&&<small className="pp-vocabulary-v2-profile-hint" role="status">{t('students.nativeLanguage')}: {t('students.nativeLanguageUnset')}</small>}
   {!!groups.size&&<div className="pp-vocabulary-v2-suggestions" aria-label={t('vocabulary.chooseMeanings')}>{[...groups].map(([pos,senses])=><section className="pp-vocabulary-pos-group" key={pos} data-v2-pos={pos}>{[...senses].map(([sense,items])=>{

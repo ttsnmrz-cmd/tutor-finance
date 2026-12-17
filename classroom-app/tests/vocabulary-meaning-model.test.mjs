@@ -15,3 +15,11 @@ test('optional reference example stays attached only to its own definition',()=>
 test('Russian stress marks removed without losing letters or merging different senses',()=>{assert.equal(plainTranslation('у́тро, ёлка, край, йо́гурт'),'утро, ёлка, край, йогурт');assert.equal(plainTranslation('później, łódź'),'później, łódź');const r={...row,translations:{ru:['во́прос','вопрос'],pl:['temat']}};const s=suggestions([r,{...r,id:'wkt:2',definition:'another sense'}],'ru');assert.equal(s.length,2);assert.equal(s[0].meaning.translation,'вопрос');assert.equal(s[1].meaning.translation,'вопрос');assert.notEqual(s[0].key,s[1].key);});
 
 test('learner IPA notation is readable without mutating source',()=>{const raw='[ɹuː.ˈtiːn]';assert.equal(displayVocabularyIpa(raw),'[ruːˈtiːn]');assert.equal(raw,'[ɹuː.ˈtiːn]');assert.equal(displayVocabularyIpa('/bɛt/'),'[bet]');assert.equal(displayVocabularyIpa('/t͡ʃɪə/'),'[tʃɪə]');assert.equal(displayVocabularyIpa('/θɜːd/'),'[θɜːd]');});
+test('study language scopes senses independently of translation and interface',async()=>{
+ const {studyRows}=await import('../src/builder/vocabularyMeaningModel.ts');
+ const doc=parseMeaningDocument({revision:1,words:[],meaningGroups:{},learningLanguage:'pl',nativeLanguage:'en'});
+ const rows=parseReferenceRows({issue:[row,{...row,id:'pl',learningLanguage:'pl',translations:{ru:[],pl:[],en:['sample']}}]},'issue');
+ assert.deepEqual(studyRows(rows,'en'),[row]);
+ assert.deepEqual(studyRows(rows,'de'),[]);
+ assert.equal(suggestions(studyRows(rows,doc.learningLanguage),profileTranslationLanguage(doc))[0].meaning.translation,'sample');
+});

@@ -4,8 +4,8 @@ import type {VocabularySource} from './vocabularyCapture';
 export type TranslationLanguage='ru'|'pl'|'en';
 export type Meaning={id:string;ipa:string;translation:string;definition:string;example:string;pos:string;level:string;language:string;sourceSenseId:string};
 type LegacyWord={word:string;ipa:string;translation:string};
-export type MeaningDocument={revision:number;words:LegacyWord[];meaningGroups:Record<string,Meaning[]>;nativeLanguage?:TranslationLanguage|null};
-export type ReferenceRow={id:string;word:string;pos:string;kind:'definition'|'translation_context'|'translation_only';definition:string;context:string;ipa:string;translations:{ru:string[];pl:string[]};levels:string[];example?:string};
+export type MeaningDocument={revision:number;words:LegacyWord[];meaningGroups:Record<string,Meaning[]>;learningLanguage?:string|null;nativeLanguage?:TranslationLanguage|null};
+export type ReferenceRow={id:string;word:string;pos:string;kind:'definition'|'translation_context'|'translation_only';definition:string;context:string;ipa:string;learningLanguage?:'en'|'pl';translations:{en?:string[];ru:string[];pl:string[]};levels:string[];example?:string};
 export type Suggestion={key:string;context:string;meaning:Omit<Meaning,'id'>};
 export const wordKey=(s:string)=>s.trim().toLowerCase();
 export const referenceKey=(s:string)=>wordKey(s.normalize('NFC')).replace(/\s+/gu,' ').replaceAll('ß','ss').replaceAll('ς','σ');
@@ -30,7 +30,7 @@ export function parseMeaningDocument(value:unknown):MeaningDocument{
   groups[k]=g.map(m=>({...m}));
  }
  const nativeLanguage=value.nativeLanguage;if(nativeLanguage!==undefined&&nativeLanguage!==null&&!['ru','pl','en'].includes(String(nativeLanguage)))throw Error('Invalid native language');
- return {revision:Number(value.revision),words,meaningGroups:groups,...(nativeLanguage===undefined?{}:{nativeLanguage:nativeLanguage as TranslationLanguage|null})};
+ return {revision:Number(value.revision),words,meaningGroups:groups,...(typeof value.learningLanguage==='string'?{learningLanguage:value.learningLanguage}:{}),...(nativeLanguage===undefined?{}:{nativeLanguage:nativeLanguage as TranslationLanguage|null})};
 }
 export function initialMeanings(doc:MeaningDocument,word:string):Meaning[]{
  const k=wordKey(word),group=Object.hasOwn(doc.meaningGroups,k)?doc.meaningGroups[k]:undefined;if(group)return group.map(m=>({...m}));
@@ -43,7 +43,7 @@ export function plainTranslation(value:string):string{return value.normalize('NF
 export function suggestions(rows:ReferenceRow[],language:TranslationLanguage):Suggestion[]{
  const result:Suggestion[]=[];
  for(const row of rows){
-  const translations=language==='en'?[]:[...new Set(row.translations[language].map(plainTranslation).filter(v=>v.trim()))];
+  const translations=[...new Set((row.translations[language]??[]).map(plainTranslation).filter(v=>v.trim()))];
   const values=translations.length?translations:row.kind==='definition'?['']:[];
   for(const translation of values){
    const meaning={ipa:row.ipa,translation,definition:row.kind==='definition'?row.definition:'',example:row.kind==='definition'?(row.example??''):'',pos:row.pos,level:row.levels.length===1?row.levels[0]:'',language,sourceSenseId:row.id};
@@ -51,6 +51,10 @@ export function suggestions(rows:ReferenceRow[],language:TranslationLanguage):Su
   }
  }
  return result;
+}
+// Untagged format-2 audit rows are English. Unconfigured profiles retain legacy lookup.
+export function studyRows(rows:ReferenceRow[],study?:string|null){
+ return study?rows.filter(row=>(row.learningLanguage??'en')===study):rows;
 }
 /** Translate only to the learner's configured language; unconfigured profiles use English definitions. */
 export function profileTranslationLanguage(doc:MeaningDocument|null):TranslationLanguage{return doc?.nativeLanguage??'en';}
@@ -65,7 +69,7 @@ export function parseReferenceRows(data:unknown,word:string):ReferenceRow[]{
  const rows=data[k];if(!Array.isArray(rows)||rows.length>3000)throw Error('Invalid reference rows');
  const ids=new Set<string>();
  for(const r of rows){
-  if(!object(r)||!string(r.id,200)||!r.id||ids.has(r.id)||!string(r.word,300)||referenceKey(r.word)!==k||!string(r.pos,80)||!string(r.ipa,500)||!string(r.definition,2000)||!string(r.context,2000)||r.example!==undefined&&(!string(r.example,2000)||r.kind!=='definition'&&r.example!=='')||!['definition','translation_context','translation_only'].includes(String(r.kind))||!object(r.translations)||!['ru','pl'].every(l=>Array.isArray((r.translations as Record<string,unknown>)[l])&&((r.translations as Record<string,unknown>)[l] as unknown[]).every(v=>string(v,500)))||!Array.isArray(r.levels)||!r.levels.every(l=>typeof l==='string'&&validLevel(l))||r.kind!=='definition'&&r.definition!=='')throw Error('Invalid reference row');
+  if(!object(r)||!string(r.id,200)||!r.id||ids.has(r.id)||!string(r.word,300)||referenceKey(r.word)!==k||!string(r.pos,80)||!string(r.ipa,500)||!string(r.definition,2000)||!string(r.context,2000)||r.example!==undefined&&(!string(r.example,2000)||r.kind!=='definition'&&r.example!=='')||!['definition','translation_context','translation_only'].includes(String(r.kind))||!object(r.translations)||(r.learningLanguage!==undefined&&!['en','pl'].includes(String(r.learningLanguage)))||!(r.translations.en===undefined?['ru','pl']:['ru','pl','en']).every(l=>Array.isArray((r.translations as Record<string,unknown>)[l])&&((r.translations as Record<string,unknown>)[l] as unknown[]).every(v=>string(v,500)))||!Array.isArray(r.levels)||!r.levels.every(l=>typeof l==='string'&&validLevel(l))||r.kind!=='definition'&&r.definition!=='')throw Error('Invalid reference row');
   ids.add(r.id);
  }
  return rows as ReferenceRow[];
