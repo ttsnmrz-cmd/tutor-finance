@@ -74,12 +74,16 @@ export function parseReferenceRows(data:unknown,word:string):ReferenceRow[]{
  }
  return rows as ReferenceRow[];
 }
+export function uniqueIpa(rows:ReferenceRow[]){
+ const choices=new Set(rows.map(r=>r.ipa.trim()).filter(Boolean));
+ return choices.size===1?[...choices][0]:'';
+}
 /** One bounded same-origin static shard per lookup. No token, query text or third-party calls. */
 export function createReferenceLookup(basePath:string,fetcher:typeof fetch=fetch){
  const base=new URL(basePath,location.origin);if(base.origin!==location.origin||base.search||base.hash||!base.pathname.endsWith('/'))throw Error('Invalid reference path');
  const cache=new Map<string,unknown>();
  return async(word:string,signal:AbortSignal):Promise<ReferenceRow[]>=>{
-  const k=referenceKey(word);if(!k||k.length>300)return [];
+  const k=referenceKey(word);if(!k||k.length>300||k==='_credits')return [];
   const digest=new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(k)));
   const shard=Array.from(digest.slice(0,2),x=>x.toString(16).padStart(2,'0')).join('').slice(0,3);
   if(signal.aborted)throw new DOMException('Aborted','AbortError');

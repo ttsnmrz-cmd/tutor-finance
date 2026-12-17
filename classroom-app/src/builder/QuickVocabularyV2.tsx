@@ -3,10 +3,10 @@ import type {SupabaseClient} from '@supabase/supabase-js';
 import {t,useLanguage} from '../i18n';
 import {pronounceBritish} from './pronounceBritish';
 import type {VocabularySource} from './vocabularyCapture';
-import {studyRows,blankMeaning,initialMeanings,meaningKey,readMeaningDocument,saveMeaningGroup,suggestions,wordKey,type Meaning,type MeaningDocument,type ReferenceRow,profileTranslationLanguage,displayVocabularyIpa,plainTranslation,type Suggestion} from './vocabularyMeaningModel';
+import {uniqueIpa,studyRows,blankMeaning,initialMeanings,meaningKey,readMeaningDocument,saveMeaningGroup,suggestions,wordKey,type Meaning,type MeaningDocument,type ReferenceRow,profileTranslationLanguage,displayVocabularyIpa,plainTranslation,type Suggestion} from './vocabularyMeaningModel';
 import './vocabulary-list.css';
 
-type Props={client:SupabaseClient;token:string;initialWord:string;source?:VocabularySource;lookup:(word:string,signal:AbortSignal)=>Promise<ReferenceRow[]>;onClose:()=>void;onSaved?:()=>void;fullEdit?:boolean};
+type Props={client:SupabaseClient;token:string;initialWord:string;source?:VocabularySource;lookup:(word:string,signal:AbortSignal,study?:string|null)=>Promise<ReferenceRow[]>;onClose:()=>void;onSaved?:()=>void;fullEdit?:boolean};
 type Draft={cards:Meaning[];chosen:Record<string,string>;dirty:boolean;ipaOverride:string|null;customId?:string};
 type Result={key:string;state:'loading'|'ready'|'error';rows:ReferenceRow[]};
 const fresh=():Draft=>({cards:[],chosen:Object.create(null),dirty:false,ipaOverride:null});
@@ -41,7 +41,7 @@ export function QuickVocabularyV2({client,token,initialWord,source,lookup,onClos
   let timeout:ReturnType<typeof setTimeout>|undefined;
   const timer=setTimeout(()=>{
    timeout=setTimeout(()=>{controller.abort();if(active)setResult({key,state:'error',rows:[]});},8000);
-   void Promise.resolve().then(()=>lookup(key,controller.signal)).then(rows=>{if(active&&!controller.signal.aborted)setResult({key,state:'ready',rows});},()=>{if(active&&!controller.signal.aborted)setResult({key,state:'error',rows:[]});}).finally(()=>clearTimeout(timeout));
+   void Promise.resolve().then(()=>lookup(key,controller.signal,doc.learningLanguage)).then(rows=>{if(active&&!controller.signal.aborted)setResult({key,state:'ready',rows});},()=>{if(active&&!controller.signal.aborted)setResult({key,state:'error',rows:[]});}).finally(()=>clearTimeout(timeout));
   },600);
   return()=>{active=false;clearTimeout(timer);clearTimeout(timeout);controller.abort();};
  },[doc,key,lookup,lookupAttempt]);
@@ -74,7 +74,7 @@ export function QuickVocabularyV2({client,token,initialWord,source,lookup,onClos
  const duplicates=new Set(cards.map(meaningKey)).size!==cards.length;
  const complete=cards.length>0&&cards.every(c=>!!(c.translation.trim()||c.definition.trim()));
  const canSave=!!doc&&!!draft&&!!key&&!pending&&!busy&&complete&&cards.length<=50&&!duplicates;
- const ipaHint=result.key===key&&result.state==='ready'?studyRows(result.rows,doc?.learningLanguage).find(r=>r.ipa)?.ipa||'':'';
+ const ipaHint=result.key===key&&result.state==='ready'?uniqueIpa(studyRows(result.rows,doc?.learningLanguage)):'';
  const knownIpas=[...new Set(cards.map(c=>c.ipa.trim()).filter(Boolean))];
  const differentIpa=knownIpas.length>1;
  const commonIpa=draft?.ipaOverride??(differentIpa?'':knownIpas[0]||ipaHint);
@@ -143,6 +143,8 @@ export function QuickVocabularyV2({client,token,initialWord,source,lookup,onClos
   {key&&!pending&&!complete&&(fullEdit||!noMatch&&!activeEditor)&&<small className="pp-vocabulary-v2-selection-hint" role="status">{t('vocabulary.chooseMeanings')} · {t('vocabulary.addTranslationHint')}</small>}
   {duplicates&&<p role="alert">{t('vocabulary.duplicateMeanings')}</p>}
   {error&&<p role="alert" className="pp-vocabulary-error">{error}</p>}
+  {location.origin==='https://ttsnmrz-cmd.github.io'&&doc.learningLanguage!=='pl'&&
+   <a className="pp-vocabulary-v2-profile-hint" href="/profiprofit-staging/vocabulary/sources.html" rel="noreferrer" target="_blank">{t('vocabulary.sources')}</a>}
   <div className="pp-vocabulary-quick-actions"><button type="button" disabled={busy} onClick={close}>{t('common.cancel')}</button><button type="submit" className="primary" disabled={!canSave}>{busy?t('common.working'):t('settings.save')}</button></div>
  </form>}
  </section>;

@@ -5,7 +5,7 @@ import {PersonalVocabularyV2} from './PersonalVocabularyV2';
 import type {VocabularySource} from './vocabularyCapture';
 import type {ReferenceRow} from './vocabularyMeaningModel';
 
-type Props={client:SupabaseClient;token:string;initialWord?:string;source?:VocabularySource;lookup:(word:string,signal:AbortSignal)=>Promise<ReferenceRow[]>;onClose:()=>void};
+type Props={client:SupabaseClient;token:string;initialWord?:string;source?:VocabularySource;lookup:(word:string,signal:AbortSignal,study?:string|null)=>Promise<ReferenceRow[]>;onClose:()=>void};
 export function VocabularyV2Workspace({client,token,initialWord,source,lookup,onClose}:Props){
  const launchedQuick=!!initialWord?.trim();
  const [word,setWord]=useState<string|null>(launchedQuick?initialWord!:null),[refresh,setRefresh]=useState(0);

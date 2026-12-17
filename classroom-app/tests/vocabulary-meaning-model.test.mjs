@@ -23,3 +23,9 @@ test('study language scopes senses independently of translation and interface',a
  assert.deepEqual(studyRows(rows,'de'),[]);
  assert.equal(suggestions(studyRows(rows,doc.learningLanguage),profileTranslationLanguage(doc))[0].meaning.translation,'sample');
 });
+test('do not infer the pronunciation of an ambiguous word',async()=>{
+ const {uniqueIpa}=await import('../src/builder/vocabularyMeaningModel.ts');
+ assert.equal(uniqueIpa([]),'');
+ assert.equal(uniqueIpa([row,row]),row.ipa);
+ assert.equal(uniqueIpa([row,{...row,ipa:'different'}]),'');
+});

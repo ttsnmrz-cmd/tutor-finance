@@ -22,3 +22,27 @@ For a future approved offline pass, test the existing --extra option with reliab
 [Rights and attribution](vocabulary-sources.md) remain a release gate. A text screen found 15 records with copyright, fair use or URL markers, including two containing external URLs. These are review leads only. The lack of source revision and exception metadata prevents a rights determination from string matching. Keep the original ZIP private. Review the referenced histories, resolve or omit exceptions, retain credits, and review the resulting distribution before publishing.
 
 Suggested acceptance on this fixed list: at least 72/75 exact hits and 68/75 translations per language, 60/75 verified UK IPA, all five user words with both translations, no inferred translation-definition associations, no external lookup, and successful save/reopen from homework and a real classroom session.
+
+## English staging candidate en-v2-01
+
+Use the original audit ZIP privately and the official [Princeton WordNet 3.0 tarball](https://wordnetcode.princeton.edu/3.0/WordNet-3.0.tar.gz). The offline filter verifies both digests before writing a fresh directory. It does not retrieve the Wiktextract dump. Run from repository root with input files outside Git.
+
+```sh
+python3 scripts/prepare-vocabulary-english.py "$AUDIT_ZIP" "$WORDNET_TGZ" "$OUT/en-v2-01"
+python3 scripts/check-vocabulary-coverage.py "$OUT/en-v2-01"
+```
+
+Deploy this directory and docs/vocabulary-sources.html as sources.html under the vocabulary staging prefix only. Never copy the audit archive, extracted raw shards, or the input source files. A new dataset needs a new path and matching lookup path to avoid mixing caches. The Polish study-language sample retains its own path. The original loopback launcher remains pinned to the original audit. Staging uses the V2 opt-in and existing lazy same-origin lookup. The live base includes #578. Build the classroom embed with the flag only on staging, and use current JS assets for the dated staging slots. Production activation and a compatible CRM schema rollout are separate decisions.
+
+The inclusion set now combines the audit headwords, individually sourced additions, lesson extras (repeat --extra for exact WordNet lemmas), and WordNet lemmas with at least 20 semantic tags. WordNet definitions are independent. RU/PL lexical equivalents are not associated with individual senses. General English and British IPA count towards IPA coverage. Missing, ambiguous and multiword pronunciations must not be reconstructed from fragments. Targeted Wiktionary additions are documented in the offline filter. No online pronunciation API.
+
+| Band | Entries | RU | PL | IPA | Independent definitions |
+|---|---:|---:|---:|---:|---:|
+| A1 |14|14|13|12|13|
+| A2 |15|15|15|15|15|
+| B1 |15|15|15|15|15|
+| B2 |15|15|15|14|15|
+| C1 |15|15|14|14|15|
+| All |74|74|72|70|73|
+
+This is a monitored set used for corrections, not a held-out sample. The complete candidate contains 8,492 keys in 3,569 shards, 7,579 RU, 7,125 PL, 4,929 IPA and 8,287 with definitions. Missing on the sample are have breakfast, PL for go to work and implication, and IPA for five entries. No inferred matches. See [user credits](vocabulary-sources.html).

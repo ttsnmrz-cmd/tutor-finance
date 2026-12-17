@@ -27,7 +27,7 @@ export async function readPersonalVocabularySnapshot(client:SupabaseClient,token
  }
  throw Error('Vocabulary revision conflict');
 }
-type Props={client:SupabaseClient;token:string;onClose:()=>void;onEdit:(word:string)=>void;lookup?:(word:string,signal:AbortSignal)=>Promise<ReferenceRow[]>};
+type Props={client:SupabaseClient;token:string;onClose:()=>void;onEdit:(word:string)=>void;lookup?:(word:string,signal:AbortSignal,study?:string|null)=>Promise<ReferenceRow[]>};
 /** Isolated candidate list. No production mount until bulk editing and real staging checks. */
 export function PersonalVocabularyV2({client,token,onClose,onEdit,lookup}:Props){
  const labels=previewGroupLabels[useLanguage()];
@@ -62,11 +62,11 @@ export function PersonalVocabularyV2({client,token,onClose,onEdit,lookup}:Props)
   if(!lookup||!snapshot||busy||writing.current||ipaRequest.current)return;
   const controller=new AbortController();ipaRequest.current=controller;setIpaPending(id);setIpaError(null);
   let timer:ReturnType<typeof setTimeout>|undefined;
-  try{const rows=await Promise.race([lookup(g.word,controller.signal),new Promise<ReferenceRow[]>((_,reject)=>{timer=setTimeout(()=>{controller.abort();reject(Error('timeout'));},8000);})]);
+  try{const rows=await Promise.race([lookup(g.word,controller.signal,snapshot.doc.learningLanguage),new Promise<ReferenceRow[]>((_,reject)=>{timer=setTimeout(()=>{controller.abort();reject(Error('timeout'));},8000);})]);
    if(!alive.current||controller.signal.aborted)return;
    const matching=studyRows(rows,snapshot.doc.learningLanguage);
    const ipa=matching.find(row=>!!row.ipa.trim())?.ipa;
-   if(ipa){setEdits(old=>{const group=Object.hasOwn(old,g.key)?old[g.key]:initialMeanings(snapshot.doc,g.key);const distinct=[...new Set(matching.map(row=>row.ipa.trim()).filter(Boolean))];const next=group.map(m=>{if(m.ipa.trim())return m;const exact=rows.find(row=>row.id===m.sourceSenseId&&row.ipa.trim())?.ipa;const found=exact||(distinct.length===1?ipa:'');return found?{...m,ipa:found}:m;});if(next.every((m,i)=>m===group[i]))return old;return {...old,[g.key]:next};});}else setIpaError(id);
+   if(ipa){setEdits(old=>{const group=Object.hasOwn(old,g.key)?old[g.key]:initialMeanings(snapshot.doc,g.key);const distinct=[...new Set(matching.map(row=>row.ipa.trim()).filter(Boolean))];const next=group.map(m=>{if(m.ipa.trim())return m;const exact=matching.find(row=>row.id===m.sourceSenseId&&row.ipa.trim())?.ipa;const found=exact||(distinct.length===1?ipa:'');return found?{...m,ipa:found}:m;});if(next.every((m,i)=>m===group[i]))return old;return {...old,[g.key]:next};});}else setIpaError(id);
   }catch{if(alive.current&&ipaRequest.current===controller)setIpaError(id);}
   finally{clearTimeout(timer);if(ipaRequest.current===controller){ipaRequest.current=null;if(alive.current)setIpaPending(null);}}
  }

@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Английский словарь · Источники и лицензии</title>
+<style>body{font:1rem/1.6 system-ui,sans-serif;max-width:48rem;margin:3rem auto;padding:0 1.25rem;color:#242531;background:#faf9fc}h1,h2{line-height:1.2}h2{margin-top:2rem}a{color:#5d358a}input,button{font:inherit;padding:.45em;border-radius:.5em;border:1px solid #9896a5;max-width:95%}button{background:#5d358a;color:white}form{display:flex;flex-wrap:wrap;gap:.5em}pre{white-space:pre-wrap;font-size:.88rem}@media(prefers-color-scheme:dark){body{background:#22232c;color:#eee}a{color:#dbc1ff}}</style>
+<main><h1>Английский словарь</h1>
+<p>ProfiProfit · Vocabulary V1 · en-v2-01</p>
+<p>Переводы и определения собраны отдельно. Определение относится к слову и части речи. Оно не обязательно описывает выбранный перевод. В личный словарь можно вписать своё пояснение.</p>
+<h2>Источники слова</h2>
+<p>Введите английское слово, чтобы найти ссылки на статьи и историю правок. Поиск обращается только к файлам словаря на этом сайте.</p>
+<form><input aria-label="Английское слово" placeholder="reliability" maxlength="300" required><button>Показать источники</button></form>
+<div id="result" aria-live="polite"></div>
+<h2>Переводы и транскрипции</h2>
+<p>© Авторы <a href="https://en.wiktionary.org/wiki/Wiktionary:Copyrights">English Wiktionary</a>. Исходные данные получены через <a href="https://kaikki.org/dictionary/rawdata.html">Kaikki</a> с помощью Wiktextract (Tatu Ylonen). Дополнения из отдельных статей Wiktionary. Транскрипция reliability взята из <a href="https://fr.wiktionary.org/wiki/reliability#Anglais">английской секции Wiktionnaire</a>. Часть транскрипций общеанглийская, без указания регионального акцента.</p>
+<p>Выбраны короткие словарные единицы и IPA. Переводы сгруппированы по частям речи, отметки ударения в переводах убраны. Исключены исходные толкования и текстовые контексты Wiktionary, цитаты, примеры, звук и сторонние материалы. Данные разделены на файлы по хешу слова.</p>
+<p>Эта адаптация данных Wiktionary распространяется по <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>. При копировании сохраняйте авторство, ссылки на статьи, лицензию и сведения об изменениях. Производные материалы распространяйте на тех же условиях, без дополнительных ограничений. Авторы не заявляли о поддержке продукта. Ссылки на статьи и лицензии указаны в поле <code>_credits</code> каждого файла.</p>
+<h2>Английские определения</h2>
+<p>Отдельный источник — <a href="https://wordnet.princeton.edu/license-and-commercial-use">WordNet 3.0</a>. Использованы определения без примеров и идентификаторы значений. Условия WordNet приведены ниже и в каждом файле. Они действуют отдельно от CC BY-SA.</p>
+<pre lang="en">WordNet Release 3.0
+
+This software and database is being provided to you, the LICENSEE, by
+Princeton University under the following license.  By obtaining, using
+and/or copying this software and database, you agree that you have
+read, understood, and will comply with these terms and conditions.:
+
+Permission to use, copy, modify and distribute this software and
+database and its documentation for any purpose and without fee or
+royalty is hereby granted, provided that you agree to comply with
+the following copyright notice and statements, including the disclaimer,
+and that the same appear on ALL copies of the software, database and
+documentation, including modifications that you make for internal
+use or for distribution.
+
+WordNet 3.0 Copyright 2006 by Princeton University.  All rights reserved.
+
+THIS SOFTWARE AND DATABASE IS PROVIDED &quot;AS IS&quot; AND PRINCETON
+UNIVERSITY MAKES NO REPRESENTATIONS OR WARRANTIES, EXPRESS OR
+IMPLIED.  BY WAY OF EXAMPLE, BUT NOT LIMITATION, PRINCETON
+UNIVERSITY MAKES NO REPRESENTATIONS OR WARRANTIES OF MERCHANT-
+ABILITY OR FITNESS FOR ANY PARTICULAR PURPOSE OR THAT THE USE
+OF THE LICENSED SOFTWARE, DATABASE OR DOCUMENTATION WILL NOT
+INFRINGE ANY THIRD PARTY PATENTS, COPYRIGHTS, TRADEMARKS OR
+OTHER RIGHTS.
+
+The name of Princeton University or Princeton may not be used in
+advertising or publicity pertaining to distribution of the software
+and/or database.  Title to copyright in this software, database and
+any associated documentation shall at all times remain with
+Princeton University and LICENSEE agrees to preserve same.
+</pre>
+<h2>Отбор слов</h2>
+<p><a href="https://github.com/openlanguageprofiles/olp-en-cefrj">Open Language Profiles</a>. The CEFR-J Wordlist Version 1.5. Compiled by Yukio Tono, Tokyo University of Foreign Studies. Retrieved from http://www.cefr-j.org/download.html on 1/20/2020. © Tono Laboratory at TUFS. Octanove Vocabulary Profile C1/C2 Version 1.0, Octanove Labs, CC BY-SA 4.0. Профили использованы при отборе. Таблицы уровней в эту версию не включены.</p></main>
+<script>
+const form=document.querySelector('form'), result=document.querySelector('#result');
+let request=0;
+form.onsubmit=async event=>{
+ event.preventDefault();
+ const revision=++request;
+ const word=form.querySelector('input').value.normalize('NFC').trim().toLowerCase().replace(/\s+/gu,' ').replaceAll('ß','ss').replaceAll('ς','σ');
+ result.replaceChildren();
+ try {
+  const digest=new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(word)));
+  const shard=Array.from(digest.slice(0,2),v=>v.toString(16).padStart(2,'0')).join('').slice(0,3);
+  const response=await fetch('./en-v2-01/'+shard+'.json',{credentials:'omit',referrerPolicy:'no-referrer'});
+  if(!response.ok&&response.status!==404)throw Error();
+  const data=response.ok?await response.json():{};
+  if(revision!==request)return;
+  if(!Object.hasOwn(data,word)||!Array.isArray(data[word])){result.textContent='Слово не найдено.';return;}
+  if(data[word].some(r=>r.id.startsWith('wn30:')))result.append('WordNet 3.0 · ');
+  for(const href of data._credits.articles[word]||[]){
+   const link=document.createElement('a'); link.href=href; link.textContent=decodeURIComponent(href.split('/').pop())+' · '+link.hostname;
+   const history=document.createElement('a');history.href=href+'?action=history';history.textContent='Авторы и история';
+   result.append(link,' · ',history,document.createElement('br'));
+  }
+ }catch{if(revision===request)result.textContent='Не удалось загрузить источники.'}
+};
+</script></html>
