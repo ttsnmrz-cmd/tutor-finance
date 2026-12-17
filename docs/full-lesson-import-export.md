@@ -1,5 +1,7 @@
 # Full Lesson Import / Export
 
+Диагностические тесты используют отдельный [Diagnostic Exchange v1](profiprofit-diagnostic-v1.md). Уроки и домашние задания для повторения импортируются через ProfiProfit Exchange v1.
+
 [Пример JSON урока A1](full-lesson.example.json) показывает тело урока ProfiProfit в модели `Plan` (`schemaVersion: 1`). В примере пять блоков, форматированный текст, два задания с ключами, устная проверка и домашняя работа. Идентификаторы условные. Это пример внутреннего Plan, не самостоятельный файл обмена. Утверждённый переносимый формат — ProfiProfit Exchange v1: [схема](profiprofit-exchange-v1.schema.json), [учебный эталон](profiprofit-exchange-v1.teaching.example.json), [19 режимов](profiprofit-exchange-v1.fixture.json), [47 QA-сценариев](profiprofit-exchange-v1.formatting-qa.fixture.json). Оболочка: `format: "profiprofit-exchange"`, `version: 1`, `kind: "lesson"` + `plan` или `kind: "exercises"` + `blocks`.
 
 ## Общие поля

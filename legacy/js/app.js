@@ -2178,6 +2178,56 @@ function ppOpenVocabulary(initialWord,source){
  cleanup=window.mountProfiProfitVocabulary(host,token,supabaseClient,()=>dialog.close(),selected||undefined,selected?source:undefined);dialog.showModal();return true;
 }
 window.ppOpenStudentVocabulary=ppOpenVocabulary;
+let ppAssignedTestsToken=null,ppTestsLookupToken=null;
+async function ppRefreshStudentTests(){
+ const token=new URLSearchParams(location.search).get('token');
+ if(!publicStudent||!token||token===ppAssignedTestsToken||token===ppTestsLookupToken)return;
+ ppTestsLookupToken=token;
+ try{
+  const {data,error}=await supabaseClient.rpc('diagnostic_student',{p_action:'has_assignments',p_access_token:token});
+  if(!error&&data===true&&new URLSearchParams(location.search).get('token')===token){
+   ppAssignedTestsToken=token;
+   ensureStudentQuickActions();
+  }
+ }catch(error){console.warn('Student test availability unavailable:',error?.message);}
+ finally{if(ppTestsLookupToken===token)ppTestsLookupToken=null;}
+}
+document.addEventListener('visibilitychange',()=>{
+ if(document.visibilityState==='visible'&&!publicQuickActionsLoading)void ppRefreshStudentTests();
+});
+async function ppOpenStudentTests(restore=false){
+ const token=new URLSearchParams(location.search).get('token');
+ if(!token||!publicStudent||document.getElementById('pp-student-tests-dialog'))return;
+ let storageKey='',resumeId;
+ try{
+  const hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(token));
+  storageKey='pp-diagnostic:'+Array.from(new Uint8Array(hash),byte=>byte.toString(16).padStart(2,'0')).join('');
+  if(restore)resumeId=sessionStorage.getItem(storageKey+':open');
+ }catch{}
+ if(new URLSearchParams(location.search).get('token')!==token||
+    document.getElementById('pp-student-tests-dialog')||
+    (restore&&(!resumeId||document.getElementById('student-live-material'))))return;
+ if(typeof window.mountProfiProfitStudentTests!=='function'){
+  if(!restore)void ppNotify(window.ppSharedMessage?.('diagnostic.studentFailed')??homeworkText('Tests are unavailable.','Тесты недоступны.'));
+  return;
+ }
+ const dialog=document.createElement('dialog');
+ dialog.id='pp-student-tests-dialog';
+ dialog.className='app-card';
+ dialog.setAttribute('aria-labelledby','pp-student-tests-title');
+ const host=document.createElement('div');
+ dialog.append(host);
+ document.body.append(dialog);
+ const cleanup=window.mountProfiProfitStudentTests(host,supabaseClient,token,storageKey,resumeId,()=>dialog.close());
+ const checkAccount=()=>{if(new URLSearchParams(location.search).get('token')!==token)dialog.close();};
+ window.addEventListener('popstate',checkAccount);
+ dialog.addEventListener('cancel',event=>{
+  event.preventDefault();
+  (host.querySelector('[data-tests-cancel-confirm]')||host.querySelector('[data-tests-close]'))?.click();
+ });
+ dialog.addEventListener('close',()=>{window.removeEventListener('popstate',checkAccount);cleanup();dialog.remove();},{once:true});
+ dialog.showModal();
+}
 function ensureStudentQuickActions(){
  const header=document.querySelector('#student-public-view .student-brand-header[data-shared-header="1"]');
  if(!header)return null;
@@ -2189,14 +2239,25 @@ function ensureStudentQuickActions(){
  meet.hidden=!(url?.protocol==='https:'&&url.hostname==='meet.google.com');
  if(!meet.hidden)meet.href=url.href;else meet.removeAttribute('href');
  if(ppCanOpenNotebook()){let notebook=bar.querySelector('.pp-notebook-button');if(!notebook){notebook=ppNotebookButton();notebook.style.marginInlineStart='auto';bar.append(notebook);}ppNotebookButtonLabel(notebook);let vocabulary=bar.querySelector('.pp-vocabulary-button');if(!vocabulary){vocabulary=ppVocabularyButton();bar.insertBefore(vocabulary,notebook);notebook.style.marginInlineStart='0';vocabulary.style.marginInlineStart='auto';}ppVocabularyLabel(vocabulary);}
+ let tests=bar.querySelector('.pp-student-tests-action');
+ if(ppAssignedTestsToken&&new URLSearchParams(location.search).get('token')===ppAssignedTestsToken){
+  if(!tests){
+   tests=document.createElement('button');
+   tests.type='button';
+   tests.className='pp-student-join pp-student-tests-action';
+   tests.onclick=()=>void ppOpenStudentTests();
+   bar.insertBefore(tests,bar.querySelector('.pp-vocabulary-button'));
+  }
+  tests.textContent=window.ppSharedMessage?.('diagnostic.studentTests')??homeworkText('Tests','Тесты');
+ }else tests?.remove();
  if(publicQuickActionsLoading)setPublicQuickActionsLoading(true);
  return bar;
 }
 function updatePublicJoinButton(){
  const header=ensureStudentQuickActions();
  if(!header)return;
- let button=header.querySelector('.pp-student-join:not(.pp-student-homework):not(.pp-student-meet):not(.pp-notebook-button):not(.pp-vocabulary-button)');
- if(!button){button=document.createElement('button');button.type='button';button.className='pp-student-join';header.prepend(button);}
+ let button=header.querySelector('.pp-student-enter-lesson');
+ if(!button){button=document.createElement('button');button.type='button';button.className='pp-student-join pp-student-enter-lesson';header.prepend(button);}
  const lesson=ppCurrentJoinLesson();
  button.hidden=!publicLiveStatusReady&&!lesson;
  button.disabled=!lesson||!!button._ppJoining;
@@ -3203,6 +3264,10 @@ async function initPublicStudent(){
         }else sessionStorage.removeItem('pp-student-live-lesson');
       }
     }catch(e){console.warn('Could not restore student lesson:',e);}
+    if(secure){
+      void ppRefreshStudentTests();
+      void ppOpenStudentTests(true);
+    }
     // UUID-only links retain their existing limited access. Never exchange a
     // public student ID for a private token or interrupt restored homework.
     if(!secure)void ppAskDialog(

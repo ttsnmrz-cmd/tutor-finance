@@ -798,13 +798,14 @@ html[data-theme="dark"] dialog.pp-homework-assign-dialog :is(select,textarea,inp
 @keyframes pp-join-loading-pulse{50%{opacity:.55}}
 @media(prefers-reduced-motion:reduce){#student-public-view .pp-student-join-skeleton{animation:none}}
 #student-public-view .pp-student-quick-actions[aria-busy="true"] .pp-student-join-skeleton{display:none}
-@media(max-width:600px){#student-public-view .pp-student-join-skeleton{flex:1 1 140px}}
-
 #student-public-view .pp-student-quick-actions .pp-student-join{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;font-size:14px!important;padding:9px 16px!important;min-height:44px;white-space:normal;text-decoration:none;text-align:center}
-#student-public-view .pp-student-quick-actions .pp-student-meet{background:#A66B00!important;color:#fff!important;border-color:#D99B26!important}
+#student-public-view .pp-student-quick-actions .pp-student-enter-lesson{background:var(--primary-color)!important;border-color:var(--primary-color)!important}
+#student-public-view .pp-student-quick-actions .pp-student-enter-lesson:hover:not(:disabled){background:var(--primary-hover)!important;border-color:var(--primary-hover)!important}
+#student-public-view .pp-student-quick-actions .pp-student-join:not(.pp-student-enter-lesson){background:var(--pp-raised,var(--card-bg))!important;color:var(--text-color)!important;border-color:var(--pp-shell-border,var(--border-color))!important}
 @media(max-width:600px){
  #student-public-view .pp-student-header-actions{flex:1 1 100%!important;justify-content:space-between!important}
  #student-public-view .pp-student-quick-actions .pp-student-join{flex:1 1 140px}
+ #student-public-view .pp-student-quick-actions > :is(.pp-student-enter-lesson,.pp-student-join-skeleton){flex:1 1 100%}
 }
 
 /* Student settings: clear selected tab and Telegram connection action. */
@@ -1567,7 +1568,6 @@ html[data-theme] #student-live-material:not([data-mode="homework"]) .pp-student-
 #pp-vocabulary-dialog .mb-vocab-card-actions{margin-top:8px;}
 /* Keep all solid mustard actions readable across the legacy shell and Classroom. */
 html[data-theme] #student-live-material[data-mode="homework"] .pp-homework-submit,
-html[data-theme] #student-public-view .pp-student-quick-actions .pp-student-meet,
 html[data-theme] .mb-selection-popup .mb-preview-selection-actions button{
  background:#A66B00!important;color:#fff!important;border-color:#8C5900!important;
 }

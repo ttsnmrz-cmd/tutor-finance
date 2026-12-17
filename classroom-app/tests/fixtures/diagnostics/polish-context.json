@@ -1,0 +1,25 @@
+{
+  "schema": "profiprofit-diagnostic",
+  "version": 1,
+  "test": {
+    "title": "Czas przeszły – ćwiczenie diagnostyczne",
+    "language": "pl",
+    "explanationLanguage": "pl",
+    "catalogId": "fixture-pl-context",
+    "difficultyId": "B1",
+    "topics": [
+      {"id":"past","number":"1","title":"Czas przeszły w języku polskim","rule":"Czas przeszły opisuje czynności, które wydarzyły się w przeszłości. W liczbie pojedynczej forma czasownika zależy od rodzaju podmiotu. W rodzaju żeńskim stosujemy końcówki -łam, -łaś lub -ła, zależnie od osoby.","example":"Wczoraj Anna poszła do szkoły, przeczytała książkę i wróciła do domu.","source":"Źródło syntetyczne: fikcyjny materiał dydaktyczny wygenerowany przez AI na potrzeby ćwiczenia gramatycznego."}
+    ],
+    "exercises": [
+      {
+        "id":"visit","number":"1","prompt":"Wczoraj moja siostra __ (pójść) do biblioteki. Tam __ (przeczytać) krótki artykuł, a potem __ (wrócić) do domu.",
+        "topicIds":["past"],
+        "units":[
+          {"id":"g1","number":"1a","prompt":"pójść","kind":"text","key":{"provenance":"teacher-verified","accepted":["poszła"],"caseSensitive":false,"ignorePunctuation":false,"ignoreDiacritics":false}},
+          {"id":"g2","number":"1b","prompt":"przeczytać","kind":"text","key":{"provenance":"teacher-verified","accepted":["przeczytała"],"caseSensitive":false,"ignorePunctuation":false,"ignoreDiacritics":false}},
+          {"id":"g3","number":"1c","prompt":"wrócić","kind":"text","key":{"provenance":"teacher-verified","accepted":["wróciła"],"caseSensitive":false,"ignorePunctuation":false,"ignoreDiacritics":false}}
+        ]
+      }
+    ]
+  }
+}

@@ -4,6 +4,8 @@
 
 ## Точки входа и данные
 
+Отдельный материал Diagnostic Test открывается через вкладку Diagnostic tests. См. [формат, снимки и проверку диагностики](diagnostics.md).
+
 - [embed.tsx](../../classroom-app/src/embed.tsx) монтирует библиотеку. [MaterialsLibraryPreview](../../classroom-app/src/materials/MaterialsLibraryPreview.tsx) отвечает за поиск и выбор, [LessonStudio](../../classroom-app/src/planning/LessonStudio.tsx) за план, [MaterialBuilder](../../classroom-app/src/builder/MaterialBuilder.tsx) и [ExerciseEditor](../../classroom-app/src/builder/ExerciseEditor.tsx) за редактирование. [ExercisePreview](../../classroom-app/src/builder/ExercisePreview.tsx) используется и при показе ученику.
 - [productionRepository.ts](../../classroom-app/src/materials/productionRepository.ts) работает с `teaching_lesson_plans`, `teaching_lesson_versions`, `material_sections`, `teacher_material_numbers`. Доступ к авторским материалам ограничивает область преподавателя. Для проверки доступа см. [права клиента](../../legacy/supabase/migrations/20261129_material_client_privileges.sql) и [хранилище Classroom](../../legacy/supabase/migrations/029_classroom_media_storage.sql). Границы API просмотра учеником описаны в [Classroom](classroom.md).
 - [ExchangeDialogs](../../classroom-app/src/exchange/ExchangeDialogs.tsx), [model.ts](../../classroom-app/src/exchange/model.ts) и [packageMedia.ts](../../classroom-app/src/exchange/packageMedia.ts) ведут обмен, валидацию и упаковку медиа. Формат и совместимость описаны в [контракте импорта и экспорта](../full-lesson-import-export.md). [student-material-image](../../legacy/supabase/functions/student-material-image) обслуживает ученический доступ к закрытому медиа.

@@ -585,7 +585,10 @@ function nativeStudentPaymentRows(s,limit=Infinity){
   const items=payments.filter(p=>String(p.student_id||'')===String(s.id)).slice().sort((a,b)=>String(b.date||'').localeCompare(String(a.date||'')));
   return items.slice(0,limit).map(p=>'<div class="native-history-row"><span>'+esc(p.date)+'</span><span></span><span></span><strong class="text-emerald-600">+'+money(p.amount)+'</strong></div>').join('')||'<p class="native-history-empty"><span data-student-message="students.noPayments">Платежей нет</span></p>';
 }
+let nativeDiagnosticProgressCleanup=null;
 function renderNativeStudentDetail(){
+  nativeDiagnosticProgressCleanup?.();
+  nativeDiagnosticProgressCleanup=null;
   const panel=document.getElementById('native-student-detail');
   if(!panel)return;
   const s=students.find(x=>String(x.id)===String(nativeSelectedStudentId));
@@ -593,7 +596,7 @@ function renderNativeStudentDetail(){
   if(!s){panel.innerHTML='<div class="native-student-empty"><span data-student-message="students.select">Выберите ученика</span></div>';return;}
   const st=studentStats(s);
   const id=esc(s.id);
-  const tabs=[['overview','Overview','students.overview'],['lessons','Lessons','students.lessons'],['notes',document.documentElement.lang==='ru'?'Заметки':'Notes','students.notes'],['payments','Payments','students.payments'],['homework','Homework','students.homework']];
+  const tabs=[['overview','Overview','students.overview'],['lessons','Lessons','students.lessons'],['notes',document.documentElement.lang==='ru'?'Заметки':'Notes','students.notes'],['payments','Payments','students.payments'],['homework','Homework','students.homework'],['progress','Learning progress','diagnostic.progress']];
   const head='<div class="native-selected-heading"><div class="native-student-identity"><span class="native-student-avatar">'+esc((s.name||'?').charAt(0).toUpperCase())+'</span><div><h2>'+esc(s.name)+'</h2><p>'+esc(studentGroup(s.id)?.name||(window.ppSharedMessage?.('students.individual')??'Individual student'))+'</p></div></div><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><button type="button" class="native-add-button" onclick="copyStudentLink(\''+id+'\',this)" title="Copy student cabinet link" data-student-label="students.copyPortalLink"><span aria-hidden="true">⧉</span> <span data-student-message="students.portalLink">'+esc(studentPortalMessage('portalLink','Student link'))+'</span></button><div class="student-menu-wrap relative"><button type="button" class="native-student-edit" onclick="event.stopPropagation();toggleStudentMenu(\''+id+'\')" title="Student actions" aria-label="Student actions">✎</button><div id="menu-'+id+'" class="hidden absolute right-0 top-full z-30 bg-white border rounded-2xl shadow-xl p-2 w-56" style="min-width:220px"><button class="block w-full text-left px-3 py-2 rounded-xl hover:bg-slate-100" onclick="openStudentEdit(\''+id+'\',\'general\')">Edit student&#39;s info</button><button class="block w-full text-left px-3 py-2 rounded-xl hover:bg-slate-100" onclick="openStudentEdit(\''+id+'\',\'telegram\')">Edit Telegram settings</button><button class="block w-full text-left px-3 py-2 rounded-xl hover:bg-slate-100" onclick="this.parentElement.classList.add(\'hidden\');addToGroup(\''+id+'\')">Add to group</button><button class="block w-full text-left px-3 py-2 rounded-xl hover:bg-slate-100" onclick="this.parentElement.classList.add(\'hidden\');toggleArchive(\''+id+'\')">'+(s.archived?'Restore from archive':'Archive')+'</button><button class="block w-full text-left px-3 py-2 rounded-xl hover:bg-red-50 text-red-600" onclick="this.parentElement.classList.add(\'hidden\');removeStudent(\''+id+'\')">Delete student</button></div></div></div></div>';
   const nav='<div class="native-detail-tabs">'+tabs.map(([key,label,messageId])=>'<button type="button" class="'+(nativeStudentDetailTab===key?'is-active':'')+'" onclick="switchNativeStudentTab(\''+key+'\',this)">'+ '<span data-student-message="'+messageId+'">'+label+'</span></button>').join('')+'</div>';
   let content='';
@@ -603,6 +606,8 @@ function renderNativeStudentDetail(){
     content='<div class="native-lesson-filters"><select aria-label="Filter lesson dates" data-student-label="students.filterDates" onchange="nativeLessonDateFilter=this.value;renderNativeStudentDetail()"><option value="all" '+(nativeLessonDateFilter==='all'?'selected':'')+' data-student-message="students.allDates">All dates</option><option value="past" '+(nativeLessonDateFilter==='past'?'selected':'')+' data-student-message="students.past">Past</option><option value="upcoming" '+(nativeLessonDateFilter==='upcoming'?'selected':'')+' data-student-message="students.upcoming">Upcoming</option></select><select aria-label="Filter lesson status" data-student-label="students.filterStatus" onchange="nativeLessonStatusFilter=this.value;renderNativeStudentDetail()">'+[['all','All statuses','students.allStatuses'],['scheduled','Scheduled','lessonStatus.pending'],['conducted','Completed','lessonStatus.conducted'],['rescheduled','Rescheduled','lessonStatus.rescheduled'],['cancelled_charge','Cancelled · charged','students.cancelledCharged'],['cancelled_free','Cancelled · free','students.cancelledFree']].map(([v,t,key])=>'<option value="'+v+'" '+(nativeLessonStatusFilter===v?'selected':'')+'>'+(window.ppSharedMessage?.(key)??t)+'</option>').join('')+'</select></div><div class="native-history-scroll">'+nativeStudentLessonRows(s)+'</div>';
   }else if(nativeStudentDetailTab==='homework'){
     content='<div id="native-homework-panel">Loading…</div>';
+  }else if(nativeStudentDetailTab==='progress'){
+    content='<div id="native-diagnostic-progress"></div>';
   }else if(nativeStudentDetailTab==='notes'){
     content='<div id="native-live-notes"></div>';
   }else{
@@ -619,10 +624,18 @@ function renderNativeStudentDetail(){
   }
   if(nativeStudentDetailTab==='lessons'&&typeof loadLessonFeedbackBadges==='function')void loadLessonFeedbackBadges(panel.querySelector('.native-detail-body'),s.id);
   if(nativeStudentDetailTab==='homework')renderNativeHomework(s.id);
+  if(nativeStudentDetailTab==='progress'){
+    const target=panel.querySelector('#native-diagnostic-progress');
+    if(typeof window.mountProfiProfitDiagnosticProgress==='function'){
+      nativeDiagnosticProgressCleanup=window.mountProfiProfitDiagnosticProgress(target,String(s.id),supabaseClient);
+    }else{
+      target.textContent=window.ppSharedMessage?.('diagnostic.studentFailed')??'The request could not be completed. Try again.';
+    }
+  }
   if(nativeStudentDetailTab==='notes'&&typeof renderNativeLessonNotes==='function')renderNativeLessonNotes(s);
 }
 function switchNativeStudentTab(tab){
-  nativeStudentDetailTab=['overview','lessons','notes','payments','homework'].includes(tab)?tab:'overview';
+  nativeStudentDetailTab=['overview','lessons','notes','payments','homework','progress'].includes(tab)?tab:'overview';
   renderNativeStudentDetail();
 }
 function toggleStudentDetail(id){

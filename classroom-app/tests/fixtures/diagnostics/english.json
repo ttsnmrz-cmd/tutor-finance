@@ -1,0 +1,124 @@
+{
+  "schema": "profiprofit-diagnostic",
+  "version": 1,
+  "test": {
+    "title": "English grammar diagnostic",
+    "language": "en",
+    "explanationLanguage": "en",
+    "catalogId": "fixture-en-grammar",
+    "difficultyId": "foundations",
+    "topics": [
+      {
+        "id": "past",
+        "number": "1",
+        "title": "Past simple",
+        "rule": "Use the past simple for a finished event.",
+        "example": "Yesterday, we walked home.",
+        "source": "ProfiProfit original QA fixture"
+      },
+      {
+        "id": "questions",
+        "number": "2",
+        "title": "Past questions",
+        "rule": "Use did followed by the base form.",
+        "example": "Did they go by bus?",
+        "source": "ProfiProfit original QA fixture"
+      },
+      {
+        "id": "negation",
+        "number": "3",
+        "title": "Past negation",
+        "rule": "Use did not or didn’t followed by the base form.",
+        "example": "She did not go.",
+        "source": "ProfiProfit original QA fixture"
+      }
+    ],
+    "exercises": [
+      {
+        "id": "grammar",
+        "number": "1",
+        "prompt": "Complete each sentence.",
+        "topicIds": [
+          "past"
+        ],
+        "units": [
+          {
+            "id": "u1",
+            "number": "1a",
+            "prompt": "Yesterday we ___ to the library.",
+            "kind": "choice",
+            "options": [
+              {
+                "id": "walk",
+                "label": "walk"
+              },
+              {
+                "id": "walked",
+                "label": "walked"
+              }
+            ],
+            "key": {
+              "provenance": "teacher-verified",
+              "accepted": [
+                "walked"
+              ],
+              "caseSensitive": true,
+              "ignorePunctuation": false,
+              "ignoreDiacritics": false
+            }
+          },
+          {
+            "id": "u2",
+            "number": "1b",
+            "prompt": "Where ___ you go yesterday?",
+            "kind": "inline-choice",
+            "topicIds": [
+              "past",
+              "questions"
+            ],
+            "options": [
+              {
+                "id": "did",
+                "label": "did"
+              },
+              {
+                "id": "do",
+                "label": "do"
+              }
+            ],
+            "key": {
+              "provenance": "teacher-verified",
+              "accepted": [
+                "did"
+              ],
+              "caseSensitive": true,
+              "ignorePunctuation": false,
+              "ignoreDiacritics": false
+            }
+          },
+          {
+            "id": "u3",
+            "number": "1c",
+            "prompt": "She ___ go yesterday. Use a negative form.",
+            "kind": "text",
+            "topicIds": [
+              "past",
+              "negation"
+            ],
+            "key": {
+              "provenance": "teacher-verified",
+              "accepted": [
+                "did not",
+                "didn’t",
+                "didn't"
+              ],
+              "caseSensitive": false,
+              "ignorePunctuation": false,
+              "ignoreDiacritics": false
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

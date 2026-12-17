@@ -164,6 +164,7 @@ jobs:
           grep -q '<output id="result">PASS' /tmp/p2-portal-tablet-portrait.html
           cd classroom-app
           node tests/material-numbers.test.mjs
+          node --test tests/diagnostic-exchange.test.mjs tests/diagnostic-sql.test.mjs
           node --test tests/legacy-lesson-package.test.mjs
           node --test tests/inline-choice-bulk.test.mjs
           node --test tests/student-notebook.test.mjs
@@ -235,3 +236,5 @@ jobs:
           "$chrome" --headless=new --no-sandbox --disable-dev-shm-usage --virtual-time-budget=20000 --window-size=1280,900 --dump-dom http://127.0.0.1:8769/tests/staging/live-builder-return.fixture.html > /tmp/live-builder-return.html
           grep -oE '<output id="result">[^<]*</output>' /tmp/live-builder-return.html
           grep -q '<output id="result">PASS' /tmp/live-builder-return.html
+          node tests/staging/run-exchange-auth.mjs "$chrome" diagnostic-teacher 1280
+          node tests/staging/run-exchange-auth.mjs "$chrome" diagnostic-student 390

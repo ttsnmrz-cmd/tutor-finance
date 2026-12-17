@@ -1,0 +1,184 @@
+#pp-student-tests-dialog[open] {
+ width: min(680px, 94vw);
+ max-height: 88dvh !important;
+ margin: auto;
+ padding: 0 !important;
+ box-sizing: border-box;
+ overflow: hidden !important;
+ color: var(--text-color);
+ background: var(--card-bg);
+}
+#pp-student-tests-dialog:has([data-view="exercise"]) { width: min(880px, 94vw); }
+.pp-student-tests { display: flex; flex-direction: column; max-height: 88dvh; overflow-wrap: anywhere; }
+#pp-student-tests-dialog .pp-student-tests :is(h2,h3,p,.pp-tests-list) { margin: 0; }
+.pp-tests-heading, .pp-tests-body, .pp-tests-footer { padding-inline: clamp(12px, 3vw, 24px); }
+.pp-tests-heading { display: grid; gap: 6px; flex: none; padding-block-start: 10px; }
+.pp-tests-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.pp-tests-heading-actions .pp-tests-close { margin-inline-start: auto; font-size: 1.4rem; }
+#pp-student-tests-dialog :is(.pp-tests-heading-actions,.pp-tests-footer) .pp-student-return,
+#pp-student-tests-dialog .pp-tests-question-nav button {
+ background: transparent;
+ border: 1px solid transparent;
+ color: inherit;
+ box-shadow: none;
+}
+.pp-student-tests[data-view="list"] .pp-tests-heading { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+.pp-student-tests[data-view="list"] h2 { grid-area: 1 / 1; }
+.pp-student-tests[data-view="list"] .pp-tests-heading-actions { grid-area: 1 / 2; }
+.pp-tests-meta { font-size: .875em; color: var(--text-secondary, var(--text-color)); }
+.pp-tests-meta [role="status"] { margin-inline-start: auto; }
+.pp-tests-body { display: grid; align-content: start; gap: 16px; flex: 1 1 auto; min-height: 0; overflow: auto; overscroll-behavior: contain; padding-block: 12px 20px; }
+.pp-tests-list { list-style: none; padding: 0; }
+.pp-tests-list > li { padding-block: 10px; justify-content: space-between; border-top: 1px solid var(--border-color); }
+.pp-tests-list > li > div { flex: 1 1 12em; }
+.pp-tests-question-nav { display: flex; overflow: auto hidden; gap: 4px; border-bottom: 1px solid var(--border-color); }
+#pp-student-tests-dialog .pp-tests-question-nav button { flex: 0 0 auto; padding: 8px 12px; font: inherit; border-radius: 0; border-bottom: 2px solid transparent; }
+#pp-student-tests-dialog .pp-tests-question-nav button[aria-current="step"] { border-bottom-color: var(--pp-violet-active-border, currentColor); font-weight: 700; }
+.pp-student-tests fieldset { display: grid; gap: 10px; min-inline-size: 0; margin: 0; padding: 0; border: 0; }
+.pp-student-tests fieldset > legend { padding: 0; margin-bottom: 6px; font-weight: 700; }
+.pp-student-tests:has(.pp-tests-question-nav) legend { position: absolute; clip-path: inset(50%); }
+.pp-student-tests fieldset > p { white-space: pre-wrap; }
+#pp-student-tests-dialog .pp-tests-inline-gaps input { max-width: 100%; min-height: 34px; padding: 4px 8px !important; scroll-margin-block: 8px; }
+.pp-tests-option { display: flex; gap: 8px; align-items: baseline; }
+.pp-tests-option input { width: auto; margin: 0; }
+.pp-student-tests textarea { display: block; width: 100%; box-sizing: border-box; }
+.pp-student-tests button:disabled { opacity: .6; cursor: default; }
+.pp-tests-footer { flex: none; border-top: 1px solid var(--border-color); justify-content: space-between; padding-block: 8px max(8px, env(safe-area-inset-bottom)); }
+.pp-tests-score { display: grid; text-align: center; padding-block: 8px; }
+.pp-tests-score strong { font-size: clamp(2rem, 5vw, 2.5rem); line-height: 1.15; }
+.pp-tests-confirm {
+ width: min(420px, 94vw);
+ max-height: min(88dvh, var(--pp-tests-height, 88dvh));
+ margin: auto;
+ box-sizing: border-box;
+ padding: 16px;
+ background: var(--card-bg);
+ color: var(--text-color);
+ border: 1px solid var(--border-color);
+ border-radius: var(--pp-control-radius, 12px);
+}
+.pp-tests-confirm[open] { display: grid; gap: 12px; }
+.pp-tests-confirm::backdrop { background: rgb(0 0 0 / .45); }
+@media (max-width: 600px) {
+ #pp-student-tests-dialog[open]:has([data-view="exercise"], [data-view="result"]) {
+  position: fixed;
+  inset: var(--pp-tests-top, 0) 0 auto !important;
+  margin: 0 !important;
+  width: 100%;
+  max-width: none !important;
+  height: var(--pp-tests-height, 100dvh) !important;
+  max-height: none !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+ }
+ #pp-student-tests-dialog > div:has([data-view="exercise"], [data-view="result"]) { height: 100%; }
+ .pp-student-tests:not([data-view="list"]) { height: 100%; max-height: none; padding-top: env(safe-area-inset-top); box-sizing: border-box; }
+ #pp-student-tests-dialog .pp-student-tests button { min-height: 44px; }
+ #pp-student-tests-dialog .pp-tests-inline-gaps input { min-height: 44px; font-size: max(16px, 1em); }
+ .pp-tests-list > li > div { flex-basis: 100%; }
+ .pp-tests-meta [role="status"] { margin-inline-start: 0; }
+ .pp-tests-meta [role="status"]:empty { display: none; }
+ .pp-tests-question-nav button span { display: none; }
+ .pp-student-tests:has(.pp-tests-question-nav) legend { position: static; clip-path: none; }
+ .pp-tests-footer { column-gap: 8px; row-gap: 2px; }
+ .pp-tests-footer > .pp-student-join { margin-inline-start: auto; }
+}
+
+/* Submission review: missing fields are highlighted only after the learner requests submission. */
+#pp-student-tests-dialog .pp-tests-step-nav{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:6px;border-bottom:1px solid var(--border-color);padding-block:3px 6px}
+#pp-student-tests-dialog .pp-tests-step-nav button{padding:6px 4px;white-space:normal;font:inherit;color:var(--text-color);text-align:start}
+#pp-student-tests-dialog .pp-tests-step-nav button:last-child{text-align:end}
+#pp-student-tests-dialog .pp-tests-step-nav button:disabled{opacity:.4}
+#pp-student-tests-dialog .pp-tests-step-nav strong{font-variant-numeric:tabular-nums}
+#pp-student-tests-dialog .pp-tests-instruction{font-weight:700}
+#pp-student-tests-dialog .pp-tests-footer{justify-content:flex-end}
+#pp-student-tests-dialog .pp-student-tests input[aria-invalid=true],
+#pp-student-tests-dialog .pp-student-tests [data-missing=true] :is(input,textarea,select){border-color:#c63d3d!important;background-color:color-mix(in srgb,#d94444 10%,var(--card-bg))!important}
+#pp-student-tests-dialog .pp-student-tests [data-missing=true]{border-inline-start:3px solid #c63d3d;padding-inline-start:6px}
+#pp-student-tests-dialog .pp-tests-omissions{color:#963333;max-block-size:35dvh;overflow:auto}
+html[data-theme=dark] #pp-student-tests-dialog .pp-tests-omissions{color:#ffb6b6}
+#pp-student-tests-dialog .pp-tests-omissions ul{padding-inline-start:20px;margin-block:4px}
+
+/* Inline Choice: same visible option group as Classroom, without early grading. */
+#pp-student-tests-dialog .pp-tests-inline-choice{display:inline;white-space:normal;vertical-align:baseline}
+#pp-student-tests-dialog .pp-tests-inline-choice-item{display:inline}
+#pp-student-tests-dialog .pp-tests-inline-choice .mb-inline-answer-option{display:inline-block;width:auto;max-width:100%;min-height:32px;padding:3px 8px;white-space:normal;vertical-align:middle;font:inherit;line-height:1.2;color:var(--text-color);background:var(--card-bg);border:1px solid var(--border-color);border-radius:6px;box-shadow:none}
+#pp-student-tests-dialog .pp-tests-inline-choice .mb-inline-answer-option[aria-pressed=true]{color:#fff;background:#654493;border-color:#654493}
+html[data-theme=dark] #pp-student-tests-dialog .pp-tests-inline-choice .mb-inline-answer-option{background:#393245;color:#f0edf5;border-color:#655673}
+html[data-theme=dark] #pp-student-tests-dialog .pp-tests-inline-choice .mb-inline-answer-option[aria-pressed=true]{background:#8a6bc2;color:#171020;border-color:#bfa6ed}
+#pp-student-tests-dialog .pp-tests-inline-choice[data-missing=true]{padding:0;border:0}
+#pp-student-tests-dialog .pp-tests-inline-choice[data-missing=true] .mb-inline-answer-option{border-color:#c63d3d}
+@media(max-width:600px){#pp-student-tests-dialog .pp-tests-inline-choice .mb-inline-answer-option{min-height:44px}}
+
+/* Test hierarchy: title first, compact controls and secondary metadata on the right. */
+#pp-student-tests-dialog .pp-student-tests:not([data-view=list]) .pp-tests-heading{
+ display:grid;grid-template-columns:minmax(0,1fr) minmax(0,max-content);gap:4px 12px;align-items:start;padding-block:12px 8px;border-block-end:1px solid var(--border-color)
+}
+#pp-student-tests-dialog .pp-student-tests:not([data-view=list]) #pp-student-tests-title{
+ grid-area:1/1/3/2;align-self:start;font-size:clamp(20px,1.8vw,26px);font-weight:700;line-height:1.2;overflow-wrap:anywhere;min-inline-size:0
+}
+#pp-student-tests-dialog .pp-student-tests:not([data-view=list]) .pp-tests-heading-actions{
+ grid-area:1/2;justify-content:flex-end;align-items:center;gap:6px;min-inline-size:0
+}
+#pp-student-tests-dialog .pp-student-tests:not([data-view=list]) .pp-tests-heading-actions .pp-student-return{
+ width:auto;min-width:0;min-height:36px;padding:5px 10px;border:1px solid var(--border-color);border-radius:var(--pp-control-radius,8px);background:var(--card-bg);font-size:.875rem;line-height:1.2;white-space:normal
+}
+#pp-student-tests-dialog .pp-student-tests:not([data-view=list]) .pp-tests-heading-actions .pp-tests-close{
+ margin-inline-start:0;min-inline-size:36px;font-size:1.25rem
+}
+#pp-student-tests-dialog .pp-student-tests:not([data-view=list]) .pp-tests-meta{
+ grid-area:2/2;justify-content:flex-end;gap:2px 10px;text-align:end;font-size:.8rem
+}
+#pp-student-tests-dialog .pp-student-tests:not([data-view=list]) .pp-tests-meta [role=status]{margin-inline-start:0}
+#pp-student-tests-dialog .pp-student-tests:not([data-view=list]) .pp-tests-step-nav{grid-area:3/1/4/-1}
+#pp-student-tests-dialog .pp-tests-body fieldset{--pp-diagnostic-reading-size:clamp(17px,1.45vw,22px);font-size:var(--pp-diagnostic-reading-size)}
+#pp-student-tests-dialog .pp-tests-body fieldset>legend{font-size:clamp(15px,1.2vw,18px);font-weight:600;line-height:1.25}
+#pp-student-tests-dialog .pp-tests-body :is(.pp-tests-instruction,.pp-tests-inline-gaps){font-size:var(--pp-diagnostic-reading-size);line-height:var(--pp-reading-line,1.5)}
+#pp-student-tests-dialog .pp-tests-body .pp-tests-number{font-weight:400;font-variant-numeric:tabular-nums}
+@media(max-width:600px){
+ #pp-student-tests-dialog .pp-student-tests:not([data-view=list]) .pp-tests-heading{grid-template-columns:minmax(0,1fr) auto;gap:4px 8px;padding-block:8px 6px}
+ #pp-student-tests-dialog .pp-student-tests:not([data-view=list]) #pp-student-tests-title{grid-area:1/1/2/-1;font-size:1.15rem}
+ #pp-student-tests-dialog .pp-student-tests:not([data-view=list]) .pp-tests-heading-actions{grid-area:2/2;flex-wrap:nowrap}
+ #pp-student-tests-dialog .pp-student-tests:not([data-view=list]) .pp-tests-heading-actions .pp-student-return{min-height:44px;font-size:.8rem;padding:4px 7px}
+ #pp-student-tests-dialog .pp-student-tests:not([data-view=list]) .pp-tests-heading-actions .pp-tests-close{min-inline-size:44px;font-size:1.25rem}
+ #pp-student-tests-dialog .pp-student-tests:not([data-view=list]) .pp-tests-meta{grid-area:2/1;justify-content:flex-start;text-align:start;font-size:.75rem;align-self:center;gap:2px}
+}
+
+/* Lesson-style exercise navigation and result recap. */
+#pp-student-tests-dialog .pp-tests-step-nav{grid-template-columns:36px minmax(0,1fr) 36px;gap:8px;align-items:center;padding:0 0 4px;border:0}
+#pp-student-tests-dialog .pp-tests-step-nav>.mb-navigation-arrow{width:36px;min-width:36px;max-width:36px;height:36px;min-height:36px;padding:0;display:inline-flex;align-items:center;justify-content:center;color:var(--text-color);background:var(--card-bg);border:1px solid var(--border-color);border-radius:8px;box-shadow:none}
+#pp-student-tests-dialog .pp-tests-step-track{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(12px,1fr);align-items:center;gap:5px;width:100%;min-width:0;overflow-x:auto;scrollbar-width:thin}
+#pp-student-tests-dialog .pp-tests-step-track>button{display:block;position:relative;min-width:0;width:100%;height:34px;min-height:34px;padding:0;border:0;background:transparent;box-shadow:none;border-radius:4px}
+#pp-student-tests-dialog .pp-tests-step-track>button::after{content:'';position:absolute;inset-inline:0;top:50%;height:3px;transform:translateY(-50%);border-radius:99px;background:var(--border-color)}
+#pp-student-tests-dialog .pp-tests-step-track>button.passed::after{background:#479d69}
+#pp-student-tests-dialog .pp-tests-step-track>button.missing::after{background:#c63d3d}
+#pp-student-tests-dialog .pp-tests-step-track>button.current::after{background:#9262ce}
+#pp-student-tests-dialog .pp-tests-step-track>button:focus-visible{outline:2px solid #9262ce;outline-offset:-2px}
+#pp-student-tests-dialog .pp-tests-meta .pp-tests-retake{width:auto;min-width:0;min-height:36px;padding:6px 10px;font-size:.85rem;font-weight:600;color:var(--text-color);background:var(--card-bg);border:1px solid var(--border-color);border-radius:8px}
+#pp-student-tests-dialog .pp-tests-review{background:color-mix(in srgb,var(--pp-violet-state-fg,#8a6bc2) 12%,var(--card-bg));border-inline-start:3px solid var(--pp-violet-active-border,#9262ce);border-radius:8px;padding:12px 14px;min-width:0}
+#pp-student-tests-dialog .pp-tests-review h3{margin:0;font-size:1rem;font-weight:650}
+#pp-student-tests-dialog .pp-tests-review ul{list-style:disc;margin:6px 0 0;padding-inline-start:1.15em;line-height:1.5}
+@media(max-width:600px){
+ #pp-student-tests-dialog .pp-tests-step-nav{grid-template-columns:44px minmax(0,1fr) 44px}
+ #pp-student-tests-dialog .pp-tests-step-nav>.mb-navigation-arrow{width:44px;min-width:44px;max-width:44px;height:44px;min-height:44px}
+ #pp-student-tests-dialog .pp-tests-step-track>button{min-height:44px}
+ #pp-student-tests-dialog .pp-student-tests[data-view=result] .pp-tests-meta{grid-area:3/1/4/-1;justify-content:space-between;align-items:center;flex-wrap:wrap}
+ #pp-student-tests-dialog .pp-tests-meta .pp-tests-retake{min-height:44px}
+}
+
+/* Accessible gaps and a single aligned group of header actions. */
+#pp-student-tests-dialog .pp-student-tests:not([data-view=list]) #pp-student-tests-title{grid-area:1/1;min-width:0}
+#pp-student-tests-dialog .pp-student-tests:not([data-view=list]) .pp-tests-heading-actions{grid-area:1/2;flex-wrap:nowrap;align-items:center;gap:6px}
+#pp-student-tests-dialog .pp-student-tests:not([data-view=list]) .pp-tests-meta{grid-area:2/1/3/-1;justify-content:space-between;text-align:start;gap:4px 10px}
+#pp-student-tests-dialog .pp-tests-meta [role=status]:empty{display:none}
+#pp-student-tests-dialog .pp-tests-step-nav{grid-template-columns:36px minmax(0,1fr) auto 36px}
+#pp-student-tests-dialog .pp-tests-step-count{font-size:.875rem;line-height:1;font-variant-numeric:tabular-nums;color:var(--text-secondary,var(--text-color));white-space:nowrap;min-width:3ch;text-align:center}
+#pp-student-tests-dialog .pp-tests-inline-gaps input:not([aria-invalid=true]),#pp-student-tests-dialog .pp-tests-body fieldset textarea{background:#fff!important;border:1px solid #969da9!important;color:var(--text-color);border-radius:7px;box-shadow:none}
+html[data-theme=dark] #pp-student-tests-dialog .pp-tests-inline-gaps input:not([aria-invalid=true]),html[data-theme=dark] #pp-student-tests-dialog .pp-tests-body fieldset textarea{background:#302b3c!important;border-color:#85778f!important}
+#pp-student-tests-dialog .pp-tests-inline-gaps input:focus-visible,#pp-student-tests-dialog .pp-tests-body fieldset textarea:focus-visible{outline:2px solid #9163ce;outline-offset:1px}
+@media(max-width:600px){
+ #pp-student-tests-dialog .pp-student-tests:not([data-view=list]) #pp-student-tests-title{grid-area:1/1/2/-1}
+ #pp-student-tests-dialog .pp-student-tests:not([data-view=list]) .pp-tests-heading-actions{grid-area:2/1/3/-1;justify-content:flex-end;flex-wrap:wrap}
+ #pp-student-tests-dialog .pp-student-tests:not([data-view=list]) .pp-tests-meta,#pp-student-tests-dialog .pp-student-tests[data-view=result] .pp-tests-meta{grid-area:3/1/4/-1;justify-content:space-between}
+ #pp-student-tests-dialog .pp-student-tests:not([data-view=list]) .pp-tests-step-nav{grid-area:4/1/5/-1;grid-template-columns:44px minmax(0,1fr) auto 44px}
+}

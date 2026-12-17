@@ -7,7 +7,9 @@ import assert from 'node:assert/strict';
 
 const chrome=process.argv[2];
 const fixture=process.argv[3]||'exchange-auth';
-assert(['exchange-auth','full-lesson-exchange','p1-exercises','snapshot-finish','snapshot-offline-gateway'].includes(fixture),'Unknown browser fixture');
+assert(['exchange-auth','full-lesson-exchange','p1-exercises','snapshot-finish','snapshot-offline-gateway','diagnostic-student','diagnostic-teacher','material-order'].includes(fixture),'Unknown browser fixture');
+const width=Number(process.argv[4]??390);
+assert(Number.isInteger(width)&&width>=320&&width<=1920,'Invalid browser fixture width');
 const authenticated=['exchange-auth','snapshot-offline-gateway'].includes(fixture);
 const key=process.env.SNAPSHOT_ANON_JWT;
 assert(chrome&&(!authenticated||key),'Load the isolated test environment and supply Chrome executable');
@@ -34,7 +36,7 @@ const profile=await mkdtemp(join(tmpdir(),'pp-exchange-browser-'));
 await vite.listen();
 const browser=spawn(chrome,['--headless=new','--disable-gpu','--no-first-run','--disable-background-networking','--no-sandbox','--disable-dev-shm-usage',
  ...(authenticated?['--autoplay-policy=no-user-gesture-required']:[]),
- '--remote-debugging-port=0','--window-size=390,844','--user-data-dir='+profile,
+ '--remote-debugging-port=0',`--window-size=${width},844`,'--user-data-dir='+profile,
  'http://127.0.0.1:8775/tests/staging/'+fixture+'.fixture.html'],
  {windowsHide:true,stdio:'ignore'});
 const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
@@ -49,6 +51,13 @@ try{
  socket=new WebSocket(pages.find(page=>page.type==='page').webSocketDebuggerUrl);
  await new Promise((resolve,reject)=>{socket.onopen=resolve;socket.onerror=reject;});
  let next=0;
+ if(process.argv[4]){
+  await new Promise(resolve=>{
+   const id=++next;
+   socket.onmessage=event=>{if(JSON.parse(event.data).id===id)resolve();};
+   socket.send(JSON.stringify({id,method:'Emulation.setDeviceMetricsOverride',params:{width,height:844,deviceScaleFactor:1,mobile:width<600}}));
+  });
+ }
  const readResult=()=>new Promise(resolve=>{
   const id=++next;
   socket.onmessage=event=>{const message=JSON.parse(event.data);if(message.id===id)resolve(message.result?.result?.value);};
