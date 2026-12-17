@@ -682,11 +682,16 @@ async function openStudentEdit(id,tab='general'){
 
   document.getElementById('student-edit-id').value=id;
   document.getElementById('student-edit-name').value=s.name;
-  document.getElementById('student-edit-email').value=s.email||'';
+  document.getElementById('student-edit-email').closest('label').style.display='none';
   ensureStudentMeetField();
-  document.getElementById('student-edit-learning-language')?.closest('label')?.remove();
-  document.getElementById('student-edit-native-language')?.closest('label')?.remove();
-  document.getElementById('student-edit-price').closest('label').after(studentNativeLanguageField('student-edit-native-language',s.native_language),studentNativeLanguageField('student-edit-learning-language',s.learning_language));
+  const languages=document.getElementById('student-edit-languages')||document.createElement('div');
+  languages.id='student-edit-languages';
+  languages.style.cssText='display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:end';
+  languages.replaceChildren(
+    studentNativeLanguageField('student-edit-native-language',s.native_language),
+    studentNativeLanguageField('student-edit-learning-language',s.learning_language)
+  );
+  document.getElementById('student-edit-price').closest('label').after(languages);
   document.getElementById('student-edit-meet').value=s.google_meet_url||'';
   document.getElementById('student-edit-telegram').value=s.telegram||'';
   document.getElementById('student-edit-price').value=
@@ -733,10 +738,6 @@ async function saveStudent(){
     const name=
       document.getElementById('student-edit-name')
       .value.trim();
-
-    const email=
-      document.getElementById('student-edit-email')
-      .value.trim()||null;
 
     const telegram=
       document.getElementById('student-edit-telegram')
@@ -797,7 +798,6 @@ async function saveStudent(){
         body:JSON.stringify({
           name,
           price,
-          email,
           telegram,
           google_meet_url,
           native_language:document.getElementById('student-edit-native-language')?.value||null,
