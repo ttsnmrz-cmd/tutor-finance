@@ -113,3 +113,4 @@ Staging #488, повторная визуальная проверка: внут
 Vocabulary V1 groups identical English trainer prompts by word, cue and IPA in vocabularyMeaningPractice.ts. PersonalVocabularyV2 switches between lesson groups and list, with a separate scrolling trainer area.
 
 Production Vocabulary V1 uses the profiprofit.com and dmasuczggcxzrxasgoov pair with same-origin vocabulary-reference/en-v2-01 shards and vocabulary-reference/sources.html. Production migration vocabulary_v1_meanings_languages_and_access combines the meanings, languages and access scripts without recreating CRM fields.
+The trainer launch count shows distinct selected words. QuickVocabularyV2 links to the dictionary sources in both public deployments.

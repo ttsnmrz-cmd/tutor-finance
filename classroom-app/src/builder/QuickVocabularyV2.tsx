@@ -143,7 +143,7 @@ export function QuickVocabularyV2({client,token,initialWord,source,lookup,onClos
   {key&&!pending&&!complete&&(fullEdit||!noMatch&&!activeEditor)&&<small className="pp-vocabulary-v2-selection-hint" role="status">{t('vocabulary.chooseMeanings')} · {t('vocabulary.addTranslationHint')}</small>}
   {duplicates&&<p role="alert">{t('vocabulary.duplicateMeanings')}</p>}
   {error&&<p role="alert" className="pp-vocabulary-error">{error}</p>}
-  {location.origin==='https://ttsnmrz-cmd.github.io'&&doc.learningLanguage!=='pl'&&
+  {['https://ttsnmrz-cmd.github.io','https://profiprofit.com'].includes(location.origin)&&doc.learningLanguage!=='pl'&&
    <a className="pp-vocabulary-v2-profile-hint" href={location.origin==="https://profiprofit.com"?"/vocabulary-reference/sources.html":"/profiprofit-staging/vocabulary/sources.html"} rel="noreferrer" target="_blank">{t('vocabulary.sources')}</a>}
   <div className="pp-vocabulary-quick-actions"><button type="button" disabled={busy} onClick={close}>{t('common.cancel')}</button><button type="submit" className="primary" disabled={!canSave}>{busy?t('common.working'):t('settings.save')}</button></div>
  </form>}
