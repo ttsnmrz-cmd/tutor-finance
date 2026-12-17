@@ -109,3 +109,5 @@ Staging #488, повторная визуальная проверка: внут
 [Источники и условия использования](../vocabulary-sources.md) · [Проверка покрытия](../vocabulary-v2-coverage.md). В быстром редакторе определения без перевода на выбранный язык открываются отдельным списком для справки. Подпись контекста отличает его от связанного определения. При выборе перевода данные справочного списка в карточку не переносятся.
 
 В онлайн-кандидате английские статьи загружаются из en-v2-01. Для польского стенд сохраняет отдельную выборку. [Подготовка, покрытие и ограничения](../vocabulary-v2-coverage.md). Справочные определения WordNet не прикрепляются к переводам автоматически. Из окна добавления доступна страница источников с историей статей.
+
+Vocabulary V1 groups identical English trainer prompts by word, cue and IPA in vocabularyMeaningPractice.ts. PersonalVocabularyV2 switches between lesson groups and list, with a separate scrolling trainer area.

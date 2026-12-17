@@ -1,9 +1,9 @@
 import type {Block} from '../planning/model';
-import {useState,useRef,useEffect,useContext,useLayoutEffect,type ReactNode} from 'react';
+import {useMemo,useState,useRef,useEffect,useContext,useLayoutEffect,type ReactNode} from 'react';
 import {lookupIpa,formatIpa} from './lookupIpa';
 import {displayVocabularyIpa} from './vocabularyMeaningModel';
 import {ui,t} from '../i18n';
-import {eligiblePracticeIndices,practiceContent,type PracticeCard,type PracticeDirection} from './vocabularyMeaningPractice';
+import {practiceRound,eligiblePracticeIndices,practiceContent,type PracticeCard,type PracticeDirection} from './vocabularyMeaningPractice';
 import './vocabulary-list.css';
 import {LiveAnswerContext} from './liveAnswers';
 import {supabase} from '../supabase';
@@ -133,7 +133,8 @@ export function VocabularyTrainer({words,meaningMode=false}:{words:PracticeCard[
  const ru=document.documentElement.lang==='ru',tr=(en:string,rus:string)=>ru?rus:en;
  const initialDirection:PracticeDirection=meaningMode&&!eligiblePracticeIndices(words,'en').length?'definition':'en';
  const [direction,setDirection]=useState<PracticeDirection>(initialDirection);
- const idsFor=(d:PracticeDirection)=>meaningMode?eligiblePracticeIndices(words,d):words.map((_,i)=>i);
+ const rounds=useMemo(()=>meaningMode?{en:practiceRound(words,'en'),explain:practiceRound(words,'explain'),ru:words,definition:words}:null,[words,meaningMode]);
+ const idsFor=(d:PracticeDirection)=>rounds?eligiblePracticeIndices(rounds[d],d):words.map((_,i)=>i);
  const [deck,setDeck]=useState(()=>idsFor(initialDirection));
  const [count,setCount]=useState<CardCount>(savedCardCount);
  const [index,setIndex]=useState(0),[revealed,setRevealed]=useState<Record<number,boolean>>({}),[grades,setGrades]=useState<Record<number,boolean>>({});
@@ -169,7 +170,7 @@ export function VocabularyTrainer({words,meaningMode=false}:{words:PracticeCard[
    <button type="button" onClick={()=>start(idsFor(direction))}>{tr('Start again','Начать заново')}</button>
   </div>:<>
    <div className="mb-vocab-card-grid" style={{'--mb-vocab-count':count} as React.CSSProperties}>
-    {batch.map(id=>{const current=words[id],open=!!revealed[id],done=Object.prototype.hasOwnProperty.call(grades,id),content=practiceContent(current,direction),englishPrimary=content.englishPrompt;return <article key={current.id??id} className="mb-vocab-flashcard" data-grade={done?(grades[id]?'known':'repeat'):undefined}>
+    {batch.map(id=>{const current=(rounds?.[direction]??words)[id],open=!!revealed[id],done=Object.prototype.hasOwnProperty.call(grades,id),content=practiceContent(current,direction),englishPrimary=content.englishPrompt;return <article key={current.id??id} className="mb-vocab-flashcard" data-grade={done?(grades[id]?'known':'repeat'):undefined}>
      <div className="mb-vocab-flashcard-audio">{(englishPrimary||open)&&<button type="button" className="mb-vocab-listen" aria-label={tr('Listen','Прослушать')+': '+current.word} onClick={()=>speak(current.word)}><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M11 5 6 9H3v6h3l5 4zM15 9a4 4 0 0 1 0 6M18 6a8 8 0 0 1 0 12"/></svg> <span>{tr('Listen','Прослушать')}</span></button>}</div>
      <FittedVocabularySlot kind="prompt" contentKey={JSON.stringify([direction,content.prompt,content.cue,current.ipa])}><button type="button" className="mb-vocab-flashcard-prompt" aria-expanded={open} onClick={()=>setRevealed(old=>({...old,[id]:!old[id]}))}>{content.prompt}</button>{meaningMode&&content.cue&&<span className="mb-vocab-card-ipa pp-vocabulary-sense-cue">{content.cue}</span>}{englishPrimary&&current.ipa&&<span className="mb-vocab-card-ipa">{meaningMode?displayVocabularyIpa(current.ipa):formatIpa(current.ipa)}</span>}</FittedVocabularySlot>
      <FittedVocabularySlot kind="answer" contentKey={JSON.stringify([open,direction,content.answer,current.ipa])}>{open&&<div className="mb-vocab-flashcard-answer"><strong>{content.answer}</strong>{content.englishAnswer&&current.ipa&&<span className="mb-vocab-card-ipa">{meaningMode?displayVocabularyIpa(current.ipa):formatIpa(current.ipa)}</span>}</div>}</FittedVocabularySlot>

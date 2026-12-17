@@ -483,3 +483,4 @@ html[data-theme="dark"] .mb-builder .mb-vocab-trainer .mb-vocab-trainer-modes>bu
 @media(prefers-reduced-motion:reduce){.pp-vocabulary-v2-spinner{animation:none;}}
 #pp-vocabulary-dialog [data-v2-definitions] summary{cursor:pointer;}
 #pp-vocabulary-dialog [data-v2-definitions] ol{list-style:decimal;padding-inline-start:1.5em;margin-block:.4em;}
+#pp-vocabulary-dialog .pp-vocabulary-training-scroll{flex:1 1 0;min-height:0;overflow:auto;overscroll-behavior:contain;}

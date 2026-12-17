@@ -30,3 +30,18 @@ export function practiceContent(card:PracticeCard,direction:PracticeDirection){
   case 'explain':return {prompt:card.word,answer:definition,cue:card.translation,englishPrompt:true,englishAnswer:false};
  }
 }
+
+// Merge only indistinguishable fronts. Keep source records intact for reverse practice.
+export function practiceRound(cards:PracticeCard[],direction:PracticeDirection){
+ if(direction==='ru'||direction==='definition')return cards;
+ const field=direction==='en'?'translation':'definition';
+ const groups=new Map<string,{card:PracticeCard,answers:Set<string>}>();
+ for(const i of eligiblePracticeIndices(cards,direction)){
+  const card=cards[i],{cue,answer}=practiceContent(card,direction);
+  const key=JSON.stringify([wordKey(card.word),cue.trim(),card.ipa.trim()]);
+  const group=groups.get(key)??{card,answers:new Set<string>()};
+  group.answers.add(answer.trim());
+  groups.set(key,group);
+ }
+ return Array.from(groups.values(),({card,answers})=>({...card,[field]:[...answers].join('; ')}));
+}
