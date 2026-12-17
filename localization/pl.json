@@ -876,6 +876,7 @@
   "vocabulary.referenceEmpty": "Brak podpowiedzi. Dodaj własne znaczenie.",
   "vocabulary.chooseMeanings": "Wybierz znaczenia",
   "vocabulary.inDictionary": "W słowniku",
+  "vocabulary.independentDefinitions": "Definicje bez przypisanych tłumaczeń",
   "vocabulary.sourceContext": "Kontekst ze słownika",
   "vocabulary.moreMeanings": "Więcej znaczeń",
   "vocabulary.meaning": "Znaczenie",

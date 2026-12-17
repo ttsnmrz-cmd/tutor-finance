@@ -54,6 +54,8 @@ export function QuickVocabularyV2({client,token,initialWord,source,lookup,onClos
  // Limit initial display by source sense, never split a sense's translation alternatives.
  // For a translation dictionary, do not offer fresh English-only senses. Preserve existing cards; English profiles still use definitions.
  const displayOptions=language==='en'?ranked:ranked.filter(o=>!!o.meaning.translation.trim());
+ // Unaligned definitions are reference text only. Never copy them into a selected translation.
+ const independent=language==='en'?[]:options.filter(o=>!o.meaning.translation.trim()&&o.meaning.definition);
  const senseIds=[...new Set(displayOptions.map(o=>o.meaning.sourceSenseId))];
  const shownSenses=new Set(showAll?senseIds:senseIds.slice(0,5));
  const visible=displayOptions.filter(o=>shownSenses.has(o.meaning.sourceSenseId));
@@ -121,7 +123,7 @@ export function QuickVocabularyV2({client,token,initialWord,source,lookup,onClos
    const first=items[0],source=first.option,gloss=source?(source.meaning.definition||source.context):first.card?.definition||'';
    const translated=items.some(({card,option})=>!!(card??option!.meaning).translation.trim());
    return <div key={sense} className="pp-vocabulary-v2-sense" data-v2-sense={sense}>
-    {(pos||translated&&gloss)&&<div className="pp-vocabulary-v2-sense-title">{pos&&<span className="pp-vocabulary-v2-pos">{pos}</span>}{pos&&translated&&gloss&&<span aria-hidden="true"> | </span>}{translated&&gloss&&<em>{gloss}</em>}</div>}
+    {(pos||translated&&gloss)&&<div className="pp-vocabulary-v2-sense-title">{pos&&<span className="pp-vocabulary-v2-pos">{pos}</span>}{pos&&translated&&gloss&&<span aria-hidden="true"> | </span>}{translated&&gloss&&<>{source?.context&&<span>{t('vocabulary.sourceContext')} · </span>}<em>{gloss}</em></>}</div>}
     <div className="pp-vocabulary-v2-sense-choices">{items.map(({key:entryKey,card:c,option:o})=>{
    const m=c??o!.meaning,expanded=!!c&&activeEditor===c.id,context=o?.context??'',title=plainTranslation(m.translation)||m.definition||context||t('vocabulary.ownMeaning');
    return <div key={entryKey} className={'pp-vocabulary-v2-entry'+(expanded?' pp-vocabulary-v2-option-wide':'')} data-v2-selected={!!c}>
@@ -133,6 +135,10 @@ export function QuickVocabularyV2({client,token,initialWord,source,lookup,onClos
    </div>;
   })}</div></div>;
  })}</section>)}{remaining>0&&!showAll&&<button type="button" className="pp-vocabulary-v2-more" onClick={()=>setShowAll(true)}>{t('vocabulary.moreMeanings')} ({remaining})</button>}</div>}
+  {independent.length>0&&<details key={key} data-v2-definitions className="pp-vocabulary-v2-sense-title">
+   <summary>{t('vocabulary.independentDefinitions')} ({independent.length})</summary>
+   <ol>{independent.map(({key:id,meaning:m})=><li key={id}>{m.pos&&<span className="pp-vocabulary-v2-pos">{m.pos} · </span>}{m.definition}</li>)}</ol>
+  </details>}
   {(fullEdit||!cards.some(c=>c.id===activeEditor&&!c.translation.trim()))&&<button type="button" className="pp-vocabulary-v2-custom" disabled={busy||!draft||cards.length>=50} onClick={add}>+ {t('vocabulary.ownMeaning')}</button>}
   {key&&!pending&&!complete&&(fullEdit||!noMatch&&!activeEditor)&&<small className="pp-vocabulary-v2-selection-hint" role="status">{t('vocabulary.chooseMeanings')} · {t('vocabulary.addTranslationHint')}</small>}
   {duplicates&&<p role="alert">{t('vocabulary.duplicateMeanings')}</p>}

@@ -481,3 +481,5 @@ html[data-theme="dark"] .mb-builder .mb-vocab-trainer .mb-vocab-trainer-modes>bu
 .pp-vocabulary-v2-spinner{width:22px;height:22px;box-sizing:border-box;border:2px solid var(--line,#d9dce3);border-top-color:#9262ce;border-radius:50%;animation:pp-vocabulary-v2-spin .8s linear infinite;}
 @keyframes pp-vocabulary-v2-spin{to{transform:rotate(360deg);}}
 @media(prefers-reduced-motion:reduce){.pp-vocabulary-v2-spinner{animation:none;}}
+#pp-vocabulary-dialog [data-v2-definitions] summary{cursor:pointer;}
+#pp-vocabulary-dialog [data-v2-definitions] ol{list-style:decimal;padding-inline-start:1.5em;margin-block:.4em;}
