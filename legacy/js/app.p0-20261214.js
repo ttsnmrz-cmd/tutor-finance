@@ -586,7 +586,7 @@ function lessonPriceTotal(l){
 }
 async function loadData(){
   [students,lessons,payments,groups,lessonMembers]=await Promise.all([
-    db('/students?select=id,name,price,group_id,archived,email,telegram,telegram_chat_id,telegram_link_token,telegram_connected_at,telegram_notify_1h,telegram_notify_10m,telegram_notify_changes,telegram_notify_payments,telegram_notify_balance,google_meet_url,timezone'),
+    db('/students?select=id,name,price,group_id,archived,email,telegram,telegram_chat_id,telegram_link_token,telegram_connected_at,telegram_notify_1h,telegram_notify_10m,telegram_notify_changes,telegram_notify_payments,telegram_notify_balance,google_meet_url,timezone,native_language,learning_language,english_variant'),
     db('/lessons?select=id,student,student_id,series_id,date,time,timezone,price,status,duration,group_id,comment'),
     db('/payments?select=id,student,student_id,amount,date'),
     db('/groups?select=id,name'),
@@ -4091,7 +4091,7 @@ async function showPublicHomeworkMaterial(assignment,studentId){
  const overlay=document.createElement('div');overlay.id='student-live-material';overlay.dataset.compactStudentLive='true';overlay.dataset.mode='homework';overlay.style.cssText='position:fixed;inset:0;z-index:99999;background:var(--card-bg);overflow:auto';
  const source=document.querySelector('#student-public-view .app-header[data-shared-header="1"]');
  const header=source?source.cloneNode(true):createAppHeader('student');
- const back=document.createElement('button');back.type='button';back.className='pp-student-return';back.textContent=(window.ppSharedMessage?.('portal.backArrow')??homeworkText('← Back to dashboard','← В кабинет'));back.classList.add('pp-homework-close');back.setAttribute('aria-label',(window.ppSharedMessage?.('portal.back')??homeworkText('Back to dashboard','В кабинет')));back.title=back.getAttribute('aria-label');
+ const back=document.createElement('button');back.type='button';back.className='pp-student-return';back.textContent=(window.ppSharedMessage?.('portal.back')??homeworkText('Back to dashboard','В кабинет'));back.classList.add('pp-homework-close');back.setAttribute('aria-label',(window.ppSharedMessage?.('portal.back')??homeworkText('Back to dashboard','В кабинет')));back.title=back.getAttribute('aria-label');
  let cleanup,busy=false;
  let answers=recovered,readOnly=readOnlyAssignment;
  const status=document.createElement('span');

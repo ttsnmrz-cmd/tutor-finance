@@ -1,0 +1,124 @@
+import {useEffect,useRef,useState} from 'react';
+import type {SupabaseClient} from '@supabase/supabase-js';
+import {t,useLanguage} from '../i18n';
+import {VocabularyTrainer} from './VocabularyListExercise';
+import {parseVocabularyGrouping,groupPreviewRows,sortPreviewRows,previewGroupLabels,type PreviewGrouping,type PreviewSort} from './vocabularyGroups';
+import {displayVocabularyIpa,plainTranslation,readMeaningDocument,deleteMeaningGroup,mergeLegacyBulk,saveLegacyBulk,initialMeanings,saveMeaningGroup,meaningKey,type Meaning,type MeaningDocument,type ReferenceRow} from './vocabularyMeaningModel';
+import {parseVocabularyBulk} from './StudentVocabulary';
+import {personalPracticeGroups,selectedPracticeCards,type PersonalPracticeCard,type PersonalPracticeGroup} from './vocabularyMeaningPractice';
+import {studyRows} from './vocabularyMeaningModel';
+import {pronounceBritish} from './pronounceBritish';
+import './vocabulary-list.css';
+
+type Snapshot={doc:MeaningDocument;metadata:PreviewGrouping};
+/** Metadata remains word-level. Never pair a stale source snapshot with newer meanings. */
+export async function readPersonalVocabularySnapshot(client:SupabaseClient,token:string):Promise<Snapshot>{
+ for(let attempt=0;attempt<2;attempt++){
+  const doc=await readMeaningDocument(client,token);
+  const {data,error}=await client.rpc('get_secure_student_vocabulary_groups',{p_access_token:token});
+  if(error)throw error;
+  if(!Number.isSafeInteger(Number(data?.revision))||!Array.isArray(data?.words))throw Error('Invalid vocabulary metadata');
+  if(Number(data.revision)!==doc.revision)continue;
+  if(JSON.stringify(data.words)!==JSON.stringify(doc.words)){
+   // JSON object property order may differ. Compare the three known fields.
+   if(data.words.length!==doc.words.length||doc.words.some((w,i)=>w.word!==data.words[i]?.word||w.ipa!==data.words[i]?.ipa||w.translation!==data.words[i]?.translation))throw Error('Inconsistent vocabulary snapshot');
+  }
+  return {doc,metadata:parseVocabularyGrouping(data.metadata)};
+ }
+ throw Error('Vocabulary revision conflict');
+}
+type Props={client:SupabaseClient;token:string;onClose:()=>void;onEdit:(word:string)=>void;lookup?:(word:string,signal:AbortSignal,study?:string|null)=>Promise<ReferenceRow[]>};
+/** Isolated candidate list. No production mount until bulk editing and real staging checks. */
+export function PersonalVocabularyV2({client,token,onClose,onEdit,lookup}:Props){
+ const labels=previewGroupLabels[useLanguage()];
+ const [snapshot,setSnapshot]=useState<Snapshot|null>(null),[error,setError]=useState(false),[attempt,retry]=useState(0);
+ const [search,setSearch]=useState(''),[grouped,setGrouped]=useState(true),[sort,setSort]=useState<PreviewSort>('newest');
+ const [excluded,setExcluded]=useState<Set<string>>(new Set()),[collapsed,setCollapsed]=useState<Set<string>>(new Set());
+ const [training,setTraining]=useState<PersonalPracticeCard[]|null>(null);
+ const [bulk,setBulk]=useState<string|null>(null),[busy,setBusy]=useState(false),[writeError,setWriteError]=useState('');
+ const [edits,setEdits]=useState<Record<string,Meaning[]>>(()=>Object.create(null));
+ const dirty=Object.keys(edits).length>0;
+ const [ipaFocus,setIpaFocus]=useState<string|null>(null),[ipaPending,setIpaPending]=useState<string|null>(null),[ipaError,setIpaError]=useState<string|null>(null);
+ const ipaRequest=useRef<AbortController|null>(null);
+ useEffect(()=>()=>{ipaRequest.current?.abort();ipaRequest.current=null;},[]);
+ const writing=useRef(false),alive=useRef(false);
+ useEffect(()=>{alive.current=true;return()=>{alive.current=false;};},[]);
+ useEffect(()=>{if(!busy&&!bulk?.trim()&&!dirty)return;const warn=(e:BeforeUnloadEvent)=>{e.preventDefault();e.returnValue='';};window.addEventListener('beforeunload',warn);return()=>window.removeEventListener('beforeunload',warn);},[busy,bulk,dirty]);
+ useEffect(()=>{let active=true;setSnapshot(null);setError(false);setExcluded(new Set());setTraining(null);void readPersonalVocabularySnapshot(client,token).then(s=>{if(active)setSnapshot(s);},()=>{if(active)setError(true);});return()=>{active=false;};},[client,token,attempt]);
+ const groups=snapshot?personalPracticeGroups(snapshot.doc):[];
+ const searchKey=search.trim().toLowerCase();
+ const visible=groups.filter(g=>!searchKey||g.cards.some(c=>[c.word,c.ipa,c.translation,c.definition,c.example,c.pos].join(' ').toLowerCase().includes(searchKey)));
+ const rows=snapshot?sortPreviewRows(visible.map((g,i)=>({i,w:{word:g.word,ipa:g.cards[0]?.ipa||'',translation:g.cards[0]?.translation||'',group:g}})),snapshot.metadata,sort):[];
+ const sources=snapshot&&grouped?groupPreviewRows(rows,snapshot.metadata,sort):[];
+ const selected=new Set(groups.flatMap(g=>g.cards.map(c=>c.id)).filter(id=>!excluded.has(id)));
+ const activeCards=selectedPracticeCards(groups,selected);
+ const ids=(gs:PersonalPracticeGroup[])=>[...new Set(gs.flatMap(g=>g.cards.map(c=>c.id)))];
+ function choose(values:string[],checked:boolean){setExcluded(old=>{const next=new Set(old);for(const id of values)checked?next.delete(id):next.add(id);return next;});}
+ function launch(gs:PersonalPracticeGroup[]){const cards=selectedPracticeCards(gs,selected);if(cards.length)setTraining(cards);}
+ function close(){if(writing.current)return;if((bulk?.trim()||dirty)&&!confirm(t('common.closeUnsaved')))return;onClose();}
+ async function remove(g:PersonalPracticeGroup){if(!snapshot||writing.current||dirty||!confirm(t('columns.deleteWordConfirm')+' '+g.word))return;writing.current=true;setBusy(true);setWriteError('');try{await deleteMeaningGroup(client,token,g.word,snapshot.doc.revision);if(alive.current)retry(n=>n+1);}catch{if(alive.current)setWriteError(t('vocabulary.saveUnconfirmed'));}finally{writing.current=false;if(alive.current)setBusy(false);}}
+ async function saveBulk(){if(!snapshot||writing.current||dirty||bulk===null||!bulk.trim())return;let rows;try{rows=parseVocabularyBulk(bulk);const merged=mergeLegacyBulk(snapshot.doc,rows);if(merged.protectedWords&&!confirm(t('vocabulary.bulkProtected').replace('{count}',String(merged.protectedWords))))return;}catch{setWriteError(t('vocabulary.bulkFormat'));return;}writing.current=true;setBusy(true);setWriteError('');try{await saveLegacyBulk(client,token,snapshot.doc,rows);if(alive.current){setBulk(null);retry(n=>n+1);}}catch{if(alive.current)setWriteError(t('vocabulary.saveUnconfirmed'));}finally{writing.current=false;if(alive.current)setBusy(false);}}
+ async function findIpa(g:PersonalPracticeGroup,id:string){
+  if(!lookup||!snapshot||busy||writing.current||ipaRequest.current)return;
+  const controller=new AbortController();ipaRequest.current=controller;setIpaPending(id);setIpaError(null);
+  let timer:ReturnType<typeof setTimeout>|undefined;
+  try{const rows=await Promise.race([lookup(g.word,controller.signal,snapshot.doc.learningLanguage),new Promise<ReferenceRow[]>((_,reject)=>{timer=setTimeout(()=>{controller.abort();reject(Error('timeout'));},8000);})]);
+   if(!alive.current||controller.signal.aborted)return;
+   const matching=studyRows(rows,snapshot.doc.learningLanguage);
+   const ipa=matching.find(row=>!!row.ipa.trim())?.ipa;
+   if(ipa){setEdits(old=>{const group=Object.hasOwn(old,g.key)?old[g.key]:initialMeanings(snapshot.doc,g.key);const distinct=[...new Set(matching.map(row=>row.ipa.trim()).filter(Boolean))];const next=group.map(m=>{if(m.ipa.trim())return m;const exact=matching.find(row=>row.id===m.sourceSenseId&&row.ipa.trim())?.ipa;const found=exact||(distinct.length===1?ipa:'');return found?{...m,ipa:found}:m;});if(next.every((m,i)=>m===group[i]))return old;return {...old,[g.key]:next};});}else setIpaError(id);
+  }catch{if(alive.current&&ipaRequest.current===controller)setIpaError(id);}
+  finally{clearTimeout(timer);if(ipaRequest.current===controller){ipaRequest.current=null;if(alive.current)setIpaPending(null);}}
+ }
+ function inlineEdit(g:PersonalPracticeGroup,index:number,field:'ipa'|'translation'|'definition'|'example',value:string){
+  if(!snapshot||busy)return;
+  setEdits(old=>{const group=Object.hasOwn(old,g.key)?old[g.key]:initialMeanings(snapshot.doc,g.key);const next=group.map((m,i)=>i===index?{...m,[field]:value}:m);return {...old,[g.key]:next};});setWriteError('');
+ }
+ async function saveInline(){
+  if(!snapshot||writing.current||ipaRequest.current||!dirty)return;
+  const entries=Object.entries(edits);
+  if(entries.some(([,cards])=>cards.some(c=>!c.translation.trim()&&!c.definition.trim())||new Set(cards.map(meaningKey)).size!==cards.length)){setWriteError(t('vocabulary.saveUnconfirmed'));return;}
+  writing.current=true;setBusy(true);setWriteError('');
+  let current=snapshot.doc;
+  try{
+   for(const [key,cards] of entries){
+    const original=current.words.find(w=>w.word.trim().toLowerCase()===key);if(!original)throw Error('Missing word');
+    const revision=await saveMeaningGroup(client,token,original.word,cards,current.revision);
+    const primary=cards[0];current={...current,revision,words:current.words.map(w=>w===original?{...w,ipa:primary.ipa,translation:primary.translation}:w),meaningGroups:{...current.meaningGroups,[key]:cards}};
+    if(alive.current){setSnapshot({doc:current,metadata:snapshot.metadata});setEdits(old=>{const next={...old};delete next[key];return next;});setExcluded(old=>{const next=new Set(old);if(next.delete('legacy:'+key))next.add(primary.id);return next;});}
+   }
+  }catch{if(alive.current)setWriteError(t('vocabulary.saveUnconfirmed'));}
+  finally{writing.current=false;if(alive.current)setBusy(false);}
+ }
+ function renderGroup(g:PersonalPracticeGroup){
+  const draft=Object.hasOwn(edits,g.key)?edits[g.key]:undefined;
+  const cards=draft??g.cards,m=cards[0],multi=cards.length>1,ipaId=g.key;
+  const values=g.cards.map(c=>c.id),all=values.every(id=>selected.has(id)),some=values.some(id=>selected.has(id));
+  const rawIpas=[...new Set(cards.map(c=>c.ipa.trim()).filter(Boolean))];
+  const shownIpas=[...new Set(rawIpas.map(displayVocabularyIpa))];
+  const translations=[...new Set(cards.map(c=>plainTranslation(c.translation).trim()).filter(Boolean))];
+  const combined=(translations.length?translations:[...new Set(cards.map(c=>c.definition.trim()).filter(Boolean))]).join(', ');
+  const openEdit=()=>{if(!busy&&!dirty&&!ipaRequest.current)onEdit(g.word);};
+  return <section className="pp-vocabulary-v2-word-group pp-vocabulary-v2-table-group" key={g.key}>
+   <div className="pp-vocabulary-v2-table-row">
+    <input type="checkbox" className="pp-vocabulary-v2-table-check" aria-label={t('vocabulary.practice')+' '+g.word} checked={all} ref={el=>{if(el)el.indeterminate=some&&!all;}} onChange={e=>choose(values,e.target.checked)}/>
+    <div className="pp-vocabulary-v2-table-word"><strong>{g.word}</strong></div>
+    <div className="pp-vocabulary-v2-ipa-cell"><input className="pp-vocabulary-v2-inline-ipa" aria-label={t('vocabulary.pronunciation')+' '+g.word} placeholder="—" value={multi?shownIpas.join(', '):ipaFocus===ipaId?m.ipa:displayVocabularyIpa(m.ipa)} readOnly={multi} title={multi?t('common.edit'):undefined} maxLength={500} disabled={busy||ipaPending===ipaId||multi&&dirty} onClick={multi?openEdit:undefined} onKeyDown={multi?e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openEdit();}}:undefined} onFocus={()=>setIpaFocus(ipaId)} onBlur={()=>setIpaFocus(null)} onChange={e=>{if(!multi){setIpaError(null);inlineEdit(g,0,'ipa',e.target.value);}}}/>{lookup&&!rawIpas.length&&<button type="button" className="pp-vocabulary-ipa-lookup" title={t('vocabulary.findPronunciation')} aria-label={t('vocabulary.findPronunciationFor')+g.word} data-loading={ipaPending===ipaId} disabled={busy||ipaPending!==null} onClick={()=>void findIpa(g,ipaId)}><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="10" cy="10" r="6"/><path d="m15 15 5 5"/></svg></button>}{ipaError===ipaId&&!rawIpas.length&&<small role="status">{t('common.notFound')}</small>}</div>
+    <div className="pp-vocabulary-v2-table-translation"><input className="pp-vocabulary-v2-inline-translation pp-vocabulary-v2-meaning-text" aria-label={t('vocabulary.translation')+' '+g.word} placeholder={t('vocabulary.addTranslation')} value={multi?combined:plainTranslation(m.translation)} readOnly={multi} title={multi?combined:undefined} maxLength={multi?undefined:500} disabled={busy||multi&&(dirty||ipaPending!==null)} onClick={multi?openEdit:undefined} onKeyDown={multi?e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openEdit();}}:undefined} onChange={e=>{if(!multi)inlineEdit(g,0,'translation',e.target.value);}}/>
+     {!multi&&(m.definition||m.example)&&<details className="pp-vocabulary-v2-inline-details"><summary>{m.definition||m.example}</summary><textarea rows={2} aria-label={t('vocabulary.englishDefinition')+' '+g.word} value={m.definition} maxLength={2000} disabled={busy} onChange={e=>inlineEdit(g,0,'definition',e.target.value)}/><textarea rows={2} aria-label={t('vocabulary.example')+' '+g.word} value={m.example} maxLength={2000} disabled={busy} onChange={e=>inlineEdit(g,0,'example',e.target.value)}/></details>}
+    </div>
+    <div className="pp-vocabulary-v2-table-actions"><button type="button" disabled={!window.speechSynthesis||typeof window.SpeechSynthesisUtterance!=='function'} aria-label={t('live.pronounce')+': '+g.word} onClick={()=>pronounceBritish(g.word,snapshot?.doc.learningLanguage)} className="pp-vocabulary-v2-word-icon" title={t('live.pronounce')}><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M11 5 6 9H3v6h3l5 4zM15 9a4 4 0 0 1 0 6M18 6a8 8 0 0 1 0 12"/></svg></button><button type="button" className="pp-vocabulary-v2-word-icon" disabled={busy||ipaPending!==null||dirty} data-v2-delete-word aria-label={t('vocabulary.deleteWord')+': '+g.word} onClick={()=>void remove(g)}>×</button></div>
+   </div></section>;
+ }
+ return <section className="mb-builder pp-vocabulary-host pp-vocabulary-v2-list">
+ <header className="pp-vocabulary-heading pp-vocabulary-compact-header"><div className="pp-vocabulary-top-row"><h2>{t('portal.vocabulary')}</h2><div className="pp-vocabulary-title-actions"><button data-vocabulary-close type="button" disabled={busy} onClick={close} aria-label={t('guide.closeLabel')}>×</button></div></div></header>
+ {writeError&&<p role="alert" className="pp-vocabulary-error">{writeError}</p>}
+ {!snapshot?(error?<><p role="alert">{t('vocabulary.loadFailed')}</p><button type="button" onClick={()=>retry(n=>n+1)}>{t('common.retry')}</button></>:<div className="pp-vocabulary-v2-loading" role="status" aria-live="polite" data-v2-initial-loading><span className="pp-vocabulary-v2-spinner" aria-hidden="true"/><span>{t('common.loading')}</span></div>):training?<><button type="button" onClick={()=>setTraining(null)}>{labels.back}</button><div className="pp-vocabulary-training-scroll"><VocabularyTrainer key={JSON.stringify(training)} words={training} meaningMode/></div></>:bulk!==null?<div className="pp-vocabulary-workspace"><p>{t('vocabulary.bulkHint')}</p><textarea rows={7} value={bulk} disabled={busy} onChange={e=>{setBulk(e.target.value);setWriteError('');}}/><div className="pp-vocabulary-quick-actions"><button type="button" disabled={busy} onClick={()=>{if(!bulk.trim()||confirm(t('common.closeUnsaved'))){setBulk(null);setWriteError('');}}}>{t('common.cancel')}</button><button type="button" className="primary" disabled={busy||!bulk.trim()} onClick={()=>void saveBulk()}>{t('settings.save')}</button></div></div>:<>
+  <div className="pp-vocabulary-v2-controls pp-vocabulary-v2-toolbar"><input className="pp-vocabulary-v2-search" aria-label={t('common.search')} placeholder={t('common.search')} value={search} onChange={e=>setSearch(e.target.value)}/><button type="button" onClick={()=>setGrouped(v=>!v)}>{grouped?labels.list:labels.byLesson}</button><button type="button" disabled={busy||ipaPending!==null||dirty} onClick={()=>onEdit('')}>+ {t('vocabulary.addWord')}</button><button type="button" disabled={busy||ipaPending!==null||dirty} onClick={()=>{setBulk('');setWriteError('');}}>{t('vocabulary.bulk')}</button><select className="pp-vocabulary-v2-sort" aria-label={t('vocabulary.sort')} title={t('vocabulary.sort')} value={sort} onChange={e=>setSort(e.target.value as PreviewSort)}><option value="newest">↓</option><option value="oldest">↑</option><option value="alphabetical">A–Z</option></select><button type="button" className="primary" disabled={busy||ipaPending!==null||dirty||!activeCards.length} onClick={()=>launch(groups)}>{t('vocabulary.practiceWords')} ({new Set(activeCards.map(c=>c.word)).size})</button></div>
+
+  {dirty&&<div className="pp-vocabulary-v2-inline-save"><button type="button" disabled={busy||ipaPending!==null} onClick={()=>{setEdits(Object.create(null));setWriteError('');}}>{t('common.cancel')}</button><button type="button" className="primary" data-v2-save-inline disabled={busy||ipaPending!==null} onClick={()=>void saveInline()}>{t('settings.save')}</button></div>}
+  {!!visible.length&&<div className="pp-vocabulary-v2-table-row pp-vocabulary-v2-table-head"><input type="checkbox" className="pp-vocabulary-v2-table-check" aria-label={t('vocabulary.selectVisible')} checked={ids(visible).every(id=>selected.has(id))} ref={el=>{if(el)el.indeterminate=ids(visible).some(id=>selected.has(id))&&!ids(visible).every(id=>selected.has(id));}} onChange={e=>choose(ids(visible),e.target.checked)}/><strong>{t('vocabulary.word')}</strong><strong>{t('vocabulary.pronunciation')}</strong><strong>{t('vocabulary.translation')}</strong><span/></div>}
+  {!groups.length?<p>{t('vocabulary.empty')}</p>:!visible.length?<p>{labels.noResults}</p>:grouped?sources.map(source=>{const gs=source.rows.map(r=>r.w.group),values=ids(gs),all=values.every(id=>selected.has(id)),some=values.some(id=>selected.has(id)),isClosed=collapsed.has(source.id);return <div className="pp-vocabulary-group" key={source.id}><div className="pp-vocabulary-group-head"><input type="checkbox" aria-label={labels.select+' '+(source.source?.title||labels.other)} checked={all} ref={el=>{if(el)el.indeterminate=some&&!all;}} onChange={()=>choose(values,!all)}/><button type="button" className="pp-vocabulary-group-name" aria-expanded={!isClosed} onClick={()=>setCollapsed(old=>{const next=new Set(old);if(next.has(source.id))next.delete(source.id);else next.add(source.id);return next;})}><span aria-hidden="true">{isClosed?'▸':'▾'}</span><span className="pp-vocabulary-v2-source-title">{source.source?.title||labels.other}</span></button><button type="button" className="pp-vocabulary-group-practice" disabled={busy||ipaPending!==null||dirty||!selectedPracticeCards(gs,selected).length} onClick={()=>launch(gs)}>{labels.practice}</button></div>{!isClosed&&gs.map(renderGroup)}</div>;}):rows.map(r=>renderGroup(r.w.group))}
+ </>}
+ </section>;
+}

@@ -675,6 +675,17 @@ function ensureStudentMeetField(){
  const input=document.createElement('input');input.id='student-edit-meet';input.type='url';input.className='soft-input mt-1 w-full rounded-xl px-3 py-2';input.placeholder='https://meet.google.com/abc-defg-hij';
  label.append(input);price.closest('label').after(label);
 }
+function studentNativeLanguageField(id,value=''){
+ const learning=id.endsWith('-learning-language');
+ const label=document.createElement('label');label.className='text-sm font-semibold';label.textContent=window.ppSharedMessage(learning?'students.learningLanguage':'students.nativeLanguage');
+ const select=document.createElement('select');select.id=id;select.className='soft-input mt-1 w-full rounded-xl px-3 py-2';
+ for(const [code,key] of [['','students.nativeLanguageUnset'],['ru','students.nativeLanguageRu'],['pl','students.nativeLanguagePl'],['en','students.nativeLanguageEn']]){
+  const option=document.createElement('option');if(learning&&(code==='ru'||(!code&&value)))continue;
+  option.value=code;option.textContent=window.ppSharedMessage(key);select.append(option);
+ }
+ if(value&&![...select.options].some(o=>o.value===value))select.add(new Option(value.toUpperCase(),value));
+ select.value=value||'';label.append(select);return label;
+}
 async function openStudentEdit(id,tab='general'){
   const s=students.find(
     x=>String(x.id)===String(id)
@@ -684,8 +695,16 @@ async function openStudentEdit(id,tab='general'){
 
   document.getElementById('student-edit-id').value=id;
   document.getElementById('student-edit-name').value=s.name;
-  document.getElementById('student-edit-email').value=s.email||'';
+  document.getElementById('student-edit-email').closest('label').style.display='none';
   ensureStudentMeetField();
+  const languages=document.getElementById('student-edit-languages')||document.createElement('div');
+  languages.id='student-edit-languages';
+  languages.style.cssText='display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:end';
+  languages.replaceChildren(
+    studentNativeLanguageField('student-edit-native-language',s.native_language),
+    studentNativeLanguageField('student-edit-learning-language',s.learning_language)
+  );
+  document.getElementById('student-edit-price').closest('label').after(languages);
   document.getElementById('student-edit-meet').value=s.google_meet_url||'';
   document.getElementById('student-edit-telegram').value=s.telegram||'';
   document.getElementById('student-edit-price').value=
@@ -732,10 +751,6 @@ async function saveStudent(){
     const name=
       document.getElementById('student-edit-name')
       .value.trim();
-
-    const email=
-      document.getElementById('student-edit-email')
-      .value.trim()||null;
 
     const telegram=
       document.getElementById('student-edit-telegram')
@@ -796,9 +811,11 @@ async function saveStudent(){
         body:JSON.stringify({
           name,
           price,
-          email,
           telegram,
           google_meet_url,
+          native_language:document.getElementById('student-edit-native-language')?.value||null,
+          learning_language:document.getElementById('student-edit-learning-language').value||null,
+          english_variant:document.getElementById('student-edit-learning-language').value==='en'?(s.english_variant||'UK'):null,
           telegram_notify_1h,
           telegram_notify_10m,
           telegram_notify_changes,
@@ -1233,6 +1250,7 @@ function showAddForm(type){
         Добавить
       </button>
     </div>`;
+    c.querySelector('button[onclick="addStudent()"]').before(studentNativeLanguageField('add-student-native-language'),studentNativeLanguageField('add-student-learning-language'));
   }
 
   if(type==='group'){
@@ -1328,6 +1346,9 @@ async function addStudent(){
           price:40,
           group_id:gid||null,
           archived:false,
+          native_language:document.getElementById('add-student-native-language')?.value||null,
+          learning_language:document.getElementById('add-student-learning-language').value||null,
+          english_variant:document.getElementById('add-student-learning-language').value==='en'?'UK':null,
           email,
           telegram,
           teacher_id:user.id

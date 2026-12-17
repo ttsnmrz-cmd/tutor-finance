@@ -71,3 +71,18 @@ test('repeating Check retries a failed immediate save without changing answers',
  assert.equal(filter([{status:'reviewed'}]).length,0);
  assert.equal(rows.length,5);
  });
+
+ test('homework return uses plain localized label because the shared header provides the arrow',()=>{
+ const path=require('node:path');
+ for(const name of ['app.js','app.p0-20261214.js']){
+  const js=fs.readFileSync(path.join(__dirname,'../legacy/js',name),'utf8');
+  const homework=js.slice(js.indexOf('async function showPublicHomeworkMaterial('));
+  assert.ok(homework.includes("back.textContent=(window.ppSharedMessage?.('portal.back')??homeworkText('Back to dashboard','В кабинет'));back.classList.add('pp-homework-close');"),name);
+ }
+ for(const locale of ['en','ru','pl']){
+  const messages=JSON.parse(fs.readFileSync(path.join(__dirname,'../localization',locale+'.json'),'utf8'));
+  assert.ok(messages['portal.back']&&!messages['portal.back'].includes('←'),locale);
+ }
+ const css=fs.readFileSync(path.join(__dirname,'../legacy/css/design-system.css'),'utf8');
+ assert.ok(css.includes("#student-live-material .app-header .pp-student-return::before{content:'←'"));
+ });

@@ -414,7 +414,6 @@ test('student notebook, vocabulary and homework messages use shared IDs',()=>{
       "homework.unavailable",
       "homework.empty",
       "homework.loadFailed",
-      "portal.backArrow",
       "portal.back",
       "homework.submit",
       "payments.saving",
