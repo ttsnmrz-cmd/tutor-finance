@@ -70,8 +70,8 @@ import type {VocabularySource} from './builder/vocabularyCapture';
 (window as Window&{mountProfiProfitVocabulary?:(target:HTMLElement,token:string,client:SupabaseClient,onClose:()=>void,initialWord?:string,source?:VocabularySource)=>()=>void}).mountProfiProfitVocabulary=(target,token,client,onClose,initialWord,source)=>{
  setLanguage(normalizeLanguage(localStorage.getItem('profiprofit-language')));
  target.setAttribute('data-classroom-root','');const root=createRoot(target);
- const localV2=localVocabularyV2Enabled(import.meta.env.VITE_PP_VOCABULARY_V2_STAGING,location.origin,(client as unknown as {supabaseUrl?:string}).supabaseUrl);
- if(localV2){const lookup=createReferenceLookup('/vocabulary-reference/v2-3120bec/');root.render(<VocabularyV2Workspace client={client} token={token} onClose={onClose} initialWord={initialWord} source={source} lookup={lookup}/>);}
+ const localV2=localVocabularyV2Enabled(import.meta.env.VITE_PP_VOCABULARY_V2_STAGING,location.origin,(client as unknown as {supabaseUrl?:string}).supabaseUrl,location.pathname);
+ if(localV2){const lookup=createReferenceLookup(location.origin==='https://ttsnmrz-cmd.github.io'?'/profiprofit-staging/vocabulary/sample/':'/vocabulary-reference/v2-3120bec/');root.render(<VocabularyV2Workspace client={client} token={token} onClose={onClose} initialWord={initialWord} source={source} lookup={lookup}/>);}
  else root.render(<StudentVocabulary client={client} token={token} onClose={onClose} initialWord={initialWord} source={source}/>);return ()=>root.unmount();
 };
 
