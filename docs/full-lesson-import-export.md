@@ -33,7 +33,7 @@
 | Free Sorting | `text` / `free_columns` | `columns[]` ({id, title}) и слова `items[]` ({columnWordId, prompt}), без проверяемой привязки к колонке. |
 | Image / Gallery | `text` / `gallery` | `galleryImages[]` с объектами {id, name, caption, storagePath?}. |
 | Image Labeling | `text` / `image_labeling` | `labelImage` той же формы и `labelZones[]` ({id, answer, x, y, w, h, shape?}). Сохраняются также `labelDistractors` и `labelImageWidth`, если заданы. |
-| Image Gap Fill | `text` / `image_gap` | То же изображение и зоны с ответами. `imageGapMode` задаёт ввод (`type`) или перетаскивание (`drag`). |
+| Image Gap Fill | `text` / `image_gap` | Текстовые поля в центрах зон. Для новых заданий укажите `imageGapMode: "type"` или опустите его. Старое значение `drag` принимается при импорте и открывается с вводом текста. |
 | Media | `video` | Хотя бы один элемент в `mediaFiles`, `mediaLinks` или `externalMedia`. Поддерживается прежний YouTube-источник в `content` с необязательным `legacyMediaCaption`. |
 | Vocabulary List | `text` / `vocabulary_list` | `vocabularyWords[]` ({word, ipa, translation}), при наличии `wordsPerColumn`. |
 
@@ -104,7 +104,7 @@ Could you **recline** (откинуть) your seat?
 | Gap Fill item | bank | Текст слова банка, без пробелов по краям |
 | item.sentenceTiles[] | text | parts.join(' ') |
 | columns[] | title | title |
-| labelZones[] | bank | answer.trim(), для drag Image Gap — первая альтернатива без пробелов |
+| labelZones[] | bank | answer.trim(), для старых drag Image Gap сохраняется первая альтернатива без крайних пробелов |
 | block | distractor:0, distractor:1, … | labelDistractors[index].trim() |
 
 Для Multiple Choice, True/False, Matching, Ordering, Columns / Free Columns и подсказок Build a Word поддерживается ограниченная автоматическая нормализация inline Markdown. Для вариантов Inline Choice нужен разрешимый исходный ключ. Используйте простое однострочное выделение без ссылок и спойлеров в карточках. Для sentenceTiles, банка Gap Fill, зон изображения и distractors используйте явное editorFormatting. В Vocabulary List, названиях упражнений и подписях медиа используйте обычный текст. Для Speaking/Writing оформляйте content, а не items.prompt. Не вкладывайте интерактивные элементы, ссылки и спойлеры в кнопки/перемещаемые карточки. Ключи проверки, parts, ID колонок и варианты typed answers — обычный текст; не размечайте их как Markdown.
@@ -118,7 +118,7 @@ Could you **recline** (откинуть) your seat?
 - Встроенное изображение: `<span data-mec-image="UUID" data-wrap="left" data-width="40" data-alt="Description"></span>`. wrap = left/right/block, width = 5–100. ID совпадает с mediaRequests[].id (target inline); в plain не добавляйте отдельный символ изображения. Только для известного действительного стикера допустим data-sticker-url GIPHY; не выдумывайте URL.
 - В редакторе Add text объединяет старые instructions и content; для новых упражнений помещайте инструкцию или внутренний заголовок жирным Markdown в начало content, оставляя instructions пустой строкой. Для Gap Fill, Type the Missing Word и Inline Choice инструкция также помещается в начало content без синтаксиса интерактивных пропусков или вариантов. Старые инструкции с буквальными маркерами или интерактивными полями остаются отдельными для сохранения ответов. Старые файлы Exchange v1 совместимы; при редактировании объединённого текста он сохраняется в content. Teacher Notes — только для преподавателя, поддерживают форматирование и локальные спойлеры, но не поля ответа и изображения. Не помещайте приватные заметки в content, instructions или mediaRequests. Серверное исключение приватных полей из ученических RPC зависит от применения миграции 20261204_student_material_private_notes.sql и проверки staging. Сам файл Exchange доступен получателю целиком.
 - Gallery: galleryLayout carousel/vertical; ширина каждого изображения через mediaRequests.widthPercent (30–100). Image Labelling/Image Gap: labelImageWidth 30–100, зоны в процентах, shape rectangle/oval; x+w и y+h не больше 100. Если реальной картинки нет, не угадывайте координаты: labelZones=[], labelPendingAnswers с известными подписями.
-- Typed Image Gap: допустимые альтернативы через |, обычный текст; drag mode показывает первую альтернативу. distractors задаются отдельным массивом. Free Ordering: freeOrdering=true. Время резервных заданий и домашней работы не входит в продолжительность основного урока.
+- Image Gap принимает обычный текст с альтернативами через |. Новое поле сохраняется как зона 1 × 1 % вокруг точки нажатия. Размер зоны не задаёт размер поля или шрифта. Для перетаскивания меток и лишних вариантов используйте Image Labelling. Free Ordering: freeOrdering=true. Время резервных заданий и домашней работы не входит в продолжительность основного урока.
 
 ### Проверка перед импортом
 

@@ -606,9 +606,11 @@ try{
   flushSync(()=>button('Manual Input').click());
   check(edited.vocabularyWords.length===2,'tab switch duplicated words');
  }
+ const gapPhoto=document.createElement('canvas').toDataURL();
+ setProfiProfitSupabase({functions:{invoke:async()=>({data:{signedUrl:gapPhoto},error:null})}});
  for(const gap of [false,true]){
   const original=[{id:'z1',answer:'lion',x:10,y:15,w:23,h:25,shape:'oval'}];
-  let edited={...base,id:'zone-bulk-'+gap,type:'text',choiceMode:gap?'image_gap':'image_labeling',items:[],labelZones:original,labelImage:{id:'test-bulk-image',name:'test.png',caption:''}};
+  let edited={...base,id:'zone-bulk-'+gap,type:'text',choiceMode:gap?'image_gap':'image_labeling',items:[],labelZones:original,labelImage:{id:'test-bulk-image',storagePath:'fixture.png',name:'test.png',caption:''}};
   function ZoneBulkFixture(){const [block,setBlock]=useState(edited);return React.createElement(ImageLabelingEditor,{block,scope:'fixture',onChange:next=>{edited=next;setBlock(next);}});}
   mount(React.createElement(ZoneBulkFixture,{key:'zone-bulk-'+gap}));
   flushSync(()=>button('Bulk Edit').click());
@@ -620,6 +622,18 @@ try{
   check(JSON.stringify(edited.labelZones[0])===JSON.stringify(original[0]),'existing zone geometry changed');
   flushSync(()=>button('Bulk Edit').click());flushSync(()=>button('Manual Input').click());
   check(edited.labelZones.length===3,'empty tab switch duplicated zones');
+  const stage=holder.querySelector('.mb-image-label-stage');
+  if(gap){
+   check(!stage.querySelector('[data-gap-resize]'),'gap resize handle visible');
+   await waitFor(()=>stage.querySelector('img')?.offsetHeight,'image failed to load');
+   const rect=stage.getBoundingClientRect();
+   flushSync(()=>stage.dispatchEvent(new MouseEvent('click',{bubbles:true,clientX:rect.left+rect.width*.75,clientY:rect.top+rect.height*.25})));
+   const added=edited.labelZones[3],field=document.activeElement;
+   check(edited.labelZones.length===4&&Math.abs(added.x+added.w/2-75)<1&&Math.abs(added.y+added.h/2-25)<1,'single click did not position a gap');
+   check(stage.contains(field)&&field.matches('input'),'missing inline focus');
+   flushSync(()=>{Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(field,'river');field.dispatchEvent(new InputEvent('input',{bubbles:true}));});
+   check(edited.labelZones[3].answer==='river','inline edit not saved');
+  }else check(stage.querySelector('[data-gap-resize]'),'Image Labeling resize lost');
  }
 
  // Spoiler selection at paragraph boundaries must never wrap an empty preceding line.
@@ -1239,16 +1253,14 @@ try{
  }
  const image={...base,id:'image',type:'text',choiceMode:'image_labeling',labelZones:[{id:'z1',answer:'lion',x:0,y:0,w:40,h:40},{id:'z2',answer:'wolf',x:40,y:20,w:40,h:40}]};
  {
-  const block={...image,id:'image-bank-persistence',choiceMode:'image_gap',imageGapMode:'drag'};
+  const block={...image,id:'legacy-gap-typing',choiceMode:'image_gap',imageGapMode:'drag'};
   mount(React.createElement(ImageGapPreview,{key:block.id,block,scope:''}));
-  const bank=holder.querySelector('.mb-image-label-bank');
-  for(const [i,word] of ['lion','wolf'].entries()){
-   flushSync(()=>[...bank.querySelectorAll('button')].find(b=>b.textContent===word).click());
-   flushSync(()=>holder.querySelector('button[aria-label="Gap '+(i+1)+'"]').click());
-  }
-  check(holder.querySelector('.mb-image-label-bank')===bank&&bank.querySelector('.mb-drag-bank-empty')&&bank.getBoundingClientRect().height>0,'image gap bank disappeared');
-  flushSync(()=>holder.querySelector('button[aria-label="Gap 1"]').click());
-  check(bank.querySelector('button')?.textContent==='lion'&&!bank.querySelector('.mb-drag-bank-empty'),'image gap bank did not restore returned tile');
+  const inputs=holder.querySelectorAll('.mb-image-label-stage input');
+  check(inputs.length===2&&!holder.querySelector('.mb-image-label-bank'),'legacy image gaps must use text fields');
+  const font=getComputedStyle(inputs[0]).fontSize;
+  holder.querySelector('.mb-image-label-stage').style.height='600px';
+  await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+  check(getComputedStyle(inputs[0]).fontSize===font&&font===getComputedStyle(inputs[0].parentElement).fontSize,'image height changed gap typography');
  }
  function DistractorsFixture({gap=false}){const [current,setCurrent]=useState({...image,choiceMode:gap?'image_gap':'image_labeling',imageGapMode:'drag',labelDistractors:[]});return React.createElement(ImageLabelingEditor,{block:current,onChange:setCurrent,scope:''});}
  for(const gap of [false,true]){
@@ -1256,6 +1268,7 @@ try{
   check(holder.querySelector('.mb-image-label-toolbar .mb-author-help-button'),'image zone help missing');
   check(!holder.querySelector('.mb-image-label-toolbar [style*="flex-basis: 100%"]'),'image help still occupies a row');
   const toggle=holder.querySelector('.mb-image-distractors button');
+  if(gap){check(!toggle&&!holder.querySelector('[aria-label="Answer mode"]'),'image gap drag controls still visible');continue;}
   check(toggle&&toggle.getAttribute('aria-expanded')==='false'&&!holder.querySelector('.mb-image-distractors textarea'),'distractors must start collapsed');
   flushSync(()=>toggle.click());
   const field=holder.querySelector('.mb-image-distractors textarea');
@@ -1334,18 +1347,111 @@ try{
   flushSync(()=>stage.dispatchEvent(new MouseEvent('click',{bubbles:true,clientX:rect.left+rect.width*.2,clientY:rect.top+rect.height*.2})));
   check(holder.querySelector('.mb-image-label-placed strong')?.textContent==='lion','placed image label lost style');
   const drag={...saved,id:'styled-image-gap',choiceMode:'image_gap',imageGapMode:'drag',labelZones:[{...saved.labelZones[0],answer:'lion|big cat'},saved.labelZones[1]]};
-  mount(React.createElement(ImageGapPreview,{key:'styled-image-gap',block:drag,scope:''}));
-  const dragLion=holder.querySelector('.mb-image-label-bank strong')?.closest('button');
-  check(dragLion?.textContent==='lion','alternate answer changed bank text');
-  flushSync(()=>dragLion.click());
-  flushSync(()=>holder.querySelector('button[aria-label="Gap 1"]').click());
-  check(holder.querySelector('button[aria-label="Gap 1"] strong')?.textContent==='lion','placed image gap lost style');
+  const renderGapHints=teacherHints=>mount(React.createElement(ImageGapPreview,{key:'styled-image-gap',block:drag,scope:'',teacherHints}));
+  renderGapHints(false);
+  const gapInput=holder.querySelector('.mb-image-label-stage input');
+  const gapHint=()=>gapInput.parentElement.querySelector('.mb-image-label-answer');
+  check(!gapHint()&&!gapInput.title,'image gap exposed a hidden answer');
+  renderGapHints(true);
+  check(gapHint()?.textContent==='lion'&&!gapInput.value&&gapInput.title.includes('big cat'),'hint should show the first alternative without answering');
+  renderGapHints(false);
+  check(!gapHint()&&!gapInput.title,'image gap hint stayed visible');
+  flushSync(()=>{Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(gapInput,' Big  Cat ');gapInput.dispatchEvent(new InputEvent('input',{bubbles:true}));});
   flushSync(()=>button('Check').click());
   check(holder.querySelector('.mb-image-label-actions [role="status"]').textContent.includes('1 / 2'),'formatted image gap graded incorrectly');
+  renderGapHints(true);
+  check(gapInput.value===' Big  Cat '&&holder.querySelector('.mb-image-label-actions [role="status"]').textContent.includes('1 / 2'),'hints changed the grade or answer');
+  flushSync(()=>holder.querySelector('.mb-image-label-reset').click());
+  check(!gapInput.value&&gapHint()?.textContent==='lion','image gap reset must preserve hints');
   mount(React.createElement(ImageGapPreview,{key:'styled-image-type',block:{...drag,imageGapMode:'type'},scope:''}));
   check(holder.querySelector('input[aria-label="Gap 1"]')&&!holder.querySelector('.mb-image-label-bank'),'typed image gap must remain a plain input');
  }
 
+ // Historical placements and new text fields share the homework preview entry point.
+ {
+  const priorTheme=document.documentElement.getAttribute('data-theme');
+  const sheet=document.createElement('style');sheet.textContent=productionDesignCss+'\n'+productionDialogCss;document.head.append(sheet);
+  const labelImage={id:'gap-photo',name:'image.png',caption:'',storagePath:'fixture.png'};
+  const show=async(block,answers,selector)=>{
+   mount(React.createElement(ExercisePreview,{key:block.id,plan:plan(block),selected:block.id,scopeKey:'homework:'+block.id,studentMode:true,homework:{answers,readOnly:false,onChange:()=>{}},onBack:()=>{}}));
+   return waitFor(()=>holder.querySelector('.mb-image-label-stage img')?.offsetHeight&&holder.querySelector(selector),'image homework did not load '+selector);
+  };
+  const metrics=el=>{const style=getComputedStyle(el);return [style.fontFamily,style.fontSize,style.fontWeight].join('/')};
+  try{
+   for(const lang of ['ru','en']){
+    setLanguage(lang);
+    const label=await show({...image,labelImage},{'image:placements':{0:{zone:'z1',x:20,y:20}}},'.mb-image-label-placed');
+    const expected=metrics(label);
+    const block={...image,labelImage,id:'legacy-gap',choiceMode:'image_gap',imageGapMode:'drag',labelZones:[image.labelZones[0],{...image.labelZones[1],x:98,y:98,w:2,h:2}]};
+    const field=await show(block,{'legacy-gap:imageGapPlaced':{z1:0,z2:1},'legacy-gap:imageGapAnswers':{z2:'edited'}},'.mb-image-gap-stage input');
+    check(!field.placeholder&&!field.title&&!holder.querySelector('.mb-image-label-answer'),'student image gap exposed hints');
+    check(field.value==='lion'&&holder.querySelectorAll('.mb-image-gap-stage input')[1].value==='edited','lost historical or updated answers');
+    check(field.getAttribute('aria-label')===(lang==='ru'?'Пропуск 1':'Gap 1'),'incorrect field locale');
+    for(const theme of ['light','dark']){
+     document.documentElement.dataset.theme=theme;
+     for(const width of [960,360]){
+      holder.style.width=width+'px';
+      const stage=field.closest('.mb-image-label-stage').getBoundingClientRect();
+      for(const input of holder.querySelectorAll('.mb-image-gap-stage input')){
+       const box=input.getBoundingClientRect();
+       check(box.width>0&&box.left>=stage.left-1&&box.right<=stage.right+1&&box.bottom<=stage.bottom+1,'gap exceeds picture '+width);
+       check(metrics(input)===expected,'gap font '+metrics(input)+' differs from labeling '+expected+' at '+width);
+      }
+     }
+    }
+   }
+  // Match the teacher portal scope: its --card token can be unset in dark mode.
+  const contrast=(el,backdrop)=>{
+   const ctx=document.createElement('canvas').getContext('2d');
+   const luminance=color=>{
+    ctx.fillStyle=backdrop;ctx.fillRect(0,0,1,1);
+    ctx.fillStyle=color;ctx.fillRect(0,0,1,1);
+    const [r,g,b]=Array.from(ctx.getImageData(0,0,1,1).data,x=>x/255).map(x=>x<=.04045?x/12.92:((x+.055)/1.055)**2.4);
+    return .2126*r+.7152*g+.0722*b;
+   };
+   const fg=luminance(getComputedStyle(el).color),bg=luminance(getComputedStyle(el.matches('input')?el.parentElement:el).backgroundColor);
+   return (Math.max(fg,bg)+.05)/(Math.min(fg,bg)+.05);
+  };
+  const teacherBlock={...image,labelImage,id:'teacher-photo',choiceMode:'image_gap',labelImageWidth:100,
+   labelZones:[{id:'top',answer:'cat',x:0,y:0,w:1,h:1},{id:'bottom',answer:'monkey|ape',x:49,y:96,w:1,h:1}]};
+  holder.style.width='960px';
+  mount(React.createElement('div',{id:'teacher-app'},React.createElement('div',{id:'classroom-materials-root'},
+   React.createElement(ExercisePreview,{plan:plan(teacherBlock),selected:teacherBlock.id,scopeKey:'gap-teacher',onBack:()=>{}}))));
+  await waitFor(()=>holder.querySelector('.mb-image-gap-stage img')?.naturalWidth,'teacher image not loaded');
+  const inputs=[...holder.querySelectorAll('.mb-image-gap-field input')],answer=inputs[1];
+  const hints=holder.querySelector('.mb-teacher-hints-toggle input');
+  if(!hints.checked)flushSync(()=>hints.click());
+  const badge=()=>answer.parentElement.querySelector('.mb-image-label-answer');
+  document.documentElement.dataset.theme='dark';
+  check(contrast(answer,'white')>=4.5,'low dark gap contrast: '+getComputedStyle(answer).color+' / '+getComputedStyle(answer.parentElement).backgroundColor);
+  check(badge()?.textContent==='monkey'&&!answer.value,'expected separate teacher label before typing');
+  flushSync(()=>{answer.focus();Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(answer,'ape');answer.dispatchEvent(new InputEvent('input',{bubbles:true}));});
+  check(badge()?.textContent==='monkey'&&answer.value==='ape','typing obscured teacher answer');
+  for(const theme of ['dark','light']){
+   document.documentElement.dataset.theme=theme;
+   for(const width of [960,360]){
+    const picture=answer.closest('.mb-image-gap-stage');
+    picture.style.maxWidth=width+'px';
+    const stage=picture.getBoundingClientRect();
+    for(const input of inputs){
+     const label=input.parentElement.querySelector('.mb-image-label-answer');
+     const box=input.getBoundingClientRect(),hint=label.getBoundingClientRect();
+     check(hint.width>0&&hint.top>=stage.top-1&&hint.bottom<=stage.bottom+1&&(hint.bottom<=box.top||hint.top>=box.bottom),'clipped or overlapping teacher hint '+theme+' '+width);
+     for(const bg of ['white','black'])check(contrast(input,bg)>=4.5&&contrast(label,bg)>=4.5,'image gap contrast '+theme+' '+width);
+    }
+   }
+  }
+  flushSync(()=>hints.click());
+  check(!badge()&&!answer.title&&answer.value==='ape','hiding hints must keep the typed answer');
+  flushSync(()=>holder.querySelector('.mb-image-label-check').click());
+  check(inputs.every(input=>contrast(input,'white')>=4.5),'checked answer contrast');
+  flushSync(()=>hints.click());
+  check(badge()?.textContent==='monkey'&&answer.value==='ape','checked answer must keep the teacher hint');
+  }finally{
+   holder.style.removeProperty('width');sheet.remove();setLanguage('en');
+   if(priorTheme===null)document.documentElement.removeAttribute('data-theme');else document.documentElement.dataset.theme=priorTheme;
+  }
+ }
  let homeworkWrites=0;
  mount(React.createElement(ExercisePreview,{key:'active-homework',plan:plan(saved),selected:saved.id,scopeKey:'homework:active',studentMode:true,homework:{answers:{},readOnly:false,onChange:()=>homeworkWrites++},onBack:()=>{}}));
  await waitFor(()=>rows().length===3,'active homework ordering');

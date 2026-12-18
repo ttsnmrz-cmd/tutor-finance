@@ -100,7 +100,25 @@ test('private #384 SQL transaction: atomic edits, receipts, replay, permissions 
  // database owner; the actual roles cannot call it until explicit activation.
  await db.exec(await readFile(new URL('../../legacy/supabase/migrations/20261204_snapshot_progress_completion_status.sql',import.meta.url),'utf8'));
  await db.exec(transportMigration);
+ const imageGapMigration=await readFile(new URL('../../legacy/supabase/drafts/20261218_image_gap_typing.sql',import.meta.url),'utf8');
+ const oldGap={id:'old',type:'text',choiceMode:'image_gap',imageGapMode:'drag',labelZones:[{id:'z',answer:'word'}]};
+ const validateGap=change=>db.query('SELECT public.pp384_validate_intent($1,$2)',[oldGap,{block:'old',kind:'set',field:'imageGapAnswers',item:'z',value:'word',...change}]);
+ const legacyPlacement={kind:'place',field:'imageGapPlaced',value:0,exclusive:'value'};
+
+ await validateGap(legacyPlacement);
+ await assert.rejects(validateGap({}),/Unsupported or invalid answer intent/);
+ await db.exec(imageGapMigration);
+ await validateGap({});
+ await validateGap(legacyPlacement);
+ await assert.rejects(validateGap({item:'unknown'}),/Unsupported or invalid answer intent/);
+ await assert.rejects(validateGap({value:2}),/Unsupported or invalid answer intent/);
+
+ // A release retry must preserve the validator and its existing privileges.
+ const validator=await query("SELECT pg_get_functiondef('public.pp384_validate_intent(jsonb,jsonb)'::regprocedure) AS value");
+ await db.exec(imageGapMigration);
+ assert.equal(await query("SELECT pg_get_functiondef('public.pp384_validate_intent(jsonb,jsonb)'::regprocedure) AS value"),validator);
  for(const role of ['anon','authenticated']){
+  assert.equal(await query("SELECT has_function_privilege($1,'public.pp384_validate_intent(jsonb,jsonb)','EXECUTE') AS value",[role]),false);
   assert.equal(await query("SELECT has_function_privilege($1,'public.pp384_read_transport(uuid,uuid,uuid,uuid,uuid)','EXECUTE') AS value",[role]),false);
   assert.equal(await query("SELECT has_function_privilege($1,'public.pp384_send_transport(uuid,uuid,uuid,uuid,uuid,bigint,uuid,uuid,bigint,jsonb,uuid)','EXECUTE') AS value",[role]),false);
   assert.equal(await query("SELECT has_table_privilege($1,'public.pp384_live_permits','SELECT') AS value",[role]),false);

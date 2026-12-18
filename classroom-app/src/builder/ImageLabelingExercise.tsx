@@ -1,4 +1,3 @@
-import {useDragFeedback} from './dragFeedback';
 import {ImageLoadingIndicator} from '../blocks/LoadingIndicator';
 import {RequiredMediaNotice} from '../exchange/RequiredMediaNotice';
 import {AuthorHelp} from './AuthorHelp';
@@ -38,6 +37,20 @@ const clamp=(v:number)=>Math.max(0,Math.min(100,v));
   return {labelDistractors:values,editorFormatting:next};
  }
 
+// Exchange stores rectangles. Keep a small valid anchor and centre the field on it,
+// including for older hand-drawn zones, independently of image scale.
+function gapAnchor(x:number,y:number){
+ return {x:Math.min(99,clamp(x-.5)),y:Math.min(99,clamp(y-.5)),w:1,h:1,shape:'rectangle' as const};
+}
+function gapPosition(z:LabelZone){
+ const length=z.answer.split('|').reduce((n,a)=>Math.max(n,a.trim().length),0);
+ const width=Math.min(24,Math.max(7,length*.65+2));
+ return {
+  '--gap-width':width+'em',
+  '--gap-x':(z.x+z.w/2)+'%',
+  '--gap-y':(z.y+z.h/2)+'%'
+ } as React.CSSProperties;
+}
 function imageWidth(b:LabelBlock){return Math.max(30,Math.min(100,Number(b.labelImageWidth)||70));}
 function Picture(props:{scope:string;image?:GalleryImage}){return <PictureLoad key={props.scope+':'+(props.image?.id||'empty')} {...props}/>;}
 function PictureLoad({scope,image}:{scope:string;image?:GalleryImage}){
@@ -60,7 +73,7 @@ export function ImageLabelingEditor({block,onChange,scope}:{block:Block;onChange
  const [bulkOpen,setBulkOpen]=useState(false),[bulkText,setBulkText]=useState('');
  const [newShape,setNewShape]=useState<'rectangle'|'oval'>('rectangle');
  const gesture=useRef<{zone:LabelZone;point:{x:number;y:number};resize:boolean}|null>(null),latest=useRef<LabelZone|null>(null);
- const patch=(p:Partial<LabelBlock>)=>onChange({...b,...p} as Block);
+ const patch=(p:Partial<LabelBlock>)=>onChange({...b,...p,...(gap?{imageGapMode:'type'}:{})} as Block);
  const pendingAnswerFocus=useRef<string|null>(null),currentBlock=useRef(b),currentChange=useRef(onChange),uploading=useRef(false),alive=useRef(true);currentBlock.current=b;currentChange.current=onChange;
  useEffect(()=>{alive.current=true;return()=>{alive.current=false;};},[]);
  const openUpload=()=>{setError('');setUploadOpen(true);};
@@ -68,17 +81,43 @@ export function ImageLabelingEditor({block,onChange,scope}:{block:Block;onChange
   if(!bulkOpen)return;
   const lines=bulkText.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
   if(lines.length&&!b.labelImage){setError(document.documentElement.lang.startsWith('ru')?'Сначала загрузите изображение. Введённые ответы сохранены в редакторе.':'Upload an image first. Your entered answers are still in the editor.');return;}
-  if(lines.length)patch({labelZones:[...zones,...lines.map((answer,i)=>({id:crypto.randomUUID(),answer,x:39+(i%8)*0.7,y:(gap?47:40)+(i%8)*0.7,w:22,h:gap?4:16,shape:gap?'rectangle' as const:newShape}))]});
+  if(lines.length)patch({labelZones:[...zones,...lines.map((answer,i)=>({id:crypto.randomUUID(),answer,...(gap?gapAnchor(50,10+(i%9)*10):{x:39+(i%8)*0.7,y:40+(i%8)*0.7,w:22,h:16,shape:newShape})}))]});
   setBulkText('');setBulkOpen(false);setError('');
  }
  function addZone(zone:Omit<LabelZone,'id'|'answer'>){const id=crypto.randomUUID();pendingAnswerFocus.current=id;setBulkOpen(false);patch({labelZones:[...zones,{...zone,id,answer:''}]});}
- function point(e:React.PointerEvent){const rect=stage.current!.getBoundingClientRect();return {x:clamp((e.clientX-rect.left)/rect.width*100),y:clamp((e.clientY-rect.top)/rect.height*100)};}
- async function upload(file?:File){if(!file||uploading.current)return;const id=b.id;uploading.current=true;setBusy(true);setError('');try{const image=await uploadClassroomImage(file);if(!alive.current||currentBlock.current.id!==id)return;currentChange.current({...currentBlock.current,labelImage:image} as Block);setUploadOpen(false);}catch(e){if(alive.current)setError((e as Error).message);}finally{uploading.current=false;if(alive.current)setBusy(false);}}
- function begin(e:React.PointerEvent){if(bulkOpen||!b.labelImage||e.button!==0||!(e.target as Element).closest('.mb-image-label-stage'))return;e.preventDefault();stage.current?.focus();const p=point(e);start.current=p;stage.current?.setPointerCapture(e.pointerId);const target=(e.target as Element).closest('[data-gap-zone]');const zone=zones.find(z=>z.id===target?.getAttribute('data-gap-zone'));gesture.current=zone?{zone,point:p,resize:!!(e.target as Element).closest('[data-gap-resize]')}:null;const next=zone?{...zone}:{id:'',answer:'',x:p.x,y:p.y,w:0,h:0,shape:gap?'rectangle' as const:newShape};latest.current=next;setDraft(next);}
- function update(e:React.PointerEvent){if(!start.current)return;const p=point(e),s=start.current;const g=gesture.current;let next:LabelZone;if(g){const z=g.zone,dx=p.x-g.point.x,dy=p.y-g.point.y;next=g.resize?{...z,w:Math.max(1,Math.min(100-z.x,z.w+dx)),h:Math.max(1,Math.min(100-z.y,z.h+dy))}:{...z,x:Math.max(0,Math.min(100-z.w,z.x+dx)),y:Math.max(0,Math.min(100-z.h,z.y+dy))};}else next={id:'',answer:'',x:Math.min(p.x,s.x),y:Math.min(p.y,s.y),w:Math.abs(p.x-s.x),h:Math.abs(p.y-s.y),shape:gap?'rectangle':newShape};latest.current=next;setDraft(next);}
+ function point(e:React.MouseEvent){const rect=stage.current!.getBoundingClientRect();return {x:clamp((e.clientX-rect.left)/rect.width*100),y:clamp((e.clientY-rect.top)/rect.height*100)};}
+ async function upload(file?:File){if(!file||uploading.current)return;const id=b.id;uploading.current=true;setBusy(true);setError('');try{const image=await uploadClassroomImage(file);if(!alive.current||currentBlock.current.id!==id)return;currentChange.current({...currentBlock.current,labelImage:image,...(gap?{imageGapMode:'type'}:{})} as Block);setUploadOpen(false);}catch(e){if(alive.current)setError((e as Error).message);}finally{uploading.current=false;if(alive.current)setBusy(false);}}
+ function begin(e:React.PointerEvent){
+  const target=e.target as Element;
+  if(bulkOpen||!b.labelImage||e.button!==0||!stage.current)return;
+  if(gap&&!target.closest('[data-gap-move]'))return;
+  e.preventDefault();
+  stage.current.focus();
+  const p=point(e);
+  start.current=p;
+  (gap?target:stage.current).setPointerCapture(e.pointerId);
+  const zoneId=target.closest('[data-gap-zone]')?.getAttribute('data-gap-zone');
+  const zone=zones.find(z=>z.id===zoneId);
+  gesture.current=zone?{zone,point:p,resize:!!target.closest('[data-gap-resize]')}:null;
+  latest.current=zone?{...zone}:{id:'',answer:'',x:p.x,y:p.y,w:0,h:0,shape:newShape};
+  setDraft(latest.current);
+ }
+ function update(e:React.PointerEvent){
+  if(!start.current)return;
+  const p=point(e),s=start.current,g=gesture.current;
+  let next:LabelZone;
+  if(g){
+   const z=g.zone,dx=p.x-g.point.x,dy=p.y-g.point.y;
+   if(gap)next={...z,...gapAnchor(z.x+z.w/2+dx,z.y+z.h/2+dy)};
+   else if(g.resize)next={...z,w:Math.max(1,Math.min(100-z.x,z.w+dx)),h:Math.max(1,Math.min(100-z.y,z.h+dy))};
+   else next={...z,x:Math.max(0,Math.min(100-z.w,z.x+dx)),y:Math.max(0,Math.min(100-z.h,z.y+dy))};
+  }else next={id:'',answer:'',x:Math.min(p.x,s.x),y:Math.min(p.y,s.y),w:Math.abs(p.x-s.x),h:Math.abs(p.y-s.y),shape:newShape};
+  latest.current=next;
+  setDraft(next);
+ }
  function finish(){const d=latest.current;if(d&&d.w>=1&&d.h>=1){if(gesture.current){patch({labelZones:zones.map(z=>z.id===d.id?{...z,x:d.x,y:d.y,w:d.w,h:d.h}:z)});}else{addZone(d);}}start.current=null;gesture.current=null;latest.current=null;setDraft(null);}
  return <div className="mb-image-label-editor" onPaste={e=>{if(uploadOpen)return;const file=Array.from(e.clipboardData.items).find(item=>item.kind==='file'&&item.type.startsWith('image/'))?.getAsFile();if(!file)return;e.preventDefault();e.stopPropagation();void upload(file);}}> 
-  {(!gap||b.imageGapMode==="drag")&&<ImageDistractorsEditor key={block.id} values={b.labelDistractors||[]} onChange={values=>patch(replaceDistractors(b,values))}/>}
+  {!gap&&<ImageDistractorsEditor key={block.id} values={b.labelDistractors||[]} onChange={values=>patch(replaceDistractors(b,values))}/>}
   {(b.labelImage||zones.length>0)&&<div className="mb-tf-buttons" role="group"><button type="button" aria-pressed={!bulkOpen} onClick={closeBulk}>{document.documentElement.lang.startsWith('ru')?'Ручной ввод':'Manual Input'}</button><button type="button" aria-pressed={bulkOpen} onClick={()=>{if(!bulkOpen){setBulkText('');setBulkOpen(true);}}}>{document.documentElement.lang.startsWith('ru')?'Массовый ввод':'Bulk Edit'}</button>{bulkOpen&&<AuthorHelp text={document.documentElement.lang.startsWith('ru')?'Вставьте новые ответы — по одному на строку. Переключитесь на ручной ввод, чтобы добавить зоны. Существующие зоны сохранятся.':'Paste new answers, one per line. Switch to Manual Input to add zones. Existing zones will be preserved.'}/>}</div>}
   {bulkOpen&&(b.labelImage||zones.length>0)&&<div style={{display:'grid',gap:8}}><textarea aria-label={document.documentElement.lang.startsWith('ru')?'Ответы — по одному на строку':'Answers · one per line'} placeholder={document.documentElement.lang.startsWith('ru')?'По одному ответу на строку':'One answer per line'} rows={6} value={bulkText} onChange={e=>setBulkText(e.target.value)}/><p className="mb-help" role="status">{bulkText.split(/\r?\n/).filter(x=>x.trim()).length} {document.documentElement.lang.startsWith('ru')?'новых зон':'new zones'}</p></div>}
   {!!b.labelPendingAnswers?.length&&<aside className="pp-required-media mb-pending-image-answers" aria-label={document.documentElement.lang==='ru'?'Ответы без зон':'Answers without zones'}>
@@ -90,13 +129,24 @@ export function ImageLabelingEditor({block,onChange,scope}:{block:Block;onChange
     </span>)}</div>
    </div>
   </aside>}
-  <RequiredMediaNotice block={block} target="label"/><div className="mb-image-label-toolbar"><button type="button" onClick={openUpload} disabled={busy}>{ui(b.labelImage?'Replace image':'Upload image')}</button>{b.labelImage&&<label style={{display:"inline-flex",alignItems:"center",gap:8}}>{t('imageLabels.width')} <input type="range" min={30} max={100} step={5} value={imageWidth(b)} onChange={e=>patch({labelImageWidth:Number(e.target.value)})} aria-label={t('imageLabels.width')}/><span>{imageWidth(b)}%</span></label>}{gap&&<label style={{display:"inline-flex",alignItems:"center",gap:8,whiteSpace:"nowrap",marginInlineStart:"auto"}}>Answer mode <select aria-label="Answer mode" value={b.imageGapMode||"type"} onChange={e=>patch({imageGapMode:e.target.value as "type"|"drag"})}><option value="type">Type in</option><option value="drag">Drag &amp; drop</option></select></label>}{!gap&&b.labelImage&&<label>{t('imageLabels.zoneShape')} <select aria-label="New zone shape" value={newShape} onChange={e=>setNewShape(e.target.value as 'rectangle'|'oval')}><option value="rectangle">{t('imageLabels.rectangle')}</option><option value="oval">{t('imageLabels.oval')}</option></select></label>}<AuthorHelp text={gap?(document.documentElement.lang.startsWith('ru')?'Нарисуйте прямоугольник поверх каждого пропуска. Перетаскивайте зону, чтобы переместить её, или потяните за угол, чтобы изменить размер.':'Draw a rectangle over each gap. Drag to move; drag the corner to resize.'):t('imageLabels.drawHint')}/></div>
+  <RequiredMediaNotice block={block} target="label"/><div className="mb-image-label-toolbar"><button type="button" onClick={openUpload} disabled={busy}>{ui(b.labelImage?'Replace image':'Upload image')}</button>{b.labelImage&&<label style={{display:"inline-flex",alignItems:"center",gap:8}}>{t('imageLabels.width')} <input type="range" min={30} max={100} step={5} value={imageWidth(b)} onChange={e=>patch({labelImageWidth:Number(e.target.value)})} aria-label={t('imageLabels.width')}/><span>{imageWidth(b)}%</span></label>}{!gap&&b.labelImage&&<label>{t('imageLabels.zoneShape')} <select aria-label="New zone shape" value={newShape} onChange={e=>setNewShape(e.target.value as 'rectangle'|'oval')}><option value="rectangle">{t('imageLabels.rectangle')}</option><option value="oval">{t('imageLabels.oval')}</option></select></label>}<AuthorHelp text={gap?t('imageGap.placeHint'):t('imageLabels.drawHint')}/></div>
   {error&&!uploadOpen&&<p role="alert">{error}</p>}
   {uploadOpen&&<ImageUpload maxFiles={1} busy={busy} error={error} onFiles={files=>void upload(files[0])} onClose={()=>{if(!busy)setUploadOpen(false);}}/>}
-  {!b.labelImage?<EmptyImagePicker single onClick={openUpload} disabled={busy}/>:<div ref={stage} className="mb-image-label-stage is-editing" style={{width:`${imageWidth(b)}%`,marginInline:"auto"}} tabIndex={0} aria-label="Paste image with Ctrl+V" onPointerDown={begin} onPointerMove={update} onPointerUp={finish} onPointerCancel={()=>{start.current=null;gesture.current=null;latest.current=null;setDraft(null);}}><Picture scope={scope} image={b.labelImage}/>{[...zones.filter(z=>!draft?.id||z.id!==draft.id),...(draft?[draft]:[])].map(z=><div key={z.id||'draft'} className="mb-image-label-zone" title={z.id?`${zones.findIndex(q=>q.id===z.id)+1}. ${z.answer}`:undefined} data-gap-zone={z.id||undefined} data-shape={gap?'rectangle':zoneShape(z)} style={{left:z.x+'%',top:z.y+'%',width:z.w+'%',height:z.h+'%',...(z.id?{pointerEvents:'auto' as const,cursor:'move',touchAction:'none'}:{})}}>{z.id?zones.findIndex(q=>q.id===z.id)+1:''}{z.id&&<span data-gap-resize style={{position:'absolute',right:-4,bottom:-4,width:10,height:10,background:'#7953a6',border:'1px solid white',cursor:'nwse-resize',touchAction:'none'}}/>}</div>)}</div>}
+  {!b.labelImage?<EmptyImagePicker single onClick={openUpload} disabled={busy}/>:<div ref={stage} className={'mb-image-label-stage is-editing'+(gap?' mb-image-gap-stage':'')} onClick={e=>{
+    if(!gap||bulkOpen||e.target!==e.currentTarget||!stage.current?.querySelector('img')?.offsetHeight)return;
+    const p=point(e);addZone(gapAnchor(p.x,p.y));
+   }} style={{width:`${imageWidth(b)}%`,marginInline:"auto"}} tabIndex={0} aria-label="Paste image with Ctrl+V" onPointerDown={begin} onPointerMove={update} onPointerUp={finish} onPointerCancel={()=>{start.current=null;gesture.current=null;latest.current=null;setDraft(null);}}><Picture scope={scope} image={b.labelImage}/>{gap?zones.map((zone,i)=>{
+    const z=draft?.id===zone.id?draft:zone;
+    return <div key={z.id} className="mb-image-gap-field" data-gap-zone={z.id} style={gapPosition(z)}>
+     <span data-gap-move title={t('imageGap.placeHint')}>{i+1}</span>
+     <input ref={el=>{if(el&&pendingAnswerFocus.current===z.id){pendingAnswerFocus.current=null;el.focus({preventScroll:true});}}}
+      aria-label={t('imageGap.field')+' '+(i+1)} value={z.answer} readOnly={bulkOpen} autoComplete="off"
+      onChange={e=>patch({labelZones:zones.map(q=>q.id===z.id?{...q,answer:e.target.value}:q)})}/>
+    </div>;
+   }):[...zones.filter(z=>!draft?.id||z.id!==draft.id),...(draft?[draft]:[])].map(z=><div key={z.id||'draft'} className="mb-image-label-zone" title={z.id?`${zones.findIndex(q=>q.id===z.id)+1}. ${z.answer}`:undefined} data-gap-zone={z.id||undefined} data-shape={zoneShape(z)} style={{left:z.x+'%',top:z.y+'%',width:z.w+'%',height:z.h+'%',...(z.id?{pointerEvents:'auto' as const,cursor:'move',touchAction:'none'}:{})}}>{z.id?zones.findIndex(q=>q.id===z.id)+1:''}{z.id&&<span data-gap-resize style={{position:'absolute',right:-4,bottom:-4,width:10,height:10,background:'#7953a6',border:'1px solid white',cursor:'nwse-resize',touchAction:'none'}}/>}</div>)}</div>}
   {/* Newest zone first in the editor only; retain source order and original zone numbers. */}
-  {!bulkOpen&&zones.map((z,i)=><div className="mb-image-label-zone-row" style={gap?{display:"grid",gridTemplateColumns:"24px minmax(0,1fr) auto",alignItems:"center",gap:8}:undefined} key={z.id}><span>{i+1}</span>{!gap&&<select aria-label={'Shape for zone '+(i+1)} value={zoneShape(z)} onChange={e=>patch({labelZones:zones.map(q=>q.id===z.id?{...q,shape:e.target.value as 'rectangle'|'oval'}:q)})}><option value="oval">Oval</option><option value="rectangle">Rectangle</option></select>}{!gap||b.imageGapMode==='drag'&&!z.answer.includes('|')?<ChoiceLabelEditor plainOnly label={'Answer for zone '+(i+1)} value={z.answer} html={formatOf(z,'bank',z.answer)} onChange={(value,html)=>patch({labelZones:zones.map(q=>q.id===z.id?zoneLabel(q,value,html):q)})} plainInput={<input ref={el=>{if(el&&pendingAnswerFocus.current===z.id){pendingAnswerFocus.current=null;el.focus({preventScroll:true});el.scrollIntoView({block:'nearest',inline:'nearest'});}}} style={gap?{width:"100%",minWidth:0}:undefined} aria-label={'Answer for zone '+(i+1)} placeholder={t('imageLabels.correctLabel')} value={z.answer} onChange={e=>patch({labelZones:zones.map(q=>q.id===z.id?zoneLabel(q,e.target.value):q)})}/>}/>:<input ref={el=>{if(el&&pendingAnswerFocus.current===z.id){pendingAnswerFocus.current=null;el.focus({preventScroll:true});el.scrollIntoView({block:'nearest',inline:'nearest'});}}} style={gap?{width:"100%",minWidth:0}:undefined} aria-label={'Answer for zone '+(i+1)} placeholder={t('imageLabels.correctLabel')} value={z.answer} onChange={e=>patch({labelZones:zones.map(q=>q.id===z.id?{...q,answer:e.target.value}:q)})}/>}<button type="button" onClick={()=>patch({labelZones:zones.filter(q=>q.id!==z.id)})}>{t('common.remove')}</button></div>).reverse()}
-  {!bulkOpen&&b.labelImage&&<button type="button" onClick={()=>addZone({x:35,y:35,w:25,h:20,shape:gap?'rectangle':newShape})}>+ {t('imageLabels.addZone')}</button>}
+  {!bulkOpen&&zones.map((z,i)=><div className="mb-image-label-zone-row" style={gap?{display:"grid",gridTemplateColumns:"24px minmax(0,1fr) auto",alignItems:"center",gap:8}:undefined} key={z.id}><span>{i+1}</span>{!gap&&<select aria-label={'Shape for zone '+(i+1)} value={zoneShape(z)} onChange={e=>patch({labelZones:zones.map(q=>q.id===z.id?{...q,shape:e.target.value as 'rectangle'|'oval'}:q)})}><option value="oval">Oval</option><option value="rectangle">Rectangle</option></select>}{!gap?<ChoiceLabelEditor plainOnly label={'Answer for zone '+(i+1)} value={z.answer} html={formatOf(z,'bank',z.answer)} onChange={(value,html)=>patch({labelZones:zones.map(q=>q.id===z.id?zoneLabel(q,value,html):q)})} plainInput={<input ref={el=>{if(el&&pendingAnswerFocus.current===z.id){pendingAnswerFocus.current=null;el.focus({preventScroll:true});el.scrollIntoView({block:'nearest',inline:'nearest'});}}} aria-label={'Answer for zone '+(i+1)} placeholder={t('imageLabels.correctLabel')} value={z.answer} onChange={e=>patch({labelZones:zones.map(q=>q.id===z.id?zoneLabel(q,e.target.value):q)})}/>}/>:<input style={{width:"100%",minWidth:0}} aria-label={'Answer for zone '+(i+1)} placeholder={t('imageLabels.correctLabel')} value={z.answer} onChange={e=>patch({labelZones:zones.map(q=>q.id===z.id?{...q,answer:e.target.value}:q)})}/>}<button type="button" onClick={()=>patch({labelZones:zones.filter(q=>q.id!==z.id)})}>{t('common.remove')}</button></div>).reverse()}
+  {!bulkOpen&&b.labelImage&&<button type="button" onClick={()=>addZone(gap?gapAnchor(50,50):{x:35,y:35,w:25,h:20,shape:newShape})}>+ {t('imageLabels.addZone')}</button>}
  </div>;
 }
 export function ImageLabelingPreview({block,scope,teacherHints=false}:{block:Block;scope:string;teacherHints?:boolean}){
@@ -167,26 +217,37 @@ export function ImageLabelingPreview({block,scope,teacherHints=false}:{block:Blo
 }
 
 export function ImageGapPreview({block,scope,teacherHints=false}:{block:Block;scope:string;teacherHints?:boolean}){
- const feedback=useDragFeedback();
  const submit=useAnswerIntent(block.id);
- const b=data(block),zones=b.labelZones||[],drag=b.imageGapMode==='drag';
- const bank=imageBank(b,true),words=bank.map(entry=>entry.text);
- const seed=useShuffleSeed(block.id);
- const [order]=useState(()=>seededShuffle(words.map((_,i)=>i),seed));
+ const b=data(block),zones=b.labelZones||[];
  const [answers,setAnswers]=useLiveAnswer<Record<string,string>>(block.id+':imageGapAnswers',{});
- const [placed,setPlaced]=useLiveAnswer<Record<string,number>>(block.id+':imageGapPlaced',{});
  const [checked,setChecked]=useLiveAnswer(block.id+':imageGapChecked',false);
- const gapChecked=useCheckedUnit(block.id,drag?'imageGapPlaced':'imageGapAnswers',checked);
- const [selected,setSelected]=useState<number|null>(null);
- const gapStage=useRef<HTMLDivElement>(null),[stageHeight,setStageHeight]=useState(0);
- useEffect(()=>{const el=gapStage.current;if(!el)return;const measure=()=>setStageHeight(el.getBoundingClientRect().height);measure();const observer=new ResizeObserver(measure);observer.observe(el);return()=>observer.disconnect();},[]);
+ const gapChecked=useCheckedUnit(block.id,'imageGapAnswers',checked);
+ // Recover previously placed words until a typed answer (including '') replaces them.
+ const [placed,setPlaced]=useLiveAnswer<Record<string,number>>(block.id+':imageGapPlaced',{});
+ const legacy=b.imageGapMode==='drag'&&Object.keys(placed).length?imageBank(b,true):[];
+ const value=(z:LabelZone)=>answers[z.id]??legacy[placed[z.id]]?.text??'';
  const norm=(s:string)=>s.trim().replace(/\s+/g,' ').toLocaleLowerCase();
- const value=(z:LabelZone)=>drag?words[placed[z.id]]||'':answers[z.id]||'';
  const correct=(z:LabelZone)=>!!value(z).trim()&&z.answer.split('|').some(a=>norm(a)===norm(value(z)));
- function put(id:string,i:number){if(!Number.isInteger(i)||i<0||i>=words.length)return;submit({kind:'place',field:'imageGapPlaced',item:id,value:i,exclusive:'value'},()=>setPlaced(old=>{const next={...old};for(const k of Object.keys(next))if(next[k]===i)delete next[k];next[id]=i;return next;}));setSelected(null);setChecked(false);}
- function remove(id:string){submit({kind:'remove',field:'imageGapPlaced',item:id,exclusive:'value'},()=>setPlaced(old=>{const next={...old};delete next[id];return next;}));setChecked(false);}
  return <div className="mb-image-label-preview">
- {drag&&<div className="mb-image-label-bank mb-drag-bank">{order.filter(i=>words[i]&&!Object.values(placed).includes(i)).map(i=><button key={i} type="button" draggable aria-pressed={selected===i} onDragStart={e=>{e.dataTransfer.setData('application/x-image-gap',String(i));feedback.native(e,words[i]||'');}} onDragEnd={feedback.clear} onClick={()=>setSelected(selected===i?null:i)}><ChoiceLabelText text={words[i]} html={bank[i]?.html}/></button>)}{words.length>0&&!order.some(i=>words[i]&&!Object.values(placed).includes(i))&&<span className="mb-drag-bank-empty">{t('sentence.allPlaced')}</span>}</div>}
- <div ref={gapStage} className="mb-image-label-stage" style={{width:`${imageWidth(b)}%`,marginInline:"auto"}}><Picture scope={scope} image={b.labelImage}/>{zones.map((z,i)=>{const style={position:'absolute' as const,left:z.x+'%',top:z.y+'%',width:z.w+'%',height:z.h+'%',minWidth:0,minHeight:0,boxSizing:'border-box' as const,padding:'0 2px',margin:0,outline:'none',lineHeight:1,boxShadow:'none',fontFamily:'inherit',textAlign:'center' as const,fontWeight:500,overflow:'hidden',border:'1px solid '+(gapChecked(z.id)?(correct(z)?'#26965B':'#D45656'):'#9277b5'),borderRadius:3,background:gapChecked(z.id)?(correct(z)?'#E6F7EC':'#FDECEC'):'#f8f5ff',color:gapChecked(z.id)?(correct(z)?'#17653A':'#9A2929'):'#30204b',fontSize:Math.max(1,Math.min(32,(stageHeight*z.h/100-2)*0.78)),zIndex:2};return drag?<button key={z.id} type="button" style={style} title={teacherHints?`${i+1}. ${z.answer}`:undefined} aria-label={'Gap '+(i+1)} onDragOver={e=>e.preventDefault()} onDrop={e=>{e.preventDefault();const raw=e.dataTransfer.getData('application/x-image-gap');if(raw)put(z.id,Number(raw));}} onClick={()=>selected!==null?put(z.id,selected):remove(z.id)}>{value(z)?<ChoiceLabelText text={value(z)} html={bank[placed[z.id]]?.html}/>: '…'}</button>:<input key={z.id} style={style} aria-label={'Gap '+(i+1)} title={teacherHints?`${i+1}. ${z.answer}`:undefined} value={value(z)} autoComplete="off" spellCheck={false} autoCorrect="off" autoCapitalize="off" onFocus={e=>{e.currentTarget.style.boxShadow="inset 0 0 0 1px #7953a6";}} onBlur={e=>{e.currentTarget.style.boxShadow="none";}} onChange={e=>{const v=e.target.value;submit({kind:'set',field:'imageGapAnswers',item:z.id,value:v},()=>setAnswers(old=>({...old,[z.id]:v})),true);setChecked(false);}}/>;})}</div>
- <div className="mb-image-label-actions" style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:12,marginTop:16}}><button type="button" className="mb-image-label-reset" onClick={()=>{submit({kind:'reset'},()=>{setAnswers({});setPlaced({});});setSelected(null);setChecked(false);}}>{t('common.reset')}</button><span role="status">{checked?zones.filter(correct).length+' / '+zones.length+' '+t('exercise.correctCount'):''}</span><button type="button" className="mb-image-label-check" onClick={()=>setChecked(true)}>{t('exercise.check')}</button></div></div>;
+  <div className="mb-image-label-stage mb-image-gap-stage" style={{width:imageWidth(b)+'%',marginInline:'auto'}}>
+   <Picture scope={scope} image={b.labelImage}/>
+   {zones.map((z,i)=><div key={z.id} className="mb-image-gap-field" style={gapPosition(z)}
+    data-result={gapChecked(z.id)?correct(z)?'correct':'incorrect':undefined}>
+    <input aria-label={t('imageGap.field')+' '+(i+1)} title={teacherHints?(i+1)+'. '+z.answer:undefined}
+     value={value(z)} autoComplete="off" spellCheck={false} autoCorrect="off" autoCapitalize="off"
+     onChange={e=>{
+      const v=e.target.value;
+      submit({kind:'set',field:'imageGapAnswers',item:z.id,value:v},()=>setAnswers(old=>({...old,[z.id]:v})),true);
+      setChecked(false);
+     }}/>
+    {teacherHints&&z.answer.trim()&&<span className="mb-image-label-answer" data-side={z.y+z.h/2<50?'below':'above'}
+     aria-label={t('exercise.correctAnswer')+' '+(i+1)+': '+z.answer}>{z.answer.split('|')[0].trim()}</span>}
+   </div>)}
+  </div>
+  <div className="mb-image-label-actions">
+   <button type="button" className="mb-image-label-reset" onClick={()=>{submit({kind:'reset'},()=>{setAnswers({});if(legacy.length)setPlaced({});});setChecked(false);}}>{t('common.reset')}</button>
+   <span className="mb-image-label-score" role="status">{checked?zones.filter(correct).length+' / '+zones.length+' '+t('exercise.correctCount'):''}</span>
+   <button type="button" className="mb-image-label-check" onClick={()=>setChecked(true)}>{t('exercise.check')}</button>
+  </div>
+ </div>;
 }

@@ -644,6 +644,8 @@
   "imageLabels.zoneShape": "New zone shape",
   "imageLabels.rectangle": "Rectangle",
   "imageLabels.oval": "Oval",
+  "imageGap.placeHint": "Click the image and type the answer. Separate alternatives with |. Drag the number to move the field.",
+  "imageGap.field": "Gap",
   "imageLabels.drawHint": "Draw a zone around each object. Drag to move; drag the corner to resize.",
   "imageLabels.correctLabel": "Correct label",
   "common.remove": "Remove",
