@@ -1255,7 +1255,7 @@ try{
   flushSync(()=>lion.dispatchEvent(new DragEvent('dragend',{bubbles:true,dataTransfer:transfer})));
   check(accepted&&gap(1).textContent==='lion','image gap drop failed with hints off');
   flushSync(()=>button('Check').click());
-  check(gap(1).style.borderColor==='rgb(38, 150, 91)'&&holder.querySelector('.mb-image-label-actions [role="status"]').textContent.includes('1 / 2'),'image gap check feedback missing with hints off');
+  check(gap(1).style.background==='transparent'&&gap(1).style.borderColor==='rgb(38, 150, 91)'&&holder.querySelector('.mb-image-label-actions [role="status"]').textContent.includes('1 / 2'),'image gap check must show feedback without hiding the image');
   render(true);
   flushSync(()=>bank.querySelector('button').click());
   flushSync(()=>gap(2).click());
