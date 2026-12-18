@@ -1239,13 +1239,14 @@ try{
  }
  const image={...base,id:'image',type:'text',choiceMode:'image_labeling',labelZones:[{id:'z1',answer:'lion',x:0,y:0,w:40,h:40},{id:'z2',answer:'wolf',x:40,y:20,w:40,h:40}]};
  {
-  const block={...image,id:'image-bank-persistence',choiceMode:'image_gap',imageGapMode:'drag'};
+  const block={...image,id:'image-bank-persistence',choiceMode:'image_gap',imageGapMode:'drag',labelZones:[{...image.labelZones[0],answer:'lion|big cat'},image.labelZones[1]]};
   const render=teacherHints=>mount(React.createElement(ImageGapPreview,{key:block.id,block,scope:'',teacherHints}));
   const gap=i=>holder.querySelector('button[aria-label="Gap '+i+'"]');
   render(false);
   check(gap(1).style.background==='transparent'&&gap(1).style.borderColor==='transparent'&&!gap(1).textContent,'image gap hides the image with hints off');
   render(true);
   check(gap(1).style.background==='rgba(248, 245, 255, 0.45)'&&gap(1).style.borderWidth==='1px'&&gap(1).style.borderColor==='rgb(146, 119, 181)','image gap hints must have a translucent fill and thin border');
+  check(gap(1).textContent==='lion'&&gap(2).textContent==='wolf','image gap hints must show each zone’s word from the bank');
   render(false);
   const bank=holder.querySelector('.mb-image-label-bank');
   const transfer=new DataTransfer(),lion=[...bank.querySelectorAll('button')].find(b=>b.textContent==='lion');
