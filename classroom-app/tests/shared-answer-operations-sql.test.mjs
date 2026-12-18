@@ -100,6 +100,12 @@ test('private #384 SQL transaction: atomic edits, receipts, replay, permissions 
  // database owner; the actual roles cannot call it until explicit activation.
  await db.exec(await readFile(new URL('../../legacy/supabase/migrations/20261204_snapshot_progress_completion_status.sql',import.meta.url),'utf8'));
  await db.exec(transportMigration);
+ await db.exec(await readFile(new URL('../../legacy/supabase/drafts/20261218_image_gap_typing.sql',import.meta.url),'utf8'));
+ const oldGap={id:'old',type:'text',choiceMode:'image_gap',imageGapMode:'drag',labelZones:[{id:'z',answer:'word'}]};
+ const validateGap=change=>db.query('SELECT public.pp384_validate_intent($1,$2)',[oldGap,{block:'old',kind:'set',field:'imageGapAnswers',item:'z',value:'word',...change}]);
+ await validateGap({});
+ await assert.rejects(validateGap({item:'unknown'}));
+ await assert.rejects(validateGap({value:2}));
  for(const role of ['anon','authenticated']){
   assert.equal(await query("SELECT has_function_privilege($1,'public.pp384_read_transport(uuid,uuid,uuid,uuid,uuid)','EXECUTE') AS value",[role]),false);
   assert.equal(await query("SELECT has_function_privilege($1,'public.pp384_send_transport(uuid,uuid,uuid,uuid,uuid,bigint,uuid,uuid,bigint,jsonb,uuid)','EXECUTE') AS value",[role]),false);
