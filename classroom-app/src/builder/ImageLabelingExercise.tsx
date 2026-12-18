@@ -234,6 +234,7 @@ export function ImageGapPreview({block,scope,teacherHints=false}:{block:Block;sc
    {zones.map((z,i)=><div key={z.id} className="mb-image-gap-field" style={gapPosition(z)}
     data-result={gapChecked(z.id)?correct(z)?'correct':'incorrect':undefined}>
     <input aria-label={t('imageGap.field')+' '+(i+1)} title={teacherHints?(i+1)+'. '+z.answer:undefined}
+     placeholder={teacherHints?z.answer.split('|')[0].trim():undefined}
      value={value(z)} autoComplete="off" spellCheck={false} autoCorrect="off" autoCapitalize="off"
      onChange={e=>{
       const v=e.target.value;

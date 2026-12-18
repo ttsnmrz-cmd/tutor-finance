@@ -1347,13 +1347,21 @@ try{
   flushSync(()=>stage.dispatchEvent(new MouseEvent('click',{bubbles:true,clientX:rect.left+rect.width*.2,clientY:rect.top+rect.height*.2})));
   check(holder.querySelector('.mb-image-label-placed strong')?.textContent==='lion','placed image label lost style');
   const drag={...saved,id:'styled-image-gap',choiceMode:'image_gap',imageGapMode:'drag',labelZones:[{...saved.labelZones[0],answer:'lion|big cat'},saved.labelZones[1]]};
-  mount(React.createElement(ImageGapPreview,{key:'styled-image-gap',block:drag,scope:''}));
+  const renderGapHints=teacherHints=>mount(React.createElement(ImageGapPreview,{key:'styled-image-gap',block:drag,scope:'',teacherHints}));
+  renderGapHints(false);
   const gapInput=holder.querySelector('.mb-image-label-stage input');
+  check(!gapInput.placeholder&&!gapInput.title,'image gap exposed a hidden answer');
+  renderGapHints(true);
+  check(gapInput.placeholder==='lion'&&!gapInput.value&&gapInput.title.includes('big cat'),'hint should show the first alternative without answering');
+  renderGapHints(false);
+  check(!gapInput.placeholder&&!gapInput.title,'image gap hint stayed visible');
   flushSync(()=>{Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(gapInput,' Big  Cat ');gapInput.dispatchEvent(new InputEvent('input',{bubbles:true}));});
   flushSync(()=>button('Check').click());
   check(holder.querySelector('.mb-image-label-actions [role="status"]').textContent.includes('1 / 2'),'formatted image gap graded incorrectly');
+  renderGapHints(true);
+  check(gapInput.value===' Big  Cat '&&holder.querySelector('.mb-image-label-actions [role="status"]').textContent.includes('1 / 2'),'hints changed the grade or answer');
   flushSync(()=>holder.querySelector('.mb-image-label-reset').click());
-  check(!gapInput.value,'image gap reset failed');
+  check(!gapInput.value&&gapInput.placeholder==='lion','image gap reset must preserve hints');
   mount(React.createElement(ImageGapPreview,{key:'styled-image-type',block:{...drag,imageGapMode:'type'},scope:''}));
   check(holder.querySelector('input[aria-label="Gap 1"]')&&!holder.querySelector('.mb-image-label-bank'),'typed image gap must remain a plain input');
  }
@@ -1375,6 +1383,7 @@ try{
     const expected=metrics(label);
     const block={...image,labelImage,id:'legacy-gap',choiceMode:'image_gap',imageGapMode:'drag',labelZones:[image.labelZones[0],{...image.labelZones[1],x:98,y:98,w:2,h:2}]};
     const field=await show(block,{'legacy-gap:imageGapPlaced':{z1:0,z2:1},'legacy-gap:imageGapAnswers':{z2:'edited'}},'.mb-image-gap-stage input');
+    check(!field.placeholder&&!field.title,'student image gap exposed hints');
     check(field.value==='lion'&&holder.querySelectorAll('.mb-image-gap-stage input')[1].value==='edited','lost historical or updated answers');
     check(field.getAttribute('aria-label')===(lang==='ru'?'Пропуск 1':'Gap 1'),'incorrect field locale');
     for(const theme of ['light','dark']){
