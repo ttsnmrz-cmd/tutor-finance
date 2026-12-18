@@ -1247,6 +1247,7 @@ try{
   render(true);
   check(gap(1).style.background==='rgba(248, 245, 255, 0.45)'&&gap(1).style.borderWidth==='1px'&&gap(1).style.borderColor==='rgb(146, 119, 181)','image gap hints must have a translucent fill and thin border');
   check(gap(1).textContent==='lion'&&gap(2).textContent==='wolf','image gap hints must show each zone’s word from the bank');
+  check(gap(1).style.fontSize==='12px'&&gap(1).style.fontWeight==='650'&&gap(1).style.lineHeight==='1.2','image gap drag text must match Image Labeling answer typography');
   render(false);
   const bank=holder.querySelector('.mb-image-label-bank');
   const transfer=new DataTransfer(),lion=[...bank.querySelectorAll('button')].find(b=>b.textContent==='lion');
