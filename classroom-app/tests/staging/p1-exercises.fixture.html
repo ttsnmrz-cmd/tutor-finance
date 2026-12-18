@@ -1350,18 +1350,19 @@ try{
   const renderGapHints=teacherHints=>mount(React.createElement(ImageGapPreview,{key:'styled-image-gap',block:drag,scope:'',teacherHints}));
   renderGapHints(false);
   const gapInput=holder.querySelector('.mb-image-label-stage input');
-  check(!gapInput.placeholder&&!gapInput.title,'image gap exposed a hidden answer');
+  const gapHint=()=>gapInput.parentElement.querySelector('.mb-image-label-answer');
+  check(!gapHint()&&!gapInput.title,'image gap exposed a hidden answer');
   renderGapHints(true);
-  check(gapInput.placeholder==='lion'&&!gapInput.value&&gapInput.title.includes('big cat'),'hint should show the first alternative without answering');
+  check(gapHint()?.textContent==='lion'&&!gapInput.value&&gapInput.title.includes('big cat'),'hint should show the first alternative without answering');
   renderGapHints(false);
-  check(!gapInput.placeholder&&!gapInput.title,'image gap hint stayed visible');
+  check(!gapHint()&&!gapInput.title,'image gap hint stayed visible');
   flushSync(()=>{Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(gapInput,' Big  Cat ');gapInput.dispatchEvent(new InputEvent('input',{bubbles:true}));});
   flushSync(()=>button('Check').click());
   check(holder.querySelector('.mb-image-label-actions [role="status"]').textContent.includes('1 / 2'),'formatted image gap graded incorrectly');
   renderGapHints(true);
   check(gapInput.value===' Big  Cat '&&holder.querySelector('.mb-image-label-actions [role="status"]').textContent.includes('1 / 2'),'hints changed the grade or answer');
   flushSync(()=>holder.querySelector('.mb-image-label-reset').click());
-  check(!gapInput.value&&gapInput.placeholder==='lion','image gap reset must preserve hints');
+  check(!gapInput.value&&gapHint()?.textContent==='lion','image gap reset must preserve hints');
   mount(React.createElement(ImageGapPreview,{key:'styled-image-type',block:{...drag,imageGapMode:'type'},scope:''}));
   check(holder.querySelector('input[aria-label="Gap 1"]')&&!holder.querySelector('.mb-image-label-bank'),'typed image gap must remain a plain input');
  }
@@ -1383,7 +1384,7 @@ try{
     const expected=metrics(label);
     const block={...image,labelImage,id:'legacy-gap',choiceMode:'image_gap',imageGapMode:'drag',labelZones:[image.labelZones[0],{...image.labelZones[1],x:98,y:98,w:2,h:2}]};
     const field=await show(block,{'legacy-gap:imageGapPlaced':{z1:0,z2:1},'legacy-gap:imageGapAnswers':{z2:'edited'}},'.mb-image-gap-stage input');
-    check(!field.placeholder&&!field.title,'student image gap exposed hints');
+    check(!field.placeholder&&!field.title&&!holder.querySelector('.mb-image-label-answer'),'student image gap exposed hints');
     check(field.value==='lion'&&holder.querySelectorAll('.mb-image-gap-stage input')[1].value==='edited','lost historical or updated answers');
     check(field.getAttribute('aria-label')===(lang==='ru'?'Пропуск 1':'Gap 1'),'incorrect field locale');
     for(const theme of ['light','dark']){
@@ -1399,6 +1400,53 @@ try{
      }
     }
    }
+  // Match the teacher portal scope: its --card token can be unset in dark mode.
+  const contrast=(el,backdrop)=>{
+   const ctx=document.createElement('canvas').getContext('2d');
+   const luminance=color=>{
+    ctx.fillStyle=backdrop;ctx.fillRect(0,0,1,1);
+    ctx.fillStyle=color;ctx.fillRect(0,0,1,1);
+    const [r,g,b]=Array.from(ctx.getImageData(0,0,1,1).data,x=>x/255).map(x=>x<=.04045?x/12.92:((x+.055)/1.055)**2.4);
+    return .2126*r+.7152*g+.0722*b;
+   };
+   const fg=luminance(getComputedStyle(el).color),bg=luminance(getComputedStyle(el.matches('input')?el.parentElement:el).backgroundColor);
+   return (Math.max(fg,bg)+.05)/(Math.min(fg,bg)+.05);
+  };
+  const teacherBlock={...image,labelImage,id:'teacher-photo',choiceMode:'image_gap',labelImageWidth:100,
+   labelZones:[{id:'top',answer:'cat',x:0,y:0,w:1,h:1},{id:'bottom',answer:'monkey|ape',x:49,y:96,w:1,h:1}]};
+  holder.style.width='960px';
+  mount(React.createElement('div',{id:'teacher-app'},React.createElement('div',{id:'classroom-materials-root'},
+   React.createElement(ExercisePreview,{plan:plan(teacherBlock),selected:teacherBlock.id,scopeKey:'gap-teacher',onBack:()=>{}}))));
+  await waitFor(()=>holder.querySelector('.mb-image-gap-stage img')?.naturalWidth,'teacher image not loaded');
+  const inputs=[...holder.querySelectorAll('.mb-image-gap-field input')],answer=inputs[1];
+  const hints=holder.querySelector('.mb-teacher-hints-toggle input');
+  if(!hints.checked)flushSync(()=>hints.click());
+  const badge=()=>answer.parentElement.querySelector('.mb-image-label-answer');
+  document.documentElement.dataset.theme='dark';
+  check(contrast(answer,'white')>=4.5,'low dark gap contrast: '+getComputedStyle(answer).color+' / '+getComputedStyle(answer.parentElement).backgroundColor);
+  check(badge()?.textContent==='monkey'&&!answer.value,'expected separate teacher label before typing');
+  flushSync(()=>{answer.focus();Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(answer,'ape');answer.dispatchEvent(new InputEvent('input',{bubbles:true}));});
+  check(badge()?.textContent==='monkey'&&answer.value==='ape','typing obscured teacher answer');
+  for(const theme of ['dark','light']){
+   document.documentElement.dataset.theme=theme;
+   for(const width of [960,360]){
+    const picture=answer.closest('.mb-image-gap-stage');
+    picture.style.maxWidth=width+'px';
+    const stage=picture.getBoundingClientRect();
+    for(const input of inputs){
+     const label=input.parentElement.querySelector('.mb-image-label-answer');
+     const box=input.getBoundingClientRect(),hint=label.getBoundingClientRect();
+     check(hint.width>0&&hint.top>=stage.top-1&&hint.bottom<=stage.bottom+1&&(hint.bottom<=box.top||hint.top>=box.bottom),'clipped or overlapping teacher hint '+theme+' '+width);
+     for(const bg of ['white','black'])check(contrast(input,bg)>=4.5&&contrast(label,bg)>=4.5,'image gap contrast '+theme+' '+width);
+    }
+   }
+  }
+  flushSync(()=>hints.click());
+  check(!badge()&&!answer.title&&answer.value==='ape','hiding hints must keep the typed answer');
+  flushSync(()=>holder.querySelector('.mb-image-label-check').click());
+  check(inputs.every(input=>contrast(input,'white')>=4.5),'checked answer contrast');
+  flushSync(()=>hints.click());
+  check(badge()?.textContent==='monkey'&&answer.value==='ape','checked answer must keep the teacher hint');
   }finally{
    holder.style.removeProperty('width');sheet.remove();setLanguage('en');
    if(priorTheme===null)document.documentElement.removeAttribute('data-theme');else document.documentElement.dataset.theme=priorTheme;

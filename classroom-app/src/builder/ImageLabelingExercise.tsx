@@ -234,13 +234,14 @@ export function ImageGapPreview({block,scope,teacherHints=false}:{block:Block;sc
    {zones.map((z,i)=><div key={z.id} className="mb-image-gap-field" style={gapPosition(z)}
     data-result={gapChecked(z.id)?correct(z)?'correct':'incorrect':undefined}>
     <input aria-label={t('imageGap.field')+' '+(i+1)} title={teacherHints?(i+1)+'. '+z.answer:undefined}
-     placeholder={teacherHints?z.answer.split('|')[0].trim():undefined}
      value={value(z)} autoComplete="off" spellCheck={false} autoCorrect="off" autoCapitalize="off"
      onChange={e=>{
       const v=e.target.value;
       submit({kind:'set',field:'imageGapAnswers',item:z.id,value:v},()=>setAnswers(old=>({...old,[z.id]:v})),true);
       setChecked(false);
      }}/>
+    {teacherHints&&z.answer.trim()&&<span className="mb-image-label-answer" data-side={z.y+z.h/2<50?'below':'above'}
+     aria-label={t('exercise.correctAnswer')+' '+(i+1)+': '+z.answer}>{z.answer.split('|')[0].trim()}</span>}
    </div>)}
   </div>
   <div className="mb-image-label-actions">

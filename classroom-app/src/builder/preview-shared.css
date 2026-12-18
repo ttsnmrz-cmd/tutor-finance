@@ -724,6 +724,17 @@ dialog.pp-finish-lesson-loader::backdrop{background:rgba(20,16,30,.48);}
  box-sizing:border-box;min-width:0;width:100%;height:100%;min-height:0;margin:0;padding:0 4px;
  border:0;background:transparent;color:inherit;font:inherit;text-align:center;outline:none;box-shadow:none;
 }
-.mb-image-gap-field>input::placeholder{color:inherit;opacity:.8;font-style:italic}
+/* In the embedded preview --card can resolve to an unset portal variable. */
+html[data-theme="dark"] .mb-image-gap-field:not([data-result]){
+ background:color-mix(in srgb,var(--pp-dark-surface,var(--card,#2d2637)) 88%,transparent);
+ color:var(--pp-dark-text,var(--ink,#f0eafa));
+}
+.mb-builder .mb-image-gap-stage .mb-image-gap-field>.mb-image-label-answer{
+ left:0;top:auto;bottom:calc(100% + 3px);transform:none;box-sizing:border-box;
+ width:max-content;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+.mb-builder .mb-image-gap-stage .mb-image-gap-field>.mb-image-label-answer[data-side=below]{
+ top:calc(100% + 3px);bottom:auto;
+}
 .mb-image-gap-field[data-result=correct]{background:#E6F7EC;border-color:#26965B;color:#17653A}
 .mb-image-gap-field[data-result=incorrect]{background:#FDECEC;border-color:#D45656;color:#9A2929}
