@@ -194,6 +194,41 @@ test('private note projection protects legacy, snapshot, secure and homework pra
  await db.exec('SET ROLE anon');verify(await live());await db.exec('RESET ROLE');
  assert.deepEqual(await value('SELECT body AS value FROM live_material_snapshots WHERE id=$1',[snapshot]),fixture);
  assert.deepEqual(await value('SELECT material_snapshot AS value FROM homework_assignments WHERE id=$1',[assignment]),fixture);
+
+ await t.test('grades typed gaps in an existing assigned snapshot without exposing keys or losing answers',async()=>{
+  const keys=['Do','does',"doesn't",'Does','do',"don't"];
+  const questions={
+   id:'questions',type:'gaps',choiceMode:'typed',title:'Questions — Complete the dialogue',
+   content:'____ you like tea? What ____ Mia drink? She ____ like tea. ____ she drink coffee? What ____ you drink? I ____ drink coffee.',
+   items:keys.map((expected,index)=>({expected,prompt:'Question '+(index+1),gapSize:'short',editorFormatting:{expected:{plain:expected,html:expected}}}))
+  };
+  const control={id:'control',type:'gaps',choiceMode:'typed',content:'We meet ____ school. We go ____ class.',items:[{prompt:'at',expected:'at'},{prompt:'to'}]};
+  const assigned={...fixture,blocks:[questions,control]};
+  const savedAnswers={'questions:answers':{'0':'Do','1':'does','2':'doesn’t','3':'Does','4':'do','5':''}};
+  await db.query('UPDATE homework_assignments SET material_snapshot=$1,answers=$2 WHERE id=$3',[assigned,savedAnswers,assignment]);
+  // The teacher can edit a key after assigning. The grader must retain the assigned one.
+  await db.query('UPDATE teaching_lesson_plans SET body=$1 WHERE id=$2',[
+   {...assigned,blocks:[{...questions,items:[{...questions.items[0],expected:'changed'},...questions.items.slice(1)]},control]},plan
+  ]);
+  const grade=(answers,block='questions',access=token)=>value('SELECT check_secure_student_homework($1,$2,$3,$4) AS value',[access,assignment,block,answers]);
+  await assert.rejects(grade(savedAnswers['questions:answers']),/Unsupported homework exercise/);
+  const patch=await readSql('20261218_homework_typed_gap_grading.sql');
+  await db.exec(patch);
+  await db.exec(patch);
+  await db.exec('SET ROLE anon');
+  const projection=await value('SELECT get_secure_student_homework_practice_material($1,$2) AS value',[token,assignment]);
+  assert.deepEqual(projection.answers,savedAnswers);
+  assert.deepEqual(projection.plan.blocks.map(b=>b.items),[keys.map(()=>({gapSize:'short'})),[{},{}]]);
+  const correct={'0':'correct','1':'correct','2':'correct','3':'correct','4':'correct','5':'empty'};
+  assert.deepEqual(await grade(savedAnswers['questions:answers']),correct);
+  assert.deepEqual(await grade({...savedAnswers['questions:answers'],'0':' do. ','2':"doesn't",'5':'wrong'}),{...correct,'5':'incorrect'});
+  assert.deepEqual(await grade({'0':'at','1':'to'},'control'),{'0':'correct','1':'correct'});
+  assert.deepEqual(await grade(savedAnswers['questions:answers']),correct);
+  await assert.rejects(grade({},'questions',otherToken),{code:'42501'});
+  await db.exec('RESET ROLE');
+  assert.deepEqual(await value('SELECT material_snapshot AS value FROM homework_assignments WHERE id=$1',[assignment]),assigned);
+  assert.deepEqual(await value('SELECT answers AS value FROM homework_assignments WHERE id=$1',[assignment]),savedAnswers);
+ });
 });
 
 test('live additions keep immutable revisions, stable progress, conditional privacy and group isolation',async t=>{
