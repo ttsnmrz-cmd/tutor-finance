@@ -108,7 +108,7 @@
   "diagnostic.chooseStudent": "Wybierz ucznia",
   "diagnostic.assign": "Przypisz test",
   "diagnostic.discard": "Odrzucić niezapisane zmiany?",
-  "diagnostic.backToMaterials": "Wróć do testów diagnostycznych",
+  "diagnostic.backToMaterials": "Do listy testów",
   "diagnostic.saved": "Zapisano test",
   "diagnostic.save": "Zapisz test",
   "diagnostic.export": "Pobierz JSON",
@@ -1037,5 +1037,10 @@
   "vocabulary.otherMeanings": "Inne znaczenia",
   "vocabulary.translationNotFound": "Nie znaleziono tłumaczenia. Dodaj własne znaczenie.",
   "diagnostic.hideCompleted": "Ukryj ukończone",
-  "diagnostic.noUnfinishedTests": "Brak nieukończonych testów."
+  "diagnostic.noUnfinishedTests": "Brak nieukończonych testów.",
+  "diagnostic.testSettings": "Ustawienia testu",
+  "diagnostic.topicDetails": "Przykład i źródło",
+  "diagnostic.studentSaveProgress": "Zapisz postępy",
+  "diagnostic.studentRetakeConfirm": "Zacząć od nowa z pustymi odpowiedziami? Poprzednie wyniki pozostaną w historii. Jeśli ponowna próba już trwa, otworzy się jej zapisany postęp.",
+  "diagnostic.studentRetakeStart": "Zacznij od nowa"
 }

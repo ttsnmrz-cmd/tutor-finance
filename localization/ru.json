@@ -108,7 +108,7 @@
   "diagnostic.chooseStudent": "Выберите ученика",
   "diagnostic.assign": "Назначить тест",
   "diagnostic.discard": "Отменить несохранённые изменения?",
-  "diagnostic.backToMaterials": "К списку диагностических тестов",
+  "diagnostic.backToMaterials": "К списку тестов",
   "diagnostic.saved": "Тест сохранён",
   "diagnostic.save": "Сохранить тест",
   "diagnostic.export": "Скачать JSON",
@@ -1037,5 +1037,10 @@
   "vocabulary.otherMeanings": "Другие значения",
   "vocabulary.translationNotFound": "Перевод не найден. Добавьте своё значение.",
   "diagnostic.hideCompleted": "Спрятать пройденные",
-  "diagnostic.noUnfinishedTests": "Нет незавершённых тестов."
+  "diagnostic.noUnfinishedTests": "Нет незавершённых тестов.",
+  "diagnostic.testSettings": "Настройки теста",
+  "diagnostic.topicDetails": "Пример и источник",
+  "diagnostic.studentSaveProgress": "Сохранить прогресс",
+  "diagnostic.studentRetakeConfirm": "Начать заново с пустыми ответами? Предыдущие результаты останутся в истории. Если повторная попытка уже начата, откроется её сохранённый прогресс.",
+  "diagnostic.studentRetakeStart": "Начать заново"
 }

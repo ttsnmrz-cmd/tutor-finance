@@ -49,7 +49,7 @@ export function StudentTests({client,token,storageKey,resumeId,onClose}:Props){
  const [error,setError]=useState<Action|null>(null);
  const [savedConfirmed,setSavedConfirmed]=useState(false);
  const [conflict,setConflict]=useState(false);
- const [confirm,setConfirm]=useState(false);
+ const [confirm,setConfirm]=useState<'submit'|'retake'|null>(null);
  const [flaggedAttempt,setFlaggedAttempt]=useState<string|null>(null);
  const live=useRef({attempt,draft});
  const operation=useRef<Action|null>(null);
@@ -58,6 +58,7 @@ export function StudentTests({client,token,storageKey,resumeId,onClose}:Props){
  const body=useRef<HTMLDivElement>(null);
  const confirmation=useRef<HTMLDialogElement>(null);
  const submitButton=useRef<HTMLButtonElement>(null);
+ const retakeButton=useRef<HTMLButtonElement>(null);
  const failedAction=useRef<()=>void>(()=>{});
 
  function replace(nextAttempt:OpenAttempt|null,nextDraft:Draft|null){
@@ -164,9 +165,10 @@ export function StudentTests({client,token,storageKey,resumeId,onClose}:Props){
  },[attempt?.id]);
 
  function cancelConfirmation(){
-  setConfirm(false);
-  if(error==='submit')setError(null);
-  requestAnimationFrame(()=>submitButton.current?.focus());
+  const target=confirm==='retake'?retakeButton:submitButton;
+  setConfirm(null);
+  if(error==='submit'||error==='retry')setError(null);
+  requestAnimationFrame(()=>target.current?.focus());
  }
 
  async function checkpoint(final:boolean){
@@ -181,7 +183,7 @@ export function StudentTests({client,token,storageKey,resumeId,onClose}:Props){
    }catch(cause){
     if((cause as {code?:string}).code!=='PT409')throw cause;
     receive(await rpc<OpenAttempt>('open',current.id),live.current.draft);
-    if(alive.current)setConfirm(false);
+    if(alive.current)setConfirm(null);
     return;
    }
    if(!alive.current)return;
@@ -190,7 +192,7 @@ export function StudentTests({client,token,storageKey,resumeId,onClose}:Props){
    replace(updated,editable(updated)?{...latest,revision:result.revision,pending:undefined}:null);
    if(!final)setSavedConfirmed(true);
    setRows(items=>items?.map(item=>item.id===updated.id?{...item,status:updated.status,stats:updated.stats}:item)??null);
-   if(final)setConfirm(false);
+   if(final)setConfirm(null);
   });
  }
  const dirty=editable(attempt)&&!!draft&&!sameAnswers(draft.answers,attempt?.answers??{});
@@ -208,15 +210,31 @@ export function StudentTests({client,token,storageKey,resumeId,onClose}:Props){
    if(!saved&&current&&!remember(storageKey,':draft:'+current.id,JSON.stringify(current)))return;
   }
   if(!alive.current)return;
+  if(close){remember(storageKey,':open',null);onClose();return;}
+  await returnToList();
+ }
+ async function returnToList(){
   remember(storageKey,':open',null);
-  if(close){onClose();return;}
   live.current={attempt:null,draft:null};
   setAttempt(null);
   setDraft(null);
   setConflict(false);
-  setConfirm(false);
+  setConfirm(null);
   setError(null);
   await list();
+ }
+ async function saveProgress(){
+  if(operation.current||conflict)return;
+  const {attempt:current,draft:working}=live.current;
+  if(!current||!working||!editable(current))return;
+  if(!sameAnswers(working.answers,current.answers??{})){
+   if(!await checkpoint(false))return;
+  }
+  // Do not leave after a conflict or if another answer was entered during saving.
+  const latest=live.current;
+  if(!alive.current||latest.attempt?.id!==current.id||!latest.draft||
+    !sameAnswers(latest.draft.answers,latest.attempt.answers??{}))return;
+  await returnToList();
  }
  function navigate(question:string){
   const {attempt:row,draft:current}=live.current;
@@ -240,7 +258,10 @@ export function StudentTests({client,token,storageKey,resumeId,onClose}:Props){
  function retake(id:string){
   return perform('retry',async()=>{
    const result=await rpc<{id:string}>('retry',id);
-   if(alive.current)receive(await rpc<OpenAttempt>('open',result.id),readDraft(storageKey,result.id));
+   if(alive.current){
+    receive(await rpc<OpenAttempt>('open',result.id),readDraft(storageKey,result.id));
+    setConfirm(null);
+   }
   });
  }
 
@@ -257,7 +278,11 @@ export function StudentTests({client,token,storageKey,resumeId,onClose}:Props){
   </span>;
  }
  // Keep source numbers in data; remove only the repeated exercise prefix in the student view.
- const displayNumber=(number:string)=>selected?.number&&number.startsWith(selected.number+'.')&&number.length>selected.number.length+1?number.slice(selected.number.length+1):number;
+ const displayNumber=(number:string)=>{
+  const prefix=selected?.number.replace(/\.+$/,'');
+  const label=prefix&&number.startsWith(prefix+'.')&&number.length>prefix.length+1?number.slice(prefix.length+1):number;
+  return label.trim().replace(/\.+$/,'')+'.';
+ };
  function gapText(prompt:string,units:Unit[],number?:string){
   return <p className="mb-typed-gap-text pp-tests-inline-gaps">{number&&<span className="pp-tests-number">{displayNumber(number)} </span>}
    <FormattedText text={prompt} gaps renderGap={index=>{
@@ -303,9 +328,9 @@ export function StudentTests({client,token,storageKey,resumeId,onClose}:Props){
  const orderedRows=rows?.slice().sort((a,b)=>Number(finished(a))-Number(finished(b))||rowDate(b).localeCompare(rowDate(a)));
  const saveStatus=busy==='save'?'diagnostic.studentSaving':!dirty&&!busy&&!error&&!conflict&&savedConfirmed?'diagnostic.studentSaved':null;
  return <section className="pp-student-tests" data-view={view}>
-  <header className="pp-tests-heading" inert={confirm}>
+  <header className="pp-tests-heading" inert={!!confirm}>
    <div className="pp-tests-row pp-tests-heading-actions">
-    {attempt?.status==='completed'&&<button type="button" className="pp-student-return pp-tests-retake" disabled={!!busy} onClick={()=>void retake(attempt.id)}>{t('diagnostic.studentRetake')} <span aria-hidden="true">↻</span></button>}
+    {attempt?.status==='completed'&&<button type="button" className="pp-student-return pp-tests-retake" ref={retakeButton} disabled={!canLeave} onClick={()=>setConfirm('retake')}>{t('diagnostic.studentRetake')} <span aria-hidden="true">↻</span></button>}
     {attempt&&<button type="button" className="pp-student-return" disabled={!canLeave} onClick={()=>void leave(false)}>‹ {t('diagnostic.studentBack')}</button>}
     <button type="button" data-tests-close className="pp-student-return pp-tests-close" aria-label={t('guide.closeLabel')} disabled={!canLeave} onClick={()=>void leave(true)}>×</button>
    </div>
@@ -323,7 +348,7 @@ export function StudentTests({client,token,storageKey,resumeId,onClose}:Props){
     <NavigationArrow direction="next" disabled={activeIndex>=exercises.length-1||conflict} onClick={()=>navigate(exercises[activeIndex+1].id)}/>
    </nav>}
   </header>
-  <div className="pp-tests-body" ref={body} inert={confirm}>
+  <div className="pp-tests-body" ref={body} inert={!!confirm}>
   {busy&&busy!=='save'&&busy!=='submit'&&<p role="status">{t('common.working')}</p>}
   {error&&error!=='submit'&&<div className="pp-tests-row">
    <p role="alert">{t(error==='save'?'diagnostic.studentSaveFailed':'diagnostic.studentFailed')}</p>
@@ -362,8 +387,11 @@ export function StudentTests({client,token,storageKey,resumeId,onClose}:Props){
     </>}
   </fieldset>}
   </div>
-  {selected&&view==='exercise'&&<footer className="pp-tests-row pp-tests-footer" inert={confirm||conflict}>
-   {!confirm&&<button type="button" className="pp-student-join" ref={submitButton} disabled={!!busy} onClick={()=>{setFlaggedAttempt(attempt?.id??null);setConfirm(true);}}>{t('diagnostic.studentSubmit')}</button>}
+  {selected&&view==='exercise'&&<footer className="pp-tests-row pp-tests-footer" inert={!!confirm||conflict}>
+   {!confirm&&<>
+    <button type="button" className="pp-student-return pp-tests-save-progress" disabled={!!busy} onClick={()=>void saveProgress()}>{t('diagnostic.studentSaveProgress')}</button>
+    <button type="button" className="pp-student-join" ref={submitButton} disabled={!!busy} onClick={()=>{setFlaggedAttempt(attempt?.id??null);setConfirm('submit');}}>{t('diagnostic.studentSubmit')}</button>
+   </>}
   </footer>}
   {confirm&&<dialog ref={confirmation} className="pp-tests-confirm" aria-labelledby="pp-tests-confirm-title" aria-describedby="pp-tests-confirm-text"
    onKeyDown={event=>{
@@ -373,16 +401,16 @@ export function StudentTests({client,token,storageKey,resumeId,onClose}:Props){
     if(!operation.current)cancelConfirmation();
    }}
    onCancel={event=>{event.preventDefault();event.stopPropagation();if(!operation.current)cancelConfirmation();}}>
-   <h3 id="pp-tests-confirm-title">{t('diagnostic.studentSubmitTitle')}</h3>
-   <p id="pp-tests-confirm-text">{t('diagnostic.studentConfirm')}</p>
-   {total>filled&&<div className="pp-tests-omissions" role="status">
+   <h3 id="pp-tests-confirm-title">{t(confirm==='retake'?'diagnostic.studentRetake':'diagnostic.studentSubmitTitle')}</h3>
+   <p id="pp-tests-confirm-text">{t(confirm==='retake'?'diagnostic.studentRetakeConfirm':'diagnostic.studentConfirm')}</p>
+   {confirm==='submit'&&total>filled&&<div className="pp-tests-omissions" role="status">
     <strong>{t('diagnostic.studentUnanswered')}: {total-filled}</strong>
     <ul>{omissions.map(group=><li key={group.number}>{t('diagnostic.exercise')} {group.number}: {group.units.map(unit=>unit.number).join(', ')}</li>)}</ul>
    </div>}
-   {error==='submit'&&<p role="alert">{t('diagnostic.studentFailed')}</p>}
+   {(error==='submit'||error==='retry')&&<p role="alert">{t('diagnostic.studentFailed')}</p>}
    <div className="pp-tests-row">
-    <button type="button" className="pp-student-return" data-tests-cancel-confirm disabled={!!busy} onClick={cancelConfirmation}>{t('diagnostic.studentReturnToTest')}</button>
-    <button type="button" className="pp-student-join" disabled={!!busy} onClick={()=>void checkpoint(true)}>{t('diagnostic.confirmSubmit')}</button>
+    <button type="button" className="pp-student-return" data-tests-cancel-confirm disabled={!!busy} onClick={cancelConfirmation}>{t(confirm==='retake'?'common.cancel':'diagnostic.studentReturnToTest')}</button>
+    <button type="button" className="pp-student-join" disabled={!!busy} onClick={()=>{if(confirm==='retake'&&attempt)void retake(attempt.id);else void checkpoint(true);}}>{t(confirm==='retake'?'diagnostic.studentRetakeStart':'diagnostic.confirmSubmit')}</button>
    </div>
   </dialog>}
  </section>;

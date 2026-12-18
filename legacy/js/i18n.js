@@ -111,7 +111,7 @@
       "diagnostic.chooseStudent": "Choose a student",
       "diagnostic.assign": "Assign test",
       "diagnostic.discard": "Discard unsaved changes?",
-      "diagnostic.backToMaterials": "Back to diagnostic tests",
+      "diagnostic.backToMaterials": "Back to tests",
       "diagnostic.saved": "Test saved",
       "diagnostic.save": "Save test",
       "diagnostic.export": "Download JSON",
@@ -1040,7 +1040,12 @@
       "vocabulary.otherMeanings": "Other meanings",
       "vocabulary.translationNotFound": "Translation not found. Add your own meaning.",
       "diagnostic.hideCompleted": "Hide completed",
-      "diagnostic.noUnfinishedTests": "No unfinished tests."
+      "diagnostic.noUnfinishedTests": "No unfinished tests.",
+      "diagnostic.testSettings": "Test settings",
+      "diagnostic.topicDetails": "Example and source",
+      "diagnostic.studentSaveProgress": "Save progress",
+      "diagnostic.studentRetakeConfirm": "Start again with empty answers? Previous results stay in your history. If a repeat attempt is already underway, its saved progress will open.",
+      "diagnostic.studentRetakeStart": "Start again"
     },
     "ru": {
       "diagnostic.allDirections": "Все направления",
@@ -1152,7 +1157,7 @@
       "diagnostic.chooseStudent": "Выберите ученика",
       "diagnostic.assign": "Назначить тест",
       "diagnostic.discard": "Отменить несохранённые изменения?",
-      "diagnostic.backToMaterials": "К списку диагностических тестов",
+      "diagnostic.backToMaterials": "К списку тестов",
       "diagnostic.saved": "Тест сохранён",
       "diagnostic.save": "Сохранить тест",
       "diagnostic.export": "Скачать JSON",
@@ -2081,7 +2086,12 @@
       "vocabulary.otherMeanings": "Другие значения",
       "vocabulary.translationNotFound": "Перевод не найден. Добавьте своё значение.",
       "diagnostic.hideCompleted": "Спрятать пройденные",
-      "diagnostic.noUnfinishedTests": "Нет незавершённых тестов."
+      "diagnostic.noUnfinishedTests": "Нет незавершённых тестов.",
+      "diagnostic.testSettings": "Настройки теста",
+      "diagnostic.topicDetails": "Пример и источник",
+      "diagnostic.studentSaveProgress": "Сохранить прогресс",
+      "diagnostic.studentRetakeConfirm": "Начать заново с пустыми ответами? Предыдущие результаты останутся в истории. Если повторная попытка уже начата, откроется её сохранённый прогресс.",
+      "diagnostic.studentRetakeStart": "Начать заново"
     },
     "pl": {
       "diagnostic.allDirections": "Wszystkie obszary",
@@ -2193,7 +2203,7 @@
       "diagnostic.chooseStudent": "Wybierz ucznia",
       "diagnostic.assign": "Przypisz test",
       "diagnostic.discard": "Odrzucić niezapisane zmiany?",
-      "diagnostic.backToMaterials": "Wróć do testów diagnostycznych",
+      "diagnostic.backToMaterials": "Do listy testów",
       "diagnostic.saved": "Zapisano test",
       "diagnostic.save": "Zapisz test",
       "diagnostic.export": "Pobierz JSON",
@@ -3122,7 +3132,12 @@
       "vocabulary.otherMeanings": "Inne znaczenia",
       "vocabulary.translationNotFound": "Nie znaleziono tłumaczenia. Dodaj własne znaczenie.",
       "diagnostic.hideCompleted": "Ukryj ukończone",
-      "diagnostic.noUnfinishedTests": "Brak nieukończonych testów."
+      "diagnostic.noUnfinishedTests": "Brak nieukończonych testów.",
+      "diagnostic.testSettings": "Ustawienia testu",
+      "diagnostic.topicDetails": "Przykład i źródło",
+      "diagnostic.studentSaveProgress": "Zapisz postępy",
+      "diagnostic.studentRetakeConfirm": "Zacząć od nowa z pustymi odpowiedziami? Poprzednie wyniki pozostaną w historii. Jeśli ponowna próba już trwa, otworzy się jej zapisany postęp.",
+      "diagnostic.studentRetakeStart": "Zacznij od nowa"
     }
   };
   // END GENERATED SHARED MESSAGES

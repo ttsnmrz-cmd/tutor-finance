@@ -38,11 +38,14 @@ function Field({label,value,onChange,multiline=false}:{label:string;value:string
 
 function Topics({catalog,selected,onChange}:{catalog:Topic[];selected:string[];onChange:(values:string[])=>void}) {
   if (!catalog.length) return null;
-  return <fieldset className="pp-diagnostic-checks"><legend>{t('diagnostic.topics')}</legend>
+  return <details className="pp-diagnostic-topic-picker">
+    <summary>{t('diagnostic.topics')} · {selected.length}/{catalog.length}</summary>
+    <fieldset className="pp-diagnostic-checks" aria-label={t('diagnostic.topics')}>
     {catalog.map((topic,i)=><label key={topic.id}><input type="checkbox" checked={selected.includes(topic.id)} onChange={event=>
       onChange(event.target.checked?[...selected,topic.id]:selected.filter(id=>id!==topic.id))}/>
       {topic.number||i+1} {topic.title}</label>)}
-  </fieldset>;
+    </fieldset>
+  </details>;
 }
 
 function Issues({issues}:{issues:DiagnosticIssue[]}) {
@@ -115,22 +118,16 @@ function Editor({test,onChange}:{test:DiagnosticTest;onChange:(test:DiagnosticTe
       units:exercise.units.map(unit=>unit.topicIds===undefined?unit:{...unit,topicIds:filter(unit.topicIds)})}))});
   };
   return <>
-    <div className="pp-diagnostic-fields pp-diagnostic-metadata">
-      {(['title','language','explanationLanguage','catalogId','difficultyId'] as const).map(field=><Field key={field}
-        label={t(`diagnostic.${field}`)} value={test[field]} onChange={value=>update({[field]:value})}/>)}
-    </div>
-    <section className="pp-diagnostic-stack">
-      <div className="pp-diagnostic-actions"><h3>{t('diagnostic.topics')}</h3><button type="button" onClick={()=>update({topics:[...test.topics,
-        {id:crypto.randomUUID(),number:nextNumber(test.topics),title:'',rule:'',example:'',source:''}]})}>{t('diagnostic.addTopic')}</button></div>
-      {test.topics.map(topic=><details key={topic.id} className="pp-diagnostic-section">
-        <summary>{topic.number} {topic.title||t('diagnostic.topic')}</summary>
-        <div className="pp-diagnostic-fields">{(['number','title','rule','example','source'] as const).map(field=><Field key={field} label={t(`diagnostic.${field}`)}
-          value={topic[field]} multiline={field==='rule'||field==='example'||field==='source'} onChange={value=>editTopic({...topic,[field]:value})}/>)}</div>
-        <button type="button" onClick={()=>removeTopic(topic.id)}>{t('diagnostic.removeTopic')}</button>
-      </details>)}
-    </section>
-    <section className="pp-diagnostic-stack">
-      <div className="pp-diagnostic-actions"><h3>{t('diagnostic.exercises')}</h3><button type="button" onClick={()=>update({exercises:[...test.exercises,
+    <Field label={t('diagnostic.title')} value={test.title} onChange={title=>update({title})}/>
+    <details className="pp-diagnostic-disclosure">
+      <summary>{t('diagnostic.testSettings')}</summary>
+      <div className="pp-diagnostic-fields">
+        {(['language','explanationLanguage','catalogId','difficultyId'] as const).map(field=><Field key={field}
+          label={t(`diagnostic.${field}`)} value={test[field]} onChange={value=>update({[field]:value})}/>)}
+      </div>
+    </details>
+    <section className="pp-diagnostic-stack pp-diagnostic-exercise-list">
+      <div className="pp-diagnostic-actions pp-diagnostic-section-heading"><h3>{t('diagnostic.exercises')} ({test.exercises.length})</h3><button type="button" onClick={()=>update({exercises:[...test.exercises,
         {id:crypto.randomUUID(),number:nextNumber(test.exercises),prompt:'',topicIds:[],units:[makeUnit('1')]}]})}>{t('diagnostic.addExercise')}</button></div>
       {test.exercises.map(exercise=>{
         const sentences=exercise.sentences??[];
@@ -166,6 +163,30 @@ function Editor({test,onChange}:{test:DiagnosticTest;onChange:(test:DiagnosticTe
         </div>
       </details>;})}
     </section>
+    <details className="pp-diagnostic-disclosure pp-diagnostic-topic-catalog">
+      <summary>{t('diagnostic.topics')} ({test.topics.length})</summary>
+      <div className="pp-diagnostic-stack">
+        <div className="pp-diagnostic-actions pp-diagnostic-section-heading">
+          <button type="button" onClick={()=>update({topics:[...test.topics,{id:crypto.randomUUID(),number:nextNumber(test.topics),title:'',rule:'',example:'',source:''}]})}>{t('diagnostic.addTopic')}</button>
+        </div>
+        {test.topics.map(topic=><details key={topic.id} className="pp-diagnostic-section">
+          <summary>{topic.number} {topic.title||t('diagnostic.topic')}</summary>
+          <div className="pp-diagnostic-fields pp-diagnostic-topic-basics">
+            <Field label={t('diagnostic.number')} value={topic.number} onChange={number=>editTopic({...topic,number})}/>
+            <Field label={t('diagnostic.title')} value={topic.title} onChange={title=>editTopic({...topic,title})}/>
+            <Field label={t('diagnostic.rule')} value={topic.rule} onChange={rule=>editTopic({...topic,rule})} multiline/>
+          </div>
+          <details className="pp-diagnostic-disclosure">
+            <summary>{t('diagnostic.topicDetails')}</summary>
+            <div className="pp-diagnostic-fields">
+              <Field label={t('diagnostic.example')} value={topic.example} onChange={example=>editTopic({...topic,example})} multiline/>
+              <Field label={t('diagnostic.source')} value={topic.source} onChange={source=>editTopic({...topic,source})} multiline/>
+            </div>
+          </details>
+          <button type="button" onClick={()=>removeTopic(topic.id)}>{t('diagnostic.removeTopic')}</button>
+        </details>)}
+      </div>
+    </details>
   </>;
 }
 
@@ -184,7 +205,7 @@ function Assignment({id,revision,user}:{id:string;revision:number;user:string}) 
     });
     return ()=>{active=false;};
   },[user]);
-  return <form className="pp-diagnostic-actions" onSubmit={async event=>{
+  return <form className="pp-diagnostic-actions pp-diagnostic-assignment" onSubmit={async event=>{
     event.preventDefault();
     if (busy||!student) return;
     setBusy(true);
@@ -204,7 +225,7 @@ function Assignment({id,revision,user}:{id:string;revision:number;user:string}) 
       setStudent(event.target.value);request.current=null;
     }}><option value="">{t(students?.length===0?'diagnostic.noStudents':'diagnostic.chooseStudent')}</option>
       {students?.map(row=><option key={row.id} value={row.id}>{row.name}</option>)}</select></label>
-    <button type="submit" disabled={busy||!student}>{t('diagnostic.assign')}</button>
+    <button type="submit" className="pp-diagnostic-primary" disabled={busy||!student}>{t('diagnostic.assign')}</button>
     <span role="status">{message}</span>
   </form>;
 }
@@ -269,9 +290,10 @@ export function DiagnosticMaterials({user}:{user:string}) {
   };
   let body:ReactNode;
   if (draft) body=<>
-    <div className="pp-diagnostic-actions">
+    <div className="pp-diagnostic-actions pp-diagnostic-toolbar">
       <button type="button" disabled={busy} onClick={async()=>{if(!dirty||await confirmDiscard()){setDraft(null);setDirty(false);setMessage('');}}}>{t('diagnostic.backToMaterials')}</button>
-      <button type="button" disabled={busy} onClick={()=>{
+      <div className="pp-diagnostic-actions pp-diagnostic-toolbar-right">
+      <button type="button" className="pp-diagnostic-primary" disabled={busy||!dirty} onClick={()=>{
         setShowIssues(true);
         if (!validation?.package) return;
         void act(async()=>{
@@ -289,10 +311,11 @@ export function DiagnosticMaterials({user}:{user:string}) {
         if (!validation?.package) {setShowIssues(true);return;}
         downloadDiagnostic(serializeDiagnostic(validation.package),'profiprofit-diagnostic.json');
       }}>{t('diagnostic.export')}</button>
+      </div>
     </div>
     {validation&&<Issues issues={[...(showIssues?validation.errors:[]),...validation.warnings]}/>}
-    <fieldset className="pp-diagnostic-editor" disabled={busy}><Editor test={draft.package.test} onChange={edit}/></fieldset>
     {!dirty&&<Assignment key={draft.id+':'+draft.revision} id={draft.id} revision={draft.revision} user={user}/>}
+    <fieldset className="pp-diagnostic-editor" disabled={busy}><Editor key={draft.id} test={draft.package.test} onChange={edit}/></fieldset>
   </>;
   else body=<>
     <div className="pp-diagnostic-actions">
