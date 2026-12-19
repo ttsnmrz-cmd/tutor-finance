@@ -9,7 +9,7 @@
 | Multiple Choice | questions | single | items: prompt, options, choiceAnswerIndices; при одном ключе также choiceAnswerIndex и expected |
 | Inline Choice | text | inline | content с маркерами, items: inlineChoiceId, prompt, options, choiceAnswerIndex, expected |
 | Gap Fill (Text) | gaps | — | content с ____, items: prompt="", expected |
-| Type the Missing Word | gaps | typed | то же + gapSize=short/long/multiline |
+| Type the Missing Word | gaps | typed | items[].prompt="", items[].expected, items[].gapSize (short/long/multiline) |
 | Ordering | ranking | — | items: prompt в правильном порядке |
 | Free Ordering | ranking | — | freeOrdering=true; items: prompt, без ключа |
 | Build a Sentence | ranking | sentence | items: sentenceId, prompt, expected, options, sentenceTiles[] |
@@ -30,9 +30,10 @@ Reserve требует трёх полей одновременно; не исп
 ## Ключи и маркеры
 - Inline Choice. Каждому ⟦choice:a1⟧ в content соответствует один item в том же порядке. ID уникальны, только [a-f0-9-]+. expected=prompt=options[choiceAnswerIndex].
 - Multiple Choice. Индексы от нуля, минимум два разных варианта. Один ключ — choiceAnswerIndices=[i], choiceAnswerIndex=i, expected=options[i]. Несколько — только choiceAnswerIndices и инструкция выбрать все подходящие.
-- Оба вида gaps. Ровно один ____ на каждый ответ в порядке items. prompt="", без options. Банк формируется из ключей.
+- Matching. Исключи повторы внутри каждой колонки. Для каждой левой карточки должна подходить ровно одна правая и наоборот. Проверь все сочетания.
+- Оба вида gaps. Ровно один ____ на каждый ответ в порядке items. prompt="", без options. Добавь контекст, чтобы подходил только один ответ. В typed поле gapSize допустимо только внутри элемента items, никогда на уровне блока. Пример для “She ____ up at six.” с подсказкой (get) — `{"prompt":"","expected":"gets","gapSize":"short"}`.
 - Build a Sentence. Минимум две плитки в правильном порядке, например {"id":"t1","parts":["get","up"]}. options содержит тексты плиток, prompt и expected — полный ответ через пробел. Только для Build an answer добавь вопрос в items[].sentenceHint. Не раскрывай ответ в content. Для Build a Word в expected одно слово.
-- Ordering: не перемешивай исходные элементы, ключом служит их порядок. Free Ordering не оценивается. В обоих вариантах Ordering минимум два элемента. Для сортировки нужны минимум две колонки. Для Columns не вставляй название колонки вместо ID в expected.
+- Ordering. Задай единственный верный порядок через время, причинные связи или исходный текст. Запиши элементы в этом порядке. Если возможны разные последовательности, уточни условие или используй Free Ordering без оценки. В обоих вариантах Ordering минимум два элемента. Для сортировки нужны минимум две колонки. Для Columns не вставляй название колонки вместо ID в expected.
 - Bingo. В game задай kind="bingo", size=3, mode="words", goal="line", listenOnly=true. pairs — от 9 до 100 пар вида ["coffee",""] с уникальными словами. Для size 4 или 5 нужно минимум size² слов. Допустимы goal="full", mode="pictures" с заполненными вторыми значениями.
 ## Медиа
 - Не выдумывай ссылки и координаты. Пример поля блока — "mediaRequests":[{"id":"m1","kind":"image","target":"gallery","name":"Morning activities"}]. Для обоих заданий с зонами target="label", для audio/video — "media".
