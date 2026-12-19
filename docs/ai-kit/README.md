@@ -1,5 +1,16 @@
-# AI Generation Kit
+# ProfiProfit AI Generation Kit
 
-Из корня репозитория запустите `python scripts/build-ai-kit.py /tmp/ai-kit` с Python 3.11+, jsonschema 4 и Node 24. Сборка использует инструкцию profiprofit-exchange-v1-chatgpt.md до раздела об интерфейсе, схему Exchange v1 с ограничениями для генерации, пять синтетических примеров и validate.mjs. Не помещайте сюда пользовательские экспорты. Проверьте публичность всех строк до коммита. Диагностика, внутренний Plan и старые тестовые файлы не входят в пакет.
+Исходники подготовлены на основе ProfiProfit-AI-Generation-Kit.zip. В комплекте [начальная инструкция](START-HERE.md), [методика](TEACHING-RULES.md), [справочник](EXERCISE-REFERENCE.md), [схема генерации](exchange-v1.ai.schema.json), [валидатор](validate.py) и четыре эталона.
 
-Для проверки отдельного файла используйте схему из ZIP и Node 24 с `node validate.mjs file.json`. Дополнительная проверка в исходниках через `node scripts/check-ai-kit.mjs file.json` использует настоящий импортёр. Медиа по явному запросу прикрепляет преподаватель.
+| Файл | Назначение | --purpose |
+|---|---|---|
+| [lesson](lesson.example.json) | Урок | lesson |
+| [exercise-types](exercise-types.example.json) | Все 19 вариантов | exercises |
+| [exercises](exercises.example.json) | Резерв, включая Build an answer | reserve |
+| [homework](homework.example.json) | Домашнее задание | homework |
+
+Один блок также передаётся в массиве blocks. Разметка изображений и прикрепление медиа отмечены PENDING. Для проверки файла используйте Python 3.11+ с jsonschema 4.18+ и команду `python validate.py --purpose lesson lesson.example.json`.
+
+Из корня репозитория запустите `python scripts/build-ai-kit.py /tmp/ai-kit` с Python и Node 24. Скрипт проверяет обе схемы, валидатор, соответствие меню и реальный parseExchange. Он формирует AI-INSTRUCTIONS.md внутри ZIP и идентичный lesson-instructions.md. Не редактируйте артефакты вручную. Отчёт проверок генерируется при сборке. Примеры должны содержать только синтетические данные. Внутренние материалы аудита, исходная схема совместимости и документация диагностики не входят в публичный архив.
+
+На staging процесс Refresh staging AI kit ежечасно сверяет SHA ветки feat/ai-kit-staging с pp416/ai/source.txt. Для немедленного обновления доступен workflow_dispatch. Только после успешной сборки оба файла попадают в один коммит Pages. При ошибке исходные файлы исправляются в этой ветке, повторный запуск проверяет их заново.

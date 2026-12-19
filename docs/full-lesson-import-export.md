@@ -2,7 +2,7 @@
 
 Диагностические тесты используют отдельный [Diagnostic Exchange v1](profiprofit-diagnostic-v1.md). Уроки и домашние задания для повторения импортируются через ProfiProfit Exchange v1.
 
-Для генерации используйте [инструкцию](profiprofit-exchange-v1-chatgpt.md), [урок](ai-kit/examples/lesson.json) и [19 вариантов](ai-kit/examples/set.json). [Схема обмена](profiprofit-exchange-v1.schema.json) также описывает совместимость. Файлы full-lesson.example.json (внутренний Plan), teaching.example, fixture и formatting-qa служат только для регрессии. Старые Speaking / Discussion и Writing остаются доступны при чтении прежних уроков.
+Для генерации используйте [инструкцию](profiprofit-exchange-v1-chatgpt.md), [урок](ai-kit/lesson.example.json) и [19 вариантов](ai-kit/exercise-types.example.json). [Схема обмена](profiprofit-exchange-v1.schema.json) также описывает совместимость. Файлы full-lesson.example.json (внутренний Plan), teaching.example, fixture и formatting-qa служат только для регрессии. Старые Speaking / Discussion и Writing остаются доступны при чтении прежних уроков.
 
 ## Общие поля
 

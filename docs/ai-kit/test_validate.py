@@ -1,0 +1,27 @@
+import copy,json,pathlib
+from validate import check
+root=pathlib.Path(__file__).parent
+def read(n):return json.loads((root/n).read_text(encoding='utf-8'))
+lesson=read('lesson.example.json'); examples=read('exercise-types.example.json'); reserve=read('exercises.example.json'); hw=read('homework.example.json')
+for name,data,mode in [('lesson',lesson,'lesson'),('types',examples,'exercises'),('reserve',reserve,'reserve'),('homework',hw,'homework')]:
+    e,p=check(data,mode);assert not e,(name,e);print('PASS',name)
+def rejected(name,data,mutate):
+    z=copy.deepcopy(data);mutate(z);e,_=check(z);assert e,name;print('REJECT',name)
+def block(data,mode):return next(b for b in data['blocks'] if b.get('choiceMode')==mode)
+rejected('extra root metadata',examples,lambda d:d.update(title='bad'))
+rejected('legacy Speaking',examples,lambda d:block(d,'single').pop('choiceMode'))
+rejected('unknown mode',examples,lambda d:block(d,'single').update(choiceMode='quiz'))
+rejected('inline marker mismatch',examples,lambda d:block(d,'inline')['items'][0].update(inlineChoiceId='a9'))
+rejected('invalid inline ID',examples,lambda d:block(d,'inline')['items'][0].update(inlineChoiceId='t1000'))
+rejected('bad choice index',examples,lambda d:block(d,'single')['items'][0].update(choiceAnswerIndex=99))
+rejected('instructions conflict',examples,lambda d:d['blocks'][0].update(instructions='Read'))
+rejected('reserve missing flag',reserve,lambda d:d['blocks'][0].pop('reserveForLesson'))
+rejected('timing mismatch',lesson,lambda d:d['plan'].update(duration=59))
+rejected('sentence answer mismatch',examples,lambda d:block(d,'sentence')['items'][0].update(prompt='Different'))
+rejected('unknown field',examples,lambda d:d['blocks'][0].update(customType='new'))
+rejected('Bingo incomplete',examples,lambda d:block(d,'game')['game']['pairs'].pop())
+rejected('homework scope mismatch',hw,lambda d:d['blocks'][0].update(stage='absent'))
+rejected('gap mismatch',examples,lambda d:block(d,'typed').update(content='**Type the word.**'))
+
+rejected('answer leaked as hint',reserve,lambda d:block(d,'sentence')['items'][0].update(sentenceHint='I get up at seven.'))
+rejected('hint outside sentence',examples,lambda d:block(d,'single')['items'][0].update(sentenceHint='Hint'))

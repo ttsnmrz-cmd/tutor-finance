@@ -1,0 +1,64 @@
+{
+  "format": "profiprofit-exchange",
+  "version": 1,
+  "kind": "exercises",
+  "blocks": [
+    {
+      "id": "hw-gap",
+      "stage": "target",
+      "title": "Project update phrases",
+      "type": "gaps",
+      "instructions": "",
+      "content": "**Type the missing words.**\n\nWe are ____ track to finish on Friday.\nWe are waiting ____ feedback.",
+      "items": [
+        {
+          "prompt": "",
+          "expected": "on",
+          "gapSize": "short"
+        },
+        {
+          "prompt": "",
+          "expected": "for",
+          "gapSize": "short"
+        }
+      ],
+      "objectives": [],
+      "role": "practice",
+      "scope": "homework",
+      "minutes": 3,
+      "choiceMode": "typed"
+    },
+    {
+      "id": "hw-practice",
+      "stage": "target",
+      "title": "Write an update",
+      "type": "text",
+      "instructions": "",
+      "content": "Write three sentences about your project.\n\nMention progress and an obstacle.\n□",
+      "items": [],
+      "objectives": [],
+      "role": "practice",
+      "scope": "homework",
+      "minutes": 3,
+      "editorFormatting": {
+        "content": {
+          "plain": "Write three sentences about your project.\n\nMention progress and an obstacle.\n□",
+          "html": "<strong>Write three sentences about your project.</strong><br><br>Mention progress and an obstacle.<br><span data-answer-field=\"00000000-0000-4000-8000-000000000001\" data-answer-size=\"multiline\">□</span>"
+        }
+      }
+    },
+    {
+      "id": "hw-key",
+      "stage": "target",
+      "title": "Answer key",
+      "type": "text",
+      "instructions": "",
+      "content": "**Answer key**\n\n1. ||on||\n2. ||for||",
+      "items": [],
+      "objectives": [],
+      "role": "practice",
+      "scope": "homework",
+      "minutes": 0
+    }
+  ]
+}

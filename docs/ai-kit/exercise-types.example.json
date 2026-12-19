@@ -5,31 +5,25 @@
   "blocks": [
     {
       "id": "reading",
-      "stage": "practice",
+      "stage": "target",
       "type": "text",
-      "title": "Morning routine",
+      "title": "Anna's morning",
       "instructions": "",
-      "content": "I get up at seven. I have breakfast at eight. I go to work at nine.",
-      "editorFormatting": {
-        "content": {
-          "plain": "I get up at seven. I have breakfast at eight. I go to work at nine.",
-          "html": "I <strong>get up</strong> at seven. I <strong>have breakfast</strong> at eight. I <strong>go to work</strong> at nine."
-        }
-      },
+      "content": "**Read the text and describe your morning.**\n\nI get up at seven. I have breakfast at eight. I go to work at nine.",
       "items": [],
       "objectives": [],
-      "role": "practice",
+      "role": "presentation",
       "scope": "lesson",
-      "minutes": 0
+      "minutes": 3
     },
     {
       "id": "choice",
-      "stage": "practice",
+      "stage": "target",
       "type": "questions",
       "choiceMode": "single",
-      "title": "Check the text",
+      "title": "Morning time",
       "instructions": "",
-      "content": "",
+      "content": "**Choose the correct answer.**",
       "items": [
         {
           "prompt": "What time does Anna get up?",
@@ -48,34 +42,35 @@
       "objectives": [],
       "role": "practice",
       "scope": "lesson",
-      "minutes": 0
+      "minutes": 3
     },
     {
       "id": "gap",
-      "stage": "practice",
+      "stage": "target",
       "type": "gaps",
       "choiceMode": "typed",
-      "title": "Type the missing word",
+      "title": "Morning sentence",
       "instructions": "",
-      "content": "I have ____ at eight.",
+      "content": "**Type the missing word.**\n\nI have ____ at eight.",
       "items": [
         {
-          "prompt": "breakfast",
-          "expected": "breakfast"
+          "prompt": "",
+          "expected": "breakfast",
+          "gapSize": "short"
         }
       ],
       "objectives": [],
       "role": "practice",
       "scope": "lesson",
-      "minutes": 0
+      "minutes": 3
     },
     {
       "id": "match",
-      "stage": "practice",
+      "stage": "target",
       "type": "matching",
-      "title": "Match the phrases",
+      "title": "Daily phrases",
       "instructions": "",
-      "content": "",
+      "content": "**Match the two parts of each phrase.**",
       "items": [
         {
           "prompt": "get",
@@ -87,53 +82,53 @@
         }
       ],
       "objectives": [],
-      "role": "practice",
+      "role": "presentation",
       "scope": "lesson",
-      "minutes": 0
+      "minutes": 3
     },
     {
       "id": "truth",
-      "stage": "practice",
+      "stage": "target",
       "type": "true_false",
-      "title": "Check the statement",
+      "title": "Morning facts",
       "instructions": "",
-      "content": "",
+      "content": "**Read the statement and decide whether it is true or false.**\n\nAnna gets up at seven and has breakfast at eight.",
       "items": [
         {
-          "prompt": "I get up at seven.",
+          "prompt": "Anna gets up at seven.",
           "expected": "True"
         }
       ],
       "objectives": [],
-      "role": "practice",
+      "role": "presentation",
       "scope": "lesson",
-      "minutes": 0
+      "minutes": 3
     },
     {
       "id": "plain-gap",
-      "stage": "practice",
+      "stage": "target",
       "type": "gaps",
-      "title": "Fill the gap",
+      "title": "Morning verb",
       "instructions": "",
-      "content": "I ____ breakfast.",
+      "content": "**Complete the sentence with the word from the bank.**\n\nI ____ breakfast.",
       "items": [
         {
-          "prompt": "have",
+          "prompt": "",
           "expected": "have"
         }
       ],
       "objectives": [],
-      "role": "practice",
+      "role": "presentation",
       "scope": "lesson",
-      "minutes": 0
+      "minutes": 3
     },
     {
       "id": "order",
-      "stage": "practice",
+      "stage": "target",
       "type": "ranking",
-      "title": "Order the activities by time",
+      "title": "Morning sequence",
       "instructions": "",
-      "content": "",
+      "content": "**Put the activities in chronological order.**",
       "items": [
         {
           "prompt": "Get up"
@@ -143,25 +138,28 @@
         }
       ],
       "objectives": [],
-      "role": "practice",
+      "role": "presentation",
       "scope": "lesson",
-      "minutes": 0
+      "minutes": 3
     },
     {
       "id": "sentence",
-      "stage": "practice",
+      "stage": "target",
       "type": "ranking",
-      "title": "Build an answer",
+      "title": "Build a sentence",
       "instructions": "",
-      "content": "",
+      "content": "**Put the words in the correct order.**",
       "items": [
         {
           "sentenceId": "s1",
-          "prompt": "I get up.",
-          "expected": "I get up.",
+          "prompt": "I get up at seven.",
+          "expected": "I get up at seven.",
           "options": [
             "I",
-            "get up."
+            "get",
+            "up",
+            "at",
+            "seven."
           ],
           "sentenceTiles": [
             {
@@ -173,27 +171,43 @@
             {
               "id": "t2",
               "parts": [
-                "get",
-                "up."
+                "get"
+              ]
+            },
+            {
+              "id": "t3",
+              "parts": [
+                "up"
+              ]
+            },
+            {
+              "id": "t4",
+              "parts": [
+                "at"
+              ]
+            },
+            {
+              "id": "t5",
+              "parts": [
+                "seven."
               ]
             }
-          ],
-          "sentenceHint": "What do you do first?"
+          ]
         }
       ],
       "objectives": [],
-      "role": "practice",
+      "role": "presentation",
       "scope": "lesson",
-      "minutes": 0,
+      "minutes": 3,
       "choiceMode": "sentence"
     },
     {
       "id": "letters",
-      "stage": "practice",
+      "stage": "target",
       "type": "ranking",
-      "title": "Build a word",
+      "title": "Spell the word",
       "instructions": "",
-      "content": "",
+      "content": "**Put the letters in order.**",
       "items": [
         {
           "letterWordId": "w1",
@@ -202,18 +216,18 @@
         }
       ],
       "objectives": [],
-      "role": "practice",
+      "role": "presentation",
       "scope": "lesson",
-      "minutes": 0,
+      "minutes": 3,
       "choiceMode": "letters"
     },
     {
       "id": "columns",
-      "stage": "practice",
+      "stage": "target",
       "type": "text",
-      "title": "Sort verbs and nouns",
+      "title": "Parts of speech",
       "instructions": "",
-      "content": "",
+      "content": "**Sort the words by part of speech.**",
       "items": [
         {
           "columnWordId": "c1",
@@ -227,9 +241,9 @@
         }
       ],
       "objectives": [],
-      "role": "practice",
+      "role": "presentation",
       "scope": "lesson",
-      "minutes": 0,
+      "minutes": 3,
       "choiceMode": "columns",
       "columns": [
         {
@@ -244,74 +258,70 @@
     },
     {
       "id": "free-columns",
-      "stage": "practice",
+      "stage": "target",
       "type": "text",
-      "title": "Sort by your own routine",
+      "title": "My morning",
       "instructions": "",
-      "content": "",
+      "content": "**Sort the activities according to your preferences.**",
       "items": [
         {
           "columnWordId": "c3",
           "prompt": "Have breakfast"
-        },
-        {
-          "prompt": "Go to work",
-          "columnWordId": "c4"
         }
       ],
       "objectives": [],
-      "role": "practice",
+      "role": "presentation",
       "scope": "lesson",
-      "minutes": 0,
+      "minutes": 3,
       "choiceMode": "free_columns",
       "columns": [
         {
-          "id": "early",
-          "title": "Early"
+          "id": "easy",
+          "title": "I enjoy"
         },
         {
-          "id": "late",
-          "title": "Late"
+          "id": "hard",
+          "title": "I avoid"
         }
       ]
     },
     {
       "id": "inline",
-      "stage": "practice",
+      "stage": "target",
       "type": "text",
-      "title": "Choose the verb",
+      "title": "Choose a verb",
       "instructions": "",
-      "content": "I ⟦choice:a1⟧ breakfast.",
+      "content": "**Choose the correct verb.**\n\nI ⟦choice:a1⟧ breakfast.",
       "items": [
         {
           "inlineChoiceId": "a1",
           "prompt": "have",
           "options": [
-            "have",
-            "go"
+            "go",
+            "have"
           ],
           "expected": "have",
-          "choiceAnswerIndex": 0
+          "choiceAnswerIndex": 1
         }
       ],
       "objectives": [],
-      "role": "practice",
+      "role": "presentation",
       "scope": "lesson",
-      "minutes": 0,
+      "minutes": 3,
       "choiceMode": "inline"
     },
     {
       "id": "gallery",
-      "stage": "practice",
+      "stage": "target",
       "type": "text",
-      "title": "Describe the photo",
+      "title": "Morning picture",
       "instructions": "",
-      "content": "",
+      "content": "**Look at the picture and describe the morning routine.**",
       "items": [],
       "objectives": [],
-      "role": "practice",
+      "role": "presentation",
       "scope": "lesson",
-      "minutes": 0,
+      "minutes": 3,
       "choiceMode": "gallery",
       "mediaRequests": [
         {
@@ -324,89 +334,71 @@
     },
     {
       "id": "label",
-      "stage": "practice",
+      "stage": "target",
       "type": "text",
-      "title": "Label the bedroom",
+      "title": "Label the objects",
       "instructions": "",
-      "content": "",
+      "content": "**Label the objects in the picture.**",
       "items": [],
       "objectives": [],
-      "role": "practice",
+      "role": "presentation",
       "scope": "lesson",
-      "minutes": 0,
+      "minutes": 3,
       "choiceMode": "image_labeling",
-      "labelZones": [
-        {
-          "id": "zone-bed",
-          "answer": "bed",
-          "x": 10,
-          "y": 60,
-          "w": 40,
-          "h": 20
-        },
-        {
-          "id": "zone-clock",
-          "answer": "clock",
-          "x": 70,
-          "y": 10,
-          "w": 15,
-          "h": 15
-        }
-      ],
+      "labelZones": [],
       "mediaRequests": [
         {
           "id": "label",
           "kind": "image",
           "target": "label",
-          "name": "Bedroom with a bed below left and a clock above right"
+          "name": "Bedroom illustration with a bed and a clock"
         }
+      ],
+      "labelPendingAnswers": [
+        "bed",
+        "clock"
       ]
     },
     {
       "id": "image-gap",
-      "stage": "practice",
+      "stage": "target",
       "type": "text",
-      "title": "Type the missing label",
+      "title": "Type the labels",
       "instructions": "",
-      "content": "",
+      "content": "**Type the names of the objects.**",
       "items": [],
       "objectives": [],
-      "role": "practice",
+      "role": "presentation",
       "scope": "lesson",
-      "minutes": 0,
+      "minutes": 3,
       "choiceMode": "image_gap",
       "imageGapMode": "type",
-      "labelZones": [
-        {
-          "id": "z1",
-          "answer": "breakfast",
-          "x": 10,
-          "y": 15,
-          "w": 20,
-          "h": 10
-        }
-      ],
+      "labelZones": [],
       "mediaRequests": [
         {
           "id": "gap",
           "kind": "image",
           "target": "label",
-          "name": "Worksheet with “I have ___ at eight” in the upper left"
+          "name": "Bedroom illustration with a bed and a clock"
         }
+      ],
+      "labelPendingAnswers": [
+        "bed",
+        "clock"
       ]
     },
     {
       "id": "media",
-      "stage": "practice",
+      "stage": "target",
       "type": "video",
-      "title": "Listen for the time",
+      "title": "Listen to Anna",
       "instructions": "",
-      "content": "",
+      "content": "**Listen and say when Anna gets up.**\n\nWhen does Anna get up?",
       "items": [],
       "objectives": [],
-      "role": "practice",
+      "role": "presentation",
       "scope": "lesson",
-      "minutes": 0,
+      "minutes": 3,
       "mediaRequests": [
         {
           "id": "audio",
@@ -414,20 +406,21 @@
           "target": "media",
           "name": "Morning routine recording"
         }
-      ]
+      ],
+      "teacherNote": "Record: Hi, I'm Anna. I get up at seven every morning.\n\nAnswer: At seven."
     },
     {
       "id": "vocabulary",
-      "stage": "practice",
+      "stage": "target",
       "type": "text",
-      "title": "Review the vocabulary",
+      "title": "Morning vocabulary",
       "instructions": "",
-      "content": "",
+      "content": "**Read and pronounce the words.**",
       "items": [],
       "objectives": [],
-      "role": "practice",
+      "role": "presentation",
       "scope": "lesson",
-      "minutes": 0,
+      "minutes": 3,
       "choiceMode": "vocabulary_list",
       "vocabularyWords": [
         {
@@ -439,85 +432,86 @@
     },
     {
       "id": "free-order",
-      "stage": "practice",
+      "stage": "target",
+      "title": "My priorities",
       "type": "ranking",
-      "title": "Choose your own order",
       "instructions": "",
-      "content": "",
+      "content": "**Rank the activities in your preferred order. Explain your choices.**",
       "items": [
         {
-          "prompt": "Get up"
+          "prompt": "Read"
         },
         {
-          "prompt": "Have breakfast"
+          "prompt": "Exercise"
         },
         {
-          "prompt": "Take a shower"
+          "prompt": "Eat breakfast"
         }
       ],
       "objectives": [],
       "role": "practice",
       "scope": "lesson",
-      "minutes": 0,
+      "minutes": 3,
       "freeOrdering": true
     },
     {
       "id": "bingo",
-      "stage": "practice",
+      "stage": "target",
+      "title": "Morning Bingo",
       "type": "text",
-      "title": "Play morning Bingo",
       "instructions": "",
-      "content": "",
+      "content": "**Listen and mark the word you hear.**",
       "items": [],
       "objectives": [],
       "role": "practice",
       "scope": "lesson",
-      "minutes": 0,
+      "minutes": 3,
       "choiceMode": "game",
       "game": {
         "kind": "bingo",
         "pairs": [
           [
-            "clock",
-            ""
-          ],
-          [
-            "shower",
-            ""
-          ],
-          [
             "breakfast",
             ""
           ],
           [
-            "toast",
+            "morning",
             ""
           ],
           [
-            "tea",
+            "school",
             ""
           ],
           [
-            "coffee",
+            "clock",
             ""
           ],
           [
-            "juice",
+            "bed",
             ""
           ],
           [
-            "milk",
+            "cup",
             ""
           ],
           [
-            "bread",
+            "plate",
+            ""
+          ],
+          [
+            "spoon",
+            ""
+          ],
+          [
+            "walk",
             ""
           ]
         ],
         "size": 3,
         "mode": "words",
         "goal": "line",
-        "listenOnly": true
+        "listenOnly": true,
+        "lives": false
       }
     }
   ]

@@ -1,0 +1,96 @@
+{
+  "format": "profiprofit-exchange",
+  "version": 1,
+  "kind": "exercises",
+  "blocks": [
+    {
+      "id": "sentence",
+      "stage": "target",
+      "type": "ranking",
+      "title": "Build an answer",
+      "instructions": "",
+      "content": "**Put the words in the correct order.**",
+      "items": [
+        {
+          "sentenceHint": "What time do you get up?",
+          "sentenceId": "s1",
+          "prompt": "I get up at seven.",
+          "expected": "I get up at seven.",
+          "options": [
+            "I",
+            "get",
+            "up",
+            "at",
+            "seven."
+          ],
+          "sentenceTiles": [
+            {
+              "id": "t1",
+              "parts": [
+                "I"
+              ]
+            },
+            {
+              "id": "t2",
+              "parts": [
+                "get"
+              ]
+            },
+            {
+              "id": "t3",
+              "parts": [
+                "up"
+              ]
+            },
+            {
+              "id": "t4",
+              "parts": [
+                "at"
+              ]
+            },
+            {
+              "id": "t5",
+              "parts": [
+                "seven."
+              ]
+            }
+          ]
+        }
+      ],
+      "objectives": [],
+      "role": "presentation",
+      "scope": "reserve",
+      "minutes": 3,
+      "choiceMode": "sentence",
+      "reserveForLesson": true,
+      "hiddenFromStudent": true
+    },
+    {
+      "id": "inline",
+      "stage": "target",
+      "type": "text",
+      "title": "Choose a verb",
+      "instructions": "",
+      "content": "**Choose the correct verb.**\n\nI ⟦choice:a1⟧ breakfast.",
+      "items": [
+        {
+          "inlineChoiceId": "a1",
+          "prompt": "have",
+          "options": [
+            "go",
+            "have"
+          ],
+          "expected": "have",
+          "choiceAnswerIndex": 1
+        }
+      ],
+      "objectives": [],
+      "role": "presentation",
+      "scope": "reserve",
+      "minutes": 3,
+      "choiceMode": "inline",
+      "reserveForLesson": true,
+      "hiddenFromStudent": true
+    }
+  ]
+}
