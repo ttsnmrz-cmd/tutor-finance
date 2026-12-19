@@ -370,87 +370,14 @@ export function DiagnosticMaterials({user}:{user:string}) {
     {replaceOpen&&<form className="pp-diagnostic-stack" onSubmit={async event=>{event.preventDefault();if(!dirty||await confirmDiscard())replaceImport(json);}}>
       <p>{replaceLabels.notice}</p>
       <label className="pp-diagnostic-field">{t('diagnostic.json')}<textarea rows={8} value={json} onChange={event=>setJson(event.target.value)}/></label>
-      <div className="pp-diagnostic-actions"><label className="pp-diagnostic-field">{t('diagnostic.file')}<input type="file" accept=".json,application/json" onChange={event=>{const file=event.target.files?.[0];if(!file)return;if(file.size>256*1024){setImportErrors([{path:'
-    {validation&&<Issues issues={[...(showIssues?validation.errors:[]),...validation.warnings]}/>}
-    <fieldset className="pp-diagnostic-editor" disabled={busy}><Editor test={draft.package.test} onChange={edit}/></fieldset>
-    {!dirty&&<Assignment key={draft.id+':'+draft.revision} id={draft.id} revision={draft.revision} user={user}/>}
-  </>;
-  else body=<>
-    <div className="pp-diagnostic-actions">
-      <button type="button" className="pp-diagnostic-primary" aria-expanded={importOpen} onClick={()=>{setImportOpen(!importOpen);setImportErrors([]);}}>{t('diagnostic.import')}</button>
-      <button type="button" onClick={()=>downloadDiagnostic(aiGuide,'profiprofit-diagnostic-ai-guide.md','text/markdown;charset=utf-8')}>{t('diagnostic.downloadAiGuide')}</button>
-      <button type="button" onClick={()=>{start(newDiagnostic());setImportOpen(false);}}>{t('diagnostic.manualInput')}</button>
-    </div>
-    {importOpen&&<form className="pp-diagnostic-stack" onSubmit={event=>{event.preventDefault();doImport(json);}}>
-      <label className="pp-diagnostic-field">{t('diagnostic.json')}<textarea rows={8} value={json} onChange={event=>setJson(event.target.value)}/></label>
-      <div className="pp-diagnostic-actions">
-        <label className="pp-diagnostic-field">{t('diagnostic.file')}<input type="file" accept=".json,application/json" onChange={event=>{
-          const file=event.target.files?.[0];
-          if (!file) return;
-          if (file.size>256*1024) {setImportErrors([{path:'$',code:'invalid'}]);return;}
-          void file.text().then(value=>{setJson(value);setImportErrors([]);},()=>setImportErrors([{path:'$',code:'invalid'}]));
-        }}/></label>
-        <button type="submit">{t('diagnostic.import')}</button>
-      </div>
-      <Issues issues={importErrors}/>
-    </form>}
-    {rows===null&&!message&&<p role="status">{t('common.loading')}</p>}
-    {rows===null&&message&&<button type="button" onClick={()=>{setMessage('');reload(value=>value+1);}}>{t('diagnostic.tryAgain')}</button>}
-    {rows?.length===0&&<p>{t('diagnostic.empty')}</p>}
-    <div className="pp-diagnostic-material-list">{rows?.map(row=><button type="button" disabled={busy} key={row.id} onClick={()=>void act(async()=>{
-      setDraft(await diagnosticTeacher<SavedDiagnostic>(supabase,'get',{p_id:row.id}));
-      setDirty(false);
-      setShowIssues(false);
-    })}><TypeIcon type="multiple_choice"/><strong>{row.title}</strong><time dateTime={row.updatedAt}>{new Date(row.updatedAt).toLocaleDateString(dateLocale())}</time><span aria-hidden="true">›</span></button>)}</div>
-  </>;
-  return <section className="pp-diagnostic pp-diagnostic-stack pp-diagnostic-materials" aria-busy={busy||undefined}>
-    <h2>{draft?.package.test.title.trim()||t('diagnostic.materials')}</h2>
-    {message&&<p role="status">{message}</p>}
-    {body}
-  </section>;
-}
-,code:'invalid'}]);return;}void file.text().then(value=>{setJson(value);setImportErrors([]);},()=>setImportErrors([{path:'
-    {validation&&<Issues issues={[...(showIssues?validation.errors:[]),...validation.warnings]}/>}
-    <fieldset className="pp-diagnostic-editor" disabled={busy}><Editor test={draft.package.test} onChange={edit}/></fieldset>
-    {!dirty&&<Assignment key={draft.id+':'+draft.revision} id={draft.id} revision={draft.revision} user={user}/>}
-  </>;
-  else body=<>
-    <div className="pp-diagnostic-actions">
-      <button type="button" className="pp-diagnostic-primary" aria-expanded={importOpen} onClick={()=>{setImportOpen(!importOpen);setImportErrors([]);}}>{t('diagnostic.import')}</button>
-      <button type="button" onClick={()=>downloadDiagnostic(aiGuide,'profiprofit-diagnostic-ai-guide.md','text/markdown;charset=utf-8')}>{t('diagnostic.downloadAiGuide')}</button>
-      <button type="button" onClick={()=>{start(newDiagnostic());setImportOpen(false);}}>{t('diagnostic.manualInput')}</button>
-    </div>
-    {importOpen&&<form className="pp-diagnostic-stack" onSubmit={event=>{event.preventDefault();doImport(json);}}>
-      <label className="pp-diagnostic-field">{t('diagnostic.json')}<textarea rows={8} value={json} onChange={event=>setJson(event.target.value)}/></label>
-      <div className="pp-diagnostic-actions">
-        <label className="pp-diagnostic-field">{t('diagnostic.file')}<input type="file" accept=".json,application/json" onChange={event=>{
-          const file=event.target.files?.[0];
-          if (!file) return;
-          if (file.size>256*1024) {setImportErrors([{path:'$',code:'invalid'}]);return;}
-          void file.text().then(value=>{setJson(value);setImportErrors([]);},()=>setImportErrors([{path:'$',code:'invalid'}]));
-        }}/></label>
-        <button type="submit">{t('diagnostic.import')}</button>
-      </div>
-      <Issues issues={importErrors}/>
-    </form>}
-    {rows===null&&!message&&<p role="status">{t('common.loading')}</p>}
-    {rows===null&&message&&<button type="button" onClick={()=>{setMessage('');reload(value=>value+1);}}>{t('diagnostic.tryAgain')}</button>}
-    {rows?.length===0&&<p>{t('diagnostic.empty')}</p>}
-    <div className="pp-diagnostic-material-list">{rows?.map(row=><button type="button" disabled={busy} key={row.id} onClick={()=>void act(async()=>{
-      setDraft(await diagnosticTeacher<SavedDiagnostic>(supabase,'get',{p_id:row.id}));
-      setDirty(false);
-      setShowIssues(false);
-    })}><TypeIcon type="multiple_choice"/><strong>{row.title}</strong><time dateTime={row.updatedAt}>{new Date(row.updatedAt).toLocaleDateString(dateLocale())}</time><span aria-hidden="true">›</span></button>)}</div>
-  </>;
-  return <section className="pp-diagnostic pp-diagnostic-stack pp-diagnostic-materials" aria-busy={busy||undefined}>
-    <h2>{draft?.package.test.title.trim()||t('diagnostic.materials')}</h2>
-    {message&&<p role="status">{message}</p>}
-    {body}
-  </section>;
-}
-,code:'invalid'}]));}}/></label>
+      <div className="pp-diagnostic-actions"><label className="pp-diagnostic-field">{t('diagnostic.file')}<input type="file" accept=".json,application/json" onChange={event=>{
+        const file=event.target.files?.[0];
+        if(!file)return;
+        if(file.size>256*1024){setImportErrors([{path:'$',code:'invalid'}]);return;}
+        void file.text().then(value=>{setJson(value);setImportErrors([]);},()=>setImportErrors([{path:'$',code:'invalid'}]));
+      }}/></label>
       <button type="submit" disabled={busy}>{replaceLabels.apply}</button></div><Issues issues={importErrors}/>
-    </form>
+    </form>}
     {validation&&<Issues issues={[...(showIssues?validation.errors:[]),...validation.warnings]}/>}
     <fieldset className="pp-diagnostic-editor" disabled={busy}><Editor test={draft.package.test} onChange={edit}/></fieldset>
     {!dirty&&<Assignment key={draft.id+':'+draft.revision} id={draft.id} revision={draft.revision} user={user}/>}
