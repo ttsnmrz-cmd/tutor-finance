@@ -90,3 +90,26 @@ test('revision export uses local topic references and excludes account data and 
   assert.equal(revision.topics[0].ref,'t1');
   assert.doesNotMatch(JSON.stringify(revision),/private|internal-unit/);
 });
+
+ test('downloadable AI guide example passes the runtime validator and covers all kinds',()=>{
+  const guide=readFileSync(new URL('../../docs/diagnostic-ai-guide.md',import.meta.url),'utf8');
+  const example=guide.match(/\x60\x60\x60json\n([\s\S]*?)\n\x60\x60\x60/)[1];
+  const parsed=parseDiagnostic(example);
+  assert.deepEqual(parsed.errors,[]);
+  assert.ok(parsed.package);
+  const units=parsed.package.test.exercises.flatMap(exercise=>exercise.units);
+  assert.deepEqual([...new Set(units.map(unit=>unit.kind))].sort(),['choice','inline-choice','manual','text']);
+  assert.ok(units.some(unit=>unit.kind==='choice'&&unit.key.accepted.length===2));
+  assert.deepEqual(parseDiagnostic(serializeDiagnostic(parsed.package)).package,parsed.package);
+});
+
+test('optional teacher description roundtrips without changing older packages',()=>{
+ const value=fixture('english');
+ assert.ok(parseDiagnostic(serializeDiagnostic(value)).package);
+ value.test.description='Teacher notes';
+ assert.deepEqual(parseDiagnostic(serializeDiagnostic(value)).package,value);
+ value.test.description='x'.repeat(2001);
+ assert.equal(inspectDiagnostic(value).package,null);
+ value.test.description=42;
+ assert.equal(inspectDiagnostic(value).package,null);
+});

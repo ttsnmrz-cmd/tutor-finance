@@ -9,7 +9,7 @@ export type AnswerKey = {provenance:Provenance;accepted:string[];caseSensitive:b
 export type Unit = {id:string;number:string;prompt:string;kind:UnitKind;topicIds?:string[];options?:Option[];key?:AnswerKey;explanation?:string};
 export type Sentence = {number:string;prompt:string;topicIds?:string[]};
 export type Exercise = {id:string;number:string;prompt:string;topicIds:string[];sentences?:Sentence[];units:Unit[]};
-export type DiagnosticTest = {title:string;language:string;explanationLanguage:string;catalogId:string;difficultyId:string;topics:Topic[];exercises:Exercise[]};
+export type DiagnosticTest = {title:string;description?:string;language:string;explanationLanguage:string;catalogId:string;difficultyId:string;topics:Topic[];exercises:Exercise[]};
 export type DiagnosticPackage = {schema:typeof diagnosticSchema;version:1;test:DiagnosticTest};
 export type DiagnosticStatus = 'assigned'|'in_progress'|'submitted'|'completed';
 export type Grade = 'correct'|'incorrect'|'unanswered'|'manual';
@@ -35,7 +35,7 @@ const languageTag = /^[A-Za-z]{2,8}(?:-[A-Za-z0-9]{1,8})*$/;
 const maxBytes = 256 * 1024;
 const keys = {
   root:['schema','version','test'],
-  test:['title','language','explanationLanguage','catalogId','difficultyId','topics','exercises'],
+  test:['title','description','language','explanationLanguage','catalogId','difficultyId','topics','exercises'],
   topic:['id','number','title','rule','example','source'],
   exercise:['id','number','prompt','topicIds','sentences','units'],
   sentence:['number','prompt','topicIds'],
@@ -86,6 +86,7 @@ export function inspectDiagnostic(value:unknown):{package:DiagnosticPackage|null
   if (new TextEncoder().encode(JSON.stringify(value) ?? '').length>maxBytes) issue('$');
   const test = asObject(root.test,'test',keys.test);
   string(test.title,'test.title',200);
+  if(test.description!==undefined)string(test.description,'test.description',2000,false);
   for (const prop of ['language','explanationLanguage']) {
     if (!languageTag.test(string(test[prop],'test.'+prop,63))) issue('test.'+prop);
   }
@@ -230,7 +231,7 @@ export function revisionPackage(result:DiagnosticResult) {
   const exercises = (result.exercises??[]).filter(exercise=>affected.has(exercise.ref)&&exercise.prompt.trim());
   const exerciseRefs = new Map(exercises.map((exercise,i)=>[exercise.ref,`e${i+1}`]));
   const topicRefs = new Map((result.topics??[]).map((topic,i)=>[topic.id,`t${i+1}`]));
-  const display = (unit:ResultUnit,answer:string) => unit.options?.find(option=>option.id===answer)?.label??answer;
+  const display = (unit:ResultUnit,answer:string) => unit.options?answer.split(',').map(id=>unit.options?.find(option=>option.id===id)?.label??id).join(' / '):answer;
   return {
     schema:'profiprofit-diagnostic-revision',version:1,
     testLanguage:result.language,

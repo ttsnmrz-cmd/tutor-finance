@@ -1,16 +1,15 @@
-import {useEffect,useRef,useState} from 'react';
+import {useEffect,useLayoutEffect,useRef,useState} from 'react';
 import type {SupabaseClient} from '@supabase/supabase-js';
 import {dateLocale,t,useLanguage} from '../i18n';
-import {FormattedText} from '../builder/textFormatting';
+import {DiagnosticExerciseView} from './DiagnosticExerciseView';
 import {NavigationArrow} from '../builder/ExercisePreview';
-import {gapCount,hasInlineTextGaps} from './model';
 import './studentTests.css';
 
 type Status='assigned'|'in_progress'|'submitted'|'completed';
 type Stats={correct:number;total:number};
 type Summary={id:string;title:string;status:Status;attemptNumber:number;assignedAt?:string;completedAt?:string;stats?:Stats};
 type Answers=Record<string,string>;
-type Unit={id:string;number:string;prompt:string;kind:'choice'|'inline-choice'|'text'|'manual';options?:{id:string;label:string}[]};
+type Unit={id:string;number:string;prompt:string;kind:'choice'|'inline-choice'|'text'|'manual';options?:{id:string;label:string}[];choiceCount?:number};
 type Exercise={id:string;number:string;prompt:string;sentences?:{number:string;prompt:string}[];units:Unit[]};
 type OpenAttempt=Summary&{revision:number;exercises?:Exercise[];answers?:Answers;reviewTopics?:string[]};
 type Checkpoint=Pick<OpenAttempt,'id'|'status'|'revision'|'stats'|'reviewTopics'>;
@@ -41,7 +40,7 @@ function statusName(status:Status){
 const editable=(attempt:OpenAttempt|null)=>attempt?.status==='in_progress';
 
 export function StudentTests({client,token,storageKey,resumeId,onClose}:Props){
- useLanguage();
+ const language=useLanguage();
  const [rows,setRows]=useState<Summary[]|null>(null);
  const [attempt,setAttempt]=useState<OpenAttempt|null>(null);
  const [draft,setDraft]=useState<Draft|null>(null);
@@ -247,60 +246,26 @@ export function StudentTests({client,token,storageKey,resumeId,onClose}:Props){
  const exercises=attempt?.exercises??[];
  const selected=exercises.find(group=>group.id===draft?.question||group.units.some(unit=>unit.id===draft?.question))??exercises[0];
  const valueFor=(unit:Unit)=>draft&&Object.hasOwn(draft.answers,unit.id)?draft.answers[unit.id]:'';
- function inlineChoice(unit:Unit){
-  const answer=valueFor(unit);
-  return <span className="mb-inline-group pp-tests-inline-choice" role="group" aria-label={t('inlineChoice.choose')+' '+unit.number} data-missing={flaggedAttempt===attempt?.id&&!answer.trim()}>
-   {unit.options?.map((option,index)=><span className="pp-tests-inline-choice-item" key={option.id}>
-    {index>0&&<span className="mb-inline-slash" aria-hidden="true"> / </span>}
-    <button type="button" className="mb-inline-answer-option" aria-pressed={answer===option.id} onClick={()=>update(unit.id,answer===option.id?'':option.id)}>{option.label}</button>
-   </span>)}
-  </span>;
- }
- // Keep source numbers in data; remove only the repeated exercise prefix in the student view.
- const displayNumber=(number:string)=>selected?.number&&number.startsWith(selected.number+'.')&&number.length>selected.number.length+1?number.slice(selected.number.length+1):number;
- function gapText(prompt:string,units:Unit[],number?:string){
-  return <p className="mb-typed-gap-text pp-tests-inline-gaps">{number&&<span className="pp-tests-number">{displayNumber(number)} </span>}
-   <FormattedText text={prompt} gaps renderGap={index=>{
-    const unit=units[index];
-    if(!unit)return '__';
-    if(unit.kind==='inline-choice'&&unit.options?.length)return inlineChoice(unit);
-    const value=valueFor(unit);
-    return <span className="mb-typed-answer"><input aria-label={t('gaps.answerSpace')+' '+unit.number} aria-invalid={flaggedAttempt===attempt?.id&&!value.trim()} title={unit.prompt}
-     autoComplete="off" autoCapitalize="off" spellCheck={false} maxLength={4000}
-     style={{width:Math.min(24,Math.max(8,value.length+2))+'ch'}} value={value}
-     onChange={event=>update(unit.id,event.target.value)}/></span>;
-   }}/></p>;
- }
- function unitField(unit:Unit){
-  const answer=valueFor(unit);
-  if(unit.kind==='inline-choice'&&unit.options?.length)return <div key={unit.id}>
-   {gapCount(unit.prompt)===1?gapText(unit.prompt,[unit],unit.number):<p><span className="pp-tests-number">{displayNumber(unit.number)}</span> <FormattedText text={unit.prompt}/> {inlineChoice(unit)}</p>}
-  </div>;
-  return <div key={unit.id} data-missing={flaggedAttempt===attempt?.id&&!answer.trim()}>
-   <p><span className="pp-tests-number">{displayNumber(unit.number)}</span> {unit.prompt}</p>
-   {unit.options?.length
-    ?<>{unit.options.map(option=><label key={option.id} className="pp-tests-option">
-     <input type="radio" name={'diagnostic-choice-'+unit.id} checked={answer===option.id} onChange={()=>update(unit.id,option.id)}/>{option.label}
-    </label>)}{answer&&<button type="button" className="pp-student-return" onClick={()=>update(unit.id,'')}>{t('common.clear')}</button>}</>
-    :<label>{t('diagnostic.studentAnswer')}<textarea value={answer} maxLength={4000} rows={3} onChange={event=>update(unit.id,event.target.value)}/></label>}
-  </div>;
- }
- let offset=0;
- const sentenceFields=selected?.sentences?.map(sentence=>{
-  const end=offset+gapCount(sentence.prompt);
-  const units=selected.units.slice(offset,end);
-  offset=end;
-  return <div key={sentence.number}>{gapText(sentence.prompt,units,sentence.number)}</div>;
- });
  const canLeave=busy===null&&!confirm;
  const view=!attempt?'list':editable(attempt)?'exercise':'result';
  const activeIndex=selected?exercises.indexOf(selected):-1;
+ useLayoutEffect(()=>{if(view==='exercise'&&body.current)body.current.scrollTop=0;},[selected?.id,view]);
  const total=exercises.reduce((count,group)=>count+group.units.length,0);
  const filled=exercises.reduce((count,group)=>count+group.units.filter(unit=>valueFor(unit).trim()).length,0);
  const omissions=exercises.map(group=>({number:group.number,units:group.units.filter(unit=>!valueFor(unit).trim())})).filter(group=>group.units.length);
  const finished=(row:Summary)=>row.status==='completed'||row.status==='submitted';
  const rowDate=(row:Summary)=>row.completedAt??row.assignedAt??'';
  const orderedRows=rows?.slice().sort((a,b)=>Number(finished(a))-Number(finished(b))||rowDate(b).localeCompare(rowDate(a)));
+ const perfect=attempt?.status==='completed'&&!!attempt.stats&&attempt.stats.total>0&&attempt.stats.correct===attempt.stats.total&&!attempt.reviewTopics?.length;
+ const praise={en:{heading:'Well done!',message:'You seem to know this material very well.'},ru:{heading:'Молодец!',message:'Похоже, ты отлично знаешь этот материал.'},pl:{heading:'Brawo!',message:'Wygląda na to, że świetnie znasz ten materiał.'}}[language];
+ const exerciseNavigation=(bottom=false)=>selected&&view==='exercise'&&exercises.length>1?(<nav className={"pp-tests-step-nav"+(bottom?" pp-tests-step-nav-bottom":"")} aria-label={t('diagnostic.exercises')}>
+    <NavigationArrow direction="previous" disabled={activeIndex<=0||conflict} onClick={()=>navigate(exercises[activeIndex-1].id)}/>
+    <div className="pp-tests-step-track" role="group" aria-label={(activeIndex+1)+' / '+exercises.length}>
+     {exercises.map((group,index)=><button type="button" key={group.id} className={index===activeIndex?'current':group.units.length>0&&group.units.every(unit=>valueFor(unit).trim())?'passed':flaggedAttempt===attempt?.id?'missing':''} aria-current={index===activeIndex?'step':undefined} aria-label={t('diagnostic.exercise')+' '+group.number} title={t('diagnostic.exercise')+' '+group.number} disabled={conflict} onClick={()=>navigate(group.id)}/>)}
+    </div>
+    <span className="pp-tests-step-count" aria-hidden="true">{activeIndex+1}/{exercises.length}</span>
+    <NavigationArrow direction="next" disabled={activeIndex>=exercises.length-1||conflict} onClick={()=>navigate(exercises[activeIndex+1].id)}/>
+   </nav>):null;
  const saveStatus=busy==='save'?'diagnostic.studentSaving':!dirty&&!busy&&!error&&!conflict&&savedConfirmed?'diagnostic.studentSaved':null;
  return <section className="pp-student-tests" data-view={view}>
   <header className="pp-tests-heading" inert={confirm}>
@@ -314,14 +279,7 @@ export function StudentTests({client,token,storageKey,resumeId,onClose}:Props){
     <p>{statusName(attempt.status)} · {t('diagnostic.studentAttempt')} {attempt.attemptNumber}</p>
     <span role="status">{view==='exercise'&&saveStatus?t(saveStatus):''}</span>
    </div>}
-   {selected&&view==='exercise'&&exercises.length>1&&<nav className="pp-tests-step-nav" aria-label={t('diagnostic.exercises')}>
-    <NavigationArrow direction="previous" disabled={activeIndex<=0||conflict} onClick={()=>navigate(exercises[activeIndex-1].id)}/>
-    <div className="pp-tests-step-track" role="group" aria-label={(activeIndex+1)+' / '+exercises.length}>
-     {exercises.map((group,index)=><button type="button" key={group.id} className={index===activeIndex?'current':group.units.length>0&&group.units.every(unit=>valueFor(unit).trim())?'passed':flaggedAttempt===attempt?.id?'missing':''} aria-current={index===activeIndex?'step':undefined} aria-label={t('diagnostic.exercise')+' '+group.number} title={t('diagnostic.exercise')+' '+group.number} disabled={conflict} onClick={()=>navigate(group.id)}/>)}
-    </div>
-    <span className="pp-tests-step-count" aria-hidden="true">{activeIndex+1}/{exercises.length}</span>
-    <NavigationArrow direction="next" disabled={activeIndex>=exercises.length-1||conflict} onClick={()=>navigate(exercises[activeIndex+1].id)}/>
-   </nav>}
+   {exerciseNavigation()}
   </header>
   <div className="pp-tests-body" ref={body} inert={confirm}>
   {busy&&busy!=='save'&&busy!=='submit'&&<p role="status">{t('common.working')}</p>}
@@ -345,22 +303,17 @@ export function StudentTests({client,token,storageKey,resumeId,onClose}:Props){
    <strong>{t('diagnostic.correctOutOf').replace('{correct}',attempt.stats.correct.toLocaleString(dateLocale())).replace('{total}',attempt.stats.total.toLocaleString(dateLocale()))}</strong>
    <p>{t('diagnostic.studentCorrect')}</p>
   </div>}
-  {attempt?.status==='completed'&&<section className="pp-tests-review">
-   <h3>{t('diagnostic.whatToReview')}</h3>
-   {attempt.reviewTopics?.length?<ul>{attempt.reviewTopics.map((topic,index)=><li key={index}>{topic}</li>)}</ul>:<p>{t('diagnostic.noReviewTopics')}</p>}
+  {attempt?.status==='completed'&&<section className={'pp-tests-review'+(perfect?' pp-tests-perfect':'')}>
+   <h3>{perfect?praise.heading:t('diagnostic.whatToReview')}</h3>
+   {perfect?<p>{praise.message}</p>:attempt.reviewTopics?.length?<ul>{attempt.reviewTopics.map((topic,index)=><li key={index}>{topic}</li>)}</ul>:<p>{t('diagnostic.noReviewTopics')}</p>}
   </section>}
   {conflict&&<div className="pp-tests-row">
    <p role="alert">{t('diagnostic.studentConflict')}</p>
    <button type="button" className="pp-student-return" onClick={()=>resolve(true)}>{t('diagnostic.studentUseLocal')}</button>
    <button type="button" className="pp-student-return" onClick={()=>resolve(false)}>{t('diagnostic.studentUseServer')}</button>
   </div>}
-  {selected&&view==='exercise'&&<fieldset key={selected.id} inert={conflict}>
-    <legend>{t('diagnostic.exercise')} {selected.number}</legend>
-    {hasInlineTextGaps(selected)&&!selected.sentences?gapText(selected.prompt,selected.units):<>
-     {selected.prompt&&<p className="pp-tests-instruction">{selected.prompt}</p>}
-     {sentenceFields??selected.units.map(unitField)}
-    </>}
-  </fieldset>}
+  {selected&&view==='exercise'&&<DiagnosticExerciseView key={selected.id} exercise={selected} valueFor={valueFor} onChange={update} flagMissing={flaggedAttempt===attempt?.id} inert={conflict}/>}
+  {exerciseNavigation(true)}
   </div>
   {selected&&view==='exercise'&&<footer className="pp-tests-row pp-tests-footer" inert={confirm||conflict}>
    {!confirm&&<button type="button" className="pp-student-join" ref={submitButton} disabled={!!busy} onClick={()=>{setFlaggedAttempt(attempt?.id??null);setConfirm(true);}}>{t('diagnostic.studentSubmit')}</button>}

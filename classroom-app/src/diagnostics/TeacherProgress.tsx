@@ -17,7 +17,7 @@ const statuses = {
 } as const;
 const score = ({correct,total}:Stats)=>t('diagnostic.correctOutOf')
   .replace('{correct}',correct.toLocaleString(dateLocale())).replace('{total}',total.toLocaleString(dateLocale()));
-const displayAnswer = (unit:ResultUnit,value:string)=>unit.options?.find(option=>option.id===value)?.label??value;
+const displayAnswer = (unit:ResultUnit,value:string)=>unit.options?value.split(',').map(id=>unit.options?.find(option=>option.id===id)?.label??id).join(' / '):value;
 type Mode='all'|'errors'|'revision';
 
 function ScoreScale({stats,compact=false}:{stats:Stats;compact?:boolean}) {

@@ -43,7 +43,9 @@ try{
  rootTabs.at(-1).click();
  await waitFor(()=>host.querySelector('.pp-diagnostic')?.textContent.includes('No diagnostic tests yet'),'diagnostics did not open');
  check(diagnosticReads===1,'Opening diagnostics should fetch its list once');
- host.querySelector('.ml-breadcrumbs button').click();
+ check(host.querySelector('.pp-diagnostic-library-header h1')?.textContent.trim()==='Materials','diagnostic root heading missing');
+ check(host.querySelector('.pp-diagnostic-library-header>.ml-library-tabs')&&host.querySelector('.pp-diagnostic-library-header .ml-import-icon'),'diagnostic header controls not shared');
+ host.querySelector('.pp-diagnostic-library-header .ml-library-tabs button').click();
  await waitFor(()=>names()==='Third,Second,First','return from diagnostics lost the lessons list');
  setLanguage('ru');await waitFor(()=>host.querySelector('.ml-root-title-row h1')?.textContent.trim()==='Материалы','Russian root title');
  const workspace=host.querySelector('.ml-workspace'),header=host.querySelector('.ml-root-title-row'),heading=header.querySelector('h1'),oldStyle=workspace.getAttribute('style');

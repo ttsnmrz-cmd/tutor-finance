@@ -48,6 +48,11 @@
           "maxLength": 200,
           "pattern": "^[^\\u0000]*$"
         },
+        "description": {
+          "type": "string",
+          "maxLength": 2000,
+          "pattern": "^[^\\u0000]*$"
+        },
         "language": {
           "$ref": "#/$defs/language"
         },

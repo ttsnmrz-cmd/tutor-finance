@@ -184,7 +184,7 @@ try{
   const options=Array.from(host.querySelectorAll<HTMLButtonElement>('.pp-tests-inline-choice button'));
   check(options.length===2&&!host.querySelector('select'),'Both inline alternatives are visible without a dropdown');
   check(host.querySelector('.pp-tests-number')?.tagName==='SPAN','Sentence numbers use regular text, not strong emphasis');
-  check(host.querySelector('.pp-tests-number')?.textContent?.trim()==='1','Repeated exercise prefix is omitted from visible sentence number');
+  check(host.querySelector('.pp-tests-number')?.textContent?.trim()==='1.','Repeated exercise prefix is omitted and display punctuation is added');
   check(option.closest('p')?.textContent?.includes("I'm tired. I go / I'm going to bed now."),'Choices occupy the gap inside the original sentence');
   finishSave=undefined;
   options[1].click();
@@ -192,11 +192,12 @@ try{
   check(!options[1].hasAttribute('data-result'),'Selection does not reveal the correct answer');
   (await until(()=>finishSave))();
   await until(()=>choiceRow.answers['choice-1']==='going');
-  const steps=Array.from(host.querySelectorAll<HTMLButtonElement>('.pp-tests-step-track>button'));
+  const steps=Array.from(host.querySelectorAll<HTMLButtonElement>('.pp-tests-heading .pp-tests-step-track>button'));
+  check(host.querySelectorAll('.pp-tests-step-nav-bottom .pp-tests-step-track>button').length===2,'Bottom navigation mirrors the header');
   check(steps.length===2&&steps[0].getAttribute('aria-current')==='step','One clickable segment per exercise');
-  steps[1].click();
+  host.querySelector<HTMLButtonElement>('.pp-tests-step-nav-bottom .pp-tests-step-track>button:nth-child(2)')!.click();
   await until(()=>host.querySelector('.pp-tests-step-track>button.passed')&&host.querySelector('.pp-tests-step-track>button:nth-child(2)[aria-current=step]'));
-  (await until(()=>host.querySelector<HTMLButtonElement>('.pp-tests-step-nav .mb-student-previous'))).click();
+  (await until(()=>host.querySelector<HTMLButtonElement>('.pp-tests-step-nav-bottom .mb-student-previous'))).click();
   await until(()=>host.querySelector('.pp-tests-step-track>button:first-child[aria-current=step]'));
   output.textContent='PASS diagnostic student refresh, submission, retake, RU/EN/PL, dark, 390px, account change; '+calls.length+' mocked RPCs, '+bytes+' response bytes after reload';
  }

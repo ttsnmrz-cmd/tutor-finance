@@ -38,7 +38,7 @@
 .pp-student-tests fieldset > legend { padding: 0; margin-bottom: 6px; font-weight: 700; }
 .pp-student-tests:has(.pp-tests-question-nav) legend { position: absolute; clip-path: inset(50%); }
 .pp-student-tests fieldset > p { white-space: pre-wrap; }
-#pp-student-tests-dialog .pp-tests-inline-gaps input { max-width: 100%; min-height: 34px; padding: 4px 8px !important; scroll-margin-block: 8px; }
+:is(#pp-student-tests-dialog,.pp-diagnostic-teacher-preview) .pp-tests-inline-gaps input { max-width: 100%; min-height: 34px; padding: 4px 8px !important; scroll-margin-block: 8px; }
 .pp-tests-option { display: flex; gap: 8px; align-items: baseline; }
 .pp-tests-option input { width: auto; margin: 0; }
 .pp-student-tests textarea { display: block; width: 100%; box-sizing: border-box; }
@@ -74,7 +74,7 @@
  #pp-student-tests-dialog > div:has([data-view="exercise"], [data-view="result"]) { height: 100%; }
  .pp-student-tests:not([data-view="list"]) { height: 100%; max-height: none; padding-top: env(safe-area-inset-top); box-sizing: border-box; }
  #pp-student-tests-dialog .pp-student-tests button { min-height: 44px; }
- #pp-student-tests-dialog .pp-tests-inline-gaps input { min-height: 44px; font-size: max(16px, 1em); }
+ :is(#pp-student-tests-dialog,.pp-diagnostic-teacher-preview) .pp-tests-inline-gaps input { min-height: 44px; font-size: max(16px, 1em); }
  .pp-tests-list > li > div { flex-basis: 100%; }
  .pp-tests-meta [role="status"] { margin-inline-start: 0; }
  .pp-tests-meta [role="status"]:empty { display: none; }
@@ -85,12 +85,12 @@
 }
 
 /* Submission review: missing fields are highlighted only after the learner requests submission. */
-#pp-student-tests-dialog .pp-tests-step-nav{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:6px;border-bottom:1px solid var(--border-color);padding-block:3px 6px}
-#pp-student-tests-dialog .pp-tests-step-nav button{padding:6px 4px;white-space:normal;font:inherit;color:var(--text-color);text-align:start}
-#pp-student-tests-dialog .pp-tests-step-nav button:last-child{text-align:end}
-#pp-student-tests-dialog .pp-tests-step-nav button:disabled{opacity:.4}
-#pp-student-tests-dialog .pp-tests-step-nav strong{font-variant-numeric:tabular-nums}
-#pp-student-tests-dialog .pp-tests-instruction{font-weight:700}
+:is(#pp-student-tests-dialog,.pp-diagnostic-teacher-nav-host) .pp-tests-step-nav{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:6px;border-bottom:1px solid var(--border-color);padding-block:3px 6px}
+:is(#pp-student-tests-dialog,.pp-diagnostic-teacher-nav-host) .pp-tests-step-nav button{padding:6px 4px;white-space:normal;font:inherit;color:var(--text-color);text-align:start}
+:is(#pp-student-tests-dialog,.pp-diagnostic-teacher-nav-host) .pp-tests-step-nav button:last-child{text-align:end}
+:is(#pp-student-tests-dialog,.pp-diagnostic-teacher-nav-host) .pp-tests-step-nav button:disabled{opacity:.4}
+:is(#pp-student-tests-dialog,.pp-diagnostic-teacher-nav-host) .pp-tests-step-nav strong{font-variant-numeric:tabular-nums}
+:is(#pp-student-tests-dialog,.pp-diagnostic-teacher-preview) .pp-tests-instruction{font-weight:700}
 #pp-student-tests-dialog .pp-tests-footer{justify-content:flex-end}
 #pp-student-tests-dialog .pp-student-tests input[aria-invalid=true],
 #pp-student-tests-dialog .pp-student-tests [data-missing=true] :is(input,textarea,select){border-color:#c63d3d!important;background-color:color-mix(in srgb,#d94444 10%,var(--card-bg))!important}
@@ -100,15 +100,15 @@ html[data-theme=dark] #pp-student-tests-dialog .pp-tests-omissions{color:#ffb6b6
 #pp-student-tests-dialog .pp-tests-omissions ul{padding-inline-start:20px;margin-block:4px}
 
 /* Inline Choice: same visible option group as Classroom, without early grading. */
-#pp-student-tests-dialog .pp-tests-inline-choice{display:inline;white-space:normal;vertical-align:baseline}
-#pp-student-tests-dialog .pp-tests-inline-choice-item{display:inline}
-#pp-student-tests-dialog .pp-tests-inline-choice .mb-inline-answer-option{display:inline-block;width:auto;max-width:100%;min-height:32px;padding:3px 8px;white-space:normal;vertical-align:middle;font:inherit;line-height:1.2;color:var(--text-color);background:var(--card-bg);border:1px solid var(--border-color);border-radius:6px;box-shadow:none}
-#pp-student-tests-dialog .pp-tests-inline-choice .mb-inline-answer-option[aria-pressed=true]{color:#fff;background:#654493;border-color:#654493}
-html[data-theme=dark] #pp-student-tests-dialog .pp-tests-inline-choice .mb-inline-answer-option{background:#393245;color:#f0edf5;border-color:#655673}
-html[data-theme=dark] #pp-student-tests-dialog .pp-tests-inline-choice .mb-inline-answer-option[aria-pressed=true]{background:#8a6bc2;color:#171020;border-color:#bfa6ed}
-#pp-student-tests-dialog .pp-tests-inline-choice[data-missing=true]{padding:0;border:0}
-#pp-student-tests-dialog .pp-tests-inline-choice[data-missing=true] .mb-inline-answer-option{border-color:#c63d3d}
-@media(max-width:600px){#pp-student-tests-dialog .pp-tests-inline-choice .mb-inline-answer-option{min-height:44px}}
+:is(#pp-student-tests-dialog,.pp-diagnostic-teacher-preview) .pp-tests-inline-choice{display:inline;white-space:normal;vertical-align:baseline}
+:is(#pp-student-tests-dialog,.pp-diagnostic-teacher-preview) .pp-tests-inline-choice-item{display:inline}
+:is(#pp-student-tests-dialog,.pp-diagnostic-teacher-preview) .pp-tests-inline-choice .mb-inline-answer-option{display:inline-block;width:auto;max-width:100%;min-height:32px;padding:3px 8px;white-space:normal;vertical-align:middle;font:inherit;line-height:1.2;color:var(--text-color);background:var(--card-bg);border:1px solid var(--border-color);border-radius:6px;box-shadow:none}
+:is(#pp-student-tests-dialog,.pp-diagnostic-teacher-preview) .pp-tests-inline-choice .mb-inline-answer-option[aria-pressed=true]{color:#fff;background:#654493;border-color:#654493}
+html[data-theme=dark] :is(#pp-student-tests-dialog,.pp-diagnostic-teacher-preview) .pp-tests-inline-choice .mb-inline-answer-option{background:#393245;color:#f0edf5;border-color:#655673}
+html[data-theme=dark] :is(#pp-student-tests-dialog,.pp-diagnostic-teacher-preview) .pp-tests-inline-choice .mb-inline-answer-option[aria-pressed=true]{background:#8a6bc2;color:#171020;border-color:#bfa6ed}
+:is(#pp-student-tests-dialog,.pp-diagnostic-teacher-preview) .pp-tests-inline-choice[data-missing=true]{padding:0;border:0}
+:is(#pp-student-tests-dialog,.pp-diagnostic-teacher-preview) .pp-tests-inline-choice[data-missing=true] .mb-inline-answer-option{border-color:#c63d3d}
+@media(max-width:600px){:is(#pp-student-tests-dialog,.pp-diagnostic-teacher-preview) .pp-tests-inline-choice .mb-inline-answer-option{min-height:44px}}
 
 /* Test hierarchy: title first, compact controls and secondary metadata on the right. */
 #pp-student-tests-dialog .pp-student-tests:not([data-view=list]) .pp-tests-heading{
@@ -131,10 +131,10 @@ html[data-theme=dark] #pp-student-tests-dialog .pp-tests-inline-choice .mb-inlin
 }
 #pp-student-tests-dialog .pp-student-tests:not([data-view=list]) .pp-tests-meta [role=status]{margin-inline-start:0}
 #pp-student-tests-dialog .pp-student-tests:not([data-view=list]) .pp-tests-step-nav{grid-area:3/1/4/-1}
-#pp-student-tests-dialog .pp-tests-body fieldset{--pp-diagnostic-reading-size:clamp(17px,1.45vw,22px);font-size:var(--pp-diagnostic-reading-size)}
-#pp-student-tests-dialog .pp-tests-body fieldset>legend{font-size:clamp(15px,1.2vw,18px);font-weight:600;line-height:1.25}
-#pp-student-tests-dialog .pp-tests-body :is(.pp-tests-instruction,.pp-tests-inline-gaps){font-size:var(--pp-diagnostic-reading-size);line-height:var(--pp-reading-line,1.5)}
-#pp-student-tests-dialog .pp-tests-body .pp-tests-number{font-weight:400;font-variant-numeric:tabular-nums}
+:is(#pp-student-tests-dialog,.pp-diagnostic-teacher-preview) .pp-tests-body fieldset{--pp-diagnostic-reading-size:clamp(17px,1.45vw,22px);font-size:var(--pp-diagnostic-reading-size)}
+:is(#pp-student-tests-dialog,.pp-diagnostic-teacher-preview) .pp-tests-body fieldset>legend{font-size:clamp(15px,1.2vw,18px);font-weight:600;line-height:1.25}
+:is(#pp-student-tests-dialog,.pp-diagnostic-teacher-preview) .pp-tests-body :is(.pp-tests-instruction,.pp-tests-inline-gaps){font-size:var(--pp-diagnostic-reading-size);line-height:var(--pp-reading-line,1.5)}
+:is(#pp-student-tests-dialog,.pp-diagnostic-teacher-preview) .pp-tests-body .pp-tests-number{font-weight:400;font-variant-numeric:tabular-nums}
 @media(max-width:600px){
  #pp-student-tests-dialog .pp-student-tests:not([data-view=list]) .pp-tests-heading{grid-template-columns:minmax(0,1fr) auto;gap:4px 8px;padding-block:8px 6px}
  #pp-student-tests-dialog .pp-student-tests:not([data-view=list]) #pp-student-tests-title{grid-area:1/1/2/-1;font-size:1.15rem}
@@ -145,23 +145,23 @@ html[data-theme=dark] #pp-student-tests-dialog .pp-tests-inline-choice .mb-inlin
 }
 
 /* Lesson-style exercise navigation and result recap. */
-#pp-student-tests-dialog .pp-tests-step-nav{grid-template-columns:36px minmax(0,1fr) 36px;gap:8px;align-items:center;padding:0 0 4px;border:0}
-#pp-student-tests-dialog .pp-tests-step-nav>.mb-navigation-arrow{width:36px;min-width:36px;max-width:36px;height:36px;min-height:36px;padding:0;display:inline-flex;align-items:center;justify-content:center;color:var(--text-color);background:var(--card-bg);border:1px solid var(--border-color);border-radius:8px;box-shadow:none}
-#pp-student-tests-dialog .pp-tests-step-track{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(12px,1fr);align-items:center;gap:5px;width:100%;min-width:0;overflow-x:auto;scrollbar-width:thin}
-#pp-student-tests-dialog .pp-tests-step-track>button{display:block;position:relative;min-width:0;width:100%;height:34px;min-height:34px;padding:0;border:0;background:transparent;box-shadow:none;border-radius:4px}
-#pp-student-tests-dialog .pp-tests-step-track>button::after{content:'';position:absolute;inset-inline:0;top:50%;height:3px;transform:translateY(-50%);border-radius:99px;background:var(--border-color)}
-#pp-student-tests-dialog .pp-tests-step-track>button.passed::after{background:#479d69}
-#pp-student-tests-dialog .pp-tests-step-track>button.missing::after{background:#c63d3d}
-#pp-student-tests-dialog .pp-tests-step-track>button.current::after{background:#9262ce}
-#pp-student-tests-dialog .pp-tests-step-track>button:focus-visible{outline:2px solid #9262ce;outline-offset:-2px}
+:is(#pp-student-tests-dialog,.pp-diagnostic-teacher-nav-host) .pp-tests-step-nav{grid-template-columns:36px minmax(0,1fr) 36px;gap:8px;align-items:center;padding:0 0 4px;border:0}
+:is(#pp-student-tests-dialog,.pp-diagnostic-teacher-nav-host) .pp-tests-step-nav>.mb-navigation-arrow{width:36px;min-width:36px;max-width:36px;height:36px;min-height:36px;padding:0;display:inline-flex;align-items:center;justify-content:center;color:var(--text-color);background:var(--card-bg);border:1px solid var(--border-color);border-radius:8px;box-shadow:none}
+:is(#pp-student-tests-dialog,.pp-diagnostic-teacher-nav-host) .pp-tests-step-track{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(12px,1fr);align-items:center;gap:5px;width:100%;min-width:0;overflow-x:auto;scrollbar-width:thin}
+:is(#pp-student-tests-dialog,.pp-diagnostic-teacher-nav-host) .pp-tests-step-track>button{display:block;position:relative;min-width:0;width:100%;height:34px;min-height:34px;padding:0;border:0;background:transparent;box-shadow:none;border-radius:4px}
+:is(#pp-student-tests-dialog,.pp-diagnostic-teacher-nav-host) .pp-tests-step-track>button::after{content:'';position:absolute;inset-inline:0;top:50%;height:3px;transform:translateY(-50%);border-radius:99px;background:var(--border-color)}
+:is(#pp-student-tests-dialog,.pp-diagnostic-teacher-nav-host) .pp-tests-step-track>button.passed::after{background:#479d69}
+:is(#pp-student-tests-dialog,.pp-diagnostic-teacher-nav-host) .pp-tests-step-track>button.missing::after{background:#c63d3d}
+:is(#pp-student-tests-dialog,.pp-diagnostic-teacher-nav-host) .pp-tests-step-track>button.current::after{background:#9262ce}
+:is(#pp-student-tests-dialog,.pp-diagnostic-teacher-nav-host) .pp-tests-step-track>button:focus-visible{outline:2px solid #9262ce;outline-offset:-2px}
 #pp-student-tests-dialog .pp-tests-meta .pp-tests-retake{width:auto;min-width:0;min-height:36px;padding:6px 10px;font-size:.85rem;font-weight:600;color:var(--text-color);background:var(--card-bg);border:1px solid var(--border-color);border-radius:8px}
 #pp-student-tests-dialog .pp-tests-review{background:color-mix(in srgb,var(--pp-violet-state-fg,#8a6bc2) 12%,var(--card-bg));border-inline-start:3px solid var(--pp-violet-active-border,#9262ce);border-radius:8px;padding:12px 14px;min-width:0}
 #pp-student-tests-dialog .pp-tests-review h3{margin:0;font-size:1rem;font-weight:650}
 #pp-student-tests-dialog .pp-tests-review ul{list-style:disc;margin:6px 0 0;padding-inline-start:1.15em;line-height:1.5}
 @media(max-width:600px){
- #pp-student-tests-dialog .pp-tests-step-nav{grid-template-columns:44px minmax(0,1fr) 44px}
- #pp-student-tests-dialog .pp-tests-step-nav>.mb-navigation-arrow{width:44px;min-width:44px;max-width:44px;height:44px;min-height:44px}
- #pp-student-tests-dialog .pp-tests-step-track>button{min-height:44px}
+ :is(#pp-student-tests-dialog,.pp-diagnostic-teacher-nav-host) .pp-tests-step-nav{grid-template-columns:44px minmax(0,1fr) 44px}
+ :is(#pp-student-tests-dialog,.pp-diagnostic-teacher-nav-host) .pp-tests-step-nav>.mb-navigation-arrow{width:44px;min-width:44px;max-width:44px;height:44px;min-height:44px}
+ :is(#pp-student-tests-dialog,.pp-diagnostic-teacher-nav-host) .pp-tests-step-track>button{min-height:44px}
  #pp-student-tests-dialog .pp-student-tests[data-view=result] .pp-tests-meta{grid-area:3/1/4/-1;justify-content:space-between;align-items:center;flex-wrap:wrap}
  #pp-student-tests-dialog .pp-tests-meta .pp-tests-retake{min-height:44px}
 }
@@ -171,14 +171,32 @@ html[data-theme=dark] #pp-student-tests-dialog .pp-tests-inline-choice .mb-inlin
 #pp-student-tests-dialog .pp-student-tests:not([data-view=list]) .pp-tests-heading-actions{grid-area:1/2;flex-wrap:nowrap;align-items:center;gap:6px}
 #pp-student-tests-dialog .pp-student-tests:not([data-view=list]) .pp-tests-meta{grid-area:2/1/3/-1;justify-content:space-between;text-align:start;gap:4px 10px}
 #pp-student-tests-dialog .pp-tests-meta [role=status]:empty{display:none}
-#pp-student-tests-dialog .pp-tests-step-nav{grid-template-columns:36px minmax(0,1fr) auto 36px}
-#pp-student-tests-dialog .pp-tests-step-count{font-size:.875rem;line-height:1;font-variant-numeric:tabular-nums;color:var(--text-secondary,var(--text-color));white-space:nowrap;min-width:3ch;text-align:center}
-#pp-student-tests-dialog .pp-tests-inline-gaps input:not([aria-invalid=true]),#pp-student-tests-dialog .pp-tests-body fieldset textarea{background:#fff!important;border:1px solid #969da9!important;color:var(--text-color);border-radius:7px;box-shadow:none}
-html[data-theme=dark] #pp-student-tests-dialog .pp-tests-inline-gaps input:not([aria-invalid=true]),html[data-theme=dark] #pp-student-tests-dialog .pp-tests-body fieldset textarea{background:#302b3c!important;border-color:#85778f!important}
-#pp-student-tests-dialog .pp-tests-inline-gaps input:focus-visible,#pp-student-tests-dialog .pp-tests-body fieldset textarea:focus-visible{outline:2px solid #9163ce;outline-offset:1px}
+:is(#pp-student-tests-dialog,.pp-diagnostic-teacher-nav-host) .pp-tests-step-nav{grid-template-columns:36px minmax(0,1fr) auto 36px}
+:is(#pp-student-tests-dialog,.pp-diagnostic-teacher-nav-host) .pp-tests-step-count{font-size:.875rem;line-height:1;font-variant-numeric:tabular-nums;color:var(--text-secondary,var(--text-color));white-space:nowrap;min-width:3ch;text-align:center}
+:is(#pp-student-tests-dialog,.pp-diagnostic-teacher-preview) .pp-tests-inline-gaps input:not([aria-invalid=true]),:is(#pp-student-tests-dialog,.pp-diagnostic-teacher-preview) .pp-tests-body fieldset textarea{background:#fff!important;border:1px solid #969da9!important;color:var(--text-color);border-radius:7px;box-shadow:none}
+html[data-theme=dark] :is(#pp-student-tests-dialog,.pp-diagnostic-teacher-preview) .pp-tests-inline-gaps input:not([aria-invalid=true]),html[data-theme=dark] :is(#pp-student-tests-dialog,.pp-diagnostic-teacher-preview) .pp-tests-body fieldset textarea{background:#302b3c!important;border-color:#85778f!important}
+:is(#pp-student-tests-dialog,.pp-diagnostic-teacher-preview) .pp-tests-inline-gaps input:focus-visible,:is(#pp-student-tests-dialog,.pp-diagnostic-teacher-preview) .pp-tests-body fieldset textarea:focus-visible{outline:2px solid #9163ce;outline-offset:1px}
 @media(max-width:600px){
  #pp-student-tests-dialog .pp-student-tests:not([data-view=list]) #pp-student-tests-title{grid-area:1/1/2/-1}
  #pp-student-tests-dialog .pp-student-tests:not([data-view=list]) .pp-tests-heading-actions{grid-area:2/1/3/-1;justify-content:flex-end;flex-wrap:wrap}
  #pp-student-tests-dialog .pp-student-tests:not([data-view=list]) .pp-tests-meta,#pp-student-tests-dialog .pp-student-tests[data-view=result] .pp-tests-meta{grid-area:3/1/4/-1;justify-content:space-between}
  #pp-student-tests-dialog .pp-student-tests:not([data-view=list]) .pp-tests-step-nav{grid-area:4/1/5/-1;grid-template-columns:44px minmax(0,1fr) auto 44px}
 }
+
+/* Native radio/checkbox controls must not inherit full-width portal form fields. */
+:is(#pp-student-tests-dialog,.pp-diagnostic-teacher-preview) .pp-tests-options{display:grid;gap:4px;padding-block:4px 8px;min-width:0}
+:is(#pp-student-tests-dialog,.pp-diagnostic-teacher-preview) .pp-tests-options .pp-tests-option{display:grid!important;grid-template-columns:20px minmax(0,1fr);align-items:center!important;gap:10px!important;justify-content:start!important;min-height:32px;margin:0!important;padding:4px 6px!important;cursor:pointer;font:inherit;line-height:1.35;max-width:100%;box-sizing:border-box}
+:is(#pp-student-tests-dialog,.pp-diagnostic-teacher-preview) .pp-tests-options .pp-tests-option>input:is([type=radio],[type=checkbox]){appearance:auto!important;display:inline-block!important;width:18px!important;height:18px!important;min-width:18px!important;max-width:18px!important;min-height:18px!important;max-height:18px!important;margin:0!important;padding:0!important;vertical-align:middle;accent-color:var(--pp-violet-state-fg,#654493);box-shadow:none!important;justify-self:center;cursor:pointer}
+:is(#pp-student-tests-dialog,.pp-diagnostic-teacher-preview) .pp-tests-option>span{min-width:0;overflow-wrap:anywhere}
+@media(max-width:600px){:is(#pp-student-tests-dialog,.pp-diagnostic-teacher-preview) .pp-tests-options .pp-tests-option{min-height:44px}}
+
+:is(#pp-student-tests-dialog,.pp-diagnostic-teacher-preview) .pp-tests-written-answer::placeholder{color:var(--text-secondary,#777);opacity:.75}
+
+:is(#pp-student-tests-dialog,.pp-diagnostic-teacher-preview) .pp-tests-choice-prompt strong{font-weight:600}
+
+/* Duplicate the existing exercise navigation at the end of long exercises. */
+:is(#pp-student-tests-dialog,.pp-diagnostic-teacher-nav-host) .pp-tests-step-nav-bottom{padding-block:8px 0;border-block-start:1px solid var(--border-color);margin-block-start:4px}
+.pp-diagnostic-teacher-nav-host{scroll-margin-block-start:12px}
+#pp-student-tests-dialog .pp-tests-review.pp-tests-perfect{border-inline-start-color:#479d69;background:color-mix(in srgb,#479d69 12%,var(--card-bg))}
+
+#pp-student-tests-dialog .pp-student-tests .pp-tests-body>.pp-tests-step-nav-bottom{grid-area:auto!important}

@@ -2,7 +2,7 @@
 
 **ProfiProfit · Diagnostic Exchange v1**
 
-Эта инструкция предназначена для преподавателя и внешнего ИИ (ChatGPT, DeepSeek и др.). Она самодостаточна: доступ к ProfiProfit, коду, карте проекта и платному AI API не нужен. Результат — один JSON-файл для импорта в ProfiProfit, а не обычный урок или домашнее задание.
+Эта инструкция предназначена для преподавателя и внешнего ИИ (ChatGPT, Gemini, DeepSeek и др.). Она самодостаточна: доступ к ProfiProfit, коду, карте проекта и платному AI API не нужен. Результат — один JSON-файл для импорта в ProfiProfit, а не обычный урок или домашнее задание.
 
 ## 1. Что передать ИИ
 
@@ -38,20 +38,21 @@
 | Где | Обязательные поля | Дополнительные поля / пояснение |
 |---|---|---|
 | Корневой объект | schema = "profiprofit-diagnostic", version = 1, test | — |
-| test | title, language, explanationLanguage, catalogId, difficultyId, topics, exercises | Языки — теги, например pl, ru, en-GB. |
+| test | title, language, explanationLanguage, catalogId, difficultyId, topics, exercises | Опциональное поле description — описание преподавателя, до 2000 символов. Языки — теги, например pl, ru, en-GB. |
 | test.topics[] | id, number, title, rule, example, source | Краткое правило, пример и реальный источник. |
 | test.exercises[] | id, number, prompt, topicIds, units | sentences — для пронумерованных предложений с текстовыми пропусками. prompt — инструкция, может быть пустой. |
 | exercise.sentences[] (если используется) | number, prompt | topicIds — переопределение тем предложения. |
 | exercise.units[] | id, number, prompt, kind | topicIds, explanation; key для всех видов, кроме manual; options только для choice и inline-choice. |
 | unit.options[] (для выбора) | id, label | Минимум два варианта. |
-| unit.key (для объективной проверки) | provenance, accepted, caseSensitive, ignorePunctuation, ignoreDiacritics | accepted — непустой массив строк. |
+| unit.key (для объективной проверки) | provenance, accepted, caseSensitive, ignorePunctuation, ignoreDiacritics | accepted — непустой массив строк; для выбора — ID всех правильных альтернатив. |
 
 ### Виды проверяемых единиц
 
 - **text**: ответ вводится текстом, accepted содержит допустимые строки ответа.
-- **choice**: выбор одного варианта; options содержит объекты id и label; accepted содержит ID всех действительно допустимых вариантов, а не их подписи.
+- **choice**: выбор из вариантов; options содержит объекты id и label; accepted содержит ID всех действительно допустимых вариантов, а не их подписи.
 - **inline-choice**: выбор в пропуске; options и accepted по тем же правилам. Для каждого предложения создайте отдельную unit с kind = "inline-choice", поместите ровно один маркер __ в unit.prompt (например, "I'm tired. __ to bed now."). В options задайте id и label каждого варианта (например, "go" / "I go", "going" / "I'm going"), а в key.accepted — ID правильного варианта (например, ["going"]). Не используйте exercise.sentences для inline-choice: этот режим предназначен для текстовых пропусков.
 - **manual**: ответ оценивает преподаватель; поля key и options отсутствуют.
+- Если правильных вариантов несколько, перечислите их ID в одном key.accepted. Платформа автоматически показывает число допустимых вариантов в скобках, например (2). Ученик может выбрать от одного до указанного числа; ответ правильный только если выбран хотя бы один вариант и ни одного неверного. Не добавляйте число в prompt вручную, не создавайте новый тип, не используйте checkbox/multiple-choice как kind. Каждая единица даёт один балл, независимо от числа выбранных правильных вариантов.
 - Для choice и inline-choice параметры key строго: caseSensitive = true, ignorePunctuation = false, ignoreDiacritics = false.
 - explanation — необязательное пояснение преподавателю на языке пояснений. Не раскрывайте правильный ответ в видимом ученику prompt.
 
@@ -83,12 +84,12 @@
 
 - Размер всего пакета: до 256 КиБ в UTF-8; до 100 тем, до 100 упражнений, до 100 предложений и 100 единиц на упражнение, всего не более 200 единиц; хотя бы одно упражнение и одна единица. Для полноценной диагностики все единицы должны иметь темы (пустой каталог технически допускается, но вызывает предупреждение).
 - ID: 1–80 символов, первый — латинская буква или цифра; далее латиница, цифры, точка, дефис, подчёркивание, двоеточие. ID и номера тем уникальны в каталоге; ID и номера упражнений — в тесте; ID единиц — во всём тесте, номера единиц и предложений — внутри соответствующего упражнения. ID вариантов уникальны внутри единицы.
-- Максимальные длины: title теста — 200 символов; теги языков — 63; number — 80; поля темы rule, title, example, source и explanation — 2000; prompt — 5000; label варианта — 500; строка accepted — 1000. Обязательные текстовые поля непустые, кроме общей инструкции упражнения; explanation может быть пустым.
+- Максимальные длины: title теста — 200 символов; description — до 2000 символов (необязательно); теги языков — 63; number — 80; поля темы rule, title, example, source и explanation — 2000; prompt — 5000; label варианта — 500; строка accepted — 1000. Обязательные текстовые поля непустые, кроме общей инструкции упражнения; explanation может быть пустым.
 - Вариантов выбора — от 2 до 20; допустимых ответов — от 1 до 20. Ссылки topicIds и ID в ключах выбора должны существовать. Дублированные варианты, нормализованные дубликаты ответов, неизвестные поля и неверные ссылки отклоняются.
 
 ## 3. Короткий валидный JSON-пример
 
-Авторский польский пример: три предложения, четыре пропуска, три темы. I.2 переопределяет тему упражнения; I.3b проверяет одновременно время и диакритику. Ключи намеренно отмечены как AI-generated — это допустимый формат с предупреждением до проверки преподавателем.
+Авторский польский пример всех четырёх разрешённых видов: три предложения с четырьмя пропусками, один choice с двумя правильными вариантами, один inline-choice и один manual; три темы. I.2 переопределяет тему упражнения; I.3b проверяет одновременно время и диакритику. Ключи намеренно отмечены как AI-generated — это допустимый формат с предупреждением до проверки преподавателем.
 
 ```json
 {
@@ -131,7 +132,9 @@
         "id": "exercise-I",
         "number": "I",
         "prompt": "Uzupełnij zdania. Czasowniki zapisz w czasie przeszłym.",
-        "topicIds": ["past"],
+        "topicIds": [
+          "past"
+        ],
         "sentences": [
           {
             "number": "I.1",
@@ -140,7 +143,9 @@
           {
             "number": "I.2",
             "prompt": "Idę __ biblioteki (do / na).",
-            "topicIds": ["destination"]
+            "topicIds": [
+              "destination"
+            ]
           },
           {
             "number": "I.3",
@@ -155,7 +160,9 @@
             "kind": "text",
             "key": {
               "provenance": "AI-generated",
-              "accepted": ["czytali"],
+              "accepted": [
+                "czytali"
+              ],
               "caseSensitive": false,
               "ignorePunctuation": false,
               "ignoreDiacritics": false
@@ -168,7 +175,9 @@
             "kind": "text",
             "key": {
               "provenance": "AI-generated",
-              "accepted": ["do"],
+              "accepted": [
+                "do"
+              ],
               "caseSensitive": false,
               "ignorePunctuation": false,
               "ignoreDiacritics": false
@@ -181,7 +190,9 @@
             "kind": "text",
             "key": {
               "provenance": "AI-generated",
-              "accepted": ["pracowali"],
+              "accepted": [
+                "pracowali"
+              ],
               "caseSensitive": false,
               "ignorePunctuation": false,
               "ignoreDiacritics": false
@@ -192,14 +203,104 @@
             "number": "I.3b",
             "prompt": "wrócić",
             "kind": "text",
-            "topicIds": ["past", "diacritics"],
+            "topicIds": [
+              "past",
+              "diacritics"
+            ],
             "key": {
               "provenance": "AI-generated",
-              "accepted": ["wrócili"],
+              "accepted": [
+                "wrócili"
+              ],
               "caseSensitive": false,
               "ignorePunctuation": false,
               "ignoreDiacritics": false
             }
+          }
+        ]
+      },
+      {
+        "id": "exercise-II",
+        "number": "II",
+        "prompt": "Wybierz poprawną formę lub poprawne formy.",
+        "topicIds": [
+          "past"
+        ],
+        "units": [
+          {
+            "id": "choice-II.1",
+            "number": "II.1",
+            "prompt": "Wczoraj chłopcy ... książkę.",
+            "kind": "choice",
+            "options": [
+              {
+                "id": "a",
+                "label": "czytali"
+              },
+              {
+                "id": "b",
+                "label": "przeczytali"
+              },
+              {
+                "id": "c",
+                "label": "czytał"
+              }
+            ],
+            "key": {
+              "provenance": "AI-generated",
+              "accepted": [
+                "a",
+                "b"
+              ],
+              "caseSensitive": true,
+              "ignorePunctuation": false,
+              "ignoreDiacritics": false
+            }
+          },
+          {
+            "id": "inline-II.2",
+            "number": "II.2",
+            "prompt": "Wczoraj chłopcy __ w domu.",
+            "kind": "inline-choice",
+            "options": [
+              {
+                "id": "a",
+                "label": "pracował"
+              },
+              {
+                "id": "b",
+                "label": "pracowali"
+              },
+              {
+                "id": "c",
+                "label": "pracowaliśmy"
+              }
+            ],
+            "key": {
+              "provenance": "AI-generated",
+              "accepted": [
+                "b"
+              ],
+              "caseSensitive": true,
+              "ignorePunctuation": false,
+              "ignoreDiacritics": false
+            }
+          }
+        ]
+      },
+      {
+        "id": "exercise-III",
+        "number": "III",
+        "prompt": "Napisz zdanie w czasie przeszłym.",
+        "topicIds": [
+          "past"
+        ],
+        "units": [
+          {
+            "id": "manual-III.1",
+            "number": "III.1",
+            "prompt": "Co robiłeś / robiłaś wczoraj?",
+            "kind": "manual"
           }
         ]
       }
@@ -208,11 +309,19 @@
 }
 ```
 
-## 4. Импорт в ProfiProfit
+## 4. Исправление существующего теста с помощью ИИ
+
+Откройте нужный тест и выберите иконку Export JSON (стрелка вверх). Прикрепите полный JSON и эту инструкцию к новому чату. Скажите ИИ:
+
+> Исправь только перечисленные мной ошибки или задания в приложенном диагностическом тесте. Верни целый объект Diagnostic Exchange v1, а не патч, не урок и не новый тип. Сохрани исходные ID, номера, порядок, description (если есть), catalogId, difficultyId, topicIds и все нетронутые задания. Меняй ID только при добавлении действительно новой единицы; для изменённых ИИ ключей укажи AI-generated. Проверь, что новые и старые ссылки существуют, а пропуски соответствуют единицам. Не включай личные данные учеников и результаты попыток. Верни ровно один готовый JSON-файл.
+
+В открытом тесте нажмите иконку Import revised JSON (стрелка вниз), вставьте или загрузите полный исправленный файл, проверьте предпросмотр, затем Save test. Обычный Import JSON из списка создаёт новый тест; импорт исправленной версии в редакторе заменяет содержимое текущего теста после сохранения. Уже назначенные попытки сохраняют первоначальный снимок.
+
+## 5. Импорт в ProfiProfit
 
 1. Получите JSON, сохраните его как .json (UTF-8) либо скопируйте только объект от первой { до последней }.
 2. В ProfiProfit откройте Materials → Diagnostic tests → Import JSON. Вставьте JSON или выберите файл. Не используйте импорт обычного урока.
-3. Проверьте формулировки, исходную нумерацию, привязку каждого пропуска к темам, ключи и предупреждения. При наличии официального ключа сверьтесь с ним; подтверждайте teacher-verified только после реальной проверки.
+3. Проверьте формулировки, исходную нумерацию, привязку каждого пропуска к темам, ключи и предупреждения. При наличии официального ключа сверьтесь с ним; если нужно изменить ключ, исправьте JSON и отметьте teacher-verified только после реальной проверки преподавателем.
 4. Сохраните тест и назначьте ученику. Файл содержит ключи и пояснения для преподавателя: не отправляйте его ученику напрямую.
 
-**Источник формата:** [Diagnostic Exchange v1](https://github.com/ttsnmrz-cmd/tutor-finance/blob/e737b57d4913fb82b76c7510a333a88f1ca842fa/docs/profiprofit-diagnostic-v1.md), [JSON Schema](https://github.com/ttsnmrz-cmd/tutor-finance/blob/e737b57d4913fb82b76c7510a333a88f1ca842fa/docs/profiprofit-diagnostic-v1.schema.json), [рабочий пример из staging](https://github.com/ttsnmrz-cmd/tutor-finance/blob/e737b57d4913fb82b76c7510a333a88f1ca842fa/classroom-app/tests/fixtures/diagnostics/polish-acceptance.json). Ссылки для сверки версии, для использования инструкции открывать их не нужно.
+**Источник формата:** Diagnostic Exchange v1, встроенный валидатор и JSON Schema ProfiProfit. Инструкция самодостаточна; для генерации не требуется доступ к репозиторию.
