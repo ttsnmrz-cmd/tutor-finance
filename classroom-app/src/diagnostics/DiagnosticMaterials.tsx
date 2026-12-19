@@ -104,15 +104,14 @@ function DiagnosticImportDialog({replacing,onClose,onImport}:{replacing:boolean;
   </dialog>;
 }
 
-function Editor({test,settingsOpen,onDescriptionChange}:{test:DiagnosticTest;settingsOpen:boolean;onDescriptionChange:(description:string)=>void}) {
+function Editor({test,settingsOpen,showOverlay,onDescriptionChange}:{test:DiagnosticTest;settingsOpen:boolean;showOverlay:boolean;onDescriptionChange:(description:string)=>void}) {
   const language=useLanguage();
   const labels={
-    en:{settings:'Topics and rules',description:'Description (optional)',select:'Select an exercise',overlay:'Show answers and topics',aspect:'Tested aspect',unclassified:'Not classified',correct:'Correct answer',rules:'Topics and rules',reset:'Reset preview'},
-    ru:{settings:'Темы и правила',description:'Описание (необязательно)',select:'Выберите упражнение',overlay:'Показать ответы и темы',aspect:'Проверяемый аспект',unclassified:'Тема не указана',correct:'Правильный ответ',rules:'Темы и правила',reset:'Очистить предпросмотр'},
-    pl:{settings:'Tematy i reguły',description:'Opis (opcjonalnie)',select:'Wybierz ćwiczenie',overlay:'Pokaż odpowiedzi i tematy',aspect:'Sprawdzany aspekt',unclassified:'Brak tematu',correct:'Poprawna odpowiedź',rules:'Tematy i reguły',reset:'Wyczyść podgląd'},
+    en:{settings:'Topics and rules',description:'Description (optional)',select:'Select an exercise',aspect:'Tested aspect',unclassified:'Not classified',correct:'Correct answer',rules:'Topics and rules'},
+    ru:{settings:'Темы и правила',description:'Описание (необязательно)',select:'Выберите упражнение',aspect:'Проверяемый аспект',unclassified:'Тема не указана',correct:'Правильный ответ',rules:'Темы и правила'},
+    pl:{settings:'Tematy i reguły',description:'Opis (opcjonalnie)',select:'Wybierz ćwiczenie',aspect:'Sprawdzany aspekt',unclassified:'Brak tematu',correct:'Poprawna odpowiedź',rules:'Tematy i reguły'},
   }[language];
   const [selectedId,setSelectedId]=useState(test.exercises[0]?.id??'');
-  const [showOverlay,setShowOverlay]=useState(true);
   const [previewAnswers,setPreviewAnswers]=useState<Record<string,string>>({});
   const selectExercise=(id:string)=>{setSelectedId(id);setPreviewAnswers({});};
   const currentExercise=test.exercises.find(exercise=>exercise.id===selectedId)??test.exercises[0];
@@ -144,9 +143,6 @@ function Editor({test,settingsOpen,onDescriptionChange}:{test:DiagnosticTest;set
             <NavigationArrow direction="next" disabled={activeIndex>=test.exercises.length-1} onClick={()=>selectExercise(test.exercises[activeIndex+1].id)}/>
           </nav>}
         {currentExercise?<div className="pp-diagnostic-stack">
-          <div className="pp-diagnostic-actions pp-diagnostic-preview-heading"><label className="pp-diagnostic-overlay-toggle"><input type="checkbox" checked={showOverlay} onChange={event=>setShowOverlay(event.target.checked)}/> {labels.overlay}</label>
-            <button type="button" onClick={()=>setPreviewAnswers({})}>{labels.reset}</button>
-          </div>
           <div className="pp-diagnostic-teacher-preview">
             <div className="pp-student-tests">
               <div className="pp-tests-body">
@@ -211,6 +207,7 @@ export function DiagnosticMaterials({user,onBackToMaterials,tabs}:{user:string;o
   const [importOpen,setImportOpen] = useState(false);
   const [replaceOpen,setReplaceOpen] = useState(false);
   const [settingsOpen,setSettingsOpen]=useState(false);
+  const [showOverlay,setShowOverlay]=useState(true);
   const language=useLanguage();
   const replaceLabels={en:{open:'Import revised JSON',apply:'Preview replacement',notice:'Replaces the open test after Save test. Existing assigned attempts stay unchanged.'},ru:{open:'Импорт исправленного JSON',apply:'Предпросмотр замены',notice:'Открытый тест будет заменён после сохранения. Уже назначенные попытки не изменятся.'},pl:{open:'Import poprawionego JSON',apply:'Podgląd zamiany',notice:'Otwarty test zostanie zastąpiony po zapisie. Przypisane próby pozostaną bez zmian.'}}[language];
   const [busy,setBusy] = useState(false);
@@ -237,6 +234,7 @@ export function DiagnosticMaterials({user,onBackToMaterials,tabs}:{user:string;o
     return ()=>{active=false;};
   },[user,loadVersion]);
   const start = (value:DiagnosticPackage)=>{
+    setShowOverlay(true);
     setDraft({id:crypto.randomUUID(),revision:0,package:value});
     setDirty(true);
     setShowIssues(false);
@@ -267,6 +265,7 @@ export function DiagnosticMaterials({user,onBackToMaterials,tabs}:{user:string;o
     <div className="pp-diagnostic-topbar">
       {!dirty&&<Assignment key={draft.id+':'+draft.revision} id={draft.id} revision={draft.revision} user={user}/>}
       <div className="pp-diagnostic-actions pp-diagnostic-top-actions">
+      <label className="mb-teacher-hints-toggle pp-diagnostic-hints"><input type="checkbox" checked={showOverlay} disabled={busy} onChange={event=>setShowOverlay(event.target.checked)}/> {{en:'Hints',ru:'Подсказки',pl:'Podpowiedzi'}[language]}</label>
       {dirty&&<button type="button" className="pp-diagnostic-primary" disabled={busy} onClick={()=>{
         setShowIssues(true);
         if (!validation?.package) return;
@@ -291,7 +290,7 @@ export function DiagnosticMaterials({user,onBackToMaterials,tabs}:{user:string;o
     </div>
     {replaceOpen&&<DiagnosticImportDialog replacing onClose={()=>setReplaceOpen(false)} onImport={replaceImport}/>}
     {validation&&<Issues issues={[...(showIssues?validation.errors:[]),...validation.warnings]}/>}
-    <fieldset className="pp-diagnostic-editor" disabled={busy}><Editor key={draft.id+':'+draft.revision+':'+previewVersion} test={draft.package.test} settingsOpen={settingsOpen} onDescriptionChange={changeDescription}/></fieldset>
+    <fieldset className="pp-diagnostic-editor" disabled={busy}><Editor key={draft.id+':'+draft.revision+':'+previewVersion} test={draft.package.test} settingsOpen={settingsOpen} showOverlay={showOverlay} onDescriptionChange={changeDescription}/></fieldset>
   </>;
   else body=<>
 
@@ -301,6 +300,7 @@ export function DiagnosticMaterials({user,onBackToMaterials,tabs}:{user:string;o
     {rows?.length===0&&<p>{t('diagnostic.empty')}</p>}
     <div className="pp-diagnostic-material-list">{rows?.map(row=><button type="button" disabled={busy} key={row.id} onClick={()=>void act(async()=>{
       setDraft(await diagnosticTeacher<SavedDiagnostic>(supabase,'get',{p_id:row.id}));
+      setShowOverlay(true);
       setDirty(false);
       setShowIssues(false);
     })}><TypeIcon type="multiple_choice"/><strong>{row.title}</strong><time dateTime={row.updatedAt}>{new Date(row.updatedAt).toLocaleDateString(dateLocale())}</time><span aria-hidden="true">›</span></button>)}</div>
@@ -310,10 +310,10 @@ export function DiagnosticMaterials({user,onBackToMaterials,tabs}:{user:string;o
       <div><h1>{t('navigation.materials')}</h1>{rows&&<p>{{en:'Tests',ru:'Тесты',pl:'Testy'}[language]}: {rows.length}</p>}</div>
       {tabs}
       <div className="ml-actions ml-library-actions"><button type="button" className="ml-import-icon" aria-label={t('diagnostic.import')} title={t('diagnostic.import')} aria-expanded={importOpen} onClick={()=>setImportOpen(true)}><ExchangeActionIcon kind="import"/></button></div>
-    </div>:<><div className="ml-topline ml-library-topline">{tabs}</div><nav className="ml-breadcrumbs pp-diagnostic-breadcrumbs" aria-label={t('materials.breadcrumbs')}>
+    </div>:<div className="ml-topline ml-library-topline pp-diagnostic-detail-header"><nav className="ml-breadcrumbs pp-diagnostic-breadcrumbs" aria-label={t('materials.breadcrumbs')}>
       {onBackToMaterials&&<><button type="button" disabled={busy} onClick={onBackToMaterials}>{t('navigation.materials')}</button><i aria-hidden="true">›</i></>}
       {draft?<><button type="button" disabled={busy} onClick={async()=>{if(!dirty||await confirmDiscard()){setDraft(null);setDirty(false);setMessage('');setReplaceOpen(false);setSettingsOpen(false);}}}>{t('diagnostic.materials')}</button><span><i aria-hidden="true">›</i><span aria-current="page">{draft.package.test.title.trim()}</span></span></>:<span aria-current="page">{t('diagnostic.materials')}</span>}
-    </nav></>}
+    </nav>{tabs}</div>}
     {message&&<p role="status">{message}</p>}
     {body}
   </section>;

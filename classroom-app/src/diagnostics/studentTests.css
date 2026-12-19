@@ -189,3 +189,5 @@ html[data-theme=dark] :is(#pp-student-tests-dialog,.pp-diagnostic-teacher-previe
 :is(#pp-student-tests-dialog,.pp-diagnostic-teacher-preview) .pp-tests-options .pp-tests-option>input:is([type=radio],[type=checkbox]){appearance:auto!important;display:inline-block!important;width:18px!important;height:18px!important;min-width:18px!important;max-width:18px!important;min-height:18px!important;max-height:18px!important;margin:0!important;padding:0!important;vertical-align:middle;accent-color:var(--pp-violet-state-fg,#654493);box-shadow:none!important;justify-self:center;cursor:pointer}
 :is(#pp-student-tests-dialog,.pp-diagnostic-teacher-preview) .pp-tests-option>span{min-width:0;overflow-wrap:anywhere}
 @media(max-width:600px){:is(#pp-student-tests-dialog,.pp-diagnostic-teacher-preview) .pp-tests-options .pp-tests-option{min-height:44px}}
+
+:is(#pp-student-tests-dialog,.pp-diagnostic-teacher-preview) .pp-tests-written-answer::placeholder{color:var(--text-secondary,#777);opacity:.75}

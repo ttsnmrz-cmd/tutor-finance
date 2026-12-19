@@ -1,5 +1,5 @@
 import {Fragment,type ReactNode} from 'react';
-import {t} from '../i18n';
+import {t,useLanguage} from '../i18n';
 import {FormattedText} from '../builder/textFormatting';
 import {gapCount,hasInlineTextGaps,type Unit as AuthorUnit,type Exercise as AuthorExercise} from './model';
 import './studentTests.css';
@@ -11,6 +11,8 @@ type TeacherOverlay={topicsFor:(units:Unit[],sentenceTopicIds?:string[])=>string
 
 // Pure presentation shared by the learner and author preview. No RPC, grading or attempt state.
 export function DiagnosticExerciseView({exercise:selected,valueFor,onChange:update,flagMissing=false,inert=false,teacher}:{exercise:Exercise;valueFor:(unit:Unit)=>string;onChange:(id:string,answer:string)=>void;flagMissing?:boolean;inert?:boolean;teacher?:TeacherOverlay}){
+ const language=useLanguage();
+ const enterAnswer={en:'Enter your answer',ru:'Введите ответ',pl:'Wpisz odpowiedź'}[language];
  const accepted=(unit:Unit)=>teacher?.acceptedFor(unit)??[];
  const correct=(unit:Unit,optionId:string)=>accepted(unit).includes(optionId);
  const hint=(unit:Unit)=>accepted(unit).join(' / ');
@@ -67,7 +69,7 @@ export function DiagnosticExerciseView({exercise:selected,valueFor,onChange:upda
     ?<div className="pp-tests-options" role="group" aria-label={unit.prompt}>{unit.options.map(option=><label key={option.id} className="pp-tests-option" data-correct={teacher&&correct(unit,option.id)?true:undefined} title={teacher&&correct(unit,option.id)?teacher.correctAnswer:undefined}>
      <input type={multi(unit)?'checkbox':'radio'} name={'diagnostic-choice-'+unit.id} checked={selectedOptions(unit).includes(option.id)} disabled={maxed(unit,option.id)} onClick={()=>{if(!multi(unit)&&selectedOptions(unit).includes(option.id))update(unit.id,'');}} onChange={()=>multi(unit)?toggle(unit,option.id):update(unit.id,option.id)}/><span>{option.label}</span>
     </label>)}</div>
-    :<label>{t('diagnostic.studentAnswer')}<textarea value={answer} maxLength={4000} rows={3} placeholder={hint(unit)||undefined} title={hint(unit)||undefined} onChange={event=>update(unit.id,event.target.value)}/></label>}
+    :<textarea className="pp-tests-written-answer" aria-label={t('diagnostic.studentAnswer')+' '+unit.number} value={answer} maxLength={4000} rows={3} placeholder={hint(unit)||enterAnswer} title={hint(unit)||undefined} onChange={event=>update(unit.id,event.target.value)}/>}
   </div>,[unit],unit.id,undefined,true);
  }
  let offset=0;

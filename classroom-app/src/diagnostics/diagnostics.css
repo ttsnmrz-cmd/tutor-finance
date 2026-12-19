@@ -152,8 +152,7 @@ html[data-theme=dark] [data-classroom-root] .pp-diagnostic-answer[data-grade=inc
 [data-classroom-root] .pp-diagnostic-teacher-preview .pp-diagnostic-aspects{min-width:0;align-self:stretch;border-inline-start:1px solid var(--border-color);padding:10px 0 8px 18px;display:grid;align-content:start;gap:5px;font-size:clamp(14px,1.15vw,18px);overflow-wrap:anywhere}
 [data-classroom-root] .pp-diagnostic-teacher-preview .pp-diagnostic-unclassified{color:var(--text-secondary,var(--text-color));font-size:.875em}
 [data-classroom-root] .pp-diagnostic-teacher-preview :is(input,textarea)::placeholder{color:var(--text-secondary,#777);opacity:.8}
-[data-classroom-root] .pp-diagnostic-teacher-preview [data-correct=true]{color:var(--text-color);background:rgba(70,157,105,.14);outline:1px solid #479d69;border-radius:6px}
-[data-classroom-root] .pp-diagnostic-teacher-preview [data-correct=true]::after{content:' ✓';color:#479d69;font-weight:700}
+[data-classroom-root] .pp-diagnostic-teacher-preview [data-correct=true]{color:var(--text-color)!important;background:color-mix(in srgb,#479d69 18%,var(--card-bg,#fff))!important;border-color:#479d69!important;outline:1px solid #479d69;border-radius:6px;box-shadow:none!important}
 @media(max-width:600px){
  [data-classroom-root] .pp-diagnostic-teacher-preview .pp-diagnostic-annotated-row{grid-template-columns:minmax(0,1fr);border-bottom:1px solid var(--border-color);padding-bottom:8px}
  [data-classroom-root] .pp-diagnostic-teacher-preview .pp-diagnostic-question{padding:6px 0}
@@ -215,3 +214,13 @@ html[data-theme=dark] [data-classroom-root] .pp-diagnostic-answer[data-grade=inc
 [data-classroom-root] .pp-diagnostic-library-header{margin-block:0 6px}
 [data-classroom-root] .pp-diagnostic-library-header>.ml-library-tabs{justify-content:flex-end}
 @media(max-width:760px){[data-classroom-root] .pp-diagnostic-library-header>.ml-library-tabs{justify-content:flex-start}}
+
+/* Same Hints control as the lesson preview, aligned with the diagnostic toolbar. */
+[data-classroom-root] .pp-diagnostic-detail-header{flex-wrap:wrap;align-items:center;gap:8px 16px}
+[data-classroom-root] .pp-diagnostic-detail-header>.pp-diagnostic-breadcrumbs{flex:1 1 260px;min-width:0}
+[data-classroom-root] .pp-diagnostic-detail-header>.ml-library-tabs{flex:0 1 auto;margin-inline-start:auto}
+[data-classroom-root] .pp-diagnostic-breadcrumbs>span:has(>i){gap:6px;flex-wrap:wrap}
+[data-classroom-root] .pp-diagnostic-top-actions .pp-diagnostic-hints{display:inline-flex!important;align-items:center;justify-content:center;gap:7px;min-height:40px;padding:8px 14px;box-sizing:border-box;border:1px solid var(--border-color);border-radius:12px;background:var(--card-bg);color:var(--text-color);cursor:pointer;font-weight:650}
+[data-classroom-root] .pp-diagnostic-top-actions .pp-diagnostic-hints:has(input:checked){background:var(--pp-violet-active-bg)!important;color:var(--pp-violet-state-fg)!important;border-color:var(--pp-violet-active-border)!important}
+[data-classroom-root] .pp-diagnostic-top-actions .pp-diagnostic-hints input{appearance:auto!important;width:18px!important;height:18px!important;min-width:18px!important;min-height:18px!important;margin:0!important;padding:0!important;accent-color:var(--pp-violet-state-fg,#7953a6);cursor:pointer}
+[data-classroom-root] .pp-diagnostic-top-actions .pp-diagnostic-hints:focus-within{outline:2px solid #7953a6;outline-offset:2px}
