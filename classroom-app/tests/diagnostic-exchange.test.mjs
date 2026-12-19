@@ -102,3 +102,14 @@ test('revision export uses local topic references and excludes account data and 
   assert.ok(units.some(unit=>unit.kind==='choice'&&unit.key.accepted.length===2));
   assert.deepEqual(parseDiagnostic(serializeDiagnostic(parsed.package)).package,parsed.package);
 });
+
+test('optional teacher description roundtrips without changing older packages',()=>{
+ const value=fixture('english');
+ assert.ok(parseDiagnostic(serializeDiagnostic(value)).package);
+ value.test.description='Teacher notes';
+ assert.deepEqual(parseDiagnostic(serializeDiagnostic(value)).package,value);
+ value.test.description='x'.repeat(2001);
+ assert.equal(inspectDiagnostic(value).package,null);
+ value.test.description=42;
+ assert.equal(inspectDiagnostic(value).package,null);
+});

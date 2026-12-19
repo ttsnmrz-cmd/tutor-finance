@@ -65,12 +65,50 @@ function DiagnosticAIInstructions(){
   </div>;
 }
 
-function Editor({test,settingsOpen}:{test:DiagnosticTest;settingsOpen:boolean}) {
+function DiagnosticImportDialog({replacing,onClose,onImport}:{replacing:boolean;onClose:()=>void;onImport:(value:DiagnosticPackage)=>void|Promise<void>}){
+  const locale=useLanguage();
+  const labels={
+    en:{title:'Import diagnostic test',replace:'Import revised diagnostic test',upload:'Upload file or paste JSON',file:'JSON file',paste:'Or paste JSON',validate:'Validate',validated:'Validated',import:'Import',preview:'Preview replacement',notice:'Replaces the open test after Save test. Existing assigned attempts stay unchanged.',checked:'Exercises checked'},
+    ru:{title:'Импорт диагностического теста',replace:'Импорт исправленного теста',upload:'Загрузите файл или вставьте JSON',file:'Файл JSON',paste:'Или вставьте JSON',validate:'Проверить',validated:'Проверено',import:'Импортировать',preview:'Предпросмотр замены',notice:'Тест будет заменён после сохранения. Уже назначенные попытки не изменятся.',checked:'Проверено упражнений'},
+    pl:{title:'Import testu diagnostycznego',replace:'Import poprawionego testu',upload:'Wczytaj plik lub wklej JSON',file:'Plik JSON',paste:'Lub wklej JSON',validate:'Sprawdź',validated:'Sprawdzono',import:'Importuj',preview:'Podgląd zamiany',notice:'Test zostanie zastąpiony po zapisie. Przypisane próby pozostaną bez zmian.',checked:'Sprawdzone ćwiczenia'},
+  }[locale];
+  const ref=useRef<HTMLDialogElement>(null),generation=useRef(0);
+  const titleId=useId();
+  const [text,setText]=useState('');
+  const [result,setResult]=useState<ReturnType<typeof parseDiagnostic>|null>(null);
+  const [reading,setReading]=useState(false),[submitting,setSubmitting]=useState(false);
+  useEffect(()=>{const dialog=ref.current;dialog?.showModal();return ()=>{generation.current++;dialog?.close();};},[]);
+  const close=()=>{if(!submitting)onClose();};
+  const change=(value:string)=>{generation.current++;setText(value);setResult(null);setReading(false);};
+  return <dialog ref={ref} className="mb-dialog pp-exchange-dialog pp-diagnostic-import-dialog" aria-labelledby={titleId} onCancel={event=>{event.preventDefault();close();}}>
+    <div className="pp-diagnostic-import-heading"><h2 id={titleId}>{replacing?labels.replace:labels.title}</h2><DiagnosticAIInstructions/></div>
+    <fieldset disabled={submitting}>
+      <h3 className="pp-import-step" data-import-step={1}><span>1</span>{labels.upload}</h3>
+      <label>{labels.file}<input type="file" accept=".json,application/json" onChange={async event=>{
+        const file=event.target.files?.[0];if(!file)return;
+        const run=++generation.current;setText('');setResult(null);setReading(true);
+        try{if(file.size>256*1024)throw Error();const value=await file.text();if(run===generation.current)setText(value);}
+        catch{if(run===generation.current)setResult({package:null,errors:[{path:'$',code:'invalid'}],warnings:[]});}
+        finally{if(run===generation.current)setReading(false);}
+      }}/></label>
+      <label>{labels.paste}<textarea rows={5} value={text} onChange={event=>change(event.target.value)}/></label>
+      <h3 className="pp-import-step" data-import-step={2}><span>2</span>{labels.validate}</h3>
+      <button type="button" className="pp-import-validate" disabled={reading||!text.trim()} onClick={()=>setResult(parseDiagnostic(text))}>{labels.validate}</button>
+      {result?.package&&<div className="pp-import-validation-result" role="status"><div className="pp-import-validated"><strong>✓ {labels.validated}</strong><span>{labels.checked}: {result.package.test.exercises.length}</span></div></div>}
+      {result&&<Issues issues={[...result.errors,...result.warnings]}/>}
+      <h3 className="pp-import-step" data-import-step={3}><span>3</span>{labels.import}</h3>
+      {replacing&&<p>{labels.notice}</p>}
+    </fieldset>
+    <footer className="mb-dialog-actions"><button type="button" disabled={submitting} onClick={close}>{t('common.cancel')}</button><button type="button" className="primary" disabled={!result?.package||submitting||reading} onClick={async()=>{if(!result?.package)return;setSubmitting(true);try{await onImport(result.package);}finally{setSubmitting(false);}}}>{replacing?labels.preview:labels.import}</button></footer>
+  </dialog>;
+}
+
+function Editor({test,settingsOpen,onDescriptionChange}:{test:DiagnosticTest;settingsOpen:boolean;onDescriptionChange:(description:string)=>void}) {
   const language=useLanguage();
   const labels={
-    en:{settings:'Test settings',select:'Select an exercise',overlay:'Show answers and topics',aspect:'Tested aspect',unclassified:'Not classified',correct:'Correct answer',rules:'Topics and rules',reset:'Reset preview'},
-    ru:{settings:'Настройки теста',select:'Выберите упражнение',overlay:'Показать ответы и темы',aspect:'Проверяемый аспект',unclassified:'Тема не указана',correct:'Правильный ответ',rules:'Темы и правила',reset:'Очистить предпросмотр'},
-    pl:{settings:'Ustawienia testu',select:'Wybierz ćwiczenie',overlay:'Pokaż odpowiedzi i tematy',aspect:'Sprawdzany aspekt',unclassified:'Brak tematu',correct:'Poprawna odpowiedź',rules:'Tematy i reguły',reset:'Wyczyść podgląd'},
+    en:{settings:'Topics and rules',description:'Description (optional)',select:'Select an exercise',overlay:'Show answers and topics',aspect:'Tested aspect',unclassified:'Not classified',correct:'Correct answer',rules:'Topics and rules',reset:'Reset preview'},
+    ru:{settings:'Темы и правила',description:'Описание (необязательно)',select:'Выберите упражнение',overlay:'Показать ответы и темы',aspect:'Проверяемый аспект',unclassified:'Тема не указана',correct:'Правильный ответ',rules:'Темы и правила',reset:'Очистить предпросмотр'},
+    pl:{settings:'Tematy i reguły',description:'Opis (opcjonalnie)',select:'Wybierz ćwiczenie',overlay:'Pokaż odpowiedzi i tematy',aspect:'Sprawdzany aspekt',unclassified:'Brak tematu',correct:'Poprawna odpowiedź',rules:'Tematy i reguły',reset:'Wyczyść podgląd'},
   }[language];
   const [selectedId,setSelectedId]=useState(test.exercises[0]?.id??'');
   const [showOverlay,setShowOverlay]=useState(true);
@@ -86,18 +124,14 @@ function Editor({test,settingsOpen}:{test:DiagnosticTest;settingsOpen:boolean}) 
     return ids.map(id=>topicNames.get(id)).filter((name):name is string=>!!name);
   };
   return <>
-    {settingsOpen&&<section className="pp-diagnostic-section pp-diagnostic-settings">
-      <h3>{labels.settings}</h3>
-      <dl className="pp-diagnostic-readonly">
-        {(['title','language','explanationLanguage','catalogId','difficultyId'] as const).map(field=><div key={field}><dt>{t(`diagnostic.${field}`)}</dt><dd>{test[field]}</dd></div>)}
-      </dl>
-      <details className="pp-diagnostic-section pp-diagnostic-settings">
-        <summary>{labels.rules}</summary>
-        {test.topics.map(topic=><details key={topic.id} className="pp-diagnostic-section">
-          <summary>{topic.number} {topic.title||t('diagnostic.topic')}</summary>
-          <dl className="pp-diagnostic-readonly">{(['rule','example','source'] as const).map(field=><div key={field}><dt>{t(`diagnostic.${field}`)}</dt><dd>{topic[field]}</dd></div>)}</dl>
-        </details>)}
-      </details>
+    {settingsOpen&&<section className="pp-diagnostic-section pp-diagnostic-topics-panel">
+      <h3>{labels.rules}</h3>
+      <label className="pp-diagnostic-field">{labels.description}<textarea rows={2} maxLength={2000} value={test.description??''} onChange={event=>onDescriptionChange(event.target.value)}/></label>
+      <table className="pp-diagnostic-topics-table">
+        <thead><tr><th scope="col">{t('diagnostic.topic')}</th><th scope="col">{t('diagnostic.rule')}</th></tr></thead>
+        <tbody>{test.topics.map(topic=><tr key={topic.id}><th scope="row">{topic.number} {topic.title}</th><td><div>{topic.rule}</div>{topic.example.trim()&&<em>{topic.example}</em>}</td></tr>)}</tbody>
+      </table>
+      {[...new Set(test.topics.map(topic=>topic.source.trim()).filter(Boolean))].map((source,index)=><p key={source} className="pp-diagnostic-topic-source">{index===0&&<strong>{t('diagnostic.source')}: </strong>}{source}</p>)}
     </section>}
     <div className="pp-diagnostic-edit-panel pp-diagnostic-full-preview pp-diagnostic-teacher-nav-host">
           {test.exercises.length>0&&<nav className="pp-tests-step-nav pp-diagnostic-teacher-nav" aria-label={t('diagnostic.exercises')}>
@@ -178,8 +212,6 @@ export function DiagnosticMaterials({user,onBackToMaterials}:{user:string;onBack
   const [settingsOpen,setSettingsOpen]=useState(false);
   const language=useLanguage();
   const replaceLabels={en:{open:'Import revised JSON',apply:'Preview replacement',notice:'Replaces the open test after Save test. Existing assigned attempts stay unchanged.'},ru:{open:'Импорт исправленного JSON',apply:'Предпросмотр замены',notice:'Открытый тест будет заменён после сохранения. Уже назначенные попытки не изменятся.'},pl:{open:'Import poprawionego JSON',apply:'Podgląd zamiany',notice:'Otwarty test zostanie zastąpiony po zapisie. Przypisane próby pozostaną bez zmian.'}}[language];
-  const [json,setJson] = useState('');
-  const [importErrors,setImportErrors] = useState<DiagnosticIssue[]>([]);
   const [busy,setBusy] = useState(false);
   const [message,setMessage] = useState('');
   const [loadVersion,reload] = useState(0);
@@ -218,21 +250,16 @@ export function DiagnosticMaterials({user,onBackToMaterials}:{user:string;onBack
     finally {setBusy(false);}
   };
   const validation = draft&&inspectDiagnostic(draft.package);
-  const doImport = (input:string)=>{
-    const parsed = parseDiagnostic(input);
-    setImportErrors(parsed.errors);
-    if (!parsed.package) return;
-    start(parsed.package);
-    setImportOpen(false);
-    setJson('');
+  const replaceImport=async(value:DiagnosticPackage)=>{
+    if(!draft||dirty&&!await confirmDiscard())return;
+    if(value.test.description===undefined&&draft.package.test.description!==undefined)value={...value,test:{...value.test,description:draft.package.test.description}};
+    setDraft({...draft,package:value});
+    setPreviewVersion(count=>count+1);
+    setDirty(true);setShowIssues(false);setReplaceOpen(false);
   };
-  const replaceImport=(input:string)=>{
-    const parsed=parseDiagnostic(input);
-    setImportErrors(parsed.errors);
-    if(!parsed.package||!draft)return;
-    setDraft({...draft,package:parsed.package});
-    setPreviewVersion(value=>value+1);
-    setDirty(true);setShowIssues(false);setReplaceOpen(false);setJson('');
+  const changeDescription=(description:string)=>{
+    setDraft(previous=>previous&&({...previous,package:{...previous.package,test:{...previous.package.test,description}}}));
+    setDirty(true);
   };
   let body:ReactNode;
   if (draft) body=<>
@@ -253,46 +280,23 @@ export function DiagnosticMaterials({user,onBackToMaterials}:{user:string;onBack
             ...(previous??[]).filter(row=>row.id!==saved.id)]);
         });
       }}>{t('diagnostic.save')}</button>}
-      <button type="button" className="mb-exchange-action mb-import-action pp-diagnostic-toolbar-icon" title={replaceLabels.open} aria-label={replaceLabels.open} disabled={busy} aria-expanded={replaceOpen} onClick={()=>{setReplaceOpen(value=>!value);setJson('');setImportErrors([]);}}><ExchangeActionIcon kind="import"/></button>
+      <button type="button" className="mb-exchange-action mb-import-action pp-diagnostic-toolbar-icon" title={replaceLabels.open} aria-label={replaceLabels.open} disabled={busy} aria-expanded={replaceOpen} onClick={()=>{setReplaceOpen(true);}}><ExchangeActionIcon kind="import"/></button>
       <button type="button" className="mb-exchange-action mb-export-action pp-diagnostic-toolbar-icon" aria-label={t('diagnostic.export')} title={t('diagnostic.export')} disabled={busy} onClick={()=>{
         if (!validation?.package) {setShowIssues(true);return;}
         downloadDiagnostic(serializeDiagnostic(validation.package),(draft.package.test.title.trim().replace(/[^\p{L}\p{N}_.-]+/gu,'-').slice(0,100)||'profiprofit-diagnostic')+'.json');
       }}><ExchangeActionIcon kind="export"/></button>
-      <button type="button" className="mb-builder-settings-toggle pp-diagnostic-toolbar-icon" aria-label={t('settings.title')} title={t('settings.title')} aria-pressed={settingsOpen} onClick={()=>setSettingsOpen(value=>!value)}><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 2h2l.6 2.4 2 .9 2.2-1.1 1.4 1.4-1.1 2.2.9 2 2.4.6v2l-2.4.6-.9 2 1.1 2.2-1.4 1.4-2.2-1.1-2 .9L14 22h-2l-.6-2.4-2-.9-2.2 1.1-1.4-1.4 1.1-2.2-.9-2L3.6 14v-2l2.4-.6.9-2-1.1-2.2 1.4-1.4 2.2 1.1 2-.9L12 2Z" transform="translate(-.6 -.4)"/><circle cx="12" cy="12" r="3"/></svg></button>
+      <button type="button" className="mb-builder-settings-toggle pp-diagnostic-toolbar-icon" aria-label={t('diagnostic.topics')} title={t('diagnostic.topics')} aria-pressed={settingsOpen} onClick={()=>setSettingsOpen(value=>!value)}><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 2h2l.6 2.4 2 .9 2.2-1.1 1.4 1.4-1.1 2.2.9 2 2.4.6v2l-2.4.6-.9 2 1.1 2.2-1.4 1.4-2.2-1.1-2 .9L14 22h-2l-.6-2.4-2-.9-2.2 1.1-1.4-1.4 1.1-2.2-.9-2L3.6 14v-2l2.4-.6.9-2-1.1-2.2 1.4-1.4 2.2 1.1 2-.9L12 2Z" transform="translate(-.6 -.4)"/><circle cx="12" cy="12" r="3"/></svg></button>
       </div>
     </div>
-    {replaceOpen&&<form className="pp-diagnostic-stack" onSubmit={async event=>{event.preventDefault();if(!dirty||await confirmDiscard())replaceImport(json);}}>
-      <div className="pp-diagnostic-import-heading"><p>{replaceLabels.notice}</p><DiagnosticAIInstructions/></div>
-      <label className="pp-diagnostic-field">{t('diagnostic.json')}<textarea rows={8} value={json} onChange={event=>setJson(event.target.value)}/></label>
-      <div className="pp-diagnostic-actions"><label className="pp-diagnostic-field">{t('diagnostic.file')}<input type="file" accept=".json,application/json" onChange={event=>{
-        const file=event.target.files?.[0];
-        if(!file)return;
-        if(file.size>256*1024){setImportErrors([{path:'$',code:'invalid'}]);return;}
-        void file.text().then(value=>{setJson(value);setImportErrors([]);},()=>setImportErrors([{path:'$',code:'invalid'}]));
-      }}/></label>
-      <button type="submit" disabled={busy}>{replaceLabels.apply}</button></div><Issues issues={importErrors}/>
-    </form>}
+    {replaceOpen&&<DiagnosticImportDialog replacing onClose={()=>setReplaceOpen(false)} onImport={replaceImport}/>}
     {validation&&<Issues issues={[...(showIssues?validation.errors:[]),...validation.warnings]}/>}
-    <fieldset className="pp-diagnostic-editor" disabled={busy}><Editor key={draft.id+':'+draft.revision+':'+previewVersion} test={draft.package.test} settingsOpen={settingsOpen}/></fieldset>
+    <fieldset className="pp-diagnostic-editor" disabled={busy}><Editor key={draft.id+':'+draft.revision+':'+previewVersion} test={draft.package.test} settingsOpen={settingsOpen} onDescriptionChange={changeDescription}/></fieldset>
   </>;
   else body=<>
-    <div className="pp-diagnostic-actions">
-      <button type="button" className="mb-exchange-action mb-import-action pp-diagnostic-toolbar-icon" aria-label={t('diagnostic.import')} title={t('diagnostic.import')} aria-expanded={importOpen} onClick={()=>{setImportOpen(!importOpen);setImportErrors([]);}}><ExchangeActionIcon kind="import"/></button>
+    <div className="pp-diagnostic-actions pp-diagnostic-list-toolbar">
+      <button type="button" className="mb-exchange-action mb-import-action pp-diagnostic-toolbar-icon" aria-label={t('diagnostic.import')} title={t('diagnostic.import')} aria-expanded={importOpen} onClick={()=>{setImportOpen(true);}}><ExchangeActionIcon kind="import"/></button>
     </div>
-    {importOpen&&<form className="pp-diagnostic-stack" onSubmit={event=>{event.preventDefault();doImport(json);}}>
-      <div className="pp-diagnostic-import-heading"><DiagnosticAIInstructions/></div>
-      <label className="pp-diagnostic-field">{t('diagnostic.json')}<textarea rows={8} value={json} onChange={event=>setJson(event.target.value)}/></label>
-      <div className="pp-diagnostic-actions">
-        <label className="pp-diagnostic-field">{t('diagnostic.file')}<input type="file" accept=".json,application/json" onChange={event=>{
-          const file=event.target.files?.[0];
-          if (!file) return;
-          if (file.size>256*1024) {setImportErrors([{path:'$',code:'invalid'}]);return;}
-          void file.text().then(value=>{setJson(value);setImportErrors([]);},()=>setImportErrors([{path:'$',code:'invalid'}]));
-        }}/></label>
-        <button type="submit">{t('diagnostic.import')}</button>
-      </div>
-      <Issues issues={importErrors}/>
-    </form>}
+    {importOpen&&<DiagnosticImportDialog replacing={false} onClose={()=>setImportOpen(false)} onImport={value=>{start(value);setImportOpen(false);}}/>}
     {rows===null&&!message&&<p role="status">{t('common.loading')}</p>}
     {rows===null&&message&&<button type="button" onClick={()=>{setMessage('');reload(value=>value+1);}}>{t('diagnostic.tryAgain')}</button>}
     {rows?.length===0&&<p>{t('diagnostic.empty')}</p>}
@@ -305,7 +309,7 @@ export function DiagnosticMaterials({user,onBackToMaterials}:{user:string;onBack
   return <section className="pp-diagnostic pp-diagnostic-stack pp-diagnostic-materials" aria-busy={busy||undefined}>
     <nav className="ml-breadcrumbs pp-diagnostic-breadcrumbs" aria-label={t('materials.breadcrumbs')}>
       {onBackToMaterials&&<><button type="button" disabled={busy} onClick={onBackToMaterials}>{t('navigation.materials')}</button><i aria-hidden="true">›</i></>}
-      {draft?<><button type="button" disabled={busy} onClick={async()=>{if(!dirty||await confirmDiscard()){setDraft(null);setDirty(false);setMessage('');setReplaceOpen(false);setSettingsOpen(false);setJson('');setImportErrors([]);}}}>{t('diagnostic.materials')}</button><span><i aria-hidden="true">›</i><span aria-current="page">{draft.package.test.title.trim()}</span></span></>:<span aria-current="page">{t('diagnostic.materials')}</span>}
+      {draft?<><button type="button" disabled={busy} onClick={async()=>{if(!dirty||await confirmDiscard()){setDraft(null);setDirty(false);setMessage('');setReplaceOpen(false);setSettingsOpen(false);}}}>{t('diagnostic.materials')}</button><span><i aria-hidden="true">›</i><span aria-current="page">{draft.package.test.title.trim()}</span></span></>:<span aria-current="page">{t('diagnostic.materials')}</span>}
     </nav>
     {message&&<p role="status">{message}</p>}
     {body}
