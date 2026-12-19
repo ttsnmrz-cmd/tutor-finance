@@ -64,9 +64,9 @@ export function DiagnosticExerciseView({exercise:selected,valueFor,onChange:upda
   return annotated(<div data-missing={flagMissing&&!answer.trim()}>
    <p><span className="pp-tests-number">{displayNumber(unit.number)}</span> {unit.prompt}{unit.options?.length?countMark(unit):null}</p>
    {unit.options?.length
-    ?<>{unit.options.map(option=><label key={option.id} className="pp-tests-option" data-correct={teacher&&correct(unit,option.id)?true:undefined} title={teacher&&correct(unit,option.id)?teacher.correctAnswer:undefined}>
-     <input type={multi(unit)?'checkbox':'radio'} name={'diagnostic-choice-'+unit.id} checked={selectedOptions(unit).includes(option.id)} disabled={maxed(unit,option.id)} onChange={()=>multi(unit)?toggle(unit,option.id):update(unit.id,option.id)}/>{option.label}
-    </label>)}{answer&&<button type="button" className="pp-student-return" onClick={()=>update(unit.id,'')}>{t('common.clear')}</button>}</>
+    ?<div className="pp-tests-options" role="group" aria-label={unit.prompt}>{unit.options.map(option=><label key={option.id} className="pp-tests-option" data-correct={teacher&&correct(unit,option.id)?true:undefined} title={teacher&&correct(unit,option.id)?teacher.correctAnswer:undefined}>
+     <input type={multi(unit)?'checkbox':'radio'} name={'diagnostic-choice-'+unit.id} checked={selectedOptions(unit).includes(option.id)} disabled={maxed(unit,option.id)} onClick={()=>{if(!multi(unit)&&selectedOptions(unit).includes(option.id))update(unit.id,'');}} onChange={()=>multi(unit)?toggle(unit,option.id):update(unit.id,option.id)}/><span>{option.label}</span>
+    </label>)}</div>
     :<label>{t('diagnostic.studentAnswer')}<textarea value={answer} maxLength={4000} rows={3} placeholder={hint(unit)||undefined} title={hint(unit)||undefined} onChange={event=>update(unit.id,event.target.value)}/></label>}
   </div>,[unit],unit.id,undefined,true);
  }

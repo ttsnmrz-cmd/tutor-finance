@@ -211,3 +211,7 @@ html[data-theme=dark] [data-classroom-root] .pp-diagnostic-answer[data-grade=inc
 [data-classroom-root] .pp-diagnostic-topics-table tbody th{font-weight:600}
 [data-classroom-root] .pp-diagnostic-topics-table td em{display:block;margin-top:5px;color:var(--text-secondary,var(--text-color))}
 [data-classroom-root] .pp-diagnostic-topic-source{margin:0;color:var(--text-secondary,var(--text-color));font-size:.875em;overflow-wrap:anywhere}
+
+[data-classroom-root] .pp-diagnostic-library-header{margin-block:0 6px}
+[data-classroom-root] .pp-diagnostic-library-header>.ml-library-tabs{justify-content:flex-end}
+@media(max-width:760px){[data-classroom-root] .pp-diagnostic-library-header>.ml-library-tabs{justify-content:flex-start}}

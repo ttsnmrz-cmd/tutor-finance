@@ -24,6 +24,7 @@ const confirmDiscard = async ()=>await appDialog(t('diagnostic.materials'),t('di
 ])==='discard';
 
 function Issues({issues}:{issues:DiagnosticIssue[]}) {
+  issues=issues.filter(issue=>issue.code!=='unverified');
   if (!issues.length) return null;
   return <ul className="pp-diagnostic-issues">{issues.map(({path,code},i)=><li key={i}>{t(issueLabels[code])} <code>{path}</code></li>)}</ul>;
 }
@@ -68,9 +69,9 @@ function DiagnosticAIInstructions(){
 function DiagnosticImportDialog({replacing,onClose,onImport}:{replacing:boolean;onClose:()=>void;onImport:(value:DiagnosticPackage)=>void|Promise<void>}){
   const locale=useLanguage();
   const labels={
-    en:{title:'Import diagnostic test',replace:'Import revised diagnostic test',upload:'Upload file or paste JSON',file:'JSON file',paste:'Or paste JSON',validate:'Validate',validated:'Validated',import:'Import',preview:'Preview replacement',notice:'Replaces the open test after Save test. Existing assigned attempts stay unchanged.',checked:'Exercises checked'},
-    ru:{title:'Импорт диагностического теста',replace:'Импорт исправленного теста',upload:'Загрузите файл или вставьте JSON',file:'Файл JSON',paste:'Или вставьте JSON',validate:'Проверить',validated:'Проверено',import:'Импортировать',preview:'Предпросмотр замены',notice:'Тест будет заменён после сохранения. Уже назначенные попытки не изменятся.',checked:'Проверено упражнений'},
-    pl:{title:'Import testu diagnostycznego',replace:'Import poprawionego testu',upload:'Wczytaj plik lub wklej JSON',file:'Plik JSON',paste:'Lub wklej JSON',validate:'Sprawdź',validated:'Sprawdzono',import:'Importuj',preview:'Podgląd zamiany',notice:'Test zostanie zastąpiony po zapisie. Przypisane próby pozostaną bez zmian.',checked:'Sprawdzone ćwiczenia'},
+    en:{title:'Import diagnostic test',replace:'Import revised diagnostic test',upload:'Upload file or paste JSON',file:'JSON file',paste:'Or paste JSON',validate:'Validate',validated:'Validated',import:'Import',preview:'Preview replacement',notice:'Replaces the open test after Save test. Existing assigned attempts stay unchanged.',checked:'Exercises checked',reviewTitle:'Review AI-generated answers',reviewText:'The JSON format is valid. Please check the exercises and answer key yourself before assigning this test.'},
+    ru:{title:'Импорт диагностического теста',replace:'Импорт исправленного теста',upload:'Загрузите файл или вставьте JSON',file:'Файл JSON',paste:'Или вставьте JSON',validate:'Проверить',validated:'Проверено',import:'Импортировать',preview:'Предпросмотр замены',notice:'Тест будет заменён после сохранения. Уже назначенные попытки не изменятся.',checked:'Проверено упражнений',reviewTitle:'Проверьте ответы ИИ',reviewText:'Формат JSON корректен. Перед назначением теста самостоятельно проверьте задания и правильные ответы.'},
+    pl:{title:'Import testu diagnostycznego',replace:'Import poprawionego testu',upload:'Wczytaj plik lub wklej JSON',file:'Plik JSON',paste:'Lub wklej JSON',validate:'Sprawdź',validated:'Sprawdzono',import:'Importuj',preview:'Podgląd zamiany',notice:'Test zostanie zastąpiony po zapisie. Przypisane próby pozostaną bez zmian.',checked:'Sprawdzone ćwiczenia',reviewTitle:'Sprawdź odpowiedzi AI',reviewText:'Format JSON jest poprawny. Przed przypisaniem testu samodzielnie sprawdź ćwiczenia i poprawne odpowiedzi.'},
   }[locale];
   const ref=useRef<HTMLDialogElement>(null),generation=useRef(0);
   const titleId=useId();
@@ -93,7 +94,7 @@ function DiagnosticImportDialog({replacing,onClose,onImport}:{replacing:boolean;
       }}/></label>
       <label>{labels.paste}<textarea rows={5} value={text} onChange={event=>change(event.target.value)}/></label>
       <h3 className="pp-import-step" data-import-step={2}><span>2</span>{labels.validate}</h3>
-      <button type="button" className="pp-import-validate" disabled={reading||!text.trim()} onClick={()=>setResult(parseDiagnostic(text))}>{labels.validate}</button>
+      <button type="button" className="pp-import-validate" disabled={reading||!text.trim()} onClick={()=>{const checked=parseDiagnostic(text);setResult(checked);if(checked.package&&checked.warnings.some(issue=>issue.code==='unverified'))void appDialog(labels.reviewTitle,labels.reviewText,[{value:'ok',label:'OK',primary:true}],'ok');}}>{labels.validate}</button>
       {result?.package&&<div className="pp-import-validation-result" role="status"><div className="pp-import-validated"><strong>✓ {labels.validated}</strong><span>{labels.checked}: {result.package.test.exercises.length}</span></div></div>}
       {result&&<Issues issues={[...result.errors,...result.warnings]}/>}
       <h3 className="pp-import-step" data-import-step={3}><span>3</span>{labels.import}</h3>
@@ -201,7 +202,7 @@ function Assignment({id,revision,user}:{id:string;revision:number;user:string}) 
   </form>;
 }
 
-export function DiagnosticMaterials({user,onBackToMaterials}:{user:string;onBackToMaterials?:()=>void}) {
+export function DiagnosticMaterials({user,onBackToMaterials,tabs}:{user:string;onBackToMaterials?:()=>void;tabs?:ReactNode}) {
   const [rows,setRows] = useState<MaterialSummary[]|null>(null);
   const [draft,setDraft] = useState<SavedDiagnostic|null>(null);
   const [dirty,setDirty] = useState(false);
@@ -293,9 +294,7 @@ export function DiagnosticMaterials({user,onBackToMaterials}:{user:string;onBack
     <fieldset className="pp-diagnostic-editor" disabled={busy}><Editor key={draft.id+':'+draft.revision+':'+previewVersion} test={draft.package.test} settingsOpen={settingsOpen} onDescriptionChange={changeDescription}/></fieldset>
   </>;
   else body=<>
-    <div className="pp-diagnostic-actions pp-diagnostic-list-toolbar">
-      <button type="button" className="mb-exchange-action mb-import-action pp-diagnostic-toolbar-icon" aria-label={t('diagnostic.import')} title={t('diagnostic.import')} aria-expanded={importOpen} onClick={()=>{setImportOpen(true);}}><ExchangeActionIcon kind="import"/></button>
-    </div>
+
     {importOpen&&<DiagnosticImportDialog replacing={false} onClose={()=>setImportOpen(false)} onImport={value=>{start(value);setImportOpen(false);}}/>}
     {rows===null&&!message&&<p role="status">{t('common.loading')}</p>}
     {rows===null&&message&&<button type="button" onClick={()=>{setMessage('');reload(value=>value+1);}}>{t('diagnostic.tryAgain')}</button>}
@@ -307,10 +306,14 @@ export function DiagnosticMaterials({user,onBackToMaterials}:{user:string;onBack
     })}><TypeIcon type="multiple_choice"/><strong>{row.title}</strong><time dateTime={row.updatedAt}>{new Date(row.updatedAt).toLocaleDateString(dateLocale())}</time><span aria-hidden="true">›</span></button>)}</div>
   </>;
   return <section className="pp-diagnostic pp-diagnostic-stack pp-diagnostic-materials" aria-busy={busy||undefined}>
-    <nav className="ml-breadcrumbs pp-diagnostic-breadcrumbs" aria-label={t('materials.breadcrumbs')}>
+    {!draft?<div className="ml-title-row ml-root-title-row pp-diagnostic-library-header">
+      <div><h1>{t('navigation.materials')}</h1>{rows&&<p>{{en:'Tests',ru:'Тесты',pl:'Testy'}[language]}: {rows.length}</p>}</div>
+      {tabs}
+      <div className="ml-actions ml-library-actions"><button type="button" className="ml-import-icon" aria-label={t('diagnostic.import')} title={t('diagnostic.import')} aria-expanded={importOpen} onClick={()=>setImportOpen(true)}><ExchangeActionIcon kind="import"/></button></div>
+    </div>:<><div className="ml-topline ml-library-topline">{tabs}</div><nav className="ml-breadcrumbs pp-diagnostic-breadcrumbs" aria-label={t('materials.breadcrumbs')}>
       {onBackToMaterials&&<><button type="button" disabled={busy} onClick={onBackToMaterials}>{t('navigation.materials')}</button><i aria-hidden="true">›</i></>}
       {draft?<><button type="button" disabled={busy} onClick={async()=>{if(!dirty||await confirmDiscard()){setDraft(null);setDirty(false);setMessage('');setReplaceOpen(false);setSettingsOpen(false);}}}>{t('diagnostic.materials')}</button><span><i aria-hidden="true">›</i><span aria-current="page">{draft.package.test.title.trim()}</span></span></>:<span aria-current="page">{t('diagnostic.materials')}</span>}
-    </nav>
+    </nav></>}
     {message&&<p role="status">{message}</p>}
     {body}
   </section>;
