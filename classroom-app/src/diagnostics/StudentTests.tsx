@@ -1,4 +1,4 @@
-import {useEffect,useRef,useState} from 'react';
+import {useEffect,useLayoutEffect,useRef,useState} from 'react';
 import type {SupabaseClient} from '@supabase/supabase-js';
 import {dateLocale,t,useLanguage} from '../i18n';
 import {DiagnosticExerciseView} from './DiagnosticExerciseView';
@@ -40,7 +40,7 @@ function statusName(status:Status){
 const editable=(attempt:OpenAttempt|null)=>attempt?.status==='in_progress';
 
 export function StudentTests({client,token,storageKey,resumeId,onClose}:Props){
- useLanguage();
+ const language=useLanguage();
  const [rows,setRows]=useState<Summary[]|null>(null);
  const [attempt,setAttempt]=useState<OpenAttempt|null>(null);
  const [draft,setDraft]=useState<Draft|null>(null);
@@ -249,12 +249,23 @@ export function StudentTests({client,token,storageKey,resumeId,onClose}:Props){
  const canLeave=busy===null&&!confirm;
  const view=!attempt?'list':editable(attempt)?'exercise':'result';
  const activeIndex=selected?exercises.indexOf(selected):-1;
+ useLayoutEffect(()=>{if(view==='exercise'&&body.current)body.current.scrollTop=0;},[selected?.id,view]);
  const total=exercises.reduce((count,group)=>count+group.units.length,0);
  const filled=exercises.reduce((count,group)=>count+group.units.filter(unit=>valueFor(unit).trim()).length,0);
  const omissions=exercises.map(group=>({number:group.number,units:group.units.filter(unit=>!valueFor(unit).trim())})).filter(group=>group.units.length);
  const finished=(row:Summary)=>row.status==='completed'||row.status==='submitted';
  const rowDate=(row:Summary)=>row.completedAt??row.assignedAt??'';
  const orderedRows=rows?.slice().sort((a,b)=>Number(finished(a))-Number(finished(b))||rowDate(b).localeCompare(rowDate(a)));
+ const perfect=attempt?.status==='completed'&&!!attempt.stats&&attempt.stats.total>0&&attempt.stats.correct===attempt.stats.total&&!attempt.reviewTopics?.length;
+ const praise={en:{heading:'Well done!',message:'You seem to know this material very well.'},ru:{heading:'Молодец!',message:'Похоже, ты отлично знаешь этот материал.'},pl:{heading:'Brawo!',message:'Wygląda na to, że świetnie znasz ten materiał.'}}[language];
+ const exerciseNavigation=(bottom=false)=>selected&&view==='exercise'&&exercises.length>1?(<nav className={"pp-tests-step-nav"+(bottom?" pp-tests-step-nav-bottom":"")} aria-label={t('diagnostic.exercises')}>
+    <NavigationArrow direction="previous" disabled={activeIndex<=0||conflict} onClick={()=>navigate(exercises[activeIndex-1].id)}/>
+    <div className="pp-tests-step-track" role="group" aria-label={(activeIndex+1)+' / '+exercises.length}>
+     {exercises.map((group,index)=><button type="button" key={group.id} className={index===activeIndex?'current':group.units.length>0&&group.units.every(unit=>valueFor(unit).trim())?'passed':flaggedAttempt===attempt?.id?'missing':''} aria-current={index===activeIndex?'step':undefined} aria-label={t('diagnostic.exercise')+' '+group.number} title={t('diagnostic.exercise')+' '+group.number} disabled={conflict} onClick={()=>navigate(group.id)}/>)}
+    </div>
+    <span className="pp-tests-step-count" aria-hidden="true">{activeIndex+1}/{exercises.length}</span>
+    <NavigationArrow direction="next" disabled={activeIndex>=exercises.length-1||conflict} onClick={()=>navigate(exercises[activeIndex+1].id)}/>
+   </nav>):null;
  const saveStatus=busy==='save'?'diagnostic.studentSaving':!dirty&&!busy&&!error&&!conflict&&savedConfirmed?'diagnostic.studentSaved':null;
  return <section className="pp-student-tests" data-view={view}>
   <header className="pp-tests-heading" inert={confirm}>
@@ -268,14 +279,7 @@ export function StudentTests({client,token,storageKey,resumeId,onClose}:Props){
     <p>{statusName(attempt.status)} · {t('diagnostic.studentAttempt')} {attempt.attemptNumber}</p>
     <span role="status">{view==='exercise'&&saveStatus?t(saveStatus):''}</span>
    </div>}
-   {selected&&view==='exercise'&&exercises.length>1&&<nav className="pp-tests-step-nav" aria-label={t('diagnostic.exercises')}>
-    <NavigationArrow direction="previous" disabled={activeIndex<=0||conflict} onClick={()=>navigate(exercises[activeIndex-1].id)}/>
-    <div className="pp-tests-step-track" role="group" aria-label={(activeIndex+1)+' / '+exercises.length}>
-     {exercises.map((group,index)=><button type="button" key={group.id} className={index===activeIndex?'current':group.units.length>0&&group.units.every(unit=>valueFor(unit).trim())?'passed':flaggedAttempt===attempt?.id?'missing':''} aria-current={index===activeIndex?'step':undefined} aria-label={t('diagnostic.exercise')+' '+group.number} title={t('diagnostic.exercise')+' '+group.number} disabled={conflict} onClick={()=>navigate(group.id)}/>)}
-    </div>
-    <span className="pp-tests-step-count" aria-hidden="true">{activeIndex+1}/{exercises.length}</span>
-    <NavigationArrow direction="next" disabled={activeIndex>=exercises.length-1||conflict} onClick={()=>navigate(exercises[activeIndex+1].id)}/>
-   </nav>}
+   {exerciseNavigation()}
   </header>
   <div className="pp-tests-body" ref={body} inert={confirm}>
   {busy&&busy!=='save'&&busy!=='submit'&&<p role="status">{t('common.working')}</p>}
@@ -299,9 +303,9 @@ export function StudentTests({client,token,storageKey,resumeId,onClose}:Props){
    <strong>{t('diagnostic.correctOutOf').replace('{correct}',attempt.stats.correct.toLocaleString(dateLocale())).replace('{total}',attempt.stats.total.toLocaleString(dateLocale()))}</strong>
    <p>{t('diagnostic.studentCorrect')}</p>
   </div>}
-  {attempt?.status==='completed'&&<section className="pp-tests-review">
-   <h3>{t('diagnostic.whatToReview')}</h3>
-   {attempt.reviewTopics?.length?<ul>{attempt.reviewTopics.map((topic,index)=><li key={index}>{topic}</li>)}</ul>:<p>{t('diagnostic.noReviewTopics')}</p>}
+  {attempt?.status==='completed'&&<section className={'pp-tests-review'+(perfect?' pp-tests-perfect':'')}>
+   <h3>{perfect?praise.heading:t('diagnostic.whatToReview')}</h3>
+   {perfect?<p>{praise.message}</p>:attempt.reviewTopics?.length?<ul>{attempt.reviewTopics.map((topic,index)=><li key={index}>{topic}</li>)}</ul>:<p>{t('diagnostic.noReviewTopics')}</p>}
   </section>}
   {conflict&&<div className="pp-tests-row">
    <p role="alert">{t('diagnostic.studentConflict')}</p>
@@ -309,6 +313,7 @@ export function StudentTests({client,token,storageKey,resumeId,onClose}:Props){
    <button type="button" className="pp-student-return" onClick={()=>resolve(false)}>{t('diagnostic.studentUseServer')}</button>
   </div>}
   {selected&&view==='exercise'&&<DiagnosticExerciseView key={selected.id} exercise={selected} valueFor={valueFor} onChange={update} flagMissing={flaggedAttempt===attempt?.id} inert={conflict}/>}
+  {exerciseNavigation(true)}
   </div>
   {selected&&view==='exercise'&&<footer className="pp-tests-row pp-tests-footer" inert={confirm||conflict}>
    {!confirm&&<button type="button" className="pp-student-join" ref={submitButton} disabled={!!busy} onClick={()=>{setFlaggedAttempt(attempt?.id??null);setConfirm(true);}}>{t('diagnostic.studentSubmit')}</button>}

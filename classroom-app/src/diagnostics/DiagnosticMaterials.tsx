@@ -1,4 +1,4 @@
-import {useEffect,useId,useRef,useState,type ReactNode} from 'react';
+import {useEffect,useId,useLayoutEffect,useRef,useState,type ReactNode} from 'react';
 import {dateLocale,t,useLanguage} from '../i18n';
 import {NavigationArrow} from '../builder/ExercisePreview';
 import {ExchangeActionIcon} from '../ui/ExchangeActionIcon';
@@ -113,7 +113,11 @@ function Editor({test,settingsOpen,showOverlay,onDescriptionChange}:{test:Diagno
   }[language];
   const [selectedId,setSelectedId]=useState(test.exercises[0]?.id??'');
   const [previewAnswers,setPreviewAnswers]=useState<Record<string,string>>({});
-  const selectExercise=(id:string)=>{setSelectedId(id);setPreviewAnswers({});};
+  const previewTop=useRef<HTMLDivElement>(null);
+  const pendingScroll=useRef(false);
+  const scrollToTop=()=>previewTop.current?.scrollIntoView({block:'start',behavior:'auto'});
+  const selectExercise=(id:string)=>{if(id===selectedId){scrollToTop();return;}pendingScroll.current=true;setSelectedId(id);setPreviewAnswers({});};
+  useLayoutEffect(()=>{if(pendingScroll.current){pendingScroll.current=false;scrollToTop();}},[selectedId]);
   const currentExercise=test.exercises.find(exercise=>exercise.id===selectedId)??test.exercises[0];
   const activeIndex=currentExercise?test.exercises.indexOf(currentExercise):0;
   const topicNames=new Map(test.topics.map(topic=>[topic.id,topic.title.trim()||topic.number]));
@@ -123,6 +127,14 @@ function Editor({test,settingsOpen,showOverlay,onDescriptionChange}:{test:Diagno
     const ids=[...new Set(units.length?units.flatMap(unit=>unitById.get(unit.id)?.topicIds??inherited):inherited)];
     return ids.map(id=>topicNames.get(id)).filter((name):name is string=>!!name);
   };
+  const exerciseNavigation=(bottom=false)=>test.exercises.length>0?(<nav className={"pp-tests-step-nav pp-diagnostic-teacher-nav"+(bottom?" pp-tests-step-nav-bottom":"")} aria-label={t('diagnostic.exercises')}>
+            <NavigationArrow direction="previous" disabled={activeIndex<=0} onClick={()=>selectExercise(test.exercises[activeIndex-1].id)}/>
+            <div className="pp-tests-step-track" role="group" aria-label={(activeIndex+1)+' / '+test.exercises.length}>
+              {test.exercises.map((exercise,index)=><button type="button" key={exercise.id} className={index===activeIndex?'current':''} aria-current={index===activeIndex?'step':undefined} aria-label={t('diagnostic.exercise')+' '+exercise.number} title={t('diagnostic.exercise')+' '+exercise.number} onClick={()=>selectExercise(exercise.id)}/>)}
+            </div>
+            <span className="pp-tests-step-count" aria-hidden="true">{activeIndex+1}/{test.exercises.length}</span>
+            <NavigationArrow direction="next" disabled={activeIndex>=test.exercises.length-1} onClick={()=>selectExercise(test.exercises[activeIndex+1].id)}/>
+          </nav>):null;
   return <>
     {settingsOpen&&<section className="pp-diagnostic-section pp-diagnostic-topics-panel">
       <h3>{labels.rules}</h3>
@@ -133,15 +145,8 @@ function Editor({test,settingsOpen,showOverlay,onDescriptionChange}:{test:Diagno
       </table>
       {[...new Set(test.topics.map(topic=>topic.source.trim()).filter(Boolean))].map((source,index)=><p key={source} className="pp-diagnostic-topic-source">{index===0&&<strong>{t('diagnostic.source')}: </strong>}{source}</p>)}
     </section>}
-    <div className="pp-diagnostic-edit-panel pp-diagnostic-full-preview pp-diagnostic-teacher-nav-host">
-          {test.exercises.length>0&&<nav className="pp-tests-step-nav pp-diagnostic-teacher-nav" aria-label={t('diagnostic.exercises')}>
-            <NavigationArrow direction="previous" disabled={activeIndex<=0} onClick={()=>selectExercise(test.exercises[activeIndex-1].id)}/>
-            <div className="pp-tests-step-track" role="group" aria-label={(activeIndex+1)+' / '+test.exercises.length}>
-              {test.exercises.map((exercise,index)=><button type="button" key={exercise.id} className={index===activeIndex?'current':''} aria-current={index===activeIndex?'step':undefined} aria-label={t('diagnostic.exercise')+' '+exercise.number} title={t('diagnostic.exercise')+' '+exercise.number} onClick={()=>selectExercise(exercise.id)}/>)}
-            </div>
-            <span className="pp-tests-step-count" aria-hidden="true">{activeIndex+1}/{test.exercises.length}</span>
-            <NavigationArrow direction="next" disabled={activeIndex>=test.exercises.length-1} onClick={()=>selectExercise(test.exercises[activeIndex+1].id)}/>
-          </nav>}
+    <div ref={previewTop} className="pp-diagnostic-edit-panel pp-diagnostic-full-preview pp-diagnostic-teacher-nav-host">
+          {exerciseNavigation()}
         {currentExercise?<div className="pp-diagnostic-stack">
           <div className="pp-diagnostic-teacher-preview">
             <div className="pp-student-tests">
@@ -154,6 +159,7 @@ function Editor({test,settingsOpen,showOverlay,onDescriptionChange}:{test:Diagno
             </div>
           </div>
         </div>:<p className="pp-diagnostic-meta">{labels.select}</p>}
+      {test.exercises.length>1&&exerciseNavigation(true)}
     </div>
   </>;
 }
