@@ -159,3 +159,24 @@ html[data-theme=dark] [data-classroom-root] .pp-diagnostic-answer[data-grade=inc
  [data-classroom-root] .pp-diagnostic-teacher-preview .pp-diagnostic-question{padding:6px 0}
  [data-classroom-root] .pp-diagnostic-teacher-preview .pp-diagnostic-aspects{border:0;padding:0 0 4px;display:flex;flex-wrap:wrap;gap:6px 12px}
 }
+
+/* Compact diagnostic toolbar; authoring is via validated JSON only. */
+[data-classroom-root] .pp-diagnostic-topbar{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;min-width:0}
+[data-classroom-root] .pp-diagnostic-top-actions{margin-inline-start:auto}
+[data-classroom-root] .pp-diagnostic-assignment{align-items:center;gap:8px}
+[data-classroom-root] .pp-diagnostic-assignment .pp-diagnostic-field{display:flex;align-items:center}
+[data-classroom-root] .pp-diagnostic-assignment select{min-height:36px;width:min(230px,100%);padding:7px 10px}
+[data-classroom-root] .pp-diagnostic-breadcrumbs{display:flex;flex-wrap:wrap;align-items:center;gap:6px;min-width:0}
+[data-classroom-root] .pp-diagnostic-breadcrumbs [aria-current=page]{font-weight:600;overflow-wrap:anywhere}
+[data-classroom-root] .pp-diagnostic-readonly{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:10px;margin:0}
+[data-classroom-root] .pp-diagnostic-readonly dt{font-weight:600;font-size:.85em;color:var(--text-secondary,var(--text-color))}
+[data-classroom-root] .pp-diagnostic-readonly dd{margin:4px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
+[data-classroom-root] .pp-diagnostic-ai-menu{position:relative;min-width:0}
+[data-classroom-root] .pp-diagnostic-ai-actions{position:absolute;inset-inline-end:0;top:calc(100% + 4px);z-index:30;width:min(280px,80vw);padding:5px;border:1px solid var(--border-color);border-radius:10px;background:var(--card-bg);box-shadow:0 6px 18px #0002;display:grid;gap:3px}
+[data-classroom-root] .pp-diagnostic-ai-actions[hidden]{display:none}
+[data-classroom-root] .pp-diagnostic-materials .pp-diagnostic-ai-actions :is(a,button){display:block;width:100%;text-align:start;font:inherit;color:var(--text-color);text-decoration:none;padding:9px 10px;box-sizing:border-box;border:0;border-radius:6px;background:transparent}
+[data-classroom-root] .pp-diagnostic-materials .pp-diagnostic-ai-actions :is(a,button):hover{background:var(--pp-violet-hover-bg)}
+[data-classroom-root] .pp-diagnostic-materials .pp-diagnostic-ai-actions .pp-diagnostic-export-test{border-top:1px solid var(--border-color);border-radius:0 0 6px 6px;font-weight:600}
+[data-classroom-root] .pp-diagnostic-ai-actions textarea{width:100%;box-sizing:border-box}
+[data-classroom-root] .pp-diagnostic-ai-copied{position:absolute;inset-inline-end:0;top:100%;white-space:nowrap;font-size:.8rem;color:var(--text-secondary,var(--text-color))}
+@media(max-width:600px){[data-classroom-root] .pp-diagnostic-top-actions{margin-inline-start:0}}
