@@ -230,7 +230,7 @@ export function revisionPackage(result:DiagnosticResult) {
   const exercises = (result.exercises??[]).filter(exercise=>affected.has(exercise.ref)&&exercise.prompt.trim());
   const exerciseRefs = new Map(exercises.map((exercise,i)=>[exercise.ref,`e${i+1}`]));
   const topicRefs = new Map((result.topics??[]).map((topic,i)=>[topic.id,`t${i+1}`]));
-  const display = (unit:ResultUnit,answer:string) => unit.options?.find(option=>option.id===answer)?.label??answer;
+  const display = (unit:ResultUnit,answer:string) => unit.options?answer.split(',').map(id=>unit.options?.find(option=>option.id===id)?.label??id).join(' / '):answer;
   return {
     schema:'profiprofit-diagnostic-revision',version:1,
     testLanguage:result.language,

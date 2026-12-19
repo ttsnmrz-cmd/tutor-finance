@@ -4,7 +4,7 @@ import {FormattedText} from '../builder/textFormatting';
 import {gapCount,hasInlineTextGaps,type Unit as AuthorUnit,type Exercise as AuthorExercise} from './model';
 import './studentTests.css';
 
-type Unit=Pick<AuthorUnit,'id'|'number'|'prompt'|'kind'|'options'>;
+type Unit=Pick<AuthorUnit,'id'|'number'|'prompt'|'kind'|'options'> & {choiceCount?:number};
 type Exercise=Pick<AuthorExercise,'id'|'number'|'prompt'> & {sentences?:{number:string;prompt:string;topicIds?:string[]}[];units:Unit[]};
 
 type TeacherOverlay={topicsFor:(units:Unit[],sentenceTopicIds?:string[])=>string[];acceptedFor:(unit:Unit)=>string[];unclassified:string;correctAnswer:string;aspectLabel:string};
@@ -14,6 +14,17 @@ export function DiagnosticExerciseView({exercise:selected,valueFor,onChange:upda
  const accepted=(unit:Unit)=>teacher?.acceptedFor(unit)??[];
  const correct=(unit:Unit,optionId:string)=>accepted(unit).includes(optionId);
  const hint=(unit:Unit)=>accepted(unit).join(' / ');
+ const count=(unit:Unit)=>Math.max(1,unit.choiceCount??1);
+ const selectedOptions=(unit:Unit)=>valueFor(unit).split(',').filter(Boolean);
+ const multi=(unit:Unit)=>count(unit)>1;
+ const countMark=(unit:Unit)=>multi(unit)?<span className="pp-diagnostic-choice-count"> ({count(unit)})</span>:null;
+ function toggle(unit:Unit,id:string){
+  const selected=selectedOptions(unit);
+  if(!multi(unit)){update(unit.id,selected.includes(id)?'':id);return;}
+  if(selected.includes(id))update(unit.id,selected.filter(value=>value!==id).join(','));
+  else if(selected.length<count(unit))update(unit.id,[...selected,id].join(','));
+ }
+ const maxed=(unit:Unit,id:string)=>multi(unit)&&!selectedOptions(unit).includes(id)&&selectedOptions(unit).length>=count(unit);
  function annotated(content:ReactNode,units:Unit[],key:string,sentenceTopicIds?:string[],standalone=false){
   if(!teacher)return standalone?<Fragment key={key}>{content}</Fragment>:<div key={key}>{content}</div>;
   const topics=teacher.topicsFor(units,sentenceTopicIds);
@@ -27,8 +38,8 @@ export function DiagnosticExerciseView({exercise:selected,valueFor,onChange:upda
   return <span className="mb-inline-group pp-tests-inline-choice" role="group" aria-label={t('inlineChoice.choose')+' '+unit.number} data-missing={flagMissing&&!answer.trim()}>
    {unit.options?.map((option,index)=><span className="pp-tests-inline-choice-item" key={option.id}>
     {index>0&&<span className="mb-inline-slash" aria-hidden="true"> / </span>}
-    <button type="button" className="mb-inline-answer-option" aria-pressed={answer===option.id} data-correct={teacher&&correct(unit,option.id)?true:undefined} title={teacher&&correct(unit,option.id)?teacher.correctAnswer:undefined} onClick={()=>update(unit.id,answer===option.id?'':option.id)}>{option.label}</button>
-   </span>)}
+    <button type="button" className="mb-inline-answer-option" aria-pressed={selectedOptions(unit).includes(option.id)} disabled={maxed(unit,option.id)} data-correct={teacher&&correct(unit,option.id)?true:undefined} title={teacher&&correct(unit,option.id)?teacher.correctAnswer:undefined} onClick={()=>toggle(unit,option.id)}>{option.label}</button>
+   </span>)}{countMark(unit)}
   </span>;
  }
  // Keep source numbers in data; remove only the repeated exercise prefix in the student view.
@@ -51,10 +62,10 @@ export function DiagnosticExerciseView({exercise:selected,valueFor,onChange:upda
   const answer=valueFor(unit);
   if(unit.kind==='inline-choice'&&unit.options?.length)return annotated(gapCount(unit.prompt)===1?gapText(unit.prompt,[unit],unit.number):<p><span className="pp-tests-number">{displayNumber(unit.number)}</span> <FormattedText text={unit.prompt}/> {inlineChoice(unit)}</p>,[unit],unit.id);
   return annotated(<div data-missing={flagMissing&&!answer.trim()}>
-   <p><span className="pp-tests-number">{displayNumber(unit.number)}</span> {unit.prompt}</p>
+   <p><span className="pp-tests-number">{displayNumber(unit.number)}</span> {unit.prompt}{unit.options?.length?countMark(unit):null}</p>
    {unit.options?.length
     ?<>{unit.options.map(option=><label key={option.id} className="pp-tests-option" data-correct={teacher&&correct(unit,option.id)?true:undefined} title={teacher&&correct(unit,option.id)?teacher.correctAnswer:undefined}>
-     <input type="radio" name={'diagnostic-choice-'+unit.id} checked={answer===option.id} onChange={()=>update(unit.id,option.id)}/>{option.label}
+     <input type={multi(unit)?'checkbox':'radio'} name={'diagnostic-choice-'+unit.id} checked={selectedOptions(unit).includes(option.id)} disabled={maxed(unit,option.id)} onChange={()=>multi(unit)?toggle(unit,option.id):update(unit.id,option.id)}/>{option.label}
     </label>)}{answer&&<button type="button" className="pp-student-return" onClick={()=>update(unit.id,'')}>{t('common.clear')}</button>}</>
     :<label>{t('diagnostic.studentAnswer')}<textarea value={answer} maxLength={4000} rows={3} placeholder={hint(unit)||undefined} title={hint(unit)||undefined} onChange={event=>update(unit.id,event.target.value)}/></label>}
   </div>,[unit],unit.id,undefined,true);
