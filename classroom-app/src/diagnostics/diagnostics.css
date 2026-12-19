@@ -131,3 +131,14 @@ html[data-theme=dark] [data-classroom-root] .pp-diagnostic-answer[data-grade=inc
  [data-classroom-root] .pp-diagnostic-material-list time{grid-column:2;grid-row:2}
  [data-classroom-root] .pp-diagnostic-material-list button>span{grid-column:3;grid-row:1/3}
 }
+
+/* Learner's actual exercise presentation, with local-only test responses in the author view. */
+[data-classroom-root] .pp-diagnostic-preview-heading{justify-content:flex-end}
+[data-classroom-root] .pp-diagnostic-preview-heading h3{margin-inline-end:auto;font-size:1rem}
+[data-classroom-root] .pp-diagnostic-teacher-preview{border:1px solid var(--border-color);border-radius:var(--pp-panel-radius,12px);min-width:0;background:var(--card-bg)}
+[data-classroom-root] .pp-diagnostic-teacher-preview .pp-student-tests{max-height:none;display:block}
+[data-classroom-root] .pp-diagnostic-teacher-preview .pp-tests-body{overflow:visible;padding:16px}
+[data-classroom-root] .pp-diagnostic-teacher-preview fieldset.pp-diagnostic-exercise-view{border:0;padding:0;gap:12px;min-width:0}
+[data-classroom-root] .pp-diagnostic-teacher-preview .pp-tests-option{padding-block:3px}
+[data-classroom-root] .pp-diagnostic-teacher-preview textarea{border:1px solid var(--border-color);border-radius:8px;color:inherit;background:var(--card-bg);padding:8px;font:inherit}
+[data-classroom-root] .pp-diagnostic-selected-editor{border-top:1px solid var(--border-color);padding-block-start:12px}
