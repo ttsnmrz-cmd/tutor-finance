@@ -26,8 +26,11 @@ for source in (parts[schema], Path('docs/profiprofit-exchange-v1.schema.json').r
 parts['VALIDATION-RESULTS.txt'] = subprocess.check_output(
     [sys.executable,'-B',kit/'test_validate.py'], text=True)
 table = subprocess.check_output(['node','scripts/check-ai-kit.mjs',*(kit/name for name in examples)], text=True)
-if len(table.splitlines()) != 19 or sum(line.startswith('| ') for line in parts[guides[2]].splitlines()) != 20:
-    raise ValueError('Check the 19 exercise variants')
+def variants(text):
+    return sorted(tuple(col.strip() for col in line.split('|')[1:4])
+                  for line in text.splitlines() if line.startswith('| ') and not line.startswith('| Тип |'))
+if len(variants(table)) != 19 or variants(table) != variants(parts['EXERCISE-REFERENCE.md']):
+    raise ValueError('Exercise reference differs from builder labels or Exchange variants')
 guide = '\n\n'.join(parts[name].strip() for name in guides)
 for name in examples + [schema]:
     guide += '\n\n## '+name+'\n\n```json\n'+parts[name].strip()+'\n```'

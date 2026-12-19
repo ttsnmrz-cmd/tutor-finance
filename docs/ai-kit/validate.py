@@ -118,7 +118,7 @@ def check(data, purpose=None):
         for owner in [b,*items,*b.get('columns',[]),*b.get('labelZones',[]),*(t for it in items for t in it.get('sentenceTiles',[]))]:
             for key,entry in owner.get('editorFormatting',{}).items():
                 actual=owner.get(key)
-                if key.startswith('option:'): 
+                if key.startswith('option:'):
                     try:actual=owner['options'][int(key.split(':')[1])]
                     except (KeyError,IndexError,ValueError):actual=None
                 elif key=='text':actual=' '.join(owner.get('parts',[]))

@@ -21,7 +21,7 @@
 | Image Gap Fill | text | image_gap | то же; imageGapMode="type" |
 | Media / YouTube | video | — | items=[], mediaRequests audio/video target media или реальный mediaLinks/externalMedia |
 | Vocabulary List | text | vocabulary_list | items=[], vocabularyWords [{word,ipa,translation}] |
-| Game / Bingo | text | game | items=[], game={kind:bingo,pairs,size,mode,goal,listenOnly,lives?} |
+| Game | text | game | items=[], game={kind:bingo,pairs,size,mode,goal,listenOnly,lives?} |
 
 ## Общие поля
 Каждый блок: id, stage, title, type, instructions="", content, items, objectives, role (presentation/practice/assessment), scope (lesson/homework/reserve), minutes. Неприменимые поля опускай. Никаких данных владельца, ученика, прогресса, publication, typeConversionBackups, storagePath, подписанных ссылок, токенов, Base64.

@@ -5,8 +5,8 @@ import {builderType} from '../classroom-app/src/builder/choiceData.ts';
 const src=readFileSync('classroom-app/src/builder/MaterialBuilder.tsx','utf8');
 const menu=new Map(Array.from(src.split('const types=')[1].split('satisfies')[0].matchAll(/type:'([^']+)',label:'([^']+)'/g),m=>[m[1],m[2]]));
 assert.equal(menu.size,17);
-menu.set('free_columns','Sort into Columns (free)');
-menu.set('free_order','Ordering (free)');
+menu.set('free_columns','Free Sorting');
+menu.set('free_order','Free Ordering');
 for(const path of process.argv.slice(2)){
  const data=parseExchange(readFileSync(path,'utf8'));
  const rows=data.kind==='lesson'?data.plan.blocks:data.blocks;
