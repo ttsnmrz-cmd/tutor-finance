@@ -1,0 +1,46 @@
+{
+  "format": "profiprofit-exchange",
+  "version": 1,
+  "kind": "exercises",
+  "blocks": [
+    {
+      "id": "gap",
+      "stage": "homework",
+      "type": "gaps",
+      "choiceMode": "typed",
+      "title": "Type the missing word",
+      "instructions": "",
+      "content": "I have ____ at eight.",
+      "items": [
+        {
+          "prompt": "breakfast",
+          "expected": "breakfast"
+        }
+      ],
+      "objectives": [],
+      "role": "practice",
+      "scope": "homework",
+      "minutes": 0
+    },
+    {
+      "id": "order",
+      "stage": "homework",
+      "type": "ranking",
+      "title": "Order the activities by time",
+      "instructions": "",
+      "content": "",
+      "items": [
+        {
+          "prompt": "Get up"
+        },
+        {
+          "prompt": "Have breakfast"
+        }
+      ],
+      "objectives": [],
+      "role": "practice",
+      "scope": "homework",
+      "minutes": 0
+    }
+  ]
+}

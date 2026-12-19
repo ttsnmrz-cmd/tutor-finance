@@ -1,0 +1,47 @@
+{
+  "format": "profiprofit-exchange",
+  "version": 1,
+  "kind": "exercises",
+  "blocks": [
+    {
+      "id": "sentence",
+      "stage": "practice",
+      "type": "ranking",
+      "title": "Build an answer",
+      "instructions": "",
+      "content": "",
+      "items": [
+        {
+          "sentenceId": "s1",
+          "prompt": "I get up.",
+          "expected": "I get up.",
+          "options": [
+            "I",
+            "get up."
+          ],
+          "sentenceTiles": [
+            {
+              "id": "t1",
+              "parts": [
+                "I"
+              ]
+            },
+            {
+              "id": "t2",
+              "parts": [
+                "get",
+                "up."
+              ]
+            }
+          ],
+          "sentenceHint": "What do you do first?"
+        }
+      ],
+      "objectives": [],
+      "role": "practice",
+      "scope": "lesson",
+      "minutes": 0,
+      "choiceMode": "sentence"
+    }
+  ]
+}

@@ -1,4 +1,12 @@
 {
+  "importAI.button": "Инструкции для ИИ",
+  "importAI.md": "Скачать инструкции для ИИ (.md)",
+  "importAI.zip": "Скачать весь комплект (.zip)",
+  "importAI.copy": "Скопировать ссылку для ИИ",
+  "importAI.copied": "Ссылка скопирована",
+  "importAI.manual": "Скопируйте ссылку",
+  "importAI.lesson": "Импорт урока",
+  "importAI.exercises": "Импорт упражнений",
   "diagnostic.allDirections": "Все направления",
   "diagnostic.directionsUnavailable": "В текущем формате теста нет поля направления.",
   "diagnostic.allTests": "Все тесты",

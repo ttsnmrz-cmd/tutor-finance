@@ -1,4 +1,12 @@
 {
+  "importAI.button": "AI Instructions",
+  "importAI.md": "Download AI instructions (.md)",
+  "importAI.zip": "Download full kit (.zip)",
+  "importAI.copy": "Copy link for AI",
+  "importAI.copied": "Link copied",
+  "importAI.manual": "Copy this link",
+  "importAI.lesson": "Import lesson",
+  "importAI.exercises": "Import exercises",
   "diagnostic.allDirections": "All directions",
   "diagnostic.directionsUnavailable": "The current test format has no direction field.",
   "diagnostic.allTests": "All tests",

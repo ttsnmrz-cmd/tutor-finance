@@ -2,6 +2,14 @@
   // BEGIN GENERATED SHARED MESSAGES
   const sharedMessages = {
     "en": {
+      "importAI.button": "AI Instructions",
+      "importAI.md": "Download AI instructions (.md)",
+      "importAI.zip": "Download full kit (.zip)",
+      "importAI.copy": "Copy link for AI",
+      "importAI.copied": "Link copied",
+      "importAI.manual": "Copy this link",
+      "importAI.lesson": "Import lesson",
+      "importAI.exercises": "Import exercises",
       "diagnostic.allDirections": "All directions",
       "diagnostic.directionsUnavailable": "The current test format has no direction field.",
       "diagnostic.allTests": "All tests",
@@ -1045,6 +1053,14 @@
       "diagnostic.noUnfinishedTests": "No unfinished tests."
     },
     "ru": {
+      "importAI.button": "Инструкции для ИИ",
+      "importAI.md": "Скачать инструкции для ИИ (.md)",
+      "importAI.zip": "Скачать весь комплект (.zip)",
+      "importAI.copy": "Скопировать ссылку для ИИ",
+      "importAI.copied": "Ссылка скопирована",
+      "importAI.manual": "Скопируйте ссылку",
+      "importAI.lesson": "Импорт урока",
+      "importAI.exercises": "Импорт упражнений",
       "diagnostic.allDirections": "Все направления",
       "diagnostic.directionsUnavailable": "В текущем формате теста нет поля направления.",
       "diagnostic.allTests": "Все тесты",
@@ -2088,6 +2104,14 @@
       "diagnostic.noUnfinishedTests": "Нет незавершённых тестов."
     },
     "pl": {
+      "importAI.button": "Instrukcje dla AI",
+      "importAI.md": "Pobierz instrukcje dla AI (.md)",
+      "importAI.zip": "Pobierz pełny zestaw (.zip)",
+      "importAI.copy": "Kopiuj link dla AI",
+      "importAI.copied": "Skopiowano link",
+      "importAI.manual": "Skopiuj ten link",
+      "importAI.lesson": "Import lekcji",
+      "importAI.exercises": "Import ćwiczeń",
       "diagnostic.allDirections": "Wszystkie obszary",
       "diagnostic.directionsUnavailable": "Obecny format testu nie ma pola obszaru.",
       "diagnostic.allTests": "Wszystkie testy",

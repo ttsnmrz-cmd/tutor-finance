@@ -2,7 +2,7 @@
 
 Диагностические тесты используют отдельный [Diagnostic Exchange v1](profiprofit-diagnostic-v1.md). Уроки и домашние задания для повторения импортируются через ProfiProfit Exchange v1.
 
-[Пример JSON урока A1](full-lesson.example.json) показывает тело урока ProfiProfit в модели `Plan` (`schemaVersion: 1`). В примере пять блоков, форматированный текст, два задания с ключами, устная проверка и домашняя работа. Идентификаторы условные. Это пример внутреннего Plan, не самостоятельный файл обмена. Утверждённый переносимый формат — ProfiProfit Exchange v1: [схема](profiprofit-exchange-v1.schema.json), [учебный эталон](profiprofit-exchange-v1.teaching.example.json), [19 режимов](profiprofit-exchange-v1.fixture.json), [47 QA-сценариев](profiprofit-exchange-v1.formatting-qa.fixture.json). Оболочка: `format: "profiprofit-exchange"`, `version: 1`, `kind: "lesson"` + `plan` или `kind: "exercises"` + `blocks`.
+Для генерации используйте [инструкцию](profiprofit-exchange-v1-chatgpt.md), [урок](ai-kit/examples/lesson.json) и [19 вариантов](ai-kit/examples/set.json). [Схема обмена](profiprofit-exchange-v1.schema.json) также описывает совместимость. Файлы full-lesson.example.json (внутренний Plan), teaching.example, fixture и formatting-qa служат только для регрессии. Старые Speaking / Discussion и Writing остаются доступны при чтении прежних уроков.
 
 ## Общие поля
 
@@ -18,14 +18,14 @@
 | Вид | `type` / `choiceMode` | Данные |
 | --- | --- | --- |
 | Text / Reading | `text` | `content` с текстом. |
-| Speaking / Discussion | `questions` | Вопросы в `content`. |
-| Writing | `writing` | Текст задания в `content`. |
+| Game | `text` / `game` | Конфигурация Bingo в game. |
+| Ordering (свободный) | `ranking` | freeOrdering = true. |
 | Matching | `matching` | Пары в `items`: `prompt` слева, `expected` справа. |
 | True / False | `true_false` | Утверждение в `prompt`, ключ `expected` со строкой `True` или `False`. |
 | Gap Fill (Text) | `gaps` | Пропуски `____` в тексте и `items[].expected` по их порядку. В старых Dropdown и Drag & Drop сохраняются `items[].options` и пропуски в `content` или отдельных `prompt`. |
 | Type the Missing Word | `gaps` / `typed` | По одному элементу с непустым `expected` на каждый пропуск `____` в `content`. Вариантов в `options` нет. |
 | Ordering | `ranking` | `items[].prompt` в правильной последовательности. |
-| Build a Sentence | `ranking` / `sentence` | `items[]` с `sentenceId` и упорядоченными `sentenceTiles[]` ({id, parts}). Редактор также сохраняет `prompt`, `expected` и `options` на основе плиток. |
+| Build a Sentence | `ranking` / `sentence` | `items[]` с `sentenceId` и упорядоченными `sentenceTiles[]` ({id, parts}). Редактор также сохраняет `prompt`, `expected` и `options` на основе плиток. | Для вопроса используется sentenceHint.
 | Build a Word | `ranking` / `letters` | `items[]` с `letterWordId` и словом в `expected`. `prompt` может быть подсказкой. |
 | Multiple Choice | `questions` / `single` | Непустой `prompt`, минимум два непустых `options` и хотя бы один индекс ключа. |
 | Inline Choice | `text` / `inline` | Маркер `⟦choice:<id>⟧` в тексте, соответствующий `items[].inlineChoiceId`, варианты и индекс ответа `choiceAnswerIndex`. Редактор сохраняет также `expected` и при наличии `originalHtml`. |

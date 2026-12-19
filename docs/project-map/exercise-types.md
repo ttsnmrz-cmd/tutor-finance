@@ -45,3 +45,7 @@
 - Candidate #527: retain last explicit Check marks on unchanged units; edited units and displaced pairs become neutral. Multiple Choice checks the entire question, ordering the entire sequence. Reset clears feedback. Protected homework displays only server-returned grades for the same answer; no new answer keys exposed. Verify all renderers and both live roles before rollout.
 
 Live Bingo #562: зеркальное поле преподавателя доступно только для просмотра. Planned Bingo использует текущую настройку жизней, совместный Filler Bingo — пять сердец. Браузер показывает явную кнопку повтора при ошибке озвучивания или если движок не начал говорить за четыре секунды. Фактический звук проверяется на каждом устройстве.
+
+## AI Generation Kit
+
+Оба окна ImportDialog используют AIInstructions. Ссылки ведут к статическим файлам в ai/ на том же домене. Кнопка не читает данные урока и не вызывает Supabase. Правила генерации описаны в [инструкции](../profiprofit-exchange-v1-chatgpt.md). [Сборка](../../scripts/build-ai-kit.py) сверяет эталоны с меню MaterialBuilder, parseExchange, blockWarnings и схемой. Старые типы остаются доступны импортеру. Для новых материалов разрешены только варианты меню, включая свободную сортировку и свободный порядок.
