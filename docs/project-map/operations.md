@@ -4,6 +4,8 @@
 
 ## Точки входа и серверные границы
 
+- [Суточные запросы #416](../pp416-daily-load.md) — кандидат для staging. Один запрос Logs API за завершённые сутки UTC, запись через закрытую функцию оператора и чтение в существующей истории #240/#299. HTTP Realtime и сообщения WebSocket учитываются отдельно. Расписание не включено.
+
 - [system-health.js](../../legacy/js/system-health.js) рендерит виджет, панель и историю через `get_platform_health_sidebar`, `get_platform_system_health` и `get_platform_system_health_with_history`. [System Health MVP](../system-health-mvp.md) описывает приватные наблюдения `system_health_private.observations`, административные права RPC, кеш успешного ответа на минуту и отдельные правила истории. Основной экран обновляется по открытию и явному запросу.
 - [Справочник биллинга](../system-health-billing-reference.md) и [FAQ оператора](../system-health-operator-faq.md) объясняют квоты, свежесть, источники и ручное подтверждение восстановления. Проверяйте, какие сборщики и расписания активны в целевой среде.
 - [Чтение квитанций](../../scripts/system-health-backups.py) использует метаданные подтверждённых архивов. [Отправитель](../../scripts/system-health-backup-report.py), [backup-health-report](../../legacy/supabase/functions/backup-health-report) и [SQL доставки](../../legacy/supabase/drafts/backup-health-report.sql) описаны как отдельный кандидат в [регламенте доставки](../backup-health-report.md). Обработчик аутентифицирует отчёт, серверная роль ограничена узкой записью метрик, а старые даты не замещают новые. Наличие кода в срезе не подтверждает установку функции или таймера.

@@ -140,7 +140,7 @@ function ppHealthBadge(status,label=ppAdminTr(...ppHealthLabels[status])) {
 
 
 /* Bounded server history; manual archive fallback for pre-migration deployments. */
-const ppHealthHistoryIds = ['database_bytes','storage_bytes','database_billing','storage_billing','egress_uncached','egress_cached','logs_ingest','edge_invocations','realtime_messages','log_query','realtime_peak_connections','monthly_active_users'];
+const ppHealthHistoryIds = ['database_bytes','storage_bytes','database_billing','storage_billing','egress_uncached','egress_cached','logs_ingest','edge_invocations','realtime_messages','log_query','realtime_peak_connections','monthly_active_users','rest_requests','realtime_requests','errors_5xx'];
 const ppHealthCounters = new Set(['egress_uncached','egress_cached','logs_ingest','edge_invocations','realtime_messages','log_query']);
 // Period maxima and unique users are not additive consumption. Do not forecast them.
 const ppHealthPeriodMetrics = new Set([...ppHealthCounters,'realtime_peak_connections','monthly_active_users']);

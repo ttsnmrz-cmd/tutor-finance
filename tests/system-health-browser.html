@@ -22,7 +22,8 @@ const supabaseClient={supabaseUrl:'https://synthetic.invalid',rpc:async name=>{
   if(!['get_platform_system_health','get_platform_system_health_with_history'].includes(name))throw Error('Unexpected request');
   healthCalls++;
   if(fail)return {error:{code:'503'}};
-  return {data:{...(name==='get_platform_system_health_with_history'?{daily_history:{database_bytes:[{measured_at:new Date(Date.parse(now)-86400000).toISOString(),value:512}]}}:{}),measured_at:now,database_bytes:1024,storage_bytes:null,observations:{
+  const yesterday=new Date(Date.parse(now)-86400000).toISOString();
+  return {data:{...(name==='get_platform_system_health_with_history'?{daily_history:{database_bytes:[{measured_at:yesterday,value:512}],rest_requests:[{measured_at:yesterday,value:12}],realtime_requests:[],errors_5xx:[]}}:{}),measured_at:now,database_bytes:1024,storage_bytes:null,observations:{
     egress_uncached:{value:60,quota:100,measured_at:now,reset_at:reset},
     egress_cached:{value:80,quota:100,measured_at:now,reset_at:reset},
     logs_ingest:{value:105,quota:100,measured_at:now,reset_at:reset},
@@ -474,6 +475,7 @@ const supabaseClient={supabaseUrl:'https://synthetic.invalid',rpc:async name=>{
   await ppAdminLoadHealth(true);
   check(healthCalls===3&&ppAdminState.health.history.server===true&&historyStatus().dataset.historyState==='automatic','server history not loaded automatically');
   check(row('Размер БД').querySelector('.pp-health-delta').textContent.includes('+512 B'),'server baseline not displayed');
+  check(row('Запросы REST').querySelector('.pp-health-delta').textContent.includes('12'),'daily REST baseline not displayed');
   platformAdmin=false;
   await ppAdminLoadHealth(true);
   check(document.querySelector('[data-platform-health-sidebar]').hidden,'monitor menu visible without role');
