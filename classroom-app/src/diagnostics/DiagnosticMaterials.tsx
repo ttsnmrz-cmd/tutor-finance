@@ -1,5 +1,7 @@
 import {useEffect,useRef,useState,type ReactNode} from 'react';
-import {dateLocale,t} from '../i18n';
+import {dateLocale,t,useLanguage} from '../i18n';
+import {TypeIcon} from '../builder/ExerciseTypeSelect';
+import {diagnosticGroups} from './diagnosticGroups';
 import {supabase} from '../supabase';
 import {appDialog,type DraftExitDetail} from '../ui/appDialog';
 import {
@@ -105,6 +107,13 @@ function AnswerFields({answerKey,onChange}:{answerKey:AnswerKey;onChange:(key:An
 }
 
 function Editor({test,onChange}:{test:DiagnosticTest;onChange:(test:DiagnosticTest)=>void}) {
+  const language=useLanguage();
+  const labels={
+    en:{mixed:'Mixed practice',unclassified:'Unclassified',settings:'Test settings',select:'Select a topic or exercise to edit'},
+    ru:{mixed:'Смешанная практика',unclassified:'Без темы',settings:'Настройки теста',select:'Выберите тему или упражнение для редактирования'},
+    pl:{mixed:'Ćwiczenia mieszane',unclassified:'Bez tematu',settings:'Ustawienia testu',select:'Wybierz temat lub ćwiczenie do edycji'},
+  }[language];
+  const [selected,setSelected]=useState<{kind:'topic'|'exercise';id:string}|null>(()=>test.exercises[0]?{kind:'exercise',id:test.exercises[0].id}:test.topics[0]?{kind:'topic',id:test.topics[0].id}:null);
   const update = (patch:Partial<DiagnosticTest>)=>onChange({...test,...patch});
   const editTopic = (next:Topic)=>update({topics:test.topics.map(topic=>topic.id===next.id?next:topic)});
   const editExercise = (next:Exercise)=>update({exercises:test.exercises.map(exercise=>exercise.id===next.id?next:exercise)});
@@ -114,30 +123,27 @@ function Editor({test,onChange}:{test:DiagnosticTest;onChange:(test:DiagnosticTe
       sentences:exercise.sentences?.map(sentence=>sentence.topicIds===undefined?sentence:{...sentence,topicIds:filter(sentence.topicIds)}),
       units:exercise.units.map(unit=>unit.topicIds===undefined?unit:{...unit,topicIds:filter(unit.topicIds)})}))});
   };
-  return <>
-    <div className="pp-diagnostic-fields pp-diagnostic-metadata">
-      {(['title','language','explanationLanguage','catalogId','difficultyId'] as const).map(field=><Field key={field}
-        label={t(`diagnostic.${field}`)} value={test[field]} onChange={value=>update({[field]:value})}/>)}
-    </div>
-    <section className="pp-diagnostic-stack">
-      <div className="pp-diagnostic-actions"><h3>{t('diagnostic.topics')}</h3><button type="button" onClick={()=>update({topics:[...test.topics,
-        {id:crypto.randomUUID(),number:nextNumber(test.topics),title:'',rule:'',example:'',source:''}]})}>{t('diagnostic.addTopic')}</button></div>
-      {test.topics.map(topic=><details key={topic.id} className="pp-diagnostic-section">
-        <summary>{topic.number} {topic.title||t('diagnostic.topic')}</summary>
-        <div className="pp-diagnostic-fields">{(['number','title','rule','example','source'] as const).map(field=><Field key={field} label={t(`diagnostic.${field}`)}
-          value={topic[field]} multiline={field==='rule'||field==='example'||field==='source'} onChange={value=>editTopic({...topic,[field]:value})}/>)}</div>
-        <button type="button" onClick={()=>removeTopic(topic.id)}>{t('diagnostic.removeTopic')}</button>
-      </details>)}
-    </section>
-    <section className="pp-diagnostic-stack">
-      <div className="pp-diagnostic-actions"><h3>{t('diagnostic.exercises')}</h3><button type="button" onClick={()=>update({exercises:[...test.exercises,
-        {id:crypto.randomUUID(),number:nextNumber(test.exercises),prompt:'',topicIds:[],units:[makeUnit('1')]}]})}>{t('diagnostic.addExercise')}</button></div>
-      {test.exercises.map(exercise=>{
+
+  const [settingsOpen,setSettingsOpen]=useState(!test.title.trim());
+  const groups=diagnosticGroups(test);
+  const addTopic=()=>{
+    const topic:Topic={id:crypto.randomUUID(),number:nextNumber(test.topics),title:'',rule:'',example:'',source:''};
+    update({topics:[...test.topics,topic]});
+    setSelected({kind:'topic',id:topic.id});
+  };
+  const addExercise=(topicId?:string)=>{
+    const exercise:Exercise={id:crypto.randomUUID(),number:nextNumber(test.exercises),prompt:'',topicIds:topicId?[topicId]:[],units:[makeUnit('1')]};
+    update({exercises:[...test.exercises,exercise]});
+    setSelected({kind:'exercise',id:exercise.id});
+  };
+  const currentTopic=selected?.kind==='topic'?test.topics.find(topic=>topic.id===selected.id):undefined;
+  const currentExercise=selected?.kind==='exercise'?test.exercises.find(exercise=>exercise.id===selected.id):undefined;
+  const renderExercise=(exercise:Exercise)=>{
         const sentences=exercise.sentences??[];
         const inherited=sentences.flatMap(sentence=>Array.from({length:Math.min(gapCount(sentence.prompt),exercise.units.length)},
           ()=>sentence.topicIds??exercise.topicIds));
-        return <details key={exercise.id} className="pp-diagnostic-section">
-        <summary>{exercise.number} {exercise.prompt||t('diagnostic.exercise')}</summary>
+        return <section key={exercise.id} className="pp-diagnostic-selected-editor pp-diagnostic-stack">
+        <h3>{t('diagnostic.exercise')} {exercise.number}</h3>
         <Field label={t('diagnostic.number')} value={exercise.number} onChange={number=>editExercise({...exercise,number})}/>
         <Field label={t('diagnostic.prompt')} value={exercise.prompt} onChange={prompt=>editExercise({...exercise,prompt})} multiline/>
         {exercise.units.length>0&&exercise.units.every(unit=>unit.kind==='text')&&<p>{t('diagnostic.inlineGapsHint')}</p>}
@@ -162,10 +168,50 @@ function Editor({test,onChange}:{test:DiagnosticTest;onChange:(test:DiagnosticTe
         <div className="pp-diagnostic-actions">
           <button type="button" onClick={()=>editExercise({...exercise,sentences:[...sentences,{number:nextNumber(sentences),prompt:''}]})}>{t('diagnostic.addSentence')}</button>
           <button type="button" onClick={()=>editExercise({...exercise,units:[...exercise.units,makeUnit(nextNumber(exercise.units))]})}>{t('diagnostic.addUnit')}</button>
-          <button type="button" onClick={()=>update({exercises:test.exercises.filter(entry=>entry.id!==exercise.id)})}>{t('diagnostic.removeExercise')}</button>
+          <button type="button" onClick={()=>{update({exercises:test.exercises.filter(entry=>entry.id!==exercise.id)});setSelected(null);}}>{t('diagnostic.removeExercise')}</button>
         </div>
-      </details>;})}
-    </section>
+
+      </section>;
+  };
+  return <>
+    <details className="pp-diagnostic-section pp-diagnostic-settings" open={settingsOpen} onToggle={event=>setSettingsOpen(event.currentTarget.open)}>
+      <summary>{labels.settings}</summary>
+      <div className="pp-diagnostic-fields pp-diagnostic-metadata">
+        {(['title','language','explanationLanguage','catalogId','difficultyId'] as const).map(field=><Field key={field}
+          label={t(`diagnostic.${field}`)} value={test[field]} onChange={value=>update({[field]:value})}/>)}
+      </div>
+    </details>
+    <div className="pp-diagnostic-builder">
+      <nav className="pp-diagnostic-structure" aria-label={t('diagnostic.topics')}>
+        <div className="pp-diagnostic-structure-heading">
+          <h3>{t('diagnostic.topics')}</h3>
+          <button type="button" className="pp-diagnostic-icon" title={t('diagnostic.addTopic')} aria-label={t('diagnostic.addTopic')} onClick={addTopic}>+</button>
+        </div>
+        {groups.map(group=><details open key={group.key} className="pp-diagnostic-group">
+          <summary><span>{group.topic?(group.topic.number+' '+(group.topic.title||t('diagnostic.topic'))):labels[group.kind==='mixed'?'mixed':'unclassified']}</span><small>{group.exercises.length}</small></summary>
+          <div className="pp-diagnostic-group-tools">
+            {group.topic&&<button type="button" className="pp-diagnostic-tree-row" aria-pressed={selected?.kind==='topic'&&selected.id===group.topic.id} onClick={()=>setSelected({kind:'topic',id:group.topic!.id})}><TypeIcon type="text"/><span>{t('diagnostic.topic')}</span></button>}
+            {group.exercises.map(exercise=>{
+              const kinds=[...new Set(exercise.units.map(unit=>unit.kind))];
+              const icon=kinds.length!==1?'text':kinds[0]==='choice'?'multiple_choice':kinds[0]==='inline-choice'?'inline_choice':kinds[0]==='text'?'typed_gap':'writing';
+              return <button type="button" key={exercise.id} className="pp-diagnostic-tree-row" aria-pressed={selected?.kind==='exercise'&&selected.id===exercise.id} onClick={()=>setSelected({kind:'exercise',id:exercise.id})}>
+                <TypeIcon type={icon}/><span><strong>{exercise.number} {exercise.prompt.trim()||t('diagnostic.exercise')}</strong><small>{kinds.map(kind=>t(kindLabels[kind])).join(' / ')} · {exercise.units.length}</small></span>
+              </button>;
+            })}
+            {group.kind==='topic'&&<button type="button" className="pp-diagnostic-add-exercise" onClick={()=>addExercise(group.topic?.id)}>+ {t('diagnostic.addExercise')}</button>}
+          </div>
+        </details>)}
+        <button type="button" className="pp-diagnostic-add-exercise" onClick={()=>addExercise()}>+ {t('diagnostic.addExercise')}</button>
+      </nav>
+      <div className="pp-diagnostic-edit-panel">
+        {currentTopic?<section key={currentTopic.id} className="pp-diagnostic-selected-editor pp-diagnostic-stack">
+          <h3>{t('diagnostic.topic')} {currentTopic.number}</h3>
+          <div className="pp-diagnostic-fields">{(['number','title','rule','example','source'] as const).map(field=><Field key={field} label={t(`diagnostic.${field}`)}
+            value={currentTopic[field]} multiline={field==='rule'||field==='example'||field==='source'} onChange={value=>editTopic({...currentTopic,[field]:value})}/>)}</div>
+          <div className="pp-diagnostic-actions"><button type="button" onClick={()=>{removeTopic(currentTopic.id);setSelected(null);}}>{t('diagnostic.removeTopic')}</button></div>
+        </section>:currentExercise?renderExercise(currentExercise):<p className="pp-diagnostic-meta">{labels.select}</p>}
+      </div>
+    </div>
   </>;
 }
 
@@ -320,10 +366,10 @@ export function DiagnosticMaterials({user}:{user:string}) {
       setDraft(await diagnosticTeacher<SavedDiagnostic>(supabase,'get',{p_id:row.id}));
       setDirty(false);
       setShowIssues(false);
-    })}><strong>{row.title}</strong><time dateTime={row.updatedAt}>{new Date(row.updatedAt).toLocaleDateString(dateLocale())}</time><span aria-hidden="true">›</span></button>)}</div>
+    })}><TypeIcon type="multiple_choice"/><strong>{row.title}</strong><time dateTime={row.updatedAt}>{new Date(row.updatedAt).toLocaleDateString(dateLocale())}</time><span aria-hidden="true">›</span></button>)}</div>
   </>;
   return <section className="pp-diagnostic pp-diagnostic-stack pp-diagnostic-materials" aria-busy={busy||undefined}>
-    <h2>{t('diagnostic.materials')}</h2>
+    <h2>{draft?.package.test.title.trim()||t('diagnostic.materials')}</h2>
     {message&&<p role="status">{message}</p>}
     {body}
   </section>;
