@@ -1,6 +1,7 @@
 import {IMAGE_MIME_TYPES as allowed,MAX_IMAGE_BYTES} from '../planning/assetLimits';
 export {MAX_IMAGE_BYTES} from '../planning/assetLimits';
 import {supabase} from '../supabase';
+import {studentClassroomAssetUrl,teacherClassroomAssetUrl} from './signedAssetRequests';
 export type GalleryImage={id:string;caption:string;name:string;storagePath?:string;widthPercent?:number};
 export const galleryImageWidth=(image:GalleryImage)=>typeof image.widthPercent==='number'&&Number.isFinite(image.widthPercent)?Math.max(30,Math.min(100,image.widthPercent)):100;
 const BUCKET='classroom-images';
@@ -40,26 +41,12 @@ export async function uploadClassroomImage(file:File,attempt?:ImportUploadOption
 }
 export async function classroomImageUrl(image:GalleryImage,scope:string):Promise<{src:string;revoke?:()=>void}>{
  if(image.storagePath&&scope.startsWith('public-image:')){
- const context=JSON.parse(scope.slice('public-image:'.length));
- const {data,error}=await supabase.functions.invoke('student-material-image',{body:{...context,...(new URLSearchParams(location.search).has('token')?{accessToken:new URLSearchParams(location.search).get('token')}:{}),path:image.storagePath}});
- if(error||!data?.signedUrl)throw Error('Unable to open image. Check your access.');
- return {src:data.signedUrl};
+ const {src}=await studentClassroomAssetUrl(BUCKET,image.storagePath,scope,'Unable to open image. Check your access.');
+ return {src};
  }
  if(image.storagePath)return teacherClassroomAssetUrl(BUCKET,image.storagePath);
  const blob=await loadLocalImage(scope,image.id),src=URL.createObjectURL(blob);return {src,revoke:()=>URL.revokeObjectURL(src)};
 }
-export function signedAssetSource(data:{signedUrl:string;expiresIn?:number},started:number){
- const value=data.expiresIn;
- const seconds=typeof value==='number'&&Number.isFinite(value)&&value>0?Math.min(value,300):300;
- return {src:data.signedUrl,expiresAt:started+seconds*1000};
-}
-export async function teacherClassroomAssetUrl(bucket:'classroom-images'|'classroom-media',path:string){
- const started=Date.now();
- const {data,error}=await supabase.functions.invoke('student-material-image',{body:{teacher:true,bucket,path}});
- if(error||!data?.signedUrl)throw Error('Unable to open media. Check your access.');
- return signedAssetSource(data,started);
-}
-
 const database='mec:local-preview-images:v1';
 function open():Promise<IDBDatabase>{return new Promise((resolve,reject)=>{const request=indexedDB.open(database,1);request.onupgradeneeded=()=>{request.result.createObjectStore('images',{keyPath:['scope','id']});};request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(Error('Local image storage is unavailable.'));request.onblocked=()=>reject(Error('Close other preview tabs and try again.'));});}
 export async function saveLocalImages(scope:string,images:{entry:GalleryImage;blob:Blob}[]){if(!scope)throw Error('Local image scope is unavailable.');const db=await open();try{await new Promise<void>((resolve,reject)=>{const tx=db.transaction('images','readwrite');for(const {entry,blob} of images)tx.objectStore('images').put({scope,id:entry.id,blob});tx.oncomplete=()=>resolve();tx.onerror=()=>reject(Error('Image storage is full or unavailable. No images were added.'));tx.onabort=()=>reject(Error('Image storage is full or unavailable. No images were added.'));});}finally{db.close();}}

@@ -1,4 +1,4 @@
-// #384 RPC adapter for the gated transport. Not activated in ExercisePreview.
+// #384 RPC adapter for the gated transport.
 // No credential is durable, and no retry can acquire a new permit for an old op.
 import type {SupabaseClient} from '@supabase/supabase-js';
 import type {AnswerAck,QueuedAnswer,SharedAnswerApi,SharedProgress} from './sharedAnswerQueue';
@@ -10,7 +10,8 @@ export function createSharedAnswerRpc(supabase:Pick<SupabaseClient,'rpc'>,scope:
  if(!uuid.test(writer))throw Error('Invalid shared answer writer');
  const args={p_session_id:scope.sessionId,p_snapshot_id:scope.snapshotId,p_student_id:scope.studentId,p_access_token:scope.accessToken??null};
  let permit:{id:string;revision:number}|null=null,observed=-1,generation=0;
- function disconnect(){permit=null;generation++;}
+ let previous:SharedProgress|null=null,conditional=true;
+ function disconnect(){permit=null;previous=null;generation++;}
  function observe(data:WireProgress,requestGeneration:number){
   if(requestGeneration!==generation||!Number.isSafeInteger(data?.revision)||data.revision<observed)return;
   observed=data.revision;
@@ -23,10 +24,23 @@ export function createSharedAnswerRpc(supabase:Pick<SupabaseClient,'rpc'>,scope:
   async read(){
    const requestGeneration=generation;
    try{
-    const {data,error}=await supabase.rpc('pp384_read_transport',{...args,p_writer:writer});
+    // Pin the baseline to this request. A concurrent read or disconnect must
+    // never substitute another revision's state into a compact reply.
+    const baseline=conditional&&previous&&previous.revision>0?previous:null;
+    const params={...args,p_writer:writer};
+    let response=await supabase.rpc('pp384_read_transport',baseline?{...params,p_if_revision:baseline.revision}:params);
+    if(baseline&&(response.error?.code==='PGRST202'||response.error?.code==='42883')){
+     conditional=false;
+     response=await supabase.rpc('pp384_read_transport',params);
+    }
+    const {data,error}=response;
     if(error)throw error;
     if(!data||typeof data!=='object')throw Error('Invalid transport response');
-    observe(data,requestGeneration);return wireProgress(data);
+    if(data.unchanged===true&&(!baseline||baseline.revision!==data.revision||'state' in data))
+     throw Error('Invalid conditional progress');
+    const progress=wireProgress(data.unchanged===true?{...data,state:baseline?.state}:data);
+    if(requestGeneration===generation&&progress.revision>=observed&&progress.state)previous=progress;
+    observe(data,requestGeneration);return progress;
    }catch(e){disconnect();throw e;}
   },
   async send(operation:QueuedAnswer,liveCredential?:string):Promise<AnswerAck>{

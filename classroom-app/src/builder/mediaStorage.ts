@@ -1,7 +1,7 @@
 import {isAuthRetryableFetchError} from '@supabase/supabase-js';
 import {MEDIA_MIME_TYPES as allowed,MAX_AUDIO_BYTES,MAX_VIDEO_BYTES} from '../planning/assetLimits';
 import {supabase} from '../supabase';
-import {signedAssetSource,teacherClassroomAssetUrl} from './galleryStorage';
+import {studentClassroomAssetUrl,teacherClassroomAssetUrl} from './signedAssetRequests';
 export type MediaEntry={id:string;name:string;mime:string;kind:'audio'|'video';caption:string;storagePath?:string};
 export type MediaLink={id:string;url:string;kind:'audio'|'video';caption:string;exchangeRequestId?:string};
 export type YoutubeEntry={id:string;videoId:string;caption:string;exchangeRequestId?:string};
@@ -24,12 +24,7 @@ export async function uploadMedia(file:File,attempt?:ImportUploadOptions):Promis
  const id=attempt?.id??crypto.randomUUID(),path=`${user.id}/${id}.${extension[file.type]||'bin'}`;attempt?.onTarget(path);const storage=supabase.storage.from(BUCKET);const {error}=await storage.upload(path,file,{contentType:file.type,upsert:false});if(error&&(!attempt||!(await storage.exists(path)).data))throw Error(`Media upload failed: ${error.message}`);return{id,name:file.name,mime:file.type,kind:file.type.startsWith('video/')?'video':'audio',caption:'',storagePath:path};}
 export async function mediaUrl(entry:MediaEntry,scope:string):Promise<{src:string;expiresAt?:number;revoke?:()=>void}>{
  if(entry.storagePath&&scope.startsWith('public-image:')){
-  const context=JSON.parse(scope.slice('public-image:'.length));
-  const token=new URLSearchParams(location.search).get('token');
-  const started=Date.now();
-  const {data,error}=await supabase.functions.invoke('student-material-image',{body:{...context,...(token?{accessToken:token}:{}),bucket:BUCKET,path:entry.storagePath}});
-  if(error||!data?.signedUrl)throw Error('Unable to open media. Check your access.');
-  return signedAssetSource(data,started);
+  return studentClassroomAssetUrl(BUCKET,entry.storagePath,scope,'Unable to open media. Check your access.');
  }
  if(entry.storagePath)return teacherClassroomAssetUrl(BUCKET,entry.storagePath);
  const blob=await loadMedia(scope,entry.id),src=URL.createObjectURL(blob);

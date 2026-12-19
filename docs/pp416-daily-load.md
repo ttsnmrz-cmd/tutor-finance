@@ -64,5 +64,8 @@ After 48 hours the panel flags the overdue collection. No automatic retries.
 Do not install secrets in Pages. External collection remains pending operator access.
 
 Local checks use Node fixtures, [isolated SQL](../tests/sql/pp416-request-day.sql)
-and the [browser fixture](../tests/system-health-browser.html). No production
-write, deployed scheduler or verified monthly comparison is part of this checkpoint.
+and the [browser fixture](../tests/system-health-browser.html).
+The combined #584/#585 release adds the private request writer and collector status
+to the existing production history. Keep the existing resource schedule. Do not
+replay the original history installation or enable the external runner until its
+credentials and live checks are confirmed. A monthly comparison is still pending.

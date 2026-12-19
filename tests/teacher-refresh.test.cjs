@@ -108,6 +108,26 @@ test('teacher refresh selects skeleton from the start, not coins, and waits for 
  assert.equal(typeof resolveAccess,'function');assert.equal(f.elements['teacher-main'].classList.hidden,true);
  resolveAccess(true);await boot;assert.equal(f.elements['teacher-main'].classList.hidden,false);
 });
+test('Classroom startup skips signed-out visits and starts for session and student links',async()=>{
+ for(const [options,expected] of [[{session:null},0],[{},1],[{search:'?student=s'},1],[{search:'?token=t'},1]]){
+  const f=fixture(options);let requests=0;
+  f.ctx.window.ppRequestClassroom=()=>requests++;
+  await f.ctx.initApp();
+  assert.equal(requests,expected);
+ }
+});
+test('the deferred Classroom script is requested once and can retry a failed load',()=>{
+ const html=readFileSync(require('node:path').join(__dirname,'../index.html'),'utf8');
+ assert.match(html,/<template id="pp-classroom-script"><script src="\/legacy\/classroom-assets\/classroom[^"]+"><\/script><\/template>/);
+ const template={dataset:{},content:{querySelector:()=>({src:'/classroom.js'})}};
+ const scripts=[];
+ const ctx={document:{getElementById:()=>template,createElement:()=>({}),head:{append:s=>scripts.push(s)}},
+  loadIntegratedMaterials(){},classroomAssetsFailed(){}};
+ vm.runInNewContext(source.slice(source.indexOf('function ppRequestClassroom()'),source.indexOf('let classroomMountCleanup=')),ctx);
+ ctx.ppRequestClassroom();ctx.ppRequestClassroom();
+ assert.equal(scripts.length,1);assert.equal(scripts[0].src,'/classroom.js');
+ scripts[0].onerror();ctx.ppRequestClassroom();assert.equal(scripts.length,2);
+});
 test('student links use skeleton from the first request',()=>{
  const part=source.slice(source.indexOf('async function initPublicStudent(){'),source.indexOf('function resetTeacherLoginRoute('));
  assert.match(part,/showAppLoadingOverlay\('skeleton','student'\)/);
