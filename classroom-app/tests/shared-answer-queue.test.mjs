@@ -93,6 +93,36 @@ test('Check flushes, reads authoritative answers, invalidates on later edits and
  await q.refresh();assert.equal(q.isCheckCurrent(latest),false);
 });
 
+test('idle polling can reuse the previous view while reading each time and publishing changes',async()=>{
+ const updates=[];
+ let reads=0,next=progress(3);
+ const q=setup({read:async()=>{reads++;return next;},send:async()=>{throw Error('unexpected');}},undefined,{
+  onChange:view=>updates.push(view.status)
+ });
+ let reused=0;
+ const poll=()=>q.refresh(()=>{reused++;});
+ await q.load();
+ assert.equal(await poll(),true);
+ assert.equal(await poll(),true);
+ assert.equal(reads,3);
+ assert.equal(reused,2);
+ assert.deepEqual(updates,['saved']);
+
+ q.disconnect();
+ assert.equal(await poll(),true);
+ assert.deepEqual(updates,['saved','offline','saved']);
+ await q.refresh(); // Explicit recovery continues to publish the view.
+ next=progress(2);
+ assert.equal(await poll(),false);
+ next=progress(4,{'gap:checked':true});
+ assert.equal(await poll(),true);
+ assert.equal(q.view().confirmed.state.answers['gap:checked'],true);
+ next=progress(4,{'gap:checked':true},true);
+ assert.equal(await poll(),true);
+ assert.equal(reused,2);
+ assert.deepEqual(updates,['saved','offline','saved','saved','saved','completed']);
+});
+
 test('failed Check cannot fall back to local snapshot; offline queue stays durable',async()=>{
  let offline=false;const journal=createAnswerJournal(memoryStorage(),scope);
  const q=setup({read:async()=>{if(offline)throw Error('offline');return progress(1);},send:async()=>{throw Error('offline');}},journal);

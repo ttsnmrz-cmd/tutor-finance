@@ -2,6 +2,17 @@
   // BEGIN GENERATED SHARED MESSAGES
   const sharedMessages = {
     "en": {
+      "health.collector.requests": "API requests",
+      "health.collector.usage": "Supabase usage",
+      "health.collector.success": "Last success",
+      "health.collector.pending": "No successful run yet",
+      "health.collector.access": "Access denied",
+      "health.collector.limit": "API rate limit",
+      "health.collector.schema": "Incomplete response",
+      "health.collector.cycle": "Check billing cycle",
+      "health.collector.config": "Check collector settings",
+      "health.collector.api": "API or data error",
+      "health.collector.late": "No update for 48 hours",
       "diagnostic.allDirections": "All directions",
       "diagnostic.directionsUnavailable": "The current test format has no direction field.",
       "diagnostic.allTests": "All tests",
@@ -1045,6 +1056,17 @@
       "diagnostic.noUnfinishedTests": "No unfinished tests."
     },
     "ru": {
+      "health.collector.requests": "Запросы API",
+      "health.collector.usage": "Квоты Supabase",
+      "health.collector.success": "Последний успешный сбор",
+      "health.collector.pending": "Успешных запусков пока нет",
+      "health.collector.access": "Нет доступа",
+      "health.collector.limit": "Лимит запросов API",
+      "health.collector.schema": "Неполный ответ",
+      "health.collector.cycle": "Проверьте расчётный период",
+      "health.collector.config": "Проверьте настройки сборщика",
+      "health.collector.api": "Ошибка API или данных",
+      "health.collector.late": "Нет обновлений более 48 ч",
       "diagnostic.allDirections": "Все направления",
       "diagnostic.directionsUnavailable": "В текущем формате теста нет поля направления.",
       "diagnostic.allTests": "Все тесты",
@@ -2088,6 +2110,17 @@
       "diagnostic.noUnfinishedTests": "Нет незавершённых тестов."
     },
     "pl": {
+      "health.collector.requests": "Żądania API",
+      "health.collector.usage": "Użycie Supabase",
+      "health.collector.success": "Ostatni udany pomiar",
+      "health.collector.pending": "Brak udanych pomiarów",
+      "health.collector.access": "Brak dostępu",
+      "health.collector.limit": "Limit żądań API",
+      "health.collector.schema": "Niepełna odpowiedź",
+      "health.collector.cycle": "Sprawdź okres rozliczeniowy",
+      "health.collector.config": "Sprawdź konfigurację",
+      "health.collector.api": "Błąd API lub danych",
+      "health.collector.late": "Brak aktualizacji od 48 godzin",
       "diagnostic.allDirections": "Wszystkie obszary",
       "diagnostic.directionsUnavailable": "Obecny format testu nie ma pola obszaru.",
       "diagnostic.allTests": "Wszystkie testy",

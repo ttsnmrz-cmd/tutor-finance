@@ -104,10 +104,11 @@ function ppHealthMetricInfo(item,detail,m,status,description,extra=[]){
 function ppHealthModel(data, [id,en,ru,kind,source], now = Date.now()) {
   const live = source === 'postgres' || source === 'storage';
   const row = live ? {value:data?.[id], measured_at:data?.measured_at} : data?.observations?.[id];
-  const state = ppHealthStatus(row,kind,now);
+  let state = ppHealthStatus(row,kind,now);
   const quota = source === 'usage' ? ppHealthQuota(row?.value,row?.quota) : null;
   const freshnessLimit = {backup_database:30 * 3600000, backup_weekly:8 * ppHealthDay}[id];
   const overdue = freshnessLimit && now - Date.parse(row?.event_at) > freshnessLimit;
+  if(freshnessLimit && state!=='unavailable')state=overdue?'stale':'current';
   const knownStatus = overdue ? 'overdue' : quota?.status;
   const previousPeriod = source==='usage' && Date.parse(row?.reset_at)<=now;
   const knownProblem = state!=='unavailable' && ['warning','critical','exceeded','overdue'].includes(knownStatus);
@@ -140,7 +141,7 @@ function ppHealthBadge(status,label=ppAdminTr(...ppHealthLabels[status])) {
 
 
 /* Bounded server history; manual archive fallback for pre-migration deployments. */
-const ppHealthHistoryIds = ['database_bytes','storage_bytes','database_billing','storage_billing','egress_uncached','egress_cached','logs_ingest','edge_invocations','realtime_messages','log_query','realtime_peak_connections','monthly_active_users'];
+const ppHealthHistoryIds = ['database_bytes','storage_bytes','database_billing','storage_billing','egress_uncached','egress_cached','logs_ingest','edge_invocations','realtime_messages','log_query','realtime_peak_connections','monthly_active_users','rest_requests','realtime_requests','errors_5xx'];
 const ppHealthCounters = new Set(['egress_uncached','egress_cached','logs_ingest','edge_invocations','realtime_messages','log_query']);
 // Period maxima and unique users are not additive consumption. Do not forecast them.
 const ppHealthPeriodMetrics = new Set([...ppHealthCounters,'realtime_peak_connections','monthly_active_users']);
@@ -921,6 +922,19 @@ function ppHealthOverview(data,plan='unknown',fairCleared='') {
   const icon=ppAdminEl('span','pp-health-alert-icon',hasWarnings?'!':'i');
   icon.setAttribute('aria-hidden','true');icon.title=label;
   const list = ppAdminEl('div','pp-health-alert-list');
+  for(const key of ['requests','usage']){
+    const collector=data?.collectors?.[key];
+    if(!collector)continue;
+    const message=id=>window.ppSharedMessage?.('health.collector.'+id);
+    const last=ppHealthTimestamp(collector.succeeded_at);
+    const reason=collector.error_code || (last&&Date.now()-Date.parse(last)>2*ppHealthDay?'late':null);
+    const line=ppAdminEl('div','pp-health-freshness-row');
+    line.append(ppAdminEl('span','',message(key)),ppAdminEl('small','',[
+      last?message('success')+' '+ppAdminDate(last):message('pending'),
+      reason&&message(reason),collector.error_code&&collector.attempted_at&&ppAdminDate(collector.attempted_at)
+    ].filter(Boolean).join(' · ')));
+    list.append(line);
+  }
   if(!hasWarnings)list.append(ppAdminEl('span','pp-health-alert-normal',label));
   alerts.append(icon);
   for(const problem of [...critical,...problems.filter(p=>p.level!=='critical')])list.append(ppAdminEl('span','',problem.label));
@@ -936,7 +950,7 @@ function ppHealthOverview(data,plan='unknown',fairCleared='') {
     }
     list.append(group);
   }
-  freshnessGroup(staleMetrics,'stale','Stale samples (>48 h or previous period)','Устаревшие замеры (48 ч или прошлый период)');
+  freshnessGroup(staleMetrics,'stale','Stale samples','Устаревшие замеры');
   freshnessGroup(missingMetrics,'missing','No recorded data','Нет данных');
   alerts.append(list);
   const disclosure=ppAdminEl('details','pp-health-alert-disclosure');
@@ -994,8 +1008,8 @@ const ppHealthFaqSections = [
         "До 60% — в пределах квоты; 60–<80% — внимание; 80–<100% — критично; от 100% — квота превышена. Это пороги внимания ProfiProfit, а не гарантия сбоя или списания денег."
       ],
       [
-        "Stale means older than 48 hours or the recorded billing period has ended. Historical quota warnings remain in details; stale Usage is a neutral refresh reminder, not a current overage. — means no data, not zero.",
-        "Устарело — замер старше 48 часов или записанный расчётный период закончился. Старые предупреждения остаются в деталях; устаревшие Usage-данные — нейтральное напоминание об обновлении, а не актуальное превышение. — означает нет данных, а не ноль."
+        "Usage becomes stale after 48 hours or when the billing period ends. Database backups have a 30-hour limit and full backups have an eight-day limit. Historical warnings remain in details. A dash means no data.",
+        "Квоты устаревают через 48 часов или при завершении расчётного периода. Для копии БД срок составляет 30 часов, для полной копии — 8 дней. Старые предупреждения остаются в деталях. Прочерк означает отсутствие данных."
       ],
       [
         "Triangle: quota/backup alert, unusual growth or unavailable check; card: invoice due within three days or date needs verification. Click to open System Health. Status is checked on admin sign-in/focus, at most once per 15 min, not continuously; the invoice date is checked locally.",

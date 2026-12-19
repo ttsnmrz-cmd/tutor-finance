@@ -1987,6 +1987,7 @@ async function loginTeacher(){
     };
     if(typeof ppCheckTeacherAccess==='function'&&!await ppCheckTeacherAccess(data.session.user))return;
     window.currentUser=data.session.user;
+    window.ppRequestClassroom?.();
     await ppRestoreTeacherAppearance(data.session.user);
     if(window.currentUser?.id!==data.session.user.id)return;
     const loginTab=resetTeacherLoginRoute(data.session.user.id);
@@ -2479,7 +2480,17 @@ window.addEventListener('online',()=>{
 function ppStudentBackgroundKey(){return 'pp-student-background:'+new URLSearchParams(location.search).get('student');}
 function ppStudentBackgroundChoice(){try{return localStorage.getItem(ppStudentBackgroundKey())||'automatic';}catch{return 'automatic';}}
 function ppResolveWallpaper(key){return key==='automatic'?(document.documentElement.dataset.theme==='dark'?'wallpaper-blue-dark':'wallpaper-lavender-ribbons'):key;}
-function ppStudentBackgroundImage(key){const item=ppStudentBackgrounds[ppResolveWallpaper(key)];if(item?.wallpaper){const url=supabaseClient.storage.from('classroom-backgrounds').getPublicUrl(item.wallpaper).data.publicUrl;return 'url("'+url+'?v=20261126-3")';}return item?'url("data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="320" height="240" viewBox="0 0 320 240"><rect width="320" height="240" fill="'+item.color+'"/>'+item.art+'</svg>')+'")':'none';}
+function ppWallpaperUrl(file){
+ // An isolated site can ship the public gallery alongside its own assets.
+ const path=document.querySelector('meta[name="pp-wallpaper-path"]')?.content;
+ if(path&&/^\/(?:[A-Za-z0-9_-]+\/)+$/.test(path))return path+encodeURIComponent(file);
+ return supabaseClient.storage.from('classroom-backgrounds').getPublicUrl(file).data.publicUrl;
+}
+function ppStudentBackgroundImage(key){
+ const item=ppStudentBackgrounds[ppResolveWallpaper(key)];
+ if(item?.wallpaper)return 'url("'+ppWallpaperUrl(item.wallpaper)+'?v=20261126-3")';
+ return item?'url("data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="320" height="240" viewBox="0 0 320 240"><rect width="320" height="240" fill="'+item.color+'"/>'+item.art+'</svg>')+'")':'none';
+}
 function ppApplyStudentBackground(){
  if(!new URLSearchParams(location.search).get('student'))return;
  const key=ppStudentBackgroundChoice(),item=ppStudentBackgrounds[ppResolveWallpaper(key)];
@@ -3036,6 +3047,31 @@ function ppLessonNotesIcon(){
  const rect=document.createElementNS(ns,'rect');for(const [key,value] of Object.entries({x:'5',y:'3',width:'15',height:'18',rx:'2'}))rect.setAttribute(key,value);
  const path=document.createElementNS(ns,'path');path.setAttribute('d','M9 3v18M3 7h4M3 12h4M3 17h4M12 8h5M12 12h5M12 16h3');svg.append(rect,path);return svg;
 }
+async function* ppHistoryPages(past,studentId,layout){
+ let legacy=false;
+ for(let i=0;i<past.length&&layout.isConnected;){
+  if(!legacy){
+   const page=past.slice(i,i+50);
+   let result;
+   try{
+    result=await ppStudentRpc('get_public_calendar_note_summaries',{
+     p_student_id:studentId,p_lesson_ids:page.map(l=>Number(l.id))
+    });
+   }catch(error){result={error};}
+   if(['PGRST202','42883'].includes(result.error?.code)){legacy=true;continue;}
+   const ok=!result.error&&result.data&&typeof result.data==='object'&&!Array.isArray(result.data);
+   yield page.map(l=>({l,data:ok?result.data[l.id]:null,error:!ok}));
+   i+=page.length;
+  }else{
+   const page=past.slice(i,i+8);
+   yield await Promise.all(page.map(async l=>{
+    try{return {l,...await ppStudentRpc('get_public_calendar_notes',{p_student_id:studentId,p_calendar_lesson_id:Number(l.id)})};}
+    catch(error){return {l,error};}
+   }));
+   i+=page.length;
+  }
+ }
+}
 async function renderPublicLessonsHistory(rows){
  const el=document.getElementById('public-lessons-history');if(!el)return;
  const past=Array.from(new Map(rows.filter(l=>['conducted','completed'].includes(l.status)).map(l=>[String(l.id),l])).values()).sort((a,b)=>(b.date+' '+b.time).localeCompare(a.date+' '+a.time));
@@ -3067,12 +3103,12 @@ async function renderPublicLessonsHistory(rows){
  for(const l of past){const button=card(l);cards.set(l.id,button);lessons.append(button);button.onclick=async()=>{const {data,error}=await ppStudentRpc('get_public_calendar_notes',{p_student_id:studentId,p_calendar_lesson_id:Number(l.id)});if(!error)open(l,data);};}
  if(!past.length){lessons.textContent=tr('No completed lessons yet.','Завершённых занятий пока нет.');notes.textContent=tr('No notes yet.','Пока нет заметок.');return;}
  notes.textContent=tr('Loading notes…','Загрузка заметок…');let found=0,failed=false;
- for(let i=0;i<past.length;i+=8){const batch=await Promise.all(past.slice(i,i+8).map(async l=>{try{const {data,error}=await ppStudentRpc('get_public_calendar_notes',{p_student_id:studentId,p_calendar_lesson_id:Number(l.id)});return {l,data,error};}catch(error){return {l,error};}}));if(!layout.isConnected)return;
+ for await(const batch of ppHistoryPages(past,studentId,layout)){if(!layout.isConnected)return;
  for(const {l,data,error} of batch){if(error){failed=true;continue;}const plain=String(data?.plain||'').trim();if(!plain)continue;withNotes.add(String(l.id));if(!found++)notes.replaceChildren();const lesson=cards.get(l.id),button=card(l),title=historyMaterialTitle(data?.title);
  const lessonTitle=lesson?.querySelector('.pp-note-title');if(title&&lessonTitle)lessonTitle.textContent=title;
  if(lessonTitle){const mark=ppLessonNotesIcon();mark.setAttribute('aria-label',tr('Has notes','Есть заметки'));mark.setAttribute('aria-hidden','false');mark.setAttribute('role','img');lessonTitle.append(mark);}
  const heading=button.querySelector('.pp-note-title');heading.textContent=title||tr('Lesson notes','Заметки урока');button.querySelector('.pp-history-date')?.remove();
- const excerpt=document.createElement('small');excerpt.className='pp-history-excerpt';excerpt.textContent=plain.replace(/\s+/g,' ').slice(0,140)+(plain.length>140?'…':'');button.append(excerpt);button.onclick=()=>open(l,data);notes.append(button);}
+ const excerpt=document.createElement('small');excerpt.className='pp-history-excerpt';excerpt.textContent=plain.replace(/\s+/g,' ').slice(0,140)+(plain.length>140?'…':'');button.append(excerpt);button.onclick=lesson.onclick;notes.append(button);}
  }
  filter.disabled=failed;applyNotesFilter();
  if(!found)notes.textContent=failed?tr('Could not load all notes.','Не удалось загрузить все заметки.'):tr('No notes yet.','Пока нет заметок.');
@@ -3176,6 +3212,8 @@ function showAppLoadingOverlay(mode='coins',kind='dashboard'){
 }
 
 const ppSecureStudentRpcNames={"get_public_student_cabinet":"get_secure_student_cabinet","get_public_calendar_notes":"get_secure_calendar_notes","get_public_student_homework":"get_secure_student_homework","get_public_student_homework_material":"get_secure_student_homework_material","get_public_student_lesson_material":"get_secure_student_lesson_material","get_public_student_live_resources":"get_secure_student_live_resources","get_public_student_live_status":"get_secure_student_live_status","get_student_appearance":"get_secure_student_appearance","save_public_student_homework":"save_secure_student_homework","save_student_appearance":"save_secure_student_appearance"};
+ppSecureStudentRpcNames.get_public_calendar_note_summaries='get_secure_calendar_note_summaries';
+ppSecureStudentRpcNames.get_public_student_finances='get_secure_student_finances';
 function ppStudentRpc(name,args){
  const params=new URLSearchParams(location.search);
  if(!params.has('token'))return supabaseClient.rpc(name,args);
@@ -3340,19 +3378,28 @@ function renderPublicStudentFinances(ls,ps){
 }
 let publicFinanceRefreshStarted=false,publicFinanceRefreshBusy=false;
 let publicFinanceLastRefresh=0;
+let publicFinanceVersion=null,publicFinanceLegacy=false;
 async function refreshPublicStudentFinances(){
  if(publicFinanceRefreshBusy||document.hidden||navigator.onLine===false||!publicStudent?.id)return;
  if(Date.now()-publicFinanceLastRefresh<1000)return;
  const studentId=String(publicStudent.id);
  publicFinanceRefreshBusy=true;
  try{
-  const {data,error}=await ppStudentRpc('get_public_student_cabinet',{p_student_id:studentId});
+  let result;
+  if(!publicFinanceLegacy){
+   result=await ppStudentRpc('get_public_student_finances',{p_student_id:studentId,
+    p_if_version:publicFinanceVersion?.student===publicStudent?publicFinanceVersion.version:null});
+   if(['PGRST202','42883'].includes(result.error?.code))publicFinanceLegacy=true;
+  }
+  if(publicFinanceLegacy)result=await ppStudentRpc('get_public_student_cabinet',{p_student_id:studentId});
+  const {data,error}=result;
   if(error)throw error;
   const snapshot=Array.isArray(data)?data[0]:data;
-  if(String(publicStudent?.id)!==studentId||String(snapshot?.student?.id)!==studentId||
-     !Array.isArray(snapshot.lessons)||!Array.isArray(snapshot.payments))return;
+  if(String(publicStudent?.id)!==studentId||String(snapshot?.student?.id)!==studentId)return;
+  if(snapshot.unchanged===true||!Array.isArray(snapshot.lessons)||!Array.isArray(snapshot.payments))return;
   renderPublicStudentFinances(snapshot.lessons,snapshot.payments);
   publicStudentPayments=snapshot.payments;
+  publicFinanceVersion=typeof snapshot.version==='string'?{student:publicStudent,version:snapshot.version}:null;
  }catch(error){console.warn('Student finance refresh failed:',error?.message||error);}
  finally{publicFinanceLastRefresh=Date.now();publicFinanceRefreshBusy=false;}
 }
@@ -3498,6 +3545,8 @@ function waitForInitialMaterialRestore(userId){
 
 async function initApp(){
 
+  const entryParams=new URLSearchParams(location.search);
+  if(entryParams.has('student')||entryParams.has('token'))window.ppRequestClassroom?.();
   if(await initPublicStudent())return;
   const route=getTabFromPath();
   const startupKind=route==='system-health'?'health':route==='calendar'?'dashboard':route;
@@ -3527,6 +3576,7 @@ async function initApp(){
     }
     if(typeof ppCheckTeacherAccess==='function'&&!await ppCheckTeacherAccess(session.user))return;
     window.currentUser=session.user;
+    window.ppRequestClassroom?.();
     await ppRestoreTeacherAppearance(session.user);
     if(window.currentUser?.id!==session.user.id)return;
 
@@ -3912,6 +3962,19 @@ async function loadNativeMaterials(){
 }
 
 // Mount Classroom only after teacher authorization and only in the Materials tab.
+// Keep the signed-out landing page free of the editor and exercise runtime.
+// The template retains the release manifest's versioned script URL.
+function ppRequestClassroom(){
+ const template=document.getElementById('pp-classroom-script');
+ const source=template?.content?.querySelector('script[src]');
+ if(!source||template.dataset.requested)return;
+ template.dataset.requested='1';
+ const script=document.createElement('script');
+ script.src=source.src;
+ script.onload=()=>{classroomAssetFailed=false;void loadIntegratedMaterials();};
+ script.onerror=()=>{delete template.dataset.requested;classroomAssetsFailed();};
+ document.head.append(script);
+}
 let classroomMountCleanup=null,classroomMountedUser=null,classroomFallbackRequest=null,classroomAssetFailed=false;
 function resetIntegratedMaterials(){
  const cleanup=classroomMountCleanup;classroomMountCleanup=null;classroomMountedUser=null;classroomFallbackRequest=null;
@@ -4136,7 +4199,7 @@ function ppResolveTeacherWallpaper(key,theme=document.documentElement.dataset.th
 function ppTeacherWallpaperImage(key){
  key=ppResolveTeacherWallpaper(key);
  if(key==='lavender')return ppStudentBackgroundImage('wallpaper-lavender-ribbons');
- if(key==='dark')return 'url("'+supabaseClient.storage.from('classroom-backgrounds').getPublicUrl('Luminous Indigo Wave Ribbons.png').data.publicUrl+'")';
+ if(key==='dark')return 'url("'+ppWallpaperUrl('Luminous Indigo Wave Ribbons.png')+'")';
  return ppStudentBackgroundImage(key);
 }
 function ppApplyTeacherWallpaper(){

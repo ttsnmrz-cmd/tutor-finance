@@ -37,7 +37,13 @@ export function createSharedSnapshotProgress(supabase:Pick<SupabaseClient,'rpc'>
   if(closed||done)return;
   // Refresh first; recovery sends never receive a new credential.
   if(force&&!queue.sealText())return;
-  if(await queue.refresh())await queue.flushReady();
+  if(await queue.refresh(force?undefined:reuseIdleView))await queue.flushReady();
+ }
+ function reuseIdleView(){
+  onStatus('saved');
+  // The host reconciles position on every accepted poll, even when the
+  // answers, passed exercises and checked blocks are already current.
+  if(display)onRebase(display);
  }
  function disconnect(){mediaGeneration++;rpc.disconnect();queue.disconnect();}
  return {
