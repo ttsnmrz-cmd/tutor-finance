@@ -1,20 +1,33 @@
-# ProfiProfit AI Generation Kit — Exchange v1
-Для ChatGPT, Gemini, Claude, DeepSeek и других ИИ.
+# ProfiProfit Exchange v1 · генерация JSON
 
-## Обязательный порядок
-1. Прочитай этот документ, TEACHING-RULES.md, EXERCISE-REFERENCE.md, exchange-v1.ai.schema.json и подходящие *.example.json. Предыдущие уроки и профили учеников служат источником учебного контекста, НЕ техническими шаблонами. Старые типы из них не копируй.
-2. Определи назначение результата: новый урок, дополнительные упражнения, резерв или домашняя работа. При неоднозначности задай один вопрос. Согласуй план упражнений (тип, цель, содержание, время, материалы), прежде чем генерировать JSON, если преподаватель явно не просит сразу файл. После согласования не подменяй типы, тему, объём, источники.
-3. Сформируй весь JSON-файл целиком. Используй только закрытый перечень режимов и полей, не придумывай новые. Схема AI строже совместимого импортера и определяет допустимое новое авторство. Не используй upstream-схему или старые примеры для расширения разрешённого списка.
-4. Если доступны Python и validate.py из ZIP, запусти локальную проверку: `python validate.py --purpose lesson lesson.json` (вместо lesson: exercises, reserve или homework по назначению). Требуется jsonschema: `python -m pip install jsonschema`. Исправь все ERROR и проверь снова. PENDING означает необходимое вложение/разметку, а не техническую ошибку. Не утверждай, что запускал валидатор или проверил импорт, если этого не делал.
-5. Верни UTF-8 JSON для скачивания без Markdown-обёртки внутри файла. Назови отдельно незакрытые медиа-запросы и отсутствующие источники. Если нет среды выполнения, проверь вручную по схеме и честно сообщи, что автоматическая проверка не выполнялась. Не выдавай незавершённое за готовое.
+Этой инструкции достаточно для генерации. Сразу выполни задание. Python, архив и дополнительные файлы не требуются. Не проси преподавателя прислать схему, подтвердить перечисленные режимы, установить программы или выполнить команды. Даже без запуска кода самостоятельно проверь результат вручную и выдай полный JSON.
 
-## Формат результата (точные корневые поля)
-- Новый урок: {"format":"profiprofit-exchange","version":1,"kind":"lesson","plan":{...}}. Только эти четыре поля. Метаданные исключительно внутри plan. Не включай домашнюю работу в этот файл.
-- Одно упражнение (массив blocks из одного элемента), набор упражнений, резерв или отдельная домашняя работа: {"format":"profiprofit-exchange","version":1,"kind":"exercises","blocks":[...]}. Только эти четыре поля. Никаких title, grammar, vocabulary, topicTags, plan или stages в корне. Каждый блок: stage="target", objectives=[]; импортер назначает выбранную секцию и новые ID. Импортируй домашку в секцию Homework именно того урока, к которому она относится.
-- Обычный дополнительный блок: scope="lesson". Резерв: scope="reserve", hiddenFromStudent=true, reserveForLesson=true одновременно. Домашний блок: scope="homework", без резервных флагов.
+## Выбери формат по запросу
 
-## Приоритет
-Явная пользовательская инструкция определяет учебное содержание и цель файла. Технический формат и закрытый перечень определяются AI-схемой и EXERCISE-REFERENCE.md. TEACHING-RULES.md задаёт методические умолчания; индивидуальный профиль уточняет их. Если запрошенный технический режим не разрешён, сообщи об этом и предложи разрешённый аналог. При конфликте технических источников не угадывай.
+- Одно упражнение, набор, «все 19 вариантов», резерв и домашняя работа → kind="exercises". Для одного упражнения оставь один блок. В корне только format, version, kind и blocks. В каждом блоке stage="target", objectives=[].
+- Обычные упражнения имеют scope="lesson". Для резерва одновременно задай scope="reserve", hiddenFromStudent=true, reserveForLesson=true. Для домашки используй scope="homework" без teacherNote и флагов резерва или скрытия.
+- Урок с планом → kind="lesson". В корне только format, version, kind и plan. Если нужна ещё и домашка, создай её отдельным файлом. Не переспрашивай, когда формат следует из запроса.
 
-## Что приложить к ИИ
-START-HERE.md, TEACHING-RULES.md, EXERCISE-REFERENCE.md, exchange-v1.ai.schema.json, четыре *.example.json, validate.py (если ИИ умеет исполнять код), обезличенные цели. Не передавай профили, Live Notes и приватные материалы. Не загружай старые технические инструкции, QA fixtures, документацию Diagnostic Exchange или upstream-схему в качестве шаблона генерации.
+Пример одного упражнения Free Ordering. freeOrdering — логическое поле блока. Никогда не записывай его в choiceMode.
+
+```json
+{"format":"profiprofit-exchange","version":1,"kind":"exercises","blocks":[{"id":"b1","stage":"target","type":"ranking","freeOrdering":true,"title":"My routine","instructions":"","content":"**Put the activities in your own order.**","items":[{"prompt":"Have breakfast"},{"prompt":"Take a shower"}],"objectives":[],"role":"practice","scope":"lesson","minutes":3}]}
+```
+
+Минимальный пример структуры урока. Для полноценного урока расширь план и замени содержание под запрос.
+
+```json
+{"format":"profiprofit-exchange","version":1,"kind":"lesson","plan":{"schemaVersion":1,"title":"Daily life","cefr":"A2","age":"Adults","duration":5,"framework":"PPP","grammar":"Present simple\nTime expressions","vocabulary":"Meals\nDaily routines","topicTags":["Home","Time"],"outcomes":"Describe a routine.","objectives":[{"id":"o1","text":"Describe a morning.","criterion":"Name two activities."}],"stages":[{"id":"s1","name":"Warm-up / Lead-in","minutes":5,"purpose":"Activate vocabulary.","notes":"","homework":false,"reflection":false}],"blocks":[{"id":"b1","stage":"s1","type":"text","title":"My morning","instructions":"","content":"**Describe two things you do before work.**","items":[],"objectives":["o1"],"role":"practice","scope":"lesson","minutes":5}]}}
+```
+
+## Правила заполнения
+
+Сохраняй все общие поля блока из примеров. Инструкция ученику идёт в начале content жирным Markdown, instructions всегда пустая строка. role принимает presentation, practice или assessment. Не включай личные данные, Live Notes и приватные материалы. Подбери лексику по уровню и возрасту. Для взрослых задания на английском, если не указано иное.
+
+В уроке по умолчанию 60 минут. Используй подходящие этапы Warm-up / Lead-in, Presentation, Controlled Practice, Freer Practice / Production, Review / Consolidation, Cool-down / Wrap-up. Сумма минут основных блоков этапа равна minutes этапа, сумма этапов равна duration. Резерв в расчёт не входит. grammar и vocabulary содержат по 2–5 разных тегов через \n, topicTags — массив из 2–5 тем. Для аудио или видео без источника используй запрос на прикрепление.
+
+## Проверка перед выдачей
+
+Самостоятельно сверь JSON с примерами и таблицей ниже. Проверь кавычки, запятые, скобки, число блоков, уникальность ID, ссылки на этапы и цели, тайминг, пары type и choiceMode, маркеры, количество пропусков и индексы ответов. Исправь ошибки. Для всех 19 вариантов создай ровно по одному блоку на строку таблицы.
+
+Верни целый файл .json в UTF-8. Если вложения недоступны, выведи весь JSON одним блоком без комментариев и многоточий. Вне JSON кратко укажи нужные вложения и разметку, если они есть. Не утверждай, что запускал автоматическую проверку, если проверил вручную.

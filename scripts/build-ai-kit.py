@@ -31,12 +31,25 @@ def variants(text):
                   for line in text.splitlines() if line.startswith('| ') and not line.startswith('| Тип |'))
 if len(variants(table)) != 19 or variants(table) != variants(parts['EXERCISE-REFERENCE.md']):
     raise ValueError('Exercise reference differs from builder labels or Exchange variants')
-guide = '\n\n'.join(parts[name].strip() for name in guides)
-for name in examples + [schema]:
-    guide += '\n\n## '+name+'\n\n```json\n'+parts[name].strip()+'\n```'
+# Keep the single-file guide independent of ZIP-only tools and attachments.
+reference = parts['EXERCISE-REFERENCE.md'].split('## Дополнительные параметры медиа')[0]
+guide = parts['START-HERE.md'].strip() + '\n\n' + reference.strip()
+if len(guide) > 9000 or re.search(r'validate\.py|\.schema\.json|\.example\.json|\.md\b',guide):
+    raise ValueError('Keep the standalone guide compact and self-contained')
+snippets = re.findall(r'```json\n(.*?)\n```', guide, re.S)
+if len(snippets) != 2:
+    raise ValueError('Expected exercise and lesson examples')
+for snippet, purpose in zip(snippets, ('exercises','lesson')):
+    subprocess.run([sys.executable,'-B',kit/'validate.py','--purpose',purpose,'/dev/stdin'],
+                   input=snippet, text=True, check=True)
+    subprocess.run(['node','scripts/check-ai-kit.mjs','/dev/stdin'],input=snippet,text=True,check=True)
 digest = hashlib.sha256(json.dumps(parts,sort_keys=True).encode()+Path('scripts/check-ai-kit.mjs').read_bytes()).hexdigest()
 guide += '\n\n<!-- generation-contract '+digest+' -->\n'
 parts['AI-INSTRUCTIONS.md'] = guide
+parts['START-HERE.md'] = ('Открой AI-INSTRUCTIONS.md. Это самостоятельная инструкция для генерации. '
+    'Подробности находятся в TEACHING-RULES.md и EXERCISE-REFERENCE.md. '
+    'Если доступны Python и jsonschema, можно дополнительно запустить validate.py для готового JSON. '
+    'В остальных случаях проверь вручную. Не проси преподавателя запускать команды.\n')
 buf = BytesIO()
 with ZipFile(buf,'w') as archive:
     for name,value in sorted(parts.items()):
