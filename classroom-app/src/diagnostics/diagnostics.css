@@ -226,3 +226,7 @@ html[data-theme=dark] [data-classroom-root] .pp-diagnostic-answer[data-grade=inc
 [data-classroom-root] .pp-diagnostic-top-actions .pp-diagnostic-hints:focus-within{outline:2px solid #7953a6;outline-offset:2px}
 
 [data-classroom-root] .pp-diagnostic-teacher-preview .pp-diagnostic-aspects strong{font-weight:600;line-height:1.2;margin:0;padding:0}
+
+/* Primary validation action; preserve the disabled state until JSON is available. */
+[data-classroom-root] .pp-diagnostic-import-dialog .pp-import-validate:not(:disabled){background:var(--pp-violet-state-fg,#4e2a84)!important;color:#fff!important;border-color:var(--pp-violet-state-fg,#4e2a84)!important;text-align:center}
+html[data-theme=dark] [data-classroom-root] .pp-diagnostic-import-dialog .pp-import-validate:not(:disabled){background:#7953a6!important;border-color:#7953a6!important;color:#fff!important}
