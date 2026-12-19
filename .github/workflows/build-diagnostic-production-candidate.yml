@@ -1,0 +1,52 @@
+name: Build diagnostic production candidate
+on:
+  push:
+    branches: [build/diagnostics-production-20261220]
+permissions:
+  contents: write
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: b6d98f8dc9b83877381fdd6d63b9e17d474dbf9f
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: corepack enable && corepack prepare pnpm@10.29.3 --activate
+      - name: Verify and build integrated source
+        working-directory: classroom-app
+        run: |
+          test "$(git rev-parse HEAD)" = "b6d98f8dc9b83877381fdd6d63b9e17d474dbf9f"
+          pnpm install --frozen-lockfile
+          node --test tests/diagnostic-exchange.test.mjs tests/diagnostic-groups.test.mjs tests/diagnostic-sql.test.mjs
+          pnpm build
+          chrome=$(command -v google-chrome || command -v chromium)
+          node tests/staging/run-exchange-auth.mjs "$chrome" diagnostic-teacher 1280
+          node tests/staging/run-exchange-auth.mjs "$chrome" diagnostic-student 390
+          node tests/staging/run-exchange-auth.mjs "$chrome" material-order 1280
+      - name: Synchronize versioned bundle and AI download
+        run: |
+          node --test tests/sync-release-assets.test.mjs
+          node scripts/generate-localization.cjs --check
+          node scripts/sync-release-assets.mjs
+          node scripts/sync-release-assets.mjs --check
+          python3 scripts/build-diagnostic-ai-kit.py
+          cmp ai/diagnostics/diagnostic-ai-guide.md <(unzip -p ai/diagnostics/profiprofit-diagnostic-ai-kit.zip diagnostic-ai-guide.md)
+          test -s legacy/classroom-assets/classroom.js
+          test -s legacy/classroom-assets/classroom.css
+          git add -f legacy/classroom-assets/classroom.js legacy/classroom-assets/classroom.css legacy/classroom-assets/classroom.p0-20261214.js
+          git add -A -- index.html 404.html ai/diagnostics
+          python3 - <<'PY'
+          import subprocess
+          paths=subprocess.check_output(['git','diff','--name-only','HEAD'],text=True).splitlines()
+          assert all(p in ['index.html','404.html','legacy/classroom-assets/classroom.js','legacy/classroom-assets/classroom.css','legacy/classroom-assets/classroom.p0-20261214.js'] or p.startswith('ai/diagnostics/') for p in paths), paths
+          PY
+      - name: Create candidate only
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'build: verified diagnostic production candidate'
+          git push origin HEAD:refs/heads/candidate/diagnostics-production-20261220
