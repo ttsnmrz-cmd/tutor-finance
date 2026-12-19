@@ -142,3 +142,20 @@ html[data-theme=dark] [data-classroom-root] .pp-diagnostic-answer[data-grade=inc
 [data-classroom-root] .pp-diagnostic-teacher-preview .pp-tests-option{padding-block:3px}
 [data-classroom-root] .pp-diagnostic-teacher-preview textarea{border:1px solid var(--border-color);border-radius:8px;color:inherit;background:var(--card-bg);padding:8px;font:inherit}
 [data-classroom-root] .pp-diagnostic-selected-editor{border-top:1px solid var(--border-color);padding-block-start:12px}
+
+/* Teacher annotations never appear in student attempts. */
+[data-classroom-root] .pp-diagnostic-full-preview{width:100%;box-sizing:border-box}
+[data-classroom-root] .pp-diagnostic-overlay-toggle{margin-inline-end:auto;display:inline-flex;align-items:center;gap:8px;font-size:.9rem}
+[data-classroom-root] .pp-diagnostic-teacher-preview .pp-diagnostic-annotated-row{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);align-items:start;gap:0;min-width:0}
+[data-classroom-root] .pp-diagnostic-teacher-preview .pp-diagnostic-question{min-width:0;padding:8px 18px 8px 0}
+[data-classroom-root] .pp-diagnostic-teacher-preview .pp-diagnostic-question p{margin-block:0;overflow-wrap:anywhere}
+[data-classroom-root] .pp-diagnostic-teacher-preview .pp-diagnostic-aspects{min-width:0;align-self:stretch;border-inline-start:1px solid var(--border-color);padding:10px 0 8px 18px;display:grid;align-content:start;gap:5px;font-size:clamp(14px,1.15vw,18px);overflow-wrap:anywhere}
+[data-classroom-root] .pp-diagnostic-teacher-preview .pp-diagnostic-unclassified{color:var(--text-secondary,var(--text-color));font-size:.875em}
+[data-classroom-root] .pp-diagnostic-teacher-preview :is(input,textarea)::placeholder{color:var(--text-secondary,#777);opacity:.8}
+[data-classroom-root] .pp-diagnostic-teacher-preview [data-correct=true]{color:var(--text-color);background:rgba(70,157,105,.14);outline:1px solid #479d69;border-radius:6px}
+[data-classroom-root] .pp-diagnostic-teacher-preview [data-correct=true]::after{content:' ✓';color:#479d69;font-weight:700}
+@media(max-width:600px){
+ [data-classroom-root] .pp-diagnostic-teacher-preview .pp-diagnostic-annotated-row{grid-template-columns:minmax(0,1fr);border-bottom:1px solid var(--border-color);padding-bottom:8px}
+ [data-classroom-root] .pp-diagnostic-teacher-preview .pp-diagnostic-question{padding:6px 0}
+ [data-classroom-root] .pp-diagnostic-teacher-preview .pp-diagnostic-aspects{border:0;padding:0 0 4px;display:flex;flex-wrap:wrap;gap:6px 12px}
+}

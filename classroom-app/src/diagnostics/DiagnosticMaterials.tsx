@@ -1,5 +1,6 @@
 import {useEffect,useRef,useState,type ReactNode} from 'react';
 import {dateLocale,t,useLanguage} from '../i18n';
+import {NavigationArrow} from '../builder/ExercisePreview';
 import {TypeIcon} from '../builder/ExerciseTypeSelect';
 import {DiagnosticExerciseView} from './DiagnosticExerciseView';
 import {supabase} from '../supabase';
@@ -109,12 +110,13 @@ function AnswerFields({answerKey,onChange}:{answerKey:AnswerKey;onChange:(key:An
 function Editor({test,onChange}:{test:DiagnosticTest;onChange:(test:DiagnosticTest)=>void}) {
   const language=useLanguage();
   const labels={
-    en:{settings:'Test settings',select:'Select an exercise',preview:'Student view',edit:'Edit exercise',done:'Done editing',rules:'Topics and rules',reset:'Reset preview',advanced:'Diagnostic classification'},
-    ru:{settings:'Настройки теста',select:'Выберите упражнение',preview:'Вид ученика',edit:'Редактировать упражнение',done:'Закончить редактирование',rules:'Темы и правила',reset:'Очистить предпросмотр',advanced:'Диагностическая классификация'},
-    pl:{settings:'Ustawienia testu',select:'Wybierz ćwiczenie',preview:'Widok ucznia',edit:'Edytuj ćwiczenie',done:'Zakończ edycję',rules:'Tematy i reguły',reset:'Wyczyść podgląd',advanced:'Klasyfikacja diagnostyczna'},
+    en:{settings:'Test settings',select:'Select an exercise',overlay:'Show answers and topics',aspect:'Tested aspect',unclassified:'Not classified',correct:'Correct answer',edit:'Edit exercise',done:'Done editing',rules:'Topics and rules',reset:'Reset preview',advanced:'Diagnostic classification'},
+    ru:{settings:'Настройки теста',select:'Выберите упражнение',overlay:'Показать ответы и темы',aspect:'Проверяемый аспект',unclassified:'Тема не указана',correct:'Правильный ответ',edit:'Редактировать упражнение',done:'Закончить редактирование',rules:'Темы и правила',reset:'Очистить предпросмотр',advanced:'Диагностическая классификация'},
+    pl:{settings:'Ustawienia testu',select:'Wybierz ćwiczenie',overlay:'Pokaż odpowiedzi i tematy',aspect:'Sprawdzany aspekt',unclassified:'Brak tematu',correct:'Poprawna odpowiedź',edit:'Edytuj ćwiczenie',done:'Zakończ edycję',rules:'Tematy i reguły',reset:'Wyczyść podgląd',advanced:'Klasyfikacja diagnostyczna'},
   }[language];
   const [selectedId,setSelectedId]=useState(test.exercises[0]?.id??'');
   const [editing,setEditing]=useState(false);
+  const [showOverlay,setShowOverlay]=useState(true);
   const [previewAnswers,setPreviewAnswers]=useState<Record<string,string>>({});
   const selectExercise=(id:string)=>{setSelectedId(id);setEditing(false);setPreviewAnswers({});};
   const update = (patch:Partial<DiagnosticTest>)=>onChange({...test,...patch});
@@ -139,6 +141,14 @@ function Editor({test,onChange}:{test:DiagnosticTest;onChange:(test:DiagnosticTe
     setSelectedId(exercise.id);setEditing(true);setPreviewAnswers({});
   };
   const currentExercise=test.exercises.find(exercise=>exercise.id===selectedId)??test.exercises[0];
+  const activeIndex=currentExercise?test.exercises.indexOf(currentExercise):0;
+  const topicNames=new Map(test.topics.map(topic=>[topic.id,topic.title.trim()||topic.number]));
+  const unitById=new Map(currentExercise?.units.map(unit=>[unit.id,unit])??[]);
+  const topicsFor=(units:{id:string}[],sentenceTopicIds?:string[])=>{
+    const inherited=sentenceTopicIds??currentExercise?.topicIds??[];
+    const ids=[...new Set(units.length?units.flatMap(unit=>unitById.get(unit.id)?.topicIds??inherited):inherited)];
+    return ids.map(id=>topicNames.get(id)).filter((name):name is string=>!!name);
+  };
   const renderExercise=(exercise:Exercise)=>{
         const sentences=exercise.sentences??[];
         const inherited=sentences.flatMap(sentence=>Array.from({length:Math.min(gapCount(sentence.prompt),exercise.units.length)},
@@ -180,7 +190,6 @@ function Editor({test,onChange}:{test:DiagnosticTest;onChange:(test:DiagnosticTe
         {(['title','language','explanationLanguage','catalogId','difficultyId'] as const).map(field=><Field key={field}
           label={t(`diagnostic.${field}`)} value={test[field]} onChange={value=>update({[field]:value})}/>)}
       </div>
-    </details>
     <details className="pp-diagnostic-section pp-diagnostic-settings">
       <summary>{labels.rules}</summary>
       <div className="pp-diagnostic-actions"><button type="button" onClick={addTopic}>+ {t('diagnostic.addTopic')}</button></div>
@@ -191,23 +200,22 @@ function Editor({test,onChange}:{test:DiagnosticTest;onChange:(test:DiagnosticTe
         <div className="pp-diagnostic-actions"><button type="button" onClick={()=>removeTopic(topic.id)}>{t('diagnostic.removeTopic')}</button></div>
       </details>)}
     </details>
-    <div className="pp-diagnostic-builder">
-      <nav className="pp-diagnostic-structure" aria-label={t('diagnostic.exercises')}>
-        <div className="pp-diagnostic-structure-heading">
-          <h3>{t('diagnostic.exercises')}</h3>
-          <button type="button" className="pp-diagnostic-icon" title={t('diagnostic.addExercise')} aria-label={t('diagnostic.addExercise')} onClick={()=>addExercise()}>+</button>
-        </div>
-        {test.exercises.map(exercise=>{
-          const kinds=[...new Set(exercise.units.map(unit=>unit.kind))];
-          const icon=kinds.length!==1?'text':kinds[0]==='choice'?'multiple_choice':kinds[0]==='inline-choice'?'inline_choice':kinds[0]==='text'?'typed_gap':'writing';
-          return <button type="button" key={exercise.id} className="pp-diagnostic-tree-row" aria-pressed={currentExercise?.id===exercise.id} onClick={()=>selectExercise(exercise.id)}>
-            <TypeIcon type={icon}/><span><strong>{exercise.number} {exercise.prompt.trim()||t('diagnostic.exercise')}</strong><small>{kinds.map(kind=>t(kindLabels[kind])).join(' / ')} · {exercise.units.length}</small></span>
-          </button>;
-        })}
-      </nav>
-      <div className="pp-diagnostic-edit-panel">
+    </details>
+    <div className="pp-diagnostic-edit-panel pp-diagnostic-full-preview pp-diagnostic-teacher-nav-host">
+          <div className="pp-diagnostic-actions pp-diagnostic-preview-heading">
+            <h3>{t('diagnostic.exercises')}</h3>
+            <button type="button" className="pp-diagnostic-icon" title={t('diagnostic.addExercise')} aria-label={t('diagnostic.addExercise')} onClick={()=>addExercise()}>+</button>
+          </div>
+          {test.exercises.length>0&&<nav className="pp-tests-step-nav pp-diagnostic-teacher-nav" aria-label={t('diagnostic.exercises')}>
+            <NavigationArrow direction="previous" disabled={activeIndex<=0} onClick={()=>selectExercise(test.exercises[activeIndex-1].id)}/>
+            <div className="pp-tests-step-track" role="group" aria-label={(activeIndex+1)+' / '+test.exercises.length}>
+              {test.exercises.map((exercise,index)=><button type="button" key={exercise.id} className={index===activeIndex?'current':''} aria-current={index===activeIndex?'step':undefined} aria-label={t('diagnostic.exercise')+' '+exercise.number} title={t('diagnostic.exercise')+' '+exercise.number} onClick={()=>selectExercise(exercise.id)}/>)}
+            </div>
+            <span className="pp-tests-step-count" aria-hidden="true">{activeIndex+1}/{test.exercises.length}</span>
+            <NavigationArrow direction="next" disabled={activeIndex>=test.exercises.length-1} onClick={()=>selectExercise(test.exercises[activeIndex+1].id)}/>
+          </nav>}
         {currentExercise?<div className="pp-diagnostic-stack">
-          <div className="pp-diagnostic-actions pp-diagnostic-preview-heading"><h3>{labels.preview}</h3>
+          <div className="pp-diagnostic-actions pp-diagnostic-preview-heading"><label className="pp-diagnostic-overlay-toggle"><input type="checkbox" checked={showOverlay} onChange={event=>setShowOverlay(event.target.checked)}/> {labels.overlay}</label>
             <button type="button" onClick={()=>setPreviewAnswers({})}>{labels.reset}</button>
             <button type="button" className="pp-diagnostic-primary" aria-expanded={editing} onClick={()=>setEditing(value=>!value)}>{editing?labels.done:labels.edit}</button>
           </div>
@@ -216,13 +224,13 @@ function Editor({test,onChange}:{test:DiagnosticTest;onChange:(test:DiagnosticTe
               <div className="pp-tests-body">
                 <DiagnosticExerciseView key={currentExercise.id} exercise={currentExercise}
                   valueFor={unit=>previewAnswers[unit.id]??''}
-                  onChange={(id,answer)=>setPreviewAnswers(previous=>({...previous,[id]:answer}))}/>
+                  onChange={(id,answer)=>setPreviewAnswers(previous=>({...previous,[id]:answer}))}
+                  teacher={showOverlay?{topicsFor,acceptedFor:unit=>unitById.get(unit.id)?.key?.accepted??[],unclassified:labels.unclassified,correctAnswer:labels.correct,aspectLabel:labels.aspect}:undefined}/>
               </div>
             </div>
           </div>
           {editing&&renderExercise(currentExercise)}
         </div>:<p className="pp-diagnostic-meta">{labels.select}</p>}
-      </div>
     </div>
   </>;
 }

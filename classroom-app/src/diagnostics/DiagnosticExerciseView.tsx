@@ -1,19 +1,33 @@
+import {Fragment,type ReactNode} from 'react';
 import {t} from '../i18n';
 import {FormattedText} from '../builder/textFormatting';
 import {gapCount,hasInlineTextGaps,type Unit as AuthorUnit,type Exercise as AuthorExercise} from './model';
 import './studentTests.css';
 
 type Unit=Pick<AuthorUnit,'id'|'number'|'prompt'|'kind'|'options'>;
-type Exercise=Pick<AuthorExercise,'id'|'number'|'prompt'> & {sentences?:{number:string;prompt:string}[];units:Unit[]};
+type Exercise=Pick<AuthorExercise,'id'|'number'|'prompt'> & {sentences?:{number:string;prompt:string;topicIds?:string[]}[];units:Unit[]};
+
+type TeacherOverlay={topicsFor:(units:Unit[],sentenceTopicIds?:string[])=>string[];acceptedFor:(unit:Unit)=>string[];unclassified:string;correctAnswer:string;aspectLabel:string};
 
 // Pure presentation shared by the learner and author preview. No RPC, grading or attempt state.
-export function DiagnosticExerciseView({exercise:selected,valueFor,onChange:update,flagMissing=false,inert=false}:{exercise:Exercise;valueFor:(unit:Unit)=>string;onChange:(id:string,answer:string)=>void;flagMissing?:boolean;inert?:boolean}){
+export function DiagnosticExerciseView({exercise:selected,valueFor,onChange:update,flagMissing=false,inert=false,teacher}:{exercise:Exercise;valueFor:(unit:Unit)=>string;onChange:(id:string,answer:string)=>void;flagMissing?:boolean;inert?:boolean;teacher?:TeacherOverlay}){
+ const accepted=(unit:Unit)=>teacher?.acceptedFor(unit)??[];
+ const correct=(unit:Unit,optionId:string)=>accepted(unit).includes(optionId);
+ const hint=(unit:Unit)=>accepted(unit).join(' / ');
+ function annotated(content:ReactNode,units:Unit[],key:string,sentenceTopicIds?:string[],standalone=false){
+  if(!teacher)return standalone?<Fragment key={key}>{content}</Fragment>:<div key={key}>{content}</div>;
+  const topics=teacher.topicsFor(units,sentenceTopicIds);
+  return <div key={key} className="pp-diagnostic-annotated-row">
+   <div className="pp-diagnostic-question">{content}</div>
+   <div className="pp-diagnostic-aspects" aria-label={teacher.aspectLabel}>{topics.length?topics.map((topic,index)=><strong key={index}>{topic}</strong>):<span className="pp-diagnostic-unclassified">{teacher.unclassified}</span>}</div>
+  </div>;
+ }
  function inlineChoice(unit:Unit){
   const answer=valueFor(unit);
   return <span className="mb-inline-group pp-tests-inline-choice" role="group" aria-label={t('inlineChoice.choose')+' '+unit.number} data-missing={flagMissing&&!answer.trim()}>
    {unit.options?.map((option,index)=><span className="pp-tests-inline-choice-item" key={option.id}>
     {index>0&&<span className="mb-inline-slash" aria-hidden="true"> / </span>}
-    <button type="button" className="mb-inline-answer-option" aria-pressed={answer===option.id} onClick={()=>update(unit.id,answer===option.id?'':option.id)}>{option.label}</button>
+    <button type="button" className="mb-inline-answer-option" aria-pressed={answer===option.id} data-correct={teacher&&correct(unit,option.id)?true:undefined} title={teacher&&correct(unit,option.id)?teacher.correctAnswer:undefined} onClick={()=>update(unit.id,answer===option.id?'':option.id)}>{option.label}</button>
    </span>)}
   </span>;
  }
@@ -26,37 +40,36 @@ export function DiagnosticExerciseView({exercise:selected,valueFor,onChange:upda
     if(!unit)return '__';
     if(unit.kind==='inline-choice'&&unit.options?.length)return inlineChoice(unit);
     const value=valueFor(unit);
-    return <span className="mb-typed-answer"><input aria-label={t('gaps.answerSpace')+' '+unit.number} aria-invalid={flagMissing&&!value.trim()} title={unit.prompt}
+    const placeholder=hint(unit);
+    return <span className="mb-typed-answer"><input aria-label={t('gaps.answerSpace')+' '+unit.number} aria-invalid={flagMissing&&!value.trim()} title={placeholder||unit.prompt} placeholder={placeholder||undefined}
      autoComplete="off" autoCapitalize="off" spellCheck={false} maxLength={4000}
-     style={{width:Math.min(24,Math.max(8,value.length+2))+'ch'}} value={value}
+     style={{width:Math.min(24,Math.max(8,(value||placeholder).length+2))+'ch'}} value={value}
      onChange={event=>update(unit.id,event.target.value)}/></span>;
    }}/></p>;
  }
  function unitField(unit:Unit){
   const answer=valueFor(unit);
-  if(unit.kind==='inline-choice'&&unit.options?.length)return <div key={unit.id}>
-   {gapCount(unit.prompt)===1?gapText(unit.prompt,[unit],unit.number):<p><span className="pp-tests-number">{displayNumber(unit.number)}</span> <FormattedText text={unit.prompt}/> {inlineChoice(unit)}</p>}
-  </div>;
-  return <div key={unit.id} data-missing={flagMissing&&!answer.trim()}>
+  if(unit.kind==='inline-choice'&&unit.options?.length)return annotated(gapCount(unit.prompt)===1?gapText(unit.prompt,[unit],unit.number):<p><span className="pp-tests-number">{displayNumber(unit.number)}</span> <FormattedText text={unit.prompt}/> {inlineChoice(unit)}</p>,[unit],unit.id);
+  return annotated(<div data-missing={flagMissing&&!answer.trim()}>
    <p><span className="pp-tests-number">{displayNumber(unit.number)}</span> {unit.prompt}</p>
    {unit.options?.length
-    ?<>{unit.options.map(option=><label key={option.id} className="pp-tests-option">
+    ?<>{unit.options.map(option=><label key={option.id} className="pp-tests-option" data-correct={teacher&&correct(unit,option.id)?true:undefined} title={teacher&&correct(unit,option.id)?teacher.correctAnswer:undefined}>
      <input type="radio" name={'diagnostic-choice-'+unit.id} checked={answer===option.id} onChange={()=>update(unit.id,option.id)}/>{option.label}
     </label>)}{answer&&<button type="button" className="pp-student-return" onClick={()=>update(unit.id,'')}>{t('common.clear')}</button>}</>
-    :<label>{t('diagnostic.studentAnswer')}<textarea value={answer} maxLength={4000} rows={3} onChange={event=>update(unit.id,event.target.value)}/></label>}
-  </div>;
+    :<label>{t('diagnostic.studentAnswer')}<textarea value={answer} maxLength={4000} rows={3} placeholder={hint(unit)||undefined} title={hint(unit)||undefined} onChange={event=>update(unit.id,event.target.value)}/></label>}
+  </div>,[unit],unit.id,undefined,true);
  }
  let offset=0;
  const sentenceFields=selected.sentences?.map(sentence=>{
   const end=offset+gapCount(sentence.prompt);
   const units=selected.units.slice(offset,end);
   offset=end;
-  return <div key={sentence.number}>{gapText(sentence.prompt,units,sentence.number)}</div>;
+  return annotated(gapText(sentence.prompt,units,sentence.number),units,sentence.number,sentence.topicIds);
  });
 
  return <fieldset key={selected.id} className="pp-diagnostic-exercise-view" inert={inert}>
     <legend>{t('diagnostic.exercise')} {selected.number}</legend>
-    {hasInlineTextGaps(selected)&&!selected.sentences?gapText(selected.prompt,selected.units):<>
+    {hasInlineTextGaps(selected)&&!selected.sentences?(teacher?annotated(gapText(selected.prompt,selected.units),selected.units,selected.id):gapText(selected.prompt,selected.units)):<>
      {selected.prompt&&<p className="pp-tests-instruction">{selected.prompt}</p>}
      {sentenceFields??selected.units.map(unitField)}
     </>}
