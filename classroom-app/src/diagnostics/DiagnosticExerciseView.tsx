@@ -44,8 +44,12 @@ export function DiagnosticExerciseView({exercise:selected,valueFor,onChange:upda
    </span>)}{countMark(unit)}
   </span>;
  }
- // Keep source numbers in data; remove only the repeated exercise prefix in the student view.
- const displayNumber=(number:string)=>selected.number&&number.startsWith(selected.number+'.')&&number.length>selected.number.length+1?number.slice(selected.number.length+1):number;
+ // Display punctuation is presentation-only; preserve source identifiers and existing punctuation.
+ const displayNumber=(number:string)=>{
+  const raw=number.trim();
+  const local=selected.number&&raw.startsWith(selected.number+'.')&&raw.length>selected.number.length+1?raw.slice(selected.number.length+1):raw;
+  return /^\d+(?:\.\d+)*$/.test(local)?local+'.':local;
+ };
  function gapText(prompt:string,units:Unit[],number?:string){
   return <p className="mb-typed-gap-text pp-tests-inline-gaps">{number&&<span className="pp-tests-number">{displayNumber(number)} </span>}
    <FormattedText text={prompt} gaps renderGap={index=>{
@@ -64,7 +68,7 @@ export function DiagnosticExerciseView({exercise:selected,valueFor,onChange:upda
   const answer=valueFor(unit);
   if(unit.kind==='inline-choice'&&unit.options?.length)return annotated(gapCount(unit.prompt)===1?gapText(unit.prompt,[unit],unit.number):<p><span className="pp-tests-number">{displayNumber(unit.number)}</span> <FormattedText text={unit.prompt}/> {inlineChoice(unit)}</p>,[unit],unit.id);
   return annotated(<div data-missing={flagMissing&&!answer.trim()}>
-   <p><span className="pp-tests-number">{displayNumber(unit.number)}</span> {unit.prompt}{unit.options?.length?countMark(unit):null}</p>
+   <p className={unit.kind==='choice'?'pp-tests-choice-prompt':undefined}><span className="pp-tests-number">{displayNumber(unit.number)}</span> {unit.kind==='choice'?<strong>{unit.prompt}</strong>:unit.prompt}{unit.options?.length?countMark(unit):null}</p>
    {unit.options?.length
     ?<div className="pp-tests-options" role="group" aria-label={unit.prompt}>{unit.options.map(option=><label key={option.id} className="pp-tests-option" data-correct={teacher&&correct(unit,option.id)?true:undefined} title={teacher&&correct(unit,option.id)?teacher.correctAnswer:undefined}>
      <input type={multi(unit)?'checkbox':'radio'} name={'diagnostic-choice-'+unit.id} checked={selectedOptions(unit).includes(option.id)} disabled={maxed(unit,option.id)} onClick={()=>{if(!multi(unit)&&selectedOptions(unit).includes(option.id))update(unit.id,'');}} onChange={()=>multi(unit)?toggle(unit,option.id):update(unit.id,option.id)}/><span>{option.label}</span>

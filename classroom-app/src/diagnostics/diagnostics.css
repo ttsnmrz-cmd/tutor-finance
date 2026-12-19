@@ -147,15 +147,15 @@ html[data-theme=dark] [data-classroom-root] .pp-diagnostic-answer[data-grade=inc
 [data-classroom-root] .pp-diagnostic-full-preview{width:100%;box-sizing:border-box}
 [data-classroom-root] .pp-diagnostic-overlay-toggle{margin-inline-end:auto;display:inline-flex;align-items:center;gap:8px;font-size:.9rem}
 [data-classroom-root] .pp-diagnostic-teacher-preview .pp-diagnostic-annotated-row{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);align-items:start;gap:0;min-width:0}
-[data-classroom-root] .pp-diagnostic-teacher-preview .pp-diagnostic-question{min-width:0;padding:8px 18px 8px 0}
+[data-classroom-root] .pp-diagnostic-teacher-preview .pp-diagnostic-question{min-width:0;padding:0 18px 0 0}
 [data-classroom-root] .pp-diagnostic-teacher-preview .pp-diagnostic-question p{margin-block:0;overflow-wrap:anywhere}
-[data-classroom-root] .pp-diagnostic-teacher-preview .pp-diagnostic-aspects{min-width:0;align-self:stretch;border-inline-start:1px solid var(--border-color);padding:10px 0 8px 18px;display:grid;align-content:start;gap:5px;font-size:clamp(14px,1.15vw,18px);overflow-wrap:anywhere}
+[data-classroom-root] .pp-diagnostic-teacher-preview .pp-diagnostic-aspects{min-width:0;align-self:stretch;border-inline-start:1px solid var(--border-color);padding:0 0 0 18px;display:grid;align-content:center;gap:2px;font-size:clamp(13px,1vw,16px);line-height:1.2;overflow-wrap:anywhere}
 [data-classroom-root] .pp-diagnostic-teacher-preview .pp-diagnostic-unclassified{color:var(--text-secondary,var(--text-color));font-size:.875em}
 [data-classroom-root] .pp-diagnostic-teacher-preview :is(input,textarea)::placeholder{color:var(--text-secondary,#777);opacity:.8}
 [data-classroom-root] .pp-diagnostic-teacher-preview [data-correct=true]{color:var(--text-color)!important;background:color-mix(in srgb,#479d69 18%,var(--card-bg,#fff))!important;border-color:#479d69!important;outline:1px solid #479d69;border-radius:6px;box-shadow:none!important}
 @media(max-width:600px){
  [data-classroom-root] .pp-diagnostic-teacher-preview .pp-diagnostic-annotated-row{grid-template-columns:minmax(0,1fr);border-bottom:1px solid var(--border-color);padding-bottom:8px}
- [data-classroom-root] .pp-diagnostic-teacher-preview .pp-diagnostic-question{padding:6px 0}
+ [data-classroom-root] .pp-diagnostic-teacher-preview .pp-diagnostic-question{padding:0}
  [data-classroom-root] .pp-diagnostic-teacher-preview .pp-diagnostic-aspects{border:0;padding:0 0 4px;display:flex;flex-wrap:wrap;gap:6px 12px}
 }
 
@@ -224,3 +224,5 @@ html[data-theme=dark] [data-classroom-root] .pp-diagnostic-answer[data-grade=inc
 [data-classroom-root] .pp-diagnostic-top-actions .pp-diagnostic-hints:has(input:checked){background:var(--pp-violet-active-bg)!important;color:var(--pp-violet-state-fg)!important;border-color:var(--pp-violet-active-border)!important}
 [data-classroom-root] .pp-diagnostic-top-actions .pp-diagnostic-hints input{appearance:auto!important;width:18px!important;height:18px!important;min-width:18px!important;min-height:18px!important;margin:0!important;padding:0!important;accent-color:var(--pp-violet-state-fg,#7953a6);cursor:pointer}
 [data-classroom-root] .pp-diagnostic-top-actions .pp-diagnostic-hints:focus-within{outline:2px solid #7953a6;outline-offset:2px}
+
+[data-classroom-root] .pp-diagnostic-teacher-preview .pp-diagnostic-aspects strong{font-weight:600;line-height:1.2;margin:0;padding:0}
