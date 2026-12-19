@@ -222,14 +222,16 @@ export function createSharedAnswerQueue(api:SharedAnswerApi,journal:AnswerJourna
   if(batch){staged=op;stageStarted=Date.now();scheduleStage();}
   setStatus('saving');void flushReady();return op.id;
  }
- async function refresh(){
+ async function refresh(reuseIdleView?:()=>void){
   if(closed||!confirmed)return false;
   try{
    const next=validateProgress(await api.read());
    if(closed)return false;
-   const accepted=adopt(next);
-   if(accepted)setStatus(next.completed?'completed':storageFault?'storage-error':pending.length?'saving':'saved');
-   return accepted;
+   const previous=confirmed;
+   if(!adopt(next))return false;
+   if(reuseIdleView&&confirmed===previous&&status==='saved'&&!storageFault&&!pending.length&&!running)reuseIdleView();
+   else setStatus(next.completed?'completed':storageFault?'storage-error':pending.length?'saving':'saved');
+   return true;
   }catch{disconnect();return false;}
  }
  async function check(block:string):Promise<ConfirmedCheck|null>{
