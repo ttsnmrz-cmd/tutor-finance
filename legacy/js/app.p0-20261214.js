@@ -2480,7 +2480,17 @@ window.addEventListener('online',()=>{
 function ppStudentBackgroundKey(){return 'pp-student-background:'+new URLSearchParams(location.search).get('student');}
 function ppStudentBackgroundChoice(){try{return localStorage.getItem(ppStudentBackgroundKey())||'automatic';}catch{return 'automatic';}}
 function ppResolveWallpaper(key){return key==='automatic'?(document.documentElement.dataset.theme==='dark'?'wallpaper-blue-dark':'wallpaper-lavender-ribbons'):key;}
-function ppStudentBackgroundImage(key){const item=ppStudentBackgrounds[ppResolveWallpaper(key)];if(item?.wallpaper){const url=supabaseClient.storage.from('classroom-backgrounds').getPublicUrl(item.wallpaper).data.publicUrl;return 'url("'+url+'?v=20261126-3")';}return item?'url("data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="320" height="240" viewBox="0 0 320 240"><rect width="320" height="240" fill="'+item.color+'"/>'+item.art+'</svg>')+'")':'none';}
+function ppWallpaperUrl(file){
+ // An isolated site can ship the public gallery alongside its own assets.
+ const path=document.querySelector('meta[name="pp-wallpaper-path"]')?.content;
+ if(path&&/^\/(?:[A-Za-z0-9_-]+\/)+$/.test(path))return path+encodeURIComponent(file);
+ return supabaseClient.storage.from('classroom-backgrounds').getPublicUrl(file).data.publicUrl;
+}
+function ppStudentBackgroundImage(key){
+ const item=ppStudentBackgrounds[ppResolveWallpaper(key)];
+ if(item?.wallpaper)return 'url("'+ppWallpaperUrl(item.wallpaper)+'?v=20261126-3")';
+ return item?'url("data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="320" height="240" viewBox="0 0 320 240"><rect width="320" height="240" fill="'+item.color+'"/>'+item.art+'</svg>')+'")':'none';
+}
 function ppApplyStudentBackground(){
  if(!new URLSearchParams(location.search).get('student'))return;
  const key=ppStudentBackgroundChoice(),item=ppStudentBackgrounds[ppResolveWallpaper(key)];
@@ -4189,7 +4199,7 @@ function ppResolveTeacherWallpaper(key,theme=document.documentElement.dataset.th
 function ppTeacherWallpaperImage(key){
  key=ppResolveTeacherWallpaper(key);
  if(key==='lavender')return ppStudentBackgroundImage('wallpaper-lavender-ribbons');
- if(key==='dark')return 'url("'+supabaseClient.storage.from('classroom-backgrounds').getPublicUrl('Luminous Indigo Wave Ribbons.png').data.publicUrl+'")';
+ if(key==='dark')return 'url("'+ppWallpaperUrl('Luminous Indigo Wave Ribbons.png')+'")';
  return ppStudentBackgroundImage(key);
 }
 function ppApplyTeacherWallpaper(){

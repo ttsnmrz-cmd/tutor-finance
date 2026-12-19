@@ -50,6 +50,25 @@ including restored sessions. Styles still load normally. Test sign-in,
 deep links, retries and navigation. See the [reminder gate](pp416-reminder-gate.md)
 for the separate #450 experiment.
 
+### Wallpapers on isolated Pages
+
+For the pp416 Pages preview include the 12 public PNGs named in the application's
+wallpaper catalog under `pp416/wallpapers/`. Inject the following tag into every
+generated preview HTML entry before publishing. Keep the main site's HTML unchanged.
+
+```html
+<meta name="pp-wallpaper-path" content="/profiprofit-staging/pp416/wallpapers/">
+```
+
+Only root-relative directory paths with simple segments and a trailing slash
+are accepted. Verify both themes, the teacher and student galleries, every
+image response and the absence of calls to the missing Storage bucket.
+Use [the combined #491 readers](pp416-student-live-resources.md) on the test
+database to measure material and notes together. Reopen any lesson that
+previously selected the separate-reader fallback before measuring again.
+
+### Rollback
+
 For an approved rollback restore the previous client first. After draining
 requests restore the saved sender before removing the metadata helper. Remove
 only the new overload and cabinet readers after confirming no callers remain.
