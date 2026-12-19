@@ -1,0 +1,49 @@
+name: Refresh validated AI instructions
+on:
+  workflow_dispatch:
+  push:
+    branches: [refactor-modules]
+    paths:
+      - 'docs/ai-kit/**'
+      - 'docs/profiprofit-exchange-v1.schema.json'
+      - 'scripts/build-ai-kit.py'
+      - 'scripts/check-ai-kit.mjs'
+      - 'classroom-app/src/exchange/model.ts'
+      - 'classroom-app/src/builder/MaterialBuilder.tsx'
+      - 'classroom-app/src/builder/choiceData.ts'
+      - 'classroom-app/src/builder/plannedGame.ts'
+      - '.github/workflows/ai-kit.yml'
+concurrency: refresh-production-ai-kit
+permissions:
+  contents: write
+  pages: write
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/refactor-modules'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: refactor-modules
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - name: Validate before replacing downloads
+        run: |
+          python -m pip install 'jsonschema>=4.18,<5'
+          python scripts/build-ai-kit.py "$RUNNER_TEMP/kit"
+          cd "$RUNNER_TEMP/kit"
+          cmp lesson-instructions.md <(unzip -p profiprofit-ai-generation-kit.zip AI-INSTRUCTIONS.md)
+      - name: Publish both files together
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp "$RUNNER_TEMP/kit/"{lesson-instructions.md,profiprofit-ai-generation-kit.zip} ai/
+          git add ai/lesson-instructions.md ai/profiprofit-ai-generation-kit.zip
+          if git diff --cached --quiet; then exit 0; fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'Update verified AI downloads'
+          git pull --rebase origin refactor-modules
+          git push origin HEAD:refactor-modules
+          gh api --method POST "repos/$GITHUB_REPOSITORY/pages/builds"

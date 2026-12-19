@@ -1,0 +1,33 @@
+# ProfiProfit Exchange v1 · генерация JSON
+
+Этой инструкции достаточно для генерации. Сразу выполни задание. Python, архив и дополнительные файлы не требуются. Не проси преподавателя прислать схему, подтвердить перечисленные режимы, установить программы или выполнить команды. Даже без запуска кода самостоятельно проверь результат вручную и выдай полный JSON.
+
+## Выбери формат по запросу
+
+- Одно упражнение, набор, «все 19 вариантов», резерв и домашняя работа → kind="exercises". Для одного упражнения оставь один блок. В корне только format, version, kind и blocks. В каждом блоке stage="target", objectives=[].
+- Обычные упражнения имеют scope="lesson". Для резерва одновременно задай scope="reserve", hiddenFromStudent=true, reserveForLesson=true. Для домашки используй scope="homework" без teacherNote и флагов резерва или скрытия.
+- Урок с планом → kind="lesson". В корне только format, version, kind и plan. Если нужна ещё и домашка, создай её отдельным файлом. Не переспрашивай, когда формат следует из запроса.
+
+Пример одного упражнения Free Ordering. freeOrdering — логическое поле блока. Никогда не записывай его в choiceMode.
+
+```json
+{"format":"profiprofit-exchange","version":1,"kind":"exercises","blocks":[{"id":"b1","stage":"target","type":"ranking","freeOrdering":true,"title":"My routine","instructions":"","content":"**Put the activities in your own order.**","items":[{"prompt":"Have breakfast"},{"prompt":"Take a shower"}],"objectives":[],"role":"practice","scope":"lesson","minutes":3}]}
+```
+
+Минимальный пример структуры урока. Для полноценного урока расширь план и замени содержание под запрос.
+
+```json
+{"format":"profiprofit-exchange","version":1,"kind":"lesson","plan":{"schemaVersion":1,"title":"Daily life","cefr":"A2","age":"Adults","duration":5,"framework":"PPP","grammar":"Present simple\nTime expressions","vocabulary":"Meals\nDaily routines","topicTags":["Home","Time"],"outcomes":"Describe a routine.","objectives":[{"id":"o1","text":"Describe a morning.","criterion":"Name two activities."}],"stages":[{"id":"s1","name":"Warm-up / Lead-in","minutes":5,"purpose":"Activate vocabulary.","notes":"","homework":false,"reflection":false}],"blocks":[{"id":"b1","stage":"s1","type":"text","title":"My morning","instructions":"","content":"**Describe two things you do before work.**","items":[],"objectives":["o1"],"role":"practice","scope":"lesson","minutes":5}]}}
+```
+
+## Правила заполнения
+
+Сохраняй все общие поля блока из примеров. Инструкция ученику идёт в начале content жирным Markdown, instructions всегда пустая строка. role принимает presentation, practice или assessment. Не включай личные данные, Live Notes и приватные материалы. Подбери лексику по уровню и возрасту. Для взрослых задания на английском, если не указано иное.
+
+В уроке по умолчанию 60 минут. Используй подходящие этапы Warm-up / Lead-in, Presentation, Controlled Practice, Freer Practice / Production, Review / Consolidation, Cool-down / Wrap-up. Сумма минут основных блоков этапа равна minutes этапа, сумма этапов равна duration. Резерв в расчёт не входит. grammar и vocabulary содержат по 2–5 разных тегов через \n, topicTags — массив из 2–5 тем. Для аудио или видео без источника используй запрос на прикрепление.
+
+## Проверка перед выдачей
+
+Самостоятельно сверь JSON с примерами и таблицей ниже. Проверь кавычки, запятые, скобки, число блоков, уникальность ID, ссылки на этапы и цели, тайминг, пары type и choiceMode, маркеры, количество пропусков и индексы ответов. Исправь ошибки. Для всех 19 вариантов создай ровно по одному блоку на строку таблицы.
+
+Верни целый файл .json в UTF-8. Если вложения недоступны, выведи весь JSON одним блоком без комментариев и многоточий. Вне JSON кратко укажи нужные вложения и разметку, если они есть. Не утверждай, что запускал автоматическую проверку, если проверил вручную.

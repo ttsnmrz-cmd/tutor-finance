@@ -1,0 +1,1207 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ProfiProfit Exchange v1 — strict AI authoring profile",
+  "oneOf": [
+    {
+      "type": "object",
+      "required": [
+        "format",
+        "version",
+        "kind",
+        "plan"
+      ],
+      "properties": {
+        "format": {
+          "const": "profiprofit-exchange"
+        },
+        "version": {
+          "const": 1
+        },
+        "kind": {
+          "const": "lesson"
+        },
+        "plan": {
+          "$ref": "#/$defs/plan"
+        }
+      },
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "required": [
+        "format",
+        "version",
+        "kind",
+        "blocks"
+      ],
+      "properties": {
+        "format": {
+          "const": "profiprofit-exchange"
+        },
+        "version": {
+          "const": 1
+        },
+        "kind": {
+          "const": "exercises"
+        },
+        "blocks": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/block"
+          },
+          "minItems": 1
+        }
+      },
+      "additionalProperties": false
+    }
+  ],
+  "$defs": {
+    "format": {
+      "type": "object",
+      "required": [
+        "plain",
+        "html"
+      ],
+      "properties": {
+        "plain": {
+          "type": "string"
+        },
+        "html": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "description": "Portable display HTML and its exact plain-text counterpart. Explicit entries take precedence over Markdown normalization; HTML is used only when plain matches the corresponding field. The application sanitizes HTML at rendering/editing."
+    },
+    "source": {
+      "type": "object",
+      "required": [
+        "textbook"
+      ],
+      "properties": {
+        "textbook": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "level": {
+          "type": "string"
+        },
+        "edition": {
+          "type": "string"
+        },
+        "unit": {
+          "type": "string"
+        },
+        "lesson": {
+          "type": "string"
+        },
+        "exercise": {
+          "type": "string"
+        },
+        "page": {
+          "type": "string"
+        },
+        "track": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": {
+        "type": "string"
+      }
+    },
+    "request": {
+      "type": "object",
+      "required": [
+        "id",
+        "kind",
+        "name",
+        "target"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "kind": {
+          "enum": [
+            "image",
+            "audio",
+            "video"
+          ]
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "target": {
+          "enum": [
+            "gallery",
+            "label",
+            "inline",
+            "media"
+          ]
+        },
+        "source": {
+          "$ref": "#/$defs/source"
+        },
+        "caption": {
+          "type": "string"
+        },
+        "widthPercent": {
+          "type": "number",
+          "minimum": 30,
+          "maximum": 100,
+          "description": "Width relative to the gallery container. Valid only for gallery image requests."
+        }
+      },
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "image"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "target": {
+                "enum": [
+                  "gallery",
+                  "label",
+                  "inline"
+                ]
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "target": {
+                "const": "media"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "widthPercent"
+            ],
+            "properties": {
+              "widthPercent": {}
+            }
+          },
+          "then": {
+            "properties": {
+              "target": {
+                "const": "gallery"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "target"
+            ],
+            "properties": {
+              "target": {
+                "const": "inline"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "id": {
+                "pattern": "^[a-fA-F0-9-]{36}$"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "item": {
+      "type": "object",
+      "required": [
+        "prompt"
+      ],
+      "properties": {
+        "prompt": {
+          "type": "string"
+        },
+        "expected": {
+          "type": "string"
+        },
+        "options": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "choiceAnswerIndex": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "choiceAnswerIndices": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "uniqueItems": true
+        },
+        "gapSize": {
+          "enum": [
+            "short",
+            "long",
+            "multiline"
+          ]
+        },
+        "editorFormatting": {
+          "type": "object",
+          "description": "Keys prompt and expected for visible Matching cards, prompt for supported labels/hints, option:<zero-based index> for choices, bank for Gap Fill display. Keep canonical answer keys literal.",
+          "additionalProperties": {
+            "$ref": "#/$defs/format"
+          }
+        },
+        "inlineChoiceId": {
+          "type": "string",
+          "pattern": "^[a-f0-9-]+$"
+        },
+        "columnWordId": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "letterWordId": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "sentenceHint": {"type":"string","minLength":1},
+        "sentenceId": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "sentenceTiles": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "parts"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "\\S"
+              },
+              "parts": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "editorFormatting": {
+                "type": "object",
+                "description": "Key text; plain must equal parts joined by a single space.",
+                "additionalProperties": {
+                  "$ref": "#/$defs/format"
+                }
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "hintIcon": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "additionalProperties": false
+    },
+    "stage": {
+      "type": "object",
+      "required": [
+        "id",
+        "name",
+        "purpose",
+        "notes",
+        "minutes",
+        "reflection",
+        "homework"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "name": {
+          "type": "string"
+        },
+        "purpose": {
+          "type": "string"
+        },
+        "notes": {
+          "type": "string"
+        },
+        "minutes": {
+          "type": "number",
+          "minimum": 0
+        },
+        "reflection": {
+          "type": "boolean"
+        },
+        "homework": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false
+    },
+    "objective": {
+      "type": "object",
+      "required": [
+        "id",
+        "text",
+        "criterion"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "text": {
+          "type": "string"
+        },
+        "criterion": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "block": {
+      "type": "object",
+      "required": [
+        "id",
+        "stage",
+        "title",
+        "type",
+        "instructions",
+        "content",
+        "items",
+        "objectives",
+        "role",
+        "scope",
+        "minutes"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "stage": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "type": {
+          "enum": [
+            "text",
+            "questions",
+            "matching",
+            "true_false",
+            "gaps",
+            "video",
+            "ranking"
+          ]
+        },
+        "instructions": {
+          "const": ""
+        },
+        "content": {
+          "type": "string",
+          "description": "Exercise body: supported Markdown subset or plain text with explicit editorFormatting.content. Preserve interactive markers."
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/item"
+          }
+        },
+        "objectives": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "role": {
+          "enum": [
+            "presentation",
+            "practice",
+            "assessment"
+          ]
+        },
+        "scope": {
+          "enum": [
+            "lesson",
+            "homework",
+            "reserve"
+          ]
+        },
+        "minutes": {
+          "type": "number",
+          "minimum": 0
+        },
+        "choiceMode": {
+          "enum": [
+            "inline",
+            "columns",
+            "free_columns",
+            "gallery",
+            "image_labeling",
+            "image_gap",
+            "vocabulary_list",
+            "single",
+            "typed",
+            "sentence",
+            "letters",
+            "game"
+          ]
+        },
+        "teacherNote": {
+          "type": "string",
+          "description": "Teacher-only note, Markdown or explicit rich text. No private student data, inline media or interactive answer fields."
+        },
+        "hiddenFromStudent": {
+          "type": "boolean"
+        },
+        "joinPrevious": {
+          "type": "boolean"
+        },
+        "freeOrdering": {
+          "type": "boolean"
+        },
+        "editorFormatting": {
+          "type": "object",
+          "description": "Keys content, instructions, teacherNote; distractor:<zero-based index> for image distractors. Teacher notes are private authoring data, not student payload.",
+          "additionalProperties": {
+            "$ref": "#/$defs/format"
+          }
+        },
+        "columns": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "title"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "\\S"
+              },
+              "title": {
+                "type": "string"
+              },
+              "editorFormatting": {
+                "type": "object",
+                "description": "Key title; plain must equal column title.",
+                "additionalProperties": {
+                  "$ref": "#/$defs/format"
+                }
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "labelZones": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "answer",
+              "x",
+              "y",
+              "w",
+              "h"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "\\S"
+              },
+              "answer": {
+                "type": "string"
+              },
+              "x": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 100.000001
+              },
+              "y": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 100.000001
+              },
+              "w": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 100.000001,
+                "exclusiveMinimum": 0
+              },
+              "h": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 100.000001,
+                "exclusiveMinimum": 0
+              },
+              "shape": {
+                "enum": [
+                  "rectangle",
+                  "oval"
+                ]
+              },
+              "editorFormatting": {
+                "type": "object",
+                "description": "Key bank; plain must equal trimmed answer for Image Labelling.",
+                "additionalProperties": {
+                  "$ref": "#/$defs/format"
+                }
+              }
+            },
+            "additionalProperties": false,
+            "description": "Percent coordinates. Import also checks x+w and y+h against 100.000001."
+          }
+        },
+        "labelDistractors": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "imageGapMode": {
+          "const": "type"
+        },
+        "vocabularyWords": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "word",
+              "ipa",
+              "translation"
+            ],
+            "properties": {
+              "word": {
+                "type": "string"
+              },
+              "ipa": {
+                "type": "string"
+              },
+              "translation": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "wordsPerColumn": {
+          "description": "Editor layout metadata, normally a number. Runtime does not enforce this metadata field."
+        },
+        "mediaRequests": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/request"
+          }
+        },
+        "mediaLinks": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "videoId",
+              "caption"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "\\S"
+              },
+              "videoId": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_-]{11}$"
+              },
+              "caption": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "externalMedia": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "url",
+              "kind",
+              "caption"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "\\S"
+              },
+              "url": {
+                "type": "string",
+                "pattern": "^\\s*[hH][tT][tT][pP][sS]:",
+                "description": "Import requires a parseable HTTPS URL without embedded credentials."
+              },
+              "kind": {
+                "enum": [
+                  "audio",
+                  "video"
+                ]
+              },
+              "caption": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "labelPendingAnswers": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "mediaContentIsText": {
+          "type": "boolean"
+        },
+        "galleryLayout": {
+          "description": "Editor layout: carousel or vertical. Optional legacy metadata; runtime does not currently enforce the enum."
+        },
+        "labelImageWidth": {
+          "description": "Editor width in percent, normally 30–100; optional legacy metadata, clamped in rendering."
+        },
+        "reserveForLesson": {
+          "type": "boolean"
+        },
+        "game": {
+          "type": "object",
+          "required": [
+            "kind",
+            "pairs",
+            "size",
+            "mode",
+            "goal",
+            "listenOnly"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "const": "bingo"
+            },
+            "pairs": {
+              "type": "array",
+              "minItems": 9,
+              "maxItems": 100,
+              "items": {
+                "type": "array",
+                "minItems": 2,
+                "maxItems": 2,
+                "items": {
+                  "type": "string",
+                  "maxLength": 512
+                }
+              }
+            },
+            "size": {
+              "enum": [
+                3,
+                4,
+                5
+              ]
+            },
+            "mode": {
+              "enum": [
+                "words",
+                "pictures"
+              ]
+            },
+            "goal": {
+              "enum": [
+                "line",
+                "full"
+              ]
+            },
+            "listenOnly": {
+              "type": "boolean"
+            },
+            "lives": {
+              "type": "boolean"
+            }
+          }
+        }
+      },
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "text"
+              }
+            },
+            "required": [
+              "type",
+              "choiceMode"
+            ]
+          },
+          "then": {
+            "properties": {
+              "choiceMode": {
+                "enum": [
+                  "inline",
+                  "columns",
+                  "free_columns",
+                  "gallery",
+                  "image_labeling",
+                  "image_gap",
+                  "vocabulary_list",
+                  "game"
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "questions"
+              }
+            },
+            "required": [
+              "type",
+              "choiceMode"
+            ]
+          },
+          "then": {
+            "properties": {
+              "choiceMode": {
+                "enum": [
+                  "single"
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "gaps"
+              }
+            },
+            "required": [
+              "type",
+              "choiceMode"
+            ]
+          },
+          "then": {
+            "properties": {
+              "choiceMode": {
+                "enum": [
+                  "typed"
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "ranking"
+              }
+            },
+            "required": [
+              "type",
+              "choiceMode"
+            ]
+          },
+          "then": {
+            "properties": {
+              "choiceMode": {
+                "enum": [
+                  "sentence",
+                  "letters"
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "choiceMode"
+            ]
+          },
+          "then": {
+            "properties": {
+              "type": {
+                "enum": [
+                  "text",
+                  "questions",
+                  "gaps",
+                  "ranking"
+                ]
+              }
+            }
+          }
+        },
+        {
+          "properties": {
+            "mediaRequests": {
+              "contains": {
+                "properties": {
+                  "target": {
+                    "const": "gallery"
+                  }
+                },
+                "required": [
+                  "target"
+                ]
+              },
+              "minContains": 0,
+              "maxContains": 30
+            }
+          }
+        },
+        {
+          "properties": {
+            "mediaRequests": {
+              "contains": {
+                "properties": {
+                  "target": {
+                    "const": "label"
+                  }
+                },
+                "required": [
+                  "target"
+                ]
+              },
+              "minContains": 0,
+              "maxContains": 1
+            }
+          }
+        },
+        {
+          "properties": {
+            "mediaRequests": {
+              "contains": {
+                "properties": {
+                  "target": {
+                    "const": "media"
+                  }
+                },
+                "required": [
+                  "target"
+                ]
+              },
+              "minContains": 0,
+              "maxContains": 20
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "mediaRequests"
+            ],
+            "properties": {
+              "mediaRequests": {
+                "contains": {
+                  "required": [
+                    "target"
+                  ],
+                  "properties": {
+                    "target": {
+                      "const": "gallery"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "choiceMode"
+            ],
+            "properties": {
+              "choiceMode": {
+                "const": "gallery"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "mediaRequests"
+            ],
+            "properties": {
+              "mediaRequests": {
+                "contains": {
+                  "required": [
+                    "target"
+                  ],
+                  "properties": {
+                    "target": {
+                      "const": "label"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "choiceMode"
+            ],
+            "properties": {
+              "choiceMode": {
+                "enum": [
+                  "image_labeling",
+                  "image_gap"
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "mediaRequests"
+            ],
+            "properties": {
+              "mediaRequests": {
+                "contains": {
+                  "required": [
+                    "target"
+                  ],
+                  "properties": {
+                    "target": {
+                      "const": "media"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "const": "video"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "questions"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "choiceMode"
+            ],
+            "properties": {
+              "choiceMode": {
+                "const": "single"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "choiceMode"
+            ],
+            "properties": {
+              "choiceMode": {
+                "const": "game"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "game"
+            ]
+          },
+          "else": {
+            "not": {
+              "required": [
+                "game"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "scope": {
+                "const": "reserve"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "reserveForLesson",
+              "hiddenFromStudent"
+            ],
+            "properties": {
+              "reserveForLesson": {
+                "const": true
+              },
+              "hiddenFromStudent": {
+                "const": true
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "reserveForLesson": {
+                "const": false
+              }
+            }
+          }
+        }
+      ]
+    },
+    "plan": {
+      "type": "object",
+      "required": [
+        "schemaVersion",
+        "title",
+        "cefr",
+        "age",
+        "duration",
+        "framework",
+        "vocabulary",
+        "grammar",
+        "outcomes",
+        "objectives",
+        "stages",
+        "blocks",
+        "topicTags"
+      ],
+      "properties": {
+        "schemaVersion": {
+          "const": 1
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "cefr": {
+          "type": "string"
+        },
+        "age": {
+          "type": "string"
+        },
+        "duration": {
+          "type": "number",
+          "minimum": 0,
+          "description": "Total main lesson minutes; generation must reconcile lesson block and stage timing. Homework and reserve are excluded; runtime validates nonnegative numbers but not sums."
+        },
+        "framework": {
+          "enum": [
+            "PPP",
+            "TTT",
+            "TBL",
+            "Guided Discovery",
+            "Custom"
+          ]
+        },
+        "vocabulary": {
+          "type": "string",
+          "description": "Generation convention: 2–5 relevant English vocabulary tags, one per line."
+        },
+        "grammar": {
+          "type": "string",
+          "description": "Generation convention: 2–5 relevant English grammar tags, one per line."
+        },
+        "outcomes": {
+          "type": "string"
+        },
+        "objectives": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/objective"
+          }
+        },
+        "stages": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/stage"
+          }
+        },
+        "blocks": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/block"
+          }
+        },
+        "source": {
+          "type": "string"
+        },
+        "readiness": {
+          "enum": [
+            "draft",
+            "ready"
+          ]
+        },
+        "topicTags": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 5,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "description": "Local generation profile, not the runtime compatibility schema. Base: c9e39bc. Additional semantic checks: validate.py."
+}

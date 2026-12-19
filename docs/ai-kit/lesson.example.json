@@ -1,0 +1,332 @@
+{
+  "format": "profiprofit-exchange",
+  "version": 1,
+  "kind": "lesson",
+  "plan": {
+    "schemaVersion": 1,
+    "readiness": "draft",
+    "title": "Giving a project update",
+    "cefr": "B1",
+    "age": "Adults",
+    "duration": 60,
+    "framework": "PPP",
+    "grammar": "Present Perfect\nPast Simple\nTime expressions",
+    "vocabulary": "Project updates\nWorkplace communication\nProgress and delays",
+    "topicTags": [
+      "Work",
+      "Project management",
+      "Business communication"
+    ],
+    "outcomes": "Give a concise project update using three target phrases and distinguish completed progress from a finished past event.",
+    "objectives": [
+      {
+        "id": "update",
+        "text": "Give a short project update.",
+        "criterion": "Use at least three target phrases and describe one completed task and one next step or obstacle."
+      }
+    ],
+    "stages": [
+      {
+        "id": "warm",
+        "name": "Warm-up / Lead-in",
+        "minutes": 5,
+        "purpose": "Activate familiar language.",
+        "notes": "",
+        "homework": false,
+        "reflection": false
+      },
+      {
+        "id": "pres",
+        "name": "Presentation",
+        "minutes": 12,
+        "purpose": "Identify and clarify phrases for project updates.",
+        "notes": "",
+        "homework": false,
+        "reflection": false
+      },
+      {
+        "id": "practice",
+        "name": "Controlled Practice",
+        "minutes": 20,
+        "purpose": "Practise the target phrases accurately.",
+        "notes": "",
+        "homework": false,
+        "reflection": false
+      },
+      {
+        "id": "production",
+        "name": "Freer Practice / Production",
+        "minutes": 15,
+        "purpose": "Give a short project update.",
+        "notes": "",
+        "homework": false,
+        "reflection": false
+      },
+      {
+        "id": "review",
+        "name": "Review / Consolidation",
+        "minutes": 5,
+        "purpose": "Retrieve useful phrases.",
+        "notes": "",
+        "homework": false,
+        "reflection": false
+      },
+      {
+        "id": "end",
+        "name": "Cool-down / Wrap-up",
+        "minutes": 3,
+        "purpose": "Reflect on the lesson goal.",
+        "notes": "",
+        "homework": false,
+        "reflection": true
+      }
+    ],
+    "blocks": [
+      {
+        "id": "warm-up",
+        "stage": "warm",
+        "title": "Project status",
+        "type": "text",
+        "instructions": "",
+        "content": "**Look at the situations. Which one sounds familiar?**\n\n- A project is going well.\n- A task is taking longer than expected.\n- The team has finished an important task.\n\nWhat would you say to your manager?",
+        "items": [],
+        "objectives": [
+          "update"
+        ],
+        "role": "practice",
+        "scope": "lesson",
+        "minutes": 5,
+        "teacherNote": "Accept short answers. Elicit **on track** if the learner already knows it."
+      },
+      {
+        "id": "model",
+        "stage": "pres",
+        "title": "A short project update",
+        "type": "text",
+        "instructions": "",
+        "content": "**Read the update. Study the phrases and their meanings.**\n\n**So far**, we have completed the first two tasks. We are **on track** to finish on Friday. However, we are **waiting for** feedback from the client.\n\n| Phrase | Meaning |\n| --- | --- |\n| so far | until now |\n| on track | likely to finish as planned |\n| waiting for | expecting something |",
+        "items": [],
+        "objectives": [
+          "update"
+        ],
+        "role": "presentation",
+        "scope": "lesson",
+        "minutes": 7,
+        "teacherNote": "Contrast **have completed** with a finished past time."
+      },
+      {
+        "id": "listen",
+        "stage": "pres",
+        "title": "Listen for the key information",
+        "type": "video",
+        "instructions": "",
+        "content": "**Listen to the teacher's recording. Identify the progress and the problem.**\n\n1. What has the team completed?\n2. What is the team waiting for?",
+        "items": [],
+        "objectives": [
+          "update"
+        ],
+        "role": "practice",
+        "scope": "lesson",
+        "minutes": 5,
+        "mediaRequests": [
+          {
+            "id": "recording",
+            "kind": "audio",
+            "target": "media",
+            "name": "Teacher-recorded project update",
+            "caption": "A short project update; record the script in Teacher Notes."
+          }
+        ],
+        "teacherNote": "Record or read aloud: We have finished the design. We're on track for Friday, but we're still waiting for the client's feedback.\n\nAnswers: design; client feedback. Attach the recording if available; otherwise read it aloud."
+      },
+      {
+        "id": "match",
+        "stage": "practice",
+        "title": "Match the phrases",
+        "type": "matching",
+        "instructions": "",
+        "content": "**Match each phrase with its meaning.**",
+        "items": [
+          {
+            "prompt": "**on track**",
+            "expected": "likely to finish as planned"
+          },
+          {
+            "prompt": "**so far**",
+            "expected": "until now"
+          },
+          {
+            "prompt": "**waiting for**",
+            "expected": "expecting something"
+          }
+        ],
+        "objectives": [
+          "update"
+        ],
+        "role": "practice",
+        "scope": "lesson",
+        "minutes": 5
+      },
+      {
+        "id": "choices",
+        "stage": "practice",
+        "title": "Choose the best option",
+        "type": "questions",
+        "instructions": "",
+        "content": "**Choose one option for each question.**",
+        "items": [
+          {
+            "prompt": "We've completed two tasks **until now**. Which phrase has the same meaning?",
+            "options": [
+              "so far",
+              "next week",
+              "last year"
+            ],
+            "choiceAnswerIndex": 0,
+            "choiceAnswerIndices": [
+              0
+            ],
+            "expected": "so far"
+          },
+          {
+            "prompt": "We expect to finish on time. We are…",
+            "options": [
+              "behind schedule",
+              "on track",
+              "out of office"
+            ],
+            "choiceAnswerIndex": 1,
+            "choiceAnswerIndices": [
+              1
+            ],
+            "expected": "on track"
+          }
+        ],
+        "objectives": [
+          "update"
+        ],
+        "role": "practice",
+        "scope": "lesson",
+        "minutes": 5,
+        "choiceMode": "single"
+      },
+      {
+        "id": "typed-gap",
+        "stage": "practice",
+        "title": "Complete the update",
+        "type": "gaps",
+        "instructions": "",
+        "content": "**Type the missing words.**\n\nWe have ____ the first task. We are ____ track to finish on Friday. We are waiting ____ feedback.",
+        "items": [
+          {
+            "prompt": "",
+            "expected": "completed",
+            "gapSize": "short"
+          },
+          {
+            "prompt": "",
+            "expected": "on",
+            "gapSize": "short"
+          },
+          {
+            "prompt": "",
+            "expected": "for",
+            "gapSize": "short"
+          }
+        ],
+        "objectives": [
+          "update"
+        ],
+        "role": "practice",
+        "scope": "lesson",
+        "minutes": 5,
+        "choiceMode": "typed",
+        "teacherNote": "Ask the learner to read the completed sentences aloud."
+      },
+      {
+        "id": "inline",
+        "stage": "practice",
+        "title": "Choose the verb form",
+        "type": "text",
+        "instructions": "",
+        "content": "**Choose the correct form in each sentence.**\n\nSo far, we ⟦choice:a1⟧ two tasks. Yesterday, we ⟦choice:a2⟧ the design.",
+        "items": [
+          {
+            "inlineChoiceId": "a1",
+            "prompt": "have completed",
+            "options": [
+              "have completed",
+              "completed"
+            ],
+            "choiceAnswerIndex": 0,
+            "expected": "have completed"
+          },
+          {
+            "inlineChoiceId": "a2",
+            "prompt": "finished",
+            "options": [
+              "have finished",
+              "finished"
+            ],
+            "choiceAnswerIndex": 1,
+            "expected": "finished"
+          }
+        ],
+        "objectives": [
+          "update"
+        ],
+        "role": "practice",
+        "scope": "lesson",
+        "minutes": 5,
+        "choiceMode": "inline",
+        "teacherNote": "Use the time expressions as clues."
+      },
+      {
+        "id": "production-task",
+        "stage": "production",
+        "title": "Give a project update",
+        "type": "text",
+        "instructions": "",
+        "content": "**Give a 60-second update. Then answer follow-up questions.**\n\nImagine you are talking to your manager.\n\n- What have you completed so far?\n- Are you on track?\n- Is anything blocking your progress?\n\nUseful language: ||We have completed… / We're on track… / We're waiting for…||",
+        "items": [],
+        "objectives": [
+          "update"
+        ],
+        "role": "practice",
+        "scope": "lesson",
+        "minutes": 15,
+        "teacherNote": "Give preparation time. Ask follow-up questions; note errors for delayed correction."
+      },
+      {
+        "id": "review-phrases",
+        "stage": "review",
+        "title": "Recall the phrases",
+        "type": "text",
+        "instructions": "",
+        "content": "**Say the phrase before revealing it.**\n\nUntil now: ||so far||\nLikely to finish as planned: ||on track||\nExpecting a reply: ||waiting for feedback||",
+        "items": [],
+        "objectives": [
+          "update"
+        ],
+        "role": "practice",
+        "scope": "lesson",
+        "minutes": 5
+      },
+      {
+        "id": "reflect",
+        "stage": "end",
+        "title": "What can you do now?",
+        "type": "text",
+        "instructions": "",
+        "content": "**Reflect on today's goal.**\n\nWhich phrase will you use in your next project update? Give one example.",
+        "items": [],
+        "objectives": [
+          "update"
+        ],
+        "role": "assessment",
+        "scope": "lesson",
+        "minutes": 3
+      }
+    ]
+  }
+}

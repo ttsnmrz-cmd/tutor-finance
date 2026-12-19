@@ -72,3 +72,14 @@ html[data-theme=dark] .pp-exchange-dialog{--pp-import-accent:#ad89e3;--pp-import
 .pp-exchange-dialog .pp-exchange-defer>button.pp-exchange-choose-later{background:#f3dfab!important;color:#684300!important;}
 html[data-theme=dark] .pp-exchange-dialog .pp-exchange-defer>button.pp-exchange-choose-later{background:#6b4e20!important;color:#fff0c8!important;}
 .pp-exchange-dialog .pp-exchange-defer>button.pp-exchange-choose-later[aria-pressed=true]{background:#936000!important;color:#fff!important;}
+
+.pp-import-heading {display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:12px}
+.pp-exchange-dialog .pp-import-heading h2 {margin:0; flex:1 1 8rem; overflow-wrap:anywhere}
+.pp-ai-kit {position:relative; margin-inline-start:auto; font-size:13px}
+.pp-ai-kit>button {white-space:nowrap; padding:6px 10px; min-height:36px}
+.pp-ai-kit [role=status]:not(:empty) {display:block; text-align:end; font-size:12px}
+.pp-ai-actions:not([hidden]) {display:grid; position:absolute; z-index:10; inset-inline-end:0; top:calc(100% + 4px); width:min(17rem, 100vw - 5rem); background:Canvas; color:CanvasText; border:1px solid GrayText; border-radius:12px; padding:5px; box-shadow:0 6px 22px #0002}
+html[data-theme=dark] .pp-ai-actions {color-scheme:dark}
+.pp-exchange-dialog .pp-ai-actions :is(a,button) {display:flex; align-items:center; padding:8px; min-height:40px; font:inherit; text-align:start; text-decoration:none; color:inherit; background:transparent; border:0; border-radius:8px; cursor:pointer}
+.pp-ai-actions :is(a,button):is(:hover,:focus-visible) {background:color-mix(in srgb,currentColor 10%,transparent)}
+.pp-ai-actions input {width:100%; min-width:0}

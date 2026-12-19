@@ -7,6 +7,7 @@ import {assignImportMedia,ImportUploads} from './importUploads';
 import {blockWarnings,parseExchange,type Exchange,type ExchangeBlock,type MediaRequest} from './model';
 import {packageBlock,packagedFile,type PackagedBlock} from './packageMedia';
 import './exchange.css';
+import {AIInstructions} from './AIInstructions';
 
 export const exchangeText=(en:string,ru:string)=>getLanguage()==='ru'?ru:en;
 
@@ -128,7 +129,7 @@ export function ImportDialog({kind,plan,initialStage,onClose,onImport}:Props){
   finally{lock.current=false;setProgress('');}
  }
  return <dialog ref={dialog} className="mb-dialog pp-exchange-dialog" onCancel={event=>{event.preventDefault();void cancel();}}>
-  <h2>{kind==='lesson'?exchangeText('Import lesson','Импорт урока'):exchangeText('Import exercises','Импорт упражнений')}</h2>
+  <div className="pp-import-heading"><h2>{t(kind==='lesson'?'importAI.lesson':'importAI.exercises')}</h2><AIInstructions/></div>
   {!report&&<fieldset disabled={!!progress||!!prepared.current}>
    <ImportStep number={1}>{steps[0]}</ImportStep>
    <label>{exchangeText('JSON file','Файл JSON')}<input type="file" accept=".json,application/json" onChange={async event=>{
