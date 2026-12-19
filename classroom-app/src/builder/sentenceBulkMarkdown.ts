@@ -1,7 +1,7 @@
 import {labelMarkdown} from './richClipboard';
 import {bulkLabel,serializeBulkLabel} from './structuredBulkMarkdown';
 import {formatPatch,sanitizeHtml} from './textFormatting';
-import {blankSentence,rebuildSentence,updateSentence,tileText,type SentenceItem,type SentenceTile} from './sentenceData';
+import {sentenceRow,sentenceLine,blankSentence,rebuildSentence,updateSentence,tileText,type SentenceItem,type SentenceTile} from './sentenceData';
 
 // The stored tile boundaries, not Markdown delimiters, determine grouping.
 // Export each tile independently; unsupported styles remain in Manual Input.
@@ -10,7 +10,7 @@ export function serializeSentenceBulk(item:SentenceItem):string{
  // Adjacent markers or literal text can be ambiguous. Fall back to the
  // original sentence rather than showing a representation that changes it.
  const parsed=labelMarkdown(source);
- return parsed?.plain===item.prompt?source:item.prompt;
+ return sentenceLine({...item,prompt:parsed?.plain===item.prompt?source:item.prompt});
 }
 
 // Slice the shared inline parser's DOM into the existing tile boundaries.
@@ -56,15 +56,16 @@ function formattedTiles(source:string,old:SentenceTile[],rich=labelMarkdown(sour
 
 export function reconcileSentenceBulk(items:SentenceItem[],value:string,markdown=true):SentenceItem[]{
  const sources=value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
- const exported=items.map(item=>markdown?serializeSentenceBulk(item):item.prompt),used=new Set<number>();
- const plain=sources.map(source=>markdown?(labelMarkdown(source)?.plain??source):source);
+ const rows=sources.map(sentenceRow);
+ const exported=items.map(item=>markdown?serializeSentenceBulk(item):sentenceLine(item)),used=new Set<number>();
+ const plain=rows.map(({answer:source})=>markdown?(labelMarkdown(source)?.plain??source):source);
  const matches=sources.map(source=>{
   const i=items.findIndex((_,j)=>!used.has(j)&&exported[j]===source);
   if(i>=0)used.add(i);return i;
  });
  for(let i=0;i<sources.length;i++){
   if(matches[i]>=0)continue;
-  const j=items.findIndex((item,k)=>!used.has(k)&&item.prompt.trim()===sources[i]);
+  const j=items.findIndex((item,k)=>!used.has(k)&&item.prompt.trim()===rows[i].answer);
   if(j>=0){used.add(j);matches[i]=j;}
  }
  for(let i=0;i<sources.length;i++){
@@ -72,12 +73,13 @@ export function reconcileSentenceBulk(items:SentenceItem[],value:string,markdown
   const j=items.findIndex((item,k)=>!used.has(k)&&item.prompt.trim()===plain[i]);
   if(j>=0){used.add(j);matches[i]=j;}
  }
- return sources.map((source,i)=>{
+ return rows.map(({answer:source,hint},i)=>{
   const old=items[matches[i]];
-  if(old&&(source===exported[matches[i]]||source===old.prompt.trim()))return old;
+  if(old&&(sources[i]===exported[matches[i]]||source===old.prompt.trim()))
+   return (old.sentenceHint||'')===hint?old:{...old,sentenceHint:hint};
   const item=old??blankSentence();
   const tiles=markdown?formattedTiles(source,item.sentenceTiles):rebuildSentence(source,item.sentenceTiles);
-  return updateSentence(item,tiles);
+  return updateSentence({...item,sentenceHint:hint},tiles);
  });
 }
 
