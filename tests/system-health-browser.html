@@ -143,6 +143,14 @@ const supabaseClient={supabaseUrl:'https://synthetic.invalid',rpc:async name=>{
   check(normal.querySelector('.pp-health-alert-icon').textContent==='i'&&normal.querySelector('.pp-health-alert-normal').textContent.includes('Incomplete monitoring data'),'incomplete monitoring misleadingly shown as healthy');
   const staleUsage={measured_at:now,observations:{logs_ingest:{value:2896000000,quota:1000000000,measured_at:past,reset_at:reset}}};
   const staleOverview=ppHealthOverview(staleUsage);
+  window.ppSharedMessage=id=>id;
+  const report=ppHealthOverview({...staleUsage,collectors:{
+    requests:{succeeded_at:now,attempted_at:now,error_code:'access'},
+    usage:{succeeded_at:null,attempted_at:null,error_code:null}
+  }}).textContent;
+  check(report.includes('health.collector.access')&&report.includes('health.collector.pending')
+    &&report.includes('health.collector.success')&&report.includes(ppAdminDate(now)),'collector diagnostics missing');
+  delete window.ppSharedMessage;
   check(staleOverview.querySelector('.pp-health-alerts').dataset.severity==='normal'&&staleOverview.textContent.includes('289.6%')&&staleOverview.textContent.includes('last known'),'stale quota must stay historical and neutral');
   const staleRow=ppHealthRow(staleUsage,ppHealthGroups[1][1].find(x=>x[0]==='logs_ingest'));
   check(staleRow.querySelector('.pp-health-progress').dataset.status==='exceeded'&&staleRow.textContent.includes('Stale')&&staleRow.textContent.includes(ppAdminDate(past)),'stale quota row missing warning or timestamp');

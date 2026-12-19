@@ -20,15 +20,18 @@ changing refresh intervals. Compare equivalent periods before and after rollout.
 
 Use the existing operator runner and an isolated matching project/database.
 Deploy the updated UI first since older archive readers reject unknown keys.
-Apply [the draft](../legacy/supabase/drafts/20261219_pp416_request_day.sql)
-after the extra quota script. No browser credential or new grant is required.
+Apply [the daily writer](../legacy/supabase/drafts/20261219_pp416_request_day.sql)
+after the history and extra quota scripts, then apply [collector status](../legacy/supabase/drafts/20261219_pp416_collector_status.sql).
+The admin history RPC returns the last attempt, last complete success and a bounded error code for each source.
+The existing daily resource schedule only measures database and Storage sizes.
+Backups use their event timestamps with a 30-hour database and eight-day full backup deadline.
 Use only already approved operator access. The [Logs API](https://supabase.com/docs/reference/api/v1-get-project-logs)
 requires analytics_logs_read. Keep SUPABASE_ACCESS_TOKEN and SUPABASE_PROJECT_REF
 in the runner environment and PostgreSQL settings in the existing operator service.
 Verify both targets before enabling this daily UTC cron entry on staging.
 
 ```cron
-30 2 * * * cd /path/to/checkout && bash -o pipefail -c 'node scripts/pp416-daily.mjs | psql -X -v ON_ERROR_STOP=1'
+30 2 * * * cd /path/to/checkout && bash -o pipefail -c 'node scripts/pp416-monitor.mjs | psql -X -v ON_ERROR_STOP=1'
 ```
 
 One aggregate GET covers the previous UTC day. REST includes RPC and OPTIONS.
@@ -40,6 +43,25 @@ The existing daily cleanup and admin RPC provide 90-day retention and display.
 Do not enable scheduling until direct API response format, access, cost and
 the first two scheduled writes are verified in a supervised staging trial.
 Disable the runner to stop collection. Keep the compatible reader for stored rows.
+
+## Organization usage
+
+Set SUPABASE_ORG_SLUG on the operator runner. Verify that the destination database
+and project match and staging admins may view organization totals. The runner
+checks the project slug, reads the [billing cycle](https://supabase.com/docs/reference/api/v2-get-organization-billing-subscription)
+and queries seven [Alpha usage meters](https://supabase.com/docs/reference/api/v2-get-organization-usage-meter)
+once a day. It needs project metadata, billing and usage read access in addition to Logs.
+The eight values are cached and uncached egress, logs ingested and queried,
+function invocations, Realtime messages and peak connections, and platform MAU.
+Only complete hours of an hour-aligned current cycle are accepted. Allowances
+require an unambiguous organization rate. Project disk and Storage GB-hours
+cannot populate byte gauges. Fair Use and verified restores still require evidence.
+
+The CLI returns nonzero on incomplete collection. Pipe its SQL through even on
+failure so the status is saved alongside any successful samples. Missing measurements
+stay unchanged. A runner outage or database failure cannot write a reason.
+After 48 hours the panel flags the overdue collection. No automatic retries.
+Do not install secrets in Pages. External collection remains pending operator access.
 
 Local checks use Node fixtures, [isolated SQL](../tests/sql/pp416-request-day.sql)
 and the [browser fixture](../tests/system-health-browser.html). No production
