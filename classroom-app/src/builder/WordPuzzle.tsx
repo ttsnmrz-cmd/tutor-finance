@@ -13,8 +13,12 @@ export function WordPuzzle({game,studentMode,onChange}:{game:Puzzle;studentMode:
  useEffect(()=>{if(document.activeElement?.matches('.mb-filler-picker'))root.current?.focus({preventScroll:true});},[]);
  const [selected,select]=useState<number|null>(null);
  const active=selected??nextSlot(game);
- const card=puzzles[game.card],won=solved(game),rebus=game.card===0;
- const mask=maskFor(game.card,game.hint);
+ const {custom,deck}=game;
+ const card=custom??puzzles[game.card],won=solved(game),rebus=custom?.rebus??(game.card===0);
+ const total=game.total??puzzles.length;
+ const picture=puzzles[game.card]?.picture;
+ const left=custom?custom.left:'S',right=custom?custom.right:'F';
+ const mask=maskFor(game.card,game.hint,custom);
  function type(key:string){
   const next=enterLetter(game,active,key);
   if(next===game)return;
@@ -39,15 +43,15 @@ export function WordPuzzle({game,studentMode,onChange}:{game:Puzzle;studentMode:
  let slot=0;
  return <div ref={root} tabIndex={-1} className="wp-game" lang="en">
   <div className="wp-actions">
-   {studentMode?<strong>{rebus?'Rebus':'Missing letters'}</strong>:<>
+   {studentMode||custom?<strong>{rebus?'Rebus':'Missing letters'}</strong>:<>
     <button type="button" aria-pressed={rebus} onClick={()=>!rebus&&onChange(newPuzzle())}>Rebus</button>
     <button type="button" aria-pressed={!rebus} onClick={()=>rebus&&onChange(newPuzzle(1))}>Missing letters</button>
-    {rebus&&<button type="button" aria-pressed={game.hint} onClick={()=>onChange(newPuzzle(0,!game.hint))}>Hint</button>}
    </>}
-   <span>{game.card+1} / {puzzles.length}</span>
+    {!studentMode&&rebus&&<button type="button" aria-pressed={game.hint} onClick={()=>onChange(newPuzzle(game.card,!game.hint,deck))}>Hint</button>}
+   <span>{game.card+1} / {total}</span>
   </div>
-  <div className="wp-clue">{rebus&&'S + '}<img src={images[card.picture]} alt={card.picture}/>{rebus&&' + F'}</div>
-  <div className="wp-word" data-won={won} role="group" aria-label="Word">
+  <div className="wp-clue" data-custom={!!custom}>{rebus&&left&&left+' + '}<img src={custom?custom.image:images[picture]} alt={custom?'Picture clue':picture}/>{rebus&&right&&' + '+right}</div>
+  <div className="wp-word" style={custom?{fontSize:`min(52px, ${Math.min(9,97/card.word.length)}cqi)`}:undefined} data-won={won} role="group" aria-label="Word">
    {Array.from(mask,(letter,i)=>{
     if(letter!=='_')return <span key={i}>{letter}</span>;
     const index=slot++;
@@ -65,8 +69,8 @@ export function WordPuzzle({game,studentMode,onChange}:{game:Puzzle;studentMode:
   </div>)}</div>
   <div className="wp-actions">
    <button type="button" disabled={won} className={won?'':'mb-filler-primary'} onClick={check}>Check</button>
-   {!studentMode&&<button type="button" className={won?'mb-filler-primary':''} onClick={()=>onChange(newPuzzle((game.card+1)%puzzles.length))}>Next card →</button>}
+   {!studentMode&&<button type="button" className={won?'mb-filler-primary':''} onClick={()=>onChange(newPuzzle((game.card+1)%total,false,deck))}>Next card →</button>}
   </div>
-  <details><summary>Microsoft Fluent Emoji · MIT</summary><small>{license}</small></details>
+  {!custom&&<details><summary>Microsoft Fluent Emoji · MIT</summary><small>{license}</small></details>}
  </div>;
 }

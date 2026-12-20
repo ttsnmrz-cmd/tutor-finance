@@ -37,3 +37,22 @@ html[data-theme=dark] .wp-game{--wp-purple:#d8baff;--wp-blue:#89e2ef}
 .mb-fillers .wp-game .wp-slot+.wp-slot{margin-left:2px!important}
 .mb-fillers .wp-game button.mb-filler-primary{background:#A66B00!important;color:white!important;border-color:#8C5900!important}
 .mb-fillers .wp-game button.mb-filler-primary:hover:not(:disabled){background:#8C5900!important}
+.mb-fillers .wp-editor{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;width:min(100%,640px);margin:auto;text-align:left;color:var(--filler-ink)}
+.wp-editor .wp-line,.wp-picture,.wp-mask{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.wp-editor label{display:grid;gap:4px;min-width:0;font-size:14px;font-weight:600}
+.wp-line label,.wp-line select{flex:1 1 155px}
+.mb-fillers .wp-editor :is(input,select){min-width:0;max-width:100%;width:100%;box-sizing:border-box;padding:7px 10px;background:var(--filler-surface);border:1px solid var(--filler-border);border-radius:8px;color:var(--filler-ink);font:inherit}
+.wp-editor small{color:var(--filler-muted);line-height:1.35}
+.wp-editor .wp-picture{justify-content:center;flex-wrap:nowrap;font-size:20px;font-weight:700}
+.wp-editor .wp-picture>input{width:5em;text-align:center;text-transform:uppercase;font-size:clamp(14px,3cqi,20px)}
+.wp-editor .wp-picture label{flex:1;position:relative;cursor:pointer;justify-items:center;align-content:center;min-height:84px;font-size:13px;text-align:center;border:1px dashed var(--filler-focus);border-radius:12px;padding:8px;background:var(--filler-soft)}
+.wp-picture img{width:90px;max-width:100%;height:84px;object-fit:contain}
+.wp-editor .wp-picture input[type=file]{position:absolute;inset:0;height:100%;opacity:0;cursor:pointer}
+.wp-picture label:focus-within{outline:2px solid var(--filler-focus)}
+.wp-mask{user-select:none;touch-action:none;gap:3px;justify-content:center}
+.mb-fillers .wp-editor .wp-mask button.wp-letter{padding:2px!important;flex:0 1 36px;min-width:21px;font-size:20px}
+.wp-editor button[aria-pressed=true]{outline:2px solid var(--filler-focus);outline-offset:-2px}
+.wp-editor .wp-sample{font-size:clamp(16px,4cqi,24px);text-align:center;letter-spacing:.04em}
+.mb-fillers .wp-editor button.mb-filler-primary{background:#A66B00!important;color:white!important;border-color:#8C5900!important}
+.mb-fillers .wp-editor button.mb-filler-primary:hover:not(:disabled){background:#8C5900!important}
+.wp-game .wp-clue[data-custom=true]{font-size:clamp(18px,5.5cqi,40px);overflow-wrap:anywhere}

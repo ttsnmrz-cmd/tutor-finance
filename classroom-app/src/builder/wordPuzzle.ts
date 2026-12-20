@@ -3,16 +3,28 @@ export const puzzles=[
  {word:'butterfly',mask:'bu__er_ly',picture:'butterfly'},
  {word:'bird',mask:'b__d',picture:'bird'},
 ] as const;
-export type Puzzle={round:string;card:number;hint:boolean;letters:string;order:number[];checked:boolean};
-export function maskFor(card:number,hint:boolean){
+export type CustomCard={word:string;mask:string;image:string;rebus:boolean;left:string;right:string};
+export type PuzzleSet={id:string;name:string;cards:CustomCard[]};
+export type Puzzle={round:string;card:number;hint:boolean;letters:string;order:number[];checked:boolean;
+ custom?:CustomCard;total?:number;deck?:PuzzleSet};
+
+export function maskFor(card:number,hint:boolean,custom?:CustomCard){
+ if(custom)return custom.rebus&&!hint?'_'.repeat(custom.word.length):custom.mask;
  return card===0&&hint?'s___f':puzzles[card].mask;
 }
-export function newPuzzle(card=0,hint=false):Puzzle{
- return {round:crypto.randomUUID(),card,hint,letters:' '.repeat(maskFor(card,hint).split('_').length-1),order:[],checked:false};
+export function newPuzzle(card=0,hint=false,deck?:PuzzleSet):Puzzle{
+ const custom=deck?.cards[card];
+ return {round:crypto.randomUUID(),card,hint,letters:' '.repeat(maskFor(card,hint,custom).split('_').length-1),order:[],checked:false,
+  ...(deck?{deck,custom,total:deck.cards.length}:{})};
+}
+// Sets stay on the teacher's device. Student turns carry only the editable fields.
+export function sharedPuzzle(p:Puzzle,student:boolean){
+ const {round,letters,order,checked,card,hint,custom,total}=p;
+ return student?{round,letters,order,checked}:{round,letters,order,checked,card,hint,custom,total};
 }
 export function solved(p:Puzzle){
  let i=0;
- return p.checked&&maskFor(p.card,p.hint).replace(/_/g,()=>p.letters[i++])===puzzles[p.card].word;
+ return p.checked&&maskFor(p.card,p.hint,p.custom).replace(/_/g,()=>p.letters[i++])===(p.custom??puzzles[p.card]).word;
 }
 export function enterLetter(p:Puzzle,slot:number,key:string){
  const erase=key==='Backspace';
