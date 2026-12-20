@@ -35,10 +35,37 @@ function notifyCalendarEntry(en,ru,pl){
  if(typeof ppNotify==='function')return ppNotify(message);
  window.alert(message);
 }
-window.openCalendarLivePicker=async function(sessionId=null){
+function scheduled(lesson){
+ return lesson && ['pending','scheduled'].includes(lesson.status);
+}
+function sameLesson(row,shown){
+ return scheduled(row)&&lessonTimestamp(row)===shown.start&&
+  row.student_id===shown.student_id&&row.group_id===shown.group_id&&
+  (row.group_id||row.student_id||row.student===shown.student);
+}
+window.ppUpcomingLesson=function(materialId){
+ const now=Date.now();
+ // Skip distant dates before doing timezone conversions.
+ const earliest=new Date(now-86400000).toISOString().slice(0,10);
+ const latest=new Date(now+86400000).toISOString().slice(0,10);
+ let next,start=Infinity;
+ for(const row of lessons){
+  if(!scheduled(row)||row.date<earliest||row.date>latest)continue;
+  const time=lessonTimestamp(row);
+  if(time>=now&&time<start){next=row;start=time;}
+ }
+ const until=start-now-600000;
+ if(until>0)return {delay:until};
+ const name=next.group_id?groups.find(g=>String(g.id)===String(next.group_id))?.name:next.student;
+ const label=(name||lessonTitle(next))+' · '+lessonDateTimeInTimezone(next,getTeacherTimezone()).time.slice(0,5);
+ const shown={...next,start,label,materialId};
+ return {delay:start-now+1,label:tr('Start lesson','Начать занятие')+' · '+label,
+  open:()=>window.openCalendarLivePicker(null,shown)};
+};
+window.openCalendarLivePicker=async function(sessionId=null,shown=null){
  if(pending)return;
  changingSession=typeof sessionId==='string'?sessionId:null;
- const id=document.getElementById('edit-id')?.value;
+ const id=shown?.id||document.getElementById('edit-id')?.value;
  if(!id&&!changingSession)return;
  const picker=modal(),select=document.getElementById('calendar-live-material'),status=document.getElementById('calendar-live-status');
  if(!picker||!select||!status)return;
@@ -53,12 +80,15 @@ window.openCalendarLivePicker=async function(sessionId=null){
   if(authError||!user)throw Error(tr('Sign in as a teacher.','Войдите в аккаунт преподавателя.'));
   const [session,calendar]=await Promise.all([
    supabaseClient.from('live_sessions').select('id,material_plan_id,material_version_id,material_snapshot_id,status').eq(changingSession?'id':'calendar_lesson_id',changingSession||id).maybeSingle(),
-   changingSession?Promise.resolve({data:null,error:null}):supabaseClient.from('lessons').select('id,status').eq('id',id).maybeSingle()
+   changingSession?Promise.resolve({data:null,error:null}):supabaseClient.from('lessons').select(shown?'id,status,date,time,timezone,student_id,group_id,student':'id,status').eq('id',id).maybeSingle()
   ]);
   if(session.error)throw session.error;
   if(calendar.error)throw calendar.error;
   const existing=session.data;
   if(!changingSession&&!calendar.data)throw Error(tr('Lesson not found.','Занятие не найдено.'));
+  if(shown&&(!sameLesson(calendar.data,shown)||existing?.status==='completed')){
+   throw Error(tr('Lesson changed. Check the calendar.','Занятие изменилось. Проверьте календарь.'));
+  }
   const completedCalendar=['conducted','completed'].includes(calendar.data?.status);
   if(existing?.status==='completed'||completedCalendar){
    if(existing?.material_snapshot_id&&['completed','active'].includes(existing.status)){
@@ -69,7 +99,10 @@ window.openCalendarLivePicker=async function(sessionId=null){
    await notifyCalendarEntry('No saved Classroom lesson is available for this calendar entry.','Для этого занятия нет сохранённого урока Classroom.','Dla tego terminu nie ma zapisanej lekcji Classroom.');
    return;
   }
-  localizePicker(picker);picker.classList.remove('hidden');status.textContent=tr('Loading materials…','Загружаем материалы…');select.hidden=false;select.disabled=false;select.style.removeProperty('display');select.replaceChildren();select.parentElement.querySelector('.pp-material-dropdown')?.remove();
+  picker.dataset.calendarId=shown?String(id):'';
+  localizePicker(picker);
+  if(shown)picker.querySelector('h2').textContent+=' · '+shown.label;
+  picker.classList.remove('hidden');status.textContent=tr('Loading materials…','Загружаем материалы…');select.hidden=false;select.disabled=false;select.style.removeProperty('display');select.replaceChildren();select.parentElement.querySelector('.pp-material-dropdown')?.remove();
   picker.dataset.sessionId='';picker.dataset.completedMaterial='';picker.dataset.versions='{}';
   const [plans,versions,folders,numbers]=await Promise.all([
    supabaseClient.from('teaching_lesson_plans').select('id,body,section_id,updated_at').eq('teacher_id',user.id),
@@ -92,7 +125,7 @@ window.openCalendarLivePicker=async function(sessionId=null){
   for(const folder of sections.filter(f=>!f.parent_id).sort(order.folders))visit(folder,[]);
   for(const folder of sections)if(!seen.has(folder.id))visit(folder,[]);
   append(select,all.filter(p=>!added.has(p.id)));
-  select.value=existing?.material_plan_id||'';
+  select.value=shown?.materialId||existing?.material_plan_id||'';
   if(select.selectedIndex<0)select.value='';
   select.disabled=!!picker.dataset.completedMaterial;
   if(!select.disabled)renderMaterialDropdown(select,sections,all,order);
@@ -194,7 +227,7 @@ function renderMaterialDropdown(select,sections,plans,order,{homeworkSections=nu
 window.ppMaterialPicker={order:materialPickerOrder,render:renderMaterialDropdown};
 window.confirmCalendarLiveSession=async function(){
  if(pending)return;
- const id=document.getElementById('edit-id')?.value;
+ const id=modal()?.dataset.calendarId||document.getElementById('edit-id')?.value;
  const picker=modal(),select=document.getElementById('calendar-live-material'),status=document.getElementById('calendar-live-status'),confirm=document.getElementById('calendar-live-confirm');
  if((!id&&!changingSession)||!picker)return;
  pending=true;confirm.disabled=true;status.textContent=tr('Opening lesson…','Открываем занятие…');
