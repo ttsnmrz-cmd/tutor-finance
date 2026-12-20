@@ -1,0 +1,38 @@
+.mb-fillers .wp-game{
+ --wp-purple:#59358e;--wp-blue:#096579;
+ width:min(100%,560px);margin:auto;display:grid;grid-template-columns:minmax(0,1fr);
+ gap:clamp(6px,1.3dvh,14px);color:var(--filler-ink);text-align:center;overflow:clip;
+}
+html[data-theme=dark] .wp-game{--wp-purple:#d8baff;--wp-blue:#89e2ef}
+.wp-actions,.wp-clue,.wp-word,.wp-keys>div{display:flex;align-items:center;justify-content:center}
+.wp-actions{gap:6px;flex-wrap:wrap}
+.wp-actions span{font-size:14px;font-weight:600}
+.mb-fillers .wp-actions button[aria-pressed=true]{outline:2px solid var(--filler-focus);outline-offset:-2px}
+.wp-clue{gap:.3em;font-size:clamp(32px,9cqi,54px);line-height:1;font-weight:800;color:var(--wp-purple)}
+.wp-clue img{width:clamp(64px,min(32cqi,16dvh),140px);aspect-ratio:1;object-fit:contain}
+.wp-word{font-size:clamp(22px,9cqi,56px);font-weight:800;line-height:1.2;color:var(--wp-purple)}
+.wp-word span:nth-child(even){color:var(--wp-blue)}
+.mb-fillers .wp-game .wp-slot,.mb-fillers .wp-game .wp-key{
+ box-sizing:border-box!important;min-width:0!important;padding:0!important;margin:0!important;touch-action:manipulation;
+ color:var(--filler-ink)!important;background:var(--filler-surface)!important;border:1px solid var(--filler-border)!important;
+ border-radius:7px!important;font-weight:700!important;cursor:pointer;
+}
+.mb-fillers .wp-game .wp-slot{
+ font:inherit!important;line-height:1!important;min-height:36px!important;height:1.22em;width:.82em;
+ color:var(--wp-blue)!important;border:0!important;border-bottom:3px solid currentColor!important;
+ border-radius:3px!important;background:var(--filler-soft)!important;opacity:1!important;
+}
+.wp-game .wp-slot[aria-pressed=true],.wp-game button:focus-visible{outline:2px solid var(--filler-focus)!important;outline-offset:1px;z-index:1}
+.wp-word[data-won=true],.mb-fillers .wp-word[data-won=true]>*{color:var(--filler-success)!important}
+.wp-keys{display:grid;gap:5px;padding:3px}
+.wp-keys>div{gap:clamp(2px,1cqi,6px)}
+.mb-fillers .wp-game .wp-key{width:9%;height:clamp(38px,6dvh,50px);font-size:clamp(14px,4.7cqi,21px)!important}
+.mb-fillers .wp-game .wp-delete{width:15%}
+.mb-fillers .wp-game .wp-key:active:not(:disabled){background:var(--filler-soft)!important}
+.wp-game details{font-size:12px;color:var(--filler-muted);text-align:left;overflow-wrap:anywhere}
+.wp-game summary{cursor:pointer;text-align:center}
+.wp-star{display:none}
+@media(prefers-reduced-motion:reduce){.wp-star{display:inline}}
+.mb-fillers .wp-game .wp-slot+.wp-slot{margin-left:2px!important}
+.mb-fillers .wp-game button.mb-filler-primary{background:#A66B00!important;color:white!important;border-color:#8C5900!important}
+.mb-fillers .wp-game button.mb-filler-primary:hover:not(:disabled){background:#8C5900!important}
