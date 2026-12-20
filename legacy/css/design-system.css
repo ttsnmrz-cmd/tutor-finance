@@ -1488,6 +1488,7 @@ html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .m
 /* Lesson header hierarchy: a 40px brand mark and quieter 36px tools.
    Builder editing, exercise navigation, modal and form controls retain their sizes. */
 html[data-theme] :is(#teacher-app,#student-live-material) .mb-builder.mb-student-preview.mb-builder .mb-preview-controls>:is(button,.mb-preview-timer),
+html[data-theme] #teacher-app #classroom-materials-root .mb-builder button.primary.mb-start-lesson,
 html[data-theme] #teacher-app .mb-builder.mb-student-preview.mb-builder .mb-preview-tools-row :is(.mb-teacher-prompts-button,.mb-teacher-hints-toggle),
 html[data-theme] #student-live-material[data-compact-student-live] .pp-student-live-header :is(#pointerToggle,#drawingToolsToggle,.pp-student-return,.mb-preview-vocabulary-button,.mb-preview-notebook-button,.pp-homework-submit,.pp-student-settings-trigger){
  height:36px!important;min-height:36px!important;border-radius:8px!important;font-size:13px!important;font-weight:500!important;
@@ -2347,4 +2348,14 @@ html[data-theme=dark] #teacher-app #native-student-detail .pp-diagnostic-dialog 
 @media(min-width:601px){
  #student-public-view .pp-student-quick-actions > .pp-student-tests-action{margin-inline-start:auto!important}
  #student-public-view .pp-student-quick-actions:has(> .pp-student-tests-action) > :is(.pp-vocabulary-button,.pp-notebook-button){margin-inline-start:0!important}
+}
+
+html[data-theme] #teacher-app #classroom-materials-root .mb-builder button.primary.mb-start-lesson{
+ background:#A66B00!important;color:#fff!important;border:1px solid #8C5900!important;
+ box-shadow:var(--pp-gold-rest-shadow)!important;white-space:normal;
+}
+@media(hover:hover){
+ html[data-theme] #teacher-app #classroom-materials-root .mb-builder button.primary.mb-start-lesson:hover{
+  background:#8C5900!important;border-color:#754a00!important;box-shadow:var(--pp-gold-hover-shadow)!important;filter:none!important;
+ }
 }

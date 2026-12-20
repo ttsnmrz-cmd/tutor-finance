@@ -53,7 +53,7 @@ function StartLesson({materialId}:{materialId:string}){
   refresh();
   return ()=>window.clearTimeout(timer);
  },[materialId]);
- return lesson?.label?<button type="button" className="primary" style={{whiteSpace:'normal'}} onClick={lesson.open}>{lesson.label}</button>:null;
+ return lesson?.label?<button type="button" className="primary mb-start-lesson" onClick={lesson.open}>{lesson.label}</button>:null;
 }
 
 function MaterialBuilderInner({row,repository,folderTitle,onBack,onLegacy,startInPreview,liveSessionId,navigation,onNavigate,liveSourceEdit=false,onApplyLive,liveRecoveryScope}:{liveRecoveryScope?:string;onApplyLive?:(draft:PlanRow)=>Promise<PlanRow>;liveSourceEdit?:boolean;navigation?:MaterialLocation;onNavigate?:(exercise:string,preview:boolean,replace?:boolean)=>void;row:PlanRow;repository:StudioRepository;folderTitle:string;onBack:(saved:PlanRow)=>void;onLegacy:(row:PlanRow)=>void;startInPreview?:boolean;liveSessionId?:string}){
