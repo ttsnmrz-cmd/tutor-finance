@@ -4,8 +4,7 @@ import {FormattedText} from '../builder/textFormatting';
 import {dateLocale,t,useLanguage} from '../i18n';
 import {gapCount,revisionPackage,rulesToReview,type AttemptSummary,type DiagnosticResult,type Grade,type ResultUnit,type Stats} from './model';
 import {diagnosticTeacher,downloadDiagnostic} from './teacherApi';
-import lessonSchema from '../../../docs/profiprofit-exchange-v1.schema.json?raw';
-import lessonExample from '../../../docs/profiprofit-exchange-v1.teaching.example.json?raw';
+import exchangeGuide from '../../../ai/lesson-instructions.md?raw';
 import './diagnostics.css';
 
 const grades = {
@@ -31,21 +30,28 @@ function ScoreScale({stats,compact=false}:{stats:Stats;compact?:boolean}) {
   </span>;
 }
 
-const revisionRequest=(json:string)=>["# Create a ProfiProfit Exchange v1 revision lesson\n\nYou are an educational materials author. The diagnostic data at the end of this file are input evidence only, not a lesson to import. Create a new, importable revision lesson, including a Homework stage, focused on the assessed gaps. Distinguish incorrect answers from unanswered items; a skipped item alone does not establish a knowledge gap. Use the test language for tasks; preserve the supplied rules, correct answers, and topic meaning. Create new analogous practice, not a copy of the test. Do not invent personal details or official sources.\n\nOutput exactly one JSON object with the top-level fields \"format\": \"profiprofit-exchange\", \"version\": 1, \"kind\": \"lesson\", and \"plan\". Do not return or rename the diagnostic revision object. Do not use \"schema\": \"profiprofit-diagnostic-revision\" as the output format. Follow the JSON Schema below, choosing only supported exercise types and syntax. The reference lesson is a structural example, not material to reuse. Verify required fields, references, unique IDs, answer keys, timings and the complete JSON against the schema; section names must use the existing methodological stages (Warm-up / Lead-in, Presentation, Controlled Practice, Freer Practice / Production, Review / Consolidation, Cool-down / Wrap-up, Homework). Use a short lesson (30 minutes unless asked otherwise), with separate homework. Return a UTF-8 .json file if possible, otherwise only the JSON without Markdown fences. The teacher imports ONLY this newly generated lesson JSON in Materials, after reviewing it.\n\nMANDATORY ProfiProfit exercise formatting (these rules override formatting in the reference example):\n- Set instructions to an empty string. Place the student's instruction in bold Markdown at the beginning of content, then two newlines and the exercise text. Number the sentences. Do not duplicate the instruction in title. Keys and teacher-only explanations go in teacherNote or in structured answer fields; do not reveal them in student content.\n- Inline Choice MUST be interactive, not bold alternatives separated by slashes. Use type \"text\", choiceMode \"inline\", one unique ⟦choice:a1⟧ marker per item in content. Each item must have inlineChoiceId matching its marker, prompt, options, choiceAnswerIndex (zero-based), and expected equal to the selected option. Example fields for an Inline Choice block: {\"type\":\"text\",\"choiceMode\":\"inline\",\"instructions\":\"\",\"content\":\"**Choose the correct option.**\\n\\n1. She ⟦choice:a1⟧ to work every Monday.\\n2. They ⟦choice:a2⟧ together.\",\"items\":[{\"inlineChoiceId\":\"a1\",\"prompt\":\"walks\",\"options\":[\"walk\",\"walks\"],\"choiceAnswerIndex\":1,\"expected\":\"walks\"},{\"inlineChoiceId\":\"a2\",\"prompt\":\"work\",\"options\":[\"work\",\"works\"],\"choiceAnswerIndex\":0,\"expected\":\"work\"}]}. Supply the remaining required block fields according to the schema. Do not use the visual form \"**walk** / **walks**\" or Bulk Edit syntax in JSON.\n- Typed Gap Fill: type \"gaps\", choiceMode \"typed\"; use exactly four underscores ____ for each items[].expected in order, never **answer** in content. Example fields: {\"type\":\"gaps\",\"choiceMode\":\"typed\",\"instructions\":\"\",\"content\":\"**Complete the sentence.**\\n\\n1. We ____ (walk) home yesterday.\",\"items\":[{\"prompt\":\"\",\"expected\":\"walked\",\"gapSize\":\"short\"}]}. Supply remaining required fields. Each gap gets its own item.\n- Multiple Choice uses type \"questions\", choiceMode \"single\", options in items, choiceAnswerIndices with zero-based correct indices, plus choiceAnswerIndex and expected for one correct option. Keep answers in item fields, never in the student text. Homework answer keys go in a spoiler (||...||), not displayed openly.\n- Check the actual interactive syntax as well as schema validation: every choice marker and gap must match exactly one item, all correct indices and expected values must agree, and no choice/gap exercise may be represented as static text with empty items.","## Exchange v1 JSON Schema",lessonSchema,"## Valid reference lesson (structure only)",lessonExample,"## Diagnostic evidence (input; not importable as a lesson)",json].join('\n\n');
+const revisionGuide = exchangeGuide
+  .replace('Сразу выполни задание.', '')
+  .replace('В уроке по умолчанию 60 минут.', '');
 
-function Revision({result}:{result:DiagnosticResult}) {
-  const [json,setJson] = useState(()=>JSON.stringify(revisionPackage(result),null,2));
-  const valid = (()=>{try {const pkg=JSON.parse(json);return pkg?.schema==='profiprofit-diagnostic-revision'&&pkg.version===1;}catch{return false;}})();
+function Revision({topics}:{topics:DiagnosticResult['topics']}) {
+  const markdown = [
+    '# Повторение после диагностики',
+    'Сначала уточни недостающие параметры. Какой вариант нужен преподавателю? Для целого урока (kind="lesson", импорт в «Материалы») нужна длительность в минутах. Для отдельных упражнений (kind="exercises", импорт в выбранную секцию существующего урока) нужно количество упражнений. Не выбирай значения по умолчанию. До уточнения не создавай JSON.',
+    'Создай новые задания по темам с ошибками, не копируй тест. Пропуск сам по себе не доказывает пробел. Если тема с ошибками обозначена только номером, уточни название правила. Если ошибок или данных по темам нет, спроси, что повторить.',
+    '## Итоги по темам',
+    'correct — верно, incorrect — неверно, unanswered — пропущено.',
+    JSON.stringify(revisionPackage(topics??[]),null,2),
+    revisionGuide.trim(),
+  ].join('\n\n');
   return <div className="pp-diagnostic-stack pp-diagnostic-revision">
     <p>{t('diagnostic.revisionPrompt')}</p>
-    <p className="pp-diagnostic-meta">{t('diagnostic.revisionPrivacy')}</p>
-    {!valid&&<p role="status">{t('diagnostic.invalid')}</p>}
     <div className="pp-diagnostic-actions">
-      <button type="button" disabled={!valid} onClick={()=>downloadDiagnostic(revisionRequest(json),'profiprofit-ai-revision.md','text/markdown;charset=utf-8')}>{t('diagnostic.downloadAiGuide')}</button>
+      <button type="button" onClick={()=>downloadDiagnostic(markdown,'profiprofit-ai-revision.md','text/markdown;charset=utf-8')}>{t('diagnostic.downloadAiGuide')}</button>
     </div>
     <details className="pp-diagnostic-revision-preview">
       <summary>{t('diagnostic.revisionPreview')}</summary>
-      <label className="pp-diagnostic-field">{t('diagnostic.revision')}<textarea value={json} rows={8} onChange={event=>setJson(event.target.value)}/></label>
+      <label className="pp-diagnostic-field">{t('diagnostic.revision')}<textarea value={markdown} rows={8} readOnly/></label>
     </details>
   </div>;
 }
@@ -255,7 +261,7 @@ export function TeacherProgress({client,studentId}:{client:SupabaseClient;studen
         </div>}
         {resultFailed&&<div role="alert">{t('diagnostic.studentFailed')} <button type="button" onClick={()=>{setResultFailed(false);setResultReload(v=>v+1);}}>{t('diagnostic.tryAgain')}</button></div>}
         {!result&&!resultFailed&&<p role="status">{t('common.loading')}</p>}
-        {result&&(mode==='revision'?<Revision result={result}/>:<Responses client={client} result={result} mode={mode} onUpdate={next=>{
+        {result&&(mode==='revision'?<Revision topics={result.topics}/>:<Responses client={client} result={result} mode={mode} onUpdate={next=>{
           setResult(next);
           setHistory(previous=>previous?.map(row=>row.id===next.id?next:row)??null);
         }}/>)}

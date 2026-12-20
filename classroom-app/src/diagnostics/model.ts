@@ -225,25 +225,25 @@ export function rulesToReview<T extends Stats>(topics:T[]) {
     b.incorrect-a.incorrect||(b.correct+b.incorrect)-(a.correct+a.incorrect));
 }
 
-export function revisionPackage(result:DiagnosticResult) {
-  const errors = result.units.filter(unit=>unit.status==='incorrect'||unit.status==='unanswered');
-  const affected = new Set(errors.map(unit=>unit.exerciseRef));
-  const exercises = (result.exercises??[]).filter(exercise=>affected.has(exercise.ref)&&exercise.prompt.trim());
-  const exerciseRefs = new Map(exercises.map((exercise,i)=>[exercise.ref,`e${i+1}`]));
-  const topicRefs = new Map((result.topics??[]).map((topic,i)=>[topic.id,`t${i+1}`]));
-  const display = (unit:ResultUnit,answer:string) => unit.options?answer.split(',').map(id=>unit.options?.find(option=>option.id===id)?.label??id).join(' / '):answer;
-  return {
-    schema:'profiprofit-diagnostic-revision',version:1,
-    testLanguage:result.language,
-    stats:result.stats,
-    exercises:exercises.map(({ref,prompt})=>({ref:exerciseRefs.get(ref),prompt})),
-    topics:(result.topics??[]).map(({id,title,rule,example,source,total,correct,incorrect,unanswered,manual})=>({
-      ref:topicRefs.get(id),title,rule,example,source,total,correct,incorrect,unanswered,manual,
-    })),
-    errors:errors.map(unit=>({
-      number:unit.number,status:unit.status,topicRefs:unit.topicIds.map(id=>topicRefs.get(id)),
-      prompt:unit.sentencePrompt??unit.prompt,accepted:unit.accepted.map(answer=>display(unit,answer)),
-      ...(unit.exerciseRef!==undefined&&exerciseRefs.has(unit.exerciseRef)?{exerciseRef:exerciseRefs.get(unit.exerciseRef)}:{}),
-    })),
-  };
+// Only emit labels from this catalog. Diagnostic titles and rule descriptions are authored text.
+const revisionRules = [
+  'Past simple','Past questions','Past negation','Past continuous','Past perfect',
+  'Present simple','Present continuous','Present perfect','Present perfect continuous',
+  'Future simple','Articles','Prepositions','Modal verbs','Conditionals','Passive voice','Reported speech',
+  'Polskie znaki','Spójniki przyczynowe','Czas przeszły w języku polskim','Czas przeszły',
+  'Przyimki kierunku do i na','Zgodność rodzaju przymiotnika','Narzędnik po interesować się',
+  'Polskie znaki diakrytyczne','Equivalent fractions','Rectangle area',
+  'Артикли','Предлоги','Прошедшее время','Настоящее время','Будущее время',
+];
+type RevisionTopic = Pick<TopicResult,'title'|'correct'|'incorrect'|'unanswered'>;
+const count = (n:number)=>Number.isSafeInteger(n)&&n>=0?n:0;
+
+export function revisionPackage(topics:RevisionTopic[]) {
+  return topics.map(({title,correct,incorrect,unanswered},index)=>{
+    const key=typeof title==='string'?title.trim().toLowerCase():'';
+    return {
+      topic:revisionRules.find(rule=>rule.toLowerCase()===key)??`Тема ${index+1}`,
+      correct:count(correct),incorrect:count(incorrect),unanswered:count(unanswered),
+    };
+  });
 }

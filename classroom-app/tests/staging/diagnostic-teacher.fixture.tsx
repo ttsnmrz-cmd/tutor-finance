@@ -33,7 +33,9 @@ const client={
     if(action==='save')return {data:{id:args.p_id,revision:1,package:args.p_payload.package},error:null};
     if(action==='assign'){check(args.p_payload.revision===1,'Assignment is pinned to the displayed revision');return {data:{id:'result'},error:null};}
     if(action==='history')return {data:[active,attempt,{...active,id:'other',title:'Second test'}],error:null};
-    if(action==='result')return {data:attempt,error:null};
+    if(action==='result')return {data:{...attempt,studentId:'private-id',accountId:'private-account',
+      topics:[{...topic,source:'https://example.org/?token=private',rule:'Jane Doe',example:'teacher@example.org'},
+        {...topic,id:'private-topic',title:'Jane Doe'}]},error:null};
     throw Error('Unexpected action '+action);
   },
 } as unknown as SupabaseClient;
@@ -128,12 +130,8 @@ try{
   check(!preview.open,'The technical preview is collapsed initially');
   preview.open=true;
   const revision=await until(()=>host.querySelector('textarea'));
-  check(revision.value.startsWith('{\n  "schema"'),'The JSON is formatted for editing');
-  check(!revision.value.includes('private fixture note'),'Private notes appear in revision export');
-  const exported=JSON.parse(revision.value);
-  check(exported.exercises.length===1&&exported.exercises[0].prompt===exercise.prompt,'The exercise prompt must appear once');
-  check(exported.errors.length===2&&exported.errors.every(entry=>entry.exerciseRef===exported.exercises[0].ref),'Both gaps must refer to the same context');
-  check(!revision.readOnly,'Preview must allow redaction');
+  check(revision.readOnly&&revision.value.includes(topic.title)&&revision.value.includes('Тема 2'),'Read-only summary with safe labels');
+  check(!/private|Jane Doe|teacher@example|poszła|przeczytał|https?:\/\//i.test(revision.value)&&!revision.value.includes(exercise.prompt),'Private data in preview');
   downloaded=undefined;
   URL.createObjectURL=(blob:Blob)=>{downloaded=blob;return createObjectURL(blob);};
   try{
@@ -142,7 +140,7 @@ try{
   const revisionBlob=downloaded as Blob|undefined;
   check(revisionBlob?.type==='text/markdown;charset=utf-8','Revision downloads a fresh Markdown guide, not importable diagnostic JSON');
   const request=await revisionBlob.text();
-  check(request.includes('Exchange v1 JSON Schema')&&request.includes('Valid reference lesson')&&request.includes('MANDATORY ProfiProfit exercise formatting')&&request.includes('⟦choice:a1⟧')&&request.includes('"format": "profiprofit-exchange"')&&request.includes(revision.value),'AI request contains schema, lesson example and edited evidence');
+  check(request===revision.value&&request.includes('kind="lesson"')&&request.includes('kind="exercises"'),'Markdown must match preview and support both imports');
   for(const key of ['ru','pl','en'] as const){
     setLanguage(key);
     await until(()=>host.querySelector('h3')?.textContent===t('diagnostic.progress'));

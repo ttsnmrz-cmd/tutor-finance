@@ -77,18 +77,16 @@ test('progress series only combines completed checks with the same stable scope 
   assert.deepEqual(topicTimeline(history).map(group=>group.points.map(point=>point.attemptId)),[['a','g'],['b'],['c'],['e']]);
 });
 
-test('revision export uses local topic references and excludes account data and learner answers',()=>{
-  const stats={correct:0,incorrect:1,unanswered:0,manual:0,total:1};
-  const value={
-    id:'private-attempt',studentId:'private-student',completedAt:'private-timestamp',language:'en',stats,
-    topics:[{...fixture('english').test.topics[0],...stats}],
-    units:[{id:'internal-unit',number:'1a',prompt:'Complete the sentence.',topicIds:['past'],status:'incorrect',
-      answer:'private answer',explanation:'private explanation',accepted:['a'],options:[{id:'a',label:'walked'}]}],
-  };
-  const revision=revisionPackage(value);
-  assert.deepEqual(revision.errors[0],{number:'1a',status:'incorrect',topicRefs:['t1'],prompt:'Complete the sentence.',accepted:['walked']});
-  assert.equal(revision.topics[0].ref,'t1');
-  assert.doesNotMatch(JSON.stringify(revision),/private|internal-unit/);
+test('revision export emits only catalog labels and numeric counts',()=>{
+  const counts={correct:1,incorrect:2,unanswered:3};
+  const privateFields={id:'student-124',accountId:'account-567',rule:'Jane Doe',source:'https://example.org/?token=PRIVATE',example:'teacher@example.org',answer:'private',notes:'private'};
+  assert.deepEqual(revisionPackage([
+    {...privateFields,...counts,title:'Past Simple'},
+    {...privateFields,...counts,title:'Past Simple — Jane Doe',correct:'teacher@example.org'},
+  ]),[
+    {topic:'Past simple',...counts},
+    {topic:'Тема 2',...counts,correct:0},
+  ]);
 });
 
  test('downloadable AI guide example passes the runtime validator and covers all kinds',()=>{
