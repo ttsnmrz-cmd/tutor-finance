@@ -169,6 +169,7 @@
       <label class="text-sm font-semibold">Имя преподавателя<div class="flex gap-2 mt-1"><input id="teacher-display-name" type="text" maxlength="80" placeholder="Например, Татьяна" class="soft-input min-w-0 flex-1 rounded-xl px-3 py-2" autocomplete="name"><button type="button" onclick="saveTeacherDisplayName()" class="primary-btn rounded-xl px-4 py-2 font-semibold">Сохранить</button></div><span class="block text-xs text-slate-500 font-normal mt-1">Это имя будет отображаться в приветствии на главной странице.</span></label>
       <label class="text-sm font-semibold">Часовой пояс преподавателя<select id="teacher-timezone-select" onchange="setTeacherTimezone(this.value)" class="soft-input mt-1 w-full rounded-xl px-3 py-2"><option value="Europe/Minsk">Минск</option><option value="Europe/Riga">Рига</option><option value="Europe/Warsaw">Варшава</option><option value="Europe/Vilnius">Вильнюс</option><option value="Europe/Berlin">Берлин</option><option value="Europe/London">Лондон</option><option value="America/New_York">Нью-Йорк</option><option value="America/Los_Angeles">Лос-Анджелес</option><option value="UTC">UTC</option></select></label>
       <label class="text-sm font-semibold"><span id="currency-label">Валюта</span><select id="currency-select" onchange="setCurrency(this.value)" class="soft-input mt-1 w-full rounded-xl px-3 py-2"><option value="BYN">BYN</option><option value="RUB">RUB</option><option value="USD">USD</option><option value="EUR">EUR</option><option value="PLN">PLN</option></select><span class="block text-xs text-slate-500 font-normal mt-1">Меняется только обозначение валюты, конвертации сумм нет.</span></label>
+      <label class="text-sm font-semibold">Длительность урока по умолчанию (мин)<input id="teacher-lesson-duration" type="number" min="15" max="90" step="5" required value="60" class="soft-input mt-1 w-full rounded-xl px-3 py-2"><span class="block text-xs font-normal text-slate-500 mt-1">Для новых уроков и пакетов для ИИ в этом браузере.</span></label>
     </div>
   </section>
   <section class="app-card rounded-3xl p-5 md:p-6 space-y-3">
@@ -216,11 +217,11 @@
 <script src="/legacy/js/config.p0-20261214.js?v=be321bc7b6e70176"></script>
 <script src="/legacy/js/payment-creation.p0-20261214.js?v=09b8aed507beb999"></script>
 <script src="/legacy/js/students.p0-20261214.js?v=f2cbde8e0d446df2"></script>
-<script src="/legacy/js/app.p0-20261214.js?v=4451432df7a9dbc6"></script>
-<script src="/legacy/js/lessons.js?v=719f7e6d0e60c106"></script>
+<script src="/legacy/js/app.p0-20261214.js?v=b91b0a1e8421107e"></script>
+<script src="/legacy/js/lessons.js?v=50a965393a32ab5f"></script>
 <script src="/legacy/js/calendar.js?v=b035c09c4773457b"></script>
 <script src="/legacy/js/calendar-live-entry.p0-20261214.js?v=9f1826c5efba7203"></script>
-<script src="/legacy/js/i18n.p0-20261214.js?v=7106584c81cda24a"></script>
+<script src="/legacy/js/i18n.p0-20261214.js?v=c1aee2015a336f0b"></script>
 <!-- pages-trigger: routed-app-fix-20261122 -->
 </body></html>
 
