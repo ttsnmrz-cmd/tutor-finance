@@ -137,6 +137,7 @@ try{
   check(kind.value==='exercises'&&amount.value==='5'&&amount.options.length===15,'Default exercise count and range');
   choose(kind,'lesson');
   await until(()=>amount.value==='60');
+  check(Array.from(amount.options).map(o=>o.value).join(',')==='15,20,25,30,35,40,45,50,55,60,65,70,75,80,85,90','Lesson duration range');
   choose(amount,'45');
   await until(()=>revision.value.includes('Длительность в минутах — 45.'));
   choose(kind,'exercises');

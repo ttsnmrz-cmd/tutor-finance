@@ -302,7 +302,7 @@ function lessonDurationKey(userId){
 function getTeacherLessonDuration(userId=window.currentUser?.id){
   if(userId)try{
     const minutes=Number(localStorage.getItem(lessonDurationKey(userId)));
-    if(Number.isSafeInteger(minutes)&&minutes>0)return minutes;
+    if(Number.isSafeInteger(minutes)&&minutes>0)return Math.min(90,Math.max(15,Math.round(minutes/5)*5));
   }catch{}
   return 60;
 }

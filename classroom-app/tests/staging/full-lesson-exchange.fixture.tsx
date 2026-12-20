@@ -70,7 +70,7 @@ try{
  await delay();
  assert(imports===1,'Import should save once');
  assert(saved!.blocks.length===19,'Expected 19 stored formats');
- assert(document.querySelector('[role=status]')?.textContent?.includes('skipped: 4'),'Summary should show skipped media');
+ assert(document.querySelector('dialog.pp-exchange-dialog > p[role=status]')?.textContent?.includes('skipped: 4'),'Summary should show skipped media');
  button('Close')!.click();
  await delay();
  root.render(<ImportDialog kind="exercises" plan={saved!} initialStage={saved!.stages.at(-1)!.id} onClose={()=>root.render(null)} onImport={async (exchange:Exchange,stage)=>{

@@ -40,9 +40,7 @@ function Revision({topics}:{topics:DiagnosticResult['topics']}) {
   const [count,setCount]=useState(5);
   const [minutes,setMinutes]=useState(defaultLessonDuration);
   const lesson=kind==='lesson';
-  const options=Array.from({length:lesson?36:15},(_,i)=>(i+1)*(lesson?5:1));
-  // Preserve a custom teacher preference outside the standard five-minute grid.
-  if(lesson&&!options.includes(minutes))options.push(minutes);
+  const options=Array.from({length:lesson?16:15},(_,i)=>lesson?15+i*5:i+1);
   const request=lesson
     ? `Подготовь целый урок для импорта в «Материалы» (kind="lesson"). Длительность в минутах — ${minutes}.`
     :kind==='exercises'
