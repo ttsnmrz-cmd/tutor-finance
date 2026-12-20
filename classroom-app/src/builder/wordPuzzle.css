@@ -24,6 +24,7 @@ html[data-theme=dark] .wp-game{--wp-purple:#d8baff;--wp-blue:#89e2ef}
 }
 .wp-game .wp-slot[aria-pressed=true],.wp-game button:focus-visible{outline:2px solid var(--filler-focus)!important;outline-offset:1px;z-index:1}
 .wp-word[data-won=true],.mb-fillers .wp-word[data-won=true]>*{color:var(--filler-success)!important}
+.mb-fillers .wp-game .wp-word[data-won=true] button.wp-slot:disabled{opacity:1!important;cursor:default!important}
 .wp-keys{display:grid;gap:5px;padding:3px}
 .wp-keys>div{gap:clamp(2px,1cqi,6px)}
 .mb-fillers .wp-game .wp-key{width:9%;height:clamp(38px,6dvh,50px);font-size:clamp(14px,4.7cqi,21px)!important}
