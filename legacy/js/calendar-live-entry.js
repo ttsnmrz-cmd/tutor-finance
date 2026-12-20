@@ -27,7 +27,7 @@ function launchCalendarMaterial(sessionId,materialId){
  sessionStorage.setItem('profiprofit:pending-live-material',JSON.stringify(detail));
  if(typeof closeLessonModal==='function')closeLessonModal();
  else document.getElementById('lesson-modal')?.classList.add('hidden');
- if(typeof switchTab==='function')switchTab('materials');
+ if(!modal()?.dataset.calendarId&&typeof switchTab==='function')switchTab('materials');
  window.dispatchEvent(new CustomEvent('profiprofit:open-live-material',{detail}));
 }
 function notifyCalendarEntry(en,ru,pl){
@@ -64,6 +64,7 @@ window.ppUpcomingLesson=function(materialId){
 };
 window.openCalendarLivePicker=async function(sessionId=null,shown=null){
  if(pending)return;
+ if(modal())modal().dataset.calendarId='';
  changingSession=typeof sessionId==='string'?sessionId:null;
  const id=shown?.id||document.getElementById('edit-id')?.value;
  if(!id&&!changingSession)return;
