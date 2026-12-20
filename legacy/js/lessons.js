@@ -133,7 +133,7 @@ function openNewLessonForDate(date,time='11:00'){
   document.getElementById('edit-id').value='';
   document.getElementById('calendar-live-open')?.classList.add('hidden');
   setLessonDate(date||selectedDate);
-  document.getElementById('edit-duration').value='60';
+  document.getElementById('edit-duration').value=String(getTeacherLessonDuration());
 
   setTime(time);
 

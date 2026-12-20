@@ -296,7 +296,27 @@ function translateHomeworkSettings(){
 window.addEventListener('profiprofit:language',translateHomeworkSettings);
 window.addEventListener('DOMContentLoaded',translateHomeworkSettings);
 
+function lessonDurationKey(userId){
+  return 'profiprofit:lesson-duration:'+userId;
+}
+function getTeacherLessonDuration(userId=window.currentUser?.id){
+  if(userId)try{
+    const minutes=Number(localStorage.getItem(lessonDurationKey(userId)));
+    if(Number.isSafeInteger(minutes)&&minutes>0)return minutes;
+  }catch{}
+  return 60;
+}
+const lessonDurationInput=document.getElementById('teacher-lesson-duration');
+lessonDurationInput?.addEventListener('change',()=>{
+  const userId=window.currentUser?.id;
+  if(userId&&lessonDurationInput.reportValidity()&&Number.isSafeInteger(lessonDurationInput.valueAsNumber)){
+    try{localStorage.setItem(lessonDurationKey(userId),String(lessonDurationInput.valueAsNumber));}catch{}
+  }
+  lessonDurationInput.value=String(getTeacherLessonDuration());
+});
+
 async function loadTeacherTimezone(userId){
+  if(lessonDurationInput)lessonDurationInput.value=String(getTeacherLessonDuration(userId));
   teacherTimezoneUserId=userId||null;
   let timezone='Europe/Minsk';
   const notice=document.getElementById('homework-tg');

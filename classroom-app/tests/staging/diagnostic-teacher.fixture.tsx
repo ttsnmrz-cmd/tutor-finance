@@ -136,12 +136,15 @@ try{
   const choose=(value:string)=>{kind.value=value;kind.dispatchEvent(new Event('change',{bubbles:true}));};
   choose('lesson');
   const amount=await until(()=>host.querySelector<HTMLInputElement>('.pp-diagnostic-revision input'));
+  check(amount.value==='60','Default lesson length');
   enter(amount,'45');
   await until(()=>revision.value.includes('Длительность в минутах — 45.'));
   choose('exercises');
+  await until(()=>amount.value==='5'&&revision.value.includes('Точное количество упражнений — 5.'));
+  enter(amount,'');
   await until(()=>amount.value===''&&revision.value.includes('Сначала спроси количество'));
-  enter(amount,'5');
-  await until(()=>revision.value.includes('Точное количество упражнений — 5.'));
+  enter(amount,'7');
+  await until(()=>revision.value.includes('Точное количество упражнений — 7.'));
   downloaded=undefined;
   URL.createObjectURL=(blob:Blob)=>{downloaded=blob;return createObjectURL(blob);};
   try{

@@ -1,5 +1,6 @@
 import {Fragment,useEffect,useRef,useState} from 'react';
 import type {SupabaseClient} from '@supabase/supabase-js';
+import {defaultLessonDuration} from '../planning/model';
 import {FormattedText} from '../builder/textFormatting';
 import {dateLocale,t,useLanguage} from '../i18n';
 import {gapCount,revisionPackage,rulesToReview,type AttemptSummary,type DiagnosticResult,type Grade,type ResultUnit,type Stats} from './model';
@@ -57,7 +58,10 @@ function Revision({topics}:{topics:DiagnosticResult['topics']}) {
   return <div className="pp-diagnostic-stack pp-diagnostic-revision">
     <div className="pp-diagnostic-fields">
       <label className="pp-diagnostic-field">{t('diagnostic.revisionKind')}
-        <select value={kind} onChange={event=>{setKind(event.target.value);setAmount('');}}>
+        <select value={kind} onChange={event=>{const next=event.target.value;
+          setKind(next);
+          setAmount(next==='lesson'?String(defaultLessonDuration()):next==='exercises'?'5':'');
+        }}>
           <option value="">{t('diagnostic.revisionAsk')}</option>
           <option value="lesson">{t('diagnostic.revisionLesson')}</option>
           <option value="exercises">{t('diagnostic.revisionExercises')}</option>
@@ -70,7 +74,7 @@ function Revision({topics}:{topics:DiagnosticResult['topics']}) {
       </label>}
     </div>
     {invalid&&<p role="alert">{t('diagnostic.revisionInvalid')}</p>}
-    <p>{t('diagnostic.revisionPrompt')}</p>
+    <p>{t(!kind?'diagnostic.revisionPrompt':amount&&!invalid?'diagnostic.revisionReady':'diagnostic.revisionAsk')}</p>
     <div className="pp-diagnostic-actions">
       <button type="button" disabled={invalid} onClick={()=>downloadDiagnostic(markdown,'profiprofit-ai-revision.md','text/markdown;charset=utf-8')}>{t('diagnostic.downloadAiGuide')}</button>
     </div>
