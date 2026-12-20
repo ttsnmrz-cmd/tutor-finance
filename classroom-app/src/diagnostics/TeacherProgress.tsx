@@ -36,14 +36,17 @@ const revisionGuide = exchangeGuide
   .replace('В уроке по умолчанию 60 минут.', '');
 
 function Revision({topics}:{topics:DiagnosticResult['topics']}) {
-  const [kind,setKind]=useState('');
-  const [amount,setAmount]=useState('');
-  const n=Number(amount);
-  const invalid=amount!==''&&(!Number.isSafeInteger(n)||n<1);
-  const request=kind==='lesson'
-    ? 'Подготовь целый урок для импорта в «Материалы» (kind="lesson"). '+(n>0&&!invalid?`Длительность в минутах — ${n}.`:'Сначала спроси длительность урока в минутах.')
+  const [kind,setKind]=useState('exercises');
+  const [count,setCount]=useState(5);
+  const [minutes,setMinutes]=useState(defaultLessonDuration);
+  const lesson=kind==='lesson';
+  const options=Array.from({length:lesson?36:15},(_,i)=>(i+1)*(lesson?5:1));
+  // Preserve a custom teacher preference outside the standard five-minute grid.
+  if(lesson&&!options.includes(minutes))options.push(minutes);
+  const request=lesson
+    ? `Подготовь целый урок для импорта в «Материалы» (kind="lesson"). Длительность в минутах — ${minutes}.`
     :kind==='exercises'
-    ? 'Подготовь отдельные упражнения для импорта в выбранную секцию существующего урока (kind="exercises"). '+(n>0&&!invalid?`Точное количество упражнений — ${n}.`:'Сначала спроси количество упражнений.')
+    ? `Подготовь отдельные упражнения для импорта в выбранную секцию существующего урока (kind="exercises"). Точное количество упражнений — ${count}.`
     : 'Сначала спроси, нужен ли целый урок (kind="lesson", импорт в «Материалы») или отдельные упражнения (kind="exercises", импорт в выбранную секцию существующего урока). Уточни длительность урока в минутах или количество упражнений.';
   const markdown = [
     '# Повторение после диагностики',
@@ -58,25 +61,22 @@ function Revision({topics}:{topics:DiagnosticResult['topics']}) {
   return <div className="pp-diagnostic-stack pp-diagnostic-revision">
     <div className="pp-diagnostic-fields">
       <label className="pp-diagnostic-field">{t('diagnostic.revisionKind')}
-        <select value={kind} onChange={event=>{const next=event.target.value;
-          setKind(next);
-          setAmount(next==='lesson'?String(defaultLessonDuration()):next==='exercises'?'5':'');
-        }}>
-          <option value="">{t('diagnostic.revisionAsk')}</option>
-          <option value="lesson">{t('diagnostic.revisionLesson')}</option>
+        <select value={kind} onChange={event=>setKind(event.target.value)}>
           <option value="exercises">{t('diagnostic.revisionExercises')}</option>
+          <option value="lesson">{t('diagnostic.revisionLesson')}</option>
+          <option value="">{t('diagnostic.revisionAsk')}</option>
         </select>
       </label>
       {kind&&<label className="pp-diagnostic-field">
-        {t(kind==='lesson'?'diagnostic.revisionMinutes':'diagnostic.revisionCount')}
-        <input type="number" min={1} step={1} inputMode="numeric" placeholder={t('diagnostic.revisionAsk')}
-          value={amount} aria-invalid={invalid} onChange={event=>setAmount(event.target.value)}/>
+        {t(lesson?'diagnostic.revisionMinutes':'diagnostic.revisionCount')}
+        <select value={lesson?minutes:count} onChange={event=>(lesson?setMinutes:setCount)(Number(event.target.value))}>
+          {options.map(value=><option key={value} value={value}>{value}</option>)}
+        </select>
       </label>}
     </div>
-    {invalid&&<p role="alert">{t('diagnostic.revisionInvalid')}</p>}
-    <p>{t(!kind?'diagnostic.revisionPrompt':amount&&!invalid?'diagnostic.revisionReady':'diagnostic.revisionAsk')}</p>
+    <p>{t(!kind?'diagnostic.revisionPrompt':lesson?'diagnostic.revisionImportLesson':'diagnostic.revisionImportExercises')}</p>
     <div className="pp-diagnostic-actions">
-      <button type="button" disabled={invalid} onClick={()=>downloadDiagnostic(markdown,'profiprofit-ai-revision.md','text/markdown;charset=utf-8')}>{t('diagnostic.downloadAiGuide')}</button>
+      <button type="button" onClick={()=>downloadDiagnostic(markdown,'profiprofit-ai-revision.md','text/markdown;charset=utf-8')}>{t('diagnostic.downloadAiGuide')}</button>
     </div>
     <details className="pp-diagnostic-revision-preview">
       <summary>{t('diagnostic.revisionPreview')}</summary>
@@ -277,7 +277,7 @@ export function TeacherProgress({client,studentId}:{client:SupabaseClient;studen
         </article>
       </li>;
     })}</ul>}
-    {selection&&<dialog className="pp-diagnostic-dialog" ref={dialog} aria-labelledby="pp-diagnostic-dialog-title"
+    {selection&&<dialog className="pp-diagnostic-dialog" style={mode==='revision'?{width:'min(480px, 94vw)'}:undefined} ref={dialog} aria-labelledby="pp-diagnostic-dialog-title"
       onCancel={event=>{event.preventDefault();close();}}>
       <div className="pp-diagnostic-stack">
         <header className="pp-diagnostic-dialog-heading">
