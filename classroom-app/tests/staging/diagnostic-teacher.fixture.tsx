@@ -132,6 +132,16 @@ try{
   const revision=await until(()=>host.querySelector('textarea'));
   check(revision.readOnly&&revision.value.includes(topic.title)&&revision.value.includes('Тема 2'),'Read-only summary with safe labels');
   check(!/private|Jane Doe|teacher@example|poszła|przeczytał|https?:\/\//i.test(revision.value)&&!revision.value.includes(exercise.prompt),'Private data in preview');
+  const kind=host.querySelector<HTMLSelectElement>('.pp-diagnostic-revision select')!;
+  const choose=(value:string)=>{kind.value=value;kind.dispatchEvent(new Event('change',{bubbles:true}));};
+  choose('lesson');
+  const amount=await until(()=>host.querySelector<HTMLInputElement>('.pp-diagnostic-revision input'));
+  enter(amount,'45');
+  await until(()=>revision.value.includes('Длительность в минутах — 45.'));
+  choose('exercises');
+  await until(()=>amount.value===''&&revision.value.includes('Сначала спроси количество'));
+  enter(amount,'5');
+  await until(()=>revision.value.includes('Точное количество упражнений — 5.'));
   downloaded=undefined;
   URL.createObjectURL=(blob:Blob)=>{downloaded=blob;return createObjectURL(blob);};
   try{

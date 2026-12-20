@@ -35,9 +35,19 @@ const revisionGuide = exchangeGuide
   .replace('В уроке по умолчанию 60 минут.', '');
 
 function Revision({topics}:{topics:DiagnosticResult['topics']}) {
+  const [kind,setKind]=useState('');
+  const [amount,setAmount]=useState('');
+  const n=Number(amount);
+  const invalid=amount!==''&&(!Number.isSafeInteger(n)||n<1);
+  const request=kind==='lesson'
+    ? 'Подготовь целый урок для импорта в «Материалы» (kind="lesson"). '+(n>0&&!invalid?`Длительность в минутах — ${n}.`:'Сначала спроси длительность урока в минутах.')
+    :kind==='exercises'
+    ? 'Подготовь отдельные упражнения для импорта в выбранную секцию существующего урока (kind="exercises"). '+(n>0&&!invalid?`Точное количество упражнений — ${n}.`:'Сначала спроси количество упражнений.')
+    : 'Сначала спроси, нужен ли целый урок (kind="lesson", импорт в «Материалы») или отдельные упражнения (kind="exercises", импорт в выбранную секцию существующего урока). Уточни длительность урока в минутах или количество упражнений.';
   const markdown = [
     '# Повторение после диагностики',
-    'Сначала уточни недостающие параметры. Какой вариант нужен преподавателю? Для целого урока (kind="lesson", импорт в «Материалы») нужна длительность в минутах. Для отдельных упражнений (kind="exercises", импорт в выбранную секцию существующего урока) нужно количество упражнений. Не выбирай значения по умолчанию. До уточнения не создавай JSON.',
+    request,
+    'Если параметры не указаны в пакете или сообщении преподавателя, уточни их до генерации JSON. Не выбирай значения по умолчанию.',
     'Создай новые задания по темам с ошибками, не копируй тест. Пропуск сам по себе не доказывает пробел. Если тема с ошибками обозначена только номером, уточни название правила. Если ошибок или данных по темам нет, спроси, что повторить.',
     '## Итоги по темам',
     'correct — верно, incorrect — неверно, unanswered — пропущено.',
@@ -45,9 +55,24 @@ function Revision({topics}:{topics:DiagnosticResult['topics']}) {
     revisionGuide.trim(),
   ].join('\n\n');
   return <div className="pp-diagnostic-stack pp-diagnostic-revision">
+    <div className="pp-diagnostic-fields">
+      <label className="pp-diagnostic-field">{t('diagnostic.revisionKind')}
+        <select value={kind} onChange={event=>{setKind(event.target.value);setAmount('');}}>
+          <option value="">{t('diagnostic.revisionAsk')}</option>
+          <option value="lesson">{t('diagnostic.revisionLesson')}</option>
+          <option value="exercises">{t('diagnostic.revisionExercises')}</option>
+        </select>
+      </label>
+      {kind&&<label className="pp-diagnostic-field">
+        {t(kind==='lesson'?'diagnostic.revisionMinutes':'diagnostic.revisionCount')}
+        <input type="number" min={1} step={1} inputMode="numeric" placeholder={t('diagnostic.revisionAsk')}
+          value={amount} aria-invalid={invalid} onChange={event=>setAmount(event.target.value)}/>
+      </label>}
+    </div>
+    {invalid&&<p role="alert">{t('diagnostic.revisionInvalid')}</p>}
     <p>{t('diagnostic.revisionPrompt')}</p>
     <div className="pp-diagnostic-actions">
-      <button type="button" onClick={()=>downloadDiagnostic(markdown,'profiprofit-ai-revision.md','text/markdown;charset=utf-8')}>{t('diagnostic.downloadAiGuide')}</button>
+      <button type="button" disabled={invalid} onClick={()=>downloadDiagnostic(markdown,'profiprofit-ai-revision.md','text/markdown;charset=utf-8')}>{t('diagnostic.downloadAiGuide')}</button>
     </div>
     <details className="pp-diagnostic-revision-preview">
       <summary>{t('diagnostic.revisionPreview')}</summary>
