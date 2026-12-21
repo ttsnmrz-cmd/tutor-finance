@@ -556,3 +556,12 @@ test('existing stale link is repaired without reupload; ambiguous requests stay 
  assert.deepEqual(result.items,block.items);
  }
  });
+
+test('Validate identifies the exercise and rejects invalid role and scope without repair',()=>{
+ const block={...JSON.parse(raw).plan.blocks[0],title:'Memory: Mood & Gaming Check-In',role:'practice',scope:'lesson'};
+ const file=changes=>JSON.stringify({format:'profiprofit-exchange',version:1,kind:'exercises',blocks:[block,{...block,id:'second',...changes}]});
+ assert.throws(()=>parseExchange(file({role:'warm_up'}),'ru'),/Упражнение 2 · Memory: Mood & Gaming Check-In → role: warm_up недопустимо\. Для разминки используй practice\. .*presentation, practice, assessment/);
+ assert.throws(()=>parseExchange(file({scope:'class'}),'en'),/Exercise 2 · Memory: Mood & Gaming Check-In → scope: class .*lesson, homework, reserve/);
+ assert.throws(()=>parseExchange(file({scope:null,title:''}),'ru'),/Упражнение 2 → scope: null .*lesson, homework, reserve/);
+ assert.deepEqual(parseExchange(file({})),JSON.parse(file({})));
+});
