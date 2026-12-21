@@ -4,6 +4,9 @@ window.ppTeacherRules = (() => {
   const field = document.getElementById('teacher-ai-rules');
   const save = document.getElementById('teacher-ai-save');
   const status = document.getElementById('teacher-ai-status');
+  const preview = document.getElementById('teacher-ai-preview');
+  const example = document.getElementById('teacher-ai-example');
+  const insert = document.getElementById('teacher-ai-insert');
   let owner = null;
   const key = id => 'profiprofit:ai-rules:' + id;
   function translate(){
@@ -12,6 +15,7 @@ window.ppTeacherRules = (() => {
     });
   }
   function load(id){
+    preview.open = false;
     owner = id || null;
     status.textContent = '';
     field.value = '';
@@ -20,6 +24,17 @@ window.ppTeacherRules = (() => {
     try{field.value = localStorage.getItem(key(owner)) || '';}
     catch{status.textContent = window.ppSharedMessage?.('importAI.storageError');}
   }
+  insert.addEventListener('click', () => {
+    if(!owner || window.currentUser?.id !== owner){load(null);return;}
+    const text = example.textContent;
+    if(!field.value.includes(text)){
+      const separator = field.value && !field.value.endsWith('\n') ? '\n' : '';
+      field.value += separator + text;
+      status.textContent = '';
+    }
+    preview.open = false;
+    field.focus();
+  });
   field.addEventListener('input', () => {status.textContent = '';});
   save.addEventListener('click', () => {
     if(!owner || window.currentUser?.id !== owner){load(null);return;}

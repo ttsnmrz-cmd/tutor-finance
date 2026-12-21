@@ -1,5 +1,8 @@
 {
   "importAI.description": "Opisz, jak AI ma tworzyć lekcje i ćwiczenia. Zasady są automatycznie dodawane do pobranego pliku i skopiowanego tekstu. Link prowadzi tylko do ogólnej instrukcji. Zasady są zapisane w tej przeglądarce. Aby je wyłączyć, wyczyść pole i zapisz. Nie podawaj danych uczniów.",
+  "importAI.showExample": "Pokaż przykład",
+  "importAI.insertExample": "Wstaw przykład",
+  "importAI.example": "Zacznij Teacher Notes od krótkiego zdania, które mogę powiedzieć uczniowi na głos. Nie powtarzaj tytułu zadania ani odpowiedzi dostępnych przez Hint.\nZapisz polecenie do ćwiczenia pogrubioną czcionką. Pierwsze zadanie zacznij w następnym wierszu, bez pustej linii.\nRozmieść Vocabulary List w czterech kolumnach, jeśli pozwala na to szerokość ekranu.",
   "importAI.rules": "Moje zasady dla AI",
   "importAI.saved": "Zapisano zasady",
   "importAI.storageError": "Pamięć przeglądarki jest niedostępna. Sprawdź ustawienia przeglądarki.",
