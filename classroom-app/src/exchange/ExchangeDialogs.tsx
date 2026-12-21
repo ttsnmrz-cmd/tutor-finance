@@ -11,19 +11,26 @@ import {AIInstructions} from './AIInstructions';
 
 export const exchangeText=(en:string,ru:string)=>getLanguage()==='ru'?ru:en;
 
-type ImportFailure={phase:'validation'|'kind'|'read'|'save'|'close';message:string};
+type ImportFailure={phase:'kind';fileKind:Exchange['kind']}|{phase:'validation'|'read'|'save'|'close';message:string};
 function ImportError({failure}:{failure:ImportFailure}){
  useLanguage();
  const [copyState,setCopyState]=useState<'idle'|'copied'|'manual'>('idle');
+ if(failure.phase==='kind'){
+  const lesson=failure.fileKind==='lesson';
+  return <div className="pp-import-error"><div role="alert">
+   <strong>{t(lesson?'exchange.importError.lessonFile':'exchange.importError.exercisesFile')}</strong>
+   <p>{t(lesson?'exchange.importError.lessonAction':'exchange.importError.exercisesAction')}</p>
+  </div></div>;
+ }
  const {phase,message}=failure;
  const limit=message===PACKAGE_LIMIT_MESSAGE;
  const privateData=message==='Exchange contains private or unsupported fields'||message==='Replace temporary signed links with portable media';
  const repair=phase==='validation'&&!limit&&!privateData;
  const title=repair?(message.endsWith(': media request does not match the exercise')?t('exchange.importError.mediaMismatch'):message==='Invalid JSON'?t('exchange.importError.invalidJson'):t('exchange.importError.title')):undefined;
- const hint=phase==='kind'?t('exchange.importError.wrongKind'):limit?t('exchange.importError.packageLimit'):privateData?t('exchange.importError.privateFields'):repair?t('exchange.importError.repairHint'):phase==='read'?t('exchange.importError.readFailure'):phase==='save'?t('exchange.importError.saveFailure'):t('exchange.importError.closeFailure');
+ const hint=limit?t('exchange.importError.packageLimit'):privateData?t('exchange.importError.privateFields'):repair?t('exchange.importError.repairHint'):phase==='read'?t('exchange.importError.readFailure'):phase==='save'?t('exchange.importError.saveFailure'):t('exchange.importError.closeFailure');
  const prompt=t('exchange.importError.repairPrompt')+'\n\n'+t('exchange.importError.technical')+': '+message;
  async function copy(){try{await navigator.clipboard.writeText(prompt);setCopyState('copied');}catch{setCopyState('manual');}}
- return <div className="pp-import-error"><div role="alert">{title&&<strong>{title}</strong>}<p>{hint}</p>{phase!=='kind'&&<small className="pp-import-diagnostic">{message}</small>}</div>{repair&&<div className="pp-import-error-actions"><button type="button" onClick={()=>void copy()}><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></svg>{t('exchange.importError.copy')}</button>{copyState==='copied'&&<small role="status">{t('exchange.importError.copied')}</small>}</div>}{repair&&copyState==='manual'&&<label>{t('exchange.importError.manualCopy')}<textarea readOnly rows={4} value={prompt} onFocus={event=>event.currentTarget.select()}/></label>}</div>;
+ return <div className="pp-import-error"><div role="alert">{title&&<strong>{title}</strong>}<p>{hint}</p><small className="pp-import-diagnostic">{message}</small></div>{repair&&<div className="pp-import-error-actions"><button type="button" onClick={()=>void copy()}><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></svg>{t('exchange.importError.copy')}</button>{copyState==='copied'&&<small role="status">{t('exchange.importError.copied')}</small>}</div>}{repair&&copyState==='manual'&&<label>{t('exchange.importError.manualCopy')}<textarea readOnly rows={4} value={prompt} onFocus={event=>event.currentTarget.select()}/></label>}</div>;
 }
 
 function ImportStep({number,children}:{number:number;children:import('react').ReactNode}){return <h3 className="pp-import-step" data-import-step={number}><span>{number}</span>{children}</h3>;}
@@ -81,7 +88,7 @@ export function ImportDialog({kind,plan,initialStage,onClose,onImport}:Props){
   setError(undefined);
   try{
    const next=parseExchange(text,locale);
-   if(next.kind!==kind){setError({phase:'kind',message:'Wrong import kind'});return;}
+   if(next.kind!==kind){setError({phase:'kind',fileKind:next.kind});return;}
    setValue(next);
   }catch(error){setError({phase:'validation',message:(error as Error).message});}
  }
@@ -141,11 +148,12 @@ export function ImportDialog({kind,plan,initialStage,onClose,onImport}:Props){
    <label>{exchangeText('Or paste JSON','Или вставьте JSON')}<textarea value={text} rows={5} onChange={event=>{setText(event.target.value);setValue(undefined);setChooseLater(false);setError(undefined);}}/></label>
    <ImportStep number={2}>{steps[1]}</ImportStep>
    <button type="button" className="pp-import-validate" onClick={check} disabled={!text.trim()}>{exchangeText('Validate','Проверить')}</button>
+   {error?.phase==='kind'&&<ImportError failure={error}/>}
    {value&&<div className="pp-import-validation-result" role="status"><div className="pp-import-validated"><strong>✓ {validatedLabel}</strong><span>{exchangeText('Exercises checked: ','Проверено упражнений: ')}{blocks.length}</span></div>{missingCount>0?<span className="pp-import-missing">{missingLabel}: {missingCount}</span>:<small>{mediaReady}</small>}</div>}
    {value&&blocks.some(block=>warningsFor(block).length>0)&&<ul className="pp-import-warnings">{blocks.flatMap(block=>warningsFor(block).map((warning,index)=><li key={block.id+index}><strong>{block.title||block.type}</strong><span>{warning}</span></li>))}</ul>}
    {showMedia&&<>
    <ImportStep number={3}>{steps[2]}</ImportStep>
-   {!value&&<small className="pp-import-hint">{mediaHint}</small>}
+   {!value&&error?.phase!=='kind'&&<small className="pp-import-hint">{mediaHint}</small>}
    {requests.map(({key,request})=><div key={key} className="pp-exchange-request">
     <strong>{request.name}{(blockFile(key)&&!files[key])?exchangeText(' · Included in package',' · В пакете'):''}</strong>
     {request.source&&<small>{Object.values(request.source).join(' · ')}</small>}
@@ -170,7 +178,7 @@ export function ImportDialog({kind,plan,initialStage,onClose,onImport}:Props){
     </>}
    </div>}
   </fieldset>}
-  {error&&<ImportError key={error.phase+':'+error.message} failure={error}/>}
+  {error&&error.phase!=='kind'&&<ImportError key={error.phase+':'+error.message} failure={error}/>}
   {progress&&<p role="status">{progress}</p>}
   {report&&<p role="status">{report}</p>}
   <footer className="mb-dialog-actions">

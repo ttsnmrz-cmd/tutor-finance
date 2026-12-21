@@ -52,7 +52,7 @@ try{
  button('Copy error for ChatGPT')!.click();await delay();assert(clipboard.includes('Please correct and regenerate')&&clipboard.includes(mediaDiagnostic)&&!clipboard.includes(JSON.stringify(bad)),'Copy should contain repair request and diagnostic only');
  Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async()=>{throw Error('denied');}}});button('Copy error for ChatGPT')!.click();await delay();assert(document.querySelector<HTMLTextAreaElement>('.pp-import-error textarea')?.value===clipboard,'Copy fallback must provide the same diagnostic text');
  if(clipboardDescriptor)Object.defineProperty(navigator,'clipboard',clipboardDescriptor);else Reflect.deleteProperty(navigator,'clipboard');
- await fill({...example,kind:'exercises',blocks:example.plan.blocks,plan:undefined});assert(document.querySelector('[role=alert]')?.textContent?.includes('Choose the import option')&&!button('Copy error for ChatGPT'),'Wrong import kind needs local remedy');
+ await fill({...example,kind:'exercises',blocks:example.plan.blocks,plan:undefined});assert(document.querySelector('[role=alert]')?.textContent?.includes('Open the destination lesson, choose Import exercises')&&!button('Copy error for ChatGPT'),'Wrong import kind needs local remedy');
  await fill(example);
  assert(stepOrder()==='1,2,3,4'&&document.querySelector('.pp-import-validation-result')&&document.querySelector('.pp-import-missing'),'missing media must keep four steps and show validation summary');
  assert(!document.querySelector('.pp-import-error'),'A corrected file must clear the old error');
@@ -79,6 +79,9 @@ try{
   saved=appendExercises(saved,stage,exchange.blocks);
  }}/>);
  await delay();
+ await fill(example);
+ const mismatch=document.querySelector('.pp-import-validate + .pp-import-error [role=alert]');
+ assert(button('Import')?.disabled&&mismatch?.textContent?.includes('full lesson as an exercise')&&mismatch.textContent.includes('kind: "exercises"')&&mismatch.textContent.includes('Materials → Import')&&!document.querySelector('.pp-import-hint'),'Lesson file must explain the correct entry point directly under Validate');
  await fill({format:example.format,version:example.version,kind:'exercises',blocks:example.plan.blocks.slice(0,2)});
  assert(stepOrder()==='1,2,3'&&!document.querySelector('.pp-exchange-request')&&document.querySelector('.pp-import-validation-result'),'no missing media must omit attachment step and renumber import');
  button('Import')!.click();
