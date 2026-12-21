@@ -34,3 +34,9 @@
 - Calendar → Go to lesson: first resolve the actual linked session and persisted calendar status. Completed snapshot opens directly without material picker or library queries; use session ID only, never fall back to editable source. If calendar was auto-completed while a snapshot is still active, resume that snapshot. Completed entries without a usable snapshot show a message and never start or change a session. No schema or finance changes.
 - Shared calendar/homework material picker: amber open/closed folder icon synchronized with expansion and search, no redundant chevron or spacer; align material icons. Keyboard semantics and aria-expanded retained.
 - Teacher weekly grid cards show time, student/group name and price/status on three rows, compact for short lessons. Muted time, subdued completed cards, today column/header highlight in teacher timezone. Hidden optional source icon slot for future verified Google sync. No new status or finance logic.
+
+### Контекст следующего урока
+
+В Lesson Feedback кнопка ⓘ объясняет, как подготовить контекст. По запросу преподавателя [функция чтения](../../legacy/supabase/drafts/lesson_feedback_context.sql) проверяет владельца и доступность отзыва и возвращает снимок последней завершённой сессии или привязанную сохранённую версию. Без снимка и версии доступен только отзыв с заметками.
+
+В редактируемом предпросмотре сначала идут результат занятия, Live Notes и текущий комментарий. За ними следует JSON материала, включая резерв и домашнее задание. Преподаватель сам указывает в комментарии, что пройдено. Прогресс ученика не запрашивается. JSON предназначен для контекста, а не для обратного импорта. Служебные ссылки, идентификаторы и вложения исключаются. Проверьте личные данные в авторском тексте перед нажатием «Скопировать всё». Правки предпросмотра не сохраняются в отзыве или материале. Запросов к ИИ нет. [Карточка](https://trello.com/c/vvLC3hCt).
