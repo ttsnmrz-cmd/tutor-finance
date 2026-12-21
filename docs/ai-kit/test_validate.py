@@ -51,3 +51,15 @@ errors,pending=check(pictures,'exercises')
 assert not errors and len(pending)==3,(errors,pending)
 print('PASS text to picture matching')
 rejected('missing matching picture',pictures,lambda d:d['blocks'][0]['mediaRequests'].pop())
+
+# Reserve keeps its authored position; multiple blocks can share a section.
+reserve_lesson=copy.deepcopy(lesson)
+plan=reserve_lesson['plan']
+regular=[b for b in plan['blocks'] if b['scope']=='lesson']
+assert len({b['stage'] for b in regular})>=2
+other=next(b for b in regular if b['stage']!=regular[0]['stage'])
+for i,anchor in enumerate([regular[0],regular[0],other]):
+    b=copy.deepcopy(anchor)
+    b.update(id=f'reserve-placement-{i}',scope='reserve',hiddenFromStudent=True,reserveForLesson=True)
+    plan['blocks'].insert(plan['blocks'].index(anchor)+1,b)
+e,_=check(reserve_lesson,'lesson');assert not e,e;print('PASS multiple reserve blocks across sections')
