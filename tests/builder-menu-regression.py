@@ -30,6 +30,23 @@ with sync_playwright() as pw:
         page.set_content(f'<html data-theme="{theme}"><body>{fixture}</body></html>')
         for path in ['legacy/css/design-system.css','legacy/classroom-assets/classroom.css']:
             page.add_style_tag(path=path)
+        page.add_style_tag(content=':root{--pp-classroom-surface:rgba(255,255,255,.7);--pp-classroom-blur:blur(4px)}')
+        expected = 'rgb(255, 255, 255)' if theme == 'light' else 'rgb(48, 40, 59)'
+        assert page.locator('aside').evaluate('el=>getComputedStyle(el).backgroundColor') == expected
+        assert page.locator('aside').evaluate('el=>getComputedStyle(el).backdropFilter') == 'none'
+        assert page.evaluate("""()=>{
+          const host=document.createElement('div');
+          host.className='ml-preview';
+          host.innerHTML='<div class="ml-list-panel">List</div>';
+          document.body.append(host);
+          const list=host.firstChild;
+          const measure=()=>[list.getBoundingClientRect().top,list.offsetWidth,document.documentElement.scrollHeight].join();
+          const before=measure();
+          list.insertAdjacentHTML('beforebegin','<p role="status" class="ml-link-notice">Ссылка скопирована</p>');
+          const stable=measure()===before && getComputedStyle(host.firstChild).position==='fixed';
+          host.remove();
+          return stable;
+        }""")
         assert page.locator('aside > :visible').count() == 3
         assert page.locator('.mb-preview-text span').evaluate('el=>getComputedStyle(el).fontWeight') == '700'
         assert page.locator('[role=alert]').evaluate('el=>getComputedStyle(el).backgroundColor') != 'rgba(0, 0, 0, 0)'
