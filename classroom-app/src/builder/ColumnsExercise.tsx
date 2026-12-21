@@ -1,9 +1,10 @@
+import {exerciseShuffle} from './exerciseShuffle';
 import {useDragFeedback} from './dragFeedback';
 import {AuthorHelp} from './AuthorHelp';
 import {useHomeworkGrade} from './homeworkGrading';
 import {ExerciseResetButton} from './ExerciseResetButton';
 import {isFreeColumns,setFreeColumnMode} from './choiceData';
-import {useLiveAnswer,seededShuffle,useShuffleSeed,useAnswerIntent,useCheckedUnit} from './liveAnswers';
+import {useLiveAnswer,useShuffleSeed,useAnswerIntent,useCheckedUnit} from './liveAnswers';
 import {useMemo,useRef,useState} from 'react';
 import {spreadColumnGroups} from './columnShuffle';
 import type {Block,Item} from '../planning/model';
@@ -57,9 +58,9 @@ export function ColumnsPreview({block,teacherHints=false}:{block:Block;teacherHi
  const seed=useShuffleSeed(block.id);
  const localKeys=words.every(w=>columns.some(c=>c.id===w.expected));
  // Keep protected homework/review ordering independent of the hidden answer key.
- const ordinary=free||!localKeys||seed.startsWith('homework:');
+ const ordinary=free||!localKeys;
  const order=useMemo(()=>{
-  const shuffled=seededShuffle((block.items as Word[]).filter(w=>w.prompt.trim()),seed);
+  const shuffled=exerciseShuffle((block.items as Word[]).filter(w=>w.prompt.trim()),seed);
   return (ordinary?shuffled:spreadColumnGroups(shuffled,w=>w.expected??'')).map(w=>w.columnWordId);
  },[block.items,seed,ordinary]);
  const [answers,setAnswers]=useLiveAnswer<Record<string,string>>(block.id+':answers',{}),[selected,setSelected]=useLiveAnswer<string|null>(block.id+':selected',null),[checked,setChecked]=useLiveAnswer(block.id+':checked',false),nonce=useRef(crypto.randomUUID());
