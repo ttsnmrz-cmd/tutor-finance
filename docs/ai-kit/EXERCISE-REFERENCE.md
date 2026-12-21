@@ -9,7 +9,7 @@
 | Multiple Choice | questions | single | items: prompt, options, choiceAnswerIndices; при одном ключе также choiceAnswerIndex и expected |
 | Inline Choice | text | inline | content с маркерами, items: inlineChoiceId, prompt, options, choiceAnswerIndex, expected |
 | Gap Fill (Text) | gaps | — | content с ____, items: prompt="", expected |
-| Type the Missing Word | gaps | typed | то же + gapSize=short/long/multiline |
+| Type the Missing Word | gaps | typed | то же; gapSize=short/long/multiline в item |
 | Ordering | ranking | — | items: prompt в правильном порядке |
 | Free Ordering | ranking | — | freeOrdering=true; items: prompt, без ключа |
 | Build a Sentence | ranking | sentence | items: sentenceId, prompt, expected, options, sentenceTiles[] |
@@ -30,7 +30,7 @@ Reserve — флаг блока, не секция: три поля обязат
 ## Ключи и маркеры
 - Inline Choice. Каждому ⟦choice:a1⟧ в content соответствует один item в том же порядке. ID уникальны, только [a-f0-9-]+. expected=prompt=options[choiceAnswerIndex].
 - Multiple Choice. Индексы от нуля, минимум два разных варианта. Один ключ — choiceAnswerIndices=[i], choiceAnswerIndex=i, expected=options[i]. Несколько — только choiceAnswerIndices и инструкция выбрать все подходящие.
-- Оба вида gaps. Ровно один ____ на каждый ответ в порядке items. prompt="", без options. Банк формируется из ключей.
+- Gaps: ровно четыре подчёркивания (`____`) на ответ, по порядку items; prompt="", без options. Банк из ключей. Для typed: `{"prompt":"","expected":"bake","gapSize":"short"}`. `gapSize` только в item, не в блоке.
 - Build a Sentence: sentenceTiles — массив из ≥2 объектов {"id":"t1","parts":["get","up"]} в порядке ответа. Не используй массив строк, объект {"parts":...} вместо массива или ключ text. options — по одной строке на плитку (parts через пробел); prompt = expected = весь ответ. Плитки перемешивает платформа. Для Build an answer вопрос только в sentenceHint. В content не раскрывай ответ. Build a Word: expected — одно слово.
 - Ordering: не перемешивай исходные элементы, ключом служит их порядок. Free Ordering не оценивается. В обоих вариантах Ordering минимум два элемента. Для сортировки нужны минимум две колонки. Для Columns не вставляй название колонки вместо ID в expected.
 - Bingo. В game задай kind="bingo", size=3, mode="words", goal="line", listenOnly=true. pairs — от 9 до 100 пар вида ["coffee",""] с уникальными словами. Для size 4 или 5 нужно минимум size² слов. Допустимы goal="full", mode="pictures" с заполненными вторыми значениями.
