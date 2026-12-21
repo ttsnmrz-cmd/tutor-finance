@@ -22,6 +22,8 @@ export async function checkStaticSvg(blob:Blob,parse:(xml:string)=>XmlNode){
   if(node.nodeType===3||node.nodeType===8)return;
   if(depth>100||node.nodeType!==1||node.namespaceURI!==ns||!tags.has(node.nodeName))throw Error('Invalid SVG');
   for(const {name,value} of Array.from(node.attributes||[])){
+   // Exporters attach inert metadata to static SVG elements.
+   if(/^data-[a-zA-Z0-9_.-]+$/.test(name))continue;
    if(attrs.has(name)||name==='xmlns'&&value===ns||name==='xmlns:xlink'&&value==='http://www.w3.org/1999/xlink')continue;
    if(presentation.has(name)&&safeValue(value.trim()))continue;
    if(name==='style'&&value.split(';').every(rule=>{

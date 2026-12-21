@@ -17,12 +17,12 @@ async function run(){
   functions:{invoke:async(_, {body})=>({data:{signedUrl:URL.createObjectURL(files.get(body.path)!)}})}
  } as any);
  const svg=(content:string)=>new File([content],'map.svg',{type:'image/svg+xml'});
- const wrap=(inner:string)=>`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 40">${inner}</svg>`;
- for(const bad of ['<script/>','<g onload="x"/>','<foreignObject/>','<animate/>','<use href="#x"/>','<image href="https://invalid"/>','<style/>','<path fill="url(https://invalid)"/>','<path style="fill:url(data:x)"/>','<g>']){
+ const wrap=(inner:string)=>`<svg data-d-component="svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 40">${inner}</svg>`;
+ for(const bad of ['<script/>','<g data-d-component="svg" onload="x"/>','<foreignObject/>','<animate/>','<use href="#x"/>','<image href="https://invalid"/>','<style/>','<path fill="url(https://invalid)"/>','<path style="fill:url(data:x)"/>','<g>']){
   if(await validateLocalImage(svg(wrap(bad))).then(()=>true,()=>false))throw Error(bad);
  }
  if(await validateLocalImage(svg(wrap(' '.repeat(10*1024*1024)))).then(()=>true,()=>false))throw Error('size limit');
- const source=wrap('<path fill="#123456" d="M0 0H80V40H0Z"/>');
+ const source=wrap('<path data-d-component="path" fill="#123456" d="M0 0H80V40H0Z"/>');
  const image=await uploadClassroomImage(svg(source));
  const html=sanitizeHtml(`<span data-mec-image="${image.id}" data-storage-path="${image.storagePath}"></span>`);
  if(!html.includes('.svg'))throw Error('inline path');
