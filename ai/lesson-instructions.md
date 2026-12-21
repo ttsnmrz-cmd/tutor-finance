@@ -5,20 +5,21 @@
 ## Выбери формат по запросу
 
 - Одно упражнение, набор, «все 19 вариантов», резерв и домашняя работа → kind="exercises". Для одного упражнения оставь один блок. В корне только format, version, kind и blocks. В каждом блоке objectives=[].
-- Обычные упражнения имеют scope="lesson". Для резерва одновременно задай scope="reserve", hiddenFromStudent=true, reserveForLesson=true. Для домашки используй scope="homework" без teacherNote и флагов резерва или скрытия.
+- Обычное задание: scope="lesson". Домашка: scope="homework", без teacherNote и флагов скрытия.
+- **Резерв** — задание на случай, если есть время. Это отметка ⋯ → «Резерв», не секция и не часть названия. Оставляй на месте: несколько таких блоков допустимы в любой секции, кроме Homework. Каждый блок: `scope="reserve"`, `hiddenFromStudent=true`, `reserveForLesson=true`. Ученик увидит его после открытия преподавателем.
 - Урок с планом → kind="lesson". В корне только format, version, kind и plan. Если нужна ещё и домашка, создай её отдельным файлом. Не переспрашивай, когда формат следует из запроса.
 
 **Не путай поля.** Для `kind="exercises"` поле `stage` необязательно. Опускай его. Если оно есть, импорт его игнорирует и добавляет все упражнения в секцию, которую выбрал преподаватель. Для `kind="lesson"` у каждого блока обязателен `stage` со значением `id` существующей секции из `plan.stages`. `role` — только `presentation`, `practice`, `assessment`: разминка — `practice`, не `warm_up`. `scope` — только `lesson`, `homework`, `reserve`.
 
 В Matching: `prompt` — левая карточка, `expected` — правая. Внутри пары нет `left`, `right` и `id`; у блока `id` нужен. Без `choiceMode`.
 
-Пример набора: Matching, Free Ordering (freeOrdering — флаг блока, не choiceMode) и Build a Sentence в резерве. Для обычного Build a Sentence используй scope="lesson" без двух флагов резерва.
+Пример: Matching, Free Ordering (флаг блока freeOrdering) и один резервный Build a Sentence.
 
 ```json
 {"format":"profiprofit-exchange","version":1,"kind":"exercises","blocks":[{"id":"check-in","title":"Quick check-in","type":"matching","instructions":"","content":"**Match each question to its answer.**","items":[{"prompt":"How are you?","expected":"I'm fine, thanks."},{"prompt":"Where are you going?","expected":"To the library."},{"prompt":"When does the lesson start?","expected":"At nine."}],"objectives":[],"role":"practice","scope":"lesson","minutes":3},{"id":"b1","type":"ranking","freeOrdering":true,"title":"My routine","instructions":"","content":"**Put the activities in your own order.**","items":[{"prompt":"Have breakfast"},{"prompt":"Take a shower"}],"objectives":[],"role":"practice","scope":"lesson","minutes":3},{"id":"b2","type":"ranking","choiceMode":"sentence","title":"Build a tag question","instructions":"","content":"**Put the tiles in order.**","items":[{"sentenceId":"s1","prompt":"You agree, don't you?","expected":"You agree, don't you?","options":["You","agree,","don't you?"],"sentenceTiles":[{"id":"t1","parts":["You"]},{"id":"t2","parts":["agree,"]},{"id":"t3","parts":["don't","you?"]}]}],"objectives":[],"role":"practice","scope":"reserve","hiddenFromStudent":true,"reserveForLesson":true,"minutes":3}]}
 ```
 
-Минимальный пример структуры урока. Для полноценного урока расширь план и замени содержание под запрос.
+Пример структуры урока:
 
 ```json
 {"format":"profiprofit-exchange","version":1,"kind":"lesson","plan":{"schemaVersion":1,"title":"Daily life","cefr":"A2","age":"Adults","duration":5,"framework":"PPP","grammar":"Present simple\nTime expressions","vocabulary":"Meals\nDaily routines","topicTags":["Home","Time"],"outcomes":"Describe a routine.","objectives":[{"id":"o1","text":"Describe a morning.","criterion":"Name two activities."}],"stages":[{"id":"s1","name":"Warm-up / Lead-in","minutes":5,"purpose":"Activate vocabulary.","notes":"","homework":false,"reflection":false}],"blocks":[{"id":"b1","stage":"s1","type":"text","title":"My morning","instructions":"","content":"**Describe two things you do before work.**","items":[],"objectives":["o1"],"role":"practice","scope":"lesson","minutes":5}]}}
@@ -64,7 +65,7 @@
 ## Общие поля
 Каждый блок: id, title, type, instructions="", content, items, objectives, role (presentation/practice/assessment), scope (lesson/homework/reserve), minutes. Неприменимые поля опускай. Никаких данных владельца, ученика, прогресса, publication, typeConversionBackups, storagePath, подписанных ссылок, токенов, Base64.
 Все ID не пустые, уникальные в соответствующей коллекции. Для exercises опусти stage, objectives=[]. Для lesson обязательны ссылки на существующие секции (stage) и цели (objectives).
-Reserve требует трёх полей одновременно; не использовать в Homework.
+Reserve — флаг блока, не секция: три поля обязательны для каждого резервного упражнения. Не использовать в Homework.
 ## Ключи и маркеры
 - Inline Choice. Каждому ⟦choice:a1⟧ в content соответствует один item в том же порядке. ID уникальны, только [a-f0-9-]+. expected=prompt=options[choiceAnswerIndex].
 - Multiple Choice. Индексы от нуля, минимум два разных варианта. Один ключ — choiceAnswerIndices=[i], choiceAnswerIndex=i, expected=options[i]. Несколько — только choiceAnswerIndices и инструкция выбрать все подходящие.
@@ -76,4 +77,4 @@ Reserve требует трёх полей одновременно; не исп
 - Не выдумывай ссылки и координаты. Пример поля блока — "mediaRequests":[{"id":"m1","kind":"image","target":"gallery","name":"Morning activities"}]. Для обоих заданий с зонами target="label", для audio/video — "media".
 - Без картинки задай labelZones=[] и labelPendingAnswers со списком подписей. После прикрепления нужна разметка. При известной геометрии зоны содержат id, answer, x, y, w, h в процентах в пределах изображения.
 
-<!-- generation-contract 4b63047b0b0eb473ed06d2b1aa04ee15e69095c8870e26ef69b029ab822b4d2b -->
+<!-- generation-contract 3d4e4a7c56a870dcb9a18fc6b7faf2c76a18820580d5c085896b6d1fd5cb5748 -->
