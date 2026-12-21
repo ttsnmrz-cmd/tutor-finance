@@ -51,19 +51,34 @@ async function loadLessonFeedbackBadges(root,studentId){
  }
 }
 const contextText=key=>window.ppSharedMessage('feedback.context.'+key);
+// Keep the authored material, including reserve and homework. Only the teacher
+// describes actual coverage. No student progress or binary attachments.
+function feedbackSnapshot(plan){
+ if(!Array.isArray(plan?.blocks))return null;
+ const fields=['schemaVersion','title','cefr','age','duration','framework','grammar','vocabulary','topicTags','outcomes','objectives','stages','blocks'];
+ const snapshot=Object.fromEntries(fields.filter(key=>Object.hasOwn(plan,key)).map(key=>[key,plan[key]]));
+ const stages=new Map(plan.stages?.map(s=>[s.id,s.name]));
+ const goals=new Map(plan.objectives?.map(o=>[o.id,o.text]));
+ snapshot.blocks=plan.blocks.map(b=>({...b,stage:stages.get(b.stage),
+  objectives:b.objectives?.map(id=>goals.get(id)).filter(Boolean)}));
+ return JSON.stringify(snapshot,(key,value)=>{
+  if(/^(id|uuid|source|storagePath|exchangeFiles|exchangeSource|inlineMediaSources|editorFormatting|base64|href|src|url|contact|email|phone|token|metadata|progress|student|teacher|owner|session|participant|user|account|group|accessToken|signedUrl|stickerUrl)$/i.test(key)
+    || /(?:Id|Ids|_id|_ids|Url|_url)$/.test(key))return undefined;
+  if(typeof value==='string')return value.replace(/⟦choice:[^⟧]+⟧/g,'____')
+    .replace(/https?:\/\/[^\s<>"']+/gi,'…').replace(/\b[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}\b/gi,'…');
+  return value;
+ },2);
+}
 function lessonContextMarkdown(material,outcome,notes,comment){
  const heading=key=>'## '+contextText(key);
  const label={completed_as_planned:'completedAsPlanned',partially_completed:'partiallyCompleted',changed_lesson_plan:'changedLessonPlan'}[outcome];
- const plan=[material?.title,material?.level,material?.goal].filter(Boolean).join(' · ');
- const covered=material?.completed?.map(title=>'- '+title).join('\n');
+ const json=feedbackSnapshot(material);
  return [
   '**'+contextText('status')+'** — '+contextText(label),
-  heading('plan')+'\n'+(plan||'…'),
-  heading('covered')+'\n'+(covered||'- ['+contextText('manual')+']'),
-  [heading('attention'),notes&&'**'+contextText('notes')+'**\n'+notes,
-   comment&&'**'+contextText('comment')+'**\n'+comment].filter(Boolean).join('\n\n'),
-  heading('next')+'\n- '
- ].join('\n\n');
+  notes&&heading('notes')+'\n'+notes,
+  comment&&heading('comment')+'\n'+comment,
+  json&&heading('snapshot')+'\n```json\n'+json+'\n```'
+ ].filter(Boolean).join('\n\n');
 }
 async function openLessonFeedback(lessonId,studentId,trigger,options={}){
  if(document.querySelector('dialog.pp-lesson-feedback[open]'))return;
@@ -177,7 +192,7 @@ async function openLessonFeedback(lessonId,studentId,trigger,options={}){
    const preview=el('dialog',undefined,d.className+' pp-context-preview');
    const heading=el('h2',contextText('preview'));heading.id='pp-context-heading';
    preview.setAttribute('aria-labelledby',heading.id);
-   const hint=el('p',contextText('hint'),'pp-feedback-meta');hint.id='pp-context-hint';
+   const hint=el('p',(Array.isArray(data?.blocks)?'':contextText('missing')+' ')+contextText('hint'),'pp-feedback-meta');hint.id='pp-context-hint';
    const draft=el('textarea');draft.rows=16;draft.autofocus=true;
    draft.setAttribute('aria-labelledby',heading.id);draft.setAttribute('aria-describedby',hint.id);
    draft.value=lessonContextMarkdown(data,outcome.value,notePlain,input.value.trim());

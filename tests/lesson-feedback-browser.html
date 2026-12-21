@@ -17,7 +17,7 @@ function renderDashboard(){}function renderWeek(){}function renderDay(){}functio
 let nativeSelectedStudentId='student',saved=null,eligible=true,notesFailure=false,saveFailure=false,notesPlain='queue [kjuː]',copied='',richWrites=0,writes=0,summary=null;
 window.getLanguage=()=>document.documentElement.lang;
 function openEditLesson(){}
-let contextReads=0,contextData={title:'Past tense',level:'A2',goal:'Describe yesterday',completed:['Timeline'],id:'uuid',contact:'teacher@example.org',url:'https://example.org'};
+let contextReads=0,contextData={title:'Past tense',cefr:'A2',objectives:[{id:'o1',text:'Describe yesterday'}],blocks:[{title:'Timeline'},{scope:'reserve',title:'Review'}],id:'uuid',contact:'teacher@example.org',url:'https://example.org'};
 const supabaseClient={
  auth:{getUser:async()=>({data:{user:{id:'teacher'}}})},
  rpc:async(name,p)=>name==='get_lesson_feedback_context'?(contextReads++,{data:contextData}):name==='get_lesson_feedback_eligible_ids'?{data:eligible?p.p_lesson_ids.filter(x=>x==='1'):[]}:{data:'Historical title'},
@@ -91,14 +91,14 @@ const edit=(value,text)=>{const d=dialog();const select=d.querySelector('select'
   const preview=()=>document.querySelector('.pp-context-preview[open]');
   await wait(()=>preview());
   const draft=preview().querySelector('textarea');
-  check(!copied&&draft.value.includes('Partially completed')&&draft.value.includes('Past tense · A2 · Describe yesterday')&&draft.value.includes('- Timeline')&&draft.value.includes(notesPlain)&&draft.value.includes(saved.teacher_feedback),'preview contents');
+  check(!copied&&draft.value.includes('Partially completed')&&draft.value.includes('Past tense')&&draft.value.includes('Timeline')&&draft.value.indexOf('Past tense')>draft.value.indexOf(saved.teacher_feedback)&&draft.value.includes(notesPlain)&&draft.value.includes(saved.teacher_feedback),'preview contents');
   check(!/Synthetic|student|teacher@|https:|uuid|unopened/i.test(draft.value),'private metadata copied');
   draft.value+='Review verbs';preview().querySelector('button.primary').click();
   await wait(()=>copied.endsWith('Review verbs'));
   preview().querySelector('button').click();await wait(()=>!preview());
   check(dialog().querySelector('#pp-feedback-text').value===saved.teacher_feedback&&!saved.teacher_feedback.includes('Review verbs')&&writes===2,'preview modified feedback');
   contextData=null;click('Copy context for the next lesson');await wait(()=>preview());
-  check(preview().querySelector('textarea').value.includes('Fill in what you covered')&&copied.endsWith('Review verbs'),'manual fallback');
+  check(!preview().querySelector('textarea').value.includes('```json')&&preview().textContent.includes('No saved lesson snapshot')&&copied.endsWith('Review verbs'),'manual fallback');
   preview().querySelector('button').click();await wait(()=>!preview());
   check(richWrites===0,'rich clipboard path used');
   edit('changed_lesson_plan','unsaved');dialog().dispatchEvent(new Event('cancel',{cancelable:true}));check(dialog().open,'Escape discards silently');
