@@ -1,8 +1,9 @@
+import {exerciseShuffle} from './exerciseShuffle';
 import {ImageLoadingIndicator} from '../blocks/LoadingIndicator';
 import {RequiredMediaNotice} from '../exchange/RequiredMediaNotice';
 import {AuthorHelp} from './AuthorHelp';
 import {EmptyImagePicker,ImageUpload} from './GalleryExercise';
-import {LiveAnswerContext,useLiveAnswer,seededShuffle,useShuffleSeed,useAnswerIntent,useCheckedUnit} from './liveAnswers';
+import {LiveAnswerContext,useLiveAnswer,useShuffleSeed,useAnswerIntent,useCheckedUnit} from './liveAnswers';
 import {ui,t} from '../i18n';
 import {ChoiceLabelEditor} from './ChoiceLabelEditor';
 import {ChoiceLabelText,formatOf,formatPatch} from './textFormatting';
@@ -154,7 +155,7 @@ export function ImageLabelingPreview({block,scope,teacherHints=false}:{block:Blo
  const review=useContext(LiveAnswerContext)?.review===true;
  const b=data(block),zones=b.labelZones||[],bank=imageBank(b,false),words=bank.map(entry=>entry.text);
  const seed=useShuffleSeed(block.id);
- const [order]=useState(()=>seededShuffle(words.map((_,i)=>i),seed)),[placed,setPlaced]=useLiveAnswer<Record<number,{x:number;y:number;zone:string|null}>>(block.id+':placements',{}),[selected,setSelected]=useLiveAnswer<number|null>(block.id+':selected',null),[checked,setChecked]=useLiveAnswer(block.id+':checked',false),stage=useRef<HTMLDivElement>(null),dragged=useRef<number|null>(null);
+ const [order]=useState(()=>exerciseShuffle(words.map((_,i)=>i),seed)),[placed,setPlaced]=useLiveAnswer<Record<number,{x:number;y:number;zone:string|null}>>(block.id+':placements',{}),[selected,setSelected]=useLiveAnswer<number|null>(block.id+':selected',null),[checked,setChecked]=useLiveAnswer(block.id+':checked',false),stage=useRef<HTMLDivElement>(null),dragged=useRef<number|null>(null);
  const unitChecked=useCheckedUnit(block.id,'placements',checked);
  const touch=useRef<{index:number;pointer:number;x:number;y:number}|null>(null),skipClick=useRef(false);
  const dragLabel=useRef<HTMLElement|null>(null);

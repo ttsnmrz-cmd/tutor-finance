@@ -41,7 +41,7 @@ import {LettersEditor,LettersPreview} from '../../src/builder/LettersExercise.ts
 import {LiveAnswerContext} from '../../src/builder/liveAnswers.tsx';
 import {copyExercise,copyExerciseToStage,deleteSection} from '../../src/builder/commands.ts';
 import {MultipleChoicePreview} from '../../src/builder/MultipleChoiceExercise.tsx';
-import {seededShuffle} from '../../src/builder/liveAnswers.tsx';
+import {exerciseShuffle} from '../../src/builder/exerciseShuffle.ts';
 import {frameworkOrder,frameworkGuidance,sectionChoices,guidedBlankPlan,sectionGuidance,readFrameworkPrompt,writeFrameworkPrompt} from '../../src/planning/methodology.ts';
 import {FolderDialog} from '../../src/materials/FolderDialog.tsx';
 import {SectionOverview} from '../../src/builder/SectionOverview.tsx';
@@ -466,7 +466,7 @@ try{
   const mc={...base,id:'choice-stable',type:'text',choiceMode:'multiple_choice',items:[item]};
   const snapshot=JSON.stringify(mc);
   const candidateSeeds=Array.from({length:24},(_,i)=>'mc-session-'+i);
-  const permutations=candidateSeeds.map(seed=>seededShuffle([0,1,2,3],seed+':'+mc.id+':0').join(','));
+  const permutations=candidateSeeds.map(seed=>exerciseShuffle([0,1,2,3],seed+':'+mc.id+':0').join(','));
   check(new Set(permutations).size>1,'multiple choice seed does not vary order');
   const seed=candidateSeeds[permutations.findIndex(v=>v!=='0,1,2,3')];
   let answers={};

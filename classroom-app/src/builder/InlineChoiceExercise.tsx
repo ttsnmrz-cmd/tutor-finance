@@ -1,9 +1,10 @@
+import {exerciseShuffle} from './exerciseShuffle';
 import {AuthorHelp} from './AuthorHelp';
 import {trimEditorTail} from './trimEditorTail';
 import {formatEditorSafely,formattingInProgress,handleListLevelKey} from './safeEditorFormatting';
 import {insertRichClipboard,literalPasteKey} from './richClipboard';
 import {ExerciseResetButton} from './ExerciseResetButton';
-import {useLiveAnswer,seededShuffle,useShuffleSeed,useAnswerIntent,useCheckedUnit} from './liveAnswers';
+import {useLiveAnswer,useShuffleSeed,useAnswerIntent,useCheckedUnit} from './liveAnswers';
 import {TextImageTools} from './inlineImages';
 import {useEffect,useLayoutEffect,useRef,useState,Fragment} from 'react';
 import type {Block} from '../planning/model';
@@ -72,7 +73,7 @@ export function InlineChoicePreview({block,teacherHints=false}:{block:Block;teac
   const signature=JSON.stringify([seed,options]);
   const cached=order.current.get(item.inlineChoiceId);
   if(cached?.signature===signature)return cached.indices;
-  const indices=seededShuffle(options.map((_,i)=>i),seed+':'+item.inlineChoiceId);
+  const indices=exerciseShuffle(options.map((_,i)=>i),seed+':'+item.inlineChoiceId);
   order.current.set(item.inlineChoiceId,{signature,indices});
   return indices;
  };

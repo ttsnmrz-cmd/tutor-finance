@@ -2,6 +2,8 @@
 <html lang="en"><meta charset="utf-8"><title>Matching unlink regression</title>
 <div id="target"></div><output id="result">PENDING</output>
 <script type="module">
+import {TextImageScope} from '../../src/builder/inlineImages.tsx';
+import {saveLocalImages} from '../../src/builder/galleryStorage.ts';
 import React,{useState} from 'react';
 import {createRoot} from 'react-dom/client';
 import {flushSync} from 'react-dom';
@@ -48,16 +50,27 @@ try{
   prompt:row.prompt+'\nsecond line',expected:row.expected,
   editorFormatting:{expected:{plain:row.expected,html:'<span data-mec-image="00000000-0000-4000-8000-00000000000'+i+'" data-wrap="block" data-width="100"></span>'}}
  }))};
- flushSync(()=>root.render(React.createElement(MatchingPreview,{block:pictures})));
+ // Chromium --dump-dom advances virtual timers independently of IndexedDB.
+ const realImages=new URLSearchParams(location.search).has('images');
+ if(realImages){
+ const blob=await new Promise(resolve=>document.createElement('canvas').toBlob(resolve));
+ await saveLocalImages('matching-test',pictures.items.map((_,i)=>({entry:{id:'00000000-0000-4000-8000-00000000000'+i},blob})));
+ }
+ flushSync(()=>root.render(React.createElement(TextImageScope.Provider,{value:'matching-test'},React.createElement(MatchingPreview,{block:pictures}))));
+ const images=()=>[0,1,2].map(i=>card('right',i).querySelector(realImages?'img':'.mb-inline-image'));
+ if(realImages)for(let i=0;i<100&&!images().every(img=>img?.naturalWidth);i++)await new Promise(r=>setTimeout(r,20));
+ const original=images();
+ check(original.every(img=>img&&(!realImages||img.naturalWidth)),'images not loaded');
  check(holder.querySelectorAll('[data-match-side=right] .mb-inline-image').length===3,'picture cards missing');
  check(card('left',0).textContent==='One\nsecond line','multiline text lost');
- check([...holder.querySelectorAll('[data-match-side=right]')].some((el,i)=>Number(el.dataset.matchId)!==i),'unshuffled pictures');
+ check([...holder.querySelectorAll('[data-match-side=right]')].every((el,i)=>Number(el.dataset.matchId)!==i),'unshuffled pictures');
  click(card('left',0));click(card('right',0));click(card('left',1));click(card('right',2));
  click(holder.querySelector('.mb-check-actions button'));
  check(card('left',0).dataset.result==='correct'&&card('right',2).dataset.result==='incorrect','picture grading');
  click(unlink(1));click(card('left',1));click(card('right',1));
  click(holder.querySelector('.mb-check-actions button'));
  check(card('left',1).dataset.result==='correct','picture correction failed');
+ check(images().every((img,i)=>img===original[i]&&(!realImages||img.naturalWidth)),'image remounted');
  document.querySelector('#result').textContent='PASS matching unlink teacher, student, checked state, order and history';
 }catch(e){document.querySelector('#result').textContent='FAIL '+e.message}
 </script></html>
