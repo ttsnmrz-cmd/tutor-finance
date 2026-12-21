@@ -32,3 +32,10 @@ rejected('sentence tiles as a wrapper',examples,lambda d:sentence_item(d).update
 rejected('sentence tiles as nested word arrays',examples,lambda d:sentence_item(d).update(sentenceTiles=[['I','get'],['up']]))
 rejected('sentence tile with text instead of parts',examples,lambda d:sentence_item(d).update(sentenceTiles=[{'id':'t1','text':'I'},{'id':'t2','text':'get up'}]))
 rejected('sentence tiles as an item wrapper',examples,lambda d:sentence_item(d).update(sentenceTiles={'sentenceId':'s1','parts':['I','get up']}))
+
+# Warm-up Matching: section labels are not roles, and pairs use prompt/expected.
+def matching(data):return next(b for b in data['blocks'] if b['type']=='matching')
+rejected('warm_up as a role',examples,lambda d:matching(d).update(role='warm_up'))
+rejected('warm_up as a standalone stage',examples,lambda d:matching(d).update(stage='warm_up'))
+rejected('matching left/right pair',examples,lambda d:matching(d)['items'].__setitem__(0,{'left':'get','right':'up'}))
+rejected('matching item id',examples,lambda d:matching(d)['items'][0].update(id='m1'))

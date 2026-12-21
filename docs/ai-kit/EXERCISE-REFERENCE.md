@@ -4,7 +4,7 @@
 | Тип | type | choiceMode | Данные |
 |---|---|---|---|
 | Text / Reading | text | — | content; items=[] |
-| Matching | matching | — | items: prompt, expected |
+| Matching | matching | — | items: `prompt` (левая карточка), `expected` (правая); без `left`, `right` и `id` внутри пары |
 | True / False | true_false | — | items: prompt, expected="True" или "False" |
 | Multiple Choice | questions | single | items: prompt, options, choiceAnswerIndices; при одном ключе также choiceAnswerIndex и expected |
 | Inline Choice | text | inline | content с маркерами, items: inlineChoiceId, prompt, options, choiceAnswerIndex, expected |

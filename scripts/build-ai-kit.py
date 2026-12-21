@@ -34,7 +34,7 @@ if len(variants(table)) != 19 or variants(table) != variants(parts['EXERCISE-REF
 # Keep the single-file guide independent of ZIP-only tools and attachments.
 reference = parts['EXERCISE-REFERENCE.md'].split('## Дополнительные параметры медиа')[0]
 guide = parts['START-HERE.md'].strip() + '\n\n' + reference.strip()
-if len(guide) > 9000 or re.search(r'validate\.py|\.schema\.json|\.example\.json|\.md\b',guide):
+if len(guide) > 10000 or re.search(r'validate\.py|\.schema\.json|\.example\.json|\.md\b',guide):
     raise ValueError('Keep the standalone guide compact and self-contained')
 snippets = re.findall(r'```json\n(.*?)\n```', guide, re.S)
 if len(snippets) != 2:
