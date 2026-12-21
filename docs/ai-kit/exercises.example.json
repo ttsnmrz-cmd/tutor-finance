@@ -5,7 +5,6 @@
   "blocks": [
     {
       "id": "sentence",
-      "stage": "target",
       "type": "ranking",
       "title": "Build an answer",
       "instructions": "",
@@ -67,7 +66,6 @@
     },
     {
       "id": "inline",
-      "stage": "target",
       "type": "text",
       "title": "Choose a verb",
       "instructions": "",

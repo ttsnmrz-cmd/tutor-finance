@@ -40,12 +40,12 @@ function unique(rows:{id:string}[],path:string){
  if(rows.some(row=>!row.id.trim())||new Set(rows.map(row=>row.id)).size!==rows.length)throw Error(path+': IDs must be nonempty and unique');
 }
 const allowedValues={role:['presentation','practice','assessment'],scope:['lesson','homework','reserve']};
-function validateBlocks(rows:unknown[],locale:ExchangeLocale){
+function validateBlocks(rows:unknown[],locale:ExchangeLocale,kind:Exchange['kind']){
  const messages=sharedMessages[locale];
  for(const [index,row] of rows.entries()){
   const title=record(row)&&typeof row.title==='string'?row.title.trim():'';
   const path=messages['exchange.importError.exercise']+' '+(index+1)+(title?' · '+title:'');
-  const block=requireFields(row,path,['id','stage','title','type','instructions','content'],['items','objectives'],['minutes']);
+  const block=requireFields(row,path,['id',...(kind==='lesson'?['stage']:[]),'title','type','instructions','content'],['items','objectives'],['minutes']);
   const type=block.type as Block['type'];
   if(!blockTypes.includes(type)||(block.choiceMode!==undefined&&(typeof block.choiceMode!=='string'||!modes[type]?.includes(block.choiceMode))))throw Error(path+': unknown exercise type or mode');
   if(block.choiceMode==='game'&&!validConfig(block.game,false))throw Error(path+': invalid game configuration');
@@ -178,7 +178,7 @@ export function parseExchange(text:string,locale:ExchangeLocale='en'):Exchange{
  if(Object.keys(input).some(key=>!allowed.includes(key)))throw Error('Unknown exchange envelope field');
  if(input.kind==='exercises'){
   if(!Array.isArray(input.blocks)||!input.blocks.length)throw Error('Expected at least one exercise');
-  validateBlocks(input.blocks,locale);
+  validateBlocks(input.blocks,locale,input.kind);
  }else if(input.kind==='lesson'){
   const plan=requireFields(input.plan,'plan',['title','cefr','age','framework','vocabulary','grammar','outcomes'],['objectives','stages','blocks'],['duration']);
   if(plan.readiness!==undefined&&(plan.readiness!=='draft'&&plan.readiness!=='ready')||plan.source!==undefined&&typeof plan.source!=='string')throw Error('Invalid lesson metadata');
@@ -188,7 +188,7 @@ export function parseExchange(text:string,locale:ExchangeLocale='en'):Exchange{
   objectives.forEach(objective=>requireFields(objective,'objectives',['id','text','criterion']));
   unique(stages,'stages');
   unique(objectives,'objectives');
-  validateBlocks(plan.blocks as unknown[],locale);
+  validateBlocks(plan.blocks as unknown[],locale,input.kind);
   if((plan.blocks as Block[]).some(block=>!stages.some(stage=>stage.id===block.stage)||block.objectives.some(id=>!objectives.some(objective=>objective.id===id))))throw Error('An exercise refers to an unknown section or objective');
  }else throw Error('Unknown exchange kind');
  const blocks=(input.kind==='lesson'?(input.plan as Plan).blocks:input.blocks) as (Block&{exchangeFiles?:Record<string,{base64:string}>})[];
@@ -329,7 +329,7 @@ export function appendExercises(plan:Plan,stageId:string,blocks:Block[]):Plan{
  if(!stage)throw Error('Select an existing section');
  return {...plan,blocks:[...plan.blocks,...blocks.map((block,index)=>({...remapBlock(block),
   id:crypto.randomUUID(),stage:stageId,objectives:[],scope:stage.homework?'homework' as const:block.scope==='homework'?'lesson' as const:block.scope,reserveForLesson:stage.homework?false:block.reserveForLesson,
-  ...(index===0||blocks[index-1].stage!==block.stage?{joinPrevious:false}:{})
+  ...(index===0?{joinPrevious:false}:{})
  }))]};
 }
 
