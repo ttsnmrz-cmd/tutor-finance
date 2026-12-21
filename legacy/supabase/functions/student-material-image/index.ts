@@ -1,3 +1,5 @@
+import {DOMParser} from 'npm:@xmldom/xmldom@0.9.12';
+import {checkStaticSvg} from '../_shared/staticSvg.ts';
 import {createClient} from 'https://esm.sh/@supabase/supabase-js@2';
 const cors={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'authorization, x-client-info, apikey, content-type','Access-Control-Allow-Methods':'POST, OPTIONS'};
 const SIGNED_URL_TTL_SECONDS=300;
@@ -18,7 +20,7 @@ Deno.serve(async req=>{
  try{
  const {studentId,accessToken,lessonId,assignmentId,path,bucket='classroom-images',teacher=false}=await req.json();
  const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
- const allowedPath=bucket==='classroom-images'?/^([0-9a-f-]{36})\/([0-9a-f-]{36})\.(png|jpg|webp|gif|avif)$/i:bucket==='classroom-media'?/^([0-9a-f-]{36})\/([0-9a-f-]{36})\.(mp3|wav|ogg|webm|m4a|aac|flac|mp4|ogv)$/i:null;
+ const allowedPath=bucket==='classroom-images'?/^([0-9a-f-]{36})\/([0-9a-f-]{36})\.(png|jpg|webp|gif|avif|svg)$/i:bucket==='classroom-media'?/^([0-9a-f-]{36})\/([0-9a-f-]{36})\.(mp3|wav|ogg|webm|m4a|aac|flac|mp4|ogv)$/i:null;
  if(typeof path!=='string'||!allowedPath?.test(path))return json({error:'Invalid request'},400);
  const url=Deno.env.get('SUPABASE_URL')!;
  const client=createClient(url,Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,{auth:{persistSession:false}});
@@ -42,6 +44,15 @@ Deno.serve(async req=>{
  const identity=secure?{p_access_token:accessToken}:{p_student_id:studentId};
  const {data,error}=homework?await client.rpc(secure?'get_secure_student_homework_material':'get_public_student_homework_material',{...identity,p_assignment_id:assignmentId}):await client.rpc(secure?'get_secure_student_lesson_material':'get_public_student_lesson_material',{...identity,p_calendar_lesson_id:lessonId});
  if(error||!data?.plan||!containsPath(data.plan.blocks,path))return json({error:'Image unavailable'},403);
+ }
+ // Direct Storage writes can bypass the editor. Validate after authorization.
+ if(bucket==='classroom-images'&&/\.svg$/i.test(path)){
+  const {data:file,error}=await client.storage.from(bucket).download(path);
+  if(error||!file||file.size>10*1024*1024)return json({error:'Image unavailable'},404);
+  try{
+   await checkStaticSvg(file,xml=>new DOMParser({onError(){throw Error('Invalid XML');}})
+    .parseFromString(xml,'image/svg+xml').documentElement!);
+  }catch{return json({error:'Invalid SVG'},400);}
  }
  const signed=await client.storage.from(bucket).createSignedUrl(path,SIGNED_URL_TTL_SECONDS);
  if(signed.error||!signed.data?.signedUrl)return json({error:'Image unavailable'},404);

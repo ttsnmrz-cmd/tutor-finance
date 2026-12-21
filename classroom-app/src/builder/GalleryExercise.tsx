@@ -1,6 +1,6 @@
 import {ImageLoadingIndicator} from '../blocks/LoadingIndicator';
 import {RequiredMediaNotice} from '../exchange/RequiredMediaNotice';
-import {MAX_GALLERY_IMAGES} from '../planning/assetLimits';
+import {IMAGE_MIME_TYPES,MAX_GALLERY_IMAGES} from '../planning/assetLimits';
 import {createPortal} from 'react-dom';
 import {useEffect,useLayoutEffect,useRef,useState} from 'react';
 import type {Block} from '../planning/model';
@@ -50,9 +50,9 @@ export function ImageUpload({busy,error,onFiles,onClose,maxFiles=MAX_GALLERY_IMA
  useLayoutEffect(()=>{dialog.current?.showModal();},[]);
  return createPortal(<dialog ref={dialog} className="mb-dialog mb-image-upload mb-image-picker" onMouseDown={e=>e.stopPropagation()} onCancel={e=>{e.preventDefault();if(!busy)onClose();}} onDragOver={e=>e.preventDefault()} onDrop={e=>{e.preventDefault();e.stopPropagation();choose(Array.from(e.dataTransfer.files));}} onPaste={e=>{e.stopPropagation();const files=Array.from(e.clipboardData.files);if(files.length){e.preventDefault();choose(files);}}}>
  <div className="mb-image-upload-heading"><h2>{ui(maxFiles===1?'Upload image':'Add images')}</h2><button disabled={busy} aria-label={t('guide.closeLabel')} onClick={onClose}>×</button></div>
- <input ref={input} type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/avif" multiple={maxFiles!==1} hidden aria-label={t('gallery.chooseFiles')} disabled={busy} onChange={e=>{const files=Array.from(e.target.files||[]);e.target.value='';choose(files);}}/>
+ <input ref={input} type="file" accept={Array.from(IMAGE_MIME_TYPES).join(',')} multiple={maxFiles!==1} hidden aria-label={t('gallery.chooseFiles')} disabled={busy} onChange={e=>{const files=Array.from(e.target.files||[]);e.target.value='';choose(files);}}/>
  <button type="button" className="mb-image-dropzone" disabled={busy} onClick={()=>input.current?.click()}><ImagePlaceholderIcon/><strong>{busy?t('gallery.saving'):(ru?'Выбрать файл':'Choose file')+(maxFiles!==1?(ru?'ы':'s'):'')}</strong><small>{ru?'Перетащите сюда или вставьте через Ctrl+V / ⌘V':'Drop here or paste with Ctrl+V / ⌘V'}</small></button>
- <p className="mb-help">{ru?`PNG, JPEG, WebP, GIF, AVIF · до 10 МБ${maxFiles>1?` каждое · до ${maxFiles} изображений`:''}`:`PNG, JPEG, WebP, GIF, AVIF · up to 10 MB${maxFiles>1?` each · up to ${maxFiles} images`:''}`}</p>
+ <p className="mb-help">{maxFiles===1?t('gallery.singleHint'):t('gallery.multipleHint').replace('{count}',String(maxFiles))}</p>
  {(selectionError||error)&&<p role="alert">{selectionError||error}</p>}
  </dialog>,document.body);
 }
