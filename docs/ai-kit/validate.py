@@ -53,7 +53,7 @@ def check(data, purpose=None):
         if not b['title'].strip() or not content.strip():err(path,'missing title or content')
         if plan:
             if b['stage'] not in sm or not set(b['objectives'])<=oi:err(path,'unknown stage/objective')
-        elif b['stage']!='target' or b['objectives']:err(path,'exercise package: stage target, objectives []')
+        elif b['objectives']:err(path,'exercise package: objectives []')
         if b['scope']=='homework' and ('teacherNote' in b or b.get('reserveForLesson') or b.get('hiddenFromStudent')):err(path,'homework: no teacherNote or hidden/reserve flags')
         if b.get('freeOrdering') is not None and (typ,mode)!=('ranking',None):err(path,'freeOrdering only for ordinary Ordering')
         optional={'columns':mode in ('columns','free_columns'),'vocabularyWords':mode=='vocabulary_list','game':mode=='game','imageGapMode':mode=='image_gap','labelZones':mode in ('image_labeling','image_gap'),'labelPendingAnswers':mode in ('image_labeling','image_gap'),'labelDistractors':mode=='image_labeling','labelImageWidth':mode in ('image_labeling','image_gap'),'galleryLayout':mode=='gallery','wordsPerColumn':mode=='vocabulary_list','mediaLinks':typ=='video','externalMedia':typ=='video','mediaContentIsText':typ=='video'}

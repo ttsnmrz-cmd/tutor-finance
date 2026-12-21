@@ -80,7 +80,7 @@ export function ImportDialog({kind,plan,initialStage,onClose,onImport}:Props){
   setChooseLater(false);
   setError(undefined);
   try{
-   const next=parseExchange(text);
+   const next=parseExchange(text,locale);
    if(next.kind!==kind){setError({phase:'kind',message:'Wrong import kind'});return;}
    setValue(next);
   }catch(error){setError({phase:'validation',message:(error as Error).message});}

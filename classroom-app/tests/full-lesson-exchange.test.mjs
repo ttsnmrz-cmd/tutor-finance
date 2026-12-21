@@ -556,3 +556,35 @@ test('existing stale link is repaired without reupload; ambiguous requests stay 
  assert.deepEqual(result.items,block.items);
  }
  });
+
+test('Validate identifies the exercise and rejects invalid role and scope without repair',()=>{
+ const block={...JSON.parse(raw).plan.blocks[0],title:'Memory: Mood & Gaming Check-In',role:'practice',scope:'lesson'};
+ const file=changes=>JSON.stringify({format:'profiprofit-exchange',version:1,kind:'exercises',blocks:[block,{...block,id:'second',...changes}]});
+ assert.throws(()=>parseExchange(file({role:'warm_up'}),'ru'),/Упражнение 2 · Memory: Mood & Gaming Check-In → role: warm_up недопустимо\. Для разминки используй practice\. .*presentation, practice, assessment/);
+ assert.throws(()=>parseExchange(file({scope:'class'}),'en'),/Exercise 2 · Memory: Mood & Gaming Check-In → scope: class .*lesson, homework, reserve/);
+ assert.throws(()=>parseExchange(file({scope:null,title:''}),'ru'),/Упражнение 2 → scope: null .*lesson, homework, reserve/);
+ assert.deepEqual(parseExchange(file({})),JSON.parse(file({})));
+});
+
+test('standalone exercises use only the selected destination, including when stage is absent',()=>{
+ const plan=JSON.parse(raw).plan;
+ const {stage,...block}=plan.blocks[0];
+ const blocks=[block,{...block,id:'another',stage:'warm_up',joinPrevious:true}];
+ const text=JSON.stringify({format:'profiprofit-exchange',version:1,kind:'exercises',blocks});
+ const parsed=parseExchange(text);
+ for(const target of plan.stages.slice(0,2)){
+  const added=appendExercises(plan,target.id,parsed.blocks).blocks.slice(-2);
+  assert.deepEqual(added.map(b=>b.stage),[target.id,target.id]);
+  assert.equal(added[1].joinPrevious,true);
+ }
+ assert.deepEqual(parsed.blocks,blocks);
+ assert.throws(()=>parseExchange(text.replace('"role":"'+block.role+'"','"role":"warm_up"')),/role: warm_up/);
+});
+
+test('lesson blocks still require a stage in the plan',()=>{
+ const lesson=JSON.parse(raw);
+ delete lesson.plan.blocks[0].stage;
+ assert.throws(()=>parseExchange(JSON.stringify(lesson)),/stage/);
+ lesson.plan.blocks[0].stage='missing-section';
+ assert.throws(()=>parseExchange(JSON.stringify(lesson)),/unknown section/);
+});

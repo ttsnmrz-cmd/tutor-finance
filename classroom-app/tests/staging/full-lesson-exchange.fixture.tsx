@@ -46,9 +46,10 @@ try{
  assert(stepOrder()==='1,2,3,4','lesson import needs four numbered steps');
  const bad={...example,plan:{...example.plan,blocks:example.plan.blocks.map((block,i)=>i===0?{...block,mediaRequests:[{id:'mismatch',kind:'video',target:'media',name:'Video'}]}:block)}};
  await fill(bad);
- assert(button('Import')?.disabled&&document.querySelector('[role=alert]')?.textContent?.includes('An attachment does not match the exercise type.')&&document.querySelector('[role=alert]')?.textContent?.includes('blocks[0]: media request does not match the exercise'),'Invalid media needs explanation and original diagnostic');
+ const mediaDiagnostic=`Exercise 1 · ${bad.plan.blocks[0].title}: media request does not match the exercise`;
+ assert(button('Import')?.disabled&&document.querySelector('[role=alert]')?.textContent?.includes('An attachment does not match the exercise type.')&&document.querySelector('[role=alert]')?.textContent?.includes(mediaDiagnostic),'Invalid media needs explanation and original diagnostic');
  let clipboard='';const clipboardDescriptor=Object.getOwnPropertyDescriptor(navigator,'clipboard');Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async(value:string)=>{clipboard=value;}}});
- button('Copy error for ChatGPT')!.click();await delay();assert(clipboard.includes('Please correct and regenerate')&&clipboard.includes('blocks[0]: media request does not match the exercise')&&!clipboard.includes(JSON.stringify(bad)),'Copy should contain repair request and diagnostic only');
+ button('Copy error for ChatGPT')!.click();await delay();assert(clipboard.includes('Please correct and regenerate')&&clipboard.includes(mediaDiagnostic)&&!clipboard.includes(JSON.stringify(bad)),'Copy should contain repair request and diagnostic only');
  Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async()=>{throw Error('denied');}}});button('Copy error for ChatGPT')!.click();await delay();assert(document.querySelector<HTMLTextAreaElement>('.pp-import-error textarea')?.value===clipboard,'Copy fallback must provide the same diagnostic text');
  if(clipboardDescriptor)Object.defineProperty(navigator,'clipboard',clipboardDescriptor);else Reflect.deleteProperty(navigator,'clipboard');
  await fill({...example,kind:'exercises',blocks:example.plan.blocks,plan:undefined});assert(document.querySelector('[role=alert]')?.textContent?.includes('Choose the import option')&&!button('Copy error for ChatGPT'),'Wrong import kind needs local remedy');

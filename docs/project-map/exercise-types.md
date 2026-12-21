@@ -23,6 +23,8 @@
 
 ## Bulk Edit и Exchange
 
+Для `kind="exercises"` поле `stage` необязательно. Если оно есть, импорт его игнорирует и добавляет все упражнения в секцию, которую выбрал преподаватель. Для `kind="lesson"` у каждого блока обязателен `stage` со значением `id` существующей секции из `plan.stages`.
+
 - Для пропусков см. [формат исходного текста](../full-lesson-import-export.md#bulk-edit-пропуски-в-тексте) и [TypedGapBulkEditor](../../classroom-app/src/builder/TypedGapBulkEditor.tsx). Для Inline Choice см. [синтаксис и сохранение форматирования](../inline-choice-bulk-edit.md). У обычного Ordering порядок задаётся строками. Для редакторов со структурированным текстом проверьте парсеры [structuredBulkMarkdown](../../classroom-app/src/builder/structuredBulkMarkdown.ts) и [sentenceBulkMarkdown](../../classroom-app/src/builder/sentenceBulkMarkdown.ts). Для Bingo формат списка — слово или `слово | изображение` на строке.
 - Bulk Edit меняет авторские данные. Exchange v1 переносит урок или блоки по [схеме](../profiprofit-exchange-v1.schema.json) и [проверке импорта](../../classroom-app/src/exchange/model.ts). Точный переносимый формат, ключи и файлы описаны в [регламенте обмена](../full-lesson-import-export.md). При добавлении режима сверяйте модель, схему, импорт и обратный экспорт, отдельно от формата прогресса.
 

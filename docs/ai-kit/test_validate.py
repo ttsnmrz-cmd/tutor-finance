@@ -20,7 +20,9 @@ rejected('timing mismatch',lesson,lambda d:d['plan'].update(duration=59))
 rejected('sentence answer mismatch',examples,lambda d:block(d,'sentence')['items'][0].update(prompt='Different'))
 rejected('unknown field',examples,lambda d:d['blocks'][0].update(customType='new'))
 rejected('Bingo incomplete',examples,lambda d:block(d,'game')['game']['pairs'].pop())
-rejected('homework scope mismatch',hw,lambda d:d['blocks'][0].update(stage='absent'))
+rejected('lesson missing stage',lesson,lambda d:d['plan']['blocks'][0].pop('stage'))
+rejected('lesson unknown stage',lesson,lambda d:d['plan']['blocks'][0].update(stage='absent'))
+rejected('exercise objective reference',examples,lambda d:d['blocks'][0].update(objectives=['unknown']))
 rejected('gap mismatch',examples,lambda d:block(d,'typed').update(content='**Type the word.**'))
 
 rejected('answer leaked as hint',reserve,lambda d:block(d,'sentence')['items'][0].update(sentenceHint='I get up at seven.'))
@@ -36,6 +38,10 @@ rejected('sentence tiles as an item wrapper',examples,lambda d:sentence_item(d).
 # Warm-up Matching: section labels are not roles, and pairs use prompt/expected.
 def matching(data):return next(b for b in data['blocks'] if b['type']=='matching')
 rejected('warm_up as a role',examples,lambda d:matching(d).update(role='warm_up'))
-rejected('warm_up as a standalone stage',examples,lambda d:matching(d).update(stage='warm_up'))
+for stage in ('target','warm_up','another-section'):
+    package=copy.deepcopy(examples)
+    matching(package)['stage']=stage
+    assert not check(package)[0],stage
+    print('PASS ignored exercise stage',stage)
 rejected('matching left/right pair',examples,lambda d:matching(d)['items'].__setitem__(0,{'left':'get','right':'up'}))
 rejected('matching item id',examples,lambda d:matching(d)['items'][0].update(id='m1'))

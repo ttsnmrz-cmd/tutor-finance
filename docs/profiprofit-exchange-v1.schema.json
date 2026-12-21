@@ -389,7 +389,6 @@
       "type": "object",
       "required": [
         "id",
-        "stage",
         "title",
         "type",
         "instructions",
@@ -406,9 +405,7 @@
           "minLength": 1,
           "pattern": "\\S"
         },
-        "stage": {
-          "type": "string"
-        },
+        "stage": {},
         "title": {
           "type": "string"
         },
@@ -1162,7 +1159,11 @@
         "blocks": {
           "type": "array",
           "items": {
-            "$ref": "#/$defs/block"
+            "$ref": "#/$defs/block",
+            "required": ["stage"],
+            "properties": {
+              "stage": {"type": "string"}
+            }
           }
         },
         "source": {

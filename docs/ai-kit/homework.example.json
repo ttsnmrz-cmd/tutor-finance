@@ -5,7 +5,6 @@
   "blocks": [
     {
       "id": "hw-gap",
-      "stage": "target",
       "title": "Project update phrases",
       "type": "gaps",
       "instructions": "",
@@ -30,7 +29,6 @@
     },
     {
       "id": "hw-practice",
-      "stage": "target",
       "title": "Write an update",
       "type": "text",
       "instructions": "",
@@ -49,7 +47,6 @@
     },
     {
       "id": "hw-key",
-      "stage": "target",
       "title": "Answer key",
       "type": "text",
       "instructions": "",

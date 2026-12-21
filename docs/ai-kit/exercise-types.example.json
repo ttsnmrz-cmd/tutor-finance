@@ -5,7 +5,6 @@
   "blocks": [
     {
       "id": "reading",
-      "stage": "target",
       "type": "text",
       "title": "Anna's morning",
       "instructions": "",
@@ -18,7 +17,6 @@
     },
     {
       "id": "choice",
-      "stage": "target",
       "type": "questions",
       "choiceMode": "single",
       "title": "Morning time",
@@ -46,7 +44,6 @@
     },
     {
       "id": "gap",
-      "stage": "target",
       "type": "gaps",
       "choiceMode": "typed",
       "title": "Morning sentence",
@@ -66,7 +63,6 @@
     },
     {
       "id": "match",
-      "stage": "target",
       "type": "matching",
       "title": "Daily phrases",
       "instructions": "",
@@ -88,7 +84,6 @@
     },
     {
       "id": "truth",
-      "stage": "target",
       "type": "true_false",
       "title": "Morning facts",
       "instructions": "",
@@ -106,7 +101,6 @@
     },
     {
       "id": "plain-gap",
-      "stage": "target",
       "type": "gaps",
       "title": "Morning verb",
       "instructions": "",
@@ -124,7 +118,6 @@
     },
     {
       "id": "order",
-      "stage": "target",
       "type": "ranking",
       "title": "Morning sequence",
       "instructions": "",
@@ -144,7 +137,6 @@
     },
     {
       "id": "sentence",
-      "stage": "target",
       "type": "ranking",
       "title": "Build a sentence",
       "instructions": "",
@@ -203,7 +195,6 @@
     },
     {
       "id": "letters",
-      "stage": "target",
       "type": "ranking",
       "title": "Spell the word",
       "instructions": "",
@@ -223,7 +214,6 @@
     },
     {
       "id": "columns",
-      "stage": "target",
       "type": "text",
       "title": "Parts of speech",
       "instructions": "",
@@ -258,7 +248,6 @@
     },
     {
       "id": "free-columns",
-      "stage": "target",
       "type": "text",
       "title": "My morning",
       "instructions": "",
@@ -287,7 +276,6 @@
     },
     {
       "id": "inline",
-      "stage": "target",
       "type": "text",
       "title": "Choose a verb",
       "instructions": "",
@@ -312,7 +300,6 @@
     },
     {
       "id": "gallery",
-      "stage": "target",
       "type": "text",
       "title": "Morning picture",
       "instructions": "",
@@ -334,7 +321,6 @@
     },
     {
       "id": "label",
-      "stage": "target",
       "type": "text",
       "title": "Label the objects",
       "instructions": "",
@@ -361,7 +347,6 @@
     },
     {
       "id": "image-gap",
-      "stage": "target",
       "type": "text",
       "title": "Type the labels",
       "instructions": "",
@@ -389,7 +374,6 @@
     },
     {
       "id": "media",
-      "stage": "target",
       "type": "video",
       "title": "Listen to Anna",
       "instructions": "",
@@ -411,7 +395,6 @@
     },
     {
       "id": "vocabulary",
-      "stage": "target",
       "type": "text",
       "title": "Morning vocabulary",
       "instructions": "",
@@ -432,7 +415,6 @@
     },
     {
       "id": "free-order",
-      "stage": "target",
       "title": "My priorities",
       "type": "ranking",
       "instructions": "",
@@ -456,7 +438,6 @@
     },
     {
       "id": "bingo",
-      "stage": "target",
       "title": "Morning Bingo",
       "type": "text",
       "instructions": "",
