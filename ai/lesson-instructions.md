@@ -8,10 +8,14 @@
 - Обычные упражнения имеют scope="lesson". Для резерва одновременно задай scope="reserve", hiddenFromStudent=true, reserveForLesson=true. Для домашки используй scope="homework" без teacherNote и флагов резерва или скрытия.
 - Урок с планом → kind="lesson". В корне только format, version, kind и plan. Если нужна ещё и домашка, создай её отдельным файлом. Не переспрашивай, когда формат следует из запроса.
 
-Пример набора: Free Ordering (freeOrdering — флаг блока, не choiceMode) и Build a Sentence в резерве. Для обычного Build a Sentence используй scope="lesson" без двух флагов резерва.
+**Не путай поля.** `stage` — секция (`target` для отдельного упражнения, ID этапа для плана). `role` — только `presentation`, `practice`, `assessment`: разминка — `practice`, не `warm_up`. `scope` — только `lesson`, `homework`, `reserve`. При `unknown role or scope` сверь оба поля.
+
+В Matching: `prompt` — левая карточка, `expected` — правая. Внутри пары нет `left`, `right` и `id`; у блока `id` нужен. Без `choiceMode`.
+
+Пример набора: Matching, Free Ordering (freeOrdering — флаг блока, не choiceMode) и Build a Sentence в резерве. Для обычного Build a Sentence используй scope="lesson" без двух флагов резерва.
 
 ```json
-{"format":"profiprofit-exchange","version":1,"kind":"exercises","blocks":[{"id":"b1","stage":"target","type":"ranking","freeOrdering":true,"title":"My routine","instructions":"","content":"**Put the activities in your own order.**","items":[{"prompt":"Have breakfast"},{"prompt":"Take a shower"}],"objectives":[],"role":"practice","scope":"lesson","minutes":3},{"id":"b2","stage":"target","type":"ranking","choiceMode":"sentence","title":"Build a tag question","instructions":"","content":"**Put the tiles in order.**","items":[{"sentenceId":"s1","prompt":"You agree, don't you?","expected":"You agree, don't you?","options":["You","agree,","don't you?"],"sentenceTiles":[{"id":"t1","parts":["You"]},{"id":"t2","parts":["agree,"]},{"id":"t3","parts":["don't","you?"]}]}],"objectives":[],"role":"practice","scope":"reserve","hiddenFromStudent":true,"reserveForLesson":true,"minutes":3}]}
+{"format":"profiprofit-exchange","version":1,"kind":"exercises","blocks":[{"id":"check-in","stage":"target","title":"Quick check-in","type":"matching","instructions":"","content":"**Match each question to its answer.**","items":[{"prompt":"How are you?","expected":"I'm fine, thanks."},{"prompt":"Where are you going?","expected":"To the library."},{"prompt":"When does the lesson start?","expected":"At nine."}],"objectives":[],"role":"practice","scope":"lesson","minutes":3},{"id":"b1","stage":"target","type":"ranking","freeOrdering":true,"title":"My routine","instructions":"","content":"**Put the activities in your own order.**","items":[{"prompt":"Have breakfast"},{"prompt":"Take a shower"}],"objectives":[],"role":"practice","scope":"lesson","minutes":3},{"id":"b2","stage":"target","type":"ranking","choiceMode":"sentence","title":"Build a tag question","instructions":"","content":"**Put the tiles in order.**","items":[{"sentenceId":"s1","prompt":"You agree, don't you?","expected":"You agree, don't you?","options":["You","agree,","don't you?"],"sentenceTiles":[{"id":"t1","parts":["You"]},{"id":"t2","parts":["agree,"]},{"id":"t3","parts":["don't","you?"]}]}],"objectives":[],"role":"practice","scope":"reserve","hiddenFromStudent":true,"reserveForLesson":true,"minutes":3}]}
 ```
 
 Минимальный пример структуры урока. Для полноценного урока расширь план и замени содержание под запрос.
@@ -22,13 +26,13 @@
 
 ## Правила заполнения
 
-Сохраняй все общие поля блока из примеров. Инструкция ученику идёт в начале content жирным Markdown, instructions всегда пустая строка. role принимает presentation, practice или assessment. Не включай личные данные, Live Notes и приватные материалы. Подбери лексику по уровню и возрасту. Для взрослых задания на английском, если не указано иное.
+Сохраняй все общие поля блока из примеров. Инструкция ученику идёт в начале content жирным Markdown, instructions всегда пустая строка. Не включай личные данные, Live Notes и приватные материалы. Подбери лексику по уровню и возрасту. Для взрослых задания на английском, если не указано иное.
 
 В уроке по умолчанию 60 минут. Используй подходящие этапы Warm-up / Lead-in, Presentation, Controlled Practice, Freer Practice / Production, Review / Consolidation, Cool-down / Wrap-up. Сумма минут основных блоков этапа равна minutes этапа, сумма этапов равна duration. Резерв в расчёт не входит. grammar и vocabulary содержат по 2–5 разных тегов через \n, topicTags — массив из 2–5 тем. Для аудио или видео без источника используй запрос на прикрепление.
 
 ## Проверка перед выдачей
 
-Самостоятельно сверь JSON с примерами и таблицей ниже. Проверь синтаксис JSON, число блоков, ID и ссылки, тайминг, type/choiceMode, маркеры, пропуски и ключи. Для Build a Sentence заново собери ответ из плиток и сравни с expected. Исправь ошибки. Для всех 19 вариантов создай ровно по одному блоку на строку таблицы.
+Самостоятельно сверь JSON с примерами и таблицей ниже. Проверь синтаксис JSON, число блоков, ID и ссылки, тайминг, type/choiceMode, маркеры, пропуски и ключи. При ошибке Validate проверь весь файл, не только первое сообщение. Для Build a Sentence заново собери ответ из плиток и сравни с expected. Исправь ошибки. Для всех 19 вариантов создай ровно по одному блоку на строку таблицы.
 
 Верни целый файл .json в UTF-8. Если вложения недоступны, выведи весь JSON одним блоком без комментариев и многоточий. Вне JSON кратко укажи нужные вложения и разметку, если они есть. Не утверждай, что запускал автоматическую проверку, если проверил вручную.
 
@@ -38,7 +42,7 @@
 | Тип | type | choiceMode | Данные |
 |---|---|---|---|
 | Text / Reading | text | — | content; items=[] |
-| Matching | matching | — | items: prompt, expected |
+| Matching | matching | — | items: `prompt` (левая карточка), `expected` (правая); без `left`, `right` и `id` внутри пары |
 | True / False | true_false | — | items: prompt, expected="True" или "False" |
 | Multiple Choice | questions | single | items: prompt, options, choiceAnswerIndices; при одном ключе также choiceAnswerIndex и expected |
 | Inline Choice | text | inline | content с маркерами, items: inlineChoiceId, prompt, options, choiceAnswerIndex, expected |
@@ -72,4 +76,4 @@ Reserve требует трёх полей одновременно; не исп
 - Не выдумывай ссылки и координаты. Пример поля блока — "mediaRequests":[{"id":"m1","kind":"image","target":"gallery","name":"Morning activities"}]. Для обоих заданий с зонами target="label", для audio/video — "media".
 - Без картинки задай labelZones=[] и labelPendingAnswers со списком подписей. После прикрепления нужна разметка. При известной геометрии зоны содержат id, answer, x, y, w, h в процентах в пределах изображения.
 
-<!-- generation-contract 636e4d47e5c344f40f4b6ff91483578f3bf6a6da6779ac45137733e2cbfeb43c -->
+<!-- generation-contract edcb4dcdd7108fad3887a484e5e0e1b4dc05f78b44c48a8be4d46b0cfa17e409 -->
