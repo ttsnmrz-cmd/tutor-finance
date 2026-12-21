@@ -619,3 +619,12 @@ body:has([data-pp-app-loader]) .ml-restore-loading{visibility:hidden;}
  .ml-preview .ml-library-browse .ml-items:not(.ml-grid)>.ml-item>.ml-menu-wrap{grid-area:1/2/2/3!important;align-self:center;}
  .ml-preview .ml-library-browse .ml-items:not(.ml-grid)>.ml-item[data-material-kind=folder] .ml-material-details>small:not(.ml-search-path){display:none!important;}
 }
+
+.ml-preview .ml-link-notice {
+ position:fixed; z-index:1000; bottom:calc(18px + env(safe-area-inset-bottom,0px));
+ left:50%; transform:translateX(-50%); pointer-events:none;
+ width:max-content; max-width:calc(100vw - 32px); box-sizing:border-box;
+ margin:0; padding:10px 16px; border-radius:var(--pp-control-radius,9px);
+ background:var(--card); color:var(--ink); border:1px solid var(--line);
+ box-shadow:0 8px 24px #1F242D22;
+}
