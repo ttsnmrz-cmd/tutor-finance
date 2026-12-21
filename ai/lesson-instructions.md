@@ -8,10 +8,10 @@
 - Обычные упражнения имеют scope="lesson". Для резерва одновременно задай scope="reserve", hiddenFromStudent=true, reserveForLesson=true. Для домашки используй scope="homework" без teacherNote и флагов резерва или скрытия.
 - Урок с планом → kind="lesson". В корне только format, version, kind и plan. Если нужна ещё и домашка, создай её отдельным файлом. Не переспрашивай, когда формат следует из запроса.
 
-Пример одного упражнения Free Ordering. freeOrdering — логическое поле блока. Никогда не записывай его в choiceMode.
+Пример набора: Free Ordering (freeOrdering — флаг блока, не choiceMode) и Build a Sentence в резерве. Для обычного Build a Sentence используй scope="lesson" без двух флагов резерва.
 
 ```json
-{"format":"profiprofit-exchange","version":1,"kind":"exercises","blocks":[{"id":"b1","stage":"target","type":"ranking","freeOrdering":true,"title":"My routine","instructions":"","content":"**Put the activities in your own order.**","items":[{"prompt":"Have breakfast"},{"prompt":"Take a shower"}],"objectives":[],"role":"practice","scope":"lesson","minutes":3}]}
+{"format":"profiprofit-exchange","version":1,"kind":"exercises","blocks":[{"id":"b1","stage":"target","type":"ranking","freeOrdering":true,"title":"My routine","instructions":"","content":"**Put the activities in your own order.**","items":[{"prompt":"Have breakfast"},{"prompt":"Take a shower"}],"objectives":[],"role":"practice","scope":"lesson","minutes":3},{"id":"b2","stage":"target","type":"ranking","choiceMode":"sentence","title":"Build a tag question","instructions":"","content":"**Put the tiles in order.**","items":[{"sentenceId":"s1","prompt":"You agree, don't you?","expected":"You agree, don't you?","options":["You","agree,","don't you?"],"sentenceTiles":[{"id":"t1","parts":["You"]},{"id":"t2","parts":["agree,"]},{"id":"t3","parts":["don't","you?"]}]}],"objectives":[],"role":"practice","scope":"reserve","hiddenFromStudent":true,"reserveForLesson":true,"minutes":3}]}
 ```
 
 Минимальный пример структуры урока. Для полноценного урока расширь план и замени содержание под запрос.
@@ -28,7 +28,7 @@
 
 ## Проверка перед выдачей
 
-Самостоятельно сверь JSON с примерами и таблицей ниже. Проверь кавычки, запятые, скобки, число блоков, уникальность ID, ссылки на этапы и цели, тайминг, пары type и choiceMode, маркеры, количество пропусков и индексы ответов. Исправь ошибки. Для всех 19 вариантов создай ровно по одному блоку на строку таблицы.
+Самостоятельно сверь JSON с примерами и таблицей ниже. Проверь синтаксис JSON, число блоков, ID и ссылки, тайминг, type/choiceMode, маркеры, пропуски и ключи. Для Build a Sentence заново собери ответ из плиток и сравни с expected. Исправь ошибки. Для всех 19 вариантов создай ровно по одному блоку на строку таблицы.
 
 Верни целый файл .json в UTF-8. Если вложения недоступны, выведи весь JSON одним блоком без комментариев и многоточий. Вне JSON кратко укажи нужные вложения и разметку, если они есть. Не утверждай, что запускал автоматическую проверку, если проверил вручную.
 
@@ -65,11 +65,11 @@ Reserve требует трёх полей одновременно; не исп
 - Inline Choice. Каждому ⟦choice:a1⟧ в content соответствует один item в том же порядке. ID уникальны, только [a-f0-9-]+. expected=prompt=options[choiceAnswerIndex].
 - Multiple Choice. Индексы от нуля, минимум два разных варианта. Один ключ — choiceAnswerIndices=[i], choiceAnswerIndex=i, expected=options[i]. Несколько — только choiceAnswerIndices и инструкция выбрать все подходящие.
 - Оба вида gaps. Ровно один ____ на каждый ответ в порядке items. prompt="", без options. Банк формируется из ключей.
-- Build a Sentence. Минимум две плитки в правильном порядке, например {"id":"t1","parts":["get","up"]}. options содержит тексты плиток, prompt и expected — полный ответ через пробел. Только для Build an answer добавь вопрос в items[].sentenceHint. Не раскрывай ответ в content. Для Build a Word в expected одно слово.
+- Build a Sentence: sentenceTiles — массив из ≥2 объектов {"id":"t1","parts":["get","up"]} в порядке ответа. Не используй массив строк, объект {"parts":...} вместо массива или ключ text. options — по одной строке на плитку (parts через пробел); prompt = expected = весь ответ. Плитки перемешивает платформа. Для Build an answer вопрос только в sentenceHint. В content не раскрывай ответ. Build a Word: expected — одно слово.
 - Ordering: не перемешивай исходные элементы, ключом служит их порядок. Free Ordering не оценивается. В обоих вариантах Ordering минимум два элемента. Для сортировки нужны минимум две колонки. Для Columns не вставляй название колонки вместо ID в expected.
 - Bingo. В game задай kind="bingo", size=3, mode="words", goal="line", listenOnly=true. pairs — от 9 до 100 пар вида ["coffee",""] с уникальными словами. Для size 4 или 5 нужно минимум size² слов. Допустимы goal="full", mode="pictures" с заполненными вторыми значениями.
 ## Медиа
 - Не выдумывай ссылки и координаты. Пример поля блока — "mediaRequests":[{"id":"m1","kind":"image","target":"gallery","name":"Morning activities"}]. Для обоих заданий с зонами target="label", для audio/video — "media".
 - Без картинки задай labelZones=[] и labelPendingAnswers со списком подписей. После прикрепления нужна разметка. При известной геометрии зоны содержат id, answer, x, y, w, h в процентах в пределах изображения.
 
-<!-- generation-contract c8fd744614299cb080aced58ae56c723e16828263f591a118a9ae0b629748912 -->
+<!-- generation-contract 636e4d47e5c344f40f4b6ff91483578f3bf6a6da6779ac45137733e2cbfeb43c -->
