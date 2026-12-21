@@ -1436,6 +1436,17 @@ html[data-theme=dark] .pp-admin-status[data-status=blocked]{color:#ffa5a5;backgr
 html[data-theme] dialog.pp-lesson-feedback{box-sizing:border-box;width:min(620px,calc(100vw - 24px));max-width:calc(100vw - 24px);max-height:calc(100dvh - 24px);overflow:auto;padding:20px!important;background:var(--pp-modal-surface)!important;color:var(--text-color)!important;border:1px solid var(--pp-shell-border)!important;border-radius:12px!important;}
 .pp-lesson-feedback::backdrop{background:#18122388;}
 .pp-lesson-feedback h2{margin:0 0 6px;font-size:20px;font-weight:700;}
+.pp-feedback-header{display:flex;align-items:center;gap:6px;margin-bottom:6px;}
+.pp-feedback-header h2{margin:0;}
+.pp-feedback-header .pp-feedback-help{display:grid;place-items:center;min-width:36px;min-height:36px;margin:0;padding:0;border:0;border-radius:50%;background:transparent;color:var(--pp-violet-state-fg,currentColor);font-size:20px;cursor:pointer;}
+.pp-feedback-help:is(:hover,[aria-expanded=true]){background:var(--pp-violet-hover-bg);}
+.pp-feedback-tip{margin:0 0 12px;padding:10px 12px;border-radius:10px;background:var(--pp-modal-input);font-size:14px;line-height:1.5;}
+.pp-feedback-student{font-size:15px;}
+.pp-feedback-date-line{font-size:12px;margin:3px 0 6px;}
+.pp-lesson-feedback .mb-dialog-actions.pp-feedback-actions{display:grid;grid-template-columns:fit-content(40%) minmax(0,1fr);align-items:start;}
+.pp-feedback-actions button{white-space:normal;overflow-wrap:anywhere;justify-self:end;max-width:100%;}
+.pp-feedback-actions button:first-child{justify-self:start;}
+.pp-feedback-actions button.primary{grid-column:2;}
 .pp-lesson-feedback .pp-feedback-meta{font-size:13px;margin:0 0 16px;overflow-wrap:anywhere;}
 .pp-lesson-feedback label,.pp-lesson-feedback h3{display:block;font-size:14px;font-weight:650;margin:12px 0 6px;}
 .pp-lesson-feedback :is(select,textarea){display:block;width:100%;box-sizing:border-box;border:1px solid var(--pp-shell-border);border-radius:8px;padding:9px 10px;background:var(--pp-modal-input);color:var(--text-color);font:inherit;}

@@ -4,10 +4,10 @@ import {readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
 const js=readFileSync(new URL('../../legacy/js/lesson-feedback.js',import.meta.url),'utf8');
 const sql=readFileSync(new URL('../../legacy/supabase/drafts/20261203_lesson_feedback.sql',import.meta.url),'utf8');
-test('copy preserves line breaks, IPA, metadata and private feedback',()=>{
- const api=runInNewContext(js+';({lessonFeedbackPlain,feedbackOutcomes})',{homeworkText:en=>en});
- const text=api.lessonFeedbackPlain({student:'Tim',date:'2026-12-02',time:'19:00',title:'Animals',outcome:'Partially completed',notes:'panther [pænθə]\nsecond line',feedback:'Review next time'});
- assert.match(text,/Student: Tim\nDate: 2026-12-02 19:00\nLesson: Animals/);
+test('context preserves IPA and line breaks without student metadata',()=>{
+ const api=runInNewContext(js+';({lessonContextMarkdown,feedbackOutcomes})',{homeworkText:en=>en,window:{ppSharedMessage:key=>key}});
+ const text=api.lessonContextMarkdown({student:'Tim',title:'Animals'},'partially_completed','panther [pænθə]\nsecond line','Review next time');
+ assert.doesNotMatch(text,/Tim/);assert.match(text,/Animals/);
  assert.ok(text.includes('panther [pænθə]\nsecond line'));assert.ok(text.includes('Review next time'));assert.equal(api.feedbackOutcomes().length,3);
 });
 test('migration declares owner-only access and one feedback per lesson; notes not duplicated',()=>{
