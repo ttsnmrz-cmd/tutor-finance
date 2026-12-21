@@ -1,4 +1,5 @@
 import React from 'react';
+import {InstructionTeacher} from './exchange/AIInstructions';
 import {createRoot} from 'react-dom/client';
 import type {SupabaseClient} from '@supabase/supabase-js';
 import {setProfiProfitSupabase} from './supabase';
@@ -19,7 +20,7 @@ window.mountProfiProfitMaterials=(target,userId,client)=>{
  syncLanguage();
  window.addEventListener('profiprofit:language',syncLanguage);
  const root=createRoot(target);
- root.render(<React.StrictMode><MaterialsLibraryPreview user={userId} onOld={()=>{}}/></React.StrictMode>);
+ root.render(<React.StrictMode><InstructionTeacher.Provider key={userId} value={userId}><MaterialsLibraryPreview user={userId} onOld={()=>{}}/></InstructionTeacher.Provider></React.StrictMode>);
  return ()=>{window.removeEventListener('profiprofit:language',syncLanguage);root.unmount();target.removeAttribute('data-classroom-root');};
 };
 
