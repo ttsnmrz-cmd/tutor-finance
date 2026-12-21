@@ -53,6 +53,21 @@ async function loadLessonFeedbackBadges(root,studentId){
 function lessonFeedbackPlain({student,date,time,title,outcome,notes,feedback}){
  return [feedbackTr('Student','Ученик')+': '+student,feedbackTr('Date','Дата')+': '+date+' '+time,...(title?[feedbackTr('Lesson','Урок')+': '+title]:[]),feedbackTr('Lesson outcome','Результат занятия')+': '+outcome,'',feedbackTr('Lesson notes','Заметки урока')+':',notes||feedbackTr('No lesson notes','Нет заметок к уроку'),'',feedbackTr('Teacher feedback','Отзыв преподавателя')+':',feedback].join('\n');
 }
+const contextText=key=>window.ppSharedMessage('feedback.context.'+key);
+function lessonContextMarkdown(material,outcome,notes,comment){
+ const heading=key=>'## '+contextText(key);
+ const label={completed_as_planned:'completedAsPlanned',partially_completed:'partiallyCompleted',changed_lesson_plan:'changedLessonPlan'}[outcome];
+ const plan=[material?.title,material?.level,material?.goal].filter(Boolean).join(' · ');
+ const covered=material?.completed?.map(title=>'- '+title).join('\n');
+ return [
+  '**'+contextText('status')+'** — '+contextText(label),
+  heading('plan')+'\n'+(plan||'…'),
+  heading('covered')+'\n'+(covered||'- ['+contextText('manual')+']'),
+  [heading('attention'),notes&&'**'+contextText('notes')+'**\n'+notes,
+   comment&&'**'+contextText('comment')+'**\n'+comment].filter(Boolean).join('\n\n'),
+  heading('next')+'\n- '
+ ].join('\n\n');
+}
 async function openLessonFeedback(lessonId,studentId,trigger,options={}){
  if(document.querySelector('dialog.pp-lesson-feedback[open]'))return;
  const student=students.find(s=>String(s.id)===String(studentId));
@@ -77,11 +92,13 @@ async function openLessonFeedback(lessonId,studentId,trigger,options={}){
  const actions=el('div',undefined,'mb-dialog-actions');
  const btn=(label,primary=false)=>{const b=el('button',label,primary?'primary':undefined);b.type='button';return b;};
  const copy=btn(feedbackTr('Copy feedback','Копировать отзыв')),cancel=btn(postFinish?laterLabel:feedbackTr('Cancel','Отмена')),save=btn(feedbackTr('Save feedback','Сохранить отзыв'),true),retry=btn(feedbackTr('Retry notes','Повторить загрузку заметок'));
- retry.hidden=true;actions.append(retry,copy,cancel,save);d.append(h,meta,titleLine,outcomeLabel,outcome,notesHeading,notes,teacherLabel,input,status,actions);document.body.append(d);
+ const context=btn(contextText('open'));
+ context.setAttribute('aria-haspopup','dialog');
+ retry.hidden=true;actions.append(retry,copy,context,cancel,save);d.append(h,meta,titleLine,outcomeLabel,outcome,notesHeading,notes,teacherLabel,input,status,actions);document.body.append(d);
  let teacherId=null,initial=null,loaded=false,busy=false,notesBusy=false,notesOk=false,notePlain='',materialTitle='',discard=false,closed=false;
  const dirty=()=>loaded&&initial&&(outcome.value!==initial.outcome||input.value!==initial.teacher_feedback);
  const beforeUnload=e=>{if(dirty()||busy){e.preventDefault();e.returnValue='';}};
- const controls=()=>{outcome.disabled=!loaded||busy;input.disabled=!loaded||busy;save.disabled=!loaded||busy;copy.disabled=!loaded||busy||notesBusy;cancel.disabled=busy;retry.disabled=notesBusy||busy;};
+ const controls=()=>{outcome.disabled=!loaded||busy;input.disabled=!loaded||busy;save.disabled=!loaded||busy;context.disabled=copy.disabled=!loaded||busy||notesBusy;cancel.disabled=busy;retry.disabled=notesBusy||busy;};
  const message=(text,error=false)=>{status.textContent=text;if(error)status.dataset.error='true';else delete status.dataset.error;};
  function validateOutcome(){
   if(feedbackOutcomes().some(([key])=>key===outcome.value)){outcome.removeAttribute('aria-invalid');return true;}
@@ -138,6 +155,36 @@ async function openLessonFeedback(lessonId,studentId,trigger,options={}){
    closeFeedback();
   }catch(e){message(feedbackTr('Could not save feedback. Your text is retained. ','Не удалось сохранить отзыв. Ваш текст сохранён в поле. ')+(e?.message||''),true);}
   finally{busy=false;if(!closed)controls();}
+ };
+ context.onclick=async()=>{
+  if(!loaded||busy||notesBusy||!validateOutcome())return;
+  if(!notesOk){message(window.ppSharedMessage('feedback.notesRequiredForCopy'),true);return;}
+  busy=true;controls();message('');
+  try{
+   const {data,error}=await supabaseClient.rpc('get_lesson_feedback_context',{p_lesson_id:lessonId});
+   if(closed||!d.open)return;
+   if(error)throw error;
+   const preview=el('dialog',undefined,d.className+' pp-context-preview');
+   const heading=el('h2',contextText('preview'));heading.id='pp-context-heading';
+   preview.setAttribute('aria-labelledby',heading.id);
+   const hint=el('p',contextText('hint'),'pp-feedback-meta');hint.id='pp-context-hint';
+   const draft=el('textarea');draft.rows=16;draft.autofocus=true;
+   draft.setAttribute('aria-labelledby',heading.id);draft.setAttribute('aria-describedby',hint.id);
+   draft.value=lessonContextMarkdown(data,outcome.value,notePlain,input.value.trim());
+   const info=el('p','','pp-feedback-status');info.setAttribute('role','status');
+   const bar=el('div',undefined,'mb-dialog-actions');
+   const back=btn(contextText('back')),confirmCopy=btn(contextText('copy'),true);
+   bar.append(back,confirmCopy);preview.append(heading,hint,draft,info,bar);
+   back.onclick=()=>preview.close();
+   draft.oninput=()=>{info.textContent='';confirmCopy.disabled=!draft.value.trim();};
+   confirmCopy.onclick=async()=>{
+    try{await navigator.clipboard.writeText(draft.value);info.textContent=contextText('success');}
+    catch{info.textContent=contextText('fallback');draft.focus();draft.select();}
+   };
+   preview.addEventListener('close',()=>{preview.remove();context.focus();},{once:true});
+   document.body.append(preview);preview.showModal();draft.setSelectionRange(0,0);
+  }catch{message(contextText('error'),true);}
+  finally{busy=false;controls();}
  };
  copy.onclick=async()=>{
   if(!loaded||busy||notesBusy||!validateOutcome())return;

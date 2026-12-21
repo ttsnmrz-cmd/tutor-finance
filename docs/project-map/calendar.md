@@ -34,3 +34,9 @@
 - Calendar → Go to lesson: first resolve the actual linked session and persisted calendar status. Completed snapshot opens directly without material picker or library queries; use session ID only, never fall back to editable source. If calendar was auto-completed while a snapshot is still active, resume that snapshot. Completed entries without a usable snapshot show a message and never start or change a session. No schema or finance changes.
 - Shared calendar/homework material picker: amber open/closed folder icon synchronized with expansion and search, no redundant chevron or spacer; align material icons. Keyboard semantics and aria-expanded retained.
 - Teacher weekly grid cards show time, student/group name and price/status on three rows, compact for short lessons. Muted time, subdued completed cards, today column/header highlight in teacher timezone. Hidden optional source icon slot for future verified Google sync. No new status or finance logic.
+
+### Контекст следующего урока
+
+В преподавательском Lesson Feedback после выбора результата отдельная кнопка открывает редактируемый Markdown. По нажатию [функция чтения](../../legacy/supabase/drafts/lesson_feedback_context.sql) проверяет владельца и доступность отзыва. Из последнего завершённого снимка или сохранённой версии она берёт тему, уровень и цели. В список пройденного попадают только видимые блоки урока с сохранённой проверкой и ответом этого ученика в том же снимке. Позиция и переход «Далее» не подтверждают выполнение. Для групп и при отсутствии подтверждений преподаватель заполняет список вручную.
+
+Live Notes и текущий комментарий видны до копирования. Проверьте личные данные в свободном тексте. Контакты, ссылки на кабинет, идентификаторы и словарь автоматически не добавляются. Черновик существует только до закрытия предпросмотра, не изменяет отзыв и не отправляется ИИ. Запись в буфер происходит по кнопке «Скопировать Markdown». [Карточка](https://trello.com/c/vvLC3hCt).

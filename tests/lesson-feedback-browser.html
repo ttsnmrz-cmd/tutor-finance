@@ -17,9 +17,10 @@ function renderDashboard(){}function renderWeek(){}function renderDay(){}functio
 let nativeSelectedStudentId='student',saved=null,eligible=true,notesFailure=false,saveFailure=false,notesPlain='queue [kjuː]',copied='',richWrites=0,notesGate=null,writes=0,summary=null;
 window.getLanguage=()=>document.documentElement.lang;
 function openEditLesson(){}
+let contextReads=0,contextData={title:'Past tense',level:'A2',goal:'Describe yesterday',completed:['Timeline'],id:'uuid',contact:'teacher@example.org',url:'https://example.org'};
 const supabaseClient={
  auth:{getUser:async()=>({data:{user:{id:'teacher'}}})},
- rpc:async(name,p)=>name==='get_lesson_feedback_eligible_ids'?{data:eligible?p.p_lesson_ids.filter(x=>x==='1'):[]}:{data:'Historical title'},
+ rpc:async(name,p)=>name==='get_lesson_feedback_context'?(contextReads++,{data:contextData}):name==='get_lesson_feedback_eligible_ids'?{data:eligible?p.p_lesson_ids.filter(x=>x==='1'):[]}:{data:'Historical title'},
  from(table){
   const q={select(columns){if(table==='lessons'&&columns.split(',').includes('student'))throw Error('Unknown lessons.student column');return q},eq(){return q},async single(){return {data:table==='live_sessions'?{calendar_lesson_id:1,status:'completed'}:table==='lessons'?lessons[0]:null}},in(){return Promise.resolve({data:saved?[{lesson_id:1}]:[]})},
    async maybeSingle(){if(table==='calendar_live_notes'){if(notesGate)await notesGate;return notesFailure?{error:{message:'Offline'}}:{data:notesPlain?{plain:notesPlain,html:'',title:''}:null};}return {data:saved}},
@@ -29,6 +30,8 @@ const supabaseClient={
 };
 Object.defineProperty(navigator,'clipboard',{configurable:true,value:{write:async()=>{richWrites++;throw Error('Rich clipboard should not be used');},writeText:async text=>{copied=text;}}});
 </script>
+<script src="../legacy/js/i18n.js"></script>
+<script>window.setLanguage("en");</script>
 <script src="../legacy/js/calendar.js"></script>
 <script src="../legacy/js/lesson-feedback.js"></script>
 <script>
@@ -77,6 +80,20 @@ const edit=(value,text)=>{const d=dialog();const select=d.querySelector('select'
   check(saved.outcome==='partially_completed'&&saved.teacher_feedback==='Слова\n[pænθə]'&&first.dataset.saved==='true','save and badge');
   openCalendarLessonSummary(1);await wait(()=>summaryFeedback()?.textContent==='Edit feedback'&&!summaryFeedback().disabled);summaryFeedback().click();await wait(()=>dialog()?.querySelector('#pp-feedback-text')?.disabled===false&&dialog()?.querySelector('.pp-feedback-notes')?.textContent===notesPlain);
   check(dialog().querySelector('#pp-feedback-text').value===saved.teacher_feedback,'reopen saved from calendar');
+  check(contextReads===0,'background context read');
+  click('Copy context for the next lesson');
+  const preview=()=>document.querySelector('.pp-context-preview[open]');
+  await wait(()=>preview());
+  const draft=preview().querySelector('textarea');
+  check(!copied&&draft.value.includes('Partially completed')&&draft.value.includes('Past tense · A2 · Describe yesterday')&&draft.value.includes('- Timeline')&&draft.value.includes(notesPlain)&&draft.value.includes(saved.teacher_feedback),'preview contents');
+  check(!/Synthetic|student|teacher@|https:|uuid|unopened/i.test(draft.value),'private metadata copied');
+  draft.value+='Review verbs';preview().querySelector('button.primary').click();
+  await wait(()=>copied.endsWith('Review verbs'));
+  preview().querySelector('button').click();await wait(()=>!preview());
+  check(dialog().querySelector('#pp-feedback-text').value===saved.teacher_feedback&&!saved.teacher_feedback.includes('Review verbs')&&writes===2,'preview modified feedback');
+  contextData=null;click('Copy context for the next lesson');await wait(()=>preview());
+  check(preview().querySelector('textarea').value.includes('Fill in what you covered')&&copied.endsWith('Review verbs'),'manual fallback');
+  preview().querySelector('button').click();await wait(()=>!preview());
   const beforeHeight=dialog().getBoundingClientRect().height, beforeNotes=dialog().querySelector('.pp-feedback-notes').textContent;
   let releaseNotes;notesGate=new Promise(resolve=>{releaseNotes=resolve;});
   notesPlain='Updated notes';click('Copy feedback');await new Promise(r=>setTimeout(r,25));
@@ -87,7 +104,7 @@ const edit=(value,text)=>{const d=dialog();const select=d.querySelector('select'
   check(richWrites===0,'rich clipboard path used');
   edit('changed_lesson_plan','unsaved');dialog().dispatchEvent(new Event('cancel',{cancelable:true}));check(dialog().open,'Escape discards silently');
   click('Discard changes');await wait(()=>!dialog()?.open);check(saved.outcome==='partially_completed','discard mutated data');
-  document.documentElement.lang='ru';document.documentElement.dataset.theme='dark';notesFailure=true;
+  window.renderWeek=window.renderDay=()=>{};window.setLanguage('ru');document.documentElement.lang='ru';document.documentElement.dataset.theme='dark';notesFailure=true;
   first.click();await wait(()=>dialog()?.textContent.includes('Не удалось загрузить заметки урока.'));
   const previousCopy=copied;click('Копировать отзыв');check(copied===previousCopy&&dialog().querySelector('.pp-feedback-status').textContent.includes('Заметки урока недоступны'),'copy on notes failure must explain instead of silently disabling');
   edit('','Черновик');click('Сохранить отзыв');check(dialog().querySelector('.pp-feedback-status').textContent==='Выберите результат занятия.'&&writes===2,'RU validation must prevent write');
@@ -100,7 +117,7 @@ const edit=(value,text)=>{const d=dialog();const select=d.querySelector('select'
   summaryFeedback().click();await wait(()=>dialog()?.querySelector('#pp-feedback-text')?.disabled===false);
   check(dialog().querySelector('.pp-feedback-meta').textContent.includes('Synthetic group'),'group feedback mislabeled as individual');
   click('Отмена');await wait(()=>!dialog()?.open);
-  document.documentElement.lang='en';let returned=0;
+  window.setLanguage('en');document.documentElement.lang='en';let returned=0;
   void openLessonFeedback(1,'student',null,{lesson:lessons[0],onExit:()=>{returned++;}});
   await wait(()=>dialog()?.querySelector('#pp-feedback-text')?.disabled===false);
   edit('completed_as_planned','Post-finish note');click('Save feedback');await wait(()=>returned===1&&!dialog()?.open);check(saved.teacher_feedback==='Post-finish note'&&writes===4,'post-finish save must persist and return');
