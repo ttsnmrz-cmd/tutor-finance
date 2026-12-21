@@ -2,13 +2,15 @@
   // BEGIN GENERATED SHARED MESSAGES
   const sharedMessages = {
     "en": {
-      "importAI.description": "Describe how AI should create lessons and exercises. Your rules are automatically included in downloads and copied text. The link opens only the standard instructions. Rules are stored in this browser. Clear the field and save to turn them off. Do not include student data.",
+      "importAI.description": "Describe how AI should create lessons and exercises. Your rules are automatically included in downloads and copied text. The link opens only the standard instructions. Your rules are saved to your account and available on all devices. Clear the field and save to turn them off. Do not include student data.",
       "importAI.showExample": "Show example",
       "importAI.insertExample": "Insert example",
       "importAI.example": "Start Teacher Notes with a short phrase I can say aloud to the student. Do not repeat the task title or answers available through Hint.\nWrite the exercise instructions in bold. Start the first task on the next line without a blank line.\nArrange the Vocabulary List in four columns when the screen is wide enough.",
       "importAI.rules": "My rules for AI",
       "importAI.saved": "Rules saved",
-      "importAI.storageError": "Browser storage is unavailable. Check your browser settings.",
+      "importAI.rulesLoadError": "Could not load rules. Reopen Settings to retry.",
+      "importAI.rulesSaving": "Saving rules…",
+      "importAI.rulesSaveError": "Could not save rules. Your text is still in the field. Try again.",
       "importAI.button": "AI Instructions",
       "importAI.md": "Download instructions",
       "importAI.copy": "Copy link",
@@ -1116,13 +1118,15 @@
       "diagnostic.noUnfinishedTests": "No unfinished tests."
     },
     "ru": {
-      "importAI.description": "Опишите, как ИИ должен составлять уроки и упражнения. Ваши правила автоматически добавятся в скачанный файл и скопированный текст. По ссылке доступна только общая инструкция. Правила хранятся в этом браузере. Чтобы отключить их, очистите поле и сохраните. Не указывайте данные учеников.",
+      "importAI.description": "Опишите, как ИИ должен составлять уроки и упражнения. Ваши правила автоматически добавятся в скачанный файл и скопированный текст. По ссылке доступна только общая инструкция. Правила сохраняются в вашем аккаунте и доступны на всех устройствах. Чтобы отключить их, очистите поле и сохраните. Не указывайте данные учеников.",
       "importAI.showExample": "Показать пример",
       "importAI.insertExample": "Вставить пример",
       "importAI.example": "В Teacher Notes начинай с короткой фразы, которую я могу сказать ученику вслух. Не повторяй название задания и не дублируй ответы, доступные через Hint.\nПиши инструкцию к упражнению жирным. Первое задание начинай сразу на следующей строке, без пустой строки.\nРаскладывай Vocabulary List по четырём колонкам, если позволяет ширина экрана.",
       "importAI.rules": "Мои правила для ИИ",
       "importAI.saved": "Правила сохранены",
-      "importAI.storageError": "Хранилище браузера недоступно. Проверьте настройки браузера.",
+      "importAI.rulesLoadError": "Не удалось загрузить правила. Откройте настройки заново.",
+      "importAI.rulesSaving": "Сохраняем правила…",
+      "importAI.rulesSaveError": "Не удалось сохранить правила. Ваш текст остался в поле. Попробуйте ещё раз.",
       "importAI.button": "Инструкции для ИИ",
       "importAI.md": "Скачать инструкции",
       "importAI.copy": "Скопировать ссылку",
@@ -2230,13 +2234,15 @@
       "diagnostic.noUnfinishedTests": "Нет незавершённых тестов."
     },
     "pl": {
-      "importAI.description": "Opisz, jak AI ma tworzyć lekcje i ćwiczenia. Zasady są automatycznie dodawane do pobranego pliku i skopiowanego tekstu. Link prowadzi tylko do ogólnej instrukcji. Zasady są zapisane w tej przeglądarce. Aby je wyłączyć, wyczyść pole i zapisz. Nie podawaj danych uczniów.",
+      "importAI.description": "Opisz, jak AI ma tworzyć lekcje i ćwiczenia. Zasady są automatycznie dodawane do pobranego pliku i skopiowanego tekstu. Link prowadzi tylko do ogólnej instrukcji. Reguły są zapisywane na Twoim koncie i dostępne na wszystkich urządzeniach. Aby je wyłączyć, wyczyść pole i zapisz. Nie podawaj danych uczniów.",
       "importAI.showExample": "Pokaż przykład",
       "importAI.insertExample": "Wstaw przykład",
       "importAI.example": "Zacznij Teacher Notes od krótkiego zdania, które mogę powiedzieć uczniowi na głos. Nie powtarzaj tytułu zadania ani odpowiedzi dostępnych przez Hint.\nZapisz polecenie do ćwiczenia pogrubioną czcionką. Pierwsze zadanie zacznij w następnym wierszu, bez pustej linii.\nRozmieść Vocabulary List w czterech kolumnach, jeśli pozwala na to szerokość ekranu.",
       "importAI.rules": "Moje zasady dla AI",
       "importAI.saved": "Zapisano zasady",
-      "importAI.storageError": "Pamięć przeglądarki jest niedostępna. Sprawdź ustawienia przeglądarki.",
+      "importAI.rulesLoadError": "Nie udało się wczytać reguł. Otwórz ponownie ustawienia.",
+      "importAI.rulesSaving": "Zapisywanie reguł…",
+      "importAI.rulesSaveError": "Nie udało się zapisać reguł. Twój tekst nadal jest w polu. Spróbuj ponownie.",
       "importAI.button": "Instrukcje dla AI",
       "importAI.md": "Pobierz instrukcje",
       "importAI.copy": "Kopiuj link",

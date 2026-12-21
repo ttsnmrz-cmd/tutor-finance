@@ -61,7 +61,7 @@ const supabaseClient = createClient(
 );
 
 supabaseClient.auth.onAuthStateChange((event,session)=>{
-  if(event==='SIGNED_OUT'){if(typeof ppAdminReset==='function')ppAdminReset();platformAdmin=false;ppTeacherAppearance=null;window.currentUser=null;window.ppTeacherRules?.load(null);resetIntegratedMaterials();showTeacherLanding();}
+  if(event==='SIGNED_OUT'){if(typeof ppAdminReset==='function')ppAdminReset();platformAdmin=false;ppTeacherAppearance=null;window.currentUser=null;window.ppTeacherRules?.reset();resetIntegratedMaterials();showTeacherLanding();}
   if(session?.access_token){
     setRestAuthToken(session).catch(()=>{});
   }
@@ -316,7 +316,6 @@ lessonDurationInput?.addEventListener('change',()=>{
 });
 
 async function loadTeacherTimezone(userId){
-  window.ppTeacherRules?.load(userId);
   if(lessonDurationInput)lessonDurationInput.value=String(getTeacherLessonDuration(userId));
   teacherTimezoneUserId=userId||null;
   let timezone='Europe/Minsk';
@@ -707,6 +706,7 @@ function switchTab(t,options={}){
   if(t==='admin')return loadPlatformAdminDashboard();
   if(t==='system-health')return loadPlatformSystemHealth();
   if(t==='materials')loadIntegratedMaterials();
+  if(t==='settings')void window.ppTeacherRules?.open(window.currentUser?.id);
 }
 window.addEventListener('popstate',()=>{
   if(!document.getElementById('teacher-app')?.classList.contains('hidden')){
@@ -3590,7 +3590,7 @@ async function initApp(){
 
     if(typeof ppTeacherInviteSetup==='function'&&await ppTeacherInviteSetup(session))return;
     if(!session){
-      window.currentUser=null;window.ppTeacherRules?.load(null);
+      window.currentUser=null;window.ppTeacherRules?.reset();
       resetIntegratedMaterials();
       showTeacherLanding();
       return;
