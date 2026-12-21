@@ -1,10 +1,11 @@
+import {positionActionsMenu} from './positionActionsMenu';
 import {ExchangeActionIcon} from '../ui/ExchangeActionIcon';
 import {defaultMaterialFilters,searchActive,folderScope,folderPath,matchesMaterial,matchesFolder,filterCount,type MaterialFilters} from './materialSearch';
 import {MaterialSearchFilters,SearchFilterButton,SearchSuggestions,MaterialListTags} from './MaterialSearchFilters';
 import {ImportDialog,exchangeText} from "../exchange/ExchangeDialogs";
 import {importedPlan} from "../exchange/model";
 import {appDialog,requestDraftExit} from '../ui/appDialog';
-import {useEffect,useMemo,useRef,useState} from 'react';
+import {useEffect,useLayoutEffect,useMemo,useRef,useState} from 'react';
 import {ui,t,dateLocale,getLanguage,useLanguage} from '../i18n';
 import {VocabularySets} from '../builder/VocabularySets';
 import {FillersPanel} from '../builder/FillersPanel';
@@ -247,6 +248,11 @@ export function MaterialsLibraryPreview({user}:{user:string;onOld:()=>void}){
 
  useEffect(()=>{if(editor||!container.current)return;const observer=new ResizeObserver(entries=>setNarrow(entries[0].contentRect.width<1040));observer.observe(container.current);return()=>observer.disconnect();},[editor]);
  
+ useLayoutEffect(()=>{
+  if(menu===null)return;
+  const panel=container.current?.querySelector<HTMLElement>('.ml-menu-wrap > .ml-menu');
+  if(panel)return positionActionsMenu(panel,()=>setMenu(null));
+ },[menu]);
  useEffect(()=>{const outside=(e:PointerEvent)=>{if(!(e.target as Element).closest('.ml-menu-wrap'))setMenu(null);};document.addEventListener('pointerdown',outside);return()=>document.removeEventListener('pointerdown',outside);},[]);
  useEffect(()=>{const close=(e:KeyboardEvent)=>{if(e.key==='Escape')setTreeChoice(false);};document.addEventListener('keydown',close);return()=>document.removeEventListener('keydown',close);},[]);
  async function restoreHistory(location:MaterialLocation,refreshList=true){

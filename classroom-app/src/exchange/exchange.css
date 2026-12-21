@@ -36,7 +36,7 @@ html[data-theme=dark] .pp-exchange-dialog .pp-exchange-defer>button.pp-exchange-
 
 /* Actionable import diagnostics; retain compact dialog actions and existing theme colors. */
 .pp-exchange-dialog .pp-import-error{display:grid;gap:6px;min-width:0;overflow-wrap:anywhere;margin:8px 0;font-size:13px;line-height:1.45}
-.pp-exchange-dialog .pp-import-error [role=alert]{display:grid;gap:4px}
+.pp-exchange-dialog .pp-import-error [role=alert]{display:grid;gap:4px;padding:10px 12px;border-radius:var(--pp-control-radius,9px);background:color-mix(in srgb,var(--danger,#dc2626) 16%,transparent);color:var(--ink)}
 .pp-exchange-dialog .pp-import-error strong{font-weight:650;font-size:14px}
 .pp-exchange-dialog .pp-import-error p{margin:0}
 .pp-exchange-dialog .pp-import-diagnostic{font-size:12px;white-space:pre-wrap}
