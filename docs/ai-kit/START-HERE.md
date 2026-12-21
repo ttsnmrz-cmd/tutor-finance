@@ -1,6 +1,6 @@
 # ProfiProfit Exchange v1 · генерация JSON
 
-Сразу выполни задание. Не запрашивай архив или схему, не проси запускать команды. Проверь результат вручную и выдай полный JSON.
+Выполни задание сразу. Не запрашивай архив или схему, не проси запускать команды.
 
 ## Выбери формат по запросу
 
@@ -11,12 +11,10 @@
 
 **Не путай поля.** Для `kind="exercises"` поле `stage` необязательно. Опускай его. Если оно есть, импорт его игнорирует и добавляет все упражнения в секцию, которую выбрал преподаватель. Для `kind="lesson"` у каждого блока обязателен `stage` со значением `id` существующей секции из `plan.stages`. `role` — только `presentation`, `practice`, `assessment`: разминка — `practice`, не `warm_up`. `scope` — только `lesson`, `homework`, `reserve`.
 
-В Matching: `prompt` — левая карточка, `expected` — правая. Внутри пары нет `left`, `right` и `id`; у блока `id` нужен. Без `choiceMode`.
-
-Пример: Matching, Free Ordering (флаг блока freeOrdering) и один резервный Build a Sentence.
+Пример: Matching (парные поля `prompt` / `expected`), Free Ordering и резервный Build a Sentence.
 
 ```json
-{"format":"profiprofit-exchange","version":1,"kind":"exercises","blocks":[{"id":"check-in","title":"Quick check-in","type":"matching","instructions":"","content":"**Match each question to its answer.**","items":[{"prompt":"How are you?","expected":"I'm fine, thanks."},{"prompt":"Where are you going?","expected":"To the library."},{"prompt":"When does the lesson start?","expected":"At nine."}],"objectives":[],"role":"practice","scope":"lesson","minutes":3},{"id":"b1","type":"ranking","freeOrdering":true,"title":"My routine","instructions":"","content":"**Put the activities in your own order.**","items":[{"prompt":"Have breakfast"},{"prompt":"Take a shower"}],"objectives":[],"role":"practice","scope":"lesson","minutes":3},{"id":"b2","type":"ranking","choiceMode":"sentence","title":"Build a tag question","instructions":"","content":"**Put the tiles in order.**","items":[{"sentenceId":"s1","prompt":"You agree, don't you?","expected":"You agree, don't you?","options":["You","agree,","don't you?"],"sentenceTiles":[{"id":"t1","parts":["You"]},{"id":"t2","parts":["agree,"]},{"id":"t3","parts":["don't","you?"]}]}],"objectives":[],"role":"practice","scope":"reserve","hiddenFromStudent":true,"reserveForLesson":true,"minutes":3}]}
+{"format":"profiprofit-exchange","version":1,"kind":"exercises","blocks":[{"id":"check-in","title":"Quick check-in","type":"matching","instructions":"","content":"**Match each question to its answer.**","items":[{"prompt":"How are you?","expected":"I'm fine, thanks."},{"prompt":"When does it start?","expected":"At nine."}],"objectives":[],"role":"practice","scope":"lesson","minutes":3},{"id":"b1","type":"ranking","freeOrdering":true,"title":"My routine","instructions":"","content":"**Put the activities in your own order.**","items":[{"prompt":"Have breakfast"},{"prompt":"Take a shower"}],"objectives":[],"role":"practice","scope":"lesson","minutes":3},{"id":"b2","type":"ranking","choiceMode":"sentence","title":"Build a tag question","instructions":"","content":"**Put the tiles in order.**","items":[{"sentenceId":"s1","prompt":"You agree, don't you?","expected":"You agree, don't you?","options":["You","agree,","don't you?"],"sentenceTiles":[{"id":"t1","parts":["You"]},{"id":"t2","parts":["agree,"]},{"id":"t3","parts":["don't","you?"]}]}],"objectives":[],"role":"practice","scope":"reserve","hiddenFromStudent":true,"reserveForLesson":true,"minutes":3}]}
 ```
 
 Пример структуры урока:
@@ -27,12 +25,12 @@
 
 ## Правила заполнения
 
-Сохраняй все общие поля блока из примеров. Инструкция ученику идёт в начале content жирным Markdown, instructions всегда пустая строка. Не включай личные данные, Live Notes и приватные материалы. Подбери лексику по уровню и возрасту. Для взрослых задания на английском, если не указано иное.
+Сохраняй общие поля. Инструкция ученику: жирным в начале content; instructions="". Без личных данных, Live Notes и приватных материалов. Лексика по уровню и возрасту. Для взрослых задания на английском, если не указано иное.
 
 В уроке по умолчанию 60 минут. Используй подходящие этапы Warm-up / Lead-in, Presentation, Controlled Practice, Freer Practice / Production, Review / Consolidation, Cool-down / Wrap-up. Сумма минут основных блоков этапа равна minutes этапа, сумма этапов равна duration. Резерв в расчёт не входит. grammar и vocabulary содержат по 2–5 разных тегов через \n, topicTags — массив из 2–5 тем. Для аудио или видео без источника используй запрос на прикрепление.
 
 ## Проверка перед выдачей
 
-Самостоятельно сверь JSON с примерами и таблицей ниже. Проверь синтаксис JSON, число блоков, ID и ссылки, тайминг, type/choiceMode, маркеры, пропуски и ключи. При ошибке Validate проверь весь файл, не только первое сообщение. Для Build a Sentence заново собери ответ из плиток и сравни с expected. Исправь ошибки. Для всех 19 вариантов создай ровно по одному блоку на строку таблицы.
-
-Верни целый файл .json в UTF-8. Если вложения недоступны, выведи весь JSON одним блоком без комментариев и многоточий. Вне JSON кратко укажи нужные вложения и разметку, если они есть. Не утверждай, что запускал автоматическую проверку, если проверил вручную.
+1. **Синтаксис.** Верни один полный JSON-объект: проверь кавычки, `]` и последнюю `}`. Если доступен парсер, прогони через него именно готовый файл. `Invalid JSON` — сначала ищи синтаксическую ошибку или обрыв. Не выдавай ручную проверку за автоматическую.
+2. **Формат.** Сверь число блоков, ID и ссылки, минуты, типы, маркеры и ключи. Для Build a Sentence сверь `expected` с собранными плитками; для 19 вариантов дай по блоку на строку таблицы. При ошибке Validate проверяй весь файл.
+3. **Выдача.** Один полный .json в UTF-8, либо один блок JSON без комментариев и многоточий. Если ответ разделён, собери и проверь целиком. Если резерв не помещается, отдай полный урок и отдельный полный пакет резерва (`kind="exercises"`). Медиа и разметку укажи вне JSON.

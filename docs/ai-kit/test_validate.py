@@ -24,6 +24,15 @@ rejected('lesson missing stage',lesson,lambda d:d['plan']['blocks'][0].pop('stag
 rejected('lesson unknown stage',lesson,lambda d:d['plan']['blocks'][0].update(stage='absent'))
 rejected('exercise objective reference',examples,lambda d:d['blocks'][0].update(objectives=['unknown']))
 rejected('gap mismatch',examples,lambda d:block(d,'typed').update(content='**Type the word.**'))
+rejected('three underscores instead of four',examples,lambda d:block(d,'typed').update(content=block(d,'typed')['content'].replace('____','___',1)))
+rejected('gap size on exercise instead of on item',examples,lambda d:block(d,'typed').update(gapSize='short'))
+try:
+    json.loads(json.dumps(lesson)[:-1])
+except json.JSONDecodeError:
+    print('REJECT truncated JSON before Exchange validation')
+else:
+    raise AssertionError('missing final root brace accepted')
+
 
 rejected('answer leaked as hint',reserve,lambda d:block(d,'sentence')['items'][0].update(sentenceHint='I get up at seven.'))
 rejected('hint outside sentence',examples,lambda d:block(d,'single')['items'][0].update(sentenceHint='Hint'))
