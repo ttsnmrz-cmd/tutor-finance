@@ -606,3 +606,16 @@ test('picture matching preserves multiline prompts and each inline request throu
  invalid.blocks[0].mediaRequests.pop();
  assert.throws(()=>parseExchange(JSON.stringify(invalid)),/inline picture/);
 });
+
+test('Exchange accepts static SVG media for gallery, labels, gaps and inline markers',()=>{
+ const source=JSON.parse(readFileSync(new URL('../../docs/profiprofit-exchange-v1.formatting-qa.fixture.json',import.meta.url),'utf8'));
+ const base64=Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"><circle r="10"/></svg>').toString('base64');
+ for(const block of source.plan.blocks)for(const file of Object.values(block.exchangeFiles||{})){
+  if(file.mime.startsWith('image/'))Object.assign(file,{name:'map.svg',mime:'image/svg+xml',base64});
+ }
+ const {plan}=parseExchange(JSON.stringify(source));
+ for(const id of ['inline-media','gallery-vertical','packaged-label','packaged-drag','packaged-type']){
+  const files=Object.values(plan.blocks.find(b=>b.id===id).exchangeFiles);
+  assert.ok(files.some(file=>file.mime==='image/svg+xml'&&file.base64===base64),id);
+ }
+});

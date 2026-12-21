@@ -37,7 +37,7 @@ export async function packageBlock(input:MediaBlock,scope:string,budget:{remaini
    }catch(error){await reader.cancel();throw error;}
    finally{reader.releaseLock();}
    budget.remaining-=size;
-   const blob=new Blob(chunks,{type:response.headers.get('content-type')||''});
+   const blob=new Blob(chunks,{type:response.headers.get('content-type')?.split(';')[0].trim()||''});
    const base64=await new Promise<string>((resolve,reject)=>{
     const reader=new FileReader();
     reader.onerror=()=>reject(reader.error);
