@@ -45,3 +45,9 @@ for stage in ('target','warm_up','another-section'):
     print('PASS ignored exercise stage',stage)
 rejected('matching left/right pair',examples,lambda d:matching(d)['items'].__setitem__(0,{'left':'get','right':'up'}))
 rejected('matching item id',examples,lambda d:matching(d)['items'][0].update(id='m1'))
+
+pictures=read('matching-pictures.example.json')
+errors,pending=check(pictures,'exercises')
+assert not errors and len(pending)==3,(errors,pending)
+print('PASS text to picture matching')
+rejected('missing matching picture',pictures,lambda d:d['blocks'][0]['mediaRequests'].pop())

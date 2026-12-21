@@ -6,6 +6,7 @@
 |---|---|---|
 | [lesson](lesson.example.json) | Урок | lesson |
 | [exercise-types](exercise-types.example.json) | Все 19 вариантов | exercises |
+| [matching-pictures](matching-pictures.example.json) | Текст → картинка, три пары с запросами изображений | exercises |
 | [exercises](exercises.example.json) | Резерв, включая Build an answer | reserve |
 | [homework](homework.example.json) | Домашнее задание | homework |
 

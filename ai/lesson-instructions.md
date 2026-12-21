@@ -1,6 +1,6 @@
 # ProfiProfit Exchange v1 · генерация JSON
 
-Этой инструкции достаточно для генерации. Сразу выполни задание. Python, архив и дополнительные файлы не требуются. Не проси преподавателя прислать схему, подтвердить перечисленные режимы, установить программы или выполнить команды. Даже без запуска кода самостоятельно проверь результат вручную и выдай полный JSON.
+Сразу выполни задание. Не запрашивай архив или схему, не проси запускать команды. Проверь результат вручную и выдай полный JSON.
 
 ## Выбери формат по запросу
 
@@ -42,7 +42,7 @@
 | Тип | type | choiceMode | Данные |
 |---|---|---|---|
 | Text / Reading | text | — | content; items=[] |
-| Matching | matching | — | items: `prompt` (левая карточка), `expected` (правая); без `left`, `right` и `id` внутри пары |
+| Matching | matching | — | items: prompt и expected, без left, right и id. Текст → картинка: matchingPictures=true, в editorFormatting.expected — span с data-mec-image и отдельный запрос inline на пару |
 | True / False | true_false | — | items: prompt, expected="True" или "False" |
 | Multiple Choice | questions | single | items: prompt, options, choiceAnswerIndices; при одном ключе также choiceAnswerIndex и expected |
 | Inline Choice | text | inline | content с маркерами, items: inlineChoiceId, prompt, options, choiceAnswerIndex, expected |
@@ -76,4 +76,4 @@ Reserve требует трёх полей одновременно; не исп
 - Не выдумывай ссылки и координаты. Пример поля блока — "mediaRequests":[{"id":"m1","kind":"image","target":"gallery","name":"Morning activities"}]. Для обоих заданий с зонами target="label", для audio/video — "media".
 - Без картинки задай labelZones=[] и labelPendingAnswers со списком подписей. После прикрепления нужна разметка. При известной геометрии зоны содержат id, answer, x, y, w, h в процентах в пределах изображения.
 
-<!-- generation-contract 63fc55916a9fb84d193b29b3bff657e1d1dd31c87f74e44fbd141ca0b695ee0c -->
+<!-- generation-contract 4b63047b0b0eb473ed06d2b1aa04ee15e69095c8870e26ef69b029ab822b4d2b -->

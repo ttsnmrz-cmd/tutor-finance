@@ -825,3 +825,10 @@ html[data-theme=dark] .mb-builder.mb-student-preview .mb-reserve-preview-bar{col
 .mb-builder.mb-student-preview .mb-preview-progress button[data-preview-reserve=true]{border:1px dashed currentColor!important;background:transparent!important;color:var(--muted,#62616e)!important}
 .mb-builder.mb-student-preview .mb-preview-progress button[data-preview-reserve=true].current{border:2px solid var(--purple,#7953b0)!important}
 html[data-theme=dark] .mb-builder.mb-student-preview .mb-preview-progress button[data-preview-reserve=true]{color:#b9afc7!important}
+
+.mb-picture-pair{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr) auto;gap:8px;align-items:center;margin-block:12px}
+.mb-picture-pair textarea{display:block;width:100%;resize:vertical;box-sizing:border-box;min-height:7em}
+.mb-picture-pair button{min-width:0;white-space:normal;overflow-wrap:anywhere}
+.mb-picture-pair .mb-inline-image img,.mb-matching-preview[data-pictures] .mb-match-card .mb-inline-image img{object-fit:contain;max-height:clamp(96px,24vw,180px)}
+.mb-matching-preview[data-pictures] .mb-match-card[data-match-side=left]{white-space:pre-wrap;overflow-wrap:anywhere}
+@media(max-width:520px){.mb-picture-pair{grid-template-columns:minmax(0,1fr) auto}.mb-picture-pair label{grid-column:1/-1}}

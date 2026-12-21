@@ -107,6 +107,16 @@ def check(data, purpose=None):
         if requests:
             if not unique([r['id'] for r in requests]):err(path,'duplicate media ID')
             pending.extend(f"{path}: attach {r['name']}" for r in requests)
+        if 'matchingPictures' in b and typ!='matching':err(path,'matchingPictures requires matching')
+        if b.get('matchingPictures'):
+            images={r['id'] for r in requests if r['target']=='inline'}
+            ids=[]
+            for it in items:
+                html=it.get('editorFormatting',{}).get('expected',{}).get('html','')
+                matches=re.findall(r"""data-mec-image=["']([a-f0-9-]{36})["']""",html)
+                if len(matches)!=1 or matches[0] not in images:err(path,'missing matching picture')
+                ids.extend(matches)
+            if not unique(ids):err(path,'duplicate matching picture')
         if mode=='gallery' and not any(r['target']=='gallery' for r in requests):err(path,'gallery request required')
         if typ=='video' and not (any(r['target']=='media' for r in requests) or b.get('mediaLinks') or b.get('externalMedia')):err(path,'media source required')
         if mode in ('image_labeling','image_gap'):
@@ -130,7 +140,7 @@ def check(data, purpose=None):
                 parser=TextHTML();parser.feed(entry['html'])
                 if parser.unsafe:err(path,'unsafe HTML: '+','.join(parser.unsafe))
         for r in requests:
-            if r['target']=='inline' and not re.search(r'data-mec-image=["\']'+re.escape(r['id'])+r'["\']',json.dumps(b.get('editorFormatting',{})).replace('\\"','"')):err(path,'inline media marker missing')
+            if r['target']=='inline' and not re.search(r'data-mec-image=["\']'+re.escape(r['id'])+r'["\']',json.dumps([o.get('editorFormatting',{}) for o in [b,*items]]).replace('\\"','"')):err(path,'inline media marker missing')
     return errors,pending
 def main():
     p=argparse.ArgumentParser();p.add_argument('files',nargs='+');p.add_argument('--purpose',choices=['lesson','exercises','homework','reserve']);a=p.parse_args()

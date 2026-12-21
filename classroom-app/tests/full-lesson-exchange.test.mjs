@@ -588,3 +588,21 @@ test('lesson blocks still require a stage in the plan',()=>{
  lesson.plan.blocks[0].stage='missing-section';
  assert.throws(()=>parseExchange(JSON.stringify(lesson)),/unknown section/);
 });
+
+test('picture matching preserves multiline prompts and each inline request through import',()=>{
+ const text=readFileSync(new URL('../../docs/ai-kit/matching-pictures.example.json',import.meta.url),'utf8');
+ const {blocks}=parseExchange(text);
+ const {plan}=parseExchange(raw);
+ const added=appendExercises(plan,plan.stages[0].id,blocks).blocks.at(-1);
+ assert.equal(added.matchingPictures,true);
+ assert.equal(builderType(added),'matching');
+ assert.equal(added.items.length,3);
+ for(const [i,item] of added.items.entries()){
+  assert.equal(item.prompt.split('\n').length,2);
+  assert.notEqual(added.mediaRequests[i].id,blocks[0].mediaRequests[i].id);
+  assert.ok(item.editorFormatting.expected.html.includes(added.mediaRequests[i].id));
+ }
+ const invalid=JSON.parse(text);
+ invalid.blocks[0].mediaRequests.pop();
+ assert.throws(()=>parseExchange(JSON.stringify(invalid)),/inline picture/);
+});

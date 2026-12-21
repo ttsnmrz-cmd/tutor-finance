@@ -405,6 +405,10 @@
           "minLength": 1,
           "pattern": "\\S"
         },
+        "matchingPictures": {
+          "type": "boolean",
+          "description": "Matching only. The right card is an inline image in editorFormatting.expected."
+        },
         "stage": {},
         "title": {
           "type": "string"

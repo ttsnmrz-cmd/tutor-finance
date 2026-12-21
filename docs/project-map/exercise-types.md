@@ -5,7 +5,7 @@
 | Режим | Сохранённый идентификатор | Редактор → рендерер | Состояние ответа и ключ |
 | --- | --- | --- | --- |
 | Text / Reading, Speaking / Discussion, Writing | `text`, `questions`, `writing` | `ExerciseEditor` / `RichTextField` → `ExercisePreview` / `ExercisePresentation` | Текст и инструкции. Явные свободные поля хранят строки по ID поля. Автоматический ключ для свободного текста отсутствует. |
-| Matching | `matching` | `MatchingExercise` → `MatchingPreview` | Индекс слева → индекс справа, отдельно `match-order`. Ключ — исходные пары. |
+| Matching | `matching` | `MatchingExercise` → `MatchingPreview` | Индекс слева → индекс справа, отдельно `match-order`. Ключ — исходные пары. В режиме «Текст → картинка» (`matchingPictures: true`) слева многострочный текст, справа перемешанные изображения. Встроенное изображение хранится в `editorFormatting.expected`, переносится через `inline` и проверяется по индексу пары. Аудио добавляется отдельным блоком выше. [Пример](../ai-kit/matching-pictures.example.json). |
 | True / False | `true_false` | `TrueFalseExercise` → `TrueFalsePreview` | Индекс утверждения → `True` или `False`. Ключ в `items[].expected`. |
 | Gap Fill (Text) | `gaps` с прежним режимом | `GapTextEditor` / `ExerciseEditor` → `ExercisePresentation` | Если есть банк слов, `placements` хранит индекс пропуска → индекс слова в банке. Ключ — ожидаемый текст. Старые формы без банка могут отображать пропуски без интерактивного выбора. |
 | Type the Missing Word | `gaps / typed` | `TypedGapExercise` → `TypedGapPreview` | Индекс пропуска → введённая строка. Ключи `expected` идут в порядке пропусков. |

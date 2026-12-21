@@ -52,6 +52,7 @@ function validateBlocks(rows:unknown[],locale:ExchangeLocale,kind:Exchange['kind
   for(const key of ['teacherNote','legacyMediaCaption'])if(block[key]!==undefined&&typeof block[key]!=='string')throw Error(path+': invalid '+key);
   for(const key of ['hiddenFromStudent','reserveForLesson','joinPrevious','freeOrdering','mediaContentIsText'])if(block[key]!==undefined&&typeof block[key]!=='boolean')throw Error(path+': invalid '+key);
   if(block.labelDistractors!==undefined&&(!Array.isArray(block.labelDistractors)||block.labelDistractors.some(value=>typeof value!=='string')))throw Error(path+': invalid distractors');
+  if(block.matchingPictures!==undefined&&(type!=='matching'||typeof block.matchingPictures!=='boolean'))throw Error(path+': invalid matchingPictures');
   if(block.imageGapMode!==undefined&&(block.imageGapMode!=='type'&&block.imageGapMode!=='drag'))throw Error(path+': invalid image gap mode');
   for(const field of ['role','scope'] as const){
    const value=block[field];
@@ -116,6 +117,18 @@ function validateBlocks(rows:unknown[],locale:ExchangeLocale,kind:Exchange['kind
      template.innerHTML=String(formatting.html);
      if(template.content.querySelector('[data-storage-path]'))throw Error(path+': inline images must use a media request or a portable package');
     }
+   }
+  }
+  if(block.matchingPictures){
+   const requests=Array.isArray(block.mediaRequests)?block.mediaRequests.filter(record):[];
+   const seen=new Set<string>();
+   for(const [index,item] of (block.items as Record<string,unknown>[]).entries()){
+    const formatting=item.editorFormatting as Record<string,{html:string;plain:string}>|undefined;
+    const entry=formatting?.expected;
+    const id=entry?.html.match(/^<span\s+[^>]*?data-mec-image=["']([a-f0-9-]{36})["'][^>]*><\/span>$/i)?.[1];
+    if(!id||seen.has(id)||entry?.plain!==item.expected||!requests.some(r=>r.target==='inline'&&r.id===id))
+     throw Error(path+'.items['+index+']: expected one distinct inline picture');
+    seen.add(id);
    }
   }
   if(block.exchangeFiles!==undefined){
@@ -203,6 +216,10 @@ export function blockWarnings(block:ExchangeBlock,ru=false):string[]{
  const kind=builderType(block);
  const warnings=(repairLinkedMediaRequests(block).mediaRequests||[]).map(request=>label('Missing media: ','Нет медиафайла: ')+[request.name,...Object.values(request.source||{})].join(' · '));
  if(isGame(block)&&!validConfig(gameConfig(block)))warnings.push(label('Complete the Bingo word set','Заполните набор слов Bingo'));
+ if(kind==='matching'&&block.matchingPictures&&block.items.some(item=>{
+  const entry=(item as typeof item&{editorFormatting?:Record<string,{plain:string;html:string}>}).editorFormatting?.expected;
+  return !entry||entry.plain!==item.expected||!entry.html.includes('data-mec-image=');
+ }))warnings.push(label('Missing matching picture','Не хватает картинки для пары'));
  const missing=block.items.some(item=>!item.expected?.trim());
  if((['matching','typed_gap','gaps','letters','columns'].includes(kind)&&(!block.items.length||missing))
   ||kind==='true_false'&&(!block.items.length||block.items.some(item=>!/^(true|false)$/i.test(item.expected?.trim()||'')))
