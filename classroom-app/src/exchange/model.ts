@@ -364,30 +364,55 @@ export function downloadExchange(content:{kind:'lesson';plan:Plan}|{kind:'exerci
 }
 
 type LinkedAsset={id:string;caption:string;kind?:'audio'|'video';exchangeRequestId?:string;exchangeSource?:MediaRequest['source']};
-type LinkedBlock=ExchangeBlock&{externalMedia?:(LinkedAsset&{url:string;kind:'audio'|'video'})[];mediaLinks?:(LinkedAsset&{videoId:string})[]};
+type LinkedBlock=ExchangeBlock&{externalMedia?:(LinkedAsset&{url:string;kind:'audio'|'video'})[];mediaLinks?:(LinkedAsset&{videoId:string})[];mediaFiles?:(LinkedAsset&{name:string;kind:'audio'|'video'})[]};
+export function mediaRequestAccept(request:MediaRequest){return request.target==='media'?'audio/*,video/*':'image/*';}
+export function acceptsRequestedMedia(request:MediaRequest,mime:string){return request.target==='media'?/^(audio|video)\//.test(mime):mime.startsWith('image/');}
 function fulfillLinkedAsset<T extends LinkedAsset>(entry:T,request:MediaRequest):T{
  return {...entry,caption:entry.caption||request.caption||'',exchangeRequestId:request.id,exchangeSource:request.source};
 }
-/** Recover old link attachments which predate request reconciliation.
- * Only one unmarked link and one pending request of the same kind may be
- * paired automatically. No network check or mutation is needed for display.
- */
-export function repairLinkedMediaRequests(block:ExchangeBlock):ExchangeBlock{
- const old=block as LinkedBlock;
+/** A/V requests are interchangeable slots. Prefer the suggested kind, then
+ * use the newly attached media as a substitute. Old unmarked assets are
+ * recovered only when the pairing is unambiguous. */
+export function repairLinkedMediaRequests(block:ExchangeBlock,previous?:ExchangeBlock):ExchangeBlock{
+ const old=block as LinkedBlock,before=previous as LinkedBlock|undefined;
  if(!old.mediaRequests?.some(r=>r.target==='media'))return block;
  const remaining=[...old.mediaRequests];
- const links=[...(old.externalMedia||[]).map(entry=>({entry,kind:entry.kind,field:'externalMedia' as const})),...(old.mediaLinks||[]).map(entry=>({entry,kind:'video' as const,field:'mediaLinks' as const}))];
+ const fields=['mediaFiles','externalMedia','mediaLinks'] as const;
+ const candidates=fields.flatMap(field=>(old[field]||[]).flatMap(entry=>{
+  if(entry.exchangeRequestId)return [];
+  const kind=field==='mediaLinks'?'video':entry.kind;
+  if(kind!=='video'&&kind!=='audio')return [];
+  const name='name' in entry?entry.name:undefined;
+  const fresh=!!before&&!before[field]?.some(prior=>prior.id===entry.id&&prior.kind===entry.kind);
+  return [{field,entry,kind,name,fresh}];
+ }));
  let result=old;
- for(const kind of ['audio','video'] as const){
-  const pending=remaining.filter(r=>r.target==='media'&&r.kind===kind);
-  const candidates=links.filter(l=>l.kind===kind&&!l.entry.exchangeRequestId);
-  if(pending.length!==1||candidates.length!==1)continue;
-  const request=pending[0],candidate=candidates[0];
+ const used=new Set<(typeof candidates)[number]>();
+ const pending=()=>remaining.filter(r=>r.target==='media');
+ function attach(candidate:(typeof candidates)[number],request:MediaRequest){
   remaining.splice(remaining.indexOf(request),1);
-  result={...result};
-  if(candidate.field==='externalMedia')result.externalMedia=result.externalMedia!.map(entry=>entry.id===candidate.entry.id?fulfillLinkedAsset(entry,request):entry);
-  else result.mediaLinks=result.mediaLinks!.map(entry=>entry.id===candidate.entry.id?fulfillLinkedAsset(entry,request):entry);
+  used.add(candidate);
+  const {field,entry}=candidate;
+  result={...result,[field]:result[field]!.map(asset=>asset.id===entry.id?fulfillLinkedAsset(asset,request):asset)};
  }
+ const normalized=(name:string)=>name.normalize('NFKC').trim().replace(/\.[a-z0-9]{2,5}$/i,'').toLocaleLowerCase();
+ for(const candidate of candidates.filter(c=>c.fresh)){
+  const same=pending().filter(r=>r.kind===candidate.kind);
+  const request=(candidate.name&&same.find(r=>normalized(r.name)===normalized(candidate.name!)))||same[0];
+  if(request)attach(candidate,request);
+ }
+ for(const kind of ['audio','video'] as const){
+  const same=pending().filter(r=>r.kind===kind);
+  const available=candidates.filter(c=>!c.fresh&&!used.has(c)&&c.kind===kind);
+  if(same.length===1&&available.length===1)attach(available[0],same[0]);
+ }
+ for(const candidate of candidates.filter(c=>c.fresh&&!used.has(c))){
+  const request=pending()[0];
+  if(request)attach(candidate,request);
+ }
+ const unmatched=candidates.filter(c=>!used.has(c));
+ const options=pending();
+ if(options.length===1&&unmatched.length===1)attach(unmatched[0],options[0]);
  return result===old?block:{...result,mediaRequests:remaining};
 }
 
@@ -399,7 +424,7 @@ export function reconcileMediaRequests(previous:ExchangeBlock,next:ExchangeBlock
  // An explicitly fulfilled request (e.g. an inline marker) is already reconciled.
  if(previous.mediaRequests?.some(request=>!next.mediaRequests?.some(remaining=>remaining.id===request.id)))return next;
  type Entry={id:string;kind?:string;name?:string;caption?:string;widthPercent?:number;exchangeSource?:MediaRequest['source']};
- type AssetBlock=LinkedBlock&{labelImage?:Entry;galleryImages?:Entry[];mediaFiles?:Entry[]};
+ type AssetBlock=LinkedBlock&{labelImage?:Entry;galleryImages?:Entry[]};
  const before=previous as AssetBlock;
  const after={...next} as AssetBlock;
  const remaining=[...next.mediaRequests];
@@ -414,15 +439,6 @@ export function reconcileMediaRequests(previous:ExchangeBlock,next:ExchangeBlock
  }
  if(after.labelImage&&after.labelImage.id!==before.labelImage?.id)after.labelImage=added(after.labelImage,'label');
  if(after.galleryImages)after.galleryImages=after.galleryImages.map(entry=>before.galleryImages?.some(old=>old.id===entry.id)?entry:added(entry,'gallery'));
- if(after.mediaFiles)after.mediaFiles=after.mediaFiles.map(entry=>before.mediaFiles?.some(old=>old.id===entry.id)?entry:added(entry,'media'));
- function attachLink<T extends LinkedAsset>(entry:T,kind:'audio'|'video'):T{
-  if(entry.exchangeRequestId)return entry;
-  const index=remaining.findIndex(request=>request.target==='media'&&request.kind===kind);
-  if(index<0)return entry;
-  return fulfillLinkedAsset(entry,remaining.splice(index,1)[0]);
- }
- if(after.externalMedia)after.externalMedia=after.externalMedia.map(entry=>before.externalMedia?.some(old=>old.id===entry.id&&old.kind===entry.kind)?entry:attachLink(entry,entry.kind));
- if(after.mediaLinks)after.mediaLinks=after.mediaLinks.map(entry=>before.mediaLinks?.some(old=>old.id===entry.id)?entry:attachLink(entry,'video'));
  after.mediaRequests=remaining;
- return repairLinkedMediaRequests(after);
+ return repairLinkedMediaRequests(after,previous);
 }

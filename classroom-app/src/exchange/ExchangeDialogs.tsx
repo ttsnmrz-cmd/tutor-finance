@@ -1,3 +1,4 @@
+import {mediaRequestAccept} from './model';
 import {MAX_PACKAGE_BYTES,MAX_PACKAGE_MEDIA_BYTES,PACKAGE_LIMIT_MESSAGE} from '../planning/assetLimits';
 import {useEffect,useRef,useState} from 'react';
 import {getLanguage,t,useLanguage} from '../i18n';
@@ -157,7 +158,7 @@ export function ImportDialog({kind,plan,initialStage,onClose,onImport}:Props){
    {requests.map(({key,request})=><div key={key} className="pp-exchange-request">
     <strong>{request.name}{(blockFile(key)&&!files[key])?exchangeText(' · Included in package',' · В пакете'):''}</strong>
     {request.source&&<small>{Object.values(request.source).join(' · ')}</small>}
-    <input aria-label={request.name} type="file" accept={request.kind+'/*'} onChange={event=>{const file=event.target.files?.[0];setFiles(old=>({...old,[key]:file}));if(!file)setChooseLater(false);}}/>
+    <input aria-label={request.name} type="file" accept={mediaRequestAccept(request)} onChange={event=>{const file=event.target.files?.[0];setFiles(old=>({...old,[key]:file}));if(!file)setChooseLater(false);}}/>
    </div>)}
    {missingCount>0&&<div className="pp-exchange-defer"><button type="button" className="pp-exchange-choose-later" aria-pressed={chooseLater} onClick={()=>setChooseLater(current=>!current)}>{chooseLater?'✓ ':''}{exchangeText("I'll choose later","Выберу позже")}</button><small>{chooseLater?exchangeText('The remaining files can be attached in the editor.','Оставшиеся файлы можно прикрепить в редакторе.'):exchangeText('Attach the remaining files or choose them later.','Прикрепите оставшиеся файлы или выберите их позже.')}</small></div>}
    </>}
@@ -232,7 +233,7 @@ export function MissingMedia({block,onChange,include}:{block:PackagedBlock;onCha
  if(!requests.length)return null;
  return <section className="pp-exchange-request">
   {requests.map(request=><label key={request.id}>{request.name} · {Object.values(request.source||{}).join(' · ')}
-   <input type="file" accept={request.kind+'/*'} disabled={busy} onChange={async event=>{
+   <input type="file" accept={mediaRequestAccept(request)} disabled={busy} onChange={async event=>{
     const file=event.target.files?.[0];
     event.target.value='';
     if(!file||pending.current)return;
