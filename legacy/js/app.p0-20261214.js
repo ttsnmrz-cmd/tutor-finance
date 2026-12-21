@@ -61,7 +61,7 @@ const supabaseClient = createClient(
 );
 
 supabaseClient.auth.onAuthStateChange((event,session)=>{
-  if(event==='SIGNED_OUT'){if(typeof ppAdminReset==='function')ppAdminReset();platformAdmin=false;ppTeacherAppearance=null;window.currentUser=null;resetIntegratedMaterials();showTeacherLanding();}
+  if(event==='SIGNED_OUT'){if(typeof ppAdminReset==='function')ppAdminReset();platformAdmin=false;ppTeacherAppearance=null;window.currentUser=null;window.ppTeacherRules?.load(null);resetIntegratedMaterials();showTeacherLanding();}
   if(session?.access_token){
     setRestAuthToken(session).catch(()=>{});
   }
@@ -316,6 +316,7 @@ lessonDurationInput?.addEventListener('change',()=>{
 });
 
 async function loadTeacherTimezone(userId){
+  window.ppTeacherRules?.load(userId);
   if(lessonDurationInput)lessonDurationInput.value=String(getTeacherLessonDuration(userId));
   teacherTimezoneUserId=userId||null;
   let timezone='Europe/Minsk';
@@ -3589,7 +3590,7 @@ async function initApp(){
 
     if(typeof ppTeacherInviteSetup==='function'&&await ppTeacherInviteSetup(session))return;
     if(!session){
-      window.currentUser=null;
+      window.currentUser=null;window.ppTeacherRules?.load(null);
       resetIntegratedMaterials();
       showTeacherLanding();
       return;

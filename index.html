@@ -256,6 +256,12 @@ html[data-theme="dark"] #lesson-modal .soft-input{border-color:#746b84!important
       <label class="text-sm font-semibold">Длительность урока по умолчанию (мин)<input id="teacher-lesson-duration" type="number" min="15" max="90" step="5" required value="60" class="soft-input mt-1 w-full rounded-xl px-3 py-2"><span class="block text-xs font-normal text-slate-500 mt-1">Для новых уроков и пакетов для ИИ в этом браузере.</span></label>
     </div>
   </section>
+  <section id="teacher-ai-settings" class="app-card rounded-3xl p-5 md:p-6 space-y-3">
+    <h3 class="text-lg font-bold"><label for="teacher-ai-rules" data-ai-message="importAI.rules">Мои правила для ИИ</label></h3>
+    <p id="teacher-ai-hint" class="text-sm text-slate-500" data-ai-message="importAI.description">Опишите, как ИИ должен составлять уроки и упражнения. Ваши правила автоматически добавятся в скачанный файл и скопированный текст. По ссылке доступна только общая инструкция. Правила хранятся в этом браузере. Чтобы отключить их, очистите поле и сохраните. Не указывайте данные учеников.</p>
+    <textarea id="teacher-ai-rules" rows="4" disabled autocomplete="off" aria-describedby="teacher-ai-hint" class="soft-input w-full rounded-xl px-3 py-2"></textarea>
+    <div class="flex items-center gap-2"><button id="teacher-ai-save" type="button" disabled class="primary-btn rounded-xl px-4 py-2 font-semibold" data-ai-message="settings.save">Сохранить</button><span id="teacher-ai-status" role="status" class="text-sm"></span></div>
+  </section>
   <section class="app-card rounded-3xl p-5 md:p-6 space-y-3">
     <h3 class="text-lg font-bold">Таймер урока</h3>
     <label class="pp-timer-autostart-label"><input id="teacher-timer-autostart" type="checkbox" checked><span>Автоматически запускать таймер с началом урока</span></label>
@@ -304,13 +310,14 @@ html[data-theme="dark"] #lesson-modal .soft-input{border-color:#746b84!important
 <script src="/legacy/js/students.p0-20261214.js?v=f2cbde8e0d446df2"></script>
 <script src="/legacy/js/platform-access.js?v=0243e2d69be94be0"></script>
 <script src="/legacy/js/content-skeleton.js?v=b595795d1cb900cc"></script>
-<script src="/legacy/js/app.p0-20261214.js?v=b91b0a1e8421107e"></script>
+<script src="/legacy/js/teacher-ai-rules.js?v=06b0ae6dd52abe18"></script>
+<script src="/legacy/js/app.p0-20261214.js?v=c7eeada9c0f4f5a1"></script>
 <link rel="stylesheet" href="/legacy/classroom-assets/classroom.css?v=ead70d0500b0f07a"><template id="pp-classroom-script"><script src="/legacy/classroom-assets/classroom.p0-20261214.js?v=d00d88ecfd8081c3"></script></template>
 <script src="/legacy/js/native-materials.js?v=75640496fbd1df75"></script>
 <script src="/legacy/js/lessons.js?v=50a965393a32ab5f"></script>
 <script src="/legacy/js/calendar.js?v=b035c09c4773457b"></script>
 <script src="/legacy/js/calendar-live-entry.p0-20261214.js?v=9f1826c5efba7203"></script>
-<script src="/legacy/js/i18n.p0-20261214.js?v=ce9fce4976943fb9"></script>
+<script src="/legacy/js/i18n.p0-20261214.js?v=7cdb3c3d514b7765"></script>
 <!-- pages-trigger: routed-app-fix-20261122 -->
 <script src="/legacy/js/sidebar-toggle.js?v=5e7d6d4befa34e84"></script><script>
 function ppMobileMenu(force,anchor){const layout=document.querySelector('#teacher-app .native-layout'),button=document.getElementById('pp-mobile-menu');if(!layout||!button)return;if(anchor&&document.querySelector('#classroom-materials-root .mb-student-preview [data-builder-menu]')){const r=anchor.getBoundingClientRect();const top=Math.min(r.bottom+6,Math.max(8,innerHeight-190));layout.style.setProperty('--pp-builder-nav-left',Math.max(8,Math.min(r.left,innerWidth-248))+'px');layout.style.setProperty('--pp-builder-nav-top',top+'px');layout.style.setProperty('--pp-builder-nav-height',Math.max(100,innerHeight-top-8)+'px');}const open=typeof force==='boolean'?force:!layout.classList.contains('pp-mobile-open');layout.classList.toggle('pp-mobile-open',open);if(open){document.getElementById('teacher-header')?.classList.remove('pp-mobile-profile');document.getElementById('profile-menu')?.classList.add('hidden');}button.setAttribute('aria-expanded',String(open));document.querySelectorAll('[data-builder-menu]').forEach(el=>el.setAttribute('aria-expanded',String(open)));}

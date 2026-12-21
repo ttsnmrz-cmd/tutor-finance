@@ -83,12 +83,3 @@ html[data-theme=dark] .pp-ai-actions {color-scheme:dark}
 .pp-exchange-dialog .pp-ai-actions :is(a,button) {display:flex; align-items:center; padding:8px; min-height:40px; font:inherit; text-align:start; text-decoration:none; color:inherit; background:transparent; border:0; border-radius:8px; cursor:pointer}
 .pp-ai-actions :is(a,button):is(:hover,:focus-visible) {background:color-mix(in srgb,currentColor 10%,transparent)}
 .pp-ai-actions input {width:100%; min-width:0}
-.pp-exchange-dialog .pp-ai-actions:not([hidden]){width:min(22rem,100vw - 5rem);max-height:60dvh;overflow:auto;box-sizing:border-box}
-.pp-ai-rules{display:grid;gap:5px;padding:4px 6px 8px;min-width:0;border-bottom:1px solid color-mix(in srgb,currentColor 20%,transparent)}
-.pp-ai-rules small,.pp-ai-examples{font-size:13px;line-height:1.45}
-.pp-ai-rules textarea{box-sizing:border-box;resize:vertical;font:inherit;min-height:6em}
-.pp-exchange-dialog .pp-ai-rules input[type=checkbox]{width:auto;margin:0 4px;vertical-align:middle}
-.pp-exchange-dialog .pp-ai-rules button.pp-ai-save{justify-self:start;background:#A66B00;color:white;padding-inline:16px}
-.pp-exchange-dialog .pp-ai-rules button.pp-ai-save:hover{background:#8C5900}
-.pp-ai-examples p,.pp-ai-examples ul{margin:4px 0 8px}
-.pp-ai-examples ul{padding-inline-start:18px}

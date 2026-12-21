@@ -1,4 +1,4 @@
-import {instructionText,readRules,saveRules} from "./teacherRules";
+import {instructionText,readRules} from "./teacherRules";
 import {createContext,useContext,useEffect,useId,useRef,useState} from 'react';
 import {t} from '../i18n';
 
@@ -10,22 +10,8 @@ export function AIInstructions(){
 }
 
 function Instructions({user}:{user:string}){
- const [saved,setSaved]=useState(()=>readRules(user));
- const [draft,setDraft]=useState(saved??'');
- const [include,setInclude]=useState(true);
- const [feedback,setFeedback]=useState<'saved'|'storageError'>();
- const [expanded,setExpanded]=useState(false);
- const [examples,setExamples]=useState(false);
- const personal=include&&saved?saved:'';
- function resetExport(){setManualText('');setStatus(undefined);}
- function save(){
-  const rules=draft.trim();
-  if(!saveRules(user,rules)){setFeedback('storageError');return;}
-  setSaved(rules);setDraft(rules);setInclude(true);setFeedback('saved');resetExport();
- }
-
  const root=useRef<HTMLDivElement>(null),button=useRef<HTMLButtonElement>(null);
- const [open,setOpen]=useState(false),[status,setStatus]=useState<'manual'|'copied'|'textCopied'|'failed'|'loading'>();
+ const [open,setOpen]=useState(false),[status,setStatus]=useState<'manual'|'copied'|'textCopied'|'failed'|'loading'|'storageError'>();
  const [manualText,setManualText]=useState('');
  const id=useId();
  const base=location.hostname==='ttsnmrz-cmd.github.io'&&location.pathname.startsWith('/profiprofit-staging/')
@@ -39,6 +25,7 @@ function Instructions({user}:{user:string}){
  },[open]);
  function close(){setOpen(false);button.current?.focus();}
  async function copy(){
+  setManualText('');
   try{await navigator.clipboard.writeText(md);setStatus('copied');close();}
   catch{setStatus('manual');}
  }
@@ -46,6 +33,8 @@ function Instructions({user}:{user:string}){
   if(status==='loading')return;
   setStatus('loading');
   setManualText('');
+  const personal=readRules(user);
+  if(personal===null){setStatus('storageError');return;}
   const text=fetch(md,{cache:'no-cache'}).then(async response=>{
    if(!response.ok)throw Error();
    const value=await response.text();
@@ -67,7 +56,7 @@ function Instructions({user}:{user:string}){
     await navigator.clipboard.write([new ClipboardItem({'text/plain':text.then(value=>new Blob([value],{type:'text/plain'}))})]);
    }else await navigator.clipboard.writeText(await text);
    setStatus('textCopied');
-   if(root.current?.contains(document.activeElement))close();
+   close();
   }catch{
    if(download){setStatus('failed');return;}
    try{setManualText(await text);setStatus(undefined);}
@@ -80,28 +69,12 @@ function Instructions({user}:{user:string}){
    {t('importAI.button')} <span aria-hidden="true">▾</span>
   </button>
   <div className="pp-ai-actions" id={id} hidden={!open}>
-   {user&&<div className="pp-ai-rules">
-    <button type="button" aria-expanded={expanded} onClick={()=>setExpanded(!expanded)}>{t('importAI.rules')} {expanded?'▴':'▾'}</button>
-    {expanded&&<>
-     <small id={id+'-hint'}>{t('importAI.privacy')} {t('importAI.browser')}</small>
-     <textarea rows={4} aria-label={t('importAI.rules')} aria-describedby={id+'-hint'} value={draft} onChange={e=>{setDraft(e.target.value);setFeedback(undefined);}}/>
-     {!draft.trim()&&<>
-      <button type="button" aria-expanded={examples} onClick={()=>setExamples(!examples)}>{t('importAI.examples')}</button>
-      {examples&&<div className="pp-ai-examples"><p>{t('importAI.ppp')}</p><strong>{t('importAI.alternatives')}</strong><ul><li>{t('importAI.video')}</li><li>{t('importAI.reading')}</li></ul></div>}
-     </>}
-     <button className="pp-ai-save" type="button" disabled={status==='loading'} onClick={save}>{t('importAI.save')}</button>
-     {feedback==='saved'&&<small role="status">{t('importAI.saved')}</small>}
-    </>}
-    {(saved===null||feedback==='storageError')&&<small role="alert">{t('importAI.storageError')}</small>}
-    {saved&&<label><input type="checkbox" checked={include} disabled={status==='loading'} onChange={e=>{setInclude(e.target.checked);resetExport();}}/> {t('importAI.include')}</label>}
-   </div>}
    <button type="button" disabled={status==='loading'} onClick={()=>void exportText(true)}>{t('importAI.md')}</button>
-   <a href={base+'profiprofit-ai-generation-kit.zip'} download="profiprofit-ai-generation-kit.zip" onClick={close}>{t('importAI.zip')}</a>
-   <button type="button" onClick={copy}>{t('importAI.linkOnly')}</button>
-   <button type="button" onClick={()=>void exportText(false)} aria-disabled={status==='loading'}>{status==='loading'?t('importAI.loading'):t('importAI.text')}</button>
+   <button type="button" onClick={()=>void exportText(false)} disabled={status==='loading'}>{status==='loading'?t('importAI.loading'):t('importAI.text')}</button>
+   <button type="button" disabled={status==='loading'} onClick={copy}>{t('importAI.copy')}</button>
    {manualText&&<label>{t('importAI.manualText')}<textarea readOnly autoFocus rows={3} value={manualText} onFocus={e=>e.target.select()}/></label>}
    {status==='manual'&&<input aria-label={t('importAI.manual')} autoFocus readOnly value={md} onFocus={e=>e.target.select()}/>}
   </div>
-  <span role="status">{status==='copied'&&t('importAI.copied')}{status==='textCopied'&&t('importAI.textCopied')}{status==='failed'&&t('importAI.failed')}</span>
+  <span role="status">{status==='storageError'&&t('importAI.storageError')}{status==='copied'&&t('importAI.copied')}{status==='textCopied'&&t('importAI.textCopied')}{status==='failed'&&t('importAI.failed')}</span>
  </div>;
 }
