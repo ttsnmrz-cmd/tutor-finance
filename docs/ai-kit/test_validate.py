@@ -25,3 +25,10 @@ rejected('gap mismatch',examples,lambda d:block(d,'typed').update(content='**Typ
 
 rejected('answer leaked as hint',reserve,lambda d:block(d,'sentence')['items'][0].update(sentenceHint='I get up at seven.'))
 rejected('hint outside sentence',examples,lambda d:block(d,'single')['items'][0].update(sentenceHint='Hint'))
+
+# Gemini regression: each invalid shape below is valid JSON but not a sentence tile array.
+def sentence_item(data):return block(data,'sentence')['items'][0]
+rejected('sentence tiles as a wrapper',examples,lambda d:sentence_item(d).update(sentenceTiles={'parts':[{'id':'t1','text':'I'}]}))
+rejected('sentence tiles as nested word arrays',examples,lambda d:sentence_item(d).update(sentenceTiles=[['I','get'],['up']]))
+rejected('sentence tile with text instead of parts',examples,lambda d:sentence_item(d).update(sentenceTiles=[{'id':'t1','text':'I'},{'id':'t2','text':'get up'}]))
+rejected('sentence tiles as an item wrapper',examples,lambda d:sentence_item(d).update(sentenceTiles={'sentenceId':'s1','parts':['I','get up']}))
