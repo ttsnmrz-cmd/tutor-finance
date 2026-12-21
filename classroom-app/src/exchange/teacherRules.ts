@@ -1,7 +1,8 @@
-export function readRules(user:string){
+export async function readRules(user:string):Promise<string>{
  if(!user)return '';
- try{return localStorage.getItem('profiprofit:ai-rules:'+user)??'';}
- catch{return null;}
+ const bridge=(window as Window & {ppTeacherRules?:{read:(id:string)=>Promise<string>}}).ppTeacherRules;
+ if(!bridge)throw Error('Teacher rules unavailable');
+ return bridge.read(user);
 }
 
 export function instructionText(guide:string,rules:string){

@@ -11,7 +11,7 @@ export function AIInstructions(){
 
 function Instructions({user}:{user:string}){
  const root=useRef<HTMLDivElement>(null),button=useRef<HTMLButtonElement>(null);
- const [open,setOpen]=useState(false),[status,setStatus]=useState<'manual'|'copied'|'textCopied'|'failed'|'loading'|'storageError'>();
+ const [open,setOpen]=useState(false),[status,setStatus]=useState<'manual'|'copied'|'textCopied'|'failed'|'loading'>();
  const [manualText,setManualText]=useState('');
  const id=useId();
  const base=location.hostname==='ttsnmrz-cmd.github.io'&&location.pathname.startsWith('/profiprofit-staging/')
@@ -33,9 +33,7 @@ function Instructions({user}:{user:string}){
   if(status==='loading')return;
   setStatus('loading');
   setManualText('');
-  const personal=readRules(user);
-  if(personal===null){setStatus('storageError');return;}
-  const text=fetch(md,{cache:'no-cache'}).then(async response=>{
+  const text=Promise.all([fetch(md,{cache:'no-cache'}),readRules(user)]).then(async ([response,personal])=>{
    if(!response.ok)throw Error();
    const value=await response.text();
    if(!value.startsWith('# ProfiProfit')||!value.includes('profiprofit-exchange'))throw Error();
@@ -75,6 +73,6 @@ function Instructions({user}:{user:string}){
    {manualText&&<label>{t('importAI.manualText')}<textarea readOnly autoFocus rows={3} value={manualText} onFocus={e=>e.target.select()}/></label>}
    {status==='manual'&&<input aria-label={t('importAI.manual')} autoFocus readOnly value={md} onFocus={e=>e.target.select()}/>}
   </div>
-  <span role="status">{status==='storageError'&&t('importAI.storageError')}{status==='copied'&&t('importAI.copied')}{status==='textCopied'&&t('importAI.textCopied')}{status==='failed'&&t('importAI.failed')}</span>
+  <span role="status">{status==='copied'&&t('importAI.copied')}{status==='textCopied'&&t('importAI.textCopied')}{status==='failed'&&t('importAI.failed')}</span>
  </div>;
 }
