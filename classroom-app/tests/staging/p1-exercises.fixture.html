@@ -1907,7 +1907,7 @@ try{
  check(poster.getBoundingClientRect().height<=113&&compact.getBoundingClientRect().height<=113,'audio poster overflows its compact container');
  flushSync(()=>poster.click());
  check(compact.querySelector('iframe').getBoundingClientRect().height<=161&&compact.getBoundingClientRect().height<=161,'audio iframe overflows its compact container');
- let mediaDraft={...base,id:'media-kind-test',type:'video',content:'',items:[],externalMedia:[],mediaRequests:[{id:'audio-request',target:'media',kind:'audio',name:'Unit 4 Lesson 2 Exercise 1a'}]};
+ let mediaDraft={...base,id:'media-kind-test',type:'video',content:'',items:[],externalMedia:[],mediaRequests:[{id:'video-request',target:'media',kind:'video',name:'Unit 4 Lesson 2 Exercise 1a'}]};
  function MediaKindFixture(){const [block,setBlock]=useState(mediaDraft);return React.createElement(MediaEditor,{block,scope:'',onChange:next=>{mediaDraft=reconcileMediaRequests(mediaDraft,next);setBlock(mediaDraft);}});}
  mount(React.createElement(MediaKindFixture));
  check(holder.querySelector('.pp-required-media'),'missing request should be shown before adding Drive');
@@ -1925,7 +1925,7 @@ try{
  flushSync(()=>holder.querySelector('.mb-media-link-button').click());
  check(mediaDraft.externalMedia[0]?.kind==='audio','chosen audio type not persisted for Drive');
  check(!mediaDraft.mediaRequests.length&&!holder.querySelector('.pp-required-media')&&!blockWarnings(mediaDraft).length,'Drive attachment did not clear both required media notices');
- const staleDrive={...mediaDraft,mediaRequests:[{id:'old-request',target:'media',kind:'audio',name:'Old audio'}],externalMedia:mediaDraft.externalMedia.map(({exchangeRequestId,...entry})=>entry)};
+ const staleDrive={...mediaDraft,mediaRequests:[{id:'old-request',target:'media',kind:'video',name:'Old request for video'}],externalMedia:mediaDraft.externalMedia.map(({exchangeRequestId,...entry})=>entry)};
  mount(React.createElement(MediaEditor,{key:'old-drive',block:staleDrive,scope:'',onChange:()=>{}}));
  check(!holder.querySelector('.pp-required-media')&&!blockWarnings(staleDrive).length,'old Drive attachment still warns');
  const existingType=holder.querySelector('.mb-drive-kind');

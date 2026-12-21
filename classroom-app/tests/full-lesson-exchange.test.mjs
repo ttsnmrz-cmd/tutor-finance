@@ -1,7 +1,7 @@
 import {readFileSync} from 'node:fs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {appendExercises,blockWarnings,importedPlan,parseExchange,reconcileMediaRequests,repairLinkedMediaRequests} from '../src/exchange/model.ts';
+import {acceptsRequestedMedia,mediaRequestAccept,appendExercises,blockWarnings,importedPlan,parseExchange,reconcileMediaRequests,repairLinkedMediaRequests} from '../src/exchange/model.ts';
 import {builderType} from '../src/builder/choiceData.ts';
 
 const raw=readFileSync(new URL('../../docs/profiprofit-exchange-v1.fixture.json',import.meta.url),'utf8');
@@ -501,7 +501,7 @@ test('teaching reference is a coherent 60-minute lesson with all required tags a
  assert.deepEqual(parseExchange(wire).plan,JSON.parse(wire).plan);
 });
 
-test('external Drive/direct audio and YouTube links satisfy only matching media requests',()=>{
+test('external Drive/direct audio and YouTube links prefer matching media requests',()=>{
  const base={...parseExchange(raw).plan.blocks.find(b=>b.id==='media'),content:'',mediaLinks:[],externalMedia:[],mediaFiles:[]};
  const audio={id:'a',target:'media',kind:'audio',name:'Track 1',caption:'Listen',source:{textbook:'Book',track:'1'}};
  const video={id:'v',target:'media',kind:'video',name:'Clip'};
@@ -541,8 +541,33 @@ test('existing stale link is repaired without reupload; ambiguous requests stay 
  assert.equal(repairLinkedMediaRequests(partial),partial);
  assert.equal(reconcileMediaRequests(partial,{...partial,title:'Again'}).mediaRequests.length,1);
  const wrongKind={...old,externalMedia:[{...link,kind:'video'}]};
- assert.match(blockWarnings(wrongKind).join(),/Track 1/);
+ assert.deepEqual(blockWarnings(wrongKind),[]);
  assert.deepEqual(reconcileMediaRequests(wrongKind,old).mediaRequests,[]);
+});
+
+test('audio replaces requested video in an already saved block and after a new upload',()=>{
+ const base={...parseExchange(raw).plan.blocks.find(b=>b.id==='media'),content:'',mediaLinks:[],externalMedia:[],mediaFiles:[]};
+ const video={id:'video',target:'media',kind:'video',name:'Five people',caption:'Listen'};
+ const audio={id:'file-a',name:'five.mp3',mime:'audio/mpeg',kind:'audio',caption:'Keep my caption',storagePath:'teacher/file-a.mp3'};
+ const pending={...base,mediaRequests:[video]};
+ assert.match(blockWarnings(pending).join(),/Five people/);
+ const saved={...pending,mediaFiles:[audio]};
+ assert.deepEqual(blockWarnings(saved),[]);
+ const repaired=repairLinkedMediaRequests(saved);
+ assert.deepEqual(repaired.mediaFiles[0],{...audio,exchangeRequestId:'video',exchangeSource:undefined});
+ assert.deepEqual(repaired.mediaRequests,[]);
+ assert.equal(saved.mediaRequests.length,1);
+ const next=reconcileMediaRequests(pending,{...saved,mediaRequests:[video,{...video,id:'other',name:'Other clip'}]});
+ assert.equal(next.mediaRequests.length,1);
+ assert.match(blockWarnings(next).join(),/Other clip/);
+ assert.equal(acceptsRequestedMedia(video,'audio/mpeg'),true);
+ assert.equal(acceptsRequestedMedia(video,'image/png'),false);
+ const image={id:'image',target:'inline',kind:'image',name:'Picture'};
+ assert.equal(acceptsRequestedMedia(image,'audio/mpeg'),false);
+ assert.equal(mediaRequestAccept(video),'audio/*,video/*');
+ assert.equal(mediaRequestAccept(image),'image/*');
+ const otherKind={...pending,mediaRequests:[{...video,kind:'audio'}],mediaLinks:[{id:'clip',videoId:'abcdefghijk',caption:''}]};
+ assert.deepEqual(blockWarnings(otherKind),[]);
 });
 
  test('planned Game Bingo configuration survives Exchange import and copy',()=>{const {plan}=parseExchange(raw);const base=plan.blocks[0];const game={kind:'bingo',pairs:Array.from({length:9},(_,i)=>['word '+i,'']),size:3,mode:'words',goal:'line',listenOnly:true};const block={...base,type:'text',choiceMode:'game',game,items:[]};const value=parseExchange(JSON.stringify({format:'profiprofit-exchange',version:1,kind:'exercises',blocks:[block]}));assert.equal(builderType(value.blocks[0]),'game');assert.deepEqual(value.blocks[0].game,game);assert.deepEqual(blockWarnings(value.blocks[0]),[]);assert.deepEqual(appendExercises(plan,plan.stages[0].id,[block]).blocks.at(-1).game,game);assert.throws(()=>parseExchange(JSON.stringify({format:'profiprofit-exchange',version:1,kind:'exercises',blocks:[{...block,game:{...game,size:2}}]})),/game configuration/);});

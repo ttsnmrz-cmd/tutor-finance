@@ -2,7 +2,7 @@ import {isAuthRetryableFetchError} from '@supabase/supabase-js';
 import {MEDIA_MIME_TYPES as allowed,MAX_AUDIO_BYTES,MAX_VIDEO_BYTES} from '../planning/assetLimits';
 import {supabase} from '../supabase';
 import {studentClassroomAssetUrl,teacherClassroomAssetUrl} from './signedAssetRequests';
-export type MediaEntry={id:string;name:string;mime:string;kind:'audio'|'video';caption:string;storagePath?:string};
+export type MediaEntry={id:string;name:string;mime:string;kind:'audio'|'video';caption:string;storagePath?:string;exchangeRequestId?:string};
 export type MediaLink={id:string;url:string;kind:'audio'|'video';caption:string;exchangeRequestId?:string};
 export type YoutubeEntry={id:string;videoId:string;caption:string;exchangeRequestId?:string};
 const BUCKET='classroom-media';
