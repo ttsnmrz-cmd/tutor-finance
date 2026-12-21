@@ -44,6 +44,20 @@ try{
  mount(true,true);
  check(!holder.querySelector('.mb-match-unlink'),'read-only history exposes unlink');
  click(card('right',1));check(values['match:answers'][0]===1,'read-only pair changed');
+ const pictures={...block,id:'picture-test',matchingPictures:true,items:block.items.map((row,i)=>({
+  prompt:row.prompt+'\nsecond line',expected:row.expected,
+  editorFormatting:{expected:{plain:row.expected,html:'<span data-mec-image="00000000-0000-4000-8000-00000000000'+i+'" data-wrap="block" data-width="100"></span>'}}
+ }))};
+ flushSync(()=>root.render(React.createElement(MatchingPreview,{block:pictures})));
+ check(holder.querySelectorAll('[data-match-side=right] .mb-inline-image').length===3,'picture cards missing');
+ check(card('left',0).textContent==='One\nsecond line','multiline text lost');
+ check([...holder.querySelectorAll('[data-match-side=right]')].some((el,i)=>Number(el.dataset.matchId)!==i),'unshuffled pictures');
+ click(card('left',0));click(card('right',0));click(card('left',1));click(card('right',2));
+ click(holder.querySelector('.mb-check-actions button'));
+ check(card('left',0).dataset.result==='correct'&&card('right',2).dataset.result==='incorrect','picture grading');
+ click(unlink(1));click(card('left',1));click(card('right',1));
+ click(holder.querySelector('.mb-check-actions button'));
+ check(card('left',1).dataset.result==='correct','picture correction failed');
  document.querySelector('#result').textContent='PASS matching unlink teacher, student, checked state, order and history';
 }catch(e){document.querySelector('#result').textContent='FAIL '+e.message}
 </script></html>

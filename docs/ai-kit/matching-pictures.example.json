@@ -1,0 +1,71 @@
+{
+  "format": "profiprofit-exchange",
+  "version": 1,
+  "kind": "exercises",
+  "blocks": [
+    {
+      "id": "verse-pictures",
+      "title": "Three little rhymes",
+      "type": "matching",
+      "matchingPictures": true,
+      "instructions": "",
+      "content": "**Match each rhyme to a picture.**",
+      "role": "practice",
+      "scope": "lesson",
+      "objectives": [],
+      "minutes": 3,
+      "items": [
+        {
+          "prompt": "I sing a song up in a tree.\nMy little wings fly high and free.",
+          "expected": "Bird",
+          "editorFormatting": {
+            "expected": {
+              "plain": "Bird",
+              "html": "<span data-mec-image=\"ecbf1a23-6bad-43e4-90f1-000000000001\" data-wrap=\"block\" data-width=\"100\" data-alt=\"Bird\"></span>"
+            }
+          }
+        },
+        {
+          "prompt": "Four wheels turn as off I go.\nI stop at red, then take it slow.",
+          "expected": "Car",
+          "editorFormatting": {
+            "expected": {
+              "plain": "Car",
+              "html": "<span data-mec-image=\"ecbf1a23-6bad-43e4-90f1-000000000002\" data-wrap=\"block\" data-width=\"100\" data-alt=\"Car\"></span>"
+            }
+          }
+        },
+        {
+          "prompt": "From flower to flower I flutter by,\nWith painted wings against the sky.",
+          "expected": "Butterfly",
+          "editorFormatting": {
+            "expected": {
+              "plain": "Butterfly",
+              "html": "<span data-mec-image=\"ecbf1a23-6bad-43e4-90f1-000000000003\" data-wrap=\"block\" data-width=\"100\" data-alt=\"Butterfly\"></span>"
+            }
+          }
+        }
+      ],
+      "mediaRequests": [
+        {
+          "id": "ecbf1a23-6bad-43e4-90f1-000000000001",
+          "kind": "image",
+          "target": "inline",
+          "name": "Bird.png"
+        },
+        {
+          "id": "ecbf1a23-6bad-43e4-90f1-000000000002",
+          "kind": "image",
+          "target": "inline",
+          "name": "Car.png"
+        },
+        {
+          "id": "ecbf1a23-6bad-43e4-90f1-000000000003",
+          "kind": "image",
+          "target": "inline",
+          "name": "Butterfly.png"
+        }
+      ]
+    }
+  ]
+}

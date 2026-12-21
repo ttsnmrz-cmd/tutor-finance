@@ -8,7 +8,7 @@ from jsonschema import Draft202012Validator
 kit = Path('docs/ai-kit')
 out = Path(sys.argv[1])
 guides = ['START-HERE.md', 'TEACHING-RULES.md', 'EXERCISE-REFERENCE.md']
-examples = ['lesson.example.json', 'homework.example.json', 'exercises.example.json', 'exercise-types.example.json']
+examples = ['lesson.example.json', 'homework.example.json', 'exercises.example.json', 'exercise-types.example.json', 'matching-pictures.example.json']
 schema = 'exchange-v1.ai.schema.json'
 if {p.name for p in kit.glob('*.json')} != set(examples + [schema]):
     raise ValueError('Check the public JSON allowlist')
