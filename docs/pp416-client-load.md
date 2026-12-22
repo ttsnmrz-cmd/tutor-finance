@@ -76,3 +76,28 @@ previously selected the separate-reader fallback before measuring again.
 For an approved rollback restore the previous client first. After draining
 requests restore the saved sender before removing the metadata helper. Remove
 only the new overload and cabinet readers after confirming no callers remain.
+
+## #384 conditional read on isolated online staging
+
+Base 416d1c4, independent of #612. The existing [SQL](../legacy/supabase/drafts/20261219_pp416_transport.sql) and [client](../classroom-app/src/builder/sharedAnswerRpc.ts) already implement the contract. The six-argument SECURITY INVOKER overload calls the authorized reader and returns unchanged=true without state only on a matching positive revision. Revision, completion and permit renewal remain available. This reduces response size while the server still computes the full state. The client requires a matching cached baseline and falls back to the original signature on PGRST202 or 42883. The SQL file also changes write acknowledgements. Both arms used the same installed SQL, so this comparison isolates reads only.
+
+Follow [#511 setup](pp511-classroom-realtime.md) with a fresh synthetic shared-answers-v1 session for each arm, #384 migrations and the conditional overload installed. Both roles require EXECUTE on the original reader and sender. Use only isolated staging. From classroom-app run once per arm.
+
+```sh
+node tests/staging/run-pp384-browser.mjs --online-511 --full-384
+node tests/staging/run-pp384-browser.mjs --online-511 --conditional-384
+```
+
+The control fixture omits p_if_revision before calling the real SDK. No response is mocked. After concurrent gap edits and teacher Check, record the first five completed reads per role at a single stable revision. Both roles saw 2/2. All ten full replies had state. All ten conditional replies omitted state and carried unchanged=true and a permit.
+
+| Chromium CDP, bytes | Full | Conditional |
+|---|---:|---:|
+| Read RPC count | 10 | 10 |
+| Decoded response bodies | 2400 | 1040 |
+| Encoded response transfer | 6202 | 5631 |
+| Request bodies | 2530 | 2710 |
+| Request bodies + response transfer | 8732 | 8341 |
+
+Decoded bodies fell 56.7%, response transfer 9.2%, combined measured bytes 4.5%. Excludes request headers, preflight, WebSocket and other calls. Small synthetic state and a single paired sample. No estimate for an entire lesson or claim about polling frequency.
+
+Both roles retained answers and grading after F5. During student network loss the teacher changed one answer. Reconnect brought the new answer without another reload and invalidated the old grade. Both database records retained both final answers. The control initially timed out waiting for a WebSocket close while offline. Only the reconnect step resumed on that saved fixture after moving the close confirmation past network restoration. No byte sample was repeated. Four adapter tests passed. Temporary base RPC grants were revoked and test records removed. No production changes.

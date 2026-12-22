@@ -7,6 +7,9 @@ const {chromium}=createRequire(import.meta.url)('playwright');
 const host='ffwhgvhdrsbyqcxtwris.supabase.co',url='https://'+host;
 const local='http://127.0.0.1:8775';
 const report={checks:[],http:{},sockets:{},frames:{},failures:0};
+const full384=process.argv.includes('--full-384');
+const compare384=full384||process.argv.includes('--conditional-384');
+let sampling=false;
 const idle=process.argv.includes('--idle-416');
 const verify=process.argv.includes('--verify-416');
 let phase='setup',browser,server,start,measured;
@@ -25,7 +28,13 @@ function monitor(c,role){
    const rpc=['get_snapshot_progress_with_status','save_snapshot_progress','platform_live_dispatch','platform_live_receive','platform_live_topic'].includes(name)?name:'other';
    row.calls[rpc]=(row.calls[rpc]||0)+1;
   }
-  pending.set(requestId,{row,name});
+  const sample=sampling&&name==='pp384_read_transport'&&r.method==='POST'&&stats.sample.started<5?stats.sample:null;
+  if(sample){
+   sample.started++;
+   sample.sent+=Buffer.byteLength(r.postData);
+   if(JSON.parse(r.postData).p_if_revision>0)sample.conditional++;
+  }
+  pending.set(requestId,{row,name,sample});
  });
  c.on('Network.responseReceived',({requestId,response})=>{
   const p=pending.get(requestId);
@@ -43,10 +52,25 @@ function monitor(c,role){
  c.on('Network.dataReceived',({requestId,dataLength})=>{
   const row=pending.get(requestId)?.row;
   if(row)row.decoded+=dataLength;
+  const sample=pending.get(requestId)?.sample;
+  if(sample)sample.decoded+=dataLength;
  });
  for(const event of ['loadingFinished','loadingFailed'])c.on('Network.'+event,({requestId,encodedDataLength})=>{
   const row=pending.get(requestId)?.row;
   if(row){if(event==='loadingFailed')row.failed++;else row.transfer+=encodedDataLength;}
+  const sample=pending.get(requestId)?.sample;
+  if(sample&&event==='loadingFinished'){
+   sample.transfer+=encodedDataLength;
+   c.send('Network.getResponseBody',{requestId}).then(({body,base64Encoded})=>{
+    const data=JSON.parse(base64Encoded?Buffer.from(body,'base64').toString():body);
+    if(!data.permit||data.completed||!Number.isSafeInteger(data.revision))return;
+    if(data.unchanged===true&&!('state' in data))sample.compact++;
+    else if(data.state&&!data.unchanged)sample.full++;
+    else return;
+    if(sample.revision===undefined)sample.revision=data.revision;
+    if(sample.revision===data.revision)sample.valid++;
+   }).catch(()=>{sample.invalid=true;});
+  }
   pending.delete(requestId);
  });
  c.on('Network.webSocketCreated',e=>{if(new URL(e.url).hostname===host)ws.add(e.requestId);});
@@ -85,7 +109,7 @@ try{
   page.setDefaultTimeout(14000);
   await c.send('Network.enable');monitor(c,role);
   await page.addInitScript(config=>{if(location.origin===config.local)window.__pp511=config;},
-   {local,url,key,scope:{session,snapshot,student},...(role==='teacher'?{teacher,credentials:{email,password}}:{token})});
+   {local,url,key,full384,scope:{session,snapshot,student},...(role==='teacher'?{teacher,credentials:{email,password}}:{token})});
   await page.goto(local+'/tests/staging/shared-answer-real.fixture.html?role='+role,{waitUntil:"domcontentloaded",timeout:14000});
   const fields=page.locator('.mb-typed-gap-preview input');
   await fields.first().waitFor();
@@ -151,7 +175,66 @@ try{
   assert(loss.present&&times.length===0&&navigations===0&&T.closed===0&&S.closed===0);
   report.checks.push(phase);
  }
- if(process.argv.includes('--loss-416'))await loss();
+ async function closeStudentSocket(){
+  // Offline emulation may leave established sockets alive. Close the student socket only.
+  const {result}=await s.c.send('Runtime.evaluate',{expression:'WebSocket.prototype'});
+  const {objects}=await s.c.send('Runtime.queryObjects',{prototypeObjectId:result.objectId});
+  await s.c.send('Runtime.callFunctionOn',{objectId:objects.objectId,functionDeclaration:
+   'function(host){for(const ws of this)if(new URL(ws.url).hostname===host)ws.close()}',arguments:[{value:host}]});
+ }
+ if(compare384){
+  report.mode=full384?'full':'conditional';
+  const views=[t,s];
+  phase='shared Check';
+  const answers=async v=>{
+   await expectAnswer(v,0,'drink');
+   await expectAnswer(v,1,'tea');
+  };
+  const graded=v=>until(async()=>await v.page.locator('.mb-typed-answer[data-result="correct"]').count()===2);
+  for(const v of views)await v.page.locator('.mb-shared-sync').first().waitFor({state:'attached'});
+  await Promise.all([edit(t,0,'drink'),edit(s,1,'tea')]);
+  await Promise.all(views.map(answers));
+  await t.page.locator('.mb-inline-check button.primary').click();
+  await Promise.all(views.map(graded));
+  report.checks.push(phase);
+  phase='unchanged reads';
+  for(const role of [T,S])role.sample={started:0,conditional:0,sent:0,decoded:0,transfer:0,compact:0,full:0,valid:0};
+  sampling=true;
+  await until(()=>[T,S].every(r=>r.sample.valid===5));
+  sampling=false;
+  assert.equal(T.sample.revision,S.sample.revision);
+  for(const {sample} of [T,S]){
+   assert.equal(sample.conditional,full384?0:5);
+   assert.equal(full384?sample.full:sample.compact,5);
+   delete sample.revision;
+  }
+  report.checks.push(phase);
+  phase='shared F5';
+  await Promise.all(views.map(v=>v.page.reload({waitUntil:'domcontentloaded'})));
+  await Promise.all(views.map(answers));
+  await Promise.all(views.map(graded));
+  await until(()=>T.joined>=2&&S.joined>=2);
+  report.checks.push(phase);
+  phase='shared reconnect';
+  const before={...S},loads=navigations;
+  await s.ctx.setOffline(true);
+  await closeStudentSocket();
+  // A closing handshake can only finish once Chromium is back online.
+  await until(()=>s.page.evaluate(()=>!navigator.onLine));
+  await edit(t,1,'coffee');
+  await sleep(2200);
+  assert.equal(await s.fields.nth(1).inputValue(),'tea');
+  await s.ctx.setOffline(false);
+  await until(()=>S.closed>before.closed&&S.joined>before.joined);
+  for(const v of views){
+   await expectAnswer(v,0,'drink');
+   await expectAnswer(v,1,'coffee');
+   await until(async()=>await v.page.locator('.mb-typed-answer[data-result="correct"]').count()===0);
+  }
+  assert.equal(navigations,loads);
+  assert.equal(report.failures,0);
+  report.checks.push(phase);
+ }else if(process.argv.includes('--loss-416'))await loss();
  else if(idle){
   phase='idle';
   const visible=async()=>Promise.all([s,t].map(v=>v.page.evaluate(()=>document.visibilityState==='visible'&&navigator.onLine)));
@@ -184,11 +267,7 @@ try{
   phase='disconnect';
   const before={...S};
   await s.ctx.setOffline(true);
-  // Offline emulation may leave established sockets alive. Close the student socket only.
-  const {result}=await s.c.send('Runtime.evaluate',{expression:'WebSocket.prototype'});
-  const {objects}=await s.c.send('Runtime.queryObjects',{prototypeObjectId:result.objectId});
-  await s.c.send('Runtime.callFunctionOn',{objectId:objects.objectId,functionDeclaration:
-   'function(host){for(const ws of this)if(new URL(ws.url).hostname===host)ws.close()}',arguments:[{value:host}]});
+  await closeStudentSocket();
   await until(()=>S.closed>before.closed);
   await edit(t,0,'offline');
   await sleep(3500);

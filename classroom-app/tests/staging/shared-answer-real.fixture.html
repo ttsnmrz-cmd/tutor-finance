@@ -21,6 +21,17 @@ if(role){
    const {data,error}=await client.auth.signInWithPassword(online.credentials);
    if(error||data.user.id!==online.teacher)throw Error("Synthetic login failed");
   }else history.replaceState(null,"",location.search+"&token="+encodeURIComponent(online.token));
+  if(online.full384){
+   // Control arm only: call the original five-argument RPC on the same backend.
+   const rpc=client.rpc.bind(client);
+   client.rpc=(name,args,options)=>{
+    if(name==='pp384_read_transport'&&args?.p_if_revision!==undefined){
+     args={...args};
+     delete args.p_if_revision;
+    }
+    return rpc(name,args,options);
+   };
+  }
   setProfiProfitSupabase(client);
  }else setProfiProfitSupabase({channel:topic=>parent.fixtureChannel(topic),removeChannel:async channel=>channel.close(),rpc:(name,payload)=>parent.fixtureRpc(role,name,payload)});
  createRoot(document.querySelector('#target')).render(React.createElement(ExercisePreview,{plan,selected:'first',onBack:()=>{},scopeKey:(role==='student'?'student:'+scope.session:'live-snapshot')+':'+scope.snapshot+':'+scope.student,studentMode:role==='student',liveSessionId:scope.session}));
