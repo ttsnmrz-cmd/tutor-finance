@@ -179,64 +179,33 @@ try{
   mount(React.createElement('div'));
   localStorage.removeItem(key);
  }
- // Teacher header background toggles focus while interactive controls do not.
+ // A teacher lesson has one panel; its disclosure must not hide the global shell or reset tools.
  {
   const scope='fixture:header-click';
-  const prior=localStorage.getItem('pp-preview-focus:teacher:lesson');
-  localStorage.setItem('pp-preview-focus:teacher:lesson','false');
   const b={...base,id:'header-click',type:'text',content:'Test header',items:[],minutes:0};
   let actionClicks=0;
-  const lessonActions=React.createElement(React.Fragment,null,
-   React.createElement('button',{className:'mb-snapshot-change',onClick:()=>actionClicks++},'Material'),
-   React.createElement('button',{className:'mb-snapshot-leave',onClick:()=>actionClicks++},'Leave'));
+  const lessonActions=React.createElement('button',{className:'mb-snapshot-change',onClick:()=>actionClicks++},'Material');
   mount(React.createElement(ExercisePreview,{key:scope,plan:plan(b),selected:b.id,scopeKey:scope,onBack:()=>{},lessonActions}));
-  const header=await waitFor(()=>holder.querySelector('[data-header-click-toggle="true"]'),'clickable header missing');
-  const initialHeading=header.querySelector('.mb-preview-heading-row');
-  const lifecycle=header.querySelector('.mb-snapshot-toolbar');
-  const tools=header.querySelector('.mb-preview-tools-row');
-  check(initialHeading&&lifecycle&&tools,'expanded header levels missing');
-  check(initialHeading.nextElementSibling===lifecycle&&lifecycle.nextElementSibling===tools,'incorrect header level order');
-  flushSync(()=>initialHeading.click());
-  check(holder.querySelector('.mb-student-preview').dataset.focusMode!=='true','title row unexpectedly collapsed');
-  flushSync(()=>lifecycle.querySelector('.mb-snapshot-change').click());
-  check(actionClicks===1&&holder.querySelector('.mb-student-preview').dataset.focusMode!=='true','material action toggled focus');
-  flushSync(()=>tools.click());
-  check(holder.querySelector('.mb-student-preview').dataset.focusMode==='true','teaching toolbar background did not collapse');
-  check(!header.querySelector('.mb-snapshot-toolbar'),'lifecycle actions remain in focus mode');
-  const logo=tools.querySelector('.mb-focus-brand');
-  check(logo,'collapsed teacher header lost logo');
-  const bounds=tools.getBoundingClientRect(),brandBounds=logo.getBoundingClientRect();
-  check(Math.abs(bounds.left-brandBounds.left)<=2,'collapsed logo is not anchored to left edge without menu');
-  // Simulate the shell menu in the standalone fixture. It must precede the
-  // logo without inserting a spacer between logo and the teaching controls.
-  const menu=document.createElement('button');menu.className='mb-builder-nav-toggle';menu.textContent='Menu';tools.prepend(menu);
-  const prompts=tools.querySelector('.mb-teacher-prompts-button'),controls=tools.querySelector('.mb-preview-controls');
-  check(prompts&&controls,'teaching controls missing');
-  for(const width of [1150,1800]){
-   tools.style.width=width+'px';
-   tools.style.maxWidth='none';
-   const menuRect=menu.getBoundingClientRect(),logoRect=logo.getBoundingClientRect(),promptsRect=prompts.getBoundingClientRect(),controlRect=controls.getBoundingClientRect();
-   check(Math.abs(menuRect.left-tools.getBoundingClientRect().left)<=2,'menu detached from left edge');
-   check(logoRect.left>=menuRect.right-1&&logoRect.left-menuRect.right<=16,'menu and logo separated');
-   check(promptsRect.left>=logoRect.right-1&&promptsRect.left-logoRect.right<=16,'logo and prompts separated');
-   check(controlRect.right>=tools.getBoundingClientRect().right-2,'lesson controls detached from right edge');
-  }
-  tools.style.removeProperty('width');tools.style.removeProperty('max-width');menu.remove();
-
-  flushSync(()=>holder.querySelector('.mb-preview-timer button').click());
-  check(holder.querySelector('.mb-student-preview').dataset.focusMode==='true','timer click toggled header');
-  flushSync(()=>tools.click());
-  check(holder.querySelector('.mb-student-preview').dataset.focusMode!=='true','teaching toolbar background did not expand');
-  const expanded=header.querySelector('.mb-preview-heading-row');
-  check(expanded&&getComputedStyle(expanded).display!=='none','expanded title did not return');
-  check(!header.querySelector('.mb-focus-brand'),'duplicate logo in expanded header');
-  check(header.querySelector('.mb-snapshot-toolbar'),'lifecycle buttons did not return');
-  check(getComputedStyle(header).flexDirection==='row','expanded title and actions cannot share a row');
-  check(tools.getBoundingClientRect().top>=expanded.getBoundingClientRect().bottom-1,'teaching tools must be below lesson title');
-
-  mount(React.createElement('div'));
-  localStorage.removeItem(scope+':timer');
-  if(prior===null)localStorage.removeItem('pp-preview-focus:teacher:lesson');else localStorage.setItem('pp-preview-focus:teacher:lesson',prior);
+  const header=await waitFor(()=>holder.querySelector('[data-compact-lesson-header="false"]'),'lesson panel missing');
+  const heading=header.querySelector('.pp-lesson-heading'),tools=header.querySelector('.mb-preview-tools-row'),toggle=heading.querySelector('.pp-lesson-collapse');
+  check(heading&&tools&&toggle&&heading.querySelector('.mb-preview-back'),'expanded header controls missing');
+  flushSync(()=>heading.querySelector('.mb-snapshot-change').click());
+  check(actionClicks===1&&toggle.getAttribute('aria-expanded')==='true','material action toggled panel');
+  const hints=tools.querySelector('.mb-teacher-hints-toggle input');const wasChecked=hints.checked;
+  flushSync(()=>hints.click());check(hints.checked!==wasChecked,'Hints toggle failed');
+  flushSync(()=>tools.querySelector('.pp-lesson-time-button').click());
+  await waitFor(()=>tools.querySelector('.mb-preview-timer')?.dataset.timerRunning==='true','Preview timer did not start');
+  check(tools.querySelectorAll('.mb-preview-timer button').length===1,'manual timer has extra controls');
+  flushSync(()=>toggle.click());
+  await waitFor(()=>heading.querySelector('.pp-lesson-collapsed-time .mb-preview-timer')?.dataset.timerRunning==='true','collapsed timer lost state');
+  check(toggle.getAttribute('aria-expanded')==='false'&&getComputedStyle(tools).display==='none','collapse left tools visible');
+  check(getComputedStyle(heading.querySelector('h1')).display!=='none'&&!holder.querySelector('.mb-student-preview').dataset.focusMode,'collapse hid title or global shell');
+  flushSync(()=>toggle.click());
+  await waitFor(()=>tools.querySelector('.mb-preview-timer')?.dataset.timerRunning==='true','expanded timer lost state');
+  check(hints.checked!==wasChecked&&getComputedStyle(tools).display!=='none','Hints reset or toolbar not restored');
+  flushSync(()=>hints.click());
+  check(header.querySelector('#temporaryMarkerToggle'),'marker must stay until replacement ships');
+  mount(React.createElement('div'));localStorage.removeItem(scope+':timer');
  }
  // Imported neutral text adapts without altering authored highlights or stored colors.
  {
@@ -2531,15 +2500,10 @@ try{
  localStorage.removeItem(prefKey);localStorage.removeItem(autoKey);
  mountAuto('auto-timer-first');
  let autoTimer=await waitFor(()=>{const el=holder.querySelector('.mb-preview-timer');return el?.dataset.timerRunning==='true'?el:null;},'new live lesson must auto-start');
- autoTimer.querySelector('button').click();
- await waitFor(()=>autoTimer.dataset.timerRunning==='false','manual Pause failed');
+ check(!autoTimer.querySelector('button'),'running live clock must only show time');
  mountAuto('auto-timer-remount');
  autoTimer=await waitFor(()=>holder.querySelector('.mb-preview-timer'),'remounted timer missing');
- check(autoTimer.dataset.timerRunning==='false','paused timer restarted');
- flushSync(()=>autoTimer.querySelectorAll('button')[1].click());
- mountAuto('auto-timer-reset');
- autoTimer=await waitFor(()=>holder.querySelector('.mb-preview-timer'),'reset timer missing');
- check(autoTimer.dataset.timerRunning==='false'&&autoTimer.querySelector('output').textContent==='00:00','reset timer restarted');
+ check(autoTimer.dataset.timerRunning==='true','running live timer did not survive remount');
  localStorage.setItem(prefKey,'0');
  localStorage.removeItem('pp-live-lesson-timer:autostart-disabled');
  mountAuto('auto-timer-disabled','autostart-disabled');
@@ -2590,8 +2554,7 @@ try{
    check(timerControl.dataset.timerRunning==='true','overtime timer must keep running');
    timerControl.querySelector('button').click();
    await waitFor(()=>timerControl.dataset.timerRunning==='false','Pause did not stop timer pulse');
-   timerControl.querySelectorAll('button')[1].click();
-   await waitFor(()=>timerControl.dataset.timerPhase==='normal'&&timerControl.querySelector('output').textContent==='00:00','Reset did not clear overtime');
+   check(timerControl.querySelectorAll('button').length===1,'Reset control must not be visible');
   }
   localStorage.removeItem(timerScope+':timer');
  }

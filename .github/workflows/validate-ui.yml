@@ -233,6 +233,12 @@ jobs:
           "$chrome" --headless=new --no-sandbox --disable-dev-shm-usage --virtual-time-budget=30000 --window-size=390,844 --dump-dom 'http://127.0.0.1:8769/tests/staging/material-history.fixture.html?mobile-preview=1' > /tmp/material-mobile-preview.html
           grep -oE '<output id="result">[^<]*</output>' /tmp/material-mobile-preview.html
           grep -q '<output id="result">PASS' /tmp/material-mobile-preview.html
+          for spec in '1280,900 light en' '390,844 dark ru' '320,760 light pl'; do
+            read -r size theme lang <<< "$spec"
+            "$chrome" --headless=new --no-sandbox --disable-dev-shm-usage --virtual-time-budget=12000 --window-size="$size" --dump-dom "http://127.0.0.1:8769/tests/staging/compact-lesson-header.fixture.html?theme=$theme&lang=$lang" > /tmp/compact-lesson-header.html
+            grep -oE '<output id="result">[^<]*</output>' /tmp/compact-lesson-header.html
+            grep -q '<output id="result">PASS' /tmp/compact-lesson-header.html
+          done
           "$chrome" --headless=new --no-sandbox --disable-dev-shm-usage --virtual-time-budget=20000 --window-size=1280,900 --dump-dom http://127.0.0.1:8769/tests/staging/live-builder-return.fixture.html > /tmp/live-builder-return.html
           grep -oE '<output id="result">[^<]*</output>' /tmp/live-builder-return.html
           grep -q '<output id="result">PASS' /tmp/live-builder-return.html

@@ -1292,3 +1292,55 @@ html[data-theme] .mb-builder.mb-student-preview .mb-student-body:is([data-previe
  .mb-builder.mb-student-preview[data-lesson-inner-scroll="true"]:not([data-homework-mode="true"]):not([data-homework-review="true"]) .mb-fillers .mb-bingo .mb-bingo-board[data-size]:not([data-picture-mode="true"])>button.mb-bingo-cell{min-height:48px!important;height:auto!important;padding:5px!important;}
  .mb-builder.mb-student-preview[data-lesson-inner-scroll="true"]:not([data-homework-mode="true"]):not([data-homework-review="true"]) .mb-fillers .mb-bingo .mb-bingo-board[data-size][data-picture-mode="true"]>button.mb-bingo-cell{min-height:64px!important;height:auto!important;padding:4px!important;}
 }
+
+/* Trello 134: teacher lesson panel, independent of global shell focus. */
+.mb-builder.mb-student-preview>.mb-preview-top[data-compact-lesson-header]{
+ display:flex!important;flex-direction:column!important;flex-wrap:nowrap!important;align-items:stretch!important;gap:4px!important;
+}
+.mb-builder.mb-student-preview>.mb-preview-top[data-compact-lesson-header]>.pp-lesson-heading{
+ display:flex!important;flex:0 0 auto!important;width:100%!important;min-width:0!important;min-height:36px!important;align-items:center!important;gap:8px!important;
+}
+.pp-lesson-heading-copy{flex:1 1 0;min-width:0;display:grid;gap:2px;}
+.mb-builder .pp-lesson-heading-copy>h1{display:block!important;min-width:0!important;font-size:16px!important;line-height:1.35!important;margin:0!important;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink,var(--text-color));font-weight:700;}
+.pp-lesson-breadcrumb{display:flex;align-items:center;gap:6px;min-width:0;font-size:12px;line-height:1.3;color:var(--muted,var(--text-secondary,#6b7280));}
+.pp-lesson-breadcrumb>span,.pp-lesson-breadcrumb>button{min-width:0;text-overflow:ellipsis;overflow:hidden;white-space:nowrap;}
+.mb-builder .pp-lesson-breadcrumb>button{min-height:24px!important;padding:0!important;border:0!important;background:transparent!important;color:var(--purple);font-size:12px!important;text-align:start;}
+.pp-lesson-header-actions,.pp-lesson-collapsed-time{display:flex;align-items:center;flex:0 0 auto;min-width:0;}
+.mb-builder .pp-lesson-header-actions>.mb-preview-back,.mb-builder .pp-lesson-collapse{
+ display:inline-flex!important;align-items:center;justify-content:center;min-height:36px!important;height:36px!important;white-space:nowrap;flex:0 0 auto;border:1px solid var(--pp-shell-border,var(--line));border-radius:8px!important;background:var(--pp-raised,var(--card));color:var(--ink);font-size:13px!important;padding:0 10px!important;
+}
+.mb-builder .pp-lesson-collapse{width:36px!important;min-width:36px!important;padding:0!important;}
+.mb-builder .pp-lesson-collapse:focus-visible,.mb-builder .pp-lesson-header-actions>button:focus-visible,.mb-builder .pp-lesson-time-button:focus-visible,.mb-builder .mb-teacher-hints-toggle:has(input:focus-visible){outline:2px solid var(--pp-control-focus-ring,var(--purple));outline-offset:2px;}
+.mb-builder.mb-student-preview>.mb-preview-top[data-compact-lesson-header]>.mb-preview-tools-row{flex:0 0 auto!important;min-height:36px!important;gap:6px!important;}
+.mb-builder.mb-student-preview>.mb-preview-top[data-compact-lesson-header] .mb-preview-controls{gap:6px!important;}
+.mb-builder.mb-student-preview>.mb-preview-top[data-compact-lesson-header] :is(.mb-fillers-toggle,.mb-teacher-hints-toggle){
+ box-sizing:border-box;display:inline-flex!important;align-items:center!important;justify-content:center!important;position:relative;width:36px!important;min-width:36px!important;max-width:36px!important;min-height:36px!important;height:36px!important;padding:0!important;flex:0 0 36px!important;border-radius:8px!important;cursor:pointer;
+}
+.mb-builder.mb-student-preview>.mb-preview-top[data-compact-lesson-header] :is(.mb-fillers-toggle,.mb-teacher-hints-toggle)>svg{width:20px!important;height:20px!important;flex:none!important;}
+.mb-builder.mb-student-preview>.mb-preview-top[data-compact-lesson-header] .mb-teacher-hints-toggle>input{position:absolute!important;opacity:0!important;inset:0!important;width:100%!important;height:100%!important;margin:0!important;cursor:pointer;}
+.mb-builder.mb-student-preview>.mb-preview-top[data-compact-lesson-header] .mb-teacher-hints-toggle:has(input:checked){background:var(--pp-violet-active-bg,#f2ecfb)!important;color:var(--pp-violet-state-fg,var(--purple))!important;border-color:var(--pp-violet-active-border,#9262ce)!important;}
+.mb-builder.mb-student-preview>.mb-preview-top[data-compact-lesson-header] .mb-preview-timer{min-height:36px!important;height:36px!important;box-sizing:border-box;gap:0!important;padding:0 8px!important;white-space:nowrap;}
+.mb-builder.mb-student-preview>.mb-preview-top[data-compact-lesson-header] .mb-preview-timer output{font-size:15px!important;font-weight:650;font-variant-numeric:tabular-nums;}
+.mb-builder.mb-student-preview>.mb-preview-top[data-compact-lesson-header] .pp-lesson-time-button{border:0!important;background:transparent!important;box-shadow:none!important;padding:0 3px!important;color:inherit!important;min-height:32px!important;}
+.mb-builder.mb-student-preview>.mb-preview-top[data-compact-lesson-header] .mb-preview-timer:is([data-timer-phase="warning"],[data-timer-phase="expired"]) output{color:#b42336!important;}
+html[data-theme="dark"] .mb-builder.mb-student-preview>.mb-preview-top[data-compact-lesson-header] .mb-preview-timer:is([data-timer-phase="warning"],[data-timer-phase="expired"]) output{color:#ff8795!important;}
+/* The controls stay mounted so a collapse never resets the lesson clock or marker. */
+html[data-theme] #teacher-app .mb-builder.mb-student-preview[data-lesson-inner-scroll="true"]:not([data-homework-mode="true"]):not([data-homework-review="true"])>.mb-preview-top[data-compact-lesson-header="true"]>.mb-preview-tools-row,
+.mb-builder.mb-student-preview>.mb-preview-top[data-compact-lesson-header="true"]>.mb-preview-tools-row,
+.pp-lesson-heading [hidden]{display:none!important;}
+@media(max-width:700px){
+ html[data-theme] #teacher-app .mb-builder.mb-student-preview[data-lesson-inner-scroll="true"]:not([data-homework-mode="true"]):not([data-homework-review="true"])>.mb-preview-top[data-compact-lesson-header]>.mb-preview-tools-row>.mb-preview-controls:not([hidden]){display:contents!important;}
+ html[data-theme] #teacher-app .mb-builder.mb-student-preview[data-lesson-inner-scroll="true"]:not([data-homework-mode="true"]):not([data-homework-review="true"])>.mb-preview-top[data-compact-lesson-header]>.mb-preview-tools-row{gap:4px!important;}
+ .mb-builder.mb-student-preview>.mb-preview-top[data-compact-lesson-header] .mb-preview-controls>:is(#pointerToolbar,[data-lesson-follow],.mb-bring-here,.mb-fillers-toggle,.mb-preview-timer,.mb-notes-mobile-toggle){order:2!important;margin-inline:0!important;}
+ .mb-builder.mb-student-preview>.mb-preview-top[data-compact-lesson-header] :is(.pp-lesson-collapse,.mb-teacher-hints-toggle,.mb-fillers-toggle){min-height:40px!important;height:40px!important;min-width:40px!important;width:40px!important;max-width:40px!important;}
+ .mb-builder.mb-student-preview>.mb-preview-top[data-compact-lesson-header] .pp-lesson-header-actions>.mb-preview-back{min-height:40px!important;height:40px!important;}
+ .mb-builder .pp-lesson-heading-copy>h1{font-size:15px!important;}
+}
+
+.mb-builder.mb-student-preview>.mb-preview-top[data-compact-lesson-header] .pp-lesson-heading>.mb-snapshot-toolbar{flex:0 0 auto!important;min-width:0!important;padding:0!important;gap:6px!important;}
+.pp-lesson-readonly-compact{flex:0 0 auto;min-width:0;}
+@media(max-width:700px){
+ .mb-builder.mb-student-preview>.mb-preview-top[data-compact-lesson-header]>.pp-lesson-heading:has(>.mb-snapshot-toolbar){flex-wrap:wrap!important;}
+ .mb-builder.mb-student-preview>.mb-preview-top[data-compact-lesson-header] .pp-lesson-heading>.mb-snapshot-toolbar{order:10!important;flex:1 1 100%!important;justify-content:flex-end!important;flex-wrap:wrap!important;}
+ .pp-lesson-readonly-compact .mb-snapshot-readonly-label>span:first-child{display:none!important;}
+}
