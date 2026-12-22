@@ -154,6 +154,23 @@ const supabaseClient={supabaseUrl:'https://synthetic.invalid',rpc:async name=>{
   check(staleOverview.querySelector('.pp-health-alerts').dataset.severity==='normal'&&staleOverview.textContent.includes('289.6%')&&staleOverview.textContent.includes('last known'),'stale quota must stay historical and neutral');
   const staleRow=ppHealthRow(staleUsage,ppHealthGroups[1][1].find(x=>x[0]==='logs_ingest'));
   check(staleRow.querySelector('.pp-health-progress').dataset.status==='exceeded'&&staleRow.textContent.includes('Stale')&&staleRow.textContent.includes(ppAdminDate(past)),'stale quota row missing warning or timestamp');
+  const visibleStale=staleRow.querySelector('.pp-health-value > .pp-health-visible-snapshot');
+  check(visibleStale?.textContent.includes('Stale')&&visibleStale.textContent.includes(ppHealthDateShort(past)),'stale quota needs a visible date outside details');
+  const finishedDay='2026-12-21T23:59:59.999Z';
+  const requestSample={observations:{rest_requests:{value:8,measured_at:finishedDay},
+   realtime_requests:{value:1,measured_at:finishedDay},errors_5xx:{value:0,measured_at:finishedDay}}};
+  check(ppHealthRequestDay(requestSample)?.includes('21')&&ppHealthRequestDay(requestSample).endsWith('UTC'),'daily read must show its UTC date');
+  const savedHealthData=ppAdminState.health.data;
+  ppAdminState.health.data={...savedHealthData,observations:{...savedHealthData.observations,...requestSample.observations}};
+  for(const locale of ['en','ru']){
+    language=locale;ppHealthRenderPage();
+    const requestRow=panel.querySelector('[data-metric="rest_requests"]');
+    const stamp=requestRow.closest('.pp-health-card').querySelector(':scope > .pp-health-reference-note');
+    check(stamp?.textContent===ppHealthRequestDay(requestSample),'daily date missing from request card');
+  }
+  language='en';ppAdminState.health.data=savedHealthData;ppHealthRenderPage();
+  requestSample.observations.errors_5xx.measured_at=now;
+  check(ppHealthRequestDay(requestSample)==='','do not label mixed measurements as one daily sample');
   const oldPeriod=ppHealthOverview({measured_at:now,observations:{logs_ingest:{...staleUsage.observations.logs_ingest,reset_at:new Date(Date.parse(now)-86400000).toISOString()}}});
   check(oldPeriod.textContent.includes('previous period'),'previous billing period presented as current overage');
   check(ppHealthPercent(2.896/1*100)==='289.6%','quota percentage rounded incorrectly');

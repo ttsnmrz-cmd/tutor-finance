@@ -127,6 +127,17 @@ function ppHealthDateShort(value) {
   return new Date(value).toLocaleDateString(ppAdminEn()?'en-GB':'ru-RU',{day:'numeric',month:'short',year:'numeric'});
 }
 
+function ppHealthRequestDay(data) {
+  const rows=ppHealthGroups[2][1].map(([id])=>data?.observations?.[id]);
+  const stamp=ppHealthTimestamp(rows[0]?.measured_at);
+  // The daily writer timestamps all three measurements at the end of one UTC day.
+  if(!stamp?.endsWith('T23:59:59.999Z')||rows.some(row=>
+    ppHealthTimestamp(row?.measured_at)!==stamp||ppHealthNumber(row?.value)===null))return '';
+  return new Date(stamp).toLocaleDateString(ppAdminEn()?'en-GB':'ru-RU',{
+    timeZone:'UTC',day:'numeric',month:'short',year:'numeric'
+  })+' · UTC';
+}
+
 function ppHealthAlertText(m) {
   const label=ppAdminTr(...ppHealthLabels[m.badgeStatus]);
   if(m.state!=='stale'||m.badgeStatus==='stale')return label;
@@ -860,6 +871,8 @@ function ppHealthRow(data,metric,history,days=1,compare='none',plan='unknown') {
     const quickStatus=primaryState==='unavailable'||(current&&!current.limit)?'unavailable':isProblem?primary.status:primaryState==='stale'?'stale':primary?.status||badgeStatus||'normal';
     item.dataset.quickStatus=quickStatus;
     if(primaryState==='stale')item.dataset.quickStale='true';
+    if(state==='stale')dd.append(ppAdminEl('small','pp-health-reference-note pp-health-visible-snapshot',
+      ppAdminTr(...ppHealthLabels.stale)+' · '+ppHealthDateShort(row.measured_at)));
     const label=quickStatus==='unavailable'?ppAdminTr('No data','Нет данных'):isProblem?ppAdminTr(...ppHealthLabels[quickStatus]):quickStatus==='stale'?ppAdminTr('Stale','Устарело'):'';
     ppHealthMetricInfo(item,detail,m,quickStatus,description,[label,current&&!current.matches&&current.limit?ppAdminTr('Estimate','Расчёт'):'']);
     if(trend){const hist=group('History','История');trend.open=true;hist.append(trend);}
@@ -1254,7 +1267,12 @@ function ppAdminRenderHealth(panel) {
       }
       const headingGroup=ppAdminEl('div','pp-health-quota-title');headingGroup.append(heading,ppHealthQuotaHelp(billing));
       toolbar.append(headingGroup,period);card.append(toolbar,list);
-    }else card.append(heading,list);
+    }else{
+      card.append(heading);
+      const requestDay=idx===2?ppHealthRequestDay(snapshot?.data):'';
+      if(requestDay)card.append(ppAdminEl('small','pp-health-reference-note',requestDay));
+      card.append(list);
+    }
     grid.append(card);
   }
   const status = ppAdminEl('p','pp-admin-muted pp-health-refresh-status',snapshot?.error
