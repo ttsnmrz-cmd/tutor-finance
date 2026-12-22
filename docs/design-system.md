@@ -20,6 +20,7 @@
 | Mustard action border | `#8C5900` | Existing shared action pattern; hover border #754A00, active border #643F00 |
 | Gold accent | `#D99B26` | Decorative accents and warning/progress indicators where already used; not the mustard action background |
 | Light mustard highlight | `#F3DFAB` | Highlighted/selected content, not a primary button |
+| Classroom temporary text marker | Light `#DDF4A5`, dark `#3E5428` | Background only. Preserve the existing text color. |
 | Charcoal | `#1F242D` | Ordinary dark text on light surfaces |
 
 Use existing semantic theme variables for surfaces, text, borders, hover/active states and focus rings. Do not turn the examples into a new palette for each feature. Retain the established dark and light surfaces and background/wallpaper behavior. Red and green have semantic status meanings; do not mark ordinary metric growth as an error. Verify text contrast, including hover/disabled and both themes; do not rely on color alone.

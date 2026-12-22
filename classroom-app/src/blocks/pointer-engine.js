@@ -2,6 +2,7 @@ import {capturePointerAnchor,resolvePointerAnchor,captureStrokeAnchor,resolveStr
 /* Extended from My_Evening_60min/pointer.js. Same DOM hooks, P shortcut,
    pointer/ripple behaviour and pointer capture. The source lesson is unchanged. */
 const textHighlightName='pp-temporary-text';
+const textHighlightStyle='::highlight(pp-temporary-text){background-color:#DDF4A5}html[data-theme="dark"] ::highlight(pp-temporary-text){background-color:#3E5428}';
 export const supportsTextHighlight=()=>typeof globalThis.Highlight==='function'&&!!globalThis.CSS?.highlights;
 export function mountPointer(options={}) {
  const controller=new AbortController(); const listen=(target,type,handler,opts={})=>target.addEventListener(type,handler,{...opts,signal:controller.signal});
@@ -12,7 +13,7 @@ export function mountPointer(options={}) {
  let geometryFrame=0,highlightTimer;
  // CSS Custom Highlight paints the background before the glyphs; no SVG overlay or DOM mutation.
  const highlightStyle=bidirectional&&supportsTextHighlight()?document.createElement('style'):null;
- if(highlightStyle){highlightStyle.textContent='::highlight(pp-temporary-text){background-color:#efb923}html[data-theme="dark"] ::highlight(pp-temporary-text){background-color:#805000}';document.head.append(highlightStyle);}
+ if(highlightStyle){highlightStyle.textContent=textHighlightStyle;document.head.append(highlightStyle);}
  const clearTextHighlight=()=>{if(highlightStyle)CSS.highlights.delete(textHighlightName);};
  const geometryObserver=typeof ResizeObserver==='function'?new ResizeObserver(()=>{render(shape);refreshPeers();}):null;
  const movingPointer=!options.drawingOnly&&options.movingPointer!==false;
@@ -140,7 +141,7 @@ export function mountTextMarker(){
  const underlineName='pp-temporary-underline';
  const marks=new Map();let activity='',role='teacher',timer,root=null;
  const style=supportsTextHighlight()?document.createElement('style'):null;
- if(style){style.textContent='::highlight(pp-temporary-text){background-color:#efb923}html[data-theme="dark"] ::highlight(pp-temporary-text){background-color:#805000}';style.textContent+='::highlight(pp-temporary-underline){text-decoration:underline solid currentColor 2px}';document.head.append(style);}
+ if(style){style.textContent=textHighlightStyle+'::highlight(pp-temporary-underline){text-decoration:underline solid currentColor 2px}';document.head.append(style);}
  const valid=mark=>typeof mark.id==='string'&&mark.id.length<=200&&validTextHighlightAnchor(mark.semantic)&&Number.isFinite(mark.expiresAt)&&mark.expiresAt>Date.now()&&mark.expiresAt<=Date.now()+60000;
  function clearPaint(){
   CSS.highlights.delete(textHighlightName);

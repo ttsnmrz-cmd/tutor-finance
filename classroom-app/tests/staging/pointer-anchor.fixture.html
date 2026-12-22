@@ -38,9 +38,9 @@ try{
  const oldHtml=block.innerHTML;
  const highlightStyle=[...document.head.querySelectorAll('style')].find(el=>el.textContent.includes('::highlight(pp-temporary-text)'));
  check(highlightStyle?.sheet?.cssRules.length===2,'temporary marker theme styles missing');
- const rules=[...highlightStyle.sheet.cssRules];check(rules[0].style.backgroundColor==='rgb(239, 185, 35)'&&rules[1].selectorText.includes('dark')&&rules[1].style.backgroundColor==='rgb(128, 80, 0)'&&rules.every(rule=>!rule.style.color),'marker should use stronger theme-specific background without changing text color');
+ const rules=[...highlightStyle.sheet.cssRules];check(rules[0].style.backgroundColor==='rgb(221, 244, 165)'&&rules[1].selectorText.includes('dark')&&rules[1].style.backgroundColor==='rgb(62, 84, 40)'&&rules.every(rule=>!rule.style.color),'marker should use theme-specific background without changing text color');
  const originalTheme=document.documentElement.getAttribute('data-theme');
- for(const [theme,color] of [['light','rgb(239, 185, 35)'],['dark','rgb(128, 80, 0)']]){
+ for(const [theme,color] of [['light','rgb(221, 244, 165)'],['dark','rgb(62, 84, 40)']]){
   document.documentElement.dataset.theme=theme;
   check(getComputedStyle(block.querySelector('p'),'::highlight(pp-temporary-text)').backgroundColor===color,'effective temporary highlight background '+theme);
  }
