@@ -12,6 +12,7 @@ import '../../src/builder/preview-layout.css';
 import '../../../legacy/css/classroom-redesign.css';
 import '../../../legacy/css/design-system.css';
 const params=new URLSearchParams(location.search);document.documentElement.dataset.theme=params.get('theme')||'light';setLanguage(params.get('lang')||'en');
+localStorage.setItem('pp-preview-focus:teacher:lesson','true');
 const plan=blankPlan();plan.title='Checking in at the hotel: how to deal with unexpected issues and special requests';plan.stages[0].name='Presentation and controlled practice';plan.blocks=[{id:'one',stage:plan.stages[0].id,type:'text',title:'At reception',content:'Read the dialogue and discuss what the guest should do next.',instructions:'',items:[],objectives:[],role:'practice',scope:'lesson',minutes:1}];
 sessionStorage.removeItem('profiprofit:classroom:exercise:compact-test:lesson');
 localStorage.removeItem('compact-test:preview-workspace:lesson:timer');
@@ -68,21 +69,17 @@ try{
  }
  const initial=geometry();
  preview.click();
- const panel=await until(()=>document.querySelector('[data-compact-lesson-header="false"]'));const title=panel.querySelector('h1'),toggle=panel.querySelector('.pp-lesson-collapse'),tools=panel.querySelector('.mb-preview-tools-row'),hints=tools.querySelector('.mb-teacher-hints-toggle input');const builder=await switchButton('.mb-preview-back');
+ const panel=await until(()=>document.querySelector('[data-compact-lesson-header]'));const title=panel.querySelector('h1'),tools=panel.querySelector('.mb-preview-tools-row'),hints=tools.querySelector('.mb-teacher-hints-toggle input');const builder=await switchButton('.mb-preview-back');
  check(geometry()===initial,'lesson header moved or path changed in preview');
  check(rect(builder)===slot,'Builder switch moved');
- check(title.contains(toggle)&&!toggle.querySelector('svg'),'use the title instead of a separate collapse button');
+ check(!title.querySelector('button')&&getComputedStyle(title).cursor!=='pointer','title should be static');
  const header=document.querySelector('#teacher-header').getBoundingClientRect();
  const lesson=panel.getBoundingClientRect(),exercise=document.querySelector('#activity').getBoundingClientRect();
  check(Math.abs((lesson.top-header.bottom)-(exercise.top-lesson.bottom))<1,'unequal lesson gaps');
- const path=panel.querySelector('.pp-lesson-path');
- const pathToggle=path.querySelector(':scope>button'),folder=path.querySelector('.pp-lesson-breadcrumb button');
- if(innerWidth<=700){
-  check(!folder.getClientRects().length,'path visible outside menu');
-  pathToggle.click();await until(()=>folder.getClientRects().length);
- }
+ const path=panel.querySelector('.pp-lesson-breadcrumb');
+ const folder=path.querySelector('button');
+ check(path.getBoundingClientRect().top>=title.getBoundingClientRect().bottom-1,'path must stay on second line');
  check(folder.getClientRects().length&&path.textContent.includes(plan.stages[0].name)&&path.textContent.includes(plan.cefr),'lesson path unavailable');
- if(innerWidth<=700)pathToggle.click();
  const bars=[...document.querySelectorAll('#activity>.mb-lesson-navigation')];
  check(bars.length===2&&bars[0].matches(':first-child')&&bars[1].matches(':last-child'),'expected navigation above and below the exercise');
  check(bars.every(bar=>bar.offsetHeight>0&&bar.querySelectorAll('.mb-navigation-arrow').length===2&&bar.querySelector('[aria-current=step]')),'navigation controls missing');
@@ -97,17 +94,16 @@ try{
   check(toolsRect.top>=heading.bottom&&panel.offsetHeight<=100,'expected two compact rows');
  }
  check(title.title===plan.title&&getComputedStyle(title).textOverflow==='ellipsis'&&getComputedStyle(title).whiteSpace==='nowrap','long title must truncate');
- bounds();check(title.textContent===plan.title,'title lost');check(toggle.getAttribute('aria-label')&&hints.getAttribute('aria-label'),'control accessible name missing');const fillers=tools.querySelector('.mb-fillers-toggle');check(fillers.getAttribute('aria-label'),'Fillers accessible name missing');fillers.click();await until(()=>document.querySelector('.mb-filler-card'));fillers.click();await until(()=>document.querySelector('#activity:not(.mb-filler-card)'));const prompts=tools.querySelector('.mb-teacher-prompts-button');prompts.focus();await until(()=>tools.querySelector('.mb-teacher-prompts-popover'));prompts.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));await until(()=>!tools.querySelector('.mb-teacher-prompts-popover'));check(!panel.querySelector('.mb-preview-back'),'duplicate Builder');check(document.querySelector('#teacher-header').getClientRects().length,'global shell hidden');
+ bounds();check(title.textContent===plan.title,'title lost');check(hints.getAttribute('aria-label'),'control accessible name missing');const fillers=tools.querySelector('.mb-fillers-toggle');check(fillers.getAttribute('aria-label'),'Fillers accessible name missing');fillers.click();await until(()=>document.querySelector('.mb-filler-card'));fillers.click();await until(()=>document.querySelector('#activity:not(.mb-filler-card)'));const prompts=tools.querySelector('.mb-teacher-prompts-button');prompts.focus();await until(()=>tools.querySelector('.mb-teacher-prompts-popover'));prompts.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));await until(()=>!tools.querySelector('.mb-teacher-prompts-popover'));check(!panel.querySelector('.mb-preview-back'),'duplicate Builder');check(document.querySelector('#teacher-header').getClientRects().length,'global shell hidden');
  const prior=hints.checked;hints.click();await until(()=>hints.checked!==prior);panel.querySelector('.pp-lesson-time-button').click();await until(()=>panel.querySelector('.mb-preview-timer').dataset.timerRunning==='true');
- toggle.click();await until(()=>panel.querySelector('.pp-lesson-collapsed-time .mb-preview-timer'));check(getComputedStyle(tools).display==='none','collapsed teaching tools visible');check(title.getClientRects().length,'collapsed title hidden');bounds();
- toggle.click();await until(()=>panel.querySelector('.mb-preview-tools-row .mb-preview-timer'));check(hints.checked!==prior,'Hints reset');check(panel.querySelector('.mb-preview-timer').dataset.timerRunning==='true','clock reset');bounds();hints.click();check(!panel.querySelector('#temporaryMarkerToggle'),'duplicate header marker');
+ for(const el of [title,path,panel]){el.click();await sleep(20);check(getComputedStyle(tools).display!=='none'&&path.offsetHeight>0,'lesson header collapsed');}
+check(hints.checked!==prior,'Hints reset');check(panel.querySelector('.mb-preview-timer').dataset.timerRunning==='true','clock reset');bounds();hints.click();check(!panel.querySelector('#temporaryMarkerToggle'),'duplicate header marker');
  builder.click();
  const returned=await switchButton('.mb-mode-switch');
  check(geometry()===initial,'lesson header moved or path changed on return');
  check(rect(returned)===slot&&document.querySelector('.mb-authoring'),'Preview switch moved on return');
  returned.click();
  await switchButton('.mb-preview-back');
- if(params.has('collapsed')){document.querySelector('.pp-lesson-collapse').click();await until(()=>document.querySelector('.pp-lesson-collapsed-time .mb-preview-timer'));}
- document.querySelector('#result').textContent='PASS compact lesson disclosure, timer, hints, marker and bounds';
+ document.querySelector('#result').textContent='PASS persistent lesson header, timer, hints, marker and bounds';
 }catch(e){document.querySelector('#result').textContent='FAIL '+e.message;console.error(e)}
 </script>

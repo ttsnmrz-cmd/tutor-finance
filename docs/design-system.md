@@ -199,3 +199,4 @@ Markdown is the default wherever authored rich text is accepted, without a separ
 - During a live lesson, both planned and filler Bingo display the student's exact board and marks to the teacher, not a separately shuffled teacher board. The teacher controls draws and rounds, but the mirrored board is noninteractive and retains full contrast. Solo preview keeps its own playable board. A speech engine that fails to start or reports an error must expose an explicit retry; never infer audible sound from Start game alone.
 
 - Builder lesson and exercise titles retain heading typography and baseline during editing. Show a pencil on hover and a one-pixel purple underline on focus. Truncate long titles within their column and keep actions available.
+- Keep the lesson title above the visible breadcrumb and metadata at all widths, including phones. In Preview use a static heading. Only actual navigation links and actions have a pointer cursor.
