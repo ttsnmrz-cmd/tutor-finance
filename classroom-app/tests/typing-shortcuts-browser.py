@@ -6,7 +6,7 @@ from playwright.sync_api import sync_playwright
 origin = sys.argv[1] if len(sys.argv) > 1 else "http://127.0.0.1:8769"
 with sync_playwright() as playwright:
     browser = playwright.chromium.launch(executable_path=which("chromium"))
-    page = browser.new_page(permissions=["clipboard-read", "clipboard-write"])
+    page = browser.new_page(viewport={"width": 1500, "height": 900}, permissions=["clipboard-read", "clipboard-write"])
     page.set_default_timeout(5000)
     page.goto(origin + "/tests/staging/typing-shortcuts.fixture.html")
     editor = page.locator(".mb-rich-input:visible").last
@@ -62,6 +62,35 @@ with sync_playwright() as playwright:
     page.wait_for_function("sessionStorage.getItem('saved')?.includes('Next')")
     page.reload()
     assert editor.inner_text() == "Bold → text —\nNext"
+    def check_note(note):
+        note.focus()
+        keys.type("-> ")
+        assert note.inner_text().strip() == "→"
+        keys.press("Control+z")
+        assert note.inner_text().strip() == "->"
+        note.fill("")
+        keys.type("word-- --help ")
+        keys.press("Control+b")
+        keys.type("Bold")
+        keys.press("Control+b")
+        keys.type(" -> text --")
+        keys.press("Enter")
+        assert note.locator("b,strong").inner_text() == "Bold"
+        assert note.inner_text().strip() == "word-- --help Bold → text —"
+
+    page.locator(".mb-teacher-note-add").first.click()
+    check_note(page.locator(".mb-teacher-note-card .mb-rich-input"))
     page.locator(".mb-mode-switch").first.click()
     assert "Bold → text —" in page.locator("#activity").inner_text()
+    notes = page.locator(".mb-preview-notes .mb-rich-input")
+    check_note(notes)
+    page.reload()
+    assert "Bold → text —" in notes.inner_text()
+
+    page.goto(origin + "/tests/staging/typing-shortcuts.fixture.html?live")
+    page.wait_for_selector(".mb-preview-notes div:not([inert]) > .mb-rich-field")
+    check_note(notes)
+    page.wait_for_function("sessionStorage.getItem('notes')?.includes('Bold → text —')")
+    page.reload()
+    page.wait_for_function("document.querySelector('.mb-preview-notes .mb-rich-input')?.innerText.includes('Bold → text —')")
     browser.close()

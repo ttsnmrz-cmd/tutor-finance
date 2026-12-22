@@ -4,6 +4,8 @@
 import React from 'react';
 import {createRoot} from 'react-dom/client';
 import {MaterialBuilder} from '../../src/builder/MaterialBuilder.tsx';
+import {PreviewNotes} from '../../src/builder/PreviewWorkspaceTools.tsx';
+import {setProfiProfitSupabase} from '../../src/supabase.ts';
 import {blankPlan} from '../../src/planning/model';
 import '../../src/builder/builder.css';
 import '../../src/builder/preview-shared.css';
@@ -18,5 +20,16 @@ const repository={recoveryKey:'typing-test',savePlan:async(id,body,revision)=>{
   sessionStorage.setItem('saved',JSON.stringify(saved));
   return saved;
 }};
-createRoot(document.querySelector('#target')).render(React.createElement(MaterialBuilder,{row,repository,onBack:()=>{}}));
+const root=createRoot(document.querySelector('#target'));
+if(location.search==='?live'){
+  setProfiProfitSupabase({async rpc(name,p){
+    if(name==='get_teacher_calendar_session_notes')return {data:JSON.parse(sessionStorage.getItem('notes'))};
+    if(name!=='save_calendar_session_notes')throw Error('Unexpected RPC');
+    sessionStorage.setItem('notes',JSON.stringify({plain:p.p_plain,html:p.p_html}));
+    return {data:null};
+  }});
+  root.render(React.createElement(PreviewNotes,{scopeKey:'typing',liveSessionId:'live',open:true,onClose:()=>{}}));
+}else{
+  root.render(React.createElement(MaterialBuilder,{row,repository,onBack:()=>{}}));
+}
 </script>
