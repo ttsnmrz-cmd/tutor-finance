@@ -7,7 +7,11 @@ const {chromium}=createRequire(import.meta.url)('playwright');
 const host='ffwhgvhdrsbyqcxtwris.supabase.co',url='https://'+host;
 const local='http://127.0.0.1:8775';
 const report={checks:[],http:{},sockets:{},frames:{},failures:0};
-let phase='setup',browser,server,start;
+const idle=process.argv.includes('--idle-416');
+const experiment=process.argv.includes('--presence-416');
+const verify=process.argv.includes('--verify-416');
+let phase='setup',browser,server,start,measured;
+report.presenceExperiment=experiment;
 function monitor(c,role){
  const pending=new Map(),ws=new Set();
  const stats=report.sockets[role]={opened:0,closed:0,joined:0,broadcast:0,received:0};
@@ -18,6 +22,11 @@ function monitor(c,role){
   const group=r.method==='OPTIONS'?'preflight':name.startsWith('platform_live_')?'live':name.includes('progress')?'progress':'other';
   const row=start?(report.http[group]??={requests:0,sent:0,decoded:0,transfer:0,failed:0}):null;
   if(row){row.requests++;row.sent+=Buffer.byteLength(r.postData||'');}
+  if(row&&r.method!=='OPTIONS'){
+   row.calls??={};
+   const rpc=['get_snapshot_progress_with_status','save_snapshot_progress','platform_live_dispatch','platform_live_receive','platform_live_topic'].includes(name)?name:'other';
+   row.calls[rpc]=(row.calls[rpc]||0)+1;
+  }
   pending.set(requestId,{row,name});
  });
  c.on('Network.responseReceived',({requestId,response})=>{
@@ -67,7 +76,9 @@ try{
  const {session,snapshot,student,teacher,email,password,token}=JSON.parse(await readFile(process.env.PP511_FILE,'utf8'));
  const key=process.env.PP511_KEY;
  assert(email==='pp511-'+teacher+'@example.invalid'&&key.startsWith('sb_publishable_'));
- server=await createServer({configFile:false,logLevel:'silent',server:{host:'127.0.0.1',port:8775,strictPort:true,hmr:false}});
+ server=await createServer({configFile:false,
+  define:{'import.meta.env.PP416_PRESENCE':JSON.stringify(experiment)},
+  logLevel:'silent',server:{host:'127.0.0.1',port:8775,strictPort:true,hmr:false}});
  await server.listen();
  browser=await chromium.launch({executablePath:'/usr/bin/chromium',args:[...(process.env.PP511_SPKI?["--ignore-certificate-errors-spki-list="+process.env.PP511_SPKI]:[]),'--disable-background-networking']});
  async function open(role){
@@ -108,44 +119,82 @@ try{
  for(const view of [s,t])view.page.on('load',()=>navigations++);
  await sleep(1500);
  start=Date.now();
- phase='student to teacher';
- await edit(s,0,'drink');await expectAnswer(t,0,'drink');
- report.checks.push(phase);
- phase='teacher to student';
- await edit(t,1,'tea');await expectAnswer(s,1,'tea');
- report.checks.push(phase);
- phase='follow';
- await follow.click();
- await sleep(1200);
- await navigate(()=>step(t,1));
- report.checks.push(phase);
- phase='bring here';
- await sleep(1200);
- await step(s,0);await at(1);
- await navigate(()=>t.page.locator('.mb-bring-here:visible').first().click());
- report.checks.push(phase);
- phase='disconnect';
- const before={...S};
- await s.ctx.setOffline(true);
- // Offline emulation may leave established sockets alive. Close the student socket only.
- const {result}=await s.c.send('Runtime.evaluate',{expression:'WebSocket.prototype'});
- const {objects}=await s.c.send('Runtime.queryObjects',{prototypeObjectId:result.objectId});
- await s.c.send('Runtime.callFunctionOn',{objectId:objects.objectId,functionDeclaration:
-  'function(host){for(const ws of this)if(new URL(ws.url).hostname===host)ws.close()}',arguments:[{value:host}]});
- await until(()=>S.closed>before.closed);
- await edit(t,0,'offline');
- await sleep(3500);
- assert.equal(await s.fields.first().inputValue(),'');
- report.checks.push(phase);
- phase='automatic recovery';
- await s.ctx.setOffline(false);
- await until(()=>S.opened>before.opened&&S.joined>before.joined);
- await expectAnswer(s,0,'offline');
- assert.equal(navigations,0);
- report.checks.push(phase);
+ if(idle){
+  phase='idle';
+  const visible=async()=>Promise.all([s,t].map(v=>v.page.evaluate(()=>document.visibilityState==='visible'&&navigator.onLine)));
+  assert((await visible()).every(Boolean));
+  await sleep(900000);
+  assert((await visible()).every(Boolean));
+  assert.equal(navigations,0);
+  report.checks.push(phase);
+ }else await active();
+ async function active(){
+  phase='student to teacher';
+  await edit(s,0,'drink');await expectAnswer(t,0,'drink');
+  report.studentAnswerMs=Date.now()-start;
+  report.checks.push(phase);
+  phase='teacher to student';
+  const teacherStart=Date.now();
+  await edit(t,1,'tea');await expectAnswer(s,1,'tea');
+  report.teacherAnswerMs=Date.now()-teacherStart;
+  report.checks.push(phase);
+  phase='follow';
+  await follow.click();
+  await sleep(1200);
+  await navigate(()=>step(t,1));
+  report.checks.push(phase);
+  phase='bring here';
+  await sleep(1200);
+  await step(s,0);await at(1);
+  await navigate(()=>t.page.locator('.mb-bring-here:visible').first().click());
+  report.checks.push(phase);
+  phase='disconnect';
+  const before={...S};
+  await s.ctx.setOffline(true);
+  // Offline emulation may leave established sockets alive. Close the student socket only.
+  const {result}=await s.c.send('Runtime.evaluate',{expression:'WebSocket.prototype'});
+  const {objects}=await s.c.send('Runtime.queryObjects',{prototypeObjectId:result.objectId});
+  await s.c.send('Runtime.callFunctionOn',{objectId:objects.objectId,functionDeclaration:
+   'function(host){for(const ws of this)if(new URL(ws.url).hostname===host)ws.close()}',arguments:[{value:host}]});
+  await until(()=>S.closed>before.closed);
+  await edit(t,0,'offline');
+  await sleep(3500);
+  assert.equal(await s.fields.first().inputValue(),'');
+  report.checks.push(phase);
+  phase='automatic recovery';
+  const reconnectStart=Date.now();
+  await s.ctx.setOffline(false);
+  await until(()=>S.opened>before.opened&&S.joined>before.joined);
+  await expectAnswer(s,0,'offline');
+  report.reconnectMs=Date.now()-reconnectStart;
+  assert.equal(navigations,0);
+  report.checks.push(phase);
+  if(verify){
+   // Freeze the #511 window before reload, authentication and grading.
+   report.ms=Date.now()-start;
+   measured=structuredClone(report);
+   start=undefined;
+   phase='reload';
+   await Promise.all([t,s].map(v=>v.page.reload({waitUntil:'domcontentloaded'})));
+   for(const i of [1,0]){
+    for(const v of [t,s]){
+     await v.fields.first().waitFor();
+     if(!await v.page.locator('.mb-preview-progress[aria-label^="'+(i+1)+' /"]').count())await step(v,i);
+     await expectAnswer(v,0,i?'offline':'drink');
+     if(!i)await expectAnswer(v,1,'tea');
+    }
+   }
+   report.checks.push(phase);
+   phase='Check';
+   await t.page.locator('.mb-inline-check button.primary').click();
+   await until(async()=>await t.page.locator('.mb-typed-answer[data-result="correct"]').count()===2);
+   await until(async()=>await s.page.locator('.mb-typed-answer[data-result="correct"]').count()===2);
+   report.checks.push(phase);
+  }
+ }
 }catch(e){report.blocked=phase;report.error=e.name;process.exitCode=1;}
 finally{
  if(start)report.ms=Date.now()-start;
- console.log(JSON.stringify(report));
+ console.log(JSON.stringify(measured?{...measured,checks:report.checks,blocked:report.blocked,error:report.error}:report));
  await browser?.close();await server?.close();
 }
