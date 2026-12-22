@@ -40,6 +40,7 @@ import {isReserveExercise,reservePreviewTiming} from '../planning/reservePreview
 import {ReserveIcon} from './ReserveIcon';
 import {buildPacePlan,livePaceTiming,type CalendarLessonTiming} from '../planning/lessonPace';
 import {supabase} from '../supabase';
+import {stagingRevisionHints} from './stagingRevisionHints';
 import {createSnapshotProgress,type ProgressState} from './snapshotProgress';
 import {createSharedSnapshotProgress} from './sharedSnapshotProgress';
 import type {AnswerIntent} from './sharedAnswerQueue';
@@ -262,8 +263,7 @@ function ExercisePreviewSession({plan,selected,onBack,onEditSource,onNavigate,on
  const [hydrated,setHydrated]=useState(false);
  const [localDraftAvailable,setLocalDraftAvailable]=useState(false);
  const [retryLoad,setRetryLoad]=useState(0);
- // Only the isolated Vite runner supplies this define. Legacy snapshots keep their normal polling cadence.
- const hints=useMemo<RevisionHints|undefined>(()=>import.meta.env.DEV&&import.meta.env.PP384_HINTS===true
+ const hints=useMemo<RevisionHints|undefined>(()=>(import.meta.env.DEV&&import.meta.env.PP384_HINTS===true)||stagingRevisionHints(supabase)
   ?{connected:false}:undefined,[liveSessionId,snapshotId,studentId,studentMode]);
  const transport=useRef<ReturnType<typeof createSnapshotProgress>|ReturnType<typeof createSharedSnapshotProgress>|null>(null);
  const sharedTransport=useRef<ReturnType<typeof createSharedSnapshotProgress>|null>(null);
