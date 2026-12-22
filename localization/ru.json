@@ -849,7 +849,7 @@
   "exerciseType.inlineChoice": "Выбор в тексте",
   "exerciseType.columns": "Распределить по колонкам",
   "exerciseType.sentence": "Составь предложение",
-  "exerciseType.typedGap": "Вписать слово в пропуск",
+  "exerciseType.typedGap": "Заполнить пропуски",
   "exerciseType.letters": "Составь слово из букв",
   "exerciseType.video": "Аудио / Видео",
   "exerciseType.gallery": "Картинка / Галерея",

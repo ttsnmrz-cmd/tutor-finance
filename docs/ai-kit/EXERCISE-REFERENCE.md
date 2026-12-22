@@ -9,7 +9,7 @@
 | Multiple Choice | questions | single | items: prompt, options, choiceAnswerIndices; при одном ключе также choiceAnswerIndex и expected |
 | Inline Choice | text | inline | content с маркерами, items: inlineChoiceId, prompt, options, choiceAnswerIndex, expected |
 | Gap Fill (Text) | gaps | — | content с ____, items: prompt="", expected |
-| Type the Missing Word | gaps | typed | то же; gapSize=short/long/multiline в item |
+| Type in gaps | gaps | typed | то же; gapSize=short/long/multiline в item |
 | Ordering | ranking | — | items: prompt в правильном порядке |
 | Free Ordering | ranking | — | freeOrdering=true; items: prompt, без ключа |
 | Build a Sentence | ranking | sentence | items: sentenceId, prompt, expected, options, sentenceTiles[] |

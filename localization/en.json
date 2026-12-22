@@ -849,7 +849,7 @@
   "exerciseType.inlineChoice": "Inline Choice",
   "exerciseType.columns": "Sort into Columns",
   "exerciseType.sentence": "Build a Sentence",
-  "exerciseType.typedGap": "Type the Missing Word",
+  "exerciseType.typedGap": "Type in gaps",
   "exerciseType.letters": "Build a Word",
   "exerciseType.video": "Audio / Video",
   "exerciseType.gallery": "Image / Gallery",
