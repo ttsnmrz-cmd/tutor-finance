@@ -1,10 +1,14 @@
-// Runs only inside the isolated Docker staging network. No production config.
+// Default: Docker staging. Explicit --online-511 uses only the isolated online project.
 import {createServer} from 'vite';
 import {spawn} from 'node:child_process';
 import {mkdtemp,readFile,rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import assert from 'node:assert/strict';
+if(process.argv.includes("--online-511")){
+ await import("./online-511.mjs");
+ process.exit(process.exitCode ?? 0);
+}
 const f=JSON.parse(process.env.PP384_FIXTURE||'null');
 assert.ok(f?.teacherKey&&f?.session&&f?.snapshot&&f?.student&&f?.token,'Missing isolated fixture');
 const base='http://rest:3000/rpc/';

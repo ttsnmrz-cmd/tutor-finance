@@ -54,7 +54,7 @@
 
 ## Следующие проверки
 
-Матрица описывает проверенное поведение на указанном уровне. Полное покрытие P0 остаётся открытым. Дальнейшая работа отслеживается в задачах по [проверкам ролей](https://github.com/ttsnmrz-cmd/tutor-finance/issues/512) и [двухролевому прогону с Realtime](https://github.com/ttsnmrz-cmd/tutor-finance/issues/511).
+Матрица описывает проверенное поведение на указанном уровне. Полное покрытие P0 остаётся открытым. [Онлайн-прогон #511 и базовый замер #416](../pp511-classroom-realtime.md) охватывают одну пару ролей. Дальнейшая работа отслеживается в задачах по [проверкам ролей](https://github.com/ttsnmrz-cmd/tutor-finance/issues/512) и [двухролевому прогону с Realtime](https://github.com/ttsnmrz-cmd/tutor-finance/issues/511).
 
 - [#518 reserve Follow regression](../../classroom-app/tests/staging/reserve-follow.fixture.html): two actual React lesson views, guarded channel mock, delayed student material update. Verifies Follow stays enabled across a skipped reserve, automatic Bring after confirmed reveal, no navigation before student material authorization, and superseding commands.
 
