@@ -1530,12 +1530,11 @@ html[data-theme="dark"] #teacher-app:has(#teacher-header .pp-material-mode) #cla
 @media(min-width:769px){
  html[data-theme] #teacher-app:has(#teacher-header .pp-material-mode) :is(
   #teacher-header.app-header,
-  #classroom-materials-root .mb-builder>.pp-lesson-header[data-compact-lesson-header="true"],
   #classroom-materials-root .mb-student-card>.mb-lesson-navigation
  ){
   padding-inline:15px!important;
  }
- html[data-theme] #teacher-app:has(#teacher-header .pp-material-mode) #classroom-materials-root .mb-builder>.pp-lesson-header:not([data-compact-lesson-header="true"]){
+ html[data-theme] #teacher-app:has(#teacher-header .pp-material-mode) #classroom-materials-root .mb-builder:is(.mb-authoring,.mb-student-preview)>.pp-lesson-header{
   border-inline:1px solid transparent!important;padding-inline:15px!important;
  }
  /* The measured workspace height already reserves the shell's bottom inset. */
