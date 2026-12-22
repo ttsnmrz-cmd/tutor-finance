@@ -4,6 +4,7 @@ import React from 'react';
 import {createRoot} from 'react-dom/client';
 import {ExercisePreview} from '../../src/builder/ExercisePreview.tsx';
 import {setProfiProfitSupabase} from '../../src/supabase.ts';
+import {setFixtureLiveClient} from './fixture-live-client.js';
 import {setLanguage} from '../../src/i18n.ts';
 import plan from './shared-answer-browser-plan.json';
 import '../../src/builder/preview-shared.css';
@@ -33,7 +34,7 @@ if(role){
    };
   }
   setProfiProfitSupabase(client);
- }else setProfiProfitSupabase({channel:topic=>parent.fixtureChannel(topic),removeChannel:async channel=>channel.close(),rpc:(name,payload)=>parent.fixtureRpc(role,name,payload)});
+ }else setFixtureLiveClient({channel:topic=>parent.fixtureChannel(topic),removeChannel:async channel=>channel.close(),rpc:(name,payload)=>parent.fixtureRpc(role,name,payload)});
  createRoot(document.querySelector('#target')).render(React.createElement(ExercisePreview,{plan,selected:'first',onBack:()=>{},scopeKey:(role==='student'?'student:'+scope.session:'live-snapshot')+':'+scope.snapshot+':'+scope.student,studentMode:role==='student',liveSessionId:scope.session}));
 }else{
  const channels=new Map(),events=new Map(),offline=new Set();

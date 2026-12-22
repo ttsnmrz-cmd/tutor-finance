@@ -5,7 +5,7 @@ import {createRoot} from 'react-dom/client';
 import {ExercisePreview} from '../../src/builder/ExercisePreview.tsx';
 import '../../src/builder/builder.css';
 import '../../src/builder/preview-layout.css';
-import {setProfiProfitSupabase} from '../../src/supabase.ts';
+import {setFixtureLiveClient} from './fixture-live-client.js';
 import {setLanguage} from '../../src/i18n.ts';
 const role=new URLSearchParams(location.search).get('role'),result=document.querySelector('#result');
 const first={id:'first',stage:'s',type:'gaps',choiceMode:'typed',title:'First gap',instructions:'',content:'I __ tea.',items:[{prompt:'',expected:'drink'}],objectives:[],role:'practice',scope:'lesson',minutes:5};
@@ -15,7 +15,7 @@ async function until(predicate,message,timeout=5000){const end=Date.now()+timeou
 if(role){
  if(role==='student'){const target=document.querySelector('#target');const shell=document.createElement('div');shell.id='student-live-material';shell.dataset.compactStudentLive='true';shell.innerHTML='<header class="pp-student-live-header"><div data-pp-live-status></div></header>';document.body.append(shell);shell.append(target);}
  setLanguage('en');window.confirm=()=>{throw Error('Unexpected manual confirmation');};
- setProfiProfitSupabase({channel:topic=>parent.fixtureChannel(topic),removeChannel:async channel=>channel.close(),rpc:(name,payload)=>parent.fixtureRpc(role,name,payload)});
+ setFixtureLiveClient({channel:topic=>parent.fixtureChannel(topic),removeChannel:async channel=>channel.close(),rpc:(name,payload)=>parent.fixtureRpc(role,name,payload)});
  createRoot(document.querySelector('#target')).render(React.createElement(ExercisePreview,{plan,selected:'first',onBack:()=>{},scopeKey:role==='student'?'student:session:snapshot:learner':'live-snapshot:snapshot:learner',studentMode:role==='student',liveSessionId:'session',onFinished:()=>{parent.fixtureFinished=true;}}));
 }else{
  const channels=new Map(),events=new Map(),topicAttempts=new Map();
