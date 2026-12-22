@@ -162,6 +162,7 @@ try{
    'function(host){for(const ws of this)if(new URL(ws.url).hostname===host)ws.close()}',arguments:[{value:host}]});
  }
  async function compareRevision(){
+  const five=process.argv.includes('--five-minutes');
   report.pilot=pilot;
   const metrics=report.revision={sent:0,dropped:0};
   let lose=false;
@@ -185,7 +186,7 @@ try{
    });
   }
   phase='warm idle';
-  await sleep(30000);
+  await sleep(five?240000:30000);
   report.quiet=structuredClone({http:report.http,frames:report.frames,ms:Date.now()-start});
   const atMs=async ms=>{
    const remaining=start+ms-Date.now();
@@ -197,22 +198,23 @@ try{
   await edit(s,0,'drink');
   await expectAnswer(t,0,'drink');
   metrics.firstMs=Date.now()-first;
-  await atMs(35000);
-  phase='missed hint';
-  lose=pilot;
+  await atMs(five?250000:35000);
+  phase=five?'teacher answer':'missed hint';
+  lose=pilot&&!five;
   const lost=Date.now();
   await edit(t,1,'tea');
   await expectAnswer(s,1,'tea');
   metrics.fallbackMs=Date.now()-lost;
-  assert.equal(metrics.dropped,pilot?1:0);
-  await atMs(41000);
+  assert.equal(metrics.dropped,(!five&&pilot)?1:0);
+  await atMs(five?260000:41000);
   phase='Check';
   const check=Date.now();
   await t.page.locator('.mb-inline-check button.primary').click();
   for(const v of [t,s])await until(async()=>await v.page.locator('.mb-typed-answer[data-result="correct"]').count()===2);
   metrics.checkMs=Date.now()-check;
-  await atMs(47000);
+  await atMs(five?270000:47000);
   phase='reload';
+  const reload=Date.now();
   await Promise.all([t,s].map(v=>v.page.reload({waitUntil:'domcontentloaded'})));
   for(const v of [t,s]){
    await expectAnswer(v,0,'drink');
@@ -220,7 +222,8 @@ try{
    await until(async()=>await v.page.locator('.mb-typed-answer[data-result="correct"]').count()===2);
   }
   await until(()=>T.joined>=2&&S.joined>=2);
-  await atMs(55000);
+  metrics.reloadMs=Date.now()-reload;
+  await atMs(five?280000:55000);
   phase='network loss';
   const before={...S};
   await s.ctx.setOffline(true);
@@ -238,7 +241,7 @@ try{
   metrics.answerMs=Date.now()-returned;
   await until(()=>S.joined>before.joined);
   metrics.rejoinedMs=Date.now()-returned;
-  await atMs(70000);
+  await atMs(five?300000:70000);
   assert(!metrics.invalid&&navigations===2);
   assert.equal(metrics.sent,pilot?4:0);
   report.checks.push('idle','answers','Check','F5','offline','reconnect');
