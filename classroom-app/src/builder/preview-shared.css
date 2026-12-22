@@ -743,32 +743,45 @@ html[data-theme="dark"] .mb-image-gap-field:not([data-result]){
    the standalone Preview and the legacy Classroom input rules. */
 @layer typed-word-parts {
  .mb-authored-gap[data-word-part] {
-  padding:0!important;background:transparent!important;border-radius:0!important;
-  border-bottom:1px solid currentColor!important;
+  margin:0!important;padding:0!important;background:transparent!important;border-radius:0!important;
+  border-bottom:1px solid currentColor!important;font:inherit!important;
  }
  .mb-typed-gap-text [data-word-part],
  .mb-typed-gap-text [data-word-part]>.mb-typed-answer {
   display:inline-block!important;max-width:100%!important;vertical-align:baseline!important;
-  margin:0!important;min-height:0!important;height:auto!important;
-  border:0!important;border-radius:0!important;box-shadow:none!important;
+  margin:0!important;padding:0!important;gap:0!important;min-height:0!important;height:auto!important;
+  border:0!important;border-radius:0!important;box-shadow:none!important;background:transparent!important;
  }
  .mb-typed-gap-text [data-word-part]>.mb-typed-answer {
-  display:inline-grid!important;grid-template-columns:minmax(0,1fr);
-  min-width:3ch;align-items:baseline!important;
+  display:inline-grid!important;grid-template-columns:minmax(0,1fr);align-items:baseline!important;
  }
+ /* Only the measure contributes to the grid width, never the native input's size. */
  .mb-typed-measure {
-  grid-area:1/1;visibility:hidden;white-space:pre;padding-inline-end:2px;pointer-events:none;
+  grid-area:1/1;visibility:hidden;white-space:pre;pointer-events:none;
  }
+ .mb-typed-measure:empty {width:3ch}
  .mb-typed-gap-text [data-word-part] input {
-  grid-area:1/1;min-height:0!important;height:1.25em!important;
-  margin:0!important;padding:0!important;font:inherit!important;line-height:1.2!important;
-  border-radius:0!important;border-width:0 0 1px!important;border-style:solid!important;
-  box-shadow:none!important;outline:none!important;
+  grid-area:1/1;width:0!important;min-width:100%!important;min-height:0!important;height:1.25em!important;
+  margin:0!important;padding:0!important;font:inherit!important;letter-spacing:inherit!important;
+  border-radius:0!important;border:0!important;border-bottom:1px solid var(--purple,#4E2A84)!important;
+  background:transparent!important;color:inherit!important;box-shadow:none!important;outline:none!important;
  }
- .mb-typed-gap-text [data-word-part] .mb-typed-answer:not([data-result="correct"],[data-result="incorrect"]) input {
-  background:transparent!important;color:inherit!important;border-color:currentColor!important;
+ .mb-typed-gap-text [data-word-part] .mb-typed-measure:empty + input {
+  background:color-mix(in srgb,var(--purple,#4E2A84) 14%,transparent)!important;
+ }
+ .mb-typed-gap-text [data-word-part] [data-result="correct"] input {
+  color:#17653A!important;background:#E6F7EC!important;border-color:currentColor!important;
+ }
+ .mb-typed-gap-text [data-word-part] [data-result="incorrect"] input {
+  color:#9A2929!important;background:#FDECEC!important;border-color:currentColor!important;
+ }
+ [data-theme="dark"] .mb-typed-gap-text [data-word-part] [data-result="correct"] input {
+  color:#A2E8B6!important;background:#203F2B!important;
+ }
+ [data-theme="dark"] .mb-typed-gap-text [data-word-part] [data-result="incorrect"] input {
+  color:#FFB6B6!important;background:#4C292E!important;
  }
  .mb-typed-gap-text [data-word-part] input:focus {
-  box-shadow:0 2px var(--purple,currentColor)!important;
+  box-shadow:0 1px currentColor!important;
  }
 }
