@@ -1,11 +1,13 @@
 <!doctype html><html lang="en"><meta charset="utf-8"><title>Quick notebook save</title><div id="target"></div><output id="result">PENDING</output><script type="module">
 import React from 'react';import {createRoot} from 'react-dom/client';import {flushSync} from 'react-dom';
+import {setLanguage} from '../../src/i18n.ts';
 import {QuickNotebookButton,quickAddToNotebook,PreviewSelectionActions} from '../../src/builder/PreviewWorkspaceTools.tsx';
 import {setProfiProfitSupabase} from '../../src/supabase.ts';
 import '../../src/builder/builder.css';
 import '../../src/builder/preview-shared.css';
 import '../../src/builder/editor-and-role.css';
 import '../../src/builder/preview-layout.css';
+setLanguage('en');
 history.replaceState(null,'','?token=test-token');
 let entry={entry_date:'2026-11-30',content_html:'<b>Old note</b>',revision:1},mode='ok',opened=0,attempts=0;
 window.ppOpenStudentNotebook=()=>{opened++;return true;};
@@ -44,14 +46,18 @@ try{
  check(getComputedStyle(pop.querySelector('button')).color==='rgb(255, 255, 255)','notebook popup text not white');
  document.documentElement.dataset.theme='dark';check(getComputedStyle(pop.querySelector('button')).color==='rgb(255, 255, 255)','dark popup text not white');
  check(button().querySelector('svg rect[rx="2"]')&&button().querySelector('svg path').getAttribute('d').includes('M9 3v18'),'notebook icon differs from learner notes');
- flushSync(()=>root.render(React.createElement(React.Fragment,null,React.createElement('article',{id:'activity',className:'mb-student-card'},React.createElement('section',{'data-preview-element':'marker-test'},React.createElement('p',null,'transit'))),React.createElement(PreviewSelectionActions,{studentMode:false}))));
+ flushSync(()=>root.render(React.createElement(React.Fragment,null,React.createElement('article',{id:'activity',className:'mb-student-card'},React.createElement('section',{'data-preview-element':'marker-test'},React.createElement('p',null,'morning train'))),React.createElement(PreviewSelectionActions,{studentMode:false}))));
  const range=document.createRange();range.selectNodeContents(document.querySelector('.mb-student-card p').firstChild);const sel=getSelection();sel.removeAllRanges();sel.addRange(range);document.dispatchEvent(new Event('selectionchange'));await waitFor(()=>document.querySelector('.mb-add-to-live-notes'),'teacher notes action absent');
- const notesAction=document.querySelector('.mb-add-to-live-notes');check(notesAction.textContent.trim()==='→ Notes'&&notesAction.querySelector('svg rect[rx="2"]'),'teacher Notes label or shared icon missing');check(getComputedStyle(notesAction).color==='rgb(255, 255, 255)'&&notesAction.getBoundingClientRect().height>=37,'teacher selection button style differs');
- check(!document.querySelector('.mb-temporary-highlight')&&document.querySelector('.mb-preview-selection-actions button[aria-label]'),'teacher popup must omit marker and retain actions');
- flushSync(()=>root.render(React.createElement(React.Fragment,null,React.createElement('article',{id:'activity',className:'mb-student-card'},React.createElement('section',{'data-preview-element':'marker-test'},React.createElement('p',null,'transit'))),React.createElement(PreviewSelectionActions,{studentMode:true}))));
+ const notesAction=document.querySelector('.mb-add-to-live-notes');check(notesAction.textContent.trim()==='To Live Notes'&&notesAction.querySelector('svg rect[rx="2"]'),'teacher Notes label or shared icon missing');check(getComputedStyle(notesAction).color==='rgb(255, 255, 255)'&&notesAction.getBoundingClientRect().height>=37,'teacher selection button style differs');
+ check(!document.querySelector('.mb-mark-actions')&&document.querySelector('.mb-preview-selection-actions button[aria-label]'),'standalone popup without engine must omit marker and retain actions');
+ const appended=[];
+ window.addEventListener('classroom:append-live-note',event=>appended.push(event.detail.text));
+ flushSync(()=>notesAction.click());
+ check(appended.length===1&&appended[0]==='morning train'&&sel.isCollapsed,'send the entire phrase once and dismiss');
+ flushSync(()=>root.render(React.createElement(React.Fragment,null,React.createElement('article',{id:'activity',className:'mb-student-card'},React.createElement('section',{'data-preview-element':'marker-test'},React.createElement('p',null,'morning train'))),React.createElement(PreviewSelectionActions,{studentMode:true}))));
  sel.removeAllRanges();range.selectNodeContents(document.querySelector('.mb-student-card p').firstChild);sel.addRange(range);document.dispatchEvent(new Event('selectionchange'));
  await waitFor(()=>document.querySelector('.mb-student-selection-actions'),'student selection actions missing');
- check(!document.querySelector('.mb-temporary-highlight')&&document.querySelector('.mb-student-selection-actions .mb-add-to-notebook'),'student marker exposed or notebook action removed');
+ check(!document.querySelector('.mb-mark-actions')&&document.querySelector('.mb-student-selection-actions .mb-add-to-notebook'),'student marker exposed or notebook action removed');
  document.querySelector('#result').textContent='PASS quick notebook save, two-second feedback, revision conflicts, error recovery and white popup text';
 }catch(e){document.querySelector('#result').textContent='FAIL '+e.message;}
 </script>
