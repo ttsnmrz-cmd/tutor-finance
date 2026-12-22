@@ -24,7 +24,7 @@ function symbolFor({node, offset, text}: Typed, editor: HTMLElement) {
   return '—';
 }
 
-/** Listen only while the lesson authoring surface is mounted. */
+/** Scope shortcuts to one editable authoring or teacher notes surface. */
 export function bindTypingShortcuts(layout: HTMLElement) {
   let typed: Typed | undefined;
   const reset = () => { typed = undefined; };

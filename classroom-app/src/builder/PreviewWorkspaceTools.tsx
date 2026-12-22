@@ -12,6 +12,7 @@ import {LessonPace} from './LessonPace';
 import {calendarLessonClock,calendarElapsed,lessonTimerVisible,type CalendarLessonTiming,type PacePlan} from '../planning/lessonPace';
 import {type mountTextMarker,supportsTextHighlight} from '../blocks/pointer-engine.js';
 import {RichTextField} from './RichTextField';
+import {bindTypingShortcuts} from './typingShortcuts';
 import {sanitizeHtml} from './textFormatting';
 import {createLiveNoteSaver,liveNoteDraftKey,readLiveNoteDraft,sameLiveNote,registerLiveNoteGuard,type LiveNote,type LiveNoteSaver,type LiveNoteDraft} from './liveNoteSaving';
 import {SelectionPopup} from './SelectionPopup';
@@ -164,6 +165,9 @@ export function PreviewNotes({scopeKey,open,onClose,liveSessionId,readOnly=false
  const [syncStatus,setSyncStatus]=useState('Loading…'),[ready,setReady]=useState(!liveSessionId),[conflict,setConflict]=useState<LiveNoteDraft|null>(null),[loadAttempt,setLoadAttempt]=useState(0);
  const saver=useRef<LiveNoteSaver|null>(null),aside=useRef<HTMLElement>(null),latest=useRef(note),remote=useRef<LiveNote|null>(null);
  const locked=useRef(readOnly);locked.current=readOnly;
+ useEffect(()=>{
+  if(ready&&!readOnly&&aside.current)return bindTypingShortcuts(aside.current);
+ },[ready,readOnly]);
  const ru=document.documentElement.lang==='ru';
  function show(next:LiveNote){latest.current=next;setNote(next);}
  function makeSaver(base:LiveNote,initial:LiveNote){
