@@ -1,3 +1,4 @@
+import {compactTypedGaps} from './typedGapLayout';
 import {ExerciseResetButton} from './ExerciseResetButton';
 import {useLiveAnswer,useAnswerIntent,useCheckedUnit} from './liveAnswers';
 import {useHomeworkGrade} from './homeworkGrading';
@@ -9,7 +10,8 @@ export function TypedGapPreview({block,teacherHints=false}:{block:Block;teacherH
  const submit=useAnswerIntent(block.id);
  const [answers,setAnswers]=useLiveAnswer<Record<number,string>>(block.id+':answers',{}),[checked,setChecked]=useLiveAnswer(block.id+':checked',false);
  const unitChecked=useCheckedUnit(block.id,'answers',checked);
- const count=(block.content.match(/_{2,}/g)||[]).length;
+ const compact=compactTypedGaps(block.content,block.items);
+ const count=compact.length;
  const expected=(index:number)=>block.items[index]?.expected??block.items[index]?.prompt??'';
  const grade=useHomeworkGrade(block.id,answers,true);
  const ready=count>0&&count===block.items.length&&block.items.every((i,index)=>!i.options?.length&&(grade.enabled||!!expected(index).trim()));
@@ -25,14 +27,15 @@ export function TypedGapPreview({block,teacherHints=false}:{block:Block;teacherH
   if(!ready||grade.busy)return;
   if(!grade.enabled||await grade.check())setChecked(true);
  }
- return <div className="mb-typed-gap-preview"><div className="mb-typed-gap-text"><FormattedText text={block.content} html={formatOf(block,'content',block.content)} gaps renderGap={index=>{
+ return <div className="mb-typed-gap-preview"><div className="mb-typed-gap-text"><FormattedText text={block.content} html={formatOf(block,'content',block.content)} gaps compactGaps={compact.some(Boolean)?compact:undefined} renderGap={index=>{
   const result=unitChecked(index)?resultFor(index):undefined;
   const size=block.items[index]?.gapSize||'short';
   const Field=size==='multiline'?'textarea':'input';
-  return <span className={'mb-teacher-hint-anchor'+(size!=='short'?' mb-typed-field-block':'')} data-gap-size={size}>
+  return <span className={'mb-teacher-hint-anchor'+(size!=='short'?' mb-typed-field-block':'')} data-gap-size={size} data-word-part={compact[index]||undefined}>
    <span className="mb-typed-answer" style={size!=='short'?{display:'flex',width:'100%'}:undefined} data-result={result}>
-    <Field aria-label={t('gaps.answerSpace')+' '+(index+1)} aria-invalid={result==='incorrect'}
-     style={{width:size==='short'?Math.min(32,Math.max(8,(answers[index]||'').length+2))+'ch':'100%',minWidth:0,boxSizing:'border-box',...(size==='multiline'?{minHeight:80,resize:'vertical'}:{})}}
+    {compact[index]&&<span className="mb-typed-measure" aria-hidden="true">{answers[index]}</span>}
+    <Field size={compact[index]?1:undefined} aria-label={t('gaps.answerSpace')+' '+(index+1)} aria-invalid={result==='incorrect'}
+     style={{width:size==='short'&&!compact[index]?Math.min(32,Math.max(8,(answers[index]||'').length+2))+'ch':'100%',minWidth:0,boxSizing:'border-box',...(size==='multiline'?{minHeight:80,resize:'vertical'}:{})}}
      autoComplete="off" spellCheck={false} autoCapitalize="off" value={answers[index]||''}
      onChange={e=>{
       const value=e.target.value;

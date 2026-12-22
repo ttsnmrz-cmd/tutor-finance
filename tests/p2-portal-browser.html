@@ -239,9 +239,8 @@ try{
    const globalMenu=brand.querySelector('#pp-mobile-menu');
    check(['inline-flex','flex'].includes(getComputedStyle(globalMenu).display)&&globalMenu.getBoundingClientRect().width>0&&getComputedStyle(menuToggle).display==='none',theme+' expanded Builder menu not beside brand: '+JSON.stringify({global:getComputedStyle(globalMenu).display,local:getComputedStyle(menuToggle).display,width:globalMenu.getBoundingClientRect().width}));
    check(globalMenu.getBoundingClientRect().right<=brand.querySelector('.app-header-brand').getBoundingClientRect().left+1,theme+' expanded menu overlaps logo');
-   author.dataset.focusMode='true';
-   check(getComputedStyle(brand).display==='none'&&['inline-flex','flex'].includes(getComputedStyle(menuToggle).display)&&menuToggle.getBoundingClientRect().width>0,theme+' compact Builder menu not restored');
-   delete author.dataset.focusMode;
+   buildTools.click();crumb.click();
+   check(getComputedStyle(brand).display!=='none'&&crumb.getBoundingClientRect().height>0&&globalMenu.getBoundingClientRect().width>0,theme+' Builder navigation disappeared after header click');
   }
   // Compare ordinary teacher workspace tabs without the full-width editor mounted.
   layout.classList.remove('sidebar-collapsed');styleFixture.remove();

@@ -179,28 +179,24 @@ try{
   mount(React.createElement('div'));
   localStorage.removeItem(key);
  }
- // A teacher lesson has one panel; its disclosure must not hide the global shell or reset tools.
+ // Clicking teacher headings leaves the lesson tools and timer intact.
  {
   const scope='fixture:header-click';
   const b={...base,id:'header-click',type:'text',content:'Test header',items:[],minutes:0};
   let actionClicks=0;
   const lessonActions=React.createElement('button',{className:'mb-snapshot-change',onClick:()=>actionClicks++},'Material');
   mount(React.createElement(ExercisePreview,{key:scope,plan:plan(b),selected:b.id,scopeKey:scope,onBack:()=>{},lessonActions}));
-  const header=await waitFor(()=>holder.querySelector('[data-compact-lesson-header="false"]'),'lesson panel missing');
-  const heading=header.querySelector('.pp-lesson-heading'),tools=header.querySelector('.mb-preview-tools-row'),toggle=heading.querySelector('.pp-lesson-collapse');
-  check(heading&&tools&&toggle&&heading.querySelector('.mb-preview-back'),'expanded header controls missing');
+  const header=await waitFor(()=>holder.querySelector('[data-compact-lesson-header]'),'lesson panel missing');
+  const heading=header.querySelector('.pp-lesson-heading'),tools=header.querySelector('.mb-preview-tools-row'),title=heading.querySelector('h1');
+  check(heading&&tools&&title&&heading.querySelector('.mb-preview-back'),'expanded header controls missing');
   flushSync(()=>heading.querySelector('.mb-snapshot-change').click());
-  check(actionClicks===1&&toggle.getAttribute('aria-expanded')==='true','material action toggled panel');
+  check(actionClicks===1&&tools.offsetHeight,'material action toggled panel');
   const hints=tools.querySelector('.mb-teacher-hints-toggle input');const wasChecked=hints.checked;
   flushSync(()=>hints.click());check(hints.checked!==wasChecked,'Hints toggle failed');
   flushSync(()=>tools.querySelector('.pp-lesson-time-button').click());
   await waitFor(()=>tools.querySelector('.mb-preview-timer')?.dataset.timerRunning==='true','Preview timer did not start');
   check(tools.querySelectorAll('.mb-preview-timer button').length===1,'manual timer has extra controls');
-  flushSync(()=>toggle.click());
-  await waitFor(()=>heading.querySelector('.pp-lesson-collapsed-time .mb-preview-timer')?.dataset.timerRunning==='true','collapsed timer lost state');
-  check(toggle.getAttribute('aria-expanded')==='false'&&getComputedStyle(tools).display==='none','collapse left tools visible');
-  check(getComputedStyle(heading.querySelector('h1')).display!=='none'&&!holder.querySelector('.mb-student-preview').dataset.focusMode,'collapse hid title or global shell');
-  flushSync(()=>toggle.click());
+  flushSync(()=>{title.click();header.click();});
   await waitFor(()=>tools.querySelector('.mb-preview-timer')?.dataset.timerRunning==='true','expanded timer lost state');
   check(hints.checked!==wasChecked&&getComputedStyle(tools).display!=='none','Hints reset or toolbar not restored');
   flushSync(()=>hints.click());
@@ -295,7 +291,7 @@ try{
  }
  // Guided exercise picker preserves every type and never forces a recommendation.
  {
-  const options=[{type:'text',label:'Text / Reading'},{type:'matching',label:'Matching'},{type:'multiple_choice',label:'Multiple Choice'},{type:'gaps',label:'Gap Fill (Text)'},{type:'video',label:'Media / YouTube'}];
+  const options=[{type:'text',label:'Text / Reading'},{type:'matching',label:'Matching'},{type:'multiple_choice',label:'Multiple Choice'},{type:'gaps',label:'Drag into gaps'},{type:'video',label:'Media / YouTube'}];
   for(const name of ['Controlled Practice','Presentation','Test 1','Task','Homework','Custom stage','Initial task']){
    const {recommended,other}=recommendedExerciseOptions(options,name);
    check(new Set([...recommended,...other].map(o=>o.type)).size===options.length,'exercise choice lost or duplicated');
@@ -2602,9 +2598,9 @@ try{
   check(Math.abs(topNav.getBoundingClientRect().top-navTop+exerciseCard.scrollTop)<=2,'exercise top navigation is incorrectly pinned');
   check(Math.abs(lessonHeader.getBoundingClientRect().top-headerTop)<=2&&Math.abs(notesHeading.getBoundingClientRect().top-notesTop)<=2&&scrollY===pageTop,'teacher header or notes moved while exercise scrolled');
   check(getComputedStyle(exerciseCard).borderTopLeftRadius==='12px'&&getComputedStyle(exerciseCard).borderTopRightRadius==='12px','exercise lost rounded top corners');
-  const disclosure=lessonHeader.querySelector('.pp-lesson-collapse');
+  const disclosure=lessonHeader.querySelector('.pp-lesson-heading h1');
   const box=disclosure.getBoundingClientRect();
-  check(disclosure.contains(document.elementFromPoint(box.left+box.width/2,box.top+box.height/2)),'lesson toggle covered after scrolling');
+  check(disclosure.contains(document.elementFromPoint(box.left+box.width/2,box.top+box.height/2)),'lesson title covered after scrolling');
   exerciseCard.scrollTop=exerciseCard.scrollHeight;
   await waitFor(()=>bottomNav.getBoundingClientRect().bottom<=exerciseCard.getBoundingClientRect().bottom+2,'bottom navigation inaccessible');
   check(bottomNav.children[1].classList.contains('mb-preview-progress'),'bottom progress bar missing');
