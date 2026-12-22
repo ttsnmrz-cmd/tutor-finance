@@ -44,7 +44,7 @@ setProfiProfitSupabase({
 });
 const get=s=>document.querySelector(s);
 async function wait(test,msg){
- for(let i=0;i<150;i++){if(test())return;await new Promise(r=>setTimeout(r,20));}
+ for(let i=0;i<250;i++){if(test())return;await new Promise(r=>setTimeout(r,20));}
  throw Error(msg);
 }
 async function click(selector){
@@ -74,12 +74,14 @@ try{
   if(get('.ml-library-browse')){
    const list=get('.ml-list-panel').getBoundingClientRect();
    const search=get('.ml-controls').getBoundingClientRect();
-   check(rect.top>=search.bottom-1&&rect.bottom<=list.top+1,'Notice overlaps controls or list');
+   check(Math.abs(list.top-listTop)<1,'Notice shifted the list');
+   check(rect.top>=search.bottom-1&&Math.abs(rect.top-list.top)<1,'Popup not anchored below controls');
    check(Math.abs(rect.left+rect.right-list.left-list.right)<3,'Notice not centered');
   }
  }
  createRoot(get('#target')).render(React.createElement(MaterialsLibraryPreview,{user,onOld:()=>{}}));
  await wait(()=>get('.ml-dots'),'Missing lesson');
+ const listTop=get('.ml-list-panel').getBoundingClientRect().top;
  check(!reads&&!get('.ml-trash-icon'),'Empty trash must have no icon or list requests');
  for(const [index,kind,selector] of [[1,'lesson','.ml-menu'],[2,'vocabulary','.vocab-list-row'],[3,'filler','.mb-question-bank'],[5,'diagnostic','.pp-diagnostic-trash-row']]){
   if(index!==1){
@@ -98,6 +100,8 @@ try{
    await click('.ml-trash-notice button');
    await wait(()=>get('.ml-dots')&&get('.ml-trash-notice')&&!get('.ml-trash-notice button'),'Undo failed');
    checkBanner(true);
+   await wait(()=>!get('.ml-trash-notice'),'Restore popup did not dismiss');
+   check(Math.abs(get('.ml-list-panel').getBoundingClientRect().top-listTop)<1,'Popup dismissal shifted the list');
    await move();
   }
   await wait(()=>get('.ml-trash-footer .ml-trash-icon'),'Footer missing');

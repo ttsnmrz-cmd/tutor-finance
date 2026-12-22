@@ -51,10 +51,12 @@ function useTrashFeedback(){
   const timer=window.setTimeout(()=>setFeedback(null),'item' in feedback?9000:3000);
   return ()=>window.clearTimeout(timer);
  },[feedback,waitingForClose]);
- const notice=feedback&&<div className="ml-trash-notice" role="status" aria-atomic="true">
-  {'item' in feedback?<><span>{t('trash.moved')}</span>
-   <button type="button" onClick={feedback.undo}>{t('trash.undo')}</button>
-  </>:t('trash.restored')}
+ const notice=feedback&&<div className="ml-trash-anchor">
+  <div className="ml-trash-notice" role="status" aria-atomic="true">
+   {'item' in feedback?<><span>{t('trash.moved')}</span>
+    <button type="button" onClick={feedback.undo}>{t('trash.undo')}</button>
+   </>:t('trash.restored')}
+  </div>
  </div>;
  return {notice,setFeedback,setDialogOpen};
 }

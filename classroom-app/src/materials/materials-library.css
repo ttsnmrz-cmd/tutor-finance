@@ -630,6 +630,10 @@ body:has([data-pp-app-loader]) .ml-restore-loading{visibility:hidden;}
 }
 
 .ml-preview .ml-trash-footer{justify-content:flex-end;margin:10px 0 0;}
+.ml-preview .ml-workspace>.ml-trash-anchor{position:relative;flex:none;height:0;z-index:4;}
+.ml-preview .ml-workspace>.ml-trash-anchor>.ml-trash-notice{
+ position:absolute;inset:0 0 auto;margin:0 auto;box-shadow:0 8px 24px #1F242D22;
+}
 .ml-preview .ml-trash-notice{
  display:flex;align-items:center;justify-content:center;gap:6px 12px;flex-wrap:wrap;
  width:fit-content;max-width:100%;margin:0 auto 10px;padding:8px 14px;box-sizing:border-box;
