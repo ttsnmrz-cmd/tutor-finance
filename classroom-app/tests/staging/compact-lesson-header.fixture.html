@@ -33,9 +33,17 @@ try{
  document.querySelector('#teacher-header .pp-material-theme').click();
  check(themeClicks===1,'theme shortcut did not call the shell action');
  check(document.querySelector('.mb-builder-header-actions .mb-manual-save'),'Save moved');
+ const geometry=()=>{
+  const header=document.querySelector('#teacher-header'),panel=document.querySelector('.pp-lesson-header');
+  const title=panel.querySelector('h1'),{x,y,height}=title.getBoundingClientRect();
+  return JSON.stringify([rect(header),rect(panel),x,y,height,title.title,panel.querySelector('.pp-lesson-breadcrumb').textContent]);
+ };
+ const initial=geometry();
  preview.click();
  const panel=await until(()=>document.querySelector('[data-compact-lesson-header="false"]'));const title=panel.querySelector('h1'),toggle=panel.querySelector('.pp-lesson-collapse'),tools=panel.querySelector('.mb-preview-tools-row'),hints=tools.querySelector('.mb-teacher-hints-toggle input');const builder=await switchButton('.mb-preview-back');
+ check(geometry()===initial,'lesson header moved or path changed in preview');
  check(rect(builder)===slot,'Builder switch moved');
+ check(title.contains(toggle)&&!toggle.querySelector('svg'),'use the title instead of a separate collapse button');
  const header=document.querySelector('#teacher-header').getBoundingClientRect();
  const lesson=panel.getBoundingClientRect(),exercise=document.querySelector('#activity').getBoundingClientRect();
  check(Math.abs((lesson.top-header.bottom)-(exercise.top-lesson.bottom))<1,'unequal lesson gaps');
@@ -65,6 +73,7 @@ try{
  toggle.click();await until(()=>panel.querySelector('.mb-preview-tools-row .mb-preview-timer'));check(hints.checked!==prior,'Hints reset');check(panel.querySelector('.mb-preview-timer').dataset.timerRunning==='true','clock reset');bounds();hints.click();check(!panel.querySelector('#temporaryMarkerToggle'),'duplicate header marker');
  builder.click();
  const returned=await switchButton('.mb-mode-switch');
+ check(geometry()===initial,'lesson header moved or path changed on return');
  check(rect(returned)===slot&&document.querySelector('.mb-authoring'),'Preview switch moved on return');
  returned.click();
  await switchButton('.mb-preview-back');

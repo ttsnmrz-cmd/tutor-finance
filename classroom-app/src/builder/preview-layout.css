@@ -1039,7 +1039,7 @@ html[data-theme="dark"] .mb-builder .mb-presence-dot{background:#f27979;}
 html[data-theme="dark"] .mb-builder .mb-student-presence[data-present="true"] .mb-presence-dot{background:#5ad28c;}
 .mb-builder .mb-presence-sr{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap;}
 
-/* Presence follows Prompts and Hints; keep it ahead of the right-hand lesson controls. */
+/* Keep presence and sync in front of Prompts and Hints. */
 .mb-builder.mb-student-preview .mb-preview-tools-row>.mb-teacher-hints-toggle{margin-right:0!important;order:1!important;}
 .mb-builder.mb-student-preview .mb-preview-tools-row>.mb-student-presence{order:1!important;margin-inline-end:auto;}
 /* Keep shared save status on the teacher tools row, after presence with
@@ -1328,10 +1328,21 @@ html[data-theme] .mb-builder.mb-student-preview .mb-student-body:is([data-previe
 }
 .pp-lesson-header-actions:empty{display:none;}
 .pp-lesson-header-actions,.pp-lesson-collapsed-time{display:flex;align-items:center;flex:0 0 auto;min-width:0;}
-.mb-builder .pp-lesson-header-actions>.mb-preview-back,.mb-builder .pp-lesson-collapse{
+.mb-builder .pp-lesson-header-actions>.mb-preview-back{
  display:inline-flex!important;align-items:center;justify-content:center;min-height:36px!important;height:36px!important;white-space:nowrap;flex:0 0 auto;border:1px solid var(--pp-shell-border,var(--line));border-radius:8px!important;background:var(--pp-raised,var(--card));color:var(--ink);font-size:13px!important;padding:0 10px!important;
 }
-.mb-builder .pp-lesson-collapse{width:36px!important;min-width:36px!important;padding:0!important;}
+/* The heading itself toggles the tools, without a separate chevron. */
+.mb-builder.mb-student-preview .pp-lesson-heading-copy>h1>.pp-lesson-collapse,
+html[data-theme] #teacher-app #classroom-materials-root .mb-preview-top .pp-lesson-heading-copy>h1>.pp-lesson-collapse{
+ display:block!important;max-width:100%!important;width:fit-content!important;min-width:0!important;
+ height:auto!important;min-height:0!important;margin:0!important;padding:0!important;
+ border:0!important;box-shadow:none!important;background:transparent!important;color:inherit!important;
+ font:inherit!important;line-height:inherit!important;letter-spacing:inherit;text-align:start;
+ white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;
+}
+.mb-builder.mb-student-preview>.mb-preview-top[data-compact-lesson-header]>.mb-preview-tools-row>:is(.mb-student-presence,.mb-shared-sync){
+ order:-1!important;margin-inline:0!important;
+}
 .mb-builder .pp-lesson-collapse:focus-visible,.mb-builder .pp-lesson-header-actions>button:focus-visible,.mb-builder .pp-lesson-time-button:focus-visible,.mb-builder .mb-teacher-hints-toggle:has(input:focus-visible){outline:2px solid var(--pp-control-focus-ring,var(--purple));outline-offset:2px;}
 .mb-builder.mb-student-preview>.mb-preview-top[data-compact-lesson-header]>.mb-preview-tools-row{width:auto!important;max-width:100%!important;flex:0 1 auto!important;min-height:36px!important;gap:6px!important;}
 .mb-builder.mb-student-preview>.mb-preview-top[data-compact-lesson-header] .mb-preview-controls{gap:6px!important;}
@@ -1363,7 +1374,7 @@ html[data-theme] #teacher-app .mb-builder.mb-student-preview[data-lesson-inner-s
  html[data-theme] #teacher-app .mb-builder.mb-student-preview[data-lesson-inner-scroll="true"]:not([data-homework-mode="true"]):not([data-homework-review="true"])>.mb-preview-top[data-compact-lesson-header]>.mb-preview-tools-row>.mb-preview-controls:not([hidden]){display:contents!important;}
  html[data-theme] #teacher-app .mb-builder.mb-student-preview[data-lesson-inner-scroll="true"]:not([data-homework-mode="true"]):not([data-homework-review="true"])>.mb-preview-top[data-compact-lesson-header]>.mb-preview-tools-row{gap:4px!important;}
  .mb-builder.mb-student-preview>.mb-preview-top[data-compact-lesson-header] .mb-preview-controls>:is(#pointerToolbar,[data-lesson-follow],.mb-bring-here,.mb-fillers-toggle,.mb-preview-timer,.mb-notes-mobile-toggle){order:2!important;margin-inline:0!important;}
- .mb-builder.mb-student-preview>.mb-preview-top[data-compact-lesson-header] :is(.pp-lesson-collapse,.mb-teacher-hints-toggle,.mb-fillers-toggle){min-height:40px!important;height:40px!important;min-width:40px!important;width:40px!important;max-width:40px!important;}
+ .mb-builder.mb-student-preview>.mb-preview-top[data-compact-lesson-header] :is(.mb-teacher-hints-toggle,.mb-fillers-toggle){min-height:40px!important;height:40px!important;min-width:40px!important;width:40px!important;max-width:40px!important;}
  .mb-builder.mb-student-preview>.mb-preview-top[data-compact-lesson-header] .pp-lesson-header-actions>.mb-preview-back{min-height:40px!important;height:40px!important;}
  .mb-builder .pp-lesson-heading-copy>h1{font-size:15px!important;}
 }
@@ -1447,10 +1458,62 @@ html[data-theme] #teacher-app #classroom-materials-root .mb-preview-top[data-com
 .mb-preview-top[data-compact-lesson-header] button[data-lesson-follow]:has(.pp-follow-icon) .pp-tool-label{
  position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;
 }
-html[data-theme] #teacher-app #classroom-materials-root .mb-builder.mb-student-preview:has(>.mb-preview-top[data-compact-lesson-header]){padding-top:0!important;}
+/* The shell supplies the outer inset for both modes. */
+html[data-theme] #teacher-app:has(#teacher-header .pp-material-mode) #classroom-materials-root :is(.mb-authoring,.mb-student-preview:has(>.mb-preview-top[data-compact-lesson-header])){
+ padding-top:0!important;padding-inline:0!important;
+}
+@media(max-width:768px){
+ html[data-theme] #teacher-app:has(#teacher-header .pp-material-mode):not(:has(#tab-materials.hidden))>.native-workspace{padding-inline:12px!important;}
+ html[data-theme] #teacher-app:has(#teacher-header .pp-material-mode) #classroom-materials-root:has(.mb-student-preview),
+ html[data-theme] #teacher-app:has(#teacher-header .pp-material-mode) #classroom-materials-root .ml-builder-host:has(.mb-student-preview){padding-inline:0!important;}
+}
 html[data-theme="dark"] #teacher-app #teacher-header .pp-material-mode>button{
  background:#302a3b!important;color:#f0edf5!important;border-color:#51475f!important;
 }
 @media(max-width:700px){
  html[data-theme="dark"] #teacher-app .pp-lesson-path :is(.pp-lesson-breadcrumb,button){background:#302a3b;color:#f0edf5;border-color:#51475f;}
 }
+
+/* Both teacher modes share the same lesson row and action area. */
+html[data-theme] #teacher-app:has(#teacher-header .pp-material-mode) #classroom-materials-root .mb-builder>.pp-lesson-header:not([data-compact-lesson-header="true"]){
+ box-sizing:border-box!important;display:flex!important;flex-flow:row nowrap!important;align-items:center!important;
+ top:0!important;gap:4px 12px!important;padding:5px 16px!important;margin:0 0 var(--lesson-gap,0px)!important;
+ min-height:50px!important;height:auto!important;border:0!important;border-radius:12px!important;
+ background:var(--pp-raised,var(--card,#fff))!important;box-shadow:none!important;
+}
+html[data-theme] #teacher-app:has(#teacher-header .pp-material-mode) #classroom-materials-root .mb-builder>.pp-lesson-header>.pp-lesson-heading{
+ display:flex!important;align-items:center!important;flex:1 1 0!important;min-width:0!important;width:auto!important;margin:0!important;padding:0!important;
+}
+html[data-theme] #teacher-app:has(#teacher-header .pp-material-mode) #classroom-materials-root .pp-lesson-header .pp-lesson-heading-copy>h1{
+ font-size:17px!important;line-height:22px!important;font-weight:700!important;color:var(--ink,var(--text-color))!important;
+}
+html[data-theme] #teacher-app:has(#teacher-header .pp-material-mode) #classroom-materials-root .pp-lesson-header input.mb-crumb-material-title{
+ display:block!important;width:100%!important;max-width:100%!important;height:22px!important;min-height:0!important;
+ padding:0!important;margin:0!important;border:0!important;background:transparent!important;box-shadow:none!important;
+ font:inherit!important;color:inherit!important;text-overflow:ellipsis;
+}
+.pp-lesson-header input.mb-crumb-material-title:focus-visible{outline:2px solid var(--purple);outline-offset:-2px;}
+html[data-theme] #teacher-app:has(#teacher-header .pp-material-mode) #classroom-materials-root .pp-lesson-header>:is(.mb-builder-actions,.mb-preview-tools-row){
+ align-items:center!important;justify-content:flex-end!important;flex:0 1 auto!important;min-height:40px!important;
+}
+html[data-theme] #teacher-app:has(#teacher-header .pp-material-mode) #classroom-materials-root .pp-lesson-header .pp-lesson-breadcrumb>button{
+ background:transparent!important;color:var(--purple)!important;border:0!important;padding:0!important;
+ height:18px!important;min-height:18px!important;line-height:18px!important;font-size:13px!important;font-weight:500!important;
+}
+@media(max-width:700px){
+ html[data-theme] #teacher-app:has(#teacher-header .pp-material-mode) #classroom-materials-root .mb-builder>.pp-lesson-header:not([data-compact-lesson-header="true"]){
+  flex-wrap:wrap!important;padding-inline:6px!important;
+  justify-content:flex-end!important;
+ }
+ html[data-theme] #teacher-app:has(#teacher-header .pp-material-mode) #classroom-materials-root .mb-builder>.pp-lesson-header>.pp-lesson-heading{flex-basis:100%!important;}
+ html[data-theme] #teacher-app:has(#teacher-header .pp-material-mode) #classroom-materials-root .pp-lesson-header .pp-lesson-heading-copy>h1{font-size:15px!important;}
+}
+html[data-theme] #teacher-app:has(#classroom-materials-root .mb-builder>.pp-lesson-header) #teacher-header.app-header:has(.pp-material-mode) #pp-mobile-menu{
+ display:inline-flex!important;align-items:center!important;justify-content:center!important;order:-110!important;
+ flex:0 0 36px!important;width:36px!important;min-width:36px!important;height:36px!important;min-height:36px!important;
+ padding:7px!important;border-radius:8px!important;color:var(--ink,#1f242d)!important;background:var(--pp-raised,#fff)!important;border:1px solid var(--pp-shell-border)!important;
+}
+html[data-theme] #teacher-app #teacher-header:has(.pp-material-mode)>.app-header-brand{order:-100!important;margin-inline:0 auto!important;}
+html[data-theme] #teacher-app #classroom-materials-root .pp-lesson-heading-copy>h1{flex:1 1 auto;min-width:0!important;}
+.mb-authoring>.pp-lesson-header{--lesson-gap:12px;}
+@media(max-width:1180px){.mb-authoring>.pp-lesson-header{--lesson-gap:10px;}}
