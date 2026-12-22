@@ -3,7 +3,7 @@
 import React from 'react';
 import {createRoot} from 'react-dom/client';
 import {ExercisePreview} from '../../src/builder/ExercisePreview.tsx';
-import {setProfiProfitSupabase} from '../../src/supabase.ts';
+import {setFixtureLiveClient} from './fixture-live-client.js';
 import {setLanguage} from '../../src/i18n.ts';
 const role=new URLSearchParams(location.search).get('role'),result=document.querySelector('#result');
 const game={id:'bingo',stage:'s',type:'text',title:'Bingo',instructions:'',content:'Listen and mark the called words.',items:[],objectives:[],role:'practice',scope:'lesson',minutes:15,choiceMode:'game',game:{kind:'bingo',pairs:Array.from({length:9},(_,i)=>['word '+i,'']),size:3,mode:'words',goal:'full',listenOnly:false,lives:true}};
@@ -13,7 +13,7 @@ async function until(predicate,message,timeout=9000){const end=Date.now()+timeou
 const check=(condition,message)=>{if(!condition)throw Error(message);};
 if(role){
  setLanguage('en');
- setProfiProfitSupabase({channel:topic=>parent.fixtureChannel(topic),removeChannel:async channel=>channel.close(),rpc:(name,payload)=>parent.fixtureRpc(role,name,payload)});
+ setFixtureLiveClient({channel:topic=>parent.fixtureChannel(topic),removeChannel:async channel=>channel.close(),rpc:(name,payload)=>parent.fixtureRpc(role,name,payload)});
 
  window.speechWords=[];
  Object.defineProperty(window,'speechSynthesis',{value:{cancel(){},speak(utterance){window.speechWords.push(utterance.text);utterance.onstart?.();}}});

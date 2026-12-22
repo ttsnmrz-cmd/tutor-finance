@@ -3,7 +3,7 @@
 import React from 'react';
 import {createRoot} from 'react-dom/client';
 import {ExercisePreview} from '../../src/builder/ExercisePreview.tsx';
-import {setProfiProfitSupabase} from '../../src/supabase.ts';
+import {setFixtureLiveClient} from './fixture-live-client.js';
 import {setLanguage} from '../../src/i18n.ts';
 import {beginCheckFeedback} from '../../src/builder/checkFeedback.ts';
 import {optimisticAnswerState} from '../../src/builder/sharedAnswerOptimistic.ts';
@@ -28,7 +28,7 @@ if(role){
   play:{configurable:true,value:function(){if(mediaState(this).paused){mediaState(this).paused=false;queueMicrotask(()=>this.dispatchEvent(new Event('play')));}return Promise.resolve();}},
   pause:{configurable:true,value:function(){if(!mediaState(this).paused){mediaState(this).paused=true;queueMicrotask(()=>this.dispatchEvent(new Event('pause')));}}}
  });
- setProfiProfitSupabase({functions:{invoke:async()=>({data:{signedUrl:'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=',expiresIn:300}})},channel:topic=>parent.fixtureChannel(topic),removeChannel:async channel=>channel.close(),rpc:(name,payload)=>parent.fixtureRpc(role,name,payload)});
+ setFixtureLiveClient({functions:{invoke:async()=>({data:{signedUrl:'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=',expiresIn:300}})},channel:topic=>parent.fixtureChannel(topic),removeChannel:async channel=>channel.close(),rpc:(name,payload)=>parent.fixtureRpc(role,name,payload)});
  createRoot(document.querySelector('#target')).render(React.createElement(ExercisePreview,{plan,selected:'first',onBack:()=>{},scopeKey:role==='student'?'student:shared-session:shared-snapshot:learner':'live-snapshot:shared-snapshot:learner',studentMode:role==='student',liveSessionId:'shared-session'}));
 }else{
  const channels=new Map(),events=new Map(),permits=new Map(),receipts=new Map(),versions=new Map(),offline=new Set();

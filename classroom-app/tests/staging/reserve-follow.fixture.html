@@ -3,7 +3,7 @@
 import React,{useState} from 'react';
 import {createRoot} from 'react-dom/client';
 import {ExercisePreview} from '../../src/builder/ExercisePreview.tsx';
-import {setProfiProfitSupabase} from '../../src/supabase.ts';
+import {setFixtureLiveClient} from './fixture-live-client.js';
 import {setLanguage} from '../../src/i18n.ts';
 const role=new URLSearchParams(location.search).get('role'),result=document.querySelector('#result');
 const block=(id,pending=false)=>({id,stage:'s',type:'text',title:id,instructions:'',content:id,items:[],objectives:[],role:'practice',scope:pending?'reserve':'lesson',minutes:5,...(pending?{reserveForLesson:true,hiddenFromStudent:true}:{})});
@@ -15,7 +15,7 @@ async function until(predicate,message,timeout=9000){const end=Date.now()+timeou
 const check=(condition,message)=>{if(!condition)throw Error(message);};
 if(role){
  setLanguage('en');
- setProfiProfitSupabase({channel:topic=>parent.fixtureChannel(topic),removeChannel:async channel=>channel.close(),rpc:(name,payload)=>parent.fixtureRpc(role,name,payload)});
+ setFixtureLiveClient({channel:topic=>parent.fixtureChannel(topic),removeChannel:async channel=>channel.close(),rpc:(name,payload)=>parent.fixtureRpc(role,name,payload)});
  function App(){
   const [plan,setPlan]=useState(role==='teacher'?base:studentPlan(base));
   window.applyFixturePlan=setPlan;
