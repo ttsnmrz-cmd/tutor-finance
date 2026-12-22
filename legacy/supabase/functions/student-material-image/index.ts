@@ -1,5 +1,5 @@
 import {DOMParser} from 'npm:@xmldom/xmldom@0.9.12';
-import {checkStaticSvg} from '../_shared/staticSvg.ts';
+import {checkStaticSvg,SvgError} from '../_shared/staticSvg.ts';
 import {createClient} from 'https://esm.sh/@supabase/supabase-js@2';
 const cors={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'authorization, x-client-info, apikey, content-type','Access-Control-Allow-Methods':'POST, OPTIONS'};
 const SIGNED_URL_TTL_SECONDS=300;
@@ -52,7 +52,7 @@ Deno.serve(async req=>{
   try{
    await checkStaticSvg(file,xml=>new DOMParser({onError(){throw Error('Invalid XML');}})
     .parseFromString(xml,'image/svg+xml').documentElement!);
-  }catch{return json({error:'Invalid SVG'},400);}
+  }catch(error){return json({error:'Invalid SVG',reason:error instanceof SvgError?error.reason:'parse'},400);}
  }
  const signed=await client.storage.from(bucket).createSignedUrl(path,SIGNED_URL_TTL_SECONDS);
  if(signed.error||!signed.data?.signedUrl)return json({error:'Image unavailable'},404);
