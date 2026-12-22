@@ -778,7 +778,7 @@ test('all offered exercise types use shared locale labels, including screenshot 
   "Image Gap Fill": "exerciseType.imageGap",
   "Image Labeling": "exerciseType.imageLabeling",
   "Text / Reading": "exerciseType.text",
-  "Gap Fill (Text)": "exerciseType.gapFill",
+  "Drag into gaps": "exerciseType.gapFill",
   "Ordering": "exerciseType.ordering",
   "Speaking / Discussion": "exerciseType.discussion",
   "Writing": "exerciseType.writing",
@@ -799,6 +799,8 @@ test('all offered exercise types use shared locale labels, including screenshot 
   assert.equal(catalogs.en[id],id==='exerciseType.video'?'Audio / Video':label);
   for(const locale of ['ru','pl'])assert.ok(catalogs[locale][id],locale+': '+label);
  }
+ assert.equal(catalogs.ru['exerciseType.gapFill'],'Перетащить в пропуски');
+ assert.equal(catalogs.pl['exerciseType.gapFill'],'Przeciągnij do luk');
  assert.equal(catalogs.ru['exerciseType.typedGap'],'Заполнить пропуски');
  assert.equal(catalogs.pl['exerciseType.typedGap'],'Uzupełnij luki');
  assert.equal(catalogs.ru['exerciseType.inlineChoice'],'Выбор в тексте');

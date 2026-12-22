@@ -1224,7 +1224,7 @@ Object.assign(ru,{
   "Speaking / Discussion": "Говорение / Обсуждение",
   "Matching": "Сопоставление",
   "True / False": "Верно / Неверно",
-  "Gap Fill (Text)": "Пропуски (ввод текста)",
+  "Drag into gaps": "Перетащить в пропуски",
   "Drag & Drop · legacy": "Перетаскивание · прежний формат",
   "Dropdown · legacy": "Выпадающий список · прежний формат",
   "Ordering": "Порядок",

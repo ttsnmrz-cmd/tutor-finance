@@ -8,7 +8,7 @@
 | True / False | true_false | — | items: prompt, expected="True" или "False" |
 | Multiple Choice | questions | single | items: prompt, options, choiceAnswerIndices; при одном ключе также choiceAnswerIndex и expected |
 | Inline Choice | text | inline | content с маркерами, items: inlineChoiceId, prompt, options, choiceAnswerIndex, expected |
-| Gap Fill (Text) | gaps | — | content с ____, items: prompt="", expected |
+| Drag into gaps | gaps | — | content с ____, items: prompt="", expected |
 | Type in gaps | gaps | typed | то же; gapSize=short/long/multiline в item |
 | Ordering | ranking | — | items: prompt в правильном порядке |
 | Free Ordering | ranking | — | freeOrdering=true; items: prompt, без ключа |

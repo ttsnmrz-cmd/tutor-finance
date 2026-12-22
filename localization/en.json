@@ -856,7 +856,7 @@
   "exerciseType.imageGap": "Image Gap Fill",
   "exerciseType.imageLabeling": "Image Labeling",
   "exerciseType.text": "Text / Reading",
-  "exerciseType.gapFill": "Gap Fill (Text)",
+  "exerciseType.gapFill": "Drag into gaps",
   "exerciseType.ordering": "Ordering",
   "exerciseType.discussion": "Speaking / Discussion",
   "exerciseType.writing": "Writing",

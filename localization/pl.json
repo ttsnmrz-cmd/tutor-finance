@@ -856,7 +856,7 @@
   "exerciseType.imageGap": "Uzupełnianie luk na obrazie",
   "exerciseType.imageLabeling": "Podpisywanie obrazu",
   "exerciseType.text": "Tekst / Czytanie",
-  "exerciseType.gapFill": "Uzupełnianie luk (tekst)",
+  "exerciseType.gapFill": "Przeciągnij do luk",
   "exerciseType.ordering": "Ustalanie kolejności",
   "exerciseType.discussion": "Mówienie / Dyskusja",
   "exerciseType.writing": "Pisanie",
