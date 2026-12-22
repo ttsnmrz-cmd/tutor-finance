@@ -1,5 +1,5 @@
 <!doctype html><html lang="en" data-theme="light"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Compact lesson panel</title>
-<div id="teacher-app"><header id="teacher-header" class="app-header"><span class="app-header-brand">ProfiProfit</span><div class="teacher-header-actions app-header-actions"></div></header><main id="classroom-materials-root" data-classroom-root><div id="target"></div></main></div><output id="result">PENDING</output>
+<div id="teacher-app"><header id="teacher-header" class="app-header"><span class="app-header-brand">ProfiProfit</span><div class="teacher-header-actions app-header-actions"><button hidden id="theme-toggle-button"></button></div></header><main id="classroom-materials-root" data-classroom-root><div id="target"></div></main></div><output id="result">PENDING</output>
 <script type="module">
 import React from 'react';
 import {createRoot} from 'react-dom/client';
@@ -27,7 +27,11 @@ const switchButton=async selector=>{
 };
 const rect=button=>{const {x,y,width,height}=button.getBoundingClientRect();return [x,y,width,height].join(',')};
 try{
+ const theme=document.querySelector('#theme-toggle-button');
+ let themeClicks=0;theme.onclick=()=>themeClicks++;
  const preview=await switchButton('.mb-mode-switch'),slot=rect(preview);
+ document.querySelector('#teacher-header .pp-material-theme').click();
+ check(themeClicks===1,'theme shortcut did not call the shell action');
  check(document.querySelector('.mb-builder-header-actions .mb-manual-save'),'Save moved');
  preview.click();
  const panel=await until(()=>document.querySelector('[data-compact-lesson-header="false"]'));const title=panel.querySelector('h1'),toggle=panel.querySelector('.pp-lesson-collapse'),tools=panel.querySelector('.mb-preview-tools-row'),hints=tools.querySelector('.mb-teacher-hints-toggle input');const builder=await switchButton('.mb-preview-back');
