@@ -8,12 +8,21 @@ import {setLanguage} from '../../src/i18n.ts';
 import plan from './shared-answer-browser-plan.json';
 import '../../src/builder/preview-shared.css';
 const role=new URLSearchParams(location.search).get('role'),result=document.querySelector('#result');
-const scope=await (await fetch('/__pp384/scope',{cache:'no-store'})).json();
+const online=window.__pp511;
+const scope=online?.scope??await (await fetch('/__pp384/scope',{cache:'no-store'})).json();
 const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 async function until(predicate,message,timeout=10000){const end=Date.now()+timeout;while(Date.now()<end){if(predicate())return;await sleep(35);}throw Error(message);}
 if(role){
  setLanguage('en');window.confirm=()=>{throw Error('Unexpected manual confirmation');};
- setProfiProfitSupabase({channel:topic=>parent.fixtureChannel(topic),removeChannel:async channel=>channel.close(),rpc:(name,payload)=>parent.fixtureRpc(role,name,payload)});
+ if(online){
+  const {createClient}=await import("@supabase/supabase-js");
+  const client=createClient(online.url,online.key,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});
+  if(role==="teacher"){
+   const {data,error}=await client.auth.signInWithPassword(online.credentials);
+   if(error||data.user.id!==online.teacher)throw Error("Synthetic login failed");
+  }else history.replaceState(null,"",location.search+"&token="+encodeURIComponent(online.token));
+  setProfiProfitSupabase(client);
+ }else setProfiProfitSupabase({channel:topic=>parent.fixtureChannel(topic),removeChannel:async channel=>channel.close(),rpc:(name,payload)=>parent.fixtureRpc(role,name,payload)});
  createRoot(document.querySelector('#target')).render(React.createElement(ExercisePreview,{plan,selected:'first',onBack:()=>{},scopeKey:(role==='student'?'student:'+scope.session:'live-snapshot')+':'+scope.snapshot+':'+scope.student,studentMode:role==='student',liveSessionId:scope.session}));
 }else{
  const channels=new Map(),events=new Map(),offline=new Set();
