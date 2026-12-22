@@ -36,9 +36,11 @@ begin
   item:=public.material_trash('move',kinds[i],ids[i]);
   assert (item->>'expires_at')::timestamptz-(item->>'deleted_at')::timestamptz=interval '168 hours';
   assert jsonb_array_length(public.material_trash('list'))=1;
+  assert public.material_trash_expiry()=(item->>'expires_at')::timestamptz;
   assert not (item ?| array['body','teacher_id','package','pairs','questions']);
   perform set_config('request.jwt.claim.sub',b::text,true);
   assert public.material_trash('list')='[]'::jsonb;
+  assert public.material_trash_expiry() is null;
   begin
    perform public.material_trash('restore',kinds[i],ids[i],(item->>'deleted_at')::timestamptz);
    raise exception 'cross-owner restore succeeded';
@@ -46,6 +48,7 @@ begin
   perform set_config('request.jwt.claim.sub',a::text,true);
   perform public.material_trash('restore',kinds[i],ids[i],(item->>'deleted_at')::timestamptz);
   assert public.material_trash('list')='[]'::jsonb;
+  assert public.material_trash_expiry() is null;
  end loop;
  assert exists(select from public.teaching_lesson_plans where id=p and body=plan_body and section_id=folder);
  assert exists(select from public.vocabulary_sets where id=vocab and pairs='[{},{}]'::jsonb);

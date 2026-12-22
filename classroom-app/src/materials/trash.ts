@@ -29,3 +29,10 @@ export async function restoreTrash(item:TrashItem):Promise<void> {
 export async function purgeTrash(item:TrashItem):Promise<void> {
  await trashRequest('purge',item.kind,item.id,item.deleted_at);
 }
+
+// No titles or bodies are needed for the collapsed footer.
+export async function lastTrashExpiry():Promise<number> {
+ const {data,error}=await supabase.rpc('material_trash_expiry');
+ if(error)throw error;
+ return data?Date.parse(data):0;
+}
