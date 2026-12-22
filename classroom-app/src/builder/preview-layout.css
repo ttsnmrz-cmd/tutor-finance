@@ -1525,3 +1525,29 @@ html[data-theme="dark"] #teacher-app:has(#teacher-header .pp-material-mode) #cla
 }
 html[data-theme="dark"] #teacher-app:has(#teacher-header .pp-material-mode) #classroom-materials-root .pp-lesson-header .pp-lesson-breadcrumb{color:#c8bfd6!important;}
 html[data-theme="dark"] #teacher-app:has(#teacher-header .pp-material-mode) #classroom-materials-root .pp-lesson-header .pp-lesson-breadcrumb>button{color:#d5baff!important;}
+
+/* Desktop teacher panels share a 16px inset, including the 1px frame. */
+@media(min-width:769px){
+ html[data-theme] #teacher-app:has(#teacher-header .pp-material-mode) :is(
+  #teacher-header.app-header,
+  #classroom-materials-root .mb-builder>.pp-lesson-header[data-compact-lesson-header="true"],
+  #classroom-materials-root .mb-student-card>.mb-lesson-navigation
+ ){
+  padding-inline:15px!important;
+ }
+ html[data-theme] #teacher-app:has(#teacher-header .pp-material-mode) #classroom-materials-root .mb-builder>.pp-lesson-header:not([data-compact-lesson-header="true"]){
+  border-inline:1px solid transparent!important;padding-inline:15px!important;
+ }
+ /* The measured workspace height already reserves the shell's bottom inset. */
+ html[data-theme] #teacher-app #classroom-materials-root .mb-student-preview:has(>.pp-lesson-header){
+  padding-bottom:0!important;
+ }
+ html[data-theme] #teacher-app #classroom-materials-root .mb-student-preview:has(>.pp-lesson-header) .mb-student-card>.mb-student-body{
+  padding-inline:18px!important;
+ }
+}
+@media(min-width:769px) and (max-width:1180px){
+ html[data-theme] #teacher-app #classroom-materials-root .mb-student-preview:has(>.pp-lesson-header) .mb-student-card>.mb-student-body{
+  margin-inline:6px!important;padding-inline:8px!important;
+ }
+}
