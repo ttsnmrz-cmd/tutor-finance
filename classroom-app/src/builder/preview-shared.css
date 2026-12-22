@@ -738,3 +738,37 @@ html[data-theme="dark"] .mb-image-gap-field:not([data-result]){
 }
 .mb-image-gap-field[data-result=correct]{background:#E6F7EC;border-color:#26965B;color:#17653A}
 .mb-image-gap-field[data-result=incorrect]{background:#FDECEC;border-color:#D45656;color:#9A2929}
+
+/* A word part follows its word's baseline. Layer the geometry over both
+   the standalone Preview and the legacy Classroom input rules. */
+@layer typed-word-parts {
+ .mb-authored-gap[data-word-part] {
+  padding:0!important;background:transparent!important;border-radius:0!important;
+  border-bottom:1px solid currentColor!important;
+ }
+ .mb-typed-gap-text [data-word-part],
+ .mb-typed-gap-text [data-word-part]>.mb-typed-answer {
+  display:inline-block!important;max-width:100%!important;vertical-align:baseline!important;
+  margin:0!important;min-height:0!important;height:auto!important;
+  border:0!important;border-radius:0!important;box-shadow:none!important;
+ }
+ .mb-typed-gap-text [data-word-part]>.mb-typed-answer {
+  display:inline-grid!important;grid-template-columns:minmax(0,1fr);
+  min-width:3ch;align-items:baseline!important;
+ }
+ .mb-typed-measure {
+  grid-area:1/1;visibility:hidden;white-space:pre;padding-inline-end:2px;pointer-events:none;
+ }
+ .mb-typed-gap-text [data-word-part] input {
+  grid-area:1/1;min-height:0!important;height:1.25em!important;
+  margin:0!important;padding:0!important;font:inherit!important;line-height:1.2!important;
+  border-radius:0!important;border-width:0 0 1px!important;border-style:solid!important;
+  box-shadow:none!important;outline:none!important;
+ }
+ .mb-typed-gap-text [data-word-part] .mb-typed-answer:not([data-result="correct"],[data-result="incorrect"]) input {
+  background:transparent!important;color:inherit!important;border-color:currentColor!important;
+ }
+ .mb-typed-gap-text [data-word-part] input:focus {
+  box-shadow:0 2px var(--purple,currentColor)!important;
+ }
+}
