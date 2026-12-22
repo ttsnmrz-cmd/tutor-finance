@@ -129,13 +129,16 @@ try{
  const delta=[];const trackDelta=e=>delta.push(e.detail);window.addEventListener('classroom:annotation',trackDelta);
  check(transient.highlightRange(freshSelected)&&delta.length===1&&delta[0].payload.shapes.length===1&&delta[0].payload.shapes[0].points.length===0,'marker must publish exactly one semantic mark without coordinates');
  const local=delta[0].payload.shapes[0];check(local.expiresAt-Date.now()>11000&&local.expiresAt-Date.now()<=12000,'marker expiry incorrect');
+ check(transient.underlineRange(freshSelected)&&CSS.highlights.has('pp-temporary-underline')&&nativeHighlight(),'underline must coexist with color');
+ check(transient.eraseRange(freshSelected)&&!CSS.highlights.has('pp-temporary-underline')&&nativeHighlight(),'eraser removed the wrong mark');
+ check(transient.eraseRange(freshSelected)&&!nativeHighlight()&&delta.length===1,'local actions must not publish');
  transient.setActivity('exercise-a');transient.setRole('student');
  root.style.fontSize='28px';root.style.width='185px';
  transient.setRemoteShapes('teacher',[{...local,expiresAt:Date.now()+100}]);
  check(nativeHighlight()?.size&&[...nativeHighlight()].map(r=>r.toString()).join('')===local.semantic.quote,'different font size changed highlighted text');
  transient.setRemoteShapes('teacher',[{...shape,expiresAt:Date.now()+250}]);check(!layer.children.length,'geometry-based marks must be ignored');
  await new Promise(resolve=>setTimeout(resolve,150));check(!nativeHighlight(),'marker did not expire');
- check(!transient.highlightRange(freshSelected)&&delta.length===1,'student cannot publish teacher marker');
+ check(!transient.highlightRange(freshSelected)&&!transient.underlineRange(freshSelected)&&!transient.eraseRange(freshSelected)&&delta.length===1,'student cannot publish teacher marker');
  transient.setActivity('exercise-b');check(!nativeHighlight(),'marks leaked across exercises');
  window.removeEventListener('classroom:annotation',trackDelta);transient.destroy();
  document.querySelector('#result').textContent='PASS semantic marker only, font-size independence, expiry and legacy cursor gate';

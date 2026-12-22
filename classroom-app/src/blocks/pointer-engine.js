@@ -137,13 +137,60 @@ export function mountPointer(options={}) {
 
 // Modern Classroom needs only semantic text ranges, never a drawing overlay or cursor.
 export function mountTextMarker(){
+ const underlineName='pp-temporary-underline';
  const marks=new Map();let activity='',role='teacher',timer,root=null;
  const style=supportsTextHighlight()?document.createElement('style'):null;
- if(style){style.textContent='::highlight(pp-temporary-text){background-color:#efb923}html[data-theme="dark"] ::highlight(pp-temporary-text){background-color:#805000}';document.head.append(style);}
- const valid=mark=>mark?.tool==='text-highlight'&&typeof mark.id==='string'&&mark.id.length<=200&&validTextHighlightAnchor(mark.semantic)&&Number.isFinite(mark.expiresAt)&&mark.expiresAt>Date.now()&&mark.expiresAt<=Date.now()+60000;
- function render(){clearTimeout(timer);if(!style)return;CSS.highlights.delete(textHighlightName);const ranges=[];let expiry=Infinity;for(const [id,mark] of marks){if(!valid(mark)){marks.delete(id);continue;}expiry=Math.min(expiry,mark.expiresAt);ranges.push(...resolveTextHighlightRanges(document.getElementById('activity'),mark.semantic));}if(ranges.length)CSS.highlights.set(textHighlightName,new Highlight(...ranges));if(Number.isFinite(expiry))timer=setTimeout(render,Math.max(1,expiry-Date.now()+1));}
+ if(style){style.textContent='::highlight(pp-temporary-text){background-color:#efb923}html[data-theme="dark"] ::highlight(pp-temporary-text){background-color:#805000}';style.textContent+='::highlight(pp-temporary-underline){text-decoration:underline solid currentColor 2px}';document.head.append(style);}
+ const valid=mark=>typeof mark.id==='string'&&mark.id.length<=200&&validTextHighlightAnchor(mark.semantic)&&Number.isFinite(mark.expiresAt)&&mark.expiresAt>Date.now()&&mark.expiresAt<=Date.now()+60000;
+ function clearPaint(){
+  CSS.highlights.delete(textHighlightName);
+  CSS.highlights.delete(underlineName);
+ }
+ function render(){
+  clearTimeout(timer);
+  if(!style)return;
+  clearPaint();
+  const colors=[],lines=[];
+  let expiry=Infinity;
+  for(const [id,mark] of marks){
+   if(!valid(mark)){marks.delete(id);continue;}
+   expiry=Math.min(expiry,mark.expiresAt);
+   const target=mark.tool==='text-underline'?lines:colors;
+   target.push(...resolveTextHighlightRanges(root,mark.semantic));
+  }
+  if(colors.length)CSS.highlights.set(textHighlightName,new Highlight(...colors));
+  if(lines.length)CSS.highlights.set(underlineName,new Highlight(...lines));
+  if(Number.isFinite(expiry))timer=setTimeout(render,Math.max(1,expiry-Date.now()+1));
+ }
  const observer=typeof MutationObserver==='function'?new MutationObserver(render):null;
  function setActivity(id){activity=id;marks.clear();observer?.disconnect();root=document.getElementById('activity');if(root)observer?.observe(root,{childList:true,subtree:true,characterData:true});render();}
- function highlightRange(range){if(role!=='teacher'||!style)return false;const root=document.getElementById('activity'),semantic=captureTextHighlight(root,range);if(!semantic||!resolveTextHighlightRanges(root,semantic).length)return false;render();if(marks.size>=20)return false;const mark={id:crypto.randomUUID(),tool:'text-highlight',width:2,anchor:[],semantic,points:[],expiresAt:Date.now()+12000};marks.set(mark.id,mark);render();window.dispatchEvent(new CustomEvent('classroom:annotation',{detail:{type:'annotations',payload:{activity,shapes:[mark],temporaryDelta:true}}}));return true;}
- return {setRole(value){role=value;},setActivity,highlightRange,setRemoteShapes(sender,items){if(role!=='student'||!Array.isArray(items))return;render();for(const mark of items){if(valid(mark)&&marks.size<20)marks.set(mark.id,mark);}render();},destroy(){observer?.disconnect();marks.clear();clearTimeout(timer);if(style){CSS.highlights.delete(textHighlightName);style.remove();}}};
+ function applyRange(range,action){
+  if(role!=='teacher'||!style)return false;
+  const semantic=captureTextHighlight(root,range);
+  if(!semantic||!resolveTextHighlightRanges(root,semantic).length)return false;
+  render();
+  if(action==='erase'){
+   // Remove only the most recent intersecting mark, even for overlapping ranges.
+   for(const [id,mark] of [...marks].reverse()){
+    const overlaps=resolveTextHighlightRanges(root,mark.semantic).some(part=>
+     range.compareBoundaryPoints(Range.END_TO_START,part)<0 &&
+     range.compareBoundaryPoints(Range.START_TO_END,part)>0);
+    if(overlaps){marks.delete(id);render();return true;}
+   }
+   return false;
+  }
+  if(marks.size>=20)return false;
+  const mark={id:crypto.randomUUID(),tool:action,width:2,anchor:[],semantic,points:[],expiresAt:Date.now()+12000};
+  marks.set(mark.id,mark);
+  render();
+  if(action==='text-highlight'){
+   window.dispatchEvent(new CustomEvent('classroom:annotation',{detail:{type:'annotations',payload:{activity,shapes:[mark],temporaryDelta:true}}}));
+  }
+  return true;
+ }
+ return {setRole(value){role=value;},setActivity,
+  highlightRange:range=>applyRange(range,'text-highlight'),
+  underlineRange:range=>applyRange(range,'text-underline'),
+  eraseRange:range=>applyRange(range,'erase'),
+  setRemoteShapes(sender,items){if(role!=='student'||!Array.isArray(items))return;render();for(const mark of items){if(mark?.tool==='text-highlight'&&valid(mark)&&marks.size<20)marks.set(mark.id,mark);}render();},destroy(){observer?.disconnect();marks.clear();clearTimeout(timer);if(style){clearPaint();style.remove();}}};
 }
