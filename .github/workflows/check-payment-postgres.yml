@@ -1,0 +1,75 @@
+name: Check payment PostgreSQL
+on:
+  pull_request:
+    branches: [refactor-modules]
+    paths:
+      - '.github/workflows/check-payment-postgres.yml'
+      - 'tests/payment-*'
+      - 'tests/student-finance-*'
+      - 'tests/*balance*'
+      - 'legacy/js/payment-*.js'
+      - 'legacy/js/app*.js'
+      - 'legacy/js/students*.js'
+      - 'legacy/js/lessons*.js'
+      - 'legacy/js/calendar.js'
+      - 'legacy/js/calendar.p0-*.js'
+      - 'legacy/js/platform-access*.js'
+      - 'legacy/supabase/functions/notify-payment/**'
+      - 'legacy/supabase/functions/notify-student-balance/**'
+      - 'legacy/supabase/functions/telegram-student-bot/**'
+      - 'legacy/supabase/migrations/*payment*.sql'
+      - 'legacy/supabase/migrations/*balance*.sql'
+      - 'legacy/supabase/migrations/*financial*.sql'
+      - 'legacy/supabase/migrations/*cabinet*.sql'
+      - 'legacy/supabase/migrations/001_crm_v1.sql'
+      - 'legacy/supabase/migrations/005_lock_down_data_api.sql'
+      - 'legacy/supabase/migrations/006_revoke_public_table_grants.sql'
+      - 'legacy/supabase/drafts/*payment*.sql'
+      - 'legacy/supabase/drafts/*balance*.sql'
+      - 'legacy/supabase/drafts/*cabinet_reads.sql'
+
+permissions:
+  contents: read
+
+jobs:
+  payments:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Run synthetic payment regression in a disposable cluster
+        shell: bash
+        env:
+          PP_TEST_LOCAL_PORT: '55432'
+        run: |
+          set -euo pipefail
+          pg=/usr/lib/postgresql/16/bin
+          export PP_TEST_PSQL="$pg/psql"
+          work=$(mktemp -d "$RUNNER_TEMP/payments.XXXXXXXX")
+          trap '"$pg/pg_ctl" -D "$work/db" -m immediate stop >/dev/null 2>&1 || true; rm -rf "$work"' EXIT
+
+          # Only the runner's loopback interface. Never use a configured remote database.
+          export PGPASSWORD=$(openssl rand -hex 24)
+          "$pg/initdb" -D "$work/db" -U supabase_admin --auth=scram-sha-256 \
+            --pwfile=<(printf '%s\n' "$PGPASSWORD") --locale=C --encoding=UTF8 >/dev/null
+          "$pg/pg_ctl" -D "$work/db" -l "$work/server.log" -w start \
+            -o "-h 127.0.0.1 -k $work -p $PP_TEST_LOCAL_PORT -c pp_test.isolated=on"
+          "$PP_TEST_PSQL" -Xq -h 127.0.0.1 -p "$PP_TEST_LOCAL_PORT" -U supabase_admin -d postgres -v ON_ERROR_STOP=1 <<'SQL'
+          CREATE ROLE anon NOLOGIN;
+          CREATE ROLE authenticated NOLOGIN;
+          CREATE ROLE service_role NOLOGIN BYPASSRLS;
+          SQL
+
+          # The raw TAP stream can include fixture rows and SQL errors. Keep only counts.
+          node --test --test-reporter=tap tests/payment-postgres.test.cjs 2>&1 |
+            awk '/^# (tests|pass|fail|skipped|cancelled) [0-9]+$/ {count[$2]=$3}
+                 END {
+                   printf "Payment PostgreSQL: tests %d, passed %d, failed %d, skipped %d, cancelled %d\n",
+                     count["tests"],count["pass"],count["fail"],count["skipped"],count["cancelled"]
+                   if (!count["tests"] || count["pass"] != count["tests"]) exit 1
+                 }' | tee -a "$GITHUB_STEP_SUMMARY"
