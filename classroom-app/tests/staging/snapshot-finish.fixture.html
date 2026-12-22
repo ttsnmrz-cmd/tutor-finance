@@ -123,8 +123,7 @@ if(role){
   for(const frame of [teacher,student]){
    if(doc(frame).querySelector('#pointerToggle,#drawingToolsToggle,#annotationLayer'))throw Error('Legacy drawing controls remain');
   }
-  const marker=doc(teacher).querySelector('#temporaryMarkerToggle');
-  if(!marker||doc(student).querySelector('#temporaryMarkerToggle'))throw Error('Marker must be teacher-only');
+  if(doc(teacher).querySelector('#temporaryMarkerToggle')||doc(student).querySelector('#temporaryMarkerToggle'))throw Error('Duplicate header marker');
   const textRoot=doc(teacher).querySelector('[data-preview-element="second"]');
   const walker=doc(teacher).createTreeWalker(textRoot,win.NodeFilter.SHOW_TEXT);
   let textNode;while(walker.nextNode()){const node=walker.currentNode;if(node.textContent.includes('tea.')&&!node.parentElement.closest('button,input,textarea,select')){textNode=node;break;}}
@@ -132,7 +131,8 @@ if(role){
   const range=doc(teacher).createRange();const offset=textNode.textContent.indexOf('tea.');range.setStart(textNode,offset);range.setEnd(textNode,offset+4);
   const selection=win.getSelection();selection.removeAllRanges();selection.addRange(range);
   const before=[...events.values()].filter(e=>e.payload.type==='annotations').length;
-  marker.click();
+  await until(()=>doc(teacher).querySelector('.mb-mark-actions button'),'teacher selection tools missing');
+  doc(teacher).querySelector('.mb-mark-actions button').click();
   await until(()=>student.contentWindow.CSS.highlights.get('pp-temporary-text')?.size,'learner did not see the selected text marker');
   const received=[...student.contentWindow.CSS.highlights.get('pp-temporary-text')].map(r=>r.toString()).join('');
   if(received!=='tea.')throw Error('learner marker selected the wrong text');
