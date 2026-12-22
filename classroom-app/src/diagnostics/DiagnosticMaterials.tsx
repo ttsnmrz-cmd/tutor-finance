@@ -1,3 +1,4 @@
+import {useTrashMove} from '../materials/MaterialTrash';
 import {useEffect,useId,useLayoutEffect,useRef,useState,type ReactNode} from 'react';
 import {dateLocale,t,useLanguage} from '../i18n';
 import {NavigationArrow} from '../builder/ExercisePreview';
@@ -219,6 +220,7 @@ export function DiagnosticMaterials({user,onBackToMaterials,tabs}:{user:string;o
   const [busy,setBusy] = useState(false);
   const [message,setMessage] = useState('');
   const [loadVersion,reload] = useState(0);
+  const trash=useTrashMove('diagnostic',()=>reload(value=>value+1));
   useEffect(()=>{
     if (!dirty) return;
     const request = (event:Event)=>{
@@ -304,12 +306,14 @@ export function DiagnosticMaterials({user,onBackToMaterials,tabs}:{user:string;o
     {rows===null&&!message&&<p role="status">{t('common.loading')}</p>}
     {rows===null&&message&&<button type="button" onClick={()=>{setMessage('');reload(value=>value+1);}}>{t('diagnostic.tryAgain')}</button>}
     {rows?.length===0&&<p>{t('diagnostic.empty')}</p>}
-    <div className="pp-diagnostic-material-list">{rows?.map(row=><button type="button" disabled={busy} key={row.id} onClick={()=>void act(async()=>{
+    <div className="pp-diagnostic-material-list">{rows?.map(row=><div className="pp-diagnostic-trash-row" key={row.id}><button type="button" disabled={busy||trash.busy} onClick={()=>void act(async()=>{
       setDraft(await diagnosticTeacher<SavedDiagnostic>(supabase,'get',{p_id:row.id}));
       setShowOverlay(true);
       setDirty(false);
       setShowIssues(false);
-    })}><TypeIcon type="multiple_choice"/><strong>{row.title}</strong><time dateTime={row.updatedAt}>{new Date(row.updatedAt).toLocaleDateString(dateLocale())}</time><span aria-hidden="true">›</span></button>)}</div>
+    })}><TypeIcon type="multiple_choice"/><strong>{row.title}</strong><time dateTime={row.updatedAt}>{new Date(row.updatedAt).toLocaleDateString(dateLocale())}</time><span aria-hidden="true">›</span></button>
+      <button type="button" className="ml-trash-danger" disabled={busy||trash.busy} onClick={()=>trash.move(row.id)}>{t('trash.move')}</button>
+    </div>)}</div>
   </>;
   return <section className="pp-diagnostic pp-diagnostic-stack pp-diagnostic-materials" aria-busy={busy||undefined}>
     {!draft?<div className="ml-title-row ml-root-title-row pp-diagnostic-library-header">
@@ -321,6 +325,7 @@ export function DiagnosticMaterials({user,onBackToMaterials,tabs}:{user:string;o
       {draft?<><button type="button" disabled={busy} onClick={async()=>{if(!dirty||await confirmDiscard()){setDraft(null);setDirty(false);setMessage('');setReplaceOpen(false);setSettingsOpen(false);}}}>{t('diagnostic.materials')}</button><span><i aria-hidden="true">›</i><span aria-current="page">{draft.package.test.title.trim()}</span></span></>:<span aria-current="page">{t('diagnostic.materials')}</span>}
     </nav>{tabs}</div>}
     {message&&<p role="status">{message}</p>}
+    {trash.notice}
     {body}
   </section>;
 }

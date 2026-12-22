@@ -20,6 +20,7 @@ const sections=[{id:'folder',teacher_id:user,parent_id:null,title:'Folder',posit
 function projected(row){const {body,...meta}=row;const {title,cefr,age,readiness,grammar,vocabulary,topicTags}=body;return {...meta,title,cefr,age,readiness,grammar,vocabulary,topicTags};}
 let transientFailures=1,sectionReads=0,bodyReads=0,versionReads=0,metadataReads=0,diagnosticReads=0;
 setProfiProfitSupabase({auth:{getUser:async()=>({data:{user:{id:user}},error:null})},async rpc(name,args){
+ if(name==='material_trash_expiry')return {data:null,error:null};
  check(name==='diagnostic_teacher'&&args.p_action==='list','Unexpected library RPC');
  diagnosticReads++;
  return {data:[],error:null};

@@ -5,6 +5,7 @@ import {Bingo,type BingoState} from './Bingo';
 import type {VocabularySet} from './VocabularySets';
 import {EmojiPicker} from './EmojiPicker';
 import {supabase} from '../supabase';
+import {useTrashChange} from '../materials/MaterialTrash';
 import './planned-game-editor.css';
 import {FormattedText,formatOf} from './textFormatting';
 import {LiveAnswerContext} from './liveAnswers';
@@ -27,6 +28,11 @@ export function PlannedGameEditor({block,onChange}:{block:Block;onChange:(b:Bloc
  const lang=useLanguage();const g=gameConfig(block,true);
  const [bulk,setBulk]=useState(false),[raw,setRaw]=useState(''),[setsOpen,setSetsOpen]=useState(false),[sets,setSets]=useState<VocabularySet[]|null>(null),[loading,setLoading]=useState(false),[loadError,setLoadError]=useState(false);
  const loadingRef=useRef(false);
+ const hiddenSets=useRef(new Set<string>());
+ useTrashChange('vocabulary',(id,restored)=>{
+  if(restored){hiddenSets.current.delete(id);setSets(null);if(setsOpen)void loadSets();}
+  else {hiddenSets.current.add(id);setSets(rows=>rows?.filter(row=>row.id!==id)??null);}
+ });
  const patch=(p:Partial<BingoConfig>)=>onChange({...block,game:{...g,...p}} as GameBlock);
  const rows=g.pairs.length?g.pairs:[['','']];
  const serialize=(pairs:string[][])=>pairs.map(p=>p[0]+(p[1]?' | '+p[1]:'')).join('\n');
@@ -35,7 +41,7 @@ export function PlannedGameEditor({block,onChange}:{block:Block;onChange:(b:Bloc
  function changeBulk(value:string){setRaw(value);patch({pairs:parsePairs(value)});}
  async function loadSets(){
   if(loadingRef.current)return;loadingRef.current=true;setLoading(true);setLoadError(false);
-  try{const {data,error}=await supabase.from('vocabulary_sets').select('id,name,pairs').order('name');if(error)throw error;setSets((data||[]) as VocabularySet[]);}
+  try{const {data,error}=await supabase.from('vocabulary_sets').select('id,name,pairs').order('name');if(error)throw error;setSets(((data||[]) as VocabularySet[]).filter(row=>!hiddenSets.current.has(row.id)));}
   catch{setLoadError(true);}finally{loadingRef.current=false;setLoading(false);}
  }
  function toggleSets(){const next=!setsOpen;setSetsOpen(next);if(next&&sets===null)void loadSets();}
