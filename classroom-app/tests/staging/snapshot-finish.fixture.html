@@ -16,14 +16,27 @@ if(role){
  if(role==='student'){const target=document.querySelector('#target');const shell=document.createElement('div');shell.id='student-live-material';shell.dataset.compactStudentLive='true';shell.innerHTML='<header class="pp-student-live-header"><div data-pp-live-status></div></header>';document.body.append(shell);shell.append(target);}
  setLanguage('en');window.confirm=()=>{throw Error('Unexpected manual confirmation');};
  setProfiProfitSupabase({channel:topic=>parent.fixtureChannel(topic),removeChannel:async channel=>channel.close(),rpc:(name,payload)=>parent.fixtureRpc(role,name,payload)});
- createRoot(document.querySelector('#target')).render(React.createElement(ExercisePreview,{plan,selected:'first',onBack:()=>{},scopeKey:role==='student'?'student:session:snapshot:learner':'live-snapshot:snapshot:learner',studentMode:role==='student',liveSessionId:'session',onFinished:()=>{parent.fixtureFinished=true;}}));
+ createRoot(document.querySelector('#target')).render(React.createElement(ExercisePreview,{plan,selected:'first',onBack:()=>{},scopeKey:role==='student'?'student:session:snapshot:learner':'live-snapshot:snapshot:learner',studentMode:role==='student',snapshotReadOnly:new URLSearchParams(location.search).has('history'),liveSessionId:'session',onFinished:()=>{parent.fixtureFinished=true;}}));
 }else{
+ const marks=new Map();let markRevision=0,markReads=0;
  const channels=new Map(),events=new Map(),topicAttempts=new Map();
  let state={revision:0,state:{answers:{},position:null,passed:[]}},offline=false,status='active',ack=null,ackCalls=0,finishCalls=0,delayTeacherPosition=false,dropTeacherPosition=false;
  window.fixtureChannel=topic=>{
   let callback,subscribed=false;const channel={on(_type,_filter,fn){callback=fn;return this;},subscribe(fn){subscribed=true;if(!channels.has(topic))channels.set(topic,new Set());channels.get(topic).add(this);queueMicrotask(()=>fn?.('SUBSCRIBED'));return this;},async send(message){for(const other of channels.get(topic)||[])if(other!==this)other.receive(message);return 'ok';},receive(message){if(subscribed)queueMicrotask(()=>callback?.({payload:structuredClone(message.payload)}));},close(){subscribed=false;channels.get(topic)?.delete(this);}};return channel;
  };
  window.fixtureRpc=async (who,name,p)=>{
+  if(name==='pp133_read_marks'){
+   markReads++;
+   if(p.p_snapshot_id!=='snapshot'||p.p_student_id!=='learner'||(who==='student'&&p.p_access_token!=='test-token'))throw Error('wrong mark scope');
+   return {data:[...marks.values()].filter(m=>m.revision>p.p_after).sort((a,b)=>a.revision-b.revision)};
+  }
+  if(name==='pp133_write_mark'){
+   if(who!=='teacher'||status!=='active'||p.p_snapshot_id!=='snapshot')throw Error('unauthorized write');
+   const revision=++markRevision;
+   marks.set(p.p_id,{id:p.p_id,tool:p.p_tool,blockId:p.p_block_id,start:p.p_start,end:p.p_end,revision});
+   await window.fixtureRpc(who,'platform_live_dispatch',{p_event:'pointer-sync',p_payload:{type:'annotations',snapshot:'snapshot',markRevision:revision}});
+   return {data:revision};
+  }
   if(name==='platform_live_topic'){
    const attempts=(topicAttempts.get(who)||0)+1;topicAttempts.set(who,attempts);
    if(attempts<=3)return {error:{code:'NETWORK'}};
@@ -65,7 +78,7 @@ if(role){
   }
   throw Error('Unexpected RPC '+name);
  };
- const frame=who=>{const el=document.createElement('iframe');el.width='800';el.height='500';el.src=location.pathname+'?role='+who+(who==='student'?'&token=test-token':'');document.body.append(el);return el;};
+ const frame=(who,history=false)=>{const el=document.createElement('iframe');el.width='800';el.height='500';el.src=location.pathname+'?role='+who+(who==='student'?'&token=test-token':'')+(history?'&history':'');document.body.append(el);return el;};
  const teacher=frame('teacher'),student=frame('student'),doc=f=>f.contentDocument;
  const step=(f,index)=>doc(f).querySelectorAll('.mb-preview-progress button')[index];
  const selected=(f,index)=>step(f,index)?.getAttribute('aria-current')==='step';
@@ -119,7 +132,7 @@ if(role){
   doc(teacher).querySelector('.mb-bring-here').click();
   await until(()=>selected(student,1),'Bring here did not return the learner');
   const win=teacher.contentWindow;
-  await until(()=>['teacher','student'].every(who=>channels.get('platform-v1:'+who+':pointer-sync')?.size),'Drawing channels did not subscribe');
+  await until(()=>channels.get('platform-v1:student:pointer-sync')?.size,'Drawing channels did not subscribe');
   for(const frame of [teacher,student]){
    if(doc(frame).querySelector('#pointerToggle,#drawingToolsToggle,#annotationLayer'))throw Error('Legacy drawing controls remain');
   }
@@ -137,7 +150,24 @@ if(role){
   const received=[...student.contentWindow.CSS.highlights.get('pp-temporary-text')].map(r=>r.toString()).join('');
   if(received!=='tea.')throw Error('learner marker selected the wrong text');
   const sent=[...events.values()].filter(e=>e.payload.type==='annotations');
-  if(sent.length!==before+1||sent.at(-1).payload.shapes.length!==1||sent.at(-1).payload.shapes[0].points.length!==0)throw Error('marker must send one semantic event');
+  if(sent.length!==before+1||sent.at(-1).payload.markRevision!==1||JSON.stringify(sent).includes('tea.'))throw Error('expected one hint without text');
+  const has=(f,key)=>!!f.contentWindow.CSS.highlights.get('pp-temporary-'+key)?.size;
+  const apply=async index=>{
+   selection.removeAllRanges();selection.addRange(range);
+   await until(()=>doc(teacher).querySelector('.mb-mark-actions'),'selection popup missing');
+   doc(teacher).querySelectorAll('.mb-mark-actions button')[index].click();
+  };
+  await apply(1);
+  await until(()=>has(student,'underline')&&has(student,'text'),'underline not shared');
+  await apply(2);
+  await until(()=>!has(student,'underline')&&has(student,'text'),'eraser changed both marks');
+  step(student,0).click();
+  await until(()=>selected(student,0)&&!has(student,'text'),'other exercise inherited mark');
+  step(student,1).click();
+  await until(()=>selected(student,1)&&has(student,'text'),'mark lost after navigation');
+  const idleReads=markReads;
+  await sleep(1700);
+  if(markReads!==idleReads||markRevision!==3)throw Error('idle annotation traffic');
   win.dispatchEvent(new win.CustomEvent('classroom:annotation',{detail:{type:'pointer',payload:{activity:'second',point:[.5,.5],visible:true}}}));
   if([...events.values()].some(e=>e.payload.type==='pointer'||e.payload.type==='annotations-preview')||[...channels.keys()].some(topic=>topic.endsWith(':pointer-motion')))throw Error('Pointer motion was active');
   step(student,0).click();
@@ -188,8 +218,23 @@ if(role){
   if(!ackCalls||finishCalls!==1)throw Error('missing automatic acknowledgement or duplicate finish');
   await until(()=>doc(student).querySelector('[data-pp-live-status] .pp-live-readonly-status .mb-snapshot-readonly-pill'),'student completed label must be visible directly in header',12000);
   if(doc(student).querySelector('[data-pp-live-status] details'))throw Error('student read-only status must not use a disclosure');
+  for(const f of [teacher,student]){
+   step(f,1).click();
+   await until(()=>has(f,'text')&&!has(f,'underline'),'completed view lost marks or undo');
+  }
   const savedRevision=state.revision;
   student.remove();teacher.remove();
+  for(const who of ['teacher','student']){
+   const history=frame(who,true);
+   await until(()=>step(history,1),'history unavailable '+who);
+   step(history,0).click();
+   await until(()=>doc(history).querySelector('.mb-typed-gap-preview input')?.value==='drink','history lost answer '+who);
+   step(history,1).click();
+   await until(()=>has(history,'text')&&!has(history,'underline'),'history lost mark or erase '+who);
+   if(doc(history).querySelector('.mb-snapshot-finish-button'))throw Error('history not read only');
+   history.remove();
+  }
+  if(markRevision!==3)throw Error('history mutated marks');
   status='active';window.fixtureFinished=false;ack=null;
   const teacherOnly=frame('teacher');
   await until(()=>doc(teacherOnly)?.querySelector('.pp-lesson-collapse'),'teacher did not reopen');
