@@ -1,4 +1,4 @@
-import {capturePointerAnchor,resolvePointerAnchor,captureStrokeAnchor,resolveStrokeRect,captureTextHighlight,resolveTextHighlightRanges,validTextHighlightAnchor} from './pointer-anchor.js';
+import {textNodes,rangesAtOffsets,capturePointerAnchor,resolvePointerAnchor,captureStrokeAnchor,resolveStrokeRect,captureTextHighlight,resolveTextHighlightRanges,validTextHighlightAnchor} from './pointer-anchor.js';
 /* Extended from My_Evening_60min/pointer.js. Same DOM hooks, P shortcut,
    pointer/ripple behaviour and pointer capture. The source lesson is unchanged. */
 const textHighlightName='pp-temporary-text';
@@ -138,60 +138,86 @@ export function mountPointer(options={}) {
 
 // Modern Classroom needs only semantic text ranges, never a drawing overlay or cursor.
 export function mountTextMarker(){
- const underlineName='pp-temporary-underline';
- const marks=new Map();let activity='',role='teacher',timer,root=null;
+ const marks=new Map(),painted=new Map();
+ let role='teacher',root=null;
  const style=supportsTextHighlight()?document.createElement('style'):null;
- if(style){style.textContent=textHighlightStyle+'::highlight(pp-temporary-underline){text-decoration:underline solid currentColor 2px}';document.head.append(style);}
- const valid=mark=>typeof mark.id==='string'&&mark.id.length<=200&&validTextHighlightAnchor(mark.semantic)&&Number.isFinite(mark.expiresAt)&&mark.expiresAt>Date.now()&&mark.expiresAt<=Date.now()+60000;
+ if(style){
+  style.textContent=textHighlightStyle+'::highlight(pp-temporary-underline){text-decoration:underline solid currentColor 2px}';
+  document.head.append(style);
+ }
  function clearPaint(){
-  CSS.highlights.delete(textHighlightName);
-  CSS.highlights.delete(underlineName);
+  painted.clear();
+  if(style){
+   CSS.highlights.delete(textHighlightName);
+   CSS.highlights.delete('pp-temporary-underline');
+  }
  }
  function render(){
-  clearTimeout(timer);
-  if(!style)return;
   clearPaint();
+  if(!style||!root||!marks.size)return;
   const colors=[],lines=[];
-  let expiry=Infinity;
-  for(const [id,mark] of marks){
-   if(!valid(mark)){marks.delete(id);continue;}
-   expiry=Math.min(expiry,mark.expiresAt);
+  const blocks=new Map();
+  for(const block of root.querySelectorAll('[data-preview-element]')){
+   blocks.set(block.getAttribute('data-preview-element'),block);
+  }
+  const texts=new Map();
+  for(const mark of marks.values()){
+   const block=blocks.get(mark.blockId);
+   if(!block)continue;
+   if(!texts.has(block))texts.set(block,textNodes(block));
+   const parts=rangesAtOffsets(texts.get(block),mark.start,mark.end);
+   painted.set(mark.id,parts);
    const target=mark.tool==='text-underline'?lines:colors;
-   target.push(...resolveTextHighlightRanges(root,mark.semantic));
+   target.push(...parts);
   }
   if(colors.length)CSS.highlights.set(textHighlightName,new Highlight(...colors));
-  if(lines.length)CSS.highlights.set(underlineName,new Highlight(...lines));
-  if(Number.isFinite(expiry))timer=setTimeout(render,Math.max(1,expiry-Date.now()+1));
+  if(lines.length)CSS.highlights.set('pp-temporary-underline',new Highlight(...lines));
  }
  const observer=typeof MutationObserver==='function'?new MutationObserver(render):null;
- function setActivity(id){activity=id;marks.clear();observer?.disconnect();root=document.getElementById('activity');if(root)observer?.observe(root,{childList:true,subtree:true,characterData:true});render();}
- function applyRange(range,action){
+ function setActivity(id){
+  observer?.disconnect();
+  root=document.getElementById('activity');
+  if(root)observer?.observe(root,{childList:true,subtree:true,characterData:true});
+  render();
+ }
+ function applyRange(range,tool){
   if(role!=='teacher'||!style)return false;
-  const semantic=captureTextHighlight(root,range);
-  if(!semantic||!resolveTextHighlightRanges(root,semantic).length)return false;
-  render();
-  if(action==='erase'){
-   // Remove only the most recent intersecting mark, even for overlapping ranges.
-   for(const [id,mark] of [...marks].reverse()){
-    const overlaps=resolveTextHighlightRanges(root,mark.semantic).some(part=>
-     range.compareBoundaryPoints(Range.END_TO_START,part)<0 &&
-     range.compareBoundaryPoints(Range.START_TO_END,part)>0);
-    if(overlaps){marks.delete(id);render();return true;}
-   }
-   return false;
-  }
-  if(marks.size>=20)return false;
-  const mark={id:crypto.randomUUID(),tool:action,width:2,anchor:[],semantic,points:[],expiresAt:Date.now()+12000};
-  marks.set(mark.id,mark);
-  render();
-  if(action==='text-highlight'){
-   window.dispatchEvent(new CustomEvent('classroom:annotation',{detail:{type:'annotations',payload:{activity,shapes:[mark],temporaryDelta:true}}}));
-  }
+  const offsets=captureTextHighlight(root,range,true);
+  if(!offsets)return false;
+  let change;
+  if(tool==='erase'){
+   // An overlap removes just the most recently painted annotation.
+   const hit=[...painted].reverse().find(([,parts])=>parts.some(part=>
+    range.compareBoundaryPoints(Range.END_TO_START,part)<0 &&
+    range.compareBoundaryPoints(Range.START_TO_END,part)>0));
+   if(!hit)return false;
+   change={id:hit[0],tool};
+  }else change={id:crypto.randomUUID(),tool,...offsets};
+  if(api.onChange(change)===false)return false;
+  apply([change]);
   return true;
  }
- return {setRole(value){role=value;},setActivity,
+ function apply(changes,replace=false){
+  if(replace)marks.clear();
+  for(const mark of changes){
+   if(typeof mark?.id!=='string')continue;
+   if(mark.tool==='erase'){marks.delete(mark.id);continue;}
+   if(!['text-highlight','text-underline'].includes(mark.tool)||typeof mark.blockId!=='string'||
+    !Number.isSafeInteger(mark.start)||!Number.isSafeInteger(mark.end)||mark.start<0||
+    mark.end<=mark.start||mark.end-mark.start>600)continue;
+   marks.set(mark.id,mark);
+  }
+  render();
+ }
+ const api={
+  setRole(value){role=value;},setActivity,apply,
+  values:()=>[...marks.values()],
+  onChange:change=>true,
+  flush:async()=>true,
   highlightRange:range=>applyRange(range,'text-highlight'),
   underlineRange:range=>applyRange(range,'text-underline'),
   eraseRange:range=>applyRange(range,'erase'),
-  setRemoteShapes(sender,items){if(role!=='student'||!Array.isArray(items))return;render();for(const mark of items){if(mark?.tool==='text-highlight'&&valid(mark)&&marks.size<20)marks.set(mark.id,mark);}render();},destroy(){observer?.disconnect();marks.clear();clearTimeout(timer);if(style){clearPaint();style.remove();}}};
+  destroy(){observer?.disconnect();marks.clear();clearPaint();style?.remove();}
+ };
+ return api;
 }

@@ -1,4 +1,3 @@
-import {guardedClassroomChannel} from '../live/guardedChannel';
 import {confirmAction} from '../ui/appDialog';
 import {pronounceBritish} from './pronounceBritish';
 import {supabase} from '../supabase';
@@ -9,7 +8,7 @@ import {createPortal} from 'react-dom';
 import {ui,t} from '../i18n';
 import {LessonPace} from './LessonPace';
 import {calendarLessonClock,calendarElapsed,lessonTimerVisible,type CalendarLessonTiming,type PacePlan} from '../planning/lessonPace';
-import {mountTextMarker,supportsTextHighlight} from '../blocks/pointer-engine.js';
+import {type mountTextMarker,supportsTextHighlight} from '../blocks/pointer-engine.js';
 import {RichTextField} from './RichTextField';
 import {sanitizeHtml} from './textFormatting';
 import {createLiveNoteSaver,liveNoteDraftKey,readLiveNoteDraft,sameLiveNote,registerLiveNoteGuard,type LiveNote,type LiveNoteSaver,type LiveNoteDraft} from './liveNoteSaving';
@@ -85,9 +84,8 @@ export function PreviewSelectionActions({studentMode=false,marker}:{studentMode?
 }
 
 /** Adapter around the existing Pointer engine and LiveWorkspace manual timer algorithm. */
-export function PreviewControls({marker,activeId,scopeKey,onNotes,studentMode=false,liveSessionId,followEnabled=false,studentAway=false,studentPositionKnown=true,onToggleFollow,onBringHere,onFillers,fillersOpen=false,onBuilder,builderButtonTarget,durationMinutes=60,autoStartAllowed=true,lessonNavigationEnabled=true,pacePlan,paceScope='',paceTarget,calendarLesson,compactLessonHeader=false,timerTarget}:{marker?:MarkerRef;compactLessonHeader?:boolean;timerTarget?:HTMLElement|null;calendarLesson?:CalendarLessonTiming;paceTarget?:HTMLDivElement|null;pacePlan?:PacePlan|null;paceScope?:string;autoStartAllowed?:boolean;lessonNavigationEnabled?:boolean;durationMinutes?:number;onBuilder?:()=>void;builderButtonTarget?:HTMLElement|null;activeId:string;scopeKey:string;onNotes:()=>void;studentMode?:boolean;liveSessionId?:string;followEnabled?:boolean;studentAway?:boolean;studentPositionKnown?:boolean;onToggleFollow?:()=>void;onBringHere?:()=>void;onFillers?:()=>void;fillersOpen?:boolean}){
- const localMarker=useRef<PreviewMarker|null>(null);
- const engine=marker??localMarker,activity=useRef(activeId);
+export function PreviewControls({scopeKey,onNotes,studentMode=false,liveSessionId,followEnabled=false,studentAway=false,studentPositionKnown=true,onToggleFollow,onBringHere,onFillers,fillersOpen=false,onBuilder,builderButtonTarget,durationMinutes=60,autoStartAllowed=true,lessonNavigationEnabled=true,pacePlan,paceScope='',paceTarget,calendarLesson,compactLessonHeader=false,timerTarget}:{marker?:MarkerRef;compactLessonHeader?:boolean;timerTarget?:HTMLElement|null;calendarLesson?:CalendarLessonTiming;paceTarget?:HTMLDivElement|null;pacePlan?:PacePlan|null;paceScope?:string;autoStartAllowed?:boolean;lessonNavigationEnabled?:boolean;durationMinutes?:number;onBuilder?:()=>void;builderButtonTarget?:HTMLElement|null;scopeKey:string;onNotes:()=>void;studentMode?:boolean;liveSessionId?:string;followEnabled?:boolean;studentAway?:boolean;studentPositionKnown?:boolean;onToggleFollow?:()=>void;onBringHere?:()=>void;onFillers?:()=>void;fillersOpen?:boolean}){
+
  const timer=useRef({seconds:0,started:0}),[manualElapsed,setElapsed]=useState(0),[manualRunning,setRunning]=useState(false),[clockNow,setClockNow]=useState(()=>Date.now());
  const timerKey=liveSessionId?'pp-live-lesson-timer:'+liveSessionId:scopeKey+':timer';
  const [calendarDuration,setCalendarDuration]=useState<{session:string;minutes:number;lesson:CalendarLessonTiming}|null>(null);
@@ -130,30 +128,6 @@ export function PreviewControls({marker,activeId,scopeKey,onNotes,studentMode=fa
  const remaining=targetMinutes*60-elapsed;
  const timerPhase=remaining<=0?'expired':remaining<=300?'warning':'normal';
 
- useEffect(()=>{
-  const api=mountTextMarker() as ReturnType<typeof mountTextMarker>&{destroy:()=>void};
-  engine.current=api;api.setRole(studentMode?'student':'teacher');api.setActivity(activity.current);
-  const sender=crypto.randomUUID(),role=studentMode?'student':'teacher';
-  const parts=scopeKey.split(':'),snapshot=studentMode?(parts[0]==='student'&&parts[2]!=='legacy'?parts[2]:null):(parts[0]==='live-snapshot'?parts[1]:null),participant=studentMode?parts[3]:parts[2];
-  const channel=liveSessionId?guardedClassroomChannel(liveSessionId,'pointer-sync',studentMode):null;
-  let connected=false;
-  const publish=(type:string,data:Record<string,unknown>)=>{if(connected&&channel)void channel.send({type:'broadcast',event:'pointer-sync',payload:{...data,type,sender,role,snapshot,participant}});};
-  const receive=({payload}:{payload:any})=>{
-   if(!payload||payload.sender===sender||typeof payload.sender!=='string'||payload.activity!==activity.current)return;
-   if(snapshot&&payload.snapshot!==snapshot)return;
-   if(payload.role!==(studentMode?'teacher':'student'))return;
-   if(!studentMode&&snapshot&&payload.participant!==participant)return;
-   if(studentMode&&payload.type==='annotations')api.setRemoteShapes(payload.sender,Array.isArray(payload.shapes)?payload.shapes:[]);
-  };
-  channel?.on('broadcast',{event:'pointer-sync'},receive).subscribe(status=>{connected=status==='SUBSCRIBED';});
-  const annotations=(e:Event)=>{
-   const data=(e as CustomEvent).detail;if(!data?.payload||data.payload.activity!==activity.current)return;
-   if(!studentMode&&data.type==='annotations'&&data.payload.temporaryDelta===true&&Array.isArray(data.payload.shapes)&&data.payload.shapes.length===1&&data.payload.shapes[0]?.tool==='text-highlight')publish(data.type,data.payload);
-  };
-  window.addEventListener('classroom:annotation',annotations);
-  return()=>{connected=false;window.removeEventListener('classroom:annotation',annotations);if(channel)channel.close();api.destroy();engine.current=null;};
- },[liveSessionId,studentMode,scopeKey]);
- useEffect(()=>{activity.current=activeId;engine.current?.setActivity(activeId);},[activeId]);
  useEffect(()=>{
   if(studentMode||calendarStart!==undefined)return;
   timer.current={seconds:0,started:0};

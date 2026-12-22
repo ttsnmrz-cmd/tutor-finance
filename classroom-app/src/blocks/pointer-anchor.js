@@ -11,7 +11,7 @@ function controlKey(el){
  if(/^(IMG|VIDEO|CANVAS)$/.test(el.tagName))return el.tagName+':'+norm(el.getAttribute('alt')||el.getAttribute('aria-label'));
  return el.tagName+':'+norm(el.getAttribute('aria-label')||el.getAttribute('name')||el.getAttribute('placeholder')||el.textContent).slice(0,250);
 }
-function textNodes(root){
+export function textNodes(root){
  const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode(n){return n.nodeValue&&visible(n.parentElement)&&!n.parentElement.closest(controls)?NodeFilter.FILTER_ACCEPT:NodeFilter.FILTER_REJECT;}});
  const result=[];let node;while(node=walker.nextNode())result.push(node);return result;
 }
@@ -166,7 +166,7 @@ function findTextHighlight(text,a){
  const context=a.prefix+a.quote+a.suffix,at=text.indexOf(context);
  return at>=0&&text.indexOf(context,at+1)===-1?at+a.prefix.length:-1;
 }
-export function captureTextHighlight(root,range){
+export function captureTextHighlight(root,range,offsetsOnly=false){
  if(!root||!range||range.collapsed)return null;
  const startNode=range.startContainer,endNode=range.endContainer;
  const block=sharedTextBlock(root,startNode);
@@ -179,6 +179,11 @@ export function captureTextHighlight(root,range){
  const start=nodes.slice(0,startIndex).reduce((n,node)=>n+node.length,0)+range.startOffset;
  const end=nodes.slice(0,endIndex).reduce((n,node)=>n+node.length,0)+range.endOffset;
  const text=nodes.map(n=>n.nodeValue).join('');
+ // Snapshot blocks have stable IDs. Never persist quotes or adjacent lesson text.
+ if(offsetsOnly){
+  if(block.closest('[data-preview-reserve="true"]')||!text.slice(start,end).trim()||end-start>600)return null;
+  return {blockId:block.getAttribute('data-preview-element'),start,end};
+ }
  const a={kind:'text-range',blockId:block.getAttribute('data-preview-element'),quote:text.slice(start,end),prefix:text.slice(Math.max(0,start-32),start),suffix:text.slice(end,end+32)};
  return validTextHighlightAnchor(a)&&findTextHighlight(text,a)===start?a:null;
 }
@@ -188,7 +193,10 @@ export function resolveTextHighlightRanges(root,a){
  if(!block)return [];
  const nodes=textNodes(block),text=nodes.map(n=>n.nodeValue).join('');
  const start=findTextHighlight(text,a);if(start<0)return [];
- const end=start+a.quote.length,ranges=[];let offset=0;
+ return rangesAtOffsets(nodes,start,start+a.quote.length);
+}
+export function rangesAtOffsets(nodes,start,end){
+ const ranges=[];let offset=0;
  for(const node of nodes){
   const next=offset+node.length,from=Math.max(start,offset),to=Math.min(end,next);
   if(to>from){
@@ -197,6 +205,6 @@ export function resolveTextHighlightRanges(root,a){
   }
   offset=next;if(offset>=end)break;
  }
- return ranges;
+ return offset>=end?ranges:[];
 }
 export function resolveTextHighlightRects(root,a){return resolveTextHighlightRanges(root,a).flatMap(range=>[...range.getClientRects()].filter(r=>r.width>0&&r.height>0));}

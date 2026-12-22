@@ -3,6 +3,10 @@ on:
   pull_request:
     paths:
       - 'classroom-app/src/blocks/pointer-*.js'
+      - 'classroom-app/src/builder/LessonTextMarks.tsx'
+      - 'classroom-app/src/builder/lessonMarks.ts'
+      - 'classroom-app/tests/lesson-marks*.test.mjs'
+      - 'legacy/supabase/drafts/20261222_lesson_text_marks.sql'
       - 'classroom-app/tests/staging/pointer-anchor.fixture.html'
       - '.github/workflows/check-pointer-anchor.yml'
 jobs:
@@ -20,6 +24,7 @@ jobs:
           cd classroom-app
           pnpm install --frozen-lockfile
           pnpm build
+          node --test tests/lesson-marks.test.mjs tests/lesson-marks-sql.test.mjs
           pnpm exec vite --host 127.0.0.1 --port 8769 --strictPort > /tmp/pointer-vite.log 2>&1 &
           for i in {1..60}; do
             if curl -fsS http://127.0.0.1:8769/tests/staging/pointer-anchor.fixture.html >/dev/null; then break; fi
@@ -29,3 +34,4 @@ jobs:
           "$chrome" --headless=new --no-sandbox --disable-dev-shm-usage --enable-logging=stderr --virtual-time-budget=20000 --dump-dom http://127.0.0.1:8769/tests/staging/pointer-anchor.fixture.html > /tmp/pointer-anchor.html
           grep -oE '<output id="result">[^<]*</output>' /tmp/pointer-anchor.html
           grep -q '<output id="result">PASS' /tmp/pointer-anchor.html
+          node tests/staging/run-exchange-auth.mjs "$chrome" snapshot-finish
