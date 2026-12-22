@@ -480,6 +480,8 @@
   "live.backSessions": "← Sessions",
   "live.followTeacher": "Follow Me",
   "live.bringStudent": "Bring student here",
+  "live.following": "Following",
+  "live.waitingForStudent": "Waiting for student…",
   "live.followShort": "Follow me",
   "live.followMe": "Follow me",
   "live.pointer": "Pointer",

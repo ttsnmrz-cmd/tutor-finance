@@ -480,6 +480,8 @@
   "live.backSessions": "← Занятия",
   "live.followTeacher": "За учителем",
   "live.bringStudent": "Перевести ученика сюда",
+  "live.following": "Идёт за мной",
+  "live.waitingForStudent": "Ожидаем ученика…",
   "live.followShort": "За мной",
   "live.followMe": "Следуй за мной",
   "live.pointer": "Указка",

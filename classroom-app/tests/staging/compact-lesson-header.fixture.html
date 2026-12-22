@@ -36,10 +36,14 @@ try{
  const lesson=panel.getBoundingClientRect(),exercise=document.querySelector('#activity').getBoundingClientRect();
  check(Math.abs((lesson.top-header.bottom)-(exercise.top-lesson.bottom))<1,'unequal lesson gaps');
  const path=panel.querySelector('.pp-lesson-path');
- check(!path.open&&!path.querySelector('button').getClientRects().length,'path visible outside menu');
- path.querySelector('summary').click();
- check(path.open&&path.querySelector('button').getClientRects().length&&path.textContent.includes(plan.stages[0].name),'lesson path unavailable');
- path.querySelector('summary').click();
+ const pathToggle=path.querySelector(':scope>button'),folder=path.querySelector('.pp-lesson-breadcrumb button');
+ if(innerWidth<=700){
+  check(!folder.getClientRects().length,'path visible outside menu');
+  pathToggle.click();await until(()=>folder.getClientRects().length);
+ }
+ check(folder.getClientRects().length&&path.textContent.includes(plan.stages[0].name)&&path.textContent.includes(plan.cefr),'lesson path unavailable');
+ if(innerWidth<=700)pathToggle.click();
+ check(document.querySelectorAll('#activity>.mb-lesson-navigation').length===1,'duplicate exercise navigation');
  const bounds=()=>{const r=panel.getBoundingClientRect();for(const el of panel.querySelectorAll('button,h1,.mb-preview-timer')){if(!el.getClientRects().length)continue;const b=el.getBoundingClientRect();check(b.left>=r.left-2&&b.right<=r.right+2,'horizontal overflow: '+el.className)}};
  await document.fonts.ready;
  const heading=panel.querySelector('.pp-lesson-heading').getBoundingClientRect();
