@@ -71,6 +71,9 @@ runner, whichever is enabled in the target environment. The database runner read
 `pp416_management_read` from the target project's Vault. Grant the scoped PAT
 read access to Logs, Usage analytics and Organization Billing and Invoices.
 Keep the token within that project. Rotate it before its configured expiry.
+Apply the [HTTP timeout follow-up](../legacy/supabase/drafts/20261222_pp416_management_http_timeout.sql)
+after the runner. The pgsql-http setters apply the configured timeouts on fresh
+Cron connections.
 
 The operator installs the migration and runs the following once with confirmed
 target identifiers before scheduling. Inspect the two status rows and timestamps
@@ -93,6 +96,12 @@ each day at 02:30 UTC. Unscheduling this job leaves previous observations availa
 SELECT cron.schedule('pp416-management-daily','30 2 * * *',
   $$SELECT system_health_private.collect_management('PROJECT_REF','ORGANIZATION_SLUG')$$);
 ```
+
+The production request collector completed an authorized run and its daily
+schedule is active. The billing and usage endpoints returned `403 Forbidden`
+with the description `This endpoint is not available yet.` The status records
+the usage failure independently and the previous quota observations remain
+available. A new token alone does not establish access to those endpoints.
 
 Local checks use Node fixtures, [isolated SQL](../tests/sql/pp416-request-day.sql)
 and the [browser fixture](../tests/system-health-browser.html).
