@@ -1,6 +1,5 @@
 import {localizedExerciseType} from './exerciseTypeMessages';
-import {useEffect,useId,useRef,useState} from 'react';
-import type {KeyboardEvent} from 'react';
+import {BuilderDropdown,DropdownChevron} from './BuilderDropdown';
 import {t,useLanguage} from '../i18n';
 import type {BuilderExerciseType} from './choiceData';
 
@@ -33,38 +32,12 @@ export function TypeIcon({type}:{type:BuilderExerciseType}){
 export type ExerciseTypeOption={type:BuilderExerciseType;label:string};
 export function ExerciseTypeSelect({options,value,onChange}:{options:ExerciseTypeOption[];value:BuilderExerciseType;onChange:(type:BuilderExerciseType)=>void}){
  useLanguage();
- const trigger=useRef<HTMLButtonElement>(null),menu=useRef<HTMLDivElement>(null);
- const id=useId(),[open,setOpen]=useState(false);
- const selected=options.find(o=>o.type===value);
- const popoverSupported=typeof HTMLElement!=='undefined'&&'showPopover' in HTMLElement.prototype;
- const entries=()=>Array.from(menu.current?.querySelectorAll<HTMLButtonElement>('[role="option"]')||[]);
- function position(){
-  const el=menu.current,r=trigger.current?.getBoundingClientRect();if(!el||!r)return;
-  const width=Math.min(Math.max(r.width,250),window.innerWidth-16),below=window.innerHeight-r.bottom-8,above=r.top-8;
-  const useAbove=below<240&&above>below;
-  const maxHeight=Math.max(80,Math.min(420,useAbove?above:below));
-  Object.assign(el.style,{left:Math.max(8,Math.min(r.left,window.innerWidth-width-8))+'px',width:width+'px',maxHeight:maxHeight+'px',top:useAbove?'auto':(r.bottom+4)+'px',bottom:useAbove?(window.innerHeight-r.top+4)+'px':'auto'});
- }
- function close(restore=true){const el=menu.current;if(el?.matches(':popover-open'))el.hidePopover();setOpen(false);if(restore)trigger.current?.focus();}
- function show(){const el=menu.current;if(!el)return;position();if(!el.matches(':popover-open'))el.showPopover();setOpen(true);(entries().find(b=>b.dataset.type===value)||entries()[0])?.focus();}
- useEffect(()=>{
-  const el=menu.current;if(!el||!popoverSupported)return;
-  const toggle=()=>setOpen(el.matches(':popover-open'));
-  const resize=()=>{if(el.matches(':popover-open'))position();};
-  const scroll=(e:Event)=>{if(el.matches(':popover-open')&&!(e.target instanceof Node&&el.contains(e.target)))position();};
-  el.addEventListener('toggle',toggle);window.addEventListener('resize',resize);window.addEventListener('scroll',scroll,true);
-  return()=>{el.removeEventListener('toggle',toggle);window.removeEventListener('resize',resize);window.removeEventListener('scroll',scroll,true);};
- },[popoverSupported]);
- function key(e:KeyboardEvent<HTMLDivElement>){
-  const list=entries(),i=list.indexOf(document.activeElement as HTMLButtonElement);
-  if(e.key==='Escape'){e.preventDefault();e.stopPropagation();close();return;}
-  if(e.key==='Tab'){close();return;}
-  if(['ArrowDown','ArrowUp','Home','End'].includes(e.key)){e.preventDefault();const next=e.key==='Home'?0:e.key==='End'?list.length-1:e.key==='ArrowDown'?(i+1)%list.length:(i+list.length-1)%list.length;list[next]?.focus();}
-  else if(e.key.length===1&&e.key!==' '&&!e.ctrlKey&&!e.metaKey&&!e.altKey){const next=[...list.slice(i+1),...list.slice(0,i+1)].find(b=>b.textContent?.trim().toLocaleLowerCase().startsWith(e.key.toLocaleLowerCase()));if(next){e.preventDefault();next.focus();}}
- }
- if(!popoverSupported)return <select className="mb-exercise-type-select" aria-label={t('exercise.type')} value={value} onChange={e=>onChange(e.target.value as BuilderExerciseType)}>{options.map(o=><option key={o.type} value={o.type}>{localizedExerciseType(o.label)}</option>)}</select>;
+ const selected=localizedExerciseType(options.find(o=>o.type===value)?.label||'Exercise type');
  return <div className="mb-exercise-type-picker">
-  <button type="button" ref={trigger} className="mb-exercise-type-select" aria-label={t('exercise.type')+': '+localizedExerciseType(selected?.label||'Exercise type')} aria-haspopup="listbox" aria-expanded={open} aria-controls={id} onClick={()=>open?close():show()} onKeyDown={e=>{if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();show();}}}><TypeIcon type={value}/><span>{localizedExerciseType(selected?.label||'Exercise type')}</span><svg className="mb-exercise-type-chevron" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d="m3 6 5 5 5-5"/></svg></button>
-  <div ref={menu} id={id} popover="auto" role="listbox" aria-label={t('exercise.type')} className="mb-exercise-type-menu" onKeyDown={key}>{options.map(o=><button type="button" role="option" aria-selected={value===o.type} data-type={o.type} key={o.type} onClick={()=>{close();if(o.type!==value)onChange(o.type);}}><TypeIcon type={o.type}/><span>{localizedExerciseType(o.label)}</span></button>)}</div>
+  <BuilderDropdown label={t('exercise.type')+': '+selected} value={value} onChange={onChange}
+   triggerClass="mb-exercise-type-select" menuClass="mb-exercise-type-menu" minWidth={250}
+   options={options.map(o=>({type:o.type,label:localizedExerciseType(o.label),icon:<TypeIcon type={o.type}/>}))}>
+   <TypeIcon type={value}/><span>{selected}</span><DropdownChevron/>
+  </BuilderDropdown>
  </div>;
 }

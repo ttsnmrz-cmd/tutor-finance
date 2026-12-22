@@ -163,8 +163,15 @@ try{
   }};
   root.render(<MaterialBuilder key={row.id} row={row} repository={repository} folderTitle="Test" onBack={()=>{}} onLegacy={()=>{}}/>);
   await delay();
+  const status=document.querySelector<HTMLButtonElement>('.mb-readiness-control')!;
+  status.click();await delay();
+  const statusMenu=document.querySelector('.mb-picker-menu.mb-readiness-menu:popover-open')!;
+  assert(statusMenu.querySelectorAll('[role=option] .mb-exercise-type-icon').length===2,'Status must use the shared picker');
+  statusMenu.querySelector<HTMLButtonElement>('[data-type=ready]')!.click();await delay();
+  assert(statusMenu.querySelector('[aria-selected=true]')?.getAttribute('data-type')==='ready'&&writes.length===0,'Status should update only the draft');
   async function openReplace(){
    document.querySelector<HTMLButtonElement>('.mb-import-action')!.click();await delay();
+   assert(document.querySelectorAll('.mb-picker-menu.mb-import-menu:popover-open [role=menuitem] .mb-exercise-type-icon').length===2,'Import menu must use the shared picker');
    button('Replace lesson from JSON')!.click();await delay();
   }
   await openReplace();
