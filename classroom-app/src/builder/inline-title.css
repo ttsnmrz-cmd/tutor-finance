@@ -2,7 +2,7 @@
  margin:0;font:inherit;cursor:text;
  position:relative;display:block;min-width:0;width:100%;padding-right:20px;box-sizing:border-box;
 }
-.mb-builder-crumb-path>.mb-inline-title{flex:1}
+.mb-builder .mb-builder-crumb-path>label.mb-inline-title{flex:1;font-size:16px;font-weight:700;line-height:1.3;letter-spacing:-.2px}
 .mb-builder .mb-editor-heading h2 .mb-inline-title{font-size:17px;line-height:1.2;font-weight:700}
 .mb-builder.mb-authoring .mb-inline-title>input{
  display:block;width:100%!important;min-width:0!important;box-sizing:border-box;
