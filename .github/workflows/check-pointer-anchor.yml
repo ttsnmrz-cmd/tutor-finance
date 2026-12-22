@@ -8,6 +8,7 @@ on:
       - 'classroom-app/tests/lesson-marks*.test.mjs'
       - 'legacy/supabase/drafts/20261222_lesson_text_marks.sql'
       - 'classroom-app/tests/staging/pointer-anchor.fixture.html'
+      - 'classroom-app/tests/staging/lesson-mark-selection.fixture.html'
       - '.github/workflows/check-pointer-anchor.yml'
 jobs:
   pointer:
@@ -34,4 +35,5 @@ jobs:
           "$chrome" --headless=new --no-sandbox --disable-dev-shm-usage --enable-logging=stderr --virtual-time-budget=20000 --dump-dom http://127.0.0.1:8769/tests/staging/pointer-anchor.fixture.html > /tmp/pointer-anchor.html
           grep -oE '<output id="result">[^<]*</output>' /tmp/pointer-anchor.html
           grep -q '<output id="result">PASS' /tmp/pointer-anchor.html
+          node tests/staging/run-exchange-auth.mjs "$chrome" lesson-mark-selection 1280
           node tests/staging/run-exchange-auth.mjs "$chrome" snapshot-finish

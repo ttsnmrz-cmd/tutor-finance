@@ -1,4 +1,4 @@
-import {textNodes,rangesAtOffsets,capturePointerAnchor,resolvePointerAnchor,captureStrokeAnchor,resolveStrokeRect,captureTextHighlight,resolveTextHighlightRanges,validTextHighlightAnchor} from './pointer-anchor.js';
+import {lessonMarkNodes,captureLessonMark,maxLessonMarkLength,rangesAtOffsets,capturePointerAnchor,resolvePointerAnchor,captureStrokeAnchor,resolveStrokeRect,captureTextHighlight,resolveTextHighlightRanges,validTextHighlightAnchor} from './pointer-anchor.js';
 /* Extended from My_Evening_60min/pointer.js. Same DOM hooks, P shortcut,
    pointer/ripple behaviour and pointer capture. The source lesson is unchanged. */
 const textHighlightName='pp-temporary-text';
@@ -142,7 +142,12 @@ export function mountTextMarker(){
  let role='teacher',root=null;
  const style=supportsTextHighlight()?document.createElement('style'):null;
  if(style){
-  style.textContent=textHighlightStyle+'::highlight(pp-temporary-underline){text-decoration:underline solid currentColor 2px}';
+  style.textContent=textHighlightStyle+`
+   ::highlight(pp-temporary-underline){text-decoration:underline solid currentColor 2px}
+   #activity .mb-inline-answer-option{-webkit-user-select:text;user-select:text}
+   #activity .mb-inline-answer-option[aria-pressed="true"]::highlight(pp-temporary-text){color:#1f242d}
+   html[data-theme="dark"] #activity .mb-inline-answer-option[aria-pressed="true"]::highlight(pp-temporary-text){color:#f0edf5}
+  `;
   document.head.append(style);
  }
  function clearPaint(){
@@ -164,7 +169,7 @@ export function mountTextMarker(){
   for(const mark of marks.values()){
    const block=blocks.get(mark.blockId);
    if(!block)continue;
-   if(!texts.has(block))texts.set(block,textNodes(block));
+   if(!texts.has(block))texts.set(block,lessonMarkNodes(block));
    const parts=rangesAtOffsets(texts.get(block),mark.start,mark.end);
    painted.set(mark.id,parts);
    const target=mark.tool==='text-underline'?lines:colors;
@@ -182,7 +187,7 @@ export function mountTextMarker(){
  }
  function applyRange(range,tool){
   if(role!=='teacher'||!style)return false;
-  const offsets=captureTextHighlight(root,range,true);
+  const offsets=captureLessonMark(root,range);
   if(!offsets)return false;
   let change;
   if(tool==='erase'){
@@ -204,7 +209,7 @@ export function mountTextMarker(){
    if(mark.tool==='erase'){marks.delete(mark.id);continue;}
    if(!['text-highlight','text-underline'].includes(mark.tool)||typeof mark.blockId!=='string'||
     !Number.isSafeInteger(mark.start)||!Number.isSafeInteger(mark.end)||mark.start<0||
-    mark.end<=mark.start||mark.end-mark.start>600)continue;
+    mark.end<=mark.start||mark.end-mark.start>maxLessonMarkLength)continue;
    marks.set(mark.id,mark);
   }
   render();

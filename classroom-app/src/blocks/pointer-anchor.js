@@ -1,7 +1,8 @@
 // Semantic anchors are scoped to a shared exercise, not the responsive page.
 // Never guess a position on a different element when a semantic anchor is missing.
 const excluded='.mb-preview-teacher-note,.mb-teacher-hint,.mb-teacher-hint-tooltip,.mb-teacher-answer-hint,.mb-image-label-teacher-zone,[aria-hidden="true"],[hidden],script,style';
-const controls='[data-match-side][data-match-id],button,input,textarea,select,img,video,canvas';
+const nonButtonControls='[data-match-side][data-match-id],input,textarea,select,img,video,canvas';
+const controls=nonButtonControls+',button';
 const bounded=n=>Number.isFinite(n)&&n>=-0.1&&n<=1.1;
 const visible=el=>!!el?.getClientRects().length&&!el.closest(excluded);
 const norm=s=>String(s??'').replace(/\s+/g,' ').trim();
@@ -11,9 +12,39 @@ function controlKey(el){
  if(/^(IMG|VIDEO|CANVAS)$/.test(el.tagName))return el.tagName+':'+norm(el.getAttribute('alt')||el.getAttribute('aria-label'));
  return el.tagName+':'+norm(el.getAttribute('aria-label')||el.getAttribute('name')||el.getAttribute('placeholder')||el.textContent).slice(0,250);
 }
-export function textNodes(root){
- const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode(n){return n.nodeValue&&visible(n.parentElement)&&!n.parentElement.closest(controls)?NodeFilter.FILTER_ACCEPT:NodeFilter.FILTER_REJECT;}});
+function collectText(root,skip){
+ const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode(n){return n.nodeValue&&visible(n.parentElement)&&!n.parentElement.closest(skip)?NodeFilter.FILTER_ACCEPT:NodeFilter.FILTER_REJECT;}});
  const result=[];let node;while(node=walker.nextNode())result.push(node);return result;
+}
+export function textNodes(root){return collectText(root,controls);}
+
+// Inline options are shared lesson text (same shuffle seed for both roles).
+// Never count entered answers, teacher hints, or unrelated control labels.
+const markSkip=nonButtonControls+',button:not(.mb-inline-answer-option),[contenteditable="true"],[role="textbox"]';
+export function lessonMarkNodes(block){return collectText(block,markSkip);}
+export const maxLessonMarkLength=600;
+export function captureLessonMark(root,range){
+ if(!root||!range||range.collapsed)return null;
+ const common=range.commonAncestorContainer;
+ const block=(common.nodeType===3?common.parentElement:common)?.closest?.('[data-preview-element]');
+ if(!block||!root.contains(block)||block.closest('[data-preview-reserve="true"]'))return null;
+ // A browser may place an endpoint on <li> or <span> beside an answer.
+ // Intersect shared text nodes instead of interpreting child indices as characters.
+ let offset=0,start=null,end=0,hasText=false;
+ for(const node of lessonMarkNodes(block)){
+  if(range.intersectsNode(node)){
+   const from=node===range.startContainer?range.startOffset:0;
+   const to=node===range.endContainer?range.endOffset:node.length;
+   if(to>from){
+    start??=offset+from;
+    end=offset+to;
+    if(end-start>maxLessonMarkLength)return null;
+    hasText||=!!node.data.slice(from,to).trim();
+   }
+  }
+  offset+=node.length;
+ }
+ return hasText?{blockId:block.getAttribute('data-preview-element'),start,end}:null;
 }
 function relative(x,y,r){return [(x-r.left)/Math.max(r.width,1),(y-r.top)/Math.max(r.height,1)];}
 function charRect(node,offset){
@@ -166,7 +197,7 @@ function findTextHighlight(text,a){
  const context=a.prefix+a.quote+a.suffix,at=text.indexOf(context);
  return at>=0&&text.indexOf(context,at+1)===-1?at+a.prefix.length:-1;
 }
-export function captureTextHighlight(root,range,offsetsOnly=false){
+export function captureTextHighlight(root,range){
  if(!root||!range||range.collapsed)return null;
  const startNode=range.startContainer,endNode=range.endContainer;
  const block=sharedTextBlock(root,startNode);
@@ -179,11 +210,6 @@ export function captureTextHighlight(root,range,offsetsOnly=false){
  const start=nodes.slice(0,startIndex).reduce((n,node)=>n+node.length,0)+range.startOffset;
  const end=nodes.slice(0,endIndex).reduce((n,node)=>n+node.length,0)+range.endOffset;
  const text=nodes.map(n=>n.nodeValue).join('');
- // Snapshot blocks have stable IDs. Never persist quotes or adjacent lesson text.
- if(offsetsOnly){
-  if(block.closest('[data-preview-reserve="true"]')||!text.slice(start,end).trim()||end-start>600)return null;
-  return {blockId:block.getAttribute('data-preview-element'),start,end};
- }
  const a={kind:'text-range',blockId:block.getAttribute('data-preview-element'),quote:text.slice(start,end),prefix:text.slice(Math.max(0,start-32),start),suffix:text.slice(end,end+32)};
  return validTextHighlightAnchor(a)&&findTextHighlight(text,a)===start?a:null;
 }

@@ -1,3 +1,4 @@
+import {captureLessonMark} from '../blocks/pointer-anchor.js';
 import {ModeIcon,TeacherModeSwitch} from './TeacherModeSwitch';
 import {confirmAction} from '../ui/appDialog';
 import {pronounceBritish} from './pronounceBritish';
@@ -56,10 +57,14 @@ export function StudentVocabularyButton({showLabel=false}:{showLabel?:boolean}={
 export type PreviewMarker=ReturnType<typeof mountTextMarker>;
 type MarkerRef={current:PreviewMarker|null};
 export function PreviewSelectionActions({studentMode=false,marker}:{studentMode?:boolean;marker?:MarkerRef}){
- const [selection,setSelection]=useState<{range:Range;text:string}|null>(null);
+ const [selection,setSelection]=useState<{range:Range;text:string;markable:boolean}|null>(null);
  const vocabularySource=useContext(LiveAnswerContext)?.vocabularySource;
  const quickState=useQuickNotebookState();
- useEffect(()=>{let frame=0;const update=()=>{const s=getSelection();if(!s?.rangeCount||s.isCollapsed){setSelection(null);return;}const range=s.getRangeAt(0);const root=(range.commonAncestorContainer instanceof Element?range.commonAncestorContainer:range.commonAncestorContainer.parentElement)?.closest('.mb-student-body,#activity,.mb-student-card');const text=s.toString().replace(/\s+/g,' ').trim();if(!root||!text||text.length>300){setSelection(null);return;}setSelection(old=>old&&old.text===text&&old.range.compareBoundaryPoints(Range.START_TO_START,range)===0&&old.range.compareBoundaryPoints(Range.END_TO_END,range)===0?old:{range:range.cloneRange(),text});};const schedule=(event:Event)=>{if(event instanceof KeyboardEvent&&event.key==="Escape")return;if(event.target instanceof Element&&event.target.closest('.mb-selection-popup'))return;cancelAnimationFrame(frame);frame=0;if(event.type==='selectionchange'){update();return;}frame=requestAnimationFrame(update);};const events=['mouseup','touchend','keyup','selectionchange','pointerup'];events.forEach(event=>document.addEventListener(event,schedule,true));return()=>{cancelAnimationFrame(frame);events.forEach(event=>document.removeEventListener(event,schedule,true));};},[studentMode]);
+ useEffect(()=>{let frame=0;const update=()=>{const s=getSelection();if(!s?.rangeCount||s.isCollapsed){setSelection(null);return;}const range=s.getRangeAt(0);const root=(range.commonAncestorContainer instanceof Element?range.commonAncestorContainer:range.commonAncestorContainer.parentElement)?.closest('.mb-student-body,#activity,.mb-student-card');const text=s.toString().replace(/\s+/g,' ').trim();
+  const markable=!!(marker&&!studentMode&&supportsTextHighlight()&&captureLessonMark(root,range));
+  if(!root||!text||(!markable&&text.length>300)){setSelection(null);return;}
+  setSelection(old=>old&&old.markable===markable&&old.text===text&&old.range.compareBoundaryPoints(Range.START_TO_START,range)===0&&old.range.compareBoundaryPoints(Range.END_TO_END,range)===0?old:{range:range.cloneRange(),text,markable});
+ };const schedule=(event:Event)=>{if(event instanceof KeyboardEvent&&event.key==="Escape")return;if(event.target instanceof Element&&event.target.closest('.mb-selection-popup'))return;cancelAnimationFrame(frame);frame=0;if(event.type==='selectionchange'){update();return;}frame=requestAnimationFrame(update);};const events=['mouseup','touchend','keyup','selectionchange','pointerup'];events.forEach(event=>document.addEventListener(event,schedule,true));return()=>{cancelAnimationFrame(frame);events.forEach(event=>document.removeEventListener(event,schedule,true));};},[studentMode,marker]);
  if(!selection)return null;
  const dismiss=()=>{getSelection()?.removeAllRanges();setSelection(null);};
  const speak=()=>pronounceBritish(selection.text);
@@ -76,7 +81,7 @@ export function PreviewSelectionActions({studentMode=false,marker}:{studentMode?
   ['eraseRange',t('live.eraseMark'),'M3 14 14 3l7 7-11 11H8l-5-5zM7 10l7 7M10 21h11']
  ] as const;
  return <SelectionPopup anchor={selection.range} onDismiss={()=>setSelection(null)}>
-  {!studentMode&&marker&&supportsTextHighlight()&&<div className="mb-preview-selection-actions mb-mark-actions">
+  {selection.markable&&<div className="mb-preview-selection-actions mb-mark-actions">
    {tools.map(([action,label,path])=><button type="button" key={action} aria-label={label} title={label} onClick={()=>mark(action)}>
     <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d={path}/></svg>
    </button>)}
