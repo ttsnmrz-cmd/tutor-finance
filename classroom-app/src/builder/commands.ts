@@ -65,7 +65,7 @@ export function exerciseLabel(b:Block):string{
  if(isMultipleChoice(b))return 'Multiple Choice';
  if(b.type==='gaps'){
   const bank=b.items.length>0&&b.items.every(i=>!!i.options?.length)&&((b.content.match(/_{2,}/g)||[]).length===b.items.length||!b.content.trim()&&b.items.every(i=>(i.prompt.match(/_{2,}/g)||[]).length===1));
-  return bank?'Drag & Drop · legacy':b.items.some(i=>!!i.options?.length)?'Dropdown · legacy':'Gap Fill (Text)';
+  return bank?'Drag & Drop · legacy':b.items.some(i=>!!i.options?.length)?'Dropdown · legacy':'Drag into gaps';
  }
  return {text:'Text / Reading',questions:'Speaking / Discussion',matching:'Matching',true_false:'True / False',video:'Add media',ranking:'Ordering',writing:'Writing'}[b.type];
 }

@@ -15,7 +15,7 @@ export const exerciseTypeMessageIds:Readonly<Record<string,SharedMessageId>>={
   "Image Gap Fill": "exerciseType.imageGap",
   "Image Labeling": "exerciseType.imageLabeling",
   "Text / Reading": "exerciseType.text",
-  "Gap Fill (Text)": "exerciseType.gapFill",
+  "Drag into gaps": "exerciseType.gapFill",
   "Ordering": "exerciseType.ordering",
   "Speaking / Discussion": "exerciseType.discussion",
   "Writing": "exerciseType.writing",

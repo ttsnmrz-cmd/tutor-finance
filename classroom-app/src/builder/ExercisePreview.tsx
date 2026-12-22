@@ -54,7 +54,7 @@ export function previewWordBank(block:Block):string[]{
  if(block.type!=='gaps')return [];
  const mode=exerciseLabel(block);
  if(mode.startsWith('Drag & Drop'))return [...new Set(block.items.flatMap(i=>i.options||[]))];
- if(mode!=='Gap Fill (Text)')return [];
+ if(mode!=='Drag into gaps')return [];
  const answers=block.items.map(i=>(i.expected??i.prompt??'').trim()).filter(Boolean);
  const words=[...answers].sort((a,b)=>a.localeCompare(b));
  return words.length>1&&words.every((word,i)=>word===answers[i])?words.reverse():words;
@@ -82,7 +82,7 @@ export function ExercisePresentation({block,assetScope='',teacherHints=true}:{bl
  const nonce=useRef(crypto.randomUUID()),touch=useRef<number|null>(null);
  const gaps=block.content.split(/_{2,}/g);
  const total=gaps.length>1?gaps.length-1:block.items.reduce((n,i)=>n+Math.max(1,(i.prompt.match(/_{2,}/g)||[]).length),0);
- const gapExpected=(index:number)=>block.items[index]?.expected??(mode==='Gap Fill (Text)'?block.items[index]?.prompt:undefined)??'';
+ const gapExpected=(index:number)=>block.items[index]?.expected??(mode==='Drag into gaps'?block.items[index]?.prompt:undefined)??'';
  const canCheck=block.type==='gaps'&&words.length>0&&total===block.items.length&&block.items.every((_,i)=>!!gapExpected(i).trim());
  const normalized=(value:string)=>value.normalize('NFKC').trim().replace(/\s+/g,' ').toLocaleLowerCase();
  const correct=(index:number)=>placements[index]!==undefined&&typeof words[placements[index]]==='string'&&normalized(words[placements[index]])===normalized(gapExpected(index));

@@ -295,7 +295,7 @@ try{
  }
  // Guided exercise picker preserves every type and never forces a recommendation.
  {
-  const options=[{type:'text',label:'Text / Reading'},{type:'matching',label:'Matching'},{type:'multiple_choice',label:'Multiple Choice'},{type:'gaps',label:'Gap Fill (Text)'},{type:'video',label:'Media / YouTube'}];
+  const options=[{type:'text',label:'Text / Reading'},{type:'matching',label:'Matching'},{type:'multiple_choice',label:'Multiple Choice'},{type:'gaps',label:'Drag into gaps'},{type:'video',label:'Media / YouTube'}];
   for(const name of ['Controlled Practice','Presentation','Test 1','Task','Homework','Custom stage','Initial task']){
    const {recommended,other}=recommendedExerciseOptions(options,name);
    check(new Set([...recommended,...other].map(o=>o.type)).size===options.length,'exercise choice lost or duplicated');

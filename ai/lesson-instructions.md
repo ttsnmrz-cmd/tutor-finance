@@ -45,7 +45,7 @@
 | True / False | true_false | — | items: prompt, expected="True" или "False" |
 | Multiple Choice | questions | single | items: prompt, options, choiceAnswerIndices; при одном ключе также choiceAnswerIndex и expected |
 | Inline Choice | text | inline | content с маркерами, items: inlineChoiceId, prompt, options, choiceAnswerIndex, expected |
-| Gap Fill (Text) | gaps | — | content с ____, items: prompt="", expected |
+| Drag into gaps | gaps | — | content с ____, items: prompt="", expected |
 | Type in gaps | gaps | typed | то же; gapSize=short/long/multiline в item |
 | Ordering | ranking | — | items: prompt в правильном порядке |
 | Free Ordering | ranking | — | freeOrdering=true; items: prompt, без ключа |
@@ -75,4 +75,4 @@ Reserve — флаг блока, не секция: три поля обязат
 - Не выдумывай ссылки и координаты. Пример поля блока — "mediaRequests":[{"id":"m1","kind":"image","target":"gallery","name":"Morning activities"}]. Для обоих заданий с зонами target="label", для audio/video — "media".
 - Без картинки задай labelZones=[] и labelPendingAnswers со списком подписей. После прикрепления нужна разметка. При известной геометрии зоны содержат id, answer, x, y, w, h в процентах в пределах изображения.
 
-<!-- generation-contract 3ffda154ac2352d7dba5351c79cc1be26e734996ab93d551c2fe9599945df6e5 -->
+<!-- generation-contract deb92f984cf32e1e7f8bcfb5ec6375e1ebd6767a5913cc71223d116577640e6b -->
