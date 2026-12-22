@@ -832,3 +832,8 @@ html[data-theme=dark] .mb-builder.mb-student-preview .mb-preview-progress button
 .mb-picture-pair .mb-inline-image img,.mb-matching-preview[data-pictures] .mb-match-card .mb-inline-image img{object-fit:contain;max-height:clamp(96px,24vw,180px)}
 .mb-matching-preview[data-pictures] .mb-match-card[data-match-side=left]{white-space:pre-wrap;overflow-wrap:anywhere}
 @media(max-width:520px){.mb-picture-pair{grid-template-columns:minmax(0,1fr) auto}.mb-picture-pair label{grid-column:1/-1}}
+
+.mb-menu.mb-import-menu {
+ position:fixed;inset:auto;margin:0;max-width:calc(100vw - 16px);box-sizing:border-box;color:var(--text);
+}
+.mb-menu.mb-import-menu>button {white-space:normal;overflow-wrap:anywhere}

@@ -1,9 +1,10 @@
 import {mediaRequestAccept} from './model';
 import {MAX_PACKAGE_BYTES,MAX_PACKAGE_MEDIA_BYTES,PACKAGE_LIMIT_MESSAGE} from '../planning/assetLimits';
-import {useEffect,useRef,useState} from 'react';
+import {useEffect,useMemo,useRef,useState} from 'react';
 import {getLanguage,t,useLanguage} from '../i18n';
 import type {Block,Plan} from '../planning/model';
 import {sectionChoices,sectionGuidance,localized} from '../planning/methodology';
+import {fileDigest,lessonMedia,type LessonAsset} from './lessonMedia';
 import {assignImportMedia,ImportUploads} from './importUploads';
 import {blockWarnings,parseExchange,type Exchange,type ExchangeBlock,type MediaRequest} from './model';
 import {packageBlock,packagedFile,type PackagedBlock} from './packageMedia';
@@ -35,8 +36,8 @@ function ImportError({failure}:{failure:ImportFailure}){
 }
 
 function ImportStep({number,children}:{number:number;children:import('react').ReactNode}){return <h3 className="pp-import-step" data-import-step={number}><span>{number}</span>{children}</h3>;}
-type Props={kind:'lesson'|'exercises';plan?:Plan;initialStage?:string;onClose:()=>void;onImport:(value:Exchange,stage:string,newSectionName?:string,newSectionHomework?:boolean)=>Promise<void>};
-export function ImportDialog({kind,plan,initialStage,onClose,onImport}:Props){
+type Props={kind:'lesson'|'exercises';plan?:Plan;savedPlan?:Plan;title?:string;initialStage?:string;onClose:()=>void;onImport:(value:Exchange,stage:string,newSectionName?:string,newSectionHomework?:boolean)=>Promise<void>};
+export function ImportDialog({kind,plan,savedPlan,title,initialStage,onClose,onImport}:Props){
  const dialog=useRef<HTMLDialogElement>(null);
  const lock=useRef(false);
  const [uploads]=useState(()=>new ImportUploads());
@@ -73,12 +74,22 @@ export function ImportDialog({kind,plan,initialStage,onClose,onImport}:Props){
  const [report,setReport]=useState('');
  useEffect(()=>{dialog.current?.showModal();dialog.current?.querySelector('textarea')?.focus({preventScroll:true});},[]);
  const blocks=(value?.kind==='lesson'?value.plan.blocks:value?.blocks||[]) as ExchangeBlock[];
+ const findAsset=useMemo(()=>{
+  if(!value||kind!=='lesson'||!plan)return;
+  const current=lessonMedia(plan);
+  const saved=savedPlan&&savedPlan!==plan?lessonMedia(savedPlan):undefined;
+  return (request:MediaRequest,digest?:string)=>{
+   const match=current(request,digest);
+   return match===undefined?saved?.(request,digest):match;
+  };
+ },[value,kind,plan,savedPlan]);
  const requests=blocks.flatMap(block=>(block.mediaRequests||[]).map(request=>({block,request,key:JSON.stringify([block.id,request.id])})));
- const warningsFor=(block:ExchangeBlock)=>blockWarnings(block,getLanguage()==="ru");
- const blockFile=(key:string)=>requests.some(entry=>entry.key===key&&!!(entry.block as PackagedBlock).exchangeFiles?.[entry.request.id]);
- const missingCount=requests.filter(({key})=>!files[key]&&!blockFile(key)).length;
+ const packaged=(block:PackagedBlock,request:MediaRequest)=>!!block.exchangeFiles?.[request.id];
+ const attached=(block:PackagedBlock,request:MediaRequest)=>!!(files[JSON.stringify([block.id,request.id])]||packaged(block,request)||findAsset?.(request));
+ const warningsFor=(block:ExchangeBlock)=>blockWarnings(block,locale,request=>attached(block,request));
+ const missingCount=requests.filter(({block,request})=>!attached(block,request)).length;
  // Keep media controls visible after attaching a previously missing file, so it can be replaced.
- const showMedia=!value||requests.some(({key})=>!blockFile(key));
+ const showMedia=!value||requests.some(({block,request})=>!packaged(block,request));
  const canImport=!!value&&(kind!=='exercises'||creatingSection||!!plan?.stages.some(s=>s.id===stage))&&(!missingCount||chooseLater);
  function check(){
   prepared.current=undefined;
@@ -90,6 +101,7 @@ export function ImportDialog({kind,plan,initialStage,onClose,onImport}:Props){
   try{
    const next=parseExchange(text,locale);
    if(next.kind!==kind){setError({phase:'kind',fileKind:next.kind});return;}
+   for(const block of next.kind==='lesson'?next.plan.blocks:next.blocks)delete (block as PackagedBlock).inlineMediaOrigins;
    setValue(next);
   }catch(error){setError({phase:'validation',message:(error as Error).message});}
  }
@@ -100,7 +112,7 @@ export function ImportDialog({kind,plan,initialStage,onClose,onImport}:Props){
   }
   lock.current=true;
   setError(undefined);
-  setProgress(exchangeText('Preparing import…','Подготовка импорта…'));
+  setProgress(kind==='lesson'?t('exchange.importingLesson'):exchangeText('Preparing import…','Подготовка импорта…'));
   try{
    const withoutBytes=(blocks:Block[])=>blocks.map(block=>{
     const {exchangeFiles:_,...metadata}=block as PackagedBlock;
@@ -109,23 +121,30 @@ export function ImportDialog({kind,plan,initialStage,onClose,onImport}:Props){
    const next=prepared.current??structuredClone(value.kind==='lesson'?{...value,plan:{...value.plan,blocks:withoutBytes(value.plan.blocks)}}:{...value,blocks:withoutBytes(value.blocks)});
    const target=(next.kind==='lesson'?next.plan.blocks:next.blocks) as ExchangeBlock[];
    const used=new Set<string>();
+   const uploaded=new Map<string,LessonAsset>();
    for(const {block,request,key} of prepared.current?[]:requests){
     let file=files[key]??decoded.current.get(key);
     if(!file){file=packagedFile(block,request.id);if(file)decoded.current.set(key,file);}
-    if(!file)continue;
-    setProgress(exchangeText('Uploading ','Загрузка ')+file.name);
-    used.add(key);
     const destination=target.find(candidate=>candidate.id===block.id)! as PackagedBlock;
-    assignImportMedia(destination,request,await uploads.upload(key,file,request));
+    const digest=file&&kind==='lesson'?await fileDigest(file):undefined;
+    const uploadKey=file&&digest&&request.kind+':'+file.type+':'+digest;
+    const existing=findAsset?.(request,digest)??(uploadKey?uploaded.get(uploadKey):undefined);
+    if(existing){assignImportMedia(destination,request,file?{...existing,name:file.name,caption:request.caption||'',exchangeSource:request.source}:existing);continue;}
+    if(!file)continue;
+    setProgress(t('media.uploading')+' '+file.name);
+    used.add(key);
+    const entry={...await uploads.upload(key,file,request),exchangeDigest:digest};
+    if(uploadKey)uploaded.set(uploadKey,entry);
+    assignImportMedia(destination,request,entry);
    }
    if(!prepared.current)await uploads.discardUnused(used);
    for(const block of target)delete (block as PackagedBlock).exchangeFiles;
    prepared.current=next;
    const completed=requests.length-target.reduce((count,block)=>count+(block.mediaRequests?.length||0),0);
-   setProgress(exchangeText('Saving…','Сохранение…'));
+   setProgress(kind==='lesson'?t('exchange.importingLesson'):exchangeText('Saving…','Сохранение…'));
    uploads.beginSave();
    await onImport(next,stage,kind==='exercises'&&creatingSection?newSectionName:undefined,kind==='exercises'&&creatingSection?newSectionHomework:undefined);
-   setReport(exchangeText('Imported exercises: ','Импортировано упражнений: ')+target.length+exchangeText('. Media files skipped: ','. Пропущено файлов: ')+(requests.length-completed));
+   if(kind==='exercises'||!plan)setReport(exchangeText('Imported exercises: ','Импортировано упражнений: ')+target.length+exchangeText('. Media files skipped: ','. Пропущено файлов: ')+(requests.length-completed));
   }catch(error){setError({phase:'save',message:(error as Error).message});}
   finally{lock.current=false;setProgress('');}
  }
@@ -137,30 +156,30 @@ export function ImportDialog({kind,plan,initialStage,onClose,onImport}:Props){
   finally{lock.current=false;setProgress('');}
  }
  return <dialog ref={dialog} className="mb-dialog pp-exchange-dialog" onCancel={event=>{event.preventDefault();void cancel();}}>
-  <div className="pp-import-heading"><h2>{t(kind==='lesson'?'importAI.lesson':'importAI.exercises')}</h2><AIInstructions/></div>
+  <div className="pp-import-heading"><h2>{title??t(kind==='lesson'?'importAI.lesson':'importAI.exercises')}</h2><AIInstructions/></div>
   {!report&&<fieldset disabled={!!progress||!!prepared.current}>
    <ImportStep number={1}>{steps[0]}</ImportStep>
-   <label>{exchangeText('JSON file','Файл JSON')}<input type="file" accept=".json,application/json" onChange={async event=>{
+   <label>{t('exchange.file')}<input type="file" accept=".json,application/json" onChange={async event=>{
     const file=event.target.files?.[0];
     if(!file)return;
     setValue(undefined);setChooseLater(false);setError(undefined);
     try{if(file.size>MAX_PACKAGE_BYTES)throw Error(PACKAGE_LIMIT_MESSAGE);setText(await file.text());}catch(error){setText('');setError({phase:'read',message:(error as Error).message});}
    }}/></label>
-   <label>{exchangeText('Or paste JSON','Или вставьте JSON')}<textarea value={text} rows={5} onChange={event=>{setText(event.target.value);setValue(undefined);setChooseLater(false);setError(undefined);}}/></label>
+   <label>{t('exchange.paste')}<textarea value={text} rows={5} onChange={event=>{setText(event.target.value);setValue(undefined);setChooseLater(false);setError(undefined);}}/></label>
    <ImportStep number={2}>{steps[1]}</ImportStep>
-   <button type="button" className="pp-import-validate" onClick={check} disabled={!text.trim()}>{exchangeText('Validate','Проверить')}</button>
+   <button type="button" className="pp-import-validate" onClick={check} disabled={!text.trim()}>{steps[1]}</button>
    {error?.phase==='kind'&&<ImportError failure={error}/>}
-   {value&&<div className="pp-import-validation-result" role="status"><div className="pp-import-validated"><strong>✓ {validatedLabel}</strong><span>{exchangeText('Exercises checked: ','Проверено упражнений: ')}{blocks.length}</span></div>{missingCount>0?<span className="pp-import-missing">{missingLabel}: {missingCount}</span>:<small>{mediaReady}</small>}</div>}
+   {value&&<div className="pp-import-validation-result" role="status"><div className="pp-import-validated"><strong>✓ {validatedLabel}</strong><span>{t('exchange.checked')}: {blocks.length}</span></div>{missingCount>0?<span className="pp-import-missing">{missingLabel}: {missingCount}</span>:<small>{mediaReady}</small>}</div>}
    {value&&blocks.some(block=>warningsFor(block).length>0)&&<ul className="pp-import-warnings">{blocks.flatMap(block=>warningsFor(block).map((warning,index)=><li key={block.id+index}><strong>{block.title||block.type}</strong><span>{warning}</span></li>))}</ul>}
    {showMedia&&<>
    <ImportStep number={3}>{steps[2]}</ImportStep>
    {!value&&error?.phase!=='kind'&&<small className="pp-import-hint">{mediaHint}</small>}
-   {requests.map(({key,request})=><div key={key} className="pp-exchange-request">
-    <strong>{request.name}{(blockFile(key)&&!files[key])?exchangeText(' · Included in package',' · В пакете'):''}</strong>
+   {requests.map(({block,key,request})=><div key={key} className="pp-exchange-request">
+    <strong>{request.name}{!files[key]&&(packaged(block,request)||findAsset?.(request))?' · '+t(packaged(block,request)?'exchange.inPackage':'exchange.reusedFile'):''}</strong>
     {request.source&&<small>{Object.values(request.source).join(' · ')}</small>}
     <input aria-label={request.name} type="file" accept={mediaRequestAccept(request)} onChange={event=>{const file=event.target.files?.[0];setFiles(old=>({...old,[key]:file}));if(!file)setChooseLater(false);}}/>
    </div>)}
-   {missingCount>0&&<div className="pp-exchange-defer"><button type="button" className="pp-exchange-choose-later" aria-pressed={chooseLater} onClick={()=>setChooseLater(current=>!current)}>{chooseLater?'✓ ':''}{exchangeText("I'll choose later","Выберу позже")}</button><small>{chooseLater?exchangeText('The remaining files can be attached in the editor.','Оставшиеся файлы можно прикрепить в редакторе.'):exchangeText('Attach the remaining files or choose them later.','Прикрепите оставшиеся файлы или выберите их позже.')}</small></div>}
+   {missingCount>0&&<div className="pp-exchange-defer"><button type="button" className="pp-exchange-choose-later" aria-pressed={chooseLater} onClick={()=>setChooseLater(current=>!current)}>{chooseLater?'✓ ':''}{t('exchange.later')}</button><small>{chooseLater?t('exchange.attachLater'):t('exchange.attachHint')}</small></div>}
    </>}
    <ImportStep number={showMedia?4:3}>{steps[3]}</ImportStep>
    {kind==='exercises'&&<div className="pp-exchange-section">
@@ -183,8 +202,8 @@ export function ImportDialog({kind,plan,initialStage,onClose,onImport}:Props){
   {progress&&<p role="status">{progress}</p>}
   {report&&<p role="status">{report}</p>}
   <footer className="mb-dialog-actions">
-   <button type="button" disabled={!!progress} onClick={()=>void cancel()}>{report?exchangeText('Close','Закрыть'):exchangeText('Cancel','Отмена')}</button>
-   {!report&&<button type="button" className="primary" disabled={!canImport||!!progress} onClick={()=>void save()}>{exchangeText('Import','Импортировать')}</button>}
+   <button type="button" disabled={!!progress} onClick={()=>void cancel()}>{report?t('calendar.close'):t('common.cancel')}</button>
+   {!report&&<button type="button" className="primary" disabled={!canImport||!!progress} onClick={()=>void save()}>{steps[3]}</button>}
   </footer>
  </dialog>;
 }

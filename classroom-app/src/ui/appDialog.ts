@@ -1,3 +1,4 @@
+import {t} from '../i18n';
 // Native dialog element, styled as an app modal; never use browser confirm/alert for in-app decisions.
 export type DialogChoice={value:string;label:string;primary?:boolean};
 let active:Promise<string>|null=null;
@@ -27,9 +28,8 @@ export async function confirmAction(message:string,title=ru()?'Подтверд�
 }
 export async function showError(message:string){await appDialog(ru()?'Не удалось выполнить действие':'Something went wrong',message,[{value:'ok',label:'OK',primary:true}],'ok');}
 export function askDraftExit(){
- return appDialog(ru()?'Несохранённые изменения':'Unsaved changes',
- ru()?'Сохранить изменения в материале перед выходом? Если выйти без сохранения, изменения после последнего сохранения будут отброшены.':'Save changes to the material before leaving? Leaving without saving discards changes made since the last save.',
- [{value:'cancel',label:ru()?'Продолжить редактирование':'Keep editing'},{value:'discard',label:ru()?'Не сохранять':'Don’t save'},{value:'save',label:ru()?'Сохранить и выйти':'Save & exit',primary:true}]);
+ return appDialog(t('common.unsavedChanges'),t('builder.exitPrompt'),
+ [{value:'cancel',label:t('live.continueEditing')},{value:'discard',label:t('builder.discard')},{value:'save',label:t('builder.saveExit'),primary:true}]);
 }
 // Allows the host and the library to request a decision from the mounted Builder.
 export type DraftExitDetail={waitUntil:(decision:Promise<boolean>)=>void};

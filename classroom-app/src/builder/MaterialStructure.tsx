@@ -1,3 +1,4 @@
+import {getLanguage} from '../i18n';
 import {localizedExerciseType} from './exerciseTypeMessages';
 import {createPortal} from 'react-dom';
 import {blockWarnings} from "../exchange/model";
@@ -142,7 +143,7 @@ export function MaterialStructure({plan,active,section,collapsed,menu,onMenu,onT
  function exercise(b:Block){
   const target='exercise:'+b.id;
   const visibility=exerciseVisibility(plan,b),homework=b.scope==='homework'||!!plan.stages.find(s=>s.id===b.stage)?.homework;
-  const warnings=blockWarnings(b,document.documentElement.lang.startsWith("ru"));
+  const warnings=blockWarnings(b,getLanguage());
   return <div className={'mb-structure-exercise'+(active===b.id?' active':'')+(visibility==='hidden'?' mb-hidden-exercise':visibility==='reserve'?' mb-reserve-exercise':'')} key={b.id} data-mb-stage={b.stage} data-mb-block={b.id} data-exercise-visibility={visibility} data-drop-target={dropTarget===target?'true':undefined} data-structure-drag-id={'exercise:'+b.id}>
    <button className="mb-select-exercise" aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown" onKeyDown={e=>keyboardReorder(e,{kind:'exercise',id:b.id},b.stage)} aria-current={active===b.id?'step':undefined} title={b.title.trim()||localizedExerciseType(exerciseLabel(b))} onClick={()=>onSelect(b)}><span aria-hidden="true">{numbers.get(b.id)}.</span><span>{b.title.trim()||localizedExerciseType(exerciseLabel(b))}</span></button>
    {visibility!=='visible'&&<span className="mb-visibility-icon" data-visibility={visibility} role="img" title={(visibility==='reserve'?t('structure.visibilityReserve'):t('structure.hidden'))} aria-label={(visibility==='reserve'?t('structure.visibilityReserve'):t('structure.hidden'))}><VisibilityIcon value={visibility}/></span>}

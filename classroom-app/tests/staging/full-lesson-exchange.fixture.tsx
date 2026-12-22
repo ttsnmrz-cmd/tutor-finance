@@ -23,7 +23,7 @@ setLanguage('en');
 const root=createRoot(document.getElementById('root')!);
 let saved:Plan;
 let imports=0;
-const delay=()=>new Promise(resolve=>setTimeout(resolve,30));
+const delay=()=>new Promise(resolve=>setTimeout(resolve,80));
 function assert(value:unknown,message:string){if(!value)throw Error(message);}
 const button=(text:string)=>[...document.querySelectorAll('button')].find(item=>item.textContent?.trim()===text);
 async function fill(value:unknown){
@@ -130,6 +130,7 @@ try{
   root.render(<MaterialBuilder key={row.id} row={row} repository={repository} folderTitle="Test" onBack={()=>{}} onLegacy={()=>{}} liveSourceEdit={live} liveRecoveryScope="test-snapshot" onApplyLive={live?async draft=>{writes++;row={...draft,revision:draft.revision+1};return row;}:undefined} onNavigate={live?undefined:id=>{nav=id;}}/>);
   await delay();
   document.querySelector<HTMLButtonElement>('.mb-import-action')!.click();await delay();
+  if(!live){button('Import exercises')!.click();await delay();}
   await fill(exercisePackage);
   button('Import')!.click();await delay();
   if(live){
@@ -148,6 +149,41 @@ try{
    assert(document.querySelector('.mb-structure-exercise.active')?.getAttribute('data-mb-block')===first.id,'Builder must open first imported exercise');
    assert(nav===first.id,'normal Builder navigation must follow first imported exercise');
   }
+  root.render(null);await delay();
+ }
+ // Full import replaces only the editable draft, including a second import before Save.
+ {
+  const row:PlanRow={id:crypto.randomUUID(),teacher_id:'owner',body:{...saved!,title:'Original'},revision:7,updated_at:new Date().toISOString()};
+  const original=JSON.stringify(row);
+  const writes:Plan[]=[];
+  const repository:StudioRepository={recoveryKey:'replace-'+row.id,library:async()=>({drafts:[row],versions:[]}),savePlan:async(id,body,revision)=>{
+   assert(id===row.id&&revision===7,'Replacement must preserve ID and compare the original revision');
+   writes.push(body);
+   return {...row,body,revision:8};
+  }};
+  root.render(<MaterialBuilder key={row.id} row={row} repository={repository} folderTitle="Test" onBack={()=>{}} onLegacy={()=>{}}/>);
+  await delay();
+  async function openReplace(){
+   document.querySelector<HTMLButtonElement>('.mb-import-action')!.click();await delay();
+   button('Replace lesson from JSON')!.click();await delay();
+  }
+  await openReplace();
+  await fill(exercisePackage);
+  assert(button('Import')?.disabled,'Exercise packages cannot replace a lesson');
+  button('Cancel')!.click();await delay();
+  assert(document.querySelector<HTMLInputElement>('.mb-crumb-material-title')?.value==='Original','Cancel must preserve the open draft');
+  for(const title of ['First correction','Final correction']){
+   await openReplace();
+   await fill({...example,plan:{...example.plan,title,blocks:example.plan.blocks.map((block,i)=>i===1?{...block,reserveForLesson:true}:block)}});
+   button("I'll choose later")!.click();await delay();
+   button('Import')!.click();await delay();
+   assert(document.querySelector('.pp-app-dialog')?.textContent?.includes('Review the imported lesson'),'Review reminder missing');
+   button('OK')!.click();await delay();
+   assert(document.querySelector<HTMLInputElement>('.mb-crumb-material-title')?.value===title&&writes.length===0&&JSON.stringify(row)===original,'Import must only change the unsaved draft');
+  }
+  document.querySelector<HTMLButtonElement>('.mb-manual-save')!.click();await delay();
+  assert(writes.length===1&&writes[0].title==='Final correction'&&writes[0].blocks.length===example.plan.blocks.length,'Save must persist only the latest full lesson');
+  assert(writes[0].blocks[1].reserveForLesson&&writes[0].stages.some(s=>s.homework),'Reserve and homework must survive');
   root.render(null);await delay();
  }
  const image='data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
