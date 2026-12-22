@@ -1,4 +1,4 @@
-import {useEffect,useLayoutEffect,useRef,useState} from 'react';
+import {createContext,useContext,useEffect,useLayoutEffect,useRef,useState} from 'react';
 import {dateLocale,t} from '../i18n';
 import {appDialog} from '../ui/appDialog';
 import {positionActionsMenu} from './positionActionsMenu';
@@ -38,37 +38,55 @@ function failure(error:unknown){
  return (error as {code?:string})?.code==='PT409'?t('trash.conflict'):t('trash.failed');
 }
 
+type Feedback = {item:TrashItem;undo:()=>void} | {restored:true} | null;
+
+// Nested lists share the library's one inline notice. Standalone game panels
+// keep their own notice when opened outside Materials.
+function useTrashFeedback(){
+ const [feedback,setFeedback]=useState<Feedback>(null);
+ const [dialogOpen,setDialogOpen]=useState(false);
+ const waitingForClose=dialogOpen&&feedback&&'restored' in feedback;
+ useEffect(()=>{
+  if(!feedback||waitingForClose)return;
+  const timer=window.setTimeout(()=>setFeedback(null),'item' in feedback?9000:3000);
+  return ()=>window.clearTimeout(timer);
+ },[feedback,waitingForClose]);
+ const notice=feedback&&<div className="ml-trash-notice" role="status" aria-atomic="true">
+  {'item' in feedback?<><span>{t('trash.moved')}</span>
+   <button type="button" onClick={feedback.undo}>{t('trash.undo')}</button>
+  </>:t('trash.restored')}
+ </div>;
+ return {notice,setFeedback,setDialogOpen};
+}
+export const TrashFeedback=createContext<ReturnType<typeof useTrashFeedback>|null>(null);
+
 export function useTrashMove(kind:TrashKind,refresh:()=>void){
- const [undo,setUndo]=useState<TrashItem|null>(null);
+ const library=useContext(TrashFeedback);
+ const local=useTrashFeedback();
+ const {setFeedback}=library??local;
  useTrashChange(kind,(id,restored,purged)=>{
-  if(restored||purged)setUndo(old=>old?.id===id?null:old);
+  if(restored||purged)setFeedback(old=>old&&'item' in old&&old.item.kind===kind&&old.item.id===id?null:old);
   if(!purged)refresh();
  });
  const [busy,setBusy]=useState(false);
  const [error,setError]=useState('');
- useEffect(()=>{
-  if(!undo)return;
-  const timer=window.setTimeout(()=>setUndo(null),9000);
-  return ()=>window.clearTimeout(timer);
- },[undo]);
  async function run(id:string,item?:TrashItem){
-  setBusy(true);setError('');setUndo(null);
+  setBusy(true);setError('');setFeedback(null);
   try{
    if(item){
     await restoreTrash(item);
+    setFeedback({restored:true});
     changed({kind,id,restored:true});
    }else{
     const moved=await moveToTrash(kind,id);
-    setUndo(moved);
+    setFeedback({item:moved,undo:()=>void run(id,moved)});
     changed({kind,id,restored:false,expiresAt:moved.expires_at});
    }
   }catch(e){setError(failure(e));refresh();}
   finally{setBusy(false);}
  }
- const notice=error?<p role="alert">{error}</p>:undo?<div className="ml-link-notice ml-trash-notice" role="status">
-  {t('trash.moved')} <button type="button" disabled={busy} onClick={()=>void run(undo.id,undo)}>{t('trash.undo')}</button>
- </div>:null;
- return {busy,notice,move:(id:string)=>void run(id)};
+ const notice=error?<p role="alert">{error}</p>:local.notice;
+ return {busy,notice,feedback:local,move:(id:string)=>void run(id)};
 }
 
 function typeLabel(kind:TrashKind){
@@ -118,7 +136,7 @@ function TrashActions({busy,item,onPurge}:{busy:boolean;item:TrashItem;onPurge:(
  </div>;
 }
 
-export function TrashButton(){
+export function TrashButton({feedback}:{feedback:ReturnType<typeof useTrashFeedback>}){
  const ref=useRef<HTMLDialogElement>(null);
  const [items,setItems]=useState<TrashItem[]|null>(null);
  const [busy,setBusy]=useState(false);
@@ -177,8 +195,10 @@ export function TrashButton(){
     setExpiry(0);
     if(!purge)ref.current?.close();
    }
-   setShowToast(!ref.current?.open);
-   setMessage(purge?t('trash.purged'):t('trash.restored'));
+   if(purge){
+    setShowToast(!ref.current?.open);
+    setMessage(t('trash.purged'));
+   }else feedback.setFeedback({restored:true});
    changed({kind:item.kind,id:item.id,restored:!purge,purged:purge});
   }catch(e){
    setShowToast(!ref.current?.open);
@@ -191,14 +211,14 @@ export function TrashButton(){
  return <>
   {expiry>0&&<div className="ml-library-actions ml-trash-footer">
    <button type="button" className="ml-trash-icon" aria-label={t('trash.title')} title={t('trash.title')} aria-haspopup="dialog" disabled={busy}
-    onClick={()=>{setItems(null);setMessage('');ref.current?.showModal();void load();}}>
+    onClick={()=>{setItems(null);setMessage('');ref.current?.showModal();feedback.setDialogOpen(true);void load();}}>
     <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
      <path d="M3 6h18M9 6V3h6v3M5 6l1 14a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1l1-14M10 10v7m4-7v7"/>
     </svg>
    </button>
   </div>}
   {message&&showToast&&<div role="status" className="ml-link-notice ml-trash-result">{message}</div>}
-  <dialog ref={ref} className="mb-dialog ml-trash" aria-labelledby="ml-trash-title" aria-busy={busy}
+  <dialog ref={ref} onClose={()=>feedback.setDialogOpen(false)} className="mb-dialog ml-trash" aria-labelledby="ml-trash-title" aria-busy={busy}
    onKeyDown={event=>event.stopPropagation()}>
    <div className="mb-dialog-heading"><h2 id="ml-trash-title">{t('trash.title')}</h2>
     <button type="button" aria-label={t('calendar.close')} onClick={()=>ref.current?.close()}>×</button></div>

@@ -53,8 +53,31 @@ async function click(selector){
 }
 try{
  const mobile=innerWidth<600;
- setLanguage(mobile?'ru':'en');
- document.documentElement.dataset.theme=mobile?'dark':'light';
+ const params=new URLSearchParams(location.search);
+ const lang=params.get('lang')||(mobile?'ru':'en');
+ setLanguage(lang);
+ document.documentElement.dataset.theme=params.get('theme')||(mobile?'dark':'light');
+ const [moved,undo,restored,deadline]={
+  ru:['Материал перемещён в корзину','Отменить','Материал восстановлен','Автоудаление'],
+  en:['Material moved to trash','Undo','Material restored','Auto-delete'],
+  pl:['Materiał przeniesiono do kosza','Cofnij','Przywrócono materiał','Automatyczne usunięcie']
+ }[lang];
+ function checkBanner(afterRestore){
+  const banner=get('.ml-trash-notice');
+  check(banner&&document.querySelectorAll('.ml-trash-notice').length===1,'Expected a single notice');
+  check(!get('.ml-trash[open] [role=status]'),'Success duplicated inside open dialog');
+  const button=banner.querySelector('button');
+  if(afterRestore)check(!button&&banner.textContent===restored,'Wrong restored state');
+  else check(button?.textContent===undo&&banner.querySelector('span').textContent===moved,'Wrong move state');
+  const rect=banner.getBoundingClientRect();
+  check(rect.left>=0&&rect.right<=innerWidth,'Notice overflow');
+  if(get('.ml-library-browse')){
+   const list=get('.ml-list-panel').getBoundingClientRect();
+   const search=get('.ml-controls').getBoundingClientRect();
+   check(rect.top>=search.bottom-1&&rect.bottom<=list.top+1,'Notice overlaps controls or list');
+   check(Math.abs(rect.left+rect.right-list.left-list.right)<3,'Notice not centered');
+  }
+ }
  createRoot(get('#target')).render(React.createElement(MaterialsLibraryPreview,{user,onOld:()=>{}}));
  await wait(()=>get('.ml-dots'),'Missing lesson');
  check(!reads&&!get('.ml-trash-icon'),'Empty trash must have no icon or list requests');
@@ -67,12 +90,14 @@ try{
   const move=async()=>{
    if(index===1)await click('.ml-dots');
    await click(selector+' .ml-trash-danger');
-   await wait(()=>trash.has(kind)&&get('.ml-trash-notice')&&!get(selector+' .ml-trash-danger'),'Move failed '+kind);
+   await wait(()=>trash.has(kind)&&get('.ml-trash-notice button')&&!get(selector+' .ml-trash-danger'),'Move failed '+kind);
+   checkBanner(false);
   };
   await move();
   if(index===1){
    await click('.ml-trash-notice button');
-   await wait(()=>get('.ml-dots'),'Undo failed');
+   await wait(()=>get('.ml-dots')&&get('.ml-trash-notice')&&!get('.ml-trash-notice button'),'Undo failed');
+   checkBanner(true);
    await move();
   }
   await wait(()=>get('.ml-trash-footer .ml-trash-icon'),'Footer missing');
@@ -85,13 +110,14 @@ try{
   check(reads===Math.min(index,4),'Unexpected list requests');
   await click('.ml-trash-controls button');
   if(index===1){
-   await wait(()=>get('.ml-trash[open] [role=status]')&&document.querySelectorAll('.ml-trash-row').length===1,'Dialog must stay open');
+   await wait(()=>get('.ml-trash[open]')&&get('.ml-trash-notice')?.textContent===restored&&document.querySelectorAll('.ml-trash-row').length===1,'Dialog must stay open');
+   checkBanner(true);
    check(get('.ml-trash-row strong').textContent==='Animals'&&get('.ml-trash-info'),'Wrong remaining row');
-   check(get('.ml-trash-row time').textContent.includes(mobile?'Автоудаление':'Auto-delete'),'Missing deadline');
+   check(get('.ml-trash-row time').textContent.includes(deadline),'Missing deadline');
    await click('.ml-trash-controls button');
   }
-  await wait(()=>!trash.size&&!get('.ml-trash[open]')&&!get('.ml-trash-icon')&&get('.ml-trash-result'),'Restore failed '+kind);
-  check(get('.ml-trash-result').textContent===(mobile?'Материал восстановлен':'Material restored'),'Restore notification');
+  await wait(()=>!trash.size&&!get('.ml-trash[open]')&&!get('.ml-trash-icon')&&get('.ml-trash-notice'),'Restore failed '+kind);
+  checkBanner(true);
   await wait(()=>get(index===1?'.ml-dots':selector+' .ml-trash-danger'),'Restored row missing '+kind);
   if(index===5){
    await move();

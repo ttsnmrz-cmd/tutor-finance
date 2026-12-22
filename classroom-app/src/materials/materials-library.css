@@ -630,7 +630,22 @@ body:has([data-pp-app-loader]) .ml-restore-loading{visibility:hidden;}
 }
 
 .ml-preview .ml-trash-footer{justify-content:flex-end;margin:10px 0 0;}
-.ml-preview .ml-trash-notice{pointer-events:auto;display:flex;align-items:center;gap:10px;}
+.ml-preview .ml-trash-notice{
+ display:flex;align-items:center;justify-content:center;gap:6px 12px;flex-wrap:wrap;
+ width:fit-content;max-width:100%;margin:0 auto 10px;padding:8px 14px;box-sizing:border-box;
+ border-radius:var(--pp-control-radius,9px);background:#EDE8F4;color:var(--ink);
+ font-size:14px;line-height:1.35;text-align:center;overflow-wrap:anywhere;
+}
+.ml-preview .ml-trash-notice button{
+ display:inline-flex;align-items:center;justify-content:center;min-height:32px;
+ padding:5px 13px;border:0;border-radius:var(--pp-control-radius,9px);
+ font:inherit;font-weight:600;cursor:pointer;background:#4E2A84!important;color:#fff!important;
+}
+.ml-preview .ml-trash-notice button:hover{background:#3D2169!important;}
+.ml-preview .ml-trash-notice button:focus-visible{outline:2px solid var(--purple);outline-offset:2px;}
+:root[data-theme="dark"] .ml-preview .ml-trash-notice{background:var(--soft);color:var(--ink);}
+:root[data-theme="dark"] .ml-preview .ml-trash-notice button{background:#66449a!important;}
+:root[data-theme="dark"] .ml-preview .ml-trash-notice button:hover{background:#7854ad!important;}
 .ml-preview dialog.ml-trash{box-sizing:border-box;width:min(660px,calc(100vw - 26px));}
 .ml-preview .ml-trash .mb-dialog-heading button,.ml-preview .ml-trash-controls button:not(.ml-trash-danger){background:transparent;border:none;color:var(--ink);font:inherit;cursor:pointer;border-radius:var(--pp-control-radius,9px);min-height:34px;}
 .ml-preview .ml-trash .ml-trash-controls>button{color:var(--purple);font-weight:600;padding:4px 8px;}
@@ -649,4 +664,3 @@ body:has([data-pp-app-loader]) .ml-restore-loading{visibility:hidden;}
  .ml-preview .ml-trash-row>div:first-child{flex-basis:100%;}
 }
 :root[data-theme="dark"] .ml-preview button.ml-trash-danger{color:#ffb4b8!important;}
-.ml-preview:has(.ml-trash[open]) .ml-trash-notice{display:none;}
