@@ -213,7 +213,9 @@ try{
  check(!host.querySelector('.mb-preview-breadcrumb'),'duplicate Preview breadcrumb visible');
  check(host.querySelector('.pp-lesson-heading h1')?.textContent==='Airport','lesson title missing');
  check(host.querySelector('.pp-lesson-header-actions .mb-preview-back'),'Builder must be in title row');
- host.querySelector('.mb-preview-footer button.mb-student-next').click();
+ const bars=host.querySelectorAll('.mb-student-card>.mb-lesson-navigation');
+ check(bars.length===2&&[...bars].every(bar=>bar.getBoundingClientRect().height>0),'Teacher needs visible navigation above and below the exercise');
+ bars[1].querySelector('button.mb-student-next').click();
  await waitFor(()=>nav()?.exercise==='ex2'&&host.querySelector('[data-preview-element="ex2"]'),'preview next recorded');
  await back();await waitFor(()=>host.querySelector('[data-preview-element="ex1"]'),'Back restores preview exercise');
  await back();await waitFor(()=>row()?.dataset.mbBlock==='ex1','Back restores builder');

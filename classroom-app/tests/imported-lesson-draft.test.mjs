@@ -1,0 +1,97 @@
+import {readFileSync} from 'node:fs';
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {DraftController,recoverNewImport} from '../src/builder/draftController.ts';
+import {importedPlan,parseExchange} from '../src/exchange/model.ts';
+
+const raw=readFileSync(new URL('../../docs/profiprofit-exchange-v1.fixture.json',import.meta.url),'utf8');
+const lesson=title=>({...importedPlan(parseExchange(raw).plan),title});
+function fixture(revision=0){
+ const copies=new Map();
+ const storage={
+  setItem:(key,value)=>copies.set(key,value),getItem:key=>copies.get(key)??null,removeItem:key=>copies.delete(key)
+ };
+ const row={id:'lesson',teacher_id:'owner',section_id:'folder',revision,body:lesson('Original'),updated_at:'2026-12-22'};
+ const writes=[];
+ let saved=revision?structuredClone(row):null;
+ const repo={
+  recoveryKey:'owner',
+  async loadMaterial(id){assert.equal(id,row.id);return saved;},
+  async createDraft(title,folder,body,id){
+   assert.equal(title,body.title);assert.equal(folder,row.section_id);assert.equal(id,row.id);
+   if(saved)return saved;
+   writes.push(['create',id]);
+   return saved={...row,body,revision:1};
+  },
+  async savePlan(id,body,revision){
+   if(!saved||saved.revision!==revision)throw Error('Conflict');
+   writes.push(['update',id,revision]);
+   return saved={...saved,body,revision:revision+1};
+  }
+ };
+ return {row,repo,writes,storage,controller:new DraftController(row,repo,storage)};
+}
+
+test('repeated full imports remain local through reload, then create once and advance the same row',async()=>{
+ const {controller,row,repo,writes,storage}=fixture();
+ assert.equal(controller.savedBody,undefined);
+ assert.ok(controller.dirty&&controller.isNew&&controller.awaitingImportSave);
+ controller.importLesson(lesson('Revised'));
+ controller.update({...controller.snapshot().body,title:'Final'});
+ controller.dispose();
+ assert.deepEqual(writes,[]);
+ assert.equal(recoverNewImport({...repo,recoveryKey:'other'},row.id,'other',storage),null);
+ const restored=recoverNewImport(repo,row.id,row.teacher_id,storage);
+ assert.equal(restored.section_id,row.section_id);
+ assert.equal(restored.body.title,'Final');
+ const editor=new DraftController(restored,repo,storage);
+ assert.ok(editor.awaitingImportSave);
+ assert.deepEqual(await Promise.all([editor.flush(),editor.flush()]),[true,true]);
+ assert.equal(editor.savedBody.title,'Final');
+ assert.ok(!editor.dirty&&!editor.isNew&&!editor.awaitingImportSave);
+ assert.equal(recoverNewImport(repo,row.id,row.teacher_id,storage),null);
+ editor.importLesson(lesson('One more revision'));
+ assert.ok(await editor.flush());
+ assert.deepEqual(writes,[['create',row.id],['update',row.id,1]]);
+});
+
+test('discard after import never inserts or changes a lesson',async()=>{
+ for(const revision of [0,4]){
+  const {row,repo,storage,controller,writes}=fixture(revision);
+  controller.importLesson(lesson('Cancel'));
+  const restored=new DraftController(revision?row:recoverNewImport(repo,row.id,row.teacher_id,storage),repo,storage);
+  assert.ok(restored.awaitingImportSave);
+  await restored.discardUnsaved();
+  assert.ok(!restored.dirty&&!restored.awaitingImportSave);
+  assert.equal(storage.getItem(restored.recoveryKey),null);
+  if(revision)assert.deepEqual(restored.snapshot().body,row.body);
+  assert.deepEqual(writes,[]);
+ }
+});
+
+test('failed first insert remains retryable, and a lost success response does not duplicate it',async()=>{
+ const {controller,repo,writes,row}=fixture();
+ const create=repo.createDraft;
+ repo.createDraft=async()=>{throw Error('Offline');};
+ assert.equal(await controller.flush(),false);
+ assert.ok(controller.dirty&&controller.awaitingImportSave&&!controller.snapshot().conflict);
+ repo.createDraft=async(...args)=>{await create(...args);throw Error('Lost response');};
+ assert.ok(await controller.flush());
+ assert.deepEqual(writes,[['create',row.id]]);
+ assert.ok(!controller.dirty&&!controller.isNew);
+});
+
+test('concurrent changes are never acknowledged as this import or overwritten',async()=>{
+ for(const revision of [0,4]){
+  const {controller,repo,row,writes}=fixture(revision);
+  controller.importLesson(lesson('Unsaved'));
+  const other=lesson('Other tab');
+  if(revision)await repo.savePlan(row.id,other,revision);
+  else await repo.createDraft(other.title,row.section_id,other,row.id);
+  assert.equal(await controller.flush(),false);
+  assert.ok(controller.snapshot().conflict&&controller.awaitingImportSave&&controller.dirty);
+  assert.equal(controller.snapshot().body.title,'Unsaved');
+  assert.equal((await repo.loadMaterial(row.id)).body.title,'Other tab');
+  assert.equal(writes.length,1);
+ }
+});

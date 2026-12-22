@@ -1,11 +1,12 @@
+import type {RequestOrigin} from './lessonMedia';
 import {MAX_PACKAGE_MEDIA_BYTES,PACKAGE_LIMIT_MESSAGE} from '../planning/assetLimits';
 import {classroomImageUrl, type GalleryImage} from '../builder/galleryStorage';
 import {mediaUrl, type MediaEntry} from '../builder/mediaStorage';
 import {repairLinkedMediaRequests,type ExchangeBlock,type MediaRequest} from './model';
 
 export type PackagedFile={name:string;mime:string;base64:string};
-type Sourced={exchangeSource?:MediaRequest['source']};
-type MediaBlock=ExchangeBlock&{inlineMediaSources?:Record<string,MediaRequest['source']>;labelImage?:GalleryImage&Sourced;galleryImages?:(GalleryImage&Sourced)[];mediaFiles?:(MediaEntry&Sourced)[]};
+type Sourced=RequestOrigin&{exchangeSource?:MediaRequest['source']};
+type MediaBlock=ExchangeBlock&{inlineMediaOrigins?:Record<string,RequestOrigin>;inlineMediaSources?:Record<string,MediaRequest['source']>;labelImage?:GalleryImage&Sourced;galleryImages?:(GalleryImage&Sourced)[];mediaFiles?:(MediaEntry&Sourced)[]};
 export type PackagedBlock=MediaBlock&{exchangeFiles?:Record<string,PackagedFile>};
 
 export async function packageBlock(input:MediaBlock,scope:string,budget:{remaining:number;includeFiles?:boolean}={remaining:MAX_PACKAGE_MEDIA_BYTES}):Promise<PackagedBlock>{
@@ -68,7 +69,7 @@ export async function packageBlock(input:MediaBlock,scope:string,budget:{remaini
     const id=node.dataset.mecImage||'';
     const storagePath=node.dataset.storagePath;
     if(requests.some(request=>request.target==='inline'&&request.id===id))continue;
-    const key=storagePath||id;
+    const key=JSON.stringify([storagePath,id]); // Separate inline slots may share the same stored bytes.
     let requestId=images.get(key);
     if(!requestId){
      const name=node.dataset.alt||'Inline image';
@@ -82,6 +83,7 @@ export async function packageBlock(input:MediaBlock,scope:string,budget:{remaini
   }
  }
  delete result.inlineMediaSources;
+ delete result.inlineMediaOrigins;
  if(requests.length)result.mediaRequests=requests;
  if(Object.keys(files).length)result.exchangeFiles=files;
  return result;

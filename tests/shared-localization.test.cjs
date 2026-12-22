@@ -177,11 +177,17 @@ test('materials and builder system controls use shared message IDs, not authored
     "common.title",
     "common.cancel"
   ],
+  "classroom-app/src/builder/LessonImportMenu.tsx": [
+    "builder.draft",
+    "builder.ready",
+    "materials.status",
+    "exchange.import",
+    "exchange.replaceLesson",
+    "importAI.exercises"
+  ],
   "classroom-app/src/builder/MaterialBuilder.tsx": [
     "builder.couldNotSave",
     "settings.title",
-    "builder.draft",
-    "builder.ready",
     "materials.breadcrumbs",
     "builder.title",
     "builder.materialTitle",

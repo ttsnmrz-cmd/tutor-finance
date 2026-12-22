@@ -55,7 +55,9 @@ try{
  }
  check(folder.getClientRects().length&&path.textContent.includes(plan.stages[0].name)&&path.textContent.includes(plan.cefr),'lesson path unavailable');
  if(innerWidth<=700)pathToggle.click();
- check(document.querySelectorAll('#activity>.mb-lesson-navigation').length===1,'duplicate exercise navigation');
+ const bars=[...document.querySelectorAll('#activity>.mb-lesson-navigation')];
+ check(bars.length===2&&bars[0].matches(':first-child')&&bars[1].matches(':last-child'),'expected navigation above and below the exercise');
+ check(bars.every(bar=>bar.offsetHeight>0&&bar.querySelectorAll('.mb-navigation-arrow').length===2&&bar.querySelector('[aria-current=step]')),'navigation controls missing');
  const bounds=()=>{const r=panel.getBoundingClientRect();for(const el of panel.querySelectorAll('button,h1,.mb-preview-timer')){if(!el.getClientRects().length)continue;const b=el.getBoundingClientRect();check(b.left>=r.left-2&&b.right<=r.right+2,'horizontal overflow: '+el.className)}};
  await document.fonts.ready;
  const heading=panel.querySelector('.pp-lesson-heading').getBoundingClientRect();

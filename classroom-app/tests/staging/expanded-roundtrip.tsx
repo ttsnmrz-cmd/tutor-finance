@@ -98,7 +98,7 @@ export async function expandedRoundTrip(){
   progress('import');
   let plan=await load(expanded);
   check(plan.blocks.length===47,'Expanded import lost blocks');
-  check(files.size===8,'Expected eight real packaged image uploads');
+  check(files.size===2,'Eight image slots share the same PNG and GIF. Upload each file once.');
   check(!JSON.stringify(plan).includes('"exchangeFiles"'),'Package bytes entered saved lesson');
   const inline=byTitle(plan,'inline-media');
   check((inline as PackagedBlock).mediaRequests?.length===0,'Inline attachments not consumed');

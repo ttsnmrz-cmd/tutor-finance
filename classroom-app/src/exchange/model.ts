@@ -194,6 +194,7 @@ export function parseExchange(text:string,locale:ExchangeLocale='en'):Exchange{
   validateBlocks(input.blocks,locale,input.kind);
  }else if(input.kind==='lesson'){
   const plan=requireFields(input.plan,'plan',['title','cefr','age','framework','vocabulary','grammar','outcomes'],['objectives','stages','blocks'],['duration']);
+  if(plan.topicTags!==undefined&&(!Array.isArray(plan.topicTags)||plan.topicTags.some(tag=>typeof tag!=='string')))throw Error('Invalid lesson metadata');
   if(plan.readiness!==undefined&&(plan.readiness!=='draft'&&plan.readiness!=='ready')||plan.source!==undefined&&typeof plan.source!=='string')throw Error('Invalid lesson metadata');
   if(plan.schemaVersion!==1||!String(plan.title).trim()||!['PPP','TTT','TBL','Guided Discovery','Custom'].includes(String(plan.framework)))throw Error('Invalid lesson version, title or framework');
   const stages=plan.stages as Plan['stages'],objectives=plan.objectives as Plan['objectives'];
@@ -211,42 +212,42 @@ export function parseExchange(text:string,locale:ExchangeLocale='en'):Exchange{
  return input as Exchange;
 }
 
-export function blockWarnings(block:ExchangeBlock,ru=false):string[]{
- const label=(en:string,translated:string)=>ru?translated:en;
+export function blockWarnings(block:ExchangeBlock,locale:ExchangeLocale|boolean=false,attached?:(request:MediaRequest)=>boolean):string[]{
+ const messages=sharedMessages[typeof locale==='boolean'?(locale?'ru':'en'):locale];
  const kind=builderType(block);
- const warnings=(repairLinkedMediaRequests(block).mediaRequests||[]).map(request=>label('Missing media: ','Нет медиафайла: ')+[request.name,...Object.values(request.source||{})].join(' · '));
- if(isGame(block)&&!validConfig(gameConfig(block)))warnings.push(label('Complete the Bingo word set','Заполните набор слов Bingo'));
+ const warnings=(repairLinkedMediaRequests(block).mediaRequests||[]).filter(request=>!attached?.(request)).map(request=>messages['exchange.warning.missingMedia'] + ': '+[request.name,...Object.values(request.source||{})].join(' · '));
+ if(isGame(block)&&!validConfig(gameConfig(block)))warnings.push(messages['exchange.warning.bingo']);
  if(kind==='matching'&&block.matchingPictures&&block.items.some(item=>{
   const entry=(item as typeof item&{editorFormatting?:Record<string,{plain:string;html:string}>}).editorFormatting?.expected;
   return !entry||entry.plain!==item.expected||!entry.html.includes('data-mec-image=');
- }))warnings.push(label('Missing matching picture','Не хватает картинки для пары'));
+ }))warnings.push(messages['exchange.warning.matchingImage']);
  const missing=block.items.some(item=>!item.expected?.trim());
  if((['matching','typed_gap','gaps','letters','columns'].includes(kind)&&(!block.items.length||missing))
   ||kind==='true_false'&&(!block.items.length||block.items.some(item=>!/^(true|false)$/i.test(item.expected?.trim()||'')))
-  ||(kind==='multiple_choice'||kind==='inline_choice')&&(!block.items.length||block.items.some(item=>!answerIndices(item as ChoiceItem).length)))warnings.push(label('Missing answer key','Нет правильного ответа'));
+  ||(kind==='multiple_choice'||kind==='inline_choice')&&(!block.items.length||block.items.some(item=>!answerIndices(item as ChoiceItem).length)))warnings.push(messages['exchange.warning.answerKey']);
  const extended=block as Block&{columns?:{id:string;title:string}[];labelZones?:{answer:string}[];mediaLinks?:unknown[];externalMedia?:unknown[];mediaFiles?:unknown[];labelImage?:unknown;galleryImages?:unknown[];vocabularyWords?:{word:string}[];editorFormatting?:{content?:{plain:string;html:string}}};
  const choices=block.items as (ChoiceItem&{inlineChoiceId?:string})[];
- if(['multiple_choice','inline_choice'].includes(kind)&&choices.some(item=>(item.options?.length||0)<2||item.options?.some(option=>!option.trim())||(item.choiceAnswerIndices??(item.choiceAnswerIndex===undefined?[]:[item.choiceAnswerIndex])).some(index=>index>=(item.options?.length||0))))warnings.push(label('Invalid options or answer index','Некорректные варианты или индекс ответа'));
+ if(['multiple_choice','inline_choice'].includes(kind)&&choices.some(item=>(item.options?.length||0)<2||item.options?.some(option=>!option.trim())||(item.choiceAnswerIndices??(item.choiceAnswerIndex===undefined?[]:[item.choiceAnswerIndex])).some(index=>index>=(item.options?.length||0))))warnings.push(messages['exchange.warning.answerIndex']);
  if(kind==='inline_choice'){
   const markers=[...block.content.matchAll(/⟦choice:([a-f0-9-]+)⟧/g)].map(match=>match[1]);
   const formatted=extended.editorFormatting?.content;
   const rendered=formatted?.plain===block.content?[...formatted.html.matchAll(/⟦choice:([a-f0-9-]+)⟧/g)].map(match=>match[1]):markers;
-  if(markers.join()!==rendered.join()||markers.length!==choices.length||new Set(markers).size!==markers.length||choices.some(item=>!item.inlineChoiceId||!markers.includes(item.inlineChoiceId)))warnings.push(label('Inline choice markers do not match the items','Маркеры выбора не соответствуют вариантам'));
+  if(markers.join()!==rendered.join()||markers.length!==choices.length||new Set(markers).size!==markers.length||choices.some(item=>!item.inlineChoiceId||!markers.includes(item.inlineChoiceId)))warnings.push(messages['exchange.warning.choiceMarkers']);
  }
- if((kind==='gaps'||kind==='typed_gap')&&block.items.some(item=>item.options?.length&&!item.options.includes(item.expected||'')))warnings.push(label('A gap answer is missing from its options','Ответ для пропуска отсутствует среди вариантов'));
- if(kind==='matching'&&block.items.some(item=>!item.prompt.trim())||kind==='true_false'&&block.items.some(item=>!item.prompt.trim())||kind==='ranking'&&(block.items.length<2||block.items.some(item=>!item.prompt.trim())))warnings.push(label('Exercise items are incomplete','Не все элементы упражнения заполнены'));
- if(kind==='sentence'&&(!block.items.length||block.items.some(item=>!(item as {sentenceTiles?:{parts:string[]}[]}).sentenceTiles?.length)))warnings.push(label('Sentence tiles are missing','Нет частей предложений'));
- if(['text','writing','questions'].includes(kind)&&!block.content.trim()&&!block.instructions.trim()&&!extended.editorFormatting?.content?.html)warnings.push(label('Exercise text is missing','Нет текста задания'));
- if(kind==='vocabulary_list'&&!extended.vocabularyWords?.some(word=>word.word.trim()))warnings.push(label('Vocabulary list is empty','Список слов пуст'));
- if(kind==='gallery'&&!extended.galleryImages?.length&&!block.mediaRequests?.some(request=>request.target==='gallery'))warnings.push(label('Gallery is empty','Галерея пуста'));
- if(kind==='video'&&!extended.mediaLinks?.length&&!extended.externalMedia?.length&&!extended.mediaFiles?.length&&!block.content.trim()&&!block.mediaRequests?.some(request=>request.target==='media'))warnings.push(label('Media source is missing','Нет источника медиа'));
- if((kind==='columns'||kind==='free_columns')&&((extended.columns?.length||0)<2||extended.columns?.some(column=>!column.title.trim())||!block.items.length||block.items.some(item=>!item.prompt.trim())))warnings.push(label('Columns or sorting items are incomplete','Заполните колонки и элементы сортировки'));
- if((kind==='image_gap'||kind==='image_labeling')&&extended.labelZones?.some(zone=>!zone.answer.trim()))warnings.push(label('An image zone has no answer','У зоны изображения нет ответа'));
+ if((kind==='gaps'||kind==='typed_gap')&&block.items.some(item=>item.options?.length&&!item.options.includes(item.expected||'')))warnings.push(messages['exchange.warning.gapAnswer']);
+ if(kind==='matching'&&block.items.some(item=>!item.prompt.trim())||kind==='true_false'&&block.items.some(item=>!item.prompt.trim())||kind==='ranking'&&(block.items.length<2||block.items.some(item=>!item.prompt.trim())))warnings.push(messages['exchange.warning.items']);
+ if(kind==='sentence'&&(!block.items.length||block.items.some(item=>!(item as {sentenceTiles?:{parts:string[]}[]}).sentenceTiles?.length)))warnings.push(messages['exchange.warning.tiles']);
+ if(['text','writing','questions'].includes(kind)&&!block.content.trim()&&!block.instructions.trim()&&!extended.editorFormatting?.content?.html)warnings.push(messages['exchange.warning.text']);
+ if(kind==='vocabulary_list'&&!extended.vocabularyWords?.some(word=>word.word.trim()))warnings.push(messages['exchange.warning.vocabulary']);
+ if(kind==='gallery'&&!extended.galleryImages?.length&&!block.mediaRequests?.some(request=>request.target==='gallery'))warnings.push(messages['exchange.warning.gallery']);
+ if(kind==='video'&&!extended.mediaLinks?.length&&!extended.externalMedia?.length&&!extended.mediaFiles?.length&&!block.content.trim()&&!block.mediaRequests?.some(request=>request.target==='media'))warnings.push(messages['exchange.warning.mediaSource']);
+ if((kind==='columns'||kind==='free_columns')&&((extended.columns?.length||0)<2||extended.columns?.some(column=>!column.title.trim())||!block.items.length||block.items.some(item=>!item.prompt.trim())))warnings.push(messages['exchange.warning.columns']);
+ if((kind==='image_gap'||kind==='image_labeling')&&extended.labelZones?.some(zone=>!zone.answer.trim()))warnings.push(messages['exchange.warning.zoneAnswer']);
  const columns=(block as Block&{columns?:{id:string}[]}).columns||[];
- if(kind==='columns'&&block.items.some(item=>item.expected&&!columns.some(column=>column.id===item.expected)))warnings.push(label('Answer refers to an unknown column','Ответ ссылается на отсутствующую колонку'));
- if(kind==='typed_gap'&&(block.content.match(/_{2,}/g)||[]).length!==block.items.length)warnings.push(label('Gap count does not match the answer count','Число пропусков и ответов различается'));
- if(['image_labeling','image_gap'].includes(kind)&&!(block as Block&{labelZones?:unknown[]}).labelZones?.length)warnings.push(label('Image zones are missing','Нет зон на изображении'));
- if(block.labelPendingAnswers?.length)warnings.push(label('Answers without zones: ','Ответы без зон: ')+block.labelPendingAnswers.join(', '));
+ if(kind==='columns'&&block.items.some(item=>item.expected&&!columns.some(column=>column.id===item.expected)))warnings.push(messages['exchange.warning.unknownColumn']);
+ if(kind==='typed_gap'&&(block.content.match(/_{2,}/g)||[]).length!==block.items.length)warnings.push(messages['exchange.warning.gapCount']);
+ if(['image_labeling','image_gap'].includes(kind)&&!(block as Block&{labelZones?:unknown[]}).labelZones?.length)warnings.push(messages['exchange.warning.imageZones']);
+ if(block.labelPendingAnswers?.length)warnings.push(messages['exchange.warning.unplacedAnswers'] + ': '+block.labelPendingAnswers.join(', '));
  return warnings;
 }
 
