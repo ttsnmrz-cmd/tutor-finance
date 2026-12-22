@@ -8,7 +8,8 @@ const host='ffwhgvhdrsbyqcxtwris.supabase.co',url='https://'+host;
 const local='http://127.0.0.1:8775';
 const report={checks:[],http:{},sockets:{},frames:{},failures:0};
 const compare=process.argv.includes('--revision-416');
-const pilot=compare&&process.argv.includes('--hints');
+const shared=process.argv.includes('--compat-384');
+const pilot=shared||compare&&process.argv.includes('--hints');
 const idle=process.argv.includes('--idle-416');
 const verify=process.argv.includes('--verify-416');
 let phase='setup',browser,server,start,measured;
@@ -246,7 +247,46 @@ try{
   assert.equal(metrics.sent,pilot?4:0);
   report.checks.push('idle','answers','Check','F5','offline','reconnect');
  }
- if(compare)await compareRevision();
+ if(shared){
+  phase='shared hydration';
+  const views=[t,s];
+  report.shared={reads:0,conditional:0,writes:0,checks:0,legacy:0,hints:0};
+  const counts=report.shared;
+  for(const v of views){
+   await v.page.locator('.mb-shared-sync').first().waitFor({state:'attached'});
+   v.page.on('request',req=>{
+    if(req.method()!=='POST'||!req.url().startsWith(url+'/rest/v1/rpc/'))return;
+    const name=req.url().split('/').pop();
+    if(name==='pp384_read_transport'){
+     counts.reads++;
+     if(req.postDataJSON()?.p_if_revision)counts.conditional++;
+    }
+    if(name==='pp384_send_transport')counts.writes++;
+    if(name==='pp384_publish_presentation')counts.checks++;
+    if(name==='save_snapshot_progress')counts.legacy++;
+    if(name==='platform_live_dispatch'&&req.postDataJSON()?.p_payload?.revisionChanged)counts.hints++;
+   });
+  }
+  phase='shared concurrent edits';
+  await Promise.all([edit(t,0,'drink'),edit(s,1,'tea')]);
+  const answers=async v=>{
+   await expectAnswer(v,0,'drink');
+   await expectAnswer(v,1,'tea');
+  };
+  await Promise.all(views.map(answers));
+  phase='shared Check';
+  await t.page.locator('.mb-inline-check button.primary').click();
+  const graded=v=>until(async()=>await v.page.locator('.mb-typed-answer[data-result="correct"]').count()===2);
+  await Promise.all(views.map(graded));
+  phase='shared reload';
+  await Promise.all(views.map(v=>v.page.reload({waitUntil:'domcontentloaded'})));
+  await Promise.all(views.map(answers));
+  await Promise.all(views.map(graded));
+  phase='shared transport isolation';
+  await until(()=>counts.conditional>0);
+  assert(counts.writes>=2&&counts.checks>0&&!counts.legacy&&!counts.hints&&!report.failures);
+  report.checks.push('shared edits','shared Check','shared F5','no legacy writes or hints');
+ }else if(compare)await compareRevision();
  else if(process.argv.includes('--loss-416'))await loss();
  else if(idle){
   phase='idle';
