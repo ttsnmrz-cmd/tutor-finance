@@ -1,0 +1,97 @@
+<!doctype html><html lang="en" data-theme="light"><meta charset="utf-8">
+<title>Lesson marks on inline answers</title>
+<div class="mb-builder mb-student-preview"><div id="activity" class="mb-student-card"><div class="mb-student-body">
+ <section data-preview-element="tags" id="tags"></section>
+ <section data-preview-element="other" id="other">Other exercise</section>
+</div></div></div>
+<div id="popup"></div><output id="result">PENDING</output>
+<script type="module">
+import React from 'react';
+import {createRoot} from 'react-dom/client';
+import {flushSync} from 'react-dom';
+import {InlineChoicePreview} from '../../src/builder/InlineChoiceExercise.tsx';
+import {PreviewSelectionActions} from '../../src/builder/PreviewWorkspaceTools.tsx';
+import {formatPatch} from '../../src/builder/textFormatting.tsx';
+import {token} from '../../src/builder/inlineChoiceBulk.ts';
+import {mountTextMarker} from '../../src/blocks/pointer-engine.js';
+import '../../src/builder/builder.css';
+import '../../src/builder/preview-shared.css';
+const tags=document.querySelector('#tags'),result=document.querySelector('#result');
+const check=(value,msg)=>{if(!value)throw Error(msg)};
+const lines=[
+ "You don't have to pay for the safari transfer separately, ",
+ 'The cruise itinerary includes two shore excursions, ',
+ "I'm supposed to allow time for acclimatisation, ",
+ "They haven't released the hold on my card yet, ",
+ "We mustn't skip the decompression stop, ",
+ 'He booked a cabin with a balcony, ',
+ "Let's check the weather window before setting off, "
+];
+const items=lines.map((_,i)=>({inlineChoiceId:crypto.randomUUID(),prompt:'yes',expected:'yes',options:i===2?["aren't I","isn't it","am I not"]:['do you','have you',"don't you"],choiceAnswerIndex:0}));
+const rows=lines.map((line,i)=>line+token(items[i].inlineChoiceId)+'?');
+const content=rows.join('\n'),html='<ol>'+rows.map(r=>'<li>'+r+'</li>').join('')+'</ol>';
+const block={id:'tags',type:'text',choiceMode:'inline',content,items,...formatPatch({},'content',content,html)};
+const lesson=createRoot(tags),api=mountTextMarker();
+const render=teacherHints=>flushSync(()=>lesson.render(React.createElement(InlineChoicePreview,{block,teacherHints})));
+render(true);api.setActivity('tags');
+const popup=createRoot(document.querySelector('#popup'));
+flushSync(()=>popup.render(React.createElement(PreviewSelectionActions,{marker:{current:api}})));
+const tick=()=>new Promise(resolve=>setTimeout(resolve,80));
+const paint=kind=>[...CSS.highlights.get('pp-temporary-'+kind)||[]].map(String).join('');
+async function mark(range,index,reverse=false){
+ const s=getSelection();
+ if(reverse)s.setBaseAndExtent(range.endContainer,range.endOffset,range.startContainer,range.startOffset);
+ else{s.removeAllRanges();s.addRange(range)}
+ await tick();
+ const button=document.querySelectorAll('.mb-mark-actions button')[index];
+ check(button,'no tools for '+s.toString().length+' characters');
+ button.click();await tick();
+ check(s.isCollapsed,'mark was rejected');
+}
+try{
+ await tick();
+ const list=tags.querySelectorAll('li');
+ check(list.length===7,'list did not render');
+ const group=list[2].querySelector('.mb-inline-group');
+ const one=document.createRange();one.setStart(list[2].firstChild,0);one.setEndBefore(group);
+ await mark(one,0);
+ check(paint('text')===lines[2],'list item boundary');
+ const many=document.createRange();many.setStart(list[0].firstChild,10);many.setEnd(list[6].firstChild,26);
+ await mark(many,1,true);
+ const full=paint('underline');
+ check(full.length>300&&full.includes("aren't I")&&full.endsWith(lines[6].slice(0,26)),'missing inline text');
+ check(!tags.querySelector('[aria-pressed=true]'),'selection changed answers');
+ const changes=api.values();
+ render(false);api.setRole('student');api.apply(changes,true);
+ check(paint('underline')===full&&paint('text')===lines[2],'student without hints got different marks');
+ api.setRole('teacher');
+ const option=group.querySelector('button'),inside=document.createRange();inside.selectNodeContents(option);
+ await mark(inside,2);
+ check(!paint('underline')&&paint('text')===lines[2],'eraser affected another mark');
+ await mark(inside,0);
+ check(paint('text').includes(option.textContent),'option-only mark');
+ getSelection().addRange(inside);
+ option.dispatchEvent(new MouseEvent('click',{bubbles:true,detail:1}));await tick();
+ check(option.getAttribute('aria-pressed')==='false','drag selected an answer');
+ getSelection().removeAllRanges();
+ option.click();await tick();
+ check(option.getAttribute('aria-pressed')==='true'&&paint('text').includes(option.textContent),'normal answer click');
+ const other=document.querySelector('#other');
+ other.innerHTML='<table><tr><td>First <b>word</b></td><td><input value="answer"><textarea>draft</textarea><select><option>choice</option></select><button>Check</button><span class="mb-teacher-answer-hint">secret</span>second</td></tr></table>';
+ const across=document.createRange();across.selectNodeContents(other);
+ await mark(across,1);
+ check(paint('underline')==='First wordsecond','field or hint leaked into shared text');
+ const hidden=document.createRange();
+ for(const node of other.querySelectorAll('button,textarea,select,.mb-teacher-answer-hint')){
+  hidden.selectNodeContents(node);check(!api.highlightRange(hidden),'private or interactive text marked');
+ }
+ const mixed=document.createRange();mixed.setStart(list[0].firstChild,1);mixed.setEnd(other,1);
+ check(!api.highlightRange(mixed),'cross-exercise selection accepted');
+ other.textContent='x'.repeat(601);
+ const limit=document.createRange();limit.selectNodeContents(other.firstChild);
+ check(!api.highlightRange(limit),'oversized mark accepted');
+ limit.setEnd(other.firstChild,600);check(api.highlightRange(limit),'valid maximum rejected');
+ other.dataset.previewReserve='true';check(!api.highlightRange(limit),'reserve marked');
+ result.textContent='PASS inline choices, reverse list selection, shared marks and eraser';
+}catch(e){result.textContent='FAIL '+e.message;console.error(e)}
+</script></html>
