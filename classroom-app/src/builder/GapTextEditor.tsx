@@ -1,3 +1,4 @@
+import {compactTypedGaps} from './typedGapLayout';
 import {AuthorHelp} from './AuthorHelp';
 import {trimEditorTail} from './trimEditorTail';
 import {formatEditorSafely,formattingInProgress,handleListLevelKey} from './safeEditorFormatting';
@@ -30,16 +31,26 @@ export function GapTextEditor({block,onChange,hideFormatting=false}:{block:Block
   el.replaceChildren();items.current.clear();if(html)el.innerHTML=sanitizeHtml(html);else el.textContent=block.content;
   const walker=document.createTreeWalker(el,NodeFilter.SHOW_TEXT),nodes:Text[]=[];let n;while(n=walker.nextNode())nodes.push(n as Text);let index=0;
   nodes.forEach(node=>{const parts=(node.textContent||'').split(/_{2,}/g);if(parts.length<2)return;const fragment=document.createDocumentFragment();parts.forEach((part,i)=>{if(i){const id=crypto.randomUUID(),item=block.items[index++];items.current.set(id,item||{prompt:'',expected:''});fragment.append(gap(id,item?.expected||'____',item));}fragment.append(document.createTextNode(part));});node.replaceWith(fragment);});
+  if(isTypedGap(block)){
+   const compact=compactTypedGaps(block.content,block.items);
+   el.querySelectorAll<HTMLElement>('[data-gap]').forEach((chip,i)=>chip.toggleAttribute('data-word-part',compact[i]));
+  }
   range.current=null;setSelection(false);setActive(null);
  },[key]);
  function gap(id:string,word:string,item?:Item){const span=document.createElement('span');span.dataset.gap=id;span.contentEditable='false';span.className='mb-authored-gap';const rich=!isTypedGap(block)&&item?formatOf(item,'bank',word):undefined;if(rich)span.innerHTML=sanitizeChoiceLabelHtml(rich);else span.textContent=word;span.setAttribute('role','button');span.tabIndex=0;span.setAttribute('aria-label',ui('Gap')+': '+word);return span;}
  useTableResize(root,()=>commit());
  function commit(keepPopup=false){const el=root.current;if(!el)return;const ordered:Item[]=[];
+  const chips:HTMLElement[]=[];
   // Include raw underscores pasted or typed into the editor, in DOM order.
   // They remain editable until the teacher assigns an answer or reopens the editor.
-  function collect(node:Node){if(node instanceof HTMLElement&&node.dataset.gap){const item=items.current.get(node.dataset.gap);if(item)ordered.push({...item});return;}if(node.nodeType===Node.TEXT_NODE){for(const _ of (node.textContent||'').match(/_{2,}/g)||[])ordered.push({prompt:'',expected:''});return;}if(node instanceof HTMLElement&&(node.dataset.mecImage||node.dataset.answerField))return;node.childNodes.forEach(collect);}
+  function collect(node:Node){if(node instanceof HTMLElement&&node.dataset.gap){const item=items.current.get(node.dataset.gap);if(item){chips[ordered.length]=node;ordered.push({...item});}return;}if(node.nodeType===Node.TEXT_NODE){for(const _ of (node.textContent||'').match(/_{2,}/g)||[])ordered.push({prompt:'',expected:''});return;}if(node instanceof HTMLElement&&(node.dataset.mecImage||node.dataset.answerField))return;node.childNodes.forEach(collect);}
   el.childNodes.forEach(collect);
-  const content=editableText(el),html=storedHtml(el);signature.current=JSON.stringify([content,ordered,html]);onChange({...block,...formatPatch(block,'content',content,html),content,items:ordered});if(!keepPopup){setSelection(false);setActive(null);}
+  const content=editableText(el),html=storedHtml(el);
+  if(isTypedGap(block)){
+   const compact=compactTypedGaps(content,ordered);
+   chips.forEach((chip,i)=>chip.toggleAttribute('data-word-part',compact[i]??false));
+  }
+  signature.current=JSON.stringify([content,ordered,html]);onChange({...block,...formatPatch(block,'content',content,html),content,items:ordered});if(!keepPopup){setSelection(false);setActive(null);}
  }
  // Chromium can delete a neighboring non-editable gap together with a line break.
  function safeDelete(event:Event,backward:boolean){const el=root.current,sel=getSelection();if(!el||!sel?.rangeCount)return;const caret=sel.getRangeAt(0);if(!caret.collapsed||!el.contains(caret.startContainer))return;
