@@ -1361,6 +1361,9 @@ html[data-theme="dark"] .mb-builder.mb-student-preview>.mb-preview-top[data-comp
 html[data-theme] #teacher-app #classroom-materials-root .mb-builder.mb-student-preview[data-sticky-lesson-tools="true"]>.mb-preview-top[data-compact-lesson-header]{
  min-height:0!important;padding-block:5px!important;
 }
+html[data-theme="dark"] #teacher-app .mb-preview-top[data-compact-lesson-header] .mb-teacher-prompts-popover{
+ background:#302a3b!important;color:#f0edf5!important;border-color:#51475f!important;
+}
 @media(min-width:900px){
  .mb-preview-top[data-compact-lesson-header] .mb-teacher-prompts-popover{left:auto!important;right:0;}
 }
