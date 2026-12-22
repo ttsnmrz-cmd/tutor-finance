@@ -57,7 +57,7 @@ export function exerciseLabel(b:Block):string{
  if(isImageGap(b))return 'Image Gap Fill';
  if(isImageLabeling(b))return 'Image Labeling';
  if(isGallery(b))return 'Image / Gallery';
- if(isTypedGap(b))return 'Type the Missing Word';
+ if(isTypedGap(b))return 'Type in gaps';
  if(isLetters(b))return 'Build a Word';
  if(isSentence(b))return 'Build a Sentence';
  if(isColumns(b))return 'Sort into Columns';

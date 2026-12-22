@@ -8,7 +8,7 @@ export const exerciseTypeMessageIds:Readonly<Record<string,SharedMessageId>>={
   "Inline Choice": "exerciseType.inlineChoice",
   "Sort into Columns": "exerciseType.columns",
   "Build a Sentence": "exerciseType.sentence",
-  "Type the Missing Word": "exerciseType.typedGap",
+  "Type in gaps": "exerciseType.typedGap",
   "Build a Word": "exerciseType.letters",
   "Media / YouTube": "exerciseType.video",
   "Image / Gallery": "exerciseType.gallery",

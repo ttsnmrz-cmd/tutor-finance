@@ -98,7 +98,7 @@ export const ru:Record<string,string>={
  "Image storage is full or unavailable. No images were added.":"Хранилище заполнено или недоступно. Картинки не добавлены.",
  "This image is not available in this browser.":"Эта картинка недоступна в этом браузере.",
  "Close other preview tabs and try again.":"Закройте другие вкладки Preview и повторите попытку.",
- "Type the Missing Word":"Вписать слово в пропуск",
+ "Type in gaps":"Заполнить пропуски",
  "Build a Word":"Составь слово из букв",
  "Word to build":"Слово для сборки",
  "Hint (optional)":"Подсказка (необязательно)",
