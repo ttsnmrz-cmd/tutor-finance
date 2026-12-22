@@ -1495,7 +1495,7 @@ html[data-theme] #teacher-app:has(#teacher-header .pp-material-mode) #classroom-
  padding:0!important;margin:0!important;border:0!important;background:transparent!important;box-shadow:none!important;
  font:inherit!important;color:inherit!important;text-overflow:ellipsis;
 }
-.pp-lesson-header input.mb-crumb-material-title:focus-visible{outline:2px solid var(--purple);outline-offset:-2px;}
+
 html[data-theme] #teacher-app:has(#teacher-header .pp-material-mode) #classroom-materials-root .pp-lesson-header>:is(.mb-builder-actions,.mb-preview-tools-row){
  align-items:center!important;justify-content:flex-end!important;flex:0 1 auto!important;min-height:40px!important;
 }

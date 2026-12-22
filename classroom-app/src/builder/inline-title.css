@@ -1,0 +1,23 @@
+.mb-builder label.mb-inline-title{
+ margin:0;font:inherit;cursor:text;
+ position:relative;display:block;min-width:0;width:100%;padding-right:20px;box-sizing:border-box;
+}
+.mb-builder-crumb-path>.mb-inline-title{flex:1}
+.mb-builder .mb-editor-heading h2 .mb-inline-title{font-size:17px;line-height:1.2;font-weight:700}
+.mb-builder.mb-authoring .mb-inline-title>input{
+ display:block;width:100%!important;min-width:0!important;box-sizing:border-box;
+ margin:0!important;padding:0!important;font:inherit!important;color:inherit!important;
+ background:transparent!important;box-shadow:none!important;border:0!important;border-radius:0!important;
+ outline:none!important;text-overflow:ellipsis;
+}
+.mb-inline-title:focus-within::after{
+ content:"";position:absolute;inset:auto 20px 0 0;height:1px;background:var(--pp-control-focus-ring,var(--purple,#7953a6));
+}
+.mb-builder .mb-inline-title>input:focus{text-overflow:clip!important}
+.mb-inline-title .mb-title-hint{
+ position:absolute;inset:0;display:flex;align-items:center;gap:6px;pointer-events:none;
+ color:var(--pp-control-focus-ring,var(--purple,#7953a6));visibility:hidden;
+}
+.mb-title-hint>span{white-space:pre;overflow:hidden;visibility:hidden}
+.mb-title-hint>svg{flex:none}
+.mb-inline-title:hover:not(:focus-within) .mb-title-hint>svg{visibility:visible}

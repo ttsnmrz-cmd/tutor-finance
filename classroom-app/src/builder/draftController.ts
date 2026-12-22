@@ -63,6 +63,15 @@ export class DraftController{
   this.importPending=true;
   this.update(body);
  }
+ // Escape restores the original title through the normal recovery path.
+ // Clear pending state only if there are no other edits or pending writes.
+ reconcileTitleCancel=()=>{
+  if(this.flight||this.importPending||this.state.status!=='pending'||this.state.error||
+     !sameBody(this.state.body,this.savedRow.body))return;
+  try{this.storage.removeItem(this.recoveryKey);}catch{return;}
+  this.savedSequence=this.sequence;
+  this.notify({status:'saved',recovered:false});
+ };
  get dirty(){return this.sequence!==this.savedSequence;}
  get hasRecovery(){return this.recoverySafe;}
  checkpoint=()=>{if(this.dirty)this.recover();};

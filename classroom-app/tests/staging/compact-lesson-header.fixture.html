@@ -38,6 +38,34 @@ try{
   const title=panel.querySelector('h1'),{x,y,height}=title.getBoundingClientRect();
   return JSON.stringify([rect(header),rect(panel),x,y,height,title.title,panel.querySelector('.pp-lesson-breadcrumb').textContent]);
  };
+ const titles=document.querySelectorAll('.mb-inline-title input');
+ check(titles.length===2,'lesson and exercise headings');
+ const setValue=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set;
+ for(const input of titles){
+  const before=input.value,wasSaved=document.querySelector('.mb-manual-save').disabled;
+  const layout=()=>[input.getBoundingClientRect().x,input.getBoundingClientRect().y,input.offsetHeight,getComputedStyle(input).font,getComputedStyle(input).padding].join('/');
+  const initialLayout=layout();
+  const edit=async(value,key)=>{
+   input.focus();
+   check(layout()===initialLayout,'title moved on focus '+initialLayout+' vs '+layout());
+   const line=getComputedStyle(input.parentElement,'::after');
+   check(line.height==='1px'&&line.backgroundColor!=='rgba(0, 0, 0, 0)'&&getComputedStyle(input).outlineStyle==='none','title focus style');
+   setValue.call(input,value);input.dispatchEvent(new Event('input',{bubbles:true}));
+   await sleep(20);
+   check(input.value===value,'typing failed '+input.value);
+   check(document.querySelector('.mb-manual-save').getBoundingClientRect().right<=innerWidth+1,'save overflow');
+   input.dispatchEvent(new KeyboardEvent('keydown',{key,bubbles:true}));
+   await sleep(20);
+   check(document.activeElement!==input,'still editing title');
+  };
+  await edit('M'.repeat(160),'Escape');
+  check(input.value===before&&document.querySelector('.mb-manual-save').disabled===wasSaved,'cancel left edits '+before+' vs '+input.value+' saved '+wasSaved+' '+document.querySelector('.mb-manual-save').disabled);
+  await edit('Updated','Enter');
+  check(input.value==='Updated','title not committed');
+  await edit(before,'Enter');
+  await edit('Temporary','Escape');
+  check(input.value===before&&document.querySelector('.mb-manual-save').disabled,'cancel on original title');
+ }
  const initial=geometry();
  preview.click();
  const panel=await until(()=>document.querySelector('[data-compact-lesson-header="false"]'));const title=panel.querySelector('h1'),toggle=panel.querySelector('.pp-lesson-collapse'),tools=panel.querySelector('.mb-preview-tools-row'),hints=tools.querySelector('.mb-teacher-hints-toggle input');const builder=await switchButton('.mb-preview-back');
