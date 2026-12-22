@@ -1,6 +1,6 @@
 import {useDragFeedback} from './dragFeedback';
 import {localizedExerciseType} from './exerciseTypeMessages';
-import {guardedClassroomChannel} from '../live/guardedChannel';
+import {guardedClassroomChannel,type RevisionHints} from '../live/guardedChannel';
 import {appDialog,confirmAction} from '../ui/appDialog';
 import type {ReactNode} from 'react';
 import {createPortal} from 'react-dom';
@@ -27,7 +27,7 @@ import {isImageGap,isVocabularyList,isMultipleChoice,isInlineChoice,isColumns,is
 import {MatchingPreview} from './MatchingExercise';
 import {LiveAnswerContext,LiveAnswerBlock,useLiveAnswer,useAnswerIntent,useCheckedUnit} from './liveAnswers';
 import {writeWithCheckFeedback} from './checkFeedback';
-import {useCallback,useEffect,useLayoutEffect,useRef,useState} from 'react';
+import {useCallback,useEffect,useLayoutEffect,useMemo,useRef,useState} from 'react';
 import type {Block,Plan} from '../planning/model';
 import {PreviewControls,PreviewNotes,PreviewSelectionActions} from './PreviewWorkspaceTools';
 import {flushLiveNotes} from './liveNoteSaving';
@@ -262,6 +262,9 @@ function ExercisePreviewSession({plan,selected,onBack,onEditSource,onNavigate,on
  const [hydrated,setHydrated]=useState(false);
  const [localDraftAvailable,setLocalDraftAvailable]=useState(false);
  const [retryLoad,setRetryLoad]=useState(0);
+ // Only the isolated Vite runner supplies this define. Legacy snapshots keep their normal polling cadence.
+ const hints=useMemo<RevisionHints|undefined>(()=>import.meta.env.DEV&&import.meta.env.PP384_HINTS===true
+  ?{connected:false}:undefined,[liveSessionId,snapshotId,studentId,studentMode]);
  const transport=useRef<ReturnType<typeof createSnapshotProgress>|ReturnType<typeof createSharedSnapshotProgress>|null>(null);
  const sharedTransport=useRef<ReturnType<typeof createSharedSnapshotProgress>|null>(null);
  const [sharedMode,setSharedMode]=useState(false),[checkedBlocks,setCheckedBlocks]=useState<ReadonlySet<string>>(new Set()),[checkUnavailable,setCheckUnavailable]=useState(false);
@@ -377,7 +380,10 @@ function ExercisePreviewSession({plan,selected,onBack,onEditSource,onNavigate,on
   void legacy.load().then(async saved=>{if(!alive)return;
    if(!snapshotReadOnly&&!legacy.isCompleted()&&legacy.protocol()){
     if(legacy.protocol()!=='shared-answers-v1')throw Error('Unsupported shared answer protocol');
-    const next=createSharedSnapshotProgress(supabase,scope,onStatus,localStorage,onRebase,onCompleted,blocks=>{if(alive)setCheckedBlocks(blocks);},()=>{if(alive)setCheckUnavailable(true);});
+    const next=createSharedSnapshotProgress(supabase,scope,onStatus,localStorage,onRebase,onCompleted,blocks=>{if(alive)setCheckedBlocks(blocks);},()=>{if(alive)setCheckUnavailable(true);},hints?()=>{
+     if(!alive||!hints.connected||sharedTransport.current!==next||next.isCompleted())return;
+     void navChannel.current?.send({type:'broadcast',event:'lesson-navigation',payload:{type:'live-answer',revisionChanged:true}});
+    }:undefined);
     client=next;sharedTransport.current=next;transport.current=next;setSharedMode(true);
     saved=await next.load();if(!alive)return;
    }else setProgressStatus('saved');
@@ -400,6 +406,9 @@ function ExercisePreviewSession({plan,selected,onBack,onEditSource,onNavigate,on
   let alive=true;
   let running=false;
   let catchUp=false;
+  let hinted=false;
+  const pilot=sharedTransport.current?hints:undefined;
+  const interval=()=>pilot?.connected?4000:1500;
   let timer:ReturnType<typeof setTimeout>;
   const canPoll=()=>alive&&!document.hidden&&navigator.onLine!==false;
   const schedule=(delay:number)=>{
@@ -411,7 +420,14 @@ function ExercisePreviewSession({plan,selected,onBack,onEditSource,onNavigate,on
    catchUp=canPoll();
    if(catchUp&&!running)schedule(0);
   };
+  // A hint only schedules the ordinary authenticated refresh. It carries no state.
+  if(pilot)pilot.read=()=>{
+   if(!alive||!canPoll()||hinted||catchUp)return;
+   hinted=true;
+   schedule(0);
+  };
   const poll=async()=>{
+   hinted=false;
    if(!canPoll())return;
    running=true;
    const recovering=catchUp;
@@ -431,15 +447,16 @@ function ExercisePreviewSession({plan,selected,onBack,onEditSource,onNavigate,on
     lastState.current=JSON.stringify(state);
     setRemoteAnswers(state.answers);setPassedSteps(state.passed);
    }catch{/* Local save status remains authoritative; retry polling. */}
-   finally{running=false;schedule(catchUp?0:1500);}
+   finally{running=false;schedule(catchUp||hinted?0:interval());}
   };
   document.addEventListener('visibilitychange',wake);
   window.addEventListener('online',wake);
   window.addEventListener('offline',wake);
-  schedule(1500);
+  schedule(interval());
   return()=>{
    alive=false;
    clearTimeout(timer);
+   if(pilot)pilot.read=undefined;
    document.removeEventListener('visibilitychange',wake);
    window.removeEventListener('online',wake);
    window.removeEventListener('offline',wake);
@@ -590,7 +607,7 @@ function ExercisePreviewSession({plan,selected,onBack,onEditSource,onNavigate,on
    void navChannel.current.send({type:'broadcast',event:'lesson-navigation',payload:{type:'teacher-position',exerciseId:id,force:true,snapshotId,reserveReveal:true}});
   }else{revealBring.current=null;void navChannel.current.send({type:'broadcast',event:'lesson-navigation',payload:{type:'teacher-position',exerciseId:id,force:true,snapshotId}});}
  }
- useEffect(()=>{if(!liveSessionId||snapshotReadOnly||(snapshotMode&&!hydrated))return;const channel=guardedClassroomChannel(liveSessionId,'lesson-navigation',studentMode,studentId);navChannel.current=channel;let connected=false;lastPresence.current=null;setStudentPresent(false);setRemoteBingoReady([]);setRemoteFillerBingoReady(null);const publishPosition=(requestFiller=false)=>{if(connected&&currentExercise.current)void channel.send({type:'broadcast',event:'lesson-navigation',payload:{type:'student-position',exerciseId:currentExercise.current,snapshotId,studentId,bingoReadyIds:[...localBingoReady.current],fillerBingoReadyRound:localFillerBingoReady.current,requestFiller}});};channel.on('broadcast',{event:'lesson-navigation'},({payload})=>{if(!payload)return;if(typeof payload.type==='string'&&payload.type.startsWith('planned-game-')){receiveGame(payload);return;}if(snapshotMode&&payload.snapshotId&&payload.snapshotId!==snapshotId)return;if(studentMode&&payload.type==='request-student-position'){publishPosition();return;}if(!snapshotMode&&payload.type==='reset-exercise'&&typeof payload.id==='string'&&typeof payload.epoch==='string'){setRemoteAnswers(old=>({...Object.fromEntries(Object.entries(old).filter(([k])=>!k.startsWith(payload.id+':'))),[payload.id+':reset-epoch']:payload.epoch}));return;}if(!snapshotMode&&payload.type==='live-answer'&&typeof payload.key==='string'){setRemoteAnswers(old=>writeWithCheckFeedback(old,payload.key,payload.value));return;}if(studentMode&&!studentFinishRequest.current&&payload.type==='teacher-position'&&typeof payload.exerciseId==='string'&&payload.force!==false){pendingRevealPosition.current=null;const next=stepsRef.current.findIndex(group=>group.some(b=>b.id===payload.exerciseId));if(next>=0){setFillerOpen(false);setIndex(next);}else if(snapshotMode&&payload.snapshotId===snapshotId&&payload.reserveReveal===true){pendingRevealPosition.current={id:payload.exerciseId,expires:Date.now()+15000};}}else if(studentMode&&payload.type==='filler'&&acceptsGameSender(payload,true,studentId)){setFillerState(payload.state||initialFillerState);setFillerOpen(!!payload.open);}else if(!studentMode&&payload.type==='bingo-turn'&&acceptsGameSender(payload,false,studentId)){if(fillerSync.current.open)setFillerState(old=>applyFillerBingoTurn(old,payload.state?.bingo));}else if(!studentMode&&payload.type==='memory-turn'&&payload.state?.kind==='puzzle'){
+ useEffect(()=>{if(!liveSessionId||snapshotReadOnly||(snapshotMode&&!hydrated))return;const channel=guardedClassroomChannel(liveSessionId,'lesson-navigation',studentMode,studentId,sharedTransport.current?hints:undefined);navChannel.current=channel;let connected=false;lastPresence.current=null;setStudentPresent(false);setRemoteBingoReady([]);setRemoteFillerBingoReady(null);const publishPosition=(requestFiller=false)=>{if(connected&&currentExercise.current)void channel.send({type:'broadcast',event:'lesson-navigation',payload:{type:'student-position',exerciseId:currentExercise.current,snapshotId,studentId,bingoReadyIds:[...localBingoReady.current],fillerBingoReadyRound:localFillerBingoReady.current,requestFiller}});};channel.on('broadcast',{event:'lesson-navigation'},({payload})=>{if(!payload)return;if(typeof payload.type==='string'&&payload.type.startsWith('planned-game-')){receiveGame(payload);return;}if(snapshotMode&&payload.snapshotId&&payload.snapshotId!==snapshotId)return;if(studentMode&&payload.type==='request-student-position'){publishPosition();return;}if(!snapshotMode&&payload.type==='reset-exercise'&&typeof payload.id==='string'&&typeof payload.epoch==='string'){setRemoteAnswers(old=>({...Object.fromEntries(Object.entries(old).filter(([k])=>!k.startsWith(payload.id+':'))),[payload.id+':reset-epoch']:payload.epoch}));return;}if(!snapshotMode&&payload.type==='live-answer'&&typeof payload.key==='string'){setRemoteAnswers(old=>writeWithCheckFeedback(old,payload.key,payload.value));return;}if(studentMode&&!studentFinishRequest.current&&payload.type==='teacher-position'&&typeof payload.exerciseId==='string'&&payload.force!==false){pendingRevealPosition.current=null;const next=stepsRef.current.findIndex(group=>group.some(b=>b.id===payload.exerciseId));if(next>=0){setFillerOpen(false);setIndex(next);}else if(snapshotMode&&payload.snapshotId===snapshotId&&payload.reserveReveal===true){pendingRevealPosition.current={id:payload.exerciseId,expires:Date.now()+15000};}}else if(studentMode&&payload.type==='filler'&&acceptsGameSender(payload,true,studentId)){setFillerState(payload.state||initialFillerState);setFillerOpen(!!payload.open);}else if(!studentMode&&payload.type==='bingo-turn'&&acceptsGameSender(payload,false,studentId)){if(fillerSync.current.open)setFillerState(old=>applyFillerBingoTurn(old,payload.state?.bingo));}else if(!studentMode&&payload.type==='memory-turn'&&payload.state?.kind==='puzzle'){
     if(fillerSync.current.open&&acceptsGameSender(payload,false,studentId)){
      setFillerState(old=>old.kind==='puzzle'&&old.puzzle?{...old,puzzle:puzzleTurn(old.puzzle,payload.state.puzzle)}:old);
     }

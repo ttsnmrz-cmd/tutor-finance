@@ -8,8 +8,8 @@ type Scope={sessionId:string;snapshotId:string;studentId:string;accessToken?:str
 type Status='saving'|'saved'|'error'|'conflict';
 export function createSharedSnapshotProgress(supabase:Pick<SupabaseClient,'rpc'>,scope:Scope,
  onStatus:(s:Status)=>void,storage:Storage,onRebase:(state:ProgressState)=>void,onCompleted:()=>void,
- onChecks:(blocks:ReadonlySet<string>)=>void,onCheckUnavailable:()=>void){
- const writer=crypto.randomUUID(),rpc=createSharedAnswerRpc(supabase,scope,writer);
+ onChecks:(blocks:ReadonlySet<string>)=>void,onCheckUnavailable:()=>void,onCommitted?:()=>void){
+ const writer=crypto.randomUUID(),rpc=createSharedAnswerRpc(supabase,scope,writer,onCommitted);
  const journal=createAnswerJournal(storage,{...scope,role:scope.accessToken?'student':'teacher'});
  let done=false,closed=false,mediaGeneration=0;
  let mediaTail=Promise.resolve();

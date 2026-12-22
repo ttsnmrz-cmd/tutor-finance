@@ -60,3 +60,25 @@ test('failed or disconnected read cannot restore a live permit',async()=>{
  await assert.rejects(failure.api.read(),/offline/);
  assert.equal(failure.credentialForNewEdit(1),undefined);
 });
+
+test('revision hints require a new confirmed write and carry no state',async()=>{
+ const events=[];
+ let response;
+ const rpc=createSharedAnswerRpc({rpc:async()=>response},scope,writer,(...args)=>events.push(args));
+ const accepted={operationId:op(1).id,revision:2,operationRevision:2,outcome:'accepted',duplicate:false,state};
+ response={error:{code:'42501'}};
+ await assert.rejects(rpc.api.send(op(1)));
+ for(const patch of [{duplicate:true},{outcome:'superseded'},{operationRevision:1},{completed:true}]){
+  response={data:{...accepted,...patch}};
+  await rpc.api.send(op(1));
+ }
+ assert.deepEqual(events,[]);
+ response={data:accepted};
+ await rpc.api.send(op(1));
+ await rpc.api.send(op(1));
+ await rpc.publishPresentation(2,uuid(9),'gap','check');
+ assert.deepEqual(events,[[]]);
+ response={data:{revision:3}};
+ await rpc.publishPresentation(2,uuid(9),'gap','check');
+ assert.deepEqual(events,[[],[]]);
+});

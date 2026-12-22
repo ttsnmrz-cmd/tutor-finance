@@ -3,12 +3,15 @@ import {supabase} from '../supabase';
 type LiveEvent='lesson-navigation'|'finish-sync'|'pointer-sync';
 type Listener=(message:{payload:any})=>void;
 
-export function guardedClassroomChannel(sessionId:string,event:LiveEvent,studentMode:boolean,target?:string){
+export type RevisionHints={connected:boolean; read?:()=>void};
+
+export function guardedClassroomChannel(sessionId:string,event:LiveEvent,studentMode:boolean,target?:string,hints?:RevisionHints){
  const token=studentMode?new URLSearchParams(location.search).get('token'):null;
  let channel:ReturnType<typeof supabase.channel>|null=null;
  let listener:Listener|undefined;
  let closed=false;
  let lastTransientSend=-Infinity;
+ const recent=hints?new Set<string>():null;
  let receive=Promise.resolve();
  let send=Promise.resolve<string>('ok');
  let retry:ReturnType<typeof setTimeout>|undefined,delay=500,connected=false;
@@ -34,12 +37,32 @@ export function guardedClassroomChannel(sessionId:string,event:LiveEvent,student
     channel.on('broadcast',{event},message=>{
      const id=message.payload?.event_id;
      if(closed||typeof id!=='string')return;
+     // Only deduplicate opaque event IDs. Never act on the WS payload itself.
+     if(recent){
+      if(recent.has(id))return;
+      recent.add(id);
+      if(recent.size>64)recent.delete(recent.values().next().value!);
+     }
      receive=receive.then(async()=>{
       if(closed)return;
       const {data,error}=await supabase.rpc('platform_live_receive',{p_session_id:sessionId,p_token:token,p_event:event,p_event_id:id});
-      if(!closed&&!error&&data)listener?.({payload:data});
+      if(closed||error||!data)return;
+      if(hints&&data.type==='live-answer'&&data.revisionChanged===true){
+       if(studentMode?data.role==='teacher':data.role==='student'&&data.studentId===target)hints.read?.();
+       return;
+      }
+      listener?.({payload:data});
      }).catch(()=>{});
-    }).subscribe(state=>{connected=state==='SUBSCRIBED';if(!closed)status(state);});
+    }).subscribe(state=>{
+     if(closed)return;
+     connected=state==='SUBSCRIBED';
+     if(hints){
+      const joined=connected&&!hints.connected;
+      hints.connected=connected;
+      if(joined)hints.read?.();
+     }
+     status(state);
+    });
    };
    void connect();
    return api;
@@ -61,6 +84,7 @@ export function guardedClassroomChannel(sessionId:string,event:LiveEvent,student
   },
   close(){
    closed=true;
+   if(hints)hints.connected=false;
    clearTimeout(retry);
    if(channel)void supabase.removeChannel(channel);
    channel=null;
