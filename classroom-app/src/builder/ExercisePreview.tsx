@@ -679,7 +679,14 @@ function ExercisePreviewSession({plan,selected,onBack,onEditSource,onNavigate,on
    {compactTeacherHeader&&<div className="mb-preview-heading-row pp-lesson-heading">
     <div className="pp-lesson-heading-copy">
      <h1 title={plan.title}>{plan.title}</h1>
-     <div className="pp-lesson-breadcrumb" hidden={lessonCollapsed}>{previewBreadcrumb}{stage&&<span title={stage.name}>{stage.name}</span>}</div>
+     {!lessonCollapsed&&(previewBreadcrumb||stage)&&<details className="pp-lesson-path"
+      onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget))e.currentTarget.open=false;}}
+      onKeyDown={e=>{if(e.key==='Escape'){e.currentTarget.open=false;e.currentTarget.querySelector('summary')?.focus();}}}>
+      <summary title={t('materials.breadcrumbs')} aria-label={t('materials.breadcrumbs')}>
+       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M3 6a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+      </summary>
+      <div className="pp-lesson-breadcrumb">{previewBreadcrumb}{stage&&<span title={stage.name}>{stage.name}</span>}</div>
+     </details>}
     </div>
     {!lessonCollapsed&&!showHeaderSaveProblem&&!finishMessage&&snapshotToolbar}
     {lessonCollapsed&&serverEnabled&&snapshotReadOnly&&<span className="pp-lesson-readonly-compact">{readOnlyLabel}</span>}
@@ -703,9 +710,9 @@ function ExercisePreviewSession({plan,selected,onBack,onEditSource,onNavigate,on
     {!studentMode&&serverEnabled&&snapshotReadOnly&&<div className="mb-snapshot-save-state mb-snapshot-readonly-inline" role="status">{readOnlyLabel}</div>}
     {!studentMode&&<TeacherPrompts key={stage?.name||''} scope={assetScope} section={stage?.name||''}/>}
     {!studentMode&&<label className="mb-teacher-hints-toggle" title={compactTeacherHeader?t('live.teacherHints'):undefined}><input type="checkbox" aria-label={compactTeacherHeader?t('live.teacherHints'):undefined} checked={teacherHints} onChange={e=>setTeacherHints(e.target.checked)}/>{compactTeacherHeader?<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M9 18h6m-5 4h4M8 15c0-2-3-3-3-7a7 7 0 1 1 14 0c0 4-3 5-3 7l-.5 1h-7z"/></svg>:ru?'Подсказки':'Hints'}</label>}
-    {!studentMode&&liveSessionId&&!homework&&!snapshotReadOnly&&<span className="mb-student-presence" data-present={studentPresent} role="status" title={studentPresent?(ru?'Ученик подключён к странице урока':'Student connected to this lesson'):(ru?'Нет сигнала со страницы ученика':'No signal from the student lesson page')}><span className="mb-presence-dot" aria-hidden="true"/><span className="mb-presence-name">{studentName||(ru?'Ученик':'Student')}</span><span className="mb-presence-sr">{studentPresent?(ru?' — на уроке':' — connected'):(ru?' — не подключён':' — not connected')}</span></span>}
     {!studentMode&&sharedIndicator}
     {startLesson}
+    {!studentMode&&liveSessionId&&!homework&&!snapshotReadOnly&&<span className="mb-student-presence" data-present={studentPresent} role="status" title={studentPresent?(ru?'Ученик подключён к странице урока':'Student connected to this lesson'):(ru?'Нет сигнала со страницы ученика':'No signal from the student lesson page')}><span className="mb-presence-dot" aria-hidden="true"/><span className="mb-presence-name">{studentName||(ru?'Ученик':'Student')}</span><span className="mb-presence-sr">{studentPresent?(ru?' — на уроке':' — connected'):(ru?' — не подключён':' — not connected')}</span></span>}
     {!studentMode&&!homework&&<PreviewControls marker={marker} lessonNavigationEnabled={!snapshotReadOnly&&!finishBusy&&!livePending&&!revealing} calendarLesson={calendarLesson} paceTarget={paceTarget} paceScope={assetScope} pacePlan={!homeworkPreview&&!historical?buildPacePlan(snapshotMode&&!snapshotReadOnly?livePaceTiming(plan,paceTimingSource):previewPacePlan,steps,safeIndex,snapshotMode?teacherPassed:passedSteps,finished,fillerOpen):null} autoStartAllowed={!snapshotReadOnly} durationMinutes={timerDuration} activeId={block?.id||'empty'} scopeKey={scopeKey} studentMode={studentMode} liveSessionId={liveSessionId} onNotes={()=>setNotesOpen(true)} followEnabled={followEnabled} studentAway={studentAway} studentPositionKnown={studentPresent&&!!studentExercise} onToggleFollow={()=>{const next=!followEnabled;setFollowEnabled(next);if(next)bringStudentHere();}} onBringHere={()=>{setFollowEnabled(true);bringStudentHere();}} onFillers={toggleFiller} fillersOpen={fillerOpen} compactLessonHeader={compactTeacherHeader} timerTarget={compactTeacherHeader&&lessonCollapsed?collapsedTimerTarget:undefined} builderButtonTarget={compactTeacherHeader?lessonBuilderTarget:builderButtonTarget} onBuilder={onEditSource===null||onEditSource&&snapshotReadOnly?undefined:onEditSource?async()=>{await sharedTransport.current?.flushText();if(await flushLiveNotes(viewportRef.current))onEditSource(block?.id);}:async()=>{if(await allowSnapshotExit(viewportRef.current))onBack(block?.id);}}/>}
     {homework&&<button type="button" className="mb-preview-back" onClick={async()=>{if(await allowSnapshotExit(viewportRef.current))onBack(block?.id);}}>✎ {ui('Builder')}</button>}
    </div>}
