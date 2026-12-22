@@ -8,10 +8,8 @@ const host='ffwhgvhdrsbyqcxtwris.supabase.co',url='https://'+host;
 const local='http://127.0.0.1:8775';
 const report={checks:[],http:{},sockets:{},frames:{},failures:0};
 const idle=process.argv.includes('--idle-416');
-const experiment=process.argv.includes('--presence-416');
 const verify=process.argv.includes('--verify-416');
 let phase='setup',browser,server,start,measured;
-report.presenceExperiment=experiment;
 function monitor(c,role){
  const pending=new Map(),ws=new Set();
  const stats=report.sockets[role]={opened:0,closed:0,joined:0,broadcast:0,received:0};
@@ -77,7 +75,6 @@ try{
  const key=process.env.PP511_KEY;
  assert(email==='pp511-'+teacher+'@example.invalid'&&key.startsWith('sb_publishable_'));
  server=await createServer({configFile:false,
-  define:{'import.meta.env.PP416_PRESENCE':JSON.stringify(experiment)},
   logLevel:'silent',server:{host:'127.0.0.1',port:8775,strictPort:true,hmr:false}});
  await server.listen();
  browser=await chromium.launch({executablePath:'/usr/bin/chromium',args:[...(process.env.PP511_SPKI?["--ignore-certificate-errors-spki-list="+process.env.PP511_SPKI]:[]),'--disable-background-networking']});
@@ -119,7 +116,43 @@ try{
  for(const view of [s,t])view.page.on('load',()=>navigations++);
  await sleep(1500);
  start=Date.now();
- if(idle){
+ async function loss(){
+  phase='position loss';
+  const badge=t.page.locator('.mb-student-presence').first();
+  await until(async()=>await badge.getAttribute('data-present')==='true');
+  await badge.evaluate(el=>{
+   window.presenceDrops=[];
+   new MutationObserver(()=>{
+    if(el.dataset.present==='false')window.presenceDrops.push(performance.now());
+    else if(window.presenceDrops.length===1)window.presenceDrops.push(performance.now());
+   }).observe(el,{attributes:true,attributeFilter:['data-present']});
+  });
+  const loss=report.loss={dropped:0,delayMs:1500};
+  let index=0,received=T.received;
+  await s.page.route(url+'/rest/v1/rpc/platform_live_dispatch',async route=>{
+   const r=route.request();
+   if(r.method()!=='POST'||r.postDataJSON()?.p_payload?.type!=='student-position')return route.fallback();
+   index++;
+   if(index===2||index===3){loss.dropped++;return route.abort('failed');}
+   if(index===4)await sleep(loss.delayMs);
+   return route.fallback();
+  });
+  await until(()=>index>=1&&T.received>received);
+  const first=Date.now();
+  received=T.received;
+  await until(()=>index===4);
+  await until(()=>T.received>received);
+  loss.gapMs=Date.now()-first;
+  await sleep(350);
+  const times=await badge.evaluate(el=>el.isConnected?window.presenceDrops:null);
+  assert(times&&index===4&&loss.dropped===2);
+  loss.falseOfflineMs=times.length===2?Math.round(times[1]-times[0]):null;
+  loss.present=await badge.getAttribute('data-present')==='true';
+  assert(loss.present&&times.length===0&&navigations===0&&T.closed===0&&S.closed===0);
+  report.checks.push(phase);
+ }
+ if(process.argv.includes('--loss-416'))await loss();
+ else if(idle){
   phase='idle';
   const visible=async()=>Promise.all([s,t].map(v=>v.page.evaluate(()=>document.visibilityState==='visible'&&navigator.onLine)));
   assert((await visible()).every(Boolean));
