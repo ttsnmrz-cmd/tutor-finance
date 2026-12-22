@@ -62,7 +62,7 @@ function validState(value:unknown):value is ProgressState{
  const s=value as ProgressState;
  return !!s.answers&&typeof s.answers==='object'&&!Array.isArray(s.answers)&&(s.position===null||typeof s.position==='string')&&Array.isArray(s.passed)&&s.passed.every(k=>typeof k==='string');
 }
-export function createSnapshotProgress(supabase:Pick<SupabaseClient,'rpc'>,scope:Scope,onStatus:(status:'saving'|'saved'|'error'|'conflict')=>void,storage?:ProgressJournal,onRebase?:(state:ProgressState)=>void,onCompleted?:()=>void){
+export function createSnapshotProgress(supabase:Pick<SupabaseClient,'rpc'>,scope:Scope,onStatus:(status:'saving'|'saved'|'error'|'conflict')=>void,storage?:ProgressJournal,onRebase?:(state:ProgressState)=>void,onCompleted?:()=>void,onCommitted?:()=>void){
  const args={p_session_id:scope.sessionId,p_snapshot_id:scope.snapshotId,p_student_id:scope.studentId,p_access_token:scope.accessToken??null};
  const key='pp-snapshot-pending:'+JSON.stringify([scope.sessionId,scope.snapshotId,scope.studentId,!!scope.accessToken]);
  const teacher=!scope.accessToken;
@@ -129,7 +129,9 @@ export function createSnapshotProgress(supabase:Pick<SupabaseClient,'rpc'>,scope
     const {data,error}:{data:unknown;error:unknown}=await supabase.rpc('save_snapshot_progress',{...args,p_revision:revision,p_state:next});
     if(error)throw error;
     if(typeof data!=='number'||!Number.isSafeInteger(data))throw Error('Invalid revision');
+    const advanced=data>revision;
     revision=data;baseline=next;inFlight=null;
+    if(advanced&&onCommitted)queueMicrotask(onCommitted);
     heldDraft=held.size?(pending??overlayGroups(next,desired,held)):null;journal();
    }catch(e){
     pending=pending??desired;inFlight=null;

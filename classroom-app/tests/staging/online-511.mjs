@@ -7,6 +7,8 @@ const {chromium}=createRequire(import.meta.url)('playwright');
 const host='ffwhgvhdrsbyqcxtwris.supabase.co',url='https://'+host;
 const local='http://127.0.0.1:8775';
 const report={checks:[],http:{},sockets:{},frames:{},failures:0};
+const compare=process.argv.includes('--revision-416');
+const pilot=compare&&process.argv.includes('--hints');
 const idle=process.argv.includes('--idle-416');
 const verify=process.argv.includes('--verify-416');
 let phase='setup',browser,server,start,measured;
@@ -75,6 +77,7 @@ try{
  const key=process.env.PP511_KEY;
  assert(email==='pp511-'+teacher+'@example.invalid'&&key.startsWith('sb_publishable_'));
  server=await createServer({configFile:false,
+  define:{'import.meta.env.PP416_REVISION':JSON.stringify(pilot)},
   logLevel:'silent',server:{host:'127.0.0.1',port:8775,strictPort:true,hmr:false}});
  await server.listen();
  browser=await chromium.launch({executablePath:'/usr/bin/chromium',args:[...(process.env.PP511_SPKI?["--ignore-certificate-errors-spki-list="+process.env.PP511_SPKI]:[]),'--disable-background-networking']});
@@ -151,7 +154,97 @@ try{
   assert(loss.present&&times.length===0&&navigations===0&&T.closed===0&&S.closed===0);
   report.checks.push(phase);
  }
- if(process.argv.includes('--loss-416'))await loss();
+ async function closeSocket(){
+  // Offline emulation may leave established sockets alive. Close the student socket only.
+  const {result}=await s.c.send('Runtime.evaluate',{expression:'WebSocket.prototype'});
+  const {objects}=await s.c.send('Runtime.queryObjects',{prototypeObjectId:result.objectId});
+  await s.c.send('Runtime.callFunctionOn',{objectId:objects.objectId,functionDeclaration:
+   'function(host){for(const ws of this)if(new URL(ws.url).hostname===host)ws.close()}',arguments:[{value:host}]});
+ }
+ async function compareRevision(){
+  report.pilot=pilot;
+  const metrics=report.revision={sent:0,dropped:0};
+  let lose=false;
+  for(const view of [s,t]){
+   await view.page.route(url+'/rest/v1/rpc/platform_live_dispatch',async route=>{
+    const req=route.request();
+    const data=req.method()==='POST'?req.postDataJSON()?.p_payload:null;
+    if(data?.revisionChanged===true){
+     metrics.sent++;
+     if(data.type!=='live-answer'||Object.keys(data).length!==2){
+      metrics.invalid=true;
+      return route.abort();
+     }
+     if(lose&&view===t){
+      lose=false;
+      metrics.dropped++;
+      return route.abort('failed');
+     }
+    }
+    return route.fallback();
+   });
+  }
+  phase='warm idle';
+  await sleep(30000);
+  report.quiet=structuredClone({http:report.http,frames:report.frames,ms:Date.now()-start});
+  const atMs=async ms=>{
+   const remaining=start+ms-Date.now();
+   assert(remaining>=0,'Window exceeded');
+   await sleep(remaining);
+  };
+  phase='first answer';
+  const first=Date.now();
+  await edit(s,0,'drink');
+  await expectAnswer(t,0,'drink');
+  metrics.firstMs=Date.now()-first;
+  await atMs(35000);
+  phase='missed hint';
+  lose=pilot;
+  const lost=Date.now();
+  await edit(t,1,'tea');
+  await expectAnswer(s,1,'tea');
+  metrics.fallbackMs=Date.now()-lost;
+  assert.equal(metrics.dropped,pilot?1:0);
+  await atMs(41000);
+  phase='Check';
+  const check=Date.now();
+  await t.page.locator('.mb-inline-check button.primary').click();
+  for(const v of [t,s])await until(async()=>await v.page.locator('.mb-typed-answer[data-result="correct"]').count()===2);
+  metrics.checkMs=Date.now()-check;
+  await atMs(47000);
+  phase='reload';
+  await Promise.all([t,s].map(v=>v.page.reload({waitUntil:'domcontentloaded'})));
+  for(const v of [t,s]){
+   await expectAnswer(v,0,'drink');
+   await expectAnswer(v,1,'tea');
+   await until(async()=>await v.page.locator('.mb-typed-answer[data-result="correct"]').count()===2);
+  }
+  await until(()=>T.joined>=2&&S.joined>=2);
+  await atMs(55000);
+  phase='network loss';
+  const before={...S};
+  await s.ctx.setOffline(true);
+  await closeSocket();
+  await until(()=>S.closed>before.closed);
+  await edit(t,1,'coffee');
+  await sleep(2500);
+  assert.equal(await s.fields.nth(1).inputValue(),'tea');
+  phase='reconnect';
+  const returned=Date.now();
+  const read=s.page.waitForRequest(r=>r.method()==='POST'&&r.url().endsWith('/get_snapshot_progress_with_status')).then(()=>Date.now()-returned);
+  await s.ctx.setOffline(false);
+  metrics.readMs=await read;
+  await expectAnswer(s,1,'coffee');
+  metrics.answerMs=Date.now()-returned;
+  await until(()=>S.joined>before.joined);
+  metrics.rejoinedMs=Date.now()-returned;
+  await atMs(70000);
+  assert(!metrics.invalid&&navigations===2);
+  assert.equal(metrics.sent,pilot?4:0);
+  report.checks.push('idle','answers','Check','F5','offline','reconnect');
+ }
+ if(compare)await compareRevision();
+ else if(process.argv.includes('--loss-416'))await loss();
  else if(idle){
   phase='idle';
   const visible=async()=>Promise.all([s,t].map(v=>v.page.evaluate(()=>document.visibilityState==='visible'&&navigator.onLine)));
@@ -184,11 +277,7 @@ try{
   phase='disconnect';
   const before={...S};
   await s.ctx.setOffline(true);
-  // Offline emulation may leave established sockets alive. Close the student socket only.
-  const {result}=await s.c.send('Runtime.evaluate',{expression:'WebSocket.prototype'});
-  const {objects}=await s.c.send('Runtime.queryObjects',{prototypeObjectId:result.objectId});
-  await s.c.send('Runtime.callFunctionOn',{objectId:objects.objectId,functionDeclaration:
-   'function(host){for(const ws of this)if(new URL(ws.url).hostname===host)ws.close()}',arguments:[{value:host}]});
+  await closeSocket();
   await until(()=>S.closed>before.closed);
   await edit(t,0,'offline');
   await sleep(3500);
