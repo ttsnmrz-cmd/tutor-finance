@@ -63,6 +63,46 @@ stay unchanged. A runner outage or database failure cannot write a reason.
 After 48 hours the panel flags the overdue collection. No automatic retries.
 Do not install secrets in Pages. External collection remains pending operator access.
 
+## Supabase Cron runner
+
+The [database runner](../legacy/supabase/drafts/20261222_pp416_management_collector.sql)
+uses the existing history and collector status. Use either this runner or the Node
+runner, whichever is enabled in the target environment. The database runner reads
+`pp416_management_read` from the target project's Vault. Grant the scoped PAT
+read access to Logs, Usage analytics and Organization Billing and Invoices.
+Keep the token within that project. Rotate it before its configured expiry.
+Apply the [HTTP timeout follow-up](../legacy/supabase/drafts/20261222_pp416_management_http_timeout.sql)
+after the runner. The pgsql-http setters apply the configured timeouts on fresh
+Cron connections.
+
+The operator installs the migration and runs the following once with confirmed
+target identifiers before scheduling. Inspect the two status rows and timestamps
+of the expected observations. The function limits each HTTP call to 12 seconds.
+It stores bounded failure codes and retains previous observations when reads fail.
+The [SQL test](../tests/sql/pp416-management-collector.sql) uses synthetic responses
+in a rollback-only transaction. Check TLS and access rejection separately with
+a dummy credential on staging.
+
+```sql
+SELECT system_health_private.collect_management('PROJECT_REF','ORGANIZATION_SLUG');
+SELECT source,attempted_at,succeeded_at,error_code
+FROM system_health_private.collector_status ORDER BY source;
+```
+
+After confirming access and approving daily operation, schedule one execution
+each day at 02:30 UTC. Unscheduling this job leaves previous observations available.
+
+```sql
+SELECT cron.schedule('pp416-management-daily','30 2 * * *',
+  $$SELECT system_health_private.collect_management('PROJECT_REF','ORGANIZATION_SLUG')$$);
+```
+
+The production request collector completed an authorized run and its daily
+schedule is active. The billing and usage endpoints returned `403 Forbidden`
+with the description `This endpoint is not available yet.` The status records
+the usage failure independently and the previous quota observations remain
+available. A new token alone does not establish access to those endpoints.
+
 Local checks use Node fixtures, [isolated SQL](../tests/sql/pp416-request-day.sql)
 and the [browser fixture](../tests/system-health-browser.html).
 The combined #584/#585 release adds the private request writer and collector status
