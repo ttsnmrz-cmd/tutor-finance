@@ -113,8 +113,15 @@ window.openCalendarLivePicker=async function(sessionId=null,shown=null){
   ]);
   for(const r of [plans,versions,folders,numbers])if(r.error)throw r.error;
   select.append(new Option(tr('No material (choose later)','Без материала (выбрать позже)'),''));
+  // The library is RLS-filtered. Historical versions and session snapshots
+  // remain readable, but can't become new selections.
+  const active=new Set((plans.data||[]).map(row=>row.id));
+  const missingSource=existing?.material_plan_id&&!active.has(existing.material_plan_id);
+  if(missingSource&&existing.material_snapshot_id&&existing.status==='active'&&!changingSession&&!shown?.materialId){
+   launchCalendarMaterial(existing.id);return;
+  }
   const latest=new Map();
-  for(const v of versions.data||[])if(!latest.has(v.plan_id))latest.set(v.plan_id,v.id);
+  for(const v of versions.data||[])if(active.has(v.plan_id)&&!latest.has(v.plan_id))latest.set(v.plan_id,v.id);
   const numberById=new Map((numbers.data||[]).map(row=>[String(row.material_id),Number(row.number)]));
   const all=(plans.data||[]).map(p=>({...p,library_number:numberById.get(String(p.id))})),sections=folders.data||[],seen=new Set(),added=new Set();
   const order=materialPickerOrder(user.id,all);
@@ -132,7 +139,9 @@ window.openCalendarLivePicker=async function(sessionId=null,shown=null){
   if(!select.disabled)renderMaterialDropdown(select,sections,all,order);
 
   picker.dataset.sessionId=existing?.id||'';
-  document.getElementById('calendar-live-confirm').disabled=false;
+  // Don't detach a hidden source by silently defaulting to 'No material'.
+  confirm.disabled=!!missingSource&&!select.value;
+  select.onchange=()=>{if(!pending)confirm.disabled=false;};
   status.textContent=picker.dataset.completedMaterial?tr('Open the saved lesson in view-only mode.','Откройте сохранённый урок в режиме просмотра.'):'';
   picker.dataset.versions=JSON.stringify(Object.fromEntries(latest));
  }catch(e){
@@ -156,6 +165,19 @@ function materialPickerOrder(user,plans){
   plans:(a,b)=>{if(sort==='manual')return rank(effective,a.section_id,a.id)-rank(effective,b.section_id,b.id)||newest(a,b);if(sort==='name')return (a.body?.title||'').localeCompare(b.body?.title||'');if(sort==='updated')return String(b.updated_at||'').localeCompare(String(a.updated_at||''));const an=a.library_number,bn=b.library_number;if(an===undefined||bn===undefined)return Number(an===undefined)-Number(bn===undefined)||String(a.id).localeCompare(String(b.id));return (sort==='number-desc'?bn-an:an-bn)||String(a.id).localeCompare(String(b.id));},
   folders:(a,b)=>rank(folders,a.parent_id,a.id)-rank(folders,b.parent_id,b.id)||(sort==='name'?a.title.localeCompare(b.title):(Number(a.position)||0)-(Number(b.position)||0)||a.title.localeCompare(b.title))
  };
+}
+// Notify mounted calendar and homework pickers only. Keeping subscriptions
+// on the dropdown itself lets discarded dialogs and their plans be collected.
+function invalidatePickers(change){
+ if(change?.kind!=='lesson'||change.restored||!change.id)return;
+ for(const root of document.querySelectorAll('.pp-material-dropdown')){
+  root.dispatchEvent(new CustomEvent('remove-plan',{detail:change.id}));
+ }
+}
+window.addEventListener('pp-material-trash',event=>invalidatePickers(event.detail));
+if(typeof BroadcastChannel==='function'){
+ const channel=new BroadcastChannel('pp-material-trash');
+ channel.onmessage=event=>invalidatePickers(event.data);
 }
 function renderMaterialDropdown(select,sections,plans,order,{homeworkSections=null}={}){
  select.parentElement.querySelector('.pp-material-dropdown')?.remove();
@@ -223,6 +245,20 @@ function renderMaterialDropdown(select,sections,plans,order,{homeworkSections=nu
   if(q&&!plans.some(matches)){const msg=document.createElement('p');msg.textContent=(homeworkSections&&window.ppSharedMessage?.('homework.noMatchingMaterials'))||tr('No matching materials.','Материалы не найдены.');tree.append(msg);}
   updateSelection();
  }
+ root.addEventListener('remove-plan',event=>{
+  const id=event.detail;
+  if(!plans.some(p=>String(p.id)===id))return;
+  const selected=planIdFor(select.value)===id;
+  plans=plans.filter(p=>String(p.id)!==id);
+  for(const [key,rows] of planByFolder)planByFolder.set(key,rows.filter(p=>String(p.id)!==id));
+  for(const [value,option] of options)if(planIdFor(value)===id){options.delete(value);option.remove();}
+  if(selected){
+   select.value='';
+   if(homeworkSections)select.dispatchEvent(new Event('change',{bubbles:true}));
+   else document.getElementById('calendar-live-confirm').disabled=true;
+  }
+  render();
+ });
  search.addEventListener('input',render);if(homeworkSections)search.addEventListener('keydown',e=>{if(e.key==='Enter')e.preventDefault();});root.append(search,tree,current);select.hidden=true;select.style.display='none';select.after(root);render();
 }
 window.ppMaterialPicker={order:materialPickerOrder,render:renderMaterialDropdown};
@@ -230,7 +266,7 @@ window.confirmCalendarLiveSession=async function(){
  if(pending)return;
  const id=modal()?.dataset.calendarId||document.getElementById('edit-id')?.value;
  const picker=modal(),select=document.getElementById('calendar-live-material'),status=document.getElementById('calendar-live-status'),confirm=document.getElementById('calendar-live-confirm');
- if((!id&&!changingSession)||!picker)return;
+ if((!id&&!changingSession)||!picker||confirm.disabled)return;
  pending=true;confirm.disabled=true;status.textContent=tr('Opening lesson…','Открываем занятие…');
  try{
   const plan=select.value||null,versions=JSON.parse(picker.dataset.versions||'{}');

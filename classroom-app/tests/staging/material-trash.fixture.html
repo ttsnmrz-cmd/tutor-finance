@@ -1,0 +1,107 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Materials trash</title>
+<div id="target" data-classroom-root></div><output id="result">PENDING</output>
+<script type="module">
+import React from 'react';
+import {createRoot} from 'react-dom/client';
+import {MaterialsLibraryPreview} from '../../src/materials/MaterialsLibraryPreview.tsx';
+import {setProfiProfitSupabase} from '../../src/supabase.ts';
+import {setLanguage} from '../../src/i18n.ts';
+
+const user='trash-fixture',now=new Date().toISOString();
+const rows={
+ lesson:{id:'lesson',title:'Airport',teacher_id:user,revision:1,section_id:null,updated_at:now},
+ diagnostic:{id:'diagnostic',title:'Placement test',updatedAt:now},
+ vocabulary:{id:'vocabulary',name:'Animals',pairs:[['cat','🐈']]},
+ filler:{id:'filler',questions:['Say hello']}
+};
+const trash=new Map();
+let reads=0,purges=0;
+function active(kind){return kind&&!trash.has(kind)?[rows[kind]]:[];}
+function check(value,msg){if(!value)throw Error(msg);}
+setProfiProfitSupabase({
+ auth:{getUser:async()=>({data:{user:{id:user}}}),getSession:async()=>({data:{session:{user:{id:user}}}})},
+ from(table){
+  const kind={teaching_lesson_plans:'lesson',vocabulary_sets:'vocabulary',filler_question_banks:'filler'}[table];
+  return {select(){return this},eq(){return this},order(){return this},range(){return this},
+   maybeSingle(){return {data:active(kind)[0]}},then(resolve){resolve({data:active(kind)})}};
+ },
+ async rpc(name,{p_action:action,p_id:id,p_kind:kind,p_deleted_at:date}){
+  if(name==='diagnostic_teacher')return {data:active('diagnostic')};
+  check(name==='material_trash','Unexpected RPC');
+  if(action==='list'){reads++;return {data:[...trash.values()]};}
+  check(id===kind,'Wrong id');
+  if(action==='move'){
+   const item={id,kind,title:rows[kind].title||rows[kind].name||'Dice',deleted_at:now,expires_at:new Date(Date.now()+604800000).toISOString()};
+   trash.set(id,item);
+   return {data:item};
+  }
+  if(date!==trash.get(id)?.deleted_at)return {error:{code:'PT409',message:'Changed'}};
+  if(action==='purge')purges++;
+  trash.delete(id);
+  return {data:null};
+ }
+});
+const get=s=>document.querySelector(s);
+async function wait(test,msg){
+ for(let i=0;i<150;i++){if(test())return;await new Promise(r=>setTimeout(r,20));}
+ throw Error(msg);
+}
+async function click(selector){
+ await wait(()=>get(selector)&&!get(selector).disabled&&get(selector).getClientRects().length,selector+' unavailable');
+ get(selector).click();
+}
+try{
+ const mobile=innerWidth<600;
+ setLanguage(mobile?'ru':'en');
+ document.documentElement.dataset.theme=mobile?'dark':'light';
+ createRoot(get('#target')).render(React.createElement(MaterialsLibraryPreview,{user,onOld:()=>{}}));
+ await wait(()=>get('.ml-dots'),'Missing lesson');
+ check(!reads,'Trash loaded before opening');
+ for(const [index,kind,selector] of [[1,'lesson','.ml-menu'],[2,'vocabulary','.vocab-list-row'],[3,'filler','.mb-question-bank'],[5,'diagnostic','.pp-diagnostic-trash-row']]){
+  if(index!==1){
+   if(!get('.ml-library-tabs').getClientRects().length)await click('.ml-mobile-library-tools');
+   await click('.ml-library-tabs>button:nth-child('+index+')');
+  }
+  if(index===3)await click('.mb-filler-toolbar-actions button');
+  const move=async()=>{
+   if(index===1)await click('.ml-dots');
+   await click(selector+' .ml-trash-danger');
+   await wait(()=>trash.has(kind)&&get('.ml-trash-notice')&&!get(selector+' .ml-trash-danger'),'Move failed '+kind);
+  };
+  await move();
+  if(index===1){
+   await click('.ml-trash-notice button');
+   await wait(()=>get('.ml-dots'),'Undo failed');
+   await move();
+  }
+  check(document.querySelectorAll('.ml-trash-icon').length===1,'Duplicate trash icon');
+  await click('.ml-trash-icon');
+  await wait(()=>get('.ml-trash-row time'),'Metadata missing');
+  check(get('.ml-trash').scrollWidth<=get('.ml-trash').clientWidth,'Overflow '+kind);
+  check(reads===Math.min(index,4),'Unexpected list requests');
+  await click('.ml-trash-controls button');
+  await wait(()=>!trash.size&&!get('.ml-trash-row'),'Restore failed '+kind);
+  await click('.ml-trash .mb-dialog-heading button');
+  await wait(()=>get(index===1?'.ml-dots':selector+' .ml-trash-danger'),'Restored row missing '+kind);
+  if(index===5){
+   await move();
+   await click('.ml-trash-icon');
+   await wait(()=>get('.ml-trash-row'),'Missing row before stale restore');
+   trash.delete(kind); // Simulate restoration in another client.
+   await click('.ml-trash-controls button');
+   await wait(()=>!get('.ml-trash-row')&&get('.ml-trash [role=status]'),'Stale restore did not refresh');
+   await click('.ml-trash .mb-dialog-heading button');
+   await move();
+   await click('.ml-trash-icon');
+   await click('.ml-trash-controls .ml-trash-danger');
+   check(!purges,'Purged before confirmation');
+   await click('[data-choice="cancel"]');
+   check(!purges,'Purged after cancellation');
+   await click('.ml-trash-controls .ml-trash-danger');
+   await click('[data-choice="purge"]');
+   await wait(()=>purges===1&&!get('.ml-trash-row'),'Purge failed');
+  }
+ }
+ get('#result').textContent='PASS all four types, Undo, metadata, restore, purge confirmation';
+}catch(error){get('#result').textContent='FAIL '+error.message;}
+</script></html>

@@ -48,6 +48,15 @@ begin
   package:=jsonb_set(package,'{test,exercises,0,units,0,key,accepted}','["zmiana"]');
   response:=public.diagnostic_teacher('save',material,null,jsonb_build_object('revision',1,'package',package));
   assert response->>'revision'='2';
+  if to_regprocedure('public.material_trash(text,text,uuid,timestamptz)') is not null then
+    response:=public.material_trash('move','diagnostic',material);
+    begin
+      perform public.diagnostic_teacher('assign',material,student,jsonb_build_object('revision',2,'requestId',gen_random_uuid()));
+      raise exception 'Assigned a trashed test';
+    exception when insufficient_privilege then null;
+    end;
+    perform public.material_trash('purge','diagnostic',material,(response->>'deleted_at')::timestamptz);
+  end if;
   perform set_config('request.jwt.claim.sub',peer::text,true);
   begin
     perform public.diagnostic_teacher('get',material);
