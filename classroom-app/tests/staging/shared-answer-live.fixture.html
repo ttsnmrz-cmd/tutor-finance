@@ -113,8 +113,10 @@ if(role){
    await until(()=>status(frame)?.dataset.status==='saved'&&!retry(),'manual sync did not recover for '+who);
    if(status(frame).getBoundingClientRect().width!==initialWidth)throw Error('manual recovery changed status width');
   }
+  const prompts=doc(teacher).querySelector('.mb-teacher-prompts-button');
   const teacherStatus=status(teacher),presence=doc(teacher).querySelector('.mb-student-presence');
   if(!presence||teacherStatus.parentElement!==presence.parentElement||presence.nextElementSibling!==teacherStatus||!teacherStatus.parentElement.matches('.mb-preview-tools-row'))throw Error('teacher sync indicator is not directly after presence in the tools row');
+  if(!prompts||presence.getBoundingClientRect().right>prompts.getBoundingClientRect().left+1)throw Error('student presence must precede prompts');
   if(doc(teacher).querySelectorAll('.mb-shared-sync').length!==1||doc(teacher).querySelector('.mb-snapshot-toolbar .mb-shared-sync'))throw Error('duplicate or separate teacher sync row');
   // Independent items in the same exercise merge.
   // Many successive edits in one field remain local until Enter.
