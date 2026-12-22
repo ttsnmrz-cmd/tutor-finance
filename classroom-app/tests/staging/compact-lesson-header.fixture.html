@@ -18,6 +18,16 @@ let backs=0;createRoot(document.querySelector('#target')).render(React.createEle
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));const until=async fn=>{for(let i=0;i<200;i++){const value=fn();if(value)return value;await sleep(20)}throw Error('timeout')};const check=(x,m)=>{if(!x)throw Error(m)};
 try{const panel=await until(()=>document.querySelector('[data-compact-lesson-header="false"]'));const title=panel.querySelector('h1'),toggle=panel.querySelector('.pp-lesson-collapse'),tools=panel.querySelector('.mb-preview-tools-row'),hints=tools.querySelector('.mb-teacher-hints-toggle input');await until(()=>panel.querySelector('.pp-lesson-header-actions .mb-preview-back'));
  const bounds=()=>{const r=panel.getBoundingClientRect();for(const el of panel.querySelectorAll('button,h1,.mb-preview-timer')){if(!el.getClientRects().length)continue;const b=el.getBoundingClientRect();check(b.left>=r.left-2&&b.right<=r.right+2,'horizontal overflow: '+el.className)}};
+ await document.fonts.ready;
+ const heading=panel.querySelector('.pp-lesson-heading').getBoundingClientRect();
+ const toolsRect=tools.getBoundingClientRect();
+ if(panel.clientWidth>=1000){
+  check(Math.abs(heading.top-toolsRect.top)<5,'desktop tools below title');
+  check(panel.offsetHeight<=60,'desktop header too tall');
+ }else if(innerWidth<=700){
+  check(toolsRect.top>=heading.bottom&&panel.offsetHeight<=100,'expected two compact rows');
+ }
+ check(title.title===plan.title&&getComputedStyle(title).textOverflow==='ellipsis'&&getComputedStyle(title).whiteSpace==='nowrap','long title must truncate');
  bounds();check(title.textContent===plan.title,'title lost');check(toggle.getAttribute('aria-label')&&hints.getAttribute('aria-label'),'control accessible name missing');const fillers=tools.querySelector('.mb-fillers-toggle');check(fillers.getAttribute('aria-label'),'Fillers accessible name missing');fillers.click();await until(()=>document.querySelector('.mb-filler-card'));fillers.click();await until(()=>document.querySelector('#activity:not(.mb-filler-card)'));const prompts=tools.querySelector('.mb-teacher-prompts-button');prompts.focus();await until(()=>tools.querySelector('.mb-teacher-prompts-popover'));prompts.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));await until(()=>!tools.querySelector('.mb-teacher-prompts-popover'));check(panel.querySelectorAll('.mb-preview-back').length===1,'duplicate Builder');check(document.querySelector('#teacher-header').getClientRects().length,'global shell hidden');
  const prior=hints.checked;hints.click();await until(()=>hints.checked!==prior);panel.querySelector('.pp-lesson-time-button').click();await until(()=>panel.querySelector('.mb-preview-timer').dataset.timerRunning==='true');
  toggle.click();await until(()=>panel.querySelector('.pp-lesson-collapsed-time .mb-preview-timer'));check(getComputedStyle(tools).display==='none','collapsed teaching tools visible');check(title.getClientRects().length,'collapsed title hidden');bounds();
