@@ -22,9 +22,9 @@ import '../../src/builder/preview-layout.css';
 const check=(ok,message)=>{if(!ok)throw Error(message)};
 const output=document.querySelector('#result');
 try{
- const content='profesor____, student____, po____ka, ł____ ____ą ę____. To ____! x____ y____';
- const items=['em','ka','ls','a','liter','ściami','jest','a','b'].map((expected,i)=>({
-  prompt:expected,expected,gapSize:i===7?'long':i===8?'multiline':'short'
+ const content='profesor____, student____, po____ka, ł____ ____ą ę____. To ____! mor____ ____ning act____ty sentenc____ x____ y____';
+ const items=['em','ka','ls','a','liter','ściami','jest','ning','mor','ivi','es','a','b'].map((expected,i)=>({
+  prompt:expected,expected,gapSize:i===11?'long':i===12?'multiline':'short'
  }));
  const original={id:'gap',stage:'practice',role:'practice',scope:'lesson',type:'gaps',choiceMode:'typed',title:'Polski',instructions:'',minutes:5,objectives:[],items,content,
   editorFormatting:{content:{plain:content,html:content.replace('profesor','<strong>profesor</strong>')}}};
@@ -37,22 +37,36 @@ try{
   preview.render(React.createElement(TypedGapPreview,{block}));
   editor.render(React.createElement(GapTextEditor,{block,onChange:()=>{}}));
  });
- for(const host of ['#editor','#preview'])check(document.querySelectorAll(host+' [data-word-part]').length===6,host+' word parts');
+ for(const host of ['#editor','#preview'])check(document.querySelectorAll(host+' [data-word-part]').length===10,host+' word parts');
  const fields=document.querySelectorAll('#preview input,#preview textarea');
- check(fields.length===9&&fields[8].tagName==='TEXTAREA','Explicit sizes');
+ check(fields.length===13&&fields[12].tagName==='TEXTAREA','Explicit sizes');
  const width=fields[0].offsetWidth;
  check(width>0&&width===fields[5].offsetWidth&&width<fields[6].offsetWidth,'Equal initial widths, whole word unchanged');
  fields[0].focus();
- const type=value=>{
-  Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(fields[0],value);
-  fields[0].dispatchEvent(new Event('input',{bubbles:true}));
+ const type=(value,field=fields[0])=>{
+  Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(field,value);
+  field.dispatchEvent(new Event('input',{bubbles:true}));
  };
  type('WielkimiLiterami');
  check(fields[0].offsetWidth>width&&fields[0].scrollWidth<=fields[0].clientWidth+1,'Grow without clipping');
+ const emptyStyle=getComputedStyle(fields[7]),emptyColor=emptyStyle.backgroundColor;
+ check(emptyStyle.backgroundColor!=='rgba(0, 0, 0, 0)'&&emptyStyle.borderBottomWidth==='1px','Tinted empty field with underline');
+ for(const [index,value] of [[7,'ning'],[8,'mor'],[9,'ivi'],[10,'es']]){
+  const field=fields[index],anchor=field.closest('[data-word-part]');
+  type(value,field);
+  const measure=document.createRange();
+  measure.selectNodeContents(field.previousElementSibling);
+  check(Math.abs(anchor.getBoundingClientRect().width-measure.getBoundingClientRect().width)<0.1,'Exact width of '+value);
+  check(getComputedStyle(field).font===getComputedStyle(anchor).font,'Matching word typography');
+ }
+ type('wrong',fields[1]);
  type('em');
  fields[0].dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}));
  await new Promise(resolve=>requestAnimationFrame(resolve));
  check(fields[0].parentElement.dataset.result==='correct'&&document.activeElement===fields[0],'Enter check and focus');
+ const correct=getComputedStyle(fields[7]),incorrect=getComputedStyle(fields[1]);
+ check(correct.color===correct.borderBottomColor&&incorrect.color===incorrect.borderBottomColor,'Underlines match checked text');
+ check(correct.backgroundColor!==incorrect.backgroundColor&&correct.backgroundColor!==emptyColor,'Distinct check feedback');
  output.textContent='PASS';
 }catch(error){output.textContent='FAIL '+error;throw error}
 </script></html>
