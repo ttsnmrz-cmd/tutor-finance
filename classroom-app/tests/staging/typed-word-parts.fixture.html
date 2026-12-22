@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en" data-theme="light"><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>Typed Gap · word parts</title>
+<div id="teacher-app">
+ <div class="mb-builder mb-student-preview"><div class="mb-student-body" id="preview"></div></div>
+ <div class="mb-builder" id="editor"></div>
+</div>
+<output id="result">PENDING</output>
+<script type="module">
+import React from 'react';
+import {createRoot} from 'react-dom/client';
+import {flushSync} from 'react-dom';
+import {TypedGapPreview} from '../../src/builder/TypedGapExercise';
+import {GapTextEditor} from '../../src/builder/GapTextEditor';
+import {compactTypedGaps} from '../../src/builder/typedGapLayout';
+import {parseExchange} from '../../src/exchange/model';
+import {packageBlock} from '../../src/exchange/packageMedia';
+import '../../src/builder/builder.css';
+import '../../src/builder/preview-shared.css';
+import '../../src/builder/preview-layout.css';
+
+const check=(ok,message)=>{if(!ok)throw Error(message)};
+const output=document.querySelector('#result');
+try{
+ const content='profesor____, student____, po____ka, ł____ ____ą ę____. To ____! x____ y____';
+ const items=['em','ka','ls','a','liter','ściami','jest','a','b'].map((expected,i)=>({
+  prompt:expected,expected,gapSize:i===7?'long':i===8?'multiline':'short'
+ }));
+ const original={id:'gap',stage:'practice',role:'practice',scope:'lesson',type:'gaps',choiceMode:'typed',title:'Polski',instructions:'',minutes:5,objectives:[],items,content,
+  editorFormatting:{content:{plain:content,html:content.replace('profesor','<strong>profesor</strong>')}}};
+ const portable=await packageBlock(original,'fixture');
+ const [block]=parseExchange(JSON.stringify({format:'profiprofit-exchange',version:1,kind:'exercises',blocks:[portable]})).blocks;
+ check(block.content===content&&block.items.every((item,i)=>item.expected===items[i].expected&&item.gapSize===items[i].gapSize),'Exchange v1');
+ check(String(compactTypedGaps('x__ x___ x_____ (____) x____',[]))==='false,false,false,false,true','Exact markers');
+ const preview=createRoot(document.querySelector('#preview')),editor=createRoot(document.querySelector('#editor'));
+ flushSync(()=>{
+  preview.render(React.createElement(TypedGapPreview,{block}));
+  editor.render(React.createElement(GapTextEditor,{block,onChange:()=>{}}));
+ });
+ for(const host of ['#editor','#preview'])check(document.querySelectorAll(host+' [data-word-part]').length===6,host+' word parts');
+ const fields=document.querySelectorAll('#preview input,#preview textarea');
+ check(fields.length===9&&fields[8].tagName==='TEXTAREA','Explicit sizes');
+ const width=fields[0].offsetWidth;
+ check(width>0&&width===fields[5].offsetWidth&&width<fields[6].offsetWidth,'Equal initial widths, whole word unchanged');
+ fields[0].focus();
+ const type=value=>{
+  Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(fields[0],value);
+  fields[0].dispatchEvent(new Event('input',{bubbles:true}));
+ };
+ type('WielkimiLiterami');
+ check(fields[0].offsetWidth>width&&fields[0].scrollWidth<=fields[0].clientWidth+1,'Grow without clipping');
+ type('em');
+ fields[0].dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}));
+ await new Promise(resolve=>requestAnimationFrame(resolve));
+ check(fields[0].parentElement.dataset.result==='correct'&&document.activeElement===fields[0],'Enter check and focus');
+ output.textContent='PASS';
+}catch(error){output.textContent='FAIL '+error;throw error}
+</script></html>
