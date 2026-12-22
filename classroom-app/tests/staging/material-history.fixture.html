@@ -69,28 +69,23 @@ try{
  await waitFor(()=>row()?.dataset.mbBlock==='ex0'&&nav()?.exercise==='ex0','initial exercise recorded');check(bodyReads.join(',')==='p1'&&versionReads===0,'opening material fetched more than selected plan');
  if(new URLSearchParams(location.search).has('mobile-preview')){
   check(matchMedia('(max-width:700px)').matches,'mobile fixture needs narrow viewport');
-  const pref='pp-preview-focus:teacher:lesson';
+  localStorage.setItem('pp-preview-focus:teacher:lesson','true');
   const builder=host.querySelector('.mb-authoring');
-  if(builder.dataset.focusMode==='true')builder.querySelector('.mb-builder-focus-toggle').click();
   await waitFor(()=>!builder.dataset.focusMode,'initial expanded Builder');
-  check(localStorage.getItem(pref)==='false','desktop focus preference not expanded before test');
   builder.querySelector('.mb-mode-switch').click();
-  const preview=await waitFor(()=>host.querySelector('.mb-student-preview .mb-preview-top[data-compact-lesson-header="false"]'),'mobile lesson panel missing');
+  const preview=await waitFor(()=>host.querySelector('.mb-student-preview .mb-preview-top[data-compact-lesson-header]'),'mobile lesson panel missing');
   check(!host.querySelector('.mb-preview-breadcrumb'),'duplicate Preview breadcrumb remains');
   check(preview.querySelector('h1')?.textContent==='Airport','mobile title missing');
-  const tools=preview.querySelector('.pp-lesson-collapse');
-  check(tools?.getAttribute('aria-expanded')==='true','mobile panel not initially expanded');
+  const tools=preview.querySelector('.mb-preview-tools-row');
   const hints=preview.querySelector('.mb-teacher-hints-toggle input');hints.click();await waitFor(()=>!hints.checked,'Hints did not toggle');
   preview.querySelector('.pp-lesson-time-button').click();await waitFor(()=>preview.querySelector('.mb-preview-timer')?.dataset.timerRunning==='true','Preview clock did not start');
-  tools.click();await waitFor(()=>tools.getAttribute('aria-expanded')==='false','mobile panel did not collapse');
-  check(getComputedStyle(preview.querySelector('.mb-preview-tools-row')).display==='none','collapsed tools visible');
-  await waitFor(()=>preview.querySelector('.pp-lesson-collapsed-time .mb-preview-timer')?.dataset.timerRunning==='true','collapsed timer lost state');
-  tools.click();await waitFor(()=>tools.getAttribute('aria-expanded')==='true','mobile panel did not reopen');
-  check(!hints.checked,'Hints reset on expansion');
+  preview.querySelector('h1').click();preview.click();await sleep(30);
+  check(tools.offsetHeight&&tools.querySelector('.mb-preview-timer').dataset.timerRunning==='true','mobile tools hidden or reset');
+  check(!hints.checked,'Hints reset');
   const back=await waitFor(()=>preview.querySelector('.pp-lesson-header-actions .mb-preview-back'),'Builder missing in title row');
   back.click();await waitFor(()=>host.querySelector('.mb-authoring'),'Builder return from compact Preview failed');
-  check(localStorage.getItem(pref)==='false'&&!host.querySelector('.mb-authoring').dataset.focusMode,'mobile Preview changed Builder/desktop focus preference');
-  document.querySelector('#result').textContent='PASS compact local Preview, no duplicate breadcrumb, Builder return, desktop focus preference preserved';
+  check(host.querySelector('.mb-builder-breadcrumb')?.offsetHeight,'Builder title row missing');
+  document.querySelector('#result').textContent='PASS persistent mobile Preview and Builder return';
  }else{
  host.querySelector('[data-mb-block="ex1"] .mb-select-exercise').click();
  await waitFor(()=>row()?.dataset.mbBlock==='ex1','second exercise');
@@ -100,7 +95,6 @@ try{
  languageEvent('ru');await waitFor(()=>builder.querySelector('.mb-mode-switch')?.textContent!==originalPreviewLabel,'teacher Builder did not translate without reload');
  check(host.querySelector('.mb-authoring')===builder&&row()?.dataset.mbBlock==='ex1'&&nav()?.exercise==='ex1','language change remounted editor or lost exercise');
  languageEvent('en');await waitFor(()=>builder.querySelector('.mb-mode-switch')?.textContent===originalPreviewLabel,'teacher Builder did not restore English');
- const toggle=builder.querySelector('.mb-builder-focus-toggle');
  const structureToggle=builder.querySelector('.mb-editor-heading .mb-structure-toggle');
  check(structureToggle?.nextElementSibling?.tagName==='H2','structure toggle must sit before the exercise title');
  check(builder.querySelector('.mb-exercise-type-picker').nextElementSibling?.classList.contains('mb-editor-material-controls'),'material controls must follow the exercise type');
@@ -138,8 +132,6 @@ try{
  check(row()?.dataset.mbBlock==='ex1','cancel add exercise changed selected exercise');
  const previewButton=builder.querySelector('.mb-mode-switch');
  check(previewButton.previousElementSibling.classList.contains('mb-manual-save'),'Preview must follow Save');
- if(builder.dataset.focusMode==='true')toggle.click();
- await waitFor(()=>!builder.dataset.focusMode,'Builder header must expand');
  const crumb=builder.querySelector('.mb-builder-breadcrumb');
  check(crumb?.closest('.mb-builder-toolbar'),'expanded breadcrumbs must share the action row');
  check(!builder.querySelector(':scope>.mb-breadcrumb'),'expanded Builder has a redundant row');
@@ -156,22 +148,10 @@ try{
  if(innerWidth>=1000){const nav=crumb.getBoundingClientRect(),save=builder.querySelector('.mb-builder-toolbar .mb-manual-save').getBoundingClientRect();check(Math.abs(nav.top+nav.height/2-save.top-save.height/2)<=2,'breadcrumbs and Save are on different rows');}
  check(!builder.querySelector('.mb-builder-toolbar :is(.mb-structure-toggle,.mb-builder-settings-toggle,.mb-readiness-control)'),'material controls duplicated in top toolbar');
 
- const header=builder.querySelector('.mb-builder-toolbar[data-header-click-toggle="true"]');
- check(header&&toggle.classList.contains('pp-header-keyboard-toggle'),'Builder background toggle or keyboard access missing');
- header.click();await waitFor(()=>builder.dataset.focusMode==='true','Builder background click must collapse');
- header.querySelector('.mb-save-state').click();check(builder.dataset.focusMode==='true','save status click unexpectedly expanded header');
- header.click();await waitFor(()=>!builder.dataset.focusMode,'Builder background click must expand');
- toggle.click();await waitFor(()=>builder.dataset.focusMode==='true','Builder keyboard toggle must collapse');
- check(!builder.querySelector('.mb-breadcrumb'),'collapsed breadcrumbs visible');
- check(!builder.querySelector('.mb-builder-material-meta'),'collapsed metadata visible');
- check(!!builder.querySelector('.mb-editor'),'focus mode removed exercise editor');
+ const header=builder.querySelector('.mb-builder-toolbar');
+ header.click();crumb.click();header.querySelector('.mb-save-state').click();await sleep(30);
+ check(crumb.offsetHeight&&meta.offsetHeight&&!builder.querySelector('.mb-builder-focus-toggle'),'Builder header must stay visible');
  check(!builder.querySelector('.mb-builder-bottom-actions .mb-save-state'),'duplicate bottom save status');
- check(builder.querySelector('button.pp-dashboard-logo img'),'Builder logo must be a keyboard-accessible button');
- const brand=builder.querySelector('.mb-builder-focus-brand');
- check(brand.querySelector('.mb-builder-brand-name')?.textContent==='ProfiProfit','Builder wordmark missing');
- const wordmark=brand.querySelector('.mb-builder-brand-name'),brandRect=brand.getBoundingClientRect(),nameRect=wordmark.getBoundingClientRect();
- check(nameRect.width>0&&nameRect.right<=brandRect.right+1&&nameRect.left>=brand.querySelector('img').getBoundingClientRect().right,'wordmark clipped or overlapping logo');
- check(brandRect.right<=builder.querySelector('.mb-save-state').getBoundingClientRect().left,'wordmark overlaps save status');
  const shortLayout=builder.querySelector('.mb-layout'),shortFooter=builder.querySelector('.mb-builder-bottom-actions');
  await waitFor(()=>shortLayout.style.getPropertyValue('--mb-editor-available'),'builder available height not measured');
  check(getComputedStyle(shortLayout).minHeight===shortLayout.style.getPropertyValue('--mb-editor-available'),'layout height does not follow available viewport');
@@ -219,8 +199,6 @@ try{
  await waitFor(()=>nav()?.exercise==='ex2'&&host.querySelector('[data-preview-element="ex2"]'),'preview next recorded');
  await back();await waitFor(()=>host.querySelector('[data-preview-element="ex1"]'),'Back restores preview exercise');
  await back();await waitFor(()=>row()?.dataset.mbBlock==='ex1','Back restores builder');
- check(host.querySelector('.mb-authoring').dataset.focusMode==='true','Back must retain collapsed header');
- host.querySelector('.mb-builder-focus-toggle').click();
  await waitFor(()=>!host.querySelector('.mb-authoring').dataset.focusMode&&host.querySelector('.mb-crumb-material-title')?.value==='Airport','Builder header must reopen with material title');
   check([...host.querySelectorAll('.mb-builder-crumb-path button')].map(b=>b.textContent.trim()).join('|')==='Transport','Builder must show one actual parent folder, not duplicate library navigation');
 
@@ -260,7 +238,6 @@ try{
  // Dirty Builder exit offers all three choices and does not commit discarded edits.
  host.querySelector('.mb-preview-back').click();
  const edit=await waitFor(()=>host.querySelector('.mb-authoring'),'return to Builder for discard test');
- if(edit.dataset.focusMode==='true')edit.querySelector('.mb-builder-focus-toggle').click();
  const titleInput=await waitFor(()=>edit.querySelector('.mb-crumb-material-title'),'material title input');
  const nativeSet=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set;
  nativeSet.call(titleInput,'Discard this title');titleInput.dispatchEvent(new Event('input',{bubbles:true}));

@@ -1242,18 +1242,8 @@ html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .m
 html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .mb-builder.mb-student-preview :is(.mb-preview-heading-row,.mb-preview-tools-row,.mb-student-body,.mb-student-content,.mb-preview-footer,.mb-preview-notes-heading,.mb-rich-field){background:transparent!important;box-shadow:none!important}
 html[data-theme] :is(#teacher-app,#student-live-material,.pp-homework-review) .mb-builder.mb-student-preview .mb-rich-input{background:var(--pp-raised)!important;border-color:var(--pp-shell-border)!important}
 
-/* Focus mode changes layout only: keep the mounted lesson, notes and timer. */
-#teacher-app:has(.mb-builder[data-focus-mode="true"]) #teacher-header,
-#teacher-app:has(.mb-builder[data-focus-mode="true"]) #classroom-materials-root .mb-breadcrumb,
-#student-live-material:has(.mb-builder[data-focus-mode="true"]) .pp-student-live-header{display:none!important}
-.mb-builder[data-focus-mode="true"] .mb-preview-heading-row>h1,.mb-builder[data-focus-mode="true"] .mb-preview-heading-row>.mb-preview-back{display:none!important}
-.mb-builder[data-focus-mode="true"] .mb-preview-heading-row:not(:has(.mb-focus-toggle)){display:none!important}
-.mb-builder[data-focus-mode="true"] .mb-preview-top{position:sticky!important;top:0;z-index:30;min-width:0!important}
 .mb-builder .mb-preview-tools-row,.mb-builder .mb-preview-controls{flex-wrap:wrap!important;min-width:0!important}
-.mb-builder .mb-focus-toggle{flex:0 0 auto;min-width:32px;min-height:32px;border:1px solid var(--pp-shell-border);border-radius:8px;background:var(--pp-raised);color:inherit}
 .mb-builder .mb-preview-timer{display:inline-flex!important;align-items:center;gap:6px;flex-wrap:wrap;white-space:nowrap}
-.mb-builder[data-focus-mode="true"] .mb-preview-workspace{min-width:0!important;max-width:100%!important}
-.mb-builder[data-focus-mode="true"] .mb-preview-workspace>*{min-width:0!important}
 
 /* Keep toolbar popovers above glass exercise surfaces. */
 .mb-builder.mb-student-preview .mb-preview-top{position:relative;z-index:40!important;overflow:visible!important}
@@ -1932,7 +1922,6 @@ html[data-theme] #teacher-app #classroom-materials-root :is(.mb-authoring>.mb-bu
  min-height:70px!important;box-sizing:border-box!important;padding:12px 16px!important;
  border:0!important;border-radius:var(--pp-panel-radius,12px)!important;
 }
-html[data-theme] #teacher-app #classroom-materials-root .mb-authoring[data-focus-mode="true"]>.mb-builder-toolbar{top:8px!important;}
 
 /* The resting header is glass. When exercise content passes behind it,
    mask that content with a matching readable surface, without geometry changes. */

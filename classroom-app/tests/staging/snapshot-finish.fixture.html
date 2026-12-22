@@ -86,13 +86,10 @@ if(role){
  function type(f,value){const input=doc(f).querySelector('.mb-typed-gap-preview input'),win=f.contentWindow;
   Object.getOwnPropertyDescriptor(win.HTMLInputElement.prototype,'value').set.call(input,value);input.dispatchEvent(new win.InputEvent('input',{bubbles:true}));}
  try{
-  await until(()=>doc(teacher)?.querySelector('.pp-lesson-collapse')&&doc(student)?.querySelector('.mb-typed-gap-preview input'),'both roles did not hydrate');
+  await until(()=>doc(teacher)?.querySelector('.pp-lesson-heading h1')&&doc(student)?.querySelector('.mb-typed-gap-preview input'),'both roles did not hydrate');
   const teacherDoc=doc(teacher);
-  if(teacherDoc.querySelector('[data-compact-lesson-header="true"]')){
-   if(teacherDoc.querySelector('.mb-snapshot-finish-button'))throw Error('finish action visible in collapsed teacher header');
-   teacherDoc.querySelector('.pp-lesson-collapse').click();
-  }
-  await until(()=>teacherDoc.querySelector('.mb-snapshot-finish-button'),'expanded header did not restore finish action');
+  teacherDoc.querySelector('.pp-lesson-heading h1').click();
+  await until(()=>teacherDoc.querySelector('.mb-snapshot-finish-button'),'finish action unavailable');
   const finishStyle=()=>teacher.contentWindow.getComputedStyle(teacherDoc.querySelector('.mb-snapshot-finish-button'));
   for(const theme of ['light','dark']){
    teacherDoc.documentElement.dataset.theme=theme;
@@ -212,9 +209,8 @@ if(role){
    if(style.backgroundColor!==(theme==='dark'?'rgb(73, 59, 89)':'rgb(238, 230, 248)'))throw Error('read-only badge theme incorrect');
   }
   doc(teacher).documentElement.dataset.theme='light';
-  doc(teacher).querySelector('.pp-lesson-collapse').click();
-  await until(()=>doc(teacher).querySelector('[data-compact-lesson-header="true"]')&&doc(teacher).querySelector('.pp-lesson-heading .mb-snapshot-readonly-pill'),'read-only status must stay in the collapsed title row');
-  if(doc(teacher).querySelector('.mb-snapshot-toolbar'))throw Error('collapsed read-only header must not reserve a separate status row');
+  doc(teacher).querySelector('.pp-lesson-heading h1').click();
+  await until(()=>doc(teacher).querySelector('.mb-preview-tools-row .mb-snapshot-readonly-pill'),'read-only status must stay visible');
   if(!ackCalls||finishCalls!==1)throw Error('missing automatic acknowledgement or duplicate finish');
   await until(()=>doc(student).querySelector('[data-pp-live-status] .pp-live-readonly-status .mb-snapshot-readonly-pill'),'student completed label must be visible directly in header',12000);
   if(doc(student).querySelector('[data-pp-live-status] details'))throw Error('student read-only status must not use a disclosure');
@@ -237,8 +233,7 @@ if(role){
   if(markRevision!==3)throw Error('history mutated marks');
   status='active';window.fixtureFinished=false;ack=null;
   const teacherOnly=frame('teacher');
-  await until(()=>doc(teacherOnly)?.querySelector('.pp-lesson-collapse'),'teacher did not reopen');
-  if(doc(teacherOnly).querySelector('[data-compact-lesson-header="true"]'))doc(teacherOnly).querySelector('.pp-lesson-collapse').click();
+  await until(()=>doc(teacherOnly)?.querySelector('.pp-lesson-heading h1'),'teacher did not reopen');
   await until(()=>doc(teacherOnly).querySelector('.mb-snapshot-finish-button'),'finish action missing after reopening');
   doc(teacherOnly).querySelector('.mb-snapshot-finish-button').click();
   await until(()=>doc(teacherOnly).querySelector('dialog[open] [data-choice=ok]'),'closed student tab finish confirmation missing');
