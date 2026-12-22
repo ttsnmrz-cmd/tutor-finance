@@ -1,4 +1,5 @@
 import {createContext,useContext,useEffect,useLayoutEffect,useRef,useState} from 'react';
+import {createPortal} from 'react-dom';
 import {dateLocale,t} from '../i18n';
 import {appDialog} from '../ui/appDialog';
 import {positionActionsMenu} from './positionActionsMenu';
@@ -41,39 +42,25 @@ function failure(error:unknown){
 type Feedback = {item:TrashItem;undo:()=>void} | {restored:true} | null;
 
 function TrashPopup({feedback,dismiss}:{feedback:NonNullable<Feedback>;dismiss:()=>void}){
- const ref=useRef<HTMLDialogElement>(null);
- const moved='item' in feedback;
- const label=t(moved?'trash.moved':'trash.restored');
- useLayoutEffect(()=>{
-  const popup=ref.current!;
-  const workspace=popup.closest('.ml-workspace');
-  const list=workspace?.querySelector(':scope > .ml-list-panel');
-  const place=()=>{
-   const area=(list??workspace)?.getBoundingClientRect();
-   const center=area?area.left+area.width/2:innerWidth/2;
-   const top=list&&area?area.top:innerHeight/2-popup.offsetHeight/2;
-   popup.style.left=Math.max(12,Math.min(center-popup.offsetWidth/2,innerWidth-popup.offsetWidth-12))+'px';
-   popup.style.top=Math.max(12,Math.min(top,innerHeight-popup.offsetHeight-12))+'px';
-  };
-  popup.showModal();
-  place();
-  window.addEventListener('resize',place);
+ const ref=useRef<HTMLDivElement>(null);
+ useEffect(()=>{
+  const escape=(event:KeyboardEvent)=>{if(event.key==='Escape')dismiss();};
+  const outside=(event:PointerEvent)=>{if(!ref.current?.contains(event.target as Node))dismiss();};
+  document.addEventListener('keydown',escape);
+  document.addEventListener('pointerdown',outside,true);
   return ()=>{
-   window.removeEventListener('resize',place);
-   popup.close();
+   document.removeEventListener('keydown',escape);
+   document.removeEventListener('pointerdown',outside,true);
   };
- },[]);
- return <dialog ref={ref} className="ml-trash-popup" aria-label={label}
-  onCancel={event=>{event.preventDefault();dismiss();}}
-  onClick={event=>{if(event.target===event.currentTarget)dismiss();}}>
-  <div className="ml-trash-notice">
-   <span>{label}</span>
-   {moved&&<button type="button" onClick={feedback.undo}>{t('trash.undo')}</button>}
-  </div>
- </dialog>;
+ },[dismiss]);
+ // The workspace can be offset by navigation or establish a containing block.
+ // Mount directly under body so both messages stay fixed to the viewport.
+ return createPortal(<div ref={ref} className="ml-trash-notice" role="status" aria-atomic="true">
+  <span>{t('item' in feedback?'trash.moved':'trash.restored')}</span>
+  {'item' in feedback&&<button type="button" onClick={feedback.undo}>{t('trash.undo')}</button>}
+ </div>,document.body);
 }
 
-// Never stack a success dialog on top of the open trash list.
 function useTrashFeedback(){
  const [feedback,setFeedback]=useState<Feedback>(null);
  const [dialogOpen,setDialogOpen]=useState(false);

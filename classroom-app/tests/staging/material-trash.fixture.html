@@ -62,25 +62,32 @@ try{
   en:['Material moved to trash','Undo','Material restored','Auto-delete'],
   pl:['Materiał przeniesiono do kosza','Cofnij','Przywrócono materiał','Automatyczne usunięcie']
  }[lang];
+ let noticeTop;
+ async function dismissNotice(){
+  document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape'}));
+  await wait(()=>!get('.ml-trash-notice'),'Escape did not dismiss notice');
+ }
  function checkBanner(afterRestore){
   const banner=get('.ml-trash-notice');
   check(banner&&document.querySelectorAll('.ml-trash-notice').length===1,'Expected a single notice');
   check(!get('.ml-trash[open] [role=status]'),'Success duplicated inside open dialog');
-  const popup=banner.closest('dialog');
-  check(popup?.matches(':modal')&&getComputedStyle(popup,'::backdrop').backgroundColor==='rgba(0, 0, 0, 0.45)','Missing modal backdrop');
+  check(!get(':modal')&&getComputedStyle(banner).position==='fixed','Notice must float without a modal');
   const button=banner.querySelector('button');
   if(afterRestore)check(!button&&banner.textContent===restored,'Wrong restored state');
   else check(button?.textContent===undo&&banner.querySelector('span').textContent===moved,'Wrong move state');
   const rect=banner.getBoundingClientRect();
   check(rect.left>=0&&rect.right<=innerWidth,'Notice overflow');
+  noticeTop??=rect.top;
+  check(rect.top===noticeTop&&rect.top>0&&rect.top<60,'Messages must share the same top offset');
+  check(Math.abs(rect.left+rect.right-document.documentElement.clientWidth)<2,'Notice not centered in viewport');
+  if(button)check(button.getBoundingClientRect().height>=40,'Undo too small');
   if(get('.ml-library-browse')){
    const list=get('.ml-list-panel').getBoundingClientRect();
-   const search=get('.ml-controls').getBoundingClientRect();
    check(Math.abs(list.top-listTop)<1,'Notice shifted the list');
-   check(rect.top>=search.bottom-1&&Math.abs(rect.top-list.top)<1,'Popup not anchored below controls');
-   check(Math.abs(rect.left+rect.right-list.left-list.right)<3,'Notice not centered');
   }
  }
+ // Simulate the teacher sidebar independently of viewport centering.
+ if(!mobile)get('#target').style.marginLeft='200px';
  createRoot(get('#target')).render(React.createElement(MaterialsLibraryPreview,{user,onOld:()=>{}}));
  await wait(()=>get('.ml-dots'),'Missing lesson');
  const listTop=get('.ml-list-panel').getBoundingClientRect().top;
@@ -106,8 +113,7 @@ try{
    check(Math.abs(get('.ml-list-panel').getBoundingClientRect().top-listTop)<1,'Popup dismissal shifted the list');
    await move();
   }
-  await click('.ml-trash-popup');
-  await wait(()=>!get('.ml-trash-popup'),'Backdrop did not dismiss popup');
+  await dismissNotice();
   await wait(()=>get('.ml-trash-footer .ml-trash-icon'),'Footer missing');
   check(!get('.ml-workspace .ml-trash-icon'),'Trash in primary controls');
   if(index===1)trash.set('vocabulary',{...trash.get(kind),id:'vocabulary',kind:'vocabulary',title:'Animals'});
@@ -119,18 +125,18 @@ try{
   await click('.ml-trash-controls button');
   if(index===1){
    await wait(()=>get('.ml-trash[open]')&&document.querySelectorAll('.ml-trash-row').length===1,'Dialog must stay open');
-   check(!get('.ml-trash-popup')&&!get('.ml-trash [role=status]'),'Stacked restoration dialog');
+   check(!get('.ml-trash-notice')&&!get('.ml-trash [role=status]'),'Stacked restoration dialog');
    check(get('.ml-trash-row strong').textContent==='Animals'&&get('.ml-trash-info'),'Wrong remaining row');
    check(get('.ml-trash-row time').textContent.includes(deadline),'Missing deadline');
    await click('.ml-trash-controls button');
   }
   await wait(()=>!trash.size&&!get('.ml-trash[open]')&&!get('.ml-trash-icon')&&get('.ml-trash-notice'),'Restore failed '+kind);
   checkBanner(true);
-  await click('.ml-trash-popup');
+  await dismissNotice();
   await wait(()=>get(index===1?'.ml-dots':selector+' .ml-trash-danger'),'Restored row missing '+kind);
   if(index===5){
    await move();
-   await click('.ml-trash-popup');
+   await dismissNotice();
    await click('.ml-trash-icon');
    await wait(()=>get('.ml-trash-row'),'Missing row before stale restore');
    trash.delete(kind); // Simulate restoration in another client.
@@ -139,7 +145,7 @@ try{
    check(!get('.ml-trash-info')&&!get('.ml-trash-icon'),'Empty trash still visible');
    await click('.ml-trash .mb-dialog-heading button');
    await move();
-   await click('.ml-trash-popup');
+   await dismissNotice();
    await click('.ml-trash-icon');
    await click('.ml-trash-more');
    await click('.ml-trash-controls .ml-trash-danger');
