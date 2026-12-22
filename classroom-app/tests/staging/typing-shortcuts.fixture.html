@@ -1,0 +1,22 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Builder keyboard shortcuts</title>
+<div id="target"></div>
+<script type="module">
+import React from 'react';
+import {createRoot} from 'react-dom/client';
+import {MaterialBuilder} from '../../src/builder/MaterialBuilder.tsx';
+import {blankPlan} from '../../src/planning/model';
+import '../../src/builder/builder.css';
+import '../../src/builder/preview-shared.css';
+import '../../src/builder/preview-layout.css';
+
+const plan=blankPlan();
+plan.title='Shortcuts';
+plan.blocks=[{id:'one',stage:plan.stages[0].id,type:'text',title:'Exercise',content:'Existing ->',instructions:'',items:[],objectives:[],role:'practice',scope:'lesson',minutes:1}];
+const row=JSON.parse(sessionStorage.getItem('saved')) || {id:'lesson',title:plan.title,body:plan,revision:1};
+const repository={recoveryKey:'typing-test',savePlan:async(id,body,revision)=>{
+  const saved={...row,body,revision:revision+1,updated_at:new Date().toISOString()};
+  sessionStorage.setItem('saved',JSON.stringify(saved));
+  return saved;
+}};
+createRoot(document.querySelector('#target')).render(React.createElement(MaterialBuilder,{row,repository,onBack:()=>{}}));
+</script>

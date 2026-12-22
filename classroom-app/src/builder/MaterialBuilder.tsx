@@ -13,6 +13,7 @@ import {materialRank,reconcileMaterialOrder,readMaterialSort,compareMaterialNumb
 import {TeacherPromptsDialog} from './TeacherPrompts';
 import {supabase} from '../supabase';
 import {TextImageScope} from './inlineImages';
+import {bindTypingShortcuts} from './typingShortcuts';
 import type {ComponentProps,ReactNode} from 'react';
 import type {BuilderExerciseType} from './choiceData';
 import {useEffect,useLayoutEffect,useRef,useState} from 'react';
@@ -97,6 +98,7 @@ function MaterialBuilderInner({initialImport=false,row,repository,folderTitle,on
  useEffect(()=>{const outside=(e:PointerEvent)=>{if(!(e.target as Element).closest('.mb-menu-wrap,.mb-structure-floating-menu')){setMenu(null);setOverflow(false);}};document.addEventListener('pointerdown',outside);return()=>document.removeEventListener('pointerdown',outside);},[]);
  const block=plan.blocks.find(b=>b.id===selected),section=plan.stages.find(s=>s.id===stage);
  const editorLayoutRef=useRef<HTMLDivElement>(null),editorFooterRef=useRef<HTMLDivElement>(null);
+ useEffect(()=>{if(!preview&&editorLayoutRef.current)return bindTypingShortcuts(editorLayoutRef.current);},[preview]);
  useLayoutEffect(()=>{
   if(preview)return;
   const layout=editorLayoutRef.current,footer=editorFooterRef.current;
