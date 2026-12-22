@@ -40,8 +40,40 @@ function failure(error:unknown){
 
 type Feedback = {item:TrashItem;undo:()=>void} | {restored:true} | null;
 
-// Nested lists share the library's one inline notice. Standalone game panels
-// keep their own notice when opened outside Materials.
+function TrashPopup({feedback,dismiss}:{feedback:NonNullable<Feedback>;dismiss:()=>void}){
+ const ref=useRef<HTMLDialogElement>(null);
+ const moved='item' in feedback;
+ const label=t(moved?'trash.moved':'trash.restored');
+ useLayoutEffect(()=>{
+  const popup=ref.current!;
+  const workspace=popup.closest('.ml-workspace');
+  const list=workspace?.querySelector(':scope > .ml-list-panel');
+  const place=()=>{
+   const area=(list??workspace)?.getBoundingClientRect();
+   const center=area?area.left+area.width/2:innerWidth/2;
+   const top=list&&area?area.top:innerHeight/2-popup.offsetHeight/2;
+   popup.style.left=Math.max(12,Math.min(center-popup.offsetWidth/2,innerWidth-popup.offsetWidth-12))+'px';
+   popup.style.top=Math.max(12,Math.min(top,innerHeight-popup.offsetHeight-12))+'px';
+  };
+  popup.showModal();
+  place();
+  window.addEventListener('resize',place);
+  return ()=>{
+   window.removeEventListener('resize',place);
+   popup.close();
+  };
+ },[]);
+ return <dialog ref={ref} className="ml-trash-popup" aria-label={label}
+  onCancel={event=>{event.preventDefault();dismiss();}}
+  onClick={event=>{if(event.target===event.currentTarget)dismiss();}}>
+  <div className="ml-trash-notice">
+   <span>{label}</span>
+   {moved&&<button type="button" onClick={feedback.undo}>{t('trash.undo')}</button>}
+  </div>
+ </dialog>;
+}
+
+// Never stack a success dialog on top of the open trash list.
 function useTrashFeedback(){
  const [feedback,setFeedback]=useState<Feedback>(null);
  const [dialogOpen,setDialogOpen]=useState(false);
@@ -51,13 +83,7 @@ function useTrashFeedback(){
   const timer=window.setTimeout(()=>setFeedback(null),'item' in feedback?9000:3000);
   return ()=>window.clearTimeout(timer);
  },[feedback,waitingForClose]);
- const notice=feedback&&<div className="ml-trash-anchor">
-  <div className="ml-trash-notice" role="status" aria-atomic="true">
-   {'item' in feedback?<><span>{t('trash.moved')}</span>
-    <button type="button" onClick={feedback.undo}>{t('trash.undo')}</button>
-   </>:t('trash.restored')}
-  </div>
- </div>;
+ const notice=feedback&&!dialogOpen&&<TrashPopup feedback={feedback} dismiss={()=>setFeedback(null)}/>;
  return {notice,setFeedback,setDialogOpen};
 }
 export const TrashFeedback=createContext<ReturnType<typeof useTrashFeedback>|null>(null);
