@@ -1,3 +1,4 @@
+import {DiagnosticDropdown} from './DiagnosticDropdown';
 import {type ReactNode,useEffect,useMemo,useState} from 'react';
 import {t} from '../i18n';
 import {supabase} from '../supabase';
@@ -81,9 +82,8 @@ export function DiagnosticCatalog({tabs,path,navigate,open,busy}:{
   {tabs}
   <div className="dc-library">
   <fieldset disabled={busy||!!edit} className="dc-sidebar">
-   <select aria-label={t('diagnostic.catalog.language')} value={language} onChange={e=>go({language:e.target.value,aspect:'all'})}>
-    {languages.map(l=><option key={l} value={l}>{languageName(l)}</option>)}
-   </select>
+   <DiagnosticDropdown label={t('diagnostic.catalog.language')} value={language}
+    options={languages.map(l=>[l,languageName(l)])} onChange={language=>go({language,aspect:'all'})}/>
    {(['all',...aspects,'loose'] as const).map(a=><button type="button" key={a} aria-pressed={a===aspect}
     onClick={()=>go({language,aspect:a})}><FolderIcon filled={a===aspect}/>{t(`diagnostic.catalog.${a}`)}</button>)}
   </fieldset>
@@ -116,11 +116,9 @@ export function DiagnosticCatalog({tabs,path,navigate,open,busy}:{
        <button onClick={()=>setEdit(selected)}>{t('diagnostic.catalog.edit')}</button>
       </>}</div>}
     </>}
-    {(aspect==='all'||aspect==='loose')&&tags.size>0&&<select style={{minWidth:0,maxWidth:'100%'}} value={tag}
-     aria-label={t('diagnostic.catalog.tags')} onChange={event=>filterTag(event.target.value)}>
-     <option value="">{t('diagnostic.catalog.tags')}</option>
-     {[...tags].map(([key,title])=><option key={key} value={key}>{title}</option>)}
-    </select>}
+    {(aspect==='all'||aspect==='loose')&&tags.size>0&&<DiagnosticDropdown
+     label={t('diagnostic.catalog.tags')} value={tag} onChange={filterTag}
+     options={[['',t('diagnostic.catalog.tags')],...tags]}/>}
     <div className="dc-tools"><strong>{t('diagnostic.catalog.all')} · {matches.length}</strong>
      <input type="search" aria-label={t('diagnostic.catalog.search')} placeholder={t('diagnostic.catalog.search')} value={query} onChange={e=>search(e.target.value)}/></div>
     {matches.length===0&&<p>{query?t('diagnostic.catalog.none'):t('diagnostic.catalog.empty')}</p>}

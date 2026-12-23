@@ -163,8 +163,6 @@ html[data-theme=dark] [data-classroom-root] .pp-diagnostic-answer[data-grade=inc
 [data-classroom-root] .pp-diagnostic-topbar{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;min-width:0}
 [data-classroom-root] .pp-diagnostic-top-actions{margin-inline-start:auto}
 [data-classroom-root] .pp-diagnostic-assignment{align-items:center;gap:8px}
-[data-classroom-root] .pp-diagnostic-assignment .pp-diagnostic-field{display:flex;align-items:center}
-[data-classroom-root] .pp-diagnostic-assignment select{min-height:36px;width:min(230px,100%);padding:7px 10px}
 [data-classroom-root] .pp-diagnostic-breadcrumbs{display:flex;flex-wrap:wrap;align-items:center;gap:6px;min-width:0}
 [data-classroom-root] .pp-diagnostic-breadcrumbs [aria-current=page]{font-weight:600;overflow-wrap:anywhere}
 [data-classroom-root] .pp-diagnostic-readonly{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:10px;margin:0}
@@ -235,7 +233,6 @@ html[data-theme=dark] [data-classroom-root] .pp-diagnostic-import-dialog .pp-imp
 [data-classroom-root] .pp-diagnostic-trash-row>button:first-child{flex:1 1 270px;min-width:0;overflow-wrap:anywhere}
 [data-classroom-root] .pp-diagnostic-trash-row>button.ml-trash-danger{display:inline-flex;margin-inline-start:auto}
 [data-classroom-root] .pp-diagnostic-attachment{display:grid;min-inline-size:0;gap:8px}
-[data-classroom-root] .pp-diagnostic-attachment .pp-diagnostic-field{max-inline-size:min(100%,22rem);min-inline-size:0}
 [data-classroom-root] .pp-diagnostic-attachment .pp-diagnostic-meta{overflow-wrap:anywhere;max-inline-size:100%}
 
 [data-classroom-root] .pp-diagnostic-copy summary{cursor:pointer;color:var(--primary-color);font-weight:600}
@@ -250,3 +247,36 @@ html[data-theme=dark] [data-classroom-root] .pp-diagnostic-materials :is(
 html[data-theme=dark] [data-classroom-root] .pp-diagnostic-materials .pp-diagnostic-copy>summary{
  color:var(--purple,var(--pp-violet-state-fg))
 }
+
+[data-classroom-root] .pp-diagnostic-materials :is(.dc-library,.pp-diagnostic-actions) .pp-diagnostic-picker,
+[data-classroom-root] .pp-diagnostic-materials .pp-diagnostic-import-heading .pp-diagnostic-ai-menu>button{
+ display:inline-flex;align-items:center;justify-content:space-between;gap:10px;min-width:0;max-width:100%;
+ padding:8px 12px;min-height:40px;border:1px solid var(--line);border-radius:var(--pp-ui-radius-control,12px);
+ color:var(--ink);background:var(--card);font-weight:600;cursor:pointer
+}
+[data-classroom-root] .pp-diagnostic-picker>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+[data-classroom-root] .pp-diagnostic-picker svg,[data-classroom-root] .pp-diagnostic-picker-menu svg{flex:none}
+[data-classroom-root] .pp-diagnostic-materials :is(.pp-diagnostic-picker,.pp-diagnostic-ai-menu>button):is(:hover,[aria-expanded=true]):not(:disabled){
+ background:var(--pp-violet-hover-bg);border-color:var(--pp-violet-hover-border)
+}
+[data-classroom-root] .pp-diagnostic-materials .pp-diagnostic-assignment button[type=submit]:enabled{
+ color:var(--pp-violet-state-fg);background:var(--pp-violet-active-bg);border-color:var(--pp-violet-active-border);cursor:pointer
+}
+[data-classroom-root] .pp-diagnostic-materials .pp-diagnostic-assignment button[type=submit]:enabled:hover{border-color:currentColor}
+[data-classroom-root] .pp-diagnostic-materials .pp-diagnostic-import-dialog{margin:auto;box-sizing:border-box}
+[data-classroom-root] .pp-diagnostic-materials .pp-diagnostic-ai-actions :is(a,button){
+ box-sizing:border-box;border:1px solid var(--line);border-radius:7px;margin-block:2px;font-weight:600
+}
+html[data-theme=dark] [data-classroom-root] .pp-diagnostic-materials :is(.pp-diagnostic-import-dialog,.pp-diagnostic-attachment){
+ --text-color:var(--ink);--text-secondary:var(--muted);--primary-color:var(--purple);color:var(--ink)
+}
+html[data-theme=dark] [data-classroom-root] .pp-diagnostic-materials .pp-diagnostic-import-dialog :is(input,textarea){
+ color:var(--ink);background:var(--card-bg);border-color:var(--line);max-width:100%;box-sizing:border-box
+}
+html[data-theme=dark] [data-classroom-root] .pp-diagnostic-materials :is(.pp-diagnostic-assignment,.pp-diagnostic-import-dialog) button:disabled{
+ color:var(--muted)!important;background:var(--card-bg)!important;border-color:var(--line)!important;opacity:1;cursor:not-allowed
+}
+html[data-theme=dark] [data-classroom-root] .pp-diagnostic-import-dialog footer button:not(.primary){
+ background:var(--card);border:1px solid var(--line);color:var(--ink)
+}
+html[data-theme=dark] [data-classroom-root] .pp-diagnostic-import-dialog footer button:not(.primary):hover{background:var(--pp-violet-hover-bg)}

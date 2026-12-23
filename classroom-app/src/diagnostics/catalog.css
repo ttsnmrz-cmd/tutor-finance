@@ -29,7 +29,6 @@
 }
 [data-classroom-root] .dc-library .dc-row>span:last-child{font-size:1.4em}
 [data-classroom-root] .dc-library .dc-tools{overflow-wrap:anywhere}
-[data-classroom-root] .dc-library .dc-sidebar select{font-weight:600}
 [data-classroom-root] .dc-main form{min-width:0}
 [data-classroom-root] .dc-main .dc-links label{font-weight:400}
 [data-classroom-root] .dc-path{color:var(--ink,var(--text-color));font-weight:600}

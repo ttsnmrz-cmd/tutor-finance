@@ -1,3 +1,5 @@
+import {DropdownChevron} from '../builder/BuilderDropdown';
+import {DiagnosticDropdown} from './DiagnosticDropdown';
 import {DiagnosticCatalog,type CatalogPath} from './DiagnosticCatalog';
 import {AudioAttachment} from './DiagnosticAudio';
 import {retainDiagnosticAudio,type AudioIndex} from './audioIndex';
@@ -59,7 +61,7 @@ function DiagnosticAIInstructions(){
   }
   return <div ref={root} className="pp-diagnostic-ai-menu" onBlur={event=>{if(!event.currentTarget.contains(event.relatedTarget))setOpen(false);}}
     onKeyDown={event=>{if(open&&event.key==='Escape'){event.preventDefault();event.stopPropagation();close();}}}>
-    <button type="button" ref={trigger} aria-expanded={open} aria-controls={id} onClick={()=>{setCopied(false);setManual('');setOpen(!open);}}>{labels.button} <span aria-hidden="true">▾</span></button>
+    <button type="button" ref={trigger} aria-expanded={open} aria-controls={id} onClick={()=>{setCopied(false);setManual('');setOpen(!open);}}>{labels.button} <DropdownChevron/></button>
     <div id={id} className="pp-diagnostic-ai-actions" hidden={!open}>
       <button type="button" onClick={()=>{downloadDiagnostic(aiGuide,'diagnostic-ai-guide.md','text/markdown;charset=utf-8');close();}}>{labels.md}</button>
       <a href={base+'profiprofit-diagnostic-ai-kit.zip'} download="profiprofit-diagnostic-ai-kit.zip" onClick={close}>{labels.zip}</a>
@@ -215,10 +217,10 @@ function Assignment({id,revision,user}:{id:string;revision:number;user:string}) 
     }
     finally {setBusy(false);}
   }}>
-    <label className="pp-diagnostic-field"><span className="pp-diagnostic-sr">{t('diagnostic.student')}</span><select aria-label={t('diagnostic.student')} disabled={busy||!students?.length} value={student} onChange={event=>{
-      setStudent(event.target.value);request.current=null;
-    }}><option value="">{t(students?.length===0?'diagnostic.noStudents':'diagnostic.chooseStudent')}</option>
-      {students?.map(row=><option key={row.id} value={row.id}>{row.name}</option>)}</select></label>
+    <DiagnosticDropdown label={t('diagnostic.student')} disabled={busy||!students?.length}
+      value={student} onChange={value=>{setStudent(value);request.current=null;}}
+      options={[['',t(students?.length===0?'diagnostic.noStudents':'diagnostic.chooseStudent')],
+        ...(students??[]).map((row):[string,string]=>[row.id,row.name])]}/>
     <button type="submit" disabled={busy||!student}>{t('diagnostic.assign')}</button>
     {message&&<span role="status">{message}</span>}
   </form>;

@@ -10,7 +10,24 @@ with sync_playwright() as pw:
     for width, theme in [(1320, 'dark'), (390, 'light')]:
         page.set_viewport_size(dict(width=width, height=820))
         page.goto(sys.argv[1] + '?lang=en&theme=' + theme)
-        for label in ['Exercise catalog', 'Grammar', 'Present and past', 'Present Continuous']:
+        page.locator('.ml-import-icon').click()
+        dialog = page.locator('.pp-diagnostic-import-dialog')
+        dialog.locator('.pp-diagnostic-ai-menu > button').click()
+        assert dialog.locator('.pp-diagnostic-ai-actions').is_visible()
+        page.keyboard.press('Escape')
+        assert dialog.is_visible()
+        page.keyboard.press('Escape')
+        page.get_by_role('button', name='Exercise catalog', exact=True).click()
+        page.locator('.dc-sidebar .pp-diagnostic-picker').click()
+        page.keyboard.press('Escape')
+        rules = page.locator('.dc-main .pp-diagnostic-picker')
+        rules.click()
+        page.get_by_role('option').nth(1).click()
+        assert page.locator('.dc-row').count() == 1
+        rules.click()
+        page.get_by_role('option').first.click()
+        assert page.locator('.dc-row').count() == 2
+        for label in ['Grammar', 'Present and past', 'Present Continuous']:
             page.get_by_role('button', name=label, exact=True).click()
 
         path = page.locator('.dc-path')
@@ -29,6 +46,17 @@ with sync_playwright() as pw:
         page.locator('.dc-row').first.click()
         correct = page.locator('[data-correct=true]')
         correct.wait_for()
+        assign = page.locator('.pp-diagnostic-assignment button[type=submit]')
+        assert assign.is_disabled()
+        page.locator('.pp-diagnostic-assignment .pp-diagnostic-picker').click()
+        page.keyboard.press('ArrowDown')
+        page.keyboard.press('Enter')
+        assert assign.is_enabled()
+        page.locator('.pp-diagnostic-attachment button').first.click()
+        page.locator('.pp-diagnostic-attachment .pp-diagnostic-picker').click()
+        assert page.get_by_role('option').count() == 2
+        page.keyboard.press('Escape')
+        page.locator('.pp-diagnostic-attachment button').first.click()
         if theme == 'dark':
             for selector in ['[data-correct=true]', '.pp-diagnostic-toolbar-icon',
                              '.pp-diagnostic-attachment button', '.mb-student-next',
