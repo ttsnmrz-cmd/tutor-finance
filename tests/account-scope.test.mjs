@@ -21,7 +21,7 @@ function offline(accounts) {
           const identity = secure ? 'p_access_token' : 'p_student_id';
           if (Object.keys(args).length !== 2 || args[key] !== id ||
               args[identity] !== (secure ? a.token : a.student)) continue;
-          if (a.blocked && !secure) return {error: {code: '42501'}};
+          if (a.blocked) return {error: {code: '42501'}};
           return {data: {plan: {blocks: [{storagePath: path}]}}};
         }
       }
@@ -133,9 +133,9 @@ test('account scope and media signing', async () => {
       for (const [type, , id, path] of resources(a)) {
         const target = type === 'lesson' ? {lessonId: id, path} : {assignmentId: id, path};
         const legacy = {...target, studentId: a.student};
-        // Keep the legacy ID denial pending compatibility review (#512).
+        // Blocking the teacher must also deny student access through either link.
         cases.push([legacy, teacherBlocked ? 403 : 200],
-          [{...target, accessToken: a.token}, 200],
+          [{...target, accessToken: a.token}, teacherBlocked ? 403 : 200],
           [{...target, studentId: b.student}, 403],
           [{...legacy, accessToken: b.token}, 403],
           [{...legacy, accessToken: a.retired}, 403],
