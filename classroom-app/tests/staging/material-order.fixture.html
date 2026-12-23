@@ -42,11 +42,14 @@ try{
  const ensureSearch=()=>{if(!host.querySelector('.ul-search input'))flushSync(()=>host.querySelector('.ul-search-toggle').click());};
  check(!host.querySelector('.ml-library-tabs,.ml-controls,.ul-search,.ul-panel'),'tools must start collapsed');
  check(['lessons','recent','vocabulary','fillers','diagnostics'].every(sectionTab),'tree sections missing');
+ const checkImport=()=>check(getComputedStyle(host.querySelector('.ul-tools .ml-import-icon')).backgroundImage.includes('linear-gradient'),'missing rainbow import border');
+ checkImport();
  check(diagnosticReads===0,'Lessons loaded diagnostic data');
  sectionTab('diagnostics').click();
  await waitFor(()=>host.querySelector('.pp-diagnostic')?.textContent.includes('No diagnostic tests yet'),'diagnostics did not open');
  check(diagnosticReads===1,'Opening diagnostics should fetch its catalog once');
  check(host.querySelector('.pp-diagnostic .ul-tools .ml-import-icon'),'diagnostic import missing');
+ checkImport();
  sectionTab('lessons').click();
  await waitFor(()=>names()==='Third,Second,First','return from diagnostics lost the lessons list');
  const workspace=host.querySelector('.ml-workspace'),header=host.querySelector('.ul-tools'),heading=header.querySelector('h1'),oldStyle=workspace.getAttribute('style');

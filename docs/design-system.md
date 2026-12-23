@@ -15,6 +15,8 @@ Use one collapsible tree for section navigation and keep the current folder visi
 LibraryNode owns the background of the entire row. Keep idle rows transparent and use a neutral hover. A selected row retains its pale violet fill and violet folder icon on hover. Use an inset line for insertion and a violet outline for a drop inside a folder. Show title tooltips only for clipped names. Game selectors use BuilderDropdown with matching outline icons. Align settings and help with the 38 px toolbar controls.
 
 Use GameFilters for age, level and content source in that order. GameSelect uses BuilderDropdown for the same keyboard controls and selection mark across games and Vocabulary Sets. Let controls wrap on narrow screens. Keep board size, card count and other game rules below the source. Keep the vocabulary name and properties toggle on one line when space permits.
+Keep the rainbow border on the shared import action in Lessons and Diagnostics in both themes, including on hover.
+
 Reuse ImageUpload for vocabulary pictures. The row action opens a compact dialog with paste and drop support. Only its file button opens the system chooser.
 
 Collapsed Materials navigation retains a section icon strip, a visible expand control and full labels on hover and keyboard focus. The teacher rail keeps the blank area clickable and shows a chevron at its bottom. Vocabulary Sets opens on the list. Reuse the same filters and editor in the multi-select game picker. Separate Bingo settings from source selection, show active choices in violet and reserve the solid violet action for starting the round.
