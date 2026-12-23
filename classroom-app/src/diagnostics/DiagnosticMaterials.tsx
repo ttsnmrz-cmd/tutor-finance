@@ -301,6 +301,10 @@ export function DiagnosticMaterials({user,onBackToMaterials,tabs}:{user:string;o
     setMessage('');
     setDirty(true);
   };
+  const catalogTabs=rows&&rows.length>0&&<div className="dc-tabs">
+      <button disabled={busy} aria-pressed={!catalog} onClick={()=>setCatalog(false)}>{t('diagnostic.catalog.tests')}</button>
+      <button disabled={busy} aria-pressed={catalog} onClick={()=>setCatalog(true)}>{t('diagnostic.catalog.open')}</button>
+    </div>;
   let body:ReactNode;
   if (draft) body=<>
     <div className="pp-diagnostic-topbar">
@@ -347,13 +351,9 @@ export function DiagnosticMaterials({user,onBackToMaterials,tabs}:{user:string;o
     {rows===null&&!message&&<p role="status">{t('common.loading')}</p>}
     {rows===null&&message&&<button type="button" onClick={()=>{setMessage('');reload(value=>value+1);}}>{t('diagnostic.tryAgain')}</button>}
     {rows?.length===0&&<p>{t('diagnostic.empty')}</p>}
-    {rows&&rows.length>0&&<div className="dc-tabs">
-      <button disabled={busy} aria-pressed={!catalog} onClick={()=>setCatalog(false)}>{t('diagnostic.catalog.tests')}</button>
-      <button disabled={busy} aria-pressed={catalog} onClick={()=>setCatalog(true)}>{t('diagnostic.catalog.open')}</button>
-    </div>}
-    {catalog&&rows?.length?<DiagnosticCatalog path={path} navigate={setPath} busy={busy} open={openMaterial}/>:<div className="pp-diagnostic-material-list">{rows?.map(row=><div className="pp-diagnostic-trash-row" key={row.id}><button type="button" disabled={busy||trash.busy}onClick={()=>openMaterial(row.id)}><TypeIcon type="multiple_choice"/><strong>{row.title}</strong><time dateTime={row.updatedAt}>{new Date(row.updatedAt).toLocaleDateString(dateLocale())}</time><span aria-hidden="true">›</span></button>
+    {catalog&&rows?.length?<DiagnosticCatalog tabs={catalogTabs} path={path} navigate={setPath} busy={busy} open={openMaterial}/>:<>{catalogTabs}<div className="pp-diagnostic-material-list">{rows?.map(row=><div className="pp-diagnostic-trash-row" key={row.id}><button type="button" disabled={busy||trash.busy}onClick={()=>openMaterial(row.id)}><TypeIcon type="multiple_choice"/><strong>{row.title}</strong><time dateTime={row.updatedAt}>{new Date(row.updatedAt).toLocaleDateString(dateLocale())}</time><span aria-hidden="true">›</span></button>
       <button type="button" className="ml-trash-danger" disabled={busy||trash.busy} onClick={()=>trash.move(row.id)}>{t('trash.move')}</button>
-    </div>)}</div>}
+    </div>)}</div></>}
   </>;
   return <section className="pp-diagnostic pp-diagnostic-stack pp-diagnostic-materials" aria-busy={busy||undefined}>
     {!draft?<div className="ml-title-row ml-root-title-row pp-diagnostic-library-header">

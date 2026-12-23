@@ -1,4 +1,4 @@
-import {useEffect,useMemo,useState} from 'react';
+import {type ReactNode,useEffect,useMemo,useState} from 'react';
 import {t} from '../i18n';
 import {supabase} from '../supabase';
 import {FolderIcon} from '../materials/FolderIcon';
@@ -12,8 +12,8 @@ const languageName=(code:string)=>{
 };
 const toggle=(ids:string[],id:string)=>ids.includes(id)?ids.filter(k=>k!==id):[...ids,id];
 
-export function DiagnosticCatalog({path,navigate,open,busy}:{
- path:CatalogPath;navigate:(value:CatalogPath)=>void;open:(material:string,exercise:string)=>void;busy:boolean;
+export function DiagnosticCatalog({tabs,path,navigate,open,busy}:{
+ tabs:ReactNode;path:CatalogPath;navigate:(value:CatalogPath)=>void;open:(material:string,exercise:string)=>void;busy:boolean;
 }){
  const [catalog,setCatalog]=useState<Catalog>();
  const [edit,setEdit]=useState<Branch>();
@@ -36,8 +36,8 @@ export function DiagnosticCatalog({path,navigate,open,busy}:{
  const languages=[...new Set(catalog?.materials.map(m=>m.language.toLowerCase()))].sort();
  const language=languages.includes(path.language)?path.language:languages[0];
  const {rows,tags}=useMemo(()=>catalogIndex(catalog?.materials??[],language),[catalog,language]);
- if(!catalog)return error?<p role="alert">{error} <button onClick={()=>{setError('');retry(reload+1);}}>{t('diagnostic.tryAgain')}</button></p>:<p>{t('common.loading')}</p>;
- if(!language)return <p>{t('diagnostic.empty')}</p>;
+ if(!catalog)return <>{tabs}{error?<p role="alert">{error} <button onClick={()=>{setError('');retry(reload+1);}}>{t('diagnostic.tryAgain')}</button></p>:<p>{t('common.loading')}</p>}</>;
+ if(!language)return <>{tabs}<p>{t('diagnostic.empty')}</p></>;
  const nodes=catalog.nodes.filter(n=>n.language===language);
  const {aspect}=path;
  const branch=nodes.filter(n=>n.aspect===aspect);
@@ -62,13 +62,24 @@ export function DiagnosticCatalog({path,navigate,open,busy}:{
   }catch{setError(t('diagnostic.studentFailed'));}
   finally{setSaving(false);}
  }
- const trail=edit
-  ?[edit.parent&&topic?.title,edit.revision>0?selected?.title:null]
-  :[topic?.title,selected?.parent&&selected.title];
- const label=t(`diagnostic.catalog.${aspect}`);
+ const trail:{label:string;path:CatalogPath}[]=[
+  {label:languageName(language),path:{language,aspect:'all'}},
+  {label:t(`diagnostic.catalog.${aspect}`),path:{language,aspect}},
+ ];
+ if(topic&&(!edit||edit.parent||edit.revision))trail.push({label:topic.title,path:{language,aspect,id:topic.id}});
+ if(selected?.parent&&(!edit||edit.revision))trail.push({label:selected.title,path});
  const folder=(n:Branch)=><button type="button" className="dc-folder" key={n.id} aria-pressed={selected===n}
    onClick={()=>go({language,aspect,id:n.id})}><FolderIcon filled={selected===n}/>{n.title}</button>;
- return <div className="dc-library">
+ return <>
+  <nav className="pp-diagnostic-breadcrumbs dc-path" aria-label={t('materials.breadcrumbs')}>
+   {trail.map((item,index)=><span key={index}>
+    {index>0&&<i aria-hidden="true">›</i>}
+    {index===trail.length-1?<span aria-current="page">{item.label}</span>:
+     <button type="button" disabled={busy||!!edit} onClick={()=>go(item.path)}>{item.label}</button>}
+   </span>)}
+  </nav>
+  {tabs}
+  <div className="dc-library">
   <fieldset disabled={busy||!!edit} className="dc-sidebar">
    <select aria-label={t('diagnostic.catalog.language')} value={language} onChange={e=>go({language:e.target.value,aspect:'all'})}>
     {languages.map(l=><option key={l} value={l}>{languageName(l)}</option>)}
@@ -77,7 +88,6 @@ export function DiagnosticCatalog({path,navigate,open,busy}:{
     onClick={()=>go({language,aspect:a})}><FolderIcon filled={a===aspect}/>{t(`diagnostic.catalog.${a}`)}</button>)}
   </fieldset>
   <div className="dc-main">
-   <h3>{[languageName(language),label,...trail].filter(Boolean).join(' › ')}</h3>
    {error&&<p role="alert">{error}</p>}
    {edit?<form onSubmit={e=>{e.preventDefault();if(edit.title.trim()&&!saving)void save(edit);}}>
     <fieldset disabled={saving}>
@@ -119,5 +129,6 @@ export function DiagnosticCatalog({path,navigate,open,busy}:{
     </button>)}
    </>}
   </div>
- </div>;
+  </div>
+ </>;
 }
