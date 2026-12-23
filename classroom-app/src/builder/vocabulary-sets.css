@@ -54,9 +54,7 @@
 .vocab-sets textarea{width:100%;padding:10px;box-sizing:border-box;background:var(--card);color:inherit;border:1px solid var(--line);border-radius:8px}
 .vocab-sets .vocab-draft-fields .vocab-pair{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.15fr) auto;align-items:start}
 .vocab-sets .vs-image{display:flex;align-items:flex-start;gap:4px;min-width:0}
-.vocab-sets .vs-image>label{position:relative;display:grid;place-items:center;flex:none;width:38px;height:40px;border:1px solid var(--line);border-radius:8px}
-.vs-image label:focus-within{outline:2px solid var(--purple)}
-.vocab-sets .vs-image input[type=file]{position:absolute;inset:0;opacity:0;cursor:pointer;height:100%}
+.vocab-sets .vs-image>button{position:relative;display:grid;place-items:center;flex:none;width:38px;height:40px;border:1px solid var(--line);border-radius:8px}
 .vs-image .vocab-emoji button[aria-pressed]:nth-child(n+3){display:none}
 .vs-switch button,.vs-resume{font:inherit;background:transparent;color:inherit;border:1px solid var(--line,var(--filler-border));border-radius:9px;padding:8px 13px;cursor:pointer}
 .vs-switch button[aria-pressed=true]{background:var(--pp-violet-active-bg,#ebe3f7)!important;color:var(--purple,#583487)!important;border-color:var(--purple,#7850a4)!important;font-weight:600}

@@ -68,13 +68,18 @@ try{
  check(!paste(field('Word 1'),text),'ordinary text paste was intercepted');
  const canvas=document.createElement('canvas');
  canvas.width=240;canvas.height=120;
- for(const [color,target] of [['blue',field('Translation 1')],['green',pair(0).querySelector('input[type=file]')]]){
+ for(const [color,target] of [['blue',field('Translation 1')],['green',null]]){
   const before=JSON.parse(localStorage.getItem(key)).pairs[0][1];
   const ctx=canvas.getContext('2d');ctx.fillStyle=color;ctx.fillRect(0,0,240,120);
   const image=new DataTransfer();
   image.items.add(new File([await new Promise(resolve=>canvas.toBlob(resolve))],'paste.png',{type:'image/png'}));
-  check(paste(target,image),'image paste was not handled');
+  if(!target){
+   click(pair(0).querySelector('.vs-image>button'));
+   check(document.querySelector('dialog.mb-image-picker[open] input[type=file]:not([multiple])'),'expected lesson image dialog for one file');
+  }
+  check(paste(target||document.querySelector('.mb-image-dropzone'),image),'image paste was not handled');
   await wait(()=>JSON.parse(localStorage.getItem(key)).pairs[0][1]!==before,'image was not saved to the target row');
+  check(!document.querySelector('dialog.mb-image-picker[open]'),'picker did not close');
   check(pair(1).querySelector('[data-picture-missing]')&&field('Translation 1').value==='собака','paste changed other fields');
  }
  await wait(()=>pair(0).querySelector('img')?.naturalWidth===128,'pasted image did not render as a thumbnail');

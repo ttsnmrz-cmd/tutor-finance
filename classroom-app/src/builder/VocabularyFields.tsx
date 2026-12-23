@@ -1,5 +1,6 @@
 import {useId,useState,type ClipboardEvent} from 'react';
 import {t} from '../i18n';
+import {ImageUpload} from './GalleryExercise';
 import {EmojiPicker} from './EmojiPicker';
 import {validateLocalImage} from './galleryStorage';
 import {levels,properties,bulkPairs,type VocabularySet,type Properties} from './vocabularyModel';
@@ -7,9 +8,10 @@ import {levels,properties,bulkPairs,type VocabularySet,type Properties} from './
 import {audiences,GameSelect} from './GameFilters';
 import './vocabulary-fields.css';
 
+const imageTypes=['image/jpeg','image/webp','image/png'];
 // Keep a small raster thumbnail inside the owner-protected set, without public URLs.
 async function thumbnail(file:File){
- if(!['image/jpeg','image/webp','image/png'].includes(file.type))throw Error();
+ if(!imageTypes.includes(file.type))throw Error();
  const bitmap=await createImageBitmap(await validateLocalImage(file));
  try{
   const c=document.createElement('canvas'),scale=Math.min(1,128/Math.max(bitmap.width,bitmap.height));
@@ -24,6 +26,8 @@ async function thumbnail(file:File){
 export function VocabularyFields({set,patch,busy,uploading,report}:{
  set:VocabularySet;patch:(value:Partial<VocabularySet>)=>void;busy:boolean;uploading:(v:boolean)=>void;report:(message:string)=>void
 }){
+ const [imageRow,setImageRow]=useState<number|null>(null);
+ const [imageError,setImageError]=useState('');
  const props=properties(set);
  const [expanded,expand]=useState(false);
  const propertiesId=useId();
@@ -35,9 +39,9 @@ export function VocabularyFields({set,patch,busy,uploading,report}:{
   pair[column]=value;pairs[index]=pair;patch({pairs});
  }
  async function upload(file:File,index:number){
-  uploading(true);report('');
-  try{change(index,1,await thumbnail(file));}
-  catch{report(t('sets.invalidImage'));}
+  uploading(true);report('');setImageError('');
+  try{change(index,1,await thumbnail(file));setImageRow(null);}
+  catch{(imageRow===null?report:setImageError)(t('sets.invalidImage'));}
   finally{uploading(false);}
  }
  function pasteImage(event:ClipboardEvent<HTMLDivElement>,index:number){
@@ -85,16 +89,17 @@ export function VocabularyFields({set,patch,busy,uploading,report}:{
     <input aria-label={t('vocabulary.translation')+' '+(i+1)} placeholder={t('vocabulary.translation')} value={p[2]||''} onChange={e=>change(i,2,e.target.value)}/>
     <div className="vs-image">
      <EmojiPicker word={p[0]} value={p[1]} onChange={value=>change(i,1,value)}/>
-     <label title={t('sets.pasteImage')}>
+     <button type="button" title={t('sets.pasteImage')} aria-label={t('sets.upload')+' '+(i+1)}
+      onClick={()=>{setImageError('');setImageRow(i);}}>
       <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><path d="M12 16V3m-5 5 5-5 5 5M4 14v6h16v-6"/></svg>
-      <input type="file" accept="image/png,image/jpeg,image/webp" aria-description={t('sets.pasteImage')} aria-label={t('sets.upload')+' '+(i+1)}
-       onChange={e=>{const file=e.target.files?.[0];if(file)void upload(file,i);e.target.value='';}}/>
-     </label>
+     </button>
     </div>
     <button type="button" className="vocab-remove" aria-label={t('matching.deletePair')+' '+(i+1)}
      onClick={()=>patch({pairs:set.pairs.filter((_,k)=>k!==i)})}>×</button>
    </div>)}
    <div><button type="button" disabled={set.pairs.length>=100} onClick={()=>patch({pairs:[...set.pairs,['','','']]})}>+ {t('matching.addPair')}</button></div>
   </>}
+  {imageRow!==null&&<ImageUpload maxFiles={1} accept={imageTypes.join(',')} hint={t('sets.imageHint')}
+   busy={busy} error={imageError} onClose={()=>setImageRow(null)} onFiles={files=>void upload(files[0],imageRow)}/>}
  </fieldset>;
 }

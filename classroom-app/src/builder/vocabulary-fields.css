@@ -8,7 +8,6 @@
 }
 .vs-properties .vs-audience{display:grid;align-content:end;min-width:0;gap:5px;font-size:14px}
 .vocab-sets .vocab-draft-fields .vs-switch button{min-height:34px;padding:5px 10px!important;font-size:14px;white-space:normal}
-.vocab-sets .vs-image label:focus-within{outline-offset:2px}
 @container (max-width:420px){
  .vocab-sets .vocab-draft-fields .vs-switch button{padding-inline:7px!important}
  .vocab-sets .vs-heading button{padding-inline:8px!important}
