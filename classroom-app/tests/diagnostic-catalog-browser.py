@@ -12,6 +12,13 @@ with sync_playwright() as pw:
         page.goto(sys.argv[1] + '?lang=en&theme=' + theme)
         page.locator('.ml-import-icon').click()
         dialog = page.locator('.pp-diagnostic-import-dialog')
+        assert dialog.locator('.pp-import-step').count() == 3
+        assert dialog.evaluate('d => d.scrollWidth <= d.clientWidth')
+        assert dialog.locator('fieldset').evaluate('el => getComputedStyle(el).borderTopWidth') == '0px'
+        assert dialog.locator('.pp-import-validate').evaluate('el => getComputedStyle(el).textAlign') == 'center'
+        file_field = dialog.locator('input[type=file]').bounding_box()
+        paste_field = dialog.locator('fieldset textarea').bounding_box()
+        assert abs(file_field['width'] - paste_field['width']) < 1
         dialog.locator('.pp-diagnostic-ai-menu > button').click()
         assert dialog.locator('.pp-diagnostic-ai-actions').is_visible()
         page.keyboard.press('Escape')

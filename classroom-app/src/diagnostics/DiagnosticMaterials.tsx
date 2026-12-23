@@ -1,4 +1,3 @@
-import {DropdownChevron} from '../builder/BuilderDropdown';
 import {DiagnosticDropdown} from './DiagnosticDropdown';
 import {DiagnosticCatalog,type CatalogPath} from './DiagnosticCatalog';
 import {AudioAttachment} from './DiagnosticAudio';
@@ -61,7 +60,7 @@ function DiagnosticAIInstructions(){
   }
   return <div ref={root} className="pp-diagnostic-ai-menu" onBlur={event=>{if(!event.currentTarget.contains(event.relatedTarget))setOpen(false);}}
     onKeyDown={event=>{if(open&&event.key==='Escape'){event.preventDefault();event.stopPropagation();close();}}}>
-    <button type="button" ref={trigger} aria-expanded={open} aria-controls={id} onClick={()=>{setCopied(false);setManual('');setOpen(!open);}}>{labels.button} <DropdownChevron/></button>
+    <button type="button" ref={trigger} aria-expanded={open} aria-controls={id} onClick={()=>{setCopied(false);setManual('');setOpen(!open);}}>{labels.button} <span aria-hidden="true">▾</span></button>
     <div id={id} className="pp-diagnostic-ai-actions" hidden={!open}>
       <button type="button" onClick={()=>{downloadDiagnostic(aiGuide,'diagnostic-ai-guide.md','text/markdown;charset=utf-8');close();}}>{labels.md}</button>
       <a href={base+'profiprofit-diagnostic-ai-kit.zip'} download="profiprofit-diagnostic-ai-kit.zip" onClick={close}>{labels.zip}</a>
@@ -89,7 +88,7 @@ function DiagnosticImportDialog({replacing,onClose,onImport}:{replacing:boolean;
   const close=()=>{if(!submitting)onClose();};
   const change=(value:string)=>{generation.current++;setText(value);setResult(null);setReading(false);};
   return <dialog ref={ref} className="mb-dialog pp-exchange-dialog pp-diagnostic-import-dialog" aria-labelledby={titleId} onCancel={event=>{event.preventDefault();close();}}>
-    <div className="pp-diagnostic-import-heading"><h2 id={titleId}>{replacing?labels.replace:labels.title}</h2><DiagnosticAIInstructions/></div>
+    <div className="pp-import-heading"><h2 id={titleId}>{replacing?labels.replace:labels.title}</h2><DiagnosticAIInstructions/></div>
     <fieldset disabled={submitting}>
       <h3 className="pp-import-step" data-import-step={1}><span>1</span>{labels.upload}</h3>
       <label>{labels.file}<input type="file" accept=".json,application/json" onChange={async event=>{
