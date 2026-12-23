@@ -18,12 +18,24 @@ Deno.serve(async req=>{
  if(req.method==='OPTIONS')return new Response('ok',{headers:cors});
  if(req.method!=='POST')return json({error:'Method not allowed'},405);
  try{
- const {studentId,accessToken,lessonId,assignmentId,path,bucket='classroom-images',teacher=false}=await req.json();
+ const {diagnostic,attemptId,exerciseId,studentId,accessToken,lessonId,assignmentId,path,bucket='classroom-images',teacher=false}=await req.json();
  const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
- const allowedPath=bucket==='classroom-images'?/^([0-9a-f-]{36})\/([0-9a-f-]{36})\.(png|jpg|webp|gif|avif|svg)$/i:bucket==='classroom-media'?/^([0-9a-f-]{36})\/([0-9a-f-]{36})\.(mp3|wav|ogg|webm|m4a|aac|flac|mp4|ogv)$/i:null;
- if(typeof path!=='string'||!allowedPath?.test(path))return json({error:'Invalid request'},400);
  const url=Deno.env.get('SUPABASE_URL')!;
  const client=createClient(url,Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,{auth:{persistSession:false}});
+ if(diagnostic===true){
+  if(teacher!==false||path!==undefined||typeof accessToken!=='string'||!uuid.test(accessToken)
+   ||typeof attemptId!=='string'||!uuid.test(attemptId)||typeof exerciseId!=='string'||!(/^[a-f0-9]{64}$/).test(exerciseId))
+   return json({error:'Invalid request'},400);
+  const {data:recording,error}=await client.rpc('diagnostic_audio_path',{
+   p_access_token:accessToken,p_attempt:attemptId,p_exercise:exerciseId
+  });
+  if(error||!recording)return json({error:'Audio unavailable'},403);
+  const signed=await client.storage.from('classroom-media').createSignedUrl(recording,SIGNED_URL_TTL_SECONDS);
+  if(signed.error||!signed.data?.signedUrl)return json({error:'Audio unavailable'},404);
+  return json({signedUrl:signed.data.signedUrl,expiresIn:SIGNED_URL_TTL_SECONDS});
+ }
+ const allowedPath=bucket==='classroom-images'?/^([0-9a-f-]{36})\/([0-9a-f-]{36})\.(png|jpg|webp|gif|avif|svg)$/i:bucket==='classroom-media'?/^([0-9a-f-]{36})\/([0-9a-f-]{36})\.(mp3|wav|ogg|webm|m4a|aac|flac|mp4|ogv)$/i:null;
+ if(typeof path!=='string'||!allowedPath?.test(path))return json({error:'Invalid request'},400);
  if(teacher===true){
   const authorization=req.headers.get('Authorization');
   if(!authorization?.startsWith('Bearer '))return json({error:'Authentication required'},401);

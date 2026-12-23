@@ -1,3 +1,5 @@
+import {AudioAttachment} from './DiagnosticAudio';
+import {retainDiagnosticAudio,type AudioIndex} from './audioIndex';
 import {useTrashMove} from '../materials/MaterialTrash';
 import {useEffect,useId,useLayoutEffect,useRef,useState,type ReactNode} from 'react';
 import {dateLocale,t,useLanguage} from '../i18n';
@@ -105,7 +107,7 @@ function DiagnosticImportDialog({replacing,onClose,onImport}:{replacing:boolean;
   </dialog>;
 }
 
-function Editor({test,settingsOpen,showOverlay,onDescriptionChange}:{test:DiagnosticTest;settingsOpen:boolean;showOverlay:boolean;onDescriptionChange:(description:string)=>void}) {
+function Editor({test,settingsOpen,showOverlay,onDescriptionChange,audio,onAudio,onUploading}:{audio?:AudioIndex;onAudio:(value:AudioIndex)=>void;onUploading:(value:boolean)=>void;test:DiagnosticTest;settingsOpen:boolean;showOverlay:boolean;onDescriptionChange:(description:string)=>void}) {
   const language=useLanguage();
   const labels={
     en:{settings:'Topics and rules',description:'Description (optional)',select:'Select an exercise',aspect:'Tested aspect',unclassified:'Not classified',correct:'Correct answer',rules:'Topics and rules'},
@@ -153,6 +155,7 @@ function Editor({test,settingsOpen,showOverlay,onDescriptionChange}:{test:Diagno
             <div className="pp-student-tests">
               <div className="pp-tests-body">
                 <DiagnosticExerciseView key={currentExercise.id} exercise={{...currentExercise,units:currentExercise.units.map(unit=>({...unit,choiceCount:isChoice(unit.kind)?unit.key?.accepted.length:undefined}))}}
+                  audio={<AudioAttachment exerciseId={currentExercise.id} audio={audio} onChange={onAudio} onUploading={onUploading}/>}
                   valueFor={unit=>previewAnswers[unit.id]??''}
                   onChange={(id,answer)=>setPreviewAnswers(previous=>({...previous,[id]:answer}))}
                   teacher={showOverlay?{topicsFor,acceptedFor:unit=>unitById.get(unit.id)?.key?.accepted??[],unclassified:labels.unclassified,correctAnswer:labels.correct,aspectLabel:labels.aspect}:undefined}/>
@@ -260,7 +263,7 @@ export function DiagnosticMaterials({user,onBackToMaterials,tabs}:{user:string;o
   const replaceImport=async(value:DiagnosticPackage)=>{
     if(!draft||dirty&&!await confirmDiscard())return;
     if(value.test.description===undefined&&draft.package.test.description!==undefined)value={...value,test:{...value.test,description:draft.package.test.description}};
-    setDraft({...draft,package:value});
+    setDraft({...draft,package:value,audio:retainDiagnosticAudio(draft.package.test,value.test,draft.audio)});
     setPreviewVersion(count=>count+1);
     setDirty(true);setShowIssues(false);setReplaceOpen(false);
   };
@@ -279,7 +282,7 @@ export function DiagnosticMaterials({user,onBackToMaterials,tabs}:{user:string;o
         if (!validation?.package) return;
         void act(async()=>{
           const saved = await diagnosticTeacher<SavedDiagnostic>(supabase,'save',{
-            p_id:draft.id,p_payload:{revision:draft.revision,package:draft.package},
+            p_id:draft.id,p_payload:{revision:draft.revision,package:draft.package,...(draft.audio?{audio:draft.audio}:{})},
           });
           setDraft(saved);
           setDirty(false);
@@ -298,7 +301,12 @@ export function DiagnosticMaterials({user,onBackToMaterials,tabs}:{user:string;o
     </div>
     {replaceOpen&&<DiagnosticImportDialog replacing onClose={()=>setReplaceOpen(false)} onImport={replaceImport}/>}
     {validation&&<Issues issues={[...(showIssues?validation.errors:[]),...validation.warnings]}/>}
-    <fieldset className="pp-diagnostic-editor" disabled={busy}><Editor key={draft.id+':'+draft.revision+':'+previewVersion} test={draft.package.test} settingsOpen={settingsOpen} showOverlay={showOverlay} onDescriptionChange={changeDescription}/></fieldset>
+    <fieldset className="pp-diagnostic-editor" disabled={busy}><Editor key={draft.id+':'+draft.revision+':'+previewVersion} test={draft.package.test}
+      audio={draft.audio} onUploading={setBusy} onAudio={audio=>{
+        setDraft(previous=>previous&&({...previous,audio}));
+        setDirty(true);
+        setMessage('');
+      }} settingsOpen={settingsOpen} showOverlay={showOverlay} onDescriptionChange={changeDescription}/></fieldset>
   </>;
   else body=<>
 

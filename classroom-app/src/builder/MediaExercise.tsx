@@ -12,7 +12,7 @@ type MediaBlock=Block&{mediaFiles?:MediaEntry[];mediaLinks?:YoutubeEntry[];exter
 type Playback={paused:boolean;position:number;rate:number;at:number};
 type MediaSource={src:string;expiresAt?:number};
 const samePlayback=(a:Playback|undefined,b:Playback|undefined)=>!!a&&!!b&&a.paused===b.paused&&a.position===b.position&&a.rate===b.rate&&a.at===b.at;
-function Player({kind,source,label,syncId,renew}:{kind:'audio'|'video';source:MediaSource;label:string;syncId?:string;renew?:()=>Promise<MediaSource>}){
+export function Player({kind,source,label,syncId,renew,noDownload}:{noDownload?:boolean;kind:'audio'|'video';source:MediaSource;label:string;syncId?:string;renew?:()=>Promise<MediaSource>}){
  const context=useContext(LiveAnswerContext),block=useContext(LiveAnswerBlock);
  const key=block+':media:'+syncId;
  const enabled=!!(context?.enabled&&syncId);
@@ -82,7 +82,7 @@ function Player({kind,source,label,syncId,renew}:{kind:'audio'|'video';source:Me
   if(resume.current?.loading){resume.current=null;setRefreshFailed(true);}
   else refresh(true);
  },onLoadedMetadata:metadata};
- return <>{kind==='video'?<video {...props} playsInline ref={el=>{player.current=el;}}/>:<audio {...props} ref={el=>{player.current=el;}}/>}
+ return <>{kind==='video'?<video {...props} playsInline ref={el=>{player.current=el;}}/>:<audio {...props} controlsList={noDownload?'nodownload':undefined} ref={el=>{player.current=el;}}/>}
  {refreshFailed&&<p role="alert">{t('media.accessError')} <button type="button" onClick={()=>{lastAttempt.current=-Infinity;refresh(true);}}>{t('common.retry')}</button></p>}
  {blocked&&<button type="button" onClick={()=>{if(remote)apply(remote);}}>{t('media.sync')}</button>}</>;
 }

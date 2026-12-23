@@ -1,8 +1,9 @@
+import type {AudioIndex} from './audioIndex';
 import type {SupabaseClient} from '@supabase/supabase-js';
 import type {DiagnosticPackage} from './model';
 
 export type MaterialSummary = {id:string;title:string;updatedAt:string};
-export type SavedDiagnostic = {id:string;revision:number;package:DiagnosticPackage};
+export type SavedDiagnostic = {id:string;revision:number;package:DiagnosticPackage;audio?:AudioIndex};
 
 export async function diagnosticTeacher<T>(client:SupabaseClient,action:string,args:{
   p_id?:string;p_student_id?:string;p_payload?:unknown;

@@ -10,7 +10,7 @@ type Exercise=Pick<AuthorExercise,'id'|'number'|'prompt'> & {sentences?:{number:
 type TeacherOverlay={topicsFor:(units:Unit[],sentenceTopicIds?:string[])=>string[];acceptedFor:(unit:Unit)=>string[];unclassified:string;correctAnswer:string;aspectLabel:string};
 
 // Pure presentation shared by the learner and author preview. No RPC, grading or attempt state.
-export function DiagnosticExerciseView({exercise:selected,valueFor,onChange:update,flagMissing=false,inert=false,teacher}:{exercise:Exercise;valueFor:(unit:Unit)=>string;onChange:(id:string,answer:string)=>void;flagMissing?:boolean;inert?:boolean;teacher?:TeacherOverlay}){
+export function DiagnosticExerciseView({exercise:selected,valueFor,onChange:update,flagMissing=false,inert=false,teacher,audio}:{audio?:ReactNode;exercise:Exercise;valueFor:(unit:Unit)=>string;onChange:(id:string,answer:string)=>void;flagMissing?:boolean;inert?:boolean;teacher?:TeacherOverlay}){
  const language=useLanguage();
  const enterAnswer={en:'Enter your answer',ru:'Введите ответ',pl:'Wpisz odpowiedź'}[language];
  const accepted=(unit:Unit)=>teacher?.acceptedFor(unit)??[];
@@ -86,8 +86,9 @@ export function DiagnosticExerciseView({exercise:selected,valueFor,onChange:upda
 
  return <fieldset key={selected.id} className="pp-diagnostic-exercise-view" inert={inert}>
     <legend>{t('diagnostic.exercise')} {selected.number}</legend>
-    {hasInlineTextGaps(selected)&&!selected.sentences?(teacher?annotated(gapText(selected.prompt,selected.units),selected.units,selected.id):gapText(selected.prompt,selected.units)):<>
+    {hasInlineTextGaps(selected)&&!selected.sentences?<>{audio}{teacher?annotated(gapText(selected.prompt,selected.units),selected.units,selected.id):gapText(selected.prompt,selected.units)}</>:<>
      {selected.prompt&&<p className="pp-tests-instruction">{selected.prompt}</p>}
+     {audio}
      {sentenceFields??selected.units.map(unitField)}
     </>}
   </fieldset>;
