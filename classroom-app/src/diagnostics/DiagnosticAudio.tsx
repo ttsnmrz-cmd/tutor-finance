@@ -1,3 +1,4 @@
+import {DiagnosticDropdown} from './DiagnosticDropdown';
 import {useCallback,useEffect,useLayoutEffect,useRef,useState} from 'react';
 import type {SupabaseClient} from '@supabase/supabase-js';
 import {Player} from '../builder/MediaExercise';
@@ -106,15 +107,12 @@ export function AudioAttachment({exerciseId,audio,onChange,onUploading}:{
         }}/>
         <button type="button" onClick={()=>input.current?.click()}>{uploading?t('media.uploading'):t('media.uploadFile')}</button>
         <span className="pp-diagnostic-meta">{t('media.audioLimit')}</span>
-        {choices.size>0?<label className="pp-diagnostic-field">
-          <select aria-label={t('diagnostic.audio.choose')} value="" onChange={e=>{
-            const item=choices.get(e.currentTarget.value);
+        {choices.size>0?<DiagnosticDropdown label={t('diagnostic.audio.choose')} value=""
+          options={[...choices.values()].map(item=>[item.path,item.name])}
+          onChange={path=>{
+            const item=choices.get(path);
             if(item)change(item);
-          }}>
-            <option value="" disabled>{t('diagnostic.audio.choose')}</option>
-            {[...choices.values()].map(item=><option key={item.path} value={item.path}>{item.name}</option>)}
-          </select>
-        </label>:!listFailed&&<span role="status">{available?t('diagnostic.audio.empty'):t('common.loading')}</span>}
+          }}/>:!listFailed&&<span role="status">{available?t('diagnostic.audio.empty'):t('common.loading')}</span>}
         {listFailed&&<span role="alert">{t('media.accessError')}</span>}
         {uploadFailed&&<span role="alert">{t('diagnostic.audio.failed')}</span>}
       </>}
