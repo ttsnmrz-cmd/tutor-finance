@@ -70,10 +70,12 @@ export function LibraryTools({title,count,actions,search,onSearch,options,active
   <div className="ul-title">{trail}<div><h1>{title}</h1>{count!=null&&<small>{count}</small>}</div></div>
   <div className="ul-actions">
    {actions}
-   {onSearch&&<button type="button" className="ul-search-toggle" title={t('materials.search')} aria-label={t('materials.search')}
-    data-active={!!search||expanded} aria-expanded={expanded} onClick={()=>expand(!expanded)}><ToolIcon kind="search"/></button>}
-   {options&&<Popup label={t('materials.options')} filter active={active}>{options}</Popup>}
-   {menu&&<ItemMenu>{menu}</ItemMenu>}
+   {(onSearch||options||menu)&&<div className="ul-utilities">
+    {onSearch&&<button type="button" className="ul-search-toggle" title={t('materials.search')} aria-label={t('materials.search')}
+     data-active={!!search||expanded} aria-expanded={expanded} onClick={()=>expand(!expanded)}><ToolIcon kind="search"/></button>}
+    {options&&<Popup label={t('materials.options')} filter active={active}>{options}</Popup>}
+    {menu&&<ItemMenu>{menu}</ItemMenu>}
+   </div>}
   </div>
   {expanded&&onSearch&&<div className="ul-search">
    <input ref={input} aria-label={t('materials.search')} placeholder={t('materials.searchPlaceholder')} list={suggestions?'ml-search-tags':undefined}

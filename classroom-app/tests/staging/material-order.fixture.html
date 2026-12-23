@@ -198,6 +198,14 @@ try{
  const actions=host.querySelector('.ul-actions'),actionButtons=[...actions.querySelectorAll(':scope>button:not(.ul-search-toggle)')];
  check(actionButtons.length===3&&actionButtons.every(b=>b.querySelector('svg')&&b.getAttribute('aria-label')===b.title&&b.textContent.trim()===''),'library actions must be accessible icon buttons');
  check(actionButtons.map(b=>b.className).join(',')==='ml-import-icon,ml-new-material-icon,ml-new-folder-icon','toolbar order');
+ const utilities=actions.querySelector('.ul-utilities');
+ check(utilities&&getComputedStyle(utilities,'::before').width==='1px','missing toolbar divider');
+ const tools=[...utilities.querySelectorAll('button')];
+ check(tools.length===3&&tools.every(b=>getComputedStyle(b).borderTopWidth==='0px'),'utilities should be borderless');
+ for(const button of [...actionButtons,...tools]){
+  const icon=button.querySelector('svg');
+  check(button.offsetWidth===36&&button.offsetHeight===36&&icon.getBoundingClientRect().width===20&&icon.getBoundingClientRect().height===20,'wrong toolbar size '+button.title);
+ }
  for(const button of actionButtons.slice(1)){button.click();await waitFor(()=>host.querySelector('dialog.ml-dialog[open]'),'create dialog did not open: '+button.title);check(host.querySelector('#ml-dialog-heading').textContent===button.title,'wrong create dialog');const close=host.querySelector('dialog.ml-dialog .ml-dialog-actions button[type=button]');check(close&&close.textContent.trim()==='Cancel','missing bottom Cancel action');close.click();await waitFor(()=>!host.querySelector('dialog.ml-dialog'),'create dialog did not close');}
  sectionTab('recent').click();await waitFor(()=>host.querySelector('.ml-recent'),'recent materials did not open');
  sectionTab('lessons').click();await waitFor(()=>names()==='Folder lesson','switching library tabs lost folder');
