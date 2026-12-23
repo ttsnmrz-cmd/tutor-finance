@@ -187,6 +187,7 @@ jobs:
           grep -oE '<output id="result">[^<]*</output>' /tmp/notebook-list.html
           grep -q '<output id="result">PASS' /tmp/notebook-list.html
           node tests/staging/run-exchange-auth.mjs "$chrome" p1-exercises
+          node tests/staging/run-exchange-auth.mjs "$chrome" typed-word-parts 320
           node tests/ordering-pointer-browser.mjs "$chrome"
           "$chrome" --headless=new --no-sandbox --disable-dev-shm-usage --virtual-time-budget=20000 --dump-dom http://127.0.0.1:8769/tests/staging/student-vocabulary.fixture.html > /tmp/student-vocabulary.html
           grep -oE '<output id="result">[^<]*</output>' /tmp/student-vocabulary.html

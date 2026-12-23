@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 
 const chrome=process.argv[2];
 const fixture=process.argv[3]||'exchange-auth';
-assert(['lesson-mark-selection','exchange-auth','full-lesson-exchange','p1-exercises','snapshot-finish','snapshot-offline-gateway','shared-answer-live','diagnostic-student','diagnostic-teacher','material-order'].includes(fixture),'Unknown browser fixture');
+assert(['lesson-mark-selection','exchange-auth','full-lesson-exchange','p1-exercises','typed-word-parts','snapshot-finish','snapshot-offline-gateway','shared-answer-live','diagnostic-student','diagnostic-teacher','material-order'].includes(fixture),'Unknown browser fixture');
 const width=Number(process.argv[4]??390);
 assert(Number.isInteger(width)&&width>=320&&width<=1920,'Invalid browser fixture width');
 const authenticated=['exchange-auth','snapshot-offline-gateway'].includes(fixture);

@@ -9,7 +9,7 @@ import {beginCheckFeedback} from '../../src/builder/checkFeedback.ts';
 import {optimisticAnswerState} from '../../src/builder/sharedAnswerOptimistic.ts';
 import '../../src/builder/preview-shared.css';
 const role=new URLSearchParams(location.search).get('role'),result=document.querySelector('#result');
-const first={id:'first',stage:'s',type:'gaps',choiceMode:'typed',title:'Two answers',instructions:'',content:'I ____ ____.',items:[{prompt:'',expected:'drink'},{prompt:'',expected:'tea'}],objectives:[],role:'practice',scope:'lesson',minutes:5};
+const first={id:'first',stage:'s',type:'gaps',choiceMode:'typed',title:'Two answers',instructions:'',content:'She ____s ____.',items:[{prompt:'',expected:'drink'},{prompt:'',expected:'tea'}],objectives:[],role:'practice',scope:'lesson',minutes:5};
 const plan={schemaVersion:1,title:'Shared answer fixture',stages:[{id:'s',name:'Practice',homework:false}],blocks:[first,{...first,id:'second',title:'Second exercise'},{...first,id:'media',type:'video',title:'Stored audio',content:'',items:[],mediaFiles:[{id:'audio1',name:'test.wav',mime:'audio/wav',kind:'audio',caption:'Test audio',storagePath:'fixture/test.wav'}]}]};
 const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 async function until(predicate,message,timeout=10000){const end=Date.now()+timeout;while(Date.now()<end){if(predicate())return;await sleep(35);}throw Error(message);}
@@ -158,6 +158,10 @@ if(role){
   offline.delete('student');student.contentWindow.location.reload();
   await until(()=>replayed.some(x=>x.who==='student'&&x.intent.value==='offline old'&&x.outcome==='superseded'&&x.permit===null),'recovered stale intent was not safely replayed');
   await until(()=>vals(student)==='newer|wrong','reopened student displayed stale draft');
+  for(const frame of [teacher,student]){
+   const [stem,word]=inputs(frame);
+   if(!stem.closest('[data-word-part]')||word.closest('[data-word-part]'))throw Error('mixed word parts after student reload');
+  }
   // Student navigation is separate; teacher remains on its own exercise.
   step(student,1).click();
   await until(()=>state.position==='second'&&doc(student).querySelector('[data-preview-element="second"]'),'student navigation not persisted');

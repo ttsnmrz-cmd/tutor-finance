@@ -742,22 +742,27 @@ html[data-theme="dark"] .mb-image-gap-field:not([data-result]){
 /* A word part follows its word's baseline. Layer the geometry over both
    the standalone Preview and the legacy Classroom input rules. */
 @layer typed-word-parts {
+ /* Join the field to adjacent letters even across inline formatting.
+    Generated joiners stay out of copied text and saved answers. */
+ .mb-typed-gap-text [data-word-part]::before,
+ .mb-typed-gap-text [data-word-part]::after {content:"\2060"}
  .mb-authored-gap[data-word-part] {
   margin:0!important;padding:0!important;background:transparent!important;border-radius:0!important;
   border-bottom:1px solid currentColor!important;font:inherit!important;
  }
  .mb-typed-gap-text [data-word-part],
  .mb-typed-gap-text [data-word-part]>.mb-typed-answer {
-  display:inline-block!important;max-width:100%!important;vertical-align:baseline!important;
+  max-width:100%!important;vertical-align:baseline!important;
   margin:0!important;padding:0!important;gap:0!important;min-height:0!important;height:auto!important;
   border:0!important;border-radius:0!important;box-shadow:none!important;background:transparent!important;
  }
+ .mb-typed-gap-text [data-word-part] {display:inline!important;white-space:nowrap}
  .mb-typed-gap-text [data-word-part]>.mb-typed-answer {
   display:inline-grid!important;grid-template-columns:minmax(0,1fr);align-items:baseline!important;
  }
  /* Only the measure contributes to the grid width, never the native input's size. */
  .mb-typed-measure {
-  grid-area:1/1;visibility:hidden;white-space:pre;pointer-events:none;
+  grid-area:1/1;visibility:hidden;white-space:pre;pointer-events:none;overflow:clip;
  }
  .mb-typed-measure:empty {width:3ch}
  .mb-typed-gap-text [data-word-part] input {

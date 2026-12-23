@@ -27,7 +27,7 @@ export function TypedGapPreview({block,teacherHints=false}:{block:Block;teacherH
   if(!ready||grade.busy)return;
   if(!grade.enabled||await grade.check())setChecked(true);
  }
- return <div className="mb-typed-gap-preview"><div className="mb-typed-gap-text"><FormattedText text={block.content} html={formatOf(block,'content',block.content)} gaps compactGaps={compact.some(Boolean)?compact:undefined} renderGap={index=>{
+ return <div className="mb-typed-gap-preview"><div className="mb-typed-gap-text"><FormattedText text={block.content} html={formatOf(block,'content',block.content)} gaps renderGap={index=>{
   const result=unitChecked(index)?resultFor(index):undefined;
   const size=block.items[index]?.gapSize||'short';
   const Field=size==='multiline'?'textarea':'input';

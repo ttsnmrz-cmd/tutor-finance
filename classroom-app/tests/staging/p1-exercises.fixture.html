@@ -2182,6 +2182,12 @@ try{
  button('Check').click();
  await waitFor(()=>holder.querySelector('[data-statement="0"][data-result="correct"]'),'secure true false grading missing');
  check(holder.querySelector('[data-statement="1"][data-result="incorrect"]'),'secure true false incorrect result missing');
+ const wordParts={...typed,id:'endings',content:'profesor____, student____',items:[{prompt:''},{prompt:''}]};
+ mount(React.createElement(SecureGradingFixture,{key:'endings',block:wordParts,component:ExercisePresentation,initial:{'endings:answers':{0:'em',1:'ke'}}}));
+ check(holder.querySelectorAll('[data-word-part] input').length===2,'restored homework endings without keys');
+ button('Check').click();
+ await waitFor(()=>holder.querySelector('[data-word-part] [data-result="incorrect"]'),'homework ending feedback missing');
+ check(holder.querySelector('[data-word-part] [data-result="correct"]')&&gradeRequests.at(-1).args.p_answers[0]==='em','homework ending grade or index');
  history.replaceState(null,'',originalUrl);
  // Inline Choice uses the same spacing for soft breaks and separate paragraphs.
  mount(React.createElement('div',{className:'mb-builder mb-student-preview'},React.createElement('div',{className:'mb-combined-element mb-student-body'},React.createElement('div',{className:'mb-inline-preview'},React.createElement('div',{className:'mb-inline-paragraph',style:{fontSize:20}},React.createElement('p',null,'First',React.createElement('br'),'Second'),React.createElement('p',null,'Third'),React.createElement('p',null,React.createElement('br')),React.createElement('p',null,'Fourth'))))));
