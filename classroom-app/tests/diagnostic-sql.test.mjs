@@ -188,6 +188,62 @@ test('diagnostic RPCs use snapshot grading, scoped access, and durable isolated 
     (select coalesce(sum(pg_column_size(t)),0) from diagnostic_private.assignments t) assignments,
     (select coalesce(sum(pg_column_size(t)),0) from diagnostic_private.attempts t) attempts`);
   context.diagnostic(JSON.stringify({...counters,rowBytes:size}));
+  // Apply the diagnostic portion of trash and exercise the real RPCs against
+  // disposable Storage metadata. No remote bucket or privileged key required.
+  await db.exec(`
+    alter table diagnostic_private.materials add column deleted_at timestamptz, add column purged_at timestamptz;
+    create role service_role;
+    create schema storage;
+    create table storage.buckets(id text primary key,public boolean);
+    insert into storage.buckets values ('classroom-media',false);
+    create table storage.objects(bucket_id text,name text,metadata jsonb,created_at timestamptz default now());
+    alter table storage.objects enable row level security;
+    grant usage on schema storage to authenticated;
+    grant select,delete on storage.objects to authenticated;
+    create policy owner on storage.objects to authenticated using (split_part(name,'/',1)=auth.uid()::text);
+    create policy pp_no_anonymous_classroom_direct_read on storage.objects as restrictive for select to anon
+      using(bucket_id<>'classroom-media');
+  `);
+  const trash=repoFile('legacy/supabase/migrations/20261222234000_material_trash.sql');
+  const start=trash.indexOf("do $$\ndeclare def text:=pg_get_functiondef('public.diagnostic_teacher");
+  assert.ok(start>0);
+  await db.exec(trash.slice(start,trash.indexOf('end $$;',start)+7));
+  await db.exec(repoFile('legacy/supabase/migrations/20261223135000_diagnostic_audio.sql'));
+  const [a,b,foreign,big]=[teacher,teacher,peer,teacher].map((owner,i)=>owner+'/'+uuid(201+i)+'.mp3');
+  for(const name of [a,b,foreign,big])await db.query("insert into storage.objects values ('classroom-media',$1,$2)",[name,{mimetype:'audio/mpeg',size:name===big?26214401:1234}]);
+  const audioId=uuid(220), ex=packageV1.test.exercises[0].id;
+  const attach=(path,revision=0)=>teacherRpc('save',audioId,null,{...created,revision,audio:{[ex]:{path,name:'private.mp3'}}});
+  await actor('authenticated',teacher);
+  assert.deepEqual((await teacherRpc('audio_list')).map(x=>x.path).sort(),[a,b]);
+  await assert.rejects(attach(foreign),denied);
+  await assert.rejects(attach(big),denied);
+  assert.equal((await attach(a)).revision,1);
+  assert.equal((await teacherRpc('get',audioId)).audio[ex].path,a);
+  const audioAttempt=await teacherRpc('assign',audioId,student,{revision:1,requestId:uuid(221)});
+  assert.equal((await attach(b,1)).revision,2);
+  await assert.rejects(attach(a,1),conflict);
+  assert.equal((await teacherRpc('save',audioId,null,{...created,revision:2,audio:{}})).revision,3);
+  assert.equal((await db.query('delete from storage.objects where name=$1',[a])).affectedRows,0);
+  assert.equal((await db.query('delete from storage.objects where name=$1',[b])).affectedRows,1);
+  await actor(null);
+  await db.query('update diagnostic_private.materials set deleted_at=now(),purged_at=now() where id=$1',[audioId]);
+  await actor('anon');
+  const view=await studentRpc('open',audioAttempt.id);
+  assert.equal(view.exercises[0].audio,true);
+  assert.doesNotMatch(JSON.stringify(view),/private.mp3|path|signedUrl|storagePath/);
+  const ref=view.exercises[0].id;
+  const sign=(bearer=token,page=ref)=>db.query('select public.diagnostic_audio_path($1,$2,$3) as path',[bearer,audioAttempt.id,page]);
+  await assert.rejects(sign(),denied);
+  await actor('service_role');
+  assert.equal((await sign()).rows[0].path,a);
+  await assert.rejects(sign(otherToken),denied);
+  await assert.rejects(sign(token,'wrong'),denied);
+  await actor(null);
+  await db.query('update public.students set archived=true where id=$1',[student]);
+  await assert.rejects(sign(),denied);
+  await db.query('update public.students set archived=false where id=$1',[student]);
+  await db.query('delete from public.student_portal_access where student_id=$1',[student]);
+  await assert.rejects(sign(),denied);
   await db.query('delete from public.students where id=$1',[student]);
   assert.equal((await db.query('select count(*)::int as count from diagnostic_private.attempts')).rows[0].count,0);
 });

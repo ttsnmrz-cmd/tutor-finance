@@ -200,3 +200,5 @@ html[data-theme=dark] :is(#pp-student-tests-dialog,.pp-diagnostic-teacher-previe
 #pp-student-tests-dialog .pp-tests-review.pp-tests-perfect{border-inline-start-color:#479d69;background:color-mix(in srgb,#479d69 12%,var(--card-bg))}
 
 #pp-student-tests-dialog .pp-student-tests .pp-tests-body>.pp-tests-step-nav-bottom{grid-area:auto!important}
+.pp-student-tests .pp-diagnostic-audio { min-inline-size: 0; max-inline-size: 100%; }
+.pp-student-tests .pp-diagnostic-audio audio { display: block; inline-size: min(100%, 32rem); max-inline-size: 100%; }

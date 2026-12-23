@@ -93,3 +93,16 @@ test('public student failures are shared only until settlement; a retry can succ
   sign(calls);
   assert.deepEqual(await retry, {src: 'fixture-signed-1'});
 });
+
+test('diagnostic playback requests only the attempt and public exercise reference with the cabinet token',async()=>{
+  const {studentDiagnosticAudioUrl}=await import('../src/builder/signedAssetRequests.ts');
+  const client={functions:{invoke:async(name,{body})=>{
+    assert.equal(name,'student-material-image');
+    assert.deepEqual(body,{diagnostic:true,accessToken:'token',attemptId:'attempt',exerciseId:'opaque'});
+    return {data:{signedUrl:'temporary',expiresIn:300}};
+  }}};
+  const source=await studentDiagnosticAudioUrl(client,'token','attempt','opaque');
+  assert.equal(source.src,'temporary');
+  client.functions.invoke=async()=>({error:'denied'});
+  await assert.rejects(studentDiagnosticAudioUrl(client,'other','attempt','opaque'));
+});

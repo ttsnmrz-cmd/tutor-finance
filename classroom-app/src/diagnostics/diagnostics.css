@@ -234,3 +234,6 @@ html[data-theme=dark] [data-classroom-root] .pp-diagnostic-import-dialog .pp-imp
 [data-classroom-root] .pp-diagnostic-trash-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 [data-classroom-root] .pp-diagnostic-trash-row>button:first-child{flex:1 1 270px;min-width:0;overflow-wrap:anywhere}
 [data-classroom-root] .pp-diagnostic-trash-row>button.ml-trash-danger{display:inline-flex;margin-inline-start:auto}
+[data-classroom-root] .pp-diagnostic-attachment{display:grid;min-inline-size:0;gap:8px}
+[data-classroom-root] .pp-diagnostic-attachment .pp-diagnostic-field{max-inline-size:min(100%,22rem);min-inline-size:0}
+[data-classroom-root] .pp-diagnostic-attachment .pp-diagnostic-meta{overflow-wrap:anywhere;max-inline-size:100%}
