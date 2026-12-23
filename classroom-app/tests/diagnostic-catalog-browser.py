@@ -1,4 +1,4 @@
-"""Run with the URL of the isolated #139 two-exercise staging fixture."""
+"""Run with the URL of the isolated Diagnostics catalog staging fixture."""
 import sys
 from shutil import which
 from playwright.sync_api import sync_playwright
@@ -24,32 +24,31 @@ with sync_playwright() as pw:
         page.keyboard.press('Escape')
         assert dialog.is_visible()
         page.keyboard.press('Escape')
-        page.get_by_role('button', name='Exercise catalog', exact=True).click()
-        page.locator('.dc-sidebar .pp-diagnostic-picker').click()
-        page.keyboard.press('Escape')
-        rules = page.locator('.dc-main .pp-diagnostic-picker')
-        rules.click()
-        page.get_by_role('option').nth(1).click()
-        assert page.locator('.dc-row').count() == 1
-        rules.click()
-        page.get_by_role('option').first.click()
-        assert page.locator('.dc-row').count() == 2
-        for label in ['Grammar', 'Present and past', 'Present Continuous']:
-            page.get_by_role('button', name=label, exact=True).click()
-
-        path = page.locator('.dc-path')
-        assert path.locator('[aria-current]').inner_text() == 'Present Continuous'
+        page.set_default_timeout(4000)
+        folder = lambda name: page.locator('.dc-folder').get_by_text(name, exact=True)
+        folder('Present perfect and past').click()
+        assert page.locator('.dc-row').count() == 4
+        assert not page.locator('input[type=checkbox]').count()
         assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
-        assert path.bounding_box()['y'] < page.locator('.dc-tabs').bounding_box()['y']
-        for ancestor, current, count in [
-            ('Present and past', 'Present and past', 1),
-            ('Grammar', 'Grammar', 1),
-            ('British English', 'All exercises', 2),
-        ]:
-            path.get_by_role('button', name=ancestor).click()
-            assert path.locator('[aria-current]').inner_text() == current
-            assert page.locator('.dc-row').count() == count
-
+        page.locator('.dc-primary').click()
+        page.locator('.dc-row').first.click()
+        assert page.locator('.dc-main input[type=checkbox]').first.evaluate('el => el.indeterminate')
+        page.get_by_role('searchbox').fill('since')
+        page.locator('.dc-row').click()
+        page.locator('.dc-path').get_by_text('Grammar').click()
+        assert page.locator('.dc-list :checked').count() == 2
+        page.locator('.dc-bar .dc-primary').click()
+        page.locator('.dc-review .dc-row').first.click()
+        page.locator('.dc-review .pp-tests-body').wait_for()
+        page.locator('.dc-review input').fill('Review '+theme)
+        page.get_by_role('button', name='Move down').first.click()
+        page.locator('.pp-diagnostic-assignment .pp-diagnostic-picker').click()
+        page.get_by_role('option').nth(1).click()
+        page.locator('.pp-diagnostic-assignment button[type=submit]').click()
+        page.locator('.dc-row').get_by_text('Review '+theme).wait_for()
+        assert not page.locator('input[type=checkbox]').count()
+        folder('Present Continuous').click()
+        assert page.locator('.dc-row').count() == 1
         page.locator('.dc-row').first.click()
         correct = page.locator('[data-correct=true]')
         correct.wait_for()

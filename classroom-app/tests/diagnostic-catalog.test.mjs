@@ -51,3 +51,24 @@ test('catalog stores teacher-owned navigation only and rejects stale edits',asyn
  await assert.rejects(call({...rule,revision:0}),{code:'22023'});
  assert.deepEqual((await db.query('select package from diagnostic_private.materials limit 1')).rows[0].package,pkg);
 });
+
+import {catalogTree,emptyLayout,insertAt} from '../src/diagnostics/catalogTree.ts';
+
+test('recursive folders keep original links, deduplicate results and isolate custom tests',()=>{
+ const {rows}=catalogIndex([material],'pl');
+ const node={language:'pl',aspect:'grammar',parent:null,tags:[],exercises:[rows[0].id]};
+ const catalog={materials:[material,{...material,id:'copy',catalogId:'selection:copy'}],
+  nodes:[{...node,id:'a'},{...node,id:'b',parent:'a'}]};
+ const tree=catalogTree(catalog,'pl',emptyLayout);
+ assert.equal(tree.items('grammar').length,1);
+ assert.equal(tree.items('exercises').length,2);
+ assert.equal(tree.items('custom')[0].id,'copy');
+ const order=insertAt(rows.map(r=>r.id),rows[1].id,rows[0].id);
+ const layout={...emptyLayout,parents:{b:'reading',a:'b',reading:'a',[rows[0].id]:'writing'},order:{exercises:order}};
+ const restored=catalogTree(catalog,'pl',JSON.parse(JSON.stringify(layout)));
+ assert.deepEqual(restored.items('exercises').map(r=>r.id),order);
+ assert.equal(restored.items('grammar').length,0);
+ assert.equal(restored.items('writing').length,1);
+ assert.equal(restored.root('a'),'exercises');
+ assert.deepEqual(catalog.nodes[0].exercises,[rows[0].id]);
+});
