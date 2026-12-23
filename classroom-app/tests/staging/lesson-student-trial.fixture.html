@@ -1,0 +1,57 @@
+<!doctype html><html lang="en" data-theme="light"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lesson student preview</title>
+<div data-classroom-root id="target"></div><output id="result">RUNNING</output>
+<script type="module">
+import React from 'react';
+import {createRoot} from 'react-dom/client';
+import {setLanguage} from '../../src/i18n';
+import {blankPlan} from '../../src/planning/model';
+import {ExercisePreview} from '../../src/builder/ExercisePreview';
+import '../../src/builder/builder.css';
+import '../../src/builder/preview-layout.css';
+
+setLanguage('en');
+const plan=blankPlan(),host=document.querySelector('#target'),result=document.querySelector('#result');
+const base={stage:plan.stages[0].id,type:'text',content:'',instructions:'',items:[],objectives:[],role:'practice',scope:'lesson',minutes:5};
+plan.blocks=[
+ {...base,id:'one',title:'Complete',teacherNote:'Private note',type:'gaps',choiceMode:'typed',content:'We ____ early.',items:[{id:'a',prompt:'',expected:'arrive'}]},
+ {...base,id:'optional',title:'Reserve',hiddenFromStudent:true,scope:'reserve',reserveForLesson:true},
+ {...base,id:'hidden',title:'Hidden',hiddenFromStudent:true},
+ {...base,id:'two',title:'Read'}
+];
+const original=JSON.stringify(plan);
+const check=(condition,message)=>{if(!condition)throw Error(message);};
+async function find(selector){
+ for(let i=0;i<100;i++){
+  const element=document.querySelector(selector);
+  if(element)return element;
+  await new Promise(resolve=>setTimeout(resolve,30));
+ }
+ throw Error(selector);
+}
+try{
+ createRoot(host).render(React.createElement(ExercisePreview,{plan,selected:'optional',scopeKey:'fixture:preview-workspace:trial',onBack:()=>{}}));
+ const reserve=await find('#target .mb-reserve-preview-include');
+ const enter=await find('.mb-lesson-trial-open');
+ enter.click();
+ const trial=await find('.mb-lesson-trial[open]');
+ check(trial.querySelectorAll('.mb-preview-progress button').length===4,'Two visible exercises per navigation bar');
+ check(!trial.querySelector('.mb-teacher-answer-hint,.mb-reserve-preview-bar,.mb-teacher-hints-toggle,.mb-preview-tools-row,.mb-preview-back'),'Teacher actions');
+ check(!/Private note|arrive|Reserve|Hidden/.test(trial.innerHTML),'Private content');
+ const input=await find('.mb-lesson-trial .mb-typed-answer input');
+ Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(input,'trial');
+ input.dispatchEvent(new Event('input',{bubbles:true}));
+ trial.querySelector('.mb-student-next').click();
+ await find('.mb-lesson-trial [data-preview-element="two"]');
+ trial.querySelector('.mb-student-previous').click();
+ check((await find('.mb-lesson-trial .mb-typed-answer input')).value==='trial','Answer lost during navigation');
+ trial.querySelector('.mb-trial-exit').click();
+ await new Promise(resolve=>requestAnimationFrame(resolve));
+ check(!trial.isConnected&&reserve.isConnected&&JSON.stringify(plan)===original,'Teacher exercise or plan changed');
+ check(sessionStorage.getItem('material-student-trial:exercise')===null,'Progress persisted');
+ enter.click();
+ check((await find('.mb-lesson-trial .mb-typed-answer input')).value==='','Trial answer persisted');
+ document.querySelector('.mb-trial-exit').click();
+ result.textContent='PASS lesson student trial';
+}catch(error){result.textContent='FAIL '+error.message;}
+</script></html>
