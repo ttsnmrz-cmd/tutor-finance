@@ -84,10 +84,13 @@ try{
   await until(()=>host.querySelector('.pp-diagnostic-aspects'));
   fit();
   (await until(()=>button(t('diagnostic.save')))).click();
-  const select=await until(()=>Array.from(host.querySelectorAll('select')).find(node=>node.options[1]?.value==='student'));
-  select.value='student';
-  select.dispatchEvent(new Event('change',{bubbles:true}));
-  (await until(()=>button(t('diagnostic.assign')))).click();
+  const picker=await until(()=>host.querySelector<HTMLButtonElement>('.pp-diagnostic-assignment button[aria-haspopup="listbox"]:enabled'));
+  const assign=host.querySelector<HTMLButtonElement>('.pp-diagnostic-assignment button[type="submit"]')!;
+  check(assign.disabled,'Assignment requires a student');
+  picker.click();
+  (await until(()=>host.querySelector<HTMLButtonElement>('.pp-diagnostic-assignment :popover-open [role="option"][data-type="student"]'))).click();
+  await until(()=>!assign.disabled&&picker.textContent?.includes('Synthetic student'));
+  assign.click();
   await until(()=>host.textContent?.includes(t('diagnostic.assignedSuccess')));
   root.render(<TeacherProgress client={client} studentId="student"/>);
   const completed=await until(()=>host.querySelector('.pp-diagnostic-history-row'));
