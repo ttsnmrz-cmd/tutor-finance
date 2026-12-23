@@ -111,7 +111,7 @@ function DiagnosticImportDialog({replacing,onClose,onImport}:{replacing:boolean;
   </dialog>;
 }
 
-function Editor({studentPreview,onReturn,initialExercise,test,settingsOpen,showOverlay,onDescriptionChange,onExerciseChange,audio,onAudio,onUploading}:{studentPreview:boolean;onReturn:()=>void;initialExercise?:string;onExerciseChange:(exercise:Exercise)=>void;audio?:AudioIndex;onAudio:(value:AudioIndex)=>void;onUploading:(value:boolean)=>void;test:DiagnosticTest;settingsOpen:boolean;showOverlay:boolean;onDescriptionChange:(description:string)=>void}) {
+function Editor({studentPreview,onReturn,onList,initialExercise,test,settingsOpen,showOverlay,onDescriptionChange,onExerciseChange,audio,onAudio,onUploading}:{studentPreview:boolean;onList:()=>void;onReturn:()=>void;initialExercise?:string;onExerciseChange:(exercise:Exercise)=>void;audio?:AudioIndex;onAudio:(value:AudioIndex)=>void;onUploading:(value:boolean)=>void;test:DiagnosticTest;settingsOpen:boolean;showOverlay:boolean;onDescriptionChange:(description:string)=>void}) {
   const language=useLanguage();
   const labels={
     en:{edit:'Edit questions and options',question:'Question',option:'Option',settings:'Topics and rules',description:'Description (optional)',select:'Select an exercise',aspect:'Tested aspect',unclassified:'Not classified',correct:'Correct answer',rules:'Topics and rules'},
@@ -143,7 +143,7 @@ function Editor({studentPreview,onReturn,initialExercise,test,settingsOpen,showO
             <NavigationArrow direction="next" disabled={activeIndex>=test.exercises.length-1} onClick={()=>selectExercise(test.exercises[activeIndex+1].id)}/>
           </nav>):null;
   return <>
-    {studentPreview&&currentExercise&&<StudentPreview test={test} initialIndex={activeIndex} audio={audio} onReturn={onReturn}/>}
+    {studentPreview&&currentExercise&&<StudentPreview test={test} initialIndex={activeIndex} audio={audio} onReturn={onReturn} onList={onList}/>}
     {settingsOpen&&<section className="pp-diagnostic-section pp-diagnostic-topics-panel">
       <h3>{labels.rules}</h3>
       <label className="pp-diagnostic-field">{labels.description}<textarea rows={2} maxLength={2000} value={test.description??''} onChange={event=>onDescriptionChange(event.target.value)}/></label>
@@ -283,6 +283,15 @@ export function DiagnosticMaterials({user,onBackToMaterials,tabs}:{user:string;o
     catch (error) {setMessage(t((error as {code?:string})?.code==='PT409'?'diagnostic.materialConflict':'diagnostic.studentFailed'));}
     finally {setBusy(false);}
   };
+  const backToList=async()=>{
+    setStudentPreview(false);
+    if(dirty&&!await confirmDiscard())return;
+    setDraft(null);
+    setDirty(false);
+    setMessage('');
+    setReplaceOpen(false);
+    setSettingsOpen(false);
+  };
   const openMaterial=(id:string,exercise?:string)=>void act(async()=>{
     const saved=await diagnosticTeacher<SavedDiagnostic>(supabase,'get',{p_id:id});
     if(exercise&&!saved.package.test.exercises.some(e=>e.id===exercise))throw {code:'PT409'};
@@ -347,7 +356,7 @@ export function DiagnosticMaterials({user,onBackToMaterials,tabs}:{user:string;o
     </div>
     {replaceOpen&&<DiagnosticImportDialog replacing onClose={()=>setReplaceOpen(false)} onImport={replaceImport}/>}
     {validation&&<Issues issues={[...(showIssues?validation.errors:[]),...validation.warnings]}/>}
-    <fieldset className="pp-diagnostic-editor" disabled={busy}><Editor studentPreview={studentPreview} onReturn={()=>setStudentPreview(false)} initialExercise={initialExercise} key={draft.id+':'+draft.revision+':'+previewVersion} test={draft.package.test}
+    <fieldset className="pp-diagnostic-editor" disabled={busy}><Editor onList={backToList} studentPreview={studentPreview} onReturn={()=>setStudentPreview(false)} initialExercise={initialExercise} key={draft.id+':'+draft.revision+':'+previewVersion} test={draft.package.test}
       audio={draft.audio} onUploading={setBusy} onAudio={audio=>{
         setDraft(previous=>previous&&({...previous,audio}));
         setDirty(true);
@@ -377,7 +386,7 @@ export function DiagnosticMaterials({user,onBackToMaterials,tabs}:{user:string;o
       <nav className="pp-diagnostic-breadcrumbs" aria-label={t('materials.breadcrumbs')}>
         {onBackToMaterials?<button type="button" disabled={busy} onClick={onBackToMaterials}>{t('navigation.materials')}</button>:<span>{t('navigation.materials')}</span>}
         <span aria-hidden="true">›</span>
-        <button type="button" disabled={busy} onClick={async()=>{if(!dirty||await confirmDiscard()){setDraft(null);setDirty(false);setMessage('');setReplaceOpen(false);setSettingsOpen(false);}}}>{t('diagnostic.materials')}</button>
+        <button type="button" disabled={busy} onClick={backToList}>{t('diagnostic.materials')}</button>
       </nav>
     </div>{tabs}</div>}
     {message&&<p role="status">{message}</p>}
