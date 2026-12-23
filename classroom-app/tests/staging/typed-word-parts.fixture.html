@@ -10,7 +10,8 @@
 import React from 'react';
 import {createRoot} from 'react-dom/client';
 import {flushSync} from 'react-dom';
-import {setLanguage} from '../../src/i18n';
+import {setLanguage,t} from '../../src/i18n';
+import {PreviewSelectionActions} from '../../src/builder/PreviewWorkspaceTools';
 import {TypedGapPreview} from '../../src/builder/TypedGapExercise';
 import {GapTextEditor} from '../../src/builder/GapTextEditor';
 import {compactTypedGaps} from '../../src/builder/typedGapLayout';
@@ -39,7 +40,11 @@ try{
  check(compactTypedGaps('a\u0328____ ____ę',[]).every(Boolean),'Combining marks and prefix gaps');
  const preview=createRoot(document.querySelector('#preview')),editor=createRoot(document.querySelector('#editor'));
  flushSync(()=>{
-  preview.render(React.createElement(TypedGapPreview,{block}));
+  preview.render(React.createElement(React.Fragment,null,
+   React.createElement(PreviewSelectionActions),
+   React.createElement('p',{id:'reading'},'We attend classes.'),
+   React.createElement(TypedGapPreview,{block})
+  ));
   editor.render(React.createElement(GapTextEditor,{block,onChange:()=>{}}));
  });
  for(const host of ['#editor','#preview'])check(document.querySelectorAll(host+' [data-word-part]').length===10,host+' word parts');
@@ -54,6 +59,18 @@ try{
  passage.style.width=(stem.getBoundingClientRect().right-passage.getBoundingClientRect().left+width/2)+'px';
  const sameLine=()=>Math.abs(stem.getBoundingClientRect().top-fields[0].getBoundingClientRect().top)<8;
  check(sameLine(),'Formatted stem and ending wrap together');
+ for(const [element,word] of [[document.querySelector('#reading'),'attend'],[stem,'profesor']]){
+  const text=element.firstChild,start=text.data.indexOf(word);
+  const selection=getSelection();
+  selection.setBaseAndExtent(text,start,text,start+word.length);
+  flushSync(()=>document.dispatchEvent(new Event('selectionchange')));
+  const actions=document.querySelector('.mb-preview-selection-actions:not(.mb-mark-actions)');
+  const button=label=>actions?.querySelector('button[aria-label="'+t(label)+'"]');
+  check(selection.toString()===word&&button('live.pronounce')?.checkVisibility()&&button('live.sendToNotes')?.checkVisibility(),'Teacher selection actions for '+word);
+  selection.removeAllRanges();
+  flushSync(()=>document.dispatchEvent(new Event('selectionchange')));
+  check(!document.querySelector('.mb-preview-selection-actions'),'Dismiss actions after '+word);
+ }
  passage.style.removeProperty('width');
  fields[0].focus();
  const type=(value,field=fields[0])=>{
