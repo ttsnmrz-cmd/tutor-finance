@@ -31,9 +31,11 @@ async function wait(condition,message){
  throw Error(message);
 }
 async function switchTo(field,value,expected){
- const select=get('select[aria-label="Question '+field+'"]');
- select.value=value;
- select.dispatchEvent(new Event('change',{bubbles:true}));
+ const root=get('[data-filter="'+(field==='category'?'set':field)+'"]');
+ root.querySelector('.gf-select').click();
+ const option=()=>root.querySelector('.gf-menu:popover-open [data-type="'+value+'"]');
+ await wait(option,'Missing option '+value);
+ option().click();
  await wait(()=>get('textarea')&&!get('textarea').disabled&&get('textarea').value===expected,'Wrong draft for '+field+' '+value);
 }
 function input(value){
@@ -45,8 +47,8 @@ try{
  createRoot(document.querySelector('#target')).render(React.createElement(FillersPanel,{state:{...initialFillerState,kind:'question'}}));
  await wait(()=>document.querySelector('.mb-filler-toolbar-actions button'),'No settings');
  document.querySelector('.mb-filler-toolbar-actions button').click();
- await wait(()=>get('button:enabled'),'Bank not loaded');
- get('button:enabled').click();
+ await wait(()=>get('small')&&get('.gf-edit:enabled'),'Bank not loaded');
+ get('.gf-edit:enabled').click();
  await wait(()=>get('textarea'),'No editor');
  const initial=get('textarea').value;
  const {defaultFillerQuestions}=await import('../../src/builder/fillerQuestionDefaults');
@@ -59,12 +61,12 @@ try{
  await switchTo('level','All','All draft?');
  get('.mb-question-save + button').click();
  await wait(()=>!get('textarea'),'Cancel did not close');
- get('button:enabled').click();
+ get('.gf-edit:enabled').click();
  await wait(()=>get('textarea')?.value===initial,'Cancel did not reset this bank');
  await switchTo('level','A1','');
- await switchTo('category','Kids','New question?');
+ await switchTo('age','children','New question?');
  get('.mb-question-save').click();
  await wait(()=>!get('textarea')&&saved.get('Kids/A1')?.[0]==='New question?','Save targeted wrong bank');
  result.value='PASS';
-}catch(error){result.value='FAIL '+error.message}
+}catch(error){result.value='FAIL '+error.stack}
 </script></html>

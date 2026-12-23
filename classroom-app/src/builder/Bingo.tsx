@@ -1,7 +1,7 @@
 import {t,useLanguage,getLanguage} from '../i18n';
 import {useState,useEffect,useRef} from 'react';
 import {isPicture} from './vocabularyModel';
-import {VocabularySets} from './VocabularySets';
+import {WordSource} from './WordSource';
 import {FillerCelebration} from './FillerCelebration';
 import {canMarkBingoWord,bingoRoundComplete,MAX_MISTAKES} from './plannedGame';
 export type BingoState={round:string;pool:string[][];size:number;mode:'words'|'pictures'|'translations';sources?:{id:string;name:string}[];goal:'line'|'full';teacher:string[][];student:string[][];teacherMarks:number[];studentMarks:number[];studentMistakes?:number;called?:string[];listenOnly?:boolean;finished?:boolean};
@@ -74,15 +74,16 @@ function choices<K extends 'size'|'mode'|'goal'>(key:K,label:string,values:[Bing
 return <div className="mb-bingo" style={{display:'grid',gap:12}}>
 {!studentMode&&<div hidden={!showSettings} className="mb-filler-config mb-filler-settings vs-bingo">
  <strong>{t('sets.settings')}</strong>
+ <WordSource themes={['Numbers']} current={options.sources.map(src=>src.name).join(' · ')||(options.pool.length===defaults.length&&options.pool.every((row,i)=>row[0]===defaults[i][0])?'Numbers':'Custom')}
+  initialIds={options.sources.map(src=>src.id)} onOpen={setLibrary}
+  onTheme={()=>{configure({...options,pool:defaults,sources:[]});setError('');}}
+  onUse={(set,originals)=>{
+   configure({...options,pool:set.pairs,sources:originals.map(({id,name})=>({id,name}))});setError('');
+  }}/>
+ <div className="gf-options">
  {choices('size',t('game.size'),[3,4,5].map(n=>[n,n+'×'+n]))}
  {choices('mode',t('sets.board'),[['words',modes.words],['translations',modes.translations],['pictures',modes.pictures]])}
  {choices('goal',t('game.goal'),[['line',t('game.line')],['full',t('game.full')]])}
- <div className="vs-source">
-  <button type="button" aria-expanded={library} onClick={()=>setLibrary(!library)}>{t('game.sets')} <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><path d={library?'M3 12l6-6 6 6':'M3 6l6 6 6-6'}/></svg></button>
-  <div className="vs-chips">{options.sources.map(src=><span key={src.id}>{src.name}</span>)}</div>
-  {library&&<VocabularySets initialIds={options.sources.map(src=>src.id)} onPlay={(set,originals)=>{
-   configure({...options,pool:set.pairs,sources:originals.map(({id,name})=>({id,name}))});setLibrary(false);setError('');
-  }}/>}
  </div>
  <details><summary>{t('game.custom')}</summary>
   <textarea value={custom} onChange={e=>setCustom(e.target.value)} placeholder={t('game.onePerLine')} rows={4} style={{width:'100%'}}/>

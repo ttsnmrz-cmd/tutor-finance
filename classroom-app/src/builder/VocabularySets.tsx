@@ -3,8 +3,9 @@ import {useTrashMove} from '../materials/MaterialTrash';
 import {t,useLanguage} from '../i18n';
 import {useEffect,useRef,useState} from 'react';
 import './vocabulary-sets.css';
-import {VocabularyFields,audiences,audienceName} from './VocabularyFields';
-import {byLevel,columns,combine,levels,properties,type VocabularySet} from './vocabularyModel';
+import {VocabularyFields} from './VocabularyFields';
+import {GameFilters,GameSelect,anyScope,audienceName,matchesScope,type Scope} from './GameFilters';
+import {byLevel,columns,combine,properties,type VocabularySet} from './vocabularyModel';
 export type {VocabularySet} from './vocabularyModel';
 import {supabase} from '../supabase';
 
@@ -20,8 +21,8 @@ function readDraft(key:string):Draft|null{
 function writeDraft(key:string,value:Draft|null){
  try{if(value)localStorage.setItem(key,JSON.stringify(value));else localStorage.removeItem(key);return true;}catch{return false;}
 }
-export function VocabularySets({onPlay,initialIds=[],library=false}:{
- library?:boolean;onPlay?:(set:VocabularySet,originals:VocabularySet[])=>void;initialIds?:string[]
+export function VocabularySets({onPlay,initialIds=[],library=false,scope}:{
+ scope?:Scope;library?:boolean;onPlay?:(set:VocabularySet,originals:VocabularySet[])=>void;initialIds?:string[]
 }){
  const lang=useLanguage();
  const [chosen,choose]=useState(initialIds);
@@ -94,6 +95,8 @@ export function VocabularySets({onPlay,initialIds=[],library=false}:{
  const trash=useTrashMove('vocabulary',()=>void load());
  const [search,setSearch]=useState('');
  const [filters,setFilters]=useState<Record<string,string>>({});
+ const [localScope,setLocalScope]=useState(anyScope);
+ const applied=scope??localScope;
  const [sort,setSort]=useState('name');
  const selected=sets.find(s=>s.id===draft?.id);
  const unchanged=!!selected&&JSON.stringify(selected)===JSON.stringify(draft);
@@ -124,10 +127,10 @@ export function VocabularySets({onPlay,initialIds=[],library=false}:{
   </div>
  </section>;
  const query=search.trim().toLocaleLowerCase();
- const {age,level,study,translation,tag}=filters;
+ const {study,translation,tag}=filters;
  const visible=sets.filter(s=>{
   const p=properties(s);
-  return (!age||p.audience===age||p.audience==='all')&&(!level||p.levels.includes(level))&&
+  return matchesScope(applied,p.audience,p.levels)&&
    (!study||study===p.study)&&(!translation||translation===p.translation)&&(!tag||p.tags.includes(tag))&&
    (!query||[s.name,...p.tags,...s.pairs.flatMap(([w,,tr])=>[w,tr||''])].some(v=>v.toLocaleLowerCase().includes(query)));
  });
@@ -136,10 +139,9 @@ export function VocabularySets({onPlay,initialIds=[],library=false}:{
  const selection=chosen.flatMap(id=>sets.filter(s=>s.id===id));
  function toggle(id:string){choose(old=>old.includes(id)?old.filter(k=>k!==id):[...old,id]);}
  function filter(key:string,label:string,values:string[]){
-  return <label>{label}<select aria-label={label} value={filters[key]||''} onChange={e=>setFilters({...filters,[key]:e.target.value})}>
-   <option value="">{t('sets.any')}</option>
-   {[...new Set(values.filter(Boolean))].map(v=><option key={v} value={v}>{key==='age'?audienceName(v):v}</option>)}
-  </select></label>;
+  const items:[string,string][]=[['',t('sets.any')],...[...new Set(values.filter(Boolean))].map((v):[string,string]=>[v,v])];
+  return <div>{label}<GameSelect label={label} value={filters[key]||''} items={items}
+   onChange={v=>setFilters({...filters,[key]:v})}/></div>;
  }
  const plural=new Intl.PluralRules(lang);
  function count(n:number){
@@ -151,18 +153,14 @@ export function VocabularySets({onPlay,initialIds=[],library=false}:{
    actions={<button type="button" className="ml-new-material-icon" aria-label={t('puzzle.newSet')} title={t('puzzle.newSet')}
     disabled={!ready||busy} onClick={()=>start(fresh())}><ToolIcon kind="material"/></button>}
    active={sort!=='name'||Object.values(filters).some(Boolean)} options={<>
-    {filter('age',t('sets.audience'),Object.keys(audiences()))}
-    {filter('level',t('sets.levels'),levels)}
     {filter('study',t('sets.learn'),sets.map(s=>properties(s).study))}
     {filter('translation',t('vocabulary.translationLanguage'),sets.map(s=>properties(s).translation))}
     {filter('tag',t('sets.tags'),sets.flatMap(s=>properties(s).tags))}
-    <select aria-label={t('materials.sort')} value={sort} onChange={e=>setSort(e.target.value)}>
-     <option value="name">{t('materials.sortName')}</option>
-     <option value="level">{t('sets.byLevel')}</option>
-     <option value="date">{t('materials.sortUpdated')}</option>
-    </select>
-    <button type="button" onClick={()=>{setFilters({});setSort('name');}}>{t('common.reset')}</button>
+    <GameSelect label={t('materials.sort')} value={sort} onChange={setSort}
+     items={[['name',t('materials.sortName')],['level',t('sets.byLevel')],['date',t('materials.sortUpdated')]]}/>
+    <button type="button" onClick={()=>{setFilters({});setSort('name');setLocalScope(anyScope);}}>{t('common.reset')}</button>
    </>}/>
+  {!scope&&<GameFilters scope={localScope} onChange={setLocalScope}/>}
   {trash.notice}
   {resume&&<button type="button" className="vs-resume" onClick={()=>start(resume)}>{t('sets.resume')} · {resume.name}</button>}
   {error&&<p role="alert">{error}</p>}

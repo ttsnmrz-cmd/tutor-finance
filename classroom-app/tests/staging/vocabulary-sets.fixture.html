@@ -44,12 +44,41 @@ try{
  mount('first');
  await wait(()=>holder.querySelector('.ml-new-material-icon')&&!holder.querySelector('.ml-new-material-icon').disabled,'form never ready');
  click(holder.querySelector('.ml-new-material-icon'));
+ const properties=btn('Properties');
+ check(properties?.getAttribute('aria-expanded')==='false'&&!holder.querySelector('.vs-meta').offsetHeight,'properties must start collapsed');
+ click(properties);
+ check(holder.querySelector('.vs-meta').offsetHeight,'properties did not expand');
+ click(btn('A2'));
+ click(properties);
+ check(!holder.querySelector('.vs-meta').offsetHeight,'properties did not collapse');
  input('Set name','Fixture animals');input('Word 1','dog');input('Word 2','cat');
  const pair=i=>holder.querySelectorAll('.vocab-pair')[i];
  const choose=(i)=>click(pair(i).querySelector('button[aria-pressed]'));
  choose(0);
  check(pair(1).querySelector('[data-picture-missing]'),'missing picture looks selected');
  input('Translation 1','собака');input('Translation 2','кошка');
+ function paste(target,clipboardData){
+  target.focus();check(document.activeElement===target,'paste target cannot receive focus');
+  const event=new ClipboardEvent('paste',{clipboardData,bubbles:true,cancelable:true});
+  target.dispatchEvent(event);
+  return event.defaultPrevented;
+ }
+ const text=new DataTransfer();
+ text.setData('text/plain','dog');
+ check(!paste(field('Word 1'),text),'ordinary text paste was intercepted');
+ const canvas=document.createElement('canvas');
+ canvas.width=240;canvas.height=120;
+ for(const [color,target] of [['blue',field('Translation 1')],['green',pair(0).querySelector('input[type=file]')]]){
+  const before=JSON.parse(localStorage.getItem(key)).pairs[0][1];
+  const ctx=canvas.getContext('2d');ctx.fillStyle=color;ctx.fillRect(0,0,240,120);
+  const image=new DataTransfer();
+  image.items.add(new File([await new Promise(resolve=>canvas.toBlob(resolve))],'paste.png',{type:'image/png'}));
+  check(paste(target,image),'image paste was not handled');
+  await wait(()=>JSON.parse(localStorage.getItem(key)).pairs[0][1]!==before,'image was not saved to the target row');
+  check(pair(1).querySelector('[data-picture-missing]')&&field('Translation 1').value==='собака','paste changed other fields');
+ }
+ await wait(()=>pair(0).querySelector('img')?.naturalWidth===128,'pasted image did not render as a thumbnail');
+ check(writes===0,'pasting saved the draft to the server');
  click(btn('Save set'));
  await wait(()=>holder.querySelector('.vocab-save-error')?.textContent.includes('simulated database rejection'),'database error hidden');
  check(JSON.parse(localStorage.getItem(key)).pairs[0][1],'picture draft lost');
@@ -64,12 +93,14 @@ try{
  fail=false;
  click(btn('Save set'));
  await wait(()=>holder.querySelector('.vocab-open'),'saved set missing in list');
+ check(rows.get(insertId)?.properties.levels.includes('A2'),'collapsed properties lost the chosen level');
+ check(rows.get(insertId)?.pairs[0][1].startsWith('data:image/webp;base64,'),'pasted picture lost on save');
  check(rows.size===1&&rows.has(insertId),'wrong row count');
  check(!localStorage.getItem(key),'saved draft was not cleared');
  check(!played,'saving should not start a game');
  click(holder.querySelector('.vs-selection button'));
  check(played.pairs.length===2&&played.pairs[1][2]==='кошка','missing translation or extra blank rows');
  check(!played.pairs[1][1]&&writes===2,'optional picture or extra write');
- document.querySelector('#result').textContent='PASS vocabulary sets: validation, failed save, remount recovery and successful save';
+ document.querySelector('#result').textContent='PASS vocabulary sets: compact properties, row image paste, failed save, remount recovery and successful save';
 }catch(e){document.querySelector('#result').textContent='FAIL '+e.message}
 </script></html>

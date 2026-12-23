@@ -1,0 +1,15 @@
+.vocab-sets:has(>.vocab-draft-fields) > strong:first-child{display:none}
+.vocab-sets .vs-heading{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.vocab-sets .vs-heading .vocab-name{flex:1 1 145px}
+.vocab-sets .vs-heading button{display:inline-flex;align-items:center;gap:6px;min-height:40px}
+.vs-heading button[aria-expanded=true] svg{transform:rotate(180deg)}
+.vocab-sets .vs-properties:not([hidden]){
+ display:grid;gap:10px;padding-block:2px 12px;border-bottom:1px solid var(--line)
+}
+.vs-properties .vs-audience{display:grid;align-content:end;min-width:0;gap:5px;font-size:14px}
+.vocab-sets .vocab-draft-fields .vs-switch button{min-height:34px;padding:5px 10px!important;font-size:14px;white-space:normal}
+.vocab-sets .vs-image label:focus-within{outline-offset:2px}
+@container (max-width:420px){
+ .vocab-sets .vocab-draft-fields .vs-switch button{padding-inline:7px!important}
+ .vocab-sets .vs-heading button{padding-inline:8px!important}
+}
