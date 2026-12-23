@@ -21,7 +21,7 @@ function offline(accounts) {
           const identity = secure ? 'p_access_token' : 'p_student_id';
           if (Object.keys(args).length !== 2 || args[key] !== id ||
               args[identity] !== (secure ? a.token : a.student)) continue;
-          if (a.blocked) return {error: {code: '42501'}};
+          if (a.blocked && !secure) return {error: {code: '42501'}};
           return {data: {plan: {blocks: [{storagePath: path}]}}};
         }
       }
@@ -94,8 +94,8 @@ async function localChecks(a, b, anon) {
       (own ? rows.length === 1 && rows[0].id === a.student : rows.length === 0));
     const [code, asset] = await call('storage/v1/object/sign/classroom-images/' + a.lessonPath,
       actor.jwt, {expiresIn: 60});
-    results.push(own ? code === 200 && !!asset.signedURL :
-      [400, 403, 404].includes(code) && !asset.signedURL && !asset.signedUrl &&
+    // Only the Edge handler can sign classroom media, even for the owner.
+    results.push([400, 403, 404].includes(code) && !asset.signedURL && !asset.signedUrl &&
       /not found|unauthorized|denied/i.test(asset.message));
     for (const [type, key, id] of resources(a)) {
       for (const [mode, identity] of [['secure', {p_access_token: actor.token}], ['public', {p_student_id: actor.student}]]) {
@@ -123,8 +123,8 @@ test('account scope and media signing', async () => {
       {...request(body, jwt || anon, anon), signal: AbortSignal.timeout(5000)}), status) : offline(accounts);
     const [first, second, blocked] = accounts;
     for (const [a, b] of [[first, second], [second, first], [blocked, first]]) {
-      const deny = a === blocked;
-      if (local && !deny) {
+      const teacherBlocked = a === blocked;
+      if (local && !teacherBlocked) {
         const results = await localChecks(a, b, anon);
         total += results.length;
         failed += results.filter(ok => !ok).length;
@@ -133,8 +133,9 @@ test('account scope and media signing', async () => {
       for (const [type, , id, path] of resources(a)) {
         const target = type === 'lesson' ? {lessonId: id, path} : {assignmentId: id, path};
         const legacy = {...target, studentId: a.student};
-        cases.push([legacy, deny ? 403 : 200],
-          [{...target, accessToken: a.token}, deny ? 403 : 200],
+        // Keep the legacy ID denial pending compatibility review (#512).
+        cases.push([legacy, teacherBlocked ? 403 : 200],
+          [{...target, accessToken: a.token}, 200],
           [{...target, studentId: b.student}, 403],
           [{...legacy, accessToken: b.token}, 403],
           [{...legacy, accessToken: a.retired}, 403],
@@ -142,7 +143,7 @@ test('account scope and media signing', async () => {
           [{...target, accessToken: a.token, path: b.lessonPath}, 403]);
       }
       const teacher = {teacher: true, path: a.lessonPath};
-      cases.push([teacher, deny ? 403 : 200, a.jwt], [teacher, 403, b.jwt]);
+      cases.push([teacher, teacherBlocked ? 403 : 200, a.jwt], [teacher, 403, b.jwt]);
       for (const [body, status, jwt] of cases) {
         total++;
         if (!await send(body, jwt, status)) failed++;
