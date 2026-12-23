@@ -372,10 +372,14 @@ export function DiagnosticMaterials({user,onBackToMaterials,tabs}:{user:string;o
       <div><h1>{t('navigation.materials')}</h1>{rows&&<p>{{en:'Tests',ru:'Тесты',pl:'Testy'}[language]}: {rows.length}</p>}</div>
       {tabs}
       <div className="ml-actions ml-library-actions"><button type="button" className="ml-import-icon" aria-label={t('diagnostic.import')} title={t('diagnostic.import')} aria-expanded={importOpen} onClick={()=>setImportOpen(true)}><ExchangeActionIcon kind="import"/></button></div>
-    </div>:<div className="ml-topline ml-library-topline pp-diagnostic-detail-header"><nav className="ml-breadcrumbs pp-diagnostic-breadcrumbs" aria-label={t('materials.breadcrumbs')}>
-      {onBackToMaterials&&<><button type="button" disabled={busy} onClick={onBackToMaterials}>{t('navigation.materials')}</button><i aria-hidden="true">›</i></>}
-      {draft?<><button type="button" disabled={busy} onClick={async()=>{if(!dirty||await confirmDiscard()){setDraft(null);setDirty(false);setMessage('');setReplaceOpen(false);setSettingsOpen(false);}}}>{t('diagnostic.materials')}</button><span><i aria-hidden="true">›</i><span aria-current="page">{draft.package.test.title.trim()}</span></span></>:<span aria-current="page">{t('diagnostic.materials')}</span>}
-    </nav>{tabs}</div>}
+    </div>:<div className="ml-topline ml-library-topline pp-diagnostic-detail-header"><div className="pp-diagnostic-heading">
+      <h1 title={draft.package.test.title.trim()}>{draft.package.test.title.trim()}</h1>
+      <nav className="pp-diagnostic-breadcrumbs" aria-label={t('materials.breadcrumbs')}>
+        {onBackToMaterials?<button type="button" disabled={busy} onClick={onBackToMaterials}>{t('navigation.materials')}</button>:<span>{t('navigation.materials')}</span>}
+        <span aria-hidden="true">›</span>
+        <button type="button" disabled={busy} onClick={async()=>{if(!dirty||await confirmDiscard()){setDraft(null);setDirty(false);setMessage('');setReplaceOpen(false);setSettingsOpen(false);}}}>{t('diagnostic.materials')}</button>
+      </nav>
+    </div>{tabs}</div>}
     {message&&<p role="status">{message}</p>}
     {trash.notice}
     {body}

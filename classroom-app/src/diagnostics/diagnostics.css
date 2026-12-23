@@ -163,8 +163,6 @@ html[data-theme=dark] [data-classroom-root] .pp-diagnostic-answer[data-grade=inc
 [data-classroom-root] .pp-diagnostic-topbar{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;min-width:0}
 [data-classroom-root] .pp-diagnostic-top-actions{margin-inline-start:auto}
 [data-classroom-root] .pp-diagnostic-assignment{align-items:center;gap:8px}
-[data-classroom-root] .pp-diagnostic-breadcrumbs{display:flex;flex-wrap:wrap;align-items:center;gap:6px;min-width:0}
-[data-classroom-root] .pp-diagnostic-breadcrumbs [aria-current=page]{font-weight:600;overflow-wrap:anywhere}
 [data-classroom-root] .pp-diagnostic-readonly{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:10px;margin:0}
 [data-classroom-root] .pp-diagnostic-readonly dt{font-weight:600;font-size:.85em;color:var(--text-secondary,var(--text-color))}
 [data-classroom-root] .pp-diagnostic-readonly dd{margin:4px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
@@ -206,10 +204,15 @@ html[data-theme=dark] [data-classroom-root] .pp-diagnostic-answer[data-grade=inc
 [data-classroom-root] .pp-diagnostic-library-header>.ml-library-tabs{justify-content:flex-end}
 @media(max-width:760px){[data-classroom-root] .pp-diagnostic-library-header>.ml-library-tabs{justify-content:flex-start}}
 
+[data-classroom-root] .pp-diagnostic-heading>h1{margin:0;font-weight:700;font-size:17px;line-height:22px;font-family:inherit;color:var(--ink,var(--text-color));overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+[data-classroom-root] .pp-diagnostic-breadcrumbs{display:flex;flex-wrap:wrap;align-items:center;gap:5px;font-size:13px;line-height:18px;color:var(--muted,var(--text-secondary,#6b7280))}
+[data-classroom-root] .pp-diagnostic .pp-diagnostic-breadcrumbs>button{margin:0;padding:0;min-height:18px;height:auto;background:transparent;border:0;color:inherit;font:inherit;cursor:pointer}
+[data-classroom-root] .pp-diagnostic .pp-diagnostic-breadcrumbs>:first-child{color:var(--pp-violet-state-fg,var(--primary-color));font-weight:500}
+[data-classroom-root] .pp-diagnostic-breadcrumbs>button:hover{text-decoration:underline}
+@media(max-width:700px){[data-classroom-root] .pp-diagnostic-heading>h1{font-size:16px}}
 [data-classroom-root] .pp-diagnostic-detail-header{flex-wrap:wrap;align-items:center;gap:8px 16px}
-[data-classroom-root] .pp-diagnostic-detail-header>.pp-diagnostic-breadcrumbs{flex:1 1 260px;min-width:0}
+[data-classroom-root] .pp-diagnostic-detail-header>.pp-diagnostic-heading{flex:1 1 260px;min-width:0}
 [data-classroom-root] .pp-diagnostic-detail-header>.ml-library-tabs{flex:0 1 auto;margin-inline-start:auto}
-[data-classroom-root] .pp-diagnostic-breadcrumbs>span:has(>i){gap:6px;flex-wrap:wrap}
 
 [data-classroom-root] .pp-diagnostic-teacher-preview .pp-diagnostic-aspects strong{font-weight:600;line-height:1.2;margin:0;padding:0}
 
