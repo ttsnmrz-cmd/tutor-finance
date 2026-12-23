@@ -3,7 +3,7 @@ import {createPortal} from 'react-dom';
 import {dateLocale,t} from '../i18n';
 import {appDialog} from '../ui/appDialog';
 import {positionActionsMenu} from './positionActionsMenu';
-import {lastTrashExpiry,listTrash,moveToTrash,purgeTrash,restoreTrash,type TrashItem,type TrashKind} from './trash';
+import {listTrash,moveToTrash,purgeTrash,restoreTrash,type TrashItem,type TrashKind,type TrashPayload} from './trash';
 
 const channelName='pp-material-trash';
 type Change={kind:TrashKind;id:string;restored:boolean;purged?:boolean;expiresAt?:string};
@@ -85,7 +85,7 @@ export function useTrashMove(kind:TrashKind,refresh:()=>void){
  });
  const [busy,setBusy]=useState(false);
  const [error,setError]=useState('');
- async function run(id:string,item?:TrashItem){
+ async function run(id:string,item?:TrashItem,payload?:TrashPayload){
   setBusy(true);setError('');setFeedback(null);
   try{
    if(item){
@@ -93,7 +93,7 @@ export function useTrashMove(kind:TrashKind,refresh:()=>void){
     setFeedback({restored:true});
     changed({kind,id,restored:true});
    }else{
-    const moved=await moveToTrash(kind,id);
+    const moved=await moveToTrash(kind,id,payload);
     setFeedback({item:moved,undo:()=>void run(id,moved)});
     changed({kind,id,restored:false,expiresAt:moved.expires_at});
    }
@@ -101,11 +101,11 @@ export function useTrashMove(kind:TrashKind,refresh:()=>void){
   finally{setBusy(false);}
  }
  const notice=error?<p role="alert">{error}</p>:local.notice;
- return {busy,notice,feedback:local,move:(id:string)=>void run(id)};
+ return {busy,notice,feedback:local,move:(id:string,payload?:TrashPayload)=>run(id,undefined,payload)};
 }
 
 function typeLabel(kind:TrashKind){
- return {lesson:t('trash.lesson'),vocabulary:t('trash.vocabulary'),diagnostic:t('trash.diagnostic'),filler:t('trash.filler')}[kind];
+ return {folder:t('materials.folder'),diagnostic_folder:t('materials.folder'),exercise:t('diagnostic.exercise'),lesson:t('trash.lesson'),vocabulary:t('trash.vocabulary'),diagnostic:t('trash.diagnostic'),filler:t('trash.filler')}[kind];
 }
 
 function itemTitle(item:TrashItem){
@@ -158,30 +158,6 @@ export function TrashButton({feedback}:{feedback:ReturnType<typeof useTrashFeedb
  const [message,setMessage]=useState('');
  const [error,setError]=useState('');
  const [showToast,setShowToast]=useState(false);
- const [expiry,setExpiry]=useState(0);
- const request=useRef(0);
-
- async function refreshExpiry(){
-  const id=++request.current;
-  try{
-   const next=await lastTrashExpiry();
-   if(request.current===id)setExpiry(next);
-  }catch{
-   // Keep the last known state on a transient metadata failure.
-  }
- }
- useEffect(()=>{void refreshExpiry();return ()=>{request.current++;};},[]);
- useTrashEvents(change=>{
-  if(change.expiresAt){
-   request.current++;
-   setExpiry(Date.parse(change.expiresAt));
-  }else void refreshExpiry();
- });
- useEffect(()=>{
-  if(!expiry)return;
-  const timer=window.setTimeout(()=>setExpiry(0),Math.max(0,expiry-Date.now()));
-  return ()=>window.clearTimeout(timer);
- },[expiry]);
  useEffect(()=>{
   if(!message)return;
   const timer=window.setTimeout(()=>setMessage(''),3000);
@@ -193,7 +169,7 @@ export function TrashButton({feedback}:{feedback:ReturnType<typeof useTrashFeedb
   try{
    const rows=await listTrash();
    setItems(rows);
-   if(!rows.length)setExpiry(0);
+
   }catch{setItems(null);setError(t('trash.loadFailed'));}
   finally{setBusy(false);}
  }
@@ -207,7 +183,7 @@ export function TrashButton({feedback}:{feedback:ReturnType<typeof useTrashFeedb
    const remaining=(items??[]).filter(row=>row.kind!==item.kind||row.id!==item.id);
    setItems(remaining);
    if(!remaining.length){
-    setExpiry(0);
+
     if(!purge)ref.current?.close();
    }
    if(purge){
@@ -224,14 +200,14 @@ export function TrashButton({feedback}:{feedback:ReturnType<typeof useTrashFeedb
   finally{setBusy(false);}
  }
  return <>
-  {expiry>0&&<div className="ml-library-actions ml-trash-footer">
+  <div className="ul-trash">
    <button type="button" className="ml-trash-icon" aria-label={t('trash.title')} title={t('trash.title')} aria-haspopup="dialog" disabled={busy}
     onClick={()=>{setItems(null);setMessage('');ref.current?.showModal();feedback.setDialogOpen(true);void load();}}>
     <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
      <path d="M3 6h18M9 6V3h6v3M5 6l1 14a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1l1-14M10 10v7m4-7v7"/>
-    </svg>
+    </svg>{t('trash.title')}
    </button>
-  </div>}
+  </div>
   {message&&showToast&&<div role="status" className="ml-link-notice ml-trash-result">{message}</div>}
   <dialog ref={ref} onClose={()=>feedback.setDialogOpen(false)} className="mb-dialog ml-trash" aria-labelledby="ml-trash-title" aria-busy={busy}
    onKeyDown={event=>event.stopPropagation()}>

@@ -10,7 +10,16 @@ with sync_playwright() as pw:
     for width, theme in [(1320, 'dark'), (390, 'light')]:
         page.set_viewport_size(dict(width=width, height=820))
         page.goto(sys.argv[1] + '?lang=en&theme=' + theme)
-        page.locator('.ml-import-icon').click()
+        def show_tree():
+            if page.locator('.ul-show').is_visible():
+                page.locator('.ul-show').click()
+
+        def folder(name):
+            show_tree()
+            return page.locator('.ul-link').get_by_text(name, exact=True)
+
+        folder('Diagnostics').click()
+        page.locator('.pp-diagnostic .ml-import-icon').click()
         dialog = page.locator('.pp-diagnostic-import-dialog')
         assert dialog.locator('.pp-import-step').count() == 3
         assert dialog.evaluate('d => d.scrollWidth <= d.clientWidth')
@@ -25,7 +34,8 @@ with sync_playwright() as pw:
         assert dialog.is_visible()
         page.keyboard.press('Escape')
         page.set_default_timeout(4000)
-        folder = lambda name: page.locator('.dc-folder').get_by_text(name, exact=True)
+        for name in ['Exercises','Grammar']:
+            folder(name).click()
         folder('Present perfect and past').click()
         assert page.locator('.dc-row').count() == 4
         assert not page.locator('input[type=checkbox]').count()
@@ -33,7 +43,8 @@ with sync_playwright() as pw:
         page.locator('.dc-primary').click()
         page.locator('.dc-row').first.click()
         assert page.locator('.dc-main input[type=checkbox]').first.evaluate('el => el.indeterminate')
-        page.get_by_role('searchbox').fill('since')
+        page.locator('.ul-search-toggle').click()
+        page.locator('.ul-search input').fill('since')
         page.locator('.dc-row').click()
         page.locator('.dc-path').get_by_text('Grammar').click()
         assert page.locator('.dc-list :checked').count() == 2
@@ -47,6 +58,7 @@ with sync_playwright() as pw:
         page.locator('.pp-diagnostic-assignment button[type=submit]').click()
         page.locator('.dc-row').get_by_text('Review '+theme).wait_for()
         assert not page.locator('input[type=checkbox]').count()
+        folder('Present and past').click()
         folder('Present Continuous').click()
         assert page.locator('.dc-row').count() == 1
         page.locator('.dc-row').first.click()

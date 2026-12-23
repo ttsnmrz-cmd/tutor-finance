@@ -1,3 +1,4 @@
+import {ItemMenu,LibraryTools,ToolIcon} from '../materials/LibraryTools';
 import {useTrashMove} from '../materials/MaterialTrash';
 import {t} from '../i18n';
 import {useEffect,useRef,useState} from 'react';
@@ -17,7 +18,7 @@ function readDraft(key:string):Draft|null{
 function writeDraft(key:string,value:Draft|null){
  try{if(value)localStorage.setItem(key,JSON.stringify(value));else localStorage.removeItem(key);return true;}catch{return false;}
 }
-export function VocabularySets({onPlay,wordsOnly=false}:{onPlay?:(set:VocabularySet)=>void;wordsOnly?:boolean}){
+export function VocabularySets({onPlay,wordsOnly=false,library=false}:{library?:boolean;onPlay?:(set:VocabularySet)=>void;wordsOnly?:boolean}){
  const [sets,setSets]=useState<VocabularySet[]>([]),[draft,setDraft]=useState<Draft|null>(null),[error,setError]=useState(''),[busy,setBusy]=useState(false),[ready,setReady]=useState(false),[storageWarning,setStorageWarning]=useState(false),[notice,setNotice]=useState('');
  const keyRef=useRef(''),draftRef=useRef<Draft|null>(null),busyRef=useRef(false);
  function changeDraft(next:Draft|null){
@@ -77,9 +78,38 @@ export function VocabularySets({onPlay,wordsOnly=false}:{onPlay?:(set:Vocabulary
   finally{busyRef.current=false;if(keyRef.current===key)setBusy(false);}
  }
  const trash=useTrashMove('vocabulary',()=>void load());
- return <section className="vocab-sets"><div className="vocab-heading"><strong>My sets</strong><button className="vocab-primary" disabled={!ready||!!draft||busy} onClick={()=>{setError('');changeDraft(fresh());}}>+ Create set</button></div>
+ const [search,setSearch]=useState(''),[sortBySize,setSortBySize]=useState(false);
+ const query=search.trim().toLocaleLowerCase();
+ const listing=library&&!draft;
+ const visible=listing&&query?sets.filter(set=>set.name.toLocaleLowerCase().includes(query)||
+  set.pairs.some(([word])=>word.toLocaleLowerCase().includes(query))):sets;
+ const sorted=listing&&sortBySize?[...visible].sort((a,b)=>b.pairs.length-a.pairs.length):visible;
+ function start(next:Draft){setError('');changeDraft(next);}
+ return <section className={listing?'vocab-library':'vocab-sets'}>
+ {listing?<LibraryTools title={t('materials.vocabularySets')} count={sorted.length} search={search} onSearch={setSearch}
+  actions={<button type="button" aria-label={t('puzzle.newSet')} title={t('puzzle.newSet')} disabled={!ready||busy} onClick={()=>start(fresh())}><ToolIcon kind="material"/></button>}
+  active={sortBySize} options={<>
+   <button type="button" aria-pressed={!sortBySize} onClick={()=>setSortBySize(false)}>{t('materials.sortName')}</button>
+   <button type="button" aria-pressed={sortBySize} onClick={()=>setSortBySize(true)}>{t('materials.sortSize')}</button>
+  </>}/>:library?<strong>{t('materials.vocabularySets')}</strong>:
+  <div className="vocab-heading"><strong>My sets</strong><button className="vocab-primary" disabled={!ready||!!draft||busy} onClick={()=>start(fresh())}>+ Create set</button></div>}
  {trash.notice}{!draft&&error&&<p role="alert">{error}</p>}{notice&&<p role="status">{notice}</p>}{storageWarning&&<p role="alert">Local draft storage is unavailable. Keep this panel open until saving succeeds.</p>}
- {!draft&&sets.map(s=><div key={s.id} className="vocab-list-row">{onPlay?<button onClick={()=>onPlay(s)}>{s.name} · {s.pairs.length}</button>:<strong>{s.name} · {s.pairs.length}</strong>}<button onClick={()=>{setError('');changeDraft(s);}}>Edit</button><button onClick={()=>{setError('');changeDraft({...s,id:'',insertId:crypto.randomUUID(),name:s.name+' (copy)'});}}>Copy</button><button type="button" className="ml-trash-danger" disabled={trash.busy} onClick={()=>trash.move(s.id)}>{t('trash.move')}</button></div>)}
+ {listing&&query&&!sorted.length&&<p role="status">{t('common.notFound')}</p>}
+ {!draft&&sorted.map(s=>{
+  const copy=()=>start({...s,id:'',insertId:crypto.randomUUID(),name:s.name+' (copy)'});
+  const move=<button type="button" className="ml-trash-danger" disabled={trash.busy} onClick={()=>trash.move(s.id)}>{t('trash.move')}</button>;
+  return <div key={s.id} className="vocab-list-row">
+   {listing?<><button type="button" className="vocab-open" title={s.name} onClick={()=>start(s)}><span>{s.name}</span><small title={t('game.words')}>{s.pairs.length}</small></button>
+    <ItemMenu label={t('materials.actionsFor')+' '+s.name}>
+     <button type="button" onClick={()=>start(s)}>{t('common.edit')}</button>
+     <button type="button" onClick={copy}>{t('common.copy')}</button>
+     {move}
+    </ItemMenu></>:<>
+    {onPlay?<button onClick={()=>onPlay(s)}>{s.name} · {s.pairs.length}</button>:<strong>{s.name} · {s.pairs.length}</strong>}
+    <button onClick={()=>start(s)}>Edit</button><button onClick={copy}>Copy</button>{move}
+   </>}
+  </div>;
+ })}
  {draft&&<><fieldset disabled={busy} className="vocab-draft-fields"><input className="vocab-name" aria-label="Set name" placeholder="Set name" value={draft.name} onChange={e=>changeDraft({...draft,name:e.target.value})}/>{wordsOnly?<label>Words (one per line)<textarea rows={7} value={draft.pairs.map(p=>p[0]).join('\n')} onChange={e=>changeDraft({...draft,pairs:e.target.value.split('\n').map(w=>[w,draft.pairs.find(p=>p[0]===w)?.[1]||''])})}/></label>:<>{draft.pairs.map((p,i)=><div key={i} className="vocab-pair" data-incomplete={!!(p[0].trim()||p[1].trim())&&(!p[0].trim()||!p[1].trim())||undefined}><input aria-label={'Word '+(i+1)} placeholder="English word" value={p[0]} onChange={e=>change(i,0,e.target.value)}/><EmojiPicker word={p[0]} value={p[1]} onChange={value=>change(i,1,value)}/><button className="vocab-remove" aria-label="Remove pair" onClick={()=>changeDraft({...draft,pairs:draft.pairs.filter((_,k)=>k!==i)})}>×</button></div>)}<small>Choose a picture for each word. Empty rows are ignored.</small><div className="vocab-add"><button disabled={draft.pairs.length>=100} onClick={()=>changeDraft({...draft,pairs:[...draft.pairs,['','']]})}>+ Add pair</button></div></>}</fieldset><div className="vocab-footer">{error&&<p className="vocab-save-error" role="alert">{error}</p>}<button disabled={busy} onClick={()=>{if(window.confirm('Discard this unsaved draft?')){changeDraft(null);setError('');}}}>Cancel</button><span/><button className="vocab-primary" disabled={busy} onClick={()=>void save(false)}>{busy?'Saving…':'Save set'}</button>{onPlay&&<button className="vocab-primary" disabled={busy} onClick={()=>void save(true)}>Save & Play</button>}</div></>}
  </section>;
 }

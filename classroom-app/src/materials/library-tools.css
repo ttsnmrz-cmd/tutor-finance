@@ -1,0 +1,107 @@
+.ml-preview.ul-library{container:library / inline-size}
+.ul-layout{display:grid;grid-template-columns:min(var(--tree-width),44%) minmax(0,1fr);gap:14px;align-items:start}
+.ul-layout[data-visible=false]{grid-template-columns:minmax(0,1fr)}
+.ul-layout[data-visible=false] .ul-tree,.ul-children[hidden]{display:none}
+.ul-tree,.ul-content{box-sizing:border-box;min-width:0;min-height:60dvh}
+.ul-tree{background:var(--card);border:1px solid var(--line);border-radius:var(--pp-ui-radius-card,16px);padding:14px 10px;position:sticky;top:8px}
+.ul-tree>nav{max-height:calc(100dvh - 135px);overflow:auto;padding-right:2px}
+.ul-library .ul-tree-heading{display:flex;align-items:center;justify-content:space-between;margin:0 6px 12px}
+.ul-library .ul-tree-heading h2{margin:0;font:700 20px/1.3 var(--pp-ui-font,inherit);color:var(--ink)}
+.ul-tree .ul-children{margin-left:17px;border-left:1px solid var(--line);padding-left:3px}
+.ul-tree .ul-node,.ul-node{display:flex;align-items:center;gap:2px;min-width:0;border-radius:8px}
+.ul-node>i,.ul-node>.ul-expander{flex:0 0 20px}
+.ul-library .ul-tree :is(.ul-node,.ul-tree-heading,.ul-trash) button:where(:not(.ul-menu button)),.ul-library .ul-show,.ul-library .ul-more{
+ display:inline-flex;align-items:center;justify-content:center;min-height:34px;gap:8px;padding:3px;border:0;background:transparent;
+ font:inherit;font-weight:500;cursor:pointer;color:var(--ink);border-radius:8px;min-width:0;box-shadow:none
+}
+.ul-library .ul-tree :is(.ul-node,.ul-trash) :is(.ul-link,.ml-trash-icon){
+ flex:1;justify-content:flex-start;min-height:38px;text-align:left;width:auto;font-size:15px
+}
+.ul-library .ul-tree .ul-trash .ml-trash-icon{padding-left:25px;width:100%}
+.ul-node .ul-link span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ul-node svg{width:20px;height:20px;flex:none}
+.ul-tree .ul-node>.ul-popup{opacity:0}
+.ul-node .ul-popup{flex:none}
+.ul-tree .ul-node:is(:hover,:focus-within,:has(:popover-open))>.ul-popup{opacity:1}
+.ul-library .ul-node:hover,.ul-library .ul-show:hover,.ul-library .ul-tree button:hover,.ul-tools .ul-actions button:hover,.ul-library .ul-more:hover{background:var(--pp-violet-hover-bg,var(--soft));color:var(--purple)}
+.ul-node[data-selected=true]{background:var(--pp-violet-active-bg,var(--soft))}
+.ul-node[data-drop]{outline:2px solid var(--purple);outline-offset:-2px;background:var(--pp-violet-active-bg,var(--soft))}
+.ul-node[data-drop=before]{outline:0;box-shadow:inset 0 2px var(--purple)}
+.ul-node[data-drop=after]{outline:0;box-shadow:inset 0 -2px var(--purple)}
+.ul-node[data-material-row],.ul-node[draggable=true]{user-select:none;cursor:grab}
+.ul-node[data-material-dragging]{opacity:.5}
+.ul-resize{position:absolute;inset:0 -10px 0 auto;width:16px;cursor:col-resize;touch-action:none;display:grid;place-items:center}
+.ul-resize:after{content:'';background:var(--line);height:48px;width:3px;border-radius:3px}
+.ul-resize:is(:focus,:hover,:active):after{background:var(--purple)}
+.ul-content{position:relative}
+.ul-content .ul-show{position:absolute;left:8px;top:14px;z-index:2}
+.ul-layout[data-visible=false] .ul-content :is(.ul-tools,.pp-diagnostic-detail-header,.dc-review){padding-left:28px}
+.ul-library .ul-tools,.ul-tools{display:flex;flex-flow:row wrap;gap:10px;align-items:center;justify-content:space-between;margin:0 0 12px;min-width:0}
+.ul-title{min-width:0;flex:1 1 155px;overflow-wrap:anywhere}
+.ul-title>div{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.ul-library .ul-title h1,.ul-title h1{font-size:23px;line-height:1.2;font-weight:700;color:var(--ink);margin:0}
+.ul-title small{font-size:14px;color:var(--muted)}
+.ul-tools :is(.ml-breadcrumbs,.dc-path){display:flex;flex-wrap:wrap;gap:4px;padding:0;margin:0 0 4px;line-height:1.35;color:var(--muted)}
+.ul-tools .ml-breadcrumbs button{padding:0;border:0;font:inherit;color:inherit;cursor:pointer;background:transparent}
+.ul-actions,.ul-search{display:flex;flex-wrap:wrap;gap:6px;min-width:0;align-items:center}
+.ul-library .ul-tools .ul-actions :is(button,.ul-more):not(.ul-panel *) , .ul-tools .ul-actions>button{
+ display:inline-flex;align-items:center;justify-content:center;min-height:38px;height:auto;min-width:38px;padding:7px;
+ background:transparent;border:1px solid var(--line);border-radius:var(--pp-ui-radius-control,10px);color:var(--ink);cursor:pointer;font:inherit
+}
+.ul-library .ul-tools .ul-actions :is(.ml-new-material-icon,.dc-primary):enabled,
+.ul-library .ul-tools .ul-actions button[data-active=true]:enabled{
+ color:#fff;background:var(--pp-brand-violet,#4e2a84);border-color:transparent
+}
+.ul-library .ul-tools .ul-actions button:hover:enabled{box-shadow:inset 0 0 0 1px var(--purple)}
+.ul-search{flex:1 0 100%;position:relative}
+.ul-tools .ul-search input{box-sizing:border-box;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);padding:8px 36px 8px 12px;width:100%;font:inherit}
+.ul-tools .ul-search .ml-search-clear{display:block;position:absolute;right:4px;top:50%;transform:translateY(-50%);background:transparent;border:0;font-size:20px;color:var(--muted);cursor:pointer}
+.ul-popup .ul-panel:popover-open{
+ position:fixed;inset:auto;margin:0;background:var(--card,var(--card-bg));color:var(--ink,var(--text-color));border:1px solid var(--line,var(--border-color));border-radius:12px;
+ box-sizing:border-box;max-width:calc(100vw - 16px);max-height:calc(100dvh - 16px);overflow:auto;padding:8px;box-shadow:var(--pp-ui-shadow-menu,0 6px 24px #0002);
+ display:grid;gap:6px;font:inherit
+}
+.ul-popup .ul-menu{min-width:176px}
+.ul-popup .ul-options{width:360px;padding:14px}
+.ul-popup .ul-panel :is(button,select){color:inherit;font:inherit;text-align:left;padding:7px 10px;background:var(--card);border-radius:8px;border:1px solid var(--line);cursor:pointer;min-width:0}
+.ul-popup .ul-panel .ml-trash-danger{color:var(--red-text,#bc4141)}
+.ul-popup .ul-menu button{border:0;width:100%}
+.ul-popup .ul-panel button:hover{background:var(--soft)}
+.ul-popup .ul-panel .ml-search-filters{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px;margin:0;padding:0;border:0;min-width:0;background:transparent}
+.ul-popup .ul-panel label{display:grid;gap:3px;min-width:0;color:var(--ink)}
+.ul-popup .ul-panel select{width:100%;max-width:100%}
+.ul-library .ul-diagnostic-tree{margin:0;padding:0;border:none;min-width:0}
+.ul-diagnostic-tree .pp-diagnostic-picker{width:100%;display:flex;justify-content:space-between;align-items:center;padding:8px;background:transparent;color:var(--ink);border:0;cursor:pointer}
+.ul-diagnostic-tree input[type=checkbox]{width:17px;height:17px;accent-color:var(--purple);flex:none}
+.ul-content .dc-library.dc-unified{display:block}
+.ul-content .dc-main{min-width:0}
+.ul-content .dc-list.ul-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(224px,100%),1fr));gap:8px}
+.ul-content .ul-cards .dc-line{border:1px solid var(--line);border-radius:12px;padding:8px}
+.ul-content .ml-recent>div{display:flex;align-items:center}
+.ul-content .ml-recent>div>button:first-child{flex:1;min-width:0}
+@media(hover:none){.ul-tree .ul-node>.ul-popup{opacity:1}}
+@container library (max-width:760px){
+ .ul-layout{grid-template-columns:minmax(0,1fr);gap:8px}
+ .ul-tree{position:relative;top:0;min-height:0}
+ .ul-tree>nav{max-height:40dvh}
+ .ul-resize{display:none}
+ .ul-library .ul-show{top:9px}
+}
+@container workspace (max-width:520px){
+ .ul-tools{gap:7px}
+ .ul-actions{gap:4px}
+ .ul-layout[data-visible=false] .ul-content .ul-tools{padding-left:0}
+ .ul-layout[data-visible=false] .ul-title{padding-left:32px}
+ .ul-library .ul-tools .ul-actions button:not(.ul-panel *){min-width:33px;padding:5px}
+}
+.ul-tree .ul-node .ul-link{justify-content:flex-start!important}
+.ul-tree .ul-trash .ml-trash-icon{justify-content:flex-start!important;padding-left:25px!important}
+.ul-library .ul-options .ml-search-reset{align-self:end}
+.ul-library .ul-popup .ul-panel .ml-view-toggle{width:auto;height:auto}
+.ul-library .ul-popup .ul-panel label{font-size:14px}
+.ul-library .ul-popup .ul-panel select{font-size:14px;text-overflow:ellipsis}
+.ul-layout .ul-tree .ul-node .ul-more{width:24px}
+.ul-library .ul-node .ul-link svg{color:inherit}
+.ul-content .ml-list-panel .ml-material-tag{font-size:13px}
+.ul-content .ml-status.published{color:var(--green-text,#267343)!important;background:var(--green-bg,#e7f4e9)!important}
+.ul-content .dc-unified .ul-panel .ml-trash-danger{color:var(--red-text)}

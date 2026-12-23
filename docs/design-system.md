@@ -8,6 +8,10 @@
 - The variable regular and italic faces supply weights 200–900 and support Latin and Cyrillic. Retain the approved semibold italic (600 + italic) using the native italic face. Preserve monospace for code and fallback for unsupported glyphs, including IPA as needed.
 - Keep existing font sizes, reading scale, line heights and control dimensions. Verify real font loading, RU/EN/PL, IPA, both themes, and wrapping at narrow widths before release. The SIL OFL 1.1 license is stored alongside the font.
 
+### Materials library
+
+Use one collapsible tree for section navigation and keep the current folder visible in the content heading when the tree is collapsed. Reuse LibraryTools for section actions. The violet creation button, folder and import icons, search, display options and contextual menu share the heading row where space permits. Wrap controls within the available width on small screens. Keep search collapsed by default and mark active search or filters in violet. Keep lesson tags, dates and status visible. Diagnostic exercises use one compact title line.
+
 ## 1. Color and semantic use
 
 | Role | Value | Use |
