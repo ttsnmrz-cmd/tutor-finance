@@ -1,7 +1,7 @@
 .ml-preview.ul-library{container:library / inline-size}
 .ul-layout{display:grid;grid-template-columns:min(var(--tree-width),44%) minmax(0,1fr);gap:14px;align-items:start}
-.ul-layout[data-visible=false]{grid-template-columns:minmax(0,1fr)}
-.ul-layout[data-visible=false] .ul-tree,.ul-children[hidden]{display:none}
+.ul-layout[data-visible=false]{grid-template-columns:52px minmax(0,1fr)}
+.ul-children[hidden]{display:none}
 .ul-tree,.ul-content{box-sizing:border-box;min-width:0;min-height:60dvh}
 .ul-tree{background:var(--card);border:1px solid var(--line);border-radius:var(--pp-ui-radius-card,16px);padding:14px 10px;position:sticky;top:8px}
 .ul-tree>nav{max-height:calc(100dvh - 135px);overflow:auto;padding-right:2px}
@@ -40,8 +40,6 @@
 .ul-resize:after{content:'';background:var(--line);height:48px;width:3px;border-radius:3px}
 .ul-resize:is(:focus,:hover,:active):after{background:var(--purple)}
 .ul-content{position:relative}
-.ul-content .ul-show{position:absolute;left:8px;top:14px;z-index:2}
-.ul-layout[data-visible=false] .ul-content :is(.ul-tools,.pp-diagnostic-detail-header,.dc-review){padding-left:28px}
 .ul-library .ul-tools,.ul-tools{display:flex;flex-flow:row wrap;gap:10px;align-items:center;justify-content:space-between;margin:0 0 12px;min-width:0}
 .ul-title{min-width:0;flex:1 1 155px;overflow-wrap:anywhere}
 .ul-title>div{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
@@ -88,19 +86,32 @@
 .ul-content .ml-recent>div>button:first-child:hover{border-color:var(--purple)}
 .ul-content .ml-recent svg{flex:none}
 .ul-content .ml-recent>div>button:first-child{flex:1;min-width:0}
+.ul-tree[data-compact=true]{padding:6px;min-height:0}
+.ul-tree[data-compact=true] :is(.ul-tree-heading h2,.ul-children,.ul-expander,.ul-node>i,.ul-link span,.ml-trash-icon span,.ul-resize){display:none!important}
+.ul-library .ul-tree[data-compact=true] .ul-tree-heading{margin:0 0 6px}
+.ul-tree[data-compact=true]>nav{padding:0}
+.ul-library .ul-tree[data-compact=true] :is(.ul-node .ul-link,.ul-tree-heading .ul-show,.ul-trash .ml-trash-icon){
+ width:38px;min-height:38px;padding:0!important;justify-content:center!important
+}
+.ul-tree[data-compact=true] button:focus-visible{outline:2px solid var(--purple);outline-offset:-2px}
+.ul-tree .ul-tip:popover-open{
+ position:fixed;inset:auto;margin:0;padding:7px 10px;box-sizing:border-box;max-width:min(280px,100vw - 16px);
+ overflow-wrap:anywhere;white-space:normal;background:var(--card);color:var(--ink);border:1px solid var(--line);
+ border-radius:8px;box-shadow:var(--pp-ui-shadow-menu,0 6px 24px #0002);font:inherit
+}
 @media(hover:none){.ul-tree .ul-node>.ul-popup{opacity:1}}
 @container library (max-width:760px){
- .ul-layout{grid-template-columns:minmax(0,1fr);gap:8px}
+ .ul-layout,.ul-layout[data-visible=false]{grid-template-columns:minmax(0,1fr);gap:8px}
+ .ul-tree[data-compact=true],.ul-tree[data-compact=true]>nav{display:flex;align-items:center}
+ .ul-library .ul-tree[data-compact=true] .ul-tree-heading{margin:0 4px 0 0}
+ .ul-tree[data-compact=true]>nav{flex:1;flex-wrap:wrap;justify-content:space-evenly}
  .ul-tree{position:relative;top:0;min-height:0}
  .ul-tree>nav{max-height:40dvh}
  .ul-resize{display:none}
- .ul-library .ul-show{top:9px}
 }
 @container workspace (max-width:520px){
  .ul-tools{gap:7px}
  .ul-actions{gap:4px}
- .ul-layout[data-visible=false] .ul-content .ul-tools{padding-left:0}
- .ul-layout[data-visible=false] .ul-title{padding-left:32px}
  .ul-library .ul-tools .ul-actions button:not(.ul-panel *){min-width:33px;padding:5px}
 }
 .ul-tree .ul-node .ul-link{justify-content:flex-start!important}

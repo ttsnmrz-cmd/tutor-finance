@@ -3,6 +3,8 @@
 <div id="target"></div><output id="result">PENDING</output>
 <script type="module">
 import React from 'react';
+import {setLanguage} from '../../src/i18n';
+setLanguage('en');
 import {createRoot} from 'react-dom/client';
 import {flushSync} from 'react-dom';
 import {setProfiProfitSupabase} from '../../src/supabase.ts';
@@ -40,32 +42,34 @@ const click=el=>{check(el,'missing button');flushSync(()=>el.click())};
 const mount=key=>flushSync(()=>root.render(React.createElement(VocabularySets,{key,onPlay:set=>played=set})));
 try{
  mount('first');
- await wait(()=>btn('+ Create set')&&!btn('+ Create set').disabled,'form never ready');
- click(btn('+ Create set'));
+ await wait(()=>holder.querySelector('.ml-new-material-icon')&&!holder.querySelector('.ml-new-material-icon').disabled,'form never ready');
+ click(holder.querySelector('.ml-new-material-icon'));
  input('Set name','Fixture animals');input('Word 1','dog');input('Word 2','cat');
  const pair=i=>holder.querySelectorAll('.vocab-pair')[i];
  const choose=(i)=>click(pair(i).querySelector('button[aria-pressed]'));
  choose(0);
  check(pair(1).querySelector('[data-picture-missing]'),'missing picture looks selected');
- click(btn('Save set'));
- await wait(()=>holder.querySelector('.vocab-save-error')?.textContent.includes('missing picture for cat'),'missing validation message');
- check(writes===0,'invalid set reached database');
- choose(1);
+ input('Translation 1','собака');input('Translation 2','кошка');
  click(btn('Save set'));
  await wait(()=>holder.querySelector('.vocab-save-error')?.textContent.includes('simulated database rejection'),'database error hidden');
- check(JSON.parse(localStorage.getItem(key)).pairs[1][1],'picture draft lost');
+ check(JSON.parse(localStorage.getItem(key)).pairs[0][1],'picture draft lost');
  const insertId=JSON.parse(localStorage.getItem(key)).insertId;
  mount('reopened');
+ const resume=await wait(()=>holder.querySelector('.vs-resume'),'draft action missing');
+ check(!field('Set name'),'editor opened instead of list');
+ click(resume);
  await wait(()=>field('Set name')?.value==='Fixture animals','draft not restored');
  check(field('Word 2').value==='cat','word missing after remount');
- check(!pair(1).querySelector('[data-picture-missing]'),'picture missing after remount');
+ check(!pair(0).querySelector('[data-picture-missing]'),'picture missing after remount');
  fail=false;
- click(btn('Save & Play'));
- await wait(()=>played?.id===insertId,'successful save did not play');
- check(rows.size===1,'wrong row count');
+ click(btn('Save set'));
+ await wait(()=>holder.querySelector('.vocab-open'),'saved set missing in list');
+ check(rows.size===1&&rows.has(insertId),'wrong row count');
  check(!localStorage.getItem(key),'saved draft was not cleared');
- check(played.pairs.length===2,'blank rows incorrectly saved');
- check(btn('Fixture animals · 2'),'saved set missing in list');
+ check(!played,'saving should not start a game');
+ click(holder.querySelector('.vs-selection button'));
+ check(played.pairs.length===2&&played.pairs[1][2]==='кошка','missing translation or extra blank rows');
+ check(!played.pairs[1][1]&&writes===2,'optional picture or extra write');
  document.querySelector('#result').textContent='PASS vocabulary sets: validation, failed save, remount recovery and successful save';
 }catch(e){document.querySelector('#result').textContent='FAIL '+e.message}
 </script></html>

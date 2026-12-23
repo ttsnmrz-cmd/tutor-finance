@@ -14,6 +14,8 @@ Use one collapsible tree for section navigation and keep the current folder visi
 
 LibraryNode owns the background of the entire row. Keep idle rows transparent and use a neutral hover. A selected row retains its pale violet fill and violet folder icon on hover. Use an inset line for insertion and a violet outline for a drop inside a folder. Show title tooltips only for clipped names. Game selectors use BuilderDropdown with matching outline icons. Align settings and help with the 38 px toolbar controls.
 
+Collapsed Materials navigation retains a section icon strip, a visible expand control and full labels on hover and keyboard focus. The teacher rail keeps the blank area clickable and shows a chevron at its bottom. Vocabulary Sets opens on the list. Reuse the same filters and editor in the multi-select game picker. Separate Bingo settings from source selection, show active choices in violet and reserve the solid violet action for starting the round.
+
 ## 1. Color and semantic use
 
 | Role | Value | Use |

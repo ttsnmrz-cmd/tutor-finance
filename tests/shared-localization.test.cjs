@@ -142,7 +142,7 @@ test('student and payment system messages use shared IDs without changing stored
 test('materials and builder system controls use shared message IDs, not authored content',()=>{
  const catalogs=Object.fromEntries(['ru','en','pl'].map(l=>[l,JSON.parse(read('localization/'+l+'.json'))]));
  const expected={
-  "classroom-app/src/materials/LibraryTree.tsx": ["materials.hideFolders","materials.folderTree"],
+  "classroom-app/src/materials/LibraryTree.tsx": ["materials.hideFolders","materials.showFolders","materials.folderTree"],
   "classroom-app/src/materials/LibraryTools.tsx": ["materials.libraryActions","materials.search","materials.searchPlaceholder","materials.options","materials.trashContents"],
   "classroom-app/src/materials/MaterialsLibraryPreview.tsx": [
     "materials.leaveLesson",
@@ -152,7 +152,6 @@ test('materials and builder system controls use shared message IDs, not authored
     "materials.breadcrumbs",
     "materials.vocabularySets",
     "materials.library",
-    "materials.folderTree",
     "materials.newMaterial",
     "materials.newFolder",
     "materials.renameFolder",

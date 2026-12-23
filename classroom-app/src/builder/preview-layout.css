@@ -580,7 +580,7 @@ html[data-theme="dark"] .mb-fillers .mb-question-bank :is(button,select,textarea
 /* Shared filler controls, including library and live lesson views. */
 .mb-fillers :is(.mb-bingo) {--game-bg:#f4f5f7;--game-ink:#1f242d;--game-border:#c9c1d5;--game-mark:#e6f7ec;--game-mark-ink:#14532d;}
 html[data-theme="dark"] .mb-fillers .mb-bingo {--game-bg:#302a3d;--game-ink:#eeeaf5;--game-border:#625571;--game-mark:#203f32;--game-mark-ink:#b6f2cc;color:var(--game-ink)!important;}
-.mb-fillers .mb-bingo :is(button,select,textarea) {box-sizing:border-box!important;background:var(--game-bg)!important;color:var(--game-ink)!important;border:1px solid var(--game-border)!important;border-radius:8px!important;padding:8px 12px!important;min-height:36px!important;}
+.mb-fillers .mb-bingo :is(button,select,textarea):not(:where(.vocab-sets *,.vocab-library *,.vs-switch *,.vs-source *)) {box-sizing:border-box!important;background:var(--game-bg)!important;color:var(--game-ink)!important;border:1px solid var(--game-border)!important;border-radius:8px!important;padding:8px 12px!important;min-height:36px!important;}
 .mb-fillers .mb-bingo select {appearance:auto!important;width:auto!important;}
 .mb-fillers .mb-bingo textarea {display:block!important;margin:8px 0!important;line-height:1.5!important;}
 .mb-fillers .mb-bingo summary {cursor:pointer;}
@@ -594,9 +594,9 @@ html[data-theme="dark"] .mb-fillers .mb-bingo select {color-scheme:dark;}
 .mb-fillers .mb-bingo button:disabled {opacity:.55!important;}
 .mb-fillers .mb-bingo :is(button,select,textarea):focus-visible {outline:2px solid #a78bfa!important;outline-offset:2px;}
 
-.mb-fillers .mb-filler-settings :is(button,select){min-height:36px!important;padding:7px 12px!important;border:1px solid #c9c1d5!important;border-radius:8px!important;background:#f4f5f7!important;color:#292333!important;font-weight:600!important;}
+.mb-fillers .mb-filler-settings :is(button,select):not(:where(.vs-bingo *,.vocab-sets *,.vocab-library *)){min-height:36px!important;padding:7px 12px!important;border:1px solid #c9c1d5!important;border-radius:8px!important;background:#f4f5f7!important;color:#292333!important;font-weight:600!important;}
 .mb-fillers .mb-filler-settings select{appearance:auto!important;width:auto!important;}
-html[data-theme="dark"] .mb-fillers .mb-filler-settings :is(button,select),html[data-theme="dark"] .mb-fillers .mb-filler-choice strong,html[data-theme="dark"] .mb-fillers .mb-memory-cell[data-state="open"]{background:#302a3d!important;color:#eeeaf5!important;border-color:#625571!important;color-scheme:dark;}
+html[data-theme="dark"] .mb-fillers .mb-filler-settings :is(button,select):not(:where(.vs-bingo *,.vocab-sets *,.vocab-library *)),html[data-theme="dark"] .mb-fillers .mb-filler-choice strong,html[data-theme="dark"] .mb-fillers .mb-memory-cell[data-state="open"]{background:#302a3d!important;color:#eeeaf5!important;border-color:#625571!important;color-scheme:dark;}
 html[data-theme="dark"] .mb-fillers .mb-memory-cell[data-state="matched"]{background:#203f32!important;color:#b6f2cc!important;border-color:#26965b!important;}
 .mb-fillers .mb-memory-cell{min-width:0;overflow-wrap:anywhere;}
 

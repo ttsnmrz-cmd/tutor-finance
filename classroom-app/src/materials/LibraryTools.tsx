@@ -14,11 +14,14 @@ export async function confirmFolder(title:string,nonempty:boolean){
  ])==='move';
 }
 
-export function ToolIcon({kind}:{kind:'panel'|'show'|'filter'|'search'|'folder'|'material'|'recent'|'more'}){
+export function ToolIcon({kind}:{kind:'panel'|'show'|'filter'|'search'|'folder'|'material'|'recent'|'vocabulary'|'fillers'|'diagnostics'|'more'}){
  const paths={panel:'M3 4H21V20H3ZM9 4V20M17 9l-3 3 3 3',show:'M3 4H21V20H3ZM9 4V20M14 9l3 3-3 3',
   filter:'M3 6h9m5 0h4M3 12h4m5 0h9M3 18h10m5 0h3M12 4v4M8 10v4m6 2v4',
   search:'M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 1 1 15 0ZM16 16l5 5',
   folder:'M3 7V5a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2ZM12 10v7m-3.5-3.5h7',
+  vocabulary:'M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14',
+  fillers:'M6 3h12a3 3 0 0 1 3 3v12a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3ZM8 8h.4m7.2 0h.4M12 12h.4M8 16h.4m7.2 0h.4',
+  diagnostics:'M9 5H6a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-3M9 2h6v5H9ZM8 14l3 3 5-6',
   material:'M12 5v14M5 12h14',recent:'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M12 6v6l4 2',more:'M5 12h.2M12 12h.2M19 12h.2'};
  return <svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={kind==='more'?3:1.65} strokeLinecap="round" strokeLinejoin="round"><path d={paths[kind]}/></svg>;
 }

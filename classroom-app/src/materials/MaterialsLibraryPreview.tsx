@@ -383,7 +383,7 @@ export function MaterialsLibraryPreview({user}:{user:string;onOld:()=>void}){
  }
 
  function reveal(ids:string[]){setExpanded([...new Set([...expanded,...ids])]);}
- async function switchTo(tab:Section,id?:string|null){
+ async function switchTo(tab:Section,id?:string|null,keepOpen=false){
   if(libraryTab==='diagnostics'&&tab!==libraryTab&&!await requestDraftExit())return;
   setLibraryTab(tab);setMenu(null);
   if(tab==='lessons'){
@@ -391,7 +391,7 @@ export function MaterialsLibraryPreview({user}:{user:string;onOld:()=>void}){
    go(next);if(next===folder||!next)reveal(['lessons']);
   }
   if(tab==='diagnostics')reveal(['diagnostics']);
-  if(narrow)setTreeChoice(false);
+  if(narrow&&!keepOpen)setTreeChoice(false);
  }
  async function removeFolder(f:MaterialSection){
   setMenu(null);
@@ -465,18 +465,17 @@ export function MaterialsLibraryPreview({user}:{user:string;onOld:()=>void}){
    data-material-opening={keepLibraryWhileOpening||undefined} className="ml-preview local-materials-preview ul-library" aria-label={t('materials.library')}>
   <LibraryContext.Provider value={{expanded,reveal,slot,toggle:id=>setExpanded(expanded.includes(id)?expanded.filter(x=>x!==id):[...expanded,id])}}>
    <div className="ul-layout" data-visible={tree} style={{'--tree-width':width+'px'} as React.CSSProperties}>
-    <LibraryTree width={width} resize={resize} hide={()=>setTreeChoice(false)}>
+    <LibraryTree width={width} resize={resize} visible={tree} toggle={()=>setTreeChoice(!tree)}>
      <LibraryNode id="recent" title={t('materials.recent')} active={libraryTab==='recent'} select={()=>switchTo('recent')} icon={<ToolIcon kind="recent"/>}/>
-     <LibraryNode id="lessons" title={lessons} active={libraryTab==='lessons'&&!folder} events={dropProps('root')} select={()=>switchTo('lessons')}>{branch(null)}</LibraryNode>
-     <LibraryNode id="vocabulary" title={t('materials.vocabularySets')} active={libraryTab==='vocabulary'} select={()=>switchTo('vocabulary')}/>
-     <LibraryNode id="fillers" title={t('materials.fillers')} active={libraryTab==='fillers'} select={()=>switchTo('fillers')}/>
-     <LibraryNode id="diagnostics" title={t('materials.diagnostics')} collapsed={libraryTab!=='diagnostics'} expand={()=>switchTo('diagnostics')} select={()=>switchTo('diagnostics')}>
+     <LibraryNode id="lessons" title={lessons} active={libraryTab==='lessons'&&(!tree||!folder)} events={dropProps('root')} select={()=>switchTo('lessons')}>{branch(null)}</LibraryNode>
+     <LibraryNode id="vocabulary" icon={<ToolIcon kind="vocabulary"/>} title={t('materials.vocabularySets')} active={libraryTab==='vocabulary'} select={()=>switchTo('vocabulary')}/>
+     <LibraryNode id="fillers" icon={<ToolIcon kind="fillers"/>} title={t('materials.fillers')} active={libraryTab==='fillers'} select={()=>switchTo('fillers')}/>
+     <LibraryNode id="diagnostics" active={!tree&&libraryTab==='diagnostics'} icon={<ToolIcon kind="diagnostics"/>} title={t('materials.diagnostics')} collapsed={libraryTab!=='diagnostics'} expand={()=>switchTo('diagnostics',undefined,true)} select={()=>switchTo('diagnostics')}>
       <div ref={setSlot}/>
      </LibraryNode>
      <TrashButton feedback={trash.feedback}/>
     </LibraryTree>
     <div className="ml-workspace ul-content">
-     {!tree&&<button type="button" className="ul-show" aria-label={t('materials.folderTree')} title={t('materials.folderTree')} onClick={()=>setTreeChoice(true)}><ToolIcon kind="show"/></button>}
      {trash.notice}
      <TrashFeedback.Provider value={trash.feedback}>
       {libraryTab==='lessons'?lessonPanel:libraryTab==='diagnostics'?<DiagnosticMaterials key={user} user={user} onBackToMaterials={()=>switchTo('lessons')}/>:
