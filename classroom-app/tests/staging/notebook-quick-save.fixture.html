@@ -52,8 +52,29 @@ try{
  check(!document.querySelector('.mb-mark-actions')&&document.querySelector('.mb-preview-selection-actions button[aria-label]'),'standalone popup without engine must omit marker and retain actions');
  const appended=[];
  window.addEventListener('classroom:append-live-note',event=>appended.push(event.detail.text));
- flushSync(()=>notesAction.click());
- check(appended.length===1&&appended[0]==='morning train'&&sel.isCollapsed,'send the entire phrase once and dismiss');
+ const originalFetch=window.fetch,requests=[];
+ window.fetch=async url=>{
+  requests.push(url);
+  if(url.endsWith('/table'))return Response.json([{phonetics:[{text:'/ˈteɪ.bəl/',audio:'table-uk.mp3'}]}]);
+  if(url.endsWith('/offline'))throw Error('offline');
+  return new Response(null,{status:404});
+ };
+ try{
+  flushSync(()=>notesAction.click());
+  check(appended.length===1&&appended[0]==='morning train'&&sel.isCollapsed&&!requests.length,'send the entire phrase once without lookup and dismiss');
+  for(const [text,expected] of [['Table','Table [ˈteɪbəl]'],['table [ˈteɪbəl]'],['table /ˈteɪbəl/'],['xyzzy'],['offline']]){
+   const paragraph=document.querySelector('.mb-student-card p');
+   paragraph.textContent=text;
+   range.selectNodeContents(paragraph.firstChild);sel.removeAllRanges();sel.addRange(range);
+   document.dispatchEvent(new Event('selectionchange'));
+   await waitFor(()=>document.querySelector('.mb-add-to-live-notes'),'missing Notes action for '+text);
+   const count=appended.length;
+   flushSync(()=>document.querySelector('.mb-add-to-live-notes').click());
+   await waitFor(()=>appended.length>count,'missing note for '+text);
+   check(appended.length===count+1&&appended[count]===(expected||text)&&sel.isCollapsed,'incorrect note for '+text);
+   if(text.startsWith('table '))check(requests.length===1,'existing IPA triggered another lookup');
+  }
+ }finally{window.fetch=originalFetch;}
  flushSync(()=>root.render(React.createElement(React.Fragment,null,React.createElement('article',{id:'activity',className:'mb-student-card'},React.createElement('section',{'data-preview-element':'marker-test'},React.createElement('p',null,'morning train'))),React.createElement(PreviewSelectionActions,{studentMode:true}))));
  sel.removeAllRanges();range.selectNodeContents(document.querySelector('.mb-student-card p').firstChild);sel.addRange(range);document.dispatchEvent(new Event('selectionchange'));
  await waitFor(()=>document.querySelector('.mb-student-selection-actions'),'student selection actions missing');

@@ -1,6 +1,7 @@
 import {captureLessonMark} from '../blocks/pointer-anchor.js';
 import {ModeIcon,TeacherModeSwitch} from './TeacherModeSwitch';
 import {confirmAction} from '../ui/appDialog';
+import {lookupIpa} from './lookupIpa';
 import {pronounceBritish} from './pronounceBritish';
 import {supabase} from '../supabase';
 import {useContext,useEffect,useRef,useState} from 'react';
@@ -69,9 +70,17 @@ export function PreviewSelectionActions({studentMode=false,marker}:{studentMode?
  if(!selection)return null;
  const dismiss=()=>{getSelection()?.removeAllRanges();setSelection(null);};
  const speak=()=>pronounceBritish(selection.text);
- const notes=()=>{
-  window.dispatchEvent(new CustomEvent('classroom:append-live-note',{detail:{text:selection.text}}));
+ const notes=async()=>{
+  const {text}=selection;
   dismiss();
+  let ipa='';
+  if(/^[a-z][a-z'’-]*$/i.test(text)){
+   const panel=document.querySelector('.mb-preview-notes');
+   try{ipa=await lookupIpa(text);}catch{/* Keep the selection when pronunciation is unavailable. */}
+   // The teacher may have switched lessons while the dictionary was responding.
+   if(panel!==document.querySelector('.mb-preview-notes'))return;
+  }
+  window.dispatchEvent(new CustomEvent('classroom:append-live-note',{detail:{text:ipa?text+' '+ipa:text}}));
  };
  const mark=(action:'highlightRange'|'underlineRange'|'eraseRange')=>{
   if(marker?.current?.[action](selection.range))dismiss();
