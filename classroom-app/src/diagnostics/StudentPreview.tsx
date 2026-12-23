@@ -36,7 +36,7 @@ export function StudentPreview({test,initialIndex,audio,onReturn}:{
    <header className="pp-tests-heading">
     <div className="pp-tests-row pp-tests-heading-actions">
      <button type="button" className="pp-student-return" onClick={onReturn}>
-      ‹ {{en:'Back to editor',ru:'В редактор',pl:'Do edytora'}[language]}
+      ‹ {{en:'Exit preview',ru:'Выйти из просмотра',pl:'Zamknij podgląd'}[language]}
      </button>
     </div>
     <h2 id="pp-student-tests-title">{test.title}</h2>

@@ -316,9 +316,13 @@ export function DiagnosticMaterials({user,onBackToMaterials,tabs}:{user:string;o
       <div className="pp-diagnostic-actions pp-diagnostic-top-actions">
       <button type="button" className="pp-diagnostic-as-student" aria-haspopup="dialog"
         disabled={busy||!draft.package.test.exercises.length} onClick={()=>setStudentPreview(true)}>
-        {{en:'As student',ru:'Как ученик',pl:'Jako uczeń'}[language]}
+        {{en:'Preview',ru:'Предпросмотр',pl:'Podgląd'}[language]}
       </button>
-      <label className="mb-teacher-hints-toggle pp-diagnostic-hints"><input type="checkbox" checked={showOverlay} disabled={busy} onChange={event=>setShowOverlay(event.target.checked)}/> {{en:'Hints',ru:'Подсказки',pl:'Podpowiedzi'}[language]}</label>
+      <button type="button" className="pp-diagnostic-hints" aria-pressed={showOverlay}
+        disabled={busy} onClick={()=>setShowOverlay(value=>!value)}>
+        <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M9 18h6m-5 4h4M8 15c0-2-3-3-3-7a7 7 0 1 1 14 0c0 4-3 5-3 7l-.5 1h-7z"/></svg>
+        {{en:'Answers',ru:'Ответы',pl:'Odpowiedzi'}[language]}
+      </button>
       {dirty&&<button type="button" className="pp-diagnostic-primary" disabled={busy} onClick={()=>{
         setShowIssues(true);
         if (!validation?.package) return;
