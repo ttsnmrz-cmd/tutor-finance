@@ -1,11 +1,6 @@
-import {getLanguage,ui} from '../i18n';
+import {t} from '../i18n';
 import {defaultMaterialFilters,filterCount,tagSuggestions,categorizedMaterialTags,type MaterialFilters,type SearchField} from './materialSearch';
 import type {LibrarySummary,MaterialMetadata} from './repository';
-const tr=(en:string,ru:string)=>getLanguage()==='en'?en:ru;
-export function SearchFilterButton({open,filters,onClick}:{open:boolean;filters:MaterialFilters;onClick:()=>void}){
- const count=filterCount(filters);
- return <button type="button" className="ml-search-filter-toggle" aria-label={tr('Filters','Фильтры')} aria-expanded={open} aria-controls="ml-search-filters" title={open?tr('Collapse filters','Свернуть фильтры'):tr('Show filters','Показать фильтры')} data-active={count>0||open} onClick={onClick}><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="9" cy="6" r="2" fill="var(--card)"/><circle cx="15" cy="12" r="2" fill="var(--card)"/><circle cx="9" cy="18" r="2" fill="var(--card)"/></svg>{count>0&&<small>{count}</small>}</button>;
-}
 export function SearchSuggestions({rows,field,query}:{rows:LibrarySummary[];field:SearchField;query:string}){
  const q=query.trim().toLocaleLowerCase();
  const tags=q?tagSuggestions(rows,field).filter(tag=>tag.toLocaleLowerCase().includes(q)).slice(0,30):[];
@@ -14,14 +9,15 @@ export function SearchSuggestions({rows,field,query}:{rows:LibrarySummary[];fiel
 export function MaterialSearchFilters({filters,onChange,rows}:{filters:MaterialFilters;onChange:(value:MaterialFilters)=>void;rows:LibrarySummary[]}){
  const patch=(p:Partial<MaterialFilters>)=>onChange({...filters,...p});
  const levels=[...new Set(['A1','A2','B1','B2','C1','C2',...rows.map(r=>r.body.cefr),filters.level].filter(Boolean))];
+ const ageLabels:Record<string,string>={Kids:t('materials.kids'),Teens:t('materials.teens'),Adults:t('materials.adults'),'All ages':t('materials.allAges')};
  const ages=[...new Set(['Kids','Teens','Adults','All ages',...rows.map(r=>r.body.age),filters.age].filter(Boolean))];
  return <div id="ml-search-filters" className="ml-search-filters">
- <label>{tr('Search in','Искать в')}<select aria-label={tr('Search in','Искать в')} value={filters.field} onChange={e=>patch({field:e.target.value as SearchField})}><option value="all">{tr('Everything','Везде')}</option><option value="title">{tr('Title','Название')}</option><option value="grammar">{ui('Grammar tags')}</option><option value="vocabulary">{ui('Vocabulary tags')}</option><option value="topic">{ui('Topic tags')}</option></select></label>
- <label>{tr('Location','Где искать')}<select aria-label={tr('Search location','Область поиска')} value={filters.location} onChange={e=>patch({location:e.target.value as MaterialFilters['location']})}><option value="library">{tr('All materials','Вся библиотека')}</option><option value="folder">{tr('Current folder & subfolders','Текущая папка и подпапки')}</option></select></label>
- <label>{ui('CEFR level')}<select aria-label={ui('CEFR level')} value={filters.level} onChange={e=>patch({level:e.target.value})}><option value="">{tr('All levels','Все уровни')}</option>{levels.map(l=><option key={l}>{l}</option>)}</select></label>
- <label>{ui('Student age group')}<select aria-label={ui('Student age group')} value={filters.age} onChange={e=>patch({age:e.target.value})}><option value="">{tr('Any age','Любой возраст')}</option>{ages.map(a=><option key={a} value={a}>{ui(a)}</option>)}</select></label>
- <label>{ui('Status')}<select aria-label={ui('Status')} value={filters.status} onChange={e=>patch({status:e.target.value})}><option value="">{tr('Any status','Любой статус')}</option><option value="draft">{ui('Draft')}</option><option value="ready">{ui('Ready')}</option></select></label>
- <button type="button" className="ml-search-reset" aria-label={tr('Reset filters','Сбросить фильтры')} title={tr('Reset filters','Сбросить фильтры')} disabled={filterCount(filters)===0} onClick={()=>onChange({...defaultMaterialFilters})}><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M3 12a9 9 0 1 1 3 6.7M3 12V5m0 7h7"/></svg></button>
+ <label>{t('materials.filterField')}<select aria-label={t('materials.filterField')} value={filters.field} onChange={e=>patch({field:e.target.value as SearchField})}><option value="all">{t('materials.filterAll')}</option><option value="title">{t('materials.name')}</option><option value="grammar">{t('materialSettings.grammarTags')}</option><option value="vocabulary">{t('materialSettings.vocabularyTags')}</option><option value="topic">{t('materialSettings.topicTags')}</option></select></label>
+ <label>{t('materials.location')}<select aria-label={t('materials.locationLabel')} value={filters.location} onChange={e=>patch({location:e.target.value as MaterialFilters['location']})}><option value="library">{t('materials.allMaterials')}</option><option value="folder">{t('materials.inFolder')}</option></select></label>
+ <label>{t('materials.cefrLevel')}<select aria-label={t('materials.cefrLevel')} value={filters.level} onChange={e=>patch({level:e.target.value})}><option value="">{t('materials.allLevels')}</option>{levels.map(l=><option key={l}>{l}</option>)}</select></label>
+ <label>{t('materialSettings.ageGroup')}<select aria-label={t('materialSettings.ageGroup')} value={filters.age} onChange={e=>patch({age:e.target.value})}><option value="">{t('materials.anyAge')}</option>{ages.map(a=><option key={a} value={a}>{ageLabels[a]??a}</option>)}</select></label>
+ <label>{t('materials.status')}<select aria-label={t('materials.status')} value={filters.status} onChange={e=>patch({status:e.target.value})}><option value="">{t('materials.anyStatus')}</option><option value="draft">{t('materials.draftStatus')}</option><option value="ready">{t('materials.readyStatus')}</option></select></label>
+ <button type="button" className="ml-search-reset" aria-label={t('materials.resetFilters')} title={t('materials.resetFilters')} disabled={filterCount(filters)===0} onClick={()=>onChange({...defaultMaterialFilters})}><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M3 12a9 9 0 1 1 3 6.7M3 12V5m0 7h7"/></svg></button>
  </div>;
 }
 
@@ -29,7 +25,7 @@ export function MaterialSearchFilters({filters,onChange,rows}:{filters:MaterialF
  * tags use the same normalized labels as the search engine. */
 export function MaterialListTags({plan,query,field}:{plan:MaterialMetadata;query:string;field:SearchField}){
  const tags=categorizedMaterialTags(plan,query,field);
- const labels={grammar:ui('Grammar tags'),vocabulary:ui('Vocabulary tags'),topic:ui('Topic tags')};
+ const labels={grammar:t('materialSettings.grammarTags'),vocabulary:t('materialSettings.vocabularyTags'),topic:t('materialSettings.topicTags')};
  if(!tags.length)return null;
  return <span className={'ml-material-tags'+(tags.some(t=>t.match)?' ml-search-matches':'')}>{tags.map(({category,tag,match})=><span key={category+':'+tag} className="ml-material-tag" data-category={category} data-match={match||undefined} title={labels[category]+': '+tag} aria-label={labels[category]+': '+tag}>{tag}</span>)}</span>;
 }

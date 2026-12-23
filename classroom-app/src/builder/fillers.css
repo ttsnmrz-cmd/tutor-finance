@@ -15,10 +15,10 @@ html[data-theme="dark"] .mb-fillers{--filler-surface:#302a3d;--filler-soft:#3932
 .mb-fillers .mb-filler-custom{font-size:13px;}
 .mb-fillers .mb-filler-custom textarea{margin:6px 0;}
 /* Explicit surfaces for action buttons; preserve Memory and Bingo card states. */
-.mb-fillers.mb-fillers button:not(.mb-memory-cell,.wp-slot,.wp-key):not(.mb-bingo-cell):not(.active):not(.mb-filler-primary):not(.mb-bingo-primary):not(.mb-question-save):not(.mb-filler-next):not(.primary){
+.mb-fillers.mb-fillers button:not(.mb-memory-cell,.wp-slot,.wp-key,:where(.gf-select,.gf-menu button,.vocab-sets button,.vocab-library button,.vs-switch button,.vs-source>button,.ul-popup button,.mb-filler-menu button,.mb-filler-toolbar-actions button[aria-label],.mb-filler-picker)):not(.mb-bingo-cell):not(.active):not(.mb-filler-primary):not(.mb-bingo-primary):not(.mb-question-save):not(.mb-filler-next):not(.primary){
  box-sizing:border-box!important;min-height:36px!important;border:1px solid var(--filler-border)!important;border-radius:8px!important;background:var(--filler-surface)!important;color:var(--filler-ink)!important;padding:7px 12px!important;
 }
-.mb-fillers.mb-fillers button:not(.mb-memory-cell,.wp-slot,.wp-key):not(.mb-bingo-cell):not(.active):not(.mb-filler-primary):not(.mb-bingo-primary):not(.mb-question-save):not(.mb-filler-next):not(.primary):hover:not(:disabled){background:var(--filler-soft)!important;border-color:var(--filler-focus)!important;}
+.mb-fillers.mb-fillers button:not(.mb-memory-cell,.wp-slot,.wp-key,:where(.gf-select,.gf-menu button,.vocab-sets button,.vocab-library button,.vs-switch button,.vs-source>button,.ul-popup button,.mb-filler-menu button,.mb-filler-toolbar-actions button[aria-label],.mb-filler-picker)):not(.mb-bingo-cell):not(.active):not(.mb-filler-primary):not(.mb-bingo-primary):not(.mb-question-save):not(.mb-filler-next):not(.primary):hover:not(:disabled){background:var(--filler-soft)!important;border-color:var(--filler-focus)!important;}
 .mb-fillers.mb-fillers button.mb-filler-primary{min-height:36px!important;border:1px solid var(--pp-action-mustard,#D99B26)!important;border-radius:8px!important;background:var(--pp-action-mustard,#D99B26)!important;color:var(--pp-action-mustard-ink,#fff)!important;font-weight:650!important;padding:7px 16px!important;}
 .mb-fillers.mb-fillers button.mb-filler-primary:hover:not(:disabled){background:var(--pp-action-mustard-hover,#b98019)!important;border-color:var(--pp-action-mustard-hover,#b98019)!important;}
 .mb-fillers.mb-fillers button:disabled:not(.mb-memory-cell){opacity:.5!important;cursor:not-allowed!important;}
@@ -54,9 +54,20 @@ html[data-theme="dark"] .mb-fillers{--filler-surface:#302a3d;--filler-soft:#3932
 /* Game-first layout: one toolbar, with all setup collapsed by default. */
 .mb-fillers.mb-fillers{padding:clamp(10px,1.4vw,16px);min-height:0;}
 .mb-fillers.mb-fillers>.mb-filler-toolbar{display:flex;flex-direction:row;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;margin:0 0 10px!important;}
-.mb-fillers .mb-filler-toolbar-actions{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-left:auto;}
-.mb-fillers.mb-fillers .mb-filler-picker{box-sizing:border-box;width:auto!important;min-width:0;max-width:100%;height:36px!important;min-height:36px!important;padding:5px 10px!important;border:1px solid var(--filler-border)!important;border-radius:8px!important;background:var(--filler-surface)!important;color:var(--filler-ink)!important;font-size:14px!important;font-weight:650;appearance:auto!important;}
-.mb-fillers.mb-fillers .mb-filler-toolbar button{min-height:36px!important;padding:5px 10px!important;font-size:13px!important;white-space:nowrap;}
+.mb-filler-toolbar-actions{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.mb-fillers .mb-filler-toolbar-actions{margin-left:auto}
+.mb-filler-picker{display:inline-flex;align-items:center;gap:8px;max-width:100%;min-width:0}
+.mb-filler-picker>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.mb-filler-picker>svg,.mb-filler-menu svg,.mb-filler-toolbar-actions svg{flex:none}
+.ul-library .ul-tools .ul-actions .mb-filler-menu button[data-type]{justify-content:flex-start}
+.mb-fillers .mb-filler-toolbar .mb-filler-toolbar-actions button[aria-label],.ul-library .ul-tools .ul-actions .mb-filler-toolbar-actions button[aria-label]{
+ box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;min-width:38px;min-height:38px!important;width:38px;height:38px;padding:0!important;
+ border:1px solid var(--filler-border,var(--line));border-radius:var(--pp-ui-radius-control,9px);background:var(--filler-surface,transparent);color:var(--filler-ink,var(--ink));cursor:pointer
+}
+.mb-fillers .mb-filler-toolbar .mb-filler-toolbar-actions button:hover,.ul-library .ul-tools .ul-actions .mb-filler-toolbar-actions button[aria-expanded=true]{border-color:var(--filler-focus,var(--purple));background:var(--filler-soft,var(--soft))}
+.ul-library .ul-tools .ul-actions .mb-filler-picker{padding-inline:10px;font-weight:600;min-width:0;max-width:100%}
+.mb-fillers.mb-fillers .mb-filler-picker{box-sizing:border-box;width:auto!important;min-width:0;max-width:100%;height:38px!important;min-height:38px!important;padding:5px 10px!important;border:1px solid var(--filler-border)!important;border-radius:8px!important;background:var(--filler-surface)!important;color:var(--filler-ink)!important;font-size:14px!important;font-weight:650;appearance:auto!important;}
+.mb-fillers.mb-fillers .mb-filler-toolbar-actions button{font-size:13px!important;white-space:nowrap;}
 .mb-fillers.mb-fillers .mb-filler-toolbar button[aria-expanded="true"]{border-color:var(--filler-focus)!important;background:var(--filler-soft)!important;}
 .mb-fillers .mb-filler-config[hidden]{display:none!important;}
 .mb-fillers .mb-filler-config:not([hidden]){margin-bottom:6px;}
@@ -136,3 +147,14 @@ html[data-theme="dark"] .mb-fillers .mb-bingo-ready-status[data-ready="true"] .m
 
 /* Teacher sees the student's live board without being able to mark it. Preserve full visual contrast. */
 .mb-fillers .mb-bingo-board[data-observing=true] .mb-bingo-cell:disabled{opacity:1!important;cursor:default!important;filter:none!important;}
+
+
+.mb-bingo-summary{display:none}
+.ul-content .mb-fillers .mb-bingo-draw{border:0;border-top:1px solid var(--filler-border);border-radius:0;padding:12px 0 0!important}
+.ul-content .mb-fillers .mb-bingo-draw-row[data-has-actions=true]{display:flex;flex-direction:column;align-items:stretch;gap:10px}
+.ul-content .mb-fillers .mb-bingo-progress{order:-1;flex-direction:row;align-items:center;gap:8px;flex-wrap:wrap;font-size:14px}
+.ul-content .mb-bingo-summary{display:flex;gap:6px;flex-wrap:wrap;margin-right:auto}
+.ul-content .mb-bingo-summary span{font-size:13px;font-weight:600;background:color-mix(in srgb,currentColor 8%,transparent);border-radius:12px;padding:3px 9px;color:var(--ink)}
+.ul-content .mb-fillers .mb-bingo-current[data-idle],.ul-content .mb-fillers .mb-bingo-student{display:none}
+.ul-content .mb-fillers .mb-bingo-actions .mb-bingo-draw-button{flex:1;min-height:42px!important;max-height:none;white-space:normal}
+.mb-filler-menu button[data-type][aria-selected=true]::after{content:"";margin-inline-start:auto;width:6px;height:11px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg) translateY(-2px)}

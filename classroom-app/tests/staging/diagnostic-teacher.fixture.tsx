@@ -26,6 +26,7 @@ const students={select:()=>students,eq:()=>students,order:async()=>({data:[{id:'
 const client={
   from:(table:string)=>{check(table==='students','Unexpected table read');return students;},
   rpc:async(name:string,args:{p_action:string;p_id:string;p_payload:{revision:number;package:unknown}})=>{
+    if(name==='diagnostic_catalog'){calls.push('catalog');return {data:{materials:[],nodes:[],editable:true},error:null};}
     check(name==='diagnostic_teacher','Unexpected RPC');
     const action=args.p_action;
     calls.push(action);
@@ -190,7 +191,7 @@ try{
       fit();
     }
   }
-  check(calls.join(',')==='list,save,assign,history,result,result','Unexpected request count or order');
+  check(calls.join(',')==='catalog,save,assign,history,result,result','Unexpected request count or order');
   output.textContent=`PASS · teacher fixture · ${innerWidth}px · ${calls.length} mocked RPCs · EN/RU/PL`;
 }catch(error){
   output.textContent='FAIL · '+(error instanceof Error?error.stack:String(error));

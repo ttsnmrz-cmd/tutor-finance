@@ -1,0 +1,72 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Random Question drafts</title>
+<div id="target"></div><output id="result">PENDING</output>
+<script type="module">
+import React from 'react';
+import {createRoot} from 'react-dom/client';
+import {setLanguage} from '../../src/i18n';
+import {setProfiProfitSupabase} from '../../src/supabase';
+import {FillersPanel,initialFillerState} from '../../src/builder/FillersPanel';
+setLanguage('en');
+const result=document.querySelector('#result');
+const get=selector=>document.querySelector('.mb-question-bank '+selector);
+const saved=new Map([['Kids/A1',['Saved question?']]]);
+setProfiProfitSupabase({
+ auth:{getUser:async()=>({data:{user:{id:'teacher'}}})},
+ from(table){
+  if(table!=='filler_question_banks')throw Error('Unexpected request');
+  const filter={};
+  return {
+   select(){return this},eq(field,value){filter[field]=value;return this},
+   async maybeSingle(){
+    const id=filter.category+'/'+filter.level;
+    return {data:saved.has(id)?{id,questions:saved.get(id)}:null};
+   },
+   update(row){this.row=row;return this},
+   async single(){saved.set(filter.id,this.row.questions);return {data:{id:filter.id}}}
+  };
+ }
+});
+async function wait(condition,message){
+ for(let i=0;i<100;i++){if(condition())return;await new Promise(r=>setTimeout(r,20))}
+ throw Error(message);
+}
+async function switchTo(field,value,expected){
+ const root=get('[data-filter="'+(field==='category'?'set':field)+'"]');
+ root.querySelector('.gf-select').click();
+ const option=()=>root.querySelector('.gf-menu:popover-open [data-type="'+value+'"]');
+ await wait(option,'Missing option '+value);
+ option().click();
+ await wait(()=>get('textarea')&&!get('textarea').disabled&&get('textarea').value===expected,'Wrong draft for '+field+' '+value);
+}
+function input(value){
+ const el=get('textarea');
+ Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set.call(el,value);
+ el.dispatchEvent(new Event('input',{bubbles:true}));
+}
+try{
+ createRoot(document.querySelector('#target')).render(React.createElement(FillersPanel,{state:{...initialFillerState,kind:'question'}}));
+ await wait(()=>document.querySelector('.mb-filler-toolbar-actions button'),'No settings');
+ document.querySelector('.mb-filler-toolbar-actions button').click();
+ await wait(()=>get('small')&&get('.gf-edit:enabled'),'Bank not loaded');
+ get('.gf-edit:enabled').click();
+ await wait(()=>get('textarea'),'No editor');
+ const initial=get('textarea').value;
+ const {defaultFillerQuestions}=await import('../../src/builder/fillerQuestionDefaults');
+ input('All draft?');
+ await switchTo('level','A1',defaultFillerQuestions('General English','A1','question').join('\n'));
+ input('');
+ await switchTo('category','Kids','Saved question?');
+ input('New question?');
+ await switchTo('category','General English','');
+ await switchTo('level','All','All draft?');
+ get('.mb-question-save + button').click();
+ await wait(()=>!get('textarea'),'Cancel did not close');
+ get('.gf-edit:enabled').click();
+ await wait(()=>get('textarea')?.value===initial,'Cancel did not reset this bank');
+ await switchTo('level','A1','');
+ await switchTo('age','children','New question?');
+ get('.mb-question-save').click();
+ await wait(()=>!get('textarea')&&saved.get('Kids/A1')?.[0]==='New question?','Save targeted wrong bank');
+ result.value='PASS';
+}catch(error){result.value='FAIL '+error.stack}
+</script></html>

@@ -1,0 +1,35 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {exerciseTitle} from '../src/diagnostics/exerciseTitle.ts';
+
+test('catalog names follow effective topics and preserve source content',()=>{
+ const material={title:'English grammar book',topics:[
+  {id:'broad',title:'Grammar'},
+  {id:'perfect',title:'English grammar book · Study guide · Present perfect vs Past simple'},
+  {id:'time',title:'For, since and how long — Multiple choice'}
+ ]};
+ const exercise={number:'1.2',prompt:'Choose the correct option.',topicIds:['broad'],
+  sentences:[{prompt:'We __ here __ 2020.',topicIds:['perfect']}],
+  units:[{}, {topicIds:['perfect','time']}]};
+ const before=structuredClone({material,exercise});
+ assert.equal(exerciseTitle(material,exercise),'Present perfect vs Past simple · For, since and how long');
+ assert.deepEqual({material,exercise},before);
+});
+
+test('unclassified reading can use a heading without the task instructions',()=>{
+ const exercise={prompt:'Read the text.\n**A rainy Sunday**',topicIds:[],units:[{}]};
+ assert.equal(exerciseTitle({topics:null,title:'Study guide'},exercise),'A rainy Sunday');
+});
+
+test('a topic can also be the title of a single-topic test',()=>{
+ const exercise={number:'1.2',prompt:'Choose the correct option.',topicIds:['one'],units:[{}]};
+ const material={title:'Past simple',topics:[{id:'one',title:'Past simple'}],exercises:[exercise]};
+ assert.equal(exerciseTitle(material,exercise),'Past simple');
+ assert.equal(exerciseTitle({...material,topics:null},exercise),'#1');
+});
+
+test('legacy format-only topic can use a short rule heading',()=>{
+ const exercise={number:'1.2',prompt:'Complete the sentences.',topicIds:['one'],units:[{}]};
+ const material={title:'Book',topics:[{id:'one',title:'Multiple choice',rule:'Past perfect simple vs continuous'}]};
+ assert.equal(exerciseTitle(material,exercise),'Past perfect simple vs continuous');
+});

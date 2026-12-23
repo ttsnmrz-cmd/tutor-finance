@@ -90,7 +90,7 @@ try{
  host.querySelector('.mb-preview-back').click();
  await waitFor(()=>host.querySelector('.mb-authoring'),'Builder did not open');
  check(host.querySelector('.mb-structure-exercise.active')?.dataset.mbBlock==='ex1','Builder did not select live exercise');
- check(!host.querySelector('.ml-layout'),'Builder redirected to library');
+ check(!host.querySelector('.ul-layout'),'Builder redirected to library');
  check(!host.querySelector('.ml-preview-bar'),'source notice occupies a separate row');
  const actions=where=>[...host.querySelectorAll(where+' button')].filter(b=>b.matches('.mb-source-save,.mb-mode-switch,.mb-builder-exit,.mb-apply-live')).map(b=>b.textContent.trim());
  check(JSON.stringify(actions('.mb-builder-toolbar'))===JSON.stringify(['Cancel','Save and return to lesson']),'wrong toolbar actions');

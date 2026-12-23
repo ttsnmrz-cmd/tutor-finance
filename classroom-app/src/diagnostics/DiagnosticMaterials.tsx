@@ -1,14 +1,16 @@
+import {usePreference} from '../materials/LibraryTree';
+import {LibraryTools} from '../materials/LibraryTools';
 import {StudentPreview} from './StudentPreview';
-import {DiagnosticDropdown} from './DiagnosticDropdown';
+import {Assignment} from './Assignment';
 import {DiagnosticCatalog,type CatalogPath} from './DiagnosticCatalog';
 import {AudioAttachment} from './DiagnosticAudio';
 import {retainDiagnosticAudio,type AudioIndex} from './audioIndex';
 import {useTrashMove} from '../materials/MaterialTrash';
 import {useEffect,useId,useLayoutEffect,useRef,useState,type ReactNode} from 'react';
-import {dateLocale,t,useLanguage} from '../i18n';
+import {t,useLanguage} from '../i18n';
 import {NavigationArrow} from '../builder/ExercisePreview';
 import {ExchangeActionIcon} from '../ui/ExchangeActionIcon';
-import {TypeIcon} from '../builder/ExerciseTypeSelect';
+import type {Catalog} from './catalog';
 import {editQuestion} from './questionText';
 import {DiagnosticExerciseView} from './DiagnosticExerciseView';
 import {supabase} from '../supabase';
@@ -17,7 +19,7 @@ import {
   inspectDiagnostic,parseDiagnostic,serializeDiagnostic,
   type Exercise,type DiagnosticIssue,type DiagnosticPackage,type DiagnosticTest,type UnitKind,
 } from './model';
-import {diagnosticTeacher,downloadDiagnostic,type MaterialSummary,type SavedDiagnostic} from './teacherApi';
+import {diagnosticTeacher,downloadDiagnostic,type SavedDiagnostic} from './teacherApi';
 import aiGuide from '../../../docs/diagnostic-ai-guide.md?raw';
 import './diagnostics.css';
 
@@ -158,6 +160,7 @@ function Editor({studentPreview,onReturn,onList,initialExercise,test,settingsOpe
         {currentExercise?<div className="pp-diagnostic-stack">
           <details key={currentExercise.id} className="pp-diagnostic-copy">
             <summary>{labels.edit}</summary>
+            <p>{t('diagnostic.source')} · {test.title} · {currentExercise.number}</p>
             {currentExercise.units.map(unit=><div key={unit.id} className="pp-diagnostic-fields">
               <label className="pp-diagnostic-field">{labels.question} {unit.number}
                 <textarea rows={2} maxLength={5000} value={unit.prompt}
@@ -187,51 +190,12 @@ function Editor({studentPreview,onReturn,onList,initialExercise,test,settingsOpe
   </>;
 }
 
-function Assignment({id,revision,user}:{id:string;revision:number;user:string}) {
-  const [students,setStudents] = useState<{id:string;name:string}[]|null>(null);
-  const [student,setStudent] = useState('');
-  const [message,setMessage] = useState('');
-  const [busy,setBusy] = useState(false);
-  const request = useRef<string|null>(null);
-  useEffect(()=>{
-    let active = true;
-    void supabase.from('students').select('id,name').eq('teacher_id',user).eq('archived',false).order('name').then(({data,error})=>{
-      if (!active) return;
-      if (error) setMessage(t('diagnostic.studentFailed'));
-      else setStudents(data??[]);
-    });
-    return ()=>{active=false;};
-  },[user]);
-  return <form className="pp-diagnostic-actions pp-diagnostic-assignment" onSubmit={async event=>{
-    event.preventDefault();
-    if (busy||!student) return;
-    setBusy(true);
-    setMessage('');
-    request.current ??= crypto.randomUUID();
-    try {
-      await diagnosticTeacher(supabase,'assign',{p_id:id,p_student_id:student,p_payload:{requestId:request.current,revision}});
-      setMessage(t('diagnostic.assignedSuccess'));
-      setStudent('');
-      request.current=null;
-    } catch (error) {
-      setMessage(t((error as {code?:string})?.code==='PT409'?'diagnostic.materialConflict':'diagnostic.studentFailed'));
-    }
-    finally {setBusy(false);}
-  }}>
-    <DiagnosticDropdown label={t('diagnostic.student')} disabled={busy||!students?.length}
-      value={student} onChange={value=>{setStudent(value);request.current=null;}}
-      options={[['',t(students?.length===0?'diagnostic.noStudents':'diagnostic.chooseStudent')],
-        ...(students??[]).map((row):[string,string]=>[row.id,row.name])]}/>
-    <button type="submit" disabled={busy||!student}>{t('diagnostic.assign')}</button>
-    {message&&<span role="status">{message}</span>}
-  </form>;
-}
-
 export function DiagnosticMaterials({user,onBackToMaterials,tabs}:{user:string;onBackToMaterials?:()=>void;tabs?:ReactNode}) {
-  const [catalog,setCatalog]=useState(false);
-  const [path,setPath]=useState<CatalogPath>({language:'',aspect:'all'});
+  const [catalog,setCatalog]=useState<Catalog>();
+  const pref='materials.nav:'+user+':';
+  const [path,setPath]=usePreference<CatalogPath>(pref+'path',{language:'',id:'tests'});
   const [initialExercise,setInitialExercise]=useState<string>();
-  const [rows,setRows] = useState<MaterialSummary[]|null>(null);
+
   const [draft,setDraft] = useState<SavedDiagnostic|null>(null);
   const [dirty,setDirty] = useState(false);
   const [previewVersion,setPreviewVersion]=useState(0);
@@ -246,7 +210,11 @@ export function DiagnosticMaterials({user,onBackToMaterials,tabs}:{user:string;o
   const [busy,setBusy] = useState(false);
   const [message,setMessage] = useState('');
   const [loadVersion,reload] = useState(0);
-  const trash=useTrashMove('diagnostic',()=>reload(value=>value+1));
+  const refresh=()=>reload(value=>value+1);
+  const trash=useTrashMove('diagnostic',refresh);
+  const exerciseTrash=useTrashMove('exercise',refresh);
+  const folderTrash=useTrashMove('diagnostic_folder',refresh);
+  const importButton=<button type="button" className="ml-import-icon" aria-label={t('diagnostic.import')} title={t('diagnostic.import')} aria-expanded={importOpen} onClick={()=>setImportOpen(true)}><ExchangeActionIcon kind="import"/></button>;
   useEffect(()=>{
     if (!dirty) return;
     const request = (event:Event)=>{
@@ -262,9 +230,11 @@ export function DiagnosticMaterials({user,onBackToMaterials,tabs}:{user:string;o
   },[dirty,busy]);
   useEffect(()=>{
     let active=true;
-    void diagnosticTeacher<MaterialSummary[]>(supabase,'list').then(value=>{if(active)setRows(value);},()=>{
-      if(active)setMessage(t('diagnostic.studentFailed'));
-    });
+    void Promise.resolve(supabase.rpc('diagnostic_catalog')).then(({data,error})=>{
+      if(!active)return;
+      if(error||!data)setMessage(t('diagnostic.studentFailed'));
+      else setCatalog(data);
+    }).catch(()=>{if(active)setMessage(t('diagnostic.studentFailed'));});
     return ()=>{active=false;};
   },[user,loadVersion]);
   const start = (value:DiagnosticPackage)=>{
@@ -314,14 +284,13 @@ export function DiagnosticMaterials({user,onBackToMaterials,tabs}:{user:string;o
     setMessage('');
     setDirty(true);
   };
-  const catalogTabs=rows&&rows.length>0&&<div className="dc-tabs">
-      <button disabled={busy} aria-pressed={!catalog} onClick={()=>setCatalog(false)}>{t('diagnostic.catalog.tests')}</button>
-      <button disabled={busy} aria-pressed={catalog} onClick={()=>setCatalog(true)}>{t('diagnostic.catalog.open')}</button>
-    </div>;
+  const record=(saved:SavedDiagnostic)=>setCatalog(old=>old&&({...old,materials:[
+    {id:saved.id,...saved.package.test},...old.materials.filter(m=>m.id!==saved.id)
+  ]}));
   let body:ReactNode;
   if (draft) body=<>
     <div className="pp-diagnostic-topbar">
-      {!dirty&&<Assignment key={draft.id+':'+draft.revision} id={draft.id} revision={draft.revision} user={user}/>}
+      {!dirty&&<Assignment key={draft.id+':'+draft.revision} prepare={async()=>draft} user={user}/>}
       <div className="pp-diagnostic-actions pp-diagnostic-top-actions">
       <button type="button" className="pp-diagnostic-as-student" aria-haspopup="dialog"
         disabled={busy||!draft.package.test.exercises.length} onClick={()=>setStudentPreview(true)}>
@@ -342,8 +311,7 @@ export function DiagnosticMaterials({user,onBackToMaterials,tabs}:{user:string;o
           setDraft(saved);
           setDirty(false);
           setMessage(t('diagnostic.saved'));
-          setRows(previous=>[{id:saved.id,title:saved.package.test.title,updatedAt:new Date().toISOString()},
-            ...(previous??[]).filter(row=>row.id!==saved.id)]);
+          record(saved);
         });
       }}>{t('diagnostic.save')}</button>}
       <button type="button" className="mb-exchange-action mb-import-action pp-diagnostic-toolbar-icon" title={replaceLabels.open} aria-label={replaceLabels.open} disabled={busy} aria-expanded={replaceOpen} onClick={()=>{setReplaceOpen(true);}}><ExchangeActionIcon kind="import"/></button>
@@ -369,19 +337,15 @@ export function DiagnosticMaterials({user,onBackToMaterials,tabs}:{user:string;o
   else body=<>
 
     {importOpen&&<DiagnosticImportDialog replacing={false} onClose={()=>setImportOpen(false)} onImport={value=>{start(value);setImportOpen(false);}}/>}
-    {rows===null&&!message&&<p role="status">{t('common.loading')}</p>}
-    {rows===null&&message&&<button type="button" onClick={()=>{setMessage('');reload(value=>value+1);}}>{t('diagnostic.tryAgain')}</button>}
-    {rows?.length===0&&<p>{t('diagnostic.empty')}</p>}
-    {catalog&&rows?.length?<DiagnosticCatalog tabs={catalogTabs} path={path} navigate={setPath} busy={busy} open={openMaterial}/>:<>{catalogTabs}<div className="pp-diagnostic-material-list">{rows?.map(row=><div className="pp-diagnostic-trash-row" key={row.id}><button type="button" disabled={busy||trash.busy}onClick={()=>openMaterial(row.id)}><TypeIcon type="multiple_choice"/><strong>{row.title}</strong><time dateTime={row.updatedAt}>{new Date(row.updatedAt).toLocaleDateString(dateLocale())}</time><span aria-hidden="true">›</span></button>
-      <button type="button" className="ml-trash-danger" disabled={busy||trash.busy} onClick={()=>trash.move(row.id)}>{t('trash.move')}</button>
-    </div>)}</div></>}
+    {!catalog&&!message&&<p role="status">{t('common.loading')}</p>}
+    {!catalog&&message&&<button type="button" onClick={()=>{setMessage('');reload(value=>value+1);}}>{t('diagnostic.tryAgain')}</button>}
+    {catalog&&<DiagnosticCatalog key={user} user={user} catalog={catalog} update={setCatalog}
+      record={record} notify={setMessage} path={path} navigate={setPath} busy={busy||trash.busy||exerciseTrash.busy||folderTrash.busy}
+      importButton={importButton} hide={(kind,payload)=>(kind==='exercise'?exerciseTrash:folderTrash).move(crypto.randomUUID(),payload)}
+      open={openMaterial} trash={id=>trash.move(id)}/>}
   </>;
   return <section className="pp-diagnostic pp-diagnostic-stack pp-diagnostic-materials" aria-busy={busy||undefined}>
-    {!draft?<div className="ml-title-row ml-root-title-row pp-diagnostic-library-header">
-      <div><h1>{t('navigation.materials')}</h1>{rows&&<p>{{en:'Tests',ru:'Тесты',pl:'Testy'}[language]}: {rows.length}</p>}</div>
-      {tabs}
-      <div className="ml-actions ml-library-actions"><button type="button" className="ml-import-icon" aria-label={t('diagnostic.import')} title={t('diagnostic.import')} aria-expanded={importOpen} onClick={()=>setImportOpen(true)}><ExchangeActionIcon kind="import"/></button></div>
-    </div>:<div className="ml-topline ml-library-topline pp-diagnostic-detail-header"><div className="pp-diagnostic-heading">
+    {!draft?(!catalog?.materials.length&&<LibraryTools title={t('materials.diagnostics')} actions={importButton}/>):<div className="ml-topline ml-library-topline pp-diagnostic-detail-header"><div className="pp-diagnostic-heading">
       <h1 title={draft.package.test.title.trim()}>{draft.package.test.title.trim()}</h1>
       <nav className="pp-diagnostic-breadcrumbs" aria-label={t('materials.breadcrumbs')}>
         {onBackToMaterials?<button type="button" disabled={busy} onClick={onBackToMaterials}>{t('navigation.materials')}</button>:<span>{t('navigation.materials')}</span>}
@@ -390,7 +354,7 @@ export function DiagnosticMaterials({user,onBackToMaterials,tabs}:{user:string;o
       </nav>
     </div>{tabs}</div>}
     {message&&<p role="status">{message}</p>}
-    {trash.notice}
+    {trash.notice}{exerciseTrash.notice}{folderTrash.notice}
     {body}
   </section>;
 }

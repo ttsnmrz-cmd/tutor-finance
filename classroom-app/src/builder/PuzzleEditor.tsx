@@ -1,6 +1,13 @@
 import {useEffect,useRef,useState} from 'react';
 import {t} from '../i18n';
-import type {CustomCard,PuzzleSet} from './wordPuzzle';
+import type {CustomCard,PuzzleSet as Deck} from './wordPuzzle';
+import {GameFilters,GameSelect,anyScope,matchesScope,type Scope} from './GameFilters';
+
+type PuzzleSet=Deck & {scope?:Scope};
+function matches(set:PuzzleSet,scope:Scope){
+ const {age,level}=set.scope??anyScope;
+ return matchesScope(scope,age,level==='All'?[]:[level]);
+}
 
 const empty:CustomCard={rebus:true,left:'',right:'',word:'',mask:'',image:''};
 const letters=(text:string)=>text.replace(/[^a-z]/gi,'').toLowerCase();
@@ -31,6 +38,15 @@ export function PuzzleEditor({active,onPlay}:{active?:PuzzleSet;onPlay:(set?:Puz
   try{return owner?JSON.parse(localStorage.getItem(key)||'[]'):[];}catch{return [];}
  });
  const [deck,setDeck]=useState(()=>sets.find(s=>s.id===active?.id)??sets[0]??fresh());
+ const [scope,setScope]=useState(anyScope);
+ const visible=sets.filter(s=>matches(s,scope));
+ function filter(next:Scope){
+  if(!matches(deck,next)){
+   if(dirty&&!confirm(t('puzzle.discard')))return;
+   edit(sets.find(s=>matches(s,next))??fresh());
+  }
+  setScope(next);
+ }
  const [index,setIndex]=useState(0);
  const [card,setCard]=useState(deck.cards[0]??empty);
  const [error,setError]=useState(''),[busy,setBusy]=useState(false);
@@ -54,7 +70,7 @@ export function PuzzleEditor({active,onPlay}:{active?:PuzzleSet;onPlay:(set?:Puz
  function save(){
   if(!valid||busy)return;
   const cards=deck.cards.slice();cards[index]=card;
-  const saved={...deck,name:deck.name.trim(),cards};
+  const saved={...deck,scope:deck.scope??scope,name:deck.name.trim(),cards};
   if(persist([...sets.filter(s=>s.id!==deck.id),saved]))edit(saved,index);
  }
  function remove(){
@@ -62,7 +78,7 @@ export function PuzzleEditor({active,onPlay}:{active?:PuzzleSet;onPlay:(set?:Puz
   const cards=deck.cards.filter((_,i)=>i!==index);
   const remaining=sets.filter(s=>s.id!==deck.id);
   const next={...deck,cards};
-  if(persist(cards.length?[...remaining,next]:remaining))edit(cards.length?next:remaining[0]??fresh());
+  if(persist(cards.length?[...remaining,next]:remaining))edit(cards.length?next:remaining.find(s=>matches(s,scope))??fresh());
  }
  async function load(file:File){
   const token=++sequence.current;
@@ -98,11 +114,12 @@ export function PuzzleEditor({active,onPlay}:{active?:PuzzleSet;onPlay:(set?:Puz
   setCard(next);
  }
  return <div className="wp-editor mb-filler-config">
+  <GameFilters scope={scope} onChange={filter}>
+   <GameSelect label={t('puzzle.sets')} value={deck.id}
+    items={visible.concat(visible.some(s=>s.id===deck.id)?[]:[deck]).map(s=>[s.id,s.cards.length?s.name+' ('+s.cards.length+')':t('puzzle.newSet')])}
+    onChange={id=>navigate(visible.find(s=>s.id===id)!)}/>
+  </GameFilters>
   <div className="wp-line">
-   <select aria-label={t('puzzle.sets')} value={deck.id} onChange={e=>navigate(sets.find(s=>s.id===e.target.value)!)}>
-    {!sets.some(s=>s.id===deck.id)&&<option value={deck.id}>{t('puzzle.newSet')}</option>}
-    {sets.map(s=><option key={s.id} value={s.id}>{s.name} ({s.cards.length})</option>)}
-   </select>
    <button type="button" onClick={()=>navigate(fresh())}>+ {t('puzzle.newSet')}</button>
    <button type="button" onClick={()=>{if(!dirty||confirm(t('puzzle.discard')))onPlay();}}>{t('puzzle.builtIn')}</button>
   </div>
@@ -135,7 +152,7 @@ export function PuzzleEditor({active,onPlay}:{active?:PuzzleSet;onPlay:(set?:Puz
   {error&&<span role="alert">{error}</span>}
   <div className="wp-line">
    <button type="button" disabled={!valid||busy||!dirty} onClick={save}>{t('puzzle.save')}</button>
-   <button type="button" className="mb-filler-primary" disabled={dirty||busy||!deck.cards[index]} onClick={()=>onPlay(deck,index)}>{t('puzzle.play')}</button>
+   <button type="button" className="mb-filler-primary" disabled={dirty||busy||!deck.cards[index]} onClick={()=>onPlay({id:deck.id,name:deck.name,cards:deck.cards},index)}>{t('puzzle.play')}</button>
    {deck.cards[index]&&<button type="button" onClick={remove}>{t('common.delete')}</button>}
   </div>
  </div>;

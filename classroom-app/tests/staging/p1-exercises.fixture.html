@@ -2787,7 +2787,7 @@ try{
   mount(React.createElement(ExercisePreview,{key:'filler-scroll',plan:plan({...base,id:'filler-exercise',type:'text',content:'Short exercise',items:[]}),selected:'filler-exercise',scopeKey:'filler-scroll',onBack:()=>{}}));
   const toggle=await waitFor(()=>holder.querySelector('.mb-fillers-toggle'),'filler toggle missing');toggle.click();
   const picker=await waitFor(()=>holder.querySelector('.mb-filler-picker'),'filler game picker missing');
-  picker.value='roll';picker.dispatchEvent(new Event('change',{bubbles:true}));
+  picker.click();holder.querySelector('.mb-filler-menu:popover-open [data-type="roll"]').click();
   await waitFor(()=>holder.querySelector('.mb-filler-stage')?.textContent.includes('Roll the dice'),'short filler missing');
   const fillerWorkspace=holder.querySelector('.mb-preview-workspace'),fillerCard=holder.querySelector('.mb-filler-card'),fillerNotes=holder.querySelector('.mb-preview-notes');
   await sleep(350);
