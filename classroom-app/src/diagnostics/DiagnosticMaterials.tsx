@@ -6,12 +6,13 @@ import {dateLocale,t,useLanguage} from '../i18n';
 import {NavigationArrow} from '../builder/ExercisePreview';
 import {ExchangeActionIcon} from '../ui/ExchangeActionIcon';
 import {TypeIcon} from '../builder/ExerciseTypeSelect';
+import {editQuestion} from './questionText';
 import {DiagnosticExerciseView} from './DiagnosticExerciseView';
 import {supabase} from '../supabase';
 import {appDialog,type DraftExitDetail} from '../ui/appDialog';
 import {
   inspectDiagnostic,parseDiagnostic,serializeDiagnostic,
-  type DiagnosticIssue,type DiagnosticPackage,type DiagnosticTest,type UnitKind,
+  type Exercise,type DiagnosticIssue,type DiagnosticPackage,type DiagnosticTest,type UnitKind,
 } from './model';
 import {diagnosticTeacher,downloadDiagnostic,type MaterialSummary,type SavedDiagnostic} from './teacherApi';
 import aiGuide from '../../../docs/diagnostic-ai-guide.md?raw';
@@ -107,12 +108,12 @@ function DiagnosticImportDialog({replacing,onClose,onImport}:{replacing:boolean;
   </dialog>;
 }
 
-function Editor({test,settingsOpen,showOverlay,onDescriptionChange,audio,onAudio,onUploading}:{audio?:AudioIndex;onAudio:(value:AudioIndex)=>void;onUploading:(value:boolean)=>void;test:DiagnosticTest;settingsOpen:boolean;showOverlay:boolean;onDescriptionChange:(description:string)=>void}) {
+function Editor({test,settingsOpen,showOverlay,onDescriptionChange,onExerciseChange,audio,onAudio,onUploading}:{onExerciseChange:(exercise:Exercise)=>void;audio?:AudioIndex;onAudio:(value:AudioIndex)=>void;onUploading:(value:boolean)=>void;test:DiagnosticTest;settingsOpen:boolean;showOverlay:boolean;onDescriptionChange:(description:string)=>void}) {
   const language=useLanguage();
   const labels={
-    en:{settings:'Topics and rules',description:'Description (optional)',select:'Select an exercise',aspect:'Tested aspect',unclassified:'Not classified',correct:'Correct answer',rules:'Topics and rules'},
-    ru:{settings:'Темы и правила',description:'Описание (необязательно)',select:'Выберите упражнение',aspect:'Проверяемый аспект',unclassified:'Тема не указана',correct:'Правильный ответ',rules:'Темы и правила'},
-    pl:{settings:'Tematy i reguły',description:'Opis (opcjonalnie)',select:'Wybierz ćwiczenie',aspect:'Sprawdzany aspekt',unclassified:'Brak tematu',correct:'Poprawna odpowiedź',rules:'Tematy i reguły'},
+    en:{edit:'Edit questions and options',question:'Question',option:'Option',settings:'Topics and rules',description:'Description (optional)',select:'Select an exercise',aspect:'Tested aspect',unclassified:'Not classified',correct:'Correct answer',rules:'Topics and rules'},
+    ru:{edit:'Изменить вопросы и варианты',question:'Вопрос',option:'Вариант',settings:'Темы и правила',description:'Описание (необязательно)',select:'Выберите упражнение',aspect:'Проверяемый аспект',unclassified:'Тема не указана',correct:'Правильный ответ',rules:'Темы и правила'},
+    pl:{edit:'Edytuj pytania i opcje',question:'Pytanie',option:'Opcja',settings:'Tematy i reguły',description:'Opis (opcjonalnie)',select:'Wybierz ćwiczenie',aspect:'Sprawdzany aspekt',unclassified:'Brak tematu',correct:'Poprawna odpowiedź',rules:'Tematy i reguły'},
   }[language];
   const [selectedId,setSelectedId]=useState(test.exercises[0]?.id??'');
   const [previewAnswers,setPreviewAnswers]=useState<Record<string,string>>({});
@@ -151,6 +152,20 @@ function Editor({test,settingsOpen,showOverlay,onDescriptionChange,audio,onAudio
     <div ref={previewTop} className="pp-diagnostic-edit-panel pp-diagnostic-full-preview pp-diagnostic-teacher-nav-host">
           {exerciseNavigation()}
         {currentExercise?<div className="pp-diagnostic-stack">
+          <details key={currentExercise.id} className="pp-diagnostic-copy">
+            <summary>{labels.edit}</summary>
+            {currentExercise.units.map(unit=><div key={unit.id} className="pp-diagnostic-fields">
+              <label className="pp-diagnostic-field">{labels.question} {unit.number}
+                <textarea rows={2} maxLength={5000} value={unit.prompt}
+                  onChange={event=>onExerciseChange(editQuestion(currentExercise,unit.id,event.target.value))}/>
+              </label>
+              {unit.options?.map((option,index)=><label key={option.id} className="pp-diagnostic-field">
+                {labels.option} {unit.number}.{index+1}
+                <input type="text" maxLength={500} value={option.label}
+                  onChange={event=>onExerciseChange(editQuestion(currentExercise,unit.id,event.target.value,option.id))}/>
+              </label>)}
+            </div>)}
+          </details>
           <div className="pp-diagnostic-teacher-preview">
             <div className="pp-student-tests">
               <div className="pp-tests-body">
@@ -267,8 +282,9 @@ export function DiagnosticMaterials({user,onBackToMaterials,tabs}:{user:string;o
     setPreviewVersion(count=>count+1);
     setDirty(true);setShowIssues(false);setReplaceOpen(false);
   };
-  const changeDescription=(description:string)=>{
-    setDraft(previous=>previous&&({...previous,package:{...previous.package,test:{...previous.package.test,description}}}));
+  const changeTest=(test:DiagnosticTest)=>{
+    setDraft(previous=>previous&&({...previous,package:{...previous.package,test}}));
+    setMessage('');
     setDirty(true);
   };
   let body:ReactNode;
@@ -306,7 +322,10 @@ export function DiagnosticMaterials({user,onBackToMaterials,tabs}:{user:string;o
         setDraft(previous=>previous&&({...previous,audio}));
         setDirty(true);
         setMessage('');
-      }} settingsOpen={settingsOpen} showOverlay={showOverlay} onDescriptionChange={changeDescription}/></fieldset>
+      }} settingsOpen={settingsOpen} showOverlay={showOverlay} onDescriptionChange={description=>changeTest({...draft.package.test,description})}
+      onExerciseChange={edited=>changeTest({...draft.package.test,exercises:draft.package.test.exercises.map(
+        exercise=>exercise.id===edited.id?edited:exercise
+      )})}/></fieldset>
   </>;
   else body=<>
 
