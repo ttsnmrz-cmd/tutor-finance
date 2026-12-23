@@ -567,3 +567,39 @@ test('linked calendar completion is atomic, scoped, idempotent and does not back
  assert.equal((await db.query('SELECT status FROM lessons WHERE id=1')).rows[0].status,'cancelled_charge');
  assert.equal((await db.query("SELECT has_function_privilege('authenticated','public.pp_finish_linked_calendar_lesson()','EXECUTE') AS allowed")).rows[0].allowed,false);
 });
+
+test('F5 after typing and Check: advance only over the exact intermediate write, never a competing edit', async()=>{
+ for(const scenario of ['accepted','other','later','late-ack','aborted']){
+  const data=new Map(),storage={get length(){return data.size;},key:i=>[...data.keys()][i]??null,
+   getItem:k=>data.get(k)??null,setItem:(k,v)=>data.set(k,v),removeItem:k=>data.delete(k)};
+  const answer=(value,checked)=>({answers:{'ending:answers':{0:value},'ending:checked':checked},position:'ending',passed:['one']});
+  const stored={revision:16,state:answer('om',true)},scope={sessionId:'s',snapshotId:'m',studentId:'l',accessToken:'token'};
+  let sent,abort;
+  const first=createSnapshotProgress({async rpc(name,args){
+   if(name==='get_snapshot_progress_with_status')return {data:structuredClone(stored)};
+   sent=structuredClone(args.p_state);
+   return new Promise(resolve=>{abort=()=>resolve({error:{message:'navigation aborted'}});});
+  }},scope,()=>{},createDurableProgressJournal(storage,'first'),()=>{});
+  await first.load();
+  void first.enqueue(answer('e',false));
+  void first.enqueue(answer('em',false));
+  void first.enqueue(answer('em',true));
+  const commit=()=>{stored.revision=scenario==='later'?18:17;stored.state=scenario==='other'?answer('x',false):sent;};
+  if(scenario!=='late-ack')commit();
+  if(scenario==='aborted'){abort();await new Promise(resolve=>setImmediate(resolve));}
+  const next=createSnapshotProgress({async rpc(name,args){
+   if(name==='get_snapshot_progress_with_status')return {data:structuredClone(stored)};
+   if(args.p_revision!==stored.revision)return {error:{code:'PT409'}};
+   stored.state=args.p_state;
+   return {data:++stored.revision};
+  }},scope,()=>{},createDurableProgressJournal(storage,'next'),()=>{});
+  await next.load();
+  if(scenario==='late-ack')commit();
+  assert.deepEqual(next.resume(),answer('em',true));
+  await next.retry();
+  const conflict=scenario==='other'||scenario==='later';
+  assert.equal(next.hasConflict(),conflict,scenario);
+  assert.deepEqual(stored.state,conflict?answer(scenario==='other'?'x':'e',false):answer('em',true));
+  assert.equal(data.size===0,!conflict);
+ }
+});
