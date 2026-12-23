@@ -202,3 +202,13 @@ html[data-theme=dark] :is(#pp-student-tests-dialog,.pp-diagnostic-teacher-previe
 #pp-student-tests-dialog .pp-student-tests .pp-tests-body>.pp-tests-step-nav-bottom{grid-area:auto!important}
 .pp-student-tests .pp-diagnostic-audio { min-inline-size: 0; max-inline-size: 100%; }
 .pp-student-tests .pp-diagnostic-audio audio { display: block; inline-size: min(100%, 32rem); max-inline-size: 100%; }
+
+/* Wrap the whole pair when there is too little space for the statement. */
+.pp-student-tests .pp-tests-binary{display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px;padding-block:6px}
+.pp-student-tests .pp-tests-binary .pp-tests-choice-prompt{flex:1 1 16rem;min-width:0;margin:0;overflow-wrap:anywhere}
+:is(#pp-student-tests-dialog,.pp-diagnostic-teacher-preview) .pp-tests-binary .pp-tests-pair{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;max-width:100%}
+:is(#pp-student-tests-dialog,.pp-diagnostic-teacher-preview) .pp-tests-pair .mb-inline-answer-option{min-width:3.5rem;min-height:36px;font-size:1rem;font-weight:600;cursor:pointer}
+.pp-student-tests .pp-tests-pair button:is(:focus-visible,[aria-pressed=true][data-correct=true]){outline:2px solid var(--primary-color,#654493);outline-offset:2px}
+@media(max-width:600px){
+ :is(#pp-student-tests-dialog,.pp-diagnostic-teacher-preview) .pp-tests-pair .mb-inline-answer-option{min-height:44px}
+}
