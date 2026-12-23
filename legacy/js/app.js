@@ -1536,42 +1536,34 @@ async function deleteLessonFromModal(){
   if(deleted)closeLessonModal();
 }
 
+function calendarText(key,values={}){
+  return window.ppSharedMessage('calendar.'+key).replace(/\{(\w+)\}/g,(_,name)=>values[name]);
+}
+async function calendarConfirm(message){
+  return await ppAskDialog(calendarText('confirmTitle'),message,[
+    {value:'cancel',label:window.ppSharedMessage('common.cancel')},
+    {value:'ok',label:calendarText('confirm'),primary:true}
+  ])==='ok';
+}
+function calendarError(key){
+  return ppAskDialog(calendarText('error'),calendarText(key),[{value:'ok',label:'OK'}],'ok');
+}
 function showNotificationResult(data){
   const results=Array.isArray(data?.results)?data.results:[];
-  const sent=results.reduce((n,x)=>n+Number(x.sent||0),0);
-  const failed=results.reduce((n,x)=>n+Number(x.failed||0),0);
-  const skipped=results.reduce((n,x)=>n+Number(x.skipped_count||0),0);
-  const errorLabels={
-    lesson_lookup_failed:'ошибка чтения занятия',
-    lesson_members_lookup_failed:'ошибка чтения участников группы',
-    students_lookup_failed:'ошибка поиска учеников',
-  };
-  const skippedLabels={
-    invalid_deleted_snapshot:'неполные данные удалённого занятия',
-    lesson_not_found:'занятие не найдено',
-    no_lesson_members:'у группового занятия нет участников',
-    no_students_found:'ученики не найдены',
-    lesson_has_no_student:'занятие не связано с учеником',
-  };
-  const errors=[...new Set(results.map(x=>errorLabels[x.error]).filter(Boolean))];
-  const reasons=[...new Set(results.map(x=>skippedLabels[x.skipped]).filter(Boolean))];
-  const details=[];
-  if(errors.length)details.push('Причины ошибок: '+errors.join('; ')+'.');
-  if(reasons.length)details.push('Пропущено: '+reasons.join('; ')+'.');
-  if(failed||!sent||errors.length||reasons.length){
-    showError(new Error('Telegram: отправлено '+sent+', ошибки '+failed+', пропущено '+skipped+'. '+(details.join(' ')||'Проверьте подключение и настройки уведомлений.')));
-  }else{
-    ppNotify(homeworkText('Telegram notifications sent: ','Telegram-уведомления отправлены: ')+sent+(skipped?homeworkText('. Skipped: ','. Пропущено: ')+skipped:''));
-  }
+  const sum=key=>results.reduce((n,r)=>n+Number(r[key]||0),0);
+  if(!results.length||results.some(r=>r.error))return calendarError('notifyError');
+  return ppAskDialog(calendarText('telegram'),calendarText('notifyResult',{
+    sent:sum('sent'),failed:sum('failed'),skipped:sum('skipped_count')
+  }),[{value:'ok',label:'OK'}],'ok');
 }
 async function deleteLesson(id){
   if(lessonDeleteInProgress)return false;
-  if(!await ppConfirmAction('Удалить это занятие?'))return false;
+  if(!await calendarConfirm(calendarText('deleteOne')))return false;
   const lesson=lessons.find(x=>String(x.id)===String(id));
   const snapshot=lesson?telegramDeletionSnapshot(lesson):null;
   const notify=!!snapshot?.student_ids.length&&await askTelegramChangeNotification('deleted',[lesson]);
   lessonDeleteInProgress=true;
-  showBlockingLoader('Удаляем занятие…');
+  showBlockingLoader(calendarText('deleting'));
   try{
     await db(
       '/lessons?id=eq.'+encodeURIComponent(id),
@@ -1581,7 +1573,7 @@ async function deleteLesson(id){
       const {data,error}=await supabaseClient.functions.invoke('notify-lesson-change',{
         body:{event:'deleted',deleted_lessons:[snapshot]}
       });
-      if(error)showError(new Error('Занятие удалено, но уведомление отправить не удалось: '+error.message));
+      if(error)calendarError('notifyError');
       else showNotificationResult(data);
     }
     await loadData();
@@ -1589,7 +1581,7 @@ async function deleteLesson(id){
     renderDay();
     return true;
   }catch(e){
-    showError(e);
+    calendarError('deleteError');
     return false;
   }finally{
     lessonDeleteInProgress=false;
@@ -1600,92 +1592,45 @@ async function deleteLesson(id){
 async function deleteThisAndFollowingFromModal(){
   if(lessonDeleteInProgress)return;
   const id=document.getElementById('edit-id').value;
-  const l=lessons.find(x=>String(x.id)===String(id));
-  if(!l)return;
-
-  const isGroup=!!l.group_id;
-  // Older recurring lessons were created before series_id existed. For those
-  // records, identify the same recurring slot by group/student + time +
-  // duration + timezone, rather than blocking "this and following".
-  const legacy=!l.series_id;
-  if(legacy&&!isGroup&&!l.student_id){
-    showError(new Error('У этого старого занятия нет ни идентификатора серии, ни привязки к ученику. Безопасно определить следующие занятия невозможно.'));
-    return;
-  }
-  const sameSlot=x=>{
-    if(x.date<l.date)return false;
-    if(String(x.time||'').slice(0,5)!==String(l.time||'').slice(0,5))return false;
-    if(Number(x.duration||60)!==Number(l.duration||60))return false;
-    if(String(x.timezone||'Europe/Minsk')!==String(l.timezone||'Europe/Minsk'))return false;
-    if(isGroup)return String(x.group_id||'')===String(l.group_id);
-    return !x.group_id&&String(x.student_id||'')===String(l.student_id);
-  };
-  const targets=legacy
-    ?lessons.filter(sameSlot)
-    :lessons.filter(x=>String(x.series_id)===String(l.series_id)&&x.date>=l.date);
-  if(!targets.some(x=>String(x.id)===String(l.id))){
-    showError(new Error('Не удалось безопасно определить занятия этой серии. Ничего не удалено.'));
-    return;
-  }
-  if(!await ppConfirmAction(
-    (legacy?'Старое расписание: ':'')+
-    (isGroup
-      ?'удалить это групповое занятие и все следующие занятия этой группы начиная с '+l.date+'?'
-      :'удалить это занятие и все следующие у этого ученика начиная с '+l.date+'?')+
-    (legacy?' Будут выбраны занятия того же ученика/группы, времени, длительности и часового пояса.':'')
-  ))return;
-  const snapshots=targets.map(telegramDeletionSnapshot).filter(snapshot=>snapshot.student_ids.length>0);
-  const notify=snapshots.length>0&&await askTelegramChangeNotification('deleted',targets);
-
+  const lesson=lessons.find(x=>String(x.id)===id);
+  const selected=document.getElementById('edit-student').value;
+  if(!lesson||lesson.group_id||!selected.startsWith('student:'))return calendarError('unavailable');
+  const args={p_lesson_id:id,p_student_id:selected.slice(8)};
   lessonDeleteInProgress=true;
-  showBlockingLoader('Удаляем занятия…');
-  const deletedIds=[];
   try{
-    for(const x of targets){
-      await db('/lessons?id=eq.'+encodeURIComponent(x.id),{
-        method:'DELETE',
-        headers
-      });
-      deletedIds.push(String(x.id));
+    const preview=await supabaseClient.rpc('calendar_student_following',args);
+    if(preview.error)throw preview.error;
+    const {name,rows}=preview.data;
+    const anchor=rows.find(row=>row.id===id);
+    if(!anchor||anchor.date!==lesson.date||anchor.time!==lesson.time||anchor.timezone!==lesson.timezone){
+      return calendarError('changed');
     }
-
-    if(notify){
-      const deletedLessons=snapshots.filter(x=>deletedIds.includes(x.lesson_id));
-      const {data,error}=await supabaseClient.functions.invoke('notify-lesson-change',{
-        body:{event:'deleted',deleted_lessons:deletedLessons}
-      });
-      if(error)showError(new Error('Занятия удалены, но уведомление отправить не удалось: '+error.message));
-      else showNotificationResult(data);
+    if(!await calendarConfirm(calendarText('deleteMany',{name,count:rows.length})))return;
+    const snapshots=rows.map(telegramDeletionSnapshot).filter(x=>x.student_ids.length);
+    const notify=snapshots.length>0&&await askTelegramChangeNotification('deleted',rows);
+    if(document.getElementById('edit-id').value!==id||document.getElementById('edit-student').value!==selected){
+      return calendarError('changed');
     }
-
+    showBlockingLoader(calendarText('deleting'));
+    const result=await supabaseClient.rpc('calendar_student_following',{...args,p_expected:preview.data});
+    if(result.error)throw result.error;
     closeLessonModal();
+    if(notify){
+      try{
+        const {data,error}=await supabaseClient.functions.invoke('notify-lesson-change',{
+          body:{event:'deleted',deleted_lessons:snapshots}
+        });
+        if(error)throw error;
+        showNotificationResult(data);
+      }catch{calendarError('notifyError');}
+    }
     await loadData();
     renderWeek();
     renderDay();
   }catch(e){
-    if(deletedIds.length){
-      try{
-        await loadData();
-        renderWeek();
-        renderDay();
-      }catch(refreshError){
-        console.error('Could not refresh lessons after partial deletion:',refreshError);
-      }
-      const deletedDates=targets
-        .filter(x=>deletedIds.includes(String(x.id)))
-        .map(x=>x.date);
-      const remainingDates=targets
-        .filter(x=>!deletedIds.includes(String(x.id)))
-        .map(x=>x.date);
-      showError(new Error(
-        'Удалось удалить '+deletedIds.length+' из '+targets.length+' занятий. '+
-        'Удалены даты: '+deletedDates.join(', ')+'. '+
-        'Не удалены даты: '+remainingDates.join(', ')+'. '+
-        'Telegram-уведомление не отправлялось. Ошибка: '+(e?.message||e)
-      ));
-    }else{
-      showError(e);
-    }
+    const reason=e?.message;
+    calendarError(reason==='calendar_schedule_changed'?'changed':
+      ['calendar_student_missing','calendar_anchor_unavailable'].includes(reason)?'unavailable':'deleteError');
   }finally{
     lessonDeleteInProgress=false;
     hideBlockingLoader();
@@ -1708,18 +1653,10 @@ function telegramDeletionSnapshot(lesson){
 async function askTelegramChangeNotification(event,rows){
  const recipients=new Set(telegramEligibleLessons(rows).flatMap(lesson=>telegramScheduleRecipients(lesson).map(s=>String(s.id))));
  if(!recipients.size)return false;
- const title=homeworkText('Telegram notification','Уведомление в Telegram');
- const messages={
-  created:homeworkText('Lesson created.','Занятие создано.'),
-  updated:homeworkText('Schedule updated.','Расписание изменено.'),
-  rescheduled:homeworkText('Lesson rescheduled.','Занятие перенесено.'),
-  cancelled:homeworkText('Lesson cancelled.','Занятие отменено.'),
-  deleted:homeworkText('The lesson(s) will be deleted.','Занятие или занятия будут удалены.')
- };
- const message=(messages[event]||messages.updated)+' '+homeworkText('Send a Telegram notification to '+recipients.size+' '+(recipients.size===1?'student':'students')+'?','Отправить уведомление в Telegram? Получателей: '+recipients.size+'.');
- return await ppAskDialog(title,message,[
-  {value:'skip',label:homeworkText("Don't send",'Не отправлять')},
-  {value:'send',label:homeworkText('Send','Отправить'),primary:true}
+ const message=calendarText(event==='deleted'?'askDelete':'askChange',{count:recipients.size});
+ return await ppAskDialog(calendarText('telegram'),message,[
+  {value:'skip',label:calendarText('skip')},
+  {value:'send',label:calendarText('send'),primary:true}
  ],'skip')==='send';
 }
 async function notifyEligibleLessonChanges(ids,event){
@@ -1729,7 +1666,7 @@ async function notifyEligibleLessonChanges(ids,event){
  const {data,error}=await supabaseClient.functions.invoke('notify-lesson-change',{
   body:{lesson_ids:rows.map(lesson=>String(lesson.id)),event}
  });
- if(error)showError(new Error(homeworkText('Lesson saved, but Telegram delivery failed: ','Занятие сохранено, но уведомление не отправлено: ')+error.message));
+ if(error)calendarError('notifyError');
  else showNotificationResult(data);
 }
 
