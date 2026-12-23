@@ -1,10 +1,9 @@
-import {DiagnosticDropdown} from './DiagnosticDropdown';
-import {type DragEvent,type ReactNode,useContext,useMemo,useState} from 'react';
+import {type DragEvent,type ReactNode,useContext,useEffect,useMemo,useState} from 'react';
 import {t} from '../i18n';
 import {supabase} from '../supabase';
 import {createPortal} from 'react-dom';
 import {LibraryNode,LibraryContext} from '../materials/LibraryTree';
-import {LibraryTools,ToolIcon,ItemMenu,confirmFolder} from '../materials/LibraryTools';
+import {LibraryTools,titleOnOverflow,ToolIcon,ItemMenu,confirmFolder} from '../materials/LibraryTools';
 import type {TrashPayload} from '../materials/trash';
 import {aspects,type Branch,type Catalog} from './catalog';
 import {catalogTree,emptyLayout,insertAt,type Folder,type Layout,type Row} from './catalogTree';
@@ -49,7 +48,7 @@ function Library({catalog,user,importButton,hide,update,language,languages,path,
  const [byName,sortByName]=useState(false);
  const [cards,showCards]=useState(false);
  const [drag,setDrag]=useState<{id:string;folder:boolean;root:string}>();
- const [hover,setHover]=useState('');
+ const [hover,setHover]=useState<{id:string;zone:string}>();
  const {folders,children,trail,root,items,rows,tags}=useMemo(()=>catalogTree(catalog,language,layout),[catalog,language,layout]);
  const current=folders.get(path.id)??folders.get('tests')!;
  const tests=root(current.id)==='tests';
@@ -62,7 +61,7 @@ function Library({catalog,user,importButton,hide,update,language,languages,path,
  function go(id:string){
   notify('');
   navigate({language,id});search('');setError('');
-  context?.reveal(['diagnostics',...trail(id).map(f=>treeId(f.id))]);
+  context?.reveal(['diagnostics','diagnostics:'+language,...trail(id).map(f=>treeId(f.id))]);
  }
  function persist(next:Layout){
   try{localStorage.setItem(key,JSON.stringify(next));setLayout(next);return true;}
@@ -116,12 +115,12 @@ function Library({catalog,user,importButton,hide,update,language,languages,path,
   return {
    draggable:catalog.editable&&!selection&&!busy&&!edit&&(folder||!byName)&&(!folder||!!folders.get(id)?.parent),
    onDragStart:(e:DragEvent)=>{e.dataTransfer.setData('text/plain',id);e.dataTransfer.effectAllowed='move';setDrag({id,folder,root:section});},
-   onDragEnd:()=>{setDrag(undefined);setHover('');},
-   onDragOver:(e:DragEvent)=>{const hit=target(e);setHover(hit?id+hit.zone:'');},
-   onDragLeave:(e:DragEvent)=>{if(!e.currentTarget.contains(e.relatedTarget as Node|null))setHover('');},
-   'data-drop':drag&&hover.startsWith(id)?hover.slice(id.length):undefined,
+   onDragEnd:()=>{setDrag(undefined);setHover(undefined);},
+   onDragOver:(e:DragEvent)=>{const hit=target(e);setHover(hit?{id,zone:hit.zone}:undefined);},
+   onDragLeave:(e:DragEvent)=>{if(!e.currentTarget.contains(e.relatedTarget as Node|null))setHover(undefined);},
+   'data-drop':drag&&hover?.id===id?hover.zone:undefined,
    onDrop:(e:DragEvent)=>{
-    const hit=target(e);setHover('');setDrag(undefined);
+    const hit=target(e);setHover(undefined);setDrag(undefined);
     if(!hit||!drag)return;
     const {parent,zone}=hit;
     const group=drag.folder?children(parent):items(parent);
@@ -159,11 +158,28 @@ function Library({catalog,user,importButton,hide,update,language,languages,path,
   select(undefined);setReview(false);
   if(success){go('custom');notify(t('diagnostic.assignedSuccess'));}
  }
+ // Open the initial language once, then honour the user's saved expansion state.
+ useEffect(()=>{
+  if(!path.language){
+   navigate({language,id:current.id});
+   context?.reveal(['diagnostics:'+language]);
+  }
+ },[language,path.language]);
+ function languageFolder(code:string){
+  const id='diagnostics:'+code;
+  const active=code===language;
+  function enter(){
+   if(!active)navigate({language:code,id:'tests'});
+   context?.reveal([id]);
+  }
+  return <LibraryNode key={code} id={id} title={languageName(code)} disabled={!!selection&&!active}
+   collapsed={!active} select={enter} expand={enter}>
+   {active&&children('').map(tree)}
+  </LibraryNode>;
+ }
  if(review&&selection)return <div className="dc-library dc-review"><Review user={user} rows={selection} change={select} record={record} finish={finish}/></div>;
  const navigation=<fieldset disabled={busy||!!edit} className="ul-diagnostic-tree">
-  <DiagnosticDropdown label={t('diagnostic.catalog.language')} value={language} disabled={!!selection}
-   options={languages.map(l=>[l,languageName(l)])} onChange={language=>navigate({language,id:'tests'})}/>
-  {children('').map(tree)}
+  {languages.map(languageFolder)}
  </fieldset>;
  return <>
  <div className={context?'dc-library dc-unified':'dc-library'}>
@@ -211,10 +227,10 @@ function Library({catalog,user,importButton,hide,update,language,languages,path,
     {!matches.length&&<p>{t(query?'diagnostic.catalog.none':tests?'diagnostic.empty':'diagnostic.catalog.empty')}</p>}
     <div className={cards?"dc-list ul-cards":"dc-list"}>{matches.map(r=><div className="dc-line" key={r.id} {...dragProps(r.id,false)}>
      {selection&&r.exercise&&check([r],r.title)}
-     <button className="dc-row" disabled={busy||!!selection&&tests} title={[r.title,r.source].filter(Boolean).join(' · ')}
+     <button className="dc-row" disabled={busy||!!selection&&tests}
       onClick={()=>selection?select(selected.has(r.id)?selection.filter(x=>x.id!==r.id):[...selection,r]):open(r.material,r.exercise)}>
       {!selection&&<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M5 2h9l5 5v15H5zM14 2v6h5M8 14l3 3 5-6"/></svg>}
-      <span>{r.title}</span>{!selection&&<i aria-hidden="true">›</i>}
+      <span onMouseEnter={titleOnOverflow}>{r.title}</span>{!selection&&<i aria-hidden="true">›</i>}
      </button>
      {!selection&&catalog.editable&&<ItemMenu label={t('materials.actionsFor')+' '+r.title}>
       <button className="ml-trash-danger" disabled={busy} onClick={()=>tests?trash(r.id):hide('exercise',{language,title:r.title.slice(0,2000),keys:[r.id]})}>{t('trash.move')}</button>

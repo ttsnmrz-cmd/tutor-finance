@@ -19,6 +19,14 @@ with sync_playwright() as pw:
             return page.locator('.ul-link').get_by_text(name, exact=True)
 
         folder('Diagnostics').click()
+        show_tree()
+        language = folder('British English')
+        language.wait_for()
+        assert not page.locator('.ul-diagnostic-tree select').count()
+        language.hover()
+        if language.evaluate('e => e.scrollWidth <= e.clientWidth'):
+            assert not language.get_attribute('title')
+        assert language.locator('..').evaluate('e => getComputedStyle(e).backgroundColor') == 'rgba(0, 0, 0, 0)'
         page.locator('.pp-diagnostic .ml-import-icon').click()
         dialog = page.locator('.pp-diagnostic-import-dialog')
         assert dialog.locator('.pp-import-step').count() == 3

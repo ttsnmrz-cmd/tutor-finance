@@ -1,7 +1,7 @@
 import {createContext,useContext,useState,type ReactNode,type HTMLAttributes} from 'react';
 import {t} from '../i18n';
 import {FolderIcon} from './FolderIcon';
-import {ToolIcon} from './LibraryTools';
+import {ToolIcon,titleOnOverflow} from './LibraryTools';
 
 export function usePreference<T>(key:string,fallback:T){
  const [value,setValue]=useState<T>(()=>{try{return JSON.parse(localStorage.getItem(key)??'null')??fallback;}catch{return fallback;}});
@@ -13,21 +13,21 @@ export const LibraryContext=createContext<{
  slot:HTMLElement|null;
 }|null>(null);
 
-export function LibraryNode({id,title,active,select,children,checkbox,menu,events={},disabled,icon,expand}:{
+export function LibraryNode({id,title,active,select,children,checkbox,menu,events={},disabled,icon,expand,collapsed}:{
  id:string;title:string;active?:boolean;select:()=>void;children?:ReactNode;
- checkbox?:ReactNode;menu?:ReactNode;events?:HTMLAttributes<HTMLDivElement>;disabled?:boolean;icon?:ReactNode;expand?:()=>void;
+ checkbox?:ReactNode;menu?:ReactNode;events?:HTMLAttributes<HTMLDivElement>;disabled?:boolean;icon?:ReactNode;expand?:()=>void;collapsed?:boolean;
 }){
  const context=useContext(LibraryContext);
  const [local,setLocal]=useState(true);
- const open=context?context.expanded.includes(id):local;
- function toggle(){if(!open)expand?.();if(context)context.toggle(id);else setLocal(!local);}
+ const open=!collapsed&&(context?context.expanded.includes(id):local);
+ function toggle(){if(!open&&expand){expand();return;}if(context)context.toggle(id);else setLocal(!local);}
  return <div className="ul-branch">
   <div className="ul-node" data-node={id} data-selected={active} {...events}>
    {checkbox}
-   {children?<button className="ul-expander" type="button" aria-expanded={open} disabled={disabled}
+   {children||expand?<button className="ul-expander" type="button" aria-expanded={open} disabled={disabled}
      aria-label={title} onClick={toggle}><svg width="16" height="16" viewBox="0 0 16 16" stroke="currentColor" strokeWidth="1.6" fill="none" aria-hidden="true"><path d={open?'m3 6 5 5 5-5':'m6 3 5 5-5 5'}/></svg></button>:<i/>}
-   <button type="button" className="ul-link" title={title} aria-current={active?'page':undefined} disabled={disabled} onClick={select}>
-    {icon??<FolderIcon/>}<span>{title}</span>
+   <button type="button" className="ul-link" aria-current={active?'page':undefined} disabled={disabled} onClick={select}>
+    {icon??<FolderIcon/>}<span onMouseEnter={titleOnOverflow}>{title}</span>
    </button>
    {menu}
   </div>

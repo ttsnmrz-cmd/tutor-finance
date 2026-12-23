@@ -12,6 +12,8 @@
 
 Use one collapsible tree for section navigation and keep the current folder visible in the content heading when the tree is collapsed. Reuse LibraryTools for section actions. The violet creation button, folder and import icons, search, display options and contextual menu share the heading row where space permits. Wrap controls within the available width on small screens. Keep search collapsed by default and mark active search or filters in violet. Keep lesson tags, dates and status visible. Diagnostic exercises use one compact title line.
 
+LibraryNode owns the background of the entire row. Keep idle rows transparent and use a neutral hover. A selected row retains its pale violet fill and violet folder icon on hover. Use an inset line for insertion and a violet outline for a drop inside a folder. Show title tooltips only for clipped names. Game selectors use BuilderDropdown with matching outline icons. Align settings and help with the 38 px toolbar controls.
+
 ## 1. Color and semantic use
 
 | Role | Value | Use |

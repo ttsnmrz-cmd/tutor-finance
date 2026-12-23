@@ -125,7 +125,7 @@ try{
 
  const folderGrip=host.querySelector('[data-material-row="folder2"]'),folderTarget=host.querySelector('[data-material-row="folder"]');
  await pointerDrag(folderGrip,folderTarget);
- const folderFirst=()=>host.querySelector('.ml-item-open')?.title==='Second folder';
+ const folderFirst=()=>host.querySelector('.ml-item-open')?.dataset.title==='Second folder';
  await waitFor(folderFirst,'folder reorder');
  reopen();await waitFor(folderFirst,'folder order after reload');
  changeSort('name');await waitFor(()=>sort().value==='name','name sort selected');check(folderFirst(),'manual folder order lost in name sort');
@@ -137,7 +137,7 @@ try{
  const firstFolder=host.querySelector('[data-material-row="folder2"]'),touch=(type,y)=>{const t=new Touch({identifier:3,target:firstFolder,clientX:40,clientY:y});return new TouchEvent(type,{bubbles:true,cancelable:true,touches:type==='touchend'?[]:[t],changedTouches:[t]});};
  firstFolder.dispatchEvent(touch('touchstart',30));const swipe=touch('touchmove',60);firstFolder.dispatchEvent(swipe);await sleep(420);check(!swipe.defaultPrevented&&!firstFolder.dataset.materialDragging,'ordinary swipe captured by reorder');firstFolder.dispatchEvent(touch('touchend',60));
  firstFolder.querySelector('.ml-item-open').dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowDown',altKey:true,bubbles:true,cancelable:true}));await waitFor(()=>!folderFirst(),'keyboard reorder down');firstFolder.querySelector('.ml-item-open').dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowUp',altKey:true,bubbles:true,cancelable:true}));await waitFor(folderFirst,'keyboard reorder up');
- host.querySelector('.ml-item-open[title="Folder"]').click();await waitFor(()=>names()==='Folder lesson','folder navigation');check(numbers()==='1.','folder numbering');
+ host.querySelector('.ml-item-open[data-title="Folder"]').click();await waitFor(()=>names()==='Folder lesson','folder navigation');check(numbers()==='1.','folder numbering');
  check(host.querySelector('.ml-breadcrumbs')?.textContent.includes('Materials')&&host.querySelector('.ul-title h1')?.textContent==='Folder','folder breadcrumbs lost');
  ensureSearch();
  const setQuery=value=>{const input=host.querySelector('input[aria-label="Search materials"]');Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(input,value);input.dispatchEvent(new InputEvent('input',{bubbles:true}));};

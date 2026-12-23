@@ -3,6 +3,11 @@ import {t} from '../i18n';
 import {appDialog} from '../ui/appDialog';
 import './library-tools.css';
 
+export function titleOnOverflow({currentTarget:label}:{currentTarget:HTMLElement}){
+ if(label.scrollWidth>label.clientWidth)label.title=label.textContent??'';
+ else label.removeAttribute('title');
+}
+
 export async function confirmFolder(title:string,nonempty:boolean){
  return !nonempty||await appDialog(title,t('materials.trashContents'),[
   {value:'cancel',label:t('common.cancel')},{value:'move',label:t('trash.move'),primary:true}

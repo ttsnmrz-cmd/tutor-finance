@@ -22,7 +22,7 @@ const host=document.querySelector('#target'),root=createRoot(host);root.render(R
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 async function waitFor(fn,msg){for(let i=0;i<200;i++){const value=fn();if(value)return value;await sleep(20)}throw Error(msg)}
 const check=(v,m)=>{if(!v)throw Error(m)};
-const item=title=>host.querySelector('.ml-item-open[title="'+title+'"]');
+const item=title=>host.querySelector('.ml-item-open[data-title="'+title+'"]');
 const row=()=>host.querySelector('.mb-structure-exercise.active');
 const nav=()=>readMaterialLocation(user);
 const back=async()=>{const event=new Promise(resolve=>window.addEventListener('popstate',resolve,{once:true}));history.back();await event;};

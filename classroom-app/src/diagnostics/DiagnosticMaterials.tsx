@@ -194,12 +194,6 @@ export function DiagnosticMaterials({user,onBackToMaterials,tabs}:{user:string;o
   const [catalog,setCatalog]=useState<Catalog>();
   const pref='materials.nav:'+user+':';
   const [path,setPath]=usePreference<CatalogPath>(pref+'path',{language:'',id:'tests'});
-  useLayoutEffect(()=>{
-    try{
-      const id=localStorage.getItem(pref+'diagnosticRoot');
-      if(id){setPath({...path,id});localStorage.removeItem(pref+'diagnosticRoot');}
-    }catch{}
-  },[user]);
   const [initialExercise,setInitialExercise]=useState<string>();
 
   const [draft,setDraft] = useState<SavedDiagnostic|null>(null);

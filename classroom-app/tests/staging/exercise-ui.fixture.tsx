@@ -71,7 +71,7 @@ function touch(source,target){
  spoiler.click();
  await until(()=>spoiler.getAttribute('aria-pressed')==='true','review spoiler did not open');
  check(writes===0,'reading spoiler wrote homework answers');
- holder.querySelector('.mb-preview-footer .primary').click();
+ holder.querySelector('.mb-preview-footer .mb-student-next').click();
  await until(()=>holder.querySelector('[data-preview-element="next"]'),'next exercise did not open');
  mount(<ImageLabelingPreview block={{...base,labelImageWidth:100,labelZones:[{id:'z',answer:'Word',x:0,y:0,w:100,h:100,shape:'rectangle'}]}} scope="" />);
  const bank=await until(()=>holder.querySelector('.mb-image-label-bank button'),'image label bank');
@@ -123,11 +123,12 @@ function touch(source,target){
  [...holder.querySelectorAll('button')].find(b=>b.textContent.includes('Next word')).click();
  await until(()=>codeState.code.index===1&&codeState.code.answer===''&&[...holder.querySelectorAll('.mb-code-input')].every(e=>e.value===''),'next word must reset all cells');
  check(!holder.querySelector('.mb-filler-confetti'),'new word must not celebrate until solved');
- const settings=()=>[...holder.querySelectorAll('.mb-filler-toolbar button')].find(b=>b.textContent.includes('Settings'));
- const help=()=>[...holder.querySelectorAll('.mb-filler-toolbar button')].find(b=>b.textContent.includes('How to play'));
+ const settings=()=>holder.querySelector('.mb-filler-toolbar-actions button[aria-label="Settings"]');
+ const help=()=>holder.querySelector('.mb-filler-toolbar-actions button[aria-label="How to play"]');
  const config=()=>holder.querySelector('.mb-filler-config');
  const picker=()=>holder.querySelector('.mb-filler-picker');
- check(picker().options.length===8,'all eight games must be available in the picker');
+ check(holder.querySelectorAll('.mb-filler-menu [role="option"] svg').length===9,'all nine games must have icons');
+ check(settings().offsetWidth===help().offsetWidth&&settings().offsetHeight===help().offsetHeight,'toolbar button sizes differ');
  check(config().hidden&&getComputedStyle(config()).display==='none','game setup must not occupy space by default');
  check(!holder.querySelector('.mb-fillers>nav,.mb-fillers>header h2'),'old multi-row navigation or duplicate heading remains');
  settings().click();await until(()=>!config().hidden&&getComputedStyle(config()).display!=='none','settings must expand on demand');
@@ -139,7 +140,8 @@ function touch(source,target){
  help().click();await until(()=>config().hidden&&holder.querySelector('.mb-filler-help'),'help must not occupy space alongside settings');
  help().click();await until(()=>!holder.querySelector('.mb-filler-help'),'help must collapse');
  for(const game of ['memory','missing','bingo','roll','code']){
-  picker().value=game;picker().dispatchEvent(new Event('change',{bubbles:true}));
+  picker().click();
+  holder.querySelector('.mb-filler-menu:popover-open [data-type="'+game+'"]').click();
   await until(()=>codeState.kind===game,'game selector failed: '+game);
   check(!config()||config().hidden&&getComputedStyle(config()).display==='none','setup unexpectedly visible: '+game);
  }
@@ -153,7 +155,7 @@ function touch(source,target){
  check(config().hidden,'New game must not open settings');
 
  mount(<FillersPanel studentMode state={codeState}/>);
- await until(()=>holder.querySelector('.mb-code-answer'),'student game missing');
+ await until(()=>!holder.querySelector('.mb-filler-toolbar')&&holder.querySelector('.mb-code-answer'),'student game missing');
  check(!holder.querySelector('.mb-filler-toolbar,.mb-filler-config'),'teacher setup leaked to student');
  const bingoState={...codeState,kind:'bingo',bingo:{round:'fixture',pool:[['one','1'],['two','2']],size:3,mode:'words',goal:'line',teacher:[['one','1']],student:[['two','2']],teacherMarks:[],studentMarks:[],called:['one'],listenOnly:true}};
  mount(<FillersPanel state={bingoState}/>);
@@ -172,13 +174,14 @@ function touch(source,target){
  const observedCell=holder.querySelector('.mb-bingo-cell') as HTMLButtonElement;
  check(observedCell.textContent?.includes('two')&&observedCell.disabled&&observedCell.getAttribute('aria-pressed')==='true','filler teacher must see student card and mark');
  mount(<FillersPanel key="student-bingo" studentMode state={bingoState}/>);
+ (await until(()=>holder.querySelector(".mb-bingo-start"),"student start missing")).click();
  await until(()=>holder.querySelector('.mb-bingo-current')?.textContent.includes('Listen!'),'listen-only student prompt missing');
  check(!holder.querySelector('.mb-bingo-history,.mb-bingo-listen,.mb-bingo-draw-button'),'listen-only student must not see word history or teacher controls');
 
 
  for(const theme of [{card:'rgb(255, 255, 255)',ink:'rgb(31, 36, 45)'},{card:'rgb(45, 38, 55)',ink:'rgb(240, 237, 245)'}]){
-  mount(<div key={theme.card} style={{'--card':theme.card,'--ink':theme.ink,'--line':'rgb(100, 100, 100)'} as React.CSSProperties}><TeacherPrompts scope="fixture:prompts" section="warm-up"/></div>);
-  const button=await until(()=>holder.querySelector('button')?.textContent==="Prompts"&&holder.querySelector('button'),'teacher prompts button missing');
+  mount(<div key={theme.card} data-prompt-theme={theme.card} style={{'--card':theme.card,'--ink':theme.ink,'--line':'rgb(100, 100, 100)'} as React.CSSProperties}><TeacherPrompts scope="fixture:prompts" section="warm-up"/></div>);
+  const button=await until(()=>holder.querySelector('button')?.closest('[data-prompt-theme]')?.dataset.promptTheme===theme.card&&holder.querySelector('button')?.textContent==="Prompts"&&holder.querySelector('button'),'teacher prompts button missing');
   button.click();
   const popover=await until(()=>holder.querySelector('.mb-teacher-prompts-popover'),'teacher prompts popover missing');
   check(getComputedStyle(popover).backgroundColor===theme.card&&getComputedStyle(popover).color===theme.ink,'teacher prompts must use matched theme colors');
@@ -214,6 +217,7 @@ function touch(source,target){
  check(editorOptions.every(o=>o.querySelector('svg.mb-exercise-type-icon path')?.getAttribute('d')),'all editor types need icons');
  check(editorOptions.some(o=>o.dataset.type==='inline_choice'),'inline choice option missing');
  editorMenu.hidePopover();
+ {
  const dialog=document.createElement('dialog');document.body.append(dialog);dialog.showModal();
  const dialogRoot=createRoot(dialog);dialogRoot.render(<ExerciseTypeSelect options={opts} value="text" onChange={type=>{picked=type;}}/>);
  const dialogSelect=await until(()=>dialog.querySelector('.mb-exercise-type-select'),'dialog picker missing');dialogSelect.click();
@@ -221,6 +225,7 @@ function touch(source,target){
  dialogMenu.querySelector('[data-type="multiple_choice"]').click();
  check(picked==='multiple_choice'&&dialog.open,'select must not close parent dialog');
  dialogRoot.unmount();dialog.close();dialog.remove();
+ }
  // Exercise timing warning must be visible before opening individual sections.
  const timingStage=(id:string,minutes:number,homework=false):Stage=>({id,name:id,purpose:'',minutes,notes:'',reflection:false,homework});
  const timingBlock=(id:string,stage:string,minutes:number,scope:Block['scope']='lesson',hiddenFromStudent=false):Block=>({...base,id,stage,minutes,scope,hiddenFromStudent,type:'text',role:'practice'});

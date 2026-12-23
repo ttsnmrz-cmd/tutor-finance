@@ -10,7 +10,11 @@
 
 [Панель раздела](../../classroom-app/src/materials/LibraryTools.tsx) показывает доступные для него действия. Лупа раскрывает поле, повторное нажатие скрывает его с сохранением запроса. Для уроков фильтры, сортировка, вид и сброс собраны в одном меню. Поиск использует проекции и теги без загрузки тел уроков. Перетаскивание в центр папки уроков вызывает существующие moveFolder или moveMaterial с проверкой получателя. Края строки папки меняют порядок, он сохраняется в браузере.
 
-В Diagnostics выберите Tests или Exercises. См. [формат, снимки и проверку диагностики](diagnostics.md).
+В Diagnostics раскройте папку языка и выберите Tests или Exercises.
+
+В разделе «Наборы слов» кнопка + открывает [редактор VocabularySets](../../classroom-app/src/builder/VocabularySets.tsx). В играх с наборами тот же редактор доступен через настройки → «Мои наборы». Существующий набор без правок запускается без записи. Для нового или изменённого набора доступно сохранение с запуском. В игре «Расшифруй код» картинки необязательны.
+
+[FillersPanel](../../classroom-app/src/builder/FillersPanel.tsx) использует общий BuilderDropdown для выбора игры. Настройки открываются шестерёнкой. В библиотеке над кнопкой розыгрыша Bingo показаны размер поля, режим, цель и счётчик. См. [формат, снимки и проверку диагностики](diagnostics.md).
 
 - [embed.tsx](../../classroom-app/src/embed.tsx) монтирует библиотеку. [MaterialsLibraryPreview](../../classroom-app/src/materials/MaterialsLibraryPreview.tsx) отвечает за поиск и выбор, [LessonStudio](../../classroom-app/src/planning/LessonStudio.tsx) за план, [MaterialBuilder](../../classroom-app/src/builder/MaterialBuilder.tsx) и [ExerciseEditor](../../classroom-app/src/builder/ExerciseEditor.tsx) за редактирование. [ExercisePreview](../../classroom-app/src/builder/ExercisePreview.tsx) используется и при показе ученику.
 - [productionRepository.ts](../../classroom-app/src/materials/productionRepository.ts) работает с `teaching_lesson_plans`, `teaching_lesson_versions`, `material_sections`, `teacher_material_numbers`. Доступ к авторским материалам ограничивает область преподавателя. Для проверки доступа см. [права клиента](../../legacy/supabase/migrations/20261129_material_client_privileges.sql) и [хранилище Classroom](../../legacy/supabase/migrations/029_classroom_media_storage.sql). Границы API просмотра учеником описаны в [Classroom](classroom.md).
