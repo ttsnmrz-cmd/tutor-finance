@@ -1,6 +1,6 @@
 # ProfiProfit AI Generation Kit
 
-Исходники подготовлены на основе ProfiProfit-AI-Generation-Kit.zip. В комплекте [начальная инструкция](START-HERE.md), [методика](TEACHING-RULES.md), [справочник](EXERCISE-REFERENCE.md), [схема генерации](exchange-v1.ai.schema.json), [валидатор](validate.py) и четыре эталона.
+Исходники подготовлены на основе ProfiProfit-AI-Generation-Kit.zip. В комплекте [начальная инструкция](START-HERE.md), [методика](TEACHING-RULES.md), [справочник](EXERCISE-REFERENCE.md), [схема генерации](exchange-v1.ai.schema.json), [валидатор](validate.py) и пять эталонов.
 
 | Файл | Назначение | --purpose |
 |---|---|---|

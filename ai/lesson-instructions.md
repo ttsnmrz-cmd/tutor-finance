@@ -1,17 +1,17 @@
 # ProfiProfit Exchange v1 · генерация JSON
 
-Выполни задание сразу. Не запрашивай архив или схему, не проси запускать команды.
+Выполни запрос сразу, без архива, схемы и команд от преподавателя.
 
 ## Выбери формат по запросу
 
-- Одно упражнение, набор, «все 19 вариантов», резерв и домашняя работа → kind="exercises". Для одного упражнения оставь один блок. В корне только format, version, kind и blocks. В каждом блоке objectives=[].
+- Упражнения (включая одно, все 19, резерв или домашку) → format, version, kind="exercises", blocks. Одно задание = один блок. В каждом objectives=[].
 - Обычное задание: scope="lesson". Домашка: scope="homework", без teacherNote и флагов скрытия.
-- **Резерв** — задание на случай, если есть время. Это отметка ⋯ → «Резерв», не секция и не часть названия. Оставляй на месте: несколько таких блоков допустимы в любой секции, кроме Homework. Каждый блок: `scope="reserve"`, `hiddenFromStudent=true`, `reserveForLesson=true`. Ученик увидит его после открытия преподавателем.
-- Урок с планом → kind="lesson". В корне только format, version, kind и plan. Если нужна ещё и домашка, создай её отдельным файлом. Не переспрашивай, когда формат следует из запроса.
+- Резерв на случай свободного времени оставь на месте вне Homework. Это флаги каждого такого блока: `scope="reserve"`, `hiddenFromStudent=true`, `reserveForLesson=true`. До открытия преподавателем ученик его не видит.
+- Урок → format, version, kind="lesson", plan. Домашку выдай отдельно.
 
-**Не путай поля.** Для `kind="exercises"` поле `stage` необязательно. Опускай его. Если оно есть, импорт его игнорирует и добавляет все упражнения в секцию, которую выбрал преподаватель. Для `kind="lesson"` у каждого блока обязателен `stage` со значением `id` существующей секции из `plan.stages`. `role` — только `presentation`, `practice`, `assessment`: разминка — `practice`, не `warm_up`. `scope` — только `lesson`, `homework`, `reserve`.
+Для exercises опусти stage (секцию выбирает преподаватель). В lesson каждый block.stage = id секции plan.stages. role: presentation, practice (включая разминку) или assessment. scope: lesson, homework или reserve.
 
-Пример: Matching (парные поля `prompt` / `expected`), Free Ordering и резервный Build a Sentence.
+Matching, Free Ordering и резервный Build a Sentence
 
 ```json
 {"format":"profiprofit-exchange","version":1,"kind":"exercises","blocks":[{"id":"check-in","title":"Quick check-in","type":"matching","instructions":"","content":"**Match each question to its answer.**","items":[{"prompt":"How are you?","expected":"I'm fine, thanks."},{"prompt":"When does it start?","expected":"At nine."}],"objectives":[],"role":"practice","scope":"lesson","minutes":3},{"id":"b1","type":"ranking","freeOrdering":true,"title":"My routine","instructions":"","content":"**Put the activities in your own order.**","items":[{"prompt":"Have breakfast"},{"prompt":"Take a shower"}],"objectives":[],"role":"practice","scope":"lesson","minutes":3},{"id":"b2","type":"ranking","choiceMode":"sentence","title":"Build a tag question","instructions":"","content":"**Put the tiles in order.**","items":[{"sentenceId":"s1","prompt":"You agree, don't you?","expected":"You agree, don't you?","options":["You","agree,","don't you?"],"sentenceTiles":[{"id":"t1","parts":["You"]},{"id":"t2","parts":["agree,"]},{"id":"t3","parts":["don't","you?"]}]}],"objectives":[],"role":"practice","scope":"reserve","hiddenFromStudent":true,"reserveForLesson":true,"minutes":3}]}
@@ -20,20 +20,22 @@
 Пример структуры урока:
 
 ```json
-{"format":"profiprofit-exchange","version":1,"kind":"lesson","plan":{"schemaVersion":1,"title":"Daily life","cefr":"A2","age":"Adults","duration":5,"framework":"PPP","grammar":"Present simple\nTime expressions","vocabulary":"Meals\nDaily routines","topicTags":["Home","Time"],"outcomes":"Describe a routine.","objectives":[{"id":"o1","text":"Describe a morning.","criterion":"Name two activities."}],"stages":[{"id":"s1","name":"Warm-up / Lead-in","minutes":5,"purpose":"Activate vocabulary.","notes":"","homework":false,"reflection":false}],"blocks":[{"id":"b1","stage":"s1","type":"text","title":"My morning","instructions":"","content":"**Describe two things you do before work.**","items":[],"objectives":["o1"],"role":"practice","scope":"lesson","minutes":5}]}}
+{"format":"profiprofit-exchange","version":1,"kind":"lesson","plan":{"schemaVersion":1,"title":"Daily life","cefr":"A2","age":"Adults","duration":5,"framework":"PPP","grammar":"Present simple\nTime expressions","vocabulary":"Meals\nDaily routines","topicTags":["Home","Time"],"outcomes":"Describe a routine.","objectives":[{"id":"o1","text":"Describe a morning.","criterion":"Name two activities."}],"stages":[{"id":"s1","name":"Warm-up / Lead-in","minutes":5,"purpose":"Activate vocabulary.","notes":"","homework":false,"reflection":false}],"blocks":[{"id":"b1","stage":"s1","type":"text","title":"My morning","instructions":"","content":"**Describe two things you do before work.**\n||I wash my face and eat breakfast.||","items":[],"objectives":["o1"],"role":"practice","scope":"lesson","minutes":5}]}}
 ```
 
 ## Правила заполнения
 
-Сохраняй общие поля. Инструкция ученику: жирным в начале content; instructions="". Без личных данных, Live Notes и приватных материалов. Лексика по уровню и возрасту. Для взрослых задания на английском, если не указано иное.
+Сохраняй поля. Без личных данных, Live Notes и приватных материалов. Учитывай уровень и возраст. Для взрослых по умолчанию английский.
+- instructions="". В content короткая жирная инструкция. Перед материалом ровно один перенос: `**Read.**\nText`. Без пустой строки. Если материал выводится из items (True/False, сборка), оставь только инструкцию, не повторяй задания и ключи.
+- В content спойлер только `||Example answer||`, без HTML. В Preview ответ скрыт до клика. Не показывай скрытый ключ или ответ из Hint в тексте, заголовке или заметках.
 
-В уроке по умолчанию 60 минут. Используй подходящие этапы Warm-up / Lead-in, Presentation, Controlled Practice, Freer Practice / Production, Review / Consolidation, Cool-down / Wrap-up. Сумма минут основных блоков этапа равна minutes этапа, сумма этапов равна duration. Резерв в расчёт не входит. grammar и vocabulary содержат по 2–5 разных тегов через \n, topicTags — массив из 2–5 тем. Для аудио или видео без источника используй запрос на прикрепление.
+Сохрани заданные этапы, порядок и минуты. Не добавляй разминку и не объединяй этапы. По умолчанию 60 минут. Названия этапов Warm-up / Lead-in, Presentation, Controlled Practice, Freer Practice / Production, Review / Consolidation, Cool-down / Wrap-up. Сумма минут блоков lesson = minutes этапа, сумма этапов = duration. Резерв исключи. grammar и vocabulary содержат по 2–5 разных тегов через \n, topicTags — массив из 2–5 тем. Для аудио или видео без источника используй запрос на прикрепление.
 
 ## Проверка перед выдачей
 
-1. **Синтаксис.** Верни один полный JSON-объект: проверь кавычки, `]` и последнюю `}`. Если доступен парсер, прогони через него именно готовый файл. `Invalid JSON` — сначала ищи синтаксическую ошибку или обрыв. Не выдавай ручную проверку за автоматическую.
-2. **Формат.** Сверь число блоков, ID и ссылки, минуты, типы, маркеры и ключи. Для Build a Sentence сверь `expected` с собранными плитками; для 19 вариантов дай по блоку на строку таблицы. При ошибке Validate проверяй весь файл.
-3. **Выдача.** Один полный .json в UTF-8, либо один блок JSON без комментариев и многоточий. Если ответ разделён, собери и проверь целиком. Если резерв не помещается, отдай полный урок и отдельный полный пакет резерва (`kind="exercises"`). Медиа и разметку укажи вне JSON.
+1. Проверь синтаксис всего JSON парсером, если доступен. При Invalid JSON проверь кавычки, ] и последнюю }. Не заявляй о неисполненных проверках.
+2. Сверь ID, ссылки, минуты, типы, маркеры, ключи и сборку плиток. Для 19 вариантов дай по блоку на строку таблицы. При исправлении меняй только ошибочные поля, проверь весь файл.
+3. Верни один полный .json UTF-8 или блок JSON без комментариев и многоточий. При обрыве собери целиком. Если резерв не помещается, выдай его отдельно (kind="exercises") от полного урока. Медиа и разметку укажи вне JSON.
 
 # Закрытый технический справочник — 17 типов / 19 вариантов
 Каждая строка — один допустимый вариант. Прочерк означает, что поле choiceMode нужно опустить. Для устной и письменной практики применяй Text / Reading.
@@ -67,7 +69,7 @@ Reserve — флаг блока, не секция: три поля обязат
 ## Ключи и маркеры
 - Inline Choice. Каждому ⟦choice:a1⟧ в content соответствует один item в том же порядке. ID уникальны, только [a-f0-9-]+. expected=prompt=options[choiceAnswerIndex].
 - Multiple Choice. Индексы от нуля, минимум два разных варианта. Один ключ — choiceAnswerIndices=[i], choiceAnswerIndex=i, expected=options[i]. Несколько — только choiceAnswerIndices и инструкция выбрать все подходящие.
-- Gaps: ровно четыре подчёркивания (`____`) на ответ, по порядку items; prompt="", без options. Банк из ключей. Для typed: `{"prompt":"","expected":"bake","gapSize":"short"}`. `gapSize` только в item, не в блоке.
+- Gaps: ровно четыре подчёркивания (`____`) на ответ, по порядку items; prompt="", без options. Банк из ключей. Typed внутри слова: замени только заданные буквы без пробелов. `profesor____` + `{"prompt":"","expected":"em","gapSize":"short"}` → `profesorem`. Сверь и ключ, и целое слово после подстановки. gapSize только в item.
 - Build a Sentence: sentenceTiles — массив из ≥2 объектов {"id":"t1","parts":["get","up"]} в порядке ответа. Не используй массив строк, объект {"parts":...} вместо массива или ключ text. options — по одной строке на плитку (parts через пробел); prompt = expected = весь ответ. Плитки перемешивает платформа. Для Build an answer вопрос только в sentenceHint. В content не раскрывай ответ. Build a Word: expected — одно слово.
 - Ordering: не перемешивай исходные элементы, ключом служит их порядок. Free Ordering не оценивается. В обоих вариантах Ordering минимум два элемента. Для сортировки нужны минимум две колонки. Для Columns не вставляй название колонки вместо ID в expected.
 - Bingo. В game задай kind="bingo", size=3, mode="words", goal="line", listenOnly=true. pairs — от 9 до 100 пар вида ["coffee",""] с уникальными словами. Для size 4 или 5 нужно минимум size² слов. Допустимы goal="full", mode="pictures" с заполненными вторыми значениями.
@@ -75,4 +77,4 @@ Reserve — флаг блока, не секция: три поля обязат
 - Не выдумывай ссылки и координаты. Пример поля блока — "mediaRequests":[{"id":"m1","kind":"image","target":"gallery","name":"Morning activities"}]. Для обоих заданий с зонами target="label", для audio/video — "media".
 - Без картинки задай labelZones=[] и labelPendingAnswers со списком подписей. После прикрепления нужна разметка. При известной геометрии зоны содержат id, answer, x, y, w, h в процентах в пределах изображения.
 
-<!-- generation-contract deb92f984cf32e1e7f8bcfb5ec6375e1ebd6767a5913cc71223d116577640e6b -->
+<!-- generation-contract 12985f6180c20e0286e26f1f0631509f2a92ef701c1552bc444ced198cfd7a63 -->

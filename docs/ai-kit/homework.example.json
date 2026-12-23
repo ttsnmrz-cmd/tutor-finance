@@ -8,7 +8,7 @@
       "title": "Project update phrases",
       "type": "gaps",
       "instructions": "",
-      "content": "**Type the missing words.**\n\nWe are ____ track to finish on Friday.\nWe are waiting ____ feedback.",
+      "content": "**Type the missing words.**\nWe are ____ track to finish on Friday.\nWe are waiting ____ feedback.",
       "items": [
         {
           "prompt": "",
@@ -32,7 +32,7 @@
       "title": "Write an update",
       "type": "text",
       "instructions": "",
-      "content": "Write three sentences about your project.\n\nMention progress and an obstacle.\n□",
+      "content": "Write three sentences about your project.\nMention progress and an obstacle.\n□",
       "items": [],
       "objectives": [],
       "role": "practice",
@@ -40,8 +40,8 @@
       "minutes": 3,
       "editorFormatting": {
         "content": {
-          "plain": "Write three sentences about your project.\n\nMention progress and an obstacle.\n□",
-          "html": "<strong>Write three sentences about your project.</strong><br><br>Mention progress and an obstacle.<br><span data-answer-field=\"00000000-0000-4000-8000-000000000001\" data-answer-size=\"multiline\">□</span>"
+          "plain": "Write three sentences about your project.\nMention progress and an obstacle.\n□",
+          "html": "<strong>Write three sentences about your project.</strong><br>Mention progress and an obstacle.<br><span data-answer-field=\"00000000-0000-4000-8000-000000000001\" data-answer-size=\"multiline\">□</span>"
         }
       }
     },
@@ -50,7 +50,7 @@
       "title": "Answer key",
       "type": "text",
       "instructions": "",
-      "content": "**Answer key**\n\n1. ||on||\n2. ||for||",
+      "content": "**Answer key**\n1. ||on||\n2. ||for||",
       "items": [],
       "objectives": [],
       "role": "practice",

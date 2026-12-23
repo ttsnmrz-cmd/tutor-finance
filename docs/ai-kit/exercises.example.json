@@ -69,7 +69,7 @@
       "type": "text",
       "title": "Choose a verb",
       "instructions": "",
-      "content": "**Choose the correct verb.**\n\nI ⟦choice:a1⟧ breakfast.",
+      "content": "**Choose the correct verb.**\nI ⟦choice:a1⟧ breakfast.",
       "items": [
         {
           "inlineChoiceId": "a1",

@@ -8,7 +8,7 @@
       "type": "text",
       "title": "Anna's morning",
       "instructions": "",
-      "content": "**Read the text and describe your morning.**\n\nI get up at seven. I have breakfast at eight. I go to work at nine.",
+      "content": "**Read the text and describe your morning.**\nI get up at seven. I have breakfast at eight. I go to work at nine.",
       "items": [],
       "objectives": [],
       "role": "presentation",
@@ -46,13 +46,13 @@
       "id": "gap",
       "type": "gaps",
       "choiceMode": "typed",
-      "title": "Morning sentence",
+      "title": "Końcówka rzeczownika",
       "instructions": "",
-      "content": "**Type the missing word.**\n\nI have ____ at eight.",
+      "content": "**Wpisz końcówkę.**\nMój brat jest profesor____.",
       "items": [
         {
           "prompt": "",
-          "expected": "breakfast",
+          "expected": "em",
           "gapSize": "short"
         }
       ],
@@ -87,7 +87,7 @@
       "type": "true_false",
       "title": "Morning facts",
       "instructions": "",
-      "content": "**Read the statement and decide whether it is true or false.**\n\nAnna gets up at seven and has breakfast at eight.",
+      "content": "**Read the statement and decide whether it is true or false.**\nAnna gets up at seven and has breakfast at eight.",
       "items": [
         {
           "prompt": "Anna gets up at seven.",
@@ -104,7 +104,7 @@
       "type": "gaps",
       "title": "Morning verb",
       "instructions": "",
-      "content": "**Complete the sentence with the word from the bank.**\n\nI ____ breakfast.",
+      "content": "**Complete the sentence with the word from the bank.**\nI ____ breakfast.",
       "items": [
         {
           "prompt": "",
@@ -279,7 +279,7 @@
       "type": "text",
       "title": "Choose a verb",
       "instructions": "",
-      "content": "**Choose the correct verb.**\n\nI ⟦choice:a1⟧ breakfast.",
+      "content": "**Choose the correct verb.**\nI ⟦choice:a1⟧ breakfast.",
       "items": [
         {
           "inlineChoiceId": "a1",
@@ -377,7 +377,7 @@
       "type": "video",
       "title": "Listen to Anna",
       "instructions": "",
-      "content": "**Listen and say when Anna gets up.**\n\nWhen does Anna get up?",
+      "content": "**Listen and say when Anna gets up.**\nWhen does Anna get up?",
       "items": [],
       "objectives": [],
       "role": "presentation",
