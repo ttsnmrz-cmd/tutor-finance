@@ -22,7 +22,7 @@ const host=document.querySelector('#target'),root=createRoot(host);root.render(R
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 async function waitFor(fn,msg){for(let i=0;i<200;i++){const value=fn();if(value)return value;await sleep(20)}throw Error(msg)}
 const check=(v,m)=>{if(!v)throw Error(m)};
-const item=title=>host.querySelector('.ml-item-open[title="'+title+'"]');
+const item=title=>host.querySelector('.ml-item-open[data-title="'+title+'"]');
 const row=()=>host.querySelector('.mb-structure-exercise.active');
 const nav=()=>readMaterialLocation(user);
 const back=async()=>{const event=new Promise(resolve=>window.addEventListener('popstate',resolve,{once:true}));history.back();await event;};
@@ -30,7 +30,7 @@ const forward=async()=>{const event=new Promise(resolve=>window.addEventListener
 try{
  await waitFor(()=>item('Adults'),'root folder');
  for(const label of ['New Folder','New Material']){
-  const trigger=[...host.querySelectorAll('.ml-actions button')].find(b=>b.getAttribute('aria-label')===label||b.textContent.includes(label));check(trigger,'missing '+label);trigger.click();
+  const trigger=[...host.querySelectorAll('.ul-actions button')].find(b=>b.getAttribute('aria-label')===label||b.textContent.includes(label));check(trigger,'missing '+label);trigger.click();
   const dlg=await waitFor(()=>host.querySelector('dialog.ml-dialog[open]'),'creation dialog missing');
   check(document.activeElement===dlg.querySelector('#ml-title'),'creation field is not focused: '+label);
   const pair=dlg.querySelector('.pp-dialog-action-pair'),cancel=pair?.querySelector('button[type="button"]'),submit=pair?.querySelector('button[type="submit"]');
@@ -48,7 +48,7 @@ try{
  check(bottomAdd&&topAdd.textContent===bottomAdd.textContent,'overview actions must have matching labels');
  topAdd.click();bottomAdd.click();check(overviewAdds===2,'overview actions must invoke the same callback');
  overviewRoot.unmount();overviewHost.remove();
- const importTrigger=[...host.querySelectorAll('.ml-actions button')].find(b=>b.getAttribute('aria-label')==='Import'||b.textContent.trim()==='Import');
+ const importTrigger=[...host.querySelectorAll('.ul-actions button')].find(b=>b.getAttribute('aria-label')==='Import'||b.textContent.trim()==='Import');
  importTrigger.click();
  const importDialog=await waitFor(()=>host.querySelector('dialog.pp-exchange-dialog[open]'),'import dialog missing');
  check(importDialog.classList.contains('mb-dialog')&&document.activeElement===importDialog.querySelector('textarea'),'import modal or paste autofocus missing');
@@ -56,10 +56,10 @@ try{
  await waitFor(()=>!host.querySelector('dialog[open]'),'import dialog did not close');
  (await waitFor(()=>item('Adults'),'root folder')).click();
  (await waitFor(()=>item('Transport'),'nested folder')).click();
- const libraryBefore=await waitFor(()=>host.querySelector('.ml-library-actions'),'library actions missing');
+ const libraryBefore=await waitFor(()=>host.querySelector('.ul-actions'),'library actions missing');
  window.dispatchEvent(new CustomEvent('profiprofit:language',{detail:{language:'ru'}}));
  await waitFor(()=>libraryBefore.querySelector('.ml-new-material-icon')?.getAttribute('aria-label')==='Новый материал','teacher library did not translate');
- check(host.querySelector('.ml-library-actions')===libraryBefore&&item('Airport'),'language change lost library folder');
+ check(host.querySelector('.ul-actions')===libraryBefore&&item('Airport'),'language change lost library folder');
  window.dispatchEvent(new CustomEvent('profiprofit:language',{detail:{language:'en'}}));
  await waitFor(()=>libraryBefore.querySelector('.ml-new-material-icon')?.getAttribute('aria-label')==='New Material','teacher library did not restore English');
  check(metadataReads>0&&bodyReads.length===0&&versionReads===0,'browsing fetched full bodies');
@@ -225,7 +225,7 @@ try{
  root.unmount();sessionStorage.clear();sessionStorage.setItem('profiprofit:pending-live-material',JSON.stringify({materialId:'old-live-material',sessionId:'old-session'}));history.replaceState(null,'',shared);
  const reopened=createRoot(host);
  let flashedLibrary=false;
- const restoreObserver=new MutationObserver(()=>{if(host.querySelector('.ml-layout'))flashedLibrary=true;});
+ const restoreObserver=new MutationObserver(()=>{if(host.querySelector('.ul-layout'))flashedLibrary=true;});
  restoreObserver.observe(host,{childList:true,subtree:true});
  reopened.render(React.createElement(MaterialsLibraryPreview,{user,onOld:()=>{}}));
  await waitFor(()=>host.querySelector('[data-preview-element="ex2"]'),'fresh link without history or storage');

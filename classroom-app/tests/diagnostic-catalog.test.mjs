@@ -72,3 +72,17 @@ test('recursive folders keep original links, deduplicate results and isolate cus
  assert.equal(restored.root('a'),'exercises');
  assert.deepEqual(catalog.nodes[0].exercises,[rows[0].id]);
 });
+
+test('trash hides folder contents and individual exercises without editing their source links',()=>{
+ const {rows}=catalogIndex([material],'pl');
+ const node={id:'topic',aspect:'grammar',language:'pl',exercises:[rows[0].id],tags:[]};
+ const catalog={materials:[material],nodes:[node]};
+ const layout={...emptyLayout,folders:{folder:'Exam'},parents:{mixed:'folder'}};
+ const hidden=keys=>catalogTree({...catalog,hidden:keys},'pl',layout);
+ assert.equal(hidden([rows[0].id]).items('tests').length,1);
+ assert.equal(hidden([rows[0].id]).items('exercises').length,1);
+ assert.equal(hidden(['topic',rows[0].id]).folders.has('topic'),false);
+ assert.equal(hidden(['folder','mixed']).items('exercises').length,0);
+ assert.equal(hidden([]).items('folder')[0].id,'mixed');
+ assert.equal(hidden([]).items('topic')[0].id,rows[0].id);
+});

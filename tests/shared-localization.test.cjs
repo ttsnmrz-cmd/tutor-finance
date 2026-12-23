@@ -142,6 +142,8 @@ test('student and payment system messages use shared IDs without changing stored
 test('materials and builder system controls use shared message IDs, not authored content',()=>{
  const catalogs=Object.fromEntries(['ru','en','pl'].map(l=>[l,JSON.parse(read('localization/'+l+'.json'))]));
  const expected={
+  "classroom-app/src/materials/LibraryTree.tsx": ["materials.hideFolders","materials.showFolders","materials.folderTree"],
+  "classroom-app/src/materials/LibraryTools.tsx": ["materials.libraryActions","materials.search","materials.searchPlaceholder","materials.options","materials.trashContents"],
   "classroom-app/src/materials/MaterialsLibraryPreview.tsx": [
     "materials.leaveLesson",
     "materials.changeMaterial",
@@ -150,26 +152,21 @@ test('materials and builder system controls use shared message IDs, not authored
     "materials.breadcrumbs",
     "materials.vocabularySets",
     "materials.library",
-    "materials.hideFolders",
-    "materials.folderTree",
     "materials.newMaterial",
     "materials.newFolder",
-    "materials.libraryActions",
     "materials.renameFolder",
     "common.move",
-    "materials.search",
-    "materials.searchPlaceholder",
     "materials.cardView",
     "materials.listView",
     "materials.sort",
-    "materials.sortUpdated",
-    "materials.sortName",
+    "materials.updatedDesc",
+    "materials.byTitle",
     "materials.name",
     "materials.updated",
     "materials.status",
     "materials.cefrLevel",
     "materials.actionsFor",
-    "common.delete"
+    "trash.move"
   ],
   "classroom-app/src/materials/FolderDialog.tsx": [
     "calendar.close",

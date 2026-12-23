@@ -1,11 +1,9 @@
-import {createContext,useContext,useState,useRef,useCallback} from 'react';
+import {createContext,useContext,useState,useCallback} from 'react';
 import {t,useLanguage} from '../i18n';
 import type {Block} from '../planning/model';
 import {Bingo,type BingoState} from './Bingo';
-import type {VocabularySet} from './VocabularySets';
+import {VocabularySets,type VocabularySet} from './VocabularySets';
 import {EmojiPicker} from './EmojiPicker';
-import {supabase} from '../supabase';
-import {useTrashChange} from '../materials/MaterialTrash';
 import './planned-game-editor.css';
 import {FormattedText,formatOf} from './textFormatting';
 import {LiveAnswerContext} from './liveAnswers';
@@ -26,26 +24,22 @@ function GameValidation({config,rowNumbers}:{config:BingoConfig;rowNumbers?:numb
 }
 export function PlannedGameEditor({block,onChange}:{block:Block;onChange:(b:Block)=>void}){
  const lang=useLanguage();const g=gameConfig(block,true);
- const [bulk,setBulk]=useState(false),[raw,setRaw]=useState(''),[setsOpen,setSetsOpen]=useState(false),[sets,setSets]=useState<VocabularySet[]|null>(null),[loading,setLoading]=useState(false),[loadError,setLoadError]=useState(false);
- const loadingRef=useRef(false);
- const hiddenSets=useRef(new Set<string>());
- useTrashChange('vocabulary',(id,restored)=>{
-  if(restored){hiddenSets.current.delete(id);setSets(null);if(setsOpen)void loadSets();}
-  else {hiddenSets.current.add(id);setSets(rows=>rows?.filter(row=>row.id!==id)??null);}
- });
+ const [bulk,setBulk]=useState(false),[raw,setRaw]=useState(''),[setsOpen,setSetsOpen]=useState(false);
+ const [setError,report]=useState('');
  const patch=(p:Partial<BingoConfig>)=>onChange({...block,game:{...g,...p}} as GameBlock);
  const rows=g.pairs.length?g.pairs:[['','']];
  const serialize=(pairs:string[][])=>pairs.map(p=>p[0]+(p[1]?' | '+p[1]:'')).join('\n');
  function changeRow(index:number,field:number,value:string){patch({pairs:rows.map((p,i)=>i===index?p.map((v,j)=>j===field?value:v):p)});}
  function openBulk(){setRaw(serialize(g.pairs));setBulk(true);}
  function changeBulk(value:string){setRaw(value);patch({pairs:parsePairs(value)});}
- async function loadSets(){
-  if(loadingRef.current)return;loadingRef.current=true;setLoading(true);setLoadError(false);
-  try{const {data,error}=await supabase.from('vocabulary_sets').select('id,name,pairs').order('name');if(error)throw error;setSets(((data||[]) as VocabularySet[]).filter(row=>!hiddenSets.current.has(row.id)));}
-  catch{setLoadError(true);}finally{loadingRef.current=false;setLoading(false);}
+ function toggleSets(){setSetsOpen(!setsOpen);report('');}
+ function useSet(set:VocabularySet){
+  // Planned exercises keep the original two-column Exchange contract.
+  const pairs=set.pairs.map(([word,image])=>[word,g.mode==='words'&&image.length>512?'':image]);
+  if(pairs.some(pair=>pair[1].length>512)){report(t('sets.picturesOnly'));return;}
+  if(g.pairs.some(p=>p.some(v=>v.trim()))&&!window.confirm(t('game.replaceWords')))return;
+  patch({pairs});setRaw(serialize(pairs));setSetsOpen(false);
  }
- function toggleSets(){const next=!setsOpen;setSetsOpen(next);if(next&&sets===null)void loadSets();}
- function useSet(set:VocabularySet){if(g.pairs.some(p=>p.some(v=>v.trim()))&&!window.confirm(t('game.replaceWords')))return;const pairs=structuredClone(set.pairs);patch({pairs});setRaw(serialize(pairs));setSetsOpen(false);}
  const issues=gameIssues(g),count=issues.count;
  const parsedRows=bulk?raw.split(/\r?\n/).flatMap((line,i)=>parsePairs(line).length?[i+1]:[]):undefined;
  const bulkRows=parsedRows?.length===g.pairs.length?parsedRows:undefined;
@@ -59,7 +53,7 @@ export function PlannedGameEditor({block,onChange}:{block:Block;onChange:(b:Bloc
    <label className="pp-game-listen"><input type="checkbox" checked={g.listenOnly} onChange={e=>patch({listenOnly:e.target.checked})}/> {t('game.listen')}</label>
   </div>
   <div className="pp-game-word-toolbar"><div className="mb-tf-buttons" role="group"><button type="button" aria-pressed={!bulk} onClick={()=>setBulk(false)}>{t('vocabulary.manual')}</button><button type="button" aria-pressed={bulk} onClick={()=>{if(!bulk)openBulk();}}>{t('vocabulary.bulk')}</button></div><button type="button" aria-expanded={setsOpen} onClick={toggleSets}>{t('game.sets')} {setsOpen?'▴':'▾'}</button></div>
-  {setsOpen&&<div className="pp-game-set-list">{loading?<small role="status">{t('common.loading')}</small>:loadError?<div role="alert">{t('game.setLoadError')} <button type="button" onClick={()=>void loadSets()}>{t('common.retry')}</button></div>:sets?.length?sets.map(set=><button type="button" key={set.id} onClick={()=>useSet(set)}><span>{set.name}</span><small>{set.pairs.length}</small></button>):<small>{t('game.noSets')}</small>}</div>}
+  {setsOpen&&<><VocabularySets onPlay={useSet}/>{setError&&<p role="alert">{setError}</p>}</>}
   {bulk?<label className="mb-field pp-game-bulk">{t('game.wordList')}<textarea aria-label={t('game.wordList')} rows={8} placeholder={'panther\nhoney | 🍯\nlion | 🦁'} value={raw} onChange={e=>changeBulk(e.target.value)}/></label>:<div className="pp-game-rows" data-pictures={g.mode==='pictures'}>
    <div className="pp-game-row pp-game-row-heading"><span>#</span><strong>{t('vocabulary.word')}</strong>{g.mode==='pictures'&&<strong>{t('game.pictures')}</strong>}<span/></div>
    {rows.map((p,i)=><div className="pp-game-row" key={i} data-word-error={issues.missingWord.includes(i+1)||issues.duplicate.includes(i+1)||undefined} data-picture-error={issues.missingPicture.includes(i+1)||undefined}><span>{i+1}.</span><input aria-invalid={issues.missingWord.includes(i+1)||issues.duplicate.includes(i+1)||undefined} aria-label={t('vocabulary.word')+' '+(i+1)} value={p[0]} maxLength={512} onChange={e=>changeRow(i,0,e.target.value)}/>{g.mode==='pictures'&&<EmojiPicker word={p[0]} value={p[1]} onChange={v=>changeRow(i,1,v)}/>}<button type="button" aria-label={t('exercise.deleteItem')+' '+(i+1)} title={t('exercise.deleteItem')} onClick={()=>patch({pairs:rows.filter((_,j)=>i!==j)})}>×</button></div>)}

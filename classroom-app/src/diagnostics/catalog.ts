@@ -11,7 +11,7 @@ export type CatalogMaterial={
  id:string;title:string;language:string;catalogId:string;
  topics:Pick<Topic,'id'|'title'|'rule'>[]|null;exercises:Item[];
 };
-export type Catalog={materials:CatalogMaterial[];nodes:Branch[];editable:boolean};
+export type Catalog={hidden?:string[];materials:CatalogMaterial[];nodes:Branch[];editable:boolean};
 
 export function effectiveTopics(exercise:Pick<Item,'units'|'sentences'|'topicIds'>){
  const inherited=(exercise.sentences??[]).flatMap(sentence=>

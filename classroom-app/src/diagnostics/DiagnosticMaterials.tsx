@@ -1,3 +1,5 @@
+import {usePreference} from '../materials/LibraryTree';
+import {LibraryTools} from '../materials/LibraryTools';
 import {StudentPreview} from './StudentPreview';
 import {Assignment} from './Assignment';
 import {DiagnosticCatalog,type CatalogPath} from './DiagnosticCatalog';
@@ -190,7 +192,8 @@ function Editor({studentPreview,onReturn,onList,initialExercise,test,settingsOpe
 
 export function DiagnosticMaterials({user,onBackToMaterials,tabs}:{user:string;onBackToMaterials?:()=>void;tabs?:ReactNode}) {
   const [catalog,setCatalog]=useState<Catalog>();
-  const [path,setPath]=useState<CatalogPath>({language:'',id:'tests'});
+  const pref='materials.nav:'+user+':';
+  const [path,setPath]=usePreference<CatalogPath>(pref+'path',{language:'',id:'tests'});
   const [initialExercise,setInitialExercise]=useState<string>();
 
   const [draft,setDraft] = useState<SavedDiagnostic|null>(null);
@@ -207,7 +210,11 @@ export function DiagnosticMaterials({user,onBackToMaterials,tabs}:{user:string;o
   const [busy,setBusy] = useState(false);
   const [message,setMessage] = useState('');
   const [loadVersion,reload] = useState(0);
-  const trash=useTrashMove('diagnostic',()=>reload(value=>value+1));
+  const refresh=()=>reload(value=>value+1);
+  const trash=useTrashMove('diagnostic',refresh);
+  const exerciseTrash=useTrashMove('exercise',refresh);
+  const folderTrash=useTrashMove('diagnostic_folder',refresh);
+  const importButton=<button type="button" className="ml-import-icon" aria-label={t('diagnostic.import')} title={t('diagnostic.import')} aria-expanded={importOpen} onClick={()=>setImportOpen(true)}><ExchangeActionIcon kind="import"/></button>;
   useEffect(()=>{
     if (!dirty) return;
     const request = (event:Event)=>{
@@ -333,15 +340,12 @@ export function DiagnosticMaterials({user,onBackToMaterials,tabs}:{user:string;o
     {!catalog&&!message&&<p role="status">{t('common.loading')}</p>}
     {!catalog&&message&&<button type="button" onClick={()=>{setMessage('');reload(value=>value+1);}}>{t('diagnostic.tryAgain')}</button>}
     {catalog&&<DiagnosticCatalog key={user} user={user} catalog={catalog} update={setCatalog}
-      record={record} notify={setMessage} path={path} navigate={setPath} busy={busy||trash.busy}
+      record={record} notify={setMessage} path={path} navigate={setPath} busy={busy||trash.busy||exerciseTrash.busy||folderTrash.busy}
+      importButton={importButton} hide={(kind,payload)=>(kind==='exercise'?exerciseTrash:folderTrash).move(crypto.randomUUID(),payload)}
       open={openMaterial} trash={id=>trash.move(id)}/>}
   </>;
   return <section className="pp-diagnostic pp-diagnostic-stack pp-diagnostic-materials" aria-busy={busy||undefined}>
-    {!draft?<div className="ml-title-row ml-root-title-row pp-diagnostic-library-header">
-      <div><h1>{t('navigation.materials')}</h1></div>
-      {tabs}
-      <div className="ml-actions ml-library-actions"><button type="button" className="ml-import-icon" aria-label={t('diagnostic.import')} title={t('diagnostic.import')} aria-expanded={importOpen} onClick={()=>setImportOpen(true)}><ExchangeActionIcon kind="import"/></button></div>
-    </div>:<div className="ml-topline ml-library-topline pp-diagnostic-detail-header"><div className="pp-diagnostic-heading">
+    {!draft?(!catalog?.materials.length&&<LibraryTools title={t('materials.diagnostics')} actions={importButton}/>):<div className="ml-topline ml-library-topline pp-diagnostic-detail-header"><div className="pp-diagnostic-heading">
       <h1 title={draft.package.test.title.trim()}>{draft.package.test.title.trim()}</h1>
       <nav className="pp-diagnostic-breadcrumbs" aria-label={t('materials.breadcrumbs')}>
         {onBackToMaterials?<button type="button" disabled={busy} onClick={onBackToMaterials}>{t('navigation.materials')}</button>:<span>{t('navigation.materials')}</span>}
@@ -350,7 +354,7 @@ export function DiagnosticMaterials({user,onBackToMaterials,tabs}:{user:string;o
       </nav>
     </div>{tabs}</div>}
     {message&&<p role="status">{message}</p>}
-    {trash.notice}
+    {trash.notice}{exerciseTrash.notice}{folderTrash.notice}
     {body}
   </section>;
 }

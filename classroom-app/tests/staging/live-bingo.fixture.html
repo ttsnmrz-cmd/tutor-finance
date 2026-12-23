@@ -112,7 +112,7 @@ if(role){
   await finish(await call());
   click(teacher,'.mb-fillers-toggle');
   const picker=await until(()=>find(teacher,'.mb-filler-picker'),'Fillers picker missing');
-  picker.value='bingo';picker.dispatchEvent(new teacher.contentWindow.Event('change',{bubbles:true}));
+  picker.click();click(teacher,'.mb-filler-menu:popover-open [data-type="bingo"]');
   await start();
   // Filler draws from a larger pool than a card. Draw until one of its cells appears.
   let word=await call();

@@ -1,3 +1,4 @@
+import {isPicture} from './vocabularyModel';
 import {useEffect,useLayoutEffect,useRef,useState} from 'react';
 import {emojiCatalog} from './emojiCatalog';
 import {t,useLanguage} from '../i18n';
@@ -13,7 +14,7 @@ function PictureThumbnail({src,size=32,reportError=false}:{src:string;size?:numb
  const [failed,setFailed]=useState(false);
  return failed?<span role={reportError?'alert':undefined} title={t('media.accessError')} style={{fontSize:reportError?13:24}}>⚠ {reportError?t('media.accessError'):''}</span>:<img src={src} alt="" referrerPolicy="no-referrer" onError={()=>setFailed(true)} style={{width:size,height:size,objectFit:'contain',verticalAlign:'middle',flexShrink:0}}/>;
 }
-const isImage=(v:string)=>/^https:\/\//i.test(v.trim());
+const isImage=(v:string)=>isPicture(v.trim());
 const emojiGlyph=(v:string)=><span style={{fontSize:28,lineHeight:1.2,display:'inline-block'}}>{v}</span>;
 export function EmojiPicker({word,value,onChange}:{word:string;value:string;onChange:(value:string)=>void}){
  const lang=useLanguage();

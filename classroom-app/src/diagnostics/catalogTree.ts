@@ -24,14 +24,16 @@ export function insertAt(ids:string[],id:string,target?:string,after=false){
 }
 
 export function catalogTree(catalog:Catalog,language:string,layout:Layout){
- const materials=catalog.materials.filter(m=>m.language.toLowerCase()===language);
+ const hidden=new Set(catalog.hidden);
+ const materials=catalog.materials.filter(m=>!hidden.has(m.id)&&m.language.toLowerCase()===language);
  const custom=new Set(materials.filter(m=>m.catalogId===selectionPrefix+m.id).map(m=>m.id));
- const bank=materials.filter(m=>!custom.has(m.id));
+ const bank=materials.filter(m=>!custom.has(m.id)).map(m=>({...m,
+  exercises:m.exercises.filter(e=>!hidden.has(JSON.stringify([m.id,m.catalogId,e.id]))) }));
  const {rows,tags}=catalogIndex(bank,language);
- const nodes=catalog.nodes.filter(n=>n.language===language);
+ const nodes=catalog.nodes.filter(n=>n.language===language&&!hidden.has(n.id));
  const folders=new Map<string,Folder>();
  function add(id:string,parent:string,title='',branch?:Branch){
-  folders.set(id,{id,parent,title,branch});
+  if(!hidden.has(id))folders.set(id,{id,parent,title,branch});
  }
  add('tests','');add('exercises','');add('custom','tests');
  for(const id of [...aspects,'loose'])add(id,'exercises');
@@ -45,6 +47,7 @@ export function catalogTree(catalog:Catalog,language:string,layout:Layout){
   }
   return chain;
  }
+ for(const f of folders.values())if(f.parent&&!folders.has(f.parent))f.parent=f.branch?.aspect??'tests';
  const root=(id:string)=>trail(id)[0]?.id;
  for(const f of folders.values()){
   const parent=layout.parents[f.id];

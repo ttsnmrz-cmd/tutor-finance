@@ -37,49 +37,34 @@ try{
  mount();check(host.querySelector('.ml-loading-skeleton')&&!host.querySelector('.ml-empty'),'initial loading showed empty folder');await waitFor(()=>names()==='Third,Second,First','initial newest number first');check(!host.querySelector('.ml-loading-skeleton'),'loading skeleton did not disappear');check(metadataReads>0&&bodyReads===0&&versionReads===0,'library loaded complete plans or published versions');check(sectionReads===2&&!host.querySelector('.ml-empty'),'transient section failure did not recover automatically');
  let deniedReads=0;try{await retryLibraryRead(async()=>{deniedReads++;throw Object.assign(Error('Forbidden'),{status:403});},()=>true);throw Error('permission failure swallowed');}catch(e){check(e.message==='Forbidden'&&deniedReads===1,'permission failure retried');}
  let cancelledReads=0;try{await retryLibraryRead(async()=>{cancelledReads++;return true;},()=>false);throw Error('cancelled read ran');}catch(e){check(cancelledReads===0,'cancelled read retried');}
- check(!host.querySelector('.ml-breadcrumbs'),'duplicate root breadcrumb still visible');check(host.querySelector('.ml-root-title-row h1')?.textContent.trim()==='Materials','root heading missing');check(!host.querySelector('.ml-title-row h1 svg'),'decorative heading icon remains');
- const rootTabs=[...host.querySelectorAll('.ml-root-title-row>.ml-library-tabs>button')];
- check(rootTabs.map(tab=>tab.textContent.trim()).join('|')==='Lessons|Vocabulary Sets|Fillers|Recently edited|Diagnostic tests','root library controls missing');
+ const sectionTab=id=>host.querySelector('[data-node="'+id+'"]>.ul-link');
+ const ensureTools=()=>{if(!host.querySelector('#ml-search-filters'))flushSync(()=>host.querySelector('.ml-search-filter-toggle').click());};
+ const ensureSearch=()=>{if(!host.querySelector('.ul-search input'))flushSync(()=>host.querySelector('.ul-search-toggle').click());};
+ check(!host.querySelector('.ml-library-tabs,.ml-controls,.ul-search,.ul-panel'),'tools must start collapsed');
+ check(['lessons','recent','vocabulary','fillers','diagnostics'].every(sectionTab),'tree sections missing');
+ const checkImport=()=>check(getComputedStyle(host.querySelector('.ul-tools .ml-import-icon')).backgroundImage.includes('linear-gradient'),'missing rainbow import border');
+ checkImport();
  check(diagnosticReads===0,'Lessons loaded diagnostic data');
- rootTabs.at(-1).click();
+ sectionTab('diagnostics').click();
  await waitFor(()=>host.querySelector('.pp-diagnostic')?.textContent.includes('No diagnostic tests yet'),'diagnostics did not open');
  check(diagnosticReads===1,'Opening diagnostics should fetch its catalog once');
- check(host.querySelector('.pp-diagnostic-library-header h1')?.textContent.trim()==='Materials','diagnostic root heading missing');
- check(host.querySelector('.pp-diagnostic-library-header>.ml-library-tabs')&&host.querySelector('.pp-diagnostic-library-header .ml-import-icon'),'diagnostic header controls not shared');
- host.querySelector('.pp-diagnostic-library-header .ml-library-tabs button').click();
+ check(host.querySelector('.pp-diagnostic .ul-tools .ml-import-icon'),'diagnostic import missing');
+ checkImport();
+ sectionTab('lessons').click();
  await waitFor(()=>names()==='Third,Second,First','return from diagnostics lost the lessons list');
- setLanguage('ru');await waitFor(()=>host.querySelector('.ml-root-title-row h1')?.textContent.trim()==='Материалы','Russian root title');
- const workspace=host.querySelector('.ml-workspace'),header=host.querySelector('.ml-root-title-row'),heading=header.querySelector('h1'),oldStyle=workspace.getAttribute('style');
+ const workspace=host.querySelector('.ml-workspace'),header=host.querySelector('.ul-tools'),heading=header.querySelector('h1'),oldStyle=workspace.getAttribute('style');
+ setLanguage('ru');await waitFor(()=>heading.textContent==='Уроки','Russian root title');
  for(const width of [320,620,780,900,1100]){
   workspace.style.setProperty('width',width+'px','important');workspace.style.setProperty('max-width','none','important');workspace.style.setProperty('box-sizing','border-box','important');
   await sleep(30);
-  const titleRange=document.createRange();titleRange.selectNodeContents(heading);
-  const rects=[...titleRange.getClientRects()].filter(r=>r.width>0);
-  check(rects.length===1,'Russian materials title wraps at '+width);
-  const row=header.getBoundingClientRect();
-  for(const control of header.querySelectorAll('.ml-library-tabs>button,.ml-library-actions>button')){
-   if(!control.getClientRects().length)continue;
-   const rect=control.getBoundingClientRect();
-   check(rect.right<=row.right+2&&rect.left>=row.left-2,'header control overflows at '+width);
-  }
-  const toggle=header.querySelector('.ml-mobile-library-tools'),visible=el=>!!el.getClientRects().length;
-  if(width===320){
-   check(visible(toggle)&&!visible(header.querySelector('.ml-library-tabs'))&&!visible(workspace.querySelector('.ml-controls')),'mobile secondary tools not collapsed');
-   check(!visible(header.querySelector('.ml-new-folder-icon')),'new folder still in primary row');
-   const primary=[heading,header.querySelector('.ml-new-material-icon'),header.querySelector('.ml-import-icon'),toggle];
-   const bounds=primary.map(el=>el.getBoundingClientRect());
-   for(let i=1;i<bounds.length;i++)check(bounds[i-1].right<=bounds[i].left+1&&Math.abs((bounds[i].top+bounds[i].bottom-bounds[0].top-bounds[0].bottom)/2)<=4,'mobile primary controls overlap or wrap');
-   check(!visible(workspace.querySelector('[data-material-kind="material"] time'))&&!visible(workspace.querySelector('[data-material-kind="material"] .ml-status')),'mobile metadata still visible');
-   check(visible(workspace.querySelector('[data-material-kind="material"] strong'))&&visible(workspace.querySelector('[data-material-kind="material"] .ml-dots')),'mobile title or row actions lost');
-   flushSync(()=>toggle.click());check(toggle.getAttribute('aria-expanded')==='true'&&visible(workspace.querySelector('.ml-controls'))&&visible(header.querySelector('.ml-library-tabs'))&&visible(header.querySelector('.ml-new-folder-icon')),'mobile tools not revealed');
-   document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));await waitFor(()=>toggle.getAttribute('aria-expanded')==='false','Escape did not close mobile tools');
-  }else{
-   check(!visible(toggle)&&visible(header.querySelector('.ml-library-tabs'))&&visible(workspace.querySelector('.ml-controls')),'desktop controls changed');
-   if(width<=900)check(header.querySelector('.ml-library-tabs').getBoundingClientRect().top>=heading.getBoundingClientRect().bottom,'tabs must move below title at '+width);
-  }
+  check(header.scrollWidth<=header.clientWidth+1,'toolbar overflow '+width);
+  check(header.querySelectorAll('.ul-actions button').length===5,'compact commands missing');
+  if(width>=620)check(Math.abs(heading.getBoundingClientRect().top-header.querySelector('.ul-actions').getBoundingClientRect().top)<36,'actions wrapped '+width);
+  ensureSearch();check(document.activeElement===header.querySelector('input'),'search focus');
+  flushSync(()=>header.querySelector('.ul-search-toggle').click());
  }
  if(oldStyle===null)workspace.removeAttribute('style');else workspace.setAttribute('style',oldStyle);
- setLanguage('en');await waitFor(()=>host.querySelector('.ml-root-title-row h1')?.textContent.trim()==='Materials','English root title');
+ setLanguage('en');await waitFor(()=>heading.textContent==='Lessons','English root title');
  check(numbers()==='3.,2.,1.','permanent sort numbers');check(!host.querySelector('.ml-material-number,.ml-material-grip'),'old visible number or grip');
  const first=host.querySelector('[data-material-row="a"]');
  check(first.querySelector('.ml-level-badge')?.textContent==='B1','level badge missing');
@@ -87,7 +72,7 @@ try{
  check(!first.querySelector('.ml-search-matches'),'unfiltered tags marked as matches');
  check(first.querySelectorAll('.ml-material-tag[data-category="grammar"]').length===2,'grammar tags lack category');
  check(!first.querySelector('.ml-material-details').textContent.includes('60 min'),'duration visible in lesson list');
- const sort=()=>host.querySelector('select[aria-label="Sort materials"]');
+ const sort=()=>{ensureTools();return host.querySelector('select[aria-label="Sort materials"]')};
  check(sort().value==='number-desc','default descending');
  const changeSort=value=>{sort().value=value;sort().dispatchEvent(new Event('change',{bubbles:true}));};
  changeSort('number-asc');await waitFor(()=>names()==='First,Second,Third','ascending number sort');
@@ -98,11 +83,13 @@ try{
  reopen();await waitFor(()=>names()==='First,Second,Third,Fourth','new lesson not appended');
  changeSort('number-desc');await waitFor(()=>names()==='Fourth,Third,Second,First','descending new lesson');
  check(numbers()==='4.,3.,2.,1.','permanent numbers after descending sort');
+ ensureSearch();
  const search=host.querySelector('input[aria-label="Search materials"]');
  Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(search,'Second');search.dispatchEvent(new InputEvent('input',{bubbles:true}));
  await waitFor(()=>names()==='Second','filter material');check(numbers()==='2.','search renumbered material');
  reopen();await waitFor(()=>names()==='Fourth,Third,Second,First','reopen retains sort');
  const pointerDrag=async(panel,target,type='mouse',after=false)=>{
+  if(host.querySelector('.ul-panel'))flushSync(()=>host.querySelector('.ml-search-filter-toggle').click());
   target.scrollIntoView({block:'center'});
   const start=panel.getBoundingClientRect(),end=target.getBoundingClientRect(),grid=target.parentElement.classList.contains('ml-grid');
   const sx=start.left+Math.min(30,start.width/2),sy=start.top+start.height/2;
@@ -141,7 +128,7 @@ try{
 
  const folderGrip=host.querySelector('[data-material-row="folder2"]'),folderTarget=host.querySelector('[data-material-row="folder"]');
  await pointerDrag(folderGrip,folderTarget);
- const folderFirst=()=>host.querySelector('.ml-item-open')?.title==='Second folder';
+ const folderFirst=()=>host.querySelector('.ml-item-open')?.dataset.title==='Second folder';
  await waitFor(folderFirst,'folder reorder');
  reopen();await waitFor(folderFirst,'folder order after reload');
  changeSort('name');await waitFor(()=>sort().value==='name','name sort selected');check(folderFirst(),'manual folder order lost in name sort');
@@ -153,8 +140,9 @@ try{
  const firstFolder=host.querySelector('[data-material-row="folder2"]'),touch=(type,y)=>{const t=new Touch({identifier:3,target:firstFolder,clientX:40,clientY:y});return new TouchEvent(type,{bubbles:true,cancelable:true,touches:type==='touchend'?[]:[t],changedTouches:[t]});};
  firstFolder.dispatchEvent(touch('touchstart',30));const swipe=touch('touchmove',60);firstFolder.dispatchEvent(swipe);await sleep(420);check(!swipe.defaultPrevented&&!firstFolder.dataset.materialDragging,'ordinary swipe captured by reorder');firstFolder.dispatchEvent(touch('touchend',60));
  firstFolder.querySelector('.ml-item-open').dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowDown',altKey:true,bubbles:true,cancelable:true}));await waitFor(()=>!folderFirst(),'keyboard reorder down');firstFolder.querySelector('.ml-item-open').dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowUp',altKey:true,bubbles:true,cancelable:true}));await waitFor(folderFirst,'keyboard reorder up');
- host.querySelector('.ml-item-open[title="Folder"]').click();await waitFor(()=>names()==='Folder lesson','folder navigation');check(numbers()==='1.','folder numbering');
- check(host.querySelector('.ml-breadcrumbs')?.textContent.includes('Materials')&&host.querySelector('.ml-breadcrumbs')?.textContent.includes('Folder'),'folder breadcrumbs lost');
+ host.querySelector('.ml-item-open[data-title="Folder"]').click();await waitFor(()=>names()==='Folder lesson','folder navigation');check(numbers()==='1.','folder numbering');
+ check(host.querySelector('.ml-breadcrumbs')?.textContent.includes('Materials')&&host.querySelector('.ul-title h1')?.textContent==='Folder','folder breadcrumbs lost');
+ ensureSearch();
  const setQuery=value=>{const input=host.querySelector('input[aria-label="Search materials"]');Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(input,value);input.dispatchEvent(new InputEvent('input',{bubbles:true}));};
  const choose=(label,value)=>{const select=host.querySelector('#ml-search-filters select[aria-label="'+label+'"]');select.value=value;select.dispatchEvent(new Event('change',{bubbles:true}));};
  setQuery('tRaNsPoRt');await waitFor(()=>names().includes('Folder lesson')&&names().includes('Nested lesson'),'global tag search missing nested lessons');
@@ -167,7 +155,7 @@ try{
  check(vocabTag&&topicTag&&getComputedStyle(vocabTag).backgroundColor!==getComputedStyle(topicTag).backgroundColor,'category colors missing');
  check(host.querySelectorAll('[data-material-row="f2"] .ml-material-tag[data-category="grammar"]').length===1&&host.querySelectorAll('[data-material-row="f2"] .ml-material-tag[data-category="topic"]').length===2,'duplicate label across categories was lost');
  check([...host.querySelectorAll('.ml-search-path')].some(e=>e.textContent==='Folder / Nested'),'folder path missing');
- check(!host.querySelector('[data-material-reorderable=true]'),'search permits reordering');
+ check(!host.querySelector('.ml-items [data-material-reorderable=true]'),'search permits reordering');
  check([...host.querySelectorAll('#ml-search-tags option')].some(o=>o.value==='Transport'),'tag suggestion missing');
  host.querySelector('.ml-search-filter-toggle').click();await waitFor(()=>host.querySelector('#ml-search-filters'),'filters did not open');
  choose('Search in','vocabulary');await waitFor(()=>names()==='Folder lesson','field filter mismatch');
@@ -186,10 +174,10 @@ try{
  const reset=host.querySelector('.ml-search-reset');const filterPanel=reset.parentElement;check(filterPanel.querySelectorAll('select').length===5&&!filterPanel.querySelector('select[aria-label="Duration"]'),'duration filter still present');check(reset===filterPanel.lastElementChild&&reset.querySelector('svg')&&reset.textContent.trim()===''&&reset.getAttribute('aria-label')==='Reset filters','reset must be an accessible trailing icon');if(filterPanel.clientWidth>=750){const status=filterPanel.querySelector('select[aria-label="Status"]');check(Math.abs(reset.getBoundingClientRect().bottom-status.getBoundingClientRect().bottom)<=2,'reset uses an extra row');}reset.click();await waitFor(()=>names().includes('First'),'reset filters');check(reset.disabled,'reset should be disabled with default filters');
  setQuery('');await waitFor(()=>names()==='Folder lesson','clearing query should restore folder browsing');
  choose('Status','ready');await waitFor(()=>names()==='Folder lesson','metadata-only filter');
- check(!host.querySelector('[data-material-reorderable=true]'),'metadata filter permits reordering');
+ check(!host.querySelector('.ml-items [data-material-reorderable=true]'),'metadata filter permits reordering');
  choose('Student age group','Kids');await waitFor(()=>names()==='','age/status combined filter not applied');
  choose('Student age group','Adults');await waitFor(()=>names()==='Folder lesson','age/status combined filter');
- host.querySelector('.ml-search-summary button').click();await waitFor(()=>names()==='Folder lesson'&&host.querySelector('[data-material-reorderable=true]')&&!host.querySelector('#ml-search-filters')&&!host.querySelector('.ml-search-summary'),'close search did not restore ordinary browsing');
+ host.querySelector('.ul-reset').click();await waitFor(()=>names()==='Folder lesson'&&host.querySelector('.ml-items [data-material-reorderable=true]'),'reset did not restore ordinary browsing');
  check(host.querySelector('[data-material-row="f1"] .ml-level-badge')?.textContent==='B2','level badge lost after closing search');
  check(host.querySelectorAll('[data-material-row="f1"] .ml-material-tag').length===2,'tags lost after closing search');
  // Cards have their own header, full-width tags and a stable metadata footer.
@@ -206,16 +194,25 @@ try{
  check(card.querySelector('[data-category="vocabulary"]')&&card.querySelector('[data-category="topic"]')&&!card.querySelector('[data-category="grammar"]'),'card tag categories missing');
  host.querySelector('button[aria-label="List view"]').click();
  await waitFor(()=>host.querySelector('.ml-list-head')&&!host.querySelector('.ml-grid'),'list view did not restore headings');
- // Navigation belongs in the breadcrumb row, not a separate external toolbar.
- const tabs=()=>host.querySelector('.ml-library-tabs');
- const sectionTab=label=>[...tabs().children].find(button=>button.textContent.trim()===label);
- const checkTabs=()=>{check(['Lessons','Vocabulary Sets','Fillers','Recently edited','Diagnostic tests'].every(sectionTab),'library sections missing');check(tabs().parentElement.classList.contains('ml-library-topline')&&tabs().parentElement.querySelector('.ml-breadcrumbs'),'library tabs are not beside breadcrumbs');check(tabs().closest('.ml-workspace'),'library tabs are outside workspace');check([...tabs().children].filter(b=>b.getAttribute('aria-pressed')==='true').length===1,'active library section missing');};
- checkTabs();
- const actions=host.querySelector('.ml-library-actions'),actionButtons=[...actions.querySelectorAll(':scope>button:not(.ml-mobile-library-tools)')];
+ flushSync(()=>host.querySelector('.ml-search-filter-toggle').click());
+ const actions=host.querySelector('.ul-actions'),actionButtons=[...actions.querySelectorAll(':scope>button:not(.ul-search-toggle)')];
  check(actionButtons.length===3&&actionButtons.every(b=>b.querySelector('svg')&&b.getAttribute('aria-label')===b.title&&b.textContent.trim()===''),'library actions must be accessible icon buttons');
  for(const button of actionButtons.slice(0,2)){button.click();await waitFor(()=>host.querySelector('dialog.ml-dialog[open]'),'create dialog did not open: '+button.title);check(host.querySelector('#ml-dialog-heading').textContent===button.title,'wrong create dialog');const close=host.querySelector('dialog.ml-dialog .ml-dialog-actions button[type=button]');check(close&&close.textContent.trim()==='Cancel','missing bottom Cancel action');close.click();await waitFor(()=>!host.querySelector('dialog.ml-dialog'),'create dialog did not close');}
- sectionTab('Recently edited').click();await waitFor(()=>host.querySelector('.ml-recent'),'recent materials did not open');checkTabs();
- sectionTab('Lessons').click();await waitFor(()=>names()==='Folder lesson','switching library tabs lost folder');checkTabs();
+ sectionTab('recent').click();await waitFor(()=>host.querySelector('.ml-recent'),'recent materials did not open');
+ sectionTab('lessons').click();await waitFor(()=>names()==='Folder lesson','switching library tabs lost folder');
+ const treeToggle=()=>host.querySelector('.ul-tree-heading button');
+ if(!host.querySelector('.ul-show'))flushSync(()=>treeToggle().click());
+ check(treeToggle().getAttribute('aria-expanded')==='false','collapse control unavailable');
+ check(['recent','lessons','vocabulary','fillers','diagnostics'].every(id=>sectionTab(id).offsetWidth>0&&sectionTab(id).getAttribute('aria-label')),'collapsed section missing');
+ check(!host.querySelector('.ul-content .ul-show'),'tree control overlaps workspace');
+ sectionTab('vocabulary').dispatchEvent(new PointerEvent('pointerover',{bubbles:true,pointerType:'mouse'}));
+ await waitFor(()=>host.querySelector('.ul-tip:popover-open')?.textContent===sectionTab('vocabulary').getAttribute('aria-label'),'full section tooltip missing');
+ window.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape'}));
+ await waitFor(()=>!host.querySelector('.ul-tip'),'tooltip stayed open after Escape');
+ reopen();await waitFor(()=>names()==='Folder lesson','collapsed tree lost folder');
+ check(host.querySelector('.ul-show')===treeToggle(),'collapsed tree state not restored');
+ flushSync(()=>treeToggle().click());
+ check(treeToggle().getAttribute('aria-expanded')==='true'&&host.querySelector('.ul-tree-heading h2').offsetWidth>0,'could not reopen tree');
  document.querySelector('#result').textContent='PASS permanent material numbers, manual drag, folder isolation, global and subtree tag search, filters, suggestions, matching tags, card layout and compact library header';
 }catch(e){document.querySelector('#result').textContent='FAIL '+e.message+' | '+String(e.stack||'').replace(/\s+/g,' ')}
 </script></html>

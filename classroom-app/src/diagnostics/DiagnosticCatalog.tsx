@@ -1,8 +1,10 @@
-import {DiagnosticDropdown} from './DiagnosticDropdown';
-import {type DragEvent,type ReactNode,useMemo,useState} from 'react';
+import {type DragEvent,type ReactNode,useContext,useEffect,useMemo,useState} from 'react';
 import {t} from '../i18n';
 import {supabase} from '../supabase';
-import {FolderIcon} from '../materials/FolderIcon';
+import {createPortal} from 'react-dom';
+import {LibraryNode,LibraryContext} from '../materials/LibraryTree';
+import {LibraryTools,titleOnOverflow,ToolIcon,ItemMenu,confirmFolder} from '../materials/LibraryTools';
+import type {TrashPayload} from '../materials/trash';
 import {aspects,type Branch,type Catalog} from './catalog';
 import {catalogTree,emptyLayout,insertAt,type Folder,type Layout,type Row} from './catalogTree';
 import type {SavedDiagnostic} from './teacherApi';
@@ -22,6 +24,7 @@ const names=()=>({
  loose:t('diagnostic.catalog.loose')
 });
 type Props={
+ importButton:ReactNode;hide:(kind:'exercise'|'diagnostic_folder',payload:TrashPayload)=>void;
  user:string;catalog:Catalog;update:(value:Catalog)=>void;record:(value:SavedDiagnostic)=>void;
  notify:(message:string)=>void;path:CatalogPath;navigate:(value:CatalogPath)=>void;
  open:(material:string,exercise?:string)=>void;busy:boolean;trash:(id:string)=>void;
@@ -32,7 +35,7 @@ export function DiagnosticCatalog(props:Props){
  return language?<Library {...props} key={language} language={language} languages={languages}/>:<p>{t('diagnostic.empty')}</p>;
 }
 
-function Library({catalog,user,update,language,languages,path,navigate,busy,open,trash,notify,record}:Props&{language:string;languages:string[]}){
+function Library({catalog,user,importButton,hide,update,language,languages,path,navigate,busy,open,trash,notify,record}:Props&{language:string;languages:string[]}){
  const key='diagnostics.layout.v1:'+user+':'+language;
  const [layout,setLayout]=useState<Layout>(()=>{try{return JSON.parse(localStorage.getItem(key)??'null')??emptyLayout;}catch{return emptyLayout;}});
  const [edit,setEdit]=useState<Branch>();
@@ -41,9 +44,11 @@ function Library({catalog,user,update,language,languages,path,navigate,busy,open
  const [query,search]=useState('');
  const [selection,select]=useState<Row[]>();
  const [review,setReview]=useState(false);
- const [collapsed,collapse]=useState<string[]>([]);
+ const context=useContext(LibraryContext);
+ const [byName,sortByName]=useState(false);
+ const [cards,showCards]=useState(false);
  const [drag,setDrag]=useState<{id:string;folder:boolean;root:string}>();
- const [hover,setHover]=useState('');
+ const [hover,setHover]=useState<{id:string;zone:string}>();
  const {folders,children,trail,root,items,rows,tags}=useMemo(()=>catalogTree(catalog,language,layout),[catalog,language,layout]);
  const current=folders.get(path.id)??folders.get('tests')!;
  const tests=root(current.id)==='tests';
@@ -51,10 +56,12 @@ function Library({catalog,user,update,language,languages,path,navigate,busy,open
  const label=(f:Folder)=>layout.names?.[f.id]||f.title||labels[f.id as keyof typeof labels];
  const selected=new Set(selection?.map(r=>r.id));
  const matches=items(current.id).filter(r=>[r.title,r.source,r.search].join(' ').toLowerCase().includes(query.trim().toLowerCase()));
+ if(byName)matches.sort((a,b)=>a.title.localeCompare(b.title));
+ const treeId=(id:string)=>'diagnostics:'+language+':'+id;
  function go(id:string){
   notify('');
   navigate({language,id});search('');setError('');
-  collapse(old=>old.filter(k=>!trail(id).some(f=>f.id===k)));
+  context?.reveal(['diagnostics','diagnostics:'+language,...trail(id).map(f=>treeId(f.id))]);
  }
  function persist(next:Layout){
   try{localStorage.setItem(key,JSON.stringify(next));setLayout(next);return true;}
@@ -100,57 +107,102 @@ function Library({catalog,user,update,language,languages,path,navigate,busy,open
    const zone=folder?(!drag.folder||!folders.get(id)?.parent||ratio>.25&&ratio<.75?'in':ratio<.5?'before':'after'):ratio<.5?'before':'after';
    const parent=folder?(zone==='in'?id:folders.get(id)!.parent):current.id;
    if(drag.folder&&trail(parent).some(f=>f.id===drag.id))return;
+   // Built-in categories cannot become descendants of a removable folder.
+   if(drag.folder&&!folders.get(drag.id)?.branch&&!layout.folders[drag.id]&&(folders.get(parent)?.branch||layout.folders[parent]))return;
    e.preventDefault();
    return {zone,parent};
   }
   return {
-   draggable:catalog.editable&&!selection&&!busy&&(!folder||!!folders.get(id)?.parent),
+   draggable:catalog.editable&&!selection&&!busy&&!edit&&(folder||!byName)&&(!folder||!!folders.get(id)?.parent),
    onDragStart:(e:DragEvent)=>{e.dataTransfer.setData('text/plain',id);e.dataTransfer.effectAllowed='move';setDrag({id,folder,root:section});},
-   onDragEnd:()=>{setDrag(undefined);setHover('');},
-   onDragOver:(e:DragEvent)=>{const hit=target(e);setHover(hit?id+hit.zone:'');},
-   onDragLeave:(e:DragEvent)=>{if(!e.currentTarget.contains(e.relatedTarget as Node|null))setHover('');},
-   'data-drop':drag&&hover.startsWith(id)?hover.slice(id.length):undefined,
+   onDragEnd:()=>{setDrag(undefined);setHover(undefined);},
+   onDragOver:(e:DragEvent)=>{const hit=target(e);setHover(hit?{id,zone:hit.zone}:undefined);},
+   onDragLeave:(e:DragEvent)=>{if(!e.currentTarget.contains(e.relatedTarget as Node|null))setHover(undefined);},
+   'data-drop':drag&&hover?.id===id?hover.zone:undefined,
    onDrop:(e:DragEvent)=>{
-    const hit=target(e);setHover('');setDrag(undefined);
+    const hit=target(e);setHover(undefined);setDrag(undefined);
     if(!hit||!drag)return;
     const {parent,zone}=hit;
     const group=drag.folder?children(parent):items(parent);
     const orderKey=drag.folder?'folders:'+parent:parent;
     const order=insertAt(group.map(r=>r.id),drag.id,zone==='in'?undefined:id,zone==='after');
     persist({...layout,parents:folder?{...layout.parents,[drag.id]:parent}:layout.parents,order:{...layout.order,[orderKey]:order}});
-    collapse(old=>old.filter(k=>k!==parent));
+    context?.reveal([treeId(parent)]);
    }
   };
  }
+ async function removeFolder(f:Folder){
+  const nested=[f.id];
+  for(const id of nested)nested.push(...children(id).map(child=>child.id));
+  const keys=[...nested.filter(id=>folders.get(id)?.branch||layout.folders[id]),...items(f.id).map(r=>r.id)];
+  if(await confirmFolder(label(f),keys.length>1))hide('diagnostic_folder',{title:label(f),language,keys});
+ }
+ function controls(f:Folder){
+  if(!catalog.editable||selection||!f.parent||edit)return null;
+  return <>
+   <button disabled={busy} onClick={()=>{go(f.id);setEdit(f.branch??{id:f.id,language,title:label(f),aspect:'grammar',parent:null,revision:1,tags:[],exercises:[]});}}>
+    {f.branch?t('diagnostic.catalog.edit'):t('materials.renameFolder')}
+   </button>
+   {(f.branch||layout.folders[f.id])&&<button className="ml-trash-danger" disabled={busy} onClick={()=>removeFolder(f)}>{t('trash.move')}</button>}
+  </>;
+ }
  function tree(f:Folder):ReactNode{
-  const nested=children(f.id),expanded=!collapsed.includes(f.id);
-  return <div key={f.id}>
-   <div className="dc-node" {...dragProps(f.id,true)} aria-current={f===current?'page':undefined}>
-    {selection&&root(f.id)==='exercises'&&check(items(f.id),label(f))}
-    {nested.length?<button aria-expanded={expanded} aria-label={label(f)} onClick={()=>collapse(toggle(collapsed,f.id))}>{expanded?'⌄':'›'}</button>:<i/>}
-    <button className="dc-folder" title={label(f)} onClick={()=>go(f.id)}><FolderIcon filled={f===current||!!nested.length&&expanded}/><span>{label(f)}</span></button>
-   </div>
-   {expanded&&nested.length>0&&<div className="dc-children">{nested.map(tree)}</div>}
-  </div>;
+  const nested=children(f.id),menu=controls(f);
+  return <LibraryNode key={f.id} id={treeId(f.id)} title={label(f)} active={f===current} disabled={busy||!!edit}
+   events={dragProps(f.id,true)} select={()=>go(f.id)} menu={menu&&<ItemMenu label={t('materials.actionsFor')+' '+label(f)}>{menu}</ItemMenu>}
+   checkbox={selection&&root(f.id)==='exercises'&&check(items(f.id),label(f))}>
+   {nested.length?nested.map(tree):null}
+  </LibraryNode>;
  }
  function finish(success=false){
   select(undefined);setReview(false);
   if(success){go('custom');notify(t('diagnostic.assignedSuccess'));}
  }
+ // Open the initial language once, then honour the user's saved expansion state.
+ useEffect(()=>{
+  if(!path.language){
+   navigate({language,id:current.id});
+   context?.reveal(['diagnostics:'+language]);
+  }
+ },[language,path.language]);
+ function languageFolder(code:string){
+  const id='diagnostics:'+code;
+  const active=code===language;
+  function enter(){
+   if(!active)navigate({language:code,id:'tests'});
+   context?.reveal([id]);
+  }
+  return <LibraryNode key={code} id={id} title={languageName(code)} disabled={!!selection&&!active}
+   collapsed={!active} select={enter} expand={enter}>
+   {active&&children('').map(tree)}
+  </LibraryNode>;
+ }
  if(review&&selection)return <div className="dc-library dc-review"><Review user={user} rows={selection} change={select} record={record} finish={finish}/></div>;
+ const navigation=<fieldset disabled={busy||!!edit} className="ul-diagnostic-tree">
+  {languages.map(languageFolder)}
+ </fieldset>;
  return <>
- <div className="dc-library">
-  <fieldset disabled={busy||!!edit} className="dc-sidebar">
-   <DiagnosticDropdown label={t('diagnostic.catalog.language')} value={language} disabled={!!selection}
-    options={languages.map(l=>[l,languageName(l)])} onChange={language=>navigate({language,id:'tests'})}/>
-   {children('').map(tree)}
-  </fieldset>
+ <div className={context?'dc-library dc-unified':'dc-library'}>
+  {context?context.slot&&createPortal(navigation,context.slot):navigation}
   <div className="dc-main">
-   <nav className="pp-diagnostic-breadcrumbs dc-path" aria-label={t('materials.breadcrumbs')}>
-    <span>{languageName(language)}</span>
-    {trail(current.id).map(f=><span key={f.id}><i aria-hidden="true">›</i>
-     {f===current?<strong aria-current="page">{label(f)}</strong>:<button disabled={busy||!!edit} onClick={()=>go(f.id)}>{label(f)}</button>}</span>)}
-   </nav>
+   <LibraryTools title={label(current)} count={matches.length} search={query} onSearch={search}
+    trail={<nav className="pp-diagnostic-breadcrumbs dc-path" aria-label={t('materials.breadcrumbs')}>
+     <span>{languageName(language)}</span>
+     {trail(current.id).slice(0,-1).map(f=><span key={f.id}><i aria-hidden="true">›</i>
+      <button disabled={busy||!!edit} onClick={()=>go(f.id)}>{label(f)}</button></span>)}
+    </nav>}
+    actions={!edit&&catalog.editable&&!selection&&<>
+     <button className="dc-primary" disabled={busy} onClick={()=>{select([]);if(tests)go('exercises');}}>{t('diagnostic.assign')}</button>
+     <button className="ml-new-folder-icon" disabled={busy} title={t('materials.newFolder')} aria-label={t('materials.newFolder')} onClick={add}><ToolIcon kind="folder"/></button>
+     {importButton}
+    </>}
+    active={byName||cards}
+    options={<>
+     <label>{t('materials.sort')}<select value={byName?'name':'manual'} onChange={e=>sortByName(e.target.value==='name')}>
+      <option value="manual">{t('materials.manualOrder')}</option><option value="name">{t('materials.byTitle')}</option>
+     </select></label>
+     <button onClick={()=>showCards(!cards)}>{cards?t('materials.listView'):t('materials.cardView')}</button>
+    </>} menu={controls(current)}/>
    {error&&<p role="alert">{error}</p>}
    {edit?<form onSubmit={e=>{e.preventDefault();if(edit.title.trim()&&!saving)void save(edit);}}>
     <fieldset disabled={saving}>
@@ -171,27 +223,18 @@ function Library({catalog,user,update,language,languages,path,navigate,busy,open
       <button type="button" onClick={()=>{setEdit(undefined);setError('');}}>{t('common.cancel')}</button></div>
     </fieldset>
    </form>:<>
-    <div className="dc-tools">
-     <strong>{selection&&!tests&&check(items(current.id),label(current))} {tests?labels.tests:labels.exercises} · {matches.length}</strong>
-     <input type="search" aria-label={t('diagnostic.catalog.search')} placeholder={t('diagnostic.catalog.search')} value={query} onChange={e=>search(e.target.value)}/>
-     {catalog.editable&&!selection&&<button className="dc-primary" disabled={busy} onClick={()=>{select([]);if(tests)go('exercises');}}>{t('diagnostic.assign')}</button>}
-    </div>
-    {catalog.editable&&!selection&&<div className="dc-tools">
-     <button disabled={busy} onClick={add}>＋ {t('materials.newFolder')}</button>
-     {current.branch&&<button disabled={busy} onClick={()=>setEdit(current.branch)}>{t('diagnostic.catalog.edit')}</button>}
-     {!current.branch&&current.parent&&<button disabled={busy} onClick={()=>setEdit({id:current.id,language,title:label(current),aspect:'grammar',parent:null,revision:1,tags:[],exercises:[]})}>{t('materials.renameFolder')}</button>}
-    </div>}
+    {selection&&!tests&&<label>{check(items(current.id),label(current))} {label(current)}</label>}
     {!matches.length&&<p>{t(query?'diagnostic.catalog.none':tests?'diagnostic.empty':'diagnostic.catalog.empty')}</p>}
-    <div className="dc-list">{matches.map(r=><div className="dc-line" key={r.id} {...dragProps(r.id,false)}>
+    <div className={cards?"dc-list ul-cards":"dc-list"}>{matches.map(r=><div className="dc-line" key={r.id} {...dragProps(r.id,false)}>
      {selection&&r.exercise&&check([r],r.title)}
-     <button className="dc-row" disabled={busy||!!selection&&tests} title={[r.title,r.source].filter(Boolean).join(' · ')}
+     <button className="dc-row" disabled={busy||!!selection&&tests}
       onClick={()=>selection?select(selected.has(r.id)?selection.filter(x=>x.id!==r.id):[...selection,r]):open(r.material,r.exercise)}>
       {!selection&&<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M5 2h9l5 5v15H5zM14 2v6h5M8 14l3 3 5-6"/></svg>}
-      <span>{r.title}</span>{!selection&&<i aria-hidden="true">›</i>}
+      <span onMouseEnter={titleOnOverflow}>{r.title}</span>{!selection&&<i aria-hidden="true">›</i>}
      </button>
-     {tests&&!selection&&catalog.editable&&<button className="ml-trash-danger" disabled={busy} aria-label={t('trash.move')} title={t('trash.move')} onClick={()=>trash(r.id)}>
-      <svg width="18" height="18" viewBox="0 0 24 24" stroke="currentColor" fill="none" strokeWidth="1.7" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/></svg>
-     </button>}
+     {!selection&&catalog.editable&&<ItemMenu label={t('materials.actionsFor')+' '+r.title}>
+      <button className="ml-trash-danger" disabled={busy} onClick={()=>tests?trash(r.id):hide('exercise',{language,title:r.title.slice(0,2000),keys:[r.id]})}>{t('trash.move')}</button>
+     </ItemMenu>}
     </div>)}</div>
    </>}
   </div>

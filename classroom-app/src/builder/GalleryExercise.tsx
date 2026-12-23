@@ -43,16 +43,15 @@ export function GalleryEditor({block,onChange,scope}:{block:Block;onChange:(b:Bl
  {upload&&<ImageUpload busy={busy} error={error} onFiles={files=>void add(files)} onClose={()=>{if(!busy)setUpload(false);}}/>}
  </div>;
 }
-export function ImageUpload({busy,error,onFiles,onClose,maxFiles=MAX_GALLERY_IMAGES}:{busy:boolean;error:string;onFiles:(files:File[])=>void;onClose:()=>void;maxFiles?:number}){
+export function ImageUpload({busy,error,onFiles,onClose,maxFiles=MAX_GALLERY_IMAGES,accept=Array.from(IMAGE_MIME_TYPES).join(','),hint}:{busy:boolean;error:string;onFiles:(files:File[])=>void;onClose:()=>void;maxFiles?:number;accept?:string;hint?:string}){
  const dialog=useRef<HTMLDialogElement>(null),input=useRef<HTMLInputElement>(null),[selectionError,setSelectionError]=useState('');
- const ru=document.documentElement.lang.startsWith('ru');
- function choose(files:File[]){if(busy||!files.length)return;setSelectionError('');if(files.length>maxFiles){setSelectionError(ru?`Выберите не более ${maxFiles} изображений.`:`Choose no more than ${maxFiles} images.`);return;}onFiles(files);}
+ function choose(files:File[]){if(busy||!files.length)return;setSelectionError('');if(files.length>maxFiles){setSelectionError(t('gallery.maxSelection').replace('{count}',String(maxFiles)));return;}onFiles(files);}
  useLayoutEffect(()=>{dialog.current?.showModal();},[]);
  return createPortal(<dialog ref={dialog} className="mb-dialog mb-image-upload mb-image-picker" onMouseDown={e=>e.stopPropagation()} onCancel={e=>{e.preventDefault();if(!busy)onClose();}} onDragOver={e=>e.preventDefault()} onDrop={e=>{e.preventDefault();e.stopPropagation();choose(Array.from(e.dataTransfer.files));}} onPaste={e=>{e.stopPropagation();const files=Array.from(e.clipboardData.files);if(files.length){e.preventDefault();choose(files);}}}>
- <div className="mb-image-upload-heading"><h2>{ui(maxFiles===1?'Upload image':'Add images')}</h2><button disabled={busy} aria-label={t('guide.closeLabel')} onClick={onClose}>×</button></div>
- <input ref={input} type="file" accept={Array.from(IMAGE_MIME_TYPES).join(',')} multiple={maxFiles!==1} hidden aria-label={t('gallery.chooseFiles')} disabled={busy} onChange={e=>{const files=Array.from(e.target.files||[]);e.target.value='';choose(files);}}/>
- <button type="button" className="mb-image-dropzone" disabled={busy} onClick={()=>input.current?.click()}><ImagePlaceholderIcon/><strong>{busy?t('gallery.saving'):(ru?'Выбрать файл':'Choose file')+(maxFiles!==1?(ru?'ы':'s'):'')}</strong><small>{ru?'Перетащите сюда или вставьте через Ctrl+V / ⌘V':'Drop here or paste with Ctrl+V / ⌘V'}</small></button>
- <p className="mb-help">{maxFiles===1?t('gallery.singleHint'):t('gallery.multipleHint').replace('{count}',String(maxFiles))}</p>
+ <div className="mb-image-upload-heading"><h2>{maxFiles===1?t('sets.upload'):t('gallery.addImages')}</h2><button disabled={busy} aria-label={t('guide.closeLabel')} onClick={onClose}>×</button></div>
+ <input ref={input} type="file" accept={accept} multiple={maxFiles!==1} hidden aria-label={t('gallery.chooseFiles')} disabled={busy} onChange={e=>{const files=Array.from(e.target.files||[]);e.target.value='';choose(files);}}/>
+ <button type="button" className="mb-image-dropzone" disabled={busy} onClick={()=>input.current?.click()}><ImagePlaceholderIcon/><strong>{busy?t('gallery.saving'):maxFiles===1?t('gallery.selectFile'):t('gallery.selectFiles')}</strong><small>{t('gallery.dropPaste')}</small></button>
+ <p className="mb-help">{hint??(maxFiles===1?t('gallery.singleHint'):t('gallery.multipleHint').replace('{count}',String(maxFiles)))}</p>
  {(selectionError||error)&&<p role="alert">{selectionError||error}</p>}
  </dialog>,document.body);
 }

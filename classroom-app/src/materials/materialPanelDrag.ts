@@ -6,7 +6,7 @@ const THRESHOLD=8,HOLD_MS=350;
 type PanelOptions={selector:string;exclude:string;id:(row:HTMLElement)=>string;draggingAttribute:string};
 const materialOptions:PanelOptions={
  selector:'[data-material-row][data-material-reorderable="true"]',
- exclude:'.ml-menu-wrap,input,select,textarea,a,[contenteditable=true]',
+ exclude:'.ml-menu-wrap,.ul-popup,.ul-expander,input,select,textarea,a,[contenteditable=true]',
  id:row=>row.dataset.materialRow!,
  draggingAttribute:'data-material-dragging'
 };
