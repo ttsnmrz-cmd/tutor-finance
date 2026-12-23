@@ -22,7 +22,7 @@ import '../../src/builder/preview-layout.css';
 const check=(ok,message)=>{if(!ok)throw Error(message)};
 const output=document.querySelector('#result');
 try{
- const content='profesor____, student____, po____ka, ł____ ____ą ę____. To ____! mor____ ____ning act____ty sentenc____ x____ y____';
+ const content='Jest pan profesor____, student____, po____ka, ł____ ____ą ę____. To ____! mor____ ____ning act____ty sentenc____ x____ y____';
  const items=['em','ka','ls','a','liter','ściami','jest','ning','mor','ivi','es','a','b'].map((expected,i)=>({
   prompt:expected,expected,gapSize:i===11?'long':i===12?'multiline':'short'
  }));
@@ -42,6 +42,15 @@ try{
  check(fields.length===13&&fields[12].tagName==='TEXTAREA','Explicit sizes');
  const width=fields[0].offsetWidth;
  check(width>0&&width===fields[5].offsetWidth&&width<fields[6].offsetWidth,'Equal initial widths, whole word unchanged');
+ const passage=document.querySelector('#preview .mb-typed-gap-text');
+ const stem=passage.querySelector('strong');
+ check(stem?.textContent==='profesor','Formatted stem after Exchange');
+ // Leave room on the first line for the stem and only half the field.
+ const firstLine=stem.getBoundingClientRect();
+ passage.style.width=(firstLine.right-passage.getBoundingClientRect().left+width/2)+'px';
+ const wrapped=stem.getBoundingClientRect();
+ check(wrapped.top>firstLine.top&&Math.abs(wrapped.top-fields[0].getBoundingClientRect().top)<8,'Formatted stem and gap wrap together');
+ passage.style.removeProperty('width');
  fields[0].focus();
  const type=(value,field=fields[0])=>{
   Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(field,value);
