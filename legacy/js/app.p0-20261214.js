@@ -2053,6 +2053,7 @@ async function loginWithGoogle(){
     await supabaseClient.auth.signInWithOAuth({
       provider: 'google',
       options: {
+        queryParams: { prompt: 'select_account' },
         redirectTo: review ? redirect.href : 'https://ttsnmrz-cmd.github.io/tutor-finance/'
       }
     });

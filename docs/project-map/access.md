@@ -4,6 +4,8 @@
 
 ## Точки входа и данные
 
+Кнопка «Продолжить с Google» вызывает `loginWithGoogle()` с параметром OAuth `prompt=select_account` при каждом явном входе. После выхода из ProfiProfit пользователь может выбрать прежний или другой аккаунт в Google. Выход завершает сессию Supabase, сохраняя вход в Google. При F5 `initApp()` восстанавливает действующую сессию через `getSession()` без запроса выбора аккаунта. [Регрессионный тест](../../tests/teacher-refresh.test.cjs) моделирует переход между двумя кабинетами.
+
 - Старт приложения и Auth находятся в [index.html](../../index.html), [config.js](../../legacy/js/config.js) и [app.js](../../legacy/js/app.js). [platform-access.js](../../legacy/js/platform-access.js) вызывает `get_platform_access_state`. [students.js](../../legacy/js/students.js) вызывает `issue_student_portal_token`.
 - [platform-admin.js](../../legacy/js/platform-admin.js) загружает панель и каталог через `get_platform_admin_dashboard` и версионированные RPC. Изменения аккаунта идут через `platform_admin_update_teacher`. Приглашения и уведомления регистрируются в сценариях [platform-admin-invite](../../legacy/supabase/functions/platform-admin-invite) и [notify-platform-registrations](../../legacy/supabase/functions/notify-platform-registrations).
 - См. [SQL панели](../../legacy/supabase/drafts/20261202_platform_administration.sql), [документацию каталога](../platform-admin-directory.md) и [RPC-инвентарь](../platform-administration-rpc-inventory.md) для схем и доступа. Грант исполнения RPC и проверка прав внутри функции — отдельные границы. Для scoped таблиц и тем Realtime проверяйте RLS, привязку к владельцу и отзыв доступа.
