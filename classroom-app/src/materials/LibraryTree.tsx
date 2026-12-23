@@ -35,8 +35,8 @@ export function LibraryNode({id,title,active,select,children,checkbox,menu,event
  </div>;
 }
 
-export function LibraryTree({children,visible,toggle,width,resize}:{
- children:ReactNode;visible:boolean;toggle:()=>void;width:number;resize:(width:number)=>void
+export function LibraryTree({children,footer,visible,toggle,width,resize}:{
+ children:ReactNode;footer:ReactNode;visible:boolean;toggle:()=>void;width:number;resize:(width:number)=>void
 }){
  const action=visible?t('materials.hideFolders'):t('materials.showFolders');
  const tip=useRef<HTMLSpanElement>(null);
@@ -44,7 +44,7 @@ export function LibraryTree({children,visible,toggle,width,resize}:{
  const dismiss=()=>setAnchor(null);
  function describe(target:EventTarget){
   if(visible||!(target instanceof Element))return;
-  const button=target.closest<HTMLButtonElement>('.ul-link,.ul-show,.ml-trash-icon');
+  const button=target.closest<HTMLButtonElement>('.ul-link,.ml-trash-icon');
   if(button)setAnchor(button);
  }
  useLayoutEffect(()=>{
@@ -75,10 +75,11 @@ export function LibraryTree({children,visible,toggle,width,resize}:{
   onFocus={e=>{if(e.target.matches(':focus-visible'))describe(e.target);}}
   onBlur={dismiss} onClickCapture={dismiss}>
   <div className="ul-tree-heading"><h2>{t('navigation.materials')}</h2>
-   <button type="button" aria-label={action} aria-expanded={visible} title={visible?action:undefined}
-    className={visible?undefined:'ul-show'} onClick={toggle}><ToolIcon kind={visible?'panel':'show'}/></button>
+   <button type="button" aria-label={action} aria-expanded={visible}
+    className={visible?'ul-toggle':'ul-toggle ul-show'} onClick={toggle}><ToolIcon kind="panel"/></button>
   </div>
   <nav aria-label={label}>{children}</nav>
+  {footer}
   {!visible&&anchor&&<span className="ul-tip" ref={tip} popover="manual" role="tooltip">{anchor.getAttribute('aria-label')}</span>}
   <div className="ul-resize" tabIndex={0} role="separator" aria-label={label} aria-orientation="vertical" aria-valuenow={width} aria-valuemin={190} aria-valuemax={510}
    onKeyDown={e=>{if(['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();update(width+(e.key==='ArrowRight'?12:-12));}}}

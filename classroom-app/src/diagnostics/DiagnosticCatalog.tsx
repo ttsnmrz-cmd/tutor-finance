@@ -192,9 +192,9 @@ function Library({catalog,user,importButton,hide,update,language,languages,path,
       <button disabled={busy||!!edit} onClick={()=>go(f.id)}>{label(f)}</button></span>)}
     </nav>}
     actions={!edit&&catalog.editable&&!selection&&<>
+     {importButton}
      <button className="dc-primary" disabled={busy} onClick={()=>{select([]);if(tests)go('exercises');}}>{t('diagnostic.assign')}</button>
      <button className="ml-new-folder-icon" disabled={busy} title={t('materials.newFolder')} aria-label={t('materials.newFolder')} onClick={add}><ToolIcon kind="folder"/></button>
-     {importButton}
     </>}
     active={byName||cards}
     options={<>
