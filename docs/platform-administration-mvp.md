@@ -2,6 +2,8 @@
 
 Status: staged implementation. Do not apply the draft SQL or deploy the changed Edge Functions to production until the isolated and live-configuration checks below pass.
 
+Draft #512 changes the student material rule in the original MVP below. See [student material access](project-map/student.md) for the local acceptance procedure. Capture both installed two-argument public material reader definitions before applying the draft. For rollback, restore that pair in one transaction after reviewing intervening changes. No account or material rows need to change.
+
 ## Included
 - Reuse the existing `platform_admins` allowlist. The Admin entry is shown only after a server role check; the old dashboard is a read-only compatibility fallback.
 - Account identity, email confirmation, registration/activity, active/archived students, material count and logical JSON size, lesson/homework counts, storage object count and size by private teacher folder. Missing size metadata is shown as unknown, not zero. Storage totals cover classroom-images and classroom-media, not egress, backups, public wallpapers or database billing.
