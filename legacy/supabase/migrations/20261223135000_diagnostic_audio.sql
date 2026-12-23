@@ -36,7 +36,7 @@ begin
      raise exception 'Invalid diagnostic recording' using errcode='22023';
    end if;
    perform 1 from storage.objects o where o.bucket_id='classroom-media' and o.name=item.value->>'path'
-     and diagnostic_private.audio_allowed(owner_id,o.name,o.metadata) for share;
+     and diagnostic_private.audio_allowed(check_audio.owner_id,o.name,o.metadata) for share;
    if not found then raise exception 'Diagnostic audio unavailable' using errcode='42501'; end if;
  end loop;
 end $$;

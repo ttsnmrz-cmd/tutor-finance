@@ -196,7 +196,7 @@ test('diagnostic RPCs use snapshot grading, scoped access, and durable isolated 
     create schema storage;
     create table storage.buckets(id text primary key,public boolean);
     insert into storage.buckets values ('classroom-media',false);
-    create table storage.objects(bucket_id text,name text,metadata jsonb,created_at timestamptz default now());
+    create table storage.objects(bucket_id text,name text,metadata jsonb,created_at timestamptz default now(),owner_id text);
     alter table storage.objects enable row level security;
     grant usage on schema storage to authenticated;
     grant select,delete on storage.objects to authenticated;
