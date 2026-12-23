@@ -90,7 +90,7 @@
 :is(#pp-student-tests-dialog,.pp-diagnostic-teacher-nav-host) .pp-tests-step-nav button:last-child{text-align:end}
 :is(#pp-student-tests-dialog,.pp-diagnostic-teacher-nav-host) .pp-tests-step-nav button:disabled{opacity:.4}
 :is(#pp-student-tests-dialog,.pp-diagnostic-teacher-nav-host) .pp-tests-step-nav strong{font-variant-numeric:tabular-nums}
-:is(#pp-student-tests-dialog,.pp-diagnostic-teacher-preview) .pp-tests-instruction{font-weight:700}
+:is(#pp-student-tests-dialog,.pp-diagnostic-teacher-preview) :is(.pp-tests-instruction,.pp-tests-inline-gaps){font-weight:400;white-space:pre-wrap}
 #pp-student-tests-dialog .pp-tests-footer{justify-content:flex-end}
 #pp-student-tests-dialog .pp-student-tests input[aria-invalid=true],
 #pp-student-tests-dialog .pp-student-tests [data-missing=true] :is(input,textarea,select){border-color:#c63d3d!important;background-color:color-mix(in srgb,#d94444 10%,var(--card-bg))!important}

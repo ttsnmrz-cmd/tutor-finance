@@ -2,6 +2,7 @@ import {Fragment,type ReactNode} from 'react';
 import {t,useLanguage} from '../i18n';
 import {FormattedText} from '../builder/textFormatting';
 import {gapCount,hasInlineTextGaps,type Unit as AuthorUnit,type Exercise as AuthorExercise} from './model';
+import {diagnosticPromptHtml} from './promptFormatting';
 import './studentTests.css';
 
 type Unit=Pick<AuthorUnit,'id'|'number'|'prompt'|'kind'|'options'> & {choiceCount?:number};
@@ -52,7 +53,7 @@ export function DiagnosticExerciseView({exercise:selected,valueFor,onChange:upda
  };
  function gapText(prompt:string,units:Unit[],number?:string){
   return <p className="mb-typed-gap-text pp-tests-inline-gaps">{number&&<span className="pp-tests-number">{displayNumber(number)} </span>}
-   <FormattedText text={prompt} gaps renderGap={index=>{
+   <FormattedText text={prompt} html={diagnosticPromptHtml(prompt,false)} gaps renderGap={index=>{
     const unit=units[index];
     if(!unit)return '__';
     if(unit.kind==='inline-choice'&&unit.options?.length)return inlineChoice(unit);
@@ -87,7 +88,7 @@ export function DiagnosticExerciseView({exercise:selected,valueFor,onChange:upda
  return <fieldset key={selected.id} className="pp-diagnostic-exercise-view" inert={inert}>
     <legend>{t('diagnostic.exercise')} {selected.number}</legend>
     {hasInlineTextGaps(selected)&&!selected.sentences?<>{audio}{teacher?annotated(gapText(selected.prompt,selected.units),selected.units,selected.id):gapText(selected.prompt,selected.units)}</>:<>
-     {selected.prompt&&<p className="pp-tests-instruction">{selected.prompt}</p>}
+     {selected.prompt&&<p className="pp-tests-instruction"><FormattedText text={selected.prompt} html={diagnosticPromptHtml(selected.prompt)}/></p>}
      {audio}
      {sentenceFields??selected.units.map(unitField)}
     </>}

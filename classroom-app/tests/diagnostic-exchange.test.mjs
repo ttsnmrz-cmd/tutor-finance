@@ -1,3 +1,4 @@
+import {diagnosticPromptHtml} from '../src/diagnostics/promptFormatting.ts';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import test from 'node:test';
@@ -110,4 +111,21 @@ test('optional teacher description roundtrips without changing older packages',(
  assert.equal(inspectDiagnostic(value).package,null);
  value.test.description=42;
  assert.equal(inspectDiagnostic(value).package,null);
+});
+
+test('legacy reading prompt keeps paragraph breaks, literal HTML and in-line answer slots',()=>{
+  const legacy=fixture('polish');
+  const reading='Proszę przeczytać tekst.\n\nŁódź i Żywiec.\nDrugi wiersz.\n\nPrzykład: NIE.';
+  legacy.test.exercises[0].prompt=reading;
+  const parsed=parseDiagnostic(JSON.stringify(legacy)).package;
+  assert.deepEqual(parsed,legacy);
+  assert.equal(diagnosticPromptHtml(parsed.test.exercises[0].prompt),
+    '<strong>Proszę przeczytać tekst.</strong><br><br>Łódź i Żywiec.<br>Drugi wiersz.<br><br>Przykład: NIE.');
+  const gap='**Dziś** jestem profesor____, a *jutro* __ i __. <b>Tekst</b>';
+  const gaps=fixture('polish-context');
+  gaps.test.exercises[0].prompt=gap;
+  const exercise=parseDiagnostic(JSON.stringify(gaps)).package.test.exercises[0];
+  assert.ok(hasInlineTextGaps(exercise));
+  assert.equal(diagnosticPromptHtml(exercise.prompt,false),
+    '<strong>Dziś</strong> jestem profesor____, a <em>jutro</em> __ i __. &lt;b&gt;Tekst&lt;/b&gt;');
 });
