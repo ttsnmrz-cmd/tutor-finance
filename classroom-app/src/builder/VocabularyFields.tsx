@@ -47,7 +47,7 @@ export function VocabularyFields({set,patch,busy,uploading,report}:{
    <label>{t('sets.audience')}<select value={props.audience} onChange={e=>update({audience:e.target.value})}>
     {Object.entries(audiences()).map(([k,v])=><option key={k} value={k}>{v}</option>)}
    </select></label>
-   <label>{t('sets.tags')}<input value={tags} placeholder="Travel, Food, Business" maxLength={400}
+   <label>{t('sets.tags')}<input value={tags} placeholder={t('sets.examples')} maxLength={400}
     onChange={e=>{setTags(e.target.value);update({tags:[...new Set(e.target.value.split(',').map(s=>s.trim()).filter(Boolean))]});}}/></label>
   </div>
   <div className="vs-switch">{t('sets.levels')}
