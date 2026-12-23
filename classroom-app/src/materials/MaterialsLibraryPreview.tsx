@@ -1,3 +1,4 @@
+import {FolderIcon} from './FolderIcon';
 import {TrashButton,TrashFeedback,useTrashMove} from './MaterialTrash';
 import {positionActionsMenu} from './positionActionsMenu';
 import {ExchangeActionIcon} from '../ui/ExchangeActionIcon';
@@ -30,7 +31,7 @@ import {bindMaterialPanelDrag} from './materialPanelDrag';
 import './materials-library.css';
 function countText(n:number,kind:'material'|'folder'|'item'){if(getLanguage()==='en')return n+' '+kind+(n===1?'':'s');const words={material:['материал','материала','материалов'],folder:['папка','папки','папок'],item:['элемент','элемента','элементов']}[kind];const last=n%10,teen=n%100;return n+' '+words[last===1&&teen!==11?0:last>=2&&last<=4&&(teen<12||teen>14)?1:2];}
 function PanelIcon({collapsed=false}:{collapsed?:boolean}){return <svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/><path d={collapsed?'m13 9 3 3-3 3':'m17 9-3 3 3 3'}/></svg>;}
-export function FolderIcon({filled=false}:{filled?:boolean}){return <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill={filled?'#ffda43':'none'} stroke={filled?'#edbd28':'currentColor'} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="ml-outline-icon"><path d="M3 7V5a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z"/><path d="M3 9h18"/></svg>;}
+export {FolderIcon};
 function DocumentIcon(){return <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="ml-outline-icon"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9zM14 3v6h6M8 13h8M8 17h6"/></svg>;}
 function LibraryActionIcon({kind}:{kind:'material'|'folder'}){return <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">{kind==='material'?<path d="M12 5v14M5 12h14"/>:<><path d="M3 7V5a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/><path d="M12 10v7m-3.5-3.5h7"/></>}</svg>;}
 export function MaterialsLibraryPreview({user}:{user:string;onOld:()=>void}){

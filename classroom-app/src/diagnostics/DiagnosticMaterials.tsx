@@ -1,3 +1,4 @@
+import {DiagnosticCatalog,type CatalogPath} from './DiagnosticCatalog';
 import {AudioAttachment} from './DiagnosticAudio';
 import {retainDiagnosticAudio,type AudioIndex} from './audioIndex';
 import {useTrashMove} from '../materials/MaterialTrash';
@@ -108,14 +109,14 @@ function DiagnosticImportDialog({replacing,onClose,onImport}:{replacing:boolean;
   </dialog>;
 }
 
-function Editor({test,settingsOpen,showOverlay,onDescriptionChange,onExerciseChange,audio,onAudio,onUploading}:{onExerciseChange:(exercise:Exercise)=>void;audio?:AudioIndex;onAudio:(value:AudioIndex)=>void;onUploading:(value:boolean)=>void;test:DiagnosticTest;settingsOpen:boolean;showOverlay:boolean;onDescriptionChange:(description:string)=>void}) {
+function Editor({initialExercise,test,settingsOpen,showOverlay,onDescriptionChange,onExerciseChange,audio,onAudio,onUploading}:{initialExercise?:string;onExerciseChange:(exercise:Exercise)=>void;audio?:AudioIndex;onAudio:(value:AudioIndex)=>void;onUploading:(value:boolean)=>void;test:DiagnosticTest;settingsOpen:boolean;showOverlay:boolean;onDescriptionChange:(description:string)=>void}) {
   const language=useLanguage();
   const labels={
     en:{edit:'Edit questions and options',question:'Question',option:'Option',settings:'Topics and rules',description:'Description (optional)',select:'Select an exercise',aspect:'Tested aspect',unclassified:'Not classified',correct:'Correct answer',rules:'Topics and rules'},
     ru:{edit:'Изменить вопросы и варианты',question:'Вопрос',option:'Вариант',settings:'Темы и правила',description:'Описание (необязательно)',select:'Выберите упражнение',aspect:'Проверяемый аспект',unclassified:'Тема не указана',correct:'Правильный ответ',rules:'Темы и правила'},
     pl:{edit:'Edytuj pytania i opcje',question:'Pytanie',option:'Opcja',settings:'Tematy i reguły',description:'Opis (opcjonalnie)',select:'Wybierz ćwiczenie',aspect:'Sprawdzany aspekt',unclassified:'Brak tematu',correct:'Poprawna odpowiedź',rules:'Tematy i reguły'},
   }[language];
-  const [selectedId,setSelectedId]=useState(test.exercises[0]?.id??'');
+  const [selectedId,setSelectedId]=useState(initialExercise??test.exercises[0]?.id??'');
   const [previewAnswers,setPreviewAnswers]=useState<Record<string,string>>({});
   const previewTop=useRef<HTMLDivElement>(null);
   const pendingScroll=useRef(false);
@@ -224,6 +225,9 @@ function Assignment({id,revision,user}:{id:string;revision:number;user:string}) 
 }
 
 export function DiagnosticMaterials({user,onBackToMaterials,tabs}:{user:string;onBackToMaterials?:()=>void;tabs?:ReactNode}) {
+  const [catalog,setCatalog]=useState(false);
+  const [path,setPath]=useState<CatalogPath>({language:'',aspect:'all'});
+  const [initialExercise,setInitialExercise]=useState<string>();
   const [rows,setRows] = useState<MaterialSummary[]|null>(null);
   const [draft,setDraft] = useState<SavedDiagnostic|null>(null);
   const [dirty,setDirty] = useState(false);
@@ -261,6 +265,7 @@ export function DiagnosticMaterials({user,onBackToMaterials,tabs}:{user:string;o
   },[user,loadVersion]);
   const start = (value:DiagnosticPackage)=>{
     setShowOverlay(true);
+    setInitialExercise(undefined);
     setDraft({id:crypto.randomUUID(),revision:0,package:value});
     setDirty(true);
     setShowIssues(false);
@@ -274,6 +279,15 @@ export function DiagnosticMaterials({user,onBackToMaterials,tabs}:{user:string;o
     catch (error) {setMessage(t((error as {code?:string})?.code==='PT409'?'diagnostic.materialConflict':'diagnostic.studentFailed'));}
     finally {setBusy(false);}
   };
+  const openMaterial=(id:string,exercise?:string)=>void act(async()=>{
+    const saved=await diagnosticTeacher<SavedDiagnostic>(supabase,'get',{p_id:id});
+    if(exercise&&!saved.package.test.exercises.some(e=>e.id===exercise))throw {code:'PT409'};
+    setInitialExercise(exercise);
+    setDraft(saved);
+    setShowOverlay(true);
+    setDirty(false);
+    setShowIssues(false);
+  });
   const validation = draft&&inspectDiagnostic(draft.package);
   const replaceImport=async(value:DiagnosticPackage)=>{
     if(!draft||dirty&&!await confirmDiscard())return;
@@ -317,7 +331,7 @@ export function DiagnosticMaterials({user,onBackToMaterials,tabs}:{user:string;o
     </div>
     {replaceOpen&&<DiagnosticImportDialog replacing onClose={()=>setReplaceOpen(false)} onImport={replaceImport}/>}
     {validation&&<Issues issues={[...(showIssues?validation.errors:[]),...validation.warnings]}/>}
-    <fieldset className="pp-diagnostic-editor" disabled={busy}><Editor key={draft.id+':'+draft.revision+':'+previewVersion} test={draft.package.test}
+    <fieldset className="pp-diagnostic-editor" disabled={busy}><Editor initialExercise={initialExercise} key={draft.id+':'+draft.revision+':'+previewVersion} test={draft.package.test}
       audio={draft.audio} onUploading={setBusy} onAudio={audio=>{
         setDraft(previous=>previous&&({...previous,audio}));
         setDirty(true);
@@ -333,14 +347,13 @@ export function DiagnosticMaterials({user,onBackToMaterials,tabs}:{user:string;o
     {rows===null&&!message&&<p role="status">{t('common.loading')}</p>}
     {rows===null&&message&&<button type="button" onClick={()=>{setMessage('');reload(value=>value+1);}}>{t('diagnostic.tryAgain')}</button>}
     {rows?.length===0&&<p>{t('diagnostic.empty')}</p>}
-    <div className="pp-diagnostic-material-list">{rows?.map(row=><div className="pp-diagnostic-trash-row" key={row.id}><button type="button" disabled={busy||trash.busy} onClick={()=>void act(async()=>{
-      setDraft(await diagnosticTeacher<SavedDiagnostic>(supabase,'get',{p_id:row.id}));
-      setShowOverlay(true);
-      setDirty(false);
-      setShowIssues(false);
-    })}><TypeIcon type="multiple_choice"/><strong>{row.title}</strong><time dateTime={row.updatedAt}>{new Date(row.updatedAt).toLocaleDateString(dateLocale())}</time><span aria-hidden="true">›</span></button>
+    {rows&&rows.length>0&&<div className="dc-tabs">
+      <button disabled={busy} aria-pressed={!catalog} onClick={()=>setCatalog(false)}>{t('diagnostic.catalog.tests')}</button>
+      <button disabled={busy} aria-pressed={catalog} onClick={()=>setCatalog(true)}>{t('diagnostic.catalog.open')}</button>
+    </div>}
+    {catalog&&rows?.length?<DiagnosticCatalog path={path} navigate={setPath} busy={busy} open={openMaterial}/>:<div className="pp-diagnostic-material-list">{rows?.map(row=><div className="pp-diagnostic-trash-row" key={row.id}><button type="button" disabled={busy||trash.busy}onClick={()=>openMaterial(row.id)}><TypeIcon type="multiple_choice"/><strong>{row.title}</strong><time dateTime={row.updatedAt}>{new Date(row.updatedAt).toLocaleDateString(dateLocale())}</time><span aria-hidden="true">›</span></button>
       <button type="button" className="ml-trash-danger" disabled={busy||trash.busy} onClick={()=>trash.move(row.id)}>{t('trash.move')}</button>
-    </div>)}</div>
+    </div>)}</div>}
   </>;
   return <section className="pp-diagnostic pp-diagnostic-stack pp-diagnostic-materials" aria-busy={busy||undefined}>
     {!draft?<div className="ml-title-row ml-root-title-row pp-diagnostic-library-header">

@@ -1,0 +1,35 @@
+[data-classroom-root] :is(.dc-tabs,.dc-tools){display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+[data-classroom-root] .dc-library{display:grid;grid-template-columns:220px minmax(0,1fr);gap:20px;align-items:start}
+[data-classroom-root] .dc-library :is(fieldset,.dc-main){display:grid;min-width:0;margin:0;padding:0;border:0;gap:12px}
+[data-classroom-root] .dc-library .dc-sidebar{gap:4px}
+[data-classroom-root] .dc-library :is(h3,h4,p){margin:0;overflow-wrap:anywhere}
+[data-classroom-root] :is(.dc-library,.dc-tabs) button{display:flex;align-items:center;gap:8px;text-align:left;overflow-wrap:anywhere;padding:8px 12px;min-height:40px}
+[data-classroom-root] .dc-library svg{flex:none}
+[data-classroom-root] .dc-library .dc-row{justify-content:space-between;width:100%;padding:16px;border-radius:var(--pp-ui-radius-card,16px)}
+[data-classroom-root] .dc-row span span{display:block;color:var(--text-secondary);font-weight:400;margin-top:4px}
+[data-classroom-root] .dc-library .dc-links{display:grid;max-height:28vh;overflow:auto;gap:4px}
+[data-classroom-root] .dc-library .dc-links label{display:flex;align-items:center;gap:10px;padding:8px;cursor:pointer;overflow-wrap:anywhere}
+[data-classroom-root] .dc-library .dc-links label:hover{background:var(--pp-violet-hover-bg)}
+[data-classroom-root] .dc-library .dc-links input{width:18px;height:18px;flex:none}
+[data-classroom-root] .dc-library input:not([type=checkbox]){width:100%;min-width:0}
+[data-classroom-root] .dc-library .dc-tools input{flex:1 1 240px;max-width:360px;margin-left:auto}
+@media(max-width:740px){
+ [data-classroom-root] .dc-library{grid-template-columns:minmax(0,1fr)}
+ [data-classroom-root] .dc-library .dc-sidebar{display:flex;overflow:auto;padding:3px}
+ [data-classroom-root] .dc-sidebar>*{flex:none;white-space:nowrap}
+}
+[data-classroom-root] :is(.dc-library,.dc-tabs) :is(button,select,input:not([type=checkbox])){
+ box-sizing:border-box;font:inherit;color:inherit;background:var(--card-bg);
+ border:1px solid var(--border-color);border-radius:var(--pp-ui-radius-control,12px);min-height:40px;padding:8px 12px
+}
+[data-classroom-root] :is(.dc-library,.dc-tabs) button{cursor:pointer;font-weight:600}
+[data-classroom-root] .dc-sidebar button{border-color:transparent}
+[data-classroom-root] :is(.dc-library,.dc-tabs) button:is([aria-pressed=true],:hover){
+ background:var(--pp-violet-hover-bg,#f1ebfa);color:var(--pp-violet-state-fg,#59368e);border-color:currentColor
+}
+[data-classroom-root] .dc-library .dc-main h3{font-size:1.16rem;line-height:1.45}
+[data-classroom-root] .dc-library .dc-row>span:last-child{font-size:1.4em}
+[data-classroom-root] .dc-library .dc-tools{overflow-wrap:anywhere}
+[data-classroom-root] .dc-library .dc-sidebar select{font-weight:600}
+[data-classroom-root] .dc-main form{min-width:0}
+[data-classroom-root] .dc-main .dc-links label{font-weight:400}
