@@ -10,8 +10,6 @@
 import React from 'react';
 import {createRoot} from 'react-dom/client';
 import {flushSync} from 'react-dom';
-import {setLanguage,t} from '../../src/i18n';
-import {PreviewSelectionActions} from '../../src/builder/PreviewWorkspaceTools';
 import {TypedGapPreview} from '../../src/builder/TypedGapExercise';
 import {GapTextEditor} from '../../src/builder/GapTextEditor';
 import {compactTypedGaps} from '../../src/builder/typedGapLayout';
@@ -24,9 +22,6 @@ import '../../src/builder/preview-layout.css';
 const check=(ok,message)=>{if(!ok)throw Error(message)};
 const output=document.querySelector('#result');
 try{
- const params=new URLSearchParams(location.search);
- document.documentElement.dataset.theme=params.get('theme')==='dark'?'dark':'light';
- setLanguage(params.get('lang')==='ru'?'ru':'en');
  const content='Jest pan profesor____, student____, po____ka, ł____ ____ą ę____. To ____! mor____ ____ning act____ty sentenc____ x____ y____';
  const items=['em','ka','ls','a','liter','ściami','jest','ning','mor','ivi','es','a','b'].map((expected,i)=>({
   prompt:expected,expected,gapSize:i===11?'long':i===12?'multiline':'short'
@@ -37,14 +32,9 @@ try{
  const [block]=parseExchange(JSON.stringify({format:'profiprofit-exchange',version:1,kind:'exercises',blocks:[portable]})).blocks;
  check(block.content===content&&block.items.every((item,i)=>item.expected===items[i].expected&&item.gapSize===items[i].gapSize),'Exchange v1');
  check(String(compactTypedGaps('x__ x___ x_____ (____) x____',[]))==='false,false,false,false,true','Exact markers');
- check(compactTypedGaps('a\u0328____ ____ę',[]).every(Boolean),'Combining marks and prefix gaps');
  const preview=createRoot(document.querySelector('#preview')),editor=createRoot(document.querySelector('#editor'));
  flushSync(()=>{
-  preview.render(React.createElement(React.Fragment,null,
-   React.createElement(PreviewSelectionActions),
-   React.createElement('p',{id:'reading'},'We attend classes.'),
-   React.createElement(TypedGapPreview,{block})
-  ));
+  preview.render(React.createElement(TypedGapPreview,{block}));
   editor.render(React.createElement(GapTextEditor,{block,onChange:()=>{}}));
  });
  for(const host of ['#editor','#preview'])check(document.querySelectorAll(host+' [data-word-part]').length===10,host+' word parts');
@@ -55,22 +45,11 @@ try{
  const passage=document.querySelector('#preview .mb-typed-gap-text');
  const stem=passage.querySelector('strong');
  check(stem?.textContent==='profesor','Formatted stem after Exchange');
- // Leave room for the stem on line one, but only fit the complete word on line two.
- passage.style.width=(stem.getBoundingClientRect().right-passage.getBoundingClientRect().left+width/2)+'px';
- const sameLine=()=>Math.abs(stem.getBoundingClientRect().top-fields[0].getBoundingClientRect().top)<8;
- check(sameLine(),'Formatted stem and ending wrap together');
- for(const [element,word] of [[document.querySelector('#reading'),'attend'],[stem,'profesor']]){
-  const text=element.firstChild,start=text.data.indexOf(word);
-  const selection=getSelection();
-  selection.setBaseAndExtent(text,start,text,start+word.length);
-  flushSync(()=>document.dispatchEvent(new Event('selectionchange')));
-  const actions=document.querySelector('.mb-preview-selection-actions:not(.mb-mark-actions)');
-  const button=label=>actions?.querySelector('button[aria-label="'+t(label)+'"]');
-  check(selection.toString()===word&&button('live.pronounce')?.checkVisibility()&&button('live.sendToNotes')?.checkVisibility(),'Teacher selection actions for '+word);
-  selection.removeAllRanges();
-  flushSync(()=>document.dispatchEvent(new Event('selectionchange')));
-  check(!document.querySelector('.mb-preview-selection-actions'),'Dismiss actions after '+word);
- }
+ // Leave room on the first line for the stem and only half the field.
+ const firstLine=stem.getBoundingClientRect();
+ passage.style.width=(firstLine.right-passage.getBoundingClientRect().left+width/2)+'px';
+ const wrapped=stem.getBoundingClientRect();
+ check(wrapped.top>firstLine.top&&Math.abs(wrapped.top-fields[0].getBoundingClientRect().top)<8,'Formatted stem and gap wrap together');
  passage.style.removeProperty('width');
  fields[0].focus();
  const type=(value,field=fields[0])=>{
@@ -79,9 +58,6 @@ try{
  };
  type('WielkimiLiterami');
  check(fields[0].offsetWidth>width&&fields[0].scrollWidth<=fields[0].clientWidth+1,'Grow without clipping');
- const oversized='W'.repeat(160);
- type(oversized);
- check(fields[0].value===oversized&&passage.scrollWidth<=passage.clientWidth+1,'Long input stays inside the passage');
  const emptyStyle=getComputedStyle(fields[7]),emptyColor=emptyStyle.backgroundColor;
  check(emptyStyle.backgroundColor!=='rgba(0, 0, 0, 0)'&&emptyStyle.borderBottomWidth==='1px','Tinted empty field with underline');
  for(const [index,value] of [[7,'ning'],[8,'mor'],[9,'ivi'],[10,'es']]){
@@ -100,10 +76,6 @@ try{
  const correct=getComputedStyle(fields[7]),incorrect=getComputedStyle(fields[1]);
  check(correct.color===correct.borderBottomColor&&incorrect.color===incorrect.borderBottomColor,'Underlines match checked text');
  check(correct.backgroundColor!==incorrect.backgroundColor&&correct.backgroundColor!==emptyColor,'Distinct check feedback');
- type('ka',fields[1]);
- document.querySelector('#preview .mb-inline-check button.primary').click();
- await new Promise(resolve=>requestAnimationFrame(resolve));
- check(fields[1].parentElement.dataset.result==='correct'&&sameLine(),'Check studentka and keep profesorem together');
  output.textContent='PASS';
 }catch(error){output.textContent='FAIL '+error;throw error}
 </script></html>

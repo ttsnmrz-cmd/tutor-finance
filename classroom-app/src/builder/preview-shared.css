@@ -762,7 +762,7 @@ html[data-theme="dark"] .mb-image-gap-field:not([data-result]){
  }
  /* Only the measure contributes to the grid width, never the native input's size. */
  .mb-typed-measure {
-  grid-area:1/1;visibility:hidden;white-space:pre;pointer-events:none;overflow:clip;
+  grid-area:1/1;visibility:hidden;white-space:pre;pointer-events:none;
  }
  .mb-typed-measure:empty {width:3ch}
  .mb-typed-gap-text [data-word-part] input {

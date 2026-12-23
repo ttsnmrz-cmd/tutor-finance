@@ -52,3 +52,10 @@ export function studentClassroomAssetUrl(
   inFlight.set(key, pending);
   return pending;
 }
+
+export function studentDiagnosticAudioUrl(
+  client: SupabaseClient, accessToken: string, attemptId: string, exerciseId: string,
+) {
+  return requestSignedAsset(client, {diagnostic:true, accessToken, attemptId, exerciseId},
+    'Unable to open media. Check your access.');
+}

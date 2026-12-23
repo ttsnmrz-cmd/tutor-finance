@@ -1,3 +1,4 @@
+import {StudentRecording} from './DiagnosticAudio';
 import {useEffect,useLayoutEffect,useRef,useState} from 'react';
 import type {SupabaseClient} from '@supabase/supabase-js';
 import {dateLocale,t,useLanguage} from '../i18n';
@@ -10,7 +11,7 @@ type Stats={correct:number;total:number};
 type Summary={id:string;title:string;status:Status;attemptNumber:number;assignedAt?:string;completedAt?:string;stats?:Stats};
 type Answers=Record<string,string>;
 type Unit={id:string;number:string;prompt:string;kind:'choice'|'inline-choice'|'text'|'manual';options?:{id:string;label:string}[];choiceCount?:number};
-type Exercise={id:string;number:string;prompt:string;sentences?:{number:string;prompt:string}[];units:Unit[]};
+type Exercise={audio?:true;id:string;number:string;prompt:string;sentences?:{number:string;prompt:string}[];units:Unit[]};
 type OpenAttempt=Summary&{revision:number;exercises?:Exercise[];answers?:Answers;reviewTopics?:string[]};
 type Checkpoint=Pick<OpenAttempt,'id'|'status'|'revision'|'stats'|'reviewTopics'>;
 type Draft={id:string;revision:number;answers:Answers;pending?:Answers;question:string};
@@ -312,7 +313,9 @@ export function StudentTests({client,token,storageKey,resumeId,onClose}:Props){
    <button type="button" className="pp-student-return" onClick={()=>resolve(true)}>{t('diagnostic.studentUseLocal')}</button>
    <button type="button" className="pp-student-return" onClick={()=>resolve(false)}>{t('diagnostic.studentUseServer')}</button>
   </div>}
-  {selected&&view==='exercise'&&<DiagnosticExerciseView key={selected.id} exercise={selected} valueFor={valueFor} onChange={update} flagMissing={flaggedAttempt===attempt?.id} inert={conflict}/>}
+  {selected&&view==='exercise'&&<DiagnosticExerciseView key={selected.id} exercise={selected}
+    audio={selected.audio&&attempt?<StudentRecording key={attempt.id} client={client} token={token} attemptId={attempt.id} exerciseId={selected.id}/>:null}
+    valueFor={valueFor} onChange={update} flagMissing={flaggedAttempt===attempt?.id} inert={conflict}/>}
   {exerciseNavigation(true)}
   </div>
   {selected&&view==='exercise'&&<footer className="pp-tests-row pp-tests-footer" inert={confirm||conflict}>
