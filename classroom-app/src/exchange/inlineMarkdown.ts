@@ -16,13 +16,13 @@ function combine(parts:Token[]):Token{return {plain:parts.map(p=>p.plain).join('
 const isWord=(c:string|undefined)=>!!c&&/[\p{L}\p{N}]/u.test(c);
 const nonSpace=(c:string|undefined)=>!!c&&!/\s/u.test(c);
 
-export function inlineExchangeMarkdown(source:string):RichEntry|undefined{
+export function inlineExchangeMarkdown(source:string,mode:'full'|'emphasis'='full'):RichEntry|undefined{
  // Cap nesting; larger or ambiguous constructs can still be supplied as explicit HTML.
  const frames:Frame[]=[{marker:'',parts:[],start:0}];
  const active=()=>frames[frames.length-1];
  const add=(part:Token)=>active().parts.push(part);
  // Whole underscore runs protect ____ gap markers; backtick spans are parsed atomically.
- const tokens=/\\[\\*_=~|\x60\[\]]|(\x60+)[^\r\n]*?\1(?!\x60)|\[[^\[\]\r\n]+\]\([^\s()\r\n]+\)|\*+|_+|~+|=+|\|+/g;
+ const tokens=mode==='emphasis'?/\\\*|\*+/g:/\\[\\*_=~|\x60\[\]]|(\x60+)[^\r\n]*?\1(?!\x60)|\[[^\[\]\r\n]+\]\([^\s()\r\n]+\)|\*+|_+|~+|=+|\|+/g;
  let offset=0;
  for(const match of source.matchAll(tokens)){
   const marker=match[0],start=match.index!,end=start+marker.length;
