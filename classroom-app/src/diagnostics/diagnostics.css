@@ -237,3 +237,6 @@ html[data-theme=dark] [data-classroom-root] .pp-diagnostic-import-dialog .pp-imp
 [data-classroom-root] .pp-diagnostic-attachment{display:grid;min-inline-size:0;gap:8px}
 [data-classroom-root] .pp-diagnostic-attachment .pp-diagnostic-field{max-inline-size:min(100%,22rem);min-inline-size:0}
 [data-classroom-root] .pp-diagnostic-attachment .pp-diagnostic-meta{overflow-wrap:anywhere;max-inline-size:100%}
+
+[data-classroom-root] .pp-diagnostic-copy summary{cursor:pointer;color:var(--primary-color);font-weight:600}
+[data-classroom-root] .pp-diagnostic-copy .pp-diagnostic-fields{margin-block:12px;padding-block-start:10px;border-block-start:1px solid var(--border-color)}
