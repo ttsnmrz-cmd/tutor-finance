@@ -1,3 +1,4 @@
+import {StudentPreview} from './StudentPreview';
 import {DiagnosticDropdown} from './DiagnosticDropdown';
 import {DiagnosticCatalog,type CatalogPath} from './DiagnosticCatalog';
 import {AudioAttachment} from './DiagnosticAudio';
@@ -110,7 +111,7 @@ function DiagnosticImportDialog({replacing,onClose,onImport}:{replacing:boolean;
   </dialog>;
 }
 
-function Editor({initialExercise,test,settingsOpen,showOverlay,onDescriptionChange,onExerciseChange,audio,onAudio,onUploading}:{initialExercise?:string;onExerciseChange:(exercise:Exercise)=>void;audio?:AudioIndex;onAudio:(value:AudioIndex)=>void;onUploading:(value:boolean)=>void;test:DiagnosticTest;settingsOpen:boolean;showOverlay:boolean;onDescriptionChange:(description:string)=>void}) {
+function Editor({studentPreview,onReturn,initialExercise,test,settingsOpen,showOverlay,onDescriptionChange,onExerciseChange,audio,onAudio,onUploading}:{studentPreview:boolean;onReturn:()=>void;initialExercise?:string;onExerciseChange:(exercise:Exercise)=>void;audio?:AudioIndex;onAudio:(value:AudioIndex)=>void;onUploading:(value:boolean)=>void;test:DiagnosticTest;settingsOpen:boolean;showOverlay:boolean;onDescriptionChange:(description:string)=>void}) {
   const language=useLanguage();
   const labels={
     en:{edit:'Edit questions and options',question:'Question',option:'Option',settings:'Topics and rules',description:'Description (optional)',select:'Select an exercise',aspect:'Tested aspect',unclassified:'Not classified',correct:'Correct answer',rules:'Topics and rules'},
@@ -142,6 +143,7 @@ function Editor({initialExercise,test,settingsOpen,showOverlay,onDescriptionChan
             <NavigationArrow direction="next" disabled={activeIndex>=test.exercises.length-1} onClick={()=>selectExercise(test.exercises[activeIndex+1].id)}/>
           </nav>):null;
   return <>
+    {studentPreview&&currentExercise&&<StudentPreview test={test} initialIndex={activeIndex} audio={audio} onReturn={onReturn}/>}
     {settingsOpen&&<section className="pp-diagnostic-section pp-diagnostic-topics-panel">
       <h3>{labels.rules}</h3>
       <label className="pp-diagnostic-field">{labels.description}<textarea rows={2} maxLength={2000} value={test.description??''} onChange={event=>onDescriptionChange(event.target.value)}/></label>
@@ -172,7 +174,7 @@ function Editor({initialExercise,test,settingsOpen,showOverlay,onDescriptionChan
             <div className="pp-student-tests">
               <div className="pp-tests-body">
                 <DiagnosticExerciseView key={currentExercise.id} exercise={{...currentExercise,units:currentExercise.units.map(unit=>({...unit,choiceCount:isChoice(unit.kind)?unit.key?.accepted.length:undefined}))}}
-                  audio={<AudioAttachment exerciseId={currentExercise.id} audio={audio} onChange={onAudio} onUploading={onUploading}/>}
+                  audio={!studentPreview&&<AudioAttachment exerciseId={currentExercise.id} audio={audio} onChange={onAudio} onUploading={onUploading}/>}
                   valueFor={unit=>previewAnswers[unit.id]??''}
                   onChange={(id,answer)=>setPreviewAnswers(previous=>({...previous,[id]:answer}))}
                   teacher={showOverlay?{topicsFor,acceptedFor:unit=>unitById.get(unit.id)?.key?.accepted??[],unclassified:labels.unclassified,correctAnswer:labels.correct,aspectLabel:labels.aspect}:undefined}/>
@@ -237,6 +239,7 @@ export function DiagnosticMaterials({user,onBackToMaterials,tabs}:{user:string;o
   const [importOpen,setImportOpen] = useState(false);
   const [replaceOpen,setReplaceOpen] = useState(false);
   const [settingsOpen,setSettingsOpen]=useState(false);
+  const [studentPreview,setStudentPreview]=useState(false);
   const [showOverlay,setShowOverlay]=useState(true);
   const language=useLanguage();
   const replaceLabels={en:{open:'Import revised JSON',apply:'Preview replacement',notice:'Replaces the open test after Save test. Existing assigned attempts stay unchanged.'},ru:{open:'Импорт исправленного JSON',apply:'Предпросмотр замены',notice:'Открытый тест будет заменён после сохранения. Уже назначенные попытки не изменятся.'},pl:{open:'Import poprawionego JSON',apply:'Podgląd zamiany',notice:'Otwarty test zostanie zastąpiony po zapisie. Przypisane próby pozostaną bez zmian.'}}[language];
@@ -311,6 +314,10 @@ export function DiagnosticMaterials({user,onBackToMaterials,tabs}:{user:string;o
     <div className="pp-diagnostic-topbar">
       {!dirty&&<Assignment key={draft.id+':'+draft.revision} id={draft.id} revision={draft.revision} user={user}/>}
       <div className="pp-diagnostic-actions pp-diagnostic-top-actions">
+      <button type="button" className="pp-diagnostic-as-student" aria-haspopup="dialog"
+        disabled={busy||!draft.package.test.exercises.length} onClick={()=>setStudentPreview(true)}>
+        {{en:'As student',ru:'Как ученик',pl:'Jako uczeń'}[language]}
+      </button>
       <label className="mb-teacher-hints-toggle pp-diagnostic-hints"><input type="checkbox" checked={showOverlay} disabled={busy} onChange={event=>setShowOverlay(event.target.checked)}/> {{en:'Hints',ru:'Подсказки',pl:'Podpowiedzi'}[language]}</label>
       {dirty&&<button type="button" className="pp-diagnostic-primary" disabled={busy} onClick={()=>{
         setShowIssues(true);
@@ -336,7 +343,7 @@ export function DiagnosticMaterials({user,onBackToMaterials,tabs}:{user:string;o
     </div>
     {replaceOpen&&<DiagnosticImportDialog replacing onClose={()=>setReplaceOpen(false)} onImport={replaceImport}/>}
     {validation&&<Issues issues={[...(showIssues?validation.errors:[]),...validation.warnings]}/>}
-    <fieldset className="pp-diagnostic-editor" disabled={busy}><Editor initialExercise={initialExercise} key={draft.id+':'+draft.revision+':'+previewVersion} test={draft.package.test}
+    <fieldset className="pp-diagnostic-editor" disabled={busy}><Editor studentPreview={studentPreview} onReturn={()=>setStudentPreview(false)} initialExercise={initialExercise} key={draft.id+':'+draft.revision+':'+previewVersion} test={draft.package.test}
       audio={draft.audio} onUploading={setBusy} onAudio={audio=>{
         setDraft(previous=>previous&&({...previous,audio}));
         setDirty(true);

@@ -3,7 +3,7 @@ import {useEffect,useLayoutEffect,useRef,useState} from 'react';
 import type {SupabaseClient} from '@supabase/supabase-js';
 import {dateLocale,t,useLanguage} from '../i18n';
 import {DiagnosticExerciseView} from './DiagnosticExerciseView';
-import {NavigationArrow} from '../builder/ExercisePreview';
+import {DiagnosticNavigation} from './DiagnosticNavigation';
 import './studentTests.css';
 
 type Status='assigned'|'in_progress'|'submitted'|'completed';
@@ -259,14 +259,9 @@ export function StudentTests({client,token,storageKey,resumeId,onClose}:Props){
  const orderedRows=rows?.slice().sort((a,b)=>Number(finished(a))-Number(finished(b))||rowDate(b).localeCompare(rowDate(a)));
  const perfect=attempt?.status==='completed'&&!!attempt.stats&&attempt.stats.total>0&&attempt.stats.correct===attempt.stats.total&&!attempt.reviewTopics?.length;
  const praise={en:{heading:'Well done!',message:'You seem to know this material very well.'},ru:{heading:'Молодец!',message:'Похоже, ты отлично знаешь этот материал.'},pl:{heading:'Brawo!',message:'Wygląda na to, że świetnie znasz ten materiał.'}}[language];
- const exerciseNavigation=(bottom=false)=>selected&&view==='exercise'&&exercises.length>1?(<nav className={"pp-tests-step-nav"+(bottom?" pp-tests-step-nav-bottom":"")} aria-label={t('diagnostic.exercises')}>
-    <NavigationArrow direction="previous" disabled={activeIndex<=0||conflict} onClick={()=>navigate(exercises[activeIndex-1].id)}/>
-    <div className="pp-tests-step-track" role="group" aria-label={(activeIndex+1)+' / '+exercises.length}>
-     {exercises.map((group,index)=><button type="button" key={group.id} className={index===activeIndex?'current':group.units.length>0&&group.units.every(unit=>valueFor(unit).trim())?'passed':flaggedAttempt===attempt?.id?'missing':''} aria-current={index===activeIndex?'step':undefined} aria-label={t('diagnostic.exercise')+' '+group.number} title={t('diagnostic.exercise')+' '+group.number} disabled={conflict} onClick={()=>navigate(group.id)}/>)}
-    </div>
-    <span className="pp-tests-step-count" aria-hidden="true">{activeIndex+1}/{exercises.length}</span>
-    <NavigationArrow direction="next" disabled={activeIndex>=exercises.length-1||conflict} onClick={()=>navigate(exercises[activeIndex+1].id)}/>
-   </nav>):null;
+ const exerciseNavigation=(bottom=false)=>selected&&view==='exercise'?<DiagnosticNavigation exercises={exercises}
+   activeIndex={activeIndex} valueFor={valueFor} navigate={navigate} bottom={bottom}
+   disabled={conflict} flagMissing={flaggedAttempt===attempt?.id}/>:null;
  const saveStatus=busy==='save'?'diagnostic.studentSaving':!dirty&&!busy&&!error&&!conflict&&savedConfirmed?'diagnostic.studentSaved':null;
  return <section className="pp-student-tests" data-view={view}>
   <header className="pp-tests-heading" inert={confirm}>

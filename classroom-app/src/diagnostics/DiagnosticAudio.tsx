@@ -41,11 +41,15 @@ export function StudentRecording({client,token,attemptId,exerciseId}:{
   return <Recording resolve={resolve}/>;
 }
 
+export function TeacherRecording({path}:{path:string}){
+  const resolve=useCallback(()=>teacherClassroomAssetUrl('classroom-media',path),[path]);
+  return <Recording key={path} resolve={resolve}/>;
+}
+
 export function AudioAttachment({exerciseId,audio,onChange,onUploading}:{
   exerciseId:string;audio?:AudioIndex;onChange:(value:AudioIndex)=>void;onUploading:(value:boolean)=>void;
 }) {
   const file=audio && Object.hasOwn(audio,exerciseId)?audio[exerciseId]:undefined;
-  const resolve=useCallback(()=>teacherClassroomAssetUrl('classroom-media',file!.path),[file?.path]);
   const [open,setOpen]=useState(false);
   const [available,setAvailable]=useState<AudioFile[]>();
   const [listFailed,setListFailed]=useState(false);
@@ -92,7 +96,7 @@ export function AudioAttachment({exerciseId,audio,onChange,onUploading}:{
   return <div className="pp-diagnostic-attachment" onKeyDown={e=>{
     if(open && !uploading && e.key==='Escape'){e.preventDefault();e.stopPropagation();close();}
   }}>
-    {file&&<Recording key={file.path} resolve={resolve}/>}
+    {file&&<TeacherRecording path={file.path}/>}
     <div className="pp-diagnostic-actions">
       {file&&<span className="pp-diagnostic-meta" title={file.name}>{file.name}</span>}
       <button ref={toggle} type="button" aria-expanded={open} onClick={()=>open?close():setOpen(true)}>

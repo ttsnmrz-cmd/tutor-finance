@@ -275,3 +275,11 @@ html[data-theme=dark] [data-classroom-root] .pp-diagnostic-materials .pp-diagnos
 html[data-theme=dark] [data-classroom-root] .pp-diagnostic-import-dialog :is(input[type=file],textarea){
  background:transparent!important;border-color:var(--pp-shell-border,var(--line))!important
 }
+
+[data-classroom-root] .pp-diagnostic-materials .pp-diagnostic-actions .pp-diagnostic-as-student{
+ color:var(--ink);background:var(--card);border-color:var(--line);cursor:pointer
+}
+[data-classroom-root] .pp-diagnostic-materials .pp-diagnostic-actions .pp-diagnostic-as-student:hover{
+ background:var(--pp-violet-hover-bg);color:var(--pp-violet-state-fg)
+}
+#pp-student-tests-dialog.pp-diagnostic-trial::backdrop{background:var(--bg-color,Canvas)}
