@@ -288,6 +288,7 @@ function touch(source,target){
  document.documentElement.dataset.theme='light';
  check(getComputedStyle(dialog.querySelector('[data-plan-id="other"]')).color==='rgb(31, 36, 45)','light transfer row foreground unreadable');
  dialog.querySelector<HTMLButtonElement>('.mb-transfer-add-section').click();
+ await until(()=>dialog.querySelector('.mb-transfer-add-section[aria-expanded=true]'),'new section form missing');
  const sectionSelect=await until(()=>dialog.querySelector<HTMLSelectElement>('#mb-transfer-stage option[value="Homework"]')&&dialog.querySelector<HTMLSelectElement>('#mb-transfer-stage'),'new section choice missing');
  sectionSelect.value='Homework';sectionSelect.dispatchEvent(new Event('change',{bubbles:true}));
  await until(()=>!dialog.querySelector<HTMLButtonElement>('.mb-dialog-actions .primary').disabled,'new section cannot be selected');
