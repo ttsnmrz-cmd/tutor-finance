@@ -269,8 +269,7 @@ try{
      check(getComputedStyle(collapse).position==='absolute',theme+' rail hit area reserves a row');
      check(Math.abs(toggleBox.left-side.left)<=2&&Math.abs(toggleBox.right-side.right)<=2&&Math.abs(toggleBox.top-side.top)<=2&&Math.abs(toggleBox.bottom-side.bottom)<=2,theme+' hit area does not cover the sidebar');
      check(Math.abs(navBox.top-side.top-parseFloat(getComputedStyle(sidebar).paddingTop))<=2,theme+' first nav item has extra top space');
-     const arrow=collapse.querySelector('svg'),arrowBox=arrow.getBoundingClientRect();
-     check(arrowBox.width>0&&arrowBox.height>0&&arrowBox.bottom<=side.bottom+1&&getComputedStyle(arrow).pointerEvents==='none',theme+' rail arrow missing or intercepts clicks');
+     check(getComputedStyle(collapse.querySelector('svg')).display==='none',theme+' desktop rail arrow is visible');
      check(getComputedStyle(collapse).backgroundColor==='rgba(0, 0, 0, 0)',theme+' rail hit area must be transparent');
      const hit=document.elementFromPoint((side.left+side.right)/2,side.bottom-8);
      check(hit===collapse,theme+' empty sidebar space not clickable');

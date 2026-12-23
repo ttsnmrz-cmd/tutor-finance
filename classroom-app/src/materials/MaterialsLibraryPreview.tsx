@@ -444,9 +444,9 @@ export function MaterialsLibraryPreview({user}:{user:string;onOld:()=>void}){
     {crumbs.slice(0,-1).map(f=><button key={f.id} onClick={()=>go(f.id)}>› {f.title}</button>)}
    </nav>}
    actions={<>
+    <button className="ml-import-icon" aria-label={t('materials.importLesson')} title={t('materials.importLesson')} onClick={()=>setImportTarget({folder,id:crypto.randomUUID()})}><ExchangeActionIcon kind="import"/></button>
     <button className="ml-new-material-icon" aria-label={t('materials.newMaterial')} title={t('materials.newMaterial')} onClick={()=>setAction({kind:'draft'})}><ToolIcon kind="material"/></button>
     <button className="ml-new-folder-icon" aria-label={t('materials.newFolder')} title={t('materials.newFolder')} onClick={()=>setAction({kind:'folder'})}><ToolIcon kind="folder"/></button>
-    <button className="ml-import-icon" aria-label={t('materials.importLesson')} title={t('materials.importLesson')} onClick={()=>setImportTarget({folder,id:crypto.randomUUID()})}><ExchangeActionIcon kind="import"/></button>
    </>}
    search={search} onSearch={setSearch} suggestions={<SearchSuggestions rows={searchableMaterials} field={filters.field} query={search}/>}
    active={filterCount(filters)>0||grid||sort!=='number-desc'}
@@ -465,7 +465,7 @@ export function MaterialsLibraryPreview({user}:{user:string;onOld:()=>void}){
    data-material-opening={keepLibraryWhileOpening||undefined} className="ml-preview local-materials-preview ul-library" aria-label={t('materials.library')}>
   <LibraryContext.Provider value={{expanded,reveal,slot,toggle:id=>setExpanded(expanded.includes(id)?expanded.filter(x=>x!==id):[...expanded,id])}}>
    <div className="ul-layout" data-visible={tree} style={{'--tree-width':width+'px'} as React.CSSProperties}>
-    <LibraryTree width={width} resize={resize} visible={tree} toggle={()=>setTreeChoice(!tree)}>
+    <LibraryTree footer={<TrashButton feedback={trash.feedback}/>} width={width} resize={resize} visible={tree} toggle={()=>setTreeChoice(!tree)}>
      <LibraryNode id="recent" title={t('materials.recent')} active={libraryTab==='recent'} select={()=>switchTo('recent')} icon={<ToolIcon kind="recent"/>}/>
      <LibraryNode id="lessons" title={lessons} active={libraryTab==='lessons'&&(!tree||!folder)} events={dropProps('root')} select={()=>switchTo('lessons')}>{branch(null)}</LibraryNode>
      <LibraryNode id="vocabulary" icon={<ToolIcon kind="vocabulary"/>} title={t('materials.vocabularySets')} active={libraryTab==='vocabulary'} select={()=>switchTo('vocabulary')}/>
@@ -473,7 +473,6 @@ export function MaterialsLibraryPreview({user}:{user:string;onOld:()=>void}){
      <LibraryNode id="diagnostics" active={!tree&&libraryTab==='diagnostics'} icon={<ToolIcon kind="diagnostics"/>} title={t('materials.diagnostics')} collapsed={libraryTab!=='diagnostics'} expand={()=>switchTo('diagnostics',undefined,true)} select={()=>switchTo('diagnostics')}>
       <div ref={setSlot}/>
      </LibraryNode>
-     <TrashButton feedback={trash.feedback}/>
     </LibraryTree>
     <div className="ml-workspace ul-content">
      {trash.notice}

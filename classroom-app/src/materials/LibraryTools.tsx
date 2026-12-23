@@ -14,8 +14,8 @@ export async function confirmFolder(title:string,nonempty:boolean){
  ])==='move';
 }
 
-export function ToolIcon({kind}:{kind:'panel'|'show'|'filter'|'search'|'folder'|'material'|'recent'|'vocabulary'|'fillers'|'diagnostics'|'more'}){
- const paths={panel:'M3 4H21V20H3ZM9 4V20M17 9l-3 3 3 3',show:'M3 4H21V20H3ZM9 4V20M14 9l3 3-3 3',
+export function ToolIcon({kind}:{kind:'panel'|'filter'|'search'|'folder'|'material'|'recent'|'vocabulary'|'fillers'|'diagnostics'|'more'}){
+ const paths={panel:'M3 4H21V20H3ZM9 4V20',
   filter:'M3 6h9m5 0h4M3 12h4m5 0h9M3 18h10m5 0h3M12 4v4M8 10v4m6 2v4',
   search:'M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 1 1 15 0ZM16 16l5 5',
   folder:'M3 7V5a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2ZM12 10v7m-3.5-3.5h7',

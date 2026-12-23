@@ -19,7 +19,7 @@ Keep the rainbow border on the shared import action in Lessons and Diagnostics i
 
 Reuse ImageUpload for vocabulary pictures. The row action opens a compact dialog with paste and drop support. Only its file button opens the system chooser.
 
-Collapsed Materials navigation retains a section icon strip, a visible expand control and full labels on hover and keyboard focus. The teacher rail keeps the blank area clickable and shows a chevron at its bottom. Vocabulary Sets opens on the list. Reuse the same filters and editor in the multi-select game picker. Separate Bingo settings from source selection, show active choices in violet and reserve the solid violet action for starting the round.
+The desktop teacher rail and Materials tree share a viewport height. Empty space on each rail toggles it independently, with a focusable transparent button and no arrows. Pin Trash below the scrolling tree. Keep section icons and labels on hover and keyboard focus when collapsed. On narrow screens retain a panel button. Import comes first. Use white icon buttons in light mode and the card color in dark mode. Highlight active search and filters with the icon color. Reserve solid purple for primary actions. Vocabulary Sets opens on the list. Reuse the same filters and editor in the multi-select game picker. Separate Bingo settings from source selection, show active choices in violet and reserve the solid violet action for starting the round.
 
 ## 1. Color and semantic use
 

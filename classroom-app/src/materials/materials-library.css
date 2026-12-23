@@ -506,11 +506,12 @@ body:has([data-pp-app-loader]) .ml-restore-loading{visibility:hidden;}
 .ml-preview .ml-library-actions>button.ml-new-material-icon{color:#fff!important;background:#4E2A84!important;border-color:#4E2A84!important;}
 :root[data-theme="dark"] .ml-preview .ml-library-actions>button.ml-new-material-icon{color:#fff!important;background:#66449a!important;border-color:#66449a!important;}
 .ml-preview .ml-library-actions>button.ml-new-material-icon:hover{background:#3D2169!important;border-color:#3D2169!important;}
+.ul-library .ul-tools .ul-actions>button.ml-import-icon{--import-bg:var(--tool-surface)}
 .ul-library .ul-tools .ul-actions>button.ml-import-icon,
 .ml-preview .ml-library-actions>button.ml-import-icon,
 :root[data-theme="dark"] .ml-preview .ml-library-actions>button.ml-import-icon{
  border:1.5px solid transparent!important;
- background:linear-gradient(var(--card),var(--card)) padding-box,linear-gradient(125deg,#E9A64C,#E783AA 30%,#A18BE8 58%,#66BBD7 82%,#78C9A8) border-box!important;
+ background:linear-gradient(var(--import-bg,var(--card)),var(--import-bg,var(--card))) padding-box,linear-gradient(125deg,#E9A64C,#E783AA 30%,#A18BE8 58%,#66BBD7 82%,#78C9A8) border-box!important;
 }
 .ul-library .ul-tools .ul-actions>button.ml-import-icon:hover,
 .ml-preview .ml-library-actions>button.ml-import-icon:hover,
