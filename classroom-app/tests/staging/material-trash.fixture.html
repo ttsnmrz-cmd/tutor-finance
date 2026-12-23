@@ -27,7 +27,7 @@ setProfiProfitSupabase({
  },
  async rpc(name,{p_action:action,p_id:id,p_kind:kind,p_deleted_at:date}={}){
   if(name==='material_trash_expiry')return {data:[...trash.values()].at(-1)?.expires_at??null};
-  if(name==='diagnostic_teacher')return {data:active('diagnostic')};
+  if(name==='diagnostic_catalog')return {data:{editable:true,nodes:[],materials:active('diagnostic').map(row=>({...row,language:'en',catalogId:'demo',topics:[],exercises:[]}))}};
   check(name==='material_trash','Unexpected RPC');
   if(action==='list'){reads++;return {data:[...trash.values()]};}
   check(id===kind,'Wrong id');
@@ -92,7 +92,7 @@ try{
  await wait(()=>get('.ml-dots'),'Missing lesson');
  const listTop=get('.ml-list-panel').getBoundingClientRect().top;
  check(!reads&&!get('.ml-trash-icon'),'Empty trash must have no icon or list requests');
- for(const [index,kind,selector] of [[1,'lesson','.ml-menu'],[2,'vocabulary','.vocab-list-row'],[3,'filler','.mb-question-bank'],[5,'diagnostic','.pp-diagnostic-trash-row']]){
+ for(const [index,kind,selector] of [[1,'lesson','.ml-menu'],[2,'vocabulary','.vocab-list-row'],[3,'filler','.mb-question-bank'],[5,'diagnostic','.dc-list .dc-line']]){
   if(index!==1){
    if(!get('.ml-library-tabs').getClientRects().length)await click('.ml-mobile-library-tools');
    await click('.ml-library-tabs>button:nth-child('+index+')');

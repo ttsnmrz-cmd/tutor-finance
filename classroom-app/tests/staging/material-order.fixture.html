@@ -21,9 +21,9 @@ function projected(row){const {body,...meta}=row;const {title,cefr,age,readiness
 let transientFailures=1,sectionReads=0,bodyReads=0,versionReads=0,metadataReads=0,diagnosticReads=0;
 setProfiProfitSupabase({auth:{getUser:async()=>({data:{user:{id:user}},error:null})},async rpc(name,args){
  if(name==='material_trash_expiry')return {data:null,error:null};
- check(name==='diagnostic_teacher'&&args.p_action==='list','Unexpected library RPC');
+ check(name==='diagnostic_catalog'&&!args,'Unexpected library RPC');
  diagnosticReads++;
- return {data:[],error:null};
+ return {data:{materials:[],nodes:[],editable:true},error:null};
 },from(name){let selection='';return {select(columns){selection=columns;return this},eq(){return this},order(){return this},range(){return this},then(resolve){if(name==='material_sections'){sectionReads++;if(transientFailures-->0){resolve({error:{message:'Temporary service failure'},status:503,data:null});return;}}if(name==='teaching_lesson_plans'){if(!selection.includes('title:body->>title'))bodyReads++;else metadataReads++;}if(name==='teaching_lesson_versions')versionReads++;resolve({error:null,data:name==='teaching_lesson_plans'?[...drafts].map(projected):name==='material_sections'?sections:name==='teacher_material_numbers'?drafts.map(d=>({material_id:d.id,number:assigned[d.id]})):[]})}}}});
 const host=document.querySelector('#target');let root=createRoot(host);
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
@@ -43,7 +43,7 @@ try{
  check(diagnosticReads===0,'Lessons loaded diagnostic data');
  rootTabs.at(-1).click();
  await waitFor(()=>host.querySelector('.pp-diagnostic')?.textContent.includes('No diagnostic tests yet'),'diagnostics did not open');
- check(diagnosticReads===1,'Opening diagnostics should fetch its list once');
+ check(diagnosticReads===1,'Opening diagnostics should fetch its catalog once');
  check(host.querySelector('.pp-diagnostic-library-header h1')?.textContent.trim()==='Materials','diagnostic root heading missing');
  check(host.querySelector('.pp-diagnostic-library-header>.ml-library-tabs')&&host.querySelector('.pp-diagnostic-library-header .ml-import-icon'),'diagnostic header controls not shared');
  host.querySelector('.pp-diagnostic-library-header .ml-library-tabs button').click();
