@@ -88,7 +88,7 @@
         "title": "Project status",
         "type": "text",
         "instructions": "",
-        "content": "**Look at the situations. Which one sounds familiar?**\n\n- A project is going well.\n- A task is taking longer than expected.\n- The team has finished an important task.\n\nWhat would you say to your manager?",
+        "content": "**Look at the situations. Which one sounds familiar?**\n- A project is going well.\n- A task is taking longer than expected.\n- The team has finished an important task.\n\nWhat would you say to your manager?",
         "items": [],
         "objectives": [
           "update"
@@ -104,7 +104,7 @@
         "title": "A short project update",
         "type": "text",
         "instructions": "",
-        "content": "**Read the update. Study the phrases and their meanings.**\n\n**So far**, we have completed the first two tasks. We are **on track** to finish on Friday. However, we are **waiting for** feedback from the client.\n\n| Phrase | Meaning |\n| --- | --- |\n| so far | until now |\n| on track | likely to finish as planned |\n| waiting for | expecting something |",
+        "content": "**Read the update. Study the phrases and their meanings.**\n**So far**, we have completed the first two tasks. We are **on track** to finish on Friday. However, we are **waiting for** feedback from the client.\n\n| Phrase | Meaning |\n| --- | --- |\n| so far | until now |\n| on track | likely to finish as planned |\n| waiting for | expecting something |",
         "items": [],
         "objectives": [
           "update"
@@ -120,7 +120,7 @@
         "title": "Listen for the key information",
         "type": "video",
         "instructions": "",
-        "content": "**Listen to the teacher's recording. Identify the progress and the problem.**\n\n1. What has the team completed?\n2. What is the team waiting for?",
+        "content": "**Listen to the teacher's recording. Identify the progress and the problem.**\n1. What has the team completed?\n2. What is the team waiting for?",
         "items": [],
         "objectives": [
           "update"
@@ -216,7 +216,7 @@
         "title": "Complete the update",
         "type": "gaps",
         "instructions": "",
-        "content": "**Type the missing words.**\n\nWe have ____ the first task. We are ____ track to finish on Friday. We are waiting ____ feedback.",
+        "content": "**Type the missing words.**\nWe have ____ the first task. We are ____ track to finish on Friday. We are waiting ____ feedback.",
         "items": [
           {
             "prompt": "",
@@ -249,7 +249,7 @@
         "title": "Choose the verb form",
         "type": "text",
         "instructions": "",
-        "content": "**Choose the correct form in each sentence.**\n\nSo far, we ⟦choice:a1⟧ two tasks. Yesterday, we ⟦choice:a2⟧ the design.",
+        "content": "**Choose the correct form in each sentence.**\nSo far, we ⟦choice:a1⟧ two tasks. Yesterday, we ⟦choice:a2⟧ the design.",
         "items": [
           {
             "inlineChoiceId": "a1",
@@ -287,7 +287,7 @@
         "title": "Give a project update",
         "type": "text",
         "instructions": "",
-        "content": "**Give a 60-second update. Then answer follow-up questions.**\n\nImagine you are talking to your manager.\n\n- What have you completed so far?\n- Are you on track?\n- Is anything blocking your progress?\n\nUseful language: ||We have completed… / We're on track… / We're waiting for…||",
+        "content": "**Give a 60-second update. Then answer follow-up questions.**\nImagine you are talking to your manager.\n\n- What have you completed so far?\n- Are you on track?\n- Is anything blocking your progress?\n\nUseful language: ||We have completed… / We're on track… / We're waiting for…||",
         "items": [],
         "objectives": [
           "update"
@@ -303,7 +303,7 @@
         "title": "Recall the phrases",
         "type": "text",
         "instructions": "",
-        "content": "**Say the phrase before revealing it.**\n\nUntil now: ||so far||\nLikely to finish as planned: ||on track||\nExpecting a reply: ||waiting for feedback||",
+        "content": "**Say the phrase before revealing it.**\nUntil now: ||so far||\nLikely to finish as planned: ||on track||\nExpecting a reply: ||waiting for feedback||",
         "items": [],
         "objectives": [
           "update"
@@ -318,7 +318,7 @@
         "title": "What can you do now?",
         "type": "text",
         "instructions": "",
-        "content": "**Reflect on today's goal.**\n\nWhich phrase will you use in your next project update? Give one example.",
+        "content": "**Reflect on today's goal.**\nWhich phrase will you use in your next project update? Give one example.",
         "items": [],
         "objectives": [
           "update"
