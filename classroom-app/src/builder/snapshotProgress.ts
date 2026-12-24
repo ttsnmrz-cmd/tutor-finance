@@ -73,8 +73,17 @@ export function createSnapshotProgress(supabase:Pick<SupabaseClient,'rpc'>,scope
   if(data.status!=='completed'||completed)return;
   completed=true;onCompleted?.();
  }
+ // A reload can overtake the response to the first write in a burst of keystrokes.
+ // Trust that intermediate state only at the very next revision and only in full.
+ let recovering:ProgressState|null=null;
+ function recoveryBase(base:ProgressState,remote:ProgressState,previous:number,current:number){
+  const sent=recovering;
+  recovering=null;
+  return sent&&current===previous+1&&equal(sent,remote)?remote:base;
+ }
  function record(state:ProgressState){
-  return {revision,state,...(baselineKnown&&baseline?{base:baseline,held:[...held]}:{})};
+  const sent=recovering??(pending&&inFlight?writable(inFlight):undefined);
+  return {revision,state,...(sent?{sent}:{}),...(baselineKnown&&baseline?{base:baseline,held:[...held]}:{})};
  }
  function journal(){
   try{
@@ -108,7 +117,7 @@ export function createSnapshotProgress(supabase:Pick<SupabaseClient,'rpc'>,scope
   if(error||!data||!Number.isSafeInteger(data.revision)||!validState(data.state))return false;
   observeCompletion(data);
   if(completed)return false;
-  const desired=adopt(baseline,pending,data.state,data.revision,preferLocal);
+  const desired=adopt(recoveryBase(baseline,data.state,revision!,data.revision),pending,data.state,data.revision,preferLocal);
   onRebase(desired);return true;
  }
  function writable(desired:ProgressState){
@@ -129,7 +138,7 @@ export function createSnapshotProgress(supabase:Pick<SupabaseClient,'rpc'>,scope
     const {data,error}:{data:unknown;error:unknown}=await supabase.rpc('save_snapshot_progress',{...args,p_revision:revision,p_state:next});
     if(error)throw error;
     if(typeof data!=='number'||!Number.isSafeInteger(data))throw Error('Invalid revision');
-    revision=data;baseline=next;inFlight=null;
+    revision=data;baseline=next;inFlight=null;recovering=null;
     heldDraft=held.size?(pending??overlayGroups(next,desired,held)):null;journal();
    }catch(e){
     pending=pending??desired;inFlight=null;
@@ -139,7 +148,12 @@ export function createSnapshotProgress(supabase:Pick<SupabaseClient,'rpc'>,scope
      // Legacy callers without reconciliation still require explicit recovery.
      if(!onRebase){blocked=true;onStatus('conflict');}else onStatus('error');
      journal();
-    }else{journal();onStatus('error');}
+    }else{
+     // F5 can abort the response after PostgreSQL commits. Keep the exact request
+     // alongside the newer draft even when the browser reports a network error.
+     if(pending!==desired)recovering??=next;
+     journal();onStatus('error');
+    }
     return;
    }finally{inFlight=null;}
   }
@@ -174,13 +188,16 @@ export function createSnapshotProgress(supabase:Pick<SupabaseClient,'rpc'>,scope
   if(local){const draft=record(local);if(!records.some(r=>JSON.stringify(r)===JSON.stringify(draft)))records.push(draft);}
   return records;
  },resume(){
-  let saved:{revision:number;state:ProgressState;base?:ProgressState;held?:string[]}|null=null;
+  let saved:{revision:number;state:ProgressState;base?:ProgressState;held?:string[];sent?:ProgressState}|null=null;
   try{saved=JSON.parse(storage?.getItem(key)||'null');}catch{}
   if(!saved?.state||revision===null||!baseline||completed||protocol)return null;
   const known=onRebase&&Number.isSafeInteger(saved.revision)&&saved.revision>=0&&saved.revision<=revision&&validState(saved.base)&&validState(saved.state)&&Array.isArray(saved.held)&&saved.held.every(k=>typeof k==='string'&&(k.startsWith('block:')||k===positionGroup||k===passedGroup));
   if(known&&saved.base&&saved.held){
    held=new Set(saved.held);
-   const desired=adopt(saved.base,saved.state,baseline,revision);
+   recovering=validState(saved.sent)?saved.sent:null;
+   // At the old revision the request may still commit before our retry (PT409).
+   const base=revision===saved.revision?saved.base:recoveryBase(saved.base,baseline,saved.revision,revision);
+   const desired=adopt(base,saved.state,baseline,revision);
    if(held.size)onStatus('conflict');
    void flush();return desired;
   }
@@ -215,7 +232,7 @@ export function createSnapshotProgress(supabase:Pick<SupabaseClient,'rpc'>,scope
  },
  async recoverRemote(){
   if(running)await running;const state=await load();if(completed)return state;
-  pending=null;heldDraft=null;held.clear();blocked=false;baselineKnown=true;journal();onStatus('saved');return state;
+  pending=null;recovering=null;heldDraft=null;held.clear();blocked=false;baselineKnown=true;journal();onStatus('saved');return state;
  },
  confirmedRevision:()=>blocked||held.size||pending!==null||running!==null?null:revision,
  hasConflict:(blockId?:string)=>blocked||(blockId?held.has('block:'+blockId):held.size>0),

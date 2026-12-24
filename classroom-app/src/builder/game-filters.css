@@ -1,0 +1,31 @@
+.game-filters,.gf-params{display:flex;flex-wrap:wrap;align-items:center;gap:8px;min-width:0}
+.game-filters>[data-filter]{min-width:0;max-width:100%;flex:1 1 124px}
+.game-filters>[data-filter=set]{flex:1.6 1 180px}
+.gf-params{margin-top:12px;padding-top:12px;border-top:1px solid var(--line,var(--filler-border));font-size:14px}
+.gf-params .gf-select{width:auto}
+:is(.game-filters,.gf-params,.vs-meta,.ul-options) button.gf-select{
+ display:flex;align-items:center;justify-content:space-between;gap:10px;min-width:0;max-width:100%;
+ height:38px;box-sizing:border-box;padding:6px 10px!important;border-radius:9px!important;
+ background:var(--card,var(--filler-surface))!important;color:var(--ink,var(--filler-ink))!important;
+ border:1px solid var(--line,var(--filler-border))!important;font:inherit;font-weight:600;cursor:pointer
+}
+.game-filters button.gf-select,.vs-meta button.gf-select,.ul-options button.gf-select{width:100%}
+.gf-select>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gf-select>svg{width:16px;height:16px;flex:none}
+.gf-select:is(:hover,[aria-expanded=true]){outline:1px solid var(--purple,var(--filler-focus))}
+.gf-menu button[data-type]{display:flex;align-items:center;justify-content:flex-start;gap:8px;text-align:left}
+.gf-menu button[aria-selected=true]::after{content:"";margin-inline-start:auto;width:6px;height:11px;flex:none;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg) translateY(-2px)}
+.vocab-library>.game-filters{margin-bottom:6px}
+.vocab-library>.game-filters>[data-filter]{flex-grow:0;flex-basis:160px}
+.mb-fillers .mb-question-bank .game-filters{flex:1 1 490px}
+.mb-fillers .mb-filler-config .gf-source{width:100%;min-width:0}
+.gf-source .vs-chips:not(:empty){margin-top:8px}
+.gf-source .ul-title h1{font-size:16px!important}
+.gf-source .vocab-library .ul-tools{margin-bottom:4px}
+.gf-source .vocab-library .vocab-list-row .vocab-open{padding-block:6px}
+.gf-options{display:grid;gap:12px;border-top:1px solid var(--line,var(--filler-border));padding-top:12px}
+.mb-fillers .gf-source .gf-close{margin-top:5px}
+.mb-fillers .gf-params+details{margin-top:10px}
+.mb-fillers .game-filters .gf-menu button[data-type]{justify-content:flex-start}
+:is(.mb-filler-settings,.mb-question-bank,.vocab-library) .gf-select{color:inherit}
+.gf-source:has(.vocab-sets)>.gf-close{display:none}

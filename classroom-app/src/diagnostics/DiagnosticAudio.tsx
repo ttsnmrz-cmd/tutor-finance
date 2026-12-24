@@ -1,3 +1,4 @@
+import {DiagnosticDropdown} from './DiagnosticDropdown';
 import {useCallback,useEffect,useLayoutEffect,useRef,useState} from 'react';
 import type {SupabaseClient} from '@supabase/supabase-js';
 import {Player} from '../builder/MediaExercise';
@@ -40,11 +41,15 @@ export function StudentRecording({client,token,attemptId,exerciseId}:{
   return <Recording resolve={resolve}/>;
 }
 
+export function TeacherRecording({path}:{path:string}){
+  const resolve=useCallback(()=>teacherClassroomAssetUrl('classroom-media',path),[path]);
+  return <Recording key={path} resolve={resolve}/>;
+}
+
 export function AudioAttachment({exerciseId,audio,onChange,onUploading}:{
   exerciseId:string;audio?:AudioIndex;onChange:(value:AudioIndex)=>void;onUploading:(value:boolean)=>void;
 }) {
   const file=audio && Object.hasOwn(audio,exerciseId)?audio[exerciseId]:undefined;
-  const resolve=useCallback(()=>teacherClassroomAssetUrl('classroom-media',file!.path),[file?.path]);
   const [open,setOpen]=useState(false);
   const [available,setAvailable]=useState<AudioFile[]>();
   const [listFailed,setListFailed]=useState(false);
@@ -91,7 +96,7 @@ export function AudioAttachment({exerciseId,audio,onChange,onUploading}:{
   return <div className="pp-diagnostic-attachment" onKeyDown={e=>{
     if(open && !uploading && e.key==='Escape'){e.preventDefault();e.stopPropagation();close();}
   }}>
-    {file&&<Recording key={file.path} resolve={resolve}/>}
+    {file&&<TeacherRecording path={file.path}/>}
     <div className="pp-diagnostic-actions">
       {file&&<span className="pp-diagnostic-meta" title={file.name}>{file.name}</span>}
       <button ref={toggle} type="button" aria-expanded={open} onClick={()=>open?close():setOpen(true)}>
@@ -106,15 +111,12 @@ export function AudioAttachment({exerciseId,audio,onChange,onUploading}:{
         }}/>
         <button type="button" onClick={()=>input.current?.click()}>{uploading?t('media.uploading'):t('media.uploadFile')}</button>
         <span className="pp-diagnostic-meta">{t('media.audioLimit')}</span>
-        {choices.size>0?<label className="pp-diagnostic-field">
-          <select aria-label={t('diagnostic.audio.choose')} value="" onChange={e=>{
-            const item=choices.get(e.currentTarget.value);
+        {choices.size>0?<DiagnosticDropdown label={t('diagnostic.audio.choose')} value=""
+          options={[...choices.values()].map(item=>[item.path,item.name])}
+          onChange={path=>{
+            const item=choices.get(path);
             if(item)change(item);
-          }}>
-            <option value="" disabled>{t('diagnostic.audio.choose')}</option>
-            {[...choices.values()].map(item=><option key={item.path} value={item.path}>{item.name}</option>)}
-          </select>
-        </label>:!listFailed&&<span role="status">{available?t('diagnostic.audio.empty'):t('common.loading')}</span>}
+          }}/>:!listFailed&&<span role="status">{available?t('diagnostic.audio.empty'):t('common.loading')}</span>}
         {listFailed&&<span role="alert">{t('media.accessError')}</span>}
         {uploadFailed&&<span role="alert">{t('diagnostic.audio.failed')}</span>}
       </>}

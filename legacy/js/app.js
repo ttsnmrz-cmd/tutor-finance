@@ -1536,42 +1536,34 @@ async function deleteLessonFromModal(){
   if(deleted)closeLessonModal();
 }
 
+function calendarText(key,values={}){
+  return window.ppSharedMessage('calendar.'+key).replace(/\{(\w+)\}/g,(_,name)=>values[name]);
+}
+async function calendarConfirm(message){
+  return await ppAskDialog(calendarText('confirmTitle'),message,[
+    {value:'cancel',label:window.ppSharedMessage('common.cancel')},
+    {value:'ok',label:calendarText('confirm'),primary:true}
+  ])==='ok';
+}
+function calendarError(key){
+  return ppAskDialog(calendarText('error'),calendarText(key),[{value:'ok',label:'OK'}],'ok');
+}
 function showNotificationResult(data){
   const results=Array.isArray(data?.results)?data.results:[];
-  const sent=results.reduce((n,x)=>n+Number(x.sent||0),0);
-  const failed=results.reduce((n,x)=>n+Number(x.failed||0),0);
-  const skipped=results.reduce((n,x)=>n+Number(x.skipped_count||0),0);
-  const errorLabels={
-    lesson_lookup_failed:'ошибка чтения занятия',
-    lesson_members_lookup_failed:'ошибка чтения участников группы',
-    students_lookup_failed:'ошибка поиска учеников',
-  };
-  const skippedLabels={
-    invalid_deleted_snapshot:'неполные данные удалённого занятия',
-    lesson_not_found:'занятие не найдено',
-    no_lesson_members:'у группового занятия нет участников',
-    no_students_found:'ученики не найдены',
-    lesson_has_no_student:'занятие не связано с учеником',
-  };
-  const errors=[...new Set(results.map(x=>errorLabels[x.error]).filter(Boolean))];
-  const reasons=[...new Set(results.map(x=>skippedLabels[x.skipped]).filter(Boolean))];
-  const details=[];
-  if(errors.length)details.push('Причины ошибок: '+errors.join('; ')+'.');
-  if(reasons.length)details.push('Пропущено: '+reasons.join('; ')+'.');
-  if(failed||!sent||errors.length||reasons.length){
-    showError(new Error('Telegram: отправлено '+sent+', ошибки '+failed+', пропущено '+skipped+'. '+(details.join(' ')||'Проверьте подключение и настройки уведомлений.')));
-  }else{
-    ppNotify(homeworkText('Telegram notifications sent: ','Telegram-уведомления отправлены: ')+sent+(skipped?homeworkText('. Skipped: ','. Пропущено: ')+skipped:''));
-  }
+  const sum=key=>results.reduce((n,r)=>n+Number(r[key]||0),0);
+  if(!results.length||results.some(r=>r.error))return calendarError('notifyError');
+  return ppAskDialog(calendarText('telegram'),calendarText('notifyResult',{
+    sent:sum('sent'),failed:sum('failed'),skipped:sum('skipped_count')
+  }),[{value:'ok',label:'OK'}],'ok');
 }
 async function deleteLesson(id){
   if(lessonDeleteInProgress)return false;
-  if(!await ppConfirmAction('Удалить это занятие?'))return false;
+  if(!await calendarConfirm(calendarText('deleteOne')))return false;
   const lesson=lessons.find(x=>String(x.id)===String(id));
   const snapshot=lesson?telegramDeletionSnapshot(lesson):null;
   const notify=!!snapshot?.student_ids.length&&await askTelegramChangeNotification('deleted',[lesson]);
   lessonDeleteInProgress=true;
-  showBlockingLoader('Удаляем занятие…');
+  showBlockingLoader(calendarText('deleting'));
   try{
     await db(
       '/lessons?id=eq.'+encodeURIComponent(id),
@@ -1581,7 +1573,7 @@ async function deleteLesson(id){
       const {data,error}=await supabaseClient.functions.invoke('notify-lesson-change',{
         body:{event:'deleted',deleted_lessons:[snapshot]}
       });
-      if(error)showError(new Error('Занятие удалено, но уведомление отправить не удалось: '+error.message));
+      if(error)calendarError('notifyError');
       else showNotificationResult(data);
     }
     await loadData();
@@ -1589,7 +1581,7 @@ async function deleteLesson(id){
     renderDay();
     return true;
   }catch(e){
-    showError(e);
+    calendarError('deleteError');
     return false;
   }finally{
     lessonDeleteInProgress=false;
@@ -1600,92 +1592,45 @@ async function deleteLesson(id){
 async function deleteThisAndFollowingFromModal(){
   if(lessonDeleteInProgress)return;
   const id=document.getElementById('edit-id').value;
-  const l=lessons.find(x=>String(x.id)===String(id));
-  if(!l)return;
-
-  const isGroup=!!l.group_id;
-  // Older recurring lessons were created before series_id existed. For those
-  // records, identify the same recurring slot by group/student + time +
-  // duration + timezone, rather than blocking "this and following".
-  const legacy=!l.series_id;
-  if(legacy&&!isGroup&&!l.student_id){
-    showError(new Error('У этого старого занятия нет ни идентификатора серии, ни привязки к ученику. Безопасно определить следующие занятия невозможно.'));
-    return;
-  }
-  const sameSlot=x=>{
-    if(x.date<l.date)return false;
-    if(String(x.time||'').slice(0,5)!==String(l.time||'').slice(0,5))return false;
-    if(Number(x.duration||60)!==Number(l.duration||60))return false;
-    if(String(x.timezone||'Europe/Minsk')!==String(l.timezone||'Europe/Minsk'))return false;
-    if(isGroup)return String(x.group_id||'')===String(l.group_id);
-    return !x.group_id&&String(x.student_id||'')===String(l.student_id);
-  };
-  const targets=legacy
-    ?lessons.filter(sameSlot)
-    :lessons.filter(x=>String(x.series_id)===String(l.series_id)&&x.date>=l.date);
-  if(!targets.some(x=>String(x.id)===String(l.id))){
-    showError(new Error('Не удалось безопасно определить занятия этой серии. Ничего не удалено.'));
-    return;
-  }
-  if(!await ppConfirmAction(
-    (legacy?'Старое расписание: ':'')+
-    (isGroup
-      ?'удалить это групповое занятие и все следующие занятия этой группы начиная с '+l.date+'?'
-      :'удалить это занятие и все следующие у этого ученика начиная с '+l.date+'?')+
-    (legacy?' Будут выбраны занятия того же ученика/группы, времени, длительности и часового пояса.':'')
-  ))return;
-  const snapshots=targets.map(telegramDeletionSnapshot).filter(snapshot=>snapshot.student_ids.length>0);
-  const notify=snapshots.length>0&&await askTelegramChangeNotification('deleted',targets);
-
+  const lesson=lessons.find(x=>String(x.id)===id);
+  const selected=document.getElementById('edit-student').value;
+  if(!lesson||lesson.group_id||!selected.startsWith('student:'))return calendarError('unavailable');
+  const args={p_lesson_id:id,p_student_id:selected.slice(8)};
   lessonDeleteInProgress=true;
-  showBlockingLoader('Удаляем занятия…');
-  const deletedIds=[];
   try{
-    for(const x of targets){
-      await db('/lessons?id=eq.'+encodeURIComponent(x.id),{
-        method:'DELETE',
-        headers
-      });
-      deletedIds.push(String(x.id));
+    const preview=await supabaseClient.rpc('calendar_student_following',args);
+    if(preview.error)throw preview.error;
+    const {name,rows}=preview.data;
+    const anchor=rows.find(row=>row.id===id);
+    if(!anchor||anchor.date!==lesson.date||anchor.time!==lesson.time||anchor.timezone!==lesson.timezone){
+      return calendarError('changed');
     }
-
-    if(notify){
-      const deletedLessons=snapshots.filter(x=>deletedIds.includes(x.lesson_id));
-      const {data,error}=await supabaseClient.functions.invoke('notify-lesson-change',{
-        body:{event:'deleted',deleted_lessons:deletedLessons}
-      });
-      if(error)showError(new Error('Занятия удалены, но уведомление отправить не удалось: '+error.message));
-      else showNotificationResult(data);
+    if(!await calendarConfirm(calendarText('deleteMany',{name,count:rows.length})))return;
+    const snapshots=rows.map(telegramDeletionSnapshot).filter(x=>x.student_ids.length);
+    const notify=snapshots.length>0&&await askTelegramChangeNotification('deleted',rows);
+    if(document.getElementById('edit-id').value!==id||document.getElementById('edit-student').value!==selected){
+      return calendarError('changed');
     }
-
+    showBlockingLoader(calendarText('deleting'));
+    const result=await supabaseClient.rpc('calendar_student_following',{...args,p_expected:preview.data});
+    if(result.error)throw result.error;
     closeLessonModal();
+    if(notify){
+      try{
+        const {data,error}=await supabaseClient.functions.invoke('notify-lesson-change',{
+          body:{event:'deleted',deleted_lessons:snapshots}
+        });
+        if(error)throw error;
+        showNotificationResult(data);
+      }catch{calendarError('notifyError');}
+    }
     await loadData();
     renderWeek();
     renderDay();
   }catch(e){
-    if(deletedIds.length){
-      try{
-        await loadData();
-        renderWeek();
-        renderDay();
-      }catch(refreshError){
-        console.error('Could not refresh lessons after partial deletion:',refreshError);
-      }
-      const deletedDates=targets
-        .filter(x=>deletedIds.includes(String(x.id)))
-        .map(x=>x.date);
-      const remainingDates=targets
-        .filter(x=>!deletedIds.includes(String(x.id)))
-        .map(x=>x.date);
-      showError(new Error(
-        'Удалось удалить '+deletedIds.length+' из '+targets.length+' занятий. '+
-        'Удалены даты: '+deletedDates.join(', ')+'. '+
-        'Не удалены даты: '+remainingDates.join(', ')+'. '+
-        'Telegram-уведомление не отправлялось. Ошибка: '+(e?.message||e)
-      ));
-    }else{
-      showError(e);
-    }
+    const reason=e?.message;
+    calendarError(reason==='calendar_schedule_changed'?'changed':
+      ['calendar_student_missing','calendar_anchor_unavailable'].includes(reason)?'unavailable':'deleteError');
   }finally{
     lessonDeleteInProgress=false;
     hideBlockingLoader();
@@ -1708,18 +1653,10 @@ function telegramDeletionSnapshot(lesson){
 async function askTelegramChangeNotification(event,rows){
  const recipients=new Set(telegramEligibleLessons(rows).flatMap(lesson=>telegramScheduleRecipients(lesson).map(s=>String(s.id))));
  if(!recipients.size)return false;
- const title=homeworkText('Telegram notification','Уведомление в Telegram');
- const messages={
-  created:homeworkText('Lesson created.','Занятие создано.'),
-  updated:homeworkText('Schedule updated.','Расписание изменено.'),
-  rescheduled:homeworkText('Lesson rescheduled.','Занятие перенесено.'),
-  cancelled:homeworkText('Lesson cancelled.','Занятие отменено.'),
-  deleted:homeworkText('The lesson(s) will be deleted.','Занятие или занятия будут удалены.')
- };
- const message=(messages[event]||messages.updated)+' '+homeworkText('Send a Telegram notification to '+recipients.size+' '+(recipients.size===1?'student':'students')+'?','Отправить уведомление в Telegram? Получателей: '+recipients.size+'.');
- return await ppAskDialog(title,message,[
-  {value:'skip',label:homeworkText("Don't send",'Не отправлять')},
-  {value:'send',label:homeworkText('Send','Отправить'),primary:true}
+ const message=calendarText(event==='deleted'?'askDelete':'askChange',{count:recipients.size});
+ return await ppAskDialog(calendarText('telegram'),message,[
+  {value:'skip',label:calendarText('skip')},
+  {value:'send',label:calendarText('send'),primary:true}
  ],'skip')==='send';
 }
 async function notifyEligibleLessonChanges(ids,event){
@@ -1729,7 +1666,7 @@ async function notifyEligibleLessonChanges(ids,event){
  const {data,error}=await supabaseClient.functions.invoke('notify-lesson-change',{
   body:{lesson_ids:rows.map(lesson=>String(lesson.id)),event}
  });
- if(error)showError(new Error(homeworkText('Lesson saved, but Telegram delivery failed: ','Занятие сохранено, но уведомление не отправлено: ')+error.message));
+ if(error)calendarError('notifyError');
  else showNotificationResult(data);
 }
 
@@ -2677,7 +2614,7 @@ function ensureStudentPortalLayout(){
  #student-live-material .pp-student-profile-menu button{width:100%;text-align:left;margin:0;padding:13px 0;color:inherit;background:transparent;border:0}
  #student-live-material .pp-student-profile-button{display:grid;place-items:center}
  /* Keep the student lesson aligned with the teacher's compact classroom layout. */
- /* Header uses the exact teacher DOM and its existing classes. */
+
  
  #student-live-material .pp-student-live-layout{padding:10px;gap:10px}
  #student-live-material .pp-student-live-main{padding:12px 16px}
@@ -2748,6 +2685,26 @@ function bindStudentLiveNotesViewport(overlay,columns){
  update();schedule();
  return ()=>{stopped=true;cancelAnimationFrame(frame);observer.disconnect();overlay.removeEventListener('scroll',schedule);window.removeEventListener('resize',schedule);overlay.style.removeProperty('--pp-live-notes-height');};
 }
+function createStudentLessonHeader(title,onBack){
+ const header=document.createElement('header');
+ header.className='pp-student-live-header pp-lesson-heading';
+ header.innerHTML=`
+   <button type="button" class="pp-student-return"><svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12H4m7-7-7 7 7 7"/></svg></button>
+   <button type="button" class="pp-lesson-logo"><img src="/legacy/ProfoProfit_logo%20svg.svg" alt="ProfiProfit" width="36" height="36"></button>
+   <div class="pp-lesson-topic">
+     <h1></h1>
+     <div class="pp-lesson-meta"><div data-pp-live-timer></div><div data-pp-live-status></div></div>
+   </div>
+   <div data-pp-live-pointer></div>
+   <div data-pp-live-actions></div>`;
+ header.querySelector('h1').textContent=title;
+ for(const button of header.querySelectorAll('button')){
+   button.title=window.ppSharedMessage?.('portal.back')??homeworkText('Back to dashboard','В кабинет');
+   button.setAttribute('aria-label',button.title);
+   button.addEventListener('click',onBack);
+ }
+ return header;
+}
 function showPublicLessonMaterial(data,studentId,lessonId){
  if(data.status==='active'&&(!ppIsCurrentActiveLesson(lessonId)||!ppCanJoinProtectedLesson()))return;
  if(data.status!=='active')sessionStorage.removeItem('pp-student-live-lesson');
@@ -2761,33 +2718,8 @@ function showPublicLessonMaterial(data,studentId,lessonId){
  overlay.replaceChildren();
  overlay.dataset.compactStudentLive='true';
  delete overlay.dataset.mode;
- // Keep the shared brand, but do not clone dashboard-only actions into a lesson.
- const sourceHeader=document.querySelector('#student-public-view .app-header[data-shared-header="1"]');
- const header=sourceHeader ? sourceHeader.cloneNode(true) : createAppHeader('student');
- prepareAppHeader(header,'student');
- if(header){
-   header.querySelectorAll(':scope > button:not(.app-header-brand)').forEach(node=>node.remove());
-   header.querySelector('.pp-student-join')?.remove();
-   header.querySelector('.pp-student-homework')?.remove();
-   header.removeAttribute('id');
-   header.classList.add('pp-student-live-header','student-brand-header');
-   header.dataset.sharedHeader='1';
-   header.querySelectorAll('[id]').forEach(node=>node.removeAttribute('id'));
-   header.querySelectorAll('[onclick]').forEach(node=>node.removeAttribute('onclick'));
-   const back=document.createElement('button');
-   back.type='button';back.className='pp-student-return';
-   back.textContent='← Back to dashboard';
-   back.addEventListener('click',async()=>{if(overlay.querySelector('[data-snapshot-unsaved]')&&!await ppConfirmAction(homeworkText('Progress has not been saved. Leave and discard unsaved changes?','Прогресс ещё не сохранён. Выйти и потерять несохранённые изменения?')))return;sessionStorage.removeItem('pp-student-live-lesson');overlay._liveReadCleanup?.();overlay._classroomCleanup?.();overlay._notesViewportCleanup?.();overlay.remove();switchPublicStudentTab('dashboard');});
-   let actions=header.querySelector('.pp-student-header-actions');
-   if(!actions){actions=document.createElement('div');actions.className='app-header-actions pp-student-header-actions';header.append(actions);}
-   actions.replaceChildren(back);
-   ppBindStudentDashboardLogo(header,()=>back.click());
-   back.textContent=homeworkText('← Back to dashboard','← В кабинет');
-   const statusSlot=document.createElement('div');statusSlot.dataset.ppLiveStatus='';
-   const pointerSlot=document.createElement('div');pointerSlot.dataset.ppLivePointer='';actions.append(statusSlot,pointerSlot);
-   const actionsSlot=document.createElement('div');actionsSlot.dataset.ppLiveActions='';actions.append(actionsSlot);
-   overlay.append(header);
- }
+ const header=createStudentLessonHeader(data.plan.title,async()=>{if(overlay.querySelector('[data-snapshot-unsaved]')&&!await ppConfirmAction(homeworkText('Progress has not been saved. Leave and discard unsaved changes?','Прогресс ещё не сохранён. Выйти и потерять несохранённые изменения?')))return;sessionStorage.removeItem('pp-student-live-lesson');overlay._liveReadCleanup?.();overlay._classroomCleanup?.();overlay._notesViewportCleanup?.();overlay.remove();switchPublicStudentTab('dashboard');});
+ overlay.append(header);
  const layout=document.createElement('div');layout.className='pp-student-live-layout pp-student-live-one-page';
  const main=document.createElement('main');main.className='pp-student-live-main';
  const columns=document.createElement('div');columns.className='pp-student-live-content';
@@ -2843,6 +2775,7 @@ function showPublicLessonMaterial(data,studentId,lessonId){
  let materialContent=JSON.stringify([data.session_id,data.snapshot_id,data.plan]);
  let mountedSnapshot=data.snapshot_id,mountedSession=data.session_id;
  function mountMaterial(next){
+   header.querySelector('h1').textContent=next.plan.title;
    overlay._classroomCleanup?.();
    mountedSnapshot=next.snapshot_id;mountedSession=next.session_id;
    if(terminalStatus(next.status))stopLiveReads();
@@ -2869,6 +2802,7 @@ function showPublicLessonMaterial(data,studentId,lessonId){
    }
    // Reserve-only insertion is safe even with pending answers: keep the mounted transport.
    if(next.status==='active'&&next.snapshot_id&&next.snapshot_id===mountedSnapshot&&next.session_id===mountedSession&&overlay._classroomCleanup?.updateReservePlan?.(next.plan)){
+     header.querySelector('h1').textContent=next.plan.title;
      materialSignature=signature;materialContent=content;return;
    }
    // Do not acknowledge an ordinary revision until pending answers can be retained.

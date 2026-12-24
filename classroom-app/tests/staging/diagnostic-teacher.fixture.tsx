@@ -26,6 +26,7 @@ const students={select:()=>students,eq:()=>students,order:async()=>({data:[{id:'
 const client={
   from:(table:string)=>{check(table==='students','Unexpected table read');return students;},
   rpc:async(name:string,args:{p_action:string;p_id:string;p_payload:{revision:number;package:unknown}})=>{
+    if(name==='diagnostic_catalog'){calls.push('catalog');return {data:{materials:[],nodes:[],editable:true},error:null};}
     check(name==='diagnostic_teacher','Unexpected RPC');
     const action=args.p_action;
     calls.push(action);
@@ -76,18 +77,47 @@ try{
   (await until(()=>host.querySelector<HTMLButtonElement>('.pp-diagnostic-import-dialog .mb-dialog-actions button.primary:not(:disabled)'))).click();
   await until(()=>host.querySelector('.pp-diagnostic-teacher-preview'));
   check(host.querySelectorAll('.pp-diagnostic-teacher-preview .pp-tests-inline-gaps input').length===3,'Shared teacher preview renders all three gaps');
-  const hints=await until(()=>host.querySelector<HTMLInputElement>('.pp-diagnostic-hints input'));
-  check(hints.checked&&!!host.querySelector('.pp-diagnostic-aspects'),'Hints show the tested aspects');
-  hints.click();
+  const answers=await until(()=>host.querySelector<HTMLButtonElement>('button.pp-diagnostic-hints'));
+  check(answers.getAttribute('aria-pressed')==='true'&&!!host.querySelector('.pp-diagnostic-aspects'),'Answers show the tested aspects');
+  const beforePreview=calls.length;
+  const trialButton=await until(()=>host.querySelector<HTMLButtonElement>('.pp-diagnostic-as-student'));
+  check(trialButton.textContent==='Preview'&&answers.textContent==='Answers'&&answers.querySelector('svg'),'Preview and Answers with bulb');
+  trialButton.click();
+  const trial=await until(()=>document.querySelector<HTMLDialogElement>('.pp-diagnostic-trial[open]'));
+  check(!trial.querySelector('.pp-diagnostic-aspects,[data-correct=true],.pp-diagnostic-attachment,.pp-diagnostic-copy'),'Student preview excludes teacher controls and keys');
+  check(!trial.querySelector('.pp-diagnostic-hints')&&trial.querySelector('.pp-tests-footer .pp-student-return')?.textContent?.includes('Exit preview'),'Preview has a separate return to editor');
+  const gaps=trial.querySelectorAll<HTMLInputElement>('.pp-tests-inline-gaps input');
+  check(gaps.length===3&&Array.from(gaps).every(input=>!input.placeholder),'Student gaps have no key hints');
+  enter(gaps[0],'test');
+  const submit=trial.querySelector<HTMLButtonElement>('.pp-tests-footer .pp-student-join')!;
+  submit.click();
+  const confirm=await until(()=>trial.querySelector<HTMLDialogElement>('.pp-tests-confirm[open]'));
+  check(confirm.querySelector('.pp-tests-omissions'),'Preview reports unanswered questions');
+  confirm.querySelector<HTMLButtonElement>('.pp-student-join')!.click();
+  await until(()=>trial.textContent?.includes('Answers were not sent'));
+  check(gaps[0].value==='test'&&calls.length===beforePreview,'Trial submission stays local');
+  (trial.querySelector<HTMLButtonElement>('.pp-tests-footer .pp-student-return')!).click();
+  await until(()=>!trial.isConnected);
+  check(answers.getAttribute('aria-pressed')==='true'&&calls.length===beforePreview,'No RPCs or changes to teacher hints');
+  trialButton.click();
+  const fresh=await until(()=>document.querySelector<HTMLDialogElement>('.pp-diagnostic-trial[open]'));
+  check(fresh.querySelector<HTMLInputElement>('.pp-tests-inline-gaps input')?.value==='','Trial answers reset on close');
+  fresh.querySelector<HTMLButtonElement>('.pp-tests-footer .pp-student-return')!.click();
+  await until(()=>!fresh.isConnected);
+  answers.click();
   await until(()=>!host.querySelector('.pp-diagnostic-aspects'));
-  hints.click();
+  check(answers.getAttribute('aria-pressed')==='false','Answers can be hidden');
+  answers.click();
   await until(()=>host.querySelector('.pp-diagnostic-aspects'));
   fit();
   (await until(()=>button(t('diagnostic.save')))).click();
-  const select=await until(()=>Array.from(host.querySelectorAll('select')).find(node=>node.options[1]?.value==='student'));
-  select.value='student';
-  select.dispatchEvent(new Event('change',{bubbles:true}));
-  (await until(()=>button(t('diagnostic.assign')))).click();
+  const picker=await until(()=>host.querySelector<HTMLButtonElement>('.pp-diagnostic-assignment button[aria-haspopup="listbox"]:enabled'));
+  const assign=host.querySelector<HTMLButtonElement>('.pp-diagnostic-assignment button[type="submit"]')!;
+  check(assign.disabled,'Assignment requires a student');
+  picker.click();
+  (await until(()=>host.querySelector<HTMLButtonElement>('.pp-diagnostic-assignment :popover-open [role="option"][data-type="student"]'))).click();
+  await until(()=>!assign.disabled&&picker.textContent?.includes('Synthetic student'));
+  assign.click();
   await until(()=>host.textContent?.includes(t('diagnostic.assignedSuccess')));
   root.render(<TeacherProgress client={client} studentId="student"/>);
   const completed=await until(()=>host.querySelector('.pp-diagnostic-history-row'));
@@ -161,7 +191,7 @@ try{
       fit();
     }
   }
-  check(calls.join(',')==='list,save,assign,history,result,result','Unexpected request count or order');
+  check(calls.join(',')==='catalog,save,assign,history,result,result','Unexpected request count or order');
   output.textContent=`PASS · teacher fixture · ${innerWidth}px · ${calls.length} mocked RPCs · EN/RU/PL`;
 }catch(error){
   output.textContent='FAIL · '+(error instanceof Error?error.stack:String(error));

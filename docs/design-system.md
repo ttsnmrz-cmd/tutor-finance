@@ -8,6 +8,19 @@
 - The variable regular and italic faces supply weights 200–900 and support Latin and Cyrillic. Retain the approved semibold italic (600 + italic) using the native italic face. Preserve monospace for code and fallback for unsupported glyphs, including IPA as needed.
 - Keep existing font sizes, reading scale, line heights and control dimensions. Verify real font loading, RU/EN/PL, IPA, both themes, and wrapping at narrow widths before release. The SIL OFL 1.1 license is stored alongside the font.
 
+### Materials library
+
+Use one collapsible tree for section navigation and keep the current folder visible in the content heading when the tree is collapsed. Reuse LibraryTools for section actions. The violet creation button, folder and import icons, search, display options and contextual menu share the heading row where space permits. Wrap controls within the available width on small screens. Keep search collapsed by default and mark active search or filters in violet. Keep lesson tags, dates and status visible. Diagnostic exercises use one compact title line.
+
+LibraryNode owns the background of the entire row. Keep idle rows transparent and use a neutral hover. A selected row retains its pale violet fill and violet folder icon on hover. Use an inset line for insertion and a violet outline for a drop inside a folder. Show title tooltips only for clipped names. Game selectors use BuilderDropdown with matching outline icons. Align settings and help with the 38 px toolbar controls.
+
+Use GameFilters for age, level and content source in that order. GameSelect uses BuilderDropdown for the same keyboard controls and selection mark across games and Vocabulary Sets. Let controls wrap on narrow screens. Keep board size, card count and other game rules below the source. Keep the vocabulary name and properties toggle on one line when space permits.
+Keep the rainbow border on the shared import action in Lessons and Diagnostics in both themes, including on hover.
+
+Reuse ImageUpload for vocabulary pictures. The row action opens a compact dialog with paste and drop support. Only its file button opens the system chooser.
+
+The desktop teacher rail and Materials tree share a viewport height. Empty space on each rail toggles it independently, with a focusable transparent button and no arrows. Pin Trash below the scrolling tree. Keep section icons and labels on hover and keyboard focus when collapsed. On narrow screens retain a panel button. Import comes first. Use 36×36 px controls with 20×20 px icons. Separate import and creation from search, filters and more with a thin divider. Keep the utility buttons borderless with a subtle hover background. Highlight active search and filters with the icon color. Reserve solid purple for primary actions. Vocabulary Sets opens on the list. Reuse the same filters and editor in the multi-select game picker. Separate Bingo settings from source selection, show active choices in violet and reserve the solid violet action for starting the round.
+
 ## 1. Color and semantic use
 
 | Role | Value | Use |
@@ -169,7 +182,7 @@ Markdown is the default wherever authored rich text is accepted, without a separ
 
 - Finish toolbar visual polish: use the existing filled brand violet (#4E2A84) with white text, existing dark-violet hover and compact toolbar geometry. In completed snapshot views, preserve the Saved lesson caption and show a distinct lilac Read only pill with a lock icon (light #EEE6F8, dark #493B59), also in collapsed teacher headers. Keep warning/draft recovery text and existing read-only restrictions. RU/EN/PL label; no lifecycle or SQL changes.
 - Teacher saved-lesson status sits directly after the focus-mode logo on the teaching-tools row, also when expanded. No separate lifecycle toolbar row for a normal read-only lesson. Local unsaved-draft warnings and download actions retain their own visible space; student status placement is unchanged. Responsive wrapping remains available.
-- Completed student Classroom: render the same Saved lesson / Read only lock pill directly in the existing header status slot, not a details/info popover; allow wrapping on narrow screens and retain visible draft warnings. Active synchronization controls unchanged.
+- Student Classroom uses the same compact heading for live and saved lessons. The back arrow and brand rings precede the wrapping plan title. Show the calendar clock and sync state below it during a lesson, or the lock and Read only pill with any draft warnings for saved work. Vocabulary and notebook keep their localized names when reduced to icons.
 
 - Teacher calendar create/edit dialog: consistent 12px gap between visible rows, no extra footer gap; keep control dimensions and date/time columns.
 - Text / Reading: click a free-answer field to open the existing floating SelectionPopup with three size icons, active state and accessible labels. Resize in place with stable ID; outside click/Escape dismisses, no extra toolbar row or layout shift.

@@ -48,6 +48,10 @@
 - Candidate #526: deterministic category-aware shuffle repairs runs above two (or the feasible bound for uneven categories), retaining stable IDs. Free Sorting and protected homework/review retain key-independent order.
 - Candidate #527: retain last explicit Check marks on unchanged units; edited units and displaced pairs become neutral. Multiple Choice checks the entire question, ordering the entire sequence. Reset clears feedback. Protected homework displays only server-returned grades for the same answer; no new answer keys exposed. Verify all renderers and both live roles before rollout.
 
+В играх с вопросами возраст ограничивает список банков. Общий английский доступен всем, детский банк доступен детям, деловой английский доступен взрослым. Фильтр без ограничения по возрасту показывает все банки. Черновики привязаны к игре, категории и уровню. Для записи C2 до выпуска клиента примените [миграцию ограничения уровня](../../legacy/supabase/migrations/20261224110000_filler_c2.sql). В Word Puzzles возраст и уровень новых наборов остаются в локальной библиотеке преподавателя. Старые наборы видны при любом фильтре. Простой бросок кубика не использует банк.
+
+Плановое Bingo использует тот же выбор нескольких наборов. После подтверждения замены в упражнение попадает снимок двух колонок по прежнему контракту. В режиме картинок действует ограничение 512 символов на значение, поэтому для больших миниатюр используйте ссылку или эмодзи. Отображение переводов доступно в Bingo из Fillers.
+
 Live Bingo #562: зеркальное поле преподавателя доступно только для просмотра. Planned Bingo использует текущую настройку жизней, совместный Filler Bingo — пять сердец. Браузер показывает явную кнопку повтора при ошибке озвучивания или если движок не начал говорить за четыре секунды. Фактический звук проверяется на каждом устройстве.
 
 ## AI Generation Kit

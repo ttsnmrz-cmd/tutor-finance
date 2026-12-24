@@ -1,8 +1,9 @@
-import {Fragment,type ReactNode} from 'react';
+import {Fragment,useId,type ReactNode} from 'react';
 import {t,useLanguage} from '../i18n';
 import {FormattedText} from '../builder/textFormatting';
 import {gapCount,hasInlineTextGaps,type Unit as AuthorUnit,type Exercise as AuthorExercise} from './model';
 import {diagnosticPromptHtml} from './promptFormatting';
+import {isBinaryChoice} from './binaryChoice';
 import './studentTests.css';
 
 type Unit=Pick<AuthorUnit,'id'|'number'|'prompt'|'kind'|'options'> & {choiceCount?:number};
@@ -13,6 +14,7 @@ type TeacherOverlay={topicsFor:(units:Unit[],sentenceTopicIds?:string[])=>string
 // Pure presentation shared by the learner and author preview. No RPC, grading or attempt state.
 export function DiagnosticExerciseView({exercise:selected,valueFor,onChange:update,flagMissing=false,inert=false,teacher,audio}:{audio?:ReactNode;exercise:Exercise;valueFor:(unit:Unit)=>string;onChange:(id:string,answer:string)=>void;flagMissing?:boolean;inert?:boolean;teacher?:TeacherOverlay}){
  const language=useLanguage();
+ const groupId=useId();
  const enterAnswer={en:'Enter your answer',ru:'Введите ответ',pl:'Wpisz odpowiedź'}[language];
  const accepted=(unit:Unit)=>teacher?.acceptedFor(unit)??[];
  const correct=(unit:Unit,optionId:string)=>accepted(unit).includes(optionId);
@@ -36,12 +38,15 @@ export function DiagnosticExerciseView({exercise:selected,valueFor,onChange:upda
    <div className="pp-diagnostic-aspects" aria-label={teacher.aspectLabel}>{topics.length?topics.map((topic,index)=><strong key={index}>{topic}</strong>):<span className="pp-diagnostic-unclassified">{teacher.unclassified}</span>}</div>
   </div>;
  }
+ function optionButton(unit:Unit,option:{id:string;label:string}){
+  return <button key={option.id} type="button" className="mb-inline-answer-option" aria-pressed={selectedOptions(unit).includes(option.id)} disabled={maxed(unit,option.id)} data-correct={teacher&&correct(unit,option.id)?true:undefined} title={teacher&&correct(unit,option.id)?teacher.correctAnswer:undefined} onClick={()=>toggle(unit,option.id)}>{option.label}</button>;
+ }
  function inlineChoice(unit:Unit){
   const answer=valueFor(unit);
   return <span className="mb-inline-group pp-tests-inline-choice" role="group" aria-label={t('inlineChoice.choose')+' '+unit.number} data-missing={flagMissing&&!answer.trim()}>
    {unit.options?.map((option,index)=><span className="pp-tests-inline-choice-item" key={option.id}>
     {index>0&&<span className="mb-inline-slash" aria-hidden="true"> / </span>}
-    <button type="button" className="mb-inline-answer-option" aria-pressed={selectedOptions(unit).includes(option.id)} disabled={maxed(unit,option.id)} data-correct={teacher&&correct(unit,option.id)?true:undefined} title={teacher&&correct(unit,option.id)?teacher.correctAnswer:undefined} onClick={()=>toggle(unit,option.id)}>{option.label}</button>
+    {optionButton(unit,option)}
    </span>)}{countMark(unit)}
   </span>;
  }
@@ -68,11 +73,16 @@ export function DiagnosticExerciseView({exercise:selected,valueFor,onChange:upda
  function unitField(unit:Unit){
   const answer=valueFor(unit);
   if(unit.kind==='inline-choice'&&unit.options?.length)return annotated(gapCount(unit.prompt)===1?gapText(unit.prompt,[unit],unit.number):<p><span className="pp-tests-number">{displayNumber(unit.number)}</span> <FormattedText text={unit.prompt}/> {inlineChoice(unit)}</p>,[unit],unit.id);
-  return annotated(<div data-missing={flagMissing&&!answer.trim()}>
+  const binary=isBinaryChoice(unit);
+  return annotated(<div className={binary?'pp-tests-binary':undefined} data-missing={flagMissing&&!answer.trim()}>
    <p className={unit.kind==='choice'?'pp-tests-choice-prompt':undefined}><span className="pp-tests-number">{displayNumber(unit.number)}</span> {unit.kind==='choice'?<strong>{unit.prompt}</strong>:unit.prompt}{unit.options?.length?countMark(unit):null}</p>
-   {unit.options?.length
+   {binary
+    ?<div className="pp-tests-inline-choice pp-tests-pair" role="group" aria-label={unit.prompt}>
+      {unit.options?.map(option=>optionButton(unit,option))}
+    </div>
+    :unit.options?.length
     ?<div className="pp-tests-options" role="group" aria-label={unit.prompt}>{unit.options.map(option=><label key={option.id} className="pp-tests-option" data-correct={teacher&&correct(unit,option.id)?true:undefined} title={teacher&&correct(unit,option.id)?teacher.correctAnswer:undefined}>
-     <input type={multi(unit)?'checkbox':'radio'} name={'diagnostic-choice-'+unit.id} checked={selectedOptions(unit).includes(option.id)} disabled={maxed(unit,option.id)} onClick={()=>{if(!multi(unit)&&selectedOptions(unit).includes(option.id))update(unit.id,'');}} onChange={()=>multi(unit)?toggle(unit,option.id):update(unit.id,option.id)}/><span>{option.label}</span>
+     <input type={multi(unit)?'checkbox':'radio'} name={groupId+unit.id} checked={selectedOptions(unit).includes(option.id)} disabled={maxed(unit,option.id)} onClick={()=>{if(!multi(unit)&&selectedOptions(unit).includes(option.id))update(unit.id,'');}} onChange={()=>multi(unit)?toggle(unit,option.id):update(unit.id,option.id)}/><span>{option.label}</span>
     </label>)}</div>
     :<textarea className="pp-tests-written-answer" aria-label={t('diagnostic.studentAnswer')+' '+unit.number} value={answer} maxLength={4000} rows={3} placeholder={hint(unit)||enterAnswer} title={hint(unit)||undefined} onChange={event=>update(unit.id,event.target.value)}/>}
   </div>,[unit],unit.id,undefined,true);

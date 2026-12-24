@@ -1,9 +1,10 @@
+import {SubmitConfirmation} from './SubmitConfirmation';
 import {StudentRecording} from './DiagnosticAudio';
 import {useEffect,useLayoutEffect,useRef,useState} from 'react';
 import type {SupabaseClient} from '@supabase/supabase-js';
 import {dateLocale,t,useLanguage} from '../i18n';
 import {DiagnosticExerciseView} from './DiagnosticExerciseView';
-import {NavigationArrow} from '../builder/ExercisePreview';
+import {DiagnosticNavigation} from './DiagnosticNavigation';
 import './studentTests.css';
 
 type Status='assigned'|'in_progress'|'submitted'|'completed';
@@ -56,7 +57,6 @@ export function StudentTests({client,token,storageKey,resumeId,onClose}:Props){
  const alive=useRef(false);
  const editor=useRef<HTMLHeadingElement>(null);
  const body=useRef<HTMLDivElement>(null);
- const confirmation=useRef<HTMLDialogElement>(null);
  const submitButton=useRef<HTMLButtonElement>(null);
  const failedAction=useRef<()=>void>(()=>{});
 
@@ -123,12 +123,6 @@ export function StudentTests({client,token,storageKey,resumeId,onClose}:Props){
   return ()=>{alive.current=false;};
  },[]);
  useEffect(()=>{if(attempt?.id)editor.current?.focus();},[attempt?.id,attempt?.status]);
- useEffect(()=>{
-  const dialog=confirmation.current;
-  if(!confirm||!dialog)return;
-  dialog.showModal();
-  return ()=>dialog.close();
- },[confirm]);
  useEffect(()=>{
   if(!attempt)return;
   const viewport=window.visualViewport;
@@ -251,22 +245,14 @@ export function StudentTests({client,token,storageKey,resumeId,onClose}:Props){
  const view=!attempt?'list':editable(attempt)?'exercise':'result';
  const activeIndex=selected?exercises.indexOf(selected):-1;
  useLayoutEffect(()=>{if(view==='exercise'&&body.current)body.current.scrollTop=0;},[selected?.id,view]);
- const total=exercises.reduce((count,group)=>count+group.units.length,0);
- const filled=exercises.reduce((count,group)=>count+group.units.filter(unit=>valueFor(unit).trim()).length,0);
- const omissions=exercises.map(group=>({number:group.number,units:group.units.filter(unit=>!valueFor(unit).trim())})).filter(group=>group.units.length);
  const finished=(row:Summary)=>row.status==='completed'||row.status==='submitted';
  const rowDate=(row:Summary)=>row.completedAt??row.assignedAt??'';
  const orderedRows=rows?.slice().sort((a,b)=>Number(finished(a))-Number(finished(b))||rowDate(b).localeCompare(rowDate(a)));
  const perfect=attempt?.status==='completed'&&!!attempt.stats&&attempt.stats.total>0&&attempt.stats.correct===attempt.stats.total&&!attempt.reviewTopics?.length;
  const praise={en:{heading:'Well done!',message:'You seem to know this material very well.'},ru:{heading:'Молодец!',message:'Похоже, ты отлично знаешь этот материал.'},pl:{heading:'Brawo!',message:'Wygląda na to, że świetnie znasz ten materiał.'}}[language];
- const exerciseNavigation=(bottom=false)=>selected&&view==='exercise'&&exercises.length>1?(<nav className={"pp-tests-step-nav"+(bottom?" pp-tests-step-nav-bottom":"")} aria-label={t('diagnostic.exercises')}>
-    <NavigationArrow direction="previous" disabled={activeIndex<=0||conflict} onClick={()=>navigate(exercises[activeIndex-1].id)}/>
-    <div className="pp-tests-step-track" role="group" aria-label={(activeIndex+1)+' / '+exercises.length}>
-     {exercises.map((group,index)=><button type="button" key={group.id} className={index===activeIndex?'current':group.units.length>0&&group.units.every(unit=>valueFor(unit).trim())?'passed':flaggedAttempt===attempt?.id?'missing':''} aria-current={index===activeIndex?'step':undefined} aria-label={t('diagnostic.exercise')+' '+group.number} title={t('diagnostic.exercise')+' '+group.number} disabled={conflict} onClick={()=>navigate(group.id)}/>)}
-    </div>
-    <span className="pp-tests-step-count" aria-hidden="true">{activeIndex+1}/{exercises.length}</span>
-    <NavigationArrow direction="next" disabled={activeIndex>=exercises.length-1||conflict} onClick={()=>navigate(exercises[activeIndex+1].id)}/>
-   </nav>):null;
+ const exerciseNavigation=(bottom=false)=>selected&&view==='exercise'?<DiagnosticNavigation exercises={exercises}
+   activeIndex={activeIndex} valueFor={valueFor} navigate={navigate} bottom={bottom}
+   disabled={conflict} flagMissing={flaggedAttempt===attempt?.id}/>:null;
  const saveStatus=busy==='save'?'diagnostic.studentSaving':!dirty&&!busy&&!error&&!conflict&&savedConfirmed?'diagnostic.studentSaved':null;
  return <section className="pp-student-tests" data-view={view}>
   <header className="pp-tests-heading" inert={confirm}>
@@ -321,25 +307,7 @@ export function StudentTests({client,token,storageKey,resumeId,onClose}:Props){
   {selected&&view==='exercise'&&<footer className="pp-tests-row pp-tests-footer" inert={confirm||conflict}>
    {!confirm&&<button type="button" className="pp-student-join" ref={submitButton} disabled={!!busy} onClick={()=>{setFlaggedAttempt(attempt?.id??null);setConfirm(true);}}>{t('diagnostic.studentSubmit')}</button>}
   </footer>}
-  {confirm&&<dialog ref={confirmation} className="pp-tests-confirm" aria-labelledby="pp-tests-confirm-title" aria-describedby="pp-tests-confirm-text"
-   onKeyDown={event=>{
-    if(event.key!=='Escape')return;
-    event.preventDefault();
-    event.stopPropagation();
-    if(!operation.current)cancelConfirmation();
-   }}
-   onCancel={event=>{event.preventDefault();event.stopPropagation();if(!operation.current)cancelConfirmation();}}>
-   <h3 id="pp-tests-confirm-title">{t('diagnostic.studentSubmitTitle')}</h3>
-   <p id="pp-tests-confirm-text">{t('diagnostic.studentConfirm')}</p>
-   {total>filled&&<div className="pp-tests-omissions" role="status">
-    <strong>{t('diagnostic.studentUnanswered')}: {total-filled}</strong>
-    <ul>{omissions.map(group=><li key={group.number}>{t('diagnostic.exercise')} {group.number}: {group.units.map(unit=>unit.number).join(', ')}</li>)}</ul>
-   </div>}
-   {error==='submit'&&<p role="alert">{t('diagnostic.studentFailed')}</p>}
-   <div className="pp-tests-row">
-    <button type="button" className="pp-student-return" data-tests-cancel-confirm disabled={!!busy} onClick={cancelConfirmation}>{t('diagnostic.studentReturnToTest')}</button>
-    <button type="button" className="pp-student-join" disabled={!!busy} onClick={()=>void checkpoint(true)}>{t('diagnostic.confirmSubmit')}</button>
-   </div>
-  </dialog>}
+  {confirm&&<SubmitConfirmation exercises={exercises} valueFor={valueFor} busy={!!busy} failed={error==='submit'}
+   onCancel={()=>{if(!operation.current)cancelConfirmation();}} onConfirm={()=>void checkpoint(true)}/>}
  </section>;
 }
