@@ -183,6 +183,22 @@ html[data-theme=dark] :is(#pp-student-tests-dialog,.pp-diagnostic-teacher-previe
  #pp-student-tests-dialog .pp-student-tests:not([data-view=list]) .pp-tests-step-nav{grid-area:4/1/5/-1;grid-template-columns:44px minmax(0,1fr) auto 44px}
 }
 
+/* Match the minimum height of the inline options without clipping multiline labels. */
+.pp-diagnostic-exercise-view{--pp-diagnostic-inline-min-height:32px}
+@media(max-width:600px){.pp-diagnostic-exercise-view{--pp-diagnostic-inline-min-height:44px}}
+:is(#pp-student-tests-dialog,.pp-diagnostic-teacher-preview) .pp-diagnostic-exercise-view .pp-tests-inline-choice .mb-inline-answer-option,
+:is(#pp-student-tests-dialog,.pp-diagnostic-teacher-preview) .pp-diagnostic-exercise-view .pp-tests-inline-gaps input.pp-tests-compact-gap{
+ box-sizing:border-box;min-height:max(var(--pp-diagnostic-inline-min-height),calc(1.2em + 8px));
+}
+/* A standalone short gap keeps its width as the answer is typed. */
+:is(#pp-student-tests-dialog,.pp-diagnostic-teacher-preview) .pp-tests-inline-gaps input.pp-tests-compact-gap{
+ box-sizing:border-box;width:9ch;min-width:0;max-width:100%;height:auto;
+ padding:0 .4em!important;font:inherit;line-height:1.2;
+}
+:is(#pp-student-tests-dialog,.pp-diagnostic-teacher-preview) .pp-tests-inline-gaps input.pp-tests-compact-gap:focus{
+ outline:2px solid #9163ce;outline-offset:1px;
+}
+
 /* Native radio/checkbox controls must not inherit full-width portal form fields. */
 :is(#pp-student-tests-dialog,.pp-diagnostic-teacher-preview) .pp-tests-options{display:grid;gap:4px;padding-block:4px 8px;min-width:0}
 :is(#pp-student-tests-dialog,.pp-diagnostic-teacher-preview) .pp-tests-options .pp-tests-option{display:grid!important;grid-template-columns:20px minmax(0,1fr);align-items:center!important;gap:10px!important;justify-content:start!important;min-height:32px;margin:0!important;padding:4px 6px!important;cursor:pointer;font:inherit;line-height:1.35;max-width:100%;box-sizing:border-box}

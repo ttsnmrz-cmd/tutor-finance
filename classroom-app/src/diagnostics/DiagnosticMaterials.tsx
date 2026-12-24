@@ -2,7 +2,7 @@ import {usePreference} from '../materials/LibraryTree';
 import {LibraryTools} from '../materials/LibraryTools';
 import {StudentPreview} from './StudentPreview';
 import {Assignment} from './Assignment';
-import {DiagnosticCatalog,type CatalogPath} from './DiagnosticCatalog';
+import {DiagnosticBreadcrumbs,DiagnosticCatalog,type CatalogLocation,type CatalogPath} from './DiagnosticCatalog';
 import {AudioAttachment} from './DiagnosticAudio';
 import {retainDiagnosticAudio,type AudioIndex} from './audioIndex';
 import {useTrashMove} from '../materials/MaterialTrash';
@@ -195,6 +195,7 @@ export function DiagnosticMaterials({user,onBackToMaterials,tabs}:{user:string;o
   const pref='materials.nav:'+user+':';
   const [path,setPath]=usePreference<CatalogPath>(pref+'path',{language:'',id:'tests'});
   const [initialExercise,setInitialExercise]=useState<string>();
+  const [origin,setOrigin]=useState<CatalogLocation>();
 
   const [draft,setDraft] = useState<SavedDiagnostic|null>(null);
   const [dirty,setDirty] = useState(false);
@@ -238,6 +239,7 @@ export function DiagnosticMaterials({user,onBackToMaterials,tabs}:{user:string;o
     return ()=>{active=false;};
   },[user,loadVersion]);
   const start = (value:DiagnosticPackage)=>{
+    setOrigin(undefined);
     setShowOverlay(true);
     setInitialExercise(undefined);
     setDraft({id:crypto.randomUUID(),revision:0,package:value});
@@ -253,19 +255,21 @@ export function DiagnosticMaterials({user,onBackToMaterials,tabs}:{user:string;o
     catch (error) {setMessage(t((error as {code?:string})?.code==='PT409'?'diagnostic.materialConflict':'diagnostic.studentFailed'));}
     finally {setBusy(false);}
   };
-  const backToList=async()=>{
+  const backToList=async(destination?:CatalogPath)=>{
     setStudentPreview(false);
     if(dirty&&!await confirmDiscard())return;
+    if(destination)setPath(destination);
     setDraft(null);
     setDirty(false);
     setMessage('');
     setReplaceOpen(false);
     setSettingsOpen(false);
   };
-  const openMaterial=(id:string,exercise?:string)=>void act(async()=>{
+  const openMaterial=(id:string,exercise:string|undefined,location:CatalogLocation)=>void act(async()=>{
     const saved=await diagnosticTeacher<SavedDiagnostic>(supabase,'get',{p_id:id});
     if(exercise&&!saved.package.test.exercises.some(e=>e.id===exercise))throw {code:'PT409'};
     setInitialExercise(exercise);
+    setOrigin(location);
     setDraft(saved);
     setShowOverlay(true);
     setDirty(false);
@@ -324,7 +328,7 @@ export function DiagnosticMaterials({user,onBackToMaterials,tabs}:{user:string;o
     </div>
     {replaceOpen&&<DiagnosticImportDialog replacing onClose={()=>setReplaceOpen(false)} onImport={replaceImport}/>}
     {validation&&<Issues issues={[...(showIssues?validation.errors:[]),...validation.warnings]}/>}
-    <fieldset className="pp-diagnostic-editor" disabled={busy}><Editor onList={backToList} studentPreview={studentPreview} onReturn={()=>setStudentPreview(false)} initialExercise={initialExercise} key={draft.id+':'+draft.revision+':'+previewVersion} test={draft.package.test}
+    <fieldset className="pp-diagnostic-editor" disabled={busy}><Editor onList={()=>void backToList()} studentPreview={studentPreview} onReturn={()=>setStudentPreview(false)} initialExercise={initialExercise} key={draft.id+':'+draft.revision+':'+previewVersion} test={draft.package.test}
       audio={draft.audio} onUploading={setBusy} onAudio={audio=>{
         setDraft(previous=>previous&&({...previous,audio}));
         setDirty(true);
@@ -342,16 +346,13 @@ export function DiagnosticMaterials({user,onBackToMaterials,tabs}:{user:string;o
     {catalog&&<DiagnosticCatalog key={user} user={user} catalog={catalog} update={setCatalog}
       record={record} notify={setMessage} path={path} navigate={setPath} busy={busy||trash.busy||exerciseTrash.busy||folderTrash.busy}
       importButton={importButton} hide={(kind,payload)=>(kind==='exercise'?exerciseTrash:folderTrash).move(crypto.randomUUID(),payload)}
-      open={openMaterial} trash={id=>trash.move(id)}/>}
+      open={openMaterial} onMaterials={onBackToMaterials} trash={id=>trash.move(id)}/>}
   </>;
   return <section className="pp-diagnostic pp-diagnostic-stack pp-diagnostic-materials" aria-busy={busy||undefined}>
     {!draft?(!catalog?.materials.length&&<LibraryTools title={t('materials.diagnostics')} actions={importButton}/>):<div className="ml-topline ml-library-topline pp-diagnostic-detail-header"><div className="pp-diagnostic-heading">
+      <DiagnosticBreadcrumbs location={origin} inTest disabled={busy} onMaterials={onBackToMaterials}
+        navigate={next=>void backToList(next)}/>
       <h1 title={draft.package.test.title.trim()}>{draft.package.test.title.trim()}</h1>
-      <nav className="pp-diagnostic-breadcrumbs" aria-label={t('materials.breadcrumbs')}>
-        {onBackToMaterials?<button type="button" disabled={busy} onClick={onBackToMaterials}>{t('navigation.materials')}</button>:<span>{t('navigation.materials')}</span>}
-        <span aria-hidden="true">›</span>
-        <button type="button" disabled={busy} onClick={backToList}>{t('diagnostic.materials')}</button>
-      </nav>
     </div>{tabs}</div>}
     {message&&<p role="status">{message}</p>}
     {trash.notice}{exerciseTrash.notice}{folderTrash.notice}

@@ -24,15 +24,22 @@
 [data-classroom-root] .dc-library .dc-tools{overflow-wrap:anywhere}
 [data-classroom-root] .dc-main form{min-width:0}
 [data-classroom-root] .dc-main .dc-links label{font-weight:400}
-[data-classroom-root] .dc-path{color:var(--ink,var(--text-color));font-weight:600}
-[data-classroom-root] .dc-path>span{display:inline-flex;align-items:center;min-width:0;max-width:100%;gap:6px}
-[data-classroom-root] .dc-path>span:has(>i){flex-wrap:nowrap}
-[data-classroom-root] .dc-path i{font-style:normal}
-[data-classroom-root] .dc-library .dc-path button{
- min-width:0;max-width:100%;padding:4px 0;border:0;background:transparent;
- min-height:24px;color:var(--purple,var(--pp-violet-state-fg));font:inherit;text-align:start;overflow-wrap:anywhere;cursor:pointer
+[data-classroom-root] .pp-diagnostic .dc-path>span{display:inline-flex;align-items:center;min-width:0;max-width:100%;gap:5px}
+[data-classroom-root] .pp-diagnostic .dc-path i{font-style:normal}
+[data-classroom-root] .pp-diagnostic .dc-path [aria-current=page]{color:var(--ink,var(--text-color));font-weight:600}
+[data-classroom-root] .pp-diagnostic .dc-path button{
+ min-width:0;max-width:100%;padding:0;border:0;background:transparent;
+ min-height:24px;color:inherit;font:inherit;text-align:start;overflow-wrap:anywhere;cursor:pointer
 }
-[data-classroom-root] .dc-path button:hover{text-decoration:underline}
+[data-classroom-root] .pp-diagnostic .dc-path button:is(:hover,:focus-visible):enabled{
+ color:var(--pp-violet-state-fg,var(--purple));text-decoration:underline
+}
+[data-classroom-root] .dc-library .ul-tools .ul-actions :is(.ml-import-icon,.ml-new-folder-icon,.ul-search-toggle,.ml-search-filter-toggle,.ul-more){
+ inline-size:36px;block-size:36px;min-inline-size:36px;min-block-size:36px;padding:0;gap:0;flex:none
+}
+[data-classroom-root] .pp-diagnostic-materials :is(.dc-row,.ul-actions button,.pp-diagnostic-toolbar-icon,.pp-diagnostic-hints)>svg{
+ inline-size:20px;block-size:20px;aspect-ratio:1;flex:none
+}
 [data-classroom-root] .dc-library.dc-review{grid-template-columns:minmax(0,1fr)}
 [data-classroom-root] .dc-line{display:flex;align-items:center;min-width:0;gap:4px}
 [data-classroom-root] .dc-library .dc-line button{
@@ -59,6 +66,5 @@
  [data-classroom-root] .dc-bar strong{flex:1;font-size:.9em}
  [data-classroom-root] .dc-library .dc-tools input{max-width:none}
 }
-[data-classroom-root] .dc-path strong{font-size:1.28em;color:var(--ink);line-height:1.3}
 [data-classroom-root] .dc-library .dc-main input::placeholder{color:var(--muted);opacity:1}
 [data-classroom-root] .dc-library .dc-row svg{color:var(--purple)}

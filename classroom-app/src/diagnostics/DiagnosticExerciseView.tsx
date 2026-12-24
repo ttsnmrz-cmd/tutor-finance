@@ -18,7 +18,13 @@ export function DiagnosticExerciseView({exercise:selected,valueFor,onChange:upda
  const enterAnswer={en:'Enter your answer',ru:'Введите ответ',pl:'Wpisz odpowiedź'}[language];
  const accepted=(unit:Unit)=>teacher?.acceptedFor(unit)??[];
  const correct=(unit:Unit,optionId:string)=>accepted(unit).includes(optionId);
- const hint=(unit:Unit)=>accepted(unit).join(' / ');
+ function writtenKeys(units:Unit[]){
+  if(!teacher)return null;
+  const keys=units.filter(unit=>unit.kind==='text').map(unit=>({unit,answers:accepted(unit)})).filter(({answers})=>answers.length);
+  return keys.length?<div className="pp-tests-accepted">
+   {keys.map(({unit,answers})=><p key={unit.id}><strong>{teacher.correctAnswer}{keys.length>1?' '+displayNumber(unit.number).replace(/\.$/u,''):''}:</strong> {answers.join(' / ')}</p>)}
+  </div>:null;
+ }
  const count=(unit:Unit)=>Math.max(1,unit.choiceCount??1);
  const selectedOptions=(unit:Unit)=>valueFor(unit).split(',').filter(Boolean);
  const multi=(unit:Unit)=>count(unit)>1;
@@ -56,22 +62,23 @@ export function DiagnosticExerciseView({exercise:selected,valueFor,onChange:upda
   const local=selected.number&&raw.startsWith(selected.number+'.')&&raw.length>selected.number.length+1?raw.slice(selected.number.length+1):raw;
   return /^\d+(?:\.\d+)*$/.test(local)?local+'.':local;
  };
- function gapText(prompt:string,units:Unit[],number?:string){
-  return <p className="mb-typed-gap-text pp-tests-inline-gaps">{number&&<span className="pp-tests-number">{displayNumber(number)} </span>}
+ function gapText(prompt:string,units:Unit[],number?:string,compact=false){
+  return <><p className="mb-typed-gap-text pp-tests-inline-gaps">{number&&<span className="pp-tests-number">{displayNumber(number)} </span>}
    <FormattedText text={prompt} html={diagnosticPromptHtml(prompt,false)} gaps renderGap={index=>{
     const unit=units[index];
     if(!unit)return '__';
     if(unit.kind==='inline-choice'&&unit.options?.length)return inlineChoice(unit);
     const value=valueFor(unit);
-    const placeholder=hint(unit);
-    return <span className="mb-typed-answer"><input aria-label={t('gaps.answerSpace')+' '+unit.number} aria-invalid={flagMissing&&!value.trim()} title={placeholder||unit.prompt} placeholder={placeholder||undefined}
+    return <span className="mb-typed-answer"><input className={compact?'pp-tests-compact-gap':undefined} aria-label={t('gaps.answerSpace')+' '+unit.number} aria-invalid={flagMissing&&!value.trim()} title={unit.prompt}
      autoComplete="off" autoCapitalize="off" spellCheck={false} maxLength={4000}
-     style={{width:Math.min(24,Math.max(8,(value||placeholder).length+2))+'ch'}} value={value}
+     style={compact?undefined:{width:Math.min(24,Math.max(8,value.length+2))+'ch'}} value={value}
      onChange={event=>update(unit.id,event.target.value)}/></span>;
-   }}/></p>;
+   }}/></p>{writtenKeys(units)}</>;
  }
  function unitField(unit:Unit){
   const answer=valueFor(unit);
+  if(unit.kind==='text'&&gapCount(unit.prompt)===1&&!/[\r\n]/.test(unit.prompt))
+   return annotated(gapText(unit.prompt,[unit],unit.number,true),[unit],unit.id,undefined,true);
   if(unit.kind==='inline-choice'&&unit.options?.length)return annotated(gapCount(unit.prompt)===1?gapText(unit.prompt,[unit],unit.number):<p><span className="pp-tests-number">{displayNumber(unit.number)}</span> <FormattedText text={unit.prompt}/> {inlineChoice(unit)}</p>,[unit],unit.id);
   const binary=isBinaryChoice(unit);
   return annotated(<div className={binary?'pp-tests-binary':undefined} data-missing={flagMissing&&!answer.trim()}>
@@ -84,7 +91,8 @@ export function DiagnosticExerciseView({exercise:selected,valueFor,onChange:upda
     ?<div className="pp-tests-options" role="group" aria-label={unit.prompt}>{unit.options.map(option=><label key={option.id} className="pp-tests-option" data-correct={teacher&&correct(unit,option.id)?true:undefined} title={teacher&&correct(unit,option.id)?teacher.correctAnswer:undefined}>
      <input type={multi(unit)?'checkbox':'radio'} name={groupId+unit.id} checked={selectedOptions(unit).includes(option.id)} disabled={maxed(unit,option.id)} onClick={()=>{if(!multi(unit)&&selectedOptions(unit).includes(option.id))update(unit.id,'');}} onChange={()=>multi(unit)?toggle(unit,option.id):update(unit.id,option.id)}/><span>{option.label}</span>
     </label>)}</div>
-    :<textarea className="pp-tests-written-answer" aria-label={t('diagnostic.studentAnswer')+' '+unit.number} value={answer} maxLength={4000} rows={3} placeholder={hint(unit)||enterAnswer} title={hint(unit)||undefined} onChange={event=>update(unit.id,event.target.value)}/>}
+    :<><textarea className="pp-tests-written-answer" aria-label={t('diagnostic.studentAnswer')+' '+unit.number} value={answer} maxLength={4000} rows={3} placeholder={enterAnswer} onChange={event=>update(unit.id,event.target.value)}/>
+      {writtenKeys([unit])}</>}
   </div>,[unit],unit.id,undefined,true);
  }
  let offset=0;
