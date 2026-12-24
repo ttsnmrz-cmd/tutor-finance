@@ -1499,3 +1499,15 @@ html[data-theme="dark"] #teacher-app:has(#teacher-header .pp-material-mode) #cla
   margin-inline:6px!important;padding-inline:8px!important;
  }
 }
+
+/* Materials: the student trial is isolated from the teacher shell. */
+dialog.mb-lesson-trial{box-sizing:border-box;width:min(1100px,96vw);max-width:96vw;height:94dvh;max-height:94dvh;margin:auto;padding:12px;border:1px solid var(--border-color);border-radius:var(--pp-classroom-radius,12px);background:var(--bg-color,Canvas);color:var(--text-color,CanvasText)}
+dialog.mb-lesson-trial[open]{display:flex;flex-direction:column;gap:10px}
+.mb-lesson-trial::backdrop{background:var(--bg-color,Canvas)}
+.mb-lesson-trial>header{display:flex;align-items:center;gap:10px;justify-content:space-between}
+.mb-lesson-trial>header h2{margin:0;font-size:17px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mb-lesson-trial .mb-trial-exit,.mb-builder .mb-lesson-trial-open{flex:none;padding:6px 10px;min-height:36px;border:1px solid var(--border-color);border-radius:10px;background:var(--card-bg);color:var(--text-color);font-size:13px;font-weight:600;cursor:pointer}
+.mb-lesson-trial .mb-trial-exit:hover,.mb-builder .mb-lesson-trial-open:enabled:hover{border-color:var(--pp-violet-active-border,currentColor);background:var(--pp-violet-active-bg)}
+.mb-lesson-trial>.profiprofit-student-lesson,.mb-lesson-trial .mb-builder.mb-student-preview{min-height:0;flex:1;display:flex;flex-direction:column}
+.mb-lesson-trial .mb-builder.mb-student-preview[data-lesson-inner-scroll=true]>.mb-preview-workspace{--mb-inner-lesson-height:100%!important;display:flex!important}
+.mb-lesson-trial .mb-student-card{width:100%}
