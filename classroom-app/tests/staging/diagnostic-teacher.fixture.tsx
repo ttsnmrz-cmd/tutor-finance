@@ -246,12 +246,27 @@ try{
     const linear=(v:number)=>v/255<=.04045?v/255/12.92:((v/255+.055)/1.055)**2.4;
     return .2126*linear(r)+.7152*linear(g)+.0722*linear(b);
   }
+  const compactField=host.querySelector<HTMLInputElement>('.pp-tests-inline-gaps input[aria-label$="1c"]')!;
+  function checkCompactGap(theme:string){
+    const fieldStyle=getComputedStyle(compactField);
+    const lineStyle=getComputedStyle(compactField.closest('p')!);
+    const size=parseFloat(lineStyle.fontSize);
+    const before=compactField.getBoundingClientRect();
+    check(fieldStyle.fontSize===lineStyle.fontSize&&fieldStyle.fontFamily===lineStyle.fontFamily,'Gap inherits sentence type in '+theme);
+    check(before.height>=size*1.5&&before.height<=size*1.8&&before.width<=size*6,'Gap stays close to one line in '+theme+': '+before.width+'×'+before.height);
+    compactField.focus();
+    check(getComputedStyle(compactField).outlineWidth==='2px','Gap has a focus outline in '+theme);
+    const onFocus=compactField.getBoundingClientRect();
+    check(onFocus.width===before.width&&onFocus.height===before.height,'Focusing preserves gap size');
+    compactField.blur();
+  }
   for(const theme of ['dark','light']){
     document.documentElement.dataset.theme=theme;
     // The Materials surface retains a light --text-color, while --ink and the card follow the theme.
     surface.style.setProperty('--text-color','#1f242d');
     surface.style.setProperty('--ink',theme==='dark'?'#f3eefb':'#1f242d');
     surface.style.setProperty('--card-bg',theme==='dark'?'#1d1a27':'#ffffff');
+    checkCompactGap(theme);
     for(const enabled of [true,false]){
       if((toggleAnswers.getAttribute('aria-pressed')==='true')!==enabled)toggleAnswers.click();
       await until(()=>regularChoice().length===2&&!!regularChoice()[1].dataset.correct===enabled);
@@ -281,8 +296,10 @@ try{
   check(shortField&&shortField.value===''&&!shortField.placeholder&&!shortField.title.includes("did not"),'Explicit gap uses an empty compact input without a key placeholder');
   const writingFields=previewArea.querySelectorAll<HTMLTextAreaElement>('textarea.pp-tests-written-answer');
   check(writingFields.length===2&&Array.from(writingFields).every(f=>f.rows===3&&!f.placeholder.includes('Detailed sample response')),'Open text and manual items keep a multiline answer without a key placeholder');
-  enter(shortField,'my own answer');
-  await until(()=>shortField.value==='my own answer');
+  const beforeTyping=shortField.getBoundingClientRect();
+  enter(shortField,'my longer answer can still be entered');
+  await until(()=>shortField.value==='my longer answer can still be entered');
+  check(shortField.getBoundingClientRect().width===beforeTyping.width,'Longer text does not change the short gap width');
   check(acceptedLine.isConnected&&acceptedLine.textContent?.includes('did not'),'Typing does not hide or change the accepted keys');
   const studentPreview=host.querySelector<HTMLButtonElement>('.pp-diagnostic-as-student')!;
   studentPreview.click();
