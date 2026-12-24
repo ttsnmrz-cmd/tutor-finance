@@ -253,7 +253,9 @@ try{
     const size=parseFloat(lineStyle.fontSize);
     const before=compactField.getBoundingClientRect();
     check(fieldStyle.fontSize===lineStyle.fontSize&&fieldStyle.fontFamily===lineStyle.fontFamily&&fieldStyle.fontWeight===lineStyle.fontWeight,'Gap inherits sentence type in '+theme);
-    check(before.height>=size*1.5&&before.height<=size*1.8&&before.width<=size*6,'Gap stays close to one line in '+theme+': '+before.width+'×'+before.height);
+    const inlineOptions=Array.from(host.querySelectorAll<HTMLButtonElement>('.pp-tests-inline-choice .mb-inline-answer-option')).filter(option=>['did','do'].includes(option.textContent?.trim()??''));
+    const heights=inlineOptions.map(option=>option.getBoundingClientRect().height);
+    check(before.width<=size*6&&heights.length===2&&heights.every(height=>Math.abs(before.height-height)<=1),`Gap matches did/do in ${theme} at ${innerWidth}px: ${before.height} vs ${heights.join(', ')}`);
     compactField.focus();
     check(getComputedStyle(compactField).outlineWidth==='2px','Gap has a focus outline in '+theme);
     const onFocus=compactField.getBoundingClientRect();
