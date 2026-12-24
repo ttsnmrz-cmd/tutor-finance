@@ -2,6 +2,7 @@ import {createRoot} from 'react-dom/client';
 import type {SupabaseClient} from '@supabase/supabase-js';
 import {DiagnosticMaterials} from '../../src/diagnostics/DiagnosticMaterials';
 import {TeacherProgress} from '../../src/diagnostics/TeacherProgress';
+import {LibraryContext} from '../../src/materials/LibraryTree';
 import {setLanguage,t} from '../../src/i18n';
 import {setProfiProfitSupabase} from '../../src/supabase';
 import example from '../fixtures/diagnostics/polish-context.json';
@@ -11,6 +12,7 @@ const host=document.querySelector<HTMLElement>('#root')!;
 const output=document.querySelector<HTMLOutputElement>('#result')!;
 const root=createRoot(host);
 const calls:string[]=[];
+let navigationFixture=false;
 const stats={correct:1,incorrect:1,unanswered:1,manual:0,total:3};
 const exercise=example.test.exercises[0];
 const topic={...example.test.topics[0],...stats};
@@ -26,10 +28,14 @@ const students={select:()=>students,eq:()=>students,order:async()=>({data:[{id:'
 const client={
   from:(table:string)=>{check(table==='students','Unexpected table read');return students;},
   rpc:async(name:string,args:{p_action:string;p_id:string;p_payload:{revision:number;package:unknown}})=>{
-    if(name==='diagnostic_catalog'){calls.push('catalog');return {data:{materials:[],nodes:[],editable:true},error:null};}
+    if(name==='diagnostic_catalog'){
+      calls.push('catalog');
+      return {data:{materials:navigationFixture?[{id:'sample-test',...example.test}]:[],nodes:[],editable:true},error:null};
+    }
     check(name==='diagnostic_teacher','Unexpected RPC');
     const action=args.p_action;
     calls.push(action);
+    if(action==='get'){check(args.p_id==='sample-test','The displayed test is opened');return {data:{id:args.p_id,revision:1,package:example},error:null};}
     if(action==='list')return {data:[],error:null};
     if(action==='save')return {data:{id:args.p_id,revision:1,package:args.p_payload.package},error:null};
     if(action==='assign'){check(args.p_payload.revision===1,'Assignment is pinned to the displayed revision');return {data:{id:'result'},error:null};}
@@ -192,7 +198,43 @@ try{
     }
   }
   check(calls.join(',')==='catalog,save,assign,history,result,result','Unexpected request count or order');
-  output.textContent=`PASS · teacher fixture · ${innerWidth}px · ${calls.length} mocked RPCs · EN/RU/PL`;
+  navigationFixture=true;
+  const teacher='navigation-teacher';
+  const languageCode=example.test.language.toLowerCase();
+  localStorage.setItem('materials.nav:'+teacher+':path',JSON.stringify({language:languageCode,id:'child'}));
+  localStorage.setItem('diagnostics.layout.v1:'+teacher+':'+languageCode,JSON.stringify({
+    folders:{parent:'Exam bank',child:'Sample folder'},parents:{child:'parent','sample-test':'child'},order:{},
+  }));
+  document.documentElement.dataset.theme='dark';
+  root.render(<div className="ul-library"><LibraryContext.Provider value={{expanded:[],toggle:()=>{},reveal:()=>{},slot:null}}>
+    <DiagnosticMaterials user={teacher} onBackToMaterials={()=>{}}/>
+  </LibraryContext.Provider></div>);
+  const crumbs=()=>host.querySelector('nav.dc-path');
+  await until(()=>crumbs()?.querySelector('[aria-current=page]')?.textContent==='Sample folder');
+  check(crumbs()?.textContent?.includes('Exam bank'),'The list includes the folder ancestors without the tree');
+  check(crumbs()?.textContent?.includes(t('diagnostic.materials')),'The list includes the diagnostics root');
+  function square(selector:string){
+    const node=host.querySelector(selector);
+    check(node,'Missing icon or control: '+selector);
+    const {width,height}=node.getBoundingClientRect();
+    check(width>0&&Math.abs(width-height)<1,'Expected a square icon/control: '+selector+' ('+width+'×'+height+')');
+  }
+  square('.dc-row svg');
+  square('.ul-tools .ml-import-icon');
+  square('.ul-tools .ml-new-folder-icon');
+  (await until(()=>host.querySelector<HTMLButtonElement>('.dc-row'))).click();
+  await until(()=>host.querySelector('.pp-diagnostic-detail-header'));
+  square('.pp-diagnostic-toolbar-icon svg');
+  const crumbButton=(text:string)=>Array.from(crumbs()?.querySelectorAll('button')??[]).find(node=>node.textContent===text);
+  check(crumbButton('Sample folder')&&crumbButton('Exam bank'),'The detail remembers its originating folder even with the tree collapsed');
+  check(crumbButton(t('navigation.materials')),'The Materials ancestor is interactive');
+  crumbButton('Sample folder')!.click();
+  await until(()=>crumbs()?.querySelector('[aria-current=page]')?.textContent==='Sample folder');
+  crumbButton('Exam bank')!.click();
+  await until(()=>crumbs()?.querySelector('[aria-current=page]')?.textContent==='Exam bank');
+  check(calls.slice(-2).join(',')==='catalog,get','Returning through breadcrumbs does not reload the catalog');
+  fit();
+  output.textContent=`PASS · teacher fixture · ${innerWidth}px · ${calls.length} mocked RPCs · EN/RU/PL · collapsed-tree breadcrumbs and square icons`;
 }catch(error){
   output.textContent='FAIL · '+(error instanceof Error?error.stack:String(error));
 }

@@ -16,6 +16,29 @@ const languageName=(code:string)=>{
  try{return new Intl.DisplayNames([code],{type:'language'}).of(code)?.replace(/^./u,c=>c.toLocaleUpperCase(code))??code;}
  catch{return code;}
 };
+export type CatalogLocation={language:string;folders:{id:string;title:string}[]};
+
+export function DiagnosticBreadcrumbs({location,inTest,disabled,onMaterials,navigate}:{
+ location?:CatalogLocation;inTest?:boolean;disabled?:boolean;onMaterials?:()=>void;navigate:(value?:CatalogPath)=>void;
+}){
+ const folders=location?.folders??[];
+ const language=location?.language;
+ const tests=language?{language,id:'tests'}:undefined;
+ const crumbs=[
+  {id:'materials',title:t('navigation.materials'),action:onMaterials},
+  {id:'diagnostics',title:t('diagnostic.materials'),action:()=>navigate(inTest?undefined:tests)},
+  ...(language?[{id:'language',title:languageName(language),action:()=>navigate(tests)}]:[]),
+  ...folders.map((folder,index)=>({id:folder.id,title:folder.title,
+   action:inTest||index<folders.length-1?()=>navigate({language:language!,id:folder.id}):undefined})),
+ ];
+ return <nav className="pp-diagnostic-breadcrumbs dc-path" aria-label={t('materials.breadcrumbs')}>
+  {crumbs.map(({id,title,action},index)=><span key={id}>{index>0&&<i aria-hidden="true">›</i>}
+   {action?<button type="button" disabled={disabled} onClick={action}>{title}</button>:
+    <span aria-current={!inTest&&index===crumbs.length-1?'page':undefined}>{title}</span>}
+  </span>)}
+ </nav>;
+}
+
 const toggle=(ids:string[],id:string)=>ids.includes(id)?ids.filter(k=>k!==id):[...ids,id];
 const names=()=>({
  tests:t('diagnostic.catalog.tests'),custom:t('diagnostic.catalog.custom'),exercises:t('diagnostic.exercises'),
@@ -27,7 +50,7 @@ type Props={
  importButton:ReactNode;hide:(kind:'exercise'|'diagnostic_folder',payload:TrashPayload)=>void;
  user:string;catalog:Catalog;update:(value:Catalog)=>void;record:(value:SavedDiagnostic)=>void;
  notify:(message:string)=>void;path:CatalogPath;navigate:(value:CatalogPath)=>void;
- open:(material:string,exercise?:string)=>void;busy:boolean;trash:(id:string)=>void;
+ open:(material:string,exercise:string|undefined,origin:CatalogLocation)=>void;onMaterials?:()=>void;busy:boolean;trash:(id:string)=>void;
 };
 export function DiagnosticCatalog(props:Props){
  const languages=[...new Set(props.catalog.materials.map(m=>m.language.toLowerCase()))].sort();
@@ -35,7 +58,7 @@ export function DiagnosticCatalog(props:Props){
  return language?<Library {...props} key={language} language={language} languages={languages}/>:<p>{t('diagnostic.empty')}</p>;
 }
 
-function Library({catalog,user,importButton,hide,update,language,languages,path,navigate,busy,open,trash,notify,record}:Props&{language:string;languages:string[]}){
+function Library({catalog,user,importButton,hide,update,language,languages,path,navigate,busy,open,trash,notify,record,onMaterials}:Props&{language:string;languages:string[]}){
  const key='diagnostics.layout.v1:'+user+':'+language;
  const [layout,setLayout]=useState<Layout>(()=>{try{return JSON.parse(localStorage.getItem(key)??'null')??emptyLayout;}catch{return emptyLayout;}});
  const [edit,setEdit]=useState<Branch>();
@@ -54,6 +77,7 @@ function Library({catalog,user,importButton,hide,update,language,languages,path,
  const tests=root(current.id)==='tests';
  const labels=names();
  const label=(f:Folder)=>layout.names?.[f.id]||f.title||labels[f.id as keyof typeof labels];
+ const location:CatalogLocation={language,folders:trail(current.id).map(f=>({id:f.id,title:label(f)}))};
  const selected=new Set(selection?.map(r=>r.id));
  const matches=items(current.id).filter(r=>[r.title,r.source,r.search].join(' ').toLowerCase().includes(query.trim().toLowerCase()));
  if(byName)matches.sort((a,b)=>a.title.localeCompare(b.title));
@@ -186,11 +210,8 @@ function Library({catalog,user,importButton,hide,update,language,languages,path,
   {context?context.slot&&createPortal(navigation,context.slot):navigation}
   <div className="dc-main">
    <LibraryTools title={label(current)} count={matches.length} search={query} onSearch={search}
-    trail={<nav className="pp-diagnostic-breadcrumbs dc-path" aria-label={t('materials.breadcrumbs')}>
-     <span>{languageName(language)}</span>
-     {trail(current.id).slice(0,-1).map(f=><span key={f.id}><i aria-hidden="true">›</i>
-      <button disabled={busy||!!edit} onClick={()=>go(f.id)}>{label(f)}</button></span>)}
-    </nav>}
+    trail={<DiagnosticBreadcrumbs location={location} onMaterials={onMaterials} disabled={busy||!!edit}
+     navigate={next=>{if(next)go(next.id);}}/>}
     actions={!edit&&catalog.editable&&!selection&&<>
      {importButton}
      <button className="dc-primary" disabled={busy} onClick={()=>{select([]);if(tests)go('exercises');}}>{t('diagnostic.assign')}</button>
@@ -228,8 +249,8 @@ function Library({catalog,user,importButton,hide,update,language,languages,path,
     <div className={cards?"dc-list ul-cards":"dc-list"}>{matches.map(r=><div className="dc-line" key={r.id} {...dragProps(r.id,false)}>
      {selection&&r.exercise&&check([r],r.title)}
      <button className="dc-row" disabled={busy||!!selection&&tests}
-      onClick={()=>selection?select(selected.has(r.id)?selection.filter(x=>x.id!==r.id):[...selection,r]):open(r.material,r.exercise)}>
-      {!selection&&<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M5 2h9l5 5v15H5zM14 2v6h5M8 14l3 3 5-6"/></svg>}
+      onClick={()=>selection?select(selected.has(r.id)?selection.filter(x=>x.id!==r.id):[...selection,r]):open(r.material,r.exercise,location)}>
+      {!selection&&<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M3 3h12l6 6v12H3zM15 3v6h6M7 14l3 3 5-5"/></svg>}
       <span onMouseEnter={titleOnOverflow}>{r.title}</span>{!selection&&<i aria-hidden="true">›</i>}
      </button>
      {!selection&&catalog.editable&&<ItemMenu label={t('materials.actionsFor')+' '+r.title}>
