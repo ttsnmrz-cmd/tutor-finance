@@ -141,7 +141,7 @@ try{
  firstFolder.dispatchEvent(touch('touchstart',30));const swipe=touch('touchmove',60);firstFolder.dispatchEvent(swipe);await sleep(420);check(!swipe.defaultPrevented&&!firstFolder.dataset.materialDragging,'ordinary swipe captured by reorder');firstFolder.dispatchEvent(touch('touchend',60));
  firstFolder.querySelector('.ml-item-open').dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowDown',altKey:true,bubbles:true,cancelable:true}));await waitFor(()=>!folderFirst(),'keyboard reorder down');firstFolder.querySelector('.ml-item-open').dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowUp',altKey:true,bubbles:true,cancelable:true}));await waitFor(folderFirst,'keyboard reorder up');
  host.querySelector('.ml-item-open[data-title="Folder"]').click();await waitFor(()=>names()==='Folder lesson','folder navigation');check(numbers()==='1.','folder numbering');
- check(host.querySelector('.ml-breadcrumbs')?.textContent.includes('Materials')&&host.querySelector('.ul-title h1')?.textContent==='Folder','folder breadcrumbs lost');
+ check(host.querySelector('.ml-breadcrumbs button')?.textContent==='Lessons'&&host.querySelector('.ml-breadcrumbs [aria-current]')?.textContent==='Folder'&&host.querySelector('.ul-title h1')?.textContent==='Folder','folder breadcrumbs lost');
  ensureSearch();
  const setQuery=value=>{const input=host.querySelector('input[aria-label="Search materials"]');Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(input,value);input.dispatchEvent(new InputEvent('input',{bubbles:true}));};
  const choose=(label,value)=>{const select=host.querySelector('#ml-search-filters select[aria-label="'+label+'"]');select.value=value;select.dispatchEvent(new Event('change',{bubbles:true}));};
@@ -226,6 +226,9 @@ try{
  await waitFor(()=>!host.querySelector('.ul-tip'),'tooltip stayed open after Escape');
  reopen();await waitFor(()=>names()==='Folder lesson','collapsed tree lost folder');
  check(host.querySelector('.ul-show')===treeToggle(),'collapsed tree state not restored');
+ host.querySelector('.ml-breadcrumbs button').click();
+ await waitFor(()=>host.querySelector('.ul-title h1')?.textContent==='Lessons','breadcrumb did not open Lessons');
+ check(host.querySelector('.ul-show')===treeToggle(),'breadcrumb expanded collapsed tree');
  flushSync(()=>treeToggle().click());
  check(treeToggle().getAttribute('aria-expanded')==='true'&&host.querySelector('.ul-tree-heading h2').offsetWidth>0,'could not reopen tree');
  document.querySelector('#result').textContent='PASS permanent material numbers, manual drag, folder isolation, global and subtree tag search, filters, suggestions, matching tags, card layout and compact library header';

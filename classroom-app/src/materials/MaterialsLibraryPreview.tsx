@@ -438,10 +438,12 @@ export function MaterialsLibraryPreview({user}:{user:string;onOld:()=>void}){
  const lessons=t('materials.lessons');
  const lessonPanel=<>
   <LibraryTools title={current?.title||lessons} count={libraryState==='ready'?folderSummary(folder):undefined}
-   trail={<nav className="ml-breadcrumbs" aria-label={t('materials.breadcrumbs')}>
-    <button onClick={()=>go(null)}>{t('navigation.materials')}</button>
-    {current&&<button onClick={()=>go(null)}>› {lessons}</button>}
-    {crumbs.slice(0,-1).map(f=><button key={f.id} onClick={()=>go(f.id)}>› {f.title}</button>)}
+   trail={current&&<nav className="ml-breadcrumbs" aria-label={t('materials.breadcrumbs')}>
+    <button type="button" onClick={()=>go(null)}>{lessons}</button>
+    {crumbs.map(f=><span key={f.id}>
+     <i aria-hidden="true">›</i>
+     {f.id===current.id?<span aria-current="page">{f.title}</span>:<button type="button" onClick={()=>go(f.id)}>{f.title}</button>}
+    </span>)}
    </nav>}
    actions={<>
     <button className="ml-import-icon" aria-label={t('materials.importLesson')} title={t('materials.importLesson')} onClick={()=>setImportTarget({folder,id:crypto.randomUUID()})}><ExchangeActionIcon kind="import"/></button>
