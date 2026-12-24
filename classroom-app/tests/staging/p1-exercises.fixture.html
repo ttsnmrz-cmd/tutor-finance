@@ -1256,7 +1256,20 @@ try{
   check(holder.querySelector('.mb-sentence-slots').dataset.answerFilled==='false','empty answer area marked filled');
   const token=holder.querySelector('[data-sentence-token="t2"]');
   check(token?.querySelector('strong')?.textContent==='work together','old tile format missing in bank');
-  flushSync(()=>token.click());
+  token.setPointerCapture=()=>{};
+  const sentencePointer=(type,x,y)=>token.dispatchEvent(new PointerEvent(type,{bubbles:true,cancelable:true,pointerType:'touch',pointerId:29,isPrimary:true,clientX:x,clientY:y}));
+  flushSync(()=>sentencePointer('pointerdown',30,30));
+  flushSync(()=>sentencePointer('pointermove',60,60));
+  const sentenceGhost=document.querySelector('.mb-exercise-drag-feedback');
+  check(sentenceGhost?.querySelector('canvas')&&!sentenceGhost.textContent&&!token.draggable,'sentence touch feedback must use shared bitmap');
+  const nativeHit=document.elementFromPoint;
+  try{document.elementFromPoint=()=>holder.querySelector('[data-sentence-slot="1"]');flushSync(()=>sentencePointer('pointerup',100,80));}finally{document.elementFromPoint=nativeHit;}
+  check(holder.querySelector('[data-sentence-slot="1"] strong')?.textContent==='work together'&&!document.querySelector('.mb-exercise-drag-feedback'),'sentence touch drop lost formatting or feedback');
+  flushSync(()=>holder.querySelector('[data-sentence-slot="1"]').click());
+  const returned=holder.querySelector('[data-sentence-token="t2"]');
+  check(returned?.querySelector('strong')?.textContent==='work together','sentence touch-dropped tile did not return');
+
+  flushSync(()=>holder.querySelector('[data-sentence-token="t2"]').click());
   flushSync(()=>holder.querySelector('[data-sentence-slot="1"]').click());
   check(holder.querySelector('[data-sentence-slot="1"] strong')?.textContent==='work together','tile format lost on placement');
   check(holder.querySelector('.mb-sentence-slots').dataset.answerFilled==='true'&&holder.querySelector('[data-sentence-slot="1"]').dataset.answerPlaced==='true','partial answer area not marked filled');
@@ -1334,7 +1347,7 @@ try{
   let ghost=null,offset=null;
   transfer.setDragImage=(el,x,y)=>{ghost=el;offset=[x,y];};
   flushSync(()=>tile.dispatchEvent(new DragEvent('dragstart',{bubbles:true,cancelable:true,dataTransfer:transfer,clientX:40,clientY:40})));
-  check(ghost?.textContent===tile.textContent&&ghost.isConnected&&getComputedStyle(ghost).pointerEvents==='none'&&offset?.[0]===Math.round(ghost.offsetWidth/2)&&offset?.[1]===Math.round(ghost.offsetHeight/2),'image label drag preview missing or intercepts drop');
+  check(ghost?.querySelector('canvas')&&!ghost.textContent&&ghost.isConnected&&getComputedStyle(ghost).pointerEvents==='none'&&offset?.[0]===Math.round(ghost.offsetWidth/2)&&offset?.[1]===Math.round(ghost.offsetHeight/2),'image label native drag preview must be a bitmap and not intercept drops');
   flushSync(()=>tile.dispatchEvent(new DragEvent('dragend',{bubbles:true,dataTransfer:transfer})));
   check(!document.querySelector('.mb-image-label-drag-preview')&&!holder.querySelector('.mb-image-label-placed'),'cancelled drag leaked preview or changed placement');
   tile.setPointerCapture=()=>{};
@@ -1342,12 +1355,13 @@ try{
   flushSync(()=>pointer('pointerdown',30,30));
   flushSync(()=>pointer('pointermove',60,60));
   const touchGhost=document.querySelector('.mb-image-label-drag-preview');
-  check(touchGhost?.textContent===tile.textContent,'touch drag preview missing');
+  const imageBitmap=touchGhost?.querySelector('canvas');
+  check(imageBitmap&&!touchGhost.textContent&&!tile.draggable&&Math.abs(touchGhost.getBoundingClientRect().width-tile.getBoundingClientRect().width)<1,'image label touch preview must be fixed-size and disable native drag');
   const before=touchGhost.style.left;
   flushSync(()=>pointer('pointermove',100,80));
-  check(touchGhost.style.left!==before,'touch preview did not follow pointer');
+  check(touchGhost.style.left!==before&&touchGhost.querySelector('canvas')===imageBitmap,'touch preview did not follow pointer or bitmap changed');
   flushSync(()=>pointer('pointercancel',100,80));
-  check(!document.querySelector('.mb-image-label-drag-preview')&&!holder.querySelector('.mb-image-label-placed'),'touch cancellation changed answer or left preview');
+  check(!document.querySelector('.mb-image-label-drag-preview')&&!holder.querySelector('.mb-image-label-placed')&&tile.draggable,'touch cancellation changed answer, left preview or disabled native drag');
  }
  // Rich zone labels keep their plain keys, geometry and bank indices.
  {
@@ -2521,6 +2535,16 @@ try{
  const bank=await waitFor(()=>holder.querySelector('.mb-word-bank'),'public homework word bank missing');
  check([...bank.querySelectorAll('button')].map(b=>b.textContent).sort().join(',')==='stayed,went','public bank words incorrect');
  check(bank.querySelector('button strong')?.textContent==='went','public gap bank format missing');
+ {
+  const tile=bank.querySelector('button');tile.setPointerCapture=()=>{};
+  const pointer=(type,x,y)=>tile.dispatchEvent(new PointerEvent(type,{bubbles:true,cancelable:true,pointerType:'touch',pointerId:30,isPrimary:true,clientX:x,clientY:y}));
+  flushSync(()=>pointer('pointerdown',30,30));flushSync(()=>pointer('pointermove',60,60));
+  const bitmap=document.querySelector('.mb-exercise-drag-feedback canvas');
+  check(bitmap&&!bitmap.parentElement.textContent&&!tile.draggable,'gap touch feedback must be a bitmap and suppress native drag');
+  flushSync(()=>pointer('pointercancel',100,80));
+  check(tile.draggable&&!document.querySelector('.mb-exercise-drag-feedback'),'gap cancellation left drag feedback');
+ }
+
  check(Math.abs(bank.querySelector('button').getBoundingClientRect().height-holder.querySelector('[data-preview-gap="0"]').getBoundingClientRect().height)<=1,'gap bank and inline field height mismatch');
  [...bank.querySelectorAll('button')].find(b=>b.textContent==='went').click();
  await waitFor(()=>bank.querySelector('[aria-pressed=true]'),'public word not selected');
