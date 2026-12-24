@@ -6,8 +6,8 @@ const vm=require('node:vm');
 const {stripTypeScriptTypes}=require('node:module');
 const original=fs.readFileSync(path.join(__dirname,'../legacy/supabase/functions/notify-payment/index.ts'),'utf8');
 const code=stripTypeScriptTypes(original.replace(/^import .*createClient.*;\r?\n/m,''));
-function setup({timeout=false,studentAlso=false,claims=new Map(),claimUnavailable=false,statusWriteFails=false,rejected=false,accessStatus='active',accessUnavailable=false}={}){
-  let handler,sendCalls=0;
+function setup({timeout=false,studentAlso=false,claims=new Map(),claimUnavailable=false,statusWriteFails=false,rejected=false,accessStatus='active',accessUnavailable=false,studentName='Synthetic'}={}){
+  let handler,sendCalls=0;const deliveries=[];
   const db={from(table){
     let payload,mode='select';
     const filters={};
@@ -18,7 +18,7 @@ function setup({timeout=false,studentAlso=false,claims=new Map(),claimUnavailabl
       delete(){throw Error('A delivery claim must never be released automatically');},
       async maybeSingle(){
         if(table==='payments')return {data:{id:42,student_id:'student-test',student:'Synthetic',amount:40,teacher_id:'teacher-test'}};
-        if(table==='students')return {data:{id:'student-test',name:'Synthetic',price:40,telegram_chat_id:studentAlso?'student-chat':null,telegram_notify_payments:studentAlso}};
+        if(table==='students')return {data:{id:'student-test',name:studentName,price:40,telegram_chat_id:studentAlso?'student-chat':null,telegram_notify_payments:studentAlso}};
         if(table==='profiles')return {data:{telegram_chat_id:'teacher-chat'}};
         assert.equal(table,'telegram_payment_notifications');
         if(mode==='select')return {data:claims.get(filters.payment_id+':'+filters.recipient_type)};
@@ -47,6 +47,7 @@ function setup({timeout=false,studentAlso=false,claims=new Map(),claimUnavailabl
     }:db,
     fetch:async(url,opts)=>{
       assert.match(url,/^https:\/\/api\.telegram\.org\/botlocal-test-only\/sendMessage$/);
+      deliveries.push({body:opts.body,contentType:opts.headers['Content-Type']});
       sendCalls++;
       await new Promise(r=>setTimeout(r,10));
       if(timeout)throw Error('Response lost after provider accepted message');
@@ -54,7 +55,7 @@ function setup({timeout=false,studentAlso=false,claims=new Map(),claimUnavailabl
     }
   });
   vm.runInContext(code,ctx);
-  return {claims,get sends(){return sendCalls;},async invoke(){return handler(new Request('http://local-test/functions/v1/notify-payment',{method:'POST',headers:{Authorization:'Bearer local-test','Content-Type':'application/json'},body:JSON.stringify({payment_id:'42'})}));}};
+  return {claims,deliveries,get sends(){return sendCalls;},async invoke(){return handler(new Request('http://local-test/functions/v1/notify-payment',{method:'POST',headers:{Authorization:'Bearer local-test','Content-Type':'application/json'},body:JSON.stringify({payment_id:'42'})}));}};
 }
 test('account restrictions deny notification before a delivery claim or send',async()=>{
   for(const options of [{accessStatus:'paused'},{accessStatus:'blocked'},{accessUnavailable:true}]){
@@ -108,4 +109,43 @@ test('failed status write never reports confirmed delivery or retries the send',
     const retry=await(await t.invoke()).json();
     assert.equal(t.sends,1);assert.deepEqual(retry.errors,['delivery_unconfirmed:teacher']);
   }
+});
+
+test('teacher and student notices preserve Unicode, amounts, lesson count and the cabinet link',async()=>{
+  const t=setup({studentAlso:true,studentName:'Анна Żółć'});
+  const response=await t.invoke();
+  assert.equal(response.status,200);
+  const messages=t.deliveries.map(({body})=>JSON.parse(body));
+  const teacher=messages.find(m=>m.chat_id==='teacher-chat');
+  const student=messages.find(m=>m.chat_id==='student-chat');
+  assert.ok(teacher&&student);
+  assert.equal(teacher.text, [
+    '💰 Анна Żółć topped up their balance by 40 BYN.',
+    'New balance: 40 BYN.',
+    'Covers 1 lesson(s).',
+    '',
+    '💰 Анна Żółć пополнил(а) баланс на 40 BYN.',
+    'Новый баланс: 40 BYN.',
+    'Хватит на 1 занятие.',
+    '',
+    'Student account / Кабинет ученика: https://profiprofit.com/?student=student-test',
+  ].join('\n'));
+  assert.ok(student.text.startsWith('💚 Thank you for topping up your balance!'));
+  assert.ok(student.text.includes('💚 Спасибо за пополнение баланса!'));
+  assert.ok(student.text.includes('На ваш счёт поступило 40 BYN.'));
+  assert.ok(student.text.includes('Теперь средств хватит на 1 занятие по текущей стоимости.'));
+  assert.ok(student.text.includes('До встречи на занятии! 😊'));
+  assert.ok(student.text.endsWith('Your personal account / Ваш личный кабинет: https://profiprofit.com/?student=student-test'));
+  for(const delivery of t.deliveries){
+    assert.equal(delivery.contentType,'application/json; charset=utf-8');
+    assert.match(delivery.body,/^[\x00-\x7f]*$/);
+  }
+  assert.equal(teacher.disable_web_page_preview,true);
+  assert.equal(student.disable_web_page_preview,true);
+  assert.equal((await response.json()).balance,40);
+  await t.invoke();
+  assert.equal(t.deliveries.length,2);
+});
+test('deployable notify-payment source is ASCII-safe',()=>{
+  assert.equal(/[^\x00-\x7f]/.test(original),false);
 });
