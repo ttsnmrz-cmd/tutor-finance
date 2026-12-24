@@ -4,7 +4,7 @@
 
 ## Выбери формат по запросу
 
-- Упражнения (включая одно, все 19, резерв или домашку) → format, version, kind="exercises", blocks. Одно задание = один блок. В каждом objectives=[].
+- Упражнения (включая одно, все 20, резерв или домашку) → format, version, kind="exercises", blocks. Одно задание = один блок. В каждом objectives=[].
 - Обычное задание: scope="lesson". Домашка: scope="homework", без teacherNote и флагов скрытия.
 - Резерв на случай свободного времени оставь на месте вне Homework. Это флаги каждого такого блока: `scope="reserve"`, `hiddenFromStudent=true`, `reserveForLesson=true`. До открытия преподавателем ученик его не видит.
 - Урок → format, version, kind="lesson", plan. Домашку выдай отдельно.
@@ -34,10 +34,12 @@ Matching, Free Ordering и резервный Build a Sentence
 ## Проверка перед выдачей
 
 1. Проверь синтаксис всего JSON парсером, если доступен. При Invalid JSON проверь кавычки, ] и последнюю }. Не заявляй о неисполненных проверках.
-2. Сверь ID, ссылки, минуты, типы, маркеры, ключи и сборку плиток. Для 19 вариантов дай по блоку на строку таблицы. При исправлении меняй только ошибочные поля, проверь весь файл.
+2. Сверь ID, ссылки, минуты, типы, маркеры, ключи и сборку плиток. Для 20 вариантов дай по блоку на строку таблицы. При исправлении меняй только ошибочные поля, проверь весь файл.
 3. Верни один полный .json UTF-8 или блок JSON без комментариев и многоточий. При обрыве собери целиком. Если резерв не помещается, выдай его отдельно (kind="exercises") от полного урока. Медиа и разметку укажи вне JSON.
 
-# Закрытый технический справочник — 17 типов / 19 вариантов
+# Закрытый технический справочник — 18 типов / 20 вариантов
+
+«Найди отличия» с картинкой A/B добавляйте через «Игры» в конструкторе. В схему JSON этот режим не входит.
 Каждая строка — один допустимый вариант. Прочерк означает, что поле choiceMode нужно опустить. Для устной и письменной практики применяй Text / Reading.
 
 | Тип | type | choiceMode | Данные |
@@ -60,7 +62,8 @@ Matching, Free Ordering и резервный Build a Sentence
 | Image Gap Fill | text | image_gap | то же; imageGapMode="type" |
 | Media / YouTube | video | — | items=[], mediaRequests audio/video target media или реальный mediaLinks/externalMedia |
 | Vocabulary List | text | vocabulary_list | items=[], vocabularyWords [{word,ipa,translation}] |
-| Game | text | game | items=[], game={kind:bingo,pairs,size,mode,goal,listenOnly,lives?} |
+| Word Puzzle | gaps | typed | content="", puzzle.cards и items по порядку |
+| Bingo | text | game | items=[], game={kind:bingo,pairs,size,mode,goal,listenOnly,lives?} |
 
 ## Общие поля
 Каждый блок: id, title, type, instructions="", content, items, objectives, role (presentation/practice/assessment), scope (lesson/homework/reserve), minutes. Неприменимые поля опускай. Никаких данных владельца, ученика, прогресса, publication, typeConversionBackups, storagePath, подписанных ссылок, токенов, Base64.
@@ -72,9 +75,10 @@ Reserve — флаг блока, не секция: три поля обязат
 - Gaps: ровно четыре подчёркивания (`____`) на ответ, по порядку items; prompt="", без options. Банк из ключей. Typed внутри слова: замени только заданные буквы без пробелов. `profesor____` + `{"prompt":"","expected":"em","gapSize":"short"}` → `profesorem`. Сверь и ключ, и целое слово после подстановки. gapSize только в item.
 - Build a Sentence: sentenceTiles — массив из ≥2 объектов {"id":"t1","parts":["get","up"]} в порядке ответа. Не используй массив строк, объект {"parts":...} вместо массива или ключ text. options — по одной строке на плитку (parts через пробел); prompt = expected = весь ответ. Плитки перемешивает платформа. Для Build an answer вопрос только в sentenceHint. В content не раскрывай ответ. Build a Word: expected — одно слово.
 - Ordering: не перемешивай исходные элементы, ключом служит их порядок. Free Ordering не оценивается. В обоих вариантах Ordering минимум два элемента. Для сортировки нужны минимум две колонки. Для Columns не вставляй название колонки вместо ID в expected.
+- Word Puzzle. 1–50 карточек {"word":"robot","mask":"r_b_t","image":"🤖","rebus":false,"left":"","right":""}, на каждую item {"prompt":"","expected":"oo"}. Слово до 32 букв a–z. Ребус: rebus=true, left и/или right до 5 букв, expected — всё слово.
 - Bingo. В game задай kind="bingo", size=3, mode="words", goal="line", listenOnly=true. pairs — от 9 до 100 пар вида ["coffee",""] с уникальными словами. Для size 4 или 5 нужно минимум size² слов. Допустимы goal="full", mode="pictures" с заполненными вторыми значениями.
 ## Медиа
 - Не выдумывай ссылки и координаты. Пример поля блока — "mediaRequests":[{"id":"m1","kind":"image","target":"gallery","name":"Morning activities"}]. Для обоих заданий с зонами target="label", для audio/video — "media".
 - Без картинки задай labelZones=[] и labelPendingAnswers со списком подписей. После прикрепления нужна разметка. При известной геометрии зоны содержат id, answer, x, y, w, h в процентах в пределах изображения.
 
-<!-- generation-contract 12985f6180c20e0286e26f1f0631509f2a92ef701c1552bc444ced198cfd7a63 -->
+<!-- generation-contract cb28472a6a13dfb82c5aed12dd3c2185541a73566d05deaeaf8c73b687b0e375 -->
