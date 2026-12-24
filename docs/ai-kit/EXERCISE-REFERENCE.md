@@ -1,4 +1,6 @@
 # Закрытый технический справочник — 18 типов / 20 вариантов
+
+«Найди отличия» с картинкой A/B добавляйте через «Игры» в конструкторе. В схему JSON этот режим не входит.
 Каждая строка — один допустимый вариант. Прочерк означает, что поле choiceMode нужно опустить. Для устной и письменной практики применяй Text / Reading.
 
 | Тип | type | choiceMode | Данные |
@@ -22,7 +24,7 @@
 | Media / YouTube | video | — | items=[], mediaRequests audio/video target media или реальный mediaLinks/externalMedia |
 | Vocabulary List | text | vocabulary_list | items=[], vocabularyWords [{word,ipa,translation}] |
 | Word Puzzle | gaps | typed | content="", puzzle.cards и items по порядку |
-| Game | text | game | items=[], game={kind:bingo,pairs,size,mode,goal,listenOnly,lives?} |
+| Bingo | text | game | items=[], game={kind:bingo,pairs,size,mode,goal,listenOnly,lives?} |
 
 ## Общие поля
 Каждый блок: id, title, type, instructions="", content, items, objectives, role (presentation/practice/assessment), scope (lesson/homework/reserve), minutes. Неприменимые поля опускай. Никаких данных владельца, ученика, прогресса, publication, typeConversionBackups, storagePath, подписанных ссылок, токенов, Base64.
