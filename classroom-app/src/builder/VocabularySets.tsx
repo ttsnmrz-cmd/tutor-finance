@@ -5,7 +5,7 @@ import {useEffect,useRef,useState} from 'react';
 import './vocabulary-sets.css';
 import {VocabularyFields} from './VocabularyFields';
 import {GameFilters,GameSelect,anyScope,audienceName,matchesScope,type Scope} from './GameFilters';
-import {byLevel,columns,combine,properties,type VocabularySet} from './vocabularyModel';
+import {byLevel,columns,combine,properties,vocabularyHref,type VocabularySet} from './vocabularyModel';
 export type {VocabularySet} from './vocabularyModel';
 import {supabase} from '../supabase';
 
@@ -21,8 +21,8 @@ function readDraft(key:string):Draft|null{
 function writeDraft(key:string,value:Draft|null){
  try{if(value)localStorage.setItem(key,JSON.stringify(value));else localStorage.removeItem(key);return true;}catch{return false;}
 }
-export function VocabularySets({onPlay,initialIds=[],library=false,scope}:{
- scope?:Scope;library?:boolean;onPlay?:(set:VocabularySet,originals:VocabularySet[])=>void;initialIds?:string[]
+export function VocabularySets({onPlay,initialIds=[],library=false,scope,pickerOnly=false,editId}:{
+ pickerOnly?:boolean;editId?:string;scope?:Scope;library?:boolean;onPlay?:(set:VocabularySet,originals:VocabularySet[])=>void;initialIds?:string[]
 }){
  const lang=useLanguage();
  const [chosen,choose]=useState(initialIds);
@@ -36,9 +36,11 @@ export function VocabularySets({onPlay,initialIds=[],library=false,scope}:{
    setStorageWarning(!writeDraft(keyRef.current,next));
   }
  }
+ const request=useRef(0);
  async function load(){
-  try{const {data,error}=await supabase.from('vocabulary_sets').select(columns).order('name');if(error)throw error;setSets((data??[]) as VocabularySet[]);}
-  catch{setError(t('game.setLoadError'));}
+  const generation=++request.current;
+  try{const {data,error}=await supabase.from('vocabulary_sets').select(columns).order('name');if(generation!==request.current)return;if(error)throw error;setError('');setSets((data??[]) as VocabularySet[]);}
+  catch{if(generation===request.current)setError(t('game.setLoadError'));}
  }
  useEffect(()=>{
   let alive=true;
@@ -58,6 +60,27 @@ export function VocabularySets({onPlay,initialIds=[],library=false,scope}:{
   void init();
   return()=>{alive=false;keyRef.current='';};
  },[]);
+ useEffect(()=>{
+  if(!pickerOnly||!ready)return;
+  const refresh=()=>void load();
+  const saved=(event:StorageEvent)=>{
+   if(event.key===keyRef.current+':saved')refresh();
+  };
+  window.addEventListener('storage',saved);
+  window.addEventListener('focus',refresh);
+  return()=>{
+   window.removeEventListener('storage',saved);
+   window.removeEventListener('focus',refresh);
+  };
+ },[pickerOnly,ready]);
+ const opened=useRef(false);
+ useEffect(()=>{
+  if(!library||!editId||!ready||opened.current||error)return;
+  opened.current=true;
+  const target=sets.find(s=>s.id===editId);
+  if(!target){setError(t('common.notFound'));return;}
+  start(resume?.id===editId?resume:target);
+ },[library,editId,ready,sets,error]);
  const fresh=():Draft=>({id:'',insertId:crypto.randomUUID(),name:'',pairs:Array.from({length:5},()=>['','',''])});
  async function save(){
   let current=draftRef.current;if(!current||busyRef.current||!keyRef.current)return;
@@ -82,6 +105,8 @@ export function VocabularySets({onPlay,initialIds=[],library=false,scope}:{
     if(saved.name!==name||JSON.stringify(saved.pairs)!==JSON.stringify(pairs))throw Error(t('sets.conflict'));
    }
    if(!saved)throw Error(t('sets.conflict'));
+   // Notify other tabs without sharing any vocabulary or changing the lesson snapshot.
+   try{localStorage.setItem(key+':saved',String(Date.now()));}catch{/* Refresh on focus instead. */}
    // Do not remove a newer draft from another view.
    if(JSON.stringify(readDraft(key))===submitted)writeDraft(key,null);
    if(keyRef.current!==key)return;
@@ -150,7 +175,7 @@ export function VocabularySets({onPlay,initialIds=[],library=false,scope}:{
  }
  return <section className={'vocab-library'+(library?'':' vocab-picker')}>
   <LibraryTools title={title} count={visible.length} search={search} onSearch={setSearch}
-   actions={<button type="button" className="ml-new-material-icon" aria-label={t('puzzle.newSet')} title={t('puzzle.newSet')}
+   actions={!pickerOnly&&<button type="button" className="ml-new-material-icon" aria-label={t('puzzle.newSet')} title={t('puzzle.newSet')}
     disabled={!ready||busy} onClick={()=>start(fresh())}><ToolIcon kind="material"/></button>}
    active={sort!=='name'||Object.values(filters).some(Boolean)} options={<>
     {filter('study',t('sets.learn'),sets.map(s=>properties(s).study))}
@@ -162,7 +187,7 @@ export function VocabularySets({onPlay,initialIds=[],library=false,scope}:{
    </>}/>
   {!scope&&<GameFilters scope={localScope} onChange={setLocalScope}/>}
   {trash.notice}
-  {resume&&<button type="button" className="vs-resume" onClick={()=>start(resume)}>{t('sets.resume')} · {resume.name}</button>}
+  {!pickerOnly&&resume&&<button type="button" className="vs-resume" onClick={()=>start(resume)}>{t('sets.resume')} · {resume.name}</button>}
   {error&&<p role="alert">{error}</p>}
   {notice&&<p role="status">{notice}</p>}
   {ready&&!error&&!visible.length&&<p role="status">{sets.length?t('common.notFound'):t('game.noSets')}</p>}
@@ -178,11 +203,11 @@ export function VocabularySets({onPlay,initialIds=[],library=false,scope}:{
       <span className="vs-chips">{[audienceName(meta.audience),...meta.levels,...meta.tags].map((v,i)=><span key={i}>{v}</span>)}</span>
      </span>
     </button>
-    <ItemMenu label={t('materials.actionsFor')+' '+s.name}>
+    {pickerOnly?<a href={vocabularyHref(s.id)} target="_blank" rel="noopener" aria-label={t('common.edit')+' · '+s.name}>{t('common.edit')} ↗</a>:<ItemMenu label={t('materials.actionsFor')+' '+s.name}>
      <button type="button" onClick={()=>start(s)}>{t('common.edit')}</button>
      <button type="button" onClick={()=>start({...s,id:'',insertId:crypto.randomUUID(),name:s.name+' ('+t('common.copy')+')'})}>{t('common.copy')}</button>
      <button type="button" className="ml-trash-danger" disabled={trash.busy} onClick={()=>trash.move(s.id)}>{t('trash.move')}</button>
-    </ItemMenu>
+    </ItemMenu>}
    </div>;
   })}
   {onPlay&&<div className="vs-selection">

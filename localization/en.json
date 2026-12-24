@@ -1321,6 +1321,7 @@
   "game.full": "Full board",
   "game.listen": "Listen only",
   "game.wordList": "Words (one per line; optional word | picture)",
+  "game.manageSets": "Edit in Vocabulary Sets",
   "game.sets": "My sets",
   "game.invalid": "Add enough unique words, and pictures in picture mode.",
   "game.draw": "Draw a word",

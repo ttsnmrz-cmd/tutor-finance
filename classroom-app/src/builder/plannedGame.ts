@@ -26,11 +26,16 @@ export function gameIssues(g:BingoConfig){
  return {required,count:complete.size,missingWord,missingPicture,duplicate,invalid:false};
 }
 export function parsePairs(value:string):string[][]{return value.split(/\r?\n/).map(line=>{const [word,...picture]=line.split('|');return [word.trim(),picture.join('|').trim()];}).filter(p=>p.some(Boolean));}
+// Vocabulary Sets stores uploaded pictures as bounded WebP thumbnails.
+function validPicture(value:unknown){
+ return typeof value==='string'&&(value.length<=512||
+  (value.length<=24000&&/^data:image\/webp;base64,UklGR[A-Za-z0-9+/]+={0,2}$/.test(value)));
+}
 export function validConfig(value:unknown,ready=true):value is BingoConfig{
  if(!value||typeof value!=='object')return false;
  const g=value as BingoConfig;
  if(g.kind!=='bingo'||![3,4,5].includes(g.size)||!['words','pictures'].includes(g.mode)||!['line','full'].includes(g.goal)||typeof g.listenOnly!=='boolean'||(g.lives!==undefined&&typeof g.lives!=='boolean')||!Array.isArray(g.pairs)||g.pairs.length>100)return false;
- if(!g.pairs.every(p=>Array.isArray(p)&&p.length===2&&p.every(x=>typeof x==='string'&&x.length<=512)))return false;
+ if(!g.pairs.every(p=>Array.isArray(p)&&p.length===2&&typeof p[0]==='string'&&p[0].length<=512&&validPicture(p[1])))return false;
  if(!ready)return true;
  return g.pairs.length>=g.size*g.size&&g.pairs.every(p=>p[0].trim()&&(g.mode==='words'||p[1].trim()))&&new Set(g.pairs.map(p=>p[0].normalize('NFKC').trim().toLowerCase())).size===g.pairs.length;
 }
