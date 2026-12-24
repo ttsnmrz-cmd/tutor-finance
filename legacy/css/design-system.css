@@ -1199,14 +1199,14 @@ html[data-theme="dark"] :is(#teacher-app,#student-live-material,.pp-homework-rev
 /* Materials navigation panels share the brand header surface.
    The workspace already contains the library heading: avoid stacking another glass layer.
    Keep the exercise editor, contextual dropdowns and content-behind sticky header opaque. */
-html[data-theme] #teacher-app #classroom-materials-root .ml-preview:not(.ml-builder-host) :is(.ml-folders,.ml-workspace){
+html[data-theme] #teacher-app #classroom-materials-root .ml-preview:not(.ml-builder-host) :is(.ml-folders,.ul-tree,.ml-workspace){
  background:var(--pp-classroom-surface,var(--pp-surface))!important;
  background-image:none!important;
  backdrop-filter:var(--pp-classroom-blur,none)!important;
  -webkit-backdrop-filter:var(--pp-classroom-blur,none)!important;
  opacity:1!important;
 }
-html[data-theme] #teacher-app #classroom-materials-root .ml-preview:not(.ml-builder-host) :is(.ml-folders,.ml-workspace){
+html[data-theme] #teacher-app #classroom-materials-root .ml-preview:not(.ml-builder-host) :is(.ml-folders,.ul-tree,.ml-workspace){
  border-radius:var(--pp-panel-radius,12px)!important;
  border-color:var(--pp-shell-border)!important;
 }

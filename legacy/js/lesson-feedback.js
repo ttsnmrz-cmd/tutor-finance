@@ -203,8 +203,17 @@ async function openLessonFeedback(lessonId,studentId,trigger,options={}){
    back.onclick=()=>preview.close();
    draft.oninput=()=>{info.textContent='';confirmCopy.disabled=!draft.value.trim();};
    confirmCopy.onclick=async()=>{
-    try{await navigator.clipboard.writeText(draft.value);info.textContent=contextText('success');}
-    catch{info.textContent=contextText('fallback');draft.focus();draft.select();}
+    const text=draft.value;
+    confirmCopy.disabled=true;
+    try{
+     await navigator.clipboard.writeText(text);
+     if(!preview.open||draft.value!==text)return;
+     preview.close();
+     message(contextText('success'));
+    }catch{
+     if(!preview.open)return;
+     info.textContent=contextText('fallback');draft.focus();draft.select();
+    }finally{confirmCopy.disabled=!draft.value.trim();}
    };
    preview.addEventListener('close',()=>{preview.remove();context.focus();},{once:true});
    document.body.append(preview);preview.showModal();draft.setSelectionRange(0,0);

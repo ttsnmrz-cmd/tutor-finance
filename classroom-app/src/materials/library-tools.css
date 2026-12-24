@@ -46,6 +46,9 @@
 .ul-library .ul-title h1,.ul-title h1{font-size:23px;line-height:1.2;font-weight:700;color:var(--ink);margin:0}
 .ul-title small{font-size:14px;color:var(--muted)}
 .ul-tools :is(.ml-breadcrumbs,.dc-path){display:flex;flex-wrap:wrap;gap:4px;padding:0;margin:0 0 4px;line-height:1.35;color:var(--muted)}
+.ul-tools .ml-breadcrumbs{font-size:13px;align-items:center}
+.ul-tools .ml-breadcrumbs>span{gap:4px}
+.ul-tools .ml-breadcrumbs button:is(:hover,:focus-visible){color:var(--primary-color);text-decoration:underline}
 .ul-tools .ml-breadcrumbs button{padding:0;border:0;font:inherit;color:inherit;cursor:pointer;background:transparent}
 .ul-actions{--tool-surface:#fff}
 :root[data-theme=dark] .ul-actions{--tool-surface:var(--card)}
