@@ -2970,3 +2970,44 @@ html[data-theme="light"] dialog.mb-transfer-dialog .pp-material-tree :is(.pp-mat
  html[data-theme] #student-live-material:is(#student-live-material[data-compact-student-live]):not([data-mode="homework"]) .mb-builder.mb-student-preview[data-lesson-inner-scroll="true"]:not([data-homework-mode="true"]):not([data-homework-review="true"]) .mb-fillers .mb-bingo .mb-bingo-board[data-size]:not([data-picture-mode="true"])>button.mb-bingo-cell{min-height:48px!important;height:auto!important;padding:5px!important;}
  html[data-theme] #student-live-material:is(#student-live-material[data-compact-student-live]):not([data-mode="homework"]) .mb-builder.mb-student-preview[data-lesson-inner-scroll="true"]:not([data-homework-mode="true"]):not([data-homework-review="true"]) .mb-fillers .mb-bingo .mb-bingo-board[data-size][data-picture-mode="true"]>button.mb-bingo-cell{min-height:64px!important;height:auto!important;padding:4px!important;}
 }
+
+/* Student Classroom only. Both live and historical lessons use these slots. */
+#student-live-material[data-compact-student-live] > .pp-lesson-heading {
+ display:flex;align-items:center;gap:12px;min-width:0;padding:9px 14px;
+ background:var(--card-bg);color:var(--text-color);border:1px solid var(--border-color);
+ border-radius:var(--pp-classroom-radius,16px);
+}
+#student-live-material .pp-lesson-logo {flex:none;padding:0;border:0;background:transparent;cursor:pointer}
+#student-live-material .pp-lesson-logo img {display:block;width:36px;height:36px}
+#student-live-material .pp-lesson-topic {flex:1;min-width:0;padding-inline-start:14px;border-inline-start:1px solid var(--border-color)}
+#student-live-material .pp-lesson-topic h1 {margin:0;font:inherit;font-weight:700;font-size:20px;line-height:1.18;overflow-wrap:anywhere}
+#student-live-material .pp-lesson-meta {display:flex;align-items:center;flex-wrap:wrap;column-gap:5px;font-size:14px;min-height:21px}
+#student-live-material .pp-lesson-meta [data-pp-live-timer] {display:flex;align-items:center;gap:5px}
+#student-live-material .pp-lesson-meta [data-pp-live-timer]:not(:empty):has(+ :not(:empty))::after {content:"·"}
+#student-live-material .pp-lesson-meta .pp-calendar-timer {padding:0;min-width:0;min-height:0;height:auto;border:0;background:transparent}
+#student-live-material .pp-lesson-meta output {font-size:14px;font-weight:700;font-variant-numeric:tabular-nums}
+html[data-theme] #student-live-material[data-compact-student-live] .pp-lesson-heading .pp-lesson-meta [data-pp-live-status],
+#student-live-material .pp-lesson-meta .mb-shared-sync {flex:0 1 auto;width:auto;min-width:0;max-width:100%;height:auto}
+#student-live-material .pp-lesson-meta .mb-shared-sync {font-size:13px;line-height:1.25}
+#student-live-material .pp-lesson-meta .mb-sync-retry {flex-basis:auto}
+#student-live-material .pp-lesson-heading :is([data-pp-live-pointer], [data-pp-live-timer], [data-pp-live-status]):empty {display:none!important}
+html[data-theme] #student-live-material:is(#student-live-material[data-compact-student-live]) .pp-lesson-heading.pp-student-live-header .pp-student-return {
+ display:grid;place-items:center;flex:none;width:36px!important;padding:0!important;
+}
+@media(max-width:900px){
+ #student-live-material[data-compact-student-live] > .pp-lesson-heading {gap:6px;padding:8px}
+ #student-live-material .pp-lesson-topic {padding-inline-start:8px}
+ #student-live-material .pp-lesson-topic h1 {font-size:17px}
+ html[data-theme] #student-live-material:is(#student-live-material[data-compact-student-live]) .pp-lesson-heading.pp-student-live-header :is(.mb-preview-vocabulary-button,.mb-preview-notebook-button,.pp-student-return) {
+  display:grid;place-items:center;width:36px!important;height:36px!important;min-height:36px!important;min-width:36px!important;padding:0!important;
+ }
+ #student-live-material .pp-lesson-heading [data-pp-live-actions] > button > span {display:none!important}
+ #student-live-material .pp-lesson-logo img {width:28px;height:28px}
+}
+
+@media(max-width:380px){
+ #student-live-material[data-compact-student-live] > .pp-lesson-heading {gap:4px;padding:6px}
+ #student-live-material .pp-lesson-topic {padding-inline-start:5px}
+ #student-live-material .pp-lesson-meta, #student-live-material .pp-lesson-meta [data-pp-live-timer] {column-gap:2px}
+ #student-live-material .pp-lesson-meta .mb-shared-sync {font-size:12px;gap:2px}
+}

@@ -2613,7 +2613,7 @@ function ensureStudentPortalLayout(){
  #student-live-material .pp-student-profile-menu button{width:100%;text-align:left;margin:0;padding:13px 0;color:inherit;background:transparent;border:0}
  #student-live-material .pp-student-profile-button{display:grid;place-items:center}
  /* Keep the student lesson aligned with the teacher's compact classroom layout. */
- /* Header uses the exact teacher DOM and its existing classes. */
+
  
  #student-live-material .pp-student-live-layout{padding:10px;gap:10px}
  #student-live-material .pp-student-live-main{padding:12px 16px}
@@ -2684,6 +2684,26 @@ function bindStudentLiveNotesViewport(overlay,columns){
  update();schedule();
  return ()=>{stopped=true;cancelAnimationFrame(frame);observer.disconnect();overlay.removeEventListener('scroll',schedule);window.removeEventListener('resize',schedule);overlay.style.removeProperty('--pp-live-notes-height');};
 }
+function createStudentLessonHeader(title,onBack){
+ const header=document.createElement('header');
+ header.className='pp-student-live-header pp-lesson-heading';
+ header.innerHTML=`
+   <button type="button" class="pp-student-return"><svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12H4m7-7-7 7 7 7"/></svg></button>
+   <button type="button" class="pp-lesson-logo"><img src="/legacy/ProfoProfit_logo%20svg.svg" alt="ProfiProfit" width="36" height="36"></button>
+   <div class="pp-lesson-topic">
+     <h1></h1>
+     <div class="pp-lesson-meta"><div data-pp-live-timer></div><div data-pp-live-status></div></div>
+   </div>
+   <div data-pp-live-pointer></div>
+   <div data-pp-live-actions></div>`;
+ header.querySelector('h1').textContent=title;
+ for(const button of header.querySelectorAll('button')){
+   button.title=window.ppSharedMessage?.('portal.back')??homeworkText('Back to dashboard','В кабинет');
+   button.setAttribute('aria-label',button.title);
+   button.addEventListener('click',onBack);
+ }
+ return header;
+}
 function showPublicLessonMaterial(data,studentId,lessonId){
  if(data.status==='active'&&(!ppIsCurrentActiveLesson(lessonId)||!ppCanJoinProtectedLesson()))return;
  if(data.status!=='active')sessionStorage.removeItem('pp-student-live-lesson');
@@ -2697,33 +2717,8 @@ function showPublicLessonMaterial(data,studentId,lessonId){
  overlay.replaceChildren();
  overlay.dataset.compactStudentLive='true';
  delete overlay.dataset.mode;
- // Keep the shared brand, but do not clone dashboard-only actions into a lesson.
- const sourceHeader=document.querySelector('#student-public-view .app-header[data-shared-header="1"]');
- const header=sourceHeader ? sourceHeader.cloneNode(true) : createAppHeader('student');
- prepareAppHeader(header,'student');
- if(header){
-   header.querySelectorAll(':scope > button:not(.app-header-brand)').forEach(node=>node.remove());
-   header.querySelector('.pp-student-join')?.remove();
-   header.querySelector('.pp-student-homework')?.remove();
-   header.removeAttribute('id');
-   header.classList.add('pp-student-live-header','student-brand-header');
-   header.dataset.sharedHeader='1';
-   header.querySelectorAll('[id]').forEach(node=>node.removeAttribute('id'));
-   header.querySelectorAll('[onclick]').forEach(node=>node.removeAttribute('onclick'));
-   const back=document.createElement('button');
-   back.type='button';back.className='pp-student-return';
-   back.textContent='← Back to dashboard';
-   back.addEventListener('click',async()=>{if(overlay.querySelector('[data-snapshot-unsaved]')&&!await ppConfirmAction(homeworkText('Progress has not been saved. Leave and discard unsaved changes?','Прогресс ещё не сохранён. Выйти и потерять несохранённые изменения?')))return;sessionStorage.removeItem('pp-student-live-lesson');overlay._liveReadCleanup?.();overlay._classroomCleanup?.();overlay._notesViewportCleanup?.();overlay.remove();switchPublicStudentTab('dashboard');});
-   let actions=header.querySelector('.pp-student-header-actions');
-   if(!actions){actions=document.createElement('div');actions.className='app-header-actions pp-student-header-actions';header.append(actions);}
-   actions.replaceChildren(back);
-   ppBindStudentDashboardLogo(header,()=>back.click());
-   back.textContent=homeworkText('← Back to dashboard','← В кабинет');
-   const statusSlot=document.createElement('div');statusSlot.dataset.ppLiveStatus='';
-   const pointerSlot=document.createElement('div');pointerSlot.dataset.ppLivePointer='';actions.append(statusSlot,pointerSlot);
-   const actionsSlot=document.createElement('div');actionsSlot.dataset.ppLiveActions='';actions.append(actionsSlot);
-   overlay.append(header);
- }
+ const header=createStudentLessonHeader(data.plan.title,async()=>{if(overlay.querySelector('[data-snapshot-unsaved]')&&!await ppConfirmAction(homeworkText('Progress has not been saved. Leave and discard unsaved changes?','Прогресс ещё не сохранён. Выйти и потерять несохранённые изменения?')))return;sessionStorage.removeItem('pp-student-live-lesson');overlay._liveReadCleanup?.();overlay._classroomCleanup?.();overlay._notesViewportCleanup?.();overlay.remove();switchPublicStudentTab('dashboard');});
+ overlay.append(header);
  const layout=document.createElement('div');layout.className='pp-student-live-layout pp-student-live-one-page';
  const main=document.createElement('main');main.className='pp-student-live-main';
  const columns=document.createElement('div');columns.className='pp-student-live-content';
@@ -2779,6 +2774,7 @@ function showPublicLessonMaterial(data,studentId,lessonId){
  let materialContent=JSON.stringify([data.session_id,data.snapshot_id,data.plan]);
  let mountedSnapshot=data.snapshot_id,mountedSession=data.session_id;
  function mountMaterial(next){
+   header.querySelector('h1').textContent=next.plan.title;
    overlay._classroomCleanup?.();
    mountedSnapshot=next.snapshot_id;mountedSession=next.session_id;
    if(terminalStatus(next.status))stopLiveReads();
@@ -2805,6 +2801,7 @@ function showPublicLessonMaterial(data,studentId,lessonId){
    }
    // Reserve-only insertion is safe even with pending answers: keep the mounted transport.
    if(next.status==='active'&&next.snapshot_id&&next.snapshot_id===mountedSnapshot&&next.session_id===mountedSession&&overlay._classroomCleanup?.updateReservePlan?.(next.plan)){
+     header.querySelector('h1').textContent=next.plan.title;
      materialSignature=signature;materialContent=content;return;
    }
    // Do not acknowledge an ordinary revision until pending answers can be retained.
