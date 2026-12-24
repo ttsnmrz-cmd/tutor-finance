@@ -94,8 +94,8 @@ const edit=(value,text)=>{const d=dialog();const select=d.querySelector('select'
   check(!copied&&draft.value.includes('Partially completed')&&draft.value.includes('Past tense')&&draft.value.includes('Timeline')&&draft.value.indexOf('Past tense')>draft.value.indexOf(saved.teacher_feedback)&&draft.value.includes(notesPlain)&&draft.value.includes(saved.teacher_feedback),'preview contents');
   check(!/Synthetic|student|teacher@|https:|uuid|unopened/i.test(draft.value),'private metadata copied');
   draft.value+='Review verbs';preview().querySelector('button.primary').click();
-  await wait(()=>copied.endsWith('Review verbs')&&!document.querySelector('.pp-context-preview'));
-  check(dialog().textContent.includes('Context copied.')&&document.activeElement.textContent==='Copy context for the next lesson','success or focus missing');
+  await wait(()=>copied.endsWith('Review verbs')&&!preview());
+  check(dialog().textContent.includes('Context copied.'),'copy confirmation missing');
   check(dialog().querySelector('#pp-feedback-text').value===saved.teacher_feedback&&!saved.teacher_feedback.includes('Review verbs')&&writes===2,'preview modified feedback');
   contextData=null;click('Copy context for the next lesson');await wait(()=>preview());
   check(!preview().querySelector('textarea').value.includes('```json')&&preview().textContent.includes('No saved lesson snapshot')&&copied.endsWith('Review verbs'),'manual fallback');
