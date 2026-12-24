@@ -669,3 +669,27 @@ test('Word Puzzle survives Lesson Exchange, copy and reopen with card keys intac
   assert.throws(()=>parseExchange(JSON.stringify({...data,plan:{...plan,blocks:[block]}})));
  }
 });
+
+test('inline marker IDs match by name, including formatted text and remapped lesson IDs',()=>{
+ const source=JSON.parse(raw);
+ const block=source.plan.blocks.find(b=>b.choiceMode==='inline');
+ const content='A ⟦choice:recap-1⟧ B ⟦choice:context-choice-1⟧.';
+ const items=['context-choice-1','recap-1'].map(inlineChoiceId=>({inlineChoiceId,prompt:'yes',expected:'yes',options:['yes','no'],choiceAnswerIndex:0}));
+ Object.assign(block,{title:'Same Situation, Different Meaning',content,items,editorFormatting:{content:{plain:content,html:'<strong>'+content+'</strong>'}}});
+ const read=()=>parseExchange(JSON.stringify(source)).plan;
+ assert.deepEqual(blockWarnings(read().blocks.find(b=>b.choiceMode==='inline')),[]);
+ const copy=importedPlan(read()).blocks.find(b=>b.choiceMode==='inline');
+ assert.deepEqual(blockWarnings(copy),[]);
+ assert.ok(copy.content.startsWith('A ⟦choice:'+copy.items[1].inlineChoiceId+'⟧'));
+ const warning=()=>blockWarnings(read().blocks.find(b=>b.choiceMode==='inline'));
+ block.editorFormatting.content.html=content.replace('context-choice-1','unknown');
+ assert.match(warning().join(),/Gap 2/);
+ delete block.editorFormatting;
+ for(const id of ['unknown','recap-1']){
+  block.content=content.replace('context-choice-1',id);
+  assert.match(warning().join(),/Gap 2/);
+ }
+ block.content=content;
+ items[0].inlineChoiceId='recap-1';
+ assert.match(warning().join(),/Gap 2/);
+});

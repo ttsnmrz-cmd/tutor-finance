@@ -1,3 +1,4 @@
+import {unmatchedChoiceGaps} from '../builder/inlineChoiceMarkers.ts';
 import {sharedMessages} from '../i18n/shared-messages.generated.ts';
 type ExchangeLocale=keyof typeof sharedMessages;
 import {validHintIcon} from '../planning/hintIcon.ts';
@@ -93,6 +94,7 @@ function validateBlocks(rows:unknown[],locale:ExchangeLocale,kind:Exchange['kind
   }
   if(block.puzzle!==undefined&&!validPuzzle(block as Block))throw Error(path+': '+messages['exchange.warning.puzzle']);
   for(const key of ['inlineChoiceId','columnWordId','letterWordId','sentenceId']){
+   if(key==='inlineChoiceId'&&block.choiceMode==='inline')continue; // Report by gap in blockWarnings.
    const ids=(block.items as Record<string,unknown>[]).map(item=>item[key]).filter((id):id is string=>typeof id==='string');
    if(new Set(ids).size!==ids.length)throw Error(path+': duplicate '+key);
   }
@@ -241,10 +243,10 @@ export function blockWarnings(block:ExchangeBlock,locale:ExchangeLocale|boolean=
  const choices=block.items as (ChoiceItem&{inlineChoiceId?:string})[];
  if(['multiple_choice','inline_choice'].includes(kind)&&choices.some(item=>(item.options?.length||0)<2||item.options?.some(option=>!option.trim())||(item.choiceAnswerIndices??(item.choiceAnswerIndex===undefined?[]:[item.choiceAnswerIndex])).some(index=>index>=(item.options?.length||0))))warnings.push(messages['exchange.warning.answerIndex']);
  if(kind==='inline_choice'){
-  const markers=[...block.content.matchAll(/⟦choice:([a-f0-9-]+)⟧/g)].map(match=>match[1]);
   const formatted=extended.editorFormatting?.content;
-  const rendered=formatted?.plain===block.content?[...formatted.html.matchAll(/⟦choice:([a-f0-9-]+)⟧/g)].map(match=>match[1]):markers;
-  if(markers.join()!==rendered.join()||markers.length!==choices.length||new Set(markers).size!==markers.length||choices.some(item=>!item.inlineChoiceId||!markers.includes(item.inlineChoiceId)))warnings.push(messages['exchange.warning.choiceMarkers']);
+  const html=formatted?.plain===block.content?formatted.html:undefined;
+  const gaps=unmatchedChoiceGaps(block.content,html,choices);
+  if(gaps.length)warnings.push(messages['exchange.warning.choiceMarkers'].replace('{gaps}',gaps.join(', ')));
  }
  if((kind==='gaps'||kind==='typed_gap')&&block.items.some(item=>item.options?.length&&!item.options.includes(item.expected||'')))warnings.push(messages['exchange.warning.gapAnswer']);
  if(kind==='matching'&&block.items.some(item=>!item.prompt.trim())||kind==='true_false'&&block.items.some(item=>!item.prompt.trim())||kind==='ranking'&&(block.items.length<2||block.items.some(item=>!item.prompt.trim())))warnings.push(messages['exchange.warning.items']);

@@ -1108,6 +1108,25 @@ try{
   flushSync(()=>button('Manual Input').click());
   check(editor.querySelectorAll('[data-choice]').length===2,'bulk to manual lost choices');
  }
+ // Exchange can supply readable marker IDs before the importer assigns UUIDs.
+ for(const rich of [false,true]){
+  const content='We ⟦choice:recap-1⟧ and ⟦choice:context-choice-1⟧.';
+  const block={...base,id:'inline-names',type:'text',choiceMode:'inline',content,items:[
+   {inlineChoiceId:'context-choice-1',prompt:'read',options:['see','read'],expected:'read',choiceAnswerIndex:1},
+   {inlineChoiceId:'recap-1',prompt:'sit',options:['sit','set'],expected:'sit',choiceAnswerIndex:0}
+  ],editorFormatting:rich?{content:{plain:content,html:'<strong>'+content+'</strong>'}}:undefined};
+  check(!blockWarnings(block).length,'Readable IDs warned');
+  mount(React.createElement(InlineChoicePreview,{key:'inline-names-'+rich,block}));
+  const groups=holder.querySelectorAll('.mb-inline-group');
+  check(groups.length===2&&!holder.textContent.includes('⟦choice:'),'Readable markers not rendered');
+  ['sit','read'].forEach((word,index)=>{
+   const answer=[...groups[index].querySelectorAll('button')].find(b=>b.textContent===word);
+   check(answer,'Choice incorrectly linked by position');
+   flushSync(()=>answer.click());
+  });
+  flushSync(()=>button('Check').click());
+  check(holder.querySelector('[role="status"]').textContent.includes('2 / 2'),'Readable IDs failed grading');
+ }
  // Inline option format follows the canonical option even in shuffled display.
  {
   const id='12345678-1234-4123-8123-123456789012';

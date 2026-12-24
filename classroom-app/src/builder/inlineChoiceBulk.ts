@@ -1,3 +1,4 @@
+import {choiceWithId,choiceSplit} from './inlineChoiceMarkers.ts';
 import type {Block} from '../planning/model';
 import {answerIndex,type ChoiceItem} from './choiceData';
 
@@ -8,7 +9,7 @@ const escape=(text:string)=>text.replace(/[\\[\]|*]/g,'\\$&');
 
 export function serializeInlineChoices(block:Block){
  const items=new Map(entries(block).map(item=>[item.inlineChoiceId,item]));
- return block.content.split(/(⟦choice:[a-f0-9-]+⟧)/g).map(part=>{
+ return block.content.split(choiceSplit).map(part=>{
   const item=part.startsWith('⟦choice:')?items.get(part.slice(8,-1)):undefined;
   return item?'['+(item.options||[]).map((option,i)=>(i===answerIndex(item)?'*':'')+escape(option)).join(' | ')+']':escape(part);
  }).join('');
@@ -65,7 +66,7 @@ export function materializeInlineChoices(block:Block,parts:(string|Choice)[]){
  const previous=new Map<string,InlineItem[]>();
  const byId=new Map(entries(block).map(item=>[item.inlineChoiceId,item]));
  const signature=(options:string[]|undefined,correct:number|undefined)=>JSON.stringify([options,correct]);
- for(const match of block.content.matchAll(/⟦choice:([a-f0-9-]+)⟧/g)){
+ for(const match of block.content.matchAll(choiceWithId)){
   const item=byId.get(match[1]);if(!item)continue;
   const key=signature(item.options,answerIndex(item));
   const queue=previous.get(key)||[];queue.push(item);previous.set(key,queue);

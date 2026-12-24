@@ -44,6 +44,24 @@ try{
  await delay();
  const stepOrder=()=>[...document.querySelectorAll('[data-import-step]')].map(e=>e.getAttribute('data-import-step')).join(',');
  assert(stepOrder()==='1,2,3,4','lesson import needs four numbered steps');
+ const title='Same Situation, Different Meaning';
+ const named={...example.plan.blocks.find(block=>block.choiceMode==='inline')!,title,
+  content:'We ⟦choice:recap-1⟧ and ⟦choice:context-choice-1⟧.',
+  items:['recap-1','context-choice-1'].map(inlineChoiceId=>({inlineChoiceId,prompt:'read',options:['read','reading'],expected:'read',choiceAnswerIndex:0}))};
+ const validateNamed=async(block:typeof named)=>{
+  await fill({...example,plan:{...example.plan,blocks:[block]}});
+  assert(document.querySelector('.pp-import-validation-result')&&!document.querySelector('.pp-import-error'),'Named choices rejected');
+  return document.querySelector('.pp-import-warnings li')?.textContent;
+ };
+ assert(!await validateNamed(named),'Valid named choices warned');
+ for(const broken of [
+  {...named,content:named.content.replace('context-choice-1','unlinked')},
+  {...named,content:named.content.replace('context-choice-1','recap-1')},
+  {...named,items:[named.items[0],named.items[0]]}
+ ]){
+  const warning=await validateNamed(broken);
+  assert(warning?.includes(title)&&warning.includes('Gap 2'),'Missing exercise title or gap number');
+ }
  const bad={...example,plan:{...example.plan,blocks:example.plan.blocks.map((block,i)=>i===0?{...block,mediaRequests:[{id:'mismatch',kind:'video',target:'media',name:'Video'}]}:block)}};
  await fill(bad);
  const mediaDiagnostic=`Exercise 1 · ${bad.plan.blocks[0].title}: media request does not match the exercise`;
