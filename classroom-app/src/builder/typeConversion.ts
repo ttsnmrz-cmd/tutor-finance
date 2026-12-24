@@ -1,3 +1,4 @@
+import type {ExchangeBlock} from '../exchange/model';
 import {spotBank} from './spotDifferences';
 import {isLessonPuzzle,withPuzzleCards} from './lessonPuzzle';
 import {defaultGame,isGame} from './plannedGame';
@@ -65,10 +66,29 @@ function escapeText(text:string){const el=document.createElement('div');el.textC
 function carryImages(block:Block,content:string){const html=formatOf(block,'content',block.content);return html?.includes('data-mec-image')&&content.startsWith(block.content)?html+escapeText(content.slice(block.content.length)):escapeText(content);}
 
 export function switchBlockType(block:Block,type:BuilderExerciseType):Block{
+ const next:ExchangeBlock=convertWithBackup(block,type);
+ if(next===block||!next.mediaRequests?.length)return next;
+ const kind=builderType(next);
+ // Inline images belong to rich text. Other requests belong to a specific editor.
+ const mediaRequests=next.mediaRequests.filter(({target})=>{
+  if(target==='media')return kind==='video';
+  if(target==='gallery')return kind==='gallery';
+  if(target==='label')return kind==='image_gap'||kind==='image_labeling'||kind==='spot';
+  return target==='inline';
+ });
+ return {...next,mediaRequests} as ExchangeBlock;
+}
+
+function convertWithBackup(block:Block,type:BuilderExerciseType):Block{
  if(type===builderType(block))return block;
  if(isColumns(block)&&(type==='columns'||type==='free_columns'))return setFreeColumnMode(block,type==='free_columns');
  const {typeConversionBackups=[],...source}=block as ArchivedBlock;
  const from=builderType(block);
+ // Both editors share the same passage. Keep formatting, notes and stored file references.
+ if(from==='video'&&type==='text'||from==='text'&&type==='video'){
+  if(!block.items.length)return {...block,type};
+  return {...block,type,items:[],typeConversionBackups:[...typeConversionBackups,{at:new Date().toISOString(),block:structuredClone(source)}]} as ArchivedBlock;
+ }
  if(from==='text'&&!block.items.length&&(type==='typed_gap'||type==='gaps'||type==='inline_choice'))return {...block,type:type==='inline_choice'?'text':'gaps',choiceMode:type==='typed_gap'?'typed':type==='inline_choice'?'inline':undefined} as Block;
  if(from==='typed_gap'||from==='gaps'){
  if(type==='typed_gap'||type==='gaps')return {...block,type:'gaps',choiceMode:type==='typed_gap'?'typed':undefined} as Block;

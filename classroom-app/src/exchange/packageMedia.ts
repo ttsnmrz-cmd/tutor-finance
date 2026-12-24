@@ -55,7 +55,7 @@ export async function packageBlock(input:MediaBlock,scope:string,budget:{remaini
   delete result.labelImage;
  }
  for(const entry of block.galleryImages||[])await pack('gallery','image',entry.name,entry.caption,()=>classroomImageUrl(entry,scope),entry.exchangeSource,entry.widthPercent);
- for(const entry of block.mediaFiles||[])await pack('media',entry.kind,entry.name,entry.caption,()=>mediaUrl(entry,scope),entry.exchangeSource);
+ if(block.type==='video')for(const entry of block.mediaFiles||[])await pack('media',entry.kind,entry.name,entry.caption,()=>mediaUrl(entry,scope),entry.exchangeSource);
  delete result.galleryImages;
  delete result.mediaFiles;
  const images=new Map<string,string>();
