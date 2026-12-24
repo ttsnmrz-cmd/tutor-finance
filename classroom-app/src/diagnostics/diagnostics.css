@@ -230,7 +230,8 @@ html[data-theme=dark] [data-classroom-root] .pp-diagnostic-answer[data-grade=inc
 html[data-theme=dark] [data-classroom-root] .pp-diagnostic-materials :is(
  .pp-diagnostic-toolbar-icon,.pp-diagnostic-attachment button[aria-expanded],
  .pp-diagnostic-teacher-nav .mb-navigation-arrow,
- .pp-diagnostic-teacher-preview .pp-tests-inline-choice .mb-inline-answer-option[data-correct=true]
+ .pp-diagnostic-teacher-preview .pp-tests-inline-choice .mb-inline-answer-option[data-correct=true],
+ .pp-diagnostic-teacher-preview .pp-tests-options .pp-tests-option[data-correct=true]
 ){color:var(--ink,var(--text-color))!important}
 html[data-theme=dark] [data-classroom-root] .pp-diagnostic-materials .pp-diagnostic-copy>summary{
  color:var(--purple,var(--pp-violet-state-fg))

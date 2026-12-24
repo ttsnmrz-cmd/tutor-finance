@@ -6,6 +6,7 @@ import {LibraryContext} from '../../src/materials/LibraryTree';
 import {setLanguage,t} from '../../src/i18n';
 import {setProfiProfitSupabase} from '../../src/supabase';
 import example from '../fixtures/diagnostics/polish-context.json';
+import choiceExample from '../fixtures/diagnostics/english.json';
 import {parseDiagnostic} from '../../src/diagnostics/model';
 
 const host=document.querySelector<HTMLElement>('#root')!;
@@ -30,12 +31,12 @@ const client={
   rpc:async(name:string,args:{p_action:string;p_id:string;p_payload:{revision:number;package:unknown}})=>{
     if(name==='diagnostic_catalog'){
       calls.push('catalog');
-      return {data:{materials:navigationFixture?[{id:'sample-test',...example.test}]:[],nodes:[],editable:true},error:null};
+      return {data:{materials:navigationFixture?[{id:'sample-test',...choiceExample.test}]:[],nodes:[],editable:true},error:null};
     }
     check(name==='diagnostic_teacher','Unexpected RPC');
     const action=args.p_action;
     calls.push(action);
-    if(action==='get'){check(args.p_id==='sample-test','The displayed test is opened');return {data:{id:args.p_id,revision:1,package:example},error:null};}
+    if(action==='get'){check(args.p_id==='sample-test','The displayed test is opened');return {data:{id:args.p_id,revision:1,package:choiceExample},error:null};}
     if(action==='list')return {data:[],error:null};
     if(action==='save')return {data:{id:args.p_id,revision:1,package:args.p_payload.package},error:null};
     if(action==='assign'){check(args.p_payload.revision===1,'Assignment is pinned to the displayed revision');return {data:{id:'result'},error:null};}
@@ -200,13 +201,13 @@ try{
   check(calls.join(',')==='catalog,save,assign,history,result,result','Unexpected request count or order');
   navigationFixture=true;
   const teacher='navigation-teacher';
-  const languageCode=example.test.language.toLowerCase();
+  const languageCode=choiceExample.test.language.toLowerCase();
   localStorage.setItem('materials.nav:'+teacher+':path',JSON.stringify({language:languageCode,id:'child'}));
   localStorage.setItem('diagnostics.layout.v1:'+teacher+':'+languageCode,JSON.stringify({
     folders:{parent:'Exam bank',child:'Sample folder'},parents:{child:'parent','sample-test':'child'},order:{},
   }));
   document.documentElement.dataset.theme='dark';
-  root.render(<div className="ul-library"><LibraryContext.Provider value={{expanded:[],toggle:()=>{},reveal:()=>{},slot:null}}>
+  root.render(<div className="ul-library" style={{color:"var(--ink)"}}><LibraryContext.Provider value={{expanded:[],toggle:()=>{},reveal:()=>{},slot:null}}>
     <DiagnosticMaterials user={teacher} onBackToMaterials={()=>{}}/>
   </LibraryContext.Provider></div>);
   const crumbs=()=>host.querySelector('nav.dc-path');
@@ -225,6 +226,41 @@ try{
   (await until(()=>host.querySelector<HTMLButtonElement>('.dc-row'))).click();
   await until(()=>host.querySelector('.pp-diagnostic-detail-header'));
   square('.pp-diagnostic-toolbar-icon svg');
+  const surface=host.querySelector<HTMLElement>('.ul-library')!;
+  const toggleAnswers=host.querySelector<HTMLButtonElement>('.pp-diagnostic-hints')!;
+  const regularChoice=()=>host.querySelectorAll<HTMLLabelElement>('.pp-diagnostic-teacher-preview label.pp-tests-option');
+  const swatch=document.createElement('canvas').getContext('2d',{willReadFrequently:true})!;
+  function luminance(color:string){
+    swatch.clearRect(0,0,1,1);
+    swatch.fillStyle=color;
+    swatch.fillRect(0,0,1,1);
+    const [r,g,b,a]=swatch.getImageData(0,0,1,1).data;
+    check(a===255,'Expected an opaque foreground or effective background');
+    const linear=(v:number)=>v/255<=.04045?v/255/12.92:((v/255+.055)/1.055)**2.4;
+    return .2126*linear(r)+.7152*linear(g)+.0722*linear(b);
+  }
+  for(const theme of ['dark','light']){
+    document.documentElement.dataset.theme=theme;
+    // The Materials surface retains a light --text-color, while --ink and the card follow the theme.
+    surface.style.setProperty('--text-color','#1f242d');
+    surface.style.setProperty('--ink',theme==='dark'?'#f3eefb':'#1f242d');
+    surface.style.setProperty('--card-bg',theme==='dark'?'#1d1a27':'#ffffff');
+    for(const enabled of [true,false]){
+      if((toggleAnswers.getAttribute('aria-pressed')==='true')!==enabled)toggleAnswers.click();
+      await until(()=>regularChoice().length===2&&!!regularChoice()[1].dataset.correct===enabled);
+      const [wrong,right]=regularChoice();
+      check(!wrong.dataset.correct&&right.querySelector('input[type=radio]')?.getAttribute('type')==='radio','Use regular Choice, not inline or binary buttons');
+      if(enabled)check(getComputedStyle(right).outlineColor==='rgb(71, 157, 105)','Correct choice retains the green outline');
+      for(const row of [wrong,right]){
+        const foreground=luminance(getComputedStyle(row.querySelector('span')!).color);
+        const tinted=enabled&&row===right;
+        const background=luminance(getComputedStyle(tinted?row:host.querySelector('.pp-diagnostic-teacher-preview')!).backgroundColor);
+        const ratio=(Math.max(foreground,background)+.05)/(Math.min(foreground,background)+.05);
+        check(ratio>=4.5,`Choice text contrast ${ratio.toFixed(2)} in ${theme} with Answers ${enabled?'on':'off'}`);
+      }
+    }
+  }
+  document.documentElement.dataset.theme='dark';
   const crumbButton=(text:string)=>Array.from(crumbs()?.querySelectorAll('button')??[]).find(node=>node.textContent===text);
   check(crumbButton('Sample folder')&&crumbButton('Exam bank'),'The detail remembers its originating folder even with the tree collapsed');
   check(crumbButton(t('navigation.materials')),'The Materials ancestor is interactive');
@@ -234,7 +270,7 @@ try{
   await until(()=>crumbs()?.querySelector('[aria-current=page]')?.textContent==='Exam bank');
   check(calls.slice(-2).join(',')==='catalog,get','Returning through breadcrumbs does not reload the catalog');
   fit();
-  output.textContent=`PASS · teacher fixture · ${innerWidth}px · ${calls.length} mocked RPCs · EN/RU/PL · collapsed-tree breadcrumbs and square icons`;
+  output.textContent=`PASS · teacher fixture · ${innerWidth}px · ${calls.length} mocked RPCs · EN/RU/PL · collapsed-tree breadcrumbs, square icons and Choice contrast`;
 }catch(error){
   output.textContent='FAIL · '+(error instanceof Error?error.stack:String(error));
 }
