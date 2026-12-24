@@ -59,6 +59,38 @@ test('fresh login clears stale exercise navigation, not unsaved draft recovery',
  assert.equal(storage.get('profiprofit:classroom:location:other'),'other account');
  assert.deepEqual(f.calls,['reset','/dashboard']);
 });
+test('Google login requests account selection after logout and never on session restore',async()=>{
+ const {ctx,elements}=fixture();
+ const auth=ctx.supabaseClient.auth;
+ let session={user:{id:'A'},access_token:'test-A'};
+ let reloads=0;
+ const requests=[];
+ ctx.URL=URL;
+ ctx.location=new URL('https://profiprofit.com/');
+ ctx.location.reload=()=>reloads++;
+ auth.getSession=async()=>({data:{session},error:null});
+ auth.signOut=async()=>{session=null;};
+ auth.signInWithOAuth=async request=>{requests.push(request);return {error:null};};
+ vm.runInContext(source.slice(source.indexOf('function homeworkReviewIds('),source.indexOf('function openHomeworkLink(')),ctx);
+ vm.runInContext(source.slice(source.indexOf('async function loginWithGoogle('),source.indexOf('let publicStudent=')),ctx);
+
+ await ctx.initApp();
+ assert.equal(ctx.window.currentUser.id,'A');
+ await ctx.teacherLogout();
+ assert.equal(reloads,1);
+ await ctx.initApp();
+ assert.equal(elements['teacher-main'].classList.hidden,true);
+ assert.equal(requests.length,0);
+ await ctx.loginWithGoogle();
+ assert.equal(requests[0].provider,'google');
+ assert.equal(requests[0].options.queryParams?.prompt,'select_account');
+ session={user:{id:'B'},access_token:'test-B'};
+ await ctx.initApp();
+ await ctx.initApp();
+ assert.equal(ctx.window.currentUser.id,'B');
+ assert.equal(elements['teacher-main'].classList.hidden,false);
+ assert.equal(requests.length,1);
+});
 test('password login opens dashboard rather than previous route',async()=>{
  const f=fixture();
  const login=source.slice(source.indexOf('async function loginTeacher(){'),source.indexOf('async function loginWithGoogle(){'));
