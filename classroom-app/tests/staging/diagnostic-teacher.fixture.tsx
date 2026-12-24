@@ -246,13 +246,13 @@ try{
     const linear=(v:number)=>v/255<=.04045?v/255/12.92:((v/255+.055)/1.055)**2.4;
     return .2126*linear(r)+.7152*linear(g)+.0722*linear(b);
   }
-  const compactField=host.querySelector<HTMLInputElement>('.pp-tests-inline-gaps input[aria-label$="1c"]')!;
   function checkCompactGap(theme:string){
+    const compactField=host.querySelector<HTMLInputElement>('.pp-tests-inline-gaps input[aria-label$="1c"]')!;
     const fieldStyle=getComputedStyle(compactField);
     const lineStyle=getComputedStyle(compactField.closest('p')!);
     const size=parseFloat(lineStyle.fontSize);
     const before=compactField.getBoundingClientRect();
-    check(fieldStyle.fontSize===lineStyle.fontSize&&fieldStyle.fontFamily===lineStyle.fontFamily,'Gap inherits sentence type in '+theme);
+    check(fieldStyle.fontSize===lineStyle.fontSize&&fieldStyle.fontFamily===lineStyle.fontFamily&&fieldStyle.fontWeight===lineStyle.fontWeight,'Gap inherits sentence type in '+theme);
     check(before.height>=size*1.5&&before.height<=size*1.8&&before.width<=size*6,'Gap stays close to one line in '+theme+': '+before.width+'×'+before.height);
     compactField.focus();
     check(getComputedStyle(compactField).outlineWidth==='2px','Gap has a focus outline in '+theme);
