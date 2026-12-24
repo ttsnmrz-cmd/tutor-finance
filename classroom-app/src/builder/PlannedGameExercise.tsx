@@ -2,44 +2,37 @@ import {createContext,useContext,useState,useCallback} from 'react';
 import {t,useLanguage} from '../i18n';
 import type {Block} from '../planning/model';
 import {Bingo,type BingoState} from './Bingo';
-import {VocabularySets,type VocabularySet} from './VocabularySets';
-import {vocabularyHref} from './vocabularyModel';
+import {WordSource,WordStatus} from './WordSource';
 import './planned-game-editor.css';
 import {FormattedText,formatOf} from './textFormatting';
 import {LiveAnswerContext} from './liveAnswers';
-import {boards,emptyProgress,gameConfig,gameIssues,validConfig,validProgress,studentMark,canMarkBingoWord,MAX_MISTAKES,type GameTurn,type BingoConfig,type GameProgress,type GameBlock} from './plannedGame';
+import {boards,emptyProgress,linkedBingo,gameConfig,gameIssues,validConfig,validProgress,studentMark,canMarkBingoWord,MAX_MISTAKES,type GameTurn,type BingoConfig,type GameProgress,type GameBlock} from './plannedGame';
 import './fillers.css';
 export type PlannedGameContextValue={seed:string;live:boolean;student:boolean;readOnly:boolean;states:Record<string,GameProgress>;readyIds?:readonly string[];setReady?:(id:string,ready:boolean)=>void;update:(id:string,next:GameProgress,turn?:GameTurn)=>void};
 export const PlannedGameContext=createContext<PlannedGameContextValue|null>(null);
 function GameValidation({config}:{config:BingoConfig}){
- const lang=useLanguage(),issues=gameIssues(config);
- if(issues.invalid)return <p className="mb-help" role="status">{t('game.invalid')}</p>;
- const labels={en:{count:'Complete unique entries',row:'Row',word:'Missing word',picture:'Missing picture',duplicate:'Duplicate word'},ru:{count:'Готовых уникальных слов',row:'Строка',word:'Нет слова',picture:'Нет картинки',duplicate:'Повтор слова'},pl:{count:'Gotowe unikalne słowa',row:'Wiersz',word:'Brak słowa',picture:'Brak obrazka',duplicate:'Powtórzone słowo'}}[lang];
- const problemRows=[...new Set([...issues.missingWord,...issues.missingPicture,...issues.duplicate])].sort((a,b)=>a-b);
- return <div className="mb-help pp-game-validation" role="status">{issues.count<issues.required&&<span>{labels.count}: {issues.count} / {issues.required}</span>}{problemRows.map(n=>{
-  const word=config.pairs[n-1][0].trim();
-  const reasons=[issues.missingWord.includes(n)&&labels.word,issues.missingPicture.includes(n)&&labels.picture,issues.duplicate.includes(n)&&labels.duplicate].filter(Boolean).join('; ');
-  return <span key={n}>{labels.row} {n}{word?' — '+word:''}: {reasons}</span>;
- })}</div>;
+ return <WordStatus pool={config.pairs} mode={config.mode} required={config.size**2}/>;
 }
 export function PlannedGameEditor({block,onChange}:{block:Block;onChange:(b:Block)=>void}){
- const lang=useLanguage();const g=gameConfig(block,true);
- const [setsOpen,setSetsOpen]=useState(!g.pairs.length);
- const [sources,setSources]=useState<Pick<VocabularySet,'id'|'name'>[]>([]);
- const [setError,report]=useState('');
+ const lang=useLanguage(),g=gameConfig(block,true);
+ const [error,report]=useState('');
  const patch=(p:Partial<BingoConfig>)=>onChange({...block,game:{...g,...p}} as GameBlock);
- function useSet(set:VocabularySet,originals:VocabularySet[]){
-  const pairs=set.pairs.map(([word,image])=>[word,image]);
-  if(pairs.length>100){report(t('sets.size'));return;}
-  if(!validConfig({...g,pairs},false)){report(t('sets.picturesOnly'));return;}
-  if(g.pairs.some(p=>p.some(v=>v.trim()))&&!window.confirm(t('game.replaceWords')))return;
-  patch({pairs});
-  setSources(originals.map(({id,name})=>({id,name})));
-  setSetsOpen(false);
-  report('');
- }
- const {count}=gameIssues(g);
+ const issues=gameIssues(g);
+ const legacy=!g.sources?.length&&g.pairs.length>0;
  return <section className="pp-game-editor">
+  <WordSource pool={g.pairs} sources={g.sources||[]} mode={g.mode} required={g.size**2}
+   onUse={selection=>{
+    const linked=linkedBingo(selection);
+    if(linked.pairs.length>100){report(t('ws.limit'));return;}
+    if(!validConfig({...g,...linked},false)){report(t('sets.picturesOnly'));return;}
+    if(legacy&&!window.confirm(t('game.replaceWords')))return;
+    report('');patch(linked);
+   }}/>
+  {error&&<p role="alert">{error}</p>}
+  {legacy&&<small>{t('ws.legacy')} · {g.pairs.length}</small>}
+  {!!issues.duplicate.length&&<details className="pp-game-validation"><summary>{t('ws.duplicate')} · {issues.duplicate.length}</summary>
+   {issues.duplicate.map(i=>g.pairs[i-1][0]).join(' · ')}</details>}
+  <strong className="ws-settings">{t('ws.settings')}</strong>
   <div className="pp-game-settings">
    <label>{t('game.size')}<select value={g.size} onChange={e=>patch({size:Number(e.target.value) as BingoConfig['size']})}>{[3,4,5].map(n=><option key={n} value={n}>{n}×{n}</option>)}</select></label>
    <label>{t('game.mode')}<select value={g.mode} onChange={e=>patch({mode:e.target.value as BingoConfig['mode']})}><option value="words">{t('game.words')}</option><option value="pictures">{t('game.pictures')}</option></select></label>
@@ -47,17 +40,6 @@ export function PlannedGameEditor({block,onChange}:{block:Block;onChange:(b:Bloc
    <label className="pp-game-listen"><input type="checkbox" checked={!!g.lives} onChange={e=>patch({lives:e.target.checked})}/> {({en:'5 lives',ru:'5 жизней',pl:'5 żyć'}[lang])}</label>
    <label className="pp-game-listen"><input type="checkbox" checked={g.listenOnly} onChange={e=>patch({listenOnly:e.target.checked})}/> {t('game.listen')}</label>
   </div>
-  <div className="pp-game-word-toolbar">
-   <button type="button" className="vocab-primary" aria-expanded={setsOpen} onClick={()=>{setSetsOpen(!setsOpen);report('');}}>{t('game.sets')} {setsOpen?'▴':'▾'}</button>
-   <a href={vocabularyHref(sources.length===1?sources[0].id:undefined)} target="_blank" rel="noopener">{t('game.manageSets')} ↗</a>
-  </div>
-  {setsOpen&&<VocabularySets pickerOnly initialIds={sources.map(s=>s.id)} onPlay={useSet}/>}
-  {setError&&<p role="alert">{setError}</p>}
-  {g.pairs.length>0&&<div className="pp-game-word-status">
-   <strong>{sources.map(s=>s.name).join(' · ')||t('materials.vocabularySets')} · {count} / {g.size*g.size}</strong>
-   <small>{t('game.lessonSetHint')}</small>
-  </div>}
-  {!validConfig(gameConfig(block))&&<GameValidation config={g}/>}
  </section>;
 }
 export function PlannedGamePreview({block}:{block:Block}){

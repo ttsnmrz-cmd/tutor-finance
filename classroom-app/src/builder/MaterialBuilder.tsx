@@ -1,3 +1,6 @@
+import {useRefreshLinks} from './WordSource';
+import {resolveSets} from './gameSources';
+import {isGame,linkedBingo,validConfig} from './plannedGame';
 import {InlineTitle} from './InlineTitle';
 import {LessonImportMenu,LessonReadiness} from './LessonImportMenu';
 import {LessonHeader} from './LessonHeader';
@@ -127,6 +130,22 @@ function MaterialBuilderInner({initialImport=false,row,repository,folderTitle,on
  },[preview,structure,tab,selected,state.status,operationError,state.recovered]);
 
  useEffect(()=>{const close=(e:KeyboardEvent)=>{if(e.key==='Escape'){setMenu(null);setOverflow(false);}};window.addEventListener('keydown',close);return()=>window.removeEventListener('keydown',close);},[]);
+ // Only editable plans follow set changes. Classroom renders its captured body.
+ const links=liveSessionId||liveSourceEdit?[]:plan.blocks.flatMap(b=>isGame(b)?b.game.sources||[]:[]);
+ const [invalidLinks,setInvalidLinks]=useState(false);
+ const failedLinks=useRefreshLinks(links,sets=>{
+  let changed=false,invalid=false;
+  const blocks=plan.blocks.map(b=>{
+   if(!isGame(b)||!b.game.sources?.length)return b;
+   const next=linkedBingo(resolveSets(b.game.sources,sets));
+   if(!validConfig({...b.game,...next},false)){invalid=true;return b;}
+   if(JSON.stringify([b.game.sources,b.game.pairs])===JSON.stringify([next.sources,next.pairs]))return b;
+   changed=true;
+   return {...b,game:{...b.game,...next}};
+  });
+  setInvalidLinks(invalid);
+  if(changed)change({...plan,blocks});
+ });
  function change(next:Plan){if(!applyFlight.current&&!uncertainLive)controller.update(next);}
  async function flushDraft(){if(liveSourceEdit){controller.checkpoint();return !controller.snapshot().conflict;}return controller.flush();}
  async function copyLink(exercise?:string){try{await copyMaterialLink(row.id,exercise,!!exercise&&preview);setLinkNotice(document.documentElement.lang==='ru'?'Ссылка скопирована':'Link copied');}catch{setLinkNotice(document.documentElement.lang==='ru'?'Не удалось скопировать ссылку':'Could not copy link');}}
@@ -205,6 +224,7 @@ function MaterialBuilderInner({initialImport=false,row,repository,folderTitle,on
  const headerActions=<div className="mb-builder-header-actions" style={{marginInlineStart:"auto",display:"flex",alignItems:"center",gap:8}}>{startLesson}<span role="status" className={'mb-save-state '+state.status} data-save-state={state.status}>{state.status==='saved'?'✓ ':''}{t(({pending:'common.unsavedChanges',saved:'common.saved',saving:'payments.saving',error:'builder.couldNotSave'} as const)[state.status])}{state.status==='saved'&&state.savedAt?' · '+new Date(state.savedAt).toLocaleTimeString(dateLocale(),{hour:'2-digit',minute:'2-digit'}):''}</span>{liveSourceEdit?liveActions():<>{saveButton()}<TeacherModeSwitch><button type="button" className="mb-mode-switch" aria-label={t('builder.preview')} title={t('builder.preview')} onClick={()=>{onNavigate?.(selected,true);setPreview(true);}}><ModeIcon preview/><span>{t('builder.preview')}</span></button></TeacherModeSwitch></>}</div>;
  if(preview)return <ExercisePreview startLesson={startLesson} lessonActions={previewLessonActions} previewBreadcrumb={breadcrumb} key={onNavigate?'material-preview':selected} liveSessionId={previewingHomework?undefined:liveSessionId} assetScope={repository.recoveryKey} scopeKey={repository.recoveryKey+':preview-workspace:'+row.id} plan={plan} selected={selected} onNavigate={onNavigate?(id)=>{setSelected(id);const next=plan.blocks.find(b=>b.id===id);if(next)setStage(next.stage);onNavigate(id,true);}:undefined} onBack={id=>{const current=plan.blocks.find(b=>b.id===id);if(current){setSelected(current.id);setStage(current.stage);setTab('builder');setCollapsed(old=>new Set([...old].filter(x=>x!==current.stage)));setStructure(true);}onNavigate?.(current?.id||selected,false);setPreview(false);}}/>;
  return <section className="mb-builder mb-authoring" inert={applyingLive||undefined} aria-busy={applyingLive||undefined} aria-label={t('builder.title')}>
+  {links.length>0&&(failedLinks||invalidLinks)&&<p role="alert">{failedLinks?t('game.setLoadError'):t('ws.limit')}</p>}
   {sharedHeader?<LessonHeader className="mb-builder-toolbar" heading={{
    title:plan.title,titleControl,breadcrumb,section:plan.stages.find(s=>s.id===block?.stage)?.name,
    cefr:plan.cefr,duration:plan.duration

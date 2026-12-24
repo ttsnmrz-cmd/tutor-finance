@@ -21,13 +21,14 @@ function readDraft(key:string):Draft|null{
 function writeDraft(key:string,value:Draft|null){
  try{if(value)localStorage.setItem(key,JSON.stringify(value));else localStorage.removeItem(key);return true;}catch{return false;}
 }
-export function VocabularySets({onPlay,initialIds=[],library=false,scope,pickerOnly=false,editId}:{
- pickerOnly?:boolean;editId?:string;scope?:Scope;library?:boolean;onPlay?:(set:VocabularySet,originals:VocabularySet[])=>void;initialIds?:string[]
+export function VocabularySets({onPlay,initialIds=[],library=false,scope,pickerOnly=false,editId,presets=[]}:{
+ presets?:VocabularySet[];pickerOnly?:boolean;editId?:string;scope?:Scope;library?:boolean;onPlay?:(set:VocabularySet,originals:VocabularySet[])=>void;initialIds?:string[]
 }){
  const lang=useLanguage();
  const [chosen,choose]=useState(initialIds);
  const [resume,setResume]=useState<Draft|null>(null);
- const [sets,setSets]=useState<VocabularySet[]>([]),[draft,setDraft]=useState<Draft|null>(null),[error,setError]=useState(''),[busy,setBusy]=useState(false),[ready,setReady]=useState(false),[storageWarning,setStorageWarning]=useState(false),[notice,setNotice]=useState('');
+ const [savedSets,setSets]=useState<VocabularySet[]>([]),[draft,setDraft]=useState<Draft|null>(null),[error,setError]=useState(''),[busy,setBusy]=useState(false),[ready,setReady]=useState(false),[storageWarning,setStorageWarning]=useState(false),[notice,setNotice]=useState('');
+ const sets=[...presets,...savedSets];
  const keyRef=useRef(''),draftRef=useRef<Draft|null>(null),busyRef=useRef(false);
  function changeDraft(next:Draft|null){
   const previous=draftRef.current;
@@ -206,7 +207,7 @@ export function VocabularySets({onPlay,initialIds=[],library=false,scope,pickerO
       <span className="vs-chips">{[audienceName(meta.audience),...meta.levels,...meta.tags].map((v,i)=><span key={i}>{v}</span>)}</span>
      </span>
     </button>
-    {pickerOnly?<a href={vocabularyHref(s.id)} target="_blank" rel="noopener" aria-label={t('common.edit')+' · '+s.name}>{t('common.edit')} ↗</a>:<ItemMenu label={t('materials.actionsFor')+' '+s.name}>
+    {s.id.startsWith('preset:')?null:pickerOnly?<a href={vocabularyHref(s.id)} target="_blank" rel="noopener" aria-label={t('common.edit')+' · '+s.name}>{t('common.edit')} ↗</a>:<ItemMenu label={t('materials.actionsFor')+' '+s.name}>
      <button type="button" onClick={()=>start(s)}>{t('common.edit')}</button>
      <button type="button" onClick={()=>start({...s,id:'',insertId:crypto.randomUUID(),name:s.name+' ('+t('common.copy')+')'})}>{t('common.copy')}</button>
      <button type="button" className="ml-trash-danger" disabled={trash.busy} onClick={()=>trash.move(s.id)}>{t('trash.move')}</button>

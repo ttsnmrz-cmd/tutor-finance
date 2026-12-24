@@ -342,6 +342,7 @@ function remapBlock(block:Block):Block{
    }
   }
  }
+ if(isGame(copy)&&copy.game.sources){copy.game=gameConfig(copy);delete copy.game.sources;}
  return copy;
 }
 
@@ -365,7 +366,11 @@ export function appendExercises(plan:Plan,stageId:string,blocks:Block[]):Plan{
 }
 
 export function downloadExchange(content:{kind:'lesson';plan:Plan}|{kind:'exercises';blocks:Block[]}){
- const exchange:Exchange={format:'profiprofit-exchange',version:1,...content};
+ const exchange:Exchange=structuredClone({format:'profiprofit-exchange',version:1,...content});
+ for(const block of exchange.kind==='lesson'?exchange.plan.blocks:exchange.blocks)if(isGame(block)&&block.game.sources){
+  block.game=gameConfig(block);
+  delete block.game.sources;
+ }
  checkPrivateData(exchange);
  const blob=new Blob([JSON.stringify(exchange,null,2)],{type:'application/json'});
  if(blob.size>MAX_PACKAGE_BYTES)throw Error(PACKAGE_LIMIT_MESSAGE);

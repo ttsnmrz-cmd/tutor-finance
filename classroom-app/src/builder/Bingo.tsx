@@ -1,10 +1,11 @@
+import {eligibleWords,type SetLink} from './gameSources';
 import {t,useLanguage,getLanguage} from '../i18n';
 import {useState,useEffect,useRef} from 'react';
 import {isPicture} from './vocabularyModel';
 import {WordSource} from './WordSource';
 import {FillerCelebration} from './FillerCelebration';
 import {canMarkBingoWord,bingoRoundComplete,MAX_MISTAKES} from './plannedGame';
-export type BingoState={round:string;pool:string[][];size:number;mode:'words'|'pictures'|'translations';sources?:{id:string;name:string}[];goal:'line'|'full';teacher:string[][];student:string[][];teacherMarks:number[];studentMarks:number[];studentMistakes?:number;called?:string[];listenOnly?:boolean;finished?:boolean};
+export type BingoState={round:string;pool:string[][];size:number;mode:'words'|'pictures'|'translations';sources?:SetLink[];goal:'line'|'full';teacher:string[][];student:string[][];teacherMarks:number[];studentMarks:number[];studentMistakes?:number;called?:string[];listenOnly?:boolean;finished?:boolean};
 const shuffle=<T,>(a:T[])=>{const b=[...a];for(let i=b.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[b[i],b[j]]=[b[j],b[i]];}return b;};
 const defaults='one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty twenty-one twenty-two twenty-three twenty-four twenty-five'.split(' ').map((w,i)=>[w,String(i+1)]);
 export function newBingo(pool=defaults,size=3,mode:BingoState['mode']='words',goal:BingoState['goal']='line'):BingoState{const n=size*size;const teacher=shuffle(pool).slice(0,n);let student=shuffle(pool).slice(0,n);if(student.every((p,i)=>p[0]===teacher[i][0]))student=[...student.slice(1),student[0]];return {round:crypto.randomUUID(),pool,size,mode,goal,teacher,student,teacherMarks:[],studentMarks:[],studentMistakes:0,called:[]};}
@@ -12,9 +13,12 @@ function won(m:number[],n:number,goal:BingoState['goal']){if(goal==='full')retur
 export function Bingo({state:s,studentMode,showSettings=true,solo=false,readOnly=false,mistakes,onMistake,onNewRound,onChange,studentReady,onStartedChange,mirrorStudent=false,closeSettings}:{state:BingoState;studentMode:boolean;showSettings?:boolean;solo?:boolean;readOnly?:boolean;mistakes?:number;onMistake?:(index:number)=>void;onNewRound?:()=>void;onChange:(s:BingoState)=>void;studentReady?:boolean;onStartedChange?:(started:boolean)=>void;mirrorStudent?:boolean;closeSettings?:()=>void}){
 useLanguage();
 const lang=getLanguage();
-const [options,configure]=useState(()=>({size:s.size,mode:s.mode,goal:s.goal,listenOnly:!!s.listenOnly,pool:s.pool,sources:s.sources||[]}));
-const [custom,setCustom]=useState(''),[library,setLibrary]=useState(false),[error,setError]=useState('');
+const numbers={id:'preset:Numbers',name:t('filter.number'),pairs:defaults};
+const preset=s.pool.length===defaults.length&&s.pool.every((p,i)=>p[0]===defaults[i][0]);
+const [options,configure]=useState(()=>({size:s.size,mode:s.mode,goal:s.goal,listenOnly:!!s.listenOnly,pool:s.pool,sources:s.sources||(preset?[{id:numbers.id,name:numbers.name,count:defaults.length}]:[])}));
+const [library,setLibrary]=useState(false);
 const labels={en:{start:'Start game',intro:'Start the game to hear the words.',retry:'Try sound again',failed:'No sound? Try again or ask your teacher to read the word.',teacherFailed:'Sound could not play. Try again or read the word aloud.'},ru:{start:'Начать игру',intro:'Начни игру, чтобы слышать слова.',retry:'Повторить попытку',failed:'Нет звука? Попробуй ещё раз или попроси учителя произнести слово.',teacherFailed:'Не удалось озвучить слово. Повторите попытку или произнесите его сами.'},pl:{start:'Rozpocznij grę',intro:'Rozpocznij grę, aby słyszeć słowa.',retry:'Spróbuj ponownie',failed:'Brak dźwięku? Spróbuj ponownie lub poproś nauczyciela o przeczytanie słowa.',teacherFailed:'Nie udało się odtworzyć słowa. Spróbuj ponownie lub przeczytaj je na głos.'}}[lang];
+useEffect(()=>{if(!showSettings)setLibrary(false);},[showSettings]);
 const called=s.called||[],last=called[called.length-1],remaining=s.pool.filter(p=>!called.includes(p[0]));
 const resultCard=solo&&!studentMode?s.teacher:s.student,resultMarks=solo&&!studentMode?s.teacherMarks:s.studentMarks;
 const outOfLives=mistakes!==undefined&&mistakes>=MAX_MISTAKES;
@@ -56,42 +60,30 @@ const observing=mirrorStudent&&!studentMode&&!solo;
 const marks=studentMode||observing?s.studentMarks:s.teacherMarks,card=studentMode||observing?s.student:s.teacher;
 function start(next=options){
  const {size,mode,goal,listenOnly,sources}=next;
- // A draw identifies a cell by its word. Keep one card per callable word.
- const pool=Array.from(new Map(next.pool.filter(p=>p[0]?.trim()).map(p=>[p[0].trim().toLowerCase(),p])).values());
- if(pool.length<size*size){setError(t('game.minWords')+' · '+size*size);return;}
- if(mode==='pictures'&&pool.some(p=>!p[1]?.trim())){setError(t('game.pictureRequired'));return;}
- if(mode==='translations'&&pool.some(p=>!p[2]?.trim())){setError(t('sets.needTranslation'));return;}
- setError('');setLibrary(false);configure(next);
+ const pool=eligibleWords(next.pool,mode).pairs;
+ if(pool.length<size*size)return;
+ setLibrary(false);configure(next);
  onChange({...newBingo(pool,size,mode,goal),listenOnly,sources});closeSettings?.();
 }
 const modes={words:t('game.words'),translations:t('sets.translations'),pictures:t('game.pictures')};
 function choices<K extends 'size'|'mode'|'goal'>(key:K,label:string,values:[BingoState[K],string][]){
  return <div role="group" aria-label={label}><span>{label}</span><div className="vs-switch">
   {values.map(([value,name])=><button type="button" key={value} aria-pressed={options[key]===value}
-   onClick={()=>{configure({...options,[key]:value});setError('');}}>{name}</button>)}
+   onClick={()=>{configure({...options,[key]:value});}}>{name}</button>)}
  </div></div>;
 }
 return <div className="mb-bingo" style={{display:'grid',gap:12}}>
 {!studentMode&&<div hidden={!showSettings} className="mb-filler-config mb-filler-settings vs-bingo">
- <strong>{t('sets.settings')}</strong>
- <WordSource themes={['Numbers']} current={options.sources.map(src=>src.name).join(' · ')||(options.pool.length===defaults.length&&options.pool.every((row,i)=>row[0]===defaults[i][0])?'Numbers':'Custom')}
-  initialIds={options.sources.map(src=>src.id)} onOpen={setLibrary}
-  onTheme={()=>{configure({...options,pool:defaults,sources:[]});setError('');}}
-  onUse={(set,originals)=>{
-   configure({...options,pool:set.pairs,sources:originals.map(({id,name})=>({id,name}))});setError('');
-  }}/>
+ {showSettings&&<WordSource sources={options.sources} pool={options.pool} required={options.size**2} mode={options.mode}
+  presets={[numbers]} refresh onOpen={setLibrary} onUse={selection=>{configure(old=>({...old,...selection}));}}/>}
+ <strong>{t('ws.settings')}</strong>
  <div className="gf-options">
  {choices('size',t('game.size'),[3,4,5].map(n=>[n,n+'×'+n]))}
  {choices('mode',t('sets.board'),[['words',modes.words],['translations',modes.translations],['pictures',modes.pictures]])}
  {choices('goal',t('game.goal'),[['line',t('game.line')],['full',t('game.full')]])}
  </div>
- <details><summary>{t('game.custom')}</summary>
-  <textarea value={custom} onChange={e=>setCustom(e.target.value)} placeholder={t('game.onePerLine')} rows={4} style={{width:'100%'}}/>
-  <button type="button" className="mb-bingo-primary" onClick={()=>start({...options,pool:custom.split(/\n/).map(w=>[w.trim(),'']),mode:'words',sources:[]})}>{t('game.useWords')}</button>
- </details>
  <label className="mb-bingo-listen"><input type="checkbox" checked={options.listenOnly} onChange={e=>configure({...options,listenOnly:e.target.checked})}/> {t('game.listen')}</label>
- {error&&<p className="mb-bingo-error" role="alert">{error}</p>}
- <button type="button" className="mb-bingo-primary vs-start" disabled={library} onClick={()=>start()}>{t('sets.start')}</button>
+ <button type="button" className="mb-bingo-primary vs-start" disabled={library||eligibleWords(options.pool,options.mode).pairs.length<options.size**2} onClick={()=>start()}>{t('sets.start')}</button>
 </div>}
 <section className="mb-bingo-draw" aria-label={t("game.drawLabel")}>
  <div className="mb-bingo-draw-row" data-has-actions={(!studentMode||solo)&&!readOnly||undefined}>

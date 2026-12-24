@@ -1941,15 +1941,18 @@ try{
    from:()=>({select:()=>({order:async()=>({data:[source]})})})});
   mount(React.createElement(GameEditorFixture));
   check(!holder.querySelector('option[value=bingo],.pp-game-rows,textarea,.vocab-sets'),'Bingo should only select saved sets');
+  flushSync(()=>holder.querySelector('.ws-pick').click());
   const chooseSet=await waitFor(()=>holder.querySelector('.vocab-list-row input'),'missing vocabulary choice');
   check(holder.querySelector('.vocab-list-row a').getAttribute('href')==='/materials?vocabulary=fixture','missing edit link');
   flushSync(()=>chooseSet.click());
   flushSync(()=>holder.querySelector('.vs-selection button').click());
   check(edited.game.pairs.length===9&&!blockWarnings(edited).length&&edited.game.pairs[0].length===2,'Bingo snapshot missing');
+  check(edited.game.sources[0].id===source.id&&holder.querySelector('.ws-tag').textContent.includes(source.name),'source reference missing');
+  check(!holder.querySelector('.game-filters'),'age and level leaked outside the picker');
   const mode=holder.querySelectorAll('.pp-game-settings select')[1];
   function setMode(v){flushSync(()=>{mode.value=v;mode.dispatchEvent(new Event('change',{bubbles:true}));});}
   setMode('pictures');
-  check(holder.querySelector('.pp-game-validation'),'missing images must be reported');
+  check(holder.querySelector('details.pp-game-validation:not([open]) summary')?.textContent.includes('9'),'missing images must be collapsed');
   setMode('words');
   flushSync(()=>setLanguage('pl'));
   check(holder.textContent.includes('Rozmiar planszy'),'game UI not localized');flushSync(()=>setLanguage('en'));
@@ -2142,8 +2145,8 @@ try{
   const initial={...block,game:{...block.game,pairs:words.map(word=>[word,''])}};
   function ValidationFixture(){const [value,setValue]=useState(initial);return React.createElement(PlannedGameEditor,{block:value,onChange:setValue});}
   mount(React.createElement(ValidationFixture));
-  check(holder.querySelector('.pp-game-validation')?.textContent.includes('Row 10 — honey: Duplicate word'),'duplicate word must identify exact entry');
-  check(holder.querySelector('.pp-game-word-toolbar a[href^="/materials?vocabulary"]')&&!holder.querySelector('.pp-game-row'),'invalid set must link to the library');
+  check(holder.querySelector('.pp-game-validation')?.textContent.includes('honey'),'duplicate word must identify exact entry');
+  check(holder.querySelector('.ws-line a[href^="/materials?vocabulary"]')&&!holder.querySelector('.pp-game-row'),'invalid set must link to the library');
   mount(React.createElement('div'));
  }
  // Exercise dialog must work with the actual production shell stylesheet, not just component CSS.

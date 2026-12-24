@@ -1,3 +1,4 @@
+import {eligibleWords,type SetLink,type SourceSelection} from './gameSources';
 import {BuilderDropdown,DropdownChevron} from './BuilderDropdown';
 import {ItemMenu,LibraryTools} from '../materials/LibraryTools';
 import {useTrashMove} from '../materials/MaterialTrash';
@@ -46,22 +47,45 @@ const dice=[
 const pick=<T,>(items:T[],old?:T)=>{const pool=items.length>1?items.filter(x=>x!==old):items;return pool[Math.floor(Math.random()*pool.length)]||items[0];};
 
 const themes:Record<string,string[][]>={Animals:[['dog','🐶'],['cat','🐱'],['frog','🐸'],['bird','🐦'],['fish','🐟'],['rabbit','🐰'],['horse','🐴'],['duck','🦆']],Food:[['apple','🍎'],['banana','🍌'],['bread','🍞'],['cheese','🧀'],['carrot','🥕'],['egg','🥚'],['pizza','🍕'],['pear','🍐']],Transport:[['car','🚗'],['bus','🚌'],['train','🚆'],['plane','✈️'],['bike','🚲'],['boat','⛵'],['truck','🚚'],['taxi','🚕']],School:[['book','📕'],['pencil','✏️'],['scissors','✂️'],['backpack','🎒'],['ruler','📏'],['pen','🖊️'],['computer','💻'],['globe','🌍']]};
-type MissingState={theme:string;pairs:string[][];pool:string[][];hidden:number;phase:'study'|'guess'|'answer'};
+type MissingState={sources?:SetLink[];theme:string;pairs:string[][];pool:string[][];hidden:number;phase:'study'|'guess'|'answer'};
 function counts(current:number,max:number):[string,string][]{
- return [...new Set([current,3,4,5,6,8])].filter(n=>n<=max).sort((a,b)=>a-b).map(n=>[String(n),String(n)]);
+ return [...new Set([current,2,3,4,5,6,8])].filter(n=>n<=max).sort((a,b)=>a-b).map(n=>[String(n),String(n)]);
 }
 function cardPairs(pairs:string[][]){return pairs.map(([word,image,translation])=>[word,image||translation||word]);}
 function newMissing(theme='Animals',pool=themes[theme]||themes.Animals,count=6):MissingState{const pairs=[...pool];for(let i=pairs.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[pairs[i],pairs[j]]=[pairs[j],pairs[i]];}const selected=pairs.slice(0,count);return {theme,pairs:selected,pool,hidden:Math.floor(Math.random()*selected.length),phase:'study'};}
 const rules:Record<FillerKind,string>={puzzle:'Combine the clues or fill the missing letters. Tap a blank to correct it, then check your answer.',code:'Use the alphabet key to decode the secret word. Type one letter in each box below its number.',bingo:'Call words aloud. Mark matching cells. Complete a line or the whole board.',dice:'Roll the die and complete the challenge.',roll:'Roll the die to choose a number from 1 to 6. Use it for any speaking task or game.',would:'Choose one option and explain why.',question:'Answer the question in English.',memory:'Turn over two cards. Match each word to its picture.',missing:'Show the pictures and give the student time to remember them. Hide one picture and ask the student to name it in English. Reveal the answer to check.'};
 type MemoryCard={word:string;picture:string;image:boolean};
-type MemoryState={theme:string;count:number;cards:MemoryCard[];open:number[];matched:number[];moves:number;customPairs?:string[][]};
+type MemoryState={sources?:SetLink[];theme:string;count:number;cards:MemoryCard[];open:number[];matched:number[];moves:number;customPairs?:string[][]};
 function newMemory(theme='Animals',count=5,customPairs?:string[][]):MemoryState{const pairs=customPairs||themes[theme]||themes.Animals;count=Math.min(count,pairs.length);const cards=pairs.slice(0,count).flatMap(([word,picture])=>[{word,picture,image:false},{word,picture,image:true}]);for(let i=cards.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[cards[i],cards[j]]=[cards[j],cards[i]];}return {theme,count,cards,open:[],matched:[],moves:0,customPairs};}
 const alphabet='ABCDEFGHIJKLMNOPQRSTUVWXYZ';
 const codeSets:Record<string,string[]>={Animals:['PARROT','PANTHER','RABBIT','HORSE','MONKEY'],Food:['HONEY','CABBAGE','APPLE','SAUSAGE','NUTS'], 'Daily Routine':['WAKE','WASH','READ','PLAY','SLEEP']};
-type CodeState={theme:string;words:string[];hard:boolean;key:string;index:number;answer:string;checked:boolean;hint:boolean};
+type CodeState={sources?:SetLink[];theme:string;words:string[];hard:boolean;key:string;index:number;answer:string;checked:boolean;hint:boolean};
 function newCode(theme='Animals',words=codeSets[theme],hard=false):CodeState{const key=alphabet.split('');if(hard)for(let i=25;i>0;i--){const j=Math.floor(Math.random()*(i+1));[key[i],key[j]]=[key[j],key[i]];}return {theme,words,hard,key:key.join(''),index:0,answer:'',checked:false,hint:false};}
-function CodeGame({code,studentMode,showSettings,onChange}:{code:CodeState;studentMode:boolean;showSettings:boolean;onChange:(c:CodeState)=>void}){
- const [custom,setCustom]=useState(''),[setError,setSetError]=useState('');const word=code.words[code.index]||'';const correct=!!word&&code.checked&&code.answer===word;
+function FillerSetup({mode,theme,sources,raw,count,hard=false,onStart}:{
+ mode:'memory'|'pictures'|'code';theme:string;sources?:SetLink[];raw:string[][];count:number;hard?:boolean;
+ onStart:(pairs:string[][],sources:SetLink[],count:number,hard:boolean)=>void
+}){
+ const names:Record<string,string>={Animals:t('filter.animals'),Food:t('filter.food'),Transport:t('filter.transport'),School:t('filter.school'),'Daily Routine':t('filter.routine')};
+ const presets=Object.keys(mode==='code'?codeSets:themes).map(key=>({
+  id:'preset:'+key,name:names[key]||key,pairs:mode==='code'?codeSets[key].map(w=>[w,'']):themes[key]
+ }));
+ const preset=presets.find(s=>s.id==='preset:'+theme);
+ const [selection,select]=useState<SourceSelection>(()=>({pool:raw,sources:sources||(preset?[{id:preset.id,name:preset.name,count:preset.pairs.length}]:[])}));
+ const [amount,resize]=useState(count),[difficult,setDifficult]=useState(hard),[open,setOpen]=useState(false);
+ const {pairs}=eligibleWords(selection.pool,mode);
+ const label=mode==='memory'?t('filter.pairs'):t('filter.pictures');
+ return <div className="mb-filler-config mb-filler-settings">
+  <WordSource {...selection} presets={presets} mode={mode} required={amount} refresh onOpen={setOpen} onUse={select}/>
+  <div className="gf-params">{mode==='code'?<>
+   {t('filter.difficulty')}<GameSelect label={t('filter.difficulty')} value={difficult?'hard':'easy'}
+    items={[['easy',t('filter.easy')],['hard',t('filter.hard')]]} onChange={v=>setDifficult(v==='hard')}/>
+  </>:<>{label}<GameSelect label={label} value={String(amount)} items={counts(amount,8)} onChange={v=>resize(Number(v))}/></>}
+  <button type="button" className="mb-filler-primary" disabled={open||pairs.length<amount}
+   onClick={()=>onStart(pairs,selection.sources,amount,difficult)}>{t('sets.start')}</button></div>
+ </div>;
+}
+function CodeGame({code,studentMode,showSettings,onChange,close}:{code:CodeState;studentMode:boolean;showSettings:boolean;onChange:(c:CodeState)=>void;close:()=>void}){
+ const word=code.words[code.index]||'';const correct=!!word&&code.checked&&code.answer===word;
  const letterInputs=useRef<Array<HTMLInputElement|null>>([]);
  function focusLetter(index:number){const input=letterInputs.current[index];if(input){input.focus();input.select();}}
  function setLetters(index:number,value:string){
@@ -75,20 +99,8 @@ function CodeGame({code,studentMode,showSettings,onChange}:{code:CodeState;stude
  }
 
  return <div className="mb-code-game">
- {!studentMode&&<div hidden={!showSettings} className="mb-filler-settings mb-filler-config">
-  <WordSource themes={Object.keys(codeSets)} current={code.theme}
-   onTheme={name=>{setSetError('');onChange(newCode(name,codeSets[name],code.hard));}}
-   onUse={set=>{
-    const words=[...new Set(set.pairs.map(p=>p[0].trim().toUpperCase()).filter(w=>/^[A-Z]{1,24}$/.test(w)))];
-    if(!words.length){setSetError(t('filter.invalid'));return false;}
-    setSetError('');onChange(newCode(set.name,words,code.hard));
-   }}/>
-  {setError&&<p role="alert">{setError}</p>}
-  <div className="gf-params">{t('filter.difficulty')}
-   <GameSelect label={t('filter.difficulty')} value={code.hard?'hard':'easy'} items={[['easy',t('filter.easy')],['hard',t('filter.hard')]]}
-    onChange={v=>onChange(newCode(code.theme,code.words,v==='hard'))}/>
-  </div>
-  <details className="mb-filler-custom" style={{flexBasis:'100%'}}><summary>{t('game.custom')}</summary><textarea rows={4} value={custom} onChange={e=>setCustom(e.target.value)} placeholder={t('game.onePerLine')} style={{width:'100%',boxSizing:'border-box',padding:12,border:'1px solid var(--line)',borderRadius:10,background:'var(--card)',color:'var(--ink)'}}/><button disabled={!custom.split(/\s+/).some(w=>/^[a-z]{1,24}$/i.test(w))} onClick={()=>{const words=[...new Set(custom.toUpperCase().split(/\s+/).filter(w=>/^[A-Z]{1,24}$/.test(w)))];if(words.length)onChange(newCode('Custom',words,code.hard));}}>{t('live.start')}</button></details></div>}
+ {!studentMode&&showSettings&&<FillerSetup mode="code" theme={code.theme} sources={code.sources} raw={code.words.map(w=>[w,''])} count={1} hard={code.hard}
+  onStart={(pairs,sources,_,hard)=>{onChange({...newCode(sources.map(s=>s.name).join(' · '),pairs.map(p=>p[0].toUpperCase()),hard),sources});close();}}/>}
  <div className="mb-code-heading"><strong>🔐 Decode the secret word!</strong><span className="mb-code-counter">{code.index+1} / {code.words.length}</span></div>
  <div className="mb-code-alphabet">{alphabet.split('').map(letter=><div key={letter} className="mb-code-key"><strong>{letter}</strong><div style={{opacity:.8}}>{code.key.indexOf(letter)+1}</div></div>)}</div>
  <p className="mb-code-instruction">{document.documentElement.lang.startsWith('ru')?'Введи букву в каждую клетку под числом.':'Type one letter in each box below its number.'}</p>
@@ -182,9 +194,9 @@ export function FillersPanel({library=false,studentMode=false,live=false,onClose
  const next=()=>nextQuestion();
  const canRestart=!!(kind==='code'&&current.code||kind==='memory'&&memory||kind==='missing'&&missing||kind==='bingo'&&current.bingo);
  function restartGame(){
-  if(kind==='code'&&current.code){const c=current.code;update({...current,code:newCode(c.theme,c.words,c.hard)});}
-  else if(kind==='memory'&&memory)update({...current,memory:newMemory(memory.theme,memory.count,memory.customPairs)});
-  else if(kind==='missing'&&missing)update({...current,missing:newMissing(missing.theme,missing.pool,missing.pairs.length)});
+  if(kind==='code'&&current.code){const c=current.code;update({...current,code:{...newCode(c.theme,c.words,c.hard),sources:c.sources}});}
+  else if(kind==='memory'&&memory)update({...current,memory:{...newMemory(memory.theme,memory.count,memory.customPairs),sources:memory.sources}});
+  else if(kind==='missing'&&missing)update({...current,missing:{...newMissing(missing.theme,missing.pool,missing.pairs.length),sources:missing.sources}});
   else if(kind==='bingo'&&current.bingo){const b=current.bingo;update({...current,bingo:{...newBingo(b.pool,b.size,b.mode,b.goal),listenOnly:b.listenOnly,sources:b.sources}});}
  }
  const [showSettings,setShowSettings]=useState(false),[showHelp,setShowHelp]=useState(false);
@@ -228,31 +240,21 @@ export function FillersPanel({library=false,studentMode=false,live=false,onClose
   {kind==='puzzle'&&current.puzzle&&!studentMode&&showSettings?
     <PuzzleEditor active={current.puzzle.deck} onPlay={(deck,index)=>{setShowSettings(false);update({...current,puzzle:newPuzzle(index,false,deck)});}}/>
    :kind==='puzzle'&&current.puzzle?<WordPuzzle key={current.puzzle.round} game={current.puzzle} studentMode={studentMode} onChange={puzzle=>update({...current,puzzle})}/>
-   :kind==='code'&&current.code?<CodeGame code={current.code} studentMode={studentMode} showSettings={showSettings} onChange={code=>update({...current,code})}/>:kind==='bingo'&&current.bingo?<Bingo closeSettings={()=>setShowSettings(false)} state={current.bingo} studentMode={studentMode} mirrorStudent={live&&!studentMode} showSettings={showSettings} studentReady={live&&!studentMode?bingoReadyRound===current.bingo.round:undefined} onStartedChange={reportBingoStarted} mistakes={live?(current.bingo.studentMistakes??0):undefined} onMistake={()=>{const b=current.bingo;if(live&&studentMode&&b&&(b.studentMistakes??0)<MAX_MISTAKES)update({...current,bingo:{...b,studentMistakes:(b.studentMistakes??0)+1}});}} onNewRound={restartGame} onChange={bingo=>update({...current,bingo})}/>:kind==='missing'&&missing?<div style={{display:'grid',gap:12}}>
-  {!studentMode&&<div hidden={!showSettings} className="mb-filler-config mb-filler-settings">
-   <WordSource key={kind} themes={Object.keys(themes)} current={missing.theme}
-    onTheme={name=>update({...current,missing:newMissing(name,themes[name],missing.pairs.length)})}
-    onUse={set=>update({...current,missing:newMissing(set.name,cardPairs(set.pairs),missing.pairs.length)})}/>
-   <div className="gf-params">{t('filter.pictures')}
-    <GameSelect label={t('filter.pictures')} value={String(missing.pairs.length)}
-     items={counts(missing.pairs.length,missing.pool.length)}
-     onChange={v=>update({...current,missing:newMissing(missing.theme,missing.pool,Number(v))})}/>
-   </div>
-  </div>}
+   :kind==='code'&&current.code?<CodeGame close={()=>setShowSettings(false)} code={current.code} studentMode={studentMode} showSettings={showSettings} onChange={code=>update({...current,code})}/>:kind==='bingo'&&current.bingo?<Bingo closeSettings={()=>setShowSettings(false)} state={current.bingo} studentMode={studentMode} mirrorStudent={live&&!studentMode} showSettings={showSettings} studentReady={live&&!studentMode?bingoReadyRound===current.bingo.round:undefined} onStartedChange={reportBingoStarted} mistakes={live?(current.bingo.studentMistakes??0):undefined} onMistake={()=>{const b=current.bingo;if(live&&studentMode&&b&&(b.studentMistakes??0)<MAX_MISTAKES)update({...current,bingo:{...b,studentMistakes:(b.studentMistakes??0)+1}});}} onNewRound={restartGame} onChange={bingo=>update({...current,bingo})}/>:kind==='missing'&&missing?<div style={{display:'grid',gap:12}}>
+  {!studentMode&&showSettings&&<FillerSetup key={kind} mode="pictures" theme={missing.theme} sources={missing.sources} raw={missing.pool} count={missing.pairs.length}
+   onStart={(pairs,sources,amount)=>{
+    const name=sources.map(s=>s.name).join(' · ');
+    update({...current,missing:{...newMissing(name,cardPairs(pairs),amount),sources}});setShowSettings(false);
+   }}/>}
   <strong>{missing.phase==='study'?'Remember the pictures!':missing.phase==='guess'?"What's missing?":'The answer is: '+missing.pairs[missing.hidden][0]}</strong>
   <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(90px,1fr))',gap:10}}>{missing.pairs.map((p,i)=><div key={i} style={{minHeight:100,display:'grid',placeItems:'center',fontSize:42,border:'1px solid #d9d0e5',borderRadius:12}}>{missing.phase==='guess'&&i===missing.hidden?'❓':isPicture(p[1])?<img src={p[1]} alt="" referrerPolicy="no-referrer" style={{width:'100%',height:76,objectFit:'contain'}}/>:p[1]}</div>)}</div>
   {!studentMode&&<button onClick={()=>update({...current,missing:{...missing,phase:missing.phase==='study'?'guess':missing.phase==='guess'?'answer':'study'}})}>{missing.phase==='study'?'Hide a picture':missing.phase==='guess'?'Reveal answer':'Show pictures'}</button>}
   </div>:kind==='roll'?<div className="mb-filler-stage"><div className="mb-filler-die" style={{transform:rolling?'rotate(360deg)':'rotate(0deg)',transition:'transform 400ms'}} aria-label={String(roll+1)}>{['⚀','⚁','⚂','⚃','⚄','⚅'][roll]}</div>{!studentMode&&<button disabled={rolling} onClick={()=>{setRolling(true);update({...current,roll:Math.floor(Math.random()*6)});}}>Roll the dice ↻</button>}</div>:kind==='memory'&&memory?<div style={{display:'grid',gap:12}}>
-  {!studentMode&&<div hidden={!showSettings} className="mb-filler-config mb-filler-settings">
-   <WordSource key={kind} themes={Object.keys(themes)} current={memory.theme}
-    onTheme={name=>update({...current,memory:newMemory(name,memory.count)})}
-    onUse={set=>update({...current,memory:newMemory(set.name,memory.count,cardPairs(set.pairs))})}/>
-   <div className="gf-params">{t('filter.pairs')}
-    <GameSelect label={t('filter.pairs')} value={String(memory.count)}
-     items={counts(memory.count,memory.customPairs?.length||8)}
-     onChange={v=>update({...current,memory:newMemory(memory.theme,Number(v),memory.customPairs)})}/>
-   </div>
-  </div>}
+  {!studentMode&&showSettings&&<FillerSetup key={kind} mode="memory" theme={memory.theme} sources={memory.sources} raw={memory.customPairs||themes[memory.theme]||[]} count={memory.count}
+   onStart={(pairs,sources,amount)=>{
+    const name=sources.map(s=>s.name).join(' · ');
+    update({...current,memory:{...newMemory(name,amount,cardPairs(pairs)),sources}});setShowSettings(false);
+   }}/>}
   <div role="status">{t('filter.match')} · {memory.matched.length/2}/{memory.count} · {t('filter.moves')} · {memory.moves}</div>
   <div style={{display:'grid',gridTemplateColumns:'repeat('+Math.min(memory.count,4)+',minmax(0,1fr))',gap:10}}>{memory.cards.map((card,i)=>{const matched=memory.matched.includes(i),visible=matched||memory.open.includes(i);return <button type="button" key={i} disabled={matched||memory.open.length===2||memory.open.includes(i)} className="mb-memory-cell" data-state={matched?'matched':visible?'open':'closed'} aria-label={visible?(card.image&&!isPicture(card.picture)?card.picture:card.word):'Card '+(i+1)} onClick={()=>flip(i)} style={{minHeight:100,borderRadius:12,border:matched?'2px solid #26965b':'1px solid #d9d0e5',background:matched?'#e6f7ec':visible?'#f4f5f7':'#4e2a84',color:visible?'#1f242d':'white',fontSize:visible&&!card.image?18:36,opacity:1}}>{visible?(card.image&&isPicture(card.picture)?<img src={card.picture} alt="" referrerPolicy="no-referrer" style={{width:'100%',height:76,objectFit:'contain'}}/>:card.image?card.picture:card.word):'?'}</button>;})}</div>
   <div className="mb-filler-feedback"><FillerCelebration success={memory.cards.length>0&&memory.matched.length===memory.cards.length}/>{memory.matched.length===memory.cards.length&&<strong className="mb-filler-success" role="status">🎉 Well done!</strong>}</div></div>:<div className="mb-filler-stage">
