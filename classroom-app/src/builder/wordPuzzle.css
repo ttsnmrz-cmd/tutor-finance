@@ -67,7 +67,7 @@ html[data-theme=dark] .wp-game{--wp-purple:#d8baff;--wp-blue:#89e2ef}
 .mb-builder.mb-student-preview .mb-student-body>.mb-preview-text-size+.mb-combined-element:has(.wp-lesson-heading){padding-top:0!important}
 .wp-lesson-heading{
  display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;
- min-height:32px;padding-bottom:8px;margin-bottom:10px;
+ min-height:32px;padding-bottom:8px;margin-bottom:20px;
  border-bottom:1px solid var(--border-color,var(--filler-border));font-size:15px;
 }
 .mb-preview-text-size+.mb-combined-element .wp-lesson-heading{padding-inline-end:106px}
@@ -104,5 +104,5 @@ html[data-theme=dark] .wp-game{--wp-purple:#d8baff;--wp-blue:#89e2ef}
 }
 @media(max-height:740px){
  .mb-fillers.wp-lesson .wp-game .wp-key{height:34px}
- .wp-lesson-heading{padding-bottom:4px;margin-bottom:6px}
+ .wp-lesson-heading{padding-bottom:4px;margin-bottom:16px}
 }
