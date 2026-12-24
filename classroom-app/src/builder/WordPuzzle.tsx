@@ -46,16 +46,16 @@ export function WordPuzzle({game,studentMode,onChange,lesson}:{lesson?:{navigate
  });
  let slot=0;
  return <div ref={root} tabIndex={-1} className="wp-game" lang="en">
-  <div className="wp-actions">
+  {!lesson&&<div className="wp-actions">
    {studentMode||custom?<strong>{rebus?t('puzzle.rebus'):t('puzzle.missing')}</strong>:<>
     <button type="button" aria-pressed={rebus} onClick={()=>!rebus&&onChange(newPuzzle())}>Rebus</button>
     <button type="button" aria-pressed={!rebus} onClick={()=>rebus&&onChange(newPuzzle(1))}>Missing letters</button>
    </>}
     {!studentMode&&rebus&&<button type="button" aria-pressed={game.hint} onClick={()=>onChange(newPuzzle(game.card,!game.hint,deck))}>Hint</button>}
    <span>{game.card+1} / {total}</span>
-  </div>
-  <div className="wp-clue" data-custom={!!custom}>{rebus&&left&&left+' + '} {custom&&!custom.image.startsWith('data:')?<span className="wp-emoji" role="img" aria-label={t('puzzle.picture')}>{custom.image}</span>:<img src={custom?custom.image:images[picture]} alt={custom?t('puzzle.picture'):picture}/>}{rebus&&right&&' + '+right}</div>
-  <div className="wp-word" style={custom?{fontSize:`min(52px, ${Math.min(9,97/card.word.length)}cqi)`}:undefined} data-won={won} role="group" aria-label={t('puzzle.lesson')}>
+  </div>}
+  <div className="wp-clue" data-custom={!!custom} data-rebus={rebus}>{rebus&&left&&left+' + '} {custom&&!custom.image.startsWith('data:')?<span className="wp-emoji" role="img" aria-label={t('puzzle.picture')}>{custom.image}</span>:<img src={custom?custom.image:images[picture]} alt={custom?t('puzzle.picture'):picture}/>}{rebus&&right&&' + '+right}</div>
+  <div className="wp-word" style={custom&&!lesson?{fontSize:`min(52px, ${Math.min(9,97/card.word.length)}cqi)`}:undefined} data-won={won} role="group" aria-label={t('puzzle.lesson')}>
    {Array.from(mask,(letter,i)=>{
     if(letter!=='_')return <span key={i}>{letter}</span>;
     const index=slot++;
@@ -65,9 +65,9 @@ export function WordPuzzle({game,studentMode,onChange,lesson}:{lesson?:{navigate
   </div>
   <div className="mb-filler-feedback" role="status">
    <FillerCelebration success={won}/>
-   {won?<strong className="mb-filler-success"><span className="wp-star">★ </span>{lesson?t('exercise.correct'):'Well done!'}</strong>:game.checked?t('puzzle.retry'):rebus&&!game.hint?t('puzzle.solve'):t('puzzle.fill')}
+   {won?<strong className="mb-filler-success">{lesson?<span aria-hidden="true">✓ </span>:<span className="wp-star">★ </span>}{lesson?t('exercise.correct'):'Well done!'}</strong>:game.checked?t('puzzle.retry'):rebus&&!game.hint?t('puzzle.solve'):t('puzzle.fill')}
   </div>
-  <div className="wp-keys">{['qwertyuiop','asdfghjkl','zxcvbnm'].map(row=><div key={row}>
+  <div className="wp-keys">{['qwertyuiop','asdfghjkl','zxcvbnm'].map(row=><div key={row} className={lesson?"wp-key-row":undefined}>
    {Array.from(row,key=><button type="button" key={key} className="wp-key" disabled={locked} onClick={()=>type(key)}>{key.toUpperCase()}</button>)}
    {row==='zxcvbnm'&&<button type="button" className="wp-key wp-delete" disabled={locked||!game.order.length} aria-label={t('puzzle.erase')} onClick={()=>type('Backspace')}>⌫</button>}
   </div>)}</div>

@@ -45,7 +45,6 @@ export function PlannedGameEditor({block,onChange}:{block:Block;onChange:(b:Bloc
  const bulkRows=parsedRows?.length===g.pairs.length?parsedRows:undefined;
  return <section className="pp-game-editor">
   <div className="pp-game-settings">
-   <label>{t('game.kind')}<select value="bingo" onChange={()=>{}}><option value="bingo">Bingo</option></select></label>
    <label>{t('game.size')}<select value={g.size} onChange={e=>patch({size:Number(e.target.value) as BingoConfig['size']})}>{[3,4,5].map(n=><option key={n} value={n}>{n}×{n}</option>)}</select></label>
    <label>{t('game.mode')}<select value={g.mode} onChange={e=>patch({mode:e.target.value as BingoConfig['mode']})}><option value="words">{t('game.words')}</option><option value="pictures">{t('game.pictures')}</option></select></label>
    <label>{t('game.goal')}<select value={g.goal} onChange={e=>patch({goal:e.target.value as BingoConfig['goal']})}><option value="line">{t('game.line')}</option><option value="full">{t('game.full')}</option></select></label>

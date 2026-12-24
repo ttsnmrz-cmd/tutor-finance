@@ -791,8 +791,10 @@ html[data-theme="dark"] .mb-image-gap-field:not([data-result]){
  }
 }
 
-.mb-spot-toggle{justify-self:start}
-.mb-spot-toggle[aria-pressed=true]{background:#512e86!important;color:white!important}
+.mb-image-label-toolbar[data-spot]{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.mb-image-label-toolbar[data-spot] button:first-child{display:inline-flex;align-items:center;gap:8px}
+.mb-image-label-toolbar[data-spot] input[type=range]{accent-color:var(--purple,#512e86);max-width:36vw}
+.mb-image-label-toolbar[data-spot]>:last-child{margin-inline-start:auto}
 .mb-spot-hint{margin:0 0 10px;font-size:.92em}
 .mb-image-label-stage.mb-spot-stage{min-height:0;touch-action:manipulation;cursor:crosshair}
 .mb-image-label-preview .mb-spot-stage .mb-image-label-placed.mb-spot-mark{

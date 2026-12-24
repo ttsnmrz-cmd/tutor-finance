@@ -629,7 +629,8 @@ try{
   let spot={...base,id:'spot',type:'text',choiceMode:'image_labeling',items:[],labelZones:[],labelDistractors:['extra'],labelImage:{id:imageId,name:'picture.png',caption:''}};
   const editSpot=()=>mount(React.createElement(ImageLabelingEditor,{block:spot,scope,onChange:b=>{spot=b;}}));
   editSpot();
-  flushSync(()=>holder.querySelector('.mb-spot-toggle').click());
+  check(!holder.querySelector('.mb-spot-toggle'),'duplicate spot mode toggle');
+  spot=switchBlockType(spot,'spot');
   check(spot.spotDifferences&&spot.labelDistractors.includes('4'),'number labels missing');
   mount(React.createElement(ImageLabelingPreview,{block:spot,scope}));
   await waitFor(()=>holder.querySelector('.mb-spot-stage img')?.naturalWidth,'A/B picture');
@@ -643,7 +644,7 @@ try{
   check(marks().map(m=>m.textContent).join(',')==='1,3,4','removing a difference changed another mark');
   check(Math.abs(parseFloat(marks()[1].style.left)-30)<1&&!holder.querySelector('.mb-image-label-check'),'position drift or unexpected Check');
   editSpot();
-  flushSync(()=>holder.querySelector('.mb-spot-toggle').click());
+  spot=switchBlockType(spot,'image_labeling');
   check(!spot.spotDifferences&&spot.labelDistractors.join(',')==='extra','ordinary labels changed');
   const image='<span data-mec-image="'+imageId+'" data-wrap="left" data-width="45"></span>';
   const html='<table><tbody><tr><td>'+image+'<div><span data-spoiler="true"><strong>a theatre</strong></span></div><div> [ˈθɪətə]</div></td><td>'+image+'<div><span data-spoiler="true">a swimming pool</span><br>[ˈswɪmɪŋ puːl]</div></td><td>'+image+'Text with intentional wrapping</td></tr></tbody></table><p>Before <span data-spoiler="true">hidden</span> after.</p>';
@@ -1908,15 +1909,32 @@ try{
  check(!holder.querySelector('.pp-required-media')&&!blockWarnings(staleDrive).length,'old Drive attachment still warns');
  const existingType=holder.querySelector('.mb-drive-kind');
  check(existingType&&existingType.nextElementSibling.classList.contains('mb-drive-audio'),'existing Drive type must precede player');
- // A planned Game is a normal block; only Bingo is offered, and its settings persist.
+ // Games share a submenu, but keep independent editors and saved shapes.
+ {
+  const options=[{type:'text',label:'Text / Reading'},{type:'game',label:'Bingo'},{type:'word_puzzle',label:'Word Puzzle'},{type:'spot',label:'Spot the difference'}];
+  let selected='text';
+  mount(React.createElement(GuidedExercisePicker,{options,section:'Custom',value:selected,onChange:type=>{selected=type;}}));
+  const pick=type=>holder.querySelector('.pp-exercise-choice-list [data-type="'+type+'"]');
+  check(pick('group')&&!pick('spot')&&!pick('word_puzzle')&&!pick('game'),'games should be grouped');
+  flushSync(()=>pick('group').click());
+  for(const entry of options.slice(1)){
+   check(pick(entry.type)?.textContent===entry.label,'incorrect game label');
+   flushSync(()=>pick(entry.type).click());
+   check(selected===entry.type,'game selection failed');
+   const block=addExercise(plan(base),'s',entry.type,'').block;
+   check(exerciseLabel(block)===entry.label,'game fallback title');
+  }
+  flushSync(()=>pick('back').click());
+  check(pick('text')&&!pick('spot'),'return from game picker');
+ }
+ // A planned Bingo block keeps its settings.
  {
   const created=addExercise(plan(base),'s','game','Secret Agent Bingo').block;
-  check(exerciseLabel(created)==='Game'&&created.choiceMode==='game'&&created.game.kind==='bingo','game block not created');
+  check(exerciseLabel(created)==='Bingo'&&created.choiceMode==='game'&&created.game.kind==='bingo','game block not created');
   let edited=created;
   function GameEditorFixture(){const [block,setBlock]=useState(created);return React.createElement(PlannedGameEditor,{block,onChange:next=>{edited=next;setBlock(next);}});}
   mount(React.createElement(GameEditorFixture));
-  const select=holder.querySelector('select');
-  check(select.options.length===1&&select.value==='bingo','only Bingo should be available initially');
+  check(!holder.querySelector('option[value=bingo]'),'redundant game selector');
   const words=['panther','honey','lion','clown','fur','animal','nuts','dance','ride'];
   const manual=holder.querySelector('.pp-game-rows'),toggle=holder.querySelectorAll('.pp-game-word-toolbar .mb-tf-buttons button');
   check(manual&&toggle[0].getAttribute('aria-pressed')==='true'&&!holder.querySelector('textarea'),'game manual input must be default');
@@ -1930,7 +1948,7 @@ try{
   const last=holder.querySelectorAll('.pp-game-row:not(.pp-game-row-heading)');flushSync(()=>last[last.length-1].querySelector('button').click());
   check(edited.game.pairs.length===9,'remove word failed');
   check(edited.game.pairs.length===9&&!blockWarnings(edited).length,'game words not saved or still warns');
-  const mode=holder.querySelectorAll('.pp-game-settings select')[2];
+  const mode=holder.querySelectorAll('.pp-game-settings select')[1];
   function setMode(v){flushSync(()=>{mode.value=v;mode.dispatchEvent(new Event('change',{bubbles:true}));});}
   setMode('pictures');
   const picker=holder.querySelector('.pp-game-row .vocab-emoji'),trigger=picker.querySelector('button[aria-expanded]');
@@ -1963,7 +1981,7 @@ try{
   check(trigger.getAttribute('aria-expanded')==='false'&&edited.game.pairs[0][1]==='🐶','emoji selection failed');
   setMode('words');
   flushSync(()=>setLanguage('pl'));
-  check(holder.textContent.includes('Typ gry'),'game UI not localized');flushSync(()=>setLanguage('en'));
+  check(holder.textContent.includes('Rozmiar planszy'),'game UI not localized');flushSync(()=>setLanguage('en'));
   const other={...edited,id:'another-game'},seed='fixture-game',initial=emptyProgress();
   let played={};
   function GamePlayFixture({student=false}){const [states,setStates]=useState(played);return React.createElement(PlannedGameContext.Provider,{value:{seed,live:true,student,readOnly:false,states,update:(id,next,turn)=>{played={...played,[id]:turn?studentMark(edited.game,seed+':'+id,played[id]||initial,turn):next};setStates(played);}}},React.createElement(PlannedGamePreview,{block:edited}),React.createElement(PlannedGamePreview,{block:other}));}

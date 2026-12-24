@@ -48,14 +48,23 @@ export function EmojiPicker({word,value,onChange,emojiOnly=false}:{emojiOnly?:bo
   document.addEventListener('pointerdown',outside,true);document.addEventListener('keydown',escape,true);
   return()=>{document.removeEventListener('pointerdown',outside,true);document.removeEventListener('keydown',escape,true);};
  },[open]);
- const suggested=entries.filter(e=>e.emoji!==value&&matches(word,e.search)).slice(0,6);
+ const related=entries.filter(e=>(emojiOnly||e.emoji!==value)&&matches(word,e.search)).slice(0,6);
+ const suggested=emojiOnly?related.slice(0,5).map(e=>e.emoji):[];
+ if(emojiOnly&&suggested.length<5){
+  const group=related[0]?.group??entries.find(e=>e.emoji===value)?.group??'Objects';
+  for(const entry of entries){
+   if(entry.group===group&&!suggested.includes(entry.emoji))suggested.push(entry.emoji);
+   if(suggested.length===5)break;
+  }
+ }
+ if(emojiOnly&&value&&!suggested.includes(value))suggested.splice(4,1,value);
  const shown=open?entries.filter(e=>(category==='All'||e.group===category)&&(!search.trim()||matches(search,e.search))):[];
- function choose(v:string){onChange(v);setOpen(false);trigger.current?.focus();}
+ function choose(v:string){if(!emojiOnly||v)onChange(v);setOpen(false);trigger.current?.focus();}
  const buttonStyle={minHeight:44,minWidth:44,padding:4};
  return <div ref={root} className="vocab-emoji" style={{display:'grid',gap:5,minWidth:0}}>
   <div style={{display:'flex',gap:4,alignItems:'center',flexWrap:'wrap'}}>
-   <button ref={trigger} type="button" aria-expanded={open} onClick={()=>{setOpen(!open);setSearch('');setLimit(120);}} title={t('game.emojiChoose')} aria-label={value?t('game.emojiChange'):t('game.emojiChoose')} data-picture-missing={!value||undefined} style={buttonStyle}>{value?(isImage(value)?(preview===value.trim()?<PictureThumbnail key={preview} src={preview}/>:emojiGlyph('🖼️')):emojiGlyph(value)):t('game.emojiChoose')} ▾</button>
-   {suggested.map(e=><button type="button" key={e.emoji} title={e.keywords} aria-pressed={value===e.emoji} style={buttonStyle} onClick={()=>choose(e.emoji)}>{emojiGlyph(e.emoji)}</button>)}
+   <button ref={trigger} type="button" aria-expanded={open} onClick={()=>{setOpen(!open);setSearch('');setLimit(120);}} title={t('game.emojiChoose')} aria-label={value?t('game.emojiChange'):t('game.emojiChoose')} data-picture-missing={!value||undefined} style={buttonStyle}>{emojiOnly?'＋':<>{value?(isImage(value)?(preview===value.trim()?<PictureThumbnail key={preview} src={preview}/>:emojiGlyph('🖼️')):emojiGlyph(value)):t('game.emojiChoose')} ▾</>}</button>
+   {emojiOnly?suggested.map(symbol=><button type="button" key={symbol} aria-pressed={value===symbol} style={buttonStyle} onClick={()=>choose(symbol)}>{emojiGlyph(symbol)}</button>):related.map(e=><button type="button" key={e.emoji} title={e.keywords} aria-pressed={value===e.emoji} style={buttonStyle} onClick={()=>choose(e.emoji)}>{emojiGlyph(e.emoji)}</button>)}
   </div>
   {open&&<div ref={panel} popover="manual" className="pp-emoji-popover" style={{position:'fixed',inset:'auto',margin:0,boxSizing:'border-box',border:'1px solid var(--line,#dfe3e8)',padding:10,borderRadius:10,display:'grid',gap:6,minWidth:0,overflowY:'auto',zIndex:10000,background:'var(--card,light-dark(#fff,#302a3d))',color:'var(--ink,light-dark(#24212b,#f0edf5))',boxShadow:'0 8px 28px #0003'}}>
    <input placeholder={t('game.emojiSearch')} aria-label={t('game.emojiSearch')} value={search} onChange={e=>{setSearch(e.target.value);setLimit(120);}}/>

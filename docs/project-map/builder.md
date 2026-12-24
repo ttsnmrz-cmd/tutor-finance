@@ -105,7 +105,9 @@ Section Overview's existing exercise cards also support whole-card drag and Alt+
 
 The Materials tree and content share the shell surface, blur, border and corner radius. Nested lessons show a path from Lessons to the current folder. Ancestors use the existing folder navigation and leave a collapsed tree collapsed.
 
-### Image Labelling · Spot the difference
-Enable the A/B toggle on Image Labelling for one composite image. The editor keeps existing zones and distractors while hiding authoring controls for graded labels. The numbered bank appended to labelDistractors supplies 100 placement slots for the existing Classroom protocol. Switching back removes those slots. No zones are required in this mode.
-### Word Puzzle
-Builder exposes Word Puzzle as a typed gaps variant with an ordered `puzzle.cards` snapshot. PuzzleEditor copies a Fillers deck or edits individual cards. SVG input uses the gallery validator and stores a WebP thumbnail. See [the Lesson Exchange example](../ai-kit/word-puzzle.example.json) for the item keys, masks and rebus clues.
+### Games in Builder
+The exercise picker and Add exercise dialog group Bingo, Word Puzzle and Spot the difference under Games. The submenu only changes the editor choice. Switching between cards in a puzzle keeps the current exercise. The existing Bingo config and saved blocks remain valid.
+
+Spot the difference uses one composite A/B picture. The editor keeps existing zones and distractors while hiding authoring controls for graded labels. The numbered bank appended to labelDistractors supplies 100 placement slots for the existing Classroom protocol. Switching back to Image Labelling removes those slots. No zones are required in this game.
+
+Word Puzzle stores an ordered `puzzle.cards` snapshot. PuzzleEditor copies a Fillers deck or edits individual cards. The editor shows a live card preview and supports missing letters and rebus clues. SVG input uses the gallery validator and stores a WebP thumbnail. See [the Lesson Exchange example](../ai-kit/word-puzzle.example.json) for the item keys, masks and rebus clues.

@@ -237,7 +237,7 @@ export function blockWarnings(block:ExchangeBlock,locale:ExchangeLocale|boolean=
  if((['matching','typed_gap','gaps','letters','columns'].includes(kind)&&(!block.items.length||missing))
   ||kind==='true_false'&&(!block.items.length||block.items.some(item=>!/^(true|false)$/i.test(item.expected?.trim()||'')))
   ||(kind==='multiple_choice'||kind==='inline_choice')&&(!block.items.length||block.items.some(item=>!answerIndices(item as ChoiceItem).length)))warnings.push(messages['exchange.warning.answerKey']);
- const extended=block as Block&{spotDifferences?:boolean;columns?:{id:string;title:string}[];labelZones?:{answer:string}[];mediaLinks?:unknown[];externalMedia?:unknown[];mediaFiles?:unknown[];labelImage?:unknown;galleryImages?:unknown[];vocabularyWords?:{word:string}[];editorFormatting?:{content?:{plain:string;html:string}}};
+ const extended=block as Block&{columns?:{id:string;title:string}[];labelZones?:{answer:string}[];mediaLinks?:unknown[];externalMedia?:unknown[];mediaFiles?:unknown[];labelImage?:unknown;galleryImages?:unknown[];vocabularyWords?:{word:string}[];editorFormatting?:{content?:{plain:string;html:string}}};
  const choices=block.items as (ChoiceItem&{inlineChoiceId?:string})[];
  if(['multiple_choice','inline_choice'].includes(kind)&&choices.some(item=>(item.options?.length||0)<2||item.options?.some(option=>!option.trim())||(item.choiceAnswerIndices??(item.choiceAnswerIndex===undefined?[]:[item.choiceAnswerIndex])).some(index=>index>=(item.options?.length||0))))warnings.push(messages['exchange.warning.answerIndex']);
  if(kind==='inline_choice'){
@@ -254,7 +254,7 @@ export function blockWarnings(block:ExchangeBlock,locale:ExchangeLocale|boolean=
  if(kind==='gallery'&&!extended.galleryImages?.length&&!block.mediaRequests?.some(request=>request.target==='gallery'))warnings.push(messages['exchange.warning.gallery']);
  if(kind==='video'&&!extended.mediaLinks?.length&&!extended.externalMedia?.length&&!extended.mediaFiles?.length&&!block.content.trim()&&!block.mediaRequests?.some(request=>request.target==='media'))warnings.push(messages['exchange.warning.mediaSource']);
  if((kind==='columns'||kind==='free_columns')&&((extended.columns?.length||0)<2||extended.columns?.some(column=>!column.title.trim())||!block.items.length||block.items.some(item=>!item.prompt.trim())))warnings.push(messages['exchange.warning.columns']);
- const spot=kind==='image_labeling'&&extended.spotDifferences===true;
+ const spot=kind==='spot';
  if(!spot&&(kind==='image_gap'||kind==='image_labeling')&&extended.labelZones?.some(zone=>!zone.answer.trim()))warnings.push(messages['exchange.warning.zoneAnswer']);
  const columns=(block as Block&{columns?:{id:string}[]}).columns||[];
  if(kind==='columns'&&block.items.some(item=>item.expected&&!columns.some(column=>column.id===item.expected)))warnings.push(messages['exchange.warning.unknownColumn']);

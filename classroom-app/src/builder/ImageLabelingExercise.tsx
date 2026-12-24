@@ -1,4 +1,4 @@
-import {spotBank,nextSpot,spotPoint} from './spotDifferences';
+import {nextSpot,spotPoint} from './spotDifferences';
 import {exerciseShuffle} from './exerciseShuffle';
 import {ImageLoadingIndicator} from '../blocks/LoadingIndicator';
 import {RequiredMediaNotice} from '../exchange/RequiredMediaNotice';
@@ -120,10 +120,6 @@ export function ImageLabelingEditor({block,onChange,scope}:{block:Block;onChange
  }
  function finish(){const d=latest.current;if(d&&d.w>=1&&d.h>=1){if(gesture.current){patch({labelZones:zones.map(z=>z.id===d.id?{...z,x:d.x,y:d.y,w:d.w,h:d.h}:z)});}else{addZone(d);}}start.current=null;gesture.current=null;latest.current=null;setDraft(null);}
  return <div className="mb-image-label-editor" onPaste={e=>{if(uploadOpen)return;const file=Array.from(e.clipboardData.items).find(item=>item.kind==='file'&&item.type.startsWith('image/'))?.getAsFile();if(!file)return;e.preventDefault();e.stopPropagation();void upload(file);}}> 
-  {!gap&&<button type="button" className="mb-spot-toggle" aria-pressed={spot} disabled={bulkOpen}
-   onClick={()=>patch({spotDifferences:!spot,labelDistractors:spotBank(b.labelDistractors,!spot)})}>
-   {t('imageLabels.spot')} · A/B
-  </button>}
   {!spot&&<>
   {!gap&&<ImageDistractorsEditor key={block.id} values={b.labelDistractors||[]} onChange={values=>patch(replaceDistractors(b,values))}/>}
   {(b.labelImage||zones.length>0)&&<div className="mb-tf-buttons" role="group"><button type="button" aria-pressed={!bulkOpen} onClick={closeBulk}>{document.documentElement.lang.startsWith('ru')?'Ручной ввод':'Manual Input'}</button><button type="button" aria-pressed={bulkOpen} onClick={()=>{if(!bulkOpen){setBulkText('');setBulkOpen(true);}}}>{document.documentElement.lang.startsWith('ru')?'Массовый ввод':'Bulk Edit'}</button>{bulkOpen&&<AuthorHelp text={document.documentElement.lang.startsWith('ru')?'Вставьте новые ответы — по одному на строку. Переключитесь на ручной ввод, чтобы добавить зоны. Существующие зоны сохранятся.':'Paste new answers, one per line. Switch to Manual Input to add zones. Existing zones will be preserved.'}/>}</div>}
@@ -138,7 +134,7 @@ export function ImageLabelingEditor({block,onChange,scope}:{block:Block;onChange
    </div>
   </aside>}
   </>}
-  <RequiredMediaNotice block={block} target="label"/><div className="mb-image-label-toolbar"><button type="button" onClick={openUpload} disabled={busy}>{ui(b.labelImage?'Replace image':'Upload image')}</button>{b.labelImage&&<label style={{display:"inline-flex",alignItems:"center",gap:8}}>{t('imageLabels.width')} <input type="range" min={30} max={100} step={5} value={imageWidth(b)} onChange={e=>patch({labelImageWidth:Number(e.target.value)})} aria-label={t('imageLabels.width')}/><span>{imageWidth(b)}%</span></label>}{!gap&&!spot&&b.labelImage&&<label>{t('imageLabels.zoneShape')} <select aria-label="New zone shape" value={newShape} onChange={e=>setNewShape(e.target.value as 'rectangle'|'oval')}><option value="rectangle">{t('imageLabels.rectangle')}</option><option value="oval">{t('imageLabels.oval')}</option></select></label>}<AuthorHelp text={spot?t('imageLabels.spotHint'):gap?t('imageGap.placeHint'):t('imageLabels.drawHint')}/></div>
+  <RequiredMediaNotice block={block} target="label"/><div className="mb-image-label-toolbar" data-spot={spot||undefined}><button type="button" onClick={openUpload} disabled={busy}>{spot&&<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="m3 18 5-5 4 4 5-6 4 5"/></svg>}{ui(b.labelImage?'Replace image':'Upload image')}</button>{b.labelImage&&<label style={{display:"inline-flex",alignItems:"center",gap:8}}>{t('imageLabels.width')} <input type="range" min={30} max={100} step={5} value={imageWidth(b)} onChange={e=>patch({labelImageWidth:Number(e.target.value)})} aria-label={t('imageLabels.width')}/><span>{imageWidth(b)}%</span></label>}{!gap&&!spot&&b.labelImage&&<label>{t('imageLabels.zoneShape')} <select aria-label="New zone shape" value={newShape} onChange={e=>setNewShape(e.target.value as 'rectangle'|'oval')}><option value="rectangle">{t('imageLabels.rectangle')}</option><option value="oval">{t('imageLabels.oval')}</option></select></label>}<AuthorHelp text={spot?t('imageLabels.spotHint'):gap?t('imageGap.placeHint'):t('imageLabels.drawHint')}/></div>
   {error&&!uploadOpen&&<p role="alert">{error}</p>}
   {uploadOpen&&<ImageUpload maxFiles={1} busy={busy} error={error} onFiles={files=>void upload(files[0])} onClose={()=>{if(!busy)setUploadOpen(false);}}/>}
   {!b.labelImage?<EmptyImagePicker single onClick={openUpload} disabled={busy}/>:spot?<div className="mb-image-label-stage mb-spot-stage" style={{width:imageWidth(b)+'%',marginInline:'auto'}}>

@@ -3,6 +3,8 @@ import {t} from '../i18n';
 import {validPuzzleCard,MAX_PUZZLE_CARDS} from './lessonPuzzle';
 import {gameClipboardFile,gameThumbnail,gameImageTypes} from './gamePicture';
 import {EmojiPicker} from './EmojiPicker';
+import {DropdownChevron} from './BuilderDropdown';
+import './puzzleEditor.css';
 import {maskFor,puzzles,type CustomCard,type PuzzleSet as Deck} from './wordPuzzle';
 import {GameFilters,GameSelect,anyScope,matchesScope,type Scope} from './GameFilters';
 
@@ -53,6 +55,7 @@ export function PuzzleEditor({active,onPlay,lesson}:EditorProps){
   const updated=cards.slice();updated[index]=next;
   lesson.onChange(updated);
  }
+ const importer=useRef<HTMLDetailsElement>(null);
  const onImage=useRef((image:string)=>{});
  onImage.current=image=>setCard({...card,image});
  const [error,setError]=useState(''),[busy,setBusy]=useState(false);
@@ -71,6 +74,7 @@ export function PuzzleEditor({active,onPlay,lesson}:EditorProps){
   const source=id==='builtin'?builtIn:visible.find(set=>set.id===id)?.cards;
   if(!lesson||!source?.length)return;
   if(source.length+cards.length>MAX_PUZZLE_CARDS||!source.every(validPuzzleCard)){setError(t('puzzle.invalid'));return;}
+  if(importer.current)importer.current.open=false;
   selectCard(cards.length);
   lesson.onChange([...cards,...structuredClone(source)]);
  }
@@ -137,11 +141,86 @@ export function PuzzleEditor({active,onPlay,lesson}:EditorProps){
    left+'_'.repeat(word.length-left.length-right.length)+right:lesson&&next.rebus?'_'.repeat(word.length):key==='word'||key==='mode'?word:mask;
   setCard(next);
  }
+ const tabs=<div className={lesson?"wp-line wp-tabs":"wp-line"}>
+   {cards.map((c,i)=><button type="button" key={i} aria-pressed={i===index} onClick={()=>lesson?selectCard(i):navigate(deck,i)}>{i+1}. {c.word}{lesson&&!validPuzzleCard(c)?' !':''}</button>)}
+   <button type="button" disabled={lesson?cards.length>=MAX_PUZZLE_CARDS:index===cards.length} onClick={()=>{
+    if(!lesson)return navigate(deck,cards.length);
+    selectCard(cards.length);lesson.onChange([...cards,{...missing}]);
+   }}>+ {lesson?t('puzzle.card'):t('puzzle.add')}</button>
+  </div>;
+ const mode=<GameSelect label={t('puzzle.mode')} value={rebus?'rebus':'missing'} onChange={value=>change('mode',value)}
+    items={[['missing',t('puzzle.missing')],['rebus',t('puzzle.rebus')]]}/>;
+ const answer=<label>{t('puzzle.answer')}<input value={word} placeholder={rebus?'scarf':'butterfly'} maxLength={lesson?32:14} onChange={e=>change('word',e.target.value)}/></label>;
+ const upload=<input type="file" accept={[...gameImageTypes,'.svg'].join(',')} onChange={e=>{const file=e.target.files?.[0];if(file)void load(file);e.target.value='';}}/>;
+ const buttons=<div className="wp-mask">{Array.from(word,(ch,i)=><button type="button" className="wp-letter" key={i} aria-pressed={mask[i]==='_'}
+    onPointerDown={e=>{if(e.button===0)start(i);}} onPointerEnter={e=>{if(e.buttons===1)mark(i);}}
+    onClick={e=>{if(e.detail===0){start(i);drag.current=null;}}}>{ch}</button>)}</div>;
+ if(lesson){
+  const sample=maskFor(0,false,card);
+  return <div className="wp-editor wp-builder">
+   <div className="wp-top">
+    <strong>{t('puzzle.cards')} <small>{cards.length}</small></strong>
+    <details ref={importer}>
+     <summary>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M5 16a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2"/></svg>
+      {t('puzzle.fromFillers')}<DropdownChevron/>
+     </summary>
+     <GameFilters scope={scope} onChange={setScope}>
+      <GameSelect label={t('puzzle.sets')} value="" onChange={copySet}
+       items={[['',t('puzzle.import')],['builtin',t('puzzle.builtIn')],...visible.map((s):[string,string]=>[s.id,s.name+' ('+s.cards.length+')'])]}/>
+     </GameFilters>
+    </details>
+   </div>
+   {tabs}
+   <div className="wp-columns">
+    <div className="wp-fields">
+     <div className="game-filters">
+      <div data-filter="mode">{t('puzzle.type')}{mode}</div>
+      {answer}
+     </div>
+     {rebus&&<div className="wp-line">
+      <label>{t('puzzle.before')}<input maxLength={5} value={left} placeholder="S" onChange={e=>change('left',e.target.value)}/></label>
+      <label>{t('puzzle.after')}<input maxLength={5} value={right} placeholder="F" onChange={e=>change('right',e.target.value)}/></label>
+     </div>}
+     <div className="wp-field">
+      <strong>{t('puzzle.image')}</strong>
+      <EmojiPicker emojiOnly key={index} word={word} value={image.startsWith('data:')?'':image}
+       onChange={value=>{sequence.current++;setBusy(false);setError('');setCard({...card,image:value});}}/>
+      <div className="wp-line">
+       <label className="wp-upload">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V3m-5 5 5-5 5 5M4 14v6h16v-6"/></svg>
+        {busy?t('gallery.saving'):t('puzzle.uploadFile')}{upload}
+       </label>
+       <small>{t('puzzle.orPaste')}</small>
+      </div>
+     </div>
+     {!rebus&&word&&<div className="wp-field">
+      <strong>{t('puzzle.hideLetters')} <small>· {t('puzzle.clickLetters')}</small></strong>
+      {buttons}
+     </div>}
+     {cards[index]&&!validPuzzleCard(card)&&<small>{t('puzzle.invalid')}</small>}
+     {error&&<span role="alert">{error}</span>}
+    </div>
+    <div className="wp-mini">
+     <div><strong>{t('puzzle.preview')}</strong><small>{cards.length?index+1:0} / {cards.length}</small></div>
+     <div className="wp-example">
+      <div className="wp-symbol">
+       {rebus&&left&&<span>{left} +</span>}
+       {image.startsWith('data:')?<img src={image} alt={t('puzzle.picture')}/>:<span className="wp-glyph">{image||'?'}</span>}
+       {rebus&&right&&<span>+ {right}</span>}
+      </div>
+      <div className="wp-spelling">{Array.from(sample,(letter,i)=>letter==='_'?<span key={i}/>:<b key={i}>{letter}</b>)}</div>
+     </div>
+     <small>{t('puzzle.hidden')} {sample.split('_').length-1}</small>
+    </div>
+   </div>
+   {cards[index]&&<button type="button" className="wp-delete-card" onClick={remove}>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3m-10 0 1 15h12l1-15M10 10v7m4-7v7"/></svg>
+    {t('puzzle.deleteCard')}
+   </button>}
+  </div>;
+ }
  return <div className="wp-editor mb-filler-config">
-  {lesson?<GameFilters scope={scope} onChange={setScope}>
-   <GameSelect label={t('puzzle.sets')} value="" onChange={copySet}
-    items={[['',t('puzzle.import')],['builtin',t('puzzle.builtIn')],...visible.map((s):[string,string]=>[s.id,s.name+' ('+s.cards.length+')'])]}/>
-  </GameFilters>:<>
   <GameFilters scope={scope} onChange={filter}>
    <GameSelect label={t('puzzle.sets')} value={deck.id}
     items={visible.concat(visible.some(s=>s.id===deck.id)?[]:[deck]).map(s=>[s.id,s.cards.length?s.name+' ('+s.cards.length+')':t('puzzle.newSet')])}
@@ -153,41 +232,27 @@ export function PuzzleEditor({active,onPlay,lesson}:EditorProps){
   </div>
   <small>{t('puzzle.local')}</small>
   <label>{t('puzzle.name')}<input maxLength={60} value={deck.name} onChange={e=>setDeck({...deck,name:e.target.value})}/></label>
-  </>}
-  <div className="wp-line">
-   {cards.map((c,i)=><button type="button" key={i} aria-pressed={i===index} onClick={()=>lesson?selectCard(i):navigate(deck,i)}>{i+1}. {c.word}{lesson&&!validPuzzleCard(c)?' !':''}</button>)}
-   <button type="button" disabled={index===cards.length||!!lesson&&cards.length>=MAX_PUZZLE_CARDS} onClick={()=>lesson?selectCard(cards.length):navigate(deck,cards.length)}>+ {t('puzzle.add')}</button>
-  </div>
+  {tabs}
   <div className="wp-line game-filters">
-   <div data-filter="mode"><GameSelect label={t('puzzle.mode')} value={rebus?'rebus':'missing'} onChange={value=>change('mode',value)}
-    items={[['missing',t('puzzle.missing')],['rebus',t('puzzle.rebus')]]}/></div>
-   <label>{t('puzzle.answer')}<input value={word} placeholder={rebus?'scarf':'butterfly'} maxLength={lesson?32:14} onChange={e=>change('word',e.target.value)}/></label>
+   <div data-filter="mode">{mode}</div>
+   {answer}
   </div>
-  {lesson&&<EmojiPicker emojiOnly word={word} value={image.startsWith('data:')?'':image}
-   onChange={value=>{sequence.current++;setBusy(false);setError('');setCard({...card,image:value});}}/>}
   <div className="wp-picture">
    {rebus&&<><input aria-label={t('puzzle.before')} maxLength={5} value={left} placeholder="S" onChange={e=>change('left',e.target.value)}/> + </>}
    <label>{image&&(image.startsWith('data:')?<img src={image} alt=""/>:<span>{image}</span>)}{t('puzzle.upload')}
-    <input type="file" accept={[...gameImageTypes,'.svg'].join(',')} onChange={e=>{const file=e.target.files?.[0];if(file)void load(file);e.target.value='';}}/>
+    {upload}
    </label>
    {rebus&&<> + <input aria-label={t('puzzle.after')} maxLength={5} value={right} placeholder="F" onChange={e=>change('right',e.target.value)}/></>}
   </div>
   {word&&<>
-   {(!lesson||!rebus)&&<>
    <small>{t('puzzle.hide')}</small>
-   <div className="wp-mask">{Array.from(word,(ch,i)=><button type="button" className="wp-letter" key={i} aria-pressed={mask[i]==='_'}
-    onPointerDown={e=>{if(e.button===0)start(i);}} onPointerEnter={e=>{if(e.buttons===1)mark(i);}}
-    onClick={e=>{if(e.detail===0){start(i);drag.current=null;}}}>{ch}</button>)}</div>
-   </>}
-   <strong className="wp-sample">{t('puzzle.preview')} · {lesson?maskFor(0,false,card):mask}</strong>
+   {buttons}
+   <strong className="wp-sample">{t('puzzle.preview')} · {mask}</strong>
   </>}
-  {lesson&&cards[index]&&!validPuzzleCard(card)&&<small>{t('puzzle.invalid')}</small>}
   {error&&<span role="alert">{error}</span>}
   <div className="wp-line">
-   {!lesson&&<>
    <button type="button" disabled={!valid||busy||!dirty} onClick={save}>{t('puzzle.save')}</button>
    <button type="button" className="mb-filler-primary" disabled={dirty||busy||!deck.cards[index]} onClick={()=>onPlay({id:deck.id,name:deck.name,cards:deck.cards},index)}>{t('puzzle.play')}</button>
-   </>}
    {cards[index]&&<button type="button" onClick={remove}>{t('common.delete')}</button>}
   </div>
  </div>;

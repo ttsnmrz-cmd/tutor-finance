@@ -33,6 +33,11 @@ export function LessonPuzzlePreview({block}:{block:LessonPuzzleBlock}){
   submit({kind:'set',field:'answers',item:String(index),value},()=>setAnswers(old=>({...old,[index]:value})),!checked);
  }
  return <div className="mb-fillers wp-lesson">
+  <div className="wp-lesson-heading">
+   {block.title.trim()&&<h2 className="mb-preview-instruction">{block.title}</h2>}
+   <span>{t(cards[index].rebus?'puzzle.rebus':'puzzle.missing')}</span>
+   <strong>{index+1} / {cards.length}</strong>
+  </div>
   <WordPuzzle key={index} game={game} studentMode onChange={update} lesson={{navigate:setIndex,readOnly:!!context?.readOnly}}/>
  </div>;
 }

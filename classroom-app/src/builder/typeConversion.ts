@@ -1,3 +1,4 @@
+import {spotBank} from './spotDifferences';
 import {isLessonPuzzle,withPuzzleCards} from './lessonPuzzle';
 import {defaultGame,isGame} from './plannedGame';
 import {blankLetterWord} from './letterData';
@@ -25,6 +26,11 @@ function convertBlockType(block:Block,type:BuilderExerciseType):Block{
  if(isLessonPuzzle(block)){
   const {puzzle,choiceMode,...plain}=block;
   block={...plain,type:'text',items:[]};
+ }
+ if(type==='spot'||type==='image_labeling'&&builderType(block)==='spot'){
+  const image=block as Block&{labelDistractors?:string[];labelImageWidth?:number};
+  return {...block,type:'text',choiceMode:'image_labeling',items:[],spotDifferences:type==='spot',
+   labelImageWidth:image.labelImageWidth??100,labelDistractors:spotBank(image.labelDistractors,type==='spot')} as Block;
  }
  if(type==='game')return {...block,type:'text',choiceMode:'game',game:defaultGame(),items:[]} as Block;
  if(isGame(block)){const {game,choiceMode,...plain}=block;block=plain;}
