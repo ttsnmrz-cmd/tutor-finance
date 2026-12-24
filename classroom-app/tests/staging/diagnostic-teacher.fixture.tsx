@@ -9,6 +9,13 @@ import example from '../fixtures/diagnostics/polish-context.json';
 import choiceExample from '../fixtures/diagnostics/english.json';
 import {parseDiagnostic} from '../../src/diagnostics/model';
 
+const choiceWithWriting={...choiceExample,test:{...choiceExample.test,exercises:choiceExample.test.exercises.map((exercise,index)=>
+ index?exercise:{...exercise,units:[...exercise.units,
+  {id:'long-text',number:'1d',prompt:'Write a complete statement about a past event.',kind:'text',key:{provenance:'teacher-verified',accepted:['Detailed sample response']}},
+  {id:'manual',number:'1e',prompt:'Explain a past experience in your own words.',kind:'manual'},
+ ]}
+)}};
+
 const host=document.querySelector<HTMLElement>('#root')!;
 const output=document.querySelector<HTMLOutputElement>('#result')!;
 const root=createRoot(host);
@@ -36,7 +43,7 @@ const client={
     check(name==='diagnostic_teacher','Unexpected RPC');
     const action=args.p_action;
     calls.push(action);
-    if(action==='get'){check(args.p_id==='sample-test','The displayed test is opened');return {data:{id:args.p_id,revision:1,package:choiceExample},error:null};}
+    if(action==='get'){check(args.p_id==='sample-test','The displayed test is opened');return {data:{id:args.p_id,revision:1,package:choiceWithWriting},error:null};}
     if(action==='list')return {data:[],error:null};
     if(action==='save')return {data:{id:args.p_id,revision:1,package:args.p_payload.package},error:null};
     if(action==='assign'){check(args.p_payload.revision===1,'Assignment is pinned to the displayed revision');return {data:{id:'result'},error:null};}
@@ -249,6 +256,12 @@ try{
       if((toggleAnswers.getAttribute('aria-pressed')==='true')!==enabled)toggleAnswers.click();
       await until(()=>regularChoice().length===2&&!!regularChoice()[1].dataset.correct===enabled);
       const [wrong,right]=regularChoice();
+      const visibleKeys=host.querySelectorAll<HTMLElement>('.pp-diagnostic-teacher-preview .pp-tests-accepted');
+      check(visibleKeys.length===(enabled?2:0),'Only Answers on reveals static accepted written keys');
+      for(const key of visibleKeys){
+        const normalColors=[luminance(getComputedStyle(key).color),luminance(getComputedStyle(host.querySelector('.pp-diagnostic-teacher-preview')!).backgroundColor)];
+        check((Math.max(...normalColors)+.05)/(Math.min(...normalColors)+.05)>=4.5,'Teacher-only accepted key must be readable in '+theme);
+      }
       check(!wrong.dataset.correct&&right.querySelector('input[type=radio]')?.getAttribute('type')==='radio','Use regular Choice, not inline or binary buttons');
       if(enabled)check(getComputedStyle(right).outlineColor==='rgb(71, 157, 105)','Correct choice retains the green outline');
       for(const row of [wrong,right]){
@@ -261,6 +274,25 @@ try{
     }
   }
   document.documentElement.dataset.theme='dark';
+  toggleAnswers.click();
+  const previewArea=host.querySelector('.pp-diagnostic-teacher-preview')!;
+  const acceptedLine=await until(()=>Array.from(previewArea.querySelectorAll('.pp-tests-accepted')).find(row=>row.textContent?.includes("did not / didn’t / didn't")));
+  const shortField=previewArea.querySelector<HTMLInputElement>('.pp-tests-inline-gaps input[aria-label$="1c"]');
+  check(shortField&&shortField.value===''&&!shortField.placeholder&&!shortField.title.includes("did not"),'Explicit gap uses an empty compact input without a key placeholder');
+  const writingFields=previewArea.querySelectorAll<HTMLTextAreaElement>('textarea.pp-tests-written-answer');
+  check(writingFields.length===2&&Array.from(writingFields).every(f=>f.rows===3&&!f.placeholder.includes('Detailed sample response')),'Open text and manual items keep a multiline answer without a key placeholder');
+  enter(shortField,'my own answer');
+  await until(()=>shortField.value==='my own answer');
+  check(acceptedLine.isConnected&&acceptedLine.textContent?.includes('did not'),'Typing does not hide or change the accepted keys');
+  const studentPreview=host.querySelector<HTMLButtonElement>('.pp-diagnostic-as-student')!;
+  studentPreview.click();
+  const studentTrial=await until(()=>document.querySelector<HTMLDialogElement>('.pp-diagnostic-trial[open]'));
+  const studentShort=studentTrial.querySelector<HTMLInputElement>('.pp-tests-inline-gaps input[aria-label$="1c"]');
+  check(studentShort&&studentShort.value===''&&!studentShort.placeholder&&!studentTrial.querySelector('.pp-tests-accepted')&&!studentTrial.innerHTML.includes('did not')&&!studentTrial.innerHTML.includes('Detailed sample response'),
+    'Student Preview uses the compact empty gap without answer keys in its DOM');
+  check(studentTrial.querySelectorAll('textarea.pp-tests-written-answer').length===2,'Long-answer controls stay multiline in Student Preview');
+  studentTrial.querySelector<HTMLButtonElement>('.pp-tests-footer .pp-student-return')!.click();
+  await until(()=>!studentTrial.isConnected);
   const crumbButton=(text:string)=>Array.from(crumbs()?.querySelectorAll('button')??[]).find(node=>node.textContent===text);
   check(crumbButton('Sample folder')&&crumbButton('Exam bank'),'The detail remembers its originating folder even with the tree collapsed');
   check(crumbButton(t('navigation.materials')),'The Materials ancestor is interactive');
@@ -270,7 +302,7 @@ try{
   await until(()=>crumbs()?.querySelector('[aria-current=page]')?.textContent==='Exam bank');
   check(calls.slice(-2).join(',')==='catalog,get','Returning through breadcrumbs does not reload the catalog');
   fit();
-  output.textContent=`PASS · teacher fixture · ${innerWidth}px · ${calls.length} mocked RPCs · EN/RU/PL · collapsed-tree breadcrumbs, square icons and Choice contrast`;
+  output.textContent=`PASS · teacher fixture · ${innerWidth}px · ${calls.length} mocked RPCs · EN/RU/PL · collapsed-tree breadcrumbs, square icons, Choice contrast and private written keys`;
 }catch(error){
   output.textContent='FAIL · '+(error instanceof Error?error.stack:String(error));
 }
