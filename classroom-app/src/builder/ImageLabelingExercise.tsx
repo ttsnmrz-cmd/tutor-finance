@@ -178,7 +178,7 @@ function SpotPreview({block,scope}:{block:LabelBlock;scope:string}){
   }));
  }
  return <div className="mb-image-label-preview">
-  {!readOnly&&<p className="mb-spot-hint">{next===null?t('imageLabels.full'):t('imageLabels.spotHint')}</p>}
+  {!readOnly&&next===null&&<p className="mb-spot-hint">{t('imageLabels.full')}</p>}
   <div className="mb-image-label-stage mb-spot-stage" style={{width:imageWidth(block)+'%'}} onClick={add}>
    <Picture scope={scope} image={block.labelImage}/>
    {Object.entries(marks).map(([id,pos])=><button type="button" key={id}

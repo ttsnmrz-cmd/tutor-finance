@@ -636,6 +636,7 @@ try{
   check(spot.spotDifferences&&spot.labelDistractors.includes('4'),'number labels missing');
   mount(React.createElement(ImageLabelingPreview,{block:spot,scope}));
   await waitFor(()=>holder.querySelector('.mb-spot-stage img')?.naturalWidth,'A/B picture');
+  check(!holder.querySelector('.mb-spot-hint'),'unexpected redundant spot-the-difference hint in preview');
   const stage=holder.querySelector('.mb-spot-stage');
   const rect=stage.querySelector('img').getBoundingClientRect();
   const tap=x=>flushSync(()=>stage.dispatchEvent(new MouseEvent('click',{bubbles:true,clientX:rect.left+x*rect.width,clientY:rect.top+rect.height/2})));
@@ -1030,6 +1031,22 @@ try{
   check(holder.querySelector('[data-column-drop="a"] .mb-column-target-heading strong')?.textContent==='Advantages','column title format missing in preview');
   const word=holder.querySelector('[data-word-id="w1"]');
   check(word?.querySelector('strong')?.textContent==='Comfort','word style lost in bank');
+  // The body-attached touch ghost must not be independently text-autosized on tablets.
+  word.setPointerCapture=()=>{};
+  const dragPointer=(type,x,y)=>word.dispatchEvent(new PointerEvent(type,{bubbles:true,cancelable:true,pointerType:'touch',pointerId:17,isPrimary:true,clientX:x,clientY:y}));
+  const sourceFont=getComputedStyle(word).fontSize;
+  flushSync(()=>dragPointer('pointerdown',30,30));
+  flushSync(()=>dragPointer('pointermove',60,60));
+  const ghost=document.querySelector('.mb-exercise-drag-feedback');
+  check(ghost&&getComputedStyle(ghost).fontSize===sourceFont&&ghost.style.getPropertyValue('-webkit-text-size-adjust')==='none','touch drag text must retain the source size and disable mobile inflation');
+  const bitmap=ghost.querySelector('canvas'),sourceBox=word.getBoundingClientRect(),ghostBox=ghost.getBoundingClientRect();
+  check(bitmap instanceof HTMLCanvasElement&&bitmap.width>0&&bitmap.height>0&&!ghost.textContent&&Math.abs(ghostBox.width-sourceBox.width)<1&&Math.abs(ghostBox.height-sourceBox.height)<1,'touch feedback must be a fixed-size bitmap with no autosizable text nodes');
+  check(bitmap.getContext('2d').getImageData(0,0,bitmap.width,bitmap.height).data.some((v,i)=>i%4===3&&v>0),'touch drag bitmap must contain the rendered label');
+  check(!word.draggable,'touch must not start a second native drag preview');
+  flushSync(()=>dragPointer('pointermove',80,75));
+  check(ghost.querySelector('canvas')===bitmap&&Math.abs(ghost.getBoundingClientRect().width-ghostBox.width)<1,'touch feedback must not be re-rasterized or resized during movement');
+  flushSync(()=>dragPointer('pointercancel',60,60));
+  check(!document.querySelector('.mb-exercise-drag-feedback')&&word.draggable,'touch drag cancellation must clear feedback and restore native drag');
   flushSync(()=>word.click());
   flushSync(()=>holder.querySelector('[data-column-drop="a"] .mb-column-target-heading').click());
   check(holder.querySelector('[data-column-drop="a"] [data-word-id="w1"] strong')?.textContent==='Comfort','word style lost after placement');
