@@ -1,7 +1,8 @@
+import {choiceMarker} from './inlineChoiceMarkers.ts';
 import {editableText,formatOf,formatPatch} from './textFormatting';
 import type {Block} from '../planning/model';
 
-const atomPattern=/⟦choice:[a-f0-9-]+⟧|[\p{L}\p{M}\p{N}]+|[^]/gu;
+const atomPattern=new RegExp(choiceMarker.source+String.raw`|[\p{L}\p{M}\p{N}]+|[^]`,'gu');
 type Segment={node:Node;text:string;virtual:boolean};
 
 // Bulk import is a complete text edit. Plain editor wrappers are not rich formatting.

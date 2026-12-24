@@ -1,3 +1,4 @@
+import {choiceMarker,choiceSplit,wholeChoice} from './inlineChoiceMarkers.ts';
 import type {Block} from '../planning/model';
 import {blockExchangeMarkdown} from '../exchange/inlineMarkdown';
 import {editableText,formatOf,formatPatch,sanitizeHtml} from './textFormatting';
@@ -22,7 +23,7 @@ export function formattedBulkBlock(block:Block,kind:'gap'|'choice'):Block|null{
  const rich=blockExchangeMarkdown(source);
  const root=document.createElement('div');
  if(rich)root.innerHTML=sanitizeHtml(rich.html);else root.textContent=source;
- const pattern=kind==='gap'?/_{2,}/g:/⟦choice:[a-f0-9-]+⟧/g;
+ const pattern=kind==='gap'?/_{2,}/g:choiceMarker;
  const expected=kind==='gap'?block.items.map(()=> '____'):entries(block).map(item=>token(item.inlineChoiceId));
  const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);let node:Node|null;const found:string[]=[];
  while(node=walker.nextNode()){
@@ -58,12 +59,12 @@ export function exportBulkMarkdown(block:Block,kind:'gap'|'choice'):string|null{
  let gapIndex=0;
  const literal=(s:string)=>s.replace(/[\\*_=~|\x60\[\]]/g,'\\$&');
  function text(s:string):string{
-  return s.split(kind==='gap'?/(_{2,})/g:/(⟦choice:[a-f0-9-]+⟧)/g).map(part=>{
+  return s.split(kind==='gap'?/(_{2,})/g:choiceSplit).map(part=>{
    if(kind==='gap'&&/^_{2,}$/.test(part)){
     const item=block.items[gapIndex++];if(!item)throw Error('Missing gap');
     return serializeTypedGaps({...block,content:part,items:[item]});
    }
-   if(kind==='choice'&&/^⟦choice:[a-f0-9-]+⟧$/.test(part)){
+   if(kind==='choice'&&wholeChoice.test(part)){
     if(!entries(block).some(item=>token(item.inlineChoiceId)===part))throw Error('Missing choice');
     return serializeInlineChoices({...block,content:part});
    }

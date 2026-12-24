@@ -4,7 +4,7 @@
   "exchange.warning.matchingImage": "Не хватает картинки для пары",
   "exchange.warning.answerKey": "Нет правильного ответа",
   "exchange.warning.answerIndex": "Некорректные варианты или индекс ответа",
-  "exchange.warning.choiceMarkers": "Маркеры выбора не соответствуют вариантам",
+  "exchange.warning.choiceMarkers": "Пропуск {gaps} — нет связи с вариантом или ID повторяется",
   "exchange.warning.gapAnswer": "Ответ для пропуска отсутствует среди вариантов",
   "exchange.warning.items": "Не все элементы упражнения заполнены",
   "exchange.warning.tiles": "Нет частей предложений",

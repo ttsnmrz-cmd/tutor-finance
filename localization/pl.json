@@ -4,7 +4,7 @@
   "exchange.warning.matchingImage": "Brakuje obrazka do pary",
   "exchange.warning.answerKey": "Brakuje prawidłowej odpowiedzi",
   "exchange.warning.answerIndex": "Nieprawidłowe opcje lub numer odpowiedzi",
-  "exchange.warning.choiceMarkers": "Znaczniki wyboru nie pasują do opcji",
+  "exchange.warning.choiceMarkers": "Luka {gaps} — brak opcji lub powtórzony identyfikator",
   "exchange.warning.gapAnswer": "Wśród opcji brakuje odpowiedzi do luki",
   "exchange.warning.items": "Nie wszystkie elementy ćwiczenia są wypełnione",
   "exchange.warning.tiles": "Brakuje części zdań",

@@ -4,7 +4,7 @@
   "exchange.warning.matchingImage": "Missing matching picture",
   "exchange.warning.answerKey": "Missing answer key",
   "exchange.warning.answerIndex": "Invalid options or answer index",
-  "exchange.warning.choiceMarkers": "Inline choice markers do not match the items",
+  "exchange.warning.choiceMarkers": "Gap {gaps} — check for unmatched markers or duplicate IDs",
   "exchange.warning.gapAnswer": "A gap answer is missing from its options",
   "exchange.warning.items": "Exercise items are incomplete",
   "exchange.warning.tiles": "Sentence tiles are missing",
