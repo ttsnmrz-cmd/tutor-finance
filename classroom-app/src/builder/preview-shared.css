@@ -806,4 +806,3 @@ html[data-theme="dark"] .mb-image-gap-field:not([data-result]){
 @media(max-width:700px){.mb-image-label-stage.mb-spot-stage{width:100%!important}}
 .mb-image-label-preview .mb-image-label-stage.mb-spot-stage{overflow:visible}
 .mb-spot-stage>img{border-radius:inherit}
-:is(#teacher-app,#student-live-material) .mb-builder.mb-student-preview[data-lesson-inner-scroll="true"] .mb-student-card:has(.mb-spot-stage){overflow:auto!important}
