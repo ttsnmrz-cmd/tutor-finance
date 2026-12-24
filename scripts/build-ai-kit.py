@@ -8,7 +8,7 @@ from jsonschema import Draft202012Validator
 kit = Path('docs/ai-kit')
 out = Path(sys.argv[1])
 guides = ['START-HERE.md', 'TEACHING-RULES.md', 'EXERCISE-REFERENCE.md']
-examples = ['lesson.example.json', 'homework.example.json', 'exercises.example.json', 'exercise-types.example.json', 'matching-pictures.example.json']
+examples = ['lesson.example.json', 'homework.example.json', 'exercises.example.json', 'exercise-types.example.json', 'matching-pictures.example.json', 'word-puzzle.example.json']
 schema = 'exchange-v1.ai.schema.json'
 if {p.name for p in kit.glob('*.json')} != set(examples + [schema]):
     raise ValueError('Check the public JSON allowlist')
@@ -29,7 +29,7 @@ table = subprocess.check_output(['node','scripts/check-ai-kit.mjs',*(kit/name fo
 def variants(text):
     return sorted(tuple(col.strip() for col in line.split('|')[1:4])
                   for line in text.splitlines() if line.startswith('| ') and not line.startswith('| Тип |'))
-if len(variants(table)) != 19 or variants(table) != variants(parts['EXERCISE-REFERENCE.md']):
+if len(variants(table)) != 20 or variants(table) != variants(parts['EXERCISE-REFERENCE.md']):
     raise ValueError('Exercise reference differs from builder labels or Exchange variants')
 # Keep the single-file guide independent of ZIP-only tools and attachments.
 reference = parts['EXERCISE-REFERENCE.md'].split('## Дополнительные параметры медиа')[0]

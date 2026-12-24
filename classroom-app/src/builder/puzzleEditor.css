@@ -1,0 +1,53 @@
+.mb-fillers:has(>.wp-builder){padding:0}
+.mb-fillers .wp-editor.wp-builder{
+ --wp-tint:color-mix(in srgb,var(--filler-focus) 15%,var(--filler-surface));
+ --wp-accent:var(--purple,var(--filler-focus));
+ width:100%;margin:12px 0 0;gap:14px;font-size:15px;
+}
+.wp-builder small{font-weight:400;font-size:14px}
+.wp-top,.wp-mini>div:first-child{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.wp-top{position:relative;font-size:17px}
+.wp-top summary,.wp-builder label.wp-upload,.wp-builder button.wp-delete-card{
+ display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:36px;border:1px solid var(--filler-border);
+ border-radius:9px;cursor:pointer;padding:6px 12px;box-sizing:border-box;font-size:14px;font-weight:600;
+}
+.wp-top summary::-webkit-details-marker{display:none}
+.wp-top summary:hover,.wp-builder label.wp-upload:hover{background:var(--filler-soft)}
+.wp-top summary svg,.wp-upload svg,.wp-delete-card svg{width:17px;height:17px;flex:none;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+.wp-top details[open] summary svg:last-child{transform:rotate(180deg)}
+.wp-top details[open] .game-filters{margin-top:8px}
+.wp-top:has(details[open]){display:grid;grid-template-columns:minmax(0,1fr)}
+.wp-tabs{border-bottom:1px solid var(--filler-border);padding-bottom:15px}
+.wp-tabs button{font-size:14px;max-width:100%;overflow-wrap:anywhere}
+.wp-columns{display:grid;grid-template-columns:minmax(0,58fr) minmax(0,42fr);gap:20px;align-items:start}
+.wp-fields,.wp-field,.wp-mini{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+.wp-field{gap:9px}
+.wp-fields .game-filters{align-items:flex-end;gap:10px}
+.wp-fields .game-filters>[data-filter=mode],.wp-fields label{flex:1 1 144px;display:grid;grid-template-columns:minmax(0,1fr);font-size:14px;font-weight:650;gap:6px}
+.wp-fields .game-filters>[data-filter=mode]{flex-basis:205px}
+.wp-fields label input{height:38px}
+.wp-fields .wp-upload{position:relative;flex:none;overflow:hidden}
+.wp-fields .wp-upload input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.wp-upload:focus-within{outline:2px solid var(--filler-focus)}
+.wp-fields .vocab-emoji>div:first-child button:first-child{order:1;font-size:21px}
+.wp-mini{background:var(--filler-soft);padding:16px;border-radius:14px;gap:12px}
+.wp-example{display:grid;grid-template-columns:minmax(0,1fr);align-content:center;gap:20px;min-height:166px;padding:14px;background:var(--filler-surface);border-radius:11px}
+.wp-symbol,.wp-spelling{display:flex;align-items:center;justify-content:center;gap:5px;flex-wrap:wrap}
+.wp-symbol{font-size:20px;font-weight:700;line-height:1.15;text-transform:uppercase}
+.wp-symbol .wp-glyph{font-size:68px}
+.wp-symbol img{width:92px;max-width:100%;height:92px;object-fit:contain}
+.wp-spelling{font-size:clamp(23px,4cqi,34px);line-height:1.15;gap:.15em}
+.wp-spelling span{display:inline-block;width:.76em;height:1.1em;background:var(--wp-tint);border-radius:5px;border-bottom:3px solid var(--filler-focus)}
+@container (max-width:650px){.wp-columns{grid-template-columns:minmax(0,1fr);gap:14px}.wp-mini{padding:10px}.wp-example{min-height:120px}}
+/* Override Fillers' global button defaults for lesson-specific controls only. */
+@layer puzzle-editor{
+ .wp-tabs button:last-child{border-style:dashed!important}
+ .wp-tabs button[aria-pressed=true],.wp-fields .vocab-emoji button[aria-pressed=true]{background:var(--wp-tint)!important;border-color:var(--filler-focus)!important;color:var(--wp-accent)!important;font-weight:700}
+ .wp-fields .vocab-emoji>div:first-child button{padding:3px!important;min-width:44px!important}
+ .wp-fields .wp-mask .wp-letter{height:40px!important;width:40px!important;padding:0!important;font-size:21px!important;font-weight:600!important}
+ .wp-fields .wp-mask .wp-letter[aria-pressed=true]{background:#522d89!important;color:#fff!important;border-color:#522d89!important}
+ .wp-builder button.wp-delete-card{justify-self:start;background:transparent!important;color:var(--danger,#b92d3b)!important;border:none!important;padding:0!important}
+ html[data-theme=dark] .wp-builder button.wp-delete-card{color:#ffa5af!important}
+ .wp-builder button.wp-delete-card:hover{text-decoration:underline}
+}
+.wp-fields .wp-mask{justify-content:flex-start}

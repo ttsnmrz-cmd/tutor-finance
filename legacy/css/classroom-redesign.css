@@ -1173,6 +1173,7 @@ html[data-theme="dark"] #teacher-app #teacher-header #profile-menu{background:#3
 #teacher-app #tab-materials:has(.ml-builder-host)>.app-card{background:transparent!important;box-shadow:none!important;border-color:transparent!important}
 :is(#teacher-app,#student-live-material,.pp-homework-review) .mb-builder.mb-student-preview :is(.mb-student-card,.mb-preview-notes,.mb-preview-top){border-radius:var(--pp-panel-radius,12px)!important;background-clip:padding-box!important}
 :is(#teacher-app,#student-live-material,.pp-homework-review) .mb-builder.mb-student-preview :is(.mb-student-card,.mb-preview-notes){overflow:clip!important}
+:is(#teacher-app,#student-live-material) .mb-builder.mb-student-preview[data-lesson-inner-scroll="true"] .mb-student-card:has(.mb-spot-stage){overflow:auto!important}
 :is(#teacher-app,#student-live-material,.pp-homework-review) .mb-builder.mb-student-preview .mb-preview-notes :is(textarea,[contenteditable="true"]){border-radius:var(--pp-control-radius,8px)!important;background-clip:padding-box!important}
 .pp-homework-review .mb-builder.mb-student-preview :is(.mb-student-card,.mb-preview-notes){border-radius:var(--pp-panel-radius,12px)!important}
 

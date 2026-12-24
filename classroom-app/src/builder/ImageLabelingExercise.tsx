@@ -1,3 +1,4 @@
+import {nextSpot,spotPoint} from './spotDifferences';
 import {exerciseShuffle} from './exerciseShuffle';
 import {ImageLoadingIndicator} from '../blocks/LoadingIndicator';
 import {RequiredMediaNotice} from '../exchange/RequiredMediaNotice';
@@ -12,7 +13,7 @@ import type {Block} from '../planning/model';
 import {classroomImageUrl,uploadClassroomImage,type GalleryImage} from './galleryStorage';
 
 export type LabelZone={id:string;answer:string;x:number;y:number;w:number;h:number;shape?:'rectangle'|'oval';editorFormatting?:Record<string,{plain:string;html:string}>};
-type LabelBlock=Block&{labelImageWidth?:number;labelImage?:GalleryImage;labelZones?:LabelZone[];labelDistractors?:string[];labelPendingAnswers?:string[];imageGapMode?:'type'|'drag'};
+type LabelBlock=Block&{spotDifferences?:boolean;labelImageWidth?:number;labelImage?:GalleryImage;labelZones?:LabelZone[];labelDistractors?:string[];labelPendingAnswers?:string[];imageGapMode?:'type'|'drag'};
 const data=(block:Block)=>block as LabelBlock;
 const zoneShape=(z:LabelZone)=>z.shape||'oval';
 const clamp=(v:number)=>Math.max(0,Math.min(100,v));
@@ -71,6 +72,7 @@ function ImageDistractorsEditor({values,onChange}:{values:string[];onChange:(val
 export function ImageLabelingEditor({block,onChange,scope}:{block:Block;onChange:(b:Block)=>void;scope:string}){
  const b=data(block),zones=b.labelZones||[],stage=useRef<HTMLDivElement>(null),start=useRef<{x:number;y:number}|null>(null),[draft,setDraft]=useState<LabelZone|null>(null),[error,setError]=useState(''),[busy,setBusy]=useState(false),[uploadOpen,setUploadOpen]=useState(false);
  const gap=(block as Block&{choiceMode?:string}).choiceMode==='image_gap';
+ const spot=!gap&&b.spotDifferences===true;
  const [bulkOpen,setBulkOpen]=useState(false),[bulkText,setBulkText]=useState('');
  const [newShape,setNewShape]=useState<'rectangle'|'oval'>('rectangle');
  const gesture=useRef<{zone:LabelZone;point:{x:number;y:number};resize:boolean}|null>(null),latest=useRef<LabelZone|null>(null);
@@ -118,6 +120,7 @@ export function ImageLabelingEditor({block,onChange,scope}:{block:Block;onChange
  }
  function finish(){const d=latest.current;if(d&&d.w>=1&&d.h>=1){if(gesture.current){patch({labelZones:zones.map(z=>z.id===d.id?{...z,x:d.x,y:d.y,w:d.w,h:d.h}:z)});}else{addZone(d);}}start.current=null;gesture.current=null;latest.current=null;setDraft(null);}
  return <div className="mb-image-label-editor" onPaste={e=>{if(uploadOpen)return;const file=Array.from(e.clipboardData.items).find(item=>item.kind==='file'&&item.type.startsWith('image/'))?.getAsFile();if(!file)return;e.preventDefault();e.stopPropagation();void upload(file);}}> 
+  {!spot&&<>
   {!gap&&<ImageDistractorsEditor key={block.id} values={b.labelDistractors||[]} onChange={values=>patch(replaceDistractors(b,values))}/>}
   {(b.labelImage||zones.length>0)&&<div className="mb-tf-buttons" role="group"><button type="button" aria-pressed={!bulkOpen} onClick={closeBulk}>{document.documentElement.lang.startsWith('ru')?'Ручной ввод':'Manual Input'}</button><button type="button" aria-pressed={bulkOpen} onClick={()=>{if(!bulkOpen){setBulkText('');setBulkOpen(true);}}}>{document.documentElement.lang.startsWith('ru')?'Массовый ввод':'Bulk Edit'}</button>{bulkOpen&&<AuthorHelp text={document.documentElement.lang.startsWith('ru')?'Вставьте новые ответы — по одному на строку. Переключитесь на ручной ввод, чтобы добавить зоны. Существующие зоны сохранятся.':'Paste new answers, one per line. Switch to Manual Input to add zones. Existing zones will be preserved.'}/>}</div>}
   {bulkOpen&&(b.labelImage||zones.length>0)&&<div style={{display:'grid',gap:8}}><textarea aria-label={document.documentElement.lang.startsWith('ru')?'Ответы — по одному на строку':'Answers · one per line'} placeholder={document.documentElement.lang.startsWith('ru')?'По одному ответу на строку':'One answer per line'} rows={6} value={bulkText} onChange={e=>setBulkText(e.target.value)}/><p className="mb-help" role="status">{bulkText.split(/\r?\n/).filter(x=>x.trim()).length} {document.documentElement.lang.startsWith('ru')?'новых зон':'new zones'}</p></div>}
@@ -130,10 +133,13 @@ export function ImageLabelingEditor({block,onChange,scope}:{block:Block;onChange
     </span>)}</div>
    </div>
   </aside>}
-  <RequiredMediaNotice block={block} target="label"/><div className="mb-image-label-toolbar"><button type="button" onClick={openUpload} disabled={busy}>{ui(b.labelImage?'Replace image':'Upload image')}</button>{b.labelImage&&<label style={{display:"inline-flex",alignItems:"center",gap:8}}>{t('imageLabels.width')} <input type="range" min={30} max={100} step={5} value={imageWidth(b)} onChange={e=>patch({labelImageWidth:Number(e.target.value)})} aria-label={t('imageLabels.width')}/><span>{imageWidth(b)}%</span></label>}{!gap&&b.labelImage&&<label>{t('imageLabels.zoneShape')} <select aria-label="New zone shape" value={newShape} onChange={e=>setNewShape(e.target.value as 'rectangle'|'oval')}><option value="rectangle">{t('imageLabels.rectangle')}</option><option value="oval">{t('imageLabels.oval')}</option></select></label>}<AuthorHelp text={gap?t('imageGap.placeHint'):t('imageLabels.drawHint')}/></div>
+  </>}
+  <RequiredMediaNotice block={block} target="label"/><div className="mb-image-label-toolbar" data-spot={spot||undefined}><button type="button" onClick={openUpload} disabled={busy}>{spot&&<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="m3 18 5-5 4 4 5-6 4 5"/></svg>}{ui(b.labelImage?'Replace image':'Upload image')}</button>{b.labelImage&&<label style={{display:"inline-flex",alignItems:"center",gap:8}}>{t('imageLabels.width')} <input type="range" min={30} max={100} step={5} value={imageWidth(b)} onChange={e=>patch({labelImageWidth:Number(e.target.value)})} aria-label={t('imageLabels.width')}/><span>{imageWidth(b)}%</span></label>}{!gap&&!spot&&b.labelImage&&<label>{t('imageLabels.zoneShape')} <select aria-label="New zone shape" value={newShape} onChange={e=>setNewShape(e.target.value as 'rectangle'|'oval')}><option value="rectangle">{t('imageLabels.rectangle')}</option><option value="oval">{t('imageLabels.oval')}</option></select></label>}<AuthorHelp text={spot?t('imageLabels.spotHint'):gap?t('imageGap.placeHint'):t('imageLabels.drawHint')}/></div>
   {error&&!uploadOpen&&<p role="alert">{error}</p>}
   {uploadOpen&&<ImageUpload maxFiles={1} busy={busy} error={error} onFiles={files=>void upload(files[0])} onClose={()=>{if(!busy)setUploadOpen(false);}}/>}
-  {!b.labelImage?<EmptyImagePicker single onClick={openUpload} disabled={busy}/>:<div ref={stage} className={'mb-image-label-stage is-editing'+(gap?' mb-image-gap-stage':'')} onClick={e=>{
+  {!b.labelImage?<EmptyImagePicker single onClick={openUpload} disabled={busy}/>:spot?<div className="mb-image-label-stage mb-spot-stage" style={{width:imageWidth(b)+'%',marginInline:'auto'}}>
+   <Picture scope={scope} image={b.labelImage}/>
+  </div>:<div ref={stage} className={'mb-image-label-stage is-editing'+(gap?' mb-image-gap-stage':'')} onClick={e=>{
     if(!gap||bulkOpen||e.target!==e.currentTarget||!stage.current?.querySelector('img')?.offsetHeight)return;
     const p=point(e);addZone(gapAnchor(p.x,p.y));
    }} style={{width:`${imageWidth(b)}%`,marginInline:"auto"}} tabIndex={0} aria-label="Paste image with Ctrl+V" onPointerDown={begin} onPointerMove={update} onPointerUp={finish} onPointerCancel={()=>{start.current=null;gesture.current=null;latest.current=null;setDraft(null);}}><Picture scope={scope} image={b.labelImage}/>{gap?zones.map((zone,i)=>{
@@ -146,11 +152,49 @@ export function ImageLabelingEditor({block,onChange,scope}:{block:Block;onChange
     </div>;
    }):[...zones.filter(z=>!draft?.id||z.id!==draft.id),...(draft?[draft]:[])].map(z=><div key={z.id||'draft'} className="mb-image-label-zone" title={z.id?`${zones.findIndex(q=>q.id===z.id)+1}. ${z.answer}`:undefined} data-gap-zone={z.id||undefined} data-shape={zoneShape(z)} style={{left:z.x+'%',top:z.y+'%',width:z.w+'%',height:z.h+'%',...(z.id?{pointerEvents:'auto' as const,cursor:'move',touchAction:'none'}:{})}}>{z.id?zones.findIndex(q=>q.id===z.id)+1:''}{z.id&&<span data-gap-resize style={{position:'absolute',right:-4,bottom:-4,width:10,height:10,background:'#7953a6',border:'1px solid white',cursor:'nwse-resize',touchAction:'none'}}/>}</div>)}</div>}
   {/* Newest zone first in the editor only; retain source order and original zone numbers. */}
-  {!bulkOpen&&zones.map((z,i)=><div className="mb-image-label-zone-row" style={gap?{display:"grid",gridTemplateColumns:"24px minmax(0,1fr) auto",alignItems:"center",gap:8}:undefined} key={z.id}><span>{i+1}</span>{!gap&&<select aria-label={'Shape for zone '+(i+1)} value={zoneShape(z)} onChange={e=>patch({labelZones:zones.map(q=>q.id===z.id?{...q,shape:e.target.value as 'rectangle'|'oval'}:q)})}><option value="oval">Oval</option><option value="rectangle">Rectangle</option></select>}{!gap?<ChoiceLabelEditor plainOnly label={'Answer for zone '+(i+1)} value={z.answer} html={formatOf(z,'bank',z.answer)} onChange={(value,html)=>patch({labelZones:zones.map(q=>q.id===z.id?zoneLabel(q,value,html):q)})} plainInput={<input ref={el=>{if(el&&pendingAnswerFocus.current===z.id){pendingAnswerFocus.current=null;el.focus({preventScroll:true});el.scrollIntoView({block:'nearest',inline:'nearest'});}}} aria-label={'Answer for zone '+(i+1)} placeholder={t('imageLabels.correctLabel')} value={z.answer} onChange={e=>patch({labelZones:zones.map(q=>q.id===z.id?zoneLabel(q,e.target.value):q)})}/>}/>:<input style={{width:"100%",minWidth:0}} aria-label={'Answer for zone '+(i+1)} placeholder={t('imageLabels.correctLabel')} value={z.answer} onChange={e=>patch({labelZones:zones.map(q=>q.id===z.id?{...q,answer:e.target.value}:q)})}/>}<button type="button" onClick={()=>patch({labelZones:zones.filter(q=>q.id!==z.id)})}>{t('common.remove')}</button></div>).reverse()}
-  {!bulkOpen&&b.labelImage&&<button type="button" onClick={()=>addZone(gap?gapAnchor(50,50):{x:35,y:35,w:25,h:20,shape:newShape})}>+ {t('imageLabels.addZone')}</button>}
+  {!spot&&!bulkOpen&&zones.map((z,i)=><div className="mb-image-label-zone-row" style={gap?{display:"grid",gridTemplateColumns:"24px minmax(0,1fr) auto",alignItems:"center",gap:8}:undefined} key={z.id}><span>{i+1}</span>{!gap&&<select aria-label={'Shape for zone '+(i+1)} value={zoneShape(z)} onChange={e=>patch({labelZones:zones.map(q=>q.id===z.id?{...q,shape:e.target.value as 'rectangle'|'oval'}:q)})}><option value="oval">Oval</option><option value="rectangle">Rectangle</option></select>}{!gap?<ChoiceLabelEditor plainOnly label={'Answer for zone '+(i+1)} value={z.answer} html={formatOf(z,'bank',z.answer)} onChange={(value,html)=>patch({labelZones:zones.map(q=>q.id===z.id?zoneLabel(q,value,html):q)})} plainInput={<input ref={el=>{if(el&&pendingAnswerFocus.current===z.id){pendingAnswerFocus.current=null;el.focus({preventScroll:true});el.scrollIntoView({block:'nearest',inline:'nearest'});}}} aria-label={'Answer for zone '+(i+1)} placeholder={t('imageLabels.correctLabel')} value={z.answer} onChange={e=>patch({labelZones:zones.map(q=>q.id===z.id?zoneLabel(q,e.target.value):q)})}/>}/>:<input style={{width:"100%",minWidth:0}} aria-label={'Answer for zone '+(i+1)} placeholder={t('imageLabels.correctLabel')} value={z.answer} onChange={e=>patch({labelZones:zones.map(q=>q.id===z.id?{...q,answer:e.target.value}:q)})}/>}<button type="button" onClick={()=>patch({labelZones:zones.filter(q=>q.id!==z.id)})}>{t('common.remove')}</button></div>).reverse()}
+  {!spot&&!bulkOpen&&b.labelImage&&<button type="button" onClick={()=>addZone(gap?gapAnchor(50,50):{x:35,y:35,w:25,h:20,shape:newShape})}>+ {t('imageLabels.addZone')}</button>}
  </div>;
 }
-export function ImageLabelingPreview({block,scope,teacherHints=false}:{block:Block;scope:string;teacherHints?:boolean}){
+type Mark={x:number;y:number;zone:null};
+function SpotPreview({block,scope}:{block:LabelBlock;scope:string}){
+ const context=useContext(LiveAnswerContext);
+ const readOnly=context?.readOnly||context?.review;
+ const submit=useAnswerIntent(block.id);
+ const [marks,setMarks]=useLiveAnswer<Record<number,Mark>>(block.id+':placements',{});
+ const next=nextSpot(marks);
+ function add(e:React.MouseEvent<HTMLDivElement>){
+  const image=e.currentTarget.querySelector('img');
+  if(readOnly||next===null||!image?.naturalWidth)return;
+  const point=spotPoint(image.getBoundingClientRect(),e.clientX,e.clientY);
+  if(!point)return;
+  const value={...point,zone:null};
+  submit({kind:'place',field:'placements',item:String(next),value,exclusive:'zone'},
+   ()=>setMarks(old=>({...old,[next]:value})));
+ }
+ function remove(item:string){
+  submit({kind:'remove',field:'placements',item,exclusive:'zone'},()=>setMarks(old=>{
+   const copy={...old};delete copy[Number(item)];return copy;
+  }));
+ }
+ return <div className="mb-image-label-preview">
+  {!readOnly&&<p className="mb-spot-hint">{next===null?t('imageLabels.full'):t('imageLabels.spotHint')}</p>}
+  <div className="mb-image-label-stage mb-spot-stage" style={{width:imageWidth(block)+'%'}} onClick={add}>
+   <Picture scope={scope} image={block.labelImage}/>
+   {Object.entries(marks).map(([id,pos])=><button type="button" key={id}
+    className="mb-image-label-placed mb-spot-mark" disabled={readOnly}
+    aria-label={readOnly?String(Number(id)+1):t('imageLabels.removeMark')+' '+(Number(id)+1)}
+    style={{left:pos.x+'%',top:pos.y+'%'}}
+    onClick={e=>{e.stopPropagation();remove(id);}}>{Number(id)+1}</button>)}
+  </div>
+ </div>;
+}
+
+export function ImageLabelingPreview(props:{block:Block;scope:string;teacherHints?:boolean}){
+ return data(props.block).spotDifferences===true?<SpotPreview block={props.block} scope={props.scope}/>:<LabelPreview {...props}/>;
+}
+
+function LabelPreview({block,scope,teacherHints=false}:{block:Block;scope:string;teacherHints?:boolean}){
  const submit=useAnswerIntent(block.id);
  const review=useContext(LiveAnswerContext)?.review===true;
  const b=data(block),zones=b.labelZones||[],bank=imageBank(b,false),words=bank.map(entry=>entry.text);

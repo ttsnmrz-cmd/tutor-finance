@@ -644,3 +644,28 @@ test('Exchange accepts static SVG media for gallery, labels, gaps and inline mar
   assert.ok(files.some(file=>file.mime==='image/svg+xml'&&file.base64===base64),id);
  }
 });
+
+test('Word Puzzle survives Lesson Exchange, copy and reopen with card keys intact',()=>{
+ const raw=readFileSync(new URL('../../docs/ai-kit/word-puzzle.example.json',import.meta.url),'utf8');
+ const data=parseExchange(raw);
+ const plan=importedPlan(data.plan);
+ assert.deepEqual(plan.blocks.map(builderType),['word_puzzle','word_puzzle']);
+ assert.deepEqual(plan.blocks.flatMap(block=>blockWarnings(block)),[]);
+ assert.deepEqual(plan.blocks[0].items.map(item=>item.expected),['oo','o','a','ie','ai','ie']);
+ assert.equal(plan.blocks[1].items[0].expected,'scarf');
+ assert.notEqual(plan.blocks[0].puzzle.cards[0],data.plan.blocks[0].puzzle.cards[0]);
+ assert.deepEqual(parseExchange(JSON.stringify({...data,plan})).plan,plan);
+ const [first]=plan.blocks;
+ for(const mutate of [
+  b=>b.puzzle.cards.splice(0,1),
+  b=>b.items[0].expected='robot',
+  b=>b.puzzle.cards[0].mask='robot',
+  b=>b.puzzle.cards[0].image='https://example.org/robot.png',
+  b=>b.type='text',
+  b=>b.puzzle=null,
+ ]){
+  const block=structuredClone(first);
+  mutate(block);
+  assert.throws(()=>parseExchange(JSON.stringify({...data,plan:{...plan,blocks:[block]}})));
+ }
+});

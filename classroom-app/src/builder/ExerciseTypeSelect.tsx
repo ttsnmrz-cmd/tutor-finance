@@ -4,8 +4,13 @@ import {t,useLanguage} from '../i18n';
 import type {BuilderExerciseType} from './choiceData';
 
 // Shared line icons, independent of OS fonts and native option rendering.
-const paths:Record<BuilderExerciseType,string>={
- game:'M3 5h18v14H3z M9 5v14 M15 5v14 M3 12h18 M5 8l2 2 2-3',
+export const gameTypes:readonly BuilderExerciseType[]=['game','word_puzzle','spot'];
+const paths:Record<BuilderExerciseType|'group',string>={
+ group:'M8 5h8q4 0 5 6l1 6q0 4-4 1l-3-3H9l-3 3q-4 3-4-1l1-6q1-6 5-6z M6 10h4M8 8v4 M15 11h.2M18 9h.2',
+ spot:'M3 8V5q0-2 2-2h3m8 0h3q2 0 2 2v3M3 16v3q0 2 2 2h3m8 0h3q2 0 2-2v-3 M5 12q7-10 14 0-7 10-14 0 M14 12a2 2 0 1 1-4 0 2 2 0 1 1 4 0',
+
+ word_puzzle:'M9 4H5v5a2.5 2.5 0 1 0 0 5v5h5a2.5 2.5 0 1 0 5 0h4v-5a2.5 2.5 0 1 1 0-5V4h-5a2.5 2.5 0 1 0-5 0z',
+ game:'M3 3h18v18H3z M9 3v18 M15 3v18 M3 9h18 M3 15h18',
  sentence:'M2 5h5v4H2z M10 5h5v4h-5z M18 5h4v4h-4z M2 14h20 M2 18h14',
  letters:'M2 18 7 6l5 12 M4 14h6 M15 7h3a3 3 0 0 1 0 6h-3z M15 13h4a3 3 0 0 1 0 6h-4z',
  free_columns:'M3 3h7v18H3z M14 3h7v18h-7z M6 12h12 M15 9l3 3-3 3',
@@ -26,7 +31,7 @@ const paths:Record<BuilderExerciseType,string>={
  questions:'M4 4h16v12h-9l-5 4v-4H4z M9 8a3 3 0 0 1 6 0c0 2-3 2-3 4 M12 14h.01',
  writing:'M4 16 16 4l4 4L8 20H4z M13 7l4 4 M12 20h9',
 };
-export function TypeIcon({type}:{type:BuilderExerciseType}){
+export function TypeIcon({type}:{type:BuilderExerciseType|'group'}){
  return <svg className="mb-exercise-type-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={paths[type]||paths.text}/></svg>;
 }
 export type ExerciseTypeOption={type:BuilderExerciseType;label:string};
@@ -34,7 +39,7 @@ export function ExerciseTypeSelect({options,value,onChange}:{options:ExerciseTyp
  useLanguage();
  const selected=localizedExerciseType(options.find(o=>o.type===value)?.label||'Exercise type');
  return <div className="mb-exercise-type-picker">
-  <BuilderDropdown label={t('exercise.type')+': '+selected} value={value} onChange={onChange}
+  <BuilderDropdown group={{label:t('games.group'),types:gameTypes,icon:<TypeIcon type="group"/>}} label={t('exercise.type')+': '+selected} value={value} onChange={onChange}
    triggerClass="mb-exercise-type-select" menuClass="mb-exercise-type-menu" minWidth={250}
    options={options.map(o=>({type:o.type,label:localizedExerciseType(o.label),icon:<TypeIcon type={o.type}/>}))}>
    <TypeIcon type={value}/><span>{selected}</span><DropdownChevron/>

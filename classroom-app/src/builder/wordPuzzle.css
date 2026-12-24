@@ -56,3 +56,53 @@ html[data-theme=dark] .wp-game{--wp-purple:#d8baff;--wp-blue:#89e2ef}
 .mb-fillers .wp-editor button.mb-filler-primary{background:#A66B00!important;color:white!important;border-color:#8C5900!important}
 .mb-fillers .wp-editor button.mb-filler-primary:hover:not(:disabled){background:#8C5900!important}
 .wp-game .wp-clue[data-custom=true]{font-size:clamp(18px,5.5cqi,40px);overflow-wrap:anywhere}
+.wp-game .wp-clue .wp-emoji{font-size:clamp(64px,min(32cqi,14dvh),120px);line-height:1.15}
+.mb-fillers.wp-lesson{padding:0;max-width:100%;box-sizing:border-box}
+.mb-fillers.wp-lesson .wp-game .wp-actions button.mb-filler-primary{border-color:var(--wp-purple)!important;background:#512e86!important;color:white!important}
+.mb-fillers.wp-lesson .wp-game .wp-actions button:disabled{opacity:.55!important}
+.wp-lesson .wp-game .wp-word{gap:4px}
+/* A short Classroom viewport must still expose the keyboard and Check. */
+:is(#teacher-app,#student-live-material) .mb-builder.mb-student-preview[data-lesson-inner-scroll="true"] .mb-student-card:has(.wp-lesson){overflow:auto!important}
+
+.mb-builder.mb-student-preview .mb-student-body>.mb-preview-text-size+.mb-combined-element:has(.wp-lesson-heading){padding-top:0!important}
+.wp-lesson-heading{
+ display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;
+ min-height:32px;padding-bottom:8px;margin-bottom:20px;
+ border-bottom:1px solid var(--border-color,var(--filler-border));font-size:15px;
+}
+.mb-preview-text-size+.mb-combined-element .wp-lesson-heading{padding-inline-end:106px}
+.mb-builder.mb-student-preview .wp-lesson-heading h2.mb-preview-instruction{
+ margin:0 auto 0 0!important;line-height:1.25!important;min-width:0;overflow-wrap:anywhere;color:var(--filler-ink)!important;
+}
+.wp-lesson-heading span{color:var(--filler-muted)}
+.wp-lesson-heading strong{white-space:nowrap;color:var(--filler-ink)}
+.mb-fillers.wp-lesson .wp-game{
+ grid-template-columns:minmax(32%,auto) minmax(0,1fr);column-gap:10px;
+ row-gap:6px;align-items:center;overflow:visible;
+}
+.wp-lesson .wp-game .wp-clue{grid-row:1 / 3;font-size:clamp(15px,4cqi,25px);max-width:225px;flex-wrap:wrap;justify-self:end}
+.wp-lesson .wp-game .wp-clue .wp-emoji{font-size:clamp(56px,12cqi,86px);line-height:1;min-width:1em;font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif}
+.wp-lesson .wp-game .wp-clue img{width:clamp(56px,12cqi,86px)}
+.wp-lesson .wp-game .wp-word{font-size:clamp(28px,7cqi,48px);flex-wrap:wrap;align-self:end}
+.wp-lesson .wp-game .mb-filler-feedback{align-self:start;font-size:16px}
+.mb-fillers.wp-lesson .wp-game .wp-word[data-won=true] button.wp-slot:disabled{
+ color:var(--filler-success)!important;background:var(--filler-success-bg)!important;
+}
+.wp-lesson .wp-game :is(.wp-keys,.wp-actions){grid-column:1 / -1}
+.wp-lesson .wp-game .wp-keys{margin-block:2px}
+.mb-fillers.wp-lesson .wp-game .wp-key{height:clamp(34px,5.5dvh,42px);font-size:clamp(13px,4.7cqi,18px)!important}
+.mb-fillers.wp-lesson .wp-game .wp-actions button{min-width:40px;height:40px;padding:0 12px!important;font-size:15px!important}
+@container(max-width:480px){
+ .mb-preview-text-size+.mb-combined-element .wp-lesson-heading{padding-inline-end:0}
+ .wp-lesson-heading h2.mb-preview-instruction{flex-basis:100%;padding-inline-end:106px;box-sizing:border-box}
+ .wp-lesson .wp-game .wp-clue{max-width:32cqi;justify-self:center}
+ .mb-builder.mb-student-preview .wp-lesson-heading h2.mb-preview-instruction{font-size:clamp(16px,5.7cqi,19px)!important}
+ .wp-lesson .wp-game .mb-filler-feedback{font-size:14px}
+ .wp-lesson .wp-game .wp-clue[data-rebus=true]{max-width:45cqi;gap:2px}
+ .wp-lesson .wp-game .wp-clue[data-rebus=true] .wp-emoji{font-size:clamp(34px,16cqi,54px)}
+ .wp-lesson .wp-clue[data-rebus=true]~.wp-word{font-size:clamp(22px,8cqi,30px)}
+}
+@media(max-height:740px){
+ .mb-fillers.wp-lesson .wp-game .wp-key{height:34px}
+ .wp-lesson-heading{padding-bottom:4px;margin-bottom:16px}
+}

@@ -795,3 +795,10 @@ html[data-theme=dark] .mb-builder.mb-student-preview .mb-preview-progress button
 .mb-editor-material-controls button.mb-readiness-control{display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
 html[data-theme="dark"] dialog.mb-image-upload.mb-image-picker :is(.mb-help,.mb-image-dropzone small){color:var(--text-muted,#c7bdd6)}
 html[data-theme="dark"] dialog.mb-image-upload.mb-image-picker .mb-image-dropzone svg{color:var(--accent-light,#d3afff)}
+
+.mb-picker-menu.mb-exercise-type-menu[popover] button[data-type]{border-color:transparent!important;min-height:38px;line-height:1.3}
+.mb-exercise-type-menu button:is([data-type=group],[data-type=back]),.pp-exercise-choice-list button:is([data-type=group],[data-type=back]){font-weight:700}
+.mb-exercise-type-menu button[data-type=group],.pp-exercise-choice-list button[data-type=group]{margin-top:8px;box-shadow:0 -1px var(--line,#ddd)}
+.mb-exercise-type-menu button[data-type=back]{margin-bottom:6px;box-shadow:0 1px var(--line,#ddd)}
+.mb-exercise-type-menu button.has-selection{background:var(--soft,#eee8fa)!important}
+.mb-exercise-type-menu button b,.pp-exercise-choice-list button[data-type=group] b{margin-left:auto;font-size:1.25em}

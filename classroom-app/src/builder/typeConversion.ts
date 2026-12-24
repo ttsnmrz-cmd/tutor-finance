@@ -1,3 +1,5 @@
+import {spotBank} from './spotDifferences';
+import {isLessonPuzzle,withPuzzleCards} from './lessonPuzzle';
 import {defaultGame,isGame} from './plannedGame';
 import {blankLetterWord} from './letterData';
 import {blankSentence} from './sentenceData';
@@ -21,8 +23,18 @@ export function hasUnconvertedPairs(block:Block){return block.type==='gaps'&&!is
 
 function convertBlockType(block:Block,type:BuilderExerciseType):Block{
  if(type===builderType(block))return block;
+ if(isLessonPuzzle(block)){
+  const {puzzle,choiceMode,...plain}=block;
+  block={...plain,type:'text',items:[]};
+ }
+ if(type==='spot'||type==='image_labeling'&&builderType(block)==='spot'){
+  const image=block as Block&{labelDistractors?:string[];labelImageWidth?:number};
+  return {...block,type:'text',choiceMode:'image_labeling',items:[],spotDifferences:type==='spot',
+   labelImageWidth:image.labelImageWidth??100,labelDistractors:spotBank(image.labelDistractors,type==='spot')} as Block;
+ }
  if(type==='game')return {...block,type:'text',choiceMode:'game',game:defaultGame(),items:[]} as Block;
  if(isGame(block)){const {game,choiceMode,...plain}=block;block=plain;}
+ if(type==='word_puzzle')return withPuzzleCards(block,[]);
  if(isVocabularyList(block))block={...block,choiceMode:undefined} as Block;
  if(isImageGap(block)||isImageLabeling(block))block={...block,choiceMode:undefined} as Block;
  if(isGallery(block))block={...block,choiceMode:undefined} as Block;
@@ -33,7 +45,7 @@ function convertBlockType(block:Block,type:BuilderExerciseType):Block{
  if(isColumns(block)){const {typeConversionBackups=[],...source}=block as ArchivedBlock;const cols=(block as Block&{columns:{id:string;title:string}[]}).columns||[];const list=cols.map(c=>c.title+'\n'+block.items.filter(i=>i.expected===c.id).map(i=>'- '+i.prompt).join('\n')).join('\n\n');const content=[block.content,builderType(block)==='free_columns'?block.items.map(i=>i.prompt).join('\n'):list].filter(Boolean).join('\n\n');block={...block,...formatPatch(block,'content',content,escapeText(content)),content,items:[],choiceMode:undefined,typeConversionBackups:[...typeConversionBackups,{at:new Date().toISOString(),block:structuredClone(source)}]} as Block;}
  if(isInlineChoice(block)){const original=structuredClone(block),items=block.items as (Block['items'][number]&{inlineChoiceId?:string})[];const replace=(value:string,html=false)=>value.replace(/⟦choice:([a-f0-9-]+)⟧/g,(_,id)=>{const item=items.find(i=>i.inlineChoiceId===id),text=item?[(item.options||[]).join(' / ')].join(''):'';return html?escapeText(text):text;});const content=replace(block.content),html=replace(formatOf(block,'content',block.content)||escapeText(block.content),true);block={...block,...formatPatch(block,'content',content,html),content,items:[],choiceMode:undefined,typeConversionBackups:[...((block as ArchivedBlock).typeConversionBackups||[]),{at:new Date().toISOString(),block:original}]} as Block;}
  if(type==='vocabulary_list')return {...block,type:'text',choiceMode:'vocabulary_list',wordsPerColumn:5} as Block;
- if(type==='image_labeling'||type==='image_gap'){const {typeConversionBackups=[],...source}=block as ArchivedBlock;return {...block,type:'text',choiceMode:type,labelZones:[],labelDistractors:[],items:[],typeConversionBackups:[...typeConversionBackups,{at:new Date().toISOString(),block:structuredClone(source)}]} as Block;}
+ if(type==='image_labeling'||type==='image_gap'){const {typeConversionBackups=[],...source}=block as ArchivedBlock;return {...block,type:'text',choiceMode:type,spotDifferences:undefined,labelZones:[],labelDistractors:[],items:[],typeConversionBackups:[...typeConversionBackups,{at:new Date().toISOString(),block:structuredClone(source)}]} as Block;}
  if(type==='gallery'){const {typeConversionBackups=[],...source}=block as ArchivedBlock;const flattened=block.items.length?matchingToGapText(block):block;return {...flattened,type:'text',choiceMode:'gallery',galleryImages:(block as Block&{galleryImages?:unknown[]}).galleryImages||[],items:[],typeConversionBackups:[...typeConversionBackups,{at:new Date().toISOString(),block:structuredClone(source)}]} as Block;}
  if(type==='typed_gap'){const next=switchBlockType(block,'gaps');return {...next,choiceMode:'typed'} as Block;}
  if(type==='letters'){const {typeConversionBackups=[],...source}=block as ArchivedBlock;const flattened=block.items.length?matchingToGapText(block):block;return {...flattened,type:'ranking',choiceMode:'letters',items:[blankLetterWord()],typeConversionBackups:[...typeConversionBackups,{at:new Date().toISOString(),block:structuredClone(source)}]} as Block;}

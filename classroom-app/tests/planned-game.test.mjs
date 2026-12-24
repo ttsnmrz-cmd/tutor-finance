@@ -68,3 +68,12 @@ test('delayed game states cannot rewind the spoken word or resurrect a round',()
  assert.equal(acceptsGameProgress(second,emptyProgress(1)),true);
  assert.equal(acceptsGameProgress(emptyProgress(1),second),false);
 });
+
+test('Bingo accepts bounded Vocabulary Sets WebP thumbnails only in the picture column',()=>{
+ const image='data:image/webp;base64,UklGR'+'A'.repeat(800);
+ const config={...g,mode:'pictures',pairs:g.pairs.map(([word])=>[word,image])};
+ assert.equal(validConfig(config),true);
+ for(const pair of [[image,'cat'],['cat','x'.repeat(513)],['cat',image+'A'.repeat(24000)],['cat',image+'!']]){
+  assert.equal(validConfig({...config,pairs:[pair,...config.pairs.slice(1)]}),false);
+ }
+});

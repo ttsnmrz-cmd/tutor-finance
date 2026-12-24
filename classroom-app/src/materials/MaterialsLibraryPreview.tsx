@@ -42,6 +42,7 @@ type Section='lessons'|'vocabulary'|'fillers'|'recent'|'diagnostics';
 export function MaterialsLibraryPreview({user}:{user:string;onOld:()=>void}){
  useLanguage(); // Re-render the mounted library on a host language change without resetting its state.
  const pref='materials.nav:'+user+':';
+ const [vocabularyTarget,setVocabularyTarget]=useState(()=>new URLSearchParams(location.search).get('vocabulary'));
  const [libraryTab,setLibraryTab]=usePreference<Section>(pref+'section','lessons');
  const [expanded,setExpanded]=usePreference<string[]>(pref+'open',['lessons']);
  const [width,resize]=usePreference(pref+'width',268);
@@ -297,6 +298,14 @@ export function MaterialsLibraryPreview({user}:{user:string;onOld:()=>void}){
   finally{if(epoch===navigationEpoch.current)setMaterialLoading(false);}
  }
  async function load(){const generation=++loadGeneration.current;setLibraryState('loading');try{setError('');const epoch=navigationEpoch.current;const current=()=>generation===loadGeneration.current;const [data,folders]=await Promise.all([retryLibraryRead(()=>repo.listMaterials(),current),retryLibraryRead(()=>repo.sections(),current)]);if(!current())return;const navigationChanged=epoch!==navigationEpoch.current||liveLaunchEpoch.current!==null;setDrafts(old=>data.map(row=>{const current=old.find(x=>x.id===row.id);return current&&current.revision>row.revision?current:row;}));setSections(folders);setLibraryState('ready');if(!navigationChanged&&!editorRef.current&&!liveRef.current){try{
+  if(new URLSearchParams(location.search).has('vocabulary')){
+   setLibraryTab('vocabulary');
+   const url=new URL(location.href);
+   url.searchParams.delete('vocabulary');
+   history.replaceState(history.state,'',url);
+   rememberLocation(null);
+   return;
+  }
   const route=readMaterialLocation(user);if(route){await restoreHistory(route,false);}
   else {const saved=JSON.parse(sessionStorage.getItem(locationKey)||'null') as {id?:string;mode?:string;sessionId?:string}|null;if(saved?.mode==='live'&&saved.sessionId){await launchLive({sessionId:saved.sessionId,materialId:saved.id});}else if(saved?.id){const found=await repo.loadMaterial(saved.id);if(!current()||epoch!==navigationEpoch.current)return;if(found){updateSummary(found);setFolder(found.section_id);setLivePreview(saved.mode==='live'&&!!saved.sessionId);setLiveSessionId(saved.mode==='live'?saved.sessionId:undefined);setEditor(found);setLegacyEditor(saved.mode==='studio');if(saved.mode!=='live'){const next={folder:found.section_id,material:found.id};record(next,true);setNavigation(next);}}else rememberLocation(null);}else record({folder,material:null},true);}
  }catch{}}}catch(e){if(generation===loadGeneration.current){setError((e as Error).message);setLibraryState('error');}}finally{if(generation===loadGeneration.current)setInitialRestore(false);}}
@@ -385,7 +394,7 @@ export function MaterialsLibraryPreview({user}:{user:string;onOld:()=>void}){
  function reveal(ids:string[]){setExpanded([...new Set([...expanded,...ids])]);}
  async function switchTo(tab:Section,id?:string|null,keepOpen=false){
   if(libraryTab==='diagnostics'&&tab!==libraryTab&&!await requestDraftExit())return;
-  setLibraryTab(tab);setMenu(null);
+  setVocabularyTarget(null);setLibraryTab(tab);setMenu(null);
   if(tab==='lessons'){
    const next=id===undefined?(libraryTab==='lessons'?null:folder):id;
    go(next);if(next===folder||!next)reveal(['lessons']);
@@ -480,7 +489,7 @@ export function MaterialsLibraryPreview({user}:{user:string;onOld:()=>void}){
      {trash.notice}
      <TrashFeedback.Provider value={trash.feedback}>
       {libraryTab==='lessons'?lessonPanel:libraryTab==='diagnostics'?<DiagnosticMaterials key={user} user={user} onBackToMaterials={()=>switchTo('lessons')}/>:
-       libraryTab==='vocabulary'?<VocabularySets library/>:libraryTab==='fillers'?<FillersPanel library/>:<>
+       libraryTab==='vocabulary'?<VocabularySets library editId={vocabularyTarget||undefined}/>:libraryTab==='fillers'?<FillersPanel library/>:<>
         <LibraryTools title={t('materials.recent')} search={recentQuery} onSearch={searchRecent} count={recent.length}/>
         <div className="ml-recent">{recent.map(row=><div key={row.id}><button onClick={()=>openEditor(row)}><DocumentIcon/><strong onMouseEnter={titleOnOverflow}>{row.body.title}</strong><small>{sections.find(f=>f.id===row.section_id)?.title||lessons}</small></button>
          <ItemMenu><button className="ml-trash-danger" onClick={()=>trash.move(row.id)}>{t('trash.move')}</button></ItemMenu></div>)}</div>

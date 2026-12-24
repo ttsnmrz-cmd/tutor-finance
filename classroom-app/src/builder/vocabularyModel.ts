@@ -24,3 +24,7 @@ export function bulkPairs(raw:string,original:string[][]){
 }
 export const isPicture=(value:string)=>/^(https:\/\/|data:image\/webp;base64,)/i.test(value);
 export const byLevel=(s:VocabularySet)=>levels.findIndex(l=>properties(s).levels.includes(l))+1||7;
+
+export function vocabularyHref(id?:string){
+ return '/materials?vocabulary='+encodeURIComponent(id||'');
+}

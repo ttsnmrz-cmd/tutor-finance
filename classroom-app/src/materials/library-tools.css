@@ -59,7 +59,7 @@
  display:inline-flex;align-items:center;justify-content:center;min-height:38px;height:auto;min-width:38px;padding:7px;
  background:var(--tool-surface);border:1px solid var(--line);border-radius:var(--pp-ui-radius-control,10px);color:var(--ink);cursor:pointer;font:inherit
 }
-.ul-tools .ul-actions>button:not(.dc-primary),.ul-tools .ul-actions .ul-utilities button:not(.ul-panel *){
+.ul-tools .ul-actions>button:not(.dc-primary,.mb-filler-picker),.ul-tools .ul-actions .ul-utilities button:not(.ul-panel *){
  box-sizing:border-box;width:36px;height:36px;min-height:36px;min-width:36px;padding:0;border-radius:9px
 }
 .ul-tools .ul-actions>button>svg,.ul-tools .ul-utilities button:not(.ul-panel *)>svg{width:20px;height:20px}
