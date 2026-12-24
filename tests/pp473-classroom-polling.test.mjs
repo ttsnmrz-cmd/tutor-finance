@@ -98,12 +98,13 @@ test('late material and notes responses cannot change the finished student overl
   nodes.push(item);
   return item;
  }
+ const heading={textContent:""};
  let finish,mounts=0,noteWrites=0,terminalEvents=0,calendarUpdates=0,joinUpdates=0;
  const globals={
   ppIsCurrentActiveLesson:()=>true,ppCanJoinProtectedLesson:()=>true,ensureStudentPortalLayout(){},
   sessionStorage:{removeItem(){}},
   document:{getElementById:()=>null,querySelector:()=>null,createElement:node,createTextNode:v=>v,body:node()},
-  createAppHeader:()=>null,prepareAppHeader(){},
+  createStudentLessonHeader:()=>({querySelector:()=>heading}),
   ppLessonNotesIcon:node,homeworkText:en=>en,bindStudentLiveNotesViewport:()=>()=>{},
   ppNotesCopyButton:node,publicStudentLessons:[],publicStudentLiveStatuses:new Map(),
   renderPublicStudentCalendar(){calendarUpdates++;},updatePublicJoinButton(){joinUpdates++;},
@@ -124,6 +125,7 @@ test('late material and notes responses cannot change the finished student overl
  await Promise.all(reads);
  assert.equal(mounts,1);
  assert.equal(noteWrites,0);
+ assert.equal(heading.textContent,"Original");
  assert.equal(terminalEvents,1);
  assert.equal(calendarUpdates,1);assert.equal(joinUpdates,1);
  assert.equal(globals.publicStudentLiveStatuses.get('1').status,'completed');
