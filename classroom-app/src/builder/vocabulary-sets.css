@@ -79,3 +79,9 @@
 .vocab-library .vs-description>.vs-chips>span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ul-content .mb-bingo:has(>.vs-bingo:not([hidden]))>:not(.vs-bingo){display:none!important}
 .vs-source .vocab-library .ul-title h1{display:none}
+
+.vocab-sets>.ml-breadcrumbs{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:13px;color:var(--muted)}
+.vocab-sets>.ml-breadcrumbs button{border:0!important;padding:0!important;min-height:26px;color:inherit;cursor:pointer}
+.vocab-sets>.ml-breadcrumbs button:is(:hover,:focus-visible){color:var(--primary-color);text-decoration:underline}
+.vocab-sets>.ml-breadcrumbs span{white-space:normal;overflow-wrap:anywhere;min-width:0}
+.vocab-sets>.ml-breadcrumbs>span{gap:6px}

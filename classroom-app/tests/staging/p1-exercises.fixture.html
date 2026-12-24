@@ -27,6 +27,8 @@ import {ExercisePreview,ExercisePresentation,TeacherNoteText} from '../../src/bu
 import {ImageLabelingPreview,ImageLabelingEditor,ImageGapPreview} from '../../src/builder/ImageLabelingExercise.tsx';
 import {ColumnsEditor,ColumnsPreview,reconcileFreeWords} from '../../src/builder/ColumnsExercise.tsx';
 import {exerciseLabel,addExercise} from '../../src/builder/commands.ts';
+import {FillersPanel} from '../../src/builder/FillersPanel.tsx';
+import {VocabularySets} from '../../src/builder/VocabularySets.tsx';
 import {PlannedGameEditor,PlannedGamePreview,PlannedGameContext} from '../../src/builder/PlannedGameExercise.tsx';
 import {emptyProgress,boards,studentMark} from '../../src/builder/plannedGame.ts';
 import {Bingo,newBingo} from '../../src/builder/Bingo.tsx';
@@ -1933,31 +1935,37 @@ try{
   check(exerciseLabel(created)==='Bingo'&&created.choiceMode==='game'&&created.game.kind==='bingo','game block not created');
   let edited=created;
   function GameEditorFixture(){const [block,setBlock]=useState(created);return React.createElement(PlannedGameEditor,{block,onChange:next=>{edited=next;setBlock(next);}});}
-  mount(React.createElement(GameEditorFixture));
-  check(!holder.querySelector('option[value=bingo]'),'redundant game selector');
   const words=['panther','honey','lion','clown','fur','animal','nuts','dance','ride'];
-  const manual=holder.querySelector('.pp-game-rows'),toggle=holder.querySelectorAll('.pp-game-word-toolbar .mb-tf-buttons button');
-  check(manual&&toggle[0].getAttribute('aria-pressed')==='true'&&!holder.querySelector('textarea'),'game manual input must be default');
-  const input=manual.querySelector('input');flushSync(()=>{Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(input,'panther');input.dispatchEvent(new Event('input',{bubbles:true}));});
-  check(edited.game.pairs[0][0]==='panther','manual word not saved');
-  flushSync(()=>manual.querySelector('.pp-game-add-word').click());check(edited.game.pairs.length===2,'add word failed');
-  flushSync(()=>toggle[1].click());const area=holder.querySelector('textarea');check(area.value.startsWith('panther'),'bulk edit did not include manual words');
-  flushSync(()=>{Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set.call(area,words.join('\n'));area.dispatchEvent(new Event('input',{bubbles:true}));});
-  flushSync(()=>toggle[0].click());check(holder.querySelectorAll('.pp-game-row input').length===9&&holder.querySelector('.pp-game-row input').value==='panther','bulk to manual sync failed');
-  flushSync(()=>holder.querySelector('.pp-game-add-word').click());
-  const last=holder.querySelectorAll('.pp-game-row:not(.pp-game-row-heading)');flushSync(()=>last[last.length-1].querySelector('button').click());
-  check(edited.game.pairs.length===9,'remove word failed');
-  check(edited.game.pairs.length===9&&!blockWarnings(edited).length,'game words not saved or still warns');
+  const source={id:'fixture',name:'Animal words',pairs:words.map(w=>[w,'',''])};
+  setProfiProfitSupabase({...liveSupabaseMock,auth:{getSession:async()=>({data:{session:{user:{id:'bingo-test'}}}})},
+   from:()=>({select:()=>({order:async()=>({data:[source]})})})});
+  mount(React.createElement(GameEditorFixture));
+  check(!holder.querySelector('option[value=bingo],.pp-game-rows,textarea,.vocab-sets'),'Bingo should only select saved sets');
+  const chooseSet=await waitFor(()=>holder.querySelector('.vocab-list-row input'),'missing vocabulary choice');
+  check(holder.querySelector('.vocab-list-row a').getAttribute('href')==='/materials?vocabulary=fixture','missing edit link');
+  flushSync(()=>chooseSet.click());
+  flushSync(()=>holder.querySelector('.vs-selection button').click());
+  check(edited.game.pairs.length===9&&!blockWarnings(edited).length&&edited.game.pairs[0].length===2,'Bingo snapshot missing');
   const mode=holder.querySelectorAll('.pp-game-settings select')[1];
   function setMode(v){flushSync(()=>{mode.value=v;mode.dispatchEvent(new Event('change',{bubbles:true}));});}
   setMode('pictures');
-  const picker=holder.querySelector('.pp-game-row .vocab-emoji'),trigger=picker.querySelector('button[aria-expanded]');
-  const before=picker.closest('.pp-game-row').getBoundingClientRect().height;
-  const nextRow=picker.closest('.pp-game-row').nextElementSibling, nextTop=nextRow.getBoundingClientRect().top;
+  check(holder.querySelector('.pp-game-validation'),'missing images must be reported');
+  setMode('words');
+  flushSync(()=>setLanguage('pl'));
+  check(holder.textContent.includes('Rozmiar planszy'),'game UI not localized');flushSync(()=>setLanguage('en'));
+  mount(React.createElement(VocabularySets,{library:true}));
+  const openSet=await waitFor(()=>holder.querySelector('.vocab-open'),'library not loaded');
+  flushSync(()=>openSet.click());
+  check(holder.querySelector('.ml-breadcrumbs [aria-current]').textContent===source.name,'set breadcrumb missing');
+  flushSync(()=>holder.querySelector('.ml-breadcrumbs button').click());
+  flushSync(()=>holder.querySelector('.vocab-open').click());
+  const picker=holder.querySelector('.vocab-pair .vocab-emoji'),trigger=picker.querySelector('button[aria-expanded]');
+  const before=picker.closest('.vocab-pair').getBoundingClientRect().height;
+  const nextRow=picker.closest('.vocab-pair').nextElementSibling, nextTop=nextRow.getBoundingClientRect().top;
   flushSync(()=>trigger.click());
   const popup=picker.querySelector('.pp-emoji-popover');
   check(popup&&getComputedStyle(popup).position==='fixed','emoji picker not floating');
-  check(Math.abs(picker.closest('.pp-game-row').getBoundingClientRect().height-before)<1&&Math.abs(nextRow.getBoundingClientRect().top-nextTop)<1,'emoji picker expanded rows');
+  check(Math.abs(picker.closest('.vocab-pair').getBoundingClientRect().height-before)<1&&Math.abs(nextRow.getBoundingClientRect().top-nextTop)<1,'emoji picker expanded rows');
   const emoji=picker.querySelector('button[aria-label="dog puppy"] span');
   check(emoji&&parseFloat(getComputedStyle(emoji).fontSize)>=28,'emoji glyphs too small');
   const search=picker.querySelector('input:not([maxlength])');
@@ -1967,21 +1975,20 @@ try{
   const url='https://example.invalid/icon.png?size=160&id=panther';
   const custom=picker.querySelector('input[maxlength="512"]');
   flushSync(()=>{Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(custom,url);custom.dispatchEvent(new Event('input',{bubbles:true}));});
-  check(edited.game.pairs[0][1]===url,'external image URL not stored');
+  check(picker.querySelector('input[maxlength="512"]')?.value===url,'external image URL not stored');
   const thumb=await waitFor(()=>picker.querySelector('img[src="'+url+'"], [role="alert"]'),'image preview missing');
   if(thumb.tagName==='IMG')flushSync(()=>thumb.dispatchEvent(new Event('error')));
-  flushSync(()=>mode.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true})));
-  check(trigger.getAttribute('aria-expanded')==='false'&&edited.game.pairs[0][1]===url,'outside click failed or discarded URL');
+  flushSync(()=>holder.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true})));
+  check(trigger.getAttribute('aria-expanded')==='false','outside click failed or discarded URL');
   flushSync(()=>trigger.click());
   check(picker.querySelector('input[maxlength="512"]').value===url,'URL lost after reopening');
   flushSync(()=>picker.querySelector('input[maxlength="512"]').dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true})));
   check(trigger.getAttribute('aria-expanded')==='false','Escape did not close picker');
   flushSync(()=>trigger.click());
   flushSync(()=>picker.querySelector('button[aria-label="dog puppy"]').click());
-  check(trigger.getAttribute('aria-expanded')==='false'&&edited.game.pairs[0][1]==='🐶','emoji selection failed');
-  setMode('words');
-  flushSync(()=>setLanguage('pl'));
-  check(holder.textContent.includes('Rozmiar planszy'),'game UI not localized');flushSync(()=>setLanguage('en'));
+  check(trigger.getAttribute('aria-expanded')==='false'&&trigger.textContent.includes('🐶'),'emoji selection failed');
+  check(edited.game.pairs[0][1]==='','library edits must not change Bingo');
+  setProfiProfitSupabase(liveSupabaseMock);
   const other={...edited,id:'another-game'},seed='fixture-game',initial=emptyProgress();
   let played={};
   function GamePlayFixture({student=false}){const [states,setStates]=useState(played);return React.createElement(PlannedGameContext.Provider,{value:{seed,live:true,student,readOnly:false,states,update:(id,next,turn)=>{played={...played,[id]:turn?studentMark(edited.game,seed+':'+id,played[id]||initial,turn):next};setStates(played);}}},React.createElement(PlannedGamePreview,{block:edited}),React.createElement(PlannedGamePreview,{block:other}));}
@@ -2136,10 +2143,7 @@ try{
   function ValidationFixture(){const [value,setValue]=useState(initial);return React.createElement(PlannedGameEditor,{block:value,onChange:setValue});}
   mount(React.createElement(ValidationFixture));
   check(holder.querySelector('.pp-game-validation')?.textContent.includes('Row 10 — honey: Duplicate word'),'duplicate word must identify exact entry');
-  check(holder.querySelectorAll('.pp-game-row input[aria-invalid="true"]').length===1,'duplicate field not marked');
-  const row=holder.querySelector('.pp-game-row[data-word-error="true"]');
-  flushSync(()=>row.querySelector('button').click());
-  check(!holder.querySelector('.pp-game-validation'),'validation error not cleared after correction');
+  check(holder.querySelector('.pp-game-word-toolbar a[href^="/materials?vocabulary"]')&&!holder.querySelector('.pp-game-row'),'invalid set must link to the library');
   mount(React.createElement('div'));
  }
  // Exercise dialog must work with the actual production shell stylesheet, not just component CSS.
@@ -2816,6 +2820,13 @@ try{
   mount(React.createElement(ExercisePreview,{key:'presence-preview-only',plan:plan(block),selected:block.id,scopeKey:'presence-preview-only',onBack:()=>{}}));
   check(!holder.querySelector('.mb-student-presence'),'presence shown in ordinary preview');
   setProfiProfitSupabase(liveSupabaseMock);
+ }
+ // In Materials, game selection needs room for its icon, name and chevron.
+ {
+  mount(React.createElement('div',{className:'ul-library'},React.createElement(FillersPanel,{library:true})));
+  const trigger=holder.querySelector('.ul-actions .mb-filler-picker');
+  check(trigger.querySelector('span').clientWidth>0&&trigger.scrollWidth<=trigger.offsetWidth,'game picker squeezed into an icon button');
+  mount(React.createElement('div'));
  }
  // Filler games must scroll in the same bounded card without changing notes height.
  if(innerWidth>700){

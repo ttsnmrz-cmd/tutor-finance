@@ -140,7 +140,10 @@ export function VocabularySets({onPlay,initialIds=[],library=false,scope,pickerO
  }
  const title=library?t('materials.vocabularySets'):t('game.sets');
  if(draft)return <section className="vocab-sets">
-  <strong>{title}</strong>
+  {library?<nav className="ml-breadcrumbs" aria-label={t('materials.breadcrumbs')}>
+   <button type="button" disabled={busy} onClick={close}>{title}</button>
+   <span><i aria-hidden="true">›</i> <span aria-current="page">{draft.name.trim()||t('puzzle.newSet')}</span></span>
+  </nav>:<strong>{title}</strong>}
   {storageWarning&&<p role="alert">{t('sets.storage')}</p>}
   <VocabularyFields set={draft} patch={p=>changeDraft({...draft,...p})} busy={busy} uploading={setBusy} report={setError}/>
   <div className="vocab-footer">
