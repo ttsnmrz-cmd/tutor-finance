@@ -1,0 +1,124 @@
+[
+  {
+    "id": "typed-sentences",
+    "number": "II",
+    "prompt": "Complete the sentences.",
+    "topicIds": [
+      "past"
+    ],
+    "sentences": [
+      {
+        "number": "II.a",
+        "prompt": "She ___ to class yesterday."
+      },
+      {
+        "number": "II.b",
+        "prompt": "He ___ his bag."
+      }
+    ],
+    "units": [
+      {
+        "id": "routes-word-1",
+        "number": "II.a",
+        "prompt": "She ___ to class yesterday.",
+        "kind": "text",
+        "key": {
+          "provenance": "teacher-verified",
+          "accepted": [
+            "walked"
+          ],
+          "caseSensitive": false,
+          "ignorePunctuation": false,
+          "ignoreDiacritics": false
+        }
+      },
+      {
+        "id": "routes-word-2",
+        "number": "II.b",
+        "prompt": "He ___ his bag.",
+        "kind": "text",
+        "key": {
+          "provenance": "teacher-verified",
+          "accepted": [
+            "packed"
+          ],
+          "caseSensitive": false,
+          "ignorePunctuation": false,
+          "ignoreDiacritics": false
+        }
+      }
+    ]
+  },
+  {
+    "id": "inline-options",
+    "number": "III",
+    "prompt": "Choose the correct option.",
+    "topicIds": [
+      "questions"
+    ],
+    "units": [
+      {
+        "id": "routes-choice",
+        "number": "III.a",
+        "prompt": "Where ___ you go?",
+        "kind": "inline-choice",
+        "options": [
+          {
+            "id": "past",
+            "label": "did"
+          },
+          {
+            "id": "present",
+            "label": "do"
+          }
+        ],
+        "key": {
+          "provenance": "teacher-verified",
+          "accepted": [
+            "past"
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "typed-passage",
+    "number": "IV",
+    "prompt": "Today she ___ home and he ___ his bike.",
+    "topicIds": [
+      "past"
+    ],
+    "units": [
+      {
+        "id": "routes-text-1",
+        "number": "IV.a",
+        "prompt": "First verb",
+        "kind": "text",
+        "key": {
+          "provenance": "teacher-verified",
+          "accepted": [
+            "walked"
+          ],
+          "caseSensitive": false,
+          "ignorePunctuation": false,
+          "ignoreDiacritics": false
+        }
+      },
+      {
+        "id": "routes-text-2",
+        "number": "IV.b",
+        "prompt": "Second verb",
+        "kind": "text",
+        "key": {
+          "provenance": "teacher-verified",
+          "accepted": [
+            "rode"
+          ],
+          "caseSensitive": false,
+          "ignorePunctuation": false,
+          "ignoreDiacritics": false
+        }
+      }
+    ]
+  }
+]

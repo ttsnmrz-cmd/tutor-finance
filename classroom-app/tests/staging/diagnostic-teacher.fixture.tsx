@@ -7,14 +7,15 @@ import {setLanguage,t} from '../../src/i18n';
 import {setProfiProfitSupabase} from '../../src/supabase';
 import example from '../fixtures/diagnostics/polish-context.json';
 import choiceExample from '../fixtures/diagnostics/english.json';
+import gapRoutes from '../fixtures/diagnostics/inline-gap-routes.json';
 import {parseDiagnostic} from '../../src/diagnostics/model';
 
-const choiceWithWriting={...choiceExample,test:{...choiceExample.test,exercises:choiceExample.test.exercises.map((exercise,index)=>
+const choiceWithWriting={...choiceExample,test:{...choiceExample.test,exercises:[...choiceExample.test.exercises.map((exercise,index)=>
  index?exercise:{...exercise,units:[...exercise.units,
   {id:'long-text',number:'1d',prompt:'Write a complete statement about a past event.',kind:'text',key:{provenance:'teacher-verified',accepted:['Detailed sample response']}},
   {id:'manual',number:'1e',prompt:'Explain a past experience in your own words.',kind:'manual'},
  ]}
-)}};
+),...gapRoutes]}};
 
 const host=document.querySelector<HTMLElement>('#root')!;
 const output=document.querySelector<HTMLOutputElement>('#result')!;
@@ -312,6 +313,45 @@ try{
   check(studentTrial.querySelectorAll('textarea.pp-tests-written-answer').length===2,'Long-answer controls stay multiline in Student Preview');
   studentTrial.querySelector<HTMLButtonElement>('.pp-tests-footer .pp-student-return')!.click();
   await until(()=>!studentTrial.isConnected);
+  // Keep the Murphy-like sentence group and inline options on their own numbered pages.
+  async function openTeacherExercise(number:string){
+    const navigation=host.querySelector('.pp-diagnostic-teacher-nav')!;
+    const step=Array.from(navigation.querySelectorAll('button')).find(node=>node.getAttribute('aria-label')===t('diagnostic.exercise')+' '+number);
+    check(step,'Exercise '+number+' is available');
+    step.click();
+    return await until(()=>{
+      const view=host.querySelector('.pp-diagnostic-teacher-preview .pp-diagnostic-exercise-view');
+      return view?.querySelector('legend')?.textContent?.trim()===t('diagnostic.exercise')+' '+number?view:null;
+    });
+  }
+  for(const theme of ['dark','light']){
+    document.documentElement.dataset.theme=theme;
+    surface.style.setProperty('--ink',theme==='dark'?'#f3eefb':'#1f242d');
+    surface.style.setProperty('--card-bg',theme==='dark'?'#1d1a27':'#ffffff');
+    const choices=await openTeacherExercise('III');
+    const options=Array.from(choices.querySelectorAll<HTMLButtonElement>('.mb-inline-answer-option'));
+    check(options.map(option=>option.textContent?.trim()).join('/')==='did/do','Exercise III renders inline options');
+    const target=options[0].getBoundingClientRect().height;
+    const targetStyle=getComputedStyle(options[0]);
+    const targetFont={fontSize:targetStyle.fontSize,fontFamily:targetStyle.fontFamily,fontWeight:targetStyle.fontWeight};
+    check(target===(innerWidth<=600?44:32),'Inline choice button height remains unchanged on the fixture');
+    for(const number of ['II','IV']){
+      const view=await openTeacherExercise(number);
+      const fields=Array.from(view.querySelectorAll<HTMLInputElement>('.pp-tests-inline-gaps input'));
+      check(fields.length===2&&fields.every(field=>!field.classList.contains('pp-tests-compact-gap')),'Measure the grouped or whole-exercise path, not the standalone path');
+      for(const field of fields){
+        const normal=field.getBoundingClientRect();
+        const text=getComputedStyle(field);
+        check(Math.abs(normal.height-target)<=1,`Exercise ${number} ${theme} ${innerWidth}px: input ${normal.height}px vs choice ${target}px`);
+        check(text.fontSize===targetFont.fontSize&&text.fontFamily===targetFont.fontFamily&&text.fontWeight===targetFont.fontWeight,'Grouped gap uses the inline-choice font');
+        const originalWidth=field.style.width;
+        field.focus();
+        const focused=field.getBoundingClientRect();
+        check(Math.abs(focused.height-target)<=1&&focused.width===normal.width&&field.style.width===originalWidth,'Focused gap keeps the same height and width');
+        field.blur();
+      }
+    }
+  }
   const crumbButton=(text:string)=>Array.from(crumbs()?.querySelectorAll('button')??[]).find(node=>node.textContent===text);
   check(crumbButton('Sample folder')&&crumbButton('Exam bank'),'The detail remembers its originating folder even with the tree collapsed');
   check(crumbButton(t('navigation.materials')),'The Materials ancestor is interactive');
