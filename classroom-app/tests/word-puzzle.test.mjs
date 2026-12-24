@@ -35,3 +35,20 @@ test('Custom cards keep the deck local and send only progress back',()=>{
  assert.equal(result.deck,deck);
  assert.equal(newPuzzle(1,false,deck).letters.length,2);
 });
+
+import {restorePuzzle} from '../src/builder/lessonPuzzle.ts';
+
+test('lesson cards restore submitted mistakes, entry order and corrected attempts without trusting the score',()=>{
+ const cards=[{word:'robot',image:'🤖',mask:'r_b_t',rebus:false,left:'',right:''}];
+ const base=newPuzzle(0,false,{id:'gifts',name:'Gifts',cards});
+ const attempt=restorePuzzle(base,JSON.stringify({letters:'xo',order:[1,0],checked:true,correct:true}));
+ assert.equal(attempt.checked,true);
+ assert.equal(solved(attempt),false);
+ const erased=enterLetter(attempt,1,'Backspace');
+ assert.equal(erased.letters,' o');
+ const corrected=enterLetter(erased,0,'o');
+ assert.equal(solved(corrected),false);
+ assert.equal(solved(restorePuzzle(base,JSON.stringify({...corrected,checked:true}))),true);
+ for(const raw of ['bad', '{"letters":"oo","order":[0,0]}','{"letters":"o","order":[0]}'])
+  assert.equal(restorePuzzle(base,raw),base);
+});

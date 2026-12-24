@@ -104,3 +104,6 @@ Section Overview's existing exercise cards also support whole-card drag and Alt+
 В Builder [InlineTitle](../../classroom-app/src/builder/InlineTitle.tsx) редактирует название урока и упражнения на месте. Enter или уход из поля оставляет правку в черновике. Escape восстанавливает значение на момент фокуса, сохраняя другие несохранённые изменения. Запись урока по-прежнему выполняет общая кнопка сохранения. В Preview заголовок статичен. На любой ширине под названием остаётся строка навигации и параметров урока. Переход по ссылке папки сохраняется. Клики по фону и тексту не скрывают инструменты, прежняя настройка сворачивания игнорируется.
 
 The Materials tree and content share the shell surface, blur, border and corner radius. Nested lessons show a path from Lessons to the current folder. Ancestors use the existing folder navigation and leave a collapsed tree collapsed.
+
+### Word Puzzle
+Builder exposes Word Puzzle as a typed gaps variant with an ordered `puzzle.cards` snapshot. PuzzleEditor copies a Fillers deck or edits individual cards. SVG input uses the gallery validator and stores a WebP thumbnail. See [the Lesson Exchange example](../ai-kit/word-puzzle.example.json) for the item keys, masks and rebus clues.

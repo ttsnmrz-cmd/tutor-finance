@@ -1,6 +1,7 @@
 import {sharedMessages} from '../i18n/shared-messages.generated.ts';
 type ExchangeLocale=keyof typeof sharedMessages;
 import {validHintIcon} from '../planning/hintIcon.ts';
+import {isLessonPuzzle,MAX_PUZZLE_CARDS,validPuzzleCard,withPuzzleCards} from '../builder/lessonPuzzle.ts';
 import {isGame,validConfig,gameConfig} from '../builder/plannedGame.ts';
 import {normalizeExchangeContent,inlineExchangeMarkdown} from './inlineMarkdown.ts';
 import {IMAGE_MIME_TYPES,MEDIA_MIME_TYPES,MAX_IMAGE_BYTES,MAX_AUDIO_BYTES,MAX_VIDEO_BYTES,MAX_BLOCK_MEDIA_FILES,MAX_GALLERY_IMAGES,MAX_PACKAGE_BYTES,MAX_PACKAGE_MEDIA_BYTES,PACKAGE_LIMIT_MESSAGE} from '../planning/assetLimits.ts';
@@ -40,6 +41,15 @@ function unique(rows:{id:string}[],path:string){
  if(rows.some(row=>!row.id.trim())||new Set(rows.map(row=>row.id)).size!==rows.length)throw Error(path+': IDs must be nonempty and unique');
 }
 const allowedValues={role:['presentation','practice','assessment'],scope:['lesson','homework','reserve']};
+function validPuzzle(block:Block){
+ if(!isLessonPuzzle(block)||!record(block.puzzle))return false;
+ const {cards}=block.puzzle;
+ if(!Array.isArray(cards)||!cards.length||cards.length>MAX_PUZZLE_CARDS||
+    cards.length!==block.items.length||!cards.every(validPuzzleCard))return false;
+ // Reject mismatched keys rather than silently changing the imported answer model.
+ const expected=withPuzzleCards(block,cards).items;
+ return block.items.every((item,i)=>item.prompt===''&&!item.options?.length&&item.expected===expected[i].expected);
+}
 function validateBlocks(rows:unknown[],locale:ExchangeLocale,kind:Exchange['kind']){
  const messages=sharedMessages[locale];
  for(const [index,row] of rows.entries()){
@@ -81,6 +91,7 @@ function validateBlocks(rows:unknown[],locale:ExchangeLocale,kind:Exchange['kind
    if(value.expected!==undefined&&typeof value.expected!=='string')throw Error(path+': expected answer text');
    if(value.options!==undefined&&(!Array.isArray(value.options)||value.options.some(option=>typeof option!=='string')))throw Error(path+': invalid answer options');
   }
+  if(block.puzzle!==undefined&&!validPuzzle(block as Block))throw Error(path+': '+messages['exchange.warning.puzzle']);
   for(const key of ['inlineChoiceId','columnWordId','letterWordId','sentenceId']){
    const ids=(block.items as Record<string,unknown>[]).map(item=>item[key]).filter((id):id is string=>typeof id==='string');
    if(new Set(ids).size!==ids.length)throw Error(path+': duplicate '+key);
@@ -216,6 +227,7 @@ export function blockWarnings(block:ExchangeBlock,locale:ExchangeLocale|boolean=
  const messages=sharedMessages[typeof locale==='boolean'?(locale?'ru':'en'):locale];
  const kind=builderType(block);
  const warnings=(repairLinkedMediaRequests(block).mediaRequests||[]).filter(request=>!attached?.(request)).map(request=>messages['exchange.warning.missingMedia'] + ': '+[request.name,...Object.values(request.source||{})].join(' · '));
+ if(isLessonPuzzle(block)&&!validPuzzle(block))warnings.push(messages['exchange.warning.puzzle']);
  if(isGame(block)&&!validConfig(gameConfig(block)))warnings.push(messages['exchange.warning.bingo']);
  if(kind==='matching'&&block.matchingPictures&&block.items.some(item=>{
   const entry=(item as typeof item&{editorFormatting?:Record<string,{plain:string;html:string}>}).editorFormatting?.expected;

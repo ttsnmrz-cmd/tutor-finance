@@ -1,3 +1,4 @@
+import {isLessonPuzzle,withPuzzleCards} from './lessonPuzzle';
 import {defaultGame,isGame} from './plannedGame';
 import {blankLetterWord} from './letterData';
 import {blankSentence} from './sentenceData';
@@ -21,8 +22,13 @@ export function hasUnconvertedPairs(block:Block){return block.type==='gaps'&&!is
 
 function convertBlockType(block:Block,type:BuilderExerciseType):Block{
  if(type===builderType(block))return block;
+ if(isLessonPuzzle(block)){
+  const {puzzle,choiceMode,...plain}=block;
+  block={...plain,type:'text',items:[]};
+ }
  if(type==='game')return {...block,type:'text',choiceMode:'game',game:defaultGame(),items:[]} as Block;
  if(isGame(block)){const {game,choiceMode,...plain}=block;block=plain;}
+ if(type==='word_puzzle')return withPuzzleCards(block,[]);
  if(isVocabularyList(block))block={...block,choiceMode:undefined} as Block;
  if(isImageGap(block)||isImageLabeling(block))block={...block,choiceMode:undefined} as Block;
  if(isGallery(block))block={...block,choiceMode:undefined} as Block;

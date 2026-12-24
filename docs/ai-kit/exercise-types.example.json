@@ -494,6 +494,36 @@
         "listenOnly": true,
         "lives": false
       }
+    },
+    {
+      "id": "scarf",
+      "title": "Rebus",
+      "type": "gaps",
+      "choiceMode": "typed",
+      "instructions": "",
+      "content": "",
+      "items": [
+        {
+          "prompt": "",
+          "expected": "scarf"
+        }
+      ],
+      "puzzle": {
+        "cards": [
+          {
+            "word": "scarf",
+            "mask": "s___f",
+            "image": "🚗",
+            "rebus": true,
+            "left": "s",
+            "right": "f"
+          }
+        ]
+      },
+      "objectives": [],
+      "role": "practice",
+      "scope": "lesson",
+      "minutes": 2
     }
   ]
 }

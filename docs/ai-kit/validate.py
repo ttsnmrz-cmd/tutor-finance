@@ -50,7 +50,7 @@ def check(data, purpose=None):
     for b in blocks:
         path=b['id']; mode=b.get('choiceMode'); typ=b['type']; items=b['items']; content=b['content']
         if (typ,mode) not in MODES:err(path,'unsupported generation type or mode')
-        if not b['title'].strip() or not content.strip():err(path,'missing title or content')
+        if not b['title'].strip() or (not content.strip() and 'puzzle' not in b):err(path,'missing title or content')
         if plan:
             if b['stage'] not in sm or not set(b['objectives'])<=oi:err(path,'unknown stage/objective')
         elif b['objectives']:err(path,'exercise package: objectives []')
@@ -78,7 +78,16 @@ def check(data, purpose=None):
             fc=b.get('editorFormatting',{}).get('content')
             if fc and TOKEN.findall(fc['html'])!=markers:err(path,'HTML marker mismatch')
         elif '⟦choice:' in content:err(path,'inline marker outside inline mode')
-        if typ=='gaps':
+        if 'puzzle' in b:
+            cards=b['puzzle']['cards']
+            if len(cards)!=len(items):err(path,'one item per puzzle card')
+            for i,(card,item) in enumerate(zip(cards,items)):
+                word,mask=card['word'],card['mask']
+                if len(mask)!=len(word) or '_' not in mask or any(m not in ('_',w) for w,m in zip(word,mask)):err(path,f'card {i+1}: invalid mask')
+                if card['rebus'] and not (card['left'] or card['right']):err(path,f'card {i+1}: missing rebus clue')
+                expected=word if card['rebus'] else ''.join(w for w,m in zip(word,mask) if m=='_')
+                if item.get('expected')!=expected or item['prompt'] or item.get('options'):err(path,f'card {i+1}: answer mismatch')
+        elif typ=='gaps':
             if len(re.findall(r'_{2,}',content))!=len(items) or any(m!='____' for m in re.findall(r'_{2,}',content)):err(path,'exactly one ____ per item')
             if any(not it.get('expected','').strip() or it.get('options') or it['prompt'] for it in items):err(path,'gap: empty prompt, nonempty expected, no options')
         for it in items:
