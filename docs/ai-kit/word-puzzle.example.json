@@ -1,0 +1,167 @@
+{
+  "format": "profiprofit-exchange",
+  "version": 1,
+  "kind": "lesson",
+  "plan": {
+    "schemaVersion": 1,
+    "readiness": "draft",
+    "title": "Новогодние подарки",
+    "cefr": "A1",
+    "age": "Children",
+    "duration": 8,
+    "framework": "Custom",
+    "grammar": "Articles\nSingular nouns",
+    "vocabulary": "New Year gifts\nToys",
+    "topicTags": [
+      "New Year",
+      "Gifts"
+    ],
+    "outcomes": "Name and spell seven gifts.",
+    "objectives": [
+      {
+        "id": "gifts",
+        "text": "Spell the names of gifts.",
+        "criterion": "Complete six words and solve one rebus."
+      }
+    ],
+    "stages": [
+      {
+        "id": "practice",
+        "name": "Controlled Practice",
+        "minutes": 8,
+        "purpose": "Practise spelling from pictures.",
+        "notes": "",
+        "homework": false,
+        "reflection": false
+      }
+    ],
+    "blocks": [
+      {
+        "id": "gifts",
+        "stage": "practice",
+        "title": "Новогодние подарки",
+        "type": "gaps",
+        "choiceMode": "typed",
+        "instructions": "",
+        "content": "",
+        "items": [
+          {
+            "prompt": "",
+            "expected": "oo"
+          },
+          {
+            "prompt": "",
+            "expected": "o"
+          },
+          {
+            "prompt": "",
+            "expected": "a"
+          },
+          {
+            "prompt": "",
+            "expected": "ie"
+          },
+          {
+            "prompt": "",
+            "expected": "ai"
+          },
+          {
+            "prompt": "",
+            "expected": "ie"
+          }
+        ],
+        "puzzle": {
+          "cards": [
+            {
+              "word": "robot",
+              "mask": "r_b_t",
+              "image": "🤖",
+              "rebus": false,
+              "left": "",
+              "right": ""
+            },
+            {
+              "word": "doll",
+              "mask": "d_ll",
+              "image": "🪆",
+              "rebus": false,
+              "left": "",
+              "right": ""
+            },
+            {
+              "word": "ball",
+              "mask": "b_ll",
+              "image": "⚽",
+              "rebus": false,
+              "left": "",
+              "right": ""
+            },
+            {
+              "word": "kite",
+              "mask": "k_t_",
+              "image": "🪁",
+              "rebus": false,
+              "left": "",
+              "right": ""
+            },
+            {
+              "word": "train",
+              "mask": "tr__n",
+              "image": "🚂",
+              "rebus": false,
+              "left": "",
+              "right": ""
+            },
+            {
+              "word": "bike",
+              "mask": "b_k_",
+              "image": "🚲",
+              "rebus": false,
+              "left": "",
+              "right": ""
+            }
+          ]
+        },
+        "objectives": [
+          "gifts"
+        ],
+        "role": "practice",
+        "scope": "lesson",
+        "minutes": 6
+      },
+      {
+        "id": "scarf",
+        "stage": "practice",
+        "title": "Rebus",
+        "type": "gaps",
+        "choiceMode": "typed",
+        "instructions": "",
+        "content": "",
+        "items": [
+          {
+            "prompt": "",
+            "expected": "scarf"
+          }
+        ],
+        "puzzle": {
+          "cards": [
+            {
+              "word": "scarf",
+              "mask": "s___f",
+              "image": "🚗",
+              "rebus": true,
+              "left": "s",
+              "right": "f"
+            }
+          ]
+        },
+        "objectives": [
+          "gifts"
+        ],
+        "role": "practice",
+        "scope": "lesson",
+        "minutes": 2
+      }
+    ]
+  }
+}

@@ -56,3 +56,11 @@ html[data-theme=dark] .wp-game{--wp-purple:#d8baff;--wp-blue:#89e2ef}
 .mb-fillers .wp-editor button.mb-filler-primary{background:#A66B00!important;color:white!important;border-color:#8C5900!important}
 .mb-fillers .wp-editor button.mb-filler-primary:hover:not(:disabled){background:#8C5900!important}
 .wp-game .wp-clue[data-custom=true]{font-size:clamp(18px,5.5cqi,40px);overflow-wrap:anywhere}
+.wp-game .wp-clue .wp-emoji{font-size:clamp(64px,min(32cqi,14dvh),120px);line-height:1.15}
+.mb-fillers.wp-lesson{padding:4px;max-width:100%;box-sizing:border-box}
+.mb-fillers.wp-lesson .wp-game .wp-actions button.mb-filler-primary{border-color:var(--wp-purple)!important;background:#512e86!important;color:white!important}
+.mb-fillers.wp-lesson .wp-game .wp-actions button:disabled{opacity:.55!important}
+.wp-lesson .wp-actions strong{color:var(--filler-ink)}
+.wp-lesson .wp-game .wp-word{gap:min(.5cqi,4px)}
+/* A short Classroom viewport must still expose the keyboard and Check. */
+:is(#teacher-app,#student-live-material) .mb-builder.mb-student-preview[data-lesson-inner-scroll="true"] .mb-student-card:has(.wp-lesson){overflow:auto!important}

@@ -1,6 +1,6 @@
 # Генерация ProfiProfit Exchange v1
 
-Начните с [AI Generation Kit](ai-kit/START-HERE.md). Используйте [методику](ai-kit/TEACHING-RULES.md), [17 типов и 19 вариантов](ai-kit/EXERCISE-REFERENCE.md), [строгую схему](ai-kit/exchange-v1.ai.schema.json) и [валидатор](ai-kit/validate.py). Эталоны и порядок сборки описаны в [README](ai-kit/README.md). Для генерации домашняя работа идёт отдельным пакетом. При чтении ранее созданных уроков действуют правила совместимости импортера.
+Начните с [AI Generation Kit](ai-kit/START-HERE.md). Используйте [методику](ai-kit/TEACHING-RULES.md), [18 типов и 20 вариантов](ai-kit/EXERCISE-REFERENCE.md), [строгую схему](ai-kit/exchange-v1.ai.schema.json) и [валидатор](ai-kit/validate.py). Эталоны и порядок сборки описаны в [README](ai-kit/README.md). Для генерации домашняя работа идёт отдельным пакетом. При чтении ранее созданных уроков действуют правила совместимости импортера.
 
 ## Импорт и экспорт в приложении
 

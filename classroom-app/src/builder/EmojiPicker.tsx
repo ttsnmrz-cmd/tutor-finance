@@ -16,7 +16,7 @@ function PictureThumbnail({src,size=32,reportError=false}:{src:string;size?:numb
 }
 const isImage=(v:string)=>isPicture(v.trim());
 const emojiGlyph=(v:string)=><span style={{fontSize:28,lineHeight:1.2,display:'inline-block'}}>{v}</span>;
-export function EmojiPicker({word,value,onChange}:{word:string;value:string;onChange:(value:string)=>void}){
+export function EmojiPicker({word,value,onChange,emojiOnly=false}:{emojiOnly?:boolean;word:string;value:string;onChange:(value:string)=>void}){
  const lang=useLanguage();
  const [open,setOpen]=useState(false),[search,setSearch]=useState(''),[category,setCategory]=useState('All'),[preview,setPreview]=useState(value.trim()),[limit,setLimit]=useState(120);
  const root=useRef<HTMLDivElement>(null),trigger=useRef<HTMLButtonElement>(null),panel=useRef<HTMLDivElement>(null);
@@ -63,7 +63,7 @@ export function EmojiPicker({word,value,onChange}:{word:string;value:string;onCh
    <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(48px,1fr))',gap:3,maxHeight:240,overflowY:'auto'}}>{shown.slice(0,limit).map((e,i)=><button type="button" key={i} title={e.keywords} aria-label={e.keywords} aria-pressed={value===e.emoji} style={buttonStyle} onClick={()=>choose(e.emoji)}>{emojiGlyph(e.emoji)}</button>)}</div>
    {shown.length>limit&&<button type="button" onClick={()=>setLimit(n=>n+120)}>{({en:'Show more',ru:'Показать ещё',pl:'Pokaż więcej'}[lang])} ({shown.length-limit})</button>}
    {!shown.length&&<small>{t('game.emojiNone')}</small>}
-   <input aria-label={t('game.emojiCustom')} placeholder={t('game.emojiCustom')} value={value} maxLength={512} onChange={e=>onChange(e.target.value)} onKeyDown={e=>{if(e.key==='Enter'){e.preventDefault();choose(value.trim());}}}/>
+   {!emojiOnly&&<input aria-label={t('game.emojiCustom')} placeholder={t('game.emojiCustom')} value={value} maxLength={512} onChange={e=>onChange(e.target.value)} onKeyDown={e=>{if(e.key==='Enter'){e.preventDefault();choose(value.trim());}}}/>}
    <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:8,flexWrap:'wrap'}}>{isImage(value)&&preview===value.trim()?<PictureThumbnail key={preview} src={preview} size={48} reportError/>:<span/>}<button type="button" onClick={()=>choose(value.trim())}>{t('common.done')}</button></div>
   </div>}
  </div>;

@@ -2,26 +2,11 @@ import {useId,useState,type ClipboardEvent} from 'react';
 import {t} from '../i18n';
 import {ImageUpload} from './GalleryExercise';
 import {EmojiPicker} from './EmojiPicker';
-import {validateLocalImage} from './galleryStorage';
+import {gameThumbnail,gameClipboardFile,gameImageTypes} from './gamePicture';
 import {levels,properties,bulkPairs,type VocabularySet,type Properties} from './vocabularyModel';
 
 import {audiences,GameSelect} from './GameFilters';
 import './vocabulary-fields.css';
-
-const imageTypes=['image/jpeg','image/webp','image/png'];
-// Keep a small raster thumbnail inside the owner-protected set, without public URLs.
-async function thumbnail(file:File){
- if(!imageTypes.includes(file.type))throw Error();
- const bitmap=await createImageBitmap(await validateLocalImage(file));
- try{
-  const c=document.createElement('canvas'),scale=Math.min(1,128/Math.max(bitmap.width,bitmap.height));
-  c.width=Math.max(1,Math.round(bitmap.width*scale));c.height=Math.max(1,Math.round(bitmap.height*scale));
-  c.getContext('2d')!.drawImage(bitmap,0,0,c.width,c.height);
-  const url=c.toDataURL('image/webp',.72);
-  if(!url.startsWith('data:image/webp;')||url.length>24000)throw Error();
-  return url;
- }finally{bitmap.close();}
-}
 
 export function VocabularyFields({set,patch,busy,uploading,report}:{
  set:VocabularySet;patch:(value:Partial<VocabularySet>)=>void;busy:boolean;uploading:(v:boolean)=>void;report:(message:string)=>void
@@ -40,12 +25,12 @@ export function VocabularyFields({set,patch,busy,uploading,report}:{
  }
  async function upload(file:File,index:number){
   uploading(true);report('');setImageError('');
-  try{change(index,1,await thumbnail(file));setImageRow(null);}
+  try{change(index,1,await gameThumbnail(file,true));setImageRow(null);}
   catch{(imageRow===null?report:setImageError)(t('sets.invalidImage'));}
   finally{uploading(false);}
  }
  function pasteImage(event:ClipboardEvent<HTMLDivElement>,index:number){
-  const image=Array.from(event.clipboardData.files).find(file=>file.type.startsWith('image/'));
+  const image=gameClipboardFile(event.clipboardData);
   if(!image||busy)return;
   event.preventDefault();
   event.stopPropagation();
@@ -99,7 +84,7 @@ export function VocabularyFields({set,patch,busy,uploading,report}:{
    </div>)}
    <div><button type="button" disabled={set.pairs.length>=100} onClick={()=>patch({pairs:[...set.pairs,['','','']]})}>+ {t('matching.addPair')}</button></div>
   </>}
-  {imageRow!==null&&<ImageUpload maxFiles={1} accept={imageTypes.join(',')} hint={t('sets.imageHint')}
+  {imageRow!==null&&<ImageUpload maxFiles={1} accept={gameImageTypes.join(',')} clipboardFile={gameClipboardFile} hint={t('sets.imageHint')}
    busy={busy} error={imageError} onClose={()=>setImageRow(null)} onFiles={files=>void upload(files[0],imageRow)}/>}
  </fieldset>;
 }

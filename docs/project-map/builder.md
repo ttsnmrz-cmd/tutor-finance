@@ -107,3 +107,5 @@ The Materials tree and content share the shell surface, blur, border and corner 
 
 ### Image Labelling · Spot the difference
 Enable the A/B toggle on Image Labelling for one composite image. The editor keeps existing zones and distractors while hiding authoring controls for graded labels. The numbered bank appended to labelDistractors supplies 100 placement slots for the existing Classroom protocol. Switching back removes those slots. No zones are required in this mode.
+### Word Puzzle
+Builder exposes Word Puzzle as a typed gaps variant with an ordered `puzzle.cards` snapshot. PuzzleEditor copies a Fillers deck or edits individual cards. SVG input uses the gallery validator and stores a WebP thumbnail. See [the Lesson Exchange example](../ai-kit/word-puzzle.example.json) for the item keys, masks and rebus clues.

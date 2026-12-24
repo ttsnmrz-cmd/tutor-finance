@@ -81,3 +81,5 @@ Teacher Classroom, Builder and Preview share the global ProfiProfit shell. Lesso
 
 ### Free marks on A/B pictures
 Image Labelling with `spotDifferences: true` uses the ordinary placements map, with a null zone and percentage coordinates from the rendered image. Display the placement index plus one. Removing a mark deletes only its key and stops click propagation. Use the next number after the highest visible mark, reusing holes only at the bank limit. There is no score or Check action. Both halves belong to one image.
+### Word Puzzle
+LessonPuzzlePreview renders the shared WordPuzzle component one card at a time. Each zero-based typed answer unit stores letters, entry order and Check state. Both roles derive feedback from the lesson snapshot. Author Preview caches attempts per workspace in session storage. Live lessons use the shared answer queue, independent of temporary Fillers rounds.
