@@ -173,14 +173,21 @@ test('student card keeps its header, navigation and homework columns stable', {s
             const {left,width,height}=box('.pp-homework-state');
             const date=box('.pp-homework-date');
             const aligned=Math.abs(date.y+date.height/2-box('.pp-homework-state').y-height/2)<1;
+            const button=node.querySelector('.pp-homework-row'),style=getComputedStyle(button);
+            const compact=box('.pp-homework-interval').width===0;
+            const spacing=style.paddingTop===(compact?'14px':'16px')&&style.paddingBottom===style.paddingTop&&
+              (compact||style.columnGap==='14px')&&button.offsetHeight>=58;
+            const semibold=getComputedStyle(node.querySelector('.pp-homework-title')).fontWeight==='600';
             const label=document.createRange();label.selectNodeContents(badge);
-            return {aligned:aligned&&label.getClientRects().length===1,filled:s.borderWidth==='0px'&&s.backgroundColor!=='rgba(0, 0, 0, 0)',left,width,height,date:box('.pp-homework-date').left,menu:box('[data-manage]').left,
+            return {spacing,semibold,aligned:aligned&&label.getClientRects().length===1,filled:s.borderWidth==='0px'&&s.backgroundColor!=='rgba(0, 0, 0, 0)',left,width,height,date:box('.pp-homework-date').left,menu:box('[data-manage]').left,
               centered:s.justifyContent==='center'&&s.alignItems==='center',
               fits:[node,...node.querySelectorAll('button,span,strong')].every(e=>e.scrollWidth<=e.clientWidth+1&&e.scrollHeight<=e.clientHeight+1)};
           }));
           assert.equal(rows.length,5);
+          assert.ok(new Set(rows.map(row=>row.width)).size>1);
           for(const row of rows){
-            assert.deepEqual(row,rows[0],JSON.stringify({width,row}));
+            assert.deepEqual(row,{...rows[0],width:row.width},JSON.stringify({width,row}));
+            assert.ok(row.spacing&&row.semibold);
             assert.ok(row.aligned&&row.filled&&row.fits&&row.centered,JSON.stringify({width,row}));
           }
         }
