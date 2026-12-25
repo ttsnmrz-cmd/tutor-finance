@@ -111,9 +111,36 @@ html[data-theme=dark] .native-page-heading h1{color:#f3eaf9}
 #tab-students .native-student-detail{grid-column:2;grid-row:1/span 2;min-width:0;min-height:520px;background:#fff;border:1px solid #e9e2ef;box-shadow:none}
 #tab-students .native-student-row{border:1px solid #eee7f3!important;background:#fff;transition:background .15s,border-color .15s}
 #tab-students .native-student-row.is-selected{background:#f1eafa;border-color:#b9a4d1!important}
-#tab-students .native-student-row>.flex{padding:12px!important}
-#tab-students .native-student-row .px-3.py-2{padding:6px 8px!important;font-size:12px}
+#tab-students #students-list>.native-student-row{margin-block:0 4px!important}
+#tab-students #students-list>.native-student-row:last-child{margin-bottom:0!important}
+#tab-students .native-student-row>.native-student-row-action{
+ display:flex;align-items:center;gap:8px;width:100%;min-height:38px;box-sizing:border-box;
+ padding:3px 8px;border:0;background:transparent;color:inherit;text-align:start;
+}
+#tab-students .native-student-row-action:focus-visible{outline-offset:-3px!important}
+#tab-students .native-student-row-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.2}
+#tab-students :is(.native-student-row-archive,.native-student-row-balance){flex:none;font-size:12px;line-height:18px;white-space:nowrap}
+#tab-students .native-student-row-balance{padding:3px 8px;border-radius:10px}
+@media (pointer:coarse){#tab-students .native-student-row>.native-student-row-action{min-height:44px}}
 .native-selected-heading{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:20px}
+#tab-students #native-student-detail{min-height:0}
+#native-student-detail .native-selected-heading{margin-bottom:10px}
+#native-student-detail .native-student-balance{display:flex;align-items:baseline;gap:6px;color:inherit;margin-top:3px}
+#native-student-detail .native-last-lesson-report{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:9px 12px;border:1px solid var(--border-color);border-radius:var(--pp-control-radius);margin-bottom:12px}
+#native-student-detail .native-last-lesson-report>div{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+#native-student-detail .native-last-lesson-report span{font-size:13px}
+#native-student-detail .native-payment-stats{grid-template-columns:repeat(2,minmax(0,200px));margin-bottom:12px}
+#native-student-detail .native-inline-payment{display:flex;align-items:flex-end;flex-wrap:wrap;gap:8px;margin:0 0 16px}
+#native-student-detail .native-inline-payment label{display:grid;gap:4px;flex:0 1 152px;min-width:120px;font-size:13px;font-weight:650}
+#native-student-detail .native-inline-payment input:not([type=hidden]){width:100%;min-height:38px;box-sizing:border-box;padding:6px 9px;border-radius:var(--pp-control-radius)}
+#native-student-detail .native-inline-payment button{min-height:38px}
+@media (max-width:480px){
+ #native-student-detail .native-selected-heading{flex-wrap:wrap}
+ #native-student-detail .native-student-identity{flex:1 1 185px;min-width:0}
+ #native-student-detail .native-inline-payment label{flex:1 1 125px}
+}
+#native-student-detail .native-quick-report{width:auto;height:auto;padding:6px 12px;min-height:38px;font-size:13px;font-weight:650}
+#native-student-detail .native-student-completed{font-size:13px;margin:0 0 8px}
 .native-selected-heading h2{font-size:25px;font-weight:750;color:#463656}
 .native-selected-heading p{font-size:12px;color:#8b7d96;margin-top:3px}
 .native-student-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin-bottom:22px}
@@ -161,6 +188,7 @@ html[data-theme=dark] .native-page-heading h1{color:#f3eaf9}
 #native-student-detail .native-detail-tabs{margin:12px 0 20px;gap:10px}
 #native-student-detail .native-detail-tabs button{flex:0 0 auto;padding:13px 17px}
 #native-student-detail .native-student-stats{margin:8px 0 24px}
+#native-student-detail .native-student-stats.native-payment-stats{margin-bottom:12px}
 .native-overview-section{margin:18px 0 25px}
 .native-section-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 12px}
 .native-section-heading h3{font-size:15px;font-weight:750;color:#3d3051}
@@ -170,8 +198,16 @@ html[data-theme=dark] .native-page-heading h1{color:#f3eaf9}
 .native-history-status{border-radius:18px;padding:5px 8px;justify-self:start}
 .native-history-empty{padding:25px;text-align:center;color:#95899d}
 .native-history-scroll{max-height:min(58vh,560px);overflow-y:auto;padding-right:5px}
-.native-lesson-filters{display:flex;gap:10px;margin-bottom:16px;flex-wrap:wrap}
-.native-lesson-filters select{min-width:145px;border:1px solid #e4d8ee;border-radius:12px;background:#fff;padding:10px 12px;color:#534162;font-size:13px}
+#native-student-detail .native-lesson-toolbar{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px}
+#native-student-detail .native-lesson-toolbar .native-student-completed{margin:0}
+.native-lesson-filter-wrap{position:relative;flex:none}
+#native-student-detail .native-lesson-filter-toggle{list-style:none;position:relative;cursor:pointer;color:var(--text-color);min-width:40px;min-height:40px}
+.native-lesson-filter-toggle::-webkit-details-marker{display:none}
+.native-lesson-filter-toggle:focus-visible{outline:2px solid var(--pp-control-focus-ring);outline-offset:2px}
+.native-lesson-filter-count{position:absolute;inset:auto -3px -3px auto;border-radius:12px;padding:0 4px;line-height:15px;min-width:15px;color:white;background:var(--primary-color);font-size:10px;font-weight:700}
+.native-lesson-filters{position:absolute;inset:calc(100% + 6px) 0 auto auto;z-index:25;display:grid;gap:8px;width:min(240px,calc(100vw - 48px));box-sizing:border-box;margin:0;padding:12px;border:1px solid var(--border-color);border-radius:var(--pp-control-radius);background:var(--card-bg);color:var(--text-color);box-shadow:0 8px 26px #0003}
+.native-lesson-filters label{display:grid;gap:4px;min-width:0;font-size:12px;font-weight:650}
+.native-lesson-filters select{width:100%;min-width:0;border:1px solid var(--border-color);border-radius:var(--pp-control-radius);background:var(--card-bg);padding:8px 10px;color:var(--text-color);font-size:13px}
 .native-notes-empty{border:1px dashed #dfd5e8;border-radius:14px;padding:30px 20px;text-align:center;color:#867b90}
 .native-notes-empty h3{font-weight:750;color:#463655;margin-bottom:8px}
 @media(max-width:650px){.native-history-row{grid-template-columns:1fr auto;gap:6px}.native-history-row>span:nth-child(2){display:none}.native-history-status{grid-column:1}.native-student-avatar{width:42px;height:42px}}
@@ -2711,6 +2747,29 @@ html[data-theme] dialog.pp-homework-review[open] .mb-builder.mb-student-preview 
 html[data-theme] dialog.pp-homework-review[open] .mb-student-card>.mb-preview-footer{flex:0 0 auto!important;position:static!important;margin-top:0!important}
 html[data-theme] dialog.pp-homework-review[open] .mb-student-card>.mb-preview-footer:has(.mb-preview-progress>button:nth-child(2)){display:grid!important;grid-template-columns:36px minmax(0,1fr) 36px!important;align-items:center!important}
 
+/* Teacher student lists use the same continuous surface and separators as Materials. */
+html[data-theme] #teacher-app #tab-students .native-divided-list:has(> :is(.native-student-row,.native-history-row,.pp-homework-list-row,.pp-student-lesson-row)){
+ border:1px solid var(--pp-shell-border,var(--border-color));border-radius:13px;
+ background:var(--card-bg);padding:0;gap:0;box-sizing:border-box;
+}
+html[data-theme] #teacher-app #tab-students .native-divided-list> :is(.native-student-row,.native-history-row,.pp-homework-list-row,.pp-student-lesson-row),
+html[data-theme] #teacher-app #tab-students .native-divided-list>.pp-homework-list-row>.pp-homework-row{
+ margin:0!important;border:0!important;border-radius:0!important;
+}
+html[data-theme] #teacher-app #tab-students .native-divided-list> :is(.native-student-row,.native-history-row,.pp-homework-list-row,.pp-student-lesson-row):not(:last-child){
+ border-bottom:1px solid var(--pp-shell-border,var(--border-color))!important;
+}
+html[data-theme] #teacher-app #tab-students .native-divided-list>.pp-homework-list-row{
+ gap:2px;padding-inline-end:7px;box-sizing:border-box;background:transparent;
+}
+html[data-theme] #teacher-app #tab-students .native-divided-list>.pp-homework-list-row>.pp-homework-row{background:transparent!important}
+html[data-theme] #teacher-app #tab-students .native-divided-list>.pp-homework-list-row>.pp-homework-row:focus-visible,
+html[data-theme] #teacher-app #tab-students .native-divided-list>button:focus-visible{outline-offset:-3px!important}
+#native-student-detail .native-history-more{
+ display:grid;place-items:center;flex:none;width:36px;height:36px;padding:0;
+ color:var(--text-color);background:transparent;border:0;border-radius:8px;
+}
+#native-student-detail .native-history-more:is(:hover,:focus-visible){background:var(--accent-soft)}
 /* Homework history: reserve space for date and status; long titles must never overlap them. */
 .pp-homework-list-row{display:flex;gap:8px;align-items:center;min-width:0;container:pp-homework-list-row / inline-size}
 #teacher-app #native-student-detail .native-history-row.pp-homework-row{display:grid!important;grid-template-columns:minmax(0,1fr) max-content minmax(0,112px)!important;gap:12px!important;align-items:center!important;text-align:left!important;flex:1 1 0;min-width:0!important;width:auto!important;padding:12px!important;box-sizing:border-box}

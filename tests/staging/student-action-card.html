@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Student card · quick actions</title>
+<link rel="stylesheet" href="../../legacy/css/style.css">
+<link rel="stylesheet" href="../../legacy/css/classroom-redesign.css">
+<link rel="stylesheet" href="../../legacy/css/design-system.css">
+<style>
+*{box-sizing:border-box}body{margin:0;padding:16px}.hidden{display:none!important}.flex{display:flex}.items-center{align-items:center}.justify-between{justify-content:space-between}
+.flex-1{flex:1}.min-w-0{min-width:0}.mb-2{margin-bottom:8px}.font-semibold{font-weight:600}.font-bold{font-weight:700}
+button{color:inherit;background:transparent;border:0;cursor:pointer}h1,h2,h3,p{margin:0}.native-student-detail{padding:16px}
+</style>
+<body>
+<div id="teacher-app"><main id="teacher-main">
+<section id="tab-students">
+<div class="native-page-heading"><div><h1>Students</h1><p>Synthetic preview</p></div><button type="button" class="native-add-button" onclick="document.documentElement.dataset.theme=document.documentElement.dataset.theme==='dark'?'light':'dark'">Switch theme</button></div>
+<div class="native-students-grid">
+<div class="app-card native-students-panel">
+<div class="native-student-list-tabs">
+<button id="native-tab-individual" onclick="switchNativeListTab('students')">Students</button>
+<button id="native-tab-groups" onclick="switchNativeListTab('groups')">Groups</button>
+</div>
+<div class="flex"><div class="student-sort-wrap"><h2>Students</h2><p>Выберите ученика. Все данные тестовые.</p></div></div>
+<div id="students-list"></div>
+<div class="native-groups-panel hidden"><div id="groups-list"></div></div>
+</div>
+<div id="native-student-detail" class="app-card native-student-detail"></div>
+</div>
+</section>
+</main></div>
+
+<script src="../../legacy/js/i18n.js"></script>
+<script src="../../legacy/js/payment-creation.js"></script>
+<script src="../../legacy/js/students.js"></script>
+<script src="../../legacy/js/native-live-notes.js"></script>
+<script>
+const groups=[{id:'sample-group',name:'Sample group'}], lessonMembers=[];
+const lessons=[
+ {id:'older',student_id:'1',date:'2026-12-19',time:'10:00',status:'conducted',price:40},
+ {id:'last',student_id:'1',date:'2026-12-21',time:'11:00',status:'conducted',price:40},
+ {id:'future',student_id:'1',date:'2026-12-28',time:'11:00',status:'scheduled',price:40}
+];
+const charge=new Set(['conducted']);
+const displayTime=t=>t,historyMaterialTitle=t=>t,historyDateLabel=d=>d;
+const statusClass={conducted:"bg-emerald-50",scheduled:"bg-slate-50"},statusLabels={conducted:"Completed",scheduled:"Scheduled"};
+const getTeacherTimezone=()=>"UTC",dateTimePartsInTimezone=date=>({date:date.toISOString().slice(0,10),time:date.toISOString().slice(11,16)});
+const lessonEndTimestamp=l=>Date.parse(l.date+'T'+l.time+':00Z');
+const headers={}, calls=[];
+window.previewHomeworkCalls=calls;
+const plan={stages:[{id:'hw',name:'Homework',homework:true}],blocks:[{id:'sample',stage:'hw',title:'Review these phrases',type:'text'}],title:'Speaking practice'};
+const homeworkRows=[{id:'demo-hw-1',title:'Practise your introduction',status:'submitted',assigned_at:'2026-12-22',material_plan_id:'plan',section_id:'hw',material_snapshot:plan,instructions:''},{id:'demo-hw-2',title:'Review travel phrases',status:'assigned',assigned_at:'2026-12-21',material_plan_id:'plan',section_id:'hw',material_snapshot:plan,instructions:''}];
+const previewPaymentCalls=[], previewPaymentIds=new Map();
+window.previewPaymentCalls=previewPaymentCalls;
+async function db(path,opts){
+ if(path==='/rpc/create_payment_once'){
+  const op=JSON.parse(opts.body);
+  if(!previewPaymentIds.has(op.p_operation_id)){
+   previewPaymentCalls.push(op);
+   payments.push({student_id:op.p_student_id,date:op.p_date,amount:op.p_amount});
+   previewPaymentIds.set(op.p_operation_id,{id:'demo-payment-'+payments.length,student_id:op.p_student_id});
+  }
+  return previewPaymentIds.get(op.p_operation_id);
+ }
+ if(path.startsWith('/homework_assignments?')&&!path.includes('&id=')){
+  const studentId=new URLSearchParams(path.split('?')[1]).get('student_id');
+  calls.push(studentId);
+  return studentId==='eq.1'?homeworkRows:[];
+ }
+ throw Error('This preview does not contact the server');
+}
+const supabaseClient={
+ auth:{getUser:async()=>({data:{user:{id:'demo-teacher'}}}),getSession:async()=>({data:{session:{user:{id:'demo-teacher'},access_token:'preview-only'}}})},
+ functions:{invoke:async()=>({})},
+ from(table){
+  let ids=[];
+  const q={select(){return q},eq(){return q},order(){return q},in(_key,values){ids=values;return q;},then(resolve){
+   const data=table==='teaching_lesson_plans'?[{id:'plan',body:plan}]:
+    table==='calendar_live_notes'?ids.filter(id=>['last','older'].includes(id)).map(id=>({lesson_id:id,plain:'Sample lesson notes',title:id==='last'?'Latest notes':'Earlier notes'})):[];
+   resolve({data});
+  }};
+  return q;
+ }
+};
+let previewLocked=false;
+Object.defineProperty(navigator,'locks',{configurable:true,value:{async request(_name,_opts,fn){if(previewLocked)return fn(null);previewLocked=true;try{return await fn({});}finally{previewLocked=false;}}}});
+async function loadData(){}
+function showError(error){demoDialog('Preview error',error.message);}
+function demoDialog(title,text){const d=document.createElement('dialog');d.className='app-card';const h=document.createElement('h2');h.textContent=title;const status=document.createElement('p');status.textContent=text;const close=document.createElement('button');close.type='button';close.textContent='Close';close.onclick=()=>d.close();d.append(h,status,close);document.body.append(d);d.addEventListener('close',()=>d.remove(),{once:true});d.showModal()}
+function openLessonFeedback(lessonId,studentId){demoDialog('Lesson report',lessons.find(x=>x.id===lessonId&&x.student_id===studentId)?.date||'');}
+
+const students=Array.from({length:10},(_,i)=>({id:String(i+1),name:i===7?'Student 8 with a particularly long display name':'Student '+(i+1),price:40,group_id:i%2===0?'sample-group':null}));
+const payments=[{student_id:'1',date:'2026-12-19',amount:40}];
+const esc=v=>String(v??'').replace(/[<>&"']/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;',"'":'&#39;'})[c]),money=v=>v+' BYN',localISO=d=>d.toISOString().slice(0,10),homeworkText=en=>en;
+openNativeHomeworkReview=(studentId,homeworkId)=>demoDialog('Homework review',(homeworkRows.find(r=>r.id===homeworkId)?.title||'')+' · '+studentId);
+if(new URLSearchParams(location.search).has('hidden'))document.getElementById('tab-students').classList.add('hidden');
+window.openPreviewStudents=()=>{document.getElementById('tab-students').classList.remove('hidden');loadVisibleNativeStudentHomework()};
+window.setLanguage('ru');
+localStorage.removeItem('pp-payment-operation:v2:demo-teacher');
+nativeSelectedStudentId="1";
+renderStudents();
+</script>
+</body></html>
