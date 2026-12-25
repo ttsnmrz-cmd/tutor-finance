@@ -1,3 +1,4 @@
+import { cabinetButtons } from "../_shared/telegramButtons.mjs";
 // Supabase Edge Function: notify-lesson-change
 // Sends schedule-change notifications only after an authenticated teacher explicitly confirms.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
@@ -28,11 +29,11 @@ function jsonResponse(body: unknown, status = 200) {
   });
 }
 
-async function send(chatId: string | number, text: string) {
+async function send(chatId: string | number, text: string, buttons: object = {}) {
   const response = await fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ chat_id: chatId, text, disable_web_page_preview: true })
+    body: JSON.stringify({ chat_id: chatId, text, ...buttons, disable_web_page_preview: true })
   });
   const result = await response.json().catch(() => ({}));
   if (!response.ok || !result.ok) throw new Error("Telegram sendMessage failed");
@@ -87,7 +88,7 @@ Deno.serve(async (req) => {
     const studentIds = [...lessonsByStudent.keys()];
     if (!studentIds.length) return jsonResponse({ ok: true, results: invalid });
     const { data: students, error } = await db.from("students")
-      .select("id,name,telegram_chat_id,telegram_notify_changes")
+      .select("id,name,native_language,telegram_chat_id,telegram_notify_changes")
       .eq("teacher_id", user.id).in("id", studentIds);
     if (error) {
       console.error("Deleted-series students lookup failed", error);
@@ -121,9 +122,8 @@ Deno.serve(async (req) => {
       const scheduleEn = `${enDays.join("/")}${timeEn}`;
       const scheduleRu = `${ruDays.join("/")}${timeRu}`;
       const message = `Hello, ${student.name || "there"}! ${dates.length} lessons have been removed from your schedule: ${scheduleEn}, ${enDate(first.date)}–${enDate(last.date)}.\n\nЗдравствуйте, ${student.name || ""}! Из вашего расписания удалено занятий: ${dates.length}. ${scheduleRu}, ${ruDate(first.date)}–${ruDate(last.date)}.`;
-      const cabinet = `https://profiprofit.com/?student=${student.id}`;
       try {
-        await send(student.telegram_chat_id, `${message}\n\nPersonal account / Личный кабинет: ${cabinet}`);
+        await send(student.telegram_chat_id, message, cabinetButtons(student.native_language, student.id));
         results.push({ student_id: studentId, sent: 1, failed: 0, skipped_count: 0, recipients: 1, lessons: dates.length });
       } catch (e) {
         console.error("Consolidated deletion notification failed", studentId, e);
@@ -146,7 +146,7 @@ Deno.serve(async (req) => {
         results.push({ lesson_id: item.id, sent: 0, failed: 0, skipped_count: 1, skipped: "invalid_deleted_snapshot" });
         continue;
       }
-      const { data, error } = await db.from("students").select("id,name,telegram_chat_id,telegram_notify_changes")
+      const { data, error } = await db.from("students").select("id,name,native_language,telegram_chat_id,telegram_notify_changes")
         .eq("teacher_id", user.id).in("id", item.student_ids);
       if (error) {
         console.error("Deleted-lesson students lookup failed", item.id, error);
@@ -183,7 +183,7 @@ Deno.serve(async (req) => {
           results.push({ lesson_id: item.id, sent: 0, failed: 0, skipped_count: 1, skipped: "no_lesson_members" });
           continue;
         }
-        const { data: students, error: studentsError } = await db.from("students").select("id,name,telegram_chat_id,telegram_notify_changes")
+        const { data: students, error: studentsError } = await db.from("students").select("id,name,native_language,telegram_chat_id,telegram_notify_changes")
           .eq("teacher_id", user.id).in("id", memberIds);
         if (studentsError) {
           console.error("Group students lookup failed", lesson.id, studentsError);
@@ -192,7 +192,7 @@ Deno.serve(async (req) => {
         }
         recipients = students || [];
       } else if (lesson.student_id) {
-        const { data: students, error: studentsError } = await db.from("students").select("id,name,telegram_chat_id,telegram_notify_changes")
+        const { data: students, error: studentsError } = await db.from("students").select("id,name,native_language,telegram_chat_id,telegram_notify_changes")
           .eq("teacher_id", user.id).eq("id", lesson.student_id);
         if (studentsError) {
           console.error("Student lookup failed", lesson.id, studentsError);
@@ -228,7 +228,6 @@ Deno.serve(async (req) => {
     let skipped_count = 0;
     for (const student of recipients) {
       if (!student.telegram_chat_id || student.telegram_notify_changes === false) { skipped_count++; continue; }
-      const cabinet = `https://profiprofit.com/?student=${student.id}`;
       let studentMessage = message;
       if (event === "cancelled") {
         const charged = lesson.group_id
@@ -239,7 +238,7 @@ Deno.serve(async (req) => {
         studentMessage = `Hello!\nYour lesson scheduled for ${dateTime} has been cancelled. ${paymentEn}\n\nЗдравствуйте!\nЗанятие, запланированное на ${dateTime}, отменено. ${paymentRu}`;
       }
       try {
-        await send(student.telegram_chat_id, `${studentMessage}\n\nPersonal account / Личный кабинет: ${cabinet}`);
+        await send(student.telegram_chat_id, studentMessage, cabinetButtons(student.native_language, student.id));
         sent++;
       } catch (e) {
         failed++;

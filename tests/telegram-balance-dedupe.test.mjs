@@ -1,10 +1,11 @@
+import { cabinetButtons, teacherLanguages } from '../legacy/supabase/functions/_shared/telegramButtons.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { stripTypeScriptTypes } from 'node:module';
 
 const source = readFileSync(new URL('../legacy/supabase/functions/notify-student-balance/index.ts', import.meta.url), 'utf8');
-const code = stripTypeScriptTypes(source.replace(/^import .*?;\s*$/m, ''));
+const code = stripTypeScriptTypes(source.replace(/^import .*?;\s*$/gm, ''));
 const date = new Date(Date.now() - 2*86400000).toISOString().slice(0,10);
 const lesson = (id, student_id='s1', group_id=null) => ({id,student_id,group_id,date,time:'11:00',timezone:'UTC',duration:60,status:'conducted',teacher_id:'t1',price:40});
 const event = (lesson_id,student_id='s1') => ({lesson_id,student_id});
@@ -12,7 +13,7 @@ const keys = {telegram_balance_processed_events:['lesson_id','student_id'],teleg
 function fixture({lessons=[lesson(1)],processed=[],members=[],race=false,failLookup=false,failSend=false,failClaim=false,failStateRead=false,queue=false,ambiguousStudent=false,knownTeacher=false}={}) {
   const tables = {
     lessons, lesson_members:members, students:['s1','s2'].map(id=>({id,name:id,price:40,teacher_id:'t1',telegram_chat_id:id,telegram_notify_balance:true})),
-    profiles:[{id:'t1',telegram_chat_id:'teacher'}],payments:[],
+    teacher_appearance:[{teacher_id:"t1",language:"pl"}],profiles:[{id:'t1',telegram_chat_id:'teacher'}],payments:[],
     telegram_balance_processed_events:processed,telegram_student_balance_state:[],telegram_balance_notifications:[],
   };
   const calls=[], sends=[]; let handler,seq=0;
@@ -91,8 +92,12 @@ function fixture({lessons=[lesson(1)],processed=[],members=[],race=false,failLoo
   }
   const db={from:table=>new Query(table),rpc};
   const env={TELEGRAM_BOT_TOKEN:'test',SUPABASE_URL:'https://invalid.test',SUPABASE_SERVICE_ROLE_KEY:'test',LESSON_REMINDERS_CRON_SECRET:'test',ENABLE_TELEGRAM_LESSON_REMINDERS:'true',BALANCE_QUEUE_ENABLED:String(queue)};
-  new Function('Deno','createClient','fetch',code)({env:{get:k=>env[k]},serve:fn=>handler=fn},()=>db,async(_,options)=>{
-    const chat=JSON.parse(options.body).chat_id;
+  new Function('cabinetButtons','teacherLanguages','Deno','createClient','fetch',code)(cabinetButtons,teacherLanguages,{env:{get:k=>env[k]},serve:fn=>handler=fn},()=>db,async(_,options)=>{
+    const {chat_id:chat,text,reply_markup}=JSON.parse(options.body);
+    assert.doesNotMatch(text,/https?:/);
+    assert.equal(reply_markup.inline_keyboard.length,1);
+    assert.match(reply_markup.inline_keyboard[0][0].url,/^https:\/\/profiprofit\.com\/\?student=s[12]$/);
+    assert.equal(reply_markup.inline_keyboard[0][0].text,chat==='teacher'?'Otwórz panel ucznia':'Открыть кабинет');
     if(ambiguousStudent&&chat==='s1'){sends.push(chat);throw new Error('Telegram response lost');}
     if(knownTeacher&&chat==='teacher'){knownTeacher=false;return Response.json({ok:false,error_code:429},{status:429});}
     if(sendError&&chat==='teacher'){sendError=false;return new Response(JSON.stringify({ok:false}),{status:500});}

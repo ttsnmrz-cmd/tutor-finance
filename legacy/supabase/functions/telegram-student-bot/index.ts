@@ -1,3 +1,4 @@
+import { cabinetButtons } from "../_shared/telegramButtons.mjs";
 // Supabase Edge Function: telegram-student-bot
 // Required secrets: TELEGRAM_BOT_TOKEN, TELEGRAM_WEBHOOK_SECRET,
 // SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY (provided by Supabase runtime).
@@ -10,7 +11,7 @@ const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
 
 const headers = { "Content-Type": "application/json" };
 
-async function sendMessage(chatId: number, text: string): Promise<number> {
+async function sendMessage(chatId: number, text: string, buttons: object = {}): Promise<number> {
   if (!botToken) throw new Error("Missing TELEGRAM_BOT_TOKEN");
   const response = await fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {
     method: "POST",
@@ -18,6 +19,7 @@ async function sendMessage(chatId: number, text: string): Promise<number> {
     body: JSON.stringify({
       chat_id: chatId,
       text,
+      ...buttons,
       parse_mode: "HTML",
       disable_web_page_preview: true,
     }),
@@ -148,7 +150,7 @@ Deno.serve(async (req) => {
 
   const { data: student, error } = await db
     .from("students")
-    .select("id,name,telegram_chat_id")
+    .select("id,name,native_language,telegram_chat_id")
     .eq("telegram_link_token", payload)
     .maybeSingle();
 
@@ -181,6 +183,7 @@ Deno.serve(async (req) => {
   }
 
   await sendMessage(chatId, welcome);
-  await sendMessage(chatId, `Hi, __NAME__! ✅ Your Telegram account is now connected to ProfiProfit.\n\nYou'll receive lesson reminders, schedule updates, and payment notifications based on your notification settings.\n\nYour personal account: <a href="https://profiprofit.com/?student=__ID__">Open your ProfiProfit account</a>\n\n———\n\nПривет, __NAME__! ✅ Ваш Telegram теперь подключён к ProfiProfit.\n\nВы будете получать напоминания о занятиях, уведомления об изменениях расписания и пополнении баланса — в соответствии с выбранными настройками.\n\nЛичный кабинет: <a href="https://profiprofit.com/?student=__ID__">Открыть личный кабинет ProfiProfit</a>`.replaceAll("__NAME__", student.name).replaceAll("__ID__", String(student.id)));
+  await sendMessage(chatId, `Hi, __NAME__! ✅ Your Telegram account is now connected to ProfiProfit.\n\nYou'll receive lesson reminders, schedule updates, and payment notifications based on your notification settings.\n\n———\n\nПривет, __NAME__! ✅ Ваш Telegram теперь подключён к ProfiProfit.\n\nВы будете получать напоминания о занятиях, уведомления об изменениях расписания и пополнении баланса — в соответствии с выбранными настройками.`.replaceAll("__NAME__", student.name),
+    cabinetButtons(student.native_language || message.from?.language_code?.split("-")[0], student.id));
   return new Response("ok");
 });

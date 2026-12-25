@@ -4,10 +4,21 @@ import {deliver,message} from '../legacy/supabase/functions/notify-homework/mess
 
 const row={name:'Alex',title:'My evening',status:'submitted',web_origin:'https://example.test',student:'s',assignment:'h',chat:'1'};
 for(const [lang,start,submit] of [['ru','Начато','сдано'],['en','started','submitted'],['pl','Rozpoczęto','oddana']]){
-  test('Teacher message '+lang,()=>{
+  test('Teacher message '+lang,async()=>{
     const text=message({...row,lang});
     assert.ok(text.includes(submit));
-    assert.ok(text.endsWith('Alex\nMy evening\nhttps://example.test/?hwReview=s.h'));
+    const actions={ru:['Открыть домашку','Проверить домашку'],en:['Open homework','Review homework'],pl:['Otwórz pracę domową','Sprawdź pracę domową']};
+    for(const [i,status] of ['in_progress','submitted'].entries()){
+      let payload;
+      await deliver('test',{...row,lang,status,portal_token:'private'},async(_,req)=>{
+        payload=JSON.parse(req.body);
+        return Response.json({ok:true});
+      });
+      assert.equal(payload.chat_id,row.chat);
+      assert.doesNotMatch(payload.text,/https?:|private/);
+      assert.deepEqual(payload.reply_markup.inline_keyboard,[[{text:actions[lang][i],url:'https://example.test/?hwReview=s.h'}]]);
+    }
+    assert.ok(text.endsWith('Alex\nMy evening'));
     assert.ok(message({...row,lang,status:'in_progress'}).includes(start));
   });
 }
@@ -52,7 +63,7 @@ test('student assignment button reuses existing personal Student Link without ex
   assert.equal(msg.disable_web_page_preview,true);
   assert.deepEqual(msg.reply_markup.inline_keyboard,[[{text:'Открыть кабинет',url:'https://example.test/?token='+token}]]);
   assert.ok(!msg.text.includes(token));
-  for(const r of [{...base,status:'submitted'},{...base,status:'assigned',portal_token:null},
+  for(const r of [{...base,status:'submitted',assignment:null},{...base,status:'assigned',portal_token:null},
     {...base,status:'assigned',portal_token:'invalid'},{...base,status:'assigned',web_origin:'https://example.test/path'}]){
     assert.equal((await get(r)).reply_markup,undefined);
     assert.ok(!(await get(r)).text.includes(token));

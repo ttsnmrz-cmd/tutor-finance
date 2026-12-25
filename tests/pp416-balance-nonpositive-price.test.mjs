@@ -1,9 +1,10 @@
+import { cabinetButtons, teacherLanguages } from '../legacy/supabase/functions/_shared/telegramButtons.mjs';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { stripTypeScriptTypes } from 'node:module';
 import { test } from 'node:test';
 
-const source=readFileSync(new URL('../legacy/supabase/functions/notify-student-balance/index.ts',import.meta.url),'utf8').replace(/\r\n/g,'\n').replace(/^import .*;\n/m,'');
+const source=readFileSync(new URL('../legacy/supabase/functions/notify-student-balance/index.ts',import.meta.url),'utf8').replace(/\r\n/g,'\n').replace(/^import .*;\n/gm,'');
 const prior=source.replace(/        \/\/ An explicit nonpositive lesson or member price[^\n]*\n[^\n]*\n[^\n]*\n\n/,'');
 assert.notEqual(source,prior);
 const start=new Date('2026-12-10T12:00Z').valueOf();
@@ -43,7 +44,7 @@ async function run(code,lessons,members=[],processed=[]){
     return q;
   }};
   const deno={env:{get:k=>k.startsWith('ENABLE')?'false':'fixture'},serve:fn=>{handler=fn;}};
-  new Function('Deno','createClient','fetch','Date',stripTypeScriptTypes(code))(deno,()=>db,()=>{throw Error('Network disabled');},FrozenDate);
+  new Function('cabinetButtons','teacherLanguages','Deno','createClient','fetch','Date',stripTypeScriptTypes(code))(cabinetButtons,teacherLanguages,deno,()=>db,()=>{throw Error('Network disabled');},FrozenDate);
   const response=await handler(new Request('https://isolated.invalid',{method:'POST',headers:{'x-cron-secret':'fixture'}}));
   assert.equal(response.status,200);
   return {body:await response.json(),reads,claims};
