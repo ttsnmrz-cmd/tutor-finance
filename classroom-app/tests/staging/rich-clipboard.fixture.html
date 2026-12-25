@@ -60,6 +60,23 @@ try{
  paste(host.querySelector('.mb-rich-input'),'<p><em>Rich clipboard wins</em></p>','**different plain fallback**');
  check(saved.html.includes('<em>Rich clipboard wins</em>')&&!saved.value.includes('different plain fallback'),'rich clipboard precedence changed');
  paste(host.querySelector('.mb-rich-input'),'','**again**');check(saved.html.includes('<strong>again</strong>'),'literal shortcut affected next paste');
+ // Text / Reading opts in to native spoilers without replacing the HTML with plain Markdown.
+ const aiList='<p><strong>Read</strong></p><ol>'+['one','<strong>two</strong>','a <em>third</em>','four','five'].map(a=>'<li>Question ||'+a+'||</li>').join('')+'</ol>';
+ check(!clipboardMarkup(aiList).includes('data-spoiler'),'other fields must not interpret HTML pipes');
+ flushSync(()=>root.render(React.createElement(RichTextField,{key:'reading-ai',readingPaste:true,label:'Reading',value:'',onChange:(value,html)=>saved={value,html}})));
+ paste(host.querySelector('.mb-rich-input'),aiList,'plain fallback');
+ const readingSaved=JSON.parse(JSON.stringify(saved));
+ flushSync(()=>root.render(React.createElement(FormattedText,{text:readingSaved.value,html:readingSaved.html})));
+ const answers=Array.from(host.querySelectorAll('ol li button.mb-text-spoiler'));
+ check(answers.length===5&&answers.every(b=>b.getAttribute('aria-pressed')==='false')&&answers[1].querySelector('strong')&&answers[2].querySelector('em'),'Reading list or inline formatting lost');
+ flushSync(()=>answers[2].click());
+ check(answers.map(b=>b.getAttribute('aria-pressed')).join()==='false,false,true,false,false','answers must open independently');
+ const protectedPaste=document.createElement('div');
+ protectedPaste.innerHTML=clipboardMarkup('<p>|single| ||open</p><p>end||</p><pre>||pre||</pre><code>||code||</code><a href="https://example.org/">||link||</a><span data-spoiler="true" onclick="bad()">||native||</span><table><tr><td>||cell||</td><td>||a</td><td>b||</td></tr></table><p>||first|| and ||second||</p>',true);
+ check(protectedPaste.querySelectorAll('[data-spoiler]').length===4&&protectedPaste.querySelector('td [data-spoiler]')?.textContent==='cell'&&!protectedPaste.querySelector('[onclick],pre [data-spoiler],code [data-spoiler],a [data-spoiler],[data-spoiler] [data-spoiler]'),'protected content or table boundaries changed');
+ flushSync(()=>root.render(React.createElement(RichTextField,{key:'reading-literal',readingPaste:true,label:'Reading',value:'',onChange:(value,html)=>saved={value,html}})));
+ paste(host.querySelector('.mb-rich-input'),aiList,'||literal||',true);
+ check(saved.value==='||literal||'&&!saved.html.includes('data-spoiler'),'literal paste must bypass rich spoilers');
  // The actual Tx toolbar must clear selected spoiler styling and an empty
  // orphan left on its own line without touching unselected answers.
  const spoilerCase='<p><span data-spoiler="true">Keep <strong>this</strong> hidden</span></p><p><span data-spoiler="true"><br></span></p><p><span data-spoiler="true">Other answer</span></p>';
