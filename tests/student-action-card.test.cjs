@@ -34,7 +34,8 @@ test('student card starts with Homework and exposes payment and latest conducted
       const more=detail.locator('[data-manage="demo-hw-1"]');
       const manageInside=await more.evaluate(b=>{
         const row=b.closest('.pp-homework-list-row').getBoundingClientRect(), br=b.getBoundingClientRect();
-        return br.left>=row.left&&br.right<=row.right&&Math.abs((br.top+br.bottom-row.top-row.bottom)/2)<1;
+        const badge=b.closest('.pp-homework-list-row').querySelector('.pp-homework-state').getBoundingClientRect();
+        return br.left>=row.left&&br.right<=row.right&&Math.abs((br.top+br.bottom-badge.top-badge.bottom)/2)<1;
       });
       assert.equal(manageInside,true);
       assert.match(await more.getAttribute('aria-label'),/Practise your introduction/);
@@ -130,7 +131,7 @@ test('student card keeps its header, navigation and homework columns stable', {s
         document.documentElement.style.fontSize=scale+'px';
         window.setLanguage(lang);
         homeworkRows.splice(0,homeworkRows.length,...['assigned','returned','submitted','reviewed','in_progress'].map((status,i)=>({
-          id:String(i),title:i===1?'ДлинноеНазвание'.repeat(8):'Demo',status,assigned_at:'2026-12-24'
+          id:String(i),title:i===1?'ДлинноеНазвание'.repeat(8):'Demo',status,assigned_at:(new Date().getUTCFullYear()-(i===1?1:0))+'-12-22'
         })));
         openPreviewStudents();
       },{lang,scale});
@@ -145,8 +146,15 @@ test('student card keeps its header, navigation and homework columns stable', {s
             await document.fonts.ready;
             return [...el.querySelectorAll('.native-selected-heading,.native-detail-tabs button')].map(node=>{
               const r=node.getBoundingClientRect(),s=getComputedStyle(node);
-              return [r.left,r.top+scrollY,r.width,r.height,s.fontFamily,s.fontSize,s.fontWeight,s.lineHeight];
+              const tabs=node.closest('.native-detail-tabs');
+              return [Math.round(r.left+(tabs?.scrollLeft||0)),r.top+scrollY,r.width,r.height,s.fontFamily,s.fontSize,s.fontWeight,s.lineHeight];
             });
+          });
+          assert.equal(new Set(geometry.slice(1).map(g=>g[1])).size,1);
+          await page.waitForFunction(()=>{
+            const b=document.querySelector('.native-detail-tabs .is-active');
+            const r=b.getBoundingClientRect(),nav=b.parentElement.getBoundingClientRect();
+            return r.left>=nav.left-1&&r.right<=nav.right+1;
           });
           baseline??=geometry;
           assert.deepEqual(geometry,baseline,lang+' '+theme+' tab '+i);
@@ -154,18 +162,25 @@ test('student card keeps its header, navigation and homework columns stable', {s
           await detail.locator('.pp-homework-state').first().waitFor();
           const intervals=detail.locator('.pp-homework-interval');
           assert.deepEqual(await intervals.allTextContents(),Array(5).fill('—'));
+          assert.equal(await intervals.first().isVisible(),width>500);
+          const dates=await detail.locator('.pp-homework-date').allTextContents();
+          const expected={ru:'22 дек',pl:'22 gru',en:'22 Dec'}[lang];
+          assert.equal(dates[0],expected);
+          assert.equal(dates[1],expected+' '+(new Date().getUTCFullYear()-1));
           const rows=await detail.locator('.pp-homework-list-row').evaluateAll(nodes=>nodes.map(node=>{
             const box=selector=>node.querySelector(selector).getBoundingClientRect();
             const badge=node.querySelector('.pp-homework-state'),s=getComputedStyle(badge);
             const {left,width,height}=box('.pp-homework-state');
-            return {left,width,height,date:box('.pp-homework-date').left,menu:box('[data-manage]').left,
+            const date=box('.pp-homework-date');
+            const aligned=Math.abs(date.y+date.height/2-box('.pp-homework-state').y-height/2)<1;
+            return {aligned,filled:s.borderWidth==='0px'&&s.backgroundColor!=='rgba(0, 0, 0, 0)',left,width,height,date:box('.pp-homework-date').left,menu:box('[data-manage]').left,
               centered:s.justifyContent==='center'&&s.alignItems==='center',
               fits:[node,...node.querySelectorAll('button,span,strong')].every(e=>e.scrollWidth<=e.clientWidth+1&&e.scrollHeight<=e.clientHeight+1)};
           }));
           assert.equal(rows.length,5);
           for(const row of rows){
             assert.deepEqual(row,rows[0],JSON.stringify({width,row}));
-            assert.ok(row.fits&&row.centered,JSON.stringify({width,row}));
+            assert.ok(row.aligned&&row.filled&&row.fits&&row.centered,JSON.stringify({width,row}));
           }
         }
         assert.equal(baseline[1][5],scale*13/16+'px');

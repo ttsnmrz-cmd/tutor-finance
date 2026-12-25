@@ -2215,7 +2215,10 @@ html[data-theme] #teacher-app #native-student-detail {
 }
 html[data-theme] #teacher-app #native-student-detail .native-detail-tabs {
   display: flex !important;
-  flex-wrap: wrap !important;
+  flex-wrap: nowrap !important;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
   justify-content: flex-start !important;
   gap: 4px !important;
   margin-block: 12px 14px;
@@ -2230,10 +2233,10 @@ html[data-theme] #teacher-app #native-student-detail .native-detail-tabs button 
   flex: 0 0 auto !important;
   min-inline-size: 0 !important;
   inline-size: auto !important;
-  max-inline-size: 100%;
+  max-inline-size: none;
   padding: 8px 10px !important;
   min-block-size: 36px;
-  white-space: normal !important;
+  white-space: nowrap !important;
   overflow-wrap: anywhere;
   line-height: 1.2;
 }

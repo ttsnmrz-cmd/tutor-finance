@@ -141,7 +141,7 @@ Markdown is the default wherever authored rich text is accepted, without a separ
 
 The five tabs share Source Sans 3, a stable header and navigation, and rem-based UI sizes for the heading, section labels, controls and captions. These tokens apply to the card UI only. Keep the S/M/L reading scale inside materials independent.
 
-Use a flexible homework title and aligned columns for the optional stopwatch and interval, assignment date, centered equal-size status and separate menu button. Keep the interval slot empty when unavailable. Stack metadata within narrow cards without horizontal scrolling.
+Use a flexible homework title and aligned columns for the optional stopwatch and interval, assignment date, centered equal-size status and separate menu button. Use compact, borderless badges on translucent status backgrounds. On narrow cards place the title above a single line of date, optional duration, status and menu. Hide unknown durations on narrow cards and use a dash on desktop. Allow just the tab strip to scroll horizontally and keep the selected tab visible.
 
 ### Material selection and homework history (approved 11 December 2026)
 
