@@ -1487,7 +1487,6 @@
       "settings.expires": "Valid until",
       "settings.storage": "Storage",
       "settings.usage": "Used / available",
-      "settings.cleanup": "To free up space, list the files you no longer need in an email to",
       "settings.guide": "ProfiProfit guide",
       "settings.minutes": "min",
       "settings.generalHint": "Changing currency does not convert amounts. Duration applies to new lessons and AI packages in this browser.",
@@ -1504,11 +1503,11 @@
       "settings.near": "Storage nearly full",
       "settings.full": "Storage full",
       "settings.used": "Used",
-      "settings.trash": "Emptying the materials trash does not free up storage.",
       "settings.sandbox": "Test profile · Changes reset on reload",
       "settings.demoLink": "Test link. Telegram connection is disabled in this preview.",
       "settings.rulesPlaceholder": "Add your AI rules…",
-      "settings.rulesHint": "Describe how lessons and exercises should be written. Leave out student data."
+      "settings.rulesHint": "Describe how lessons and exercises should be written. Leave out student data.",
+      "settings.storageTip": "To save space, enter assignments as text and use Google Drive links for large media files where supported."
     },
     "ru": {
       "exchange.warning.missingMedia": "Нет медиафайла",
@@ -2996,7 +2995,6 @@
       "settings.expires": "Действует до",
       "settings.storage": "Хранилище",
       "settings.usage": "Использовано / доступно",
-      "settings.cleanup": "Чтобы освободить место, укажите ненужные файлы в письме на",
       "settings.guide": "Инструкция по ProfiProfit",
       "settings.minutes": "мин",
       "settings.generalHint": "Смена валюты не конвертирует суммы. Длительность применяется к новым урокам и пакетам для ИИ в этом браузере.",
@@ -3013,11 +3011,11 @@
       "settings.near": "Место заканчивается",
       "settings.full": "Хранилище заполнено",
       "settings.used": "Использовано",
-      "settings.trash": "Очистка корзины материалов не освобождает место в хранилище.",
       "settings.sandbox": "Тестовый профиль · Изменения сбросятся при перезагрузке",
       "settings.demoLink": "Тестовая ссылка. Подключение к Telegram на стенде отключено.",
       "settings.rulesPlaceholder": "Добавьте правила для ИИ…",
-      "settings.rulesHint": "Укажите требования к урокам и упражнениям. Не добавляйте данные учеников."
+      "settings.rulesHint": "Укажите требования к урокам и упражнениям. Не добавляйте данные учеников.",
+      "settings.storageTip": "Чтобы экономить место, добавляйте задания текстом, а большие медиафайлы прикрепляйте ссылкой на Google Диск там, где это поддерживается."
     },
     "pl": {
       "exchange.warning.missingMedia": "Brak pliku",
@@ -4505,7 +4503,6 @@
       "settings.expires": "Ważny do",
       "settings.storage": "Miejsce na pliki",
       "settings.usage": "Wykorzystano / dostępne",
-      "settings.cleanup": "Aby zwolnić miejsce, wyślij listę zbędnych plików na adres",
       "settings.guide": "Instrukcja ProfiProfit",
       "settings.minutes": "min",
       "settings.generalHint": "Zmiana waluty nie przelicza kwot. Czas trwania dotyczy nowych lekcji i pakietów AI w tej przeglądarce.",
@@ -4522,11 +4519,11 @@
       "settings.near": "Miejsce się kończy",
       "settings.full": "Brak wolnego miejsca",
       "settings.used": "Wykorzystano",
-      "settings.trash": "Opróżnienie kosza materiałów nie zwalnia miejsca na pliki.",
       "settings.sandbox": "Profil testowy · Odświeżenie strony resetuje zmiany",
       "settings.demoLink": "Link testowy. Połączenie z Telegramem jest wyłączone w podglądzie.",
       "settings.rulesPlaceholder": "Dodaj reguły dla AI…",
-      "settings.rulesHint": "Opisz wymagania dotyczące lekcji i ćwiczeń. Nie podawaj danych uczniów."
+      "settings.rulesHint": "Opisz wymagania dotyczące lekcji i ćwiczeń. Nie podawaj danych uczniów.",
+      "settings.storageTip": "Aby oszczędzać miejsce, dodawaj zadania w formie tekstu, a duże pliki multimedialne udostępniaj za pomocą linków do Dysku Google tam, gdzie jest to możliwe."
     }
   };
   // END GENERATED SHARED MESSAGES

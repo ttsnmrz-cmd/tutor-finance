@@ -17,6 +17,8 @@ test('settings preserve profile controls and keep preview read-only',()=>{
   assert.match(panels[2],/вымышлены/);
   assert.doesNotMatch(panels[2],/2030|920|1024/);
   assert.match(panels[2],/role="meter"/);
+  assert.ok(panels[2].includes(JSON.parse(fs.readFileSync('localization/ru.json','utf8'))['settings.storageTip']));
+  assert.doesNotMatch(panels[2],/mailto:|корзин/i);
   assert.match(panels[1],/onchange="saveTeacherTelegramUsername\(true\)"/);
   assert.match(panels[1],/id="teacher-telegram-copy"[^>]*hidden/);
   assert.doesNotMatch(panels[2],/<(?:input|button|form|script)\b/);

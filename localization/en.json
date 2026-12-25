@@ -1484,7 +1484,6 @@
   "settings.expires": "Valid until",
   "settings.storage": "Storage",
   "settings.usage": "Used / available",
-  "settings.cleanup": "To free up space, list the files you no longer need in an email to",
   "settings.guide": "ProfiProfit guide",
   "settings.minutes": "min",
   "settings.generalHint": "Changing currency does not convert amounts. Duration applies to new lessons and AI packages in this browser.",
@@ -1501,9 +1500,9 @@
   "settings.near": "Storage nearly full",
   "settings.full": "Storage full",
   "settings.used": "Used",
-  "settings.trash": "Emptying the materials trash does not free up storage.",
   "settings.sandbox": "Test profile · Changes reset on reload",
   "settings.demoLink": "Test link. Telegram connection is disabled in this preview.",
   "settings.rulesPlaceholder": "Add your AI rules…",
-  "settings.rulesHint": "Describe how lessons and exercises should be written. Leave out student data."
+  "settings.rulesHint": "Describe how lessons and exercises should be written. Leave out student data.",
+  "settings.storageTip": "To save space, enter assignments as text and use Google Drive links for large media files where supported."
 }

@@ -1484,7 +1484,6 @@
   "settings.expires": "Ważny do",
   "settings.storage": "Miejsce na pliki",
   "settings.usage": "Wykorzystano / dostępne",
-  "settings.cleanup": "Aby zwolnić miejsce, wyślij listę zbędnych plików na adres",
   "settings.guide": "Instrukcja ProfiProfit",
   "settings.minutes": "min",
   "settings.generalHint": "Zmiana waluty nie przelicza kwot. Czas trwania dotyczy nowych lekcji i pakietów AI w tej przeglądarce.",
@@ -1501,9 +1500,9 @@
   "settings.near": "Miejsce się kończy",
   "settings.full": "Brak wolnego miejsca",
   "settings.used": "Wykorzystano",
-  "settings.trash": "Opróżnienie kosza materiałów nie zwalnia miejsca na pliki.",
   "settings.sandbox": "Profil testowy · Odświeżenie strony resetuje zmiany",
   "settings.demoLink": "Link testowy. Połączenie z Telegramem jest wyłączone w podglądzie.",
   "settings.rulesPlaceholder": "Dodaj reguły dla AI…",
-  "settings.rulesHint": "Opisz wymagania dotyczące lekcji i ćwiczeń. Nie podawaj danych uczniów."
+  "settings.rulesHint": "Opisz wymagania dotyczące lekcji i ćwiczeń. Nie podawaj danych uczniów.",
+  "settings.storageTip": "Aby oszczędzać miejsce, dodawaj zadania w formie tekstu, a duże pliki multimedialne udostępniaj za pomocą linków do Dysku Google tam, gdzie jest to możliwe."
 }
