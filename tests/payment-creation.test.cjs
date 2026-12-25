@@ -22,6 +22,7 @@ function setup(options={}){
     el(prefix+'-amount').value='40';el(prefix+'-date').value='2026-11-27';
   }
   el('student-payment-id').value='student-1';el('add-payment-student').value='student-1';
+  el('inline-payment-id').value='student-1';el('inline-payment-amount').value='40';el('inline-payment-date').value='2026-11-27';
   const ctx=vm.createContext({console:{warn(){}},crypto:{randomUUID},getLanguage:()=>options.language||'en',
     students:[{id:'student-1',name:'Test student'},{id:'student-2',name:'Other student'}],headers:{},
     document:{getElementById:el,querySelector:()=>el('student-save')},
@@ -229,4 +230,49 @@ test('declined confirmation and lost recovery response preserve the original key
   assert.match(failed.warnings.at(-1),/original key is kept/);
   assert.equal(JSON.parse(first.storage.values().next().value).id,id);
   assert.equal(failed.requests.length,0);
+});
+
+test('inline payment shares the duplicate guard and can start a new payment only after refresh',async()=>{
+  const networkGate=deferred(),t=setup({networkGate});
+  const first=t.ctx.submitPayment('inline');
+  await new Promise(r=>setImmediate(r));
+  assert.equal(t.el('inline-payment-submit').disabled,true);
+  await t.ctx.submitPayment('inline');
+  assert.equal(t.requests.length,1);
+  networkGate.resolve();
+  await first;
+  assert.equal(t.el('inline-payment-amount').value,'');
+  assert.equal(t.el('inline-payment-submit').disabled,false);
+  t.el('inline-payment-amount').value='40';
+  await t.ctx.submitPayment('inline');
+  assert.equal(t.requests.length,2);
+  assert.notEqual(t.requests[0].p_operation_id,t.requests[1].p_operation_id);
+});
+test('inline payment cannot switch cards to reconcile another student or write a duplicate',async()=>{
+  const t=setup({loseFirstResponse:true});
+  await t.ctx.submitPayment('inline');
+  assert.equal(t.server.size,1);
+  t.el('inline-payment-id').value='student-2';
+  t.el('inline-payment-amount').value='19';
+  await t.ctx.submitPayment('inline');
+  assert.equal(t.requests.length,1);
+  assert.equal(t.el('inline-payment-id').value,'student-2');
+  assert.equal(t.el('inline-payment-amount').value,'19');
+  assert.match(t.warnings.at(-1),/another student/);
+  t.el('inline-payment-id').value='student-1';
+  await t.ctx.submitPayment('inline');
+  assert.equal(t.el('inline-payment-amount').value,'40');
+  await t.ctx.submitPayment('inline');
+  assert.equal(t.requests.length,2);
+  assert.equal(t.requests[0].p_operation_id,t.requests[1].p_operation_id);
+  assert.equal(t.server.size,1);
+});
+test('inline payment remains locked if saving succeeded but refresh failed',async()=>{
+  const t=setup({refreshFails:true});
+  await t.ctx.submitPayment('inline');
+  t.el('inline-payment-amount').value='70';
+  await t.ctx.submitPayment('inline');
+  assert.equal(t.requests.length,1);
+  assert.equal(t.el('inline-payment-submit').disabled,true);
+  assert.match(t.errors[0],/Payment saved/);
 });

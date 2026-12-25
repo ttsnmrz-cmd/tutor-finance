@@ -1,5 +1,5 @@
 // A UUID belongs to a payment operation, not to an amount/date combination.
-const paymentSubmissions={student:{busy:false,committed:false},add:{busy:false,committed:false}};
+const paymentSubmissions={student:{busy:false,committed:false},add:{busy:false,committed:false},inline:{busy:false,committed:false}};
 function paymentText(en,ru){return getLanguage()==='en'?en:ru;}
 function paymentMessage(id,en,ru){return window.ppSharedMessage?.(id)??paymentText(en,ru);}
 function beginPaymentForm(kind){
@@ -10,6 +10,7 @@ function beginPaymentForm(kind){
 }
 function paymentButton(kind){
   return kind==='add'?document.getElementById('add-payment-submit'):
+    kind==='inline'?document.getElementById('inline-payment-submit'):
     document.querySelector('#student-payment-modal [onclick="saveStudentPayment()"]');
 }
 function paymentBusy(kind,busy){
@@ -36,7 +37,7 @@ async function submitPayment(kind){
   paymentBusy(kind,true);
   try{
     if(!navigator.locks?.request)throw new Error(paymentMessage('payments.currentBrowser',"Open ProfiProfit in a current browser to save payments safely.","Откройте ProfiProfit в актуальном браузере, чтобы безопасно сохранить платёж."));
-    const prefix=kind==='add'?'add-payment':'student-payment';
+    const prefix=kind+'-payment';
     const studentField=document.getElementById(prefix+(kind==='add'?'-student':'-id'));
     const amountField=document.getElementById(prefix+'-amount');
     const dateField=document.getElementById(prefix+'-date');
@@ -66,6 +67,10 @@ async function submitPayment(kind){
         const original=students.find(s=>String(s.id)===pending.details.p_student_id);
         if(!original){
           offerPaymentRecovery(pending,paymentMessage('payments.studentUnavailable',"The original student is unavailable. Check the pending payment.","Исходный ученик недоступен. Проверьте неподтверждённый платёж."));
+          return;
+        }
+        if(kind==='inline'&&pending.details.p_student_id!==details.p_student_id){
+          offerPaymentRecovery(pending,paymentMessage('payments.previousOtherStudent',"A payment for another student is unconfirmed. Check its result before adding this payment.","Не подтверждён платёж другого ученика. Проверьте его результат перед внесением этой оплаты."));
           return;
         }
         amountField.value=String(pending.details.p_amount);
@@ -111,12 +116,14 @@ async function submitPayment(kind){
         return;
       }
       state.committed=true;
+      if(kind==='inline')amountField.value='';
       try{localStorage.removeItem(storageKey);}catch{/* Keeping the original key is safer than issuing a new one. */}
       const warning=await paymentNotificationWarning(payment.id);
       try{
-        closeModal(kind==='add'?'add-modal':'student-payment-modal');
+        if(kind!=='inline')closeModal(kind==='add'?'add-modal':'student-payment-modal');
         await loadData();
         renderStudents();
+        if(kind==='inline')state.committed=false;
         if(kind==='student')document.getElementById('detail-'+(payment.student_id||details.p_student_id))?.classList.remove('hidden');
       }catch{
         showError(new Error(paymentMessage('payments.savedRefreshFailed',"Payment saved. Could not refresh the screen; reload the page. Do not enter the payment again.","Платёж сохранён. Не удалось обновить экран; перезагрузите страницу. Повторно вносить платёж не нужно.")));
@@ -174,6 +181,8 @@ async function reconcilePendingPayment(operationId){
           closeModal('student-payment-modal');
           await loadData();
           renderStudents();
+          paymentSubmissions.inline.committed=false;
+          paymentBusy('inline',false);
         }catch{
           showPaymentWarning(paymentMessage('payments.found',"Payment found. Reload the page to refresh the history.","Платёж найден. Перезагрузите страницу, чтобы обновить историю.")+(warning?' '+warning:''));
           return;

@@ -126,7 +126,19 @@ html[data-theme=dark] .native-page-heading h1{color:#f3eaf9}
 #tab-students #native-student-detail{min-height:0}
 #native-student-detail .native-selected-heading{margin-bottom:10px}
 #native-student-detail .native-student-balance{display:flex;align-items:baseline;gap:6px;color:inherit;margin-top:3px}
-#native-student-detail .native-student-quick-actions{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+#native-student-detail .native-last-lesson-report{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:9px 12px;border:1px solid var(--border-color);border-radius:var(--pp-control-radius);margin-bottom:12px}
+#native-student-detail .native-last-lesson-report>div{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+#native-student-detail .native-last-lesson-report span{font-size:13px}
+#native-student-detail .native-payment-stats{grid-template-columns:repeat(2,minmax(0,200px));margin-bottom:12px}
+#native-student-detail .native-inline-payment{display:flex;align-items:flex-end;flex-wrap:wrap;gap:8px;margin:0 0 16px}
+#native-student-detail .native-inline-payment label{display:grid;gap:4px;flex:0 1 152px;min-width:120px;font-size:13px;font-weight:650}
+#native-student-detail .native-inline-payment input:not([type=hidden]){width:100%;min-height:38px;box-sizing:border-box;padding:6px 9px;border-radius:var(--pp-control-radius)}
+#native-student-detail .native-inline-payment button{min-height:38px}
+@media (max-width:480px){
+ #native-student-detail .native-selected-heading{flex-wrap:wrap}
+ #native-student-detail .native-student-identity{flex:1 1 185px;min-width:0}
+ #native-student-detail .native-inline-payment label{flex:1 1 125px}
+}
 #native-student-detail .native-quick-report{width:auto;height:auto;padding:6px 12px;min-height:38px;font-size:13px;font-weight:650}
 #native-student-detail .native-student-completed{font-size:13px;margin:0 0 8px}
 .native-selected-heading h2{font-size:25px;font-weight:750;color:#463656}
@@ -176,6 +188,7 @@ html[data-theme=dark] .native-page-heading h1{color:#f3eaf9}
 #native-student-detail .native-detail-tabs{margin:12px 0 20px;gap:10px}
 #native-student-detail .native-detail-tabs button{flex:0 0 auto;padding:13px 17px}
 #native-student-detail .native-student-stats{margin:8px 0 24px}
+#native-student-detail .native-student-stats.native-payment-stats{margin-bottom:12px}
 .native-overview-section{margin:18px 0 25px}
 .native-section-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 12px}
 .native-section-heading h3{font-size:15px;font-weight:750;color:#3d3051}
