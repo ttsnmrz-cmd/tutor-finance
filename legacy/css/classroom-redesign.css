@@ -2783,7 +2783,7 @@ html[data-theme] #teacher-app #tab-students .native-divided-list>button:focus-vi
 }
 #teacher-app #native-student-detail .native-history-row.pp-homework-row {
  display:grid!important;
- grid-template-columns:minmax(0,1fr) 1rem 4.5rem 7rem!important;
+ grid-template-columns:minmax(0,1fr) 1rem 5.5rem max-content!important;
  grid-template-areas:"title interval date state";
  gap:14px!important;
  align-items:center;
@@ -2796,6 +2796,7 @@ html[data-theme] #teacher-app #tab-students .native-divided-list>button:focus-vi
 }
 #teacher-app #native-student-detail .pp-homework-row>.pp-homework-title {
  grid-area:title;
+ word-break:normal;
  font-weight:600;
  min-width:0;
  white-space:normal!important;
@@ -2818,7 +2819,8 @@ html[data-theme] #teacher-app #tab-students .native-divided-list>button:focus-vi
 #native-student-detail .native-history-scroll {
  container:student-history / inline-size;
 }
-#teacher-app #native-student-detail :is(.native-history-status,.pp-homework-row>.pp-homework-state) {
+#teacher-app #native-student-detail :is(.native-history-status,.pp-homework-row>.pp-homework-state),
+#teacher-app #native-student-detail .pp-homework-row::after {
  display:flex;
  justify-content:center;
  align-items:center;
@@ -2837,16 +2839,34 @@ html[data-theme] #teacher-app #tab-students .native-divided-list>button:focus-vi
 }
 #teacher-app #native-student-detail .pp-homework-row>.pp-homework-state {
  grid-area:state;
+ width:max-content;
+ max-width:none;
+ white-space:nowrap!important;
+ overflow-wrap:normal;
  background:color-mix(in srgb,var(--hw-ink) 14%,transparent);
  color:color-mix(in srgb,var(--hw-ink) 76%,black);
+}
+/* Each review button is its own grid. Measure every translation in the
+   status track without adding visible content or changing badge height. */
+#teacher-app #native-student-detail .pp-homework-row::after {
+ content:attr(data-status-labels);
+ grid-area:state;
+ display:block;
+ visibility:hidden;
+ white-space:pre!important;
+ width:max-content;
+ max-width:none;
+ min-height:0;
+ height:0;
+ overflow:hidden;
 }
 html[data-theme=dark] #teacher-app #native-student-detail .pp-homework-row>.pp-homework-state {
  color:color-mix(in srgb,var(--hw-ink) 48%,white);
  background:color-mix(in srgb,var(--hw-ink) 20%,transparent);
 }
-@container pp-homework-list-row (max-width: 34rem){
+@container pp-homework-list-row (max-width: 28rem){
  #teacher-app #native-student-detail .native-history-row.pp-homework-row {
-  grid-template-columns:max-content minmax(0,1fr) min(7rem,60%)!important;
+  grid-template-columns:max-content minmax(0,1fr) max-content!important;
   grid-template-areas:"title title title" "date interval state";
   gap:6px 12px!important;
   padding:14px 0 14px 8px;
@@ -2857,7 +2877,7 @@ html[data-theme=dark] #teacher-app #native-student-detail .pp-homework-row>.pp-h
   margin-bottom:calc(14px + .8125rem - 18px);
  }
 }
-@container pp-homework-list-row (max-width: 16rem){
+@container pp-homework-list-row (max-width: 18.5rem){
  #teacher-app #native-student-detail .native-history-row.pp-homework-row {
   padding-inline-start:4px;
   column-gap:2px!important;
@@ -2867,7 +2887,8 @@ html[data-theme=dark] #teacher-app #native-student-detail .pp-homework-row>.pp-h
  }
 }
 @container student-history (max-width: 16.5rem){
- #teacher-app #native-student-detail :is(.native-history-status,.pp-homework-row>.pp-homework-state) {
+ #teacher-app #native-student-detail :is(.native-history-status,.pp-homework-row>.pp-homework-state),
+ #teacher-app #native-student-detail .pp-homework-row::after {
   font-size:min(.6875rem,3.6vw);
   padding-inline:4px;
  }

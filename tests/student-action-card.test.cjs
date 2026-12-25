@@ -117,7 +117,7 @@ test('student card keeps its header, navigation and homework columns stable', {s
   const {chromium}=require('playwright-core');
   const browser=await chromium.launch({executablePath:process.env.CHROME_BIN,args:['--no-sandbox','--allow-file-access-from-files']});
   try {
-    for(const [width,lang,scale] of [[1280,'ru',16],[820,'pl',16],[390,'en',16],[320,'ru',16],[320,'ru',20]]){
+    for(const [width,lang,scale] of [[1280,'ru',16],[820,'pl',16],[820,'ru',16],[390,'en',16],[320,'ru',16],[320,'ru',20]]){
       const page=await browser.newPage({viewport:{width,height:900}});
       page.setDefaultTimeout(4000);
       await page.goto(process.env.PP_STUDENT_CARD_URL||fixture.href);
@@ -131,10 +131,11 @@ test('student card keeps its header, navigation and homework columns stable', {s
         document.documentElement.style.fontSize=scale+'px';
         window.setLanguage(lang);
         homeworkRows.splice(0,homeworkRows.length,...['assigned','returned','submitted','reviewed','in_progress'].map((status,i)=>({
-          id:String(i),title:i===1?'ДлинноеНазвание'.repeat(8):'Demo',status,assigned_at:(new Date().getUTCFullYear()-(i===1?1:0))+'-12-22'
+          id:String(i),title:i===1?'ДлинноеНазвание'.repeat(8):i===2?'Разговор на стойке регистрации в гостинице '.repeat(3):'Demo',status,assigned_at:(new Date().getUTCFullYear()-(i===1?1:0))+'-12-22'
         })));
         openPreviewStudents();
       },{lang,scale});
+      if(width===820&&lang==='ru')await page.addStyleTag({content:'#native-student-detail {--pp-ui-caption:1rem}'});
       const detail=page.locator('#native-student-detail');
       for(const theme of ['dark','light']){
         await page.evaluate(theme=>document.documentElement.dataset.theme=theme,theme);
@@ -193,6 +194,15 @@ test('student card keeps its header, navigation and homework columns stable', {s
               centered:s.justifyContent==='center'&&s.alignItems==='center',
               fits:[node,...node.querySelectorAll('button,span,strong')].every(e=>e.scrollWidth<=e.clientWidth+1&&e.scrollHeight<=e.clientHeight+1)};
           }));
+          if(width===820&&lang==='ru'){
+            const title=detail.locator('.pp-homework-title').nth(2);
+            const lines=await title.evaluate(el=>{
+              const range=document.createRange();
+              range.selectNodeContents(el);
+              return range.getClientRects().length;
+            });
+            assert.ok(lines>1,'Long homework titles must wrap at tablet width');
+          }
           assert.equal(rows.length,5);
           assert.ok(new Set(rows.map(row=>row.width)).size>1);
           for(const row of rows){
