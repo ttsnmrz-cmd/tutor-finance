@@ -19,7 +19,7 @@ function setup({timeout=false,studentAlso=false,claims=new Map(),claimUnavailabl
       delete(){throw Error('A delivery claim must never be released automatically');},
       async maybeSingle(){
         if(table==='payments')return {data:{id:42,student_id:'student-test',student:'Synthetic',amount:40,teacher_id:'teacher-test'}};
-        if(table==='students')return {data:{id:'student-test',native_language:'en',name:studentName,price:40,telegram_chat_id:studentAlso?'student-chat':null,telegram_notify_payments:studentAlso}};
+        if(table==='students')return {data:{id:'student-test',notification_language:'ru',learning_language:'en',name:studentName,price:40,telegram_chat_id:studentAlso?'student-chat':null,telegram_notify_payments:studentAlso}};
         if(table==='teacher_appearance')return {data:{language:'pl'}};
         if(table==='profiles')return {data:{telegram_chat_id:'teacher-chat'}};
         assert.equal(table,'telegram_payment_notifications');
@@ -38,7 +38,7 @@ function setup({timeout=false,studentAlso=false,claims=new Map(),claimUnavailabl
       }
     };return query;
   }};
-  const ctx=vm.createContext({...buttons,Request,Response,Map,Intl,Date,console:{error(){}},
+  const ctx=vm.createContext({notices:require("../legacy/supabase/functions/_shared/telegramText.mjs"),...buttons,Request,Response,Map,Intl,Date,console:{error(){}},
     Deno:{env:{get:()=> 'local-test-only'},serve:fn=>handler=fn},
     createClient:(url,key,opts)=>opts.global?{
       auth:{getUser:async()=>({data:{user:{id:'teacher-test'}}})},
@@ -121,21 +121,13 @@ test('teacher and student notices preserve Unicode, amounts, lesson count and th
   const teacher=messages.find(m=>m.chat_id==='teacher-chat');
   const student=messages.find(m=>m.chat_id==='student-chat');
   assert.ok(teacher&&student);
-  assert.equal(teacher.text, [
-    '💰 Анна Żółć topped up their balance by 40 BYN.',
-    'New balance: 40 BYN.',
-    'Covers 1 lesson(s).',
-    '',
-    '💰 Анна Żółć пополнил(а) баланс на 40 BYN.',
-    'Новый баланс: 40 BYN.',
-    'Хватит на 1 занятие.',
-  ].join('\n'));
+  assert.equal(teacher.text, '💰 Анна Żółć — doładowanie konta o 40 BYN.\nNowe saldo: 40 BYN.\nLiczba opłaconych zajęć: 1.');
   assert.ok(student.text.startsWith('💚 Thank you for topping up your balance!'));
   assert.ok(student.text.includes('💚 Спасибо за пополнение баланса!'));
   assert.ok(student.text.includes('На ваш счёт поступило 40 BYN.'));
-  assert.ok(student.text.includes('Теперь средств хватит на 1 занятие по текущей стоимости.'));
+  assert.ok(student.text.includes('Оплаченных занятий: 1.'));
   assert.ok(student.text.includes('До встречи на занятии! 😊'));
-  for (const [msg,text] of [[student,'Open student cabinet'],[teacher,'Otwórz panel ucznia']]) {
+  for (const [msg,text] of [[student,'Открыть кабинет'],[teacher,'Otwórz panel ucznia']]) {
     assert.doesNotMatch(msg.text,/https?:/);
     assert.deepEqual(msg.reply_markup.inline_keyboard,[[{text,url:'https://profiprofit.com/?student=student-test'}]]);
   }

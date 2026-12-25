@@ -1,3 +1,4 @@
+import {teacherLocale} from './telegramText.mjs';
 // Only use destinations supplied by the notification template. Never parse names,
 // support messages or other user content for possible links.
 const labels = {
@@ -7,7 +8,7 @@ const labels = {
 };
 
 export function telegramButtons(lang, links) {
-  const copy = Object.hasOwn(labels, lang) ? labels[lang] : labels.ru;
+  const copy = Object.hasOwn(labels, lang) ? labels[lang] : labels.en;
   const rows = links.filter(([action, url]) =>
     Object.hasOwn(copy, action) && typeof url === 'string' && /^https:\/\/[^\s]+$/.test(url)
   ).map(([action, url]) => [{ text: copy[action], url }]);
@@ -25,9 +26,9 @@ export function cabinetButtons(lang, studentId, meet = '') {
 async function teacherLanguage(db, teacherId) {
   try {
     const { data } = await db.from('teacher_appearance').select('language').eq('teacher_id', teacherId).maybeSingle();
-    return data?.language ?? 'ru';
+    return teacherLocale(data?.language);
   } catch {
-    return 'ru';
+    return 'en';
   }
 }
 

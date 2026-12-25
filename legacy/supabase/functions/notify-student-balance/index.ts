@@ -1,3 +1,4 @@
+import * as notices from "../_shared/telegramText.mjs";
 import { cabinetButtons, teacherLanguages } from "../_shared/telegramButtons.mjs";
 // Supabase Edge Function: notify-student-balance
 // Runs from pg_cron every minute. Uses LESSON_REMINDERS_CRON_SECRET
@@ -99,21 +100,6 @@ function formatMoney(value: number) {
   return new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 2 }).format(value);
 }
 
-function notificationText(studentName: string, balance: number, price: number, state: any) {
-  const money = formatMoney(Math.abs(balance));
-  const remaining = state.remaining;
-  if (state.type === "debt") {
-    return "🚩 Outstanding balance: " + studentName + " owes " + money + " BYN.\n\n🚩 Задолженность ученика " + studentName + ": " + money + " BYN.";
-  }
-  if (state.type === "empty") {
-    return "⚠️ " + studentName + " has run out of lesson funds. Balance: 0 BYN.\n\n⚠️ У ученика " + studentName + " закончились средства на занятия. Баланс: 0 BYN.";
-  }
-  if (state.type === "less_than_one") {
-    return "⚠️ " + studentName + " has " + money + " BYN left — less than one lesson (" + formatMoney(price) + " BYN).\n\n⚠️ У ученика " + studentName + " осталось " + money + " BYN — этого меньше чем на одно занятие стоимостью " + formatMoney(price) + " BYN.";
-  }
-  return "🔔 " + studentName + " has " + money + " BYN left — enough for " + remaining + " more lesson(s).\n\n🔔 У ученика " + studentName + " осталось " + money + " BYN — хватит ещё на " + remaining + " занятий.";
-}
-
 Deno.serve(async (req) => {
   if (req.method !== "POST") return new Response("Method not allowed", { status: 405 });
   if (!supabaseUrl || !serviceKey || !cronSecret || !botToken) {
@@ -192,7 +178,7 @@ Deno.serve(async (req) => {
         if (member.price != null && Number(member.price) <= 0) { skipped++; continue; }
 
         const { data: student, error: studentError } = await db.from("students")
-          .select("id,name,price,native_language,telegram_chat_id,telegram_notify_balance,archived,teacher_id")
+          .select("id,name,price,notification_language,learning_language,telegram_chat_id,telegram_notify_balance,archived,teacher_id")
           .eq("id", member.student_id)
           .eq("teacher_id", lesson.teacher_id)
           .maybeSingle();
@@ -274,7 +260,7 @@ Deno.serve(async (req) => {
         }
 
         const recipients: Array<{ type: "student" | "teacher"; chatId: string | number }> = [];
-        if (student.telegram_chat_id && student.telegram_notify_balance !== false) {
+        if (student.telegram_chat_id && notices.supported(student.notification_language) && student.telegram_notify_balance !== false) {
           recipients.push({ type: "student", chatId: student.telegram_chat_id });
         }
         const { data: teacher, error: teacherError } = await db.from("profiles")
@@ -304,7 +290,7 @@ Deno.serve(async (req) => {
           continue;
         }
 
-        const message = notificationText(student.name || "Ученик", balance, price, state);
+        const render = (lang: string) => notices.balance(lang, student.name, formatMoney(Math.abs(balance)), formatMoney(price), state);
         let deliveryFailed = !!job && !!teacherError;
         for (const recipient of recipients) {
           if (!deliveryEnabled) {
@@ -312,8 +298,10 @@ Deno.serve(async (req) => {
             continue;
           }
 
-          const buttons = cabinetButtons(recipient.type === "teacher"
-            ? await languageFor(lesson.teacher_id) : student.native_language, student.id);
+          const isTeacher = recipient.type === "teacher";
+          const lang = isTeacher ? await languageFor(lesson.teacher_id) : student.notification_language;
+          const message = isTeacher ? render(lang) : notices.studentText(student, render);
+          const buttons = cabinetButtons(lang, student.id);
           if (job) {
             if (Date.now() >= stopBy) { deliveryFailed = true; break; }
             const { data: attempt, error } = await db.rpc("pp497_begin_delivery", {
