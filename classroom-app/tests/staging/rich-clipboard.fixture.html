@@ -126,6 +126,23 @@ try{
  check(host.querySelector('[data-answer-field="'+ids[0]+'"]').dataset.answerSize==='multiline'&&host.querySelectorAll('[data-answer-field]').length===3,'reopened field sizes or IDs lost');
  flushSync(()=>root.render(React.createElement(FormattedText,{text:fieldSaved.value,html:fieldSaved.html})));
  check(host.querySelectorAll('.mb-free-answer-field').length===3&&host.querySelector('textarea[data-answer-size="multiline"]')&&host.querySelector('input[data-answer-size="long"]'),'preview field sizes not preserved');
+ // The spoiler is semantically a button, but its text must align like the
+ // surrounding exercise in both collapsed and revealed states.
+ for(const width of [380,820]){
+  for(const alignment of ['left','right']){
+   flushSync(()=>root.render(React.createElement('div',{className:'mb-student-text',key:width+alignment,style:{width,textAlign:alignment}},
+    React.createElement(FormattedText,{text:'Short.\nA longer line of dialogue.\nEnd.',html:'<span data-spoiler="true">Short.<br>A longer line of dialogue.<br>End.</span>'}))));
+   const reveal=host.querySelector('button.mb-text-spoiler');
+   check(reveal&&getComputedStyle(reveal).textAlign===alignment,'Spoiler must inherit exercise alignment before opening');
+   const height=reveal.getBoundingClientRect().height;
+   flushSync(()=>reveal.click());
+   check(reveal.getAttribute('aria-pressed')==='true'&&Math.abs(reveal.getBoundingClientRect().height-height)<1,'Opening a multiline spoiler changed its geometry');
+   const lines=[...reveal.childNodes].filter(node=>node.nodeType===Node.TEXT_NODE).map(node=>{
+    const range=document.createRange();range.selectNodeContents(node);return range.getBoundingClientRect();
+   });
+   check(lines.length===3&&lines.every(line=>Math.abs(line[alignment]-lines[0][alignment])<1),'Revealed dialogue lines must share the authored edge at '+width+'px');
+  }
+ }
  let block={id:'inline',type:'text',content:'',items:[],choiceMode:'inline'};
  flushSync(()=>root.render(React.createElement(InlineChoiceEditor,{block,onChange:next=>{block=next}})));
  paste(host.querySelector('.mb-inline-editable'),'<p><b>Read this.</b></p><p>Second paragraph</p>','Read this. Second paragraph');check(block.editorFormatting?.content.html.includes('<b>Read this.</b>')&&block.content.includes('Second paragraph'),'inline rich paste lost');

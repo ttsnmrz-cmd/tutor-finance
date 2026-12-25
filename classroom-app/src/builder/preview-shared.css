@@ -476,7 +476,7 @@ html[data-theme="dark"] .mb-builder :is(.mb-rich-input,.mb-gap-editable,.mb-inli
  display:inline!important;min-height:0!important;height:auto!important;min-width:0!important;width:auto!important;max-width:100%;
  padding:0 3px!important;margin:0!important;border:0!important;border-radius:4px!important;box-shadow:none!important;
  font:inherit!important;line-height:inherit!important;letter-spacing:inherit!important;white-space:inherit!important;
- text-transform:none!important;vertical-align:baseline!important;
+ text-transform:none!important;text-align:inherit!important;vertical-align:baseline!important;
 }
 /* Picture vocabulary cells have a consistent stack at every editor/preview
    width. Preserve image percentage width, authored breaks and other layouts. */
