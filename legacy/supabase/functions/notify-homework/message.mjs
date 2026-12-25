@@ -1,3 +1,4 @@
+import {studentText,teacherLocale} from '../_shared/telegramText.mjs';
 import { telegramButtons } from '../_shared/telegramButtons.mjs';
 const labels = {
   ru: { in_progress: 'Начато выполнение домашнего задания', submitted: 'Домашнее задание сдано' },
@@ -12,10 +13,12 @@ const assignmentLabels = {
 export function message(row) {
   const clean = value => String(value).replace(/[\r\n\u202a-\u202e]/g, ' ').slice(0, 500);
   if (row.status === 'assigned') {
-    const [heading, action] = Object.hasOwn(assignmentLabels,row.lang) ? assignmentLabels[row.lang] : assignmentLabels.ru;
-    return ['📝 '+heading, clean(row.title), action].join('\n');
+    return studentText({notification_language:row.lang,learning_language:row.learning_language}, lang=>{
+      const [heading, action] = assignmentLabels[lang];
+      return ['📝 '+heading, clean(row.title), action].join('\n');
+    });
   }
-  return [labels[row.lang]?.[row.status] ?? labels.ru[row.status],
+  return [labels[teacherLocale(row.lang)][row.status],
     clean(row.name), clean(row.title)].join('\n');
 }
 
@@ -36,12 +39,14 @@ function homeworkButton(row) {
 
 // Only a definitive rejection can be retried safely. A timeout may mean delivery.
 export async function deliver(token, row, request = fetch, wait = ms => new Promise(resolve => setTimeout(resolve, ms))) {
+  const text = message(row);
+  if (!text) return 'skipped';
   try {
     for (let attempt = 0; attempt < 2; attempt++) {
       const response = await request('https://api.telegram.org/bot' + token + '/sendMessage', {
         method: 'POST', headers: {'Content-Type':'application/json'},
         signal: AbortSignal.timeout(6000),
-        body: JSON.stringify({chat_id: row.chat, text: message(row), disable_web_page_preview:true,...homeworkButton(row)})
+        body: JSON.stringify({chat_id: row.chat, text, disable_web_page_preview:true,...homeworkButton(row)})
       });
       const result = await response.json();
       if (response.ok && result.ok) return 'sent';

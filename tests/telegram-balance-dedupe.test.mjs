@@ -1,3 +1,4 @@
+import * as notices from '../legacy/supabase/functions/_shared/telegramText.mjs';
 import { cabinetButtons, teacherLanguages } from '../legacy/supabase/functions/_shared/telegramButtons.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -12,7 +13,7 @@ const event = (lesson_id,student_id='s1') => ({lesson_id,student_id});
 const keys = {telegram_balance_processed_events:['lesson_id','student_id'],telegram_balance_notifications:['lesson_id','student_id','recipient_type']};
 function fixture({lessons=[lesson(1)],processed=[],members=[],race=false,failLookup=false,failSend=false,failClaim=false,failStateRead=false,queue=false,ambiguousStudent=false,knownTeacher=false}={}) {
   const tables = {
-    lessons, lesson_members:members, students:['s1','s2'].map(id=>({id,name:id,price:40,teacher_id:'t1',telegram_chat_id:id,telegram_notify_balance:true})),
+    lessons, lesson_members:members, students:['s1','s2'].map(id=>({id,name:id,price:40,teacher_id:'t1',notification_language:'ru',learning_language:'en',telegram_chat_id:id,telegram_notify_balance:true})),
     teacher_appearance:[{teacher_id:"t1",language:"pl"}],profiles:[{id:'t1',telegram_chat_id:'teacher'}],payments:[],
     telegram_balance_processed_events:processed,telegram_student_balance_state:[],telegram_balance_notifications:[],
   };
@@ -92,7 +93,7 @@ function fixture({lessons=[lesson(1)],processed=[],members=[],race=false,failLoo
   }
   const db={from:table=>new Query(table),rpc};
   const env={TELEGRAM_BOT_TOKEN:'test',SUPABASE_URL:'https://invalid.test',SUPABASE_SERVICE_ROLE_KEY:'test',LESSON_REMINDERS_CRON_SECRET:'test',ENABLE_TELEGRAM_LESSON_REMINDERS:'true',BALANCE_QUEUE_ENABLED:String(queue)};
-  new Function('cabinetButtons','teacherLanguages','Deno','createClient','fetch',code)(cabinetButtons,teacherLanguages,{env:{get:k=>env[k]},serve:fn=>handler=fn},()=>db,async(_,options)=>{
+  new Function('notices','cabinetButtons','teacherLanguages','Deno','createClient','fetch',code)(notices,cabinetButtons,teacherLanguages,{env:{get:k=>env[k]},serve:fn=>handler=fn},()=>db,async(_,options)=>{
     const {chat_id:chat,text,reply_markup}=JSON.parse(options.body);
     assert.doesNotMatch(text,/https?:/);
     assert.equal(reply_markup.inline_keyboard.length,1);
@@ -186,4 +187,13 @@ test('unknown receipt blocks replay while independently rejected recipient retri
   assert.deepEqual(f.sends,['s1','teacher']);
   assert.equal((await f.run()).body.considered,0);
   assert.equal(f.tables.telegram_balance_notifications.length,2);
+});
+test('missing student language suppresses student delivery only, including queue mode', async()=>{
+  for (const queue of [false,true]) {
+    const f=fixture({queue});
+    f.tables.students[0].notification_language=null;
+    f.tables.students[0].native_language='pl';
+    await f.run();
+    assert.deepEqual(f.sends,['teacher']);
+  }
 });
