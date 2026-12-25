@@ -1465,6 +1465,8 @@
   "vocabulary.otherDrafts": "Save this expression and discard unsaved drafts for other expressions?",
   "vocabulary.bulkProtected": "Skip {count} words that already have separate meanings? Edit them individually to protect your saved meanings.",
   "students.notifyHomeworkAssigned": "Notify when homework is assigned",
+  "students.notificationLanguage": "Notification language",
+  "students.chooseNotificationLanguage": "Choose a notification language",
   "students.nativeLanguage": "Native language",
   "students.learningLanguage": "Learning language",
   "students.nativeLanguageUnset": "Not set",

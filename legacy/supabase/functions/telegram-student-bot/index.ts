@@ -1,4 +1,5 @@
-import { cabinetButtons } from "../_shared/telegramButtons.mjs";
+import * as notices from "../_shared/telegramText.mjs";
+import { cabinetButtons, teacherLanguages } from "../_shared/telegramButtons.mjs";
 // Supabase Edge Function: telegram-student-bot
 // Required secrets: TELEGRAM_BOT_TOKEN, TELEGRAM_WEBHOOK_SECRET,
 // SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY (provided by Supabase runtime).
@@ -32,7 +33,12 @@ async function sendMessage(chatId: number, text: string, buttons: object = {}): 
   return Number(result.result?.message_id);
 }
 
-const welcome = "Hi! 👋 Welcome to ProfiProfit!\n\nI'm so happy you've decided to improve your English and chosen me as your teacher! ❤️ I hope our lessons will be enjoyable, comfortable, and help you achieve your goals.\n\nTo make it easier for you to organise your lessons, I've created a personal ProfiProfit page for you. There you can:\n📅 View your lesson schedule and lesson history.\n💰 Track your balance, payments, and lesson charges.\n🔔 Receive reminders about upcoming lessons — 1 hour and 10 minutes before they start.\n📢 Stay informed about schedule changes, such as rescheduled or cancelled lessons.\n\nI'll send you a link to your personal page separately.\n\nTo connect Telegram notifications and make sure you don't miss anything, just press Start. If you have any questions or something doesn't work, feel free to message me: @ProfiProfitMonitorBot. I'll be happy to help! 😊\n\nSee you in class! 😊\n\n———\n\nПривет! 👋 Добро пожаловать в ProfiProfit!\n\nЯ очень рада, что ты решил улучшить свой английский и выбрал меня в качестве своего преподавателя! ❤️ Надеюсь, наши занятия будут интересными, комфортными и помогут тебе достичь своих целей.\n\nЧтобы тебе было удобнее организовывать занятия, я подготовила для тебя личную страницу в ProfiProfit. Там ты сможешь:\n📅 Смотреть расписание и историю занятий.\n💰 Отслеживать баланс, оплаты и списания за уроки.\n🔔 Получать напоминания о предстоящих занятиях — за 1 час и за 10 минут до начала.\n📢 Узнавать об изменениях в расписании, например о переносах и отменах занятий.\n\nЯ отправлю тебе ссылку на твою личную страницу отдельно.\n\nДля того чтобы подключить уведомления в Telegram и ничего не пропускать, нажми Start. Если возникнут вопросы или что-то не получится, смело пиши мне: @ProfiProfitMonitorBot. Я помогу! 😊\n\nДо встречи на занятиях! 😊"
+const escapeHtml = (value: string) => value.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
+const connected = (lang: string) => ({
+  en: "✅ Telegram is connected to ProfiProfit. You’ll receive notifications according to your settings.",
+  ru: "✅ Telegram подключён к ProfiProfit. Уведомления будут приходить согласно вашим настройкам.",
+  pl: "✅ Telegram został połączony z ProfiProfit. Powiadomienia będą wysyłane zgodnie z ustawieniami."
+}[lang] ?? "");
 
 Deno.serve(async (req) => {
   if (req.method !== "POST") return new Response("Method not allowed", { status: 405 });
@@ -52,6 +58,12 @@ Deno.serve(async (req) => {
   if (!chatId) return new Response("ok");
 
   const db = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false } });
+  const languageFor = teacherLanguages(db);
+  const setupError = (lang: string) => ({
+    en:"Could not connect Telegram. Please request a new connection link.",
+    ru:"Не удалось подключить Telegram. Запросите новую ссылку.",
+    pl:"Nie udało się połączyć z Telegramem. Poproś o nowy link."
+  }[lang]!);
   const command = text.split(/\s+/, 1)[0].split("@")[0];
 
   // Support replies from the teacher: reply to a support notification in the bot chat.
@@ -59,6 +71,7 @@ Deno.serve(async (req) => {
     const { data: teacher } = await db.from("profiles").select("id,telegram_chat_id")
       .eq("telegram_chat_id", chatId).maybeSingle();
     if (teacher) {
+      const lang = await languageFor(teacher.id);
       const { data: ticket } = await db.from("telegram_support_messages")
         .select("student_chat_id,student_id").eq("teacher_id", teacher.id)
         .eq("teacher_chat_id", chatId)
@@ -67,9 +80,9 @@ Deno.serve(async (req) => {
         const safeReply = text.replace(/[&<>]/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[ch]!));
         await sendMessage(Number(ticket.student_chat_id),
           `💬 ProfiProfit Support / Поддержка ProfiProfit\n\n${safeReply}`);
-        await sendMessage(chatId, "Your reply has been sent. / Ответ отправлен ученику.");
+        await sendMessage(chatId, {en:"Your reply has been sent.",ru:"Ответ отправлен ученику.",pl:"Wysłano odpowiedź."}[lang]!);
       } else if (ticket) {
-        await sendMessage(chatId, "Please send your reply as text. / Отправь ответ текстом.");
+        await sendMessage(chatId, {en:"Please send your reply as text.",ru:"Отправьте ответ текстом.",pl:"Wyślij odpowiedź jako tekst."}[lang]!);
       }
       return new Response("ok");
     }
@@ -80,7 +93,7 @@ Deno.serve(async (req) => {
 
   if (command === "/stop" || command === "/disconnect") {
     const { data: linkedStudents } = await db.from("students")
-      .select("id,name,teacher_id").eq("telegram_chat_id", chatId);
+      .select("id,name,teacher_id,notification_language,learning_language").eq("telegram_chat_id", chatId);
     if (linkedStudents?.length) {
       await db.from("students").update({ telegram_chat_id: null, telegram_connected_at: null })
         .eq("telegram_chat_id", chatId);
@@ -88,11 +101,15 @@ Deno.serve(async (req) => {
         const { data: teacher } = await db.from("profiles").select("telegram_chat_id")
           .eq("id", student.teacher_id).maybeSingle();
         if (teacher?.telegram_chat_id) {
-          await sendMessage(Number(teacher.telegram_chat_id),
-            `⚠️ Telegram notifications disconnected\n${student.name} has disconnected their Telegram account. They will no longer receive lesson reminders or schedule updates via Telegram.\n\n⚠️ Ученик отключил Telegram\n${student.name} отключил(а) Telegram. Ученик больше не будет получать напоминания и уведомления об изменениях расписания.`);
+          const lang = await languageFor(student.teacher_id);
+          const title = {en:"Telegram notifications disconnected",ru:"Уведомления Telegram отключены",pl:"Powiadomienia Telegram wyłączone"}[lang];
+          await sendMessage(Number(teacher.telegram_chat_id), `⚠️ ${title}\n${escapeHtml(student.name)}`);
         }
       }
-      await sendMessage(chatId, "Telegram notifications have been disconnected. / Уведомления Telegram отключены.");
+      const confirmation = notices.studentText(linkedStudents[0], (lang: string) => ({
+        en:"Telegram notifications have been disconnected.",ru:"Уведомления Telegram отключены.",pl:"Powiadomienia Telegram zostały wyłączone."
+      }[lang]));
+      if (confirmation) await sendMessage(chatId, confirmation);
       return new Response("ok");
     }
     await sendMessage(chatId, "No linked student account was found. / Подключённый аккаунт ученика не найден.");
@@ -101,72 +118,89 @@ Deno.serve(async (req) => {
   // Messages from linked students are forwarded to their teacher as support requests.
   if (command !== "/start" && command !== "/stop" && command !== "/disconnect") {
     const { data: student } = await db.from("students")
-      .select("id,name,teacher_id").eq("telegram_chat_id", chatId).maybeSingle();
+      .select("id,name,teacher_id,notification_language,learning_language").eq("telegram_chat_id", chatId).maybeSingle();
     if (student) {
+      const confirm = async (texts: Record<string,string>) => {
+        const response = notices.studentText(student, (lang: string) => texts[lang]);
+        if (response) await sendMessage(chatId, response);
+      };
       const { data: teacher } = await db.from("profiles").select("id,telegram_chat_id")
         .eq("id", student.teacher_id).maybeSingle();
       if (!teacher?.telegram_chat_id) {
-        await sendMessage(chatId, "Support is temporarily unavailable. Please try again later. / Служба поддержки временно недоступна. Попробуй позже.");
+        await confirm({en:"Support is temporarily unavailable.",ru:"Поддержка временно недоступна.",pl:"Pomoc jest tymczasowo niedostępna."});
         return new Response("ok");
       }
       if (!text) {
-        await sendMessage(chatId, "Please send your question as a text message. / Отправь вопрос текстовым сообщением.");
+        await confirm({en:"Please send your question as text.",ru:"Отправьте вопрос текстом.",pl:"Wyślij pytanie jako tekst."});
         return new Response("ok");
       }
       const safeName = student.name.replace(/[&<>]/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[ch]!));
       const safeText = text.replace(/[&<>]/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[ch]!));
+      const lang = await languageFor(student.teacher_id);
+      const heading = {en:"Support request",ru:"Запрос в поддержку",pl:"Zgłoszenie do pomocy technicznej"}[lang];
+      const hint = {en:"Reply to this message to answer the student.",ru:"Ответьте на это сообщение, чтобы написать ученику.",pl:"Odpowiedz na tę wiadomość, aby napisać do ucznia."}[lang];
       const teacherMessageId = await sendMessage(Number(teacher.telegram_chat_id),
-        `💬 <b>ProfiProfit Support request</b>\n<b>Student:</b> ${safeName}\n\n${safeText}\n\n<i>Reply to this message to answer the student.</i>`);
+        `💬 <b>${heading}</b> · ${safeName}\n\n${safeText}\n\n<i>${hint}</i>`);
       const { error: ticketError } = await db.from("telegram_support_messages").insert({
         teacher_id: teacher.id, student_id: student.id, student_chat_id: chatId,
         teacher_chat_id: teacher.telegram_chat_id, support_message_id: teacherMessageId
       });
       if (ticketError) {
         console.error("Support message mapping insert failed", ticketError.message);
-        await sendMessage(chatId, "Your message reached support, but reply tracking failed. Please try again later. / Сообщение отправлено, но возникла ошибка ответа. Попробуй позже.");
+        await confirm({en:"Message received, but replies are unavailable.",ru:"Сообщение получено, но ответить на него пока нельзя.",pl:"Wiadomość dotarła, ale odpowiedź jest chwilowo niemożliwa."});
         return new Response("ok");
       }
-      await sendMessage(chatId, "Thanks! Your message has been sent to ProfiProfit support. We'll reply here. / Спасибо! Сообщение отправлено в поддержку ProfiProfit. Ответ придёт сюда.");
+      await confirm({en:"Your message reached support.",ru:"Сообщение отправлено в поддержку.",pl:"Wysłano wiadomość do pomocy technicznej."});
       return new Response("ok");
     }
     return new Response("ok");
   }
 
   if (!payload) {
-    await sendMessage(chatId, welcome);
+    const { data: linked } = await db.from("students").select("notification_language,learning_language").eq("telegram_chat_id",chatId).maybeSingle();
+    if (linked) {
+      const text = notices.studentText(linked, connected);
+      if (text) await sendMessage(chatId, text);
+    } else {
+      const { data: teacher } = await db.from("profiles").select("id").eq("telegram_chat_id",chatId).maybeSingle();
+      if (teacher) await sendMessage(chatId, connected(await languageFor(teacher.id)));
+      else await sendMessage(chatId, "Welcome to ProfiProfit! Use the connection link from your profile.");
+    }
     return new Response("ok");
   }
   if(payload.startsWith("teacher_")){
     const token=payload.slice("teacher_".length);
     const {data:teacher,error:teacherError}=await db.from("profiles").select("id,telegram_chat_id").eq("telegram_link_token",token).maybeSingle();
-    if(teacherError){console.error("Teacher lookup failed",teacherError.message);await sendMessage(chatId,"Не удалось проверить ссылку. Попробуй позже.");return new Response("ok");}
-    if(!teacher){await sendMessage(chatId,"Ссылка подключения недействительна. Создай новую в настройках ProfiProfit.");return new Response("ok");}
-    if(teacher.telegram_chat_id&&Number(teacher.telegram_chat_id)!==Number(chatId)){await sendMessage(chatId,"К Telegram уже подключён другой аккаунт. Создай новую ссылку в настройках ProfiProfit, если нужно сменить аккаунт.");return new Response("ok");}
+    if(teacherError){console.error("Teacher lookup failed",teacherError.message);await sendMessage(chatId,setupError("en"));return new Response("ok");}
+    if(!teacher){await sendMessage(chatId,setupError("en"));return new Response("ok");}
+    const lang = await languageFor(teacher.id);
+    if(teacher.telegram_chat_id&&Number(teacher.telegram_chat_id)!==Number(chatId)){await sendMessage(chatId,setupError(lang));return new Response("ok");}
     const {error:updateTeacherError}=await db.from("profiles").update({telegram_chat_id:chatId,telegram_connected_at:new Date().toISOString()}).eq("id",teacher.id).eq("telegram_link_token",token);
-    if(updateTeacherError){console.error("Teacher connection update failed",updateTeacherError.message);await sendMessage(chatId,"Не удалось подключить Telegram. Попробуй создать новую ссылку.");return new Response("ok");}
-    await sendMessage(chatId,"Готово! ✅ Telegram преподавателя подключён к ProfiProfit. Здесь будут приходить уведомления, когда соответствующие функции будут включены.");
+    if(updateTeacherError){console.error("Teacher connection update failed",updateTeacherError.message);await sendMessage(chatId,setupError(lang));return new Response("ok");}
+    await sendMessage(chatId, connected(await languageFor(teacher.id)));
     return new Response("ok");
   }
 
   const { data: student, error } = await db
     .from("students")
-    .select("id,name,native_language,telegram_chat_id")
+    .select("id,name,notification_language,learning_language,telegram_chat_id")
     .eq("telegram_link_token", payload)
     .maybeSingle();
 
   if (error) {
     console.error("Student lookup failed", error.message);
-    await sendMessage(chatId, "Не удалось проверить ссылку. Попробуй позже. / We couldn't verify this link. Please try again later.");
+    await sendMessage(chatId, setupError("en"));
     return new Response("ok");
   }
 
   if (!student) {
-    await sendMessage(chatId, "Эта ссылка недействительна. Попроси преподавателя прислать новую.\n\nThis link is invalid. Please ask your teacher for a new one.");
+    await sendMessage(chatId, setupError("en"));
     return new Response("ok");
   }
 
   if (student.telegram_chat_id && Number(student.telegram_chat_id) !== Number(chatId)) {
-    await sendMessage(chatId, "Этот ученик уже подключил другой Telegram-аккаунт. Попроси преподавателя помочь.\n\nThis student is already connected to another Telegram account. Please contact your teacher.");
+    const failure = notices.studentText(student,setupError);
+    if (failure) await sendMessage(chatId, failure);
     return new Response("ok");
   }
 
@@ -178,12 +212,15 @@ Deno.serve(async (req) => {
 
   if (updateError) {
     console.error("Student connection update failed", updateError.message);
-    await sendMessage(chatId, "Не удалось подключить Telegram. Попробуй создать новую ссылку. / We couldn't connect Telegram. Please create a new link.");
+    const failure = notices.studentText(student,setupError);
+    if (failure) await sendMessage(chatId, failure);
     return new Response("ok");
   }
 
-  await sendMessage(chatId, welcome);
-  await sendMessage(chatId, `Hi, __NAME__! ✅ Your Telegram account is now connected to ProfiProfit.\n\nYou'll receive lesson reminders, schedule updates, and payment notifications based on your notification settings.\n\n———\n\nПривет, __NAME__! ✅ Ваш Telegram теперь подключён к ProfiProfit.\n\nВы будете получать напоминания о занятиях, уведомления об изменениях расписания и пополнении баланса — в соответствии с выбранными настройками.`.replaceAll("__NAME__", student.name),
-    cabinetButtons(student.native_language || message.from?.language_code?.split("-")[0], student.id));
+  const confirmation = notices.studentText(student, (lang: string) => {
+    const greeting = {en:"Hi",ru:"Здравствуйте",pl:"Cześć"}[lang];
+    return `${greeting}, ${escapeHtml(student.name)}!\n${connected(lang)}`;
+  });
+  if (confirmation) await sendMessage(chatId, confirmation, cabinetButtons(student.notification_language, student.id));
   return new Response("ok");
 });
