@@ -4465,6 +4465,7 @@
     return sharedMessages[locale]?.[id] ?? sharedMessages.en[id];
   }
   const sharedNavigation = [
+    ['#settings-heading','profile.myProfile'],
     ['[data-native-tab="dashboard"],#nav-dashboard','navigation.dashboard'],
     ['[data-native-tab="students"],#nav-students','navigation.students'],
     ['[data-native-tab="materials"],#nav-materials','navigation.materials']

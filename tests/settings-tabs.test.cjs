@@ -18,7 +18,10 @@ test('settings preserve profile controls and keep preview read-only',()=>{
   assert.match(panels[2],/datetime="2030-12-31"/);
   assert.match(panels[2],/max="1024" value="920"/);
   assert.doesNotMatch(panels[2],/<(?:input|button|form|script)\b/);
-  assert.match(html,/settingsPanel:'settings-plan'/);
+  assert.equal(html.split("switchTab('settings'").length-1,1);
+  assert.match(html,/settingsPanel:'settings-general'.*Мой профиль/);
+  assert.match(settings,/id="settings-heading"[^>]*>Мой профиль</);
+  assert.doesNotMatch(html,/profile-menu-item[^\n]*>Настройки</);
  }
 });
 

@@ -158,8 +158,7 @@ html[data-theme="dark"] #lesson-modal .soft-input{border-color:#746b84!important
 <div id="profile-menu" class="hidden profile-menu-dropdown absolute right-0 top-full mt-2 z-50 app-card rounded-2xl p-2 w-56 shadow-xl">
 <div class="px-3 py-2 text-xs text-slate-500 font-semibold" data-profile-heading>Профиль и настройки</div>
 <div class="profile-menu-row"><span>Язык</span><select data-language-select class="pp-language-select" aria-label="Language"><option value="en">English</option><option value="ru">Русский</option><option value="pl">Polski</option></select></div>
-<button type="button" onclick="switchTab('settings',{settingsPanel:'settings-plan'});toggleProfileMenu()" class="profile-menu-item"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><span>Мой профиль</span></button>
-<button type="button" onclick="switchTab('settings');toggleProfileMenu()" class="profile-menu-item"><span>⚙️</span><span>Настройки</span></button>
+<button type="button" onclick="switchTab('settings',{settingsPanel:'settings-general'});toggleProfileMenu()" class="profile-menu-item"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><span>Мой профиль</span></button>
 <button id="theme-toggle-button" type="button" onclick="toggleDarkMode('teacher')" class="profile-menu-item"><svg id="theme-toggle-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.9 13A9 9 0 0 1 11 3.1 9 9 0 1 0 20.9 13Z"/></svg><span id="theme-toggle-label">Тёмная тема</span></button>
 <button type="button" onclick="openHelp()" class="profile-menu-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 2-3 4"/><path d="M12 17h.01"/></svg><span>FAQ</span></button>
 
@@ -246,7 +245,7 @@ html[data-theme="dark"] #lesson-modal .soft-input{border-color:#746b84!important
 </section>
 <section id="tab-system-health" class="hidden"><div id="platform-system-health-content" data-classroom-root aria-live="polite"></div></section>
 <section id="tab-settings" class="hidden space-y-5">
-  <div><h2 id="settings-heading" class="text-2xl font-bold">Настройки</h2><p class="text-sm text-slate-500 mt-1">Настройте ProfiProfit под свой часовой пояс и рабочий процесс.</p></div>
+  <div><h2 id="settings-heading" class="text-2xl font-bold">Мой профиль</h2><p class="text-sm text-slate-500 mt-1">Настройте ProfiProfit под свой часовой пояс и рабочий процесс.</p></div>
   <div role="tablist" aria-labelledby="settings-heading" class="pp-settings-tabs">
     <button type="button" role="tab" id="settings-tab-general" aria-controls="settings-general" aria-selected="true">Общие</button>
     <button type="button" role="tab" id="settings-tab-notifications" aria-controls="settings-notifications" aria-selected="false" tabindex="-1">Уведомления</button>
@@ -344,7 +343,7 @@ html[data-theme="dark"] #lesson-modal .soft-input{border-color:#746b84!important
 <script src="/legacy/js/lessons.js?v=16f58a557efbbba7"></script>
 <script src="/legacy/js/calendar.js?v=b035c09c4773457b"></script>
 <script src="/legacy/js/calendar-live-entry.p0-20261214.js?v=6a61cf31d6c6a5e9"></script>
-<script src="/legacy/js/i18n.p0-20261214.js?v=034945dcd546ca88"></script>
+<script src="/legacy/js/i18n.p0-20261214.js?v=c54aab2376d570e4"></script>
 <!-- pages-trigger: routed-app-fix-20261122 -->
 <script src="/legacy/js/sidebar-toggle.js?v=30e55d0e4eff362b"></script><script>
 function ppMobileMenu(force,anchor){const layout=document.querySelector('#teacher-app .native-layout'),button=document.getElementById('pp-mobile-menu');if(!layout||!button)return;if(anchor&&document.querySelector('#classroom-materials-root .mb-student-preview [data-builder-menu]')){const r=anchor.getBoundingClientRect();const top=Math.min(r.bottom+6,Math.max(8,innerHeight-190));layout.style.setProperty('--pp-builder-nav-left',Math.max(8,Math.min(r.left,innerWidth-248))+'px');layout.style.setProperty('--pp-builder-nav-top',top+'px');layout.style.setProperty('--pp-builder-nav-height',Math.max(100,innerHeight-top-8)+'px');}const open=typeof force==='boolean'?force:!layout.classList.contains('pp-mobile-open');layout.classList.toggle('pp-mobile-open',open);if(open){document.getElementById('teacher-header')?.classList.remove('pp-mobile-profile');document.getElementById('profile-menu')?.classList.add('hidden');}button.setAttribute('aria-expanded',String(open));document.querySelectorAll('[data-builder-menu]').forEach(el=>el.setAttribute('aria-expanded',String(open)));}
