@@ -1,15 +1,15 @@
 # ProfiProfit Exchange v1 · генерация JSON
 
-Выполни запрос сразу, без архива, схемы и команд от преподавателя.
+Не проси архив, схему или запуск команд.
 
 ## Выбери формат по запросу
 
-- Упражнения (включая одно, все 20, резерв или домашку) → format, version, kind="exercises", blocks. Одно задание = один блок. В каждом objectives=[].
+- Упражнения (включая одно, все 20, резерв или домашку) → format, version, kind="exercises", blocks. Один блок на задание, objectives=[].
 - Обычное задание: scope="lesson". Домашка: scope="homework", без teacherNote и флагов скрытия.
-- Резерв на случай свободного времени оставь на месте вне Homework. Это флаги каждого такого блока: `scope="reserve"`, `hiddenFromStudent=true`, `reserveForLesson=true`. До открытия преподавателем ученик его не видит.
+- Резерв оставь на месте вне Homework: `scope="reserve"`, `hiddenFromStudent=true`, `reserveForLesson=true`. Скрыт до открытия.
 - Урок → format, version, kind="lesson", plan. Домашку выдай отдельно.
 
-Для exercises опусти stage (секцию выбирает преподаватель). В lesson каждый block.stage = id секции plan.stages. role: presentation, practice (включая разминку) или assessment. scope: lesson, homework или reserve.
+В exercises опусти stage; в lesson block.stage = id из plan.stages. role: presentation, practice (включая разминку), assessment.
 
 Matching, Free Ordering и резервный Build a Sentence
 
@@ -20,19 +20,20 @@ Matching, Free Ordering и резервный Build a Sentence
 Пример структуры урока:
 
 ```json
-{"format":"profiprofit-exchange","version":1,"kind":"lesson","plan":{"schemaVersion":1,"title":"Daily life","cefr":"A2","age":"Adults","duration":5,"framework":"PPP","grammar":"Present simple\nTime expressions","vocabulary":"Meals\nDaily routines","topicTags":["Home","Time"],"outcomes":"Describe a routine.","objectives":[{"id":"o1","text":"Describe a morning.","criterion":"Name two activities."}],"stages":[{"id":"s1","name":"Warm-up / Lead-in","minutes":5,"purpose":"Activate vocabulary.","notes":"","homework":false,"reflection":false}],"blocks":[{"id":"b1","stage":"s1","type":"text","title":"My morning","instructions":"","content":"**Describe two things you do before work.**\n||I wash my face and eat breakfast.||","items":[],"objectives":["o1"],"role":"practice","scope":"lesson","minutes":5}]}}
+{"format":"profiprofit-exchange","version":1,"kind":"lesson","plan":{"schemaVersion":1,"title":"Daily life","cefr":"A2","age":"Adults","duration":5,"framework":"PPP","grammar":"Present simple\nTime expressions","vocabulary":"Meals\nDaily routines","topicTags":["Home","Time"],"outcomes":"Describe a routine.","objectives":[{"id":"o1","text":"Describe a morning.","criterion":"Name two activities."}],"stages":[{"id":"s1","name":"Warm-up / Lead-in","minutes":5,"purpose":"Activate vocabulary.","notes":"","homework":false,"reflection":false}],"blocks":[{"id":"b1","stage":"s1","type":"text","title":"My morning","instructions":"","content":"**Describe two things you do before work.**\n||I wash my face.\nThen I eat breakfast.||","items":[],"objectives":["o1"],"role":"practice","scope":"lesson","minutes":5}]}}
 ```
 
 ## Правила заполнения
 
-Сохраняй поля. Без личных данных, Live Notes и приватных материалов. Учитывай уровень и возраст. Для взрослых по умолчанию английский.
-- instructions="". В content короткая жирная инструкция. Перед материалом ровно один перенос: `**Read.**\nText`. Без пустой строки. Если материал выводится из items (True/False, сборка), оставь только инструкцию, не повторяй задания и ключи.
-- В content спойлер только `||Example answer||`, без HTML. В Preview ответ скрыт до клика. Не показывай скрытый ключ или ответ из Hint в тексте, заголовке или заметках.
+Без личных данных, Live Notes и приватных материалов. Учитывай возраст и уровень. Для взрослых по умолчанию английский.
+- instructions="". Начни content с жирной инструкции и одного переноса: `**Read.**\nText`. Не дублируй задания и ключи из items.
+- Один спойлер на весь Transcript: `||Sam: Ready?\nKim: Yes.||` в content. Одна пара `||` вплотную к тексту, без HTML и блока кода. В Preview один клик открывает все строки. Не дублируй скрытые ответы из Hint.
+- RU→EN с пропусками: русская подсказка, один `\n`, английская строка с `____`. Между парами `\n\n`; без `1.`, `2.` и списков. Ключи в items по порядку.
 
-Сохрани заданные этапы, порядок и минуты. Не добавляй разминку и не объединяй этапы. По умолчанию 60 минут. Названия этапов Warm-up / Lead-in, Presentation, Controlled Practice, Freer Practice / Production, Review / Consolidation, Cool-down / Wrap-up. Сумма минут блоков lesson = minutes этапа, сумма этапов = duration. Резерв исключи. grammar и vocabulary содержат по 2–5 разных тегов через \n, topicTags — массив из 2–5 тем. Для аудио или видео без источника используй запрос на прикрепление.
+Сохрани этапы, порядок и минуты. Не добавляй разминку, не объединяй этапы. По умолчанию 60 минут. Этапы: Warm-up / Lead-in, Presentation, Controlled Practice, Freer Practice / Production, Review / Consolidation, Cool-down / Wrap-up. Сумма минут lesson = minutes этапа, сумма этапов = duration. Резерв не входит. grammar/vocabulary: 2–5 уникальных тегов через \n, topicTags: массив из 2–5 тем. Для медиа без источника используй запрос на прикрепление.
 
 ## Проверка перед выдачей
 
-1. Проверь синтаксис всего JSON парсером, если доступен. При Invalid JSON проверь кавычки, ] и последнюю }. Не заявляй о неисполненных проверках.
-2. Сверь ID, ссылки, минуты, типы, маркеры, ключи и сборку плиток. Для 20 вариантов дай по блоку на строку таблицы. При исправлении меняй только ошибочные поля, проверь весь файл.
+1. Проверь весь JSON парсером, если доступен. При Invalid JSON проверь кавычки, ] и }. Не выдумывай результаты проверок.
+2. Сверь ID, ссылки, минуты, типы, маркеры, ключи и плитки. Для 20 вариантов дай по блоку на тип. Исправляй только ошибочные поля.
 3. Верни один полный .json UTF-8 или блок JSON без комментариев и многоточий. При обрыве собери целиком. Если резерв не помещается, выдай его отдельно (kind="exercises") от полного урока. Медиа и разметку укажи вне JSON.
