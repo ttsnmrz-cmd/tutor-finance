@@ -142,14 +142,18 @@ try{
  audioPicker.dispatchEvent(new Event('cancel',{bubbles:true}));
  await delay();
  assert(audioPicker.files?.[0]?.name==='sample.wav'&&dialog.querySelector('.pp-import-missing')?.textContent?.endsWith(': 1'),'Canceling a replacement must preserve the attached file');
- for(const rejected of ['javascript:alert(1)','http://example.test/clip.mp3','https://example.test/clip.mp4','https://example.test/storage/v1/object/sign/media/clip.mp3?token=synthetic']){
+ for(const rejected of ['javascript:alert(1)','http://example.test/clip.mp3','https://example.test/clip.mp4','https://example.test/storage/v1/object/sign/media/clip.mp3?token=synthetic',
+  'https://example.test/clip.mp3?X-Amz-Signature=test&X-Amz-Expires=300',
+  'https://example.test/clip.mp3?X-Goog-Signature=test&X-Goog-Expires=300',
+  'https://example.test/clip.mp3?Expires=100&Signature=test',
+  'https://example.test/clip.mp3?sv=1&se=100&sig=test']){
   await enterUrl(rejected);
   assert(urlInput.getAttribute('aria-invalid')==='true'&&button('Import')?.disabled,'Invalid or temporary audio URL must not be imported: '+rejected);
  }
  const drive='https://drive.google.com/file/d/synthetic/view?resourcekey=test';
  await enterUrl(drive);
  assert(!urlInput.hasAttribute('aria-invalid'),'Shared Drive file should be accepted');
- const direct='https://example.test/clip.mp3';
+ const direct='https://example.test/clip.mp3?v=2';
  await enterUrl(direct);
  assert(!urlInput.hasAttribute('aria-invalid')&&!audioPicker.files?.length,'A valid audio URL replaces the file selection');
  button("I'll choose later")!.click();await delay();

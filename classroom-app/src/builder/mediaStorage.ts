@@ -29,7 +29,11 @@ export function importAudioLink(value:string):string|undefined{
  if(drive)return drive.view;
  const direct=mediaLink(value);
  if(!direct)return;
- const path=new URL(direct.url).pathname;
+ const {pathname:path,searchParams}=new URL(direct.url);
+ // Signing parameters can carry access credentials and expire after import.
+ for(const key of searchParams.keys()){
+  if(/^(?:x-amz-signature|x-goog-signature|signature|sig)$/i.test(key))return;
+ }
  if(/\/storage\/v1\/(object|render\/image)\/sign\//i.test(path))return;
  if(direct.kind==='audio'||/\.(ogg|webm)$/i.test(path))return direct.url;
 }
