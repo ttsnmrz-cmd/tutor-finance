@@ -320,7 +320,12 @@ async function loadTeacherTimezone(userId){
   teacherTimezoneUserId=userId||null;
   let timezone='Europe/Minsk';
   const notice=document.getElementById('homework-tg');
-  if(notice)notice.value='auto';
+  if(notice){
+    notice.value='auto';
+    notice.disabled=false;
+    showHomeworkFeedback('');
+  }
+  renderTeacherTelegramStatus();
   if(userId){
     const rows=await db('/profiles?id=eq.'+encodeURIComponent(userId)+'&select=id,name,timezone,homework_telegram,telegram_username,telegram_chat_id,telegram_link_token,telegram_connected_at');
     if(Array.isArray(rows)&&rows[0]){
@@ -343,40 +348,61 @@ async function loadTeacherTimezone(userId){
   if(select)select.value=timezone;
 }
 
+function setTeacherTelegramState(state){
+  const badge=document.getElementById('teacher-telegram-status');
+  if(!badge)return;
+  const label={connected:'connected',disconnected:'notConnected',connecting:'connecting',error:'connectionError'}[state];
+  badge.dataset.state=state;
+  badge.textContent=window.ppSharedMessage('settings.'+label);
+}
 function renderTeacherTelegramStatus(profile={}){
-  const status=document.getElementById('teacher-telegram-status');
-  const linkBox=document.getElementById('teacher-telegram-link');
-  const connectButton=document.getElementById('teacher-telegram-connect');
-  if(!status)return;
+  const link=document.getElementById('teacher-telegram-link');
+  const copy=document.getElementById('teacher-telegram-copy');
+  const connect=document.getElementById('teacher-telegram-connect');
   const connected=!!profile.telegram_chat_id;
-  status.textContent=connected?'Подключён ✓':'Не подключён';
-  status.className='text-sm font-semibold '+(connected?'text-emerald-600':'text-amber-600');
-  if(linkBox){
-    linkBox.value=profile.telegram_link_token?'https://t.me/ProfiProfitMonitorBot?start=teacher_'+profile.telegram_link_token:'';
-    linkBox.classList.toggle('hidden',!profile.telegram_link_token||connected);
+  const pending=!connected&&!!profile.telegram_link_token;
+  setTeacherTelegramState(connected?'connected':pending?'connecting':'disconnected');
+  if(link){
+    link.value=pending?'https://t.me/ProfiProfitMonitorBot?start=teacher_'+profile.telegram_link_token:'';
+    link.classList.toggle('hidden',!pending);
   }
-  if(connectButton)connectButton.textContent=profile.telegram_link_token&&!connected?'Обновить ссылку подключения':'Создать ссылку подключения';
+  if(copy)copy.hidden=!pending;
+  if(connect){
+    connect.disabled=false;
+    connect.textContent=window.ppSharedMessage(pending?'settings.refreshLink':'settings.createLink');
+  }
 }
 async function createTeacherTelegramLink(){
+  const connect=document.getElementById('teacher-telegram-connect');
+  const owner=window.currentUser?.id;
+  if(!owner||connect?.disabled)return;
+  if(connect)connect.disabled=true;
+  setTeacherTelegramState('connecting');
   try{
     const {data:{user},error}=await supabaseClient.auth.getUser();
     if(error)throw error;
-    if(!user?.id)throw new Error('Войдите в аккаунт.');
+    if(user?.id!==owner||window.currentUser?.id!==owner)throw Error(window.ppSharedMessage('settings.connectionError'));
     const token=crypto.randomUUID();
     await db('/profiles?on_conflict=id',{
       method:'POST',headers:{...headers,Prefer:'resolution=merge-duplicates,return=minimal'},
       body:JSON.stringify({id:user.id,telegram_link_token:token,telegram_chat_id:null,telegram_connected_at:null})
     });
+    if(window.currentUser?.id!==owner)return;
     renderTeacherTelegramStatus({telegram_link_token:token});
-    const link=document.getElementById('teacher-telegram-link');
-    if(link){link.classList.remove('hidden');link.select();}
-  }catch(e){showError(e);}
+    document.getElementById('teacher-telegram-link')?.select();
+  }catch(e){
+    if(window.currentUser?.id!==owner)return;
+    setTeacherTelegramState('error');
+    showError(e);
+  }finally{
+    if(connect&&window.currentUser?.id===owner)connect.disabled=false;
+  }
 }
 async function copyTeacherTelegramLink(){
-  const link=document.getElementById('teacher-telegram-link')?.value;
-  if(!link)return;
-  try{await navigator.clipboard.writeText(link);ppNotify('Ссылка скопирована. Открой её в Telegram и нажми Start.');}
-  catch(e){const input=document.getElementById('teacher-telegram-link');input?.select();ppNotify('Ссылка выделена — скопируй её вручную.');}
+  const input=document.getElementById('teacher-telegram-link');
+  if(!input?.value)return;
+  try{await navigator.clipboard.writeText(input.value);ppNotify(window.ppSharedMessage('settings.linkCopied'));}
+  catch(e){input.select();ppNotify(window.ppSharedMessage('settings.copyManually'));}
 }
 
 async function saveTeacherDisplayName(){
@@ -395,31 +421,60 @@ async function saveTeacherDisplayName(){
     window.currentTeacherName=name;
     window.teacherProfile={...(window.teacherProfile||{}),name};
     if(typeof renderDashboard==='function')renderDashboard();
-    ppNotify('Имя сохранено.');
+    ppNotify(window.ppSharedMessage('settings.saved'));
   }catch(e){showError(e);}
 }
 
+let homeworkFeedbackTimer;
+function showHomeworkFeedback(key){
+  const feedback=document.getElementById('homework-tg-feedback');
+  if(!feedback)return;
+  clearTimeout(homeworkFeedbackTimer);
+  feedback.textContent=key?window.ppSharedMessage('settings.'+key):'';
+  feedback.dataset.state=key;
+  if(key==='saved')homeworkFeedbackTimer=setTimeout(()=>{feedback.textContent='';},2000);
+}
 async function saveTeacherTelegramUsername(noticesOnly=false){
+  const owner=window.currentUser?.id;
+  const input=document.getElementById('teacher-telegram-username');
+  const notice=document.getElementById('homework-tg');
+  const preference=notice?.value;
+  const username=String(input?.value||'').trim().replace(/^@/,'');
+  if(!owner)return;
+  if(noticesOnly){
+    if(!preference||notice.disabled)return;
+    notice.disabled=true;
+    showHomeworkFeedback('');
+  }
   try{
-    const input=document.getElementById('teacher-telegram-username');
-    const username=String(input?.value||'').trim().replace(/^@/,'');
     if(!noticesOnly&&username&&!/^[A-Za-z0-9_]{5,32}$/.test(username)){
-      throw new Error('Укажи Telegram username: от 5 до 32 символов, латинские буквы, цифры и _.');
+      throw new Error(window.ppSharedMessage('settings.invalidUsername'));
     }
     const {data:{user},error}=await supabaseClient.auth.getUser();
     if(error)throw error;
-    if(!user?.id)throw new Error('Войдите в аккаунт, чтобы сохранить Telegram.');
-    const preference=document.getElementById('homework-tg')?.value;
-    if(noticesOnly&&!preference)return;
+    if(user?.id!==owner||window.currentUser?.id!==owner)throw Error(window.ppSharedMessage('settings.saveFailed'));
     const changes=noticesOnly?{homework_telegram:preference}:{telegram_username:username||null};
     await db('/profiles?on_conflict=id',{
       method:'POST',
       headers:{...headers,Prefer:'resolution=merge-duplicates,return=minimal'},
       body:JSON.stringify({id:user.id,...changes})
     });
-    if(!noticesOnly&&input)input.value=username?'@'+username:'';
-    ppNotify(window.ppSharedMessage('homework.telegram.saved'));
-  }catch(e){showError(e);}
+    if(window.currentUser?.id!==owner)return;
+    window.teacherProfile={...window.teacherProfile,...changes};
+    if(noticesOnly)showHomeworkFeedback('saved');
+    else{
+      if(input)input.value=username?'@'+username:'';
+      ppNotify(window.ppSharedMessage('homework.telegram.saved'));
+    }
+  }catch(e){
+    if(window.currentUser?.id!==owner)return;
+    if(noticesOnly){
+      notice.value=window.teacherProfile?.homework_telegram||'auto';
+      showHomeworkFeedback('saveFailed');
+    }else showError(e);
+  }finally{
+    if(noticesOnly&&window.currentUser?.id===owner)notice.disabled=false;
+  }
 }
 async function setTeacherTimezone(timezone){
   try{
@@ -441,7 +496,7 @@ async function setTeacherTimezone(timezone){
     if(select)select.value=timezone;
     if(typeof renderWeek==='function')renderWeek();
     if(typeof renderDay==='function')renderDay();
-    ppNotify('Часовой пояс сохранён в профиле. Календарь обновлён.');
+    ppNotify(window.ppSharedMessage('settings.saved'));
   }catch(e){
     showError(e);
     const select=document.getElementById('teacher-timezone-select');
@@ -466,7 +521,7 @@ function setCurrency(currency){
 }
 function updateCurrencyLabel(){
   const label=document.getElementById('currency-label');
-  if(label)label.textContent=(typeof getLanguage==='function'&&getLanguage()==='en'?'Currency':'Валюта');
+  if(label)label.textContent=window.ppSharedMessage?.('settings.currency')||'Валюта';
 }
 function money(n){
   return Number(n||0).toLocaleString((typeof getLanguage==='function'&&getLanguage()==='en'?'en-US':'ru-RU'),{
@@ -680,19 +735,40 @@ function setupTeacherSettings(){
   if(!list)return;
   const tabs=Array.from(list.querySelectorAll('[role="tab"]'));
   const panels=tabs.map(tab=>document.getElementById(tab.getAttribute('aria-controls')));
-  // The staging example is independent of teacher data and admin RPCs.
-  function formatExample(){
+  function renderPlan(){
+    const sample=window.settingsPreviewPlan;
+    if(!sample)return;
+    const {used,limit,expires}=sample;
+    const lang=window.getLanguage?.()||'ru';
+    const bytes=n=>ppAdminBytes(n,lang);
+    const msg=key=>window.ppSharedMessage('settings.'+key);
     const date=document.getElementById('settings-demo-date');
+    date.dateTime=expires;
+    date.textContent=new Date(expires+'T00:00:00Z').toLocaleDateString(lang==='en'?'en-GB':lang,{dateStyle:'long',timeZone:'UTC'});
+    document.getElementById('profile-plan').textContent=msg('trial');
+    document.getElementById('profile-active').hidden=false;
+    document.getElementById('profile-preview').hidden=false;
+    if(!Number.isFinite(used)||used<0||!Number.isFinite(limit)||limit<=0)return;
     const usage=document.getElementById('settings-demo-usage');
-    const meter=root.querySelector('meter');
-    if(!date||!usage||!meter)return;
-    const language=window.getLanguage?.()||'ru';
-    date.textContent=new Date(date.dateTime+'T00:00:00Z').toLocaleDateString(language,{dateStyle:'long',timeZone:'UTC'});
-    if(typeof ppAdminBytes==='function'){
-      usage.textContent=ppAdminBytes(meter.value*1024**2)+' / '+ppAdminBytes(meter.max*1024**2);
-    }
+    usage.querySelector('strong').textContent=bytes(used);
+    usage.querySelector('span').textContent=bytes(limit);
+    const storage=document.getElementById('profile-storage');
+    const ratio=used/limit;
+    const state=ratio>=1?'full':ratio>=0.8?'near':'normal';
+    const meter=storage.querySelector('[role="meter"]');
+    const percent=Math.min(100,ratio*100);
+    storage.hidden=false;
+    storage.dataset.state=state;
+    meter.setAttribute('aria-valuenow',String(percent));
+    meter.firstElementChild.style.width=percent+'%';
+    document.getElementById('profile-warning').textContent=state==='normal'?'':msg(state);
+    // Avoid showing 80% or 100% before the corresponding threshold.
+    const rounded=Math.round(ratio*100);
+    const displayed=state==='normal'?Math.min(79,rounded):state==='near'?Math.min(99,rounded):rounded;
+    document.getElementById('profile-percent').textContent=msg('used')+' '+displayed+'%';
+    document.getElementById('profile-help').hidden=state==='normal';
   }
-  window.addEventListener('profiprofit:language',formatExample);
+  window.addEventListener('profiprofit:language',renderPlan);
   let rulesOpened=false;
   function select(index,focus=false){
     tabs.forEach((tab,i)=>{
@@ -700,28 +776,43 @@ function setupTeacherSettings(){
       tab.tabIndex=index===i?0:-1;
       panels[i].hidden=index!==i;
     });
-    if(panels[index].id==='settings-plan')formatExample();
+    if(panels[index].id==='settings-plan')renderPlan();
     if(focus)tabs[index].focus();
     if(index===0&&!rulesOpened){
       rulesOpened=true;
       void window.ppTeacherRules?.open(window.currentUser?.id);
     }
   }
+  function navigate(index,focus=false){
+    select(index,focus);
+    if(typeof history==='undefined')return;
+    const url=new URL(location.href);
+    const anchor=document.getElementById(url.hash.slice(1));
+    if(!url.hash||panels.some(panel=>panel.contains(anchor))||tabs.includes(anchor)){
+      url.hash=panels[index].id;
+      history.replaceState(history.state,'',url);
+    }
+  }
   tabs.forEach((tab,index)=>{
-    tab.addEventListener('click',()=>select(index));
+    tab.addEventListener('click',()=>navigate(index));
     tab.addEventListener('keydown',event=>{
       const next={Home:0,End:tabs.length-1,ArrowLeft:(index+tabs.length-1)%tabs.length,ArrowRight:(index+1)%tabs.length}[event.key];
       if(!Number.isInteger(next))return;
       event.preventDefault();
-      select(next,true);
+      navigate(next,true);
     });
   });
   return panelId=>{
     rulesOpened=false;
     const target=document.getElementById(panelId||location.hash.slice(1));
-    const index=panels.findIndex(panel=>panel.contains(target));
-    select(Math.max(0,index));
-    if(index>=0&&!panelId)target.scrollIntoView({block:'nearest'});
+    const index=panels.findIndex((panel,i)=>panel.contains(target)||target===tabs[i]);
+    if(panelId)navigate(Math.max(0,index));
+    else select(Math.max(0,index));
+    if(index>=0&&!panelId&&target!==panels[index]){
+      const details=target.closest?.('details');
+      if(details)details.open=true;
+      target.scrollIntoView({block:'nearest'});
+    }
   };
 }
 const openTeacherSettings=setupTeacherSettings();

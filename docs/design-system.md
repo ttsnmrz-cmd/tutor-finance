@@ -62,6 +62,10 @@ Use existing semantic theme variables for surfaces, text, borders, hover/active 
 
 ### Compactness and efficient use of space
 
+Size short inputs and selectors for the expected value across ProfiProfit. Reserve full container width for long text, instructions and editors. Allow controls to shrink on narrow screens. Keep related fields and their actions together.
+
+The teacher profile uses a 900 px maximum width, content-sized tabs, purple primary actions and neutral secondary actions. Use 200–240 px for names, 180–220 px for time zones, 100–120 px for currency and duration, and 240–280 px for Telegram usernames. Arrange the four basic fields in one row on wide screens, two columns on tablets and a flexible layout on phones. Stack the two plan cards on phones. Pair the storage meter with text and use purple below 80%, amber from 80%, and red from 100%. These are display thresholds only.
+
 **Default: give the working content priority over interface chrome.** A control, short label or small metric must not consume an entire row or a large card merely because space is available. Compactness means eliminating wasted space, not shrinking readable text or usable hit targets.
 
 - Size elements to their content and purpose. Avoid unconditional full-width inputs, oversized summary cards, unnecessary minimum heights, empty wrappers, excessive padding and vertical gaps. Give search and short filter fields sensible preferred and maximum widths; reserve full width for content that genuinely benefits from it.
