@@ -117,7 +117,7 @@ test('student card keeps its header, navigation and homework columns stable', {s
   const {chromium}=require('playwright-core');
   const browser=await chromium.launch({executablePath:process.env.CHROME_BIN,args:['--no-sandbox','--allow-file-access-from-files']});
   try {
-    for(const [width,lang,scale] of [[1280,'ru',16],[820,'pl',16],[390,'en',16],[320,'ru',20]]){
+    for(const [width,lang,scale] of [[1280,'ru',16],[820,'pl',16],[390,'en',16],[320,'ru',16],[320,'ru',20]]){
       const page=await browser.newPage({viewport:{width,height:900}});
       page.setDefaultTimeout(4000);
       await page.goto(process.env.PP_STUDENT_CARD_URL||fixture.href);
@@ -173,7 +173,8 @@ test('student card keeps its header, navigation and homework columns stable', {s
             const {left,width,height}=box('.pp-homework-state');
             const date=box('.pp-homework-date');
             const aligned=Math.abs(date.y+date.height/2-box('.pp-homework-state').y-height/2)<1;
-            return {aligned,filled:s.borderWidth==='0px'&&s.backgroundColor!=='rgba(0, 0, 0, 0)',left,width,height,date:box('.pp-homework-date').left,menu:box('[data-manage]').left,
+            const label=document.createRange();label.selectNodeContents(badge);
+            return {aligned:aligned&&label.getClientRects().length===1,filled:s.borderWidth==='0px'&&s.backgroundColor!=='rgba(0, 0, 0, 0)',left,width,height,date:box('.pp-homework-date').left,menu:box('[data-manage]').left,
               centered:s.justifyContent==='center'&&s.alignItems==='center',
               fits:[node,...node.querySelectorAll('button,span,strong')].every(e=>e.scrollWidth<=e.clientWidth+1&&e.scrollHeight<=e.clientHeight+1)};
           }));

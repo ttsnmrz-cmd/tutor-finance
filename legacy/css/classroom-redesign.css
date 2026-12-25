@@ -2832,7 +2832,7 @@ html[data-theme=dark] #teacher-app #native-student-detail .pp-homework-row>.pp-h
 }
 @container pp-homework-list-row (max-width: 34rem){
  #teacher-app #native-student-detail .native-history-row.pp-homework-row {
-  grid-template-columns:max-content minmax(0,1fr) min(6.5rem,55%)!important;
+  grid-template-columns:max-content minmax(0,1fr) min(6.5rem,60%)!important;
   grid-template-areas:"title title title" "date interval state";
   gap:5px!important;
   padding:10px 0 10px 8px;
@@ -2849,7 +2849,8 @@ html[data-theme=dark] #teacher-app #native-student-detail .pp-homework-row>.pp-h
   column-gap:2px!important;
  }
  #teacher-app #native-student-detail .pp-homework-row>:is(.pp-homework-date,.pp-homework-state) {
-  font-size:min(var(--pp-ui-caption),5.5cqi);
+  font-size:min(var(--pp-ui-caption),5.25cqi);
+  padding-inline:0;
  }
 }
 
