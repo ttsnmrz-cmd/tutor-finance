@@ -167,7 +167,6 @@
   <div role="tablist" aria-labelledby="settings-heading" class="pp-settings-tabs">
     <button type="button" role="tab" id="settings-tab-general" aria-controls="settings-general" aria-selected="true">Общие</button>
     <button type="button" role="tab" id="settings-tab-notifications" aria-controls="settings-notifications" aria-selected="false" tabindex="-1">Уведомления</button>
-    <button type="button" role="tab" id="settings-tab-plan" aria-controls="settings-plan" aria-selected="false" tabindex="-1">План и лимиты</button>
   </div>
   <div role="tabpanel" id="settings-general" aria-labelledby="settings-tab-general">
     <section class="profile-card">
@@ -240,25 +239,6 @@
     <ol class="list-decimal pl-5 text-sm space-y-1"><li>Ученик открывает персональную ссылку.</li><li>Переходит в Telegram-бот ProfiProfit и нажимает <b>Start</b>.</li><li>После подключения в карточке ученика появится статус Telegram. Там же можно выбрать, какие уведомления получать.</li></ol>
     <a href="https://t.me/ProfiProfitMonitorBot" target="_blank" rel="noopener noreferrer" class="inline-flex rounded-xl border border-indigo-200 text-indigo-700 px-4 py-2 text-sm font-semibold">Открыть Telegram-бота ↗</a>
     </details>
-  </div>
-  <div role="tabpanel" id="settings-plan" aria-labelledby="settings-tab-plan" tabindex="0" hidden>
-    <div class="profile-plans">
-      <section class="profile-card">
-        <div class="profile-row profile-between"><h3>Текущий тариф</h3><span id="profile-active" class="profile-badge" data-state="connected" hidden>Активен</span></div>
-        <strong id="profile-plan">—</strong>
-        <div><p class="profile-note">Действует до</p><time id="settings-demo-date">—</time></div>
-      </section>
-      <section class="profile-card">
-        <h3>Хранилище</h3>
-        <div id="settings-demo-usage"><strong>—</strong> / <span>—</span></div>
-        <div id="profile-storage" hidden>
-          <div role="meter" aria-labelledby="profile-percent" aria-valuemin="0" aria-valuemax="100"><div></div></div>
-          <div class="profile-row profile-between"><span id="profile-warning"></span><span id="profile-percent"></span></div>
-        </div>
-      </section>
-    </div>
-    <aside id="profile-help" hidden><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 11v6M12 7h.01"/></svg><span>Чтобы экономить место, добавляйте задания текстом, а большие медиафайлы прикрепляйте ссылкой на Google Диск там, где это поддерживается.</span></aside>
-    <p class="profile-note" id="profile-preview" hidden>Тестовый пример · Дата и объёмы вымышлены</p>
   </div>
 </section>
 <section id="tab-dashboard">

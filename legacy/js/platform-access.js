@@ -10,7 +10,7 @@ const ppAdminTr=(en,ru)=>ppAdminEn()?en:ru;
 const ppAdminNumber=v=>Number.isFinite(Number(v))&&v!==null&&v!==undefined?Number(v):null;
 const ppAdminOverStorage=t=>ppAdminNumber(t.storage_alert_bytes)!==null&&ppAdminNumber(t.storage_bytes)!==null&&Number(t.storage_bytes)>Number(t.storage_alert_bytes);
 const ppAdminFmt=v=>ppAdminNumber(v)===null?'—':Number(v).toLocaleString(ppAdminEn()?'en-GB':'ru-RU');
-const ppAdminBytes=(v,locale)=>{const n=ppAdminNumber(v);if(n===null)return '—';const unit=locale==='pl'||ppAdminEn()?['B','KB','MB','GB','TB']:['Б','КБ','МБ','ГБ','ТБ'];const p=n>0?Math.min(4,Math.max(0,Math.floor(Math.log(n)/Math.log(1024)))):0;return (n/1024**p).toLocaleString(locale==='pl'?'pl-PL':ppAdminEn()?'en-GB':'ru-RU',{maximumFractionDigits:p?1:0})+' '+unit[p];};
+const ppAdminBytes=v=>{const n=ppAdminNumber(v);if(n===null)return '—';const unit=ppAdminEn()?['B','KB','MB','GB','TB']:['Б','КБ','МБ','ГБ','ТБ'];const p=n>0?Math.min(4,Math.max(0,Math.floor(Math.log(n)/Math.log(1024)))):0;return (n/1024**p).toLocaleString(ppAdminEn()?'en-GB':'ru-RU',{maximumFractionDigits:p?1:0})+' '+unit[p];};
 const ppAdminDate=v=>{if(!v)return '—';const d=new Date(v);return Number.isNaN(d.getTime())?'—':d.toLocaleString(ppAdminEn()?'en-GB':'ru-RU',{dateStyle:'short',timeStyle:'short'});};
 const ppAdminMissing=e=>e?.code==='PGRST202'||e?.code==='42883';
 function ppAdminStatus(t){if(t.access_status==='paused'||t.access_status==='blocked')return t.access_status;return !t.last_seen_at&&!Number(t.students_count)&&!Number(t.materials_count)?'new':'active';}

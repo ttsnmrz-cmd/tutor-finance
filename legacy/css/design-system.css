@@ -2405,7 +2405,7 @@ html[data-theme] #teacher-app #teacher-main #tab-settings{
  --profile-accent:var(--pp-violet-state-fg);
  --profile-muted:var(--text-secondary,#6B7280);
  --profile-line:var(--pp-shell-border);
- --profile-good:#167749;--profile-warning:#945B00;--profile-error:#B42336;
+ --profile-good:#167749;--profile-error:#B42336;
  container:profile / inline-size;
  background:var(--pp-light-surface)!important;
  width:100%!important;max-width:900px!important;margin-inline:auto!important;box-sizing:border-box;
@@ -2413,11 +2413,11 @@ html[data-theme] #teacher-app #teacher-main #tab-settings{
 }
 html[data-theme="dark"] #teacher-app #teacher-main #tab-settings{
  background:var(--pp-dark-surface)!important;--profile-accent:#D2B7F6;--profile-muted:#C6BCD0;
- --profile-good:#86E4AF;--profile-warning:#FFD378;--profile-error:#FF9BAA;
+ --profile-good:#86E4AF;--profile-error:#FF9BAA;
 }
 #tab-settings [role="tabpanel"]{display:grid;gap:var(--pp-ui-gap)}
 html[data-theme] #teacher-app #teacher-main #tab-settings [hidden],#tab-settings .profile-link:has(input.hidden){display:none!important}
-#tab-settings :is(.profile-card,.profile-fields label,.profile-plans,.profile-row>*){
+#tab-settings :is(.profile-card,.profile-fields label,.profile-row>*){
  min-width:0;max-width:100%;box-sizing:border-box;overflow-wrap:anywhere;
 }
 #tab-settings .profile-card{
@@ -2430,7 +2430,7 @@ html[data-theme] #teacher-app #teacher-main #tab-settings [hidden],#tab-settings
 #tab-settings .profile-between{justify-content:space-between}
 #tab-settings .profile-end{justify-content:flex-end}
 #tab-settings :is(svg,.profile-icon){color:var(--profile-accent);flex:none}
-#tab-settings .profile-note,#tab-settings #settings-plan h3,#tab-settings #settings-demo-usage,#tab-settings #profile-percent{
+#tab-settings .profile-note{
  color:var(--profile-muted);font-size:14px;line-height:1.45;font-weight:400;
 }
 #tab-settings .profile-fields{display:grid;grid-template-columns:minmax(200px,232px) minmax(180px,210px) repeat(2,minmax(100px,120px));gap:16px;justify-content:space-between}
@@ -2478,25 +2478,12 @@ html[data-theme] #teacher-app #tab-settings .pp-settings-tabs button[aria-select
  color:var(--profile-accent)!important;background:var(--pp-violet-hover-bg)!important;border-bottom-color:currentColor!important;
 }
 #teacher-app #tab-settings :focus-visible{outline:2px solid var(--pp-control-focus-ring)!important;outline-offset:2px}
-#tab-settings .profile-plans{display:grid;grid-template-columns: minmax(0,4fr) minmax(0,5fr);gap:var(--pp-ui-gap)}
-#tab-settings .profile-plans .profile-card{display:flex;flex-direction:column;justify-content:space-between}
-#tab-settings .profile-plans strong{font-size:28px;line-height:1.25;color:var(--text-color,#1F242D)}
-#tab-settings .profile-plans time{font-weight:600;font-size:18px}
-#tab-settings #profile-storage{--fill:#4E2A84;font-size:14px;font-weight:600;color:var(--profile-accent)}
-#tab-settings #profile-storage[data-state=near]{--fill:var(--pp-ui-accent);color:var(--profile-warning)}
-#tab-settings #profile-storage[data-state=full]{--fill:var(--profile-error);color:var(--profile-error)}
-#tab-settings [role=meter]{height:10px;overflow:hidden;border-radius:10px;background:var(--profile-line);margin-bottom:10px}
-#tab-settings [role=meter]>div{height:100%;border-radius:inherit;background:var(--fill)}
-#tab-settings #profile-help{display:flex;align-items:baseline;gap:10px;border-radius:var(--pp-control-radius);background:var(--pp-violet-hover-bg);font-size:14px;padding:14px;overflow-wrap:anywhere}
-#tab-settings #profile-help svg{align-self:flex-start;margin-top:2px}
-#tab-settings #profile-help a{color:var(--profile-accent);text-decoration:underline}
 @container profile (max-width:740px){
  #tab-settings .profile-fields{grid-template-columns:minmax(0,240px) minmax(0,220px);justify-content:start;column-gap:32px}
  #tab-settings .profile-fields label:nth-child(n+3){max-width:120px}
  #tab-settings .profile-card{padding:16px}
 }
 @container profile (max-width:560px){
- #tab-settings .profile-plans{grid-template-columns:minmax(0,1fr)}
  #tab-settings .pp-settings-tabs{gap:0;margin:12px 0}
  html[data-theme] #teacher-app #tab-settings .pp-settings-tabs button[role=tab]{padding:8px 6px;font-size:14px;overflow-wrap:anywhere}
  #tab-settings .profile-card{padding:14px}
@@ -2508,8 +2495,6 @@ html[data-theme] #teacher-app #tab-settings .pp-settings-tabs button[aria-select
  #tab-settings .profile-contact button{flex:none}
  #tab-settings .profile-preference>.profile-row{flex-direction:row-reverse;justify-content:start}
 }
-html[data-theme="dark"] #tab-settings .profile-plans strong{color:var(--pp-dark-text)}
-html[data-theme="dark"] #tab-settings #profile-storage[data-state=normal]{--fill:var(--pp-violet-active-border)}
 #tab-settings .profile-card .soft-input{border:1px solid var(--profile-line)!important}
 #tab-settings .profile-preference .profile-row{position:relative}
 #tab-settings #homework-tg-feedback{position:absolute;top:100%;right:0;font-size:12px}

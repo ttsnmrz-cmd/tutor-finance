@@ -8,7 +8,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <link rel="stylesheet" href="/legacy/css/style.p0-20261214.css?v=cf6562bf6dad592c">
-<link rel="stylesheet" href="/legacy/css/design-system.css?v=4451e310138c479c">
+<link rel="stylesheet" href="/legacy/css/design-system.css?v=18ad2c3a375e4138">
 <style id="student-lesson-controls">.student-lessons-scroll{max-height:294px;overflow-y:auto;scroll-behavior:smooth;padding-right:4px}.student-lessons-scroll::-webkit-scrollbar{width:5px}.student-lessons-scroll::-webkit-scrollbar-thumb{background:#c9c2d2;border-radius:99px}.student-attendance-menu{min-width:250px}</style><link rel="stylesheet" href="/legacy/css/classroom-redesign.css?v=09b6fe95966f113f">
 <style id="public-workspace-guard">#lesson-modal> .app-card{box-sizing:border-box!important;min-width:0!important;max-width:min(448px,100%)!important;overflow-x:hidden!important}#lesson-modal> .app-card>div:first-child{display:grid!important;grid-template-columns:minmax(0,1fr) auto;align-items:start!important;gap:8px!important}#lesson-modal-title{min-width:0;overflow-wrap:anywhere}#lesson-modal> .app-card>div:first-child>div{display:contents!important}#lesson-modal #calendar-live-open:not(.hidden){grid-column:1/-1;grid-row:2;justify-self:start;max-width:100%;white-space:normal;text-align:left}#lesson-modal> .app-card>div:first-child button[onclick="closeLessonModal()"]{grid-column:2;grid-row:1;justify-self:end}#lesson-modal :is(input,select,textarea){min-width:0;max-width:100%;box-sizing:border-box} #teacher-app #tab-dashboard{min-height:0!important}#landing-page > div > header{display:none!important}body:has(#landing-page:not(.hidden)) #profile-menu > :not(.profile-menu-row):not(#theme-toggle-button){display:none!important}#teacher-app:has(#landing-page:not(.hidden)) .native-layout,body:has(#landing-page:not(.hidden)) #teacher-main,body:has(#landing-page:not(.hidden)) .native-layout:has(#teacher-main){display:none!important}</style>
 </head>
@@ -170,7 +170,6 @@
   <div role="tablist" aria-labelledby="settings-heading" class="pp-settings-tabs">
     <button type="button" role="tab" id="settings-tab-general" aria-controls="settings-general" aria-selected="true">Общие</button>
     <button type="button" role="tab" id="settings-tab-notifications" aria-controls="settings-notifications" aria-selected="false" tabindex="-1">Уведомления</button>
-    <button type="button" role="tab" id="settings-tab-plan" aria-controls="settings-plan" aria-selected="false" tabindex="-1">План и лимиты</button>
   </div>
   <div role="tabpanel" id="settings-general" aria-labelledby="settings-tab-general">
     <section class="profile-card">
@@ -244,25 +243,6 @@
     <a href="https://t.me/ProfiProfitMonitorBot" target="_blank" rel="noopener noreferrer" class="inline-flex rounded-xl border border-indigo-200 text-indigo-700 px-4 py-2 text-sm font-semibold">Открыть Telegram-бота ↗</a>
     </details>
   </div>
-  <div role="tabpanel" id="settings-plan" aria-labelledby="settings-tab-plan" tabindex="0" hidden>
-    <div class="profile-plans">
-      <section class="profile-card">
-        <div class="profile-row profile-between"><h3>Текущий тариф</h3><span id="profile-active" class="profile-badge" data-state="connected" hidden>Активен</span></div>
-        <strong id="profile-plan">—</strong>
-        <div><p class="profile-note">Действует до</p><time id="settings-demo-date">—</time></div>
-      </section>
-      <section class="profile-card">
-        <h3>Хранилище</h3>
-        <div id="settings-demo-usage"><strong>—</strong> / <span>—</span></div>
-        <div id="profile-storage" hidden>
-          <div role="meter" aria-labelledby="profile-percent" aria-valuemin="0" aria-valuemax="100"><div></div></div>
-          <div class="profile-row profile-between"><span id="profile-warning"></span><span id="profile-percent"></span></div>
-        </div>
-      </section>
-    </div>
-    <aside id="profile-help" hidden><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 11v6M12 7h.01"/></svg><span>Чтобы экономить место, добавляйте задания текстом, а большие медиафайлы прикрепляйте ссылкой на Google Диск там, где это поддерживается.</span></aside>
-    <p class="profile-note" id="profile-preview" hidden>Тестовый пример · Дата и объёмы вымышлены</p>
-  </div>
 </section>
 <section id="tab-dashboard">
 <div class="dashboard-heading mb-3"><div class="dashboard-greeting mb-1"><p id="dashboard-greeting-kicker" class="text-xs text-slate-500">Рады видеть тебя в ProfiProfit</p><h1 id="dashboard-greeting-title" class="text-xl md:text-2xl font-bold leading-tight">Добрый день!</h1></div><div class="flex items-center justify-between gap-3"><h2 class="text-lg font-bold"><span data-dashboard-message="navigation.dashboard">Главная</span></h2><p id="dashboard-date" class="text-xs text-slate-500"></p></div></div>
@@ -286,11 +266,11 @@
 <script src="/legacy/js/payment-creation.p0-20261214.js?v=f971e314d8072c7d"></script>
 <script src="/legacy/js/students.p0-20261214.js?v=60677e4c3859d5bd"></script>
 <script src="/legacy/js/teacher-ai-rules.js?v=5d7aace207142296"></script>
-<script src="/legacy/js/app.p0-20261214.js?v=3125d18c8b7c5224"></script>
+<script src="/legacy/js/app.p0-20261214.js?v=558a24e2d543acb4"></script>
 <script src="/legacy/js/lessons.js?v=16f58a557efbbba7"></script>
 <script src="/legacy/js/calendar.js?v=b035c09c4773457b"></script>
 <script src="/legacy/js/calendar-live-entry.p0-20261214.js?v=6a61cf31d6c6a5e9"></script>
-<script src="/legacy/js/i18n.p0-20261214.js?v=6eebdd981f9e6b31"></script>
+<script src="/legacy/js/i18n.p0-20261214.js?v=971bf099151a51c6"></script>
 <!-- pages-trigger: routed-app-fix-20261122 -->
 <script>
 (function(){

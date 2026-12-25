@@ -735,40 +735,6 @@ function setupTeacherSettings(){
   if(!list)return;
   const tabs=Array.from(list.querySelectorAll('[role="tab"]'));
   const panels=tabs.map(tab=>document.getElementById(tab.getAttribute('aria-controls')));
-  function renderPlan(){
-    const sample=window.settingsPreviewPlan;
-    if(!sample)return;
-    const {used,limit,expires}=sample;
-    const lang=window.getLanguage?.()||'ru';
-    const bytes=n=>ppAdminBytes(n,lang);
-    const msg=key=>window.ppSharedMessage('settings.'+key);
-    const date=document.getElementById('settings-demo-date');
-    date.dateTime=expires;
-    date.textContent=new Date(expires+'T00:00:00Z').toLocaleDateString(lang==='en'?'en-GB':lang,{dateStyle:'long',timeZone:'UTC'});
-    document.getElementById('profile-plan').textContent=msg('trial');
-    document.getElementById('profile-active').hidden=false;
-    document.getElementById('profile-preview').hidden=false;
-    if(!Number.isFinite(used)||used<0||!Number.isFinite(limit)||limit<=0)return;
-    const usage=document.getElementById('settings-demo-usage');
-    usage.querySelector('strong').textContent=bytes(used);
-    usage.querySelector('span').textContent=bytes(limit);
-    const storage=document.getElementById('profile-storage');
-    const ratio=used/limit;
-    const state=ratio>=1?'full':ratio>=0.8?'near':'normal';
-    const meter=storage.querySelector('[role="meter"]');
-    const percent=Math.min(100,ratio*100);
-    storage.hidden=false;
-    storage.dataset.state=state;
-    meter.setAttribute('aria-valuenow',String(percent));
-    meter.firstElementChild.style.width=percent+'%';
-    document.getElementById('profile-warning').textContent=state==='normal'?'':msg(state);
-    // Avoid showing 80% or 100% before the corresponding threshold.
-    const rounded=Math.round(ratio*100);
-    const displayed=state==='normal'?Math.min(79,rounded):state==='near'?Math.min(99,rounded):rounded;
-    document.getElementById('profile-percent').textContent=msg('used')+' '+displayed+'%';
-    document.getElementById('profile-help').hidden=state==='normal';
-  }
-  window.addEventListener('profiprofit:language',renderPlan);
   let rulesOpened=false;
   function select(index,focus=false){
     tabs.forEach((tab,i)=>{
@@ -776,7 +742,6 @@ function setupTeacherSettings(){
       tab.tabIndex=index===i?0:-1;
       panels[i].hidden=index!==i;
     });
-    if(panels[index].id==='settings-plan')renderPlan();
     if(focus)tabs[index].focus();
     if(index===0&&!rulesOpened){
       rulesOpened=true;

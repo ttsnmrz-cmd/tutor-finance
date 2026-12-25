@@ -1478,12 +1478,6 @@
   "profile.myProfile": "Mój profil",
   "settings.tabGeneral": "Ogólne",
   "settings.tabNotifications": "Powiadomienia",
-  "settings.tabPlan": "Plan i limity",
-  "settings.trial": "Okres próbny",
-  "settings.preview": "Podgląd testowy · Przykładowa data i ilość miejsca",
-  "settings.expires": "Ważny do",
-  "settings.storage": "Miejsce na pliki",
-  "settings.usage": "Wykorzystano / dostępne",
   "settings.guide": "Instrukcja ProfiProfit",
   "settings.minutes": "min",
   "settings.generalHint": "Zmiana waluty nie przelicza kwot. Czas trwania dotyczy nowych lekcji i pakietów AI w tej przeglądarce.",
@@ -1495,14 +1489,6 @@
   "settings.copyManually": "Skopiuj zaznaczony link ręcznie.",
   "settings.invalidUsername": "Użyj od 5 do 32 liter A–Z, cyfr lub podkreśleń.",
   "settings.homeworkHint": "Możesz użyć języka profilu lub wyłączyć te wiadomości.",
-  "settings.plan": "Obecny plan",
-  "settings.active": "Aktywny",
-  "settings.near": "Miejsce się kończy",
-  "settings.full": "Brak wolnego miejsca",
-  "settings.used": "Wykorzystano",
-  "settings.sandbox": "Profil testowy · Odświeżenie strony resetuje zmiany",
-  "settings.demoLink": "Link testowy. Połączenie z Telegramem jest wyłączone w podglądzie.",
   "settings.rulesPlaceholder": "Dodaj reguły dla AI…",
-  "settings.rulesHint": "Opisz wymagania dotyczące lekcji i ćwiczeń. Nie podawaj danych uczniów.",
-  "settings.storageTip": "Aby oszczędzać miejsce, dodawaj zadania w formie tekstu, a duże pliki multimedialne udostępniaj za pomocą linków do Dysku Google tam, gdzie jest to możliwe."
+  "settings.rulesHint": "Opisz wymagania dotyczące lekcji i ćwiczeń. Nie podawaj danych uczniów."
 }

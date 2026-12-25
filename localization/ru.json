@@ -1478,12 +1478,6 @@
   "profile.myProfile": "Мой профиль",
   "settings.tabGeneral": "Общие",
   "settings.tabNotifications": "Уведомления",
-  "settings.tabPlan": "План и лимиты",
-  "settings.trial": "Пробный доступ",
-  "settings.preview": "Тестовый пример · Дата и объёмы вымышлены",
-  "settings.expires": "Действует до",
-  "settings.storage": "Хранилище",
-  "settings.usage": "Использовано / доступно",
   "settings.guide": "Инструкция по ProfiProfit",
   "settings.minutes": "мин",
   "settings.generalHint": "Смена валюты не конвертирует суммы. Длительность применяется к новым урокам и пакетам для ИИ в этом браузере.",
@@ -1495,14 +1489,6 @@
   "settings.copyManually": "Скопируйте выделенную ссылку вручную.",
   "settings.invalidUsername": "Используйте от 5 до 32 латинских букв, цифр или знаков подчёркивания.",
   "settings.homeworkHint": "Можно выбрать язык профиля или отключить эти сообщения.",
-  "settings.plan": "Текущий тариф",
-  "settings.active": "Активен",
-  "settings.near": "Место заканчивается",
-  "settings.full": "Хранилище заполнено",
-  "settings.used": "Использовано",
-  "settings.sandbox": "Тестовый профиль · Изменения сбросятся при перезагрузке",
-  "settings.demoLink": "Тестовая ссылка. Подключение к Telegram на стенде отключено.",
   "settings.rulesPlaceholder": "Добавьте правила для ИИ…",
-  "settings.rulesHint": "Укажите требования к урокам и упражнениям. Не добавляйте данные учеников.",
-  "settings.storageTip": "Чтобы экономить место, добавляйте задания текстом, а большие медиафайлы прикрепляйте ссылкой на Google Диск там, где это поддерживается."
+  "settings.rulesHint": "Укажите требования к урокам и упражнениям. Не добавляйте данные учеников."
 }

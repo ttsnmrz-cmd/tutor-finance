@@ -1478,12 +1478,6 @@
   "profile.myProfile": "My profile",
   "settings.tabGeneral": "General",
   "settings.tabNotifications": "Notifications",
-  "settings.tabPlan": "Plan & limits",
-  "settings.trial": "Trial",
-  "settings.preview": "Staging preview · Illustrative date and storage figures",
-  "settings.expires": "Valid until",
-  "settings.storage": "Storage",
-  "settings.usage": "Used / available",
   "settings.guide": "ProfiProfit guide",
   "settings.minutes": "min",
   "settings.generalHint": "Changing currency does not convert amounts. Duration applies to new lessons and AI packages in this browser.",
@@ -1495,14 +1489,6 @@
   "settings.copyManually": "Copy the selected link manually.",
   "settings.invalidUsername": "Use 5–32 letters A–Z, digits or underscores.",
   "settings.homeworkHint": "Use the profile language or turn these messages off.",
-  "settings.plan": "Current plan",
-  "settings.active": "Active",
-  "settings.near": "Storage nearly full",
-  "settings.full": "Storage full",
-  "settings.used": "Used",
-  "settings.sandbox": "Test profile · Changes reset on reload",
-  "settings.demoLink": "Test link. Telegram connection is disabled in this preview.",
   "settings.rulesPlaceholder": "Add your AI rules…",
-  "settings.rulesHint": "Describe how lessons and exercises should be written. Leave out student data.",
-  "settings.storageTip": "To save space, enter assignments as text and use Google Drive links for large media files where supported."
+  "settings.rulesHint": "Describe how lessons and exercises should be written. Leave out student data."
 }
