@@ -21,12 +21,20 @@ Deno.serve(async req => {
       where e.ticket=${ticket} and e.state='pending' and e.created_at>now()-interval '5 minutes'
         and h.id=e.assignment and h.teacher_id=e.teacher and h.student_id=e.student
         and h.unassigned_at is null and s.id=e.student and s.teacher_id=e.teacher and not s.archived
-        and p.id=e.teacher and p.telegram_chat_id>0 and p.homework_telegram<>'off'
+        and p.id=e.teacher
+        and ((e.status='assigned' and c.student_assignment_enabled
+              and h.status in ('assigned','in_progress')
+              and s.telegram_chat_id>0 and s.telegram_notify_homework)
+          or (e.status in ('in_progress','submitted')
+              and p.telegram_chat_id>0 and p.homework_telegram<>'off'))
         and (c.only_assignment is null or c.only_assignment=e.assignment)
         and (c.only_teacher is null or c.only_teacher=p.id)
         and c.edge_origin=${Deno.env.get('SUPABASE_URL')!}
       returning e.student,e.assignment,e.status,s.name,h.title,c.web_origin,
-        p.telegram_chat_id::text as chat, coalesce(nullif(p.homework_telegram,'auto'),a.language,'ru') as lang`;
+        (case when e.status='assigned' then s.telegram_chat_id else p.telegram_chat_id end)::text as chat,
+        case when e.status='assigned' then
+          coalesce(case when s.native_language in ('ru','en','pl') then s.native_language end,a.language,'ru')
+        else coalesce(nullif(p.homework_telegram,'auto'),a.language,'ru') end as lang`;
     if (!row) return reply(403);
     const state = await deliver(token, row);
     await db`update homework_private.events set state=${state!} where ticket=${ticket}`;

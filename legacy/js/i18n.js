@@ -1457,6 +1457,7 @@
       "vocabulary.duplicateMeanings": "Duplicate meanings. Edit or remove duplicates.",
       "vocabulary.otherDrafts": "Save this expression and discard unsaved drafts for other expressions?",
       "vocabulary.bulkProtected": "Skip {count} words that already have separate meanings? Edit them individually to protect your saved meanings.",
+      "students.notifyHomeworkAssigned": "Notify when homework is assigned",
       "students.nativeLanguage": "Native language",
       "students.learningLanguage": "Learning language",
       "students.nativeLanguageUnset": "Not set",
@@ -2924,6 +2925,7 @@
       "vocabulary.duplicateMeanings": "Повторяющиеся значения. Измените или удалите дубликаты.",
       "vocabulary.otherDrafts": "Сохранить это выражение и закрыть несохранённые черновики других выражений?",
       "vocabulary.bulkProtected": "Пропустить слова с отдельными значениями ({count})? Их можно изменить отдельно, чтобы сохранить все значения.",
+      "students.notifyHomeworkAssigned": "Сообщать о назначении домашнего задания",
       "students.nativeLanguage": "Родной язык",
       "students.learningLanguage": "Изучаемый язык",
       "students.nativeLanguageUnset": "Не указан",
@@ -4391,6 +4393,7 @@
       "vocabulary.duplicateMeanings": "Powtarzające się znaczenia. Zmień lub usuń duplikaty.",
       "vocabulary.otherDrafts": "Zapisać to wyrażenie i odrzucić niezapisane wersje innych wyrażeń?",
       "vocabulary.bulkProtected": "Pominąć słowa z osobnymi znaczeniami ({count})? Edytuj je osobno, aby zachować znaczenia.",
+      "students.notifyHomeworkAssigned": "Powiadamiaj o przydzieleniu pracy domowej",
       "students.nativeLanguage": "Język ojczysty",
       "students.learningLanguage": "Język nauki",
       "students.nativeLanguageUnset": "Nie ustawiono",
@@ -4607,7 +4610,7 @@
       if(id)return translateDashboardKey(value,id);
       if(el.closest('#edit-student'))return value;
     }
-    if(el?.closest('#tab-students')){
+    if(el?.closest('#tab-students') || el?.closest('#student-modal')){
       const id=el.getAttribute?.(node?.nodeType===3?'data-student-message':'data-student-label');
       if(id)return translateStudentKey(value,id);
     }
