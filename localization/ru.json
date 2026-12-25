@@ -859,7 +859,7 @@
   "vocabulary.deleteWord": "Удалить слово",
   "vocabulary.bulkHint": "Одна запись на строку. Формат: слово | [транскрипция] | перевод. Можно сохранить слова без перевода и заполнить позже.",
   "homework.assigned": "Назначено",
-  "homework.activeTime": "Активное время работы над заданием",
+  "homework.activeTime": "Примерное время работы над заданием. После последнего действия учитывается до 5 минут",
   "homework.inProgressSince": "В работе с",
   "homework.submittedAt": "Сдана в",
   "homework.inProgress": "В процессе",

@@ -154,10 +154,10 @@ test('student card keeps its header, navigation and homework columns stable', {s
           await detail.locator('.pp-homework-state').first().waitFor();
           const intervals=detail.locator('.pp-homework-interval');
           const unit=lang==='ru'?'мин':'min';
-          assert.deepEqual(await intervals.allTextContents(),['—','12 '+unit,'60 '+unit,'—','—']);
+          assert.deepEqual(await intervals.allTextContents(),['—','≈ 12 '+unit,'≈ 60 '+unit,'—','—']);
           const timed=detail.locator('.pp-homework-interval[role=img]');
           const hint=await timed.first().getAttribute('title');
-          if(lang==='ru')assert.equal(hint,'Активное время работы над заданием');
+          if(lang==='ru')assert.match(hint,/Примерное время.*до 5 минут/);
           assert.ok((await timed.first().getAttribute('aria-label')).includes(hint));
           const positions=await timed.evaluateAll(es=>es.map(e=>[...e.children].map(c=>c.getBoundingClientRect().left)));
           assert.deepEqual(positions[0],positions[1]);

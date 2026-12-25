@@ -1647,7 +1647,7 @@ function loadVisibleNativeStudentHomework(){
 function homeworkActiveTime(ms){
  if(!Number.isSafeInteger(ms)||ms<=0)return '<span class="pp-homework-interval">—</span>';
  const minutes=Math.floor(ms/60000);
- const value=(minutes||'< 1')+' '+window.ppSharedMessage('calendar.minutes');
+ const value=(minutes?'≈ '+minutes:'< 1')+' '+window.ppSharedMessage('calendar.minutes');
  const hint=window.ppSharedMessage('homework.activeTime');
  return '<span class="pp-homework-interval" role="img" title="'+esc(hint)+'" aria-label="'+esc(value+' — '+hint)+'">'+
    '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="14" r="8"/><path d="M10 2h4m-2 0v4m6 2 2-2m-8 8V9"/></svg>'+
