@@ -7,17 +7,25 @@ const {stripTypeScriptTypes}=require('node:module');
 const original=fs.readFileSync(path.join(__dirname,'../legacy/supabase/functions/notify-payment/index.ts'),'utf8');
 const buttons=require('../legacy/supabase/functions/_shared/telegramButtons.mjs');
 const code=stripTypeScriptTypes(original.replace(/^import .*;\r?\n/gm,''));
-function setup({timeout=false,studentAlso=false,claims=new Map(),claimUnavailable=false,statusWriteFails=false,rejected=false,accessStatus='active',accessUnavailable=false,studentName='Synthetic'}={}){
+const portalToken='00000000-0000-0000-0000-000000000099';
+function setup({portal={data:{access_token:portalToken}},timeout=false,studentAlso=false,claims=new Map(),claimUnavailable=false,statusWriteFails=false,rejected=false,accessStatus='active',accessUnavailable=false,studentName='Synthetic'}={}){
   let handler,sendCalls=0;const deliveries=[];
   const db={from(table){
-    let payload,mode='select';
+    let payload,columns,mode='select';
     const filters={};
     const query={
-      select(){return query;},eq(field,value){filters[field]=value;return query;},
+      select(fields){columns=fields;return query;},eq(field,value){filters[field]=value;return query;},
       insert(row){payload=row;mode='insert';return query;},
       update(row){payload=row;mode='update';return query;},
       delete(){throw Error('A delivery claim must never be released automatically');},
       async maybeSingle(){
+        if(table==='student_portal_access'){
+          assert.equal(mode,'select');
+          assert.equal(columns,'access_token');
+          assert.deepEqual(filters,{student_id:'student-test',teacher_id:'teacher-test'});
+          if(portal instanceof Error)throw portal;
+          return portal;
+        }
         if(table==='payments')return {data:{id:42,student_id:'student-test',student:'Synthetic',amount:40,teacher_id:'teacher-test'}};
         if(table==='students')return {data:{id:'student-test',notification_language:'ru',learning_language:'en',name:studentName,price:40,telegram_chat_id:studentAlso?'student-chat':null,telegram_notify_payments:studentAlso}};
         if(table==='teacher_appearance')return {data:{language:'pl'}};
@@ -129,7 +137,7 @@ test('teacher and student notices preserve Unicode, amounts, lesson count and th
   assert.ok(student.text.includes('До встречи на занятии! 😊'));
   for (const [msg,text] of [[student,'Открыть кабинет'],[teacher,'Otwórz panel ucznia']]) {
     assert.doesNotMatch(msg.text,/https?:/);
-    assert.deepEqual(msg.reply_markup.inline_keyboard,[[{text,url:'https://profiprofit.com/?student=student-test'}]]);
+    assert.deepEqual(msg.reply_markup.inline_keyboard,[[{text,url:msg===student?'https://profiprofit.com/?token='+portalToken:'https://profiprofit.com/?student=student-test'}]]);
   }
   for(const delivery of t.deliveries){
     assert.equal(delivery.contentType,'application/json; charset=utf-8');
@@ -143,4 +151,19 @@ test('teacher and student notices preserve Unicode, amounts, lesson count and th
 });
 test('deployable notify-payment source is ASCII-safe',()=>{
   assert.equal(/[^\x00-\x7f]/.test(original),false);
+});
+
+test('student receipt stays text-only when no current personal link is available',async()=>{
+  for(const portal of [{data:null},{data:{access_token:'invalid'}},{error:{code:'unavailable'}},new Error('offline')]){
+    const t=setup({studentAlso:true,portal});
+    const result=await (await t.invoke()).json();
+    assert.equal(result.sent,2);
+    const [student,teacher]=t.deliveries.map(d=>JSON.parse(d.body));
+    assert.equal(student.chat_id,'student-chat');
+    assert.match(student.text,/Thank you/);
+    assert.doesNotMatch(student.text,/https?:/);
+    assert.equal(student.reply_markup,undefined);
+    assert.ok(teacher.reply_markup);
+    assert.ok(!JSON.stringify(result).includes(portalToken));
+  }
 });

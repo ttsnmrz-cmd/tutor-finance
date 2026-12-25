@@ -1,5 +1,5 @@
 import * as notices from "../_shared/telegramText.mjs";
-import { cabinetButtons, teacherLanguages } from "../_shared/telegramButtons.mjs";
+import { cabinetButtons, telegramButtons, teacherLanguages } from "../_shared/telegramButtons.mjs";
 // Supabase Edge Function: notify-payment
 // Called once after a teacher successfully records a payment.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
@@ -108,6 +108,19 @@ Deno.serve(async (req) => {
 
   let sent = 0, skipped = 0;
   const errors: string[] = [];
+  // Same existing Student Link as assigned homework. Never issue or rotate it here.
+  async function studentButtons(lang: string) {
+    try {
+      const { data, error } = await db.from("student_portal_access")
+        .select("access_token").eq("student_id", student.id).eq("teacher_id", payment.teacher_id).maybeSingle();
+      const token = data?.access_token;
+      if (error || typeof token !== "string" || !/^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(token)) return {};
+      return telegramButtons(lang, [["cabinet", "https://profiprofit.com/?token=" + token]]);
+    } catch {
+      return {};
+    }
+  }
+
   for (const recipient of recipients) {
     const { data: claim, error: claimError } = await db.from("telegram_payment_notifications")
       .insert({ payment_id: String(payment.id), student_id: student.id, teacher_id: user.id, recipient_type: recipient.type, delivery_status: "claimed" })
@@ -124,7 +137,10 @@ Deno.serve(async (req) => {
     if (claimError || !claim) { errors.push(`claim:${recipient.type}`); continue; }
     let accepted = false;
     try {
-      await send(recipient.chat, recipient.message, cabinetButtons(recipient.lang, student.id));
+      const buttons = recipient.type === "student"
+        ? await studentButtons(recipient.lang)
+        : cabinetButtons(recipient.lang, student.id);
+      await send(recipient.chat, recipient.message, buttons);
       accepted = true;
     } catch {
       errors.push(`delivery_unconfirmed:${recipient.type}`);
