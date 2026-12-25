@@ -33,7 +33,10 @@ for(const [lang,label,join] of [
     assert.deepEqual(bot[0].reply_markup.inline_keyboard,[account]);
     const payment=await simulate('notify-payment',{payment_id:1},lang);
     assert.deepEqual(payment.map(m=>m.chat_id),[101,202]);
-    for(const msg of payment)assert.deepEqual(msg.reply_markup.inline_keyboard,[account]);
+    const [assignment]=(await samples(lang)).assigned;
+    assert.deepEqual(payment[0].reply_markup,assignment.reply_markup);
+    assert.equal(payment[0].reply_markup.inline_keyboard[0][0].text,label);
+    assert.deepEqual(payment[1].reply_markup.inline_keyboard,[account]);
   });
 }
 

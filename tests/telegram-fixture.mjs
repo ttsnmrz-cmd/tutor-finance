@@ -4,6 +4,7 @@ import {readFileSync} from 'node:fs';
 import {stripTypeScriptTypes} from 'node:module';
 import {cabinetButtons, telegramButtons, teacherLanguages} from '../legacy/supabase/functions/_shared/telegramButtons.mjs';
 
+const portalToken='00000000-0000-0000-0000-000000000099';
 export const cabinet='https://profiprofit.com/?student=demo-student';
 export const meet='https://meet.google.com/abc-defg-hij?authuser=1&hl=en';
 export const lesson={id:'demo',teacher_id:'t',student_id:'demo-student',date:'2026-12-10',time:'12:10',timezone:'UTC',price:40,status:'pending'};
@@ -16,8 +17,9 @@ export async function simulate(name, body, lang, time=lesson.time, meeting=meet,
   const student={id:lesson.student_id,name:'Alex',notification_language:lang,learning_language:study,price:40,telegram_chat_id:101,
     telegram_notify_1h:true,telegram_notify_10m:true,telegram_notify_payments:true,google_meet_url:meeting};
   const tables={
+    student_portal_access:[{access_token:portalToken}],
     lessons:[{...lesson,time}],students:[student],profiles:[{telegram_chat_id:202}],
-    teacher_appearance:[{language:teacherLang}],lesson_members:[],payments:name==='notify-payment'?[{id:1,student_id:student.id,amount:80}]:[]
+    teacher_appearance:[{language:teacherLang}],lesson_members:[],payments:name==='notify-payment'?[{id:1,teacher_id:lesson.teacher_id,student_id:student.id,amount:80}]:[]
   };
   const db={
     auth:{getUser:()=>({data:{user:{id:'t'}}})},rpc:()=>({data:{access_status:'active'}}),
@@ -65,8 +67,8 @@ export async function samples(preferred, study='en', teacher='pl') {
   for(const status of ['assigned','in_progress','submitted']){
     const assigned=status==='assigned';
     events[status]=[];
-    await deliver('fixture',{web_origin:'https://example.test',student:'demo-student',assignment:'demo-homework',
-      portal_token:assigned?'00000000-0000-0000-0000-000000000099':null,
+    await deliver('fixture',{web_origin:assigned?'https://profiprofit.com':'https://example.test',student:'demo-student',assignment:'demo-homework',
+      portal_token:assigned?portalToken:null,
       chat:assigned?101:202,name:'Alex',title:'Winter holidays',lang:assigned?preferred:teacher,
       learning_language:study,status},async(_,req)=>{
         events[status].push(JSON.parse(req.body));
