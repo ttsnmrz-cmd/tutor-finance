@@ -3,7 +3,7 @@ const {readFileSync}=require('node:fs');
 const {test}=require('node:test');
 const vm=require('node:vm');
 const source=readFileSync(require('node:path').join(__dirname,'../legacy/js/app.js'),'utf8');
-const section=source.slice(source.indexOf('function resetTeacherLoginRoute(userId){'),source.indexOf('function lessonGroupContext(){'));
+const section=source.slice(source.indexOf('function isPaymentStudentsLink('),source.indexOf('function lessonGroupContext(){'));
 function fixture({session={user:{id:'teacher'},access_token:'token'},failure=false,signOutDuringAppearance=false,search=''}={}){
  const element=hidden=>({classList:{hidden,add(){this.hidden=true},remove(){this.hidden=false}},textContent:''});
  const elements={'teacher-app':element(true),'teacher-main':element(true),'teacher-header':element(true),'landing-page':element(false)};
@@ -50,6 +50,7 @@ test('fresh login clears stale exercise navigation, not unsaved draft recovery',
   ['profiprofit:classroom:location:other','other account']
  ]);
  f.ctx.sessionStorage={removeItem:key=>storage.delete(key)};
+ f.ctx.URL=URL;f.ctx.location=new URL('https://profiprofit.com/');
  f.ctx.TAB_PATHS={dashboard:'/dashboard'};
  f.ctx.history={replaceState:(state,title,path)=>f.calls.push(path)};
  f.ctx.resetTeacherLoginRoute('teacher');
@@ -66,6 +67,7 @@ test('Google login requests account selection after logout and never on session 
  let reloads=0;
  const requests=[];
  ctx.URL=URL;
+ ctx.TAB_PATHS={students:'/students'};
  ctx.location=new URL('https://profiprofit.com/');
  ctx.location.reload=()=>reloads++;
  auth.getSession=async()=>({data:{session},error:null});
@@ -90,6 +92,9 @@ test('Google login requests account selection after logout and never on session 
  assert.equal(ctx.window.currentUser.id,'B');
  assert.equal(elements['teacher-main'].classList.hidden,false);
  assert.equal(requests.length,1);
+ ctx.location=new URL('https://profiprofit.com/students?from=payment&extra=ignore');
+ await ctx.loginWithGoogle();
+ assert.equal(requests[1].options.redirectTo,'https://profiprofit.com/students?from=payment');
 });
 test('password login opens dashboard rather than previous route',async()=>{
  const f=fixture();
