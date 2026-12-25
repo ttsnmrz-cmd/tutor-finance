@@ -126,3 +126,10 @@ The trainer launch count shows distinct selected words. QuickVocabularyV2 links 
 
 ### Classroom lesson heading
 Active and saved student lessons share `createStudentLessonHeader` in `legacy/js/app.js`. The accepted plan supplies the heading, including after a reserve update. The existing React preview portals render calendar time, progress or read-only state, vocabulary and notebook. Homework and teacher headers remain separate. See `tests/classroom-mobile-layout-browser.html` for alignment and wrapping checks.
+
+## Telegram о назначении домашней работы · этап 2
+
+- Карточка ученика → Telegram → «Сообщать о назначении домашнего задания». Настройка выключена по умолчанию для существующих и новых учеников. Если бот не подключён, отправки нет. Это не меняет настройки преподавателя и не отправляет сообщения о возврате или проверке.
+- [Миграция](../../legacy/supabase/migrations/20261225152428_homework_assigned_telegram.sql) добавляет событие только для нового назначения. Обычное сохранение, обновление страницы и старые назначения сообщений не создают. Сохраняются существующие pg_net, одноразовое событие и повторная проверка владельца, статуса, привязки и настройки перед отправкой. Нового cron нет.
+- Сообщение содержит название задания и предложение открыть Homework в кабинете. Ответов, комментариев, токенов и ссылок для входа в сообщение не добавляем. Язык берётся из настроек ученика, затем из языка кабинета преподавателя, с RU по умолчанию.
+- Порядок выпуска: миграция (доставка ученикам выключена), совместимый Edge-обработчик, UI, затем отдельное включение `student_assignment_enabled` после проверки на синтетических данных. Для отката доставки выключить этот флаг, не откатывая учительские уведомления. Изменение строки конфигурации отменяет все ожидающие события как и на этапе 1; уже начатая отправка не отзывается.

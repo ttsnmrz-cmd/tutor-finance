@@ -128,6 +128,8 @@ test('student and payment system messages use shared IDs without changing stored
   }
   const element={closest:s=>s==='#tab-students'?{}:null,getAttribute:s=>s==='data-student-message'?'students.balance':null};
   assert.equal(window.studentNode('Balance',{nodeType:3,parentElement:element}),catalogs[locale]['students.balance']);
+  const homework={closest:s=>s==='#student-modal'?{}:null,getAttribute:s=>s==='data-student-message'?'students.notifyHomeworkAssigned':null};
+  assert.equal(window.studentNode('Сообщать о назначении домашнего задания',{nodeType:3,parentElement:homework}),catalogs[locale]['students.notifyHomeworkAssigned']);
   const progress={...element,getAttribute:s=>s==='data-student-message'?'diagnostic.progress':null};
   assert.equal(window.studentNode('Learning progress',{nodeType:3,parentElement:progress}),catalogs[locale]['diagnostic.progress']);
   const link={closest:s=>s==='#tab-students'?{}:null,getAttribute:s=>s==='data-student-message'?'students.portalLink':s==='data-student-label'?'students.copyPortalLink':null};

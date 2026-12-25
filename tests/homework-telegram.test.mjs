@@ -22,3 +22,18 @@ test('One retry on explicit rate limit',async()=>{
   assert.equal(await deliver('test',row,send,async ms=>assert.equal(ms,1000)),'sent');
   assert.equal(calls,2);
 });
+
+for(const [lang, heading] of [['ru','Назначено'],['en','New homework assigned'],['pl','Przydzielono']]){
+  test('Student assignment message '+lang,async()=>{
+    const assignment={...row,lang,status:'assigned',chat:'567',name:'Private name',title:'My evening\n<test>'};
+    let sent;
+    assert.equal(await deliver('test',assignment,async(url,request)=>{
+      sent=JSON.parse(request.body);
+      return Response.json({ok:true});
+    }),'sent');
+    assert.equal(sent.chat_id,'567');
+    assert.ok(sent.text.startsWith('📝 '+heading));
+    assert.ok(sent.text.includes('My evening <test>'));
+    assert.doesNotMatch(sent.text,/undefined|Private name|https?:|hwReview/);
+  });
+}

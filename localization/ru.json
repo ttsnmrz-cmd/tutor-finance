@@ -1454,6 +1454,7 @@
   "vocabulary.duplicateMeanings": "Повторяющиеся значения. Измените или удалите дубликаты.",
   "vocabulary.otherDrafts": "Сохранить это выражение и закрыть несохранённые черновики других выражений?",
   "vocabulary.bulkProtected": "Пропустить слова с отдельными значениями ({count})? Их можно изменить отдельно, чтобы сохранить все значения.",
+  "students.notifyHomeworkAssigned": "Сообщать о назначении домашнего задания",
   "students.nativeLanguage": "Родной язык",
   "students.learningLanguage": "Изучаемый язык",
   "students.nativeLanguageUnset": "Не указан",
