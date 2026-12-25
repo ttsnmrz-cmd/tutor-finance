@@ -1,6 +1,11 @@
 <!doctype html><html lang="en"><meta charset="utf-8"><title>Rich clipboard paste</title><div id="target"></div><output id="result">PENDING</output><script type="module">
 import React from 'react';import {createRoot} from 'react-dom/client';import {flushSync} from 'react-dom';
 import {RichTextField} from '../../src/builder/RichTextField.tsx';
+import {ExerciseInstructionsEditor} from '../../src/builder/ExerciseEditor.tsx';
+import {setLanguage} from '../../src/i18n.ts';
+import {parseExchange,appendExercises} from '../../src/exchange/model.ts';
+import {blankPlan} from "../../src/planning/model.ts";
+import sampleHomework from '../../../docs/ai-kit/homework.example.json';
 import {InlineChoiceEditor} from '../../src/builder/InlineChoiceExercise.tsx';
 import {ChoiceLabelEditor} from '../../src/builder/ChoiceLabelEditor.tsx';
 import {GapTextEditor} from '../../src/builder/GapTextEditor.tsx';
@@ -155,6 +160,50 @@ try{
  trimEditorTail(tail);check(tail.querySelector('td br')&&tail.querySelector('[data-mec-image]')&&!tail.querySelector('div'),'tail cleanup removed protected nodes');
  tail.innerHTML='<div data-callout="tip"><p>Text</p><p><br></p></div><p><br></p>';trimEditorTail(tail);check(tail.querySelector('[data-callout] p:last-child br'),'callout modified');
  check(clipboardMarkup('<p>First</p><p><br></p><p>Last</p><p><br></p>')==='<p>First</p><p><br></p><p>Last</p>','clipboard blank tail not removed');
+ // The ordinary exercise text can be edited directly as Markdown without
+ // inheriting clipboard HTML or changing the saved rich text on Cancel.
+ setLanguage('en');
+ let sourceWrites=0,sourceSaved;
+ const sourceBase={id:'source',instructions:'Transcript',content:'',editorFormatting:{instructions:{plain:'Transcript',html:'<strong>Transcript</strong>'}}};
+ function SourceFixture({protectedContent=false}){
+  const [block,setBlock]=React.useState(()=>protectedContent?{...sourceBase,editorFormatting:{instructions:{plain:'Transcript',html:'<table><tbody><tr><td>Transcript</td></tr></tbody></table>'}}}:sourceBase);
+  return React.createElement(ExerciseInstructionsEditor,{block,onChange:(plain,html)=>{sourceWrites++;sourceSaved={plain,html};setBlock({...block,instructions:plain,editorFormatting:{instructions:sourceSaved}});}});
+ }
+ const buttonWith=(label)=>[...host.querySelectorAll('button')].find(el=>el.textContent?.trim()===label);
+ const click=(label)=>flushSync(()=>{const b=buttonWith(label);check(b,'Missing button: '+label);b.click();});
+ const typeSource=(value)=>{
+  const area=host.querySelector('textarea');check(area,'Missing source textarea');
+  Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set.call(area,value);
+  flushSync(()=>area.dispatchEvent(new Event('input',{bubbles:true})));
+ };
+ flushSync(()=>root.render(React.createElement(SourceFixture)));
+ flushSync(()=>host.querySelector('.mb-teacher-note-toggle').click());
+ click('Text / Markdown');
+ check(host.querySelector('textarea')?.value==='**Transcript**'&&!sourceWrites,'Opening source must preserve bold without a write');
+ typeSource('Temporary draft');
+ click('Cancel');
+ check(!sourceWrites&&host.querySelector('.mb-rich-input strong')?.textContent==='Transcript','Cancel modified the existing exercise');
+ click('Text / Markdown');
+ typeSource('**Transcript**\n||First line.\nSecond line.\nThird line.||');
+ click('Preview');
+ const reveal=host.querySelector('button.mb-text-spoiler');
+ check(reveal&&!sourceWrites&&reveal.getAttribute('aria-pressed')==='false','Draft preview needs one unopened spoiler and no write');
+ flushSync(()=>reveal.click());
+ check(reveal.textContent.includes('Third line.')&&host.querySelectorAll('button.mb-text-spoiler').length===1,'The whole draft must open in one spoiler');
+ click('Apply');
+ check(sourceWrites===1&&sourceSaved.html.includes('<strong>Transcript</strong>')&&host.querySelectorAll('.mb-rich-input [data-spoiler]').length===1,'Apply must save one spoiler and the heading');
+ click('Text / Markdown');
+ check(host.querySelector('textarea')?.value.includes('||First line.\nSecond line.\nThird line.||'),'Reopening source lost the multiline markers');
+ flushSync(()=>root.render(React.createElement(SourceFixture,{key:'protected',protectedContent:true})));
+ flushSync(()=>host.querySelector('.mb-teacher-note-toggle').click());
+ click('Text / Markdown');
+ check(!host.querySelector('textarea')&&host.querySelector('.mb-rich-input table')&&sourceWrites===1,'Protected table must stay intact in visual editor');
+ const importedHomework=parseExchange(JSON.stringify(sampleHomework));
+ const targetPlan=blankPlan();
+ const paired=appendExercises(targetPlan,targetPlan.stages[0].id,importedHomework.blocks).blocks[0];
+ const pairedHtml=paired.editorFormatting.content.html;
+ check(!/<ol|<li/.test(pairedHtml)&&pairedHtml.includes('к пятнице.<br>We are ____')&&pairedHtml.includes('Friday.<br><br>Мы ждём'),'Translation example must keep each pair adjacent without separate lists');
+ check(paired.items.map(i=>i.expected).join('|')==='on|for','Translation example changed answer keys');
  document.querySelector('#result').textContent='PASS rich clipboard: tables, headings, lists, emphasis, strike, safe import, plain fallback, inline editor';
 }catch(e){document.querySelector('#result').textContent='FAIL '+e.message;}
 </script>
