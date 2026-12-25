@@ -36,7 +36,8 @@ for(const [lang,label,join] of [
     const [assignment]=(await samples(lang)).assigned;
     assert.deepEqual(payment[0].reply_markup,assignment.reply_markup);
     assert.equal(payment[0].reply_markup.inline_keyboard[0][0].text,label);
-    assert.deepEqual(payment[1].reply_markup.inline_keyboard,[account]);
+    const text={ru:'Открыть карточку ученика',en:'Open student card',pl:'Otwórz kartę ucznia'}[lang];
+    assert.deepEqual(payment[1].reply_markup.inline_keyboard,[[{text,url:'https://profiprofit.com/students?from=payment'}]]);
   });
 }
 

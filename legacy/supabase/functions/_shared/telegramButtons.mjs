@@ -2,9 +2,9 @@ import {teacherLocale} from './telegramText.mjs';
 // Only use destinations supplied by the notification template. Never parse names,
 // support messages or other user content for possible links.
 const labels = {
-  ru: { cabinet: 'Открыть кабинет', in_progress: 'Открыть домашку', submitted: 'Проверить домашку', meet: 'Войти в Google Meet' },
-  en: { cabinet: 'Open student cabinet', in_progress: 'Open homework', submitted: 'Review homework', meet: 'Join Google Meet' },
-  pl: { cabinet: 'Otwórz panel ucznia', in_progress: 'Otwórz pracę domową', submitted: 'Sprawdź pracę domową', meet: 'Dołącz do Google Meet' }
+  ru: { studentCard: 'Открыть карточку ученика', cabinet: 'Открыть кабинет', in_progress: 'Открыть домашку', submitted: 'Проверить домашку', meet: 'Войти в Google Meet' },
+  en: { studentCard: 'Open student card', cabinet: 'Open student cabinet', in_progress: 'Open homework', submitted: 'Review homework', meet: 'Join Google Meet' },
+  pl: { studentCard: 'Otwórz kartę ucznia', cabinet: 'Otwórz panel ucznia', in_progress: 'Otwórz pracę domową', submitted: 'Sprawdź pracę domową', meet: 'Dołącz do Google Meet' }
 };
 
 export function telegramButtons(lang, links) {

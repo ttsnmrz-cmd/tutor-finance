@@ -1986,13 +1986,15 @@ async function loginWithGoogle(){
 
   const review = homeworkReviewIds(new URL(location.href));
   const redirect = new URL(location.pathname, location.origin);
+  const paymentLink = isPaymentStudentsLink(new URL(location.href));
+  if(paymentLink)redirect.searchParams.set('from','payment');
   if(review)redirect.searchParams.set('hwReview',review.join('.'));
   const { error } =
     await supabaseClient.auth.signInWithOAuth({
       provider: 'google',
       options: {
         queryParams: { prompt: 'select_account' },
-        redirectTo: review ? redirect.href : 'https://ttsnmrz-cmd.github.io/tutor-finance/'
+        redirectTo: review || paymentLink ? redirect.href : 'https://ttsnmrz-cmd.github.io/tutor-finance/'
       }
     });
 
@@ -3435,7 +3437,10 @@ async function openStudentCabinet(){
 
 }
 
-  // A fresh sign-in starts at the dashboard unless the user opened a private material link.
+function isPaymentStudentsLink(url){
+ return url.pathname==='/students' && url.searchParams.get('from')==='payment' &&
+   !['token','student','hwReview'].some(key=>url.searchParams.has(key));
+}
 function homeworkReviewIds(url){
  const parts=url.searchParams.get('hwReview')?.split('.');
  return parts?.length===2&&parts.every(id=>/^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(id))?parts:null;
@@ -3460,6 +3465,9 @@ function resetTeacherLoginRoute(userId){
  const params=new URLSearchParams(location.search);
  if(location.pathname.replace(/\/+$/,'')===TAB_PATHS.materials&&params.get('lesson')?.trim()&&!params.has('student')&&!params.has('token')){
   history.replaceState({tab:'materials'},'',location.href);return 'materials';
+ }
+ if(isPaymentStudentsLink(new URL(location.href))){
+  history.replaceState({tab:'students'},'',TAB_PATHS.students);return 'students';
  }
  if(params.has('hwReview'))return 'dashboard';
  history.replaceState({tab:'dashboard'},'',TAB_PATHS.dashboard);return 'dashboard';

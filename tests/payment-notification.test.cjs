@@ -135,9 +135,9 @@ test('teacher and student notices preserve Unicode, amounts, lesson count and th
   assert.ok(student.text.includes('На ваш счёт поступило 40 BYN.'));
   assert.ok(student.text.includes('Оплаченных занятий: 1.'));
   assert.ok(student.text.includes('До встречи на занятии! 😊'));
-  for (const [msg,text] of [[student,'Открыть кабинет'],[teacher,'Otwórz panel ucznia']]) {
+  for (const [msg,text] of [[student,'Открыть кабинет'],[teacher,'Otwórz kartę ucznia']]) {
     assert.doesNotMatch(msg.text,/https?:/);
-    assert.deepEqual(msg.reply_markup.inline_keyboard,[[{text,url:msg===student?'https://profiprofit.com/?token='+portalToken:'https://profiprofit.com/?student=student-test'}]]);
+    assert.deepEqual(msg.reply_markup.inline_keyboard,[[{text,url:msg===student?'https://profiprofit.com/?token='+portalToken:'https://profiprofit.com/students?from=payment'}]]);
   }
   for(const delivery of t.deliveries){
     assert.equal(delivery.contentType,'application/json; charset=utf-8');

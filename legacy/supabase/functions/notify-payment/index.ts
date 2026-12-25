@@ -1,5 +1,5 @@
 import * as notices from "../_shared/telegramText.mjs";
-import { cabinetButtons, telegramButtons, teacherLanguages } from "../_shared/telegramButtons.mjs";
+import { telegramButtons, teacherLanguages } from "../_shared/telegramButtons.mjs";
 // Supabase Edge Function: notify-payment
 // Called once after a teacher successfully records a payment.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
@@ -139,7 +139,7 @@ Deno.serve(async (req) => {
     try {
       const buttons = recipient.type === "student"
         ? await studentButtons(recipient.lang)
-        : cabinetButtons(recipient.lang, student.id);
+        : telegramButtons(recipient.lang, [["studentCard", "https://profiprofit.com/students?from=payment"]]);
       await send(recipient.chat, recipient.message, buttons);
       accepted = true;
     } catch {
