@@ -8,6 +8,31 @@ export type YoutubeEntry={id:string;videoId:string;caption:string;exchangeReques
 const BUCKET='classroom-media';
 export function youtubeId(value:string):string|null{try{const u=new URL(value);if(u.protocol!=='https:'||u.username||u.password||u.port)return null;let id='';if(u.hostname==='youtu.be')id=u.pathname.slice(1).split('/')[0];else if(['youtube.com','www.youtube.com','m.youtube.com','youtube-nocookie.com','www.youtube-nocookie.com'].includes(u.hostname)){if(u.pathname==='/watch')id=u.searchParams.get('v')||'';else if(/^\/(embed|shorts|live)\//.test(u.pathname))id=u.pathname.split('/')[2];}return /^[A-Za-z0-9_-]{11}$/.test(id)?id:null;}catch{return null;}}
 export function mediaLink(value:string):{url:string;kind:'audio'|'video'}|null{try{const u=new URL(value);if(u.protocol!=='https:'||u.username||u.password)return null;const path=u.pathname.toLowerCase();const audio=/\.(mp3|wav|ogg|m4a|aac|flac|webm)$/.test(path),video=/\.(mp4|webm|ogv|ogg|mov|m4v)$/.test(path);if(!audio&&!video)return null;return {url:u.href,kind:video?'video':'audio'};}catch{return null;}}
+// Only canonical file links on the exact Google Drive host may become iframes.
+export function driveVideo(value:string):{preview:string;view:string}|null{
+ try{
+  const u=new URL(value);
+  if(u.origin!=='https://drive.google.com'||u.username||u.password)return null;
+  const match=u.pathname.match(/^\/file\/d\/([A-Za-z0-9_-]+)(?:\/(?:view|preview|edit))?\/?$/);
+  const id=match?.[1]??(u.pathname==='/open'?u.searchParams.get('id'):null);
+  if(!id||!/^[A-Za-z0-9_-]+$/.test(id))return null;
+  const key=u.searchParams.get('resourcekey');
+  if(key!==null&&!/^[A-Za-z0-9_-]+$/.test(key))return null;
+  const base='https://drive.google.com/file/d/'+id;
+  const suffix=key?'?resourcekey='+encodeURIComponent(key):'';
+  return {preview:base+'/preview'+suffix,view:base+'/view'+suffix};
+ }catch{return null;}
+}
+/** Imported audio uses an existing media URL, never a Storage upload or a temporary signed URL. */
+export function importAudioLink(value:string):string|undefined{
+ const drive=driveVideo(value);
+ if(drive)return drive.view;
+ const direct=mediaLink(value);
+ if(!direct)return;
+ const path=new URL(direct.url).pathname;
+ if(/\/storage\/v1\/(object|render\/image)\/sign\//i.test(path))return;
+ if(direct.kind==='audio'||/\.(ogg|webm)$/i.test(path))return direct.url;
+}
 const extension:Record<string,string>={'audio/mpeg':'mp3','audio/mp3':'mp3','audio/wav':'wav','audio/x-wav':'wav','audio/ogg':'ogg','audio/webm':'webm','audio/mp4':'m4a','audio/aac':'aac','audio/flac':'flac','video/mp4':'mp4','video/webm':'webm','video/ogg':'ogv'};
 export async function validateMedia(file:File){if(!allowed.has(file.type))throw Error('Choose a supported audio or video file.');const video=file.type.startsWith('video/');if(!file.size||file.size>(video?MAX_VIDEO_BYTES:MAX_AUDIO_BYTES))throw Error('Audio limit: 25 MiB. Video limit: 50 MiB.');const el=document.createElement(video?'video':'audio');if(!el.canPlayType(file.type))throw Error('This browser cannot play this media format.');const url=URL.createObjectURL(file);try{await new Promise<void>((resolve,reject)=>{const timeout=setTimeout(()=>reject(Error('This media file could not be opened.')),10000);el.onloadedmetadata=()=>{clearTimeout(timeout);resolve();};el.onerror=()=>{clearTimeout(timeout);reject(Error('This media file could not be opened.'));};el.preload='metadata';el.src=url;});}finally{el.removeAttribute('src');el.load();URL.revokeObjectURL(url);}}
 type ImportUploadOptions={id:string;onTarget:(path:string)=>void};

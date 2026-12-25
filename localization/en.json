@@ -34,6 +34,8 @@
   "exchange.checked": "Exercises checked",
   "exchange.later": "I'll choose later",
   "exchange.attachLater": "The remaining files can be attached in the editor.",
+  "exchange.audioUrl": "Or paste a link to audio",
+  "exchange.audioUrlError": "Use a direct HTTPS audio link or a Google Drive file link shared with your students. Temporary signed links aren’t supported.",
   "exchange.attachHint": "Attach the remaining files or choose them later.",
   "exchange.inPackage": "Included in package",
   "trash.title": "Trash",

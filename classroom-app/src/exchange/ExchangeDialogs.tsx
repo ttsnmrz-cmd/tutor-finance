@@ -1,4 +1,5 @@
 import {mediaRequestAccept} from './model';
+import {importAudioLink,type MediaLink} from '../builder/mediaStorage';
 import {MAX_PACKAGE_BYTES,MAX_PACKAGE_MEDIA_BYTES,PACKAGE_LIMIT_MESSAGE} from '../planning/assetLimits';
 import {useEffect,useMemo,useRef,useState} from 'react';
 import {getLanguage,t,useLanguage} from '../i18n';
@@ -68,6 +69,8 @@ export function ImportDialog({kind,plan,savedPlan,title,initialStage,onClose,onI
  const homeworkHint={en:'Homework is not shown during the lesson.',ru:'Домашнее задание не показывается во время урока.',pl:'Praca domowa nie jest wyświetlana podczas lekcji.'}[locale];
  const customHint={en:'Custom sections are included in the lesson.',ru:'Пользовательская секция включается в урок.',pl:'Sekcje niestandardowe są częścią lekcji.'}[locale];
  const [files,setFiles]=useState<Record<string,File|undefined>>({});
+ const [audioUrls,setAudioUrls]=useState<Record<string,string>>({});
+ const mediaInputs=useRef(new Map<string,HTMLInputElement>());
  const [chooseLater,setChooseLater]=useState(false);
  const [error,setError]=useState<ImportFailure>();
  const [progress,setProgress]=useState('');
@@ -85,17 +88,24 @@ export function ImportDialog({kind,plan,savedPlan,title,initialStage,onClose,onI
  },[value,kind,plan,savedPlan]);
  const requests=blocks.flatMap(block=>(block.mediaRequests||[]).map(request=>({block,request,key:JSON.stringify([block.id,request.id])})));
  const packaged=(block:PackagedBlock,request:MediaRequest)=>!!block.exchangeFiles?.[request.id];
- const attached=(block:PackagedBlock,request:MediaRequest)=>!!(files[JSON.stringify([block.id,request.id])]||packaged(block,request)||findAsset?.(request));
+ const keyFor=(block:ExchangeBlock,request:MediaRequest)=>JSON.stringify([block.id,request.id]);
+ const audioUrl=(key:string)=>importAudioLink(audioUrls[key]?.trim()||'');
+ const invalidUrl=(key:string)=>!!audioUrls[key]?.trim()&&!audioUrl(key);
+ const attached=(block:PackagedBlock,request:MediaRequest)=>{
+  const key=keyFor(block,request);
+  return !!(files[key]||audioUrl(key)||packaged(block,request)||findAsset?.(request));
+ };
  const warningsFor=(block:ExchangeBlock)=>blockWarnings(block,locale,request=>attached(block,request));
  const missingCount=requests.filter(({block,request})=>!attached(block,request)).length;
  // Keep media controls visible after attaching a previously missing file, so it can be replaced.
  const showMedia=!value||requests.some(({block,request})=>!packaged(block,request));
- const canImport=!!value&&(kind!=='exercises'||creatingSection||!!plan?.stages.some(s=>s.id===stage))&&(!missingCount||chooseLater);
+ const canImport=!!value&&(kind!=='exercises'||creatingSection||!!plan?.stages.some(s=>s.id===stage))&&(!missingCount||chooseLater)&&!requests.some(({key})=>invalidUrl(key));
  function check(){
   prepared.current=undefined;
   decoded.current.clear();
   setValue(undefined);
   setFiles({});
+  setAudioUrls({});
   setChooseLater(false);
   setError(undefined);
   try{
@@ -123,9 +133,15 @@ export function ImportDialog({kind,plan,savedPlan,title,initialStage,onClose,onI
    const used=new Set<string>();
    const uploaded=new Map<string,LessonAsset>();
    for(const {block,request,key} of prepared.current?[]:requests){
+    const destination=target.find(candidate=>candidate.id===block.id)! as PackagedBlock&{externalMedia?:MediaLink[]};
+    const url=audioUrl(key);
+    if(url){
+     destination.externalMedia=[...(destination.externalMedia||[]),{id:crypto.randomUUID(),url,kind:'audio',caption:request.caption||'',exchangeRequestId:request.id}];
+     destination.mediaRequests=destination.mediaRequests?.filter(item=>item.id!==request.id);
+     continue;
+    }
     let file=files[key]??decoded.current.get(key);
     if(!file){file=packagedFile(block,request.id);if(file)decoded.current.set(key,file);}
-    const destination=target.find(candidate=>candidate.id===block.id)! as PackagedBlock;
     const digest=file&&kind==='lesson'?await fileDigest(file):undefined;
     const uploadKey=file&&digest&&request.kind+':'+file.type+':'+digest;
     const existing=findAsset?.(request,digest)??(uploadKey?uploaded.get(uploadKey):undefined);
@@ -155,7 +171,12 @@ export function ImportDialog({kind,plan,savedPlan,title,initialStage,onClose,onI
   try{await uploads.cancel();onClose();}catch(error){setError({phase:'close',message:(error as Error).message});}
   finally{lock.current=false;setProgress('');}
  }
- return <dialog ref={dialog} className="mb-dialog pp-exchange-dialog" onCancel={event=>{event.preventDefault();void cancel();}}>
+ return <dialog ref={dialog} className="mb-dialog pp-exchange-dialog" onCancel={event=>{
+  // Native file inputs emit a bubbling cancel event too. Only Escape/dismiss
+  // on the dialog itself should close the import and discard its state.
+  if(event.target!==event.currentTarget)return;
+  event.preventDefault();void cancel();
+ }}>
   <div className="pp-import-heading"><h2>{title??t(kind==='lesson'?'importAI.lesson':'importAI.exercises')}</h2><AIInstructions/></div>
   {!report&&<fieldset disabled={!!progress||!!prepared.current}>
    <ImportStep number={1}>{steps[0]}</ImportStep>
@@ -175,9 +196,25 @@ export function ImportDialog({kind,plan,savedPlan,title,initialStage,onClose,onI
    <ImportStep number={3}>{steps[2]}</ImportStep>
    {!value&&error?.phase!=='kind'&&<small className="pp-import-hint">{mediaHint}</small>}
    {requests.map(({block,key,request})=><div key={key} className="pp-exchange-request">
-    <strong>{request.name}{!files[key]&&(packaged(block,request)||findAsset?.(request))?' · '+t(packaged(block,request)?'exchange.inPackage':'exchange.reusedFile'):''}</strong>
+    <strong>{request.name}{!files[key]&&!audioUrl(key)&&(packaged(block,request)||findAsset?.(request))?' · '+t(packaged(block,request)?'exchange.inPackage':'exchange.reusedFile'):''}</strong>
     {request.source&&<small>{Object.values(request.source).join(' · ')}</small>}
-    <input aria-label={request.name} type="file" accept={mediaRequestAccept(request)} onChange={event=>{const file=event.target.files?.[0];setFiles(old=>({...old,[key]:file}));if(!file)setChooseLater(false);}}/>
+    <input aria-label={request.name} type="file" accept={mediaRequestAccept(request)} ref={node=>{if(node)mediaInputs.current.set(key,node);else mediaInputs.current.delete(key);}} onChange={event=>{
+     const file=event.target.files?.[0];
+     if(!file)return;
+     setFiles(old=>({...old,[key]:file}));
+     setAudioUrls(old=>({...old,[key]:''}));
+    }}/>
+    {request.target==='media'&&request.kind==='audio'&&<>
+     <label className="pp-exchange-audio-link">{t('exchange.audioUrl')}<input type="url" aria-label={t('exchange.audioUrl')+': '+request.name} placeholder="https://" value={audioUrls[key]||''} aria-invalid={invalidUrl(key)||undefined} onChange={event=>{
+      const raw=event.target.value;
+      setAudioUrls(old=>({...old,[key]:raw}));
+      if(importAudioLink(raw.trim())){
+       const input=mediaInputs.current.get(key);if(input)input.value='';
+       setFiles(old=>({...old,[key]:undefined}));
+      }
+     }}/></label>
+     {invalidUrl(key)&&<small className="pp-exchange-link-error" role="alert">{t('exchange.audioUrlError')}</small>}
+    </>}
    </div>)}
    {missingCount>0&&<div className="pp-exchange-defer"><button type="button" className="pp-exchange-choose-later" aria-pressed={chooseLater} onClick={()=>setChooseLater(current=>!current)}>{chooseLater?'✓ ':''}{t('exchange.later')}</button><small>{chooseLater?t('exchange.attachLater'):t('exchange.attachHint')}</small></div>}
    </>}
